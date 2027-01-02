@@ -131,41 +131,42 @@ geen meldingen construeren die informatie over de topologie bevatten.
 
 ## Dekking in CI
 
-`tests/unit/error-message-sanitization.test.ts` dwingt het volgende af:
+`tests/unit/error-message-sanitization.test.ts` dwingt af:
 
-- Elke route onder `/api/model-combo-mappings/*` retourneert gesaniteerde bodies bij 4xx/5xx.
-- `sanitizeErrorMessage` verwijdert stacktraces met meerdere regels.
-- `sanitizeErrorMessage` vervangt absolute POSIX- en Windows-paden door `<path>`.
-- `sanitizeErrorMessage` verwerkt invoerwaarden van het type `null`/`undefined`/`Error` veilig.
-- `buildErrorBody` stelt stacktraces nooit bloot in het veld `message`.
+- Elke route onder `/api/model-combo-mappings/*` retourneert gezuiverde lichamen op 4xx/5xx.
+- `sanitizeErrorMessage` verwijdert stapelsporen met meerdere regels.
+- `sanitizeErrorMessage` vervangt de absolute paden POSIX en Windows door `<path>`.
+- `sanitizeErrorMessage` verwerkt de invoer van `null`/`undefined`/`Error` instanties veilig.
+- `buildErrorBody` stelt nooit stapelsporen bloot in zijn `message` veld.
 
-Kopieer bij het toevoegen van een nieuwe route of executor het assertiepatroon uit dit bestand. De dekkingsdrempel (`npm run test:coverage`) dwingt ≥60% dekking af voor statements/regels/functies/vertakkingen — foutpaden moeten worden gedekt.
+Wanneer u een nieuwe route of uitvoerder toevoegt, kopieert u het bevestigingspatroon uit dit bestand. De dekkingspoort (`npm run test:coverage`) dwingt ≥ af. 60% statements/lines/functions/branches —-foutpaden moeten worden afgedekt.
 
-### De statische controle: `npm run check:error-helper`
+### De statische poort: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` scant `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` en elk bestand `src/app/api/**/route.ts` op een onbewerkte afgevangen fout (`err.message` / `err.stack`) of een onbewerkte upstream-waarde `body.error.message` die in een clientgerichte body terechtkomt.
+`scripts/check/check-error-helper.mjs` scant `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` en elke `src/app/api/**/route.ts` op een onbewerkte fout (`err.message` / `err.stack`) of een onbewerkte stroomopwaartse `body.error.message` die een klantgerichte instantie bereikt.
 
-**Vertrouwen geldt per aanroep, nooit per bestand** (G-03, #15159). De controle sloeg voorheen een volledig bestand over zodra deze een import uit een `utils/error`-pad aantrof — een vrijstelling op bestandsniveau die werd toegepast op een risico op aanroepniveau. Eén correcte `import { sanitizeErrorMessage }` stelde alle andere sinks in het bestand permanent vrij, waardoor een daadwerkelijk lek groen door de controle kwam. Nu wordt een regel alleen vertrouwd wanneer deze daadwerkelijk via een goedgekeurde builder of sanitizer loopt:
+**Vertrouwen is oproepgericht en nooit bestandgericht** (G-03, #15159). De poort sloeg een heel bestand over op het moment dat er een import van een `utils/error` pad werd gezien — Er werd een vrijstelling voor bestanden toegepast op een gevaar met een oproepbereik. Eén correcte `import { sanitizeErrorMessage }` verontschuldigde permanent elke andere sink in het bestand, en zo werd een live lek groen verzonden. Nu wordt een lijn alleen vertrouwd als deze daadwerkelijk via een goedgekeurde bouwer of ontsmettingsmiddel loopt:
 
-| Regelvorm                                                                                                                   | Vertrouwd?            |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| roept `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … aan                     | ja                    |
-| roept een canonieke builder aan **die dit bestand importeert** uit `open-sse/utils/error` of `src/lib/api/errorResponse`    | ja                    |
-| een goedgekeurde builder wordt **over meerdere regels** aangeroepen, waardoor het veld `message:` op een latere regel staat | ja                    |
-| roept een bestandslokale `function errorResponse(...)` aan waarvan de eigen body sanitiseert                                | ja                    |
-| geeft `err.message` / `err.stack` ergens anders door                                                                        | **nee — overtreding** |
+| Lijnvorm                                                                                                                  | Vertrouwd?             |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| roept `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                       | Ja                     |
+| noemt een canonieke bouwer** dat dit bestand importeert** van `open-sse/utils/error` of `src/lib/api/errorResponse`       | Ja                     |
+| er wordt een gesanctioneerde bouwer gebeld** meerdere lijnen** , dus het `message:` veld bevindt zich op een latere regel | Ja                     |
+| roept een file-local `function errorResponse(...)` aan wiens eigen lichaam wordt gereinigd                                | Ja                     |
+| stuurt `err.message` / `err.stack` ergens anders door                                                                     | **geen — overtreding** |
 
-Twee gevolgen die het vermelden waard zijn:
+Twee gevolgen die de moeite waard zijn om te weten:
 
-- Het importeren van `errorResponse` biedt _geen_ algemeen vertrouwen. Een bestand dat zijn eigen `errorResponse` definieert, wordt nog steeds op de aanroeplocatie gemarkeerd, omdat de controle vertrouwen per symbool bepaalt en niet per bestand. Hetzelfde geldt voor `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` gevolgd door `error: body.error.message` is het **gesaniteerde** idioom dat in de `*-fetch.ts`-executors wordt gebruikt en wordt niet gemarkeerd.
+- Het importeren `errorResponse` is geen algemeen vertrouwen. Een bestand dat zijn eigen `errorResponse` definieert, wordt nog steeds gemarkeerd op de call-site, omdat de poort vertrouwen per symbool oplost, niet per bestand. Hetzelfde geldt voor `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` gevolgd door `error: body.error.message` is de** gezuiverd** idioom dat wordt gebruikt in de `*-fetch.ts` uitvoerders en is niet gemarkeerd.
 
-Beide goedgekeurde buildermodules tellen mee: `open-sse/utils/error.ts` en `src/lib/api/errorResponse.ts`. De tweede wordt gebruikt door de circa 54 routehandlers buiten `open-sse` en sanitiseert beide exports.
+Beide goedgekeurde bouwmodules tellen mee: `open-sse/utils/error.ts` en `src/lib/api/errorResponse.ts`. De tweede is wat de ~ 54-routebehandelaars buiten `open-sse` gebruiken, en het zuivert beide exporten.
 
-Twee vormen die **geen** overtredingen zijn, maar die de controle ooit wel als lekken rapporteerde:
+Twee vormen dus** niet** overtredingen, die beide door de poort ooit als lekkage werden gemeld:
 
-- een onbewerkte fout in een **auditrij** — `saveCallLog({ error: err.message })`, `logToolCall(...)` of een logger die eerst een bericht ontvangt (`log.error("BATCHES", "sweep failed", { error: err.message })`). De clientgerichte respons op de volgende regels kan heel goed een statische `buildErrorBody` zijn.
-- een goedgekeurde builderaanroep **over meerdere regels**, waarbij het veld `message:` helemaal geen builder noemt:
+- een ruwe fout in een** controlerij** — `saveCallLog({ error: err.message })`, `logToolCall(...)` of een logger die eerst een bericht opneemt (`log.error("BATCHES", "sweep failed", { error: err.message })`). Het klantgerichte antwoord op de volgende regels kan heel goed een statische `buildErrorBody` zijn.
+- A** meerdere lijnen** gesanctioneerde bouweroproep, waarbij het `message:` veld helemaal geen bouwer noemt:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Twee vormen die **geen** overtredingen zijn, maar die de controle ooit wel als l
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` bevriest bestaande overtredingen, zodat de controle alleen _nieuwe_ overtredingen blokkeert. `assertNoStale` verwijdert automatisch een item zodra de overtreding ervan is opgelost, zodat de bevriezing niet kan verstarren. Regressiecontroles: `tests/unit/check-error-helper.test.ts` en `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` bevriest reeds bestaande overtredingen, zodat de poort alleen nieuwe overtredingen blokkeert. `assertNoStale` verwijdert automatisch een item zodra de overtreding ervan is verholpen, zodat de bevriezing niet kan verstarren. Regressiewachters: `tests/unit/check-error-helper.test.ts` en `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Gerelateerde beheersmaatregelen
 

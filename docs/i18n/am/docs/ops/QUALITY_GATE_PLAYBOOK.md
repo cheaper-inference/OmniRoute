@@ -295,15 +295,15 @@ toggle`፦ **modularized** የሆነው `updateSettingsSchema` (`schemas/setting
 
 ---
 
-## ምንጮች (የኢንዱስትሪው ምርጥ አሠራሮች)
+## ምንጮች (የኢንዱስትሪ ምርጥ ልምዶች)
 
-- OWASP DevSecOps ብስለት ሞዴል (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "ኮድ በሚጽፉበት ጊዜ ንጹሕ ያድርጉት" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- የጥራት ራቼቶች (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- ራቼቲንግን በመጠቀም ቀጣይነት ያለው የኮድ ማሻሻያ (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 የDevOps ሁኔታ — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- የሚውቴሽን ሙከራ ምርጥ አሠራሮች (Stryker) — https://stryker-mutator.io
-- ሽፋን እንደ ጎጂ አሠራር (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP ከፍተኛ 10 ለLLM መተግበሪያዎች (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- የኮንትራት ሙከራ (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps የብስለት ሞዴል (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF የውጤት ካርድ / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "እንደ አንተ ኮድ አጽዳ" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- ጥራት Ratchets (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Ratcheting (ግሪነር) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> በመጠቀም ቀጣይነት ያለው ኮድ ማሻሻል
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- ሚውቴሽን ሙከራ ምርጥ ልምዶች (Stryker) — <https://stryker-mutator.io>
+- ሽፋን እንደ ፀረ-ጥለት (ጉድሃርት) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP ምርጥ 10 ለ LLM መተግበሪያዎች (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- የኮንትራት ሙከራ (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

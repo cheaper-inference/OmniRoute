@@ -32,37 +32,29 @@ A integração é um wrapper enxuto e robusto sobre a API REST oficial do Notion
 - **Sanitização de mensagens** que remove fragmentos semelhantes a rastreamentos de pilha antes
   de exibi-las.
 
-## Configuração
+## Configurar
 
-Não há **nenhuma variável de ambiente** para o token do Notion — ele é armazenado na
-tabela `key_value` do SQLite (namespace `notion`, chave `integration_token`) por meio de
-`src/lib/db/notion.ts`. Configure-o na aba **Fontes de contexto** do painel do Endpoint
-(`NotionSourceCard`, ao lado de `ObsidianSourceCard`) ou por meio da API REST de configurações.
+Há** nenhuma variável de ambiente** para o token Notion — é armazenado na tabela SQLite `key_value` (namespace `notion`, chave `integration_token`) via `src/lib/db/notion.ts`. Configure-o a partir do** Fontes de contexto** guia do painel do Endpoint (irmão do `ObsidianSourceCard` `NotionSourceCard`) ou por meio das configurações REST API.
 
 > [!NOTE]
-> O token é um **token de integração interna do Notion**. Crie uma integração em
-> <https://www.notion.com/my-integrations> e compartilhe com ela as páginas/os bancos de dados
-> que você deseja que o OmniRoute acesse (o modelo de permissões do Notion é baseado em
-> compartilhamento, não abrange todo o workspace).
+> O token é um** token de integração interna Notion** . Crie uma integração em <https://www.notion.com/my-integrations> e compartilhe o pages/databases que você deseja que OmniRoute acesse com essa integração (o modelo de permissão do Notion é baseado em compartilhamento, não em todo o espaço de trabalho).
 
 ### Configurar via REST
 
 ```bash
-# Salva e valida o token de integração (o POST valida fazendo uma pesquisa de teste)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Verifica o status da conexão
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Desconecta (remove o token armazenado)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Os três métodos exigem autenticação no painel (`isAuthenticated`). Em uma solicitação `POST`,
-o OmniRoute salva o token e executa imediatamente uma pesquisa de teste com 1 resultado; se o
-Notion retornar um objeto de erro, o token será removido e a chamada falhará com `400`.
+Todos os três métodos requerem autenticação de painel (`isAuthenticated`). Em `POST`, OmniRoute primeiro executa uma pesquisa de teste de 1 resultado com o novo token. Se Notion recusar ou não puder ser contatado, a chamada falhará com `400` e o token já salvo permanecerá no lugar. Um token válido substitui o salvo; se não puder ser armazenado, a chamada falhará com `500`.
 
 ## ferramentas MCP (6)
 

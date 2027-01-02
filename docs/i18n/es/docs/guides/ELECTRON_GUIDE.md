@@ -177,17 +177,21 @@ Persistió hasta `<DATA_DIR>/server.env`. `DATA_DIR` resuelve:
 
 ## Búsqueda de archivos de entorno
 
-Antes de generar el servidor, el proceso principal (`getPreferredEnvFilePath()` en `electron/main.js`) selecciona** uno** Archivo `.env` : el primero de estos que existe.
+Antes de generar el servidor, el proceso principal (`readEnvFile()` en `electron/lib/envFileRules.js`) selecciona** uno** Archivo `.env` : el primero de estos que existe.
 
 1. `$DATA_DIR/.env`, cuando `DATA_DIR` está configurado en el entorno con el que se inició la aplicación.
 2. `<resolved DATA_DIR>/.env`, usando los mismos valores predeterminados que arriba: `%APPDATA%\omniroute\.env` en Windows, `$XDG_CONFIG_HOME/omniroute/.env` o `~/.omniroute/.env` en Linux y macOS.
-3. `.env` en el directorio de trabajo del proceso.
+3. `.env` en el directorio de trabajo del proceso, la carpeta desde la que se abrió la aplicación.
 
-El proceso principal lee sólo ese archivo; Los candidatos posteriores no se fusionan. Luego, el entorno del servidor se construye con esta prioridad (la más alta primero):
+Los dos primeros pueden configurar todas las variables. El tercero sigue la misma regla que la línea de comando: solo puede configurar `REQUIRE_API_KEY` (para encenderlo), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` y `FORCE_COLOR`. Cuando tiene otras líneas, un mensaje las nombra y muestra el archivo al que moverlas. En modo sin cabeza, los nombres van sólo al registro. Si una de las líneas es `DATA_DIR`, escriba la ruta completa de esa carpeta en el nuevo archivo.
+
+El proceso principal lee sólo el archivo que eligió; Los candidatos posteriores no se fusionan. Luego, el entorno del servidor se construye con esta prioridad (la más alta primero):
 
 1. El entorno del proceso Electron (variables heredadas de lo que inició la aplicación).
 2. El archivo `.env` seleccionado.
 3. `<DATA_DIR>/server.env` (los secretos de arranque anteriores).
+
+Un valor vacío nunca reemplaza uno de un nivel inferior, por lo que `JWT_SECRET=` en una copia de `.env.example` deja en uso el secreto guardado.
 
 El entorno del proceso se captura cuando se inicia la aplicación, por lo que una variable de entorno del sistema o del usuario configurada mientras la aplicación se está ejecutando (incluso mientras permanece en la bandeja después de cerrar la ventana) no llega al servidor hasta que la aplicación se cierra por completo y se reinicia. Para controles de tiempo de ejecución como `CONTEXT_LENGTH_<PROVIDER>` (consulte [Variables de entorno: longitud de contexto por proveedor](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), prefiera el archivo `.env` y luego salga por completo (bandeja,** Abandonar** ) y relanzar.
 
@@ -197,6 +201,15 @@ El entorno del proceso se captura cuando se inicia la aplicación, por lo que un
 - macOS: `titleBarStyle: "hiddenInset"`, semáforo en `{ x: 16, y: 16 }`.
 - Windows/Linux: barra de título nativa.
 - El botón Cerrar se minimiza en la bandeja; el menú de la bandeja tiene** abrir OmniRoute** ,** Abrir panel** (navegador externo),** Puerto del servidor** submenú,** Buscar actualizaciones** ,** Abandonar** .
+
+### Corriendo sin ventana
+
+Inicie la aplicación con `--headless` para ejecutar su servidor sin ventana ni icono de bandeja. No le abre un navegador: abra el panel en `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` también apaga el tablero (consulte [Modo sin cabeza](./HEADLESS.md) ).
+
+- **Escribe exactamente `true`.** El servidor y el CLI también aceptan `1`, `yes` y `on`. En la aplicación, esos valores abren la ventana en `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Configúrelo en el entorno desde el que se inicia la aplicación.** Un archivo `.env` llega al servidor pero no a la ventana, por lo que aparece el mismo error, incluso con `true`.
+- **Para comprobar que está funcionando,** abrir `http://127.0.0.1:20128/api/monitoring/health`. Al iniciar la aplicación nuevamente no aparece nada.
+- **Para detenerlo,** Utilice el terminal que inició la aplicación. Sin bandeja no hay** Abandonar** menú, y la aplicación imprime `Press Ctrl+C to terminate the process.` allí cuando su servidor está listo.
 
 ## Política de seguridad de contenido
 

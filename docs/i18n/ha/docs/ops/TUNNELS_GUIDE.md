@@ -167,35 +167,55 @@ Amsar ta ƙunshi `publicUrl` da aka sanya (misali `https://abcd-1234.ngrok-free.
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` yana tsara aikin `tailscale` CLI na tsarin domin fallasa local API port ta hanyar **Funnel** (hanyar fitar da serve zuwa intanet na jama'a ta Tailscale). Yana tallafa wa cikakken tsarin rayuwa: girkawa, shiga, fara daemon, kunnawa, da kashewa.
+`src/lib/tailscaleTunnel.ts` tana tsara tsarin `tailscale` CLI don fallasa tashar API na gida ta hanyar** Funnel** (Tailscale's jama'a-internet egress don hidima). Yana goyan bayan cikakken tsarin rayuwa: shigarwa, shiga, fara daemon, kunnawa, musaki.
 
-Aiwatarwar tana kiran `tailscale funnel --bg <port>` (yanayin aiki a bango). Public URL ɗin yana da sigar `https://<machine>.<tailnet>.ts.net/`.
+Aiwatar tana kiran `tailscale funnel --bg <port>` (yanayin bangon baya). URL na jama'a yana da siffar `https://<machine>.<tailnet>.ts.net/`.
 
-### Abubuwan da ake buƙata
+### Abubuwan da ake bukata
 
-1. Girka Tailscale (ko ka bar OmniRoute ya yi hakan — duba endpoint na `install` da ke ƙasa).
-2. Shiga (`tailscale login` ko ta endpoint na `login` na OmniRoute).
-3. Kunna Funnel ga tailnet ɗinka a admin console na Tailscale:
+1. Sanya Tailscale (ko bari OmniRoute yayi — duba `install` ƙarshen ƙasa).
+2. Shiga (`tailscale login` ko ta wurin ƙarshen OmniRoute's `login` ).
+3. Kunna Funnel don gidan yanar gizon ku a cikin na'ura mai sarrafa Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-A Linux da macOS, daemon (`tailscaled`) yana buƙatar `sudo` domin sarrafa shi. Endpoints na POST suna karɓar filin `sudoPassword` na zaɓi, wanda ake tura shi zuwa ma'ajiyar kalmar sirri ta MITM ta OmniRoute (`getCachedPassword` / `setCachedPassword`) na tsawon lokacin kiran. Windows yana amfani da default service install a `C:\Program Files\Tailscale\tailscale.exe`.
+A kan Linux da macOS daemon (`tailscaled`) yana buƙatar `sudo` don sarrafawa. Maƙallan ƙarshen POST suna karɓar filin `sudoPassword` na zaɓi wanda aka tura zuwa OmniRoute's MITM kalmar sirri cache (`getCachedPassword` / `setCachedPassword`) na tsawon lokacin kiran. Windows yana amfani da tsoho sabis na shigarwa a `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoints na REST
+### Me Kunna kuma Dakatar da canji
 
-Tailscale yana da ayyuka masu faɗi fiye da sauran backends saboda girkawa, shiga, daemon, da tunnel batutuwa ne masu zaman kansu.
+OmniRoute tana sarrafa shigarwa guda ɗaya a cikin Tailscale: `/` akan tashar jiragen ruwa 443, tana nuna tashar API ta kanta.
 
-| Endpoint                              | Hanya  | Manufa                                                                 |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Haɗaɗɗen matsayin tunnel (`phase`, `tunnelUrl`, `apiUrl`, da sauransu) |
-| `/api/tunnels/tailscale/check`        | `GET`  | Bincike na ƙasa-ƙasa: an girka? an shiga? daemon yana aiki?            |
-| `/api/tunnels/tailscale/install`      | `POST` | Girka Tailscale (abubuwan ci-gaba da ake watsawa ta SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Fara `tailscaled` a Linux/macOS                                        |
-| `/api/tunnels/tailscale/login`        | `POST` | Fara tsarin shiga; yana dawo da `authUrl` da za a buɗe a browser       |
-| `/api/tunnels/tailscale/enable`       | `POST` | Fara Funnel don API port                                               |
-| `/api/tunnels/tailscale/disable`      | `POST` | Dakatar da Funnel                                                      |
+**Kunna** yana buɗe wannan shigar. Lokacin da tashar 443 ta riga ta yi amfani da wani shigarwar Tailscale, ko lokacin da abubuwan da ke cikin yanzu ba za a iya karantawa ba, yana amsa `409` tare da dalili kuma ba ya canza kome.
 
-Duk endpoints na Tailscale suna buƙatar management auth (duba `routeUtils.ts ::
-requireTailscaleAuth`).
+**Tsaya** yana rufe wannan shigarwar, sannan ya sake karanta abubuwan da aka shigar don tabbatar da shi. Idan ba za a iya tabbatar da hakan ba, yana amsa `500`, ramin yana tsayawa alama kamar yadda aka kunna, kuma zaku iya duba jihar tare da `tailscale funnel status`. Amsar tana da ƙarin fage biyu:
+
+| Filin    | Daraja           | Ma'ana                                                                              |
+| -------- | ---------------- | ----------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | An rufe Funnel                                                                      |
+| `funnel` | `closed_port`    | An rufe Funnel, kuma Funnel yanzu yana kashe duka tashar jiragen ruwa 443           |
+| `funnel` | `open_elsewhere` | An rufe shigar OmniRoute, amma wani yana buɗe tashar jiragen ruwa 443               |
+| `daemon` | `stopped`        | OmniRoute ta fara `tailscaled`, kuma ta ƙare                                        |
+| `daemon` | `not_ours`       | OmniRoute ba ta fara `tailscaled` ba, don haka ta ci gaba da gudu                   |
+| `daemon` | `needs_password` | OmniRoute ya fara `tailscaled`, amma yana buƙatar `sudoPassword` don dakatar da shi |
+| `daemon` | `unverified`     | Ba tabbas cewa OmniRoute ta fara `tailscaled`, ko kuma ta ƙare                      |
+| `daemon` | `kept_in_use`    | OmniRoute ta fara `tailscaled`, amma ana yin hidimar wani abu ta wurinsa            |
+
+A kan Windows, Tailscale sabis ne na injin gabaɗaya kuma OmniRoute baya tsayawa.
+
+### REST karshen
+
+Tailscale yana da filaye mai arziƙi fiye da sauran guraben baya saboda shigarwa, shiga, daemon, da rami sune damuwa daban-daban.
+
+| Ƙarshen Ƙarshe                        | Hanya  | Manufar                                                                          |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Haɗaɗɗen matsayin rami (`phase`, `tunnelUrl`, `apiUrl`, da sauransu)             |
+| `/api/tunnels/tailscale/check`        | `GET`  | Duban ƙananan matakin: an shigar? shiga? daemon gudu?                            |
+| `/api/tunnels/tailscale/install`      | `POST` | Sanya Tailscale ( abubuwan ci gaba da SSE ke gudana) — Linux/macOS               |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Fara `tailscaled` akan Linux/macOS                                               |
+| `/api/tunnels/tailscale/login`        | `POST` | Fara kwararar shiga; yana mayar da `authUrl` don buɗewa a cikin mashigar bincike |
+| `/api/tunnels/tailscale/enable`       | `POST` | Fara Funnel don tashar API                                                       |
+| `/api/tunnels/tailscale/disable`      | `POST` | Dakatar da Funnel                                                                |
+
+Duk wuraren ƙarshen Tailscale suna buƙatar auth gudanarwa (duba `routeUtils.ts :: requireTailscaleAuth`).
 
 Misalin kunnawa:
 
@@ -206,13 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Idan ba a kunna Funnel a admin console ba, amsar za ta ƙunshi `funnelNotEnabled: true` tare da `enableUrl` da za a buɗe a browser.
+Idan Funnel ba a kunna a cikin na'ura mai ba da hanya tsakanin hanyoyin sadarwa, martanin ya haɗa da `funnelNotEnabled: true` da `enableUrl` don buɗewa a cikin mai bincike.
 
 ### Env vars na zaɓi
 
-| Variable        | Manufa                           |
-| --------------- | -------------------------------- |
-| `TAILSCALE_BIN` | Sauya binary path na `tailscale` |
+| Mai canzawa     | Manufar                            |
+| --------------- | ---------------------------------- |
+| `TAILSCALE_BIN` | Mayar da hanyar binary `tailscale` |
 
 ## Ƙarshen Ƙarshe
 
@@ -281,17 +301,21 @@ OmniRoute yayi ƙoƙarin shigarwa ta atomatik akan amfani da farko. Idan an kata
 
 ### "ngrok: authtoken bukata"
 
-`phase: "needs_auth"` yana nufin ba a sami ma'ana ba. Saita `NGROK_AUTHTOKEN` a cikin `.env`, saita shi ta hanyar dashboard, ko, daga wannan injin ko cibiyar sadarwar gida, wuce `authToken` a cikin jikin POST mai kunnawa.
+`phase: "needs_auth"` yana nufin ba a sami mahimmin tabbaci ba. Saita `NGROK_AUTHTOKEN` a cikin `.env`, saita shi ta hanyar dashboard, ko, daga wannan injin ko cibiyar sadarwar gida, wuce `authToken` a cikin jikin POST mai kunnawa.
 
 ### "tailscale: mazurari ba a kunna"
 
 Lokacin da kunna amsa ya haɗa da `funnelNotEnabled: true`, Funnel ba a kashe don tailnet ɗin ku. Bude `enableUrl` da aka dawo (ko shafin fasalin wasan bidiyo) kuma kunna Funnel.
 
+### "An riga an fara amfani da tashar 443 ta wani shigarwar Tailscale "
+
+Gudun `tailscale serve status` don ganin abin da ke amfani da tashar jiragen ruwa 443. Matsar da shigarwar zuwa wata tashar jiragen ruwa ko kashe ta, sannan kunna Funnel kuma.
+
 ### Tunnel URL yana canza karya OAuth
 
-Yi amfani da ngrok tare da keɓaɓɓen yanki ko Tailscale Funnel (dukansu barga kowane kumburi). Tunnels na sauri Cloudflare suna da ƙima ta ƙira kuma ba a ba da shawarar don sake kiran OAuth na tsawon rai ba.
+Yi amfani da ngrok tare da keɓaɓɓen yanki ko Tailscale Funnel (dukansu barga kowace kumburi). Tunnels na sauri Cloudflare suna da ƙima ta ƙira kuma ba a ba da shawarar don sake kiran OAuth na tsawon rai ba.
 
-### An ƙi izini akan Linux/macOS don Tailscale
+### An hana izini akan Linux/macOS don Tailscale
 
 `tailscaled` na bukatar tushe. Bayar da `sudoPassword` zuwa ƙarshen POST mai dacewa, ko gudanar da daemon da kanku (`sudo systemctl start tailscaled`).
 

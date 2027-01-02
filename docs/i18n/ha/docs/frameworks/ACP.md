@@ -13,37 +13,25 @@ kadarori da rajistar wakili na musamman. Waɗannan hanyoyin gudanarwa ne na ciki
 kawai, ba API na jama'a ba ne don ƙaddamar da processes ko aika prompts. `AcpManager`
 na ciki ba ya zama madadin mai samar da HTTP kai tsaye.
 
-## Yarjejeniyoyin da aka yi wa rajista
+## Kwangiloli masu rijista
 
-`config/cli-tools-manifest.json` shi ne tushen gaskiya na binaries na ƙaddamarwa
-da aka gina a ciki, arguments, da yanayin backend. Registry yana samo ma'anoninsa
-daga wannan manifest. Ana adana sakamakon ganowa a cache na daƙiƙa 60.
+`config/cli-tools-manifest.json` shine tushen gaskiya don ginanniyar ƙaddamar da binaries, muhawara, da hanyoyin baya. Rijistar tana samun ma'anarta daga wannan bayyani. Ana adana ganowa na daƙiƙa 60.
 
-- `acp`: yarjejeniyar Gemini tana ƙaddamar da `gemini --experimental-acp` kuma tana sadarwa
-  ta ACP JSON-RPC da aka raba da sabbin layuka ta hanyar TypeScript SDK na hukuma.
-- `stdio-adapter`: sauran yarjejeniyoyin da aka yi wa rajista suna riƙe adaftar gado mai
-  karɓar shigarwa ta sabbin layuka da fitarwa ta stdout. Tsawon daƙiƙa biyu ba tare da
-  fitarwa ba yana kawo ƙarshen amsarta. Wannan adaftar ba ta **tabbatar** da goyon bayan
-  ACP na asali ga waɗannan CLIs.
+- `acp`: kwangilar Gemini ta ƙaddamar da `gemini --acp`. Shigar Antigravity CLI daban (`agy`) yana bincika `agy --version` kuma yana ƙaddamar da `agy acp`. Dukansu suna amfani da sabon-iyakantaccen ACP JSON-RPC ta hanyar TypeScript SDK na hukuma.
+- `stdio-adapter`: sauran kwangilolin da aka yiwa rajista suna riƙe da sabon layin-shigarwar gado, adaftar fitarwa-stdout. Lokacin fitarwa na daƙiƙa biyu yana ƙare da amsa. Wannan adaftan yayi** ba** tabbatar da goyon bayan ACP na asali ga waɗannan CLIs.
 
-Gemini ya bayyana flag na ƙaddamarwa a cikin [bayanin CLI](https://geminicli.com/docs/cli/cli-reference/).
-Client yana amfani da [ACP SDK na hukuma](https://github.com/agentclientprotocol/typescript-sdk)
-don farawa, ƙirƙirar session, buƙatun prompt, sanarwa, da sokewa.
+Duba takaddun ƙaddamar da hukuma don [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) da [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Abokin ciniki yana amfani da [ACP SDK na hukuma](https://github.com/agentclientprotocol/typescript-sdk) don farawa, ƙirƙirar zaman, buƙatun gaggawa, sanarwa, da sokewa.
 
-Ma'anonin wakilai na musamman suna ci gaba da zama yarjejeniyoyin ƙaddamarwa
-waɗanda administrator ke sarrafawa. Yin rajistar binary da arguments yana ba
-wannan process damar aiwatarwa ta cikin gida ta mai amfani da server; rajista
-ba sandbox ba ce. Gwaje-gwajen version suna karɓar executable da aka yi wa
-rajista da kuma version flag da aka gane kawai.
+Ma'anoni na musamman sun kasance kwangilolin ƙaddamar da gudanarwar mai gudanarwa. Yin rijistar binary da gardama yana ba da damar aiwatar da gata na kisa na gida na mai amfani; rajista ba akwatin sandbox bane. Masu binciken sigar suna karɓar mai aiwatar da rajista kawai da tutar sigar da aka sani.
 
-## API na ƙaddamarwa na ciki
+## Ƙaddamar da ciki API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Miƙa variables na provider waɗanda aka ware wa wannan wakilin da gangan kawai.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -51,62 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Yi amfani da response a cikin application ɗin da ya kira.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` yana gano executable da arguments daga ma'anar da aka
-yi wa rajista. Zaɓuɓɓukan mai kira kawai su ne `cwd` da `env`; tsohuwar
-signature ta `spawn(agentId, binary, args, env)` da sauya executable ana
-ƙin karɓarsu. Wannan manager ba ya goyon bayan yarjejeniyoyin ƙaddamarwa na HTTP.
+`spawn(agentId, options)` tana warware abubuwan aiwatarwa da muhawara daga ma'anar rijista kuma tana karɓar `cwd` da `env` azaman zaɓuɓɓukan ƙaddamarwa. Amintaccen lambar aikace-aikacen na iya ƙaddamar da keɓancewar hujja ta uku tare da `httpMcpServers` da sabuntawar kira na kayan aiki don zama na asali. Kyautar da aka saba ba ta da komai. Dole ne wakili ya tallata tallafin HTTP MCP kafin ya karɓi kowane bayanin uwar garken a cikin `session/new`. Manajan yana ɗaukar kyautar a lokacin ƙaddamarwa kuma yana amfani da ƙima iri ɗaya don ƙirƙirar zaman. ƙaddamar da Antigravity yana amfani da `--process-per-session` don irin wannan tallafin.
 
-Child yana gādon tsarin aiki, terminal, locale, da certificate allowlist iri ɗaya
-da masu ƙaddamar da CLI. Ba a kwafe sirrin server/provider daga parent
-environment. Dole ne a miƙa credentials da CLI ɗin da aka zaɓa ke buƙata
-a bayyane ko kuma a samar da su ta hanyar tantancewar cikin gida ta wannan CLI.
-Har yanzu child yana da izinin filesystem na mai amfani na cikin gida kuma yana
-iya karanta nasa config.
+Yaron ya gaji tsarin aiki iri ɗaya, tasha, yanki, da jerin izini na takaddun shaida kamar masu ƙaddamar da CLI. Ba a kwafi asirin Server/provider daga mahallin iyaye. Takaddun shaida da zaɓaɓɓen CLI ke buƙata dole ne a wuce su a sarari ko kuma a ba da su ta hanyar ingantaccen wurin CLI na kansa. Yaron har yanzu yana da izinin tsarin fayil ɗin mai amfani na gida kuma yana iya karanta nasa tsarin.
 
-## Zagayowar aiki da iyakokin asali
+## Tsarin rayuwa na asali da iyaka
 
-1. Ƙaddamar da binary da aka yi wa rajista, fara ACP, sannan ƙirƙiri session mai tushe a
-   working directory da aka zaɓa. Farawa yana da iyakar daƙiƙa goma.
-2. Aika prompt kuma tattara sanarwar rubutu na wannan session kawai.
-   Kammalawa ita ce amsar prompt RPC, ba wani lokaci na shiru a stdout ba.
-3. Yi amfani da wa'adin prompt guda ɗaya, ciki har da duk wani farawa da bai kammala ba;
-   tsohon ƙimarsa ita ce daƙiƙa 120. Ana ƙin prompts masu gudana lokaci guda a process ɗaya.
-4. Idan lokacin asali ya ƙare, yi ƙoƙarin `session/cancel` sannan a dakatar da process.
-   Ƙayyadadden taga na 100 ms yana ba sanarwar damar flush kafin dakatarwa.
-5. Rufe matsayin transport kuma cire session idan farawa ya gaza, connection ya rufe,
-   process ya fita, ko mai kira ya kashe shi.
+1. Haɓaka binary mai rijista, fara ACP, kuma ƙirƙirar zaman da aka kafe a zaɓaɓɓen directory ɗin aiki. Farawa yana da iyaka da daƙiƙa goma.
+2. Ƙaddamar da gaggawa kuma tattara sanarwar rubutu don wancan zaman kawai. `sendPromptResult` tana mayar da rubutun da aka kama da dalilin da aka ruwaito a cikin saurin amsa RPC na asali. `sendPrompt` yana mayar da rubutu don kowane baya.
+3. Yi amfani da ƙayyadaddun ƙayyadaddun ƙayyadaddun lokaci, gami da kowane farawa da ba a gama ba; tsoho shine 120 seconds. An ƙi ba da tsokaci na lokaci ɗaya a cikin tsari iri ɗaya.
+4. A lokacin ƙarewar ɗan ƙasa, gwada `session/cancel` kuma ƙare aikin. Taga mai iyaka 100 ms yana barin sanarwar ta ja da baya kafin ƙarewa.
+5. Rufe yanayin sufuri kuma cire zaman lokacin da farawa ya kasa, haɗin yana rufe, tsari ya fita, ko mai kira ya kashe shi.
 
-Ana ƙin buƙatun izinin tool. Ba a tallata damar client na filesystem ko terminal.
-Waɗannan ƙuntatawa ba sa sanya child binary ɗin kansa cikin sandbox ko maye gurbin
-saitunan izini na CLI ɗin kansa.
+An hana buƙatun izinin kayan aiki. Ba a tallata tsarin fayil ko iyawar abokin ciniki ta ƙarshe. Waɗannan hane-hane ba sa sanya akwatin binary ɗin yaron kansa ko maye gurbin saitunan izini na CLI.
 
-Dukansu rubutun asali da stdout/stderr na gado suna riƙe har zuwa haruffa 1 MiB,
-tare da adana sabuwar fitarwa da sanarwar yankewa. An iyakance kowane native wire
-frame zuwa bytes 2 MiB kafin SDK parsing. Buffers suna sake farawa ga kowane prompt.
+Duka rubutu na asali da kuma gadon stdout/stderr suna riƙe aƙalla 1 MiB na haruffa, suna adana sabon fitarwa tare da sanarwar yankewa. Firam ɗin waya na asali yana iyakance zuwa 2 MiB na bytes kafin yin kwatancen SDK. Sake saitin buffers kowane lokaci.
 
-`kill(sessionId)` yana aika SIGTERM, sannan SIGKILL bayan daƙiƙa biyar idan process
-bai fita ba. Ƙarewar lokacin prompt na gado yana sakin listeners da timers amma
-yana barin session a shirye don wani prompt; masu kira suna ci gaba da ɗaukar
-alhakin amfani da `kill()` ko `killAll()` idan sun gama.
+`kill(sessionId)` aika SIGTERM, sannan SIGKILL bayan daƙiƙa biyar idan tsarin bai fita ba. Legacy yana ɗaukar lokaci mai sauri yana sakin masu sauraro da masu ƙididdigewa amma barin zaman don wani hanzari; masu kira suna da alhakin `kill()` ko `killAll()` idan an gama.
 
-## Events da dubawa
+## Abubuwan da ke faruwa da dubawa
 
-Manager yana fitar da `stdout`, `stderr`, da `exit`, kowannensu tare da `sessionId`.
-`sessionError` yana ba da rahoton kuskuren transport da aka tsabtace. Ana fitar da
-event na daidaituwa `error` ne kawai idan yana da subscriber, don haka rashin binary
-ba zai iya haifar da kuskuren EventEmitter da ba a sarrafa ba.
+Manajan yana fitar da `stdout`, `stderr`, da `exit`, kowanne da `sessionId`. `sessionError` yayi rahoton kuskuren sufuri mai tsafta. Lamarin dacewa `error` yana fitowa ne kawai idan yana da mai biyan kuɗi, don haka bacewar binary ba zai iya haifar da kuskuren EventEmitter da ba a sarrafa ba.
 
-- `getSession(sessionId)` yana dawo da session da ake sarrafawa ko `undefined`.
-- `getActiveSessions()` yana cire sessions da aka dakatar ko ake kan dakatarwa.
-- `sendInput(sessionId, input)` yana samuwa ne kawai ga adaftar gado mai aiki;
-  ACP na asali yana ƙin raw input don kare JSON-RPC stream ɗinsa.
-- `killAll()` yana dakatar da kowane session da wannan instance ke sarrafawa.
+Zaɓin sabunta kayan aiki na sake kira yana lura da sanarwar `tool_call` da `tool_call_update` don juyowar zaman yanzu. Kowane sabuntawa yana ɗaukar kayan aikin kiran ID kuma yana iya haɗawa da sakamako ko bayanan kuskure. Ma'aikaci yana yin kiran kayan aiki kuma yana karɓar sakamakonsa kai tsaye. Ɗauki duk kayan aikin da aka lura a matsayin bayanan marasa amana.
+
+- `getSession(sessionId)` ta dawo da zaman gudanarwa ko `undefined`.
+- `getActiveSessions()` ke cire zaman tsayawa ko tsayawa.
+- `sendInput(sessionId, input)` yana samuwa ne kawai don adaftar gado mai rai; 'yar asalin ACP ta ƙi shigar da ƙaranci don kare rafin JSON-RPC.
+- `killAll()` ta ƙare kowane zaman da wannan misalin ke gudanarwa.
 
 ## Iyakokin tantancewa
 

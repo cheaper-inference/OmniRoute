@@ -10,38 +10,38 @@ Vizuelni vodič kroz svaki odjeljak OmniRoute kontrolne ploče.
 
 ---
 
-## ✨ Istaknute novine v3.8.0
+## ✨ v3.8.0 Highlights
 
-Ciklus v3.7.x → v3.8.0 uveo je automatsko rutiranje bez konfiguracije (zero-config), nove provajdere, OAuth tokove, veću otpornost i mnogo bogatije iskustvo korištenja CLI-ja. Glavne značajke su navedene ispod — puni detalji se nalaze dalje u dokumentu i u povezanim specifikacijama.
+Ciklus v3.7.x → v3.8.0 dodao je automatsko rutiranje bez konfiguracije, nove dobavljače, OAuth tokove, dublju otpornost i mnogo bogatije CLI iskustvo. Naslovne karakteristike ispod — svim detaljima dalje u dokumentu i povezanim specifikacijama.
 
-- 🤖 **Auto Combo / Zero-config auto-routing** — koristite prefikse `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Podržano 16-faktornim engine-om za bodovanje i 6 odabranih **mode pack-ova** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code provider** (#2199) — registracija prvog reda sa katalogom modela i praćenjem kvote
-- 🆕 **Z.AI provider** — novi free-tier provajder sa oznakama kvote
-- 🎬 **KIE media expansion** — prošireni katalog koji uključuje modele za generisanje videa
-- 🔐 **Devin authentication** — Desktop uvozi postojeći Devin API ključ; CLI koristi lokalne `devin auth login` vjerodostojnosti
-- 🆓 **8 novih besplatnih provajdera** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifest-aware tier routing W1–W4** — manifesti provajdera upravljaju odabirom nivoa (tier) na osnovu težine
-- 🎨 **Cursor puna OpenAI paritetnost** — tool calls, streaming, upravljanje sesijama od početka do kraja
-- 📊 **Cursor Pro plan usage** — podaci o kvoti i ciklusima prikazani u provider-limits dashboardu
-- ⚡ **Service tier breakdown / Codex fast tier analytics** — vidljivost potrošnje po svakom nivou (tier)
-- 📌 **Per-session sticky routing** — Codex sesije su fiksirane za isti nalog između koraka
-- 🔊 **Inworld TTS poboljšanja** — katalogi glasova, streaming i poboljšanja latencije
-- 🔑 **Kiro headless auth** — prijava putem lokalne `kiro-cli` SQLite pohrane, bez potrebe za preglednikom
-- 📉 **DeepSeek monitoring kvote i limita** — dnevna/mjesečna potrošnja dostupna putem dashboarda
-- 🔄 **Reset-aware routing strategija** — combo-i sada preferiraju naloge čiji se prozor kvote resetuje najranije
-- ⏱️ **`fallbackDelayMs`** i **dinamička detekcija limita alata** — preciznije vrijeme fallback-a + limiti broja alata po provajderu
-- 🔧 **Degradacija background moda (Responses API)** — vraća se na sinhroni mod sa strukturisanim upozorenjem kada upstream nema background polling
-- 🚦 **Per-provider 429 klasifikacija** + `useUpstream429BreakerHints` prekidač — preciznije ponašanje breaker-a koristeći upstream hintove za ograničenje brzine (rate-limit)
-- 🩺 **Model cooldowns dashboard** — pratite zaključavanja po modelu i ručno ih ponovo omogućite putem UI-ja
-- 🔒 **MITM dinamička detekcija Linux certifikata** — radi na Debian/Ubuntu, Fedora/RHEL, Arch i drugim distribucijama
-- 💻 **CLI enhancement suite** — preko 20 komandi uključujući `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Qdrant embedding model discovery** — automatska provjera modela vektorske pohrane
-- 🔑 **API Keys / Bearer keys sa `manage` scope-om** — izvršavanje administratorskih operacija programski putem API-ja
-- 🏥 **Combo target health analytics** + **struktuirani combo builder** — zdravlje po cilju i UI builder za sastavljanje `(provider, model, connection)` koraka
-- 🤝 **GitLab Duo OAuth provider** — prijava sa GitLab vjerodostojnostima
-- 🧠 **Reasoning Replay Cache** — hibridna in-memory + SQLite persistencija tragova zaključivanja (reasoning traces)
+- 🤖** Automatsko kombinovanje / automatsko rutiranje bez konfiguracije** — koristi prefikse `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Podržan motorom za bodovanje od 16 faktora i 6 kurira** mod paketi** (brza isporuka, ušteda, kvalitet na prvom mjestu, offline prijateljski, pouzdanost na prvom mjestu, način kaosa)
+- 🆕** Provajder komandnog koda** (#2199) — prvoklasna registracija s katalogom modela i praćenjem kvota
+- 🆕** Z.AI provajder** — novi provajder besplatnog nivoa sa oznakama kvota
+- 🎬**KIE medijska ekspanzija** — prošireni katalog uključujući modele video generacije
+- 🔐**Devin autentikacija** — Desktop uvozi postojeći Devin API ključ; CLI koristi lokalne `devin auth login` vjerodajnice
+- 🆓** 8 novih besplatnih provajdera** — LLM7, Lepton, UncloseAI, BazaarLink, Završeci, Enally, FreeTheAi, Komandni kod
+- 🎯** Manifestno svjesno usmjeravanje nivoa W1–W4** manifesti — provajdera pokreću ponderisani izbor nivoa
+- 🎨**Cursor pun OpenAI paritet** — pozivi alata, streaming, upravljanje sesijom od kraja do kraja
+- 📊** korištenje Cursor Pro plana** — podaci o kvotama i ciklusima pojavili su se na kontrolnoj tabli o ograničenjima dobavljača
+- ⚡** Raščlamba nivoa usluge / Codex brza analiza nivoa** — vidljivost potrošnje po sloju
+- 📌** Lepljivo rutiranje po sesiji** — Codex sesije pin na isti nalog između okreta
+- 🔊** Inworld TTS poboljšanja** — glasovni katalozi, streaming i poboljšanja kašnjenja
+- 🔑**Kiro bezglavi auth** — prijava preko lokalne `kiro-cli` SQLite prodavnice, nije potreban pretraživač
+- 📉**DeepSeek praćenje kvota i ograničenja** — korištenje daily/monthly izloženo preko kontrolne ploče
+- 🔄** Strategija usmjeravanja s svjesnim resetiranjem** — kombinacije sada preferiraju račune čiji se prozor kvote resetuje prije
+- ⏱️**`fallbackDelayMs`** i** dinamička detekcija ograničenja alata** — finije rezervno vrijeme + ograničenja broja alata po dobavljaču
+- 🔧** Degradacija pozadinskog načina rada (Responses API)** — ispušta `background: true` i odgovara sinhrono kada zahtjev prođe kroz dovršetak chata i evidentira upozorenje
+- 🚦** Klasifikacija po provajderu 429** + `useUpstream429BreakerHints` prebacuje — finije ponašanje prekidača koristeći upstream nagoveštaje ograničenja brzine
+- 🩺** Kontrolna tabla za hlađenje modela** — promatrajte blokade po modelu i ručno ponovo omogućite iz UI
+- 🔒**MITM dinamička Linux cert detekcija** — radi na Debian/Ubuntu, Fedora/RHEL, Arch i drugim distribucijama
+- 💻**CLI paket za poboljšanje** — 20 + naredbi uključujući `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant otkrivanje modela ugradnje** — automatska sonda modela vektorske trgovine
+- 🔑**API ključevi / ključevi nosioca sa `manage` opsegom** — izvodi operacije administratora programski preko API
+- 🏥** Kombinirana ciljana zdravstvena analitika** +** strukturirani combo graditelj** — zdravlje po meti i UI builder za sastavljanje `(provider, model, connection)` koraka
+- 🤝**GitLab Duo OAuth provajder** — prijava sa GitLab vjerodajnicama
+- 🧠** Reasoning Replay Cache** — hibrid u memoriji + SQLite postojanost tragova zaključivanja
 
-📚 **Povezana dokumentacija:** [Skills Framework](../frameworks/SKILLS.md) · [Memory System](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Povezani dokumenti:** [Okvir vještina](../frameworks/SKILLS.md) · [Memorijski sistem](../frameworks/MEMORY.md) · [Agenti u oblaku](../frameworks/CLOUD_AGENT.md) · [Webhookovi](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Monitoring u stvarnom vremenu: uptime, memorija, verzija, percentili latencije (
 
 ---
 
-## 🎮 Model Playground _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testirajte bilo koji model direktno iz kontrolne table. Odaberite provider, model i endpoint, pišite promptove pomoću Monaco Editora, strimujte odgovore u stvarnom vremenu, prekinite strim usred procesa i pregledajte metrike vremena.
+Testirajte bilo koji model direktno sa instrument table. Odaberite provajdera, model i krajnju točku, pišite upite pomoću Monaco Editor-a, streamajte odgovore u realnom vremenu, poništite mid-stream i pogledajte metriku vremena.
+
+### Pregledajte lokalni fajl
+
+Otvori** Playground → Preview fajl** u izdanju kontrolne ploče koje sadrži preglednik. Pregledač čita samo vašu odabranu datoteku. Pregled nikada ga ne šalje dobavljaču niti ga prilaže zahtjevu. Nije potrebna dodatna usluga ili pristup lokalnom direktoriju.
+
+- Otvorite ZIP folder i odaberite člana da ga pregledate. Pregledač prihvata do 8 MiB po arhivi, 256 unosa, 2 MiB po članu, 16 MiB ukupno deklariranih proširenja i maksimalni 100-struki omjer kompresije. Može se otvoriti jedna ugniježđena arhiva. Šifrovane, podijeljene, ZIP64, oštećene ili nesigurne arhive nisu podržane.
+- Prebacivanje između** Table** i** Izvor** za CSV i TSV datoteke. Oba pogleda su samo za čitanje. Tekstualne datoteke moraju koristiti UTF-8 ili UTF-16 sa oznakom reda bajtova za UTF-16.
+- Za Markdown, koristite** Uredi** , onda** Sačuvajte kopiju** . Kopija zadržava originalno kodiranje, oznaku redoslijeda bajtova i postojeće završetke redaka. Novi redovi koriste prvi red koji se završava u datoteci. Pregled provjerava kopiju prije nego što odaberete odredište. Ograničenje je 262,144 UTF-16 kodnih jedinica, računajući CRLF kao dva. Ako pretraživač započne preuzimanje, provjerite preuzetu kopiju prije nego odbacite nacrt. Otkazano ili neuspješno spremanje ostavlja original i vaše uređivanje netaknutima. Ostaje samo opcija za gledanje Markdown. Obrišite lokalni ključ za pohranu web-mjesta `omniroute.playground.markdown-view` da resetujete tu preferenciju.
+- PDF i HTML prikazuju tekst koji se može pretraživati i birati. Gledalac preskače aktivni sadržaj i ugrađene medije. PDF pregledi su ograničeni na 80 stranica i 500.000 znakova. Za skeniranje samo slike potreban je vanjski preglednik. Zatvorite pregled da biste otpustili datoteku.
+
+### Pogledajte reference web slika
+
+U** Igralište → API** , izaberite** Odgovori** , vaš model i ovlaštenu vezu. Koristite pretragu slika samo kada odabrana ruta to podržava. Editor ne omogućava automatsko pretraživanje. Provajder može naplatiti pretrage. Za podržani zahtjev, sačuvajte svoj postojeći model i unos i koristite ova [dokumentirana polja](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Veze za slike, dostupni naslovi i izvorne stranice pojavljuju se iznad sirovog odgovora. Otvaranje veze kontaktira tu stranicu. Ruta koja sadrži samo tekst možda neće vratiti slike. Uklonite opcije slike i rezultate uključuju da ih prestanete tražiti. Za ulaze slike sa eksplicitno traženim `original` detaljima, kontrolna tabla prijavljuje različite detalje kada dobavljač identifikuje isti unos i prijavi promjenu. Bez tih dokaza stvarni detalji ostaju nepoznati. Nijedna karakteristika ne utvrđuje šta podržava određena pretplata.
 
 ---
 

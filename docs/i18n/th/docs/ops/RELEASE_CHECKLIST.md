@@ -38,7 +38,16 @@ npm run test:e2e           # ไม่บังคับ แต่แนะน�
 
 **การตั้งค่าครั้งเดียว (เจ้าของ):** npmjs.com แพ็คเกจ → `omniroute` การตั้งค่า → → ผู้เผยแพร่ที่เชื่อถือได้_ → GitHub: เจ้าของ `diegosouzapw`, repo `OmniRoute`, เวิร์กโฟลว์ `npm-publish.yml` (สภาพแวดล้อม: ไม่มี) ขั้นตอนอัตโนมัติจะล้มเหลวด้วย `ENEEDAUTH`: re-dispatch ด้วย `publish_mode=staged` (ด้านล่าง) หรือ `direct` จนกว่าจะมีอยู่
 
-ส่ง `npm-publish.yml` ไปยังการอ้างอิงผู้สมัครด้วย `dry_run=true` เพื่อตรวจสอบ tarball และติดตั้งเมทริกซ์โดยไม่ต้องเผยแพร่ สรุปการรันจะบันทึก SHA-256
+**จำเป็นก่อนทุกแท็ก:** ส่ง `npm-publish.yml` ด้วย `dry_run=true` ในการคอมมิตขั้นสุดท้าย สร้าง แพ็ค บูท และติดตั้ง tarball ในลักษณะเดียวกับที่เผยแพร่ โดยไม่ต้องเผยแพร่ สรุปการรันจะบันทึก SHA-256
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **สีเขียว** หมายถึง `publish` และทุกขาของ `validate-npm-install` สำเร็จ และงานการเผยแพร่ถูกข้ามไป
+- **สีแดง** แปลว่าไม่มีแท็ก: แก้ไขสาขาที่ปล่อยและซ้อมหัวหน้าใหม่
+- ซ้อมอีกครั้งเมื่อไฟล์ที่จัดส่งมีการเปลี่ยนแปลงนับตั้งแต่การซ้อม หรือเมื่อไฟล์นั้นเก่ากว่า 24 ชั่วโมง: `npm install` จะแก้ไขช่วงการขึ้นต่อกันในวันที่ไฟล์นั้นทำงาน
+- แท็กดำเนินการเป็น `main` วิ่ง `git fetch origin main`. หาก `git diff --name-only <rehearsed commit> origin/main` แสดงรายการไฟล์ที่จัดส่ง ให้ซ้อม `main` ด้วย (`--ref main`)
 
 ### การเผยแพร่ตามขั้นตอน (ตามคำขอ — `publish_mode=staged`)
 
@@ -59,17 +68,17 @@ npm run test:e2e           # ไม่บังคับ แต่แนะน�
 
 **Docker Hub `latest` (จำเป็นสำหรับการเผยแพร่ SemVer ที่เสถียรทุกรายการ):** เวิร์กโฟลว์ `docker-publish` ต้องติดแท็ก** ทั้งคู่** `X.Y.Z` และเมื่อ `should-promote-latest.sh` เห็นด้วย นี่คือความเสถียรสูงสุด SemVer, `:latest` ด้วย** ย่อยเดียวกัน** . หลังเลิกงาน: Hub `latest` digest เท่ากับ SemVer digest ใหม่และ `last_updated` ถูกย้าย อย่าทิ้ง `:latest` ไว้บนบิลด์เก่า ในขณะที่บันทึกประจำรุ่นพูดถึงการแก้ไขที่มีอยู่บน git เท่านั้น เขียนการเริ่มต้นอย่างรวดเร็วใช้ `:latest`; GitOps ควรปักหมุด `X.Y.Z` ต่อไป ดู [ช่องทางการเผยแพร่Docker](../guides/DOCKER_GUIDE.md#release-channels) และ #10317
 
-**พื้นที่เก็บข้อมูลองค์กร Docker Hub (`cheaperinference/omniroute`):** Docker Hub ไม่สามารถย้ายที่เก็บระหว่างเนมสเปซได้ ดังนั้น `diegosouzapw/omniroute` จะเก็บประวัติการดึงและทุกรีลีส และงาน `mirror-org-dockerhub` ของ `docker-publish` จะคัดลอกแต่ละเวอร์ชันที่เผยแพร่ (และ `:latest` เมื่อเลื่อนระดับ) จาก `ghcr.io/cheaper-inference/omniroute` ไปยังที่เก็บขององค์กร ต้องการความลับ `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` หากไม่มีงานเหล่านั้น งานยังคงเป็นสีเขียวโดยมีคำเตือน "Docker Hub org mirror ข้าม" และรีจิสทรีอื่นๆ จะเผยแพร่ตามปกติ หากต้องการเผยแพร่เวอร์ชันที่เผยแพร่ในภายหลัง ให้เรียกใช้** การดำเนินการ → Mirror อิมเมจ Docker ไปยัง Docker Hub org → Run เวิร์กโฟลว์** ด้วย `version=X.Y.Z` (และ `promote_latest` สำหรับเวอร์ชันเสถียรสูงสุด): จะคัดลอกรูปภาพที่มีอยู่ ไม่มีการสร้างใหม่ ภาพรวม Docker Hub ของที่เก็บนั้นได้รับการตั้งค่าด้วยตนเอง: API ที่แก้ไขจะปฏิเสธโทเค็นการเข้าถึงองค์กร วางเนื้อหาของ `deploy/dockerhub/README.md` ซึ่งเป็นไฟล์เดียวกับที่เวิร์กโฟลว์การเผยแพร่ส่งไปที่ `diegosouzapw/omniroute`
+**พื้นที่เก็บข้อมูลองค์กร Docker Hub (`cheaperinference/omniroute`):** Docker Hub ไม่สามารถย้ายที่เก็บระหว่างเนมสเปซได้ ดังนั้น `diegosouzapw/omniroute` จะเก็บประวัติการดึงและทุกรีลีส และงาน `mirror-org-dockerhub` ของ `docker-publish` จะคัดลอกแต่ละเวอร์ชันที่เผยแพร่ (และ `:latest` เมื่อเลื่อนระดับ) จาก `ghcr.io/cheaper-inference/omniroute` ไปยังที่เก็บขององค์กร ต้องการความลับ `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` หากไม่มีงานเหล่านั้น งานยังคงเป็นสีเขียวโดยมีคำเตือน " ข้ามกระจก Docker Hub org" และรีจิสทรีอื่นๆ จะเผยแพร่ตามปกติ หากต้องการเผยแพร่เวอร์ชันที่เผยแพร่ในภายหลัง ให้เรียกใช้** การดำเนินการ → Mirror อิมเมจ Docker ไปยัง Docker Hub org → Run เวิร์กโฟลว์** ด้วย `version=X.Y.Z` (และ `promote_latest` สำหรับเวอร์ชันเสถียรสูงสุด): จะคัดลอกรูปภาพที่มีอยู่ ไม่มีการสร้างใหม่ ภาพรวม Docker Hub ของที่เก็บนั้นได้รับการตั้งค่าด้วยตนเอง: API ที่แก้ไขจะปฏิเสธโทเค็นการเข้าถึงองค์กร วางเนื้อหาของ `deploy/dockerhub/README.md` ซึ่งเป็นไฟล์เดียวกับที่เวิร์กโฟลว์การเผยแพร่ส่งไปที่ `diegosouzapw/omniroute`
 
-ขั้นตอนการทำงานเดียวกันนี้ยังคัดลอกทุกรีลีสไปยังแพ็คเกจ GHCR ดั้งเดิม `ghcr.io/diegosouzapw/omniroute` จนถึงวันที่ 30-06-2027 ดังนั้นการติดตั้งยังคงถูกปักหมุดไว้เพื่อให้อัปเดตอยู่เสมอ ดัชนีมีคำอธิบาย "moved to `ghcr.io/cheaper-inference/omniroute`" ต้องการความลับ `GHCR_LEGACY_TOKEN` (โทเค็นการเข้าถึงส่วนบุคคลแบบคลาสสิกของ `diegosouzapw` ด้วย `write:packages`); หากไม่มีงานนั้นก็จะข้ามไปพร้อมกับคำเตือน "Legacy GHCR มิเรอร์ข้าม"
+ขั้นตอนการทำงานเดียวกันยังคัดลอกทุกรีลีสไปยังแพ็คเกจ GHCR ดั้งเดิม `ghcr.io/diegosouzapw/omniroute` จนถึง 30-06-2027 ดังนั้นการติดตั้งยังคงถูกปักหมุดไว้เพื่อให้อัปเดตอยู่เสมอ ดัชนีมีคำอธิบาย "moved to `ghcr.io/cheaper-inference/omniroute`" มันต้องการความลับ `GHCR_LEGACY_TOKEN` (โทเค็นการเข้าถึงส่วนบุคคลแบบคลาสสิกของ `diegosouzapw` ด้วย `write:packages`); หากไม่มีงานนั้นก็จะข้ามไปโดยมีคำเตือน "Legacy GHCR มิเรอร์ข้าม"
 
 ### ภาพผู้สมัครสำหรับการเปิดตัวแบบแช่แข็ง
 
-`docker-publish` ข้ามการพุชไปยังสาขา release เมื่อหยุดเป็นสาขาเริ่มต้นแล้ว ก่อนที่จะติดแท็ก ให้รันด้วยตนเอง** รูปภาพผู้สมัคร Docker** โดยที่ `ref` ตั้งค่าเป็นสาขาที่ปล่อยแช่แข็งหรือกระทำการแบบเต็ม SHA เวิร์กโฟลว์จะสร้างอิมเมจ ทดสอบการเข้าสู่ระบบและพาสคีย์ และตามค่าเริ่มต้นจะเก็บอิมเมจไว้เป็นอาร์ติแฟกต์ที่ทำงาน 3 วันโดยไม่ต้องเผยแพร่
+`docker-publish` ข้ามการพุชไปยังสาขา release เมื่อหยุดเป็นสาขาเริ่มต้นแล้ว ก่อนที่จะติดแท็ก ให้รันด้วยตนเอง** รูปภาพผู้สมัคร Docker** โดยที่ `ref` ตั้งค่าเป็นสาขาที่ปล่อยแช่แข็งหรือกระทำการแบบเต็ม SHA เวิร์กโฟลว์จะสร้างอิมเมจ ทดสอบควันเข้าสู่ระบบและพาสคีย์ และตามค่าเริ่มต้นจะคงอิมเมจไว้เป็นอาร์ติแฟกต์ที่ทำงาน 3 วันโดยไม่ต้องเผยแพร่
 
 ### ภาพตลาด DigitalOcean
 
-เมื่อเวิร์กโฟลว์ถึงสาขาเริ่มต้น [เวิร์กโฟลว์รูปภาพ DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) ก็สามารถดำเนินการได้สำเร็จ** เผยแพร่ไปยัง Docker Hub** เรียกใช้แท็กที่เสถียร ตัวแปรที่เก็บ `DO_MARKETPLACE_AUTO` มีค่าเริ่มต้นเป็นการจัดส่งแบบแมนนวลเฉพาะเมื่อไม่ได้ตั้งค่าหรือ `off` ใช้ `build` สำหรับสแน็ปช็อตและการทดสอบควัน HTTPS หรือ `submit` เพื่อส่งสแนปชอตที่ทดสอบเพื่อตรวจสอบด้วย รันเวอร์ชันข้ามอัตโนมัติด้วยสแน็ปช็อตที่มีอยู่
+เมื่อเวิร์กโฟลว์ถึงสาขาเริ่มต้น [เวิร์กโฟลว์รูปภาพ DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) ก็สามารถดำเนินการได้สำเร็จ** เผยแพร่ไปยัง Docker Hub** เรียกใช้แท็กที่เสถียร ตัวแปรที่เก็บ `DO_MARKETPLACE_AUTO` มีค่าเริ่มต้นเป็นการจัดส่งแบบแมนนวลเฉพาะเมื่อไม่ได้ตั้งค่าหรือ `off` ใช้ `build` สำหรับสแน็ปช็อตและการทดสอบควัน HTTPS หรือ `submit` เพื่อส่งสแน็ปช็อตที่ทดสอบเพื่อตรวจสอบด้วย รันเวอร์ชันข้ามอัตโนมัติด้วยสแน็ปช็อตที่มีอยู่
 
 จัดส่งด้วยตนเองพร้อมกับเวอร์ชันที่วางจำหน่ายเพื่อสร้างใหม่ ค่าเริ่มต้นของ `submit=false` บิลด์และการทดสอบควัน `submit=true` ก็ส่งเช่นกัน ทริกเกอร์ทั้งสองต้องการไดเจสต์ที่ตรงกันสำหรับแท็ก release และ `cheaperinference/omniroute:latest` ดู [ชุดรูปภาพ](../../deploy/digitalocean/README.md) สำหรับข้อมูลรับรองและการยืนยันรายการ
 
@@ -107,7 +116,7 @@ diff ที่เปลี่ยนเฉพาะการทดสอบ (ไ�
 
 ### เวอร์ชันและบันทึกการเปลี่ยนแปลง
 
-- [ ] เรียกใช้ `/version-bump-cc <patch|minor|major>` (ทักษะรหัส Claude )
+- [ ] เรียกใช้ `/version-bump-cc <patch|minor|major>` (ทักษะ Claude Code )
   - กระแทก `package.json`, `electron/package.json`
   - สร้าง `CHANGELOG.md` ใหม่จากคอมมิตตั้งแต่แท็กสุดท้าย
   - อัพเดตป้าย README.md
@@ -134,7 +143,7 @@ diff ที่เปลี่ยนเฉพาะการทดสอบ (ไ�
 - [ ] `npm run test:integration` — pass (หากมีการเปลี่ยนแปลง ให้แตะ DB / handlers)
 - [ ] `npm run test:combo:matrix` — pass (เมทริกซ์กลยุทธ์คำสั่งผสม: พิสูจน์การตัดสินใจเลือกกลยุทธ์การกำหนดเส้นทางสาธารณะทั้ง 22 รายการอย่างมีการกำหนด; ทำงานเมื่อแตะการกำหนดเส้นทางคำสั่งผสม การแก้ไขกลยุทธ์ หรือตรรกะทางเลือก)
 - [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (ควันต้นน้ำจริงที่มีรั้วรอบขอบชิด; แหล่งที่มาของสแน็ปช็อต DB แบบอ่านอย่างเดียวจาก VPS `root@192.168.0.15`; เข้าถึงผู้ให้บริการจริง, เครดิตค่าใช้จ่าย; ไม่เคยทำงานใน CI; ข้ามอย่างหมดจดโดยไม่มีเกต)
-- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live Smoke: สถานการณ์ 7 HTTP กับเซิร์ฟเวอร์ `.15` แบบสดผ่าน Node ธรรมดา ESM; ต้องใช้ `ssh root@192.168.0.15`; creates/deletes เฉพาะคอมโบ `__live_test__*` เท่านั้น เข้าถึงผู้ให้บริการจริง; ไม่เคยทำงานใน CI)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: สถานการณ์ 7 HTTP กับเซิร์ฟเวอร์ `.15` แบบสดผ่านโหนดธรรมดา ESM; ต้องใช้ `ssh root@192.168.0.15`; creates/deletes เฉพาะคอมโบ `__live_test__*` เท่านั้น เข้าถึงผู้ให้บริการจริง; ไม่เคยทำงานใน CI)
 - [ ] `npm run test:e2e` — ผ่าน (การเปลี่ยนแปลง UI )
 - [ ] `npm run test:protocols:e2e` — ผ่าน (การเปลี่ยนแปลง MCP/A2A )
 - [ ] `npm run test:ecosystem` — ผ่าน
@@ -165,7 +174,7 @@ Husky hooks อยู่ใน `.husky/` และทำงานโดยอั
 - [ ] `npm run check:docs-all` ผ่านไป คำแนะนำ `check:deprecated-versions` จะระบุเวอร์ชันที่มีการระบุแหล่งที่มาของ OmniRoute (3.6.x และเก่ากว่า) อย่างชัดเจน และไม่สนใจวันที่
 - [ ] `npm run check:env-doc-sync` ออกจาก 0 รหัส — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` สัญญา env ยังคงเหมือนเดิม
 - [ ] `npm run check:doc-links` ออกจาก 0 — ไม่มีการอ้างอิง markdown ภายในที่เสียหายหลังจากการปรับโครงสร้างใหม่
-- [ ] `docs/architecture/ARCHITECTURE.md` ตรวจสอบแล้วสำหรับการดริฟท์ storage/runtime
+- [ ] `docs/architecture/ARCHITECTURE.md` ได้รับการตรวจสอบแล้วสำหรับ storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` ได้รับการตรวจสอบสำหรับ env var และดริฟท์การปฏิบัติงาน
 - [ ] หาก `.env.example` เปลี่ยนไป: อัปเดต `docs/reference/ENVIRONMENT.md` แล้ว
 - [ ] หากคุณสมบัติใหม่มี UI: `docs/guides/USER_GUIDE.md` กล่าวถึง
@@ -197,7 +206,7 @@ Husky hooks อยู่ใน `.husky/` และทำงานโดยอั
   - [ ] ผู้ให้บริการทั้งหมดมีช่องที่ต้องกรอก (`id`, `label`, `kind` ฯลฯ)
   - [ ] `freeNote` มีไว้สำหรับผู้ให้บริการฟรีรายใหม่
   - [ ] ผู้ให้บริการ OAuth ได้ลงทะเบียน `oauthConfig` ใน `src/lib/oauth/constants/oauth.ts` แล้ว
-- [ ] หากมีการเพิ่มผู้ให้บริการใหม่: ผู้ดำเนินการที่เกี่ยวข้องใน `open-sse/executors/`
+- [ ] หากเพิ่มผู้ให้บริการใหม่: ผู้ดำเนินการที่เกี่ยวข้องใน `open-sse/executors/`
 - [ ] หากไม่ใช่รูปแบบ OpenAI: ตัวแปลใน `open-sse/translator/`
 - [ ] รุ่นที่ลงทะเบียนใน `open-sse/config/providerRegistry.ts`
 - [ ] การทดสอบหน่วยใน `tests/unit/` ครอบคลุมการจำแนกประเภทและการกำหนดเส้นทางของผู้ให้บริการ
@@ -216,10 +225,10 @@ Husky hooks อยู่ใน `.husky/` และทำงานโดยอั
 
 พื้นที่เก็บข้อมูลใช้ไดเร็กทอรีเอาต์พุตที่แตกต่างกันสามไดเร็กทอรี — ไม่เคยปะปนกัน:
 
-| ไดเรกทอรี | วัตถุประสงค์                                          | ติดตาม?          |
-| --------- | ----------------------------------------------------- | ---------------- |
-| `src/`    | แหล่งที่มาของแอปพลิเคชัน (TypeScript / TSX)           | ใช่              |
-| `.build/` | สร้างตัวกลาง — เอาต์พุต `next build` (`distDir`)      | ไม่ (gitignored) |
+| ไดเรกทอรี  | วัตถุประสงค์                                       | ติดตาม?          |
+| --------- | ----------------------------------------------- | --------------- |
+| `src/`    | แหล่งที่มาของแอปพลิเคชัน (TypeScript / TSX)          | ใช่              |
+| `.build/` | สร้างตัวกลาง — เอาต์พุต `next build` (`distDir`)    | ไม่ (gitignored) |
 | `dist/`   | มัด npm ที่จัดส่งได้ — ประกอบโดย `assembleStandalone` | ไม่ (gitignored) |
 
 > **หมายเหตุผู้ประกอบการ:** ไดเร็กทอรีรูปภาพ VPS ระยะไกลยังคงอยู่ `/usr/lib/node_modules/omniroute/app/` เท่านั้น** ใน repo** ย้ายเอาต์พุตบิลด์แล้ว (`app/` → `dist/`) การปรับใช้ทักษะ rsync เนื้อหา `dist/` ใน `app/` dir — ระยะไกล ไม่จำเป็นต้องเปลี่ยนเส้นทาง VPS
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` มีอยู่หลังจากบิลด์
 - [ ] แพ็คเกจรันไทม์แบบโลคอลเสริม: `npm run dev:candidate -- validate` หลังจาก `npm run dev:candidate -- build` บูท tarball ที่อัดแน่นบน `DATA_DIR` ที่แยกออกมา และตรวจสอบ `/api/health` + `/v1/models` (ดู [Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### การแท็กและการเปิดตัว
 
-- [ ] เรียกใช้ `/generate-release-cc` ( ทักษะรหัส Claude ):
+- [ ] ก่อนที่จะรวม release PR: ทุกขาของ** การตรวจสอบการติดตั้ง Docker** ประสบความสำเร็จบนหัวของมัน การปิด PR จะยกเลิกการรันที่ยังคงอยู่ในคิวหรือกำลังดำเนินการอยู่
+- [ ] ก่อนแท็ก: การซ้อม `npm-publish.yml` (`dry_run=true`) จะเป็นสีเขียวสำหรับการคอมมิตแท็ก ( [รายละเอียด](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] ในส่วนหัวของ release PR งาน `Lint`, `Build` และ `Unit Tests` เสร็จสิ้นเป็น `success` `Gate / CI` จะผ่านไปเช่นกันเมื่อถูกข้าม
+- [ ] หลังจากการผสาน ให้รัน `git fetch origin main` และเปรียบเทียบไฟล์: `git diff --name-only <release PR head> origin/main` ไม่มีเอาต์พุตหมายความว่า `main` มีไฟล์เดียวกันกับ PR ก่อนแท็ก ให้รอทุกงานของการรัน `main` เนื่องจากบางงานรันเฉพาะที่นั่น เช่น `Ecosystem E2E` และ `Electron Package Smoke` ข้อยกเว้นคือ `Unit Tests` ซึ่งส่งต่อไปยัง PR แล้ว และงานที่ต้องการ: `Coverage`, `SonarQube`, `Gate / CI` และ `CI Dashboard` อ่านสิ่งเหล่านั้นเมื่อการวิ่งสิ้นสุดลง งานสีแดงจะหยุดแท็กจนกว่าจะมีคนอ่าน เอาต์พุตใดๆ หมายถึงการรอการรันทั้งหมด ไม่ว่าจะด้วยวิธีใด การซ้อม npm และการติดตั้ง Docker ด้านบนยังคงอยู่
+- [ ] เรียกใช้ `/generate-release-cc` ( ทักษะ Claude Code ):
   - สร้างแท็ก `vX.Y.Z`
   - พุชแท็กและสาขา
   - เปิด GitHub Release พร้อมเนื้อหาการเปลี่ยนแปลง
   - แนบตัวติดตั้ง Electron (ถ้าสร้าง)
+
+สถิติการเผยแพร่มาจาก `CHANGELOG.md` ของแท็ก ดังนั้นโปรดตรวจสอบผลรวมก่อนที่จะแท็ก เนื้อความที่ร่างไว้ก่อนการกระทบยอดครั้งล่าสุดสามารถนับอย่างอื่นได้ Render ทั้งสองไฟล์เข้าด้วยกัน** หลังจากการแท็ก** และหยุดหากการเรนเดอร์ล้มเหลว บัญชีแยกประเภทแบบเต็มสามารถเกินขีดจำกัดเนื้อหา 125,000 อักขระของ GitHub ดังนั้นจึงไปอยู่ในไฟล์แนบ และเนื้อหาจะเก็บร่างที่รวบรวมไว้พร้อมกับสถิติที่ติดแท็ก
+
 - [ ] หรือด้วยตนเอง:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+อาร์กิวเมนต์ที่สามคือร่าง Markdown ที่คัดสรรแล้ว: บันทึกการอัพเกรด ไฮไลท์ และเครดิต หากไม่มีเนื้อหาจะมีเพียงสถิติที่แท็กและตัวชี้ไปยังไฟล์แนบ
+
+ใช้ไดเร็กทอรีเอาต์พุตใหม่ แบบร่างต้องมีหนึ่งส่วน `Release by the numbers` พร้อมด้วยแถวผู้สนับสนุนทั้งสองแถว หากมีเลเบล `Entries by type` ที่อยู่ติดกัน จะต้องตามด้วยตาราง ตัวแสดงภาพจะแทนที่ตารางที่สร้างขึ้นด้วยเวอร์ชันที่ติดแท็ก และเก็บไฮไลต์โดยรอบไว้ มันไม่เคยอ่านบันทึกการเปลี่ยนแปลงแผนผังการทำงานหรือคำนวณผลรวมของผู้มีส่วนร่วมใหม่ ตรวจสอบเนื้อหาและเนื้อหาที่แสดงผลก่อนที่จะเผยแพร่หรืออัปเดต GitHub Release ห้ามเผยแพร่ฉบับร่างก่อนหน้านี้
 
 ### ปรับใช้
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### หลังการเปิดตัว
 
-- [ ] เรียกใช้ `/capture-release-evidences-cc` (ทักษะรหัส Claude )
+- [ ] ก่อนที่จะเปิด PR ที่นำ `main` กลับไปสู่สาขารุ่นถัดไป ให้รันกฎแค็ตตาล็อกที่ PR จะเผชิญ รันบนสาขาของ PR เอง (บนสาขา release จะพิมพ์ `SKIP`) โดยที่ `BASE_SHA` ตั้งค่าไว้ที่ส่วนปลายของสาขา release: `node scripts/i18n/check-key-completeness.mjs --mode=pr` จากนั้นอีกครั้งด้วย `--catalog=cli` เปิด PR พร้อมสำหรับการตรวจสอบ ไม่ใช่แบบร่าง
+- [ ] เรียกใช้ `/capture-release-evidences-cc` (ทักษะ Claude Code )
   - จับภาพ WebP screenshots/recordings ของคุณสมบัติใหม่
   - แนบไปกับบันทึกประจำรุ่น / โพสต์ในบล็อก
 - [ ] อัปเดตการสนทนา GitHub / Discord พร้อมประกาศการเปิดตัว
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` ส่งคืน `403 LOCAL_ONLY`
 - [ ] การตอบกลับข้อผิดพลาดจาก `/api/services/*` ต้องไม่มี `err.stack` หรือพาธไฟล์แบบสัมบูรณ์
 
-## รายการตรวจสอบสำหรับ v3.8.0+
+## การตรวจสอบ v3.8.0 +
 
-ก่อนเผยแพร่รีลีส v3.8.x ใดๆ ให้ตรวจสอบรายการเพิ่มเติมต่อไปนี้:
+ก่อนที่จะจัดส่งรุ่น v3.8.x ใดๆ ให้ตรวจสอบรายการเพิ่มเติมเหล่านี้:
 
-- [ ] `omniroute --tray` บูตบน macOS ได้ (ติดตั้ง systray2 ลงใน `~/.omniroute/runtime/` แล้ว)
-- [ ] `omniroute --tray` บูตบน Linux ได้ (ต้องมี DISPLAY; แสดงข้อผิดพลาดอย่างเหมาะสมหากไม่ได้ตั้งค่า)
-- [ ] `omniroute --tray` บูตบน Windows ได้ (PowerShell NotifyIcon โดยไม่ต้องใช้ไบนารีเพิ่มเติม)
-- [ ] `omniroute config tray enable` สร้างรายการเริ่มต้นอัตโนมัติ และการปิดใช้งานจะลบรายการดังกล่าว
-- [ ] `npm install -g omniroute@<this-version>` เรียกใช้ postinstall โดยไม่ออกจากโปรแกรมเนื่องจากข้อผิดพลาดร้ายแรง
-- [ ] เส้นทางการอัปเดตยังคงรักษา optional deps ไว้: `omniroute update --apply` และตัวอัปเดตอัตโนมัติ
-      เรียกใช้ `npm install -g … --include=optional` เพื่อให้ `optionalDependencies` (better-sqlite3,
-      keytar, tls-client และสแต็ก llmlingua SLM: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) ยังคงอยู่หลังการอัปเดต ระดับ SLM แบบ ultra ที่ใช้ `modelPath` ยังต้องใช้โมเดล
-      tinybert ซึ่งจะถูกดาวน์โหลดโดยอัตโนมัติไปยัง `${DATA_DIR}/models/llmlingua` เมื่อใช้งานครั้งแรก จากนั้น postinstall
-      (`scripts/build/colocateOptionals.mjs`) จะจัดวาง closure ของ SLM optional ไว้ร่วมกันใน
-      `dist/node_modules` เพื่อให้ worker resolve อินสแตนซ์ `@huggingface/transformers` ^4.2.0
-      เพียงอินสแตนซ์เดียว — standalone trace จะรวมเฉพาะ transformers แต่ไม่รวม optionals ที่ import แบบไดนามิก
-      ดังนั้นหากไม่มีขั้นตอนนี้ worker จะโหลด llmlingua-2 โดยอ้างอิง transformers ที่ root
-      และระดับ SLM จะ fail-open โดยไม่แสดงอาการ
-- [ ] `omniroute status` ทำงานได้โดยไม่มี `.env` (เส้นทางโทเค็น CLI จำกัดเฉพาะ loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` ส่งคืน 401 (เส้นทางที่ได้รับการป้องกันเสมอ)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ส่งคืน 401 (ตัวป้องกัน loopback)
-- [ ] รันไทม์ SQLite resolve เป็น `bundled` เมื่อเรียกใช้ครั้งแรก (ไบนารีที่ bundle มาใช้ได้กับแพลตฟอร์ม)
-- [ ] รันไทม์ SQLite fallback ไปยัง `runtime` เมื่อ `node_modules/better-sqlite3` ถูกลบ
-- [ ] ตัวกรอง Smart MCP บีบอัดเอาต์พุตจริงของ `playwright-mcp browser_snapshot` ได้ (ลดลง ≥50%)
-- [ ] ไฟล์ `skills/omniroute*/SKILL.md` ทั้ง 10 ไฟล์สามารถเข้าถึงแบบสาธารณะผ่าน raw GitHub URL
-- [ ] วิซาร์ดเริ่มต้นใช้งานแสดงขั้นตอนแนะนำระดับ "How It Works" ในการตั้งค่าใหม่
-- [ ] วิดเจ็ตความครอบคลุมระดับบนแดชบอร์ดหน้าแรกแสดงจำนวนที่กำหนดค่าแล้ว/ใช้งานอยู่
+- [ ] บูท `omniroute --tray` บน macOS (systray2 ติดตั้งใน `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` บูทบน Linux (ต้องใช้ DISPLAY; ข้อผิดพลาดที่สง่างามหากไม่ได้ตั้งค่า)
+- [ ] บูท `omniroute --tray` บน Windows (PowerShell NotifyIcon ไม่มีไบนารีเพิ่มเติม)
+- [ ] `omniroute config tray enable` สร้างรายการเริ่มต้นอัตโนมัติ ปิดการใช้งาน ลบมัน
+- [ ] `npm install -g omniroute@<this-version>` รัน postinstall โดยไม่มีทางออกร้ายแรง
+- [ ] เส้นทางการอัปเดตเก็บตัวเลือก deps: `omniroute update --apply` และตัวอัปเดตอัตโนมัติรัน `npm install -g … --include=optional` ดังนั้น `optionalDependencies` (better-sqlite3, keytar และ llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) รอดพ้นจากการอัปเดต เทียร์ `modelPath` SLM แบบพิเศษยังต้องการโมเดล Tinybert ซึ่งจะดาวน์โหลดอัตโนมัติไปที่ `${DATA_DIR}/models/llmlingua` เมื่อใช้ครั้งแรก หลังการติดตั้ง (`scripts/build/colocateOptionals.mjs`) จากนั้นจะระบุตำแหน่งการปิดตัวเลือก SLM ลงใน `dist/node_modules` เพื่อให้ผู้ปฏิบัติงานแก้ไขอินสแตนซ์ SINGLE `@huggingface/transformers` ^4.3.2 — บันเดิลการติดตามแบบสแตนด์อโลนจะรวมเฉพาะหม้อแปลงเท่านั้น ไม่ใช่ตัวเลือกที่นำเข้าแบบไดนามิก ดังนั้นหากไม่มีสิ่งนี้ ผู้ปฏิบัติงานจะโหลด llmlingua-2 กับหม้อแปลงของรูทและระดับ SLM จะเปิดล้มเหลวโดยไม่แจ้งให้ทราบ
+- [ ] `omniroute status` ทำงานโดยไม่มี `.env` (เส้นทางโทเค็น CLI, ย้อนกลับเท่านั้น)
+- [ ] `curl http://localhost:20128/api/shutdown` ส่งคืน 401 (เส้นทางที่มีการป้องกันเสมอ)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ส่งคืน 401 (ตัวป้องกันลูปแบ็ค)
+- [ ] รันไทม์SQLite แก้ไขเป็น `bundled` ในการรันครั้งแรก (ไบนารีที่รวมกลุ่มใช้ได้สำหรับแพลตฟอร์ม)
+- [ ] รันไทม์SQLite จะกลับไปเป็น `runtime` เมื่อ `node_modules/better-sqlite3` ถูกลบ
+- [ ] ตัวกรอง MCP อัจฉริยะบีบอัดเอาต์พุต `playwright-mcp browser_snapshot` จริง (ลด ≥ 50%)
+- [ ] ไฟล์ `skills/omniroute*/SKILL.md` ทั้ง 10 ไฟล์สามารถดึงข้อมูลแบบสาธารณะผ่าน GitHub URL แบบดิบได้
+- [ ] วิซาร์ดการเริ่มต้นใช้งานจะแสดงขั้นตอนการแนะนำระดับ "วิธีการทำงาน" ในการตั้งค่าใหม่
+- [ ] วิดเจ็ตความครอบคลุมระดับแดชบอร์ดในหน้าแรกแสดงจำนวน configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-การรันทำ `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, แพ็ค tarball, รัน `npm run check:pack-boot` (ความลับปลอม, dir ข้อมูลชั่วคราว), แพ็กใหม่และล้มเหลว เว้นแต่การแยกย่อยจะเหมือนกัน จากนั้นบันทึก `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, Bundler, build Policy — `scripts/release/artifact-identity.mjs`) และ พิสูจน์ tarball ในงานแยกต่างหาก การโปรโมตการแสดงตัวอย่างหมายถึงการติดตั้ง tarball นั้น: ไม่ต้องสร้างใหม่จากแหล่งที่มา
+การรันทำ `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, แพ็ค tarball, รัน `npm run check:pack-boot` (ความลับปลอม, dir ข้อมูลชั่วคราว), แพ็กใหม่และล้มเหลว เว้นแต่การแยกย่อยจะเหมือนกัน จากนั้นบันทึก `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, Bundler, build Policy — `scripts/release/artifact-identity.mjs`) และยืนยัน tarball ในงานแยกต่างหาก การโปรโมตการแสดงตัวอย่างหมายถึงการติดตั้ง tarball นั้น: ไม่ต้องสร้างใหม่จากแหล่งที่มา
 
 ### การตัด (3.9.0 หลังจาก GO)
 

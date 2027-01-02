@@ -47,7 +47,7 @@ A2A dikendalikan oleh sakelar **Endpoints → A2A** dan dinonaktifkan secara def
 
 ### `message/send` — Eksekusi Sinkron
 
-Mengirim pesan ke suatu skill dan menunggu respons lengkap.
+Mengirim pesan ke suatu keterampilan dan menunggu respons lengkap.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Untuk `smart-routing`, `metadata.combo` merupakan penggantian eksplisit terhadap
-`metadata.model` untuk permintaan gateway; nilai tersebut dikirim sebagai `model` yang sebenarnya,
-bukan sebagai bidang JSON `x-combo` yang diabaikan. Otorisasi normal gateway berdasarkan kunci API dan
-per target tetap berlaku. Combo yang tidak valid atau kosong akan ditolak.
+Untuk `smart-routing`, `metadata.combo` merupakan override eksplisit dari `metadata.model` untuk permintaan gateway; itu dikirim sebagai `model` asli, bukan sebagai bidang `x-combo` JSON yang diabaikan. Kunci API normal gateway dan otorisasi per target masih berlaku. Kombo yang tidak valid atau kosong ditolak.
 
-Hasilnya menampilkan `requested_combo` (maksud pemanggil), `dispatched_model`
-(permintaan gateway yang sebenarnya), `response_model` (respons gateway), dan
-`confirmed_combo`. Bidang terakhir bernilai `null` kecuali gateway secara eksplisit
-mengidentifikasi suatu combo. Log keputusan A2A mengatribusikan eksekusi hanya kepada
-combo yang telah dikonfirmasi, sementara permintaan yang belum dikonfirmasi tetap disimpan sebagai `requestedCombo`.
+Hasilnya memperlihatkan `requested_combo` (niat pemanggil), `dispatched_model` (permintaan gateway sebenarnya), `response_model` (respon gateway) dan `confirmed_combo`. Bidang terakhir adalah `null` kecuali gateway secara eksplisit mengidentifikasi kombo. A2A log keputusan mengaitkan eksekusi hanya ke kombo yang dikonfirmasi, mempertahankan permintaan yang belum dikonfirmasi sebagai `requestedCombo`.
 
-**Respons:**
+**Tanggapan:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo yang telah dikonfirmasi, sementara permintaan yang belum dikonfirmasi teta
 }
 ```
 
-### `message/stream` — Streaming SSE
+#### Mode non-pemblokiran — `configuration.returnImmediately`
 
-Sama seperti `message/send`, tetapi mengembalikan Server-Sent Events untuk streaming waktu nyata.
+`message/send` menunggu skill secara default. Dengan `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; nama proto `return_immediately` juga diterima), balasannya muncul kembali segera setelah tugas dibuat, sementara keterampilan terus berjalan. Ikuti tugas dengan `tasks/get` hingga statusnya `completed` (artefak ada pada tugas), `failed` (skill yang gagal meninggalkan satu artefak `error` yang membawa pesan; tugas yang bertahan lebih lama dari TTL memiliki array `artifacts` kosong dan entri `events` terakhirnya membawa pesan, `Task expired` atau `TTL expired`) atau `cancelled`. Hasil keterampilan `metadata` (untuk `smart-routing`: penjelasan perutean, cakupan biaya, keputusan kebijakan) tidak disimpan dalam tugas: `tasks/get` mengembalikan artefak, dan hanya balasan pemblokiran atau aliran yang membawa metadata tersebut.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Tanggapan:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Disebut sebagai `SendMessage`, permintaan yang sama menjawab `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Klien A2A 1.0 kemudian mengikuti tugas dengan `GetTask` dan menghentikannya dengan `CancelTask`.
+
+Sebuah tugas berlangsung selama 5 menit: tugas yang masih berjalan ketika TTL nya habis masa berlakunya ditandai `failed`. Skill `smart-routing` juga membatasi panggilan upstreamnya, 30 detik secara default; atur `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` untuk permintaan yang lebih panjang.
+
+### `message/stream` — SSE Streaming
+
+Sama seperti `message/send` tetapi mengembalikan Acara Terkirim Server untuk streaming waktu nyata.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Peristiwa SSE:**
+**Acara SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Memeriksa Status Tugas
+### `tasks/get` — Status Tugas Kueri
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Nama A2A 1.0 adalah `GetTask`, dengan tugas di `params.id`. Hasilnya adalah tugas itu sendiri, tanpa pembungkus `task` : statusnya ada di `status.state` (`"TASK_STATE_COMPLETED"`), teks tugas yang sudah selesai ada di `artifacts` dan `status.message`, dan tugas yang gagal menjelaskan alasannya di `status.message`.
 
 ### `tasks/cancel` — Membatalkan Tugas
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Nama A2A 1.0 adalah `CancelTask`. Ia mengembalikan tugas seperti yang dilakukan `GetTask`, dengan status `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute memperlihatkan 6 keterampilan A2A yang dihubungkan ke `src/lib/a2a/tas
 | Laporan Kesehatan | `health-report`      | Agregat pemutus sirkuit, cooldown, status penguncian per penyedia                                                                                                 | kesehatan, ketahanan            | "Tampilkan status kesehatan semua penyedia"    |
 | Daftar Kemampuan  | `list-capabilities`  | Mengembalikan 45 entri katalog Keahlian Agen lengkap (23 API + 21 CLI + 1 config) sebagai tabel penurunan harga dengan SKILL.md URLs mentah untuk injeksi konteks | katalog, penemuan, keterampilan | "Daftar semua kemampuan OmniRoute "            |
 
-> Kartu Agen harus tetap selaras dengan katalog penyedia 590 langsung; jumlah penyedia dan metadata free/no-auth bersumber dari registri runtime.
+> Kartu Agen harus tetap selaras dengan katalog penyedia 590 yang aktif; jumlah penyedia dan metadata free/no-auth bersumber dari registri runtime.
 
 ### `list-capabilities` Detail Keterampilan
 

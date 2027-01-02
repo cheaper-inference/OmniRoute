@@ -173,7 +173,7 @@ Bet kuriai dienų sekai analizės sluoksnis apskaičiuoja:
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | **Suvestinės kortelės**        | Bendras užklausų skaičius, bendra kaina, bendras žetonų skaičius, sėkmės rodiklis |
 | **Dienos tendencijų diagrama** | Kainuoja + žetonai per dieną, sudėti pagal modelį                                 |
-| **Veiklos šilumos žemėlapis**  | Dienos valandų × savaitės dienų tinklelis, spalvų = užklausų skaičius             |
+| **Veiklos šilumos žemėlapis**  | Paros valandų × savaitės dienų tinklelis, spalvų = užklausų skaičius              |
 | **Modelio suskirstymas**       | Skritulinė išlaidų diagrama pagal modelį                                          |
 | **Teikėjo suskirstymas**       | Juostinė užklausų diagrama pagal teikėją                                          |
 | **Populiariausi API raktai**   | 10 geriausių raktų lentelė pagal kainą                                            |
@@ -253,14 +253,14 @@ Daromos momentinės nuotraukos** pagal kiekvieną prašymą** kuris naudoja > 0 
 
 SenseNova Token Plan“ balansą rodo tik SenseNova konsolė, kuri atmeta išvados API raktą. Norint jį perskaityti, OmniRoute reikia atnaujinimo prieigos rakto iš konsolės prisijungimo (`signin.sensecore.cn`), saugomo jungtyje. Be jo, ryšio kvota nerodoma.
 
-**Kokios jungtys:** įtaisytasis `sensenova` teikėjas ir su OpenAI arba Anthropic suderinami pasirinktiniai ryšiai, kurių `providerSpecificData.baseUrl` priegloba yra `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+**Kokios jungtys:** integruotas `sensenova` teikėjas ir su OpenAI arba Anthropic suderinami pasirinktiniai ryšiai, kurių `providerSpecificData.baseUrl` priegloba yra `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
 **Žetono saugojimas:** jai nėra prietaisų skydelio lauko. Parašykite jį per teikėjo ryšį API, kuriam reikia valdymo autentifikavimo ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) ir sujungia `providerSpecificData` su jau išsaugotais raktais:
 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plano kvota
 
-OpenAdapter jungtys rodo jų plano kvotą** Naudojimo → teikėjo ribos** , skaitykite iš `https://api.openadapter.in/v1/usage` su tuo pačiu API klavišu kaip ir pokalbis (`open-sse/services/usage/openadapter.ts`). OpenAdapter praneša procentus, o ne užklausų skaičių keturiems langams: 5 valandų, dienos, savaitės ir mėnesio. Kasdieninis langas rodomas tik ir niekada neatsižvelgiama į maršruto parinkimą. Ryšys su pasirinkta baze URL kitame pagrindiniame kompiuteryje nerodo kvotos, nes jo raktas niekada nesiunčiamas į OpenAdapter.
+OpenAdapter jungtys rodo jų plano kvotą** Naudojimo → teikėjo ribos** , skaitykite iš `https://api.openadapter.in/v1/usage` su tuo pačiu API klavišu kaip ir pokalbis (`open-sse/services/usage/openadapter.ts`). OpenAdapter praneša procentus, o ne užklausų skaičių keturiems langams: 5 valandų, dienos, savaitės ir mėnesio. Kasdieninis langas rodomas tik ir niekada neatsižvelgiama į maršrutą. Ryšys su pasirinkta baze URL kitame pagrindiniame kompiuteryje nerodo kvotos, nes jo raktas niekada nesiunčiamas į OpenAdapter.
 
 ---
 
@@ -382,7 +382,7 @@ Naudojimo istorijos saugojimas sukonfigūruojamas naudojant duomenų bazės nust
 
 Pagal numatytuosius nustatymus naudojimo istorija išsaugoma** 90 dienų** .
 
-Teikėjo kvotos momentinės nuotraukos išvalomos atskirai, o įtaisytasis 90 dienų apribojimas. Išsaugota vertė ją pakeičia:** Kvotos momentinės nuotraukos (dienos)** duomenų bazės nustatymuose priima nuo 1 iki 365, o `retention.quotaSnapshots` API – nuo 1 iki 3650. Bet koks įrašymas tame prietaisų skydelio puslapyje taip pat išsaugo lauke rodomą reikšmę.
+Teikėjo kvotos momentinės nuotraukos išvalomos atskirai, o įtaisytasis 90 dienų apribojimas. Išsaugota vertė ją pakeičia:** Kvotos momentinės nuotraukos (dienos)** duomenų bazės nustatymuose priima nuo 1 iki 365, o `retention.quotaSnapshots` API – nuo 1 iki 3650. Išsaugojus duomenų bazės nustatymus prietaisų skydelyje taip pat išsaugoma tame lauke rodoma reikšmė.
 
 ### Valymas
 
@@ -472,7 +472,7 @@ GET /api/usage/analytics?groupBy=apiKey
 2. Patikrinkite**`/api/usage/analytics?groupBy=apiKey`** — rasti sunkų vartotoją
 3. Patikrinkite, ar kainodaros duomenys yra atnaujinti: `POST /api/pricing/sync`
 
-### "Trūksta įrašų"
+### „Trūksta įrašų“
 
 - Patikrinkite DB saugojimo nustatymus skiltyje Dashboard → Database → Cleanup — seni įrašai ištrinami atliekant periodinio valymo užduotį (`src/lib/db/cleanup.ts`)
 - Patikrinkite, ar nėra klaidų `src/lib/db/usage*.ts` — DB rašymo gedimai registruojami, bet nerodomi

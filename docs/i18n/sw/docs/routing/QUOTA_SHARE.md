@@ -393,7 +393,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` ni ISO 8601 papo hapo UTC. Kukataa basi hubeba `Retry-After`: sekunde nzima hadi papo hapo, pamoja na moja. Mteja anayesubiri kwa muda mrefu hujaribu tena angalau sekunde moja baada ya papo hapo. Wakati papo hapo haijulikani, kukataa hakubeba sentensi wala kichwa. Kukataa kabisa kwa kofia hakubeba chochote. Msimbo wa umma unabaki `quota_share_blocked`.
 
-Kukataa kushiriki hakugusi muunganisho ulioshirikiwa. Haiweki upunguzaji wa hali ya chini, hakuna kufuli ya kielelezo na kutofaulu kwa kivunja mtoa huduma, na funguo zingine za bwawa zinaendelea kutolewa. Wakati kila lengo la mchanganyiko linakataa ufunguo wa sehemu yake, mchanganyiko hujibu 429 bila kusubiri. Jibu lake limebeba kidokezo kama `Retry-After`. Njia ya upachikaji inamaliza kukataa kwake kwa sentensi sawa na kutuma no `Retry-After`.
+Kukataa kushiriki hakugusi muunganisho ulioshirikiwa. Haiweki upunguzaji wa hali ya chini, hakuna kufuli ya kielelezo na kutofaulu kwa kivunja mtoa huduma, na funguo zingine za bwawa zinaendelea kutolewa. Wakati kila lengo la mchanganyiko linakataa ufunguo wa sehemu yake, mchanganyiko hujibu 429 bila kusubiri. Jibu lake limebeba kidokezo kama `Retry-After`. Kukataa hakuhesabiwi katika `maxGlobalAttempts` wakati hakuna mtoaji aliyeitwa kabla yake. Mchanganyiko kisha ruka shabaha zingine zilizobandikwa kwa muunganisho sawa kwa ombi lililosalia, isipokuwa mbili: kofia ya mfano inakataa modeli moja tu, na shabaha iliyo na `fallbackOnlyOnQuotaExhaustion` bado inaulizwa, kwa sababu kukataa kwake kunaweza kusimamisha combo. Njia ya upachikaji inamaliza kukataa kwake kwa sentensi sawa na kutuma no `Retry-After`.
 
 ### POST ndoano (matumizi ya rekodi)
 
@@ -428,17 +428,16 @@ Adhabu inatumika baada ya mambo mengine yote ya bao. Hupunguza uwezekano wa kuch
 
 Vipengele (zote katika `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Sehemu                 | Kusudi                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `QuotaConceptCard`     | Kadi ya utangulizi inayoelezea ugavi wa kiasi kwa watumiaji wapya                    |
-| `CreatePoolModal`      | Unda hifadhi mpya ya mgao (muunganisho + jina + mgao wa awali)                       |
-| `PoolCard`             | Muhtasari wa kila bwawa: jina, muunganisho, hesabu ya mgao                           |
-| `DimensionBar`         | Upau uliopangwa kwa vipimo: kila ufunguo + matumizi ya kimataifa                     |
-| `AllocationTable`      | Jedwali lenye matumizi, sehemu ya haki, deficit/surplus, bendera ya kukopa           |
-| `BurnRateChart`        | Chati ya mstari wa viwango vya kuchoma EMA (Chati za uvivu kupitia `dynamic()`)      |
-| `EditAllocationsModal` | Badilisha uzani wa mgao, kofia, na sera za bwawa                                     |
-| `BorrowModeField`      | Kiteuzi cha hali ya kuazima (`saturation` au `consent`) kwenye kichawi               |
-| `LendingBadge`         | Beji ya kusoma pekee kwenye ufunguo unaokopesha, katika vidimbwi vya `consent` pekee |
+| Sehemu             | Kusudi                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Kadi ya utangulizi inayoelezea ugavi wa kiasi kwa watumiaji wapya                    |
+| `PoolWizard`       | Unda au uhariri kikundi: akaunti, mipaka ya mpango, funguo na ugawaji                |
+| `PoolCard`         | Muhtasari wa kila bwawa: jina, muunganisho, hesabu ya mgao                           |
+| `DimensionBar`     | Upau uliopangwa kwa vipimo: kila ufunguo + matumizi ya kimataifa                     |
+| `AllocationTable`  | Jedwali lililo na sehemu inayotumiwa, ya haki, deficit/surplus, bendera ya kukopa    |
+| `BurnRateChart`    | Chati ya mstari wa viwango vya kuchoma EMA (Chati za uvivu kupitia `dynamic()`)      |
+| `BorrowModeField`  | Kiteuzi cha hali ya kuazima (`saturation` au `consent`) kwenye kichawi               |
+| `LendingBadge`     | Beji ya kusoma pekee kwenye ufunguo unaokopesha, katika vidimbwi vya `consent` pekee |
 
 Beji ya ukopeshaji inaonyesha asilimia na, ikiwekwa, tarehe ya mwisho katika UTC na eneo lililotajwa. Inahukumu tarehe ya mwisho wakati wa picha ya matumizi. Tarehe ya mwisho iliyoisha au isiyoweza kusomeka inaonekana kama `lending expired`.
 
@@ -450,11 +449,11 @@ Viunga vya ukurasa:
 
 Hatua ya funguo ya mchawi wa bwawa ina sanduku `Show usage by member to key holders`. Inaweka chaguo `memberBreakdown` la bwawa (angalia [matumizi ya Mwanachama](#member-usage) ). Chini yake, mchawi anaonya kwamba mtu anayejua ufunguo mmoja uliotumiwa anaweza kulinganisha bar na ufunguo huo. Kisanduku kikiwa kimewekewa alama, inasema hivyo wakati hatua inapoorodhesha funguo zisizozidi tatu au zaidi ya 20, kwani pau hukaa siri. Inahesabu funguo katika hatua na haiwezi kusema ni nani kati yao anayeweza kufanya maombi.
 
-### `/dashboard/costs/quota-share/plans` — usanidi wa mpango wa mtoaji
+### Mpangilio wa mpango wa mtoaji
 
-- `ProviderPlanConfigClient.tsx`: menyu kunjuzi ili kuchagua mtoa huduma, tazama mpango uliotatuliwa (otomatiki kutoka kwa katalogi au ubatilishaji wa mwongozo), na uhariri vipimo.
+- Hatua ya pili ya mchawi wa bwawa huhariri vipimo vya mpango wa muunganisho wa kwanza wa bwawa.
 - Mabadiliko yaandike kwa `PUT /api/quota/plans/[connectionId]`.
-- Ufutaji unarudi kwenye katalogi au mpango tupu.
+- `DELETE` kwenye njia hiyo hiyo inarudi kwenye katalogi au kwa mpango tupu.
 
 ---
 
@@ -727,32 +726,23 @@ mipangilio DB (`quotaStore.*`) inabatilisha env vars.
 
 ---
 
-## Utatuzi wa Matatizo
+## Kutatua matatizo
 
-### Redis imesanidiwa lakini haiunganishi
+### Redis imesanidiwa lakini haijaunganishwa
 
-Hakikisha `ioredis` imesakinishwa (`npm ls ioredis`) na `QUOTA_STORE_REDIS_URL`
-inaweza kufikiwa. Muunganisho ukishindwa, kiwanda hurudi kutumia SQLite (hurekodiwa katika
-`warn`).
+Angalia kuwa `ioredis` imewekwa (`npm ls ioredis`) na `QUOTA_STORE_REDIS_URL` inapatikana. Kwa kushindwa kwa muunganisho kiwanda hurejea kwa SQLite (iliyoingia `warn`).
 
-### `peek` hurejesha data iliyopitwa na wakati / hali ya kuruhusu inaposhindwa
+### `peek` inarudisha stale / kushindwa-wazi
 
-Ikiwa `peek` itatupa hitilafu, `enforceQuotaShare` huchukulia matokeo kama "ruhusu" (ruhusu inaposhindwa).
-Kagua kumbukumbu za `pino` kwa maingizo ya `quota:enforce` na `quota:factory` ili kutambua
-chanzo kikuu cha tatizo.
+Ikiwa `peek` itatupa, `enforceQuotaShare` inachukua matokeo kama "ruhusu" (kushindwa-kufungua). Angalia kumbukumbu za `pino` kwa maingizo ya `quota:enforce` na `quota:factory` ili kubaini chanzo kikuu.
 
-### Mkengeuko wa kihesabu cha matumizi
+### Utelezi wa kukabiliana na matumizi
 
-Ikiwa matumizi halisi ya mtoa huduma yanatofautiana na vihesabu, hili linatarajiwa — dirisha
-telezi la makundi 2 lina hitilafu ya takriban 1% kwenye mipaka ya dirisha, na `consume`
-huendeshwa baada ya jibu bila kusubiri matokeo. Ishara ya kujaa (`saturationSignals.ts`)
-husoma kiwango halisi cha matumizi ya mtoa huduma kwa TTL ya sekunde 30 na kurekebisha `globalUsedPercent`
-ipasavyo.
+Ikiwa matumizi halisi ya mtoa huduma yatatofautiana na vihesabio, inatarajiwa — dirisha la kuteleza la ndoo-2 lina hitilafu ya ~ 1% kwenye mipaka ya dirisha, na `consume` ni jibu la baada ya moto-na-kusahau. Mawimbi ya kueneza (`saturationSignals.ts`) husoma matumizi halisi ya mtoa huduma na TTL ya 30 na kurekebisha `globalUsedPercent` ipasavyo.
 
-### Kundi linaonyesha "hakuna data" kwa kasi ya matumizi
+### Dimbwi linaonyesha "hakuna data" kwa kiwango cha kuchoma
 
-`computeBurnRate` inahitaji angalau sampuli 2 za kihistoria. Makundi mapya yasiyo na miito ya awali ya
-`consume` yataonyesha `tokensPerSecond: 0` na `timeToExhaustionMs: null`.
+Kiwango cha kuchoma ni matumizi ya ishara ya dirisha la kuteleza lililogawanywa na urefu wa dirisha hilo (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Inahitaji mwelekeo `tokens` katika mpango na simu ya `consume` kwenye dirisha la mwisho. Mpaka bwawa limetumika kwa dirisha moja kamili, kiwango ni cha chini kuliko halisi.
 
 ---
 

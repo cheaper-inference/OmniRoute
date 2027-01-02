@@ -14,7 +14,7 @@ Microsoft Store'i väljaandes rakendab halduspoliitika esmalt `LOCAL_ONLY`, seej
 
 ### 1. tase — LOCAL_ONLY
 
-**Jõustab:** `isLocalOnlyPath(path)` → loopback hosti kontroll** Möödasõit:** Vaikimisi mitte ühtegi. Kitsa väljalõike teede jaoks `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` -s, kui päring kannab kehtivat API võtit koos `manage` ulatusega (vt [Ulatuse haldamine](#manage-scope-carve-out) ).
+**Jõustab:** `isLocalOnlyPath(path)` → loopback hosti kontroll** Möödasõit:** Vaikimisi mitte ühtegi. Kitsa väljalõike teede jaoks `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`-s, kui päring kannab kehtivat API võtit koos `manage` ulatusega (vt [Ulatuse haldamine](#manage-scope-carve-out) ).
 
 Need marsruudid loovad alamprotsesse või käivitavad käitusaja koodi. Nende eksponeerimine mittesilmusliiklusele võimaldaks ründajal, kes sai kehtiva JWT (nt Cloudflared/Ngrok tunneli kaudu), käivitada protsessi, mis loob — teadaoleva CVE klassi ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
@@ -47,7 +47,7 @@ Need marsruudid loovad alamprotsesse või käivitavad käitusaja koodi. Nende ek
 | `/api/local/`                                                                                            | 1 klõpsuga kohalikud kanderaketid (Redis täna) — loob podman/docker                                     |
 | `/api/headroom/start`, `/api/headroom/stop`                                                              | Pearuumi puhverserveri elutsükkel — sünnitab python CLI / signaalid PID                                 |
 | `/api/jobs`, `/api/jobs/`                                                                                | Job Runner Control — teostab ajastatud hostipoolset tööd                                                |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` enne krediitide importimist                                             |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` enne krediitside importimist                                            |
 | `/api/oauth/kiro/auto-import`                                                                            | Loeb hostist Kiro CLI mandaadifaile                                                                     |
 | `/api/oauth/cliproxy-import`                                                                             | Loeb hostist CLIProxyAPI autentimisfaile ja impordib need ühendustena                                   |
 | `/api/skills/collect/`                                                                                   | Oskuste kogumine — detects/installs kohalikud tööriistad                                                |
@@ -64,15 +64,15 @@ Need marsruudid loovad alamprotsesse või käivitavad käitusaja koodi. Nende ek
 
 **Vastus rikkumisele:** `403 LOCAL_ONLY`
 
-#### Halda-ulatus-välja
+#### Halda-ulatus-eraldus
 
-LOCAL_ONLY -teede alamhulgale MAY pääseb juurde ka mitte-tagasisilmuse kaudu siis ja ainult siis, kui päring kannab `Authorization: Bearer <api-key>` mille metaandmed sisaldavad `manage` ulatust (või `admin`). Väljalõikamine on `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` kaudu otseselt rajatud, nii et iga uue LOCAL_ONLY tee vaikeseade jääb rangeks tagasilülituseks. Autentimata päringud ja mittehaldusvõtmetega päringud lükatakse endiselt tagasi `403 LOCAL_ONLY` abil.
+LOCAL_ONLY-teede alamhulgale MAY pääseb juurde ka mitte-tagasisilmuse kaudu siis ja ainult siis, kui päring kannab `Authorization: Bearer <api-key>` mille metaandmed sisaldavad `manage` ulatust (või `admin`). Väljalõikamine on `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` kaudu otseselt rajatud, nii et iga uue LOCAL_ONLY tee vaikeseade jääb rangeks tagasilülituseks. Autentimata päringud ja mittehaldusvõtmetega päringud lükatakse endiselt tagasi `403 LOCAL_ONLY` abil.
 
 Vaikimisi möödapääsetavad eesliited on `/api/mcp/` ja `/api/resilience/connections`. Teine on kirjutuskaitstud JSON, mis ei tekita midagi; see on loendis, nii et Resilience > Connections laadib kaugarmatuurlauale (hallatud eksemplar, tunnel, pöördpuhverserver) autentitud armatuurlaua seansi või `manage` klahvi jaoks, samas kui anonüümne kaughelistaja saab ikkagi `403 LOCAL_ONLY` — ka siis, kui `requireLogin=false`. Installimine, mis salvestas oma loendi, säilitab selle loendi. `/api/cli-tools/runtime/` ja `/api/services/` on tahtlikult välistatud, kuna need võivad tekitada suvalisi alamprotsesse (`npm install`, `node`), mis on täpne CVE klass, mille vältimiseks LOCAL_ONLY tasand on olemas.
 
 #### Lugemismeetodi erandid
 
-Mõned LOCAL_ONLY -teed on vabastatud ainult `GET`/`HEAD`/`OPTIONS` jaoks, täpse tee (`LOCAL_ONLY_API_GET_EXEMPTIONS`) järgi: lugemine ei tekita kudesid, kirjutamismeetodid seda teevad. `GET /api/skills/executions` on üks neist, — see loetleb salvestatud täiteridad (kaks SQLite lugemist), nii et Skills > Executions laaditakse kaugarmatuurlauale, samas kui `POST /api/skills/executions`, mis käivitab oskusi ja jõuab liivakasti konteineri kudemiseni, jääb ainult loopbackiks. Vabastatud lugemine langeb MANAGEMENT tasemele.
+Mõned LOCAL_ONLY-teed on vabastatud ainult `GET`/`HEAD`/`OPTIONS` jaoks, täpse tee (`LOCAL_ONLY_API_GET_EXEMPTIONS`) järgi: lugemine ei tekita kudesid, kirjutamismeetodid seda teevad. `GET /api/skills/executions` on üks neist, — see loetleb salvestatud täiteridad (kaks SQLite lugemist), nii et Skills > Executions laaditakse kaugarmatuurlauale, samas kui `POST /api/skills/executions`, mis käivitab oskusi ja jõuab liivakasti konteineri kudemiseni, jääb ainult loopbackiks. Vabastatud lugemine langeb MANAGEMENT tasemele.
 
 **#7895 — `mcp:connect` kitsas ulatus:** `/api/mcp/` carve-out ALSO aktsepteerib kandevõtit, millel on kitsas `mcp:connect` ulatus (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), mida kontrollitakse `hasMcpConnectOrManageScope()` kaudu in `src/server/authz/policies/management.ts`. See hõlmab MCP transpordimarsruute ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` poliitikas) — iga teine `/api/mcp/*` marsruut, `/api/mcp/restart` kaasa arvatud, vajab `manage`/`admin`. `mcp:connect` ei anna mitte midagi ühelgi teisel haldusmarsruudil (kaasa arvatud iga teine LOCAL_ONLY möödaviigu eesliide, kui see kunagi lisatakse) ja see jäetakse `MANAGEMENT_API_KEY_SCOPES` st teadlikult välja. `manage`/`admin` hoidev võti läbib väljalõike täpselt nagu varem; `mcp:connect` on madalamate privileegidega alternatiiv ainult kaug-MCP-helistajatele, kes ei peaks vajama laia haldamise juurdepääsu.
 
@@ -131,15 +131,16 @@ Need teed on hävitavad või pöördumatud. Kui lubate neil installida ilma paro
 | `/api/providers/health-autopilot/actions` | Täidab autopiloodi parandustoiminguid                                  |
 | `/api/settings/obsidian`                  | Rahapajab korduvkasutatavaid WebDAV krediite mis tahes võlvjuure jaoks |
 | `/api/relay/tokens`                       | Rahastab, loetleb, muudab ja tühistab edastusmärke                     |
+| `/api/cli/tokens`                         | Loob, loetleb ja tühistab CLI juurdepääsulubasid                       |
 | `/api/agent-skills/generate`              | Kirjutab ja kärbib hostis oskuste kaustu                               |
 | `/api/skills/marketplace/install`         | Installib iga võtme jaoks globaalse oskuse                             |
 | `/api/skills/skillssh/install`            | Installib iga võtme jaoks globaalse oskuse                             |
 | `/api/cli-tools/apply`                    | Kirjutab ümber operaatori hosti CLI konfiguratsiooni                   |
 | `/api/cli-tools/guide-settings`           | Kirjutab juhendipõhiseid CLI konfiguratsioonifaile                     |
-| `/api/cli-tools/hermes-agent-settings`    | Kirjutab Hermese agendi konfiguratsiooni                               |
+| `/api/cli-tools/hermes-agent-settings`    | Kirjutab Hermes agendi konfiguratsiooni                                |
 | `/api/cli-tools/backups`                  | Taastab ja kustutab CLI konfiguratsiooni varukoopiad                   |
 | `/api/log-export`                         | Saadab kõnelogid konfigureeritud sihtkohta                             |
-| `/api/restart`                            | Taaskäivitab serveriprotsessi                                          |
+| `/api/restart`                            | Taaskäivitab serveri protsessi                                         |
 
 **Vastus rikkumisele:** `401 Authentication required`
 
@@ -147,11 +148,21 @@ Need teed on hävitavad või pöördumatud. Kui lubate neil installida ilma paro
 
 #### Mandaatide eksportimine ja taastamine toimub ainult operaatori poolt
 
-Ülaltoodud tase otsustab ainult selle, kas _mõned_ mandaati on vaja. Marsruudid, mis laadivad alla salvestatud mandaadid, lisavad töötlejas teise kontrolli: `GET /api/settings/export-json` (dekrüpteeritud pakkuja ühendused ja töötlemata API -võtmed), `GET /api/db-backups/export` ( SQLite -fail) ja `GET /api/db-backups/exportAll` (täielik arhiiv) kutsuvad `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). See aktsepteerib armatuurlaua seanssi, kohalikku CLI subjekti või eksemplari, mille sisselogimine on keelatud, ning vastab mis tahes ulatusega `403` API klahvidele (sh `manage` ja `admin`) ja `oma_` -pääsulubadele. Destruktiivsetel vastetel on sama piir: `POST /api/db-backups/import` (üleslaaditud `.sqlite`, `dryRun=true` kaasa arvatud), `POST /api/db-backups` (salvestatud varukoopia taastamine ID järgi) ja `POST /api/settings/import-json` (pärandi JSON taastamine) asendavad reaalajas andmebaasi või kogu settings/connections/API-key komplekti, nii et ka masina mandaat ei saa neid käivitada. Taastepunktide hävitamisel on sama piir: `DELETE /api/db-backups` (puhastamine — hoiab uusima N / D-päevast vanemad) ja `PATCH /api/db-backups` (säilitusseaded), sest püsisäilitus on täpselt see, mida `cleanupDbBackups()` rakendab pärast iga automaatset varundamist (`src/lib/db/backup.ts`), nii et masina mandaat, mis võiks `keepLatest: 1` salvestada, kärbib kõik järgmisel. Loetlemine ja varukoopiate loomine (`GET`/`PUT /api/db-backups`) säilitavad tavalise haldusautentimise. Sünkroonimisloa väljastamine (`POST /api/sync/tokens`) kasutab sama abimeest ja usaldusväärset siseteenuse luba.
+Ülaltoodud tase otsustab ainult selle, kas _mõned_ mandaati on vaja. Marsruudid, mis laadivad alla salvestatud mandaadid, lisavad töötlejas teise kontrolli: `GET /api/settings/export-json` (dekrüpteeritud pakkuja ühendused ja töötlemata API-võtmed), `GET /api/db-backups/export` ( SQLite-fail) ja `GET /api/db-backups/exportAll` (täielik arhiiv) kutsuvad `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). See aktsepteerib armatuurlaua seanssi, kohalikku CLI subjekti või eksemplari, mille sisselogimine on keelatud, ning vastab mis tahes ulatusega `403` API klahvidele (sh `manage` ja `admin`) ja `oma_`-pääsulubadele. Destruktiivsetel vastetel on sama piir: `POST /api/db-backups/import` (üleslaaditud `.sqlite`, `dryRun=true` kaasa arvatud), `POST /api/db-backups` (salvestatud varukoopia taastamine ID järgi) ja `POST /api/settings/import-json` (pärandi JSON taastamine) asendavad reaalajas andmebaasi või kogu settings/connections/API-key komplekti, nii et ka masina mandaat ei saa neid käivitada. Taastepunktide hävitamisel on sama piir: `DELETE /api/db-backups` (puhastamine — hoiab uusima N / D-päevast vanemad) ja `PATCH /api/db-backups` (säilitusseaded), sest püsisäilitus on täpselt see, mida `cleanupDbBackups()` rakendab pärast iga automaatset varundamist (`src/lib/db/backup.ts`), nii et masina mandaat, mis võiks `keepLatest: 1` salvestada, kärbib kõik järgmisel. Loetlemine ja varukoopiate loomine (`GET`/`PUT /api/db-backups`) säilitavad tavalise haldusautentimise. Sünkroonimisloa väljastamine (`POST /api/sync/tokens`) kasutab sama abimeest ja usaldusväärset siseteenuse luba.
 
 ### Värskelt installitud buutstrap on ainult loopback — tõelise kaaslase poolt, mitte `Host`
 
 Kui haldusparool pole konfigureeritud (ja `INITIAL_PASSWORD`), hoiab `isAuthRequired()` `src/shared/utils/apiAuth.ts` anonüümse alglaadimise avatuna** ainult loopback eakaaslastele** . Loopback otsustatakse usaldusväärsete partnerite signaalide põhjal järgmises järjekorras: märgiga märgistatud tõeline TCP partner (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, mida näeb poliitika), torujuhtme enda `AUTHZ_HEADER_PEER_LOCALITY` otsus (mida näevad marsruudi töötlejad, usaldusväärne ainult siis, kui `OMNIROUTE_PEER_STAMP_TOKEN` on seadistatud) või otsehelistajatele mõeldud tõeline pistikupesa partner. `Host` / `nextUrl.hostname` ei konsulteerita kunagi ja esimese parooli kirjutamine (`POST /api/settings/require-login`) on pigem sama piirangu all kui avatud kõigile võrgukaaslastele (GHSA-7pq4-8pvv-rx7r). `managementPolicy` edastab omaenda `peerContext` otsuse selgesõnaliselt, nii et ORIGINAL (ribaeelse) päringu päised ei otsusta seda kunagi.
+
+### Taotlused saadab server endale
+
+Kõne serverist mõnele oma haldusmarsruudile vajab sisemist märgist, mille rakendus lisab ise. Ilma märgita loeb iga tasand peale kliendi API kõne kaugkõneks:
+
+- `scripts/dev/peer-stamp.mjs` tunneb ära ühendused, mille see protsess avas, ja märgistab päringu tähisega `OWN_PROCESS_HEADER`, mis on kaitstud sama protsessipõhise märgiga nagu `PEER_IP_HEADER`. `peerContext.ts` vastab siis "mitte loopback, mitte LAN".
+- Rakenduse kood, mis kutsub ühte oma haldusmarsruutidest, lisab `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), mis on märk, ja säilitab kohaliku otsuse. Ärge kunagi lisage seda päringule, mille aadressi helistaja saab määrata. Ka API explorer lisab selle: selle päring läheb sellesse serverisse ja kannab helistaja aadressi. Märgis on loopback ja selle masina IP-aadressid: kui `OMNIROUTE_BASE_URL` on hostinimi, loetakse kõne kaugkõneks.
+- Kliendi API marsruut, mis võib käivitada kohaliku protsessi, loeb `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Sama sisestuspunkt eemaldab päised, mida kirjutab ainult autentimiskonveier, ja vastab 400 teele, mille `.` või `..` segment on literaalne või protsentides kodeeritud. `next.config.mjs` ümberkirjutused `/anthropic`, `/openai`, `/metrics`, `/debug` ja `/.env` jaoks kasutavad fikseeritud sihtkohta.
 
 ### Tase 3 — MANAGEMENT (vaikeseade)
 
@@ -207,12 +218,13 @@ managementPolicy.evaluate(ctx)
 
 ## Failid
 
-| Fail                                         | Otstarve                          |
-| -------------------------------------------- | --------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstandid ja abifunktsioonid     |
-| `src/server/authz/policies/management.ts`    | Hindamisloogika                   |
-| `tests/unit/authz/routeGuard.test.ts`        | Tasemeabifunktsioonide ühiktestid |
-| `tests/unit/authz/management-policy.test.ts` | Funktsiooni evaluate() ühiktestid |
+| Fail                                         | Eesmärk                                  |
+| -------------------------------------------- | ---------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstandid ja abifunktsioonid            |
+| `src/server/authz/policies/management.ts`    | Hindamisloogika                          |
+| `scripts/dev/peer-stamp.mjs`                 | Usaldusväärsed templid sissepääsu juures |
+| `tests/unit/authz/routeGuard.test.ts`        | Tasapinna abiliste ühiktestid            |
+| `tests/unit/authz/management-policy.test.ts` | Hindamisühiku testid ()                  |
 
 ## Turvatasemete dokumenteerimine OpenAPI
 

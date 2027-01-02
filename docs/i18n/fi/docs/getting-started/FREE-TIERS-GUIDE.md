@@ -29,18 +29,18 @@ Näillä palveluntarjoajilla on toistuva, avaimeton tai rajoittamaton vapaan pä
 | ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ja muut                                   | Tarkastettu luettelo arvioi 25 000 tunnuksen jaetun kuukausittaisen poolin                               | OAuth/account virtaus; ToS merkitsi `avoid` :ksi luettelossa    |
 | **Pölytyksiä**    | Nykyinen avaimeton mallisarja; Jotkut aiemmat mallit lopetetaan tai vaaditaan avaimet | Avaimeton; ei julkaistua token capa                                                                      | Ei palveluntarjoajan tunnuksia avaimettomille malleille         |
-| **Cloudflare AI** | Workers AI -luettelo                                                                  | Auditoitu pooliarvio ~ 23M tokens/month julkaistuista käyttöyksiköistä (luettelo tarkastettu 23.11.2026) | Cloudflare -tili ja API -kirjautumistiedot                      |
-| **Gemini**        | Gemini Flash -perhe                                                                   | Vaihtelevat project/model nopeuden rajat; otsikkoon ei sisälly kiinteää kuukausittaista tunnusrahaa      | Google AI Studio API avain; tarkista projektin aktiivisuusrajat |
+| **Cloudflare AI** | Workers AI-luettelo                                                                   | Auditoitu pooliarvio ~ 23M tokens/month julkaistuista käyttöyksiköistä (luettelo tarkastettu 23.11.2026) | Cloudflare-tili ja API-kirjautumistiedot                        |
+| **Gemini**        | Gemini Flash perhe                                                                    | Vaihtelevat project/model nopeuden rajat; otsikkoon ei sisälly kiinteää kuukausittaista tunnusrahaa      | Google AI Studio API avain; tarkista projektin aktiivisuusrajat |
 | **Groq**          | Llama, GPT-OSS- ja Qwen malleissa                                                     | Auditoitu pooliarvio ~ 24M tokens/month (4 mallikohtaista korkkia, luettelo tarkastettu 23.11.2026)      | Groq API avain; hintarajoituksia sovelletaan                    |
 
 ### Rekisteröitymisapurahat ja palveluntarjoajakohtaiset hyvitykset
 
-Nämä palveluntarjoajat tarjoavat liittymisapurahoja tai tarjoushyvityksiä kelpoisuussääntöjensä mukaisesti. Kuten vahvistettiin 2026-10-08, [Cerebras -hinnoittelu](https://www.cerebras.ai/pricing) vaatii maksutavan kertaluonteiselle 5 dollarin hyvitykselle, joka vanhenee 30 päivän kuluttua. se ei ole toistuva tunnuskiintiö. [Gemini nopeusrajat](https://ai.google.dev/gemini-api/docs/rate-limits) vaihtelevat projektin, mallin ja tason mukaan, joten niitä ei muunneta taatuksi kuukausittaisiksi token-avustuksiksi.
+Nämä palveluntarjoajat tarjoavat liittymisapurahoja tai tarjoushyvityksiä kelpoisuussääntöjensä mukaisesti. Kuten vahvistettiin 2026-10-08, [Cerebras-hinnoittelu](https://www.cerebras.ai/pricing) vaatii maksutavan kertaluonteiselle 5 dollarin hyvitykselle, joka vanhenee 30 päivän kuluttua. se ei ole toistuva tunnuskiintiö. [Gemini nopeusrajat](https://ai.google.dev/gemini-api/docs/rate-limits) vaihtelevat projektin, mallin ja tason mukaan, joten niitä ei muunneta taatuksi kuukausittaisiksi token-avustuksiksi.
 
 | Palveluntarjoaja | Ilmaiset krediitit                                                      | Mallit                    | Miten saada                                                     |
 | ---------------- | ----------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------- |
 | **Cerebras**     | Kertaluonteinen 5 dollarin tarjoushyvitys; vanhenee 30 päivän kuluttua  | Nykyinen päättelyluettelo | Tili ja voimassa oleva maksutapa                                |
-| **DeepSeek**     | 5 miljoonaa ilmaista tokenia                                            | DeepSeek V4               | Rekisteröidy osoitteessa platform.deepseek.com                  |
+| **DeepSeek**     | 5M ilmaisia tokeneja                                                    | DeepSeek V4               | Rekisteröidy osoitteessa platform.deepseek.com                  |
 | **LongCat**      | 10 miljoonan token kertaluonteinen apuraha                              | LongCat 2.0               | API avain + KYC; jako-jako apurahan jälkeen                     |
 | **Vertex AI**    | 300 dollarin kirjautumishyvitys edusti ~ 300M tokeneja budjettimallissa | Gemini ja kumppanimallit  | Google Cloud-tili; laskutus- ja kelpoisuussäännöt ovat voimassa |
 
@@ -48,8 +48,8 @@ Nämä palveluntarjoajat tarjoavat liittymisapurahoja tai tarjoushyvityksiä kel
 
 Näillä palveluntarjoajilla on** ilmaiset tasot** tietyillä rajoituksilla:
 
-| Palveluntarjoaja               | Ilmainen raja                                                                                  | Mallit                              | Paras |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------- | ----- |
+| Palveluntarjoaja               | Ilmainen raja                                                                                  | Paras                               |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **GitHub mallit**              | Auditoitu yhteinen pooli arvioi ~ 18M tokens/month                                             | Laaja mallin arviointi              |
 | **Halaavat kasvot**            | Pieni toistuva kuukausittainen allas                                                           | Kokeilut ja mallivalikoima          |
 | **OpenRouter ilmaiset mallit** | Jaettu pyynnöstä rajoitettu allas; valinnainen kertaluontoinen lisäys lisää toistuvaa lisäystä | Laaja varaluettelo                  |

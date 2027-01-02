@@ -251,49 +251,49 @@ Per provider in- of uitschakelen via omgevingsvariabelen (zie hieronder). Wannee
 
 ## MITM-proxy (Antigravity, Linux/macOS/Windows)
 
-Voor CLI's waarvan de binaire bestanden niet via `OPENAI_BASE_URL` kunnen worden omgeleid, voert OmniRoute een lokale proxy uit die TLS beëindigt. Endpoints bevinden zich onder `src/app/api/cli-tools/antigravity-mitm/`.
+Voor CLIs waarvan de binaire bestanden niet kunnen worden omgeleid via `OPENAI_BASE_URL`, voert OmniRoute een lokale TLS-terminating proxy uit. Eindpunten bevinden zich onder `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Methode | Endpoint                                | Doel                                             |
-| ------- | --------------------------------------- | ------------------------------------------------ |
-| GET     | `/api/cli-tools/antigravity-mitm`       | Status — actief, pid, dnsConfigured, certExists  |
-| POST    | `/api/cli-tools/antigravity-mitm`       | MITM starten (vereist `apiKey` + `sudoPassword`) |
-| DELETE  | `/api/cli-tools/antigravity-mitm`       | MITM stoppen                                     |
-| GET     | `/api/cli-tools/antigravity-mitm/alias` | Modelaliassen weergeven                          |
-| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Modelaliassen voor een tool opslaan              |
+| Methode | Eindpunt                                | Doel                                            |
+| ------- | --------------------------------------- | ----------------------------------------------- |
+| GET     | `/api/cli-tools/antigravity-mitm`       | Status — actief, pid, dnsConfigured, certExists |
+| POST    | `/api/cli-tools/antigravity-mitm`       | Start MITM (vereist `apiKey` + `sudoPassword`)  |
+| DELETE  | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                       |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | Geef modelaliassen weer                         |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Bewaar modelaliassen voor een tool              |
 
-Onderschepte doelhost: **`daily-cloudcode-pa.googleapis.com`** (de upstream van Antigravity).
+Doel van de onderschepte host:**`daily-cloudcode-pa.googleapis.com`** (Antigravity is stroomopwaarts).
 
-### Opstartvolgorde (`src/mitm/manager.ts::startMitm`)
+### Startvolgorde (`src/mitm/manager.ts::startMitm`)
 
-1. Genereer een zelfondertekend certificaat via `selfsigned` (RSA-2048, SHA-256, 1 jaar) — `cert/generate.ts`
-2. Installeer het certificaat in het systeemvertrouwensarchief — `cert/install.ts`
-3. Voeg de hosts-vermelding `127.0.0.1 daily-cloudcode-pa.googleapis.com` toe — `dns/dnsConfig.ts`
-4. Start `src/mitm/server.cjs` met `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (standaard `443`)
-5. Sla de PID permanent op in `<DATA_DIR>/mitm/.mitm.pid`
+1. Genereer een zelfondertekend certificaat via `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Installeer cert in systeemvertrouwensopslag — `cert/install.ts`
+3. Voeg hosts-invoer `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` met `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (altijd `443`)
+5. Volhard PID tot `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamische detectie van het Linux-vertrouwensarchief — `cert/install.ts`
+### Linux dynamische trust-store detectie — `cert/install.ts`
 
-`getLinuxCertConfig()` doorloopt een prioriteitenlijst en selecteert de eerste bestaande map:
+`getLinuxCertConfig()` loopt een prioriteitenlijst door en kiest de eerste bestaande map:
 
-| Distributiefamilie       | Map                                         | Updateopdracht           |
+| Distro-familie           | Directory                                   | Opdracht bijwerken       |
 | ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Debian/Ubuntu            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Boog / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Certificaatbestandsnaam: `omniroute-mitm.crt`. Fingerprintvergelijking via `getCertFingerprint()` (SHA-1 van DER).
+Certificeringsbestandsnaam: `omniroute-mitm.crt`. Vingerafdrukmatch via `getCertFingerprint()` (SHA-1 of DER).
 
-Daarnaast installeert `updateNssDatabases()` het certificaat in NSS-databases per gebruiker wanneer `certutil` beschikbaar is: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alle Firefox-profielen (inclusief snap), onder de bijnaam **`OmniRoute MITM Root CA`**.
+Bovendien wordt `updateNssDatabases()` geïnstalleerd in NSS DBs per gebruiker wanneer `certutil` beschikbaar is: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alle Firefox-profielen (inclusief snap), onder de bijnaam**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell met verhoogde rechten → `certutil -addstore Root`
+- **Windows:** verhoogde PowerShell → `certutil -addstore Root`
 
-### Authenticatie
+### Aut
 
-Alle MITM-endpoints vereisen beheerauthenticatie (`requireCliToolsAuth`). Het sudo-wachtwoord wordt binnen het modulebereik gecachet (nooit in `globalThis`) en gewist bij `stopMitm()`.
+Voor alle MITM eindpunten is beheerauthenticatie (`requireCliToolsAuth`) vereist. Het sudo-wachtwoord wordt in de cache van de module opgeslagen (nooit `globalThis`) en gewist op `stopMitm()`.
 
 ---
 

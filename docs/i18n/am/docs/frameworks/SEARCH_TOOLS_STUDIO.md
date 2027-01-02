@@ -55,7 +55,7 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 - → fetch → render `ScrapeResult.tsx` አስረክብ።
 - `ScrapeResult` የማርክ ማድረጊያ ቅድመ እይታ + ጥሬ መቀያየርን ይሰጣል።
 - ካፕ: ምላሽ አካል > ከሆነ** 256 KB** ፣ UI `(truncated, view raw)` ያሳያል እና ጥሬውን በሞናኮ ሞዳል (D21) ይከፍታል።
-- የዲበ ውሂብ ፓነል፡ አቅራቢ (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)፣ መዘግየት፣ ወጪ፣ የምላሽ መጠን፣ የአገናኞች ብዛት።
+- የዲበ ውሂብ ፓነል፡ አቅራቢ (ከ `WEB_FETCH_PROVIDERS` አንዱ በ `open-sse/config/webFetchProviders.ts`)፣ መዘግየት፣ ወጪ፣ የምላሽ መጠን፣ የአገናኞች ብዛት።
 - `useScrapeFetch.ts` መንጠቆን ይጠቀማል።
 
 ### ትርን አወዳድር
@@ -100,11 +100,40 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 ## የአቅራቢ ካታሎግ
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev ፍለጋ እና መቧጨር
+
+ዋቢዎችን ለማግኘት `contextdev-search` ይምረጡ እና ይፋዊ ገጽን በ [Context.dev](https://docs.context.dev/keyless) በኩል ያንብቡ። ሁለቱም መንገዶች Context.dev በቀጥታ ይደውላሉ። የሚሄዱት በግልፅ ሲመረጡ ብቻ ነው እና የ AI/ML API Toolbox ግንኙነትን አይጠቀሙም። የህዝብ ጥያቄዎችን እና URLs ብቻ ይጠቀሙ። ወደ ላይ ያለው የፍለጋ ቃላቶች እና ማጣሪያዎች ወይም የገጽ URL እና የምስል ስራ አማራጮችን ይቀበላል።
+
+OmniRoute በአገር ውስጥ በመሮጥ፣ እነዚህን ጥያቄዎች ይሞክሩ። መግቢያ በርዎ ማረጋገጥ የሚፈልግ ከሆነ በሁለቱም ትዕዛዞች ላይ የተለመደው የደንበኛ ፍቃድ ራስጌ ያክሉ።
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+የመጀመሪያው ምላሽ `results` ስር ምንጮች ይዘረዝራል. ከመካከላቸው አንዱን ለማንበብ, በሁለተኛው ምሳሌ ላይ URL በ `url` ይተኩ እና `content` እና `metadata` ይፈትሹ.
+
+| ኦፕሬሽን                                                              | ያለ Context.dev ቁልፍ                            | በ Context.dev ቁልፍ                   |
+| ------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- |
+| [ፈልግ](https://docs.context.dev/api-reference/web-scraping/search)  | ደረጃ-የተገደበ የድር ፍለጋ፣ እስከ 10 ውጤቶች                | ድር ወይም ዜና፣ እስከ 100 ውጤቶች             |
+| [መቧጨር](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown፣ HTML ወይም አገናኞች ከዝ HTML በአገር ውስጥ የወጡ | እንዲሁም ቅጽበታዊ ገጽ እይታዎች እና መራጮች ይጠብቃሉ። |
+
+ቁልፍ ለመጠቀም ከስር የ Context.dev ግንኙነት ያክሉ** አቅራቢዎችን ይፈልጉ** `/dashboard/providers` ውስጥ . [ቁልፍ ወስደህ](https://www.context.dev/dashboard/api-keys) በመግቢያው ላይ አስቀምጠው። ማረጋገጫ የአንድ-ውጤት ፍለጋን ያካሂዳል። የተከፈቱ ጥያቄዎች ማረጋገጫን ጨምሮ ክሬዲቶችን ሊፈጁ ይችላሉ። ለቁልፍ ፍለጋ፣ የጌት ዌይ ክሬዲቶቹን Context.dev በ1,000 ዶላር በሚከፈለው ክፍያ ሪፖርቶችን ይመዘግባል፣ ይህም የሌሎች እቅዶች ግምት። የገጽ ንባብ ያለ ዋጋ ይመዘገባል።
+
+ያለ ቁልፍ፣ ፍለጋዎች እና የገጽ ንባቦች አንድ ዕለታዊ ኮታ ይጋራሉ፣ ይህም አገልግሎቱን ለመሞከር ነው። ሲያልቅ OmniRoute ቁልፍ የለሽ ጥያቄዎችን በ HTTP 429 ይመልሳል እና እስከ 00፡00 UTC ድረስ ወደ Context.dev እንደገና አይደውልም። ቁልፍ ያላቸው ጥያቄዎች ወደ ኋላ አልተያዙም።
+
+ፍለጋ እንዲሁ ተለዋጭ ስም `contextdev` ይቀበላል። እስከ 500 የሚደርሱ ቁምፊዎችን `language`፣ `time_range` እና `filters.include_domains` ወይም `filters.exclude_domains` ን ተጠቀም። ዜና የሚቀበለው እስከ 3 የሚደርሱ ጎራዎች፣ `country` ወይም `language` አንዱን ብቻ ነው የሚቀበለው እና ለጥምረት HTTP 400 መልስ ይሰጣል። ያልተካተቱ አስተናጋጆችን በአገር ውስጥ ያጣራል። የቁጥር ማካካሻዎች አይደገፉም። አንድ ሙሉ ገጽ ለማንበብ፣ የማምጣት መንገድን በጥልቅ 0 ይጠቀሙ። ጽሑፍን በ100,000 ቁምፊዎች እና ወደ ላይ ምላሾችን በ 4 MiB ይይዛል። የ `links` ቅርጸት የተባዛ URLs በ `links` ይመልሳል። ቅጽበታዊ ገጽ እይታ በ `screenshot_url` ውስጥ ያለ የውሂብ URL ነው።
+
+**ያለ Context.dev ወደ ስሪት ከመመለስዎ በፊት** ፣ የተቀመጠ ፍለጋን ይገምግሙ እና `contextdev-search` ወይም `contextdev` ተለዋጭ ስም የሚጠቀሙ ጥንብሮችን ያግኙ። የቆየ ስሪት ያንን ኢላማ በፀጥታ መዝለል እና ጥያቄውን በኮምቦ ውስጥ ወዳለ ሌላ አቅራቢ መላክ ይችላል። ምንም ተኳሃኝ ዒላማ ካልቀረ ጥያቄው በ HTTP 400 ሊሳካ ይችላል። ደረጃውን ከማውረድዎ በፊት የተጎዱ ደዋዮችን ከጸደቁ አቅራቢዎች ጋር ወደ ጥምር ይቀይሩ ወይም ለአፍታ ያቁሙ። ከድጋሚው በኋላ፣ እያንዳንዱን ጥምር ሚስጥራዊነት በጎደለው መጠይቅ ወይም ይፋዊ URL ይሞክሩ እና ትራፊክን ከመቀጠልዎ በፊት የትኛው አቅራቢ እንደያዘ ያረጋግጡ። ያልተለወጠ Context.dev ኢላማ እንደገና ንቁ ሊሆን ስለሚችል በማሻሻሉ ላይ የተቀመጡ ጥንብሮችን እንደገና ይፈትሹ።
 
 ### DeepSeek ፈልግ እና አምጣ
 
-የ**DeepSeek ፍለጋ** ካርድ ስር ነው።** አቅራቢዎችን ይፈልጉ** በ `/dashboard/providers`፣ በሁለቱም የፍለጋ እና የማምጣት ችሎታዎች። ከ DeepSeek ቻት ሞዴል ራሱን ችሎ የቆመውን DeepSeek መሳሪያዎችን APIs ይጠቀማል። የ DeepSeek API ቁልፍን ወደ `deepseek-search` ያክሉ፣ ወይም ፍለጋው እና መስመሮችን ለማምጣት ንቁ `deepseek` ውይይት ግንኙነትን እንደገና ይጠቀሙ። ለዚያ ውድቀት አሁንም የኤፒአይ-ቁልፍ ግንኙነት ገደቦች ተፈጻሚ ይሆናሉ።
+የ**DeepSeek ፍለጋ** ካርድ ስር ነው።** አቅራቢዎችን ይፈልጉ** በ `/dashboard/providers`፣ በሁለቱም የፍለጋ እና የማምጣት ችሎታዎች። ከ DeepSeek ቻት ሞዴል ራሱን ችሎ የቆመውን DeepSeek መሳሪያዎችን APIs ይጠቀማል። የ DeepSeek API ቁልፍን ወደ `deepseek-search` ያክሉ፣ ወይም ፍለጋው እና መስመሮችን ለማምጣት ንቁ `deepseek` ውይይት ግንኙነትን እንደገና ይጠቀሙ። ለዚያ ውድቀት አሁንም የኤፒአይ-ቁልፍ ግንኙነት ገደቦች ይተገበራሉ።
 
 `POST /v1/search` DeepSeek ፍለጋን የሚጠቀመው ጥያቄው ሲሰይመው ብቻ ነው። ያለ `provider` ያለ ጥያቄ ከሌሎቹ የፍለጋ አቅራቢዎች መካከል መምረጡን ይቀጥላል፣ የ DeepSeek ግንኙነት ንቁ ቢሆንም።
 
@@ -116,13 +145,13 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 ### ካታሎግ ምላሽ
 
-`ProviderCatalog.tsx` ሙሉውን የአቅራቢዎች ዝርዝር ከ `GET /api/search/providers` ያጋልጣል (በF4 ውስጥ ተዘርግቶ አቅራቢዎችን ለማካተት)
+`ProviderCatalog.tsx` ሙሉውን የአቅራቢዎች ዝርዝር ከ `GET /api/search/providers` ያጋልጣል (በF4 ውስጥ አቅራቢዎችን ለማካተት ተዘርግቷል)
 
-| `kind` | `"search"` (24 አቅራቢዎች) ወይም `"fetch"` (ፋየርክራውል፣ ጂና-አንባቢ፣ ታቪሊ-ፍለጋ፣ ትንንሽ ዓሳ፣ ኒብል-ፍለጋ፣ ማንኛውም ፍለጋ-ፍለጋ፣ ትይዩ-ፍለጋ፣ ጥልቅ ፍለጋ) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` በ `open-sse/config/searchRegistry.ts`) ወይም `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 ሁኔታው ነው።** በጥያቄ ጊዜ የተገኘ** ምስክርነቶች መኖራቸውን እና ሁሉም ቁልፎች በአሁኑ ጊዜ በማቀዝቀዝ ላይ መሆናቸውን በማጣራት።
 
-`codex-search` (Codex ድር ፍለጋ) የራሱ የሆነ ቁልፍ የለውም፡ የተገናኘ Codex (ChatGPT) መለያን እንደገና ይጠቀማል፣ ስለዚህ እያንዳንዱ ፍለጋ ChatGPT የደንበኝነት ምዝገባ ኮታ ያጠፋል እና ከ10-40 ሰከንድ ይወስዳል። ጥያቄው ሲሰየም ይሰራል; ራስ-ሰር ምርጫ የ `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` ባህሪ ባንዲራ ያስፈልገዋል (በነባሪ ጠፍቷል)።
+`codex-search` (Codex ድር ፍለጋ) የራሱ የሆነ ቁልፍ የለውም፡ የተገናኘ Codex (ChatGPT) መለያን እንደገና ይጠቀማል፣ ስለዚህ እያንዳንዱ ፍለጋ ChatGPT የደንበኝነት ምዝገባ ኮታ ያወጣል እና ከ10-40 ሰከንድ ይወስዳል። ጥያቄው ሲሰየም ይሰራል; ራስ-ሰር ምርጫ የ `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` ባህሪ ባንዲራ ያስፈልገዋል (በነባሪ ጠፍቷል)።
 
 ---
 
@@ -142,10 +171,10 @@ Search Tools Studio፣ `/dashboard/search-tools`ን ከመሠረታዊ የፍለ
 
 `src/app/api/search/providers/route.ts` ወደ፡-
 
-- በድርድር ውስጥ እያንዳንዱን አቅራቢ (`firecrawl`፣ `jina-reader`፣ `tavily-search`፣ `tinyfish`፣ `nimble-search`፣ `anysearch-search`፣ `parallel-search`፣ `keenable-search`) ያካትቱ።
+- በድርድር ውስጥ እያንዳንዱን አቅራቢ (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) ያካትቱ።
 - በእያንዳንዱ ንጥል ላይ `kind: "search" | "fetch"` ጨምር።
 - ከቀጥታ ምስክርነት የተገኘ `status: "configured" | "missing" | "rate_limited"` ጨምር።
-- የኋለኛ ተኳኋኝነት — ነባር መስኮች (`id`፣ `name`፣ ወዘተ) ሳይለወጡ አቆይ።
+- የኋለኛ ተኳኋኝነት — ያሉትን መስኮች (`id`፣ `name`፣ ወዘተ) ሳይለወጡ አቆይ።
 
 ---
 

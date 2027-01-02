@@ -10,18 +10,18 @@ OmniRoute ወደ ላይኛ ደረጃ የAI አቅራቢዎች የሚላከውን
 
 ---
 
-## የይዘት ማውጫ
+## ማውጫ
 
 - [ፕሮክሲዎችን ለምን ይጠቀማሉ?](#why-use-proxies)
-- [የአርክቴክቸር አጠቃላይ እይታ](#architecture-overview)
-- [ባለ4-ደረጃ የፕሮክሲ ስርዓት](#4-level-proxy-system)
-- [የፕሮክሲ መዝገብ (CRUD)](#proxy-registry-crud)
-- [የ1proxy ነጻ የገበያ ቦታ](#1proxy-free-proxy-marketplace)
-- [የፕሮክሲ ማዞር](#proxy-rotation)
-- [ፀረ-ማወቂያ እና ስውርነት](#anti-detection--stealth)
-- [ወደ ላይኛ ደረጃ የፕሮክሲ ሁነታዎች](#upstream-proxy-modes)
-- [የዳሽቦርድ UI](#dashboard-ui)
-- [የAPI ማጣቀሻ](#api-reference)
+- [የሕንፃ አጠቃላይ እይታ](#architecture-overview)
+- [ባለ4-ደረጃ ተኪ ስርዓት](#4-level-proxy-system)
+- [የተኪ መዝገብ ቤት (CRUD)](#proxy-registry-crud)
+- [1 ተኪ ነፃ የገበያ ቦታ](#1proxy-free-proxy-marketplace)
+- [ተኪ ማሽከርከር](#rotation-strategies)
+- [ፀረ-ማወቂያ እና ስርቆት።](#anti-detection--stealth)
+- [ወደላይ ተኪ ሁነታዎች](#upstream-proxy-modes)
+- [ዳሽቦርድ UI](#dashboard-ui)
+- [API ማጣቀሻ](#api-reference)
 - [የአካባቢ ተለዋዋጮች](#environment-variables)
 - [መላ መፈለግ](#troubleshooting)
 

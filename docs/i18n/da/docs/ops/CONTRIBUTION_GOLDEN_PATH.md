@@ -39,7 +39,7 @@ Kommandoerne nedenfor er minimumsfokuserede kontroller, ikke tilladelse til at s
 
 - Udbyderdefinition i `src/shared/constants/providers/` og dens sammensætning i `src/shared/constants/providers.ts`.
 - Modeller og muligheder i `open-sse/config/providerRegistry.ts` eller dets udpakkede registreringsfiler.
-- Executor/translator -valg, OAuth eller API-nøglekonfiguration og dashboardaktiver. Begå ikke de regenererede `docs/reference/PROVIDER_REFERENCE.md` eller README diagrammer: udgivelsesopdateringen omskriver dem (`check:pr-derived-paths` fejler en funktion PR, der bærer dem).
+- Executor/translator-valg, OAuth eller API-nøglekonfiguration og dashboardaktiver. Begå ikke de regenererede `docs/reference/PROVIDER_REFERENCE.md` eller README diagrammer: udgivelsesopdateringen omskriver dem (`check:pr-derived-paths` fejler en funktion PR, der bærer dem).
 - Offentlige legitimationsoplysninger skal bruge `resolvePublicCred()`; fejlsvar skal bruge de delte rensede fejlhjælpere. Se `docs/security/PUBLIC_CREDS.md` (git; ikke kompileret i `/docs`) og [Fejlsanering](../security/ERROR_SANITIZATION.md).
 
 **Fokuseret sløjfe**
@@ -47,8 +47,8 @@ Kommandoerne nedenfor er minimumsfokuserede kontroller, ikke tilladelse til at s
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ Test også alle berørte anmodningsfamilier: chat, svar, billeder, indlejringer,
 **Fokuseret sløjfe**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -81,12 +81,12 @@ Brug deterministiske hånede opstrømstest lokalt. Live combo-ryger kræver legi
 
 - Next.js route/page og delte komponentgrænser under `src/app/` og `src/shared/components/`.
 - API svarformer, loading/empty/error tilstande, tastatur- og skærmlæseradfærd, responsivt layout, tematik og lokalitetsudvidelse.
-- Engelske UI -kildestrenge i `src/i18n/messages/en.json`; ikke hårdkode ny brugervendt kopi.
+- Engelske UI-kildestrenge i `src/i18n/messages/en.json`; ikke hårdkode ny brugervendt kopi.
 
 **Fokuseret sløjfe**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -124,14 +124,14 @@ Dette er vejledning til det eksisterende system, ikke en invitation til at udvid
 
 **Kontrakter**
 
-- Offentlige kommandoer og flag i `bin/cli/`, genererede API -kommandoer, exit-koder, stdout/stderr og JSON -outputformer, config/environment -adfærd og pakkede filer.
-- CLI -brugervendte strenge skal bruge CLI i18n-laget (`t()` nøgler, der findes i `bin/cli/locales/en.json`). En funktion PR redigerer kun `en.json`; `pt-BR` og de andre lokaliteter er afsluttet ved udgivelsen.
+- Offentlige kommandoer og flag i `bin/cli/`, genererede API-kommandoer, exit-koder, stdout/stderr og JSON-outputformer, config/environment-adfærd og pakkede filer.
+- CLI-brugervendte strenge skal bruge CLI i18n-laget (`t()` nøgler, der findes i `bin/cli/locales/en.json`). En funktion PR redigerer kun `en.json`; `pt-BR` og de andre lokaliteter er afsluttet ved udgivelsen.
 - Bevar Node som den understøttede runtime og den offentliggjorte binære kontrakt.
 
 **Fokuseret sløjfe**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,8 +144,8 @@ Brug den nøjagtige kommando i en midlertidig datamappe, når adfærd afhænger 
 
 **Kontrakter**
 
-- Domænemoduler under `src/lib/db/`; importer specifikke moduler direkte (det gamle `localDb.ts` -re-eksportlag blev fjernet).
-- Nummererede, idempotente SQL -migreringer under `src/lib/db/migrations/`, transaktionssikkerhed, opgraderingsadfærd, indekser og hver opkalder, der er påvirket af skemaet.
+- Domænemoduler under `src/lib/db/`; importer specifikke moduler direkte (det gamle `localDb.ts`-re-eksportlag blev fjernet).
+- Nummererede, idempotente SQL-migreringer under `src/lib/db/migrations/`, transaktionssikkerhed, opgraderingsadfærd, indekser og hver opkalder, der er påvirket af skemaet.
 - Ruter og handlere udsteder aldrig rå SQL direkte.
 
 **Fokuseret sløjfe**
@@ -153,32 +153,32 @@ Brug den nøjagtige kommando i en midlertidig datamappe, når adfærd afhænger 
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-Test både en ny database og opgradering fra det tidligere skema, når du tilføjer en migrering. Databasetest skal lukke håndtag og kalde `resetDbInstance()` under oprydning. Kør kun `npm run test:bun:db`, når den bedste Bun -adaptersti ændres; Node forbliver autoritativ.
+Test både en ny database og opgradering fra det tidligere skema, når du tilføjer en migrering. Databasetest skal lukke håndtag og kalde `resetDbInstance()` under oprydning. Kør kun `npm run test:bun:db`, når den bedste Bun-adaptersti ændres; Node forbliver autoritativ.
 
 ### Byg/implementer
 
 **Kontrakter**
 
-- Rod og arbejdsområde manifests/lockfile, `scripts/build/`, Next.js standalone assembly, `dist/` pakkeindhold, Electron platformsmetadata, CI -arbejdsgange og implementeringsvagter.
+- Rod og arbejdsområde manifests/lockfile, `scripts/build/`, Next.js standalone assembly, `dist/` pakkeindhold, Electron platformsmetadata, CI-arbejdsgange og implementeringsvagter.
 - Understøttede nodeområder og den tilladte brug af Bun i `CLAUDE.md` skal forblive intakt.
 - Byg artefakter forbliver usporede; afhængighed, licens, arbejdsgang og pakkepolitikker gælder.
 
 **Fokuseret sløjfe**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Brug kun `npm run build` lokalt, når ændringen påvirker kompilering, selvstændig samling, aktiver eller runtime-bundling. Brug kun `npm run build:release` til release/deploy validering. CI's build er det endelige cross-platform signal; platformspecifikke Electron -ændringer kræver det matchende fokuserede bygge- eller røgbevis.
+Brug kun `npm run build` lokalt, når ændringen påvirker kompilering, selvstændig samling, aktiver eller runtime-bundling. Brug kun `npm run build:release` til release/deploy validering. CI's build er det endelige cross-platform signal; platformspecifikke Electron-ændringer kræver det matchende fokuserede bygge- eller røgbevis.
 
 ## Udviklerscripts til en delt maskine
 

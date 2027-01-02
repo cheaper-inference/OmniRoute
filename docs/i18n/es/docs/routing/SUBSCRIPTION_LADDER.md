@@ -121,12 +121,9 @@ funcionan sin ella.
 
 ## Composición
 
-`subscription` y `thrifty` son valores de `AutoTier`, por lo que se combinan con todas las categorías:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, etc. Los dos identificadores planos
-(`auto/subscription`, `auto/thrifty`) se anuncian en `/v1/models` y en el panel de control.
+`subscription` y `thrifty` son valores `AutoTier`, por lo que se componen de cada categoría y cada [familia de modelos](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, etc. Los dos identificadores planos (`auto/subscription`, `auto/thrifty`) se anuncian en `/v1/models` y en el tablero.
 
-Ninguno de los identificadores pertenece al nivel de pago, por lo que `isPaidTierAutoId()` devuelve `false` para ambos y
-`auto/subscription` permanece visible con `hidePaidModels`.
+Ninguna identificación es de nivel pago, por lo que `isPaidTierAutoId()` devuelve `false` para ambos y `auto/subscription` sobrevive `hidePaidModels`.
 
 ## Dónde se encuentra el código
 

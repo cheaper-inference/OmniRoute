@@ -235,51 +235,51 @@ interface CliFingerprint {
 
 ---
 
-## پروکسی MITM ‏(Antigravity،‏ Linux/macOS/Windows)
+## پروکسی MITM (Antigravity، Linux/macOS/Windows)
 
-برای CLIهایی که باینریهایشان از طریق `OPENAI_BASE_URL` قابل هدایت مجدد نیستند، OmniRoute یک پروکسی محلی با خاتمهدهی TLS اجرا میکند. نقاط پایانی در `src/app/api/cli-tools/antigravity-mitm/` قرار دارند.
+برای CLIs که باینری های آن نمی توانند از طریق `OPENAI_BASE_URL` هدایت شوند، OmniRoute یک پروکسی پایان دهنده TLS محلی را اجرا می کند. نقاط پایانی تحت `src/app/api/cli-tools/antigravity-mitm/` زندگی می کنند.
 
-| متد    | نقطه پایانی                             | هدف                                                 |
-| ------ | --------------------------------------- | --------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | وضعیت — در حال اجرا، pid، dnsConfigured، certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | راهاندازی MITM (نیازمند `apiKey` + `sudoPassword`)  |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | توقف MITM                                           |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | فهرست نامهای مستعار مدلها                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ذخیره نامهای مستعار مدلها برای یک ابزار             |
+| روش    | نقطه پایانی                             | هدف                                                   |
+| ------ | --------------------------------------- | ----------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | وضعیت — در حال اجرا، pid، dnsConfigured، certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM شروع کنید ( `apiKey` + `sudoPassword` نیاز دارد) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM متوقف کنید                                       |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | نام مستعار مدل را فهرست کنید                          |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | نام مستعار مدل را برای یک ابزار ذخیره کنید            |
 
-میزبان هدف برای رهگیری: **`daily-cloudcode-pa.googleapis.com`** (بالادست Antigravity).
+میزبان رهگیری شده هدف:**`daily-cloudcode-pa.googleapis.com`** (Antigravity بالادست).
 
-### توالی راهاندازی (`src/mitm/manager.ts::startMitm`)
+### دنباله شروع (`src/mitm/manager.ts::startMitm`)
 
-1. تولید گواهی خودامضا از طریق `selfsigned` ‏(RSA-2048،‏ SHA-256،‏ 1 ساله) — `cert/generate.ts`
-2. نصب گواهی در مخزن اعتماد سیستم — `cert/install.ts`
-3. افزودن ورودی hosts بهشکل `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. اجرای `src/mitm/server.cjs` با `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (مقدار پیشفرض `443`)
-5. ذخیره پایدار PID در `<DATA_DIR>/mitm/.mitm.pid`
+1. تولید گواهی خودامضا از طریق `selfsigned` (RSA-2048، SHA-256، 1y) — `cert/generate.ts`
+2. Cert to system trust store — `cert/install.ts` را نصب کنید
+3. افزودن ورودی میزبان `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. تخم ریزی `src/mitm/server.cjs` با `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (همیشه `443`)
+5. اصرار PID به `<DATA_DIR>/mitm/.mitm.pid`
 
-### تشخیص پویای مخزن اعتماد در Linux — `cert/install.ts`
+### Linux پویا اعتماد-فروشگاه تشخیص — `cert/install.ts`
 
-تابع `getLinuxCertConfig()` یک فهرست اولویتبندیشده را پیمایش میکند و نخستین دایرکتوری موجود را انتخاب میکند:
+`getLinuxCertConfig()` یک لیست اولویت را پیاده می کند و اولین فهرست موجود را انتخاب می کند:
 
-| خانواده توزیع            | دایرکتوری                                   | فرمان بهروزرسانی         |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| خانواده دیسترو          | دایرکتوری                                   | دستور به روز رسانی       |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| دبیان / اوبونتو         | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| آرک / CachyOS / مانجارو | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| فدورا / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-نام فایل گواهی: `omniroute-mitm.crt`. تطبیق اثرانگشت از طریق `getCertFingerprint()` ‏(SHA-1 از DER).
+نام فایل گواهی: `omniroute-mitm.crt`. مطابقت اثر انگشت از طریق `getCertFingerprint()` (SHA-1 از DER).
 
-علاوه بر این، هنگامی که `certutil` در دسترس باشد، `updateNssDatabases()` گواهی را در پایگاهدادههای NSS مختص هر کاربر نصب میکند: `~/.pki/nssdb`،‏ `~/snap/chromium/.../nssdb`، همه پروفایلهای Firefox (از جمله snap)، با نام مستعار **`OmniRoute MITM Root CA`**.
+علاوه بر این، زمانی که `certutil` در دسترس باشد، `updateNssDatabases()` در NSS DBs برای هر کاربر نصب میشود: `~/.pki/nssdb`، `~/snap/chromium/.../nssdb`، تمام نمایههای فایرفاکس (از جمله snap)، تحت نام مستعار**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** ‏PowerShell با سطح دسترسی بالا → `certutil -addstore Root`
+- **Windows:** مرتفع PowerShell → `certutil -addstore Root`
 
 ### احراز هویت
 
-همه نقاط پایانی MITM به احراز هویت مدیریتی (`requireCliToolsAuth`) نیاز دارند. گذرواژه sudo در محدوده ماژول کش میشود (هرگز در `globalThis` قرار نمیگیرد) و هنگام اجرای `stopMitm()` پاک میشود.
+همه نقاط پایانی MITM به اعتبار مدیریت (`requireCliToolsAuth`) نیاز دارند. رمز عبور sudo در محدوده ماژول ذخیره می شود (هرگز `globalThis`) و در `stopMitm()` پاک می شود.
 
 ---
 

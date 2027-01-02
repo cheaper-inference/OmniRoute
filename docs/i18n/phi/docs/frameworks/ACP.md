@@ -13,35 +13,25 @@ at pagpaparehistro ng custom agent. Ang mga ito ay mga management route na para 
 pampublikong API para sa pag-spawn ng mga proseso o pagpapadala ng mga prompt. Ang internal na
 `AcpManager` ay hindi awtomatikong nagiging fallback na HTTP provider.
 
-## Mga nakarehistrong kontrata
+## Mga rehistradong kontrata
 
-Ang `config/cli-tools-manifest.json` ang pinagmumulan ng katotohanan para sa mga built-in na launch
-binary, argumento, at backend mode. Kinukuha ng registry ang mga depinisyon nito
-mula sa manifest na iyon. Naka-cache ang detection nang 60 segundo.
+`config/cli-tools-manifest.json` ay ang pinagmulan ng katotohanan para sa mga built-in na binary, argumento, at backend mode. Kinukuha ng registry ang mga kahulugan nito mula sa manifest na iyon. Naka-cache ang detection sa loob ng 60 segundo.
 
-- `acp`: inilulunsad ng kontrata ng Gemini ang `gemini --experimental-acp` at gumagamit ng
-  newline-delimited ACP JSON-RPC sa pamamagitan ng opisyal na TypeScript SDK.
-- `stdio-adapter`: pinananatili ng iba pang nakarehistrong kontrata ang legacy na adapter na may newline-input
-  at stdout-output. Tinatapos ng dalawang segundong kawalan ng output ang tugon nito.
-  **Hindi** pinatutunayan ng adapter na ito ang native ACP support para sa mga CLI na iyon.
+- `acp`: ang Gemini contract ay naglulunsad `gemini --acp`. Ang hiwalay Antigravity CLI entry (`agy`) ay sinusuri `agy --version` at naglulunsad `agy acp`. Parehong gumagamit ng newline-delimited ACP JSON-RPC sa pamamagitan ng opisyal TypeScript SDK.
+- `stdio-adapter`: pinapanatili ng ibang mga nakarehistrong kontrata ang legacy na newline-input, stdout-output adapter. Tinatapos ng dalawang segundong output na idle period ang tugon nito. Ginagawa ng adaptor na ito** hindi** patunayan ang katutubong suporta ACP para sa CLIs na iyon.
 
-Nakadokumento ang launch flag ng Gemini sa [sanggunian ng CLI](https://geminicli.com/docs/cli/cli-reference/).
-Ginagamit ng client ang [opisyal na ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-para sa initialization, paggawa ng session, mga prompt request, notification, at cancellation.
+Tingnan ang opisyal na dokumentasyon ng paglulunsad para sa [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) at [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Ginagamit ng kliyente ang [opisyal ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) para sa pagsisimula, paggawa ng session, mga prompt na kahilingan, notification, at pagkansela.
 
-Nananatiling kontrolado ng administrator ang mga launch contract ng custom agent.
-Ang pagpaparehistro ng isang binary at mga argumento ay nagbibigay sa prosesong iyon ng mga lokal na
-pribilehiyo sa pagpapatupad ng user ng server; hindi sandbox ang pagpaparehistro. Tumatanggap lamang ang mga version probe
-ng nakarehistrong executable at isang kinikilalang version flag.
+Ang mga kahulugan ng custom-agent ay nananatiling mga kontrata sa paglulunsad na kontrolado ng administrator. Ang pagrerehistro ng binary at mga argumento ay nagbibigay na nagpoproseso sa mga pribilehiyo ng lokal na pagpapatupad ng user ng server; ang pagpaparehistro ay hindi isang sandbox. Ang mga version probe ay tumatanggap lamang ng nakarehistrong executable at isang kinikilalang bersyon na flag.
 
-## Internal na launch API
+## Panloob na paglulunsad API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Ipasa lamang ang mga provider variable na sadyang itinalaga sa agent na ito.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -49,61 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Gamitin ang response sa tumatawag na application.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-Nire-resolve ng `spawn(agentId, options)` ang executable at mga argumento mula sa
-nakarehistrong depinisyon. `cwd` at `env` lamang ang mga opsyon ng caller; ang lumang
-signature na `spawn(agentId, binary, args, env)` at mga executable override ay
-tinatanggihan. Hindi sinusuportahan ng manager na ito ang mga HTTP launch contract.
+Niresolba `spawn(agentId, options)` ang executable at mga argumento mula sa nakarehistrong kahulugan at tinatanggap `cwd` at `env` bilang mga opsyon sa paglulunsad nito. Ang pinagkakatiwalaang code ng application ay maaaring pumasa sa isang hiwalay na ikatlong argumento na may `httpMcpServers` at isang callback sa pag-update ng tool para sa isang native na session. Walang laman ang default na grant. Ang ahente ay dapat mag-advertise ng HTTP MCP support bago ito makatanggap ng anumang server descriptor sa `session/new`. Kinukuha ng manager ang grant sa paglulunsad at ginagamit ang parehong mga halaga para sa paggawa ng session. Ang paglulunsad ng Antigravity ay gumagamit `--process-per-session` para sa naturang grant.
 
-Minamana ng child ang parehong operating-system, terminal, locale, at certificate
-allowlist na ginagamit ng mga CLI launcher. Hindi kinokopya mula sa
-parent environment ang mga lihim ng server/provider. Ang mga credential na kailangan ng napiling CLI ay dapat na tahasang
-ipasa o ibigay sa pamamagitan ng sariling lokal na authentication ng CLI na iyon. Mayroon pa rin ang child
-ng mga pahintulot sa filesystem ng lokal na user at maaari nitong basahin ang sarili nitong config.
+Namana ng bata ang parehong operating-system, terminal, locale, at certificate allowlist bilang mga CLI launcher. Ang mga lihim Server/provider ay hindi kinokopya mula sa kapaligiran ng magulang. Ang mga kredensyal na kailangan ng napiling CLI ay dapat na tahasang maipasa o ibigay sa pamamagitan ng sariling lokal na pagpapatotoo ng CLI na iyon. Ang bata ay mayroon pa ring mga pahintulot ng filesystem ng lokal na user at maaaring basahin ang sarili nitong config.
 
-## Native na lifecycle at mga limitasyon
+## Native lifecycle at mga limitasyon
 
-1. I-spawn ang nakarehistrong binary, i-initialize ang ACP, at gumawa ng session na naka-root sa
-   napiling working directory. May sampung segundong limitasyon ang initialization.
-2. Magsumite ng prompt at kolektahin ang mga text notification para lamang sa session na iyon.
-   Ang completion ay ang response ng prompt RPC, hindi isang panahon ng katahimikan sa stdout.
-3. Gumamit ng iisang deadline ng prompt, kabilang ang anumang hindi natapos na initialization; ang default
-   ay 120 segundo. Tinatanggihan ang mga sabay-sabay na prompt sa iisang proseso.
-4. Kapag nag-timeout ang native na operasyon, subukan ang `session/cancel` at wakasan ang proseso. Ang isang
-   limitadong 100 ms na palugit ay nagbibigay-daan upang ma-flush ang notification bago ang pagwawakas.
-5. Isara ang transport state at alisin ang session kapag nabigo ang initialization, nagsara ang
-   koneksyon, nag-exit ang proseso, o pinatay ito ng caller.
+1. I-spawn ang nakarehistrong binary, simulan ang ACP, at gumawa ng session na naka-root sa napiling working directory. Ang pagsisimula ay may sampung segundong limitasyon.
+2. Magsumite ng prompt at mangolekta ng mga text notification para sa session na iyon lamang. ibinabalik `sendPromptResult` ang na-capture na text at ang dahilan na iniulat sa native prompt na tugon RPC. `sendPrompt` ay nagbabalik ng teksto para sa alinmang backend.
+3. Gumamit ng isang agarang deadline, kasama ang anumang hindi natapos na pagsisimula; ang default ay 120 segundo. Ang mga sabay-sabay na prompt sa parehong proseso ay tinatanggihan.
+4. Sa native timeout, subukan ang `session/cancel` at wakasan ang proseso. Ang isang bounded na 100 ms na window ay nagbibigay-daan sa notification na mag-flush bago ang pagwawakas.
+5. Isara ang estado ng transportasyon at alisin ang session kapag nabigo ang pagsisimula, nagsara ang koneksyon, lumabas ang proseso, o pinapatay ito ng tumatawag.
 
-Tinatanggihan ang mga kahilingan sa pahintulot ng tool. Walang ina-advertise na filesystem o terminal client
-capability. Hindi sina-sandbox ng mga paghihigpit na ito ang child binary
-mismo at hindi rin pinapalitan ang sariling mga setting ng authorization ng CLI.
+Ang mga kahilingan sa pahintulot sa tool ay tinanggihan. Walang filesystem o terminal na kakayahan ng kliyente na na-advertise. Ang mga paghihigpit na ito ay hindi nagsa-sandbox sa mismong binary ng bata o pinapalitan ang sariling mga setting ng pahintulot ng isang CLI.
 
-Parehong nagtatago ang native text at legacy stdout/stderr ng hindi hihigit sa 1 MiB ng mga character,
-habang pinananatili ang pinakabagong output na may abiso ng truncation. Ang isang indibidwal na native wire
-frame ay limitado sa 2 MiB ng mga byte bago ang pag-parse ng SDK. Nire-reset ang mga buffer sa bawat prompt.
+Ang parehong native na text at legacy stdout/stderr ay nagpapanatili ng hindi hihigit sa 1 MiB ng mga character, na pinapanatili ang pinakabagong output na may truncation notice. Ang isang indibidwal na native wire frame ay limitado sa 2 MiB ng bytes bago SDK parsing. Ni-reset ang mga buffer bawat prompt.
 
-Nagpapadala ang `kill(sessionId)` ng SIGTERM, at pagkatapos ay SIGKILL pagkalipas ng limang segundo kung hindi pa
-nag-exit ang proseso. Inaalis ng mga legacy prompt timeout ang mga listener at timer ngunit pinananatiling
-available ang session para sa isa pang prompt; nananatiling responsibilidad ng mga caller ang
-`kill()` o `killAll()` kapag tapos na.
+`kill(sessionId)` ay nagpapadala ng SIGTERM, pagkatapos ay SIGKILL pagkatapos ng limang segundo kung ang proseso ay hindi pa lumabas. Ang mga legacy prompt timeout ay naglalabas ng mga tagapakinig at timer ngunit iniiwan ang session na available para sa isa pang prompt; ang mga tumatawag ay mananatiling responsable para sa `kill()` o `killAll()` kapag natapos na.
 
-## Mga event at inspeksyon
+## Mga kaganapan at inspeksyon
 
-Nag-e-emit ang manager ng `stdout`, `stderr`, at `exit`, na bawat isa ay may `sessionId`.
-Iniuulat ng `sessionError` ang isang sanitized na transport error. Ang compatibility na `error`
-event ay ine-emit lamang kapag mayroon itong subscriber, kaya hindi maaaring
-magdulot ng unhandled EventEmitter error ang nawawalang binary.
+Ang manager ay naglalabas `stdout`, `stderr`, at `exit`, bawat isa ay may `sessionId`. `sessionError` ay nag-uulat ng isang sanitized na error sa transportasyon. Ang compatibility `error` event ay ilalabas lamang kapag mayroon itong subscriber, kaya ang nawawalang binary ay hindi maaaring magdulot ng hindi nahawakang EventEmitter error.
 
-- Nagbabalik ang `getSession(sessionId)` ng managed session o `undefined`.
-- Hindi isinasama ng `getActiveSessions()` ang mga session na huminto o humihinto.
-- Available lamang ang `sendInput(sessionId, input)` para sa isang live na legacy adapter;
-  tinatanggihan ng native ACP ang raw input upang maprotektahan ang JSON-RPC stream nito.
-- Wina-wakasan ng `killAll()` ang bawat session na pinamamahalaan ng instance na iyon.
+Ang opsyonal na tool sa pag-update ng callback ay nagmamasid sa `tool_call` at `tool_call_update` na mga notification para sa kasalukuyang pagliko ng pinagmulang session. Ang bawat pag-update ay nagdadala ng tool call ID at maaaring may kasamang data ng resulta o error. Ginagawa ng manggagawa ang tool call at direktang tinatanggap ang resulta nito. Tratuhin ang lahat ng naobserbahang payload bilang hindi pinagkakatiwalaang data.
+
+- Nagbabalik `getSession(sessionId)` ng pinamamahalaang session o `undefined`.
+- ibinubukod `getActiveSessions()` ang mga nahinto o humihintong session.
+- `sendInput(sessionId, input)` ay magagamit lamang para sa isang live na legacy adapter; tinatanggihan ng native ACP ang raw input para protektahan ang stream ng JSON-RPC nito.
+- winawakasan ng `killAll()` ang bawat session na pinamamahalaan ng pagkakataong iyon.
 
 ## Mga hangganan ng validation
 

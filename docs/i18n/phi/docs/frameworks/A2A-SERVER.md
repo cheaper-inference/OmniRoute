@@ -43,11 +43,11 @@ iniuulat ng `GET /api/a2a/status` ang `status: "disabled"` at `online: false`; a
 
 ---
 
-## Mga Pamamaraan ng JSON-RPC 2.0
+## Mga Paraan ng JSON-RPC 2.0
 
-### `message/send` — Sabayang Pagpapatupad
+### `message/send` — Kasabay na Pagpapatupad
 
-Nagpapadala ng mensahe sa isang skill at naghihintay sa kumpletong tugon.
+Nagpapadala ng mensahe sa isang kasanayan at naghihintay para sa kumpletong tugon.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Para sa `smart-routing`, ang `metadata.combo` ay isang tahasang pag-override sa
-`metadata.model` para sa kahilingan sa gateway; ipinapadala ito bilang tunay na `model`,
-hindi bilang isang binabalewalang `x-combo` JSON field. Nalalapat pa rin ang karaniwang API-key at
-awtorisasyon ng gateway para sa bawat target. Tinatanggihan ang isang hindi wasto o walang-lamang combo.
+Para sa `smart-routing`, `metadata.combo` ay isang tahasang override ng `metadata.model` para sa kahilingan sa gateway; ito ay ipinadala bilang ang tunay `model`, hindi bilang isang hindi pinansin `x-combo` JSON na field. Nalalapat pa rin ang normal na API-key at per-target na awtorisasyon ng gateway. Ang isang di-wasto o walang laman na combo ay tinanggihan.
 
-Inilalantad ng resulta ang `requested_combo` (layunin ng tumatawag), `dispatched_model`
-(ang aktuwal na kahilingan sa gateway), `response_model` (tugon ng gateway), at
-`confirmed_combo`. Ang huling field ay `null` maliban kung tahasang
-tinutukoy ng gateway ang isang combo. Iniuugnay lamang ng mga log ng desisyon ng A2A ang pagpapatupad sa isang
-nakumpirmang combo, habang pinananatili ang isang hindi nakumpirmang kahilingan bilang `requestedCombo`.
+Inilalantad ng resulta `requested_combo` (layunin ng tumatawag), `dispatched_model` (ang aktwal na kahilingan sa gateway), `response_model` (tugon sa gateway) at `confirmed_combo`. Ang huling field ay `null` maliban kung ang gateway ay tahasang kinikilala ang isang combo. Ang mga log ng desisyon A2A ay nag-attribute ng execution sa isang nakumpirmang combo, na nagpapanatili ng isang hindi nakumpirmang kahilingan bilang `requestedCombo`.
 
 **Tugon:**
 
@@ -101,9 +94,43 @@ nakumpirmang combo, habang pinananatili ang isang hindi nakumpirmang kahilingan 
 }
 ```
 
-### `message/stream` — Pag-stream gamit ang SSE
+#### Non-blocking mode — `configuration.returnImmediately`
 
-Kapareho ng `message/send` ngunit nagbabalik ng mga Server-Sent Event para sa real-time na pag-stream.
+Naghihintay `message/send` para sa kasanayan bilang default. Sa `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; tinatanggap din ang proto name `return_immediately` ), babalik ang tugon sa sandaling magawa ang gawain, habang patuloy na tumatakbo ang kasanayan. Sundin ang gawain gamit ang `tasks/get` hanggang sa ang estado nito ay `completed` (ang mga artifact ay nasa gawain), `failed` (isang kasanayang nabigo ay nag-iiwan ng isang `error` artifact na nagdadala ng mensahe; ang isang gawain na lumalampas sa TTL nito ay may walang laman na hanay `artifacts` at ang huling `events` na entry nito ay nagdadala ng mensahe, `Task expired` o `TTL expired`) o `cancelled`. Ang resulta ng kasanayang `metadata` (para sa `smart-routing`: paliwanag sa pagruruta, sobre sa gastos, hatol ng patakaran) ay hindi nakaimbak sa gawain: ibinabalik `tasks/get` ang mga artifact, at tanging ang pagharang na tugon o ang stream ang nagdadala ng metadata na iyon.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Tugon:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Tinatawag na `SendMessage`, ang parehong kahilingan ay sumasagot `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Pagkatapos ay sinusunod ng isang A2A 1.0 na kliyente ang gawain sa `GetTask` at ihihinto ito sa `CancelTask`.
+
+Ang isang gawain ay nabubuhay nang 5 minuto: ang isa ay tumatakbo pa rin kapag TTL nito ay nag-expire ay minarkahan ng `failed`. Ang `smart-routing` skill ay nililimitahan din ang upstream na tawag nito, 30 s bilang default; itakda ang `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` para sa mas mahabang kahilingan.
+
+### `message/stream` — SSE Streaming
+
+Pareho sa `message/send` ngunit nagbabalik ng Mga Kaganapang Ipinadala ng Server para sa real-time na streaming.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Mga Event ng SSE:**
+**SSE Mga Kaganapan:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Alamin ang Katayuan ng Gawain
+### `tasks/get` — Query Task Status
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Ang A2A 1.0 na pangalan ay `GetTask`, na may gawain sa `params.id`. Ang resulta nito ay ang gawain mismo, nang walang `task` wrapper: ang estado ay nasa `status.state` (`"TASK_STATE_COMPLETED"`), ang teksto ng isang natapos na gawain ay nasa `artifacts` at sa `status.message`, at isang nabigong gawain ang nagsasabing bakit sa `status.message`.
 
 ### `tasks/cancel` — Kanselahin ang isang Gawain
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Ang A2A 1.0 na pangalan ay `CancelTask`. Ibinabalik nito ang gawain sa paraang ginagawa ng `GetTask`, kasama ang estado `"TASK_STATE_CANCELED"`.
 
 ---
 

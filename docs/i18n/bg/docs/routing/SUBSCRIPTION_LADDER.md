@@ -118,14 +118,11 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 схемата, но все още НЕ се прилага — третирайте я като запазена конфигурация, а не като активен лимит на разходите. Подреждането на стъпалата, изчерпването въз основа на квотата и повторното включване след нулиране
 работят без нея.
 
-## Комбиниране
+## Състав
 
-`subscription` и `thrifty` са стойности на `AutoTier`, така че могат да се комбинират с всяка категория:
-`auto/coding:thrifty`, `auto/reasoning:subscription` и т.н. Двата обикновени идентификатора
-(`auto/subscription`, `auto/thrifty`) се публикуват във `/v1/models` и таблото за управление.
+`subscription` и `thrifty` са `AutoTier` стойности, така че те се съставят с всяка категория и всяко [моделно семейство](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` и т.н. Двата плоски идентификатора (`auto/subscription`, `auto/thrifty`) се рекламират в `/v1/models` и таблото за управление.
 
-Нито един от идентификаторите не принадлежи към платено ниво, така че `isPaidTierAutoId()` връща `false` и за двата, а
-`auto/subscription` остава наличен при `hidePaidModels`.
+Нито един идентификатор не е платен, така че `isPaidTierAutoId()` връща `false` и за двата, а `auto/subscription` оцелява `hidePaidModels`.
 
 ## Къде се намира кодът
 

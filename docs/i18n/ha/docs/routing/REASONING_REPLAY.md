@@ -40,7 +40,7 @@ Kamawa yana faruwa a cikin `open-sse/handlers/chatCore.ts` (shafukan biyu, a wur
 
 Ana adana shigarwar-kiran kayan aiki a ƙarƙashin `buildToolCallCacheKey()`, narkar da iyakar buƙatun, mai samarwa da ƙira, da kuma id ɗin kiran kayan aiki, don haka id iri ɗaya da wani API, zaman, ko manufa ke amfani da shi baya zaɓi ko sake rubuta shigarwar. Iyalin ya fito daga `buildReasoningCacheScope()`: maɓalli API, da maɓallin zaman lokacin da buƙatar tana da ɗaya. Rukunin `tool_call_id` da dashboard don haka suna nuna wannan narkar da waɗancan shigarwar. Ɗauka da sake kunnawa duka biyu suna amfani da ainihin provider/model da ake buƙata, kafin sunayen laƙabi na rayuwa ko bambance-bambancen ƙoƙari su canza samfurin sama, don haka maɓalli na ɓangarorin biyu da inganta shigarwa iri ɗaya.
 
-A fili (ba kiran kayan aiki) mataimakan juyi suna maɓalli daban-daban: `buildAssistantMessageCacheKey()` yana narkar da iyakar zaman, mai samarwa da ƙirar, da ingantaccen kwafin tsarin OpenAI-har zuwa wancan lokacin, saboda DeepSeek yana buƙatar dalilin _every_ kafin juyawa da zarar `tools` ya kasance. Don Maƙasudin Manufofin-API (misali `opencode-go/deepseek-v4-flash`, wanda aka zagaya zuwa `/responses`) jiki na sama yana ɗaukar `input`, ba `messages`, don haka `translateRequest()` (`open-sse/translator/index.ts`) ya ba da rahoton kwafin pivot ɗin da ya narkar da shi ta hanyar zaɓin sake kira kuma wuraren da aka kama suna narkar da wannan kwafin. Fas ɗin sake kunna martani yana gudana akan pivot OpenAI don kowane tsari na tushe, don haka ana sake kunna abokan cinikin Anthropic Saƙonnin (Claude → OpenAI → Responses).
+A fili (ba kiran kayan aiki) mataimakan juyi suna maɓalli daban-daban: `buildAssistantMessageCacheKey()` yana narkar da iyakar zaman, mai samarwa da ƙirar, da ingantaccen kwafin tsarin OpenAI-har zuwa wancan lokacin, saboda DeepSeek yana buƙatar dalilin _every_ kafin juyawa da zarar `tools` ya kasance. Don Maƙasudin Manufofin-API (misali `opencode-go/deepseek-v4-flash`, wanda aka zagaya zuwa `/responses`) jiki na sama yana ɗaukar `input`, ba `messages`, don haka `translateRequest()` (`open-sse/translator/index.ts`) ya ba da rahoton kwafin pivot ɗin da ya narkar da shi ta hanyar zaɓin sake kira kuma wuraren da aka kama suna narkar da wannan kwafin. Fas ɗin sake kunna martani yana gudana akan pivot OpenAI don kowane tsarin tushe, don haka ana sake kunna abokan cinikin Anthropic Messages (Claude → OpenAI → Amsoshi).
 
 ## Adana — Hybrid Memory + SQLite
 
@@ -81,7 +81,7 @@ Fihirisa: `expires_at`, `provider`, `model`, `created_at`. ana adana `expires_at
 
 Ana kunna sake kunnawa lokacin da `requiresReasoningReplay(provider, model)` ta dawo `true`. Aikin yana duba lissafin biyu a cikin `open-sse/services/reasoningCache.ts`.
 
-**Mai ba da IDs (daidai daidai, yanayin rashin fahimta):**
+**Mai ba da IDs (daidai daidai, yanayin rashin jin daɗi):**
 
 - `deepseek`
 - `opencode-go`
@@ -104,7 +104,8 @@ Ana kunna sake kunnawa lokacin da `requiresReasoningReplay(provider, model)` ta 
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` bambance-bambancen zama ban da su)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -157,11 +158,12 @@ Cache yana fallasa maki biyu na ƙarshe a ƙarƙashin `src/app/api/cache/reasoni
 ## Bayanan Ayyuka
 
 - **Tsaftacewa:** `cleanupReasoningCache()` yana goge bayanan da suka ƙare kuma yana gudanar da `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Ma'aikatan kiwon lafiya suna kiran wannan lokaci-lokaci.
-- **Farfadowa da hatsari:** Bayan sake kunnawa, ƙwaƙwalwar ajiya ba ta da komai amma har yanzu DB tana riƙe da shigarwar da ba ta ƙare ba. Binciken farko na `tool_call_id` da aka ba shi shine bugun DB ; dubawa na gaba shine bugun ƙwaƙwalwar ajiya.
+- **Farfadowa da hatsari:** Bayan sake kunnawa, ƙwaƙwalwar ajiya ba ta da komai amma har yanzu DB tana riƙe da shigarwar da ba ta ƙare ba. Binciken farko na `tool_call_id` da aka bayar shine bugun DB ; dubawa na gaba shine bugun ƙwaƙwalwar ajiya.
 - **Bayanan haɓakawa:** shigarwar ta ci gaba kafin canjin sunan provider/model ya yi amfani da narkar da ta baya kuma ba ta dace ba; suna zama a cikin SQLite har 2 h TTL ya ƙare sannan a tsaftace su.
 - **Babu dalili, babu cache:** `cacheReasoningFromAssistantMessage` yana dawo da `0` lokacin da saƙon mataimakin ba shi da filin `reasoning_content` / `reasoning`, don haka martanin da ba a yi tunani ba bai biya komai ba.
 - **Rubutun kuma an gated:** duka wuraren kira a cikin `chatCore.ts` (marasa yawo da yawo) suna kiran `cacheReasoningFromAssistantMessage()` kawai lokacin da `requiresReasoningReplay(provider, model)` yake `true` — iri ɗaya ne ke tantance bayanan gefen karantawa. Shigar da ba ta taɓa mai ba da maimaitawa ba ta daina biyan kuɗi don rubutawa, sabuntawar fihirisa, da try/catch akan kowane martani mai ɗaukar hankali.
-- **Masu ba da ƙayyadaddun ayyuka:** Lokacin da `requiresReasoningReplay` shine `false` kuma tsarin manufa shine OpenAI, mai fassara** tsiri** Duk wani filin `reasoning_content` daga saƙonnin masu fita — OpenAI Ƙarshen Taɗi baya karɓa.
+- **Masu ba da ƙayyadaddun ayyuka:** Lokacin da `requiresReasoningReplay` shine `false` kuma tsarin manufa shine OpenAI, mai fassara** tsiri** duk wani filin `reasoning_content` daga saƙonni masu fita — OpenAI Chat Completions baya karɓa.
+- **Qwen4 tanadin damammaki:** Tsohuwar `preserve_thinking` ta Qwen4 tana kunne, kuma NVIDIA/Inferway ta karɓi `reasoning_content` da aka mayar da martani akan jujjuyawar kayan aikin biyo baya. Waɗannan samfuran suna kiyaye client/translated na gaske ko ƙwaƙƙwaran tunani akan tarihin kayan aiki na OpenAI-format kuma suna sake kunna tunanin cache akan tarihin kayan aikin Claude-manufa, yayin da bambance-bambancen `-nothink` ke kasancewa ba tare da tsauraran runduna ba suna karɓar madaidaicin madaidaicin wuri akan ɓoyayyen ɓoye don kowane tsarin manufa.
 
 ## Muse Opaque-Mallakar Dalili
 

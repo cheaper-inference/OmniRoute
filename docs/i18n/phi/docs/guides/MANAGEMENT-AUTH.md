@@ -28,31 +28,36 @@ Kaugnay: [Remote Mode](./REMOTE-MODE.md) (kung paano nililikha ang `oma_live_…
 
 ---
 
-## Mga matris ng saklaw
+## Mga matrice ng saklaw
 
-Ang mga saklaw ng pamamahala ng API-key at mga saklaw ng access-token ay magkaibang bokabularyo. Ang mga saklaw ng tool ng MCP ay isang ikatlong bokabularyo, na sinusuri gamit ang `scopeMatches` sa halip na alinman sa mga function sa mga talahanayan sa ibaba. Magkatabi:
-[Tatlong namespace ng saklaw](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Ang mga saklaw ng pamamahala ng API-key at mga saklaw ng access-token ay magkaibang mga bokabularyo. Ang mga saklaw ng MCP tool ay isang pangatlong bokabularyo, na may check sa `scopeMatches` sa halip na alinman sa function sa mga talahanayan sa ibaba. Magkatabi: [Tatlong saklaw na namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Mga saklaw ng Access Token (`oma_live_…`)
 
-| Saklaw  | Karaniwang operasyon                                                      |
+| Saklaw  | Mga karaniwang operasyon                                                  |
 | ------- | ------------------------------------------------------------------------- |
-| `read`  | Mga GET ng listahan/status na pinapayagan ng token na makita              |
-| `write` | Mga mutasyon (paglikha/pag-update/pagtanggal) na mas mababa sa admin      |
+| `read`  | List/status GETs na pinapayagang makita ng token                          |
+| `write` | Mga mutasyon (create/update/delete) sa ibaba ng admin                     |
 | `admin` | Buong remote CLI / connect token (mga default ng password bootstrap dito) |
 
-Ang isang token na may `read` ay hindi maaaring tumawag sa isang `write` na ruta. Hugis ng mensahe sa runtime:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Ang isang token na may `read` ay hindi maaaring tumawag sa isang ruta `write`. Hugis ng mensahe ng runtime: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Ang mga pagbabagong ito ay nangangailangan `admin` (`src/server/authz/accessScopes.ts` ay may buong listahan):
+
+- mga koneksyon sa provider (`/api/providers`) at mga custom na node ng provider (`/api/provider-nodes`);
+- API keys (`/api/keys`);
+- CLI configuration na nakasulat sa server host (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` at `backups`);
+- isang bagong address para sa isang proxy o isang destinasyon ng pag-export ng log na nagpapanatili ng naka-save na kredensyal nito. Gamit ang `write`, ipadala muli ang kredensyal sa parehong kahilingan. Palaging pinapanatili ng relay ang token nito, kaya kailangan ng bagong address para dito `admin`.
 
 ### Mga saklaw ng pamamahala ng API-key
 
-| Saklaw   | Kahulugan                                                                       |
-| -------- | ------------------------------------------------------------------------------- |
-| (wala)   | Pagtukoy lamang. Ang mga ruta ng pamamahala ay nagbabalik ng 403.               |
-| `manage` | Management API (parehong gate gaya ng `requireManagementAuth` API-key branch)   |
-| `admin`  | Nasisiyahan din ang `hasManageScope` (itinuturing na may kakayahang pamahalaan) |
+| Saklaw   | Ibig sabihin                                                                         |
+| -------- | ------------------------------------------------------------------------------------ |
+| (wala)   | Hinuha lamang. Bumalik ang mga ruta ng pamamahala 403.                               |
+| `manage` | Pamamahala ng API (parehong gate ng `requireManagementAuth` API-key branch)          |
+| `admin`  | Binibigyang-kasiyahan din `hasManageScope` (itinuring na may kakayahang pangasiwaan) |
 
-Paganahin ang `manage` sa key sa API Keys / API Manager UI. Huwag muling gamitin ang isang chat client key para sa automation maliban kung sadyang ibinigay mo ang saklaw na iyon.
+Paganahin `manage` sa key sa API Keys / API Manager UI. Huwag muling gumamit ng chat client key para sa automation maliban kung sinasadya mong ibigay ang saklaw na iyon.
 
 ---
 
@@ -128,17 +133,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Mga kasalukuyang error sa runtime (huwag i-echo ang mga sikreto)
+## Mga kasalukuyang error sa runtime (huwag mag-echo ng mga lihim)
 
-| Sitwasyon                                                | Karaniwang status | Mensahe (nilinis)                                                                |
-| :------------------------------------------------------- | :---------------- | :------------------------------------------------------------------------------- |
-| Walang kredensyal                                        | 401               | `Kinakailangan ang pagpapatunay`                                                 |
-| Di-wasto/nag-expire na `oma_live_…`                      | 401               | `Di-wasto o nag-expire na access token`                                          |
-| Wastong API key na walang `manage`/`admin`               | 403               | `Kulang ang 'manage' scope ng API key. Paganahin ito sa dashboard ng API Keys.`  |
-| Di-wastong ordinaryong API key sa isang management route | 403               | `Di-wastong management token`                                                    |
-| Masyadong mababa ang saklaw ng Access Token              | 403               | `Hindi sapat ang saklaw ng access token na '<have>'; kinakailangan ang '<need>'` |
+| Sitwasyon                                                  | Karaniwang katayuan | Mensahe (nalinis)                                                    |
+| ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
+| Walang kredensyal                                          | 401                 | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                               | 401                 | `Invalid or expired access token`                                    |
+| Wastong API key na walang `manage`/`admin`                 | 403                 | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Di-wastong ordinaryong API key sa isang ruta ng pamamahala | 403                 | `Invalid management token`                                           |
+| Masyadong mababa ang saklaw ng Access Token                | 403                 | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-Ang "Di-wastong management token" ay nangangahulugang ang bearer ay **hindi** tinanggap bilang isang kredensyal sa pamamahala. Hindi nito sinasabi sa iyo kung aling pamilya ang gagawin. Gamitin ang talahanayan sa itaas: ang mga inference key ay nangangailangan ng `manage` scope; ang remote CLI ay nangangailangan ng `oma_live_…`; ginagamit ng dashboard ang session cookie.
+Ang ibig sabihin ng "invalid management token" ay ang maydala noon** hindi** tinanggap bilang kredensyal sa pamamahala. ginagawa nito** hindi** sabihin sa iyo kung aling pamilya ang mint. Gamitin ang talahanayan sa itaas: ang mga inference key ay nangangailangan ng `manage` scope; ang remote CLI ay nangangailangan ng `oma_live_…`; ginagamit ng dashboard ang session cookie.
 
 ---
 

@@ -15,6 +15,7 @@
 - [Konteinerite kõvenemine](#container-hardening)
 - [Hosti CLI tööriistade konfigureerimine, kui OmniRoute töötab Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis külgkorv](#redis-sidecar)
+- [Qdrant külgkorv](#qdrant-sidecar)
 - [Tootmine Koosta](#production-compose)
 - [Dockerfile'i etapid](#dockerfile-stages)
 - [Kriitilised keskkonnamuutujad](#critical-environment-variables)
@@ -22,7 +23,7 @@
 - [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
 - [Pildisildid](#image-tags)
 - [Armatuurlaua värskendused Docker](#dashboard-updates-in-docker)
-- [Kättesaadavus: vaikimisi SQLite on ühekoopia](#availability-default-sqlite-is-single-replica)
+- [Kättesaadavus: vaikimisi SQLite on ühe koopia](#availability-default-sqlite-is-single-replica)
 - [Gemini piirkondlikud vead Docker s](#gemini-regional-errors-inside-docker)
 - [Olulised märkused](#important-notes)
 
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Olemasolev `/app/data` kinnitus jääb kirjutatavaks. Enne selle alistamise kasutamist tootmises testige oma töökoormust, kuna see võib vajada kirjutamist teistele teedele.
 
-## Hosti CLI-tööriistade seadistamine, kui OmniRoute töötab Dockeris
+## Hosti CLI tööriistade konfigureerimine, kui OmniRoute töötab Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` ja juhtpaneeli nupp
-**Salvesta konfiguratsioon** kirjutavad kõik faile, nagu `~/.codex/*.config.toml`. Neil teedel
-on tähendus ainult masinas, kus CLI tegelikult töötab. Kui käivitate need
-konteineris, kirjutatakse fail konteineri enda kodukataloogi (`/home/node` —
-tõmmis töötab kasutajana `USER node`), kust ükski hosti CLI seda kunagi ei loe ja kus see
-konteineri taasloomisel kohe kustutatakse.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` ja armatuurlaud** Salvesta konfiguratsioon** nuppu kõik kirjutavad failid nagu `~/.codex/*.config.toml`. Need teed tähendavad ainult midagi masinas, kus CLI tegelikult jookseb. Käivitage need konteineris ja kirjutamine jõuab konteineri koju (`/home/node` — pilt jookseb `USER node`), kus ükski host CLI seda kunagi ei loe ja kus see visatakse konteineri uuesti loomise hetkel kõrvale.
 
-OmniRoute tuvastab selle ja keeldub kirjutamisest, kuvades juhised, selle asemel et
-teatada edust, mida te kasutada ei saa: CLI lõpetab töö koodiga `2` ja API vastab koodiga `422`
-ning väärtusega `containerEphemeralTarget: true`.
+OmniRoute tuvastab selle ja keeldub kirjutamast koos juhistega, selle asemel et teatada õnnestumisest, mida te ei saa kasutada: CLI väljub `2` ja API vastab `422` käsuga `containerEphemeralTarget: true`.
 
-### Soovitus: käivitage CLI hostis ja OmniRoute Dockeris
+### Soovitatav: käivitage hostis CLI, OmniRoute-s Docker
 
-Konteiner teenindab API-t; CLI seadistab teie hosti tööriistu.
+Mahuti teenindab API; CLI konfigureerib teie hostitööriistad.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # suuna CLI konteinerile
-omniroute setup-codex                      # kirjutab hostis tegelikku kataloogi ~/.codex
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-See on õige valik, kui Codex, Claude Code, Cursor või mõni sarnane tööriist töötab teie
-sülearvutis — see on tavapärane seadistus.
+See on õige valik, kui Codex, Claude Code, Cursor või muu sarnane töötab teie sülearvutis — mis on tavaline seadistus.
 
-### Alternatiiv: ühendage hosti konfiguratsioonikataloogid siduvate haakimistega (`host`-profiil)
+### Alternatiiv: ühendage hosti konfiguratsioonikataloogid (`host` profiil)
 
-Kui soovite, et konteiner ise kirjutaks teie hosti konfiguratsiooni, haakige
-kataloogid konteinerisse ja määrake `CLI_CONFIG_HOME` haakimise juurkataloogile. `host`-profiil
-teeb seda juba:
+Kui soovite, et konteiner ise kirjutaks teie hosti konfiguratsiooni, ühendage kataloogid ja suunake `CLI_CONFIG_HOME` paigaldusjuurele. `host` profiil juba teeb seda:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Siduv haakimine muudab tee usaldusväärseks: OmniRoute loeb faili
-`/proc/self/mountinfo` ja lubab kirjutada haagitud teedele (ning kataloogidesse,
-mille alamkataloogid on haagitud — täpselt nagu ülaltoodud `/host-home`), keeldudes
-samal ajal kirjutamast haakimata teedele.
+Sidumine muudab tee usaldusväärseks: OmniRoute loeb `/proc/self/mountinfo` ja lubab kirjutada ühendatud teedele (ja kataloogidesse, mille lapsed on ühendatud, mis on täpselt ülaltoodud `/host-home` kuju), keeldudes siiski ühendamata teedest.
 
-### Varuväljapääs: seadistage konteineri enda CLI-d (kasutage säästlikult)
+### Escape luuk: konfigureerige konteineri enda CLIs (kasutage säästlikult)
 
-Kui CLI-d asuvad tõepoolest konteineris (`cli`-profiil), on kirjutamine
-tahtlik. Edastage mis tahes `setup-*`-käsule `--allow-container-write` või määrake
-serveri jaoks `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Kirjutamine jätkub
-hoiatusega, et andmed ei säili pärast konteineri eemaldamist.
+Kui CLIs on tõesti konteineris ( `cli` profiil), on kirjutamine tahtlik. Edastage `--allow-container-write` mis tahes `setup-*` käsule või määrake serveri jaoks `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Kirjutamine jätkub hoiatusega, et see ei jää konteinerisse üle.
 
-> **Turvahoiatus — `cli`-profiil + `docker.sock`-haakimine.**
-> `cli`-profiil haagib faili `/var/run/docker.sock`, et konteinerisisene
-> automaatvärskendaja saaks hosti deemoni kaudu pinumiku uuesti luua
-> (`src/lib/system/autoUpdate.ts` kontrollib selle sokli olemasolu ja jätab
-> Dockeri tee vahele, kui see puudub). See sokkel on **hosti juurkasutaja taseme
-> usalduspiir**: kõik, mis sellele ligi pääseb, juhib hosti Dockeri deemonit
-> juurkasutajana — see saab luua, kontrollida, peatada ja eemaldada hostis mis tahes konteineri.
-> Tagajärjed:
+> **Turvahoiatus — `cli` profiil + `docker.sock` kinnitus.** `cli` profiil seob `/var/run/docker.sock`, et konteinerisisene automaatvärskendusseade saaks virna hostdeemonist uuesti luua (`src/lib/system/autoUpdate.ts` otsib selle pesa ja jätab Docker tee vahele, kui see puudub). See pistikupesa on** host-root usalduspiir** : kõik, mis selleni jõuab, juhib hosti Docker deemonit root — mida see saab luua, kontrollida, peatada ja eemaldada mis tahes hostil olevad konteinerid. Mõju:
 >
-> 1. **Ärge kunagi avage `cli`-profiili porti võrgule.** Avaldage
->    see aadressil `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — kohtvõrgust ligipääsetav `cli`-profiil muudab mis tahes juhtpaneeli taseme RCE
->    hosti täielikuks kompromiteerimiseks.
-> 2. **Ärge siduge `cli`-profiiliga täiendavaid hosti katalooge.**
->    Dockeri sokkel koos mis tahes täiendava haakimisega annab konteinerile täieliku
->    lugemis- ja kirjutusõiguse teie failisüsteemile ning hosti konfiguratsioonile. Kui tööriist peab
->    projektile ligi pääsema, käivitage see CLI-binaarfailiga lokaalselt — ärge haakige projekti
->    `cli`-konteinerisse.
+> 1. **Ärge kunagi jätke `cli` profiili porti võrku.** Avalda see saidil `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — LAN-ühendusega `cli` profiil muudab mis tahes armatuurlaua tasemel RCE täielikuks hosti kompromissiks. 2.** Ärge siduge `cli` profiili täiendavaid hostikatalooge.** Docker pesa ja kõik muud kinnitused annavad konteinerile täieliku read/write teie failisüsteemi ja hosti konfiguratsiooni jaoks. Kui vajate projekti vaatamiseks tööriista, käivitage see kohapeal CLI binaarkoodiga — ärge ühendage seda `cli` konteinerisse.
 >
-> Kui te ei vaja konteinerisisest automaatvärskendust, jätke `cli`-profiil välja
-> (`COMPOSE_PROFILES=core,redis` või lühem variant). Teised profiilid ei
-> haagi Dockeri soklit.
+> Kui te ei vaja konteinerisisene automaatset värskendamist, jätke `cli` profiil välja (`COMPOSE_PROFILES=core,redis` või lühem). Teised profiilid ei paigalda Docker pesa.
 >
-> Seotud MITM-i ohumudelit kirjeldab `docs/security/MITM-TPROXY-DECRYPT.md` (gitis; seda ei kompileerita kataloogi `/docs`)
-> ning `docs/security/SUPPLY_CHAIN.md` kirjeldab
-> `codex`/`claude-code`/`droid`/`openclaw`-binaarfailide päritoluahelat.
+> Vt `docs/security/MITM-TPROXY-DECRYPT.md` (git; pole kompileeritud `/docs`) seotud ohumudeli MITM kohta ja `docs/security/SUPPLY_CHAIN.md` binaarse päritoluahela `codex`/`claude-code`/`droid`/`openclaw` kohta.
 
 ## Redis-külgkonteiner
 
@@ -229,9 +195,52 @@ Seotud keskkonnamuutujad:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant külgkorv
+
+`memory` profiil käitab Qdrant-d valikulise vektorite salvestusena. Vaadake jaotist [Mälusüsteem](../frameworks/MEMORY.md), millal seda kasutada.
+
+Uus installimine ei vaja täiendavat sammu: `docker compose --profile memory up -d` loob tühja helitugevuse.
+
+### Olemasoleva Qdrant helitugevuse täiendamine
+
+Qdrant ei toeta kõrvalversioonide vahelejätmist ühes sõlmes: iga algus migreerib salvestusruumi eelmisest kõrvalversioonist. Praeguse pildi käivitamine vanemal köitel võib peatada käivitamisel `Failed to read segment state` abil. Enne uue koostamisfaili käivitamist liikuge `omniroute-qdrant-data`-köide läbi iga molli uusima paiga.
+
+1. Peatage külgkorv ja salvestage köite koopia praegusesse kataloogi:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Käivitage iga versiooni üks kord, järjekorras. Silmus peatub esimese versiooni juures, mis ei käivitu või ei saa valmis:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Käivitage külgkorv uuesti: `docker compose --profile memory up -d`.
+
+Jätke vahele versioonid, millel teie helitugevus on juba töötanud. OmniRoute v3.8.55 ja varem tarnitud Qdrant v1.12.4 ja v3.8.56 tarnitud v1.17.1; tsükkel algab versioonist 1.17.1, kuna see avab versiooniga 1.12.4 kirjutatud salvestusruumi.
+
+Kui mõni samm ebaõnnestub, eemaldage `qdrant-upgrade` konteiner ja taastage `qdrant-storage.tgz` enne uuesti proovimist. OmniRoute töötab samal ajal: kui Qdrant pole kättesaamatu, langeb allalaadimine tagasi kohalikku poodi.
+
 ## Tootmine Koosta
 
-Koos arendajaga töötava isoleeritud tootmise hetktõmmise jaoks kasutage `docker-compose.prod.yml`.
+Koos arendajaga töötava isoleeritud tootmise hetketõmmise jaoks kasutage `docker-compose.prod.yml`.
 
 | Detail                      | Väärtus                                                                                 |
 | --------------------------- | --------------------------------------------------------------------------------------- |
@@ -239,7 +248,7 @@ Koos arendajaga töötava isoleeritud tootmise hetktõmmise jaoks kasutage `dock
 | Vaikimisi armatuurlaua port | `PROD_DASHBOARD_PORT=20130` (kaardistatud sisemisele `${DASHBOARD_PORT:-20128}`)        |
 | Vaikimisi API port          | `PROD_API_PORT=20131`                                                                   |
 | Pilt                        | `omniroute:prod` (ehitatud `runner-cli` sihtmärgist)                                    |
-| Redis konteiner             | `omniroute-redis-prod` (`redis:8.8.5`, spetsiaalne `redis-prod-data` helitugevus)       |
+| Redis konteiner             | `omniroute-redis-prod` (`redis:8.8.6`, spetsiaalne `redis-prod-data` helitugevus)       |
 | Andmemaht                   | `omniroute-prod-data` (nimega, püsis üle ümberehituste)                                 |
 | Tervisekontrollid           | `node healthcheck.mjs` + `redis-cli ping`, mille `depends_on` on seotud Redis tervisega |
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Karastatud (DHI) variant
+
+`Dockerfile.hardened` on lubatud pilt ainult puhverserveri juurutamiseks. See kopeerib OmniRoute rakenduse `runner-base` kujutisest kokkuvõttega kinnitatud Docker kõvastatud kujutisteks (DHI) sõlme käitusajaks ja töötab kui UID/GID `1000:1000`. Variantil pole veel avaldatud silti. Ehitage see kohapeal pärast `dhi.io`-sse sisselogimist.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Käitusaeg tarnitakse ilma kesta, npm-i, libsecreti või komplekteeritud pakkujata CLIs. Funktsioonid, mis käivitavad need CLIs, installivad manustatud teenuseid npm kaudu, loevad Linux võtmehoidjat libsecreti kaudu või käitavad käske `sh` kaudu, pole saadaval. Kujutise värskendamiseks ehitage uuesti üles ja juurutage see hostist ümber. Armatuurlaud ei saa seda paigas värskendada. Pilt jätab vahele `check-permissions.sh`, nii et see ei hoiata kirjutamatu andmemahu eest ega rakenda käitusaja baastee muudatusi.
 
 ### Ehitusaja ressursid
 
@@ -314,15 +336,15 @@ Sellel puul mõõdetuna (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144
 Mälu käitumine Docker:
 
 - Pilt määrab `OMNIROUTE_MEMORY_MB=1024` ja tuletab sellest `NODE_OPTIONS=--max-old-space-size=1024`.
-- Tegeliku serveriprotsessi käivitab iseseisev käivitusprogramm, mis loeb `OMNIROUTE_MEMORY_MB` ja lisab `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Tegeliku serveriprotsessi käivitab iseseisev käivitaja, mis loeb `OMNIROUTE_MEMORY_MB` ja lisab `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
 - Sõlm kasutab viimast korduvat `--max-old-space-size` väärtust, seega juhib `OMNIROUTE_MEMORY_MB` seadistus efektiivset Docker kuhja piirangut.
-- Kuna pilt määrab selle alati, ei kehti käivitusprogrammi enda RAM-kalibreeritud varufunktsioon kunagi Docker all. Tõstke seda selgelt töökoormuse jaoks (tabel allpool). `2048` on kodeerimisagendi `/v1/responses` jaoks endiselt liiga väike.
+- Kuna pilt määrab selle alati, ei kehti Docker all kunagi käivitusprogrammi enda RAM-kalibreeritud tagavara. Tõstke seda töökoormuse jaoks selgesõnaliselt (tabel allpool). `2048` on kodeerimisagendi `/v1/responses` jaoks endiselt liiga väike.
 
 <a id="runtime-ram-for-coding-agents"></a>
 
 ### Kodeerivate ainete käitusaegne RAM
 
-Vaikimisi 1 GiB Docker on dashboard/light-chat põrand, mitte tootmismaht. Pikad `POST /v1/responses` kehad (sadu teateid, kümneid tööriistu) säilitavad tihendamise ajal mitu mälus olevat graafikut. Kaks kattuvat ~ 3 MiB / ~ 750 000 märgi taotlust katkestasid V8** 12 GiB** vana tühik (`FATAL ERROR: Reached heap limit`) ja tabas ka 16 GiB cgruppi OOM. Vaadake [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
+Vaikimisi 1 GiB Docker on dashboard/light-chat põrand, mitte tootmismaht. Pikad `POST /v1/responses` kehad (sadu sõnumeid, kümneid tööriistu) säilitavad tihendamise ajal mitu mälus olevat graafikut. Kaks kattuvat ~ 3 MiB / ~ 750 000 märgi taotlust katkestasid V8** 12 GiB** vana tühik (`FATAL ERROR: Reached heap limit`) ja tabas ka 16 GiB cgruppi OOM. Vaadake [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
 Suurus** cgroup `--memory` kuhja kohal** — loomulikud puhvrid, SQLite ja tihendamise vaheühendid asuvad väljaspool V8.
 
@@ -333,7 +355,7 @@ Suurus** cgroup `--memory` kuhja kohal** — loomulikud puhvrid, SQLite ja tihen
 | Kaks samaaegset pikka `/v1/responses`  | `10240`–`12288`           | ≥12–16 GiB           | Mõõdetud V8 katkestus ~ 12 GiB kuhja juures                                       |
 | Kolm + samaaegset pikka konteksti      | ärge tehke ühte protsessi | serialize / more RAM | Vaikimisi raskekaalu luba on 1 lennu ajal; selle ilma RAM tõstmine taastab abordi |
 
-`omniroute serve` tühjal metallil kalibreerib ~ 35% RAM (klambriga `[512, 4096]`), kui `OMNIROUTE_MEMORY_MB` on** määramata** . Docker määrab alati `1024`, nii et kalibreerimine ei toimu kunagi ametlikus pildis.
+`omniroute serve` paljas metallil kalibreerib ~ 35% RAM (klambriga `[512, 4096]`), kui `OMNIROUTE_MEMORY_MB` on** määramata** . Docker määrab alati `1024`, nii et kalibreerimine ei toimu kunagi ametlikus pildis.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -617,15 +639,15 @@ sudo systemctl enable --now omniroute-update.path
 Teenus eemaldab taotluse enne tõmbamist, et nurjunud käivitus ei jääks korduma. Ilma
 `DOCKER_UPDATE_TRIGGER_FILE`-ita säilitab juhtpaneel käsitsi käskude töövoo.
 
-## Kättesaadavus: vaikimisi SQLite on ühekoopia
+## Kättesaadavus: vaikimisi SQLite on ühe koopia
 
 Stock Docker / Kubernetes OmniRoute on** üks sõlm töötleb + üks SQLite kirjutaja** . Kõrge kättesaadavus on** ei toetata** sellel topoloogial.
 
-| Piirang                                       | Tagajärg                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Üksik kirjanik                                | Tee** mitte** käivitada mitu koopiat sama SQLite faili vastu. See rikub DB.                                                                                                                                                                                                                           |
-| Loo uuesti / taaskäivitage / HEALTHCHECK kill | **Täielik katkestus** SSE, armatuurlaua seansside ja mälu oleku kohta. Iga ühendatud klient langeb. Uued päringud tühja lõpp-punkti akna ajal saavad pöördpuhverserveri**`502 Bad Gateway: Unknown error`** , mitte OmniRoute JSON — kliendid ei suuda seda teenusepakkuja tõrkest (#11015) eristada. |
-| Sama sündmusetsükkel nagu `/healthz`          | Hõivatud kataloog või tihendusmärk võib viivitada sondidega; lühike ajalõpp ja seejärel taaskäivitab** ainult** koopia.                                                                                                                                                                               |
+| Piirang                              | Tagajärg                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Üksik koopia                         | Tee** mitte** mastaabis lao juurutusi, suunates koopiad ühele SQLite failile. SQLite serialiseerib kirjutisi, kuid OmniRoute protsessi-kohalikud piirangud ja vahemälud ei ole kooskõlastatud ning andmebaasi taastamine võib jätta teise protsessi kirjutamise vanasse faili. Võrguköidetel, nagu NFS või CIFS, võib fail siiski rikutud olla. |
+| Loo uuesti / taaskäivitage           | **Täielik katkestus** SSE, armatuurlaua seansside ja mälu oleku kohta. Iga ühendatud klient langeb. Uued päringud tühja lõpp-punkti akna ajal saavad pöördpuhverserveri**`502 Bad Gateway: Unknown error`** , mitte OmniRoute JSON — kliendid ei suuda seda teenusepakkuja tõrkest (#11015) eristada.                                           |
+| Sama sündmusetsükkel nagu `/healthz` | Hõivatud kataloog või tihendusmärk võib sondi andmist edasi lükata. Kubernetesis võib lühike elavuse ajalõpp põhjustada kubeleti taaskäivitamise** ainult** koopia.                                                                                                                                                                             |
 
 **Sondi maatriks** (vt ka [Kubernetese sondi soovitusi](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -635,7 +657,7 @@ Stock Docker / Kubernetes OmniRoute on** üks sõlm töötleb + üks SQLite kirj
 | Valmisolek       | HTTP `GET /healthz`                                      | Tihedad ajalõpud, mis käsitlevad sündmusetsüklit hõivatud kui surnud |
 | Sügav / inimesed | `/api/monitoring/health`                                 | Automatiseeritud kubeleti elavus                                     |
 
-**Uuendused:** eeldada, et iga seanss langeb. Kui saate, tühjendage kliendid; SQLite vaikevärskendust ei toimu. Koostamine `restart: unless-stopped` pluss Docker `HEALTHCHECK` asendab ka ainsa protsessi, kui konteiner on Ebatervislik — sama plahvatuse raadiusega.
+**Uuendused:** eeldada, et iga seanss langeb. Kui saate, tühjendage kliendid; SQLite vaikevärskendust ei toimu. Docker taaskäivituspoliitika taaskäivitab väljuva konteineri. `HEALTHCHECK` aruandlus `unhealthy` ei taaskäivita iseenesest töötavat konteinerit.
 
 Valmis manifestid ja Helmi diagramm reaalajas `deploy/kubernetes/` ja `deploy/helm/omniroute/` — puhul vaadake [Kubernetese juurutusjuhendit](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

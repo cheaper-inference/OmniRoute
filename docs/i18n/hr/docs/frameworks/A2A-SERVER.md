@@ -45,7 +45,7 @@ A2A se kontrolira preklopnikom **Endpoints → A2A** i zadano je onemogućen. Ka
 
 ## Metode JSON-RPC 2.0
 
-### `message/send` — Sinkrono izvršavanje
+### `message/send` — Sinkrono izvođenje
 
 Šalje poruku vještini i čeka potpuni odgovor.
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Za `smart-routing`, `metadata.combo` izričito nadjačava
-`metadata.model` za zahtjev prema pristupniku; šalje se kao stvarni `model`,
-a ne kao zanemareno JSON polje `x-combo`. I dalje se primjenjuju uobičajeni API ključ
-pristupnika i autorizacija za pojedinačno odredište. Nevažeća ili prazna kombinacija odbija se.
+Za `smart-routing`, `metadata.combo` je izričito nadjačavanje `metadata.model` za zahtjev pristupnika; šalje se kao pravi `model`, a ne kao ignorirano `x-combo` JSON polje. Uobičajeni API ključ i autorizacija po cilju i dalje se primjenjuju. Nevažeća ili prazna kombinacija se odbija.
 
-Rezultat izlaže `requested_combo` (namjera pozivatelja), `dispatched_model`
-(stvarni zahtjev prema pristupniku), `response_model` (odgovor pristupnika) i
-`confirmed_combo`. Posljednje polje ima vrijednost `null`, osim ako pristupnik izričito
-identificira kombinaciju. A2A zapisnici odluka pripisuju izvršavanje samo
-potvrđenoj kombinaciji, zadržavajući nepotvrđeni zahtjev kao `requestedCombo`.
+Rezultat otkriva `requested_combo` (namjeru pozivatelja), `dispatched_model` (stvarni zahtjev pristupnika), `response_model` (odgovor pristupnika) i `confirmed_combo`. Posljednje polje je `null` osim ako gateway eksplicitno identificira kombinaciju. A2A zapisnici odluka pripisuju izvršenje samo potvrđenoj kombinaciji, zadržavajući nepotvrđeni zahtjev kao `requestedCombo`.
 
 **Odgovor:**
 
@@ -101,9 +94,43 @@ potvrđenoj kombinaciji, zadržavajući nepotvrđeni zahtjev kao `requestedCombo
 }
 ```
 
-### `message/stream` — SSE strujanje
+#### Način rada bez blokiranja — `configuration.returnImmediately`
 
-Isto kao `message/send`, ali vraća događaje koje poslužitelj šalje za strujanje u stvarnom vremenu.
+`message/send` čeka vještinu prema zadanim postavkama. Uz `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; prihvaćen je i proto naziv `return_immediately` ), odgovor se vraća čim se zadatak stvori, dok vještina nastavlja raditi. Pratite zadatak pomoću `tasks/get` dok njegovo stanje ne bude `completed` (artefakti su na zadatku), `failed` (vještina koja ne uspije ostavlja jedan `error` artefakt koji nosi poruku; zadatak koji nadživi svoj TTL ima prazno `artifacts` polje i njegov zadnji `events` unos nosi poruku, `Task expired` ili `TTL expired`) ili `cancelled`. Rezultat vještine `metadata` (za `smart-routing`: objašnjenje usmjeravanja, omotnica troškova, presuda o politici) nije pohranjen na zadatku: `tasks/get` vraća artefakte, a samo blokirajući odgovor ili tok nosi te metapodatke.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Odgovor:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Nazvan kao `SendMessage`, isti zahtjev odgovara `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Klijent A2A 1.0 zatim slijedi zadatak pomoću `GetTask` i zaustavlja ga pomoću `CancelTask`.
+
+Zadatak živi 5 minuta: onaj koji se još izvodi kada mu istekne TTL označen je `failed`. Vještina `smart-routing` također ograničava svoj uzvodni poziv, 30 s prema zadanim postavkama; postavite `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` za duže zahtjeve.
+
+### `message/stream` — SSE Streaming
+
+Isto kao i `message/send`, ali vraća događaje poslane s poslužitelja za strujanje u stvarnom vremenu.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Dohvaćanje statusa zadatka
+### `tasks/get` — Status zadatka upita
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Otkazivanje zadatka
+Ime A2A 1.0 je `GetTask`, sa zadatkom u `params.id`. Njegov rezultat je sam zadatak, bez `task` omotača: stanje je u `status.state` (`"TASK_STATE_COMPLETED"`), tekst dovršenog zadatka je u `artifacts` i u `status.message`, a neuspjeli zadatak kaže zašto u `status.message`.
+
+### `tasks/cancel` — Otkaži zadatak
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Naziv A2A 1.0 je `CancelTask`. Vraća zadatak na način na koji to radi `GetTask`, sa stanjem `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute izlaže 6 A2A vještina povezanih u `src/lib/a2a/taskExecution.ts::A2A
 | Zdravstveni izvještaj | `health-report`      | Prekidač strujnog kruga agregata, hlađenje, stanje zaključavanja po pružatelju                                                                             | zdravlje, otpornost             | "Prikaži zdravstveno stanje svih pružatelja" |
 | Popis mogućnosti      | `list-capabilities`  | Vraća cijeli katalog s 45 unosa Agent Skills (23 API + 21 CLI + 1 konfiguracija) kao tablicu označavanja s neobrađenim SKILL.md URLs za umetanje konteksta | katalog, otkriće, vještine      | "Popis svih OmniRoute mogućnosti"            |
 
-> Kartica agenta treba biti usklađena s aktivnim katalogom pružatelja usluga 590; broj pružatelja i free/no-auth metapodaci potječu iz registra vremena izvođenja.
+> Kartica agenta treba biti usklađena s aktivnim katalogom 590 pružatelja; broj pružatelja i free/no-auth metapodaci potječu iz registra vremena izvođenja.
 
 ### `list-capabilities` Detalji o vještini
 

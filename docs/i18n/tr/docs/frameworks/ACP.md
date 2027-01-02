@@ -16,106 +16,64 @@ Dahili `AcpManager`, otomatik olarak bir HTTP sağlayıcı yedeğine dönüşmez
 
 ## Kayıtlı sözleşmeler
 
-`config/cli-tools-manifest.json`, yerleşik başlatma ikili dosyaları, argümanları
-ve arka uç modları için doğruluk kaynağıdır. Kayıt defteri, tanımlarını bu
-manifest dosyasından türetir. Algılama sonuçları 60 saniye önbelleğe alınır.
+`config/cli-tools-manifest.json` yerleşik başlatma ikili dosyaları, bağımsız değişkenler ve arka uç modları için gerçeğin kaynağıdır. Kayıt defteri, tanımlarını bu bildirimden alır. Algılama 60 saniye boyunca önbelleğe alınır.
 
-- `acp`: Gemini sözleşmesi, `gemini --experimental-acp` komutunu başlatır ve
-  resmi TypeScript SDK'sı üzerinden yeni satırlarla ayrılmış ACP JSON-RPC
-  iletişimi gerçekleştirir.
-- `stdio-adapter`: kayıtlı diğer sözleşmeler, yeni satır girdili ve stdout
-  çıktılı eski adaptörü kullanmaya devam eder. İki saniyelik çıktı boşta kalma
-  süresi yanıtı sonlandırır. Bu adaptör, söz konusu CLI'lar için yerel ACP
-  desteğini **onaylamaz**.
+- `acp`: Gemini sözleşmesi `gemini --acp` başlatır. Ayrı Antigravity CLI girişi (`agy`), `agy --version` araştırır ve `agy acp` başlatır. Her ikisi de resmi TypeScript SDK aracılığıyla yeni satırla ayrılmış ACP JSON-RPC'yi kullanır.
+- `stdio-adapter`: diğer kayıtlı sözleşmeler eski yeni satır girişi, stdout çıkış bağdaştırıcısını korur. İki saniyelik bir çıkış boşta kalma süresi, yanıtını sona erdirir. Bu bağdaştırıcı** Olumsuz** bu CLIs için yerel ACP desteğini onaylayın.
 
-Gemini, başlatma bayrağını [CLI referansında](https://geminicli.com/docs/cli/cli-reference/)
-belgeler. İstemci; başlatma, oturum oluşturma, istem istekleri, bildirimler ve
-iptal işlemleri için [resmi ACP SDK'sını](https://github.com/agentclientprotocol/typescript-sdk)
-kullanır.
+[Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) ve [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) için resmi lansman belgelerine bakın. İstemci, başlatma, oturum oluşturma, bilgi istemi istekleri, bildirimler ve iptal için [resmi ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) kullanır.
 
-Özel ajan tanımları, yönetici denetimindeki başlatma sözleşmeleri olarak kalır.
-Bir ikili dosyanın ve argümanların kaydedilmesi, söz konusu sürece sunucu
-kullanıcısının yerel yürütme ayrıcalıklarını verir; kayıt işlemi bir korumalı
-alan değildir. Sürüm yoklamaları yalnızca kayıtlı yürütülebilir dosyayı ve
-tanınan bir sürüm bayrağını kabul eder.
+Özel aracı tanımları, yönetici tarafından kontrol edilen başlatma sözleşmeleri olarak kalır. Bir ikili dosyanın ve bağımsız değişkenlerin kaydedilmesi, sunucu kullanıcısının yerel yürütme ayrıcalıklarının işlenmesine izin verir; kayıt bir korumalı alan değildir. Sürüm araştırmaları yalnızca kayıtlı yürütülebilir dosyayı ve tanınan sürüm işaretini kabul eder.
 
-## Dahili başlatma API'si
+## Dahili başlatma API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Yalnızca bu ajana bilinçli olarak atanmış sağlayıcı değişkenlerini geçirin.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Bu projeyi açıklayın", 120_000);
-  // Yanıtı çağıran uygulamada kullanın.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)`, yürütülebilir dosyayı ve argümanları kayıtlı tanımdan
-çözümler. Çağıran tarafın kullanabileceği tek seçenekler `cwd` ve `env`'dir;
-eski `spawn(agentId, binary, args, env)` imzası ve yürütülebilir dosya geçersiz
-kılmaları reddedilir. HTTP başlatma sözleşmeleri bu yönetici tarafından
-desteklenmez.
+`spawn(agentId, options)` kayıtlı tanımdaki yürütülebilir dosyayı ve bağımsız değişkenleri çözer ve başlatma seçenekleri olarak `cwd` ve `env` kabul eder. Güvenilir uygulama kodu, `httpMcpServers` ile ayrı bir üçüncü argümanı ve yerel bir oturum için bir araç güncelleme geri çağrısını iletebilir. Varsayılan hibe boş. Aracı, `session/new` herhangi bir sunucu tanımlayıcısını almadan önce HTTP MCP desteğini duyurmalıdır. Yönetici, izni başlangıçta yakalar ve oturum oluşturmak için aynı değerleri kullanır. Antigravity lansmanı böyle bir bağış için `--process-per-session` kullanıyor.
 
-Alt süreç; CLI başlatıcılarıyla aynı işletim sistemi, terminal, yerel ayar ve
-sertifika izin listesini devralır. Sunucu/sağlayıcı gizli bilgileri üst ortamdan
-kopyalanmaz. Seçilen CLI'ın ihtiyaç duyduğu kimlik bilgileri açıkça geçirilmeli
-veya ilgili CLI'ın kendi yerel kimlik doğrulaması aracılığıyla sağlanmalıdır.
-Alt süreç yine de yerel kullanıcının dosya sistemi izinlerine sahiptir ve kendi
-yapılandırmasını okuyabilir.
+Alt çocuk, CLI başlatıcılarıyla aynı işletim sistemini, terminali, yerel ayarı ve sertifika izin verilenler listesini devralır. Server/provider sırları üst ortamdan kopyalanmaz. Seçilen CLI ihtiyaç duyduğu kimlik bilgileri açıkça iletilmeli veya CLI kendi yerel kimlik doğrulaması aracılığıyla sağlanmalıdır. Çocuk hala yerel kullanıcının dosya sistemi izinlerine sahiptir ve kendi yapılandırmasını okuyabilir.
 
 ## Yerel yaşam döngüsü ve sınırlar
 
-1. Kayıtlı ikili dosyayı başlatın, ACP'yi ilklendirin ve seçilen çalışma dizinini
-   temel alan bir oturum oluşturun. İlklendirme için on saniyelik bir sınır vardır.
-2. Bir istem gönderin ve yalnızca o oturuma ait metin bildirimlerini toplayın.
-   Tamamlanma ölçütü stdout sessizliği süresi değil, istem RPC yanıtıdır.
-3. Tamamlanmamış ilklendirme süresini de içeren tek bir istem son tarihi
-   kullanın; varsayılan süre 120 saniyedir. Aynı süreçte eşzamanlı istemler
-   reddedilir.
-4. Yerel zaman aşımında `session/cancel` çağrısını deneyin ve süreci sonlandırın.
-   100 ms ile sınırlandırılmış bir pencere, sonlandırma öncesinde bildirimin
-   aktarılmasına olanak tanır.
-5. İlklendirme başarısız olduğunda, bağlantı kapandığında, süreç sonlandığında
-   veya çağıran taraf süreci durdurduğunda aktarım durumunu kapatın ve oturumu
-   kaldırın.
+1. Kayıtlı ikili dosyayı oluşturun, ACP başlatın ve seçilen çalışma dizininde köklü bir oturum oluşturun. Başlatmanın on saniyelik bir sınırı vardır.
+2. Bir istem gönderin ve yalnızca o oturum için metin bildirimleri toplayın. `sendPromptResult` yakalanan metni ve yerel istem RPC yanıtında bildirilen nedeni döndürür. `sendPrompt` her iki arka uç için de metin döndürür.
+3. Tamamlanmamış başlatmalar da dahil olmak üzere tek bir son tarih kullanın; varsayılan süre 120 saniyedir. Aynı süreçteki eş zamanlı istemler reddedilir.
+4. Yerel zaman aşımı durumunda `session/cancel` deneyin ve işlemi sonlandırın. Sınırlı 100 ms'lik bir pencere, bildirimin sonlandırılmadan önce temizlenmesini sağlar.
+5. Başlatma başarısız olduğunda, bağlantı kapatıldığında, işlemden çıkıldığında veya arayan kişi işlemi sonlandırdığında aktarım durumunu kapatın ve oturumu kaldırın.
 
-Araç izin istekleri reddedilir. Hiçbir dosya sistemi veya terminal istemci
-yeteneği duyurulmaz. Bu kısıtlamalar, alt ikili dosyayı korumalı alana almaz veya
-bir CLI'ın kendi yetkilendirme ayarlarının yerini tutmaz.
+Araç izin istekleri reddedildi. Hiçbir dosya sistemi veya terminal istemci özelliği tanıtılmaz. Bu kısıtlamalar, alt ikili programın kendisini korumalı alana almaz veya CLI kendi yetkilendirme ayarlarını değiştirmez.
 
-Hem yerel metin hem de eski stdout/stderr, en yeni çıktıyı bir kırpılma
-bildirimiyle birlikte koruyarak en fazla 1 MiB karakter tutar. Tek bir yerel
-kablo çerçevesi, SDK ayrıştırmasından önce 2 MiB bayt ile sınırlandırılır.
-Arabellekler her istemde sıfırlanır.
+Hem yerel metin hem de eski stdout/stderr, en fazla 1 MiB karakteri korur ve en yeni çıktıyı bir kesme bildirimiyle korur. Bireysel bir yerel tel çerçeve, SDK ayrıştırmadan önce 2 MiB bayt ile sınırlıdır. Tamponlar istem başına sıfırlanır.
 
-`kill(sessionId)`, SIGTERM gönderir ve süreç sonlanmadıysa beş saniye sonra
-SIGKILL gönderir. Eski istem zaman aşımları dinleyicileri ve zamanlayıcıları
-serbest bırakır ancak oturumu başka bir istem için kullanılabilir durumda
-bırakır; çağıran taraflar işleri bittiğinde `kill()` veya `killAll()` çağrısını
-yapmaktan sorumludur.
+`kill(sessionId)` SIGTERM gönderir, ardından işlemden çıkılmamışsa beş saniye sonra SIGKILL. Eski bilgi istemi zaman aşımları dinleyicileri ve zamanlayıcıları serbest bırakır ancak oturumu başka bir istem için kullanılabilir durumda bırakır; arayanlar, işleri bittiğinde `kill()` veya `killAll()` sorumlu olmaya devam eder.
 
-## Olaylar ve inceleme
+## Olaylar ve denetim
 
-Yönetici, her biri `sessionId` içeren `stdout`, `stderr` ve `exit` olaylarını
-yayar. `sessionError`, arındırılmış bir aktarım hatasını bildirir. Uyumluluk
-amaçlı `error` olayı yalnızca bir abonesi olduğunda yayılır; böylece eksik bir
-ikili dosya, işlenmemiş bir EventEmitter hatasına neden olamaz.
+Yönetici, her biri `sessionId` içeren `stdout`, `stderr` ve `exit` yayınlar. `sessionError` arındırılmış bir aktarım hatası bildiriyor. Uyumluluk `error` olayı yalnızca bir aboneye sahip olduğunda yayınlanır; dolayısıyla eksik bir ikili program, işlenmeyen bir EventEmitter hatasına neden olamaz.
 
-- `getSession(sessionId)`, yönetilen bir oturumu veya `undefined` döndürür.
-- `getActiveSessions()`, durdurulmuş veya durdurulmakta olan oturumları hariç tutar.
-- `sendInput(sessionId, input)` yalnızca çalışan bir eski adaptör için
-  kullanılabilir; yerel ACP, JSON-RPC akışını korumak amacıyla ham girdiyi reddeder.
-- `killAll()`, ilgili örnek tarafından yönetilen tüm oturumları sonlandırır.
+İsteğe bağlı araç güncelleme geri araması, kaynak oturumun geçerli dönüşü için `tool_call` ve `tool_call_update` bildirimlerini gözlemler. Her güncelleme ID araç çağrısını taşır ve sonuç veya hata verilerini içerebilir. Çalışan, araç çağrısını gerçekleştirir ve sonucunu doğrudan alır. Gözlemlenen tüm yüklere güvenilmeyen veriler olarak davranın.
+
+- `getSession(sessionId)` yönetilen bir oturumu veya `undefined` döndürür.
+- `getActiveSessions()` durdurulan veya durdurulan oturumları hariç tutar.
+- `sendInput(sessionId, input)` yalnızca canlı eski bağdaştırıcı için kullanılabilir; yerel ACP JSON-RPC akışını korumak için ham girişi reddeder.
+- `killAll()` bu örnek tarafından yönetilen her oturumu sonlandırır.
 
 ## Doğrulama sınırları
 

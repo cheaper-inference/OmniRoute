@@ -296,6 +296,8 @@ Opt-in false  → { status: "opt_out" }    — no network call
 2. הזן את הקוד המוצג ב- [github.com/login/device](https://github.com/login/device) ואשר את המכשיר. זרימת התקן GitHub לא מבקשת היקף OAuth.
 3. OmniRoute שולח את האסימון לשרת הזנת Radar. רדאר בודק את הכוכב שלך ומחזיר כרטיס חתום. לוח המחוונים מנסה לסנכרן שוב כאשר הבדיקה מצליחה והסנכרון מופעל. אם Radar לא יכול למצוא את הכוכב, סמן את המאגר בכוכב ובחר** בדוק שוב** או השתמש `--recheck` כדי לעשות שימוש חוזר באסימון המאוחסן.
 
+כאשר ה- `GET /health` האחרון דיווח על `mode` כ- `off`, אין צורך בכוכב. `omniroute radar star` ו- `--recheck` אומרים זאת ויוצאים עם קוד 0, ללא כניסה של GitHub או בקשה לרדאר.
+
 OmniRoute מתקשר `POST https://github.com/login/device/code` כדי לבקש את הקוד ול- `POST https://github.com/login/oauth/access_token` לסקר את האסימון. Radar מטפל בבדיקת כוכב המאגר בשרת ההזנה שלו. במהלך הסנכרון, OmniRoute מנסה לחדש כרטיס סמוך לתוקף או לאחר שהפיד מדווח שהוא פג.
 
 ### אחסון והסרה
@@ -325,6 +327,8 @@ OmniRoute מאחסן את ה-pass, token GitHub, login ותפוגת ה-pass בט
 | `POST`   | `/api/radar/star/poll`    | סקר לאישור ואמת את הכוכב.                 |
 | `POST`   | `/api/radar/star/recheck` | אמת את הכוכב באמצעות האסימון השמור.       |
 | `DELETE` | `/api/radar/star`         | נקה את ההרשאה השמורה.                     |
+
+`start` ו- `recheck` עונים `409` עם הקוד `star_not_required` כאשר ה- `mode` האחרון שדווח הוא `off`.
 
 ---
 

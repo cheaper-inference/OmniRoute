@@ -4,16 +4,16 @@
 
 ---
 
-> **Īsumā**: OmniRoute kā primāro datu glabātuvi izmanto **SQLite ar WAL žurnalēšanu**, un sensitīvie lauki glabāšanas laikā tiek šifrēti ar **AES-256-GCM**. Šajā rokasgrāmatā ir aplūkota shēma, migrācijas, dublēšana/atkopšana un ekspluatācijas instrukcijas.
+> **TL;DR** : OmniRoute lietojumi**SQLite ar WAL žurnālu** kā savu primāro veikalu, ar**AES-256-GCM** šifrēšana miera stāvoklī jutīgiem laukiem. Šajā rokasgrāmatā ir aprakstīta shēma, migrēšana, backup/recovery un darbības izpildgrāmatas.
 
 **Avoti:**
 
-- `src/lib/db/core.ts` — vieninstance + SCHEMA_SQL (17 pamata tabulas)
-- `src/lib/db/migrationRunner.ts` — versiju migrācijas
-- `src/lib/db/migrations/` — 167 versiju SQL faili
-- `src/lib/db/encryption.ts` — šifrēšanas palīgfunkcijas
-- `src/lib/db/backup.ts` — dublējumu eksportēšana/importēšana
-- `src/lib/db/healthCheck.ts` — darbspējas diagnostika
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (pamata tabulas)
+- `src/lib/db/migrationRunner.ts` — versijas migrācijas
+- `src/lib/db/migrations/` — versijas SQL faili
+- `src/lib/db/encryption.ts` — šifrēšanas palīgi
+- `src/lib/db/backup.ts` — rezerves export/import
+- `src/lib/db/healthCheck.ts` — veselības diagnostika
 
 ---
 
@@ -81,106 +81,107 @@ DATA_DIR=/custom/path omniroute
 
 ## Domēna moduļu arhitektūra
 
-OmniRoute datubāzē ir **110 augstākā līmeņa TypeScript moduļi** direktorijā `src/lib/db/`. Katrs domēna modulis:
+OmniRoute datu bāzes kods atrodas `src/lib/db/` augstākā līmeņa TypeScript moduļos. Katrs domēna modulis:
 
-- Pārvalda vienu vai vairākas konkrētas tabulas
-- Eksportē tipizētas CRUD funkcijas
-- Nekad nepiekļūst cita moduļa tabulām
-- Izmanto `getDbInstance()` no `core.ts`, lai piekļūtu datubāzei
+- Pieder viena vai vairākas noteiktas tabulas
+- Eksportē drukātās CRUD funkcijas
+- Nekad nepieskaras cita moduļa galdiņiem
+- Izmanto `getDbInstance()` no `core.ts`, lai piekļūtu DB
 
-### 110 augstākā līmeņa datubāzes moduļi
+### Augstākā līmeņa DB moduļi
 
-OmniRoute ir **110 augstākā līmeņa TypeScript faili** direktorijā `src/lib/db/`. Tālāk ir sniegts galveno moduļu piemēru saraksts; pilnu sarakstu skatiet direktorija saturā:
+Tālāk ir sniegta galveno moduļu izlase; pilnu sarakstu skatiet `src/lib/db/` direktorijā:
 
-| Modulis                 | Tabulas                                                        | Atbildība                                                                         |
-| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | OAuth/API atslēgu nodrošinātāju reģistrācija un akreditācijas dati                |
-| `models.ts`             | `key_value` (modeļu dati)                                      | Modeļu definīcijas, iespējas un cenas                                             |
-| `combos.ts`             | `combos`                                                       | Kombināciju maršrutēšanas konfigurācijas un secība                                |
-| `apiKeys.ts`            | `api_keys`                                                     | API atslēgu dzīves cikls, tvērumi un kvotu uzskaite                               |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Sistēmas konfigurācija un koplietojama atslēgu–vērtību krātuve                    |
-| `backup.ts`             | —                                                              | Dublējumkopiju eksportēšanas/importēšanas darbības                                |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Starpniekserveru konfigurācijas un maršrutēšanas kārtulas                         |
-| `prompts.ts`            | `prompt_templates`                                             | Atkārtoti izmantojamas uzvedņu veidnes un versiju pārvaldība                      |
-| `webhooks.ts`           | `webhooks`                                                     | Notikumu vadīti tīmekļa aizķeru abonementi un žurnāli                             |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Katra pieprasījuma audita reģistrēšana (neobligāta, liels datu apjoms)            |
-| `domainState.ts`        | `domain_*` (5 tabulas)                                         | Domēnu budžeti, ķēdes pārtraucēji, bloķēšana, atkāpšanās ķēdes un izmaksu vēsture |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A atļauto API atslēgu saraksts                                              |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Vēsturiskais kvotu lietojums                                                      |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Modeļu kartēšana uz noklusējuma kombinācijām                                      |
-| `cliToolState.ts`       | `cli_tool_state`                                               | CLI specifisks pastāvīgais stāvoklis                                              |
-| `encryption.ts`         | —                                                              | Palīgfunkcijas lauku šifrēšanai/atšifrēšanai                                      |
-| `readCache.ts`          | —                                                              | Atmiņas kešatmiņa intensīvām lasīšanas darbībām                                   |
-| `secrets.ts`            | `key_value` (šifrēti ieraksti)                                 | Šifrēta noslēpumu glabāšana                                                       |
-| `stateReset.ts`         | —                                                              | Datubāzes stāvokļa notīrīšana/atiestatīšana testēšanai                            |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Sesijas konteksts aģenta nodošanai                                                |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Lietojuma uzskaite                                                                |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Saspiešanas konfigurācija                                                         |
+| Modulis                 | Tabulas                                                        | Atbildība                                                                       |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API atslēgas nodrošinātāja reģistrācija un akreditācijas dati             |
+| `models.ts`             | `key_value` (modeļa dati)                                      | Modeļu definīcijas, iespējas, cenas                                             |
+| `combos.ts`             | `combos`                                                       | Kombinētās maršrutēšanas konfigurācijas un pasūtīšana                           |
+| `apiKeys.ts`            | `api_keys`                                                     | API atslēgas dzīves cikls, tvērumi, kvotu izsekošana                            |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Sistēmas konfigurācija un kopīgs KV veikals                                     |
+| `backup.ts`             | —                                                              | export/import rezerves operācijas                                               |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Starpniekservera konfigurācijas un maršrutēšanas noteikumi                      |
+| `prompts.ts`            | `prompt_templates`                                             | Atkārtoti lietojamas uzvedņu veidnes, versiju noteikšana                        |
+| `webhooks.ts`           | `webhooks`                                                     | Uz notikumiem balstīti tīmekļa aizķeres abonementi un žurnāli                   |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Audita reģistrēšana pēc pieprasījuma (neobligāti, liels apjoms)                 |
+| `domainState.ts`        | `domain_*`                                                     | Domēna budžeti, automātiskie slēdži, bloķēšana, rezerves ķēdes, izmaksu vēsture |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Baltajā sarakstā iekļauti API taustiņi, kas paredzēti MCP/A2A                   |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Vēsturiskais kvotu lietojums                                                    |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Kartēt modeļus uz kombinētajiem noklusējuma iestatījumiem                       |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI raksturīgs pastāvīgs stāvoklis                                              |
+| `encryption.ts`         | —                                                              | Palīgi encrypting/decrypting laukiem                                            |
+| `readCache.ts`          | —                                                              | Kešatmiņa atmiņā intensīvām lasāmām darbībām                                    |
+| `secrets.ts`            | `key_value` (šifrēti ieraksti)                                 | Šifrēta slepenā krātuve                                                         |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB stāvoklis pārbaudei                                               |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Aģenta nodošanas sesijas konteksts                                              |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Lietojumu izsekošana                                                            |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Kompresijas konfigurācija                                                       |
 
 ### Moduļu robežas
 
-Galvenais arhitektūras noteikums: **moduļi tieši nepiekļūst citu moduļu tabulām**. Lai strādātu ar cita moduļa datiem, importējiet funkciju no attiecīgā moduļa.
+Galvenais arhitektūras noteikums:** moduļi tieši nepiekļūst viens otra tabulām** . Lai strādātu ar cita moduļa datiem, importējiet funkciju no šī moduļa.
 
 ```ts
-// ❌ NEPAREIZI: tiešs SQL vaicājums cita moduļa tabulai
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ PAREIZI: izmantojiet providers moduļa funkciju
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Šī noteikuma ievērošana tiek pārbaudīta koda pārskatīšanas laikā — statiskas pārbaudes nav, taču pārkāpumi tiek atzīmēti.
+Šis noteikums tiek īstenots, izmantojot kodu pārskatīšanu. — nav statiskas pārbaudes, taču pārkāpumi tiek atzīmēti.
 
 ---
 
-## Pamata shēma (17 tabulas)
+## Bāzes shēma
 
-`core.ts` definē 17 pamata tabulas konstantē `SCHEMA_SQL`. Tās izveido migrācija `001_initial_schema.sql`, un tās veido shēmas kodolu.
+`core.ts` definē `SCHEMA_SQL` bāzes tabulas un izveido tās, atverot datu bāzi, pirms tiek veikta migrācija. Tāpēc migrācija `001_initial_schema.sql` tiek reģistrēta kā jau piemērota.
 
-### Pamata tabulas (izveidotas sākotnējā migrācijā)
+### Pamata tabulas
 
-| Tabula                     | Mērķis                                                 | Galvenās kolonnas                                                       |
-| -------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `provider_connections`     | Pakalpojumu sniedzēju akreditācijas dati (šifrēti)     | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Pakalpojumu sniedzēju mezglu maršrutēšanas informācija | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Vispārīga KV krātuve                                   | `namespace`, `key`, `value`                                             |
-| `combos`                   | Maršrutēšanas kombināciju definīcijas                  | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Vārtejas API atslēgas                                  | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Datubāzes metadati                                     | `key`, `value`                                                          |
-| `usage_history`            | Pieprasījumu lietojuma ieraksti                        | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Pieprasījumu dati un atbildes                          | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Starpniekservera pieprasījumu žurnāli                  | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Modeļu un pakalpojumu sniedzēju ķēdes                  | `model`, `chain`                                                        |
-| `domain_budgets`           | Katra domēna izdevumu budžeti                          | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Budžeta atiestatīšanas vēsture                         | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Katra domēna izmaksu uzskaite                          | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Domēna ātruma ierobežojuma stāvoklis                   | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Katra domēna ķēdes pārtraucēja stāvoklis               | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | LLM atbilžu kešatmiņa                                  | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Vēsturiskie kvotu momentuzņēmumi                       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tabula                     | Mērķis                                                    | Atslēgas kolonnas                                                       |
+| -------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Pakalpojumu sniedzēja akreditācijas dati (šifrēti)        | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Informācija par pakalpojumu sniedzēja mezglu maršrutēšanu | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Vispārējais KV veikals                                    | `namespace`, `key`, `value`                                             |
+| `combos`                   | Maršrutēšanas kombinācijas definīcijas                    | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API atslēgas vārtejai                                     | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Datu bāzes metadati                                       | `key`, `value`                                                          |
+| `usage_history`            | Pieprasīt lietošanas ierakstus                            | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Pieprasīt kravas un atbildes                              | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Starpniekservera pieprasījumu žurnāli                     | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Modeļu un pakalpojumu sniedzēju ķēdes                     | `model`, `chain`                                                        |
+| `domain_budgets`           | Tēriņu budžeti katram domēnam                             | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Budžeta atiestatīšanas vēsture                            | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Domēna izmaksu izsekošana                                 | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Domēna ātruma ierobežojuma stāvoklis                      | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Strāvas pārtraucēja stāvoklis katrā domēnā                | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM atbildes kešatmiņa                                    | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Vēsturiskie kvotu momentuzņēmumi                          | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API taustiņu veidnes                                      | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Papildu tabulas (pievienotas vēlākās migrācijās)
+### Papildu tabulas (pievienotas vēlākās migrācijas rezultātā)
 
-Turpmākajās migrācijās tiek pievienotas tādas tabulas kā:
+Turpmākajās migrācijās tiek pievienotas tabulas, piemēram:
 
 - `cli_tool_state` (migrācija 011) — CLI rīka stāvoklis
 - `mcp_*` tabulas — MCP servera audits
-- `a2a_*` tabulas — A2A uzdevumu stāvoklis
-- `usage_*` tabulas — lietojuma uzskaite
+- `a2a_*` tabulas — A2A uzdevuma stāvoklis
+- `usage_*` tabulas — lietojuma izsekošana
 - `plugin_*` tabulas — spraudņu sistēma
 - `skill_executions` — prasmju izpildes vēsture
 - `memory_*` tabulas — atmiņas sistēma
-- `compression_*` tabulas — saspiešanas sistēma
-- `webhook_*` tabulas — tīmekļa aizķeru piegādes žurnāls
+- `compression_*` tabulas — kompresijas sistēma
+- `webhook_*` galdi — webhook piegādes žurnāls
 - `acp_*` tabulas — aģenta klienta protokols
-- `oneproxy_*` tabulas — 1proxy tirgus
-- `proxy_assignments` — starpniekserveru tvēruma piesaistes
-- `detailed_call_artifacts` — izsaukumu žurnāla artefaktu metadati
-- `quota_alert_history` — kvotu brīdinājumu audits
-- `command_code_auth_sessions` — Command Code OAuth sesijas
+- `oneproxy_*` tabulas — 1proxy marketplace
+- `proxy_assignments` — starpniekservera tvēruma stiprinājumi
+- `detailed_call_artifacts` — zvanu žurnāla artefaktu metadati
+- `quota_alert_history` — kvotas brīdinājuma audits
+- `command_code_auth_sessions` — komandu koda OAuth sesijas
 
-Pilns saraksts ar vairāk nekā 30 tabulām atrodas `src/lib/db/migrations/`.
+Pilns tabulu saraksts ir `src/lib/db/migrations/` valodā.
 
 ---
 
@@ -412,61 +413,62 @@ Kešatmiņa tiek invalidēta pēc katras rakstīšanas attiecīgajā tabulā.
 ### Manuāla dublēšana
 
 ```bash
-# Izmantojiet CLI, lai izveidotu lokālu dublējumu
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Vai izmantojot API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Dublējuma failā ir iekļauts:
+Dublējuma fails ietver:
 
-- Visas DB tabulas (serializētas JSON formātā)
-- Izsaukumu žurnāla artefakti (kodēti ar base64, neobligāti)
-- Iestatījumi un noslēpumi (šifrēti)
-- Spraudņu konfigurācija
+- Visas DB tabulas (serializētas uz JSON)
+- Zvanu žurnāla artefakti (base64-encoded, neobligāti)
+- Iestatījumi + secrets (šifrēti)
+- Spraudņa konfigurācija
 
-### Atjaunošana
+### Atjaunot
 
 ```bash
-# Izmantojot CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Izmantojot API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Brīdinājums**: Atjaunošana pārraksta visu DB. Vispirms apturiet visus klientus.
+> **Brīdinājums** : Restore pārraksta visu DB. Pirms atjaunošanas vai SQLite dublējuma importēšanas apturiet klientus un citus procesus, kas izmanto šo datu direktoriju, tostarp gaidstāves gadījumus. Apturiet šos procesus, līdz darbība ir pabeigta.
 
-### Automatizēta dublēšana
+Tiešsaistes atjaunošana (`POST /api/db-backups`) un SQLite importēšana (`POST /api/db-backups/import`) atgriež HTTP 409, ja tie nosaka citu savienojumu, izmantojot vietējo SQLite datu bāzi WAL (iepriekš rakstīšanas žurnāla) režīmā. Šī ir labākā pārbaude, nevis ekskluzīva faila aizstāšanas bloķēšana. Tas var palaist garām procesu, kas ir atvēris failu, bet nav palaidis savu pirmo SQL priekšrakstu vai procesu, kas atver failu pēc pēdējās pārbaudes. Tas nav pieejams failiem, kas nav WAL, vai `sql.js` draiverim. Veiksmīga atjaunošana vai importēšana nav pierādījums tam, ka citi procesi tika apturēti.
+
+### Automatizētas dublējumkopijas
 
 ```bash
-# Iespējojiet automatizētu ikdienas dublēšanu, izmantojot CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Grafiku servera pusē izpilda fona uzdevums, kas tiek aktivizēts ik pēc 30 sekundēm
-(pēc noklusējuma) un izvērtē cron izteiksmi atbilstoši servera vietējam laikam.
+Grafiks tiek izpildīts servera pusē, izmantojot fona darbu, kas atzīmējas ik pēc 30 sekundēm (noklusējums) un novērtē cron izteiksmi attiecībā pret vietējā servera laiku.
 
-| Mainīgais                                   | Noklusējums | Apraksts                                                                                                                      |
-| ------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Aktivizēšanas intervāls ms (min. `5000`). Tam jābūt īsākam par 60 s, lai droši iekļautos cron izteiksmei atbilstošajā minūtē. |
+| Mainīgs                                     | Noklusējums | Apraksts                                                                                                      |
+| ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Atzīmes intervāls ms (min `5000`). Tam ir jābūt īsākam par 60 s, lai droši nokļūtu atbilstošajā krona minūtē. |
 
-### SQLite aktīvās datubāzes dublēšana
+### SQLite Hot Backup
 
-Lai bez dīkstāves dublētu aktīvu DB:
+DB reāllaika dublēšanai bez dīkstāves:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Tiek izmantota SQLite tiešsaistes dublēšanas API — to var droši izpildīt, kamēr darbojas OmniRoute.
+Tas izmanto SQLite tiešsaistes dublējumu API — droši palaist, kamēr OmniRoute darbojas.
 
 ---
 
@@ -480,7 +482,7 @@ WAL ir iespējots pēc noklusējuma. Ja ir liela rakstīšanas slodze, apsveriet
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute neiestata `journal_size_limit`. Kontrolpunkts pārvieto WAL kadrus galvenajā failā, bet WAL fails saglabā lielāko piešķirto izmēru. `OMNIROUTE_WAL_GUARD_MAX_MB` aizsargs tikai brīdina un palaiž `wal_checkpoint(RESTART)`; tas nav diska izmēra vāciņš.
+OmniRoute neiestata `journal_size_limit`. Kontrolpunkts pārvieto WAL kadrus galvenajā failā, bet WAL fails saglabā lielāko piešķirto izmēru. `OMNIROUTE_WAL_GUARD_MAX_MB` aizsargs tikai brīdina un palaiž `wal_checkpoint(RESTART)`, ko tas izlaiž, kamēr veselības pārbaude, `VACUUM` vai lasītājs ir fails atvērts; tas nav diska izmēra vāciņš.
 
 ### Indeksi
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Palaist katru mēnesi zemas satiksmes logos. (WAL režīms samazina nepieciešamību, bet nenovērš to.)
 
+Serveris arī palaiž `VACUUM` pats, glabāšanas lapas grafikā vai no tās pogas (`src/lib/db/vacuumScheduler.ts`). Pilns `VACUUM` darbojas pakārtotajā procesā, tāpēc pieprasījumi un `/healthz` turpina darboties, bet SQLite saglabā rakstīšanas bloķēšanu līdz tā beigām:** raksti tikmēr neizdodas** , tostarp lietošanas vēsturi, pieprasījumu žurnālus un iestatījumus. Sakarā ar to:
+
+- Kad `VACUUM` beidzas, tiek saglabāti atjauninātie akreditācijas dati, pilnvaru ierobežojuma izmantošana, budžeta tēriņi un konta atdzišana vai pēdējā kļūda. Līdz tam laikam šis lietojums netiek skaitīts, un kontu, kas noraidīja vienu pieprasījumu, var mēģināt vēlreiz ar nākamo.
+- Katras atslēgas USD ierobežojumi nolasa lietošanas vēsturi. Tā rakstīšana tiek mēģināta atkārtoti apmēram 30 sekundes un pēc tam tiek pārtraukta, tāpēc lielākā daļa lietojumu no garāka `VACUUM` nekad netiek ņemti vērā.
+- Konta vai API atslēgas pēdējā izmantošanas reize, sesijas radniecības tapa un sesijā izmantotais kombinācijas modelis netiek saglabāti, tāpēc otrreizēji lietotāji var izvēlēties to pašu kontu vēlreiz.
+- Pēc `401` pieprasījums gaida līdz 30 sekundēm uz `VACUUM`, pirms tas mēģina izmantot nākamo kontu.
+- Pieprasījums, kuram ir ekskluzīva savienojuma noma, neizdodas, jo nomu nevar pārbaudīt.
+- OAuth atsvaidzināšana tiek aizturēta `VACUUM` laikā, jo daži pakalpojumu sniedzēji katru atsvaidzināšanas pilnvaru pieņem tikai vienu reizi un jauno nevarēja saglabāt. Kontu, kura piekļuves pilnvaras termiņš beidzas, nevar izmantot, kamēr `VACUUM` beidzas.
+- `VACUUM` tiek apturēta pēc 24 stundām. SQLite pēc tam atmet daļēju pārbūvi.
+- Datubāzē ar 128 MiB vai vairāk grafiks nekad nesākas pilns `VACUUM`. Tas reģistrē brīdinājumu un atstāj pieprasījumu neapstiprinātu. Sāciet to no krātuves lapas klusā logā vai palaidiet to bezsaistē ar apturētu serveri, kas nezaudē ierakstus. Lapa vispirms prasa apstiprinājumu.
+- Datubāzei, kas jau ir `auto_vacuum = INCREMENTAL` un kurā nav saglabāts neviens cits režīms, nav nepieciešams pilns `VACUUM`; grafiks atgūst ierobežotu jebkura izmēra lapu partiju.
+- Saglabājot citu `auto_vacuum` režīmu, fails netiek atjaunots. Izmaiņas tiek reģistrētas un piemērotas nākamajam pilnajam `VACUUM`; līdz tam lapā Storage tiek rādīts režīms, ko fails joprojām izmanto. Lai pārvērstu lielu datubāzi bezsaistē:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Jauns lapas izmērs tiek piemērots saglabāšanai tikai zem 128 MiB.
+
+Atstājiet brīvu vietu diskā, kas ir aptuveni divreiz lielāka par datu bāzes lielumu SQLite pagaidu kopijai un WAL.
+
 ---
 
-## Darbspējas pārbaude
+## Veselības pārbaude
 
-`src/lib/db/healthCheck.ts` nodrošina **datubāzes līmeņa darbspējas diagnostiku**:
+`src/lib/db/healthCheck.ts` nodrošina** DB līmeņa veselības diagnostika** :
 
-Abām metodēm ir nepieciešama autentifikācija (pretējā gadījumā `401`). `GET` tikai veic diagnostiku; `POST` izpilda
-to pašu pārbaudi ar iespējotu `autoRepair`.
+Abiem darbības vārdiem ir nepieciešama autentifikācija (citādi `401` ). tikai `GET` diagnozes; `POST` palaiž to pašu pārbaudi ar iespējotu `autoRepair`.
 
 ```bash
-GET  /api/db/health   # diagnosticēt
-POST /api/db/health   # diagnosticēt un labot
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Atbilde ir `DbHealthCheckResult`, ko ģenerē `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Atbilde ir `DbHealthCheckResult` ko rada `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -554,41 +575,43 @@ Atbilde ir `DbHealthCheckResult`, ko ģenerē `runDbHealthCheck()`
 }
 ```
 
-| Lauks             | Nozīme                                                                                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true`, ja `issues` ir tukšs. `driver` to nekad neietekmē.                                                                                                 |
-| `issues[].type`   | Viena no vērtībām: `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                        |
-| `repairedCount`   | Šīs izpildes laikā salaboto rindu skaits; vienmēr `0`, ja `autoRepair` ir false.                                                                           |
-| `backupCreated`   | Norāda, vai pirms labošanas tika izveidota dublējumkopija.                                                                                                 |
-| `checkedAt`       | ISO laikspiedols, kas ir kopīgs izpildei un jebkurai tās ierakstītajai labošanas piezīmei.                                                                 |
-| `driver.name`     | SQLite draiveris, kas apkalpo pārbaudīto datubāzi.                                                                                                         |
-| `driver.degraded` | `true`, ja rakstīšanas darbības netiek noturīgi saglabātas datubāzes failā — `sql.js` WASM rezerves variants (visa faila saglabāšana) vai datubāze atmiņā. |
+| Lauks             | Nozīme                                                                                                                                   |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` kad `issues` ir tukšs. `driver` nekad neietekmē.                                                                                  |
+| `issues[].type`   | Viens no `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                |
+| `repairedCount`   | Šīs palaišanas laikā salabotās rindas; vienmēr `0` ja `autoRepair` ir nepatiess.                                                         |
+| `backupCreated`   | Vai pirms remonta tika izveidota rezerves kopija.                                                                                        |
+| `checkedAt`       | ISO laikspiedols, ko koplieto palaišana un jebkura tā rakstītā remonta piezīme.                                                          |
+| `driver.name`     | SQLite draiveris, kas apkalpo pārbaudīto datu bāzi.                                                                                      |
+| `driver.degraded` | `true` ja rakstīšanu ilgstoši nenodrošina datu bāzes fails. — `sql.js` WASM atkāpšanās (visa faila noturība) vai atmiņā esošā datu bāze. |
 
-Tādu pašu datu kopu atgriež MCP rīks `omniroute_db_health_check`.
+To pašu lietderīgo slodzi atdod rīks `omniroute_db_health_check` MCP.
 
-Izpildiet `PRAGMA integrity_check`, lai konstatētu bojājumus:
+Pārbaude tiek veikta arī startēšanas laikā un pēc noklusējuma ik pēc 6 stundām. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` maina intervālu; `0` izslēdz periodisko pārbaudi. Izņemot startēšanas datubāzē, kas ir mazāka par 128 MiB, tā darbojas pakārtotajā procesā un tiek apturēta pēc 30 minūtēm. `sql.js` atkāpšanās un atmiņas datu bāzēm nav pakārtota procesa: tur pārbaude bloķē serveri un tai nav laika ierobežojuma. Pirms pirmā pieprasījuma tiek pārbaudīta jebkura izmēra `sql.js` datubāze, ja vien `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` nav ieslēgts. Žurnāls parāda sākumu, datu bāzes lielumu, ilgumu un visas atrastās problēmas. Dublējuma atjaunošana tiek noraidīta, kamēr darbojas pārbaude vai `VACUUM`.
+
+Palaidiet `PRAGMA integrity_check`, lai atklātu korupciju:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Jāizvada: ok
+# Should print: ok
 ```
 
-Ja tiek atgriezts jebkas cits, nevis `ok`, **nekavējoties pārtrauciet datubāzes lietošanu** un atjaunojiet to no dublējumkopijas.
+Ja tas atgriež kaut ko citu, nevis `ok`,** nekavējoties pārtrauciet izmantot datubāzi** un atjaunot no dublējuma.
 
 ---
 
-## Avārijas atkopšana
+## Katastrofu seku likvidēšana
 
-### 1. scenārijs: WAL fails ir pazaudēts
+### 1. scenārijs: WAL fails pazaudēts
 
-`-wal` faila nav, bet `-shm` fails un galvenā datubāze nav bojāti:
+Trūkst `-wal` faila, bet `-shm` un galvenais DB ir neskarti:
 
 ```bash
-# Automātiski tiek atkopts nākamajā atvēršanas reizē
+# Recovers automatically on next open
 omniroute
 ```
 
-Ja SQLite nevar veikt automātisku atkopšanu:
+Ja SQLite nevar automātiski atkopt:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 2. scenārijs: galvenais datubāzes fails ir bojāts
+### 2. scenārijs: galvenais DB fails ir bojāts
 
-Atjaunojiet no dublējuma:
+Ja OmniRoute nevar nolasīt `storage.sqlite`, tas pārdēvē failu par `storage.sqlite.probe-failed-<timestamp>`, pārtrauc datu bāzes atvēršanu un nosauc šo failu kļūdas gadījumā. Nekas netiek izdzēsts, un tukša datu bāze neaizņem to.
+
+Ja jums ir dublējums, kas izveidots ar `omniroute backup create` vai `omniroute backup auto enable`, apturiet OmniRoute un atjaunojiet to:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` tikai lejupielādē pilnu `.tar.gz` arhīvu no servera, kas darbojas
-(`GET /api/db-backups/exportAll`, nepieciešami operatora akreditācijas dati); šī komanda neko neatjauno.
-
-### 3. scenārijs: šifrēšanas atslēga ir pazaudēta
-
-Bez atslēgas **atkopšana nav iespējama**. Šifrētie lauki nav nolasāmi. Manuāli atkārtoti pievienojiet visus pakalpojumu sniedzējus, izmantojot jaunus akreditācijas datus.
-
-> **Riska mazināšana**: vienmēr atsevišķi dublējiet šifrēšanas atslēgu, vēlams paroļu pārvaldniekā vai KMS.
-
-### 4. scenārijs: disks ir pilns
-
-SQLite atgriezīs `SQLITE_FULL` kļūdas. Atbrīvojiet vietu diskā un pēc tam izpildiet:
+Pretējā gadījumā izmantojiet kādu no automātiskajām kopijām, kuras serveris saglabā mapē `db_backups/`. Kļūda nosauc jaunāko, kas tiek atvērts un kurā ir dati. Kad OmniRoute ir apturēts:
 
 ```bash
-# Izveidojiet WAL kontrolpunktu, lai atbrīvotu vietu
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Saglabājiet `storage.sqlite.probe-failed-*` failu, līdz esat pārbaudījis savus datus. Lai sāktu ar tukšu datu bāzi, pārvietojiet šo failu uz citu mapi un palaidiet OmniRoute.
+
+`omniroute sync pull [outPath]` tikai lejupielādē pilnu `.tar.gz` arhīvu no strādājoša servera (`GET /api/db-backups/exportAll`, nepieciešami operatora akreditācijas dati); tas neko neatjauno.
+
+### 3. scenārijs: pazaudēta šifrēšanas atslēga
+
+**Atgūšana nav iespējama** bez atslēgas. Šifrētie lauki nav nolasāmi. Atkārtoti pievienojiet visus pakalpojumu sniedzējus manuāli ar jauniem akreditācijas datiem.
+
+> **Mīkstināšana** : Vienmēr dublējiet šifrēšanas atslēgu atsevišķi, ideālā gadījumā paroļu pārvaldniekā vai KMS.
+
+### 4. scenārijs: Disks pilns
+
+SQLite atgriezīs `SQLITE_FULL` kļūdas. Atbrīvojiet vietu diskā, pēc tam:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Bieži veicamās darbības
+## Kopējās operācijas
 
-### Tabulas pārbaude
+### Pārbaudiet tabulu
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Rindu skaita noteikšana visās tabulās
+### Skaitīt rindas visās tabulās
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Visu datu atiestatīšana (dzēšana)
+### Atiestatīt (notīrīt) visus datus
 
 ```bash
-# Vispirms apturiet OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Dzēsiet datubāzes failu
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Restartējiet (tiks atkārtoti izveidota tukša datubāze)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Lai veiktu **selektīvu** atiestatīšanu (saglabājot pakalpojumu sniedzējus un dzēšot lietojuma datus):
+Par a** selektīvs** atiestatīt (saglabāt pakalpojumu sniedzējus, notīrīt lietojumu):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Atsevišķas tabulas eksportēšana
+### Eksportēt vienu tabulu
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -720,9 +755,9 @@ Lai to novērstu, vienmēr vispirms pārbaudiet migrācijas datubāzes kopijā.
 
 ---
 
-## Skatiet arī
+## Skatīt arī
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — lietojuma tabulas
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — darbspējas pārraudzība
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — laidiena process
-- Avots: `src/lib/db/` (vairāk nekā 80 failu, ~25 tūkst. koda rindu)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — veselības uzraudzība
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — atbrīvošanas plūsma
+- Avots: `src/lib/db/`

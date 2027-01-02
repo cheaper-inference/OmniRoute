@@ -12,14 +12,14 @@ Cloudflare ਰਾਹੀਂ ਪ੍ਰਬੰਧਿਤ ਡੋਮੇਨ ਦੇ ਨ�
 
 ## ਪੂਰਵ-ਲੋੜਾਂ
 
-| ਆਈਟਮ       | ਘੱਟੋ-ਘੱਟ                   | ਸਿਫ਼ਾਰਸ਼ੀ        |
-| ---------- | -------------------------- | ---------------- |
-| **CPU**    | 1 vCPU                     | 2 vCPU           |
-| **RAM**    | 1 GB                       | 2 GB             |
-| **ਡਿਸਕ**   | 10 GB SSD                  | 25 GB SSD        |
-| **OS**     | Ubuntu 22.04 LTS           | Ubuntu 24.04 LTS |
-| **ਡੋਮੇਨ**  | Cloudflare 'ਤੇ ਰਜਿਸਟਰ ਕੀਤਾ | —                |
-| **Docker** | Docker Engine 24+          | Docker 27+       |
+| ਆਈਟਮ       | ਘੱਟੋ-ਘੱਟ                     | ਸਿਫ਼ਾਰਸ਼ੀ          |
+| ---------- | ------------------------- | ---------------- |
+| **CPU**    | 1 vCPU                    | 2 vCPU           |
+| **RAM**    | 1 GB                      | 2 GB             |
+| **ਡਿਸਕ**   | 10 GB SSD                 | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS          | Ubuntu 24.04 LTS |
+| **ਡੋਮੇਨ**    | Cloudflare 'ਤੇ ਰਜਿਸਟਰ ਕੀਤਾ | —                |
+| **Docker** | Docker Engine 24+         | Docker 27+       |
 
 **ਟੈਸਟ ਕੀਤੇ ਪ੍ਰਦਾਤਾ**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail।
 
@@ -27,16 +27,16 @@ Cloudflare ਰਾਹੀਂ ਪ੍ਰਬੰਧਿਤ ਡੋਮੇਨ ਦੇ ਨ�
 
 ## 1. VM ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ
 
-### 1.1 ਇੰਸਟੈਂਸ ਬਣਾਓ
+### 1.1 ਉਦਾਹਰਣ ਬਣਾਓ
 
-ਆਪਣੇ ਪਸੰਦੀਦਾ VPS ਪ੍ਰਦਾਤਾ 'ਤੇ:
+ਤੁਹਾਡੇ ਪਸੰਦੀਦਾ VPS ਪ੍ਰਦਾਤਾ 'ਤੇ:
 
 - Ubuntu 24.04 LTS ਚੁਣੋ
-- ਘੱਟੋ-ਘੱਟ ਪਲਾਨ (1 vCPU / 1 GB RAM) ਚੁਣੋ
-- ਇੱਕ ਮਜ਼ਬੂਤ root ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ ਜਾਂ SSH ਕੁੰਜੀ ਕੌਂਫਿਗਰ ਕਰੋ
-- **ਪਬਲਿਕ IP** ਨੋਟ ਕਰੋ (ਉਦਾਹਰਨ ਲਈ, `203.0.113.10`)
+- ਘੱਟੋ-ਘੱਟ ਯੋਜਨਾ ਚੁਣੋ (1 vCPU / 1 GB RAM)
+- ਇੱਕ ਮਜ਼ਬੂਤ ਰੂਟ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ ਜਾਂ SSH ਕੁੰਜੀ ਨੂੰ ਸੰਰਚਿਤ ਕਰੋ
+- ਨੋਟ ਕਰੋ** ਜਨਤਕ IP** (ਉਦਾਹਰਨ ਲਈ, `203.0.113.10`)
 
-### 1.2 SSH ਰਾਹੀਂ ਕਨੈਕਟ ਕਰੋ
+### 1.2 SSH ਰਾਹੀਂ ਜੁੜੋ
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Docker ਇੰਸਟਾਲ ਕਰੋ
 
 ```bash
-# ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕਰੋ
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# ਅਧਿਕਾਰਤ Docker ਰਿਪੋਜ਼ਟਰੀ ਸ਼ਾਮਲ ਕਰੋ
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 ਫਾਇਰਵਾਲ (UFW) ਕੌਂਫਿਗਰ ਕਰੋ
+### 1.6 ਫਾਇਰਵਾਲ ਕੌਂਫਿਗਰ ਕਰੋ (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ਰੀਡਾਇਰੈਕਟ)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **ਸੁਝਾਅ**: ਵੱਧ ਤੋਂ ਵੱਧ ਸੁਰੱਖਿਆ ਲਈ, ਪੋਰਟ 80 ਅਤੇ 443 ਨੂੰ ਸਿਰਫ਼ Cloudflare IPs ਤੱਕ ਸੀਮਤ ਕਰੋ। [ਉੱਨਤ ਸੁਰੱਖਿਆ](#advanced-security) ਭਾਗ ਵੇਖੋ।
+> **ਟਿਪ** : ਵੱਧ ਤੋਂ ਵੱਧ ਸੁਰੱਖਿਆ ਲਈ, ਪੋਰਟ 80 ਅਤੇ 443 ਨੂੰ ਸਿਰਫ Cloudflare IPs ਤੱਕ ਸੀਮਤ ਕਰੋ। [ਐਡਵਾਂਸਡ ਸੁਰੱਖਿਆ](#6-advanced-security) ਸੈਕਸ਼ਨ nginx ਵਿੱਚ ਭਰੋਸੇਯੋਗ ਪ੍ਰੌਕਸੀ ਪਤਿਆਂ ਨੂੰ ਕੌਂਫਿਗਰ ਕਰਦਾ ਹੈ, ਪਰ ਇਹਨਾਂ ਪੋਰਟਾਂ ਤੱਕ ਪਹੁੰਚ ਨੂੰ ਸੀਮਤ ਨਹੀਂ ਕਰਦਾ ਹੈ। ਉਸ ਫਾਇਰਵਾਲ ਪਾਬੰਦੀ ਨੂੰ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਲਾਗੂ ਕਰੋ।
 
 ---
 
@@ -268,8 +268,8 @@ nginx -t && systemctl reload nginx
 
 Cloudflare ਡੈਸ਼ਬੋਰਡ → DNS ਵਿੱਚ:
 
-| ਕਿਸਮ | ਨਾਮ    | ਸਮੱਗਰੀ                 | ਪ੍ਰੌਕਸੀ             |
-| ---- | ------ | ---------------------- | ------------------- |
+| ਕਿਸਮ | ਨਾਮ    | ਸਮੱਗਰੀ                  | ਪ੍ਰੌਕਸੀ            |
+| ---- | ------ | ---------------------- | ---------------- |
 | A    | `llms` | `203.0.113.10` (VM IP) | ✅ ਪ੍ਰੌਕਸੀ ਕੀਤੀ ਹੋਈ |
 
 ### 4.2 SSL ਕੌਂਫਿਗਰ ਕਰੋ
@@ -412,11 +412,11 @@ npx wrangler deploy
 
 ## ਪੋਰਟ ਸੰਖੇਪ
 
-| ਪੋਰਟ  | ਸੇਵਾ        | ਪਹੁੰਚ                           |
-| ----- | ----------- | ------------------------------- |
-| 22    | SSH         | ਜਨਤਕ (`fail2ban` ਦੇ ਨਾਲ)        |
-| 80    | nginx HTTP  | ਰੀਡਾਇਰੈਕਟ → HTTPS               |
-| 443   | nginx HTTPS | Cloudflare Proxy ਰਾਹੀਂ          |
+| ਪੋਰਟ   | ਸੇਵਾ         | ਪਹੁੰਚ                           |
+| ----- | ----------- | ----------------------------- |
+| 22    | SSH         | ਜਨਤਕ (`fail2ban` ਦੇ ਨਾਲ)       |
+| 80    | nginx HTTP  | ਰੀਡਾਇਰੈਕਟ → HTTPS              |
+| 443   | nginx HTTPS | Cloudflare Proxy ਰਾਹੀਂ         |
 | 20128 | OmniRoute   | ਸਿਰਫ਼ Localhost (`nginx` ਰਾਹੀਂ) |
 
 ## ਘੱਟ ਮੈਮੋਰੀ / ਛੋਟੇ VPS ਲਈ ਅਨੁਕੂਲਨ

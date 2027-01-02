@@ -407,22 +407,24 @@ Běžné překlady:
 
 ## Server MCP
 
-`open-sse/mcp-server/` implementuje server **Model Context Protocol**:
+`open-sse/mcp-server/` implementuje** Protokol kontextu modelu** server:
 
-- **110 nástrojů** (správa poskytovatelů, kombinace, paměť, mezipaměť, komprese, proxy, dovednosti, gamifikace, pluginy, Notion, Obsidian, místní korpus)
-- **3 transporty**: stdio, SSE, Streamable HTTP
-- **33 rozsahů oprávnění** pro podrobné řízení přístupu
+- **Nástroje** (správa poskytovatelů, komba, paměť, mezipaměť, komprese, proxy, dovednosti, gamifikace, pluginy, Notion, Obsidian, lokální korpus)
+- **3 transporty** : stdio, SSE, Streamovatelné HTTP
+- **Rozsahy** pro jemnozrnnou autorizaci
 
-### Registrace nástrojů
+[MCP-SERVER.md](MCP-SERVER.md) má aktuální počet nástrojů.
 
-Nástroje jsou registrovány jako samostatné soubory v `open-sse/mcp-server/tools/`, přičemž každý exportuje název, schéma, obslužnou funkci a rozsah oprávnění:
+### Registrace nástroje
+
+Nástroje jsou registrovány jako samostatné soubory v `open-sse/mcp-server/tools/`, z nichž každý exportuje název, schéma, obslužnou rutinu a rozsah:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Získat snímek stavu systému",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Transporty
+### Přepravy
 
 ```ts
-// stdio (použití v CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streamování založené na HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (moderní MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Autorizace
+### Povolení
 
-Každé volání nástroje prochází kontrolami rozsahů oprávnění (`open-sse/mcp-server/auth/`):
+Každé volání nástroje prochází kontrolami rozsahu (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Nedostatečný rozsah oprávnění");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -490,7 +492,7 @@ Zpracovává:
 
 | Soubor                        | Účel                                                |
 | ----------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`         | Registr modelu chatu přes katalog poskytovatelů 590 |
+| `providerRegistry.ts`         | Registr modelu chatu přes katalog 590 poskytovatelů |
 | `providerModels.ts`           | Aliasy modelu, mapování formátu                     |
 | `constants.ts`                | Časové limity, limity, stavové kódy                 |
 | `defaultThinkingSignature.ts` | Výchozí podpis myšlení Claude                       |

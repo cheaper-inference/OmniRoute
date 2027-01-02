@@ -405,17 +405,19 @@ Uobičajena prevođenja:
 
 ---
 
-## MCP server
+## MCP Server
 
-`open-sse/mcp-server/` implementira server za **Model Context Protocol**:
+`open-sse/mcp-server/` implementira** Kontekstni protokol modela** server:
 
-- **110 alata** (upravljanje pružaocima, kombinacije, memorija, predmemorija, kompresija, proxy, vještine, gamifikacija, dodaci, Notion, Obsidian, lokalni korpus)
-- **3 transporta**: stdio, SSE, Streamable HTTP
-- **33 opsega** za detaljnu autorizaciju
+- **Alati** (upravljanje provajderom, kombinacije, memorija, keš, kompresija, proxy, vještine, gamifikacija, dodaci, Notion, Obsidian, lokalni korpus)
+- **3 transporta** : stdio, SSE, streamable HTTP
+- **Opsegovi** za preciznu autorizaciju
+
+[MCP-SERVER.md](MCP-SERVER.md) ima trenutni broj alata.
 
 ### Registracija alata
 
-Alati su registrovani kao samostalne datoteke u `open-sse/mcp-server/tools/`, pri čemu svaka izvozi naziv, shemu, rukovalac i opseg:
+Alati se registruju kao samostalne datoteke u `open-sse/mcp-server/tools/`, a svaki izvozi ime, šemu, rukovalac i opseg:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,16 +433,16 @@ export default {
 };
 ```
 
-### Transporti
+### Prevozi
 
 ```ts
-// stdio (upotreba putem CLI-ja)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streaming zasnovan na HTTP-u)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (moderni MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
@@ -490,7 +492,7 @@ On obrađuje:
 
 | File                          | Svrha                                               |
 | ----------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`         | Chat-model registar preko kataloga 590 dobavljača   |
+| `providerRegistry.ts`         | Chat-model registar preko kataloga 590 provajdera   |
 | `providerModels.ts`           | Alijasi modela, mapiranje formata                   |
 | `constants.ts`                | Vremenska ograničenja, ograničenja, statusni kodovi |
 | `defaultThinkingSignature.ts` | Zadani Claude thinking potpis                       |

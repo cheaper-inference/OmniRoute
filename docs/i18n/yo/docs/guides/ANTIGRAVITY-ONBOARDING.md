@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI Ìdarípadà OAuth
+## 4. OAuth àtúnjúwe URI
 
-### Ìṣòro Náà
+### Iṣoro naa
 
-Google OAuth nílò URI ìdarípadà tó fẹsẹ̀ múlẹ̀. Ètò àiyípadà OmniRoute ń lo `http://127.0.0.1:20128/callback` (loopback). Èyí ń ṣiṣẹ́ fún àwọn build agbègbè ṣùgbọ́n **kì í ṣiṣẹ́ fún àwọn ìmúṣiṣẹ́ lórí ẹ̀rọ jíjìnnà** (fún àpẹẹrẹ, server tí a ń ráyè sí nípasẹ̀ LAN IP).
+Google OAuth nilo àtúnjúwe URI kan. aiyipada OmniRoute nlo `http://127.0.0.1:20128/callback` (loopback). Eyi ṣiṣẹ fun awọn ile agbegbe ṣugbọn** kuna fun awọn imuṣiṣẹ latọna jijin** (fun apẹẹrẹ, olupin ti o wọle nipasẹ LAN IP).
 
-Google máa kọ àwọn URI ìdarípadà tí:
+Google kọ àtúnjúwe URIs pe:
 
-- Ó lo àwọn àdírẹ́sì IP (ó gbọ́dọ̀ jẹ́ domain tó parí sí `.com`, `.org`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)
-- Kò bá àwọn URI ìdarípadà tí a forúkọsílẹ̀ mu nínú àtòpọ̀ OAuth client
+- Lo awọn adirẹsi IP (gbọdọ jẹ agbegbe ti o pari ni `.com`, `.org`, ati bẹbẹ lọ)
+- Maṣe baramu URIs ti a forukọsilẹ ti o forukọsilẹ ninu atunto alabara OAuth
 
-### Ojútùú Náà
+### Ojutu naa
 
-**Àṣàyàn A: Lo ìṣàn OAuth tí a kọ sínú rẹ̀ (àiyípadà)**
+**Aṣayan A: Lo ṣiṣan OAuth ti a ṣe sinu (aiyipada)**
 
-- Ó ń ṣiṣẹ́ nígbà tí o bá ráyè sí OmniRoute láti `localhost` tàbí `127.0.0.1`
-- Kò nílò àtòpọ̀ kankan
+- Ṣiṣẹ nigbati o wọle si OmniRoute lati `localhost` tabi `127.0.0.1`
+- Ko si iṣeto ni ti nilo
 
-**Àṣàyàn B: Àwọn ẹ̀rí OAuth àkànṣe**
+**Aṣayan B: Aṣa OAuth ẹrí**
 
-- Ṣètò `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` nínú environment rẹ
-- Pèsè àwọn ẹ̀rí Google OAuth tirẹ:
+- Ṣeto `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ni agbegbe rẹ
+- Pese awọn iwe-ẹri Google OAuth tirẹ:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Forúkọsílẹ̀ `https://your-domain.com/callback` gẹ́gẹ́ bí URI ìdarípadà tí a fún láṣẹ nínú Google Cloud Console
 
-**Àṣàyàn C: Lo agy CLI fún ìwọlé àkọ́kọ́**
+- Forukọsilẹ `https://your-domain.com/callback` bi URI àtúnjúwe ti a fun ni aṣẹ ni Google Cloud Console
 
-- Ṣiṣe `agy login` lórí ẹ̀rọ tí yóò ráyè sí OmniRoute
-- Ìṣàn OAuth yóò parí ní agbègbè ẹ̀rọ náà, a ó sì tọ́jú àwọn token
-- Gbé ìsopọ̀ náà wọ OmniRoute nípasẹ̀ Dashboard
+**Aṣayan C: Lo agy CLI fun iwọle akọkọ**
 
-### Àwọn Ààlà
+- Ṣiṣe `agy login` lori ẹrọ ti yoo wọle si OmniRoute
+- Sisan OAuth pari ni agbegbe, awọn ami ti wa ni ipamọ
+- Gbe asopọ wọle si OmniRoute nipasẹ Dasibodu
 
-- Àwọn ẹ̀rí OAuth àkànṣe nílò orúkọ domain (Google kì í gba àwọn àdírẹ́sì IP gẹ́gẹ́ bí URI ìdarípadà)
-- Tí o kò bá ní domain, lo Àṣàyàn A tàbí C dípò rẹ̀
+### Awọn idiwọn
+
+- Awọn iwe-ẹri OAuth aṣa nilo orukọ ìkápá kan (Google ko gba awọn adirẹsi IP bi URIs àtúnjúwe)
+- Ti o ko ba ni aaye kan, lo Aṣayan A tabi C dipo
 
 ---
 

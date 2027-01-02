@@ -177,19 +177,23 @@ Pysyi `<DATA_DIR>/server.env` asti. `DATA_DIR` ratkaisee:
 
 ## Ympäristötiedoston haku
 
-Ennen palvelimen luomista pääprosessi (`getPreferredEnvFilePath()` in `electron/main.js`) valitsee** yksi** `.env` -tiedosto: ensimmäinen näistä olemassa olevista.
+Ennen palvelimen luomista pääprosessi (`readEnvFile()` in `electron/lib/envFileRules.js`) valitsee** yksi** `.env`-tiedosto: ensimmäinen näistä olemassa olevista.
 
 1. `$DATA_DIR/.env`, kun `DATA_DIR` on asetettu ympäristöön, jossa sovellus käynnistettiin.
 2. `<resolved DATA_DIR>/.env` käyttäen samoja oletusasetuksia kuin yllä: `%APPDATA%\omniroute\.env` Windows ssä, `$XDG_CONFIG_HOME/omniroute/.env` tai `~/.omniroute/.env` Linux ssä ja macOS ssä.
-3. `.env` prosessin työhakemistossa.
+3. `.env` prosessin työhakemistossa, kansiossa, josta sovellus avattiin.
 
-Pääprosessi lukee vain kyseisen tiedoston; myöhempiä ehdokkaita ei yhdistetä. Palvelinympäristö rakennetaan sitten tällä prioriteetilla (korkein ensin):
+Kaksi ensimmäistä voivat asettaa jokaisen muuttujan. Kolmas noudattaa samaa sääntöä kuin komentorivi: se voi asettaa vain `REQUIRE_API_KEY` (ottaakseen sen käyttöön), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` ja `FORCE_COLOR`. Kun siinä on muita rivejä, viesti nimeää ne ja näyttää tiedoston, johon ne siirretään. Päättömässä tilassa nimet menevät vain lokiin. Jos yksi riveistä on `DATA_DIR`, kirjoita kansion koko polku uuteen tiedostoon.
 
-1. Electron -prosessiympäristö (muuttujat, jotka on peritty mistä tahansa sovelluksen käynnistämisestä).
+Pääprosessi lukee vain valitsemansa tiedoston; myöhempiä ehdokkaita ei yhdistetä. Palvelinympäristö rakennetaan sitten tällä prioriteetilla (korkein ensin):
+
+1. Electron-prosessiympäristö (muuttujat, jotka on peritty mistä tahansa sovelluksen käynnistämisestä).
 2. Valittu `.env` tiedosto.
 3. `<DATA_DIR>/server.env` (yllä olevat bootstrapin salaisuudet).
 
-Prosessiympäristö kaapataan, kun sovellus käynnistetään, joten järjestelmä- tai käyttäjäympäristömuuttuja, joka on asetettu sovelluksen ollessa käynnissä (mukaan lukien silloin, kun se on lokerossa sen ikkunan sulkemisen jälkeen), ei saavuta palvelinta ennen kuin sovellus suljetaan kokonaan ja käynnistetään uudelleen. Jos käytät ajonaikaisia nuppeja, kuten `CONTEXT_LENGTH_<PROVIDER>` (katso [Ympäristömuuttujat: Palveluntarjoajakohtainen kontekstin pituus](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), valitse `.env` -tiedosto ja sulje sitten kokonaan (lokero,** Lopettaa** ) ja käynnistä uudelleen.
+Tyhjä arvo ei koskaan korvaa alemman tason arvoa, joten `.env.example` :n kopiossa oleva `JWT_SECRET=` jättää tallennetun salaisuuden käyttöön.
+
+Prosessiympäristö kaapataan, kun sovellus käynnistetään, joten järjestelmä- tai käyttäjäympäristömuuttuja, joka on asetettu sovelluksen ollessa käynnissä (mukaan lukien silloin, kun se on lokerossa sen ikkunan sulkemisen jälkeen), ei saavuta palvelinta ennen kuin sovellus suljetaan kokonaan ja käynnistetään uudelleen. Jos käytät ajonaikaisia nuppeja, kuten `CONTEXT_LENGTH_<PROVIDER>` (katso [Ympäristömuuttujat: Palveluntarjoajakohtainen kontekstin pituus](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), valitse `.env`-tiedosto ja sulje sitten kokonaan (lokero,** Lopettaa** ) ja käynnistä uudelleen.
 
 ## Ikkuna ja lokero
 
@@ -197,6 +201,15 @@ Prosessiympäristö kaapataan, kun sovellus käynnistetään, joten järjestelm�
 - macOS: `titleBarStyle: "hiddenInset"`, liikennevalo `{ x: 16, y: 16 }`:ssä.
 - Windows/Linux: alkuperäinen otsikkorivi.
 - Sulje-painike pienentää lokeron; lokerovalikossa on** Avaa OmniRoute** ,** Avaa Dashboard** (ulkoinen selain),** Palvelimen portti** alivalikko,** Tarkista päivitykset** ,** Lopettaa** .
+
+### Juokse ilman ikkunaa
+
+Käynnistä sovellus `--headless`, jotta sen palvelin toimii ilman ikkunaa ja ilmaisinkuvaketta. Se ei avaa selainta puolestasi: avaa kojelauta osoitteessa `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` sammuttaa myös kojelaudan (katso [Headless Mode](./HEADLESS.md) ).
+
+- **Kirjoita täsmälleen `true`.** Palvelin ja CLI hyväksyvät myös `1`, `yes` ja `on`. Sovelluksessa nämä arvot avaavat ikkunan kohdassa `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Aseta se ympäristöön, josta sovellus käynnistetään.** `.env` tiedosto saapuu palvelimelle, mutta ei ikkunaan, joten sama virhe ilmenee, jopa `true` kanssa.
+- **Tarkistaaksesi, että se on käynnissä,** avaa `http://127.0.0.1:20128/api/monitoring/health`. Sovelluksen uudelleen käynnistäminen ei näytä mitään.
+- **Sen lopettamiseksi,** käytä päätettä, joka käynnisti sovelluksen. Ilman lokeroa ei ole** Lopettaa** valikosta, ja sovellus tulostaa `Press Ctrl+C to terminate the process.` sinne, kun sen palvelin on valmis.
 
 ## Sisällön suojauskäytäntö
 

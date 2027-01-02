@@ -267,15 +267,15 @@ v3.8.27 показывает, что это относится и к **слою 
 
 ---
 
-## Источники (лучшие отраслевые практики)
+## Источники (лучший отраслевой опыт)
 
-- Модель зрелости DevSecOps OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube «Clean as You Code» — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Непрерывное улучшение кода с помощью храпового механизма (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Отчёт DORA «State of DevOps 2024» — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Лучшие практики мутационного тестирования (Stryker) — https://stryker-mutator.io
-- Покрытие кода как антипаттерн (закон Гудхарта) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 для приложений на основе LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Контрактное тестирование (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Модель зрелости (DSOMM) — <https://dsomm.owasp.org/about>
+- Система показателей OpenSSF / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube «Чисто, как кодируешь» — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Качественные трещотки (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Непрерывное улучшение кода с помощью Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Состояние DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Лучшие практики мутационного тестирования (Stryker) — <https://stryker-mutator.io>
+- Покрытие как антишаблон (Гудхарт) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Топ-10 приложений LLM (2025 г.) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Контрактное тестирование (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

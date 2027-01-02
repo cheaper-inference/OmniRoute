@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Laluan setempat, terjana atau persendirian (semuanya dikenali, tidak pernah dilakukan, tidak diterangkan lebih lanjut):
+Laluan setempat, terjana atau peribadi (semuanya didedahkan, tidak pernah dilakukan, tidak diterangkan lebih lanjut):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Semua fail yang dijejaki pada akar repositori (`git ls-files | grep -v /`), diku
 | Fail        | Tujuan                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Sumber kebenaran tunggal untuk setiap pembantu AI : konvensyen, pintu kualiti, Peraturan Keras |
-| `CLAUDE.md` | Kod Claude–delta khusus; mengimport `AGENTS.md`                                                |
+| `CLAUDE.md` | Claude Code–delta khusus; mengimport `AGENTS.md`                                               |
 | `GEMINI.md` | delta khusus Gemini; tunjuk balik pada `AGENTS.md`                                             |
 
 Panduan bersarang juga wujud di sebelah kod yang mereka huraikan: `open-sse/services/AGENTS.md` dan `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Panduan bersarang juga wujud di sebelah kod yang mereka huraikan: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Konfigurasi kendiri dengan hanya teras `complexity` + `max-lines-per-function` (digunakan oleh ujian) |
 | `prettier.config.mjs` / `.prettierignore` | peraturan dan pengecualian Prettier                                                                   |
 | `.editorconfig`                           | Editor lalai (lekukan 2 ruang)                                                                        |
-| `.markdownlint.json`                      | Lint penurunan harga nasihat (`npm run lint:md`)                                                      |
+| `.markdownlint.json`                      | Penanda tanda turun lint (`npm run lint:md`), fail yang dilangkau dalam `.markdownlint-cli2.jsonc`    |
 | `.vale.ini`                               | Prosa nasihat (`npm run lint:prose`), kosa kata dalam `.vale/`                                        |
 
 ### Ujian, penilaian dan liputan
@@ -264,7 +264,7 @@ Modul peringkat atas yang patut diketahui:
 
 | Laluan                | Tujuan                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton ( jurnal WAL )                                                                                    |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                  |
 | `db/migrations/`      | Penghijrahan `.sql` bernombor, idempoten (291 fail pada masa penulisan; penomboran pengawal `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Pelari migrasi                                                                                                                |
 | `db/adapters/`        | penyesuai pemacu SQLite (better-sqlite3, nod:sqlite, bun:sqlite, sql.js)                                                      |
@@ -560,8 +560,9 @@ Matriks penuh: `CONTRIBUTING.md` → "Ujian Berjalan" dan [COVERAGE_PLAN.md](../
 | Laluan                                             | Tujuan                                                                                                                     |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Carta helm (`Chart.yaml`, `values.yaml`, templat untuk penggunaan, perkhidmatan, kemasukan, PVC, rahsia, peta konfigurasi) |
-| `deploy/kubernetes/base/`                          | Kustomize base (ruang nama, penempatan, perkhidmatan, PVC, peta konfigurasi, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Tindanan khusus kluster (masuk, kelas storan, sumber, kuar)                                                                |
+| `deploy/kubernetes/base/`                          | Kustomize base (ruang nama, penempatan, perkhidmatan, PVC, peta konfigurasi, dasar rangkaian, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Tindanan khusus kluster (kelas storan, sumber, kuar)                                                                       |
+| `deploy/kubernetes/components/`                    | Ikut serta Ingress untuk ingress-nginx atau Traefik, masing-masing dengan peraturan membenarkan NetworkPolicy              |
 
 Lihat [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

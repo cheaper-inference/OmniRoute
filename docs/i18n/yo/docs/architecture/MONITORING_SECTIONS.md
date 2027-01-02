@@ -28,15 +28,14 @@ Ilé
 
 ## Awọn idiyele apakan (tuntun, ipele 1)
 
-Ipilẹṣẹ ọna: `/dashboard/costs/`
+ìpele ọ̀nà: `/dashboard/costs/`
 
-| Nkan         | URL                                  | Apejuwe                                             |
-| ------------ | ------------------------------------ | --------------------------------------------------- |
-| Akopọ        | `/dashboard/costs`                   | Dasibodu iye owo akojọpọ (ti gbe lati Awọn atupale) |
-| Ifowoleri    | `/dashboard/costs/pricing`           | Fun-awoṣe ifowoleri tabili                          |
-| Isuna        | `/dashboard/costs/budget`            | Isuna ala awọn itaniji +                            |
-| Pipin ipin   | `/dashboard/costs/quota-share`       | Quota Share adagun + lilo                           |
-| Eto iṣeto ni | `/dashboard/costs/quota-share/plans` | Fun-olupese ètò idojuk                              |
+| Nkan       | URL                            | Apejuwe                                             |
+| ---------- | ------------------------------ | --------------------------------------------------- |
+| Akopọ      | `/dashboard/costs`             | Dasibodu iye owo akojọpọ (ti gbe lati Awọn atupale) |
+| Ifowoleri  | `/dashboard/costs/pricing`     | Fun-awoṣe ifowoleri tabili                          |
+| Isuna      | `/dashboard/costs/budget`      | Isuna ala awọn itaniji +                            |
+| Pipin ipin | `/dashboard/costs/quota-share` | Quota Share adagun, ètò ifilelẹ lọ ati lilo         |
 
 **Idi** Ifowoleri, Isuna, ati Pipin Quota wa tẹlẹ labẹ `Monitoring > Costs Parameters`. Gbigbe wọn si apakan oke-ipele igbẹhin jẹ ki wọn ṣe awari laisi lilọ kiri nipasẹ ohun elo akiyesi.
 

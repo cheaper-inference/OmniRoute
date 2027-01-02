@@ -85,23 +85,25 @@ description: "ପ୍ରୋଭାଇଡର୍ ସଂଯୋଗଗୁଡ଼ିକ �
 
 ---
 
-## REST API ଆବିଷ୍କାର
+## REST API ଆବିଷ୍କାର।
 
-| ଏଣ୍ଡପଏଣ୍ଟ                    | ପଦ୍ଧତି | ବର୍ଣ୍ଣନା                                                             | ପ୍ରାମାଣିକରଣ |
-| :--------------------------- | :----- | :------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | କ୍ୟାଟାଲଗ୍ ତାଲିକା (ଇଚ୍ଛାଧୀନ `?category=api\|cli\|config&area=<area>`) | କିଛି ନାହିଁ  |
-| `/api/agent-skills/{id}`     | GET    | ଗୋଟିଏ କୌଶଳର ମେଟାଡାଟା ପ୍ରାପ୍ତ କରନ୍ତୁ                                  | କିଛି ନାହିଁ  |
-| `/api/agent-skills/{id}/raw` | GET    | SKILL.mdକୁ `text/markdown` ଭାବେ ଆଣନ୍ତୁ                               | କିଛି ନାହିଁ  |
-| `/api/agent-skills/coverage` | GET    | କଭରେଜ୍ ପରିସଂଖ୍ୟାନ (କେତୋଟି SKILL.md ଫାଇଲ୍ ଅଛି)                        | କିଛି ନାହିଁ  |
-| `/api/agent-skills/generate` | POST   | ଜେନେରେଟର୍ ଟ୍ରିଗର୍ କରନ୍ତୁ (dryRun/prune/onlyIds)                      | ପରିଚାଳନା    |
+| ଶେଷ ପଏଣ୍ଟ।                    | ପଦ୍ଧତି | ବର୍ଣ୍ଣନା                                                           | Auth    |
+| :--------------------------- | :--- | :--------------------------------------------------------------- | :------ |
+| `/api/agent-skills`          | GET  | ତାଲିକା ତାଲିକା (ବ al କଳ୍ପିକ `?category=api\|cli\|config&area=<area>`) | ପରିଚାଳନା |
+| `/api/agent-skills/{id}`     | GET  | ଏକକ କ ill ଶଳ ମେଟାଡାଟା ପ୍ରାପ୍ତ କରନ୍ତୁ।                                | ପରିଚାଳନା |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown` ଭାବରେ ଆଣ।                               | ପରିଚାଳନା |
+| `/api/agent-skills/coverage` | GET  | କଭରେଜ୍ ପରିସଂଖ୍ୟାନ (କେତେ SKILL.md ଫାଇଲ୍ ଅଛି)                           | ପରିଚାଳନା |
+| `/api/agent-skills/generate` | POST | ଟ୍ରିଗର ଜେନେରେଟର (dryRun/prune/onlyIds)                             | ପରିଚାଳନା |
 
-ଉଦାହରଣ — ସମସ୍ତ API କୌଶଳର ତାଲିକା:
+ଯେତେବେଳେ ଡ୍ୟାସବୋର୍ଡ ଲଗଇନ୍ ବନ୍ଦ ଅଛି, ଚାରୋଟି GET ରୁଟ ଖୋଲା ଅଛି ଏବଂ `generate` ତଥାପି ପ୍ରାମାଣିକରଣ ଆବଶ୍ୟକ କରେ। ଯେତେବେଳେ ଲଗଇନ୍ ଅନ୍ ଅଛି, ଏହି ଗାଇଡ୍ ରେ `GET /api/agent-skills` ଉଦାହରଣରେ `-H "Authorization: Bearer YOUR_KEY"` ଯୋଡନ୍ତୁ, API କି ସହିତ `manage` ପରିସର ଅଛି। GitHub ଉଦାହରଣ କ no ଣସି ଚାବି ଆବଶ୍ୟକ କରେ ନାହିଁ। କେବଳ HTTPS ଉପରେ ଅନ୍ୟ ମେସିନକୁ ଚାବି ପଠାନ୍ତୁ।
+
+ଉଦାହରଣ — ସମସ୍ତ API skills ଶଳ ତାଲିକା:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-ଉଦାହରଣ — ଗୋଟିଏ SKILL.md ଆଣନ୍ତୁ:
+ଉଦାହରଣ — ଗୋଟିଏ SKILL.md ଆଣ:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -113,11 +115,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 `read:catalog` ସ୍କୋପ୍ ଅଧୀନରେ ତିନୋଟି MCP ଟୁଲ୍ ପଞ୍ଜୀକୃତ ହୋଇଛି:
 
-| ଟୁଲ୍                              | ବର୍ଣ୍ଣନା                                                       |
-| :-------------------------------- | :------------------------------------------------------------- |
-| `omniroute_agent_skills_list`     | କୌଶଳଗୁଡ଼ିକର ତାଲିକା (ଇଚ୍ଛାଧୀନ `category` / `area` ଫିଲ୍ଟର୍)      |
+| ଟୁଲ୍                                | ବର୍ଣ୍ଣନା                                                  |
+| :-------------------------------- | :------------------------------------------------------ |
+| `omniroute_agent_skills_list`     | କୌଶଳଗୁଡ଼ିକର ତାଲିକା (ଇଚ୍ଛାଧୀନ `category` / `area` ଫିଲ୍ଟର୍)       |
 | `omniroute_agent_skills_get`      | `id` ଦ୍ୱାରା ଗୋଟିଏ କୌଶଳ ପାଇଁ ମେଟାଡାଟା + SKILL.md ପ୍ରାପ୍ତ କରନ୍ତୁ |
-| `omniroute_agent_skills_coverage` | କଭରେଜ୍ ପରିସଂଖ୍ୟାନ (API/CLI ଉପଲବ୍ଧ/ମୋଟ)                         |
+| `omniroute_agent_skills_coverage` | କଭରେଜ୍ ପରିସଂଖ୍ୟାନ (API/CLI ଉପଲବ୍ଧ/ମୋଟ)                      |
 
 ସ୍କୋପ୍ ୱାୟରିଂ ଏବଂ ପ୍ରାମାଣିକରଣ ପାଇଁ [MCP-SERVER.md](./MCP-SERVER.md) ଦେଖନ୍ତୁ।
 
@@ -147,61 +149,61 @@ A2A କୌଶଳ `list-capabilities`, ସମ୍ପୂର୍ଣ୍ଣ 45ଟି �
 
 ### API ଦକ୍ଷତା (23)
 
-| ID                     | କ୍ଷେତ୍ର             | ପ୍ରବେଶ ପଏଣ୍ଟ।                   |
-| :--------------------- | :------------------ | :------------------------------ |
-| `omni-auth`            | auth                | Auth + ଅଧିବେଶନ ପରିଚାଳନା।        |
-| `omni-providers`       | ପ୍ରଦାନକାରୀ।         | ପ୍ରଦାନକାରୀ ସଂଯୋଗ ପରିଚାଳନା।      |
-| `omni-models`          | ମଡେଲଗୁଡିକ           | ମଡେଲ୍ କାଟାଲଗ୍ ଏବଂ ସାମର୍ଥ୍ୟ।     |
-| `omni-combos-routing`  | କମ୍ବୋ-ରାଉଟିଙ୍ଗ୍।    | କମ୍ବୋ ରାଉଟିଙ୍ଗ୍ ରଣନୀତି।         |
-| `omni-api-keys`        | api-keys            | API କି ପରିଚାଳନା                 |
-| `omni-usage-logs`      | ବ୍ୟବହାର-ଲଗଗୁଡ଼ିକ।   | ବ୍ୟବହାର ଏବଂ ମୂଲ୍ୟ ଲଗ୍।          |
-| `omni-budget`          | ବଜେଟ୍               | ବଜେଟ୍ ରାକ୍ଷୀ                    |
-| `omni-settings`        | ସେଟିଂସମୂହ           | ଗ୍ଲୋବାଲ୍ ସେଟିଙ୍ଗ୍।              |
-| `omni-proxies`         | ପ୍ରକ୍ସି             | ପ୍ରକ୍ସି ପୁଲ୍ ପରିଚାଳନା           |
-| `omni-cache`           | କ୍ୟାଚ୍              | ଅର୍ଥଗତ + ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍।       |
-| `omni-compression`     | ସଙ୍କୋଚନ             | ପ୍ରସଙ୍ଗ ସଙ୍କୋଚନ ଇଞ୍ଜିନ୍।        |
-| `omni-context-rtk`     | ପ୍ରସଙ୍ଗ- rtk        | RTK ସଙ୍କୋଚନ।                    |
-| `omni-resilience`      | ସ୍ଥିରତା             | ସର୍କିଟ ବ୍ରେକର୍ସ + କୁଲଡାଉନ୍।     |
-| `omni-cli-tools`       | ଗ୍ରାହକ-ଉପକରଣଗୁଡ଼ିକ। | CLI ସାଧନଗୁଡ଼ିକ REST ପ୍ରକ୍ସି।    |
-| `omni-tunnels`         | ଟନେଲଗୁଡିକ           | ଟନେଲ୍ ପରିଚାଳନା                  |
-| `omni-sync-cloud`      | ସିଙ୍କ-କ୍ଲାଉଡ୍।      | କ୍ଲାଉଡ୍ ସିଙ୍କ୍।                 |
-| `omni-db-backups`      | db- ବ୍ୟାକଅପ୍।       | ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍।              |
-| `omni-webhooks`        | ୱେବହକ୍ସ।            | ୱେବ୍ ହକ୍ ଇଭେଣ୍ଟ ପ୍ରେରଣକାରୀ।     |
-| `omni-mcp`             | mcp                 | MCP ସର୍ଭର (110 ଉପକରଣ, 3 ପରିବହନ) |
-| `omni-agents-a2a`      | agents-a2a          | A2A ଏଜେଣ୍ଟ ପ୍ରୋଟୋକଲ୍।           |
-| `omni-version-manager` | ସଂସ୍କରଣ-ପରିଚାଳକ     | ସଂସ୍କରଣ ଏବଂ ଅଦ୍ୟତନ ପରିଚାଳନା     |
-| `omni-inference`       | ଅନୁମାନ              | ସିଧାସଳଖ ସୂଚନା / ସମାପ୍ତି।        |
+| ID                     | କ୍ଷେତ୍ର           | ପ୍ରବେଶ ପଏଣ୍ଟ।                        |
+| :--------------------- | :-------------- | :--------------------------------- |
+| `omni-auth`            | auth            | Auth + ଅଧିବେଶନ ପରିଚାଳନା।             |
+| `omni-providers`       | ପ୍ରଦାନକାରୀ।      | ପ୍ରଦାନକାରୀ ସଂଯୋଗ ପରିଚାଳନା।           |
+| `omni-models`          | ମଡେଲଗୁଡିକ         | ମଡେଲ୍ କାଟାଲଗ୍ ଏବଂ ସାମର୍ଥ୍ୟ।            |
+| `omni-combos-routing`  | କମ୍ବୋ-ରାଉଟିଙ୍ଗ୍।    | କମ୍ବୋ ରାଉଟିଙ୍ଗ୍ ରଣନୀତି।                 |
+| `omni-api-keys`        | api-keys        | API କି ପରିଚାଳନା                      |
+| `omni-usage-logs`      | ବ୍ୟବହାର-ଲଗଗୁଡ଼ିକ।   | ବ୍ୟବହାର ଏବଂ ମୂଲ୍ୟ ଲଗ୍।                 |
+| `omni-budget`          | ବଜେଟ୍            | ବଜେଟ୍ ରାକ୍ଷୀ                         |
+| `omni-settings`        | ସେଟିଂସମୂହ         | ଗ୍ଲୋବାଲ୍ ସେଟିଙ୍ଗ୍।                      |
+| `omni-proxies`         | ପ୍ରକ୍ସି            | ପ୍ରକ୍ସି ପୁଲ୍ ପରିଚାଳନା                    |
+| `omni-cache`           | କ୍ୟାଚ୍            | ଅର୍ଥଗତ + ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍।                |
+| `omni-compression`     | ସଙ୍କୋଚନ          | ପ୍ରସଙ୍ଗ ସଙ୍କୋଚନ ଇଞ୍ଜିନ୍।                 |
+| `omni-context-rtk`     | ପ୍ରସଙ୍ଗ- rtk      | RTK ସଙ୍କୋଚନ।                        |
+| `omni-resilience`      | ସ୍ଥିରତା           | ସର୍କିଟ ବ୍ରେକର୍ସ + କୁଲଡାଉନ୍।              |
+| `omni-cli-tools`       | ଗ୍ରାହକ-ଉପକରଣଗୁଡ଼ିକ। | CLI ସାଧନଗୁଡ଼ିକ REST ପ୍ରକ୍ସି।             |
+| `omni-tunnels`         | ଟନେଲଗୁଡିକ         | ଟନେଲ୍ ପରିଚାଳନା                       |
+| `omni-sync-cloud`      | ସିଙ୍କ-କ୍ଲାଉଡ୍।      | କ୍ଲାଉଡ୍ ସିଙ୍କ୍।                         |
+| `omni-db-backups`      | db- ବ୍ୟାକଅପ୍।     | ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍।                    |
+| `omni-webhooks`        | ୱେବହକ୍ସ।         | ୱେବ୍ ହକ୍ ଇଭେଣ୍ଟ ପ୍ରେରଣକାରୀ।            |
+| `omni-mcp`             | mcp             | MCP ସର୍ଭର (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a      | A2A ଏଜେଣ୍ଟ ପ୍ରୋଟୋକଲ୍।                 |
+| `omni-version-manager` | ସଂସ୍କରଣ-ପରିଚାଳକ   | ସଂସ୍କରଣ ଏବଂ ଅଦ୍ୟତନ ପରିଚାଳନା           |
+| `omni-inference`       | ଅନୁମାନ           | ସିଧାସଳଖ ସୂଚନା / ସମାପ୍ତି।               |
 
 ### CLI ଦକ୍ଷତା (21)
 
-| ID                    | କ୍ଷେତ୍ର                    | CLI କମାଣ୍ଡ୍ ରୁଟ୍।       |
-| :-------------------- | :------------------------- | :---------------------- |
-| `cli-serve`           | ଗ୍ରାହକ-ସେବା                | `omniroute serve`       |
-| `cli-health`          | ଗ୍ରାହକ-ସ୍ୱାସ୍ଥ୍ୟ           | `omniroute health`      |
-| `cli-providers`       | ଗ୍ରାହକ-ପ୍ରଦାନକାରୀ।         | `omniroute providers`   |
-| `cli-keys`            | କ୍ଲାଏ-କିଗୁଡ଼ିକ।            | `omniroute keys`        |
+| ID                    | କ୍ଷେତ୍ର                   | CLI କମାଣ୍ଡ୍ ରୁଟ୍।           |
+| :-------------------- | :---------------------- | :---------------------- |
+| `cli-serve`           | ଗ୍ରାହକ-ସେବା              | `omniroute serve`       |
+| `cli-health`          | ଗ୍ରାହକ-ସ୍ୱାସ୍ଥ୍ୟ            | `omniroute health`      |
+| `cli-providers`       | ଗ୍ରାହକ-ପ୍ରଦାନକାରୀ।        | `omniroute providers`   |
+| `cli-keys`            | କ୍ଲାଏ-କିଗୁଡ଼ିକ।              | `omniroute keys`        |
 | `cli-models`          | ଗ୍ରାହକ-ମଡେଲଗୁଡିକ।          | `omniroute models`      |
-| `cli-chat`            | କ୍ଲାଏ-ଚାଟ୍।                | `omniroute chat`        |
-| `cli-routing`         | କ୍ଲାଏ-ରାଉଟିଙ୍ଗ୍।           | `omniroute combo`       |
+| `cli-chat`            | କ୍ଲାଏ-ଚାଟ୍।               | `omniroute chat`        |
+| `cli-routing`         | କ୍ଲାଏ-ରାଉଟିଙ୍ଗ୍।            | `omniroute combo`       |
 | `cli-resilience`      | ଗ୍ରାହକ-ସ୍ଥିରତା।            | `omniroute resilience`  |
-| `cli-compression`     | କ୍ଲାଏ-ସଙ୍କୋଚନ।             | `omniroute compression` |
+| `cli-compression`     | କ୍ଲାଏ-ସଙ୍କୋଚନ।            | `omniroute compression` |
 | `cli-contexts`        | କ୍ଲାଏ-ପ୍ରସଙ୍ଗ              | `omniroute contexts`    |
-| `cli-cost-usage`      | ଗ୍ରାହକ-ମୂଲ୍ୟ-ବ୍ୟବହାର       | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp                    | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a                    | `omniroute a2a`         |
-| `cli-tunnel`          | କ୍ଲାଏ-ଟନେଲ୍।               | `omniroute tunnel`      |
-| `cli-backup-sync`     | କ୍ଲାଏ-ବ୍ୟାକଅପ୍-ସିଙ୍କ୍।     | `omniroute backup`      |
-| `cli-policy-audit`    | ଗ୍ରାହକ-ନୀତି-ଅଡିଟ୍।         | `omniroute policy`      |
+| `cli-cost-usage`      | ଗ୍ରାହକ-ମୂଲ୍ୟ-ବ୍ୟବହାର        | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-tunnel`          | କ୍ଲାଏ-ଟନେଲ୍।              | `omniroute tunnel`      |
+| `cli-backup-sync`     | କ୍ଲାଏ-ବ୍ୟାକଅପ୍-ସିଙ୍କ୍।        | `omniroute backup`      |
+| `cli-policy-audit`    | ଗ୍ରାହକ-ନୀତି-ଅଡିଟ୍।          | `omniroute policy`      |
 | `cli-batches`         | ଗ୍ରାହକ-ବ୍ୟାଚ୍।             | `omniroute batches`     |
-| `cli-eval`            | ଗ୍ରାହକ-ମୂଲ୍ୟାଙ୍କନ।         | `omniroute eval`        |
+| `cli-eval`            | ଗ୍ରାହକ-ମୂଲ୍ୟାଙ୍କନ।          | `omniroute eval`        |
 | `cli-plugins-skills`  | କ୍ଲାଏ-ପ୍ଲଗଇନ୍-କ skills ଶଳ। | `omniroute plugin`      |
-| `cli-setup`           | ଗ୍ରାହକ-ସେଟଅପ୍।             | `omniroute setup`       |
-| `cli-skill-collector` | ଗ୍ରାହକ-ସେଟଅପ୍।             | `omniroute skills`      |
+| `cli-setup`           | ଗ୍ରାହକ-ସେଟଅପ୍।            | `omniroute setup`       |
+| `cli-skill-collector` | ଗ୍ରାହକ-ସେଟଅପ୍।            | `omniroute skills`      |
 
 ### ବିନ୍ୟାସ କାର୍ଯ୍ୟ ପ୍ରବାହ (1)
 
-| ID                 | କ୍ଷେତ୍ର                | ପ୍ରବେଶ ପଏଣ୍ଟ।                     |
-| :----------------- | :--------------------- | :-------------------------------- |
+| ID                 | କ୍ଷେତ୍ର              | ପ୍ରବେଶ ପଏଣ୍ଟ।                  |
+| :----------------- | :----------------- | :--------------------------- |
 | `config-codex-cli` | ବିନ୍ୟାସ-କୋଡେକ୍ସ-କ୍ଲାଏ। | Codex CLI ବିନ୍ୟାସ କାର୍ଯ୍ୟ ପ୍ରବାହ। |
 
 ---
@@ -212,10 +214,10 @@ A2A କୌଶଳ `list-capabilities`, ସମ୍ପୂର୍ଣ୍ଣ 45ଟି �
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2। MCP ମାଧ୍ୟମରେ ଆବିଷ୍କାର।
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

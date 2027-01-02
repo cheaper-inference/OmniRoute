@@ -172,7 +172,7 @@ Para sa anumang hanay ng petsa, kino-compute ng analytics layer ang:
 | Widget                               | Paglalarawan                                                                   |
 | ------------------------------------ | ------------------------------------------------------------------------------ |
 | **Mga kard ng buod**                 | Kabuuang mga kahilingan, kabuuang gastos, kabuuang mga token, rate ng tagumpay |
-| **Pang-araw-araw na tsart ng trend** | Gastusin ang mga + token bawat araw, na nakasalansan ayon sa modelo            |
+| **Pang-araw-araw na tsart ng trend** | Gastos ng mga + token bawat araw, na nakasalansan ayon sa modelo               |
 | **Heatmap ng aktibidad**             | Hour-of-day × day-of-week grid, color = request count                          |
 | **Pagkasira ng modelo**              | Pie chart ng gastos ayon sa modelo                                             |
 | **Pagkasira ng provider**            | Bar chart ng mga kahilingan ng provider                                        |
@@ -260,7 +260,7 @@ Ang balanse ng SenseNova Token Plan ay inilalantad lamang ng SenseNova console, 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Ang pagpapanatili ng kasaysayan ng paggamit ay na-configure sa pamamagitan ng Mg
 
 Bilang default, ang kasaysayan ng paggamit ay pinapanatili para sa** 90 araw** .
 
-Ang mga snapshot ng quota ng provider ay hiwalay na winalis, na may built-in na cutoff na 90 araw. Pinapalitan ito ng naka-save na halaga:** Quota Snapshots (mga araw)** sa Mga Setting ng Database ay tumatanggap ng 1 hanggang 365, at `retention.quotaSnapshots` sa API ay tumatanggap ng 1 hanggang 3650. Ang anumang pag-save sa pahina ng dashboard na iyon ay nag-iimbak din ng halaga na ipinapakita sa field.
+Ang mga snapshot ng quota ng provider ay hiwalay na winalis, na may built-in na cutoff na 90 araw. Pinapalitan ito ng naka-save na halaga:** Quota Snapshots (mga araw)** sa Mga Setting ng Database ay tumatanggap ng 1 hanggang 365, at `retention.quotaSnapshots` sa API ay tumatanggap ng 1 hanggang 3650. Ang pag-save ng Mga Setting ng Database sa dashboard ay nag-iimbak din ng value na ipinapakita sa field na iyon.
 
 ### Paglilinis
 
@@ -476,7 +476,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Suriin ang mga setting ng pagpapanatili DB sa ilalim ng Dashboard → Database → Cleanup — lumang mga tala ay tinatanggal ng panaka-nakang gawain sa paglilinis (`src/lib/db/cleanup.ts`)
 - Suriin kung may mga error sa `src/lib/db/usage*.ts` — DB write failures ay naka-log ngunit hindi lumalabas
-- I-verify na aktwal na naabot ng kahilingan ang `chatCore` — check combo routing
+- I-verify na ang kahilingan ay aktwal na nakarating sa `chatCore` — check combo routing
 
 ### "Hindi nagpapatupad ng quota"
 

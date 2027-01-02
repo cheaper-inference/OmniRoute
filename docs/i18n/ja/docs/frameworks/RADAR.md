@@ -284,13 +284,15 @@ Radar 項目の直後に **Radar Admin ↗** を任意で追加します。意�
 
 1. 選択**GitHubでロックを解除する**ロック解除カードが表示されると、レーダーまたは無料利用枠ダッシュボードに表示されます。ターミナルで`omniroute radar star`を実行します。
 2. 表示されたコードを[github.com/login/device](https://github.com/login/device)に入力し、デバイスを認証します。 GitHubデバイス フローはOAuthスコープを要求しません。
-3. OmniRouteトークンを Radar フィード サーバーに送信します。レーダーはあなたの星をチェックし、署名されたパスを返します。チェックが成功し、同期が有効になると、ダッシュボードは同期を再試行します。 Radar がスターを見つけられない場合は、リポジトリにスターを付けて、**もう一度確認してください**または、 `--recheck`を使用して、保存されたトークンを再利用します。
+3. OmniRouteトークンを Radar フィード サーバーに送信します。レーダーはあなたのスターをチェックし、署名されたパスを返します。チェックが成功し、同期が有効になると、ダッシュボードは同期を再試行します。 Radar がスターを見つけられない場合は、リポジトリにスターを付けて、**もう一度確認してください**または、 `--recheck`を使用して、保存されたトークンを再利用します。
+
+最後の`GET /health` `mode` `off`として報告した場合、スターは必要ありません。 `omniroute radar star`と`--recheck`そのように通知し、 GitHubログインや Radar へのリクエストを行わずにコード 0 で終了します。
 
 OmniRoute `POST https://github.com/login/device/code`を呼び出してコードを要求し、 `POST https://github.com/login/oauth/access_token`トークンをポーリングします。 Radar は、フィード サーバー上でリポジトリのスター チェックを処理します。同期中、 OmniRoute有効期限が近づくか、フィードで有効期限が切れたと報告された後にパスを更新しようとします。
 
 ### 保管と取り外し
 
-OmniRoute 、パス、 GitHubトークン、ログイン、およびパスの有効期限をローカルのSQLite `radar_settings`テーブルに保存します。 `STORAGE_ENCRYPTION_KEY`が構成されている場合、保管時のパスとトークンが暗号化されます。そのキーがないと、それらは平文として保存されます。フィード サーバーはトークンまたはパスを永続化しません。
+OmniRoute、パス、 GitHubトークン、ログイン、およびパスの有効期限をローカルのSQLite `radar_settings`テーブルに保存します。 `STORAGE_ENCRYPTION_KEY`が構成されている場合、保管時のパスとトークンが暗号化されます。そのキーがないと、それらは平文として保存されます。フィード サーバーはトークンまたはパスを永続化しません。
 
 承認を削除するには、 `omniroute radar star --forget`を実行するか、認証された`DELETE /api/radar/star`ダッシュボードに送信します。どちらも、ログインとパスの有効期限とともに、保存されているパスとトークンをクリアします。レーダー同期をオフにすると、それらも消去されます。
 
@@ -315,6 +317,8 @@ OmniRoute 、パス、 GitHubトークン、ログイン、およびパスの有
 | `POST`   | `/api/radar/star/poll`    | 認可をポーリングし、スターを確認します。         |
 | `POST`   | `/api/radar/star/recheck` | 保存したトークンを使用してスターを確認します。   |
 | `DELETE` | `/api/radar/star`         | 保存された権限をクリアします。                   |
+
+最後に報告された`mode`が`off`である場合、`start`および`recheck`コード`star_not_required`で`409`応答します。
 
 ---
 

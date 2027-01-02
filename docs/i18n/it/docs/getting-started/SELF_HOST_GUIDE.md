@@ -6,11 +6,13 @@
 
 > **TL;DR** — tre comandi, un endpoint locale, zero costi mensili. Nessuna fatturazione SaaS, nessun isolamento multi-tenant, nessun hop di elaborazione prompt ospitato. Le tue richieste arrivano direttamente al fornitore che scegli.
 
+<!-- -->
+
 > **Nota sulla versione:** questo flusso si applica da** v3.8.51** SU. I due file che utilizza (`docker-compose.selfhost.yml` e `.env.selfhost.example`) non sono nella v3.8.50 o in qualsiasi tag precedente. Nella versione 3.8.50, utilizzare invece il [flusso `docker run` contenitore singolo nella Guida Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute fornisce un sofisticato `docker-compose.yml` con profili (`base`, `web
 - ~ 2 GB RAM gratis (vedi [Taglie](#sizing-the-container) ).
 - Una chiave API del provider di qualsiasi provider supportato (OpenAI, Anthropic, Google o uno dei [79 provider con accesso gratuito](./FREE-TIERS-GUIDE.md) ).
 
-Nessuna toolchain di build, nessun nodo, nessun clone git richiesto: scarichi due file (il file di composizione e il modello env, passaggio 1) e l'immagine viene estratta.
+Nessuna toolchain di build, nessun nodo, nessun git clone richiesto: scarichi due file (il file di composizione e il modello env, passaggio 1) e l'immagine viene estratta.
 
 ---
 
 ## Passaggio 1 — Configurazione (1 min)
 
-Scarica i due file self-host in una directory vuota, fissata al tag di rilascio e crea il tuo `.env` dal modello:
+Scarica i due file self-host in una directory vuota e crea il tuo `.env` dal modello. Il ramo `main` contiene l'ultima versione:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Lavori da un clone git della versione 3.8.51 o successiva? Entrambi i file si trovano nella root del repository; basta eseguire `cp`.)
+(Lavori da git clone v3.8.51 o successiva? Entrambi i file si trovano nella root del repository; basta eseguire `cp`.)
 
 Il file di composizione viene letto**`./.env` a `docker-compose.selfhost.yml`** (`env_file: .env`). Lo fa** non** leggi `~/.omniroute/.env`: quel file appartiene all'installazione npm CLI (comando `omniroute`, vedi [Compilazione binaria locale](#local-binary-build-optional) ) e non ha alcun effetto sul flusso Docker.
 
@@ -84,7 +86,7 @@ Le altre variabili (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Estrae `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compresso) e `redis:8.8.5-alpine`, avvia entrambi e attende che Redis sia integro prima dell'avvio dell'app.
+Estrae `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compresso) e `redis:8.8.6-alpine`, avvia entrambi e attende che Redis sia integro prima dell'avvio dell'app.
 
 ### Passaggio 3 — Verifica (30 s)
 
@@ -151,7 +153,7 @@ La memoria è un tetto di heap V8; i buffer nativi (SQLite, ONNX, better-sqlite3
 Preferisci un binario a Docker? Il pacchetto npm ha lo stesso codice:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Non farlo** capovolgi `APP_BIND_HOST=0.0.0.0` mentre `REQUIRE_API_KEY=false`. Questo pubblica un proxy `/v1` aperto su ogni interfaccia LAN/WAN — chiunque sulla rete può bruciare le quote del tuo provider. L'ordine è fisso:
 
-1. Imposta `REQUIRE_API_KEY=true` in `.env`.
+1. Imposta `REQUIRE_API_KEY=true` in `.env`, quindi riavvia OmniRoute: legge quel file solo all'avvio. Con Docker Compose, esegui nuovamente `docker compose -f docker-compose.selfhost.yml up -d`, perché `docker restart` mantiene il vecchio valore.
 2. Crea la password di accesso nella procedura guidata di onboarding (vedi sopra) ed effettua l'accesso.
 3. _Solo allora_ imposta `APP_BIND_HOST=0.0.0.0` (o metti davanti un proxy inverso che applica l'autenticazione e mantieni il loopback).
 
@@ -183,19 +185,43 @@ Per TLS / un dominio, esegui Caddy o Traefik davanti e lascia `APP_BIND_HOST` su
 ## Dati, backup e ripristini
 
 - **Dir. dati** : `./data` (binding montato su `/app/data`). Tutti SQLite DBs, le migrazioni, l'audit trail e le chiavi del provider crittografate si trovano qui.
-- **Backup** : il backup automatico SQLite è attivo per impostazione predefinita (`DISABLE_SQLITE_AUTO_BACKUP` non è impostato, → è abilitato). Per uno snapshot manuale:
+- **Backup** : il backup automatico SQLite è attivo per impostazione predefinita (`DISABLE_SQLITE_AUTO_BACKUP` non è impostato, → è abilitato). Per un backup manuale, apri** Impostazioni** →** Generale** →** Magazzinaggio** nella dashboard e fare clic su** Esegui il backup ora** .** Visualizza backup** sulla stessa carta ne ripristina uno, e** Esporta banca dati** scarica una copia da conservare su un altro computer.** Importa banca dati** carichi che copiano indietro.
+
+  La sola copia non recupera le credenziali del tuo provider. Sono crittografati e la chiave è in `./data/server.env`, che OmniRoute crea al primo avvio. Conserva quel file con la copia, in un luogo privato, perché sblocca le credenziali. Se imposti `STORAGE_ENCRYPTION_KEY` in `.env`, mantieni invece quel valore.
+
+  Se esegui Compose da un clone del repository, due script eseguono il backup e il ripristino dall'host. Interrompi OmniRoute prima di eseguirne uno:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Ripristina con `./bin/restore-data.sh`.
-- **Reimposta la password della dashboard** :
+
+  Per eseguire il backup:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Per ripristinare:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Quindi avvia nuovamente OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Se hai bisogno `sudo` per gli script, esegui `sudo chown -R 1000:1000 ./data` prima di avviarlo (vedi la voce `EACCES` in [Problemi comuni](#common-issues) ).
+
+- **Reimposta la password della dashboard** (v3.8.57 o successiva):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Reimpostare le politiche** (routing/failover/quota alle impostazioni di fabbrica):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Pochi secondi dopo potrai accedere con la nuova password. Per le immagini meno recenti, npm e l'app desktop, consulta [Password della dashboard dimenticata](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Per TLS / un dominio, esegui Caddy o Traefik davanti e lascia `APP_BIND_HOST` su
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-I file self-host non sono nella directory corrente. Scaricateli prima (vedi [Passo 1](#step-1--configure-1-min) ); vengono spediti dalla versione 3.8.51 in poi, quindi gli URLs aggiunti al tag non esistono per la versione 3.8.50 o precedente. Sulla versione 3.8.50 utilizza il [flusso `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+I file self-host non sono nella directory corrente. Scaricateli prima (vedi [Passaggio 1](#step-1--configure-1-min) ). Sono per la versione 3.8.51 e successive. Sulla versione 3.8.50 utilizza il [flusso `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -249,8 +275,8 @@ Due modi per risolverlo, senza modificare l'impostazione predefinita documentata
 
 - **`chown` la directory dell'host** all'utente del contenitore in modo che il montaggio del bind sia scrivibile. L'immagine viene eseguita come utente `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Attivare un volume denominato gestito da Docker** invece del mount bind: in `docker-compose.selfhost.yml`, commenta la riga `- ./data:/app/data` e decommenta l'alternativa `- omniroute-data:/app/data` proprio sotto di essa, più la voce `omniroute-data:` sotto `volumes:` di livello superiore. Tieni presente che ciò cambia dove risiedono i tuoi dati:
-  - viene avviato un nuovo volume denominato** vuoto** — su un'installazione esistente, copia prima `./data` al suo interno, altrimenti OmniRoute si avvierà come una nuova istanza;
-  - `bin/snapshot-data.sh` e `bin/restore-data.sh` read/write `./data` direttamente sull'host, quindi non vedranno il contenuto di un volume denominato a meno che non ne venga eseguito il backup separatamente, ad esempio:
+  - viene avviato un nuovo volume con nome** vuoto** — su un'installazione esistente, copia prima `./data` al suo interno, altrimenti OmniRoute si avvierà come una nuova istanza;
+  - `bin/snapshot-data.sh` e `bin/restore-data.sh` lavorano su una directory dell'host, quindi non vedono un volume con nome. Eseguire il backup separatamente, ad esempio:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ Due modi per risolverlo, senza modificare l'impostazione predefinita documentata
 <summary>I fornitori di cookie Web (Gemini Web, Claude Turnstile) falliscono con
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-L'immagine `base` viene fornita senza Chromium. La composizione self-host utilizza l'immagine `base` pubblicata. Per i fornitori di cookie web, passa alla composizione completa con il profilo `web` (che raggruppa Playwright/Chromium):
+L'immagine `base` viene fornita senza Chromium. La composizione self-host utilizza l'immagine `base` pubblicata. Per i fornitori di cookie Web, passa alla composizione completa con il profilo `web` (che raggruppa Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -302,10 +328,10 @@ Prima di esporre oltre il loopback:
 - [ ] `APP_BIND_HOST` lasciato a `127.0.0.1` _a meno che_ dietro un proxy di autenticazione
 - [ ] TLS terminato da Caddy/Traefik/Cloudflare davanti (mai semplice HTTP su WAN)
 - [ ] Redis non pubblicato sull'host (la composizione dell'host autonomo lo impone già)
-- [ ] volume `./data` di cui viene eseguito regolarmente il backup (`bin/snapshot-data.sh`)
-- [ ] Le chiavi del fornitore vengono ruotate in base alla politica del fornitore
+- [ ] `./data` ha eseguito regolarmente il backup, con la sua chiave di crittografia (vedi [Dati, backup e ripristini](#data-backups-and-resets) )
+- [ ] Le chiavi del provider vengono ruotate in base alla politica del provider
 
-Per la dimensione del controllo completo della catena di fornitura/immagine/dipendenza, vedere [SECURITY.md](../../SECURITY.md) e [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
+Per la dimensione dell’audit completo di catena di fornitura/immagine/dipendenza, vedere [SECURITY.md](../../SECURITY.md) e [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
 
 ---
 

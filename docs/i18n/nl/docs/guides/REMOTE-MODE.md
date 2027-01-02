@@ -4,19 +4,17 @@
 
 ---
 
-Voer de `omniroute`-CLI uit op je laptop terwijl OmniRoute zelf ergens anders draait
-(een VPS, een thuisserver, een andere machine op je Tailnet). Je logt één keer in met
-`omniroute connect`, waarna **elke** CLI-opdracht op die externe server is gericht —
-dezelfde opdrachten, dezelfde uitvoer, maar dan uitgevoerd op de externe server.
+Voer de `omniroute` CLI uit op uw laptop terwijl OmniRoute zelf ergens anders draait (een VPS, een thuisserver, een andere machine op uw Tailnet). Je logt één keer in met `omniroute connect` en vanaf dat moment richten CLI-opdrachten zich op die externe server —, dezelfde opdrachten, dezelfde uitvoer, alleen uitgevoerd tegen de externe server. Enkelen kunnen alleen actie ondernemen op de machine waarop ze draaien: zie [Commando's die op je machine blijven staan](#commands-that-stay-on-your-machine).
 
-Er hoeft geen tweede tool te worden geïnstalleerd: de externe modus gebruikt de gewone
-`omniroute`-CLI plus **toegangstokens** met een bepaald bereik.
+Er is geen tweede tool om te installeren: de externe modus is de reguliere `omniroute` CLI plus scoped** toegangstokens** .
 
 ```bash
-npm install -g omniroute                 # de normale CLI
-omniroute connect 192.168.0.15           # inloggen (wachtwoord → token met bereik)
-omniroute models list                    # ← toont nu de modellen van de EXTERNE server
-omniroute configure codex                # ← schrijft een lokaal Codex-profiel vanuit de externe catalogus
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,25 +76,46 @@ De CLI valideert het via `GET /api/cli/whoami` en slaat het op als de actieve co
 
 ---
 
-## Bereiken
+## Bereik
 
-Drie hiërarchische niveaus (`admin ⊃ write ⊃ read`):
+Drie niveaus, hiërarchisch (`admin ⊃ write ⊃ read`):
 
-| Bereik  | Mogelijkheden                                                                             |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | weergeven/controleren — `models list`, `providers status`, `logs`, `usage`, `cost`        |
-| `write` | lezen **+** configureren/toepassen — `setup-codex`, `keys add`, `config set`, combinaties |
-| `admin` | schrijven **+** beheren — `tokens`-CRUD, providers toevoegen, services, beleid, oauth     |
+| Domein  | Kan doen                                                                           |
+| ------- | ---------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write` | lezen**+** configure/apply — `setup-codex`, `config set`, combo's                  |
+| `admin` | schrijven**+** beheer — `tokens` CRUD, voeg providers, services, beleid, oauth toe |
 
-De server leidt uit de HTTP-methode af welk bereik elke route vereist
-(`GET`→read, wijzigingen→write), aangevuld met een admin-toestaanlijst voor gevoelige
-onderdelen (`/api/cli/tokens`, wijzigingen aan `/api/providers`, `/api/oauth`,
-`/api/services`, …). Een token met onvoldoende bereik krijgt een `403` met een
-duidelijke melding.
+De server leidt de reikwijdte af die elke route nodig heeft uit de HTTP methode (`GET` → read, Mutations → write) plus een beheerderslijst voor gevoelige oppervlakken (`/api/cli/tokens`, `/api/providers` en `/api/provider-nodes` Mutations, `/api/oauth`, `/api/services`, ...). Zie [Beheerauthenticatie](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Een token met onvoldoende bereik krijgt `403` met een duidelijke boodschap.
 
-> Routes die processen starten (`/api/services/*`, `/api/mcp/*`, …) blijven
-> **alleen via loopback toegankelijk** — een extern token kan ze nooit bereiken,
-> ongeacht het bereik.
+> Routes die processen voortbrengen (`/api/services/*`, `/api/mcp/*`, …) blijven** alleen loopback** — een token op afstand kan ze nooit bereiken, ongeacht de reikwijdte.
+
+---
+
+## Commando's die op uw machine blijven staan
+
+Deze opdrachten werken op de database, de bestanden of de processen van de machine waarop ze draaien:
+
+| Commando                                                                                                                                                           | Gebruik voor de externe server                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` bereikt het wel voor een compatibel knooppunt) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                                    |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                                       |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                                      |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                           |
+| `status`                                                                                                                                                           | `health`                                                                              |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | dezelfde opdracht, op die machine                                                     |
+
+Wanneer u een externe server een naam geeft met `--context` of `--base-url`, stoppen ze, veranderen niets en printen ze de opdracht die in plaats daarvan moet worden gebruikt. Als het alleen uit de actieve context of uit de omgeving komt, stoppen `keys add`, `keys list`, `keys remove` en `providers rotate` ook; de anderen handelen op uw machine en zeggen dat.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` en de `combo`-opdrachten keren alleen naar de database van uw machine als het doel de eigen server van uw machine is en die server is uitgeschakeld. De drie `keys`-opdrachten doen dit ook als die server niet de route heeft die hij nodig heeft. De eigen server van uw machine betekent een loopback-adres op `PORT` (standaard `20128`), `DASHBOARD_PORT` of `API_PORT`. Elke andere loopback-poort kan een tunnel naar een externe server zijn, dus deze telt als één. Een tunnel op een van de eigen poorten van uw machine kan niet van elkaar worden onderscheiden: sluit deze voordat u deze opdrachten uitvoert.
+
+Als u `PORT` wijzigt nadat u een context hebt opgeslagen, behoudt de `default` context de oude poort en telt deze ook als een externe server. Sla een context op met de nieuwe poort en schakel ernaar:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -203,7 +222,7 @@ Codex, xAI (`xai-oauth`) en Grok CLI (`grok-cli`) registreren een** vast** loopb
 | `xai-oauth` | `http://127.0.0.1:56121/callback`                                    |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`                                    |
 
-`localhost` betekent** de machine waarop de browser draait** , terwijl OmniRoute's PKCE callback-server luistert op de** server** terugloop. Open het dashboard op een LAN adres zoals `http://192.168.0.15:20128` en de twee ontmoeten elkaar nooit: de autorisatiecode wordt afgeleverd op `localhost:1455` van je eigen laptop, waar niets luistert, en de provider mislukt de aanmelding zonder dat er een fout optreedt.
+`localhost` betekent** de machine waarop de browser draait** , terwijl de PKCE callback-server van OmniRoute luistert op de** server** terugloop. Open het dashboard op een LAN adres zoals `http://192.168.0.15:20128` en de twee ontmoeten elkaar nooit: de autorisatiecode wordt afgeleverd op `localhost:1455` van je eigen laptop, waar niets luistert, en de provider mislukt de aanmelding zonder dat er een fout optreedt.
 
 Het dashboard detecteert dit voordat de pop-up wordt geopend en toont het tunnelcommando in plaats van het inloggen stil te laten mislukken (#8046).
 
@@ -222,7 +241,7 @@ Er zijn twee forwards nodig, en het doorsturen van slechts één mislukt nog ste
 
 Verwissel `1455` voor `56121`/`56122` bij het aansluiten xAI of Grok CLI, en `20128` voor uw daadwerkelijke dashboardpoort. Houd de tunnel open totdat de verbinding actief wordt weergegeven.
 
-> **Geen SSH -toegang?** Codex en Grok CLI accepteren ook een geplakt token — the** Plak de API sleutel** /** auth.json importeren** tabblad in het verbindingsdialoogvenster. Dat pad heeft geen loopback-callback, dus het werkt vanaf elke oorsprong. Codex accepteert bovendien een kaal toegangstoken of een `~/.codex/auth.json` sessieblob. Een ondoorzichtig Codex persoonlijk toegangstoken (`at-...`) gaat in de** Toegangstoken** tabblad. Het account wordt gecontroleerd voordat het token wordt opgeslagen. Het token heeft een beperkte levensduur en moet worden gerouleerd, zelfs als de uitgever geen vervaldatum aanbiedt. Als u de lokale verbinding verwijdert, wordt het upstream-token niet ingetrokken. Trek het in bij https://chatgpt.com/admin/access-tokens. Dit is compatibiliteit met een officiële referentie voor een vertrouwde privé-implementatie, geen goedkeuring. De speciale toegangstokenpagina beschrijft momenteel Business- en Enterprise-werkruimten; de generieke Codex authenticatiedocumenten beschrijven nog steeds Enterprise.
+> **Geen SSH-toegang?** Codex en Grok CLI accepteren ook een geplakt token — the** Plak de API sleutel** /** auth.json importeren** tabblad in het verbindingsdialoogvenster. Dat pad heeft geen loopback-callback, dus het werkt vanaf elke oorsprong. Codex accepteert bovendien een kaal toegangstoken of een `~/.codex/auth.json` sessieblob. Een ondoorzichtig Codex persoonlijk toegangstoken (`at-...`) gaat in de** Toegangstoken** tabblad. Het account wordt gecontroleerd voordat het token wordt opgeslagen. Het token heeft een beperkte levensduur en moet worden gerouleerd, zelfs als de uitgever geen vervaldatum aanbiedt. Als u de lokale verbinding verwijdert, wordt het upstream-token niet ingetrokken. Trek het in op <https://chatgpt.com/admin/access-tokens>. Dit is compatibiliteit met een officiële referentie voor een vertrouwde privé-implementatie, geen goedkeuring. De speciale toegangstokenpagina beschrijft momenteel Business- en Enterprise-werkruimten; de generieke Codex authenticatiedocumenten beschrijven nog steeds Enterprise.
 
 ---
 
@@ -242,92 +261,85 @@ Een token kan nooit worden aangemaakt met meer rechten dan de maker heeft. Een `
 
 ---
 
-## Een codeer-CLI configureren vanuit de externe catalogus
+## Een CLI configureren vanuit de externe catalogus
 
-`omniroute configure` leest de live modelcatalogus van de **actieve server** en schrijft een configuratie op **jouw** computer.
+`omniroute configure` leest de** actieve server** live modelcatalogus en schrijft een configuratie op** jouw** machine.
 
 ```bash
 omniroute configure codex
 #   Providers: glm, kmc, ollamacloud, opencode-go, …
 #   Provider: glm
-#   Model-ID: glm/glm-5.2
-#   ✔ ~/.codex/glm52.config.toml geschreven
-#   Gebruik:  codex --profile glm52
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# niet-interactief
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# houd een veelgebruikt model bovenaan de interactieve keuzelijst
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-De keuzelijst bewaart alleen model-ID's (nooit URL's of credentials) in het lokale bestand `model-preferences.json`, gescheiden per context en CLI-doel. Favorieten worden getoond vóór recente keuzes; gebruik `--unfavorite` om een geselecteerd model uit die lijst van context/doel te verwijderen.
+De kiezer bewaart alleen het model IDs (nooit URLs of inloggegevens) in het lokale `model-preferences.json` bestand, ingedeeld op context en CLI doel. Favorieten worden vóór recente selecties weergegeven; gebruik `--unfavorite` om een geselecteerd model uit die context/target lijst te verwijderen.
 
-Het geschreven profiel verwijst naar de inferentiesleutel via de omgevingsvariabele (`OMNIROUTE_API_KEY`), het geheim wordt nooit naar schijf geschreven. Voor de eenmalige basisconfiguratie van Codex (het blok `[model_providers.omniroute]`) zie [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Het geschreven profiel verwijst naar de inferentiesleutel door env var (`OMNIROUTE_API_KEY`) — Het geheim wordt nooit naar schijf geschreven. Zie [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) voor de eenmalige Codex basisconfiguratie (het `[model_providers.omniroute]` blok).
 
-### Een CLI tegen de externe server starten (zonder configuratie te schrijven)
+### Een CLI starten tegen de afstandsbediening (geen configuratie geschreven)
 
-`omniroute run <target>` houdt ook rekening met de actieve context: de externe basis-URL en de contextcredential worden alleen in het gestarte proces geïnjecteerd.
+`omniroute run <target>` houdt ook rekening met de actieve context: de URL op afstand en de contextreferentie worden alleen in het voortgebrachte proces geïnjecteerd.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → extern
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Bekijk precies wat er gestart zou worden (alleen omgevingsvariabelenamen, nooit waarden):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Doelen: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(enige bron: `bin/cli/cli-manifest.mjs`). Qwen en Gemini draaien met een tijdelijke, geïsoleerde home-map die bij afsluiten wordt verwijderd, zodat het starten je persoonlijke toolconfiguratie nooit raakt of erin lekt.
+Doelen: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (enkele bron: `bin/cli/cli-manifest.mjs`). Qwen en Gemini draaien met een tijdelijk geïsoleerd huis dat bij het verlaten wordt verwijderd, zodat de lancering — nooit raakt of in — uw persoonlijke toolconfiguratie lekt.
 
-### Setup-opdrachten per CLI
+### Per-CLI-installatieopdrachten
 
-Elke ondersteunde CLI heeft een setup-opdracht die met het externe gebruik overweg kan (alle respecteren de actieve context, of `--remote <url> --api-key <key>`):
+Elke ondersteunde CLI heeft een op afstand bewust installatiecommando (allemaal respecteert de actieve context, of `--remote <url> --api-key <key>`). Een tool heeft een API sleutel nodig, omdat een toegangstoken niet voor modellen is. De opdrachten die een sleutel opslaan in de instellingen van de tool nemen de eerste van deze die bestaat: `--api-key`, de API sleutel die in de context is opgeslagen, `OMNIROUTE_API_KEY`.
 
-| CLI         | Opdracht                   | Wat er geschreven wordt                                                                                                                                                                 |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml`-profielen (per model)                                                                                                                                     |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (per model)                                                                                                                                   |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: de `omniroute`-provider (openai-compatibel) met elk catalogusmodel (uitvoeren met `opencode -m omniroute/<model>`)                                  |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-modus) + toont de VS Code-extensie-instellingen om te plakken (OpenAI-compatibel, Base URL **zonder** `/v1`)                            |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code-instellingen `kilocode.*`: OpenAI-compatibel, Base URL **met** `/v1`                                                                    |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn`-CLI): `provider: openai`, `apiBase` **met** `/v1`, sleutel via `${{ secrets.OMNIROUTE_API_KEY }}`                                   |
-| Cursor      | `omniroute setup-cursor`   | toont de stappen in de app (Instellingen → Modellen → Override OpenAI Base URL **met** `/v1` + sleutel + model). De Cursor-configuratie is ondoorzichtige SQLite: alleen het chatpaneel |
-| Roo Code    | `omniroute setup-roo`      | schrijft een Roo-importbestand in JSON (`~/.omniroute/roo-settings.json`), zet `roo-cline.autoImportSettingsPath` en toont de UI-stappen (OpenAI-compatibel, Base URL **met** `/v1`)    |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: `openai-compat`-provider, `base_url` **met** `/v1`, sleutel via `$OMNIROUTE_API_KEY`                                                                      |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **met** `/v1`, sleutel die Zed uit `$OMNIROUTE_API_KEY` leest (wordt nooit geschreven)          |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **zonder** `/v1` + `GOOSE_MODEL`) + env-recept                                                                   |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **zonder** `/v1` + `model: openai/<id>`) + env-recept (`aider --message --yes`)                                                                  |
-| Qwen Code   | `omniroute setup-qwen`     | `modelProviders.openai`-vermelding (V4) in `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                              |
+| CLI         | Commando                   | Wat het schrijft                                                                                                                                                                 |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profielen (per model)                                                                                                                              |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (per model)                                                                                                                            |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — de `omniroute` openai-compatibele provider bij elk catalogusmodel (voer `opencode -m omniroute/<model>`)                                    |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI-modus) + drukt de VS code-extensie-instellingen af om te plakken (OpenAI-compatibel, Base URL** zonder** `/v1`)                  |
+| Kilo-code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*`-instellingen — OpenAI-compatibel, Base URL** met** `/v1`                                                            |
+| Doorgaan    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** met** `/v1`, sleutel via `${{ secrets.OMNIROUTE_API_KEY }}`                           |
+| Cursor      | `omniroute setup-cursor`   | drukt de in-app-stappen af (Instellingen → Modellen → Overschrijven OpenAI Basis URL** met** `/v1` + sleutel + model). Cursor config is alleen ondoorzichtig SQLite — chatpaneel |
+| Roo-code    | `omniroute setup-roo`      | schrijft een Roo-import JSON (`~/.omniroute/roo-settings.json`) + sets `roo-cline.autoImportSettingsPath` + drukt UI stappen af (OpenAI-compatibel, Base URL** met** `/v1`)      |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url`** met** `/v1`, sleutel via `$OMNIROUTE_API_KEY`                                                              |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** met** `/v1`, sleutel gelezen door Zed uit `$OMNIROUTE_API_KEY` (nooit geschreven)     |
+| Gans        | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** zonder** `/v1` + `GOOSE_MODEL`) + env recept                                                            |
+| Hulp        | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** zonder** `/v1` + `model: openai/<id>`) + env recept (`aider --message --yes`)                                                           |
+| Qwen-code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai`-invoer + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                |
 
 ```bash
-# OpenCode (openai-compatibele provider, alle catalogusmodellen, externe VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # houd alleen overeenkomende modellen
-opencode -m omniroute/glm/glm-5.2 "..."          # exporteer eerst OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode heeft ook een rijkere **plugin**-integratie: `omniroute setup opencode`
-> (nu extern-bewust via `--remote`) installeert `@omniroute/opencode-plugin`.
-> `setup-opencode` is het lichte, openai-compatibele alternatief. De API-sleutel wordt
-> gerefereerd via `{env:OMNIROUTE_API_KEY}` en nooit naar schijf geschreven.
+> OpenCode heeft ook een rijker** plug-in** integratie: `omniroute setup opencode` (nu op afstand bewust via `--remote`) installeert `@omniroute/opencode-plugin`. `setup-opencode` is het lichtgewicht openai-compatibele alternatief. Er wordt naar de API sleutel verwezen via `{env:OMNIROUTE_API_KEY}` — nooit naar schijf geschreven.
 >
-> Gebruik op OpenCode v2 in plaats daarvan `@omniroute/opencode-plugin-v2`: dezelfde catalogus,
-> maar een ander laadcontract. Het leest de sleutel uit de eigen credentialopslag van OpenCode
-> wanneer de integratie is verbonden, zodat een externe gateway helemaal geen sleutel in
-> `opencode.json` nodig heeft.
+> Gebruik op OpenCode v2 in plaats daarvan `@omniroute/opencode-plugin-v2` : dezelfde catalogus, ander ladercontract. Het leest de sleutel uit OpenCode's eigen inloggegevensopslag wanneer de integratie is verbonden, dus een externe gateway heeft helemaal geen sleutel in `opencode.json` nodig.
 
 ---
 
 ## Contexten beheren (schakelen tussen servers)
 
-Een **context** is een opgeslagen server (baseUrl + credential + scope). `omniroute connect` maakt er een aan en activeert deze; vanaf dat moment richt elke opdracht zich erop. Beheer en schakel ertussen met `omniroute contexts`:
+A** context** is een opgeslagen server (baseUrl + referentie + scope). `omniroute connect` maakt er een aan en maakt deze actief; vanaf dat moment richten commando's zich erop. Beheer en schakel ertussen met `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # alle contexten; de actieve is gemarkeerd met ●
-omniroute contexts current         # de actieve server, authenticatiestatus, scope
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
@@ -336,43 +348,56 @@ omniroute contexts current         # de actieve server, authenticatiestatus, sco
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Servers wisselen** — elke volgende opdracht volgt de actieve context:
+**Wissel van server** —-opdrachten volgen de actieve context, behalve [degene die op uw machine blijven staan](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → alle opdrachten richten zich nu op de externe VPS
-omniroute tokens list              #   (wordt uitgevoerd op de VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → terug naar localhost
-omniroute tokens list              #   (wordt uitgevoerd op de lokale server)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Voeg handmatig een context toe** (in plaats van `connect`), inspecteer of hernoem deze:
+**Kies de server van één opdracht** zonder te schakelen. `--context` noemt een opgeslagen server, `--base-url` neemt elk adres en `--api-key` is de sleutel om te verzenden. Ze werken voor en na het commando:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- De volgorde is: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, de actieve context. `launch`, `launch-codex`, `fcc-claude` en de `setup-*`-opdrachten lezen `OMNIROUTE_BASE_URL` niet. In een commando dat ook `--port` heeft, winnen `--base-url` en `--context` het.
+- De referentie van een context gaat alleen naar de server van die context.
+- Een lege waarde en een context die niet is opgeslagen, zijn fouten en er wordt geen verzoek verzonden.
+- Een commando dat een wijziging naar een andere server stuurt, of u vraagt er een te bevestigen, drukt eerst het adres op stderr af: `Server: https://staging.example.com:20128`. `--quiet` verbergt het.
+- Een paar opdrachten gebruiken een van deze namen voor iets anders. Na `nodes add` is `--base-url` het adres van het knooppunt; na `cost` toont `--api-key` alleen de sleutel met die naam of id. Vóór het commando kiezen beiden nog steeds de server en de sleutel.
+
+**Voeg handmatig een context toe** (in plaats van `connect`), inspecteer of hernoem:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
   --access-token oma_live_xxxx --scope write --description "staging box"
-omniroute contexts show staging    # volledige details voor één context
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Verwijder een context** — vraagt om bevestiging; geef `--yes` door om dit over te slaan (vereist voor scripts / niet-interactieve shells, die anders veilig weigeren):
+**Verwijder een context** — vraagt om bevestiging; geef `--yes` door om het over te slaan (vereist voor scripts / niet-interactieve shells, die anders veilig weigeren):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) kan niet worden verwijderd. Het verwijderen van de actieve context valt terug op `default`. Tip: het verwijderen van een context verwijdert alleen de **lokaal** opgeslagen referentie — trek het token op de server in met `omniroute tokens revoke <id>` om de toegang daadwerkelijk te beëindigen.
+> `default` (localhost) kan niet worden verwijderd. Het verwijderen van de actieve context valt terug op `default`. Tip: als u een context verwijdert, wordt alleen de** lokaal** opgeslagen referentie — trekt het token op de server in met `omniroute tokens revoke <id>` om de toegang daadwerkelijk te beëindigen.
 
-**Contexten exporteren / importeren** (bijv. om ze tussen machines te verplaatsen). Exports laten referenties standaard weg, inclusief referenties die zijn opgeslagen via de file fallback. Gebruik `--include-secrets` expliciet wanneer een draagbare back-up met referenties nodig is:
+**Exporteren / importeren** contexten (bijvoorbeeld om ze tussen machines te verplaatsen). Bij exporten worden standaard de inloggegevens weggelaten, inclusief de inloggegevens die zijn opgeslagen door de bestandsreserve. Gebruik `--include-secrets` expliciet wanneer een draagbare back-up met referenties nodig is:
 
 ```bash
-omniroute contexts export --out contexts.json     # geredigeerd; standaardbestemming: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # overschrijven; --merge om bestaande te behouden
-omniroute contexts migrate --yes                  # verplaats verouderde platte tekst tokens naar de sleutelhanger
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` lost sleutelhangerreferenties op voordat ze worden geëxporteerd en mislukt als een van de gerefereerde referenties niet kan worden gelezen. `--no-secrets` heeft altijd voorrang. Exportbestanden worden atomair geschreven met modus `0600`. Behandel een expliciete export met geheimen als geheim materiaal. Op headless systemen zonder een bruikbare OS-sleutelhanger valt de CLI terug op `config.json` met modus `0600` en drukt een eenmalige waarschuwing af; een standaardexport blijft in deze modus geredigeerd.
+`--include-secrets` lost sleutelhangerreferenties op voordat deze worden geëxporteerd en mislukt als referenties waarnaar wordt verwezen niet kunnen worden gelezen. `--no-secrets` heeft altijd voorrang. Exportbestanden worden atomair geschreven met de modus `0600`. Behandel een export die expliciet geheimen bevat als geheim materiaal. Op systemen zonder hoofd zonder een bruikbare OS sleutelhanger valt de CLI terug naar `config.json` met modus `0600` en drukt een eenmalige waarschuwing af; een standaardexport blijft in deze modus geredigeerd.
 
 ---
 

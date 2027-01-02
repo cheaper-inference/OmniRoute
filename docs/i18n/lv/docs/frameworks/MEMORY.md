@@ -460,44 +460,41 @@ Datu zudums ir neatgriezenisks: sākotnējais teksts tiek pārrakstīts.
 
 Visiem galapunktiem ir nepieciešama pārvaldības autentifikācija (`requireManagementAuth`).
 
-### Galvenie atmiņas galapunkti (esošie + atjauninātie)
+### Pamatatmiņas galapunkti (esošais + ir atjaunināts)
 
-| Metode   | Ceļš                 | Apraksts                                                                                                                                                                                                         |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Lappušu saraksts ar filtriem: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Atbilde ietver `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                   |
-| `POST`   | `/api/memory`        | Izveido ierakstu (validēts ar Zod: `content`, `key`, neobligāti `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Izsauc `createMemory()`, kas veic ievietošanu vai atjaunināšanu pēc `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Iegūst vienu ierakstu pēc UUID                                                                                                                                                                                   |
-| `PUT`    | `/api/memory/[id]`   | Atjaunina ieraksta laukus (`type`, `key`, `content`, `metadata`). Pamatteksts: `MemoryUpdatePutSchema`. Sinhronizē arī vektoru, ja ir pieejams iegultnes avots.                                                  |
-| `DELETE` | `/api/memory/[id]`   | Dzēš ierakstu; dzēš to arī no `vec_memories` (D15) un iespēju robežās no Qdrant. Ja ieraksta nav, atgriež 404.                                                                                                   |
-| `GET`    | `/api/memory/health` | Izpilda `verifyExtractionPipeline("health-check")` — pilns cikls izveidot→uzskaitīt→dzēst. Atgriež `{working, latencyMs, error?}`                                                                                |
+| Metode   | Ceļš                 | Apraksts                                                                                                                                                                                                                                                                                                |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Lappuses saraksts ar filtriem: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Atbilde ietver `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                         |
+| `POST`   | `/api/memory`        | Izveidojiet ierakstu (apstiprināts ar Zod: `content`, `key`, pēc izvēles `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Izsauc `createMemory()`, kas savieno `(apiKeyId, key)`                                                                                                              |
+| `GET`    | `/api/memory/[id]`   | Iegūstiet vienu UUID ierakstu                                                                                                                                                                                                                                                                           |
+| `PUT`    | `/api/memory/[id]`   | Atjauniniet ievades laukus (`type`, `key`, `content`, `metadata`, `apiKeyId`). Korpuss: `MemoryUpdatePutSchema`. Sinhronizē arī vektoru, ja ir pieejams iegulšanas avots. Atgriež 400, ja `apiKeyId` nav esoša atslēga, un 409, ja jauna `apiKeyId` vai `key` atbilst citai tās pašas atslēgas atmiņai. |
+| `DELETE` | `/api/memory/[id]`   | Dzēst ierakstu; dzēš arī no `vec_memories` (D15) un Qdrant best-effort. Atgriež 404, kad trūkst.                                                                                                                                                                                                        |
+| `GET`    | `/api/memory/health` | Palaiž `verifyExtractionPipeline("health-check")` — turp un atpakaļ izveidot → sarakstu → delete. Atgriež `{working, latencyMs, error?}`                                                                                                                                                                |
 
-### Jaunie atmiņas dzinēja galapunkti (21. plāns)
+### Jauni atmiņas programmas beigu punkti (21. plāns)
 
-| Metode | Ceļš                              | Apraksts                                                                                                                                                                                        |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` izmēģinājuma izpilde — atgriež sarindotus rezultātus ar vērtējumu, līmeni un marķieru skaitu. Pamatteksts: `RetrievePreviewSchema`. NEIEVIETO un nemaina atmiņas ierakstus.  |
-| `GET`  | `/api/memory/embedding-providers` | Uzskaita nodrošinātājus ar iegultņu modeļiem, norādot, kuriem ir konfigurēta API atslēga.                                                                                                       |
-| `GET`  | `/api/memory/engine-status`       | Atgriež pilnu dzinēja statusu: atslēgvārdu līmeni, iegultnes atrisinājumu, vektoru krātuves statistiku, Qdrant darbspēju un pārkārtošanas konfigurāciju. Struktūra: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Manuāli aktivizē atmiņas saspiešanu. Pamatteksts: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Atgriež `{candidates, tokensSaved}`.                                        |
-| `POST` | `/api/memory/reindex`             | Aktivizē vektoru pārindeksēšanu atmiņas ierakstiem, kuriem ir `needs_reindex=1`. Pamatteksts: `MemoryReindexSchema` (`force`). Atgriež `{started, pending}`.                                    |
+| Metode | Ceļš                              | Apraksts                                                                                                                                                                                     |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Sausā `retrieveMemories` — rezultāti atgriež ranžētus rezultātus ar punktu skaitu, līmeni, marķieriem. Korpuss: `RetrievePreviewSchema`. Vai NOT ievada vai modificē atmiņas.                |
+| `GET`  | `/api/memory/embedding-providers` | Uzskaita pakalpojumu sniedzējus ar iegulšanas modeļiem, norādot, kuriem ir konfigurēta API atslēga.                                                                                          |
+| `GET`  | `/api/memory/engine-status`       | Atgriež pilnu programmas statusu: atslēgvārdu līmenis, iegulšanas izšķirtspēja, vektoru veikala statistika, Qdrant veselība, pārkārtošanas konfigurācija. Forma: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Manuāli iedarbiniet atmiņas blīvēšanu. Korpuss: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Atgriež `{candidates, tokensSaved}`.                                       |
+| `POST` | `/api/memory/reindex`             | Aktivizēt vektoru atkārtotu indeksēšanu atmiņām ar `needs_reindex=1`. Korpuss: `MemoryReindexSchema` (`force`). Atgriež `{started, pending}`.                                                |
 
-### Iestatījumu galapunkti
+### Iestatījumi beigu punkti
 
-| Metode | Ceļš                                    | Apraksts                                                                                                                |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Pašreizējais normalizētais `MemorySettingsExtended` (7 jauni lauki + mantotie lauki)                                    |
-| `PUT`  | `/api/settings/memory`                  | Atjaunina jebkuru lauku no `MemorySettingsExtendedSchema` (kopā 12 lauki)                                               |
-| `GET`  | `/api/settings/qdrant`                  | Pašreizējie Qdrant iestatījumi (`QdrantSettingsSchema`)                                                                 |
-| `PUT`  | `/api/settings/qdrant`                  | Atjaunina Qdrant iestatījumus. Pamatteksts: `QdrantSettingsUpdateSchema`. Tukša `apiKey` virkne noņem atslēgu.          |
-| `GET`  | `/api/settings/qdrant/health`           | Dzīvīguma pārbaude konfigurētajai Qdrant instancei. Atgriež `QdrantHealthResultSchema`.                                 |
-| `POST` | `/api/settings/qdrant/search`           | Semantiskās meklēšanas tests Qdrant krātuvē. Pamatteksts: `QdrantSearchSchema` (`query`, `topK`).                       |
-| `POST` | `/api/settings/qdrant/cleanup`          | Noņem no Qdrant punktus, kas attiecas uz atmiņas ierakstiem ar beigušos derīguma termiņu vai veciem atmiņas ierakstiem. |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Uzskaita Qdrant pieejamos iegultņu modeļus.                                                                             |
+| Metode | Ceļš                                    | Apraksts                                                                                                       |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | Pašreizējais normalizētais `MemorySettingsExtended` (7 jauni lauki + mantojums)                                |
+| `PUT`  | `/api/settings/memory`                  | Atjaunināt jebkuru lauku no `MemorySettingsExtendedSchema` (kopā 12 lauki)                                     |
+| `GET`  | `/api/settings/qdrant`                  | Pašreizējie Qdrant iestatījumi (`QdrantSettingsSchema`)                                                        |
+| `PUT`  | `/api/settings/qdrant`                  | Atjauniniet Qdrant iestatījumus. Korpuss: `QdrantSettingsUpdateSchema`. `apiKey` = tukša virkne noņem atslēgu. |
+| `GET`  | `/api/settings/qdrant/health`           | Liveness zonde pret konfigurētu Qdrant instanci. Atgriež `QdrantHealthResultSchema`.                           |
+| `POST` | `/api/settings/qdrant/search`           | Semantiskās meklēšanas tests pret Qdrant. Korpuss: `QdrantSearchSchema` (`query`, `topK`).                     |
+| `POST` | `/api/settings/qdrant/cleanup`          | Noņemiet Qdrant punktus atmiņām, kurām beidzies derīguma termiņš/vecām atmiņām.                                |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Uzskaitiet Qdrant pieejamos iegulšanas modeļus.                                                                |
 
-`/api/memory` saraksta vaicājums atbalsta gan uz `page` balstītu lappušu dalījumu
-(`parsePaginationParams`), **gan** neapstrādātu `offset` vērtību — ja ir norādīts
-`offset`, tam ir prioritāte, un atbildes struktūrai tiek aprēķināta atvasināta
-`page` vērtība.
+`/api/memory` saraksta vaicājums atbalsta vai nu `page` -based lappušu kārtošanu (`parsePaginationParams`)** vai** neapstrādāts `offset` —, ja ir `offset` tam ir prioritāte, un atbildes formai tiek aprēķināts atvasinātais `page`.
 
 ## MCP rīki (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -518,45 +515,39 @@ metadata?}` → ietver `createMemory()`. Pieņem tikai 4 kanoniskos tipus:
 
 Informāciju par transportu un tvērumu skatiet [MCP-SERVER.md](./MCP-SERVER.md).
 
-## Informācijas panelis (Atmiņas studija)
+## Informācijas panelis (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` tagad ir **studija ar 3 cilnēm**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` tagad ir a** 3 cilņu studija** :
 
 ### Cilne: Atmiņas
 
-- Koncepcijas kartīte (sakļaujams skaidrojums „Kā tas darbojas”).
-- Reāllaika saraksts, meklēšana un lapošana (300 ms aizkave).
-- Tipa filtrs (`factual` / `episodic` / `procedural` / `semantic` / visi).
-- Atmiņas pievienošanas modālais logs (atslēga, saturs, tips).
-- Iekļautā rediģēšana (zīmuļa poga → `PUT /api/memory/[id]`).
-- Dzēšana katrā rindā (ar apstiprinājuma dialoglodziņu).
-- Pašreizējās lapas JSON eksportēšana; JSON importēšana, izmantojot failu atlasītāju.
-- Statistikas kartītes: `totalEntries`, `tokensUsed`, `hitRate`.
-- Poga „Sablīvēt vecos” → `POST /api/memory/summarize` (vispirms izmēģinājuma
-  režīms parāda kandidātu skaitu, pēc tam tiek prasīts apstiprinājums).
-- Zaļš/sarkans darbspējas indikators, ko pārvalda `GET /api/memory/health`.
+- Koncepcijas karte (saliekams paskaidrojums "Kā tas darbojas").
+- Reāllaika saraksts, meklēšana un lappušu šķirošana (atkāpšanās 300 ms).
+- Ievadiet filtru (`factual` / `episodic` / `procedural` / `semantic` / viss).
+- Pievienošanas atmiņas modāls (atslēga, saturs, veids).
+- Iekļauts rediģēšana (zīmuļa poga → `PUT /api/memory/[id]`).
+- Poga “Piešķirt atslēgu” atmiņām, kas nepieder nevienai esošai API atslēgai (`PUT /api/memory/[id]` ar `apiKeyId`).
+- Dzēst katrā rindā (ar apstiprinājuma dialoglodziņu).
+- JSON pašreizējās lapas eksports; JSON importēšana, izmantojot failu atlasītāju.
+- Statistikas kartes: `totalEntries`, `tokensUsed`, `hitRate`.
+- Poga "Kompakts vecs" → `POST /api/memory/summarize` (sausā darbība vispirms parāda kandidātu skaitu, pēc tam apstiprina).
+- green/red veselības punkts, ko virza `GET /api/memory/health`.
 
-### Cilne: Izmēģinājumu vide
+### Cilne: Rotaļu laukums
 
-- Vaicājuma ievade + stratēģijas atlasītājs (Precīza / Semantiska / Hibrīda) + tokenu budžets.
-- „Simulēt” → `POST /api/memory/retrieve-preview` — parāda ranžētus rezultātus ar
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Atrisinājuma panelis, kas parāda, kurš iegultās reprezentācijas avots / vektoru krātuve tika izmantota un
-  vai notika pārslēgšanās uz rezerves risinājumu.
+- Vaicājuma ievades + stratēģijas atlasītājs (precīzs/semantisks/hibrīds) + pilnvaras budžets.
+- "Simulācija" → `POST /api/memory/retrieve-preview` — parāda sarindotus rezultātus ar `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Izšķirtspējas panelis, kas parāda, kurš iegulšanas avots/vektoru krātuve tika izmantots un vai ir notikusi atkāpšanās.
 
 ### Cilne: Dzinējs
 
-- Dzinēja statusa panelis (atslēgvārdu FTS5 emblēma, iegultās reprezentācijas emblēma, vektoru krātuves emblēma,
-  Qdrant darbspējas emblēma, atkārtotas ranžēšanas emblēma).
-- Poga „Pārindeksēt tagad” → `POST /api/memory/reindex`.
-- Iegultās reprezentācijas avota atlasītājs (automātisks / attāls / statisks / transformers + pārslēgi).
-- Qdrant konfigurācijas kartīte (iespējošanas pārslēgs, resursdators/ports/kolekcija/atslēga, savienojuma pārbaude,
-  semantiskās meklēšanas pārbaude, tīrīšana).
-- Atkārtotas ranžēšanas konfigurācijas kartīte (iespējošanas pārslēgs, nodrošinātāja/modeļa atlasītājs).
+- Dzinēja statusa panelis (atslēgvārdu FTS5 mikroshēma, iegulšanas mikroshēma, vektoru veikala mikroshēma, Qdrant veselības mikroshēma, pārkārtošanas mikroshēma).
+- Poga "Atkārtoti indeksēt tūlīt" → `POST /api/memory/reindex`.
+- Avota atlasītāja iegulšana (automātiskā / tālvadības / statiskā / transformatoru + pārslēgšana).
+- Qdrant konfigurācijas karte (iespējot pārslēgšanu, host/port/collection/key, pārbaudīt savienojumu, semantiskās meklēšanas testu, tīrīšanu).
+- Pārkārtot konfigurācijas karti (iespējot pārslēgšanu, provider/model atlasītāju).
 
-Atmiņas un Qdrant iestatījumi ir pieejami arī sadaļā
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`)
-mantotajai/globālajai iestatījumu saskarnei.
+Atmiņas un Qdrant iestatījumi atrodas arī zem `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) legacy/global iestatījumu virsmai.
 
 ## Kešošana
 

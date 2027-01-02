@@ -43,7 +43,7 @@ npm run test:integration
 
 משתני מפתח לפיתוח:
 
-| מִשְׁתַנֶה             | ברירת מחדל לפיתוח        | תֵאוּר                                                                                                 |
+| מִשְׁתַנֶה                  | ברירת מחדל לפיתוח        | תֵאוּר                                                                                                   |
 | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
 | `PORT`                 | `20128`                  | יציאת שרת                                                                                              |
 | `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | בסיס URL לחזית                                                                                         |
@@ -55,7 +55,7 @@ npm run test:integration
 
 לוח המחוונים מספק מתג UI עבור תכונות שניתן להגדיר גם באמצעות משתני סביבה:
 
-| הגדרת מיקום       | לְמַתֵג          | תֵאוּר                            |
+| הגדרת מיקום       | לְמַתֵג             | תֵאוּר                              |
 | ----------------- | ---------------- | --------------------------------- |
 | הגדרות → Advanced | מצב ניפוי באגים  | אפשר יומני בקשות ניפוי באגים (UI) |
 | הגדרות → כללי     | נראות של סרגל צד | קטעי סרגל צד של Show/hide         |
@@ -86,11 +86,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### בניית פריסת פלט
 
-| מַדרִיך   | תוֹכֶן                                                               | במעקב |
+| מַדרִיך     | תוֹכֶן                                                                 | במעקב |
 | --------- | -------------------------------------------------------------------- | ----- |
-| `src/`    | מקור יישום (TypeScript / TSX)                                        | כֵּן  |
-| `.build/` | פלט ביניים — `next build` (gitignored, `distDir = .build/next`)      | לֹא   |
-| `dist/`   | חבילת — הניתן למשלוח מורכבת על ידי `assembleStandalone` (gitignored) | לֹא   |
+| `src/`    | מקור יישום (TypeScript / TSX)                                        | כֵּן    |
+| `.build/` | פלט ביניים — `next build` (gitignored, `distDir = .build/next`)      | לֹא    |
+| `dist/`   | חבילת — הניתן למשלוח מורכבת על ידי `assembleStandalone` (gitignored) | לֹא    |
 
 צינור הבנייה הוא מעבר יחיד:
 
@@ -159,14 +159,14 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## הפעלת בדיקות
+## הפעלת מבחנים
 
 ```bash
 # All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -214,9 +214,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - דגלי `--check-coverage` שלו אוכפים 60% statements/lines/functions/branches. זוהי הקומה המוחלטת של Hard Rule 9 ב- [`AGENTS.md`](../../../AGENTS.md), לא הסרגל שמחליט על בקשת משיכה.
 - סרגל החסימה הוא מחגר הכיסוי: מדדי `coverage.*` ב- [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), נשפטים לפי ה- CI** כיסוי** לִבדוֹק. קרא את הערכים הנוכחיים מהקובץ הזה, לא ממסמך: המהדורה מחזקת אותם עם `npm run quality:ratchet -- --update`. ריצה שעוברת את רצפת ה-60% עדיין יכולה להכשל במחגר.
 - במכונת פיתוח טיפוסית ייתכן שה- `npm run test:coverage` המונוליטי לא יסתיים. כל הסוויטה כותבת עשרות גיגה-בייט של כיסוי V8 גולמי, ו- `c8` מקפל את כולו בסוף הריצה. CI לא מריץ את זה ככה. כל רסיס יחידה מקפל את הכיסוי שלה, ועבודת הכיסוי משלבת את תוצאות הרסיס לדוח אחד ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), סעיפים "כיסוי יחידה: ממוזג לכל רסיס" ו"מחגר הכיסוי פועל ב- `test-coverage`").
-- כדי לקרוא את התוצאה שמחליטה על בקשת משיכה, פתח אותה** כיסוי** לִבדוֹק. סיכום העבודה נושא את דוח הכיסוי ואת תוצאת המחגר, וחפץ `coverage-report` מכיל `coverage-summary.json` ו- `coverage-report.md`. העבודה פועלת רק כאשר כל רסיס יחידה רץ ועבר. בטיוטה של בקשת משיכה, בבקשת משיכה, ה- CI מסווג ללא שינויי קוד, או לאחר רסיס אדום,** כיסוי** מציג כפי שדילג, ללא סיכום או חפץ. בבקשת משיכה ללא טיוטה שמשנה קוד ונפתחה מסניף של מאגר זה, ה-**PR הערת סיקור** עבודה מפרסמת את הדוח כהערה. כאשר הסיקור לא פעל, ההערה הזו אומרת שחפץ הסיקור לא היה זמין.
+- כדי לקרוא את התוצאה שמחליטה על בקשת משיכה, פתח אותה** כיסוי** לִבדוֹק. סיכום העבודה נושא את דוח הכיסוי ואת תוצאת המחגר, וחפץ `coverage-report` מכיל `coverage-summary.json` ו- `coverage-report.md`. העבודה פועלת רק כאשר כל רסיס יחידה רץ ועבר. בטיוטה של בקשת משיכה, בבקשת משיכה, ה- CI מסווג ללא שינויי קוד, או לאחר רסיס אדום,** כיסוי** מציג כפי שדילג, ללא סיכום או חפץ. בבקשת משיכה ללא טיוטה שמשנה קוד ונפתחה מסניף של מאגר זה, ה-**PR הערת סיקור** עבודה מפרסמת את הדוח כהערה. כשהסיקור לא פעל, ההערה הזו אומרת שחפץ הסיקור לא היה זמין.
 - אם PR משנה קוד ייצור ב- `src/`, `open-sse/`, `electron/` או `bin/`, עליו להוסיף או לעדכן בדיקות אוטומטיות באותו PR
-- `npm run coverage:report` מדפיס את הדוח המפורט של קובץ אחר קובץ מהרצת הסיקור האחרונה
+- `npm run coverage:report` מדפיס את הדוח המפורט קובץ אחר קובץ מהרצת הסיקור האחרונה
 - `npm run test:coverage:legacy` משמר את המדד הישן יותר לצורך השוואה היסטורית
 - ראה `docs/ops/COVERAGE_PLAN.md` למפת הדרכים לשיפור הכיסוי ההדרגתי
 
@@ -224,11 +224,11 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 לפני פתיחת PR, השתמש ב- [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להפעיל את הלולאה הממוקדת עבור מה ששינית. חבילת היחידה המלאה (שמפוצלת ב- CI, ראה [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, רצפת PR והמחגר (#8084"הערות כיסוי" למעלה), ומבנה הייצור הם באחריות CI להריץ אותם באופן מקומי —
 
-- הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - רץ `npm run lint`
 - כלול או עדכן בדיקות אוטומטיות באותו PR בכל פעם שקוד הייצור משתנה
 - בקבצי `node:test`, שים כל `await` ברמה העליונה (כגון `await import(...)`) לפני `test()` / `describe()` הראשון: תחת `--test-force-exit`, בדיקות שנרשמו לאחריו לעולם לא יוכלו לפעול בשקט (#18045; נאכף על ידי `npm run check:test-tla-order`)
-- כלול את קובצי הבדיקה שהשתנו או שנוספו בתיאור PR כאשר קוד הייצור השתנה
+- כלול את קובצי הבדיקה שהשתנו או נוספו בתיאור PR כאשר קוד הייצור השתנה
 - בדוק את תוצאת SonarQube ב- PR כאשר סודות הפרויקט מוגדרים ב- CI
 
 מצב הבדיקה הנוכחי:** 122 קבצי בדיקה של יחידות** מִכסֶה:
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - ספק מתרגמים והמרת פורמטים
 - הגבלת קצב, מפסק וגמישות
 - מטמון סמנטי, אימפוטנציה, מעקב אחר התקדמות
-- פעולות וסכימה של מסד נתונים (21 מודולי DB )
+- פעולות וסכימה של מסדי נתונים
 - זרימת OAuth ואימות
 - אימות נקודת קצה API (Zod v4)
 - כלי שרת MCP ואכיפת היקף
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -398,12 +398,12 @@ docs/
 
    הוסף את ה- JSON למערך `evidence` ב- `config/quality/free-catalog-evidence.json`, תוך החלפת כל ערך עבור אותה שורה. מלא כל `TODO` עם קטע המקור אם תתבקש, תקציר, המגבלות והשם או הידית שלך GitHub. הסר את המפתח הישן של השורה מ- `debt` אם קיים. הסר רשומות מיושנות עבור דגם IDs שהוסרו, שונה שם או סומנו כ- `discontinued`.
 
-4. באותו PR, עדכן את הבדיקה של הספק ב- `scripts/quality/catalog-drift/manifest.json`. עדכן את הביטוי הצפוי או הצהרת JSON, `excerpt.sha256_16` ו- `backs` לפי העניין. הוסף בדיקה אם לספק אין כזה. השתמש ב- GET ציבורי לדף או API בדומיין של הספק עצמו. אם המקור של היום סותר את הקטלוג והתיקון צריך להמתין, אל תשנה `backs` כדי להסתיר אותו. אמור זאת בגיליון ובתיאור PR. אם הבדיקה עדיין מזהה את אותו השינוי לאחר סגירת בעיה כשהושלמה, הגלאי מעיר שהבדיקה עדיין רואה את קו הבסיס הישן.
+4. באותו PR, עדכן את הבדיקה של הספק ב- `scripts/quality/catalog-drift/manifest.json`. עדכן את הביטוי הצפוי או הצהרת JSON, `excerpt.sha256_16` ו- `backs` לפי העניין. הוסף בדיקה אם לספק אין כזה. השתמש ב- GET ציבורי לדף או API בדומיין של הספק עצמו. אם המקור של היום סותר את הקטלוג והתיקון צריך להמתין, אל תשנה `backs` כדי להסתיר אותו. אמור זאת בגיליון ובתיאור PR. אם הבדיקה עדיין מזהה את אותו השינוי לאחר סגירת בעיה כשהיא הושלמה, הגלאי מעיר שהבדיקה עדיין רואה את קו הבסיס הישן.
 5. הפעל את שני הבדיקות.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. פתח את PR והוסף `Closes #<issue>` לתיאור שלו.

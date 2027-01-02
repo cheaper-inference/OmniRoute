@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **Εστιασμένος βρόχος**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **Εστιασμένος βρόχος**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - Οι κατάλογοι CLI ζουν χωριστά κάτω από `bin/cli/locales/`.
 - Διατηρήστε ακριβώς τα σύμβολα κράτησης θέσης και τις ετικέτες ICU. Μην μεταφράζετε ονόματα product/provider/model, ονόματα πρωτοκόλλων και κεφαλίδων, εντολές, αναγνωριστικά code/JSON, URLs, μεταβλητές περιβάλλοντος ή προστατευμένους όρους όπως `OmniRoute`, `OAuth`, `MCP` και `A2A`. Η τρέχουσα λίστα πηγών είναι `scripts/i18n/glossary/protected-terms.json`.
 
-Ένα χαρακτηριστικό PR επεξεργάζεται μόνο `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); οι άλλες τοπικές ρυθμίσεις συμπληρώνονται μία φορά ανά κυκλοφορία από την ανανέωση έκδοσης ή ένα κύμα μετάφρασης (`docs/guides/I18N.md` → "Δυνατότητα λειτουργίας PRs αφής `en.json` μόνο"). `npm run check:pr-derived-paths` αποτυγχάνει ένα χαρακτηριστικό PR που επεξεργάζεται έναν άλλο κατάλογο τοπικών ρυθμίσεων.
+Ένα χαρακτηριστικό PR επεξεργάζεται μόνο `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); οι άλλες τοπικές ρυθμίσεις συμπληρώνονται μία φορά ανά κυκλοφορία από την ανανέωση έκδοσης ή ένα κύμα μετάφρασης (`docs/guides/I18N.md` → "Δυνατότητα λειτουργίας PRs αφής `en.json` μόνο"). `npm run check:pr-derived-paths` αποτυγχάνει σε ένα χαρακτηριστικό PR που επεξεργάζεται έναν άλλο κατάλογο τοπικών ρυθμίσεων.
 
 **Εστιασμένος βρόχος**
 
@@ -131,7 +131,7 @@ npm run lint
 **Εστιασμένος βρόχος**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,14 +171,14 @@ npm run lint
 **Εστιασμένος βρόχος**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Χρησιμοποιήστε `npm run build` τοπικά μόνο όταν η αλλαγή επηρεάζει τη μεταγλώττιση, την αυτόνομη συναρμολόγηση, τα στοιχεία ή τη δέσμη χρόνου εκτέλεσης. Χρησιμοποιήστε `npm run build:release` μόνο για επικύρωση release/deploy. Το build του CI είναι το τελικό σήμα cross-platform. Οι αλλαγές Electron για συγκεκριμένες πλατφόρμες χρειάζονται τα ίδια εστιασμένα στοιχεία κατασκευής ή καπνού.
+Χρησιμοποιήστε `npm run build` τοπικά μόνο όταν η αλλαγή επηρεάζει τη μεταγλώττιση, την αυτόνομη συναρμολόγηση, τα στοιχεία ενεργητικού ή τη δέσμη χρόνου εκτέλεσης. Χρησιμοποιήστε `npm run build:release` μόνο για επικύρωση release/deploy. Το build του CI είναι το τελικό σήμα cross-platform. Οι αλλαγές Electron για συγκεκριμένες πλατφόρμες χρειάζονται τα ίδια εστιασμένα στοιχεία κατασκευής ή καπνού.
 
 ## Scripts προγραμματιστή για κοινόχρηστο μηχάνημα
 

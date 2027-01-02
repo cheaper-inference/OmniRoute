@@ -312,6 +312,8 @@ Jakmile začne prosazování, aktualizace živého katalogu, propagace, nabídky
 2. Zadejte zobrazený kód na [github.com/login/device](https://github.com/login/device) a autorizujte zařízení. Tok zařízení GitHub nevyžaduje žádné rozsahy OAuth.
 3. OmniRoute odešle token na server radaru. Radar zkontroluje vaši hvězdu a vrátí podepsaný průkaz. Když je kontrola úspěšná a synchronizace je povolena, řídicí panel se znovu pokusí o synchronizaci. Pokud radar nemůže hvězdu najít, označte úložiště hvězdičkou a vyberte** Zkontrolujte znovu** nebo použijte `--recheck` k opětovnému použití uloženého tokenu.
 
+Když poslední `GET /health` nahlásilo `mode` jako `off`, není potřeba žádná hvězdička. `omniroute radar star` a `--recheck` to řeknou a odejdou s kódem 0, bez přihlášení GitHub nebo požadavku na Radar.
+
 OmniRoute volá `POST https://github.com/login/device/code` pro vyžádání kódu a `POST https://github.com/login/oauth/access_token` pro dotazování na token. Radar zpracovává hvězdicovou kontrolu úložiště na svém informačním serveru. Během synchronizace se OmniRoute pokusí obnovit průchod těsně před vypršením platnosti nebo poté, co zdroj hlásí, že vypršela.
 
 ### Skladování a odstraňování
@@ -341,6 +343,8 @@ Tyto trasy vyžadují ověření a povolený příznak `RADAR_ENABLED`.
 | `POST`   | `/api/radar/star/poll`    | Vyžádejte si autorizaci a ověřte hvězdičku.           |
 | `POST`   | `/api/radar/star/recheck` | Ověřte hvězdičku pomocí uloženého tokenu.             |
 | `DELETE` | `/api/radar/star`         | Vymažte uloženou autorizaci.                          |
+
+`start` a `recheck` odpoví `409` kódem `star_not_required` když poslední hlášené `mode` je `off`.
 
 ---
 

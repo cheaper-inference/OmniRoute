@@ -160,20 +160,20 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI ya Kuelekezwa Kwingine ya OAuth
+## 4. OAuth Elekeza upya URI
 
 ### Tatizo
 
-Google OAuth inahitaji URI halali ya kuelekezwa kwingine. Chaguo-msingi la OmniRoute hutumia `http://127.0.0.1:20128/callback` (loopback). Hii hufanya kazi kwa matoleo ya ndani lakini **haifanyi kazi kwa usambazaji wa mbali** (kwa mfano, seva inayofikiwa kupitia IP ya LAN).
+Google OAuth inahitaji uelekezaji upya halali URI. Chaguo-msingi la OmniRoute hutumia `http://127.0.0.1:20128/callback` (kitanzi nyuma). Hii inafanya kazi kwa ujenzi wa ndani lakini** inashindwa kwa usambazaji wa mbali** (kwa mfano, seva inayopatikana kupitia LAN IP).
 
-Google hukataa URI za kuelekezwa kwingine ambazo:
+Google inakataa kuelekeza URIs kuwa:
 
-- Zinatumia anwani za IP (lazima ziwe domain zinazoishia kwa `.com`, `.org`, n.k.)
-- Hazilingani na URI za kuelekezwa kwingine zilizosajiliwa katika usanidi wa kiteja cha OAuth
+- Tumia anwani IP (lazima iwe kikoa kinachoishia `.com`, `.org`, n.k.)
+- Usilinganishe URIs ya uelekezaji upya iliyosajiliwa katika usanidi wa mteja OAuth
 
 ### Suluhisho
 
-**Chaguo A: Tumia mtiririko wa OAuth uliojengewa ndani (chaguo-msingi)**
+**Chaguo A: Tumia mtiririko OAuth uliojengewa ndani (chaguo-msingi)**
 
 - Hufanya kazi unapofikia OmniRoute kutoka `localhost` au `127.0.0.1`
 - Hakuna usanidi unaohitajika
@@ -181,23 +181,25 @@ Google hukataa URI za kuelekezwa kwingine ambazo:
 **Chaguo B: Vitambulisho maalum vya OAuth**
 
 - Weka `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` katika mazingira yako
-- Toa vitambulisho vyako mwenyewe vya Google OAuth:
+- Toa kitambulisho chako mwenyewe Google OAuth :
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Sajili `https://your-domain.com/callback` kama URI iliyoidhinishwa ya kuelekezwa kwingine katika Google Cloud Console
 
-**Chaguo C: Tumia agy CLI kwa kuingia kwa mara ya kwanza**
+- Sajili `https://your-domain.com/callback` kama URI iliyoidhinishwa ya kuelekeza kwingine katika Google Cloud Console
 
-- Tekeleza `agy login` kwenye mashine itakayofikia OmniRoute
-- Mtiririko wa OAuth hukamilika ndani ya mashine hiyo, na tokeni huhifadhiwa
-- Leta muunganisho kwenye OmniRoute kupitia Dashibodi
+**Chaguo C: Tumia agy CLI kwa kuingia mwanzoni**
 
-### Vikwazo
+- Endesha `agy login` kwenye mashine ambayo itafikia OmniRoute
+- Mtiririko wa OAuth unakamilika ndani ya nchi, ishara huhifadhiwa
+- Ingiza muunganisho kwenye OmniRoute kupitia Dashibodi
 
-- Vitambulisho maalum vya OAuth vinahitaji jina la domain (Google haikubali anwani za IP kama URI za kuelekezwa kwingine)
-- Ikiwa huna domain, tumia Chaguo A au C badala yake
+### Mapungufu
+
+- Vitambulisho maalum OAuth vinahitaji jina la kikoa (Google haikubali anwani IP kama kuelekeza URIs)
+- Ikiwa huna kikoa, tumia Chaguo A au C badala yake
 
 ---
 

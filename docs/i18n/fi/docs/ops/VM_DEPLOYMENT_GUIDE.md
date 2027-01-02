@@ -25,18 +25,18 @@ Täydellinen opas OmniRouten asentamiseen ja määrittämiseen virtuaalikoneessa
 
 ---
 
-## 1. Virtuaalikoneen määrittäminen
+## 1. Määritä VM
 
-### 1.1 Luo instanssi
+### 1.1 Luo ilmentymä
 
-Valitsemallasi VPS-palveluntarjoajalla:
+Valitsemallasi VPS palveluntarjoajalla:
 
 - Valitse Ubuntu 24.04 LTS
-- Valitse vähimmäisvaatimukset täyttävä paketti (1 vCPU / 1 GB RAM)
+- Valitse vähimmäissuunnitelma (1 vCPU / 1 GB RAM)
 - Aseta vahva root-salasana tai määritä SSH-avain
-- Kirjaa **julkinen IP-osoite** muistiin (esim. `203.0.113.10`)
+- Huomaa** julkinen IP** (esim. `203.0.113.10`)
 
-### 1.2 Muodosta yhteys SSH:lla
+### 1.2 Yhdistä SSH kautta
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Asenna Docker
 
 ```bash
-# Asenna riippuvuudet
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Lisää Dockerin virallinen pakettivarasto
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Määritä palomuuri (UFW)
+### 1.6 Palomuurin määrittäminen (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (uudelleenohjaus)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Vinkki**: Parhaan mahdollisen tietoturvan saavuttamiseksi rajoita portit 80 ja 443 vain Cloudflaren IP-osoitteille. Katso [Edistynyt tietoturva](#advanced-security) -osio.
+> **Kärki** : Maksimaalisen turvallisuuden takaamiseksi rajaa portit 80 ja 443 vain Cloudflare IPs hen. [Lisäsuojaus-](#6-advanced-security) osio määrittää luotetut välityspalvelinosoitteet nginxissä, mutta ei rajoita pääsyä näihin portteihin. Käytä tätä palomuurirajoitusta erikseen.
 
 ---
 
@@ -338,13 +338,13 @@ docker start omniroute
 
 ---
 
-## 6. Edistynyt tietoturva
+## 6. Lisäsuojaus
 
-### Rajoita nginx-yhteydet Cloudflaren IP-osoitteisiin
+### Rajoita nginx muotoon Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Cloudflaren IPv4-osoitealueet — päivitä säännöllisesti
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,7 +365,7 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-Lisää seuraava `nginx.conf`-tiedoston `http {}`-lohkoon:
+Lisää seuraava `nginx.conf` :aan `http {}` lohkon sisällä:
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
@@ -378,18 +378,18 @@ apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# Tarkista tila
+# Check status
 fail2ban-client status sshd
 ```
 
-### Estä suora pääsy Docker-porttiin
+### Estä suora pääsy Docker porttiin
 
 ```bash
-# Estä suora ulkoinen pääsy porttiin 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# Säilytä säännöt
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

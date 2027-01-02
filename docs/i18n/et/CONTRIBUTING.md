@@ -171,7 +171,7 @@ Ulatused (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -227,9 +227,9 @@ Kattemärkmed:
 
 ### Tõmbetaotluse nõuded
 
-Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik ühikukomplekt (killutatud CI, vt [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, katvuse põrand ja põrkmehhanism (vt ülalpool jaotist "Katvuse märkused") ning tootmisversioon on CI vastutusel. — nende kohapeal käitamine ei lisa signaali, mida PR -kontrollid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada: (#8084).
+Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik ühikukomplekt (killutatud CI, vt [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, katvuse põrand ja põrkmehhanism (vt ülalpool jaotist "Katvuse märkused") ning tootmisversioon on CI vastutusel. — nende kohapeal käitamine ei lisa signaali, mida PR-kontrollid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada: (#8084).
 
-- Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Jookse `npm run lint`
 - Kaasake või värskendage automaatteste samasse PR, kui tootmiskood muutub
 - Pange `node:test` failides kõik tipptasemel `await` (nt `await import(...)`) enne esimest `test()` / `describe()`: `--test-force-exit` all ei saa pärast seda registreeritud testid vaikselt kunagi käivitada (#18045; jõustab `npm run check:test-tla-order`)
@@ -241,7 +241,7 @@ Testi praegune olek:** 122 ühikut testfaile** katab:
 - Pakkuja tõlkijad ja vormingu teisendamine
 - Kiiruse piiramine, kaitselüliti ja vastupidavus
 - Semantiline vahemälu, idempotentsus, edenemise jälgimine
-- Andmebaasi toimingud ja skeem (21 DB moodulit)
+- Andmebaasi toimingud ja skeem
 - OAuth vood ja autentimine
 - API lõpp-punkti valideerimine (Zod v4)
 - MCP serveri tööriistad ja ulatuse jõustamine
@@ -296,7 +296,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -314,7 +314,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -406,7 +406,7 @@ Kirjuta üksiktestid `tests/unit/` kataloogi, kattes vähemalt:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Avage PR ja lisage selle kirjeldusse `Closes #<issue>`.

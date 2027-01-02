@@ -227,23 +227,19 @@ RoutingEvent → QualityTracker → getQualityScore → фактор якост�
 TTFT/ITL/стан переривання надходять до `RoutingEvent` (`ttftMs`, `itlMs`) та
 експортуються як атрибути спану GenAI/OmniRoute засобом призначення OTel.
 
-## 4. Спостережуваність OpenTelemetry / GenAI
+## 4. OpenTelemetry / GenAI спостережуваність
 
 Файли: `open-sse/services/routing/otel.ts`
 
-- Експортер OTLP/HTTP JSON без залежностей (використовує глобальний `fetch`, без
-  SDK `@opentelemetry/*`).
-- Спани відповідають семантичним конвенціям GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) і містять атрибути
-  маршрутизації OmniRoute (результат, статус, ttft, повторні спроби, резервний маршрут).
-- `record()` лише додає дані до обмеженого буфера (O(1)); фоновий таймер
-  асинхронно скидає їх через `POST {endpoint}/v1/traces`. За перевантаження
-  найстаріші події відкидаються (лічильник `dropped`) — зворотний тиск на площину
-  даних ніколи не створюється.
-- **Вимкнено, якщо не налаштовано.** Має бути задано `OMNIROUTE_OTEL_ENDPOINT` (або
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); інакше засіб призначення не реєструється й жоден
-  код OTel не виконується.
+- Експортер OTLP/HTTP JSON без залежностей (використовує глобальний `fetch`, без `@opentelemetry/*` SDK).
+- Проміжки відповідають семантичним умовам GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) плюс атрибути маршрутизації OmniRoute (результат, статус, ttft, повторні спроби, запасний варіант).
+- `gen_ai.usage.cache_read.input_tokens` та `gen_ai.usage.cache_creation.input_tokens` є частиною `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` є частиною `gen_ai.usage.output_tokens`. Span має їх лише тоді, коли про них повідомляє провайдер.
+- `gen_ai.request.model` — це ім’я моделі, яке надіслав клієнт, наприклад комбінована назва. `gen_ai.response.model` — це модель, яку викликав OmniRoute. `omniroute.combo.name` — це комбінація, яка спрямувала запит. Ці назви такі самі, як і в журналі викликів OTLP export (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Запит із дійсним заголовком W3C `traceparent` приєднується до трасування абонента: діапазон використовує цей ідентифікатор трасування та має діапазон абонента як батьківський. Інші запити починають нову трасування.
+- `omniroute.attempt_id` визначає одну спробу. `omniroute.correlation_id` — це значення `X-Correlation-Id`, яке отримав клієнт і яке зберігає `call_logs.correlation_id`. Усі резервні спроби одного запиту поділяють його.
+- `record()` лише ставиться в чергу до обмеженого буфера (O(1)); фоновий таймер спрацьовує через `POST {endpoint}/v1/traces` асинхронно. Під час перевантаження найстаріші події видаляються (`dropped` лічильник) — ніколи не чинить зворотний тиск на площину даних.
+- `omniroute.client` — це клієнтський інструмент, наприклад `claude-code`, `codex` або `opencode`. Для запиту від сеансу `omniroute launch` це запущений інструмент, незалежно від того, що вказано в заголовку `User-Agent`. Для інших запитів значення походить із цього заголовка в нижньому регістрі: `claude-code` якщо заголовок починається з `claude-cli/` або містить `claude-code` будь-де (також у коментарі), `codex` або `opencode` якщо заголовок починається з цієї назви, інакше перша назва продукту, щонайбільше 40 символів. Значення є міткою для групування, а не доказом клієнта. Експортується лише це значення, а не повний заголовок.
+- **Вимкнено, якщо не налаштовано.** `OMNIROUTE_OTEL_ENDPOINT` (або `OTEL_EXPORTER_OTLP_ENDPOINT`) має бути встановлено; в іншому випадку приймач не зареєстрований і запускається нульовий код OTel.
 
 ## 5. Пояснюваність
 

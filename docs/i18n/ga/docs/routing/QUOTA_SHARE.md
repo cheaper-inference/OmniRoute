@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 Is meandar ISO 8601 é `<time>` i UTC. Ansin iompraíonn an diúltú `Retry-After`: na soicind iomlána go dtí an toirt sin, móide a haon. Iarrann cliant a fhanann fada sin soicind amháin ar a mhéad tar éis an toirt. Nuair nach fios an toirt, ní bhíonn an abairt ná an ceanntásc ag gabháil leis an diúltú. Ní bhaineann diúltú iomlán caipín ach an oiread. Fanann an cód poiblí `quota_share_blocked`.
 
-Ní bhaineann diúltú scaire leis an gceangal comhroinnte. It sets no cooldown, no model lock and no provider breaker failure, and the other keys of the pool keep being served. Nuair a dhiúltaíonn gach sprioc teaglama an eochair dá sciar, freagraíonn an teaglama 429 gan fanacht. Tá an leid mar `Retry-After` ag baint lena fhreagra. Críochnaíonn cosán an leabaithe a diúltú leis an abairt chéanna agus ní sheolann sé `Retry-After`.
+Ní bhaineann diúltú scaire leis an gceangal comhroinnte. Leagann sé aon fuarú, aon ghlas múnla agus gan aon teip breaker soláthraí, agus na heochracha eile den linn a bheith á sheirbheáil go fóill. Nuair a dhiúltaíonn gach sprioc teaglama an eochair dá sciar, freagraíonn an teaglama 429 gan fanacht. Tá an leid mar `Retry-After` ag baint lena fhreagra. Ní chomhairtear diúltú in `maxGlobalAttempts` nuair nár glaodh ar aon soláthraí roimhe. Ansin scipeann an teaglama na spriocanna eile atá pinnáilte go dtí an nasc céanna don chuid eile den iarratas, ach dhá eisceacht: diúltaíonn caipín múnla múnla amháin, agus iarrtar fós ar sprioc le `fallbackOnlyOnQuotaExhaustion`, toisc go bhféadfaidh a dhiúltú féin an teaglama a stopadh. Críochnaíonn cosán an leabaithe a diúltú leis an abairt chéanna agus ní sheolann sé `Retry-After`.
 
 ### hook POST (tomhaltas taifead)
 
@@ -437,17 +437,16 @@ Cuirtear an pionós i bhfeidhm tar éis gach fachtóir scórála eile. Íslíonn
 
 Comhpháirteanna (ar fad i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Comhpháirt             | Cuspóir                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Cárta tosaigh ag míniú comhroinnt cuóta d'úsáideoirí nua                            |
-| `CreatePoolModal`      | Cruthaigh linn cuóta nua (nasc leithdháiltí tosaigh + name + )                      |
-| `PoolCard`             | Achoimre in aghaidh na linne: ainm, nasc, comhaireamh leithdháilte                  |
-| `DimensionBar`         | Barra cruachta in aghaidh na toise: sciar gach eochrach + úsáid dhomhanda           |
-| `AllocationTable`      | Tábla le caitheamh, sciar cothrom, deficit/surplus, bratach iasachta                |
-| `BurnRateChart`        | Cairt líne ráta dóite EMA (Recharts leisciúil via `dynamic()`)                      |
-| `EditAllocationsModal` | Cuir meáchain leithdháilte, caipíní agus polasaithe in eagar le haghaidh linne      |
-| `BorrowModeField`      | Roghnóir mód a fháil ar iasacht (`saturation` nó `consent`) sa draoi                |
-| `LendingBadge`         | Suaitheantas inléite amháin ar eochair a thugann iasacht, i linnte `consent` amháin |
+| Comhpháirt         | Cuspóir                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `QuotaConceptCard` | Cárta tosaigh ag míniú comhroinnt cuóta d'úsáideoirí nua                                         |
+| `PoolWizard`       | Cruthaigh nó cuir in eagar comhthiomsú: cuntas, teorainneacha plean, eochracha agus leithdháiltí |
+| `PoolCard`         | Achoimre in aghaidh na linne: ainm, nasc, comhaireamh leithdháilte                               |
+| `DimensionBar`     | Barra cruachta in aghaidh na toise: sciar gach eochrach + úsáid dhomhanda                        |
+| `AllocationTable`  | Tábla le caitheamh, sciar cothrom, deficit/surplus, bratach iasachta                             |
+| `BurnRateChart`    | Cairt líne ráta dóite EMA (Recharts leisciúil via `dynamic()`)                                   |
+| `BorrowModeField`  | Roghnóir mód a fháil ar iasacht (`saturation` nó `consent`) sa draoi                             |
+| `LendingBadge`     | Suaitheantas inléite amháin ar eochair a thugann iasacht, i linnte `consent` amháin              |
 
 Taispeánann an suaitheantas iasachta an céatadán agus, nuair a shocraítear é, an spriocdháta in UTC leis an gcrios ainmnithe. Déanann sé breithiúnas ar an spriocdháta ag an am a luadh an úsáid. Léiríonn spriocam atá imithe in éag nó nach féidir a léamh mar `lending expired`.
 
@@ -459,11 +458,11 @@ Crúcaí an leathanaigh:
 
 Tá bosca `Show usage by member to key holders` ag céim eochracha an draoi linne. Socraíonn sé rogha `memberBreakdown` na linne (féach [úsáid na mBall](#member-usage) ). Anseo thíos, tugann an draoi foláireamh gur féidir le duine a bhfuil a fhios aige cén eochair amháin a úsáidtear barra a mheaitseáil leis an eochair sin. Agus tic curtha sa bhosca, deir sé amhlaidh nuair a liostaíonn an chéim níos lú ná trí nó níos mó ná 20 eochair, mar na barraí fanacht ansin i bhfolach. Áiríonn sé na heochracha sa chéim agus ní féidir a rá cé acu is féidir iarratais a dhéanamh.
 
-### `/dashboard/costs/quota-share/plans` — Cumraíocht phlean an tsoláthraí
+### Cumraíocht plean soláthraí
 
-- `ProviderPlanConfigClient.tsx`: anuas chun soláthraí a roghnú, féachaint ar phlean réitithe (uathoibríoch ón gcatalóg nó sáraithe de láimh), agus cuir na toisí in eagar.
+- Déanann an dara céim den draoi linne eagarthóireacht ar thoisí plean chéad nasc na linne.
 - Scríobhann athruithe chuig `PUT /api/quota/plans/[connectionId]`.
-- Filleann scriosadh go catalóg nó plean folamh.
+- Téann `DELETE` ar an gcosán céanna ar ais chuig an gcatalóg nó ar phlean folamh.
 
 ---
 
@@ -740,28 +739,19 @@ sáraíonn socruithe DB (`quotaStore.*`) env vars.
 
 ### Redis cumraithe ach gan nascadh
 
-Seiceáil go bhfuil `ioredis` suiteáilte (`npm ls ioredis`) agus go bhfuil `QUOTA_STORE_REDIS_URL`
-insroichte. Má theipeann ar an nasc, filleann an mhonarcha ar SQLite (logáilte ag
-`warn`).
+Seiceáil go bhfuil `ioredis` suiteáilte (`npm ls ioredis`) agus go bhfuil `QUOTA_STORE_REDIS_URL` insroichte. Nuair a theipeann ar an nasc titeann an mhonarcha ar ais go SQLite (logáilte ag `warn`).
 
-### Tugann `peek` sonraí seanchaite / teip-oscailte ar ais
+### filleann `peek` stale / fail-open
 
-Má chaitheann `peek` earráid, déileálann `enforceQuotaShare` leis an toradh mar "ceadaigh" (teip-oscailte).
-Seiceáil logaí `pino` le haghaidh iontrálacha `quota:enforce` agus `quota:factory` chun
-an bhunchúis a aithint.
+Má chaitheann `peek`, déileálann `enforceQuotaShare` leis an toradh mar "ceadaigh" (teip-oscailte). Seiceáil logs `pino` le haghaidh iontrálacha `quota:enforce` agus `quota:factory` chun an bhunchúis a aithint.
 
-### Diall sa chuntar ídithe
+### Drift gcuntar tomhaltais
 
-Má tá úsáid iarbhír an tsoláthraí éagsúil ó na cuntair, táthar ag súil leis sin — tá
-earráid ~1% ag teorainneacha na fuinneoige san fhuinneog sleamhnáin 2-bhuicéad, agus is oibríocht
-iarfhreagartha gan fanacht é `consume`. Léann an comhartha sáithithe (`saturationSignals.ts`)
-fíorúsáid an tsoláthraí le TTL 30s agus coigeartaíonn sé `globalUsedPercent`
-dá réir.
+Má tá difríocht idir úsáid iarbhír an tsoláthraí agus na cuntair, táthar ag súil go bhfuil earráid — ~% ag teorainneacha na bhfuinneog ag an bhfuinneog sleamhnáin 2-bhuicéad, agus is iar-fhreagairt dóiteáin agus dearmad é `consume`. Léann an comhartha sáithiúcháin (`saturationSignals.ts`) fíor-úsáid an tsoláthraí le TTL 30s agus coigeartaíonn sé `globalUsedPercent` dá réir.
 
-### Taispeánann an linn "gan sonraí" don ráta ídithe
+### Léiríonn an linn snámha "gan sonraí" don ráta dóite
 
-Teastaíonn 2 shampla stairiúla ar a laghad ó `computeBurnRate`. Taispeánfaidh linnte nua gan glaonna
-`consume` roimhe seo `tokensPerSecond: 0` agus `timeToExhaustionMs: null`.
+Is é an ráta dóite tomhaltas comhartha na fuinneoige sleamhnáin roinnte ar fhad na fuinneoige sin (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Teastaíonn toise `tokens` sa phlean agus glao `consume` san fhuinneog dheireanach. Go dtí go mbeidh linn snámha in úsáid le haghaidh aon fhuinneog iomlán amháin, tá an ráta níos ísle ná an ráta fíor.
 
 ---
 

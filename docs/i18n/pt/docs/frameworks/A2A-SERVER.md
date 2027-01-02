@@ -45,9 +45,9 @@ O A2A é controlado pela opção **Endpoints → A2A** e está desativado por pr
 
 ## Métodos JSON-RPC 2.0
 
-### `message/send` — Execução síncrona
+### Execução Síncrona `message/send` —
 
-Envia uma mensagem para uma competência e aguarda pela resposta completa.
+Envia uma mensagem para uma habilidade e aguarda a resposta completa.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Para `smart-routing`, `metadata.combo` é uma substituição explícita de
-`metadata.model` para o pedido ao gateway; é enviado como o `model` real,
-e não como um campo JSON `x-combo` ignorado. A autenticação normal por chave de API
-e a autorização por destino do gateway continuam a aplicar-se. Um combo inválido ou vazio é rejeitado.
+Para `smart-routing`, `metadata.combo` é uma substituição explícita de `metadata.model` para o pedido de gateway; é enviado como o `model` real, e não como um campo `x-combo` JSON ignorado. A chave API normal do gateway e a autorização por destino ainda se aplicam. Um combo inválido ou vazio é rejeitado.
 
-O resultado apresenta `requested_combo` (intenção do autor da chamada), `dispatched_model`
-(o pedido efetivamente enviado ao gateway), `response_model` (resposta do gateway) e
-`confirmed_combo`. O último campo é `null`, a menos que o gateway identifique explicitamente
-um combo. Os registos de decisões A2A atribuem a execução apenas a um
-combo confirmado, mantendo um pedido não confirmado como `requestedCombo`.
+O resultado expõe `requested_combo` (intenção do chamador), `dispatched_model` (o pedido de gateway real), `response_model` (resposta do gateway) e `confirmed_combo`. O último campo é `null` a não ser que o gateway identifique explicitamente um combo. Os registos de decisão A2A atribuem a execução apenas a um combo confirmado, retendo um pedido não confirmado como `requestedCombo`.
 
 **Resposta:**
 
@@ -101,9 +94,43 @@ combo confirmado, mantendo um pedido não confirmado como `requestedCombo`.
 }
 ```
 
-### `message/stream` — Transmissão por SSE
+#### Modo sem bloqueio — `configuration.returnImmediately`
 
-Igual a `message/send`, mas devolve Server-Sent Events para transmissão em tempo real.
+`message/send` espera pela habilidade por defeito. Com `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; o nome do proto `return_immediately` também é aceite), a resposta volta assim que a tarefa é criada, enquanto a habilidade continua a ser executada. Siga a tarefa com `tasks/get` até que o seu estado seja `completed` (os artefactos estão na tarefa), `failed` (uma habilidade que falha deixa um artefacto `error` a carregar a mensagem; uma tarefa que sobrevive ao seu TTL tem um array `artifacts` vazio e a sua última entrada `events` carrega a mensagem, `Task expired` ou `TTL expired`) ou `cancelled`. O resultado da habilidade `metadata` (para `smart-routing`: explicação de encaminhamento, envelope de custo, veredicto de política) não é armazenado na tarefa: `tasks/get` devolve os artefactos e apenas a resposta de bloqueio ou o fluxo transporta esses metadados.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Resposta:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Chamado como `SendMessage`, o mesmo pedido responde `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Um cliente A2A 1.0 segue a tarefa com `GetTask` e interrompe-a com `CancelTask`.
+
+Uma tarefa dura 5 minutos: uma que ainda esteja a ser executada quando o seu TTL expirar será marcada como `failed`. A habilidade `smart-routing` também limita a sua chamada a montante, 30 s por defeito; defina `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` para pedidos mais longos.
+
+### `message/stream` — SSE Streaming
+
+O mesmo que `message/send`, mas devolve eventos enviados pelo servidor para streaming em tempo real.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Eventos SSE:**
+**Eventos SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Consultar o estado da tarefa
+### Estado da tarefa de consulta `tasks/get` —
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+O nome A2A 1.0 é `GetTask`, com a tarefa em `params.id`. O seu resultado é a tarefa em si, sem um wrapper `task` : o estado está em `status.state` (`"TASK_STATE_COMPLETED"`), o texto de uma tarefa concluída está em `artifacts` e em `status.message`, e uma tarefa com falha diz porquê em `status.message`.
 
 ### `tasks/cancel` — Cancelar uma tarefa
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+O nome do A2A 1.0 é `CancelTask`. Devolve a tarefa da mesma forma que `GetTask`, com o estado `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute expõe 6 competências A2A ligadas em `src/lib/a2a/taskExecution.ts::A
 | Relatório de saúde       | `health-report`      | Agrega disjuntor, arrefecimento e estado de bloqueio por fornecedor                                                                                                                       | saúde, resiliência                 | "Mostrar o estado de saúde de todos os prestadores" |
 | Listar recursos          | `list-capabilities`  | Retorna o catálogo completo de competências do agente com 45 entradas (configuração 23 API + 21 CLI + 1) como uma tabela de descontos com SKILL.md URLs em bruto para injeção de contexto | catálogo, descoberta, competências | "Listar todos os recursos OmniRoute "               |
 
-> O Cartão do Agente deve ser mantido alinhado com o catálogo ativo do prestador 590; as contagens de fornecedores e os metadados free/no-auth são provenientes do registo de tempo de execução.
+> O Cartão de Agente deve ser mantido alinhado com o catálogo ativo de 590 prestadores; as contagens de fornecedores e os metadados free/no-auth são provenientes do registo de tempo de execução.
 
 ### Detalhe da habilidade `list-capabilities`
 

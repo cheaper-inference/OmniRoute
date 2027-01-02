@@ -43,19 +43,20 @@ Kadangi šis skaičius yra įvertis:
 Išlaidos gaunamos iš sujungtos kainodaros lentelės [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), šia eilės tvarka (** aukščiausia pirma** ):
 
 1. **Vartotojas nepaiso** — kainos, nustatytos prietaisų skydelyje arba per `PATCH /api/pricing` ( `pricing` vardų sritis).
-2. **Models.dev sinchronizavimas** — kainodara, gauta iš `https://models.dev/api.json` ( `models_dev_pricing` vardų erdvės).
-3. **LiteLLM sinchronizavimas** — kainos gautos iš LiteLLM viešosios `model_prices_and_context_window.json` ( `pricing_synced` vardų erdvės).
-4. **Užkoduoti numatytieji nustatymai** — tarifai išsiųsti [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Tiekėjo katalogas** — kaina, kurią teikėjas skelbia savo modeliui `/v1/models`, saugoma kartu su modelių sąrašu, kai jis importuojamas arba sinchronizuojamas. Tik tiekėjams, kurių registro įrašas nustatytas `catalogPricing`, nes katalogai nesutaria dėl vieneto. Šiandien tai yra FreeTheAi. Kai paskyrose matomos skirtingos modelio kainos, naudojamas didžiausias kiekvienos rūšies tarifas.
+3. **Models.dev sinchronizavimas** — kainodara, gauta iš `https://models.dev/api.json` ( `models_dev_pricing` vardų erdvės).
+4. **LiteLLM sinchronizavimas** — kainos gautos iš LiteLLM viešosios `model_prices_and_context_window.json` ( `pricing_synced` vardų erdvės).
+5. **Užkoduoti numatytieji nustatymai** — tarifai išsiųsti [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Tam pačiam provider/model vertės iš aukštesnio prioriteto sluoksnių perrašo atitinkamus laukus žemesniuose sluoksniuose; Laukai, kurių nėra viršutiniame sluoksnyje, vis tiek gali būti iš apatinio sluoksnio. Užsakymas yra fiksuotas net tada, kai abi nepriklausomos sinchronizavimo užduotys vykdomos vienu metu. `GET /api/pricing?includeSources=1` pateikia `pricing` ir `sourceMap`, kurių kiekvieno modelio etiketės (`user`, `modelsDev`, `litellm`, `default`) identifikuoja aukščiausio prioriteto sluoksnį, kuriame yra tas modelis.
+Tam pačiam provider/model vertės iš aukštesnio prioriteto sluoksnių perrašo atitinkamus laukus žemesniuose sluoksniuose; Laukai, kurių nėra viršutiniame sluoksnyje, vis tiek gali būti iš apatinio sluoksnio. Užsakymas yra fiksuotas net tada, kai abi nepriklausomos sinchronizavimo užduotys vykdomos vienu metu. `GET /api/pricing?includeSources=1` pateikia `pricing` ir `sourceMap`, kurių kiekvieno modelio etiketės (`user`, `catalog`, `modelsDev`, `litellm`, `default`) identifikuoja aukščiausio prioriteto sluoksnį, kuriame yra tas modelis.
 
 **LiteLLM sinchronizavimas** yra pasirenkamas, pagal numatytuosius nustatymus išjungtas. Jo aplinkos kintamieji (žr. [`.env.example`](../../.env.example) ) yra šie:
 
-| Env var                 | Numatytoji | Tikslas                                                                             |
-| ----------------------- | ---------- | ----------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`    | Įgalinti foninį LiteLLM kainų sinchronizavimą.                                      |
-| `PRICING_SYNC_INTERVAL` | `86400`    | Sinchronizavimo intervalas sekundėmis (kasdien).                                    |
-| `PRICING_SYNC_SOURCES`  | `litellm`  | Šaltinio pasirinkimas tik šiam sinchronizavimui; šiuo metu palaikoma tik `litellm`. |
+| Env var                 | Numatytoji | Tikslas                                                                              |
+| ----------------------- | ---------- | ------------------------------------------------------------------------------------ |
+| `PRICING_SYNC_ENABLED`  | `false`    | Įgalinti foninį LiteLLM kainų sinchronizavimą.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`    | Sinchronizavimo intervalas sekundėmis (kasdien).                                     |
+| `PRICING_SYNC_SOURCES`  | `litellm`  | Šaltinio pasirinkimas tik šiam sinchronizavimui; `litellm` ir `freetheai` palaikomi. |
 
 **Models.dev sinchronizavimas** yra atskirtas nuo LiteLLM sinchronizavimo ir pagal numatytuosius nustatymus taip pat yra išjungtas. Įjunkite jį nustatymuose (models.dev sync) arba naudokite šiuos kintamuosius:
 
@@ -96,7 +97,7 @@ Išlaidoms pirmenybė teikiama tiksliui teikėjo nurodytam mokesčiui (`provider
 
 - Sėkmingose `/v1/ocr` užklausose naudojamas priešsrovinis `usage_info.pages_processed`, o ne prašomas puslapių diapazonas arba grąžintų puslapio objektų skaičius. Apytikslis puslapių skaičius × `ocr_cost_per_page` (absoliutus USD/page,** ne** USD/million).
 - Užklausoms su dokumento ar apribojimo langelio anotacijomis reikalingas atskiras `ocr_cost_per_annotated_page` tarifas. Be jo kaina lieka nežinoma; įprastas OCR tarifas tyliai nepakeičiamas.
-- LiteLLM sync susieja savo prieš srovę esantį `annotation_cost_per_page` lauką į `ocr_cost_per_annotated_page`, išsaugodama absoliučią USD/page reikšmę ir tik anotacijų įrašus, įskaitant aiškų nulį. Pateiktas kanoninis laukas turi pirmenybę; nepaisoma netinkamų slapyvardžių verčių. Vartotojų kainodaros nepaisymas išlaiko įprastą prioritetą. Žr. [LiteLLMOCR kainodaros raktus](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- LiteLLM sync susieja savo prieš srovę esantį `annotation_cost_per_page` lauką į `ocr_cost_per_annotated_page`, išsaugodama absoliučią USD/page reikšmę ir tik anotacijų įrašus, įskaitant aiškų nulį. Pateiktas kanoninis laukas turi pirmenybę; nepaisoma netinkamų slapyvardžių verčių. Vartotojo kainodaros nepaisymas išlaiko įprastą prioritetą. Žr. [LiteLLM OCR kainodaros raktus](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
 - OCR naudojimas išsaugo puslapių skaičių, vieneto kainą, apskaičiuotą USD kainą, API raktą ir pasirinktą ryšį. Puslapiai niekada nevaizduojami kaip žetonai. Skambučių žurnaluose yra atsiskaitymo metaduomenys, o ne dokumentas URLs, PDF baitai ar išskirtas tekstas.
 - Sėkmingos `/v1/embeddings` užklausos įrašo vieną naudojimo eilutę kiekvienai fizinei paketai, įskaitant atskiras paketas, užbaigtas per tą pačią milisekundę. Teikėjo nurodyti mokesčiai turi viršenybę prieš simbolinius įvertinimus; kombinuoti įvyniojimai neprideda mokesčio.
 - Naudojimo istorija, išlaidų analizė, provider/account langai, API rakto išlaidų limitai, užklausų išlaidų knyga ir kasdienio naudojimo suvestinės apima šiuos mokesčius. Neprisijungę raktai išsaugo skaitinę apskaitą, neišsaugodami šaltinio teksto.
@@ -107,7 +108,7 @@ Tai tik išankstinė apskaita. Seni OCR/embedding skambučiai, kurie niekada nep
 ### Kalba ir vaizdai
 
 - Sėkmingi `/v1/audio/transcriptions`, `/v1/audio/speech` ir vaizdo generavimo bandymai dalijasi skaitine apskaita. Tiesioginiai ir kombinuoti skambučiai turi skambinančiojo API klavišą ir pasirinktą ryšį; kombinuotasis paketas niekada neprideda antrojo debeto.
-- Tiekėjo pranešta USD laimi katalogo sąmatą, įskaitant aiškų nulinį mokestį. OpenRouterJSON `usage.cost` yra normalizuotas į `cost_usd`. Kitu atveju išmatuoti atpažinimo ženklai naudoja žetonų kainas, transkripcijos sekundės naudoja sekundės kainas, kalbos įvestis naudoja Unicode simbolių skaičių, o vienodos kainos vaizduose naudojamas faktiškai grąžintas skaičius, o ne prašomas `n`.
+- Tiekėjo pranešta USD laimi katalogo sąmatą, įskaitant aiškų nulinį mokestį. OpenRouter JSON `usage.cost` yra normalizuotas į `cost_usd`. Kitu atveju išmatuoti atpažinimo ženklai naudoja žetonų kainas, transkripcijos sekundės naudoja sekundės kainas, kalbos įvestis naudoja Unicode simbolių skaičių, o vienodos kainos vaizduose naudojamas faktiškai grąžintas skaičius, o ne prašomas `n`.
 - Dvejetainis OpenRouter TTS neturi JSON naudojimo turinio. Pasibaigus garsui arba skambintojui atšaukus, OmniRoute užklausa jo generavimo ID** tas pats** sukonfigūruota OpenRouter kilmė. EU užklausa niekada negrįžta į pasaulinę kilmę. Tai ribota, tik skaitoma paieška; sintezė nebandoma pakartotinai apskaitai. Atsiskaitymo įrašai gali būti rodomi pasibaigus garsui: peržvalgos kartojasi fone iki maždaug 52 sekundžių, įskaitant tinklo terminus.
 - Per šią peržiūrą garso atsakas turi `X-OmniRoute-Cost-Status: pending` ir jokio atsako mokesčio antraštės. Galutinis jo mokestis rodomas naudojimo istorijoje, analizėje ir raktų knygoje po suderinimo. Jei metaduomenys nepasiekiami, naudojamas sukonfigūruotas tarifo momentinis vaizdas; kitu atveju kaina lieka nežinoma.
 - Sekundžių, simbolių ir vaizdų skaičiai turi atskirus atsiskaitymo vieneto laukus, niekada netikrų žetonų skaičių. Apskaita išsaugo tik skaičių, o ne kalbos tekstą, nuorašus ar vaizdo baitus. Esamos neįkainoto vaizdo išimtys nesikeičia: tikrai trūkstamas vaizdo tarifas naujai neužrakina riboto rakto, o atsakyme praleidžiama išlaidų antraštė, o ne skelbiama, kad skambutis nemokamas. Kainodaros parduotuvės gedimas vis tiek išsaugo naudojimo įrodymus, kad būtų užtikrintas gedimas.
@@ -116,45 +117,31 @@ Joks istorinis speech/image užtaisas nėra sugalvotas ar užpildytas. Sąskait�
 
 ---
 
-## Valdymo skydelis: puslapis „Išlaidos“
+## Informacijos suvestinė: išlaidų puslapis
 
-Puslapis **Išlaidos** yra adresu `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Pagrindinis jo rodinys yra skirtukas **Išlaidų apžvalga**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-kuris visus duomenis įkelia iš `GET /api/usage/analytics`.
+The** Išlaidos** puslapis gyvena `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Pagrindinis jo vaizdas yra** Kainų apžvalga** skirtuką (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), kuris įkelia viską iš `GET /api/usage/analytics`.
 
-Kas jame rodoma:
+Ką rodo:
 
-- **Išlaidų kortelės** — apskaičiuotos išlaidos per _šiandieną (1d)_, _7d_, _30d_ ir pasirinktą
-  laikotarpį. Laikotarpio parinkiklis: `7d`, `30d`, `90d`, `all`.
-- **Pagrindiniai rodikliai** — laikotarpio užklausos, aktyvūs teikėjai, aktyvūs modeliai, vidutinė
-  vienos užklausos kaina.
-- **Išlaidų naršyklė** — rikiuojama ir filtruojama lentelė, grupuojama pagal **teikėją**, **modelį**,
-  **API raktą**, **paskyrą** arba **paslaugos lygį**, kurioje pateikiama kaina, užklausos, žetonai, vidutinė
-  vienos užklausos kaina ir bendros sumos dalis procentais.
-- **Žetonų naudojimas** — bendras / įvesties / išvesties žetonų skaičius ir įvesties bei išvesties santykis.
-- **Maršruto parinkimo efektyvumas** — atsarginio perjungimo atvejų skaičius, jų dažnis ir prašomo modelio aprėptis.
-- **Mėnesio prognozė** — prognozuoja mėnesio pabaigos išlaidas pagal naujausią dienos vidurkį.
-- **Laikotarpių palyginimas** — procentinis pokytis tarp pirmosios ir antrosios laikotarpio pusės.
-- **Diagramos** — dienos išlaidų tendencija, teikėjų dalys (skritulinė diagrama), populiariausi teikėjai, populiariausi modeliai, išlaidos
-  pagal API raktą, išlaidos pagal paskyrą, savaitinis naudojimo modelis ir aktyvumo šilumos žemėlapis.
-- **Eksportavimas** — esamo laikotarpio duomenų atsisiuntimas **CSV** arba **JSON** formatu (mygtukai pasirodo,
-  kai yra išlaidų duomenų, kurių suma nėra lygi nuliui).
+- **Išleisk plyteles** — apskaičiuotos išlaidos _Šiandien (1 d.)_, _7 d._, _30 d. ir pasirinktame lange. Diapazono parinkiklis: `7d`, `30d`, `90d`, `all`.
+- **Antraštės metrika** — užklausos lange, aktyvūs teikėjai, aktyvūs modeliai, vidutinė kaina už užklausą.
+- **Kaštų tyrinėtojas** — sortable/filterable lentelė, sugrupuota pagal** teikėjas** ,** modelis** ,**API raktas** ,** sąskaitą** , arba** paslaugų lygis** , su kaina, užklausomis, prieigos raktais, vid. cost/request ir bendros dalies procentais.
+- **Žetonų naudojimas** — bendras / įvesties / išvesties žetonus ir įvesties: išvesties santykį.
+- **Maršruto efektyvumas** — atsarginis skaičius, atsarginis rodiklis ir prašomo modelio aprėptis.
+- **Mėnesio prognozė** — iki šiol šio mėnesio išlaidas, pridėjus naujausią kiekvienos mėnesio dienos vidurkį.
+- **Laikotarpių palyginimas** — % pokytis tarp pirmosios ir antrosios lango pusės.
+- **Diagramos** — dienos išlaidų tendencija, teikėjo dalis (pyraga), geriausi tiekėjai, geriausi modeliai, kaina pagal API raktą, kaina pagal paskyrą, savaitės naudojimo modelis ir veiklos šilumos žemėlapis.
+- **Eksportuoti** — atsisiųskite dabartinį langą kaip**CSV** arba**JSON** (mygtukai pasirodo, kai yra duomenų, kurie skiriasi nuo nulio).
 
-Kai nėra įkainoto srauto, eilutėse vietoje `$0` rodoma žyma „Pasenęs / nemokamas“,
-atitinkanti sutaupymų sekimo modelį.
+Kai nėra įkainoto srauto, eilutės pateikiamos kaip etiketė „Senas / nemokama“, o ne `$0`, atspindinčios taupymo stebėjimo modelį.
 
-### Susiję išlaidų polapiai
+### Susijusių išlaidų antriniai puslapiai
 
-Išlaidų srityje taip pat yra šie puslapiai (visi po `/dashboard/costs/`):
+Išlaidų srityje taip pat yra (visi po `/dashboard/costs/`):
 
-- **Kainodara** (`/dashboard/costs/pricing`) — peržiūrėti ir keisti atskirų modelių kainas (atvaizduojamas
-  bendrinamas kainodaros skirtukas).
-- **Biudžetas** (`/dashboard/costs/budget`) — nustatyti išlaidų limitus pagal aprėptį (atvaizduojamas bendrinamas
-  biudžeto skirtukas).
-- **Kvotos dalijimasis** (`/dashboard/costs/quota-share`) — bendrinamų kvotų telkiniai ir jų naudojimo spartos
-  rodiniai.
+- **Kainodara** (`/dashboard/costs/pricing`) — peržiūrėti ir nepaisyti kiekvieno modelio kainų (pateikiamas bendrai naudojamas kainų nustatymas).
+- **Biudžetas** (`/dashboard/costs/budget`) — nustato išlaidų ribas pagal taikymo sritį (pateikia bendrinamo biudžeto skirtuką).
+- **Kvotos dalis** (`/dashboard/costs/quota-share`) — bendros kvotos telkiniai ir degimo greičio rodiniai.
 
 ---
 
@@ -164,14 +151,16 @@ Visa tai reikalauja valdymo autentifikavimo (loopback/JWT, per `requireManagemen
 
 ### Naudojimo ir išlaidų analizė
 
-| Metodas | Galutinis taškas         | Tikslas                                                                                                                                                                |
-| ------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/usage/analytics`   | Visa cost/usage analitika: santrauka, dienos tendencija, pagal provider/model/API key/account/tier. Užklausa: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`   | `/api/usage/utilization` | Teikėjo kvotos panaudojimas laikui bėgant. Užklausa: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                      |
-| `GET`   | `/api/usage/history`     | Neapdorotos naudojimo istorijos eilutės.                                                                                                                               |
-| `GET`   | `/api/usage/call-logs`   | Skambučių žurnalai pagal užklausą (modelis, prieigos raktai, kaina, delsa, būsena).                                                                                    |
-| `GET`   | `/api/usage/quota`       | Teikėjo kvotos būsena.                                                                                                                                                 |
-| `GET`   | `/api/usage/proxy-logs`  | Tarpinio serverio užklausų žurnalai.                                                                                                                                   |
+| Metodas | Galutinis taškas         | Tikslas                                                                                                                                                                               |
+| ------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/usage/analytics`   | Visa cost/usage analitika: santrauka, dienos tendencija, pagal provider/model/API key/account/tier. Užklausa: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`   | `/api/usage/utilization` | Teikėjo kvotos panaudojimas laikui bėgant. Užklausa: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                                     |
+| `GET`   | `/api/usage/history`     | Neapdorotos naudojimo istorijos eilutės.                                                                                                                                              |
+| `GET`   | `/api/usage/call-logs`   | Skambučių žurnalai pagal užklausą (modelis, prieigos raktai, kaina, delsa, būsena).                                                                                                   |
+| `GET`   | `/api/usage/quota`       | Teikėjo kvotos būsena.                                                                                                                                                                |
+| `GET`   | `/api/usage/proxy-logs`  | Tarpinio serverio užklausų žurnalai.                                                                                                                                                  |
+
+`billingType` yra `all` (numatytasis), `api` arba `subscription`, o „Analytics“ puslapyje yra tas pats pasirinkimas. `subscription` apima fiksuoto tarifo planus, žiniatinklio seansus, OAuth prisijungimus ir ClinePass. `api` apima visa kita, įskaitant Cline ir Kilo kodą, kurie išleidžia išankstinio mokėjimo kreditus net jums prisijungus. Suarchyvuotos dienos nepalaiko ryšio, todėl jas klasifikuoja tik teikėjas: srautas iš API rakto Codex skaičiuojamas kaip `api` kol jo diena archyvuojama, o kaip `subscription` po to.
 
 ### Biudžetai
 
@@ -185,16 +174,16 @@ Visa tai reikalauja valdymo autentifikavimo (loopback/JWT, per `requireManagemen
 
 ### Kainodara
 
-| Metodas  | Galutinis taškas        | Tikslas                                                                                                                                                              |
-| -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Sujungta keturių sluoksnių kainodara (vartotojas, models.dev, LiteLLM, numatytieji). `?includeSources=1` grąžina `pricing` + `sourceMap`.                            |
-| `PATCH`  | `/api/pricing`          | Nepaisyti `{ provider: { model: { input, output, cached, … } } }` kainodaros.                                                                                        |
-| `DELETE` | `/api/pricing`          | Pašalinti naudotojo kainų nepaisymą (pasirinktinai aprėpia `?provider=&model=`); sinchronizuoti įkainiai arba įtaisytieji numatytieji nustatymai lieka atsarginiais. |
-| `GET`    | `/api/pricing/defaults` | Rodyti numatytuosius per-1M atsarginius rodiklius.                                                                                                                   |
-| `GET`    | `/api/pricing/models`   | Kaina nustatyta pagal modelį.                                                                                                                                        |
-| `POST`   | `/api/pricing/sync`     | Suaktyvinkite rankinį sinchronizavimą iš išorinių šaltinių (LiteLLM).                                                                                                |
-| `GET`    | `/api/pricing/sync`     | Dabartinė sinchronizavimo būsena.                                                                                                                                    |
-| `DELETE` | `/api/pricing/sync`     | Išvalyti tik su LiteLLM sinchronizuojamą kainodarą (`pricing_synced`); models.dev duomenys yra atskiri.                                                              |
+| Metodas  | Galutinis taškas        | Tikslas                                                                                                                                                                |
+| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | Sujungta penkių sluoksnių kainodara (vartotojas, teikėjo katalogas, models.dev, LiteLLM, numatytieji nustatymai). `?includeSources=1` grąžina `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | Nepaisyti `{ provider: { model: { input, output, cached, … } } }` kainodaros.                                                                                          |
+| `DELETE` | `/api/pricing`          | Pašalinti naudotojo kainų nepaisymus (pasirinktinai aprėpia `?provider=&model=`); sinchronizuoti įkainiai arba įtaisytieji numatytieji nustatymai lieka atsarginiais.  |
+| `GET`    | `/api/pricing/defaults` | Rodyti numatytuosius per-1M atsarginius rodiklius.                                                                                                                     |
+| `GET`    | `/api/pricing/models`   | Kaina nustatyta pagal modelį.                                                                                                                                          |
+| `POST`   | `/api/pricing/sync`     | Suaktyvinkite rankinį sinchronizavimą iš išorinių šaltinių (LiteLLM).                                                                                                  |
+| `GET`    | `/api/pricing/sync`     | Dabartinė sinchronizavimo būsena.                                                                                                                                      |
+| `DELETE` | `/api/pricing/sync`     | Išvalyti tik su LiteLLM sinchronizuojamą kainodarą (`pricing_synced`); models.dev duomenys yra atskiri.                                                                |
 
 ### Kiti su sąnaudomis susiję galutiniai taškai
 
@@ -207,7 +196,7 @@ Visa tai reikalauja valdymo autentifikavimo (loopback/JWT, per `requireManagemen
 
 ## CLI
 
-OmniRouteCLI atskleidžia sąnaudų, naudojimo ir kainodaros komandas (užregistruotas [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+OmniRoute CLI atskleidžia sąnaudų, naudojimo ir kainodaros komandas (užregistruotas [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
@@ -218,27 +207,31 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` ir `--until` paima datą arba UTC laiko žymą, pvz., `2026-06-13T12:00:00Z`. Vien tik data `--until` apima visą dieną, UTC: `--until 2026-06-13` tęsiasi iki birželio 13 d. pabaigos. `/api/usage/analytics` ir `/api/usage/requests-by-provider-date` parametrai `endDate` veikia taip pat.
+
 Stulpeliai: grupė, užklausos, žetonai in/out, kaina (USD) ir % nuo visos. Pabaigoje atspausdinama didžioji sumos eilutė (sustabdoma `--quiet` arba `--output json`).
+
+`--group-by combo` skaito skambučių žurnalą, todėl jis apima tik tas užklausas, kurios buvo sujungtos ir vis dar yra skambučių žurnale.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Įrenginyje, kuriame prisijungiate prie Antigravity CLI paleiskite `omniroute usage agy`. Jis persiunčia [savosios kvotos ataskaitą](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) iš `agy usage`. Tiek `--json`, tiek `--output json` grąžina savąjį JSON atsaką. Ataskaita priklauso paskyrai, prie kurios prisijungta prie to vietinio CLI. Norėdami sužinoti įsigytus kredito likučius, atidarykite savąjį [`/credits` skydelį](https://antigravity.google/docs/cli/commands/credits/). Kredito naudojimas yra pasirenkamas. Įgalinkite [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI nustatymuose, kad būtų galima išleisti kreditus, kai baigsis plano kvota.
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` atitinka `--provider` pagal ID arba slapyvardį ir `--model` pagal modelio ID dalį. `pricing diff` spausdina tik tas kainas, kurias pakeitėte, šalia ankstesnės kainos.
+>
 > `pricing defaults show` skaito `GET /api/pricing/defaults`. Jei norite redaguoti atskirų modelių kainas, naudokite** Kainodara** prietaisų skydelio puslapis arba `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Norėdami sužinoti, kaip tai siejasi su platesniu valdymo skydeliu, žr. [Naudotojo vadovą](./USER_GUIDE.md) ir
 [Funkcijų galeriją](./FEATURES.md).
+
+## Pigesnė išvada PAYG balansas
+
+Teikėjo limitai gali parodyti pigesnės išvados paskyros turimas ir rezervuotas USD sumas.
+
+1. Atidarykite [„Cheaper Inference API Keys“](https://api.cheaperinference.com/dashboard/keys) ir redaguokite esamą raktą, kurį naudoja OmniRoute.
+2. Įgalinti** Skaityti paskyros duomenis** (`account:read`) ir išsaugokite. Laikyti** Paleiskite išvadą** įjungta, jei šis raktas taip pat aptarnauja modelio užklausas.
+3. OmniRoute, atidarykite** Teikėjo kvota → Teikėjo apribojimai** ir atnaujinti** Pigesnė išvada** . Jei teikėjas išdavė pakaitinio rakto reikšmę, prieš atnaujindami atnaujinkite išsaugotą teikėjo ryšį.
+
+Kortelėje naudojama išleidžiama `available_usd`** Yra** ir rodomi visi skrydžio laikotarpiai** Rezervuota** .

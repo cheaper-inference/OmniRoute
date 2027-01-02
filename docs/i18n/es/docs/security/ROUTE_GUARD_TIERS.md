@@ -20,7 +20,7 @@ Estas rutas generan procesos secundarios o ejecutan código de tiempo de ejecuci
 
 **Qué es GHSA-fhh6-4qxv-rpqj (la clase de ataque):** un servidor management/agent expone un punto final que lanza un subproceso (`npm install`, `node`, un navegador, un proxy, `git`, `tar`,…). Si se puede acceder a ese punto final desde — fuera del host porque el operador colocó OmniRoute detrás de un túnel nginx/Cloudflare/Tailscale y se filtró un JWT, o la autenticación se configuró mal — el atacante convierte "llamar a un API" en "ejecutar un comando en el host" (ejecución remota de código). OmniRoute cierra esto aplicando una** verificación del host de loopback incondicionalmente, antes de cualquier verificación de autenticación** , en todas las rutas con capacidad de generación: una ficha filtrada sobre un túnel aún no puede llegar a la zona de generación.
 
-**El conjunto completo LOCAL_ONLY.** La fuente autorizada es `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` en `src/server/authz/routeGuard.ts`; La siguiente tabla refleja el estado actual. La puerta `check-route-guard-membership` enumera cada `route.ts` bajo los prefijos con capacidad de generación y falla CI si alguno no está clasificado como local solamente.
+**El conjunto completo LOCAL_ONLY.** La fuente autorizada es `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` en `src/server/authz/routeGuard.ts`; La siguiente tabla refleja el estado actual. La puerta `check-route-guard-membership` enumera cada `route.ts` bajo los prefijos con capacidad de generación y falla CI si alguno no está clasificado como solo local.
 
 | Prefijo/patrón                                                                                           | Por qué es solo local                                                                                              |
 | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -51,13 +51,13 @@ Estas rutas generan procesos secundarios o ejecutan código de tiempo de ejecuci
 | `/api/oauth/kiro/auto-import`                                                                            | Lee archivos de credenciales Kiro CLI del host                                                                     |
 | `/api/oauth/cliproxy-import`                                                                             | Lee archivos de autenticación CLIProxyAPI del host y los importa como conexiones                                   |
 | `/api/skills/collect/`                                                                                   | Colección de habilidades — detects/installs herramientas locales                                                   |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registro del controlador de habilidades ejecución + — llegar al contenedor sandbox spawn (GHSA-jx89)               |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Registro del controlador de habilidades ejecución + — llegar al contenedor de sandbox spawn (GHSA-jx89)            |
 | `/api/discovery/`                                                                                        | Sondas locales de descubrimiento network/provider                                                                  |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Genera una sesión de navegador + VNC para inicios de sesión interactivos                                           |
 | `/api/acp/agents`                                                                                        | ACP — descubre y genera archivos binarios del agente CLI local                                                     |
 | `/api/resilience/connections`                                                                            | Resiliencia JSON por cuenta (enfriamiento, interruptor, bloqueo). El panel HTML no es solo local.                  |
 | `/api/providers/cursor/agent-availability`                                                               | Instalación del panel-comprobación de empujón — genera `cursor-agent status --format json`                         |
-| `/api/providers/{id}/login` (expresión regular)                                                          | Lanza un Playwright Chromium para el inicio de sesión con cookies web                                              |
+| `/api/providers/{id}/login` (expresión regular)                                                          | Lanza un headful Playwright Chromium para el inicio de sesión con cookies web                                      |
 | `/api/providers/volcengine-plan/connect` (expresión regular)                                             | Inicio de sesión automático phone/SMS basado en sesión + de flujo frontal manual (genera Playwright)               |
 | `/api/providers/{id}/refresh-cursor` (expresión regular)                                                 | Manual Cursor renovación de sesión — empuja `cursor-agent`                                                         |
 | `/api/providers/{id}/chatgpt-web-codex-doctor` (expresión regular)                                       | Diagnostica la instalación local Codex CLI (genera el binario)                                                     |
@@ -131,6 +131,7 @@ Estas rutas son destructivas o irreversibles. Permitirles una instalación "sin 
 | `/api/providers/health-autopilot/actions` | Ejecuta acciones correctivas en piloto automático.                   |
 | `/api/settings/obsidian`                  | Mints créditos WebDAV reutilizables para cualquier raíz de bóveda    |
 | `/api/relay/tokens`                       | Acuña, enumera, edita y revoca tokens de retransmisión               |
+| `/api/cli/tokens`                         | Crea, enumera y revoca tokens de acceso CLI                          |
 | `/api/agent-skills/generate`              | Escribe y elimina carpetas de habilidades en el host.                |
 | `/api/skills/marketplace/install`         | Instala una habilidad global para cada clave                         |
 | `/api/skills/skillssh/install`            | Instala una habilidad global para cada clave                         |
@@ -152,6 +153,16 @@ El nivel anterior solo decide si se requiere _alguna_ credencial. Las rutas que 
 ### El arranque de instalación nueva es — de loopback únicamente por parte de un par real, no `Host`
 
 Sin contraseña de administración configurada (y sin `INITIAL_PASSWORD`), `isAuthRequired()` en `src/shared/utils/apiAuth.ts` mantiene abierto el arranque anónimo** sólo para pares de loopback** . El loopback se decide a partir de las señales de pares confiables, en orden: el par TCP real estampado con token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, lo que ve la política), el propio veredicto `AUTHZ_HEADER_PEER_LOCALITY` de la tubería (lo que ven los controladores de ruta, confiable solo mientras `OMNIROUTE_PEER_STAMP_TOKEN` está configurado) o un par de socket real para llamadores directos. `Host` / `nextUrl.hostname` nunca se consultan, y la escritura de la primera contraseña (`POST /api/settings/require-login`) está bajo la misma restricción en lugar de estar abierta a todos los pares de la red (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmite su propio veredicto `peerContext` explícitamente, por lo que los encabezados de la solicitud ORIGINAL (pre-strip) nunca lo deciden.
+
+### Solicitudes que el servidor se envía a sí mismo.
+
+Una llamada del servidor a una de sus propias rutas de gestión necesita la marca interna, que la propia aplicación añade. Sin la marca, todos los niveles excepto el cliente API cuentan la llamada como remota:
+
+- `scripts/dev/peer-stamp.mjs` reconoce las conexiones que abrió este proceso y marca la solicitud con `OWN_PROCESS_HEADER`, protegida por el mismo token por proceso que `PEER_IP_HEADER`. `peerContext.ts` luego responde "no loopback, no LAN".
+- El código de la aplicación que llama a una de sus propias rutas de administración agrega `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), que es la marca, y mantiene el veredicto local. Nunca lo agregue a una solicitud cuya dirección pueda establecer una persona que llama. El explorador API también lo agrega: su solicitud va a este servidor y lleva la dirección de la persona que llama. La marca es para loopback y las direcciones IP de esta máquina: cuando `OMNIROUTE_BASE_URL` tiene un nombre de host, la llamada cuenta como remota.
+- Una ruta API del cliente que puede iniciar un proceso local dice `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+El mismo punto de entrada elimina los encabezados que solo escribe la canalización authz y responde 400 a una ruta con un segmento `.` o `..`, literal o codificado por porcentaje. Las reescrituras en `next.config.mjs` para `/anthropic`, `/openai`, `/metrics`, `/debug` y `/.env` utilizan un destino fijo.
 
 ### Nivel 3 — MANAGEMENT (predeterminado)
 
@@ -204,12 +215,13 @@ base de datos caducada no se degrade silenciosamente a «denegar».
 
 ## Archivos
 
-| Archivo                                      | Propósito                                |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Constantes y funciones auxiliares        |
-| `src/server/authz/policies/management.ts`    | Lógica de evaluación                     |
-| `tests/unit/authz/routeGuard.test.ts`        | Pruebas unitarias de auxiliares de nivel |
-| `tests/unit/authz/management-policy.test.ts` | Pruebas unitarias de evaluate()          |
+| Archivo                                      | Objetivo                                  |
+| -------------------------------------------- | ----------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Constantes y funciones auxiliares.        |
+| `src/server/authz/policies/management.ts`    | Lógica de evaluación                      |
+| `scripts/dev/peer-stamp.mjs`                 | Sellos de confianza en la entrada.        |
+| `tests/unit/authz/routeGuard.test.ts`        | Pruebas unitarias para ayudantes de nivel |
+| `tests/unit/authz/management-policy.test.ts` | Pruebas unitarias para evaluar()          |
 
 ## Documentar los niveles de seguridad en OpenAPI
 

@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Režim chaosu** (postranní panel) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (relace dashboardu) · `POST /api/skills/collect/chaos` (klíč API)  
-> **Zdroj:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **řídicí panel:**** Režim chaosu** (postranní panel) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (relace řídicího panelu) · `POST /api/skills/collect/chaos` ( klávesa API )** Zdroj:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Režim chaosu odesílá **jeden úkol několika poskytovatelům současně** — každý zúčastněný poskytovatel
-přispívá jednou instancí modelu a všechny odpovědi získáte vedle sebe (nebo zřetězené). Jde o
-rozhraní pro spouštění více modelů, nikoli o strategii směrování: váš běžný provoz
-`/v1/chat/completions` tím není nikdy ovlivněn.
+Chaos Mode posílá** jeden úkol několika poskytovatelům najednou** — každý zúčastněný poskytovatel přispívá jednou modelovou instancí a všechny odpovědi získáte vedle sebe (nebo zřetězené). Jedná se o multimodelový prováděcí povrch, nikoli o směrovací strategii: váš běžný provoz `/v1/chat/completions` to nikdy neovlivní.
 
-**Upřesnění — pod názvem „chaos“ jsou dodávány tři různé věci:**
+**Disambiguation — tři různé věci se dodávají s "chaosem" v názvu:**
 
-| Položka                      | Co to je                                                                                                                                                                                   | Kde je dokumentována                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| **Režim chaosu**             | Zde popsaná stránka dashboardu + API: rozešle jeden úkol mnoha poskytovatelům (paralelně nebo ve spolupráci).                                                                              | Tato příručka                                |
-| `auto/chaos`                 | ID modelu Auto-Combo: paralelní rozeslání, jeden model na poskytovatele, po jednom upstreamovém volání. Nejde o vkládání poruch ([podrobnosti](#autochaos-parallel-fan-out)).              | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Konfigurace kombinace chaosu | Trvale uložená kombinace s `config.chaos.enabled` rozesílá požadavek stejným způsobem (pouze přes API); `judgeModel` pouze vybírá konečnou odpověď, žádné volání pro syntézu se neprovádí. | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Věc                | co to je                                                                                                                                                                               | Kde je zdokumentováno                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Režim chaosu**   | Zde popsaná stránka řídicího panelu + API : rozprostřete jeden úkol mnoha poskytovatelům (paralelním nebo kolaborativním).                                                             | Tento průvodce                               |
+| `auto/chaos`       | ID modelu Auto-Combo: paralelní rozvětvení, jeden model na poskytovatele, každý po jednom upstreamovém volání. Není závada vstřikování ( [podrobnosti](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaos combo config | Trvalé kombo se `config.chaos.enabled` ventilátory stejným způsobem (pouze API); `judgeModel` pouze vybírá konečnou odpověď, žádné volání syntézy.                                     | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: paralelní rozeslání
+## `auto/chaos`: paralelní rozvětvení
 
-`auto/chaos` **není** přepínač pro vkládání poruch ani testování odolnosti. Požadavek s
-`model: "auto/chaos"` na `/v1/chat/completions`:
+`auto/chaos` je** ne** knoflík pro vstřikování chyb nebo pro testování odolnosti. Požadavek `model: "auto/chaos"` na `/v1/chat/completions`:
 
-1. Sestaví panel s **jedním modelem od každého poskytovatele**: prvním kandidátem každého
-   připojeného poskytovatele v pořadí fondu kandidátů, maximálně 5 členů
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, omezeno na 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Sada vah `chaos-mode`
-   pouze nastavuje `weight` každého člena; rozesílání tuto hodnotu nečte.
-2. Odešle stejný požadavek všem členům panelu **paralelně**, takže jeden požadavek
-   stojí jedno upstreamové volání na každého člena panelu
-   (`open-sse/services/autoCombo/chaosEngine.ts`, odesláno z
-   `open-sse/services/combo.ts`).
-3. Při doručení jednotlivých výsledků streamuje jeden stavový řádek na člena panelu: ve výchozím nastavení komentář SSE
-   (`: chaos <index> ok|fail <model>`) a navíc událost `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`), pokud požadavek nastaví
-   `stream_options.include_chaos_parts: true`. Tyto zprávy neobsahují text odpovědi.
-4. Odešle **jednu** odpověď panelu jako konečný blok ve stylu OpenAI: odpověď prvního člena
-   panelu (`auto/chaos` jej nastaví jako `judgeModel`), pokud uspěje, jinak
-   odpověď posledního úspěšného člena. Ostatní odpovědi panelu se nevracejí, takže
-   zaplatíte za N volání a obdržíte jedno dokončení.
+1. Sestaví panel z** jeden model na poskytovatele** : první kandidát každého připojeného poskytovatele, v pořadí kandidátských skupin, až 5 členů (`OMNIROUTE_CHAOS_MAX_PANEL`, omezeno na 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Hmotnostní balíček `chaos-mode` nastavuje pouze `weight` každého člena; fan-out to nečte.
+2. Odešle stejnou žádost všem členům panelu** paralelně** , takže jeden požadavek stojí jedno upstream volání na člena panelu (`open-sse/services/autoCombo/chaosEngine.ts`, odesláno z `open-sse/services/combo.ts`).
+3. Streamuje jeden stavový řádek na člena panelu při jeho přistání: ve výchozím nastavení komentář SSE (`: chaos <index> ok|fail <model>`) plus událost `omni-chaos-part` (`model`, `index`, `ok`, `error`), když požadavek nastaví `stream_options.include_chaos_parts: true`. Tyto nenesou žádný text odpovědi.
+4. Odešle** jeden** odpověď panelu jako poslední část ve stylu OpenAI: první člen panelu (`auto/chaos` to nastaví jako `judgeModel`), když uspěje, jinak poslední úspěšný člen. Odpovědi ostatních panelů se nevracejí, takže platíte za N hovorů a obdržíte jedno dokončení.
 
 ## Nastavení
 

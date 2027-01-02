@@ -29,37 +29,29 @@ OmniRoute は **Notion** ワークスペースを**コンテキストソース**
   `NotionTimeoutError`。
 - エラーを公開する前にスタックトレースのような断片を除去する**メッセージのサニタイズ**。
 
-## セットアップ
+## 設定
 
-Notion トークン用の**環境変数はありません**。トークンは
-`src/lib/db/notion.ts` を介して SQLite の `key_value` テーブル（名前空間 `notion`、キー `integration_token`）に
-保存されます。Endpoint ダッシュボードの **Context Sources** タブ
-（`ObsidianSourceCard` と同階層の `NotionSourceCard`）、または設定 REST API から構成してください。
+がある**環境変数がありません**Notionトークン—の場合、 `src/lib/db/notion.ts`を介してSQLite `key_value`テーブル (ネームスペース`notion`、キー`integration_token`) に保存されます。から設定します。**コンテキストソース**エンドポイント ダッシュボードのタブ (`ObsidianSourceCard`の兄弟`NotionSourceCard`)、または設定REST APIを使用します。
 
 > [!NOTE]
-> このトークンは **Notion の内部インテグレーショントークン**です。
-> <https://www.notion.com/my-integrations> でインテグレーションを作成してから、OmniRoute にアクセスさせる
-> ページやデータベースをそのインテグレーションと共有してください（Notion の権限モデルはワークスペース全体ではなく、
-> 共有に基づいています）。
+> トークンは、**Notion内部統合トークン**。 <https://www.notion.com/my-integrations>で統合を作成し、その統合でOmniRouteアクセスできるようにするpages/databasesを共有します (Notionの権限モデルは共有ベースであり、ワークスペース全体ではありません)。
 
-### REST 経由での設定
+### REST経由で設定する
 
 ```bash
-# インテグレーショントークンを保存して検証する（POST はテスト検索を実行して検証）
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# 接続ステータスを確認する
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# 切断する（保存済みトークンを消去）
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-3 つのメソッドはすべて、ダッシュボード認証（`isAuthenticated`）を必要とします。`POST` では、
-OmniRoute がトークンを保存し、直ちに結果 1 件のテスト検索を実行します。Notion が
-エラーオブジェクトを返した場合、トークンは消去され、呼び出しは `400` で失敗します。
+3 つの方法はすべて、ダッシュボード認証 (`isAuthenticated`) が必要です。 `POST`では、 OmniRoute最初に新しいトークンを使用して 1 結果のテスト検索を実行します。 Notion拒否するか、接続できない場合、呼び出しは`400`で失敗し、すでに保存されているトークンはそのまま残ります。その後、保存されたトークンが有効なトークンに置き換えられます。保存できない場合、呼び出しは`500`で失敗します。
 
 ## MCPツール (6)
 

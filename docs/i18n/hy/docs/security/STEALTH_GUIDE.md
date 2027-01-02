@@ -238,51 +238,51 @@ interface CliFingerprint {
 
 ---
 
-## MITM պրոքսի (Antigravity, Linux/macOS/Windows)
+## MITM վստահված անձ (Antigravity, Linux/macOS/Windows)
 
-Այն CLI-ների համար, որոնց երկուական ֆայլերը հնարավոր չէ վերահղել `OPENAI_BASE_URL`-ի միջոցով, OmniRoute-ը գործարկում է տեղային TLS-ն ավարտող պրոքսի։ Վերջնակետերը գտնվում են `src/app/api/cli-tools/antigravity-mitm/`-ի ներքո։
+CLIs համար, որոնց երկուականները չեն կարող վերահղվել `OPENAI_BASE_URL` միջոցով, OmniRoute գործարկում է տեղական TLS-վերջատող վստահված սերվեր: Վերջնակետերը ապրում են `src/app/api/cli-tools/antigravity-mitm/` ներքո:
 
-| Մեթոդ  | Վերջնակետ                               | Նպատակ                                                   |
-| ------ | --------------------------------------- | -------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Կարգավիճակ՝ running, pid, dnsConfigured, certExists      |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Գործարկել MITM-ը (պահանջում է `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Կանգնեցնել MITM-ը                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Թվարկել մոդելների այլանունները                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Պահպանել գործիքի մոդելների այլանունները                  |
+| Մեթոդ  | Վերջնակետ                               | Նպատակը                                            |
+| ------ | --------------------------------------- | -------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Status — running, pid, dnsConfigured, certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Սկսել MITM (պահանջում է `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                          |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Ցուցակեք մոդելների անունները                       |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Պահպանեք մոդելների անունները գործիքի համար         |
 
-Ընդհատվող նպատակային հոսթ՝ **`daily-cloudcode-pa.googleapis.com`** (Antigravity-ի վերին հոսքի ծառայությունը)։
+Թիրախային ընդհատված հյուրընկալող.**`daily-cloudcode-pa.googleapis.com`** (Antigravity's upstream).
 
-### Գործարկման հաջորդականություն (`src/mitm/manager.ts::startMitm`)
+### Մեկնարկի հաջորդականությունը (`src/mitm/manager.ts::startMitm`)
 
-1. Ստեղծել ինքնաստորագրված վկայագիր `selfsigned`-ի միջոցով (RSA-2048, SHA-256, 1 տարի) — `cert/generate.ts`
-2. Տեղադրել վկայագիրը համակարգի վստահության պահոցում — `cert/install.ts`
-3. Ավելացնել hosts գրառում՝ `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Գործարկել `src/mitm/server.cjs`-ը՝ `ROUTER_API_KEY` + `MITM_LOCAL_PORT`-ով (լռելյայն՝ `443`)
-5. Պահպանել PID-ը `<DATA_DIR>/mitm/.mitm.pid`-ում
+1. Ստեղծեք ինքնաստորագրված վկայագիր `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` ի միջոցով
+2. Տեղադրեք վկայականը համակարգի վստահության խանութում — `cert/install.ts`
+3. Ավելացնել տանտերերի մուտքը `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Ձվադրիր `src/mitm/server.cjs` `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (միշտ `443`)
+5. Պնդել PID to `<DATA_DIR>/mitm/.mitm.pid`
 
-### Linux-ի վստահության պահոցի դինամիկ հայտնաբերում — `cert/install.ts`
+### Linux դինամիկ վստահության-խանութի հայտնաբերում — `cert/install.ts`
 
-`getLinuxCertConfig()`-ը հերթով ստուգում է առաջնահերթությունների ցանկը և ընտրում առաջին գոյություն ունեցող գրացուցակը։
+`getLinuxCertConfig()` անցնում է առաջնահերթությունների ցանկով և ընտրում առաջին գոյություն ունեցող գրացուցակը.
 
-| Դիստրիբուտիվների ընտանիք | Գրացուցակ                                   | Թարմացման հրաման         |
+| Դիստրո ընտանիք           | տեղեկատու                                   | Թարմացնել հրամանը        |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Վկայագրի ֆայլի անուն՝ `omniroute-mitm.crt`։ Մատնահետքի համընկնումը կատարվում է `getCertFingerprint()`-ի միջոցով (DER-ի SHA-1)։
+Վկայական ֆայլի անունը՝ `omniroute-mitm.crt`. Մատնահետքի համընկնում `getCertFingerprint()` միջոցով (SHA-1 of DER):
 
-Բացի այդ, երբ հասանելի է `certutil`-ը, `updateNssDatabases()`-ը վկայագիրը տեղադրում է յուրաքանչյուր օգտատիրոջ NSS տվյալների բազաներում՝ `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, Firefox-ի բոլոր պրոֆիլներում (ներառյալ snap-ը), **`OmniRoute MITM Root CA`** մականվամբ։
+Բացի այդ, `updateNssDatabases()` տեղադրվում է յուրաքանչյուր օգտատիրոջ մեջ NSS DBs երբ `certutil` հասանելի է՝ `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, Firefox-ի բոլոր պրոֆիլները (ներառյալ snap-ը), մականունով:**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** բարձրացված արտոնություններով PowerShell → `certutil -addstore Root`
+- **Windows:** բարձրացված PowerShell → `certutil -addstore Root`
 
-### Նույնականացում
+### Հաստատություն
 
-Բոլոր MITM վերջնակետերը պահանջում են կառավարման նույնականացում (`requireCliToolsAuth`)։ sudo գաղտնաբառը քեշավորվում է մոդուլի տիրույթում (երբեք ոչ `globalThis`-ում) և մաքրվում է `stopMitm()`-ի ժամանակ։
+Բոլոր MITM վերջնակետերը պահանջում են կառավարման auth (`requireCliToolsAuth`): Sudo գաղտնաբառը պահվում է մոդուլի շրջանակում (երբեք `globalThis`) և մաքրվում է `stopMitm()` ում:
 
 ---
 

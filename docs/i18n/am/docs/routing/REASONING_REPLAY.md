@@ -40,7 +40,7 @@ Turn N+1 (client sends follow-up):
 
 የመሳሪያ ጥሪ ግቤቶች በ `buildToolCallCacheKey()` ስር ይቀመጣሉ ፣ የጥያቄው ወሰን ፣ አቅራቢው እና ሞዴል ፣ እና የመሳሪያ ጥሪ መታወቂያው ፣ ስለዚህ ተመሳሳይ መታወቂያ በሌላ API ቁልፍ ፣ ክፍለ ጊዜ ወይም ኢላማ ጥቅም ላይ የዋለ መታወቂያ ግቤቱን አይመርጥም ወይም አይተካም። ስፋቱ የሚመጣው ከ `buildReasoningCacheScope()`: የ API ቁልፍ መታወቂያ እና ጥያቄው አንድ ሲኖረው የክፍለ-ጊዜው ቁልፍ ነው። ስለዚህ የ `tool_call_id` አምድ እና ዳሽቦርዱ ለእነዚያ ግቤቶች ይህን መፈጨት ያሳያሉ። ሁለቱንም ያንሱ እና እንደገና ያጫውቱ የተጠየቀውን provider/model ማንነት ይጠቀማሉ፣ የህይወት ኡደት ተለዋጭ ስሞች ወይም የጥረት-ተለዋዋጭ መደበኛነት ወደላይ ያለውን ሞዴል ከመቀየሩ በፊት ሁለቱም ወገኖች አንድ አይነት ግቤት ቁልፍ እና ያረጋግጡ።
 
-ግልጽ (የመሳሪያ-ጥሪ ያልሆኑ) ረዳት መታጠፊያዎች በተለያየ መንገድ ተቆልፈዋል `buildAssistantMessageCacheKey()` የክፍለ ጊዜውን ወሰን፣ አቅራቢውን እና ሞዴሉን እንዲሁም መደበኛውን የOpenAI-ቅርጸት ግልባጭ እስከዚያው ተራ ድረስ ያዋህዳል፣ ምክንያቱም DeepSeek አንድ ጊዜ `tools` ከተገኘ _ሁሉንም_ የቀደመ ተራ ምክንያት ይፈልጋል። ለምላሾች-ኤፒአይ ኢላማዎች (ለምሳሌ `opencode-go/deepseek-v4-flash`፣ ወደ `/responses` ተዘዋውሯል) ወደ ላይ ያለው አካል `input` እንጂ `messages` አይደለም፣ስለዚህ `translateRequest()` (`open-sse/translator/index.ts`) የምሰሶውን ግልባጭ በመልሶ መደወያ አማራጭ በኩል ሪፖርት ያደርጋል እና የተያዙ ቦታዎች ያንኑ ግልባጭ ያዋህዳሉ። የምላሾች ድጋሚ ማጫወት ይለፍ በ OpenAI ምሰሶ ላይ ለእያንዳንዱ የምንጭ ቅርጸት ይሰራል፣ስለዚህ Anthropic መልእክቶች ደንበኞች (Claude → OpenAI → ምላሾች) እንደገና ይጫወታሉ።
+ግልጽ (የመሳሪያ-ጥሪ ያልሆኑ) ረዳት መታጠፊያዎች በተለያየ መንገድ ተቆልፈዋል `buildAssistantMessageCacheKey()` የክፍለ ጊዜውን ወሰን፣ አቅራቢውን እና ሞዴሉን እንዲሁም መደበኛውን የOpenAI-ቅርጸት ግልባጭ እስከዚያው ተራ ድረስ ያዋህዳል፣ ምክንያቱም DeepSeek አንድ ጊዜ `tools` ከተገኘ _ሁሉንም_ የቀደመ ተራ ምክንያት ይፈልጋል። ለምላሾች-ኤፒአይ ኢላማዎች (ለምሳሌ `opencode-go/deepseek-v4-flash`፣ ወደ `/responses` ተዘዋውሯል) ወደ ላይ ያለው አካል `input` እንጂ `messages` አይደለም፣ስለዚህ `translateRequest()` (`open-sse/translator/index.ts`) የምሰሶውን ግልባጭ በመልሶ መደወያ አማራጭ በኩል ሪፖርት ያደርጋል እና የተያዙ ቦታዎች ያንኑ ግልባጭ ያዋህዳሉ። የምላሾች መልሶ ማጫወት ማለፊያ በእያንዳንዱ የምንጭ ቅርጸት በ OpenAI pivot ላይ ይሰራል፣ ስለዚህ Anthropic Messages ደንበኞች (Claude → OpenAI → ምላሾች) እንደገና ይጫወታሉ።
 
 ## ማከማቻ — ድብልቅ ማህደረ ትውስታ + SQLite
 
@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking፣ `-nothink` ልዩነቶች ሳይካተቱ ይቆያሉ)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -157,11 +158,12 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 ## ተግባራዊ ማስታወሻዎች
 
 - **ማጽዳት፡** `cleanupReasoningCache()` ጊዜው ያለፈባቸው የማህደረ ትውስታ ምዝግቦችን ያጸዳል እና `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` ያስኬዳል። የጤና አጠባበቅ ሰራተኞች ይህንን በየጊዜው ይደውላሉ.
-- **የብልሽት መልሶ ማግኛ፡** ከዳግም ማስጀመር በኋላ ማህደረ ትውስታ ባዶ ነው ነገር ግን DB አሁንም ያላለፉትን ግቤቶች ይዟል። ለተሰጠው `tool_call_id` የመጀመሪያው ፍለጋ DB መምታት ነው; ቀጣይ ፍለጋዎች የማስታወስ ችሎታዎች ናቸው።
+- **የብልሽት መልሶ ማግኛ፡** ከዳግም ማስጀመር በኋላ ማህደረ ትውስታ ባዶ ነው ነገር ግን DB አሁንም ያላለፉትን ግቤቶች ይይዛል። ለተሰጠው `tool_call_id` የመጀመሪያው ፍለጋ DB መምታት ነው; ቀጣይ ፍለጋዎች የማስታወስ ችሎታዎች ናቸው።
 - **የማሻሻያ ማስታወሻ፡-** provider/model የስም ቦታ ለውጥ የቀደመውን መፍጨት ከመጠቀማቸው በፊት ግቤቶች ጸንተዋል እና ከአሁን በኋላ አይዛመዱም ። 2 ሰአት TTL ጊዜያቸው እስኪያልፍ ድረስ እና ከዚያም እስኪፀዱ ድረስ በ SQLite ውስጥ ይቆያሉ።
-- **ምንም ምክንያት የለም፣ መሸጎጫ የለም፡** `cacheReasoningFromAssistantMessage` የረዳት መልዕክቱ `reasoning_content` / `reasoning` መስክ ከሌለው `0` ይመልሳል፣ ስለዚህ የማያስቡ ምላሾች ምንም ዋጋ አያስከፍሉም።
-- **መፃፍም ተዘግቷል፡-** ሁለቱም የጥሪ ጣቢያዎች በ `chatCore.ts` (የማይለቀቁ እና ዥረት መልቀቅ) ወደ `cacheReasoningFromAssistantMessage()` ይደውሉ `requiresReasoningReplay(provider, model)` `true` — ሲሆን ተመሳሳይ የተነበበ የጎን ቼኮችን ይተነብያል። የድጋሚ አጫውት አቅራቢን ፈጽሞ የማይነኩ ጭነቶች ለጽሑፍ፣ ለኢንዴክስ ማሻሻያ እና ለ try/catch ለእያንዳንዱ ምክንያታዊ-አማካይ ምላሽ መክፈል ያቆማሉ።
-- **ጥብቅ ያልሆኑ አቅራቢዎች፡-** `requiresReasoningReplay` `false` ሲሆን የዒላማው ቅርጸት OpenAI ሲሆን ተርጓሚው ነው።** ጭረቶች** ከወጪ መልዕክቶች ማንኛውም `reasoning_content` መስክ — OpenAI የውይይት ማጠናቀቅ አይቀበለውም።
+- **ምንም ምክንያት የለም፣ መሸጎጫ የለም፡** `cacheReasoningFromAssistantMessage` የረዳት መልእክቱ `reasoning_content` / `reasoning` መስክ ከሌለው `0` ይመልሳል፣ ስለዚህ የማያስቡ ምላሾች ምንም ዋጋ አያስከፍሉም።
+- **መፃፍም ተዘግቷል፡-** ሁለቱም የጥሪ ጣቢያዎች በ `chatCore.ts` (በዥረት የማይለቀቁ እና በዥረት መልቀቅ) ወደ `cacheReasoningFromAssistantMessage()` ይደውሉ `requiresReasoningReplay(provider, model)` `true` — ሲሆን ተመሳሳይ የጎን ፍተሻዎችን ይተነብያል። የድጋሚ ማጫወቻ አቅራቢን በጭራሽ የማይነኩ ጭነቶች ለጽሑፍ ፣ ለኢንዴክስ ማሻሻያ እና ለ try/catch ለእያንዳንዱ ምክንያታዊ-አማካይ ምላሽ መክፈል ያቆማሉ።
+- **ጥብቅ ያልሆኑ አቅራቢዎች፡-** `requiresReasoningReplay` `false` ሲሆን የዒላማው ቅርጸት OpenAI ሲሆን ተርጓሚው ነው።** ጭረቶች** ከወጪ መልዕክቶች ማንኛውም `reasoning_content` መስክ — OpenAI Chat Completions አይቀበለውም።
+- **Qwen4 ዕድለኛ ጥበቃ፡** የQwen4 `preserve_thinking` ነባሪ በርቷል፣ እና NVIDIA/Inferway በክትትል መሣሪያ መታጠፊያዎች ላይ የተመለሰውን `reasoning_content` መቀበል። እነዚህ ሞዴሎች በOpenAI-format መሣሪያ ታሪክ ላይ እውነተኛ client/translated ወይም የተያዙ ምክንያቶችን ያስቀምጣሉ እና የተሸጎጠ አስተሳሰብን በክላውድ-ዒላማ መሣሪያ ታሪክ ላይ እንደገና ይጫወታሉ፣ `-nothink` ተለዋጮች ሳይካተቱ ይቆያሉ እና ጥብቅ ያልሆኑ አስተናጋጆች በሁለቱም የዒላማ ቅርጸቶች መሸጎጫ ውስጥ ምንም ሰው ሰራሽ ቦታ ያዥ አያገኙም።
 
 ## ሙሴ ግልጽ ያልሆነ-ምክንያታዊ ባለቤትነት
 

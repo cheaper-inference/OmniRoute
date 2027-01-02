@@ -268,13 +268,13 @@ najhoršom možnom momente.
 
 ## Zdroje (osvedčené postupy v odvetví)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code“ — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Priebežné zlepšovanie kódu pomocou mechanizmu ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Osvedčené postupy mutačného testovania (Stryker) — https://stryker-mutator.io
-- Pokrytie ako antivzor (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 pre aplikácie využívajúce LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Testovanie kontraktov (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model zrelosti (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube „Vyčistite podľa kódu“ — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kvalitné račne (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Neustále zlepšovanie kódu pomocou Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Stav DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Osvedčené postupy testovania mutácií (Stryker) — <https://stryker-mutator.io>
+- Pokrytie ako anti-vzor (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 pre aplikácie LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Zmluvné testovanie (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

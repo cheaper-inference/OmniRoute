@@ -28,14 +28,14 @@ Need kaks profiili on **horisontaalse skaleerimise valikud juurutustele, mis jõ
 **Millal sisse lülitada:**
 
 - > 1M manustamist juurutuse kohta (sqlite-vec hakkab mastaabis aeglustuma).
-- Mitme koopia juurutus, mis vajab `omniroute-1/2/3` jagatud vektorolekut.
+- Mitme koopia juurutus, mis vajab jagatud vektorolekut kogu `omniroute-1/2/3` vahel.
 - Teil on juba väline Qdrant klaster (Qdrant Cloud, kohapealne).
 
 **Mida see lisab:**
 
 | Teenindus | Pilt                    | Sadamad     | Märkmed                                         |
 | --------- | ----------------------- | ----------- | ----------------------------------------------- |
-| `qdrant`  | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; püsiv maht `omniroute_qdrant_data` |
+| `qdrant`  | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeks; püsiv maht `omniroute-qdrant-data` |
 
 **Aktiveerimine:** keerake `qdrantEnabled = true` menüüs Seaded UI** või** määra `QDRANT_HOST=qdrant` env. Vt [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) prioriteetsuse reeglite kohta (vaikeseadete tabel → env var → ).
 

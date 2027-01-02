@@ -51,7 +51,7 @@
 
 مواردی از رفتار توهین آمیز، آزاردهنده یا غیرقابل قبول ممکن است با باز کردن یک مشاوره امنیتی خصوصی به رهبران جامعه که مسئول اجرای آن هستند گزارش شود.
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-یا از طریق ایمیل به نگهدارنده در diegosouza.pw@outlook.com. برای حوادث حساس امنیتی، [`SECURITY.md`](SECURITY.md) ببینید. همه شکایات به سرعت و منصفانه بررسی و بررسی خواهند شد.
+یا از طریق ایمیل به نگهدارنده در <diegosouza.pw@outlook.com>. برای حوادث حساس به امنیت، به [`SECURITY.md`](SECURITY.md) مراجعه کنید. همه شکایات به سرعت و منصفانه بررسی و بررسی خواهند شد.
 
 همه رهبران جامعه موظف به رعایت حریم خصوصی و امنیت گزارشگر هر حادثه هستند.
 
@@ -83,17 +83,15 @@
 
 **پیامد**: محرومیت دائمی از هرگونه تعامل عمومی در جامعه.
 
-## Attribution
+## انتساب
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+این کد رفتار از [Contributor Covenant][homepage] اقتباس شده است، نسخه 2.1، موجود در
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+دستورالعملهای تأثیر جامعه از [نردبان اجرای کد رفتار موزیلا](https://github.com/mozilla/diversity) الهام گرفته شده است.
 
-[homepage]: https://www.contributor-covenant.org
+[صفحه اصلی]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+برای پاسخ به سؤالات رایج در مورد این آیین نامه رفتار، به FAQ در مراجعه کنید
+<https://www.contributor-covenant.org/faq>. ترجمه ها در دسترس هستند
+<https://www.contributor-covenant.org/translations>.

@@ -14,31 +14,22 @@ Nke a na-enye obere iwu CLI (`omniroute status`, `omniroute providers`, wdg.)
 ohere ịkpọ endpoint njikwa na-achọghị ka onye ọrụ nye JWT ma ọ bụ
 okwuntughe mgbe ọ bụla a kpọrọ iwu.
 
-## Otu o si arụ ọrụ
+## Ka o si arụ ọrụ
 
-1. `getMachineTokenSync()` na-agụ ID ngwaike nke igwe site na `node-machine-id`
-   (ọ bụrụ na nke a daa, ọ na-eji eriri efu, nke na-eme ka nkwenye njirimara CLI kwụsị ịrụ ọrụ).
-2. Ọ na-agbakọ `HMAC-SHA256(machine_id, salt)` ma weghachite hex digest zuru ezu
-   nwere mkpụrụedemede 64 — token a na-agbanwe agbanweghị, nke a na-apụghị iweghachi azụ ma jikọta ya na igwe a.
-3. CLI na-eziga token ahụ dị ka `x-omniroute-cli-token` naanị mgbe ebe
-   njedebe a chọpụtara bụ URL loopback akọwapụtara kpọmkwem (`localhost`, `127.0.0.0/8`, ma ọ bụ
-   loopback IPv6). Arịrịọ ndị bu token ahụ na-eji `redirect: error`, ka ntụgharị
-   mpaghara ghara ibuga ya na origin ọzọ. Context ndị dị anya na-eji token
-   nnweta nwere oke kama. Ọ bụrụ na enweghị ike ịmepụta token ahụ, CLI na-ahapụ nkụnye isi ahụ,
-   `omniroute doctor` na-akọkwa ọdịda ahụ kama ile token efu anya dị ka nke ziri ezi.
-4. Sava ahụ (`src/server/authz/policies/management.ts`) na-eji otu salt ahụ gbakọọ
-   token a tụrụ anya ya ọzọ ma jiri `timingSafeEqual` tụnyere ha iji
-   gbochie iwepụta token dabere na oge.
+1. `getMachineTokenSync()` na-agụ igwe ngwaike ID site na `node-machine-id` (dabere azụ na eriri efu na ọdịda, gbanyụọ CLI auth).
+2. Ọ na-agbakọ `HMAC-SHA256(machine_id, salt)` wee weghachite — 64-char hex digest zuru ezu ihe nrịbama na-enweghị ike ịtụgharị na igwe a.
+3. CLI na-eziga akara dị ka `x-omniroute-cli-token` naanị na ihe nkesa nke igwe a: loopback URL (`localhost`, `127.0.0.0/8`, ma ọ bụ loopback IPv6) na ọdụ ụgbọ mmiri nke ihe nkesa ahụ. Ndị ahụ bụ ọdụ ụgbọ mmiri dị na `PORT` (20128 mgbe edoghị ya), `DASHBOARD_PORT` na `API_PORT`, na ndị nkesa na-agba ọsọ dere na `<DATA_DIR>/server/.ports/`. Mmemme ọzọ nwere ike ịza na ọdụ ụgbọ mmiri ọ bụla ọzọ, yabụ jiri igodo API ma ọ bụ okirikiri ebe ahụ. Ihe akara ị debere na `OMNIROUTE_CLI_TOKEN` na-aga na loopback URL ọ bụla. Arịrịọ na-ebu akara na-eji `redirect: error`, yabụ ntụgharị mpaghara enweghị ike ibuga ya na mmalite ọzọ. Ihe ndị dịpụrụ adịpụ na-eji akara ohere obosara kama. Ọ bụrụ na enweghị mwepu, CLI na-ahapụ nkụnye eji isi mee ma `omniroute doctor` na-akọ ọdịda kama ilele akara efu ka ọ dị irè.
+4. Ihe nkesa (`src/server/authz/policies/management.ts`) na-eji otu nnu na-atụgharị akara ngosi a tụrụ anya ya ma jiri ya tụnyere `timingSafeEqual` iji gbochie mmịpụta dabere na oge.
 
 ## Njirimara nchekwa
 
-| Njirimara                             | Nkọwa                                                                                                                                                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Naanị loopback**                    | A na-anabata ya naanị mgbe akara ọnọdụ peer mpaghara nke sava tụkwasịrị obi (nke e si na adreesị ezigbo TCP peer nweta) gosiri loopback. A naghị atụkwasị nkụnye isi `Host` nke klayịntị na-achịkwa obi maka ịchọpụta ọnọdụ mpaghara. |
-| **Ntụnyere nwere oge na-agbanweghi**  | `crypto.timingSafeEqual` na-egbochi mwakpo dabere na oge.                                                                                                                                                                             |
-| **A pụghị iweghachi ya azụ**          | Enweghị ike iji mmepụta HMAC nwetaghachi machine-id.                                                                                                                                                                                  |
-| **Enweghị ụzọ ịgafe nchedo `always`** | A na-enyocha `isAlwaysProtectedPath()` tupu nyocha token CLI. `/api/shutdown` na `/api/settings/database` na-achọ JWT mgbe niile.                                                                                                     |
-| **A pụghị ibupụ ya**                  | A naghị ede token ahụ na diski ma ọ bụ tinye ya na ndekọ.                                                                                                                                                                             |
+| Ngwongwo                       | Nkọwa                                                                                                                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-naanị**             | Anabata naanị mgbe stampụ mpaghara ndị ọgbọ ntụkwasị obi nke ihe nkesa (nke sitere na ezigbo adreesị ndị ọgbọ TCP ) kwuru loopback. Agaghị atụkwasị isi okwu `Host` nke onye ahịa na-achịkwa maka mpaghara. |
+| **atụnyere oge mgbe niile**    | `crypto.timingSafeEqual` na-egbochi mwakpo oge.                                                                                                                                                             |
+| **Enweghị ike ịtụgharị**       | mmepụta HMAC enweghị ike iweghachite igwe-id.                                                                                                                                                               |
+| **Na `always` -protected ụzọ** | Nabata, dị ka ọ dị na ụzọ njikwa ndị ọzọ: a na-enyocha token tupu `isAlwaysProtectedPath()`, nke na-eme ka ụzọ ndị a kpọchie naanị mgbe nbanye nwere nkwarụ.                                                |
+| **Enweghị mbupu**              | Agaghị ede akara na diski ma ọ bụ banye.                                                                                                                                                                    |
 
 ## Salt ndabara (nke a na-ahọrọ na-enweghị usoro n’oge nrụnye ọ bụla)
 
@@ -81,14 +72,16 @@ n'otu igwe ahụ nwekwara ike ịgbakọ otu token ahụ.
 
 ## Faịlụ
 
-| Faịlụ                                     | Ebumnuche                                       |
-| ----------------------------------------- | ----------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Iwepụta token (`getMachineTokenSync`)           |
-| `bin/cli/utils/cliToken.mjs`              | Oyiri nke otu usoro iwepụta ahụ n'akụkụ CLI     |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt enweghị usoro echekwara maka nrụnye ọ bụla |
-| `src/server/authz/headers.ts`             | Konstan `CLI_TOKEN_HEADER`                      |
-| `src/server/authz/policies/management.ts` | Nnyocha n'akụkụ sava                            |
-| `src/server/authz/routeGuard.ts`          | Nnyocha host loopback (`isLoopbackHost`)        |
+| Faịlụ                                     | Ebumnuche                                    |
+| ----------------------------------------- | -------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Mwepụta akara (`getMachineTokenSync`)        |
+| `bin/cli/utils/cliToken.mjs`              | CLI-n'akụkụ mirror nke otu ewepụtara         |
+| `<DATA_DIR>/cli-token-salt.json`          | Nnu na-aga n'ihu na-enweghị usoro kwa ntinye |
+| `<DATA_DIR>/server/.ports/`               | Pid na ọdụ ụgbọ mmiri nke sava na-agba ọsọ   |
+| `src/lib/runtime/serverPortsFile.ts`      | Na-ede faịlụ na `server/.ports/`             |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` mgbe niile                |
+| `src/server/authz/policies/management.ts` | Nkwenye n'akụkụ nkesa                        |
+| `src/server/authz/routeGuard.ts`          | Nlele nnabata loopback (`isLoopbackHost`)    |
 
 ## Hụkwa
 

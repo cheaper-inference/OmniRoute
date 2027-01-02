@@ -405,24 +405,26 @@ Bežné preklady:
 
 ---
 
-## Server MCP
+## server MCP
 
-`open-sse/mcp-server/` implementuje server protokolu **Model Context Protocol**:
+`open-sse/mcp-server/` implementuje** Kontextový protokol modelu** server:
 
-- **110 nástrojov** (správa poskytovateľov, kombinácie, pamäť, vyrovnávacia pamäť, kompresia, proxy, zručnosti, gamifikácia, pluginy, Notion, Obsidian, lokálny korpus)
-- **3 transporty**: stdio, SSE, Streamable HTTP
-- **33 rozsahov** na jemne odstupňovanú autorizáciu
+- **Nástroje** (správa poskytovateľa, kombá, pamäť, vyrovnávacia pamäť, kompresia, proxy, zručnosti, gamifikácia, pluginy, Notion, Obsidian, lokálny korpus)
+- **3 transporty** : stdio, SSE, Streamovateľné HTTP
+- **Rozsahy** pre jemnozrnnú autorizáciu
 
-### Registrácia nástrojov
+[MCP-SERVER.md](MCP-SERVER.md) má aktuálny počet nástrojov.
 
-Nástroje sú registrované ako samostatné súbory v `open-sse/mcp-server/tools/`, pričom každý exportuje názov, schému, obslužnú funkciu a rozsah:
+### Registrácia nástroja
+
+Nástroje sú registrované ako samostatné súbory v `open-sse/mcp-server/tools/`, pričom každý exportuje názov, schému, obslužný program a rozsah:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Získať snímku stavu systému",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,16 +433,16 @@ export default {
 };
 ```
 
-### Transporty
+### Prepravy
 
 ```ts
-// stdio (použitie v CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streamovanie založené na HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamovateľné HTTP (moderné MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
@@ -450,7 +452,7 @@ Každé volanie nástroja prechádza kontrolami rozsahu (`open-sse/mcp-server/au
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Nedostatočný rozsah");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ Ten spracováva:
 
 `open-sse/config/` obsahuje konfiguračnú vrstvu:
 
-| Súbor                         | Účel                                                |
-| ----------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`         | Register modelu chatu cez katalóg poskytovateľa 590 |
-| `providerModels.ts`           | Aliasy modelov, mapovanie formátov                  |
-| `constants.ts`                | Časové limity, limity, stavové kódy                 |
-| `defaultThinkingSignature.ts` | Predvolený podpis myslenia Claude                   |
-| `modelStrip.ts` (v službách)  | Odizolovanie polí podľa poskytovateľa               |
+| Súbor                         | Účel                                                 |
+| ----------------------------- | ---------------------------------------------------- |
+| `providerRegistry.ts`         | Register modelov chatu v katalógu 590 poskytovateľov |
+| `providerModels.ts`           | Aliasy modelov, mapovanie formátov                   |
+| `constants.ts`                | Časové limity, limity, stavové kódy                  |
+| `defaultThinkingSignature.ts` | Predvolený podpis myslenia Claude                    |
+| `modelStrip.ts` (v službách)  | Odizolovanie polí podľa poskytovateľa                |
 
 ### Schéma registra poskytovateľa
 

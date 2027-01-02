@@ -246,49 +246,51 @@ interface CliFingerprint {
 
 ## MITM прокси (Antigravity, Linux/macOS/Windows)
 
-За CLI алате чије бинарне датотеке није могуће преусмерити путем `OPENAI_BASE_URL`, OmniRoute покреће локални прокси који прекида TLS везу. Крајње тачке се налазе у `src/app/api/cli-tools/antigravity-mitm/`.
+За CLIs чији бинарни фајлови не могу да се преусмере преко `OPENAI_BASE_URL`, OmniRoute покреће локални ТЛС-завршни прокси. Крајње тачке живе под `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Метод  | Крајња тачка                            | Намена                                               |
-| ------ | --------------------------------------- | ---------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Статус — покренут, pid, dnsConfigured, certExists    |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Покретање MITM-а (захтева `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Заустављање MITM-а                                   |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Приказ псеудонима модела                             |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Чување псеудонима модела за алат                     |
+| Метод  | Крајња тачка                            | сврха                                              |
+| ------ | --------------------------------------- | -------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Статус — ради, пид, dnsConfigured, certExists      |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Покрените MITM (захтева `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Стоп MITM                                          |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Наведите псеудониме модела                         |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Сачувајте псеудониме модела за алат                |
 
-Циљни пресретнути хост: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-јев удаљени сервер).
+Циљни пресретнути домаћин:**`daily-cloudcode-pa.googleapis.com`** (Antigravity је узводно).
 
-### Редослед покретања (`src/mitm/manager.ts::startMitm`)
+### Почетак секвенце (`src/mitm/manager.ts::startMitm`)
 
-1. Генерисање самопотписаног сертификата путем `selfsigned` (RSA-2048, SHA-256, 1 година) — `cert/generate.ts`
-2. Инсталирање сертификата у системско складиште поузданих сертификата — `cert/install.ts`
-3. Додавање уноса у hosts датотеку `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Покретање `src/mitm/server.cjs` са `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (подразумевано `443`)
-5. Чување PID-а у `<DATA_DIR>/mitm/.mitm.pid`
+1. Генеришите самопотписани сертификат преко `selfsigned` (RSA-2048, SHA-256, 1и) — `cert/generate.ts`
+2. Инсталирајте церт у складиште поузданости система — `cert/install.ts`
+3. Додајте унос хостова `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Спавн `src/mitm/server.cjs` са `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (увек `443`)
+5. Издржи PID до `<DATA_DIR>/mitm/.mitm.pid`
 
-### Динамичко откривање складишта поузданих сертификата на Linux-у — `cert/install.ts`
+### Linux динамичко откривање складишта поверења — `cert/install.ts`
 
-`getLinuxCertConfig()` пролази кроз листу приоритета и бира први постојећи директоријум:
+`getLinuxCertConfig()` иде по листи приоритета и бира први постојећи директоријум:
 
-| Породица дистрибуција    | Директоријум                                | Команда за ажурирање     |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Дистро породица         | Именик                                      | Команда за ажурирање     |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| Дебиан / Убунту         | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Арцх / CachyOS / Мањаро | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Федора / RHEL / CentOS  | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Назив датотеке сертификата: `omniroute-mitm.crt`. Подударање отиска путем `getCertFingerprint()` (SHA-1 над DER-ом).
+Име датотеке сертификата: `omniroute-mitm.crt`. Подударање отиска прста преко `getCertFingerprint()` (SHA-1 од DER).
 
-Поред тога, `updateNssDatabases()` инсталира сертификат у NSS базе података појединачних корисника када је `certutil` доступан: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, све Firefox профиле (укључујући snap), под надимком **`OmniRoute MITM Root CA`**.
+Поред тога, `updateNssDatabases()` се инсталира у NSS DBs по кориснику када је `certutil` доступан: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, сви Фирефок профили (укључујући снап), под надимком**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell са повишеним привилегијама → `certutil -addstore Root`
+- **Windows:** повишен PowerShell → `certutil -addstore Root`
 
-### Аутентификација
+### Аутх
 
-Све MITM крајње тачке захтевају управљачку аутентификацију (`requireCliToolsAuth`). Sudo лозинка се кешира у опсегу модула (никада у `globalThis`) и брише се при позиву `stopMitm()`.
+Све MITM крајње тачке захтевају потврду управљања (`requireCliToolsAuth`). Судо лозинка се кешује у опсегу модула (никада `globalThis`) и брише се на `stopMitm()`.
+
+---
 
 ## Кориснички агент замењује — енв варс (`.env.example` одељак 12)
 

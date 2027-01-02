@@ -300,7 +300,9 @@ Po spustení presadzovania vyžadujú aktualizácie živého katalógu, propaga�
 
 1. Vyberte** Odomknite pomocou GitHub** na palubnej doske Radar alebo Free Tiers, keď sa zobrazí karta odomknutia. V termináli spustite `omniroute radar star`.
 2. Zadajte zobrazený kód na [github.com/login/device](https://github.com/login/device) a autorizujte zariadenie. Tok zariadení GitHub nevyžaduje žiadne rozsahy OAuth.
-3. OmniRoute odošle token do informačného servera radaru. Radar skontroluje vašu hviezdu a vráti podpísaný preukaz. Keď je kontrola úspešná a synchronizácia je povolená, ovládací panel sa znova pokúsi o synchronizáciu. Ak Radar nemôže nájsť hviezdu, označte úložisko hviezdičkou a vyberte** Skontrolujte znova** alebo použite `--recheck` na opätovné použitie uloženého tokenu.
+3. OmniRoute odošle token na server Radar feed. Radar skontroluje vašu hviezdu a vráti podpísaný preukaz. Keď je kontrola úspešná a synchronizácia je povolená, ovládací panel sa znova pokúsi o synchronizáciu. Ak Radar nemôže nájsť hviezdu, označte úložisko hviezdičkou a vyberte** Skontrolujte znova** alebo použite `--recheck` na opätovné použitie uloženého tokenu.
+
+Keď posledný `GET /health` nahlásil `mode` ako `off`, nie je potrebná žiadna hviezdička. `omniroute radar star` a `--recheck` to povedia a ukončia sa s kódom 0, bez prihlásenia GitHub alebo požiadavky na Radar.
 
 OmniRoute zavolá `POST https://github.com/login/device/code` na vyžiadanie kódu a `POST https://github.com/login/oauth/access_token` na vyžiadanie tokenu. Radar sa stará o hviezdnu kontrolu úložiska na svojom informačnom serveri. Počas synchronizácie sa OmniRoute pokúša obnoviť povolenie tesne pred vypršaním platnosti alebo po tom, čo informačný kanál nahlási, že platnosť vypršala.
 
@@ -331,6 +333,8 @@ Tieto trasy vyžadujú autentifikáciu a povolený príznak `RADAR_ENABLED`.
 | `POST`   | `/api/radar/star/poll`    | Požiadajte o autorizáciu a overte hviezdičku.               |
 | `POST`   | `/api/radar/star/recheck` | Overte hviezdičku pomocou uloženého tokenu.                 |
 | `DELETE` | `/api/radar/star`         | Vymažte uloženú autorizáciu.                                |
+
+`start` a `recheck` odpovedajú `409` kódom `star_not_required` keď posledné nahlásené `mode` je `off`.
 
 ---
 

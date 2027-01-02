@@ -47,7 +47,7 @@ bajtova i upoređuje ih s poznatim magičnim vrijednostima platformi:
 
 Nepodudarna magična vrijednost → datoteka se zanemaruje, a rezervni postupak nastavlja na sljedeći korak.
 
-## Provjera aktivnog upravljačkog programa
+## Provjera aktivnog drajvera
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementacija:
 - `scripts/postinstall.mjs` — npm priključak nakon instalacije (nekritično zagrijavanje)
 - `src/lib/db/core.ts` — izvozi `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologija s jednim zapisivačem (HA nije podržan)
+## Topologija jednog pisača (HA nije podržan)
 
-Gornji lanac rezervnih upravljačkih programa i dalje se izvršava u **jednom procesu**. Podrazumijevani SQLite
-u OmniRouteu koristi **jedan zapisivač**:
+Povratni lanac vozača iznad i dalje ulazi** jedan proces** . Zadana vrijednost SQLite OmniRoute je a** pojedinačni pisac** :
 
-- Nemojte povezivati dvije OmniRoute replike s istom datotekom `storage.sqlite`.
-- Ponovno pokretanje kontejnera, Recreate implementacija, OOM prekid ili HEALTHCHECK ponovno pokretanje prekida
-  svaku aktivnu SSE sesiju. Standardni postupak ne omogućava kontrolirano pražnjenje sesija.
-- Provjera aktivnosti orkestratora koja spor odgovor `/healthz` tumači kao neaktivan prekinut će jedinu
-  repliku. Koristite TCP provjeru aktivnosti + HTTP `/healthz` provjeru spremnosti. Pogledajte
-  [Docker vodič — dostupnost](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  i [preporuke za Kubernetes provjere](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Nemojte dodavati dvije OmniRoute replike u istu `storage.sqlite` datoteku.
+- Prilikom nove instalacije i nakon nadogradnje, prvi proces koji otvori bazu podataka kreira je ili migrira. Bilo koji drugi OmniRoute proces na istoj mašini koji ga u međuvremenu otvori, na primjer uređivač koji pokreće `omniroute --mcp`, bilježi da čeka i nastavlja kada se prvi završi. Ako prvi proces umre, odmah ga preuzima sljedeći. Ako je živ, ali se ne završi za 10 minuta, proces čekanja se zaustavlja sa greškom. Čekanje koristi praznu datoteku pored baze podataka, `storage.sqlite.migration-lock`. Ostavite taj fajl na mestu.
+- Ponovno pokretanje kontejnera, Recreate deploy, OOM kill ili ponovno pokretanje HEALTHCHECK ispušta svaku SSE sesiju tokom leta. Ne postoji odvod sesije na stazi zaliha.
+- Živost orkestratora koji sporu `/healthz` tretira kao mrtvu će ubiti jedinu repliku. Preferirajte TCP živost + HTTP `/healthz` spremnost. Pogledajte [Docker Vodič — dostupnost](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) i [preporuke Kubernetes sonde](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

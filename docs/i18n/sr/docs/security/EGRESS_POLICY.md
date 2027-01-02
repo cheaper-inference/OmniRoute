@@ -4,13 +4,15 @@
 
 ---
 
-> **Vežite odlazni saobraćaj za jednu IP familiju — `auto`, `ipv4` ili `ipv6` — po proksiju, tako da izlaz koji podržava samo IPv6 nikada neprimetno ne pređe nazad na IPv4.**
+> **Закачите одлазни саобраћај на једну IP породицу — `auto`, `ipv4` или `ipv6` — по проксију, тако да излазни IPv6-only никада не процури у IPv4.**
 
-> **Izvor istine:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute omogućava da svaki proksi sadrži **direktivu za familiju izlazne adrese**. Operativni sistem podrazumevano bira IPv4 ili IPv6 (dvostruki stek, „Happy Eyeballs“). Kada direktivu postavite na `ipv4` ili `ipv6`, OmniRoute vezuje svaku vezu preko tog proksija za izabranu familiju i **bezbedno prekida vezu** umesto da pređe na drugu familiju.
+> **Извор истине:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Ova stranica objašnjava šta je ova direktiva, zašto postoji, gde je konfigurišete i kako je izvršno okruženje razrešava.
+OmniRoute дозвољава сваком проксију да носи ан** адреса-породица излазне директиве** . Подразумевано, OS бира IPv4 или IPv6 (двоструки стек, "Хаппи Еиебаллс"). Када поставите директиву на `ipv4` или `ipv6`, OmniRoute везује сваку везу преко тог проксија у изабрану породицу и** не успева затворена** него да се врати у другу породицу.
+
+Ова страница документује шта је директива, зашто постоји, где је конфигуришете и како је време извршавања решава.
 
 ---
 

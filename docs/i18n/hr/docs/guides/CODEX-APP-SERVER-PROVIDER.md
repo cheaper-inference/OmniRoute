@@ -55,17 +55,33 @@ potrebno.
 
 Nadzorna ploča nikada ne briše zdravi postojeći `~/.codex/auth.json` — ona piše samo kada datoteke nema ili je njezin token ustajao (uvijek se radi sigurnosna kopija).
 
-### Upotreba računa i krediti
+### Korištenje računa i krediti
 
 Otvoriti** Ograničenja pružatelja → upotrebe** da biste vidjeli prozore korištenja računa prijavljenog Codex App Servera, stanje plaćenog kredita i bankovne resetirane kredite kada ih pruži Codex. Ovo također radi za Codex veze koje su eksplicitno konfigurirane za korištenje prijenosa poslužitelja aplikacija. Prijavite se na nadzornu ploču, zatim odaberite i potvrdite bankovni kredit u alatu za odabir kredita kako biste poništili ograničenja korištenja računa poslužitelja aplikacija. API klijenti trebaju vjerodajnicu za upravljanje za popis ili otkup bankarskih kredita. Verzije poslužitelja aplikacija ili računi koji izostavljaju pojedinosti o poništavanju kredita mogu prikazati broj bez ponude poništavanja.
 
-Potvrđeno resetiranje ne briše lokalno hlađenje OmniRoute-ove kvote za vezu prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku značajke `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` da biste je izbrisali i zaključali Codex model obitelji kvota čim novo očitanje iz istog demona i računa javi da je redovna upotreba ponovno dopuštena.
+Potvrđeno resetiranje ne briše lokalno hlađenje OmniRoute-ove kvote za vezu prema zadanim postavkama: hlađenje traje do kraja. Uključite oznaku značajke `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` da biste je izbrisali i zaključavanje modela Codex kvote obitelji veze, čim novo očitanje iz istog demona i računa javi da je redovna upotreba ponovo dopuštena.
+
+### Naredbe pokreće sam Codex
+
+Prema zadanim postavkama Codex ne pokreće naredbe na hostu poslužitelja aplikacija: OmniRoute pokreće svaku nit bez okruženja za izvršavanje, tako da Codex ne može pokretati vlastite naredbe, uređivati datoteke ili otvarati slike tamo. Alati vašeg klijenta rade kao i obično. Za to je potreban Codex CLI 0.125.0 ili noviji na poslužitelju aplikacije. Stariji CLI ignorira postavku i ostavlja svoje alate dostupnima. Postavka ne kontrolira MCP poslužitelje koje dodajete u vlastiti `config.toml` poslužitelja aplikacija.
+
+Da bi Codex tamo izvodio naredbe, postavite `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` ili `codexAppServerAllowCommands: "true"` u `providerSpecificData` veze. Svaki klijent koji može koristiti ovog pružatelja tada može pokrenuti naredbe, pa pokrenite poslužitelj aplikacija kao korisnik koji može čitati samo ono što te naredbe trebaju.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ili `codexAppServerSandbox`) postavlja ograničenja tih naredbi. Ne uključuje ih niti isključuje:
+
+| Vrijednost                   | Što naredbe mogu učiniti                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `read-only`                  | Pročitajte svaku datoteku koju korisnik poslužitelja aplikacija može pročitati. Ne pisati ništa. |
+| `workspace-write` _(zadano)_ | Isto glasi i piše u radnom imeniku (`OMNIROUTE_CODEX_APPSERVER_CWD`) i privremenim imenicima.    |
+| `danger-full-access`         | Nema pješčanika.                                                                                 |
+
+Niti su efemerne: Codex ih ne sprema na disk poslužitelja aplikacija, pa ih `codex resume` ne pronalazi. Niti spremljene ranijom OmniRoute verzijom ostaju na tom disku.
 
 ### Trajni način rada
 
-Pošaljite `persistent_mode: true` (ili `reasoning.effort: "persistent"`) na `POST /v1/responses` da ostavite red da traje do 24 sata. Poslužitelj aplikacija mora pokretati Codex CLI 0.178.0 ili noviji, biti prijavljen i navesti `persistent` među podržanim naporima modela. U suprotnom zahtjev ne uspijeva s kodom greške `persistent_*` prije nego što red počne.
+Pošaljite `persistent_mode: true` (ili `reasoning.effort: "persistent"`) na `POST /v1/responses` da ostavite red da traje do 24 sata. Poslužitelj aplikacija mora pokretati Codex CLI 0.178.0 ili noviji, biti prijavljen i navesti `persistent` među podržanim naporima modela. U suprotnom zahtjev ne uspijeva sa `persistent_*` kodom pogreške prije nego što red počne.
 
-Na zahtjev koji nije strujan, dodajte `background: true` da dobijete ID odgovora natrag dok red traje. Koristite taj ID za čitanje statusa, otkazivanje skretanja ili upravljanje. Pogledajte [Pozadinski i Trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Pošaljite zahtjev sa `stream: true`. Zahtjev bez strujanja sa `background: true` ne uspijeva s 502 dok se red nastavlja izvoditi, a tekući red još se ne može pročitati, otkazati ili njime upravljati id. Pogledajte [Pozadinski i Trajni odgovori](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenariji implementacije
 

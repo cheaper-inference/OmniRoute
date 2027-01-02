@@ -115,6 +115,6 @@ ponovno ih uvezite kada chat počne vraćati pogreške autentifikacije.
 
 ## Povezano
 
-- Smjernice za Zed u Dockeru: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referenca za prijavu u Cursor putem OpenCodexa (vanjska):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker smjernice: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor referenca za prijavu (vanjski):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

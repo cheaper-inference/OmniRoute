@@ -10,6 +10,8 @@ OmniRoute nwere usoro nkwụghachi azụ atọ dị iche iche. Nke ọ bụla nw
 
 > Isi mmalite: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard ụzọ maka mgbanwe ngbanwe.** Mwepu nnabata na-atụgharị mkpụrụ sitere na gburugburu — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — na-enye naanị _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Otu boolean nọgidere na `resilienceSettings` (Dashboard →** Ntọala → Resilience** / `PATCH /api/resilience`, echekwara na `key_value`) meriri uru env: normalization (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) na-edobe boolean echekwara mgbe ọ bụla ọ dị. Ịtọlite ụdị env var ka `true` na mbugharị ebe dashboard echekwara `false` ya mere ọ dịghị agbanwe ihe ọ bụla — tụgharịa ngbanwe ahụ.** Ntọala → Resilience** (ma ọ bụ kpochapụ ubi echekwara) kama.
 
 ## 1. Onye na-agbaji sekit
@@ -84,7 +86,7 @@ N'okpuru ọnụ ụzọ onye na-eweta ya dị** ọ bụghị** weere jụrụ 
 
 - ukwu OAuth : 5s
 - Isi igodo API: 3s
-- API-igodo 429: na-ahọrọ `Retry-After` elu / tọgharịa ederede nrụpụta headers/parseable
+- API-igodo 429: na-ahọrọ ederede ntọgharị `Retry-After` /reset headers/parseable elu
 - azụ: `baseCooldownMs * 2 ** failureIndex`
 
 **Onye na-eweta ya nwaa oge igbu oge.** Ibe nkọwa nke ndị na-eweta nwere a** Gbalịa igbu oge** họrọ (Na akpaaka, 15s ruo 1h). Ọ na-echekwa `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600, site na `PATCH /api/resilience`). Mgbe njehie oke oke na-ebughị ihe nleba anya nnwagharị mgbago elu, uru ahụ na-edochi azụ azụ agbatịgoro maka onye na-eweta ya wee tọgharịa `backoffLevel` na 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Ọdịmma maka njehie nwere oke oke, nke kachasị elu: mgbago mgbago mgbagharị ọzọ, emesia njikọ ọ bụla `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, wee nwaa onye na-eweta ya nwughari oge, wee env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, wee laghachi azụ azụ. Akpaaka na-ewepụ ogige ahụ. Ọ na-emetụta naanị oke-oke ihe kpatara ya, ọ dịghị mgbe ọ ga-akwụsị.
@@ -105,17 +107,17 @@ N'okpuru ọnụ ụzọ onye na-eweta ya dị** ọ bụghị** weere jụrụ 
 
 **Ịbanye mgbama latency maka nhọrọ akaụntụ `p2c`.** Mgbalị ọ bụla ezigara na-edekọ oge ya-na-nke mbụ-byte na nsonaazụ kwa njikọ (na kwa njikọ + nlereanya) na windo na-atụgharị ebe nchekwa: ihe nlele 20 ikpeazụ n'ime nkeji 15 (`open-sse/services/connectionLatencyTracker.ts`, dekọrọ site na `safeLogEvents()` na `src/sse/handlers/chatHelpers.ts`). Mgbe `resilienceSettings.p2cLatency.weight` dị n'elu `0` (nso 0-20, ndabara `0` = kwụsịrị), `compareP2CConnections()` na `src/sse/services/auth.ts` na-agbakwụnye ruo `weight` ntụaka nye onye ọ bụla n'ime ụzọ abụọ ahụ. Ọkara nke na-abịa site na latency dị ka oke na onye na-azọ ọkwa ngwa ngwa (okpukpu abụọ na-eji nwayọọ na-ewe ọkara zuru ezu) na ọkara site na ọnụego njehie ntụgharị. Okwu a na-emetụta naanị mgbe ndị na-eme ntuli aka abụọ nwere opekata mpe 3, ya mere, anaghị akwụ ụgwọ akaụntụ ọhụrụ, na uko ụlọ ya na-anọ n'okpuru ntaramahụhụ oke oke na oke ike gwụrụ. Iwu ahụ pụtara akaụntụ na-adịghị ngwa ngwa na-emeri njikọ megide nke a na-anwalebeghị, yabụ onye a na-anwalebeghị agaghị enweta nlele mbụ ya. `p2cLatency.oneSidedFloorMs` (oke 0-600000, ndabara `0` = kwụsịrị) na-abanye na ntụnyere otu akụkụ: mgbe naanị otu onye nyocha nwere ihe nlele 3, ọ na-ewe ntaramahụhụ latency ma ọ bụrụ na nkezi TTFB ya dị n'elu ala, tụọ ya n'ala (ugboro abụọ n'ala na-ewe ọkara zuru ezu), gbakwunyere njehie-ọnụego ọkara. A naghị ata onye a na-ekpebeghị ikpe ntaramahụhụ. Ọ naghị agbakwunye sekit nke ya: a ka na-edozi akaụntụ ndị na-ada ada site na oyi oyi, mkpọchi na ọkwa nkwụsị. Tọọ ya na `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, ma ọ bụ `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` iji gbakwunye ala nwere otu akụkụ.
 
-**Oghere echiche na-amalitegharị mmefu ego ụlọ ahịa ọdịnaya.** Ụdị ntụgharị uche nwere ike iche nkeji nkeji tupu akara ngosi mbụ a na-ahụ anya: Claude iyi `thinking_delta` okpokolo agba nke ederede echiche ha nwere ike ịbụ ihe efu, na nzaghachi API na-ebufe otu ihe na-atụgharị uche na nke ọzọ. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) na-amata okpokolo agba ndị a, ndị nche na-amalitegharị mmefu ego ya na nke ọ bụla kama ịkagbu ntụgharị. Ha ka na-abụghị ihe nlereanya mmepụta, ya mere, ntụgharị nke na-agwụ na iche echiche naanị ka a na-akọ dị ka ihe efu, na ntụgharị na-akwụsị iche echiche na na-eziga naanị obi iti ka na-ejegharị na nche.
+**Oghere echiche na-amalitegharị mmefu ego ụlọ ahịa ọdịnaya.** Ihe nlere anya nwere ike iche maka nkeji nkeji tupu akara ngosi mbụ a na-ahụ anya: Claude iyi `thinking_delta` okpokolo agba nke ederede echiche ha nwere ike ịbụ ihe efu, na iyi Responses API na-atụgharị otu ihe na-atụgharị uche na nke ọzọ. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) na-amata okpokolo agba ndị a, onye nche na-amalitegharị mmefu ego ya na nke ọ bụla kama ịkagbu ntụgharị. Ha ka na-abụghị ihe nlereanya mmepụta, ya mere, ntụgharị nke na-agwụ na iche echiche naanị ka a na-akọ dị ka ihe efu, na ntụgharị na-akwụsị iche echiche na na-eziga naanị obi iti ka na-ejegharị na nche.
 
 fremu `reasoningContentEvent` ọnụọgụ abụọ nke Kiro nwere mbinye aka na-adịghị efu na-echekwa ọrụ ntụgharị uche a site n'aka onye mmebe dịka `reasoning_content` delta efu. Ebugharịghị mbinye aka. Metadata, okpokolo agba ezughị ezu na mbinye aka efu anaghị amalitegharị mmefu ego ọdịnaya; Oge nkwụsị ọrụ nke nọọrọ onwe ya yana ịkagbu ndị ahịa ka na-adịkwa (`open-sse/executors/kiro/reasoning.ts`).
 
-**Ọnụ njedebe (NOT cooldowns):**
+**Steeti ọdụ (NOT cooldowns):**
 
 - `banned` — setịpụrụ site na nchọta isiokwu amachibidoro / mmachibido iwu akaụntụ (lee [BAN_DETECTION](../security/BAN_DETECTION.md) ). Ọjụjụ arịrịọ ọ bụla nke elu (`request_rejected`, eg Anthropic OAuth 403 "Achọghị arịrịọ") edobeghi ya: a na-agụ ha n'otu njikọ na ihe nlereanya wee wepụ ihe nlereanya ahụ site na ntụgharị na oyi oyi na-eto eto nke etinyere na `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 h), ma ọ bụ mee ka njikọ ahụ dị jụụ ma ọ bụrụ na amaghị ihe nlereanya — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (ntụgharị gaa n'ọnụ ọnụ ka emechiri emechi — `EXPIRED_RETRY_MAX = 3` nwere azụ azụ — ya mere njehie OAuth na-agafe agafe nwere ike gwọọ onwe ya tupu ewepụ akaụntụ ahụ kpamkpam)
 - `credits_exhausted`
 
-Ndị a na-adịgide ruo mgbe nzere gbanwere ma ọ bụ onye na-arụ ọrụ tọgharịa ha. Edeghachila steeti ọnụ nwere ọnọdụ nkwụsịtụ na-adịru nwa oge.
+Ndị a na-adịgide ruo mgbe nzere gbanwere ma ọ bụ onye ọrụ tọgharịa ha. Edeghachila steeti ọnụ nwere ọnọdụ nkwụsịtụ na-adịru nwa oge.
 
 **mgbake ume ume:** mgbe `rateLimitedUntil` gafere, njikọ ga-erukwa ọzọ. Na iji ihe ịga nke ọma, `clearAccountError()` na-ehichapụ mpaghara njehie niile.
 
@@ -127,11 +129,11 @@ Ndị a na-adịgide ruo mgbe nzere gbanwere ma ọ bụ onye na-arụ ọrụ t
 - na-eme ka ọkọlọtọ na-ekpochapụ ihe na-adịgide adịgide, na `clearCoolingForOptedOutConnections()` na-ekpochapụ ahịrị ndị dị otú ahụ na mmalite;
 - Mkpọchi ihe nlereanya (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex nwa (codex/spark) cooldowns, ihe mgbawa sekit na-ejikọta, ihe nrụbama n'otu n'otu cooldown tracker, ihe ndekọ semaphore ngọngọ na ọnụego-oke njikwa elu na-akwụsịtụ ihe niile na-agụ `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
 
-Steeti ọdụ (`banned`, `expired`, `credits_exhausted`, `deactivated`) ka na-ewepụ njikọ ahụ, ya mere Claude "block extra usage" na-eji nchekwa (`lastErrorSource: "extra_usage"`), nke bụ amụma onye ọrụ kama ịjụ oyi. Usoro ndị na-enye ndị na-eweta ihe (nkesa sekit nke na-eweta, windo jụrụ oyi na-eweta) enweghị mmetụta.
+Steeti ọdụ (`banned`, `expired`, `credits_exhausted`, `deactivated`) ka na-ewepụ njikọ ahụ, ya mere Claude "block extra usage" na-eji nchekwa (`lastErrorSource: "extra_usage"`), nke bụ amụma onye ọrụ kama ịjụ oyi. Usoro ndị na-enye ndị na-eweta ihe (nkesa sekit nke na-eweta, windo jụrụ oyi na-eweta) adịghị emetụta ya.
 
-### Mgbidi ojiji Claude OAuth : ụzọ dị ala + ntọgharị oge-oke
+### Mgbidi ojiji Claude OAuth : ụzọ obere ụzọ + ntọgharị oge-oke
 
-**Oke:** otu njikọ ndenye aha Claude (OAuth). Njirimara abụọ a bụ** Nwepu kwa njikọ** (Dezie njikọ → Claude ngalaba → `lowPriorityMode` / `autoLimitReset` na `providerSpecificData`, ma ndabara kwụsịrị) na mirror `/low-priority` Usoro Claude na `/limit-reset` iwu (nkwekọrịta waya weghaara na Claude Code 2.1.263).
+**Oke:** otu njikọ ndenye aha Claude (OAuth). Njirimara abụọ a bụ** Nwepu kwa njikọ** (Dezie njikọ → Claude ngalaba → `lowPriorityMode` / `autoLimitReset` na `providerSpecificData`, ma ndabara kwụsịrị) na mirror Claude Code's `/low-priority` na `/limit-reset` iwu (nkwekọrịta waya weghaara na Claude Code 2.1.263).
 
 **Mmejuputa:**
 
@@ -140,13 +142,13 @@ Steeti ọdụ (`banned`, `expired`, `credits_exhausted`, `deactivated`) ka na-e
 - nko onye mmebe (ngwunye nkụnye eji isi mee + otu akaụntụ-nwale): `open-sse/executors/base.ts::execute()`
 - Mwepu nkwụsi ike: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Mkpali:** mgbidi ojiji nke awa 5 — a `429` nke isi ya na-ebu `anthropic-ratelimit-unified-status: rejected` na, mgbe akaụntụ ahụ ruru eru, `anthropic-ratelimit-unified-slow-offer: treatment`. Ọ dịghị ihe e zipụrụ n'ihu mgbidi mbụ ahụ 429; a gbawara 429 na-enweghị otu nkụnye eji isi mee na-aga n'ụzọ nkịtị cooldown ụzọ.
+**Mkpali:** mgbidi ojiji nke awa 5 — a `429` nke isi ya na-ebu `anthropic-ratelimit-unified-status: rejected` na, mgbe akaụntụ ahụ ruru eru, `anthropic-ratelimit-unified-slow-offer: treatment`. Ọ dịghị ihe e zigara tupu mgbidi mbụ ahụ 429; a gbawara 429 na-enweghị otu nkụnye eji isi mee na-aga n'ụzọ nkịtị cooldown ụzọ.
 
 **Ụzọ obere ụzọ** (`lowPriorityMode`):
 
-- N'elu mgbidi 429 onye ọrụ ahụ na-anabata onyinye ahụ wee maliteghachi ozugbo** otu** akaụntụ na `anthropic-usage-limit: slow`; Ụzọ ahụ na-arụ ọrụ ruo mgbe ọkwa `anthropic-ratelimit-unified-reset` (amara + 60s) na arịrịọ ọ bụla dị na windo ahụ na-ebu nkụnye eji isi mee. 429 a kpọchiri akpọchi anaghị erute `handleChatCore`, yabụ njikọ ahụ bụ** ọ bụghị** tinye na cooldown na-adịghị atụgharị pụọ.
+- N'elu mgbidi 429 onye ọrụ ahụ na-anabata onyinye ahụ wee maliteghachi ozugbo** otu** akaụntụ na `anthropic-usage-limit: slow`; Ụzọ ahụ na-arụ ọrụ ruo mgbe ọkwa `anthropic-ratelimit-unified-reset` (amara + 60s) na arịrịọ ọ bụla dị na windo ahụ na-ebu nkụnye eji isi mee. 429 a kpọchiri akpọchi anaghị erute `handleChatCore`, yabụ njikọ ahụ bụ** ọ bụghị** tinye na cooldown na ọ dịghị atụgharịrị pụọ.
 - `anthropic-ratelimit-unified-slow-status` na nzaghachi ndị ọzọ: `active` / `not_needed` debe ụzọ ahụ; `slot_busy` (429) ma ọ bụ `529` chere `anthropic-ratelimit-unified-slow-retry-after` nkesa (20s ndabara, mpịakọta 5-600s, ± 30% jitter) wee nwaa, nke `anthropic-ratelimit-unified-slow-max-wait` gbara ya (nkeji 20 ndabara, mwekota 1 min – 6 h) — gafere na ụzọ ahụ kwụsịrị na nkwụsị nkwụsị nkeji nkeji iri. A na-echekwa nchere ahụ site na ihe fọdụrụ na oge mmalite mmalite nke arịrịọ ahụ (`resolveFetchStartTimeout`, 10 min na ndabara) na-ewepu oke 5 s: na-enweghị okpu ahụ, nkeji 20 ndabara ga-adị ndụ karịa arịrịọ ahụ, a ga-ewepụkwa ụra n'etiti ichere, na-ekpuchi `TimeoutError` kama + `max_wait` dị mma.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5h-window rollover, ma ọ bụ `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (nke na-ejedebe ya dị ka `extra_usage` na ọkwa ọ bụla, ebe ọ bụ na overage akwụ ụgwọ ugbu a na-ekpuchi mgbidi) mechie ụzọ ahụ; nzaghachi wee na-aga n'ụzọ oyi nkịtị. echetara `budget_exhausted` ruo mgbe nrụgharị mmefu ego ekwuputara (ụbọchị ≤ 8).
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5h-window rollover, ma ọ bụ `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (nke na-ejedebe ya dị ka `extra_usage` na ọkwa ọ bụla, ebe ọ bụ na overage akwụ ụgwọ ugbu a na-ekpuchi mgbidi) mechie ụzọ ahụ; nzaghachi wee na-aga n'ụzọ oyi nkịtị. a na-echeta `budget_exhausted` ruo mgbe nrụpụta mmefu ego ekwuputara ( ụbọchị ≤ 8).
 - Nlele mgbidi ahụ na-aga n'ihu n'ime nnwale intra-400 nke onye mmebe ahụ mere (ntụgharị ọnọdụ, thinking/effort clamps, param auto-learn), ya mere mgbidi 429 nke naanị n'elu otu n'ime ihe ndị ahụ ka na-egbochi kama iru n'ụzọ jụrụ oyi.
 - Steeti nọ na ebe nchekwa maka njikọ ọ bụla (mbidogharị na-efu otu mgbidi 429 ọzọ iji nabata ọzọ).
 
@@ -200,13 +202,13 @@ Ndị nche mgbagha: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked
 
 **Oke:** otu nnọkọ ndị ahịa (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` nkụnye eji isi mee ) etinyere na otu njikọ, maka** nke ọ bụla** onye na-eweta.
 
-**Ebumnuche:** dobe onye nnọchi anya ọtụtụ ntụgharị ( koodu Claude, onye enyemaka, ndị nnọchi anya omenala) n'otu akaụntụ ahụ gafere arịrịọ, na-ebelata mfu ọnọdụ akaụntụ na 429s mmalite oyi ugboro ugboro na ndị na-enye nwere steeti nnọkọ otu akaụntụ.
+**Ebumnuche:** debe onye nnọchi anya ọtụtụ ntụgharị (Claude Code, onye enyemaka, ndị nnọchi anya omenala) n'otu akaụntụ ahụ n'ofe arịrịọ, na-ebelata mfu ọnọdụ ndekọ akaụntụ yana 429s mmalite oyi ugboro ugboro na ndị na-enye nwere steeti nnọkọ otu akaụntụ.
 
 **Mmejuputa:**
 
 - mkpebi TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Ntụ ọhụrụ: `fill-first`, `priority` na `cost-optimized` tụnye nnọkọ ọhụrụ na akaụntụ mbụ tozuru oke n'usoro dị mkpa (ịwụpụ akaụntụ na okpu concurrency ha), yabụ ihe ndị dị ala na-ebute ọdịda-nanị. Atụmatụ akaụntụ nke ọzọ tụnye ya na akaụntụ nke ejirila na nso nso a (`startsNewSessionsOnLru()`).
+- Ntụ ọhụrụ: `fill-first`, `priority` na `cost-optimized` tụnye nnọkọ ọhụrụ na akaụntụ mbụ tozuru oke n'usoro dị mkpa (ịwụpụ akaụntụ na okpu concurrency ha), yabụ ihe ndị dị ala na-ebute ọdịda-nanị. `expiry-first` na `expiryFirstOrder: "deadline"` tụnye ya na akaụntụ nke oke resets mbụ. Atụmatụ akaụntụ nke ọzọ, yana `expiry-first` n'usoro `rate` nke ndabara, tụnye ya na akaụntụ nke ejirila na nso nso a (`startsNewSessionsOnLru()`).
 - Mwepụta nkụnye eji isi mee (ọgwụ, onye ọ bụla na-eweta): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tebụl pin na-adịgide adịgide: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Ntọala: `sessionAffinityTtlMs` ( TTL zuru ụwa ọnụ na ms, `0` gbanyụọ) — `src/lib/db/settings.ts`. Akpọgharịrị aha ya site na Codex-only `codexSessionAffinityTtlMs` site na mbugharị `124_generic_session_affinity_ttl.sql`, nke na-ebufe Codex TTL ọ bụla ahaziri mbụ dị ka ndabara ọhụrụ.
@@ -223,7 +225,7 @@ A naghị ebugharị ndị isi okwu atọ a na-enwe mmekọrịta n'elu — nd�
 
 - Ntọala: `revokedCredentialFailover: { mode, providers }` — `mode` bụ `any-account` (ndabara), `other-workspace` (ịhapụ akaụntụ na otu `providerSpecificData.workspaceId`, uru Codex na-eziga dị ka `chatgpt-account-id`) ma ọ bụ `none` (ọ dịghị akaụntụ ọzọ nke onye na-eweta; onye ahịa na-enweta 401). `providers` na-akagbu `mode` maka id onye na-eweta ya. Atụmatụ: `src/shared/validation/settingsSchemas.ts`; mkpebi: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
 - Mmanye: `src/sse/handlers/chat/revokedCredentialFailover.ts` (nchịkọta ọkwa na ihe nchekwa arịrịọ), etinyere n'ime `handleSingleModelChat` na `src/sse/handlers/chat.ts`. A na-eji `revoked_credential_failover_blocked` zaa ngwakọta ebumnuche nke mgbochi ndị nche na mpaghara, koodu nwere oke arịrịọ, yabụ na akaụntụ nke ọ na-akpọtụbeghị agaghị ajụ oyi.
-- Naanị mgbanwe ọdịda a na-arịọ arịrịọ na-agbanwe. Akaụntụ a wepụrụ ka na-eji `markAccountUnavailable` akara na ụzọ ume ọhụrụ dị ka ọ dị na mbụ, a na-emerịrị arịrịọ emechara. A naghị emeso akaụntụ na-enweghị oghere ọrụ dị ka nkekọrịta; jiri `none` mgbe nke ahụ na-anabata oke.
+- Naanị mgbanwe ọdịda nke arịrịọ na-agbanwe. Akaụntụ a wepụrụ ka na-eji `markAccountUnavailable` akara na ụzọ ume ọhụrụ dị ka ọ dị na mbụ, a na-emerịrị arịrịọ emechara. A naghị emeso akaụntụ na-enweghị oghere ọrụ dị ka nkekọrịta; jiri `none` mgbe nke ahụ na-anabata oke.
 
 Onye nche mgbagha: `tests/unit/revoked-credential-failover.test.ts`.
 
@@ -378,22 +380,19 @@ na DB — ha na-efunahụ mgbe a malitegharịrị usoro ahụ. A na-echekwa _nt
 
 ---
 
-## 4. Njikwa Njikọ Quota-Share (v3.8.36)
+## 4. Njikwa nkwekọrịta nke oke oke (v3.8.36)
 
-Akaụntụ ndenye aha (GLM, MiniMax, wdg.) na-anabatakarị naanị arịrịọ jikọtara ọnụ ~1–3; ịgafe oke ahụ na-ebute 429 na oge nkwụsị. Nke a na-akawanye njọ n'okpuru ngwakọta **quota-share** (`qtSd/…`), ebe ọtụtụ igodo API na-ekerịta otu akaụntụ upstream. Ọkwa atọ na-egbochi ideju akaụntụ ekekọrịtara ọnụ.
+Akaụntụ ndenye aha (GLM, MiniMax, wdg) na-anabatakarị naanị ~ 1-3 arịrịọ otu oge; gafere nke na-akpalite 429s na cooldowns. Nke a bụ nnukwu n'okpuru** oke-oke** (`qtSd/…`) combos, ebe ọtụtụ igodo API na-ekekọrịta otu akaụntụ elu. N'ígwé atọ na-eme ka idei mmiri ghara ikpuchi akaụntụ nkekọrịta.
 
-### Oke njikọ n'otu n'otu (`max_concurrent`)
+### Okpu nkwekọrịta n'otu-njikọ (`max_concurrent`)
 
-Njikọ provider ọ bụla nwere ike ikwupụta oke `max_concurrent`
-(`provider_connections.max_concurrent`, nke a na-edobe na connection modal / API / DB).
-Hapụ ya oghere ma ọ bụrụ na ịchọghị oke. Nke a bụ bọtịnụ naanị ya na-achịkwa
-ọkwa serialization dị n'okpuru — tọọ ya ka ọ bụrụ concurrency nke akaụntụ ahụ n'ezie
-(dịka ọmụmaatụ, GLM ~1, MiniMax ~2).
+Njikọ ọ bụla na-enye ndị na-enye ọrụ nwere ike ikwupụta ụlọ elu `max_concurrent` (`provider_connections.max_concurrent`, setịpụrụ na modal njikọ / API / DB). Hapụ ya tọgbọrọ chakoo. Nke a bụ otu igodo na-ebugharị oyi akwa serialization dị n'okpuru — tọọ ya na ezigbo concurrency nke akaụntụ ahụ (dịka GLM ~ 1, MiniMax ~ 2).
 
-### Oke concurrency n'otu model (`modelConcurrency`)
+N'ime ngwakọta nwere atụmatụ iwu, a na-agafe ebe ebumnuche nke njikọ ya niile dị na okpu ha ebe ebumnuche ọzọ nwere ike ime arịrịọ ahụ. Mgbe usoro enweghị aha njikọ, atụmatụ akaụntụ onye na-eweta na-ahọrọ n'etiti njikọ ndị ka nwere oghere. Mgbe enweghị onye nwere ike, ma ọ bụ mgbe ngwakọta nwere otu ebumnuche, nzọụkwụ na-akpọghị njikọ na-echere oghere. Nzọụkwụ na-akpọ njikọ ya, ma ọ bụ na atụmatụ ahụ gbasaa n'ime otu ebumnuche maka njikọ ọ bụla, anaghị echere ọ gwụla ma onye na-eweta ya nwere ahịrị akaụntụ nke ya: mgbe a na-amafe nzọụkwụ ọ bụla n'ụzọ dị otú a, azịza ya bụ `429 concurrency_limited`. Site na `queueDepth` n'elu `0` na ngwakọta, ụdị nzọụkwụ abụọ ahụ na-echere ruo `queueTimeoutMs` maka oghere tupu combo aga n'ihu.
 
-Njikọ nwere ike ikwupụta oke concurrency ziri ezi n'otu model n'ime map
-`rateLimitOverrides` ya:
+### Okpu concurrency nke ọ bụla (`modelConcurrency`)
+
+Njikọ nwekwara ike kwupụta kpọmkwem uko ụlọ concurrency nke ọ bụla n'ime maapụ `rateLimitOverrides` ya:
 
 ```json
 {
@@ -404,76 +403,53 @@ Njikọ nwere ike ikwupụta oke concurrency ziri ezi n'otu model n'ime map
 }
 ```
 
-Tọọ ya na connection modal (**Rate limit overrides → Per-model
-concurrency caps**, otu `model=cap` n'ahịrị ọ bụla) ma ọ bụ site na
-`PATCH /api/providers/[id]` jiri otu ụdị JSON ahụ. Ihe igodo pụtara:
+Tọọ ya na usoro njikọ (** Oke ọnụego gabigara okpu concurrency nke → kwa-ụdị** , otu `model=cap` kwa ahịrị) ma ọ bụ site na `PATCH /api/providers/[id]` nwere otu ụdị JSON. Nkọwapụta isi:
 
-- **Oke metụtara njikọ niile vs nke metụtara model kpọmkwem:** `maxConcurrent` ka bụ oke
-  njikọ niile a na-ekerịta. Mgbe ha abụọ metụtara, a na-enweta gates abụọ ahụ
-  n'otu oge n'ime composite gate
-  (`global → provider → account → model`); omume dị irè bụ oke siri ike karịa nke metụtara.
-- **Nha igodo model kpọmkwem:** igodo ahụ bụ eriri model a gafere executor mgbe routing
-  resolution gachara — ọ na-abụkarị upstream model id dị ọcha
-  (`glm-5`), ọ bụghị client-side `provider/model` alias (`zai/glm-5` adabaghị na
-  `glm-5`). Uru ndị ahụ bụ oke arịrịọ concurrent nwere integer dị mma.
-- **Queueing n'ime mpaghara, enweghị discovery:** arịrịọ karịrị oke na-eche n'ahịrị n'ime mpaghara
-  site na semantics queue/timeout dị ugbu a (njehie nnabata nwere ụdị
-  `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`). OmniRoute anaghị achọpụta ma ọ bụ
-  tụọ iwu upstream — ọ na-amanye kpọmkwem oke nke onye na-arụ ọrụ
-  haziri. Gate model jupụtara anaghị akwụsị provider ma ọ bụ mepụta mgbochi model na-adịgide adịgide;
-  omume njehie upstream 429/cooldown/fallback ka bụ ihe nchekwa ikpeazụ.
-- **Oke n'otu njikọ, n'otu process:** caps bụ nke connection dị na database ọ bụla
-  ma na-ejide ha n'ime ebe nchekwa, ya mere njikọ abụọ na-eji otu upstream API key
-  emegharịtaghị ibe ha.
-- **Ihe a na-ahazighị pụtara na ọ dịghị mgbanwe:** ịhapụ map ahụ (ma ọ bụ ịhapụ
-  ubi dashboard ahụ oghere) anaghị etinye model gate. Nhazi atụ na-enweghị ikwu
-  oke provider zuru ụwa ọnụ ọ bụla:
+- **Njikọ-obosara vs ụdị-kpọmkwem:** `maxConcurrent` na-anọgide na-ekekọrịta njikọ-obosara uko ụlọ. Mgbe ha abụọ na-etinye, a na-enweta ọnụ ụzọ abụọ atomically n'otu ọnụ ụzọ ámá mejupụtara (`global → provider → account → model`); omume dị irè bụ oke ọdabara.
+- **Kpọmkwem egwuregwu igodo nlereanya:** isi ihe bụ eriri ihe atụ ahụ gafere n'aka onye mmebe mgbe emechara mkpebi — na-abụkarị id upstream model id (`glm-5`), ọ bụghị n'akụkụ `provider/model` nke onye ahịa (`zai/glm-5` adabaghị `glm-5`). Uru bụ uko ụlọ a na-arịọ ọnụ ọgụgụ dị mma-integer.
+- **Ahịrị n'ahịrị mpaghara, enweghị nchọpụta:** Arịrịọ ngafe kwụ n'ahịrị na mpaghara yana usoro mmụta queue/timeout dị ugbu a (ụdị mperi nnabata `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` ). OmniRoute anaghị achọpụta ma ọ bụ chepụta amụma elu — ọ na-amanye kpọmkwem uko ụlọ onye ọrụ ahazi. Ọnụ ụzọ ihe atụ juru eju anaghị eme ka onye na-eweta ya kwụsị ma ọ dịghị emepụta mkpọchi ihe nlereanya na-adịgide adịgide; omume 429/cooldown/fallback dị elu ka bụ njehie azụ azụ.
+- **Njikọ n'otu oge, oke usoro:** okpu bụ maka njikọ nchekwa data ma jide ya na ebe nchekwa, yabụ njikọ abụọ na-eji otu igodo API elu anaghị ejikọta ibe ha.
+- **Enweghị nhazi pụtara agbanweghị:** ịhapụ map ahụ (ma ọ bụ hapụ oghere dashboard ahụ efu) anaghị agbakwunye ọ nweghị ọnụ ụzọ ihe atụ. Nhazi ihe atụ na-ekwupụtaghị oke ndị na-eweta ihe ọ bụla:
 
 ```text
 glm-5=1
 glm-4.7=3
 ```
 
-### Serialization arịrịọ Quota-share
+<a id="per-connection-daily-request-cap-rpd"></a>
 
-Mgbe dispatch quota-share lekwasịrị njikọ nke kwupụtara `max_concurrent` dị mma,
-a na-serialize arịrịọ concurrent na akaụntụ **ahụ** site na semaphore nke
-njikọ ọ bụla (igodo `qsconn:<connectionId>`): arịrịọ karịrị oke **na-eche
-n'ahịrị** kama ideju akaụntụ ahụ. Ọ bụ **fail-open** — queue jupụtara ma ọ bụ timeout
-na-aga n'ihu na-enweghị slot kama ịjụ arịrịọ dispatchable mgbe ọ bụla. Gbanwee ya na **Settings → Resilience → Quota-share per-connection
-concurrency** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, default
-on). Na-enweghị oke `max_concurrent`, omume ahụ anaghị agbanwe.
+### Okpu arịrịọ maka njikọ kwa ụbọchị (`rpd`)
 
-> Gate routing quota-share (`selectQuotaShareTarget`, DRR + P2C) n'onwe ya
-> bụ fail-open ma na-eme naanị _deprioritizes_ njikọ ruru oke — na
-> pool nwere otu njikọ, ọ nweghị ike ịmanye oke siri ike, ya mere semaphore a bụ
-> ihe na-egbochi ideju ahụ n'ezie.
+`rateLimitOverrides.rpd` kpuchiri arịrịọ nkata ole njikọ na-eziga kwa ụbọchị. Tọọ ya na usoro njikọ (** Oke ọnụego gafere → RPD** ) ma ọ bụ site na API; `0` ma ọ bụ oghere oghere pụtara enweghị okpu:
 
-### Retry na-ahụ maka combo cooldown
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
 
-Maka atụmatụ combo ọ bụla (mgbe enyere ya), arịrịọ nke ga-eme ka 429 pụta
-n'ihi SHORT transient cooldown na-eche ka oge ahụ gwụchaa ma kesaa ya ọzọ kama
-ịlaghachi 429 — nke a na-ekpuchi windo TPM/RPM nke ụdị Gemini (~60s retry-after)
-na combo nwere ọtụtụ model, dịka ọmụmaatụ, targets abụọ nke combo model 2
-na-akụ oke rate n'otu model. `comboCooldownWait` na-amachi ya
-(`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) na **Settings → Resilience**. Ọ dịghị eche na
-`quota_exhausted` (nke mkpọchi ya na-adị ruo etiti abalị) ma ọ bụ ihe kpatara auth/not-found. Mgbe
-edobere `comboTimeoutMs`, ichere nke na-enweghị ike ịkwụsị tupu deadline ahụ anaghị amalite (#18998): combo na-aza ozugbo
-jiri terminal response ya kama `COMBO_TIMEOUT` 504.
+- **Tọgharia:** `rolling` (ndabere) na-agụ awa 24 ikpeazụ; `fixed` na-amalite ụbọchị ọhụrụ na `rpdResetTime` (UTC, ndabara `00:00`).
+- **Ohere:** `rpdWindowHours` (1–24, ndabara 24) na-ebelata oge okpu na-ekpuchi. Ntugharị na-agụta ọtụtụ awa azụ. Ntụgharị windo nke ogologo ahụ site na `rpdResetTime` wee malite ebe ahụ kwa ụbọchị: `5` si `00:00` na-emegharị na 05, 10, 15, 20 na 00 h.
+- **Ihe dị mkpa:** Mgbalị nkata ọ bụla enyere n'aka onye na-eweta ya, ndị dara ada yana ule dashboard gụnyere. Arịrịọ ndị kwụ n'ahịrị mpaghara jụrụ na-enyeghachi oghere ya.
+- **Na okpu:** njikọ ahụ na-enweta `rate_limited_until` = nrụpụta ya ọzọ, arịrịọ ahụ na-aga na akaụntụ ọzọ ma ọ bụ ebumnuche ngwakọta. Na-enweghị nke fọdụrụ, onye ahịa na-enweta njehie oke-ọnụego. Ọ bụ ọjụjụ mpaghara: enweghị ọdịda ọdịda, enweghị mkpọchi ụdị.
+- **Ịgbanwe okpu** na-ebuli nkwụsịtụ nke ochie dere ma debe ọnụ. A naghị eme ka ọ dị mkpụmkpụ ma ọ bụ bulite ogologo nkwụsịtụ ogologo nke onye na-eweta ya setịpụrụ.
+- **Malitegharịa:** A na-edobe ọnụ ọgụgụ na `key_value` (namespace `rpdCounters`), nke edere n'ime sekọnd iri na ise na na nkwụsị.
 
-Combo nwere ike ịpụ na ya site na `config.comboCooldownWaitEnabled: false`. Naanị
-`false` nkịtị na-akwụsị shared combo waits ndị a (cooldown post-dispatch na
-circuit-open/model-lock waits tupu dispatch) na mgbatị wait-budget timeout-floor ha.
-`Missing` ma ọ bụ `true` na-echekwa iwu zuru ụwa ọnụ; `true` enweghị ike ịgbanye waiting
-n'ozuzu ma ọ bụrụ na agbanyụrụ ya n'ụwa niile. `targetTimeoutMs` doro anya ka na-emeri. Nhọrọ ịpụ a anaghị agbanwe native-Codex turn-pin pre-dispatch wait dị iche.
+### Arịrịọ nkekọrịta oke nsonazụ
 
-Otu gate ahụ na-ekpuchikwa ọnọdụ tupu dispatch (#16319): mgbe a na-amapụ target
-ọ bụla nke combo tupu e mee mbọ ọ bụla n'ihi na model ya nọ n'ime mkpọchi transient
-dị mkpirikpi, ụzọ zero-attempt na-eche ka mkpọchi ahụ gwụchaa n'okpuru otu
-oke ahụ ma kesaa ọzọ, kama ịza `503 ALL_TARGETS_SKIPPED` na-enweghị hint.
-Mgbe enweghị wait a kwere (oke, attempt ma ọ bụ budget agwụla, ma ọ bụ feature
-gbanyụrụ), terminal response na-agbanwe ka ọ bụrụ
-`429 rate_limit_error` nke na-ebu `retry_after` / `reset_at` sitere na oge mkpọchi transient mbụ ga-agwụ; quota, auth na not-found locks ka na-edobe 503 na-enweghị hint.
+Mgbe izipu oke-oke echere njikọ nke na-ekwupụta `max_concurrent` dị mma, a na-arịọ arịrịọ ahụ n'otu oge.** akaụntụ** A na-edobe usoro site na semaphore njikọ ọ bụla (key `qsconn:<connectionId>`): arịrịọ ngafe** chere na kwụ n'ahịrị** kama ikpuchi akaụntụ ahụ. Ọ bụ** ada-emeghe** — kwụ n'ahịrị ma ọ bụ nkwụsị oge na-aga na-enweghị oghere karịa ịjụ arịrịọ enwere ike izipu. Banye** Ntọala → Resilience → Quota-share kwa njikọ njikọ** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, ndabara na). Na-enweghị okpu `max_concurrent` omume adịghị agbanwe agbanwe.
+
+> Ọnụ ụzọ ụzọ nke oke oke (`selectQuotaShareTarget`, DRR + P2C) bụ n'onwe ya na-emeghe ma ọ bụ naanị _deprioritizes_ njikọ njikọ — nwere otu ọdọ mmiri ọ nweghị ike ịgbachi nkịtị, yabụ semaphore a bụ ihe nwere iju mmiri ahụ n'ezie.
+
+### Ngwakọta cooldown-marakwa ọzọ nwaa
+
+Maka atụmatụ ọ bụla combo ma e wezụga gburugburu-robin, fusion na pipeline (mgbe enyere ya aka), arịrịọ nke ga-eme ka 429 dị jụụ maka SHORT na-agafe agafe na-echere ya ma weghachite ya kama iweghachi 429 — nke a na-ekpuchi Gemini-class TPM/RPM windows (~ 60s retry-mpe) na multi-modelos combing a multi-modelos. oke ihe nlere anya. Ejiri `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) n'ime** Ntọala → Resilience** ; `COMBO_COOLDOWN_WAIT_*` env vars tọọ ndabara ruo mgbe echekwara uru n'ebe ahụ. Ọ dịghị mgbe ọ na-eche na `quota_exhausted` (akpọchiri ruo etiti abalị) ma ọ bụ auth/not-found ihe kpatara ya. Site na usoro `comboTimeoutMs`, nchere nke na-enweghị ike imecha tupu oge ngwụcha ahụ anaghị ebido (#18998): ngwakọta na-aza ozugbo na nzaghachi ọnụ ya kama ịza `COMBO_TIMEOUT` 504.
+
+Ebumnuche nke mkpọchi ya gwụchara mgbe ebumnuche dị nwayọ ka na-ajụ enweelarị onwe ya, yabụ, ngwakọta ahụ na-amalite mgbakwunye ọzọ ozugbo kama ichere nke dị nwayọ. Agba agba agba anaghị agụta na `maxAttempts`, mana oku ya na-agụ na `maxGlobalAttempts`. Ọ bụrụ na ọ daa, nchere ọzọ bụ maka ebumnuche ndị a ka kpọchiri mgbe ọ malitere, na nchere ahụ bara uru. Enweghị mgbakwunye mgbakwunye mgbe echereghị, ma ọ bụ mgbe `comboTimeoutMs` hapụrụ obere oge karịa agba ikpeazụ were.
+
+Round-robin ka na-eji nchere a maka ntụgharị Codex nwa afọ etinyere na otu njikọ.
+
+Ngwakọta nwere ike ịpụ na `config.comboCooldownWaitEnabled: false`. Naanị `false` nkịtị na-eme ka echere combo ndị a na-ekekọrịta (ntụziaka nzipu ozi na tupu izipu circuit-open/model-lock na-echere) yana ndọtị oge nkwụsị nke mmefu ego ha. Na-efu ma ọ bụ `true` na-echekwa amụma zuru ụwa ọnụ; `true` enweghị ike ime ka ndị nwere nkwarụ zuru ụwa ọnụ ichere. `targetTimeoutMs` doro anya ka na-emeri. Nbupu a anaghị agbanwe iche iche-Codex turn-pin tupu izipu echere.
+
+Otu ọnụ ụzọ ámá ahụ na-ekpuchi ikpe tupu izipu (#16319): mgbe a na-amapụ ihe ọ bụla e lekwasịrị anya nke combo tupu emee mgbalị ọ bụla n'ihi na ihe nlereanya ya na-anọdụ ala n'ime obere nkwụsị oge na-agafe agafe, ụzọ efu efu na-echere mkpọchi n'okpuru otu ụlọ elu ma na-ezigaghachi, kama ịza `503 ALL_TARGETS_SKIPPED` na-enweghị atụ. Mgbe anabataghị echere (elu ụlọ, mbọ ma ọ bụ mmefu ego agwụla, ma ọ bụ njirimara ahụ kwụsịrị), nzaghachi ọnụ na-ebuli `429 rate_limit_error` na-ebu `retry_after` / `reset_at` site na njedebe mkpọchi oge mbụ; oke, auth na mkpọchi a na-ahụbeghị na-edobe ihe ngosi-503.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -737,12 +713,12 @@ A na-emeso ndị na-enye `EGRESS_BUCKETED_LOCK_PROVIDERS` (ezinaụlọ opencode
 
 ---
 
-## Njirimara Nkwụsi Ike Ndị Ọzọ
+## Njirimara Resilience Ndị ọzọ
 
-- **Atụmatụ ntụgharị ụzọ 22** (priority, weighted, round-robin, context-relay, fill-first, p2c, random, least-used, cost-optimized, reset-aware, reset-window, expiry-first, headroom, quota-weighted, strict-random, auto, lkgp, context-optimized, cache-optimized, fusion, pipeline, jev) — lee [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
-- **Ntụgharị ụzọ na-amata reset** (v3.8.0) — na-ebute njikọ ndị dabere na oge a ga-emegharị quota.
-- **Mbelata arụmọrụ ọnọdụ ndabere** — Responses API `background: true` na-agbanwe gaa na sync ma nye ịdọ aka ná ntị.
-- **Nchọpụta oke ngwaọrụ dị ike** — na-ebelata iji ndị na-eweta ọrụ mgbe a ruru oke ọnụọgụ ngwaọrụ.
+- **22 ụzọ aghụghọ** (ihe dị mkpa, arọ, gburugburu-robin, context-relay, fill-first, p2c, random, kacha nta-eji, ọnụ ahịa-kacha mma, nrụpụta-mmata, nrụpụta-window, expiry-mbụ, headroom, oke-oke, siri-random, akpaaka, lkgp, context-kachasị mma, cache-kacha mma ịhụ, jevbline, fusion) — [AUTO-COMBO.md](../routing/AUTO-COMBO.md)
+- **Ntugharị-maara ụzọ** (v3.8.0) — na-ebute njikọ ụzọ site na oge nrụpụta oke.
+- **Nbibi ọnọdụ ndabere** — arịrịọ Responses API nke na-aga site na Nkata Chat tụfuru `background: true` wee mezue synchronously, na ịdọ aka ná ntị na log. Ndị na-enye ndị na-eji Responses API ozugbo anaghị akwado ya: lee [Nchọpụta nsogbu](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
+- **Nchọpụta oke ngwa ọrụ dị egwu** — na-agbaghara ndị na-eweta ya mgbe oke ọnụọgụ ngwaọrụ kụrụ.
 - **Ọdaghachi azụ mberede** — na-achịkwa `OMNIROUTE_EMERGENCY_FALLBACK`; ndị na-arụ ọrụ nwere ike ịkagbu ya na ibe ọkọlọtọ atụmatụ na-enweghị mmalite. Ebumnuche Combo na nyocha akpaaka (nnwale akaụntụ dashboard, nnwale ndụ combo, nyocha) agaghị ewere ya, yabụ nnwale na-akọ njehie akaụntụ nwalere.
 
 ---

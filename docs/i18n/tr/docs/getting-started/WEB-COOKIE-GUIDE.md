@@ -4,182 +4,182 @@
 
 ---
 
-Web Cookie sağlayıcıları, OmniRoute'un bir API anahtarı yerine mevcut tarayıcı oturumunuz üzerinden bir yapay zekâ hizmetini kullanmasına olanak tanır. Bir hizmete web sitesi üzerinden zaten erişiminiz varsa ve OmniRoute'un aynı kimliği doğrulanmış oturumu kullanmasını istiyorsanız kullanışlıdırlar.
+Web Çerezi sağlayıcıları, OmniRoute bir API anahtarı yerine mevcut tarayıcı oturumunuz aracılığıyla bir AI hizmetini kullanmasına izin verir. Bir hizmete web sitesi üzerinden zaten erişiminiz varsa ve OmniRoute aynı kimliği doğrulanmış oturumu kullanmasını istiyorsanız kullanışlıdırlar.
 
-API anahtarı sağlayıcılarının aksine Web Cookie sağlayıcıları, tarayıcınızın web sitesine gönderdiği kimlik bilgilerini kullanarak kimlik doğrulaması yapar.
+API anahtarı sağlayıcılarının aksine Web Çerezi sağlayıcıları, tarayıcınızın web sitesine gönderdiği kimlik bilgilerini kullanarak kimlik doğrulaması yapar.
 
 ---
 
-# Başlamadan Önce
+## Başlamadan Önce
 
-> **Önemli:** Kimlik bilgilerini her zaman tarayıcınızın çerez depolama alanından **değil**, **canlı bir ağ isteğinden** kopyalayın.
+> **Önemli:** Kimlik bilgilerini her zaman bir** canlı ağ isteği** ,** Olumsuz** tarayıcınızın çerez deposundan.
 
-Birçok kimlik doğrulama sorunu, çerezlerin yanlış yerden kopyalanmasından kaynaklanır.
+Çoğu kimlik doğrulama sorunu, çerezlerin yanlış yerden kopyalanmasından kaynaklanmaktadır.
 
-## Çerez Depolama Alanından Kopyalamayın
+### Çerez Deposundan NOT kopyası yapın
 
-Çoğu tarayıcı, depolanan çerezleri şu yol üzerinden gösterir:
-
-```
-DevTools
-→ Uygulama (veya Depolama)
-→ Çerezler
-```
-
-Bu çerezler doğru görünse de şunları içerebilir:
-
-- güncelliğini yitirmiş olabilir
-- eksik olabilir
-- yalnızca kimliği doğrulanmış isteklerde gönderilen çerezleri içermeyebilir
-
-Bu değerleri kullanmak, geçerli görünseler bile kimlik doğrulama hatalarına neden olabilir.
-
-## Canlı Bir İstekten Kopyalayın
-
-Bunun yerine, başarılı bir istekteki çerezleri kullanın:
+Çoğu tarayıcı, saklanan çerezleri aşağıdaki yollarla açığa çıkarır:
 
 ```
 DevTools
-→ Ağ
-→ Sayfayı yenileyin
-→ Bir sohbet veya konuşma isteği açın
-→ İstek Başlıkları
+→ Application (or Storage)
+→ Cookies
+```
+
+Bu çerezler doğru görünse de şunlar olabilir:
+
+- bayat
+- tamamlanmamış
+- eksik çerezler yalnızca kimliği doğrulanmış isteklerde gönderilir
+
+Bu değerlerin kullanılması, geçerli görünseler bile kimlik doğrulama hatalarına neden olabilir.
+
+### Canlı İstekten kopyalama
+
+Bunun yerine başarılı bir isteğin çerezlerini kullanın:
+
+```
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
 `Cookie` istek başlığı, tarayıcınızın başarıyla kullandığı kimlik doğrulama bilgilerini tam olarak içerir.
 
-Çoğu Web Cookie sağlayıcısı için OmniRoute'a yapıştırılması gereken değer budur.
+Çoğu Web Çerezi sağlayıcısı için bu, OmniRoute yapıştırılması gereken değerdir.
 
 ---
 
-# Genel Kurulum
+## Genel Kurulum
 
-Kurulum süreci çoğu Web Cookie sağlayıcısı için aynıdır.
+Kurulum süreci çoğu Web Çerezi sağlayıcısı için aynıdır.
 
 1. Sağlayıcının web sitesinde oturum açın.
-2. Tarayıcının Geliştirici Araçları'nı açın.
-3. **Ağ** sekmesini açın.
+2. Tarayıcının Geliştirici Araçlarını açın.
+3. Aç** Ağ** sekmesi.
 4. Sayfayı yenileyin.
 5. Kimliği doğrulanmış bir sohbet veya konuşma isteği açın.
 6. Gerekli kimlik doğrulama bilgilerini kopyalayın.
-7. OmniRoute'u açın.
-8. **Sağlayıcılar → Sağlayıcı Ekle** bölümüne gidin.
-9. Web Cookie sağlayıcınızı seçin.
+7. OmniRoute açın.
+8. Git** Sağlayıcılar → Sağlayıcı Ekle** .
+9. Web Çerezi sağlayıcınızı seçin.
 10. Kimlik bilgilerini yapıştırın.
-11. **Bağlantıyı Test Et** seçeneğine tıklayın.
+11. Tıklamak** Bağlantıyı Test Et** .
 12. Sağlayıcıyı kaydedin.
 
-Gerekli kimlik bilgilerinin tam olarak neler olduğu sağlayıcıya bağlıdır.
+Gereken tam kimlik bilgileri sağlayıcıya bağlıdır.
 
 ---
 
-# Sağlayıcı Kimlik Bilgisi Biçimleri
+## Sağlayıcı Kimlik Bilgisi Formatları
 
-Farklı web siteleri kimlik doğrulama bilgilerini farklı şekillerde depolar. Bazıları yalnızca çerezleri gerektirirken diğerleri ek başlıklar veya belirteçler gerektirebilir.
+Farklı web siteleri kimlik doğrulamayı farklı şekilde saklar. Bazıları yalnızca çerezler gerektirirken bazıları ek başlıklar veya belirteçler gerektirebilir.
 
-| Sağlayıcı                       | Kimlik Bilgisi Biçimi         | Sağlayıcı Kılavuzu               |
+| sağlayıcı                       | Kimlik Bilgisi Formatı        | Sağlayıcı Kılavuzu               |
 | ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Tam Cookie istek başlığı      | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Tam Cookie başlığı            | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(doğrulayın)_                |                                  |
-| Copilot Web                     | _(doğrulayın)_                | `docs/providers/COPILOT-M365.md` |
+| Claude Web                      | Tam Çerez isteği başlığı      | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Tam Çerez başlığı             | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(doğrulamak)_                |                                  |
+| Copilot Web                     | _(doğrulamak)_                | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(doğrulayın)_                |                                  |
+| Grok Web                        | _(doğrulamak)_                |                                  |
 | ...                             | ...                           | ...                              |
 
-> Yeni Web Cookie sağlayıcıları eklendikçe veya mevcut sağlayıcıların kimlik doğrulama gereksinimleri değiştikçe bu tabloyu güncelleyin.
+> Yeni Web Çerezi sağlayıcıları eklendikçe veya mevcut sağlayıcılar kimlik doğrulama gereksinimlerini değiştirdikçe bu tabloyu güncelleyin.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)), kayıt gerektirmeyen ücretsiz bir son kullanıcı sohbet platformudur — oturum ilk ziyarette anonim olarak oluşturulur ve üç çerez aracılığıyla korunur: `uid`, `si_usr_id` ve `si_ses_id`. OmniRoute, aynı `/api/dispatch` uç noktasına tek bir model kimliği (`notrack-c`, diğer adıyla `ntw`) üzerinden vekillik eder.
+NoTrack ( [notrack.ai](https://notrack.ai) ), kayıt gerektirmeyen ücretsiz bir tüketici sohbet platformudur — oturum ilk ziyarette anonim olarak oluşturulur ve üç çerez aracılığıyla devam eder: `uid`, `si_usr_id` ve `si_ses_id`. OmniRoute tek bir model kimliği (`notrack-c`, diğer adı `ntw`) aracılığıyla aynı `/api/dispatch` uç noktasını temsil eder.
 
-### Bağlantı adımları
+#### Bağlanma adımları
 
-1. Tarayıcınızda [notrack.ai](https://notrack.ai) adresini açın ve anonim oturum çerezinin ayarlanmasını bekleyin.
-2. **DevTools → Network** bölümünü açın, sayfayı yenileyin ve herhangi bir `/api` isteğine tıklayın.
-3. **Request Headers** bölümündeki `Cookie` üst bilgisinin tam değerini kopyalayın.
-4. OmniRoute'ta **Providers → Add Provider → NoTrack Web (Free)** bölümüne gidin.
-5. Çerez dizesini `apiKey` alanına yapıştırın ve **Save** seçeneğine tıklayın.
+1. Tarayıcınızda [notrack.ai'yi](https://notrack.ai) açın ve anonim oturum çerezinin ayarlanmasına izin verin.
+2. Açık**DevTools → Ağı** , sayfayı yenileyin ve herhangi bir `/api` isteğine tıklayın.
+3. İçinde** Başlıkları Talep Et** , `Cookie` başlık değerinin tamamını kopyalayın.
+4. OmniRoute şuraya gidin:** Sağlayıcılar → Sağlayıcı Ekle → NoTrack Web (Ücretsiz)** .
+5. Çerez dizesini `apiKey` alanına yapıştırın ve** Kaydetmek** .
 
-OmniRoute, yapıştırılan dizeden `uid`, `si_usr_id` ve `si_ses_id` değerlerini çıkarır ve yalnızca bu çiftleri içeren temiz bir `Cookie` üst bilgisi oluşturur — mevcut olduğunda buna `nt_session` (oturum açmış hesaplar için ayarlanan `ntk_…` belirteci) da eklenir. Bu üç değerden herhangi biri eksikse operatörlerin alternatif biçimleri deneyebilmesi için yapıştırılan ham dize değiştirilmeden iletilir.
+OmniRoute yapıştırılan dizeden `uid`, `si_usr_id` ve `si_ses_id` çıkarır ve mevcut olduğunda yalnızca — artı `nt_session` (oturum açmış hesaplar için ayarlanan `ntk_…` belirteci) çiftleriyle temiz bir `Cookie` başlığını yeniden oluşturur. Üçünden herhangi biri eksikse, yapıştırılan dize değiştirilmeden iletilir. Bağlantı kontrolü daha sonra hangilerinin eksik olduğu konusunda uyarır ve NoTrack bir isteği reddettiğinde hata da verir. Dört çerezden hiçbirini içermeyen metin gönderilmez.
 
-### Model kimlikleri
+#### Model kimlikleri
 
-| Model kimliği | Görünen ad | Notlar                                                     |
-| ------------- | ---------- | ---------------------------------------------------------- |
-| `notrack-c`   | NoTrack C  | Varsayılan — yukarı akış gönderim modeli `C`.              |
-| `C`           | NoTrack C  | `notrack-c` için diğer ad (ham yukarı akış gönderim kodu). |
-| `notrack`     | NoTrack C  | `notrack-c` için diğer ad.                                 |
-| `ntw`         | NoTrack C  | `notrack-c` için kısa diğer ad.                            |
+| Model kimliği | Ekran adı | Notlar                                                 |
+| ------------- | --------- | ------------------------------------------------------ |
+| `notrack-c`   | NoTrack C | Varsayılan — yukarı akış dağıtım modeli `C`.           |
+| `C`           | NoTrack C | `notrack-c` takma adı (ham yukarı akış gönderim kodu). |
+| `notrack`     | NoTrack C | `notrack-c` takma adı.                                 |
+| `ntw`         | NoTrack C | `notrack-c` kısa takma adı.                            |
 
-Dört model kimliğinin tümü aynı yukarı akış gönderim modeliyle (`C`) eşleşir.
+Dört model kimliğinin tümü aynı yukarı akış dağıtım modeliyle (`C`) eşleşir.
 
-### İstek seçenekleri
+#### Talep seçenekleri
 
 Yürütücü, istek gövdesindeki şu isteğe bağlı alanları kabul eder:
 
-| Gövde alanı           | Varsayılan | Amaç                                                                                  |
-| --------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`    | Gönderim modu (serbest biçimli dize; yukarı akış `usual`, … kabul eder)               |
-| `notrack_max_turns`   | `6`        | Yukarı akışın yanıt vermeden önce gerçekleştirebileceği dahili tur sayısı.            |
-| `notrack_chat_id`     | `null`     | Mevcut bir yukarı akış sohbetini sürdürür (yeni bir sohbet için belirtmeyin).         |
-| `notrack_attachments` | `[]`       | Yukarı akış ek tanımlayıcılarının doğrudan aktarılan dizisi.                          |
-| `notrack_regenerate`  | `false`    | Önceki tur için yeniden oluşturulmuş bir yanıt istemek üzere `true` olarak ayarlayın. |
+| Vücut alanı           | Varsayılan | Amaç                                                                          |
+| --------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`    | Gönderim modu (serbest biçimli dize; yukarı akış `usual` kabul eder,…)        |
+| `notrack_max_turns`   | `6`        | Cevap vermeden önce yukarı akışın yapabileceği dahili dönüş sayısı.           |
+| `notrack_chat_id`     | `null`     | Mevcut bir yukarı akış sohbetini devam ettirin (yeni bir sohbeti atlayın).    |
+| `notrack_attachments` | `[]`       | Yukarı akış ek tanımlayıcılarının doğrudan geçiş dizisi.                      |
+| `notrack_regenerate`  | `false`    | Önceki tur için yeniden oluşturulmuş bir yanıt istemek için `true` ayarlayın. |
 
-### Yetenekler
+#### Yetenekler
 
 - **Akışlı ve akışsız** sohbet tamamlamaları.
-- **Araç çağırma** — istekte `tools: [...]` ayarlayın; yürütücü bunları bir araç çağrısı zarfı sözleşmesine göre serileştirir ve modelin yanıtlarını yeniden OpenAI `tool_calls` biçimine ayrıştırır.
-- **`response_format`** — `json_object` ve `json_schema` desteklenir. Yürütücü, modelin yanıtındaki ilk JSON nesnesini çıkarır ve döndürmeden önce dizeye dönüştürür.
-- **Akıl yürütme ipucu** — yukarı akış bir `thinking` olayı gönderdiğinde yürütücü bir `reasoning` deltası yayınlar.
+- **Takım çağırma** — istek üzerine `tools: [...]` ayarladı; uygulayıcı bunları bir araç çağrısı zarf sözleşmesi halinde serileştirir ve modelin yanıtlarını OpenAI `tool_calls` geri ayrıştırır.
+- **`response_format`** — `json_object` ve `json_schema` desteklenir. Yürütücü, ilk JSON nesnesini modelin cevabından çıkarır ve geri dönmeden önce onu diziye dönüştürür.
+- **Muhakeme ipucu** — yukarı akış bir `thinking` olayı gönderdiğinde yürütücü bir `reasoning` deltası yayar.
 
-### Sınırlamalar
+#### Sınırlamalar
 
-- Yukarı akış anonim kullanım kotaları uygular — kota aşıldığında yürütücü, kullanıcı dostu bir mesajla birlikte 429 hatası döndürür.
-- Tüm model kimlikleri aynı yukarı akış gönderim modeline çözümlenir; model başına geçiş seçeneği yoktur.
-- Yürütücü, yukarı akışın `/api/chats` uç noktasını çağırmaz; bu nedenle sohbet geçmişi / oturumlar otomatik olarak yönetilmez. Mevcut bir yukarı akış sohbetini sürdürmek için `notrack_chat_id` kullanın.
+- Yukarı akış, tetiklendiğinde anonim kullanım kotaları — zorlar, uygulayıcı, dostane bir mesajla 429'u gösterir.
+- Tüm model kimlikleri aynı yukarı akış dağıtım modeline çözümlenir; model başına anahtar yoktur.
+- Yürütücü, yukarı akışın `/api/chats` uç noktasını çağırmaz, dolayısıyla sohbet geçmişi/oturumlar otomatik olarak yönetilmez. Mevcut bir yukarı akış sohbetini sürdürmek için `notrack_chat_id` kullanın.
 
 ---
 
-# Web Çerezi Sağlayıcılarının Yapabilecekleri ve Yapamayacakları
+## Web Çerez Sağlayıcılarının Yapabilecekleri ve Yapamayacakları
 
-Web Çerezi sağlayıcıları, bir web sitesinin sohbet arayüzünü yeniden kullanır. Bunlar, resmî API'lerle aynı yetenekleri **sunmaz**.
+Web Çerezi sağlayıcıları bir web sitesinin sohbet arayüzünü yeniden kullanır. Yapıyorlar** Olumsuz** resmi APIs ile aynı yetenekleri sağlar.
 
-## Desteklenenler
+### Destekleniyor
 
-- Mevcut tarayıcı oturumunuzu kullanarak kimlik doğrulama
-- Hesabınız üzerinden kullanılabilen modellere erişim
-- Sohbet yanıtlarını akış hâlinde alma
-- API anahtarı gerektirmez
+- Mevcut tarayıcı oturumunuzu kullanarak kimlik doğrulaması yapın
+- Hesabınız aracılığıyla kullanılabilen modellere erişin
+- Sohbet yanıtlarını aktarın
+- API anahtarı gerekmez
 
-## Desteklenmeyenler
+### Desteklenmiyor
 
-- Fonksiyon çağırma
-- Araç çağırma
+- İşlev çağrısı
+- Takım çağırma
 - Otomatik dosya düzenleme
-- Aracı tabanlı IDE iş akışları
-- Yalnızca API üzerinden kullanılabilen özellikler
+- Agentic IDE iş akışları
+- Yalnızca API özellikleri
 
-Bu beklenen bir davranıştır ve **bir hata değildir**.
+Bu beklenen bir davranıştır ve** Olumsuz** bir hata.
 
-Araç çalıştırma, otomatik dosya düzenleme veya diğer aracı iş akışlarına ihtiyacınız varsa Web Cookie sağlayıcısı yerine bir **API anahtarı sağlayıcısı** kullanın.
-
----
-
-# Doğrulamayla İlgili Uyarı
-
-Başarılı bir **Bağlantıyı Test Etme** veya çerez doğrulaması, yalnızca sağlanan kimlik bilgilerinin beklenen biçimde göründüğünü doğrular.
-
-Issue #7857 çözülene kadar başarılı bir doğrulama, sağlayıcının kimlik doğrulamasını başarıyla gerçekleştireceğini **garanti etmez**.
-
-Kimlik doğrulama yine de başarısız olursa kimlik bilgilerini tarayıcının çerez depolama alanından değil, etkin bir ağ isteğinden kopyaladığınızı doğrulayın.
+Araç yürütmeye, otomatik dosya düzenlemeye veya diğer aracı iş akışlarına ihtiyacınız varsa,** API anahtarı sağlayıcısı** Web Çerezi sağlayıcısı yerine.
 
 ---
 
-# Sorun Giderme
+## Doğrulama Uyarısı
 
-## Kimlik Doğrulama Başarısız Oluyor
+Başarılı** Bağlantıyı Test Et** veya çerez doğrulaması yalnızca sağlanan kimlik bilgilerinin beklenen biçimde göründüğünü doğrular.
+
+Sorun #7857 çözülene kadar başarılı bir doğrulama** garanti etmez** sağlayıcının başarıyla kimlik doğrulaması yapacağı.
+
+Kimlik doğrulama yine de başarısız olursa, kimlik bilgilerini tarayıcı çerez deposu yerine canlı bir ağ isteğinden kopyaladığınızı doğrulayın.
+
+---
+
+## Sorun giderme
+
+### Kimlik Doğrulama Başarısız
 
 Kimlik bilgilerinin şuradan kopyalandığını doğrulayın:
 
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-ve şuradan **kopyalanmadığını** doğrulayın:
+Ve** Olumsuz** itibaren:
 
 ```
 Application
@@ -198,57 +198,57 @@ Application
 
 ---
 
-## Çerez Tarayıcıda Çalışıyor Ancak OmniRoute'ta Çalışmıyor
+### Çerez Tarayıcıda Çalışıyor ancak OmniRoute Çalışmıyor
 
-Bazı sağlayıcılar yalnızca kimliği doğrulanmış istekler sırasında gönderilen çerezler içerir.
+Bazı sağlayıcılar yalnızca kimliği doğrulanmış istekler sırasında gönderilen çerezleri içerir.
 
-Bir konuşmayı başarıyla açtıktan sonra kimlik bilgilerini yeni bir ağ isteğinden tekrar kopyalayın.
-
----
-
-## Oturumun Süresi Doldu
-
-Web Cookie sağlayıcıları mevcut tarayıcı oturumunuzu kullanır.
-
-Tarayıcı oturumunuzun süresi dolarsa veya oturumu kapatırsanız yeni bir kimlik bilgisi kümesi kopyalamanız gerekir. Desteklenen web sağlayıcıları için çerez yenilemeyi otomatikleştirmek üzere eşlik eden [Tarayıcı Oturumu Eşitleme Uzantısı](../guides/SESSION-SYNC-EXTENSION.md) aracına bakın.
+Bir konuşmayı başarıyla açtıktan sonra yeni bir ağ isteğindeki kimlik bilgilerini yeniden kopyalayın.
 
 ---
 
-## Bağlantı Testi Başarılı Ancak İstekler Başarısız Oluyor
+### Oturumun Süresi Doldu
 
-Issue #7857 çözülene kadar doğrulamayı geçmek, kimlik doğrulama isteğinin başarılı olacağını garanti etmez.
+Web Çerezi sağlayıcıları mevcut tarayıcı oturumunuzu kullanır.
 
-Sorunu daha ayrıntılı incelemeden önce kimlik bilgilerinizi yeni ve kimliği doğrulanmış bir istekten tekrar kopyalayın.
+Tarayıcı oturumunuzun süresi dolarsa veya oturumu kapatırsanız yeni bir kimlik bilgileri kümesini kopyalamanız gerekir. Desteklenen web sağlayıcıları için çerez yenilemeyi otomatikleştirmek için [Tarayıcı Oturum Senkronizasyon Uzantısı](../guides/SESSION-SYNC-EXTENSION.md) yardımcı aracına bakın.
 
 ---
 
-## ChatGPT Web, "Unsupported ChatGPT integrity dependency" Hatasıyla Başarısız Oluyor
+### Bağlantı Testi Başarılı Ancak İstekler Başarısız
+
+Sorun #7857 çözülene kadar doğrulamayı geçmek, kimlik doğrulama isteğinin başarılı olacağını garanti etmez.
+
+Sorun gidermeye devam etmeden önce kimliği doğrulanmış yeni bir istekteki kimlik bilgilerinizi yeniden kopyalayın.
+
+---
+
+### ChatGPT Web "Desteklenmeyen ChatGPT bütünlüğü bağımlılığı" nedeniyle Başarısız Oluyor
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Kimlik bilgileri geçerlidir — bu hata oturumdan değil, köprüden kaynaklanır. chatgpt.com, modül kimliklerini her dağıtım için ayrı olarak atar ve köprü daha önce örneklediği Sentinel yardımcısının kimliğini sabitliyordu. Bu nedenle yardımcıyı yeniden adlandıran bir chatgpt.com derlemesi, çerez geçerli kalmasına rağmen her etkileşimi bozuyordu. Bağlantıyı yeniden yetkilendirmek bu sorunu çözemez.
+Kimlik bilgisi gayet iyi —, hatanın oturumdan değil köprüden geliyor. chatgpt.com, modül kimliklerini dağıtım başına atar ve başlattığı Sentinel yardımcısının kimliğini sabitlemek için kullanılan köprü, böylece yardımcıyı yeniden adlandıran bir chatgpt.com yeniden oluşturması, çerez geçerli kaldığı sürece her fırsatta bozuldu. Bağlantının yeniden yetkilendirilmesi sorunu çözemez.
 
-Modülü sayfanın kendi çalışma zamanı aracılığıyla çözümleyen derlemeler herhangi bir kimliği sabitlemez ve bu sorunla karşılaşmaz. Hatayı görürseniz OmniRoute'u yükseltin ve bağlantı denetimini yeniden çalıştırın.
+Modülü sayfanın kendi çalışma zamanı pin no kimliği aracılığıyla çözen ve buna çarpmayan yapılar. Hatayı görürseniz OmniRoute yükseltin ve bağlantı kontrolünü yeniden çalıştırın.
 
 ---
 
-# Sağlayıcı Örneği
+## Sağlayıcı Örneği
 
-Sağlayıcıya özel eksiksiz bir adım adım kılavuz için şuna bakın:
+Sağlayıcıya özel eksiksiz bir kılavuz için bkz.:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web kılavuzu, bir Web Cookie sağlayıcısının eksiksiz kurulum sürecini gösterir ve referans uygulama işlevi görür.
+Claude Web kılavuzu, bir Web Çerezi sağlayıcısı için tüm kurulum sürecini gösterir ve referans uygulaması olarak hizmet eder.
 
 ---
 
-# En İyi Uygulamalar
+## En İyi Uygulamalar
 
-- Kimlik bilgilerini yeni ve kimliği doğrulanmış bir istekten kopyalayın.
-- Eski çerezleri yeniden kullanmaktan kaçının.
-- Web Cookie sağlayıcılarını kullanırken tarayıcı oturumunuzu etkin tutun.
+- Kimlik bilgilerini yeni, kimliği doğrulanmış bir istekten kopyalayın.
+- Eski çerezleri tekrar kullanmaktan kaçının.
+- Web Çerezi sağlayıcılarını kullanırken tarayıcı oturumunuzu aktif tutun.
 - Kopyalanan çerezleri hassas kimlik bilgileri olarak değerlendirin.
-- Fonksiyon çağırma veya aracı iş akışlarına ihtiyaç duyduğunuzda API anahtarı sağlayıcılarını kullanın.
+- İşlev çağrısına veya aracı iş akışlarına ihtiyaç duyduğunuzda API anahtarı sağlayıcılarını kullanın.

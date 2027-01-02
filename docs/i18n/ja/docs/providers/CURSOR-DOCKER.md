@@ -119,8 +119,8 @@ Cursor実行を受け入れてもアシスタント テキストを返さない�
 アクセストークンのみのインポートも機能しますが、リフレッシュトークンがない場合は
 期限切れになります。チャットで認証エラーが返されたら、再度インポートしてください。
 
-## 関連情報
+## 関連している
 
-- Zed Docker ガイド: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor ログインのリファレンス（外部）:
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Dockerガイダンス: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursorログイン参照 (外部):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

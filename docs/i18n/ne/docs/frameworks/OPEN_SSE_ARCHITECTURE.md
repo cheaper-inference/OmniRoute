@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP सर्भर
 
-`open-sse/mcp-server/` ले **Model Context Protocol** सर्भर कार्यान्वयन गर्छ:
+`open-sse/mcp-server/` लागू गर्दछ** मोडेल सन्दर्भ प्रोटोकल** सर्भर:
 
-- **110 टुलहरू** (प्रदायक व्यवस्थापन, कम्बोहरू, मेमोरी, क्यास, कम्प्रेसन, प्रोक्सी, सीपहरू, गेमिफिकेसन, प्लगइनहरू, Notion, Obsidian, स्थानीय कर्पस)
-- **3 ट्रान्सपोर्टहरू**: stdio, SSE, Streamable HTTP
-- सूक्ष्म-स्तरीय प्राधिकरणका लागि **33 स्कोपहरू**
+- **उपकरणहरू** (प्रदायक व्यवस्थापन, कम्बो, मेमोरी, क्यास, कम्प्रेसन, प्रोक्सी, सीप, गेमिफिकेशन, प्लगइनहरू, Notion, Obsidian, स्थानीय निकाय)
+- **3 यातायात** : stdio, SSE, स्ट्रिमेबल HTTP
+- **स्कोपहरू** फाइन-ग्रेन्ड प्राधिकरणको लागि
 
-### टुल दर्ता
+[MCP-SERVER.md](MCP-SERVER.md) सँग हालको उपकरण गणना छ।
 
-टुलहरू `open-sse/mcp-server/tools/` मा स्वतन्त्र फाइलहरूको रूपमा दर्ता गरिएका छन्, र प्रत्येकले नाम, स्किमा, ह्यान्डलर र स्कोप एक्सपोर्ट गर्छ:
+### उपकरण दर्ता
+
+उपकरणहरू `open-sse/mcp-server/tools/` मा स्ट्यान्डअलोन फाइलहरूको रूपमा दर्ता गरिएका छन्, प्रत्येकले नाम, स्किमा, ह्यान्डलर, र स्कोप निर्यात गर्दछ:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "प्रणालीको स्वास्थ्य स्न्यापसट प्राप्त गर्नुहोस्",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### ट्रान्सपोर्टहरू
+### यातायात
 
 ```ts
-// stdio (CLI प्रयोग)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-आधारित स्ट्रिमिङ)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (आधुनिक MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### प्राधिकरण
 
-हरेक टुल कल स्कोप जाँचहरू (`open-sse/mcp-server/auth/`) मार्फत जान्छ:
+प्रत्येक उपकरण कल स्कोप जाँच मार्फत जान्छ (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("अपर्याप्त स्कोप");
+  throw new Error("Insufficient scope");
 }
 ```
 

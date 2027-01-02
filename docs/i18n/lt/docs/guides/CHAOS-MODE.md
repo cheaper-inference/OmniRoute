@@ -4,45 +4,26 @@
 
 ---
 
-> **Valdymo skydas:** **Chaoso režimas** (šoninėje juostoje) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (valdymo skydo sesija) · `POST /api/skills/collect/chaos` (API raktas)  
-> **Šaltinis:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Prietaisų skydelis:**** Chaoso režimas** (šoninė juosta) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (prietaisų skydelio seansas) · `POST /api/skills/collect/chaos` (API klavišas)** Šaltinis:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaoso režimas siunčia **vieną užduotį keliems teikėjams vienu metu** — kiekvienas dalyvaujantis teikėjas
-pateikia po vieną modelio egzempliorių, o jūs gaunate visus atsakymus greta (arba sujungtus į grandinę). Tai yra
-kelių modelių vykdymo sąsaja, o ne maršruto parinkimo strategija: ji niekada nepaveikia jūsų įprasto
-`/v1/chat/completions` srauto.
+Chaoso režimas siunčia** vieną užduotį keliems teikėjams vienu metu** — kiekvienas dalyvaujantis teikėjas prisideda prie vieno modelio egzemplioriaus, ir jūs gaunate visus atsakymus greta (arba suskirstyti į grandinę). Tai kelių modelių vykdymo paviršius, o ne maršruto parinkimo strategija: jūsų įprastam `/v1/chat/completions` srautui tai niekada nedaro įtakos.
 
-**Patikslinimas — su žodžiu „chaos“ pavadinime pateikiami trys skirtingi dalykai:**
+**Nurodymas — trys skirtingi dalykai pateikiami su „chaosu“ pavadinime:**
 
-| Dalykas                      | Kas tai yra                                                                                                                                                                               | Kur aprašyta                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaoso režimas**           | Čia aprašytas valdymo skydo puslapis ir API: viena užduotis išskirstoma daugeliui teikėjų (lygiagrečiai arba bendradarbiaujant).                                                          | Šiame vadove                                 |
-| `auto/chaos`                 | Auto-Combo modelio ID: lygiagretus išskirstymas, po vieną modelį iš kiekvieno teikėjo ir po vieną išorinę užklausą. Tai nėra trikčių įterpimas ([išsamiau](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaoso derinio konfigūracija | Išsaugotas derinys, kuriame `config.chaos.enabled` užduotis išskirsto taip pat (tik per API); `judgeModel` tik parenka galutinį atsakymą, papildomas sintezės iškvietimas neatliekamas.   | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Daiktas                         | Kas tai yra                                                                                                                                                                                                          | Kur dokumentuota                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Chaoso režimas**              | Čia aprašytas prietaisų skydelio puslapis + API : perduokite vieną užduotį daugeliui paslaugų teikėjų (lygiagrečiai arba bendradarbiaujant).                                                                         | Šis vadovas                                  |
+| `auto/chaos`                    | „Auto-Combo“ modelio ID: lygiagretus ventiliatoriaus išėjimas, vienas modelis kiekvienam teikėjui, po vieną skambutį prieš srovę. Įpurškimas ne dėl gedimo ( [išsamesnė informacija](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaoso kombinuota konfigūracija | Išlikęs derinys su `config.chaos.enabled` ventiliatoriais taip pat (tik API); `judgeModel` pasirenka tik galutinį atsakymą, jokio sintezės skambučio.                                                                | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: lygiagretus išskirstymas
+## `auto/chaos`: lygiagretus ventiliatoriaus išėjimas
 
-`auto/chaos` **nėra** trikčių įterpimo ar atsparumo testavimo parinktis. Užklausiant
-`model: "auto/chaos"` per `/v1/chat/completions`:
+`auto/chaos` yra** ne** gedimo įpurškimo arba atsparumo tikrinimo rankenėlė. `model: "auto/chaos"` užklausa `/v1/chat/completions`:
 
-1. Sudaroma grupė, kurioje yra **po vieną modelį iš kiekvieno teikėjo**: pirmasis kiekvieno
-   prijungto teikėjo kandidatas pagal kandidatų telkinio eiliškumą, daugiausia 5 nariai
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, ribojama iki 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` svorių
-   paketas nustato tik kiekvieno nario `weight`; išskirstymo mechanizmas jo neskaito.
-2. Ta pati užklausa siunčiama kiekvienam grupės nariui **lygiagrečiai**, todėl viena užklausa
-   kainuoja po vieną išorinį iškvietimą kiekvienam grupės nariui
-   (`open-sse/services/autoCombo/chaosEngine.ts`, išsiunčiama iš
-   `open-sse/services/combo.ts`).
-3. Kiekvienam grupės nariui gavus rezultatą, perduodama po vieną būsenos eilutę: pagal numatytąją
-   nuostatą — SSE komentaras (`: chaos <index> ok|fail <model>`), taip pat `omni-chaos-part`
-   įvykis (`model`, `index`, `ok`, `error`), kai užklausoje nustatyta
-   `stream_options.include_chaos_parts: true`. Juose atsakymo tekstas neperduodamas.
-4. Kaip galutinis OpenAI formato fragmentas išsiunčiamas **vienas** grupės atsakymas: pirmojo grupės
-   nario (`auto/chaos` jį nustato kaip `judgeModel`), jei jo užklausa sėkminga, kitu atveju —
-   paskutinio sėkmingo nario atsakymas. Kitų grupės narių atsakymai negrąžinami, todėl
-   mokate už N iškvietimų, o gaunate vieną užbaigtą atsakymą.
+1. Sukuria skydą iš** vienas modelis vienam teikėjui** : pirmasis kiekvieno prijungto teikėjo kandidatas, kandidatų rinkinio tvarka, iki 5 narių (`OMNIROUTE_CHAOS_MAX_PANEL`, maksimalus 10) (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` svorio paketas nustato tik kiekvieno nario `weight`; fan-out jo neskaito.
+2. Išsiunčia tą patį prašymą kiekvienam komisijos nariui** lygiagrečiai** , todėl viena užklausa kainuoja vieną skambutį prieš srovę vienam skydelio nariui (`open-sse/services/autoCombo/chaosEngine.ts`, išsiųstas iš `open-sse/services/combo.ts`).
+3. Perduoda po vieną būsenos eilutę kiekvienam skydelio nariui: pagal numatytuosius nustatymus SSE komentaras (`: chaos <index> ok|fail <model>`) ir `omni-chaos-part` įvykis (`model`, `index`, `ok`, `error`), kai užklausa nustato `stream_options.include_chaos_parts: true`. Jose nėra atsakymo teksto.
+4. Siunčia** vienas** skydelio atsakymas kaip galutinis OpenAI stiliaus gabalas: pirmojo grupės nario (`auto/chaos` nustato jį kaip `judgeModel`), kai jam pavyksta, kitu atveju paskutinio sėkmingo nario. Kiti skydelio atsakymai negrąžinami, todėl mokate už N skambučių ir gaunate vieną užbaigimą.
 
 ## Sąranka
 

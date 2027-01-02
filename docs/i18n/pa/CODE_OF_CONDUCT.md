@@ -63,7 +63,7 @@
 
 'ਤੇ ਇੱਕ ਨਿੱਜੀ ਸੁਰੱਖਿਆ ਸਲਾਹਕਾਰ ਖੋਲ੍ਹ ਕੇ ਲਾਗੂ ਕਰਨ ਲਈ ਜ਼ਿੰਮੇਵਾਰ ਕਮਿਊਨਿਟੀ ਲੀਡਰਾਂ ਨੂੰ ਦੁਰਵਿਵਹਾਰ, ਪਰੇਸ਼ਾਨੀ, ਜਾਂ ਹੋਰ ਅਸਵੀਕਾਰਨਯੋਗ ਵਿਵਹਾਰ ਦੀਆਂ ਘਟਨਾਵਾਂ ਦੀ ਰਿਪੋਰਟ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ਜਾਂ diegosouza.pw@outlook.com 'ਤੇ ਮੇਨਟੇਨਰ ਨੂੰ ਈਮੇਲ ਕਰਕੇ। ਸੁਰੱਖਿਆ-ਸੰਵੇਦਨਸ਼ੀਲ ਘਟਨਾਵਾਂ ਲਈ, [`SECURITY.md`](SECURITY.md) ਦੇਖੋ। ਸਾਰੀਆਂ ਸ਼ਿਕਾਇਤਾਂ ਦੀ ਤੁਰੰਤ ਅਤੇ ਨਿਰਪੱਖਤਾ ਨਾਲ ਸਮੀਖਿਆ ਕੀਤੀ ਜਾਵੇਗੀ ਅਤੇ ਜਾਂਚ ਕੀਤੀ ਜਾਵੇਗੀ।
+ਜਾਂ <diegosouza.pw@outlook.com> ਤੇ ਮੇਨਟੇਨਰ ਨੂੰ ਈਮੇਲ ਕਰਕੇ। ਸੁਰੱਖਿਆ-ਸੰਵੇਦਨਸ਼ੀਲ ਘਟਨਾਵਾਂ ਲਈ, [`SECURITY.md`](SECURITY.md) ਦੇਖੋ। ਸਾਰੀਆਂ ਸ਼ਿਕਾਇਤਾਂ ਦੀ ਤੁਰੰਤ ਅਤੇ ਨਿਰਪੱਖਤਾ ਨਾਲ ਸਮੀਖਿਆ ਕੀਤੀ ਜਾਵੇਗੀ ਅਤੇ ਜਾਂਚ ਕੀਤੀ ਜਾਵੇਗੀ।
 
 ਸਾਰੇ ਕਮਿਊਨਿਟੀ ਲੀਡਰ ਕਿਸੇ ਵੀ ਘਟਨਾ ਦੇ ਰਿਪੋਰਟਰ ਦੀ ਨਿੱਜਤਾ ਅਤੇ ਸੁਰੱਖਿਆ ਦਾ ਆਦਰ ਕਰਨ ਲਈ ਪਾਬੰਦ ਹਨ।
 
@@ -115,15 +115,13 @@
 
 ## ਵਿਸ਼ੇਸ਼ਤਾ
 
-ਇਹ ਆਚਾਰ ਸੰਹਿਤਾ [Contributor Covenant][homepage],
-version 2.1 ਤੋਂ ਅਨੁਕੂਲਿਤ ਕੀਤੀ ਗਈ ਹੈ, ਜੋ ਇੱਥੇ ਉਪਲਬਧ ਹੈ:
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html।
+ਇਹ ਆਚਾਰ ਸੰਹਿਤਾ [Contributor Covenant][homepage], ਸੰਸਕਰਣ 2.1 ਤੋਂ ਅਪਣਾਇਆ ਗਿਆ ਹੈ, ਇੱਥੇ ਉਪਲਬਧ ਹੈ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-ਭਾਈਚਾਰਕ ਪ੍ਰਭਾਵ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼ [Mozilla ਦੀ ਆਚਾਰ ਸੰਹਿਤਾ
-ਲਾਗੂਕਰਨ ਪੌੜੀ](https://github.com/mozilla/diversity) ਤੋਂ ਪ੍ਰੇਰਿਤ ਸਨ।
+ਕਮਿਊਨਿਟੀ ਪ੍ਰਭਾਵ ਦਿਸ਼ਾ-ਨਿਰਦੇਸ਼ [ਮੋਜ਼ੀਲਾ ਦੇ ਕੋਡ ਆਫ਼ ਕੰਡਕਟ ਇਨਫੋਰਸਮੈਂਟ ਲੈਡਰ](https://github.com/mozilla/diversity) ਤੋਂ ਪ੍ਰੇਰਿਤ ਸਨ।
 
-[homepage]: https://www.contributor-covenant.org
+[ਹੋਮਪੰਨਾ]: https://www.contributor-covenant.org
 
-ਇਸ ਆਚਾਰ ਸੰਹਿਤਾ ਬਾਰੇ ਆਮ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬਾਂ ਲਈ, ਇੱਥੇ FAQ ਵੇਖੋ:
-https://www.contributor-covenant.org/faq। ਅਨੁਵਾਦ ਇੱਥੇ ਉਪਲਬਧ ਹਨ:
-https://www.contributor-covenant.org/translations।
+ਇਸ ਆਚਾਰ ਸੰਹਿਤਾ ਬਾਰੇ ਆਮ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬਾਂ ਲਈ, FAQ 'ਤੇ ਦੇਖੋ
+<https://www.contributor-covenant.org/faq>'ਤੇ ਅਨੁਵਾਦ ਉਪਲਬਧ ਹਨ
+<https://www.contributor-covenant.org/translations>.

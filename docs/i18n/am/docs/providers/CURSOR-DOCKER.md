@@ -114,6 +114,6 @@ chat የማረጋገጫ ስህተቶችን ሲመልስ እንደገና ያስ�
 
 ## ተዛማጅ
 
-- የZed Docker መመሪያ፦ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- የOpenCodex Cursor መግቢያ ማጣቀሻ (ውጫዊ)፦
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker መመሪያ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor የመግቢያ ማጣቀሻ (ውጫዊ)
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

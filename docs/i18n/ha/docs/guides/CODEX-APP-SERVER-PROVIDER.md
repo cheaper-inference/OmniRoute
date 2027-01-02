@@ -49,7 +49,7 @@ Sidecar yana ƙirƙirar token ɗin damar WS a farkon kunnawa (cikin volume ɗin
 ## 3. Haɗa shiga +
 
 1. A cikin dashboard, ƙara haɗi don**OpenAI Codex (App-Server)** . Babu maɓallin API ko alamar da ake buƙata (mai ba da izini ne — motar gefe ta mallaki auth).
-2. Idan Codex CLI na sidecar ne** har yanzu ba a shiga ba** , Binciken lafiyar haɗin haɗin yana ba da rahoton _"yana gudana amma ba a shiga ba"_ (ba kuskuren jajayen auth ba). Amfani** Shiga tare da ChatGPT** : wannan yana gudanar da daidaitaccen na'urar Codex -OAuth a cikin burauzar ku sannan ya rubuta `~/.codex/auth.json` cikin ƙarar da aka raba ta hanyar.** Aiwatar da izini** (shiga guda ɗaya yana hidimar duka masu samar da `codex` da `codex-app-server` ).
+2. Idan Codex CLI na sidecar ne** har yanzu ba a shiga ba** , Binciken lafiyar haɗin haɗin yana ba da rahoton _" yana gudana amma ba a shiga ba"_ (ba kuskuren jajayen auth ba). Amfani** Shiga tare da ChatGPT** : wannan yana gudanar da daidaitaccen na'urar Codex-OAuth a cikin burauzar ku sannan ya rubuta `~/.codex/auth.json` cikin ƙarar da aka raba ta hanyar.** Aiwatar da izini** (shiga guda ɗaya yana hidimar duka masu samar da `codex` da `codex-app-server` ).
 3. Guda gwajin haɗin gwiwa bayan shiga. Yana buƙatar `/readyz` don dawo da HTTP 200 da OmniRoute's WebSocket transport don samuwa. Yana bincika `account/read` kuma yana ba da rahoton buƙatun shiga idan an san za a fita CLI. Binciken asusun da ba ya ƙarewa zai iya barin gwajin kore.
 
 Dashboard ɗin ba ya taɓa ƙoshin lafiya data kasance `~/.codex/auth.json` — tana rubutawa kawai lokacin da fayil ɗin baya nan ko kuma alamar sa ta lalace (ana ɗauka koyaushe).
@@ -58,13 +58,29 @@ Dashboard ɗin ba ya taɓa ƙoshin lafiya data kasance `~/.codex/auth.json` — 
 
 Bude** Amfani → Iyakar Mai bayarwa** don ganin tagogin amfani da asusun Codex App Server ɗin da aka sa hannu, da ma'aunin ƙiredit da aka biya, da kiredit ɗin sake saitin banki lokacin da Codex ya bayar. Wannan kuma yana aiki don haɗin Codex wanda aka tsara a sarari don amfani da jigilar App Server. Shiga cikin dashboard, sannan zaɓi kuma tabbatar da ƙimar banki a cikin mai karɓar kiredit don sake saita iyakokin amfani da asusun Sabar App. abokan ciniki API suna buƙatar takardar shaidar gudanarwa don jeri ko fansar kiredit na banki. Siffofin Sabar App ko asusun da suka tsallake bayanan sake saitin-kiredit na iya nuna ƙidayar ba tare da bayar da sake saiti ba.
 
-Sake saitin da aka tabbatar baya share sanyin keɓanta na gida na OmniRoute don haɗin kai ta tsohuwa: sanyi yana gudana zuwa ƙarshensa. Kunna tutar fasalin `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` don share ta, da kuma kulle ƙirar dangi na Codex na haɗin gwiwa, da zaran sabon karatu daga daemon iri ɗaya da rahoton asusun cewa an sake barin amfani na yau da kullun.
+Sake saitin da aka tabbatar baya share sanyin keɓanta na gida na OmniRoute don haɗin kai ta tsohuwa: sanyi yana gudana zuwa ƙarshensa. Kunna alamar fasalin `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` don share ta, da kuma kulle ƙirar dangi na Codex na haɗin gwiwa, da zaran sabon karatu daga daemon iri ɗaya da rahoton asusun cewa an sake barin amfani na yau da kullun.
+
+### Umarnin da Codex kanta ke gudanarwa
+
+Ta hanyar tsoho Codex baya gudanar da umarni akan uwar garken app: OmniRoute yana farawa kowane zaren ba tare da yanayin aiwatarwa ba, don haka Codex ba zai iya gudanar da nasa umarnin ba, gyara fayiloli ko buɗe hotuna a wurin. Kayan aikin abokin cinikin ku suna aiki kamar yadda aka saba. Wannan yana buƙatar Codex CLI 0.125.0 ko sabo akan sabar-app. Tsohuwar CLI yayi watsi da saitin kuma yana adana kayan aikin sa. Saitin ba ya sarrafa sabar MCP da kuka ƙara zuwa `config.toml` ɗin sabar na kansa.
+
+Don barin Codex ta gudanar da umarni a wurin, saita `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, ko `codexAppServerAllowCommands: "true"` a cikin haɗin `providerSpecificData`. Kowane abokin ciniki wanda zai iya amfani da wannan mai badawa zai iya samun umarni yana gudana, don haka gudanar da uwar garken app azaman mai amfani wanda zai iya karanta abin da waɗannan umarni ke buƙata kawai.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ko `codexAppServerSandbox`) yana saita iyakoki na waɗannan umarni. Ba ya kunna su ko kashe su:
+
+| Daraja                        | Me umarni zai iya yi                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `read-only`                   | Karanta kowane fayil wanda mai amfani da app-uwar garke zai iya karantawa. Rubuta komai.                              |
+| `workspace-write` _(default)_ | Haka karantawa, kuma rubuta a cikin kundin aiki (`OMNIROUTE_CODEX_APPSERVER_CWD`) da kundayen adireshi na wucin gadi. |
+| `danger-full-access`          | Babu sandbox.                                                                                                         |
+
+Zare-zage ne: Codex baya ajiye su akan faifan sabar app, don haka `codex resume` baya samunsu. Zaren da aka ajiye ta sigar OmniRoute na baya suna tsayawa akan wannan faifan.
 
 ### Yanayin dagewa
 
 Aika `persistent_mode: true` (ko `reasoning.effort: "persistent"`) zuwa `POST /v1/responses` don barin juyawa yayi gudu har zuwa awanni 24. Dole ne uwar garken app ya gudanar da Codex CLI 0.178.0 ko sabo, a sanya hannu, kuma a jera `persistent` a cikin ƙoƙarce-ƙoƙarcen da aka goyan bayan ƙirar. In ba haka ba buƙatar ta gaza tare da lambar kuskuren `persistent_*` kafin farawa ya fara.
 
-A kan buƙatun da ba na yawo ba, ƙara `background: true` don samun mayar da martani yayin da juyowar ke ci gaba da gudana. Yi amfani da wannan id don karanta halin, soke juyowa ko tuƙa shi. Dubi [Fage da Amsoshi masu dagewa](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Aika bukatar da `stream: true`. Buƙatun da ba yawo tare da `background: true` ya gaza tare da 502 yayin da juzu'i ke ci gaba da gudana, kuma ba za a iya karantawa, soke ko sarrafa ta id ba tukuna. Dubi [Fage da Amsoshi masu dagewa](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Yanayin ƙaddamarwa
 

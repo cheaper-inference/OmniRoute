@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Latviešu)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Latviešu)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (aizstājvārds `cgpt-codex`) pārsūta Codex Responses mijiedarbības soļus, izmantojot
-autentificētu ChatGPT pārlūkprogrammas sesiju. Tas nav saistīts ar darbību pārtraukušo kopīgo
-`chatgpt-web` nodrošinātāju un izmanto ieviešanu ar MIT paziņojumu, kas atrodas
-`open-sse/vendor/codex-chatgpt-web/` un ir atjaunināta līdz augšupstraumes v4.0.7 komitam
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Kopīgā nodrošinātāja darbības pārtraukšana
+Aktīvais `chatgpt-web` nodrošinātājs ir neatkarīgs pārlūkprogrammas tērzēšanas adapteris, kas atjaunots [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Tā parastajos tērzēšanas pieprasījumos var būt iekļauti attēli un faili. Klienta rīku izsaukumi ir atsevišķi no ChatGPT vietējām lietotnēm. Attēlu ģenerēšanai, attēlu rediģēšanai un vietējiem Deep Research rezultātiem ir nepieciešami savi piegādes ceļi. Saglabājiet konta tiesības un automatizācijas atļaujas atsevišķi no adaptera atbalsta. [ChatGPT termini](https://openai.com/policies/terms-of-use/)
 
-Iepriekšējie kopīgā nodrošinātāja ID `chatgpt-web` un `cgpt-web` vairs netiek piegādāti, jo
-to pirmsatslēgas/darba apliecinājuma ieviešanas izcelsmi nebija iespējams noskaidrot. Tieši
-pieprasījumi jebkuram no šiem ID, tostarp modeļu ID ar slīpsvītras prefiksu un saglabātie aizstājvārdi,
-tiek droši noraidīti ar HTTP `410` un kodu **PROVIDER_RETIRED** pirms jebkāda augšupstraumes pieprasījuma.
+Lai pārsūtītu failu pēc sākotnējās eksportēšanas, augšupielādējiet atlasīto failu `POST /v1/files` un izgūstiet tā baitus no `GET /v1/files/{id}/content`, izmantojot to pašu API atslēgu. Augšupielāde tiek saglabāta zem šīs atslēgas kā lietotāja nodrošināts fails.
 
-Migrācija `168_retire_chatgpt_web.sql` atzīmē atbilstošos nodrošinātāja savienojumus kā dzēstus un
-padara nederīgas to aktīvās sesiju nomas. Tā saglabā savienojumu vēsturi un API atslēgu
-atļauto sarakstus; tā nepievieno atļauto sarakstam aizstājošu piekļuvi. Šī darbības pārtraukšana
-neattiecas uz Codex nodrošinātāju un tā savienojumiem.
+### Vietējās pārlūkprogrammas adaptera ierobežojumi
+
+Aktīvie `chatgpt-web` un `gemini-web` tērzēšanas maršruti parāda `adapter_limits` `GET /v1/models` un informācijas paneļa katalogā. Šīs vērtības raksturo pieprasījumu apstrādi, ko veic OmniRoute. Marķiera lauki joprojām apraksta modeļa kontekstu un konfigurētos ierobežojumus. Atsevišķais `account_context_window` lauks ir `null`, jo katalogs nevar apstiprināt pierakstītā konta konteksta logu.
+
+- ChatGPT Web pēc noklusējuma sagatavo līdz 24 000 UTF-16 koda vienībām. Iestatiet `CHATGPT_WEB_MAX_PROMPT_CHARS` uz vērtību no 4000 līdz 200 000, lai mainītu ierobežojumu; laukā `max_prepared_prompt_characters` tiek norādīta izmantotā vērtība. Atsevišķs liela izmēra lietotāja ziņojums tiek noraidīts, un vecāki pagriezieni lielākās vēsturēs var tikt saspiesti. Adapteris pārbauda pielikumus visā iesniegtajā vēsturē. Tas pieņem līdz pat 10 pielikumiem, 20 MiB vienam attēlam, 50 MiB vienam citam failam un 50 MiB kopā.
+- Gemini Web (`gweb`) pieņem pielikumus no pēdējā lietotāja ziņojuma. Adapteris ierobežo ziņojumu ar 10 pielikumiem, 100 MiB vienam failam, kas nav video, un 2 GiB vienam videoklipam. Laukā `max_total_video_seconds` tiek ziņots par vietējo `GEMINI_WEB_MAX_VIDEO_SECONDS` iestatījumu, kas pēc noklusējuma ir 300 sekundes. Tas attiecas uz MP4, MOV (QuickTime) un 3GP (3GPP), formātiem, kas norādīti `video_duration_limit_mime_types`. Adapteris noraida failus šajos formātos, ja nevar nolasīt to ilgumu. Atkārtoti nosūtiet agrāku pielikumu, ja pēcpārbaudei ir nepieciešams tā saturs.
+
+### Kopējā pakalpojumu sniedzēja pensionēšanās
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) pārtrauca iepriekšējo kopīgo ieviešanu, jo nevarēja noskaidrot tās izcelsmi. Migrācijas `168_retire_chatgpt_web.sql` kapakmeņi nosaka iepriekšējos savienojumus un anulē to aktīvās sesijas nomas līgumus, vienlaikus saglabājot savienojumu vēsturi un API atslēgu atļaušanas sarakstus. Skaidri `cgpt-web` pieprasījumi, tostarp slīpsvītra prefikss modelis IDs un pastāvīgie aizstājvārdi, joprojām neizdodas, izmantojot HTTP `410` un kodu.**PROVIDER_RETIRED** pirms jebkura iepriekšējā pieprasījuma.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) tilti Codex Atbildes tiek nodotas caur autentificētu ChatGPT pārlūkprogrammas sesiju. Tas ir neatkarīgs no parastā `chatgpt-web` adaptera un izmanto MIT pamanīto ieviešanu zem `open-sse/vendor/codex-chatgpt-web/`, kas atsvaidzināta, izmantojot augšupvērsto v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Priekšnosacījumi
 
@@ -131,7 +134,7 @@ savienojuma izveides ar augšupējo serveri pieprasa HTTP/SSE atkāpšanās meh�
 
 ## Verifikācija
 
-Palaidiet nodrošinātāja pārbaudes, neizsaucot no lietošanas izņemto nodrošinātāju:
+Palaidiet nodrošinātāja vadīklas, neizsaucot pensionēto pakalpojumu sniedzēju:
 
 ```bash
 node --import tsx/esm --test \\
@@ -140,7 +143,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Regresijas aizsargpārbaudes saistībā ar izņemšanu no lietošanas atrodas šeit:
+Pensionēšanās regresa sargi dzīvo:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

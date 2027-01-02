@@ -13,15 +13,15 @@ OmniRoute bao gồm một hệ thống quản lý proxy đầy đủ tính năng
 ## Mục lục
 
 - [Tại sao nên sử dụng proxy?](#why-use-proxies)
-- [Tổng quan kiến trúc](#architecture-overview)
+- [Tổng quan về kiến trúc](#architecture-overview)
 - [Hệ thống proxy 4 cấp](#4-level-proxy-system)
-- [Sổ đăng ký proxy (CRUD)](#proxy-registry-crud)
-- [Kho proxy miễn phí 1proxy](#1proxy-free-proxy-marketplace)
-- [Xoay vòng proxy](#proxy-rotation)
-- [Chống phát hiện & ẩn danh](#anti-detection--stealth)
-- [Các chế độ proxy thượng nguồn](#upstream-proxy-modes)
-- [Giao diện bảng điều khiển](#dashboard-ui)
-- [Tài liệu tham khảo API](#api-reference)
+- [Đăng ký proxy (CRUD)](#proxy-registry-crud)
+- [Thị trường miễn phí 1proxy](#1proxy-free-proxy-marketplace)
+- [Xoay vòng proxy](#rotation-strategies)
+- [Chống phát hiện & tàng hình](#anti-detection--stealth)
+- [Chế độ proxy ngược dòng](#upstream-proxy-modes)
+- [Trang tổng quan UI](#dashboard-ui)
+- [tham khảo API](#api-reference)
 - [Biến môi trường](#environment-variables)
 - [Khắc phục sự cố](#troubleshooting)
 

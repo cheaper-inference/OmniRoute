@@ -12,69 +12,57 @@ OmniRoute מתעדת פעולות ניהוליות, אירועי אימות, ש�
 
 ## מה נרשם
 
-### אירועי ביקורת מנהליים (`audit_log`)
+### אירועי ביקורת מנהלית (`audit_log`)
 
-כל קריאה ל־`logAuditEvent({ action, actor, target, details, ... })` מפיקה
-שורה אחת. מחרוזות הפעולה פועלות לפי תבנית
-`domain.verb` (או `domain.verb.outcome`). סוגי הפעולות שאושרו בעץ הקוד כוללים:
+כל קריאה ל- `logAuditEvent({ action, actor, target, details, ... })` מייצרת שורה אחת. מחרוזות פעולה עוקבות אחר דפוס `domain.verb` (או `domain.verb.outcome`). סוגי פעולות שאושרו בתוך העץ כוללים:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| פְּעוּלָה                                | מָקוֹר                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-כל רשומה כוללת את `action`, את `actor` (ברירת המחדל היא `"system"`), את `target`,
-את `details`/`metadata` (JSON), את `ip_address`, את `resource_type`, את `status`,
-את `request_id` ואת `timestamp`. מפתחות רגישים (`apiKey`, `accessToken`,
-`refreshToken`, `password`, וכל דבר התואם ל־`*token`/`*secret`/`*apikey`,
-וכדומה) עוברים השחרה רקורסיבית ל־`"[redacted]"` לפני כתיבת השורה.
+כל ערך לוכד את `action`, `actor` (ברירת המחדל ל- `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ו- `timestamp`. מפתחות רגישים (`apiKey`, `accessToken`, `refreshToken`, `password`, כל דבר שתואם `*token`/`*secret`/`*apikey` וכו') נמחקים באופן רקורסיבי ל- `"[redacted]"` לפני כתיבת השורה.
 
-שורות `api_key.auth.touch` מתעדות קריאות מוצלחות של מטא־נתונים וגילוי של מפתחות API
-(GET/HEAD), שאינן מגיעות ליומן הבקשות: איזה מפתח, מתי, והנתיב המנורמל,
-תוך איחוד רשומות והגבלה ל־1,000 שורות. מפתחות עם `noLog` ומפתח הסביבה אינם נכללים.
-כתובת ה־IP וסוכן המשתמש של המתקשר מתווספים רק כאשר דגל התכונה
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` מופעל (כבוי כברירת מחדל).
+שורות `api_key.auth.touch` מתעדות מטא-נתונים מוצלחים של מפתח API וקריאות גילוי (GET/HEAD) שלעולם לא מגיעות ליומן הבקשות: איזה מפתח, מתי והנתיב המנורמל, התלכדו והגבילו 1,000 שורות. מדלגים על מקשים עם `noLog` ומפתח הסביבה. כתובת IP ו-user-agent של המתקשר מתווספים רק כאשר דגל התכונה `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` מופעל (כבוי כברירת מחדל).
 
-### קריאות לכלי MCP (`mcp_tool_audit`)
+### שיחות כלי MCP (`mcp_tool_audit`)
 
-כל הפעלה של כלי MCP כותבת שורה באמצעות
-`open-sse/mcp-server/audit.ts`. הסכמה (מתוך
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+כל הזמנת כלי MCP כותבת שורה דרך `open-sse/mcp-server/audit.ts`. סכימה (מ- `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                                   |
-| ---------------- | --------------------------------------- |
-| `id`             | הגדלה אוטומטית                          |
-| `tool_name`      | מזהה כלי MCP                            |
-| `input_hash`     | sha256 של הקלט (מטען הנתונים אינו נשמר) |
-| `output_summary` | סיכום קצר ומקוצר                        |
-| `duration_ms`    | זמן שעון קיר                            |
-| `api_key_id`     | המתקשר (יכול להיות ריק)                 |
-| `success`        | `1` / `0`                               |
-| `error_code`     | קוד השגיאה הסופי במקרה של כשל           |
-| `created_at`     | חותמת זמן בפורמט ISO                    |
+| עַמוּדָה            | הערות                          |
+| ---------------- | ------------------------------ |
+| `id`             | הגדלה אוטומטית                 |
+| `tool_name`      | מזהה כלי MCP                   |
+| `input_hash`     | sha256 של קלט (לא מאוחסן מטען) |
+| `output_summary` | סיכום קצר וקטוע                |
+| `duration_ms`    | זמן קיר                        |
+| `api_key_id`     | מתקשר (ניתן לבטל)              |
+| `success`        | `1` / `0`                      |
+| `error_code`     | קוד שגיאה מסוף בעת כשל         |
+| `created_at`     | חותמת זמן ISO                  |
 
-### יומני בקשות / שימוש
+### בקשות / יומני שימוש
 
-אלה נתוני טלמטריה תפעוליים (לא ביקורת מנהלית במובן המחמיר), אך הם משתמשים באותו
-צינור שמירת נתונים:
+אלה הם טלמטריה תפעולית (לא רק ביקורת ניהול) אך חולקים את אותו צינור שימור:
 
-- `usage_history` — ריכוז שימוש לכל בקשה
-- `call_logs` — יומן מלא לכל בקשה (כפוף להגבלת מספר השורות, ראו להלן)
-- `proxy_logs` — יומן תעבורת פרוקסי (כפוף להגבלת מספר השורות)
-- `request_detail_logs` — יומן פרטי בקשות מדור קודם (עדיין נמחק אם הוא קיים)
+- רול-אפ שימוש `usage_history` — לפי בקשה
+- `call_logs` — יומן מלא לכל בקשה (בכפוף ל-row-cap, ראה להלן)
+- יומן תעבורת proxy `proxy_logs` — (בכפוף ל-row-cap)
+- יומן בקשות מפורט `request_detail_logs` — מדור קודם (עדיין גזום אם קיים)
 
 ## סכמת אחסון
 
@@ -102,16 +90,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## שימור וניקוי
 
-שני חלונות שמירה נפרדים מתכבדים:
+בקרות הסביבה עבור שמירת יומן ומגבלות שורות הן:
 
-| Env var                     | בְּרִירַת מֶחדָל | חל על                                                             |
-| --------------------------- | ---------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | עיטור כובע שורה עבור `call_logs`                                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | עיטור כובע שורה עבור `proxy_logs`                                 |
+| Env var                     | בְּרִירַת מֶחדָל | חל על                                            |
+| --------------------------- | ---------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | עיטור כובע שורה עבור `call_logs`                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | עיטור כובע שורה עבור `proxy_logs`                |
 
-`cleanupExpiredLogs()` מפעיל את מעבר השמירה. זה מתוכנן לאחר אתחול השרת מ- `src/instrumentation-node.ts` מבלי להמתין, כך שההפעלה לא ממתינה ל- `usage_history` צבר גדול שפג תוקף כדי להתגלגל ולמחוק. המעבר פועל ברקע יום UTC אחד להצהרה ומניב בין ימים (האוסף והמחיקה של כל יום עדיין מתבצעים באופן סינכרוני ב- SQLite), ומעבר השמירה המתוכנן מסתובב מאחוריו במקום לחפוף. כל הפעלה מתעדת אירוע ביקורת `compliance.cleanup` עם ספירות המחיקה לכל טבלה, והמעבר להיסטוריית השימוש רושם שורת התקדמות אחת ליום שנמחק. חיתוך יומן פרוקסי מתבצע באצווה (`BATCH_SIZE = 5000`) כדי למנוע נעילות כתיבה ארוכות. שורות `call_logs` שפג תוקפן ושורות מעל מכסת `call_logs` נמחקות 500 בכל פעם. הכרטיס נכנע ללופ האירוע לאחר כל אחת מהקבוצות הללו, כך שבקשות מוגשות בין לבין.
+אתחול וניקוי היסטוריית שימוש מתוזמן משתמשים שניהם `retention.usageHistory`, מורחב לפי הצורך כדי לכסות חלונות פעילים של מגבלת שימוש. אם כרטיס ההפעלה לא יכול לקרוא את המדיניות הזו, הוא מדלג על מחיקת היסטוריית שימוש.
+
+`cleanupExpiredLogs()` מפעיל את מעבר השמירה. זה מתוכנן לאחר אתחול השרת מ- `src/instrumentation-node.ts` מבלי להמתין, כך שההפעלה לא ממתינה ל- `usage_history` צבר גדול שפג תוקף כדי להתגלגל ולמחוק. המעבר פועל ברקע יום UTC אחד להצהרה ומניב בין ימים (האוסף והמחיקה של כל יום עדיין מתבצעים באופן סינכרוני ב- SQLite), ומעבר השמירה המתוכנן מסתובב מאחוריו במקום לחפוף. כל ריצה מתעדת אירוע ביקורת `compliance.cleanup` עם ספירות המחיקה לכל טבלה, והמעבר להיסטוריית השימוש רושם שורת התקדמות אחת ליום שנמחק. חיתוך יומן פרוקסי מתבצע באצווה (`BATCH_SIZE = 5000`) כדי למנוע נעילות כתיבה ארוכות. שורות `call_logs` שפג תוקפן ושורות מעל מכסת `call_logs` נמחקות 500 בכל פעם. הכרטיס נכנע ללופ האירועים לאחר כל אחת מהקבוצות הללו, כך שבקשות מוגשות בין לבין.
 
 ניקוי ידני של היסטוריית בקשות נפרד משמירה. דף יומני הבקשות קורא ל- `POST /api/settings/purge-request-history`, שמוחק `call_logs`, `request_detail_logs` מדור קודם וחפצי בקשות מקומיות תחת `${DATA_DIR}/call_logs/`.
 
@@ -145,30 +135,26 @@ curl -X POST http://localhost:20128/api/keys \
 
 הכותרת הזו כן** לֹא** השבת את חילוץ הזיכרון או את המטמון הסמנטי. שלח לצידו `x-omniroute-no-memory: true` ו- `x-omniroute-no-cache: true` כאשר הבקשה לא חייבת להתמיד בתוכן גם בתתי מערכות אלו.
 
-## API מסוג REST
+## REST API
 
-| נקודת קצה                   | שיטה  | תיאור                                          | אימות      |
-| --------------------------- | ----- | ---------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET` | רשומות ביקורת ניהול מחולקות לעמודים, עם מסננים | management |
-| `/api/mcp/audit`            | `GET` | רשומות ביקורת של כלי MCP, מחולקות לעמודים      | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | נתונים סטטיסטיים מצטברים של ביקורת MCP         | (open-sse) |
+| נקודת קצה                   | שִׁיטָה  | תֵאוּר                                | Auth       |
+| --------------------------- | ----- | ----------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | ערכי ביקורת של מנהל דפדפן עם מסננים | הַנהָלָה      |
+| `/api/mcp/audit`            | `GET` | ערכי ביקורת כלי MCP עם עימוד        | (פתוח-sse) |
+| `/api/mcp/audit/stats`      | `GET` | נתונים מצטברים של ביקורת MCP        | (פתוח-sse) |
 
-נכון להיום לא מסופקת נקודת קצה לייצוא CSV — יש לייצא מלוח הבקרה או לבצע שאילתה
-ישירות מול מסד הנתונים SQLite.
+אין נקודת קצה של יצוא CSV שנשלחת היום יצוא — מלוח המחוונים או שאילתה ישירות במסד הנתונים SQLite.
 
-### ביצוע שאילתות מול `/api/compliance/audit-log`
+### שואל `/api/compliance/audit-log`
 
-פרמטרי השאילתה הנתמכים (כולם אופציונליים, וכולם משתמשים בהתאמת `LIKE %value%`
-עבור מסנני טקסט):
+פרמטרי שאילתה נתמכים (כולם אופציונליים, כולם משתמשים בהתאמת `LIKE %value%` עבור מסנני טקסט):
 
-- `action`, `actor`, `target`, `resourceType` (או `resource_type`),
-  `status`, `requestId` (או `request_id`)
-- `from` / `since`, `to` / `until` — חותמות זמן בפורמט ISO
-- `limit` (ברירת מחדל `50`, מינימום `1`, מקסימום `500`)
-- `offset` (ברירת מחדל `0`, מקסימום `10_000`)
+- `action`, `actor`, `target`, `resourceType` (או `resource_type`), `status`, `requestId` (או `request_id`)
+- חותמות זמן `from` / `since`, `to` / `until` — ISO, או תאריך בלבד (`YYYY-MM-DD`). דייט לבד מתחיל בחצות UTC ב- `from` / `since` וכולל את כל היום הזה, ב- UTC, ב- `to` / `until`
+- `limit` (ברירת מחדל `50`, min `1`, max `500`)
+- `offset` (ברירת מחדל `0`, max `10_000`)
 
-התשובה היא מערך JSON. מטא-נתונים של החלוקה לעמודים מוחזרים בכותרות:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+התגובה היא מערך JSON. מטא נתונים של עימוד מוחזרים בכותרות: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

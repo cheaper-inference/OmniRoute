@@ -16,29 +16,20 @@ password sa bawat invocation.
 
 ## Paano ito gumagana
 
-1. Binabasa ng `getMachineTokenSync()` ang hardware machine ID sa pamamagitan ng `node-machine-id`
-   (bumabalik sa isang empty string kapag nabigo, na nagdi-disable sa CLI auth).
-2. Kinukuwenta nito ang `HMAC-SHA256(machine_id, salt)` at ibinabalik ang buong 64-character
-   hex digest — isang deterministic at non-reversible na token na nakatali sa machine na ito.
-3. Ipinapadala lamang ng CLI ang token bilang `x-omniroute-cli-token` kapag ang na-resolve na
-   destination ay isang tahasang loopback URL (`localhost`, `127.0.0.0/8`, o
-   loopback IPv6). Gumagamit ang mga request na may token ng `redirect: error`, kaya hindi ito
-   maipapasa ng isang lokal na redirect sa ibang origin. Gumagamit naman ang mga remote context
-   ng mga scoped access token. Kung hindi available ang derivation, hindi isinasama ng CLI ang header
-   at iniuulat ng `omniroute doctor` ang pagkabigo sa halip na ituring na valid ang isang empty token.
-4. Muling kinukuwenta ng server (`src/server/authz/policies/management.ts`) ang
-   inaasahang token gamit ang parehong salt at ikinukumpara ito sa pamamagitan ng `timingSafeEqual`
-   upang maiwasan ang timing-based extraction.
+1. Binabasa `getMachineTokenSync()` ang hardware machine ID sa pamamagitan ng `node-machine-id` (bumalik sa isang walang laman na string sa pagkabigo, hindi pinapagana CLI auth).
+2. Kino-compute nito `HMAC-SHA256(machine_id, salt)` at ibinabalik ang buong 64-char hex digest — isang deterministiko, hindi nababalikang token na nakatali sa makinang ito.
+3. Ipinapadala lang ng CLI ang token bilang `x-omniroute-cli-token` sa server ng makinang ito: isang loopback URL (`localhost`, `127.0.0.0/8`, o loopback IPv6) sa isang port ng server na iyon. Iyon ang mga port sa `PORT` (20128 kapag hindi ito nakatakda), `DASHBOARD_PORT` at `API_PORT`, at ang mga isinulat ng tumatakbong server sa `<DATA_DIR>/server/.ports/`. Maaaring sumagot ang isa pang programa sa anumang ibang port, kaya gumamit ng API key o isang konteksto doon. Ang isang token na itinakda mo sa `OMNIROUTE_CLI_TOKEN` ay mapupunta sa anumang loopback URL. Ang mga kahilingang nagdadala ng token ay gumagamit `redirect: error`, kaya hindi ito maipapasa ng lokal na pag-redirect sa ibang pinanggalingan. Gumagamit na lang ang mga malayuang konteksto ng mga saklaw na token ng pag-access. Kung hindi available ang derivation, aalisin ng CLI ang header at iuulat `omniroute doctor` ang pagkabigo sa halip na ituring na wasto ang isang walang laman na token.
+4. Ang server (`src/server/authz/policies/management.ts`) ay muling kinukuwenta ang inaasahang token na may parehong asin at nagkukumpara sa pamamagitan ng `timingSafeEqual` upang maiwasan ang timing-based na pagkuha.
 
-## Mga katangian ng seguridad
+## Mga ari-arian ng seguridad
 
-| Katangian                               | Detalye                                                                                                                                                                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback lamang**                     | Tinatanggap lamang kapag sinasabi ng pinagkakatiwalaang peer-locality stamp ng server (na nagmula sa tunay na TCP peer address) na loopback ito. Hindi kailanman pinagkakatiwalaan ang client-controlled na `Host` header para sa locality. |
-| **Constant-time na paghahambing**       | Pinipigilan ng `crypto.timingSafeEqual` ang mga timing attack.                                                                                                                                                                              |
-| **Non-reversible**                      | Hindi magagamit ang HMAC output upang mabawi ang machine-id.                                                                                                                                                                                |
-| **Walang bypass sa `always`-protected** | Sinusuri ang `isAlwaysProtectedPath()` bago ang CLI token check. Palaging nangangailangan ng JWT ang `/api/shutdown` at `/api/settings/database`.                                                                                           |
-| **Hindi nae-export**                    | Hindi kailanman isinusulat sa disk o itinatala sa log ang token.                                                                                                                                                                            |
+| Ari-arian                           | Detalye                                                                                                                                                                                                                                            |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-lamang**                 | Tinatanggap lamang kapag ang pinagkakatiwalaang selyo ng peer-locality ng server (nagmula sa tunay TCP peer address) ay nagsasabing loopback. Ang `Host` header na kinokontrol ng kliyente ay hindi kailanman pinagkakatiwalaan para sa lokalidad. |
+| **Constant-time na paghahambing**   | pinipigilan `crypto.timingSafeEqual` ang mga pag-atake sa oras.                                                                                                                                                                                    |
+| **Hindi maibabalik**                | Hindi mabawi HMAC output ang machine-id.                                                                                                                                                                                                           |
+| **Sa mga ruta `always` -protected** | Tinanggap, tulad ng sa iba pang mga ruta ng pamamahala: ang token ay sinusuri bago `isAlwaysProtectedPath()`, na pinapanatili lamang na naka-lock ang mga rutang ito kapag hindi pinagana ang pag-login.                                           |
+| **Hindi na-export**                 | Ang Token ay hindi kailanman nakasulat sa disk o naka-log.                                                                                                                                                                                         |
 
 ## Default na salt (random sa bawat pag-install)
 
@@ -77,14 +68,16 @@ user sa parehong host ang kaparehong token.
 
 ## Mga file
 
-| File                                      | Layunin                                           |
-| ----------------------------------------- | ------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Pagbuo ng token (`getMachineTokenSync`)           |
-| `bin/cli/utils/cliToken.mjs`              | Katumbas na derivation sa panig ng CLI            |
-| `<DATA_DIR>/cli-token-salt.json`          | Nakaimbak na random na salt ng bawat installation |
-| `src/server/authz/headers.ts`             | Constant na `CLI_TOKEN_HEADER`                    |
-| `src/server/authz/policies/management.ts` | Pag-verify sa panig ng server                     |
-| `src/server/authz/routeGuard.ts`          | Pagsusuri ng loopback host (`isLoopbackHost`)     |
+| file                                      | Layunin                                        |
+| ----------------------------------------- | ---------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Derivation ng token (`getMachineTokenSync`)    |
+| `bin/cli/utils/cliToken.mjs`              | CLI-side mirror ng parehong derivation         |
+| `<DATA_DIR>/cli-token-salt.json`          | Nanatiling random sa bawat pag-install ng asin |
+| `<DATA_DIR>/server/.ports/`               | Pid at mga port ng tumatakbong mga server      |
+| `src/lib/runtime/serverPortsFile.ts`      | Sinusulat ang mga file sa `server/.ports/`     |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` pare-pareho                 |
+| `src/server/authz/policies/management.ts` | Pag-verify sa gilid ng server                  |
+| `src/server/authz/routeGuard.ts`          | Loopback host check (`isLoopbackHost`)         |
 
 ## Tingnan din
 

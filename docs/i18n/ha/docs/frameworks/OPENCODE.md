@@ -12,12 +12,12 @@ Wannan shafin yana rubuta hanyoyin daidaita-daidaitacce guda biyu a ƙasa; duka 
 
 ---
 
-## Hanyar 1 — CLI janareta (ba a shigar da npm ba)
+## Hanyar 1 — CLI janareta (ba npm install)
 
 An ba da shawarar ga masu amfani na ƙarshe. Jirgin ruwa da OmniRoute. Yana rubuta `opencode.json` a wuri.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
@@ -25,7 +25,7 @@ omniroute config opencode \
 
 Bayan fage CLI tana kiran `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), don haka `opencode.json` mai wanzuwa yana kiyaye sauran masu samarwa da sharhi. Shigar OmniRoute shine added/replaced ta atomatik.
 
-Fayil ɗin da ya fito (Tsoffin kundin ƙira):
+Fayil ɗin da ya fito (Tsoffin kasidar ƙirar ƙira):
 
 ```jsonc
 {

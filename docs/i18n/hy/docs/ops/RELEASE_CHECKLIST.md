@@ -38,7 +38,16 @@ npm run test:e2e           # ընտրովի է, բայց խորհուրդ է տ�
 
 **Միանգամյա կարգավորում (սեփականատեր).** npmjs.com → փաթեթ `omniroute` → Կարգավորումներ → _Trusted Publisher_ → GitHub. սեփականատեր `diegosouzapw`, repo `OmniRoute`, աշխատանքային հոսք `npm-publish.yml` (միջավայր՝ ոչ մեկը): Քանի դեռ դա գոյություն չունի, ավտոմատ քայլը ձախողվում է `ENEEDAUTH` ով. նորից ուղարկել `publish_mode=staged` ով (ներքևում) կամ `direct`:
 
-Ուղարկեք `npm-publish.yml` թեկնածուի վրա `dry_run=true` ով, որպեսզի վավերացնեք դրա tarball-ը և տեղադրեք մատրիցան առանց հրապարակման: Գործարկման ամփոփագիրը գրանցում է SHA-256 ը:
+**Պահանջվում է յուրաքանչյուր պիտակից առաջ.** ուղարկել `npm-publish.yml` `dry_run=true` ով վերջնական հանձնման վրա: Այն կառուցում, փաթեթավորում, կոշիկներ և տեղադրում է tarball-ը այնպես, ինչպես դա անում է հրապարակումը, առանց հրապարակելու. գործարկման ամփոփագիրը գրանցում է SHA-256 ը:
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Կանաչ** նշանակում է `publish` և ամեն `validate-npm-install` ոտքը հաջողվել է, և հրատարակչական աշխատանքները բաց են թողնվել:
+- **Կարմիր** նշանակում է ոչ մի պիտակ. ամրացրեք արձակման ճյուղը և փորձեք նոր գլուխը:
+- Կրկին փորձեք, երբ առաքված ֆայլը փոխվել է փորձից հետո, կամ երբ այն ավելի քան 24 ժամ է. `npm install` լուծում է կախվածության միջակայքերը գործարկման օրը:
+- Պիտակը շարունակվում է `main` ի կատարման վրա: Գործարկել `git fetch origin main`. Եթե `git diff --name-only <rehearsed commit> origin/main` թվարկում է առաքվող ֆայլ, փորձեք նաև `main` (`--ref main`):
 
 ### Բեմական հրատարակություն (ըստ ցանկության — `publish_mode=staged`)
 
@@ -65,13 +74,13 @@ The same workflow also copies every release to the legacy GHCR package `ghcr.io/
 
 ### Սառեցված թողարկման թեկնածուի պատկեր
 
-`docker-publish` բաց է թողնում մղումները դեպի թողարկման ճյուղ, երբ այն դադարում է լինել լռելյայն ճյուղ: Նախքան հատկորոշելը, ձեռքով գործարկեք**Docker թեկնածուի պատկեր** `ref` ով դրված է սառեցված թողարկման ճյուղին կամ ամբողջական commit SHA: Աշխատանքային հոսքը կառուցում է պատկերը, ծխի փորձարկում է մուտքի և անցաբառերի ստեղները և լռելյայն պահպանում է պատկերը որպես 3-օրյա գործարկվող արտեֆակտ՝ առանց այն հրապարակելու:
+`docker-publish` բաց է թողնում մղումները դեպի թողարկման ճյուղ, երբ այն դադարում է լինել լռելյայն ճյուղ: Նախքան հատկորոշելը, ձեռքով գործարկեք**Docker թեկնածուի պատկեր** `ref` ով դրված է սառեցված թողարկման ճյուղին կամ ամբողջական commit SHA: Աշխատանքային հոսքը կառուցում է պատկերը, ծխի փորձարկում է մուտքի և անցաբառերի ստեղները և լռելյայն պահում է պատկերը որպես 3-օրյա գործարկվող արտեֆակտ՝ առանց այն հրապարակելու:
 
 ### DigitalOcean Marketplace-ի պատկեր
 
-Երբ աշխատանքային հոսքը հասնում է լռելյայն ճյուղին, [DigitalOcean Marketplace-ի պատկերի աշխատանքային հոսքը](../../.github/workflows/digitalocean-marketplace.yml) կարող է հետևել հաջող ընթացքին** Հրապարակել Docker Hub-ում** վազել կայուն պիտակի համար: Պահեստի `DO_MARKETPLACE_AUTO` փոփոխականը կանխադրված է ձեռքով ուղարկել միայն այն ժամանակ, երբ կարգավորված չէ կամ `off`: Օգտագործեք `build` լուսանկարի և HTTPS ծխի թեստի համար կամ `submit` ստուգված նկարը վերանայման ուղարկելու համար: Ավտոմատ կերպով գործարկում է բաց թողնված տարբերակները՝ առկա պատկերով:
+Երբ աշխատանքային հոսքը հասնում է լռելյայն ճյուղին, [DigitalOcean Marketplace-ի պատկերի աշխատանքային հոսքը](../../.github/workflows/digitalocean-marketplace.yml) կարող է հետևել հաջող ընթացքին** Հրապարակել Docker Hub-ում** վազել կայուն պիտակի համար: Պահեստի `DO_MARKETPLACE_AUTO` փոփոխականը կանխադրված է ձեռքով ուղարկել միայն այն ժամանակ, երբ կարգավորված չէ կամ `off`: Օգտագործեք `build` լուսանկարի և HTTPS ծխի թեստի համար կամ `submit` ստուգված լուսանկարը վերանայման ուղարկելու համար: Ավտոմատ կերպով գործարկում է բաց թողնված տարբերակները առկա պատկերով:
 
-Ձեռքով ուղարկեք թողարկման տարբերակով վերակառուցելու համար: Լռելյայն `submit=false` կառուցումներ և ծխի թեստեր; `submit=true` նույնպես ներկայացնում է. Երկու գործարկիչներն էլ պահանջում են համապատասխանող ամփոփումներ թողարկման պիտակի և `cheaperinference/omniroute:latest` համար: Տեսեք [պատկերի հավաքածուն](../../deploy/digitalocean/README.md) ՝ հավատարմագրերի և ցուցակի ստուգման համար:
+Ձեռքով ուղարկեք թողարկման տարբերակով վերակառուցելու համար: Լռելյայն `submit=false` կառուցումներ և ծխի թեստեր; `submit=true` նույնպես ներկայացնում է. Երկու գործարկիչները պահանջում են համապատասխանող ամփոփումներ թողարկման պիտակի և `cheaperinference/omniroute:latest` համար: Տեսեք [պատկերի հավաքածուն](../../deploy/digitalocean/README.md) ՝ հավատարմագրերի և ցուցակի ստուգման համար:
 
 ## Թեժ շտկումների արագ ուղի (պիտակ՝ `hotfix`)
 
@@ -107,7 +116,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 
 ### Տարբերակ և փոփոխություն
 
-- [ ] Run `/version-bump-cc <patch|minor|major>` (Claude Code skill)
+- [ ] Run `/version-bump-cc <patch|minor|major>` (Claude Code հմտություն)
   - Բամպեր `package.json`, `electron/package.json`
   - Վերականգնում է `CHANGELOG.md` git պարտավորություններից՝ վերջին հատկորոշումից հետո
   - Թարմացնում է README.md կրծքանշանները
@@ -162,7 +171,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 ### Փաստաթղթեր
 
 - [ ] `npm run check:docs-sync` փոխանցումներ (ավտոմատ վազում նախնական կատարմամբ)
-- [ ] `npm run check:docs-all` անցնում. Նրա խորհրդատվական `check:deprecated-versions` նշում է OmniRoute ին բացահայտ վերագրված տարբերակները (3.6.x և ավելի վաղ) և անտեսում է ամսաթվերը:
+- [ ] `npm run check:docs-all` անցնում. Դրա խորհրդատվական `check:deprecated-versions` նշում է OmniRoute ին բացահայտ վերագրված տարբերակները (3.6.x և ավելի վաղ) և անտեսում է ամսաթվերը:
 - [ ] `npm run check:env-doc-sync` դուրս է գալիս 0 — կոդը ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env պայմանագիրը անփոփոխ է
 - [ ] `npm run check:doc-links` դուրս է գալիս 0 — ոչ մի կոտրված ներքին նշագրման հղումներ վերակառուցումից հետո
 - [ ] `docs/architecture/ARCHITECTURE.md` վերանայվել է storage/runtime դրեյֆի համար
@@ -177,7 +186,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 
 - [ ] `npm run i18n:check` դուրս է գալիս 0 — թարգմանության վիճակից (`.i18n-state.json`)՝ սկզբնաղբյուր փաստաթղթերի հետ համաժամանակյա (խիստ ռեժիմում չկա շեղված աղբյուրներ, զգուշացման ռեժիմի մասին ծանուցումն ընդունելի է վերջին րոպեին փաստաթղթերի հպումների համար, բայց պետք է լինի 0՝ նախքան հատկորոշելը)
 - [ ] `npm run i18n:check-ui-coverage` դուրս է գալիս 0 — յուրաքանչյուր UI տեղակայում 80% ծածկույթի հատակից կամ դրանից բարձր
-- [ ] `npm run i18n:sync-ui:dry` հայտնում է 0 բացակայող բանալին բոլոր 66 թիրախային տեղանքում (յուրաքանչյուր տեղանք, բացառությամբ `en` աղբյուրի)
+- [ ] `npm run i18n:sync-ui:dry` հաղորդում է 0 բացակայող բանալին բոլոր 66 թիրախային տեղանքում (յուրաքանչյուր տեղանք, բացառությամբ `en` աղբյուրի)
 - [ ] Եթե սկզբնաղբյուր անգլերեն փաստաթղթերը փոխվել են, գործարկեք `npm run i18n:run` (պահանջում է `OMNIROUTE_TRANSLATION_API_KEY` `.env` ում) նախքան հատկորոշելը
 - [ ] Թարգմանության ներդրումը կարող է հետաձգվել հաջորդ թողարկմանը, եթե փոքր է (հետքերը CHANGELOG ում)
 
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` գոյություն ունի կառուցելուց հետո
 - [ ] Լրացուցիչ տեղային փաթեթավորված ժամանակի ծուխ. `npm run dev:candidate -- validate` `npm run dev:candidate -- build` ից հետո խցկում է փաթեթավորված tarball-ը մեկուսացված `DATA_DIR` վրա և ստուգում `/api/health` + `/v1/models` (տես [Ներդրում Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Նշում և թողարկում
 
-- [ ] Run `/generate-release-cc` (Claude Code skill):
+- [ ] Նախքան ազատման PR միաձուլումը. յուրաքանչյուր ոտքը**Docker տեղադրման վավերացում** հաջողվեց իր գլխին. PR փակումը չեղարկում է այն գործարկումները, որոնք այն դեռ հերթագրված է կամ ընթացքի մեջ է
+- [ ] Նախքան պիտակը. `npm-publish.yml` փորձը (`dry_run=true`) կանաչ է պիտակավորման պարտավորության համար ( [մանրամասներ](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Ազատման PR ի գլխում `Lint`, `Build` և `Unit Tests` աշխատանքները ավարտվեցին որպես `success`: `Gate / CI` նույնպես անցնում է, երբ դրանք բաց են թողնվել
+- [ ] Միաձուլումից հետո գործարկեք `git fetch origin main` և համեմատեք ֆայլերը՝ `git diff --name-only <release PR head> origin/main`. Ելք չունենալը նշանակում է, որ `main` ունի նույն ֆայլերը, ինչ PR ը: Թեգից առաջ սպասեք `main` run-ի յուրաքանչյուր աշխատանքին, քանի որ ոմանք աշխատում են միայն այնտեղ, օրինակ՝ `Ecosystem E2E` և `Electron Package Smoke`: Բացառություն են կազմում `Unit Tests`, որն արդեն փոխանցվել է PR ին, և դրանց կարիք ունեցող աշխատանքները՝ `Coverage`, `SonarQube`, `Gate / CI` և `CI Dashboard`: Կարդացեք դրանք, երբ վազքը ավարտվի: Կարմիր աշխատանքը դադարեցնում է պիտակը, մինչև ինչ-որ մեկը այն կարդա: Ցանկացած արդյունք նշանակում է սպասել ամբողջ վազքին: Ամեն դեպքում, npm-ի փորձը և Docker վերևի տեղադրումները մնում են պարտադիր
+- [ ] Run `/generate-release-cc` (Claude Code հմտություն):
   - Ստեղծում է թեգ `vX.Y.Z`
   - Հրում է պիտակը և ճյուղը
   - Բացում է GitHub Release-ը փոփոխության լոգի մարմնով
   - Կցում է Electron տեղադրողներին (եթե կառուցված է)
+
+Թողարկման վիճակագրությունը գալիս է պիտակի `CHANGELOG.md` ից, այնպես որ նախքան հատկորոշելը ստուգեք դրա ընդհանուր գումարները: Մինչև վերջին հաշտեցումը զորակոչված մարմինը կարող է ունենալ այլ հաշվարկներ: Ներկայացրեք երկու ֆայլերը միասին** հատկորոշումից հետո** , և դադարեցնել, եթե մատուցումը ձախողվի: Ամբողջական մատյանը կարող է գերազանցել GitHub ի 125,000 նիշերի սահմանաչափը, ուստի այն մտնում է հավելվածում, և մարմինը պահպանում է ընտրված սևագիրը հատկորոշված վիճակագրությամբ:
+
 - [ ] Կամ ձեռքով.
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Երրորդ փաստարկը Markdown-ի մշակված նախագիծն է՝ արդիականացման նշումներ, կարևոր կետեր և վարկեր: Առանց դրա, մարմինը ունի միայն հատկորոշված վիճակագրություն և ցուցիչ դեպի հավելված:
+
+Օգտագործեք թարմ ելքային գրացուցակ: Սևագիրը պետք է ներառի մեկ `Release by the numbers` բաժին երկու աջակցող տողերով: Եթե դրա հարակից `Entries by type` պիտակը առկա է, ապա դրան պետք է հաջորդի իր աղյուսակը: Renderer-ը փոխարինում է ստեղծված աղյուսակները հատկորոշված տարբերակով և պահպանում է շրջապատող կարևորագույն կետերը. այն երբեք չի կարդում աշխատանքային ծառի փոփոխության մատյանը կամ վերահաշվարկում է ներդրողների գումարները: Նախքան GitHub թողարկումը հրապարակելը կամ թարմացնելը ստուգեք ներկայացված մարմինը և ակտիվը: Մի հրապարակեք ավելի վաղ նախագիծը:
 
 ### Տեղակայել
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### Հետթողարկում
 
-- [ ] Run `/capture-release-evidences-cc` (Claude Code skill)
+- [ ] Նախքան PR բացելը, որը `main` ին վերադարձնում է հաջորդ թողարկման ճյուղ, գործարկեք կատալոգի կանոնը, որին կբախվի PR : Գործարկեք այն PR ի սեփական ճյուղի վրա (թողարկման ճյուղի վրա այն տպում է `SKIP`), `BASE_SHA` դրված է թողարկման ճյուղի ծայրին. `node scripts/i18n/check-key-completeness.mjs --mode=pr`, այնուհետև նորից `--catalog=cli` ով: Բացեք PR, որը պատրաստ է վերանայման, այլ ոչ որպես նախագիծ
+- [ ] Run `/capture-release-evidences-cc` (Claude Code հմտություն)
   - Գրավում է WebP screenshots/recordings նոր հնարավորությունները
   - Կցվում է թողարկման նշումների / բլոգի գրառմանը
 - [ ] Թարմացրեք GitHub Discussions / Discord թողարկման հայտարարությամբ
@@ -335,34 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` վերադարձնում է `403 LOCAL_ONLY`
 - [ ] `/api/services/*`-ի սխալների պատասխանները չեն պարունակում `err.stack` կամ բացարձակ ֆայլային ուղիներ
 
-## v3.8.0+-ի ստուգումներ
+## v3.8.0 + ստուգումներ
 
-v3.8.x-ի որևէ թողարկում հրապարակելուց առաջ ստուգեք նաև հետևյալ կետերը՝
+Նախքան ցանկացած v3.8.x թողարկում առաքելը, ստուգեք այս լրացուցիչ տարրերը.
 
-- [ ] `omniroute --tray`-ը գործարկվում է macOS-ում (systray2-ը տեղադրված է `~/.omniroute/runtime/`-ում)
-- [ ] `omniroute --tray`-ը գործարկվում է Linux-ում (պահանջում է DISPLAY, իսկ չսահմանված լինելու դեպքում՝ պատշաճ սխալ)
-- [ ] `omniroute --tray`-ը գործարկվում է Windows-ում (PowerShell NotifyIcon, առանց լրացուցիչ երկուական ֆայլերի)
-- [ ] `omniroute config tray enable`-ը ստեղծում է ավտոմեկնարկի գրառում, իսկ անջատումը հեռացնում է այն
-- [ ] `npm install -g omniroute@<this-version>`-ը կատարում է postinstall-ը՝ առանց ճակատագրական ելքի
-- [ ] Թարմացման ուղին պահպանում է ընտրովի կախվածությունները․ `omniroute update --apply`-ը և ավտոմատ թարմացնողը
-      գործարկում են `npm install -g … --include=optional`, որպեսզի `optionalDependencies`-ը (better-sqlite3,
-      keytar, tls-client և llmlingua SLM փաթեթակույտը՝ `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) պահպանվեն թարմացումից հետո։ Ultra `modelPath` SLM մակարդակին անհրաժեշտ է նաև
-      tinybert մոդելը, որն առաջին օգտագործման ժամանակ ավտոմատ ներբեռնվում է `${DATA_DIR}/models/llmlingua`։ Postinstall-ը
-      (`scripts/build/colocateOptionals.mjs`) այնուհետև SLM-ի ընտրովի կախվածությունների ամբողջությունը համատեղ տեղադրում է
-      `dist/node_modules`-ում, որպեսզի worker-ը գտնի `@huggingface/transformers` ^4.2.0-ի ՄԵԿ
-      օրինակ․ ինքնուրույն trace-ը փաթեթավորում է միայն transformers-ը, ոչ թե դինամիկ ներմուծվող
-      ընտրովի կախվածությունները, ուստի առանց սրա worker-ը կբեռներ llmlingua-2-ը root-ի transformers-ի հետ,
-      և SLM մակարդակն աննկատ կանցներ fail-open ռեժիմի։
-- [ ] `omniroute status`-ը աշխատում է առանց `.env`-ի (CLI token-ի ուղի, միայն loopback)
+- [ ] `omniroute --tray` կոշիկներ macOS ում (systray2-ը տեղադրված է `~/.omniroute/runtime/` ում)
+- [ ] `omniroute --tray` կոշիկներ Linux վրա (պահանջում է DISPLAY; նրբագեղ սխալ, եթե չի դրված)
+- [ ] `omniroute --tray` կոշիկներ Windows վրա (PowerShell NotifyIcon, առանց լրացուցիչ երկուականների)
+- [ ] `omniroute config tray enable` ստեղծում է autostart մուտք; անջատելը հեռացնում է այն
+- [ ] `npm install -g omniroute@<this-version>` աշխատում է postinstall առանց ճակատագրական ելքի
+- [ ] Թարմացման ուղին պահպանում է ընտրովի խորքերը. `omniroute update --apply` և ավտոմատ թարմացնողը գործարկվում են `npm install -g … --include=optional` այնպես, որ `optionalDependencies` (better-sqlite3, keytar և llmlingua SLM ստեկը. `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) գոյատևում են թարմացումից: Ultra `modelPath` SLM մակարդակին անհրաժեշտ է նաև tinybert մոդելը, որն առաջին անգամ օգտագործելուց հետո ավտոմատ կերպով ներբեռնվի `${DATA_DIR}/models/llmlingua` ում: Postinstall-ը (`scripts/build/colocateOptionals.mjs`), այնուհետև տեղադրում է SLM կամընտիր փակումը `dist/node_modules` ում, որպեսզի աշխատողը լուծի SINGLE `@huggingface/transformers` ^4.3.2 օրինակը — առանձին հետքը միավորում է միայն տրանսֆորմատորները, ոչ թե դինամիկ ներմուծվող ընտրանքները, այնպես որ առանց դրա աշխատողը կբեռներ llmlingua-2 և տրանսֆորմատորը SLM վրա:
+- [ ] `omniroute status` աշխատում է առանց `.env` (CLI նշանային ուղի, միայն շրջադարձ)
 - [ ] `curl http://localhost:20128/api/shutdown` վերադարձնում է 401 (միշտ պաշտպանված երթուղի)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` վերադարձնում է 401 (loopback-ի պաշտպանություն)
-- [ ] Առաջին գործարկման ժամանակ SQLite runtime-ը որոշվում է որպես `bundled` (ներկառուցված երկուական ֆայլը վավեր է հարթակի համար)
-- [ ] `node_modules/better-sqlite3`-ը ջնջելու դեպքում SQLite runtime-ը հետադարձաբար անցնում է `runtime`-ի
-- [ ] Խելացի MCP զտիչը սեղմում է իրական `playwright-mcp browser_snapshot` ելքը (≥50% կրճատում)
-- [ ] Բոլոր 10 `skills/omniroute*/SKILL.md` ֆայլերը հրապարակայնորեն հասանելի են GitHub-ի raw URL-ով
-- [ ] Առաջնային կարգավորման հրաշագործը թարմ տեղակայման ժամանակ ցուցադրում է «Ինչպես է այն աշխատում» մակարդակների շրջայցի քայլը
-- [ ] Գլխավոր վահանակի մակարդակների ծածկույթի վիջեթը ցուցադրում է կազմաձևված/ակտիվ քանակները
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` վերադարձնում է 401 (loopback guard)
+- [ ] SQLite գործարկման ժամանակն առաջին գործարկման ժամանակ որոշվում է `bundled` (կապված երկուական վավեր է հարթակի համար)
+- [ ] SQLite գործարկման ժամանակը վերադառնում է `runtime`, երբ `node_modules/better-sqlite3` ջնջվում է
+- [ ] Խելացի MCP ֆիլտրը սեղմում է իրական `playwright-mcp browser_snapshot` ելքը (≥ 50% կրճատում)
+- [ ] Բոլոր 10 `skills/omniroute*/SKILL.md` ֆայլերը հասանելի են հանրությանը հում GitHub URL միջոցով
+- [ ] Ներբեռնման հրաշագործը ցույց է տալիս «Ինչպես է այն աշխատում» մակարդակի շրջագայության քայլը նոր կարգավորումից հետո
+- [ ] Տան վահանակի մակարդակի ծածկույթի վիջեթը ցույց է տալիս configured/active հաշվարկները
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Գործարկումը կատարում է `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, փաթեթավորում է tarball-ը, գործարկում `npm run check:pack-boot` (կեղծ գաղտնիքներ, ժամանակավոր տվյալների dir), նորից փաթեթավորում և ձախողվում է, քանի դեռ ամփոփումը նույնական չէ, այնուհետև գրանցում է `artifact-identity.json` (գլուխ SHA, բազային SHA, lockfile hash, ABI, քաղաքականություն, — attest `scripts/release/artifact-identity.mjs`): թարբոլը առանձին աշխատանքում։ Նախադիտման խթանումը նշանակում է տեղադրել այդ tarball-ը. երբեք մի վերակառուցեք աղբյուրից:
+Գործարկումը կատարում է `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, փաթեթավորում է tarball-ը, գործարկում `npm run check:pack-boot` (կեղծ գաղտնիքներ, ժամանակավոր տվյալների dir), նորից փաթեթավորում և ձախողվում է, քանի դեռ ամփոփումը նույնական չէ, այնուհետև գրանցում է `artifact-identity.json` (գլուխ SHA, բազային SHA, lockfile hash, lockfile ABI, պլատֆորմ, —, քաղաքականություն, `scripts/release/artifact-identity.mjs`) և առանձին աշխատանքով հավաստում է թարբոլը։ Նախադիտումը խթանելը նշանակում է տեղադրել այդ tarball-ը. երբեք մի վերակառուցեք աղբյուրից:
 
 ### Կտրումը (3.9.0, GO ից հետո)
 
@@ -427,7 +447,7 @@ npm install -g ./omniroute-*.tgz                          # preview install
    ```
 
 4. Պաշտպանեք `stable/v3` և `develop` (կանոնների + միաձուլման հերթը) նախքան առաջին PR վայրէջք կատարելը:
-5. Հանգիստ աշխատանքային հոսքերը միանում են ըստ ճյուղերի առկայության՝ `forward-port.yml` (մղում դեպի `stable/v3`), `validate-stable-pr.yml` (PRs դեպի `stable/v3`) և `nightly-v4-build.yml` (կառուցում է `develop`): Նախքան հեռարձակումը, սահմանեք `secrets.FORWARD_PORT_TOKEN` պահեստի գաղտնիքը (այսպես, CI աշխատում է առաջընթաց-պորտ PRs); Գիշերային հրապարակումն անջատվում է այնքան ժամանակ, մինչև սեփականատերը շտեմարանի `vars.NIGHTLY_PUBLISH` փոփոխականը դնի `true`, իսկ npm Trusted Publishing-ը կընդունի `nightly-v4-build.yml`: Ալիքի լուծումը `scripts/release/dist-tag.mjs` է, նույն լուծիչը օգտագործում է `npm-publish.yml` :
+5. Հանգիստ աշխատանքային հոսքերը միանում են ըստ ճյուղերի առկայության՝ `forward-port.yml` (մղում դեպի `stable/v3`), `validate-stable-pr.yml` (PRs դեպի `stable/v3`) և `nightly-v4-build.yml` (կառուցում է `develop`): Նախքան live-ը, սահմանեք `secrets.FORWARD_PORT_TOKEN` պահեստի գաղտնիքը (այսպես, CI աշխատում է առաջընթաց-պորտ PRs ում); Գիշերային հրատարակումն անջատվում է այնքան ժամանակ, մինչև սեփականատերը շտեմարանի `vars.NIGHTLY_PUBLISH` փոփոխականը դնի `true`, իսկ npm Trusted Publishing-ը կընդունի `nightly-v4-build.yml`: Ալիքի լուծումը `scripts/release/dist-tag.mjs` է, նույն լուծիչը օգտագործում է `npm-publish.yml` :
 6. Ստուգեք ալիքները. `npm view omniroute dist-tags --json` ցույց է տալիս `latest` = 3.9.0 և ոչ մի `next` / `nightly` մինչև v4-ի հրապարակումը:
 7. Վերադարձ, եթե անհրաժեշտ է՝ `git push origin --delete refs/heads/stable/v3 refs/heads/develop` և `npm dist-tag add omniroute@3.8.59 latest`:
 

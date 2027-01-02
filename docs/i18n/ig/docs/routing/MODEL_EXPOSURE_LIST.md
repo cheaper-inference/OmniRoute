@@ -64,7 +64,7 @@ Dị ka ndepụta ndị ọzọ na ibe a ọ na-agbanwe naanị mgbasa ozi: id �
 
 ## Onye na-enye aha n'ụdị (`catalogProviderInName`)
 
-Nbanye boolean, `false` na ndabara, maka ndị ahịa na-egosi naanị `name` ihe nlereanya na enweghị ike ịgwa onye na-eweta ụzọ ahịrị gaa (#20369, #4516). Mgbe ọ bụ `true`, `name` ahịrị onye na-eweta ọrụ na ndepụta ọha na-ejedebe na ` · <Provider>`, dịka ọmụmaatụ `Claude Haiku 5.5 · OpenRouter`. Labelụ a chọrọ ka emee ọkọlọtọ `MODEL_CATALOG_INCLUDE_NAMES`, nke bụ ndabara ya. Mgbe ọkọlọtọ ahụ nwere nkwarụ, ndepụta ahụ na-ewepụ `name` n'ahịrị ọ bụla, yabụ suffix anaghị apụta ọbụlagodi mgbe `catalogProviderInName` bụ eziokwu.
+Nbanye boolean, `false` na ndabara, maka ndị ahịa na-egosi naanị `name` ihe nlereanya na enweghị ike ịgwa onye na-eweta ụzọ ahịrị gaa (#20369, #4516). Mgbe ọ bụ `true`, ahịrị `name` ọ bụla na-eweta na ndepụta ọha na-ejedebe na oghere `· <Provider>` sochiri ya, dịka ọmụmaatụ `Claude Haiku 5.5 · OpenRouter`. Labelụ a chọrọ ka emee ọkọlọtọ `MODEL_CATALOG_INCLUDE_NAMES`, nke bụ ndabara ya. Mgbe ọkọlọtọ ahụ nwere nkwarụ, ndepụta ahụ na-ewepụ `name` n'ahịrị ọ bụla, yabụ suffix anaghị apụta ọbụlagodi mgbe `catalogProviderInName` bụ eziokwu.
 
 Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"catalogProviderInName": true}`.
 

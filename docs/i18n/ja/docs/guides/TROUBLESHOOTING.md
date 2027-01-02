@@ -14,22 +14,23 @@ OmniRouteでよく発生する問題とその解決方法です。
 
 ## クイックリファレンス
 
-**OmniRoute を初めて使いますか？** まずはこちらをご覧ください。問題の 90% はこれで解決できます。
+**OmniRouteは初めてですか?**ここから始めましょ—これらは問題の 90% を解決します。
 
-| 表示される内容                     | 意味                                                      | 対処方法                                                                                                                        |
-| ---------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 「接続できない」                   | OmniRoute が実行されていない                              | `omniroute` または `docker restart omniroute` を実行する                                                                        |
-| 「API キーが無効」                 | キーが間違っているか、有効期限が切れている                | プロバイダーのウェブサイトからキーをもう一度コピーする                                                                          |
-| 「レート制限を超過」               | リクエストを送信しすぎている                              | 1 分待つか、自動フォールバックのために `model: "auto"` を使用する                                                               |
-| 「クォータを超過」                 | 無料または有料のクォータを使い切っている                  | さらに多くのプロバイダーを接続するか、無料プロバイダー（Kiro、Pollinations）を使用する                                          |
-| 「応答が遅い」                     | プロバイダーが混雑しているか、地理的に遠い                | `model: "auto/fast"` を使用するか、より高速なプロバイダー（Groq、Cerebras）を接続する                                           |
-| 「誤ったプロバイダーが使用された」 | `auto` が別のプロバイダーを選択した                       | これは正常です！`auto` は最適なプロバイダーを選択します。特定のプロバイダーを強制するには `model: "openai/gpt-4o"` を使用します |
-| 「502 Bad Gateway」                | プロバイダーが停止している                                | 待ってから再試行するか、`model: "auto"` を使用してプロバイダーを切り替える                                                      |
-| 「401 Unauthorized」               | 認証情報が間違っている                                    | API キーを確認するか、OAuth で再認証する                                                                                        |
-| 「omniroute が認識されない」       | Windows PATH にグローバル node モジュールが含まれていない | npm のグローバルプレフィックスを Windows PATH に追加する。`npm config get prefix` で確認できます。                              |
-| 「429 Too Many Requests」          | レート制限されている                                      | 1 分待つか、さらに多くのプロバイダーを接続する                                                                                  |
+| これはわかります                         | それが何を意味するか                                   | 何をするか                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| 「接続できません」                       | OmniRouteが実行されていません                          | `omniroute`または`docker restart omniroute`を実行する                                                                |
+| 「無効なAPIキー」                        | キーが間違っているか、有効期限が切れています           | プロバイダーの Web サイトからキーを再コピーします                                                                    |
+| 「レート制限を超えました」               | 送信するリクエストが多すぎます                         | 1 分間待つか、 `model: "auto"`を使用して自動フォールバックします                                                     |
+| 「ノルマを超えました」                   | free/paidクォータを使い果たしました                    | より多くのプロバイダーに接続するか、無料のプロバイダー (Kiro、Pollinations) を使用します                             |
+| 「反応が遅い」                           | プロバイダーが通話中または遠方にいる                   | `model: "auto/fast"`使用するか、より高速なプロバイダー (Groq、 Cerebras) に接続します。                              |
+| 「間違ったプロバイダーが使用されました」 | `auto`別のプロバイダーを選択しました                   | それは普通のことです！ `auto`最適なものを選択します。 `model: "openai/gpt-4o"`を使用して特定のプロバイダーを強制する |
+| "502不正なゲートウェイ"                  | プロバイダーがダウンしています                         | 待って再試行するか、 `model: "auto"`を使用してプロバイダーを切り替えます                                             |
+| 「401不正」                              | 資格情報が間違っています                               | APIキーを確認するか、 OAuthで再認証してください                                                                      |
+| 「オムニルートが認識されません」         | Windows PATHに npm のグローバル フォルダーがありません | そのフォルダーをPATHに追加します。[手順を](#windows-omniroute-is-not-recognized)参照してください。                   |
+| ダッシュボードのパスワードを忘れた場合   | パスワードを読み戻すことはできません                   | ターミナルから新規に設定してください。[手順を](#forgot-the-dashboard-password)参照してください。                     |
+| 「429 リクエストが多すぎます」           | レート制限あり                                         | 1 分間待つか、さらにプロバイダーに接続してください                                                                   |
 
-**まだ解決しませんか？** 以下の[詳細なトラブルシューティング](#detailed-troubleshooting)を参照するか、[Discord](https://discord.gg/U47eFqAXCn) で質問してください。
+**まだ行き詰まっていますか?**以下の[詳細なトラブルシューティングを](#detailed-troubleshooting)参照するか、 [Discord](https://discord.gg/U47eFqAXCn)で質問してください。
 
 ---
 
@@ -77,26 +78,24 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## npm install の警告（ERESOLVE / peer / deprecated）
+## npm install警告 (ERESOLVE / ピア / 非推奨)
 
-`npm install -g omniroute` を実行すると、`npm warn ERESOLVE`、peer dependency に関する通知、`deprecated` メッセージなど、大量の警告が表示される場合があります。**これらは想定内であり、問題ありません。** 出力に `added <N> packages` と表示されていれば、インストールは成功しています。
+npm を使用してOmniRouteインストールすると、 `npm warn ERESOLVE`、ピア依存関係の通知、および`deprecated`メッセージなどの警告の壁が表示される場合があります。**これらは予期されたものであり、無害です。**出力に`added <N> packages`が表示されれば、インストールは成功しています。
 
-peer dependency の解決に関する警告を抑制するには、OmniRoute がサポートする次のインストール形式を使用してください。
+ピア依存関係解決の警告を抑制するには、インストール コマンドに`--legacy-peer-deps`を追加します。
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` が抑制するのは、`ERESOLVE` と peer dependency に関する通知のみです。非推奨に関する通知は推移的なサードパーティパッケージから発生するため、引き続き表示されますが、インストールの失敗を示すものではありません。
+`--legacy-peer-deps`、 `ERESOLVE`とピア依存関係の通知のみを抑制します。非推奨の通知は推移的なサードパーティのパッケージから提供されるため、表示されたままになります。インストールが失敗したことを示すものではありません。
 
-これらの警告は、OmniRoute が管理していないサードパーティパッケージの古い peer dependency のバージョン範囲が原因です。
+この警告は、 OmniRouteが制御していないサードパーティ パッケージ内の古いピア依存関係の範囲から発生します。
 
-1. **`marked-terminal` は `marked >=1 <16` を要求しているが、`marked@18` が検出された** — 実際には問題なく動作します。アップストリームの peer dependency のバージョン範囲が古いだけです。
-2. **`deprecated prebuild-install@7.1.3`** — 推移的に依存している、ネイティブバイナリ取得用のヘルパーです。固定バージョンの `wreq-js` トランスポートバインディングのインストールには
-   使用されておらず、Web Cookie プロバイダーのトランスポート設定が失敗したことを示すものでも
-   ありません。
+1. **`marked-terminal` `marked >=1 <16`望んでいますが、 `marked@18`が見つかりました**—実際には問題なく動作します。上流のピア範囲が古いだけです。
+2. **`deprecated prebuild-install@7.1.3`** —推移的なネイティブバイナリフェッチヘルパーです。これは、ピン留めされた`wreq-js`トランスポート バインディングのインストールには使用されず、Web Cookie プロバイダーのトランスポート セットアップが失敗したことを示すものではありません。
 
-**対応は不要です** — アップストリームパッケージをフォークしない限り、これらの警告を完全に非表示にすることはできません。
+**アクションは必要ありません**—上流のパッケージをフォークしない限り、警告を完全に消すことはできません。
 
 ---
 
@@ -144,20 +143,97 @@ The checkout blocks lifecycle hooks by default. `setup:dev` 、レビュー済�
 
 ---
 
+## Windows: `omniroute`が認識されません
+
+インストールは完了しましたが、 Windows npm がグローバル コマンドを配置するフォルダーを調べません。
+
+1. そのフォルダーを表示します。
+
+   ```bash
+   npm config get prefix
+   ```
+
+   通常は`C:\Users\<you>\AppData\Roaming\npm`です。
+
+2. [スタート] メニューを開き、次を検索します**アカウントの環境変数を編集する**。 `Path` →を選択します**編集**→**新しい**、フォルダーを貼り付けて確認します。
+3. 新しいターミナルを開きます。すでに開いていた端末は古い`PATH`を保持します。 VS Code ターミナルを使用している場合は、 VS Code を完全に閉じて、再度開きます。
+4. 確認してください:
+
+   ```bash
+   omniroute --version
+   ```
+
+それでも見つからない場合は、 `npm list -g omniroute`を実行します。リストが空の場合は、インストールが完了していないことを意味するため、[インストール コマンドを](#npm-install-scripts-blocked-warning-global-install)再度実行します。
+
+### PowerShell 「このシステムではスクリプトの実行が無効になっています」と表示される
+
+npm と`omniroute` PowerShell内のスクリプト ファイルを介して開始され、 Windows PowerShellデフォルトでスクリプト ファイルをブロックします。代わりにコマンド プロンプトで同じコマンドを実行します。[スタート] メニューを開き、 `cmd`と入力して Enter キーを押します。セキュリティ ポリシーを変更する必要はありません。
+
+---
+
+## ダッシュボードのパスワードを忘れた場合
+
+OmniRouteパスワードのハッシュのみをデータベースに保存するため、古いパスワードを読み取ることはできません。 8文字以上で新規に設定できます。プロバイダー、 APIキー、およびパスキーはそのまま残ります。リセット後、サインインがオフになっているか、パスキーのみが許可されている場合でも、ダッシュボードはサインインを要求し、新しいパスワードを受け入れます。
+
+パスワードをまだ知っていて、それのみを変更したい場合は、次を使用します。**設定**→**安全**ダッシュボード内。
+
+インストール用のコマンドを実行し、新しいパスワードを 2 回入力します。数秒後、それを使用してサインインできるようになります。コマンドでは再起動が推奨されていますが、通常はOmniRoute再起動する必要はありません。サインイン ページに「失敗した試行が多すぎます」と表示された場合は、15 分間待つか、 OmniRoute再起動してからサインインします。新しいパスワードが拒否された場合は、 [「新しいパスワードが機能しない」](#the-new-password-does-not-work)を参照してください。
+
+### npmまたはソース
+
+OmniRouteがインストールされているコンピューターでこれを実行します。
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+コンテナーが実行されている状態で、コンテナーをホストするコンピューター上でこれを実行します。コンテナーに別の名前がある場合は、 `omniroute`置き換えます。
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+イメージには、v3.8.57 以降のこのコマンドが含まれています。 `Cannot find module`表示される場合は、イメージが古いため、更新してからコマンドを再度実行してください。
+
+### デスクトップアプリ
+
+アプリは`omniroute`コマンドをインストールしないため、npx がダウンロードします。同じコンピューター上に[サポートされているNode.jsバージョンが](#nodejs-compatibility)必要であり、最初のダウンロードには数分かかる場合があります。ターミナルでこれを実行し、npx がパッケージのインストールを要求した場合は`y`と応答します。
+
+```bash
+npx omniroute reset-password
+```
+
+### 「データベースが見つかりません」
+
+このコマンドはサーバーおよびデスクトップ アプリと同じデータ フォルダーを検索し、メッセージにはどのフォルダーであるかが示されます。カスタム`DATA_DIR`を使用してOmniRoute開始する場合は、コマンドを実行する前にターミナルで同じ`DATA_DIR`を設定します。デスクトップ アプリでは、**パスワードをお忘れですか？**ページには、使用するフォルダーが表示されます。
+
+### 新しいパスワードが機能しません
+
+- ダッシュボードがOIDCサインインのみを受け入れる場合、新しいパスワードによってそのサインインは変更されません。 OIDCでサインインします。
+- OmniRoute起動ログに`Driver: sql.js`が表示されている場合は、 OmniRouteを停止し、コマンドを再度実行してから、 OmniRouteを起動します。このドライバーを使用すると、実行中のサーバーはデータベースをメモリ内に保持し、古いパスワードを書き戻すことができます。
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web と Playwright Chromium
+## Gemini WebおよびPlaywrightクロム
 
-Gemini Web リクエストが、Playwright Chromium がインストールされていないというメッセージとともに `503` を返す場合、npm パッケージは存在しますが、ブラウザバイナリがありません。Playwright では、ブラウザのダウンロードを意図的に npm パッケージのインストールとは分離しているため、ブラウザをインストールするまではこのレスポンスが返されます。
+`gemini-web`および`gweb`の場合、 OmniRoute、思考バジェットおよびペイロード ルールを適用した後、 `xhigh`または`max`の効果的な推論努力を`high`にマップします。これらの設定により労力が軽減されたり削除されたりした場合でも、その選択が優先されます。サポートされていない他のコントロールでも`400 unsupported_control_for_provider`が生成される可能性があります。
 
-npm をグローバルインストールしている場合は、ブラウザキャッシュが同じ Playwright インストールに属するように、OmniRoute パッケージのディレクトリから Chromium をインストールします。
+デフォルトでは、この取り組みによって拡張思考がオンになります。代わりに、低、中、高の思考レベルを選択するには、 `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1`を設定してOmniRouteを再起動します。レベルは、推論の労力、思考予算、またはモデル ID の`-low`、 `-medium`、または`-high`接尾辞から取得できます。アカウントがレベルを提供していない場合、またはOmniRoute Geminiページでレベルを確認できない場合、リクエストは`400`を返します。レベル メニューはライブ アカウントに対してまだチェックされていないため、リクエストが失敗し始めた場合は、オプションを再度オフにしてください。
+
+Gemini WebリクエストがPlaywright Chromium がインストールされていないというメッセージを含む`503`返した場合、npm パッケージは存在しますが、ブラウザーのバイナリがありません。 Playwrightブラウザのダウンロードを npm パッケージのインストールとは別に意図的に保持するため、ブラウザがインストールされるまでこの応答が予想されます。
+
+グローバル npm インストールの場合は、ブラウザーのキャッシュが同じPlaywrightインストールに属するように、 OmniRouteパッケージのディレクトリから Chromium をインストールします。
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-インストール後に OmniRoute を再起動し、Gemini Web リクエストを再試行してください。Docker イメージから OmniRoute を実行する場合は、Chromium とその依存関係が同梱されている `-web` イメージ（または `runner-web` ビルドターゲット）を使用してください。ベースイメージには含まれていません。
+インストール後にOmniRouteを再起動し、 Gemini Webリクエストを再試行します。 DockerイメージからOmniRoute実行する場合は、Chromium とその依存関係がバンドルされている`-web`イメージ (または`runner-web`ビルド ターゲット) を使用します。基本イメージにはありません。
 
 ---
 
@@ -206,7 +282,7 @@ npx playwright install chromium
 
 フラグを付けるファイルは、デスクトップ アプリにバンドルされている、宣言されたオープンソースの依存関係のストック部分です。次に例を示します。
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`および`workerProcessEntry.js` — [Playwright](https://playwright.dev) 、アプリ内プロバイダーのログインとブラウザーを使用したチャットに使用されるブラウザー自動化ライブラリです。
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`および`workerProcessEntry.js` — [Playwright](https://playwright.dev)、アプリ内プロバイダーのログインとブラウザーを使用したチャットに使用されるブラウザー自動化ライブラリです。
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — Web Cookie プロバイダー (`<arch>`は`x64`または`arm64`) 上のブラウザーフィンガープリントHTTPに使用されるピン留めされた`wreq-js`ネイティブ バインディング。
 
 **発火する理由:** Windowsインストーラーは**まだコード署名されていない**したがって、署名されていないNSISインストーラーにはレピュテーションがゼロであり、動作ヒューリスティックは最大の攻撃性で実行されます。バンドルされたネイティブDLLと、 `%LOCALAPPDATA%\Programs\OmniRoute`で作成された数百の`.js`ファイル ( Next.jsスタンドアロン ビルドのハッシュ サフィックスが付いたパッケージ ディレクトリを含む) を組み合わせると、ヒューリスティックをトリップするには十分です。コード署名が計画されています。それがリリースされるまで、新しいリリースはこれを繰り返す可能性があります。
@@ -214,14 +290,17 @@ npx playwright install chromium
 **何をするか：**
 
 1. **まずダウンロードを確認してください**(改ざんされたファイルを除外します)。すべてのリリースで`latest.yml`が公開され、その`sha512`フィールド (base64) が`OmniRoute.Setup.<version>.exe`インストーラーをカバーします。 PowerShellで、インストーラーを含むフォルダーから次のようにします。
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    出力は`latest.yml` → `sha512`と一致する必要があります。そうでない場合は、ファイルを削除し、 [GitHubリリース ページ](https://github.com/cheaper-inference/OmniRoute/releases)からのみ再ダウンロードしてください。
-2. **+除外を復元する**— 、隔離からロールバックされたアイテムを復元し、 `%LOCALAPPDATA%\Programs\OmniRoute`の除外 (カスペルスキー→設定→脅威と除外) を追加してから、再インストールします。
-3. **誤検知を報告する**— <https://opentip.kaspersky.com/>。ユーザーが送信したFPレポートにより、ホワイトリストへの登録が大幅に高速化されます。
+
+2. **+除外を復元する**—、隔離からロールバックされたアイテムを復元し、 `%LOCALAPPDATA%\Programs\OmniRoute`の除外 (カスペルスキー→設定→脅威と除外) を追加してから、再インストールします。
+3. **誤検知を報告する**— <https://opentip.kaspersky.com/>。ユーザーが送信したFPレポートにより、ホワイトリストへの登録が真に高速化されます。
 
 ---
 
@@ -242,12 +321,14 @@ npx playwright install chromium
 **修理：**
 
 1. サポートされているNode.js LTSリリースをインストールします (推奨: Node.js 24.x)。
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
-3. OmniRouteを再インストールします: `npm install -g omniroute`
+3. OmniRouteを再インストールします: `npm install -g --ignore-scripts --include=optional omniroute`
 4. 再起動: `omniroute`
 
 > **サポートされている安全なバージョン:** `>=22.22.2 <23`または`>=24.0.0 <27`。 Node.js 24.x LTS (クリプトン) およびNode.js 26 は完全にサポートされています。
@@ -265,7 +346,7 @@ omniroute runtime check
 
 予期したパッケージがインストールされていて、そのネイティブ クエリが失敗した場合は、サーバーを停止して`omniroute runtime repair`を実行します。これにより、インストールされたSQLiteパッケージ内でレビューされたソース ビルドが実行され、結果のバインディングがチェックされます。ソース ビルドには、そのパッケージ、C ++ツールチェーン、およびNode.jsヘッダーへの書き込みアクセスが必要です。 Termux では、修復を要求する前にローカル ビルド ツール (`pkg install python clang make`) をインストールします。
 
-OmniRoute 、他の利用可能なSQLiteドライバーにフォールバックできます。フォールバック順序については、 [SQLiteランタイム解決」を](../ops/SQLITE_RUNTIME.md)参照してください。
+OmniRoute、他の利用可能なSQLiteドライバーにフォールバックできます。フォールバック順序については、 [SQLiteランタイム解決」を](../ops/SQLITE_RUNTIME.md)参照してください。
 
 ### macOS: `dlopen` / "スライスは有効な mach-o ファイルではありません"
 
@@ -279,7 +360,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-予期したSQLiteパッケージが存在し、バインディングが依然としてクエリに失敗する場合は、Xcode コマンド ライン ツールをインストールして`omniroute runtime repair`を実行します。
+予期したSQLiteパッケージが存在していてもバインディングのクエリが失敗する場合は、Xcode コマンド ライン ツールをインストールして`omniroute runtime repair`を実行します。
 
 ---
 
@@ -387,36 +468,38 @@ v3.8.0 より_前_にインポートされた接続には、接続ごとのク�
 
 ---
 
-## Docker の問題
+## Docker問題
 
-### Docker の IPv6 / 接続リセット
+### Docker IPv6 / 接続のリセット
 
 <a name="docker-ipv6"></a>
 
-**症状：** `curl http://localhost:20128/v1/models` を実行すると、`curl: (56) Recv failure: Connection reset by peer` が返されます。ダッシュボードと認証不要のエンドポイントは動作しますが、認証が必要なエンドポイントは失敗します。認証の問題に見えますが、実際にはそうではありません。
+**症状：** `curl http://localhost:20128/v1/models` `curl: (56) Recv failure: Connection reset by peer`を返します。ダッシュボードと未認証のエンドポイントは機能しますが、認証されたエンドポイントは失敗します—これは認証の問題のように見えますが、そうではありません。
 
-**原因：** `docker run -p 20128:20128` は `0.0.0.0`（IPv4）と `::`（IPv6）の両方でポートを公開しますが、コンテナ内のプロセスは IPv4 でのみリッスンしています。`localhost` が最初に `::1` へ解決されるホストでは、接続先がバックエンドのリスナーが存在しない IPv6 の公開ポートになるため、接続がリセットされます。
+**原因：** `docker run -p 20128:20128` `0.0.0.0` (IPv4) と`::` (IPv6) の両方でパブリッシュしますが、コンテナー内のプロセスはIPv4でのみリッスンします。 `localhost`最初に`::1`に解決されるホストでは、接続はIPv6公開ポートに到達し、その背後にリスナーが存在せず、 →接続がリセットされます。
 
-**修正方法：**
+**修理：**
 
-1. **簡易診断：** `curl -4 http://localhost:20128/v1/models` を実行します。`-4` を指定すると動作し、指定しないと失敗する場合は、IPv6 のバインド不一致が発生しています。
-2. **恒久的な修正：** `docker run` コマンドで `-p 127.0.0.1:20128:20128` を使用し、明示的に IPv4 へバインドします：
+1. **Quick diagnostic:** Run `curl -4 http://localhost:20128/v1/models`. If it works with `-4` but fails without, you have an IPv6 bind mismatch.
+2. **恒久的な修正:** `docker run`コマンドで`-p 127.0.0.1:20128:20128`を使用して、 IPv4に明示的にバインドします。
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   これにより IPv4 へのバインドが強制され、ホストのすべてのインターフェースでプロキシが公開されることも防げます。
+
+   これにより、 IPv4バインドが強制され、すべてのホスト インターフェイスでプロキシが公開されることも回避されます。
 
 ---
 
-### CLI ツールが未インストールと表示される
+### CLIツールがインストールされていないと表示される
 
-1. ランタイムフィールドを確認します：`curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. ポータブルモードの場合：イメージターゲット `runner-cli`（CLI 同梱）を使用します
-3. ホストマウントモードの場合：`CLI_EXTRA_PATHS` を設定し、ホストの bin ディレクトリを読み取り専用でマウントします
-4. `installed=true` かつ `runnable=false` の場合：バイナリは検出されましたが、ヘルスチェックに失敗しています
+1. 実行時フィールドをチェックする: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. ポータブル モードの場合: イメージ ターゲット`runner-cli` (バンドルされたCLIs) を使用します。
+3. ホスト マウント モードの場合: `CLI_EXTRA_PATHS`を設定し、ホストの bin ディレクトリを読み取り専用としてマウントします。
+4. `installed=true`および`runnable=false`の場合: バイナリは見つかったがヘルスチェックに失敗した
 
-### ランタイムの簡易検証
+### クイックランタイム検証
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -493,16 +576,16 @@ Request Logs ページの **Clean history** アクションを実行すると、
 
 ## 音声文字起こしの問題
 
-### 「Unsupported model」エラー
+### 「サポートされていないモデル」エラー
 
-- 最初のセグメントが、認証情報を持っているプロバイダーになっているモデル ID を使用します（`openai/whisper-1`、`openrouter/deepgram/nova-3`）。単独の `deepgram/nova-3` を使用するには、Deepgram のネイティブキーが必要です。
-- **ダッシュボード → プロバイダー** でプロバイダーが接続されていることを確認します
+- 最初のセグメントが認証情報を持つプロバイダー (`openai/gpt-transcribe`、 `openrouter/deepgram/nova-3`) であるか、接続されている別のプロバイダーにもリストされているモデル ID を使用します。
+- プロバイダーが接続されていることを確認します**ダッシュボード→プロバイダー**
 
-### 文字起こし結果が空になる、または失敗する
+### 文字起こしが空を返すか失敗する
 
-- サポートされている音声形式を確認します: `mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`
-- ファイルサイズがプロバイダーの制限内（通常は 25MB 未満）であることを確認します
-- プロバイダーカードで、プロバイダーの API キーが有効であることを確認します
+- サポートされているオーディオ形式を確認してください: `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`
+- ファイル サイズがプロバイダーの制限内であることを確認します (通常は< 25MB)
+- プロバイダー カードのプロバイダーAPIキーの有効性を確認する
 
 ---
 
@@ -663,94 +746,94 @@ OmniRoute の後段で RAG またはエージェントパイプラインを実�
 
 ## v3.8.0 の既知の問題
 
-v3.8.0 リリース固有の問題と、現在の回避策です。修正が後続のパッチに含まれた場合、その項目は更新または削除されます。
+v3.8.0 リリースに固有の問題とその現在の回避策。修正が後のパッチに含まれる場合、エントリは更新または削除されます。
 
-### Devin CLI の認証失敗
+### Devin CLI認証の失敗
 
-**症状:**
+**症状：**
 
-- Devin をバックエンドとするツールを呼び出すと、「Devin CLI が見つかりません」または「認証に失敗しました」と表示される
-- CLI ランタイムチェックで `installed=false` と報告される
+- Devin 支援ツールの起動時に「Devin CLI not found」または「auth failed」が発生する
+- CLIランタイム チェック レポート`installed=false`
 
 **原因:**
 
-- `CLI_DEVIN_BIN` が存在しないパスを指している
-- ホストに Devin CLI がインストールされていない
+- `CLI_DEVIN_BIN`存在しないパスを指しています
+- Devin CLIがホストにインストールされていません
 
-**修正方法:**
+**修理：**
 
-1. お使いのプラットフォーム向けの Devin CLI をインストールします
-2. `.env` に `CLI_DEVIN_BIN=/usr/local/bin/devin`（または実際のパス）を設定します
-3. OmniRoute を再起動し、**ダッシュボード → CLI ツール**から再テストします
+1. ご使用のプラットフォームにDevin CLIをインストールします
+2. `CLI_DEVIN_BIN=/usr/local/bin/devin` (または実際のパス) を`.env`に設定します
+3. OmniRouteを再起動し、から再テストします。**ダッシュボード→ CLIツール**
 
-### モデルのクールダウンが解除されない（手動リセット）
+### モデルのクールダウンが停止する (手動リセット)
 
-**症状:**
+**症状：**
 
-- 有効期限が過ぎた後も、モデルがクールダウン中として表示され続ける
-- タイムスタンプが過去になっているにもかかわらず、組み合わせルーティングで引き続きそのモデルがスキップされる
+- 有効期限が過ぎた後もモデルはクールダウン中にリストに表示されたままになります
+- タイムスタンプが過去であるにもかかわらず、リクエストはコンボ ルーティングでモデルをスキップします。
 
 **手動リセット:**
 
-- **ダッシュボード:** **設定 → モデルのクールダウン** → 該当するカードの **再有効化**をクリック
-- **API:** 管理認証ヘッダーを付けて `DELETE /api/resilience/model-cooldowns`
+- **ダッシュボード:****設定→モデルのクールダウン**→クリック**再度有効にする**影響を受けるカードに
+- **API:**管理認証ヘッダーを含む`DELETE /api/resilience/model-cooldowns`
 
-### Command Code プロバイダーへの接続が 403 で失敗する
+### コマンド コード プロバイダーの接続が 403 で失敗する
 
-**症状:**
+**症状：**
 
-- Command Code プロバイダーの接続テスト時に 403 が返される
-- 新しく追加した後、プロバイダーカードに「未承認」と表示される
+- コマンド コード プロバイダー接続のテスト時の 403
+- 新規追加後にプロバイダー カードに「未承認」と表示される
 
-**原因:** OAuth フローが完了していません（コールバックが受信されなかった、またはトークンが保存されなかった）。
+**原因：** OAuthフローは完了しませんでした (コールバックが受信されなかったか、トークンが永続化されませんでした)。
 
-**修正方法:**
+**修理：**
 
-- CLI から `omniroute providers` を実行して OAuth フローを再度開始する、または
-- **ダッシュボード → プロバイダー → Command Code → 再接続**から OAuth を再実行する
+- CLIから`omniroute providers`実行してOAuthフローを再トリガーするか、
+- からOAuthを再実行します**ダッシュボード→プロバイダー→コマンド コード→再接続**
 
-### ModelScope で過度な 429 クールダウンが返される
+### ModelScope積極的な 429 クールダウンを返します
 
-**症状:**
+**症状：**
 
-- 少数のリクエストを短時間に送信しただけで、ModelScope に非常に短い、または即時のクールダウンが発生する
-- 組み合わせルーティングで、想定より早く ModelScope がスキップされる
+- 少量のリクエストのバースト後のModelScopeでの非常に短いまたは即時のクールダウン
+- コンボ ルーティングが予想より早くModelScopeをスキップする
 
-**原因:** ModelScope はプロバイダー固有の `Retry-After` ヘッダーを送信します。v3.8.0 にはこれらのヘッダー専用の処理が含まれているため、古いバージョンでは一般的なレート制限のヒントとして誤って解釈されます。
+**原因：** ModelScopeプロバイダー固有の`Retry-After`ヘッダーを発行します。 v3.8.0 にはこれらのヘッダーの専用処理が付属しているため、古いバージョンではこれらのヘッダーを一般的なレート制限ヒントとして誤って読み取っていました。
 
-**修正方法:**
+**修理：**
 
-- v3.8.0 以降を使用していることを確認します
-- **設定 → レジリエンス**で `useUpstream429BreakerHints` トグルが有効になっていることを確認します
+- v3.8.0 以降を使用していることを確認してください
+- `useUpstream429BreakerHints`トグルが有効になっていることを確認します。**設定→レジリエンス**
 
-### 本番環境で OMNIROUTE_WS_BRIDGE_SECRET が設定されていない
+### 実稼働環境にOMNIROUTE_WS_BRIDGE_SECRETがありません
 
-**症状:**
+**症状：**
 
-- リモートの本番ホストで実行している場合、Codex/Responses WebSocket ブリッジへのすべてのリクエストで 401 が返される
-- WebSocket ブリッジのハンドシェイクが、接続直後に終了する
+- リモート実稼働ホストで実行中のすべてのCodex/Responses WebSocketブリッジ リクエストで 401
+- WebSocketブリッジのハンドシェイクが接続直後に終了する
 
-**原因:** 本番環境に `OMNIROUTE_WS_BRIDGE_SECRET` 環境変数が設定されていません。
+**原因：** `OMNIROUTE_WS_BRIDGE_SECRET`環境変数が実稼働環境にありません。
 
-**修正方法:**
+**修理：**
 
 1. ランダムなシークレットを生成します: `openssl rand -hex 32`
-2. 本番サーバーの環境（およびブリッジと通信するすべてのクライアント）に `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` を設定します
-3. OmniRoute を再起動します
+2. 実稼働サーバー環境 (およびブリッジと通信するクライアント) で`OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>`設定します。
+3. OmniRouteを再起動します
 
-### Responses API: バックグラウンドモードが同期処理にフォールバックする
+### Responses API: `background: true`は失敗するか無視されます
 
-**症状:**
+**症状：**
 
-- 警告 `background mode degraded to synchronous` がログに記録される
-- `background: true` リクエストで、バックグラウンドジョブのハンドルではなく、通常の同期レスポンスが返される
+- OpenAI接続、カスタム応答エンドポイント、またはCodexアプリサーバーの永続的なターンで、非ストリーミング`background: true`リクエストが 502 で失敗する
+- 別のプロバイダーは、バックグラウンド ジョブ ハンドルの代わりに通常の同期応答を返します。リクエストがチャット完了を通過すると、ログに`BACKGROUND_DEGRADE provider=... model=...`が表示される
 
-**原因:** v3.8.0 では、Responses API の `background: true` は意図的に同期実行へフォールバックし、その際に警告が出力されます。完全な非同期バックグラウンド実行は、今後提供される予定です。
+**原因：** OmniRouteまだバックグラウンド実行をサポートしていません。応答プロバイダーが返す未完了の応答を拒否し、他のプロバイダーの`background`削除します。
 
-**修正方法:**
+**修理：**
 
-- `background` を指定せずに呼び出すようクライアントを調整する、または
-- 完全な非同期バックグラウンドモードが提供される今後のリリースを待つ（変更履歴を確認してください）
+- `stream: true`を使用してリクエストを送信するか、 `background`を使用せずにリクエストを送信します。
+- 502 を自動的に再試行しないでください。プロバイダーはまだ実行中であり、最初のタスクの請求を行っている可能性があります。
 
 ---
 

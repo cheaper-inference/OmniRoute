@@ -37,7 +37,7 @@ OmniRoute កំណត់កម្មវិធីបញ្ជា SQLite រប�
 មុនពេលផ្ទុកឯកសារ `.node` ដែលបានដំឡើងពេលដំណើរការ OmniRoute អាន 8 bytes ដំបូង
 ហើយផ្គូផ្គងជាមួយ magic ដែលស្គាល់សម្រាប់ platform នីមួយៗ៖
 
-| Platform              | Bytes (hex)   | ស្លាក       |
+| Platform              | Bytes (hex)   | ស្លាក        |
 | --------------------- | ------------- | ----------- |
 | Linux                 | `7F 45 4C 46` | `elf`       |
 | macOS 64-bit BE       | `FE ED FA CF` | `macho`     |
@@ -47,7 +47,7 @@ OmniRoute កំណត់កម្មវិធីបញ្ជា SQLite រប�
 
 magic ដែលមិនត្រូវគ្នា → ឯកសារត្រូវបានមិនអើពើ ហើយដំណើរការបម្រុងបន្តទៅជំហានបន្ទាប់។
 
-## ការពិនិត្យកម្មវិធីបញ្ជាដែលសកម្ម
+## ពិនិត្យអ្នកបើកបរសកម្ម
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ SQL ជាក់លាក់ ឬសង្កេតប្រតិបត្តិ
 - `scripts/postinstall.mjs` — hook ក្រោយការដំឡើងរបស់ npm (ការកម្ដៅទុកជាមុនដែលមិនបង្កឱ្យបរាជ័យ)
 - `src/lib/db/core.ts` — ការនាំចេញ `ensureDbInitialized()` / `getDriverInfo()`
 
-## សណ្ឋាន writer តែមួយ (មិនគាំទ្រ HA)
+## topology អ្នកនិពន្ធទោល (HA មិនគាំទ្រ)
 
-ខ្សែសង្វាក់កម្មវិធីបញ្ជាបម្រុងខាងលើនៅតែដំណើរការក្នុង **process តែមួយ**។ តាមលំនាំដើម SQLite
-របស់ OmniRoute គឺជា **writer តែមួយ**៖
+ខ្សែសង្វាក់ថយក្រោយរបស់អ្នកបើកបរខាងលើនៅតែដំណើរការ** ដំណើរការមួយ។** . SQLite OmniRoute លំនាំដើមគឺ a** អ្នកនិពន្ធទោល។** :
 
-- កុំភ្ជាប់ replica របស់ OmniRoute ពីរទៅឯកសារ `storage.sqlite` តែមួយ។
-- ការចាប់ផ្ដើម container ឡើងវិញ, Recreate deploy, OOM kill ឬការចាប់ផ្ដើមឡើងវិញដោយ HEALTHCHECK នឹងផ្ដាច់
-  រាល់ SSE session ដែលកំពុងដំណើរការ។ មិនមានការបង្ហូរ session នៅលើផ្លូវស្តង់ដារទេ។
-- liveness របស់ orchestrator ដែលចាត់ទុក `/healthz` យឺតថាបានស្លាប់ នឹងបញ្ឈប់
-  replica តែមួយគត់។ គួរប្រើ TCP liveness + HTTP `/healthz` readiness។ សូមមើល
-  [មគ្គុទ្ទេសក៍ Docker — ភាពអាចប្រើបាន](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  និង [អនុសាសន៍ Kubernetes probe](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)។
+- កុំភ្ជាប់ឯកសារចម្លង OmniRoute ពីរទៅឯកសារ `storage.sqlite` ដូចគ្នា។
+- នៅលើការដំឡើងថ្មី និងបន្ទាប់ពីការធ្វើឱ្យប្រសើរឡើង ដំណើរការដំបូងដែលបើកមូលដ្ឋានទិន្នន័យបង្កើត ឬផ្ទេរវា។ ដំណើរការ OmniRoute ផ្សេងទៀតនៅលើម៉ាស៊ីនដូចគ្នាដែលបើកវាក្នុងពេលដំណាលគ្នា ឧទាហរណ៍កម្មវិធីនិពន្ធដែលដំណើរការ `omniroute --mcp` កត់ត្រាថាវាកំពុងរង់ចាំ ហើយបន្តនៅពេលដែលកម្មវិធីទីមួយបញ្ចប់។ ប្រសិនបើដំណើរការដំបូងស្លាប់ ដំណើរការបន្ទាប់នឹងបន្តភ្លាមៗ។ ប្រសិនបើវានៅរស់ ប៉ុន្តែមិនបញ្ចប់ក្នុងរយៈពេល 10 នាទី ដំណើរការរង់ចាំនឹងឈប់ដោយមានកំហុស។ ការរង់ចាំប្រើឯកសារទទេនៅជាប់នឹងមូលដ្ឋានទិន្នន័យ `storage.sqlite.migration-lock`។ ទុកឯកសារនោះនៅនឹងកន្លែង។
+- ការចាប់ផ្តើមកុងតឺន័រឡើងវិញ បង្កើតការដាក់ពង្រាយឡើងវិញ OOM kill ឬ HEALTHCHECK restart ធ្លាក់ចុះរាល់វគ្គ SSE ក្នុងជើងហោះហើរ។ មិនមានវគ្គបង្ហូរនៅលើផ្លូវភាគហ៊ុនទេ។
+- ភាពរស់រវើករបស់ Orchestrator ដែលចាត់ទុក `/healthz` យឺតដូចជាស្លាប់នឹងសម្លាប់អ្នកចម្លងតែមួយគត់។ ចូលចិត្ត TCP រស់រវើក + HTTP `/healthz` ។ សូមមើល [ភាពអាចរកបានរបស់Docker Guide —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) និង [ការណែនាំអំពីការស៊ើបអង្កេត Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations) ។

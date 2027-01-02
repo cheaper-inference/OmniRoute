@@ -19,7 +19,7 @@ Comparaison objective des fonctionnalités par rapport aux routeurs AI open sour
 | **Niveau de repli 1/2/3 (abonnement → pas cher → gratuit)**     |                    ✅ + UI                     |         manuel         |         n/a          |    manuel    |
 | **Compression des jetons**                                      | Pile de 12 moteurs (RTK + Caveman + LLMLingua) |         aucun          |        aucun         |    aucun     |
 | **Génération multimodale (speech/music/video)**                 |                       ✅                       |           ❌           |       passage        |      ❌      |
-| **Serveur MCP intégré**                                         |           ✅ 110 outils, 33 lunettes           |           ❌           |          ❌          |      ❌      |
+| **Serveur MCP intégré**                                         |          ✅ avec des étendues par clé          |           ❌           |          ❌          |      ❌      |
 | **protocole A2A**                                               |                compétences ✅ 6                |           ❌           |          ❌          |      ❌      |
 | **Mémoire (vecteur FTS5 + )**                                   |                       ✅                       |           ❌           |          ❌          |      ❌      |
 | **Garde-corps (PII, injection, vision)**                        |                       ✅                       |        partiel         |          ❌          |   ✅ payé    |
@@ -38,7 +38,7 @@ Comparaison objective des fonctionnalités par rapport aux routeurs AI open sour
 
 ## Quand choisir OmniRoute
 
-- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (590 prestataires, 79 en accès gratuit)
+- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (590 prestataires dont 79 en accès gratuit)
 - Vous avez besoin d'un** serveur MCP intégré** (outils LLM, mémoire, compétences exposées comme outils)
 - Vous avez besoin** protocole A2A** pour les flux de travail d'agent à agent
 - Tu veux** furtivité des empreintes digitales** (JA3/JA4) pour éviter la détection par CAPTCHAs en amont

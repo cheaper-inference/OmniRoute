@@ -4,13 +4,15 @@
 
 ---
 
-> **Ausgehenden Datenverkehr pro Proxy auf eine einzige IP-Familie festlegen — `auto`, `ipv4` oder `ipv6` —, damit ein reiner IPv6-Egress niemals unbemerkt auf IPv4 zurückfällt.**
+> **Fixieren Sie ausgehenden Datenverkehr pro Proxy an eine einzelne IP Familie — `auto`, `ipv4` oder `ipv6` —, sodass ein ausgehender IPv6-only Datenverkehr niemals stillschweigend an IPv4 zurückfließt.**
 
-> **Maßgebliche Quelle:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-Mit OmniRoute kann jeder Proxy eine **Adressfamilien-Egress-Direktive** enthalten. Standardmäßig wählt das Betriebssystem IPv4 oder IPv6 aus (Dual-Stack, „Happy Eyeballs“). Wenn Sie die Direktive auf `ipv4` oder `ipv6` setzen, legt OmniRoute jede Verbindung über diesen Proxy auf die ausgewählte Familie fest und **bricht sicher ab**, anstatt auf die andere Familie zurückzufallen.
+> **Quelle der Wahrheit:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Diese Seite dokumentiert, was die Direktive ist, warum sie existiert, wo Sie sie konfigurieren und wie sie zur Laufzeit aufgelöst wird.
+OmniRoute lässt jeden Proxy eine tragen** Address-Family-Egress-Direktive** . Standardmäßig wählt der OS IPv4 oder IPv6 (Dual-Stack, „Happy Eyeballs“). Wenn Sie die Direktive auf `ipv4` oder `ipv6` setzen, pinnt OmniRoute jede Verbindung über diesen Proxy an die ausgewählte Familie und** scheitert geschlossen** anstatt auf die andere Familie zurückzugreifen.
+
+Auf dieser Seite wird dokumentiert, was die Direktive ist, warum sie existiert, wo Sie sie konfigurieren und wie die Laufzeit sie auflöst.
 
 ---
 

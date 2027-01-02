@@ -109,14 +109,11 @@ bir basamak sıralamaya alınır ancak hiçbir zaman bütçe tarafından engelle
 tarafından kabul edilmekte ancak henüz UYGULANMAMAKTADIR — bunu etkin bir harcama sınırı olarak değil, ayrılmış bir yapılandırma olarak değerlendirin. Basamak sıralaması, kota tabanlı tükenme ve sıfırlama sonrası yeniden giriş özelliklerinin tümü
 bu ayar olmadan çalışır.
 
-## Bileşim
+## Kompozisyon
 
-`subscription` ve `thrifty`, `AutoTier` değerleridir; dolayısıyla her kategoriyle birleştirilebilirler:
-`auto/coding:thrifty`, `auto/reasoning:subscription` vb. İki düz kimlik
-(`auto/subscription`, `auto/thrifty`), `/v1/models` içinde ve kontrol panelinde listelenir.
+`subscription` ve `thrifty` `AutoTier` değerleridir, dolayısıyla her kategori ve her [model ailesinden](./AUTO-COMBO.md#model-families-and-tiers) oluşurlar: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` vb. İki düz kimlik (`auto/subscription`, `auto/thrifty`) `/v1/models` ve kontrol panelinde tanıtılır.
 
-Her iki kimlik de ücretli katmana ait değildir; bu nedenle `isPaidTierAutoId()`, ikisi için de
-`false` döndürür ve `auto/subscription`, `hidePaidModels` sonrasında görünür kalır.
+Her iki kimlik de ücretli katman olmadığından `isPaidTierAutoId()`, her ikisi için de `false` değerini döndürür ve `auto/subscription` `hidePaidModels` kalır.
 
 ## Kodun bulunduğu yerler
 

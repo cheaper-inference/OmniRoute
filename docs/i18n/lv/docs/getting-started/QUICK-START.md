@@ -10,23 +10,49 @@
 
 ## 1. darbība: instalējiet OmniRoute
 
-Izvēlieties sev vēlamo metodi:
+Izvēlieties savai ierīcei piemēroto opciju. Informāciju par tālruni skatiet [sadaļā Tālrunī](#on-a-phone).
 
 ### A iespēja: npm (ieteicams)
 
+Vispirms pārbaudiet savu Node.js versiju:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute ir nepieciešams Node.js 22.22.2 vai jaunāks 22.x rindā vai 24.x, 25.x vai 26.x. Ja komandas trūkst vai tiek parādīta cita versija, [instalējiet Node.js](https://nodejs.org/en/download) un atveriet jaunu termināli. Pēc tam palaist:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Pirmā instalēšana lejupielādē daudzas pakotnes un var ilgt vairākas minūtes. Tas tiek darīts, kad npm izdrukā `added <N> packages`.
+
+Karodziņi izlaiž pakotņu instalēšanas skriptus un saglabā iepriekš izveidotos vietējos failus. npm var izdrukāt `ERESOLVE` un `deprecated` brīdinājumus, kas [ir nekaitīgi](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Ja instalēšana tiek pārtraukta vai komanda nedarbojas:
+
+- **Windows, "skriptu palaišana šajā sistēmā ir atspējota":** PowerShell bloķē npm. Tā vietā [izmantojiet komandu uzvedni](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "vispārējais maršruts nav atpazīts":** izpildiet [šīs darbības](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS vai Linux, `EACCES`:** jūsu lietotājs nevar rakstīt npm globālajā mapē. npm paskaidro [, kā to labot](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### B variants: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Opcija `-v` saglabā jūsu datus Docker apjomā. Bez tā, atkārtoti izveidojot konteineru, jūs zaudējat datus. Izmantojot `127.0.0.1`, tikai šis dators var to tieši atvērt. Lai izmantotu citu ierīci, skatiet [sadaļu Tālrunī](#on-a-phone).
 
 `:latest` ir visaugstākais** publicēts** stabils SemVer. Tā dara** nē** izsekot git `main`. Piespraust `cheaperinference/omniroute:X.Y.Z` GitOps. Skatiet [sadaļu Attēlu atzīmes/izlaiduma kanāli](../guides/DOCKER_GUIDE.md#release-channels).
 
-### C iespēja: no avota
+### C iespēja: darbvirsmas lietotne
+
+Lejupielādējiet instalēšanas programmu no [jaunākā laidiena](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` Windows, `.dmg` macOS vai `.AppImage` vai `.deb` Linux. Lietojumprogrammai ir savs serveris, tāpēc tai nav nepieciešams Node.js.
+
+Windows instalēšanas programma nav parakstīta ar kodu, tāpēc Windows vai jūsu antivīruss var par to brīdināt. Skatiet [Antivīrusa viltus pozitīvus rezultātus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### D variants: no avota
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Telefonā
+
+OmniRoute nav atsevišķas tālruņa lietotnes. Tas, ko varat darīt, ir atkarīgs no tālruņa:
+
+- **Android:** palaidiet serveri pašā tālrunī ar Termux. Izpildiet [Termux rokasgrāmatu](../guides/TERMUX_GUIDE.md).
+- **iPhone vai iPad:** palaist serveri citā datorā, piemēram, datorā vai VPS. Safari atveriet tās HTTPS adresi un izvēlieties** Dalīties** →** Pievienot sākuma ekrānam** . [PWA rokasgrāmatā](../guides/PWA_GUIDE.md) ir norādītas darbības, kas paredzētas iOS un Android ierīcēm.
+
+Ja serveris atrodas jūsu datorā, [tunelis](../ops/TUNNELS_GUIDE.md) tam piešķir HTTPS adresi, kuru tālrunis var atvērt. Pirms tās atvēršanas iestatiet informācijas paneļa paroli un [pieprasiet API taustiņus](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Cloudflare ātrā tuneļa adrese mainās katrā restartēšanas reizē, tāpēc sākuma ekrāna saīsne uz to pārstāj darboties.
+
 ---
 
-## 2. darbība: palaidiet OmniRoute
+## 2. darbība: sāciet OmniRoute
+
+Ja instalējāt ar npm, palaidiet:
 
 ```bash
 omniroute
 ```
 
-OmniRoute tiek palaists adresē `http://localhost:20128`. Informācijas panelis tiek atvērts automātiski.
+OmniRoute sākas ar `http://localhost:20128`. Informācijas panelis tiek atvērts automātiski.
+
+Darbvirsmas lietotne palaiž serveri, kad to atverat. Izmantojot Docker vai no avota, serveris jau darbojas, tāpēc atveriet `http://localhost:20128` savā pārlūkprogrammā.
+
+Izmantojot Docker, iestatīšanas vednis pieprasa vienreizēju** Bootstrap marķieris** pēc paroles izvēles. Parādiet konteinera žurnālu un kopējiet marķieri no pēdējās `[BOOTSTRAP]` rindas beigām. Token mainās, kad konteiners tiek restartēts, tāpēc vecākas rindas vairs nedarbojas:
+
+```bash
+docker logs omniroute
+```
+
+Uz macOS un Linux `docker logs omniroute | grep BOOTSTRAP` parāda tikai šīs līnijas.
 
 ---
 
@@ -136,27 +183,31 @@ Detalizētu informāciju par pieprasījumu varat skatīt, kreisajā sānjoslā n
 
 ---
 
-## Biežāk uzdotie jautājumi
+## Bieži uzdotie jautājumi
 
-### "Vai man ir nepieciešama API atslēga?"
+### "Vai man ir vajadzīga API atslēga?"
 
-OmniRoute API atslēga autentificē jūsu rīkus. Ārējo pakalpojumu piekļuves dati ir atkarīgi no pakalpojumu sniedzēja: daži pieprasa API atslēgu vai pieteikšanos kontā. Bezmaksas piekļuve netiek garantēta.
+Taustiņš OmniRoute API autentificē jūsu rīkus. Iepriekšējie akreditācijas dati ir atkarīgi no pakalpojumu sniedzēja: dažiem ir nepieciešama API atslēga vai konta pieteikšanās. Bezmaksas piekļuve netiek garantēta.
 
 ### "Kas ir `auto`?"
 
-`auto` norāda OmniRoute automātiski izvēlēties labāko pakalpojumu sniedzēju katram pieprasījumam. Tas ņem vērā ātrumu, izmaksas, kvalitāti un pieejamību. Plašāku informāciju skatiet [automātiskās kombinēšanas ceļvedī](./AUTO-COMBO-GUIDE.md).
+`auto` liek OmniRoute automātiski izvēlēties labāko pakalpojumu sniedzēju katram pieprasījumam. Tas ņem vērā ātrumu, izmaksas, kvalitāti un pieejamību. Plašāku informāciju skatiet [automātiskās kombinēšanas rokasgrāmatā](./AUTO-COMBO-GUIDE.md).
 
 ### "Cik tas maksā?"
 
-Pats OmniRoute ir **bezmaksas un atvērtā pirmkoda** risinājums. Jūs maksājat tikai par izmantotajiem pakalpojumu sniedzējiem. Daudzi pakalpojumu sniedzēji piedāvā bezmaksas līmeņus — skatiet [bezmaksas līmeņu ceļvedi](./FREE-TIERS-GUIDE.md).
+OmniRoute pati par sevi ir** bezmaksas un atvērtā koda** . Jūs maksājat tikai par pakalpojumu sniedzējiem, kurus izmantojat. Daudzi pakalpojumu sniedzēji piedāvā bezmaksas līmeņus — skatiet [bezmaksas līmeņu rokasgrāmatu](./FREE-TIERS-GUIDE.md).
 
-### "Vai varu to izmantot ar Claude Code / Cursor / Copilot?"
+### "Vai es varu to izmantot ar Claude Code / Cursor / Copilot?"
 
-**Jā!** OmniRoute darbojas ar jebkuru rīku, kas atbalsta OpenAI formātu. Vienkārši iestatiet pamata URL uz `http://localhost:20128/v1`. Konkrētas iestatīšanas instrukcijas skatiet [CLI rīku ceļvedī](../reference/CLI-TOOLS.md).
+**Jā!** OmniRoute darbojas ar jebkuru rīku, kas atbalsta OpenAI formātu. Vienkārši iestatiet bāzes URL uz `http://localhost:20128/v1`. Konkrētus iestatīšanas norādījumus skatiet [CLI rīku rokasgrāmatā](../reference/CLI-TOOLS.md).
 
-### "Kas notiek, ja pakalpojumu sniedzējs pārtrauc darboties?"
+### "Es aizmirsu informācijas paneļa paroli. Kas tagad?"
 
-OmniRoute automātiski izlaiž pakalpojumu sniedzējus, kuru darbība neizdodas, un mēģina nākamo. Jums nekas nav jādara. Plašāku informāciju skatiet [automātiskās kombinēšanas ceļvedī](./AUTO-COMBO-GUIDE.md).
+Iestatiet jaunu no termināļa. Darbības npm, Docker un darbvirsmas lietotnei ir [atrodamas sadaļā Aizmirsu informācijas paneļa paroli](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Ko darīt, ja pakalpojumu sniedzējs nedarbojas?"
+
+OmniRoute automātiski izlaiž neveiksmīgos pakalpojumu sniedzējus un mēģina nākamo. Jums nekas nav jādara. Plašāku informāciju skatiet [automātiskās kombinēšanas rokasgrāmatā](./AUTO-COMBO-GUIDE.md).
 
 ---
 

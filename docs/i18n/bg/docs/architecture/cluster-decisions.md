@@ -35,7 +35,7 @@
 
 | Обслужване | Изображение             | Портове     | Бележки                                             |
 | ---------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant`   | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW индекс; постоянен обем `omniroute_qdrant_data` |
+| `qdrant`   | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW индекс; постоянен обем `omniroute-qdrant-data` |
 
 **Активиране:** обърнете `qdrantEnabled = true` в настройките UI** или** задайте `QDRANT_HOST=qdrant` env. Вижте [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) за правилата за приоритет (таблица с настройки → env var → по подразбиране).
 

@@ -8,12 +8,13 @@
 
 ## 目錄
 
-- [安裝方式](#install-methods)
-- [CLI 工具設定](#cli-tool-configuration)
-- [通訊協定設定（MCP + A2A）](#protocol-setup-mcp--a2a)
-- [逾時設定](#timeout-configuration)
-- [分離連接埠模式](#split-port-mode)
-- [Void Linux（xbps-src）](#void-linux-xbps-src-template)
+- [安裝方法](#install-methods)
+- [CLI工具配置](#cli-tool-configuration)
+- [協定設定 (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [逾時配置](#timeout-configuration)
+- [分割連接埠模式](#split-port-mode)
+- [作廢Linux (xbps-src)](#void-linux-xbps-src-template)
+- [更新中](#updating)
 - [解除安裝](#uninstalling)
 
 ---
@@ -25,13 +26,13 @@
 ### npm（推薦）
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 儀表板在`http://localhost:20128`和API處打開，基礎URL是`http://localhost:20128/v1`。
 
-> **npm 用戶：**如果 npm 警告安裝腳本被封鎖（例如`omniroute`、 `better-sqlite3`），請參閱[排除— npm install-scripts 阻塞故障](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install)。
+> **npm 用戶：**該命令有意跳過軟體包安裝腳本。這些包已經帶有預先建置的本機檔案。有關如何檢查它們的信息，請參閱[npm install-scriptsBlocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install)。
 
 ### PNPM
 
@@ -58,9 +59,11 @@ npm install
 PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
 ```
 
-> **Windows註：**預設情況下，當舊的`%USERPROFILE%\.omniroute`目錄不存在時， OmniRoute使用`%APPDATA%\omniroute` 。設定`DATA_DIR`以選擇不同的資料目錄位置。
+> **Windows註：**預設情況下，當舊的`%USERPROFILE%\.omniroute`目錄不存在時， OmniRoute使用`%APPDATA%\omniroute`。設定`DATA_DIR`以選擇不同的資料目錄位置。
 
-> **筆記：** `npm install`在第一次運行時自動從`.env.example`產生`.env` 。後續安裝不會覆蓋現有的`.env`，因此自訂內容將被保留。若要重新播種，請在重新執行之前刪除`.env` 。
+<!-- -->
+
+> **筆記：** `npm install`在第一次運行時自動從`.env.example`產生`.env`。後續安裝不會覆蓋現有的`.env`，因此自訂內容將被保留。若要重新播種，請在重新執行之前刪除`.env`。
 
 ### Docker
 
@@ -140,58 +143,60 @@ omniroute providers validate
 
 ---
 
-## CLI 工具設定
+## CLI工具配置
 
-### 1) 連接提供者並建立 API 金鑰
+### 1) 連接提供者並建立API密鑰
 
-1. 開啟儀表板 → `Providers`，並連接至少一個提供者（OAuth 或 API 金鑰）。
-2. 開啟儀表板 → `Endpoints`，並建立一組 API 金鑰。
-3. （選用）開啟儀表板 → `Combos`，並設定備援鏈。
+1. 開啟儀表板→ `Providers`並連接至少一個提供者（OAuth或API金鑰）。
+2. 開啟儀表板→ `Endpoints`並建立API金鑰。
+3. （可選）開啟儀表板→ `Combos`並設定後備鏈。
 
-### 2) 將程式開發工具指向 OmniRoute
-
-```txt
-基礎 URL：http://localhost:20128/v1
-API 金鑰：[從 Endpoint 頁面複製]
-模型：    if/qwen3.8-max-preview（或任何提供者/模型前綴）
-```
-
-如果您的編輯器無法傳送 `Authorization: Bearer ...`，請改用包含權杖的相容性基礎網址：
+### 2) 指出你的程式設計工具
 
 ```txt
-基礎 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/
-模型 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-聊天 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama 標籤 URL：http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-支援 Claude Code、Codex CLI、Cursor、Cline、OpenClaw、OpenCode，以及與 OpenAI 相容的 SDK。
+如果您的編輯器無法傳送`Authorization: Bearer ...`，請改用標記化的相容性基礎：
 
-#### 使用 `setup-*` 自動設定
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-無需手動貼上基礎 URL 和金鑰，讓 OmniRoute 根據即時模型目錄，為每個工具寫入各自的設定。每個工具使用一個命令：
+請求日誌和使用歷史記錄使用`[redacted]`代替金鑰儲存這些路徑。 OmniRoute前面的反向代理或存取日誌仍然可以看到完整的URL，因此只要編輯器可以發送它，就更喜歡`Authorization`標頭。
+
+適用於Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 OpenCode和 OpenAI 相容的SDKs。
+
+#### 使用`setup-*`自動配置
+
+讓OmniRoute從即時模型目錄中編寫每個工具自己的配置，而不是手動貼上基本URL和金鑰。每個工具一個指令：
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml 設定檔
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json（與 OpenAI 相容）
-omniroute setup-cline        # Cline CLI + VS Code 擴充功能設定
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
-omniroute setup-continue     # ~/.continue/config.yaml（Continue / cn）
-omniroute setup-cursor       # 顯示 Cursor 的應用程式內操作步驟
-omniroute setup-roo          # Roo Code 匯入 + autoImport 指標
+omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
-omniroute setup-zed          # ~/.config/zed/settings.json（openai_compatible）
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-每個命令都接受 `--remote <url> --api-key <key>`，以便將本機工具設定為連接至**遠端** OmniRoute，並可使用 `--dry-run` 預覽。若要注入正確的環境變數來啟動 CLI，且完全不寫入任何設定，請使用通用啟動器 `omniroute run <target>`（claude、codex、aider、goose、opencode、qwen、gemini）；舊版的各工具啟動器 `omniroute launch`（Claude Code）和 `omniroute launch-codex`（Codex）仍然可用。
+每個都接受`--remote <url> --api-key <key>`來配置本地工具**偏僻的**OmniRoute，加上`--dry-run`進行預覽。要啟動注入正確環境且根本不編寫配置的CLI，請使用通用啟動器`omniroute run <target>` （claude、codex、aider、goose、opencode、qwen、gemini）；舊版每個工具啟動器`omniroute launch` (Claude Code) 和`omniroute launch-codex` (Codex) 仍然可用。
 
-如需完整表格（每個命令會寫入的內容、所有旗標、本機與遠端的差異，以及基礎 URL 的 `/v1` 慣例），請參閱 **[CLI 整合](./CLI-INTEGRATIONS.md)**。
+有關完整表格（每個命令寫入的內容、每個標誌、本地與遠端、基本 URL `/v1`約定），請參閱**[CLI集成](./CLI-INTEGRATIONS.md)**。
 
-如需各工具的詳細設定方式（Claude Code、Codex CLI、Cursor、Cline、OpenClaw、Kilo Code、Copilot 等），請參閱專門的 **[CLI 工具指南](../reference/CLI-TOOLS.md)**。
+有關每個工具的詳細配置（Claude Code、 Codex CLI、 Cursor、 Cline、 OpenClaw、 Kilo Code 、 Copilot等），請參閱專用的**[CLI工具指南](../reference/CLI-TOOLS.md)**。
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP客戶端配置
 
-**Claude代碼：**
+**Claude Code:**
 
-Claude程式碼透過HTTP連接， `omniroute --mcp` (stdio) 不會啟動。 HTTP傳輸預設為關閉狀態：首先在正在運行的伺服器上啟用它。當啟用儀表板登入時，沒有憑證的請求會取得`401`，因此傳遞包含`mcp:connect` （或`manage`）的API鑰；沒有`manage`/`admin`金鑰也需要每個工具的範圍（請參閱[MCP伺服器→ MCP工具範圍](../frameworks/MCP-SERVER.md#mcp-tool-scopes)）。
+Claude Code透過HTTP連接， `omniroute --mcp` (stdio) 不會啟動。 HTTP傳輸預設為關閉狀態：首先在正在運行的伺服器上啟用它。當啟用儀表板登入時，沒有憑證的請求會取得`401`，因此傳遞包含`mcp:connect` （或`manage`）的API鑰；沒有`manage`/`admin`金鑰也需要每個工具的範圍（請參閱[MCP伺服器→ MCP工具範圍](../frameworks/MCP-SERVER.md#mcp-tool-scopes)）。
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 密鑰作為`Authorization: Bearer <api-key>`傳輸（請參閱[MCP伺服器→遠端主機的遠端存取](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass)；遠端密鑰需要`mcp:connect`及其read/write範圍）。
 
-**完整的MCP文件：** [MCP伺服器README](../../open-sse/mcp-server/README.md) — 110 工具、 IDE設定、 Python/TS/Go客戶端。壓縮CCR/dedup工具的操作員參考（標記、先決條件、每個工具範圍、擷取分頁、診斷）：[壓縮引擎→先決條件/操作員指南](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup)。
+**完整的MCP文件：** [MCP伺服器README](../../open-sse/mcp-server/README.md) —工具、 IDE配置、 Python/TS/Go客戶端。壓縮CCR/dedup工具的操作員參考（標記、先決條件、每個工具範圍、擷取分頁、診斷）：[壓縮引擎→先決條件/操作員指南](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup)。
 
 ### A2A設定（代理到代理協定）
 
@@ -291,9 +296,9 @@ curl -X POST http://localhost:20128/a2a \
 
 ### 提供者特定註釋
 
-For Claude Code-compatible upstreams (`anthropic-compatible-cc-*`), OmniRoute derives the outbound `X-Stainless-Timeout` header from the resolved fetch timeout so provider-side read timeouts stay aligned with your env configuration.
+對於Claude Code相容的上游 (`anthropic-compatible-cc-*`)， OmniRoute從已解析的獲取逾時中派生出站`X-Stainless-Timeout`標頭，以便提供者端讀取超時與您的 env 配置保持一致。
 
-對於第三方Claude代碼相容的反向代理， OmniRoute保留預設的`anthropic-beta`設定保守，並且當`Client Cache Control`保留在`Auto`上時，僅轉送客戶端提供的`cache_control`標記。只有當上游特別需要編輯Claude思考流時，才啟用每個連線的「啟用編輯思考 beta」切換。
+對於第三方Claude Code相容的反向代理， OmniRoute保留預設的`anthropic-beta`設定保守，並且當`Client Cache Control`保留在`Auto`上時，僅轉送客戶端提供的`cache_control`標記。只有當上游特別需要編輯Claude思考流時，才啟用每個連線的「啟用編輯思考 beta」切換。
 
 ### 高級超時覆蓋
 
@@ -315,7 +320,22 @@ For Claude Code-compatible upstreams (`anthropic-compatible-cc-*`), OmniRoute de
 
 ### 反向代理相容性
 
-如果您在 Nginx、Caddy、 Cloudflare或其他反向代理程式後面執行OmniRoute ，請確保代理程式逾時也高於OmniRoute stream/fetch逾時。
+如果您在 Nginx、Caddy、 Cloudflare或其他反向代理程式後面執行OmniRoute，請確保代理程式逾時也高於OmniRoute stream/fetch逾時。
+
+代理還會切斷長時間保持沉默的連線。答案保持沉默的時間長短取決於其類型：
+
+- 一個**溪流**並不沉默。 OmniRoute每 15 秒發送一次心跳（`SSE_HEARTBEAT_INTERVAL_MS`、 `0`將其關閉）。它是一個Anthropic `ping`、一個沒有選擇的OpenAI區塊（ Gemini路由上的空區塊）或一個 Responses `response.in_progress`事件。對於其他流格式，心跳是`:`註解行，僅在`OMNIROUTE_SSE_COMMENTS=on`時發送。
+- 一個**非串流媒體**答案是沉默的，直到準備好為止。除非您設定`OMNIROUTE_NONSTREAM_KEEPALIVE_MS`否則OmniRoute不會在這段時間內發送任何內容。它適用於`/v1/messages`、 `/v1/responses`和`/v1/chat/completions`。
+
+當 Bifrost sidecar 或`OMNIROUTE_SELF_HOSTED_PROVIDERS`中設定的提供者應答`/v1/chat/completions`或 Bifrost 串流傳輸`/v1/messages`時，不會加入這些訊號。在那裡，將代理限制設定為高於上游最長沉默時間。
+
+| 限制                                    | 它削減什麼                                  | 該怎麼辦                                                                                                                                                                          |
+| --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` （預設60秒） | 長時間沒有來自OmniRoute的任何位元組的連接   | 由於心跳，流保持打開狀態。對於非流式答案，請將其設定在最慢的答案之上，或設定`OMNIROUTE_NONSTREAM_KEEPALIVE_MS`。 [VM指引](../ops/VM_DEPLOYMENT_GUIDE.md)使用`600s`。              |
+| Cloudflare （錯誤524）                  | 125 秒內沒有來自OmniRoute的任何位元組的連接 | 設定`OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`。之後OmniRoute先發送`200`。然後，遲到的錯誤將作為JSON錯誤主體到達該`200`下。只有企業區域可以將限制提高到 6,000 秒。                  |
+| 主伺服器的`requestTimeout`              | 客戶端300秒後未發送完的請求                 | 沒有什麼。這是 Node 預設值， OmniRoute沒有在主伺服器上設定它。它不會切斷已完成的請求並等待緩慢的答案。在分割埠模式下， API埠使用`API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` （上表）。 |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS`預設為關閉。全文見[ENVIRONMENT.md](../reference/ENVIRONMENT.md)。
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## 更新中
+
+這些步驟更新全域npm install (`npm install -g omniroute`)。 `omniroute update`指令運行`npm install -g`。
+
+1. **備份您的資料。**此更新僅製作CLI程式檔案的副本。它不會複製您的資料庫。
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **檢查是否有新版本。**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   當您處於最新狀態時，退出代碼為`0`。當存在較新版本，或無法讀取最新版本時，為`1`。
+
+3. **應用程式更新。**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply`不要求確認。添加`--dry-run`即可查看安裝命令而不運行它。若要手動更新，請執行更新程式運行的相同命令：
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **重新啟動伺服器。**正在運行的伺服器會保留舊版本，直到重新啟動。
+
+   ```bash
+   omniroute restart
+   ```
+
+   如果您使用`--port`啟動伺服器，請在此處給出相同的`--port`。如果 systemd 或 pm2 運行伺服器，請使用該工具重新啟動它。
+
+若要獲得自動恢復，請將標誌新增至更新本身： `omniroute update --apply --rollback-on-failure`。如果新版本沒有啟動，更新程式將放回先前的版本及其資料。該標誌不會修復沒有它就已經失敗的更新。它適用於帶有守護程式服務的Linux上的全域npm install。請參閱[從失敗的更新中復原](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure)。
+
+若要恢復資料備份，請先停止伺服器。伺服器啟動時`omniroute restore`拒絕運作。
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

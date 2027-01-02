@@ -159,14 +159,11 @@ prečka uključena je u redoslijed, ali nikad nije ograničena. Od v3.8.51 posta
 shema, ali se ona još NE primjenjuje — smatrajte je rezerviranom konfiguracijom, a ne aktivnim ograničenjem potrošnje. Redoslijed prečki, iscrpljivanje na temelju kvote i ponovni ulazak nakon poništavanja
 funkcioniraju bez nje.
 
-## Kompozicija
+## Sastav
 
-`subscription` i `thrifty` vrijednosti su tipa `AutoTier`, pa se mogu kombinirati sa svakom kategorijom:
-`auto/coding:thrifty`, `auto/reasoning:subscription` i tako dalje. Dva ravna identifikatora
-(`auto/subscription`, `auto/thrifty`) oglašavaju se u `/v1/models` i na nadzornoj ploči.
+`subscription` i `thrifty` su `AutoTier` vrijednosti, pa se sastavljaju sa svakom kategorijom i svakom [obitelji modela](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, i tako dalje. Dva ravna ID-ja (`auto/subscription`, `auto/thrifty`) reklamiraju se u `/v1/models` i nadzornoj ploči.
 
-Nijedan identifikator ne pripada plaćenoj razini, pa `isPaidTierAutoId()` za oba vraća `false`, a
-`auto/subscription` ostaje dostupan uz `hidePaidModels`.
+Nijedan ID nije plaćen, tako da `isPaidTierAutoId()` vraća `false` za oba, a `auto/subscription` preživljava `hidePaidModels`.
 
 ## Gdje se nalazi kôd
 

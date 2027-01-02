@@ -50,7 +50,7 @@ AI ایجنٹ / IDE
 | حفاظتی حدود                           | `src/lib/guardrails/` (پری/پوسٹ ہکس)                                                               |
 | عین کیش                               | `src/lib/semanticCache.ts` (دستخط پر مبنی)                                                         |
 | جائزہ کار / جائزہ سے چلنے والی روٹنگ  | `src/lib/evals/`، `open-sse/services/evalRouting.ts`                                               |
-| Combo فیصلے کی قابلِ توضیحیت          | `open-sse/services/combo/decisionTrace.ts`                                                         |
+| Combo فیصلے کی قابلِ توضیحیت           | `open-sse/services/combo/decisionTrace.ts`                                                         |
 | ڈیش بورڈ کے حقیقی وقت کے واقعات       | `src/lib/events/eventBus.ts` (UI اطلاعاتی چینل، `unknown` پے لوڈز، 100 اندراجات کی تاریخ)          |
 
 روٹنگ-ایونٹ پرت `eventBus` کا دوبارہ نفاذ **نہیں** ہے: وہ بس
@@ -131,7 +131,7 @@ I/O نہیں۔**
 | منظرنامہ                                | µs/op  | ops/s  |
 | --------------------------------------- | ------ | ------ |
 | بیس لائن (صرف اسکورنگ)                  | ~0.045 | ~22 M  |
-| بیس لائن + RoutingEvent (2 سِنکس)       | ~0.168 | ~5.9 M |
+| بیس لائن + RoutingEvent (2 سِنکس)        | ~0.168 | ~5.9 M |
 | بیس لائن + ایونٹ + OTel قطار میں شمولیت | ~0.163 | ~6.1 M |
 | ہم عصر (8 باہم ملی ہوئی برسٹس)          | ~0.18  | —      |
 
@@ -227,23 +227,19 @@ auth failure، model lockout — ان میں سے کوئی بھی معیار ک�
 TTFT/ITL/interrupted، `RoutingEvent` (`ttftMs`, `itlMs`) میں شامل ہوتے ہیں اور
 OTel sink کے ذریعے GenAI/OmniRoute span attributes کے طور پر export کیے جاتے ہیں۔
 
-## 4. OpenTelemetry / GenAI مشاہدہ پذیری
+## 4. OpenTelemetry / GenAI مشاہدہ
 
 فائلیں: `open-sse/services/routing/otel.ts`
 
-- dependency سے آزاد OTLP/HTTP JSON exporter (global `fetch` استعمال کرتا ہے،
-  کوئی `@opentelemetry/*` SDK نہیں)۔
-- Spans، GenAI semantic conventions (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) کے ساتھ OmniRoute routing
-  attributes (outcome، status، ttft، retries، fallback) کی پیروی کرتے ہیں۔
-- `record()` صرف ایک محدود buffer میں enqueue کرتا ہے (O(1))؛ ایک پسِ منظر timer
-  غیر ہم وقت طور پر `POST {endpoint}/v1/traces` کے ذریعے flush کرتا ہے۔ overload کی
-  صورت میں قدیم ترین events خارج کر دیے جاتے ہیں (`dropped` counter) — data
-  plane پر کبھی backpressure نہیں ڈالا جاتا۔
-- **ترتیب دیے بغیر غیر فعال رہتا ہے۔** `OMNIROUTE_OTEL_ENDPOINT` (یا
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) کا متعین ہونا ضروری ہے؛ بصورتِ دیگر sink
-  register نہیں ہوتا اور کوئی OTel code نہیں چلتا۔
+- انحصار سے پاک OTLP/HTTP JSON برآمد کنندہ (عالمی `fetch` استعمال کرتا ہے، کوئی `@opentelemetry/*` SDK نہیں)۔
+- اسپینز GenAI سیمنٹک کنونشنز (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) کے علاوہ OmniRoute روٹنگ کی خصوصیات (نتیجہ، حیثیت، ttft، دوبارہ کوششیں، فال بیک) کی پیروی کرتے ہیں۔
+- `gen_ai.usage.cache_read.input_tokens` اور `gen_ai.usage.cache_creation.input_tokens` `gen_ai.usage.input_tokens` کا حصہ ہیں۔ `gen_ai.usage.reasoning.output_tokens` `gen_ai.usage.output_tokens` کا حصہ ہے۔ ایک وقفہ ان کے پاس صرف اس وقت ہوتا ہے جب فراہم کنندہ ان کی اطلاع دیتا ہے۔
+- `gen_ai.request.model` ماڈل کا نام ہے جسے کلائنٹ نے بھیجا ہے، مثال کے طور پر ایک کومبو نام۔ `gen_ai.response.model` وہ ماڈل ہے جسے OmniRoute کہتے ہیں۔ `omniroute.combo.name` وہ کمبو ہے جس نے درخواست کو روٹ کیا۔ یہ نام کال لاگ OTLP ایکسپورٹ (`src/lib/logExport/destinations/otlpHttp.ts`) کی طرح ہیں۔
+- ایک درست W3C `traceparent` ہیڈر کے ساتھ ایک درخواست کالر کے ٹریس میں شامل ہوتی ہے: اسپین اس ٹریس آئی ڈی کو استعمال کرتا ہے اور کالر کا اسپین اس کے والدین کے طور پر ہوتا ہے۔ دیگر درخواستیں ایک نیا ٹریس شروع کرتی ہیں۔
+- `omniroute.attempt_id` ایک کوشش کی نشاندہی کرتا ہے۔ `omniroute.correlation_id` وہ `X-Correlation-Id` ویلیو ہے جو کلائنٹ کو موصول ہوئی اور وہ `call_logs.correlation_id` اسٹور کرتا ہے۔ ایک درخواست کی تمام فال بیک کوششیں اس کا اشتراک کریں۔
+- `record()` صرف ایک باؤنڈڈ بفر (O(1)) میں قطار کرتا ہے؛ بیک گراؤنڈ ٹائمر غیر مطابقت پذیر طور پر `POST {endpoint}/v1/traces` کے ذریعے فلش ہوتا ہے۔ اوورلوڈ کے تحت سب سے پرانے واقعات کو گرا دیا جاتا ہے (`dropped` counter) — کبھی بھی ڈیٹا جہاز کو بیک پریشر نہیں کرتا ہے۔
+- `omniroute.client` کلائنٹ ٹول ہے، مثال کے طور پر `claude-code`، `codex` یا `opencode`۔ `omniroute launch` سیشن کی درخواست کے لیے، یہ لانچ کردہ ٹول ہے، جو کچھ بھی `User-Agent` ہیڈر کہتا ہے۔ دیگر درخواستوں کے لیے، قدر اس ہیڈر سے آتی ہے، چھوٹے حروف میں: `claude-code` اگر ہیڈر `claude-cli/` سے شروع ہوتا ہے یا کہیں بھی `claude-code` پر مشتمل ہوتا ہے (ایک تبصرہ میں بھی)، `codex` یا `opencode` اگر ہیڈر اس نام سے شروع ہوتا ہے، بصورت دیگر پہلے پروڈکٹ کا نام، زیادہ سے زیادہ 40 حروف۔ قدر گروپ بندی کا لیبل ہے، کلائنٹ کا ثبوت نہیں۔ صرف یہ قدر برآمد کی جاتی ہے، مکمل ہیڈر کبھی نہیں۔
+- **غیر فعال ہے جب تک کہ ترتیب نہ ہو۔** `OMNIROUTE_OTEL_ENDPOINT` (یا `OTEL_EXPORTER_OTLP_ENDPOINT`) سیٹ ہونا ضروری ہے۔ بصورت دیگر سنک رجسٹرڈ نہیں ہے اور صفر OTel کوڈ چلتا ہے۔
 
 ## 5. وضاحت
 

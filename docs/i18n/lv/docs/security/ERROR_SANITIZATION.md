@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 kļūdu ziņojumos. Sanitizētājs padziļinātas aizsardzības nolūkos apstrādā absolūtos ceļus, taču izsaucēji nedrīkst
 jau sākotnēji veidot ziņojumus, kas atklāj sistēmas topoloģiju.
 
-## Pārklājums CI vidē
+## Pārklājums CI
 
 `tests/unit/error-message-sanitization.test.ts` nodrošina:
 
-- Katrs maršruts zem `/api/model-combo-mappings/*` 4xx/5xx gadījumā atgriež sanitizētu atbildes ķermeni.
-- `sanitizeErrorMessage` noņem vairākrindu steka izsekojumus.
+- Katrs maršruts zem `/api/model-combo-mappings/*` 4xx/5xx. atgriež dezinficētus ķermeņus
+- `sanitizeErrorMessage` sloksnes vairāku līniju kaudzes pēdas.
 - `sanitizeErrorMessage` aizstāj POSIX un Windows absolūtos ceļus ar `<path>`.
-- `sanitizeErrorMessage` droši apstrādā `null`/`undefined`/`Error` instances ievaddatus.
-- `buildErrorBody` savā laukā `message` nekad neatklāj steka izsekojumus.
+- `sanitizeErrorMessage` droši apstrādā `null`/`undefined`/`Error` gadījumu ievades.
+- `buildErrorBody` nekad neatklāj steka pēdas savā `message` laukā.
 
-Pievienojot jaunu maršrutu vai izpildītāju, kopējiet pārbaudes šablonu no šī faila. Pārklājuma slieksnis (`npm run test:coverage`) pieprasa ≥60% priekšrakstu/rindu/funkciju/atzaru pārklājumu — kļūdu ceļiem jābūt pārklātiem.
+Pievienojot jaunu maršrutu vai izpildītāju, kopējiet apgalvojuma modeli no šī faila. Pārklājuma vārti (`npm run test:coverage`) nodrošina ≥ 60% statements/lines/functions/branches — kļūdu ceļi ir jāpārklāj.
 
-### Statiskā pārbaude: `npm run check:error-helper`
+### Statiskie vārti: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` pārbauda `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` un katru `src/app/api/**/route.ts`, meklējot neapstrādātu notvertu kļūdu (`err.message` / `err.stack`) vai neapstrādātu augšupstraumes `body.error.message`, kas nonāk klientam paredzētā atbildes ķermenī.
+`scripts/check/check-error-helper.mjs` skenē `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` un katru `src/app/api/**/route.ts`, lai atrastu neapstrādātu fiksētu kļūdu (`err.message` / `err.stack`) vai neapstrādātu augšupvērstu `body.error.message` kas sasniedz klienta korpusu.
 
-**Uzticēšanās attiecas uz izsaukumu, nevis failu** (G-03, #15159). Agrāk pārbaude izlaida visu failu, tiklīdz tajā konstatēja jebkādu importu no `utils/error` ceļa — faila līmeņa izņēmums tika piemērots izsaukuma līmeņa riskam. Viens pareizs `import { sanitizeErrorMessage }` uz visiem laikiem atbrīvoja no pārbaudes visas pārējās izvades vietas failā, un tā produkcijā nonāca reāla datu noplūde, lai gan pārbaudes bija sekmīgas. Tagad rindai uzticas tikai tad, ja tā faktiski novirza datus caur apstiprinātu veidotāju vai sanitizētāju:
+**Uzticība attiecas uz zvaniem, nevis uz failiem** (G-03, #15159). Vārti izmantoja, lai izlaistu visu failu brīdī, kad tas redzēja jebkādu importēšanu no `utils/error` ceļa — faila tvēruma atbrīvojums, kas piemērots izsaukuma tvēruma apdraudējumam. Viens pareizs `import { sanitizeErrorMessage }` neatgriezeniski attaisnoja katru otro izlietni failā, kā rezultātā dzīvā noplūde tika nosūtīta zaļā krāsā. Tagad līnija ir uzticama tikai tad, ja tā faktiski virzās caur sankcionētu būvētāju vai dezinfekcijas līdzekli:
 
-| Rindas forma                                                                                                     | Uzticama?          |
-| ---------------------------------------------------------------------------------------------------------------- | ------------------ |
-| izsauc `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …             | jā                 |
-| izsauc kanonisku veidotāju, **kuru šis fails importē** no `open-sse/utils/error` vai `src/lib/api/errorResponse` | jā                 |
-| apstiprināts veidotājs tiek izsaukts **vairākās rindās**, tāpēc lauks `message:` atrodas vēlākā rindā            | jā                 |
-| izsauc failā lokālu `function errorResponse(...)`, kuras ķermenis pats veic sanitizēšanu                         | jā                 |
-| pārsūta `err.message` / `err.stack` jebkur citur                                                                 | **nē — pārkāpums** |
+| Līnijas forma                                                                                                   | Uzticams?           |
+| --------------------------------------------------------------------------------------------------------------- | ------------------- |
+| zvana `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` /…              | jā                  |
+| aicina kanoniskais celtnieks** ko šis fails importē** no `open-sse/utils/error` vai `src/lib/api/errorResponse` | jā                  |
+| tiek izsaukts sankcionēts celtnieks** daudzrindu** , tāpēc `message:` lauks atrodas vēlākā rindā                | jā                  |
+| izsauc file-local `function errorResponse(...)`, kura paša ķermenis dezinficē                                   | jā                  |
+| uz priekšu `err.message` / `err.stack` jebkur citur                                                             | **nav — pārkāpuma** |
 
-Divas sekas, ko vērts zināt:
+Ir vērts zināt divas sekas:
 
-- `errorResponse` importēšana _nenozīmē_ pilnīgu uzticēšanos. Fails, kas definē savu `errorResponse`, joprojām tiek atzīmēts izsaukuma vietā, jo pārbaude uzticēšanos nosaka katram simbolam, nevis visam failam. Tas pats attiecas uz `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`, kam seko `error: body.error.message`, ir **sanitizētais** paņēmiens, kas tiek izmantots visos `*-fetch.ts` izpildītājos un netiek atzīmēts.
+- `errorResponse` importēšana _nav_ vispārēja uzticēšanās. Fails, kas nosaka savu `errorResponse` joprojām tiek atzīmēts zvana vietā, jo vārti nosaka uzticību katram simbolam, nevis failam. Tas pats attiecas uz `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` kam seko `error: body.error.message` ir** dezinficēts** idioma tiek izmantota `*-fetch.ts` izpildītājos un nav atzīmēta.
 
-Tiek ņemti vērā abi apstiprināto veidotāju moduļi: `open-sse/utils/error.ts` un `src/lib/api/errorResponse.ts`. Otro izmanto aptuveni 54 maršrutu apstrādātāji ārpus `open-sse`, un tas sanitizē abus savus eksportus.
+Tiek ņemti vērā abi sankcionētie veidotāju moduļi: `open-sse/utils/error.ts` un `src/lib/api/errorResponse.ts`. Otrais ir tas, ko izmanto ~ 54 maršruta apstrādātāji ārpus `open-sse`, un tas dezinficē abus eksporta produktus.
 
-Divas formas, kas **nav** pārkāpumi, lai gan agrāk pārbaude tās ziņoja kā noplūdes:
+Divas formas, kas ir** nē** pārkāpumi, par kuriem abi vārti savulaik ziņoja par noplūdēm:
 
-- neapstrādāta kļūda **audita ierakstā** — `saveCallLog({ error: err.message })`, `logToolCall(...)` vai žurnalētājs, kas vispirms saņem ziņojumu (`log.error("BATCHES", "sweep failed", { error: err.message })`). Klientam paredzētā atbilde nākamajās rindās var izmantot statisku `buildErrorBody`.
-- **vairākrindu** apstiprināta veidotāja izsaukums, kurā lauks `message:` vispār nenosauc veidotāju:
+- neapstrādāta kļūda iekšpusē** audita rinda** — `saveCallLog({ error: err.message })`, `logToolCall(...)` vai reģistrētājs, kas vispirms saņem ziņojumu (`log.error("BATCHES", "sweep failed", { error: err.message })`). Uz klientu vērstā atbilde nākamajās rindās var būt statiska `buildErrorBody`.
+- a** daudzrindu** sankcionēts celtnieka izsaukums, kur laukā `message:` vispār nav nosaukts neviens celtnieks:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Divas formas, kas **nav** pārkāpumi, lai gan agrāk pārbaude tās ziņoja kā
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` iesaldē iepriekš pastāvējušos pārkāpumus, lai pārbaude bloķētu tikai _jaunus_ pārkāpumus. `assertNoStale` automātiski noņem ierakstu, tiklīdz tā pārkāpums ir novērsts, tāpēc iesaldētais saraksts nevar pārakmeņoties. Regresijas aizsargpārbaudes: `tests/unit/check-error-helper.test.ts` un `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` iesaldē jau esošus pārkāpumus, tāpēc vārti bloķē tikai _jaunus_. `assertNoStale` automātiski pamet ierakstu, tiklīdz tā pārkāpums ir novērsts, tāpēc iesaldēšana nevar pārkauloties. Regresijas aizsargi: `tests/unit/check-error-helper.test.ts` un `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Saistītie kontroles mehānismi
 

@@ -112,8 +112,8 @@ Cursor 的 **Usage → Provider Limits** 会在 PKCE 或令牌导入后，使用
 仅导入访问令牌仍然可用，但没有刷新令牌时会过期 —
 当聊天返回身份验证错误时，请重新导入。
 
-## 相关内容
+## 有关的
 
-- Zed Docker 指南：[`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor 登录参考（外部）：
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker指导： [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor登录参考（外部）：
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

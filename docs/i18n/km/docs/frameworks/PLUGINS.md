@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` និង `--api-key` គឺជាជម្រើសរបស់ `omniroute`។ កុំប្រកាសពួកវាម្តងទៀតនៅក្នុងពាក្យបញ្ជារបស់អ្នក៖ អានពួកវាពី `cmd.optsWithGlobals()` ដូចខាងលើ។
+
 ## API បរិបទកម្មវិធីជំនួយ
 
 វត្ថុ `ctx` ដែលត្រូវបានបញ្ជូនទៅ `register(program, ctx)`៖
 
-| លក្ខណសម្បត្តិ                | ប្រភេទ           | ការពិពណ៌នា                                                      |
-| ---------------------------- | ---------------- | --------------------------------------------------------------- |
-| `ctx.apiFetch(path, opts)`   | `async function` | ទាញយកដោយមានការផ្ទៀងផ្ទាត់អត្តសញ្ញាណទៅកាន់ម៉ាស៊ីនបម្រើ OmniRoute |
-| `ctx.emit(data, opts)`       | `function`       | បញ្ចេញទិន្នន័យជា table/json/jsonl/csv ស្របតាមជម្រើស `--output`  |
-| `ctx.t(key)`                 | `async function` | ស្វែងរកការបកប្រែ i18n                                           |
-| `ctx.withSpinner(label, fn)` | `async function` | រុំ fn អសមកាលដោយ ora spinner                                    |
-| `ctx.baseUrl`                | `string`         | URL មូលដ្ឋានដែលបានកំណត់                                         |
-| `ctx.apiKey`                 | `string \| null` | សោ API ប្រសិនបើបានផ្តល់                                         |
+| លក្ខណសម្បត្តិ                    | ប្រភេទ            | ការពិពណ៌នា                                                 |
+| ---------------------------- | ---------------- | -------------------------------------------------------- |
+| `ctx.apiFetch(path, opts)`   | `async function` | ទាញយកដោយមានការផ្ទៀងផ្ទាត់អត្តសញ្ញាណទៅកាន់ម៉ាស៊ីនបម្រើ OmniRoute    |
+| `ctx.emit(data, opts)`       | `function`       | បញ្ចេញទិន្នន័យជា table/json/jsonl/csv ស្របតាមជម្រើស `--output` |
+| `ctx.t(key)`                 | `async function` | ស្វែងរកការបកប្រែ i18n                                      |
+| `ctx.withSpinner(label, fn)` | `async function` | រុំ fn អសមកាលដោយ ora spinner                               |
+| `ctx.baseUrl`                | `string`         | URL មូលដ្ឋានដែលបានកំណត់                                      |
+| `ctx.apiKey`                 | `string \| null` | សោ API ប្រសិនបើបានផ្តល់                                      |
 
 ## ការរកឃើញ
 

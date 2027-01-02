@@ -15,35 +15,23 @@ Den interne `AcpManager` blir ikke automatisk en HTTP-reserveløsning for levera
 
 ## Registrerte kontrakter
 
-`config/cli-tools-manifest.json` er fasiten for innebygde binærfiler,
-argumenter og backend-moduser for oppstart. Registeret utleder definisjonene
-sine fra dette manifestet. Oppdagelse mellomlagres i 60 sekunder.
+`config/cli-tools-manifest.json` er kilden til sannhet for innebygde lanseringsbinærfiler, argumenter og backend-moduser. Registeret henter sine definisjoner fra dette manifestet. Deteksjon bufres i 60 sekunder.
 
-- `acp`: Gemini-kontrakten starter `gemini --experimental-acp` og kommuniserer
-  med linjeskilt ACP JSON-RPC gjennom den offisielle TypeScript SDK-en.
-- `stdio-adapter`: andre registrerte kontrakter beholder den eldre adapteren
-  med linjebasert inndata og utdata til stdout. En periode på to sekunder uten
-  utdata avslutter responsen. Denne adapteren bekrefter **ikke** opprinnelig
-  ACP-støtte for disse CLI-ene.
+- `acp`: Gemini-kontrakten lanserer `gemini --acp`. Den separate Antigravity CLI inngangen (`agy`) sonderer `agy --version` og starter `agy acp`. Begge bruker newline-separert ACP JSON-RPC gjennom den offisielle TypeScript SDK.
+- `stdio-adapter`: andre registrerte kontrakter beholder den gamle newline-input, stdout-output-adapteren. En to-sekunders tomgangsperiode for utgangen avslutter svaret. Denne adapteren gjør det** ikke** sertifisere opprinnelig ACP-støtte for de CLIs.
 
-Gemini dokumenterer oppstartsflagget i sin [CLI-referanse](https://geminicli.com/docs/cli/cli-reference/).
-Klienten bruker den [offisielle ACP SDK-en](https://github.com/agentclientprotocol/typescript-sdk)
-til initialisering, opprettelse av økter, ledetekstforespørsler, varsler og avbryting.
+Se den offisielle lanseringsdokumentasjonen for [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) og [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Klienten bruker den [offisielle ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) for initialisering, oppretting av økter, forespørsler, varsler og kansellering.
 
-Definisjoner for egendefinerte agenter forblir administratorkontrollerte
-oppstartskontrakter. Registrering av en binærfil og argumenter gir prosessen
-serverbrukerens lokale kjørerettigheter; registrering er ikke en sandkasse.
-Versjonskontroller godtar bare den registrerte kjørbare filen og et gjenkjent
-versjonsflagg.
+Tilpassede agentdefinisjoner forblir administratorkontrollerte lanseringskontrakter. Registrering av en binær og argumenter gir den behandler serverbrukerens lokale utførelsesrettigheter; registrering er ikke en sandkasse. Versjonsprober godtar bare den registrerte kjørbare filen og et anerkjent versjonsflagg.
 
-## Internt oppstarts-API
+## Intern lansering API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Send bare leverandørvariablene som uttrykkelig er tilordnet denne agenten.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -51,68 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Bruk responsen i applikasjonen som kaller.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` finner den kjørbare filen og argumentene fra den
-registrerte definisjonen. De eneste alternativene for kalleren er `cwd` og
-`env`; den gamle signaturen `spawn(agentId, binary, args, env)` og overstyringer
-av kjørbare filer avvises. HTTP-oppstartskontrakter støttes ikke av denne
-behandleren.
+`spawn(agentId, options)` løser den kjørbare filen og argumentene fra den registrerte definisjonen og aksepterer `cwd` og `env` som lanseringsalternativer. Klarert applikasjonskode kan sende et eget tredje argument med `httpMcpServers` og en tilbakeringing av verktøyoppdatering for en innfødt økt. Standardbevilgningen er tom. Agenten må annonsere HTTP MCP-støtte før den mottar noen serverbeskrivelser i `session/new`. Lederen registrerer tilskuddet ved lansering og bruker de samme verdiene for å opprette økter. Antigravity sin lansering bruker `--process-per-session` for et slikt tilskudd.
 
-Underprosessen arver de samme tillatelseslistene for operativsystem, terminal,
-lokalitet og sertifikater som CLI-starterne. Server- og leverandørhemmeligheter
-kopieres ikke fra det overordnede miljøet. Påloggingsopplysninger som kreves av
-den valgte CLI-en, må sendes eksplisitt eller oppgis gjennom CLI-ens egen lokale
-autentisering. Underprosessen har fortsatt den lokale brukerens
-filsystemtillatelser og kan lese sin egen konfigurasjon.
+Barnet arver samme operativsystem, terminal, lokalitet og sertifikatgodkjenningsliste som CLI starterne. Server/provider hemmeligheter kopieres ikke fra det overordnede miljøet. Påloggingsinformasjonen som kreves av den valgte CLI må sendes eksplisitt eller leveres gjennom den CLI-ens egen lokale autentisering. Barnet har fortsatt den lokale brukerens filsystemrettigheter og kan lese sin egen konfigurasjon.
 
-## Opprinnelig livssyklus og begrensninger
+## Innfødt livssyklus og grenser
 
-1. Start den registrerte binærfilen, initialiser ACP og opprett en økt med den
-   valgte arbeidskatalogen som rot. Initialisering har en grense på ti sekunder.
-2. Send inn en ledetekst og samle inn tekstvarsler bare for den aktuelle økten.
-   Fullføring bestemmes av RPC-responsen på ledeteksten, ikke av en periode uten
-   utdata til stdout.
-3. Bruk én tidsfrist for ledeteksten, inkludert eventuell ufullført
-   initialisering; standardverdien er 120 sekunder. Samtidige ledetekster i
-   samme prosess avvises.
-4. Ved et opprinnelig tidsavbrudd forsøkes `session/cancel`, før prosessen
-   avsluttes. Et avgrenset vindu på 100 ms lar varsler tømmes før avslutning.
-5. Lukk transporttilstanden og fjern økten når initialiseringen mislykkes,
-   tilkoblingen lukkes, prosessen avsluttes eller kalleren avslutter den.
+1. Lag den registrerte binærfilen, initialiser ACP og lag en økt forankret i den valgte arbeidskatalogen. Initialisering har en grense på ti sekunder.
+2. Send inn en melding og samle inn tekstvarsler kun for den økten. `sendPromptResult` returnerer den fangede teksten og årsaken rapportert i den opprinnelige ledeteksten RPC svar. `sendPrompt` returnerer tekst for begge backend.
+3. Bruk én tidsfrist, inkludert eventuell uferdig initialisering; standard er 120 sekunder. Samtidige forespørsler i samme prosess avvises.
+4. Ved opprinnelig tidsavbrudd, forsøk `session/cancel` og avslutt prosessen. Et avgrenset 100 ms-vindu lar varslingen skylles før avslutning.
+5. Lukk transporttilstand og fjern økten når initialisering mislykkes, tilkoblingen lukkes, prosessen avsluttes eller den som ringer dreper den.
 
-Forespørsler om verktøytillatelser avvises. Ingen klientfunksjoner for filsystem
-eller terminal annonseres. Disse begrensningene plasserer ikke selve
-underprosessen i en sandkasse og erstatter heller ikke CLI-ens egne
-autorisasjonsinnstillinger.
+Forespørsler om verktøytillatelse avvises. Ingen filsystem- eller terminalklientfunksjoner annonseres. Disse restriksjonene sandboxer ikke selve underordnet binær eller erstatter en CLI egne autorisasjonsinnstillinger.
 
-Både opprinnelig tekst og eldre stdout/stderr beholder maksimalt 1 MiB med tegn,
-der de nyeste utdataene beholdes sammen med et varsel om avkorting. En
-individuell opprinnelig ramme på ledningen er begrenset til 2 MiB med byte før
-SDK-parsing. Buffere tilbakestilles for hver ledetekst.
+Både innebygd tekst og eldre stdout/stderr beholder maksimalt 1 MiB med tegn, og beholder den nyeste utgangen med en trunkeringsmelding. En individuell innfødt trådramme er begrenset til 2 MiB byte før SDK parsing. Buffere tilbakestilles per forespørsel.
 
-`kill(sessionId)` sender SIGTERM og deretter SIGKILL etter fem sekunder dersom
-prosessen ikke er avsluttet. Tidsavbrudd for eldre ledetekster frigjør lyttere
-og tidtakere, men lar økten være tilgjengelig for en ny ledetekst. Kallere er
-fortsatt ansvarlige for å bruke `kill()` eller `killAll()` når de er ferdige.
+`kill(sessionId)` sender SIGTERM, deretter SIGKILL etter fem sekunder hvis prosessen ikke er avsluttet. Eldre tidsavbrudd for forespørsel frigjør lyttere og tidtakere, men la økten være tilgjengelig for en annen forespørsel; innringere forblir ansvarlige for `kill()` eller `killAll()` når de er ferdige.
 
-## Hendelser og inspeksjon
+## Arrangementer og inspeksjon
 
-Behandleren sender hendelsene `stdout`, `stderr` og `exit`, hver med `sessionId`.
-`sessionError` rapporterer en renset transportfeil. Kompatibilitetshendelsen
-`error` sendes bare når den har en abonnent, slik at en manglende binærfil ikke
-kan forårsake en ubehandlet EventEmitter-feil.
+Manageren sender ut `stdout`, `stderr` og `exit`, hver med `sessionId`. `sessionError` rapporterer en desinfisert transportfeil. Kompatibilitet `error`-hendelsen sendes bare når den har en abonnent, så en manglende binær kan ikke forårsake en ubehandlet EventEmitter feil.
+
+Det valgfrie verktøyoppdateringscallback observerer `tool_call` og `tool_call_update`-varsler for den opprinnelige øktens nåværende tur. Hver oppdatering har verktøykallet ID og kan inkludere resultat- eller feildata. Arbeideren utfører verktøykallet og mottar resultatet direkte. Behandle alle observerte nyttelaster som uklarerte data.
 
 - `getSession(sessionId)` returnerer en administrert økt eller `undefined`.
-- `getActiveSessions()` utelater økter som er stoppet eller er i ferd med å
-  stoppe.
-- `sendInput(sessionId, input)` er bare tilgjengelig for en aktiv eldre adapter;
-  opprinnelig ACP avviser rå inndata for å beskytte JSON-RPC-strømmen.
-- `killAll()` avslutter alle økter som administreres av den aktuelle instansen.
+- `getActiveSessions()` ekskluderer stoppede eller stoppede økter.
+- `sendInput(sessionId, input)` er kun tilgjengelig for en live legacy-adapter; native ACP avviser råinndata for å beskytte JSON-RPC-strømmen.
+- `killAll()` avslutter hver økt administrert av den forekomsten.
 
 ## Valideringsgrenser
 

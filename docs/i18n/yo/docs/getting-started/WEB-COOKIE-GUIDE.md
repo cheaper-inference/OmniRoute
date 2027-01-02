@@ -4,184 +4,184 @@
 
 ---
 
-Àwọn olùpèsè Kúkì Wẹ́ẹ̀bù ń jẹ́ kí OmniRoute lè lo iṣẹ́ AI nípasẹ̀ sáà aṣàwákiri rẹ tó ti wà tẹ́lẹ̀ dípò kọ́kọ́rọ́ API. Wọ́n wúlò nígbà tí o bá ti ní ààyè sí iṣẹ́ kan nípasẹ̀ ojúlé wẹ́ẹ̀bù rẹ̀, tí o sì fẹ́ kí OmniRoute lo sáà ìfàṣẹsí kan náà.
+Awọn olupese kuki wẹẹbu jẹ ki OmniRoute lo iṣẹ AI nipasẹ igba aṣawakiri rẹ ti o wa dipo bọtini API kan. Wọn wulo nigbati o ba ti ni iwọle si iṣẹ kan tẹlẹ nipasẹ oju opo wẹẹbu rẹ ati pe o fẹ ki OmniRoute lo igba idaniloju kanna.
 
-Láìdàbí àwọn olùpèsè tó ń lo kọ́kọ́rọ́ API, àwọn olùpèsè Kúkì Wẹ́ẹ̀bù máa ń ṣe ìfàṣẹsí nípa lílo ẹ̀rí ìdánimọ̀ tí aṣàwákiri rẹ fi ránṣẹ́ sí ojúlé wẹ́ẹ̀bù náà.
+Ko dabi awọn olupese API-bọtini, awọn olupese kuki wẹẹbu jẹri nipa lilo awọn iwe-ẹri ti aṣawakiri rẹ firanṣẹ si oju opo wẹẹbu naa.
 
 ---
 
-# Kí O Tó Bẹ̀rẹ̀
+## Ṣaaju ki O Bẹrẹ
 
-> **Pàtàkì:** Máa daakọ ẹ̀rí ìdánimọ̀ láti inú **ìbéèrè nẹ́tíwọ́ọ̀kì tó ń ṣiṣẹ́**, **kì í ṣe** láti ibi ìpamọ́ kúkì aṣàwákiri rẹ.
+> **Pataki:** Da awọn iwe-ẹri nigbagbogbo lati a** ìbéèrè nẹtiwọki ifiwe** ,** kii ṣe** lati ibi ipamọ kuki aṣàwákiri rẹ.
 
-Dídàakọ àwọn kúkì láti ibi tí kò tọ́ ló ń fa ọ̀pọ̀ ìṣòro ìfàṣẹsí.
+Ọpọlọpọ awọn ọran ijẹrisi ni o ṣẹlẹ nipasẹ didakọ awọn kuki lati aaye ti ko tọ.
 
-## MÁ ṢE daakọ láti Ibi Ìpamọ́ Kúkì
+### Ṣe ẹda NOT lati Ibi ipamọ Kuki
 
-Ọ̀pọ̀ àwọn aṣàwákiri ń fi àwọn kúkì tí a fipamọ́ hàn nípasẹ̀:
+Pupọ julọ awọn aṣawakiri ṣe afihan awọn kuki ti o fipamọ nipasẹ:
 
 ```
 DevTools
-→ Application (tàbí Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Bó tilẹ̀ jẹ́ pé àwọn kúkì wọ̀nyí lè dà bí ẹni pé wọ́n tọ́, wọ́n lè jẹ́:
+Botilẹjẹpe awọn kuki wọnyi dabi pe o tọ, wọn le jẹ:
 
-- èyí tí kò bá ìgbà mu
-- èyí tí kò pé
-- èyí tí àwọn kúkì tí a máa ń fi ránṣẹ́ lórí àwọn ìbéèrè tí a ti fìdí ìdánimọ̀ wọn múlẹ̀ nìkan kò sí nínú rẹ̀
+- diduro
+- aipe
+- Awọn kuki ti o padanu nikan ti a firanṣẹ lori awọn ibeere ti o jẹri
 
-Lílo àwọn iye wọ̀nyí lè fa ìkùnà ìfàṣẹsí, kódà bí wọ́n bá dà bí ẹni pé wọ́n fẹsẹ̀ múlẹ̀.
+Lilo awọn iye wọnyi le fa awọn ikuna ijẹrisi paapaa ti wọn ba han wulo.
 
-## Daakọ láti Inú Ìbéèrè Tó Ń Ṣiṣẹ́
+### Daakọ lati kan Live Ìbéèrè
 
-Dípò bẹ́ẹ̀, lo àwọn kúkì láti inú ìbéèrè tó ṣàṣeyọrí:
+Dipo, lo awọn kuki lati ibeere aṣeyọri kan:
 
 ```
 DevTools
 → Network
-→ Tún ojú-ewé náà ṣe
-→ Ṣí ìbéèrè ìfọ̀rọ̀wérọ̀ tàbí ìjíròrò kan
-→ Àwọn Àkọlé Ìbéèrè
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Àkọlé ìbéèrè `Cookie` ní ìwífún ìfàṣẹsí gangan tí aṣàwákiri rẹ lò láṣeyọrí.
+Akọsori ibeere `Cookie` ni alaye ijẹrisi gangan ti aṣawakiri rẹ lo ni aṣeyọri ninu.
 
-Fún ọ̀pọ̀ àwọn olùpèsè Kúkì Wẹ́ẹ̀bù, èyí ni iye tí ó yẹ kí a lẹ̀ mọ́ inú OmniRoute.
-
----
-
-# Ìṣètò Gbogbogbò
-
-Ìlànà ìṣètò jẹ́ ọ̀kan náà fún ọ̀pọ̀ àwọn olùpèsè Kúkì Wẹ́ẹ̀bù.
-
-1. Wọlé sí ojúlé wẹ́ẹ̀bù olùpèsè náà.
-2. Ṣí Àwọn Ohun Èlò Olùgbéejáde aṣàwákiri náà.
-3. Ṣí taabu **Network**.
-4. Tún ojú-ewé náà ṣe.
-5. Ṣí ìbéèrè ìfọ̀rọ̀wérọ̀ tàbí ìjíròrò kan tí a ti fìdí ìdánimọ̀ rẹ̀ múlẹ̀.
-6. Daakọ ẹ̀rí ìdánimọ̀ tí a nílò.
-7. Ṣí OmniRoute.
-8. Lọ sí **Àwọn Olùpèsè → Ṣàfikún Olùpèsè**.
-9. Yan olùpèsè Kúkì Wẹ́ẹ̀bù rẹ.
-10. Lẹ ẹ̀rí ìdánimọ̀ náà mọ́ ọn.
-11. Tẹ **Dán Ìsopọ̀ Wò**.
-12. Fi olùpèsè náà pamọ́.
-
-Ẹ̀rí ìdánimọ̀ gangan tí a nílò sinmi lórí olùpèsè náà.
+Fun pupọ julọ awọn olupese Kuki wẹẹbu, eyi ni iye ti o yẹ ki o lẹẹmọ si OmniRoute.
 
 ---
 
-# Àwọn Ìgbékalẹ̀ Ẹ̀rí Ìdánimọ̀ Olùpèsè
+## Gbogbogbo Oṣo
 
-Àwọn ojúlé wẹ́ẹ̀bù ọ̀tọ̀ọ̀tọ̀ ń tọ́jú ìfàṣẹsí ní àwọn ọ̀nà ọ̀tọ̀ọ̀tọ̀. Àwọn kan nílò kúkì nìkan, nígbà tí àwọn mìíràn lè nílò àfikún àwọn àkọlé tàbí token.
+Ilana iṣeto jẹ kanna fun pupọ julọ awọn olupese kuki wẹẹbu.
 
-| Olùpèsè                         | Ìgbékalẹ̀ Ẹ̀rí Ìdánimọ̀          | Ìtọ́sọ́nà Olùpèsè                  |
+1. Wọle si oju opo wẹẹbu olupese.
+2. Ṣii Awọn Irinṣẹ Olùgbéejáde ti aṣawakiri.
+3. Ṣii awọn** Nẹtiwọọki** taabu.
+4. Tun oju-iwe naa sọ.
+5. Ṣii iwiregbe ti o jẹri tabi ibeere ibaraẹnisọrọ.
+6. Da awọn iwe-ẹri ijẹrisi ti o nilo.
+7. Ṣii OmniRoute.
+8. Lọ si** Awọn olupese → Fi Olupese** .
+9. Yan olupese kuki wẹẹbu rẹ.
+10. Lẹẹmọ awọn iwe-ẹri.
+11. Tẹ** Igbeyewo Asopọmọra** .
+12. Fipamọ olupese.
+
+Awọn iwe-ẹri gangan ti a beere da lori olupese.
+
+---
+
+## Awọn ọna kika Olupese
+
+Awọn oju opo wẹẹbu oriṣiriṣi tọju ijẹrisi ni oriṣiriṣi. Diẹ ninu awọn nilo kukisi nikan, nigba ti awọn miiran le nilo afikun awọn akọle tabi awọn ami.
+
+| Olupese                         | Ijẹrisi kika                  | Itọsọna Olupese                  |
 | ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Gbogbo àkọlé ìbéèrè Cookie    | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Gbogbo àkọlé Cookie           | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(jẹ́rìí sí i)_                |                                  |
-| Copilot Web                     | _(jẹ́rìí sí i)_                | `docs/providers/COPILOT-M365.md` |
+| Claude Web                      | Akọsori ibeere Kuki ni kikun  | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Akọsori Kuki ni kikun         | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(jẹrisi)_                    |                                  |
+| Copilot Web                     | _(jẹrisi)_                    | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(jẹ́rìí sí i)_                |                                  |
+| Grok Web                        | _(jẹrisi)_                    |                                  |
 | ...                             | ...                           | ...                              |
 
-> Ṣe àfikún sí tábìlì yìí bí a ṣe ń fi àwọn olùpèsè Kúkì Wẹ́ẹ̀bù tuntun kún un tàbí bí àwọn olùpèsè tó ti wà ṣe ń yí àwọn ohun tí wọ́n nílò fún ìfàṣẹsí padà.
+> Ṣe imudojuiwọn tabili yii bi a ti ṣafikun awọn olupese Kuki Wẹẹbu tuntun tabi awọn olupese ti o wa tẹlẹ yi awọn ibeere ijẹrisi wọn pada.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-ayelujara)
 
-NoTrack ([notrack.ai](https://notrack.ai)) jẹ́ pẹpẹ ìfọ̀rọ̀wérọ̀ ọ̀fẹ́ fún àwọn oníbàárà tí kò nílò ìforúkọsílẹ̀ — a máa dá ìgbà ìlò náà sílẹ̀ láìmọ ẹni tó ni ín nígbà àbẹ̀wò àkọ́kọ́, ó sì máa ń wà nìṣó nípasẹ̀ cookie mẹ́ta: `uid`, `si_usr_id`, àti `si_ses_id`. OmniRoute ń fi ìbéèrè ránṣẹ́ sí endpoint `/api/dispatch` kan náà nípasẹ̀ id awoṣe kan ṣoṣo (`notrack-c`, orúkọ àpèjúwe `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) jẹ pẹpẹ iwiregbe olumulo ọfẹ laisi iforukọsilẹ ti o nilo — igba naa ni a ṣẹda ni ailorukọ ni ibẹwo akọkọ ati tẹsiwaju nipasẹ awọn kuki mẹta: `uid`, `si_usr_id`, ati `si_ses_id`. OmniRoute ṣe aṣoju aṣoju `/api/dispatch` kanna nipasẹ id awoṣe ẹyọkan (`notrack-c`, inagijẹ `ntw`).
 
-### Àwọn ìgbésẹ̀ láti sopọ̀
+#### Awọn igbesẹ lati sopọ
 
-1. Ṣí [notrack.ai](https://notrack.ai) nínú aṣàwákiri rẹ, kí o sì jẹ́ kí a ṣètò cookie ìgbà ìlò aláìlórúkọ.
-2. Ṣí **DevTools → Network**, tún ojú-ewé náà ṣe, kí o sì tẹ èyíkéyìí nínú àwọn ìbéèrè `/api`.
-3. Nínú **Àwọn Àkọlé Ìbéèrè**, ṣe àdàkọ gbogbo iye àkọlé `Cookie`.
-4. Nínú OmniRoute, lọ sí **Àwọn Olùpèsè → Ṣàfikún Olùpèsè → NoTrack Web (Ọ̀fẹ́)**.
-5. Lẹ okun cookie náà sínú ààyè `apiKey`, kí o sì **Fipamọ́**.
+1. Ṣii [notrack.ai](https://notrack.ai) ninu ẹrọ aṣawakiri rẹ ki o jẹ ki a ṣeto kuki igba ailorukọ naa.
+2. Ṣii**DevTools → Network** , sọ oju-iwe naa sọ, ki o tẹ eyikeyi ibeere `/api`.
+3. Ninu** Beere Awọn akọle** , daakọ iye akọsori `Cookie` ni kikun.
+4. Ni OmniRoute, lọ si** Awọn olupese → Ṣafikun Olupese → NoTrack Oju opo wẹẹbu (Ọfẹ)** .
+5. Lẹẹmọ okun kukisi sinu aaye `apiKey` ati** Fipamọ** .
 
-OmniRoute máa ń yọ `uid`, `si_usr_id`, àti `si_ses_id` jáde láti inú okun tí a lẹ̀, ó sì tún àkọlé `Cookie` tó mọ́ pẹ̀lú àwọn tọkọtaya wọ̀nyẹn nìkan kọ́ — pẹ̀lú `nt_session` (àmì `ntk_…` tí a ṣètò fún àwọn àkọọ́lẹ̀ tí wọ́n ti wọlé) nígbà tí ó bá wà. Bí ọ̀kan nínú àwọn mẹ́tẹ̀ẹ̀ta bá ṣàìsí, a ó fi okun tí a lẹ̀ ní ìpilẹ̀ṣẹ̀ ránṣẹ́ láìyípadà, kí àwọn alábójútó lè ṣe àdánwò pẹ̀lú àwọn ìṣètò mìíràn.
+OmniRoute yọkuro `uid`, `si_usr_id`, ati `si_ses_id` lati inu okun ti o lẹẹmọ ati tun ṣe akọsori `Cookie` ti o mọ pẹlu awọn orisii — nikan pẹlu `nt_session` (tokini `ntk_…` ti a ṣeto fun awọn akọọlẹ ti o wọle) nigbati o wa. Ti eyikeyi ninu awọn mẹtẹẹta ba sonu, okun ti o lẹẹ ti wa ni siwaju ko yipada. Ayẹwo asopọ lẹhinna kilo awọn eyi ti o nsọnu, ati bẹ naa aṣiṣe naa nigbati NoTrack kọ ibeere kan. Ọrọ pẹlu ko si ọkan ninu awọn kuki mẹrin naa ko firanṣẹ.
 
-### Àwọn id awoṣe
+#### ids awoṣe
 
-| Id awoṣe    | Orúkọ ìfihàn | Àwọn àkíyèsí                                             |
-| ----------- | ------------ | -------------------------------------------------------- |
-| `notrack-c` | NoTrack C    | Àìyípadà — awoṣe ìpínkiri òkè `C`.                       |
-| `C`         | NoTrack C    | Orúkọ àpèjúwe fún `notrack-c` (kóòdù ìpínkiri òkè gẹ́lẹ́). |
-| `notrack`   | NoTrack C    | Orúkọ àpèjúwe fún `notrack-c`.                           |
-| `ntw`       | NoTrack C    | Orúkọ àpèjúwe kúkúrú fún `notrack-c`.                    |
+| id awoṣe    | Fi oruko han | Awọn akọsilẹ                                           |
+| ----------- | ------------ | ------------------------------------------------------ |
+| `notrack-c` | NoTrack C    | Aiyipada — awoṣe fifiranṣẹ si oke oke `C`.             |
+| `C`         | NoTrack C    | Inagijẹ fun `notrack-c` (koodu fifiranṣẹ si oke aise). |
+| `notrack`   | NoTrack C    | Inagijẹ fun `notrack-c`.                               |
+| `ntw`       | NoTrack C    | Inagijẹ kukuru fun `notrack-c`.                        |
 
-Gbogbo id awoṣe mẹ́rẹ̀ẹ̀rin náà tọ́ka sí awoṣe ìpínkiri òkè kan náà (`C`).
+Gbogbo awọn ids awoṣe mẹrin maapu si awoṣe fifiranṣẹ oke kanna (`C`).
 
-### Àwọn àṣàyàn ìbéèrè
+#### Awọn aṣayan ibeere
 
-Olùṣiṣẹ́ náà gba àwọn ààyè àṣàyàn wọ̀nyí nínú ara ìbéèrè:
+Oluṣẹṣẹ gba awọn aaye iyan wọnyi lori ara ibeere:
 
-| Ààyè ara              | Àìyípadà | Ète                                                                        |
-| --------------------- | -------- | -------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`  | Ìpo ìpínkiri (okun tí kò ní ìlànà pàtó; olùpèsè òkè gba `usual`, …)        |
-| `notrack_max_turns`   | `6`      | Iye àwọn ìyípo inú tí olùpèsè òkè lè ṣe kí ó tó dáhùn.                     |
-| `notrack_chat_id`     | `null`   | Tẹ̀síwájú pẹ̀lú ìfọ̀rọ̀wérọ̀ òkè tó ti wà tẹ́lẹ̀ (má fi sí fún ìfọ̀rọ̀wérọ̀ tuntun). |
-| `notrack_attachments` | `[]`     | Àkójọpọ̀ àwọn àpèjúwe asomọ́ òkè tí a máa fi kọjá tààrà.                     |
-| `notrack_regenerate`  | `false`  | Ṣètò sí `true` láti béèrè fún ìdáhùn tí a tún ṣe fún ìyípo tó ṣáájú.       |
+| Aaye ara              | Aiyipada | Idi                                                            |
+| --------------------- | -------- | -------------------------------------------------------------- |
+| `notrack_mode`        | `usual`  | Ipo fifiranṣẹ (okun fọọmu ọfẹ; oke gba `usual`,…)              |
+| `notrack_max_turns`   | `6`      | Nọmba awọn iyipada inu inu le gba ṣaaju idahun.                |
+| `notrack_chat_id`     | `null`   | Tun bẹrẹ iwiregbe oke ti o wa tẹlẹ (jade fun iwiregbe tuntun). |
+| `notrack_attachments` | `[]`     | Kọja-nipasẹ orun ti oke awọn apejuwe asomọ.                    |
+| `notrack_regenerate`  | `false`  | Ṣeto `true` lati beere idahun atunbi fun titan iṣaaju.         |
 
-### Àwọn agbára
+#### Awọn agbara
 
-- **Ìparí ìfọ̀rọ̀wérọ̀ aláṣàn àti aláìṣàn**.
-- **Pípè irinṣẹ́** — ṣètò `tools: [...]` lórí ìbéèrè náà; olùṣiṣẹ́ yóò ṣètò wọn sínú àdéhùn àpò ìpè-irinṣẹ́, yóò sì tú àwọn ìdáhùn awoṣe náà padà sí OpenAI `tool_calls`.
-- **`response_format`** — `json_object` àti `json_schema` ni a ṣe àtìlẹ́yìn fún. Olùṣiṣẹ́ yóò yọ JSON object àkọ́kọ́ jáde láti inú ìdáhùn awoṣe, yóò sì sọ ọ́ di okun kí ó tó dá a padà.
-- **Àmì ìrònú** — olùṣiṣẹ́ yóò ṣe àgbéjáde delta `reasoning` nígbà tí olùpèsè òkè bá fi event `thinking` ránṣẹ́.
+- **Sisanwọle ati ti kii-sisanwọle** iwiregbe pari.
+- **Ohun elo pipe** — ṣeto `tools: [...]` lori ìbéèrè; executor serializes wọn sinu kan ọpa-ipe apoowe guide ati ki o parses awọn esi awoṣe pada sinu OpenAI `tool_calls`.
+- **`response_format`** — `json_object` ati `json_schema` ni atilẹyin. Oluṣeto jade ohun JSON akọkọ lati idahun awoṣe ki o ṣe okun ṣaaju ki o to pada.
+- **Ofiri ero** — oluṣeto njade delta `reasoning` nigbati oke ba nfi iṣẹlẹ `thinking` ranṣẹ.
 
-### Àwọn ààlà
+#### Awọn idiwọn
 
-- Olùpèsè òkè ń fi ààlà lílò aláìlórúkọ múlẹ̀ — nígbà tí a bá dé ààlà náà, olùṣiṣẹ́ yóò fi 429 hàn pẹ̀lú ìfiránṣẹ́ tó ṣe kedere.
-- Gbogbo id awoṣe ń tọ́ka sí awoṣe ìpínkiri òkè kan náà; kò sí yíyan ọ̀tọ̀ọ̀tọ̀ fún awoṣe kọ̀ọ̀kan.
-- Olùṣiṣẹ́ náà kì í pe endpoint `/api/chats` ti olùpèsè òkè, nítorí náà a kì í ṣàkóso ìtàn ìfọ̀rọ̀wérọ̀ / àwọn ìgbà ìlò láìfọwọ́ṣe. Lo `notrack_chat_id` láti tẹ̀síwájú pẹ̀lú ìfọ̀rọ̀wérọ̀ òkè tó ti wà tẹ́lẹ̀.
-
----
-
-# Ohun Tí Àwọn Olùpèsè Cookie Wẹ́ẹ̀bù Lè Ṣe àti Ohun Tí Wọn Kò Lè Ṣe
-
-Àwọn olùpèsè Cookie Wẹ́ẹ̀bù tún ń lo ojú-ọ̀nà ìfọ̀rọ̀wérọ̀ ojú-òpó wẹ́ẹ̀bù kan. Wọn **kò** pèsè àwọn agbára kan náà bí àwọn API ìṣèjọba.
-
-## Ohun Tí A Ṣe Àtìlẹ́yìn Fún
-
-- Ṣe ìfàṣẹsí nípasẹ̀ sáà aṣàwákiri rẹ tó wà tẹ́lẹ̀
-- Lo àwọn model tó wà nípasẹ̀ àkọọ́lẹ̀ rẹ
-- Gba àwọn ìdáhùn ìfọ̀rọ̀wérọ̀ lọ́nà ṣiṣàn
-- Kò nílò API key
-
-## Ohun Tí A Kò Ṣe Àtìlẹ́yìn Fún
-
-- Pípe function
-- Pípe irinṣẹ́
-- Ṣíṣe àtúnṣe fáìlì láìfọwọ́ṣe
-- Àwọn ìṣàn iṣẹ́ IDE aṣojú-adaṣe
-- Àwọn ẹ̀ya ara tó wà fún API nìkan
-
-Èyí jẹ́ ìhùwàsí tí a retí, kì í sì í ṣe **bug**.
-
-Tí o bá nílò ìṣiṣẹ́ irinṣẹ́, àtúnṣe fáìlì láìfọwọ́ṣe, tàbí àwọn ìṣàn iṣẹ́ aṣojú mìíràn, lo **olùpèsè API-key** dípò olùpèsè Web Cookie.
+- Ilọsiwaju n fi agbara mu awọn idiyele lilo ailorukọ — nigbati o ba kọlu, alaṣẹ naa gbe 429 kan pẹlu ifiranṣẹ ọrẹ kan.
+- Gbogbo ids awoṣe pinnu si awoṣe fifiranṣẹ oke kanna; ko si fun-awoṣe yipada.
+- Oluṣẹṣẹ naa ko pe aaye ipari `/api/chats` ti oke, nitorinaa itan iwiregbe / awọn akoko ko ni iṣakoso ni adaṣe. Lo `notrack_chat_id` lati tun bẹrẹ iwiregbe oke to wa tẹlẹ.
 
 ---
 
-# Àkíyèsí Nípa Ìfọwọ́sí
+## Kini Awọn Olupese Kuki wẹẹbu Le ati Ko le Ṣe
 
-**Test Connection** tó ṣàṣeyọrí tàbí ìfọwọ́sí cookie máa ń jẹ́rìí kìkì pé àwọn ẹ̀rí ìdánimọ̀ tí a pèsè dà bí ẹni pé wọ́n wà ní ìgúnrégé tí a retí.
+Awọn olupese kuki wẹẹbu tun lo wiwo iwiregbe oju opo wẹẹbu kan. Wọn ṣe** kii ṣe** pese awọn agbara kanna bi APIs osise.
 
-Títí di ìgbà tí a bá yanjú Issue #7857, ìfọwọ́sí tó ṣàṣeyọrí **kò ṣe ìdánilójú** pé olùpèsè náà yóò lè ṣe ìfàṣẹsí ní àṣeyọrí.
+### Atilẹyin
 
-Tí ìfàṣẹsí bá ṣì ń kùnà, ṣàyẹ̀wò pé o da àwọn ẹ̀rí ìdánimọ̀ náà láti inú ìbéèrè nẹ́tíwọ́ọ̀kì tó ń ṣiṣẹ́, dípò ibi ìpamọ́ cookie aṣàwákiri.
+- Jẹrisi lilo igba aṣawakiri rẹ ti o wa tẹlẹ
+- Wọle si awọn awoṣe ti o wa nipasẹ akọọlẹ rẹ
+- Awọn idahun iwiregbe ṣiṣanwọle
+- Ko si bọtini API a beere
+
+### Ko Atilẹyin
+
+- Pipe iṣẹ
+- Ohun elo pipe
+- Ṣatunkọ faili laifọwọyi
+- Awọn iṣan-iṣẹ iṣẹ IDE aṣoju
+- Awọn ẹya API-nikan
+
+Eleyi ti wa ni o ti ṣe yẹ ihuwasi ati ki o jẹ** kii ṣe** kokoro kan.
+
+Ti o ba nilo ipaniyan irinṣẹ, ṣiṣatunṣe faili adaṣe, tabi ṣiṣan iṣẹ aṣoju miiran, lo ohun** API-bọtini olupese** dipo olupese kuki wẹẹbu kan.
 
 ---
 
-# Yíyanjú Ìṣòro
+## Afọwọsi Caveat
 
-## Ìfàṣẹsí Kùnà
+Aseyori** Igbeyewo Asopọmọra** tabi afọwọsi kuki nikan jẹri pe awọn iwe-ẹri ti a pese han lati wa ni ọna kika ti a reti.
 
-Ṣàyẹ̀wò pé a da àwọn ẹ̀rí ìdánimọ̀ náà láti:
+Titi ti oro #7857 yoo fi yanju, afọwọsi aṣeyọri** ko ṣe onigbọwọ** pe olupese yoo jẹri ni aṣeyọri.
+
+Ti ijẹrisi ba kuna, rii daju pe o daakọ awọn iwe-ẹri lati inu ibeere nẹtiwọọki laaye dipo ibi ipamọ kuki aṣawakiri.
+
+---
+
+## Laasigbotitusita
+
+### Ijeri kuna
+
+Jẹrisi pe a ti daakọ awọn iwe-ẹri lati:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-kì í ṣe láti:
+ati** kii ṣe** lati:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Cookie Ń Ṣiṣẹ́ Nínú Aṣàwákiri Ṣùgbọ́n Kò Ṣiṣẹ́ Nínú OmniRoute
+### Kuki Nṣiṣẹ ni ẹrọ aṣawakiri ṣugbọn kii ṣe ni OmniRoute
 
-Àwọn olùpèsè kan máa ń fi cookie tí a fi ránṣẹ́ nígbà àwọn ìbéèrè tí a ti fọwọ́sí nìkan kún un.
+Diẹ ninu awọn olupese pẹlu awọn kuki ti a firanṣẹ nikan lakoko awọn ibeere ti o jẹri.
 
-Tún da àwọn ẹ̀rí ìdánimọ̀ náà láti inú ìbéèrè nẹ́tíwọ́ọ̀kì tuntun lẹ́yìn tí o bá ṣí ìfọ̀rọ̀wérọ̀ kan ní àṣeyọrí.
-
----
-
-## Sáà Ti Parí
-
-Àwọn olùpèsè Web Cookie máa ń lo sáà aṣàwákiri rẹ tó wà tẹ́lẹ̀.
-
-Tí sáà aṣàwákiri rẹ bá parí tàbí tí o bá jáde kúrò nínú àkọọ́lẹ̀, o gbọ́dọ̀ da àkójọpọ̀ ẹ̀rí ìdánimọ̀ tuntun. Láti ṣe ìsọdọ̀tun cookie láìfọwọ́ṣe fún àwọn olùpèsè wẹ́ẹ̀bù tí a ṣe àtìlẹ́yìn fún, wo irinṣẹ́ alábàákẹ́gbẹ́ [Ẹ̀kún Aṣàwákiri Fún Ìṣiṣẹ́pọ̀ Sáà](../guides/SESSION-SYNC-EXTENSION.md).
+Daakọ awọn iwe-ẹri lati inu ibeere nẹtiwọọki tuntun lẹhin ṣiṣi ibaraẹnisọrọ ni aṣeyọri.
 
 ---
 
-## Test Connection Kọjá Ṣùgbọ́n Àwọn Ìbéèrè Kùnà
+### Ikoni ti pari
 
-Títí di ìgbà tí a bá yanjú Issue #7857, ìfọwọ́sí tó kọjá kò ṣe ìdánilójú pé ìbéèrè ìfàṣẹsí yóò ṣàṣeyọrí.
+Awọn olupese kuki wẹẹbu lo igba aṣawakiri rẹ ti o wa tẹlẹ.
 
-Tún da àwọn ẹ̀rí ìdánimọ̀ rẹ láti inú ìbéèrè tuntun tí a ti fọwọ́sí, kí o tó tẹ̀ síwájú pẹ̀lú yíyanjú ìṣòro.
+Ti igba aṣawakiri rẹ ba pari tabi ti o jade, o gbọdọ daakọ awọn iwe-ẹri tuntun kan. Lati ṣe isọdọtun kuki adaṣiṣẹ fun awọn olupese wẹẹbu ti o ni atilẹyin, wo irinṣẹ [Asopọmọra Amuṣiṣẹpọ Aṣawakiri](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Kùnà Pẹ̀lú "Unsupported ChatGPT integrity dependency"
+### Idanwo Asopọmọra kọja ṣugbọn Awọn ibeere kuna
+
+Titi ti ọrọ #7857 yoo fi yanju, ijẹrisi gbigbe kọja ko ṣe iṣeduro pe ibeere ijẹrisi yoo ṣaṣeyọri.
+
+Daakọ awọn iwe-ẹri rẹ lati ibeere tuntun ti o jẹri ṣaaju laasigbotitusita siwaju sii.
+
+---
+
+### ChatGPT Wẹẹbu Ikuna Pẹlu "Ti ko ṣe atilẹyin ChatGPT igbẹkẹle iduroṣinṣin"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Ẹ̀rí ìdánimọ̀ náà dára — àṣìṣe yẹn wá láti inú bridge, kì í ṣe láti inú sáà náà. chatgpt.com máa ń yan àwọn
-module id rẹ̀ fún deployment kọ̀ọ̀kan, bridge náà sì máa ń so id olùrànlọ́wọ́ Sentinel tí ó ń dá sílẹ̀ mọ́lẹ̀ tẹ́lẹ̀, nítorí náà
-ìtúnkọ́ chatgpt.com kan tó tún lorúkọ olùrànlọ́wọ́ náà ba gbogbo turn jẹ́, bó tilẹ̀ jẹ́ pé cookie náà ṣì fẹsẹ̀ múlẹ̀. Ṣíṣe ìfàṣẹsí
-àsopọ̀ náà padà kò lè tún un ṣe.
+Ijẹrisi jẹ itanran — pe aṣiṣe wa lati afara, kii ṣe lati igba. chatgpt.com ṣe ipinnu awọn ids module rẹ fun imuṣiṣẹ, ati Afara ti a lo lati pin id ti oluranlọwọ Sentinel ti o ṣe lẹsẹkẹsẹ, nitorinaa atunko chatgpt.com ti o tun lorukọ oluranlọwọ bu gbogbo akoko lakoko ti kuki naa duro wulo. Tun-aṣẹ asopọ ko le ṣe atunṣe.
 
-Àwọn build tó ń yanjú module náà nípasẹ̀ runtime ojú-ewé fúnra rẹ̀ kì í so id kankan mọ́lẹ̀, wọn kò sì ní ìṣòro yìí. Tí o bá rí
-àṣìṣe náà, ṣe àfikún OmniRoute sí ẹ̀yà tuntun, kí o sì tún àyẹ̀wò àsopọ̀ náà ṣe.
+Kọ ti o yanju module nipasẹ awọn iwe ile ti ara asiko asiko pinni ko si id ati ki o ko lu yi. Ti o ba ri aṣiṣe, igbesoke OmniRoute ki o tun ṣayẹwo asopọ naa.
 
 ---
 
-# Àpẹẹrẹ Olùpèsè
+## Apeere Olupese
 
-Fún ìtọ́sọ́nà ẹ̀kúnrẹ́rẹ́ tó jẹ́ ti olùpèsè kan pàtó, wo:
+Fun pipe Ririn-ni pato olupese, wo:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Ìtọ́sọ́nà Claude Web náà ṣàfihàn gbogbo ìlànà ìṣètò fún olùpèsè Web Cookie, ó sì jẹ́ àpẹẹrẹ ìmúṣẹ tí a fi ń tọ́ka sí.
+Itọsọna Claude Web ṣe afihan ilana iṣeto pipe fun olupese kuki wẹẹbu kan ati ṣiṣẹ bi imuse itọkasi.
 
 ---
 
-# Àwọn Ìlànà Tó Dáa Jù
+## Awọn iṣe ti o dara julọ
 
-- Da àwọn ẹ̀rí ìdánimọ̀ láti inú ìbéèrè tuntun tí a ti fọwọ́sí.
-- Yẹra fún lílo àwọn cookie àtijọ́ padà.
-- Jẹ́ kí sáà aṣàwákiri rẹ máa ṣiṣẹ́ nígbà tí o bá ń lo àwọn olùpèsè Web Cookie.
-- Ka àwọn cookie tí a da sí ẹ̀rí ìdánimọ̀ tó ní ìkọ̀kọ̀.
-- Lo àwọn olùpèsè API-key nígbà tí o bá nílò pípe function tàbí àwọn ìṣàn iṣẹ́ aṣojú.
+- Daakọ awọn iwe-ẹri lati ibeere tuntun ti o jẹri.
+- Yago fun atunlo kuki atijọ.
+- Jeki igba aṣawakiri rẹ ṣiṣẹ lakoko lilo awọn olupese kuki wẹẹbu.
+- Ṣe itọju awọn kuki ti a daakọ bi awọn iwe-ẹri ifura.
+- Lo awọn olupese API-bọtini nigbati o nilo pipe iṣẹ tabi ṣiṣan iṣẹ aṣoju.

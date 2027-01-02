@@ -38,7 +38,16 @@ npm run test:e2e           # 選用，但建議執行
 
 **一次性設定（所有者）：** npmjs.com →套件`omniroute` →設定→ _Trusted Publisher_ → GitHub：擁有者`diegosouzapw`、儲存庫`OmniRoute`、工作流程`npm-publish.yml` （環境：無）。在此之前，自動步驟將失敗並顯示`ENEEDAUTH`：使用`publish_mode=staged` （如下）或`direct`重新調度。
 
-使用`dry_run=true`在候選引用上調度`npm-publish.yml`以驗證其 tarball 並安裝矩陣而不發布。運行摘要記錄SHA-256。
+**每個標籤之前都需要：**在最終提交時將`npm-publish.yml`與`dry_run=true`分派。它以發布的方式建構、打包、啟動和安裝 tarball，無需發布；運行摘要記錄SHA-256。
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **綠色的**意味著`publish`和`validate-npm-install`每條腿都成功了，並且發布工作被跳過。
+- **紅色的**意味著沒有標籤：修復發布分支並排練新的頭部。
+- 當交付的文件自排練後發生更改或超過 24 小時時，請再次排練： `npm install`在運行當天解析依賴關係範圍。
+- 該標籤出現在`main`的提交上。運行`git fetch origin main`。如果`git diff --name-only <rehearsed commit> origin/main`列出了附帶的文件，也請演練`main` (`--ref main`)。
 
 ### 分階段發布（根據要求— `publish_mode=staged`）
 
@@ -51,7 +60,7 @@ npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:
 3. `npm stage approve <id>` — 2FA 提示IS發布。 `npm stage reject <id>`丟棄。
 4. 發布後網路：發布後驗證程式（v3.8.49 計畫的WS1.4）將公共註冊表中的發布版本安裝在乾淨的容器中並啟動它。
 
-**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復舊版即時`npm publish` （僅在 staging 本身行為不當時使用；記錄原因）。
+**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復遺留的即時`npm publish` （僅當 staging 本身行為不當時使用；記錄原因）。
 
 **一次性強化（所有者，npmjs.com）：**將`omniroute`的受信任發布者配置為僅階段模式，以便洩漏的長期令牌無法直接從— CI只能階段的任何地方`npm publish` ；僅所有者的 2FA 版本。
 
@@ -107,7 +116,7 @@ quality-gate、quality-extended），並保留快速且高訊號的閘門：建�
 
 ### 版本和變更日誌
 
-- [ ] 運行`/version-bump-cc <patch|minor|major>` （Claude程式碼技巧）
+- [ ] 運行`/version-bump-cc <patch|minor|major>` （Claude Code技能）
   - 凸塊`package.json`, `electron/package.json`
   - 從最後一個標籤以來的 git 提交重新生成`CHANGELOG.md`
   - 更新README.md徽章
@@ -145,7 +154,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
 - **預提交：** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
 - **預推：**快速確定性門— `npm run check:any-budget:t11 && npm run check:tracked-artifacts` （於 2026 年 6 月 13 日啟動）。有意排除`test:unit` （慢；由CI `test-unit`作業覆蓋）。
-  - 在推送發布分支之前手動執行`npm run test:unit` 。
+  - 在推送發布分支之前手動執行`npm run test:unit`。
 
 如果掛鉤失敗：修復根本問題，不要使用`--no-verify`繞過。
 
@@ -175,7 +184,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
 ### 國際化
 
-- [ ] `npm run i18n:check`退出 0 —翻譯狀態（`.i18n-state.json`），與來源文件同步（嚴格模式下沒有漂移來源；警告模式建議對於最後一刻的文件修飾是可以接受的，但在標記之前應該為 0）
+- [ ] `npm run i18n:check`退出 0 —翻譯狀態 (`.i18n-state.json`) 與來源文件同步（嚴格模式下沒有漂移來源；警告模式建議對於最後一刻的文件修飾是可以接受的，但在標記之前應該為 0）
 - [ ] `npm run i18n:check-ui-coverage`在每個UI區域設定等於或高於 80% 覆蓋下限時退出 0 —
 - [ ] `npm run i18n:sync-ui:dry`在所有 66 個目標語言環境中報告 0 個缺失鍵（除`en`來源之外的每個語言環境）
 - [ ] 如果來源英文文件發生更改，請在標記之前執行`npm run i18n:run` （需要`.env`中的`OMNIROUTE_TRANSLATION_API_KEY` ）
@@ -234,7 +243,7 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部署—使用`npm run build:release` ，它在一個指令中執行乾淨的重建+哨兵。
+NOT執行`npm run build`，然後執行一個單獨的`npm run build:cli`來部署—使用`npm run build:release`，它在一個指令中執行乾淨的重建+哨兵。
 
 ### 工件驗證
 
@@ -243,19 +252,38 @@ NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部
 - [ ] `dist/server.js`建構後存在
 - [ ] 可選的本地打包運行時煙霧： `npm run dev:candidate -- build`在隔離的`DATA_DIR`上啟動打包的 tarball 後的`npm run dev:candidate -- validate`並檢查`/api/health` + `/v1/models` （請參閱[貢獻黃金路徑](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop)）
 
+<a id="tagging--release"></a>
+
 ### 標記和發布
 
-- [ ] 運行`/generate-release-cc` （Claude程式碼技巧）：
+- [ ] 在合併發布PR之前：**Docker安裝驗證**成功了。關閉PR會取消仍在排隊或正在進行的運行
+- [ ] 標籤之前： `npm-publish.yml`排練 (`dry_run=true`) 為綠色，用於提交標籤（[詳細資訊](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback)）
+- [ ] 在PR版本的頭部， `Lint`、 `Build`和`Unit Tests`作業以`success`結尾。跳過時`Gate / CI`也透過
+- [ ] 合併後，執行`git fetch origin main`並比較檔案： `git diff --name-only <release PR head> origin/main`。沒有輸出意味著`main`與PR具有相同的檔案。在標記之前，等待`main`運行的每個作業，因為有些作業只在那裡運行，例如`Ecosystem E2E`和`Electron Package Smoke`。例外是`Unit Tests`，它已經傳遞了PR，以及需要它們的作業： `Coverage`、 `SonarQube`、 `Gate / CI`和`CI Dashboard`。跑步結束時閱讀這些內容。紅色作業會停止標籤，直到有人讀取它。任何輸出都意味著等待整個運行。不管怎樣，上面的 npm 演練和Docker安裝仍然是必要的
+- [ ] 運行`/generate-release-cc` （Claude Code技能）：
   - 建立標籤`vX.Y.Z`
   - 推送標籤和分支
   - 開啟GitHub Release 並包含變更日誌正文
   - 附加Electron安裝程式（如果已建置）
+
+發布統計資料來自標籤的`CHANGELOG.md`，因此在標記之前檢查其總數。在上次和解之前起草的正文可能還有其他罪名。將兩個檔案一起渲染**標記後**，如果渲染失敗則停止。完整的账本可以超过GitHub的 125,000 个字符的正文限制，因此它会放入附件中，正文会保留带有标记统计信息的策划草稿。
+
 - [ ] 或手動：
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+第三個參數是策劃的 Markdown 草稿：升級說明、亮點和製作人員名單。如果沒有它，正文只有標記的統計資料和指向附件的指標。
+
+使用新的輸出目錄。草稿必須包含一個`Release by the numbers`部分以及兩個貢獻者行。如果存在其相鄰的`Entries by type`標籤，則其後面必須跟隨其表。渲染器用標記版本替換生成的表格並保留周圍的高亮部分；它從不讀取工作樹變更日誌或重新計算貢獻者總數。在發布或更新GitHub版本之前檢查渲染的主體和資產。不要發布早期的草稿。
 
 ### 部署
 
@@ -275,7 +303,8 @@ NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部
 
 ### 發布後
 
-- [ ] 運行`/capture-release-evidences-cc` （Claude程式碼技巧）
+- [ ] 在開啟將`main`返回下一個發布分支的PR之前，執行PR將面臨的目錄規則。在PR自己的分支上運行它（在發布分支上列印`SKIP`），將`BASE_SHA`設定為發布分支的尖端： `node scripts/i18n/check-key-completeness.mjs --mode=pr`，然後再次使用`--catalog=cli`。打開PR準備審閱，不是草稿
+- [ ] 運行`/capture-release-evidences-cc` （Claude Code技能）
   - 捕捉WebP screenshots/recordings的新功能
   - 附加到發行說明/部落格文章
 - [ ] 更新GitHub討論/ Discord並發佈公告
@@ -335,34 +364,25 @@ Radar 公告是有意與`active: false`共同承諾的。激活是在以下每�
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` 回傳 `403 LOCAL_ONLY`
 - [ ] `/api/services/*` 的錯誤回應不包含 `err.stack` 或絕對檔案路徑
 
-## v3.8.0+ 檢查
+## v3.8.0 +檢查
 
-在發布任何 v3.8.x 版本之前，請驗證以下附加項目：
+在發布任何 v3.8.x 版本之前，請先驗證以下附加項目：
 
-- [ ] `omniroute --tray` 可在 macOS 上啟動（systray2 已安裝至 `~/.omniroute/runtime/`）
-- [ ] `omniroute --tray` 可在 Linux 上啟動（需要 DISPLAY；若未設定，應顯示友善錯誤）
-- [ ] `omniroute --tray` 可在 Windows 上啟動（PowerShell NotifyIcon，不需額外的二進位檔）
-- [ ] `omniroute config tray enable` 會建立自動啟動項目；停用時會將其移除
-- [ ] `npm install -g omniroute@<this-version>` 執行 postinstall 時不會以嚴重錯誤結束
-- [ ] 更新流程會保留選用相依套件：`omniroute update --apply` 與自動更新程式
-      會執行 `npm install -g … --include=optional`，使 `optionalDependencies`（better-sqlite3、
-      keytar、tls-client，以及 llmlingua SLM 堆疊：`@atjsh/llmlingua-2@2.0.5`、
-      `js-tiktoken`）在更新後仍然保留。ultra `modelPath` SLM 層級也需要
-      tinybert 模型，首次使用時會自動下載至 `${DATA_DIR}/models/llmlingua`。接著，postinstall
-      (`scripts/build/colocateOptionals.mjs`) 會將 SLM 選用相依套件閉包集中放置到
-      `dist/node_modules`，讓 worker 只解析到單一 `@huggingface/transformers` ^4.2.0
-      執行個體 — 獨立追蹤僅綑綁 transformers，不包含動態匯入的
-      選用套件；若未如此處理，worker 會讓 llmlingua-2 搭配根目錄的 transformers 載入，
-      而 SLM 層級將在無提示的情況下失效並採用開放式備援。
-- [ ] `omniroute status` 在沒有 `.env` 時也能運作（CLI 權杖路徑，僅限迴送介面）
-- [ ] `curl http://localhost:20128/api/shutdown` 回傳 401（永遠受保護的路由）
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 回傳 401（迴送介面防護）
-- [ ] SQLite 執行階段在首次執行時解析為 `bundled`（綑綁的二進位檔對該平台有效）
-- [ ] 刪除 `node_modules/better-sqlite3` 時，SQLite 執行階段會退回使用 `runtime`
-- [ ] Smart MCP 篩選器可壓縮真實的 `playwright-mcp browser_snapshot` 輸出（縮減 ≥50%）
-- [ ] 所有 10 個 `skills/omniroute*/SKILL.md` 檔案皆可透過原始 GitHub URL 公開取得
-- [ ] 全新設定時，初始設定精靈會顯示「運作方式」層級導覽步驟
-- [ ] 首頁儀表板的層級涵蓋範圍小工具會顯示已設定／啟用的數量
+- [ ] `omniroute --tray`在macOS上啟動（systray2 安裝到`~/.omniroute/runtime/`中）
+- [ ] `omniroute --tray`在Linux上啟動（需要DISPLAY；如果未設置，則出現正常錯誤）
+- [ ] `omniroute --tray`在Windows上啟動（PowerShell NotifyIcon，沒有額外的二進位檔案）
+- [ ] `omniroute config tray enable`建立自動啟動條目；停用將其刪除
+- [ ] `npm install -g omniroute@<this-version>`運行 postinstall，無需致命退出
+- [ ] 更新路徑保留可選的依賴項： `omniroute update --apply`和自動更新程式運行`npm install -g … --include=optional`以便`optionalDependencies` （better-sqlite3、 keytar 和 llmlingua SLM堆疊： `@atjsh/llmlingua-2@3.0.0`、 `@huggingface/transformers`、 `js-tiktoken`）在更新中倖存下來。 ultra `modelPath` SLM層也需要tinybert 模型，首次使用時會自動下載到`${DATA_DIR}/models/llmlingua`。然後，Postinstall (`scripts/build/colocateOptionals.mjs`) 將SLM可選閉包共同定位到`dist/node_modules`中，以便工作程序解析SINGLE `@huggingface/transformers` ^4.3.2 實例— SLM追蹤僅捆綁轉換器，而不是動態導入的選項，因此如果沒有這個，工作程序將針對根的轉換器加載llmlingua-2，並且默默地失敗打開。
+- [ ] `omniroute status`不能與`.env`一起使用（CLI令牌路徑，僅環回）
+- [ ] `curl http://localhost:20128/api/shutdown`回傳 401（始終受保護的路由）
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse`返回 401（環回防護）
+- [ ] SQLite運行時在第一次運行時解析為`bundled` （捆綁的二進位對平台有效）
+- [ ] 當`node_modules/better-sqlite3`被刪除時，SQLite運行時回退到`runtime`
+- [ ] 智慧型MCP濾波器壓縮真實`playwright-mcp browser_snapshot`輸出（≥減少 50%）
+- [ ] 所有 10 個`skills/omniroute*/SKILL.md`檔案均可透過原始GitHub URL公開取得
+- [ ] 入職嚮導顯示全新設定的「工作原理」層級瀏覽步驟
+- [ ] 首頁儀表板層覆蓋小工具顯示configured/active計數
 
 ---
 
@@ -414,11 +434,11 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-運行操作`npm ci`、 `npm run build:release`、 `npm run check:pack-artifact`，打包 tarball，運行`npm run check:pack-boot` （假秘密，臨時資料目錄），重新打包並失敗，除非摘要相同， `scripts/release/artifact-identity.mjs`記錄`artifact-identity.json` （頭SHA，基礎SHA，鎖定文件哈希，平台，arch，節點ABI，捆綁器，構建作業並在單獨的—作業中證明）。推廣預覽意味著安裝該 tarball：永遠不要從原始程式碼重建。
+運行操作`npm ci`、 `npm run build:cli-api`、 `npm run build:release`、 `npm run check:pack-artifact`，打包 tarball，運行`npm run check:pack-boot` （假秘密，臨時數據目錄），重新打包並失敗，除非摘要相同，然後記錄`artifact-identity.json` （頭SHA，基礎SHA，鎖定文件哈希，平台，arch，綁定ABI，捆綁— `scripts/release/artifact-identity.mjs`，構建策略推廣預覽意味著安裝該 tarball：永遠不要從來源重建。
 
 ### 剪切（3.9.0， GO之後）
 
-1. GO記錄在[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) 。
+1. GO記錄在[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md)。
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0`印出`RESULT: READY`。
 3. 使用空運行列印—命令手動在`origin`上建立分支，腳本拒絕推送到`origin`。若要重複使用經過審查的開發提交，請先針對您的 fork 在 3.9.0 提示上執行`--execute`演練；它列印SHAs，並且可以推送相同的提交：
 
@@ -428,8 +448,8 @@ npm install -g ./omniroute-*.tgz                          # preview install
 
 4. 在第一個PR登陸之前保護`stable/v3`和`develop` （規則集+合併佇列）。
 5. 休眠工作流程會根據分支存在而開啟： `forward-port.yml` （推送到`stable/v3`）、 `validate-stable-pr.yml` （PRs到`stable/v3`）和`nightly-v4-build.yml` （建構`develop`）。在上線之前，設定`secrets.FORWARD_PORT_TOKEN`儲存庫機密（以便CI在轉發連接埠PRs上運行）；每晚發布將保持關閉狀態，直到所有者將儲存庫變數`vars.NIGHTLY_PUBLISH`設定為`true`並且 npm Trusted Publishing 接受`nightly-v4-build.yml`。通道解析度為`scripts/release/dist-tag.mjs`，與`npm-publish.yml`使用的解析器相同。
-6. 驗證頻道： `npm view omniroute dist-tags --json`顯示`latest` = 3.9.0，且在 v4 發布之前沒有`next` / `nightly` 。
-7. 如果需要的話回滾： `git push origin --delete refs/heads/stable/v3 refs/heads/develop`和`npm dist-tag add omniroute@3.8.59 latest`。
+6. 驗證頻道： `npm view omniroute dist-tags --json`顯示`latest` = 3.9.0，且在 v4 發布之前沒有`next` / `nightly`。
+7. 如果需要，回滾： `git push origin --delete refs/heads/stable/v3 refs/heads/develop`和`npm dist-tag add omniroute@3.8.59 latest`。
 
 ---
 

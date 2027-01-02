@@ -131,6 +131,7 @@ Ces itinéraires sont destructeurs ou irréversibles. Les autoriser dans une ins
 | `/api/providers/health-autopilot/actions` | Exécute les actions correctives du pilote automatique                             |
 | `/api/settings/obsidian`                  | Crée des crédits WebDAV réutilisables pour n'importe quelle racine de coffre-fort |
 | `/api/relay/tokens`                       | Monnaye, répertorie, modifie et révoque les jetons de relais                      |
+| `/api/cli/tokens`                         | Crée, répertorie et révoque les jetons d'accès CLI                                |
 | `/api/agent-skills/generate`              | Écrit et élague les dossiers de compétences sur l'hôte                            |
 | `/api/skills/marketplace/install`         | Installe une compétence globale pour chaque clé                                   |
 | `/api/skills/skillssh/install`            | Installe une compétence globale pour chaque clé                                   |
@@ -152,6 +153,16 @@ Le niveau ci-dessus décide uniquement si _certains_ informations d'identificati
 ### Le bootstrap de nouvelle installation est un — en boucle uniquement par un vrai homologue, pas `Host`
 
 Sans mot de passe de gestion configuré (et sans `INITIAL_PASSWORD`), `isAuthRequired()` dans `src/shared/utils/apiAuth.ts` maintient le bootstrap anonyme ouvert** uniquement pour les pairs de bouclage** . Le bouclage est décidé à partir des signaux des homologues de confiance, dans l'ordre : le véritable homologue TCP estampillé par jeton (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ce que la politique voit), le propre verdict `AUTHZ_HEADER_PEER_LOCALITY` du pipeline (ce que les gestionnaires de route voient, approuvé uniquement lorsque `OMNIROUTE_PEER_STAMP_TOKEN` est défini) ou un véritable homologue de socket pour les appelants directs. `Host` / `nextUrl.hostname` ne sont jamais consultés et l'écriture du premier mot de passe (`POST /api/settings/require-login`) est soumise à la même contrainte plutôt que ouverte à tous les homologues du réseau (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmet explicitement son propre verdict `peerContext`, de sorte que les en-têtes de la requête ORIGINAL (pré-strip) ne le décident jamais.
+
+### Requêtes que le serveur s'envoie
+
+Un appel du serveur vers l'une de ses propres routes de gestion nécessite la marque interne, que l'application ajoute elle-même. Sans la marque, tous les niveaux, à l'exception du client API comptent l'appel comme distant :
+
+- `scripts/dev/peer-stamp.mjs` reconnaît les connexions ouvertes par ce processus et tamponne la demande avec `OWN_PROCESS_HEADER`, protégée par le même jeton par processus que `PEER_IP_HEADER`. `peerContext.ts` répond alors "pas de bouclage, pas LAN".
+- Le code de l'application qui appelle l'une de ses propres routes de gestion ajoute `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), qui est la marque, et conserve le verdict local. Ne l'ajoutez jamais à une demande dont l'adresse qu'un appelant peut définir. L'explorateur API l'ajoute également : sa requête va vers ce serveur et porte l'adresse de l'appelant. La marque concerne le bouclage et les adresses IP de cette machine : lorsque `OMNIROUTE_BASE_URL` a un nom d'hôte, l'appel est considéré comme distant.
+- Une route client API qui peut démarrer un processus local lit `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Le même point d'entrée supprime les en-têtes que seul le pipeline authz écrit et répond 400 à un chemin avec un segment `.` ou `..`, littéral ou codé en pourcentage. Les réécritures en `next.config.mjs` pour `/anthropic`, `/openai`, `/metrics`, `/debug` et `/.env` utilisent une destination fixe.
 
 ### Niveau 3 — MANAGEMENT (par défaut)
 
@@ -204,12 +215,13 @@ base de données expirée ne soit pas silencieusement rétrogradée en « refus 
 
 ## Fichiers
 
-| Fichier                                      | Objectif                                  |
-| -------------------------------------------- | ----------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Constantes et fonctions utilitaires       |
-| `src/server/authz/policies/management.ts`    | Logique d’évaluation                      |
-| `tests/unit/authz/routeGuard.test.ts`        | Tests unitaires des utilitaires de niveau |
-| `tests/unit/authz/management-policy.test.ts` | Tests unitaires de evaluate()             |
+| Déposer                                      | But                                           |
+| -------------------------------------------- | --------------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Constantes et fonctions d'assistance          |
+| `src/server/authz/policies/management.ts`    | Logique d'évaluation                          |
+| `scripts/dev/peer-stamp.mjs`                 | Timbres de confiance à l'entrée               |
+| `tests/unit/authz/routeGuard.test.ts`        | Tests unitaires pour les assistants de niveau |
+| `tests/unit/authz/management-policy.test.ts` | Tests unitaires pour évaluer()                |
 
 ## Documenter les niveaux de sécurité dans OpenAPI
 

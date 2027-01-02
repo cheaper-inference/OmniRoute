@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 នៅក្នុងសារកំហុស។ Sanitizer គ្របដណ្ដប់ absolute paths ជាការការពារបន្ថែម ប៉ុន្តែ callers មិនត្រូវ
 បង្កើតសារដែលបង្ហាញពី topology តាំងពីដំបូងឡើយ។
 
-## ការគ្របដណ្តប់នៅក្នុង CI
+## គ្របដណ្តប់នៅក្នុង CI
 
-`tests/unit/error-message-sanitization.test.ts` អនុវត្តការត្រួតពិនិត្យថា៖
+`tests/unit/error-message-sanitization.test.ts` អនុវត្ត៖
 
-- រាល់ route ក្រោម `/api/model-combo-mappings/*` ត្រឡប់ body ដែលបានសម្អាតសម្រាប់ 4xx/5xx។
-- `sanitizeErrorMessage` លុប stack trace ដែលមានច្រើនបន្ទាត់។
-- `sanitizeErrorMessage` ជំនួស absolute path របស់ POSIX និង Windows ដោយ `<path>`។
-- `sanitizeErrorMessage` ដោះស្រាយ input ជា instance នៃ `null`/`undefined`/`Error` ដោយសុវត្ថិភាព។
-- `buildErrorBody` មិនដែលបង្ហាញ stack trace នៅក្នុង field `message` របស់វាឡើយ។
+- រាល់ផ្លូវនៅក្រោម `/api/model-combo-mappings/*` ត្រឡប់សាកសពដែលមានអនាម័យនៅលើ 4xx/5xx.
+- `sanitizeErrorMessage` ដកដានជង់ច្រើនជួរ។
+- `sanitizeErrorMessage` ជំនួស POSIX និង Windows absolute paths ជាមួយ `<path>`។
+- `sanitizeErrorMessage` គ្រប់គ្រងធាតុបញ្ចូលឧទាហរណ៍ `null`/`undefined`/`Error` ដោយសុវត្ថិភាព។
+- `buildErrorBody` មិនដែលបង្ហាញដានជង់នៅក្នុងវាល `message` របស់វាទេ។
 
-នៅពេលបន្ថែម route ឬ executor ថ្មី សូមចម្លងលំនាំ assertion ពី file នេះ។ ច្រកត្រួតពិនិត្យការគ្របដណ្តប់ (`npm run test:coverage`) តម្រូវឱ្យ statements/lines/functions/branches មានការគ្របដណ្តប់ ≥60% — error path ត្រូវតែត្រូវបានគ្របដណ្តប់។
+នៅពេលបន្ថែមផ្លូវថ្មី ឬប្រតិបត្តិករ ចម្លងលំនាំការអះអាងពីឯកសារនេះ។ ច្រកទ្វារគ្របដណ្តប់ (`npm run test:coverage`) អនុវត្តផ្លូវកំហុស ≥ 60% statements/lines/functions/branches — ត្រូវតែគ្របដណ្តប់។
 
-### ច្រកត្រួតពិនិត្យ static៖ `npm run check:error-helper`
+### ច្រកទ្វារឋិតិវន្ត: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` ស្កេន `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` និងរាល់ `src/app/api/**/route.ts` ដើម្បីរក caught error ឆៅ (`err.message` / `err.stack`) ឬ upstream `body.error.message` ឆៅ ដែលទៅដល់ body ដែលបង្ហាញដល់ client។
+`scripts/check/check-error-helper.mjs` ស្កេន `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` និងរាល់ `src/app/api/**/route.ts` សម្រាប់កំហុសដែលចាប់បានឆៅ (`err.message` / `err.stack`) ឬ `body.error.message` ខាងលើឆៅដែលឈានដល់រាងកាយដែលប្រឈមមុខនឹងអតិថិជន។
 
-**ការជឿទុកចិត្តមានវិសាលភាពត្រឹមការហៅ មិនមែនវិសាលភាព file ឡើយ** (G-03, #15159)។ កាលពីមុន ច្រកត្រួតពិនិត្យនេះនឹងរំលង file ទាំងមូលភ្លាមៗនៅពេលវាប្រទះឃើញ import ណាមួយពី path `utils/error` — ដែលជាការលើកលែងក្នុងវិសាលភាព file ត្រូវបានអនុវត្តចំពោះហានិភ័យក្នុងវិសាលភាពការហៅ។ `import { sanitizeErrorMessage }` ត្រឹមត្រូវមួយបានលើកលែង sink ផ្សេងទៀតទាំងអស់នៅក្នុង file នោះជាអចិន្ត្រៃយ៍ ដែលជាមូលហេតុធ្វើឱ្យការលេចធ្លាយពិតប្រាកដត្រូវបានដាក់ចេញ ទោះបីការត្រួតពិនិត្យបង្ហាញថាជោគជ័យក៏ដោយ។ ឥឡូវនេះ បន្ទាត់មួយត្រូវបានជឿទុកចិត្ត លុះត្រាតែវាពិតជាឆ្លងកាត់ builder ឬ sanitizer ដែលបានអនុម័ត៖
+**ទំនុកចិត្តត្រូវបានហៅតាមវិសាលភាព មិនដែលកំណត់ទំហំឯកសារទេ។** (G-03, #15159) ។ ច្រកទ្វារប្រើដើម្បីរំលងឯកសារទាំងមូលនៅពេលដែលវាឃើញការនាំចូលណាមួយពីផ្លូវ `utils/error` — ការលើកលែងវិសាលភាពឯកសារត្រូវបានអនុវត្តចំពោះគ្រោះថ្នាក់ដែលមានវិសាលភាពហៅទូរសព្ទ។ `import { sanitizeErrorMessage }` ត្រឹមត្រូវមួយបានដោះសារជាអចិន្ត្រៃយ៍រាល់ការលិចផ្សេងទៀតនៅក្នុងឯកសារដែលជារបៀបដែលការលេចធ្លាយផ្ទាល់បានដឹកជញ្ជូនពណ៌បៃតង។ ឥឡូវនេះ ខ្សែមួយត្រូវបានជឿទុកចិត្តបានតែនៅពេលដែលវាឆ្លងកាត់តាមអ្នកសាងសង់ ឬឧបករណ៍អនាម័យដែលមានការអនុញ្ញាតប៉ុណ្ណោះ៖
 
-| ទម្រង់បន្ទាត់                                                                                        | អាចជឿទុកចិត្តបាន?   |
-| ---------------------------------------------------------------------------------------------------- | ------------------- |
-| ហៅ `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …     | បាទ                 |
-| ហៅ canonical builder **ដែល file នេះ import** ពី `open-sse/utils/error` ឬ `src/lib/api/errorResponse` | បាទ                 |
-| sanctioned builder ត្រូវបានហៅជា **ច្រើនបន្ទាត់** ដូច្នេះ field `message:` ស្ថិតនៅបន្ទាត់បន្ទាប់      | បាទ                 |
-| ហៅ `function errorResponse(...)` ដែលជា file-local ហើយ body របស់វាធ្វើការសម្អាត                       | បាទ                 |
-| បញ្ជូនបន្ត `err.message` / `err.stack` ទៅកន្លែងផ្សេងទៀត                                              | **ទេ — ជាការបំពាន** |
+| រាងបន្ទាត់                                                                                         | ជឿជាក់?            |
+| ------------------------------------------------------------------------------------------------ | ----------------- |
+| ហៅ `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | បាទ               |
+| ហៅអ្នកសាងសង់ Canonical** ដែលឯកសារនេះនាំចូល** ពី `open-sse/utils/error` ឬ `src/lib/api/errorResponse`  | បាទ               |
+| អ្នកសាងសង់ដែលមានទណ្ឌកម្មត្រូវបានគេហៅថា** ពហុជួរ** ដូច្នេះ វាល `message:` ស្ថិតនៅលើបន្ទាត់ក្រោយ                  | បាទ               |
+| ហៅទៅឯកសារ-មូលដ្ឋាន `function errorResponse(...)` ដែលខ្លួនប្រាណអនាម័យ                                   | បាទ               |
+| បញ្ជូនបន្ត `err.message` / `err.stack` កន្លែងផ្សេងទៀត។                                                | **គ្មានការបំពាន —** |
 
-មានផលវិបាកពីរដែលគួរដឹង៖
+ផលវិបាកពីរគួរដឹង៖
 
-- ការ import `errorResponse` _មិនមែន_ ជាការជឿទុកចិត្តទាំងស្រុងទេ។ file មួយដែលកំណត់ `errorResponse` ផ្ទាល់ខ្លួននៅតែត្រូវបានដាក់ទង់នៅកន្លែងហៅ ព្រោះច្រកត្រួតពិនិត្យកំណត់ការជឿទុកចិត្តតាម symbol មិនមែនតាម file ទេ។ ករណីដូចគ្នានេះក៏អនុវត្តចំពោះ `createErrorResponse` ផងដែរ។
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ដែលបន្ទាប់មកមាន `error: body.error.message` គឺជា idiom ដែលបាន **សម្អាត** ដែលប្រើនៅគ្រប់ executor `*-fetch.ts` ហើយវាមិនត្រូវបានដាក់ទង់ទេ។
+- ការនាំចូល `errorResponse` គឺ _not_ blanket trust ។ ឯកសារដែលកំណត់ `errorResponse` ផ្ទាល់ខ្លួនរបស់វានៅតែត្រូវបានដាក់ទង់នៅកន្លែងហៅទូរសព្ទ ពីព្រោះច្រកទ្វារដោះស្រាយការជឿទុកចិត្តក្នុងមួយនិមិត្តសញ្ញា មិនមែនក្នុងមួយឯកសារទេ។ ដូចគ្នាសម្រាប់ `createErrorResponse`។
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` បន្តដោយ `error: body.error.message` គឺជា** អនាម័យ** idiom ប្រើនៅទូទាំង `*-fetch.ts` executors ហើយមិនត្រូវបានដាក់ទង់ទេ។
 
-ម៉ូឌុល sanctioned builder ទាំងពីរត្រូវបានរាប់បញ្ចូល៖ `open-sse/utils/error.ts` និង `src/lib/api/errorResponse.ts`។ ទីពីរគឺជាអ្វីដែល route handler ប្រហែល 54 នៅខាងក្រៅ `open-sse` ប្រើ ហើយវាសម្អាត export ទាំងពីររបស់វា។
+ម៉ូឌុលអ្នកសាងសង់ដែលត្រូវបានអនុញ្ញាតទាំងពីររាប់បញ្ចូល៖ `open-sse/utils/error.ts` និង `src/lib/api/errorResponse.ts`។ ទីពីរគឺជាអ្វីដែលអ្នកដោះស្រាយផ្លូវ ~ 54 នៅខាងក្រៅ `open-sse` ប្រើប្រាស់ ហើយវាធ្វើអនាម័យការនាំចេញទាំងពីររបស់វា។
 
-ទម្រង់ពីរដែល **មិនមែន** ជាការបំពាន ហើយទាំងពីរធ្លាប់ត្រូវបានច្រកត្រួតពិនិត្យរាយការណ៍ថាជាការលេចធ្លាយ៖
+រាងពីរគឺ** ទេ។** ការរំលោភបំពានទាំងពីរដែលច្រកទ្វារបានរាយការណ៍ថាមានការលេចធ្លាយ៖
 
-- error ឆៅនៅក្នុង **audit row** — `saveCallLog({ error: err.message })`, `logToolCall(...)` ឬ logger ដែលទទួល message ជាមុន (`log.error("BATCHES", "sweep failed", { error: err.message })`)។ response ដែលបង្ហាញដល់ client នៅបន្ទាត់បន្ទាប់អាចជា `buildErrorBody` static។
-- ការហៅ sanctioned builder ជា **ច្រើនបន្ទាត់** ដែល field `message:` មិនរៀបរាប់ឈ្មោះ builder ណាមួយឡើយ៖
+- កំហុសឆៅមួយនៅខាងក្នុង** ជួរសវនកម្ម** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, ឬអ្នកកាប់ឈើដែលយកសារជាមុនសិន (`log.error("BATCHES", "sweep failed", { error: err.message })`) ។ ការឆ្លើយតបដែលប្រឈមមុខនឹងអតិថិជននៅលើបន្ទាត់បន្ទាប់អាចជា `buildErrorBody` ឋិតិវន្ត។
+- ក** ពហុជួរ** ការហៅអ្នកសាងសង់ដែលត្រូវបានទទួលទណ្ឌកម្ម ដែលវាល `message:` មិនដាក់ឈ្មោះអ្នកសាងសង់ទាល់តែសោះ៖
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` បង្កកការបំពានដែលមានស្រាប់ ដូច្នេះច្រកត្រួតពិនិត្យនឹងទប់ស្កាត់តែការបំពាន _ថ្មី_ ប៉ុណ្ណោះ។ `assertNoStale` លុប entry មួយដោយស្វ័យប្រវត្តិ នៅពេលការបំពានរបស់វាត្រូវបានកែរួច ដូច្នេះការបង្កកនេះមិនអាចក្លាយជាអចិន្ត្រៃយ៍បានទេ។ ឧបករណ៍ការពារ regression៖ `tests/unit/check-error-helper.test.ts` និង `tests/unit/check-error-helper-call-scope.test.ts`។
+`KNOWN_MISSING_ERROR_HELPER` បង្កកការបំពានដែលមានពីមុន ដូច្នេះច្រកទ្វារបិទតែ _new_ ប៉ុណ្ណោះ។ `assertNoStale` ទម្លាក់ការចូលដោយស្វ័យប្រវត្តិ នៅពេលដែលការបំពានរបស់វាត្រូវបានជួសជុល ដូច្នេះការបង្កកមិនអាច ossify បានទេ។ ការការពារតំរែតំរង់៖ `tests/unit/check-error-helper.test.ts` និង `tests/unit/check-error-helper-call-scope.test.ts`។
 
 ## ការគ្រប់គ្រងដែលពាក់ព័ន្ធ
 

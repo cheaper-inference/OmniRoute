@@ -27,14 +27,14 @@ Panduan lengkap untuk memasang dan mengkonfigurasi OmniRoute pada VM (VPS) denga
 
 ## 1. Konfigurasikan VM
 
-### 1.1 Cipta tika
+### 1.1 Buat contoh
 
-Pada penyedia VPS pilihan anda:
+Pada pembekal VPS pilihan anda:
 
 - Pilih Ubuntu 24.04 LTS
 - Pilih pelan minimum (1 vCPU / 1 GB RAM)
-- Tetapkan kata laluan root yang kukuh atau konfigurasikan kunci SSH
-- Catat **IP awam** (contohnya, `203.0.113.10`)
+- Tetapkan kata laluan akar yang kuat atau konfigurasikan kunci SSH
+- Perhatikan** IP awam** (cth, `203.0.113.10`)
 
 ### 1.2 Sambung melalui SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Pasang Docker
 
 ```bash
-# Pasang kebergantungan
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Tambahkan repositori rasmi Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Konfigurasikan Tembok Api (UFW)
+### 1.6 Konfigurasi Firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ubah hala)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Petua**: Untuk keselamatan maksimum, hadkan port 80 dan 443 kepada IP Cloudflare sahaja. Lihat bahagian [Keselamatan Lanjutan](#advanced-security).
+> **Petua** : Untuk keselamatan maksimum, hadkan port 80 dan 443 kepada Cloudflare IPs sahaja. Bahagian [Keselamatan Lanjutan](#6-advanced-security) mengkonfigurasi alamat proksi yang dipercayai dalam nginx, tetapi tidak menyekat akses kepada port ini. Gunakan sekatan tembok api itu secara berasingan.
 
 ---
 
@@ -340,11 +340,11 @@ docker start omniroute
 
 ## 6. Keselamatan Lanjutan
 
-### Hadkan nginx kepada IP Cloudflare
+### Hadkan nginx kepada Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Julat IPv4 Cloudflare — kemas kini secara berkala
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,7 +365,7 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-Tambahkan yang berikut pada `nginx.conf` di dalam blok `http {}`:
+Tambahkan yang berikut pada `nginx.conf` di dalam blok `http {}` :
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
@@ -378,18 +378,18 @@ apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# Semak status
+# Check status
 fail2ban-client status sshd
 ```
 
-### Sekat akses terus ke port Docker
+### Sekat akses terus ke pelabuhan Docker
 
 ```bash
-# Halang akses luaran terus ke port 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# Kekalkan peraturan
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

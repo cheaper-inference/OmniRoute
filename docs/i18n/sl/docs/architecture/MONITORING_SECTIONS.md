@@ -26,17 +26,16 @@ Spremljanje      ← PREUREJENO (skupina B, načrt 16)
 
 ---
 
-## Razdelek s stroški (novo, raven 1)
+## Oddelek za stroške (novo, raven 1)
 
 Predpona poti: `/dashboard/costs/`
 
-| Postavka             | URL                                  | Opis                                                                     |
-| -------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
-| Pregled              | `/dashboard/costs`                   | Nadzorna plošča z združenimi stroški (premaknjena iz storitve Analytics) |
-| Cene                 | `/dashboard/costs/pricing`           | Tabela cen po modelu                                                     |
-| Proračun             | `/dashboard/costs/budget`            | Opozorila + glede proračunskih pragov                                    |
-| Delitev kvote        | `/dashboard/costs/quota-share`       | Quota Share pools uporaba +                                              |
-| Konfiguracija načrta | `/dashboard/costs/quota-share/plans` | Preglasitve načrta za posameznega ponudnika                              |
+| Postavka      | URL                            | Opis                                                                     |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| Pregled       | `/dashboard/costs`             | Nadzorna plošča z združenimi stroški (premaknjena iz storitve Analytics) |
+| Cene          | `/dashboard/costs/pricing`     | Tabela cen po modelu                                                     |
+| Proračun      | `/dashboard/costs/budget`      | Opozorila + glede proračunskih pragov                                    |
+| Delitev kvote | `/dashboard/costs/quota-share` | Kvota Delite bazene, omejitve načrta in uporabo                          |
 
 **Utemeljitev** : Cene, proračun in delitev kvot so bili prej pod `Monitoring > Costs Parameters`. Če jih premaknete v namenski razdelek na najvišji ravni, jih lahko odkrijete brez navigacije skozi orodja za opazovanje.
 

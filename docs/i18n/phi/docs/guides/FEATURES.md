@@ -10,38 +10,38 @@ Biswal na gabay sa bawat seksyon ng dashboard ng OmniRoute.
 
 ---
 
-## ✨ Mga Tampok ng v3.8.0
+## ✨ v3.8.0 Mga Highlight
 
-Nagdagdag ang siklong v3.7.x → v3.8.0 ng zero-config na awtomatikong pagruruta, mga bagong provider, mga daloy ng OAuth, mas matibay na katatagan, at higit na pinahusay na karanasan sa CLI. Nasa ibaba ang mga pangunahing tampok — makikita ang kumpletong detalye sa susunod na bahagi ng dokumento at sa mga naka-link na detalye.
+Ang v3.7.x → v3.8.0 cycle ay nagdagdag ng zero-config na auto routing, mga bagong provider, OAuth flow, mas malalim na resilience, at mas mayamang karanasan CLI. Mga feature ng headline sa ibaba — ang buong detalye sa dokumento at sa mga naka-link na spec.
 
-- 🤖 **Auto Combo / Zero-config na awtomatikong pagruruta** — gumamit ng mga prefix na `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Sinusuportahan ng 16-factor scoring engine at 6 na piniling **mode pack** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code provider** (#2199) — ganap na pagpaparehistro na may katalogo ng modelo at pagsubaybay sa quota
-- 🆕 **Z.AI provider** — bagong free-tier provider na may mga label ng quota
-- 🎬 **Pagpapalawak ng KIE media** — pinalawak na katalogo na kinabibilangan ng mga modelo para sa pagbuo ng video
-- 🔐 **Pagpapatotoo ng Devin** — ini-import ng Desktop ang umiiral na Devin API key; ginagamit ng CLI ang mga lokal na kredensyal ng `devin auth login`
-- 🆓 **8 bagong libreng provider** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifest-aware na tier routing W1–W4** — ginagamit ng mga provider manifest ang weighted na pagpili ng tier
-- 🎨 **Ganap na OpenAI parity ng Cursor** — mga tool call, streaming, at pamamahala ng session mula simula hanggang dulo
-- 📊 **Paggamit ng Cursor Pro plan** — ipinapakita ang data ng quota at cycle sa dashboard ng mga limitasyon ng provider
-- ⚡ **Detalye ng service tier / analytics ng Codex fast tier** — visibility sa pagkonsumo ng bawat tier
-- 📌 **Sticky routing sa bawat session** — nananatiling naka-pin ang mga Codex session sa parehong account sa pagitan ng mga turn
-- 🔊 **Mga pagpapahusay sa Inworld TTS** — mga katalogo ng boses, streaming, at mga pagpapahusay sa latency
-- 🔑 **Headless na pagpapatotoo ng Kiro** — mag-login sa pamamagitan ng lokal na SQLite store ng `kiro-cli`, nang hindi nangangailangan ng browser
-- 📉 **Pagsubaybay sa quota at limitasyon ng DeepSeek** — ipinapakita sa dashboard ang arawan/buwanang paggamit
-- 🔄 **Reset-aware na estratehiya sa pagruruta** — mas pinipili na ngayon ng mga combo ang mga account na may pinakamalapit na pag-reset ng quota window
-- ⏱️ **`fallbackDelayMs`** at **dynamic na pagtukoy sa limitasyon ng tool** — mas pinong timing ng fallback + mga limitasyon sa bilang ng tool para sa bawat provider
-- 🔧 **Pag-degrade ng background mode (Responses API)** — bumabalik sa synchronous mode na may structured na babala kapag walang background polling ang upstream
-- 🚦 **Pag-uuri ng 429 para sa bawat provider** + toggle na `useUpstream429BreakerHints` — mas pinong gawi ng breaker gamit ang mga pahiwatig sa rate limit mula sa upstream
-- 🩺 **Dashboard ng mga cooldown ng modelo** — subaybayan ang mga lockout ng bawat modelo at manu-manong paganahin muli mula sa UI
-- 🔒 **Dynamic na pagtukoy sa Linux cert para sa MITM** — gumagana sa Debian/Ubuntu, Fedora/RHEL, Arch, at iba pang distro
-- 💻 **Hanay ng mga pagpapahusay sa CLI** — 20+ command kabilang ang `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Pagtuklas sa embedding model ng Qdrant** — awtomatikong pag-probe sa modelo ng vector store
-- 🔑 **Mga API Key / Bearer key na may saklaw na `manage`** — magsagawa ng mga operasyong pang-admin sa pamamagitan ng API
-- 🏥 **Analytics sa kalusugan ng combo target** + **structured na combo builder** — kalusugan ng bawat target at UI builder para sa pagbubuo ng mga hakbang na `(provider, model, connection)`
-- 🤝 **GitLab Duo OAuth provider** — mag-login gamit ang mga kredensyal ng GitLab
-- 🧠 **Reasoning Replay Cache** — hybrid na in-memory + SQLite persistence ng mga reasoning trace
+- 🤖** Auto Combo / Zero-config auto-routing** — gumamit ng mga prefix na `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Sinusuportahan ng isang 16-factor scoring engine at 6 na na-curate** mga mode pack** (mabilis ang barko, makatipid sa gastos, una sa kalidad, madaling gamitin sa offline, una sa pagiging maaasahan, mode ng kaguluhan)
+- 🆕** Tagabigay ng Command Code** (#2199) — first-class na pagpaparehistro na may modelong catalog at pagsubaybay sa quota
+- 🆕** Z. provider AI** — bagong free-tier provider na may mga label ng quota
+- 🎬** pagpapalawak ng KIE media** — extended catalog kabilang ang mga modelo ng pagbuo ng video
+- 🔐** pagpapatunay ng Devin** — Desktop ay nag-import ng isang umiiral Devin API key; gumagamit ang CLI ng mga lokal na kredensyal `devin auth login`
+- 🆓** 8 bagong libreng provider** — LLM7, Lepton, UncloseAI, BazaarLink, Mga Pagkumpleto, Enally, FreeTheAi, Command Code
+- 🎯** Manifest-aware tier routing W1–W4** Ang — provider ay nagpapakita ng drive weighted tier na pagpili
+- 🎨**Cursor buong OpenAI parity** — tool na mga tawag, streaming, pamamahala ng session end-to-end
+- 📊**Cursor Pro paggamit ng plano** — quota at cycle na data ay lumabas sa dashboard ng mga limitasyon ng provider
+- ⚡** Service tier breakdown / Codex fast tier analytics** — per-tier na pagkonsumo visibility
+- 📌** Per-session sticky routing** — Codex session i-pin sa parehong account sa pagitan ng mga pagliko
+- 🔊** Mga pagpapahusay ng Inworld TTS** — voice catalogs, streaming, at latency improvements
+- 🔑**Kiro walang ulo na auth** — login sa pamamagitan ng lokal na `kiro-cli` SQLite store, walang kinakailangang browser
+- 📉**DeepSeek quota at limitasyon sa pagsubaybay** nakalantad ang paggamit ng — daily/monthly sa pamamagitan ng dashboard
+- 🔄** I-reset ang nakakaalam na diskarte sa pagruruta** Mas gusto na ngayon — combos ang mga account na ang window ng quota ay magre-reset sa lalong madaling panahon
+- ⏱️**`fallbackDelayMs`** at** dynamic na tool limit detection** — mas pinong fallback timing + per-provider tool-count na mga limitasyon
+- 🔧** Pagkasira ng background mode (Responses API)** Binitiwan ng — `background: true` at sabay-sabay na sumasagot kapag dumaan ang kahilingan sa Mga Pagkumpleto ng Chat, at nag-log ng babala
+- 🚦** Pag-uuri ng bawat provider 429** + `useUpstream429BreakerHints` toggle — finer breaker gawi gamit ang upstream rate-limit na mga pahiwatig
+- 🩺** Dashboard ng mga cooldown ng modelo** obserbahan — ang mga lockout ng bawat modelo at manu-manong muling paganahin mula sa UI
+- 🔒**MITM dynamic Linux cert detection** Gumagana — sa Debian/Ubuntu, Fedora/RHEL, Arch, at iba pang distro
+- 💻**CLI enhancement suite** — 20 + command kasama ang `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** Pagtuklas ng modelo ng pag-embed ng Qdrant** — awtomatikong vector-store model probe
+- 🔑**API Keys / Bearer keys na may `manage` scope** — nagsasagawa ng mga pagpapatakbo ng admin sa pamamagitan ng programmatically sa pamamagitan ng API
+- 🏥** Combo target na pagsusuri sa kalusugan** +** nakabalangkas na tagabuo ng combo** — per-target na kalusugan at UI builder para sa pag-assemble `(provider, model, connection)` na hakbang
+- 🤝**GitLab Duo OAuth provider** — login gamit ang GitLab credentials
+- 🧠** Nangangatuwiran Replay Cache** — hybrid in-memory + SQLite pagtitiyaga ng mga bakas ng pangangatwiran
 
-📚 **Mga kaugnay na dokumento:** [Framework ng Mga Skill](../frameworks/SKILLS.md) · [Sistema ng Memory](../frameworks/MEMORY.md) · [Mga Cloud Agent](../frameworks/CLOUD_AGENT.md) · [Mga Webhook](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Mga kaugnay na doc:** [Skills Framework](../frameworks/SKILLS.md) · [Memory System](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Apat na mode para sa pag-debug ng mga pagsasalin ng API: **Playground** (tagapag
 
 ---
 
-## 🎮 Model Playground _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Subukan ang anumang model nang direkta mula sa dashboard. Piliin ang provider, model, at endpoint, magsulat ng mga prompt gamit ang Monaco Editor, mag-stream ng mga tugon nang real-time, ihinto habang nagsi-stream, at tingnan ang mga sukatan ng oras.
+Subukan ang anumang modelo nang direkta mula sa dashboard. Pumili ng provider, modelo, at endpoint, magsulat ng mga prompt gamit ang Monaco Editor, mag-stream ng mga tugon sa real-time, i-abort ang mid-stream, at tingnan ang mga sukatan ng timing.
+
+### I-preview ang isang lokal na file
+
+Bukas** Playground → Preview file** sa isang release ng dashboard na naglalaman ng viewer. Binabasa lang ng browser ang iyong napiling file. Ang pag-preview nito ay hindi kailanman nagpapadala nito sa isang provider o nakakabit nito sa isang kahilingan. Walang karagdagang serbisyo o access sa lokal na direktoryo ang kailangan.
+
+- Buksan ang isang ZIP folder at pumili ng isang miyembro upang siyasatin ito. Tumatanggap ang manonood ng hanggang 8 MiB bawat archive, 256 na entry, 2 MiB bawat miyembro, 16 MiB kabuuang ipinahayag na pagpapalawak at maximum na 100-fold na compression ratio. Maaaring mabuksan ang isang nested archive. Ang mga naka-encrypt, split, ZIP64, corrupt o hindi ligtas na mga archive ay hindi sinusuportahan.
+- Lumipat sa pagitan** mesa** at** Pinagmulan** para sa CSV at TSV file. Ang parehong view ay read-only. Ang mga text file ay dapat gumamit UTF-8 o UTF-16 na may byte order mark para sa UTF-16.
+- Para sa Markdown, gamitin** I-edit** , pagkatapos** Mag-save ng kopya** . Pinapanatili ng kopya ang orihinal na pag-encode, byte na marka ng pagkakasunud-sunod at mga umiiral nang linya ng pagtatapos. Ginagamit ng mga bagong linya ang unang linya na nagtatapos sa file. Sinusuri ng preview ang kopya bago ka pumili ng patutunguhan. Ang limitasyon ay 262,144 UTF-16 code unit, binibilang ang CRLF bilang dalawa. Kung magsisimula ang browser ng pag-download, suriin ang na-download na kopya bago itapon ang draft. Ang isang kinansela o nabigong pag-save ay nag-iiwan sa orihinal at ang iyong pag-edit ay buo. Tanging ang kagustuhan sa panonood ng Markdown ang nananatili. I-clear ang `omniroute.playground.markdown-view` ng lokal na storage key ng site upang i-reset ang kagustuhang iyon.
+- PDF at HTML ay nagpapakita ng nahahanap, napipiling teksto. Nilalaktawan ng manonood ang aktibong nilalaman at naka-embed na media. Ang mga preview PDF ay limitado sa 80 mga pahina at 500,000 mga character. Ang mga pag-scan lamang ng imahe ay nangangailangan ng panlabas na tumitingin. Isara ang preview para ilabas ang file.
+
+### Tingnan ang mga sanggunian sa larawan sa web
+
+Sa** Palaruan → API** , piliin** Mga tugon** , ang iyong modelo at ang awtorisadong koneksyon. Gumamit lamang ng paghahanap ng imahe kapag sinusuportahan ito ng napiling ruta. Hindi awtomatikong pinapagana ng editor ang paghahanap. Maaaring maningil ang isang provider para sa mga paghahanap. Para sa isang suportadong kahilingan, panatilihin ang iyong kasalukuyang modelo at input at gamitin ang [mga nakadokumentong field](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) na ito.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Ang mga link ng larawan, magagamit na mga caption at mga pahina ng pinagmulan ay lumalabas sa itaas ng hilaw na tugon. Ang pagbubukas ng isang link ay nakikipag-ugnayan sa site na iyon. Ang isang text-only na ruta ay maaaring walang ibalik na mga larawan. Alisin ang mga opsyon sa larawan at kasama sa mga resulta ang paghinto sa paghiling sa kanila. Para sa mga input ng larawan na may tahasang hiniling na detalye `original`, nag-uulat ang dashboard ng ibang detalye kapag natukoy ng provider ang parehong input at nag-ulat ng pagbabago. Kung wala ang ebidensyang iyon ang aktwal na detalye ay nananatiling hindi alam. Wala sa alinmang feature ang nagtatatag kung ano ang sinusuportahan ng isang partikular na subscription.
 
 ---
 

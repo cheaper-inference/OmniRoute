@@ -12,18 +12,18 @@ OmniRoute მოიცავს სრულფუნქციურ პრო�
 
 ## სარჩევი
 
-- [რატომ უნდა გამოიყენოთ პროქსი?](#why-use-proxies)
+- [რატომ გამოვიყენოთ პროქსი?](#why-use-proxies)
 - [არქიტექტურის მიმოხილვა](#architecture-overview)
-- [4-დონიანი პროქსის სისტემა](#4-level-proxy-system)
-- [პროქსების რეესტრი (CRUD)](#proxy-registry-crud)
-- [1proxy-ის უფასო მარკეტპლეისი](#1proxy-free-proxy-marketplace)
-- [პროქსების როტაცია](#proxy-rotation)
-- [აღმოჩენის საწინააღმდეგო დაცვა და შეუმჩნევლობა](#anti-detection--stealth)
-- [ზედა დონის პროქსის რეჟიმები](#upstream-proxy-modes)
-- [მართვის პანელის ინტერფეისი](#dashboard-ui)
-- [API ცნობარი](#api-reference)
+- [4-დონიანი პროქსი სისტემა](#4-level-proxy-system)
+- [პროქსი რეესტრი (CRUD)](#proxy-registry-crud)
+- [1 პროქსი უფასო ბაზარი](#1proxy-free-proxy-marketplace)
+- [პროქსის როტაცია](#rotation-strategies)
+- [ანტი-გამოვლენა და სტელსი](#anti-detection--stealth)
+- [ზევით პროქსი რეჟიმები](#upstream-proxy-modes)
+- [დაფა UI](#dashboard-ui)
+- [API მითითება](#api-reference)
 - [გარემოს ცვლადები](#environment-variables)
-- [პრობლემების აღმოფხვრა](#troubleshooting)
+- [პრობლემების მოგვარება](#troubleshooting)
 
 ---
 

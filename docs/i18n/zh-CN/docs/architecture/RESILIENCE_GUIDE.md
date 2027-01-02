@@ -10,6 +10,8 @@ OmniRoute具有三种不同但相关的弹性机制。每个都有不同的范�
 
 > 来源： [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **弹性切换的环境与仪表板优先级。**从环境— `QUOTA_PREFLIGHT_CUTOFF_ENABLED`、 `PROVIDER_COOLDOWN_ENABLED`、 `STREAM_RECOVERY_ENABLED`、 `STREAM_RECOVERY_MIDSTREAM_ENABLED`、 `STREAM_THROUGHPUT_WATCHDOG_ENABLED` —播种的选择加入弹性切换仅提供 *default* （`DEFAULT_RESILIENCE_SETTINGS`、 `src/lib/resilience/settings.ts`）。 `resilienceSettings`中保留了一个布尔值（仪表板→**设置→弹性**/ `PATCH /api/resilience`，存储在`key_value`中）胜过 env 值：规范化（`toBoolean`， `src/lib/resilience/settings/normalize.ts`）在存在时保留存储的布尔值。在仪表板已保存`false`部署上将这样的环境变量设置为`true`因此不会改变任何—翻转切换**设置→弹性**（或清除存储的字段）。
 
 ## 1. 提供者熔断机制
@@ -84,7 +86,7 @@ OmniRoute具有三种不同但相关的弹性机制。每个都有不同的范�
 
 - OAuth基础：5s
 - API 密钥基础：3s
-- API-key 429：更喜欢上游`Retry-After`/reset headers/parseable重置文本
+- API-key 429：更喜欢上游`Retry-After` /reset headers/parseable重置文本
 - 退避： `baseCooldownMs * 2 ** failureIndex`
 
 **每个提供者的重试延迟。**提供者详细信息页面有一个**重试延迟**选择（自动，15 秒至 1 小时）。它保存`resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` （1–21600，到`PATCH /api/resilience`）。当速率限制错误不携带上游重试提示时，该值将替换提供程序的缩放后退并将`backoffLevel`重置为 0 (`open-sse/services/rotationConfig.ts::overrideFor`)。速率限制错误的优先级，最高优先：上游重试提示，然后是每个连接`providerSpecificData.rotationOverrides.rateLimitResetSeconds`，然后是每个提供者重试延迟，然后是 env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`，然后是缩放后的退避。自动删除该字段。它只影响速率限制原因，从不影响终端状态。
@@ -99,19 +101,19 @@ OmniRoute具有三种不同但相关的弹性机制。每个都有不同的范�
 
 **防雷群守卫：**防止因过度延长冷却时间或双倍递增`backoffLevel`而导致并发故障。
 
-**并发限制 429 不会爬上退避阶梯。**一个`429`的主体报告并发限制（“并发请求太多”、“并发限制”、“并行请求限制”、 GLM `并发数过高`）意味着该帐户健康但繁忙。 `checkFallbackError()`返回原因`concurrency_limited`：现在故障转移到下一个连接，冷却此连接以获得固定的`CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) 或上游重试提示，保持`backoffLevel`不变，并设置`skipProviderBreaker`。显式配额主体仍然获胜，因此也匹配配额模式的主体仍保留配额裁决。检测： `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`；结论： `open-sse/services/accountFallback/concurrencyLimit429.ts`。 `classify429()` （断路器的`FailureKind`）未更改，仍然读取这些实体的`rate_limit` 。
+**并发限制 429 不会爬上退避阶梯。**一个`429`的主体报告并发限制（“并发请求太多”、“并发限制”、“并行请求限制”、 GLM `并发数过高`）意味着该帐户健康但繁忙。 `checkFallbackError()`返回原因`concurrency_limited`：现在故障转移到下一个连接，冷却此连接以获得固定的`CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) 或上游重试提示，保持`backoffLevel`不变，并设置`skipProviderBreaker`。显式配额主体仍然获胜，因此也匹配配额模式的主体仍保留配额裁决。检测： `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`；结论： `open-sse/services/accountFallback/concurrencyLimit429.ts`。 `classify429()` （断路器的`FailureKind`）未更改，仍然读取这些实体的`rate_limit`。
 
 **流媒体内容停滞不会让帐户冷却。**当内容停顿看门狗 (`open-sse/utils/streamHandler.ts`) 放弃未及时发送模型输出的流时， `markAccountUnavailable()`会记录连接上的错误，但不设置冷却时间：停顿属于该请求，通常是一个尚未输出的长时间推理回合。操作员可以选择使用`resilienceSettings.streamStallCooldown.enabled` （默认`false`）重新加入。
 
 **`p2c`帐户选择的选择加入延迟信号。**每次分派的尝试都会在内存滚动窗口中记录每个连接的首字节时间和结果（以及每个连接+模型）：15 分钟内的最后 20 个样本（`open-sse/services/connectionLatencyTracker.ts`，从`src/sse/handlers/chatHelpers.ts`中的`safeLogEvents()`记录）。当`resilienceSettings.p2cLatency.weight`高于`0` （范围0-20，默认`0` =关闭）时， `src/sse/services/auth.ts`中的`compareP2CConnections()`加起来为该对中每个候选的`weight`点。其中一半来自延迟与较快候选者的比率（慢者的两倍占全部一半），一半来自滚动错误率。该条款仅在两位候选人都拥有至少 3 个样本时适用，因此新账户不会受到处罚，并且其上限低于配额冻结和配额用尽的处罚。这条规则意味着一个缓慢的帐户不断地赢得与从未尝试过的帐户的平局，因此未经尝试的帐户永远不会获得第一个样本。 `p2cLatency.oneSidedFloorMs` （范围 0-600000，默认`0` =关闭）选择进行片面比较：当只有一个候选者有 3 个样本时，如果其平均TTFB高于下限（相对于下限进行测量（下限的两倍占整个一半）），则它会受到延迟惩罚，加上其一半的错误率。未经考验的候选人永远不会受到惩罚。它没有添加自己的电路：失败的帐户仍然由冷却、锁定和断路器层处理。使用`PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`或`{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`设置以添加单面地板。
 
-**推理框架重新启动内容停滞预算。**推理模型可以在第一个可见标记之前思考几分钟： Claude流式传输`thinking_delta`帧，其思考文本可能为空，而响应API流式传输一个又一个推理项。 `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) 识别这些帧，并且看门狗在每一帧上重新启动其预算，而不是取消回合。它们仍然不是模型输出，因此仅以推理结束的回合仍被报告为空，而停止推理且仅发送心跳的回合仍会使看门狗跳闸。
+**推理框架重新启动内容停滞预算。**推理模型可以在第一个可见标记之前思考几分钟： Claude流式传输`thinking_delta`帧，其思考文本可能为空，而Responses API流式传输一个又一个推理项。 `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) 识别这些帧，并且看门狗在每一帧上重新启动其预算，而不是取消回合。它们仍然不是模型输出，因此仅以推理结束的回合仍被报告为空，而停止推理且仅发送心跳的回合仍会使看门狗跳闸。
 
 Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器将推理活动保留为空`reasoning_content`增量。签名不会被转发。元数据、不完整的框架和空签名不会重新启动内容预算；独立的活动流超时和客户端取消仍然适用（`open-sse/executors/kiro/reasoning.ts`）。
 
 **终端状态（NOT冷却时间）：**
 
-- `banned` —由禁止关键字/帐户禁止检测设置（请参阅[BAN_DETECTION](../security/BAN_DETECTION.md) ）。上游每个请求拒绝（`request_rejected`，例如Anthropic OAuth 403“不允许请求”）从不设置它：它们按连接和模型进行计数，并以`REQUEST_REJECTED_MAX_COOLDOWN_MS` （1 小时）为上限的不断增长的冷却时间使该模型停止旋转，或者在没有已知模型时冷却连接— `open-sse/services/requestRejectedStreak.ts`
+- `banned` —通过禁止关键字/帐户禁止检测设置（请参阅[BAN_DETECTION](../security/BAN_DETECTION.md) ）。上游每个请求拒绝（`request_rejected`，例如Anthropic OAuth 403“不允许请求”）从不设置它：它们按连接和模型进行计数，并以`REQUEST_REJECTED_MAX_COOLDOWN_MS` （1 小时）为上限的不断增长的冷却时间使该模型停止旋转，或者在没有已知模型时冷却连接— `open-sse/services/requestRejectedStreak.ts`
 - `expired` （在有界重试— `EXPIRED_RETRY_MAX = 3`和指数退避—后转换到终端，因此瞬态OAuth错误可以在帐户永久停用之前自我修复）
 - `credits_exhausted`
 
@@ -131,7 +133,7 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 
 ### Claude OAuth使用墙：低优先级通道+会话限制重置
 
-**范围：**一个Claude订阅 (OAuth) 连接。这两个功能都是**每个连接选择加入**（编辑`providerSpecificData`中的连接→ Claude部分→ `lowPriorityMode` / `autoLimitReset` ，两者默认关闭）并镜像Claude Code 的`/low-priority`和`/limit-reset`命令（从Claude Code 2.1.263 捕获的电汇合约）。
+**范围：**一个Claude订阅 (OAuth) 连接。这两个功能都是**每个连接选择加入**（在`providerSpecificData`中编辑连接→ Claude部分→ `lowPriorityMode` / `autoLimitReset`，两者默认关闭）并镜像Claude Code的`/low-priority`和`/limit-reset`命令（从Claude Code 2.1.263 捕获的电汇合约）。
 
 **执行：**
 
@@ -140,11 +142,11 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 - 执行器hook（头注入+同账号重试）： `open-sse/executors/base.ts::execute()`
 - 选择加入持久性： `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**扳机：** 5 小时使用墙— a `429` ，其标头带有`anthropic-ratelimit-unified-status: rejected` ，当帐户符合条件时，带有`anthropic-ratelimit-unified-slow-offer: treatment`。在第一墙429之前没有发送任何内容；没有统一标头的突发 429 会经历正常的冷却路径。
+**扳机：** 5 小时使用墙— a `429`，其标头带有`anthropic-ratelimit-unified-status: rejected`，当帐户符合条件时，带有`anthropic-ratelimit-unified-slow-offer: treatment`。在第一墙429之前没有发送任何内容；没有统一标头的突发 429 会经历正常的冷却路径。
 
 **低优先级车道**（`lowPriorityMode`）：
 
-- 在墙上 429 执行者接受报价并立即重试**相同的**`anthropic-usage-limit: slow`帐户；该通道保持活动状态，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 宽限期）并且该窗口中的每个请求都带有标头。截获的 429 永远不会到达`handleChatCore`，因此连接是**不是**放入冷却时间并且不会被旋转走。
+- 在墙上 429 执行者接受报价并立即重试**相同的**`anthropic-usage-limit: slow`帐户；该通道保持活动状态，直到宣布`anthropic-ratelimit-unified-reset` （+ 60s 宽限期）并且该窗口中的每个请求都带有标头。拦截到的 429 永远不会到达`handleChatCore`，因此连接是**不是**放入冷却时间并且不会被旋转走。
 - `anthropic-ratelimit-unified-slow-status`稍后回应： `active` / `not_needed`保持车道； `slot_busy` (429) 或`529`等待服务器的`anthropic-ratelimit-unified-slow-retry-after` （默认 20 秒，限制 5–600 秒， ± 30% 抖动）并重试，以`anthropic-ratelimit-unified-slow-max-wait` （默认 20 分钟，限制 1 分钟–6 小时） —为界，超过通道结束，10 分钟的冷却会阻止重新接受。等待还受到请求自身上游启动超时（`resolveFetchStartTimeout`，默认为 10 分钟）减去 5 秒余量的剩余部分的限制：如果没有该上限，20 分钟的默认最大等待时间将超过请求，并且睡眠将在等待中中止，出现`TimeoutError`而不是优雅的`max_wait` end +冷静。
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`，5小时窗口翻转，或`ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` （在任何状态下都以`extra_usage`结束，因为付费超额现在覆盖了墙）结束车道；然后响应流向正常的冷却路径。 `budget_exhausted`会被记住，直到宣布预算重置（≤ 8 天）。
 - 墙检查在执行器自己的 400 次驱动的内部尝试重试（上下文编辑、 thinking/effort钳位、参数自动学习）之后运行，因此仅在其中一次重试中出现的墙 429 仍然会被拦截，而不是到达冷却路径。
@@ -152,7 +154,7 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 
 **会话限制重置**（`autoLimitReset`，在两者都打开时在车道之前尝试过）：
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`块；当`arm: "reset"`和`available: true`、 `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`和`{ "program": "juniper_tide" }` （来自`providerSpecificData.organizationUUID`组织UUID ，引导回退）。
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide`块；当`arm: "reset"`和`available: true`、 `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits`和`{ "program": "juniper_tide" }` （来自`providerSpecificData.organizationUUID`组织UUID，引导回退）。
 - `result: reset|not_limited` →全速重试请求（无慢速标头）。 `already_used` / `not_offered` memoise `next_available_at` （默认一周）；任何失败都会后退 15 分钟。重置每周一次，并且仍计入每周限制。
 
 回归守卫： `tests/unit/claude-low-priority-mode.test.ts`、 `tests/unit/claude-limit-reset.test.ts`、 `tests/unit/claude-low-priority-executor.test.ts`。
@@ -200,18 +202,18 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 
 **范围：**一个客户端会话（`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session`标头）固定到一个连接，用于**任何**提供者。
 
-**目的：**跨请求将多轮代理（Claude代码、辅助程序、自定义代理）保留在同一帐户上，从而减少跨帐户上下文丢失以及对具有每个帐户会话状态的提供者重复冷启动 429。
+**目的：**在跨请求时将多轮代理（Claude Code、 aider 、自定义代理）保留在同一帐户上，从而减少跨帐户上下文丢失以及对具有每个帐户会话状态的提供者重复冷启动 429。
 
 **执行：**
 
 - TTL分辨率： `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - 引脚selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- 新固定： `fill-first`、 `priority`和`cost-optimized`将新会话按优先级顺序固定到第一个符合条件的帐户（在并发上限时跳过帐户），因此较低优先级保持仅故障转移。其他帐户策略将其固定到最近最少使用的帐户（`startsNewSessionsOnLru()`）。
+- 新固定： `fill-first`、 `priority`和`cost-optimized`将新会话按优先级顺序固定到第一个符合条件的帐户（在并发上限时跳过帐户），因此较低优先级保持仅故障转移。 `expiry-first`和`expiryFirstOrder: "deadline"`将其固定到首先重置配额的帐户。其他帐户策略以及`expiry-first`的默认`rate`顺序将其固定到最近最少使用的帐户 (`startsNewSessionsOnLru()`)。
 - 标头提取（通用，任何提供者）： `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - 持久化引脚表： `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - 设置： `sessionAffinityTtlMs` （全局TTL以毫秒为单位， `0`禁用） — `src/lib/db/settings.ts`。通过迁移`124_generic_session_affinity_ttl.sql`从 Codex-only `codexSessionAffinityTtlMs`重命名，它将继承任何先前配置的Codex TTL作为新的默认值。
 
-在#7274之前， `resolveSessionAffinityTtlMs()`对于除`codex`之外的每个提供者都硬绑定到`0` ，因此TTL设置（和会话标头）在其他任何地方都没有效果，即使固定机制和标头提取已经与提供者无关。该修复程序取消了提前返回的功能； TTL现在统一适用于在`0`之上全局设置的每个提供者。
+在#7274之前， `resolveSessionAffinityTtlMs()`对于除`codex`之外的每个提供者都硬绑定到`0`，因此TTL设置（和会话标头）在其他任何地方都没有效果，即使固定机制和标头提取已经与提供者无关。该修复程序取消了提前返回的功能； TTL现在统一适用于在`0`之上全局设置的每个提供者。
 
 三个会话亲和性标头永远不会转发到上游—执行器从头开始构建自己的上游标头，而不是传递客户端标头，因此这仅保留内部相关 ID。
 
@@ -221,9 +223,9 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 
 **目的：**当帐户以撤销级 401（`token_invalidated`、 `token_revoked`、拒绝的刷新令牌、停用帐户）应答时，默认路由器会在下一个帐户上重放该请求。对于共享一个上游工作区的OAuth席位（例如多个ChatGPT Business/Team席位），将重播在同一工作区的同级席位上的已撤销席位上开始的对话。更愿意使用 401 的操作员可以限制或关闭该故障转移。
 
-- 设置： `revokedCredentialFailover: { mode, providers }` — `mode`是`any-account` （默认）、 `other-workspace` （跳过具有相同`providerSpecificData.workspaceId`帐户， Codex值作为`chatgpt-account-id`发送）或`none` （没有提供者的其他帐户；客户端收到 401）。 `providers`会覆盖每个提供者 ID 的`mode` 。模式： `src/shared/validation/settingsSchemas.ts`；分辨率： `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`。
-- 执行： `src/sse/handlers/chat/revokedCredentialFailover.ts` （分类器和请求范围的防护），连接到`src/sse/handlers/chat.ts`中的`handleSingleModelChat` 。守卫阻止的组合目标在本地通过`revoked_credential_failover_blocked`请求范围的代码）进行应答，因此它从未拨打过的帐户不会被冷却。
-- 仅请求中的故障转移发生变化。被撤销的账户仍然和之前一样被`markAccountUnavailable`标记，刷新路径也一样，后面的请求也能正常路由。没有工作区 ID 的帐户永远不会被视为共享帐户；当过于宽松时使用`none` 。
+- 设置： `revokedCredentialFailover: { mode, providers }` — `mode`是`any-account` （默认）、 `other-workspace` （跳过具有相同`providerSpecificData.workspaceId`帐户， Codex值作为`chatgpt-account-id`发送）或`none` （没有提供者的其他帐户；客户端收到 401）。 `providers`会覆盖每个提供者 ID 的`mode`。模式： `src/shared/validation/settingsSchemas.ts`；分辨率： `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`。
+- 执行： `src/sse/handlers/chat/revokedCredentialFailover.ts` （分类器和请求范围的防护），连接到`src/sse/handlers/chat.ts`中的`handleSingleModelChat`。守卫阻止的组合目标在本地通过`revoked_credential_failover_blocked`请求范围的代码）进行应答，因此它从未拨打过的帐户不会被冷却。
+- 仅请求中的故障转移发生变化。被撤销的账户仍然和之前一样被`markAccountUnavailable`标记，刷新路径也一样，后面的请求也能正常路由。没有工作区 ID 的帐户永远不会被视为共享帐户；当过于宽松时使用`none`。
 
 回归守卫： `tests/unit/revoked-credential-failover.test.ts`。
 
@@ -237,7 +239,7 @@ Kiro的具有非空签名的二进制`reasoningContentEvent`帧通过执行器�
 
 生命周期是`POST /api/v1/session-leases`和JSON操作`acquire`、 `renew`和`release`。托管推理请求提供不透明的`X-OmniRoute-Lease-Owner`值和精确的`X-OmniRoute-Lease-Generation`。所有者使用`vlo_`后跟 43 个 base64url 字符；仅存储其SHA-256哈希值。每个最终调度栅栏还绑定经过身份验证的API密钥ID和活动连接ID。租约控制标头已从日志、保留的请求快照和上游执行程序标头中删除。
 
-如果普通路由具有合格的托管候选，但每个空闲候选都被外部活动租约占用， OmniRoute返回HTTP `429`、租约容量不可用代码、等待容量状态以及从最早相关到期派生的有界`Retry-After` 。普通空资格不是租约争用，并且保留其现有的路由错误语义。
+如果普通路由具有合格的托管候选，但每个空闲候选都被外部活动租约占用， OmniRoute返回HTTP `429`、租约容量不可用代码、等待容量状态以及从最早相关到期派生的有界`Retry-After`。普通空资格不是租约争用，并且保留其现有的路由错误语义。
 
 相关机制保持独立：
 
@@ -368,6 +370,8 @@ _列出_ 活动锁定项）——新卡片用于_配置参数_。默认值位于
 
 每个提供者连接都可以声明一个`max_concurrent`上限（`provider_connections.max_concurrent`，在连接模式 / API / DB中设置）。将其留空，没有限制。这是驱动—下面的序列化层的单个旋钮，将其设置为帐户的实际并发性（例如GLM ~ 1、 MiniMax ~ 2）。
 
+在具有有序策略的组合中，连接全部达到上限的目标将被忽略，而另一个目标可以服务该请求。当步骤指定没有连接时，提供者的帐户策略会在仍然具有插槽的连接中进行选择。当没有人可以，或者当组合只有一个目标时，指定无连接的步骤会等待一个槽。命名其连接的步骤，或者策略扩展到每个连接一个目标的步骤，不会等待，除非其提供者有自己的帐户队列：当以这种方式跳过每个步骤时，答案是`429 concurrency_limited`。当组合上的`queueDepth`高于`0`时，两种步骤都会在组合继续前进之前等待`queueTimeoutMs`的槽位。
+
 ### 每个模型的并发上限 (`modelConcurrency`)
 
 连接还可以在其`rateLimitOverrides`映射中声明精确的每个模型并发上限：
@@ -381,7 +385,7 @@ _列出_ 活动锁定项）——新卡片用于_配置参数_。默认值位于
 }
 ```
 
-在连接模式中设置它（**速率限制覆盖→每个模型的并发上限**，每行一个`model=cap` ）或通过具有相同JSON形状的`PATCH /api/providers/[id]` 。关键语义：
+在连接模式中设置它（**速率限制覆盖→每个模型的并发上限**，每行一个`model=cap` ）或通过具有相同JSON形状的`PATCH /api/providers/[id]`。关键语义：
 
 - **连接范围与特定模型：** `maxConcurrent`仍然是共享连接范围的上限。当两者都适用时，两个门都在同一个复合门（`global → provider → account → model`）中以原子方式获取；有效行为是更严格的适用限制。
 - **精确的型号-密钥匹配：**关键是路由解析—之后传递给执行器的模型字符串，通常是裸露的上游模型 id (`glm-5`)，而不是客户端`provider/model`别名 (`zai/glm-5`与`glm-5`不匹配)。值是正整数并发请求上限。
@@ -394,6 +398,23 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### 每个连接每日请求上限 (`rpd`)
+
+`rateLimitOverrides.rpd`限制连接每天发送的聊天请求数。在连接模式中设置它（**速率限制覆盖→ RPD** ) 或通过API; `0`或空白字段表示没有上限：
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **重置：** `rolling` （默认）统计最近24小时； `fixed`在`rpdResetTime` （UTC，默认`00:00`）开始新的一天。
+- **窗户：** `rpdWindowHours` （1–24，默认 24）缩短上限涵盖的期限。滚动可以追溯到几个小时前。固定从`rpdResetTime`开始计算该长度的窗口并每天从那里开始： `00:00`中的`5`在 05、10、15、20 和 00 点重置。
+- **重要的是：**交付给提供者的每一次聊天尝试，包括失败的聊天尝试和仪表板模型测试。本地队列拒绝的请求会返还其槽位。
+- **在上限：**连接得到`rate_limited_until` =的下一次重置，并且请求转到另一个帐户或组合目标。如果没有剩余，客户端会收到速率限制错误。这是本地拒绝：没有断路器故障，没有模型锁定。
+- **更换帽子**解除旧的暂停并保留计数。提供者设置的较长冷却时间永远不会缩短或解除。
+- **重新启动：**计数保存在`key_value` （命名空间`rpdCounters`）中，在 15 秒内和关闭时写入。
+
 ### 配额共享请求序列化
 
 当配额共享调度针对声明正`max_concurrent`连接时，对该连接的并发请求**帐户**通过每个连接信号量（键`qsconn:<connectionId>`）进行序列化：多余的请求**在队列中等待**而不是淹没账户。这是**故障开放**—饱和队列或超时在没有槽的情况下继续进行，而不是拒绝可分派请求。切换进入**设置→弹性→每个连接的配额共享并发数**（`resilienceSettings.quotaShareConcurrencyLimit.enabled`，默认打开）。如果没有`max_concurrent`上限，行为不会改变。
@@ -402,7 +423,11 @@ glm-4.7=3
 
 ### 组合冷却感知重试
 
-对于每个组合策略（启用时），将具体化 429 进行SHORT短暂冷却的请求会等待其结束并重新分派，而不是返回 429 —这涵盖了多模型组合上的 Gemini 级TPM/RPM窗口（~ 60 秒后重试），例如 2 模型组合的两个目标都达到了每个模型的速率限制。以`comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) 为界**设置→弹性**。它从不等待`quota_exhausted` （锁定到午夜）或auth/not-found原因。设置`comboTimeoutMs`后，无法在截止日期之前完成的等待不会开始 (#18998)：组合立即用其终端响应而不是`COMBO_TIMEOUT` 504 进行应答。
+对于除循环、融合和管道（启用时）之外的每个组合策略，将具体化 429 进行SHORT短暂冷却的请求会等待它结束并重新分派，而不是返回 429 —这涵盖了多模型组合上的 Gemini 级TPM/RPM窗口（~ 60 秒重试后），例如 2 模型组合的两个目标都达到了每个模型的速率限制。以`comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) 为界**设置→弹性**; `COMBO_COOLDOWN_WAIT_*` env vars 设置默认值，直到在那里保存一个值。它从不等待`quota_exhausted` （锁定到午夜）或auth/not-found原因。设置`comboTimeoutMs`后，无法在截止日期之前完成的等待不会开始 (#18998)：组合立即使用其终端响应而不是`COMBO_TIMEOUT` 504 进行应答。
+
+当较慢的目标仍在拒绝时锁定已耗尽的目标已经空闲，因此组合会立即开始一轮额外的回合，而不是等待较慢的目标。额外回合不计入`maxAttempts`，但其跟注计入`maxGlobalAttempts`。如果失败，则下一次等待的是启动时仍处于锁定状态的目标，并且该等待计数。如果不允许等待，或者`comboTimeoutMs`留下的时间少于上一轮所用的时间，则不会进行额外的回合。
+
+循环法仍然使用此等待来等待固定到一个连接的本机 Codex 轮次。
 
 组合可以使用`config.comboCooldownWaitEnabled: false`选择退出。只有文字`false`会禁用这些共享组合等待（调度后冷却和调度前circuit-open/model-lock等待）及其等待预算超时下限扩展。缺失或`true`保留全局策略； `true`无法启用全局禁用等待。明确的`targetTimeoutMs`仍然获胜。此选择退出不会更改单独的本机 Codex 转针预调度等待。
 
@@ -590,9 +615,9 @@ status。第一个匹配的规则优先。`cooldownMs` 最长接受 30 天；规
 
 ## 其他弹性功能
 
-- **22种路由策略**（优先级、加权、循环、上下文中继、填充优先、p2c、随机、最少使用、成本优化、重置感知、重置窗口、到期优先、净空、配额加权、严格随机、自动、lkgp、上下文优化、缓存优化、融合、管道、jev） —参见[AUTO-COMBO.md](../routing/AUTO-COMBO.md) 。
+- **22种路由策略**（优先级、加权、循环、上下文中继、填充优先、p2c、随机、最少使用、成本优化、重置感知、重置窗口、到期优先、净空、配额加权、严格随机、自动、lkgp、上下文优化、缓存优化、融合、管道、jev） —参见[AUTO-COMBO.md](../routing/AUTO-COMBO.md)。
 - **重置感知路由**(v3.8.0) —按配额重置时间对连接进行优先级排序。
-- **后台模式降级**—响应API `background: true`降级以与警告同步。
+- **后台模式降级**经过聊天完成的— Responses API请求会丢失`background: true`并同步完成，并在日志中发出警告。直接使用Responses API的提供者尚不支持它：请参阅[故障排除](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored)。
 - **动态刀限检测**当工具数量达到限制时， —会拒绝提供者。
 - **紧急后备**—由`OMNIROUTE_EMERGENCY_FALLBACK`控制；操作员可以从“功能标志”页面覆盖它，而无需重新启动。组合目标和自动探测（仪表板帐户测试、组合实时测试、评估）从不接受它，因此测试会报告测试帐户自身的错误。
 

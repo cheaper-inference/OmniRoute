@@ -4,13 +4,15 @@
 
 ---
 
-> **Kiinnitä lähtevä liikenne välityspalvelinkohtaisesti yhteen IP-perheeseen — `auto`, `ipv4` tai `ipv6` — jotta vain IPv6:ta käyttävä lähtevä yhteys ei koskaan huomaamatta vuoda takaisin IPv4:ään.**
+> **Kiinnitä lähtevä liikenne yhteen IP perheeseen — `auto`, `ipv4` tai `ipv6` — välityspalvelinta kohden, jotta IPv6-only lähtö ei koskaan vuoda hiljaa takaisin IPv4.**
+
+<!-- -->
 
 > **Totuuden lähde:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute sallii jokaiselle välityspalvelimelle oman **osoiteperheen lähtevän liikenteen direktiivin**. Oletusarvoisesti käyttöjärjestelmä valitsee IPv4:n tai IPv6:n (kaksipinoinen, "Happy Eyeballs"). Kun asetat direktiiviksi `ipv4` tai `ipv6`, OmniRoute kiinnittää kaikki kyseisen välityspalvelimen kautta kulkevat yhteydet valittuun perheeseen ja **estää yhteyden turvallisesti** sen sijaan, että palaisi käyttämään toista perhettä.
+OmniRoute antaa jokaisen välityspalvelimen kuljettaa an** osoite-perheen poistumisdirektiivi** . Oletuksena OS valitsee IPv4 tai IPv6 (kaksoispino, "Happy Eyeballs"). Kun asetat direktiiviksi `ipv4` tai `ipv6`, OmniRoute kiinnittää jokaisen välityspalvelimen kautta kulkevan yhteyden valittuun perheeseen ja** epäonnistuu kiinni** sen sijaan, että joutuisit takaisin toiseen perheeseen.
 
-Tällä sivulla kerrotaan, mikä direktiivi on, miksi se on olemassa, missä se määritetään ja miten suoritusympäristö ratkaisee sen.
+Tällä sivulla kerrotaan, mikä direktiivi on, miksi se on olemassa, missä määrität sen ja kuinka suoritusaika ratkaisee sen.
 
 ---
 

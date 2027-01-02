@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (עברית)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (עברית)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (כינוי `cgpt-codex`) מגשר בין תורות של Codex Responses באמצעות
-הפעלת דפדפן מאומתת של ChatGPT. הוא בלתי תלוי בספק המשותף `chatgpt-web`
-שיצא משימוש, ומשתמש במימוש הכולל הודעת MIT תחת
-`open-sse/vendor/codex-chatgpt-web/`, שעודכן בהתאם לגרסה v4.0.7 במעלה הזרם, בקומיט
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## הוצאת הספק המשותף משימוש
+ספק `chatgpt-web` הפעיל הוא מתאם הצ'אט העצמאי של הדפדפן ששוחזר ב- [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). בקשות הצ'אט הרגילות שלו יכולות לכלול תמונות וקבצים. קריאות לכלי לקוח נפרדות מהאפליקציות המקוריות של ChatGPT. יצירת תמונות, עריכות תמונות ותפוקות מקוריות של Deep Research זקוקות לנתיבי מסירה משלהם. השאר את הזכאות לחשבון והרשאת האוטומציה בנפרד מהתמיכה במתאמים. [תנאי ChatGPT](https://openai.com/policies/terms-of-use/)
 
-מזהי הספק המשותף הקודמים `chatgpt-web` ו-`cgpt-web` אינם נכללים עוד, מכיוון שלא
-ניתן היה לאשר את מקור המימוש שלהם למפתח מקדים/הוכחת עבודה. בקשות מפורשות
-לאחד מהמזהים, כולל מזהי מודלים עם קו נטוי בתחילתם וכינויים שמורים, נכשלות
-באופן סגור עם HTTP `410` והקוד **PROVIDER_RETIRED** לפני כל בקשה למעלה הזרם.
+כדי להעביר קובץ לאחר ייצוא מקורי, העלה את הקובץ שבחרת ל- `POST /v1/files` ואחזר את הבתים שלו מ- `GET /v1/files/{id}/content` באמצעות אותו מפתח API. ההעלאה מאוחסנת תחת מפתח זה כקובץ שסופק על ידי המשתמש.
 
-המיגרציה `168_retire_chatgpt_web.sql` מסמנת כקברים חיבורי ספק תואמים
-ומבטלת את חכירוֹת ההפעלה הפעילות שלהם. היא שומרת את היסטוריית החיבורים ואת
-רשימות ההרשאה של מפתחות ה-API; היא אינה מוסיפה גישת תחליף לרשימת הרשאה. ספק Codex
-והחיבורים שלו אינם נכללים בהוצאה זו משימוש.
+### מגבלות מתאם דפדפן מקומי
+
+מסלולי הצ'אט הפעילים עבור `chatgpt-web` ו- `gemini-web` חושפים `adapter_limits` ב- `GET /v1/models` ובקטלוג הדשבורד. ערכים אלה מתארים טיפול בבקשות על ידי OmniRoute. שדות האסימון עדיין מתארים את הקשר המודל ומגבלות מוגדרות. שדה `account_context_window` הנפרד הוא `null` מכיוון שהקטלוג אינו יכול לאשר את חלון ההקשר של החשבון המחובר.
+
+- ChatGPT Web מכינה עד 24,000 יחידות קוד UTF-16 כברירת מחדל. הגדר `CHATGPT_WEB_MAX_PROMPT_CHARS` לערך מ-4,000 עד 200,000 כדי לשנות את הגבול; השדה `max_prepared_prompt_characters` מדווח על הערך בשימוש. הודעת משתמש בודדת בגודל גדול נדחתה ויתכן כי פניות ישנות יותר בהיסטוריה גדולה יותר נדחסת. המתאם בוחן קבצים מצורפים לאורך ההיסטוריה שנשלחה. הוא מקבל עד 10 קבצים מצורפים, 20 MiB לתמונה, 50 MiB לכל קובץ אחר, ו-50 MiB בסך הכל.
+- Gemini Web (`gweb`) מקבל קבצים מצורפים מהודעת המשתמש האחרונה. המתאם מכסה את ההודעה ב-10 קבצים מצורפים, 100 MiB לקובץ שאינו וידאו ו-2 GiB לווידאו. שדה `max_total_video_seconds` מדווח על הגדרת `GEMINI_WEB_MAX_VIDEO_SECONDS` המקומית, שברירת המחדל היא 300 שניות. זה חל על MP4, MOV (QuickTime) ו-3GP (3GPP), הפורמטים הרשומים ב- `video_duration_limit_mime_types`. המתאם דוחה קבצים בפורמטים אלה אם הוא לא יכול לקרוא את משך הזמן שלהם. שלח שוב קובץ מצורף מוקדם יותר אם מעקב צריך את התוכן שלו.
+
+### פרישת ספק נפוצה
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) פרשה את היישום הנפוץ הקודם כי לא ניתן היה לנקות את מקורו. Migration `168_retire_chatgpt_web.sql` מציבה את החיבורים הקודמים ומבטלת את תוקף חכירת ההפעלה הפעילה שלהם תוך שמירה על היסטוריית החיבורים ורשימות ההיתרים של מפתחות API. בקשות `cgpt-web` מפורשות, כולל דגם IDs עם קידומת לוכסן וכינויים מתמשכים, עדיין נכשלות עם HTTP `410` וקוד**PROVIDER_RETIRED** לפני כל בקשה במעלה הזרם.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (כינוי `cgpt-codex`) מגשרת בין Codex תגובות עוברות דרך הפעלה של דפדפן ChatGPT מאומתת. הוא לא תלוי במתאם ה- `chatgpt-web` הנפוץ ומשתמש ביישום MIT שהורגש תחת `open-sse/vendor/codex-chatgpt-web/`, רענון באמצעות upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## דרישות מוקדמות
 
@@ -122,7 +125,7 @@ OmniRoute, והדפדפן מקבל די זיכרון משותף. שרת ה־prox
 
 ## אימות
 
-הריצו את בקרות הספק מבלי להפעיל את הספק שהוצא משימוש:
+הפעל את פקדי הספק מבלי להפעיל את הספק שיצא לפועל:
 
 ```bash
 node --import tsx/esm --test \\
@@ -131,7 +134,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-מנגנוני ההגנה מפני רגרסיות בהוצאה משימוש נמצאים בקבצים:
+שומרי רגרסיה פרישה חיים ב:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

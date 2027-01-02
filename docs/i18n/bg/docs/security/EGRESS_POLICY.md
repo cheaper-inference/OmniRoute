@@ -4,13 +4,15 @@
 
 ---
 
-> **Фиксирайте изходящия трафик към едно IP семейство — `auto`, `ipv4` или `ipv6` — за всяко прокси, така че изходяща връзка само през IPv6 никога да не преминава незабелязано обратно към IPv4.**
+> **Закачете изходящия трафик към едно IP семейство — `auto`, `ipv4` или `ipv6` — на прокси, така че IPv6-only изходящ поток никога безшумно да изтече обратно към IPv4.**
 
-> **Източник на истина:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute позволява всяко прокси да има **директива за IP семейството на изходящата връзка**. По подразбиране операционната система избира IPv4 или IPv6 (дву-стеков режим, „Happy Eyeballs“). Когато зададете директивата на `ipv4` или `ipv6`, OmniRoute фиксира всяка връзка през това прокси към избраното семейство и **прекратява връзката при неуспех**, вместо да премине към другото семейство.
+> **Източник на истината:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Тази страница описва какво представлява директивата, защо съществува, къде се конфигурира и как се разрешава по време на изпълнение.
+OmniRoute позволява на всяко прокси да носи an** изходяща директива за адрес-семейство** . По подразбиране OS избира IPv4 или IPv6 (двоен стек, „Happy Eyeballs“). Когато зададете директивата на `ipv4` или `ipv6`, OmniRoute закрепва всяка връзка през това прокси към избраното семейство и** не се затваря** вместо да се върнете към другото семейство.
+
+Тази страница документира какво представлява директивата, защо съществува, къде я конфигурирате и как средата за изпълнение я разрешава.
 
 ---
 

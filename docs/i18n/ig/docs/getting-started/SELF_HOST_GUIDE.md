@@ -6,11 +6,13 @@
 
 > **TL;DR** — iwu atọ, otu njedebe mpaghara, ụgwọ ọnwa efu efu. Enweghị ụgwọ ịgba ụgwọ SaaS, enweghị ikewapụ ọtụtụ ndị nwe ụlọ, enweghị hop nhazi ngwa ngwa akwadoro. Mkpali gị na-aga ozugbo na onye na-eweta gị ịhọrọ.
 
+<!-- -->
+
 > **ndetu ụdị:** nke a eruba na-emetụta si** v3.8.51** na. Faịlụ abụọ ọ na-eji (`docker-compose.selfhost.yml` na `.env.selfhost.example`) adịghị na v3.8.50 ma ọ bụ mkpado ọ bụla gara aga. Na v3.8.50, jiri otu igbe [`docker run` na-eru na ntụzịaka Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,17 +43,17 @@ OmniRoute na-ebuga `docker-compose.yml` ọkaibe nwere profaịlụ (`base`, `we
 - ~ 2 GB RAM n'efu (lee [Nhazi](#sizing-the-container) ).
 - Igodo API onye na-eweta sitere na ndị na-eweta ọ bụla akwadoro (OpenAI, Anthropic, Google, ma ọ bụ otu n'ime [ndị na-eweta 79 nwere ohere efu](./FREE-TIERS-GUIDE.md) ).
 
-Enweghị usoro ihe eji arụ ọrụ, enweghị Node, enweghị git clone achọrọ: ị na-ebudata faịlụ abụọ (faịlụ dere na ndebiri env, Nzọụkwụ 1) wee dọkpụrụ onyonyo a.
+Enweghị usoro ihe eji arụ ọrụ, enweghị Node, enweghị git clone achọrọ: ị budata faịlụ abụọ (faịlụ dere na ndebiri env, Nzọụkwụ 1) wee dọkpụrụ onyonyo a.
 
 ---
 
 ## Kwụpụ 1 — Hazie (1 nkeji)
 
-Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu, tinye ya na mkpado ntọhapụ, wee mepụta `.env` gị site na ndebiri:
+Budata faịlụ ndị ọbịa abụọ ahụ n'ime ndekọ efu wee mepụta `.env` gị site na ndebiri. Alaka `main` na-ejide mwepụta kacha ọhụrụ:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +86,7 @@ Ngbanwe ndị ọzọ (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.5-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
+Na-adọta `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB compressed) na `redis:8.8.6-alpine`, malite ha abụọ, wee chere Redis ka ọ dị mma tupu akpụkpọ ụkwụ ngwa.
 
 ### Nzọụkwụ 3 — (30s)
 
@@ -128,7 +130,7 @@ Ha atọ jikọtara** loopback naanị** na ndabara. Redis bu** ọ bụghị** 
 http://127.0.0.1:20128/v1
 ```
 
-Maka nhọrọ ndị na-eweta, hụ [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — OmniRoute na-etinye ndị na-enye 79 ohere n'efu n'azụ otu njedebe, yabụ ị nwere ike ịgba `model: "auto"` ịhọrọ nhọrọ kacha mma n'efu maka arịrịọ ọ bụla.
+Maka nhọrọ ndị na-eweta, hụ [Ntuziaka Tiers efu](./FREE-TIERS-GUIDE.md) — OmniRoute na-etinye ndị na-enye 79 ohere ohere n'azụ otu njedebe, yabụ ị nwere ike ịgba `model: "auto"` ịhọrọ nhọrọ kacha mma n'efu maka arịrịọ ọ bụla.
 
 ---
 
@@ -151,11 +153,11 @@ Ebe nchekwa bụ elu ụlọ elu V8; ihe nchekwa obodo (SQLite, ONNX, better-sql
 Hụrụ ọnụọgụ abụọ karịa Docker? Ngwa npm bụ otu koodu:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Nke a na-eme sava Next.js kwụ ọtọ ozugbo na onye ọbịa gị, n'otu ọdụ ụgbọ mmiri ahụ. Ọ na-edobe data ya na `.env` ya na `~/.omniroute` na ndabara (mgbe `~/.omniroute` anaghị adị: `%APPDATA%\omniroute` na Windows, ma ọ bụ `$XDG_CONFIG_HOME/omniroute` mgbe agbanwere mgbanwe ahụ; `$DATA_DIR` na-ewepụ ihe ndị a niile), ọ bụghị na ndekọ `./data` ka Docker na-agbago. Jiri ya mgbe ị nweghị ike ịgba Docker (dịka VM akpọchiri akpọchi). Ụzọ akpa ahụ dị n'elu bụ ndabara akwadoro n'ihi na ọ na-ejikọta oge ojiri oge ejiri nwalee onyonyo a.
+Nke a na-eme sava Next.js kwụ ọtọ ozugbo na onye ọbịa gị, n'otu ọdụ ụgbọ mmiri ahụ. Ọ na-edobe data ya na `.env` ya na `~/.omniroute` na ndabara (mgbe `~/.omniroute` anaghị adị: `%APPDATA%\omniroute` na Windows, ma ọ bụ `$XDG_CONFIG_HOME/omniroute` mgbe agbanwere mgbanwe ahụ; `$DATA_DIR` na-ewepụ ihe ndị a niile), ọ bụghị na ndekọ `./data` ka Docker na-agbago. Jiri ya mgbe ị nweghị ike ịgba Docker (dịka VM akpọchiri akpọchi). Ụzọ akpa ahụ dị n'elu bụ ndabara akwadoro n'ihi na ọ na-ejikọta oge ojiri oge ejiri nwalee ihe onyonyo a.
 
 Site na isi mmalite (mmepe naanị — abụghị ụzọ ebuga):
 
@@ -172,30 +174,54 @@ npm run build && npm start
 
 **Emela** tụgharịa `APP_BIND_HOST=0.0.0.0` mgbe `REQUIRE_API_KEY=false`. Nke ahụ na-ebipụta proxy `/v1` mepere emepe na LAN/WAN interface — onye ọ bụla nọ na netwọk nwere ike gbaa oke ndị na-eweta gị ọkụ. Edoziri usoro a:
 
-1. Tọọ `REQUIRE_API_KEY=true` na `.env`.
+1. Tọọ `REQUIRE_API_KEY=true` na `.env`, wee malitegharịa OmniRoute: ọ na-agụ faịlụ ahụ naanị mgbe ọ malitere. Na Docker Compose, gbaa `docker compose -f docker-compose.selfhost.yml up -d` ọzọ, n'ihi na `docker restart` na-edobe uru ochie.
 2. Mepụta paswọọdụ nbanye na ọkachamara nbanye (lee n'elu) wee banye.
 3. Naanị mgbe ahụ_ setịpụ `APP_BIND_HOST=0.0.0.0` (ma ọ bụ tinye proxy na-akwado nkwenye n'ihu wee debe azụ azụ).
 
-Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HOST` na `127.0.0.1`. Hụ ngalaba [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) na [Cloudflare Ọwara ọwara ngwa ngwa](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) maka ntugharị-paste reverse-proxy configs.
+Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HOST` na `127.0.0.1`. Hụ ngalaba [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) na [Cloudflare Ọwara ọwara ngwa ngwa](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) maka nhazi ihe nnomi-paste reverse-proxy configs.
 
 ---
 
 ## Data, ndabere na nrụpụta
 
-- **Data dir** : `./data` (jikọtara na `/app/data`). SQLite DBs niile, mbugharị, ụzọ nyocha na igodo ndị na-eweta ezoro ezo na-ebi ebe a.
-- **Ndabere** : SQLite auto-ndabere na-agbanyere na ndabara (`DISABLE_SQLITE_AUTO_BACKUP` na-akwadoghị → ). Maka foto ntuziaka ntuziaka:
+- **Data dir** : `./data` (jide-ndọkwasa na `/app/data`). SQLite DBs niile, mbugharị, ụzọ nyocha na igodo ndị na-eweta ezoro ezo na-ebi ebe a.
+- **Ndabere** : SQLite akpaaka-ndabere na-agbanyere na ndabara (`DISABLE_SQLITE_AUTO_BACKUP` na-akwadoghị → ). Maka nkwado ndabere akwụkwọ ntuziaka, mepee** Ntọala** →** Izugbe** →** Nchekwa** na dashboard wee pịa** Ndabere Ugbu a** .** Lelee ndabere** na otu kaadị na-eweghachi otu, na** Mbupụ ọdụ data** na-ebudata otu ka idowe na igwe ọzọ.** Bubata ọdụ data** Ibu na oyiri azụ.
+
+  Naanị otu a anaghị eweghachi nzere onye na-eweta gị. Ha na-ezoro ezo, na igodo dị na `./data/server.env`, nke OmniRoute na-emepụta na mmalite mbụ. Debe faịlụ ahụ na oyiri ahụ, n'ebe nzuzo, n'ihi na ọ na-emepe nzere. Ọ bụrụ na ịtọọ `STORAGE_ENCRYPTION_KEY` na `.env`, debe uru ahụ kama.
+
+  Ọ bụrụ na ị na-agba ọsọ Depụta site na mmepụta ihe nke ebe nchekwa, scripts abụọ kwadoo ma weghachi site na onye ọbịa. Kwụsị OmniRoute tupu ị gbaa otu:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Were `./bin/restore-data.sh` weghachi.
-- **Tọgharịa paswọọdụ dashboard** :
+
+  Iji kwado:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Iji weghachi:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Wee malite OmniRoute ọzọ:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ọ bụrụ na ịchọrọ `sudo` maka scripts, gbaa `sudo chown -R 1000:1000 ./data` tupu ịmalite ya (lee ntinye `EACCES` na [mbipụta nkịtị](#common-issues) ).
+
+- **Tọgharịa paswọọdụ dashboard** (v3.8.57 ma ọ bụ karịa):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Tọgharia amụma** (routing/failover/quota na ndabara ụlọ ọrụ):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Sekọnd ole na ole ka e mesịrị ị nwere ike iji paswọọdụ ọhụrụ wee banye. Maka onyonyo ochie, npm na ngwa desktọpụ, lee [Chefuru Paswọdu Dashboard](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Maka TLS / ngalaba, gbaa Caddy ma ọ bụ Traefik n'ihu wee hapụ `APP_BIND_HO
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ); ha na-ebufe site na v3.8.51 na, ya mere URLs mkpado adịghị adị maka v3.8.50 ma ọ bụ tupu. Na v3.8.50 jiri [usoro `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Faịlụ nnabata nke onwe adịghị na ndekọ aha gị ugbu a. Budata ha mbụ (lee [Nzọụkwụ 1](#step-1--configure-1-min) ). Ha bụ maka v3.8.51 na mgbe e mesịrị. Na v3.8.50 jiri [mgbaba `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Welie `OMNIROUTE_MEMORY_MB` na `.env` (dịka `4096`), wee `docker compose -f do
 - **`chown` onye nnabata dir** nye onye na-eji akpa ahụ ka ọ bụrụ ihe edere edere. Ihe onyonyo a na-agba dịka onye ọrụ `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Wepụ n'ime olu aha nke Docker jikwaa** kama ngwunye agbụ: na `docker-compose.selfhost.yml`, kwupụta ahịrị `- ./data:/app/data` wee kwupụta `- omniroute-data:/app/data` ọzọ dị n'okpuru ya, gbakwunyere ntinye `omniroute-data:` n'okpuru `volumes:` dị elu. Mara na nke a na-agbanwe ebe data gị bi:
   - mpịakọta ọhụrụ aha ya bụ amalite** efu** — na nrụnye dị adị, detuo `./data` n'ime ya nke mbụ, ma ọ bụ OmniRoute ga-ebuba dị ka ihe atụ ọhụrụ;
-  - `bin/snapshot-data.sh` na `bin/restore-data.sh` read/write `./data` na onye ọbịa ozugbo, yabụ na ha agaghị ahụ ọdịnaya olu akpọrọ ma ọ bụrụ na ị kwadobere ya iche, dịka ọmụmaatụ:
+  - `bin/snapshot-data.sh` na `bin/restore-data.sh` na-arụ ọrụ na ndekọ aha nke onye ọbịa, yabụ na ha ahụghị olu aha. Kwado ya iche iche, dịka ọmụmaatụ:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -301,8 +327,8 @@ Tupu i kpughee gafere loopback:
 - [ ] Okwuntughe nbanye dashboard edobere n'ime ọkachamara nbanye na uru siri ike, pụrụ iche
 - [ ] `APP_BIND_HOST` hapụrụ na `127.0.0.1` _belụsọ_ n'azụ proxy na-akwado nkwenye
 - [ ] TLS kwụsịrị site Caddy/Traefik/Cloudflare n'ihu (ọ dịghị mgbe HTTP doro anya na WAN)
-- [ ] Ebipụtaghị Redis nye onye ọbịa (onye na-akwado onwe ya na-amanye nke a)
-- [ ] A na-akwado olu `./data` mgbe niile (`bin/snapshot-data.sh`)
+- [ ] ebipụtaghị Redis nye onye ọbịa (onye na-akwado onwe ya debere nke a)
+- [ ] `./data` na-akwado ya mgbe niile, yana igodo nzuzo ya (lee [Data, ndabere na nrụpụta](#data-backups-and-resets) )
 - [ ] Igodo ndị na-eweta atụgharịgharị n'otu ụkpụrụ nke onye na-eweta ya
 
 Maka akụkụ nleba anya ọkọnọ / onyonyo / ndabere, lee [SECURITY.md](../../SECURITY.md) na [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

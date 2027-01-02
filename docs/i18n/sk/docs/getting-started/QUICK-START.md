@@ -10,23 +10,49 @@
 
 ## Krok 1: Nainštalujte OmniRoute
 
-Vyberte si preferovaný spôsob:
+Vyberte možnosť, ktorá vyhovuje vášmu zariadeniu. Informácie o telefóne nájdete [v časti V telefóne](#on-a-phone).
 
 ### Možnosť A: npm (odporúčané)
 
+Najprv skontrolujte svoju verziu Node.js :
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute potrebuje Node.js 22.22.2 alebo novší v riadku 22.x alebo 24.x, 25.x alebo 26.x. Ak príkaz chýba alebo zobrazuje inú verziu, [nainštalujte Node.js](https://nodejs.org/en/download) a otvorte nový terminál. Potom spustite:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Prvá inštalácia stiahne veľa balíkov a môže trvať niekoľko minút. Vykonáva sa, keď npm vytlačí `added <N> packages`.
+
+Príznaky preskočia inštalačné skripty balíka a ponechávajú vopred zostavené natívne súbory. npm môže vytlačiť varovania `ERESOLVE` a `deprecated`, ktoré [sú neškodné](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Ak sa inštalácia zastaví alebo príkaz nespustí:
+
+- **Windows, "spúšťanie skriptov je v tomto systéme zakázané":** PowerShell blokuje npm. Namiesto toho [použite príkazový riadok](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "omniroute nie je rozpoznaný":** postupujte podľa [týchto krokov](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS alebo Linux, `EACCES`:** váš používateľ nemôže zapisovať do globálneho priečinka npm. npm vysvetľuje [, ako to opraviť](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Možnosť B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` je najvyššia** zverejnené** stabilný SemVer. To robí** nie** sledovať git `main`. Pin `cheaperinference/omniroute:X.Y.Z` pre GitOps. Pozrite si [Značky obrázkov/Kanály vydania](../guides/DOCKER_GUIDE.md#release-channels).
+Možnosť `-v` uchováva vaše údaje v objeme Docker. Bez neho stratíte údaje pri opätovnom vytvorení kontajnera. Pomocou `127.0.0.1` ho môže priamo otvoriť iba tento počítač. Ak chcete použiť iné zariadenie, pozrite si časť [Na telefóne](#on-a-phone).
 
-### Možnosť C: Zo zdroja
+`:latest` je najvyššia** zverejnené** stabilný SemVer. áno** nie** sledovať git `main`. Pin `cheaperinference/omniroute:X.Y.Z` pre GitOps. Pozrite si [Značky obrázkov/Kanály vydania](../guides/DOCKER_GUIDE.md#release-channels).
+
+### Možnosť C: Desktopová aplikácia
+
+Stiahnite si inštalačný program z [najnovšieho vydania](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` pre Windows, `.dmg` pre macOS alebo `.AppImage` alebo `.deb` pre Linux. Aplikácia prevádzkuje vlastný server, takže nepotrebuje Node.js.
+
+Inštalátor Windows nie je podpísaný kódom, takže Windows alebo váš antivírus na to môžu upozorniť. Pozrite si [časť Falošné pozitívne hodnotenia antivírusu](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Možnosť D: Zo zdroja
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Na telefóne
+
+OmniRoute nemá žiadnu samostatnú telefónnu aplikáciu. Čo môžete urobiť, závisí od telefónu:
+
+- **Android:** spustiť server na samotnom telefóne pomocou Termux. Postupujte podľa [sprievodcu Termuxom](../guides/TERMUX_GUIDE.md).
+- **iPhone alebo iPad:** spustiť server na inom počítači, ako je počítač alebo VPS. Otvorte jeho adresu HTTPS v Safari a vyberte si** zdieľať** →** Pridať na domovskú obrazovku** . [Sprievodca PWA](../guides/PWA_GUIDE.md) obsahuje kroky pre iOS a pre Android.
+
+Ak je server na vašom počítači, [tunel](../ops/TUNNELS_GUIDE.md) mu poskytne adresu HTTPS, ktorú môže telefón otvoriť. Pred otvorením si nastavte heslo ovládacieho panela a [požadujte klávesy API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Adresa Cloudflare Quick Tunnel sa mení pri každom reštarte, takže skratka na domovskej obrazovke prestane fungovať.
+
 ---
 
 ## Krok 2: Spustite OmniRoute
+
+Ak ste nainštalovali s npm, spustite:
 
 ```bash
 omniroute
 ```
 
-OmniRoute sa spustí na adrese `http://localhost:20128`. Ovládací panel sa otvorí automaticky.
+OmniRoute začína na `http://localhost:20128`. Prístrojová doska sa otvorí automaticky.
+
+Desktopová aplikácia spustí server, keď ju otvoríte. So Docker alebo zo zdroja je server už spustený, takže otvorte `http://localhost:20128` vo svojom prehliadači.
+
+Pri Docker vás sprievodca nastavením požiada o jednorazové** Bootstrap token** po výbere hesla. Ukážte denník kontajnera a skopírujte token z konca posledného riadku `[BOOTSTRAP]`. Token sa po reštartovaní kontajnera zmení, takže staršie riadky už nefungujú:
+
+```bash
+docker logs omniroute
+```
+
+Na macOS a Linux zobrazuje `docker logs omniroute | grep BOOTSTRAP` iba tieto riadky.
 
 ---
 
@@ -136,27 +183,31 @@ Podrobnosti žiadosti môžete zobraziť kliknutím [Monitoring/Logs](http://loc
 
 ---
 
-## Časté otázky
+## Bežné otázky
 
-### „Potrebujem API kľúč?“
+### "Potrebujem kľúč API ?"
 
-API kľúč OmniRoute slúži na overenie vašich nástrojov. Prihlasovacie údaje pre upstream služby závisia od poskytovateľa: niektorí vyžadujú API kľúč alebo prihlásenie do účtu. Bezplatný prístup nie je zaručený.
+Kľúč OmniRoute API overuje vaše nástroje. Upstream poverenia závisia od poskytovateľa: niektoré vyžadujú kľúč API alebo prihlásenie do účtu. Voľný prístup nie je zaručený.
 
-### „Čo je `auto`?“
+### "Čo je `auto`?"
 
-`auto` určuje, aby OmniRoute automaticky vybral najlepšieho poskytovateľa pre každú požiadavku. Zohľadňuje rýchlosť, cenu, kvalitu a dostupnosť. Podrobnosti nájdete v [sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` hovorí OmniRoute, aby automaticky vybral najlepšieho poskytovateľa pre každú požiadavku. Zohľadňuje rýchlosť, cenu, kvalitu a dostupnosť. Podrobnosti nájdete v príručke [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md).
 
-### „Koľko to stojí?“
+### "Koľko to stojí?"
 
-Samotný OmniRoute je **bezplatný a má otvorený zdrojový kód**. Platíte iba za poskytovateľov, ktorých používate. Mnohí poskytovatelia ponúkajú bezplatné úrovne – pozrite si [sprievodcu bezplatnými úrovňami](./FREE-TIERS-GUIDE.md).
+OmniRoute sama o sebe je** zadarmo a s otvoreným zdrojom** . Platíte len za poskytovateľov, ktorých využívate. Mnoho poskytovateľov má bezplatné úrovne — pozri [Sprievodcu bezplatnými vrstvami](./FREE-TIERS-GUIDE.md).
 
-### „Môžem ho používať s Claude Code / Cursor / Copilot?“
+### "Môžem to použiť s Claude Code / Cursor / Copilot?"
 
-**Áno!** OmniRoute funguje s každým nástrojom, ktorý podporuje formát OpenAI. Stačí nastaviť základnú URL adresu na `http://localhost:20128/v1`. Konkrétne pokyny na nastavenie nájdete v [sprievodcovi nástrojmi CLI](../reference/CLI-TOOLS.md).
+**Áno!** OmniRoute funguje s akýmkoľvek nástrojom, ktorý podporuje formát OpenAI. Stačí nastaviť základný URL na `http://localhost:20128/v1`. Konkrétne pokyny na nastavenie nájdete v príručke [CLI Tools Guide](../reference/CLI-TOOLS.md).
 
-### „Čo ak poskytovateľ prestane fungovať?“
+### "Zabudol som heslo palubnej dosky. Čo teraz?"
 
-OmniRoute automaticky preskočí poskytovateľov, ktorí zlyhali, a vyskúša ďalšieho. Nemusíte robiť nič. Podrobnosti nájdete v [sprievodcovi Auto-Combo](./AUTO-COMBO-GUIDE.md).
+Nastavte nový z terminálu. Kroky pre npm, Docker a počítačovú aplikáciu sú v časti [Zabudli ste heslo ovládacieho panela](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Čo ak dôjde k výpadku poskytovateľa?"
+
+OmniRoute automaticky preskočí neúspešných poskytovateľov a vyskúša ďalšieho. Nemusíte robiť nič. Podrobnosti nájdete v príručke [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md).
 
 ---
 

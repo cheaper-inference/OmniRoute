@@ -160,43 +160,45 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth-Weiterleitungs-URI
+## 4. OAuth URI umleiten
 
 ### Das Problem
 
-Google OAuth erfordert eine gültige Weiterleitungs-URI. OmniRoute verwendet standardmäßig `http://127.0.0.1:20128/callback` (Loopback). Dies funktioniert für lokale Builds, **schlägt jedoch bei Remote-Bereitstellungen fehl** (z. B. bei einem Server, auf den über eine LAN-IP zugegriffen wird).
+Google OAuth ist eine gültige Weiterleitung URI erforderlich. Die Standardeinstellung von OmniRoute verwendet `http://127.0.0.1:20128/callback` (Loopback). Dies funktioniert jedoch für lokale Builds** schlägt bei Remotebereitstellungen fehl** (z. B. ein Server, auf den über LAN IP zugegriffen wird).
 
-Google lehnt Weiterleitungs-URIs ab, die:
+Google lehnt die Weiterleitung URIs ab, wenn:
 
-- IP-Adressen verwenden (es muss sich um eine Domain handeln, die auf `.com`, `.org` usw. endet)
-- Nicht mit den registrierten Weiterleitungs-URIs in der OAuth-Client-Konfiguration übereinstimmen
+- Verwenden Sie IP-Adressen (es muss eine Domain sein, die auf `.com`, `.org` usw. endet).
+- Stimmt nicht mit der registrierten Umleitung URIs in der OAuth Client-Konfiguration überein
 
 ### Die Lösung
 
-**Option A: Den integrierten OAuth-Ablauf verwenden (Standard)**
+**Option A: Den integrierten OAuth-Flow verwenden (Standard)**
 
 - Funktioniert, wenn Sie über `localhost` oder `127.0.0.1` auf OmniRoute zugreifen
 - Keine Konfiguration erforderlich
 
-**Option B: Benutzerdefinierte OAuth-Anmeldedaten**
+**Option B: Benutzerdefinierte OAuth-Anmeldeinformationen**
 
 - Legen Sie `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` in Ihrer Umgebung fest
-- Geben Sie Ihre eigenen Google-OAuth-Anmeldedaten an:
+- Geben Sie Ihre eigenen Google OAuth-Anmeldeinformationen an:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Registrieren Sie `https://your-domain.com/callback` in der Google Cloud Console als autorisierte Weiterleitungs-URI
 
-**Option C: agy CLI für die erstmalige Anmeldung verwenden**
+- Registrieren Sie `https://your-domain.com/callback` als autorisierten Weiterleitungs- URI in Google Cloud Console
 
-- Führen Sie `agy login` auf dem Computer aus, der auf OmniRoute zugreifen wird
-- Der OAuth-Ablauf wird lokal abgeschlossen und die Tokens werden gespeichert
+**Option C: Verwenden Sie agy CLI für die Erstanmeldung**
+
+- Führen Sie `agy login` auf dem Computer aus, der auf OmniRoute zugreift
+- Der OAuth-Fluss wird lokal abgeschlossen, Token werden gespeichert
 - Importieren Sie die Verbindung über das Dashboard in OmniRoute
 
 ### Einschränkungen
 
-- Benutzerdefinierte OAuth-Anmeldedaten erfordern einen Domainnamen (Google akzeptiert keine IP-Adressen als Weiterleitungs-URIs)
+- Benutzerdefinierte OAuth Anmeldeinformationen erfordern einen Domänennamen (Google akzeptiert keine IP Adressen als Weiterleitungs URIs).
 - Wenn Sie keine Domain haben, verwenden Sie stattdessen Option A oder C
 
 ---

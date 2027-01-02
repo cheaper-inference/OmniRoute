@@ -12,13 +12,13 @@ fakitin harsuna da matatun umarnin RTK ba tare da canza lambar injin ba.
 
 ## Fakitin Dokokin Caveman
 
-Fakitin dokokin Caveman suna ƙarƙashin:
+Dokokin Caveman suna rayuwa a ƙarƙashin:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Kowane fakiti yana ɗauke da maye gurbi da ake amfani da su kan rubutu na yau da kullum bayan an ware yankunan da aka kare.
+Kowace fakitin yana ƙunshe da maye gurbin da ya shafi al'ada na al'ada bayan an ware yankuna masu kariya.
 
 ```json
 {
@@ -43,27 +43,26 @@ Kowane fakiti yana ɗauke da maye gurbi da ake amfani da su kan rubutu na yau da
 }
 ```
 
-### Filayen Caveman
+### Filin Caveman
 
-| Fili                     | Wajibi ne | Bayani                                                               |
-| ------------------------ | --------- | -------------------------------------------------------------------- |
-| `language`               | eh        | Maɓallin harshe mai kama da BCP-47 kamar `en`, `pt-BR`, `es`         |
-| `category`               | eh        | Sunan fayil/rukunin fakiti, misali `filler` ko `dedup`               |
-| `rules`                  | eh        | Jerin dokokin maye gurbin regex                                      |
-| `rules[].name`           | eh        | Tsayayyen sunan doka                                                 |
-| `rules[].pattern`        | eh        | Tushen regex na JavaScript                                           |
-| `rules[].flags`          | a'a       | Tutocin regex na JavaScript; tsoho shi ne `gi`                       |
-| `rules[].replacement`    | a'a       | Zaren maye gurbi ko madadin idan `replacementMap` bai dace ba        |
-| `rules[].replacementMap` | a'a       | Maye gurbi na takamaiman dacewa bisa daidaitaccen rubutun da ya dace |
-| `rules[].context`        | a'a       | `all`, `user`, `assistant`, ko `system`; tsoho shi ne `all`          |
-| `rules[].category`       | a'a       | `filler`, `context`, `structural`, `dedup`, `terse`, ko `ultra`      |
-| `rules[].minIntensity`   | a'a       | `lite`, `full`, ko `ultra`; tsoho shi ne `lite`                      |
-| `rules[].description`    | a'a       | Taƙaitaccen bayanin doka da mutum zai iya karantawa                  |
+| Filin                    | Da ake bukata | Bayani                                                                                  |
+| ------------------------ | ------------- | --------------------------------------------------------------------------------------- |
+| `language`               | iya           | maɓallin harshen BCP-47-like kamar `en`, `pt-BR`, `es`                                  |
+| `category`               | iya           | Fakitin nau'in filename/category, misali `filler` ko `dedup`                            |
+| `rules`                  | iya           | Tsari na dokokin maye gurbin regex                                                      |
+| `rules[].name`           | iya           | Sunan ƙa'idar tsayayye                                                                  |
+| `rules[].pattern`        | iya           | JavaScript regex source                                                                 |
+| `rules[].flags`          | a'a           | JavaScript regex tutoci; tsoho `gi`                                                     |
+| `rules[].replacement`    | a'a           | Wurin maye gurbin ko faɗuwa lokacin da `replacementMap` ta ɓace                         |
+| `rules[].replacementMap` | a'a           | takamaiman madaidaitan madaidaicin maɓalli ta hanyar daidaitaccen rubutu mai daidaitawa |
+| `rules[].context`        | a'a           | `all`, `user`, `assistant`, ko `system`; tsoho `all`                                    |
+| `rules[].category`       | a'a           | `filler`, `context`, `structural`, `dedup`, `terse`, ko `ultra`                         |
+| `rules[].minIntensity`   | a'a           | `lite`, `full`, ko `ultra`; tsoho `lite`                                                |
+| `rules[].description`    | a'a           | Ƙa'idar ƙa'idar da mutum zai iya karantawa                                              |
 
-Yi amfani da `flags` idan bambancin manyan da ƙananan haruffa yana da muhimmanci wajen dacewa, misali cire gaɓar suna kafin rubutun
-ƙananan haruffa ba tare da cire `the OpenAI API` ba. Yi amfani da `replacementMap` idan regex guda yana da zaɓuɓɓuka da yawa
-waɗanda ke buƙatar sakamako daban-daban; wannan yana sa fakitin dokokin JSON su kasance masu bayanai kawai tare da kiyaye halayen
-ayyukan maye gurbi na TypeScript da aka gina a ciki masu ƙarin ƙarfi.
+Yi amfani da `flags` lokacin da al'amura masu ma'ana masu ma'ana, misali cire labarin kafin ƙananan rubutun ba tare da cire `the OpenAI API` ba. Yi amfani da `replacementMap` lokacin da regex ɗaya yana da zaɓuɓɓuka masu yawa waɗanda ke buƙatar fitarwa daban-daban; wannan yana kiyaye tsarin JSON yana tattara bayanai-kawai yayin da yake kiyaye halayen ingantattun ayyukan maye gurbin TypeScript.
+
+Injin yana tsallake ashana da ke zuwa daidai bayan rashin jituwa kamar `not`, `não` ko `nicht`. Idan ba tare da wasa ba, ƙiyayyar za ta shafi kalma ta gaba, kuma "ba a jin daɗin haɗawa" zai zama "ba haɗuwa ba". Dokokin da ke da nau'in `terse` ko `ultra` an keɓe su, haka ma dokokin waɗanda `replacement` ya ƙunshi `$`.
 
 ## Kunshin Matatun RTK
 

@@ -47,7 +47,7 @@ na farko kuma yana kwatanta su da sanannun magic bytes na dandali:
 
 Magic da bai dace ba → ana watsi da fayil ɗin, sannan a ci gaba zuwa matakin madadin na gaba.
 
-## Duba direban da ke aiki
+## Duba direban mai aiki
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Aiwatarwa:
 - `scripts/postinstall.mjs` — hook na npm bayan shigarwa (ɗumamar da gazawarta ba ta dakatar da aiki)
 - `src/lib/db/core.ts` — exports na `ensureDbInitialized()` / `getDriverInfo()`
 
-## Tsarin marubuci guda ɗaya (ba a tallafa wa HA)
+## Topology na marubuci guda ɗaya ( ba a tallafawa HA )
 
-Jerin madadin direbobin da ke sama har yanzu yana aiki ne cikin **process guda ɗaya**. SQLite
-na tsohon tsarin OmniRoute **marubuci guda ɗaya** ne:
+Sarkar faɗuwar direban da ke sama har yanzu tana shiga** tsari daya** . Default SQLite OmniRoute shine a** marubuci guda** :
 
-- Kada a haɗa replicas biyu na OmniRoute da fayil ɗin `storage.sqlite` guda ɗaya.
-- Sake farawa na container, Recreate deploy, OOM kill, ko sake farawa na HEALTHCHECK yana katse
-  duk wani SSE session da ke gudana. Babu session drain a daidaitacciyar hanyar.
-- Liveness na orchestrator da ke ɗaukar `/healthz` mai jinkiri a matsayin wanda ya mutu zai kashe replica
-  guda ɗaya tilo. Fi son TCP liveness + readiness na HTTP `/healthz`. Duba
-  [Jagorar Docker — samuwa](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  da [shawarwarin probe na Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Kar a haɗa kwafin OmniRoute guda biyu zuwa fayil ɗin `storage.sqlite` ɗaya.
+- A kan sabon shigarwa da kuma bayan haɓakawa, tsari na farko wanda zai buɗe ma'ajin bayanai yana ƙirƙira ko ƙaura. Duk wani tsari OmniRoute akan na'ura guda ɗaya wanda zai buɗe shi a halin yanzu, misali edita yana aiki da `omniroute --mcp`, ya rubuta cewa yana jira kuma yana ci gaba idan na farko ya ƙare. Idan tsarin farko ya mutu, na gaba yana ɗaukar lokaci guda. Idan yana da rai amma bai ƙare a cikin minti 10 ba, tsarin jira yana tsayawa tare da kuskure. Jiran yana amfani da fayil mara komai kusa da bayanan bayanai, `storage.sqlite.migration-lock`. Bar wannan fayil ɗin a wurin.
+- Akwatin sake kunnawa, Sake ƙirƙira turawa, kashe OOM, ko sake kunna HEALTHCHECK yana sauke kowane zaman SSE na cikin jirgin. Babu magudanar zaman a kan hanyar hannun jari.
+- Rayuwar mahaɗan da ke ɗaukar `/healthz` a hankali a matsayin matacce zai kashe kwafi ɗaya kawai. Fi son TCP rayuwa + HTTP `/healthz` shiri. Duba [Docker Jagoran — samuwa](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) da [Kubernetes shawarwarin bincike](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

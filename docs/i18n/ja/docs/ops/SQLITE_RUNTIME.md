@@ -47,7 +47,7 @@ OmniRoute は起動時に、5 段階のフォールバックチェーンを通�
 
 マジックが一致しない場合 → ファイルは無視され、次のステップへフォールバックが続行されます。
 
-## 使用中のドライバーの確認
+## アクティブなドライバーを確認する
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ omniroute config db-info  # （CLI コマンドが存在する場合）
 - `scripts/postinstall.mjs` — npm のインストール後フック（非致命的なウォームアップ）
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` のエクスポート
 
-## シングルライター構成（HA 非対応）
+## シングルライター トポロジ (HAサポートされていません)
 
-上記のドライバーフォールバックチェーンは、引き続き **1 つのプロセス**内で実行されます。
-デフォルトの SQLite を使用する OmniRoute は**シングルライター**です。
+上記のドライバー フォールバック チェーンは引き続き実行されます。**一つのプロセス**。デフォルトのSQLite OmniRouteは**独身作家**:
 
-- 2 つの OmniRoute レプリカを同じ `storage.sqlite` ファイルに接続しないでください。
-- コンテナの再起動、Recreate デプロイ、OOM kill、または HEALTHCHECK による再起動が発生すると、
-  処理中のすべての SSE セッションが切断されます。標準構成にはセッションのドレイン機能がありません。
-- 低速な `/healthz` を異常とみなすオーケストレーターの liveness チェックは、唯一の
-  レプリカを終了させます。TCP liveness と HTTP `/healthz` readiness の組み合わせを推奨します。
-  [Docker ガイド — 可用性](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  および [Kubernetes プローブの推奨事項](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)を参照してください。
+- 2 つのOmniRouteレプリカを同じ`storage.sqlite`ファイルに接続しないでください。
+- 新規インストール時およびアップグレード後、データベースを開く最初のプロセスによってデータベースが作成または移行されます。同時に開いている同じマシン上の他のOmniRouteプロセス (たとえば、 `omniroute --mcp`を実行しているエディター) は、待機していることをログに記録し、最初のプロセスが終了すると続行します。最初のプロセスが停止すると、次のプロセスがすぐに引き継ぎます。生存していても 10 分以内に終了しない場合、待機プロセスはエラーで停止します。待機では、データベース`storage.sqlite.migration-lock`の隣にある空のファイルを使用します。そのファイルはそのままにしておきます。
+- コンテナーの再起動、デプロイの再作成、 OOM kill、またはHEALTHCHECK再起動により、実行中のすべてのSSEセッションがドロップされます。ストック パスにはセッション ドレインがありません。
+- 遅い`/healthz`死んだものとして扱うオーケストレーターの活性により、唯一のレプリカが強制終了されます。 TCP liveness + HTTP `/healthz` readiness を優先します。 [Dockerガイド—の可用性](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)と[Kubernetes プローブの推奨事項」](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)を参照してください。

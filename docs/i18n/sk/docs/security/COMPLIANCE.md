@@ -10,73 +10,59 @@ OmniRoute zaznamenáva administratívne akcie, autentifikačné udalosti, zmeny 
 
 Implementácia žije v `src/lib/compliance/index.ts` (T-43 — "Kontrola súladu") a `src/lib/compliance/providerAudit.ts`. Zápisy auditu nikdy nevyhadzujú: pri akomkoľvek zlyhaní sa hovor ticho prehltne, takže protokolovanie auditu nemôže prerušiť hlavný tok požiadaviek.
 
-## Čo sa zaznamenáva
+## Čo sa zaznamená
 
-### Administratívne auditné udalosti (`audit_log`)
+### Udalosti administratívneho auditu (`audit_log`)
 
-Každé volanie funkcie `logAuditEvent({ action, actor, target, details, ... })` vytvorí
-jeden riadok. Reťazce akcií sa riadia vzorom `domain.verb` (alebo
-`domain.verb.outcome`). Potvrdené typy akcií v strome kódu zahŕňajú:
+Každé volanie do `logAuditEvent({ action, actor, target, details, ... })` vytvorí jeden riadok. Reťazce akcií sledujú vzor `domain.verb` (alebo `domain.verb.outcome`). Medzi potvrdené typy akcií v strome patria:
 
-| Akcia                                | Zdroj                                    |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Akcia                                | Zdroj                                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Každá položka zachytáva `action`, `actor` (predvolená hodnota je `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` a `timestamp`. Citlivé kľúče (`apiKey`, `accessToken`,
-`refreshToken`, `password`, všetko zodpovedajúce `*token`/`*secret`/`*apikey`,
-atď.) sa pred zápisom riadka rekurzívne nahradia hodnotou `"[redacted]"`.
+Každý záznam zachytáva `action`, `actor` (predvolené je `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` a `timestamp`. Citlivé klávesy (`apiKey`, `accessToken`, `refreshToken`, `password`, čokoľvek zodpovedajúce `*token`/`*secret`/`*apikey`, atď.) sa pred zápisom riadku rekurzívne upravia na `"[redacted]"`.
 
-Riadky `api_key.auth.touch` zaznamenávajú úspešné čítania metadát kľúčov API a
-čítania na účely zisťovania (GET/HEAD), ktoré sa nikdy nedostanú do denníka
-požiadaviek: ktorý kľúč, kedy a normalizovaná cesta; záznamy sa zlučujú a ich
-počet je obmedzený na 1 000 riadkov. Kľúče s `noLog` a environmentálny kľúč sa
-preskakujú. IP adresa a user-agent volajúceho sa pridajú iba vtedy, keď je
-zapnutý príznak funkcie `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (predvolene je
-vypnutý).
+Riadky `api_key.auth.touch` zaznamenávajú úspešné metadáta kľúča API a čítania zisťovania (GET/HEAD), ktoré sa nikdy nedostanú do protokolu požiadaviek: ktorý kľúč, kedy a normalizovaná cesta sa spojili a obmedzili na 1 000 riadkov. Klávesy so `noLog` a kľúčom prostredia sa preskočia. Adresa IP volajúceho a používateľský agent sa pridajú iba vtedy, keď je príznak funkcie `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` zapnutý (štandardne vypnutý).
 
-### Volania nástrojov MCP (`mcp_tool_audit`)
+### volania nástroja MCP (`mcp_tool_audit`)
 
-Každé vyvolanie nástroja MCP zapíše riadok prostredníctvom
-`open-sse/mcp-server/audit.ts`. Schéma (zo súboru
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Každé vyvolanie nástroja MCP zapíše riadok cez `open-sse/mcp-server/audit.ts`. Schéma (od `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Stĺpec           | Poznámky                            |
-| ---------------- | ----------------------------------- |
-| `id`             | automatický prírastok               |
-| `tool_name`      | identifikátor nástroja MCP          |
-| `input_hash`     | sha256 vstupu (údaje sa neukladajú) |
-| `output_summary` | krátke, skrátené zhrnutie           |
-| `duration_ms`    | uplynutý čas                        |
-| `api_key_id`     | volajúci (môže byť null)            |
-| `success`        | `1` / `0`                           |
-| `error_code`     | koncový kód chyby pri zlyhaní       |
-| `created_at`     | časová pečiatka ISO                 |
+| Stĺpec           | Poznámky                                                 |
+| ---------------- | -------------------------------------------------------- |
+| `id`             | autoinkrementácia                                        |
+| `tool_name`      | identifikátor nástroja MCP                               |
+| `input_hash`     | sha256 vstupu (nie je uložené žiadne užitočné zaťaženie) |
+| `output_summary` | krátke, skrátené zhrnutie                                |
+| `duration_ms`    | nástenný čas                                             |
+| `api_key_id`     | volajúci (s možnosťou nulovania)                         |
+| `success`        | `1` / `0`                                                |
+| `error_code`     | kód chyby terminálu pri zlyhaní                          |
+| `created_at`     | časová pečiatka ISO                                      |
 
-### Denníky požiadaviek / používania
+### Protokoly požiadaviek / používania
 
-Ide o prevádzkovú telemetriu (nie striktne administratívny audit), ale využívajú
-rovnaký proces uchovávania:
+Toto sú prevádzkové telemetrie (nie striktne správcovský audit), ale zdieľajú rovnaký kanál uchovávania údajov:
 
-- `usage_history` — súhrn používania pre jednotlivé požiadavky
-- `call_logs` — úplný denník jednotlivých požiadaviek (podlieha limitu počtu riadkov, pozri nižšie)
-- `proxy_logs` — denník prenosu cez proxy (podlieha limitu počtu riadkov)
-- `request_detail_logs` — starší podrobný denník požiadaviek (ak existuje, stále sa odstraňuje)
+- `usage_history` — zhrnutie použitia na žiadosť
+- `call_logs` — úplný denník žiadostí (v závislosti od obmedzenia riadkov, pozri nižšie)
+- denník návštevnosti servera proxy `proxy_logs` — (s výhradou obmedzenia riadkov)
+- `request_detail_logs` — starší podrobný protokol žiadostí (ak je k dispozícii, stále je orezaný)
 
 ## Schéma úložiska
 
@@ -104,16 +90,18 @@ potreby pridávajú pomocou `ALTER TABLE`.
 
 ## Uchovávanie a čistenie
 
-Dodržiavajú sa dve samostatné retenčné okná:
+Ovládacie prvky prostredia pre uchovávanie denníka a limity riadkov sú:
 
-| Env var                     | Predvolené | Platí pre                                                         |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | Trim pre `call_logs`                                              |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | Trim pre `proxy_logs`                                             |
+| Env var                     | Predvolené | Platí pre                                        |
+| --------------------------- | ---------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | Trim pre `call_logs`                             |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | Trim pre `proxy_logs`                            |
 
-`cleanupExpiredLogs()` spustí povolenie na uchovanie. Naplánuje sa po spustení servera zo `src/instrumentation-node.ts` bez čakania, takže spustenie nečaká na zhrnutie a odstránenie veľkého nevybaveného protokolu `usage_history` platnosť vypršala. Priechod beží na pozadí jeden UTC deň na príkaz a prináša medzi dňami (každý deň zhrnutie a vymazanie sa stále vykonáva synchrónne na SQLite) a naplánovaný prechod uchovávania sa serializuje za ním namiesto toho, aby sa prekrýval. Každé spustenie zaznamená udalosť auditu `compliance.cleanup` s počtom vymazaní podľa tabuľky a prechod histórie používania zaznamená jeden riadok priebehu za vymazaný deň. Orezávanie protokolu proxy je dávkové (`BATCH_SIZE = 5000`), aby sa predišlo dlhému zablokovaniu zápisu. Riadky `call_logs` s vypršanou platnosťou a riadky nad limitom `call_logs` sa vymažú po 500 naraz. Priechod po každej z týchto dávok prechádza do slučky udalostí, takže požiadavky sa obsluhujú medzi nimi.
+Spustenie aj plánované vyčistenie histórie používania používajú `retention.usageHistory`, rozšírené podľa potreby tak, aby pokrývali aktívne okná s limitom používania. Ak povolenie pri spustení nedokáže prečítať toto pravidlo, preskočí vymazanie histórie používania.
+
+`cleanupExpiredLogs()` spustí povolenie na uchovanie. Naplánuje sa po spustení servera zo `src/instrumentation-node.ts` bez čakania, takže spustenie nečaká na zhrnutie a odstránenie veľkého nevybaveného protokolu `usage_history` platnosť vypršala. Priechod beží na pozadí jeden UTC deň na príkaz a prináša medzi dňami (každý deň zhrnutie a vymazanie sa stále vykonáva synchrónne na SQLite) a naplánovaný prechod uchovávania sa serializuje za ním namiesto toho, aby sa prekrýval. Každé spustenie zaznamená udalosť auditu `compliance.cleanup` s počtom vymazaní podľa tabuľky a prechod histórie používania zaznamená jeden riadok priebehu za vymazaný deň. Orezávanie protokolu proxy je dávkové (`BATCH_SIZE = 5000`), aby sa predišlo dlhým zámkom zápisu. Riadky `call_logs` s uplynutou platnosťou a riadky nad limitom `call_logs` sa vymažú po 500 naraz. Priechod po každej z týchto dávok prechádza do slučky udalostí, takže požiadavky sa obsluhujú medzi nimi.
 
 Manuálne čistenie histórie požiadaviek je oddelené od uchovávania. Stránka Protokoly požiadaviek volá `POST /api/settings/purge-request-history`, čím sa odstránia artefakty `call_logs`, staršie `request_detail_logs` a lokálne požiadavky pod `${DATA_DIR}/call_logs/`.
 
@@ -149,28 +137,24 @@ Táto hlavička áno** nie** zakázať extrakciu pamäte alebo sémantickú vyro
 
 ## REST API
 
-| Koncový bod                 | Metóda | Popis                                         | Autorizácia |
-| --------------------------- | ------ | --------------------------------------------- | ----------- |
-| `/api/compliance/audit-log` | `GET`  | Stránkované záznamy auditu správcu s filtrami | management  |
-| `/api/mcp/audit`            | `GET`  | Stránkované záznamy auditu nástrojov MCP      | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET`  | Agregované štatistiky auditu MCP              | (open-sse)  |
+| Koncový bod                 | Metóda | Popis                                         | Auth       |
+| --------------------------- | ------ | --------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`  | Stránkované položky auditu správcu s filtrami | manažment  |
+| `/api/mcp/audit`            | `GET`  | Stránkované položky auditu nástroja MCP       | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Súhrnné štatistiky auditu MCP                 | (open-sse) |
 
-V súčasnosti sa neposkytuje žiadny koncový bod na export do CSV — exportujte údaje z ovládacieho panela alebo sa priamo dopytujte
-databázy SQLite.
+Dnes sa nedodáva žiadny koncový bod exportu CSV export — z ovládacieho panela ani sa priamo nedotýkajte databázy SQLite.
 
-### Dopytovanie `/api/compliance/audit-log`
+### Dopytujem sa `/api/compliance/audit-log`
 
-Podporované parametre dopytu (všetky sú voliteľné, všetky používajú porovnávanie `LIKE %value%`
-pre textové filtre):
+Podporované parametre dopytu (všetky voliteľné, všetky používajú zhodu `LIKE %value%` pre textové filtre):
 
-- `action`, `actor`, `target`, `resourceType` (alebo `resource_type`),
-  `status`, `requestId` (alebo `request_id`)
-- `from` / `since`, `to` / `until` — časové pečiatky ISO
-- `limit` (predvolene `50`, min. `1`, max. `500`)
-- `offset` (predvolene `0`, max. `10_000`)
+- `action`, `actor`, `target`, `resourceType` (alebo `resource_type`), `status`, `requestId` (alebo `request_id`)
+- časové pečiatky `from` / `since`, `to` / `until` — ISO alebo samotný dátum (`YYYY-MM-DD`). Samotný dátum začína o polnoci UTC v `from` / `since` a zahŕňa celý deň v UTC, v `to` / `until`
+- `limit` (predvolené `50`, min `1`, max `500`)
+- `offset` (predvolené `0`, max `10_000`)
 
-Odpoveďou je pole JSON. Metadáta stránkovania sa vracajú v hlavičkách:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Odpoveďou je pole JSON. Metadáta stránkovania sa vrátia v hlavičkách: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

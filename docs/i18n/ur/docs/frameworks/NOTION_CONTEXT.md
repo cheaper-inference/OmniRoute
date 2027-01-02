@@ -33,35 +33,27 @@ OmniRoute ایک **Notion** ورک اسپیس سے بطور **سیاقی ماخ�
 
 ## سیٹ اپ
 
-Notion ٹوکن کے لیے **کوئی انوائرمنٹ ویری ایبل نہیں ہے** — اسے
-`src/lib/db/notion.ts` کے ذریعے SQLite کی `key_value` ٹیبل (نیم اسپیس `notion`، کلید `integration_token`) میں
-محفوظ کیا جاتا ہے۔ اسے Endpoint ڈیش بورڈ کے **Context Sources** ٹیب
-(`ObsidianSourceCard` کے ہم سطح `NotionSourceCard`) سے، یا ترتیبات REST API کے ذریعے کنفیگر کریں۔
+ہے** کوئی ماحولیاتی متغیر نہیں ہے** Notion ٹوکن — کے لیے یہ `src/lib/db/notion.ts` کے ذریعے SQLite `key_value` ٹیبل (namespace `notion`، key `integration_token`) میں محفوظ کیا جاتا ہے۔ سے اسے ترتیب دیں۔** سیاق و سباق کے ذرائع** اینڈ پوائنٹ ڈیش بورڈ کا ٹیب (`ObsidianSourceCard` کا بہن بھائی `NotionSourceCard`)، یا ترتیبات کے ذریعے REST API۔
 
 > [!NOTE]
-> یہ ٹوکن ایک **Notion اندرونی انٹیگریشن ٹوکن** ہے۔ ایک انٹیگریشن
-> <https://www.notion.com/my-integrations> پر بنائیں، پھر وہ صفحات/ڈیٹابیسز، جن تک آپ
-> OmniRoute کو رسائی دینا چاہتے ہیں، اس انٹیگریشن کے ساتھ شیئر کریں (Notion کا اجازتوں کا ماڈل شیئرنگ پر مبنی ہے،
-> پورے ورک اسپیس پر نہیں)۔
+> ٹوکن ہے a**Notion اندرونی انضمام ٹوکن** . <https://www.notion.com/my-integrations> پر ایک انضمام بنائیں، پھر اس pages/databases اشتراک کریں جس تک آپ OmniRoute تک رسائی حاصل کرنا چاہتے ہیں اس انضمام کے ساتھ (Notion کا اجازت ماڈل شیئر پر مبنی ہے، ورک اسپیس پر نہیں)۔
 
-### REST کے ذریعے کنفیگر کریں
+### REST کے ذریعے ترتیب دیں۔
 
 ```bash
-# انٹیگریشن ٹوکن محفوظ اور توثیق کریں (POST ایک آزمائشی تلاش جاری کر کے توثیق کرتا ہے)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# کنکشن کی حالت چیک کریں
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# منقطع کریں (محفوظ شدہ ٹوکن صاف کر دیتا ہے)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-تینوں طریقوں کے لیے ڈیش بورڈ کی تصدیق (`isAuthenticated`) درکار ہے۔ `POST` پر،
-OmniRoute ٹوکن محفوظ کرتا ہے اور فوراً 1 نتیجے والی آزمائشی تلاش چلاتا ہے؛ اگر Notion
-ایک خرابی آبجیکٹ واپس کرے تو ٹوکن صاف کر دیا جاتا ہے اور کال `400` کے ساتھ ناکام ہو جاتی ہے۔
+تینوں طریقوں کے لیے ڈیش بورڈ کی توثیق کی ضرورت ہوتی ہے (`isAuthenticated`)۔ `POST` پر، OmniRoute سب سے پہلے نئے ٹوکن کے ساتھ 1-نتیجہ ٹیسٹ کی تلاش چلاتا ہے۔ اگر Notion اس سے انکار کرتا ہے، یا پہنچ نہیں سکتا، تو کال `400` کے ساتھ ناکام ہوجاتی ہے اور پہلے سے محفوظ کردہ ٹوکن اپنی جگہ پر رہتا ہے۔ ایک درست ٹوکن پھر محفوظ کردہ کی جگہ لے لیتا ہے۔ اگر اسے ذخیرہ نہیں کیا جا سکتا ہے، کال `500` کے ساتھ ناکام ہو جاتی ہے۔
 
 ## MCP ٹولز (6)
 

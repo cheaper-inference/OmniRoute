@@ -10,13 +10,12 @@ OmniRoute gửi một nhóm lệnh `setup-*` cấu hình CLI mã hóa (Codex, Cl
 
 Danh mục và các lệnh tự động hóa bao gồm các bộ công cụ khác nhau:
 
-| Bề mặt                         | Đếm                   | Nó có nghĩa là gì                                                                                                                               |
-| ------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Danh mục công cụ               | 39                    | Các công cụ và tác nhân mã hóa được ghi lại, bao gồm tích hợp thủ công và IDE                                                                   |
-| `omniroute setup-omp`          | Ôi Pi của tôi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, khóa thông qua env-var NAME) + tùy chọn `modelRoles` hợp nhất thành `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Cả hai |
-| `omniroute run <target>`       | 8                     | Khởi chạy bộ điều hợp cung cấp điểm cuối, thông tin xác thực và mô hình của mục tiêu                                                            |
-| `omniroute configure <target>` | 12                    | Công thức cấu hình tương tác được hỗ trợ bởi các lệnh `setup-*`                                                                                 |
-| lệnh `setup-*`                 | 16                    | Các lệnh thiết lập đã đăng ký, bao gồm thiết lập trình soạn thảo guided/manual                                                                  |
+| Bề mặt                         | Đếm | Nó có nghĩa là gì                                                                    |
+| ------------------------------ | --- | ------------------------------------------------------------------------------------ |
+| Danh mục công cụ               | 39  | Các công cụ và tác nhân mã hóa được ghi lại, bao gồm tích hợp thủ công và IDE        |
+| `omniroute run <target>`       | 8   | Khởi chạy bộ điều hợp cung cấp điểm cuối, thông tin xác thực và mô hình của mục tiêu |
+| `omniroute configure <target>` | 12  | Công thức cấu hình tương tác được hỗ trợ bởi các lệnh `setup-*`                      |
+| lệnh `setup-*`                 | 16  | Các lệnh thiết lập đã đăng ký, bao gồm thiết lập trình soạn thảo guided/manual       |
 
 Số lượng phản ánh [bảng kê khai công cụ](../../config/cli-tools-manifest.json) và [sổ đăng ký lệnh](../../bin/cli/commands/registry.mjs) vào ngày 17 tháng 11 năm 2026. Mục nhập danh mục không ngụ ý bộ điều hợp khởi chạy. Xem [danh mục công cụ CLI](../reference/CLI-TOOLS.md) để biết toàn bộ kho công cụ.
 
@@ -38,7 +37,7 @@ Bộ chọn nhà cung cấp từ chối các tiền tố, tên hoặc tên nhà 
 
 Để biết cách thiết lập cơ sở viết tay một lần của hai tiện ích tích hợp phong phú nhất, hãy xem phần tìm hiểu sâu về từng công cụ:
 
-- [Cấu hình mã Claude](./CLAUDE-CODE-CONFIGURATION.md)
+- [cấu hình Claude Code](./CLAUDE-CODE-CONFIGURATION.md)
 - [cấu hình Codex CLI](./CODEX-CLI-CONFIGURATION.md)
 - [Chế độ từ xa](./REMOTE-MODE.md) — điều khiển OmniRoute từ xa (VPS / Tailnet) từ máy tính xách tay của bạn
 - [VS Mã Copilot Trò chuyện](./VSCODE-COPILOT.md) — phần mở rộng OmniCopilot ; nó cũng có thể chạy các lệnh `setup-*` này cho bạn từ bên trong trình soạn thảo
@@ -52,14 +51,14 @@ Mọi mệnh lệnh đều tôn vinh** bối cảnh hoạt động** (được �
 | Yêu cầu                    | Dụng cụ                             | Nó viết gì                                                                                                                                                        | Cờ chính                                                                                                                                   | Địa phương và từ xa |
 | -------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | `omniroute setup-codex`    | OpenAI Codex CLI                    | `~/.codex/<name>.config.toml` — một cấu hình cho mỗi mô hình văn bản tương thích (`codex --profile <name>`)                                                       | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Cả hai              |
-| `omniroute setup-claude`   | Claude                              | `~/.claude/profiles/<name>/settings.json` — một hồ sơ cho mỗi mô hình phù hợp (`CLAUDE_CONFIG_DIR`)                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Cả hai              |
+| `omniroute setup-claude`   | Claude Code                         | `~/.claude/profiles/<name>/settings.json` — một hồ sơ cho mỗi mô hình phù hợp (`CLAUDE_CONFIG_DIR`)                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Cả hai              |
 | `omniroute setup-opencode` | OpenCode (tương thích với openai)   | nhà cung cấp `~/.config/opencode/opencode.json` — `omniroute` với mọi mô hình danh mục (`opencode -m omniroute/<model>`)                                          | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | Cả hai              |
 | `omniroute setup-cline`    | Cline                               | `~/.cline/data/{globalState,secrets}.json` ( chế độ CLI ) + in VS Cài đặt tiện ích mở rộng mã                                                                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | Cả hai              |
 | `omniroute setup-kilo`     | Mã Kilo                             | `~/.local/share/kilo/auth.json` (CLI) + hợp nhất `kilocode.*` vào VS Mã `settings.json` nếu có                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | Cả hai              |
 | `omniroute setup-continue` | Tiếp tục / `cn` CLI                 | mô hình `~/.continue/config.yaml` — `provider: openai`, khóa qua `${{ secrets.OMNIROUTE_API_KEY }}`                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Cả hai              |
 | `omniroute setup-cursor`   | Cursor                              | Không có gì — in các bước trong ứng dụng (cấu hình Cursor mờ SQLite)                                                                                              | `--remote` `--api-key` `--only` `--port`                                                                                                   | Cả hai              |
 | `omniroute setup-roo`      | Mã Roo                              | `~/.omniroute/roo-settings.json` (tài liệu nhập khẩu) + đặt `roo-cline.autoImportSettingsPath` nếu Mã VS `settings.json` tồn tại                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | Cả hai              |
-| `omniroute setup-crush`    | Người mình thích                    | `~/.config/crush/crush.json` — nhà cung cấp `openai-compat`, khóa qua `$OMNIROUTE_API_KEY`                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Cả hai              |
+| `omniroute setup-crush`    | Crush                               | `~/.config/crush/crush.json` — nhà cung cấp `openai-compat`, khóa qua `$OMNIROUTE_API_KEY`                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Cả hai              |
 | `omniroute setup-zed`      | Zed                                 | `~/.config/zed/settings.json` — nhà cung cấp `openai_compatible.omniroute` (kiểu máy có khả năng sử dụng công cụ ≤ 25), khóa qua `$OMNIROUTE_API_KEY`             | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Cả hai              |
 | `omniroute setup-goose`    | Ngỗng                               | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + in công thức env                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Cả hai              |
 | `omniroute setup-aider`    | Người trợ giúp                      | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + công thức env                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Cả hai              |
@@ -67,8 +66,9 @@ Mọi mệnh lệnh đều tôn vinh** bối cảnh hoạt động** (được �
 | `omniroute setup-gemini`   | Gemini CLI (bản địa Gemini API)     | lựa chọn và mô hình xác thực `~/.gemini/settings.json` — ; Khóa `~/.gemini/.env` —, root máy chủ và môi trường Gemini                                             | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Cả hai              |
 | `omniroute setup-5dive`    | 5dive (đội đại lý)                  | Không có gì dưới `$HOME` — viết 5dive** hồ sơ xác thực** (`/var/lib/5dive/auth-profiles/<name>/`) qua `5dive agent auth set`; chỉ root, chạy trên máy chủ hạm đội | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Cả hai              |
 | `omniroute setup-whycodes` | WhyCodes                            | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); đường dẫn là `$WHYCODES_HOME/config.toml` hoặc `~/.whycodes/config.toml`                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Cả hai              |
+| `omniroute setup-omp`      | Ôi Pi của tôi (`omp`)               | `~/.omp/agent/models.yml` (`providers.omniroute`, khóa thông qua env-var NAME) + tùy chọn `modelRoles` hợp nhất thành `~/.omp/agent/config.yml`                   | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | Cả hai              |
 | `omniroute run <target>`   | Khởi chạy thời gian chạy (chung)    | Không có gì — sinh ra `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` với env và args phù hợp; Qwen và Gemini sử dụng nhà cách ly tạm thời | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Cả hai              |
-| `omniroute launch`         | Claude                              | Không có gì — sinh ra `claude` khi tiêm `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                               | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Cả hai              |
+| `omniroute launch`         | Claude Code                         | Không có gì — sinh ra `claude` khi tiêm `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                               | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Cả hai              |
 | `omniroute launch <tool>`  | Bất kỳ công cụ có thể khởi chạy nào | Không có gì trong cấu hình của riêng bạn: cấu hình mỗi lần khởi chạy trong thư mục tạm thời riêng tư, mã thông báo phiên                                          | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Cả hai              |
 | `omniroute launch-codex`   | OpenAI Codex CLI                    | Không có gì — sinh ra `codex` với nhà cung cấp `omniroute` được chèn qua cờ `-c`                                                                                  | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | Cả hai              |
 
@@ -78,7 +78,7 @@ Ghi chú về cờ (được xác minh trong nguồn lệnh):
 - `--only <patterns>` — chuỗi con được phân tách bằng dấu phẩy; chỉ giữ lại mô hình IDs phù hợp (ví dụ `--only glm,kimi`). Có sẵn trên `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
 - `--dry-run` — in chính xác những gì sẽ được viết mà không cần chạm vào hệ thống tập tin. Có sẵn trên mọi lệnh `setup-*`** ngoại trừ** `setup-cursor` (không bao giờ ghi tệp).
 - `--model <id>` — được yêu cầu (hoặc được chọn tương tác) cho các công cụ không có tính năng tự động phát hiện mô hình: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Những công cụ đó cũng chấp nhận `--yes` cho các lần chạy không tương tác (sau đó yêu cầu `--model`). `setup-opencode` lấy `--model` để đặt mô hình cấp cao nhất mặc định. `setup-omp` có tính năng tự động phát hiện mô hình, do đó không cần gắn cờ: `--model` ghim vai trò `default` và `--role <name>=<id[:thinking]>` (có thể lặp lại hoặc `--roles-all`) hợp nhất các ghim theo vai trò vào `modelRoles`; giá trị `@alias` được trích dẫn trong YAML bằng văn bản.
-- `--model <id>` trên `omniroute run` tuân theo hệ thống dây cho mỗi mục tiêu của tệp kê khai (`bin/cli/cli-manifest.mjs`):** người giúp việc** nhận được `--model openai/<id>` và** mã mở** Và** ồ** nhận `--model omniroute/<id>` (tiền tố chỉ được thêm khi id chưa mang nó);** qwen** Và** song tử** nhận id nguyên văn;** Claude** lấy nó thông qua `ANTHROPIC_MODEL`,** ngỗng** thông qua `GOOSE_MODEL`,** tại sao mã** qua `-P omniroute -m <id>` và** mật mã** thông qua `-c model_providers.omniroute.*` args.**Qwen là mục tiêu chạy duy nhất yêu cầu `--model`** — `omniroute run qwen` không có nó sẽ thoát `2` với một lỗi rõ ràng.
+- `--model <id>` trên `omniroute run` tuân theo hệ thống dây cho mỗi mục tiêu của tệp kê khai (`bin/cli/cli-manifest.mjs`):** người giúp việc** nhận được `--model openai/<id>` và** mã mở** Và** ồ** nhận `--model omniroute/<id>` (tiền tố chỉ được thêm khi id chưa mang nó);** qwen** Và** song tử** nhận id nguyên văn;** Claude** lấy nó qua `ANTHROPIC_MODEL`,** ngỗng** thông qua `GOOSE_MODEL`,** tại sao mã** qua `-P omniroute -m <id>` và** mật mã** thông qua `-c model_providers.omniroute.*` args.**Qwen là mục tiêu chạy duy nhất yêu cầu `--model`** — `omniroute run qwen` không có nó sẽ thoát `2` với một lỗi rõ ràng.
 - `--port <port>` — cổng OmniRoute cục bộ ( `20128` mặc định, bị bỏ qua khi `--remote` được đặt). Có mặt trên tất cả `setup-*` và cả hai launcher.
 - mã thoát `omniroute run` : mã thoát riêng của CLI con được truyền bá nguyên văn; `2` = đối số không hợp lệ (mục tiêu không được hỗ trợ, thiếu `--model` bắt buộc, bảo vệ vùng chứa); `127` = nhị phân đích không có trong `PATH`; `130`/`143`/`129` khi quá trình phóng kết thúc bởi `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = lỗi khởi chạy thời gian chạy khác.
 - Hai trình khởi chạy (`launch`, `launch-codex`) chấp nhận `--profile <name>` để chọn cấu hình được viết bởi `setup-claude` / `setup-codex`, cộng với các đối số chuyển tiếp cho nhị phân `claude` / `codex` cơ bản.
@@ -95,11 +95,11 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` hiện ủy quyền cho các công thức đã được thử nghiệm cho `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` và `omp`. Các mục nhập danh mục chỉ dành cho IDE, MITM và chỉ hướng dẫn vẫn duy trì các luồng `setup-*`/thủ công rõ ràng và không được trình bày dưới dạng mục tiêu có thể khởi chạy.
+`configure` hiện ủy quyền cho các công thức đã được thử nghiệm cho `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` và `omp`. Các mục nhập danh mục chỉ dành cho IDE, MITM và chỉ dành cho hướng dẫn vẫn là các luồng `setup-*` /manual rõ ràng và không được trình bày dưới dạng mục tiêu có thể khởi chạy.
 
 > `setup-opencode` là** tương thích openai nhẹ** tích hợp OpenCode. Ngoài ra còn có một plugin tích hợp — `omniroute setup opencode` — phong phú hơn để cài đặt `@omniroute/opencode-plugin`. Chúng là những lệnh khác nhau; bảng trên tài liệu `setup-opencode`.
 >
-> Plugin có hai gói, một gói cho mỗi OpenCode chính, vì hai trình tải yêu cầu các điểm vào khác nhau: `@omniroute/opencode-plugin` cho OpenCode v1 và `@omniroute/opencode-plugin-v2` cho OpenCode v2. Gói v2 là gói mới (`0.1.0`) và tuân theo hợp đồng máy chủ vẫn đang chuyển động, do đó, nó đọc các hạt hình dạng OpenCode vào bản nháp danh mục thay vì giả định một. Cài đặt nó bằng cách thêm mục nhập `plugins` vào `opencode.json`; `omniroute setup opencode` vẫn cài đặt gói v1. Các tùy chọn và thứ tự tra cứu thông tin xác thực có trong gói README.
+> Plugin có hai gói, một gói cho mỗi OpenCode chính, vì hai trình tải yêu cầu các điểm vào khác nhau: `@omniroute/opencode-plugin` cho OpenCode v1 và `@omniroute/opencode-plugin-v2` cho OpenCode v2. Gói v2 là gói mới (`0.1.0`) và tuân theo hợp đồng máy chủ vẫn đang hoạt động, do đó, nó đọc các hạt hình dạng OpenCode vào bản nháp danh mục thay vì giả định một. Cài đặt nó bằng cách thêm mục nhập `plugins` vào `opencode.json`; `omniroute setup opencode` vẫn cài đặt gói v1. Các tùy chọn và thứ tự tra cứu thông tin xác thực có trong gói README.
 
 ---
 
@@ -107,12 +107,12 @@ omniroute configure omp          # per-role model picker, then delegates to setu
 
 OpenCode 2.x (được chọn trên 2.4.5) đọc khối `compatibility` tùy chọn trên mỗi kiểu máy. Nó cho OpenCode biết những điểm kỳ quặc của API đằng sau mô hình đó. `setup-opencode` không viết gì cả. Khối chỉ tồn tại trong bản đồ 2.x `providers`. Mục nhập `provider` mà `setup-opencode` ghi không có trường `compatibility` trên các mô hình của nó, vì vậy hãy thêm nhà cung cấp thứ hai dưới một id mới, chẳng hạn như `omniroute-compat`.
 
-| Cài đặt                               | Đặt nó cho                                                                | OmniRoute làm gì với nó                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reasoningField: "reasoning_content"` | Các mô hình tư duy cần lý luận được gửi lại, chẳng hạn như DeepSeek, Kimi | OpenCode gửi trường lý luận trên mọi tin nhắn trợ lý trước đó. Điều này cũng bật `requireReasoning`, OpenCode đã bật cho id mô hình DeepSeek. OmniRoute giữ `reasoning_content` trong các lượt gọi công cụ sớm hơn cho các nhà cung cấp cần nó.                                                                                                                           |
-| `supportsPromptCacheKey: true`        | Các mô hình có thượng nguồn chấp nhận `prompt_cache_key`                  | OpenCode sau đó gửi `prompt_cache_key` ổn định. OmniRoute giữ một khóa mà khách hàng đã gửi thay vì tự tạo, sử dụng nó làm khóa đồng dạng khi một tổ hợp đặt hàng mục tiêu cho các lần truy cập bộ nhớ đệm và giữ nó trong nội dung định dạng OpenAI. Nó đánh rơi chìa khóa cho NVIDIA NIM. Không đặt nó khi luồng ngược dòng từ chối các trường nội dung không xác định. |
+| Cài đặt                               | Đặt nó cho                                                                | OmniRoute làm gì với nó                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | Các mô hình tư duy cần lý luận được gửi lại, chẳng hạn như DeepSeek, Kimi | OpenCode gửi trường lý luận trên mọi tin nhắn trợ lý trước đó. Điều này cũng bật `requireReasoning`, OpenCode đã bật cho id mô hình DeepSeek. OmniRoute giữ `reasoning_content` trong các lượt gọi công cụ sớm hơn cho các nhà cung cấp cần nó.                                                                                                                      |
+| `supportsPromptCacheKey: true`        | Các mô hình có thượng nguồn chấp nhận `prompt_cache_key`                  | OpenCode sau đó gửi `prompt_cache_key` ổn định. OmniRoute giữ một khóa mà khách hàng đã gửi thay vì tự tạo, sử dụng nó làm khóa đồng cảm khi một tổ hợp đặt hàng mục tiêu cho các lần truy cập bộ đệm và giữ nó trong nội dung định dạng OpenAI. Nó đánh rơi chìa khóa cho NVIDIA NIM. Không đặt nó khi luồng ngược dòng từ chối các trường nội dung không xác định. |
 
-`cacheFormat` không có hiệu lực đối với các mô hình Claude do OmniRoute cung cấp ở chế độ mặc định. OmniRoute đặt các điểm dừng bộ đệm của riêng nó cho các yêu cầu Claude và loại bỏ các điểm đánh dấu `cache_control` mà OpenCode thêm vào, vì nó chỉ giữ các điểm đánh dấu máy khách cho Mã Claude (và cho các điểm đánh dấu rõ ràng trên các mục tiêu DigitalOcean ). Cài đặt `Always Preserve Client Cache` thay đổi đối với các nhà cung cấp chấp nhận điểm đánh dấu định dạng OpenAI.
+`cacheFormat` không có hiệu lực đối với các mô hình Claude do OmniRoute cung cấp ở chế độ mặc định. OmniRoute đặt các điểm dừng bộ đệm của riêng nó cho các yêu cầu Claude và loại bỏ các điểm đánh dấu `cache_control` mà OpenCode thêm vào, bởi vì trên các mục tiêu có định dạng Claude, nó chỉ giữ các điểm đánh dấu máy khách cho Claude Code (và cho các điểm đánh dấu rõ ràng trên các mục tiêu DigitalOcean ). Các mục tiêu chấp nhận điểm đánh dấu định dạng OpenAI, chẳng hạn như mô hình Bedrock và OpenRouter `anthropic/*`, sẽ giữ lại điểm đánh dấu của mọi khách hàng.
 
 ```json
 {
@@ -138,6 +138,16 @@ OpenCode 2.x (được chọn trên 2.4.5) đọc khối `compatibility` tùy ch
 ```
 
 Sử dụng id mô hình từ `/v1/models`. Chọn một với `opencode -m omniroute-compat/<model id>`. Xem [Reasoning Replay Cache](../routing/REASONING_REPLAY.md) để biết cách OmniRoute khôi phục lý do khiến máy khách bị rớt.
+
+---
+
+## OpenCode 2.x: mô hình Gemini và nhà cung cấp `google`
+
+OmniRoute phục vụ Gemini tạo API theo `/v1beta/models/<model>:generateContent` và `:streamGenerateContent`. Nó không có lộ trình `/v1beta/interactions` : một yêu cầu ở đó trả lời `404` bằng mã `unknown_route`.
+
+Trong OpenCode 2.x, nhà cung cấp `google` có thể sử dụng một trong hai APIs này. OpenCode chọn một từ danh mục mô hình của nó và `baseURL` mà bạn đặt không thay đổi lựa chọn đó. Đối với mô hình được đánh dấu danh mục cho Tương tác API, nhà cung cấp `google` với `settings.baseURL` được đặt thành OmniRoute gọi tuyến đường bị thiếu và không thành công với `404`.
+
+Để sử dụng mô hình như vậy, không đặt `baseURL` của nhà cung cấp `google`. Thay vào đó, hãy thêm một nhà cung cấp tương thích với OpenAI, có hình dạng giống như `omniroute-compat` trong phần trên: gói `@opencode/ai/providers/openai-compatible` và `baseURL` `http://localhost:20128/v1`. Sử dụng id mô hình từ `/v1/models` và chọn nó bằng `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` đã viết một nhà cung cấp tương thích với OpenAI nên không gặp phải vấn đề này.
 
 ---
 
@@ -196,34 +206,32 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ## Sử dụng từ xa
 
-Trỏ bất kỳ lệnh thiết lập nào đến một OmniRoute từ xa bằng `--remote` + `--api-key`.
-Danh mục được tải từ máy chủ từ xa; cấu hình được ghi trên máy cục bộ của bạn.
+Trỏ bất kỳ lệnh thiết lập nào vào OmniRoute từ xa bằng `--remote` + `--api-key`. Danh mục được lấy từ xa; cấu hình được ghi trên máy cục bộ của bạn.
 
 ```bash
-# OpenCode kết nối đến VPS từ xa, chỉ giữ lại các model glm/kimi
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+# OpenCode against a remote VPS, keep only glm/kimi models
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
-opencode -m omniroute/glm/glm-5.2 "..."   # trước tiên hãy export OMNIROUTE_API_KEY
+opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
-# Các profile Codex từ danh mục từ xa
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Codex profiles from a remote catalog
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Khởi chạy CLI trực tiếp với máy chủ từ xa
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Launch a CLI straight against the remote
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-Thay vì truyền `--remote`/`--api-key` mỗi lần, hãy đăng nhập một lần và để
-**ngữ cảnh đang hoạt động** tự động cung cấp chúng:
+Thay vì chuyển `--remote`/`--api-key` mỗi lần, hãy đăng nhập một lần và để** bối cảnh hoạt động** tự động cung cấp cho họ:
 
 ```bash
-omniroute connect 192.168.0.15        # tạo token có phạm vi và lưu ngữ cảnh
-omniroute setup-codex                 # ← giờ đây sử dụng danh mục từ xa
-omniroute setup-opencode              # ← tương tự
-omniroute launch                      # ← Claude Code kết nối đến máy chủ từ xa
+omniroute connect 192.168.0.15        # mints a scoped token, stores the context
+omniroute setup-codex                 # ← now uses the remote catalog
+omniroute setup-opencode              # ← same
+omniroute launch                      # ← Claude Code against the remote
 ```
 
-Xem [Chế độ từ xa](./REMOTE-MODE.md) để biết về ngữ cảnh, phạm vi và quản lý token.
+Xem [Chế độ từ xa](./REMOTE-MODE.md) để biết bối cảnh, phạm vi và quản lý mã thông báo.
 
 ---
 
@@ -372,14 +380,14 @@ OpenCode loại bỏ một `/` ở cuối URL cơ sở và nối thêm `/message
 Khi bạn cập nhật bằng `omniroute update` (sau khi xác nhận hoặc với `--apply`), OmniRoute sẽ chạy cài đặt với `--include=optional` được tích hợp sẵn:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Đây là** không** cờ bạn chuyển tới `omniroute update` — nó luôn được trình cập nhật áp dụng. Nó đảm bảo `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, ngăn xếp LLMLingua SLM ) tồn tại trong bản cập nhật ngay cả khi cấu hình npm của bạn được đặt `omit=optional`, điều này sẽ âm thầm loại bỏ trình điều khiển SQLite gốc và liên kết khóa hệ điều hành. Để xem trước lệnh chính xác mà không cần áp dụng:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Các cờ `omniroute update` khác (đã được xác minh trong nguồn): `--check` (thoát 1 nếu đã lỗi thời), `--apply` (cài đặt mà không cần nhắc), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (xem bên dưới).
@@ -388,7 +396,7 @@ Các cờ `omniroute update` khác (đã được xác minh trong nguồn): `--c
 
 `omniroute update --rollback-on-failure` (tắt theo mặc định) sẽ cài đặt phiên bản mới chính xác và, nếu nó không được chứng minh là hoạt động tốt, hãy đặt lại phiên bản trước đó và dữ liệu của nó. Nút cập nhật trang tổng quan cũng thực hiện tương tự khi cờ tính năng `MANAGED_UPDATE_ROLLBACK_ENABLED` được bật (xem [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Khi tùy chọn hoặc cờ tắt, `omniroute update` và bảng điều khiển sẽ hoạt động chính xác như trước.
 
-**Được hỗ trợ:** cài đặt npm toàn cầu trên Linux, chạy dưới dạng dịch vụ do CLI quản lý (`omniroute serve --daemon`, tệp pid trong `DATA_DIR/server/`).** Không được hỗ trợ** (bản cập nhật giữ nguyên tiến trình của ngày hôm nay, kèm theo thông báo cho biết lý do): Docker, Electron, Windows, cài đặt từ nguồn, trình giám sát tiền cảnh (`omniroute serve` không có `--daemon`) và các dịch vụ chạy bởi systemd hoặc pm2. Máy chủ được hỗ trợ bị từ chối trước khi có bất kỳ thay đổi nào khi một bản cập nhật được quản lý khác đang chạy hoặc khi đĩa không thể giữ ảnh chụp nhanh.
+**Được hỗ trợ:** một npm install toàn cầu trên Linux, chạy dưới dạng dịch vụ do CLI quản lý (`omniroute serve --daemon`, tệp pid trong `DATA_DIR/server/`).** Không được hỗ trợ** (bản cập nhật giữ nguyên tiến trình của ngày hôm nay, kèm theo thông báo cho biết lý do): Docker, Electron, Windows, cài đặt từ nguồn, trình giám sát tiền cảnh (`omniroute serve` không có `--daemon`) và các dịch vụ chạy bởi systemd hoặc pm2. Máy chủ được hỗ trợ bị từ chối trước khi có bất kỳ thay đổi nào khi một bản cập nhật được quản lý khác đang chạy hoặc khi đĩa không thể giữ ảnh chụp nhanh.
 
 Nó làm gì, theo thứ tự:
 

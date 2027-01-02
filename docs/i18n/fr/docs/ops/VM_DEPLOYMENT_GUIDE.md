@@ -25,18 +25,18 @@ Guide complet pour installer et configurer OmniRoute sur une machine virtuelle (
 
 ---
 
-## 1. Configurer la VM
+## 1. Configurez le VM
 
-### 1.1 Créer l’instance
+### 1.1 Créer l'instance
 
-Chez votre fournisseur de VPS préféré :
+Sur votre fournisseur VPS préféré :
 
 - Choisissez Ubuntu 24.04 LTS
-- Sélectionnez l’offre minimale (1 vCPU / 1 Go de RAM)
-- Définissez un mot de passe root robuste ou configurez une clé SSH
-- Notez l’**adresse IP publique** (par exemple, `203.0.113.10`)
+- Sélectionnez le forfait minimum (1 vCPU / 1 GB RAM)
+- Définissez un mot de passe root fort ou configurez la clé SSH
+- Notez le** public IP** (par exemple, `203.0.113.10`)
 
-### 1.2 Se connecter via SSH
+### 1.2 Connectez-vous via SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Installer Docker
 
 ```bash
-# Installer les dépendances
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Ajouter le dépôt Docker officiel
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (redirection)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Conseil** : Pour une sécurité maximale, limitez les ports 80 et 443 aux adresses IP de Cloudflare uniquement. Consultez la section [Sécurité avancée](#advanced-security).
+> **Conseil** : Pour une sécurité maximale, limitez les ports 80 et 443 à Cloudflare IPs uniquement. La section [Sécurité avancée](#6-advanced-security) configure les adresses proxy de confiance dans nginx, mais ne restreint pas l'accès à ces ports. Appliquez cette restriction de pare-feu séparément.
 
 ---
 

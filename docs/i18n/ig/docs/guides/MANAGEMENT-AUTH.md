@@ -26,31 +26,34 @@ Nke metụtara: [Ụdị dịpụrụ adịpụ](./REMOTE-MODE.md) (otu esi emep
 
 ## Oke matrices
 
-Oke njikwa igodo API na oke akara nnweta bụ okwu dị iche iche.
-Oke ngwaọrụ MCP bụ okwu nke atọ, a na-eji `scopeMatches` enyocha ya kama
-iiji otu n'ime ọrụ ndị dị na tebụl dị n'okpuru. N'akụkụ ibe ya:
-[Oghere aha oke atọ](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Oghere njikwa igodo API na oghere-token bụ okwu dị iche iche. Oghere ngwa MCP bụ okwu nke atọ, ejiri `scopeMatches` nyochaa kama ịrụ ọrụ ọ bụla na tebụl dị n'okpuru. Akụkụ n'akụkụ: [Oghere aha atọ](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Oke Akara Nnweta (`oma_live_…`)
+### Nweta akara ngosi (`oma_live_…`)
 
-| Oke     | Ọrụ ndị a na-ahụkarị                                                     |
-| ------- | ------------------------------------------------------------------------ |
-| `read`  | Ndepụta/ọnọdụ GETs nke akara ahụ kwere ka ọ hụ                           |
-| `write` | Mgbanwe (ịmepụta/ịgbanwe/ihichapụ) n'okpuru onye nchịkwa                 |
-| `admin` | CLI dịpụrụ adịpụ zuru oke / jikọọ akara (ndabara mmalite paswọọdụ ebe a) |
+| Oke     | Ọrụ a na-ahụkarị                                              |
+| ------- | ------------------------------------------------------------- |
+| `read`  | List/status GETs nke a na-ahapụ akara ngosi ahụ               |
+| `write` | Mgbanwe (create/update/delete) n'okpuru admin                 |
+| `admin` | CLI / njikọ njikọ zuru oke (paswọọdụ bootstrap ndabara ebe a) |
 
-Akara nwere `read` enweghị ike ịkpọ ụzọ `write`. Ụdị ozi oge ọrụ:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Ihe akara nwere `read` enweghị ike ịkpọ ụzọ `write`. Ụdị ozi oge agba ọsọ: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Mgbanwe ndị a chọrọ `admin` (`src/server/authz/accessScopes.ts` nwere ndepụta zuru ezu):
+
+- njikọ ndị na-eweta (`/api/providers`) na ọnụ ahịa ndị na-eweta omenala (`/api/provider-nodes`);
+- igodo API (`/api/keys`);
+- nhazi CLI edere na onye na-elekọta ihe nkesa (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` na `backups`);
+- adreesị ọhụrụ maka proxy ma ọ bụ ebe mbupụ log na-edobe nzere echekwara ya. Site na `write`, ziga nzere ọzọ n'otu arịrịọ ahụ. Relay na-edobe akara ya mgbe niile, yabụ adreesị ọhụrụ maka ya chọrọ `admin`.
 
 ### Oke njikwa igodo API
 
-| Oke       | Pụtara                                                                 |
-| --------- | ---------------------------------------------------------------------- |
-| (ọ dịghị) | Nkwubi okwu naanị. Ụzọ njikwa na-eweghachi 403.                        |
-| `manage`  | API njikwa (otu ọnụ ụzọ dị ka alaka igodo API `requireManagementAuth`) |
-| `admin`   | Na-ezukwa `hasManageScope` (a na-ewere ya dị ka onye nwere ike ijikwa) |
+| Oke        | Pụtara                                                                   |
+| ---------- | ------------------------------------------------------------------------ |
+| (o nweghị) | Ntụnye naanị. Ụzọ nchịkwa laghachi 403.                                  |
+| `manage`   | API njikwa (otu ọnụ ụzọ dị ka ngalaba igodo `requireManagementAuth` API) |
+| `admin`    | Na-ejukwa `hasManageScope` (a na-emeso ya dị ka njikwa-ike)              |
 
-Kwado `manage` na igodo dị na API Keys / API Manager UI. Ejikwala igodo onye ahịa nkata maka akpaaka ọzọ ma ọ bụrụ na ị nyere oke ahụ n'ebumnobi.
+Kwado `manage` na igodo dị na igodo API / API Manager UI. Ejighachila igodo ndị ahịa nkata maka akpaaka ọ gwụla ma ị kpachaara anya nye ohere ahụ.
 
 ---
 
@@ -124,17 +127,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Mmejọ na-eme ugbu a (ewepụtala ihe nzuzo)
+## Njehie oge ọsọ ugbu a (anaghị ekwughachi ihe nzuzo)
 
-| Ọnọdụ                                          | Ọnọdụ a na-ahụkarị | Ozi (edoziwo)                                                                |
-| :--------------------------------------------- | :----------------- | :--------------------------------------------------------------------------- |
-| Enweghị asambodo                               | 401                | `Achọrọ nkwenye`                                                             |
-| `oma_live_…` ezighi ezi/oge agafeela           | 401                | `Akara nnweta ezighi ezi ma ọ bụ oge agafeela`                               |
-| Igodo API ziri ezi na-enweghị `manage`/`admin` | 403                | `Igodo API enweghị ikike 'manage'. Mee ka ọ rụọ ọrụ na dashboard Igodo API.` |
-| Igodo API nkịtị ezighi ezi na ụzọ njikwa       | 403                | `Akara njikwa ezighi ezi`                                                    |
-| Ikike Akara Nnweta dị ala nke ukwuu            | 403                | `Ikike akara nnweta '<have>' ezughị ezu; achọrọ '<need>'.`                   |
+| Ọnọdụ                                          | Ụdị ọkwa | Ozi (edobere)                                                        |
+| ---------------------------------------------- | -------- | -------------------------------------------------------------------- |
+| Enweghị nzere                                  | 401      | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                   | 401      | `Invalid or expired access token`                                    |
+| Igodo API bara uru na-enweghị `manage`/`admin` | 403      | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Igodo API nkịtị na-ezighi ezi n'ụzọ njikwa     | 403      | `Invalid management token`                                           |
+| Nweta Token dị oke ala                         | 403      | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-"Akara njikwa ezighi ezi" pụtara na anabataghị onye na-ebu ya dị ka asambodo njikwa. Ọ naghị agwa gị ezinụlọ ị ga-emepụta. Jiri tebụl dị n'elu: igodo nkwubi okwu chọrọ ikike `manage`; CLI dịpụrụ adịpụ chọrọ `oma_live_…`; dashboard ahụ na-eji kuki nnọkọ.
+"Token njikwa na-ezighi ezi" pụtara na onye bu ya bụ** ọ bụghị** nabatara dị ka nzere njikwa. Ọ na-eme** ọ bụghị** gwa gị ezinụlọ nke ị ga-akụ. Jiri okpokoro dị n'elu: igodo ntinye chọrọ oghere `manage` ; ime CLI chọrọ `oma_live_…`; dashboard na-eji kuki nnọkọ.
 
 ---
 

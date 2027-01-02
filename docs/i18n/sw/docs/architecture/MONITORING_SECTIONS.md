@@ -30,13 +30,12 @@ Ufuatiliaji       ← IMEPANGWA UPYA (Kikundi B, mpango wa 16)
 
 Kiambishi awali cha njia: `/dashboard/costs/`
 
-| Kipengee            | URL                                  | Maelezo                                                            |
-| ------------------- | ------------------------------------ | ------------------------------------------------------------------ |
-| Muhtasari           | `/dashboard/costs`                   | Dashibodi ya gharama iliyojumlishwa (imehamishwa kutoka Analytics) |
-| Kuweka bei          | `/dashboard/costs/pricing`           | Jedwali la bei kwa kila mfano                                      |
-| Bajeti              | `/dashboard/costs/budget`            | Vizingiti vya bajeti + arifa                                       |
-| Kushiriki kwa Kiasi | `/dashboard/costs/quota-share`       | Kiasi Shiriki mabwawa + matumizi                                   |
-| Usanidi wa Mpango   | `/dashboard/costs/quota-share/plans` | Mpango wa kila mtoaji unabatilisha                                 |
+| Kipengee            | URL                            | Maelezo                                                            |
+| ------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| Muhtasari           | `/dashboard/costs`             | Dashibodi ya gharama iliyojumlishwa (imehamishwa kutoka Analytics) |
+| Kuweka bei          | `/dashboard/costs/pricing`     | Jedwali la bei kwa kila mfano                                      |
+| Bajeti              | `/dashboard/costs/budget`      | Vizingiti vya bajeti + arifa                                       |
+| Kushiriki kwa Kiasi | `/dashboard/costs/quota-share` | Sehemu ya Kushiriki mabwawa, mipaka ya mpango na matumizi          |
 
 **Mantiki** : Bei, Bajeti na Ugavi wa Kiasi hapo awali ulikuwa chini ya `Monitoring > Costs Parameters`. Kuzihamisha hadi sehemu maalum ya kiwango cha juu kunazifanya ziweze kutambulika bila kuabiri kupitia zana za uangalizi.
 

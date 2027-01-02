@@ -113,8 +113,8 @@ IDE-დან იმპორტირებული ძველი სეს�
 მხოლოდ წვდომის ტოკენის იმპორტიც მუშაობს, მაგრამ განახლების ტოკენის გარეშე მისი ვადა ამოიწურება —
 ხელახლა შემოიტანეთ, როცა ჩატი ავთენტიფიკაციის შეცდომებს დააბრუნებს.
 
-## დაკავშირებული მასალები
+## დაკავშირებული
 
-- Zed-ის Docker სახელმძღვანელო: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex-ის Cursor-ით შესვლის ცნობარი (გარე):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ხელმძღვანელობა: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor შესვლის მითითება (გარე):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

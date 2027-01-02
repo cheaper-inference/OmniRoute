@@ -14,22 +14,23 @@ Almindelige problemer og løsninger til OmniRoute.
 
 ## Hurtig reference
 
-**Ny til OmniRoute?** Start her — dette løser 90 % af problemerne:
+**Ny hos OmniRoute?** Start her — disse løser 90% af problemerne:
 
-| Jeg ser dette                  | Hvad det betyder                          | Hvad du skal gøre                                                                                     |
-| ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| "Kan ikke oprette forbindelse" | OmniRoute kører ikke                      | Kør `omniroute` eller `docker restart omniroute`                                                      |
-| "Ugyldig API-nøgle"            | Din nøgle er forkert eller udløbet        | Kopiér nøglen igen fra udbyderens websted                                                             |
-| "Hastighedsgrænse overskredet" | Du sender for mange anmodninger           | Vent 1 minut, eller brug `model: "auto"` til automatisk fallback                                      |
-| "Kvote overskredet"            | Du har opbrugt din gratis/betalte kvote   | Tilslut flere udbydere, eller brug gratis udbydere (Kiro, Pollinations)                               |
-| "Langsomme svar"               | Udbyderen har travlt eller er langt væk   | Brug `model: "auto/fast"`, eller tilslut en hurtigere udbyder (Groq, Cerebras)                        |
-| "Forkert udbyder anvendt"      | `auto` valgte en anden udbyder            | Det er normalt! `auto` vælger den bedste. Gennemtving en bestemt udbyder med `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"              | Udbyderen er nede                         | Vent og prøv igen, eller brug `model: "auto"` til at skifte udbyder                                   |
-| "401 Unauthorized"             | Dine legitimationsoplysninger er forkerte | Kontrollér din API-nøgle, eller godkend igen med OAuth                                                |
-| "omniroute genkendes ikke"     | Windows PATH mangler globale node-moduler | Føj dit globale npm-præfiks til Windows PATH. Find det med `npm config get prefix`.                   |
-| "429 Too Many Requests"        | Hastighedsbegrænset                       | Vent 1 minut, eller tilslut flere udbydere                                                            |
+| Jeg ser det her                | Hvad det betyder                          | Hvad skal man gøre                                                                               |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| "Kan ikke oprette forbindelse" | OmniRoute kører ikke                      | Kør `omniroute` eller `docker restart omniroute`                                                 |
+| "Ugyldig API nøgle"            | Din nøgle er forkert eller udløbet        | Kopier nøglen igen fra udbyderens websted                                                        |
+| "Satsgrænse overskredet"       | Du sender for mange anmodninger           | Vent 1 minut, eller brug `model: "auto"` til automatisk fallback                                 |
+| "Kvoten overskredet"           | Du har brugt din free/paid kvote          | Forbind flere udbydere, eller brug gratis udbydere (Kiro, Pollinations)                          |
+| "Langsomme svar"               | Udbyderen er optaget eller langt væk      | Brug `model: "auto/fast"` eller tilslut en hurtigere udbyder (Groq, Cerebras)                    |
+| "Forkert udbyder brugt"        | `auto` valgte en anden udbyder            | Det er normalt! `auto` vælger den bedste. Tving en specifik udbyder med `model: "openai/gpt-4o"` |
+| "502 Bad Gateway"              | Udbyderen er nede                         | Vent og prøv igen, eller brug `model: "auto"` til at skifte udbyder                              |
+| "401 Uautoriseret"             | Dine legitimationsoplysninger er forkerte | Tjek din API nøgle eller genautentificer med OAuth                                               |
+| "omniroute er ikke genkendt"   | Windows PATH mangler npms globale mappe   | Tilføj den mappe til PATH. Se [trinene](#windows-omniroute-is-not-recognized).                   |
+| Glemt dashboard-adgangskoden   | Adgangskoden kan ikke læses tilbage       | Indstil en ny fra terminalen. Se [trinene](#forgot-the-dashboard-password).                      |
+| "429 for mange anmodninger"    | Sats begrænset                            | Vent 1 minut, eller tilslut flere udbydere                                                       |
 
-**Sidder du stadig fast?** Se den [detaljerede fejlfinding](#detailed-troubleshooting) nedenfor, eller spørg på [Discord](https://discord.gg/U47eFqAXCn).
+**Stadig fast?** Se den [detaljerede fejlfinding](#detailed-troubleshooting) nedenfor, eller spørg på [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ For at hæve grænsen skal du gemme en højere værdi ved `/dashboard/settings/a
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Advarsler ved npm install (ERESOLVE / peer / deprecated)
+## npm install advarsler (ERESOLVE / peer / forældet)
 
-Når du kører `npm install -g omniroute`, kan du få vist en lang række advarsler såsom `npm warn ERESOLVE`, meddelelser om peer-afhængigheder og `deprecated`-meddelelser. **Disse er forventelige og harmløse.** Installationen er gennemført, hvis du ser `added <N> packages` i outputtet.
+Når du installerer OmniRoute med npm, kan du se en mur af advarsler som `npm warn ERESOLVE`, meddelelser om peer-afhængighed og `deprecated` meddelelser.** Disse er forventede og harmløse.** Din installation lykkedes, hvis du ser `added <N> packages` i outputtet.
 
-Brug OmniRoutes understøttede installationsform for at undertrykke advarslerne om løsning af peer-afhængigheder:
+For at undertrykke advarslerne om opløsning af peer-afhængighed skal du tilføje `--legacy-peer-deps` til installationskommandoen:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` undertrykker kun `ERESOLVE` og meddelelser om peer-afhængigheder. Meddelelser om udfasning forbliver synlige, fordi de kommer fra transitive tredjepartspakker. De betyder ikke, at installationen mislykkedes.
+`--legacy-peer-deps` undertrykker kun `ERESOLVE` og peer-afhængighedsmeddelelser. Meddelelser om udfasning forbliver synlige, fordi de kommer fra transitive tredjepartspakker; de indikerer ikke, at installationen mislykkedes.
 
-Advarslerne skyldes forældede intervaller for peer-afhængigheder i tredjepartspakker, som OmniRoute ikke kontrollerer:
+Advarslerne kommer fra forældede peer-afhængighedsintervaller i tredjepartspakker, OmniRoute ikke kontrollerer:
 
-1. **`marked-terminal` kræver `marked >=1 <16`, men `marked@18` blev fundet** — fungerer fint i praksis; upstream-intervallet for peer-afhængigheden er blot forældet.
-2. **`deprecated prebuild-install@7.1.3`** — et transitivt hjælpeværktøj til hentning af native binære filer. Det bruges ikke
-   til at installere den fastlåste `wreq-js`-transportbinding og betyder ikke, at opsætningen af transporten for
-   web-cookie-udbyderen mislykkedes.
+1. **`marked-terminal` vil have `marked >=1 <16`, fundet `marked@18`** — fungerer fint i praksis; opstrøms peer-området er bare forældet.
+2. **`deprecated prebuild-install@7.1.3`** — en transitiv native-binær hentehjælper. Det bruges ikke til at installere den fastgjorte `wreq-js` transportbinding og indikerer ikke, at opsætningen af web-cookie-udbyderens transport mislykkedes.
 
-**Ingen handling nødvendig** — advarslerne kan ikke undertrykkes fuldstændigt uden at forke upstream-pakkerne.
+**Ingen handling nødvendig** — advarslerne kan ikke dæmpes fuldstændigt uden at forgrene upstream-pakker.
 
 ---
 
@@ -144,27 +143,97 @@ Kassen blokerer som standard livscykluskroge. `setup:dev` forbereder de gennemg�
 
 ---
 
+## Windows: `omniroute` genkendes ikke
+
+Installationen er afsluttet, men Windows ser ikke i mappen, hvor npm sætter globale kommandoer.
+
+1. Vis denne mappe:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Det er normalt `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Åbn menuen Start og søg efter** Rediger miljøvariabler for din konto** . Vælg `Path` →** Redigere** →** Ny** , indsæt mappen og bekræft.
+3. Åbn en ny terminal. Terminaler, der allerede var åbne, beholder den gamle `PATH`. Hvis du bruger VS Code terminalen, skal du lukke VS Code helt og åbne den igen.
+4. Tjek det:
+
+   ```bash
+   omniroute --version
+   ```
+
+Hvis det stadig ikke findes, skal du køre `npm list -g omniroute`. En tom liste betyder, at installationen ikke blev afsluttet, så kør [installationskommandoen](#npm-install-scripts-blocked-warning-global-install) igen.
+
+### PowerShell siger "kørende scripts er deaktiveret på dette system"
+
+npm og `omniroute` starter gennem script-filer i PowerShell, og Windows PowerShell blokerer script-filer som standard. Kør de samme kommandoer i kommandoprompt i stedet: Åbn menuen Start, skriv `cmd` og tryk på Enter. Du behøver ikke at ændre sikkerhedspolitikken.
+
+---
+
+## Glemt Dashboard-adgangskoden
+
+OmniRoute gemmer kun en hash af adgangskoden i sin database, så du kan ikke læse den gamle. Du kan indstille en ny med mindst 8 tegn. Dine udbydere, API nøgler og adgangsnøgler forbliver, som de er. Efter nulstillingen beder dashboardet om login og accepterer den nye adgangskode, selvom login var slået fra eller kun tilladte adgangsnøgler.
+
+Hvis du stadig kender adgangskoden og kun ønsker at ændre den, så brug** Indstillinger** →** Sikkerhed** i instrumentbrættet.
+
+Kør kommandoen for din installation, og skriv den nye adgangskode to gange. Et par sekunder senere kan du logge ind med det. Du behøver normalt ikke at genstarte OmniRoute, selvom kommandoen foreslår det. Hvis login-siden siger "For mange mislykkede forsøg", skal du vente 15 minutter eller genstarte OmniRoute og derefter logge ind. Hvis den afviser den nye adgangskode, se [Den nye adgangskode virker ikke](#the-new-password-does-not-work).
+
+### npm eller kilde
+
+Kør dette på computeren, hvor OmniRoute er installeret:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Mens beholderen kører, skal du køre dette på den computer, der er vært for den. Erstat `omniroute` hvis din beholder har et andet navn:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Billedet indeholder denne kommando fra v3.8.57 og frem. Hvis du ser `Cannot find module`, er dit billede ældre: opdater det, og kør derefter kommandoen igen.
+
+### Desktop app
+
+Appen installerer ikke `omniroute`-kommandoen, så npx downloader den. Du skal bruge en [understøttet Node.js version](#nodejs-compatibility) på den samme computer, og den første download kan tage flere minutter. Kør dette i en terminal og svar `y` hvis npx beder om at installere pakken:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Database ikke fundet"
+
+Kommandoen ser i samme datamappe som serveren og desktop-appen, og meddelelsen viser hvilken. Hvis du starter OmniRoute med en brugerdefineret `DATA_DIR`, skal du indstille den samme `DATA_DIR` i terminalen, før du kører kommandoen. I desktop-appen er** Glemt adgangskode?** siden viser den mappe, den bruger.
+
+### Den nye adgangskode virker ikke
+
+- Hvis dit dashboard kun accepterer OIDC-login, ændrer en ny adgangskode ikke det. Log ind med OIDC.
+- Hvis OmniRoute-startloggen viser `Driver: sql.js`, stop OmniRoute, kør kommandoen igen og start derefter OmniRoute. Med denne driver holder den kørende server databasen i hukommelsen og kan skrive den gamle adgangskode tilbage.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web og Playwright Chromium
 
-Hvis en Gemini Web-anmodning returnerer `503` med en meddelelse om, at Playwright Chromium
-ikke er installeret, er npm-pakken til stede, men browserens binære fil mangler.
-Playwright holder bevidst browserdownloads adskilt fra installationen af npm-pakken,
-så dette svar er forventet, indtil browseren er installeret.
+For `gemini-web` og `gweb` kortlægger OmniRoute en effektiv ræsonnementindsats af `xhigh` eller `max` til `high` efter at have anvendt tankebudgettet og nyttelastreglerne. Hvis disse indstillinger sænker eller fjerner indsatsen, har det valg stadig forrang. Andre ikke-understøttede kontroller kan stadig producere `400 unsupported_control_for_provider`.
 
-Ved en global npm-installation skal Chromium installeres fra OmniRoute-pakkens
-mappe, så browsercachen tilhører den samme Playwright-installation:
+Som standard aktiverer denne indsats Extended Thinking. For at vælge tænkeniveauet Lav, Mellem eller Høj i stedet skal du indstille `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` og genstarte OmniRoute. Niveauet kan komme fra ræsonnementindsatsen, et tænkebudget eller et `-low`, `-medium` eller `-high` suffiks på model-id'et. Hvis kontoen ikke tilbyder niveauet, eller OmniRoute ikke kan bekræfte det på Gemini siden, returnerer anmodningen `400`. Niveaumenuen er ikke blevet kontrolleret mod en live-konto endnu, så slå indstillingen fra igen, hvis dine anmodninger begynder at mislykkes.
+
+Hvis en Gemini Web anmodning returnerer `503` med en meddelelse om, at Playwright Chromium ikke er installeret, er npm-pakken til stede, men browserens binære fil mangler. Playwright holder bevidst browserdownloads adskilt fra npm-pakkeinstallation, så dette svar forventes, indtil browseren er installeret.
+
+For en global npm-installation skal du installere Chromium fra OmniRoute-pakkens bibliotek, så browsercachen hører til den samme Playwright installation:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Genstart OmniRoute efter installationen, og prøv derefter Gemini Web-anmodningen igen. Hvis du
-kører OmniRoute fra et Docker-image, skal du bruge `-web`-imaget (eller `runner-web`-
-buildmålet), som indeholder Chromium og dets afhængigheder; basisimaget gør
-ikke.
+Genstart OmniRoute efter installationen, og prøv derefter Gemini Web anmodningen igen. Hvis du kører OmniRoute fra et Docker billede, skal du bruge `-web` billedet (eller `runner-web`-byggemålet), som samler Chromium og dets afhængigheder; det gør basisbilledet ikke.
 
 ---
 
@@ -194,7 +263,7 @@ ikke.
 
 **Dette er en falsk positiv. Intet er inficeret, og der kræves ingen handling.**
 
-Avast og AVG kører en heuristik, der markerer plain-text/Markdown -filer, der indeholder mange HTTP-anmodnings-lignende links. OmniRoute's `README.md` sendes inde i npm-pakken (den er opført i `package.json` → `files`), så den lander på `node_modules/omniroute/README.md` på en global installation —, og den indeholder ~ 15 `http://localhost:20128/...` eksempler ( MCP HTTP/SSE endepunkterne, A2A `.well-known` URL og `curl` -snippets). Denne linktæthed er nok til at udløse heuristikken.
+Avast og AVG kører en heuristik, der markerer plain-text/Markdown-filer, der indeholder mange HTTP-anmodnings-lignende links. OmniRoute's `README.md` sendes inde i npm-pakken (den er opført i `package.json` → `files`), så den lander på `node_modules/omniroute/README.md` på en global installation —, og den indeholder ~ 15 `http://localhost:20128/...` eksempler ( MCP HTTP/SSE endepunkterne, A2A `.well-known` URL og `curl`-snippets). Denne linktæthed er nok til at udløse heuristikken.
 
 Hvis dette først startede for nylig: filen ændrede sig ikke. README voksede sin endepunktstabel (MCP HTTP + SSE + A2A blev tilføjet) og flere `curl` eksempler, som skubbede den forbi tærsklen.
 
@@ -216,19 +285,22 @@ De filer, den markerer, er lagerdele af erklærede open source-afhængigheder, d
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` og `workerProcessEntry.js` — [Playwright](https://playwright.dev), browser-automatiseringsbiblioteket, der bruges til login fra udbydere i appen og browserstøttet chat.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — den fastgjorte `wreq-js` native binding, der bruges til browser-fingeraftryks- HTTP på web-cookie-udbydere (`<arch>` er `x64` eller `arm64`).
 
-**Hvorfor det brænder:** Windows installationsprogrammet er** endnu ikke kodesigneret** , så et usigneret NSIS installatør har nul omdømme og adfærdsmæssige heuristika kører med maksimal aggression. Kombineret med en bundtet native DLL og hundredvis af `.js` -filer skrevet under `%LOCALAPPDATA%\Programs\OmniRoute` (inklusive hash-suffiksede pakkemapper fra Next.js standalone build), er det nok til at udløse heuristikken. Kodesignering er planlagt; indtil den lander, kan nye udgivelser gentage dette.
+**Hvorfor det fyrer:** Windows installationsprogrammet er** endnu ikke kodesigneret** , så et usigneret NSIS installatør har nul omdømme, og adfærdsmæssige heuristika kører med maksimal aggression. Kombineret med en bundtet native DLL og hundredvis af `.js`-filer skrevet under `%LOCALAPPDATA%\Programs\OmniRoute` (inklusive hash-suffiksede pakkemapper fra Next.js standalone build), er det nok til at udløse heuristikken. Kodesignering er planlagt; indtil den lander, kan nye udgivelser gentage dette.
 
 **Hvad skal man gøre:**
 
 1. **Bekræft din download først** (udelukker en manipuleret fil). Hver udgivelse udgiver `latest.yml`, hvis `sha512` felt (base64) dækker `OmniRoute.Setup.<version>.exe` installationsprogrammet. I PowerShell, fra mappen, der indeholder installationsprogrammet:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Outputtet skal matche `latest.yml` → `sha512`. Hvis den ikke gør det, skal du slette filen og kun downloade den igen fra [GitHub -udgivelsessiden](https://github.com/cheaper-inference/OmniRoute/releases).
+
+   Outputtet skal matche `latest.yml` → `sha512`. Hvis den ikke gør det, skal du slette filen og kun downloade den igen fra [GitHub-udgivelsessiden](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Gendan + exclude** — gendan de tilbagerullede elementer fra karantæne og tilføj en ekskludering for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), og geninstaller derefter.
-3. **Rapporter den falske positive** — <https://opentip.kaspersky.com/>. Brugerindsendte FP -rapporter fremskynder virkelig tilladelseslisten.
+3. **Rapporter den falske positive** — <https://opentip.kaspersky.com/>. Brugerindsendte FP-rapporter fremskynder virkelig tilladelseslisten.
 
 ---
 
@@ -243,18 +315,20 @@ De filer, den markerer, er lagerdele af erklærede open source-afhængigheder, d
 **Symptomer:**
 
 - Login-siden viser en tom skærm eller en serverfejl
-- Konsol viser `Error: Module did not self-register` eller lignende native bindingsfejl
+- Konsolen viser `Error: Module did not self-register` eller lignende native bindingsfejl
 - Loginsiden viser en** orange advarselsbanner** med din Node-version, hvis kørselstiden er uden for den understøttede sikre politik
 
 **Lave:**
 
-1. Installer en understøttet Node.js LTS -udgivelse (anbefalet: Node.js 24.x):
+1. Installer en understøttet Node.js LTS-udgivelse (anbefalet: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Bekræft din version: `node --version` skal vise `v24.0.0` eller nyere på 24.x LTS linjen
-3. Geninstaller OmniRoute: `npm install -g omniroute`
+3. Geninstaller OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Genstart: `omniroute`
 
 > **Understøttede sikre versioner:** `>=22.22.2 <23` eller `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) og Node.js 26 er fuldt understøttet.
@@ -394,36 +468,38 @@ i [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Docker-problemer
+## Docker problemer
 
-### Docker IPv6/nulstilling af forbindelse
+### Docker IPv6 / Forbindelsesnulstilling
 
 <a name="docker-ipv6"></a>
 
-**Symptomer:** `curl http://localhost:20128/v1/models` returnerer `curl: (56) Recv failure: Connection reset by peer`. Dashboardet og slutpunkter uden godkendelse virker, men godkendte slutpunkter fejler — det ligner et godkendelsesproblem, men er det ikke.
+**Symptomer:** `curl http://localhost:20128/v1/models` returnerer `curl: (56) Recv failure: Connection reset by peer`. Dashboard og ikke-godkendte endepunkter fungerer, men godkendte endepunkter fejler — det ligner et godkendelsesproblem, men er det ikke.
 
-**Årsag:** `docker run -p 20128:20128` eksponerer på både `0.0.0.0` (IPv4) og `::` (IPv6), men processen inde i containeren lytter kun på IPv4. På værter, hvor `localhost` først fortolkes som `::1`, lander forbindelsen på den eksponerede IPv6-port uden en bagvedliggende lytter → forbindelsen nulstilles.
+**Årsag:** `docker run -p 20128:20128` udgiver på både `0.0.0.0` (IPv4) og `::` (IPv6), men processen inde i containeren lytter kun på IPv4. På værter, hvor `localhost` løses til `::1` først, lander forbindelsen på den publicerede IPv6 port uden en lytter bagved. → forbindelsen nulstilles.
 
-**Løsning:**
+**Lave:**
 
-1. **Hurtig diagnosticering:** Kør `curl -4 http://localhost:20128/v1/models`. Hvis det virker med `-4`, men fejler uden, har du en uoverensstemmelse i IPv6-bindingen.
-2. **Permanent løsning:** Bind eksplicit til IPv4 ved at bruge `-p 127.0.0.1:20128:20128` i din `docker run`-kommando:
+1. **Hurtig diagnosticering:** Kør `curl -4 http://localhost:20128/v1/models`. Hvis det virker med `-4`, men fejler uden, har du en IPv6 bindingsmismatch.
+2. **Permanent rettelse:** Bind til IPv4 eksplicit ved at bruge `-p 127.0.0.1:20128:20128` i din `docker run` kommando:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Dette gennemtvinger IPv4-bindingen og undgår samtidig at eksponere proxyen på alle værtens netværksgrænseflader.
+
+   Dette tvinger IPv4 bindingen og undgår også at udsætte proxyen på alle værtsgrænseflader.
 
 ---
 
-### CLI-værktøjet vises som ikke installeret
+### CLI-værktøjet viser ikke installeret
 
-1. Kontrollér runtime-felterne: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Til portabel tilstand: Brug image-målet `runner-cli` (med medfølgende CLI'er)
-3. Til værtsmonteringstilstand: Angiv `CLI_EXTRA_PATHS`, og montér værtens binære mappe som skrivebeskyttet
-4. Hvis `installed=true` og `runnable=false`: Den binære fil blev fundet, men bestod ikke helbredskontrollen
+1. Tjek runtime-felter: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Til bærbar tilstand: brug billedmål `runner-cli` (bundtet CLIs)
+3. For værtsmonteringstilstand: Indstil `CLI_EXTRA_PATHS` og monter værtsbin-mappen som skrivebeskyttet
+4. Hvis `installed=true` og `runnable=false`: binær blev fundet, men sundhedstjekket mislykkedes
 
-### Hurtig validering af runtime
+### Hurtig runtime validering
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -502,16 +578,16 @@ Hvis en udbyder gentagne gange går i tilstanden OPEN:
 
 ## Problemer med lydtransskription
 
-### Fejlen "Unsupported model"
+### "Ikke-understøttet model" fejl
 
-- Brug et model-id, hvor det første segment er en udbyder, som du har legitimationsoplysninger til (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` alene kræver en separat Deepgram-nøgle.
-- Kontrollér, at udbyderen er tilsluttet under **Dashboard → Providers**
+- Brug et model-id, hvis første segment er en udbyder, du har legitimationsoplysninger til (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), eller en som en anden tilsluttet udbyder også angiver.
+- Bekræft, at udbyderen er tilsluttet** Dashboard → Udbydere**
 
-### Transskriptionen er tom eller mislykkes
+### Transskription returnerer tom eller mislykkes
 
-- Kontrollér de understøttede lydformater: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Kontrollér, at filstørrelsen er inden for udbyderens grænser (typisk < 25MB)
-- Kontrollér gyldigheden af udbyderens API-nøgle på udbyderkortet
+- Tjek understøttede lydformater: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Bekræft filstørrelsen er inden for udbyderens grænser (typisk < 25 MB)
+- Tjek udbyderens API nøglegyldighed på udbyderkortet
 
 ---
 
@@ -670,96 +746,96 @@ Du kan ignorere dette afsnit, hvis du ikke kører RAG- eller agentpipelines bag 
 
 ---
 
-## Kendte problemer i v3.8.0
+## v3.8.0 Kendte problemer
 
-Problemer, der er specifikke for v3.8.0-udgivelsen, samt deres aktuelle løsninger. Hvis en rettelse kommer i en senere patch, bliver posten opdateret eller fjernet.
+Problemer, der er specifikke for v3.8.0-udgivelsen og deres aktuelle løsninger. Hvis en rettelse lander i en senere patch, vil posten blive opdateret eller fjernet.
 
-### Godkendelsesfejl i Devin CLI
+### Devin CLI godkendelsesfejl
 
 **Symptomer:**
 
-- "Devin CLI blev ikke fundet" eller "godkendelse mislykkedes" ved aktivering af Devin-baserede værktøjer
-- CLI-kørselskontrollen rapporterer `installed=false`
+- "Devin CLI ikke fundet" eller "godkendelse mislykkedes", når Devin-støttede værktøjer påkaldes
+- CLI runtime check-rapporter `installed=false`
 
 **Årsager:**
 
-- `CLI_DEVIN_BIN` peger på en sti, der ikke findes
+- `CLI_DEVIN_BIN` peger på en sti, der ikke eksisterer
 - Devin CLI er ikke installeret på værten
 
-**Løsning:**
+**Lave:**
 
 1. Installer Devin CLI til din platform
-2. Angiv `CLI_DEVIN_BIN=/usr/local/bin/devin` (eller den faktiske sti) i `.env`
-3. Genstart OmniRoute, og test igen fra **Dashboard → CLI-værktøjer**
+2. Indstil `CLI_DEVIN_BIN=/usr/local/bin/devin` (eller den rigtige sti) i `.env`
+3. Genstart OmniRoute og test igen fra** Dashboard → CLI værktøjer**
 
 ### Modelafkøling sidder fast (manuel nulstilling)
 
 **Symptomer:**
 
-- En model forbliver angivet som under afkøling, selv efter at udløbstidspunktet er passeret
-- Anmodninger springer fortsat modellen over i kombinationsrouting, selvom tidsstemplet ligger i fortiden
+- En model forbliver opført i nedkøling, selv efter udløbstiden er udløbet
+- Anmodninger springer stadig modellen over i combo-routing på trods af, at tidsstemplet er i fortiden
 
 **Manuel nulstilling:**
 
-- **Dashboard:** **Indstillinger → Modelafkølinger** → klik på **Genaktivér** på det berørte kort
-- **API:** `DELETE /api/resilience/model-cooldowns` med administrationsgodkendelsesheadere
+- **Dashboard:**** Indstillinger → Model Cooldowns** → klik** Genaktiver** på det berørte kort
+- **API:** `DELETE /api/resilience/model-cooldowns` med administrationsgodkendelsesoverskrifter
 
-### Forbindelsen til Command Code-udbyderen mislykkes med 403
+### Kommandokodeudbyderforbindelse mislykkes med 403
 
 **Symptomer:**
 
-- 403 ved test af forbindelsen til Command Code-udbyderen
+- 403 ved test af kommandokodeudbyderforbindelsen
 - Udbyderkortet viser "uautoriseret" efter en ny tilføjelse
 
-**Årsag:** OAuth-flowet blev ikke fuldført (callback blev ikke modtaget, eller tokenet blev ikke gemt).
+**Årsag:** OAuth flowet blev ikke fuldført (tilbagekald ikke modtaget eller token vedblev ikke).
 
-**Løsning:**
+**Lave:**
 
-- Kør `omniroute providers` fra CLI'en for at udløse OAuth-flowet igen, eller
-- Kør OAuth igen fra **Dashboard → Udbydere → Command Code → Opret forbindelse igen**
+- Kør `omniroute providers` fra CLI for at genudløse OAuth flowet, eller
+- Kør OAuth igen fra** Dashboard →-udbydere → Kommandokode → Genopret forbindelse**
 
-### ModelScope returnerer aggressive 429-afkølinger
-
-**Symptomer:**
-
-- Meget korte eller øjeblikkelige afkølinger på ModelScope efter en lille bølge af anmodninger
-- Kombinationsrouting springer ModelScope over tidligere end forventet
-
-**Årsag:** ModelScope udsender udbyderspecifikke `Retry-After`-headere. v3.8.0 indeholder dedikeret håndtering af disse headere, så ældre versioner fejlfortolker dem som generiske antydninger om hastighedsbegrænsning.
-
-**Løsning:**
-
-- Sørg for, at du bruger v3.8.0 eller nyere
-- Kontrollér, at indstillingen `useUpstream429BreakerHints` er aktiveret under **Indstillinger → Robusthed**
-
-### OMNIROUTE_WS_BRIDGE_SECRET mangler i produktion
+### ModelScope returnerer aggressive 429 cooldowns
 
 **Symptomer:**
 
-- 401 på hver Codex/Responses WebSocket-broanmodning ved kørsel på en ekstern produktionsvært
-- WebSocket-broens handshake lukker umiddelbart efter oprettelse af forbindelse
+- Meget korte eller øjeblikkelige nedkølinger på ModelScope efter et lille udbrud af anmodninger
+- Combo routing springer ModelScope over tidligere end forventet
 
-**Årsag:** Miljøvariablen `OMNIROUTE_WS_BRIDGE_SECRET` mangler i produktionsmiljøet.
+**Årsag:** ModelScope udsender udbyderspecifikke `Retry-After`-headere. v3.8.0 leverer dedikeret håndtering af disse headere, så ældre versioner misfortolker dem som generiske tip til hastighedsgrænser.
 
-**Løsning:**
+**Lave:**
 
-1. Generér en tilfældig hemmelighed: `openssl rand -hex 32`
-2. Angiv `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` i produktionsserverens miljø (og i enhver klient, der kommunikerer med broen)
+- Sørg for, at du er på v3.8.0 eller nyere
+- Bekræft, at `useUpstream429BreakerHints`-knappen er aktiveret under** Indstillinger → Resilience**
+
+### OMNIROUTE_WS_BRIDGE_SECRET mangler i produktionen
+
+**Symptomer:**
+
+- 401 på hver Codex/Responses WebSocket-broanmodning, når den kører på en fjernproduktionsvært
+- WebSocket bridge-håndtryk lukker umiddelbart efter tilslutning
+
+**Årsag:** `OMNIROUTE_WS_BRIDGE_SECRET` env var mangler fra produktionsmiljøet.
+
+**Lave:**
+
+1. Generer en tilfældig hemmelighed: `openssl rand -hex 32`
+2. Indstil `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` i produktionsserverens env (og enhver klient, der taler til broen)
 3. Genstart OmniRoute
 
-### Responses API: baggrundstilstand nedgraderet til synkron
+### Responses API: `background: true` fejler eller ignoreres
 
 **Symptomer:**
 
-- Logget advarsel: `background mode degraded to synchronous`
-- En `background: true`-anmodning returnerer et normalt synkront svar i stedet for et håndtag til et baggrundsjob
+- En ikke-streaming `background: true` anmodning mislykkes med 502 på en OpenAI forbindelse, et tilpasset svar-slutpunkt eller en vedvarende vending af Codex-app-serveren
+- En anden udbyder returnerer et normalt synkront svar i stedet for et baggrundsjobhåndtag; når anmodningen går gennem Chat-afslutninger, viser loggen `BACKGROUND_DEGRADE provider=... model=...`
 
-**Årsag:** v3.8.0 nedgraderer bevidst `background: true` i Responses API til synkron udførelse og udsender samtidig en advarsel. Fuld asynkron baggrundsudførelse er planlagt til en fremtidig udgivelse.
+**Årsag:** OmniRoute understøtter ikke baggrundsudførelse endnu. Den afviser det ufærdige svar, som en Responses-udbyder returnerer, og den fjerner `background` for de andre udbydere.
 
-**Løsning:**
+**Lave:**
 
-- Tilpas klienten til at kalde uden `background`, eller
-- Vent på en senere udgivelse med fuld asynkron baggrundstilstand (følg ændringsloggen)
+- Send anmodningen med `stream: true` eller uden `background`
+- Prøv ikke automatisk 502 igen: udbyderen kører muligvis stadig, og fakturering er den første opgave
 
 ---
 

@@ -25,36 +25,36 @@ Kompletná príručka na inštaláciu a konfiguráciu OmniRoute na virtuálnom p
 
 ---
 
-## 1. Konfigurácia VM
+## 1. Nakonfigurujte VM
 
-### 1.1 Vytvorenie inštancie
+### 1.1 Vytvorte inštanciu
 
-U preferovaného poskytovateľa VPS:
+U preferovaného poskytovateľa VPS :
 
 - Vyberte Ubuntu 24.04 LTS
-- Vyberte minimálny program (1 vCPU / 1 GB RAM)
-- Nastavte silné heslo používateľa root alebo nakonfigurujte kľúč SSH
-- Poznačte si **verejnú IP adresu** (napr. `203.0.113.10`)
+- Vyberte minimálny plán (1 vCPU / 1 GB RAM)
+- Nastavte silné heslo root alebo nakonfigurujte kľúč SSH
+- Všimnite si** verejné IP** (napr. `203.0.113.10`)
 
-### 1.2 Pripojenie prostredníctvom SSH
+### 1.2 Pripojte sa cez SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Aktualizácia systému
+### 1.3 Aktualizujte systém
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Inštalácia Dockeru
+### 1.4 Nainštalujte Docker
 
 ```bash
-# Inštalácia závislostí
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Pridanie oficiálneho repozitára Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Inštalácia nginx
+### 1.5 Nainštalujte nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Konfigurácia firewallu (UFW)
+### 1.6 Konfigurácia brány firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (presmerovanie)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tip**: Na dosiahnutie maximálnej bezpečnosti obmedzte porty 80 a 443 iba na IP adresy Cloudflare. Pozrite si sekciu [Pokročilé zabezpečenie](#advanced-security).
+> **Tip** : Pre maximálnu bezpečnosť obmedzte porty 80 a 443 len na Cloudflare IPs. Časť [Rozšírené zabezpečenie](#6-advanced-security) konfiguruje dôveryhodné adresy proxy v nginx, ale neobmedzuje prístup k týmto portom. Toto obmedzenie brány firewall použite samostatne.
 
 ---
 

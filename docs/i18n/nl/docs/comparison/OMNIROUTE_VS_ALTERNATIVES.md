@@ -13,14 +13,14 @@ Objectieve functievergelijking versus populaire open-source AI routers.
 | **Aanbieders**                                           |                    **329**                     |          ~100           |         ~50         |    ~30     |
 | **Aanbieders met gratis toegang**                        |           **79 met gratis toegang**            |           n/a           |      doorgang       |    n/a     |
 | **Zelf-hostbaar**                                        |                       ✅                       |           ✅            |         ❌          | ⚠ betaald  |
-| **OAuth -catalogusvermeldingen**                         |                     **23**                     |      gedeeltelijk       |         ❌          |     ❌     |
+| **OAuth-catalogusvermeldingen**                          |                     **23**                     |      gedeeltelijk       |         ❌          |     ❌     |
 | **Auto-fallback-combo's**                                |               **22 strategieën**               | op prioriteit gebaseerd | op niveau gebaseerd |  gewogen   |
-| **Fusion (parallel panel + -beoordelingssynthese)**      |                       ✅                       |           ❌            |         ❌          |     ❌     |
+| **Fusion (parallel panel +-beoordelingssynthese)**       |                       ✅                       |           ❌            |         ❌          |     ❌     |
 | **Tier 1/2/3 fallback (abonnement → goedkoop → gratis)** |                    ✅ + UI                     |        handmatig        |         n/a         | handmatig  |
 | **Token-compressie**                                     | 12-motorige stapel (RTK + Caveman + LLMLingua) |          geen           |        geen         |    geen    |
 | **Multimodale opwekking (speech/music/video)**           |                       ✅                       |           ❌            |      doorgang       |     ❌     |
-| **Ingebouwde MCP server**                                |     ✅ 110 gereedschappen, 33 richtkijkers     |           ❌            |         ❌          |     ❌     |
-| **A2A -protocol**                                        |               ✅ 6 vaardigheden                |           ❌            |         ❌          |     ❌     |
+| **Ingebouwde MCP server**                                |           ✅ met scopes per sleutel            |           ❌            |         ❌          |     ❌     |
+| **A2A-protocol**                                         |               ✅ 6 vaardigheden                |           ❌            |         ❌          |     ❌     |
 | **Geheugen (FTS5 + vector)**                             |                       ✅                       |           ❌            |         ❌          |     ❌     |
 | **Vangrails (PII, injectie, visie)**                     |                       ✅                       |      gedeeltelijk       |         ❌          | ✅ betaald |
 | **Integraties van cloudagenten**                         |          Codex, Cursor, Devin, Jules           |           ❌            |         ❌          |     ❌     |
@@ -40,7 +40,7 @@ Objectieve functievergelijking versus populaire open-source AI routers.
 
 - Je host zelf en wilt** maximale providerdekking** (590 aanbieders, 79 met gratis toegang)
 - Je hebt een nodig** ingebouwde MCP server** (LLM tools, geheugen, vaardigheden blootgesteld als tools)
-- Je hebt nodig**A2A -protocol** voor agent-tot-agent-workflows
+- Je hebt nodig**A2A-protocol** voor agent-tot-agent-workflows
 - Jij wilt** vingerafdruk stealth** (JA3/JA4) om detectie door stroomopwaartse CAPTCHAs te voorkomen
 - Je hebt nodig** zakelijke functies** (vangrails, evaluaties, audit trail) zonder SaaS nota
 

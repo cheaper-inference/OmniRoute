@@ -43,11 +43,11 @@ Authorization: Bearer YOUR_OMNIROUTE_API_KEY
 
 ---
 
-## أساليب JSON-RPC 2.0
+## طرق JSON-RPC 2.0
 
 ### `message/send` — التنفيذ المتزامن
 
-يرسل رسالة إلى مهارة وينتظر الاستجابة الكاملة.
+يرسل رسالة إلى المهارة وينتظر الرد الكامل.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-بالنسبة إلى `smart-routing`، تُعدّ `metadata.combo` تجاوزًا صريحًا لـ
-`metadata.model` في طلب البوابة؛ إذ تُرسل بوصفها `model` الفعلي،
-وليس بوصفها حقل JSON باسم `x-combo` يتم تجاهله. تظل مصادقة البوابة المعتادة باستخدام مفتاح API
-والتخويل الخاص بكل وجهة ساريين. وتُرفض أي توليفة غير صالحة أو فارغة.
+بالنسبة إلى `smart-routing`، يعد `metadata.combo` تجاوزًا صريحًا لـ `metadata.model` لطلب البوابة؛ يتم إرساله كحقل `model` حقيقي، وليس كحقل `x-combo` JSON متجاهل. لا يزال مفتاح واجهة برمجة التطبيقات (API) العادي والترخيص لكل هدف ساريًا. تم رفض التحرير والسرد غير صالح أو فارغ.
 
-تعرض النتيجة `requested_combo` (قصد المستدعي)، و`dispatched_model`
-(طلب البوابة الفعلي)، و`response_model` (استجابة البوابة)، و
-`confirmed_combo`. يكون الحقل الأخير `null` ما لم تحدد البوابة
-توليفة بشكل صريح. تنسب سجلات قرارات A2A التنفيذ فقط إلى
-توليفة مؤكدة، مع الاحتفاظ بالطلب غير المؤكد باسم `requestedCombo`.
+تكشف النتيجة `requested_combo` (نية المتصل) و `dispatched_model` (طلب البوابة الفعلي) و `response_model` (استجابة البوابة) و `confirmed_combo`. الحقل الأخير هو `null` ما لم تحدد البوابة مجموعة التحرير والسرد بشكل صريح. تقوم سجلات قرارات A2A بإسناد التنفيذ إلى مجموعة مؤكدة فقط، مع الاحتفاظ بالطلب غير المؤكد كـ `requestedCombo`.
 
-**الاستجابة:**
+**إجابة:**
 
 ```json
 {
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — البث عبر SSE
+#### وضع عدم الحظر — `configuration.returnImmediately`
 
-مماثل لـ `message/send`، لكنه يعيد أحداثًا مرسلة من الخادم للبث في الوقت الفعلي.
+`message/send` ينتظر المهارة بشكل افتراضي. باستخدام `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`؛ يتم قبول الاسم الأولي `return_immediately` أيضًا)، يعود الرد بمجرد إنشاء المهمة، بينما تستمر المهارة في العمل. اتبع المهمة باستخدام `tasks/get` حتى تكون حالتها `completed` (العناصر الموجودة في المهمة)، `failed` (المهارة التي تفشل تترك قطعة أثرية `error` واحدة تحمل الرسالة؛ المهمة التي تتجاوز عمر TTL لها مصفوفة `artifacts` فارغة وآخر إدخال `events` يحمل الرسالة، `Task expired` أو `TTL expired`) أو `cancelled`. لا يتم تخزين نتيجة المهارة `metadata` (لـ `smart-routing`: شرح التوجيه، مظروف التكلفة، حكم السياسة) في المهمة: يقوم `tasks/get` بإرجاع العناصر، ولا يحمل سوى رد الحظر أو الدفق تلك البيانات التعريفية.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**إجابة:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+يسمى `SendMessage`، نفس الطلب يجيب `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. يتبع عميل A2A 1.0 المهمة باستخدام `GetTask` ويوقفها باستخدام `CancelTask`.
+
+تستمر المهمة لمدة 5 دقائق: لا تزال المهمة قيد التشغيل عند انتهاء صلاحية TTL الخاصة بها، يتم وضع علامة `failed`. تحدد مهارة `smart-routing` أيضًا مكالمتها الأولية، لمدة 30 ثانية بشكل افتراضي؛ قم بتعيين `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` للطلبات الأطول.
+
+### `message/stream` — SSE الجري
+
+يشبه `message/send` ولكنه يُرجع الأحداث المرسلة من الخادم للبث في الوقت الفعلي.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**أحداث SSE:**
+**أحداث SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — الاستعلام عن حالة المهمة
+### `tasks/get` — حالة مهمة الاستعلام
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+اسم A2A 1.0 هو `GetTask`، والمهمة موجودة في `params.id`. والنتيجة هي المهمة نفسها، بدون غلاف `task` : الحالة في `status.state` (`"TASK_STATE_COMPLETED"`) ونص المهمة المكتملة في `artifacts` و في `status.message`، والمهمة الفاشلة توضح السبب في `status.message`.
 
 ### `tasks/cancel` — إلغاء مهمة
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+اسم A2A 1.0 هو `CancelTask`. تقوم بإرجاع المهمة بالطريقة التي يعمل بها `GetTask`، مع الحالة `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -163,7 +194,7 @@ OmniRoute يكشف عن 6 مهارات A2A موصولة في `src/lib/a2a/taskEx
 | تقرير الصحة   | `health-report`      | تجميع قاطع الدائرة الكهربائية وحالة التهدئة وحالة القفل لكل مزود                                                                        | الصحة والمرونة               | "إظهار الحالة الصحية لجميع مقدمي الخدمة" |
 | قائمة القدرات | `list-capabilities`  | إرجاع كتالوج مهارات الوكيل الكامل المكون من 45 إدخالًا (23 API + 21 CLI + 1 config) كجدول تخفيض السعر مع SKILL.md URLs الخام لحقن السياق | الكتالوج والاكتشاف والمهارات | "سرد جميع إمكانيات OmniRoute "           |
 
-> يجب أن تظل بطاقة الوكيل متوافقة مع كتالوج موفر الخدمة 590 المباشر؛ يتم الحصول على أعداد الموفرين وبيانات تعريف free/no-auth من سجل وقت التشغيل.
+> يجب أن تظل بطاقة الوكيل متوافقة مع كتالوج الموفر المباشر 590؛ يتم الحصول على أعداد الموفرين وبيانات تعريف free/no-auth من سجل وقت التشغيل.
 
 ### تفاصيل مهارة `list-capabilities`
 

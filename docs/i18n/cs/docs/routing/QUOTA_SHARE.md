@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` je ISO 8601 instant v UTC. Odmítnutí pak nese `Retry-After`: celé sekundy do tohoto okamžiku plus jedna. Klient, který čeká tak dlouho, se pokusí zopakovat maximálně jednu sekundu po okamžiku. Pokud okamžik není znám, odmítnutí neobsahuje ani větu, ani záhlaví. Absolutní odmítnutí stropu nenese ani jedno. Veřejný kód zůstává `quota_share_blocked`.
 
-Odmítnutí sdílení se nedotkne sdíleného připojení. Nenastaví žádné cooldown, žádný zámek modelu a žádné selhání poskytovatele jističe a ostatní klíče fondu jsou stále obsluhovány. Když každý cíl komba odmítne klíč pro svůj podíl, kombo bez čekání odpoví 429. Jeho odpověď nese nápovědu jako `Retry-After`. Cesta vložení ukončí své odmítnutí stejnou větou a nepošle žádné `Retry-After`.
+Odmítnutí sdílení se nedotkne sdíleného připojení. Nenastaví žádné cooldown, žádný zámek modelu a žádné selhání poskytovatele jističe a ostatní klíče fondu jsou stále obsluhovány. Když každý cíl komba odmítne klíč pro svůj podíl, kombo bez čekání odpoví 429. Jeho odpověď nese nápovědu jako `Retry-After`. Odmítnutí se nezapočítává do `maxGlobalAttempts`, pokud před ním nebyl zavolán žádný poskytovatel. Kombo pak přeskočí ostatní cíle připojené ke stejnému připojení po zbytek požadavku, se dvěma výjimkami: model cap odmítne pouze jeden model a cíl se `fallbackOnlyOnQuotaExhaustion` je stále požádán, protože jeho vlastní odmítnutí může kombo zastavit. Cesta vložení ukončí své odmítnutí stejnou větou a nepošle žádné `Retry-After`.
 
 ### POST hook (rekordní spotřeba)
 
@@ -437,17 +437,16 @@ Pokuta se uplatní po všech ostatních bodovacích faktorech. Snižuje pravděp
 
 Komponenty (vše v `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Účel                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Úvodní karta vysvětlující sdílení kvót novým uživatelům                         |
-| `CreatePoolModal`      | Vytvořte nový fond kvót (počáteční přidělení + název + )                        |
-| `PoolCard`             | Souhrn podle fondu: název, připojení, počet přidělení                           |
-| `DimensionBar`         | Skládaný pruh podle dimenze: podíl každého klíče + globální využití             |
-| `AllocationTable`      | Tabulka se spotřebovanými, spravedlivý podíl, deficit/surplus, půjčování vlajky |
-| `BurnRateChart`        | Spojnicový graf rychlosti vypalování EMA (líné grafy přes `dynamic()`)          |
-| `EditAllocationsModal` | Upravte alokační váhy, limity a zásady pro fond                                 |
-| `BorrowModeField`      | Volič režimu výpůjčky (`saturation` nebo `consent`) v průvodci                  |
-| `LendingBadge`         | Odznak pouze pro čtení na klíči, který půjčuje, pouze ve fondech `consent`      |
+| Komponent          | Účel                                                                            |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Úvodní karta vysvětlující sdílení kvót novým uživatelům                         |
+| `PoolWizard`       | Vytvořte nebo upravte fond: účet, limity plánu, klíče a alokace                 |
+| `PoolCard`         | Souhrn podle fondu: název, připojení, počet přidělení                           |
+| `DimensionBar`     | Skládaný pruh podle dimenze: podíl každého klíče + globální využití             |
+| `AllocationTable`  | Tabulka se spotřebovanými, spravedlivý podíl, deficit/surplus, půjčování vlajky |
+| `BurnRateChart`    | Spojnicový graf rychlosti vypalování EMA (líné grafy přes `dynamic()`)          |
+| `BorrowModeField`  | Volič režimu výpůjčky (`saturation` nebo `consent`) v průvodci                  |
+| `LendingBadge`     | Odznak pouze pro čtení na klíči, který půjčuje, pouze ve fondech `consent`      |
 
 Odznak půjčování ukazuje procento a, je-li nastaven, termín v UTC s pojmenovanou zónou. Posuzuje lhůtu v době snímku použití. Prošlý nebo nečitelný termín se zobrazí jako `lending expired`.
 
@@ -459,11 +458,11 @@ Stránka se zavěšuje:
 
 Klíčový krok průvodce bazénem má pole `Show usage by member to key holders`. Nastavuje možnost `memberBreakdown` fondu (viz [Použití členů](#member-usage) ). Pod ním průvodce varuje, že někdo, kdo ví, jakou klávesu používal, může k této klávese přiřadit pruh. Když je políčko zaškrtnuté, říká to, když krok uvádí méně než tři nebo více než 20 kláves, protože pruhy pak zůstanou skryté. Počítá klíče v kroku a nedokáže říct, který z nich může zadávat požadavky.
 
-### `/dashboard/costs/quota-share/plans` — Konfigurace plánu poskytovatele
+### Konfigurace plánu poskytovatele
 
-- `ProviderPlanConfigClient.tsx`: rozevírací seznam pro výběr poskytovatele, zobrazení vyřešeného plánu (automaticky z katalogu nebo ruční přepsání) a úpravu rozměrů.
+- Druhý krok průvodce fondem upraví půdorysné rozměry prvního připojení fondu.
 - Změny zapište do `PUT /api/quota/plans/[connectionId]`.
-- Smazání se vrátí do katalogu nebo prázdného plánu.
+- `DELETE` na stejné cestě se vrátí do katalogu nebo do prázdného plánu.
 
 ---
 
@@ -736,32 +735,23 @@ DB settings (`quotaStore.*`) přepíše env vars.
 
 ---
 
-## Řešení problémů
+## Odstraňování problémů
 
-### Redis je nakonfigurován, ale nepřipojuje se
+### Redis nakonfigurován, ale nepřipojuje se
 
-Ověřte, že je nainstalován `ioredis` (`npm ls ioredis`) a že je
-`QUOTA_STORE_REDIS_URL` dostupná. Při selhání připojení se továrna přepne zpět
-na SQLite (zaznamenáno na úrovni `warn`).
+Zkontrolujte, zda je nainstalováno `ioredis` (`npm ls ioredis`) a `QUOTA_STORE_REDIS_URL` je dosažitelné. Při selhání připojení se továrna vrátí zpět na SQLite (přihlášeno na `warn`).
 
-### `peek` vrací zastaralé výsledky / povoluje při selhání
+### `peek` vrací zastaralý / fail-open
 
-Pokud `peek` vyvolá výjimku, `enforceQuotaShare` považuje výsledek za „povolit“
-(fail-open). Zkontrolujte v protokolech `pino` záznamy `quota:enforce`
-a `quota:factory`, abyste určili hlavní příčinu.
+Pokud `peek` hodí, `enforceQuotaShare` zachází s výsledkem jako „povolit“ (fail-open). Zkontrolujte protokoly `pino` pro záznamy `quota:enforce` a `quota:factory`, abyste zjistili hlavní příčinu.
 
-### Odchylka čítače spotřeby
+### Posun počítadla spotřeby
 
-Pokud se skutečné využití poskytovatele liší od čítačů, je to očekávané —
-klouzavé okno se 2 intervaly má na hranicích okna chybu přibližně 1 % a `consume`
-se po odeslání odpovědi spouští bez čekání na dokončení. Signál saturace
-(`saturationSignals.ts`) načítá skutečné využití poskytovatele s TTL 30 s
-a podle toho upravuje `globalUsedPercent`.
+Pokud se skutečné využití poskytovatele liší od čítačů, očekává se, — 2-segmentové posuvné okno má na hranicích okna chybu ~ 1 % a `consume` je následná odezva „fir-and-forget“. Signál saturace (`saturationSignals.ts`) čte skutečné využití poskytovatele s 30s TTL a podle toho upravuje `globalUsedPercent`.
 
-### Fond zobrazuje „žádná data“ pro rychlost spotřeby
+### Pool zobrazuje "žádná data" pro rychlost vypalování
 
-`computeBurnRate` vyžaduje alespoň 2 historické vzorky. Nové fondy bez předchozích
-volání `consume` budou zobrazovat `tokensPerSecond: 0` a `timeToExhaustionMs: null`.
+Rychlost vypalování je spotřeba tokenu posuvného okna dělená délkou tohoto okna (`computeBurnRateFromWindow` v `src/lib/quota/burnRate.ts`). Potřebuje rozměr `tokens` v plánu a volání `consume` v posledním okně. Dokud není fond používán pro jedno celé okno, je sazba nižší než skutečná.
 
 ---
 

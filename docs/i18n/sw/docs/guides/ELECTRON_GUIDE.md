@@ -177,17 +177,21 @@ Iliendelea kwa `<DATA_DIR>/server.env`. `DATA_DIR` anaamua kwa:
 
 ## Utafutaji wa faili ya mazingira
 
-Kabla ya kutoa seva, mchakato kuu (`getPreferredEnvFilePath()` in `electron/main.js`) huchagua** moja** `.env` faili: ya kwanza kati ya hizi zilizopo.
+Kabla ya kutoa seva, mchakato kuu (`readEnvFile()` in `electron/lib/envFileRules.js`) huchagua** moja** `.env` faili: ya kwanza kati ya hizi zilizopo.
 
 1. `$DATA_DIR/.env`, wakati `DATA_DIR` imewekwa katika mazingira programu ilizinduliwa nayo.
 2. `<resolved DATA_DIR>/.env`, kwa kutumia chaguo-msingi sawa na hapo juu: `%APPDATA%\omniroute\.env` kwenye Windows, `$XDG_CONFIG_HOME/omniroute/.env` au `~/.omniroute/.env` kwenye Linux na macOS.
-3. `.env` kwenye saraka ya kufanya kazi ya mchakato.
+3. `.env` kwenye saraka ya kufanya kazi ya mchakato, folda ambayo programu ilifunguliwa kutoka.
 
-Mchakato kuu unasoma faili hiyo tu; watahiniwa wa baadaye hawajaunganishwa. Mazingira ya seva hujengwa kwa utangulizi huu (ya juu zaidi kwanza):
+Mbili za kwanza zinaweza kuweka kila tofauti. Ya tatu inafuata kanuni sawa na mstari wa amri: inaweza kuweka tu `REQUIRE_API_KEY` (ili kuiwasha), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` na `FORCE_COLOR`. Inapokuwa na mistari mingine, ujumbe huzitaja na kuonyesha faili ya kuzihamishia. Katika hali isiyo na kichwa majina huenda kwenye logi tu. Ikiwa moja ya mistari ni `DATA_DIR`, andika njia kamili ya folda hiyo kwenye faili mpya.
+
+Mchakato kuu unasoma tu faili iliyochukua; watahiniwa wa baadaye hawajaunganishwa. Mazingira ya seva hujengwa kwa utangulizi huu (ya juu zaidi kwanza):
 
 1. Mazingira ya mchakato wa Electron (vigeu vilivyorithiwa kutoka kwa chochote kilichozindua programu).
 2. Faili `.env` iliyochaguliwa.
 3. `<DATA_DIR>/server.env` (siri za bootstrap hapo juu).
+
+Thamani tupu haichukui nafasi ya moja kutoka kiwango cha chini, kwa hivyo `JWT_SECRET=` katika nakala ya `.env.example` huacha siri iliyohifadhiwa ikitumika.
 
 Mazingira ya mchakato hunaswa wakati programu inapoanza, kwa hivyo kibadilishaji cha mfumo au mazingira ya mtumiaji kilichowekwa wakati programu inafanya kazi (ikiwa ni pamoja na wakati inakaa kwenye trei baada ya dirisha lake kufungwa) haifikii seva hadi programu itakapozimwa na kuzinduliwa upya. Kwa visu vya wakati wa kukimbia kama vile `CONTEXT_LENGTH_<PROVIDER>` (angalia [Vigezo vya Mazingira: Per-mtoa muktadha urefu](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), pendelea faili `.env`, kisha uache kabisa ( trei,** Acha** ) na kuzindua upya.
 
@@ -197,6 +201,15 @@ Mazingira ya mchakato hunaswa wakati programu inapoanza, kwa hivyo kibadilishaji
 - macOS: `titleBarStyle: "hiddenInset"`, mwanga wa trafiki kwa `{ x: 16, y: 16 }`.
 - Windows/Linux: upau wa kichwa asilia.
 - Kitufe cha kufunga kinapunguza kwenye tray; orodha ya tray ina** Fungua OmniRoute** ,** Fungua Dashibodi** (kivinjari cha nje),** Bandari ya Seva** menyu ndogo,** Angalia Usasisho** ,** Acha** .
+
+### Kukimbia bila dirisha
+
+Anzisha programu na `--headless` ili kuendesha seva yake bila dirisha na ikoni ya trei. Haikufungui kivinjari: fungua dashibodi `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` pia huzima dashibodi (tazama [Hali Isiyo na Kichwa](./HEADLESS.md) ).
+
+- **Andika kwa usahihi `true`.** Seva na CLI pia zinakubali `1`, `yes` na `on`. Katika programu, maadili hayo hufungua dirisha kwenye `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Weka katika mazingira ambayo programu imezinduliwa kutoka.** Faili `.env` hufikia seva lakini sio dirisha, kwa hivyo hitilafu sawa inaonekana, hata kwa `true`.
+- **Ili kuangalia kama inaendeshwa,** fungua `http://127.0.0.1:20128/api/monitoring/health`. Kuzindua programu tena hakuonyeshi chochote.
+- **Ili kuizuia,** tumia terminal iliyoanzisha programu. Bila tray hakuna** Acha** menyu, na programu huchapisha `Press Ctrl+C to terminate the process.` hapo seva yake ikiwa tayari.
 
 ## Sera ya Usalama wa Maudhui
 

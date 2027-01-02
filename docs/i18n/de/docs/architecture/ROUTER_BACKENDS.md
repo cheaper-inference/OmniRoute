@@ -73,16 +73,16 @@ Alle Fehlerkörper werden durch `createErrorResponse()` → `{ error: { message,
 
 **Der Loopback-Wächter** ist die häufigste Quelle eines `403`: `/api/services/` befindet sich in `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) und `src/server/authz/policies/management.ts` lehnt jeden Nicht-Loopback-/Nicht-Privat-LAN-Anrufer ab** vor Auth** , da diese Routen untergeordnete Prozesse erzeugen (harte Regeln 15 und 17). Es ist `403` sie durch einen öffentlichen Tunnel zu erreichen.
 
-## Achse B — -Relay-Routing-Backend (Versandseite)
+## Achse B —-Relay-Routing-Backend (Versandseite)
 
-Nur der Relay-Proxy-Pfad `/api/v1/relay/chat/completions` wählt ein Dispatch-Backend aus; Die Hauptoberfläche `/api/v1/chat/completions` konsultiert nie `routingBackend.ts`.
+Der Relay-Proxy-Pfad `/api/v1/relay/chat/completions` wählt ein Dispatch-Backend aus. `/v1/chat/completions` und `/v1/messages` lesen die gleiche Einstellung über `src/shared/services/bifrost/bifrostRouting.ts` und behalten einige Anfragen in der nativen Pipeline: siehe [Bifrost-Endpunkte](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Auswahl** (`resolveRelayRoutingBackend`): ein einzelner globaler Env-Umschalter — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Wenn nicht festgelegt, `auto` wenn Bifrost konfiguriert ist + aktiviert, andernfalls `ts`.
+- **Auswahl** (`resolveRelayRoutingBackend`): ein einzelner globaler Env-Toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Wenn nicht festgelegt, `auto` wenn Bifrost konfiguriert ist + aktiviert, andernfalls `ts`.
 - **Verhalten:**
-  - `bifrost` (erzwungen): Bifrost-Fehler → hard `502`, kein Fallback.
+  - `bifrost` (erzwungen): Bifrost-Fehler → hard `502`, kein Fallback. Eine Anfrage, die nativ bleibt (ein Schwärzungsschalter ist aktiviert, sonst würde der Agentenschutz den Client ablehnen), wird von der nativen Pipeline bedient.
   - `auto`: Versuchen Sie es mit Bifrost, auf failure/cooldown fallen Sie stillschweigend auf native um.
   - `ts` / Post-Fallback: die native `open-sse` translator/executor Pipeline.
-- **Abklingzeit:** pro-`baseUrl` -Fehler-Abklingzeit in `bifrostCooldown.ts`.
+- **Abklingzeit:** pro-`baseUrl`-Fehler-Abklingzeit in `bifrostCooldown.ts`.
 
 Auswahl ist** Heute ging es auf Staffelebene um alles oder nichts** — Auf `release/v3.8.43` gibt es keinen Engine-Austausch pro Anbieter oder pro Anfrage. Das Pro-Anfrage-Gate wird durch die Sidecar-Manifest-Arbeit ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) hinzugefügt, die es `auto` ermöglicht, nur Manifest-berechtigte Anbieter über Bifrost weiterzuleiten.
 

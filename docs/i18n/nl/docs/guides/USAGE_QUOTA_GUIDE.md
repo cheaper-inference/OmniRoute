@@ -176,7 +176,7 @@ Voor elk datumbereik berekent de analyselaag:
 | **Activiteit heatmap**            | Uur van de dag × dag van de week raster, kleur = aantal verzoeken              |
 | **Uitsplitsing van modellen**     | Cirkeldiagram van de kosten per model                                          |
 | **Uitsplitsing van de aanbieder** | Staafdiagram met verzoeken per aanbieder                                       |
-| **Top API -sleutels**             | Tabel met de top 10 sleutels op basis van kosten                               |
+| **Top API-sleutels**              | Tabel met de top 10 sleutels op basis van kosten                               |
 | **Foutanalyse**                   | Foutpercentage in de loop van de tijd, topfoutklassen                          |
 
 ### Programmatische toegang
@@ -260,11 +260,11 @@ Het SenseNova Token Plan-saldo wordt alleen zichtbaar door de SenseNova console,
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` en `sensenovaAccessToken` worden vermeld in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), dus ze worden in rust gecodeerd en ontdaan van API -antwoorden van de provider.
+`sensenovaRefreshToken` en `sensenovaAccessToken` worden vermeld in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), dus ze worden in rust gecodeerd en ontdaan van API-antwoorden van de provider.
 
 **Wat gebeurt er daarna** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -274,9 +274,9 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ---
 
-## OpenAdapter -planquota
+## OpenAdapter-planquota
 
-OpenAdapter -verbindingen tonen hun planquota in** Gebruik → Providerlimieten** , lees vanuit `https://api.openadapter.in/v1/usage` met dezelfde API sleutel als chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporteert percentages, geen aanvraagaantallen, voor vier vensters: 5 uur, dagelijks, wekelijks en maandelijks. Het dagelijkse venster wordt alleen weergegeven en neemt nooit een account buiten de routing. Een verbinding met een aangepaste basis URL op een andere host toont geen quotum, omdat de sleutel ervan nooit naar OpenAdapter wordt verzonden.
+OpenAdapter-verbindingen tonen hun planquota in** Gebruik → Providerlimieten** , lees vanuit `https://api.openadapter.in/v1/usage` met dezelfde API sleutel als chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporteert percentages, geen aanvraagaantallen, voor vier vensters: 5 uur, dagelijks, wekelijks en maandelijks. Het dagelijkse venster wordt alleen weergegeven en neemt nooit een account buiten de routing. Een verbinding met een aangepaste basis URL op een andere host toont geen quotum, omdat de sleutel ervan nooit naar OpenAdapter wordt verzonden.
 
 ---
 
@@ -348,7 +348,7 @@ Gebruiksgegevens zijn toegankelijk via het dashboard of MCP tools, niet via dire
 
 - **`/api/usage/analytics`** — geaggregeerde gebruiksstatistieken (groeperen op model, provider, sleutel)
 - **`/api/usage/quota`** — huidige quotastatus per API sleutel
-- **`/api/usage/history`** — -verzoekgeschiedenislogboeken
+- **`/api/usage/history`** —-verzoekgeschiedenislogboeken
 
 ---
 
@@ -382,7 +382,7 @@ Het bewaren van de gebruiksgeschiedenis wordt geconfigureerd via de Database-ins
 
 Standaard wordt de gebruiksgeschiedenis bewaard** 90 dagen** .
 
-Quotummomentopnamen van providers worden afzonderlijk geveegd, met een ingebouwde afsluiting van 90 dagen. Een opgeslagen waarde vervangt deze:** Momentopnamen van quota (dagen)** in de Database-instellingen accepteert 1 tot 365, en `retention.quotaSnapshots` in de API accepteert 1 tot 3650. Bij elke opslag op die dashboardpagina wordt ook de waarde opgeslagen die in het veld wordt weergegeven.
+Quotummomentopnamen van providers worden afzonderlijk geveegd, met een ingebouwde afsluiting van 90 dagen. Een opgeslagen waarde vervangt deze:** Momentopnamen van quota (dagen)** in de Database-instellingen accepteert 1 tot 365, en `retention.quotaSnapshots` in de API accepteert 1 tot 3650. Door de Database-instellingen in het dashboard op te slaan, wordt ook de waarde opgeslagen die in dat veld wordt weergegeven.
 
 ### Opruimen
 
@@ -482,7 +482,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Controleer de `quotaLimit` instelling van de sleutel
 - Controleer `quotaWindow` correct is ingesteld
-- Zoek naar `quotaSnapshots` -records — Deze moeten bij elk verzoek worden aangemaakt
+- Zoek naar `quotaSnapshots`-records — Deze moeten bij elk verzoek worden aangemaakt
 
 ---
 

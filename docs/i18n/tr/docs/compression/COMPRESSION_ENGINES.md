@@ -9,33 +9,33 @@ OmniRoute sıkıştırması, motor sözleşmeleri üzerine kuruludur. Bir mod, d
 
 ## Modlar
 
-| Mod          | Motor yolu                                                                                         | Amaçlanan girdi                                              |
-| :----------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `off`        | yok                                                                                                | Tam istem koruması                                           |
-| `lite`       | Caveman lite yardımcıları                                                                          | Düşük riskli, her zaman açık temizleme                       |
-| `standard`   | Caveman                                                                                            | Doğal dil istem yoğunlaştırma                                |
-| `aggressive` | Caveman + geçmiş/araç özetleyicileri                                                               | Uzun sohbet oturumları                                       |
-| `ultra`      | Caveman + budama yardımcıları                                                                      | Bağlam sınırı kurtarma                                       |
-| `rtk`        | RTK                                                                                                | Terminal, shell, derleme, test ve git çıktısı                |
-| `omniglyph`  | OmniGlyph                                                                                          | Yerel sağlayıcı hattında bağlamın görüntü olarak aktarılması |
-| `stacked`    | Pipeline. İstek varsayılanı `session-dedup -> lite` şeklindedir. `rtk -> caveman` isteğe bağlıdır. | Karışık araç günlükleri ve düz yazı, maksimum tasarruf       |
+| Mod          | Motor yolu                                                                                          | Amaçlanan giriş                                       |
+| ------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `off`        | hiçbiri                                                                                             | Tam anında koruma                                     |
+| `lite`       | Mağara adamı lite yardımcıları                                                                      | Düşük riskli her zaman açık temizleme                 |
+| `standard`   | Mağara adamı                                                                                        | Doğal dilde hızlı yoğunlaştırma                       |
+| `aggressive` | Caveman + history/tool özetleyiciler                                                                | Uzun sohbet oturumları                                |
+| `ultra`      | Mağara adamı + budama yardımcıları                                                                  | Bağlam sınırı kurtarma                                |
+| `rtk`        | RTK                                                                                                 | Terminal, kabuk, derleme, test ve git çıktısı         |
+| `omniglyph`  | OmniGlyph                                                                                           | Yerel sağlayıcı kablosunda görüntü olarak bağlam      |
+| `stacked`    | Yapılandırılmış boru hattı. Başlangıçlı Standart Tasarruf profili `session-dedup -> lite` kullanır. | Karışık araç günlükleri ve düzyazı, maksimum tasarruf |
 
 ### OmniGlyph sıkıştırma profilleri
 
-`omniglyph` motoru (`omniglyph` paketi, 1.4.0+), sıkıştırma ayarlarında `omniglyph.profile` aracılığıyla global olarak veya yığılmış işlem hattının adım yapılandırması aracılığıyla adım başına ayarlanan adlandırılmış bir semantik profil kabul eder:
+`omniglyph` motoru (paket `omniglyph`, 1.4.0 +), sıkıştırma ayarlarında `omniglyph.profile` aracılığıyla genel olarak veya yığılmış boru hattının adım yapılandırmasında adım başına ayarlanan adlandırılmış bir anlamsal profili kabul eder:
 
-| Profil        | Sınır                                                                                                    |
-| :------------ | :------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Varsayılan. Yayınlanan makbuzların ölçtüğü politika — görüntüler sistemi, araç belgeleri ve yoğun geçmiş |
-| `balanced`    | Canlı durumu yerel tutar, son 8 dönüşü korur, eski kapalı geçmişi daraltır                               |
-| `coding-safe` | Yetkiyi, araç şemalarını ve canlı araç çıktısını yerel tutar, son 12 dönüşü korur                        |
-| `passthrough` | Dönüştürmeden yönlendirir; motor atlanır                                                                 |
+| Profil        | Sınır                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Varsayılan. Yayınlanan makbuzların ölçüldüğü politika — görüntü sistemi, araç belgeleri ve yoğun geçmiş |
+| `balanced`    | Canlı durumu yerel tutar, son 8 dönüşü korur, eski kapalı geçmişi daraltır                              |
+| `coding-safe` | Yetkiyi, araç şemalarını ve canlı araç çıktısını yerel tutar, son 12 dönüşü korur                       |
+| `passthrough` | Dönüştürülmeden rotalar; motor atlandı                                                                  |
 
-Profil bir **tavan, taban değil**: Paketteki `mergeCompressionProfileOptions`, bir arayanın profilin kapattığı kayıplı bir şeridi yeniden açmasına izin vermez, bu nedenle adım başına `preserveSystemPrompt: false`, `coding-safe` altında sistem sıkıştırmasını yeniden etkinleştiremez.
+Profil bir** zemin değil tavan** : Paketteki `mergeCompressionProfileOptions` arayan kişinin profilin kapalı olduğu kayıplı bir şeridi yeniden açmasını geçersiz kılmayı reddeder, dolayısıyla adım başına `preserveSystemPrompt: false` `coding-safe` altında sistem sıkıştırmasını yeniden etkinleştiremez.
 
-Bu kod tabanında ölçüldüğünde: `coding-safe` ve `balanced`, `minCompressChars` değerini maksimuma çıkarır ve sistemi, araç şemalarını ve araç sonuçlarını yerel tutar, bu nedenle henüz geçmiş biriktirmemiş bir oturum `below_min_chars` değerinde durur ve motor hiçbir şeyi dönüştürmez. Bu nedenle varsayılan, en güvenli profil yerine `aggressive`'dir.
+Bu kod temelinde ölçülür: `coding-safe` ve `balanced` `minCompressChars` maksimuma çıkarır ve sistemi, araç şemalarını ve araç sonuçlarını yerel tutar; böylece geçmişi biriktirmemiş bir oturum henüz `below_min_chars` durur ve motor hiçbir şeyi dönüştürmez. Bu nedenle varsayılan profil en güvenli profil yerine `aggressive`.
 
-Paket, kendi model kapsamını ve profilini ortam yapılandırmasından çözer. OmniRoute kararı asla devretmez: adaptör, model geçidini paketin en kısıtlayıcı kapsamına sabitler, böylece ana bilgisayar ortamı ayarları izin verilenler listesini yalnızca daraltabilir, OmniRoute'un ölçülen makbuzlarının ötesine asla genişletemez.
+Paket, kendi model kapsamını ve profilini ortam yapılandırmasından çözer. OmniRoute asla kararı devretmez: bağdaştırıcı, model kapısını paketin en kısıtlayıcı kapsamına sabitler, böylece ana bilgisayar ortamı ayarları izin verilenler listesini yalnızca daraltabilir, asla OmniRoute ölçülen alımlarını aşacak şekilde genişletemez.
 
 ## Motor Kaydı
 
@@ -67,24 +67,25 @@ Caveman, RTK ve LLMLingua-2 ötesinde, kayıt defteri birkaç özel kayıpsız/y
 | oturum tekilleştirildi | `session-dedup`  | İçerik adresli çapraz dönüş tekilleştirme (TokenMizer'dan ilham alınmıştır): aynı oturumun önceki dönüşlerinde zaten görülen metni ortadan kaldırır.                                                                             |
 | okuma yaşam döngüsü    | `read-lifecycle` | Etkinleştir, varsayılan olarak kapalı. Kesinlikle daha sonraki bir Read/Write aynı yola dokunduğunda Okuma aracı sonucunu kısa bir saplamaya daraltır. Kayıplı ve anlamsal: daha önce gönderilmiş olan bir mesajı yeniden yazar. |
 
-**CCR alma protokolü talimatı (#8033):** CCR bir istekte ≥ 1 bloğunun yerini ilk aldığında, motor arayana işaretleyici → aracı sözleşmesini öğreten tek, bağımsız `system` mesajı ( `[CCR protocol]` sentinel ile başlayan) hazırlar: bir `[CCR retrieve hash=<24hex> chars=N]` işaretleyicinin ne anlama geldiğini, hash'in kelimesi kelimesine kopyalanması gerektiğini ( — yanlış kopyalanan 24 hex karakterin tümü, "blok bulunamadı" hatalarının olası nedenidir) ve bir `[dedup:ref sha=...]` işaretleyicisinin şu anlama geldiğini gösterir: "Aracı çağır" değil, "geçmişe bakın". Not enjekte edildi** yalnızca arayanın reklamı yapılan `tools[]` gerçekten `omniroute_ccr_retrieve` ulaşabileceğini kanıtladığında** (`callerSupportsCcrRetrieve()` `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — bu araca sahip olmayan, OpenAI uyumlu bir arayan asla ulaşamayacağı bir şeyi arama talimatı almaz. Idempotency, enjekte etmeden önce sentinel için mesaj geçmişinin taranmasıyla uygulanır, bu nedenle çok turlu istekler (önceki mesajları tekrarlayan) notu her turda bir kez istiflemez.
+**CCR alma protokolü talimatı (#8033):** Sıkıştırma bir istekte, bir mesajda veya bir Claude `tool_result` içinde bir işaretleyici bıraktığında, boru hattı tek, önemsiz bir sistem notu ekler ( `[CCR protocol]` sentinel ile başlar). Bir Claude Messages gövdesi onu üst düzey `system` alanının sonunda alır; diğer bedenler öncü bir `system` mesajı alırlar. Bu nedenle, bir konuşmadaki ilk işaretçi, istemin başlangıcını değiştirir ve bir istem önbellek kaçırmasına neden olur. Not, arayan kişiye işaretleyici → aracı sözleşmesini öğretir: `[CCR retrieve hash=<24hex> chars=N]` işaretleyicinin ne anlama geldiğini, hash'in kelimesi kelimesine kopyalanması gerektiğini ( — yanlış kopyalanan 24 hex karakterin tümü, "blok bulunamadı" hatalarının olası nedenidir) ve `[dedup:ref sha=...]` işaretleyicinin "aracı çağırmak" değil, "geçmişe bakmak" anlamına geldiğini öğretir. Not enjekte edildi** yalnızca arayanın reklamı yapılan `tools[]` gerçekten `omniroute_ccr_retrieve` ulaşabileceğini kanıtladığında** ( `open-sse/services/compression/engines/ccr/protocolInstruction.ts` `callerSupportsCcrRetrieve()` ) — Bu araca sahip olmayan, OpenAI uyumlu bir arayan asla ulaşamayacağı bir şeyi arama talimatı almaz. Idempotency, enjekte etmeden önce sentinel için mesaj geçmişinin taranmasıyla uygulanır, bu nedenle çok turlu istekler (önceki mesajları tekrarlayan) notu her turda bir kez istiflemez.
 
 ### Alaka düzeyi
 
-`compressToolResults` adım ayarı varsayılan olarak kapalıdır. Bu kayıplı katılım, en son kullanıcının metinle dönüşüne karşı en az 1.000 karakterlik salt metinden oluşan OpenAI sohbeti ve Anthropic aracı sonuçlarını puanlar. Sonuçları hata olarak işaretlenmiş halde tutar ve kaynak koduna zarar vermeden görünen çıktıyı korur. Boş satırlar, İşaretleme başlıkları, satır içi kod, çitle çevrilmiş kod blokları ve sayılar, yollar, URLs, hata önekleri, yığın çerçeveleri veya `key=value` çiftleri içeren satırlar, karakter bütçesinin dışında tutulur.
+`compressToolResults` adım ayarı varsayılan olarak kapalıdır. Bu kayıplı katılım, en son kullanıcının metinle dönüşüne karşı en az 1.000 karakterlik salt metinden oluşan OpenAI sohbeti ve Anthropic aracı sonuçlarını puanlar. Sonuçları hata olarak işaretlenmiş halde tutar ve kaynak koduna zarar vermeden görünen çıktıyı korur. Boş satırlar, İşaretleme başlıkları, satır içi kod, çitle çevrilmiş kod blokları ve sayıların, yolların, URLs, hata öneklerinin, yığın çerçevelerinin veya `key=value` çiftlerinin bulunduğu satırlar karakter bütçesinin dışında tutulur.
 
 ## Mağara adamı
 
 Mağara Adamı modu normal düzyazının anlamsal yoğunlaştırılmasına odaklanır:
 
 - çitlerle çevrili kod bloklarını, URLs, JSON, yolları ve yapılandırılmış verileri korur; korumasız çok satırlı kod yalnızca satırlarının büyük çoğunluğu koda (`caveman.ts:241`) benzediğinde korunur
-- dolguyu, korunmayı, tekrarlanan bağlamı ve ayrıntılı bağlayıcı ifadeleri ortadan kaldırır
+- dolguyu, kibar çerçeveyi, tekrarlanan bağlamı ve ayrıntılı bağlayıcı ifadeleri kaldırır
+- şüphe uyandıran sözcükleri kullanır ("muhtemelen", "bence öyle") ve makaleler ve kısaltmalar dışında sözcükleri olumsuzlamadan hemen sonra yalnız bırakır
 - `open-sse/services/compression/rules/` dile duyarlı dosya kural paketlerini destekler
 - eski `standard`, `aggressive` ve `ultra` modları aracılığıyla kullanılabilir olmaya devam eder
 
 Gösterge paneli yüzeyi `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream, `~75%` daha az çıkış tokenı, `22-87%` aralığına sahip kıyaslamalarda `65%` ortalama çıktı tasarrufu ve `~46%` giriş sıkıştırma aracı rapor ediyor. OmniRoute yığılmış prompt/context tasarruflarını belgelendirirken Caveman giriş tarafı numarasını kullanır; Mağara Adamı çıkış modu ayrı bir tepki-davranış özelliği olmaya devam ediyor.
+Caveman upstream, `~75%` daha az çıkış tokenı, `22-87%` aralığına sahip kıyaslamalarda `65%` ortalama çıktı tasarrufu ve bir `~46%` giriş sıkıştırma aracı rapor ediyor. OmniRoute yığılmış prompt/context tasarruflarını belgelendirirken Caveman giriş tarafı numarasını kullanır; Mağara Adamı çıkış modu ayrı bir tepki-davranış özelliği olmaya devam ediyor.
 
 ## RTK
 
@@ -124,20 +125,23 @@ Varsayılan model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57
 
 ### İsteğe bağlı bağımlılıklar ve isteğe bağlı yükleme
 
-Budanabilir LLMLingua çalışma zamanı eş yığını:** isteğe bağlı** . İki paket `package.json` `optionalDependencies` olarak bildirilir ve saklanır** harici** üretim yapısına göre (`scripts/build/prepublish.ts` bunları paketlemez):
+LLMLingua çalışma zamanı yığını** isteğe bağlı** . Üç paket `package.json` `optionalDependencies` olarak bildirilir ve saklanır** harici** üretim yapısına göre (`scripts/build/prepublish.ts` bunları paketlemez):
 
-| Paket                | Sürüm (pin) | Notlar                                           |
-| -------------------- | ----------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Giriş paketi; diğerlerini akran olarak ilan eder |
-| `js-tiktoken`        | `^1.0.20`   | Tokenlaştırıcı                                   |
+| Paket                       | Sürüm     | Notlar                                           |
+| --------------------------- | --------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Giriş paketi; diğerlerini akran olarak ilan eder |
+| `@huggingface/transformers` | `^4.3.2`  | ONNX modelini yükler ve çalıştırır               |
+| `js-tiktoken`               | `^1.0.20` | Tokenlaştırıcı                                   |
 
-`@huggingface/transformers` `^4.2.0` sabitlenir (yerel yerleştirme yoluyla paylaşılır ve ayrıca bağımsız pakette de izlenir); `@atjsh/llmlingua-2@2.0.5`, `"^3.5.2 || ^4.0.0"` ile eşleştiğinden hem Transformers.js v3 hem de v4 desteklenir. 2.0.4'ten bu yana, `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` ihtiyaç duymuyor, bu da SLM yığınından en büyük tek katkıyı (TensorFlow.js) kaldırıyor. Yalnızca yukarıdaki iki paket budanabilir SLM eşleridir. Standart bir `npm install` (dev), isteğe bağlı bağımlılıklar atlanmadığı sürece isteğe bağlı yığını otomatik olarak yükler.
+`@huggingface/transformers` yerel yerleştirme yoluyla paylaşılır ve ayrıca bağımsız pakette de izlenir. `@atjsh/llmlingua-2@3.0.0` `^4.2.0` ile eşleşir, dolayısıyla artık Transformers.js v3'ü desteklemez. 2.0.4'ten bu yana, `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` ihtiyaç duymuyor, bu da en büyük tek katılımcıyı (TensorFlow.js) SLM yığınından kaldırıyor. Standart bir `npm install` (dev), isteğe bağlı bağımlılıklar atlanmadığı sürece isteğe bağlı yığını otomatik olarak yükler.
 
-**Neden isteğe bağlı:** npm tarafından yayınlanan paket, bağımsız paket ve Docker görüntü gönderimi** olmadan** bu derinlikler ince kalmak için. Bunlar olmadığında, çalışanın bağımlılık kapısı ( `worker.ts` içindeki `@atjsh/llmlingua-2` çözümleme probu) başarısız olur ve motor** başarısızlıkla sessizce açılır** — LLMLingua seçmesi işlem dışı hale gelir (metin değiştirilmeden döndürülür, günlüğe hata kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını yükleyin:
+**Nereden geliyorlar:** yayınlanan Docker görüntüsü bu paketleri içerir. Npm paketi bunları içeride taşımaz: npm, isteğe bağlı bağımlılıklar atlanmadığı sürece bunları OmniRoute yanına kurar. Bağımsız bir yapı, bunları buraya kurulduklarında `node_modules` kökünden kopyalar.
+
+Bunlar bulunmadığında, çalışanın bağımlılık kapısı ( `worker.ts` `@atjsh/llmlingua-2` çözümleme araştırması) başarısız olur ve motor** başarısızlıkla sessizce açılır** — LLMLingua seçmesi işlem dışı hale gelir (metin değiştirilmeden döndürülür, günlüğe hata kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını yükleyin:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` kaldırılması (2.0.4 +), önceden baskın olan ~ 800 MB katılımcısını ortadan kaldırır — kalan ayak izi, transformers.js + onnxruntime-node çalışma zamanları artı ilk kullanımda indirilen TinyBERT modelidir (~ 57 MB) (npm aracılığıyla değil).
@@ -145,26 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 Ortam başına:
 
 - **Dev / `npm install`** `--omit=optional` (veya `--no-optional`) geçmediğiniz sürece — otomatik olarak yüklenir. Hiçbir eyleme gerek yok.
-- **Küresel npm (`npm i -g omniroute`) / bağımsız** — kurulu paket dizininde yukarıdaki install komutunu çalıştırın veya isteğe bağlı deps'i atlamadan yeniden yükleyin.
-- **Docker** — türetilmiş bir görüntü katmanına install komutunu ekleyin; yayınlanan görsel tasarım gereği ince bir şekilde gönderilir.
+- **Küresel npm install / bağımsız** — kurulu paket dizininde yukarıdaki install komutunu çalıştırın veya isteğe bağlı deps'i atlamadan yeniden yükleyin.
+- **Docker** — yayınlanan görüntü paketleri içerir, dolayısıyla yüklenecek hiçbir şey yoktur. `modelPath` yerel bir kopyayı işaret etmediği sürece model ilk kullanımda yine de HuggingFace Hub'dan indirilir.
 - **VPS (PM2)** — uygulamanın `node_modules` yükleyin, ardından çalışanın kapıyı yeniden araştırması için süreci yeniden başlatın.
-- **Next.js bağımsız (`npm run build` → `.build/next/standalone/server.js`)** . Komut, yerel bağımlılıkları kontrol eder, Next.js derler ve derleme başarılı olduktan sonra `scripts/build/colocate-standalone.mjs` çalıştırır. Ortak yerleşim betiği, işçiyi esbuild ile paketler ve Next.js izlemesi bunları atladığından isteğe bağlı bağımlılıklarını bağımsız ağaca kopyalar. Ortak yerleşim önemsizdir ve bağımlılıkları olmadığında motor açılmaz.
+- **Next.js bağımsız (`npm run build` → `.build/next/standalone/server.js`)** . Komut yerel bağımlılıkları kontrol eder, Next.js derler ve derleme başarılı olduktan sonra `scripts/build/colocate-standalone.mjs` çalıştırır. Ortak yerleşim betiği, işçiyi esbuild ile paketler ve Next.js izlemesi bunları atladığından isteğe bağlı bağımlılıklarını bağımsız ağaca kopyalar. Ortak yerleşim önemsizdir ve bağımlılıkları olmadığında motor açılmaz.
 
 **Etkin olduğunu doğrulayın:** LLMLingua seçildiğinde, gerçek düzyazı aslında küçülür (motor arızalı açılmayı durdurur) ve ilk istek, modelin `${DATA_DIR}/models/llmlingua` indirilmesini tetikler. Kapı kasıtlı olarak yalnızca `@atjsh/llmlingua-2` — araştırır, diğer eşler yalnızca ESM'dir ve `require.resolve`, — mevcutken bile onlara atar, böylece `import()` zamanında herhangi bir eş gerçekten eksikse çalışan hala arızalı olarak açılır.
 
-## Yığılmış İşlem Hatları
+## Yığılmış Boru Hatları
 
-Yığılmış mod, işlem hattı adımlarını sırayla çalıştırır. Varsayılan sıra şöyledir:
+Yığılmış mod, uygun adımları ardışık düzen sırasına göre çalıştırır. tohumlanmış** Standart Tasarruf** profil `session-dedup -> lite` kullanıyor. Kayıplı adımlar [, isteğin geçersiz kılınmasını veya gösterge tablosunun etkinleştirilmesini](COMPRESSION_GUIDE.md#per-request-override) gerektirir. Ayrıntılı düzyazıyla karıştırılmış gürültülü günlükler için örnek bir yığın şöyledir:
 
 ```txt
 rtk -> caveman
 ```
 
-Bir istemin komut çıktısını insan veya asistan metniyle birleştirdiği kodlama aracısı oturumlarında bunu kullanın. RTK önce gürültülü araç günlüklerini azaltır, ardından Caveman kalan doğal dili sıkıştırır.
+Bir istemin komut çıktısını insan veya yardımcı düzyazıyla birleştirdiği kodlama aracısı oturumları için bunu kullanın. RTK önce gürültülü araç günlüklerini azaltır, ardından Caveman kalan doğal dili sıkıştırır.
 
-İşlem hattı adımları, sıkıştırma ayarlarındaki `stackedPipeline` ile veya sıkıştırma kombinasyonları aracılığıyla yapılandırılır.
+İşlem hattı adımları, sıkıştırma ayarlarında veya sıkıştırma kombinasyonları aracılığıyla `stackedPipeline` ile yapılandırılır.
 
-Her iki motor da aynı uygun veri yükünü azalttığında tasarruflar birleşir:
+Her iki motor da aynı uygun taşıma yükünü azalttığında tasarruflar artar:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

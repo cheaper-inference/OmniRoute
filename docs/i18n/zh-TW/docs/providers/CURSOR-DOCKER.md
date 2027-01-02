@@ -112,8 +112,8 @@ IDE 匯入工作階段的最後備援。
 僅匯入存取權杖仍可運作，但若沒有重新整理權杖便會過期 —
 當聊天傳回驗證錯誤時，請重新匯入。
 
-## 相關資訊
+## 有關的
 
-- Zed Docker 指引：[`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor 登入參考資料（外部）：
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker指導： [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor登入參考（外部）：
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

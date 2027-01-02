@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Ustawienia tworzenia wiadomości
 
-Prod compose (`docker-compose.prod.yml`) używa `redis:8.8.5-alpine`. Dodać:
+Prod compose (`docker-compose.prod.yml`) używa `redis:8.8.6-alpine`. Dodać:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -141,7 +141,7 @@ redis:
 
 ### 4. Rozważania dotyczące wielu instancji/skalowania
 
-**Pojedyncze Redis do wszystkich replik** — skrypt Lua ograniczający szybkość zależy od pojedynczej autorytatywnej przestrzeni kluczy. Wiele instancji Redis za replikami utraciłoby atomowość i podwoiłoby budżet. Użyj pojedynczego klastra Redis (lub klastra Redis Sentinel z przełączaniem awaryjnym) dla wszystkich replik aplikacji.
+**Pojedyncze Redis do wszystkich replik** — skrypt Lua ograniczający prędkość zależy od pojedynczej autorytatywnej spacji klucza. Wiele instancji Redis za replikami utraciłoby atomowość i podwoiłoby budżet. Użyj pojedynczego klastra Redis (lub klastra Redis Sentinel z przełączaniem awaryjnym) dla wszystkich replik aplikacji.
 
 **Liczba połączeń:** Otwiera się każda replika aplikacji** 2 złącza TCP** do Redis (klient z ogranicznikiem szybkości, klient sklepu + ). Przy 10 replikach → 20 połączeń, mieszczących się w domyślnym pułapie 10 tys. połączeń instancji Redis.
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Pamięć podręczna uwierzytelniania — Redis→SQLite rezerwowa                    |
 | `src/lib/quota/redisQuotaStore.ts` | Oddzielny klient Redis dla opcjonalnego magazynu kwot                         |
 | `src/lib/quota/storeFactory.ts`    | Przełącza między sterownikami kwotowymi `sqlite` i `redis`                    |
-| `docker-compose.prod.yml`          | Pojemnik Prod Redis (obrazek `redis:8.8.5-alpine`)                            |
+| `docker-compose.prod.yml`          | Pojemnik Prod Redis (obrazek `redis:8.8.6-alpine`)                            |
 | `.env.example`                     | Redis env vars dokumentacja                                                   |
 | `src/app/api/local/redis/`         | trasy API do orkiestracji kontenerów deweloperskich                           |
 | `bin/cli/commands/redis.mjs`       | Polecenia CLI do orkiestracji kontenerów deweloperskich                       |

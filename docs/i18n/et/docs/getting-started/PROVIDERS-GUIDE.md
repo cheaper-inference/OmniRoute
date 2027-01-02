@@ -10,20 +10,21 @@
 
 ## Mis on teenusepakkuja?
 
-Mõelge teenusepakkujast kui **mobiilioperaatorist**. Nii nagu vajate helistamiseks mobiilioperaatorit, vajate AI-mudelite kasutamiseks AI-teenusepakkujat. OmniRoute on nagu telefon, mis töötab **kõigi operaatoritega** — saate nende vahel automaatselt ümber lülituda.
+Mõelge teenusepakkujale nagu a** telefonioperaator** . Nii nagu vajate helistamiseks telefonioperaatorit, on AI mudelite kasutamiseks vaja AI pakkujat. OmniRoute on nagu telefon, mis töötab** kõik vedajad** — saate nende vahel automaatselt vahetada.
 
-### Teenusepakkujate tüübid
+### Pakkujate tüübid
 
-| Tüüp            | Kirjeldus                    | Näited                          | Maksumus                 |
-| --------------- | ---------------------------- | ------------------------------- | ------------------------ |
-| **Tasuta**      | Maksmine pole vajalik        | Kiro, Pollinations              | $0                       |
-| **API-võti**    | Vajate API-võtit             | OpenAI, Anthropic, Google       | Tasu kasutuse alusel     |
-| **OAuth**       | Logite sisse oma kontoga     | Claude Code, GitHub Copilot     | Tellimus                 |
-| **Veebiküpsis** | Kasutab teie brauseriseanssi | ChatGPT Web (Codex), Gemini Web | $0 (kasutab teie kontot) |
+| Tüüp            | Mis see on                    | Näited                          | Maksumus                  |
+| --------------- | ----------------------------- | ------------------------------- | ------------------------- |
+| **Tasuta**      | Makse ei nõuta                | Kiro, tolmeldamised             | $0                        |
+| **API võti**    | Teil on vaja API võtit        | OpenAI, Anthropic, Google       | Maksa kasutuse eest       |
+| **OAuth**       | Logige sisse oma kontoga      | Claude Code, GitHub Copilot     | Tellimus                  |
+| **Veebiküpsis** | Kasutab teie brauseri seanssi | ChatGPT Web (Codex), Gemini Web | 0 $ (kasutab teie kontot) |
 
-### Veebiküpsistega teenusepakkujad
+### Veebiküpsiste pakkujad
 
-Üldised seadistusjuhised, piirangud, tõrkeotsingu ja teenusepakkujapõhised autentimisjuhised leiate dokumendist **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
+Vaata** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** üldiste häälestusjuhiste, piirangute, tõrkeotsingu ja pakkujaspetsiifiliste autentimisjuhiste jaoks.
+
 ---
 
 ## Kimi API ühilduvus
@@ -43,75 +44,75 @@ Need pakkujad kasutavad API klahvi ühendust ja nende vestlusmudelid vajavad pak
 - **LunaRoute** (`lunaroute/` või `lr/`) hõlmab vestlust, vastuseid, sõnumeid, manustamist, ümberpaigutamist, heli transkriptsiooni, piltide genereerimist ja piltide redigeerimist ühe klahviga. Näiteks `lunaroute/glm-5.3-flash` töötab `/v1/chat/completions` puhul. Pilditöötlus aktsepteerib kuni 4 võrdluspilti. Selle otsustusmudelid on loetletud [trükitud otsuste](../reference/API_REFERENCE.md#typed-decisions) all.
 - **ScaleDown** (`scaledown/`) pakub `scaledown/summarize` -s `scaledown/extract` ja `/v1/chat/completions`.
 
-## Kiirjuhend: ühendage oma esimene teenusepakkuja
+## Kiire algus: ühendage oma esimene teenusepakkuja
 
-### Valikuline tasuta teenusepakkujate seadistamine esmakäivitusel
+### Valikuline esmakordse tasuta teenusepakkuja seadistus
 
-Esmakäivituse viisard pakub eraldi kaarti **Seadista tasuta teenusepakkujad**. See koostab OmniRoute'i autentimist mittevajavate teenusepakkujate registri põhjal praegu sobivate teenusepakkujate loendi ning võimaldab enne kinnitamist iga teenusepakkuja üle vaadata ja valiku tühistada. OmniRoute kuvab teenusepakkuja hoiatusmärkuse ja lingi tema veebisaidile, et saaksite esmalt tutvuda kolmanda osapoole tingimuste, privaatsuspõhimõtete, saadavuse ja päringulimiitidega.
+Esmakordselt käivitatav viisard pakub selgesõnalist** Seadistage tasuta pakkujad** kaardile. See tuletab praeguse sobilike loendi OmniRoute autentimata pakkujate registrist, seejärel võimaldab teil enne kinnitamist iga pakkuja üle vaadata ja valiku tühistada. OmniRoute näitab teenusepakkuja hoiatusteadet ja linki oma saidile, et saaksite esmalt üle vaadata kolmanda osapoole tingimused, privaatsus, saadavus ja tariifide piirangud.
 
-See toiming on valikuline: viisardi lõpetamisel ei looda tasuta teenusepakkujatega ühendusi kunagi märkamatult. Luuakse ainult ühendused teenusepakkujatega, mis veel puuduvad, olemasolevad kohandatud ühendused jäetakse muutmata ning loodud, juba seadistatud ja ebaõnnestunud teenusepakkujad esitatakse eraldi. Osalise tulemuse korral võite turvaliselt uuesti proovida ainult ebaõnnestunud ühendusi.
+See toiming on valikuline: viisardi lõpetamine ei loo kunagi vaikselt tasuta teenusepakkuja ühendusi. See loob ainult need pakkujad, mis veel puuduvad, jätab olemasolevad kohandatud ühendused puutumata ning loob, juba konfigureeritud ja ebaõnnestunud pakkujad eraldi. Võite julgelt uuesti proovida ainult tõrkeid pärast osalist tulemust.
 
-### Valik A: tasuta teenusepakkuja (krediitkaarti pole vaja)
+### Valik A: tasuta pakkuja (krediitkaardita)
 
-1. Avage juhtpaneel aadressil `http://localhost:20128`
-2. Avage **Teenusepakkujad** → **Lisa teenusepakkuja**
-3. Valige üks järgmistest tasuta teenusepakkujatest:
-   - **Kiro AI** — tasuta Claude'i mudelid (autentimist pole vaja)
-   - **Pollinations** — tasuta GPT-5, Claude ja Gemini (võtit pole vaja)
-   - **LongCat** — 10 miljonit tasuta tokenit (ühekordne toetus, nõuab kontot ja KYC-d)
-   - **Cloudflare AI** — üle 50 mudeli, 10 000 neuronit päevas
-   - **MLX Gemma 26B** — kohalik Apple Siliconi mudel (~38,5 tokenit/s, ~15,9 GB RAM-i)
-   - **MLX Qwen 3.8 27B** — kohalik Apple Siliconi mudel (~9,1 tokenit/s, ~13,1 GB RAM-i)
-4. Klõpsake nuppu **Ühenda**
-5. Valmis! Nüüd on teil tasuta juurdepääs tehisintellektile.
+1. Avage `http://localhost:20128` armatuurlaud
+2. Mine aadressile** Pakkujad** →** Lisa pakkuja**
+3. Valige üks järgmistest tasuta pakkujatest:
+   - **Kiro AI** — Tasuta Claude mudelid (autentimist pole vaja)
+   - **Tolmeldamised** — Tasuta GPT-5, Claude, Gemini (võtit pole vaja)
+   - **LongCat** — 10M märki tasuta (ühekordne toetus, nõuab kontot + KYC)
+   - **Cloudflare AI** — 50 + mudelid, 10K neurons/day
+   - **MLX Gemma 26B** — Local Apple Silicon mudel (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — kohalik Apple Silicon mudel (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klõpsake** Ühendage**
+5. Valmis! Teil on nüüd tasuta juurdepääs AI.
 
-### Valik B: API-võtmega teenusepakkuja (tasuline)
+### Valik B: API võtmepakkuja (tasuline)
 
-1. Hankige API-võti teenusepakkuja veebisaidilt:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Avage juhtpaneel aadressil `http://localhost:20128`
-3. Avage **Teenusepakkujad** → **Lisa teenusepakkuja**
+1. Hankige teenusepakkuja veebisaidilt API võti:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Avage `http://localhost:20128` armatuurlaud
+3. Mine aadressile** Pakkujad** →** Lisa pakkuja**
 4. Valige oma teenusepakkuja
-5. Kleepige oma API-võti
-6. Klõpsake nuppu **Ühenda**
+5. Kleepige oma API võti
+6. Klõpsake** Ühendage**
 7. Valmis! Nüüd on teil juurdepääs selle teenusepakkuja mudelitele.
 
-### Valik C: OAuthi teenusepakkuja (tellimus)
+### Valik C: OAuth pakkuja (tellimus)
 
-1. Avage juhtpaneel aadressil `http://localhost:20128`
-2. Avage **Teenusepakkujad** → **Lisa teenusepakkuja**
-3. Valige oma teenusepakkuja (nt Claude Code või GitHub Copilot)
-4. Klõpsake nuppu **Ühenda OAuthiga**
-5. Logige oma kontoga sisse
-6. Valmis! Nüüd on teil juurdepääs tellimusega hõlmatud mudelitele.
+1. Avage `http://localhost:20128` armatuurlaud
+2. Mine aadressile** Pakkujad** →** Lisa pakkuja**
+3. Valige oma teenusepakkuja (nt Claude Code, GitHub Copilot)
+4. Klõpsake** Ühendage OAuth**
+5. Logige sisse oma kontoga
+6. Valmis! Nüüd on teil juurdepääs oma tellimusmudelitele.
 
-### Valik D: kohalikud MLX-mudelid (Apple Silicon)
+### Valik D: kohalikud MLX mudelid (Apple Silicon)
 
-Ühismäluga Apple Siliconi Macides toetab OmniRoute kohalike, `mlx-lm.server`-i kaudu töötavate MLX-mudelite ühendamist tavapäraste OpenAI-ga ühilduvate kohalike teenusepakkujatena.
+Ühtse mäluga Apple Silicon Maci puhul toetab OmniRoute ühenduse loomist kohalike MLX mudelitega, mis töötavad `mlx-lm.server` kaudu kui tavalised OpenAI-ga ühilduvad kohalikud pakkujad.
 
-#### Eeltingimused
+#### Eeldused
 
-- **Apple Siliconiga Mac** (M1/M2/M3/M4), soovitatavalt vähemalt 24 GB ühismäluga
-- Paketihaldur **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) 24 GB + ühtse mäluga soovitatav
+- **uv** paketihaldur: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Kiirjuhend
+#### Kiire algus
 
-1. **Installige sõltuvused**:
+1. **Installige sõltuvused** :
 
    ```bash
-   # Installige uv, kui see pole veel installitud
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Installige mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Käivitage MLX-serverid käsitsi** (eraldi terminalides):
+2. **Käivitage MLX serverid käsitsi** (eraldi terminalides):
 
    ```bash
    # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
@@ -121,40 +122,41 @@ See toiming on valikuline: viisardi lõpetamisel ei looda tasuta teenusepakkujat
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Ühendage OmniRoute'i juhtpaneelil**:
-   - Avage **Teenusepakkujad** → **Lisa teenusepakkuja**
-   - Valige **MLX Gemma 26B** või **MLX Qwen 3.8 27B**
-   - Klõpsake nuppu **Ühenda** (API-võtit pole vaja)
+3. **Ühendage OmniRoute armatuurlaual** :
+   - Mine aadressile** Pakkujad** →** Lisa pakkuja**
+   - Valige**MLX Gemma 26B** või**MLX Qwen 3,8 27B**
+   - Klõpsake** Ühendage** ( API võtit pole vaja)
 
-4. **Kasutage OpenCode'iga**:
+4. **Kasutage koos OpenCode** :
+
    ```bash
-   # Seadistage OpenCode kasutama OmniRoute'i
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Kasutage MLX-mudeleid
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Mäluhaldus
+#### Mälu haldamine
 
-**Oluline**: 24 GB ühismälu korral saab korraga töötada ainult **üks suur MLX-mudel**.
+**Tähtis** : ainult 24 GB ühtse mäluga** korraga saab sõita üks suur MLX mudel** .
 
-- Gemma 26B: maksimaalne mälukasutus ~15,9 GB
-- Qwen 3.8 27B: maksimaalne mälukasutus ~13,1 GB
+- Gemma 26B: ~ 15,9 GB tippmälu
+- Qwen 3.8 27B: ~ 13,1 GB tippmälu
 
-Seda tuleb hallata käsitsi:
+Peate seda käsitsi haldama:
 
-- Käitage korraga ainult ühte MLX-serverit või
-- Käitage mõlemat eri masinates või
-- Peatage üks enne teise käivitamist
+- Käitage korraga ainult ühte MLX serverit või
+- Käivitage mõlemad eraldi masinatel või
+- Peatage üks enne teise alustamist
 
-OmniRoute ei halda MLX-serveri protsesse automaatselt — see suunab päringud ainult teie seadistatud OpenAI-ga ühilduvatesse lõpp-punktidesse.
+OmniRoute ei halda automaatselt MLX-serveri protsesse — suunab päringud ainult teie konfigureeritud OpenAI-ga ühilduvatesse lõpp-punktidesse.
 
-#### Tööriistakutsete tugi
+#### Tööriistakõnede tugi
 
-Mõlemad mudelid toetavad OpenAI-ga ühilduvaid tööriistakutseid. Testimiseks kasutage järgmist:
+Mõlemad mudelid toetavad OpenAI-ga ühilduvat tööriistade helistamist. Testige:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -167,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Tõrkeotsing
+#### Veaotsing
 
-| Probleem                   | Lahendus                                                                                              |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Server ei käivitu          | Vaadake `uv run mlx_lm.server --help` ja kontrollige mudeli ID-sid                                    |
-| Mälu sai otsa              | Veenduge, et töötab ainult üks mudel; sulgege muud rakendused; kontrollige rakendust Activity Monitor |
-| Ühendusest keelduti        | Veenduge, et server töötab õigel pordil (11435/11436)                                                 |
-| Aeglased vastused          | Esimene päring laadib mudeli mällu (~30–60 s); järgmised päringud on kiired                           |
-| Tööriistakutse ebaõnnestub | Veenduge, et mudel toetab tööriistu; kontrollige OmniRoute'i logidest teisendusvigu                   |
+| probleem                        | Lahendus                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Server ei käivitu               | Kontrollige `uv run mlx_lm.server --help` ja kontrollige mudelit IDs                           |
+| Mälu otsas                      | Veenduge, et töötab ainult üks mudel; sulgege teised rakendused; kontrollige Aktiivsusmonitori |
+| Ühendamisest keelduti           | Kontrollige, et server töötab õiges pordis (11435/11436)                                       |
+| Aeglased vastused               | Esimene päring laadib mudeli mällu (~ 30-60s); hilisemad päringud on kiired                    |
+| Tööriista kutsumine ebaõnnestub | Veenduge, et mudel toetab tööriistu; kontrollige OmniRoute logisid tõlkevigade suhtes          |
 
 ---
 
@@ -266,77 +268,56 @@ Seejärel kasutage seadet `model: "auto"` ning OmniRoute valib iga päringu jaok
 
 ---
 
-## Teenusepakkujapõhine seadistamine
+## Pakkujapõhine seadistus
 
 ### OpenAI
 
-1. Hankige API-võti: https://platform.openai.com/api-keys
-2. OmniRoute'is: Teenusepakkujad → Lisa teenusepakkuja → OpenAI
-3. Kleepige API-võti → Ühenda
+1. Hangi API võti: <https://platform.openai.com/api-keys>
+2. In OmniRoute: Pakkujad → Lisa pakkuja → OpenAI
+3. Kleebi API klahv → Connect
 
 ### Anthropic
 
-1. Hankige API-võti: https://console.anthropic.com/
-2. OmniRoute'is: Teenusepakkujad → Lisa teenusepakkuja → Anthropic
-3. Kleepige API-võti → Ühenda
+1. Hangi API võti: <https://console.anthropic.com/>
+2. In OmniRoute: Pakkujad → Lisa pakkuja → Anthropic
+3. Kleebi API klahv → Connect
 
 ### Google (Gemini)
 
-1. Hankige API-võti: https://aistudio.google.com/apikey
-2. OmniRoute'is: Teenusepakkujad → Lisa teenusepakkuja → Gemini
-3. Kleepige API-võti → Ühenda
+1. Hangi API võti: <https://aistudio.google.com/apikey>
+2. In OmniRoute: Pakkujad → Lisa pakkuja → Gemini
+3. Kleebi API klahv → Connect
 
 ### DeepSeek
 
-1. Hankige API-võti: https://platform.deepseek.com/
-2. OmniRoute'is: Teenusepakkujad → Lisa teenusepakkuja → DeepSeek
-3. Kleepige API-võti → Ühenda
+1. Hangi API võti: <https://platform.deepseek.com/>
+2. In OmniRoute: Pakkujad → Lisa pakkuja → DeepSeek
+3. Kleebi API klahv → Connect
 
-### Qoder: valige identimisteabe edastusviis
+### Qoder: valige volikirja transport
 
-Qoder nõuab identimisteavet. Selle kahel edastusviisil on erinevad võimalused; ainult mudeli nimi
-ei näita, mida konkreetne ühendus teha saab.
+Qoder nõuab mandaate. Selle kahel transpordil on erinevad võimalused; mudeli nimi üksi ei tuvasta, mida konkreetne ühendus teha suudab.
 
-| Identimisteave                    | OmniRoute'i edastusviis                        | Kutsuja tööriistakutsed                                          | Voogedastus                                                                |
-| --------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `pt-`-ga algav PAT                | Kohalik `qodercli` protsess OmniRoute'i hostis | Pole toetatud                                                    | Puhverdatud: SSE väljastatakse alles pärast CLI täieliku vastuse saabumist |
-| Mitte-PAT-pääsutõend või API-võti | DashScope'i OpenAI-ga ühilduv HTTP-lõpp-punkt  | Edastatakse muutmata kujul, olenevalt ülesvoolu mudelist/võtmest | Ülesvoolu HTTP/SSE tee                                                     |
+| Mandaat                                | OmniRoute transport                          | Helistaja tööriista helistamine    | Voogesitus                                                                          |
+| -------------------------------------- | -------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------- |
+| PAT mis algab tähega `pt-`             | Kohalik `qodercli` protsess OmniRoute hostis | Toetamata                          | Puhverdatud: SSE väljastatakse alles pärast seda, kui CLI tagastab täieliku vastuse |
+| Mitte-PAT-juurdepääsuluba või API võti | DashScope OpenAI-ga ühilduv HTTP lõpp-punkt  | Läbitud, allub ülesvoolu model/key | Ülesvoolu HTTP/SSE rada                                                             |
 
-PAT-i puhul installige Qoder CLI OmniRoute'iga samasse hosti või konteinerisse. Täitmisfail
-peab olema leitav nimega `qodercli`; vastasel juhul määrake `CLI_QODER_BIN` selle täitmisfaili teeks. Ainult
-Dockeri hosti installitud CLI ei ole konteineris automaatselt saadaval. Puuduvate
-binaarfailide korral kuvatakse selgesõnaline tõrge, mis suunab teid installimise või tee seadistamise juurde.
+PAT jaoks installige Qoder CLI samasse hosti või konteinerisse kui OmniRoute. Käivitatav fail peab olema leitav kui `qodercli` või määrama `CLI_QODER_BIN` selle käivitatava tee. Ainult Docker hostile installitud CLI ei ole konteineris automaatselt olemas. Puuduvad binaarfailid põhjustavad selgesõnalise vea, mis suunab teid installi või tee seadistusse.
 
-PAT-i vestlustee protsessi ajalõpp on 45 sekundit. See teisendab vestluse üheks
-viibaks ja käivitab CLI mittevoogedastuslikus printimisrežiimis. `stream: true` taotlemine muudab
-vastuse ümbrise SSE-ks; see ei paku ülesvoolust žetoonide järkjärgulist edastamist.
-CLI valideerimisel/mudelite loendi hankimisel kasutatakse eraldi 20-sekundilist ajalõppu. Need on praegused koodi
-vaikeväärtused, mitte juhtpaneelil seadistatavad sätted.
+PAT vestlusteel on 45-sekundiline protsessi ajalõpp. See muudab vestluse viipaks ja kutsub esile CLI mittevoogedastusrežiimis. `stream: true` taotlemine muudab vastuse ümbriku väärtuseks SSE; see ei paku täiendavat ülesvoolu märgi edastamist. CLI validation/model loend kasutab eraldi 20-sekundilist ajalõppu. Need on praegused koodi vaikeseaded, mitte konfigureeritavad armatuurlaua sätted.
 
-Kasutage PAT-ühendusi tavalise vestluse jaoks. Agendipäringud, mis sisaldavad `tools` või pärandfunktsioone `functions`,
-välistavad identimisteabe valimisel PAT-kontod, sealhulgas kinnitatud kombineeritud sihtmärgid. Kombineeritud
-Qoderi kogum saab endiselt valida oma HTTP-konto. Otsekutsed PAT-i täiturile nurjuvad samuti
-enne CLI käivitamist selgesõnaliselt, selle asemel et tööriistade definitsioonid vaikselt kõrvale jätta. See
-piirang puudutab API kutsuja antud tööriistu, mitte sisemisi tööriistu, mida Qoder
-CLI võib ise kasutada. HTTP-võti ei taga, et iga mudel toetab tööriistu; tavapärased
-mudeli võimekuse kontrollid kehtivad endiselt.
+Kasutage lihtsaks vestluseks PAT ühendusi. Agendipäringud, mis sisaldavad `tools` või pärand- `functions` välistavad mandaadi valimise ajal PAT kontod, sealhulgas kinnitatud kombineeritud sihtmärgid. Segatud Qoder kogum saab siiski valida oma HTTP konto. Otsekutsed PAT täitjale ebaõnnestuvad ka enne CLI käivitamist, selle asemel et vaikselt loobuda tööriista määratlustest. See piirang puudutab API helistaja pakutavaid tööriistu, mitte sisemisi tööriistu, mida Qoder CLI võib ise kasutada. HTTP klahv ei taga, et kõik mudelid toetavad tööriistu; Tavalised mudeli võimekuse kontrollid kehtivad endiselt.
 
-Brauseri OAuth on saadaval ainult siis, kui administraator seadistab kõik viis sätet:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` ja `QODER_OAUTH_CLIENT_SECRET`. Nende vaikeväärtused on tühjad; seadistamata
-installatsioon peaks kasutama toetatud identimisteabe importimist, mitte eeldama,
-et brauseri kaudu sisselogimise voog on kasutusvalmis.
+Brauseri OAuth on saadaval ainult siis, kui administraator konfigureerib kõik viis seadet: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` ja `QODER_OAUTH_CLIENT_SECRET`. Vaikimisi on need tühjad; konfigureerimata install peaks kasutama toetatud mandaatide importi, selle asemel et eeldada, et brauseri sisselogimisvoog on valmis.
 
-Teostuse viited: [Qoderi täitur](../../open-sse/executors/qoder.ts),
-[CLI käituskeskkond](../../open-sse/services/qoderCli.ts) ja
-[OAuthi konfiguratsioon](../../src/lib/oauth/constants/oauth.ts). Järkjärguline PAT-voogedastus
-ja seadistatav ajalõpp on eraldi täiustused; kirjeldatud käitumine ei luba nende olemasolu.
+Rakenduse viited: [Qoder täitur](../../open-sse/executors/qoder.ts), [CLI käitusaeg](../../open-sse/services/qoderCli.ts) ja [OAuth konfiguratsioon](../../src/lib/oauth/constants/oauth.ts). Täiendav PAT voogesitus ja konfigureeritav ajalõpp on eraldi täiustused; selline käitumine neile ei luba.
 
 ### Groq
 
-1. Hankige API-võti: https://console.groq.com/
-2. OmniRoute'is: Teenusepakkujad → Lisa teenusepakkuja → Groq
-3. Kleepige API-võti → Ühenda
+1. Hangi API võti: <https://console.groq.com/>
+2. In OmniRoute: Pakkujad → Lisa pakkuja → Groq
+3. Kleebi API klahv → Connect
 
 ---
 

@@ -464,45 +464,43 @@ podataka je jednosmjeran: izvorni tekst biva prebrisan.
 
 ## REST API
 
-Sve krajnje točke zahtijevaju autentikaciju za upravljanje (`requireManagementAuth`).
+Sve krajnje točke zahtijevaju autorizaciju upravljanja (`requireManagementAuth`).
 
-### Osnovne krajnje točke memorije (postojeće + ažurirane)
+### Krajnje točke osnovne memorije (ažuriran postojeći + )
 
-| Metoda   | Putanja              | Opis                                                                                                                                                                                        |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Paginirani popis s filtrima: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Odgovor uključuje `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`            |
-| `POST`   | `/api/memory`        | Stvara zapis (validiran Zodom: `content`, `key`, neobavezni `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Poziva `createMemory()`, koji obavlja upsert prema `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Dohvaća pojedinačni zapis prema UUID-u                                                                                                                                                      |
-| `PUT`    | `/api/memory/[id]`   | Ažurira polja zapisa (`type`, `key`, `content`, `metadata`). Tijelo: `MemoryUpdatePutSchema`. Također sinkronizira vektor ako je dostupan izvor ugradnje.                                   |
-| `DELETE` | `/api/memory/[id]`   | Briše zapis; također ga briše iz `vec_memories` (D15) i, prema načelu najboljeg pokušaja, iz Qdranta. Vraća 404 ako zapis ne postoji.                                                       |
-| `GET`    | `/api/memory/health` | Pokreće `verifyExtractionPipeline("health-check")` — cjeloviti ciklus stvaranje→popis→brisanje. Vraća `{working, latencyMs, error?}`                                                        |
+| metoda   | Put                  | Opis                                                                                                                                                                                                                                                                                                             |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Paginirani popis s filtrima: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Odgovor uključuje `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                 |
+| `POST`   | `/api/memory`        | Stvorite unos (provjereno Zod-om: `content`, `key`, izborno `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Poziva `createMemory()` koji postavlja na `(apiKeyId, key)`                                                                                                                               |
+| `GET`    | `/api/memory/[id]`   | Dohvati jedan unos putem UUID                                                                                                                                                                                                                                                                                    |
+| `PUT`    | `/api/memory/[id]`   | Ažurirajte polja za unos (`type`, `key`, `content`, `metadata`, `apiKeyId`). Tijelo: `MemoryUpdatePutSchema`. Također sinkronizira vektor ako je dostupan izvor za ugrađivanje. Vraća 400 kada `apiKeyId` nije postojeći ključ i 409 kada se novi `apiKeyId` ili `key` podudara s drugom memorijom istog ključa. |
+| `DELETE` | `/api/memory/[id]`   | Brisanje unosa; također briše iz `vec_memories` (D15) i Qdrant best-effort. Vraća 404 kada nedostaje.                                                                                                                                                                                                            |
+| `GET`    | `/api/memory/health` | Pokreće `verifyExtractionPipeline("health-check")` — povratno kreiranje → liste → brisanje. Vraća `{working, latencyMs, error?}`                                                                                                                                                                                 |
 
-### Nove krajnje točke memorijskog pogona (plan 21)
+### Nove krajnje točke memorijskog mehanizma (plan 21)
 
-| Metoda | Putanja                           | Opis                                                                                                                                                                                              |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Probno izvođenje funkcije `retrieveMemories` — vraća rangirane rezultate s rezultatom, razinom i tokenima. Tijelo: `RetrievePreviewSchema`. NE umeće niti mijenja memorije.                       |
-| `GET`  | `/api/memory/embedding-providers` | Navodi pružatelje s modelima ugradnje, uz naznaku za koje je konfiguriran API ključ.                                                                                                              |
-| `GET`  | `/api/memory/engine-status`       | Vraća potpuno stanje pogona: razinu ključnih riječi, razrješavanje ugradnje, statistiku vektorske pohrane, stanje Qdranta i konfiguraciju ponovnog rangiranja. Oblik: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Ručno pokreće sažimanje memorije. Tijelo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Vraća `{candidates, tokensSaved}`.                                                    |
-| `POST` | `/api/memory/reindex`             | Pokreće ponovno indeksiranje vektora za memorije s `needs_reindex=1`. Tijelo: `MemoryReindexSchema` (`force`). Vraća `{started, pending}`.                                                        |
+| metoda | Put                               | Opis                                                                                                                                                                                   |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Dry-run `retrieveMemories` — vraća rangirane rezultate s rezultatom, razinom, žetonima. Tijelo: `RetrievePreviewSchema`. Da li NOT ubacuje ili modificira memorije.                    |
+| `GET`  | `/api/memory/embedding-providers` | Popisuje pružatelje s modelima ugradnje, naznačujući koji imaju konfiguriran API ključ.                                                                                                |
+| `GET`  | `/api/memory/engine-status`       | Vraća puni status mehanizma: razina ključnih riječi, rezolucija ugradnje, statistika pohrane vektora, zdravlje Qdrant, konfiguracija prerangiranja. Oblik: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Ručno pokrenite sažimanje memorije. Tijelo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Vraća `{candidates, tokensSaved}`.                                       |
+| `POST` | `/api/memory/reindex`             | Reindex vektora okidača za memorije sa `needs_reindex=1`. Tijelo: `MemoryReindexSchema` (`force`). Vraća `{started, pending}`.                                                         |
 
-### Krajnje točke postavki
+### Postavke krajnjih točaka
 
-| Metoda | Putanja                                 | Opis                                                                                                 |
-| ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Trenutačni normalizirani `MemorySettingsExtended` (7 novih polja + naslijeđena polja)                |
-| `PUT`  | `/api/settings/memory`                  | Ažurira bilo koje polje iz `MemorySettingsExtendedSchema` (ukupno 12 polja)                          |
-| `GET`  | `/api/settings/qdrant`                  | Trenutačne postavke Qdranta (`QdrantSettingsSchema`)                                                 |
-| `PUT`  | `/api/settings/qdrant`                  | Ažurira postavke Qdranta. Tijelo: `QdrantSettingsUpdateSchema`. `apiKey` = prazan niz uklanja ključ. |
-| `GET`  | `/api/settings/qdrant/health`           | Provjera dostupnosti konfigurirane instance Qdranta. Vraća `QdrantHealthResultSchema`.               |
-| `POST` | `/api/settings/qdrant/search`           | Test semantičkog pretraživanja u Qdrantu. Tijelo: `QdrantSearchSchema` (`query`, `topK`).            |
-| `POST` | `/api/settings/qdrant/cleanup`          | Uklanja točke iz Qdranta za istekle / stare memorije.                                                |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Navodi modele ugradnje dostupne za Qdrant.                                                           |
+| metoda | Put                                     | Opis                                                                                                   |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/settings/memory`                  | Trenutačni normalizirani `MemorySettingsExtended` (7 novih polja + legacy)                             |
+| `PUT`  | `/api/settings/memory`                  | Ažurirajte bilo koje polje iz `MemorySettingsExtendedSchema` (ukupno 12 polja)                         |
+| `GET`  | `/api/settings/qdrant`                  | Trenutne Qdrant postavke (`QdrantSettingsSchema`)                                                      |
+| `PUT`  | `/api/settings/qdrant`                  | Ažurirajte Qdrant postavke. Tijelo: `QdrantSettingsUpdateSchema`. `apiKey` = prazan niz uklanja ključ. |
+| `GET`  | `/api/settings/qdrant/health`           | Proba živosti prema konfiguriranoj Qdrant instanci. Vraća `QdrantHealthResultSchema`.                  |
+| `POST` | `/api/settings/qdrant/search`           | Test semantičkog pretraživanja u odnosu na Qdrant. Tijelo: `QdrantSearchSchema` (`query`, `topK`).     |
+| `POST` | `/api/settings/qdrant/cleanup`          | Uklonite Qdrant bodove za istekla/stara sjećanja.                                                      |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Popis modela ugradnje dostupnih za Qdrant.                                                             |
 
-Upit popisa `/api/memory` podržava paginaciju temeljenu na parametru `page`
-(`parsePaginationParams`) **ili** izravni `offset` — kada je `offset` prisutan,
-ima prednost, a izvedeni `page` izračunava se za oblik odgovora.
+Upit popisa `/api/memory` podržava ili `page` -based paginaciju (`parsePaginationParams`)** ili** sirovi `offset` — kada je prisutan `offset` ima prednost i izvedeni `page` se izračunava za oblik odgovora.
 
 ## MCP alati (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -524,43 +522,37 @@ Pojedinosti o prijenosu i opsegu pogledajte u [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Nadzorna ploča (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` sada je **Studio s 3 kartice**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` je sada a** Studio s 3 kartice** :
 
-### Kartica: Memorije
+### Kartica: Sjećanja
 
-- Kartica koncepta (objašnjenje „Kako radi” koje se može sažeti).
-- Popis u stvarnom vremenu, pretraživanje i numeriranje stranica (odgoda od 300 ms).
-- Filtar tipa (`factual` / `episodic` / `procedural` / `semantic` / svi).
-- Modalni prozor za dodavanje memorije (ključ, sadržaj, tip).
-- Uređivanje unutar retka (gumb olovke → `PUT /api/memory/[id]`).
+- Konceptna kartica (sklopivo objašnjenje "Kako to radi").
+- Popis, pretraživanje i paginacija u stvarnom vremenu (odbijanje 300 ms).
+- Upišite filtar (`factual` / `episodic` / `procedural` / `semantic` / sve).
+- Modal za dodavanje memorije (ključ, sadržaj, vrsta).
+- Inline edit (gumb olovke → `PUT /api/memory/[id]`).
+- Gumb "Dodijeli ključ" na memorijama koje ne posjeduje nijedan postojeći API ključ (`PUT /api/memory/[id]` sa `apiKeyId`).
 - Brisanje po retku (s dijaloškim okvirom za potvrdu).
-- JSON izvoz trenutačne stranice; JSON uvoz putem birača datoteka.
-- Kartice statistike: `totalEntries`, `tokensUsed`, `hitRate`.
-- Gumb „Sažmi stare” → `POST /api/memory/summarize` (probno izvođenje najprije prikazuje
-  broj kandidata, a zatim traži potvrdu).
-- Zelena/crvena točka stanja koju određuje `GET /api/memory/health`.
+- JSON izvoz trenutne stranice; JSON uvoz putem alata za odabir datoteka.
+- Statističke kartice: `totalEntries`, `tokensUsed`, `hitRate`.
+- Gumb "Compact old" → `POST /api/memory/summarize` (progon na suho prvo prikazuje broj kandidata, a zatim potvrđuje).
+- Zdravstvena točka green/red koju pokreće `GET /api/memory/health`.
 
 ### Kartica: Igralište
 
-- Unos upita + birač strategije (Točno / Semantički / Hibridno) + proračun tokena.
-- „Simuliraj” → `POST /api/memory/retrieve-preview` — prikazuje rangirane rezultate s
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Ploča razrješenja koja prikazuje koji je izvor ugradnje / vektorska pohrana korištena i
-  je li došlo do povratka na pričuvnu opciju.
+- Unos upita + selektor strategije (točan/semantički/hibridni) proračun + tokena.
+- "Simulacija" → `POST /api/memory/retrieve-preview` — prikazuje rangirane rezultate sa `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Ploča razrješenja koja prikazuje koji je izvor ugrađivanja/vektorska pohrana upotrijebljen i je li došlo do zamjene.
 
-### Kartica: Mehanizam
+### Kartica: Motor
 
-- Ploča stanja mehanizma (oznaka ključne riječi FTS5, oznaka ugradnje, oznaka vektorske pohrane,
-  oznaka stanja Qdranta, oznaka ponovnog rangiranja).
-- Gumb „Ponovno indeksiraj sada” → `POST /api/memory/reindex`.
-- Birač izvora ugradnje (automatski / udaljeni / statički / transformeri + prekidači).
-- Kartica konfiguracije Qdranta (prekidač za omogućavanje, domaćin/priključak/kolekcija/ključ, testiranje veze,
-  test semantičkog pretraživanja, čišćenje).
-- Kartica konfiguracije ponovnog rangiranja (prekidač za omogućavanje, birač pružatelja/modela).
+- Ploča statusa motora (ključna riječ FTS5 čip, čip za ugradnju, čip za vektorsku pohranu, čip za zdravlje Qdrant, čip za rerangiranje).
+- Gumb "Reindex Now" → `POST /api/memory/reindex`.
+- Izbornik izvora za ugradnju (automatski / daljinski / statički / transformatori + preklopnici).
+- Qdrant konfiguracijska kartica (omogući prekidač, host/port/collection/key, testna veza, test semantičkog pretraživanja, čišćenje).
+- Ponovno rangiranje konfiguracijske kartice (omogući prekidač, provider/model birač).
 
-Postavke memorije i Qdranta također se nalaze pod
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) kao
-naslijeđeno/globalno sučelje postavki.
+Postavke memorije i Qdrant također žive pod `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) za površinu postavki legacy/global.
 
 ## Predmemoriranje
 

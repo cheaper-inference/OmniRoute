@@ -64,7 +64,7 @@ Wie die anderen Listen auf dieser Seite ändert es nur die Werbung: Jede verstec
 
 ## Anbieter in Modellnamen (`catalogProviderInName`)
 
-Ein Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die nur den `name` eines Modells anzeigen und daher nicht erkennen können, an welchen Anbieter eine Zeile weitergeleitet wird (#20369, #4516). Wenn es `true` ist, endet `name` jeder Anbieterzeile in der öffentlichen Auflistung mit ` · <Provider>`, zum Beispiel `Claude Haiku 5.5 · OpenRouter`. Für diese Bezeichnung muss das `MODEL_CATALOG_INCLUDE_NAMES` Flag aktiviert sein, was die Standardeinstellung ist. Wenn dieses Flag deaktiviert ist, entfernt die Auflistung `name` aus jeder Zeile, sodass das Suffix nicht angezeigt wird, selbst wenn `catalogProviderInName` wahr ist.
+Ein Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die nur den `name` eines Modells anzeigen und daher nicht erkennen können, an welchen Anbieter eine Zeile weitergeleitet wird (#20369, #4516). Wenn es `true` ist, endet das `name` jeder Anbieterzeile in der öffentlichen Auflistung mit einem Leerzeichen gefolgt von `· <Provider>`, zum Beispiel `Claude Haiku 5.5 · OpenRouter`. Für diese Bezeichnung muss das `MODEL_CATALOG_INCLUDE_NAMES` Flag aktiviert sein, was die Standardeinstellung ist. Wenn dieses Flag deaktiviert ist, entfernt die Auflistung `name` aus jeder Zeile, sodass das Suffix nicht angezeigt wird, selbst wenn `catalogProviderInName` wahr ist.
 
 Schalten Sie es ein** Einstellungen → Routing → Modelle API Auflistung** , oder mit `PATCH /api/settings {"catalogProviderInName": true}`.
 

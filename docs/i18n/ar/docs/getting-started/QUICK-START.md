@@ -10,23 +10,49 @@
 
 ## الخطوة 1: تثبيت OmniRoute
 
-اختر طريقتك المفضلة:
+اختر الخيار الذي يناسب جهازك. بالنسبة للهاتف، راجع [على الهاتف](#on-a-phone).
 
 ### الخيار أ: npm (مستحسن)
 
+تحقق من إصدار Node.js الخاص بك أولاً:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+يحتاج OmniRoute Node.js 22.22.2 أو إصدار أحدث في السطر 22.x، أو 24.x أو 25.x أو 26.x. إذا كان الأمر مفقودًا أو يظهر إصدارًا آخر، [فقم بتثبيت Node.js](https://nodejs.org/en/download) وافتح محطة طرفية جديدة. ثم قم بتشغيل:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+يقوم التثبيت الأول بتنزيل العديد من الحزم ويمكن أن يستغرق عدة دقائق. يتم ذلك عندما يطبع npm `added <N> packages`.
+
+تتخطى العلامات البرامج النصية لتثبيت الحزمة وتحتفظ بالملفات الأصلية المعدة مسبقًا. قد يقوم npm بطباعة تحذيرات `ERESOLVE` و `deprecated`، وهي [غير ضارة](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+إذا توقف التثبيت أو لم يتم تشغيل الأمر:
+
+- **Windows، "تشغيل البرامج النصية معطل على هذا النظام":** PowerShell يحظر npm. [استخدم موجه الأوامر](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) بدلاً من ذلك.
+- **Windows، "لم يتم التعرف على الطريق الشامل":** اتبع [هذه الخطوات](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS أو Linux، `EACCES`:** لا يمكن للمستخدم الكتابة إلى المجلد العمومي لـ npm. يشرح npm [كيفية إصلاحه](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### الخيار ب: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+يحتفظ خيار `-v` ببياناتك في مجلد Docker. وبدون ذلك، ستفقد البيانات عند إعادة إنشاء الحاوية. باستخدام `127.0.0.1`، يمكن لهذا الكمبيوتر فقط فتحه مباشرة. لاستخدام جهاز آخر، راجع [على الهاتف](#on-a-phone).
 
 `:latest` هو الأعلى** نشرت** SemVer مستقر. إنه كذلك** لا** تتبع بوابة `main`. دبوس `cheaperinference/omniroute:X.Y.Z` ل GitOps. راجع [علامات الصور / قنوات الإصدار](../guides/DOCKER_GUIDE.md#release-channels).
 
-### الخيار ج: من المصدر
+### الخيار ج: تطبيق سطح المكتب
+
+قم بتنزيل برنامج التثبيت من [الإصدار الأخير](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` لـ Windows، أو `.dmg` لـ macOS، أو `.AppImage` أو `.deb` لـ Linux. يدير التطبيق خادمًا خاصًا به، لذا فهو لا يحتاج إلى Node.js.
+
+لم يتم توقيع برنامج تثبيت Windows بواسطة رمز، لذا قد يحذرك Windows أو برنامج مكافحة الفيروسات لديك من ذلك. راجع [الإيجابيات الكاذبة لبرنامج مكافحة الفيروسات](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### الخيار د: من المصدر
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### على الهاتف
+
+ليس لدى OmniRoute تطبيق هاتف منفصل. ما يمكنك فعله يعتمد على الهاتف:
+
+- **أندرويد:** قم بتشغيل الخادم على الهاتف نفسه باستخدام Termux. اتبع [دليل Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone أو iPad:** تشغيل الخادم على جهاز آخر، مثل جهاز كمبيوتر أو VPS. افتح عنوان HTTPS الخاص به في Safari واختر** يشارك** →** أضف إلى الشاشة الرئيسية** . يحتوي [دليل PWA](../guides/PWA_GUIDE.md) على خطوات iOS وAndroid.
+
+إذا كان الخادم موجودًا على جهاز الكمبيوتر الخاص بك، فإن [النفق](../ops/TUNNELS_GUIDE.md) يمنحه عنوان HTTPS الذي يمكن للهاتف فتحه. قبل فتح واحدة، قم بتعيين كلمة مرور لوحة القيادة واطلب [مفاتيح API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). يتغير عنوان Cloudflare Quick Tunnel عند كل إعادة تشغيل، لذلك يتوقف اختصاره على الشاشة الرئيسية عن العمل.
+
 ---
 
-## الخطوة 2: تشغيل OmniRoute
+## الخطوة 2: ابدأ OmniRoute
+
+إذا قمت بالتثبيت باستخدام npm، فقم بتشغيل:
 
 ```bash
 omniroute
 ```
 
-يبدأ OmniRoute على `http://localhost:20128`. وتُفتح لوحة التحكم تلقائيًا.
+OmniRoute يبدأ في `http://localhost:20128`. تفتح لوحة القيادة تلقائيًا.
+
+يقوم تطبيق سطح المكتب بتشغيل الخادم عند فتحه. باستخدام Docker أو من المصدر، يكون الخادم قيد التشغيل بالفعل، لذا افتح `http://localhost:20128` في متصفحك.
+
+مع Docker، يطلب معالج الإعداد مرة واحدة** رمز التمهيد** بعد اختيار كلمة المرور. أظهر سجل الحاوية وانسخ الرمز المميز من نهاية سطر `[BOOTSTRAP]` الأخير. يتغير الرمز المميز عند إعادة تشغيل الحاوية، وبالتالي لن تعمل الخطوط القديمة:
+
+```bash
+docker logs omniroute
+```
+
+في macOS و Linux، يعرض `docker logs omniroute | grep BOOTSTRAP` تلك السطور فقط.
 
 ---
 
@@ -138,25 +185,29 @@ omniroute launch-codex --model auto
 
 ## الأسئلة الشائعة
 
-### "هل أحتاج إلى مفتاح API؟"
+### "هل أحتاج إلى مفتاح API ؟"
 
-يُستخدم مفتاح OmniRoute API لمصادقة أدواتك. تعتمد بيانات اعتماد الخدمات الخارجية على المزوّد: إذ يتطلب بعضها مفتاح API أو تسجيل الدخول إلى حساب. الوصول المجاني غير مضمون.
+يقوم مفتاح OmniRoute API بتوثيق أدواتك. تعتمد بيانات الاعتماد الأولية على الموفر: بعضها يتطلب مفتاح API أو تسجيل الدخول إلى الحساب. الوصول المجاني غير مضمون.
 
 ### "ما هو `auto`؟"
 
-يطلب `auto` من OmniRoute اختيار أفضل مزوّد تلقائيًا لكل طلب. ويأخذ في الاعتبار السرعة والتكلفة والجودة والتوافر. راجع [دليل Auto-Combo](./AUTO-COMBO-GUIDE.md) لمزيد من التفاصيل.
+يخبر `auto` OmniRoute باختيار أفضل مزود تلقائيًا لكل طلب. يأخذ في الاعتبار السرعة والتكلفة والجودة والتوافر. راجع [دليل التحرير والسرد التلقائي](./AUTO-COMBO-GUIDE.md) للحصول على التفاصيل.
 
-### "كم تبلغ تكلفته؟"
+### "كم يكلف؟"
 
-OmniRoute نفسه **مجاني ومفتوح المصدر**. لن تدفع إلا مقابل المزوّدين الذين تستخدمهم. يوفّر العديد من المزوّدين باقات مجانية — راجع [دليل الباقات المجانية](./FREE-TIERS-GUIDE.md).
+OmniRoute نفسها** مجانية ومفتوحة المصدر** . أنت تدفع فقط لمقدمي الخدمات الذين تستخدمهم. لدى العديد من مقدمي الخدمة مستويات مجانية — راجع [دليل المستويات المجانية](./FREE-TIERS-GUIDE.md).
 
 ### "هل يمكنني استخدامه مع Claude Code / Cursor / Copilot؟"
 
-**نعم!** يعمل OmniRoute مع أي أداة تدعم تنسيق OpenAI. ما عليك سوى تعيين عنوان URL الأساسي إلى `http://localhost:20128/v1`. راجع [دليل أدوات CLI](../reference/CLI-TOOLS.md) للاطلاع على تعليمات الإعداد الخاصة بكل أداة.
+**نعم!** يعمل OmniRoute مع أي أداة تدعم تنسيق OpenAI. فقط قم بتعيين القاعدة URL على `http://localhost:20128/v1`. راجع [دليل أدوات CLI](../reference/CLI-TOOLS.md) للحصول على تعليمات الإعداد المحددة.
 
-### "ماذا يحدث إذا تعطّل أحد المزوّدين؟"
+### "لقد نسيت كلمة مرور لوحة القيادة. ماذا الآن؟"
 
-يتجاوز OmniRoute تلقائيًا المزوّدين الذين يتعذر الاتصال بهم ويجرّب المزوّد التالي. لست بحاجة إلى فعل أي شيء. راجع [دليل Auto-Combo](./AUTO-COMBO-GUIDE.md) لمزيد من التفاصيل.
+قم بتعيين واحدة جديدة من المحطة. توجد خطوات npm و Docker وتطبيق سطح المكتب في [نسيت كلمة مرور لوحة المعلومات](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "ماذا لو تعطل المزود؟"
+
+يتخطى OmniRoute تلقائيًا مقدمي الخدمة الفاشلين ويحاول تقديم المزود التالي. لا تحتاج إلى القيام بأي شيء. راجع [دليل التحرير والسرد التلقائي](./AUTO-COMBO-GUIDE.md) للحصول على التفاصيل.
 
 ---
 

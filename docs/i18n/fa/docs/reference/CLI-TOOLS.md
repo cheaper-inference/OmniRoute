@@ -8,7 +8,7 @@ OmniRoute با سه دسته از ابزارهای CLI که در سه صفحه �
 
 | صفحه              | مسیر                    | مفهوم                                                                                 | بشمار             |
 | ----------------- | ----------------------- | ------------------------------------------------------------------------------------- | ----------------- |
-| **کد CLI**        | `/dashboard/cli-code`   | ابزارهای کدنویسی که به OmniRoute اشاره میکنید (ارائهدهنده مشتری → CLI → OmniRoute → ) | 26                |
+| **کد CLI**        | `/dashboard/cli-code`   | ابزارهای کدنویسی که به OmniRoute اشاره میکنید (ارائهدهنده مشتری → CLI → OmniRoute → ) | 25                |
 | **نمایندگان CLI** | `/dashboard/cli-agents` | عوامل مستقلی که به OmniRoute اشاره میکنید (جریان یکسان، دامنه وسیعتر)                 | 11                |
 | **نمایندگان ACP** | `/dashboard/acp-agents` | CLIs که OmniRoute به عنوان backend از طریق stdio/ACP (جریان معکوس) تولید می شود       | رجیستری را ببینید |
 
@@ -105,42 +105,45 @@ omniroute setup-omp
 
 ---
 
-## 1. کاتالوگ کد CLI (28 ابزار)
+## 1. کاتالوگ کد CLI (30 ابزار)
 
 همه ابزارهایی که در `/dashboard/cli-code` ظاهر می شوند. آنهایی که `baseUrlSupport: none` دارند به جای URL پایه سفارشی از طریق MITM یا یک راهنمای دستی متصل می شوند:
 
-| شناسه       | نام                      | فروشنده             | baseUrlSupport | configType | acpSpawnable |
-| ----------- | ------------------------ | ------------------- | -------------- | ---------- | ------------ |
-| کلود        | کد Claude                | Anthropic           | پر             | env        | درست است     |
-| کدکس        | OpenAI Codex CLI         | OpenAI              | پر             | سفارشی     | درست است     |
-| zcode       | ZCode (طرح کدگذاری GLM ) | Z.ai                | هیچ کدام       | سفارشی     | نادرست       |
-| cline       | Cline                    | OSS (کلود دیو سابق) | پر             | سفارشی     | درست است     |
-| کیلو        | کد کیلویی                | کیلو ارگ            | پر             | سفارشی     | نادرست       |
-| رو          | رو کد                    | رو (OSS)            | پر             | راهنمای    | نادرست       |
-| ادامه       | ادامه دهید               | continue.dev        | پر             | راهنمای    | نادرست       |
-| کمک کننده   | ایدر                     | OSS (P. Gauthier)   | پر             | راهنمای    | درست است     |
-| جعل کردن    | ForgeCode                | ضدیت HQ             | پر             | سفارشی     | درست است     |
-| jcode       | jcode                    | 1jehuang (OSS)      | پر             | سفارشی     | نادرست       |
-| جستجوی عمیق | DeepSeek TUI             | شکارچی باون (OSS)   | پر             | سفارشی     | نادرست       |
-| نهنگ کد     | CodeWhale                | همبون (OSS)         | پر             | سفارشی     | نادرست       |
-| کد باز      | OpenCode                 | ناهنجاری (SST سابق) | پر             | راهنمای    | درست است     |
-| خوانده      | Factory Droid            | کارخانه AI          | جزئی           | راهنمای    | نادرست       |
-| خلبان       | GitHub Copilot CLI       | GitHub/MS           | پر             | سفارشی     | نادرست       |
-| نشانگر-کلی  | Cursor CLI               | Anysphere           | جزئی           | راهنمای    | درست است     |
-| بو کردن     | بو کنید                  | leonardcser (OSS)   | پر             | سفارشی     | نادرست       |
-| پی          | Pi (عامل کدگذاری pi)     | M. Zechner (OSS)    | پر             | سفارشی     | نادرست       |
-| grok-build  | ساخت Grok                | xAI                 | پر             | سفارشی     | نادرست       |
-| خرد کردن    | خرد کردن                 | OSS (افسون)         | پر             | سفارشی     | نادرست       |
-| qwen        | کد Qwen                  | Alibaba             | پر             | راهنمای    | درست است     |
-| openclaude  | OpenClaude               | گیتلاوب (OSS)       | پر             | راهنمای    | نادرست       |
-| زد          | Zed                      | صنایع Zed           | پر             | راهنمای    | نادرست       |
-| مکان نما    | Cursor                   | Anysphere           | هیچ کدام       | راهنمای    | نادرست       |
-| ضد جاذبه    | Antigravity              | Google              | هیچ کدام       | mitm       | نادرست       |
-| هرمس        | هرمس                     | تحقیق نوس           | هیچ کدام       | راهنمای    | نادرست       |
-| کیرو        | Kiro AI                  | Amazon              | هیچ کدام       | mitm       | نادرست       |
-| سفارشی      | CLI سفارشی               | —                   | پر             | سفارشی ساز | نادرست       |
+| شناسه              | نام                      | فروشنده             | baseUrlSupport | configType | acpSpawnable |
+| ------------------ | ------------------------ | ------------------- | -------------- | ---------- | ------------ |
+| کلود               | Claude Code              | Anthropic           | کامل           | env        | درست است     |
+| کدکس               | OpenAI Codex CLI         | OpenAI              | کامل           | سفارشی     | درست است     |
+| zcode              | ZCode (طرح کدگذاری GLM ) | Z.ai                | هیچ کدام       | سفارشی     | نادرست       |
+| cline              | Cline                    | OSS (کلود دیو سابق) | کامل           | سفارشی     | درست است     |
+| کیلو               | کد کیلویی                | کیلو ارگ            | کامل           | سفارشی     | نادرست       |
+| رو                 | رو کد                    | رو (OSS)            | کامل           | راهنمای    | نادرست       |
+| ادامه              | ادامه دهید               | continue.dev        | کامل           | راهنمای    | نادرست       |
+| کمک کننده          | ایدر                     | OSS (P. Gauthier)   | کامل           | راهنمای    | درست است     |
+| جعل کردن           | ForgeCode                | ضدیت HQ             | کامل           | سفارشی     | درست است     |
+| jcode              | jcode                    | 1jehuang (OSS)      | کامل           | سفارشی     | نادرست       |
+| جستجوی عمیق        | DeepSeek TUI             | شکارچی باون (OSS)   | کامل           | سفارشی     | نادرست       |
+| نهنگ کد            | CodeWhale                | همبون (OSS)         | کامل           | سفارشی     | نادرست       |
+| کد باز             | OpenCode                 | ناهنجاری (SST سابق) | کامل           | راهنمای    | درست است     |
+| خوانده             | Factory Droid            | کارخانه AI          | جزئی           | راهنمای    | نادرست       |
+| کمک خلبان          | GitHub Copilot CLI       | GitHub/MS           | کامل           | سفارشی     | نادرست       |
+| نشانگر-کلی         | Cursor CLI               | Anysphere           | جزئی           | راهنمای    | درست است     |
+| بو کردن            | بو کنید                  | leonardcser (OSS)   | کامل           | سفارشی     | نادرست       |
+| پی                 | Pi (عامل کدگذاری pi)     | M. Zechner (OSS)    | کامل           | سفارشی     | نادرست       |
+| grok-build         | ساخت Grok                | xAI                 | کامل           | سفارشی     | نادرست       |
+| خرد کردن           | Crush                    | OSS (افسون)         | کامل           | سفارشی     | نادرست       |
+| qwen               | کد Qwen                  | Alibaba             | کامل           | راهنمای    | درست است     |
+| openclaude         | OpenClaude               | گیتلاوب (OSS)       | کامل           | راهنمای    | نادرست       |
+| کد اتمی            | AtomCode                 | AtomGit (OSS)       | کامل           | راهنمای    | نادرست       |
+| حال و هوای میسترال | Mistral Vibe CLI         | Mistral AI          | کامل           | سفارشی     | درست است     |
+| زد                 | Zed                      | صنایع Zed           | کامل           | راهنمای    | نادرست       |
+| مکان نما           | Cursor                   | Anysphere           | هیچ کدام       | راهنمای    | نادرست       |
+| ضد جاذبه           | Antigravity              | Google              | هیچ کدام       | mitm       | نادرست       |
+| هرمس               | Hermes                   | تحقیق نوس           | هیچ کدام       | راهنمای    | نادرست       |
+| kiro               | Kiro AI                  | Amazon              | هیچ کدام       | mitm       | نادرست       |
+| سفارشی             | CLI سفارشی               | —                   | کامل           | سفارشی ساز | نادرست       |
 
 ابزارهای دارای `baseUrlSupport: "partial"` نشان "⚠ Base URL parcial" را در کارت داشبورد نشان میدهند.
+
 ---
 
 ## 2. کاتالوگ نمایندگان CLI (11 ابزار)
@@ -178,7 +181,7 @@ omniroute setup-omp
 | windsurf            | BYOK محدود به مدلهای منتخب Claude بههمراه URL/توکن سازمانی |
 | amp                 | اکوسیستم بسته (Sourcegraph)                                |
 | amazon-q / kiro-cli | احراز هویت AWS SSO، بدون URL سفارشی                        |
-| cowork              | Anthropic Desktop، بدون نقطهٔ پایانی قابل پیکربندی         |
+| cowork              | Anthropic Desktop، بدون نقطهٔ پایانی قابل پیکربندی          |
 
 برای ارجاع متقابل کامل، به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید.
 
@@ -279,8 +282,8 @@ interface ToolBatchStatus {
 
 فضاهای نام جدید اضافهشده در طرح 14 F9:
 
-| فضای نام    | هدف                                                                          |
-| ----------- | ---------------------------------------------------------------------------- |
+| فضای نام    | هدف                                                                         |
+| ----------- | --------------------------------------------------------------------------- |
 | `cliCommon` | رشتههای مشترک (برچسبهای کارت، متنهای مفهومی/مقایسهای، برچسبهای صفحهٔ جزئیات) |
 | `cliCode`   | رشتههای صفحهٔ CLI Code                                                       |
 | `cliAgents` | رشتههای صفحهٔ CLI Agents                                                     |
@@ -653,7 +656,7 @@ kiro-cli status
 
 ---
 
-## 10. CLIOmniRoute باطنی
+## 10. CLI OmniRoute باطنی
 
 باینری `omniroute` دستوراتی را برای چرخه عمر سرور، راه اندازی، تشخیص و مدیریت ارائه دهنده ارائه می کند. نقطه ورود: `bin/omniroute.mjs`.
 
@@ -724,11 +727,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` اولین API هستند و بنابراین در برابر زمینه فعال محلی یا راه دور کار می کنند. ورودی اعتبارنامه باید `--credential-stdin` یا `--credential-env` استفاده کند. `--dry-run --json` گزارش فقط ویرایش شده presence/shape. `providers available` کاتالوگ OmniRoute را می خواند. `providers list/test/test-all/validate` رفتار SQLite محلی خود را حفظ می کند و نیازی به اجرای سرور ندارد.
+`providers add/import/auth/edit/remove` اولین API هستند و بنابراین در برابر زمینه فعال محلی یا راه دور کار می کنند. ورودی اعتبارنامه باید `--credential-stdin` یا `--credential-env` استفاده کند. `--dry-run --json` گزارش فقط ویرایش شده presence/shape. `providers available` کاتالوگ OmniRoute را می خواند. `providers list/test/test-all/validate` پایگاه داده این دستگاه را می خواند و نیازی به اجرا شدن سرور ندارد. برای سرور راه دور، به [دستوراتی که در دستگاه شما باقی میمانند](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) مراجعه کنید.
 
-برای یک گره سفارشی سازگار با OpenAI یا سازگار با Anthropic، اعتبارنامه را به گره ID که توسط `omniroute nodes add` بازگردانده شده است، با استفاده از `omniroute keys add "$NODE_ID" --stdin` متصل کنید. این به یک سرور در حال اجرا و احراز هویت مدیریت برای زمینه فعال نیاز دارد. CLI از `POST /api/providers` استفاده می کند که گره را اعتبارسنجی می کند و تنظیمات نقطه پایانی آن را در اتصال کپی می کند. یک گره از دست رفته، خرابی مجوز، یا سرور غیرقابل دسترس، یک خطا را بدون ایجاد اعتبار بازگشتی محلی برمیگرداند.
+برای یک گره سفارشی سازگار با OpenAI یا سازگار با Anthropic، اعتبارنامه را به گره ID که توسط `omniroute nodes add` بازگردانده شده است، با استفاده از `omniroute keys add "$NODE_ID" --stdin` متصل کنید. این به یک سرور در حال اجرا و احراز هویت مدیریت برای زمینه فعال نیاز دارد. CLI از `POST /api/providers` استفاده میکند که گره را تایید میکند و تنظیمات نقطه پایانی آن را در اتصال کپی میکند. یک گره از دست رفته، خرابی مجوز، یا سرور غیرقابل دسترس، یک خطا را بدون ایجاد اعتبار بازگشتی محلی برمیگرداند.
 
-`nodes add --base-url` نقطه پایانی گره را تنظیم می کند. از آدرس سرور در `OMNIROUTE_BASE_URL` متمایز است. برای فایل های OpenAPI ، `omniroute openapi dump --format json --out ./openapi.json` استفاده کنید. `--output` جهانی قالب بندی نمایش CLI را انتخاب می کند، نه نام فایل مقصد.
+`nodes add --base-url` نقطه پایانی گره را تنظیم می کند. از آدرس سرور در `OMNIROUTE_BASE_URL` متمایز است. برای فایل های OpenAPI، `omniroute openapi dump --format json --out ./openapi.json` استفاده کنید. `--output` جهانی قالب بندی نمایش CLI را انتخاب می کند، نه نام فایل مقصد.
 
 ### بازیابی و تنظیم مجدد
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` است** فقط محلی** (خواندن مستقیم SQLite ، بدون مسیر HTTP ) و عمدا prints/writes** متن ساده** `apiKey`/`accessToken`/`refreshToken`/`idToken` — را ارزش گذاری می کند که ویژگی است، نه یک اشکال. هیچ چیزی از پایگاه داده خوانده نمی شود و هیچ چیزی بدون `--force` رمزگشایی نمی شود. یک بنر هشدار stderr همیشه قبل از انتشار هر متن ساده چاپ می شود. نیاز به تنظیم `STORAGE_ENCRYPTION_KEY` دارد. فیلدی که رمزگشایی نمیشود (کلید قدیمی، متن رمز خراب) بهجای لغو کل صادرات یا افشای خطای اساسی، بهعنوان `<field>DecryptFailed: true` گزارش میشود.
+`auth export` است** فقط محلی** (خواندن مستقیم SQLite، بدون مسیر HTTP ) و عمدا prints/writes** متن ساده** `apiKey`/`accessToken`/`refreshToken`/`idToken` — را ارزش گذاری می کند که ویژگی است، نه یک اشکال. هیچ چیزی از پایگاه داده خوانده نمی شود و هیچ چیزی بدون `--force` رمزگشایی نمی شود. یک بنر هشدار stderr همیشه قبل از انتشار هر متن ساده چاپ می شود. نیاز به تنظیم `STORAGE_ENCRYPTION_KEY` دارد. فیلدی که رمزگشایی نمیشود (کلید قدیمی، متن رمز خراب) بهجای لغو کل صادرات یا افشای خطای اساسی، بهعنوان `<field>DecryptFailed: true` گزارش میشود.
 
 ### سایر دستورات فرعی
 

@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | फाइल        | उद्देश्य                                                                 |
 | ----------- | --------------------------------------------------------------------- |
 | `AGENTS.md` | प्रत्येक AI सहायकको लागि सत्यको एकल स्रोत: सम्मेलनहरू, गुणस्तर गेटहरू, कडा नियमहरू |
-| `CLAUDE.md` | क्लाउड कोड-विशिष्ट डेल्टा; `AGENTS.md` आयात गर्दछ                          |
+| `CLAUDE.md` | Claude Code- विशिष्ट डेल्टा; `AGENTS.md` आयात गर्दछ                       |
 | `GEMINI.md` | मिथुन-विशिष्ट डेल्टा; `AGENTS.md` लाई फर्काउँछ                              |
 
 नेस्टेड गाइडहरू पनि तिनीहरूले वर्णन गरेको कोडको छेउमा अवस्थित छन्: `open-sse/services/AGENTS.md` र `src/lib/db/AGENTS.md`।
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | केवल कोर `complexity` + `max-lines-per-function` को साथ स्ट्यान्डअलोन कन्फिगरेसन (परीक्षण द्वारा प्रयोग गरिएको) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier नियम र बहिष्करण                                                                                |
 | `.editorconfig`                           | सम्पादक पूर्वनिर्धारित (२-स्पेस इन्डेन्टेसन)                                                                     |
-| `.markdownlint.json`                      | सल्लाहकार मार्कडाउन लिन्ट (`npm run lint:md`)                                                             |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), फाइलहरू यो `.markdownlint-cli2.jsonc` मा छोड्छ               |
 | `.vale.ini`                               | सल्लाहकार गद्य लिंट (`npm run lint:prose`), `.vale/` मा शब्दावली                                           |
 
 ### परीक्षण, मूल्याङ्कन र कवरेज
@@ -153,7 +153,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `.gitleaks.toml`                             | gitleaks गोप्य स्क्यान नियम र अनुमति सूची                                          |
 | `.trivyignore`                               | कन्टेनर छवि स्क्यानका लागि स्वीकृत जोखिम दमनहरू                                      |
 | `.zizmor.yml`                                | zizmor GitHub कार्यहरू सुरक्षा-अडिट कन्फिगरेसन                                      |
-| `socket.yml`                                 | Socket.dev एप कन्फिगरेसन (पथले बेवास्ता गर्छ; CI गेट होइन)                           |
+| `socket.yml`                                 | Socket.dev एप कन्फिगरेसन (पथ बेवास्ता; CI गेट होइन)                                |
 | `sonar-project.properties`                   | SonarQube/SonarCloud परियोजना कन्फिगरेसन                                        |
 | `knip.json`                                  | निप प्रयोग नगरिएको files/exports/deps कन्फिगरेसन (फिड `npm run check:dead-code`) |
 | `.size-limit.json`                           | बन्डल आकारको बजेट                                                               |
@@ -170,7 +170,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `.env.selfhost.example`     | `docker-compose.selfhost.yml` को लागि टेम्प्लेट                          |
 | `.env.homolog.example`      | होमोलोगेशन धावकका लागि टेम्प्लेट (`npm run homolog`)                      |
 | `.env.devin-bridge.example` | Devin ब्रिज सेटअपको लागि उदाहरण env फाइल                               |
-| `.i18n-state.json`          | वृद्धिशील अनुवाद अवस्था (स्रोत ह्यास प्रति कागजात र लोकेल)                   |
+| `.i18n-state.json`          | वृद्धिशील अनुवाद अवस्था (स्रोत ह्यास प्रति कागजात र स्थान)                   |
 | `news.json`                 | स्थानीयकृत घोषणा फिड (स्कीमा v2) ड्यासबोर्ड द्वारा पढिएको                  |
 
 ---
@@ -225,7 +225,7 @@ src/
 
 API मार्गहरू `Route → CORS → Zod validation → optional auth → policy → handler` पछ्याउँछन्; [ARCHITECTURE.md](ARCHITECTURE.md) र [API_REFERENCE.md](../reference/API_REFERENCE.md) हेर्नुहोस्।
 
-रडार स्क्रिनहरू पूर्वनिर्धारित रूपमा देखिने छन्। फिड सिंक रडार वा फ्री टियर स्क्रिनबाट सहमति पछि सुरु हुन्छ। [राडार सक्रियता](../frameworks/RADAR.md#flag-radar_enabled-default-off) हेर्नुहोस्।
+रडार स्क्रिनहरू पूर्वनिर्धारित रूपमा देखिने छन्। फिड सिंक रडार वा फ्री टियर्स स्क्रिनबाट सहमति पछि सुरु हुन्छ। [राडार सक्रियता](../frameworks/RADAR.md#flag-radar_enabled-default-off) हेर्नुहोस्।
 
 ### `src/lib/` — सर्भर पुस्तकालयहरू
 
@@ -255,7 +255,7 @@ API मार्गहरू `Route → CORS → Zod validation → optional aut
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | प्रतिक्रिया क्यासिङ र idempotency                                 |
 | `webhookDispatcher.ts`                                         | HMAC-हस्ताक्षरित वेबहुक डेलिभरी                                     |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | टनेल प्रबन्धकहरू                                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | पृष्ठभूमि प्रमाण स्वास्थ्य जाँच र ताजा सर्किट                           |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | पृष्ठभूमि प्रमाण स्वास्थ्य जाँच र रिफ्रेस सर्किट                          |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | स्ट्रिमिङ प्रतिक्रिया सेनिटाइजरहरू                                   |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | प्रक्रिया जीवनचक्र                                                |
 | `*.stub.ts`                                                    | बिल्ड-प्रोफाइल स्टबहरू `next.config.mjs` मा उपनामहरूद्वारा स्वैप गरियो |
@@ -560,8 +560,9 @@ PR `CHANGELOG.md` सम्पादन गर्नुको सट्टा �
 | बाटो                                               | उद्देश्य                                                                                             |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | हेल्म चार्ट (`Chart.yaml`, `values.yaml`, परिनियोजनका लागि टेम्प्लेटहरू, सेवा, प्रवेश, PVC, गोप्य, कन्फिगम्याप) |
-| `deploy/kubernetes/base/`                          | अनुकूलन आधार (नामस्थान, तैनाती, सेवा, PVC, configmap, `secret.example.yaml`)                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | क्लस्टर-विशेष ओभरलेहरू (इनग्रेस, भण्डारण वर्ग, स्रोतहरू, प्रोबहरू)                                             |
+| `deploy/kubernetes/base/`                          | अनुकूलन आधार (नामस्थान, तैनाती, सेवा, PVC, कन्फिगम्याप, नेटवर्क नीति, `secret.example.yaml`)               |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | क्लस्टर-विशेष ओभरलेहरू (भण्डारण वर्ग, स्रोतहरू, प्रोबहरू)                                                    |
+| `deploy/kubernetes/components/`                    | ingress-nginx वा Traefik को लागि अप्ट-इन Ingress, प्रत्येक यसको NetworkPolicy ले नियमलाई अनुमति दिन्छ    |
 
 हेर्नुहोस [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

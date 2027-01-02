@@ -25,16 +25,16 @@ Hướng dẫn đầy đủ để cài đặt và cấu hình OmniRoute trên m�
 
 ---
 
-## 1. Cấu hình máy ảo
+## 1. Cấu hình VM
 
-### 1.1 Tạo máy chủ
+### 1.1 Tạo cá thể
 
-Trên nhà cung cấp VPS mà bạn ưu tiên:
+Trên nhà cung cấp VPS ưa thích của bạn:
 
 - Chọn Ubuntu 24.04 LTS
 - Chọn gói tối thiểu (1 vCPU / 1 GB RAM)
-- Đặt mật khẩu root mạnh hoặc cấu hình khóa SSH
-- Ghi lại **IP công khai** (ví dụ: `203.0.113.10`)
+- Đặt mật khẩu root mạnh hoặc định cấu hình khóa SSH
+- Lưu ý** IP công cộng** (ví dụ: `203.0.113.10`)
 
 ### 1.2 Kết nối qua SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Cài đặt Docker
 
 ```bash
-# Cài đặt các phần phụ thuộc
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Thêm kho lưu trữ Docker chính thức
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (chuyển hướng)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Mẹo**: Để đạt mức bảo mật tối đa, chỉ cho phép các IP của Cloudflare truy cập cổng 80 và 443. Xem phần [Bảo mật nâng cao](#advanced-security).
+> **Mẹo** : Để bảo mật tối đa, chỉ giới hạn cổng 80 và 443 ở Cloudflare IPs. Phần [Bảo mật nâng cao](#6-advanced-security) định cấu hình các địa chỉ proxy đáng tin cậy trong nginx, nhưng không hạn chế quyền truy cập vào các cổng này. Áp dụng hạn chế tường lửa đó một cách riêng biệt.
 
 ---
 

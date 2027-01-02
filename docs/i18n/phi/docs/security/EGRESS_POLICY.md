@@ -4,13 +4,15 @@
 
 ---
 
-> **I-pin ang outbound traffic sa iisang IP family — `auto`, `ipv4`, o `ipv6` — para sa bawat proxy, upang ang IPv6-only egress ay hindi kailanman tahimik na bumalik sa IPv4.**
+> **I-pin ang papalabas na trapiko sa iisang IP family — `auto`, `ipv4`, o `ipv6` — bawat proxy, kaya ang isang IPv6-only egress ay hindi kailanman tahimik na tumutulo pabalik sa IPv4.**
 
-> **Pinagmumulan ng katotohanan:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-Hinahayaan ng OmniRoute na magkaroon ang bawat proxy ng **direktiba sa address-family egress**. Bilang default, ang OS ang pumipili ng IPv4 o IPv6 (dual-stack, "Happy Eyeballs"). Kapag itinakda mo ang direktiba sa `ipv4` o `ipv6`, ipi-pin ng OmniRoute ang bawat koneksyon sa pamamagitan ng proxy na iyon sa napiling family at **nabibigong sarado** sa halip na bumalik sa kabilang family.
+> **Pinagmulan ng katotohanan:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Itinatala sa pahinang ito kung ano ang direktiba, bakit ito umiiral, saan ito kino-configure, at paano ito nire-resolve ng runtime.
+Hinahayaan OmniRoute ang bawat proxy na magdala ng isang** address-family egress directive** . Bilang default, pinipili ng OS ang IPv4 o IPv6 (dual-stack, "Happy Eyeballs"). Kapag itinakda mo ang direktiba sa `ipv4` o `ipv6`, ipi-pin ng OmniRoute ang bawat koneksyon sa pamamagitan ng proxy na iyon sa napiling pamilya at** nabigo sarado** sa halip na bumalik sa kabilang pamilya.
+
+Ang pahinang ito ay nagdodokumento kung ano ang direktiba, kung bakit ito umiiral, kung saan mo ito iko-configure, at kung paano ito niresolba ng runtime.
 
 ---
 

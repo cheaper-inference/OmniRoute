@@ -83,12 +83,12 @@ OmniRoute நிலையான உரையாடல் நினைவகத�
 
 உட்பொதித்தல் அடுக்கு (`src/lib/memory/embedding/`), `MemorySettingsExtended.embeddingSource` அடிப்படையில் எந்த மூலத்தைப் பயன்படுத்த வேண்டும் என்பதைத் தீர்மானிக்கிறது:
 
-| மூலம்          | விளக்கம்                                                                                   | விசை தேவை | தொடக்கத் தாமதம்  |
-| -------------- | ------------------------------------------------------------------------------------------ | --------- | ---------------- |
-| `remote`       | உள்ளமைக்கப்பட்ட வழங்குநரின் உட்பொதித்தல் API-ஐப் பயன்படுத்துகிறது (OpenAI, Cohere போன்றவை) | ஆம்       | இல்லை            |
-| `static`       | `potion-base-8M` வழியான உள்ளமை தேடல்-அட்டவணை உட்பொதித்தல் (WordPiece + சராசரி pooling)     | இல்லை     | ~200ms           |
-| `transformers` | `@huggingface/transformers` v4, `all-MiniLM-L6-v2` வழியான உள்ளமை ONNX அனுமானம்             | இல்லை     | ~3s + ~400MB RAM |
-| `auto`         | இயக்கநேரத் தீர்மானம்: remote (விசை இருந்தால்) → static → transformers → null               | சார்ந்தது | சார்ந்தது        |
+| மூலம்           | விளக்கம்                                                                           | விசை தேவை | தொடக்கத் தாமதம்     |
+| -------------- | -------------------------------------------------------------------------------- | --------- | ---------------- |
+| `remote`       | உள்ளமைக்கப்பட்ட வழங்குநரின் உட்பொதித்தல் API-ஐப் பயன்படுத்துகிறது (OpenAI, Cohere போன்றவை)    | ஆம்        | இல்லை             |
+| `static`       | `potion-base-8M` வழியான உள்ளமை தேடல்-அட்டவணை உட்பொதித்தல் (WordPiece + சராசரி pooling) | இல்லை      | ~200ms           |
+| `transformers` | `@huggingface/transformers` v4, `all-MiniLM-L6-v2` வழியான உள்ளமை ONNX அனுமானம்     | இல்லை      | ~3s + ~400MB RAM |
+| `auto`         | இயக்கநேரத் தீர்மானம்: remote (விசை இருந்தால்) → static → transformers → null            | சார்ந்தது   | சார்ந்தது          |
 
 **`auto`-க்கான தீர்மான வரிசை:**
 
@@ -156,16 +156,16 @@ Cormack et al. ஆய்வுக் கட்டுரையிலிருந�
 
 `src/shared/schemas/memory.ts`-இல் உள்ள `MemorySettingsExtended`-இல் ஒன்பது embedding மற்றும் vector புலங்கள் கிடைக்கின்றன; அவை `src/lib/db/settings.ts` வழியாக நிலையாகச் சேமிக்கப்படுகின்றன:
 
-| புலம்                    | வகை                                                | இயல்புநிலை | விளக்கம்                                                                                       |
-| ------------------------ | -------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`   | பயன்படுத்த வேண்டிய embedding மூலம்                                                             |
-| `embeddingProviderModel` | `string \| null`                                   | `null`     | `provider/model` வடிவமைப்பிலுள்ள வழங்குநர்/மாதிரி                                              |
-| `customBaseUrl`          | `string \| null`                                   | `null`     | Memory-க்கு மட்டும் உரிய OpenAI-இணக்கமான endpoint அடிப்படை URL                                 |
-| `customModelId`          | `string \| null`                                   | `null`     | தனிப்பயன் endpoint-க்கு அனுப்பப்படும் மாதிரி ID                                                |
-| `transformersEnabled`    | `boolean`                                          | `false`    | Transformers.js-க்கான விருப்பச் செயல்படுத்தல் (MiniLM, ~400MB)                                 |
-| `staticEnabled`          | `boolean`                                          | `false`    | நிலையான potion-base-8M உள்ளூர் மாதிரிக்கான விருப்பச் செயல்படுத்தல்                             |
-| `rerankEnabled`          | `boolean`                                          | `false`    | மறுதரவரிசைப்படுத்தல் படிநிலையைச் செயல்படுத்தும் (ஒவ்வொரு கோரிக்கைக்கும் +200-500ms சேர்க்கும்) |
-| `rerankProviderModel`    | `string \| null`                                   | `null`     | `provider/model` வடிவமைப்பிலுள்ள மறுதரவரிசைப்படுத்தல் வழங்குநர்/மாதிரி                         |
+| புலம்                     | வகை                                                | இயல்புநிலை | விளக்கம்                                                                           |
+| ------------------------ | -------------------------------------------------- | --------- | -------------------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`  | பயன்படுத்த வேண்டிய embedding மூலம்                                                   |
+| `embeddingProviderModel` | `string \| null`                                   | `null`    | `provider/model` வடிவமைப்பிலுள்ள வழங்குநர்/மாதிரி                                    |
+| `customBaseUrl`          | `string \| null`                                   | `null`    | Memory-க்கு மட்டும் உரிய OpenAI-இணக்கமான endpoint அடிப்படை URL                        |
+| `customModelId`          | `string \| null`                                   | `null`    | தனிப்பயன் endpoint-க்கு அனுப்பப்படும் மாதிரி ID                                        |
+| `transformersEnabled`    | `boolean`                                          | `false`   | Transformers.js-க்கான விருப்பச் செயல்படுத்தல் (MiniLM, ~400MB)                         |
+| `staticEnabled`          | `boolean`                                          | `false`   | நிலையான potion-base-8M உள்ளூர் மாதிரிக்கான விருப்பச் செயல்படுத்தல்                       |
+| `rerankEnabled`          | `boolean`                                          | `false`   | மறுதரவரிசைப்படுத்தல் படிநிலையைச் செயல்படுத்தும் (ஒவ்வொரு கோரிக்கைக்கும் +200-500ms சேர்க்கும்) |
+| `rerankProviderModel`    | `string \| null`                                   | `null`    | `provider/model` வடிவமைப்பிலுள்ள மறுதரவரிசைப்படுத்தல் வழங்குநர்/மாதிரி                  |
 
 `rerankProviderModel`, `POST /v1/rerank` மூலம் தீர்மானிக்கப்படுகிறது (loopback வழியாக அழைக்கப்படுகிறது); எனவே அந்த route ஏற்றுக்கொள்ளும் எதையும் இது ஏற்றுக்கொள்ளும்: தேர்ந்தெடுக்கப்பட்ட cloud மறுதரவரிசைப்படுத்தல் மாதிரி (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) அல்லது `<node-prefix>/<model>` வடிவிலுள்ள OpenAI-இணக்கமான வழங்குநர் node (எ.கா., TEI/Infinity box-க்கான `skilled-mini/bge-reranker-v2-m3`). Loopback node-களும் `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-இல் பட்டியலிடப்பட்டுள்ள hostname-களும் (எ.கா., Docker/Compose சேவைப் பெயர்) எப்போதும் தகுதியானவை; வேறொரு host-இல் (LAN, Tailscale) உள்ள node-க்கு கூடுதலாக `RERANK_REMOTE_PROVIDER_NODES` feature flag தேவைப்படுகிறது, மேலும் அது வழங்குநரின் வெளிச்செல்லும் URL கொள்கையை நிறைவேற்ற வேண்டும் — [Feature Flags](../reference/FEATURE_FLAGS.md)-ஐப் பார்க்கவும். Dashboard selector, தேர்ந்தெடுக்கப்பட்ட வழங்குநர்களையும் உள்ளூர் node-களையும் பட்டியலிடுகிறது; செல்லுபடியாகும் எந்த `provider/model` string-ஐயும் `PUT /api/settings/memory` வழியாக நேரடியாக அமைக்கலாம்.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | பயன்படுத்த வேண்டிய vector backend |
@@ -190,17 +190,17 @@ endpoint மற்றும் மாதிரியைத் தேர்ந்
 
 `015_create_memories.sql` migration மூலம் உருவாக்கப்பட்டது:
 
-| நெடுவரிசை                   | வகை                | குறிப்புகள்                                                                      |
-| --------------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| `id`                        | `TEXT PRIMARY KEY` | `crypto.randomUUID()` வழியாக உருவாக்கப்பட்ட UUID                                 |
-| `api_key_id`                | `TEXT NOT NULL`    | உரிமையாளரான API key                                                              |
-| `session_id`                | `TEXT`             | ஒவ்வொரு உரையாடலுக்குமான விருப்பத்திற்குரிய scope                                 |
-| `type`                      | `TEXT NOT NULL`    | `factual`, `episodic`, `procedural`, `semantic` ஆகியவற்றில் ஒன்று                |
-| `key`                       | `TEXT`             | நிலையான upsert key, எ.கா. `preference:i_prefer_python`                           |
-| `content`                   | `TEXT NOT NULL`    | உண்மையான தகவல் உரை                                                               |
-| `metadata`                  | `TEXT`             | JSON தொகுதி (category, extractedAt, source, ...)                                 |
-| `created_at` / `updated_at` | `TEXT`             | ISO 8601 சரங்கள்                                                                 |
-| `expires_at`                | `TEXT`             | விருப்பத்திற்குரிய காலாவதி; `NULL` என்பது நிரந்தரத்தைக் குறிக்கும்               |
+| நெடுவரிசை                   | வகை                | குறிப்புகள்                                                                  |
+| --------------------------- | ------------------ | -------------------------------------------------------------------------- |
+| `id`                        | `TEXT PRIMARY KEY` | `crypto.randomUUID()` வழியாக உருவாக்கப்பட்ட UUID                              |
+| `api_key_id`                | `TEXT NOT NULL`    | உரிமையாளரான API key                                                        |
+| `session_id`                | `TEXT`             | ஒவ்வொரு உரையாடலுக்குமான விருப்பத்திற்குரிய scope                                |
+| `type`                      | `TEXT NOT NULL`    | `factual`, `episodic`, `procedural`, `semantic` ஆகியவற்றில் ஒன்று             |
+| `key`                       | `TEXT`             | நிலையான upsert key, எ.கா. `preference:i_prefer_python`                     |
+| `content`                   | `TEXT NOT NULL`    | உண்மையான தகவல் உரை                                                           |
+| `metadata`                  | `TEXT`             | JSON தொகுதி (category, extractedAt, source, ...)                           |
+| `created_at` / `updated_at` | `TEXT`             | ISO 8601 சரங்கள்                                                             |
+| `expires_at`                | `TEXT`             | விருப்பத்திற்குரிய காலாவதி; `NULL` என்பது நிரந்தரத்தைக் குறிக்கும்                  |
 | `memory_id`                 | `INTEGER UNIQUE`   | UUIDs ↔ FTS5 rowids-ஐ இணைக்க `023_fix_memory_fts_uuid.sql` மூலம் சேர்க்கப்பட்டது |
 
 Indexes: `api_key_id`, `session_id`, `type`, `expires_at`, மேலும் தனித்துவமான
@@ -244,12 +244,12 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}` payl
 
 settings UI, Qdrant config, health check, semantic search test மற்றும் cleanup ஆகியவற்றை `/dashboard/memory`-இன் **Engine tab**-இல் வழங்குகிறது. `src/app/api/settings/qdrant/`-இன் கீழுள்ள தொடர்புடைய routes அனைத்தும் v3.8.6 முதல் இணைக்கப்பட்டுள்ளன:
 
-| Route                                   | முறை          | விளக்கம்                                          |
-| --------------------------------------- | ------------- | ------------------------------------------------- |
-| `/api/settings/qdrant`                  | `GET` / `PUT` | Qdrant settings-ஐப் படித்தல் / புதுப்பித்தல்      |
-| `/api/settings/qdrant/health`           | `GET`         | Liveness probe + latency                          |
-| `/api/settings/qdrant/search`           | `POST`        | Semantic search test                              |
-| `/api/settings/qdrant/cleanup`          | `POST`        | காலாவதியான / பழைய points-ஐ அகற்றுதல்              |
+| Route                                   | முறை          | விளக்கம்                                       |
+| --------------------------------------- | ------------- | -------------------------------------------- |
+| `/api/settings/qdrant`                  | `GET` / `PUT` | Qdrant settings-ஐப் படித்தல் / புதுப்பித்தல்       |
+| `/api/settings/qdrant/health`           | `GET`         | Liveness probe + latency                     |
+| `/api/settings/qdrant/search`           | `POST`        | Semantic search test                         |
+| `/api/settings/qdrant/cleanup`          | `POST`        | காலாவதியான / பழைய points-ஐ அகற்றுதல்           |
 | `/api/settings/qdrant/embedding-models` | `GET`         | கிடைக்கக்கூடிய embedding models-ஐப் பட்டியலிடுதல் |
 
 **செயல்பாட்டுக் குறிப்புகள் (எதிர்பார்க்க வேண்டியவை):**
@@ -265,10 +265,10 @@ settings UI, Qdrant config, health check, semantic search test மற்று�
 
 சேமிக்கப்பட்ட vectors-இன் memory footprint-ஐக் குறைக்க (~Float32-ஐவிட 4× சிறியது), சிறிய recall இழப்புடன் இரு vector backends-லும் **தேர்வுசெய்து இயக்கக்கூடிய int8 quantization** ஆதரிக்கப்படுகிறது. இரண்டிலும் இயல்பாக இது **முடக்கப்பட்டிருக்கும்** — வெளிப்படையாக இயக்கப்படாவிட்டால் vectors முழுத் துல்லியத்திலேயே இருக்கும்.
 
-| Backend    | Setting                         | வகை                            | இயல்புநிலை | படிக்கப்படும் இடம்                                          |
-| ---------- | ------------------------------- | ------------------------------ | ---------- | ----------------------------------------------------------- |
-| Qdrant     | `qdrantQuantization` (DB key)   | `"none" \| "int8" \| "binary"` | `"none"`   | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
-| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"`   | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
+| Backend    | Setting                         | வகை                            | இயல்புநிலை | படிக்கப்படும் இடம்                                              |
+| ---------- | ------------------------------- | ------------------------------ | --------- | ----------------------------------------------------------- |
+| Qdrant     | `qdrantQuantization` (DB key)   | `"none" \| "int8" \| "binary"` | `"none"`  | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
+| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"`  | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
 
 - **Qdrant**, `qdrantQuantization` setting key மூலம் ஒவ்வொரு instance-க்கும் தனித்தனியாக உள்ளமைக்கப்படுகிறது (`PUT /api/settings/qdrant`-இல் `quantization` field ஆக வழங்கப்படுகிறது). இது `"int8"` ஆக இருக்கும்போது, `buildQuantizationConfig()` scalar quantization-ஐ (`always_ram`, quantile `0.99`) கோருகிறது; மேலும் முழுத் துல்லிய vectors மூலம் int8 candidate set-ஐ மேம்படுத்த, searches `rescore: true`-ஐ இயக்குகின்றன.
 - **sqlite-vec** quantization என்பது **environment-only** (DB setting அல்ல): local vectors-ஐ `vec_quantize_int8(?, 'unit')` மூலம் `int8[dim]` column ஆகச் சேமிக்க `MEMORY_VEC_QUANTIZATION=int8` என அமைக்கவும். தேர்ந்தெடுக்கப்பட்ட mode, `embedding_signature`-இல் (`:int8` suffix) சேர்க்கப்படுகிறது; எனவே modes-ஐ மாற்றுவது `vec_memories` table-இன் முழுமையான reindex-ஐத் தூண்டும் — embedding model மாறும்போது பயன்படுத்தப்படும் அதே lazy-backfill பாதை.
@@ -277,12 +277,12 @@ settings UI, Qdrant config, health check, semantic search test மற்று�
 
 `MemoryType` (`src/lib/memory/types.ts`):
 
-| வகை          | பயன்பாடு                                                                                        |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| `factual`    | விருப்பத்தேர்வுகள், நிலையான பயனர் உண்மைகள், நடத்தைப் பாங்குகள்                                  |
-| `episodic`   | குறிப்பிட்ட தருணத்துடன் தொடர்புடைய முடிவுகள் ("I chose Postgres")                               |
+| வகை          | பயன்பாடு                                                                           |
+| ------------ | --------------------------------------------------------------------------------- |
+| `factual`    | விருப்பத்தேர்வுகள், நிலையான பயனர் உண்மைகள், நடத்தைப் பாங்குகள்                               |
+| `episodic`   | குறிப்பிட்ட தருணத்துடன் தொடர்புடைய முடிவுகள் ("I chose Postgres")                       |
 | `procedural` | பணிப்பாய்வு / செயல்முறை நினைவகம் (ஒதுக்கப்பட்டுள்ளது; தற்போது தானியங்கி பிரித்தெடுப்பான் இல்லை) |
-| `semantic`   | வெக்டர்-ஸ்டோர் உள்ளீடுகளுக்காக ஒதுக்கப்பட்டுள்ளது                                               |
+| `semantic`   | வெக்டர்-ஸ்டோர் உள்ளீடுகளுக்காக ஒதுக்கப்பட்டுள்ளது                                            |
 
 `MemoryConfig` மீட்டெடுப்பு உத்தி `exact`, `semantic`, அல்லது `hybrid`
 ஆகியவற்றில் ஒன்றாகவும், அதன் வரம்பு `session`, `apiKey`, அல்லது `global` ஆகியவற்றில்
@@ -364,13 +364,13 @@ settings UI, Qdrant config, health check, semantic search test மற்று�
 
 ### மரபுவழிப் புலங்கள் (அனைத்துப் பதிப்புகளும்)
 
-| DB விசை               | வகை     | இயல்புநிலை                                                    | UI கட்டுப்பாடு                                                                 |
-| --------------------- | ------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `memoryEnabled`       | boolean | `false` (v3.8.30 முதல் இயல்புநிலையில் முடக்கப்பட்டுள்ளது)     | நினைவகத்தை இயக்குதல்/முடக்குதல்                                                |
-| `memoryMaxTokens`     | integer | `2000` (வரம்பு `0–16000`)                                     | உட்செலுத்தலுக்கான டோக்கன் வரம்பு                                               |
-| `memoryRetentionDays` | integer | `30` (வரம்பு `1–365`)                                         | தக்கவைப்புக் காலச் சாளரம்                                                      |
-| `memoryStrategy`      | enum    | `"hybrid"` (`recent`, `semantic`, `hybrid` ஆகியவற்றில் ஒன்று) | மீட்டெடுப்பு உத்தி                                                             |
-| `skillsEnabled`       | boolean | `false`                                                       | ஒவ்வொரு விசைக்குமான திறன் உட்செலுத்தலை மாற்றுகிறது (SKILLS.md ஐப் பார்க்கவும்) |
+| DB விசை               | வகை     | இயல்புநிலை                                                  | UI கட்டுப்பாடு                                                         |
+| --------------------- | ------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| `memoryEnabled`       | boolean | `false` (v3.8.30 முதல் இயல்புநிலையில் முடக்கப்பட்டுள்ளது)         | நினைவகத்தை இயக்குதல்/முடக்குதல்                                           |
+| `memoryMaxTokens`     | integer | `2000` (வரம்பு `0–16000`)                                   | உட்செலுத்தலுக்கான டோக்கன் வரம்பு                                           |
+| `memoryRetentionDays` | integer | `30` (வரம்பு `1–365`)                                       | தக்கவைப்புக் காலச் சாளரம்                                                 |
+| `memoryStrategy`      | enum    | `"hybrid"` (`recent`, `semantic`, `hybrid` ஆகியவற்றில் ஒன்று) | மீட்டெடுப்பு உத்தி                                                       |
+| `skillsEnabled`       | boolean | `false`                                                    | ஒவ்வொரு விசைக்குமான திறன் உட்செலுத்தலை மாற்றுகிறது (SKILLS.md ஐப் பார்க்கவும்) |
 
 குறிப்பு: UI உத்தியான `"recent"` என்பது `toMemoryRetrievalConfig()` வழியாக உள்ளமை `"exact"` மீட்டெடுப்பு
 உத்திக்கு வரைபடமாக்கப்படுகிறது (காலவரிசை ஒழுங்கு).
@@ -379,15 +379,15 @@ settings UI, Qdrant config, health check, semantic search test மற்று�
 
 புல விளக்கங்களுக்கு மேலே உள்ள "அமைப்புகளின் நீட்டிப்பு" பகுதியையும் பார்க்கவும்.
 
-| DB விசை                     | API புலம்                | இயல்புநிலை |
-| --------------------------- | ------------------------ | ---------- |
-| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"`   |
-| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`     |
-| `memoryTransformersEnabled` | `transformersEnabled`    | `false`    |
-| `memoryStaticEnabled`       | `staticEnabled`          | `false`    |
-| `memoryRerankEnabled`       | `rerankEnabled`          | `false`    |
-| `memoryRerankModel`         | `rerankProviderModel`    | `null`     |
-| `memoryVectorStore`         | `vectorStore`            | `"auto"`   |
+| DB விசை                     | API புலம்                 | இயல்புநிலை |
+| --------------------------- | ------------------------ | --------- |
+| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"`  |
+| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`    |
+| `memoryTransformersEnabled` | `transformersEnabled`    | `false`   |
+| `memoryStaticEnabled`       | `staticEnabled`          | `false`   |
+| `memoryRerankEnabled`       | `rerankEnabled`          | `false`   |
+| `memoryRerankModel`         | `rerankProviderModel`    | `null`    |
+| `memoryVectorStore`         | `vectorStore`            | `"auto"`  |
 
 Qdrant தொடர்பான DB விசைகள் (`qdrantEnabled`, `qdrantHost`, `qdrantPort`,
 `qdrantApiKey`, `qdrantCollection` இயல்புநிலை `"omniroute_memory"`,
@@ -398,15 +398,15 @@ Qdrant தொடர்பான DB விசைகள் (`qdrantEnabled`, `qdra
 
 விருப்பத்திற்குரிய ஆறு சூழல் மாறிகள் இயந்திரத்தின் இயக்கநேர நடத்தையைச் சீரமைக்கின்றன (`.env.example` இல் ஆவணப்படுத்தப்பட்டுள்ளன):
 
-| மாறி                            | இயல்புநிலை                 | விளக்கம்                                                                                                                                                          |
-| ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | உட்பொதித்தல் தற்காலிகச் சேமிப்பின் TTL (5 நிமிடம்)                                                                                                                |
-| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | உட்பொதித்தல் LRU தற்காலிகச் சேமிப்பிலுள்ள அதிகபட்சப் பதிவுகள்                                                                                                     |
-| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | Transformers.js மாதிரிக்கான HF களஞ்சியம்                                                                                                                          |
-| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | நிலையான potion மாதிரிக்கான HF களஞ்சியம்                                                                                                                           |
-| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | பதிவிறக்கப்பட்ட மாதிரிகளைச் சேமிக்க வேண்டிய இடம்                                                                                                                  |
-| `MEMORY_VEC_TOP_K`              | `20`                       | திசையன் தேடலுக்கான இயல்புநிலை top-K                                                                                                                               |
-| `MEMORY_RRF_K`                  | `60`                       | கலப்புத் தேடலுக்கான RRF k மாறிலி                                                                                                                                  |
+| மாறி                            | இயல்புநிலை                  | விளக்கம்                                                                                                                                       |
+| ------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | உட்பொதித்தல் தற்காலிகச் சேமிப்பின் TTL (5 நிமிடம்)                                                                                                   |
+| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | உட்பொதித்தல் LRU தற்காலிகச் சேமிப்பிலுள்ள அதிகபட்சப் பதிவுகள்                                                                                          |
+| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | Transformers.js மாதிரிக்கான HF களஞ்சியம்                                                                                                        |
+| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | நிலையான potion மாதிரிக்கான HF களஞ்சியம்                                                                                                         |
+| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | பதிவிறக்கப்பட்ட மாதிரிகளைச் சேமிக்க வேண்டிய இடம்                                                                                                    |
+| `MEMORY_VEC_TOP_K`              | `20`                       | திசையன் தேடலுக்கான இயல்புநிலை top-K                                                                                                             |
+| `MEMORY_RRF_K`                  | `60`                       | கலப்புத் தேடலுக்கான RRF k மாறிலி                                                                                                                |
 | `MEMORY_VEC_QUANTIZATION`       | `none`                     | உள்ளமை sqlite-vec திசையன்களை அளவீடாக்கிச் சேமிக்க `int8` ஆக அமைக்கவும் (~4× சிறியது; விருப்பத்தின் பேரில்). பயன்முறை மாற்றம் மறுஅட்டவணையிடலைக் கட்டாயப்படுத்தும். |
 
 ## சுருக்கமாக்கல் (`summarization.ts`)
@@ -417,43 +417,43 @@ Qdrant தொடர்பான DB விசைகள் (`qdrantEnabled`, `qdra
 
 ## REST API
 
-அனைத்து முனைப்புள்ளிகளுக்கும் மேலாண்மை அங்கீகாரம் (`requireManagementAuth`) தேவை.
+அனைத்து இறுதிப்புள்ளிகளுக்கும் மேலாண்மை அங்கீகாரம் (`requireManagementAuth`) தேவை.
 
-### முதன்மை நினைவக முனைப்புள்ளிகள் (ஏற்கனவே உள்ளவை + புதுப்பிக்கப்பட்டவை)
+### முக்கிய நினைவக இறுதிப்புள்ளிகள் (தற்போதுள்ள + புதுப்பிக்கப்பட்டது)
 
-| முறை     | பாதை                 | விளக்கம்                                                                                                                                                                                                   |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | வடிப்பான்களுடன் பக்கமிடப்பட்ட பட்டியல்: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. பதிலில் `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` ஆகியவை அடங்கும்          |
-| `POST`   | `/api/memory`        | பதிவை உருவாக்குகிறது (Zod-சரிபார்க்கப்பட்டது: `content`, `key`, விருப்பமான `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)` மீது upsert செய்யும் `createMemory()`-ஐ அழைக்கிறது |
-| `GET`    | `/api/memory/[id]`   | UUID மூலம் ஒரு தனிப்பட்ட பதிவைப் பெறுகிறது                                                                                                                                                                 |
-| `PUT`    | `/api/memory/[id]`   | பதிவுப் புலங்களைப் (`type`, `key`, `content`, `metadata`) புதுப்பிக்கிறது. உடல்: `MemoryUpdatePutSchema`. embedding மூலம் கிடைத்தால் vector-ஐயும் ஒத்திசைக்கிறது.                                          |
-| `DELETE` | `/api/memory/[id]`   | ஒரு பதிவை நீக்குகிறது; `vec_memories` (D15) மற்றும் Qdrant-இலிருந்தும் இயன்றவரை நீக்குகிறது. பதிவு இல்லாதபோது 404-ஐ வழங்குகிறது.                                                                           |
-| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")`-ஐ இயக்குகிறது — உருவாக்கம்→பட்டியலிடல்→நீக்குதல் முழுச் சுற்று. `{working, latencyMs, error?}`-ஐ வழங்குகிறது                                                    |
+| முறை     | பாதை                 | விளக்கம்                                                                                                                                                                                                                                                                                                       |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | வடிப்பான்களுடன் கூடிய பக்கப் பட்டியல்: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. பதிலில் `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` ஆகியவை அடங்கும்                                                                                                                       |
+| `POST`   | `/api/memory`        | உள்ளீட்டை உருவாக்கவும் (Zod-சரிசெய்யப்பட்டது: `content`, `key`, விருப்பமான `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)` இல் அப்செர்ட் செய்யும் `createMemory()` அழைக்கிறது                                                                                                                   |
+| `GET`    | `/api/memory/[id]`   | UUID மூலம் ஒற்றை உள்ளீட்டைப் பெறவும்                                                                                                                                                                                                                                                                                |
+| `PUT`    | `/api/memory/[id]`   | நுழைவு புலங்களைப் புதுப்பிக்கவும் (`type`, `key`, `content`, `metadata`, `apiKeyId`). உடல்: `MemoryUpdatePutSchema`. உட்பொதித்தல் ஆதாரம் இருந்தால் வெக்டரையும் ஒத்திசைக்கிறது. `apiKeyId` ஏற்கனவே உள்ள விசையாக இல்லாதபோது 400ஐயும், அதே விசையின் மற்றொரு நினைவகத்துடன் புதிய `apiKeyId` அல்லது `key` பொருந்தும்போது 409ஐயும் வழங்குகிறது. |
+| `DELETE` | `/api/memory/[id]`   | ஒரு உள்ளீட்டை நீக்கு; `vec_memories` (D15) மற்றும் Qdrant சிறந்த முயற்சியிலிருந்தும் நீக்குகிறது. 404ஐக் காணவில்லை.                                                                                                                                                                                                         |
+| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` — ரவுண்ட்-ட்ரிப் உருவாக்க → பட்டியல்→ ஐ இயக்குகிறது. `{working, latencyMs, error?}` திரும்பும்                                                                                                                                                                              |
 
-### புதிய நினைவக இயந்திர முனைப்புள்ளிகள் (திட்டம் 21)
+### புதிய மெமரி எஞ்சின் இறுதிப்புள்ளிகள் (திட்டம் 21)
 
-| முறை   | பாதை                              | விளக்கம்                                                                                                                                                                                       |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories`-இன் சோதனை இயக்கம் — மதிப்பெண், அடுக்கு, டோக்கன்களுடன் தரவரிசைப்படுத்தப்பட்ட முடிவுகளை வழங்குகிறது. உடல்: `RetrievePreviewSchema`. நினைவகங்களைச் சேர்க்கவோ மாற்றவோ செய்யாது. |
-| `GET`  | `/api/memory/embedding-providers` | embedding மாதிரிகளுடன் வழங்குநர்களைப் பட்டியலிட்டு, எவற்றுக்கு API விசை உள்ளமைக்கப்பட்டுள்ளது என்பதைக் குறிக்கிறது.                                                                            |
-| `GET`  | `/api/memory/engine-status`       | முழுமையான இயந்திர நிலையைக் கொடுக்கிறது: முக்கியச்சொல் அடுக்கு, embedding தீர்மானம், vector store புள்ளிவிவரங்கள், Qdrant நிலை, மறுதரவரிசை உள்ளமைவு. வடிவம்: `MemoryEngineStatusSchema`.        |
-| `POST` | `/api/memory/summarize`           | நினைவகச் சுருக்கத்தை கைமுறையாகத் தூண்டுகிறது. உடல்: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). `{candidates, tokensSaved}`-ஐ வழங்குகிறது.                               |
-| `POST` | `/api/memory/reindex`             | `needs_reindex=1` கொண்ட நினைவகங்களுக்கு vector மறுஅட்டவணையிடலைத் தூண்டுகிறது. உடல்: `MemoryReindexSchema` (`force`). `{started, pending}`-ஐ வழங்குகிறது.                                       |
+| முறை   | பாதை                              | விளக்கம்                                                                                                                                                               |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` — இன் டிரை-ரன் மதிப்பெண், அடுக்கு, டோக்கன்களுடன் தரவரிசை முடிவுகளை வழங்குகிறது. உடல்: `RetrievePreviewSchema`. NOT நினைவுகளை புகுத்துகிறதா அல்லது மாற்றுகிறதா. |
+| `GET`  | `/api/memory/embedding-providers` | உள்ளமைக்கப்பட்ட API விசையைக் கொண்ட வழங்குநர்களை உட்பொதித்தல் மாதிரிகள் பட்டியலிடுகிறது.                                                                                           |
+| `GET`  | `/api/memory/engine-status`       | முழு எஞ்சின் நிலையை வழங்குகிறது: முக்கிய அடுக்கு, உட்பொதித்தல் தெளிவுத்திறன், வெக்டார் ஸ்டோர் புள்ளிவிவரங்கள், Qdrant ஆரோக்கியம், மறுவரிசை கட்டமைப்பு. வடிவம்: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | நினைவக சுருக்கத்தை கைமுறையாக தூண்டுகிறது. உடல்: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). திரும்புகிறது `{candidates, tokensSaved}`.              |
+| `POST` | `/api/memory/reindex`             | `needs_reindex=1` உடன் நினைவுகளுக்கான திசையன் மறுஇணையத்தை தூண்டவும். உடல்: `MemoryReindexSchema` (`force`). `{started, pending}` திரும்புகிறது.                              |
 
-### அமைப்புகள் முனைப்புள்ளிகள்
+### அமைப்புகள் இறுதிப்புள்ளிகள்
 
-| முறை   | பாதை                                    | விளக்கம்                                                                                                         |
-| ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | தற்போதைய இயல்பாக்கப்பட்ட `MemorySettingsExtended` (7 புதிய புலங்கள் + மரபுவழிப் புலங்கள்)                        |
-| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema`-இலுள்ள எந்தப் புலத்தையும் புதுப்பிக்கிறது (மொத்தம் 12 புலங்கள்)                   |
-| `GET`  | `/api/settings/qdrant`                  | தற்போதைய Qdrant அமைப்புகள் (`QdrantSettingsSchema`)                                                              |
-| `PUT`  | `/api/settings/qdrant`                  | Qdrant அமைப்புகளைப் புதுப்பிக்கிறது. உடல்: `QdrantSettingsUpdateSchema`. `apiKey` = வெற்று சரம் விசையை அகற்றும். |
-| `GET`  | `/api/settings/qdrant/health`           | உள்ளமைக்கப்பட்ட Qdrant நிகழ்வுக்கு எதிரான இயங்குநிலைச் சோதனை. `QdrantHealthResultSchema`-ஐ வழங்குகிறது.          |
-| `POST` | `/api/settings/qdrant/search`           | Qdrant-க்கு எதிரான சொற்பொருள் தேடல் சோதனை. உடல்: `QdrantSearchSchema` (`query`, `topK`).                         |
-| `POST` | `/api/settings/qdrant/cleanup`          | காலாவதியான / பழைய நினைவகங்களுக்கான Qdrant புள்ளிகளை அகற்றுகிறது.                                                 |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant-க்குக் கிடைக்கும் embedding மாதிரிகளைப் பட்டியலிடுகிறது.                                                  |
+| முறை   | பாதை                                    | விளக்கம்                                                                                                    |
+| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | தற்போதைய இயல்பாக்கப்பட்ட `MemorySettingsExtended` (7 புதிய புலங்கள் + மரபு)                                      |
+| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema` இலிருந்து எந்த புலத்தையும் புதுப்பிக்கவும் (மொத்தம் 12 புலங்கள்)                      |
+| `GET`  | `/api/settings/qdrant`                  | தற்போதைய Qdrant அமைப்புகள் (`QdrantSettingsSchema`)                                                          |
+| `PUT`  | `/api/settings/qdrant`                  | Qdrant அமைப்புகளைப் புதுப்பிக்கவும். உடல்: `QdrantSettingsUpdateSchema`. `apiKey` = வெற்று சரம் விசையை நீக்குகிறது. |
+| `GET`  | `/api/settings/qdrant/health`           | உள்ளமைக்கப்பட்ட Qdrant நிகழ்வுக்கு எதிரான நேரடி ஆய்வு. `QdrantHealthResultSchema` வழங்குகிறது.                    |
+| `POST` | `/api/settings/qdrant/search`           | Qdrant க்கு எதிரான சொற்பொருள் தேடல் சோதனை. உடல்: `QdrantSearchSchema` (`query`, `topK`).                       |
+| `POST` | `/api/settings/qdrant/cleanup`          | காலாவதியான / பழைய நினைவுகளுக்கு Qdrant புள்ளிகளை அகற்றவும்.                                                   |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant க்கு கிடைக்கும் உட்பொதிப்பு மாதிரிகளை பட்டியலிடுங்கள்.                                                     |
 
-`/api/memory` பட்டியல் வினவல், `page` அடிப்படையிலான பக்கமிடல் (`parsePaginationParams`) **அல்லது** நேரடி `offset` ஆகியவற்றில் ஒன்றை ஆதரிக்கிறது — `offset` குறிப்பிடப்பட்டிருந்தால் அதற்கு முன்னுரிமை அளிக்கப்பட்டு, பதில் வடிவத்திற்காக அதிலிருந்து `page` கணக்கிடப்படுகிறது.
+`/api/memory` பட்டியல் வினவல் `page` -based pagination ஐ ஆதரிக்கிறது (`parsePaginationParams`)** அல்லது** raw `offset` — `offset` இருக்கும் போது அது முன்னுரிமை பெறுகிறது மற்றும் ஒரு பெறப்பட்ட `page` பதில் வடிவத்திற்கு கணக்கிடப்படுகிறது.
 
 ## MCP கருவிகள் (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -474,45 +474,39 @@ metadata?}` → `createMemory()`-ஐ சுற்றிப் பயன்பட
 
 போக்குவரத்து மற்றும் scope விவரங்களுக்கு [MCP-SERVER.md](./MCP-SERVER.md)-ஐப் பார்க்கவும்.
 
-## Dashboard (Memory Studio)
+## டாஷ்போர்டு (மெமரி ஸ்டுடியோ)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` இப்போது ஒரு **3-tab Studio** ஆகும்:
+`src/app/(dashboard)/dashboard/memory/page.tsx` இப்போது a** 3-தாவல் ஸ்டுடியோ** :
 
-### Tab: Memories
+### தாவல்: நினைவுகள்
 
-- கருத்து அட்டை (சுருக்கக்கூடிய "இது எவ்வாறு செயல்படுகிறது" விளக்கம்).
-- நிகழ்நேரப் பட்டியல், தேடல் மற்றும் pagination (300 ms debounce செய்யப்பட்டது).
-- வகை filter (`factual` / `episodic` / `procedural` / `semantic` / அனைத்தும்).
-- நினைவகத்தைச் சேர்ப்பதற்கான modal (key, content, type).
-- வரிக்குள்ளேயே திருத்துதல் (பென்சில் பொத்தான் → `PUT /api/memory/[id]`).
-- ஒவ்வொரு வரியிலும் நீக்குதல் (உறுதிப்படுத்தல் dialog உடன்).
-- தற்போதைய பக்கத்தின் JSON export; file picker வழியாக JSON import.
+- கான்செப்ட் கார்டு (மடிக்கக்கூடிய "இது எப்படி வேலை செய்கிறது" விளக்குபவர்).
+- நிகழ்நேர பட்டியல், தேடல் மற்றும் பக்க உருவாக்கம் (300 எம்எஸ் நீக்கப்பட்டது).
+- வகை வடிகட்டி (`factual` / `episodic` / `procedural` / `semantic` / அனைத்தும்).
+- சேர்-மெமரி மாதிரி (விசை, உள்ளடக்கம், வகை).
+- இன்லைன் திருத்தம் (பென்சில் பொத்தான் → `PUT /api/memory/[id]`).
+- தற்போதுள்ள எந்த API விசையும் சொந்தமில்லாத (`PUT /api/memory/[id]` உடன் `apiKeyId`) நினைவகங்களில் "விசையை ஒதுக்கு" பொத்தான்.
+- ஒரு வரிசைக்கு நீக்கு (உறுதிப்படுத்தல் உரையாடலுடன்).
+- தற்போதைய பக்கத்தின்JSON ஏற்றுமதி; கோப்பு தேர்வு மூலம் JSON இறக்குமதி.
 - புள்ளிவிவர அட்டைகள்: `totalEntries`, `tokensUsed`, `hitRate`.
-- "பழையவற்றைச் சுருக்கு" பொத்தான் → `POST /api/memory/summarize` (முதலில் dry-run
-  candidate எண்ணிக்கையைக் காட்டி, பின்னர் உறுதிப்படுத்துகிறது).
-- `GET /api/memory/health` மூலம் இயக்கப்படும் பச்சை/சிவப்பு health புள்ளி.
+- "காம்பாக்ட் ஓல்ட்" பொத்தான் → `POST /api/memory/summarize` (டிரை-ரன் முதலில் வேட்பாளர் எண்ணிக்கையைக் காட்டுகிறது, பிறகு உறுதிப்படுத்துகிறது).
+- `GET /api/memory/health` ஆல் இயக்கப்படும் ஒரு green/red ஹெல்த் டாட்.
 
-### Tab: Playground
+### தாவல்: விளையாட்டு மைதானம்
 
-- Query உள்ளீடு + strategy selector (Exact / Semantic / Hybrid) + token budget.
-- "உருவகப்படுத்து" → `POST /api/memory/retrieve-preview` — தரவரிசைப்படுத்தப்பட்ட
-  முடிவுகளை `score`, `tier`, `tokens`, `vecScore`, `ftsScore` ஆகியவற்றுடன் காட்டுகிறது.
-- எந்த embedding source / vector store பயன்படுத்தப்பட்டது என்பதையும்,
-  fallback நிகழ்ந்ததா என்பதையும் காட்டும் resolution panel.
+- வினவல் உள்ளீடு + வியூகத் தேர்வி (சரியான / சொற்பொருள் / கலப்பு) + டோக்கன் பட்ஜெட்.
+- "உருவகப்படுத்து" → `POST /api/memory/retrieve-preview` — `score`, `tier`, `tokens`, `vecScore`, `ftsScore` உடன் தரப்படுத்தப்பட்ட முடிவுகளைக் காட்டுகிறது.
+- எந்த உட்பொதித்தல் மூல / திசையன் ஸ்டோர் பயன்படுத்தப்பட்டது மற்றும் வீழ்ச்சி ஏற்பட்டதா என்பதைக் காட்டும் தெளிவுத்திறன் குழு.
 
-### Tab: Engine
+### தாவல்: இயந்திரம்
 
-- Engine நிலை panel (keyword FTS5 chip, embedding chip, vector store chip,
-  Qdrant health chip, rerank chip).
-- "இப்போது மறுஅட்டவணைப்படுத்து" பொத்தான் → `POST /api/memory/reindex`.
-- Embedding source selector (auto / remote / static / transformers + toggles).
-- Qdrant config அட்டை (இயக்குவதற்கான toggle, host/port/collection/key, connection
-  சோதனை, semantic search சோதனை, cleanup).
-- Rerank config அட்டை (இயக்குவதற்கான toggle, provider/model selector).
+- இன்ஜின் ஸ்டேட்டஸ் பேனல் (திறவுச்சொல் FTS5 சிப், எம்பெடிங் சிப், வெக்டர் ஸ்டோர் சிப், Qdrant ஹெல்த் சிப், ரீரேங்க் சிப்).
+- "Reindex Now" பொத்தான் → `POST /api/memory/reindex`.
+- உட்பொதித்தல் மூலத் தேர்வி (தானியங்கு / தொலைநிலை / நிலையான / மின்மாற்றிகள் + மாறுகிறது).
+- Qdrant config அட்டை (மாற்று, host/port/collection/key, சோதனை இணைப்பு, சொற்பொருள் தேடல் சோதனை, சுத்தம் செய்தல் ஆகியவற்றை இயக்கு).
+- கட்டமைப்பு அட்டையை மறுவரிசைப்படுத்து (மாற்று, provider/model தேர்வியை இயக்கு).
 
-Memory மற்றும் Qdrant அமைப்புகள், பழைய/global settings இடைமுகத்திற்காக
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) என்பதன் கீழும்
-உள்ளன.
+நினைவகம் மற்றும் Qdrant அமைப்புகளும் legacy/global அமைப்புகளின் மேற்பரப்பில் `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) இன் கீழ் செயல்படுகின்றன.
 
 ## Caching
 
@@ -581,13 +575,13 @@ OmniRoute-இன் நினைவக இயந்திரம் **நான�
 
 ### உட்பொதித்தல் மூலங்கள்
 
-| வழங்குநர்      | மூலம்                                                            | தாமதம்                                    | செலவு                    | தரம்                                         | அமைப்பு                                                 |
-| -------------- | ---------------------------------------------------------------- | ----------------------------------------- | ------------------------ | -------------------------------------------- | ------------------------------------------------------- |
-| `transformers` | உள்ளூர் ONNX மாதிரி (Xenova/all-MiniLM-L6-v2)                    | ~50-150ms (CPU)                           | இலவசம்                   | நல்லது                                       | `npm install` மட்டும்                                   |
-| `static`       | முன்கணக்கிடப்பட்ட திசையன்கள் (தேக்கப்பட்டது)                     | <1ms                                      | இலவசம்                   | பொருந்தாது (தேக்கப் பொருத்தத்தைச் சார்ந்தது) | எதுவுமில்லை                                             |
-| `remote`       | OpenAI / Cohere / Voyage API                                     | ~100-300ms                                | $0.02-0.10/1M டோக்கன்கள் | சிறப்பானது                                   | API விசை                                                |
-| `auto`         | இயக்கநேரத்தில் கிடைக்கக்கூடிய சிறந்த மூலத்தைத் தேர்ந்தெடுக்கிறது | தேர்ந்தெடுக்கப்பட்ட மூலத்தைப் போன்றதே     | இலவசம்                   | தேர்ந்தெடுக்கப்பட்ட மூலத்தைப் போன்றதே        | எதுவுமில்லை                                             |
-| _(cache)_      | எந்த மூலத்திற்கும் மேலான நினைவகத்திலுள்ள LRU அடுக்கு             | <1ms (பொருத்தம்), முழுத் தாமதம் (தவறுதல்) | இலவசம்                   | அடிப்படை மூலத்தைப் போன்றதே                   | எப்போதும் இயக்கத்தில் (தேர்ந்தெடுக்கக்கூடிய மூலம் அல்ல) |
+| வழங்குநர்        | மூலம்                                                  | தாமதம்                                | செலவு                 | தரம்                                  | அமைப்பு                                       |
+| -------------- | ----------------------------------------------------- | ------------------------------------ | --------------------- | ------------------------------------ | -------------------------------------------- |
+| `transformers` | உள்ளூர் ONNX மாதிரி (Xenova/all-MiniLM-L6-v2)           | ~50-150ms (CPU)                      | இலவசம்                 | நல்லது                                | `npm install` மட்டும்                          |
+| `static`       | முன்கணக்கிடப்பட்ட திசையன்கள் (தேக்கப்பட்டது)                   | <1ms                                 | இலவசம்                 | பொருந்தாது (தேக்கப் பொருத்தத்தைச் சார்ந்தது) | எதுவுமில்லை                                   |
+| `remote`       | OpenAI / Cohere / Voyage API                          | ~100-300ms                           | $0.02-0.10/1M டோக்கன்கள் | சிறப்பானது                            | API விசை                                     |
+| `auto`         | இயக்கநேரத்தில் கிடைக்கக்கூடிய சிறந்த மூலத்தைத் தேர்ந்தெடுக்கிறது | தேர்ந்தெடுக்கப்பட்ட மூலத்தைப் போன்றதே        | இலவசம்                 | தேர்ந்தெடுக்கப்பட்ட மூலத்தைப் போன்றதே        | எதுவுமில்லை                                   |
+| _(cache)_      | எந்த மூலத்திற்கும் மேலான நினைவகத்திலுள்ள LRU அடுக்கு         | <1ms (பொருத்தம்), முழுத் தாமதம் (தவறுதல்) | இலவசம்                 | அடிப்படை மூலத்தைப் போன்றதே               | எப்போதும் இயக்கத்தில் (தேர்ந்தெடுக்கக்கூடிய மூலம் அல்ல) |
 
 ### முடிவெடுக்கும் மரம்
 
@@ -643,12 +637,12 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 நிமி)
 
 வழக்கமான 4-core x86 சேவையகத்தில் அளவீட்டுச் சோதனை (ஒவ்வொரு உரையும் ~100 டோக்கன்கள்):
 
-| வழங்குநர்            | p50   | p95   | p99   | 1M embeddings-க்கான செலவு          |
+| வழங்குநர்              | p50   | p95   | p99   | 1M embeddings-க்கான செலவு           |
 | -------------------- | ----- | ----- | ----- | ---------------------------------- |
-| `transformers` (CPU) | 80ms  | 180ms | 350ms | இலவசம்                             |
+| `transformers` (CPU) | 80ms  | 180ms | 350ms | இலவசம்                              |
 | `remote` (OpenAI)    | 120ms | 220ms | 400ms | ~$0.02 (ada-002) / $0.13 (3-large) |
-| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | Qdrant ஹோஸ்டிங்கைப் பொறுத்தது      |
-| `cache` (ஹிட்)       | <1ms  | <1ms  | 2ms   | இலவசம்                             |
+| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | Qdrant ஹோஸ்டிங்கைப் பொறுத்தது          |
+| `cache` (ஹிட்)        | <1ms  | <1ms  | 2ms   | இலவசம்                              |
 
 ---
 
@@ -658,11 +652,11 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 நிமி)
 
 ### இயல்புநிலை வடிவ வகைகள்
 
-| வகை                 | எடுத்துக்காட்டு முறை                                        | கைப்பற்றுகிறது              |
-| ------------------- | ----------------------------------------------------------- | --------------------------- |
-| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | பயனர் விருப்பத்தேர்வுகள்    |
+| வகை                 | எடுத்துக்காட்டு முறை                                           | கைப்பற்றுகிறது             |
+| ------------------- | ----------------------------------------------------------- | ------------------------ |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | பயனர் விருப்பத்தேர்வுகள்      |
 | DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | பயனர் முடிவுகள் (எபிசோடிக்) |
-| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | நிலையான நடத்தை முறைகள்      |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | நிலையான நடத்தை முறைகள்     |
 
 ### எடுத்துக்காட்டு வடிவங்கள் (எளிமைப்படுத்தப்பட்டது)
 
@@ -725,12 +719,12 @@ RRF(d) = Σ  1 / (k + rank_i(d))
 
 ### முடிவுகளை `k` எவ்வாறு பாதிக்கிறது
 
-| `k` மதிப்பு             | விளைவு                                                                                           | மிகவும் ஏற்றது                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `k=0`                   | தூய தரவரிசை இணைப்பு (சமனாக்கம் இல்லை)                                                            | கோட்பாட்டு அடிப்படை                              |
-| `k=10-30`               | முன்னணி முடிவுகளுக்கு அதிக எடை அளிக்கிறது; குறைந்த தரவரிசை மிகக் குறைவாகவே பங்களிக்கிறது         | முதல் 3 முடிவுகள் பொதுவாகச் சரியாக இருக்கும்போது |
-| **`k=60`** (இயல்புநிலை) | சமநிலையானது — முதல் 10 முடிவுகள் அனைத்தும் குறிப்பிடத்தக்க வகையில் பங்களிக்கின்றன                | பொது நோக்க மீட்டெடுப்பு                          |
-| `k=100+`                | மேலும் சமமானது — பல அமைப்புகளில் இடம்பெற்றால், குறைந்த தரவரிசை முடிவுகள்கூட ஆதிக்கம் செலுத்தலாம் | recall > precision மிகவும் முக்கியமானபோது        |
+| `k` மதிப்பு             | விளைவு                                                                               | மிகவும் ஏற்றது                                |
+| ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `k=0`                  | தூய தரவரிசை இணைப்பு (சமனாக்கம் இல்லை)                                                    | கோட்பாட்டு அடிப்படை                            |
+| `k=10-30`              | முன்னணி முடிவுகளுக்கு அதிக எடை அளிக்கிறது; குறைந்த தரவரிசை மிகக் குறைவாகவே பங்களிக்கிறது    | முதல் 3 முடிவுகள் பொதுவாகச் சரியாக இருக்கும்போது |
+| **`k=60`** (இயல்புநிலை) | சமநிலையானது — முதல் 10 முடிவுகள் அனைத்தும் குறிப்பிடத்தக்க வகையில் பங்களிக்கின்றன               | பொது நோக்க மீட்டெடுப்பு                         |
+| `k=100+`               | மேலும் சமமானது — பல அமைப்புகளில் இடம்பெற்றால், குறைந்த தரவரிசை முடிவுகள்கூட ஆதிக்கம் செலுத்தலாம் | recall > precision மிகவும் முக்கியமானபோது     |
 
 ### நடைமுறையில் `k`-ஐச் சீரமைத்தல்
 
@@ -763,11 +757,11 @@ MEMORY_RRF_K=120
 
 ### `k`-ஐ எப்போது மாற்ற வேண்டும்
 
-| அறிகுறி                                                   | முயற்சிக்க வேண்டியது                                                             |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| முதல் முடிவு எப்போதும் வெல்கிறது, ஆனால் அது தவறானது       | **குறைந்த** k (எ.கா., 20) — முன்னணி தரவரிசை நம்பிக்கை அதிக முக்கியத்துவம் பெறும் |
-| சரியான பதில் முதல் 5-ல் உள்ளது, ஆனால் முதலிடத்தில் இல்லை  | **அதிக** k (எ.கா., 100) — சமமான மதிப்பீடு ஒருமித்த கருத்துக்கு வெகுமதி அளிக்கும் |
-| Recall அதிகமாக உள்ளது, ஆனால் precision குறைவாக உள்ளது     | **குறைந்த** k — தரவரிசையைக் கூர்மையாக்கும்                                       |
+| அறிகுறி                                              | முயற்சிக்க வேண்டியது                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| முதல் முடிவு எப்போதும் வெல்கிறது, ஆனால் அது தவறானது       | **குறைந்த** k (எ.கா., 20) — முன்னணி தரவரிசை நம்பிக்கை அதிக முக்கியத்துவம் பெறும்  |
+| சரியான பதில் முதல் 5-ல் உள்ளது, ஆனால் முதலிடத்தில் இல்லை     | **அதிக** k (எ.கா., 100) — சமமான மதிப்பீடு ஒருமித்த கருத்துக்கு வெகுமதி அளிக்கும் |
+| Recall அதிகமாக உள்ளது, ஆனால் precision குறைவாக உள்ளது   | **குறைந்த** k — தரவரிசையைக் கூர்மையாக்கும்                                     |
 | Recall குறைவாக உள்ளது (தொடர்புடைய ஆவணங்கள் விடுபடுகின்றன) | **அதிக** k — குறைந்த தரவரிசை ஆவணங்களுக்கு வாய்ப்பளிக்கும்                        |
 
 ### RRF எடையிடல்
@@ -788,9 +782,9 @@ RRF(d) = 1/(k + rank_vector) + 1/(k + rank_fts)
 
 ### சுருக்கமாக்கல் தூண்டப்படும் நேரம்
 
-| தூண்டுதல்                     | வரம்பு (இயல்புநிலை) |
-| ----------------------------- | ------------------- |
-| API வழியான கைமுறைத் தூண்டுதல் | பொருந்தாது          |
+| தூண்டுதல்                    | வரம்பு (இயல்புநிலை) |
+| -------------------------- | ----------------- |
+| API வழியான கைமுறைத் தூண்டுதல் | பொருந்தாது         |
 
 ### சுருக்கமாக்கப்படுபவை
 
@@ -906,14 +900,14 @@ interface MemoryBackend {
 
 **மாற்றுப் பின்தள நடத்தை:**
 
-| செயல்பாடு | முதன்மை                            | மாற்றுப் பின்தளங்கள்                     |
-| --------- | ---------------------------------- | ---------------------------------------- |
-| `create`  | ✅ முதன்மை மட்டும்                 | ❌                                       |
-| `get`     | ✅ முதலில் முதன்மையை முயற்சிக்கும் | ✅ null எனில் மாற்றுப் பின்தளம்          |
-| `update`  | ✅ முதன்மை மட்டும்                 | ✅ பதிலுக்குக் காத்திராமல் ஒத்திசைக்கும் |
-| `delete`  | ✅ முதன்மை மட்டும்                 | ✅ பதிலுக்குக் காத்திராமல் ஒத்திசைக்கும் |
-| `list`    | ✅ முதன்மை மட்டும்                 | ❌                                       |
-| `search`  | ✅ முதன்மை முதலில்                 | ✅ பிழையின்போது மாற்றுப் பின்தளம்        |
+| செயல்பாடு | முதன்மை                        | மாற்றுப் பின்தளங்கள்                   |
+| -------- | ----------------------------- | --------------------------------- |
+| `create` | ✅ முதன்மை மட்டும்               | ❌                                |
+| `get`    | ✅ முதலில் முதன்மையை முயற்சிக்கும் | ✅ null எனில் மாற்றுப் பின்தளம்        |
+| `update` | ✅ முதன்மை மட்டும்               | ✅ பதிலுக்குக் காத்திராமல் ஒத்திசைக்கும் |
+| `delete` | ✅ முதன்மை மட்டும்               | ✅ பதிலுக்குக் காத்திராமல் ஒத்திசைக்கும் |
+| `list`   | ✅ முதன்மை மட்டும்               | ❌                                |
+| `search` | ✅ முதன்மை முதலில்              | ✅ பிழையின்போது மாற்றுப் பின்தளம்      |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
@@ -984,11 +978,11 @@ memoryManager.register(sqliteBackend);
 
 worker loopback-இல் மட்டுமே பிணைகிறது; இதை `GenericMemoryBackend`-இன் SSRF பாதுகாப்பு திட்டமிட்டே நிராகரிக்கிறது. இந்த ஏற்பி அந்தப் பாதுகாப்பைத் தளர்த்துவதில்லை: host `127.0.0.1` என நிலையாகக் குறியிடப்பட்டுள்ளது, மேலும் அமைவாக்க schema (`ClaudeMemBackendConfigSchema`, `.strict()`) பின்வருவனவற்றை மட்டுமே ஏற்கிறது:
 
-| விசை        | வகை    | இயல்புநிலை | குறிப்புகள்                                                                                                                                         |
-| ----------- | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `port`      | number | —          | அவசியம், 1024–65535. அதன் settings கோப்பிலுள்ள claude-mem worker port (இயல்புநிலை `37700 + uid % 100`).                                             |
-| `project`   | string | —          | பயன்படுத்த வேண்டிய claude-mem project. அமைக்கப்படவில்லை எனில் → ஒவ்வொரு OmniRoute API key-யும் அதன் சொந்த project-உடன் (`apiKeyId`) பொருத்தப்படும். |
-| `timeoutMs` | number | `5000`     | ஒவ்வொரு கோரிக்கைக்குமான காலக்கெடு, 100–30000.                                                                                                       |
+| விசை        | வகை    | இயல்புநிலை | குறிப்புகள்                                                                                                                            |
+| ----------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `port`      | number | —         | அவசியம், 1024–65535. அதன் settings கோப்பிலுள்ள claude-mem worker port (இயல்புநிலை `37700 + uid % 100`).                                   |
+| `project`   | string | —         | பயன்படுத்த வேண்டிய claude-mem project. அமைக்கப்படவில்லை எனில் → ஒவ்வொரு OmniRoute API key-யும் அதன் சொந்த project-உடன் (`apiKeyId`) பொருத்தப்படும். |
+| `timeoutMs` | number | `5000`    | ஒவ்வொரு கோரிக்கைக்குமான காலக்கெடு, 100–30000.                                                                                            |
 
 `PUT /api/settings/memory` மூலம் இதைச் செயல்படுத்தி OmniRoute-ஐ மறுதொடக்கம் செய்யவும் (backends
 `initMemoryBackends()`-இல் ஒருமுறை மட்டுமே பதிவு செய்யப்படுகின்றன):
@@ -1036,9 +1030,9 @@ OmniRoute-ஐச் சுட்டுமாறு அமைக்கலாம�
 
 Memory backend அமைப்புகள் app settings அட்டவணையில் சேமிக்கப்பட்டு, `src/lib/memory/settings.ts` மூலம் நிர்வகிக்கப்படுகின்றன:
 
-| அமைப்பு           | Env/Config விசை          | இயல்புநிலை | விளக்கம்                                    |
-| ----------------- | ------------------------ | ---------- | ------------------------------------------- |
-| முதன்மை backend   | `memoryPrimaryBackend`   | `"sqlite"` | முதன்மை backend-இன் ID                      |
+| அமைப்பு            | Env/Config விசை          | இயல்புநிலை  | விளக்கம்                                 |
+| ----------------- | ------------------------ | ---------- | -------------------------------------- |
+| முதன்மை backend    | `memoryPrimaryBackend`   | `"sqlite"` | முதன்மை backend-இன் ID                   |
 | Fallback backends | `memoryFallbackBackends` | `[]`       | வரிசைப்படுத்தப்பட்ட fallback backend ID-கள் |
 | Backend configs   | `memoryBackendConfigs`   | `{}`       | ஒவ்வொரு backend-க்குமான config மாற்றீடுகள்  |
 

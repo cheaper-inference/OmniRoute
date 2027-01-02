@@ -393,7 +393,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` ay isang ISO 8601 instant sa UTC. Ang pagtanggi ay nagdadala ng `Retry-After`: ang buong segundo hanggang sa sandaling iyon, kasama ang isa. Ang isang kliyente na naghihintay ng ganoon katagal ay muling sumusubok nang hindi hihigit sa isang segundo pagkatapos ng instant. Kapag hindi alam ang instant, ang pagtanggi ay hindi nagdadala ng pangungusap o header. Ang isang ganap na pagtanggi sa takip ay hindi nagdadala ng alinman. Ang pampublikong code ay nananatiling `quota_share_blocked`.
 
-Ang pagtanggi sa pagbabahagi ay hindi nakakaapekto sa nakabahaging koneksyon. Hindi ito nagtatakda ng cooldown, walang lock ng modelo at walang pagkabigo sa breaker ng provider, at patuloy na inihahatid ang iba pang mga susi ng pool. Kapag ang bawat target ng isang combo ay tumanggi sa susi para sa bahagi nito, ang combo ay sumasagot ng 429 nang hindi naghihintay. Ang sagot nito ay nagdadala ng pahiwatig bilang `Retry-After`. Tinatapos ng embeddings path ang pagtanggi nito sa parehong pangungusap at hindi nagpapadala `Retry-After`.
+Ang pagtanggi sa pagbabahagi ay hindi nakakaapekto sa nakabahaging koneksyon. Hindi ito nagtatakda ng cooldown, walang lock ng modelo at walang pagkabigo sa breaker ng provider, at patuloy na inihahatid ang iba pang mga susi ng pool. Kapag ang bawat target ng isang combo ay tumanggi sa susi para sa bahagi nito, ang combo ay sumasagot ng 429 nang hindi naghihintay. Ang sagot nito ay nagdadala ng pahiwatig bilang `Retry-After`. Ang pagtanggi ay hindi binibilang sa `maxGlobalAttempts` kapag walang provider na tinawag bago nito. Pagkatapos ay nilalaktawan ng combo ang iba pang mga target na naka-pin sa parehong koneksyon para sa natitirang bahagi ng kahilingan, na may dalawang pagbubukod: ang isang modelong cap ay tumatanggi sa isang modelo lamang, at ang isang target na may `fallbackOnlyOnQuotaExhaustion` ay tatanungin pa rin, dahil ang sarili nitong pagtanggi ay maaaring huminto sa combo. Tinatapos ng embeddings path ang pagtanggi nito sa parehong pangungusap at hindi nagpapadala `Retry-After`.
 
 ### POST hook (record na pagkonsumo)
 
@@ -428,17 +428,16 @@ Ang parusa ay inilapat pagkatapos ng lahat ng iba pang mga kadahilanan sa pagmam
 
 Mga bahagi (lahat sa `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Component              | Layunin                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Panimulang card na nagpapaliwanag ng pagbabahagi ng quota sa mga bagong user            |
-| `CreatePoolModal`      | Gumawa ng bagong quota pool (koneksyon + name + initial allocations)                    |
-| `PoolCard`             | Buod ng bawat pool: pangalan, koneksyon, bilang ng alokasyon                            |
-| `DimensionBar`         | Bawat-dimensyon na nakasalansan na bar: ang bahagi ng bawat key ng + global na paggamit |
-| `AllocationTable`      | Mesa na may natupok, patas na bahagi, deficit/surplus, flag ng paghiram                 |
-| `BurnRateChart`        | EMA burn-rate line chart (lazy Recharts sa pamamagitan ng `dynamic()`)                  |
-| `EditAllocationsModal` | I-edit ang mga timbang, cap, at patakaran ng alokasyon para sa isang pool               |
-| `BorrowModeField`      | Hiram ang tagapili ng mode (`saturation` o `consent`) sa wizard                         |
-| `LendingBadge`         | Read-only na badge sa isang susi na nagpapahiram, sa mga `consent` pool lang            |
+| Component          | Layunin                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Panimulang card na nagpapaliwanag ng pagbabahagi ng quota sa mga bagong user            |
+| `PoolWizard`       | Gumawa o mag-edit ng pool: account, mga limitasyon sa plano, mga susi at mga alokasyon  |
+| `PoolCard`         | Buod ng bawat pool: pangalan, koneksyon, bilang ng alokasyon                            |
+| `DimensionBar`     | Bawat-dimensyon na nakasalansan na bar: ang bahagi ng bawat key ng + global na paggamit |
+| `AllocationTable`  | Mesa na may natupok, patas na bahagi, deficit/surplus, flag ng paghiram                 |
+| `BurnRateChart`    | EMA burn-rate line chart (lazy Recharts sa pamamagitan ng `dynamic()`)                  |
+| `BorrowModeField`  | Hiram ang tagapili ng mode (`saturation` o `consent`) sa wizard                         |
+| `LendingBadge`     | Read-only na badge sa isang susi na nagpapahiram, sa mga `consent` pool lang            |
 
 Ipinapakita ng lending badge ang porsyento at, kapag itinakda, ang deadline sa UTC na may pangalang zone. Hinuhusgahan nito ang deadline sa oras ng snapshot ng paggamit. Lumalabas ang isang nag-expire o hindi nababasang deadline bilang `lending expired`.
 
@@ -450,11 +449,11 @@ Ang mga kawit ng pahina:
 
 Ang mga key step ng pool wizard ay may `Show usage by member to key holders` box. Itinatakda nito ang pagpipiliang `memberBreakdown` ng pool (tingnan [ang paggamit ng Miyembro](#member-usage) ). Sa ibaba nito, nagbabala ang wizard na ang isang taong nakakaalam kung ano ang isang key na ginamit ay maaaring tumugma sa isang bar sa key na iyon. Sa pamamagitan ng pag-tick sa kahon, sinasabi nito kapag ang hakbang ay naglilista ng mas kaunti sa tatlo o higit sa 20 key, habang ang mga bar ay nananatiling nakatago. Binibilang nito ang mga susi sa hakbang at hindi masasabi kung alin sa kanila ang maaaring humiling.
 
-### `/dashboard/costs/quota-share/plans` — Provider plan config
+### Config ng plano ng provider
 
-- `ProviderPlanConfigClient.tsx`: dropdown para pumili ng provider, tingnan ang nalutas na plano (auto mula sa catalog o manu-manong override), at i-edit ang mga dimensyon.
+- Ang ikalawang hakbang ng pool wizard ay nag-e-edit sa mga sukat ng plano ng unang koneksyon ng pool.
 - Isulat ang mga pagbabago sa `PUT /api/quota/plans/[connectionId]`.
-- Ang pagtanggal ay babalik sa catalog o walang laman na plano.
+- `DELETE` sa parehong landas ay babalik sa catalog o sa isang walang laman na plano.
 
 ---
 
@@ -729,30 +728,21 @@ i-override ang mga setting DB (`quotaStore.*`) sa mga env vars.
 
 ## Pag-troubleshoot
 
-### Naka-configure ang Redis ngunit hindi kumokonekta
+### na-configure Redis ngunit hindi kumokonekta
 
-Tiyaking naka-install ang `ioredis` (`npm ls ioredis`) at maaabot ang `QUOTA_STORE_REDIS_URL`.
-Kapag nabigo ang koneksyon, bumabalik ang factory sa SQLite (naka-log sa
-`warn`).
+Tingnan kung naka-install `ioredis` (`npm ls ioredis`) at naaabot `QUOTA_STORE_REDIS_URL`. Sa pagkabigo ng koneksyon ang pabrika ay bumabalik sa SQLite (naka-log sa `warn`).
 
-### Nagbabalik ang `peek` ng luma / fail-open na resulta
+### ibinabalik `peek` ang lipas / nabigo-bukas
 
-Kung nag-throw ang `peek`, itinuturing ng `enforceQuotaShare` ang resulta bilang "payagan" (fail-open).
-Tingnan ang mga log ng `pino` para sa mga entry na `quota:enforce` at `quota:factory` upang matukoy
-ang ugat na sanhi.
+Kung maghagis ang `peek`, tinatrato ng `enforceQuotaShare` ang resulta bilang "payagan" (fail-open). Suriin ang mga log `pino` para sa mga entry `quota:enforce` at `quota:factory` upang matukoy ang ugat na sanhi.
 
-### Paglihis ng consumption counter
+### Consumption counter drift
 
-Kung naiiba ang aktuwal na paggamit ng provider sa mga counter, inaasahan ito — ang
-2-bucket sliding window ay may ~1% error sa mga hangganan ng window, at ang `consume` ay
-fire-and-forget pagkatapos ng response. Binabasa ng saturation signal (`saturationSignals.ts`)
-ang tunay na paggamit ng provider gamit ang 30s TTL at inaayos ang `globalUsedPercent`
-nang naaayon.
+Kung ang aktwal na paggamit ng provider ay naiiba sa mga counter, inaasahang — ang 2-bucket sliding window ay may ~ 1% na error sa mga hangganan ng window, at `consume` ay fire-and-forget post-response. Binabasa ng saturation signal (`saturationSignals.ts`) ang tunay na paggamit ng provider na may 30s TTL at inaayos `globalUsedPercent` nang naaayon.
 
-### Nagpapakita ang pool ng "walang data" para sa burn rate
+### Ipinapakita ng pool ang "walang data" para sa rate ng pagkasunog
 
-Nangangailangan ang `computeBurnRate` ng hindi bababa sa 2 dating sample. Ang mga bagong pool na walang naunang
-mga tawag sa `consume` ay magpapakita ng `tokensPerSecond: 0` at `timeToExhaustionMs: null`.
+Ang burn rate ay ang paggamit ng token ng sliding window na hinati sa haba ng window na iyon (`computeBurnRateFromWindow` sa `src/lib/quota/burnRate.ts`). Kailangan nito ng `tokens` na dimensyon sa plano at isang `consume` na tawag sa huling window. Hanggang sa ang isang pool ay ginagamit para sa isang buong window, ang rate ay mas mababa kaysa sa tunay na isa.
 
 ---
 

@@ -12,18 +12,18 @@
 
 ---
 
-## Διαδρομή 1 γεννήτρια — CLI (χωρίς εγκατάσταση npm)
+## Διαδρομή 1 γεννήτρια — CLI (χωρίς npm install)
 
 Συνιστάται για τελικούς χρήστες. Πλοία με OmniRoute. Γράφει `opencode.json` στη θέση του.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-Στα παρασκήνια το CLI αποκαλεί `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), έτσι ένα υπάρχον `opencode.json` διατηρεί τους άλλους παρόχους και τα σχόλιά του. Η καταχώρηση OmniRoute είναι added/replaced ατομικά.
+Πίσω από τις σκηνές το CLI καλεί `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), έτσι ένα υπάρχον `opencode.json` διατηρεί τους άλλους παρόχους και τα σχόλιά του. Η καταχώρηση OmniRoute είναι added/replaced ατομικά.
 
 Αρχείο που προκύπτει (προεπιλεγμένος κατάλογος μοντέλων):
 

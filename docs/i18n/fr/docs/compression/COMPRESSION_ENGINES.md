@@ -9,42 +9,33 @@ La compression d’OmniRoute repose sur des contrats de moteur. Un mode peut ex�
 
 ## Modes
 
-| Mode         | Chemin du moteur                                                                                          | Entrée prévue                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `off`        | aucun                                                                                                     | Préservation exacte de l'invite                             |
-| `lite`       | Assistants Caveman lite                                                                                   | Nettoyage à faible risque toujours actif                    |
-| `standard`   | Caveman                                                                                                   | Condensation d'invite en langage naturel                    |
-| `aggressive` | Caveman + résumeurs d'historique/outils                                                                   | Longues sessions de chat                                    |
-| `ultra`      | Caveman + assistants d'élagage                                                                            | Récupération de limite de contexte                          |
-| `rtk`        | RTK                                                                                                       | Sortie de terminal, shell, build, test et git               |
-| `omniglyph`  | OmniGlyph                                                                                                 | Contexte sous forme d'image sur le fil du fournisseur natif |
-| `stacked`    | Pipeline. La valeur par défaut de la requête est `session-dedup -> lite`. `rtk -> caveman` est optionnel. | Journaux d'outils et prose mélangés, économies maximales    |
+| Mode         | Chemin du moteur                                                                            | Entrée prévue                                                       |
+| ------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `off`        | aucun                                                                                       | Conservation précise et rapide                                      |
+| `lite`       | Aides légères Caveman                                                                       | Nettoyage permanent à faible risque                                 |
+| `standard`   | Homme des cavernes                                                                          | Condensation rapide en langage naturel                              |
+| `aggressive` | Résumés Caveman + history/tool                                                              | Longues sessions de chat                                            |
+| `ultra`      | Aides à l'élagage Caveman +                                                                 | Récupération de limite de contexte                                  |
+| `rtk`        | RTK                                                                                         | Sortie du terminal, du shell, de la construction, du test et de git |
+| `omniglyph`  | OmniGlyph                                                                                   | Contexte en tant qu'image sur le fil du fournisseur natif           |
+| `stacked`    | Pipeline configuré. Le profil d'épargne standard prédéfini utilise `session-dedup -> lite`. | Journaux d'outils mixtes et prose, économies maximales              |
 
-### Profils de compression OmniGlyph
+### profils de compression OmniGlyph
 
-Le moteur `omniglyph` (package `omniglyph`, 1.4.0+) accepte un profil sémantique nommé, défini
-globalement via `omniglyph.profile` dans les paramètres de compression ou par étape via la
-configuration d'étape du pipeline empilé :
+Le moteur `omniglyph` (package `omniglyph`, 1.4.0 +) accepte un profil sémantique nommé, défini globalement via `omniglyph.profile` dans les paramètres de compression ou par étape via la configuration d'étape du pipeline empilé :
 
-| Profil        | Limite                                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Par défaut. La politique mesurée par les reçus publiés — système d'images, documentation d'outils et historique dense |
-| `balanced`    | Maintient l'état en direct natif, protège les 8 dernières tours, réduit l'historique fermé plus ancien                |
-| `coding-safe` | Maintient l'autorité, les schémas d'outils et la sortie d'outils en direct natifs, protège les 12 dernières tours     |
-| `passthrough` | Acheminement sans transformation ; le moteur est ignoré                                                               |
+| Profil        | Limite                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Défaut. La politique des reçus publiés a mesuré le système d'images —, les documents d'outils et l'historique dense |
+| `balanced`    | Conserve l'état actif natif, protège les 8 derniers tours, réduit l'ancien historique fermé                         |
+| `coding-safe` | Conserve l'autorité, les schémas d'outils et la sortie des outils en direct en natif, protège les 12 derniers tours |
+| `passthrough` | Itinéraires sans transformation ; le moteur est sauté                                                               |
 
-Le profil est un **plafond, pas un plancher** : `mergeCompressionProfileOptions` dans le package
-refuse de laisser un appelant rouvrir une voie avec perte que le profil a fermée, donc un
-`preserveSystemPrompt: false` par étape ne peut pas réactiver la compression système sous `coding-safe`.
+Le profil est un** plafond, pas un sol** : `mergeCompressionProfileOptions` dans le package refuse de laisser un appelant annuler la réouverture d'une voie avec perte que le profil a fermée, donc un `preserveSystemPrompt: false` par étape ne peut pas réactiver la compression du système sous `coding-safe`.
 
-Mesuré sur cette base de code : `coding-safe` et `balanced` augmentent `minCompressChars` à son
-maximum et maintiennent le système, les schémas d'outils et les résultats d'outils natifs, de sorte qu'une session qui n'a pas
-encore accumulé d'historique s'arrête à `below_min_chars` et le moteur ne transforme rien. C'est
-pourquoi la valeur par défaut est `aggressive` plutôt que le profil le plus sûr.
+Mesuré sur cette base de code : `coding-safe` et `balanced` élèvent `minCompressChars` à son maximum et gardent le système, les schémas d'outils et les résultats des outils natifs, donc une session qui n'a pas encore accumulé d'historique s'arrête à `below_min_chars` et le moteur ne transforme rien. C'est pourquoi la valeur par défaut est `aggressive` plutôt que le profil le plus sûr.
 
-Le package résout sa propre portée de modèle et son profil à partir de sa configuration d'environnement.
-OmniRoute ne délègue jamais la décision : l'adaptateur épingle la porte du modèle à la portée la plus restrictive du package,
-de sorte que les paramètres de l'environnement hôte ne peuvent que restreindre la liste blanche, jamais l'élargir au-delà des reçus mesurés par OmniRoute.
+Le package résout sa propre portée et son propre profil de modèle à partir de sa configuration d'environnement. OmniRoute ne délègue jamais la décision : l'adaptateur épingle la porte du modèle à la portée la plus restrictive du package, de sorte que les paramètres de l'environnement hôte ne peuvent que restreindre la liste autorisée, sans jamais l'élargir au-delà des réceptions mesurées par OmniRoute.
 
 ## Registre des moteurs
 
@@ -76,7 +67,7 @@ Au-delà de Caveman, RTK et LLMLingua-2, le registre contient plusieurs moteurs 
 | session-dédoublonnage   | `session-dedup`  | Déduplication multi-tours adressée au contenu (inspirée de TokenMizer) : élimine le texte déjà vu dans les tours précédents de la même session.                                                                                           |
 | cycle de vie de lecture | `read-lifecycle` | Opt-in, désactivé par défaut. Réduit le résultat d'un outil de lecture en un court stub une fois qu'un Read/Write strictement ultérieur touche le même chemin. Avec perte et sémantique : il réécrit un message déjà envoyé précédemment. |
 
-**Instruction de protocole de récupération CCR (#8033) :** la première fois CCR remplace le bloc ≥ 1 dans une requête, le moteur ajoute un seul message `system` idempotent (menant avec la sentinelle `[CCR protocol]` ) enseignant à l'appelant le contrat de l'outil → du marqueur : ce que signifie un marqueur `[CCR retrieve hash=<24hex> chars=N]`, que le hachage doit être copié textuellement (les 24 caractères hexadécimaux des hachages mal copiés — sont la cause probable des manques de "bloc non trouvé"), et qu'un Le marqueur `[dedup:ref sha=...]` signifie « regarder en arrière dans l'histoire », et non « appeler l'outil ». La note est injectée** seulement lorsque le `tools[]` annoncé par l'appelant prouve qu'il peut réellement atteindre `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dans `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un appelant simple compatible OpenAI sans cet outil ne reçoit jamais d'instruction pour appeler quelque chose qu'il ne peut pas atteindre. L'idempotence est renforcée en analysant l'historique des messages à la recherche de la sentinelle avant l'injection, de sorte que les requêtes multi-tours (qui rejouent les messages précédents) n'empilent pas la note une fois par tour.
+**Instruction de protocole de récupération CCR (#8033) :** lorsque la compression laisse un marqueur dans une requête, dans un message ou à l'intérieur d'un Claude `tool_result`, le pipeline ajoute une seule note système idempotente (en tête avec la sentinelle `[CCR protocol]` ). Un corps Claude Messages l'obtient à la fin du champ `system` de niveau supérieur ; d'autres organismes reçoivent un message `system` de premier plan. Le premier marqueur d'une conversation modifie donc le début de l'invite et coûte un échec de cache d'invite. La note enseigne à l'appelant le contrat de l'outil → du marqueur : ce que signifie un marqueur `[CCR retrieve hash=<24hex> chars=N]`, que le hachage doit être copié textuellement (les 24 caractères hexadécimaux — des hachages mal copiés sont la cause probable des échecs "bloc non trouvé"), et qu'un marqueur `[dedup:ref sha=...]` signifie "regarder en arrière dans l'historique", et non "appeler l'outil". La note est injectée** seulement lorsque le `tools[]` annoncé par l'appelant prouve qu'il peut réellement atteindre `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dans `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — un appelant simple compatible OpenAI sans cet outil ne reçoit jamais d'instruction pour appeler quelque chose qu'il ne peut pas atteindre. L'idempotence est renforcée en analysant l'historique des messages à la recherche de la sentinelle avant l'injection, de sorte que les requêtes multi-tours (qui rejouent les messages précédents) n'empilent pas la note une fois par tour.
 
 ### Pertinence
 
@@ -87,7 +78,8 @@ Le paramètre `compressToolResults` step est désactivé par défaut. Cet opt-in
 Le mode Caveman se concentre sur la condensation sémantique de la prose normale :
 
 - préserve les blocs de code clôturés, URLs, JSON, les chemins et les données structurées ; le code multiligne non clôturé n'est protégé que lorsqu'une forte majorité de ses lignes ressemblent à du code (`caveman.ts:241`)
-- supprime le remplissage, la couverture, le contexte répété et le phrasé conjonctif verbeux
+- supprime les remplissages, le cadrage poli, le contexte répété et le phrasé conjonctif verbeux
+- garde les mots de doute (« probablement », « je pense que ») et laisse seuls les mots juste après une négation, à l'exception des articles et des abréviations
 - prend en charge les packs de règles de fichiers prenant en charge le langage dans `open-sse/services/compression/rules/`
 - reste disponible via les anciens modes `standard`, `aggressive` et `ultra`
 
@@ -133,29 +125,32 @@ Le modèle par défaut est**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingba
 
 ### Dépendances facultatives et installation à la demande
 
-La pile homologue d'exécution LLMLingua élagable est** facultatif** . Deux packages sont déclarés comme `optionalDependencies` dans `package.json` et conservés** externe** par la version de production (`scripts/build/prepublish.ts` ne les regroupe pas) :
+La pile d'exécution LLMLingua est** facultatif** . Trois packages sont déclarés comme `optionalDependencies` dans `package.json` et conservés** externe** par la version de production (`scripts/build/prepublish.ts` ne les regroupe pas) :
 
-| Emballer             | Version (broche) | Remarques                                         |
-| -------------------- | ---------------- | ------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`          | Forfait d’entrée ; déclare les autres comme pairs |
-| `js-tiktoken`        | `^1.0.20`        | Tokeniseur                                        |
+| Emballer                    | Version   | Remarques                                         |
+| --------------------------- | --------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Forfait d’entrée ; déclare les autres comme pairs |
+| `@huggingface/transformers` | `^4.3.2`  | Charge et exécute le modèle ONNX                  |
+| `js-tiktoken`               | `^1.0.20` | Tokeniseur                                        |
 
-`@huggingface/transformers` est épinglé sur `^4.2.0` (partagé avec le chemin d'intégration local et également tracé dans le bundle autonome) ; `@atjsh/llmlingua-2@2.0.5` s'y compare avec `"^3.5.2 || ^4.0.0"`, donc Transformers.js v3 et v4 sont pris en charge. Depuis la version 2.0.4, `@atjsh/llmlingua-2` ne nécessite plus `@tensorflow/tfjs`, ce qui a supprimé le plus grand contributeur (TensorFlow.js) de la pile SLM. Seuls les deux packages ci-dessus sont des pairs SLM élagables. Un `npm install` (dev) standard installe automatiquement la pile facultative à moins que les dépendances facultatives ne soient omises.
+`@huggingface/transformers` est partagé avec le chemin d'intégration local et également tracé dans le bundle autonome. `@atjsh/llmlingua-2@3.0.0` le compare avec `^4.2.0`, il ne prend donc plus en charge Transformers.js v3. Depuis la version 2.0.4, `@atjsh/llmlingua-2` ne nécessite plus `@tensorflow/tfjs`, ce qui a supprimé le plus grand contributeur (TensorFlow.js) de la pile SLM. Un `npm install` (dev) standard installe automatiquement la pile facultative, sauf si les dépendances facultatives sont omises.
 
-**Pourquoi à la demande :** le package publié par npm, le bundle autonome et l'image Docker livrée** sans** ces profondeurs pour rester mince. Lorsqu'ils sont absents, la porte de dépendance du travailleur (une sonde de résolution `@atjsh/llmlingua-2` dans `worker.ts`) échoue et le moteur** échec s'ouvre silencieusement** — la sélection de LLMLingua devient un non-op (texte renvoyé inchangé, aucune erreur enregistrée). Pour l'activer dans un environnement élagué, installez la pile facultative :
+**D'où ils viennent :** l'image Docker publiée inclut ces packages. Le package npm ne les contient pas : npm les installe à côté de OmniRoute, sauf si les dépendances facultatives sont omises. Une version autonome les copie à partir du `node_modules` racine lorsqu'ils y sont installés.
+
+Lorsqu'ils sont absents, la porte de dépendance du travailleur (une sonde de résolution `@atjsh/llmlingua-2` dans `worker.ts`) échoue et le moteur** échec s'ouvre silencieusement** — sélectionnant LLMLingua devient un non-op (texte renvoyé inchangé, aucune erreur enregistrée). Pour l'activer dans un environnement élagué, installez la pile facultative :
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 La suppression `@tensorflow/tfjs` (2.0.4 +) élimine le contributeur ~ 800 MB précédemment dominant — l'empreinte restante est les environnements d'exécution transformers.js + onnxruntime-node, plus le modèle TinyBERT (~ 57 MB) téléchargé lors de la première utilisation (pas via npm).
 
 Par environnement :
 
-- **Dév/ `npm install`** — est installé automatiquement sauf si vous avez passé `--omit=optional` (ou `--no-optional`). Aucune action nécessaire.
-- **NPM global (`npm i -g omniroute`) / autonome** — exécutez la commande d'installation ci-dessus dans le répertoire du package installé ou réinstallez sans omettre les dépôts facultatifs.
-- **Docker** — ajoute la commande install dans une couche d'image dérivée ; l'image publiée est mince de par sa conception.
+- **Développeur / `npm install`** — est installé automatiquement sauf si vous avez passé `--omit=optional` (ou `--no-optional`). Aucune action nécessaire.
+- **npm install global / autonome** — exécutez la commande d'installation ci-dessus dans le répertoire du package installé ou réinstallez sans omettre les dépôts facultatifs.
+- **Docker** — l'image publiée inclut les packages, il n'y a donc rien à installer. Le modèle est toujours téléchargé depuis le HuggingFace Hub lors de la première utilisation, à moins que `modelPath` ne pointe vers une copie locale.
 - **VPS (PM2)** — installez-le dans le `node_modules` de l'application, puis redémarrez le processus pour que le travailleur sonde à nouveau la porte.
 - **Next.js autonome (`npm run build` → `.build/next/standalone/server.js`)** . La commande vérifie les dépendances natives, construit Next.js, puis exécute `scripts/build/colocate-standalone.mjs` une fois la construction réussie. Le script de colocation regroupe le travailleur avec esbuild et copie ses dépendances facultatives dans l'arborescence autonome car la trace Next.js les omet. La colocation est idempotente et le moteur ne s'ouvre pas lorsque ses dépendances sont absentes.
 
@@ -163,22 +158,22 @@ Par environnement :
 
 ## Pipelines empilés
 
-Le mode empilé exécute les étapes du pipeline dans l’ordre. Par défaut :
+Le mode empilé exécute les étapes éligibles dans l’ordre du pipeline. Les graines** Économies standard** le profil utilise `session-dedup -> lite`. Les étapes avec perte nécessitent soit un [remplacement de demande, soit l'inscription au tableau de bord](COMPRESSION_GUIDE.md#per-request-override). Pour les journaux bruyants mélangés à de la prose verbeuse, un exemple de pile est :
 
 ```txt
 rtk -> caveman
 ```
 
-Utilisez ce mode pour les sessions d’agents de codage dans lesquelles une invite combine la sortie de commandes avec du texte rédigé par un humain ou un assistant. RTK réduit d’abord les journaux d’outils trop verbeux, puis Caveman compresse le langage naturel restant.
+Utilisez-le pour les sessions d'agent de codage où une invite combine le résultat d'une commande avec une prose humaine ou assistante. RTK réduit d'abord les journaux d'outils bruyants, puis Caveman compresse le langage naturel restant.
 
-Les étapes du pipeline sont configurées avec `stackedPipeline` dans les paramètres de compression ou au moyen de combinaisons de compression.
+Les étapes du pipeline sont configurées avec `stackedPipeline` dans les paramètres de compression ou via des combinaisons de compression.
 
-Lorsque les deux moteurs réduisent la même charge utile admissible, les économies se cumulent :
+Lorsque les deux moteurs réduisent la même charge utile éligible, les économies s’accumulent :
 
 ```txt
-combiné = 1 - (1 - économies RTK) * (1 - économies de Caveman sur l’entrée)
-moyenne = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
-plage   = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
+combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
+average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
+range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
 ## Filtre d’arbre d’accessibilité MCP

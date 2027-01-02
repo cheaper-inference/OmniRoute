@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute ਅੱਪਸਟ੍ਰੀਮ ਗਲਤੀ ਜਵਾਬਾਂ ਵਿੱਚ ਉਹਨਾਂ ਸੰਕੇਤਾਂ ਲਈ ਸਕੈਨ ਕਰਦਾ ਹੈ ਜੋ ਦਰਸਾਉਂਦੇ ਹਨ ਕਿ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਦਾ
-**ਖਾਤਾ ਸਥਾਈ ਤੌਰ 'ਤੇ ਬੰਦ ਹੈ** (ਮੁਅੱਤਲ / ਨਿਸ਼ਕ੍ਰਿਆ / ToS-ਪਾਬੰਦੀਸ਼ੁਦਾ) ਅਤੇ, ਮੇਲ
-ਮਿਲਣ 'ਤੇ, ਉਸ ਕਨੈਕਸ਼ਨ ਨੂੰ **ਟਰਮੀਨਲ `banned` ਸਥਿਤੀ** ਵਿੱਚ ਭੇਜ ਦਿੰਦਾ ਹੈ ਤਾਂ ਜੋ ਹੁਣ
-ਬੇਨਤੀਆਂ ਲਈ ਉਸਦੀ ਚੋਣ ਨਾ ਕੀਤੀ ਜਾਵੇ। **Security → Banned Keywords**
-ਸੈਟਿੰਗ ਕਾਰਡ ਇਸੇ ਨੂੰ ਕੌਂਫਿਗਰ ਕਰਦਾ ਹੈ ("ਵਾਧੂ ਕੀਵਰਡ ਜੋ ਸਥਾਈ ਖਾਤਾ
-ਪਾਬੰਦੀ ਦੀ ਪਛਾਣ ਨੂੰ ਟ੍ਰਿਗਰ ਕਰਦੇ ਹਨ। ਬਿਲਟ-ਇਨ ਕੀਵਰਡ ਹਮੇਸ਼ਾ ਲਾਗੂ ਹੁੰਦੇ ਹਨ।")।
+OmniRoute ਉਹਨਾਂ ਸਿਗਨਲਾਂ ਲਈ ਅੱਪਸਟਰੀਮ ਗਲਤੀ ਜਵਾਬਾਂ ਨੂੰ ਸਕੈਨ ਕਰਦਾ ਹੈ ਜੋ ਪ੍ਰਦਾਤਾ ਨੂੰ ਦਰਸਾਉਂਦੇ ਹਨ** ਖਾਤਾ ਸਥਾਈ ਤੌਰ 'ਤੇ ਮਰ ਗਿਆ ਹੈ** (ਮੁਅੱਤਲ / ਅਯੋਗ / ToS-ਪਾਬੰਦੀ) ਅਤੇ, ਜਦੋਂ ਮੇਲ ਖਾਂਦਾ ਹੈ, ਤਾਂ ਉਸ ਕੁਨੈਕਸ਼ਨ ਨੂੰ ਇੱਕ ਵਿੱਚ ਭੇਜਦਾ ਹੈ** ਟਰਮੀਨਲ `banned` ਅਵਸਥਾ** ਇਸ ਲਈ ਇਹ ਹੁਣ ਬੇਨਤੀਆਂ ਲਈ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ ਹੈ। ਇਹ ਉਹ ਹੈ ਜੋ** ਸੈਟਿੰਗਾਂ → ਲਚਕੀਲੇਪਨ → ਪਾਬੰਦੀਸ਼ੁਦਾ ਕੀਵਰਡਸ** ਸੈਟਿੰਗ ਕਾਰਡ ਕੌਂਫਿਗਰ ("ਵਾਧੂ ਕੀਵਰਡ ਜੋ ਸਥਾਈ ਖਾਤਾ ਪਾਬੰਦੀ ਖੋਜ ਨੂੰ ਚਾਲੂ ਕਰਦੇ ਹਨ। ਬਿਲਟ-ਇਨ ਕੀਵਰਡ ਹਮੇਸ਼ਾ ਲਾਗੂ ਹੁੰਦੇ ਹਨ।")।
 
-ਇਹ ਪੰਨਾ ਬਿਲਟ-ਇਨ ਸੂਚੀ, ਪਛਾਣ ਪ੍ਰਵਾਹ, ਇਸਦਾ ਦਾਇਰਾ, ਕਸਟਮ ਕੀਵਰਡਾਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਜੋੜਨ
-ਅਤੇ ਫਲੈਗ ਕੀਤੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕਰਨ ਦੇ ਤਰੀਕੇ ਦਾ ਦਸਤਾਵੇਜ਼ੀਕਰਨ ਕਰਦਾ ਹੈ। ਟਰਮੀਨਲ
-ਸਥਿਤੀ ਖੁਦ ਲਚਕੀਲੇਪਣ ਮਾਡਲ ਦਾ ਹਿੱਸਾ ਹੈ — ਵੇਖੋ
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ")।
+ਇਹ ਪੰਨਾ ਬਿਲਟ-ਇਨ ਸੂਚੀ, ਖੋਜ ਪ੍ਰਵਾਹ, ਇਸਦਾ ਦਾਇਰਾ, ਕਸਟਮ ਕੀਵਰਡਸ ਨੂੰ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਕਿਵੇਂ ਜੋੜਨਾ ਹੈ, ਅਤੇ ਫਲੈਗ ਕੀਤੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਕਿਵੇਂ ਰਿਕਵਰ ਕਰਨਾ ਹੈ ਬਾਰੇ ਦਸਤਾਵੇਜ਼ ਦਿੰਦਾ ਹੈ। ਟਰਮੀਨਲ ਸਟੇਟ ਆਪਣੇ ਆਪ ਵਿੱਚ ਲਚਕੀਲੇਪਣ ਮਾਡਲ — see [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("ਟਰਮੀਨਲ ਸਟੇਟਸ") ਦਾ ਹਿੱਸਾ ਹੈ।
 
-**ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-ਨਾਲ ਹੀ ਗੈਰ-ਟਰਮੀਨਲ ਤਸਦੀਕ ਵਰਗ
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ਅਤੇ ਇਸਦੀ ਵਰਤੋਂ ਕਰਨ ਵਾਲੀ
-403 ਸ਼ਾਖਾ ਲਈ `open-sse/services/errorClassifier.ts`।
+**ਸੱਚ ਦਾ ਸਰੋਤ:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), ਨਾਲ `open-sse/services/errorClassifier.ts` ਗੈਰ-ਟਰਮੀਨਲ ਤਸਦੀਕ ਸ਼੍ਰੇਣੀ (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ਲਈ ਅਤੇ 403 ਸ਼ਾਖਾ ਲਈ ਜੋ ਇਸਦੀ ਖਪਤ ਕਰਦੀ ਹੈ।
 
 ## ਬਿਲਟ-ਇਨ ਕੀਵਰਡਸ
 
@@ -59,7 +47,9 @@ Google ਕਲਾਉਡ ਕੋਡ / Antigravity ਇਸਨੂੰ `403 VALIDATION_R
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,74 +60,40 @@ upstream error response
 ```
 
 - ਮੈਚ ਏ** ਕੇਸ-ਸੰਵੇਦਨਸ਼ੀਲ ਸਬਸਟ੍ਰਿੰਗ** ਜਵਾਬ 'ਤੇ ਖੋਜ ਕਰੋ** ਸਰੀਰ** (`isAccountDeactivated`, `accountFallback.ts`)।
-- ਸਥਾਈ `banned` ਟਰਮੀਨਲਾਈਜ਼ੇਸ਼ਨ ਕਿਸੇ ਵੀ HTTP ਸਥਿਤੀ 'ਤੇ ਪਾਬੰਦੀਸ਼ੁਦਾ-ਸਿਗਨਲ ਬਾਡੀ 'ਤੇ ਫਾਇਰ ਕਰਦਾ ਹੈ** 408, 429 ਅਤੇ 5xx ਨੂੰ ਛੱਡ ਕੇ** (ਇੱਕ ਅਸਥਾਈ ਸਥਿਤੀ ਜੋ ਸਿਰਫ ਇੱਕ ਪਾਬੰਦੀ ਵਾਕਾਂਸ਼ ਦਾ ਹਵਾਲਾ ਦਿੰਦੀ ਹੈ ਇੱਕ ਪਾਬੰਦੀ ਨਹੀਂ ਹੈ), `markAccountUnavailable` → `checkFallbackError` ਦੁਆਰਾ। ਤੰਗ**`deactivated`** ਲੇਬਲ (`isActive=false` ਜਦੋਂ ਕੁਨੈਕਸ਼ਨ ਵਿੱਚ ਕੋਈ ਵਾਧੂ API ਕੁੰਜੀਆਂ ਨਹੀਂ ਹੁੰਦੀਆਂ ਹਨ) ਨੂੰ ਇਨਲਾਈਨ `chatCore.ts` ਮਾਰਗ ਦੁਆਰਾ ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` ਦੁਆਰਾ ਵਰਗੀਕ੍ਰਿਤ)। ਨੋਟ ਕਰੋ ਕਿ `markAccountUnavailable()` ਮਾਰਗ ਇੱਕ _different_ ਟਰਮੀਨਲ ਸਥਿਤੀ — ਲਿਖਦਾ ਹੈ**`expired`** ਉਸੇ `ACCOUNT_DEACTIVATED` ਸਿਗਨਲ ਲਈ — ( `resolveTerminalConnectionStatus` ਰਾਹੀਂ), ਇਸਲਈ ਉਹੀ ਪਾਬੰਦੀ `deactivated` ਜਾਂ `expired` ਦੇ ਤੌਰ 'ਤੇ ਸਾਹਮਣੇ ਆ ਸਕਦੀ ਹੈ ਇਸ ਗੱਲ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ ਕਿ ਜਵਾਬ ਨੂੰ ਕਿਸ ਮਾਰਗ ਨੇ ਸੰਭਾਲਿਆ ਹੈ। (ਪੁਰਾਣੀ ਕੋਡ ਟਿੱਪਣੀ ਕਹਿੰਦੀ ਹੈ ਕਿ "ਜਦੋਂ ਇੱਕ 401 ਬਾਡੀ ਵਿੱਚ ਇਹ ਸਤਰ ਹੁੰਦੇ ਹਨ" — ਜੋ ਮੌਜੂਦਾ ਵਿਵਹਾਰ ਨੂੰ ਘੱਟ ਸਮਝਦਾ ਹੈ।)
+- ਏ** ਬਿਲਟ-ਇਨ** ਕੀਵਰਡ ਸਿਰਫ਼ ਪ੍ਰਦਾਤਾ ਦੇ ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ। ਇੱਕ HTML ਪੰਨਾ ਪ੍ਰਦਾਤਾ ਦੇ ਸਾਹਮਣੇ ਇੱਕ ਪ੍ਰੌਕਸੀ ਜਾਂ ਇੱਕ CDN ਤੋਂ ਆਉਂਦਾ ਹੈ, ਇਸਲਈ ਇਹ ਇੱਕ ਫੈਸਲਾ ਨਹੀਂ ਹੈ। ਇੱਕ ਕੀਵਰਡ ਜੋ ਗਲਤੀ ਸਿਰਫ ਕੋਟਸ (`Unknown value: '...'`) ਦੇ ਵਿਚਕਾਰ ਦੁਹਰਾਉਂਦਾ ਹੈ ਇੱਕ ਵੀ ਨਹੀਂ ਹੈ।** ਕਸਟਮ** ਕੀਵਰਡਸ ਦਾ ਕੋਈ ਅਪਵਾਦ ਨਹੀਂ ਹੈ।
+- ਸਥਾਈ `banned` ਟਰਮੀਨਲਾਈਜ਼ੇਸ਼ਨ ਕਿਸੇ ਵੀ HTTP ਸਥਿਤੀ 'ਤੇ ਪਾਬੰਦੀਸ਼ੁਦਾ-ਸਿਗਨਲ ਬਾਡੀ 'ਤੇ ਫਾਇਰ ਕਰਦਾ ਹੈ** 408, 429 ਅਤੇ 5xx ਨੂੰ ਛੱਡ ਕੇ** (ਇੱਕ ਅਸਥਾਈ ਸਥਿਤੀ ਜੋ ਸਿਰਫ ਇੱਕ ਪਾਬੰਦੀ ਵਾਕਾਂਸ਼ ਦਾ ਹਵਾਲਾ ਦਿੰਦੀ ਹੈ ਇੱਕ ਪਾਬੰਦੀ ਨਹੀਂ ਹੈ), `markAccountUnavailable` → `checkFallbackError` ਦੁਆਰਾ। ਤੰਗ**`deactivated`** ਲੇਬਲ ਨੂੰ ਇਨਲਾਈਨ `chatCore.ts` ਮਾਰਗ on ਦੁਆਰਾ ਲਿਖਿਆ ਗਿਆ ਹੈ**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` ਦੁਆਰਾ ਵਰਗੀਕ੍ਰਿਤ) ਜਦੋਂ ਕਨੈਕਸ਼ਨ ਵਿੱਚ ਕੋਈ ਵਾਧੂ API ਕੁੰਜੀਆਂ ਨਹੀਂ ਹੁੰਦੀਆਂ ਹਨ ਅਤੇ ਉੱਪਰ ਦਿੱਤੀ ਸੈਟਿੰਗ ਇਸਨੂੰ ਬੰਦ ਕਰ ਦਿੰਦੀ ਹੈ। ਸੈਟਿੰਗ ਬੰਦ ਹੋਣ ਦੇ ਨਾਲ, ਜਾਂ ਇਸਦੇ ਦਾਇਰੇ ਤੋਂ ਬਾਹਰ, ਉਹ ਮਾਰਗ `banned` ਲਿਖਦਾ ਹੈ ਅਤੇ `isActive` ਉਸੇ ਤਰ੍ਹਾਂ ਛੱਡਦਾ ਹੈ ਜਿਵੇਂ ਇਹ ਹੈ। ਨੋਟ ਕਰੋ ਕਿ `markAccountUnavailable()` ਮਾਰਗ ਇੱਕ _different_ ਟਰਮੀਨਲ ਸਥਿਤੀ — ਲਿਖਦਾ ਹੈ**`expired`** ਉਸੇ `ACCOUNT_DEACTIVATED` ਸਿਗਨਲ ਲਈ — ( `resolveTerminalConnectionStatus` ਰਾਹੀਂ), ਇਸਲਈ ਉਹੀ ਪਾਬੰਦੀ `deactivated` ਜਾਂ `expired` ਦੇ ਤੌਰ 'ਤੇ ਸਾਹਮਣੇ ਆ ਸਕਦੀ ਹੈ ਇਸ ਗੱਲ 'ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ ਕਿ ਕਿਸ ਮਾਰਗ ਨੇ ਜਵਾਬ ਨੂੰ ਸੰਭਾਲਿਆ ਹੈ। (ਪੁਰਾਣੀ ਕੋਡ ਟਿੱਪਣੀ ਕਹਿੰਦੀ ਹੈ ਕਿ "ਜਦੋਂ ਇੱਕ 401 ਬਾਡੀ ਵਿੱਚ ਇਹ ਸਤਰ ਹੁੰਦੇ ਹਨ" — ਜੋ ਮੌਜੂਦਾ ਵਿਵਹਾਰ ਨੂੰ ਘੱਟ ਸਮਝਦਾ ਹੈ।)
 - ਇੱਕ `banned` ਕਨੈਕਸ਼ਨ ਨੂੰ ਚੋਣ ਤੋਂ ਬਾਹਰ ਰੱਖਿਆ ਗਿਆ ਹੈ ਜਿੱਥੇ ਟਰਮੀਨਲ ਸਥਿਤੀਆਂ ਫਿਲਟਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`)।
 
-## ਦਾਇਰਾ — ਕਿਹੜੇ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਸਕੈਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ
+## ਸਕੋਪ — ਜੋ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਸਕੈਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ
 
-**ਸਾਰੇ ਪ੍ਰਦਾਤਾ।** ਜਾਂਚ ਆਮ ਤਰੁੱਟੀ-ਸੰਭਾਲ ਪਾਈਪਲਾਈਨ ਵਿੱਚ ਚੱਲਦੀ ਹੈ, ਜਿਸ ਵਿੱਚੋਂ
-ਹਰ ਅਸਫਲ upstream ਬੇਨਤੀ ਲੰਘਦੀ ਹੈ — ਇਹ OAuth/subscription scrapers ਤੱਕ
-ਸੀਮਿਤ **ਨਹੀਂ** ਹੈ। ਨਤੀਜੇ ਵਜੋਂ ਬਣੀ ਟਰਮੀਨਲ ਸਥਿਤੀ ਪ੍ਰਤੀ **connection** ਹੁੰਦੀ ਹੈ,
-ਨਾ ਕਿ ਪ੍ਰਤੀ ਪ੍ਰਦਾਤਾ।
+**ਸਾਰੇ ਪ੍ਰਦਾਤਾ।** ਜਾਂਚ ਆਮ ਗਲਤੀ-ਪ੍ਰਬੰਧਨ ਪਾਈਪਲਾਈਨ ਵਿੱਚ ਚਲਦੀ ਹੈ ਕਿ ਹਰੇਕ ਅਸਫਲ ਅਪਸਟ੍ਰੀਮ ਬੇਨਤੀ — ਦੁਆਰਾ ਵਹਿੰਦੀ ਹੈ** ਨਹੀਂ** OAuth/subscription ਸਕ੍ਰੈਪਰਸ ਨੂੰ ਗੇਟ ਕੀਤਾ ਗਿਆ। ਨਤੀਜੇ ਵਜੋਂ ਟਰਮੀਨਲ ਸਥਿਤੀ ਪ੍ਰਤੀ ਹੈ** ਕੁਨੈਕਸ਼ਨ** , ਪ੍ਰਤੀ ਪ੍ਰਦਾਤਾ ਨਹੀਂ।
 
-ਹਾਲਾਂਕਿ, ਬਿਲਟ-ਇਨ _strings_ ਅਸਲ ਪਾਬੰਦੀ ਦੇ ਜੋਖਮ ਵਾਲੇ subscription/OAuth
-ਪ੍ਰਦਾਤਾਵਾਂ (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity) ਲਈ ਬਣਾਏ ਗਏ ਹਨ। API-key ਪ੍ਰਦਾਤਾ ਡਿਟੈਕਟਰ ਨੂੰ ਕੇਵਲ ਉਦੋਂ ਹੀ
-ਟ੍ਰਿਗਰ ਕਰੇਗਾ ਜੇ ਉਸਦੀ ਤਰੁੱਟੀ ਬਾਡੀ ਵਿੱਚ ਸ਼ਾਬਦਿਕ ਤੌਰ 'ਤੇ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ
-substring ਮੌਜੂਦ ਹੋਵੇ।
+ਉਸ ਨੇ ਕਿਹਾ, ਬਿਲਟ-ਇਨ _strings_ ਅਸਲ ਪਾਬੰਦੀ ਦੇ ਜੋਖਮ (ChatGPT ਵੈੱਬ Codex, Claude Web, Codex, Muse Spark, Antigravity) ਵਾਲੇ subscription/OAuth ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਮੁੱਖ ਹਨ। ਇੱਕ API-ਕੁੰਜੀ ਪ੍ਰਦਾਤਾ ਸਿਰਫ ਡਿਟੈਕਟਰ ਨੂੰ ਟ੍ਰਿਪ ਕਰੇਗਾ ਜੇਕਰ ਇਸਦੇ ਗਲਤੀ ਬਾਡੀ ਵਿੱਚ ਸ਼ਾਬਦਿਕ ਤੌਰ 'ਤੇ ਸਬਸਟਰਿੰਗਾਂ ਵਿੱਚੋਂ ਇੱਕ ਸ਼ਾਮਲ ਹੈ।
 
-`autoDisableBannedScope` (`all` | `subscription`, ਡਿਫੌਲਟ `all`) ਇਹ ਨਿਯੰਤਰਿਤ
-ਕਰਦਾ ਹੈ ਕਿ ਕੀ ਮੈਚ ਹੋਣ 'ਤੇ `isActive=false` ਵੀ ਸੈੱਟ ਕੀਤਾ ਜਾਵੇ। `subscription`
-ਦਾ ਅਰਥ login-ਸ਼ੈਲੀ ਦੀਆਂ ਸੀਟਾਂ ਹੈ (ਭੁਗਤਾਨਸ਼ੁਦਾ subscriptions ਅਤੇ ਮੁਫ਼ਤ ਖਾਤੇ,
-ਜਿਨ੍ਹਾਂ ਵਿੱਚ web-cookie sessions ਵੀ ਸ਼ਾਮਲ ਹਨ)। ਇਹ prepaid API keys ਲਈ ਫਿਰ ਵੀ
-`testStatus=banned` ਦਰਜ ਕਰਦਾ ਹੈ, ਪਰ ਉਨ੍ਹਾਂ ਨੂੰ routing pool ਵਿੱਚ ਰਹਿਣ ਦਿੰਦਾ ਹੈ।
-ਟਿਕਾਊ ਡਿਜ਼ਾਈਨ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਅਤੇ ਪ੍ਰਤੀ-ਖਾਤਾ override ਹੈ; global enum ਪਹਿਲਾ
-ਰੂਪ ਹੈ।
+`autoDisableBannedScope` (`all` | `subscription`, ਡਿਫਾਲਟ `all`) ਨਿਯੰਤਰਣ ਕਰਦਾ ਹੈ ਕਿ ਕੀ ਇੱਕ ਮੈਚ ਵੀ `isActive=false` ਨੂੰ ਫਲਿੱਪ ਕਰਦਾ ਹੈ। `subscription` ਦਾ ਅਰਥ ਹੈ ਲੌਗਇਨ-ਸ਼ੈਲੀ ਦੀਆਂ ਸੀਟਾਂ (ਭੁਗਤਾਨ ਕੀਤੀਆਂ ਗਾਹਕੀਆਂ ਅਤੇ ਮੁਫਤ ਖਾਤੇ, ਵੈੱਬ-ਕੂਕੀ ਸੈਸ਼ਨਾਂ ਸਮੇਤ)। ਇਹ ਅਜੇ ਵੀ ਪ੍ਰੀਪੇਡ API ਕੁੰਜੀਆਂ ਲਈ `testStatus=banned` ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਪਰ ਉਹਨਾਂ ਨੂੰ ਰੂਟਿੰਗ ਪੂਲ ਵਿੱਚ ਛੱਡ ਦਿੰਦਾ ਹੈ। ਟਿਕਾਊ ਡਿਜ਼ਾਈਨ ਪ੍ਰਤੀ-ਪ੍ਰਦਾਤਾ ਅਤੇ ਪ੍ਰਤੀ-ਖਾਤਾ ਓਵਰਰਾਈਡ ਹੈ; ਗਲੋਬਲ enum ਪਹਿਲੀ ਕੱਟ ਹੈ.
 
-## ਕਸਟਮ ਪਾਬੰਦੀਸ਼ੁਦਾ ਕੀਵਰਡ
+`autoDisableBannedAccounts` ਬੰਦ (ਡਿਫੌਲਟ) ਦੇ ਨਾਲ, ਜਾਂ ਦਾਇਰੇ ਤੋਂ ਬਾਹਰ, ਇੱਕ ਇਨਕਾਰ ਕੀਤਾ ਖਾਤਾ `isActive=true` ਰੱਖਦਾ ਹੈ। ਇਹ ਅਜੇ ਵੀ ਕੋਈ ਟ੍ਰੈਫਿਕ ਪ੍ਰਾਪਤ ਨਹੀਂ ਕਰਦਾ, ਕਿਉਂਕਿ ਇਕੱਲੇ `banned` ਸਥਿਤੀ ਇਸ ਨੂੰ ਚੋਣ ਤੋਂ ਬਾਹਰ ਰੱਖਦੀ ਹੈ, ਅਤੇ ਸਮੇਂ-ਸਮੇਂ 'ਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰ-ਸਿਹਤ ਟੈਸਟ ਇਸ ਨੂੰ ਛੱਡ ਦਿੰਦਾ ਹੈ: ਇੱਕ ਪਾਸ ਹੋਣ ਵਾਲਾ ਪ੍ਰਮਾਣ ਪੱਤਰ ਇਹ ਸਾਬਤ ਨਹੀਂ ਕਰਦਾ ਹੈ ਕਿ ਅਪਸਟ੍ਰੀਮ ਨੇ ਇਨਕਾਰ ਨੂੰ ਚੁੱਕਿਆ ਹੈ। ਬੈਕਗ੍ਰਾਉਂਡ ਨੌਕਰੀਆਂ ਜੋ ਅਪਸਟ੍ਰੀਮ ਨੂੰ ਆਪਣੇ ਆਪ ਕਾਲ ਕਰਦੀਆਂ ਹਨ (ਮਾਡਲ ਸਿੰਕ, ਮਾਡਲ ਹੈਲਥ ਚੈੱਕ, ਕੋਟਾ ਪਿੰਗ ਅਤੇ ਵੇਕਅਪ, ਰੀਸੈਟ ਕ੍ਰੈਡਿਟ, ਰੋਜ਼ਾਨਾ ਚੈੱਕ-ਇਨ) ਇੱਕ `banned` ਖਾਤੇ ਨੂੰ ਵੀ ਛੱਡਦੀਆਂ ਹਨ। ਇੱਕ ਟੋਕਨ ਰਿਫ੍ਰੈਸ਼, ਇੱਕ ਅਸਫਲ ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਜਾਂ ਇੱਕ ਨਵਾਂ ਕੂਲਡਡਾਉਨ ਇੱਕ ਖਾਤੇ ਦੀ `banned` ਸਥਿਤੀ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ ਹੈ ਜੋ ਛੱਡਿਆ ਗਿਆ ਸੀ।
 
-**Security → Banned Keywords** ਵਿੱਚ ਕੀਵਰਡ ਸ਼ਾਮਲ ਕਰੋ ਜਾਂ ਹਟਾਓ (global
-`customBannedSignals` setting ਵਜੋਂ `PATCH /api/settings` ਰਾਹੀਂ ਸਥਾਈ ਤੌਰ 'ਤੇ
-ਸੰਭਾਲੇ ਜਾਂਦੇ ਹਨ)। ਇਹ ਬਿਲਟ-ਇਨ ਸੂਚੀ ਵਿੱਚ **ਜੋੜੇ ਜਾਂਦੇ ਹਨ** — ਕਦੇ ਵੀ ਉਸਦਾ
-ਬਦਲ ਨਹੀਂ ਬਣਦੇ — ਅਤੇ save ਕਰਨ 'ਤੇ (ਅਤੇ startup ਵੇਲੇ)
-`setCustomBannedSignals()` ਰਾਹੀਂ hot-reload ਹੁੰਦੇ ਹਨ। ਹਰ ਕੀਵਰਡ ਵੱਧ ਤੋਂ ਵੱਧ
-200 ਅੱਖਰਾਂ ਦਾ ਹੋ ਸਕਦਾ ਹੈ; array ਦੀ ਲੰਬਾਈ ਲਈ ਕੋਈ ਸੀਮਾ ਨਹੀਂ ਹੈ।
+## ਕਸਟਮ ਪਾਬੰਦੀਸ਼ੁਦਾ ਕੀਵਰਡਸ
 
-**⚠ ਗਲਤ-ਸਕਾਰਾਤਮਕ ਨਤੀਜੇ ਦਾ ਜੋਖਮ — ਖਾਸ ਵਾਕਾਂਸ਼ ਚੁਣੋ।** ਪਛਾਣ ਪੂਰੀ response
-body ਉੱਤੇ raw substring match ਰਾਹੀਂ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਇੱਕ match **ਸਥਾਈ** ਹੁੰਦਾ ਹੈ
-(1-ਸਾਲ cooldown, manual recovery)। ਕੋਈ ਵਿਆਪਕ ਕੀਵਰਡ ਪੂਰੀ ਤਰ੍ਹਾਂ ਸਿਹਤਮੰਦ
-connection ਨੂੰ ਪਾਬੰਦੀਸ਼ੁਦਾ ਕਰ ਸਕਦਾ ਹੈ:
+ਵਿੱਚ ਕੀਵਰਡ ਜੋੜੋ ਜਾਂ ਹਟਾਓ** ਸੈਟਿੰਗਜ਼ → ਲਚਕਤਾ → ਪਾਬੰਦੀਸ਼ੁਦਾ ਕੀਵਰਡਸ** ( `PATCH /api/settings` ਰਾਹੀਂ ਗਲੋਬਲ `customBannedSignals` ਸੈਟਿੰਗ ਦੇ ਤੌਰ 'ਤੇ ਕਾਇਮ ਹੈ)। ਉਹ** ਵਿੱਚ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ** ਬਿਲਟ-ਇਨ ਸੂਚੀ — ਕਦੇ ਵੀ — ਬਦਲੀ ਨਹੀਂ ਹੁੰਦੀ ਹੈ ਅਤੇ `setCustomBannedSignals()` ਦੁਆਰਾ ਸੇਵ (ਅਤੇ ਸ਼ੁਰੂਆਤੀ ਸਮੇਂ) 'ਤੇ ਹੌਟ-ਰੀਲੋਡ ਹੁੰਦੀ ਹੈ। ਹਰੇਕ ਕੀਵਰਡ ਨੂੰ 200 ਅੱਖਰਾਂ 'ਤੇ ਕੈਪ ਕੀਤਾ ਗਿਆ ਹੈ; ਕੋਈ ਐਰੇ-ਲੰਬਾਈ ਸੀਮਾ ਨਹੀਂ ਹੈ।
 
-- **ਮਾੜੇ:** `quota`, `limit`, `error`, `denied` — ਕਈ ਅਸਥਾਈ ਤਰੁੱਟੀਆਂ ਵਿੱਚ ਆਉਂਦੇ ਹਨ।
-- **ਚੰਗੇ:** ਪਾਬੰਦੀ ਦੇ ਪੂਰੇ ਵਾਕ, ਜਿਵੇਂ `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`।
+**⚠ ਗਲਤ-ਸਕਾਰਾਤਮਕ ਜੋਖਮ — ਖਾਸ ਵਾਕਾਂਸ਼ਾਂ ਦੀ ਚੋਣ ਕਰੋ।** ਖੋਜ ਪੂਰੇ ਜਵਾਬ ਦੇ ਸਰੀਰ 'ਤੇ ਇੱਕ ਕੱਚਾ ਸਬਸਟ੍ਰਿੰਗ ਮੈਚ ਹੈ, ਅਤੇ ਇੱਕ ਮੇਲ ਹੈ** ਸਥਾਈ** (1-ਸਾਲ ਕੂਲਡਾਊਨ, ਮੈਨੂਅਲ ਰਿਕਵਰੀ)। ਇੱਕ ਵਿਆਪਕ ਕੀਵਰਡ ਇੱਕ ਬਿਲਕੁਲ ਸਿਹਤਮੰਦ ਕੁਨੈਕਸ਼ਨ 'ਤੇ ਪਾਬੰਦੀ ਲਗਾ ਸਕਦਾ ਹੈ:
 
-ਉਹ ਸਭ ਤੋਂ ਲੰਮਾ ਅਤੇ ਅਸਪਸ਼ਟਤਾ-ਰਹਿਤ ਵਾਕਾਂਸ਼ ਤਰਜੀਹ ਦਿਓ ਜੋ ਪ੍ਰਦਾਤਾ ਅਸਲ ਪਾਬੰਦੀ
-ਵੇਲੇ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਸ਼ੱਕ ਹੋਣ 'ਤੇ ਪਹਿਲਾਂ connection ਦਾ `lastError` ਵੇਖੋ, ਫਿਰ
-ਬਿਲਕੁਲ ਉਹੀ ਸ਼ਬਦਾਵਲੀ ਸ਼ਾਮਲ ਕਰੋ।
+- **ਬੁਰਾ:** `quota`, `limit`, `error`, `denied` — ਬਹੁਤ ਸਾਰੀਆਂ ਅਸਥਾਈ ਗਲਤੀਆਂ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।
+- **ਚੰਗਾ:** ਪੂਰੀ ਪਾਬੰਦੀ ਵਾਕ, ਜਿਵੇਂ ਕਿ `your account has been suspended for`, `account permanently banned`, `violation of our terms`।
 
-## ਫਲੈਗ ਕੀਤੇ connection ਦੀ ਰਿਕਵਰੀ
+ਸਭ ਤੋਂ ਲੰਬੇ ਅਸਪਸ਼ਟ ਵਾਕਾਂਸ਼ ਨੂੰ ਤਰਜੀਹ ਦਿਓ ਜੋ ਪ੍ਰਦਾਤਾ ਅਸਲ ਪਾਬੰਦੀ 'ਤੇ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਸ਼ੱਕ ਹੋਣ 'ਤੇ, ਪਹਿਲਾਂ ਕੁਨੈਕਸ਼ਨ ਦਾ `lastError` ਦੇਖੋ, ਫਿਰ ਸਹੀ ਸ਼ਬਦ ਜੋੜੋ।
 
-ਟਰਮੀਨਲ `banned` / `deactivated` ਸਥਿਤੀਆਂ **ਕਦੇ ਵੀ ਆਪਣੇ-ਆਪ ਰਿਕਵਰ ਨਹੀਂ ਹੁੰਦੀਆਂ**
-(ਉਹ proactive-recovery tick ਤੋਂ ਬਾਹਰ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ — ਕੇਵਲ `unavailable`
-cooldowns ਆਪਣੇ-ਆਪ ਰਿਕਵਰ ਹੁੰਦੇ ਹਨ)। ਕਿਸੇ operator ਨੂੰ ਉਨ੍ਹਾਂ ਨੂੰ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ
-ਸਾਫ਼ ਕਰਨਾ ਪਵੇਗਾ:
+## ਫਲੈਗ ਕੀਤੇ ਕਨੈਕਸ਼ਨ ਨੂੰ ਮੁੜ ਪ੍ਰਾਪਤ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ
 
-1. **Connection ਦੀ ਮੁੜ ਜਾਂਚ ਕਰੋ** — dashboard ਦੀ **Test** ਕਾਰਵਾਈ
-   (`POST /api/providers/{id}/test`); ਸਫਲ probe `testStatus` ਨੂੰ ਮੁੜ
-   `active` ਕਰਦੀ ਹੈ ਅਤੇ ਤਰੁੱਟੀ fields ਸਾਫ਼ ਕਰਦੀ ਹੈ।
-2. **ਮੁੜ authenticate ਕਰੋ / credentials ਸੋਧੋ** — OAuth ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ login
-   / refresh flow ਦੁਬਾਰਾ ਚਲਾਓ; provider create/import routes
-   `isActive = true` ਸੈੱਟ ਕਰਦੇ ਹਨ।
-3. **Connection ਨੂੰ ਮੁੜ enable ਕਰੋ** — ਜੇ auto-disable ਨੇ
-   `isActive = false` ਸੈੱਟ ਕੀਤਾ ਸੀ (scope `all`, ਜਾਂ OAuth/cookie/session
-   connection ਲਈ `subscription`), ਤਾਂ ਖਾਤਾ ਠੀਕ ਕਰਨ ਤੋਂ ਬਾਅਦ ਇਸਨੂੰ ਮੁੜ
-   ਚਾਲੂ ਕਰੋ।
+ਟਰਮੀਨਲ `banned` / `deactivated` ਰਾਜ** ਕਦੇ ਵੀ ਆਟੋ-ਰਿਕਵਰੀ** (ਉਨ੍ਹਾਂ ਨੂੰ ਪ੍ਰੋਐਕਟਿਵ-ਰਿਕਵਰੀ ਟਿਕ — ਤੋਂ ਬਾਹਰ ਰੱਖਿਆ ਗਿਆ ਹੈ ਸਿਰਫ `unavailable` ਕੂਲਡਾਊਨ ਆਪਣੇ ਆਪ ਰਿਕਵਰ ਹੋ ਜਾਂਦੇ ਹਨ)। ਇੱਕ ਆਪਰੇਟਰ ਨੂੰ ਉਹਨਾਂ ਨੂੰ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਸਾਫ਼ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ:
 
-ਕੋਈ ਵੱਖਰਾ "clear ban flag" ਬਟਨ ਨਹੀਂ ਹੈ — ਰਿਕਵਰੀ ਦਾ ਤਰੀਕਾ re-test, re-auth,
-ਜਾਂ re-enable ਹੈ, ਜੋ
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ਵਿੱਚ ਦਿੱਤੇ ਆਮ
-terminal-state ਨਿਯਮ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਹੈ।
+1. **ਕਨੈਕਸ਼ਨ ਦੀ ਦੁਬਾਰਾ ਜਾਂਚ ਕਰੋ** ਡੈਸ਼ਬੋਰਡ —** ਟੈਸਟ** ਕਾਰਵਾਈ (`POST /api/providers/{id}/test`); ਇੱਕ ਸਫਲ ਪੜਤਾਲ `testStatus` `active` ਵਿੱਚ ਰੀਸੈਟ ਕਰਦੀ ਹੈ ਅਤੇ ਗਲਤੀ ਖੇਤਰਾਂ ਨੂੰ ਸਾਫ਼ ਕਰਦੀ ਹੈ।
+2. **ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਨੂੰ ਮੁੜ-ਪ੍ਰਮਾਣਿਤ ਕਰੋ/ਸੋਧੋ** OAuth ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ —, ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ; API-ਕੁੰਜੀ ਪ੍ਰਦਾਤਾਵਾਂ ਲਈ, ਇੱਕ ਨਵੀਂ ਕੁੰਜੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ। ਪ੍ਰਦਾਤਾ create/import ਰੂਟ `isActive = true` ਸੈੱਟ ਕਰਦਾ ਹੈ। ਇਕੱਲਾ ਟੋਕਨ ਰਿਫ੍ਰੈਸ਼ ਉਸ ਖਾਤੇ ਨੂੰ ਸਾਫ਼ ਨਹੀਂ ਕਰਦਾ ਹੈ ਜੋ ਛੱਡਿਆ ਗਿਆ ਸੀ।
+3. **ਕਨੈਕਸ਼ਨ ਨੂੰ ਮੁੜ-ਯੋਗ ਕਰੋ** — ਜੇਕਰ ਸਵੈ-ਅਯੋਗ ਸੈੱਟ `isActive = false` (ਸਕੋਪ `all`, ਜਾਂ OAuth/cookie/session ਕਨੈਕਸ਼ਨ ਲਈ `subscription` ), ਖਾਤੇ ਨੂੰ ਠੀਕ ਕਰਨ ਤੋਂ ਬਾਅਦ ਇਸਨੂੰ ਵਾਪਸ ਟੌਗਲ ਕਰੋ। ਜੇਕਰ ਖਾਤਾ ਚਾਲੂ ਰੱਖਿਆ ਗਿਆ ਸੀ, ਤਾਂ ਇਸਨੂੰ ਬੰਦ ਕਰਕੇ ਦੁਬਾਰਾ ਚਾਲੂ ਕਰੋ। ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਅਗਲਾ ਆਵਰਤੀ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਟੈਸਟ ਸਥਿਤੀ ਨੂੰ ਸਾਫ਼ ਕਰ ਸਕਦਾ ਹੈ, Kimi ਕੋਡਿੰਗ ਖਾਤਿਆਂ ਨੂੰ ਛੱਡ ਕੇ, ਜਿਨ੍ਹਾਂ ਦੇ ਇਨਕਾਰ ਕਰਨ ਨਾਲ ਕੋਈ ਕੁਨੈਕਸ਼ਨ ਟੈਸਟ ਸਾਫ਼ ਨਹੀਂ ਹੁੰਦਾ।
+
+ਇੱਥੇ ਕੋਈ ਵੱਖਰਾ "ਕਲੀਅਰ ਬੈਨ ਫਲੈਗ" ਬਟਨ ਨਹੀਂ ਹੈ — ਰਿਕਵਰੀ [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ਵਿੱਚ ਆਮ ਟਰਮੀਨਲ-ਸਟੇਟ ਨਿਯਮ ਨਾਲ ਮੇਲ ਖਾਂਦੀ, ਮੁੜ-ਟੈਸਟ, ਮੁੜ-ਪ੍ਰਮਾਣਿਤ, ਜਾਂ ਮੁੜ-ਯੋਗ ਹੈ।
 
 ## Probe isolation (model test-all)
 
@@ -190,12 +146,12 @@ Fail-safe: ਜੇ flag ਜਾਂ settings lookup exception ਸੁੱਟੇ, isol
 
 ## ਸਰੋਤ ਫ਼ਾਈਲਾਂ
 
-| ਵਿਸ਼ਾ                              | ਫ਼ਾਈਲ                                                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| ਵਿਸ਼ਾ                            | ਫ਼ਾਈਲ                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | ਸਿਗਨਲ ਟੇਬਲਾਂ + ਮੇਲ                 | `open-sse/services/accountFallback.ts`                                                                        |
-| ਸਮਾਪਤੀਕਰਨ / ਸਥਾਇਤਾ                 | `src/sse/services/auth.ts` (`markAccountUnavailable`, `resolveTerminalConnectionStatus`, `clearAccountError`) |
-| ਸਵੈ-ਅਯੋਗ ਕਰਨ ਦਾ ਦਾਇਰਾ              | `src/shared/utils/autoDisableBanned.ts`, `src/sse/services/autoDisableBannedAccount.ts`                       |
-| ਇਨਲਾਈਨ ਵਰਗੀਕਰਨ                     | `open-sse/handlers/chatCore.ts`, `open-sse/services/errorClassifier.ts`                                       |
+| ਸਮਾਪਤੀਕਰਨ / ਸਥਾਇਤਾ              | `src/sse/services/auth.ts` (`markAccountUnavailable`, `resolveTerminalConnectionStatus`, `clearAccountError`) |
+| ਸਵੈ-ਅਯੋਗ ਕਰਨ ਦਾ ਦਾਇਰਾ             | `src/shared/utils/autoDisableBanned.ts`, `src/sse/services/autoDisableBannedAccount.ts`                       |
+| ਇਨਲਾਈਨ ਵਰਗੀਕਰਨ                  | `open-sse/handlers/chatCore.ts`, `open-sse/services/errorClassifier.ts`                                       |
 | ਟਰਮੀਨਲ-ਸਥਿਤੀ ਰਿਕਵਰੀ ਤੋਂ ਬਾਹਰ ਰੱਖਣਾ | `src/lib/quota/connectionRecovery.ts`                                                                         |
-| ਕਸਟਮ-ਕੀਵਰਡ ਰਨਟਾਈਮ ਲੋਡ              | `src/lib/config/runtimeSettings.ts` (`setCustomBannedSignals`)                                                |
+| ਕਸਟਮ-ਕੀਵਰਡ ਰਨਟਾਈਮ ਲੋਡ            | `src/lib/config/runtimeSettings.ts` (`setCustomBannedSignals`)                                                |
 | ਸੈਟਿੰਗਾਂ UI                        | `src/app/(dashboard)/dashboard/settings/components/SecurityTab.tsx`                                           |

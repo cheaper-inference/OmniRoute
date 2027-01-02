@@ -85,23 +85,25 @@ description: "Управление подключениями поставщик
 
 ---
 
-## Обнаружение REST API
+## REST API Дискавери
 
-| Конечная точка               | Метод | Описание                                                                            | Авторизация  |
-| :--------------------------- | :---- | :---------------------------------------------------------------------------------- | :----------- |
-| `/api/agent-skills`          | GET   | Список каталога (необязательные параметры `?category=api\|cli\|config&area=<area>`) | не требуется |
-| `/api/agent-skills/{id}`     | GET   | Получение метаданных отдельного навыка                                              | не требуется |
-| `/api/agent-skills/{id}/raw` | GET   | Получение SKILL.md в формате `text/markdown`                                        | не требуется |
-| `/api/agent-skills/coverage` | GET   | Статистика покрытия (количество существующих файлов SKILL.md)                       | не требуется |
-| `/api/agent-skills/generate` | POST  | Запуск генератора (dryRun/prune/onlyIds)                                            | управление   |
+| Конечная точка               | Метод | Описание                                                                  | Авторизация |
+| :--------------------------- | :---- | :------------------------------------------------------------------------ | :---------- |
+| `/api/agent-skills`          | GET   | Список каталогов (необязательно `?category=api\|cli\|config&area=<area>`) | управление  |
+| `/api/agent-skills/{id}`     | GET   | Получить метаданные одного навыка                                         | управление  |
+| `/api/agent-skills/{id}/raw` | GET   | Получить SKILL.md как `text/markdown`                                     | управление  |
+| `/api/agent-skills/coverage` | GET   | Статистика покрытия (сколько существует файлов SKILL.md )                 | управление  |
+| `/api/agent-skills/generate` | POST  | Триггерный генератор (dryRun/prune/onlyIds)                               | управление  |
 
-Пример — вывести список всех навыков API:
+Если вход в панель управления отключен, четыре маршрута GET открыты, а `generate` по-прежнему требует аутентификации. Когда вход в систему включен, добавьте `-H "Authorization: Bearer YOUR_KEY"` к примерам `GET /api/agent-skills` в этом руководстве с помощью ключа API, имеющего область действия `manage`. Для примера GitHub ключ не нужен. Отправляйте ключ на другую машину только через HTTPS.
+
+Пример — со списком всех навыков API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Пример — получить отдельный файл SKILL.md:
+Пример — для получения одного SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 | `omni-sync-cloud`      | синхронизация-облако       | Облачная синхронизация                             |
 | `omni-db-backups`      | резервные копии баз данных | Резервные копии базы данных                        |
 | `omni-webhooks`        | вебхуки                    | Диспетчер событий вебхука                          |
-| `omni-mcp`             | мкп                        | сервер MCP (110 инструментов, 3 транспорта)        |
+| `omni-mcp`             | мкп                        | сервер MCP (stdio, SSE, поток HTTP )               |
 | `omni-agents-a2a`      | agents-a2a                 | протокол агента A2A                                |
 | `omni-version-manager` | менеджер версий            | Управление версиями и обновлениями                 |
 | `omni-inference`       | вывод                      | Прямой вывод/дополнения                            |
@@ -186,7 +188,7 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 | `cli-resilience`      | Кли-устойчивость                        | `omniroute resilience`  |
 | `cli-compression`     | cli-сжатие                              | `omniroute compression` |
 | `cli-contexts`        | Кли-контексты                           | `omniroute contexts`    |
-| `cli-cost-usage`      | использование cli-стоимости             | `omniroute cost`        |
+| `cli-cost-usage`      | использование стоимости клика           | `omniroute cost`        |
 | `cli-mcp`             | Кли-MCP                                 | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a                                 | `omniroute a2a`         |
 | `cli-tunnel`          | Кли-туннель                             | `omniroute tunnel`      |
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Обнаружение через MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

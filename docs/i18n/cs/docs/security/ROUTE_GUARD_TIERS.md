@@ -131,6 +131,7 @@ Tyto cesty jsou destruktivní nebo nevratné. Jejich povolení v instalaci bez h
 | `/api/providers/health-autopilot/actions` | Provádí nápravné akce autopilota                             |
 | `/api/settings/obsidian`                  | Mint znovu použitelné WebDAV cred pro jakýkoli kořen trezoru |
 | `/api/relay/tokens`                       | Mintuje, vypisuje, upravuje a ruší předávací tokeny          |
+| `/api/cli/tokens`                         | Vytváří, vypisuje a ruší přístupové tokeny CLI               |
 | `/api/agent-skills/generate`              | Zapisuje a ořezává složky dovedností na hostiteli            |
 | `/api/skills/marketplace/install`         | Nainstaluje globální dovednost pro každý klíč                |
 | `/api/skills/skillssh/install`            | Nainstaluje globální dovednost pro každý klíč                |
@@ -152,6 +153,16 @@ Výše uvedená úroveň rozhoduje pouze o tom, zda je vyžadováno _nějaké_ p
 ### Fresh-install bootstrap je pouze — zpětné smyčky skutečným partnerem, nikoli `Host`
 
 Bez nakonfigurovaného hesla pro správu (a bez `INITIAL_PASSWORD`), `isAuthRequired()` v `src/shared/utils/apiAuth.ts` udržuje anonymní bootstrap otevřený** pouze pro uživatele se zpětnou vazbou** . Loopback je určován na základě důvěryhodných peer signálů v tomto pořadí: skutečný peer TCP označený tokenem (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, co vidí politika), vlastní verdikt `AUTHZ_HEADER_PEER_LOCALITY` kanálu (co vidí obslužné nástroje trasy, důvěryhodné pouze při nastavení `OMNIROUTE_PEER_STAMP_TOKEN` ) nebo skutečný soketový peer pro přímé volající. `Host` / `nextUrl.hostname` nejsou nikdy konzultovány a zápis prvního hesla (`POST /api/settings/require-login`) je pod stejným omezením, spíše než aby byl otevřen pro každého síťového partnera (GHSA-7pq4-8pvv-rx7r). `managementPolicy` předává svůj vlastní verdikt `peerContext` explicitně, takže hlavičky požadavku ORIGINAL (pre-strip) o tom nikdy nerozhodují.
+
+### Požadavky, které server odešle sám sobě
+
+Volání ze serveru na jednu z jeho vlastních tras pro správu potřebuje interní značku, kterou si aplikace přidá sama. Bez této značky každá úroveň kromě klienta API počítá volání jako vzdálené:
+
+- `scripts/dev/peer-stamp.mjs` rozpozná připojení, která tento proces otevřel, a označí požadavek pomocí `OWN_PROCESS_HEADER`, chráněného stejným tokenem pro každý proces jako `PEER_IP_HEADER`. `peerContext.ts` pak odpoví "not loopback, not LAN".
+- Kód aplikace, která volá jednu ze svých vlastních tras pro správu, přidá `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), což je značka, a zachová místní verdikt. Nikdy jej nepřidávejte k požadavku, jehož adresu může volající nastavit. Průzkumník API to také přidá: jeho požadavek jde na tento server a nese adresu volajícího. Značka je pro zpětnou smyčku a adresy IP tohoto počítače: když má `OMNIROUTE_BASE_URL` název hostitele, volání se počítá jako vzdálené.
+- Klientská cesta API, která může spustit lokální proces, čte `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Stejný vstupní bod odstraní hlavičky, které zapisuje pouze authz potrubí, a odpoví 400 na cestu se segmentem `.` nebo `..`, zakódovaným literálem nebo procentem. Přepisy v `next.config.mjs` pro `/anthropic`, `/openai`, `/metrics`, `/debug` a `/.env` používají pevný cíl.
 
 ### Úroveň 3 — MANAGEMENT (výchozí)
 
@@ -204,12 +215,13 @@ expirovaná DB se tiše nepřepne na „zamítnout“.
 
 ## Soubory
 
-| Soubor                                       | Účel                                     |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstanty a pomocné funkce               |
-| `src/server/authz/policies/management.ts`    | Logika vyhodnocování                     |
-| `tests/unit/authz/routeGuard.test.ts`        | Jednotkové testy pomocných funkcí úrovní |
-| `tests/unit/authz/management-policy.test.ts` | Jednotkové testy pro evaluate()          |
+| Soubor                                       | Účel                          |
+| -------------------------------------------- | ----------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstanty a pomocné funkce    |
+| `src/server/authz/policies/management.ts`    | Logika hodnocení              |
+| `scripts/dev/peer-stamp.mjs`                 | Důvěryhodná razítka u vstupu  |
+| `tests/unit/authz/routeGuard.test.ts`        | Unit testy pro pomocné vrstvy |
+| `tests/unit/authz/management-policy.test.ts` | Unit testy pro vyhodnocení()  |
 
 ## Dokumentování bezpečnostních úrovní v OpenAPI
 

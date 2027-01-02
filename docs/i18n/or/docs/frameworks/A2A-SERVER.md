@@ -42,11 +42,11 @@ A2A **Endpoints → A2A** ଟଗଲ୍ ଦ୍ୱାରା ନିୟନ୍ତ୍�
 
 ---
 
-## JSON-RPC 2.0 ପଦ୍ଧତିଗୁଡ଼ିକ
+## JSON-RPC 2.0 ପଦ୍ଧତି।
 
-### `message/send` — ସମକାଳୀନ ନିଷ୍ପାଦନ
+### `message/send` — ସମକାଳୀନ ନିଷ୍ପାଦନ।
 
-ଏକ ସ୍କିଲ୍କୁ ସନ୍ଦେଶ ପଠାଏ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ପ୍ରତିକ୍ରିୟା ପାଇଁ ଅପେକ୍ଷା କରେ।
+ଏକ କ ill ଶଳକୁ ଏକ ବାର୍ତ୍ତା ପଠାଏ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ପ୍ରତିକ୍ରିୟାକୁ ଅପେକ୍ଷା କରେ।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -64,16 +64,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` ପାଇଁ, `metadata.combo` ହେଉଛି ଗେଟୱେ ଅନୁରୋଧ ନିମନ୍ତେ
-`metadata.model`-ର ଏକ ସ୍ପଷ୍ଟ ଓଭରରାଇଡ୍; ଏହାକୁ ଅଣଦେଖା କରାଯାଇଥିବା `x-combo`
-JSON ଫିଲ୍ଡ ଭାବରେ ନୁହେଁ, ପ୍ରକୃତ `model` ଭାବରେ ପଠାଯାଏ। ଗେଟୱେର ସାଧାରଣ API କି ଏବଂ
-ପ୍ରତ୍ୟେକ ଟାର୍ଗେଟ୍ ପାଇଁ ପ୍ରାଧିକରଣ ତଥାପି ପ୍ରଯୁଜ୍ୟ ହୁଏ। ଏକ ଅବୈଧ କିମ୍ବା ଖାଲି କମ୍ବୋକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଏ।
+`smart-routing` ପାଇଁ, ଗେଟୱେ ଅନୁରୋଧ ପାଇଁ `metadata.combo` ହେଉଛି `metadata.model` ର ଏକ ସ୍ପଷ୍ଟ ନବଲିଖନ। ଏହା ପ୍ରକୃତ `model` ଭାବରେ ପଠାଯାଏ, ଏକ ଅବହେଳିତ `x-combo` JSON କ୍ଷେତ୍ର ଭାବରେ ନୁହେଁ। ଗେଟୱେ ର ସାଧାରଣ API- କି ଏବଂ ପ୍ରତି-ଲକ୍ଷ୍ୟ ପ୍ରାଧିକରଣ ତଥାପି ପ୍ରଯୁଜ୍ୟ। ଏକ ଅବ alid ଧ କିମ୍ବା ଖାଲି କମ୍ବୋ ପ୍ରତ୍ୟାଖ୍ୟାନ।
 
-ଫଳାଫଳରେ `requested_combo` (କଲ୍କାରୀଙ୍କ ଉଦ୍ଦେଶ୍ୟ), `dispatched_model`
-(ପ୍ରକୃତ ଗେଟୱେ ଅନୁରୋଧ), `response_model` (ଗେଟୱେ ପ୍ରତିକ୍ରିୟା) ଏବଂ
-`confirmed_combo` ପ୍ରକାଶିତ ହୁଏ। ଗେଟୱେ ସ୍ପଷ୍ଟ ଭାବରେ କୌଣସି କମ୍ବୋ ଚିହ୍ନଟ ନକଲେ ଶେଷ ଫିଲ୍ଡଟି `null`
-ରହେ। A2A ନିଷ୍ପତ୍ତି ଲଗ୍ଗୁଡ଼ିକ କେବଳ ଏକ
-ନିଶ୍ଚିତ କମ୍ବୋକୁ ନିଷ୍ପାଦନର ଶ୍ରେୟ ଦିଅନ୍ତି, ଏବଂ ଏକ ଅନିଶ୍ଚିତ ଅନୁରୋଧକୁ `requestedCombo` ଭାବରେ ରଖନ୍ତି।
+ଫଳାଫଳ `requested_combo` (କଲର୍ ଇଣ୍ଟେଣ୍ଟ), `dispatched_model` (ପ୍ରକୃତ ଗେଟୱେ ଅନୁରୋଧ), `response_model` (ଗେଟୱେ ପ୍ରତିକ୍ରିୟା) ଏବଂ `confirmed_combo` କୁ ପ୍ରକାଶ କରେ। ଶେଷ ଫିଲ୍ଡ `null` ଅଟେ ଯଦି ଗେଟୱେ ସ୍ପଷ୍ଟ ଭାବରେ ଏକ କମ୍ବୋ ଚିହ୍ନଟ କରେ ନାହିଁ। A2A ନିଷ୍ପତ୍ତି ଲଗ୍ ଆଟ୍ରିବ୍ୟୁଟ୍ ଏକଜେକ୍ୟୁଟ୍ କମ୍ବୋକୁ, `requestedCombo` ଭାବରେ ଏକ ଅନିଶ୍ଚିତ ଅନୁରୋଧକୁ ବଜାୟ ରଖେ।
 
 **ପ୍ରତିକ୍ରିୟା:**
 
@@ -100,9 +93,43 @@ JSON ଫିଲ୍ଡ ଭାବରେ ନୁହେଁ, ପ୍ରକୃତ `model`
 }
 ```
 
-### `message/stream` — SSE ଷ୍ଟ୍ରିମିଂ
+#### ଅଣ-ଅବରୋଧ ମୋଡ୍ — `configuration.returnImmediately`
 
-`message/send` ସହ ସମାନ, କିନ୍ତୁ ରିଅଲ୍-ଟାଇମ୍ ଷ୍ଟ୍ରିମିଂ ପାଇଁ ସର୍ଭର୍-ସେଣ୍ଟ୍ ଇଭେଣ୍ଟ୍ଗୁଡ଼ିକ ଫେରାଏ।
+`message/send` ଡିଫଲ୍ଟ ଭାବରେ କ ill ଶଳ ପାଇଁ ଅପେକ୍ଷା କରେ। `configuration.returnImmediately: true` ସହିତ (A2A 1.0 `SendMessageConfiguration`; ପ୍ରୋଟୋ ନାମ `return_immediately` ମଧ୍ୟ ଗ୍ରହଣ କରାଯାଇଛି), କାର୍ଯ୍ୟଟି ସୃଷ୍ଟି ହେବା ମାତ୍ରେ ଉତ୍ତର ଫେରି ଆସେ, ଯେତେବେଳେ କ ill ଶଳ ଚାଲିଥାଏ। `tasks/get` ସହିତ କାର୍ଯ୍ୟକୁ ଅନୁସରଣ କରନ୍ତୁ ଯେପର୍ଯ୍ୟନ୍ତ ଏହାର ଅବସ୍ଥା `completed` (କଳାକୃତିଗୁଡ଼ିକ କାର୍ଯ୍ୟରେ ଅଛି), `failed` (ଏକ କ ill ଶଳ ଯାହା ବିଫଳ ହୁଏ ଗୋଟିଏ `error` କଳାକୃତି ବାର୍ତ୍ତା ବହନ କରେ; ଏକ କାର୍ଯ୍ୟ ଯାହା ଏହାର TTL ବଞ୍ଚାଇଥାଏ ଏକ ଖାଲି `artifacts` ଆରେ ଅଛି ଏବଂ ଏହାର ଶେଷ `events` ପ୍ରବେଶ ବାର୍ତ୍ତା, `Task expired` କିମ୍ବା `TTL expired`) କିମ୍ବା `cancelled` ଧାରଣ କରିଥାଏ। କ ill ଶଳର ଫଳାଫଳ `metadata` ( `smart-routing` ପାଇଁ: ରାଉଟିଙ୍ଗ୍ ବ୍ୟାଖ୍ୟା, ମୂଲ୍ୟ ଏନଭଲପ୍, ପଲିସି ରାୟ) କାର୍ଯ୍ୟରେ ସଂରକ୍ଷିତ ନୁହେଁ: `tasks/get` କଳାକୃତି ଫେରସ୍ତ କରେ, ଏବଂ କେବଳ ବ୍ଲକିଂ ଉତ୍ତର କିମ୍ବା ଷ୍ଟ୍ରିମ୍ ସେହି ମେଟାଡାଟା ବହନ କରେ।
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**ପ୍ରତିକ୍ରିୟା:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` ଭାବରେ କୁହାଯାଏ, ସମାନ ଅନୁରୋଧ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` ଉତ୍ତର ଦେଇଥାଏ। ଏକ A2A 1.0 କ୍ଲାଏଣ୍ଟ ତାପରେ `GetTask` ସହିତ କାର୍ଯ୍ୟକୁ ଅନୁସରଣ କରେ ଏବଂ ଏହାକୁ `CancelTask` ସହିତ ବନ୍ଦ କରିଦିଏ।
+
+ଏକ କାର୍ଯ୍ୟ 5 ମିନିଟ୍ ବଞ୍ଚେ: ଏହାର TTL ମିଆଦ ପୂର୍ଣ୍ଣ ହେଲେ ଗୋଟିଏ ଚାଲୁଥାଏ `failed` ଚିହ୍ନିତ। `smart-routing` କ ill ଶଳ ମଧ୍ୟ ଏହାର ଅପଷ୍ଟ୍ରିମ୍ କଲ୍ କୁ ସୀମିତ କରେ, ଡିଫଲ୍ଟ ଭାବରେ 30 s; ଅଧିକ ଅନୁରୋଧ ପାଇଁ `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ସେଟ୍ କରନ୍ତୁ।
+
+### `message/stream` — SSE ଷ୍ଟ୍ରିମିଂ।
+
+`message/send` ପରି ସମାନ କିନ୍ତୁ ରିଅଲ୍ ଟାଇମ୍ ଷ୍ଟ୍ରିମିଂ ପାଇଁ ସର୍ଭର-ପ୍ରେରିତ ଇଭେଣ୍ଟଗୁଡିକ ଫେରସ୍ତ କରେ।
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -119,7 +146,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE ଇଭେଣ୍ଟ୍ଗୁଡ଼ିକ:**
+**SSE ଘଟଣା:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -129,7 +156,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — ଟାସ୍କ ସ୍ଥିତି ପଚାରନ୍ତୁ
+### `tasks/get` — ପ୍ରଶ୍ନ ଟାସ୍କ ସ୍ଥିତି।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,7 +165,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — ଏକ ଟାସ୍କ ବାତିଲ୍ କରନ୍ତୁ
+`params.id` ରେ ଥିବା କାର୍ଯ୍ୟ ସହିତ A2A 1.0 ନାମ ହେଉଛି `GetTask`। ଏହାର ଫଳାଫଳ ହେଉଛି ନିଜେ, `task` ରାପର୍ ବିନା: ରାଜ୍ୟ `status.state` (`"TASK_STATE_COMPLETED"`) ରେ ଅଛି, ଏକ ସମାପ୍ତ କାର୍ଯ୍ୟର ପାଠ୍ୟ `artifacts` ଏବଂ `status.message` ରେ ଅଛି, ଏବଂ ଏକ ବିଫଳ କାର୍ଯ୍ୟ `status.message` ରେ କାହିଁକି ବୋଲି କହିଥାଏ।
+
+### `tasks/cancel` — ଏକ କାର୍ଯ୍ୟ ବାତିଲ୍ କରନ୍ତୁ।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -146,6 +175,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 ନାମ ହେଉଛି `CancelTask`। ରାଜ୍ୟ `"TASK_STATE_CANCELED"` ସହିତ, ଏହା `GetTask` ଭଳି କାର୍ଯ୍ୟକୁ ଫେରସ୍ତ କରେ।
 
 ---
 
@@ -162,7 +193,7 @@ OmniRoute `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS` ରେ ତାରଯ
 | ସ୍ୱାସ୍ଥ୍ୟ ରିପୋର୍ଟ      | `health-report`      | ଏଗ୍ରିଗେଟ୍ ସର୍କିଟ ବ୍ରେକର୍, କୁଲଡାଉନ୍, ପ୍ରତି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ଲକଆଉଟ୍ ସ୍ଥିତି।                                                                            | ସ୍ୱାସ୍ଥ୍ୟ, ସ୍ଥିରତା।               | "ସମସ୍ତ ପ୍ରଦାନକାରୀଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ସ୍ଥିତି ଦେଖାନ୍ତୁ"      |
 | ତାଲିକା ତାଲିକା।      | `list-capabilities`  | ପ୍ରସଙ୍ଗ ଇଞ୍ଜେକ୍ସନ୍ ପାଇଁ କଞ୍ଚା SKILL.md URLs ସହିତ ମାର୍କଡାଉନ୍ ଟେବୁଲ୍ ଭାବରେ ସମ୍ପୂର୍ଣ୍ଣ 45-ଏଣ୍ଟ୍ରି ଏଜେଣ୍ଟ ସ୍କିଲ୍ସ କାଟାଲଗ୍ (23 API + 21 CLI + 1 ବିନ୍ୟାସ) ଫେରସ୍ତ କରେ। | କାଟାଲଗ୍, ଆବିଷ୍କାର, କ skills ଶଳ। | "ସମସ୍ତ OmniRoute କ୍ଷମତା ତାଲିକା କର"           |
 
-> ଏଜେଣ୍ଟ କାର୍ଡକୁ ଲାଇଭ 590-ପ୍ରଦାନକାରୀ କାଟାଲଗ୍ ସହିତ ସମାନ ରଖିବା ଉଚିତ୍; ପ୍ରଦାନକାରୀ ଗଣନା ଏବଂ free/no-auth ମେଟାଡାଟା ଚାଲିବା ସମୟ ରେଜିଷ୍ଟ୍ରିରୁ ସୋର୍ସ କରାଯାଏ।
+> ଏଜେଣ୍ଟ କାର୍ଡକୁ ଲାଇଭ୍ 590-ପ୍ରଦାନକାରୀ କାଟାଲଗ୍ ସହିତ ସମାନ ରଖିବା ଉଚିତ୍; ପ୍ରଦାନକାରୀ ଗଣନା ଏବଂ free/no-auth ମେଟାଡାଟା ଚାଲିବା ସମୟ ରେଜିଷ୍ଟ୍ରିରୁ ସୋର୍ସ କରାଯାଏ।
 
 ### `list-capabilities` ଦକ୍ଷତା ବିବରଣୀ।
 

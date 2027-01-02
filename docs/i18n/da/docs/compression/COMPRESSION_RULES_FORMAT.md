@@ -10,15 +10,15 @@ sprogpakker og RTK-kommandofiltre kan gennemgås uden at ændre motorkoden.
 > **Kanonisk skema (autoritativ kilde):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema-udkast 2020-12).
 > Eksemplerne nedenfor er illustrative — hvis du er i tvivl, skal du validere din pakke mod `_schema.json`.
 
-## Caveman-regelpakker
+## Caveman Rule Packs
 
-Caveman-regelpakker findes under:
+Caveman regelpakker lever under:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Hver pakke indeholder erstatninger, der anvendes på almindelig prosa, efter at beskyttede områder er blevet isoleret.
+Hver pakke indeholder erstatninger, der gælder for normal prosa, efter at beskyttede områder er isoleret.
 
 ```json
 {
@@ -43,27 +43,26 @@ Hver pakke indeholder erstatninger, der anvendes på almindelig prosa, efter at 
 }
 ```
 
-### Caveman-felter
+### Caveman Fields
 
-| Felt                     | Påkrævet | Beskrivelse                                                                  |
-| ------------------------ | -------- | ---------------------------------------------------------------------------- |
-| `language`               | ja       | BCP-47-lignende sprognøgle såsom `en`, `pt-BR`, `es`                         |
-| `category`               | ja       | Pakkens kategorifilnavn/-kategori, f.eks. `filler` eller `dedup`             |
-| `rules`                  | ja       | Array med regler for erstatning via regulære udtryk                          |
-| `rules[].name`           | ja       | Stabilt regelnavn                                                            |
-| `rules[].pattern`        | ja       | JavaScript-kilde til regulært udtryk                                         |
-| `rules[].flags`          | nej      | JavaScript-flag til regulære udtryk; standard er `gi`                        |
-| `rules[].replacement`    | nej      | Erstatningsstreng eller reserveværdi, når `replacementMap` ikke har et match |
-| `rules[].replacementMap` | nej      | Matchspecifikke erstatninger med normaliseret matchet tekst som nøgle        |
-| `rules[].context`        | nej      | `all`, `user`, `assistant` eller `system`; standard er `all`                 |
-| `rules[].category`       | nej      | `filler`, `context`, `structural`, `dedup`, `terse` eller `ultra`            |
-| `rules[].minIntensity`   | nej      | `lite`, `full` eller `ultra`; standard er `lite`                             |
-| `rules[].description`    | nej      | Læsevenligt resumé af reglen                                                 |
+| Felt                     | Påkrævet | Beskrivelse                                                          |
+| ------------------------ | -------- | -------------------------------------------------------------------- |
+| `language`               | ja       | BCP-47-like sprognøgle såsom `en`, `pt-BR`, `es`                     |
+| `category`               | ja       | Pakkekategori filename/category, for eksempel `filler` eller `dedup` |
+| `rules`                  | ja       | En række af regex-erstatningsregler                                  |
+| `rules[].name`           | ja       | Stabilt regelnavn                                                    |
+| `rules[].pattern`        | ja       | JavaScript regex-kilde                                               |
+| `rules[].flags`          | ingen    | JavaScript regex flag; standard `gi`                                 |
+| `rules[].replacement`    | ingen    | Erstatningsstreng eller fallback, når `replacementMap` misser        |
+| `rules[].replacementMap` | ingen    | Match-specifikke erstatninger tastet af normaliseret matchet tekst   |
+| `rules[].context`        | ingen    | `all`, `user`, `assistant` eller `system`; standard `all`            |
+| `rules[].category`       | ingen    | `filler`, `context`, `structural`, `dedup`, `terse` eller `ultra`    |
+| `rules[].minIntensity`   | ingen    | `lite`, `full` eller `ultra`; standard `lite`                        |
+| `rules[].description`    | ingen    | Menneskelæselig regeloversigt                                        |
 
-Brug `flags`, når der er behov for forskel på store og små bogstaver, f.eks. ved fjernelse af artikler før prosa med små bogstaver
-uden at fjerne `the OpenAI API`. Brug `replacementMap`, når ét regulært udtryk har flere alternativer,
-der kræver forskellige output; dette sikrer, at JSON-regelpakkerne kun indeholder data, samtidig med at funktionaliteten i
-de mere avancerede indbyggede TypeScript-erstatningsfunktioner bevares.
+Brug `flags` når der er forskel på store og små bogstaver, f.eks. fjernelse af artikler før små bogstaver uden at fjerne `the OpenAI API`. Brug `replacementMap` når et regex har flere alternativer, der har brug for forskellige output; dette bevarer JSON-regelpakker kun data, samtidig med at opførselen af de rigere indbyggede TypeScript erstatningsfunktioner bevares.
+
+Motoren springer et match over, der kommer lige efter en negation som `not`, `não` eller `nicht`. Uden matchen ville negationen gælde for det næste ord, og "ikke glad for at fusionere" ville blive til "ikke fusionere". Regler med kategorien `terse` eller `ultra` er undtaget, og det samme er regler, hvis `replacement` indeholder `$`.
 
 ## RTK-filterpakker
 

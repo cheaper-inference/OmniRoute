@@ -85,23 +85,25 @@ description: "ניהול חיבורים לספקים: הוספה, בדיקה, ה
 
 ---
 
-## גילוי REST API
+## REST API דיסקברי
 
-| נקודת קצה                    | שיטה | תיאור                                                            | אימות |
+| נקודת קצה                    | שִׁיטָה | תֵאוּר                                                             | Auth  |
 | :--------------------------- | :--- | :--------------------------------------------------------------- | :---- |
-| `/api/agent-skills`          | GET  | הצגת הקטלוג (`?category=api\|cli\|config&area=<area>` אופציונלי) | ללא   |
-| `/api/agent-skills/{id}`     | GET  | קבלת מטא-נתונים של מיומנות יחידה                                 | ללא   |
-| `/api/agent-skills/{id}/raw` | GET  | אחזור SKILL.md בתור `text/markdown`                              | ללא   |
-| `/api/agent-skills/coverage` | GET  | סטטיסטיקות כיסוי (כמה קובצי SKILL.md קיימים)                     | ללא   |
-| `/api/agent-skills/generate` | POST | הפעלת המחולל (dryRun/prune/onlyIds)                              | ניהול |
+| `/api/agent-skills`          | GET  | קטלוג רשימה (אופציונלי `?category=api\|cli\|config&area=<area>`) | הַנהָלָה |
+| `/api/agent-skills/{id}`     | GET  | קבל מטא נתונים של כישורים בודדים                                 | הַנהָלָה |
+| `/api/agent-skills/{id}/raw` | GET  | תביא SKILL.md כ- `text/markdown`                                 | הַנהָלָה |
+| `/api/agent-skills/coverage` | GET  | סטטיסטיקות כיסוי (כמה קבצי SKILL.md קיימים)                      | הַנהָלָה |
+| `/api/agent-skills/generate` | POST | מחולל טריגר (dryRun/prune/onlyIds)                               | הַנהָלָה |
 
-דוגמה — הצגת כל מיומנויות ה-API:
+כאשר הכניסה ללוח המחוונים כבויה, ארבעת המסלולים GET פתוחים ו- `generate` עדיין דורש אימות. כאשר הכניסה מופעלת, הוסף `-H "Authorization: Bearer YOUR_KEY"` לדוגמאות `GET /api/agent-skills` במדריך זה, עם מפתח API בעל היקף `manage`. הדוגמה של GitHub לא צריכה מפתח. שלח את המפתח למכונה אחרת רק מעל HTTPS.
+
+דוגמה — רשימת כל מיומנויות API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-דוגמה — אחזור קובץ SKILL.md יחיד:
+דוגמה — להביא SKILL.md יחיד:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,34 +149,34 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### מיומנויות API (23)
 
-| ID                     | אֵזוֹר                  | נקודת כניסה                  |
-| :--------------------- | :---------------------- | :--------------------------- |
-| `omni-auth`            | אישור                   | ניהול סשן של Auth +          |
-| `omni-providers`       | ספקים                   | ניהול חיבורי ספקים           |
-| `omni-models`          | דגמים                   | קטלוג דגמים ויכולות          |
-| `omni-combos-routing`  | ניתוב שילובים           | אסטרטגיות ניתוב משולבות      |
-| `omni-api-keys`        | מפתחות api              | ניהול מפתחות API             |
-| `omni-usage-logs`      | יומני שימוש             | יומני שימוש ועלויות          |
-| `omni-budget`          | תַקצִיב                 | שומרי תקציב                  |
-| `omni-settings`        | הגדרות                  | הגדרות גלובליות              |
-| `omni-proxies`         | פרוקסי                  | ניהול מאגר פרוקסי            |
-| `omni-cache`           | מטמון                   | מטמון הפקודות + סמנטי        |
-| `omni-compression`     | דְחִיסָה                | מנועי דחיסת הקשר             |
-| `omni-context-rtk`     | context-rtk             | דחיסת RTK                    |
-| `omni-resilience`      | כּוֹשֵׁר הִתאוֹשְׁשׁוּת | מפסקי חשמל + cooldowns       |
-| `omni-cli-tools`       | cli-tools               | CLI tools REST proxy         |
-| `omni-tunnels`         | מנהרות                  | ניהול מנהרות                 |
-| `omni-sync-cloud`      | סנכרון-ענן              | סנכרון בענן                  |
-| `omni-db-backups`      | גיבויים של db           | גיבויים של מסדי נתונים       |
-| `omni-webhooks`        | webhooks                | שולח אירועי Webhook          |
-| `omni-mcp`             | mcp                     | שרת MCP (110 כלים, 3 העברות) |
-| `omni-agents-a2a`      | agents-a2a              | פרוטוקול סוכן A2A            |
-| `omni-version-manager` | מנהל גרסאות             | ניהול גרסאות ועדכונים        |
-| `omni-inference`       | מַסְקָנָה               | הסקה ישירה / השלמות          |
+| ID                     | אֵזוֹר          | נקודת כניסה                 |
+| :--------------------- | :------------ | :-------------------------- |
+| `omni-auth`            | אישור         | ניהול סשן של Auth +         |
+| `omni-providers`       | ספקים         | ניהול חיבורי ספקים          |
+| `omni-models`          | דגמים         | קטלוג דגמים ויכולות         |
+| `omni-combos-routing`  | ניתוב שילובים | אסטרטגיות ניתוב משולבות     |
+| `omni-api-keys`        | מפתחות api    | ניהול מפתחות API            |
+| `omni-usage-logs`      | יומני שימוש   | יומני שימוש ועלויות         |
+| `omni-budget`          | תַקצִיב         | שומרי תקציב                 |
+| `omni-settings`        | הגדרות        | הגדרות גלובליות             |
+| `omni-proxies`         | פרוקסי        | ניהול מאגר פרוקסי           |
+| `omni-cache`           | מטמון         | מטמון הפקודות + סמנטי       |
+| `omni-compression`     | דְחִיסָה         | מנועי דחיסת הקשר            |
+| `omni-context-rtk`     | context-rtk   | דחיסת RTK                   |
+| `omni-resilience`      | כּוֹשֵׁר הִתאוֹשְׁשׁוּת | מפסקי חשמל + cooldowns      |
+| `omni-cli-tools`       | cli-tools     | CLI tools REST proxy        |
+| `omni-tunnels`         | מנהרות        | ניהול מנהרות                |
+| `omni-sync-cloud`      | סנכרון-ענן    | סנכרון בענן                 |
+| `omni-db-backups`      | גיבויים של db | גיבויים של מסדי נתונים      |
+| `omni-webhooks`        | webhooks      | שולח אירועי Webhook         |
+| `omni-mcp`             | mcp           | MCP (stdio, SSE, זרם HTTP ) |
+| `omni-agents-a2a`      | agents-a2a    | פרוטוקול סוכן A2A           |
+| `omni-version-manager` | מנהל גרסאות   | ניהול גרסאות ועדכונים       |
+| `omni-inference`       | מַסְקָנָה         | הסקה ישירה / השלמות         |
 
 ### מיומנויות CLI (21)
 
-| ID                    | אֵזוֹר             | CLI Command Root        |
+| ID                    | אֵזוֹר               | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
 | `cli-health`          | קלי-בריאות         | `omniroute health`      |
@@ -200,7 +202,7 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### זרימת עבודה של תצורה (1)
 
-| ID                 | אֵזוֹר           | נקודת כניסה                    |
+| ID                 | אֵזוֹר             | נקודת כניסה                    |
 | :----------------- | :--------------- | :----------------------------- |
 | `config-codex-cli` | config-codex-cli | זרימת עבודה של תצורת CLI Codex |
 
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. גילוי דרך MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

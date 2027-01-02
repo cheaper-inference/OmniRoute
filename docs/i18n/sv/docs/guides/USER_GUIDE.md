@@ -12,22 +12,22 @@ Komplett guide för att konfigurera leverantörer, skapa kombinationer, integrer
 
 ## Innehållsförteckning
 
-- [Prisöversikt](#-pricing-at-a-glance)
+- [Prissättning i en överblick](#-pricing-at-a-glance)
 - [Användningsfall](#-use-cases)
-- [Konfiguration av leverantörer](#-provider-setup)
-- [CLI-integration](#-cli-integration)
-- [Driftsättning](#-deployment)
+- [Leverantörsinställningar](#-provider-setup)
+- [CLI integration](#-cli-integration)
+- [Spridning](#-deployment)
 - [Tillgängliga modeller](#-available-models)
 - [Avancerade funktioner](#-advanced-features)
-- [Automatisk dirigering (ingen konfiguration)](#-auto-routing-zero-config)
-- [MCP- och A2A-integration](#-mcp--a2a-integration)
-- [Kompetenssystem](#-skills-system)
+- [Auto-routing (nollkonfiguration)](#-auto-routing-zero-config)
+- [MCP & A2A integration](#-mcp--a2a-integration)
+- [Färdighetssystem](#-skills-system)
 - [Minnessystem](#-memory-system)
 - [Webhooks](#-webhooks)
-- [Molnagenter](#-cloud-agents)
-- [Programmatisk hantering](#-programmatic-management)
-- [Internt CLI](#-internal-cli)
-- [Skrivbordsapplikation (Electron)](#-desktop-application-electron)
+- [Molnagenter](#️-cloud-agents)
+- [Programmatic Management](#️-programmatic-management)
+- [Inre CLI](#-internal-cli)
+- [Skrivbordsapplikation (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -233,9 +233,11 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Du kan beställa om kombokort direkt i** Dashboard → Combos** genom att dra i handtaget på varje kort. Ordern lagras i SQLite och återställs vid omladdning.
 
+För en kombination utan chattmål visar dess kort antalet mål som konfigurerats för varje icke-tom kapacitetsrutt. Redigera öppnas på Chat om den har mål, eller på den första konfigurerade möjligheten annars. I guidad läge visar stegetappen den valda ruttens mål; byte av funktioner från Steps håller det steget öppet.
+
 ### Hitta en leverantör, modell eller konto
 
-I Skapa eller redigera kombination inkluderar steg-för-steg-leverantör, modell, konto och kombinationsreferensväljare ett lokalt sökfält. Sök efter ett visat namn, identifierare, leverantörsalias eller modellkälla, klicka sedan på ett resultat eller använd piltangenterna och Enter. Alla söktermer måste matcha. Om du rensar sökningen eller trycker på Escape lämnas det valda värdet oförändrat.
+I Skapa eller redigera kombination inkluderar steg-för-steg-leverantör, modell, konto och kombinationsreferensväljare ett lokalt sökfält. Sök efter ett visat namn, identifierare, leverantörsalias eller modellkälla, klicka sedan på ett resultat eller använd piltangenterna och Enter. Flera söktermer måste alla matcha. Om du rensar sökningen eller trycker på Escape lämnas det valda värdet oförändrat.
 
 Det automatiska kontovalet förblir synligt under sökning. Dess valfria kontobegränsningslista har ett separat filter: valda konton utanför de synliga resultaten förblir valda och antalet inkluderar dem. Dolda e-postfragment är inte sökbara när e-postsekretess är på. Lägg till steget och spara kombinationen som vanligt; att skriva en fråga sparar eller testar ingenting.
 
@@ -347,10 +349,10 @@ Modell: cc/claude-opus-4-7
 
 ## 🚀 distribution
 
-### Global npm installation (rekommenderas)
+### Global npm install (rekommenderas)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -418,7 +420,7 @@ När du inte längre behöver OmniRoute tillhandahåller vi två snabba skript f
 | `npm run uninstall`      | Tar bort systemappen men** behåller din DB och konfigurationer** i `~/.omniroute`.     |
 | `npm run uninstall:full` | Tar bort appen AND permanent** raderar alla konfigurationer, nycklar och databaser** . |
 
-> Obs: För att köra dessa kommandon, navigera till OmniRoute -projektmappen (om du klonade den) och kör dem. Alternativt, om den är globalt installerad, kan du helt enkelt köra `npm uninstall -g omniroute`.
+> Obs: För att köra dessa kommandon, navigera till OmniRoute-projektmappen (om du klonade den) och kör dem. Alternativt, om den är globalt installerad, kan du helt enkelt köra `npm uninstall -g omniroute`.
 
 ### VPS distribution
 
@@ -439,7 +441,7 @@ npm run start
 # Or: pm2 start npm --name omniroute -- start
 ```
 
-### PM2 -distribution (lågt minne)
+### PM2-distribution (lågt minne)
 
 För servrar med begränsad RAM, använd alternativet för minnesbegränsning:
 
@@ -490,7 +492,7 @@ För värdintegrerat läge med CLI binärer, se Docker avsnittet i huvuddokument
 
 ### Void Linux (xbps-src)
 
-Void Linux användare kan paketera och installera OmniRoute naturligt med hjälp av `xbps-src` -korskompileringsramverket. Detta automatiserar den fristående Node.js -byggnaden tillsammans med de nödvändiga inbyggda `better-sqlite3` -bindningarna.
+Void Linux användare kan paketera och installera OmniRoute naturligt med hjälp av `xbps-src`-korskompileringsramverket. Detta automatiserar den fristående Node.js-byggnaden tillsammans med de nödvändiga inbyggda `better-sqlite3`-bindningarna.
 
 <details>
 <summary><b>Visa xbps-src mall</b></summary>
@@ -517,60 +519,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -578,11 +580,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -605,10 +607,10 @@ post_install() {
 | `ALLOW_API_KEY_REVEAL`                         | `false`                                            | Tillåt autentiserade instrumentpanelanvändare att avslöja fullständiga lagrade API nyckelvärden på begäran                                                   |
 | `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                               | Uppdateringskadens på serversidan för cachelagrade Provider Limits-data; UI refresh-knappar utlöser fortfarande manuell synkronisering                       |
 | `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(följer `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Uppdateringskadens på serversidan för cachad leverantörsgränsdata på API-nyckelanslutningar (icke-OAuth); unset följer OAuth intervallet                     |
-| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Inaktivera automatiska SQLite -ögonblicksbilder före writes/import/restore; manuella säkerhetskopieringar fungerar fortfarande                               |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                            | Inaktivera automatiska SQLite-ögonblicksbilder före writes/import/restore; manuella säkerhetskopieringar fungerar fortfarande                                |
 | `APP_LOG_TO_FILE`                              | `true`                                             | Aktiverar utmatning av program och granskningslogg till disk                                                                                                 |
 | `AUTH_COOKIE_SECURE`                           | `false`                                            | Forcera `Secure` auth-cookie (bakom HTTPS omvänd proxy)                                                                                                      |
-| `CLOUDFLARED_BIN`                              | avstängd                                           | Använd en befintlig `cloudflared` -binär istället för hanterad nedladdning                                                                                   |
+| `CLOUDFLARED_BIN`                              | avstängd                                           | Använd en befintlig `cloudflared`-binär istället för hanterad nedladdning                                                                                    |
 | `CLOUDFLARED_PROTOCOL`                         | `http2`                                            | Transport för hanterade snabba tunnlar (`http2`, `quic` eller `auto`)                                                                                        |
 | `OMNIROUTE_MEMORY_MB`                          | `512`                                              | Node.js heap limit i MB                                                                                                                                      |
 | `PROMPT_CACHE_MAX_SIZE`                        | `50`                                               | Max prompt cache-poster                                                                                                                                      |
@@ -625,9 +627,9 @@ För den fullständiga referensen till miljövariabeln, se [README](../README.md
 
 > Listan nedan är sammanställd från `open-sse/config/providerRegistry.ts` för v3.8.0. Molnkataloger (Gemini, OpenRouter, etc.) synkroniseras dynamiskt — för att hela livekatalogen är öppen** Instrumentpanel → Leverantörer → [leverantör] → Tillgängliga modeller** eller ring `GET /api/models/catalog`.
 >
-> Om en leverantörs inbyggda lista har glidit, använd** Importera från /models** på den sidan (eller aktivera** Automatisk synkronisering** ) för att hämta live-uppströmskatalogen. Detta verifierades i v3.8.50 för LLM7.io (`gemini-3.1-flash-lite`) och UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Den anonyma tillgången till pollinering förblev uppströms begränsad under samma testpass.
+> Om en leverantörs inbyggda lista har glidit, använd** Importera från /models** på den sidan (eller aktivera** Automatisk synkronisering** ) för att hämta live-uppströmskatalogen. Detta verifierades i v3.8.50 för LLM7.io (`gemini-3.1-flash-lite`) och UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Pollinations anonym tillgång förblev uppströms-begränsad under samma testpass.
 
-**Claude kod (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ansträngningsnivåer: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -649,9 +651,9 @@ För den fullständiga referensen till miljövariabeln, se [README](../README.md
 
 **xAI (`xai/`)** — Grok infödd: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-värd: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (går i pension 2027-04-30; använd `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral går i pension från Codestral 31-12-2026; OmniRoute avvisar det med 410 från det datumet)
+**Mistral (`mistral/`)** — EU-värd: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (går i pension 2027-04-30; använd `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral går i pension från Codestral 2026-12-31; OmniRoute avvisar det med 410 från det datumet)
 
-**Förvirring (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Sökförstärkt: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — öppen källkod: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratis), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -669,9 +671,9 @@ För den fullständiga referensen till miljövariabeln, se [README](../README.md
 
 **Gemini (Google Cloud `gemini/`)** : Synkroniserad live per API nyckel från Google — ingen statisk lista. Koppla in en nyckel** Dashboard → leverantörer** använd sedan** Tillgängliga modeller** för att importera den aktuella katalogen (t.ex. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI med Application Default Credentials
+### Vertex AI med Application Default Credentials
 
-ADC är avstängt som standard. Ställ in `OMNIROUTE_VERTEX_ADC=true` på servern först: det låter en nyckellös Vertex-anslutning använda OmniRoute värdens egen Google Cloud-identitet.
+ADC är avstängt som standard. Ställ in `OMNIROUTE_VERTEX_ADC=true` på servern först: det låter en nyckelfri Vertex-anslutning använda OmniRoute värdens egen Google Cloud-identitet.
 
 För en lokal OmniRoute server, kör dessa kommandon som användaren som kör servern:
 
@@ -682,9 +684,9 @@ export GOOGLE_CLOUD_PROJECT=my-vertex-project
 
 Börja OmniRoute med den miljön. I** Dashboard → leverantörer** , lägg till en** Vertex AI** eller** Vertex AI Partners** förbindelse. Lämna autentiseringsfältet tomt, ange ett Google Cloud-projekt ID om du vill åsidosätta serverns projekt och välj en region. Standardområdet är `us-central1`. Använda** Kontrollera** för att bekräfta att servern kan få en token innan du sparar.
 
-En medföljande API nyckel eller tjänstekontouppgifter har företräde. När fältet är tomt kontrollerar OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` för ett servicekonto eller en auktoriserad användares JSON -fil, sedan den lokala ADC filen skapad av gcloud, sedan det bifogade tjänstkontot på Google Cloud. Kör gcloud där OmniRoute processen kan läsa sin ADC fil. För en fjärrserver eller behållare, ange autentiseringsuppgifter i den miljön.
+En medföljande API nyckel eller tjänstekontouppgifter har företräde. När fältet är tomt kontrollerar OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` för ett servicekonto eller en auktoriserad användares JSON-fil, sedan den lokala ADC filen skapad av gcloud, sedan det bifogade tjänstkontot på Google Cloud. Kör gcloud där OmniRoute processen kan läsa sin ADC fil. För en fjärrserver eller behållare, ange autentiseringsuppgifter i den miljön.
 
-Anslutningsprojektet har företräde framför `GOOGLE_CLOUD_PROJECT` och `GCLOUD_PROJECT`. Om ingen är inställd kan en tjänstkontofil eller Google Cloud runtime tillhandahålla sitt projekt. En ADC fil för gcloudanvändare kan ställa in ett kvotprojekt separat från Vertex-resursprojektet. Se [Google Clouds ADC -installationsguide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) och [REST -kvotprojektkrav](https://docs.cloud.google.com/docs/authentication/rest).
+Anslutningsprojektet har företräde framför `GOOGLE_CLOUD_PROJECT` och `GCLOUD_PROJECT`. Om ingen är inställd kan en tjänstkontofil eller Google Cloud runtime tillhandahålla sitt projekt. En ADC fil för gcloudanvändare kan ställa in ett kvotprojekt separat från Vertex-resursprojektet. Se [Google Clouds ADC-installationsguide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) och [REST-kvotprojektkrav](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Andra kompatibla leverantörer** (valda): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (genomföringskatalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink` `nous-research`, `friendliai`, `reka`, `volcengine`, `ai21` `gigachat` Var och en upprätthåller sin egen modelllista i `providerRegistry.ts` och kan automatiskt synkroniseras när leverantören exponerar en `/models` slutpunkt.
 
@@ -714,14 +716,24 @@ Eller använd Dashboard:** Leverantörer → [Provider] → anpassade modeller**
 
 Anmärkningar:
 
-- OpenRouter och OpenAI/Anthropic-compatible -leverantörer hanteras från** Tillgängliga modeller** endast. Manuell tillägg, import och automatisk synkronisering hamnar i samma lista med tillgängliga modeller, så det finns ingen separat avsnitt för anpassade modeller för dessa leverantörer.
+- OpenRouter och OpenAI/Anthropic-compatible-leverantörer hanteras från** Tillgängliga modeller** endast. Manuell tillägg, import och automatisk synkronisering hamnar i samma lista med tillgängliga modeller, så det finns ingen separat avsnitt för anpassade modeller för dessa leverantörer.
 - De** Anpassade modeller** sektionen är avsedd för leverantörer som inte exponerar hanterade importer av tillgängliga modeller.
 
 ### Inbyggd Anthropic med en anpassad Messages-slutpunkt
 
 För att skicka en inbyggd**Anthropic** API-nyckelanslutning genom en gateway, redigera anslutningen, välj** Avancerat: åsidosätt bas URL** , och ange gatewayens fullständiga meddelandeslutpunkt, till exempel `https://gateway.example/v1/messages?deployment=blue`. OmniRoute använder den URL för förfrågningar och för anslutningskontrollen. Den lägger bara till `beta=true` när frågan inte har någon `beta` parameter och lämnar resten av frågan som skriven, så en signerad URL fortsätter att fungera. En URL som inte analyserar, eller som inte är `http` eller `https`, misslyckas med begäran istället för att falla tillbaka till `api.anthropic.com`.
 
-Slutpunkten gäller endast API nycklar. En Claude OAuth token (`sk-ant-oat…`) på denna anslutning behåller Anthropic egen slutpunkt. Setup-tokens hör till Claude -kodleverantören, se [Claude -kod med en `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Slutpunkten gäller endast API nycklar. En Claude OAuth token (`sk-ant-oat…`) på denna anslutning behåller Anthropic egen slutpunkt. Setup-tokens hör till Claude Code-leverantören, se [Claude Code med en `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Berggrundsskyddsräcken
+
+För att applicera ett berggrundsräcke på varje chattförfrågan av en anslutning, lägg dessa nycklar i sin `providerSpecificData` (till exempel via `PUT /api/providers/{id}`). Instrumentpanelen har inget fält för dem:
+
+- `guardrailIdentifier`: skyddsräcket ID eller ARN. Utan den skickas inget skyddsräcke.
+- `guardrailVersion`: versionen som ska användas. Standard är `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` eller `enabled_full`. Det är valfritt.
+
+Skyddsräcket täcker chatt, med eller utan streaming. Den täcker inte inbäddningar.
 
 ### Anpassade OpenAI-kompatibla leverantörer
 
@@ -746,13 +758,13 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 Välj ett distinkt prefix (`mygw`, `acme-proxy`). Om förfrågningar till en anpassad nod misslyckas med ett fel som namnger en inbyggd leverantör eller dess autentiseringsuppgifter, kontrollera om nodens prefix är reserverat: noder som sparats innan den här regeln existerade lagras fortfarande, men deras prefix leder till den inbyggda leverantören. Redigera noden och ge den ett nytt prefix.
 
-#### Per-anslutning gateway-alternativ
+#### Gatewayalternativ per anslutning
 
 Dessa nycklar går i en anslutnings `providerSpecificData` (till exempel via `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (heltal, 1–1024) — för OpenAI -chattformatkompatibla anslutningar vars gateway avvisar långa verktygsnamn. Längre namn skickas som korta alias och återställs i svaret. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code alias redan över 64 tecken utan inställning. Ett anslutningsvärde ersätter Azure OpenAI / Azure AI Foundry-standarden (en Azure-anslutning bakom en striktare gateway) och anger gränsen för en anpassad kompatibel nod; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code behåller sin registergräns och ignorerar den.
+- `toolNameMaxLength` (heltal, 1–1024) — för OpenAI-chattformatkompatibla anslutningar vars gateway avvisar långa verktygsnamn. Längre namn skickas som korta alias och återställs i svaret. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code alias redan över 64 tecken utan inställning. Ett anslutningsvärde ersätter Azure OpenAI / Azure AI Foundry-standarden (en Azure-anslutning bakom en striktare gateway) och anger gränsen för en anpassad kompatibel nod; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go och Muse Code behåller sin registergräns och ignorerar den.
 - `quotaEndpoint` — gatewayens quota/credits slutpunkt, läs för instrumentpanelens kvotremsa och kvotmedveten routing. Fungerar på både OpenAI- och Anthropic-kompatibla anslutningar; den fullständiga formen dokumenteras i `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: ställ in den på `"openai-format"` för att behålla klientens `cache_control` markörer i OpenAI-formatförfrågningar, för uppströms som accepterar dem som LiteLLM eller Anthropic-kompatibla proxyservrar. Den är avstängd som standard. OpenAI-kompatibla anslutningar har det också i instrumentpanelen, som** Genomföring av cachekontroll** i dialogrutan Lägg till och Redigera anslutning. Det alternativet räcker inte i sig. Med** Klientcachekontroll** på automatisk (standard) hålls markörer endast för Claude -kodförfrågningar, och endast när anslutningen också ställer in `cache.supportsPromptCaching` till `true`, som i exemplet nedan. För att behålla dem för varje kund, välj** Bevara alltid** i stället. `PUT` ersätter hela `cache` objektet, så skicka båda nycklarna.
+- `cache.cacheControlPassthrough`: ställ in den på `"openai-format"` för att behålla klientens `cache_control` markörer i OpenAI-formatförfrågningar, för uppströms som accepterar dem som LiteLLM eller Anthropic-kompatibla proxyservrar. Den är avstängd som standard. OpenAI-kompatibla anslutningar har det också i instrumentpanelen, som** Genomföring av cachekontroll** i dialogrutan Lägg till och Redigera anslutning. Det alternativet räcker inte i sig. Med** Klientcachekontroll** på automatisk (standard), markörer behålls endast när anslutningen också ställer in `cache.supportsPromptCaching` till `true`, som i exemplet nedan. För att hålla dem utan den nyckeln, lämna genomgången på och ställ in** Klientcachekontroll** till** Bevara alltid** . `PUT` ersätter hela `cache` objektet, så skicka båda nycklarna.
 
 ```json
 {
@@ -830,10 +842,10 @@ curl http://localhost:20128/api/models/catalog
 
 Returnerar modeller grupperade efter leverantör med typer (`chat`, `embedding`, `image`).
 
-### Molnsynkronisering
+### Cloud Sync
 
 - Synkronisera leverantörer, kombinationer och inställningar mellan enheter
-- Automatisk bakgrundssynkronisering med timeout + misslyckas snabbt
+- Automatisk bakgrundssynkronisering med timeout + fail-fast
 - Föredrar server-side `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` i produktion
 
 ### Cloudflare Quick Tunnel
@@ -843,14 +855,14 @@ Returnerar modeller grupperade efter leverantör med typer (`chat`, `embedding`,
 - Aktivera först installerar `cloudflared` endast när det behövs; senare omstarter återanvänd samma hanterade binära filer
 - Snabbtunnlar återställs inte automatiskt efter en omstart av OmniRoute eller container; återaktivera dem från instrumentpanelen vid behov
 - Tunnel URLs är tillfälliga och förändras varje gång du stop/start i tunneln
-- Managed Quick Tunnels som standard till HTTP/2 -transport för att undvika bullriga QUIC UDP buffertvarningar i begränsade containrar
+- Managed Quick Tunnels som standard till HTTP/2-transport för att undvika bullriga QUIC UDP buffertvarningar i begränsade containrar
 - Ställ in `CLOUDFLARED_PROTOCOL=quic` eller `auto` om du vill åsidosätta det hanterade transportalternativet
-- Ställ in `CLOUDFLARED_BIN` om du föredrar att använda en förinstallerad `cloudflared` -binär istället för den hanterade nedladdningen
-- panelerna Cloudflare Quick Tunnel, Tailscale Funnel och ngrok Tunnel kan visas eller döljas i** Inställningar → Utseende** . Att dölja en panel stoppar inte en löpande tunnel.
+- Ställ in `CLOUDFLARED_BIN` om du föredrar att använda en förinstallerad `cloudflared`-binär istället för den hanterade nedladdningen
+- Cloudflare Quick Tunnel, Tailscale Funnel och ngrok Tunnel-paneler kan visas eller gömmas i** Inställningar → Utseende** . Att dölja en panel stoppar inte en löpande tunnel.
 
 ### LLM Gateway Intelligence (fas 9)
 
-- **Semantisk cache** — autocachar icke-strömmande, temperatur = 0 svar (förbikoppla med `X-OmniRoute-No-Cache: true`)
+- **Semantisk cache** — Autocachar icke-strömmande, temperatur = 0 svar (förbikoppla med `X-OmniRoute-No-Cache: true`)
 - **Begär Idempotens** — Deduplicerar förfrågningar inom 5s via `Idempotency-Key` eller `X-Request-Id` header
 - **Framstegsspårning** — Opt-in SSE `event: progress` händelser via `X-OmniRoute-Progress: true` header
 
@@ -863,13 +875,13 @@ Tillgång via** Dashboard → Översättare** . Felsöka och visualisera hur Omn
 | Läge             | Ändamål                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | **Lekplats**     | Välj source/target format, klistra in en begäran och se den översatta utdata direkt         |
-| **Chattestare**  | Skicka livechattmeddelanden via proxyn och inspektera hela request/response -cykeln         |
+| **Chattestare**  | Skicka livechattmeddelanden via proxyn och inspektera hela request/response-cykeln          |
 | **Testbänk**     | Kör batchtester över flera formatkombinationer för att verifiera översättningens korrekthet |
 | **Live Monitor** | Se översättningar i realtid när förfrågningar flödar genom proxyn                           |
 
 **Användningsfall:**
 
-- Felsök varför en specifik client/provider -kombination misslyckas
+- Felsök varför en specifik client/provider-kombination misslyckas
 - Verifiera att tanketaggar, verktygsanrop och systemuppmaningar översätts korrekt
 - Jämför formatskillnader mellan formaten OpenAI, Claude, Gemini och Responses API
 
@@ -890,7 +902,7 @@ Konfigurera via** Dashboard → Inställningar → Routing** . Instrumentpanelen
 | **Minst använda**              | Rutter till kontot med den äldsta `lastUsedAt` tidsstämpeln och fördelar trafiken jämnt                          |
 | **Kostnadsoptimerad**          | Rutter till kontot med lägst prioritetsvärde, optimerar för lägsta kostnadsleverantörer                          |
 
-**Avancerade kombinations- och autostrategier** (konfigurerbar per combo eller via `auto/*` -prefix — se [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Avancerade kombinations- och autostrategier** (konfigurerbar per combo eller via `auto/*`-prefix — se [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
 - `priority` — strikt ordning, aldrig round-robins
 - `weighted` — proportionell trafik uppdelad efter vikter per modell
@@ -905,7 +917,7 @@ Konfigurera via** Dashboard → Inställningar → Routing** . Instrumentpanelen
 
 #### Extern Sticky Session Header
 
-För extern sessionsaffinitet (till exempel Claude Code/Codex -agenter bakom omvända proxyservrar), skicka:
+För extern sessionsaffinitet (till exempel Claude Code/Codex-agenter bakom omvända proxyservrar), skicka:
 
 ```http
 X-Session-Id: your-session-key
@@ -996,7 +1008,7 @@ Para ihop specialiserade visionmodeller med höghastighetstextgenerering för ar
 
 - **Mönster** : En `Priority` kombo som listar vision-kapabla modeller först och en högkapacitets text/code modell sist.
 - **Modeller** :
-  1. `gemini/gemini-2.5-pro` (stark image/multimodal -förståelse)
+  1. `gemini/gemini-2.5-pro` (stark image/multimodal-förståelse)
   2. `openai/gpt-4o` (Balanserad syn och verktygsanvändning)
   3. `deepseek/deepseek-v4-flash` (generation Text/code )
 
@@ -1014,9 +1026,10 @@ OmniRoute implementerar motståndskraft på leverantörsnivå med fem komponente
    - **Max samtidiga förfrågningar** — Maximalt antal samtidiga förfrågningar per konto
 
 2. **Anslutning Nedkylning** — Per-auth-typ-konfiguration för en enda anslutning efter omprövningsbara misslyckanden:
-   - **Basnedkylning** — Standard nedkylningsfönster för omprövningsbara uppströmsfel
+   - **Basnedkylning** — Standard nedkylningsfönster för uppströmsfel som går att försöka igen
    - **Använd uppströms Försökstips** — hedrar auktoritativa `Retry-After` eller återställningstips när de tillhandahålls
    - **Max backoff-steg** — Maximal exponentiell backoff-nivå för upprepade misslyckanden
+
 3. **Leverantörs strömbrytare** — Spårar leverantörsfel från ända till ända, markerar en leverantör som degraderats vid den konfigurerade varningströskeln och öppnar brytaren när den konfigurerade feltröskeln nås:
    - **Nedbrytningströskel** — Konsekutiva leverantörsfel innan `DEGRADED` går in
    - **Misslyckande tröskel** — Konsekutiva leverantörsfel innan `OPEN` går in
@@ -1026,7 +1039,7 @@ OmniRoute implementerar motståndskraft på leverantörsnivå med fem komponente
    - **OPEN** — leverantören är tillfälligt blockerad efter upprepade fel
    - **HALF_OPEN** — Testar om leverantören har återhämtat sig
 
-   Anslutningsomfattade `429` -hastighetsgränser kvarstår** Anslutning Nedkylning** och räknas inte mot leverantörsbrytaren.
+   Anslutningsomfattade `429`-hastighetsgränser kvarstår** Anslutning Nedkylning** och räknas inte mot leverantörsbrytaren.
 
    Providerbrytarens körtidstillstånd visas på** Dashboard → Health** endast.
 
@@ -1042,11 +1055,11 @@ OmniRoute implementerar motståndskraft på leverantörsnivå med fem komponente
 
 Hantera säkerhetskopiering av databas i** Dashboard → Inställningar → System & Lagring** .
 
-| Handling                     | Beskrivning                                                                                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Exportera databas**        | Laddar ner den aktuella SQLite databasen som en `.sqlite` -fil                                                                                                        |
-| **Exportera alla (.tar.gz)** | Laddar ner ett fullständigt säkerhetskopieringsarkiv inklusive: databas, inställningar, kombinationer, leverantörsanslutningar (inga referenser), API -nyckelmetadata |
-| **Importera databas**        | Ladda upp en `.sqlite` fil för att ersätta den aktuella databasen. En förimport-säkerhetskopia skapas automatiskt om inte `DISABLE_SQLITE_AUTO_BACKUP=true`           |
+| Handling                     | Beskrivning                                                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Exportera databas**        | Laddar ner den aktuella SQLite databasen som en `.sqlite`-fil                                                                                                        |
+| **Exportera alla (.tar.gz)** | Laddar ner ett fullständigt säkerhetskopieringsarkiv inklusive: databas, inställningar, kombinationer, leverantörsanslutningar (inga referenser), API-nyckelmetadata |
+| **Importera databas**        | Ladda upp en `.sqlite` fil för att ersätta den aktuella databasen. En förimport-säkerhetskopia skapas automatiskt om inte `DISABLE_SQLITE_AUTO_BACKUP=true`          |
 
 ```bash
 # API: Export database
@@ -1079,7 +1092,7 @@ Inställningssidan är organiserad i** 7 flikar** för enkel navigering:
 | Flik            | Innehåll                                                                                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Allmän**      | Systemlagringsverktyg, standardbeteende, synlighet för slutpunktstunnel                                                                                           |
-| **Utseende**    | Temakontroller (light/dark/system), sidofältssynlighet, panelväxlar för Cloudflare/Tailscale/ngrok -tunnelkort                                                    |
+| **Utseende**    | Temakontroller (light/dark/system), sidofältssynlighet, panelväxlar för Cloudflare/Tailscale/ngrok-tunnelkort                                                     |
 | **AI**          | Tänkande budget (passthrough / auto-strip / anpassad / adaptiv — se [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), global systemprompt, prompt cachestatistik      |
 | **Säkerhet**    | Login/Password inställningar, IP åtkomstkontroll, API auth för `/models`, Provider Blocking, prompt-injection guard                                               |
 | **Routing**     | Global routingstrategi (Fill First / Round Robin / P2C / Random / Minst använd / Kostnadsoptimerad), jokerteckenmodellalias, reservkedjor, kombinationsstandarder |
@@ -1097,7 +1110,7 @@ Tillgång via** Dashboard → Kostnader** .
 | Flik             | Ändamål                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | **Budget**       | Ställ in utgiftsgränser per API nyckel med daily/weekly/monthly budgetar och spårning i realtid |
-| **Prissättning** | Visa och redigera modellprisposter — kostnad per 1K input/output -tokens per leverantör         |
+| **Prissättning** | Visa och redigera modellprisposter — kostnad per 1K input/output-tokens per leverantör          |
 
 ```bash
 # API: Set a budget
@@ -1126,10 +1139,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` är den ursprungliga Deepgram-rutten och behöver en Deepgram API -nyckel. Om endast OpenRouter är konfigurerat, använd `openrouter/deepgram/nova-3`.
+Prefixet väljer leverantören. När den leverantören inte har någon nyckel, går begäran till den första anslutna leverantören som listar samma modell, så `deepgram/nova-3` går igenom OpenRouter om bara OpenRouter har en nyckel.
 
 **Tal-till-text (transkription)** leverantörer:
 
@@ -1140,6 +1153,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (parakit, kanariefågel)
 - `huggingface/` (viskningsvarianter)
 - `qwen/`
+- `lemonfox/` (Viska large-v3)
+- `speechflow/` (läser ljudet som engelska om inte begäran anger ett språk)
+- `voicegain/` (upp till 60 sekunders ljud)
+- `google-cloud-speech/` (ungefär en minuts ljud och ingen MP3)
 
 **Text-till-tal (`POST /v1/audio/speech`)** leverantörer:
 
@@ -1151,12 +1168,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (alla modeller utom `tts-ai/kokoro` behöver en `voice` i begäran)
 
 Ljudformat som stöds för transkription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS utdataformat beror på leverantören (mp3, wav, opus, pcm, mulaw).
 
@@ -1179,7 +1198,7 @@ Globala kombinationsstandarder kan ställas in** Dashboard → Inställningar �
 
 Kombinationsoptimeringar med noll latens är opt-in. Lämna** Noll latensoptimeringar** inaktiverad för att förhindra dessa latensfunktioner från att tävla mot reservmål, hoppa över mål baserat på TTFT historik eller komprimera reservförfrågningar; genom att möjliggöra konfigurerad säkring, prediktiva TTFT hopp och proaktiv reservkomprimering för att byta ut routing/request trohet mot lägre svansfördröjning.
 
-Inaktivera** Resonera token buffert** när uppströmsleverantörer kräver strikta `max_tokens` / `maxOutputTokens` -gränser. När kombinerad routing är aktiverad lägger den bara till resonemangsmodellens utrymme för modeller med ett känt utdatatak och lämnar klienttokengränsen oförändrad när det säkra buffrade värdet skulle överskrida det taket. Om klientgränsen redan är över ett känt tak, klämmer OmniRoute ner det till det locket innan uppströmsbegäran skickas.
+Inaktivera** Resonera token buffert** när uppströmsleverantörer kräver strikta `max_tokens` / `maxOutputTokens`-gränser. När kombinerad routing är aktiverad lägger den bara till resonemangsmodellens utrymme för modeller med ett känt utdatatak och lämnar klienttokengränsen oförändrad när det säkra buffrade värdet skulle överskrida det taket. Om klientgränsen redan är över ett känt tak, klämmer OmniRoute ner det till det locket innan uppströmsbegäran skickas.
 
 ---
 
@@ -1231,19 +1250,19 @@ Den automatiska routern beskrivs fullständigt i [AUTO-COMBO.md](../routing/AUTO
 
 ---
 
-## 🔌 MCP- och A2A-integration
+## 🔌 MCP & A2A integration
 
-OmniRoute är både en **MCP-server** (Model Context Protocol) och en **A2A-server** (Agent-to-Agent JSON-RPC 2.0). Alla MCP-kompatibla IDE:er och agentvärdar kan anropa OmniRoute-verktyg direkt — inget extra omslag krävs.
+OmniRoute är både en**MCP-server** (Model Context Protocol) och en**A2A server** (Agent-to-Agent JSON-RPC 2.0). Alla MCP-kompatibla IDE eller agentvärdar kan anropa OmniRoute verktyg direkt — utan extra omslag krävs.
 
-### MCP-transporter
+### MCP transporter
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Strömningsbar HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (för IDE-insticksprogram som föredrar stdio)
+- **Strömbar HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (för IDE-plugins som föredrar stdio)
 
 ### Anslut Claude Desktop
 
-Redigera `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) eller motsvarande fil i Windows/Linux:
+Redigera `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) eller motsvarande på Windows/Linux:
 
 ```json
 {
@@ -1256,13 +1275,13 @@ Redigera `~/Library/Application Support/Claude/claude_desktop_config.json` (macO
 }
 ```
 
-### Anslut Cursor / Continue / VS Code MCP
+### Anslut Cursor / Fortsätt / VS Kod MCP
 
-Använd SSE-URL:en `http://localhost:20128/api/mcp/sse` och en Bearer-API-nyckel som skapats under **Kontrollpanel → API-nycklar**.
+Använd SSE URL `http://localhost:20128/api/mcp/sse` och en bärare API-nyckel genererad i** Tangenter för instrumentbrädan → API** .
 
 ### Omfattningar
 
-MCP definierar för närvarande 32 namngivna omfattningar. Varje Bearer-nyckel kan begränsas till specifika omfattningar — se [MCP-SERVER.md](../frameworks/MCP-SERVER.md) för den auktoritativa förteckningen över omfattningar och verktyg samt [A2A-SERVER.md](../frameworks/A2A-SERVER.md) för JSON-RPC-schemat.
+MCP definierar namngivna scopes. Varje bärarnyckel kan begränsas till specifika scopes — se [MCP-SERVER.md](../frameworks/MCP-SERVER.md) för auktoritativ scope och verktygsinventering och [A2A-SERVER.md](../frameworks/A2A-SERVER.md) för JSON-RPC-schemat.
 
 ---
 
@@ -1351,7 +1370,7 @@ Se [API_REFERENCE.md](../reference/API_REFERENCE.md) för den fullständiga kata
 
 ## 💻 Intern CLI
 
-OmniRoute levererar en intern CLI (`omniroute …`) för installation, diagnostik och körtidskontroll. Detta är** separat från sidan "CLI Tools" i instrumentpanelen** , som konfigurerar tredje part CLIs (Claude Code, Cursor, Codex, Cline, …) så att de kan prata med OmniRoute.
+OmniRoute levererar en intern CLI (`omniroute …`) för installation, diagnostik och körtidskontroll. Detta är** separat från sidan "CLI Tools" i instrumentpanelen** , som konfigurerar tredje part CLIs (Claude Code, Cursor, Codex, Cline, ...) så att de kan prata med OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

@@ -18,7 +18,7 @@ U izdanju trgovine Microsoft, politika upravljanja prvo primjenjuje `LOCAL_ONLY`
 
 Ove rute pokreću podređene procese ili izvršavaju runtime kod. Njihovo izlaganje prometu bez povratne petlje omogućilo bi napadaču koji je dobio važeći JWT (npr. putem Cloudflared/Ngrok tunela) da pokrene proces koji stvara — poznatu CVE klasu ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Što je GHSA-fhh6-4qxv-rpqj (klasa napada):** management/agent poslužitelj izlaže krajnju točku koja pokreće podproces (`npm install`, `node`, preglednik, proxy, `git`, `tar`, …). Ako je ta krajnja točka dostupna s — -a izvan glavnog računala jer je operater stavio OmniRoute iza nginx/Cloudflare/Tailscale tunela i JWT je procurio, ili je autorizacija pogrešno konfigurirana — napadač pretvara "pozovi API" u "pokreni naredbu na glavnom računalu" (daljinsko izvršenje koda). OmniRoute zatvara ovo provođenjem a** loopback provjera hosta bezuvjetno, prije bilo kakve provjere autentifikacije** , na svakoj ruti koja se može mrijesti: žeton koji je iscurio preko tunela još uvijek ne može doći do mrijesta.
+**Što je GHSA-fhh6-4qxv-rpqj (klasa napada):** management/agent poslužitelj izlaže krajnju točku koja pokreće podproces (`npm install`, `node`, preglednik, proxy, `git`, `tar`, …). Ako je ta krajnja točka dostupna s —-a izvan glavnog računala jer je operater stavio OmniRoute iza nginx/Cloudflare/Tailscale tunela i JWT je procurio, ili je autorizacija pogrešno konfigurirana — napadač pretvara "pozovi API" u "pokreni naredbu na glavnom računalu" (daljinsko izvršenje koda). OmniRoute zatvara ovo provođenjem a** loopback provjera hosta bezuvjetno, prije bilo kakve provjere autentifikacije** , na svakoj ruti koja se može mrijesti: žeton koji je iscurio preko tunela još uvijek ne može doći do mrijesta.
 
 **Cijeli LOCAL_ONLY set.** Mjerodavni izvor je `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` u `src/server/authz/routeGuard.ts`; tablica ispod odražava trenutno stanje. Vrata `check-route-guard-membership` nabrajaju svaki `route.ts` pod prefiksima sposobnim za stvaranje i ne uspijevaju CI ako neki nije klasificiran samo lokalno.
 
@@ -102,7 +102,7 @@ Ako pokrenete OmniRoute iza obrnutog proxyja ili tunela (nginx, Caddy, Cloudflar
 
 #### Rute koje su dostupne na daljinu s vratima sonde na mjestu poziva
 
-Neke rute moraju ostati dostupne s udaljene nadzorne ploče, ali moraju pokrenuti sondu na strani domaćina (`which <binary>`, `<binary> --version`, `tailscale status --json`) za lokalne pozivatelje. Nisu LOCAL_ONLY za `GET`; umjesto toga rukovatelj čita presudu pouzdanog ravnopravnog korisnika sa `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) i pokreće samo probu za `loopback` / `lan` pozivatelje. Pozivatelj `remote` dobiva isti oblik odgovora izgrađen od izvora koji se ne mrijeste (stalno stanje, postavke, fs provjere), označen `probed: false`.
+Neke rute moraju ostati dostupne s udaljene nadzorne ploče, ali moraju pokrenuti sondu na strani domaćina (`which <binary>`, `<binary> --version`, `tailscale status --json`) za lokalne pozivatelje. Nisu LOCAL_ONLY za `GET`; umjesto toga rukovatelj čita presudu pouzdanog ravnopravnog korisnika sa `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) i pokreće samo probu za `loopback` / `lan` pozivatelje. `remote` pozivatelj dobiva isti oblik odgovora izgrađen od izvora koji se ne mrijeste (stalno stanje, postavke, fs provjere), označen `probed: false`.
 
 | Ruta                                                             | Proba je preskočena za udaljene pozivatelje                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -131,12 +131,13 @@ Ti su putevi destruktivni ili nepovratni. Dopuštanje njima u instalaciji "bez l
 | `/api/providers/health-autopilot/actions` | Izvršava akcije popravka autopilota                                 |
 | `/api/settings/obsidian`                  | Kovnice višekratne WebDAV vjerodajnice za bilo koji korijen trezora |
 | `/api/relay/tokens`                       | Kuje, navodi, uređuje i opoziva relejne tokene                      |
+| `/api/cli/tokens`                         | Stvara, navodi i opoziva CLI pristupne tokene                       |
 | `/api/agent-skills/generate`              | Zapisuje i obrezuje mape vještina na hostu                          |
 | `/api/skills/marketplace/install`         | Instalira globalnu vještinu za svaku tipku                          |
 | `/api/skills/skillssh/install`            | Instalira globalnu vještinu za svaku tipku                          |
 | `/api/cli-tools/apply`                    | Prepisuje CLI konfiguraciju hosta operatera                         |
 | `/api/cli-tools/guide-settings`           | Zapisuje CLI konfiguracijske datoteke vođene vodičem                |
-| `/api/cli-tools/hermes-agent-settings`    | Zapisuje konfiguraciju agenta Hermes                                |
+| `/api/cli-tools/hermes-agent-settings`    | Zapisuje konfiguraciju Hermes agenta                                |
 | `/api/cli-tools/backups`                  | Vraća i briše sigurnosne kopije CLI konfiguracije                   |
 | `/api/log-export`                         | Otprema zapisnike poziva na konfigurirano odredište                 |
 | `/api/restart`                            | Ponovno pokreće proces poslužitelja                                 |
@@ -147,11 +148,21 @@ Ti su putevi destruktivni ili nepovratni. Dopuštanje njima u instalaciji "bez l
 
 #### Izvoz vjerodajnica i vraćanje dostupni su samo operateru
 
-Gornja razina samo odlučuje jesu li potrebne _neke_ vjerodajnice. Rute koje preuzimaju pohranjene vjerodajnice dodaju drugu provjeru u rukovatelju: `GET /api/settings/export-json` (dekriptirane veze pružatelja usluga i neobrađeni API ključevi), `GET /api/db-backups/export` ( SQLite datoteka) i `GET /api/db-backups/exportAll` (puna arhiva) pozivaju `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prihvaća sesiju nadzorne ploče, lokalni CLI subjekt ili instancu s onemogućenom prijavom i odgovara `403` do API ključeve bilo kojeg opsega (uključujući `manage` i `admin`) i `oma_` pristupne tokene. Destruktivni parnjaci drže istu granicu: `POST /api/db-backups/import` (učitani `.sqlite`, uključen `dryRun=true` ), `POST /api/db-backups` (vrati pohranjenu sigurnosnu kopiju prema ID-u) i `POST /api/settings/import-json` (vrati naslijeđeni JSON ) zamjenjuju živu bazu podataka ili cijeli settings/connections/API-key skup, tako da ih strojna vjerodajnica ne može pokrenuti. Uništavanje točaka vraćanja ima istu granicu: `DELETE /api/db-backups` (čišćenje — čuva najnovije N / drop starije od D dana) i `PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što `cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije (`src/lib/db/backup.ts`), tako da bi vjerodajnica stroja koja bi mogla spremiti `keepLatest: 1` sve obrezala na sljedećoj snimci. Ispisivanje i stvaranje sigurnosnih kopija (`GET`/`PUT /api/db-backups`) zadržavaju uobičajenu autorizaciju upravljanja. Izdavanje sinkronizirajućeg tokena (`POST /api/sync/tokens`) koristi isti pomoćnik, plus token interne usluge provjerene petlje.
+Gornja razina samo odlučuje jesu li potrebne _neke_ vjerodajnice. Rute koje preuzimaju pohranjene vjerodajnice dodaju drugu provjeru u rukovatelju: `GET /api/settings/export-json` (dekriptirane veze pružatelja usluga i neobrađeni API ključevi), `GET /api/db-backups/export` ( SQLite datoteka) i `GET /api/db-backups/exportAll` (puna arhiva) pozivaju `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prihvaća sesiju nadzorne ploče, lokalni CLI subjekt ili instancu s onemogućenom prijavom i odgovara `403` do API ključeve bilo kojeg opsega (uključujući `manage` i `admin`) i `oma_` pristupne tokene. Destruktivni parnjaci drže istu granicu: `POST /api/db-backups/import` (učitani `.sqlite`, uključen `dryRun=true` ), `POST /api/db-backups` (vrati pohranjenu sigurnosnu kopiju prema ID-u) i `POST /api/settings/import-json` (vrati naslijeđeni JSON ) zamjenjuju živu bazu podataka ili cijeli settings/connections/API-key skup, tako da ih strojna vjerodajnica ne može pokrenuti. Uništavanje točaka vraćanja ima istu granicu: `DELETE /api/db-backups` (čišćenje — čuva najnovije N / drop starije od D dana) i `PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što `cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije (`src/lib/db/backup.ts`), tako da bi strojna vjerodajnica koja bi mogla spremiti `keepLatest: 1` sve obrezala na sljedećoj snimci. Ispisivanje i stvaranje sigurnosnih kopija (`GET`/`PUT /api/db-backups`) zadržavaju uobičajenu autorizaciju upravljanja. Izdavanje sinkronizirajućeg tokena (`POST /api/sync/tokens`) koristi isti pomoćnik, plus token interne usluge pouzdane petlje.
 
 ### Svježa instalacija bootstrapa je samo povratna petlja — od stvarnog peera, a ne `Host`
 
-Bez konfigurirane lozinke za upravljanje (i bez `INITIAL_PASSWORD`), `isAuthRequired()` u `src/shared/utils/apiAuth.ts` drži otvorenim anonimni bootstrap** samo za ravnopravne petlje** . Povratna petlja se odlučuje na temelju signala pouzdanog ravnopravnog računala, redom: stvarni TCP ravnopravni uređaj s oznakom tokena (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ono što vidi politika), vlastita `AUTHZ_HEADER_PEER_LOCALITY` presuda cjevovoda (ono što rukovatelji rute vide, pouzdano samo dok je `OMNIROUTE_PEER_STAMP_TOKEN` postavljen) ili stvarni utičnica ravnopravni za izravne pozivatelje. `Host` / `nextUrl.hostname` se nikada ne konzultiraju, a pisanje prve lozinke (`POST /api/settings/require-login`) je pod istim ograničenjem, a ne otvoreno svakom mrežnom peeru (GHSA-7pq4-8pvv-rx7r). `managementPolicy` izričito donosi vlastitu `peerContext` presudu, tako da zaglavlja ORIGINAL (pre-strip) zahtjeva nikada ne odlučuju o tome.
+Bez konfigurirane lozinke za upravljanje (i bez `INITIAL_PASSWORD`), `isAuthRequired()` u `src/shared/utils/apiAuth.ts` drži otvorenim anonimni bootstrap** samo za ravnopravne petlje** . Povratna petlja se odlučuje na temelju signala pouzdanog ravnopravnog računala, redom: stvarni TCP peer s žigom tokena (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ono što vidi politika), vlastita `AUTHZ_HEADER_PEER_LOCALITY` presuda cjevovoda (ono što rukovatelji rute vide, pouzdano samo dok je `OMNIROUTE_PEER_STAMP_TOKEN` postavljen) ili pravi socket peer za izravne pozivatelje. `Host` / `nextUrl.hostname` se nikada ne konzultiraju, a pisanje prve lozinke (`POST /api/settings/require-login`) je pod istim ograničenjem, a ne otvoreno svakom mrežnom peeru (GHSA-7pq4-8pvv-rx7r). `managementPolicy` izričito donosi vlastitu `peerContext` presudu, tako da zaglavlja ORIGINAL (pre-strip) zahtjeva nikada ne odlučuju o tome.
+
+### Zahtjevi koje poslužitelj šalje sam sebi
+
+Poziv s poslužitelja na jednu od vlastitih upravljačkih ruta treba internu oznaku koju aplikacija sama dodaje. Bez oznake, svaka razina osim API klijenta broji poziv kao udaljeni:
+
+- `scripts/dev/peer-stamp.mjs` prepoznaje veze koje je ovaj proces otvorio i označava zahtjev sa `OWN_PROCESS_HEADER`, zaštićen istim tokenom po procesu kao `PEER_IP_HEADER`. `peerContext.ts` tada odgovara "not loopback, not LAN".
+- Kod aplikacije koja poziva jednu od vlastitih ruta upravljanja dodaje `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), što je oznaka, i zadržava lokalnu presudu. Nikada ga nemojte dodavati zahtjevu čiju adresu pozivatelj može postaviti. API Explorer ga također dodaje: njegov zahtjev ide na ovaj poslužitelj i nosi adresu pozivatelja. Oznaka je za povratnu petlju i IP adrese ovog stroja: kada `OMNIROUTE_BASE_URL` ima ime glavnog računala, poziv se računa kao udaljeni.
+- Klijent API ruta koja može pokrenuti lokalni proces glasi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Ista ulazna točka uklanja zaglavlja koja piše samo authz cjevovod i odgovara 400 na stazu sa `.` ili `..` segmentom, doslovno ili postotno kodiranim. Prepisivanja u `next.config.mjs` za `/anthropic`, `/openai`, `/metrics`, `/debug` i `/.env` koriste fiksno odredište.
 
 ### Razina 3 — MANAGEMENT (zadano)
 
@@ -204,12 +215,13 @@ baza podataka ne bi neprimjetno degradirala u „odbij”.
 
 ## Datoteke
 
-| Datoteka                                     | Svrha                                      |
-| -------------------------------------------- | ------------------------------------------ |
-| `src/server/authz/routeGuard.ts`             | Konstante i pomoćne funkcije               |
-| `src/server/authz/policies/management.ts`    | Logika evaluacije                          |
-| `tests/unit/authz/routeGuard.test.ts`        | Jedinični testovi pomoćnih funkcija razina |
-| `tests/unit/authz/management-policy.test.ts` | Jedinični testovi za evaluate()            |
+| File                                         | Svrha                                |
+| -------------------------------------------- | ------------------------------------ |
+| `src/server/authz/routeGuard.ts`             | Konstante i pomoćne funkcije         |
+| `src/server/authz/policies/management.ts`    | Logika ocjenjivanja                  |
+| `scripts/dev/peer-stamp.mjs`                 | Pouzdani pečati na ulazu             |
+| `tests/unit/authz/routeGuard.test.ts`        | Jedinični testovi za pomagače razine |
+| `tests/unit/authz/management-policy.test.ts` | Jedinični testovi za evaluate()      |
 
 ## Dokumentiranje sigurnosnih razina u OpenAPI
 

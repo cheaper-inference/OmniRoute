@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 **asla** eklemeyin. Temizleyici, derinlemesine savunma amacıyla mutlak yolları kapsar; ancak çağıranlar en başta
 topoloji bilgisi taşıyan mesajlar oluşturmamalıdır.
 
-## CI'da Kapsam
+## CI kapsamı
 
-`tests/unit/error-message-sanitization.test.ts` şunları zorunlu kılar:
+`tests/unit/error-message-sanitization.test.ts` şunu uygular:
 
-- `/api/model-combo-mappings/*` altındaki her rota, 4xx/5xx yanıtlarında temizlenmiş gövdeler döndürür.
-- `sanitizeErrorMessage`, çok satırlı yığın izlerini kaldırır.
-- `sanitizeErrorMessage`, POSIX ve Windows mutlak yollarını `<path>` ile değiştirir.
-- `sanitizeErrorMessage`, `null`/`undefined`/`Error` örneği girdilerini güvenli biçimde işler.
-- `buildErrorBody`, `message` alanında hiçbir zaman yığın izlerini açığa çıkarmaz.
+- `/api/model-combo-mappings/*` kapsamındaki her rota, 4xx/5xx. sterilize edilmiş cesetleri döndürür
+- `sanitizeErrorMessage` çok satırlı yığın izlerini kaldırır.
+- `sanitizeErrorMessage` POSIX ve Windows mutlak yollarını `<path>` ile değiştirir.
+- `sanitizeErrorMessage`, `null`/`undefined`/`Error` örnek girişlerini güvenli bir şekilde işler.
+- `buildErrorBody` `message` alanındaki yığın izlerini asla açığa çıkarmaz.
 
-Yeni bir rota veya yürütücü eklerken bu dosyadaki doğrulama kalıbını kopyalayın. Kapsam geçidi (`npm run test:coverage`), ifadeler/satırlar/fonksiyonlar/dallar için ≥%60 oranını zorunlu kılar — hata yolları kapsanmalıdır.
+Yeni bir rota veya yürütücü eklerken, onaylama modelini bu dosyadan kopyalayın. Kapsama kapısı (`npm run test:coverage`), ≥%60 statements/lines/functions/branches — hata yollarının kapsanmasını zorunlu kılar.
 
-### Statik geçit: `npm run check:error-helper`
+### Statik kapı: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs`; `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` dizinlerini ve her `src/app/api/**/route.ts` dosyasını, istemciye yönelik bir gövdeye ulaşan ham yakalanmış hatalar (`err.message` / `err.stack`) veya ham üst kaynak `body.error.message` değerleri için tarar.
+`scripts/check/check-error-helper.mjs`, ham yakalanan bir hata (`err.message` / `err.stack`) veya istemciye yönelik bir gövdeye ulaşan ham bir yukarı akış `body.error.message` için `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ve her `src/app/api/**/route.ts` tarar.
 
-**Güven dosya kapsamında değil, çağrı kapsamındadır** (G-03, #15159). Geçit daha önce `utils/error` yolundan herhangi bir içe aktarma gördüğü anda dosyanın tamamını atlıyordu — çağrı kapsamındaki bir tehlikeye dosya kapsamında muafiyet uygulanıyordu. Tek bir doğru `import { sanitizeErrorMessage }`, dosyadaki diğer tüm hedefleri kalıcı olarak muaf tutuyordu; canlı ortama bir sızıntının yeşil kontrollerle gönderilmesi bu şekilde gerçekleşti. Artık bir satır yalnızca gerçekten onaylı bir oluşturucu veya temizleyici üzerinden geçtiğinde güvenilir sayılır:
+**Güven çağrı kapsamlıdır, hiçbir zaman dosya kapsamlı değildir** (G-03, #15159). Kapı, `utils/error` yolundan herhangi bir içe aktarma gördüğü anda tüm dosyayı atlıyordu. — çağrı kapsamlı bir tehlikeye uygulanan dosya kapsamlı bir muafiyet. Doğru bir `import { sanitizeErrorMessage }` dosyadaki tüm diğer havuzları kalıcı olarak mazur gördü, bu da canlı bir sızıntının nasıl yeşile döndüğünü gösteriyor. Artık bir hatta yalnızca onaylı bir inşaatçı veya temizleyiciden geçtiğinde güveniliyor:
 
-| Satır biçimi                                                                                                                        | Güvenilir mi?     |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … çağrısı yapar                         | evet              |
-| **bu dosyanın** `open-sse/utils/error` veya `src/lib/api/errorResponse` kaynağından içe aktardığı standart bir oluşturucuyu çağırır | evet              |
-| onaylı bir oluşturucu **çok satırlı** çağrılır; bu nedenle `message:` alanı sonraki bir satırda yer alır                            | evet              |
-| kendi gövdesinde temizleme yapan, dosyaya yerel bir `function errorResponse(...)` çağırır                                           | evet              |
-| `err.message` / `err.stack` değerini başka herhangi bir yere iletir                                                                 | **hayır — ihlal** |
+| Çizgi şekli                                                                                                              | Güvenilir mi?    |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …'yi çağırır                 | Evet             |
+| kurallı bir oluşturucuyu çağırır** bu dosyanın içe aktarıldığı** `open-sse/utils/error` veya `src/lib/api/errorResponse` | Evet             |
+| onaylı bir inşaatçı çağrılır** çok hatlı** , yani `message:` alanı daha sonraki bir satırda yer alır                     | Evet             |
+| kendi vücudu sterilize edilen bir file-local `function errorResponse(...)` çağırır                                       | Evet             |
+| `err.message` / `err.stack` başka bir yere iletir                                                                        | **— ihlali yok** |
 
-Bilinmesi gereken iki sonuç:
+Bilmeye değer iki sonuç:
 
-- `errorResponse` içe aktarmak genel bir güven sağlamaz. Kendi `errorResponse` fonksiyonunu tanımlayan bir dosya, geçit güveni dosya başına değil sembol başına çözümlediği için çağrı noktasında yine işaretlenir. Aynı durum `createErrorResponse` için de geçerlidir.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ve ardından gelen `error: body.error.message`, `*-fetch.ts` yürütücülerinin genelinde kullanılan **temizlenmiş** kalıptır ve işaretlenmez.
+- `errorResponse` içe aktarmak genel güven değildir. Kendi `errorResponse` tanımlayan bir dosya çağrı sitesinde yine de işaretlenir, çünkü kapı güveni dosya başına değil sembol başına çözer. Aynı şey `createErrorResponse` için de geçerlidir.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ve ardından `error: body.error.message`** sterilize edilmiş** `*-fetch.ts` uygulayıcıları arasında kullanılan deyimdir ve işaretlenmez.
 
-Her iki onaylı oluşturucu modülü de kabul edilir: `open-sse/utils/error.ts` ve `src/lib/api/errorResponse.ts`. İkincisi, `open-sse` dışındaki yaklaşık 54 rota işleyicisinin kullandığı modüldür ve dışa aktardığı her iki öğeyi de temizler.
+Her iki onaylı oluşturucu modülü de sayılır: `open-sse/utils/error.ts` ve `src/lib/api/errorResponse.ts`. İkincisi, `open-sse` dışındaki ~ 54 rota işleyicilerinin kullandığı şeydir ve her iki ihracatı da sterilize eder.
 
-Geçidin bir zamanlar sızıntı olarak bildirdiği, ancak **ihlal olmayan** iki biçim:
+İki şekil var** Olumsuz** Her ikisi de geçitin bir zamanlar sızıntı olarak bildirdiği ihlaller:
 
-- **denetim satırı** içindeki ham bir hata — `saveCallLog({ error: err.message })`, `logToolCall(...)` veya önce mesaj alan bir günlükleyici (`log.error("BATCHES", "sweep failed", { error: err.message })`). Sonraki satırlardaki istemciye yönelik yanıt, statik bir `buildErrorBody` olabilir.
-- `message:` alanının hiçbir oluşturucu adı içermediği **çok satırlı** bir onaylı oluşturucu çağrısı:
+- içinde ham bir hata** denetim satırı** — `saveCallLog({ error: err.message })`, `logToolCall(...)` veya mesajı ilk alan günlükçü (`log.error("BATCHES", "sweep failed", { error: err.message })`). Sonraki satırlarda istemciye yönelik yanıt pekala statik bir `buildErrorBody` olabilir.
+- A** çok hatlı** `message:` alanının hiçbir inşaatçının adını vermediği onaylı inşaatçı çağrısı:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Geçidin bir zamanlar sızıntı olarak bildirdiği, ancak **ihlal olmayan** iki
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER`, önceden var olan ihlalleri sabitleyerek geçidin yalnızca _yeni_ ihlalleri engellemesini sağlar. `assertNoStale`, ihlal düzeltildiğinde ilgili girdiyi otomatik olarak kaldırır; böylece sabitlenmiş liste katılaşıp kalıcılaşamaz. Regresyon korumaları: `tests/unit/check-error-helper.test.ts` ve `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` önceden var olan ihlalleri dondurur, böylece geçit yalnızca yeni_ ihlalleri engeller. `assertNoStale` ihlal düzeltildikten sonra bir girişi otomatik olarak bırakır, böylece donma kemikleşemez. Regresyon korumaları: `tests/unit/check-error-helper.test.ts` ve `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## İlgili kontroller
 

@@ -30,37 +30,29 @@ Haɗin wani siririn kundi ne mai ƙarfi a kan Notion REST API na hukuma
   `NotionTimeoutError`.
 - **Tsabtace saƙo** wanda ke cire ɓangarori masu kama da sawun stack kafin a nuna su.
 
-## Saitawa
+## Saita
 
-Babu **environment variable** don token na Notion — ana adana shi a cikin teburin SQLite
-`key_value` (namespace `notion`, key `integration_token`) ta hanyar
-`src/lib/db/notion.ts`. Saita shi daga shafin **Context Sources** na dashboard ɗin Endpoint
-(`NotionSourceCard`, ɗan'uwan `ObsidianSourceCard`), ko ta hanyar REST API na saituna.
+Akwai** babu canjin yanayi** don alamar Notion — ana adana shi a cikin tebur SQLite `key_value` (namespace `notion`, key `integration_token`) ta hanyar `src/lib/db/notion.ts`. Sanya shi daga** Tushen Magana** shafin dashboard na Ƙarshe (' `NotionSourceCard` `ObsidianSourceCard`), ko ta hanyar saitunan REST API.
 
 > [!NOTE]
-> Token ɗin **token na haɗin cikin gida na Notion** ne. Ƙirƙiri haɗi a
-> <https://www.notion.com/my-integrations>, sannan ka raba shafuka/rumbunan bayanan da kake son
-> OmniRoute ya samu damar shiga da wannan haɗin (tsarin izinin Notion ya dogara ne da rabawa,
-> ba ga dukkan filin aiki ba).
+> Alamar ita ce a**Notion Integrated Integration Token** . Ƙirƙirar haɗin kai a <https://www.notion.com/my-integrations>, sannan raba pages/databases da kake son OmniRoute don samun dama tare da wannan haɗin kai (samfurin izini na Notion ya dogara ne akan raba, ba sararin aiki ba).
 
-### Saitawa ta REST
+### Sanya ta hanyar REST
 
 ```bash
-# Ajiye + tabbatar da token na haɗin (POST yana tabbatarwa ta hanyar aika binciken gwaji)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Duba matsayin haɗin
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Cire haɗin (yana share token da aka adana)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Duk hanyoyin guda uku suna buƙatar tantancewar dashboard (`isAuthenticated`). A kan `POST`,
-OmniRoute yana adana token sannan nan take ya gudanar da binciken gwaji mai sakamako 1; idan Notion
-ya dawo da abin kuskure, za a share token ɗin kuma kiran ya gaza da `400`.
+Duk hanyoyin guda uku suna buƙatar ingantaccen dashboard (`isAuthenticated`). A kan `POST`, OmniRoute na fara gudanar da bincike na gwaji 1 tare da sabon alamar. Idan Notion ya ƙi shi, ko kuma ba za a iya samunsa ba, kiran ya ɓace tare da `400` kuma alamar da aka riga aka ajiye ta zauna a wurin. Ingantacciyar alama sannan ta maye gurbin wanda aka ajiye; idan ba za a iya adana shi ba, kiran ya gaza tare da `500`.
 
 ## MCP aiki (6)
 

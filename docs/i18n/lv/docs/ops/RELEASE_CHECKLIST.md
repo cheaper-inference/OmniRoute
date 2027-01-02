@@ -38,7 +38,16 @@ npm run test:e2e           # nav obligāti, bet ir ieteicams
 
 **Vienreizēja iestatīšana (īpašnieks):** npmjs.com → pakotne `omniroute` → Iestatījumi → _Trusted Publisher_ → GitHub: īpašnieks `diegosouzapw`, repo `OmniRoute`, darbplūsma `npm-publish.yml` (vide: nav). Kamēr tas nepastāv, automātiskā darbība neizdodas, izmantojot `ENEEDAUTH`: atkārtoti nosūtīt ar `publish_mode=staged` (zemāk) vai `direct`.
 
-Nosūtiet `npm-publish.yml` uz kandidāta atsauci ar `dry_run=true`, lai apstiprinātu tā tarbolu un instalētu matricu bez publicēšanas. Darbības kopsavilkums ieraksta SHA-256.
+**Obligāti pirms katras atzīmes:** nosūtiet `npm-publish.yml` ar `dry_run=true` galīgajā apņemšanā. Tas veido, iepako, sāk un instalē tarbolu tā, kā to dara publicēšana, nepublicējot; palaišanas kopsavilkums ieraksta SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Zaļš** nozīmē `publish` un katrs `validate-npm-install` posms izdevās, un publicēšanas darbi tika izlaisti.
+- **Sarkans** nozīmē, ka nav atzīmes: salabojiet atbrīvošanas zaru un atkārtojiet jauno galvu.
+- Mēģiniet vēlreiz, kad nosūtītais fails ir mainījies kopš mēģinājuma vai tas ir vairāk nekā 24 stundas vecs: `npm install` atrisina atkarības diapazonus tā palaišanas dienā.
+- Atzīme iet uz `main` apņemšanos. Palaidiet `git fetch origin main`. Ja `git diff --name-only <rehearsed commit> origin/main` ir norādīts fails, kas tiek nosūtīts, atkārtojiet arī `main` (`--ref main`).
 
 ### Pakāpeniska publicēšana (pēc pieprasījuma — `publish_mode=staged`)
 
@@ -57,9 +66,9 @@ npm-publish darbplūsma vairs nepublicē tiešu: tā sāknēt pakotnes tarbolu (
 
 **Bojātu artefaktu rokasgrāmata (nemainīta):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kā noklusējuma reflekss (minūtes, atgriezenisks); `npm unpublish` tikai 72h/no-dependents logā un nekad kā pirmais gājiens. Docker: nekad nepārrakstiet versijas tagu. — atcelšana atkārtoti norāda `latest` uz pēdējo labo īssavilkumu.
 
-**Docker Hub `latest` (nepieciešams katrā stabilā SemVer publicēšanā):** `docker-publish` darbplūsmai ir jāatzīmē** gan** `X.Y.Z` un, ja `should-promote-latest.sh` piekrīt, tas ir visaugstākais stabilais SemVer, `:latest` ar** tas pats īssavilkums** . Pēc darba: centrmezgla `latest` īssavilkums ir vienāds ar jauno SemVer īssavilkumu un `last_updated` pārvietots. Neatstājiet `:latest` vecākā būvniecībā, kamēr piezīmēs par laidienu ir runāts par labojumiem, kas pastāv tikai vietnē git. Veidot īsos pamācības izmantojiet `:latest`; GitOps ir jāturpina piespraust `X.Y.Z`. Skatiet [Docker izlaišanas kanālus](../guides/DOCKER_GUIDE.md#release-channels) un #10317.
+**Docker Hub `latest` (nepieciešams katrai stabilai SemVer publicēšanai):** `docker-publish` darbplūsmai ir jāatzīmē** gan** `X.Y.Z` un, ja `should-promote-latest.sh` piekrīt, tas ir visaugstākais stabilais SemVer, `:latest` ar** tas pats īssavilkums** . Pēc darba: centrmezgla `latest` īssavilkums ir vienāds ar jauno SemVer īssavilkumu un `last_updated` pārvietots. Neatstājiet `:latest` vecākā būvniecībā, kamēr piezīmēs par laidienu ir runāts par labojumiem, kas pastāv tikai vietnē git. Veidot īsos pamācības izmantojiet `:latest`; GitOps ir jāturpina piespraust `X.Y.Z`. Skatiet [Docker izlaišanas kanālus](../guides/DOCKER_GUIDE.md#release-channels) un #10317.
 
-**Docker Hub organizācijas repozitorijs (`cheaperinference/omniroute`):** Docker Hub nevar pārvietot repozitoriju starp nosaukumvietām, tāpēc `diegosouzapw/omniroute` saglabā savu izvilkšanas vēsturi un katru izlaidumu, un `mirror-org-dockerhub` uzdevums `docker-publish` kopē katru izlaisto versiju (un `:latest` kad tas tiek paaugstināts) no `ghcr.io/cheaper-inference/omniroute` uz organizācijas repozitoriju. Tam nepieciešami `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` noslēpumi; bez tiem darbs paliek zaļš ar brīdinājumu "Docker Hub org spogulis izlaists", un pārējie reģistri publicē normāli. Lai vēlāk tur publicētu izlaisto versiju, palaidiet** Darbības → Spoguļot Docker attēlu uz Docker Hub org → Palaist darbplūsmu** ar `version=X.Y.Z` (un `promote_latest` augstākajai stabilajai versijai): tas kopē esošos attēlus, bez pārbūves. Šīs krātuves Docker hub pārskats ir iestatīts manuāli: API, kas to rediģē, noraida organizācijas piekļuves pilnvaras. Ielīmējiet `deploy/dockerhub/README.md` saturu — to pašu failu, ko publicēšanas darbplūsma nosūta uz `diegosouzapw/omniroute`.
+**Docker Hub organizācijas repozitorijs (`cheaperinference/omniroute`):** Docker Hub nevar pārvietot repozitoriju starp nosaukumvietām, tāpēc `diegosouzapw/omniroute` saglabā savu izvilkšanas vēsturi un katru izlaidumu, un `mirror-org-dockerhub` uzdevums `docker-publish` kopē katru izlaisto versiju (un `:latest` kad tas tiek paaugstināts) no `ghcr.io/cheaper-inference/omniroute` uz organizācijas repozitoriju. Tam nepieciešami `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` noslēpumi; bez tiem darbs paliek zaļš ar brīdinājumu "Docker Hub org spogulis izlaists", un pārējie reģistri publicē normāli. Lai vēlāk tur publicētu izlaisto versiju, palaidiet** Darbības → Spoguļot Docker attēlu uz Docker Hub org → Palaist darbplūsmu** ar `version=X.Y.Z` (un `promote_latest` augstākajai stabilajai versijai): tā kopē esošos attēlus, bez pārbūves. Šīs krātuves Docker hub pārskats ir iestatīts manuāli: API, kas to rediģē, noraida organizācijas piekļuves pilnvaras. Ielīmējiet `deploy/dockerhub/README.md` saturu — to pašu failu, ko publicēšanas darbplūsma nosūta uz `diegosouzapw/omniroute`.
 
 Tā pati darbplūsma arī kopē katru laidienu uz mantoto GHCR pakotni `ghcr.io/diegosouzapw/omniroute` līdz 2027.06.30., tāpēc tai joprojām piestiprinātās instalācijas tiek atjauninātas. tā indeksam ir apraksts "pārvietots uz `ghcr.io/cheaper-inference/omniroute`". Tam nepieciešams `GHCR_LEGACY_TOKEN` noslēpums (klasisks `diegosouzapw` personiskās piekļuves marķieris ar `write:packages`); bez tā, ka darbs tiek izlaists ar brīdinājumu "Legacy GHCR spogulis izlaists".
 
@@ -69,7 +78,7 @@ Tā pati darbplūsma arī kopē katru laidienu uz mantoto GHCR pakotni `ghcr.io/
 
 ### DigitalOcean Marketplace attēls
 
-Kad darbplūsma sasniedz noklusējuma atzaru, [DigitalOcean Marketplace attēla darbplūsma](../../.github/workflows/digitalocean-marketplace.yml) var turpināties veiksmīgi** Publicēt vietnē Docker Hub** palaist stabilu tagu. Repozitorija mainīgajam `DO_MARKETPLACE_AUTO` pēc noklusējuma ir manuāla nosūtīšana tikai tad, ja ir atiestatīts vai `off`. Izmantojiet `build` momentuzņēmumam un HTTPS dūmu pārbaudei vai `submit`, lai arī nosūtītu pārbaudīto momentuzņēmumu pārskatīšanai. Automātiski palaiž versijas ar esošu momentuzņēmumu.
+Kad darbplūsma sasniedz noklusējuma atzaru, [DigitalOcean Marketplace attēla darbplūsma](../../.github/workflows/digitalocean-marketplace.yml) var turpināties veiksmīgi** Publicēt vietnē Docker Hub** palaist pēc stabilas atzīmes. Repozitorija mainīgajam `DO_MARKETPLACE_AUTO` pēc noklusējuma ir manuāla nosūtīšana tikai tad, ja ir atiestatīts vai `off`. Izmantojiet `build` momentuzņēmumam un HTTPS dūmu pārbaudei vai `submit`, lai arī nosūtītu pārbaudīto momentuzņēmumu pārskatīšanai. Automātiski palaiž versijas ar esošu momentuzņēmumu.
 
 Manuāli nosūtiet kopā ar laidiena versiju, lai atjaunotu. Noklusējuma `submit=false` būvē un dūmu pārbaudes; `submit=true` arī iesniedz. Abiem aktivizētājiem ir nepieciešami atbilstoši laidiena taga un `cheaperinference/omniroute:latest` īssavilkumi. Skatiet [attēlu komplektu](../../deploy/digitalocean/README.md), lai iegūtu akreditācijas datus un ieraksta verifikāciju.
 
@@ -107,7 +116,7 @@ matricu bez jebkādas etiķetes.
 
 ### Versija un izmaiņu žurnāls
 
-- [ ] Palaist `/version-bump-cc <patch|minor|major>` (Claude koda prasme)
+- [ ] Palaist `/version-bump-cc <patch|minor|major>` (Claude Code prasme)
   - Izciļņi `package.json`, `electron/package.json`
   - Atjauno `CHANGELOG.md` no git saistībām kopš pēdējā taga
   - Atjaunina README.md emblēmas
@@ -243,19 +252,38 @@ Vai NOT palaist `npm run build` kam seko atsevišķs `npm run build:cli` — izv
 - [ ] `dist/server.js` pastāv pēc izveides
 - [ ] Izvēles vietējā pakotne izpildlaika dūmi: `npm run dev:candidate -- validate` pēc tam, kad `npm run dev:candidate -- build` sāk pakotēto tarbolu izolētā `DATA_DIR` un pārbauda `/api/health` + `/v1/models` (skatiet [ieguldījumu Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Atzīmēšana un izlaišana
 
-- [ ] Palaist `/generate-release-cc` (Claude koda prasme):
+- [ ] Pirms sapludināšanas izlaiduma PR: katru kāju**Docker instalācijas validācija** izdevās uz galvas. Aizverot PR tiek atceltas darbības, kas joprojām ir rindā vai notiek
+- [ ] Pirms atzīmes: `npm-publish.yml` mēģinājums (`dry_run=true`) ir zaļā krāsā, lai apņemtos atzīmēt ( [detalizēta informācija](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Izlaiduma PR galvā `Lint`, `Build` un `Unit Tests` darbi tika pabeigti kā `success`. `Gate / CI` arī pāriet, kad viņus izlaida
+- [ ] Pēc sapludināšanas palaidiet `git fetch origin main` un salīdziniet failus: `git diff --name-only <release PR head> origin/main`. Ja nav izvades, tas nozīmē, ka `main` ir tādi paši faili kā PR. Pirms taga uzgaidiet katru `main` palaišanas darbu, jo daži darbojas tikai tur, piemēram `Ecosystem E2E` un `Electron Package Smoke`. Izņēmums ir `Unit Tests`, kas jau ir nodots PR, un darbi, kuriem tie ir nepieciešami: `Coverage`, `SonarQube`, `Gate / CI` un `CI Dashboard`. Izlasi tos, kad skrējiens beidzas. Sarkans darbs aptur atzīmi, līdz kāds to izlasa. Jebkurš rezultāts nozīmē gaidīt visu skrējienu. Jebkurā gadījumā npm mēģinājums un iepriekš minētās Docker instalācijas ir nepieciešamas
+- [ ] Palaist `/generate-release-cc` (Claude Code prasme):
   - Izveido tagu `vX.Y.Z`
   - Nospiež birku un zaru
   - Atver GitHub laidienu ar izmaiņu žurnāla pamattekstu
   - Pievieno Electron uzstādītājus (ja ir iebūvēti)
+
+Izlaiduma statistika nāk no taga `CHANGELOG.md`, tāpēc pirms atzīmēšanas pārbaudiet tā kopsummas. Iestādei, kas sagatavota pirms pēdējās saskaņošanas, var būt arī citi aspekti. Renderējiet abus failus kopā** pēc marķēšanas** un apturēt, ja renderēšana neizdodas. Pilna virsgrāmata var pārsniegt GitHub 125 000 rakstzīmju pamatteksta ierobežojumu, tāpēc tā tiek iekļauta pielikumā, un pamattekstā tiek saglabāts atlasītais melnraksts ar atzīmēto statistiku.
+
 - [ ] Vai manuāli:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Trešais arguments ir atlasītais Markdown melnraksts: jaunināšanas piezīmes, izcēlums un kredīti. Bez tā pamattekstā ir tikai atzīmētā statistika un rādītājs uz pielikumu.
+
+Izmantojiet jaunu izvades direktoriju. Uzmetumā ir jāiekļauj viena `Release by the numbers` sadaļa ar abām līdzautora rindām. Ja tai blakus ir `Entries by type` etiķete, tai jāseko tās tabulai. Renderētājs aizvieto ģenerētās tabulas ar marķēto versiju un saglabā apkārtējos izcēlumus; tas nekad nelasa darba koka izmaiņu žurnālu un nepārrēķina līdzautoru kopsummas. Pirms GitHub laidiena publicēšanas vai atjaunināšanas pārbaudiet renderēto pamattekstu un īpašumu. Nepublicējiet iepriekšējo melnrakstu.
 
 ### Izvietot
 
@@ -275,7 +303,8 @@ Izvērst prasmes izmantot vieglo rsync plūsmu — no `npm pack`, no `npm i -g`:
 
 ### Pēc izlaišanas
 
-- [ ] Palaist `/capture-release-evidences-cc` (Claude koda prasme)
+- [ ] Pirms PR atvēršanas, kas atgriež `main` nākamajā laidiena zarā, palaidiet kataloga kārtulu, ar kuru saskarsies PR. Palaidiet to paša PR zarā (izlaiduma zarā tas drukā `SKIP`), ar `BASE_SHA` iestatītu izlaišanas zara galā: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, pēc tam vēlreiz ar `--catalog=cli`. Atveriet PR kas ir gatavs pārskatīšanai, nevis kā melnrakstu
+- [ ] Palaist `/capture-release-evidences-cc` (Claude Code prasme)
   - Tver jaunas funkcijas WebP screenshots/recordings
   - Pievieno izlaiduma piezīmēm/emuāra ierakstam
 - [ ] Atjauniniet GitHub Discussions / Discord ar paziņojumu par izlaišanu
@@ -335,34 +364,25 @@ Pirms jebkura laidiena, kurā iekļautas iegulto pakalpojumu izmaiņas, pārbaud
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` atgriež `403 LOCAL_ONLY`
 - [ ] Kļūdu atbildes no `/api/services/*` nesatur `err.stack` vai absolūtus failu ceļus
 
-## v3.8.0+ pārbaudes
+## v3.8.0 + pārbaudes
 
-Pirms jebkura v3.8.x laidiena pārbaudiet arī tālāk norādīto:
+Pirms jebkura v3.8.x laidiena nosūtīšanas pārbaudiet šos papildu vienumus:
 
-- [ ] `omniroute --tray` tiek palaists macOS vidē (systray2 instalēts mapē `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` tiek palaists Linux vidē (nepieciešams DISPLAY; ja tas nav iestatīts, tiek parādīta korekti apstrādāta kļūda)
-- [ ] `omniroute --tray` tiek palaists Windows vidē (PowerShell NotifyIcon, bez papildu binārajiem failiem)
+- [ ] `omniroute --tray` sāknēšana uz macOS (systray2 ir instalēta `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` boots uz Linux (nepieciešams DISPLAY; gracioza kļūda, ja nav iestatīta)
+- [ ] `omniroute --tray` zābaki uz Windows (PowerShell NotifyIcon, bez papildu bināriem failiem)
 - [ ] `omniroute config tray enable` izveido automātiskās palaišanas ierakstu; atspējošana to noņem
-- [ ] `npm install -g omniroute@<this-version>` izpilda postinstall bez fatālas iziešanas
-- [ ] Atjaunināšanas ceļš saglabā neobligātās atkarības: `omniroute update --apply` un automātiskais atjauninātājs
-      izpilda `npm install -g … --include=optional`, lai `optionalDependencies` (better-sqlite3,
-      keytar, tls-client un llmlingua SLM steks: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) saglabātos pēc atjaunināšanas. Ultra `modelPath` SLM līmenim ir nepieciešams arī
-      tinybert modelis, kas pirmajā lietošanas reizē tiek automātiski lejupielādēts mapē `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) pēc tam izvieto SLM neobligāto atkarību kopu mapē
-      `dist/node_modules`, lai darbinieks atrastu VIENU `@huggingface/transformers` ^4.2.0
-      instanci — savrupais trasējums komplektā iekļauj tikai transformers, nevis dinamiski importētās
-      neobligātās atkarības, tāpēc bez šīs darbības darbinieks ielādētu llmlingua-2 ar saknes transformers
-      un SLM līmenis nemanāmi pārietu kļūmjpārlēces režīmā.
-- [ ] `omniroute status` darbojas bez `.env` (CLI pilnvaras marķiera ceļš, tikai atgriezeniskās cilpas saskarne)
+- [ ] `npm install -g omniroute@<this-version>` palaiž pēcinstalēšanu bez fatālas izejas
+- [ ] Atjaunināšanas ceļš saglabā neobligātos deps: `omniroute update --apply` un automātiskais atjauninātājs palaiž `npm install -g … --include=optional`, lai `optionalDependencies` (better-sqlite3, keytar un llmlingua SLM steks: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) izturētu atjauninājumu. Ultra `modelPath` SLM līmenim ir nepieciešams arī Tinybert modelis, kas tiek automātiski lejupielādēts `${DATA_DIR}/models/llmlingua` pirmajā lietošanas reizē. Pēcinstalēšana (`scripts/build/colocateOptionals.mjs`) pēc tam SLM neobligāto slēgšanu kopā novieto `dist/node_modules`, lai darbinieks atrisinātu SINGLE `@huggingface/transformers` ^4.3.2 gadījumu — savrupā izsekošana sagrupē tikai transformatorus, nevis dinamiski importētās izvēles, tāpēc bez tā darbinieks ielādētu llmlingua-2 un SLM-penqs transformatorus pret sakni.
+- [ ] `omniroute status` darbojas bez `.env` (CLI marķiera ceļš, tikai cilpa)
 - [ ] `curl http://localhost:20128/api/shutdown` atgriež 401 (vienmēr aizsargāts maršruts)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` atgriež 401 (atgriezeniskās cilpas aizsardzība)
-- [ ] SQLite izpildlaiks pirmajā palaišanas reizē tiek noteikts kā `bundled` (platformai derīgs komplektā iekļautais binārais fails)
-- [ ] SQLite izpildlaiks pāriet uz `runtime`, kad `node_modules/better-sqlite3` ir izdzēsts
-- [ ] Viedais MCP filtrs saspiež reālu `playwright-mcp browser_snapshot` izvadi (samazinājums ≥50%)
-- [ ] Visi 10 `skills/omniroute*/SKILL.md` faili ir publiski izgūstami, izmantojot neapstrādāta GitHub satura URL
-- [ ] Sākotnējās iestatīšanas vednis jaunā instalācijā rāda līmeņu pārskata soli "Kā tas darbojas"
-- [ ] Sākuma informācijas paneļa līmeņu pārklājuma logrīks rāda konfigurēto/aktīvo vienumu skaitu
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` atgriež 401 (cilpas aizsargs)
+- [ ] SQLite izpildlaiks tiek atrisināts uz `bundled` pirmajā palaišanas reizē (komplektā binārs derīgs platformai)
+- [ ] Kad `node_modules/better-sqlite3` tiek izdzēsts,SQLite izpildlaiks tiek atgriezts uz `runtime`
+- [ ] Viedais MCP filtrs saspiež reālo `playwright-mcp browser_snapshot` izvadi (≥ samazinājums par 50%)
+- [ ] Visi 10 `skills/omniroute*/SKILL.md` faili ir publiski ienesami, izmantojot neapstrādātu GitHub URL
+- [ ] Ieslēgšanās vednis parāda “How It Works” līmeņa ceļvedi, veicot jaunu iestatīšanu
+- [ ] Sākuma informācijas paneļa līmeņa pārklājuma logrīks parāda configured/active skaitu
 
 ---
 
@@ -377,7 +397,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` neizpilda neko: tas nolasa git un `gh` un izdrukā visu secību — priekšnosacījumi (avots tiek atrisināts, avota repozitorijai ir pilna vēsture — sekls klons nevar nospiest `stable/v3`, saņēmēja puse noraida pakotni pirmajā potētajā vecākajā, tāpēc tiek izgriezta no iepriekšējās atzīmes vai `git fetch --unshallow origin` versija, vispirms eksistē —, `package.json` ir `release-freeze` problēma ir atvērta, nav atvērta `Release branch not green` problēma esošajā laidiena filiālē — filiāle, kas neeksistē, ziņo par `?` nezināmu, nekad nav zaļa — omni-queue izlaiž laidienu PRs (G11: `config/merge-queue/config.json` derīgs, tā `bases` pārvalda laidiena filiāli, `mode` `live`, tā etiķete pastāv), un joprojām `release/*` -pust un dzēst noteikumus `stable/v3` vēl neeksistē), divi atzarojuma posmi, kas neaktivizētas darbplūsmas aktivizētāji un `develop` nosacījumi kļūst patiesi (un kuri paliek ierobežoti ar repozitorija mainīgo vai `if:` piesprausti kanoniskajai krātuvei), paredzamie dist-tagi (`latest` → 3.9.0, `next` un `nightly` tukši) un atgriešana. Iziet `0` = `RESULT: READY`, `1` = bloķēšanas priekšnosacījums neizdevās (`✗`), `2` = lietošanas kļūda. `--advisory <id,...>` pazemina čeku līdz brīdinājumam (`!`), to neslēpjot.
+`scripts/release/dry-run-lts-cut.mjs` neizpilda neko: tas nolasa git un `gh` un izdrukā visu secību — priekšnosacījumi (avots tiek atrisināts, avota repozitorijai ir pilna vēsture — sekls klons nevar nospiest `stable/v3`, saņēmēja puse noraida pakotni pirmajā potētajā vecākajā, tāpēc tiek izgriezta no iepriekšējās atzīmes vai `git fetch --unshallow origin` versija, vispirms eksistē —, `package.json` ir `release-freeze` problēma ir atvērta, nav atvērta `Release branch not green` problēma esošajā laidiena filiālē — filiāle, kas neeksistē, ziņo par `?` nezināmu, nekad nav zaļa — omni-queue izlaiž laidienu PRs (G11: `config/merge-queue/config.json` derīgs, tā `bases` pārvalda laidiena filiāli, `mode` `live`, tā etiķete pastāv), un joprojām `release/*`-pust un dzēst noteikumus `stable/v3` vēl neeksistē), divi atzarojuma posmi, kas neaktivizētas darbplūsmas aktivizētāji un `develop` nosacījumi kļūst patiesi (un kuri paliek ierobežoti ar repozitorija mainīgo vai `if:` piesprausti kanoniskajai krātuvei), paredzamie dist-tagi (`latest` → 3.9.0, `next` un `nightly` tukši) un atgriešana. Iziet `0` = `RESULT: READY`, `1` = bloķēšanas priekšnosacījums neizdevās (`✗`), `2` = lietošanas kļūda. `--advisory <id,...>` pazemina čeku līdz brīdinājumam (`!`), to neslēpjot.
 
 Palaidiet īsto griezumu sausajā režīmā, kamēr 3.9.0 izlaiduma iesaldēšana joprojām ir atvērta — zari tiek izveidoti pēc atzīmes un pirms 12.c fāze atceļ iesaldēšanu.
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Izpilde veic `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, iesaiņo tarbolu, palaiž `npm run check:pack-boot` (viltus noslēpumus, īslaicīgu datu dir), atkārtoti iepako un neizdodas, ja vien īssavilkums nav identisks, pēc tam ieraksta `artifact-identity.json` (galva SHA, bāzes SHA, lockfile buildh, politikas ABI, de platforma qz, — `scripts/release/artifact-identity.mjs`) un atestē tarball atsevišķā darbā. Priekšskatījuma reklamēšana nozīmē šī tarbola instalēšanu: nekad nepārbūvēt no avota.
+Izpilde veic `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, iesaiņo tarbolu, palaiž `npm run check:pack-boot` (viltus noslēpumus, īslaicīgu datu direktoriju), atkārtoti iepako un neizdodas, ja vien īssavilkums nav identisks, pēc tam ieraksta `artifact-identity.json` (head SHA, base SHA, no bundzq arch, hash , ABI, bundzq arch, lockfi veidot politiku — `scripts/release/artifact-identity.mjs`) un atestē tarball atsevišķā darbā. Priekšskatījuma reklamēšana nozīmē šī tarbola instalēšanu: nekad nepārbūvēt no avota.
 
 ### Izgriezums (3.9.0, pēc GO)
 

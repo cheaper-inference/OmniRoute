@@ -115,6 +115,6 @@ import semula apabila sembang mengembalikan ralat pengesahan.
 
 ## Berkaitan
 
-- Panduan Docker Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Rujukan log masuk Cursor OpenCodex (luaran):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- bimbingan Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- rujukan log masuk OpenCodex Cursor (luaran):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

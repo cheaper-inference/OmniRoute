@@ -4,126 +4,156 @@
 
 ---
 
-> **Kasutajatele**: Kas otsite kiiret alustamisjuhendit? Lihtsad selgitused ja näited leiate [Auto-Combo kasutusjuhendist](../getting-started/AUTO-COMBO-GUIDE.md).
+> **Kasutajatele** : Kas otsite kiiret algust? Lihtsate selgituste ja näidete saamiseks vaadake [Auto-Combo kasutusjuhendit](../getting-started/AUTO-COMBO-GUIDE.md).
 
-> Isehallatavad mudeliahelad adaptiivse hindamise ja seadistamisvaba automaatse marsruutimisega
+<!-- -->
 
-## Nullkonfiguratsiooniga automaatne marsruutimine (`auto/` prefiks)
+> Isehaldavad mudeliketid adaptiivse punktiarvestuse + nullkonfiguratsiooni automaatse marsruutimisega
 
-Kombinatsiooni loomine pole vajalik. Kasutage oma kliendis otse väärtust `auto` või mõnda `auto/` varianti.
+## Zero-Config automaatne marsruutimine (`auto/` eesliide)
+
+Kombinatsiooni loomine pole vajalik. Kasutage `auto` või `auto/` varianti otse oma kliendis.
 
 ### Kiired näited
 
-| Mudeli ID           | Käitumine                                                                                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`              | Sobivad teenusepakkuja mudelid, LKGP-strateegia ja tasakaalustatud kaalud                                                                                                    |
-| `auto/coding`       | Kodeerimisülesannete kvaliteedile eelistuse andvad kaalud                                                                                                                    |
-| `auto/fast`         | Eelistab väiksemat latentsust ja terveid teenusepakkujaid                                                                                                                    |
-| `auto/cheap`        | Kulude säästmisele suunatud kaalud: eelistab kataloogi madalamaid hindu; säilitab LKGP püsivuse ega sorteeri rangelt odavaimast alates                                       |
-| `auto/subscription` | Ainult paketiga hõlmatud kvoot, mida kontrollitakse reaalajas; tühi kogum tagastab HTTP 503 ega kasuta kunagi tasulist varuvarianti                                          |
-| `auto/thrifty`      | tellimus → võtmeta → tasuta → odav → premium, üks aste korraga; võib olla tasuline                                                                                           |
-| `auto/offline`      | Eelistab kvoodi saadavust ja teenusepakkuja seisundit (`offline-friendly` pakett); see ei ole võrguühenduseta järeldamine — päringud lähevad endiselt kaugteenusepakkujatele |
-| `auto/smart`        | Kvaliteedile eelistuse andvad kaalud 10% uurimismääraga                                                                                                                      |
-| `auto/lkgp`         | Selgesõnaline LKGP samade kaaludega nagu vaikeväärtusel `auto`                                                                                                               |
-| `auto/chaos`        | Paralleelne paneel ühe mudeliga teenusepakkuja kohta, vaikimisi kuni viis, tagastades ühe vastuse                                                                            |
+| Mudel ID            | Käitumine                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Sobilikud pakkuja mudelid, LKGP strateegia ja tasakaalustatud kaalud                                                                                       |
+| `auto/coding`       | Kvaliteetsed kaalud kodeerimisülesannete jaoks                                                                                                             |
+| `auto/fast`         | Soosib madalamat latentsust ja tervislikke teenuseosutajaid                                                                                                |
+| `auto/cheap`        | Kulude kokkuhoiu kaalud: hindab viimase teadaoleva hea pakkuja mudeleid; hind kaalub kõige rohkem, kuid see ei ole rangelt odavaim esimene sort            |
+| `auto/subscription` | Ainult pakett sisaldab kvooti, kinnitatud reaalajas; tühi bassein tagastab HTTP 503, mitte kunagi arveldatud varu                                          |
+| `auto/thrifty`      | tellimus → võtmeta → tasuta → odav → premium, üks pulk korraga; saab arveldada                                                                             |
+| `auto/offline`      | Soosib kvoodi kättesaadavust ja teenusepakkuja tervist (`offline-friendly` pakett); mitte võrguühenduseta järeldus — päringud lähevad ikka kaugpakkujatele |
+| `auto/smart`        | Kvaliteet esikohal 10% uurimismääraga                                                                                                                      |
+| `auto/lkgp`         | Selgesõnaline LKGP, samade kaaludega kui vaikimisi `auto`                                                                                                  |
+| `auto/chaos`        | Paralleelpaneel ühe mudeliga pakkuja kohta, vaikimisi kuni viis, tagastades ühe vastuse                                                                    |
 
-Kaalude variandid säilitavad LKGP püsivuse, seega väljendavad `fast` ja `cheap` eelistusi,
-mitte ei taga igal päringul väikseimat latentsust või hinda. `auto/chaos` teeb mitu
-ülesvoolu päringut. `auto/thrifty` võib kasutada tasulist mahtu; paketiga hõlmatud kvoodi
-juurde naasmine sõltub uuesti saadud sobivusest ja ühenduse jahtumisest, mitte ainult
-lähtestamisajast. Vt [Tellimusepõhine marsruutimine](./SUBSCRIPTION_LADDER.md).
+Kaaluvariandid säilitavad LKGP kleepuvuse, nii et `fast` ja `cheap` väljendavad eelistusi, mitte ei taga iga taotluse korral madalaimat latentsust või hinda. Viimase teadaoleva hea pakkuja piires saavad mudelid skoori ainult need marsruudid, mis hindavad kõige rohkem; teised kasutavad basseinis esimest. `auto/chaos` teeb mitu ülesvoolu kõnet. `auto/thrifty` võib kasutada tasulist mahtu; plaanikvoodi juurde naasmine sõltub uuendatud sobivusest ja ühenduse jahtumisest, mitte ainult lähtestamise ajast. Vaadake [jaotist Tellimuse järgi marsruutimine](./SUBSCRIPTION_LADDER.md).
 
-### Kategooria × taseme koostamine (`auto/<category>:<tier>`)
+Claude Code on tavalisel `auto` oma järjekord: Claude Sonnet saab kuni kaks katset, teise teisel kontol, kui see on olemas, ja seejärel jätkatakse päringut tavapärases järjekorras, alustades teisest pakkujast, kui üks päringule sobib. Sonnet-mudel, mis on päringu jaoks liiga väike või teadaolevalt ei loe selle pilte, ei lähe esimesena. Vestlus säilitab vastamise ajal sama Sonnet mudeli. Valides a** Automaatne vaikevariant** muu kui "Viimane hea teenusepakkuja" (sätted → Routing) lülitab selle välja, kuid see vaikeseade kehtib iga kliendi tavalise `auto` jaoks. Teised kliendid ja `auto/…` marsruudid hoiavad oma järjekorda. Kui Vision Bridge teisaldab pildipäringu visioonimudelisse, on see ikkagi esimene.
 
-OpenRouteri stiilis järelliited eristavad **marsruudi tüüpi** (kategooria) sellest,
-**mille järgi seda optimeerida** (tase), nii et saate neid vabalt kombineerida (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Kategooria × taseme koosseis (`auto/<category>:<tier>`)
 
-- **Kategooriad**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` säilitavad nägemisvõimekusega mudelid; `reasoning` säilitab arutlus-/mõtlemismudelid. `coding` ja `chat` ei lisa võimekuse filtrit. Mittevestluskategooriad valivad enne mis tahes taseme ülekirjutust kvaliteedile eelistuse andvad kaalud.
-- **Tasemed** (valige hindamisreeglite kaalud / kogumi filter): `fast` (kiire tarnimine) · `cheap` (alias `floor`, kulude säästmine) · `reliable` (kaitselüliti seisund + latentsuse stabiilsus) · `free` / `pro` (filtreerivad kogumit mudeli taseme järgi `classifyTier` abil — tasuta taseme ja premium-taseme vahel). `subscription` ja `thrifty` rakendavad ühendusepõhist [tellimusredelit](./SUBSCRIPTION_LADDER.md).
+OpenRouteri stiilis järelliited on eraldi** millist marsruuti** (kategooria) alates** kuidas seda optimeerida** (tasand), et saaksite neid vabalt koostada (#4235 B-faas, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Näide                  | Lahendub väärtuseks                                                         |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `auto/coding:fast`     | sobiv kogum, väikese latentsuse kaalud                                      |
-| `auto/coding:cheap`    | sobiv kogum, kulude säästmisele suunatud kaalud (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | ainult arutlus-/mõtlemismudelid, premium-tase                               |
-| `auto/vision`          | nägemisvõimekusega mudelid kvaliteedile eelistuse andvate kaaludega         |
-| `auto/multimodal:free` | multimodaalse võimekusega mudelid, ainult tasuta tase                       |
+- **Kategooriad** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` säilitada nägemisvõimelised mudelid; `reasoning` hoiab reasoning/thinking mudeleid. `coding` ja `chat` ei lisa võimefiltrit. Vestlusvälised kategooriad valivad enne tasandi alistamist kvaliteedi esmatähtsad kaalud.
+- **Tasemed** (valige hindamisraskused / basseini filter): `fast` (laeva kiire) · `cheap` (alias `floor`, kulude kokkuhoid) · `reliable` (kaitselüliti tervise + latentsusstabiilsus) · `free` / `pro` (filtreerige bassein mudelitaseme järgi `classifyTier` — premium-tier kaudu). `subscription` ja `thrifty` rakendavad ühendusepõhist [abonemendiredelit](./SUBSCRIPTION_LADDER.md).
 
-Iga kehtiv `auto/<category>[:<tier>]` lahendatakse nõudmisel; kureeritud alamhulka
-reklaamitakse `/v1/models`-is ja juhtpaneelil (`AUTO_SUFFIX_VARIANTS` asukohas
-`open-sse/services/autoCombo/builtinCatalog.ts`). Kategooria-/tasemepõhine filtreerimine on
-**vaikimisi tõrke korral sulgev**: kui ükski sobiv mudel ei vasta tingimustele, on virtuaalsel
-kombinatsioonil tühi kogum ja vestluse lahendaja tagastab HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Filter on
-`narrowPoolByCategoryTier` asukohas `open-sse/services/autoCombo/virtualFactory.ts`.
+| Näide                  | Laheneb                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| `auto/coding:fast`     | sobilik kogum, madala latentsusega kaalud                    |
+| `auto/coding:cheap`    | abikõlblik bassein, säästukaalud (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | Ainult reasoning/thinking mudelid, esmaklassiline tase       |
+| `auto/vision`          | nägemisvõimelised mudelid, mille raskused on esmajärjekorras |
+| `auto/multimodal:free` | multimodaalseid mudeleid, ainult tasuta tase                 |
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` taastab päringu filtrile mittevastavuse korral
-pärandkäitumise, mille puhul kasutatakse täielikku kogumit; see võib kõrvale jätta soovitud taseme
-või võimekusepiirangu. Mudeliperekonna filtrid ei kasuta seda varuvarianti ning ainult tellimusega
-marsruutimine nõuab endiselt kontrollitud paketiga hõlmatud mahtu.
+Iga kehtiv `auto/<category>[:<tier>]` lahendatakse nõudmisel; kureeritud alamhulka reklaamitakse `/v1/models` ja armatuurlaual (`AUTO_SUFFIX_VARIANTS` keeles `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtreerimine on** vaikimisi tõrkesuletud** : kui ükski sobilik mudel ei sobi, [lükatakse marsruut tagasi HTTP 503-ga](#when-an-auto-route-is-refused-http-503). Filter on `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-> **Reaalajas mudeliintelligents:** automaatse marsruutimise sobivust mõjutavad reaalajas **Arena ELO** edetabelid + **models.dev**-i tasemeandmed, kui lipp `ARENA_ELO_SYNC_ENABLED` on sisse lülitatud (vastasel juhul kasutatakse staatilist sobivuskaarti).
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` taastab category/tier pärandvaru täielikule kogumile, kui filter ei vasta millelegi; see võib taotletud taseme või võimepiirangu tühistada. Mudeliperekonna filtrid ei kasuta kunagi seda varuvarianti, ainult abonemendiga marsruutimine nõuab siiski kontrollitud plaaniga hõlmatud mahtu ja operaatori seadistuste või API-võtme konto välistamise tõttu suletud marsruut jääb suletuks.
 
-**Kasutamine:**
+### Mudelpered ja -tasandid
+
+`auto/<family>` säilitab ainult ühe perekonna mudeleid mis tahes ühendatud pakkujalt. Erandiks on `auto/zai`, mis säilitab z.ai pakkuja mudelid. Pered on `MODEL_FAMILIES` in `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` ja armatuurlaud loetlevad kõik perekonnad, mida ühendatud konto saab teenindada.
+
+Mõned pered on üks liin laiemast perekonnast:
+
+| Laiem perekond | Hoiab            | Üks rida sellest                                                 |
+| -------------- | ---------------- | ---------------------------------------------------------------- |
+| `auto/gpt`     | iga GPT mudel    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`  | iga Gemini mudel | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Claude perekonnad (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` ja `auto/claude-fable`) ei jaga mudeleid.
+
+Perekond võtab kategooriana samad tasemed. Seejärel säilitab marsruut mudelid, mis vastavad mõlemale osale:
+
+| Näide                       | Laheneb                                                          |
+| --------------------------- | ---------------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Soli mudelid, ainult nendel kontodel, mille plaan neid katab |
+| `auto/claude-opus:cheap`    | Claude Opus mudelid, säästlikud kaalud                           |
+| `auto/gpt:free`             | GPT mudelid, ainult tasuta tasand                                |
+
+Kõik kehtivad `auto/<family>:<tier>` lahendatakse nõudmisel, kuid loetletud on ainult tühjad perekonnad. Ilma tasemeta kasutab perekond vaikekaalusid. Kui ükski ühendatud mudel ei sobi, [keeldutakse marsruudist HTTP 503 abil](#when-an-auto-route-is-refused-http-503).
+
+> **Reaalajas mudeli intelligentsus:** automaatse marsruutimise sobivust teavitab otseülekanne** Arena ELO** edetabelis +** mudelid.dev** tasandi andmed, kui `ARENA_ELO_SYNC_ENABLED` lipp on sisse lülitatud (muidu langeb tagasi staatilisele treeningkaardile).
+
+**Kuidas kasutada:**
 
 ```bash
-# Mis tahes OpenAI vormingut toetav IDE või CLI-tööriist
-Põhi-URL: http://localhost:20128/v1
-API võti:  <your-endpoint-key>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Seadke oma koodis/konfiguratsioonis mudeliks:
-model: "auto"                 # tasakaalustatud vaikeväärtus
-model: "auto/coding"          # eelistab kodeerimisülesannete sobivust
-model: "auto/fast"            # eelistab väiksemat latentsust
-model: "auto/cheap"           # eelistab väiksemaid kataloogikulusid
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Mis juhtub:**
 
-1. OmniRoute tuvastab `auto/` prefiksi failis `src/sse/handlers/chat.ts`
-2. Pärib andmebaasist kõik **aktiivsed teenusepakkuja ühendused**
-3. Rakendab mandaatide, mudelite nähtavuse ja sobivuse filtreid
-4. Koostab saadaolevatest mudelitest loogilised teenusepakkuja/mudeli kandidaadid, säilitades edastamiseks sobivad konto lubatud loendid
-5. Koostab mälus **virtuaalse kombinatsiooni** (seda ei salvestata andmebaasi)
-6. Marsruudib valitud variandi kaaluprofiili + LKGP-strateegia abil
+1. OmniRoute detects `auto/` prefix in `src/sse/handlers/chat.ts`
+2. Päringud kõik** aktiivsed teenusepakkuja ühendused** andmebaasist
+3. Rakendab mandaadi, mudeli nähtavuse ja sobivuse filtreid
+4. Koostab saadaolevatest mudelitest loogilised provider/model kandidaadid, säilitades saatmiseks sobivate kontode lubatud loendid
+5. Ehitab a** virtuaalne kombinatsioon** mälus (ei ole salvestatud DB sse)
+6. Marsruudid, mis kasutavad valitud variandi kaaluprofiili + LKGP strateegiat
 
-**Põhiomadused:**
+Tuntud ainult tööriistakõnega mudelid (ScaleDown Toolcall ja Toolcall Fast OpenRouter, ScaleDown Toolcall kilokoodil) jäetakse automaatselt avastatud kandidaatide hulgast välja, sealhulgas kataloogi tagavaraks: nad ei saa koostada lõplikku tekstivastust. Otsesed mudelipäringud ja selgesõnaliselt konfigureeritud kombineeritud sihtmärgid jäävad kättesaadavaks.
 
-- ✅ **Alati aktiivne:** Lülitit, kombinatsiooni loomist ega seadistamist pole vaja
-- ✅ **Dünaamiline:** Peegeldab ühendatud teenusepakkujaid automaatselt
-- ✅ **Seansi kleepuvus:** LKGP tagab, et viimati edukat teenusepakkujat eelistatakse
-- ✅ **Mitme konto teadlik:** Loogilised teenusepakkuja/mudeli kandidaadid säilitavad sobivate kontode lubatud loendid
-- ✅ **Salvestatud kombinatsiooni pole vaja:** Virtuaalne konfiguratsioon püsib mälus; tavapärased marsruutimise mõõdikud ja käitusolek võivad endiselt püsida
+**Peamised omadused:**
 
-### Võtme põhine kandidaatide juhtimine (#7819, tasemed 1+2)
+- ✅** Alati sees:** Ei mingit lülitit, pole kombineeritud loomist ega konfiguratsiooni vaja
+- ✅** Dünaamiline:** Peegeldab automaatselt praeguseid ühendatud teenusepakkujaid
+- ✅** Seansi kleepuvus:** LKGP tagab, et viimane edukas pakkuja seatakse prioriteediks
+- ✅** Mitme kontoga teadlik:** Loogilised provider/model kandidaadid säilitavad sobivate kontode lubatud loendid
+- ✅** Salvestatud kombinatsiooni pole vaja:** Virtuaalne konfiguratsioon jääb mällu; tavalised marsruutimise mõõdikud ja käitusaja olek võivad siiski püsida
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = järelliide pärast
-`auto/` või baaskanalil sõnasõnaline `auto`) on **ainult lugemiseks** mõeldud lõpp-punkt,
-mis loetleb `auto/*` kanali praeguse kandidaatide kogumi koos aktiivse
-kättesaadavuse teabega, taaskasutades olemasolevaid vastupidavuse lugemisi (mitte kunagi
-toorkatkestaja `state`-i):
+### Kui `auto` marsruut keeldutakse (HTTP 503)
 
-- teenusepakkuja katkestaja — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- ühenduse ooteaeg — `rateLimitedUntil` / `testStatus` lahendatud
-  `provider_connections` rea põhjal
+Mõned `auto` marsruudid on** suletud** : kui keegi ei saa neid teenindada, vastab OmniRoute HTTP 503 selle asemel, et täita marsruut ülejäänud aktiivsest kataloogist. Päring ei jõua ühegi pakkujani ja ka globaalne varumudel ei vasta sellele. Tühi marsruut suletakse, kui:
+
+- see filtreerib mudeliperekonna (`auto/glm`), võimekuse (`auto/vision`) või astme `free`/`pro` (`auto/coding:free`) järgi või on see `auto/subscription`;
+- operaatori seadistus otsustab, kes võib teenindada: `freeAccessPolicy: "strict"` teeb seda alati ja `hidePaidModels`, mudeli nähtavuse loend ja `excludeTosAvoid` teevad, kui nad jätavad vahele ühendatud konto mudeli, isegi kui see on peatatud või mille `auto` jätab välja;
+- API klahv välistab sellel kanalil oleva konto (vt järgmist jaotist).
+
+Kõik muud tühjad marsruudid laienevad endiselt aktiivsetele ühendustele.
+
+Kui ainult puuduv kvoodi näit jätab suletud marsruudi tühjaks, küsib taotlus esmalt kvooti, uuendades vajadusel konto aegunud sisselogimist. See ootab kuni 2,5 sekundit ja kontrollib seejärel marsruuti uuesti, enne kui sellest keeldutakse.
+
+Marsruut, mis on suletud ainult seadistuse või võtmega ja millel puudub oma filter, ootab samuti lukustatud mudeli naasmist (vaikimisi kuni 90 sekundit), kuid ainult nende lukkude puhul [, mida kombinatsioon ootab](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Lukk, mille jättis 429 pakkuja, millel pole OmniRoute mudelipiiranguid (näiteks OpenAI või Mistral), ei kuulu nende hulka. Sellise luku ja peatatud konto puhul on keeldumine kohene ja sellega kaasneb järelejäänud aeg.
+
+Teade annab põhjuse ilma kontodele nimetamata. Põhjus hõlmab ainult kontosid, mida võti saab kasutada:
+
+| Põhjus                                                               | Mis aitab                                                                                                                                    |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ülejäänud kvoot pole veel teada                                      | Proovige varsti uuesti; kui see jätkub, logige uuesti kontole sisse                                                                          |
+| Sobivad kontod on peatatud                                           | Proovige uuesti, kui paus lõpeb                                                                                                              |
+| Ühinevatel kontodel pole kvooti jäänud                               | Proovige pärast lähtestamist uuesti                                                                                                          |
+| Ühendatud kontod kuuluvad pakkujatele, mis on märgitud ToS "vältida" | Lülitage kombinatsioonide lehel sisse valik „Kaasa teenusepakkujad, mis on märgitud ToS: vältige automaatrežiimis” või taotlege mudelit otse |
+| Praegused marsruudiseaded või võti ei jäta kedagi                    | Muutke neid või ühendage teine konto                                                                                                         |
+| Ükski ühendatud pakkuja ei vasta                                     | Ühendage üks või kasutage teist marsruuti                                                                                                    |
+
+Kui ootamine on teada, kannab vastus `Retry-After`. `x-should-retry: false` käsib kliendil taotlust mitte korrata, kuna ooteaeg on teadmata või pikem kui 60 sekundit. Oodatud voogedastustaotluse ühendus võib olla juba avatud: see saab sama põhjuse kui veasündmus, ilma nende päisteta.
+
+`auto` marsruudi mudelalias saab sama keeldumise, sama kvoodi ootamise ja samad välistatud kontod. Sellest võidakse kohe keelduda, kui marsruut ise ootaks lukustatud mudelit.
+
+Salvestatud kombinatsiooni sammust ei keelduta: kui selle marsruut on tühi, vastab järgmine samm ja kui ükski samm ei saa, siis globaalne varumudel võib seda siiski teha. Tavaline `auto` samm ootab kõigepealt kvooti; `auto/…` samm seda ei tee. Marsruudilt välistatud võti jäävad sellest välja ka sammuna ja globaalse varumudelina.
+
+### Kandidaadi juhtimine võtme kohta (#7819, 1. tase + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = järelliide pärast `auto/` või sõnasõnaline `auto` põhikanali jaoks) on** kirjutuskaitstud** lõpp-punkt, mis loetleb `auto/*`-kanali praeguse kandidaatide kogumi, mis on kaunistatud reaalajas ligipääsetavusega, kasutades olemasolevat vastupidavuse lugemist (mitte kunagi töötlemata kaitselülitit `state`):
+
+- pakkuja kaitselüliti — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- ühenduse jahtumine — `rateLimitedUntil` / `testStatus` lahendatud `provider_connections` real ( `unavailable` olek võib pausi umbes minuti võrra kauem kesta, samas kui marsruudid juba kasutavad kontot)
 - mudeli lukustus — `isModelLocked(provider, connectionId, model)`
 
-Iga kandidaat sisaldab ka selle API-võtme `excluded` lippu. Välistused salvestatakse
-API-võtme kaupa (`auto_candidate_overrides` tabel, migratsioon `128`) — OmniRoute on
-ühe rentniku süsteem ja sellel pole tabelit `users`, seega on `apiKeyId` lähim tegelik
-helistajapõhine identiteet — ning neid rakendatakse kandidaatide kogumi kitsaskohas
-failis `open-sse/services/autoCombo/virtualFactory.ts` puhta, ühiktestidega kaetud
-`filterExcludedCandidates()` abil (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Filter on **tõrketaluv ehk fail-open**: määramata apiKeyId/channel või andmebaasi
-otsingu tõrge jätab kogumi filtreerimata, nii et operaator, kellel pole välistusi
-seadistatud, näeb marsruutimist baiditäpselt samasugusena nagu enne seda funktsiooni.
+Iga kandidaat kannab ka selle API võtme `excluded` lippu. Välistused salvestatakse API-võtme kohta (`auto_candidate_overrides` tabel, migratsiooni `128`) — OmniRoute on ühe rentnikuga ilma `users` tabelita, seega on `apiKeyId` lähim tegelik iga helistaja identiteet — ja see jõustatakse kandidaatide kogumi chokepointis `open-sse/services/autoCombo/virtualFactory.ts`-s puhta, ühikutestitud `filterExcludedCandidates()` `open-sse/services/autoCombo/candidateOverrides.ts` kaudu. Filter on** tõrgeteta avatud** : määramata apiKeyId/channel või DB-otsingu tõrge jätavad basseini filtreerimata, nii et operaator, kellel pole konfigureeritud alistamisi, näeb marsruutibaiti identne selle funktsiooni varasemaga. Kui võti kanalil konto välistab, jääb tühi kogum seal tühjaks: taotlus lükatakse [tagasi](#when-an-auto-route-is-refused-http-503), selle asemel, et välistatud kontole jõuda.
 
-**Jäetud järeltegevuse probleemiks:** kandidaadipõhised kaalud ja selgesõnaline järjestus
-(tase 3 — suunatakse olemasolevatesse kaalutud/prioriteedipõhistesse strateegiateedesse)
-ning konkreetse `combo.ts` strateegia kinnistamine iga `auto/*` kanali jaoks (tase 4).
-Avatud küsimuse kohta, kas välistused peaksid ühe rentniku mudeli tõttu jääma
-API-võtmepõhiseks või muutuma globaalseteks, vaadake #7819 plaani.
+**Edasilükatud järelprobleemile:** kandidaatide kaalud + selgesõnaline järjestamine (3. tase — siseneb olemasolevatesse weighted/priority strateegiateedesse) ja konkreetse `combo.ts` strateegia kinnitamine `auto/*` kanali kohta (tase 4). Vaadake #7819 plaani avatud küsimuse jaoks, kas alistamised peaksid jääma API-võtmele või muutuma globaalseks, võttes arvesse ühe rentniku mudelit.
 
-**Kapoti all:**
+**Kulisside taga:**
 
 ```txt
 Request: { model: "auto/coding" }
@@ -137,15 +167,15 @@ handleComboChat (same engine as persisted combos)
 Auto-scoring selects best provider/model per request
 ```
 
-**Rakenduse failid:**
+**Rakendusfailid:**
 
-| Fail                                                      | Eesmärk                                        |
-| --------------------------------------------------------- | ---------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiksi parser (`parseAutoPrefix`)            |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Loob virtuaalsed `AutoComboConfig` objektid    |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Teenusepakkujate registri matkimise testikonks |
-| `src/sse/handlers/chat.ts`                                | Integratsioon: automaatse prefiksi lühisulg    |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` süsteemikirje          |
+| Fail                                                      | Eesmärk                                     |
+| --------------------------------------------------------- | ------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiksi parser (`parseAutoPrefix`)         |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Loob virtuaalseid `AutoComboConfig` objekte |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test konks pakkuja registri mõnitamiseks    |
+| `src/sse/handlers/chat.ts`                                | Integratsioon: automaatse prefiksi lühis    |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` süsteemi sisestus   |
 
 ## Salvestatud automaatkombinatsioonide kontoeelistused
 
@@ -193,13 +223,13 @@ Käivitamisel logib `scanComboModelNameCollisionsAtBoot()`
 (`src/instrumentation-node.ts`) samuti üherealise `[STARTUP]` hoiatuse, milles loetletakse iga olemasolev kombinatsioon, mis varjutab mudeli ID-d, et operaatoritel, kes sattusid sellele kogemata (mitte tahtlikult, nagu #6940 puhul), oleks sellest märguanne.
 Tuvastusabifunktsioon asub failis `src/lib/combos/modelNameCollision.ts`.
 
-## Kohandatud combo kutsumine kliendist
+## Kliendilt kohandatud kombinatsioonile helistamine
 
-Püsivaid combosi (Seaded → Combod) kasutatakse ainult siis, kui klient saadab välja `model` combo **täpse nime** — combo nime puhul ei toimu hägusat ega osalist sobitamist ning `auto/` prefiksit ei kasutata. Lahendamise järjekord (`getComboForModel()` failis `src/sse/services/model.ts`):
+Püsikombeid (Settings → Combos) kasutatakse ainult siis, kui klient saadab kombinatsiooni** täpne nimi** `model` väljal — ei ole kombineeritud nime hägust või osalist vastet ega `auto/` eesliidet. Eraldusvõime järjekord (`getComboForModel()` in `src/sse/services/model.ts`):
 
-1. täpne combo nime vaste (`model: "my-combo"`),
-2. prefiks `combo/<name>` (`model: "combo/my-combo"`),
-3. mudel→combo globivastendused (`/api/model-combo-mappings`).
+1. täpne kombineeritud nime vaste (`model: "my-combo"`),
+2. `combo/<name>` eesliide (`model: "combo/my-combo"`),
+3. mudel → combo glob mappings (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -208,12 +238,40 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Kaks levinud komistuskivi:
+Kaks levinud lõksu:
 
-- **`auto` ei kasuta teie combosi.** `auto`/`auto/*` koostab oma nullkonfiguratsiooniga kandidaatide kogumi ja pöördub püsivate combode poole ainult siis, kui combo nimi on sõna-sõnalt `auto` (ei ole soovitatav). Combo kaudu suunamiseks saatke selle täpne nimi — mitte `auto`.
-- **`openrouter/auto` on päris tasuline OpenRouteri toode** („Auto Best Available”), mitte OmniRoute'i alias. See on OpenRouteri registri ainus staatiline mudelikirje (`open-sse/config/providers/registry/openrouter/index.ts`) ja selle eest esitatakse eraldi arve. Kasutage Seaded → Marsruutimine → Tasuliste mudelite peitmine, et see `auto` kogumitest välja jätta.
+- **`auto` ei kasuta teie kombinatsioone.** `auto`/`auto/*` loob oma nullkonfiguratsiooniga kandidaatide kogumi ja vaatab püsivaid kombinatsioone ainult siis, kui kombinatsiooni nimi on sõna otseses mõttes `auto` (pole soovitatav). Kombo marsruutimiseks saatke selle täpne nimi — mitte `auto`.
+- **`openrouter/auto` on tõeline tasuline OpenRouter toode** ("Automaatne parim saadaolev"), mitte OmniRoute alias. See on OpenRouter registri (`open-sse/config/providers/registry/openrouter/index.ts`) üksik staatiline mudelikirje ja selle eest esitatakse eraldi arve. Kasutage seadeid → Routing → Peida tasulised mudelid, et see `auto` kogumitest välja jätta.
 
-Algse segaduse kohta, mida see dokument kirjeldab, vaadake [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ja [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111).
+Vt [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ja [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) nende dokumentide algse segaduse kohta.
+
+### Kinnitatud ülekoormuse tagavara prioriteetsete vestluskombode jaoks
+
+Määrake `config.fallbackOnlyOnConfirmedOverload` väärtuseks `true` prioriteetse kombinatsiooni puhul täpselt kahe selgesõnalise `kind: "model"` sammuga. Seade on vaikimisi välja lülitatud ega muuda midagi teiste kombinatsioonide puhul. See kehtib selle tipptaseme vestluskombo otse helistamisel, mitte laiendatud pesastatud kombinatsiooniviidete, muude lõpp-punkti marsruutide või globaalsete kombineeritud vaikeseadete korral.
+
+Teine samm on sobilik ainult pärast struktureeritud `provider_overloaded` tagasilükkamist OpenAI-ga ühilduvast JSON või SSE tõrget enne väljundit. Ainult HTTP olek, puuduvad mandaadid, poliitika- ja eelarvevead ning vead pärast sisu, arutluskäiku või tööriista kutsumist ei kvalifitseeru. Lühikese piiriga sond käsitleb tundmatuid vorminguid sobimatutena. Sellel kombinatsioonil pole globaalset tagavara ega spekulatiivset väljasaatmist. Mõlemad osad käitavad endiselt tavapärast autoriseerimise, ühenduse valimise ja taotlemise poliitika kontrollimist, nii et tariifiga konto läheb üle sama mudeli järgmisele kontole. Kinnitatud ülekoormus lõpetab oma jala korraga, ilma teisi kontosid proovimata. Teine mudel saab algsed sõnumid ilma universaalse üleandmise märkuse või kokkuvõtteta.
+
+### Valige viibalt kombinatsioon
+
+Kui `PROMPT_TAG_ROUTING_ENABLED` on sees (see on vaikimisi välja lülitatud), annab `[tag]` kasutajateate alguses nime kombinatsioonile, mis vastab. Klient jätab ühe mudeli valitud ja inimene vahetab tippimise ajal kombinatsioone:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+See päring läheb `audit-pro` kombinatsioonile ja pakkuja saab `review the patch`.
+
+- Märgend on kombineeritud nimi koos `combo/` või ilma selleta. Suur- ja väiketähti loetakse ainult siis, kui kahel kombinatsioonil on muidu sama nimi.
+- Uusim silt kehtib seni, kuni sisestatakse teine. Klient peab saatma kogu vestluse, nagu agendikliendid seda teevad.
+- Märgend, mis ei nimeta kombinatsiooni, on lihttekst: `[see the docs]` jääb viipale. Sama kehtib ka passiivse kombinatsiooni, vestlusmudeliteta kombinatsiooni või kombinatsiooni nime kohta, mida API klahv ei pruugi kasutada.
+- Taotlus peab küsima kombineeritud või `auto` marsruuti. Konkreetne mudel võidab alati, ka siis, kui mudeli → kombineeritud kaardistamine saadab selle kombinatsioonile.
+- Kinnitatud API klahv, `X-Route-Model`, eelpäringu konks, ülesanne või veebiotsingu marsruutimine ja arutlusreegel jätavad oma valiku.
+- Sõnum, mis on ainult silt, valib siiski kombinatsiooni, kuid jätab selle teksti alles, kuna mõned pakkujad keelduvad tühjast sõnumist.
+
+Igaüks, kes oskab viipa kirjutada, saab valida mis tahes kombinatsiooni, mida API klahv võib kasutada. Piirake klahvikombinatsioone, kui teised inimesed viipasid kirjutavad.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -332,34 +390,36 @@ Pehme eelarve korral kasutatakse algsel valikul ja uuesti proovimisel sama kompl
 
 OmniRoute kombineeritud mootori toed** 22 marsruutimisstrateegiat** (deklareeritud `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Auto Combo mootor ise on avatud `auto` strateegia alusel; teised on saadaval püsivate kombinatsioonide jaoks.
 
-| strateegia          | Kirjeldus                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Esimese sihtmärgi järjestatud loend selge prioriteediga                                                                                                                                                                                                                                                                                                                                                                                   |
-| `weighted`          | Proportsionaalne juhuslik loosimine taotluse kohta sihtkaalu järgi; teised sihtmärgid muutuvad tagavaraks (vt allpool)                                                                                                                                                                                                                                                                                                                    |
-| `round-robin`       | Liigutage sihtmärke järjestikku kleepuvate partiidena (vaikimisi 3 õnnestumist sihtmärgi kohta; vt allpool)                                                                                                                                                                                                                                                                                                                               |
-| `context-relay`     | Prioriteetne järjekord ja üleandmise kokkuvõte, kui vestlus liigub teisele kontole                                                                                                                                                                                                                                                                                                                                                        |
-| `fill-first`        | Enne järgmise juurde liikumist täitke iga sihtmärgi kvoot                                                                                                                                                                                                                                                                                                                                                                                 |
-| `p2c`               | Proovige kahte sihtmärki ja eelistage tervislikumat, kiiremat                                                                                                                                                                                                                                                                                                                                                                             |
-| `random`            | Värske Fisher-Yatesi segamäng taotluse kohta; järjestikused päringud võivad alata samast sihtmärgist                                                                                                                                                                                                                                                                                                                                      |
-| `least-used`        | Valige selles kombinatsioonis sihtmärk, millel on kõige vähem registreeritud päringuid (mudeli + konto kohta)                                                                                                                                                                                                                                                                                                                             |
-| `cost-optimized`    | Proovige kõigepealt madalaimat kataloogi sisendmärgi hinda; teadmata hinnad jäävad viimaseks (mitte lõpliku taotluse maksumus)                                                                                                                                                                                                                                                                                                            |
-| `reset-aware` ⭐    | Skoor järelejäänud seansi ja nädala kvoot pluss lähtestamise kiireloomulisus; peaaegu sidemed pöörlevad                                                                                                                                                                                                                                                                                                                                   |
-| `reset-window`      | Eelista sihtmärke, mille kvoodiaken lähtestatakse kõige kiiremini                                                                                                                                                                                                                                                                                                                                                                         |
-| `expiry-first`      | Kuluta konto, mille kvoot muidu aeguks kasutamata esimesena — kõrgeim ülejääk lähima lähtestamistähtajaga läheb esimesena                                                                                                                                                                                                                                                                                                                 |
-| `headroom`          | Valige sihtmärk, millel on kõige rohkem järelejäänud kvoodiruumi                                                                                                                                                                                                                                                                                                                                                                          |
-| `quota-weighted`    | Jaotage taotlused kvoodi saadavuse ja lennukoormuse järgi; säilitada seansi afiinsus                                                                                                                                                                                                                                                                                                                                                      |
-| `strict-random`     | Segatud tekk kombinatsiooni kohta: iga märklauda kasutatakse üks kord enne ümberjagamist; ühe tsükli viimane ei alusta kunagi järgmist                                                                                                                                                                                                                                                                                                    |
-| `auto`              | Kasutage automaatse kombineeritud punktiarvestust (16-teguriline) —** soovitatav**                                                                                                                                                                                                                                                                                                                                                        |
-| `lkgp`              | Viimane teada-hea tee (kinnitab viimase eduka pakkuja juurde, seejärel naaseb reeglite juurde)                                                                                                                                                                                                                                                                                                                                            |
-| `context-optimized` | Proovige esmalt suurimat teadaolevat konteksti akent (lahendatud mudeli võimekuse piirangud)                                                                                                                                                                                                                                                                                                                                              |
-| `cache-optimized`   | Eelistage sobilikku ühendust, mis tõenäoliselt hoiab vahemälus viipa eesliidet (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                  |
-| `fusion` 🧬         | Lehvitage paralleelselt mudelite paneeli, seejärel sünteesige üks vastus kohtuniku kaudu (vt allpool)                                                                                                                                                                                                                                                                                                                                     |
-| `pipeline`          | Käivitage sihtmärke järjestikku, lõimides iga sammu väljundi järgmise sammu sisendisse; tagastatakse ainult lõplik vastus (#6396)                                                                                                                                                                                                                                                                                                         |
-| `jev`               | Kasutaja järjestatud eelistuste loend; TypeSafe Jev tunnistab, millised kirjed sellele päringule vastavad. Võitja kõigepealt, teised lubatud sihtmärgid hoiavad teie tellimust. Opt-in ja tasuline: helistatakse ainult siis, kui `COMBO_JEV_STRATEGY_ENABLED` on sisse lülitatud (vaikimisi väljas); iga kõne saadab piiratud väljavõtte aadressile api.typesafe.ai. Kui see pole saadaval, langeb tagasi teie tellimuse juurde (#15276) |
+| strateegia          | Kirjeldus                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Esimese sihtmärgi järjestatud loend selge prioriteediga                                                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Proportsionaalne juhuslik loosimine taotluse kohta sihtkaalu järgi; teised sihtmärgid muutuvad tagavaraks (vt allpool)                                                                                                                                                                                                                                                                                                              |
+| `round-robin`       | Liigutage sihtmärke järjestikku kleepuvate partiidena (vaikimisi 3 õnnestumist sihtmärgi kohta; vt allpool)                                                                                                                                                                                                                                                                                                                         |
+| `context-relay`     | Prioriteetne järjekord ja üleandmise kokkuvõte, kui vestlus liigub teisele kontole                                                                                                                                                                                                                                                                                                                                                  |
+| `fill-first`        | Enne järgmise juurde liikumist täitke iga sihtmärgi kvoot                                                                                                                                                                                                                                                                                                                                                                           |
+| `p2c`               | Proovige kahte sihtmärki ja eelistage tervislikumat, kiiremat                                                                                                                                                                                                                                                                                                                                                                       |
+| `random`            | Värske Fisher-Yatesi segamäng taotluse kohta; järjestikused päringud võivad alata samast sihtmärgist                                                                                                                                                                                                                                                                                                                                |
+| `least-used`        | Valige selles kombinatsioonis sihtmärk, millel on kõige vähem registreeritud päringuid (mudeli + konto kohta)                                                                                                                                                                                                                                                                                                                       |
+| `cost-optimized`    | Proovige kõigepealt madalaimat kataloogi sisendmärgi hinda; teadmata hinnad jäävad viimaseks (mitte lõpliku taotluse maksumus)                                                                                                                                                                                                                                                                                                      |
+| `reset-aware` ⭐    | Skoor järelejäänud seansi ja nädala kvoot pluss lähtestamise kiireloomulisus; peaaegu sidemed pöörlevad                                                                                                                                                                                                                                                                                                                             |
+| `reset-window`      | Eelista sihtmärke, mille kvoodiaken lähtestatakse kõige kiiremini                                                                                                                                                                                                                                                                                                                                                                   |
+| `expiry-first`      | Kuluta konto, mille kvoot muidu aeguks kasutamata esimesena — kõrgeim ülejääk lähima lähtestamistähtajaga läheb esimesena                                                                                                                                                                                                                                                                                                           |
+| `headroom`          | Valige sihtmärk, millel on kõige rohkem järelejäänud kvoodiruumi                                                                                                                                                                                                                                                                                                                                                                    |
+| `quota-weighted`    | Jaotage taotlused kvoodi saadavuse ja lennukoormuse järgi; säilitada seansi afiinsus                                                                                                                                                                                                                                                                                                                                                |
+| `strict-random`     | Segatud tekk kombinatsiooni kohta: iga märklauda kasutatakse üks kord enne ümberjagamist; ühe tsükli viimane ei alusta kunagi järgmist                                                                                                                                                                                                                                                                                              |
+| `auto`              | Kasutage automaatse kombineeritud punktiarvestust (16-teguriline) —** soovitatav**                                                                                                                                                                                                                                                                                                                                                  |
+| `lkgp`              | Viimane teada-hea tee (kinnitab viimase eduka pakkuja juurde, seejärel naaseb reeglite juurde)                                                                                                                                                                                                                                                                                                                                      |
+| `context-optimized` | Proovige esmalt suurimat teadaolevat konteksti akent (lahendatud mudeli võimekuse piirangud)                                                                                                                                                                                                                                                                                                                                        |
+| `cache-optimized`   | Eelistage sobilikku ühendust, mis tõenäoliselt hoiab vahemälus viipa eesliidet (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                            |
+| `fusion` 🧬         | Lehvitage paralleelselt mudelite paneeli, seejärel sünteesige üks vastus kohtuniku kaudu (vt allpool)                                                                                                                                                                                                                                                                                                                               |
+| `pipeline`          | Käivitage sihtmärke järjestikku, lõimides iga sammu väljundi järgmise sammu sisendisse; tagastatakse ainult lõplik vastus (#6396)                                                                                                                                                                                                                                                                                                   |
+| `jev`               | Kasutaja järjestatud eelistuste loend; Jev tunnistab, millised kanded sellele taotlusele vastavad. Võitja esimene, ülejäänud hoiavad oma tellimust. Tasuline: helistatakse ainult siis, kui `COMBO_JEV_STRATEGY_ENABLED` on sisse lülitatud (vaikimisi väljas); iga kõne saadab piiratud väljavõtte või otsingupäringu või lehe URL aadressile api.typesafe.ai. Kui see pole saadaval, langeb tagasi teie tellimuse juurde (#15276) |
 
 ⭐ = Uus versioonis v3.8.0 · 🧬 = Uus versioonis v3.8.36
 
-`jev` strateegia teeb tasulisi TypeSafe -kõnesid ainult siis, kui `COMBO_JEV_STRATEGY_ENABLED` on lubatud. Salvestatud TypeSafe -võti üksi seda ei võimalda. Kui lipp on välja lülitatud, hoiab kombo operaatori korraldust ilma seda kõnet tegemata (`open-sse/services/combo/jevAsk.ts`).
+`jev` strateegia teeb tasulisi TypeSafe-kõnesid ainult siis, kui `COMBO_JEV_STRATEGY_ENABLED` on lubatud. Salvestatud TypeSafe-võti üksi seda ei võimalda. Kui lipp on välja lülitatud, hoiab kombo operaatori korraldust ilma seda kõnet tegemata (`open-sse/services/combo/jevAsk.ts`). Kui OmniRoute ei leia saatmiseks kasutajateksti, säilitab kombinatsioon ka selle tellimuse ilma kõneta. See loeb ainult `messages`, `input` ja `prompt`, nii et see hõlmab ümberpaigutamist, manustamistaotlust, mille `input` on loend, pilti ilma tekstita vestluses ja otsingut või lehe toomist kombinatsioonis, mis valis `jev` ainult vestluse jaoks.
+
+Kombo saab valida ka `jev` oma `search` või `web-fetch` marsruudi jaoks. See marsruut saadab otsingupäringu või lehe URL aadressile api.typesafe.ai, mitte kunagi tulemusi ega lehe teksti. URL läheb ilma kasutajainfo, fragmendi ja päringuparameetriteta, mida `open-sse/services/combo/jevWebCapabilities.ts` lubade loendis pole; selle tee saadetakse nii nagu ta on. Pakkuja, kelle Jev valib, töötab esimesena ja kõik teised sihtmärgid jäävad teie tellimusse varuna.
 
 ### Prioriteetide järjestus ja taotluste ühilduvus
 
@@ -374,14 +434,15 @@ Valik muudab ainult järjekorda. See ei tõsta kunagi kliendi `max_tokens`, seeg
 - OpenAI-vormingus taotlus suunatakse numbrilise mõtlemise eelarvega Claude-vormingus sihtmärgile. Tõlkija lisab selle eelarve `max_tokens` kuni sihtmärgi laeni (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` on seatud nõutavast väärtusest kõrgemale. Seejärel tõstab OmniRoute `max_tokens` sellele korrusele kuni sihtmärgi laeni.
 
-Muutust piirab neli asja:
+Muutust piirab viis asja:
 
 - Eesmärk, mis on seatud ainult kvoodi ammendumise korral, säilitab oma koha ja ükski hilisem sihtmärk ei liigu sellest ette.
 - `weighted` kombos ei liigu sihtmärk, mille sammul on kaal `0` kunagi ette. See jääb tagavaraks.
 - Tundmatu kontekstiaknaga sihtmärk ei möödu kunagi sellest, mis teadaolevalt sobib.
+- Ükski sihtmärk ei liigu ühest kontekstirühmast teise. Kui taotlus ületab hinnanguliselt sihtmärgi teadaoleva kontekstipiirangu, moodustavad salvestatud konteksti alistamisega sobitatavad sihtmärgid rühma, mis jääb ainult kataloogi sisaldavatest sihtmärkidest ette, isegi kui väljundruumi pole jäänud. `priority` ja `auto` jagavad rühmad ainult siis, kui hinnang ületab käsitsi konteksti alistamist, kuid mitte rohkem kui viis korda (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` hoiab salvestatud järjekorda.
 
-See valik ei mõjuta kombinatsiooni `round-robin`, `jev`, `fusion` ja `pipeline`. Samuti ei korralda see ümber kombinatsiooni kirjeid, mis käitavad pesastatud kombinatsiooni koos `nestedComboMode: "execute"`; pesastatud kombinatsioon järgib oma seadistust. Selliste strateegiate puhul nagu `cost-optimized`, `least-used` ja `random` käivitub kiire vahemälu afiinsus hiljem ja saab sihtmärke uuesti järjestada.
+See valik ei mõjuta kombinatsiooni `round-robin`, `jev`, `fusion` ja `pipeline`. Samuti ei korralda see ümber kombinatsiooni kirjeid, mis käitavad pesastatud kombinatsiooni koos `nestedComboMode: "execute"`; pesastatud kombinatsioon järgib oma seadistust. Selliste strateegiate puhul nagu `cost-optimized`, `least-used` ja `random` käivitub kiire vahemälu afiinsus hiljem ja saab sihtmärke uuesti järjestada. `context-relay` puhul juhtub see ainult siis, kui klient saadab `prompt_cache_key`, tipptasemel või `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Eraldi, kui `evalRouting` on lubatud, saavad sobilikud hiljutised hindamistulemused sihtmärke enne ühilduvusfiltri käitamist ümber järjestada.
 
@@ -414,7 +475,7 @@ Valikuline `config.agenticOrchestration.contextCompaction` rakendab enne iga pla
 }
 ```
 
-Need on operaatori valitud jadapõhised JSON -märgieelarved, mitte loa konteksti aknad ega garanteeritud ülesvoolu piirangud. Täpne mudel IDs alistab vaikeväärtuse. Üle läve eemaldab tihendamine identsed tööriistamääratlused, kärbib liiga suured tööriistade tõendid kokkuvõttega ja eemaldab vanad täielikud ajaloorühmad sihtsuhte suunas. See säilitab system/developer juhised, viimase kasutajapäringu, viimase tööriistavooru, sealhulgas paralleelse calls/results, ja Gemini juhtiva marsruutimisjuhise. Säilitatakse tipptasemel juhised ja tööriista seaded. Väljajätmise marker salvestab eemaldatud ajaloo; see on deterministlik kärpimine, mitte semantiline kokkuvõte. Kui kinnitatud kontekst ületab ikkagi eelarvet, tagastab päring enne mudeliga ühenduse võtmist numbri 413. Kui tihendamine on keelatud või alla läve, edastatakse taotlus muutmata kujul.
+Need on operaatori valitud jadapõhised JSON-märgieelarved, mitte loa konteksti aknad ega garanteeritud ülesvoolu piirangud. Täpne mudel IDs alistab vaikeväärtuse. Üle läve eemaldab tihendamine identsed tööriistamääratlused, kärbib liiga suured tööriistade tõendid kokkuvõttega ja eemaldab vanad täielikud ajaloorühmad sihtsuhte suunas. See säilitab system/developer juhised, viimase kasutajapäringu, viimase tööriistavooru, sealhulgas paralleelse calls/results, ja Gemini juhtiva marsruutimisjuhise. Säilitatakse tipptasemel juhised ja tööriista seaded. Väljajätmise marker salvestab eemaldatud ajaloo; see on deterministlik kärpimine, mitte semantiline kokkuvõte. Kui kinnitatud kontekst ületab ikkagi eelarvet, tagastab päring enne mudeliga ühenduse võtmist numbri 413. Kui tihendamine on keelatud või alla läve, edastatakse taotlus muutmata kujul.
 
 Tööriistatulemuse jätkamisel peatab OmniRoute täitmise ka siis, kui kaks järjestikust lõpetatud vooru kordavad sama tööriistakutset muutumatute tulemustega või kui iga selgelt märgitud tulemus kahes järjestikuses voorus ebaõnnestus. Muudetud tulemused võimaldavad korduvaid kõnesid (näiteks küsitlusi). Valvur lähtestub uue kasutaja taotluse alusel, rühmitab paralleelkõned ühte vooru ning toetab Anthropic, vestluse lõpetamist, vastuseid ja Gemini ajalugu. Planeerija saab põhjuse ja talle kuulub lõplik vastus isegi siis, kui ta nõuab uut tööriistavooru.
 
@@ -440,7 +501,7 @@ Ring-robin on komplekteeritud, mitte üks taotlus sammu kohta:
 - `connectionAwareExpansion` (kombineeritud konfiguratsioon, seejärel sätted, vaikeseade** vale** ) laiendab enne vaheldumist iga pakkujataseme sammu kontopõhisteks sihtmärkideks. B-rühma strateegiad (prioriteetne, kaalutud, ümbertöötlemine, juhuslik, p2c, vähim kasutatud, kuluoptimeeritud, lkgp, täitmine enne, rangelt juhuslik, konteksti optimeeritud, vahemälu optimeeritud, konteksti edastamine, liitmine, torujuhe, jev) säilitavad teenusepakkuja tasemel vaadet, kuni see on sisse lülitatud. Kombineeritud redaktor paljastab inherit / on / off; inherit kasutab globaalset vaikeseadet (väljas).
 - Viip-vahemälu asukoha marsruutimine (`promptCacheAffinityEnabled`, vaikimisi** tõsi** ) korraldab kinnitatud ühendused ümber, nii et vastavad vahemälu võtmed jäävad ühele kontole. See on ülimuslik ümbertöötamise ja kaalutud pööramise suhtes kinnitatud kontopõhiste sammude vahel. Kui vajate ranget pööramist, lülitage see välja jaotises Seaded → Combo vaikeseaded. Kombineeritud alistamine puudub.
 
-Eelistage ühe mudeli mitme konto vaheldumisi** üks dünaamilise konto samm** (tühi `connectionId`, terve bassein) kleepumispiiranguga `1`, mitte kolme kinnitatud `connectionId` s. Kinnitatud sammud ja sugulus ahenevad samale kontole isegi siis, kui RR loendur liigub edasi.
+Eelistage ühe mudeli mitme konto vaheldumisi** üks dünaamilise konto samm** (tühi `connectionId`, terve bassein) kleepumispiiriga `1`, mitte kolme kinnitatud `connectionId` s. Kinnitatud sammud ja sugulus ahenevad samale kontole isegi siis, kui RR loendur liigub edasi.
 
 ### Põhjenduste tagasihoidmine (lubamine)
 
@@ -580,15 +641,17 @@ Ehitajakandidaat kasutab uuesti dekodeeritud sünkroonitud ja kohandatud kataloo
 - **Intsidendirežiim**: >50% AVATUD → keela uurimine, maksimeeri stabiilsus
 - **Jahtumise taastumine**: Pärast välistamist on esimene taotlus "proov" lühendatud aegumisajaga
 
-## Bandiitide Uurimine
+## Bandiitide uurimine
 
-5% taotlustest (konfigureeritav) suunatakse juhuslike pakkujate juurde uurimiseks. Keelatud intsidendirežiimis.
+5% päringutest (konfigureeritavad) suunatakse uurimiseks juhuslikele pakkujatele. Juhtumirežiimis keelatud.
+
+Vestlus, millel on juba kasutatav konto, ei osale juhuslikes loosimistes: seda ei liiguta ei uurimine ega tihedate punktide vahel pöörlemine, sest liigutamine maksab ülesvoolu viipade vahemälu. See jääb mudelile, millel avati, isegi siis, kui saadaval on odavam: teise mudeli hinnaeelis ei lähe selle teisaldamisel arvesse ja kõrgem hind läheb selle mudeli puhul ikkagi arvesse. See muudab mudelit, kui teise kandidaadi skoor on ilma selle eeliseta vähemalt 0,1 kõrgem (näiteks mõõdeti mõlemat ja teine on palju kiirem), kui selle mudel on taotluse eelarvest suurem või kui tema konto on peatatud, kvoodist väljas või API-klahvi loendist väljas. Mudel, millel pole mõõdetud latentsust, hinnatakse oletatavaga; kui eeldatakse selle võrdluse kumbagi poolt, ei loeta teist mudelit kasutatavast kiiremaks. Uued vestlused võtavad endiselt osa, nagu ka iga päring, kui `disableSessionStickiness` on sisse lülitatud. See kehtib `rules` ja `score` ruuterite kohta.
 
 ## API
 
 On olemas** pole spetsiaalset `POST /api/combos/auto` lõpp-punkti** — Auto-Combo kasutatakse kahel viisil:
 
-1. **Nullkonfiguratsioon (soovitatav):** Saatke mis tahes vestluse lõpetamise taotlus `model: "auto"` või `model: "auto/<variant>"` abil. Virtuaalne tehas loob kombinatsiooni päringu järgi — ilma püsivuseta, API -kõnesid pole vaja.
+1. **Nullkonfiguratsioon (soovitatav):** Saatke mis tahes vestluse lõpetamise taotlus `model: "auto"` või `model: "auto/<variant>"` abil. Virtuaalne tehas loob kombinatsiooni päringu järgi — ilma püsivuseta, API-kõnesid pole vaja.
 
 2. **Püsiv kombinatsioon `strategy: "auto"`:** Looge `POST /api/combos` kaudu tavaline kombinatsioon ja määrake `strategy: "auto"` pluss `config.auto.weights` / `config.auto.candidatePool`. Kasutatakse sama hindamismootorit; Kombo on salvestatud `combos` ja ID korduvkasutatav.
 
@@ -614,7 +677,7 @@ curl -X POST http://localhost:20128/api/combos \
 Püsivad `strategy: "auto"` kombod võivad seada `config.routerStrategy` (või pärand `config.auto.routerStrategy`) ühele järgmistest:
 
 - `rules` — vaikimisi kaalutud punktiarvestus
-- `score` — valib kõrgeima konfigureeritud kaalutud skoori. Täpsed sidemed säilitavad konfigureeritud kandidaatide järjestuse; olemasolevad `explorationRate` proovid kogu järjestatud kogust.
+- `score` — valib kõrgeima konfigureeritud kaalutud skoori. Täpsed sidemed säilitavad konfigureeritud kandidaatide järjestuse; olemasolevad `explorationRate` proovid kogu järjestatud kogust. Käimasolev vestlus jääb selle mudeli juurde, välja arvatud juhul, kui mõni teine skoori vähemalt 0,1 võrra kõrgemat hinda ilma madalamat hinda arvestamata.
 - `cost` / `eco` — odavaim tervislik pakkuja
 - `latency` / `fast` — madalaim p95 latentsus koos töökindlustrahviga
 - `sla-aware` / `sla` — eelistab kandidaate, mis vastavad p95 latentsusele, veamäärale ja valikulistele kuludele SLOs
@@ -624,7 +687,7 @@ Püsivad `strategy: "auto"` kombod võivad seada `config.routerStrategy` (või p
 
 ### Ruuteri strateegiad üksikasjalikult
 
-Automaatselt kombineeritud mootor paljastab 7 ühendatavat**RouterStrategy** teostused, mida saate `config.routerStrategy` (või pärand `config.auto.routerStrategy`) kaudu vahetada. Iga strateegia valib kandidaatide hulgast ühe pakkuja, kellele antakse `RoutingContext` (ülesande tüüp, tool/vision -vihjed, tunnusprognoos, valikuline SLA poliitika, valikuline viimane teadaolevalt hea pakkuja).
+Automaatselt kombineeritud mootor paljastab 7 ühendatavat**RouterStrategy** teostused, mida saate `config.routerStrategy` (või pärand `config.auto.routerStrategy`) kaudu vahetada. Iga strateegia valib kandidaatide hulgast ühe pakkuja, kellele antakse `RoutingContext` (ülesande tüüp, tool/vision-vihjed, tunnusprognoos, valikuline SLA poliitika, valikuline viimane teadaolevalt hea pakkuja).
 
 #### 1. `rules` (vaikimisi) — 16-teguriline kaalutud punktiarvestus
 
@@ -656,7 +719,7 @@ class RulesStrategyImpl implements RouterStrategy {
 
 #### 2. `cost` / `eco` — odavaim tervislik pakkuja
 
-Sorteerib kandidaatide kogumi `costPer1MTokens` (kasvavalt) järgi ja valib odavaima. Filtreerib esmalt välja `OPEN` kandidaadid.
+Sorteerib kandidaatide kogumi `costPer1MTokens` (kasvavalt) järgi ja valib odavaima. Filtreerib esmalt `OPEN` kandidaadid.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -677,7 +740,7 @@ class CostStrategyImpl implements RouterStrategy {
 
 ---
 
-#### 3. `latency` / `fast` — madalaim p95 latentsus koos usaldusväärsuse trahviga
+#### 3. `latency` / `fast` — madalaim p95 latentsus koos töökindlustrahviga
 
 Sorteerib `p95LatencyMs + (errorRate * 1000)` järgi. Veamäära trahv tagab, et ebausaldusväärsed pakkujad on madalamal kohal isegi siis, kui nende nominaalne latentsusaeg on madal.
 
@@ -753,6 +816,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Proovib** viimane teadaolev hea pakkuja** (kui see on määratud) esmalt, siis läheb tagasi `rules` strateegia juurde. Kasulik seansi kleepuvuse korral — sama pakkuja käsitleb vestluse järeltaotlusi.
 
+Kui hinnal on suurim kaal ( `cost-saver` pakk või kohandatud kaalud, mis teevad sama), hindab see selle pakkuja mudelid ja valib parima. Kiirus läheb arvesse ainult siis, kui igal neist mudelitest on mõõdetud latentsusaeg. Vestlus jääb oma praegusele mudelile, kui mõni teine selgelt ei võida. Mis tahes muude raskustega valib see basseinis esimese mudeli.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -768,6 +833,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -802,7 +878,7 @@ Iga ülaltoodud strateegia järjestab kandidaadid nende enda telemeetria järgi;
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` ja `OMNIROUTE_NADIR_BASE_URL` on kahe stringi env-varundid. `baseUrl` on vajalik ainult ise hostitava Nadiri jaoks (tagasi `/v1` on lubatud). Võtmeta kõned maanduvad Nadiri anonüümsele tasemele, mille kiirus on IP kohta piiratud. Võtmega ( [looge üks](https://app.getnadir.com/dashboard/api-keys) ) logitakse iga otsus teie Nadiri armatuurlauale ja seda loetakse Nadiri taotluseks: esimesed 50 kuus on tasuta, seejärel võetakse ettemakstud saldost iga taotluse kohta tasu ( [praegune hind](https://getnadir.com/pricing) ). Tühja saldo korral vastab Nadir HTTP 402, logirida kannab `balance_empty` põhjust ja kombineeritud marsruudid koos `rules`, kuni lisate. Täielik seadistamine ja kinnitamine: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` ja `OMNIROUTE_NADIR_BASE_URL` on kahe stringi env-varundid. `baseUrl` on vajalik ainult ise hostitava Nadiri jaoks (taluvus `/v1` on lubatud). Võtmeta kõned maanduvad Nadiri anonüümsele tasemele, mille kiirus on IP kohta piiratud. Võtmega ( [looge üks](https://app.getnadir.com/dashboard/api-keys) ) logitakse iga otsus teie Nadiri armatuurlauale ja seda loetakse Nadiri taotluseks: esimesed 50 kuus on tasuta, seejärel võetakse ettemakstud saldost iga taotluse kohta tasu ( [praegune hind](https://getnadir.com/pricing) ). Tühja saldo korral vastab Nadir HTTP 402, logirida kannab `balance_empty` põhjust ja kombineeritud marsruudid koos `rules`, kuni lisate. Täielik seadistamine ja kinnitamine: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 Kastist välja jääb: viimase kasutajateate tekst (esimesed 16 000 tähemärki), kandidaatmudeli ID-d ja `source: "omniroute"` kanali silt. Ei mingit süsteemiviipa, ajalugu, tööriistu ega päiseid.
 
@@ -820,9 +896,9 @@ Rikke käitumine on tõrkeotsus: ajalõpp (vaikimisi 2000 ms), non-2xx, kättesa
 
 | `decider`     | Kes vastab                                                                                                                     | Vajadused                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), vaikemudel `jev-latest`                                     | `typesafe` -ühendus või env-võti                   |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), vaikemudel `jev-latest`                                     | `typesafe`-ühendus või env-võti                    |
 | `http`        | teie ise otsustaja `baseUrl` juures: `wire: "systemone"` (`{baseUrl}/v1/systemone`) või `"openai-chat"` (vestluse lõpetamised) | `baseUrl` + `model`; võti valikuline               |
-| `combo-model` | üks teie teenusepakkuja mudelitest, mida kutsutakse protsessis nagu fusioonikohtunik                                           | `model` kui `provider/model` (mitte kombineeritud) |
+| `combo-model` | üks teie pakkuja mudelitest, mida kutsutakse protsessis nagu fusioonikohtunik                                                  | `model` kui `provider/model` (mitte kombineeritud) |
 
 ```json
 {
@@ -849,20 +925,20 @@ Väljad (kinnitatakse range skeemiga salvestamisel ja uuesti päringu ajal):
 - `model` — TypeSafe mudel, teie URL otsustusmudel või kombineeritud mudeli kutse `provider/model` (kuni 200 tähemärki).
 - `baseUrl` — ainult `http` : `http(s)` URL kuni 500 tähemärki, ilma mandaatide, päringu või fragmendita. Sellele OmniRoute (loopback + `PORT`) osutavast URL keeldutakse.
 - `wire` — ainult `http` : `systemone` (vaikimisi) või `openai-chat`.
-- `connectionId` — salvestatud ühendus, mille võtit kasutatakse (ainult helistava API klahvi lubatud ühenduste sees). Ilma selleta loeb `systemone` `typesafe` ühendust ja iga võrgu otsustaja langeb tagasi väärtusele `OMNIROUTE_DECISION_API_KEY`. `apiKey` -välja pole: võtit ei salvestata kunagi kombinatsiooni.
+- `connectionId` — salvestatud ühendus, mille võtit kasutatakse (ainult helistava API klahvi lubatud ühenduste sees). Ilma selleta loeb `systemone` `typesafe` ühendust ja iga võrgu otsustaja langeb tagasi väärtusele `OMNIROUTE_DECISION_API_KEY`. `apiKey`-välja pole: võtit ei salvestata kunagi kombinatsiooni.
 - `timeoutMs` — täisarv, 100–5000, vaikimisi 2000.
 - `minConfidence` — 0–1; madalama usaldusväärsusega vastus langeb tagasi `rules` (mitteusaldusväärsuse otsustaja loetakse 0-ks).
 - `descriptions` — kuni 50 kirjet (klahv kuni 300, tekst kuni 1000 tähemärki), mis on sisestatud mudeli ID või `provider/model` abil; määramata kirjed saavad genereeritud kuluasetuse kirjelduse.
 
 **Lipp.** `COMBO_DECISION_ROUTER_ENABLED` (vaikimisi `false`) väravad iga otsustaja. Kui see on välja lülitatud, ei loe `decision` kombo mandaati, ei helista ja suunab marsruuti `rules`; logi ütleb `fallback (disabled)`. Ainult salvestatud võti ei lülita seda kunagi sisse. Otsustusplokita kombinatsioone ei mõjuta see üldse.
 
-**Mis jääb kastist välja.** Ainult viimase kasutajateate tekst (kuni 8000 tähemärki; chat/Claude `messages` või Responses `input`) ja mudeli ID-de menüü koos nende kirjeldustega. Mitte kunagi ei küsi süsteem, vastused `instructions`, tööriistad, ajalugu, päised või konto andmed. Võrgukõned läbivad teenusepakkuja väljamineva valve ilma korduskatseteta, ümbersuunamisteta ja 64 KB vastusepiiranguta. `combo-model` -kutse on mittevoogedastus, tööriistavaba, `temperature: 0`, 256-märgise eelarvega; otsustuskutse raames alustatud otsus lükatakse tagasi.
+**Mis jääb kastist välja.** Ainult viimase kasutajateate tekst (kuni 8000 tähemärki; chat/Claude `messages` või Responses `input`) ja mudeli ID-de menüü koos nende kirjeldustega. Mitte kunagi ei küsi süsteem, vastused `instructions`, tööriistad, ajalugu, päised või konto andmed. Võrgukõned läbivad teenusepakkuja väljamineva valve ilma korduskatseteta, ümbersuunamisteta ja 64 KB vastusepiiranguta. `combo-model`-kutse on mittevoogedastus, tööriistavaba, `temperature: 0`, 256-märgise eelarvega; otsustuskutse raames alustatud otsus lükatakse tagasi.
 
-**Ebaõnnestunud käitumine** on tõrkevaba: iga rike lahendab `rules` otsuse ja põhjus on `decision(<decider>): fallback (<reason>)`, `<reason>` puhul `recursion` üks `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `low_confidence` või `single_option` `no_user_text` Pärast ajalõpu, HTTP -tõrget või võrgutõrget jäetakse lõpp-punkt 30 sekundiks vahele. Edukas valik loeb `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ükski URL, võti, viip või ülesvoolu keha ei jõua logini.
+**Ebaõnnestunud käitumine** on tõrkevaba: iga rike lahendab `rules` otsuse ja põhjus on `decision(<decider>): fallback (<reason>)`, `<reason>` puhul `recursion` üks `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `low_confidence` või `single_option` `no_user_text` Pärast ajalõpu, HTTP-tõrget või võrgutõrget jäetakse lõpp-punkt 30 sekundiks vahele. Edukas valik loeb `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ükski URL, võti, viip või ülesvoolu keha ei jõua logini.
 
 Komboehitaja näitab neid välju, kui ruuteri strateegia on `decision` koos genereeritud kirjeldustega kohahoidjatena ja** Testi otsus** nupp, mis kutsub `POST /api/combos/decision-preview` üks kord välja salvestamata sätetega (sama lipp).
 
-**Millal kasutada** : erineva raskusastmega liiklus, kus soovite, et astme valiks päringu alusel teie valitud klassifikaator, mitte konkreetselt Nadir.
+**Millal kasutada** : erineva raskusastmega liiklus, kus soovite, et astme valiks teie valitud klassifikaator, mitte konkreetselt Nadir.
 
 **Alias** : `decision` (ilma varjunimeta)
 
@@ -942,18 +1018,13 @@ SLA-teadlikud väljad:
 
 Rohkem kui 30 mudelit hinnati 6 ülesande tüübi (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`) järgi. Toetab metamustrid (nt. `*-coder` → kõrge programmeerimise skoor).
 
-## Auto variantide kokkuvõte
+## Automaatsete variantide kokkuvõte
 
-`AutoVariant` failis `autoPrefix.ts` deklareerib **7 väärtust** (`coding`, `fast`, `cheap`, `offline`,
-`smart`, `lkgp`, `chaos`). Koos palja `auto`-ga (mida `parseAutoPrefix()` käsitleb kujul
-`variant: undefined`) ning kahe tasapinnalise tasemeülekattega `auto/subscription` ja `auto/thrifty`
-(`FLAT_TIER_OVERLAY_IDS` failis `builtinCatalog.ts`) on kokku **10 tasapinnalist mudeli ID-d**:
+`AutoVariant` `autoPrefix.ts` s deklareerib** 7 väärtust** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together koos tühja `auto` (seda käsitleb `parseAutoPrefix()` kui `variant: undefined`) ja kahe tasapinnalise ülekattega `auto/subscription` ja `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` `builtinCatalog.ts`), on olemas** 10 lame mudel IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
-`auto/chaos`, `auto/subscription`, `auto/thrifty`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Lisaks neile lahendatakse ka kompositsioonid kujul `auto/<category>[:<tier>]`, mudeliperekonna ID-d (näiteks
-`auto/claude-opus`) ning failis `builtinCatalog.ts` olevad `auto/best-*` / `auto/pro-*` aliased.
+Peale nende lahendavad ka kompositsioonid `auto/<category>[:<tier>]` ja [`auto/<family>[:<tier>]`](#model-families-and-tiers) ning `builtinCatalog.ts` olevad `auto/best-*` / `auto/pro-*` varjunimed.
 
 ## Kuidas tasemed Auto-Comboga sobituvad
 

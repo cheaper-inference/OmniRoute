@@ -29,32 +29,36 @@ Saistīts: [Attālais režīms](./REMOTE-MODE.md) (kā `oma_live_…` tiek izvei
 
 ---
 
-## Darbības jomu matricas
+## Darbības jomas matricas
 
-API atslēgu pārvaldības darbības jomas un piekļuves pilnvaru darbības jomas ir atšķirīgas vārdnīcas.
-MCP rīka darbības jomas ir trešā vārdnīca, kas tiek pārbaudīta ar `scopeMatches`, nevis ar kādu no tālāk esošajās tabulās minētajām funkcijām. Salīdzinājumam:
-[Trīs darbības jomu nosaukumvietas](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API atslēgas pārvaldības tvērumi un piekļuves pilnvaru tvērumi ir dažādas vārdnīcas. MCP rīku tvērumi ir trešā vārdnīca, kas ir pārbaudīta ar `scopeMatches`, nevis ar kādu no tālāk esošajām tabulām esošajām funkcijām. Blakus: [trīs tvēruma nosaukumvietas](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Piekļuves pilnvaru darbības jomas (`oma_live_…`)
+### Piekļuves pilnvaras tvērumi (`oma_live_…`)
 
-| Darbības joma | Tipiskās darbības                                                            |
-| ------------- | ---------------------------------------------------------------------------- |
-| `read`        | Saraksta/statusa GET pieprasījumi, ko pilnvara drīkst redzēt                 |
-| `write`       | Mutācijas (izveidot/atjaunināt/dzēst) zem administratora līmeņa              |
-| `admin`       | Pilna attālā CLI / savienojuma pilnvara (šeit noklusējuma paroles sāknēšana) |
+| Darbības joma | Tipiskas operācijas                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `read`        | List/status GETs, ka marķieris ir atļauts redzēt                                          |
+| `write`       | Mutācijas (create/update/delete) zem admin                                                |
+| `admin`       | Pilna attālā CLI / savienojuma pilnvara (šeit paroles sāknēšanas noklusējuma iestatījumi) |
 
-Pilnvara ar `read` nevar izsaukt `write` maršrutu. Izpildlaika ziņojuma forma:
-`Piekļuves pilnvaras darbības joma '<have>' nav pietiekama; nepieciešama '<need>'`
+Marķieris ar `read` nevar izsaukt `write` maršrutu. Izpildlaika ziņojuma forma: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API atslēgu pārvaldības darbības jomas
+Šīm izmaiņām ir nepieciešams `admin` (`src/server/authz/accessScopes.ts` ir pilns saraksts):
 
-| Darbības joma | Nozīme                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| (nav)         | Tikai secinājums. Pārvaldības maršruti atgriež 403.                                         |
-| `manage`      | Pārvaldības API (tāda pati piekļuves kontrole kā `requireManagementAuth` API atslēgas zarā) |
-| `admin`       | Apstiprina arī `hasManageScope` (uzskatīts par pārvaldības spējīgu)                         |
+- nodrošinātāja savienojumi (`/api/providers`) un pielāgoti pakalpojumu sniedzēja mezgli (`/api/provider-nodes`);
+- API taustiņi (`/api/keys`);
+- CLI konfigurācija, kas ierakstīta servera resursdatorā (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` un `backups`);
+- jauna adrese starpniekserveram vai žurnāla eksporta galamērķim, kas saglabā savus saglabātos akreditācijas datus. Izmantojot `write`, vēlreiz nosūtiet akreditācijas datus tajā pašā pieprasījumā. Relejs vienmēr saglabā savu pilnvaru, tāpēc jaunai tā adresei ir nepieciešams `admin`.
 
-Iespējojiet `manage` atslēgai API atslēgu / API pārvaldnieka lietotāja saskarnē. Neizmantojiet tērzēšanas klienta atslēgu automatizācijai, ja vien jūs apzināti neesat piešķīris šo darbības jomu.
+### API atslēgas pārvaldības jomas
+
+| Darbības joma | Nozīme                                                                          |
+| ------------- | ------------------------------------------------------------------------------- |
+| (nav)         | Tikai secinājumi. Pārvaldības maršruti atgriežas 403.                           |
+| `manage`      | Pārvaldība API (tie paši vārti kā `requireManagementAuth` API atslēgas filiāle) |
+| `admin`       | Atbilst arī `hasManageScope` (tiek uzskatīts par spējīgu pārvaldīt)             |
+
+Iespējojiet `manage` uz atslēgas API Keys/ API Manager UI. Neizmantojiet atkārtoti tērzēšanas klienta atslēgu automatizācijai, ja vien neesat to apzināti piešķīris.
 
 ---
 

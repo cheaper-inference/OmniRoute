@@ -27,7 +27,7 @@ Ndị na-enye ndị a nwere ụzọ nnweta ugboro ugboro, enweghị isi, ma ọ 
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na ndị ọzọ                            | Katalọgụ edeziri ahazi na-eme atụmatụ ọdọ mmiri na-ekekọrịta 25K kwa ọnwa                                    | OAuth/account eruba; ToS nwere akara `avoid` na katalọgụ |
 | **Mgbasa ozi**    | Ihe nlereanya enweghị igodo dị ugbu a; Akwụsịla ma ọ bụ igodo achọrọ ụfọdụ ụdị mbụ | Enweghị igodo; enweghị okpu akara ebipụtara                                                                  | Enweghị nzere onye na-eweta maka ụdị enweghị igodo       |
 | **Cloudflare AI** | Ndị ọrụ AI katalọgụ                                                                | Ọdọ mmiri agbadoro atụmatụ ~ 23M tokens/month sitere na nkeji ojiji ebipụtara (katalọgụ nyochara 2026-11-23) | akaụntụ Cloudflare na nzere API                          |
-| **Gemini**        | Gemini Flash ezinụlọ                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                   | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo    |
+| **Gemini**        | ezinụlọ Gemini Flash                                                               | Oke ọnụego project/model mgbanwe; ọnweghị ego akara ngosi ọnwa ọ bụla etinyere na isi okwu                   | Google AI Studio API igodo; lelee oke ọrụ nke oru ngo    |
 | **Groq**          | Llama, GPT-OSS, na ụdị Qwen                                                        | Atụmatụ ọdọ mmiri agbadoro ~ 24M tokens/month (okpu 4 kwa ụdị, katalọgụ nyochara 2026-11-23)                 | API Groq emetụta oke ọnụego                              |
 
 ### Onyinye ndebanye aha na kredit akọwapụtara nke onye na-eweta ya
@@ -45,8 +45,8 @@ Ndị na-enye ndị a na-enye onyinye ndebanye aha ma ọ bụ kredit nkwado, da
 
 Ndị na-enye ndị a nwere** ọkwa efu** nwere oke oke:
 
-| Onye na-enye            | Oke efu                                                                                              | Ụdị                             | Kachasị mma maka |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- | ---------------- |
+| Onye na-enye            | Oke efu                                                                                              | Kachasị mma maka                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **GitHub Model**        | Atụmatụ ọdọ mmiri ekekọrịtara audited ~ 18M tokens/month                                             | Nlele ihe nlereanya sara mbara  |
 | **Ihu ịmakụ**           | Obere ọdọ mmiri na-emegharị kwa ọnwa                                                                 | Nlele na ụdị dị iche iche       |
 | **OpenRouter free ụdị** | ọdọ mmiri nwere oke arịrịọ nkekọrịta; Nhọrọ nke otu oge na-ebuli elu na-abawanye ohere ugboro ugboro | Katalọgụ ọdịda ọdịda sara mbara |

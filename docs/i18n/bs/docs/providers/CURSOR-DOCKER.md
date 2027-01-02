@@ -81,5 +81,6 @@ Uvozi samo sa pristupnim tokenom i dalje rade, ali će isteći bez refresh token
 
 ## Povezano
 
-- Zed Docker smjernice: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor referenca za prijavu (eksterna): https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker vođenje: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor referenca za prijavu (vanjska):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

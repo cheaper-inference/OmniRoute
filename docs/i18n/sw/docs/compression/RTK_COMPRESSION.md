@@ -156,7 +156,7 @@ Umbizo la kwanza ni `git diff` iliyounganishwa (`engines/rtk/renderers/gitDiff.t
 
 - Hutumika kwenye pato asili, kabla ya kichujio chochote, kukatwa au kukatwa. Muhtasari unaokubalika huenda moja kwa moja kwenye uhasibu wa tokeni na uhifadhi wa pato ghafi.
 - Umbizo linatoka kwa amri ya ganda iliyounganishwa (`git diff` / `git show`) wakati kuna moja, vinginevyo kutoka kwa saini tofauti kwenye mstari wa kwanza. Zana zisizo za ganda, maandishi ya msaidizi na vizuizi vya msimbo havielezwi hapa, isipokuwa moja: zana asilia `Grep` (ona "Tafuta inayolingana" hapa chini), iliyochaguliwa kwa jina la zana; katika chombo cha Majibu ni `local_shell_call_output` tu inayostahiki. Anthropic `tool_result` vitalu vilivyowekwa alama `is_error: true` au kubeba `cache_control` vinarudishwa bila kuguswa, kama hapo awali.
-- A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge) diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a hunk with no changed line), truncated sections or trailing text. The same applies when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a one-line budget here exactly as on the legacy path) or is not smaller in tokens.
+- A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge) diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a hunk with no changed line), truncated sections or trailing text. The same applies when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a one-line budget here; on the legacy path it cuts any output longer than one line but keeps the full head and tail) or is not smaller in tokens.
 - Dari ya uchanganuzi: ingizo zaidi ya KiB 512, mistari 8,192 au 16 KiB (UTF-8 byte) kwenye mstari mmoja huruka kichanganuzi na kutumia urithi RTK; sheria `rtk:structural:over-budget` imerekodiwa ili matukio yanaweza kupimwa.
 - Mradi au kichujio cha kimataifa kinacholingana na amri, kichujio chochote kilichowezeshwa kwa njia dhahiri, au kichujio kinacholingana kikizimwa kwa uwazi huhifadhi njia ya urithi. Orodha ya ruhusa `rtkConfig.renderers` inalinganishwa na jina la umbizo (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, jina la mkimbiaji la matokeo ya jaribio, na umbizo la uorodheshaji hapa chini).
 
@@ -430,6 +430,8 @@ preserveHead: config.intensity === "aggressive" ? 16 : 24,
 
 Wote wawili** kichwa** na** mkia** ya kila sehemu zimehifadhiwa; maudhui ya kati hudondoshwa wakati upunguzaji unapoingia. Mistari ya ukali na mistari inayolingana na `preserve.*Patterns` ya kichujio huwekwa nje ya vipande hivyo, na kialama `[rtk:truncated N lines]` kinahesabiwa upya baada ya kupita kwa char, kwa hivyo nambari katika maandishi kila wakati inalingana na kile kinachokosekana.
 
+Wakati `maxLinesPerResult` ni `1` au zaidi na bajeti iliyopimwa ni ndogo sana kwa kichwa na mkia kamili, kofia ya mwisho husinyaa zote mbili kwa uwiano hadi zitoshe, mstari wa alama umejumuishwa. Mistari ya ukali bado inakuja juu, kwa hivyo matokeo yenye nyingi yanaweza kuwa ndefu kuliko bajeti. Hatua hii ya mstari daima huacha mstari wa kwanza na wa mwisho, hivyo matokeo yake madogo ni mistari mitatu; kikomo cha tabia bado kinaweza kupunguzwa zaidi. `0` huweka kichwa na mkia kamili, na `headLines` / `tailLines` za kichujio hazipunguzwi kamwe.
+
 ### Kinachobaki dhidi ya Kinachopunguzwa
 
 | Maudhui                                  | ndogo            | kiwango          | mwenye fujo      |
@@ -502,7 +504,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Kuthibitisha Athari
 
-Tumia** Thibitisha Lango** (tazama hapa chini) ili kuthibitisha kuwa kichujio chako kiko salama kwa kiwango ulichochagua:
+Tumia** Thibitisha lango** (tazama hapa chini) ili kuthibitisha kuwa kichujio chako kiko salama kwa kiwango ulichochagua:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";

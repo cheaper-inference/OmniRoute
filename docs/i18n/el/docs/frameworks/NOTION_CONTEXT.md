@@ -34,38 +34,27 @@ MCP server. Μόλις ρυθμιστεί ένα integration token του Notion
 
 ## Ρύθμιση
 
-Δεν υπάρχει **καμία μεταβλητή περιβάλλοντος** για το token του Notion — αποθηκεύεται στον
-πίνακα `key_value` της SQLite (namespace `notion`, key `integration_token`) μέσω του
-`src/lib/db/notion.ts`. Ρυθμίστε το από την καρτέλα **Context Sources** του dashboard του
-Endpoint (`NotionSourceCard`, αδελφό στοιχείο του `ObsidianSourceCard`) ή μέσω του REST API
-ρυθμίσεων.
+Υπάρχει** καμία μεταβλητή περιβάλλοντος** για το διακριτικό Notion — στον πίνακα SQLite `key_value` (χώρος ονομάτων `notion`, κλειδί `integration_token`) μέσω `src/lib/db/notion.ts`. Ρυθμίστε το από το** Πηγές περιβάλλοντος** καρτέλα του πίνακα εργαλείων Endpoint (`ObsidianSourceCard`'s αδελφός `NotionSourceCard`) ή μέσω των ρυθμίσεων REST API.
 
 > [!NOTE]
-> Το token είναι ένα **Notion internal integration token**. Δημιουργήστε μια integration
-> στο <https://www.notion.com/my-integrations> και, στη συνέχεια, κοινοποιήστε στην
-> integration τις σελίδες/βάσεις δεδομένων στις οποίες θέλετε να έχει πρόσβαση το
-> OmniRoute (το μοντέλο δικαιωμάτων του Notion βασίζεται στην κοινοποίηση και δεν
-> εφαρμόζεται σε ολόκληρο τον χώρο εργασίας).
+> Το διακριτικό είναι α** διακριτικό εσωτερικής ολοκλήρωσης Notion** . Δημιουργήστε μια ενοποίηση στο <https://www.notion.com/my-integrations> και, στη συνέχεια, μοιραστείτε το pages/databases στο οποίο θέλετε να έχει πρόσβαση OmniRoute με αυτήν την ενοποίηση (το μοντέλο αδειών του Notion βασίζεται σε κοινή χρήση και όχι σε ολόκληρο τον χώρο εργασίας).
 
-### Ρύθμιση μέσω REST
+### Ρύθμιση παραμέτρων μέσω REST
 
 ```bash
-# Αποθήκευση + επικύρωση του integration token (το POST εκτελεί μια δοκιμαστική αναζήτηση για επικύρωση)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Έλεγχος της κατάστασης σύνδεσης
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Αποσύνδεση (διαγράφει το αποθηκευμένο token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Και οι τρεις μέθοδοι απαιτούν έλεγχο ταυτότητας στο dashboard (`isAuthenticated`). Στο
-`POST`, το OmniRoute αποθηκεύει το token και εκτελεί αμέσως μια δοκιμαστική αναζήτηση με
-1 αποτέλεσμα· αν το Notion επιστρέψει αντικείμενο σφάλματος, το token διαγράφεται και η
-κλήση αποτυγχάνει με `400`.
+Και οι τρεις μέθοδοι απαιτούν έλεγχο ταυτότητας πίνακα εργαλείων (`isAuthenticated`). Στο `POST`, OmniRoute εκτελεί πρώτα μια δοκιμαστική αναζήτηση 1 αποτελέσματος με το νέο διακριτικό. Εάν Notion αρνηθεί ή δεν είναι δυνατή η επικοινωνία, η κλήση αποτυγχάνει με `400` και το διακριτικό που έχει ήδη αποθηκευτεί παραμένει στη θέση του. Στη συνέχεια, ένα έγκυρο διακριτικό αντικαθιστά το αποθηκευμένο. εάν δεν μπορεί να αποθηκευτεί, η κλήση αποτυγχάνει με `500`.
 
 ## εργαλεία MCP (6)
 

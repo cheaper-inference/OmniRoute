@@ -14,32 +14,22 @@ Các lệnh OmniRoute CLI xác thực với API quản lý cục bộ bằng tok
 gọi các endpoint quản lý mà không yêu cầu người dùng cung cấp JWT hoặc
 mật khẩu trong mỗi lần gọi.
 
-## Cách hoạt động
+## Nó hoạt động như thế nào
 
-1. `getMachineTokenSync()` đọc ID phần cứng của máy thông qua `node-machine-id`
-   (chuyển sang chuỗi rỗng nếu thất bại, qua đó vô hiệu hóa xác thực CLI).
-2. Hàm này tính toán `HMAC-SHA256(machine_id, salt)` và trả về toàn bộ chuỗi băm
-   hex dài 64 ký tự — một token xác định, không thể đảo ngược và được gắn với máy này.
-3. CLI chỉ gửi token dưới dạng `x-omniroute-cli-token` khi đích đã phân giải
-   là một URL loopback rõ ràng (`localhost`, `127.0.0.0/8` hoặc
-   IPv6 loopback). Các yêu cầu mang token sử dụng `redirect: error`, do đó một
-   chuyển hướng cục bộ không thể chuyển tiếp token đến origin khác. Các ngữ cảnh
-   từ xa sử dụng token truy cập có phạm vi thay thế. Nếu không thể tạo token, CLI
-   sẽ bỏ qua header và `omniroute doctor` báo cáo lỗi thay vì coi token rỗng
-   là hợp lệ.
-4. Máy chủ (`src/server/authz/policies/management.ts`) tính toán lại
-   token dự kiến bằng cùng salt và so sánh thông qua `timingSafeEqual` để
-   ngăn việc trích xuất dựa trên thời gian.
+1. `getMachineTokenSync()` đọc ID của máy phần cứng thông qua `node-machine-id` (trở lại chuỗi trống khi bị lỗi, vô hiệu hóa xác thực CLI ).
+2. Nó tính toán `HMAC-SHA256(machine_id, salt)` và trả về bản tóm tắt hex 64 ký tự — đầy đủ, một mã thông báo xác định, không thể đảo ngược được gắn với máy này.
+3. CLI chỉ gửi mã thông báo dưới dạng `x-omniroute-cli-token` đến máy chủ của máy này: URL loopback (`localhost`, `127.0.0.0/8` hoặc loopback IPv6) trên một cổng của máy chủ đó. Đó là các cổng trong `PORT` (20128 khi nó chưa được đặt), `DASHBOARD_PORT` và `API_PORT` và các cổng mà máy chủ đang chạy đã ghi trong `<DATA_DIR>/server/.ports/`. Một chương trình khác có thể trả lời trên bất kỳ cổng nào khác, vì vậy hãy sử dụng khóa API hoặc ngữ cảnh ở đó. Mã thông báo mà bạn đặt trong `OMNIROUTE_CLI_TOKEN` sẽ chuyển đến bất kỳ URL loopback nào. Các yêu cầu mang mã thông báo sử dụng `redirect: error`, do đó chuyển hướng cục bộ không thể chuyển tiếp nó sang nguồn khác. Thay vào đó, bối cảnh từ xa sử dụng mã thông báo truy cập có phạm vi. Nếu đạo hàm không khả dụng, CLI sẽ bỏ qua tiêu đề và `omniroute doctor` báo cáo lỗi thay vì coi mã thông báo trống là hợp lệ.
+4. Máy chủ (`src/server/authz/policies/management.ts`) tính toán lại mã thông báo dự kiến có cùng muối và so sánh thông qua `timingSafeEqual` để ngăn chặn việc trích xuất dựa trên thời gian.
 
-## Các thuộc tính bảo mật
+## Thuộc tính bảo mật
 
-| Thuộc tính                       | Chi tiết                                                                                                                                                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chỉ loopback**                 | Chỉ được chấp nhận khi dấu xác nhận tính cục bộ của peer đáng tin cậy từ máy chủ (được suy ra từ địa chỉ TCP peer thực tế) cho biết đó là loopback. Header `Host` do máy khách kiểm soát không bao giờ được tin cậy để xác định tính cục bộ. |
-| **So sánh thời gian không đổi**  | `crypto.timingSafeEqual` ngăn chặn các cuộc tấn công định thời.                                                                                                                                                                              |
-| **Không thể đảo ngược**          | Không thể khôi phục machine-id từ đầu ra HMAC.                                                                                                                                                                                               |
-| **Không bỏ qua bảo vệ `always`** | `isAlwaysProtectedPath()` được đánh giá trước bước kiểm tra token CLI. `/api/shutdown` và `/api/settings/database` luôn yêu cầu JWT.                                                                                                         |
-| **Không thể xuất**               | Token không bao giờ được ghi xuống đĩa hoặc ghi vào nhật ký.                                                                                                                                                                                 |
+| Tài sản                                      | Chi tiết                                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chỉ vòng lặp lại**                         | Chỉ được chấp nhận khi dấu địa phương ngang hàng đáng tin cậy của máy chủ (bắt nguồn từ địa chỉ ngang hàng TCP thực) cho biết vòng lặp. Tiêu đề `Host` do khách hàng kiểm soát không bao giờ được tin cậy đối với địa phương. |
+| **So sánh thời gian không đổi**              | `crypto.timingSafeEqual` ngăn chặn các cuộc tấn công thời gian.                                                                                                                                                               |
+| **Không thể đảo ngược**                      | đầu ra HMAC không thể khôi phục id máy.                                                                                                                                                                                       |
+| **Trên các tuyến đường `always` -protected** | Được chấp nhận, như trên các tuyến quản lý khác: mã thông báo được kiểm tra trước `isAlwaysProtectedPath()`, mã này chỉ giữ các tuyến này bị khóa khi đăng nhập bị tắt.                                                       |
+| **Không thể xuất khẩu**                      | Mã thông báo không bao giờ được ghi vào đĩa hoặc được ghi lại.                                                                                                                                                                |
 
 ## Salt mặc định (ngẫu nhiên theo từng lần cài đặt)
 
@@ -80,16 +70,18 @@ cơ chế token CLI; khi đó, mọi lượt truy cập đều yêu cầu khóa 
 có nhiều người dùng, bạn nên thực hiện điều này vì `machine-id` là riêng cho từng thiết bị (không phải từng người dùng) và một
 người dùng khác trên cùng máy có thể tính được cùng một token.
 
-## Tệp
+## Tập tin
 
-| Tệp                                       | Mục đích                                      |
+| Tài liệu                                  | Mục đích                                      |
 | ----------------------------------------- | --------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Dẫn xuất token (`getMachineTokenSync`)        |
-| `bin/cli/utils/cliToken.mjs`              | Bản sao phía CLI của cùng quy trình dẫn xuất  |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt ngẫu nhiên được lưu cho từng bản cài đặt |
-| `src/server/authz/headers.ts`             | Hằng số `CLI_TOKEN_HEADER`                    |
+| `src/lib/machineToken.ts`                 | Dẫn xuất mã thông báo (`getMachineTokenSync`) |
+| `bin/cli/utils/cliToken.mjs`              | Gương bên CLI có cùng nguồn gốc               |
+| `<DATA_DIR>/cli-token-salt.json`          | Muối ngẫu nhiên liên tục cho mỗi lần cài đặt  |
+| `<DATA_DIR>/server/.ports/`               | Pid và cổng của các máy chủ đang chạy         |
+| `src/lib/runtime/serverPortsFile.ts`      | Ghi các tập tin trong `server/.ports/`        |
+| `src/server/authz/headers.ts`             | hằng số `CLI_TOKEN_HEADER`                    |
 | `src/server/authz/policies/management.ts` | Xác minh phía máy chủ                         |
-| `src/server/authz/routeGuard.ts`          | Kiểm tra máy chủ loopback (`isLoopbackHost`)  |
+| `src/server/authz/routeGuard.ts`          | Kiểm tra máy chủ vòng lặp (`isLoopbackHost`)  |
 
 ## Xem thêm
 

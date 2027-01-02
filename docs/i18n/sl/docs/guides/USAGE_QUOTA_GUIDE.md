@@ -172,7 +172,7 @@ Za katero koli časovno obdobje analitični sloj izračuna:
 | Widget                            | Opis                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | **Kartice s povzetkom**           | Skupno število zahtevkov, skupni stroški, skupno število žetonov, stopnja uspešnosti |
-| **Dnevni grafikon trendov**       | Strošek + žetonov na dan, razvrščen po modelu                                        |
+| **Dnevni grafikon trendov**       | Cena žetonov + na dan, razvrščenih po modelu                                         |
 | **Toplotni zemljevid dejavnosti** | Mreža ur dneva × dan v tednu, barvno število zahtev =                                |
 | **Razčlenitev modela**            | Tortni diagram stroškov po modelu                                                    |
 | **Razčlenitev ponudnika**         | Palični grafikon zahtev po ponudniku                                                 |
@@ -260,7 +260,7 @@ Stanje načrta žetonov SenseNova razkrije samo konzola SenseNova, ki zavrne skl
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Hranjenje zgodovine uporabe je konfigurirano prek nastavitev zbirke podatkov v U
 
 Privzeto se zgodovina uporabe hrani za** 90 dni** .
 
-Posnetki kvote ponudnika se pregledujejo ločeno z vgrajeno omejitvijo 90 dni. Nadomesti jo shranjena vrednost:** Posnetki kvote (dnevi)** v nastavitvah zbirke podatkov sprejema od 1 do 365, `retention.quotaSnapshots` v API pa od 1 do 3650. Vsako shranjevanje na tej strani nadzorne plošče prav tako shrani vrednost, prikazano v polju.
+Posnetki kvote ponudnika se pregledujejo ločeno z vgrajeno omejitvijo 90 dni. Nadomesti jo shranjena vrednost:** Posnetki kvote (dnevi)** v nastavitvah zbirke podatkov sprejema od 1 do 365, `retention.quotaSnapshots` v API pa sprejema od 1 do 3650. Shranjevanje nastavitev zbirke podatkov na nadzorni plošči shrani tudi vrednost, prikazano v tem polju.
 
 ### Čiščenje
 

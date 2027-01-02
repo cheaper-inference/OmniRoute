@@ -6,11 +6,13 @@
 
 > **TL;DR** — tri komande, jedna lokalna krajnja tačka, nula mjesečnih naknada. Nema SaaS naplate, nema izolacije više zakupaca, nema hostovanog skoka za promptnu obradu. Vaši upiti idu direktno do provajdera kojeg odaberete.
 
+<!-- -->
+
 > **Napomena o verziji:** ovaj tok se primjenjuje od** v3.8.51** on. Dvije datoteke koje koristi (`docker-compose.selfhost.yml` i `.env.selfhost.example`) nisu u v3.8.50 ili bilo kojoj ranijoj oznaci. Na v3.8.50, umjesto toga koristite [`docker run` tok jednog kontejnera u Docker vodiču](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,25 +43,25 @@ OmniRoute isporučuje sofisticirani `docker-compose.yml` sa profilima (`base`, `
 - ~ 2 GB RAM besplatno (pogledajte [Određivanje veličine](#sizing-the-container) ).
 - Ključ API dobavljača bilo kojeg podržanog provajdera (OpenAI, Anthropic, Google ili jedan od [79 provajdera sa besplatnim pristupom](./FREE-TIERS-GUIDE.md) ).
 
-Nema lanca alata za izgradnju, nema čvora, nije potreban git klon: preuzimate dva fajla (sastavi fajl i env šablon, korak 1) i slika se povlači.
+Nema lanca alata za pravljenje, nema Node, nije potreban git clone : preuzimate dva fajla (sastavi fajl i env šablon, korak 1) i slika se povlači.
 
 ---
 
 ## Korak 1 — Konfiguracija (1 min)
 
-Download the two self-host files into an empty directory, pinned to the release tag, and create your `.env` from the template:
+Preuzmite dva self-host fajla u prazan direktorij i kreirajte svoj `.env` iz predloška. `main` grana sadrži najnovije izdanje:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Radiš od git klona v3.8.51 ili novijeg? Obje datoteke su u repo root-u; samo pokrenite `cp`.)
+(Radiš sa git clone v3.8.51 ili novijim? Oba fajla su u korenu repo-a; samo pokrenite `cp`.)
 
-Čita se datoteka za sastavljanje**`./.env` pored `docker-compose.selfhost.yml`** (`env_file: .env`). Ima** ne** read `~/.omniroute/.env`: that file belongs to the npm CLI install (`omniroute` command, see [Local binary build](#local-binary-build-optional) ) and has no effect on the Docker flow.
+Čita se datoteka za sastavljanje**`./.env` pored `docker-compose.selfhost.yml`** (`env_file: .env`). Ima** ne** read `~/.omniroute/.env`: ta datoteka pripada npm CLI instalaciji (`omniroute` naredba, pogledajte [Lokalna binarna izgradnja](#local-binary-build-optional) ) i nema utjecaja na Docker tok.
 
 Uredi tačno** dva** linije u `.env`:
 
@@ -68,13 +70,13 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` makes `/v1` requests require an API key (a logged-in dashboard session also works), and the dashboard require login once a password exists. On first visit you create the login password in the dashboard's onboarding wizard; skipping that step turns dashboard login off, even with `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš pretraživač ne izgleda lokalno za kontejner, tako da nakon što pošaljete lozinku, čarobnjak traži jednokratni bootstrap token, koji kontejner ispisuje u svoj dnevnik u tom trenutku:
+`REQUIRE_API_KEY=true` čini da `/v1` zahtjevi zahtijevaju API ključ (prijavljena sesija kontrolne ploče također funkcionira), a kontrolna ploča zahtijeva prijavu kada postoji lozinka. Prilikom prve posjete kreirate lozinku za prijavu u čarobnjaku za onboarding na kontrolnoj tabli; preskakanje tog koraka isključuje prijavu na kontrolnu tablu, čak i sa `REQUIRE_API_KEY=true`. Docker port-forwarding čini da vaš pretraživač ne izgleda lokalno za kontejner, tako da nakon što pošaljete lozinku, čarobnjak traži jednokratni bootstrap token, koji kontejner ispisuje u svoj dnevnik u tom trenutku:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
 ```
 
-The other variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) already have sane defaults. Leave them unless you know you need to change them.
+Ostale varijable (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) već imaju normalne zadane postavke. Ostavite ih osim ako ne znate da ih trebate promijeniti.
 
 ---
 
@@ -84,7 +86,7 @@ The other variables (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_ME
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiran) i `redis:8.8.5-alpine`, pokreće oba i čeka da Redis bude zdrav prije nego što se aplikacija pokrene.
+Povlači `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB komprimiran) i `redis:8.8.6-alpine`, pokreće oba i čeka da Redis bude zdrav prije nego što se aplikacija pokrene.
 
 ### Korak 3 — Verify (30 s)
 
@@ -151,7 +153,7 @@ Memorija je V8 tavan; izvorni baferi (SQLite, ONNX, better-sqlite3) nalaze se iz
 Više volite binarnu verziju u odnosu na Docker? npm paket je isti kod:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,30 +174,54 @@ npm run build && npm start
 
 **Nemoj** flip `APP_BIND_HOST=0.0.0.0` dok `REQUIRE_API_KEY=false`. To objavljuje otvoreni `/v1` proxy na svakom LAN/WAN sučelju — svako na mreži može snimiti kvote vašeg provajdera. Redosled je fiksan:
 
-1. Postavite `REQUIRE_API_KEY=true` u `.env`.
+1. Postavite `REQUIRE_API_KEY=true` u `.env`, a zatim ponovo pokrenite OmniRoute: on čita tu datoteku samo kada se pokrene. Sa Docker Compose, pokrenite `docker compose -f docker-compose.selfhost.yml up -d` ponovo, jer `docker restart` zadržava staru vrijednost.
 2. Kreirajte lozinku za prijavu u čarobnjaku za onboarding (pogledajte gore) i prijavite se.
 3. _Tek tada_ postavite `APP_BIND_HOST=0.0.0.0` (ili stavite obrnuti proxy koji provodi autentifikaciju ispred i zadržite povratnu petlju).
 
-Za TLS / a domenu, pokrenite Caddy ili Traefik ispred i ostavite `APP_BIND_HOST` na `127.0.0.1`. Pogledajte odjeljke [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) i [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) za konfiguracije obrnutog proxyja za kopiranje i lijepljenje.
+Za TLS /a domenu, pokrenite Caddy ili Traefik ispred i ostavite `APP_BIND_HOST` na `127.0.0.1`. Pogledajte odjeljke [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) i [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) za konfiguracije obrnutog proxyja za kopiranje i lijepljenje.
 
 ---
 
-## Podaci, sigurnosne kopije i resetovanja
+## Podaci, rezervne kopije i resetovanja
 
 - **Data dir** : `./data` (vezivanje montirano na `/app/data`). Ovdje žive svi SQLite DBs, migracije, revizorski trag i šifrirani ključevi dobavljača.
-- **Sigurnosne kopije** : SQLite auto-backup je uključen prema zadanim postavkama (`DISABLE_SQLITE_AUTO_BACKUP` nije postavljen, → je omogućen). Za ručni snimak:
+- **Sigurnosne kopije** : SQLite auto-backup je uključen prema zadanim postavkama (`DISABLE_SQLITE_AUTO_BACKUP` nije postavljen, → je omogućen). Za ručnu sigurnosnu kopiju, otvorite** Postavke** →** Generale** →** Skladištenje** na kontrolnoj tabli i kliknite** Napravite sigurnosnu kopiju odmah** .** Pogledajte sigurnosne kopije** na istoj kartici vraća jedan, i** Izvezi bazu podataka** preuzima kopiju za čuvanje na drugoj mašini.** Uvoz baze podataka** učitava tu kopiju nazad.
+
+  Sama kopija ne vraća vjerodajnice vašeg provajdera. Oni su šifrirani, a ključ je u `./data/server.env`, koji OmniRoute kreira pri prvom pokretanju. Čuvajte taj fajl sa kopijom, na privatnom mestu, jer otključava akreditive. Ako postavite `STORAGE_ENCRYPTION_KEY` u `.env`, zadržite tu vrijednost umjesto toga.
+
+  Ako pokrenete Compose iz klona spremišta, dvije skripte sigurnosno kopiraju i vraćaju se sa hosta. Zaustavite OmniRoute prije nego što pokrenete bilo koji od njih:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Vraćanje pomoću `./bin/restore-data.sh`.
-- **Poništite lozinku na kontrolnoj tabli** :
+
+  Da napravite sigurnosnu kopiju:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Za vraćanje:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Zatim ponovo pokrenite OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ako vam je trebao `sudo` za skripte, pokrenite `sudo chown -R 1000:1000 ./data` prije nego što ga pokrenete (pogledajte `EACCES` unos u [Uobičajenim problemima](#common-issues) ).
+
+- **Poništite lozinku na kontrolnoj tabli** (v3.8.57 ili novija):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Resetirajte pravila** (routing/failover/quota na tvorničke postavke):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Nekoliko sekundi kasnije možete se prijaviti s novom lozinkom. Za starije slike, npm i desktop aplikaciju pogledajte [Zaboravljena lozinka za kontrolnu ploču](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Za TLS / a domenu, pokrenite Caddy ili Traefik ispred i ostavite `APP_BIND_HOST`
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Datoteke self-host-a nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ); isporučuju se od v3.8.51 pa nadalje, tako da URLs prikačen na tag ne postoji za v3.8.50 ili ranije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+Datoteke self-host-a nisu u vašem trenutnom direktoriju. Prvo ih preuzmite (pogledajte [1. korak](#step-1--configure-1-min) ). Oni su za v3.8.51 i novije. Na v3.8.50 koristite [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -216,7 +242,7 @@ Taj fajl čita samo npm CLI install. Docker tok čita `.env` pored `docker-compo
 <details>
 <summary><code>docker compose up</code> pokreće samo Redis</summary>
 
-Vi vodite** puna** `docker-compose.yml`, čije su usluge aplikacije ograničene na profil. Za putanju s jednom komandom koristite datoteku self-host:
+Vi vodite** puna** `docker-compose.yml`, čije su usluge aplikacije ograničene na profil. Za putanju sa jednom komandom koristite datoteku self-host:
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
@@ -250,7 +276,7 @@ Dva načina da to popravite, bez promjene dokumentiranih zadanih postavki:
 - **`chown` host dir** korisniku kontejnera tako da je vezanje moguće pisati. Slika se pokreće kao `node` korisnik (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Uključite se u imenovani volumen kojim upravlja Docker** umjesto povezivanja: u `docker-compose.selfhost.yml`, komentirajte `- ./data:/app/data` liniju i dekomentirajte `- omniroute-data:/app/data` alternativu odmah ispod nje, plus `omniroute-data:` unos ispod `volumes:` najvišeg nivoa. Imajte na umu da ovo mijenja mjesto gdje vaši podaci žive:
   - počinje novi imenovani volumen** prazan** — na postojećoj instalaciji, prvo kopirajte `./data` u nju ili će se OmniRoute pokrenuti kao nova instanca;
-  - `bin/snapshot-data.sh` i `bin/restore-data.sh` read/write `./data` direktno na hostu, tako da neće vidjeti sadržaj imenovanog volumena osim ako ga zasebno napravite sigurnosnu kopiju, na primjer:
+  - `bin/snapshot-data.sh` i `bin/restore-data.sh` rade na direktoriju hosta, tako da ne vide imenovani volumen. Napravite rezervnu kopiju zasebno, na primjer:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ Dva načina da to popravite, bez promjene dokumentiranih zadanih postavki:
 <summary>Dobavljači web-kolačića (Gemini Web, Claude Turnstile) ne uspijevaju
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base` slika se isporučuje bez Chromium-a. Samo-host compose koristi objavljenu `base` sliku. Za pružatelje web-kolačića, prebacite se na potpuno sastavljanje sa `web` profilom (koji objedinjuje Playwright/Chromium):
+`base` slika se isporučuje bez Chromium-a. Samo-host compose koristi objavljenu `base` sliku. Za pružatelje web kolačića, prebacite se na potpunu sastavljanje pomoću `web` profila (koji objedinjuje Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -302,10 +328,10 @@ Prije nego što otkrijete izvan petlje:
 - [ ] `APP_BIND_HOST` lijevo na `127.0.0.1` _osim_ iza proxyja za provođenje autentifikacije
 - [ ] TLS završava Caddy/Traefik/Cloudflare ispred (nikada običan HTTP na WAN)
 - [ ] Redis nije objavljena na hostu (samo-host compose to već provodi)
-- [ ] `./data` volumen redovno pravi rezervnu kopiju (`bin/snapshot-data.sh`)
+- [ ] `./data` redovno pravi sigurnosnu kopiju, sa svojim ključem za šifriranje (pogledajte [Podaci, sigurnosne kopije i resetovanja](#data-backups-and-resets) )
 - [ ] Ključevi provajdera se rotiraju prema vlastitoj politici provajdera
 
-Za punu dimenziju revizije lanca nabavke / slike / ovisnosti, pogledajte [SECURITY.md](../../SECURITY.md) i [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
+Za punu dimenziju revizije lanca nabave / slike / ovisnosti, pogledajte [SECURITY.md](../../SECURITY.md) i [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
 
 ---
 
@@ -313,6 +339,6 @@ Za punu dimenziju revizije lanca nabavke / slike / ovisnosti, pogledajte [SECURI
 
 - [Docker Vodič](../guides/DOCKER_GUIDE.md) — profili, Caddy HTTPS, tuneli, oznake slika
 - [Brzi početak](./QUICK-START.md) — 3-minutni put za korisnike koji prvi put koriste
-- [Vodič za besplatne nivoe](./FREE-TIERS-GUIDE.md) — 79 provajdera sa besplatnim pristupom
+- [Besplatni vodič za nivoe](./FREE-TIERS-GUIDE.md) — 79 provajdera sa besplatnim pristupom
 - [Vodič za provajdere](./PROVIDERS-GUIDE.md) — povezivanje i konfigurisanje provajdera
 - [Rješavanje problema](../guides/TROUBLESHOOTING.md) — dublje rješavanje problema

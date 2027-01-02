@@ -12,18 +12,18 @@ OmniRoute ietver pilnvērtīgu starpniekserveru pārvaldības sistēmu, kas ļau
 
 ## Satura rādītājs
 
-- [Kāpēc izmantot starpniekserverus?](#kāpēc-izmantot-starpniekserverus)
-- [Arhitektūras pārskats](#arhitektūras-pārskats)
-- [4 līmeņu starpniekserveru sistēma](#4-līmeņu-starpniekserveru-sistēma)
-- [Starpniekserveru reģistrs (CRUD)](#starpniekserveru-reģistrs-crud)
-- [1proxy bezmaksas tirgus](#1proxy-bezmaksas-starpniekserveru-tirgus)
-- [Starpniekserveru rotācija](#starpniekserveru-rotācija)
-- [Aizsardzība pret noteikšanu un maskēšana](#aizsardzība-pret-noteikšanu--maskēšana)
-- [Augšupstraumes starpniekserveru režīmi](#augšupstraumes-starpniekserveru-režīmi)
-- [Vadības paneļa saskarne](#vadības-paneļa-saskarne)
-- [API atsauce](#api-atsauce)
-- [Vides mainīgie](#vides-mainīgie)
-- [Problēmu novēršana](#problēmu-novēršana)
+- [Kāpēc izmantot starpniekserveri?](#why-use-proxies)
+- [Arhitektūras pārskats](#architecture-overview)
+- [4 līmeņu starpniekservera sistēma](#4-level-proxy-system)
+- [Starpniekservera reģistrs (CRUD)](#proxy-registry-crud)
+- [1 starpniekserveris bezmaksas tirgus](#1proxy-free-proxy-marketplace)
+- [Starpniekservera rotācija](#rotation-strategies)
+- [Pretnoteikšana un slepenība](#anti-detection--stealth)
+- [Augšupējie starpniekservera režīmi](#upstream-proxy-modes)
+- [Informācijas panelis UI](#dashboard-ui)
+- [API atsauce](#api-reference)
+- [Vides mainīgie](#environment-variables)
+- [Problēmu novēršana](#troubleshooting)
 
 ---
 

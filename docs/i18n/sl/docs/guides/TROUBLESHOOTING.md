@@ -14,22 +14,23 @@ Pogoste težave in rešitve za OmniRoute.
 
 ## Hitra referenca
 
-**Šele začenjate uporabljati OmniRoute?** Začnite tukaj — s tem boste rešili 90 % težav:
+**Ste novi v OmniRoute?** Začnite tukaj — ti rešijo 90 % težav:
 
-| Prikaže se mi                    | Kaj to pomeni                                | Kaj storiti                                                                                        |
-| -------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| "Povezave ni mogoče vzpostaviti" | OmniRoute se ne izvaja                       | Zaženite `omniroute` ali `docker restart omniroute`                                                |
-| "Neveljaven ključ API"           | Vaš ključ je napačen ali je potekel          | Znova kopirajte ključ s spletnega mesta ponudnika                                                  |
-| "Omejitev hitrosti je presežena" | Pošiljate preveč zahtev                      | Počakajte 1 minuto ali uporabite `model: "auto"` za samodejni preklop                              |
-| "Kvota je presežena"             | Porabili ste brezplačno/plačljivo kvoto      | Povežite več ponudnikov ali uporabite brezplačne ponudnike (Kiro, Pollinations)                    |
-| "Počasni odzivi"                 | Ponudnik je zaseden ali zelo oddaljen        | Uporabite `model: "auto/fast"` ali povežite hitrejšega ponudnika (Groq, Cerebras)                  |
-| "Uporabljen je napačen ponudnik" | `auto` je izbral drugega ponudnika           | To je običajno! `auto` izbere najboljšega. Določenega ponudnika vsilite z `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"                | Ponudnik ne deluje                           | Počakajte in poskusite znova ali uporabite `model: "auto"` za preklop med ponudniki                |
-| "401 Unauthorized"               | Vaše poverilnice so napačne                  | Preverite ključ API ali se znova overite z OAuth                                                   |
-| "omniroute is not recognized"    | V Windows PATH manjkajo globalni moduli node | Dodajte globalno predpono npm v Windows PATH. Poiščite jo z `npm config get prefix`.               |
-| "429 Too Many Requests"          | Dosežena je omejitev hitrosti                | Počakajte 1 minuto ali povežite več ponudnikov                                                     |
+| Vidim to                             | Kaj to pomeni                         | Kaj narediti                                                                                         |
+| ------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| "Povezave ni mogoče vzpostaviti"     | OmniRoute ne teče                     | Zaženite `omniroute` ali `docker restart omniroute`                                                  |
+| "Neveljaven ključ API "              | Vaš ključ je napačen ali je potekel   | Ponovno kopirajte ključ s spletne strani ponudnika                                                   |
+| "Omejitev hitrosti presežena"        | Pošiljate preveč zahtev               | Počakajte 1 minuto ali uporabite `model: "auto"` za samodejno zamenjavo                              |
+| "Kvota presežena"                    | Porabili ste svojo kvoto free/paid    | Povežite več ponudnikov ali uporabite brezplačne ponudnike (Kiro, Pollinations)                      |
+| "Počasni odzivi"                     | Ponudnik je zaseden ali daleč         | Uporabite `model: "auto/fast"` ali povežite hitrejšega ponudnika (Groq, Cerebras)                    |
+| "Uporabljen napačen ponudnik"        | `auto` je izbral drugega ponudnika    | To je normalno! `auto` izbere najboljšega. Prisilite določenega ponudnika z `model: "openai/gpt-4o"` |
+| "502 Slab prehod"                    | Ponudnik ne deluje                    | Počakajte in poskusite znova ali uporabite `model: "auto"` za zamenjavo ponudnika                    |
+| "401 nepooblaščeno"                  | Vaše poverilnice so napačne           | Preverite svoj ključ API ali ponovno preverite pristnost z OAuth                                     |
+| "omniroute ni prepoznan"             | Windows PATH manjka globalna mapa npm | Dodajte to mapo v PATH. Oglejte si [korake](#windows-omniroute-is-not-recognized).                   |
+| Pozabil sem geslo za nadzorno ploščo | Gesla ni mogoče prebrati nazaj        | Na terminalu nastavite novega. Oglejte si [korake](#forgot-the-dashboard-password).                  |
+| "429 Preveč zahtev"                  | Stopnja omejena                       | Počakajte 1 minuto ali povežite več ponudnikov                                                       |
 
-**Težava še vedno ni odpravljena?** Spodaj si oglejte [podrobno odpravljanje težav](#podrobno-odpravljanje-težav) ali vprašajte na [Discordu](https://discord.gg/U47eFqAXCn).
+**Ste še vedno obtičali?** Oglejte si [podrobno odpravljanje težav](#detailed-troubleshooting) spodaj ali vprašajte na [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Zavrnitev je HTTP `413` z `error.code` nastavljenim na `PAYLOAD_TOO_LARGE` in `e
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Opozorila pri npm install (ERESOLVE / enakovredne odvisnosti / opuščeno)
+## Opozorila npm install (ERESOLVE / peer / zastarelo)
 
-Ko zaženete `npm install -g omniroute`, boste morda videli množico opozoril, kot so `npm warn ERESOLVE`, obvestila o enakovrednih odvisnostih in sporočila `deprecated`. **Ta so pričakovana in neškodljiva.** Namestitev je bila uspešna, če je v izpisu prikazano `added <N> packages`.
+Ko namestite OmniRoute z npm, boste morda videli zid opozoril, kot je `npm warn ERESOLVE`, obvestila o odvisnosti od vrstnikov in sporočila `deprecated`.** Te so pričakovane in neškodljive.** Vaša namestitev je uspela, če v izhodu vidite `added <N> packages`.
 
-Če želite preprečiti opozorila o razreševanju enakovrednih odvisnosti, uporabite podprto obliko namestitve za OmniRoute:
+Če želite onemogočiti opozorila o razrešitvi odvisnosti od enakovrednih, ukazu za namestitev dodajte `--legacy-peer-deps` :
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` prepreči samo obvestila `ERESOLVE` in opozorila o enakovrednih odvisnostih. Obvestila o opuščenih paketih ostanejo vidna, ker izvirajo iz prehodnih paketov tretjih oseb; ne pomenijo, da namestitev ni uspela.
+`--legacy-peer-deps` onemogoči samo `ERESOLVE` in obvestila o odvisnosti od enakovrednih. Obvestila o zastaranju ostanejo vidna, ker prihajajo iz prehodnih paketov tretjih oseb; ne pomenijo, da namestitev ni uspela.
 
-Opozorila izvirajo iz zastarelih razponov enakovrednih odvisnosti v paketih tretjih oseb, nad katerimi OmniRoute nima nadzora:
+Opozorila prihajajo iz zastarelih razponov odvisnosti od enakovrednih v paketih tretjih oseb, OmniRoute ne nadzoruje:
 
-1. **`marked-terminal` zahteva `marked >=1 <16`, najden pa je bil `marked@18`** — v praksi deluje brez težav; razpon enakovredne odvisnosti v izvornem projektu je zgolj zastarel.
-2. **`deprecated prebuild-install@7.1.3`** — prehodni pomožni program za pridobivanje izvornih binarnih datotek. Ne uporablja se
-   za namestitev pripete transportne vezave `wreq-js` in ne pomeni, da nastavitev transporta
-   ponudnika spletnih piškotkov ni uspela.
+1. **`marked-terminal` želi `marked >=1 <16`, našel `marked@18`** — v praksi dobro deluje; zgornji obseg enakovrednih je samo zastarel.
+2. **`deprecated prebuild-install@7.1.3`** — prehodni izvorni-binarni pomočnik pri pridobivanju. Ne uporablja se za namestitev pripete transportne vezave `wreq-js` in ne pomeni, da nastavitev prenosa ponudnika spletnega piškotka ni uspela.
 
-**Ukrepanje ni potrebno** — opozoril ni mogoče popolnoma utišati brez ustvarjanja lastnih različic izvornih paketov.
+**Ukrepanje ni potrebno** — opozoril ni mogoče popolnoma utišati brez razcepitve paketov navzgor.
 
 ---
 
@@ -144,27 +143,97 @@ Blagajna privzeto blokira kljuke življenjskega cikla. `setup:dev` pripravi preg
 
 ---
 
+## Windows: `omniroute` ni prepoznan
+
+Namestitev je končana, vendar Windows ne pogleda v mapo, kamor npm postavi globalne ukaze.
+
+1. Pokaži to mapo:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Ponavadi je `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Odprite meni Start in poiščite** Uredite spremenljivke okolja za svoj račun** . Izberite `Path` →** Uredi** →** Novo** , prilepite mapo in potrdite.
+3. Odprite nov terminal. Terminali, ki so bili že odprti, ohranijo staro `PATH`. Če uporabljate terminal kode VS, popolnoma zaprite kodo VS in jo znova odprite.
+4. Preverite:
+
+   ```bash
+   omniroute --version
+   ```
+
+Če še vedno ni najden, zaženite `npm list -g omniroute`. Prazen seznam pomeni, da se namestitev ni končala, zato znova zaženite [ukaz za namestitev](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell pravi "v tem sistemu je izvajanje skriptov onemogočeno"
+
+npm in `omniroute` se začneta prek skriptnih datotek v PowerShell, Windows PowerShell privzeto blokira skriptne datoteke. Namesto tega zaženite iste ukaze v ukaznem pozivu: odprite meni Start, vnesite `cmd` in pritisnite Enter. Varnostne politike vam ni treba spreminjati.
+
+---
+
+## Pozabljeno geslo za nadzorno ploščo
+
+OmniRoute shrani samo zgoščeno vrednost gesla v svoji bazi podatkov, tako da starega ne morete prebrati. Nastavite lahko novo z najmanj 8 znaki. Vaši ponudniki, API ključi in gesla ostanejo takšni kot so. Po ponastavitvi nadzorna plošča zahteva prijavo in sprejme novo geslo, tudi če je bila prijava izklopljena ali dovoljena samo z geslom.
+
+Če še vedno poznate geslo in ga želite samo spremeniti, uporabite** nastavitve** →** Varnost** na armaturni plošči.
+
+Zaženite ukaz za svojo namestitev in dvakrat vnesite novo geslo. Nekaj sekund kasneje se lahko prijavite z njim. Ponavadi vam ni treba znova zagnati OmniRoute, čeprav ukaz to predlaga. Če na strani za vpis piše "Preveč neuspelih poskusov", počakajte 15 minut ali znova zaženite OmniRoute, nato pa se prijavite. Če zavrne novo geslo, glejte [Novo geslo ne deluje](#the-new-password-does-not-work).
+
+### npm ali vir
+
+Zaženite to na računalniku, kjer je nameščen OmniRoute :
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Ko vsebnik teče, zaženite to na računalniku, ki ga gosti. Zamenjajte `omniroute`, če ima vaš vsebnik drugo ime:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Slika vključuje ta ukaz od v3.8.57 naprej. Če vidite `Cannot find module`, je vaša slika starejša: posodobite jo, nato znova zaženite ukaz.
+
+### Namizna aplikacija
+
+Aplikacija ne namesti ukaza `omniroute`, zato ga npx prenese. V istem računalniku potrebujete [podprto različico Node.js](#nodejs-compatibility), prvi prenos pa lahko traja nekaj minut. Zaženite to v terminalu in odgovorite `y` če npx zahteva namestitev paketa:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Baze podatkov ni mogoče najti"
+
+Ukaz išče v isti podatkovni mapi kot strežnik in namizna aplikacija, sporočilo pa pokaže, katera. Če zaženete OmniRoute z `DATA_DIR` po meri, nastavite isti `DATA_DIR` v terminalu, preden zaženete ukaz. V namizni aplikaciji je** Ste pozabili geslo?** stran prikazuje mapo, ki jo uporablja.
+
+### Novo geslo ne deluje
+
+- Če vaša nadzorna plošča sprejema samo prijavo OIDC, novo geslo tega ne spremeni. Prijavite se z OIDC.
+- Če dnevnik zagona OmniRoute prikazuje `Driver: sql.js`, zaustavite OmniRoute, znova zaženite ukaz in nato zaženite OmniRoute. S tem gonilnikom delujoči strežnik hrani bazo podatkov v pomnilniku in lahko zapiše staro geslo nazaj.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web in Playwright Chromium
 
-Če zahteva Gemini Web vrne `503` s sporočilom, da Playwright Chromium
-ni nameščen, je paket npm prisoten, vendar manjka binarna datoteka brskalnika.
-Playwright namenoma ločuje prenose brskalnikov od namestitve paketa npm,
-zato je ta odziv pričakovan, dokler brskalnik ni nameščen.
+Za `gemini-web` in `gweb` OmniRoute preslika učinkovito razmišljanje `xhigh` ali `max` v `high` po uporabi proračuna razmišljanja in pravil koristne obremenitve. Če te nastavitve zmanjšajo ali odpravijo napor, ima ta izbira še vedno prednost. Drugi nepodprti kontrolniki lahko še vedno ustvarijo `400 unsupported_control_for_provider`.
 
-Pri globalni namestitvi npm namestite Chromium iz imenika paketa OmniRoute,
-da bo predpomnilnik brskalnika pripadal isti namestitvi Playwright:
+Ta napor privzeto vklopi razširjeno razmišljanje. Če želite namesto tega izbrati nizko, srednjo ali visoko raven razmišljanja, nastavite `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` in znova zaženite OmniRoute. Raven lahko izhaja iz napora razmišljanja, proračuna razmišljanja ali pripone `-low`, `-medium` ali `-high` na ID-ju modela. Če račun ne ponuja ravni ali OmniRoute ne more potrditi na strani Gemini, zahteva vrne `400`. Meni ravni še ni bil preverjen glede na račun v živo, zato ponovno izklopite možnost, če vaše zahteve začnejo neuspešno.
+
+Če zahteva Gemini Web vrne `503` s sporočilom, da Playwright Chromium ni nameščen, je paket npm prisoten, vendar manjka dvojiška datoteka brskalnika. Playwright namenoma ohranja prenose brskalnika ločene od namestitve paketa npm, zato je ta odziv pričakovan, dokler brskalnik ni nameščen.
+
+Za globalno namestitev npm namestite Chromium iz imenika paketa OmniRoute, tako da predpomnilnik brskalnika pripada isti namestitvi Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Po namestitvi znova zaženite OmniRoute in nato ponovite zahtevo Gemini Web. Če
-OmniRoute izvajate iz slike Docker, uporabite sliko `-web` (ali cilj gradnje `runner-web`),
-ki vključuje Chromium in njegove odvisnosti; osnovna slika jih
-ne vključuje.
+Po namestitvi znova zaženite OmniRoute, nato znova poskusite z zahtevo Gemini Web. Če zaženete OmniRoute iz slike Docker, uporabite sliko `-web` (ali cilj gradnje `runner-web` ), ki združuje Chromium in njegove odvisnosti; osnovna slika ne.
 
 ---
 
@@ -209,24 +278,27 @@ Datoteka je inertna dokumentacija z nič izvršljive vsebine. Lahko ga varno obn
 
 ### Kaspersky namizno aplikacijo označi kot `PDM:Trojan.Win32.Generic`
 
-**To je lažno pozitivno iz vedenjske hevristike. Nič ni okuženo.** Kasperskyjeva predpona `PDM:` pomeni, da razsodba prihaja iz njegovega modula za proaktivno obrambo (System Watcher), ki presodi, kaj _počne_ namestitveni program, namesto da ga primerja z znano zlonamerno programsko opremo. Ko se sproži, Kaspersky "povrne" celotno namestitev — in izbriše datoteke, ki jih je že napisal — tako da aplikacija na koncu pokvari ali manjka.
+**To je lažno pozitivno iz vedenjske hevristike. Nič ni okuženo.** Kasperskyjeva predpona `PDM:` pomeni, da razsodba izvira iz njegovega modula proaktivne obrambe (System Watcher), ki presodi, kaj _počne_ namestitveni program, namesto da ga primerja z znano zlonamerno programsko opremo. Ko se sproži, Kaspersky "povrne" celotno namestitev — in izbriše datoteke, ki jih je že napisal — tako da aplikacija na koncu pokvari ali manjka.
 
 Datoteke, ki jih označi, so osnovni deli prijavljenih odprtokodnih odvisnosti, povezanih z namizno aplikacijo, na primer:
 
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` in `workerProcessEntry.js` — [Playwright](https://playwright.dev), knjižnica za avtomatizacijo brskalnika, ki se uporablja za prijavo ponudnika v aplikacijo in klepet v brskalniku.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — pripeta izvorna vezava `wreq-js` ki se uporablja za HTTP s prstnim odtisom brskalnika pri ponudnikih spletnih piškotkov (`<arch>` je `x64` ali `arm64`).
 
-**Zakaj se sproži:** namestitveni program Windows je** še ni kodirano podpisano** , zato ima nepodpisani namestitveni program NSIS ničelni ugled in vedenjska hevristika deluje z največjo agresijo. V kombinaciji s priloženim izvornim DLL in stotinami datotek `.js`, napisanih pod `%LOCALAPPDATA%\Programs\OmniRoute` (vključno z imeniki paketov s končnico zgoščene vrednosti iz samostojne zgradbe Next.js ), je to dovolj, da izklopi hevristiko. Predviden je podpis kodeksa; dokler ne pristane, lahko nove izdaje to ponovijo.
+**Zakaj se sproži:** namestitveni program Windows je** še ni kodirano podpisano** , zato ima nepodpisan namestitveni program NSIS ničelni ugled in vedenjska hevristika deluje z največjo agresijo. V kombinaciji s priloženim izvornim DLL in stotinami datotek `.js`, napisanih pod `%LOCALAPPDATA%\Programs\OmniRoute` (vključno z imeniki paketov s končnico zgoščene vrednosti iz samostojne zgradbe Next.js ), je to dovolj, da izklopi hevristiko. Predviden je podpis kodeksa; dokler ne pristane, lahko nove izdaje to ponovijo.
 
 **Kaj narediti:**
 
 1. **Najprej preverite prenos** (izključuje spremenjeno datoteko). Vsaka izdaja objavi `latest.yml`, katerega polje `sha512` (base64) pokriva namestitveni program `OmniRoute.Setup.<version>.exe`. V PowerShell iz mape, ki vsebuje namestitveni program:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Izhod se mora ujemati `latest.yml` → `sha512`. Če se ne, izbrišite datoteko in jo znova prenesite samo s [strani z izdajami GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Obnovi + exclude** — obnovite povrnjene elemente iz karantene in dodajte izključitev za `%LOCALAPPDATA%\Programs\OmniRoute` (Nastavitve Kaspersky → → Grožnje in izključitve), nato znova namestite.
 3. **Prijavite lažno pozitivno** — <https://opentip.kaspersky.com/>. Poročila FP, ki jih predložijo uporabniki, resnično pospešijo uvrstitev na seznam dovoljenih.
 
@@ -249,12 +321,14 @@ Datoteke, ki jih označi, so osnovni deli prijavljenih odprtokodnih odvisnosti, 
 **Popravek:**
 
 1. Namestite podprto izdajo Node.js LTS (priporočeno: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Preverite svojo različico: `node --version` bi morala prikazati `v24.0.0` ali novejši v vrstici 24.x LTS
-3. Ponovno namestite OmniRoute: `npm install -g omniroute`
+3. Ponovno namestite OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Ponovni zagon: `omniroute`
 
 > **Podprte varne različice:** `>=22.22.2 <23` ali `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) in Node.js 26 sta v celoti podprta.
@@ -394,36 +468,38 @@ glejte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Težave z Dockerjem
+## Težave Docker
 
 ### Docker IPv6 / Ponastavitev povezave
 
 <a name="docker-ipv6"></a>
 
-**Simptomi:** `curl http://localhost:20128/v1/models` vrne `curl: (56) Recv failure: Connection reset by peer`. Nadzorna plošča in končne točke brez preverjanja pristnosti delujejo, končne točke s preverjanjem pristnosti pa ne — videti je kot težava s preverjanjem pristnosti, vendar ni.
+**Simptomi:** `curl http://localhost:20128/v1/models` vrne `curl: (56) Recv failure: Connection reset by peer`. Nadzorna plošča in nepreverjene končne točke delujejo, vendar preverjene končne točke ne delujejo — Videti je kot težava pri preverjanju pristnosti, vendar ni.
 
-**Vzrok:** `docker run -p 20128:20128` objavi vrata tako na `0.0.0.0` (IPv4) kot na `::` (IPv6), vendar proces v vsebniku posluša samo prek IPv4. Na gostiteljih, kjer se `localhost` najprej razreši v `::1`, povezava prispe na objavljena vrata IPv6, za katerimi ni poslušalca → povezava se ponastavi.
+**vzrok:** `docker run -p 20128:20128` objavlja `0.0.0.0` (IPv4) in `::` (IPv6), vendar proces znotraj vsebnika posluša samo IPv4. Na gostiteljih, kjer se `localhost` najprej razreši na `::1`, povezava pristane na objavljenih vratih IPv6 brez poslušalca za njim. Ponastavitev povezave →.
 
 **Popravek:**
 
-1. **Hitra diagnostika:** Zaženite `curl -4 http://localhost:20128/v1/models`. Če z možnostjo `-4` deluje, brez nje pa ne, imate neujemanje vezave IPv6.
-2. **Trajni popravek:** Izrecno izvedite vezavo na IPv4 tako, da v ukazu `docker run` uporabite `-p 127.0.0.1:20128:20128`:
+1. **Hitra diagnostika:** Zaženite `curl -4 http://localhost:20128/v1/models`. Če deluje z `-4`, brez pa ne uspe, imate neujemanje povezovanja IPv6.
+2. **Trajni popravek:** Izrecno se povežite z IPv4 z uporabo `-p 127.0.0.1:20128:20128` v ukazu `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   To vsili vezavo IPv4 in hkrati prepreči izpostavitev posredniškega strežnika na vseh vmesnikih gostitelja.
+
+   To prisili povezovanje IPv4 in se tudi izogne izpostavljanju proxyja na vseh gostiteljskih vmesnikih.
 
 ---
 
-### Orodje CLI je prikazano kot nenameščeno
+### Orodje CLI prikazuje Ni nameščeno
 
 1. Preverite polja izvajalnega okolja: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Za prenosni način uporabite cilj slike `runner-cli` (vključena orodja CLI)
-3. Za način priklopa z gostitelja nastavite `CLI_EXTRA_PATHS` in priklopite gostiteljev imenik z izvršljivimi datotekami samo za branje
-4. Če velja `installed=true` in `runnable=false`: izvršljiva datoteka je bila najdena, vendar preverjanje stanja ni uspelo
+2. Za prenosni način: uporabite ciljno sliko `runner-cli` (v paketu CLIs)
+3. Za način vpetja gostitelja: nastavite `CLI_EXTRA_PATHS` in imenik bin gostitelja nastavite kot samo za branje
+4. Če `installed=true` in `runnable=false`: binary je bil najden, vendar ni uspel preveriti stanja
 
-### Hitro preverjanje izvajalnega okolja
+### Hitro preverjanje izvajalnega časa
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +576,18 @@ Ko je odklopnik ponudnika v stanju OPEN, so zahteve blokirane, dokler ne poteče
 
 ---
 
-## Težave s prepisovanjem zvoka
+## Težave z zvočnim prepisom
 
-### Napaka »Nepodprt model«
+### Napaka »Nepodprt model«.
 
-- Uporabite ID modela, katerega prvi segment predstavlja ponudnika, za katerega imate poverilnice (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostojni `deepgram/nova-3` zahteva izvorni ključ Deepgram.
-- Preverite, ali je ponudnik povezan v razdelku **Nadzorna plošča → Ponudniki**
+- Uporabite ID modela, katerega prvi segment je ponudnik, za katerega imate poverilnice (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), ali tisti, ki ga navede tudi drug povezan ponudnik.
+- Preverite, ali je ponudnik povezan** Ponudniki nadzorne plošče →**
 
-### Prepis je prazen ali spodleti
+### Prepis se vrne prazen ali ne uspe
 
-- Preverite podprte oblike zvočnih datotek: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Preverite podprte zvočne formate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 - Preverite, ali je velikost datoteke znotraj omejitev ponudnika (običajno < 25 MB)
-- Na kartici ponudnika preverite veljavnost ključa API
+- Preverite veljavnost ključa API ponudnika na kartici ponudnika
 
 ---
 
@@ -673,96 +749,96 @@ Ta razdelek lahko prezrete, če za OmniRoute ne uporabljate cevovodov RAG ali ag
 
 ---
 
-## Znane težave v3.8.0
+## v3.8.0 Znane težave
 
-Težave, značilne za izdajo v3.8.0, in njihove trenutne rešitve. Če bo popravek vključen v poznejši popravek izdaje, bo vnos posodobljen ali odstranjen.
+Težave, specifične za izdajo v3.8.0, in njihove trenutne rešitve. Če popravek pristane v kasnejšem popravku, bo vnos posodobljen ali odstranjen.
 
-### Napake pri preverjanju pristnosti Devin CLI
+### napake pri preverjanju Devin CLI
 
 **Simptomi:**
 
-- »Devin CLI ni bil najden« ali »preverjanje pristnosti ni uspelo« pri klicanju orodij, ki uporabljajo Devin
-- Preverjanje izvajalnega okolja CLI poroča `installed=false`
+- »Devin CLI ni bilo mogoče najti« ali »avtifikacija ni uspela« pri priklicu orodij, ki jih podpira Devin
+- poročila o preverjanju izvajalnega časa CLI `installed=false`
 
 **Vzroki:**
 
 - `CLI_DEVIN_BIN` kaže na pot, ki ne obstaja
 - Devin CLI ni nameščen na gostitelju
 
-**Rešitev:**
+**Popravek:**
 
 1. Namestite Devin CLI za svojo platformo
-2. V `.env` nastavite `CLI_DEVIN_BIN=/usr/local/bin/devin` (ali dejansko pot)
-3. Znova zaženite OmniRoute in ponovno preizkusite prek možnosti **Nadzorna plošča → Orodja CLI**
+2. Nastavite `CLI_DEVIN_BIN=/usr/local/bin/devin` (ali pravo pot) v `.env`
+3. Znova zaženite OmniRoute in ponovno preizkusite iz** Nadzorna plošča → CLI Orodja**
 
-### Model ostane v obdobju mirovanja (ročna ponastavitev)
+### Ohlajanje modela se je ustavilo (ročna ponastavitev)
 
 **Simptomi:**
 
-- Model ostane naveden kot model v obdobju mirovanja tudi po poteku časa veljavnosti
-- Zahteve pri kombiniranem usmerjanju še naprej preskakujejo model, čeprav je časovni žig v preteklosti
+- Model ostane naveden v ohlajanju tudi po preteku časa veljavnosti
+- Zahteve še vedno preskočijo model pri kombiniranem usmerjanju, čeprav je časovni žig v preteklosti
 
 **Ročna ponastavitev:**
 
-- **Nadzorna plošča:** **Nastavitve → Obdobja mirovanja modelov** → na prizadeti kartici kliknite **Znova omogoči**
-- **API:** `DELETE /api/resilience/model-cooldowns` z glavami za skrbniško preverjanje pristnosti
+- **Nadzorna plošča:**** Nastavitve → Model Cooldowns** → klik** Ponovno omogoči** na prizadeti kartici
+- **API:** `DELETE /api/resilience/model-cooldowns` z glavami za preverjanje upravljanja
 
-### Povezava s ponudnikom Command Code ne uspe z napako 403
-
-**Simptomi:**
-
-- Napaka 403 pri preskušanju povezave s ponudnikom Command Code
-- Kartica ponudnika po novi dodaji prikazuje »nepooblaščeno«
-
-**Vzrok:** Tok OAuth se ni dokončal (povratni klic ni bil prejet ali žeton ni bil trajno shranjen).
-
-**Rešitev:**
-
-- Zaženite `omniroute providers` v CLI, da znova sprožite tok OAuth, ali
-- Znova zaženite OAuth prek možnosti **Nadzorna plošča → Ponudniki → Command Code → Znova vzpostavi povezavo**
-
-### ModelScope vrača agresivna obdobja mirovanja zaradi napak 429
+### Povezava ponudnika kode ukaza ne uspe s 403
 
 **Simptomi:**
 
-- Zelo kratka ali takojšnja obdobja mirovanja v ModelScope po majhnem navalu zahtev
-- Kombinirano usmerjanje preskoči ModelScope prej, kot je pričakovano
+- 403 pri preskušanju povezave ponudnika ukazne kode
+- Kartica ponudnika po novem dodajanju prikazuje "nepooblaščeno".
 
-**Vzrok:** ModelScope pošilja glave `Retry-After`, specifične za ponudnika. v3.8.0 vključuje namensko obravnavo teh glav, zato jih starejše različice napačno razumejo kot splošne namige o omejitvi hitrosti.
+**vzrok:** Tok OAuth se ni dokončal (povratni klic ni bil prejet ali žeton ni obstal).
 
-**Rešitev:**
+**Popravek:**
 
-- Prepričajte se, da uporabljate v3.8.0 ali novejšo različico
-- Preverite, ali je preklopnik `useUpstream429BreakerHints` omogočen v razdelku **Nastavitve → Odpornost**
+- Zaženite `omniroute providers` iz CLI, da znova sprožite tok OAuth, ali
+- Znova zaženite OAuth iz** Nadzorna plošča → Ponudniki → Koda ukaza → Znova poveži**
 
-### OMNIROUTE_WS_BRIDGE_SECRET manjka v produkcijskem okolju
+### ModelScope vrne agresivnih 429 ohlajevanj
 
 **Simptomi:**
 
-- Napaka 401 pri vsaki zahtevi mostu WebSocket za Codex/Responses med izvajanjem na oddaljenem produkcijskem gostitelju
-- Rokovanje mostu WebSocket se zapre takoj po vzpostavitvi povezave
+- Zelo kratke ali takojšnje ohlajanja na ModelScope po majhnem nizu zahtev
+- Kombinirano usmerjanje preskoči ModelScope prej, kot je bilo pričakovano
 
-**Vzrok:** Okoljska spremenljivka `OMNIROUTE_WS_BRIDGE_SECRET` manjka v produkcijskem okolju.
+**vzrok:** ModelScope oddaja glave `Retry-After`, specifične za ponudnika. v3.8.0 ponuja namensko upravljanje za te glave, zato jih starejše različice napačno razumejo kot splošne namige za omejitev hitrosti.
 
-**Rešitev:**
+**Popravek:**
+
+- Prepričajte se, da uporabljate različico 3.8.0 ali novejšo
+- Preverite, ali je preklop `useUpstream429BreakerHints` omogočen pod** Nastavitve → Odpornost**
+
+### OMNIROUTE_WS_BRIDGE_SECRET manjka v proizvodnji
+
+**Simptomi:**
+
+- 401 pri vsaki zahtevi mostu Codex/Responses WebSocket, ko se izvaja na oddaljenem produkcijskem gostitelju
+- WebSocket bridge handshake se zapre takoj po vzpostavitvi povezave
+
+**vzrok:** Variant `OMNIROUTE_WS_BRIDGE_SECRET` env manjka v produkcijskem okolju.
+
+**Popravek:**
 
 1. Ustvarite naključno skrivnost: `openssl rand -hex 32`
-2. Nastavite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` v okolju produkcijskega strežnika (in v vsakem odjemalcu, ki komunicira z mostom)
+2. Nastavite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` v proizvodnem strežniku env (in katerem koli odjemalcu, ki komunicira z mostom)
 3. Znova zaženite OmniRoute
 
-### Responses API: način v ozadju omejen na sinhrono izvajanje
+### Responses API: `background: true` ne uspe ali je prezrt
 
 **Simptomi:**
 
-- Zabeleženo opozorilo: `background mode degraded to synchronous`
-- Zahteva z `background: true` namesto ročice opravila v ozadju vrne običajen sinhroni odgovor
+- Nepretočna zahteva `background: true` ne uspe s 502 na povezavi OpenAI, končni točki odzivov po meri ali vztrajnem obratu strežnika aplikacij Codex
+- Drugi ponudnik namesto ročaja opravila v ozadju vrne običajni sinhroni odgovor; ko gre zahteva skozi zaključke klepeta, se v dnevniku prikaže `BACKGROUND_DEGRADE provider=... model=...`
 
-**Vzrok:** v3.8.0 pri Responses API namenoma omeji `background: true` na sinhrono izvajanje in pri tem izpiše opozorilo. Polno asinhrono izvajanje v ozadju je načrtovano za prihodnost.
+**vzrok:** OmniRoute še ne podpira izvajanja v ozadju. Zavrne nedokončan odgovor, ki ga vrne ponudnik odgovorov, in odstrani `background` za druge ponudnike.
 
-**Rešitev:**
+**Popravek:**
 
-- Prilagodite odjemalca tako, da kliče brez `background`, ali
-- Počakajte na poznejšo izdajo, ki bo vključevala polni asinhroni način v ozadju (spremljajte dnevnik sprememb)
+- Pošljite zahtevo z `stream: true` ali brez `background`
+- Ne poskusite znova samodejno 502: ponudnik morda še vedno deluje in obračunavanje je prva naloga
 
 ---
 

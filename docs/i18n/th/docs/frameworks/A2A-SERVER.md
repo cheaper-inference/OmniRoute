@@ -43,11 +43,11 @@ A2A ควบคุมด้วยสวิตช์ **Endpoints → A2A** แ�
 
 ---
 
-## เมธอด JSON-RPC 2.0
+## วิธีการ JSON-RPC 2.0
 
 ### `message/send` — การดำเนินการแบบซิงโครนัส
 
-ส่งข้อความไปยังสกิลและรอการตอบกลับที่สมบูรณ์
+ส่งข้อความถึงทักษะและรอการตอบกลับที่สมบูรณ์
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-สำหรับ `smart-routing` ค่า `metadata.combo` จะเขียนทับ
-`metadata.model` อย่างชัดเจนสำหรับคำขอไปยังเกตเวย์ โดยจะถูกส่งเป็น `model` จริง
-ไม่ใช่เป็นฟิลด์ JSON `x-combo` ที่ถูกละเว้น ทั้งนี้ การตรวจสอบ API key ตามปกติของเกตเวย์และ
-การอนุญาตสำหรับแต่ละเป้าหมายยังคงมีผล ระบบจะปฏิเสธคอมโบที่ไม่ถูกต้องหรือว่างเปล่า
+สำหรับ `smart-routing` `metadata.combo` เป็นการแทนที่ `metadata.model` อย่างชัดเจนสำหรับคำขอเกตเวย์ มันถูกส่งเป็น `model` จริง ไม่ใช่เป็นฟิลด์ `x-combo` JSON ที่ถูกละเว้น คีย์ API ปกติของเกตเวย์และการอนุญาตต่อเป้าหมายยังคงใช้อยู่ คำสั่งผสมที่ไม่ถูกต้องหรือว่างเปล่าถูกปฏิเสธ
 
-ผลลัพธ์จะแสดง `requested_combo` (เจตนาของผู้เรียก), `dispatched_model`
-(คำขอจริงที่ส่งไปยังเกตเวย์), `response_model` (การตอบกลับจากเกตเวย์) และ
-`confirmed_combo` ฟิลด์สุดท้ายจะเป็น `null` เว้นแต่เกตเวย์จะระบุคอมโบอย่างชัดเจน
-บันทึกการตัดสินใจของ A2A จะระบุว่าการดำเนินการเป็นของคอมโบที่ได้รับการยืนยันแล้วเท่านั้น
-โดยเก็บคำขอที่ยังไม่ได้รับการยืนยันไว้เป็น `requestedCombo`
+ผลลัพธ์จะแสดง `requested_combo` (เจตนาของผู้โทร), `dispatched_model` (คำขอเกตเวย์จริง), `response_model` (การตอบสนองเกตเวย์) และ `confirmed_combo` ฟิลด์สุดท้ายคือ `null` เว้นแต่เกตเวย์จะระบุคอมโบอย่างชัดเจน การตัดสินใจ A2A บันทึกการดำเนินการแอ็ตทริบิวต์กับคอมโบที่ได้รับการยืนยันเท่านั้น โดยคงคำขอที่ยังไม่ยืนยันไว้เป็น `requestedCombo`
 
-**การตอบกลับ:**
+**การตอบสนอง:**
 
 ```json
 {
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — การสตรีมผ่าน SSE
+#### โหมดไม่ปิดกั้น — `configuration.returnImmediately`
 
-ทำงานเหมือนกับ `message/send` แต่ส่งคืน Server-Sent Events สำหรับการสตรีมแบบเรียลไทม์
+`message/send` จะรอทักษะตามค่าเริ่มต้น ด้วย `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; ชื่อโปรโต `return_immediately` ก็ได้รับการยอมรับเช่นกัน) การตอบกลับจะกลับมาทันทีที่สร้างงาน ในขณะที่ทักษะยังคงทำงานอยู่ ติดตามงานด้วย `tasks/get` จนกว่าสถานะของงานจะเป็น `completed` (สิ่งประดิษฐ์อยู่ในงาน), `failed` (ทักษะที่ล้มเหลวจะเหลือสิ่งประดิษฐ์ `error` หนึ่งชิ้นที่มีข้อความ งานที่อายุยืนยาวกว่า TTL จะมีอาร์เรย์ `artifacts` ว่างเปล่า และรายการ `events` สุดท้ายจะมีข้อความ `Task expired` หรือ `TTL expired`) หรือ `cancelled` ผลลัพธ์ของทักษะ `metadata` (สำหรับ `smart-routing`: คำอธิบายการกำหนดเส้นทาง, ขอบเขตต้นทุน, คำตัดสินนโยบาย) จะไม่ถูกจัดเก็บไว้ในงาน: `tasks/get` ส่งคืนสิ่งประดิษฐ์ และเฉพาะการตอบกลับที่บล็อกหรือสตรีมเท่านั้นที่มีข้อมูลเมตานั้น
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**การตอบสนอง:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+เรียกว่าเป็น `SendMessage` คำขอเดียวกันจะตอบ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` จากนั้นไคลเอ็นต์ A2A 1.0 จะติดตามงานด้วย `GetTask` และหยุดด้วย `CancelTask`
+
+งานใช้เวลา 5 นาที โดยงานหนึ่งยังคงทำงานอยู่เมื่อ TTL หมดอายุจะถูกทำเครื่องหมาย `failed` ทักษะ `smart-routing` ยังจำกัดการเรียกอัปสตรีม 30 วินาทีตามค่าเริ่มต้น ตั้งค่า `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` สำหรับคำขอที่ยาวขึ้น
+
+### `message/stream` — SSE สตรีมมิ่ง
+
+เหมือนกับ `message/send` แต่ส่งคืนเหตุการณ์ที่เซิร์ฟเวอร์ส่งสำหรับการสตรีมแบบเรียลไทม์
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**อีเวนต์ SSE:**
+**เหตุการณ์SSE :**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — ตรวจสอบสถานะงาน
+### `tasks/get` — สถานะงานสืบค้น
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+ชื่อ A2A 1.0 คือ `GetTask` โดยมีหน้าที่เป็น `params.id` ผลลัพธ์ของมันคือตัวงานเอง โดยไม่ต้องมีตัวตัด `task` : สถานะอยู่ใน `status.state` (`"TASK_STATE_COMPLETED"`) ข้อความของงานที่เสร็จสมบูรณ์จะอยู่ใน `artifacts` และใน `status.message` และงานที่ล้มเหลวบอกว่าทำไมใน `status.message`
 
 ### `tasks/cancel` — ยกเลิกงาน
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+ชื่อ A2A 1.0 คือ `CancelTask` มันจะส่งคืนงานในแบบที่ `GetTask` ทำ โดยมีสถานะ `"TASK_STATE_CANCELED"`
 
 ---
 

@@ -238,51 +238,53 @@ Scoránaigh de réir soláthraí trí env (féach thíos). Nuair atá sé díchu
 
 ---
 
-## Seachfhreastalaí MITM (Antigravity, Linux/macOS/Windows)
+## seachfhreastalaí MITM (Antigravity, Linux/macOS/Windows)
 
-I gcás CLIanna nach féidir a ndénártha a atreorú trí `OPENAI_BASE_URL`, ritheann OmniRoute seachfhreastalaí áitiúil a fhoirceannann TLS. Tá na críochphointí faoi `src/app/api/cli-tools/antigravity-mitm/`.
+I gcás CLIs nach féidir a dhénártaí a atreorú trí `OPENAI_BASE_URL`, ritheann OmniRoute seachfhreastalaí áitiúil a chríochnaíonn TLS. Tá críochphointí beo faoi `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Modh   | Críochphointe                           | Cuspóir                                           |
-| ------ | --------------------------------------- | ------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Stádas — ag rith, pid, dnsConfigured, certExists  |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Tosaigh MITM (`apiKey` + `sudoPassword` de dhíth) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                         |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Liostaigh ailiasanna samhlacha                    |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Sábháil ailiasanna samhlacha d'uirlis             |
+| Modh   | Críochphointe                           | Cuspóir                                          |
+| ------ | --------------------------------------- | ------------------------------------------------ |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Stádas — ag rith, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Tosaigh MITM (gá `apiKey` + `sudoPassword`)      |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Liostaigh ailiasanna samhlacha                   |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Sábháil ailiasanna múnla le haghaidh uirlis      |
 
-Óstach sprice a idircheapfar: **`daily-cloudcode-pa.googleapis.com`** (seirbhís réamhtheachtach Antigravity).
+Sprioc-óstach idircheapadh:**`daily-cloudcode-pa.googleapis.com`** (Antigravity in aghaidh an tsrutha).
 
-### Seicheamh tosaithe (`src/mitm/manager.ts::startMitm`)
+### Seicheamh tosaigh (`src/mitm/manager.ts::startMitm`)
 
-1. Gin teastas féinsínithe trí `selfsigned` (RSA-2048, SHA-256, 1 bhliain) — `cert/generate.ts`
-2. Suiteáil an teastas i stór iontaoibhe an chórais — `cert/install.ts`
-3. Cuir an iontráil óstach `127.0.0.1 daily-cloudcode-pa.googleapis.com` leis — `dns/dnsConfig.ts`
-4. Seol `src/mitm/server.cjs` le `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (`443` de réir réamhshocraithe)
-5. Coinnigh PID in `<DATA_DIR>/mitm/.mitm.pid`
+1. Gin teastas féin-shínithe trí `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Suiteáil teastas don stór iontaobhais córas — `cert/install.ts`
+3. Cuir iontráil óstaigh `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Sceite `src/mitm/server.cjs` le `ROUTER_API_KEY` + `MITM_LOCAL_PORT` ( `443` i gcónaí)
+5. Seasamh PID go `<DATA_DIR>/mitm/.mitm.pid`
 
-### Brath dinimiciúil stór iontaoibhe Linux — `cert/install.ts`
+### braite iontaobhais dinimiciúil Linux — `cert/install.ts`
 
-Siúlann `getLinuxCertConfig()` trí liosta tosaíochta agus roghnaíonn sé an chéad chomhadlann atá ann:
+Siúlaíonn `getLinuxCertConfig()` liosta tosaíochta agus roghnaíonn sé an chéad eolaire atá ann cheana féin:
 
-| Teaghlach distro         | Comhadlann                                  | Ordú nuashonraithe       |
+| Teaghlaigh distro        | Eolaire                                     | Nuashonraigh an t-ordú   |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Ainm comhaid an teastais: `omniroute-mitm.crt`. Meaitseáil méarloirg trí `getCertFingerprint()` (SHA-1 de DER).
+Ainm comhaid an deimhnithe: `omniroute-mitm.crt`. Meaitseáil méarloirg trí `getCertFingerprint()` (SHA-1 de DER).
 
-Ina theannta sin, suiteálann `updateNssDatabases()` i mbunachair sonraí NSS in aghaidh an úsáideora nuair atá `certutil` ar fáil: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, gach próifíl Firefox (snap san áireamh), faoin leasainm **`OmniRoute MITM Root CA`**.
+Ina theannta sin, cuireann `updateNssDatabases()` isteach in aghaidh an úsáideora NSS DBs nuair atá `certutil` ar fáil: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, gach próifíl Firefox (lena n-áirítear Léim), faoin leasainm**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
 - **Windows:** PowerShell ardaithe → `certutil -addstore Root`
 
-### Fíordheimhniú
+### Údar
 
-Éilíonn gach críochphointe MITM fíordheimhniú bainistíochta (`requireCliToolsAuth`). Cuirtear an focal faire sudo i dtaisce i scóip an mhodúil (`globalThis` riamh) agus glantar é ar `stopMitm()`.
+Tá údarás bainistíochta (`requireCliToolsAuth`) ag teastáil ó gach críochphointe MITM. Tá an pasfhocal sudo i dtaisce i raon feidhme an mhodúil (ní `globalThis` riamh) agus glanta ar `stopMitm()`.
+
+---
 
 ## Sáraíonn Gníomhaire Úsáideora — env vars (`.env.example` alt 12)
 

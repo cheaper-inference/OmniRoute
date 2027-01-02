@@ -10,74 +10,59 @@ OmniRoute ṣe igbasilẹ awọn iṣe iṣakoso, awọn iṣẹlẹ ijẹrisi, 
 
 Imuse n gbe ni `src/lib/compliance/index.ts` (T-43 — "Awọn iṣakoso Ibamu") ati `src/lib/compliance/providerAudit.ts`. Audit kọwe maṣe jabọ: ni eyikeyi ikuna ipe naa ti gbe ni idakẹjẹ nitorina gedu iṣayẹwo ko le fọ sisan ibeere akọkọ.
 
-## Ohun Tí A Ń Kọ Sílẹ̀
+## Ohun ti n wọle
 
-### Àwọn ìṣẹ̀lẹ̀ àyẹ̀wò ìṣàkóso (`audit_log`)
+### Awọn iṣẹlẹ iṣayẹwo iṣakoso (`audit_log`)
 
-Gbogbo ìpè sí `logAuditEvent({ action, actor, target, details, ... })` máa ń ṣe
-ìlà kan. Àwọn ọ̀rọ̀ ìṣe máa ń tẹ̀lé àpẹẹrẹ
-`domain.verb` (tàbí `domain.verb.outcome`). Àwọn irú ìṣe tí a ti fìdí rẹ̀
-múlẹ̀ nínú kóòdù ni:
+Gbogbo ipe si `logAuditEvent({ action, actor, target, details, ... })` gbejade ila kan. Awọn gbolohun ọrọ iṣe tẹle ilana `domain.verb` (tabi `domain.verb.outcome`). Awọn iru iṣe-igi ti a fọwọsi pẹlu:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Iṣe                                  | Orisun                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Àkọsílẹ̀ kọ̀ọ̀kan máa ń gba `action`, `actor` (àìpẹ̀yà sí `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, àti `timestamp`. Àwọn kọ́kọ́rọ́ tó ní ìmọ̀lára (`apiKey`, `accessToken`,
-`refreshToken`, `password`, ohunkóhun tó bá `*token`/`*secret`/`*apikey`
-mu, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) máa ń ṣe àtúnkọ̀ pẹ̀lú ọ̀nà àtúnkọ̀ àtẹ̀gùn sí
-`"[redacted]"` kí a tó kọ ìlà náà sílẹ̀.
+Akọsilẹ kọọkan n gba `action`, `actor` (aiyipada si `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, ati `timestamp`. Awọn bọtini ifarabalẹ (`apiKey`, `accessToken`, `refreshToken`, `password`, ohunkohun ti o baamu `*token`/`*secret`/`*apikey`, ati bẹbẹ lọ) ni a tun ṣe atunṣe leralera si `"[redacted]"` ṣaaju ki o to kọ ila naa.
 
-Àwọn ìlà `api_key.auth.touch` máa ń ṣe àkọsílẹ̀ àṣeyọrí metadata kọ́kọ́rọ́ API àti àwọn
-ìkàwé ìṣàwárí (GET/HEAD) tí kò dé ìwé ìbéèrè: kọ́kọ́rọ́ wo, ìgbà wo, àti ọ̀nà tí a
-ṣe ìṣọ̀kan, tí a sì kó jọ tí a sì fi opin sí ìlà 1,000. Àwọn kọ́kọ́rọ́ pẹ̀lú
-`noLog` àti kọ́kọ́rọ́ àyíká ni a máa ń fo kọjá. Adirẹsi IP àti aṣojú-olùmúlò ẹni tó
-ń pè ni a máa ń fi kún un nìkan nígbà tí asia àfidámọ̀
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` bá wà ní titan (ó wà ní pipa ní àkọ́kọ́).
+awọn ori ila `api_key.auth.touch` ṣe igbasilẹ metadata bọtini API aṣeyọri ati awọn kika wiwa (GET/HEAD) ti ko de ọdọ iwe ibeere rara: bọtini wo, nigbawo, ati ọna deede, ti ṣajọpọ ati fipa ni awọn ori ila 1,000. Awọn bọtini pẹlu `noLog` ati bọtini ayika ti fo. Adirẹsi IP olupe ati aṣoju olumulo jẹ afikun nigbati asia ẹya `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` wa ni titan (pa nipasẹ aiyipada).
 
-### Àwọn ìpè irinṣẹ MCP (`mcp_tool_audit`)
+### Awọn ipe irinṣẹ MCP (`mcp_tool_audit`)
 
-Gbogbo ìpè irinṣẹ MCP máa ń kọ ìlà kan nípasẹ̀
-`open-sse/mcp-server/audit.ts`. Àtòkọ̀ (gẹ́gẹ́ bí ó ti wà nínú
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Gbogbo epe irinṣẹ MCP kọ ọna kan nipasẹ `open-sse/mcp-server/audit.ts`. Eto (lati `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Notes                                           |
-| ---------------- | ----------------------------------------------- |
-| `id`             | àfikún aládàáṣe                                 |
-| `tool_name`      | ìdánimọ̀ irinṣẹ MCP                              |
-| `input_hash`     | sha256 ti àbájáde àkóónú (a kò fi payload pamọ́) |
-| `output_summary` | àkótán kúkúrú tí a gé kúrú                      |
-| `duration_ms`    | àkókò gidi                                      |
-| `api_key_id`     | ẹni tó pè (ó lè jẹ́ asán)                        |
-| `success`        | `1` / `0`                                       |
-| `error_code`     | kóòdù àṣìṣe ìkẹyìn nígbà ìkùnà                  |
-| `created_at`     | àmì àkókò ISO                                   |
+| Àwọ̀n             | Awọn akọsilẹ                                         |
+| ---------------- | ---------------------------------------------------- |
+| `id`             | autoincrement                                        |
+| `tool_name`      | MCP ọpa idamo                                        |
+| `input_hash`     | sha256 ti titẹ sii (ko si fifuye isanwo ti o fipamọ) |
+| `output_summary` | kukuru, truncated Lakotan                            |
+| `duration_ms`    | odi akoko                                            |
+| `api_key_id`     | olupe (asan)                                         |
+| `success`        | `1` / `0`                                            |
+| `error_code`     | koodu aṣiṣe ebute lori ikuna                         |
+| `created_at`     | ISO timestamp                                        |
 
-### Àwọn àkọsílẹ̀ ìbéèrè / ìlò
+### Awọn iwe ibeere / lilo
 
-Wọ̀nyí jẹ́ telemetry iṣẹ́ (kì í ṣe àyẹ̀wò ìṣàkóso ní ìtumọ̀ kíkún) ṣùgbọ́n wọ́n ń
-pín ìlànà ìpamọ́ àkọsílẹ̀ kan náà:
+Iwọnyi jẹ telemetry iṣiṣẹ (kii ṣe iṣayẹwo abojuto ni muna) ṣugbọn pin opo gigun ti epo idaduro kanna:
 
-- `usage_history` — àkójọpọ̀ ìlò fún ìbéèrè kọ̀ọ̀kan
-- `call_logs` — àkọsílẹ̀ kíkún fún ìbéèrè kọ̀ọ̀kan (ó wà lábẹ́ ìdíwọ́ iye ìlà, wo nísàlẹ̀)
-- `proxy_logs` — àkọsílẹ̀ ìrìnàjò proxy (ó wà lábẹ́ ìdíwọ́ iye ìlà)
-- `request_detail_logs` — àkọsílẹ̀ ìbéèrè ẹ̀kúnrẹ́rẹ́ àtijọ́ (a ṣì máa ń gé e kúrò bí ó bá wà)
+- `usage_history` — fun-ibere lilo yipo
+- `call_logs` — ni kikun iwe ibeere fun kọọkan (koko-ọrọ si fila-ila, wo isalẹ)
+- iwe ijabọ aṣoju `proxy_logs` — (koko ọrọ si fila-ila)
+- log alaye alaye `request_detail_logs` — ogún (a tun ge ti o ba wa)
 
 ## Ẹ̀dà Ìṣètò Ibi Ìpamọ́
 
@@ -105,14 +90,16 @@ fi kún un nípasẹ̀ `ALTER TABLE` nígbà tí a bá nílò wọn.
 
 ## Idaduro & afọmọ
 
-Awọn window idaduro ọtọtọ meji ni ola:
+Awọn iṣakoso ayika fun idaduro log ati awọn opin ila ni:
 
-| Env var                     | Aiyipada | Kan si                                                            |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Igi-fila gige fun `call_logs`                                     |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Igi-fila gige fun `proxy_logs`                                    |
+| Env var                     | Aiyipada | Kan si                                           |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Igi-fila gige fun `call_logs`                    |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Igi-fila gige fun `proxy_logs`                   |
+
+Ibẹrẹ ati eto isọdọmọ-itan-itan lilo mejeeji lo `retention.usageHistory`, ti o gbooro sii bi o ti nilo lati bo awọn ferese opin lilo ti nṣiṣe lọwọ. Ti iwe-ibẹrẹ ibẹrẹ ko ba le ka eto imulo yẹn, o fo piparẹ lilo-itan.
 
 `cleanupExpiredLogs()` nṣiṣẹ idaduro idaduro. O ti ṣe eto lẹhin ibẹrẹ olupin lati `src/instrumentation-node.ts` lai duro de, nitorinaa ibẹrẹ ko duro fun apoeyin `usage_history` ti o tobi lati yiyi ati paarẹ. Iwe-iwọle naa n ṣiṣẹ ni abẹlẹ ni ọjọ UTC kan fun alaye ati awọn eso laarin awọn ọjọ (yipo ọjọ kọọkan ati paarẹ si tun ṣiṣẹ ni iṣiṣẹpọ lori SQLite), ati idaduro idaduro ti a ṣeto ṣe tẹlera lẹhin rẹ dipo agbekọja. Ṣiṣe kọọkan ṣe igbasilẹ iṣẹlẹ iṣayẹwo `compliance.cleanup` kan pẹlu awọn iṣiro piparẹ fun tabili kọọkan, ati iwe-ipamọ itan-akọọlẹ lilo ṣe igbasilẹ laini ilọsiwaju kan fun ọjọ paarẹ. Aṣoju gige iwe aṣoju jẹ ipele (`BATCH_SIZE = 5000`) lati yago fun awọn titiipa kikọ gigun. Awọn ori ila `call_logs` ti o ti pari ati awọn ori ila lori fila `call_logs` ti paarẹ 500 ni akoko kan. Iwe-iwọle naa jẹ eso si iṣẹlẹ iṣẹlẹ lẹhin ọkọọkan awọn ipele wọnyi, nitorinaa awọn ibeere wa laarin.
 
@@ -150,28 +137,24 @@ Akọsori yii ṣe** kii ṣe** mu isediwon Memory tabi kaṣe atunmọ. Firan�
 
 ## REST API
 
-| Endpoint                    | Ọ̀nà   | Àpèjúwe                                                         | Ìfàṣẹsí    |
-| --------------------------- | ----- | --------------------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET` | Àwọn àkọsílẹ̀ àyẹ̀wò alábòójútó tí a pín sí ojú-ìwé pẹ̀lú àwọn àsẹ̀ | management |
-| `/api/mcp/audit`            | `GET` | Àwọn àkọsílẹ̀ àyẹ̀wò irinṣẹ́ MCP tí a pín sí ojú-ìwé               | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | Àwọn ìṣirò àyẹ̀wò MCP tí a ṣàkójọpọ̀                              | (open-sse) |
+| Opin ojuami                 | Ọna   | Apejuwe                                               | Òótọ́      |
+| --------------------------- | ----- | ----------------------------------------------------- | --------- |
+| `/api/compliance/audit-log` | `GET` | Awọn titẹ sii iṣayẹwo abojuto paginated pẹlu awọn asẹ | isakoso   |
+| `/api/mcp/audit`            | `GET` | Awọn titẹ sii iṣayẹwo irinṣẹ MCP paginated            | (ṣisi-se) |
+| `/api/mcp/audit/stats`      | `GET` | Iṣiro iṣayẹwo MCP ti kojọpọ                           | (ṣisi-se) |
 
-Kò sí endpoint fún fífi CSV ránṣẹ́ jáde tí a pèsè lọ́wọ́lọ́wọ́ — fi í ránṣẹ́
-jáde láti dashboard tàbí ṣe ìbéèrè sí ibi-ipamọ́ dátà SQLite ní tààrà.
+Ko si aaye ipari CSV okeere ti a firanṣẹ loni — okeere lati dasibodu tabi beere aaye data SQLite taara.
 
-### Ṣíṣe ìbéèrè sí `/api/compliance/audit-log`
+### Ibeere `/api/compliance/audit-log`
 
-Àwọn paramita ìbéèrè tí a ṣe àtìlẹ́yìn fún (gbogbo wọn jẹ́ àṣàyàn, gbogbo àwọn
-àsẹ̀ ọ̀rọ̀ sì ń lo ìbámu `LIKE %value%`):
+Awọn params ibeere ti o ṣe atilẹyin (gbogbo iyan, gbogbo lo ibaamu `LIKE %value%` fun awọn asẹ ọrọ):
 
-- `action`, `actor`, `target`, `resourceType` (tàbí `resource_type`),
-  `status`, `requestId` (tàbí `request_id`)
-- `from` / `since`, `to` / `until` — àwọn timestamp ISO
-- `limit` (àìfọwọ́yí `50`, ó kéré jù `1`, ó pọ̀ jù `500`)
-- `offset` (àìfọwọ́yí `0`, ó pọ̀ jù `10_000`)
+- `action`, `actor`, `target`, `resourceType` (tabi `resource_type`), `status`, `requestId` (tabi `request_id`)
+- `from` / `since`, `to` / `until` — ISO timestamps, tabi ọjọ kan nikan (`YYYY-MM-DD`). Ọjọ kan nikan bẹrẹ ni ọganjọ UTC ni `from` / `since` ati pẹlu gbogbo ọjọ yẹn, ni UTC, ni `to` / `until`
+- `limit` (aiyipada `50`, min `1`, max `500`)
+- `offset` (aiyipada `0`, max `10_000`)
 
-Ìdáhùn náà jẹ́ àkójọ JSON. A dá metadata pípín sí ojú-ìwé padà nínú àwọn header:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Idahun naa jẹ ọna JSON kan. Metadata oju-iwe ti pada ni awọn akọle: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

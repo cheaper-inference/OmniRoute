@@ -12,16 +12,16 @@ OmniRoute zawiera w pełni funkcjonalny system zarządzania serwerami proxy, kt�
 
 ## Spis treści
 
-- [Dlaczego warto używać serwerów proxy?](#why-use-proxies)
-- [Omówienie architektury](#architecture-overview)
+- [Dlaczego warto korzystać z serwerów proxy?](#why-use-proxies)
+- [Przegląd architektury](#architecture-overview)
 - [4-poziomowy system proxy](#4-level-proxy-system)
 - [Rejestr proxy (CRUD)](#proxy-registry-crud)
 - [Bezpłatny rynek 1proxy](#1proxy-free-proxy-marketplace)
-- [Rotacja proxy](#proxy-rotation)
-- [Ochrona przed wykrywaniem i tryb maskowania](#anti-detection--stealth)
-- [Tryby nadrzędnych serwerów proxy](#upstream-proxy-modes)
-- [Interfejs panelu](#dashboard-ui)
-- [Dokumentacja API](#api-reference)
+- [Rotacja proxy](#rotation-strategies)
+- [Ochrona przed wykrywaniem i ukrywanie się](#anti-detection--stealth)
+- [Tryby proxy nadrzędnego](#upstream-proxy-modes)
+- [Deska rozdzielcza UI](#dashboard-ui)
+- [API Odniesienie](#api-reference)
 - [Zmienne środowiskowe](#environment-variables)
 - [Rozwiązywanie problemów](#troubleshooting)
 

@@ -85,23 +85,25 @@ description: "Διαχειριστείτε τις συνδέσεις παρόχ�
 
 ---
 
-## Εντοπισμός REST API
+## REST API Discovery
 
-| Τελικό σημείο                | Μέθοδος | Περιγραφή                                                              | Έλεγχος ταυτότητας |
-| :--------------------------- | :------ | :--------------------------------------------------------------------- | :----------------- |
-| `/api/agent-skills`          | GET     | Λίστα καταλόγου (προαιρετικά `?category=api\|cli\|config&area=<area>`) | κανένας            |
-| `/api/agent-skills/{id}`     | GET     | Λήψη μεταδεδομένων μίας δεξιότητας                                     | κανένας            |
-| `/api/agent-skills/{id}/raw` | GET     | Ανάκτηση του SKILL.md ως `text/markdown`                               | κανένας            |
-| `/api/agent-skills/coverage` | GET     | Στατιστικά κάλυψης (πόσα αρχεία SKILL.md υπάρχουν)                     | κανένας            |
-| `/api/agent-skills/generate` | POST    | Ενεργοποίηση της γεννήτριας (dryRun/prune/onlyIds)                     | διαχείριση         |
+| Τελικό σημείο                | Μέθοδος | Περιγραφή                                                               | Auth       |
+| :--------------------------- | :------ | :---------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET     | Κατάλογος λίστας (προαιρετικό `?category=api\|cli\|config&area=<area>`) | διαχείριση |
+| `/api/agent-skills/{id}`     | GET     | Λάβετε μεταδεδομένα μεμονωμένης ικανότητας                              | διαχείριση |
+| `/api/agent-skills/{id}/raw` | GET     | Λήψη SKILL.md ως `text/markdown`                                        | διαχείριση |
+| `/api/agent-skills/coverage` | GET     | Στατιστικά κάλυψης (πόσα αρχεία SKILL.md υπάρχουν)                      | διαχείριση |
+| `/api/agent-skills/generate` | POST    | Γεννήτρια σκανδάλης (dryRun/prune/onlyIds)                              | διαχείριση |
 
-Παράδειγμα — εμφάνιση όλων των δεξιοτήτων API:
+Όταν η σύνδεση στον πίνακα εργαλείων είναι απενεργοποιημένη, οι τέσσερις διαδρομές GET είναι ανοιχτές και `generate` εξακολουθεί να απαιτεί έλεγχο ταυτότητας. Όταν η σύνδεση είναι ενεργοποιημένη, προσθέστε `-H "Authorization: Bearer YOUR_KEY"` στα παραδείγματα `GET /api/agent-skills` σε αυτόν τον οδηγό, με ένα κλειδί API που έχει το εύρος `manage`. Το παράδειγμα GitHub δεν χρειάζεται κλειδί. Στείλτε το κλειδί σε άλλο μηχάνημα μόνο μέσω HTTPS.
+
+Παράδειγμα — λίστα όλων των δεξιοτήτων API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Παράδειγμα — ανάκτηση ενός μεμονωμένου SKILL.md:
+Παράδειγμα — ανάκτηση ενός μόνο SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### API Skills (23)
 
-| ID                     | Εκταση               | Σημείο εισόδου                              |
-| :--------------------- | :------------------- | :------------------------------------------ |
-| `omni-auth`            | auth                 | Auth + διαχείριση συνεδρίας                 |
-| `omni-providers`       | παρόχους             | Διαχείριση σύνδεσης παρόχου                 |
-| `omni-models`          | μοντέλα              | Κατάλογος μοντέλων και δυνατότητες          |
-| `omni-combos-routing`  | combos-routing       | Συνδυαστικές στρατηγικές δρομολόγησης       |
-| `omni-api-keys`        | πλήκτρα api          | διαχείριση κλειδιών API                     |
-| `omni-usage-logs`      | καταγραφής χρήσης    | Καταγραφή χρήσης και κόστους                |
-| `omni-budget`          | προϋπολογισμός       | Φύλακες του προϋπολογισμού                  |
-| `omni-settings`        | ρυθμίσεις            | Καθολικές ρυθμίσεις                         |
-| `omni-proxies`         | πληρεξούσιοι         | Διαχείριση πισίνας μεσολάβησης              |
-| `omni-cache`           | κρύπτη               | Σημασιολογική κρυφή μνήμη προτροπής +       |
-| `omni-compression`     | συμπίεση             | Μηχανές συμπίεσης περιβάλλοντος             |
-| `omni-context-rtk`     | context-rtk          | συμπίεση RTK                                |
-| `omni-resilience`      | ελαστικότητα         | Αυτόματοι διακόπτες + cooldowns             |
-| `omni-cli-tools`       | cli-εργαλεία         | CLI tools REST proxy                        |
-| `omni-tunnels`         | σήραγγες             | Διαχείριση σήραγγας                         |
-| `omni-sync-cloud`      | συγχρονισμός-σύννεφο | Cloud sync                                  |
-| `omni-db-backups`      | db-backup            | Αντίγραφα ασφαλείας βάσεων δεδομένων        |
-| `omni-webhooks`        | webhooks             | Διεκπεραιωτής εκδηλώσεων Webhook            |
-| `omni-mcp`             | mcp                  | Διακομιστής MCP (110 εργαλεία, 3 μεταφορές) |
-| `omni-agents-a2a`      | agents-a2a           | πρωτόκολλο πράκτορα A2A                     |
-| `omni-version-manager` | έκδοση-διαχειριστής  | Διαχείριση έκδοσης και ενημέρωσης           |
-| `omni-inference`       | συμπέρασμα           | Άμεσο συμπέρασμα / συμπληρώσεις             |
+| ID                     | Εκταση               | Σημείο εισόδου                            |
+| :--------------------- | :------------------- | :---------------------------------------- |
+| `omni-auth`            | auth                 | Auth + διαχείριση συνεδρίας               |
+| `omni-providers`       | παρόχους             | Διαχείριση σύνδεσης παρόχου               |
+| `omni-models`          | μοντέλα              | Κατάλογος μοντέλων και δυνατότητες        |
+| `omni-combos-routing`  | combos-routing       | Συνδυαστικές στρατηγικές δρομολόγησης     |
+| `omni-api-keys`        | πλήκτρα api          | διαχείριση κλειδιών API                   |
+| `omni-usage-logs`      | καταγραφής χρήσης    | Καταγραφή χρήσης και κόστους              |
+| `omni-budget`          | προϋπολογισμός       | Φύλακες του προϋπολογισμού                |
+| `omni-settings`        | ρυθμίσεις            | Καθολικές ρυθμίσεις                       |
+| `omni-proxies`         | πληρεξούσιοι         | Διαχείριση πισίνας μεσολάβησης            |
+| `omni-cache`           | κρύπτη               | Σημασιολογική κρυφή μνήμη προτροπής +     |
+| `omni-compression`     | συμπίεση             | Μηχανές συμπίεσης περιβάλλοντος           |
+| `omni-context-rtk`     | context-rtk          | συμπίεση RTK                              |
+| `omni-resilience`      | ελαστικότητα         | Αυτόματοι διακόπτες + cooldowns           |
+| `omni-cli-tools`       | cli-εργαλεία         | CLI tools REST proxy                      |
+| `omni-tunnels`         | σήραγγες             | Διαχείριση σήραγγας                       |
+| `omni-sync-cloud`      | συγχρονισμός-σύννεφο | Cloud sync                                |
+| `omni-db-backups`      | db-backup            | Αντίγραφα ασφαλείας βάσεων δεδομένων      |
+| `omni-webhooks`        | webhooks             | Διεκπεραιωτής εκδηλώσεων Webhook          |
+| `omni-mcp`             | mcp                  | διακομιστής MCP (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a           | πρωτόκολλο πράκτορα A2A                   |
+| `omni-version-manager` | έκδοση-διαχειριστής  | Διαχείριση έκδοσης και ενημέρωσης         |
+| `omni-inference`       | συμπέρασμα           | Άμεσο συμπέρασμα / συμπληρώσεις           |
 
 ### CLI Skills (21)
 
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Ανακάλυψη μέσω MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

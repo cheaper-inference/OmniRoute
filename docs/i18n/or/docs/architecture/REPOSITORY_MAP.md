@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ଫାଇଲ୍।       | ଉଦ୍ଦେଶ୍ୟ                                                          |
 | ----------- | --------------------------------------------------------------- |
 | `AGENTS.md` | ପ୍ରତ୍ୟେକ AI ସହାୟକ ପାଇଁ ସତ୍ୟର ଏକକ ଉତ୍ସ: ସମ୍ମିଳନୀ, ଗୁଣାତ୍ମକ ଫାଟକ, କଠିନ ନିୟମ। |
-| `CLAUDE.md` | କ୍ଲୋଡ୍ କୋଡ୍ - ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` ଆମଦାନି କରେ।                 |
+| `CLAUDE.md` | Claude Code- ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` ଆମଦାନି କରେ।               |
 | `GEMINI.md` | ମିଥୁନ ନିର୍ଦ୍ଦିଷ୍ଟ ଡେଲଟା; `AGENTS.md` କୁ ସୂଚିତ କରେ।                        |
 
 ନେଷ୍ଟେଡ୍ ଗାଇଡ୍ ଗୁଡିକ ସେମାନେ ବର୍ଣ୍ଣନା କରିଥିବା କୋଡ୍ ପାଖରେ ବିଦ୍ୟମାନ: `open-sse/services/AGENTS.md` ଏବଂ `src/lib/db/AGENTS.md`।
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | କେବଳ କୋର `complexity` + `max-lines-per-function` ସହିତ ସ୍ୱତନ୍ତ୍ର ବିନ୍ୟାସ (ପରୀକ୍ଷଣ ଦ୍ୱାରା ବ୍ୟବହୃତ) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier ନିୟମ ଏବଂ ବହିଷ୍କାର।                                                               |
 | `.editorconfig`                           | ସମ୍ପାଦକ ଡିଫଲ୍ଟ (2-ସ୍ପେସ୍ ଇଣ୍ଡେଣ୍ଟେସନ୍)                                                         |
-| `.markdownlint.json`                      | ପରାମର୍ଶଦାତା ମାର୍କଡାଉନ୍ ଲିନଟ୍ (`npm run lint:md`)                                            |
+| `.markdownlint.json`                      | ପରାମର୍ଶଦାତା ମାର୍କଡାଉନ୍ ଲିନଟ୍ (`npm run lint:md`), ଏହାକୁ `.markdownlint-cli2.jsonc` ରେ ଛାଡିଦିଏ। |
 | `.vale.ini`                               | ପରାମର୍ଶଦାତା ଗଦ୍ୟ ଲିନଟ୍ (`npm run lint:prose`), `.vale/` ରେ ଶବ୍ଦକୋଷ।                         |
 
 ### ପରୀକ୍ଷା, ମୂଲ୍ୟାଙ୍କନ ଏବଂ କଭରେଜ୍।
@@ -269,7 +269,7 @@ API ମାର୍ଗଗୁଡ଼ିକ `Route → CORS → Zod validation → opt
 | `db/migrationRunner/` | ସ୍ଥାନାନ୍ତରଣ ରନର୍।                                                                                               |
 | `db/adapters/`        | SQLite ଡ୍ରାଇଭର ଆଡାପ୍ଟର (better-sqlite3, ନୋଡ: sqlite, bun: sqlite, sql.js)                                      |
 | `db/repositories/`    | SQLite ରେପୋଜିଟୋରୀ ପ୍ରୟୋଗ (କମ୍ବୋ, ଖେଳ ପଡିଆ ପ୍ରିସେଟ୍, ରାଉଟିଙ୍ଗ୍ ବିନ୍ୟାସ)                                                   |
-| `db/<domain>.ts`      | ପ୍ରାୟ 231 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ସିଧାସଳଖ ଆମଦାନି କରେ।                  |
+| `db/<domain>.ts`      | ପ୍ରାୟ 231 ଡୋମେନ୍ ମଡ୍ୟୁଲ୍ (ପ୍ରଦାନକାରୀ, କମ୍ବୋ, apiKeys, ସେଟିଂସମୂହ, ବ୍ୟବହାର,…) — ସର୍ବଦା ଏହାକୁ ସିଧାସଳଖ ଆମଦାନୀ କରେ।            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -560,8 +560,9 @@ scripts/
 | ପଥ                                                 | ଉଦ୍ଦେଶ୍ୟ                                                                                   |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | ହେଲମ ଚାର୍ଟ (`Chart.yaml`, `values.yaml`, ନିୟୋଜନ ପାଇଁ ଟେମ୍ପଲେଟ୍, ସେବା, ପ୍ରବେଶ, PVC, ଗୁପ୍ତ, ବିନ୍ୟାସ) |
-| `deploy/kubernetes/base/`                          | କଷ୍ଟୋମାଇଜ୍ ବେସ୍ (ନାମ ସ୍ଥାନ, ନିୟୋଜନ, ସେବା, PVC, ବିନ୍ୟାସକରଣ, `secret.example.yaml`)               |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | କ୍ଲଷ୍ଟର ନିର୍ଦ୍ଦିଷ୍ଟ ଓଭରଲେଜ୍ (ପ୍ରବେଶ, ସଂରକ୍ଷଣ ଶ୍ରେଣୀ, ଉତ୍ସ, ଅନୁସନ୍ଧାନ)।                                 |
+| `deploy/kubernetes/base/`                          | କଷ୍ଟୋମାଇଜ୍ ବେସ୍ (ନାମ ସ୍ଥାନ, ନିୟୋଜନ, ସେବା, PVC, ବିନ୍ୟାସକରଣ, ନେଟୱାର୍କ ନୀତି, `secret.example.yaml`)  |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | କ୍ଲଷ୍ଟର-ନିର୍ଦ୍ଦିଷ୍ଟ ଓଭରଲେଜ୍ (ଷ୍ଟୋରେଜ୍ କ୍ଲାସ୍, ଉତ୍ସ, ପ୍ରୋବ)                                             |
+| `deploy/kubernetes/components/`                    | Ingress-nginx କିମ୍ବା Traefik ପାଇଁ Opt-in Ingress, ପ୍ରତ୍ୟେକ ଏହାର NetworkPolicy ଅନୁମତି ନିୟମ।       |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) ଦେଖନ୍ତୁ।
 

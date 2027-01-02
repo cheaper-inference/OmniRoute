@@ -85,23 +85,25 @@ description: "வழங்குநர் இணைப்புகளை நி�
 
 ---
 
-## REST API கண்டறிதல்
+## REST API கண்டுபிடிப்பு
 
-| Endpoint                     | Method | Description                                                                    | Auth        |
-| :--------------------------- | :----- | :----------------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | பட்டியலைக் காட்டும் (விருப்பத்தேர்வு `?category=api\|cli\|config&area=<area>`) | எதுவுமில்லை |
-| `/api/agent-skills/{id}`     | GET    | ஒரு திறனின் மெட்டாடேட்டாவைப் பெறும்                                            | எதுவுமில்லை |
-| `/api/agent-skills/{id}/raw` | GET    | SKILL.md-ஐ `text/markdown` ஆகப் பெறும்                                         | எதுவுமில்லை |
-| `/api/agent-skills/coverage` | GET    | கவரேஜ் புள்ளிவிவரங்கள் (எத்தனை SKILL.md கோப்புகள் உள்ளன)                       | எதுவுமில்லை |
-| `/api/agent-skills/generate` | POST   | உருவாக்கியைத் தூண்டும் (dryRun/prune/onlyIds)                                  | மேலாண்மை    |
+| இறுதிப்புள்ளி                  | முறை | விளக்கம்                                                              | அங்கீகாரம் |
+| :--------------------------- | :--- | :------------------------------------------------------------------ | :------ |
+| `/api/agent-skills`          | GET  | பட்டியல் பட்டியல் (விரும்பினால் `?category=api\|cli\|config&area=<area>`) | மேலாண்மை |
+| `/api/agent-skills/{id}`     | GET  | ஒற்றை திறன் மெட்டாடேட்டாவைப் பெறுங்கள்                                     | மேலாண்மை |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md `text/markdown` ஆகப் பெறவும்                                 | மேலாண்மை |
+| `/api/agent-skills/coverage` | GET  | கவரேஜ் புள்ளிவிவரங்கள் (எத்தனை SKILL.md கோப்புகள் உள்ளன)                    | மேலாண்மை |
+| `/api/agent-skills/generate` | POST | தூண்டுதல் ஜெனரேட்டர் (dryRun/prune/onlyIds)                             | மேலாண்மை |
 
-எடுத்துக்காட்டு — அனைத்து API திறன்களையும் பட்டியலிடுதல்:
+டாஷ்போர்டு உள்நுழைவு முடக்கப்பட்டிருக்கும் போது, நான்கு GET வழிகள் திறந்திருக்கும் மற்றும் `generate` இன்னும் அங்கீகாரம் தேவைப்படுகிறது. உள்நுழைவு இயக்கத்தில் இருக்கும்போது, இந்த வழிகாட்டியில் உள்ள `GET /api/agent-skills` எடுத்துக்காட்டுகளில் `-H "Authorization: Bearer YOUR_KEY"` சேர்க்கவும், `manage` நோக்கம் கொண்ட API விசையுடன். GitHub உதாரணத்திற்கு விசை தேவையில்லை. விசையை மற்றொரு இயந்திரத்திற்கு HTTPS க்கு மேல் மட்டும் அனுப்பவும்.
+
+எடுத்துக்காட்டு — அனைத்து API திறன்களையும் பட்டியலிடுகிறது:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-எடுத்துக்காட்டு — ஒரு SKILL.md-ஐப் பெறுதல்:
+எடுத்துக்காட்டு — ஒற்றை SKILL.md ஐப் பெறுகிறது:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -113,11 +115,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 `read:catalog` வரம்பின் கீழ் மூன்று MCP கருவிகள் பதிவுசெய்யப்பட்டுள்ளன:
 
-| Tool                              | Description                                                                |
-| :-------------------------------- | :------------------------------------------------------------------------- |
+| Tool                              | Description                                                      |
+| :-------------------------------- | :--------------------------------------------------------------- |
 | `omniroute_agent_skills_list`     | திறன்களைப் பட்டியலிடும் (விருப்பத்தேர்வு `category` / `area` வடிப்பான்கள்) |
-| `omniroute_agent_skills_get`      | `id` மூலம் ஒரு திறனுக்கான மெட்டாடேட்டா + SKILL.md-ஐப் பெறும்               |
-| `omniroute_agent_skills_coverage` | கவரேஜ் புள்ளிவிவரங்கள் (API/CLI உள்ளவை/மொத்தம்)                            |
+| `omniroute_agent_skills_get`      | `id` மூலம் ஒரு திறனுக்கான மெட்டாடேட்டா + SKILL.md-ஐப் பெறும்           |
+| `omniroute_agent_skills_coverage` | கவரேஜ் புள்ளிவிவரங்கள் (API/CLI உள்ளவை/மொத்தம்)                         |
 
 வரம்பு இணைப்பு மற்றும் அங்கீகாரத்திற்காக [MCP-SERVER.md](./MCP-SERVER.md)-ஐப் பார்க்கவும்.
 
@@ -147,61 +149,61 @@ A2A திறனான `list-capabilities`, 45 திறன்கள் கொ�
 
 ### API திறன்கள் (23)
 
-| ID                     | பகுதி               | நுழைவு புள்ளி                               |
-| :--------------------- | :------------------ | :------------------------------------------ |
-| `omni-auth`            | அங்கீகாரம்          | Auth + அமர்வு மேலாண்மை                      |
-| `omni-providers`       | வழங்குபவர்கள்       | வழங்குநர் இணைப்பு மேலாண்மை                  |
-| `omni-models`          | மாதிரிகள்           | மாதிரி பட்டியல் மற்றும் திறன்கள்            |
-| `omni-combos-routing`  | காம்போஸ்-ரூட்டிங்   | காம்போ ரூட்டிங் உத்திகள்                    |
-| `omni-api-keys`        | api-விசைகள்         | API முக்கிய மேலாண்மை                        |
-| `omni-usage-logs`      | பயன்பாட்டு பதிவுகள் | பயன்பாடு மற்றும் செலவு பதிவுகள்             |
-| `omni-budget`          | பட்ஜெட்             | பட்ஜெட் காவலர்கள்                           |
-| `omni-settings`        | அமைப்புகள்          | உலகளாவிய அமைப்புகள்                         |
-| `omni-proxies`         | பினாமிகள்           | ப்ராக்ஸி குளம் மேலாண்மை                     |
-| `omni-cache`           | தற்காலிக சேமிப்பு   | சொற்பொருள் + ப்ராம்ட் கேச்                  |
-| `omni-compression`     | சுருக்கம்           | சூழல் சுருக்க இயந்திரங்கள்                  |
-| `omni-context-rtk`     | சூழல்-rtk           | RTK சுருக்க                                 |
-| `omni-resilience`      | மீள்தன்மை           | சர்க்யூட் பிரேக்கர்ஸ் + கூல்டவுன்கள்        |
-| `omni-cli-tools`       | கிளி-கருவிகள்       | CLI கருவிகள் REST ப்ராக்ஸி                  |
-| `omni-tunnels`         | சுரங்கங்கள்         | சுரங்கப்பாதை மேலாண்மை                       |
-| `omni-sync-cloud`      | ஒத்திசைவு-மேகம்     | கிளவுட் ஒத்திசைவு                           |
-| `omni-db-backups`      | db-backups          | தரவுத்தள காப்புப்பிரதிகள்                   |
-| `omni-webhooks`        | வெப்ஹூக்குகள்       | Webhook நிகழ்வு அனுப்பியவர்                 |
-| `omni-mcp`             | mcp                 | MCP சேவையகம் (110 கருவிகள், 3 போக்குவரத்து) |
-| `omni-agents-a2a`      | agents-a2a          | A2A முகவர் நெறிமுறை                         |
-| `omni-version-manager` | பதிப்பு மேலாளர்     | பதிப்பு மற்றும் மேம்படுத்தல் மேலாண்மை       |
-| `omni-inference`       | அனுமானம்            | நேரடி அனுமானம் / நிறைவுகள்                  |
+| ID                     | பகுதி            | நுழைவு புள்ளி                     |
+| :--------------------- | :--------------- | :------------------------------- |
+| `omni-auth`            | அங்கீகாரம்          | Auth + அமர்வு மேலாண்மை             |
+| `omni-providers`       | வழங்குபவர்கள்       | வழங்குநர் இணைப்பு மேலாண்மை           |
+| `omni-models`          | மாதிரிகள்         | மாதிரி பட்டியல் மற்றும் திறன்கள்       |
+| `omni-combos-routing`  | காம்போஸ்-ரூட்டிங்    | காம்போ ரூட்டிங் உத்திகள்              |
+| `omni-api-keys`        | api-விசைகள்       | API முக்கிய மேலாண்மை               |
+| `omni-usage-logs`      | பயன்பாட்டு பதிவுகள் | பயன்பாடு மற்றும் செலவு பதிவுகள்      |
+| `omni-budget`          | பட்ஜெட்            | பட்ஜெட் காவலர்கள்                    |
+| `omni-settings`        | அமைப்புகள்         | உலகளாவிய அமைப்புகள்                |
+| `omni-proxies`         | பினாமிகள்         | ப்ராக்ஸி குளம் மேலாண்மை              |
+| `omni-cache`           | தற்காலிக சேமிப்பு  | சொற்பொருள் + ப்ராம்ட் கேச்             |
+| `omni-compression`     | சுருக்கம்          | சூழல் சுருக்க இயந்திரங்கள்            |
+| `omni-context-rtk`     | சூழல்-rtk         | RTK சுருக்க                       |
+| `omni-resilience`      | மீள்தன்மை           | சர்க்யூட் பிரேக்கர்ஸ் + கூல்டவுன்கள்      |
+| `omni-cli-tools`       | கிளி-கருவிகள்     | CLI கருவிகள் REST ப்ராக்ஸி          |
+| `omni-tunnels`         | சுரங்கங்கள்         | சுரங்கப்பாதை மேலாண்மை               |
+| `omni-sync-cloud`      | ஒத்திசைவு-மேகம்    | கிளவுட் ஒத்திசைவு                  |
+| `omni-db-backups`      | db-backups       | தரவுத்தள காப்புப்பிரதிகள்            |
+| `omni-webhooks`        | வெப்ஹூக்குகள்       | Webhook நிகழ்வு அனுப்பியவர்         |
+| `omni-mcp`             | mcp              | MCP சர்வர் (stdio, SSE, HTTP ஸ்ட்ரீம்) |
+| `omni-agents-a2a`      | agents-a2a       | A2A முகவர் நெறிமுறை               |
+| `omni-version-manager` | பதிப்பு மேலாளர்    | பதிப்பு மற்றும் மேம்படுத்தல் மேலாண்மை   |
+| `omni-inference`       | அனுமானம்          | நேரடி அனுமானம் / நிறைவுகள்         |
 
 ### CLI திறன்கள் (21)
 
-| ID                    | பகுதி              | CLI கட்டளை ரூட்         |
+| ID                    | பகுதி              | CLI கட்டளை ரூட்           |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | கிளி-சேவை          | `omniroute serve`       |
-| `cli-health`          | கிளி-ஆரோக்கியம்    | `omniroute health`      |
-| `cli-providers`       | கிளி-வழங்குபவர்கள் | `omniroute providers`   |
-| `cli-keys`            | கிளி-விசைகள்       | `omniroute keys`        |
-| `cli-models`          | கிளை மாதிரிகள்     | `omniroute models`      |
-| `cli-chat`            | கிளி-அரட்டை        | `omniroute chat`        |
-| `cli-routing`         | கிளை-ரூட்டிங்      | `omniroute combo`       |
-| `cli-resilience`      | க்ளி-எதிர்ப்பு     | `omniroute resilience`  |
-| `cli-compression`     | கிளி-அமுக்கம்      | `omniroute compression` |
-| `cli-contexts`        | கிளி-சூழல்கள்      | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-செலவு-பயன்பாடு | `omniroute cost`        |
-| `cli-mcp`             | கிளி-எம்சிபி       | `omniroute mcp`         |
+| `cli-health`          | கிளி-ஆரோக்கியம்      | `omniroute health`      |
+| `cli-providers`       | கிளி-வழங்குபவர்கள்    | `omniroute providers`   |
+| `cli-keys`            | கிளி-விசைகள்        | `omniroute keys`        |
+| `cli-models`          | கிளை மாதிரிகள்      | `omniroute models`      |
+| `cli-chat`            | கிளி-அரட்டை         | `omniroute chat`        |
+| `cli-routing`         | கிளை-ரூட்டிங்        | `omniroute combo`       |
+| `cli-resilience`      | க்ளி-எதிர்ப்பு        | `omniroute resilience`  |
+| `cli-compression`     | கிளி-அமுக்கம்        | `omniroute compression` |
+| `cli-contexts`        | கிளி-சூழல்கள்        | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-செலவு-பயன்பாடு  | `omniroute cost`        |
+| `cli-mcp`             | கிளி-எம்சிபி        | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | கிளி-டன்னல்        | `omniroute tunnel`      |
+| `cli-tunnel`          | கிளி-டன்னல்          | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | கிளி-தொகுதிகள்     | `omniroute batches`     |
+| `cli-batches`         | கிளி-தொகுதிகள்      | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
 | `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
-| `cli-setup`           | கிளி-அமைப்பு       | `omniroute setup`       |
-| `cli-skill-collector` | கிளி-அமைப்பு       | `omniroute skills`      |
+| `cli-setup`           | கிளி-அமைப்பு        | `omniroute setup`       |
+| `cli-skill-collector` | கிளி-அமைப்பு        | `omniroute skills`      |
 
 ### உள்ளமைவு பணிப்பாய்வு (1)
 
-| ID                 | பகுதி            | நுழைவு புள்ளி                  |
-| :----------------- | :--------------- | :----------------------------- |
+| ID                 | பகுதி            | நுழைவு புள்ளி                |
+| :----------------- | :--------------- | :-------------------------- |
 | `config-codex-cli` | config-codex-cli | Codex CLI உள்ளமைவு பணிப்பாய்வு |
 
 ---
@@ -212,10 +214,10 @@ A2A திறனான `list-capabilities`, 45 திறன்கள் கொ�
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP வழியாக கண்டுபிடிப்பு
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

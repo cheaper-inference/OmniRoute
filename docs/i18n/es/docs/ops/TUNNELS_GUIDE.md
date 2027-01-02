@@ -167,47 +167,57 @@ La respuesta incluye el `publicUrl` asignado (por ejemplo, `https://abcd-1234.ng
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` coordina la CLI `tailscale` del sistema para exponer
-el puerto de la API local mediante **Funnel** (la salida a Internet pública de
-Tailscale para serve). Admite el ciclo de vida completo: instalación, inicio de
-sesión, inicio del daemon, activación y desactivación.
+`src/lib/tailscaleTunnel.ts` organiza el sistema `tailscale` CLI para exponer el puerto API local a través de** Embudo** (salida pública de Internet de Tailscale para servicio). Admite el ciclo de vida completo: instalación, inicio de sesión, inicio del demonio, activación, desactivación.
 
-La implementación invoca `tailscale funnel --bg <port>` (modo en segundo plano).
-La URL pública tiene el formato `https://<machine>.<tailnet>.ts.net/`.
+La implementación invoca `tailscale funnel --bg <port>` (modo en segundo plano). El URL público tiene la forma `https://<machine>.<tailnet>.ts.net/`.
 
 ### Requisitos previos
 
-1. Instala Tailscale (o deja que OmniRoute lo haga; consulta el endpoint
-   `install` a continuación).
-2. Inicia sesión (`tailscale login` o mediante el endpoint `login` de OmniRoute).
-3. Activa Funnel para tu tailnet en la consola de administración de Tailscale:
+1. Instale Tailscale (o deje que OmniRoute lo haga — consulte el punto final `install` a continuación).
+2. Inicie sesión (`tailscale login` o mediante el punto final `login` de OmniRoute).
+3. Habilite Funnel para su tailnet en la consola de administración Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-En Linux y macOS, el daemon (`tailscaled`) requiere `sudo` para su control. Los
-endpoints POST aceptan un campo opcional `sudoPassword`, que se reenvía a la
-caché de contraseñas MITM de OmniRoute (`getCachedPassword` /
-`setCachedPassword`) durante la llamada. Windows utiliza la instalación de
-servicio predeterminada en `C:\Program Files\Tailscale\tailscale.exe`.
+En Linux y macOS el demonio (`tailscaled`) requiere que `sudo` lo controle. Los puntos finales POST aceptan un campo `sudoPassword` opcional que se reenvía a la caché de contraseñas MITM de OmniRoute(`getCachedPassword` / `setCachedPassword`) durante la llamada. Windows utiliza la instalación del servicio predeterminado en `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoints REST
+### Qué permite y detiene el cambio
 
-Tailscale tiene una superficie más amplia que los demás backends porque la
-instalación, el inicio de sesión, el daemon y el túnel son aspectos separados.
+OmniRoute gestiona una entrada en Tailscale: `/` en el puerto 443, apuntando a su propio puerto API.
 
-| Endpoint                              | Método | Propósito                                                                      |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------ |
-| `/api/tunnels/tailscale`              | `GET`  | Estado agregado del túnel (`phase`, `tunnelUrl`, `apiUrl`, etc.)               |
-| `/api/tunnels/tailscale/check`        | `GET`  | Comprobación de bajo nivel: ¿instalado? ¿sesión iniciada? ¿daemon activo?      |
-| `/api/tunnels/tailscale/install`      | `POST` | Instalar Tailscale (eventos de progreso transmitidos por SSE): Linux/macOS     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Iniciar `tailscaled` en Linux/macOS                                            |
-| `/api/tunnels/tailscale/login`        | `POST` | Iniciar el flujo de acceso; devuelve la `authUrl` para abrirla en un navegador |
-| `/api/tunnels/tailscale/enable`       | `POST` | Iniciar Funnel para el puerto de la API                                        |
-| `/api/tunnels/tailscale/disable`      | `POST` | Detener Funnel                                                                 |
+**Permitir** abre esa entrada. Cuando el puerto 443 ya está en uso por otra entrada Tailscale, o cuando las entradas actuales no se pueden leer, responde `409` con el motivo y no cambia nada.
 
-Todos los endpoints de Tailscale requieren autenticación de administración
-(consulta `routeUtils.ts :: requireTailscaleAuth`).
+**Detener** cierra esa entrada y luego lee las entradas nuevamente para confirmarla. Si eso no se puede confirmar, responde `500`, el túnel permanece marcado como habilitado y puedes verificar el estado con `tailscale funnel status`. La respuesta tiene dos campos más:
 
-Ejemplo de activación:
+| Campo    | Valor            | Significado                                                                    |
+| -------- | ---------------- | ------------------------------------------------------------------------------ |
+| `funnel` | `closed`         | El embudo está cerrado                                                         |
+| `funnel` | `closed_port`    | El embudo está cerrado y ahora está cerrado para todo el puerto 443.           |
+| `funnel` | `open_elsewhere` | La entrada de OmniRoute está cerrada, pero otra mantiene abierto el puerto 443 |
+| `daemon` | `stopped`        | OmniRoute había comenzado `tailscaled` y terminó                               |
+| `daemon` | `not_ours`       | OmniRoute no inició `tailscaled`, por lo que sigue ejecutándose                |
+| `daemon` | `needs_password` | OmniRoute inició `tailscaled`, pero necesita `sudoPassword` para detenerlo     |
+| `daemon` | `unverified`     | No es seguro que OmniRoute comenzara `tailscaled` o que terminara              |
+| `daemon` | `kept_in_use`    | OmniRoute inició `tailscaled`, pero a través de él se sirve algo más           |
+
+En Windows, Tailscale es un servicio de toda la máquina y OmniRoute nunca lo detiene.
+
+### puntos finales REST
+
+Tailscale tiene una superficie más rica que los otros backends porque la instalación, el inicio de sesión, el demonio y el túnel son preocupaciones separadas.
+
+| Punto final                           | Método | Objetivo                                                                             |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`  | Estado del túnel agregado (`phase`, `tunnelUrl`, `apiUrl`, etc.)                     |
+| `/api/tunnels/tailscale/check`        | `GET`  | Comprobación de nivel inferior: ¿instalada? ¿has iniciado sesión? demonio corriendo? |
+| `/api/tunnels/tailscale/install`      | `POST` | Instalar Tailscale (eventos de progreso transmitidos por SSE) — Linux/macOS          |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Iniciar `tailscaled` en Linux/macOS                                                  |
+| `/api/tunnels/tailscale/login`        | `POST` | Iniciar el flujo de inicio de sesión; devuelve `authUrl` para abrir en un navegador  |
+| `/api/tunnels/tailscale/enable`       | `POST` | Inicie el embudo para el puerto API                                                  |
+| `/api/tunnels/tailscale/disable`      | `POST` | Detener el embudo                                                                    |
+
+Todos los puntos finales Tailscale requieren autenticación de administración (consulte `routeUtils.ts :: requireTailscaleAuth`).
+
+Ejemplo de habilitación:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -216,15 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Si Funnel no está activado en la consola de administración, la respuesta
-incluye `funnelNotEnabled: true` junto con una `enableUrl` para abrirla en un
-navegador.
+Si Funnel no está habilitado en la consola de administración, la respuesta incluye `funnelNotEnabled: true` más un `enableUrl` para abrir en un navegador.
 
 ### Variables de entorno opcionales
 
-| Variable        | Propósito                                    |
-| --------------- | -------------------------------------------- |
-| `TAILSCALE_BIN` | Sobrescribir la ruta del binario `tailscale` |
+| Variable        | Objetivo                           |
+| --------------- | ---------------------------------- |
+| `TAILSCALE_BIN` | Anular la ruta binaria `tailscale` |
 
 ## Resumen de puntos finales
 
@@ -299,6 +307,10 @@ OmniRoute intenta instalarse automáticamente en el primer uso. Si la instalaci�
 ### "escala trasera: embudo no habilitado"
 
 Cuando la respuesta de habilitación incluye `funnelNotEnabled: true`, Funnel está deshabilitado para su tailnet. Abra el `enableUrl` devuelto (o la página de funciones de la consola de administración) y active Funnel.
+
+### "El puerto 443 ya está siendo utilizado por otra entrada Tailscale "
+
+Ejecute `tailscale serve status` para ver qué usa el puerto 443. Mueva esa entrada a otro puerto o apáguela, luego habilite el embudo nuevamente.
 
 ### Los cambios del túnel URL rompen OAuth
 

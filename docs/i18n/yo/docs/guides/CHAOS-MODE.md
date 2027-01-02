@@ -4,45 +4,26 @@
 
 ---
 
-> **Pátákó ìṣàkóso:** **Chaos Mode** (àkójọ-ẹ̀gbẹ́) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (àkókò pátákó ìṣàkóso) · `POST /api/skills/collect/chaos` (kọ́kọ́rọ́ API)  
-> **Orísun:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Dasibodu:**** Ipo Idarudapọ** (apagbe) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (akoko dasibodu) · `POST /api/skills/collect/chaos` (bọtini API )** Orisun:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode ń fi **iṣẹ́ kan ṣoṣo ránṣẹ́ sí ọ̀pọ̀ olùpèsè lẹ́ẹ̀kan náà** — olùpèsè kọ̀ọ̀kan tó ń kópa
-ń ṣàfikún ẹ̀dà awoṣe kan, ìwọ yóò sì gba gbogbo àwọn ìdáhùn náà lẹ́gbẹ̀ẹ́ ara wọn (tàbí ní ọ̀wọ̀ọ̀wọ́). Ó jẹ́
-ojú-iṣẹ́ ìṣiṣẹ́ ọ̀pọ̀-awoṣe, kì í ṣe ọgbọ́n ìdarí ipa-ọ̀nà: kò ní ipa kankan lórí ìrìnnà `/v1/chat/completions`
-deédéé rẹ.
+Idarudapọ Ipo rán** iṣẹ kan si awọn olupese pupọ ni ẹẹkan** — gbogbo olupese ti o kopa ṣe alabapin apẹẹrẹ apẹẹrẹ kan, ati pe o gba gbogbo awọn idahun ni ẹgbẹ lẹgbẹẹ (tabi dè). O jẹ oju ipaniyan ọpọlọpọ-awoṣe, kii ṣe ilana ipa-ọna: ijabọ `/v1/chat/completions` deede rẹ ko ni fowo nipasẹ rẹ rara.
 
-**Ìyàtọ̀sí — ohun mẹ́ta ọ̀tọ̀ọ̀tọ̀ ló ní "chaos" nínú orúkọ wọn:**
+**Disambiguation — meta o yatọ si ohun ọkọ pẹlu "Idarudapọ" ni awọn orukọ:**
 
-| Nǹkan             | Ohun tí ó jẹ́                                                                                                                                                                   | Ibi tí a ti ṣàkọsílẹ̀ rẹ̀                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| **Chaos Mode**    | Ojú-ìwé pátákó ìṣàkóso + API tí a ṣàlàyé níbí: tan iṣẹ́ kan ká sí ọ̀pọ̀ olùpèsè (ní ìfarakanra tàbí ní ìfọwọ́sowọ́pọ̀).                                                              | Ìtọ́sọ́nà yìí                                  |
-| `auto/chaos`      | ID awoṣe Auto-Combo: títan ká ní ìfarakanra, awoṣe kan fún olùpèsè kọ̀ọ̀kan, ìpè kan sí iṣẹ́ òkè fún ọ̀kọ̀ọ̀kan. Kì í ṣe fífi àṣìṣe sínú eto ([àlàyé](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Àtòpọ̀ ìṣètò Chaos | Àtòpọ̀ tí a fi pamọ́ pẹ̀lú `config.chaos.enabled` ń tan iṣẹ́ ká ní ọ̀nà kan náà (API-nìkan); `judgeModel` kàn ń yan ìdáhùn ìkẹyìn, kò sí ìpè àkójọpọ̀.                               | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Nkan                    | Kini o jẹ                                                                                                                                                  | Nibo ni akọsilẹ                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Ipo Idarudapọ**       | Oju-iwe dasibodu + API ti a ṣapejuwe nibi: ṣe afẹfẹ iṣẹ-ṣiṣe kan si ọpọlọpọ awọn olupese (ni afiwe tabi ifowosowopo).                                      | Itọsọna yii                                  |
+| `auto/chaos`            | Awoṣe Konbo Aifọwọyi id: olufẹ-jade ni afiwe, awoṣe kan fun olupese, ipe oke kan ọkọọkan. Ko ṣe abẹrẹ aṣiṣe ( [awọn alaye](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Idarudapọ konbo konfigi | Konbo ti o duro pẹlu awọn onijakidijagan `config.chaos.enabled` jade ni ọna kanna (API-nikan); `judgeModel` nikan mu idahun ikẹhin, ko si ipe kolaginni.   | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: títan ká ní ìfarakanra
+## `auto/chaos`: parallel àìpẹ-jade
 
-`auto/chaos` **kì í ṣe** àmúlò fífi àṣìṣe sínú eto tàbí ti ìdánwò agbára ìfaradà. Nígbà tí a bá béèrè
-`model: "auto/chaos"` lórí `/v1/chat/completions`:
+`auto/chaos` ni** kii ṣe** abẹrẹ-aṣiṣe tabi koko-idanwo resilience. Beere `model: "auto/chaos"` lori `/v1/chat/completions`:
 
-1. Ó kọ́ ẹgbẹ́ kan ti **awoṣe kan fún olùpèsè kọ̀ọ̀kan**: olùdíje àkọ́kọ́ láti ọ̀dọ̀
-   olùpèsè kọ̀ọ̀kan tó sopọ̀, ní ìtẹ̀lé àkójọpọ̀ àwọn olùdíje, tó fi dé ọmọ ẹgbẹ́ 5
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, tí a dá dúró sí 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Àkójọpọ̀ ìwọ̀n `chaos-mode`
-   kàn ń ṣètò `weight` ọmọ ẹgbẹ́ kọ̀ọ̀kan; títan ká náà kò ka á.
-2. Ó fi ìbéèrè kan náà ránṣẹ́ sí gbogbo ọmọ ẹgbẹ́ **ní ìfarakanra**, nítorí náà ìbéèrè kan
-   ń ná ìpè iṣẹ́ òkè kan fún ọmọ ẹgbẹ́ kọ̀ọ̀kan
-   (`open-sse/services/autoCombo/chaosEngine.ts`, tí a fi ránṣẹ́ láti
-   `open-sse/services/combo.ts`).
-3. Ó ń ṣàn ìlà ipò kan fún ọmọ ẹgbẹ́ kọ̀ọ̀kan bí ó ṣe ń dé: àlàyé SSE kan
-   (`: chaos <index> ok|fail <model>`) ní àìyípadà, pẹ̀lú ìṣẹ̀lẹ̀ `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) nígbà tí ìbéèrè bá ṣètò
-   `stream_options.include_chaos_parts: true`. Ìwọ̀nyí kò ní ọ̀rọ̀ ìdáhùn kankan.
-4. Ó fi **ìdáhùn kan ṣoṣo** láti inú ẹgbẹ́ náà ránṣẹ́ gẹ́gẹ́ bí àjákù ìkẹyìn ní àṣà OpenAI: ti ọmọ ẹgbẹ́
-   àkọ́kọ́ (`auto/chaos` ń ṣètò rẹ̀ gẹ́gẹ́ bí `judgeModel`) nígbà tí ó bá ṣàṣeyọrí, bí bẹ́ẹ̀ kọ́
-   ti ọmọ ẹgbẹ́ tó ṣàṣeyọrí gbẹ̀yìn. A kò dá àwọn ìdáhùn ọmọ ẹgbẹ́ yòókù padà, nítorí náà
-   o sanwó fún ìpè N, o sì gba ìparí kan ṣoṣo.
+1. Kọ a nronu ti** ọkan awoṣe fun olupese** : akọkọ oludije ti kọọkan ti a ti sopọ olupese, ni oludije-pool ibere, soke si 5 omo egbe (`OMNIROUTE_CHAOS_MAX_PANEL`, capped ni 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Awọn idii iwuwo `chaos-mode` nikan ṣeto `weight` ọmọ ẹgbẹ kọọkan; fan-jade ko ka o.
+2. Firanṣẹ ibeere kanna si gbogbo ọmọ ẹgbẹ igbimọ** ni afiwe** , nitorinaa ibeere kan ni idiyele ipe kan ni oke fun ọmọ ẹgbẹ nronu (`open-sse/services/autoCombo/chaosEngine.ts`, ti a firanṣẹ lati `open-sse/services/combo.ts`).
+3. Ṣe ṣiṣan laini ipo kan fun ọmọ ẹgbẹ kan bi o ti de: asọye SSE (`: chaos <index> ok|fail <model>`) nipasẹ aiyipada, pẹlu iṣẹlẹ `omni-chaos-part` kan (`model`, `index`, `ok`, `error`) nigbati ibeere ba ṣeto `stream_options.include_chaos_parts: true`. Iwọnyi ko ni ọrọ idahun.
+4. Firanṣẹ** ọkan** idahun nronu bi ik OpenAI-ara chunk: akọkọ nronu egbe (`auto/chaos` kn o bi `judgeModel`) nigba ti o aseyori, bibẹkọ ti awọn ti o kẹhin aseyori omo egbe. Awọn idahun nronu miiran ko pada, nitorinaa o sanwo fun awọn ipe N ati gba ipari kan.
 
 ## Ṣeto
 

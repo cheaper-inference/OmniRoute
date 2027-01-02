@@ -31,14 +31,14 @@ mgbanwe ọ bụla a na-ahụkarị na nkwekọrịta ya, nyocha ndị e lekwas�
 
 ## Ụzọ ọla edo site n'ụdị mgbanwe
 
-Iwu ndị dị n'okpuru bụ nlele eledo anya kacha nta, ọ bụghị ikike ịwụgharị ule na-ekpuchi omume ị gbanwere ozugbo.
+Iwu n'okpuru bụ nlele eledo anya kacha nta, ọ bụghị ikike ịwụgharị ule na-ekpuchi omume ị gbanwere ozugbo.
 
 ### Onye na-enye
 
 **Nkwekọrịta**
 
 - Nkọwa onye na-enye na `src/shared/constants/providers/` na ihe mejupụtara ya na `src/shared/constants/providers.ts`.
-- Ụdị na ike dị na `open-sse/config/providerRegistry.ts` ma ọ bụ faịlụ ndekọ aha ewepụtara.
+- Ụdị na ike dị na `open-sse/config/providerRegistry.ts` ma ọ bụ faịlụ ndekọ ya ewepụtara.
 - nhọrọ Executor/translator, nhazi igodo OAuth ma ọ bụ API na akụ dashboard. Emela eserese `docs/reference/PROVIDER_REFERENCE.md` ma ọ bụ README emegharịrị: ntọhapụ na-edegharị ha (`check:pr-derived-paths` dara njiri mara PR na-ebu ha).
 - nzere ọha ga-eji `resolvePublicCred()`; nzaghachi njehie ga-eji ndị enyemaka njehie emekọrịtara ọnụ. Hụ `docs/security/PUBLIC_CREDS.md` (git; achịkọtabeghị ya n'ime `/docs`) yana [nhichapụ mperi](../security/ERROR_SANITIZATION.md).
 
@@ -47,8 +47,8 @@ Iwu ndị dị n'okpuru bụ nlele eledo anya kacha nta, ọ bụghị ikike ị
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -61,13 +61,13 @@ Nwaleekwa ezinụlọ ọ bụla emetụtara arịrịọ: nkata, nzaghachi, ony
 
 - Ụkpụrụ atụmatụ ọha na UI metadata na `src/shared/constants/routingStrategies.ts`.
 - zipu na ịtụ n'okpuru `open-sse/services/combo.ts` na `open-sse/services/combo/`.
-- Atụmatụ combo, nnọgidesi ike, ọnọdụ nkwụghachi azụ, ike nlereanya, na njikwa API/UI.
+- Atụmatụ combo, nnọgidesi ike, ọnọdụ nkwụghachi azụ, ike ụdị, na njikwa API/UI.
 - [Auto-Combo Engine](../routing/AUTO-COMBO.md) na akwụkwọ resilience mgbe omume gbanwere.
 
 **loop lekwasịrị anya**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ Jiri deterministic emopped-upstream ule na mpaghara. Anwụrụ ọkụ combo d�
 **loop lekwasịrị anya**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -131,7 +131,7 @@ Nke a bụ nduzi maka usoro dị ugbu a, ọ bụghị òkù ịgbasa ngwá ọr
 **loop lekwasịrị anya**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -153,8 +153,8 @@ Jiri ezigbo iwu na ndekọ data nwa oge mgbe omume dabere na ntule, faịlụ ma
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ Nwalee ma nchekwa data ọhụrụ wee kwalite site na nhazi mbụ mgbe ị na-a
 **loop lekwasịrị anya**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes

@@ -16,30 +16,20 @@ zadávať JWT alebo heslo.
 
 ## Ako to funguje
 
-1. `getMachineTokenSync()` načíta hardvérové ID zariadenia prostredníctvom `node-machine-id`
-   (pri zlyhaní použije prázdny reťazec, čím deaktivuje autentifikáciu CLI).
-2. Vypočíta `HMAC-SHA256(machine_id, salt)` a vráti úplný 64-znakový
-   hexadecimálny súhrn — deterministický, nevratný token viazaný na toto zariadenie.
-3. CLI odošle token ako `x-omniroute-cli-token` iba vtedy, keď je určeným
-   cieľom explicitná adresa URL spätnej slučky (`localhost`, `127.0.0.0/8` alebo
-   IPv6 spätnej slučky). Požiadavky obsahujúce token používajú `redirect: error`,
-   takže lokálne presmerovanie ho nemôže preposlať na iný zdroj. Vzdialené kontexty
-   namiesto neho používajú prístupové tokeny s obmedzeným rozsahom. Ak odvodenie
-   nie je dostupné, CLI vynechá hlavičku a `omniroute doctor` ohlási zlyhanie
-   namiesto toho, aby považoval prázdny token za platný.
-4. Server (`src/server/authz/policies/management.ts`) opätovne vypočíta
-   očakávaný token s rovnakou soľou a porovná ho pomocou `timingSafeEqual`,
-   aby zabránil jeho získaniu na základe časovania.
+1. `getMachineTokenSync()` načíta hardvérový stroj ID cez `node-machine-id` (pri zlyhaní sa vráti späť na prázdny reťazec, čím sa vypne overenie CLI ).
+2. Vypočíta `HMAC-SHA256(machine_id, salt)` a vráti celý 64-znakový hex digest —, deterministický, nevratný token viazaný na tento stroj.
+3. CLI odošle token ako `x-omniroute-cli-token` iba na server tohto počítača: slučku URL (`localhost`, `127.0.0.0/8` alebo loopback IPv6) na porte tohto servera. Sú to porty v `PORT` (20128, keď nie je nastavený), `DASHBOARD_PORT` a `API_PORT` a tie, ktoré spustený server zapísal v `<DATA_DIR>/server/.ports/`. Iný program môže odpovedať na akomkoľvek inom porte, takže tam použite kľúč API alebo kontext. Token, ktorý nastavíte v `OMNIROUTE_CLI_TOKEN` prejde do ľubovoľnej slučky URL. Požiadavky nesúce token používajú `redirect: error`, takže miestne presmerovanie ich nemôže poslať do iného zdroja. Vzdialené kontexty namiesto toho používajú tokeny prístupu s rozsahom. Ak odvodenie nie je k dispozícii, CLI vynechá hlavičku a `omniroute doctor` ohlási zlyhanie namiesto toho, aby považoval prázdny token za platný.
+4. Server (`src/server/authz/policies/management.ts`) prepočíta očakávaný token s rovnakou soľou a porovná ho pomocou `timingSafeEqual`, aby sa zabránilo extrakcii založenej na načasovaní.
 
 ## Bezpečnostné vlastnosti
 
-| Vlastnosť                         | Podrobnosti                                                                                                                                                                                                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Iba spätná slučka**             | Akceptuje sa iba vtedy, keď dôveryhodná serverová značka lokality rovnocenného uzla (odvodená zo skutočnej TCP adresy rovnocenného uzla) označuje spätnú slučku. Klientom ovládaná hlavička `Host` sa na určenie lokality nikdy nepovažuje za dôveryhodnú. |
-| **Porovnanie v konštantnom čase** | `crypto.timingSafeEqual` zabraňuje útokom založeným na časovaní.                                                                                                                                                                                           |
-| **Nevratnosť**                    | Z výstupu HMAC nemožno obnoviť ID zariadenia.                                                                                                                                                                                                              |
-| **Bez obídenia ochrany `always`** | `isAlwaysProtectedPath()` sa vyhodnotí pred kontrolou tokenu CLI. `/api/shutdown` a `/api/settings/database` vždy vyžadujú JWT.                                                                                                                            |
-| **Neexportovateľnosť**            | Token sa nikdy nezapisuje na disk ani nezaznamenáva do protokolov.                                                                                                                                                                                         |
+| Nehnuteľnosť                       | Detail                                                                                                                                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Iba spätná slučka**              | Prijíma sa iba vtedy, keď je na serveri dôveryhodná peer-lokalita (odvodená zo skutočnej adresy TCP peer) spätnou slučkou. Klientom riadená hlavička `Host` nie je pre lokalitu nikdy dôveryhodná. |
+| **Porovnanie v konštantnom čase**  | `crypto.timingSafeEqual` zabraňuje útokom načasovania.                                                                                                                                             |
+| **Nevratné**                       | výstup HMAC nemôže obnoviť ID počítača.                                                                                                                                                            |
+| **Na trasách `always` -protected** | Akceptované, ako na iných cestách správy: token je skontrolovaný pred `isAlwaysProtectedPath()`, čo ponecháva tieto cesty uzamknuté iba vtedy, keď je prihlásenie zakázané.                        |
+| **Neexportovateľné**               | Token sa nikdy nezapisuje na disk ani sa nezaprotokoluje.                                                                                                                                          |
 
 ## Predvolená soľ (náhodná pre každú inštaláciu)
 
@@ -76,14 +66,16 @@ starším prefixom SHA-256.
 
 ## Súbory
 
-| Súbor                                     | Účel                                              |
-| ----------------------------------------- | ------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Odvodenie tokenu (`getMachineTokenSync`)          |
-| `bin/cli/utils/cliToken.mjs`              | Zrkadlová implementácia rovnakého odvodenia v CLI |
-| `<DATA_DIR>/cli-token-salt.json`          | Uložená náhodná soľ pre konkrétnu inštaláciu      |
-| `src/server/authz/headers.ts`             | Konštanta `CLI_TOKEN_HEADER`                      |
-| `src/server/authz/policies/management.ts` | Overenie na strane servera                        |
-| `src/server/authz/routeGuard.ts`          | Kontrola lokálneho hostiteľa (`isLoopbackHost`)   |
+| Súbor                                     | Účel                                         |
+| ----------------------------------------- | -------------------------------------------- |
+| `src/lib/machineToken.ts`                 | odvodenie tokenu (`getMachineTokenSync`)     |
+| `bin/cli/utils/cliToken.mjs`              | Zrkadlo na strane CLI rovnakej derivácie     |
+| `<DATA_DIR>/cli-token-salt.json`          | Pretrvávajúca náhodná soľ na inštaláciu      |
+| `<DATA_DIR>/server/.ports/`               | Pid a porty spustených serverov              |
+| `src/lib/runtime/serverPortsFile.ts`      | Zapíše súbory v `server/.ports/`             |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konštanta                 |
+| `src/server/authz/policies/management.ts` | Overenie na strane servera                   |
+| `src/server/authz/routeGuard.ts`          | Kontrola hostiteľa slučky (`isLoopbackHost`) |
 
 ## Pozrite tiež
 

@@ -160,20 +160,20 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI chuyển hướng OAuth
+## 4. OAuth Chuyển hướng URI
 
-### Vấn đề
+### vấn đề
 
-Google OAuth yêu cầu một URI chuyển hướng hợp lệ. Cấu hình mặc định của OmniRoute sử dụng `http://127.0.0.1:20128/callback` (loopback). Cấu hình này hoạt động với các bản dựng cục bộ nhưng **không hoạt động khi triển khai từ xa** (ví dụ: máy chủ được truy cập qua IP LAN).
+Google OAuth yêu cầu chuyển hướng hợp lệ URI. Mặc định của OmniRoute sử dụng `http://127.0.0.1:20128/callback` (loopback). Điều này hoạt động cho các bản dựng cục bộ nhưng** thất bại khi triển khai từ xa** (ví dụ: một máy chủ được truy cập qua LAN IP).
 
-Google từ chối các URI chuyển hướng:
+Google từ chối chuyển hướng URIs rằng:
 
 - Sử dụng địa chỉ IP (phải là tên miền kết thúc bằng `.com`, `.org`, v.v.)
-- Không khớp với các URI chuyển hướng đã đăng ký trong cấu hình OAuth client
+- Không khớp với URIs chuyển hướng đã đăng ký trong cấu hình máy khách OAuth
 
 ### Giải pháp
 
-**Tùy chọn A: Sử dụng luồng OAuth tích hợp sẵn (mặc định)**
+**Tùy chọn A: Sử dụng luồng OAuth tích hợp (mặc định)**
 
 - Hoạt động khi bạn truy cập OmniRoute từ `localhost` hoặc `127.0.0.1`
 - Không cần cấu hình
@@ -182,22 +182,24 @@ Google từ chối các URI chuyển hướng:
 
 - Đặt `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` trong môi trường của bạn
 - Cung cấp thông tin xác thực Google OAuth của riêng bạn:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Đăng ký `https://your-domain.com/callback` làm URI chuyển hướng được ủy quyền trong Google Cloud Console
+
+- Đăng ký `https://your-domain.com/callback` làm URI chuyển hướng được ủy quyền trong Bảng điều khiển đám mây Google
 
 **Tùy chọn C: Sử dụng agy CLI để đăng nhập lần đầu**
 
 - Chạy `agy login` trên máy sẽ truy cập OmniRoute
-- Luồng OAuth hoàn tất cục bộ và các token được lưu trữ
-- Nhập kết nối vào OmniRoute qua Dashboard
+- Luồng OAuth hoàn thành cục bộ, mã thông báo được lưu trữ
+- Nhập kết nối vào OmniRoute qua Bảng điều khiển
 
 ### Hạn chế
 
-- Thông tin xác thực OAuth tùy chỉnh yêu cầu tên miền (Google không chấp nhận địa chỉ IP làm URI chuyển hướng)
-- Nếu không có tên miền, hãy sử dụng Tùy chọn A hoặc C
+- Thông tin xác thực OAuth tùy chỉnh yêu cầu tên miền (Google không chấp nhận địa chỉ IP dưới dạng chuyển hướng URIs)
+- Nếu bạn không có miền, hãy sử dụng Tùy chọn A hoặc C thay thế
 
 ---
 

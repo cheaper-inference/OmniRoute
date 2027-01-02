@@ -405,17 +405,19 @@ Penerjemahan umum:
 
 ---
 
-## Server MCP
+## MCP Server
 
-`open-sse/mcp-server/` mengimplementasikan server **Model Context Protocol**:
+`open-sse/mcp-server/` mengimplementasikan** Protokol Konteks Model** pelayan:
 
-- **110 alat** (pengelolaan penyedia, kombinasi, memori, cache, kompresi, proksi, keterampilan, gamifikasi, plugin, Notion, Obsidian, korpus lokal)
-- **3 transpor**: stdio, SSE, Streamable HTTP
-- **33 cakupan** untuk otorisasi terperinci
+- **Peralatan** (manajemen penyedia, kombo, memori, cache, kompresi, proxy, keterampilan, gamifikasi, plugin, Notion, Obsidian, korpus lokal)
+- **3 transportasi** : stdio, SSE, HTTP yang dapat dialirkan
+- **Lingkup** untuk otorisasi yang terperinci
+
+[MCP-SERVER.md](MCP-SERVER.md) memiliki jumlah alat saat ini.
 
 ### Pendaftaran Alat
 
-Alat didaftarkan sebagai file mandiri di `open-sse/mcp-server/tools/`, masing-masing mengekspor nama, skema, handler, dan cakupan:
+Alat didaftarkan sebagai file mandiri di `open-sse/mcp-server/tools/`, masing-masing mengekspor nama, skema, pengendali, dan cakupan:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Transpor
+### Transportasi
 
 ```ts
-// stdio (penggunaan CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streaming berbasis HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP modern)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Otorisasi
 
-Setiap pemanggilan alat melalui pemeriksaan cakupan (`open-sse/mcp-server/auth/`):
+Setiap pemanggilan alat melewati pemeriksaan cakupan (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -490,7 +492,7 @@ Ini menangani:
 
 | Mengajukan                      | Tujuan                                              |
 | ------------------------------- | --------------------------------------------------- |
-| `providerRegistry.ts`           | Registri model obrolan melalui katalog penyedia 590 |
+| `providerRegistry.ts`           | Registri model obrolan melalui katalog 590 penyedia |
 | `providerModels.ts`             | Alias model, pemetaan format                        |
 | `constants.ts`                  | Batas waktu, batas, kode status                     |
 | `defaultThinkingSignature.ts`   | Tanda tangan pemikiran Claude default               |

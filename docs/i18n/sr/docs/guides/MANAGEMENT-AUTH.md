@@ -29,34 +29,36 @@ Povezano: [Remote Mode](./REMOTE-MODE.md) (kako se `oma_live_…` izdaje za udal
 
 ---
 
-## Matrice opsega
+## Матрице опсега
 
-Opsezi za upravljanje API ključevima i opsezi pristupnih tokena su različiti rečnici.
-Opsezi MCP alata su treći rečnik, proveravaju se pomoću `scopeMatches` umesto
-bilo koje funkcije u tabelama ispod. Uporedo:
-[Tri imenska prostora opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Опсези управљања АПИ кључевима и опсеги токена приступа су различити речници. Опсези алата MCP су трећи речник, који се проверава помоћу `scopeMatches` уместо било које функције у табелама испод. Један поред другог: [Три именска простора опсега](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Opsezi pristupnog tokena (`oma_live_…`)
+### Опсези токена приступа (`oma_live_…`)
 
-| Opseg   | Tipične operacije                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------------------- |
-| `read`  | GET zahtevi za listanje/status koje token sme da vidi                                                |
-| `write` | Mutacije (kreiranje/ažuriranje/brisanje) ispod administratorskog nivoa                               |
-| `admin` | Potpuni daljinski CLI / token za povezivanje (podrazumevane vrednosti za pokretanje lozinke su ovde) |
+| Обим    | Типичне операције                                                                     |
+| ------- | ------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs који је токену дозвољено да види                                     |
+| `write` | Мутације (create/update/delete) испод админ                                           |
+| `admin` | Потпуни даљински CLI / токен за повезивање (овде је подразумевано подешавање лозинке) |
 
-Token sa `read` ne može pozvati `write` rutu. Oblik poruke tokom izvršavanja:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Токен са `read` не може позвати `write` руту. Облик поруке током извршавања: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Opsezi za upravljanje API ključevima
+За ове промене је потребан `admin` (`src/server/authz/accessScopes.ts` има пуну листу):
 
-| Opseg     | Značenje                                                                      |
-| --------- | ----------------------------------------------------------------------------- |
-| (nijedan) | Samo zaključivanje. Rute za upravljanje vraćaju 403.                          |
-| `manage`  | API za upravljanje (ista kapija kao `requireManagementAuth` grana API ključa) |
-| `admin`   | Takođe zadovoljava `hasManageScope` (tretira se kao sposoban za upravljanje)  |
+- везе провајдера (`/api/providers`) и прилагођени чворови добављача (`/api/provider-nodes`);
+- API кључеви (`/api/keys`);
+- CLI конфигурација написана на серверу (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` и `backups`);
+- нову адресу за прокси или одредиште за извоз дневника које чува сачуване акредитиве. Са `write`, поново пошаљите акредитив у истом захтеву. Релеј увек задржава свој токен, тако да му је потребна нова адреса `admin`.
 
-Omogućite `manage` na ključu u korisničkom interfejsu API Keys / API Manager.
-Nemojte ponovo koristiti ključ klijenta za ćaskanje za automatizaciju osim ako namerno niste dodelili taj opseg.
+### Опсези управљања АПИ кључевима
+
+| Обим      | Значење                                                                   |
+| --------- | ------------------------------------------------------------------------- |
+| (ниједна) | Само закључивање. Руте управљања враћају 403.                             |
+| `manage`  | Управљање API (иста капија као грана `requireManagementAuth` АПИ кључа)   |
+| `admin`   | Такође задовољава `hasManageScope` (третира се као способан за управљање) |
+
+Омогућите `manage` на кључу у API кључевима / API менаџеру UI. Немојте поново користити кључ клијента за ћаскање за аутоматизацију осим ако намерно нисте одобрили тај опсег.
 
 ---
 

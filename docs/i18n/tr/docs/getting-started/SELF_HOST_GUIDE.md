@@ -6,11 +6,13 @@
 
 > **TL;DR** — üç komut, bir yerel uç nokta, sıfır aylık ücret. SaaS faturalandırması yok, çok kiracılı izolasyon yok, barındırılan istem işleme atlaması yok. İstemleriniz doğrudan seçtiğiniz sağlayıcıya gider.
 
+<!-- -->
+
 > **Sürüm notu:** bu akış şu tarihten itibaren geçerlidir:** v3.8.51** Açık. Kullandığı iki dosya (`docker-compose.selfhost.yml` ve `.env.selfhost.example`) v3.8.50'de veya daha eski bir etikette değil. V3.8.50'de bunun yerine [Docker Kılavuzundaki tek kapsayıcılı `docker run` akışını](../guides/DOCKER_GUIDE.md#quick-run) kullanın.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,34 +43,34 @@ OmniRoute profillere (`base`, `web`, `cli`, `host`, `cliproxyapi`, `memory`, `bi
 - ~ 2 GB RAM ücretsiz (bkz. [Boyutlandırma](#sizing-the-container) ).
 - Desteklenen herhangi bir sağlayıcıdan (OpenAI, Anthropic, Google veya [ücretsiz erişime sahip 79 sağlayıcıdan](./FREE-TIERS-GUIDE.md) birinden) sağlayıcı API anahtarı.
 
-Derleme araç zinciri yok, Düğüm yok, git klonu gerekmiyor: iki dosya indirirsiniz (oluşturma dosyası ve env şablonu, Adım 1) ve görüntü çekilir.
+Derleme araç zinciri yok, Düğüm yok, git clone gerekli değil: iki dosya indirirsiniz (oluşturma dosyası ve env şablonu, Adım 1) ve görüntü çekilir.
 
 ---
 
 ## Adım 1 — Yapılandırması (1 dk)
 
-İki kendi kendine barındırılan dosyayı boş bir dizine indirin, sürüm etiketine sabitleyin ve şablondan `.env` oluşturun:
+İki kendi kendine barındırılan dosyayı boş bir dizine indirin ve şablondan `.env` oluşturun. `main` şubesi en son sürümü barındırıyor:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(V3.8.51 veya sonraki bir git klonuyla mı çalışıyorsunuz? Her iki dosya da repo kökündedir; sadece `cp` çalıştırın.)
+(V3.8.51 veya üzeri bir git clone ile mi çalışıyorsunuz? Her iki dosya da repo kökündedir; sadece `cp` çalıştırın.)
 
 Oluşturma dosyası şunu okur:**`./.env` `docker-compose.selfhost.yml` yanında** (`env_file: .env`). öyle** Olumsuz** `~/.omniroute/.env` okuyun: bu dosya npm CLI kurulumuna aittir (`omniroute` komutu, bkz. [Yerel ikili yapı](#local-binary-build-optional) ) ve Docker akışı üzerinde hiçbir etkisi yoktur.
 
-Tam olarak düzenle** iki** `.env` çizgiler:
+Tam olarak düzenle** iki** `.env` satırlar:
 
 ```dotenv
 REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` `/v1` isteklerinin bir API anahtarı gerektirmesini sağlar (oturum açılmış bir kontrol paneli oturumu da çalışır) ve bir parola mevcut olduğunda kontrol panelinde oturum açılması gerekir. İlk ziyaretinizde kontrol panelinin katılım sihirbazında oturum açma şifresini oluşturursunuz; bu adımı atlamak, `REQUIRE_API_KEY=true` ile bile olsa pano girişini kapatır. Docker bağlantı noktası yönlendirme, tarayıcınızın kapsayıcı için yerel olmayan görünmesini sağlar; bu nedenle, parolayı gönderdikten sonra sihirbaz, kapsayıcının o anda günlüğüne yazdırdığı tek seferlik bir önyükleme belirteci ister:
+`REQUIRE_API_KEY=true` `/v1` isteklerinin bir API anahtarı gerektirmesini sağlar (oturum açılmış bir kontrol paneli oturumu da çalışır) ve bir parola mevcut olduğunda kontrol panelinde oturum açılması gerekir. İlk ziyaretinizde kontrol panelinin katılım sihirbazında oturum açma şifresini oluşturursunuz; bu adımı atlamak, `REQUIRE_API_KEY=true` olsa bile gösterge tablosuna giriş yapmayı kapatır. Docker bağlantı noktası yönlendirme, tarayıcınızın kapsayıcı için yerel olmayan görünmesini sağlar; bu nedenle, parolayı gönderdikten sonra sihirbaz, kapsayıcının o anda günlüğüne yazdırdığı tek seferlik bir önyükleme belirteci ister:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Diğer değişkenler (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (çoklu kemer AMD64 + ARM64, ~ 530 MB sıkıştırılmış) ve `redis:8.8.5-alpine` çeker, her ikisini de başlatır ve uygulama önyüklenmeden önce Redis sağlıklı olmasını bekler.
+`cheaperinference/omniroute:latest` (çoklu kemer AMD64 + ARM64, ~ 530 MB sıkıştırılmış) ve `redis:8.8.6-alpine` çeker, her ikisini de başlatır ve uygulama önyüklenmeden önce Redis sağlıklı olmasını bekler.
 
 ### Adım 3 — Doğrulama (30 sn)
 
@@ -102,7 +104,7 @@ docker inspect --format '{{.State.Health.Status}}' omniroute
 http://127.0.0.1:20128
 ```
 
-`up -d` ~ 300 saniyesi içinde uç noktaya yerel olarak ulaşılabilir ve durum kontrolü, kendi kendine barındırma sorununun kabul çubuğu `healthy` —.
+`up -d` ~ 300 saniyesi içinde uç noktaya yerel olarak ulaşılabilir ve durum kontrolü `healthy` —, kendi kendine barındırma sorununun kabul çubuğudur.
 
 ---
 
@@ -128,7 +130,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-Sağlayıcı seçimi için [Ücretsiz Katmanlar Kılavuzu'na](./FREE-TIERS-GUIDE.md) bakın — OmniRoute 79 sağlayıcıyı tek bir uç noktanın arkasına ücretsiz erişimle yerleştirir, böylece istek başına en iyi ücretsiz seçeneği seçmek için `model: "auto"` çalıştırabilirsiniz.
+Sağlayıcı seçimi için [Ücretsiz Katmanlar Kılavuzu'na](./FREE-TIERS-GUIDE.md) bakın — OmniRoute 79 sağlayıcıyı tek bir uç noktanın arkasında ücretsiz erişime sahip kılar, böylece istek başına en iyi ücretsiz seçeneği seçmek için `model: "auto"` çalıştırabilirsiniz.
 
 ---
 
@@ -148,10 +150,10 @@ Bellek bir V8 yığın tavanıdır; yerel arabellekler (SQLite, ONNX, better-sql
 
 ## Yerel ikili yapı (isteğe bağlı)
 
-Docker yerine ikili programı mı tercih edersiniz? Npm paketi aynı koddur:
+Docker yerine ikili dosyayı mı tercih edersiniz? Npm paketi aynı koddur:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -168,11 +170,11 @@ npm run build && npm start
 
 ---
 
-## Localhost'un ötesini gösterme
+## Localhost'un ötesinde gösterim
 
 **Yapamaz** `REQUIRE_API_KEY=false` iken `APP_BIND_HOST=0.0.0.0` çevirin. Bu, her LAN/WAN arayüzünde açık bir `/v1` proxy yayınlar — ağdaki herkes sağlayıcınızın kotalarını tüketebilir. Sipariş sabittir:
 
-1. `REQUIRE_API_KEY=true` `.env` ayarlayın.
+1. `REQUIRE_API_KEY=true` `.env` olarak ayarlayın, ardından OmniRoute yeniden başlatın: bu dosyayı yalnızca başlatıldığında okur. Docker Compose ile `docker compose -f docker-compose.selfhost.yml up -d` tekrar çalıştırın çünkü `docker restart` eski değeri korur.
 2. İlk katılım sihirbazında oturum açma parolasını oluşturun (yukarıya bakın) ve oturum açın.
 3. _Ancak o zaman_ `APP_BIND_HOST=0.0.0.0` ayarlayın (veya kimlik doğrulamayı zorlayan bir ters proxy'yi öne koyun ve geri döngüyü koruyun).
 
@@ -183,19 +185,43 @@ TLS / a alan adı için, Caddy veya Traefik'i önde çalıştırın ve `APP_BIND
 ## Veriler, yedeklemeler ve sıfırlamalar
 
 - **Veri yöneticisi** : `./data` ( `/app/data` bağlanmıştır). Tüm SQLite DBs, geçişler, denetim takibi ve şifrelenmiş sağlayıcı anahtarları burada bulunur.
-- **Yedeklemeler** : SQLite otomatik yedekleme varsayılan olarak açıktır (`DISABLE_SQLITE_AUTO_BACKUP` ayarı kaldırılmıştır → etkindir). Manuel anlık görüntü için:
+- **Yedeklemeler** : SQLite otomatik yedekleme varsayılan olarak açıktır (`DISABLE_SQLITE_AUTO_BACKUP` ayarı kaldırılmıştır → etkindir). Manuel yedekleme için açın** Ayarlar** →** Genel** →** Depolamak** kontrol panelinde ve tıklayın** Şimdi Yedekle** .** Yedeklemeleri Görüntüle** aynı kartta bir tanesini geri yükler ve** Veritabanını Dışa Aktar** başka bir makinede saklamak üzere bir kopyasını indirir.** Veritabanını İçe Aktar** bu kopyayı geri yükler.
+
+  Kopya tek başına sağlayıcı kimlik bilgilerinizi kurtarmaz. Bunlar şifrelenmiştir ve anahtar, OmniRoute ilk başlangıçta oluşturduğu `./data/server.env`. Kimlik bilgilerinin kilidini açacağı için bu dosyayı kopyasıyla birlikte özel bir yerde saklayın. `STORAGE_ENCRYPTION_KEY` `.env` olarak ayarlarsanız, bunun yerine bu değeri koruyun.
+
+  Compose'u deponun bir kopyasından çalıştırırsanız, iki komut dosyası ana bilgisayardan yedeklenir ve geri yüklenir. İkisinden birini çalıştırmadan önce OmniRoute durdurun:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  `./bin/restore-data.sh` ile geri yükleyin.
-- **Kontrol paneli şifresini sıfırlayın** :
+
+  Yedeklemek için:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Geri yüklemek için:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Ardından OmniRoute tekrar başlatın:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Komut dosyaları için `sudo` ihtiyacınız varsa, başlatmadan önce `sudo chown -R 1000:1000 ./data` çalıştırın ( [Genel sorunlar](#common-issues) bölümündeki `EACCES` girişine bakın).
+
+- **Kontrol paneli şifresini sıfırlayın** (v3.8.57 veya üzeri):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Politikaları sıfırla** (routing/failover/quota fabrika varsayılanlarına):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Birkaç saniye sonra yeni şifrenizle giriş yapabilirsiniz. Daha eski görseller, npm ve masaüstü uygulaması için bkz. [Kontrol Paneli Parolasını Unuttum](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ TLS / a alan adı için, Caddy veya Traefik'i önde çalıştırın ve `APP_BIND
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Kendi kendine barındırılan dosyalar geçerli dizininizde değil. Önce bunları indirin (bkz. [Adım 1](#step-1--configure-1-min) ); v3.8.51'den itibaren gönderilirler, dolayısıyla etiketle sabitlenmiş URLs v3.8.50 veya öncesi için mevcut değildir. V3.8.50'de [`docker run` akışını](../guides/DOCKER_GUIDE.md#quick-run) kullanın.
+Kendi kendine barındırılan dosyalar geçerli dizininizde değil. Önce bunları indirin (bkz. [Adım 1](#step-1--configure-1-min) ). Bunlar v3.8.51 ve sonrası içindir. V3.8.50'de [`docker run` akışını](../guides/DOCKER_GUIDE.md#quick-run) kullanın.
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Belgelenen varsayılanı değiştirmeden sorunu düzeltmenin iki yolu:
 - **ana bilgisayar dizini `chown`** bağlama montajının yazılabilir olması için kabın kullanıcısına. Görüntü `node` kullanıcısı (UID/GID 1000): `sudo chown -R 1000:1000 ./data` olarak çalışır.
 - **Docker tarafından yönetilen adlandırılmış birime kaydolun** bağlama montajı: `docker-compose.selfhost.yml` yerine, `- ./data:/app/data` satırına yorum yapın ve hemen altındaki `- omniroute-data:/app/data` alternatifinin açıklamasını kaldırın, ayrıca `omniroute-data:` üst düzey `volumes:` girişinin altındaki girişi de kaldırın. Bunun verilerinizin bulunduğu yeri değiştirdiğini unutmayın:
   - yeni bir adlandırılmış birim başlıyor** boş** mevcut bir kurulumda —, önce `./data` buraya kopyalayın, aksi takdirde OmniRoute yeni bir örnek olarak önyüklenir;
-  - `bin/snapshot-data.sh` ve `bin/restore-data.sh` read/write `./data` doğrudan ana makinede bulunur; bu nedenle, ayrı olarak yedeklemediğiniz sürece adlandırılmış birimin içeriğini görmezler, örneğin:
+  - `bin/snapshot-data.sh` ve `bin/restore-data.sh` ana bilgisayarın bir dizininde çalışır, dolayısıyla adlandırılmış bir birimi görmezler. Ayrı olarak yedekleyin, örneğin:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -293,7 +319,7 @@ Bu bir** saf yerel kendi kendine barındırma** taşıyıcı — "零月费+自�
 
 ---
 
-## Güvenlik kontrol listesi (kendi kendine barındırıcı)
+## Güvenlik kontrol listesi (kendi kendine barındırılan)
 
 Geridöngünün ötesini ortaya çıkarmadan önce:
 
@@ -302,7 +328,7 @@ Geridöngünün ötesini ortaya çıkarmadan önce:
 - [ ] `APP_BIND_HOST` kimlik doğrulamayı zorlayan bir proxy'nin arkasında olmadığı sürece `127.0.0.1` kaldı
 - [ ] TLS önde Caddy/Traefik/Cloudflare ile sonlandırılır ( WAN üzerinde hiçbir zaman düz HTTP kullanılmaz)
 - [ ] Redis ana makinede yayınlanmadı (kendi kendine ana bilgisayar oluşturma işlemi bunu zaten zorunlu kılıyor)
-- [ ] `./data` birimi düzenli olarak yedeklenir (`bin/snapshot-data.sh`)
+- [ ] `./data`, şifreleme anahtarıyla düzenli olarak yedeklenir (bkz. [Veriler, yedeklemeler ve sıfırlamalar](#data-backups-and-resets) )
 - [ ] Sağlayıcı anahtarları, sağlayıcının kendi politikasına göre döndürülür
 
 Tam tedarik zinciri / imaj / bağımlılık denetimi boyutu için bkz. [SECURITY.md](../../SECURITY.md) ve [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

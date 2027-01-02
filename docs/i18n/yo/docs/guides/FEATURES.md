@@ -10,38 +10,38 @@
 
 ---
 
-## ✨ Àwọn Kókó Pàtàkì v3.8.0
+## ✨ v3.8.0 Ifojusi
 
-Àyíká v3.7.x → v3.8.0 ṣàfikún ìtọ́sọ́nà aládàáṣe láìsí àtòjọ-ẹ̀rọ, àwọn olùpèsè tuntun, àwọn ìṣàn OAuth, ìfaradà tó jinlẹ̀ sí i, àti ìrírí CLI tó túbọ̀ lọ́rọ̀. Àwọn ànfàní pàtàkì wà nísàlẹ̀ — àwọn ẹ̀kúnrẹ́rẹ́ kíkún wà níwájú sí i nínú ìwé náà àti nínú àwọn àlàyé ìlànà tí a so mọ́ ọn.
+Awọn v3.7.x → v3.8.0 ọmọ ti fi kun odo-config auto afisona, titun olupese, OAuth óę, jinle resilience, ati ki o kan Elo ni oro CLI iriri. Awọn ẹya akọle ni isalẹ — awọn alaye ni kikun siwaju ninu iwe ati ni awọn alaye lẹkunrẹrẹ ti o sopọ.
 
-- 🤖 **Auto Combo / Ìtọ́sọ́nà aládàáṣe láìsí àtòjọ-ẹ̀rọ** — lo àwọn ìpele-iṣáájú `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Ẹ́ńjìnnì ìṣírò onífàkítọ̀ 16 àti àwọn **àkójọpọ̀ módù** 6 tí a ṣètò pẹ̀lú ìṣọ́ra (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) ló ń ṣètìlẹ́yìn fún un
-- 🆕 **Olùpèsè Command Code** (#2199) — ìforúkọsílẹ̀ alákọ̀ọ́kọ́ pẹ̀lú àkójọ àwọn model àti ìtọ́pa ìpín lílò
-- 🆕 **Olùpèsè Z.AI** — olùpèsè ìpele ọ̀fẹ́ tuntun pẹ̀lú àwọn àmì ìpín lílò
-- 🎬 **Ìfẹ̀síwájú mídíà KIE** — àkójọ tí a fẹ̀ sí i, tó fi mọ́ àwọn model ìṣẹ̀dá fídíò
-- 🔐 **Ìfàṣẹsí Devin** — Desktop ń kó kọ́kọ́rọ́ Devin API tó ti wà wọlé; CLI sì ń lo àwọn ẹ̀rí `devin auth login` abẹ́lé
-- 🆓 **Àwọn olùpèsè ọ̀fẹ́ tuntun 8** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Ìtọ́sọ́nà ìpele W1–W4 tó mọ̀ nípa manifest** — àwọn manifest olùpèsè ló ń darí yíyan ìpele tí a fi ìwọ̀n sí
-- 🎨 **Ìbámu OpenAI kíkún fún Cursor** — àwọn ìpè irinṣẹ́, streaming, àti ìṣàkóso session láti ìbẹ̀rẹ̀ dé òpin
-- 📊 **Lílò ètò Cursor Pro** — dátà ìpín lílò àti àyíká hàn lórí pátákó ìṣàkóso ààlà àwọn olùpèsè
-- ⚡ **Ìpínkiri ìpele iṣẹ́ / ìtúpalẹ̀ ìpele yíyára Codex** — ìríran sí bí ìpele kọ̀ọ̀kan ṣe ń jẹ ohun àmúlò
-- 📌 **Ìtọ́sọ́nà dídì mọ́ ọ̀nà fún session kọ̀ọ̀kan** — àwọn session Codex máa ń dúró lórí account kan náà láàárín àwọn ìyípadà ọ̀rọ̀
-- 🔊 **Àwọn ìmúdàgbàsókè Inworld TTS** — àwọn àkójọ ohùn, streaming, àti ìmúdára àkókò ìdádúró
-- 🔑 **Ìfàṣẹsí Kiro láìsí ojú-àwòrán** — wọlé nípasẹ̀ ibi ìpamọ́ SQLite abẹ́lé ti `kiro-cli`, kò nílò browser
-- 📉 **Ìṣàkíyèsí ìpín lílò àti ààlà DeepSeek** — lílò ojoojúmọ́ àti oṣooṣù hàn nípasẹ̀ pátákó ìṣàkóso
-- 🔄 **Ọgbọ́n ìtọ́sọ́nà tó mọ ìgbà àtúnṣe** — àwọn combo ń yan àwọn account tí fèrèsé ìpín lílò wọn yóò tètè ṣe àtúnṣe jù lọ nísinsìnyí
-- ⏱️ **`fallbackDelayMs`** àti **ìṣàwárí ààlà irinṣẹ́ tó ń yí padà** — ìṣàkóso àkókò fallback tó péye sí i + àwọn ààlà iye irinṣẹ́ fún olùpèsè kọ̀ọ̀kan
-- 🔧 **Ìdínkù módù abẹ́lẹ̀ (Responses API)** — ó máa ń padà sí módù synchronous pẹ̀lú ìkìlọ̀ tó ní ètò nígbà tí upstream kò bá ní background polling
-- 🚦 **Ìsọ̀rí 429 fún olùpèsè kọ̀ọ̀kan** + àṣàyàn `useUpstream429BreakerHints` — ìhùwàsí breaker tó péye sí i nípa lílo àwọn ìtọ́kasí ààlà ìwọ̀n upstream
-- 🩺 **Pátákó ìṣàkóso cooldown àwọn model** — ṣàkíyèsí ìdènà model kọ̀ọ̀kan, kí o sì tún mú wọn ṣiṣẹ́ lọ́wọ́ láti UI
-- 🔒 **Ìṣàwárí cert Linux MITM tó ń yí padà** — ó ń ṣiṣẹ́ lórí Debian/Ubuntu, Fedora/RHEL, Arch, àti àwọn distro mìíràn
-- 💻 **Àkójọpọ̀ ìmúdàgbàsókè CLI** — àwọn command tó ju 20 lọ, tó fi mọ́ `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Ìṣàwárí model embedding Qdrant** — ìdánwò model ibi ìpamọ́ vector aládàáṣe
-- 🔑 **Àwọn API Keys / Bearer keys pẹ̀lú scope `manage`** — ṣe àwọn iṣẹ́ admin lọ́nà ètò nípasẹ̀ API
-- 🏥 **Ìtúpalẹ̀ ìlera àfojúsùn combo** + **olùkọ́ combo tó ní ètò** — ìlera àfojúsùn kọ̀ọ̀kan àti olùkọ́ UI fún ṣíṣe àkójọpọ̀ àwọn ìgbésẹ̀ `(provider, model, connection)`
-- 🤝 **Olùpèsè GitLab Duo OAuth** — wọlé pẹ̀lú àwọn ẹ̀rí GitLab
-- 🧠 **Reasoning Replay Cache** — ìtọ́jú àpapọ̀ inú-memory + SQLite fún àwọn ipa reasoning
+- 🤖** Auto Konbo / Zero-konfigi laifọwọyi afisona** — lo ìpele ìpele `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Ti ṣe afẹyinti nipasẹ ẹrọ igbelewọn ifosiwewe 16 ati 6 curated** awọn akopọ mode** (ọkọ-iyara, ipamọ iye owo, didara-akọkọ, ore-aisinipo, igbẹkẹle-akọkọ, ipo rudurudu)
+- 🆕** Òfin Code olupese** (#2199) — iforukọsilẹ kilasi akọkọ pẹlu katalogi awoṣe ati ipasẹ ipin
+- 🆕** Z.AI olupese** — olupese titun-ọfẹ pẹlu awọn akole ipin
+- 🎬**KIE media imugboroosi** — katalogi ti o gbooro pẹlu awọn awoṣe iran fidio
+- 🔐**Devin ìfàṣẹsí** Ojú-iṣẹ — ṣe agbewọle bọtini Devin API ti o wa; CLI nlo awọn iwe-ẹri `devin auth login` agbegbe
+- 🆓** 8 titun free olupese** — LLM7, Lepton, UncloseAI, BazaarLink, Ipari, Enally, FreeTheAi, Koodu aṣẹ
+- 🎯** Fihan-mọ ipa ọna ipele W1–W4** olupese — ṣe afihan yiyan ipele iwuwo awakọ
+- 🎨**Cursor kikun OpenAI parity** Awọn ipe irinṣẹ —, ṣiṣanwọle, iṣakoso igba ipari-si-opin
+- 📊**Cursor Pro ètò lilo** — ipin & data ọmọ jade ni dasibodu awọn opin olupese
+- ⚡** Pipin iṣẹ ipele / Codex awọn atupale ipele iyara** — fun-ipele lilo hihan
+- 📌** Ipa ọna alalepo fun igba-kọọkan** awọn akoko — Codex pin si akọọlẹ kanna laarin awọn iyipada
+- 🔊** Inworld TTS awọn ilọsiwaju** — awọn katalogi ohun, ṣiṣanwọle, ati awọn ilọsiwaju lairi
+- 🔑**Kiro headless auth** buwolu wọle — nipasẹ ile itaja `kiro-cli` SQLite agbegbe, ko si ẹrọ aṣawakiri ti o nilo
+- 📉**DeepSeek ipin ati ibojuwo ifilelẹ** — daily/monthly lilo ti o han nipasẹ dasibodu
+- 🔄** Tun-mọ afisona nwon.Mirza** awọn combos — ni bayi fẹran awọn akọọlẹ ti ferese ipin wọn tunto laipẹ
+- ⏱️**`fallbackDelayMs`** ati** ìmúdàgba ọpa iye erin** — finer fallback ìlà + fun-olupese irinṣẹ-ka ifilelẹ
+- 🔧** Idibajẹ ipo abẹlẹ (Responses API)** — ju `background: true` silẹ o si dahun ni iṣọkan nigbati ibeere naa ba lọ nipasẹ Ipari Iwiregbe, ti o forukọsilẹ ikilọ kan
+- 🚦** Fun-olupese 429 classification** + `useUpstream429BreakerHints` toggle — finer fifọ ihuwasi lilo oke-oṣuwọn tanilolobo
+- 🩺** Dasibodu cooldowns awoṣe** — ṣe akiyesi awọn titiipa awoṣe-kọọkan ati ki o tun mu ṣiṣẹ pẹlu ọwọ lati UI
+- 🔒**MITM ìmúdàgba Linux ijẹrisi erin** — n ṣiṣẹ kọja Debian/Ubuntu, Fedora/RHEL, Arch, ati awọn distros miiran
+- 💻** suite imudara CLI** — 20 + pipaṣẹ pẹlu `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant ifibọ awoṣe Awari** — laifọwọyi fekito-itaja awoṣe ibere
+- 🔑** Awọn bọtini API / Awọn bọtini agbateru pẹlu iwọn `manage`** — ṣe awọn iṣẹ abojuto ni eto nipasẹ API
+- 🏥** Konbo afojusun ilera atupale** +** eleto konbo Akole** — fun ilera ibi-afẹde & akọle UI fun apejọ awọn igbesẹ `(provider, model, connection)`
+- 🤝**GitLab Duo OAuth olupese** buwolu wọle — pẹlu GitLab ẹrí
+- 🧠** Idi Kaṣe Sisisẹsẹhin** — arabara inu-iranti + SQLite itẹramọṣẹ awọn itọpa ero
 
-📚 **Àwọn ìwé tó jọmọ́:** [Skills Framework](../frameworks/SKILLS.md) · [Memory System](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Awọn iwe aṣẹ ti o jọmọ:** [Ilana Awọn ogbon](../frameworks/SKILLS.md) · [Eto Iranti](../frameworks/MEMORY.md) · [Awọn aṣoju Awọsanma](../frameworks/CLOUD_AGENT.md) · [Awọn oju opo wẹẹbu](../frameworks/WEBHOOKS.md) · [Idi Kaṣe Tunṣe](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Awọn ilọsiwaju akojọpọ aipẹ:
 
 ---
 
-## 🎮 Pápá Ìdánwò Módẹ́lì _(v2.0.9+)_
+## 🎮 Awoṣe aaye ibi isereile _(v2.0.9 +)_
 
-Ṣe ìdánwò módẹ́lì èyíkéyìí ní tààrà láti ojú ìdarí. Yan olùpèsè, módẹ́lì, àti endpoint, kọ àwọn prompt pẹ̀lú Monaco Editor, gba àwọn ìdáhùn tí ń ṣàn ní àkókò gidi, dá a dúró láàárín ìṣàn, kí o sì wo àwọn ìwọ̀n àkókò.
+Idanwo eyikeyi awoṣe taara lati Dasibodu. Yan olupese, awoṣe, ati aaye ipari, kọ awọn itọsi pẹlu Olootu Monaco, ṣiṣan awọn idahun ni akoko gidi, fa fifalẹ aarin ṣiṣan, ati wo awọn metiriki akoko.
+
+### Ṣe awotẹlẹ faili agbegbe kan
+
+Ṣii** Faili Awotẹlẹ → ibi isereile** ninu itusilẹ dasibodu ti o ni oluwo naa ninu. Ẹrọ aṣawakiri naa n ka faili ti o yan nikan. Ṣiṣayẹwo rẹ ko firanṣẹ si olupese tabi somọ si ibeere kan. Ko si iṣẹ afikun tabi iraye si itọsọna agbegbe ti nilo.
+
+- Ṣii folda ZIP ko si yan ọmọ ẹgbẹ kan lati ṣayẹwo rẹ. Oluwo naa gba to 8 MiB fun ile-ipamọ, awọn titẹ sii 256, 2 MiB fun ọmọ ẹgbẹ kan, 16 MiB lapapọ ti ikede imugboroosi ati ipin funmorawon 100 ti o pọju. Ile-ipamọ oni iteeye kan le ṣii. Ti paroko, pipin, ZIP64, ibajẹ tabi awọn ile-ipamọ ti ko ni aabo ko ni atilẹyin.
+- Yipada laarin** Tabili** ati** Orisun** fun CSV ati awọn faili TSV. Awọn iwo mejeeji jẹ kika-nikan. Awọn faili ọrọ gbọdọ lo UTF-8 tabi UTF-16 pẹlu ami aṣẹ baiti fun UTF-16.
+- Fun Markdown, lo** Ṣatunkọ** , lẹhinna** Fi ẹda kan pamọ** . Ẹda naa tọju fifi koodu atilẹba naa pamọ, ami aṣẹ baiti ati awọn ipari ila ti o wa tẹlẹ. Awọn ila tuntun lo laini akọkọ ti o pari ni faili naa. Awotẹlẹ naa ṣayẹwo ẹda naa ṣaaju ki o to yan opin irin ajo kan. Opin naa jẹ awọn ẹya koodu UTF-16 262,144, kika CRLF bi meji. Ti ẹrọ aṣawakiri ba bẹrẹ igbasilẹ kan, ṣayẹwo ẹda ti o gbasile ṣaaju ki o to sọ iwe apamọ naa kuro. Ifagile tabi ti kuna fifipamọ fi oju atilẹba silẹ ati ṣatunkọ rẹ mule. Iyanfẹ wiwo Markdown nikan wa. Ko bọtini ibi ipamọ agbegbe ti aaye naa `omniroute.playground.markdown-view` lati tun ayanfẹ yẹn to.
+- PDF ati HTML ṣe afihan wiwa, ọrọ yiyan. Oluwo naa foju akoonu ti nṣiṣe lọwọ ati media ifibọ. awọn awotẹlẹ PDF jẹ opin si awọn oju-iwe 80 ati awọn kikọ 500,000. Awọn ọlọjẹ-aworan nikan nilo oluwo ita. Pa awotẹlẹ lati tu faili naa silẹ.
+
+### Wo awọn itọkasi aworan wẹẹbu
+
+Ninu** Ibi isereile → API** , yan** Awọn idahun** , awoṣe rẹ ati asopọ ti a fun ni aṣẹ. Lo wiwa aworan nikan nigbati ipa-ọna ti o yan ba ṣe atilẹyin. Olootu ko ṣiṣẹ wiwa laifọwọyi. Olupese le gba owo fun wiwa. Fun ibeere atilẹyin, tọju awoṣe ti o wa tẹlẹ ati titẹ sii ki o lo awọn [aaye ti o ni akọsilẹ](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Awọn ọna asopọ aworan, awọn akọle ti o wa ati awọn oju-iwe orisun han loke idahun aise. Nsii ọna asopọ kan si awọn olubasọrọ ti ojula. Ọna ọrọ nikan le da awọn aworan pada. Yọ awọn aṣayan aworan kuro ati awọn abajade pẹlu lati da bibeere wọn duro. Fun awọn igbewọle aworan pẹlu alaye `original` ti o beere ni gbangba, dasibodu naa ṣe ijabọ alaye ti o yatọ nigbati olupese ṣe idanimọ igbewọle kanna ati ṣe ijabọ iyipada kan. Laisi ẹri yẹn alaye gangan jẹ aimọ. Bẹni ẹya ara ẹrọ ti iṣeto ohun ti ṣiṣe alabapin kan pato ṣe atilẹyin.
 
 ---
 

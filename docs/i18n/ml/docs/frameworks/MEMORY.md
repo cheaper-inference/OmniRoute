@@ -78,12 +78,12 @@ OmniRoute API കീ ഉപയോഗിച്ച് സ്ഥിരമായ സ
 
 എത് ഉറവിടമാണ് ഉപയോഗിക്കേണ്ടതെന്ന് എംബെഡ്ഡിംഗ് ലെയർ (`src/lib/memory/embedding/`), `MemorySettingsExtended.embeddingSource` അടിസ്ഥാനമാക്കി നിർണ്ണയിക്കുന്നു:
 
-| ഉറവിടം         | വിവരണം                                                                                  | കീ ആവശ്യമാണോ      | കോൾഡ് സ്റ്റാർട്ട് |
-| -------------- | --------------------------------------------------------------------------------------- | ----------------- | ----------------- |
-| `remote`       | കോൺഫിഗർ ചെയ്ത പ്രൊവൈഡറുടെ എംബെഡ്ഡിംഗ് API ഉപയോഗിക്കുന്നു (OpenAI, Cohere മുതലായവ)       | അതെ               | ഇല്ല              |
-| `static`       | `potion-base-8M` വഴിയുള്ള ലോക്കൽ ലുക്കപ്പ്-ടേബിൾ എംബെഡ്ഡിംഗ് (WordPiece + mean pooling) | അല്ല              | ~200ms            |
-| `transformers` | `@huggingface/transformers` v4, `all-MiniLM-L6-v2` എന്നിവ വഴിയുള്ള ലോക്കൽ ONNX ഇൻഫറൻസ്  | അല്ല              | ~3s + ~400MB RAM  |
-| `auto`         | റൺടൈം നിർണ്ണയം: remote (കീ നിലവിലുണ്ടെങ്കിൽ) → static → transformers → null             | ആശ്രയിച്ചിരിക്കും | ആശ്രയിച്ചിരിക്കും |
+| ഉറവിടം         | വിവരണം                                                                            | കീ ആവശ്യമാണോ   | കോൾഡ് സ്റ്റാർട്ട്     |
+| -------------- | --------------------------------------------------------------------------------- | ------------- | ---------------- |
+| `remote`       | കോൺഫിഗർ ചെയ്ത പ്രൊവൈഡറുടെ എംബെഡ്ഡിംഗ് API ഉപയോഗിക്കുന്നു (OpenAI, Cohere മുതലായവ)           | അതെ           | ഇല്ല              |
+| `static`       | `potion-base-8M` വഴിയുള്ള ലോക്കൽ ലുക്കപ്പ്-ടേബിൾ എംബെഡ്ഡിംഗ് (WordPiece + mean pooling)    | അല്ല           | ~200ms           |
+| `transformers` | `@huggingface/transformers` v4, `all-MiniLM-L6-v2` എന്നിവ വഴിയുള്ള ലോക്കൽ ONNX ഇൻഫറൻസ് | അല്ല           | ~3s + ~400MB RAM |
+| `auto`         | റൺടൈം നിർണ്ണയം: remote (കീ നിലവിലുണ്ടെങ്കിൽ) → static → transformers → null           | ആശ്രയിച്ചിരിക്കും | ആശ്രയിച്ചിരിക്കും    |
 
 **`auto`-യുടെ നിർണ്ണയ ക്രമം:**
 
@@ -132,16 +132,16 @@ RRF(d) = Σ  1 / (k + rank_i(d))      ഇവിടെ k = 60 (MEMORY_RRF_K വ�
 
 `src/shared/schemas/memory.ts`-ലെ `MemorySettingsExtended`-ൽ ഒമ്പത് എംബെഡ്ഡിംഗ്, വെക്റ്റർ ഫീൽഡുകൾ ലഭ്യമാണ്; അവ `src/lib/db/settings.ts` വഴി നിലനിർത്തപ്പെടുന്നു:
 
-| ഫീൽഡ്                    | തരം                                                | ഡിഫോൾട്ട് | വിവരണം                                                                                 |
-| ------------------------ | -------------------------------------------------- | --------- | -------------------------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`  | ഉപയോഗിക്കേണ്ട എംബെഡ്ഡിംഗ് ഉറവിടം                                                       |
-| `embeddingProviderModel` | `string \| null`                                   | `null`    | `provider/model` ഫോർമാറ്റിലുള്ള പ്രൊവൈഡർ/മോഡൽ                                          |
-| `customBaseUrl`          | `string \| null`                                   | `null`    | മെമ്മറിക്കായി മാത്രമുള്ള OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റിന്റെ അടിസ്ഥാന URL                 |
-| `customModelId`          | `string \| null`                                   | `null`    | ഇഷ്ടാനുസൃത എൻഡ്പോയിന്റിലേക്ക് അയയ്ക്കുന്ന മോഡൽ ID                                      |
-| `transformersEnabled`    | `boolean`                                          | `false`   | Transformers.js-നുള്ള സമ്മതാധിഷ്ഠിത പ്രവർത്തനക്ഷമമാക്കൽ (MiniLM, ~400MB)               |
-| `staticEnabled`          | `boolean`                                          | `false`   | പ്രാദേശിക static potion-base-8M മോഡലിനുള്ള സമ്മതാധിഷ്ഠിത പ്രവർത്തനക്ഷമമാക്കൽ           |
-| `rerankEnabled`          | `boolean`                                          | `false`   | പുനഃറാങ്കിംഗ് ഘട്ടം പ്രവർത്തനക്ഷമമാക്കുക (ഓരോ അഭ്യർത്ഥനയ്ക്കും +200-500ms ചേർക്കുന്നു) |
-| `rerankProviderModel`    | `string \| null`                                   | `null`    | `provider/model` ഫോർമാറ്റിലുള്ള പുനഃറാങ്ക് പ്രൊവൈഡർ/മോഡൽ                               |
+| ഫീൽഡ്                     | തരം                                                | ഡിഫോൾട്ട്  | വിവരണം                                                               |
+| ------------------------ | -------------------------------------------------- | -------- | -------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | ഉപയോഗിക്കേണ്ട എംബെഡ്ഡിംഗ് ഉറവിടം                                         |
+| `embeddingProviderModel` | `string \| null`                                   | `null`   | `provider/model` ഫോർമാറ്റിലുള്ള പ്രൊവൈഡർ/മോഡൽ                            |
+| `customBaseUrl`          | `string \| null`                                   | `null`   | മെമ്മറിക്കായി മാത്രമുള്ള OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റിന്റെ അടിസ്ഥാന URL          |
+| `customModelId`          | `string \| null`                                   | `null`   | ഇഷ്ടാനുസൃത എൻഡ്പോയിന്റിലേക്ക് അയയ്ക്കുന്ന മോഡൽ ID                               |
+| `transformersEnabled`    | `boolean`                                          | `false`  | Transformers.js-നുള്ള സമ്മതാധിഷ്ഠിത പ്രവർത്തനക്ഷമമാക്കൽ (MiniLM, ~400MB)     |
+| `staticEnabled`          | `boolean`                                          | `false`  | പ്രാദേശിക static potion-base-8M മോഡലിനുള്ള സമ്മതാധിഷ്ഠിത പ്രവർത്തനക്ഷമമാക്കൽ  |
+| `rerankEnabled`          | `boolean`                                          | `false`  | പുനഃറാങ്കിംഗ് ഘട്ടം പ്രവർത്തനക്ഷമമാക്കുക (ഓരോ അഭ്യർത്ഥനയ്ക്കും +200-500ms ചേർക്കുന്നു) |
+| `rerankProviderModel`    | `string \| null`                                   | `null`   | `provider/model` ഫോർമാറ്റിലുള്ള പുനഃറാങ്ക് പ്രൊവൈഡർ/മോഡൽ                    |
 
 `rerankProviderModel` എന്നത് `POST /v1/rerank` ഉപയോഗിച്ചാണ് പരിഹരിക്കപ്പെടുന്നത് (ലൂപ്പ്ബാക്കിലൂടെ വിളിക്കുന്നു), അതിനാൽ ആ റൂട്ട് സ്വീകരിക്കുന്ന എന്തും ഇത് സ്വീകരിക്കുന്നു: തിരഞ്ഞെടുത്ത ക്ലൗഡ് പുനഃറാങ്ക് മോഡൽ (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) അല്ലെങ്കിൽ `<node-prefix>/<model>` എന്ന രൂപത്തിലുള്ള OpenAI-അനുയോജ്യ പ്രൊവൈഡർ നോഡ് (ഉദാ. ഒരു TEI/Infinity ബോക്സിനായി `skilled-mini/bge-reranker-v2-m3`). ലൂപ്പ്ബാക്ക് നോഡുകളും `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ൽ ലിസ്റ്റ് ചെയ്തിരിക്കുന്ന ഹോസ്റ്റ് നാമങ്ങളും (ഉദാ. ഒരു Docker/Compose സേവന നാമം) എല്ലായ്പ്പോഴും യോഗ്യമാണ്; മറ്റൊരു ഹോസ്റ്റിലുള്ള നോഡിന് (LAN, Tailscale) അധികമായി `RERANK_REMOTE_PROVIDER_NODES` ഫീച്ചർ ഫ്ലാഗ് ആവശ്യമാണ്, കൂടാതെ അത് പ്രൊവൈഡറുടെ ഔട്ട്ബൗണ്ട് URL നയം പാലിക്കുകയും വേണം — [ഫീച്ചർ ഫ്ലാഗുകൾ](../reference/FEATURE_FLAGS.md) കാണുക. ഡാഷ്ബോർഡ് സെലക്ടർ തിരഞ്ഞെടുത്ത പ്രൊവൈഡറുകളും പ്രാദേശിക നോഡുകളും ലിസ്റ്റ് ചെയ്യുന്നു; സാധുവായ ഏത് `provider/model` സ്ട്രിങ്ങും `PUT /api/settings/memory` വഴി നേരിട്ട് സജ്ജീകരിക്കാം.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | ഉപയോഗിക്കേണ്ട വെക്റ്റർ ബാക്കെൻഡ് |
@@ -158,17 +158,17 @@ RRF(d) = Σ  1 / (k + rank_i(d))      ഇവിടെ k = 60 (MEMORY_RRF_K വ�
 
 `015_create_memories.sql` മൈഗ്രേഷൻ സൃഷ്ടിക്കുന്നത്:
 
-| കോളം                        | തരം                | കുറിപ്പുകൾ                                                                  |
-| --------------------------- | ------------------ | --------------------------------------------------------------------------- |
+| കോളം                        | തരം                | കുറിപ്പുകൾ                                                                |
+| --------------------------- | ------------------ | ---------------------------------------------------------------------- |
 | `id`                        | `TEXT PRIMARY KEY` | `crypto.randomUUID()` വഴി സൃഷ്ടിക്കുന്ന UUID                                |
-| `api_key_id`                | `TEXT NOT NULL`    | ഉടമസ്ഥതയുള്ള API കീ                                                         |
-| `session_id`                | `TEXT`             | ഓരോ സംഭാഷണത്തിനുമുള്ള ഐച്ഛിക സ്കോപ്പ്                                       |
-| `type`                      | `TEXT NOT NULL`    | `factual`, `episodic`, `procedural`, `semantic` എന്നിവയിൽ ഒന്ന്             |
-| `key`                       | `TEXT`             | സ്ഥിരതയുള്ള അപ്സേർട്ട് കീ, ഉദാ. `preference:i_prefer_python`                |
-| `content`                   | `TEXT NOT NULL`    | യഥാർത്ഥ വസ്തുതാ ടെക്സ്റ്റ്                                                  |
-| `metadata`                  | `TEXT`             | JSON ബ്ലോബ് (വിഭാഗം, എക്സ്ട്രാക്റ്റ് ചെയ്ത സമയം, ഉറവിടം, ...)               |
-| `created_at` / `updated_at` | `TEXT`             | ISO 8601 സ്ട്രിങ്ങുകൾ                                                       |
-| `expires_at`                | `TEXT`             | ഐച്ഛിക കാലഹരണ സമയം; `NULL` എന്നാൽ സ്ഥിരം                                    |
+| `api_key_id`                | `TEXT NOT NULL`    | ഉടമസ്ഥതയുള്ള API കീ                                                       |
+| `session_id`                | `TEXT`             | ഓരോ സംഭാഷണത്തിനുമുള്ള ഐച്ഛിക സ്കോപ്പ്                                          |
+| `type`                      | `TEXT NOT NULL`    | `factual`, `episodic`, `procedural`, `semantic` എന്നിവയിൽ ഒന്ന്           |
+| `key`                       | `TEXT`             | സ്ഥിരതയുള്ള അപ്സേർട്ട് കീ, ഉദാ. `preference:i_prefer_python`                 |
+| `content`                   | `TEXT NOT NULL`    | യഥാർത്ഥ വസ്തുതാ ടെക്സ്റ്റ്                                                    |
+| `metadata`                  | `TEXT`             | JSON ബ്ലോബ് (വിഭാഗം, എക്സ്ട്രാക്റ്റ് ചെയ്ത സമയം, ഉറവിടം, ...)                   |
+| `created_at` / `updated_at` | `TEXT`             | ISO 8601 സ്ട്രിങ്ങുകൾ                                                      |
+| `expires_at`                | `TEXT`             | ഐച്ഛിക കാലഹരണ സമയം; `NULL` എന്നാൽ സ്ഥിരം                                  |
 | `memory_id`                 | `INTEGER UNIQUE`   | UUID-കൾ ↔ FTS5 rowids ബന്ധിപ്പിക്കാൻ `023_fix_memory_fts_uuid.sql` ചേർത്തത് |
 
 ഇൻഡക്സുകൾ: `api_key_id`, `session_id`, `type`, `expires_at`, കൂടാതെ തനതായ
@@ -195,12 +195,12 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}` payl
 
 Settings UI-യിൽ Qdrant config, health check, semantic search test, cleanup എന്നിവ `/dashboard/memory`-യിലെ **Engine tab**-ൽ ലഭ്യമാണ്. `src/app/api/settings/qdrant/`-ന് കീഴിലുള്ള അനുബന്ധ routes എല്ലാം v3.8.6 മുതൽ ബന്ധിപ്പിച്ചിരിക്കുന്നു:
 
-| Route                                   | Method        | വിവരണം                                     |
-| --------------------------------------- | ------------- | ------------------------------------------ |
+| Route                                   | Method        | വിവരണം                               |
+| --------------------------------------- | ------------- | ------------------------------------ |
 | `/api/settings/qdrant`                  | `GET` / `PUT` | Qdrant settings വായിക്കുക / പുതുക്കുക      |
-| `/api/settings/qdrant/health`           | `GET`         | Liveness probe + latency                   |
-| `/api/settings/qdrant/search`           | `POST`        | Semantic search test                       |
-| `/api/settings/qdrant/cleanup`          | `POST`        | കാലഹരണപ്പെട്ട / പഴയ points നീക്കം ചെയ്യുക  |
+| `/api/settings/qdrant/health`           | `GET`         | Liveness probe + latency             |
+| `/api/settings/qdrant/search`           | `POST`        | Semantic search test                 |
+| `/api/settings/qdrant/cleanup`          | `POST`        | കാലഹരണപ്പെട്ട / പഴയ points നീക്കം ചെയ്യുക |
 | `/api/settings/qdrant/embedding-models` | `GET`         | ലഭ്യമായ embedding models പട്ടികപ്പെടുത്തുക |
 
 **പെരുമാറ്റ കുറിപ്പുകൾ (പ്രതീക്ഷിക്കേണ്ടത്):**
@@ -216,7 +216,7 @@ Settings UI-യിൽ Qdrant config, health check, semantic search test, cleanup
 
 സംഭരിച്ച vectors-ന്റെ memory footprint കുറയ്ക്കാൻ (~Float32-നേക്കാൾ 4× ചെറുത്), recall-ൽ ചെറിയ കുറവോടെ, രണ്ട് vector backends-ഉം **opt-in int8 quantization** പിന്തുണയ്ക്കുന്നു. രണ്ടിലും default ആയി ഇത് **off** ആണ് — വ്യക്തമായി പ്രവർത്തനക്ഷമമാക്കാത്തിടത്തോളം vectors full-precision ആയി തുടരും.
 
-| Backend    | Setting                         | Type                           | Default  | വായിക്കുന്ന സ്ഥലം                                           |
+| Backend    | Setting                         | Type                           | Default  | വായിക്കുന്ന സ്ഥലം                                               |
 | ---------- | ------------------------------- | ------------------------------ | -------- | ----------------------------------------------------------- |
 | Qdrant     | `qdrantQuantization` (DB key)   | `"none" \| "int8" \| "binary"` | `"none"` | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
 | sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"` | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
@@ -228,12 +228,12 @@ Settings UI-യിൽ Qdrant config, health check, semantic search test, cleanup
 
 `MemoryType` (`src/lib/memory/types.ts`):
 
-| തരം          | ഉപയോഗിക്കുന്നത്                                                                                           |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| `factual`    | മുൻഗണനകൾ, സ്ഥിരമായ ഉപയോക്തൃ വസ്തുതകൾ, പെരുമാറ്റ രീതികൾ                                                    |
-| `episodic`   | ഒരു നിർദ്ദിഷ്ട സന്ദർഭവുമായി ബന്ധപ്പെട്ട തീരുമാനങ്ങൾ ("ഞാൻ Postgres തിരഞ്ഞെടുത്തു")                        |
+| തരം          | ഉപയോഗിക്കുന്നത്                                                                           |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `factual`    | മുൻഗണനകൾ, സ്ഥിരമായ ഉപയോക്തൃ വസ്തുതകൾ, പെരുമാറ്റ രീതികൾ                                        |
+| `episodic`   | ഒരു നിർദ്ദിഷ്ട സന്ദർഭവുമായി ബന്ധപ്പെട്ട തീരുമാനങ്ങൾ ("ഞാൻ Postgres തിരഞ്ഞെടുത്തു")                  |
 | `procedural` | വർക്ക്ഫ്ലോ / എങ്ങനെ ചെയ്യാം എന്നതിന്റെ മെമ്മറി (കരുതിവെച്ചിരിക്കുന്നു; നിലവിൽ സ്വയമേവ എക്സ്ട്രാക്ടർ ഇല്ല) |
-| `semantic`   | വെക്റ്റർ-സ്റ്റോർ എൻട്രികൾക്കായി കരുതിവെച്ചിരിക്കുന്നു                                                     |
+| `semantic`   | വെക്റ്റർ-സ്റ്റോർ എൻട്രികൾക്കായി കരുതിവെച്ചിരിക്കുന്നു                                             |
 
 `MemoryConfig` വീണ്ടെടുക്കൽ തന്ത്രം `exact`, `semantic`, അല്ലെങ്കിൽ `hybrid`
 എന്നിവയിൽ ഒന്നാണ്, സ്കോപ്പ് `session`, `apiKey`, അല്ലെങ്കിൽ `global` എന്നിവയിൽ
@@ -310,13 +310,13 @@ MCP `omniroute_memory_search` ടൂൾ എന്നിവ ഇത് ഉപയ�
 
 ### ലെഗസി ഫീൽഡുകൾ (എല്ലാ പതിപ്പുകളും)
 
-| DB കീ                 | തരം     | ഡിഫോൾട്ട്                                                   | UI നിയന്ത്രണം                                                       |
-| --------------------- | ------- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| `memoryEnabled`       | boolean | `false` (v3.8.30 മുതൽ ഡിഫോൾട്ടായി ഓഫ്)                      | മെമ്മറി ഓൺ/ഓഫ്                                                      |
-| `memoryMaxTokens`     | integer | `2000` (പരിധി `0–16000`)                                    | ഇൻജെക്ഷനുള്ള ടോക്കൺ ബജറ്റ്                                          |
-| `memoryRetentionDays` | integer | `30` (പരിധി `1–365`)                                        | നിലനിർത്തൽ കാലയളവ്                                                  |
-| `memoryStrategy`      | enum    | `"hybrid"` (`recent`, `semantic`, `hybrid` എന്നിവയിൽ ഒന്ന്) | വീണ്ടെടുക്കൽ തന്ത്രം                                                |
-| `skillsEnabled`       | boolean | `false`                                                     | ഓരോ കീയ്ക്കുമുള്ള സ്കിൽ ഇൻജെക്ഷൻ ടോഗിൾ ചെയ്യുന്നു (SKILLS.md കാണുക) |
+| DB കീ                 | തരം     | ഡിഫോൾട്ട്                                                  | UI നിയന്ത്രണം                                             |
+| --------------------- | ------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| `memoryEnabled`       | boolean | `false` (v3.8.30 മുതൽ ഡിഫോൾട്ടായി ഓഫ്)                      | മെമ്മറി ഓൺ/ഓഫ്                                            |
+| `memoryMaxTokens`     | integer | `2000` (പരിധി `0–16000`)                                 | ഇൻജെക്ഷനുള്ള ടോക്കൺ ബജറ്റ്                                    |
+| `memoryRetentionDays` | integer | `30` (പരിധി `1–365`)                                     | നിലനിർത്തൽ കാലയളവ്                                        |
+| `memoryStrategy`      | enum    | `"hybrid"` (`recent`, `semantic`, `hybrid` എന്നിവയിൽ ഒന്ന്) | വീണ്ടെടുക്കൽ തന്ത്രം                                         |
+| `skillsEnabled`       | boolean | `false`                                                  | ഓരോ കീയ്ക്കുമുള്ള സ്കിൽ ഇൻജെക്ഷൻ ടോഗിൾ ചെയ്യുന്നു (SKILLS.md കാണുക) |
 
 കുറിപ്പ്: `toMemoryRetrievalConfig()` വഴി UI തന്ത്രമായ `"recent"`, ആന്തരിക
 വീണ്ടെടുക്കൽ തന്ത്രമായ `"exact"`-ലേക്ക് മാപ്പ് ചെയ്യുന്നു (കാലക്രമത്തിലുള്ള ക്രമം).
@@ -325,15 +325,15 @@ MCP `omniroute_memory_search` ടൂൾ എന്നിവ ഇത് ഉപയ�
 
 ഫീൽഡ് വിവരണങ്ങൾക്കായി മുകളിലുള്ള "Settings extension" വിഭാഗവും കാണുക.
 
-| DB കീ                       | API ഫീൽഡ്                | ഡിഫോൾട്ട് |
-| --------------------------- | ------------------------ | --------- |
-| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"`  |
-| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`    |
-| `memoryTransformersEnabled` | `transformersEnabled`    | `false`   |
-| `memoryStaticEnabled`       | `staticEnabled`          | `false`   |
-| `memoryRerankEnabled`       | `rerankEnabled`          | `false`   |
-| `memoryRerankModel`         | `rerankProviderModel`    | `null`    |
-| `memoryVectorStore`         | `vectorStore`            | `"auto"`  |
+| DB കീ                       | API ഫീൽഡ്                 | ഡിഫോൾട്ട്  |
+| --------------------------- | ------------------------ | -------- |
+| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"` |
+| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`   |
+| `memoryTransformersEnabled` | `transformersEnabled`    | `false`  |
+| `memoryStaticEnabled`       | `staticEnabled`          | `false`  |
+| `memoryRerankEnabled`       | `rerankEnabled`          | `false`  |
+| `memoryRerankModel`         | `rerankProviderModel`    | `null`   |
+| `memoryVectorStore`         | `vectorStore`            | `"auto"` |
 
 Qdrant-മായി ബന്ധപ്പെട്ട DB കീകൾ (`qdrantEnabled`, `qdrantHost`, `qdrantPort`,
 `qdrantApiKey`, `qdrantCollection` ഡിഫോൾട്ട് `"omniroute_memory"`,
@@ -344,15 +344,15 @@ Qdrant-മായി ബന്ധപ്പെട്ട DB കീകൾ (`qdrantEn
 
 ഓപ്ഷണലായ ആറ് env vars എൻജിന്റെ റൺടൈം പെരുമാറ്റം ക്രമീകരിക്കുന്നു (`.env.example`-ൽ രേഖപ്പെടുത്തിയിരിക്കുന്നു):
 
-| വേരിയബിൾ                        | ഡിഫോൾട്ട്                  | വിവരണം                                                                                                                                                      |
-| ------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | എംബെഡിങ് കാഷ് TTL (5 മിനിറ്റ്)                                                                                                                              |
-| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | എംബെഡിങ് LRU കാഷിലെ പരമാവധി എൻട്രികൾ                                                                                                                        |
-| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | Transformers.js മോഡലിനുള്ള HF റിപ്പോ                                                                                                                        |
-| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | സ്റ്റാറ്റിക് potion മോഡലിനുള്ള HF റിപ്പോ                                                                                                                    |
-| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | ഡൗൺലോഡ് ചെയ്ത മോഡലുകൾ സംഭരിക്കേണ്ട സ്ഥലം                                                                                                                    |
-| `MEMORY_VEC_TOP_K`              | `20`                       | വെക്ടർ തിരയലിനുള്ള ഡിഫോൾട്ട് top-K                                                                                                                          |
-| `MEMORY_RRF_K`                  | `60`                       | ഹൈബ്രിഡ് തിരയലിനുള്ള RRF k സ്ഥിരാങ്കം                                                                                                                       |
+| വേരിയബിൾ                        | ഡിഫോൾട്ട്                    | വിവരണം                                                                                                                            |
+| ------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | എംബെഡിങ് കാഷ് TTL (5 മിനിറ്റ്)                                                                                                        |
+| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | എംബെഡിങ് LRU കാഷിലെ പരമാവധി എൻട്രികൾ                                                                                                |
+| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | Transformers.js മോഡലിനുള്ള HF റിപ്പോ                                                                                                 |
+| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | സ്റ്റാറ്റിക് potion മോഡലിനുള്ള HF റിപ്പോ                                                                                                 |
+| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | ഡൗൺലോഡ് ചെയ്ത മോഡലുകൾ സംഭരിക്കേണ്ട സ്ഥലം                                                                                                |
+| `MEMORY_VEC_TOP_K`              | `20`                       | വെക്ടർ തിരയലിനുള്ള ഡിഫോൾട്ട് top-K                                                                                                     |
+| `MEMORY_RRF_K`                  | `60`                       | ഹൈബ്രിഡ് തിരയലിനുള്ള RRF k സ്ഥിരാങ്കം                                                                                                   |
 | `MEMORY_VEC_QUANTIZATION`       | `none`                     | ലോക്കൽ sqlite-vec വെക്ടറുകൾ ക്വാണ്ടൈസ് ചെയ്ത് സംഭരിക്കാൻ `int8` ആയി സജ്ജീകരിക്കുക (~4× ചെറുത്; ഓപ്റ്റ്-ഇൻ). മോഡ് മാറ്റം നിർബന്ധിതമായി റീഇൻഡക്സ് ചെയ്യുന്നു. |
 
 ## സംഗ്രഹിക്കൽ (`summarization.ts`)
@@ -363,45 +363,43 @@ Qdrant-മായി ബന്ധപ്പെട്ട DB കീകൾ (`qdrantEn
 
 ## REST API
 
-എല്ലാ എൻഡ്പോയിന്റുകൾക്കും മാനേജ്മെന്റ് ഓത്ത് (`requireManagementAuth`) ആവശ്യമാണ്.
+എല്ലാ എൻഡ് പോയിൻ്റുകൾക്കും മാനേജ്മെൻ്റ് ഓത്ത് (`requireManagementAuth`) ആവശ്യമാണ്.
 
-### പ്രധാന മെമ്മറി എൻഡ്പോയിന്റുകൾ (നിലവിലുള്ളവ + പുതുക്കിയവ)
+### കോർ മെമ്മറി എൻഡ്പോയിൻ്റുകൾ (നിലവിലുള്ള + അപ്ഡേറ്റ് ചെയ്തു)
 
-| രീതി     | പാത്ത്               | വിവരണം                                                                                                                                                                                                          |
-| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | ഫിൽട്ടറുകളോടുകൂടിയ പേജിനേറ്റ് ചെയ്ത പട്ടിക: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. പ്രതികരണത്തിൽ `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` എന്നിവ ഉൾപ്പെടുന്നു |
-| `POST`   | `/api/memory`        | എൻട്രി സൃഷ്ടിക്കുന്നു (Zod സാധൂകരിച്ചത്: `content`, `key`, ഐച്ഛികമായ `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)`-ൽ upsert ചെയ്യുന്ന `createMemory()` വിളിക്കുന്നു              |
-| `GET`    | `/api/memory/[id]`   | UUID ഉപയോഗിച്ച് ഒരൊറ്റ എൻട്രി ലഭ്യമാക്കുന്നു                                                                                                                                                                    |
-| `PUT`    | `/api/memory/[id]`   | എൻട്രി ഫീൽഡുകൾ (`type`, `key`, `content`, `metadata`) പുതുക്കുന്നു. ബോഡി: `MemoryUpdatePutSchema`. എംബെഡ്ഡിങ് ഉറവിടം ലഭ്യമാണെങ്കിൽ വെക്ടറും സമന്വയിപ്പിക്കുന്നു.                                                |
-| `DELETE` | `/api/memory/[id]`   | ഒരു എൻട്രി ഇല്ലാതാക്കുന്നു; `vec_memories` (D15), Qdrant എന്നിവയിൽ നിന്നും പരമാവധി ശ്രമത്തോടെ ഇല്ലാതാക്കുന്നു. എൻട്രി ഇല്ലെങ്കിൽ 404 തിരികെ നൽകുന്നു.                                                           |
-| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` പ്രവർത്തിപ്പിക്കുന്നു — സൃഷ്ടിക്കൽ→പട്ടികപ്പെടുത്തൽ→ഇല്ലാതാക്കൽ റൗണ്ട്-ട്രിപ്പ്. `{working, latencyMs, error?}` തിരികെ നൽകുന്നു                                      |
+| രീതി     | പാത                  | വിവരണം                                                                                                                                                                                                                                                                                                |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | ഫിൽട്ടറുകൾ ഉള്ള പേജ് ചെയ്ത ലിസ്റ്റ്: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. പ്രതികരണത്തിൽ `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` ഉൾപ്പെടുന്നു                                                                                                                   |
+| `POST`   | `/api/memory`        | എൻട്രി സൃഷ്ടിക്കുക (Zod-സാധുതയുള്ളത്: `content`, `key`, ഓപ്ഷണൽ `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). `(apiKeyId, key)` ൽ അപ്സെർട്ട് ചെയ്യുന്ന `createMemory()` എന്ന കോളുകൾ                                                                                                                         |
+| `GET`    | `/api/memory/[id]`   | UUID വഴി ഒരൊറ്റ എൻട്രി നേടുക                                                                                                                                                                                                                                                                             |
+| `PUT`    | `/api/memory/[id]`   | എൻട്രി ഫീൽഡുകൾ അപ്ഡേറ്റ് ചെയ്യുക (`type`, `key`, `content`, `metadata`, `apiKeyId`). ശരീരം: `MemoryUpdatePutSchema`. എംബഡിംഗ് ഉറവിടം ലഭ്യമാണെങ്കിൽ വെക്ടറും സമന്വയിപ്പിക്കുന്നു. `apiKeyId` നിലവിലുള്ള ഒരു കീ അല്ലാത്തപ്പോൾ 400 നൽകുന്നു, ഒരു പുതിയ `apiKeyId` അല്ലെങ്കിൽ `key` അതേ കീയുടെ മറ്റൊരു മെമ്മറിയുമായി പൊരുത്തപ്പെടുമ്പോൾ 409 നൽകുന്നു. |
+| `DELETE` | `/api/memory/[id]`   | ഒരു എൻട്രി ഇല്ലാതാക്കുക; `vec_memories` (D15), Qdrant ബെസ്റ്റ്-എഫർട്ട് എന്നിവയിൽ നിന്നും ഇല്ലാതാക്കുന്നു. കാണാതാവുമ്പോൾ 404 നൽകുന്നു.                                                                                                                                                                                        |
+| `GET`    | `/api/memory/health` | `verifyExtractionPipeline("health-check")` — റൌണ്ട്-ട്രിപ്പ് സൃഷ്ടിക്കാൻ → ലിസ്റ്റ്→ ഇല്ലാതാക്കുന്നു. `{working, latencyMs, error?}` നൽകുന്നു                                                                                                                                                                            |
 
-### പുതിയ മെമ്മറി എൻജിൻ എൻഡ്പോയിന്റുകൾ (പ്ലാൻ 21)
+### പുതിയ മെമ്മറി എഞ്ചിൻ എൻഡ് പോയിൻ്റുകൾ (പ്ലാൻ 21)
 
-| രീതി   | പാത്ത്                            | വിവരണം                                                                                                                                                                                                    |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories`-ന്റെ ഡ്രൈ-റൺ — സ്കോർ, ടിയർ, ടോക്കണുകൾ എന്നിവയോടുകൂടിയ റാങ്ക് ചെയ്ത ഫലങ്ങൾ തിരികെ നൽകുന്നു. ബോഡി: `RetrievePreviewSchema`. മെമ്മറികൾ ഇൻജക്റ്റ് ചെയ്യുകയോ പരിഷ്കരിക്കുകയോ ചെയ്യുന്നില്ല. |
-| `GET`  | `/api/memory/embedding-providers` | എംബെഡ്ഡിങ് മോഡലുകളോടുകൂടിയ പ്രൊവൈഡറുകളെ പട്ടികപ്പെടുത്തുകയും, ഏതൊക്കെയാണ് കോൺഫിഗർ ചെയ്ത API കീ ഉള്ളവയെന്ന് സൂചിപ്പിക്കുകയും ചെയ്യുന്നു.                                                                   |
-| `GET`  | `/api/memory/engine-status`       | പൂർണ്ണ എൻജിൻ നില തിരികെ നൽകുന്നു: കീവേഡ് ടിയർ, എംബെഡ്ഡിങ് റെസല്യൂഷൻ, വെക്ടർ സ്റ്റോർ സ്ഥിതിവിവരക്കണക്കുകൾ, Qdrant ഹെൽത്ത്, റീറാങ്ക് കോൺഫിഗ്. ഘടന: `MemoryEngineStatusSchema`.                              |
-| `POST` | `/api/memory/summarize`           | മെമ്മറി ചുരുക്കൽ മാനുവലായി ട്രിഗർ ചെയ്യുന്നു. ബോഡി: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). `{candidates, tokensSaved}` തിരികെ നൽകുന്നു.                                        |
-| `POST` | `/api/memory/reindex`             | `needs_reindex=1` ഉള്ള മെമ്മറികൾക്കായി വെക്ടർ റീഇൻഡെക്സിങ് ട്രിഗർ ചെയ്യുന്നു. ബോഡി: `MemoryReindexSchema` (`force`). `{started, pending}` തിരികെ നൽകുന്നു.                                                |
+| രീതി   | പാത                               | വിവരണം                                                                                                                                                                |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` — ൻ്റെ ഡ്രൈ-റൺ സ്കോർ, ടയർ, ടോക്കണുകൾ എന്നിവ ഉപയോഗിച്ച് റാങ്ക് ചെയ്ത ഫലങ്ങൾ നൽകുന്നു. ശരീരം: `RetrievePreviewSchema`. NOT ഓർമ്മകൾ കുത്തിവയ്ക്കുകയോ പരിഷ്ക്കരിക്കുകയോ ചെയ്യുന്നു. |
+| `GET`  | `/api/memory/embedding-providers` | കോൺഫിഗർ ചെയ്ത API കീ ഉള്ളതായി സൂചിപ്പിക്കുന്ന, ഉൾച്ചേർക്കൽ മോഡലുകളുള്ള ദാതാക്കളെ ലിസ്റ്റുചെയ്യുന്നു.                                                                                      |
+| `GET`  | `/api/memory/engine-status`       | പൂർണ്ണ എഞ്ചിൻ നില നൽകുന്നു: കീവേഡ് ടയർ, എംബെഡിംഗ് റെസല്യൂഷൻ, വെക്റ്റർ സ്റ്റോർ സ്ഥിതിവിവരക്കണക്കുകൾ, Qdrant ആരോഗ്യം, റീറാങ്ക് കോൺഫിഗറേഷൻ. ആകൃതി: `MemoryEngineStatusSchema`.                 |
+| `POST` | `/api/memory/summarize`           | മെമ്മറി കോംപാക്ഷൻ സ്വമേധയാ ട്രിഗർ ചെയ്യുക. ബോഡി: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). `{candidates, tokensSaved}` നൽകുന്നു.                       |
+| `POST` | `/api/memory/reindex`             | `needs_reindex=1` ഉള്ള ഓർമ്മകൾക്കായി വെക്റ്റർ റെഇൻഡക്സ് ട്രിഗർ ചെയ്യുക. ബോഡി: `MemoryReindexSchema` (`force`). `{started, pending}` തിരികെ നൽകുന്നു.                               |
 
-### ക്രമീകരണ എൻഡ്പോയിന്റുകൾ
+### ക്രമീകരണങ്ങൾ അവസാന പോയിൻ്റുകൾ
 
-| രീതി   | പാത്ത്                                  | വിവരണം                                                                                                                  |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | നിലവിലെ നോർമലൈസ് ചെയ്ത `MemorySettingsExtended` (7 പുതിയ ഫീൽഡുകൾ + ലെഗസി)                                               |
-| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema`-യിൽ നിന്നുള്ള ഏതെങ്കിലും ഫീൽഡ് പുതുക്കുന്നു (ആകെ 12 ഫീൽഡുകൾ)                             |
-| `GET`  | `/api/settings/qdrant`                  | നിലവിലെ Qdrant ക്രമീകരണങ്ങൾ (`QdrantSettingsSchema`)                                                                    |
-| `PUT`  | `/api/settings/qdrant`                  | Qdrant ക്രമീകരണങ്ങൾ പുതുക്കുന്നു. ബോഡി: `QdrantSettingsUpdateSchema`. `apiKey` = ശൂന്യമായ സ്ട്രിങ് കീ നീക്കംചെയ്യുന്നു. |
-| `GET`  | `/api/settings/qdrant/health`           | കോൺഫിഗർ ചെയ്ത Qdrant ഇൻസ്റ്റൻസിനെതിരെയുള്ള ലൈവ്നസ് പ്രോബ്. `QdrantHealthResultSchema` തിരികെ നൽകുന്നു.                  |
-| `POST` | `/api/settings/qdrant/search`           | Qdrant-നെതിരെയുള്ള സെമാന്റിക് തിരയൽ പരിശോധന. ബോഡി: `QdrantSearchSchema` (`query`, `topK`).                              |
-| `POST` | `/api/settings/qdrant/cleanup`          | കാലഹരണപ്പെട്ട / പഴയ മെമ്മറികൾക്കുള്ള Qdrant പോയിന്റുകൾ നീക്കംചെയ്യുന്നു.                                                |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant-ന് ലഭ്യമായ എംബെഡ്ഡിങ് മോഡലുകൾ പട്ടികപ്പെടുത്തുന്നു.                                                              |
+| രീതി   | പാത                                     | വിവരണം                                                                                                         |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | നിലവിലെ നോർമലൈസ്ഡ് `MemorySettingsExtended` (7 പുതിയ ഫീൽഡുകൾ + ലെഗസി)                                              |
+| `PUT`  | `/api/settings/memory`                  | `MemorySettingsExtendedSchema` ൽ നിന്ന് ഏതെങ്കിലും ഫീൽഡ് അപ്ഡേറ്റ് ചെയ്യുക (ആകെ 12 ഫീൽഡുകൾ)                               |
+| `GET`  | `/api/settings/qdrant`                  | നിലവിലെ Qdrant ക്രമീകരണങ്ങൾ (`QdrantSettingsSchema`)                                                             |
+| `PUT`  | `/api/settings/qdrant`                  | Qdrant ക്രമീകരണങ്ങൾ അപ്ഡേറ്റ് ചെയ്യുക. ശരീരം: `QdrantSettingsUpdateSchema`. `apiKey` = ശൂന്യമായ സ്ട്രിംഗ് കീ നീക്കം ചെയ്യുന്നു. |
+| `GET`  | `/api/settings/qdrant/health`           | കോൺഫിഗർ ചെയ്ത Qdrant ഉദാഹരണത്തിനെതിരെ ലൈവ്നെസ് അന്വേഷണം. `QdrantHealthResultSchema` നൽകുന്നു.                          |
+| `POST` | `/api/settings/qdrant/search`           | Qdrant സെമാൻ്റിക് തിരയൽ പരിശോധന. ബോഡി: `QdrantSearchSchema` (`query`, `topK`).                                   |
+| `POST` | `/api/settings/qdrant/cleanup`          | കാലഹരണപ്പെട്ട / പഴയ ഓർമ്മകൾക്കായി Qdrant പോയിൻ്റുകൾ നീക്കം ചെയ്യുക.                                                     |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Qdrant യ്ക്കായി ലഭ്യമായ എംബെഡിംഗ് മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുക.                                                              |
 
-`/api/memory` പട്ടിക ക്വറി `page` അടിസ്ഥാനമാക്കിയുള്ള പേജിനേഷൻ
-(`parsePaginationParams`) **അല്ലെങ്കിൽ** റോ `offset` പിന്തുണയ്ക്കുന്നു — `offset` നൽകിയിട്ടുണ്ടെങ്കിൽ അതിനാണ്
-മുൻഗണന, കൂടാതെ പ്രതികരണ ഘടനയ്ക്കായി അതിൽ നിന്ന് ഒരു `page` കണക്കാക്കപ്പെടുന്നു.
+`/api/memory` ലിസ്റ്റ് അന്വേഷണം `page` -based പേജിനേഷനെ പിന്തുണയ്ക്കുന്നു (`parsePaginationParams`)** അല്ലെങ്കിൽ** raw `offset` —, `offset` ഉള്ളപ്പോൾ അത് മുൻഗണന എടുക്കുകയും പ്രതികരണ രൂപത്തിനായി ഒരു ഉരുത്തിരിഞ്ഞ `page` കണക്കാക്കുകയും ചെയ്യുന്നു.
 
 ## MCP ടൂളുകൾ (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -434,6 +432,7 @@ metadata?}` → `createMemory()`-നെ റാപ്പ് ചെയ്യുന
 - ഫിൽട്ടർ ടൈപ്പ് ചെയ്യുക (`factual` / `episodic` / `procedural` / `semantic` / എല്ലാം).
 - ആഡ്-മെമ്മറി മോഡൽ (കീ, ഉള്ളടക്കം, തരം).
 - ഇൻലൈൻ എഡിറ്റ് (പെൻസിൽ ബട്ടൺ → `PUT /api/memory/[id]`).
+- നിലവിലുള്ള API കീകൾക്കൊന്നും സ്വന്തമല്ലാത്ത ഓർമ്മകളിലെ "കീ അസൈൻ ചെയ്യുക" ബട്ടൺ (`PUT /api/memory/[id]` കൂടെ `apiKeyId`).
 - ഓരോ വരിയും ഇല്ലാതാക്കുക (സ്ഥിരീകരണ ഡയലോഗിനൊപ്പം).
 - നിലവിലെ പേജിൻ്റെJSON കയറ്റുമതി; ഫയൽ പിക്കർ വഴി JSON ഇറക്കുമതി ചെയ്യുക.
 - സ്റ്റാറ്റ് കാർഡുകൾ: `totalEntries`, `tokensUsed`, `hitRate`.
@@ -442,7 +441,7 @@ metadata?}` → `createMemory()`-നെ റാപ്പ് ചെയ്യുന
 
 ### ടാബ്: കളിസ്ഥലം
 
-- ഇൻപുട്ട് + സ്ട്രാറ്റജി സെലക്ടർ (കൃത്യമായ / സെമാൻ്റിക് / ഹൈബ്രിഡ്) + ടോക്കൺ ബജറ്റ് അന്വേഷിക്കുക.
+- ചോദ്യം ഇൻപുട്ട് + സ്ട്രാറ്റജി സെലക്ടർ (കൃത്യമായ / സെമാൻ്റിക് / ഹൈബ്രിഡ്) + ടോക്കൺ ബജറ്റ്.
 - "സിമുലേറ്റ്" → `POST /api/memory/retrieve-preview` —, `score`, `tier`, `tokens`, `vecScore`, `ftsScore` എന്നിവ ഉപയോഗിച്ച് റാങ്ക് ചെയ്ത ഫലങ്ങൾ കാണിക്കുന്നു.
 - ഏത് എംബെഡിംഗ് സോഴ്സ് / വെക്റ്റർ സ്റ്റോർ ആണ് ഉപയോഗിച്ചതെന്നും ഒരു വീഴ്ച സംഭവിച്ചിട്ടുണ്ടോ എന്നും കാണിക്കുന്ന റെസല്യൂഷൻ പാനൽ.
 
@@ -516,13 +515,13 @@ OmniRoute-ന്റെ മെമ്മറി എഞ്ചിൻ **നാല് �
 
 ### എംബെഡ്ഡിങ് സോഴ്സുകൾ
 
-| പ്രൊവൈഡർ       | സോഴ്സ്                                                  | ലേറ്റൻസി                              | ചെലവ്                   | ഗുണനിലവാരം                                    | സജ്ജീകരണം                                                |
-| -------------- | ------------------------------------------------------- | ------------------------------------- | ----------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `transformers` | ലോക്കൽ ONNX മോഡൽ (Xenova/all-MiniLM-L6-v2)              | ~50-150ms (CPU)                       | സൗജന്യം                 | നല്ലത്                                        | `npm install` മാത്രം                                     |
-| `static`       | മുൻകൂട്ടി കണക്കാക്കിയ വെക്റ്ററുകൾ (കാഷ് ചെയ്തത്)        | <1ms                                  | സൗജന്യം                 | ബാധകമല്ല (കാഷ് ഹിറ്റിനെ ആശ്രയിച്ചിരിക്കുന്നു) | ഒന്നുമില്ല                                               |
-| `remote`       | OpenAI / Cohere / Voyage API                            | ~100-300ms                            | $0.02-0.10/1M ടോക്കണുകൾ | മികച്ചത്                                      | API കീ                                                   |
-| `auto`         | റൺടൈമിൽ ലഭ്യമായ ഏറ്റവും മികച്ച സോഴ്സ് തിരഞ്ഞെടുക്കുന്നു | തിരഞ്ഞെടുത്ത സോഴ്സിന് തുല്യം          | സൗജന്യം                 | തിരഞ്ഞെടുത്ത സോഴ്സിന് തുല്യം                  | ഒന്നുമില്ല                                               |
-| _(cache)_      | ഏതൊരു സോഴ്സിനും മുകളിലുള്ള ഇൻ-മെമ്മറി LRU ലെയർ          | <1ms (ഹിറ്റ്), പൂർണ്ണ ലേറ്റൻസി (മിസ്) | സൗജന്യം                 | അടിസ്ഥാന സോഴ്സിന് തുല്യം                      | എപ്പോഴും പ്രവർത്തനക്ഷമം (തിരഞ്ഞെടുക്കാവുന്ന സോഴ്സ് അല്ല) |
+| പ്രൊവൈഡർ        | സോഴ്സ്                                        | ലേറ്റൻസി                         | ചെലവ്                  | ഗുണനിലവാരം                            | സജ്ജീകരണം                                    |
+| -------------- | ------------------------------------------- | ------------------------------- | --------------------- | ------------------------------------ | ------------------------------------------- |
+| `transformers` | ലോക്കൽ ONNX മോഡൽ (Xenova/all-MiniLM-L6-v2)   | ~50-150ms (CPU)                 | സൗജന്യം                | നല്ലത്                                 | `npm install` മാത്രം                         |
+| `static`       | മുൻകൂട്ടി കണക്കാക്കിയ വെക്റ്ററുകൾ (കാഷ് ചെയ്തത്)       | <1ms                            | സൗജന്യം                | ബാധകമല്ല (കാഷ് ഹിറ്റിനെ ആശ്രയിച്ചിരിക്കുന്നു) | ഒന്നുമില്ല                                     |
+| `remote`       | OpenAI / Cohere / Voyage API                | ~100-300ms                      | $0.02-0.10/1M ടോക്കണുകൾ | മികച്ചത്                               | API കീ                                      |
+| `auto`         | റൺടൈമിൽ ലഭ്യമായ ഏറ്റവും മികച്ച സോഴ്സ് തിരഞ്ഞെടുക്കുന്നു | തിരഞ്ഞെടുത്ത സോഴ്സിന് തുല്യം           | സൗജന്യം                | തിരഞ്ഞെടുത്ത സോഴ്സിന് തുല്യം                | ഒന്നുമില്ല                                     |
+| _(cache)_      | ഏതൊരു സോഴ്സിനും മുകളിലുള്ള ഇൻ-മെമ്മറി LRU ലെയർ     | <1ms (ഹിറ്റ്), പൂർണ്ണ ലേറ്റൻസി (മിസ്) | സൗജന്യം                | അടിസ്ഥാന സോഴ്സിന് തുല്യം                  | എപ്പോഴും പ്രവർത്തനക്ഷമം (തിരഞ്ഞെടുക്കാവുന്ന സോഴ്സ് അല്ല) |
 
 ### തീരുമാനവൃക്ഷം
 
@@ -578,12 +577,12 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 മിനിറ്�
 
 ഒരു സാധാരണ 4-core x86 സെർവറിലെ ബെഞ്ച്മാർക്ക് (ഓരോ ടെക്സ്റ്റിലും ~100 ടോക്കണുകൾ):
 
-| ദാതാവ്               | p50   | p95   | p99   | 1M എംബെഡ്ഡിങ്ങുകൾക്കുള്ള ചെലവ്            |
-| -------------------- | ----- | ----- | ----- | ----------------------------------------- |
-| `transformers` (CPU) | 80ms  | 180ms | 350ms | സൗജന്യം                                   |
-| `remote` (OpenAI)    | 120ms | 220ms | 400ms | ~$0.02 (ada-002) / $0.13 (3-large)        |
-| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | Qdrant ഹോസ്റ്റിംഗിനെ ആശ്രയിച്ചിരിക്കുന്നു |
-| `cache` (ഹിറ്റ്)     | <1ms  | <1ms  | 2ms   | സൗജന്യം                                   |
+| ദാതാവ്                | p50   | p95   | p99   | 1M എംബെഡ്ഡിങ്ങുകൾക്കുള്ള ചെലവ്            |
+| -------------------- | ----- | ----- | ----- | ---------------------------------- |
+| `transformers` (CPU) | 80ms  | 180ms | 350ms | സൗജന്യം                             |
+| `remote` (OpenAI)    | 120ms | 220ms | 400ms | ~$0.02 (ada-002) / $0.13 (3-large) |
+| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | Qdrant ഹോസ്റ്റിംഗിനെ ആശ്രയിച്ചിരിക്കുന്നു  |
+| `cache` (ഹിറ്റ്)       | <1ms  | <1ms  | 2ms   | സൗജന്യം                             |
 
 ---
 
@@ -593,11 +592,11 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 മിനിറ്�
 
 ### സ്ഥിരസ്ഥിതി പാറ്റേൺ വിഭാഗങ്ങൾ
 
-| വിഭാഗം              | മാതൃകാ പാറ്റേൺ                                              | പിടിച്ചെടുക്കുന്നു                 |
-| ------------------- | ----------------------------------------------------------- | ---------------------------------- |
-| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | ഉപയോക്തൃ മുൻഗണനകൾ                  |
+| വിഭാഗം              | മാതൃകാ പാറ്റേൺ                                                | പിടിച്ചെടുക്കുന്നു                 |
+| ------------------- | ----------------------------------------------------------- | ---------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | ഉപയോക്തൃ മുൻഗണനകൾ               |
 | DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | ഉപയോക്തൃ തീരുമാനങ്ങൾ (എപ്പിസോഡിക്) |
-| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | സ്ഥിരമായ പെരുമാറ്റ രീതികൾ          |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | സ്ഥിരമായ പെരുമാറ്റ രീതികൾ       |
 
 ### ഉദാഹരണ പാറ്റേണുകൾ (ലളിതമാക്കിയത്)
 
@@ -660,12 +659,12 @@ RRF(d) = Σ  1 / (k + rank_i(d))
 
 ### `k` ഫലങ്ങളെ എങ്ങനെ ബാധിക്കുന്നു
 
-| `k` മൂല്യം             | പ്രഭാവം                                                                                                             | ഏറ്റവും അനുയോജ്യം                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `k=0`                  | ശുദ്ധമായ റാങ്ക് ഫ്യൂഷൻ (സ്മൂത്തിംഗ് ഇല്ല)                                                                           | സൈദ്ധാന്തിക അടിസ്ഥാനനില                       |
-| `k=10-30`              | മുൻനിര ഫലങ്ങൾക്ക് വലിയ ഭാരം നൽകുന്നു; താഴ്ന്ന റാങ്കുകളുടെ സംഭാവന വളരെ കുറവാണ്                                       | മുൻനിര-3 ഫലങ്ങൾ സാധാരണയായി ശരിയായിരിക്കുമ്പോൾ |
-| **`k=60`** (ഡിഫോൾട്ട്) | സന്തുലിതം — മുൻനിര-10 ഫലങ്ങളെല്ലാം അർത്ഥവത്തായി സംഭാവന ചെയ്യുന്നു                                                   | പൊതുവായ ആവശ്യങ്ങൾക്കുള്ള വീണ്ടെടുക്കൽ         |
-| `k=100+`               | കൂടുതൽ സമതലം — ഒന്നിലധികം സിസ്റ്റങ്ങളിൽ പ്രത്യക്ഷപ്പെട്ടാൽ താഴ്ന്ന റാങ്കിലുള്ള ഫലങ്ങൾക്കുപോലും ആധിപത്യം സ്ഥാപിക്കാം | recall > precision നിർണായകമായിരിക്കുമ്പോൾ     |
+| `k` മൂല്യം             | പ്രഭാവം                                                                                       | ഏറ്റവും അനുയോജ്യം                            |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `k=0`                | ശുദ്ധമായ റാങ്ക് ഫ്യൂഷൻ (സ്മൂത്തിംഗ് ഇല്ല)                                                               | സൈദ്ധാന്തിക അടിസ്ഥാനനില                     |
+| `k=10-30`            | മുൻനിര ഫലങ്ങൾക്ക് വലിയ ഭാരം നൽകുന്നു; താഴ്ന്ന റാങ്കുകളുടെ സംഭാവന വളരെ കുറവാണ്                              | മുൻനിര-3 ഫലങ്ങൾ സാധാരണയായി ശരിയായിരിക്കുമ്പോൾ |
+| **`k=60`** (ഡിഫോൾട്ട്) | സന്തുലിതം — മുൻനിര-10 ഫലങ്ങളെല്ലാം അർത്ഥവത്തായി സംഭാവന ചെയ്യുന്നു                                       | പൊതുവായ ആവശ്യങ്ങൾക്കുള്ള വീണ്ടെടുക്കൽ             |
+| `k=100+`             | കൂടുതൽ സമതലം — ഒന്നിലധികം സിസ്റ്റങ്ങളിൽ പ്രത്യക്ഷപ്പെട്ടാൽ താഴ്ന്ന റാങ്കിലുള്ള ഫലങ്ങൾക്കുപോലും ആധിപത്യം സ്ഥാപിക്കാം | recall > precision നിർണായകമായിരിക്കുമ്പോൾ   |
 
 ### പ്രായോഗികമായി `k` ക്രമീകരിക്കൽ
 
@@ -698,12 +697,12 @@ MEMORY_RRF_K=120
 
 ### `k` എപ്പോൾ മാറ്റണം
 
-| ലക്ഷണം                                                    | പരീക്ഷിക്കാവുന്നത്                                                                                                |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| മുൻനിര ഫലം എപ്പോഴും വിജയിക്കുന്നു, പക്ഷേ അത് തെറ്റാണ്     | k **കുറയ്ക്കുക** (ഉദാ., 20) — മുൻനിര റാങ്കിലുള്ള ഫലത്തെക്കുറിച്ചുള്ള ആത്മവിശ്വാസത്തിന് കൂടുതൽ പ്രാധാന്യം ലഭിക്കും |
-| ശരിയായ ഉത്തരം മുൻനിര-5-ലുണ്ട്, പക്ഷേ മുൻനിര-1-ലില്ല       | k **വർധിപ്പിക്കുക** (ഉദാ., 100) — കൂടുതൽ സമതലമായ സ്കോറിംഗ് സമവായത്തിന് പ്രതിഫലം നൽകുന്നു                          |
-| Recall ഉയർന്നതാണെങ്കിലും precision കുറവാണ്                | k **കുറയ്ക്കുക** — റാങ്കിംഗ് കൂടുതൽ മൂർച്ചയുള്ളതാക്കുക                                                            |
-| Recall കുറവാണ് (പ്രസക്തമായ ഡോക്യുമെന്റുകൾ നഷ്ടപ്പെടുന്നു) | k **വർധിപ്പിക്കുക** — താഴ്ന്ന റാങ്കിലുള്ള ഡോക്യുമെന്റുകൾക്ക് അവസരം നൽകുക                                          |
+| ലക്ഷണം                                        | പരീക്ഷിക്കാവുന്നത്                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| മുൻനിര ഫലം എപ്പോഴും വിജയിക്കുന്നു, പക്ഷേ അത് തെറ്റാണ്   | k **കുറയ്ക്കുക** (ഉദാ., 20) — മുൻനിര റാങ്കിലുള്ള ഫലത്തെക്കുറിച്ചുള്ള ആത്മവിശ്വാസത്തിന് കൂടുതൽ പ്രാധാന്യം ലഭിക്കും |
+| ശരിയായ ഉത്തരം മുൻനിര-5-ലുണ്ട്, പക്ഷേ മുൻനിര-1-ലില്ല  | k **വർധിപ്പിക്കുക** (ഉദാ., 100) — കൂടുതൽ സമതലമായ സ്കോറിംഗ് സമവായത്തിന് പ്രതിഫലം നൽകുന്നു               |
+| Recall ഉയർന്നതാണെങ്കിലും precision കുറവാണ്        | k **കുറയ്ക്കുക** — റാങ്കിംഗ് കൂടുതൽ മൂർച്ചയുള്ളതാക്കുക                                                  |
+| Recall കുറവാണ് (പ്രസക്തമായ ഡോക്യുമെന്റുകൾ നഷ്ടപ്പെടുന്നു) | k **വർധിപ്പിക്കുക** — താഴ്ന്ന റാങ്കിലുള്ള ഡോക്യുമെന്റുകൾക്ക് അവസരം നൽകുക                                 |
 
 ### RRF ഭാരനിർണ്ണയം
 
@@ -723,9 +722,9 @@ RRF(d) = 1/(k + rank_vector) + 1/(k + rank_fts)
 
 ### സംഗ്രഹിക്കൽ പ്രവർത്തനക്ഷമമാകുന്ന സമയം
 
-| ട്രിഗർ                     | പരിധി (സ്ഥിരസ്ഥിതി) |
-| -------------------------- | ------------------- |
-| API വഴിയുള്ള മാനുവൽ ട്രിഗർ | ബാധകമല്ല            |
+| ട്രിഗർ                  | പരിധി (സ്ഥിരസ്ഥിതി) |
+| ---------------------- | ----------------- |
+| API വഴിയുള്ള മാനുവൽ ട്രിഗർ | ബാധകമല്ല           |
 
 ### സംഗ്രഹിക്കപ്പെടുന്നവ
 
@@ -841,14 +840,14 @@ interface MemoryBackend {
 
 **ഫാൾബാക്ക് പ്രവർത്തനം:**
 
-| പ്രവർത്തനം | പ്രൈമറി                       | ഫാൾബാക്കുകൾ                   |
-| ---------- | ----------------------------- | ----------------------------- |
-| `create`   | ✅ പ്രൈമറി മാത്രം             | ❌                            |
-| `get`      | ✅ ആദ്യം പ്രൈമറി പരീക്ഷിക്കുക | ✅ null ആണെങ്കിൽ ഫാൾബാക്ക്    |
-| `update`   | ✅ പ്രൈമറി മാത്രം             | ✅ ഫയർ-ആൻഡ്-ഫോർഗെറ്റ് സമന്വയം |
-| `delete`   | ✅ പ്രൈമറി മാത്രം             | ✅ ഫയർ-ആൻഡ്-ഫോർഗെറ്റ് സമന്വയം |
-| `list`     | ✅ പ്രൈമറി മാത്രം             | ❌                            |
-| `search`   | ✅ ആദ്യം പ്രൈമറി              | ✅ പിശക് സംഭവിച്ചാൽ ഫാൾബാക്ക് |
+| പ്രവർത്തനം | പ്രൈമറി                   | ഫാൾബാക്കുകൾ                 |
+| -------- | ------------------------ | ------------------------- |
+| `create` | ✅ പ്രൈമറി മാത്രം          | ❌                        |
+| `get`    | ✅ ആദ്യം പ്രൈമറി പരീക്ഷിക്കുക | ✅ null ആണെങ്കിൽ ഫാൾബാക്ക്   |
+| `update` | ✅ പ്രൈമറി മാത്രം          | ✅ ഫയർ-ആൻഡ്-ഫോർഗെറ്റ് സമന്വയം |
+| `delete` | ✅ പ്രൈമറി മാത്രം          | ✅ ഫയർ-ആൻഡ്-ഫോർഗെറ്റ് സമന്വയം |
+| `list`   | ✅ പ്രൈമറി മാത്രം          | ❌                        |
+| `search` | ✅ ആദ്യം പ്രൈമറി           | ✅ പിശക് സംഭവിച്ചാൽ ഫാൾബാക്ക് |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
@@ -919,11 +918,11 @@ memoryManager.register(sqliteBackend);
 
 വർക്കർ ലൂപ്പ്ബാക്കിൽ മാത്രം ബൈൻഡ് ചെയ്യുന്നു; `GenericMemoryBackend`-ന്റെ SSRF ഗാർഡ് ഇത് ഉദ്ദേശ്യപൂർവം നിരസിക്കുന്നു. ഈ അഡാപ്റ്റർ ആ ഗാർഡിൽ ഇളവ് വരുത്തുന്നില്ല: ഹോസ്റ്റ് `127.0.0.1` ആയി ഹാർഡ്-കോഡ് ചെയ്തിരിക്കുന്നു, കൂടാതെ കോൺഫിഗറേഷൻ സ്കീമ (`ClaudeMemBackendConfigSchema`, `.strict()`) ഇനിപ്പറയുന്നവ മാത്രം സ്വീകരിക്കുന്നു:
 
-| കീ          | തരം       | ഡിഫോൾട്ട് | കുറിപ്പുകൾ                                                                                                                                               |
-| ----------- | --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `port`      | നമ്പർ     | —         | നിർബന്ധമാണ്, 1024–65535. അതിന്റെ ക്രമീകരണ ഫയലിലുള്ള claude-mem worker പോർട്ട് (ഡിഫോൾട്ട് `37700 + uid % 100`).                                           |
-| `project`   | സ്ട്രിംഗ് | —         | ഉപയോഗിക്കേണ്ട claude-mem പ്രോജക്റ്റ്. സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ → ഓരോ OmniRoute API കീയും അതിന്റേതായ പ്രോജക്റ്റിലേക്ക് (`apiKeyId`) മാപ്പ് ചെയ്യപ്പെടും. |
-| `timeoutMs` | നമ്പർ     | `5000`    | ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള സമയപരിധി, 100–30000.                                                                                                            |
+| കീ          | തരം    | ഡിഫോൾട്ട് | കുറിപ്പുകൾ                                                                                                                           |
+| ----------- | ------ | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | നമ്പർ   | —       | നിർബന്ധമാണ്, 1024–65535. അതിന്റെ ക്രമീകരണ ഫയലിലുള്ള claude-mem worker പോർട്ട് (ഡിഫോൾട്ട് `37700 + uid % 100`).                              |
+| `project`   | സ്ട്രിംഗ് | —       | ഉപയോഗിക്കേണ്ട claude-mem പ്രോജക്റ്റ്. സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ → ഓരോ OmniRoute API കീയും അതിന്റേതായ പ്രോജക്റ്റിലേക്ക് (`apiKeyId`) മാപ്പ് ചെയ്യപ്പെടും. |
+| `timeoutMs` | നമ്പർ   | `5000`  | ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള സമയപരിധി, 100–30000.                                                                                            |
 
 `PUT /api/settings/memory` വഴി ഇത് പ്രവർത്തനക്ഷമമാക്കി OmniRoute പുനരാരംഭിക്കുക (ബാക്കെൻഡുകൾ
 `initMemoryBackends()`-ൽ ഒരിക്കൽ മാത്രമാണ് രജിസ്റ്റർ ചെയ്യുന്നത്):
@@ -971,11 +970,11 @@ OmniRoute-ലേക്ക് ചൂണ്ടിക്കാണിക്കാം
 
 മെമ്മറി ബാക്കെൻഡ് ക്രമീകരണങ്ങൾ ആപ്പ് ക്രമീകരണ പട്ടികയിൽ സംഭരിക്കുകയും `src/lib/memory/settings.ts` വഴി നിയന്ത്രിക്കുകയും ചെയ്യുന്നു:
 
-| ക്രമീകരണം             | Env/കോൺഫിഗ് കീ           | ഡിഫോൾട്ട്  | വിവരണം                                    |
-| --------------------- | ------------------------ | ---------- | ----------------------------------------- |
-| പ്രൈമറി ബാക്കെൻഡ്     | `memoryPrimaryBackend`   | `"sqlite"` | പ്രൈമറി ബാക്കെൻഡിന്റെ ID                  |
+| ക്രമീകരണം          | Env/കോൺഫിഗ് കീ            | ഡിഫോൾട്ട്    | വിവരണം                            |
+| ----------------- | ------------------------ | ---------- | --------------------------------- |
+| പ്രൈമറി ബാക്കെൻഡ്    | `memoryPrimaryBackend`   | `"sqlite"` | പ്രൈമറി ബാക്കെൻഡിന്റെ ID             |
 | ഫാൾബാക്ക് ബാക്കെൻഡുകൾ | `memoryFallbackBackends` | `[]`       | ക്രമപ്പെടുത്തിയ ഫാൾബാക്ക് ബാക്കെൻഡ് ID-കൾ |
-| ബാക്കെൻഡ് കോൺഫിഗുകൾ   | `memoryBackendConfigs`   | `{}`       | ഓരോ ബാക്കെൻഡിനുമുള്ള കോൺഫിഗ് ഓവർറൈഡുകൾ    |
+| ബാക്കെൻഡ് കോൺഫിഗുകൾ  | `memoryBackendConfigs`   | `{}`       | ഓരോ ബാക്കെൻഡിനുമുള്ള കോൺഫിഗ് ഓവർറൈഡുകൾ  |
 
 ക്രമീകരണങ്ങൾ `normalizeMemorySettings()` വഴി നോർമലൈസ് ചെയ്യുകയും `getMemorySettings()`-ൽ കാഷ് ചെയ്യുകയും ചെയ്യുന്നു.
 

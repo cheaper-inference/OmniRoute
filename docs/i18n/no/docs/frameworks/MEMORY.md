@@ -454,47 +454,45 @@ chatflyten — kall den fra en cron-jobb, en administratorhandling eller
 `MemoryConfig.autoSummarize`-integrasjon hvis du trenger kontinuerlig
 komprimering. Datatapet er irreversibelt: originalteksten overskrives.
 
-## REST-API
+## REST API
 
-Alle endepunkter krever administrasjonsautentisering (`requireManagementAuth`).
+Alle endepunkter krever administrasjonsgodkjenning (`requireManagementAuth`).
 
-### Sentrale minneendepunkter (eksisterende + oppdaterte)
+### Kjerneminneendepunkter (eksisterende + oppdatert)
 
-| Metode   | Bane                 | Beskrivelse                                                                                                                                                                                                 |
-| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Paginert liste med filtre: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Responsen inkluderer `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                           |
-| `POST`   | `/api/memory`        | Opprett oppføring (Zod-validert: `content`, `key`, valgfrie `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kaller `createMemory()`, som oppdaterer eller setter inn basert på `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Hent én enkelt oppføring etter UUID                                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | Oppdater oppføringsfelt (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Synkroniserer også vektoren hvis en kilde for embedding er tilgjengelig.                                     |
-| `DELETE` | `/api/memory/[id]`   | Slett en oppføring; sletter også fra `vec_memories` (D15) og Qdrant etter beste evne. Returnerer 404 hvis den mangler.                                                                                      |
-| `GET`    | `/api/memory/health` | Kjører `verifyExtractionPipeline("health-check")` — opprett→list→slett tur-retur. Returnerer `{working, latencyMs, error?}`                                                                                 |
+| Metode   | Sti                  | Beskrivelse                                                                                                                                                                                                                                                                                                                         |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Paginert liste med filtre: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Svaret inkluderer `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                                      |
+| `POST`   | `/api/memory`        | Opprett oppføring (Zod-validert: `content`, `key`, valgfri `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Kaller `createMemory()` som oppsetter på `(apiKeyId, key)`                                                                                                                                                    |
+| `GET`    | `/api/memory/[id]`   | Hent en enkelt oppføring med UUID                                                                                                                                                                                                                                                                                                   |
+| `PUT`    | `/api/memory/[id]`   | Oppdater oppføringsfeltene (`type`, `key`, `content`, `metadata`, `apiKeyId`). Kropp: `MemoryUpdatePutSchema`. Synkroniserer også vektor hvis innebygde kilde er tilgjengelig. Returnerer 400 når `apiKeyId` ikke er en eksisterende nøkkel, og 409 når en ny `apiKeyId` eller `key` samsvarer med et annet minne med samme nøkkel. |
+| `DELETE` | `/api/memory/[id]`   | Slett en oppføring; sletter også fra `vec_memories` (D15) og Qdrant best-effort. Returnerer 404 når det mangler.                                                                                                                                                                                                                    |
+| `GET`    | `/api/memory/health` | Kjører `verifyExtractionPipeline("health-check")` — rundtur lage → liste → slette. Returnerer `{working, latencyMs, error?}`                                                                                                                                                                                                        |
 
 ### Nye endepunkter for minnemotoren (plan 21)
 
-| Metode | Bane                              | Beskrivelse                                                                                                                                                                           |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Prøvekjøring av `retrieveMemories` — returnerer rangerte resultater med poengsum, nivå og tokener. Body: `RetrievePreviewSchema`. Injiserer eller endrer IKKE minner.                 |
-| `GET`  | `/api/memory/embedding-providers` | Viser leverandører med embedding-modeller og angir hvilke som har en konfigurert API-nøkkel.                                                                                          |
-| `GET`  | `/api/memory/engine-status`       | Returnerer full motorstatus: nøkkelordnivå, embedding-oppløsning, statistikk for vektorlager, Qdrant-tilstand og konfigurasjon for omrangering. Struktur: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Utløs minnekomprimering manuelt. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Returnerer `{candidates, tokensSaved}`.                                      |
-| `POST` | `/api/memory/reindex`             | Utløs ny vektorindeksering for minner med `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Returnerer `{started, pending}`.                                                  |
+| Metode | Sti                               | Beskrivelse                                                                                                                                                       |
+| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Tørrkjøring av `retrieveMemories` — gir rangerte resultater med poengsum, nivå, tokens. Kropp: `RetrievePreviewSchema`. Injiserer eller modifiserer NOT minner.   |
+| `GET`  | `/api/memory/embedding-providers` | Viser leverandører med innbyggingsmodeller, og indikerer hvilke som har en konfigurert API nøkkel.                                                                |
+| `GET`  | `/api/memory/engine-status`       | Returnerer full motorstatus: søkeordnivå, innebyggingsoppløsning, vektorbutikkstatistikk, Qdrant helse, ny rangering av konfig. Form: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Utløs minnekomprimering manuelt. Kropp: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Returnerer `{candidates, tokensSaved}`.                 |
+| `POST` | `/api/memory/reindex`             | Trigger vektor reindeks for minner med `needs_reindex=1`. Brødtekst: `MemoryReindexSchema` (`force`). Returnerer `{started, pending}`.                            |
 
-### Innstillingsendepunkter
+### Innstillinger endepunkter
 
-| Metode | Bane                                    | Beskrivelse                                                                                                |
+| Metode | Sti                                     | Beskrivelse                                                                                                |
 | ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Gjeldende normaliserte `MemorySettingsExtended` (7 nye felt + eldre felt)                                  |
-| `PUT`  | `/api/settings/memory`                  | Oppdater et hvilket som helst felt fra `MemorySettingsExtendedSchema` (totalt 12 felt)                     |
+| `GET`  | `/api/settings/memory`                  | Gjeldende normalisert `MemorySettingsExtended` (7 nye felt + legacy)                                       |
+| `PUT`  | `/api/settings/memory`                  | Oppdater et hvilket som helst felt fra `MemorySettingsExtendedSchema` (totalt 12 felter)                   |
 | `GET`  | `/api/settings/qdrant`                  | Gjeldende Qdrant-innstillinger (`QdrantSettingsSchema`)                                                    |
-| `PUT`  | `/api/settings/qdrant`                  | Oppdater Qdrant-innstillinger. Body: `QdrantSettingsUpdateSchema`. `apiKey` = tom streng fjerner nøkkelen. |
-| `GET`  | `/api/settings/qdrant/health`           | Tilgjengelighetssjekk mot den konfigurerte Qdrant-instansen. Returnerer `QdrantHealthResultSchema`.        |
-| `POST` | `/api/settings/qdrant/search`           | Test av semantisk søk mot Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                            |
-| `POST` | `/api/settings/qdrant/cleanup`          | Fjern Qdrant-punkter for utløpte/gamle minner.                                                             |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Vis embedding-modeller som er tilgjengelige for Qdrant.                                                    |
+| `PUT`  | `/api/settings/qdrant`                  | Oppdater Qdrant innstillingene. Kropp: `QdrantSettingsUpdateSchema`. `apiKey` = tom streng fjerner nøkkel. |
+| `GET`  | `/api/settings/qdrant/health`           | Liveness-sonde mot konfigurert Qdrant forekomst. Returnerer `QdrantHealthResultSchema`.                    |
+| `POST` | `/api/settings/qdrant/search`           | Semantisk søketest mot Qdrant. Brødtekst: `QdrantSearchSchema` (`query`, `topK`).                          |
+| `POST` | `/api/settings/qdrant/cleanup`          | Fjern Qdrant poeng for utløpte/gamle minner.                                                               |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Liste over innebygde modeller tilgjengelig for Qdrant.                                                     |
 
-Listespørringen `/api/memory` støtter enten `page`-basert paginering
-(`parsePaginationParams`) **eller** rå `offset` — når `offset` er angitt,
-har den forrang, og en avledet `page` beregnes for responsstrukturen.
+`/api/memory`-listespørringen støtter enten `page` -based paginering (`parsePaginationParams`)** eller** rå `offset` — når `offset` er tilstede har det forrang og en avledet `page` beregnes for responsformen.
 
 ## MCP-verktøy (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -525,6 +523,7 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for detaljer om transport og omfang.
 - Skriv filter (`factual` / `episodic` / `procedural` / `semantic` / all).
 - Add-minne modal (nøkkel, innhold, type).
 - Innebygd redigering (blyantknapp → `PUT /api/memory/[id]`).
+- "Tildel nøkkel"-knapp på minner som ingen eksisterende API nøkkel eier (`PUT /api/memory/[id]` med `apiKeyId`).
 - Slett per rad (med bekreftelsesdialog).
 - JSON eksport av gjeldende side; JSON import via filvelger.
 - Statiske kort: `totalEntries`, `tokensUsed`, `hitRate`.
@@ -533,17 +532,17 @@ Se [MCP-SERVER.md](./MCP-SERVER.md) for detaljer om transport og omfang.
 
 ### Fane: Lekeplass
 
-- Spørringsinndata + -strategivelger (Eksakt / Semantisk / Hybrid) + -tokenbudsjett.
+- Spørringsinndata +-strategivelger (eksakt / semantisk / hybrid) +-tokenbudsjett.
 - "Simuler" → `POST /api/memory/retrieve-preview` — viser rangerte resultater med `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
 - Oppløsningspanel som viser hvilken innbyggingskilde/vektorlager som ble brukt og om en fallback skjedde.
 
 ### Fane: Motor
 
-- Motorstatuspanel (søkeord FTS5 brikke, innebyggingsbrikke, vektorlagerbrikke, Qdrant -helsebrikke, omrangeringsbrikke).
+- Motorstatuspanel (søkeord FTS5 brikke, innebyggingsbrikke, vektorlagerbrikke, Qdrant-helsebrikke, omrangeringsbrikke).
 - "Reindex Now"-knapp → `POST /api/memory/reindex`.
 - Innebygging av kildevelger (automatisk / fjernkontroll / statisk / transformatorer + veksler).
 - Qdrant config-kort (aktiver toggle, host/port/collection/key, testtilkobling, semantisk søketest, opprydding).
-- Ranger konfigurasjonskortet på nytt (aktiver veksle, provider/model -velger).
+- Ranger konfigurasjonskortet på nytt (aktiver veksle, provider/model-velger).
 
 Minne- og Qdrant innstillinger lever også under `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) for legacy/global innstillingsoverflaten.
 

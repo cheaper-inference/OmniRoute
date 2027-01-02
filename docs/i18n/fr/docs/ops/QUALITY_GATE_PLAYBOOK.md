@@ -267,15 +267,15 @@ pire moment.
 
 ---
 
-## Sources (bonnes pratiques du secteur)
+## Sources (meilleures pratiques de l’industrie)
 
-- Modèle de maturité DevSecOps de l’OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube « Clean as You Code » — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Cliquets de qualité (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Amélioration continue du code par cliquet (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Rapport DORA 2024 sur l’état du DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Bonnes pratiques en matière de tests par mutation (Stryker) — https://stryker-mutator.io
-- La couverture comme anti-modèle (loi de Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- Top 10 de l’OWASP pour les applications basées sur des LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Tests de contrat (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Modèle de maturité (DSOMM) — <https://dsomm.owasp.org/about>
+- Carte de pointage OpenSSF / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Nettoyer pendant que vous codez" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Cliquets de qualité (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Amélioration continue du code à l'aide de Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 État de DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Meilleures pratiques en matière de tests de mutation (Stryker) — <https://stryker-mutator.io>
+- Couverture comme anti-modèle (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 pour les applications LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Tests sous contrat (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

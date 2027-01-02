@@ -43,11 +43,11 @@ Yíyípadà **Endpoints → A2A** ló ń ṣàkóso A2A, a sì pa á ní àìṣ
 
 ---
 
-## Àwọn Ọ̀nà JSON-RPC 2.0
+## JSON-RPC 2.0 Awọn ọna
 
-### `message/send` — Ìmúṣẹ Amúṣiṣẹ́pọ̀
+### `message/send` — Ipaniyan Amuṣiṣẹpọ
 
-Ó fi ìfiranṣẹ́ ránṣẹ́ sí ọgbọ́n kan, ó sì dúró de èsì tó pé.
+Fi ifiranṣẹ ranṣẹ si ọgbọn kan ati ki o duro de esi pipe.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Fún `smart-routing`, `metadata.combo` jẹ́ ìṣàkóso-pàtó lórí
-`metadata.model` fún ìbéèrè gateway; a máa ń fi í ránṣẹ́ gẹ́gẹ́ bí `model` gidi,
-kì í ṣe gẹ́gẹ́ bí pápá JSON `x-combo` tí a kò fiyè sí. Ìfàṣẹsí API-key déédéé ti gateway àti
-ìfàṣẹsí fún ibi-ìfojúsùn kọ̀ọ̀kan ṣì wúlò. A ó kọ combo tí kò tọ́ tàbí tí ó ṣófo.
+Fun `smart-routing`, `metadata.combo` jẹ ifasilẹ kedere ti `metadata.model` fun ibeere ẹnu-ọna; a firanṣẹ bi `model` gidi, kii ṣe gẹgẹ bi aaye `x-combo` JSON a ko bikita. Bọtini API deede ẹnu-ọna ati aṣẹ ibi-afẹde si tun kan. Konbo ti ko wulo tabi ofo jẹ kọ.
 
-Àbájáde náà ṣàfihàn `requested_combo` (èrò olùpè), `dispatched_model`
-(ìbéèrè gateway gangan), `response_model` (èsì gateway) àti
-`confirmed_combo`. Pápá tó gbẹ̀yìn yìí jẹ́ `null` àyàfi tí gateway bá
-ṣàdámọ̀ combo kan ní kedere. Àwọn àkọọ́lẹ̀ ìpinnu A2A máa ń fi ìmúṣẹ kan mọ́
-combo tí a ti fìdí rẹ̀ múlẹ̀ nìkan, tí wọ́n sì ń pa ìbéèrè tí a kò tíì fìdí rẹ̀ múlẹ̀ mọ́ gẹ́gẹ́ bí `requestedCombo`.
+Abajade naa ṣafihan `requested_combo` ( idi olupe), `dispatched_model` (ibeere ẹnu-ọna gangan), `response_model` (idahun ẹnu-ọna) ati `confirmed_combo`. Aaye ti o kẹhin jẹ `null` ayafi ti ẹnu-ọna ti n ṣe idanimọ konbo kan. A2A ipinnu ṣe igbasilẹ ipaniyan ipaniyan nikan si konbo ti a fọwọsi, ni idaduro ibeere ti ko jẹrisi bi `requestedCombo`.
 
-**Èsì:**
+**Idahun:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo tí a ti fìdí rẹ̀ múlẹ̀ nìkan, tí wọ́n sì ń pa ìbéèrè 
 }
 ```
 
-### `message/stream` — Ṣíṣàn SSE
+#### Ipo ti kii-ìdènà — `configuration.returnImmediately`
 
-Ó jẹ́ bákan náà pẹ̀lú `message/send`, ṣùgbọ́n ó máa ń dá àwọn Server-Sent Events padà fún ṣíṣàn ní àkókò gidi.
+`message/send` duro fun olorijori nipa aiyipada. Pẹlu `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; orukọ proto `return_immediately` ti gba paapaa), idahun yoo pada wa ni kete ti iṣẹ-ṣiṣe ba ṣẹda, lakoko ti oye naa n tẹsiwaju. Tẹle iṣẹ naa pẹlu `tasks/get` titi ipo rẹ yoo fi jẹ `completed` (awọn ohun-ọṣọ wa lori iṣẹ naa), `failed` (imọ-imọran ti o kuna fi ohun elo `error` kan silẹ ti o gbe ifiranṣẹ naa; iṣẹ-ṣiṣe ti o kọja TTL rẹ ni `artifacts` ti o ṣofo ati titẹsi `events` ti o kẹhin n gbe ifiranṣẹ naa, `Task expired` tabi `TTL expired`) tabi `cancelled`. Abajade ogbon `metadata` (fun `smart-routing`: alaye ipa-ọna, apoowe iye owo, idajo eto imulo) ko tọju sori iṣẹ ṣiṣe: `tasks/get` da awọn ohun-ini pada, ati pe idahun idinamọ nikan tabi ṣiṣan n gbe metadata naa.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Idahun:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Ti a npe ni `SendMessage`, ibeere kanna ni idahun `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Onibara A2A 1.0 kan tẹle iṣẹ naa pẹlu `GetTask` o si da duro pẹlu `CancelTask`.
+
+Iṣẹ-ṣiṣe kan n gbe awọn iṣẹju 5: ọkan ṣi nṣiṣẹ nigbati TTL rẹ ba pari ni samisi `failed`. Ogbon `smart-routing` naa tun ṣe opin ipe ti oke rẹ, 30 s nipasẹ aiyipada; ṣeto `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` fun awọn ibeere to gun.
+
+### `message/stream` — SSE Sisanwọle
+
+Kanna bi `message/send` ṣugbọn dapada Awọn iṣẹlẹ ti a firanṣẹ Olupin fun ṣiṣanwọle ni akoko gidi.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**Àwọn Ìṣẹ̀lẹ̀ SSE:**
+**SSE Awọn iṣẹlẹ:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Ṣàyẹ̀wò Ipò Iṣẹ́
+### `tasks/get` — Ibeere Iṣẹ-ṣiṣe Ipo
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Fagilé Iṣẹ́ Kan
+Orukọ A2A 1.0 jẹ `GetTask`, pẹlu iṣẹ-ṣiṣe ni `params.id`. Abajade rẹ jẹ iṣẹ-ṣiṣe funrararẹ, laisi apẹja `task` : ipinle wa ni `status.state` (`"TASK_STATE_COMPLETED"`), ọrọ ti iṣẹ-ṣiṣe ti o pari ni `artifacts` ati ni `status.message`, ati pe iṣẹ-ṣiṣe ti o kuna sọ idi ni `status.message`.
+
+### `tasks/cancel` — Fagilee Iṣẹ-ṣiṣe kan
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Orukọ A2A 1.0 jẹ `CancelTask`. O da iṣẹ-ṣiṣe pada ni ọna ti `GetTask` ṣe, pẹlu ipo `"TASK_STATE_CANCELED"`.
 
 ---
 

@@ -101,15 +101,11 @@ Phần triển khai:
 - `scripts/postinstall.mjs` — hook sau cài đặt npm (khởi động sơ bộ không gây lỗi nghiêm trọng)
 - `src/lib/db/core.ts` — các export `ensureDbInitialized()` / `getDriverInfo()`
 
-## Mô hình một trình ghi (không hỗ trợ HA)
+## Cấu trúc liên kết một người viết (HA không được hỗ trợ)
 
-Chuỗi dự phòng trình điều khiển ở trên vẫn chạy trong **một tiến trình**. Theo mặc định, SQLite
-của OmniRoute là hệ thống **một trình ghi**:
+Chuỗi dự phòng trình điều khiển ở trên vẫn chạy trong** một quá trình** . SQLite OmniRoute mặc định là một** nhà văn độc thân** :
 
-- Không gắn hai replica OmniRoute vào cùng một tệp `storage.sqlite`.
-- Việc khởi động lại container, triển khai Recreate, OOM kill hoặc khởi động lại do HEALTHCHECK sẽ ngắt
-  mọi phiên SSE đang xử lý. Luồng mặc định không có cơ chế rút cạn phiên.
-- Kiểm tra liveness của trình điều phối coi `/healthz` chậm là đã chết sẽ hủy replica
-  duy nhất. Nên dùng liveness TCP + readiness HTTP `/healthz`. Xem
-  [Hướng dẫn Docker — tính sẵn sàng](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  và [khuyến nghị về probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Không đính kèm hai bản sao OmniRoute vào cùng một tệp `storage.sqlite`.
+- Khi cài đặt mới và sau khi nâng cấp, quy trình đầu tiên mở cơ sở dữ liệu sẽ tạo hoặc di chuyển cơ sở dữ liệu đó. Bất kỳ quy trình OmniRoute nào khác trên cùng một máy mở nó trong khi đó, ví dụ: trình soạn thảo đang chạy `omniroute --mcp`, sẽ ghi lại rằng nó đang chờ và tiếp tục khi quá trình đầu tiên kết thúc. Nếu quá trình đầu tiên chết, quá trình tiếp theo sẽ tiếp quản ngay lập tức. Nếu nó vẫn hoạt động nhưng không hoàn thành sau 10 phút thì quá trình chờ sẽ dừng lại và có lỗi. Quá trình chờ sử dụng một tệp trống bên cạnh cơ sở dữ liệu, `storage.sqlite.migration-lock`. Để tập tin đó tại chỗ.
+- Khởi động lại vùng chứa, triển khai lại, tiêu diệt OOM hoặc khởi động lại HEALTHCHECK sẽ giảm mỗi phiên SSE trên chuyến bay. Không có phiên thoát trên đường dẫn chứng khoán.
+- Sự sống động của người điều phối coi `/healthz` chậm như đã chết sẽ giết chết bản sao duy nhất. Thích sự sẵn sàng TCP + HTTP `/healthz`. Xem [Hướng dẫn Docker tính khả dụng —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) và [đề xuất thăm dò Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

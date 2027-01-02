@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 i dteachtaireachtaí earráide d'aon ghnó **riamh**. Clúdaíonn an sláintitheoir dearbhchonairí mar chosaint ilchisealach, ach níor cheart do ghlaoiteoirí
 teachtaireachtaí ina bhfuil faisnéis faoin toipeolaíocht a chruthú ar an gcéad dul síos.
 
-## Clúdach in CI
+## Clúdach i CI
 
-Forfheidhmíonn `tests/unit/error-message-sanitization.test.ts` na ceanglais seo a leanas:
+cuireann `tests/unit/error-message-sanitization.test.ts` i bhfeidhm:
 
-- Filleann gach bealach faoi `/api/model-combo-mappings/*` coirp sláintithe i gcás 4xx/5xx.
-- Baineann `sanitizeErrorMessage` rianuithe cruachta il-líne.
-- Cuireann `sanitizeErrorMessage` `<path>` in ionad conairí absalóideacha POSIX agus Windows.
-- Láimhseálann `sanitizeErrorMessage` ionchuir de chineál `null`/`undefined`/ásc `Error` go sábháilte.
-- Ní nochtann `buildErrorBody` rianuithe cruachta riamh ina réimse `message`.
+- Tugann gach bealach faoi `/api/model-combo-mappings/*` comhlachtaí sláintithe ar ais ar 4xx/5xx.
+- stiallacha `sanitizeErrorMessage` rianta cruachta il-líne.
+- Cuireann `sanitizeErrorMessage` `<path>` in ionad cosáin iomlána POSIX agus Windows.
+- Láimhseálann `sanitizeErrorMessage` ionchuir shampla `null`/`undefined`/`Error` go sábháilte.
+- Ní nochtar `buildErrorBody` rianta cruachta ina réimse `message` riamh.
 
-Agus bealach nó feidhmitheoir nua á chur leis, cóipeáil patrún na ndearbhuithe ón gcomhad seo. Forfheidhmíonn an geata clúdaigh (`npm run test:coverage`) ≥60% de ráitis/línte/feidhmeanna/craobhacha — ní mór conairí earráide a bheith clúdaithe.
+Agus bealach nó seiceadóir nua á chur leis, cóipeáil an patrún dearbhaithe ón gcomhad seo. Forfheidhmíonn an geata clúdaigh (`npm run test:coverage`) ≥ 60% statements/lines/functions/branches — ní mór cosáin earráide a chlúdach.
 
 ### An geata statach: `npm run check:error-helper`
 
-Scanann `scripts/check/check-error-helper.mjs` `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` agus gach `src/app/api/**/route.ts` chun earráid ghabhtha amh (`err.message` / `err.stack`) nó `body.error.message` amh réamhtheachtach a aimsiú a shroicheann corp atá os comhair an chliaint.
+Déanann `scripts/check/check-error-helper.mjs` scanadh `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` agus gach `src/app/api/**/route.ts` le haghaidh earráide amh gafa (`err.message` / `err.stack`) nó `body.error.message` in aghaidh an tsrutha a shroicheann comhlacht atá os comhair na gcliant.
 
-**Baineann muinín le glao, ní le comhad riamh** (G-03, #15159). Ba ghnách leis an ngeata comhad iomlán a scipeáil a luaithe a chonaic sé iompórtáil ar bith ó chonair `utils/error` — díolúine ar leibhéal comhaid a cuireadh i bhfeidhm ar ghuais ar leibhéal glao. Thug `import { sanitizeErrorMessage }` ceart amháin maithiúnas buan do gach ceann scríbe eile sa chomhad, agus sin mar a seoladh sceitheadh beo agus na seiceálacha glasa. Anois ní chuirtear muinín i líne ach amháin nuair a théann sí trí thógálaí nó sláintitheoir ceadaithe:
+**Tá scóip ghlao ar iontaobhas, ní scóiptear comhaid riamh** (G-03, #15159). Baineadh úsáid as an ngeata chun comhad iomlán a scipeáil an nóiméad a chonaic sé aon allmhairiú ó chonair `utils/error` — díolúine scóip comhad a cuireadh i bhfeidhm ar ghuais ghlao-scóip. Ghabh `import { sanitizeErrorMessage }` ceart amháin gach doirteal eile sa chomhad go buan, agus is é sin an chaoi a sheol sceitheadh beo glas. Anois ní chuirtear muinín as líne ach amháin nuair a théann sí trí thógálaí nó sláintitheoir ceadaithe:
 
-| Cruth na líne                                                                                                       | Iontaofa?      |
-| ------------------------------------------------------------------------------------------------------------------- | -------------- |
-| glaonn sí `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …             | tá             |
-| glaonn sí tógálaí canónach **a iompórtálann an comhad seo** ó `open-sse/utils/error` nó `src/lib/api/errorResponse` | tá             |
-| glaoitear tógálaí ceadaithe thar **il-línte**, agus mar sin tá an réimse `message:` ar líne níos faide síos         | tá             |
-| glaonn sí `function errorResponse(...)` atá logánta don chomhad agus a shláintíonn a chorp féin                     | tá             |
-| cuireann sí `err.message` / `err.stack` ar aghaidh áit ar bith eile                                                 | **níl — sárú** |
+| Cruth líne                                                                                                               | Iontaofa?      |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| glaonna `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                    | tá             |
+| glaonna ar tógálaí canonical** go n-iompórtálann an comhad seo** ó `open-sse/utils/error` nó `src/lib/api/errorResponse` | tá             |
+| tugtar tógálaí ceadaithe** il-líne** , mar sin suíonn an réimse `message:` ar líne níos déanaí                           | tá             |
+| glaonna `function errorResponse(...)` file-áitiúil a shláintíonn a chorp féin                                            | tá             |
+| ar aghaidh `err.message` / `err.stack` áit ar bith eile                                                                  | **aon sárú —** |
 
-Dhá iarmhairt ar fiú iad a bheith ar eolas agat:
+Dhá thoradh is fiú a fhios:
 
-- Ní hionann `errorResponse` a iompórtáil agus muinín uileghabhálach. Marcálfar comhad a shainíonn a `errorResponse` féin fós ag suíomh an ghlao, toisc go réitíonn an geata muinín de réir siombaile, ní de réir comhaid. Is amhlaidh atá i gcás `createErrorResponse` freisin.
-- Is é `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` agus `error: body.error.message` ina dhiaidh sin an nath **sláintithe** a úsáidtear ar fud na bhfeidhmitheoirí `*-fetch.ts`, agus ní mharcáiltear é.
+- Is éard atá i gceist le hiompórtáil `errorResponse` ná _not_ blanket trust. Tá comhad a shainíonn a `errorResponse` féin fós faoi bhratach an láithreáin glaonna, toisc go réitíonn an geata muinín in aghaidh an tsiombail, ní in aghaidh an chomhaid. Tá an rud céanna i gceist le haghaidh `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` dhiaidh `error: body.error.message` é an** sláintithe** idiom a úsáidtear ar fud na seiceadóirí `*-fetch.ts` agus nach bhfuil bratach.
 
-Áirítear an dá mhodúl tógálaí ceadaithe: `open-sse/utils/error.ts` agus `src/lib/api/errorResponse.ts`. Is é an dara ceann a úsáideann an tuairim is 54 láimhseálaí bealaigh lasmuigh de `open-sse`, agus sláintíonn sé an dá easpórtáil atá aige.
+Áireamh an dá mhodúl tógálaí ceadaithe: `open-sse/utils/error.ts` agus `src/lib/api/errorResponse.ts`. Is é an dara ceann a úsáideann láimhseálaithe bealaigh ~ 54 lasmuigh de `open-sse`, agus sláintíonn sé an dá onnmhairiú.
 
-Dhá chruth nach **sáruithe** iad, cé gur thuairiscigh an geata mar sceitheanna iad tráth:
+Dhá chruth atá** nach bhfuil** sáruithe, ar tuairiscíodh an dá cheann acu tráth mar sceitheadh:
 
-- earráid amh taobh istigh de **ró iniúchta** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, nó logálaí a ghlacann teachtaireacht ar dtús (`log.error("BATCHES", "sweep failed", { error: err.message })`). D’fhéadfadh sé gur `buildErrorBody` statach atá sa fhreagra don chliant ar na línte ina dhiaidh sin.
-- glao **il-líne** ar thógálaí ceadaithe, áit nach n-ainmníonn an réimse `message:` aon tógálaí ar chor ar bith:
+- earráid amh taobh istigh de** sraith iniúchta** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, nó logálaí a thógann teachtaireacht ar dtús (`log.error("BATCHES", "sweep failed", { error: err.message })`). Seans gur `buildErrorBody` statach a bheidh sa fhreagra atá os comhair na gcliant ar na chéad línte eile.
+- a** il-líne** glao ceadaithe tógálaí, áit nach n-ainmníonn an réimse `message:` aon tógálaí ar chor ar bith:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Dhá chruth nach **sáruithe** iad, cé gur thuairiscigh an geata mar sceitheann
   });
   ```
 
-Reonn `KNOWN_MISSING_ERROR_HELPER` sáruithe a bhí ann cheana ionas nach gcuireann an geata bac ach ar sháruithe _nua_. Baineann `assertNoStale` iontráil go huathoibríoch nuair a cheartaítear a sárú, ionas nach féidir leis an reo iontaisiú. Gardaí cúlchéimnithe: `tests/unit/check-error-helper.test.ts` agus `tests/unit/check-error-helper-call-scope.test.ts`.
+reoiteann `KNOWN_MISSING_ERROR_HELPER` sáruithe atá ann cheana féin agus mar sin ní dhéanann an geata ach na cinn _new_ a bhlocáil. titeann `assertNoStale` iontráil go huathoibríoch nuair a bhíonn a sárú socraithe, mar sin ní féidir an reo a ossify. Gardaí aischéimnithí: `tests/unit/check-error-helper.test.ts` agus `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Rialuithe gaolmhara
 

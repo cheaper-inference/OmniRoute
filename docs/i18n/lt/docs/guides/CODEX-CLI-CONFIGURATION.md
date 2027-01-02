@@ -104,44 +104,46 @@ Naudojant OmniRoute, atskiro konvertavimo tarpinio serverio niekada nereikia. **
 
 ---
 
-## Konteksto langas ir glaudinimas
+## Kontekstinis langas ir tankinimas
 
 ### Žetonų konfigūracijos laukai
 
-| Laukas                           | Aprašymas                                                                                                                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `model_context_window`           | Bendras aktyvaus modelio žetonų biudžetas. Nustatykite modelio nurodytą ribą.                                                                                                                    |
-| `model_auto_compact_token_limit` | Slenkstis, suaktyvinantis automatinį istorijos glaudinimą. **Didžiausia reikšmė: 90 % `model_context_window`** — didesnės nei 90 % reikšmės tyliai ignoruojamos.                                 |
-| `tool_output_token_limit`        | Vieno įrankio iškvietimo išvesties istorijoje saugomų žetonų riba. Neleidžia vienam dideliam įrankio atsakymui užpildyti lango. **Tai nėra didžiausia išvestis** — tai istorijos saugojimo riba. |
-| `compact_prompt`                 | Tiesiogiai įrašomas sistemos raginimo, naudojamo glaudinant, perrašymas (v0.138+).                                                                                                               |
+| Laukas                           | Aprašymas                                                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model_context_window`           | Bendras aktyvaus modelio prieigos rakto biudžetas. Nustatykite modelio reklamuojamą ribą.                                                                                                                    |
+| `model_auto_compact_token_limit` | Slenkstis, suaktyvinantis automatinį istorijos sutankinimą.** Maksimalus: 90% `model_context_window`** — reikšmės virš 90 % tyliai ignoruojamos.                                                             |
+| `tool_output_token_limit`        | Apriboti žetonus, saugomus pagal įrankio iškvietimo išvestį istorijoje. Neleidžia, kad vienas didelis įrankio atsakas užpildytų langą.** Tai nėra didžiausia išvestis** — tai istorijos saugojimo dangtelis. |
+| `compact_prompt`                 | Eilutinis sistemos raginimo, naudojamo tankinimo metu, nepaisymas (v0.138 +).                                                                                                                                |
 
-> **Pastaba dėl `model_max_output_tokens`**: šis laukas **nėra Codex CLI konfigūracijos schemos dalis** (jo nėra Codex Rust kodų bazėje). Jei jis nustatytas, yra tyliai ignoruojamas. Juo nepasikliaukite — naudokite `tool_output_token_limit`, kad valdytumėte, kiek įrankio išvesties saugoma istorijoje.
+> **Pastaba apie `model_max_output_tokens`** : Šis laukas yra** nėra Codex CLI konfigūracijos schemos dalis** (nėra Codex Rust kodų bazėje). Jei nustatytas, jis tyliai ignoruojamas. Nepasikliaukite ja — naudokite `tool_output_token_limit` kad kontroliuotumėte, kiek įrankio išvesties išsaugoma istorijoje.
 
-### Konteksto langai pagal modelį
+### Kontekstiniai langai pagal modelį
 
-| Modelis                              | OmniRoute ID                         | Konteksto langas               | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------------ | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k patikimai (daugiausia 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (samprotaujantis)          | `kmc/kimi-k2.7`                      | 131,072                        | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                        | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (samprotaujantis)  | `glm/glm-5.2`                        | 131,072                        | 112,000        | 32,768              |
-| MiMo V2.5 Pro (samprotaujantis)      | `opencode-go/mimo-v2.5-pro`          | 131,072                        | 112,000        | 32,768              |
-| Qwen 3.7 Plus (samprotaujantis)      | `opencode-go/qwen3.7-plus`           | 32,768                         | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                        | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                      | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                        | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                         | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                         | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                         | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                         | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                      | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                        | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                        | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                        | 220,000        | 16,384              |
+| Modelis                              | OmniRoute ID                         | Kontekstinis langas       | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k patikimas (maks. 1M) | 350,000        | 32,768              |
+| Kimi K2.7 (galvojau)                 | `kmc/kimi-k2.7`                      | 131,072                   | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                   | 112,000        | 32,768              |
+| GLM-5.2 / 5,2-max (mąstymas)         | `glm/glm-5.2`                        | 131,072                   | 112,000        | 32,768              |
+| MiMo V2.5 Pro (galvojau)             | `opencode-go/mimo-v2.5-pro`          | 131,072                   | 112,000        | 32,768              |
+| Qwen 3.7 Plus (galvojau)             | `opencode-go/qwen3.7-plus`           | 32,768                    | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                   | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                 | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                   | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                    | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                    | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                    | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                    | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                 | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                   | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                   | 112,000        | 16,384              |
+| Mistral Didelis Naujas               | `mistral/mistral-large-latest`       | 262,144                   | 220,000        | 16,384              |
 
-> **Glaudinimo formulė:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Didesnės nei 20k reikšmės nekeičia glaudinimo suaktyvinimo slenksčio.
+> **Sutankinimo formulė:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Didesnės nei 20 000 vertės nekeičia tankinimo aktyviklio.
 
-> **Praktinė taisyklė:** nustatykite `model_auto_compact_token_limit` į 85–88 % `model_context_window`. Niekada neviršykite 90 % — didesnė reikšmė bus tyliai ignoruojama.
+<!-- -->
+
+> **Nykščio taisyklė:** nustatykite `model_auto_compact_token_limit` į 85–88% `model_context_window`. Niekada neviršykite 90% — tyliai ignoruojamas.
 
 ---
 
@@ -157,6 +159,22 @@ Visi Codex modeliai OmniRoute sistemoje naudoja `cx/` prefiksą:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini   |
 
 Kiti teikėjai naudoja savo prefiksus (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefiksas atitinka OmniRoute teikėjo alternatyvųjį pavadinimą.
+
+---
+
+## Kodo režimas ir kelių agentų naudojimas kitų tiekėjų modeliams
+
+Modelių kataloge, kurį OmniRoute suteikia Codex (`/v1/models?catalog=codex`, ir failas, parašytas iš Codex kortelės), tik `codex/*` modeliai siūlo kodo režimą ir kelių agentų funkciją. Kiti modeliai gauna paprastus apvalkalo įrankius, nes kai kurie iš jų negali naudoti kodo režimo įrankių.
+
+Jei modelis juos gerai valdo, pasirinkite jį su `code_mode` nepaisymu. Užklausai reikalingas valdymo prisijungimas arba raktas:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Naudokite `auto/cheap` kaip to automatinio maršruto taikinį, o `combo/<name>` - kombinacijai arba paprastam `auto`. Norėdami tai anuliuoti, išsiųskite `DELETE` su tais pačiais `target` ir `key` kaip užklausos parametrais. Dar kartą pritaikykite Codex kortelę, jei Codex nuskaito katalogą iš failo.
 
 ---
 
@@ -274,45 +292,34 @@ codex -p chat     # cx/gpt-5.5, intensyvumas nenustatytas (serverio numatytasis)
 
 ## Automatinis profilių generavimas naudojant `omniroute setup-codex`
 
-Jei „OmniRoute“ vykdote VPS serveryje, galite automatiškai sugeneruoti profilių failus iš aktyvaus modelių katalogo:
+Jei paleidžiate OmniRoute VPS, galite automatiškai generuoti profilio failus iš tiesioginio modelio katalogo:
 
 ```bash
-# Iš VPS serverio (naudoja vietinį „OmniRoute“ 20128 prievade)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Iš bet kurio įrenginio — nurodykite savo VPS serverį
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Peržiūra neįrašant failų
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Generuoti tik GLM ir Kimi profilius
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Įrašyti į pasirinktinį katalogą
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Komanda gauna `/v1/models`, žinomiems modeliams naudoja optimizuotus profilius, kitiems suderinamiems teksto modeliams naudoja katalogo metaduomenis ir kiekvienam jų įrašo `~/.codex/<name>.config.toml`. Komanda idempotentinė — ją saugu vykdyti pakartotinai.
+Komanda paima `/v1/models`, naudoja suderintus žinomų modelių profilius, grįžta į katalogo metaduomenis kitiems suderinamiems teksto modeliams ir kiekvienam įrašo `~/.codex/<name>.config.toml`. Idempotentą — saugu pakartotinai paleisti.
 
-Jei baziniame `config.toml` nėra `model_providers.omniroute` apibrėžimo, tiesiogiai vykdoma
-`setup-codex` įtraukia šį apibrėžimą į kiekvieną sugeneruotą papildomą konfigūraciją, naudodama pasirinktą
-vietinį arba nuotolinį galinį tašką. Bazinis failas nekeičiamas. Esamas teikėjo
-apibrėžimas paveldimas kartu su jo galiniu tašku ir autentifikavimo nuostatomis. Netinkamas
-bazinis TOML sustabdo generavimą dar prieš įrašant profilius.
+Jei bazinis `config.toml` neturi `model_providers.omniroute` apibrėžimo, aiškus `setup-codex` įtraukia tą apibrėžimą į kiekvieną sugeneruotą perdangą, naudodamas pasirinktą vietinį arba nuotolinį galinį tašką. Bazinis failas paliekamas nepakitęs. Esamas teikėjo apibrėžimas yra paveldimas, įskaitant jo galutinį tašką ir autentifikavimo nustatymus. Neteisingas bazinis TOML sustabdo generavimą prieš rašant profilius.
 
-Kai pateikiate `--api-key` arba `OMNIROUTE_API_KEY`, naujai apibrėžtas teikėjas nurodo
-`env_key = "OMNIROUTE_API_KEY"`; pats raktas niekada neišsaugomas ir nerodomas
-peržiūroje. Nustatykite šį kintamąjį aplinkoje, kurioje paleidžiate „Codex“. Jei
-raktas nepateiktas, naujajame apibrėžime rakto nereikalaujama, kad būtų galima naudoti „OmniRoute“ egzempliorių,
-sukonfigūruotą priimti neautentifikuotas užklausas.
+Kai pateikiate `--api-key` arba `OMNIROUTE_API_KEY`, naujai apibrėžtas teikėjas nurodo `env_key = "OMNIROUTE_API_KEY"`; pats raktas niekada neišsaugomas arba neatspausdinamas peržiūroje. Nustatykite šį kintamąjį aplinkoje, kurioje paleidžiate Codex. Be pateikto rakto, naujasis apibrėžimas neturi rakto reikalavimo, kad OmniRoute egzempliorius sukonfigūruotas priimti neautentifikuotas užklausas.
 
-Toliau aprašytas pasirenkamas automatinis katalogo sinchronizavimas išsaugo papildomoje konfigūracijoje jau esančius
-teikėjų apibrėžimus, tačiau automatiškai nesukuria naujų teikėjo nuostatų; pirmiausia sukonfigūruokite teikėją
-tiesiogiai vykdydami sąranką arba naudodami valdymo skydelį. Esamos teikėjo nuostatos nerodomos
-bandomosios peržiūros rezultatuose, nes jose gali būti operatoriaus valdomų prisijungimo duomenų.
+Toliau aprašytas pasirinkimo katalogo automatinis sinchronizavimas išsaugo tiekėjo apibrėžimus, esančius perdangoje, bet neįkrauna naujų teikėjo nustatymų; pirmiausia sukonfigūruokite teikėją naudodami aiškią sąranką arba prietaisų skydelį. Esami teikėjo nustatymai išleidžiami sausosios eigos peržiūrose, nes juose gali būti operatoriaus valdomų kredencialų.
 
-„OmniRoute“ taip pat gali **automatiškai sinchronizuoti** tuos pačius profilių failus, kai sėkmingas teikėjo modelių aptikimas arba importavimas pakeičia aktyvų katalogą. Šią funkciją reikia **įjungti atskirai, o pagal numatytąsias nuostatas ji išjungta**: įjunkite ją **CLI Code valdymo skydelyje** („CLI profile auto-sync“ → Codex) arba nustatykite `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (taip pat paisoma `CLI_ALLOW_CONFIG_WRITES`, kuri pagal numatytąsias nuostatas įjungta). Kai ši funkcija įjungta, ji įrašo tik atskirus `~/.codex/*.config.toml` profilių failus; ji niekada nekeičia aktyvaus arba numatytojo `~/.codex/config.toml`, „Codex-lb“ nuostatų, autentifikavimo ar teikėjo pasirinkimo.
+OmniRoute taip pat gali** automatinis sinchronizavimas** tie patys profilio failai po sėkmingo teikėjo modelio discovery/import pakeitimo tiesioginiame kataloge. Tai yra** pasirinkti ir išjungti pagal numatytuosius nustatymus** : perjungti jį iš**CLI kodo prietaisų skydelis** ("CLI profilio automatinis sinchronizavimas" → Codex) arba nustatykite `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (jis taip pat gerbia `CLI_ALLOW_CONFIG_WRITES`, įjungtas pagal numatytuosius nustatymus). Kai įjungta, ji rašo tik atskirus `~/.codex/*.config.toml` profilio failus; ji niekada nekeičia active/default `~/.codex/config.toml`, Codex-lb nustatymų, autentifikavimo ar teikėjo pasirinkimo.
 
 ---
 
@@ -491,6 +498,8 @@ Susijusios diskusijos: [#7126](https://github.com/cheaper-inference/OmniRoute/di
 
 > Pervadintas į #7274 iš tik Codex `codexSessionAffinityTtlMs`. Senas raktas vis dar priimamas kaip tik skaitomas pseudonimas; naujos konfigūracijos turėtų naudoti `sessionAffinityTtlMs`. Bendrumas dabar taikomas** bet koks** teikėjas, kai TTL yra didesnis nei `0`, žr. ne tik Codex — [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → seanso giminingumą.
 
+<!-- -->
+
 > **Qoder ir kiti tiekėjai.** Nustatymas yra visuotinis, o PIN kodas saugomas kiekvienam teikėjui, todėl TTL virš `0` taip pat išlaiko vieną Qoder paskyrą vienai seansui. OmniRoute paima seanso raktą iš seanso antraštės (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), iš turinio (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) arba iš pirmojo vartotojo pranešimo maišos. Kai TTL yra `0` (numatytasis), derinys gali nusiųsti kiekvieną posūkį į kitą Qoder paskyrą, o posūkis, kuris perkeliamas į kitą paskyrą, praranda pirmosios sparčiąją talpyklą. Naudojant PAT transportavimą, OmniRoute pradeda naują `qodercli` procesą kiekvienai užklausai, todėl giminingumas išlaiko paskyrą, bet ne Qoder kliento seansą. Žr. [Qoder teikėjų vadove](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Kas nutrūksta, kai lieka 0**
@@ -507,7 +516,7 @@ Nustatykite TTL** viršija numatytą užduoties sieninio laikrodžio trukmę** (
 | Nakvynė / ~ 12h           | `43200` (12h)                 | `43200000`             |
 | Visa diena                | `86400` (24 val., maksimalus) | `86400000`             |
 
-Pasirinkimas yra apgalvotas: išjungus bendrumą, paskyrų apkrova paskirstoma; įgalinus jį, užtikrinamas vienos ilgos agento sesijos tęstinumas. Šis vadovas tai daro** ne** pakeisti numatytuosius — operatoriai, vykdantys ilgas Codex užduotis, turi pasirinkti.
+Pasirinkimas yra apgalvotas: išjungus bendrumą paskyrų apkrova paskirstoma; įgalinus jį, užtikrinamas vienos ilgos agento sesijos tęstinumas. Šis vadovas tai daro** ne** pakeisti numatytuosius — operatoriai, vykdantys ilgas Codex užduotis, turi pasirinkti.
 
 ### 2. Srauto tuščiosios eigos skirtasis laikas — neužmuša tylių samprotavimo posūkių
 
@@ -517,7 +526,7 @@ Pasirinkimas yra apgalvotas: išjungus bendrumą, paskyrų apkrova paskirstoma; 
 
 Codex samprotavimas / įrankio posūkis, kuris tyli ilgiau nei 10 minučių** jokio tikro prieš srovę gabalo** yra priverstinai uždarytas SSE idle watchdog (`open-sse/utils/stream.ts`). Klientas dažnai mato tiesioginio ryšio nutrūkimą — atitinkantį „sustabdomas automatiškai be jokio įspėjimo“.
 
-Kritinė detalė: OmniRoute sintetinis SSE** širdies plakimas nenustatomas iš naujo** tuščiosios eigos laikrodis. Tik tikras prieš srovę esantis korpuso gabalas atnaujina `lastChunkTime`. Tylus, vis dar „mąstantis“ modelis sargybinio požiūriu atrodo identiškas užstrigusiam prieš srovę.
+Kritinė detalė: OmniRoute sintetinis SSE** širdies plakimas nenustatomas iš naujo** tuščiosios eigos laikrodis. Tik tikras prieš srovę esantis kūno gabalas atnaujina `lastChunkTime`. Tylus modelis, kuris vis dar „mąstantis“ atrodo identiškas užstrigusiam prieš srovę žiūrint sargybinio požiūriu.
 
 Susijęs Undici kūno neveiklumas: `FETCH_BODY_TIMEOUT_MS` (taip pat nustatyta ta pati 10 minučių pradinė linija; `0` jį išjungia). Srautiniam perdavimui `FETCH_TIMEOUT_MS` apima tik ryšio sąranką / pirmąsias antraštes — kai srautas yra aktyvus, sustojimus valdo `STREAM_IDLE_TIMEOUT_MS` ir `FETCH_BODY_TIMEOUT_MS`.
 
@@ -556,10 +565,10 @@ FETCH_BODY_TIMEOUT_MS=0
 
 ### Numatytasis sprendimas (#7287)
 
-| Rankenėlė                | Numatytasis pristatymas | Pakeisti šiame vadove?                                                                      |
-| ------------------------ | ----------------------- | ------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (išjungta)          | **Nr** — lieka pasirenkamas (apkrovos balansavimas ir tęstinumas; žr. diskusiją #5718)      |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min.)      | **Nr** — lieka 10 minučių bendrajam eismui; ilgi Codex operatoriai jį pakelia arba išjungia |
+| Rankenėlė                | Numatytasis pristatymas | Pakeisti šiame vadove?                                                                    |
+| ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (išjungta)          | **Nr** — lieka pasirenkamas (apkrovos balansavimas ir tęstinumas; žr. diskusiją #5718)    |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min.)      | **Nr** — lieka 10 minučių bendram eismui; ilgi Codex operatoriai jį pakelia arba išjungia |
 
 Pakeitus bet kurį numatytąjį parametrą visame pasaulyje, pasikeistų kiekvieno egzemplioriaus kliento elgsena, o ne tik Codex. Dokumentuokite rankenėles; palikite numatytuosius nustatymus, kol aiškus operatoriaus sprendimas nenurodys kitaip.
 

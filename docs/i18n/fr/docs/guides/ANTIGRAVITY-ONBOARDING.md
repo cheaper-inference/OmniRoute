@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI de redirection OAuth
+## 4. OAuth Redirection URI
 
 ### Le problème
 
-Google OAuth exige un URI de redirection valide. OmniRoute utilise par défaut `http://127.0.0.1:20128/callback` (adresse de bouclage). Cela fonctionne pour les déploiements locaux, mais **échoue pour les déploiements distants** (par exemple, un serveur accessible via une adresse IP du réseau local).
+Google OAuth nécessite une redirection valide URI. La valeur par défaut de OmniRoute utilise `http://127.0.0.1:20128/callback` (bouclage). Cela fonctionne pour les versions locales mais** échoue pour les déploiements à distance** (par exemple, un serveur accessible via LAN IP).
 
-Google refuse les URI de redirection qui :
+Google rejette la redirection URIs qui :
 
-- Utilisent des adresses IP (un domaine se terminant par `.com`, `.org`, etc. est requis)
-- Ne correspondent pas aux URI de redirection enregistrés dans la configuration du client OAuth
+- Utilisez des adresses IP (doit être un domaine se terminant par `.com`, `.org`, etc.)
+- Ne correspond pas à la redirection enregistrée URIs dans la configuration du client OAuth
 
 ### La solution
 
-**Option A : utiliser le flux OAuth intégré (par défaut)**
+**Option A : Utiliser le flux OAuth intégré (par défaut)**
 
-- Fonctionne lorsque vous accédez à OmniRoute depuis `localhost` ou `127.0.0.1`
-- Aucune configuration requise
+- Fonctionne lorsque vous accédez OmniRoute depuis `localhost` ou `127.0.0.1`
+- Aucune configuration nécessaire
 
-**Option B : utiliser des identifiants OAuth personnalisés**
+**Option B : informations d'identification OAuth personnalisées**
 
-- Définissez `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` dans votre environnement
-- Fournissez vos propres identifiants Google OAuth :
+- Définir `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` dans votre environnement
+- Fournissez vos propres informations d'identification Google OAuth :
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Enregistrez `https://your-domain.com/callback` comme URI de redirection autorisé dans Google Cloud Console
 
-**Option C : utiliser l’interface en ligne de commande agy pour la connexion initiale**
+- Enregistrez `https://your-domain.com/callback` en tant que redirection autorisée URI dans Google Cloud Console
 
-- Exécutez `agy login` sur la machine qui accédera à OmniRoute
-- Le flux OAuth s’effectue localement et les jetons sont stockés
+**Option C : utiliser agy CLI pour la connexion initiale**
+
+- Exécutez `agy login` sur la machine qui accédera OmniRoute
+- Le flux OAuth se termine localement, les jetons sont stockés
 - Importez la connexion dans OmniRoute via le tableau de bord
 
-### Limitations
+### Limites
 
-- Les identifiants OAuth personnalisés nécessitent un nom de domaine (Google n’accepte pas les adresses IP comme URI de redirection)
-- Si vous ne disposez pas d’un domaine, utilisez plutôt l’option A ou C
+- Les informations d'identification OAuth personnalisées nécessitent un nom de domaine (Google n'accepte pas les adresses IP comme redirection URIs)
+- Si vous n'avez pas de domaine, utilisez plutôt l'option A ou C
 
 ---
 

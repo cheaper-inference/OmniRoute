@@ -79,12 +79,12 @@ Memory Engine จะกำหนดเส้นทางการดึงข้
 เลเยอร์ embedding (`src/lib/memory/embedding/`) จะเลือกแหล่งที่มาที่จะใช้
 ตาม `MemorySettingsExtended.embeddingSource`:
 
-| แหล่งที่มา     | คำอธิบาย                                                                         | ต้องใช้คีย์         | การเริ่มต้นแบบเย็น  |
-| -------------- | -------------------------------------------------------------------------------- | ------------------- | ------------------- |
-| `remote`       | ใช้ embedding API ของผู้ให้บริการที่กำหนดค่าไว้ (OpenAI, Cohere เป็นต้น)         | ใช่                 | ไม่มี               |
-| `static`       | embedding จากตารางค้นหาในเครื่องผ่าน `potion-base-8M` (WordPiece + mean pooling) | ไม่                 | ~200ms              |
-| `transformers` | การอนุมาน ONNX ในเครื่องผ่าน `@huggingface/transformers` v4, `all-MiniLM-L6-v2`  | ไม่                 | ~3s + RAM ~400MB    |
-| `auto`         | เลือกขณะรัน: remote (หากมีคีย์) → static → transformers → null                   | ขึ้นอยู่กับเงื่อนไข | ขึ้นอยู่กับเงื่อนไข |
+| แหล่งที่มา        | คำอธิบาย                                                                      | ต้องใช้คีย์      | การเริ่มต้นแบบเย็น   |
+| -------------- | ---------------------------------------------------------------------------- | ------------ | ---------------- |
+| `remote`       | ใช้ embedding API ของผู้ให้บริการที่กำหนดค่าไว้ (OpenAI, Cohere เป็นต้น)                | ใช่           | ไม่มี              |
+| `static`       | embedding จากตารางค้นหาในเครื่องผ่าน `potion-base-8M` (WordPiece + mean pooling) | ไม่           | ~200ms           |
+| `transformers` | การอนุมาน ONNX ในเครื่องผ่าน `@huggingface/transformers` v4, `all-MiniLM-L6-v2`  | ไม่           | ~3s + RAM ~400MB |
+| `auto`         | เลือกขณะรัน: remote (หากมีคีย์) → static → transformers → null                    | ขึ้นอยู่กับเงื่อนไข | ขึ้นอยู่กับเงื่อนไข     |
 
 **ลำดับการเลือกสำหรับ `auto`:**
 
@@ -149,17 +149,17 @@ vector store จะถูกสร้างใหม่ และความท
 ฟิลด์การฝังและเวกเตอร์เก้ารายการพร้อมใช้งานใน `MemorySettingsExtended` ที่
 `src/shared/schemas/memory.ts` และจัดเก็บถาวรผ่าน `src/lib/db/settings.ts`:
 
-| ฟิลด์                    | ชนิด                                               | ค่าเริ่มต้น | คำอธิบาย                                                           |
-| ------------------------ | -------------------------------------------------- | ----------- | ------------------------------------------------------------------ |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`    | แหล่งการฝังที่จะใช้                                                |
-| `embeddingProviderModel` | `string \| null`                                   | `null`      | ผู้ให้บริการ/โมเดลในรูปแบบ `provider/model`                        |
-| `customBaseUrl`          | `string \| null`                                   | `null`      | URL ฐานของปลายทางที่เข้ากันได้กับ OpenAI สำหรับหน่วยความจำเท่านั้น |
-| `customModelId`          | `string \| null`                                   | `null`      | ID โมเดลที่ส่งไปยังปลายทางแบบกำหนดเอง                              |
-| `transformersEnabled`    | `boolean`                                          | `false`     | เลือกเปิดใช้ Transformers.js (MiniLM, ~400MB)                      |
-| `staticEnabled`          | `boolean`                                          | `false`     | เลือกเปิดใช้โมเดลภายในแบบคงที่ potion-base-8M                      |
-| `rerankEnabled`          | `boolean`                                          | `false`     | เปิดใช้ขั้นตอนการจัดอันดับใหม่ (เพิ่มเวลา +200-500ms/คำขอ)         |
-| `rerankProviderModel`    | `string \| null`                                   | `null`      | ผู้ให้บริการ/โมเดลสำหรับการจัดอันดับใหม่ในรูปแบบ `provider/model`  |
-| `vectorStore`            | `"sqlite-vec" \| "qdrant" \| "auto"`               | `"auto"`    | แบ็กเอนด์เวกเตอร์ที่จะใช้                                          |
+| ฟิลด์                      | ชนิด                                                | ค่าเริ่มต้น  | คำอธิบาย                                                 |
+| ------------------------ | -------------------------------------------------- | -------- | ------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | แหล่งการฝังที่จะใช้                                          |
+| `embeddingProviderModel` | `string \| null`                                   | `null`   | ผู้ให้บริการ/โมเดลในรูปแบบ `provider/model`                  |
+| `customBaseUrl`          | `string \| null`                                   | `null`   | URL ฐานของปลายทางที่เข้ากันได้กับ OpenAI สำหรับหน่วยความจำเท่านั้น |
+| `customModelId`          | `string \| null`                                   | `null`   | ID โมเดลที่ส่งไปยังปลายทางแบบกำหนดเอง                       |
+| `transformersEnabled`    | `boolean`                                          | `false`  | เลือกเปิดใช้ Transformers.js (MiniLM, ~400MB)              |
+| `staticEnabled`          | `boolean`                                          | `false`  | เลือกเปิดใช้โมเดลภายในแบบคงที่ potion-base-8M                |
+| `rerankEnabled`          | `boolean`                                          | `false`  | เปิดใช้ขั้นตอนการจัดอันดับใหม่ (เพิ่มเวลา +200-500ms/คำขอ)        |
+| `rerankProviderModel`    | `string \| null`                                   | `null`   | ผู้ให้บริการ/โมเดลสำหรับการจัดอันดับใหม่ในรูปแบบ `provider/model` |
+| `vectorStore`            | `"sqlite-vec" \| "qdrant" \| "auto"`               | `"auto"` | แบ็กเอนด์เวกเตอร์ที่จะใช้                                     |
 
 `rerankProviderModel` จะถูกแปลงค่าโดย `POST /v1/rerank` (เรียกผ่านลูปแบ็ก) ดังนั้นจึงยอมรับทุกค่าที่เส้นทางดังกล่าวรองรับ ได้แก่ โมเดลจัดอันดับใหม่บนคลาวด์ที่คัดสรรไว้ (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) หรือโหนดผู้ให้บริการที่เข้ากันได้กับ OpenAI ในรูปแบบ `<node-prefix>/<model>` (เช่น `skilled-mini/bge-reranker-v2-m3` สำหรับเซิร์ฟเวอร์ TEI/Infinity) โหนดลูปแบ็กและชื่อโฮสต์ที่ระบุไว้ใน `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (เช่น ชื่อบริการ Docker/Compose) สามารถใช้งานได้เสมอ ส่วนโหนดบนโฮสต์อื่น (LAN, Tailscale) จำเป็นต้องเปิดใช้แฟล็กฟีเจอร์ `RERANK_REMOTE_PROVIDER_NODES` เพิ่มเติม และต้องผ่านนโยบาย URL ขาออกของผู้ให้บริการ — ดู [แฟล็กฟีเจอร์](../reference/FEATURE_FLAGS.md) ตัวเลือกบนแดชบอร์ดจะแสดงผู้ให้บริการที่คัดสรรไว้และโหนดภายใน โดยสามารถตั้งค่าสตริง `provider/model` ที่ถูกต้องใดๆ ได้โดยตรงผ่าน `PUT /api/settings/memory`
 
@@ -183,17 +183,17 @@ vector store จะถูกสร้างใหม่ และความท
 
 สร้างโดย migration `015_create_memories.sql`:
 
-| คอลัมน์                     | ชนิด               | หมายเหตุ                                                                 |
-| --------------------------- | ------------------ | ------------------------------------------------------------------------ |
-| `id`                        | `TEXT PRIMARY KEY` | UUID ที่สร้างผ่าน `crypto.randomUUID()`                                  |
-| `api_key_id`                | `TEXT NOT NULL`    | API key ที่เป็นเจ้าของ                                                   |
-| `session_id`                | `TEXT`             | ขอบเขตต่อบทสนทนาซึ่งเป็นทางเลือก                                         |
-| `type`                      | `TEXT NOT NULL`    | หนึ่งใน `factual`, `episodic`, `procedural`, `semantic`                  |
-| `key`                       | `TEXT`             | คีย์ upsert ที่คงที่ เช่น `preference:i_prefer_python`                   |
-| `content`                   | `TEXT NOT NULL`    | ข้อความข้อเท็จจริงจริง                                                   |
-| `metadata`                  | `TEXT`             | JSON blob (category, extractedAt, source, ...)                           |
-| `created_at` / `updated_at` | `TEXT`             | สตริง ISO 8601                                                           |
-| `expires_at`                | `TEXT`             | วันหมดอายุซึ่งเป็นทางเลือก; `NULL` หมายถึงถาวร                           |
+| คอลัมน์                       | ชนิด                | หมายเหตุ                                                            |
+| --------------------------- | ------------------ | ------------------------------------------------------------------ |
+| `id`                        | `TEXT PRIMARY KEY` | UUID ที่สร้างผ่าน `crypto.randomUUID()`                                |
+| `api_key_id`                | `TEXT NOT NULL`    | API key ที่เป็นเจ้าของ                                                 |
+| `session_id`                | `TEXT`             | ขอบเขตต่อบทสนทนาซึ่งเป็นทางเลือก                                        |
+| `type`                      | `TEXT NOT NULL`    | หนึ่งใน `factual`, `episodic`, `procedural`, `semantic`              |
+| `key`                       | `TEXT`             | คีย์ upsert ที่คงที่ เช่น `preference:i_prefer_python`                    |
+| `content`                   | `TEXT NOT NULL`    | ข้อความข้อเท็จจริงจริง                                                  |
+| `metadata`                  | `TEXT`             | JSON blob (category, extractedAt, source, ...)                     |
+| `created_at` / `updated_at` | `TEXT`             | สตริง ISO 8601                                                      |
+| `expires_at`                | `TEXT`             | วันหมดอายุซึ่งเป็นทางเลือก; `NULL` หมายถึงถาวร                            |
 | `memory_id`                 | `INTEGER UNIQUE`   | เพิ่มโดย `023_fix_memory_fts_uuid.sql` เพื่อเชื่อม UUID ↔ rowid ของ FTS5 |
 
 ดัชนี: `api_key_id`, `session_id`, `type`, `expires_at` รวมถึงดัชนี
@@ -246,12 +246,12 @@ UI การตั้งค่าเปิดให้กำหนดค่า Q
 และล้างข้อมูลได้ใน **แท็บ Engine** ของ `/dashboard/memory` โดย route ที่เกี่ยวข้อง
 ภายใต้ `src/app/api/settings/qdrant/` เชื่อมต่อเรียบร้อยทั้งหมดแล้วตั้งแต่ v3.8.6:
 
-| Route                                   | เมธอด         | คำอธิบาย                                 |
-| --------------------------------------- | ------------- | ---------------------------------------- |
-| `/api/settings/qdrant`                  | `GET` / `PUT` | อ่าน / อัปเดตการตั้งค่า Qdrant           |
-| `/api/settings/qdrant/health`           | `GET`         | โพรบความพร้อมใช้งาน + เวลาแฝง            |
-| `/api/settings/qdrant/search`           | `POST`        | ทดสอบการค้นหาเชิงความหมาย                |
-| `/api/settings/qdrant/cleanup`          | `POST`        | ลบจุดที่หมดอายุ / เก่าแล้ว               |
+| Route                                   | เมธอด         | คำอธิบาย                              |
+| --------------------------------------- | ------------- | ------------------------------------ |
+| `/api/settings/qdrant`                  | `GET` / `PUT` | อ่าน / อัปเดตการตั้งค่า Qdrant            |
+| `/api/settings/qdrant/health`           | `GET`         | โพรบความพร้อมใช้งาน + เวลาแฝง          |
+| `/api/settings/qdrant/search`           | `POST`        | ทดสอบการค้นหาเชิงความหมาย              |
+| `/api/settings/qdrant/cleanup`          | `POST`        | ลบจุดที่หมดอายุ / เก่าแล้ว                 |
 | `/api/settings/qdrant/embedding-models` | `GET`         | แสดงรายการโมเดล embedding ที่พร้อมใช้งาน |
 
 **หมายเหตุด้านพฤติกรรม (สิ่งที่ควรคาดหวัง):**
@@ -282,10 +282,10 @@ backend เวกเตอร์ทั้งสองรองรับ **int8 q
 ที่ลดลงเล็กน้อย ค่าเริ่มต้นของทั้งสองแบบคือ **ปิด** — เวกเตอร์จะคงความแม่นยำเต็มรูปแบบ
 เว้นแต่จะเปิดใช้อย่างชัดเจน
 
-| Backend    | การตั้งค่า                      | ชนิด                           | ค่าเริ่มต้น | ตำแหน่งที่อ่าน                                              |
-| ---------- | ------------------------------- | ------------------------------ | ----------- | ----------------------------------------------------------- |
-| Qdrant     | `qdrantQuantization` (คีย์ DB)  | `"none" \| "int8" \| "binary"` | `"none"`    | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
-| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"`    | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
+| Backend    | การตั้งค่า                         | ชนิด                            | ค่าเริ่มต้น  | ตำแหน่งที่อ่าน                                                  |
+| ---------- | ------------------------------- | ------------------------------ | -------- | ----------------------------------------------------------- |
+| Qdrant     | `qdrantQuantization` (คีย์ DB)    | `"none" \| "int8" \| "binary"` | `"none"` | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
+| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"` | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
 
 - **Qdrant** ถูกกำหนดค่าแยกต่อ instance ผ่านคีย์การตั้งค่า `qdrantQuantization`
   (เปิดให้ใช้ในรูปช่อง `quantization` บน `PUT /api/settings/qdrant`) เมื่อเป็น
@@ -303,12 +303,12 @@ backend เวกเตอร์ทั้งสองรองรับ **int8 q
 
 `MemoryType` (`src/lib/memory/types.ts`):
 
-| ประเภท       | ใช้สำหรับ                                                                             |
-| ------------ | ------------------------------------------------------------------------------------- |
-| `factual`    | ความชอบ ข้อเท็จจริงเกี่ยวกับผู้ใช้ที่คงที่ รูปแบบพฤติกรรม                             |
-| `episodic`   | การตัดสินใจที่ผูกกับช่วงเวลาหนึ่งโดยเฉพาะ ("ฉันเลือก Postgres")                       |
+| ประเภท       | ใช้สำหรับ                                                          |
+| ------------ | ---------------------------------------------------------------- |
+| `factual`    | ความชอบ ข้อเท็จจริงเกี่ยวกับผู้ใช้ที่คงที่ รูปแบบพฤติกรรม                       |
+| `episodic`   | การตัดสินใจที่ผูกกับช่วงเวลาหนึ่งโดยเฉพาะ ("ฉันเลือก Postgres")             |
 | `procedural` | หน่วยความจำเกี่ยวกับเวิร์กโฟลว์ / วิธีการ (สงวนไว้; ปัจจุบันยังไม่มีตัวสกัดอัตโนมัติ) |
-| `semantic`   | สงวนไว้สำหรับรายการใน vector store                                                    |
+| `semantic`   | สงวนไว้สำหรับรายการใน vector store                                 |
 
 กลยุทธ์การดึงข้อมูลของ `MemoryConfig` เป็นหนึ่งใน `exact`, `semantic` หรือ `hybrid`
 และขอบเขตเป็นหนึ่งใน `session`, `apiKey` หรือ `global` ขอบเขตเริ่มต้นจาก
@@ -384,13 +384,13 @@ backend เวกเตอร์ทั้งสองรองรับ **int8 q
 
 ### ฟิลด์เดิม (ทุกเวอร์ชัน)
 
-| คีย์ DB               | ชนิด    | ค่าเริ่มต้น                                                  | ตัวควบคุม UI                              |
-| --------------------- | ------- | ------------------------------------------------------------ | ----------------------------------------- |
-| `memoryEnabled`       | boolean | `false` (ปิดโดยค่าเริ่มต้นตั้งแต่ v3.8.30)                   | เปิด/ปิดหน่วยความจำ                       |
-| `memoryMaxTokens`     | integer | `2000` (ช่วง `0–16000`)                                      | งบประมาณโทเค็นสำหรับการฉีดข้อมูล          |
-| `memoryRetentionDays` | integer | `30` (ช่วง `1–365`)                                          | ช่วงเวลาการเก็บรักษา                      |
-| `memoryStrategy`      | enum    | `"hybrid"` (ค่าใดค่าหนึ่งจาก `recent`, `semantic`, `hybrid`) | กลยุทธ์การดึงข้อมูล                       |
-| `skillsEnabled`       | boolean | `false`                                                      | เปิด/ปิดการฉีดทักษะต่อคีย์ (ดู SKILLS.md) |
+| คีย์ DB                 | ชนิด     | ค่าเริ่มต้น                                                  | ตัวควบคุม UI                        |
+| --------------------- | ------- | -------------------------------------------------------- | --------------------------------- |
+| `memoryEnabled`       | boolean | `false` (ปิดโดยค่าเริ่มต้นตั้งแต่ v3.8.30)                       | เปิด/ปิดหน่วยความจำ                  |
+| `memoryMaxTokens`     | integer | `2000` (ช่วง `0–16000`)                                   | งบประมาณโทเค็นสำหรับการฉีดข้อมูล       |
+| `memoryRetentionDays` | integer | `30` (ช่วง `1–365`)                                       | ช่วงเวลาการเก็บรักษา                 |
+| `memoryStrategy`      | enum    | `"hybrid"` (ค่าใดค่าหนึ่งจาก `recent`, `semantic`, `hybrid`) | กลยุทธ์การดึงข้อมูล                    |
+| `skillsEnabled`       | boolean | `false`                                                  | เปิด/ปิดการฉีดทักษะต่อคีย์ (ดู SKILLS.md) |
 
 หมายเหตุ: กลยุทธ์ UI `"recent"` จะถูกแมปไปยังกลยุทธ์การดึงข้อมูลภายใน `"exact"`
 ผ่าน `toMemoryRetrievalConfig()` (เรียงตามลำดับเวลา)
@@ -399,15 +399,15 @@ backend เวกเตอร์ทั้งสองรองรับ **int8 q
 
 ดูคำอธิบายฟิลด์เพิ่มเติมได้ในส่วน "ส่วนขยายการตั้งค่า" ด้านบน
 
-| คีย์ DB                     | ฟิลด์ API                | ค่าเริ่มต้น |
-| --------------------------- | ------------------------ | ----------- |
-| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"`    |
-| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`      |
-| `memoryTransformersEnabled` | `transformersEnabled`    | `false`     |
-| `memoryStaticEnabled`       | `staticEnabled`          | `false`     |
-| `memoryRerankEnabled`       | `rerankEnabled`          | `false`     |
-| `memoryRerankModel`         | `rerankProviderModel`    | `null`      |
-| `memoryVectorStore`         | `vectorStore`            | `"auto"`    |
+| คีย์ DB                       | ฟิลด์ API                  | ค่าเริ่มต้น  |
+| --------------------------- | ------------------------ | -------- |
+| `memoryEmbeddingSource`     | `embeddingSource`        | `"auto"` |
+| `memoryEmbeddingModel`      | `embeddingProviderModel` | `null`   |
+| `memoryTransformersEnabled` | `transformersEnabled`    | `false`  |
+| `memoryStaticEnabled`       | `staticEnabled`          | `false`  |
+| `memoryRerankEnabled`       | `rerankEnabled`          | `false`  |
+| `memoryRerankModel`         | `rerankProviderModel`    | `null`   |
+| `memoryVectorStore`         | `vectorStore`            | `"auto"` |
 
 คีย์ DB ที่เกี่ยวข้องกับ Qdrant (`qdrantEnabled`, `qdrantHost`, `qdrantPort`,
 `qdrantApiKey`, `qdrantCollection` มีค่าเริ่มต้นเป็น `"omniroute_memory"`,
@@ -418,15 +418,15 @@ backend เวกเตอร์ทั้งสองรองรับ **int8 q
 
 env vars ที่เป็นตัวเลือกหกรายการใช้ปรับแต่งพฤติกรรมรันไทม์ของเอนจิน (มีเอกสารใน `.env.example`):
 
-| ตัวแปร                          | ค่าเริ่มต้น                | คำอธิบาย                                                                                                                                                  |
-| ------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | TTL ของแคช embedding (5 นาที)                                                                                                                             |
-| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | จำนวนรายการสูงสุดในแคช embedding แบบ LRU                                                                                                                  |
-| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | HF repo สำหรับโมเดล Transformers.js                                                                                                                       |
-| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | HF repo สำหรับโมเดล potion แบบคงที่                                                                                                                       |
-| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | ตำแหน่งที่ใช้จัดเก็บโมเดลที่ดาวน์โหลด                                                                                                                     |
-| `MEMORY_VEC_TOP_K`              | `20`                       | ค่า top-K เริ่มต้นสำหรับการค้นหาแบบเวกเตอร์                                                                                                               |
-| `MEMORY_RRF_K`                  | `60`                       | ค่าคงที่ k ของ RRF สำหรับการค้นหาแบบไฮบริด                                                                                                                |
+| ตัวแปร                           | ค่าเริ่มต้น                    | คำอธิบาย                                                                                                                          |
+| ------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `MEMORY_EMBEDDING_CACHE_TTL_MS` | `300000`                   | TTL ของแคช embedding (5 นาที)                                                                                                     |
+| `MEMORY_EMBEDDING_CACHE_MAX`    | `1000`                     | จำนวนรายการสูงสุดในแคช embedding แบบ LRU                                                                                           |
+| `MEMORY_TRANSFORMERS_MODEL`     | `Xenova/all-MiniLM-L6-v2`  | HF repo สำหรับโมเดล Transformers.js                                                                                               |
+| `MEMORY_STATIC_MODEL`           | `minishlab/potion-base-8M` | HF repo สำหรับโมเดล potion แบบคงที่                                                                                                 |
+| `MEMORY_STATIC_CACHE_DIR`       | `<DATA_DIR>/embeddings`    | ตำแหน่งที่ใช้จัดเก็บโมเดลที่ดาวน์โหลด                                                                                                     |
+| `MEMORY_VEC_TOP_K`              | `20`                       | ค่า top-K เริ่มต้นสำหรับการค้นหาแบบเวกเตอร์                                                                                             |
+| `MEMORY_RRF_K`                  | `60`                       | ค่าคงที่ k ของ RRF สำหรับการค้นหาแบบไฮบริด                                                                                             |
 | `MEMORY_VEC_QUANTIZATION`       | `none`                     | ตั้งค่าเป็น `int8` เพื่อจัดเก็บเวกเตอร์ sqlite-vec ภายในเครื่องแบบ quantized (เล็กลงประมาณ 4 เท่า; ต้องเลือกเปิดใช้) การเปลี่ยนโหมดจะบังคับให้ทำดัชนีใหม่ |
 
 ## การสรุป (`summarization.ts`)
@@ -437,45 +437,43 @@ env vars ที่เป็นตัวเลือกหกรายการ�
 
 ## REST API
 
-เอนด์พอยต์ทั้งหมดต้องใช้การยืนยันตัวตนสำหรับการจัดการ (`requireManagementAuth`)
+ตำแหน่งข้อมูลทั้งหมดต้องมีการตรวจสอบสิทธิ์การจัดการ (`requireManagementAuth`)
 
-### เอนด์พอยต์หน่วยความจำหลัก (ที่มีอยู่เดิม + ที่อัปเดต)
+### จุดสิ้นสุดหน่วยความจำหลัก (อัปเดต + ที่มีอยู่แล้ว)
 
-| เมธอด    | พาธ                  | คำอธิบาย                                                                                                                                                                                             |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | รายการแบบแบ่งหน้าพร้อมตัวกรอง: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset` การตอบกลับประกอบด้วย `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                 |
-| `POST`   | `/api/memory`        | สร้างรายการ (ตรวจสอบความถูกต้องด้วย Zod: `content`, `key`, และ `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` ซึ่งเป็นตัวเลือก) เรียก `createMemory()` ซึ่งทำ upsert ตาม `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | ดึงข้อมูลรายการเดียวตาม UUID                                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | อัปเดตฟิลด์ของรายการ (`type`, `key`, `content`, `metadata`) เนื้อหาคำขอ: `MemoryUpdatePutSchema` รวมถึงซิงค์เวกเตอร์ด้วย หากมีแหล่งข้อมูล embedding พร้อมใช้งาน                                      |
-| `DELETE` | `/api/memory/[id]`   | ลบรายการ และลบออกจาก `vec_memories` (D15) รวมถึงพยายามลบจาก Qdrant แบบ best-effort ด้วย ส่งคืน 404 เมื่อไม่พบรายการ                                                                                  |
-| `GET`    | `/api/memory/health` | เรียกใช้ `verifyExtractionPipeline("health-check")` — ทดสอบครบวงจร สร้าง→แสดงรายการ→ลบ ส่งคืน `{working, latencyMs, error?}`                                                                         |
+| วิธี       | เส้นทาง               | คำอธิบาย                                                                                                                                                                                                                            |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | รายการแบ่งหน้าพร้อมตัวกรอง: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset` การตอบสนองรวมถึง `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                           |
+| `POST`   | `/api/memory`        | สร้างรายการ (ตรวจสอบความถูกต้องของ Zod: `content`, `key`, ตัวเลือก `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`) เรียก `createMemory()` ซึ่งทำให้เกิด `(apiKeyId, key)`                                                          |
+| `GET`    | `/api/memory/[id]`   | ดึงข้อมูลรายการเดียวโดย UUID                                                                                                                                                                                                           |
+| `PUT`    | `/api/memory/[id]`   | อัปเดตฟิลด์รายการ (`type`, `key`, `content`, `metadata`, `apiKeyId`) เนื้อหา: `MemoryUpdatePutSchema` ซิงค์เวกเตอร์ด้วยหากมีแหล่งฝังอยู่ ส่งคืน 400 เมื่อ `apiKeyId` ไม่ใช่คีย์ที่มีอยู่ และส่งคืน 409 เมื่อ `apiKeyId` หรือ `key` ใหม่ตรงกับหน่วยความจำอื่นของคีย์เดียวกัน |
+| `DELETE` | `/api/memory/[id]`   | ลบรายการ; ลบออกจาก `vec_memories` (D15) และ Qdrant ด้วยความพยายามอย่างดีที่สุด ส่งกลับ 404 เมื่อหายไป                                                                                                                                        |
+| `GET`    | `/api/memory/health` | รัน `verifyExtractionPipeline("health-check")` — ไป-กลับ สร้างรายการ →→ ลบ ส่งกลับ `{working, latencyMs, error?}`                                                                                                                       |
 
-### เอนด์พอยต์ใหม่ของเอนจินหน่วยความจำ (แผน 21)
+### จุดสิ้นสุดเอ็นจิ้นหน่วยความจำใหม่ (แผน 21)
 
-| เมธอด  | พาธ                               | คำอธิบาย                                                                                                                                                                                      |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | ทดลองเรียก `retrieveMemories` โดยไม่บันทึกการเปลี่ยนแปลง — ส่งคืนผลลัพธ์ที่จัดอันดับแล้วพร้อมคะแนน ระดับ และจำนวนโทเค็น เนื้อหาคำขอ: `RetrievePreviewSchema` โดยจะไม่แทรกหรือแก้ไขหน่วยความจำ |
-| `GET`  | `/api/memory/embedding-providers` | แสดงรายการผู้ให้บริการพร้อมโมเดล embedding โดยระบุว่ารายใดมีการกำหนดค่า API key แล้ว                                                                                                          |
-| `GET`  | `/api/memory/engine-status`       | ส่งคืนสถานะทั้งหมดของเอนจิน: ระดับคีย์เวิร์ด การระบุ embedding สถิติที่เก็บเวกเตอร์ สถานะ Qdrant และการกำหนดค่าการจัดอันดับซ้ำ รูปแบบ: `MemoryEngineStatusSchema`                             |
-| `POST` | `/api/memory/summarize`           | เรียกใช้การย่อหน่วยความจำด้วยตนเอง เนื้อหาคำขอ: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`) ส่งคืน `{candidates, tokensSaved}`                                           |
-| `POST` | `/api/memory/reindex`             | เรียกใช้การจัดทำดัชนีเวกเตอร์ใหม่สำหรับหน่วยความจำที่มี `needs_reindex=1` เนื้อหาคำขอ: `MemoryReindexSchema` (`force`) ส่งคืน `{started, pending}`                                            |
+| วิธี     | เส้นทาง                            | คำอธิบาย                                                                                                                                          |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/memory/retrieve-preview`    | Dry-run ของ `retrieveMemories` — ส่งคืนผลลัพธ์อันดับด้วยคะแนน ระดับ และโทเค็น ร่างกาย: `RetrievePreviewSchema` NOT ฉีดหรือแก้ไขความทรงจำ                      |
+| `GET`  | `/api/memory/embedding-providers` | แสดงรายการผู้ให้บริการที่มีโมเดลการฝัง ซึ่งระบุว่ารายใดมีคีย์ API ที่กำหนดค่าไว้                                                                                    |
+| `GET`  | `/api/memory/engine-status`       | ส่งกลับสถานะกลไกแบบเต็ม: ระดับคำหลัก, ความละเอียดการฝัง, สถิติร้านค้าเวกเตอร์, ความสมบูรณ์ของ Qdrant, การกำหนดค่าการจัดอันดับใหม่ รูปร่าง: `MemoryEngineStatusSchema` |
+| `POST` | `/api/memory/summarize`           | ทริกเกอร์การกระชับหน่วยความจำด้วยตนเอง เนื้อความ: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`) ส่งกลับ `{candidates, tokensSaved}`    |
+| `POST` | `/api/memory/reindex`             | ทริกเกอร์เวกเตอร์จัดทำดัชนีใหม่สำหรับความทรงจำด้วย `needs_reindex=1` เนื้อความ: `MemoryReindexSchema` (`force`) ส่งกลับ `{started, pending}`                  |
 
-### เอนด์พอยต์การตั้งค่า
+### การตั้งค่าปลายทาง
 
-| เมธอด  | พาธ                                     | คำอธิบาย                                                                                           |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ปัจจุบันที่ปรับให้อยู่ในรูปแบบมาตรฐานแล้ว (ฟิลด์ใหม่ 7 ฟิลด์ + ฟิลด์เดิม) |
-| `PUT`  | `/api/settings/memory`                  | อัปเดตฟิลด์ใดก็ได้จาก `MemorySettingsExtendedSchema` (รวม 12 ฟิลด์)                                |
-| `GET`  | `/api/settings/qdrant`                  | การตั้งค่า Qdrant ปัจจุบัน (`QdrantSettingsSchema`)                                                |
-| `PUT`  | `/api/settings/qdrant`                  | อัปเดตการตั้งค่า Qdrant เนื้อหาคำขอ: `QdrantSettingsUpdateSchema` โดย `apiKey` = สตริงว่างจะลบคีย์ |
-| `GET`  | `/api/settings/qdrant/health`           | การตรวจสอบ liveness กับอินสแตนซ์ Qdrant ที่กำหนดค่าไว้ ส่งคืน `QdrantHealthResultSchema`           |
-| `POST` | `/api/settings/qdrant/search`           | ทดสอบการค้นหาเชิงความหมายกับ Qdrant เนื้อหาคำขอ: `QdrantSearchSchema` (`query`, `topK`)            |
-| `POST` | `/api/settings/qdrant/cleanup`          | ลบจุดข้อมูล Qdrant สำหรับหน่วยความจำที่หมดอายุ / เก่า                                              |
-| `GET`  | `/api/settings/qdrant/embedding-models` | แสดงรายการโมเดล embedding ที่พร้อมใช้งานสำหรับ Qdrant                                              |
+| วิธี     | เส้นทาง                                  | คำอธิบาย                                                                            |
+| ------ | --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ที่ทำให้เป็นมาตรฐานปัจจุบัน (7 ฟิลด์ใหม่ + ดั้งเดิม)                   |
+| `PUT`  | `/api/settings/memory`                  | อัปเดตฟิลด์ใด ๆ จาก `MemorySettingsExtendedSchema` (รวม 12 ฟิลด์)                       |
+| `GET`  | `/api/settings/qdrant`                  | การตั้งค่า Qdrant ปัจจุบัน (`QdrantSettingsSchema`)                                      |
+| `PUT`  | `/api/settings/qdrant`                  | อัพเดตการตั้งค่า Qdrant ร่างกาย: `QdrantSettingsUpdateSchema`. `apiKey` = สตริงว่างจะลบคีย์ |
+| `GET`  | `/api/settings/qdrant/health`           | การสอบสวน Liveness กับอินสแตนซ์ Qdrant ที่กำหนดค่าไว้ ส่งกลับ `QdrantHealthResultSchema`    |
+| `POST` | `/api/settings/qdrant/search`           | การทดสอบการค้นหาความหมายกับ Qdrant เนื้อความ: `QdrantSearchSchema` (`query`, `topK`)   |
+| `POST` | `/api/settings/qdrant/cleanup`          | ลบคะแนน Qdrant สำหรับความทรงจำที่หมดอายุ/เก่า                                           |
+| `GET`  | `/api/settings/qdrant/embedding-models` | แสดงรายการโมเดลการฝังที่ใช้ได้สำหรับ Qdrant                                              |
 
-คิวรีรายการ `/api/memory` รองรับทั้งการแบ่งหน้าด้วย `page`
-(`parsePaginationParams`) **หรือ** `offset` แบบดิบ — เมื่อมี `offset`
-ค่าดังกล่าวจะมีลำดับความสำคัญสูงกว่า และระบบจะคำนวณ `page` จากค่านั้นเพื่อใช้ในรูปแบบการตอบกลับ
+แบบสอบถามรายการ `/api/memory` รองรับการแบ่งหน้า `page` -based (`parsePaginationParams`)** หรือ** raw `offset` — เมื่อมี `offset` ปรากฏ จะมีความสำคัญเหนือกว่า และ `page` ที่ได้รับมาจะถูกคำนวณสำหรับรูปร่างการตอบสนอง
 
 ## เครื่องมือ MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -495,45 +493,39 @@ metadata?}` → ครอบ `createMemory()` โดยยอมรับเฉ�
 
 ดูรายละเอียดเกี่ยวกับการรับส่งข้อมูลและขอบเขตได้ที่ [MCP-SERVER.md](./MCP-SERVER.md)
 
-## แดชบอร์ด (Memory Studio)
+## แดชบอร์ด (สตูดิโอหน่วยความจำ)
 
-ขณะนี้ `src/app/(dashboard)/dashboard/memory/page.tsx` เป็น **Studio แบบ 3 แท็บ**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` ตอนนี้เป็น** สตูดิโอ 3 แท็บ** : :
 
-### แท็บ: หน่วยความจำ
+### แท็บ: ความทรงจำ
 
-- การ์ดแนวคิด (คำอธิบาย "วิธีการทำงาน" ที่ยุบได้)
-- รายการ การค้นหา และการแบ่งหน้าแบบเรียลไทม์ (หน่วงเวลา 300 ms)
-- ตัวกรองประเภท (`factual` / `episodic` / `procedural` / `semantic` / ทั้งหมด)
-- โมดัลเพิ่มหน่วยความจำ (คีย์ เนื้อหา ประเภท)
+- การ์ดแนวคิด (คำอธิบาย "วิธีการทำงาน" แบบพับได้)
+- รายการแบบเรียลไทม์ การค้นหา และการแบ่งหน้า (debounced 300 ms)
+- พิมพ์ตัวกรอง (`factual` / `episodic` / `procedural` / `semantic` / ทั้งหมด)
+- โมดอลเพิ่มหน่วยความจำ (คีย์ เนื้อหา ประเภท)
 - แก้ไขแบบอินไลน์ (ปุ่มดินสอ → `PUT /api/memory/[id]`)
-- ลบแต่ละแถว (พร้อมกล่องโต้ตอบยืนยัน)
-- ส่งออกหน้าปัจจุบันเป็น JSON และนำเข้า JSON ผ่านตัวเลือกไฟล์
+- ปุ่ม "กำหนดคีย์" บนความทรงจำที่ไม่มีคีย์ API เป็นเจ้าของ (`PUT /api/memory/[id]` กับ `apiKeyId`)
+- ลบต่อแถว (พร้อมกล่องโต้ตอบการยืนยัน)
+- การส่งออก JSON ของหน้าปัจจุบัน นำเข้า JSON ผ่านตัวเลือกไฟล์
 - การ์ดสถิติ: `totalEntries`, `tokensUsed`, `hitRate`
-- ปุ่ม "กระชับรายการเก่า" → `POST /api/memory/summarize` (เริ่มจากการทดลองทำงาน
-  เพื่อแสดงจำนวนรายการที่เข้าข่ายก่อน แล้วจึงยืนยัน)
-- จุดแสดงสถานะสีเขียว/แดงซึ่งขับเคลื่อนโดย `GET /api/memory/health`
+- ปุ่ม "เก่าแบบกะทัดรัด" → `POST /api/memory/summarize` (การทดลองรันก่อนจะแสดงจำนวนผู้สมัคร จากนั้นยืนยัน)
+- จุดสุขภาพ green/red ขับเคลื่อนโดย `GET /api/memory/health`
 
-### แท็บ: พื้นที่ทดลอง
+### แท็บ: สนามเด็กเล่น
 
-- ช่องป้อนคำค้นหา + ตัวเลือกกลยุทธ์ (ตรงทั้งหมด / เชิงความหมาย / ผสมผสาน) + งบประมาณโทเค็น
-- "จำลอง" → `POST /api/memory/retrieve-preview` — แสดงผลลัพธ์ที่จัดอันดับแล้วพร้อม
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`
-- แผงการกำหนดผลลัพธ์ที่แสดงว่าใช้แหล่งที่มาของ embedding / ที่เก็บเวกเตอร์ใด และ
-  มีการใช้ตัวเลือกสำรองหรือไม่
+- ตัวเลือกกลยุทธ์อินพุตแบบสอบถาม + (ตรงทั้งหมด / ความหมาย / ไฮบริด) งบประมาณโทเค็น +
+- "จำลอง" → `POST /api/memory/retrieve-preview` — แสดงผลการจัดอันดับด้วย `score`, `tier`, `tokens`, `vecScore`, `ftsScore`
+- แผงการแก้ปัญหาแสดงว่าแหล่งฝัง / ที่เก็บเวคเตอร์ใดถูกใช้และเกิดทางเลือกสำรองหรือไม่
 
-### แท็บ: เอนจิน
+### แท็บ: เครื่องยนต์
 
-- แผงสถานะเอนจิน (ชิปคำสำคัญ FTS5, ชิป embedding, ชิปที่เก็บเวกเตอร์,
-  ชิปสถานะ Qdrant, ชิป rerank)
-- ปุ่ม "ทำดัชนีใหม่ตอนนี้" → `POST /api/memory/reindex`
-- ตัวเลือกแหล่งที่มาของ embedding (อัตโนมัติ / ระยะไกล / คงที่ / transformers + ตัวสลับ)
-- การ์ดการกำหนดค่า Qdrant (ตัวสลับเปิดใช้งาน, โฮสต์/พอร์ต/คอลเลกชัน/คีย์, ทดสอบการเชื่อมต่อ,
-  ทดสอบการค้นหาเชิงความหมาย, ล้างข้อมูล)
-- การ์ดการกำหนดค่า rerank (ตัวสลับเปิดใช้งาน, ตัวเลือกผู้ให้บริการ/โมเดล)
+- แผงสถานะเครื่องยนต์ (ชิปคำสำคัญ FTS5, ชิปฝัง, ชิปร้านค้าเวกเตอร์, ชิปสุขภาพ Qdrant, ชิปจัดอันดับใหม่)
+- ปุ่ม "จัดทำดัชนีใหม่ทันที" → `POST /api/memory/reindex`
+- ตัวเลือกแหล่งที่มาแบบฝัง (สลับอัตโนมัติ / ระยะไกล / คงที่ / หม้อแปลง + )
+- การ์ดกำหนดค่า Qdrant (เปิดใช้งานการสลับ, host/port/collection/key, ทดสอบการเชื่อมต่อ, การทดสอบการค้นหาความหมาย, การล้างข้อมูล)
+- จัดอันดับการ์ดกำหนดค่าใหม่ (เปิดใช้งานสลับ ตัวเลือก provider/model )
 
-การตั้งค่าหน่วยความจำและ Qdrant ยังอยู่ภายใต้
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) สำหรับ
-หน้าการตั้งค่าแบบเดิม/ส่วนกลาง
+การตั้งค่าหน่วยความจำและ Qdrant ยังอยู่ภายใต้ `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) สำหรับพื้นผิวการตั้งค่า legacy/global
 
 ## การแคช
 
@@ -600,13 +592,13 @@ TTL เริ่มต้น 5 min)
 
 ### แหล่ง Embedding
 
-| ผู้ให้บริการ   | แหล่งที่มา                                        | เวลาแฝง                        | ต้นทุน               | คุณภาพ                                | การตั้งค่า                            |
-| -------------- | ------------------------------------------------- | ------------------------------ | -------------------- | ------------------------------------- | ------------------------------------- |
-| `transformers` | โมเดล ONNX ภายในเครื่อง (Xenova/all-MiniLM-L6-v2) | ~50-150ms (CPU)                | ฟรี                  | ดี                                    | เพียง `npm install`                   |
-| `static`       | เวกเตอร์ที่คำนวณไว้ล่วงหน้า (แคชไว้)              | <1ms                           | ฟรี                  | ไม่เกี่ยวข้อง (ขึ้นอยู่กับการพบในแคช) | ไม่ต้องตั้งค่า                        |
-| `remote`       | API ของ OpenAI / Cohere / Voyage                  | ~100-300ms                     | $0.02-0.10/1M โทเค็น | ยอดเยี่ยม                             | API key                               |
-| `auto`         | เลือกแหล่งที่ดีที่สุดซึ่งพร้อมใช้งานขณะรันไทม์    | เท่ากับแหล่งที่เลือก           | ฟรี                  | เท่ากับแหล่งที่เลือก                  | ไม่ต้องตั้งค่า                        |
-| _(cache)_      | เลเยอร์ LRU ในหน่วยความจำที่ครอบแหล่งใดก็ได้      | <1ms (พบ), เวลาแฝงเต็ม (ไม่พบ) | ฟรี                  | เท่ากับแหล่งเบื้องหลัง                | เปิดอยู่เสมอ (ไม่ใช่แหล่งที่เลือกได้) |
+| ผู้ให้บริการ       | แหล่งที่มา                                         | เวลาแฝง                      | ต้นทุน                | คุณภาพ                        | การตั้งค่า                     |
+| -------------- | ----------------------------------------------- | ---------------------------- | ------------------- | ---------------------------- | --------------------------- |
+| `transformers` | โมเดล ONNX ภายในเครื่อง (Xenova/all-MiniLM-L6-v2) | ~50-150ms (CPU)              | ฟรี                  | ดี                            | เพียง `npm install`          |
+| `static`       | เวกเตอร์ที่คำนวณไว้ล่วงหน้า (แคชไว้)                   | <1ms                         | ฟรี                  | ไม่เกี่ยวข้อง (ขึ้นอยู่กับการพบในแคช) | ไม่ต้องตั้งค่า                   |
+| `remote`       | API ของ OpenAI / Cohere / Voyage                | ~100-300ms                   | $0.02-0.10/1M โทเค็น | ยอดเยี่ยม                      | API key                     |
+| `auto`         | เลือกแหล่งที่ดีที่สุดซึ่งพร้อมใช้งานขณะรันไทม์                | เท่ากับแหล่งที่เลือก               | ฟรี                  | เท่ากับแหล่งที่เลือก               | ไม่ต้องตั้งค่า                   |
+| _(cache)_      | เลเยอร์ LRU ในหน่วยความจำที่ครอบแหล่งใดก็ได้           | <1ms (พบ), เวลาแฝงเต็ม (ไม่พบ) | ฟรี                  | เท่ากับแหล่งเบื้องหลัง             | เปิดอยู่เสมอ (ไม่ใช่แหล่งที่เลือกได้) |
 
 ### แผนผังการตัดสินใจ
 
@@ -662,12 +654,12 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 นาที)
 
 เกณฑ์มาตรฐานบนเซิร์ฟเวอร์ x86 แบบ 4 คอร์ทั่วไป (ข้อความละประมาณ 100 โทเค็น):
 
-| ผู้ให้บริการ         | p50   | p95   | p99   | ค่าใช้จ่าย / 1M embeddings         |
+| ผู้ให้บริการ             | p50   | p95   | p99   | ค่าใช้จ่าย / 1M embeddings            |
 | -------------------- | ----- | ----- | ----- | ---------------------------------- |
-| `transformers` (CPU) | 80ms  | 180ms | 350ms | ฟรี                                |
+| `transformers` (CPU) | 80ms  | 180ms | 350ms | ฟรี                                 |
 | `remote` (OpenAI)    | 120ms | 220ms | 400ms | ~$0.02 (ada-002) / $0.13 (3-large) |
-| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | ขึ้นอยู่กับบริการโฮสติ้ง Qdrant    |
-| `cache` (พบข้อมูล)   | <1ms  | <1ms  | 2ms   | ฟรี                                |
+| `static` (Qdrant)    | 15ms  | 30ms  | 60ms  | ขึ้นอยู่กับบริการโฮสติ้ง Qdrant            |
+| `cache` (พบข้อมูล)     | <1ms  | <1ms  | 2ms   | ฟรี                                 |
 
 ---
 
@@ -677,11 +669,11 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 นาที)
 
 ### หมวดหมู่รูปแบบเริ่มต้น
 
-| หมวดหมู่            | ตัวอย่างรูปแบบ                                              | สิ่งที่จับได้                        |
-| ------------------- | ----------------------------------------------------------- | ------------------------------------ |
-| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | ความชอบของผู้ใช้                     |
+| หมวดหมู่              | ตัวอย่างรูปแบบ                                                 | สิ่งที่จับได้                      |
+| ------------------- | ----------------------------------------------------------- | ---------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | ความชอบของผู้ใช้                |
 | DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | การตัดสินใจของผู้ใช้ (เชิงเหตุการณ์) |
-| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | รูปแบบพฤติกรรมที่ต่อเนื่อง           |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | รูปแบบพฤติกรรมที่ต่อเนื่อง          |
 
 ### ตัวอย่างรูปแบบ (ฉบับย่อ)
 
@@ -706,7 +698,7 @@ const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\
 > "ฉันชอบ TypeScript ฉันจะใช้ Postgres สำหรับโปรเจกต์นี้ ฉัน commit ก่อน push เสมอ ฉันไม่ชอบ Python"
 > การสกัดจะสร้างหน่วยความจำ 4 รายการ:
 >
-> | คีย์                                 | หมวดหมู่   | ประเภท   | เนื้อหา                     |
+> | คีย์                                   | หมวดหมู่     | ประเภท   | เนื้อหา                       |
 > | ------------------------------------ | ---------- | -------- | --------------------------- |
 > | `preference:typescript`              | preference | factual  | "TypeScript"                |
 > | `decision:postgres_for_this_project` | decision   | episodic | "Postgres for this project" |
@@ -751,12 +743,12 @@ RRF(d) = Σ  1 / (k + rank_i(d))
 
 ### ผลกระทบของ `k` ต่อผลลัพธ์
 
-| ค่า `k`                  | ผลกระทบ                                                                         | เหมาะสำหรับ                        |
-| ------------------------ | ------------------------------------------------------------------------------- | ---------------------------------- |
-| `k=0`                    | การรวมอันดับแบบบริสุทธิ์ (ไม่มีการปรับให้เรียบ)                                 | ค่าพื้นฐานเชิงทฤษฎี                |
-| `k=10-30`                | ให้น้ำหนักผลลัพธ์อันดับต้นสูงมาก โดยอันดับต่ำแทบไม่มีส่วนร่วม                   | เมื่อผลลัพธ์ 3 อันดับแรกมักถูกต้อง |
-| **`k=60`** (ค่าเริ่มต้น) | สมดุล — ผลลัพธ์ 10 อันดับแรกล้วนมีส่วนร่วมอย่างมีนัยสำคัญ                       | การสืบค้นเพื่อวัตถุประสงค์ทั่วไป   |
-| `k=100+`                 | ราบเรียบขึ้น — แม้แต่ผลลัพธ์อันดับต่ำก็อาจมีอิทธิพลเหนือกว่า หากปรากฏในหลายระบบ | เมื่อ recall สำคัญกว่า precision   |
+| ค่า `k`               | ผลกระทบ                                                         | เหมาะสำหรับ                   |
+| -------------------- | --------------------------------------------------------------- | ---------------------------- |
+| `k=0`                | การรวมอันดับแบบบริสุทธิ์ (ไม่มีการปรับให้เรียบ)                            | ค่าพื้นฐานเชิงทฤษฎี               |
+| `k=10-30`            | ให้น้ำหนักผลลัพธ์อันดับต้นสูงมาก โดยอันดับต่ำแทบไม่มีส่วนร่วม                   | เมื่อผลลัพธ์ 3 อันดับแรกมักถูกต้อง    |
+| **`k=60`** (ค่าเริ่มต้น) | สมดุล — ผลลัพธ์ 10 อันดับแรกล้วนมีส่วนร่วมอย่างมีนัยสำคัญ                    | การสืบค้นเพื่อวัตถุประสงค์ทั่วไป      |
+| `k=100+`             | ราบเรียบขึ้น — แม้แต่ผลลัพธ์อันดับต่ำก็อาจมีอิทธิพลเหนือกว่า หากปรากฏในหลายระบบ | เมื่อ recall สำคัญกว่า precision |
 
 ### การปรับแต่ง `k` ในทางปฏิบัติ
 
@@ -789,12 +781,12 @@ MEMORY_RRF_K=120
 
 ### เมื่อใดควรเปลี่ยน `k`
 
-| อาการ                                               | สิ่งที่ควรลอง                                                             |
-| --------------------------------------------------- | ------------------------------------------------------------------------- |
-| ผลลัพธ์อันดับแรกชนะเสมอ แต่เป็นผลลัพธ์ที่ผิด        | **ลด** k (เช่น 20) — ความเชื่อมั่นของอันดับสูงสุดมีความสำคัญมากขึ้น       |
+| อาการ                                  | สิ่งที่ควรลอง                                                   |
+| -------------------------------------- | ----------------------------------------------------------- |
+| ผลลัพธ์อันดับแรกชนะเสมอ แต่เป็นผลลัพธ์ที่ผิด      | **ลด** k (เช่น 20) — ความเชื่อมั่นของอันดับสูงสุดมีความสำคัญมากขึ้น      |
 | คำตอบที่ถูกต้องอยู่ใน 5 อันดับแรก แต่ไม่ใช่อันดับ 1 | **เพิ่ม** k (เช่น 100) — การให้คะแนนที่ราบเรียบขึ้นจะให้รางวัลแก่ฉันทามติ |
-| recall สูง แต่ precision ต่ำ                        | **ลด** k — ทำให้การจัดอันดับเฉียบคมขึ้น                                   |
-| recall ต่ำ (เอกสารที่เกี่ยวข้องตกหล่น)              | **เพิ่ม** k — เปิดโอกาสให้เอกสารอันดับต่ำกว่า                             |
+| recall สูง แต่ precision ต่ำ              | **ลด** k — ทำให้การจัดอันดับเฉียบคมขึ้น                            |
+| recall ต่ำ (เอกสารที่เกี่ยวข้องตกหล่น)        | **เพิ่ม** k — เปิดโอกาสให้เอกสารอันดับต่ำกว่า                       |
 
 ### การถ่วงน้ำหนัก RRF
 
@@ -814,9 +806,9 @@ RRF(d) = 1/(k + rank_vector) + 1/(k + rank_fts)
 
 ### การสรุปจะทำงานเมื่อใด
 
-| ตัวกระตุ้น                | เกณฑ์ (ค่าเริ่มต้น) |
-| ------------------------- | ------------------- |
-| เรียกใช้ด้วยตนเองผ่าน API | ไม่มี               |
+| ตัวกระตุ้น               | เกณฑ์ (ค่าเริ่มต้น) |
+| --------------------- | -------------- |
+| เรียกใช้ด้วยตนเองผ่าน API | ไม่มี            |
 
 ### สิ่งที่จะถูกสรุป
 
@@ -933,14 +925,14 @@ interface MemoryBackend {
 
 **ลักษณะการทำงานของแบ็กเอนด์สำรอง:**
 
-| การดำเนินการ | แบ็กเอนด์หลัก           | แบ็กเอนด์สำรอง                          |
-| ------------ | ----------------------- | --------------------------------------- |
-| `create`     | ✅ เฉพาะแบ็กเอนด์หลัก   | ❌                                      |
-| `get`        | ✅ ลองแบ็กเอนด์หลักก่อน | ✅ ใช้แบ็กเอนด์สำรองหากเป็น null        |
-| `update`     | ✅ เฉพาะแบ็กเอนด์หลัก   | ✅ ซิงค์แบบ Fire-and-forget             |
-| `delete`     | ✅ เฉพาะแบ็กเอนด์หลัก   | ✅ ซิงค์แบบ Fire-and-forget             |
-| `list`       | ✅ เฉพาะแบ็กเอนด์หลัก   | ❌                                      |
-| `search`     | ✅ ใช้แบ็กเอนด์หลักก่อน | ✅ ใช้แบ็กเอนด์สำรองเมื่อเกิดข้อผิดพลาด |
+| การดำเนินการ | แบ็กเอนด์หลัก          | แบ็กเอนด์สำรอง                    |
+| ----------- | ------------------- | ------------------------------- |
+| `create`    | ✅ เฉพาะแบ็กเอนด์หลัก  | ❌                              |
+| `get`       | ✅ ลองแบ็กเอนด์หลักก่อน | ✅ ใช้แบ็กเอนด์สำรองหากเป็น null    |
+| `update`    | ✅ เฉพาะแบ็กเอนด์หลัก  | ✅ ซิงค์แบบ Fire-and-forget       |
+| `delete`    | ✅ เฉพาะแบ็กเอนด์หลัก  | ✅ ซิงค์แบบ Fire-and-forget       |
+| `list`      | ✅ เฉพาะแบ็กเอนด์หลัก  | ❌                              |
+| `search`    | ✅ ใช้แบ็กเอนด์หลักก่อน  | ✅ ใช้แบ็กเอนด์สำรองเมื่อเกิดข้อผิดพลาด |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
@@ -1016,11 +1008,11 @@ Claude Code / Codex / Cursor ซึ่งบันทึกเซสชันก
 อะแดปเตอร์นี้ไม่ได้ผ่อนปรนการป้องกันดังกล่าว: โฮสต์ถูกกำหนดตายตัวเป็น `127.0.0.1` และสคีมาการกำหนดค่า
 (`ClaudeMemBackendConfigSchema`, `.strict()`) ยอมรับเฉพาะ:
 
-| คีย์        | ชนิด   | ค่าเริ่มต้น | หมายเหตุ                                                                                                                |
-| ----------- | ------ | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `port`      | number | —           | จำเป็นต้องระบุ โดยอยู่ในช่วง 1024–65535 พอร์ต worker ของ claude-mem จากไฟล์การตั้งค่า (ค่าเริ่มต้น `37700 + uid % 100`) |
-| `project`   | string | —           | โปรเจกต์ claude-mem ที่จะใช้ หากไม่ได้ตั้งค่า → คีย์ OmniRoute API แต่ละคีย์จะจับคู่กับโปรเจกต์ของตนเอง (`apiKeyId`)    |
-| `timeoutMs` | number | `5000`      | ระยะหมดเวลาต่อคำขอ อยู่ในช่วง 100–30000                                                                                 |
+| คีย์          | ชนิด    | ค่าเริ่มต้น | หมายเหตุ                                                                                                  |
+| ----------- | ------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —       | จำเป็นต้องระบุ โดยอยู่ในช่วง 1024–65535 พอร์ต worker ของ claude-mem จากไฟล์การตั้งค่า (ค่าเริ่มต้น `37700 + uid % 100`) |
+| `project`   | string | —       | โปรเจกต์ claude-mem ที่จะใช้ หากไม่ได้ตั้งค่า → คีย์ OmniRoute API แต่ละคีย์จะจับคู่กับโปรเจกต์ของตนเอง (`apiKeyId`)        |
+| `timeoutMs` | number | `5000`  | ระยะหมดเวลาต่อคำขอ อยู่ในช่วง 100–30000                                                                      |
 
 เปิดใช้งานผ่าน `PUT /api/settings/memory` แล้วรีสตาร์ต OmniRoute (แบ็กเอนด์จะถูกลงทะเบียน
 เพียงครั้งเดียวใน `initMemoryBackends()`):
@@ -1068,11 +1060,11 @@ OmniRoute แทนได้ เพื่อใช้ประโยชน์จ
 
 การตั้งค่าแบ็กเอนด์หน่วยความจำจัดเก็บอยู่ในตารางการตั้งค่าของแอป และจัดการผ่าน `src/lib/memory/settings.ts`:
 
-| การตั้งค่า           | คีย์ Env/Config          | ค่าเริ่มต้น | คำอธิบาย                        |
-| -------------------- | ------------------------ | ----------- | ------------------------------- |
-| แบ็กเอนด์หลัก        | `memoryPrimaryBackend`   | `"sqlite"`  | ID ของแบ็กเอนด์หลัก             |
-| แบ็กเอนด์สำรอง       | `memoryFallbackBackends` | `[]`        | ID ของแบ็กเอนด์สำรองตามลำดับ    |
-| การกำหนดค่าแบ็กเอนด์ | `memoryBackendConfigs`   | `{}`        | การกำหนดค่าทดแทนแยกตามแบ็กเอนด์ |
+| การตั้งค่า           | คีย์ Env/Config            | ค่าเริ่มต้น    | คำอธิบาย                      |
+| ----------------- | ------------------------ | ---------- | ---------------------------- |
+| แบ็กเอนด์หลัก        | `memoryPrimaryBackend`   | `"sqlite"` | ID ของแบ็กเอนด์หลัก             |
+| แบ็กเอนด์สำรอง      | `memoryFallbackBackends` | `[]`       | ID ของแบ็กเอนด์สำรองตามลำดับ    |
+| การกำหนดค่าแบ็กเอนด์ | `memoryBackendConfigs`   | `{}`       | การกำหนดค่าทดแทนแยกตามแบ็กเอนด์ |
 
 การตั้งค่าจะถูกปรับให้อยู่ในรูปแบบมาตรฐานผ่าน `normalizeMemorySettings()` และแคชไว้ที่ `getMemorySettings()`
 

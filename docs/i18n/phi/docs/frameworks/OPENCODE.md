@@ -17,7 +17,7 @@ Ang pahinang ito ay nagdodokumento ng dalawang static-config na landas sa ibaba;
 Inirerekomenda para sa mga end user. Nagpapadala ng OmniRoute. Nagsusulat ng `opencode.json` sa lugar.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

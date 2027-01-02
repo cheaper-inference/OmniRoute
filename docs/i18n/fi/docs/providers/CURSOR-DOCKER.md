@@ -113,8 +113,8 @@ Jos selainkirjautumista ei voi suorittaa loppuun:
 Pelkästään käyttötunnuksen sisältävät tuonnit toimivat edelleen, mutta vanhenevat ilman päivitystunnusta —
 tuo tunnus uudelleen, kun keskustelu palauttaa todennusvirheitä.
 
-## Aiheeseen liittyvää
+## Liittyvät
 
-- Zedin Docker-ohjeistus: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodexin Cursor-kirjautumisen viite (ulkoinen):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker-opastus: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor-kirjautumisviite (ulkoinen):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

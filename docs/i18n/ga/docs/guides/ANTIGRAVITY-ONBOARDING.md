@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI Atreoraithe OAuth
+## 4. OAuth Redirect URI
 
 ### An Fhadhb
 
-Éilíonn Google OAuth URI atreoraithe bailí. Úsáideann réamhshocrú OmniRoute `http://127.0.0.1:20128/callback` (lúb-ais). Oibríonn sé seo do leaganacha áitiúla ach **teipeann air i gcás imlonnuithe cianda** (m.sh., freastalaí a bhfuil rochtain air trí sheoladh IP LAN).
+Teastaíonn atreorú bailí URI Google OAuth. Úsáideann réamhshocraithe OmniRoute' `http://127.0.0.1:20128/callback` (loopback). Oibríonn sé seo le haghaidh tógála áitiúla ach** theipeann ar imscaradh cianda** (m.sh., freastalaí a bhfuil rochtain air trí LAN IP).
 
-Diúltaíonn Google do URIanna atreoraithe:
+go ndiúltaíonn Google atreorú URIs :
 
-- A úsáideann seoltaí IP (ní mór fearann a úsáid a chríochnaíonn le `.com`, `.org`, etc.)
-- Nach ionann iad agus na URIanna atreoraithe cláraithe i gcumraíocht an chliaint OAuth
+- Úsáid seoltaí IP (ní mór gur fearann é a chríochnaíonn le `.com`, `.org`, etc.)
+- Ná meaitseáil an t-atreorú cláraithe URIs sa chumraíocht cliant OAuth
 
 ### An Réiteach
 
-**Rogha A: Úsáid an sreabhadh OAuth ionsuite (réamhshocrú)**
+**Rogha A: Úsáid an sreabhadh OAuth ionsuite (réamhshocraithe)**
 
 - Oibríonn sé nuair a fhaigheann tú rochtain ar OmniRoute ó `localhost` nó `127.0.0.1`
-- Níl aon chumraíocht ag teastáil
+- Níl gá le cumraíocht
 
-**Rogha B: Dintiúir shaincheaptha OAuth**
+**Rogha B: Dintiúir saincheaptha OAuth**
 
 - Socraigh `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` i do thimpeallacht
 - Cuir do dhintiúir Google OAuth féin ar fáil:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Cláraigh `https://your-domain.com/callback` mar URI atreoraithe údaraithe in Google Cloud Console
 
-**Rogha C: Úsáid agy CLI don chéad logáil isteach**
+- Cláraigh `https://your-domain.com/callback` mar URI atreorú údaraithe i Google Cloud Console
+
+**Rogha C: Úsáid agy CLI don logáil isteach tosaigh**
 
 - Rith `agy login` ar an meaisín a gheobhaidh rochtain ar OmniRoute
-- Cuirtear an sreabhadh OAuth i gcrích go háitiúil agus stóráiltear na comharthaí
-- Iompórtáil an nasc isteach in OmniRoute tríd an Deais
+- Críochnaíonn an sreabhadh OAuth go háitiúil, stóráiltear comharthaí
+- Iompórtáil an nasc isteach OmniRoute tríd an Deais
 
 ### Teorainneacha
 
-- Teastaíonn ainm fearainn le haghaidh dintiúir shaincheaptha OAuth (ní ghlacann Google le seoltaí IP mar URIanna atreoraithe)
-- Mura bhfuil fearann agat, úsáid Rogha A nó C ina ionad
+- Teastaíonn ainm fearainn ó dhintiúir saincheaptha OAuth ( ní ghlacann Google le seoltaí IP mar atreoraithe URIs)
+- Mura bhfuil fearann agat, bain úsáid as Rogha A nó C ina ionad sin
 
 ---
 

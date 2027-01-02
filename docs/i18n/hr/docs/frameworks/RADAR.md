@@ -296,7 +296,9 @@ Nakon što provedba započne, ažuriranja kataloga uživo, promocije, ponude i I
 
 1. Odaberite** Otključajte pomoću GitHub** na nadzornoj ploči Radar ili Free Tiers kada se pojavi kartica za otključavanje. U terminalu pokrenite `omniroute radar star`.
 2. Unesite prikazani kod na [github.com/login/device](https://github.com/login/device) i autorizirajte uređaj. GitHub tok uređaja ne zahtijeva OAuth opsege.
-3. OmniRoute šalje token Radar feed poslužitelju. Radar provjerava vašu zvijezdu i vraća potpisanu propusnicu. Nadzorna ploča ponovno pokušava sinkronizirati kada provjera uspije i sinkronizacija je omogućena. Ako Radar ne može pronaći zvjezdicu, označite spremište zvjezdicom i odaberite** Provjerite ponovo** ili koristite `--recheck` za ponovno korištenje pohranjenog tokena.
+3. OmniRoute šalje token Radar feed poslužitelju. Radar provjerava vašu zvijezdu i vraća potpisanu propusnicu. Nadzorna ploča ponovno pokušava sinkronizirati kada provjera uspije i sinkronizacija je omogućena. Ako Radar ne može pronaći zvjezdicu, označite spremište zvjezdicom i odaberite** Provjerite ponovno** ili koristite `--recheck` za ponovno korištenje pohranjenog tokena.
+
+Kada je posljednji `GET /health` prijavio `mode` kao `off`, zvjezdica nije potrebna. `omniroute radar star` i `--recheck` kažu tako i izlaze s kodom 0, bez GitHub prijave ili zahtjeva Radaru.
 
 OmniRoute poziva `POST https://github.com/login/device/code` da zatraži kod i `POST https://github.com/login/oauth/access_token` da traži token. Radar upravlja provjerom zvjezdica repozitorija na svom poslužitelju feedova. Tijekom sinkronizacije, OmniRoute pokušava obnoviti propusnicu blizu isteka ili nakon što feed prijavi da je istekla.
 
@@ -327,6 +329,8 @@ Ove rute zahtijevaju autentifikaciju i omogućenu `RADAR_ENABLED` oznaku.
 | `POST`   | `/api/radar/star/poll`    | Ispitajte autorizaciju i potvrdite zvjezdicu.              |
 | `POST`   | `/api/radar/star/recheck` | Potvrdite zvjezdicu pomoću spremljenog tokena.             |
 | `DELETE` | `/api/radar/star`         | Obrišite spremljenu autorizaciju.                          |
+
+`start` i `recheck` odgovaraju `409` kodom `star_not_required` kada je posljednji prijavljeni `mode` `off`.
 
 ---
 

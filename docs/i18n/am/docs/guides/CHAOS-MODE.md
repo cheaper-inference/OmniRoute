@@ -4,45 +4,26 @@
 
 ---
 
-> **ዳሽቦርድ:** **Chaos Mode** (የጎን አሞሌ) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (የዳሽቦርድ ክፍለ ጊዜ) · `POST /api/skills/collect/chaos` (የAPI ቁልፍ)  
-> **ምንጭ:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **ዳሽቦርድ፡**** ትርምስ ሁነታ** (የጎን አሞሌ) → `/dashboard/chaos`**API** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (ዳሽቦርድ ክፍለ ጊዜ) · `POST /api/skills/collect/chaos` (API ቁልፍ)** ምንጭ፡-** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode **አንድን ተግባር በአንድ ጊዜ ለብዙ አቅራቢዎች ይልካል** — እያንዳንዱ ተሳታፊ አቅራቢ
-አንድ የሞዴል ኢንስታንስ ያቀርባል፣ እና ሁሉንም መልሶች ጎን ለጎን (ወይም በሰንሰለት) ያገኛሉ። ይህ
-የብዙ ሞዴሎች ማስፈጸሚያ በይነገጽ እንጂ የማዘዋወሪያ ስልት አይደለም፦ መደበኛው የ`/v1/chat/completions`
-ትራፊክዎ በዚህ ፈጽሞ አይነካም።
+Chaos Mode ይልካል** በአንድ ጊዜ ለብዙ አቅራቢዎች አንድ ተግባር** — እያንዳንዱ ተሳታፊ አቅራቢ አንድ ምሳሌ ያበረክታል፣ እና ሁሉንም መልሶች ጎን ለጎን (ወይም በሰንሰለት ታስሮ) ታገኛላችሁ። ባለብዙ ሞዴል ማስፈጸሚያ ወለል እንጂ የማዘዋወር ስልት አይደለም፡የእርስዎ የተለመደ `/v1/chat/completions` ትራፊክ በጭራሽ አይነካም።
 
-**ማብራሪያ — "chaos" የሚለውን ስም የያዙ ሦስት የተለያዩ ነገሮች አብረው ይቀርባሉ:**
+**ማወዛወዝ — ሦስት የተለያዩ ነገሮች በስሙ "ሁከት" ጋር ይላካሉ:**
 
-| ነገር              | ምንነቱ                                                                                                                                     | የተመዘገበበት ቦታ                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**   | እዚህ የተገለጸው የዳሽቦርድ ገጽ + API፦ አንድን ተግባር ወደ ብዙ አቅራቢዎች በትይዩ ወይም በትብብር ማሰራጨት።                                                                 | ይህ መመሪያ                                      |
-| `auto/chaos`     | የAuto-Combo ሞዴል id፦ ትይዩ ማሰራጨት፣ ለእያንዳንዱ አቅራቢ አንድ ሞዴል፣ እያንዳንዳቸው አንድ upstream ጥሪ። የብልሽት ማስገቢያ አይደለም ([ዝርዝሮች](#autochaos-parallel-fan-out))። | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| የChaos combo ውቅር | `config.chaos.enabled` ያለው ቋሚ የተቀመጠ combo በተመሳሳይ መንገድ ያሰራጫል (በAPI ብቻ)፤ `judgeModel` የመጨረሻውን መልስ ብቻ ይመርጣል፣ የማዋሃድ ጥሪ የለም።                  | `open-sse/services/autoCombo/chaosEngine.ts` |
+| ነገር          | ምንድን ነው                                                                                                                                | የተመዘገበበት ቦታ                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **ትርምስ ሁነታ** | እዚህ የተገለጸው ዳሽቦርድ ገጽ + API ፡ አንድ ተግባርን ለብዙ አቅራቢዎች (ትይዩ ወይም የትብብር) ደጋፊ።                                                                  | ይህ መመሪያ                                      |
+| `auto/chaos` | ራስ-ኮምቦ ሞዴል መታወቂያ፡ ትይዩ የደጋፊ መውጣት፣ አንድ ሞዴል በአንድ አቅራቢ፣ አንድ የላይ ዥረት ጥሪ እያንዳንዳቸው። የስህተት መርፌ አይደለም ( [ዝርዝሮች](#autochaos-parallel-fan-out) )። | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| ትርምስ ጥምር ውቅር | ከ `config.chaos.enabled` ደጋፊዎች ጋር የቀጠለ ጥምር በተመሳሳይ መንገድ (ኤፒአይ-ብቻ); `judgeModel` የመጨረሻውን መልስ ብቻ ነው የሚመርጠው፣ ምንም የውህደት ጥሪ የለም።             | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: ትይዩ ማሰራጨት
+## `auto/chaos`: ትይዩ አድናቂ-ውጭ
 
-`auto/chaos` የብልሽት ማስገቢያ ወይም የጽናት ሙከራ ማስተካከያ **አይደለም**።
-በ`/v1/chat/completions` ላይ `model: "auto/chaos"` ሲጠየቅ፦
+`auto/chaos` ነው።** አይደለም** የስህተት-መርፌ ወይም የመቋቋም-ሙከራ ቁልፍ። በ `/v1/chat/completions` ላይ `model: "auto/chaos"` በመጠየቅ ላይ፡-
 
-1. **ለእያንዳንዱ አቅራቢ አንድ ሞዴል** ያለው ፓነል ይገነባል፦ ከእያንዳንዱ
-   የተገናኘ አቅራቢ የመጀመሪያው እጩ፣ በእጩዎች ስብስብ ቅደም ተከተል፣ እስከ 5 አባላት
-   (`OMNIROUTE_CHAOS_MAX_PANEL`፣ ከፍተኛው 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`)። የ`chaos-mode` weight
-   pack የእያንዳንዱን አባል `weight` ብቻ ያስቀምጣል፤ ማሰራጨቱ ይህን አያነብም።
-2. ተመሳሳዩን ጥያቄ ለእያንዳንዱ የፓነል አባል **በትይዩ** ይልካል፣ ስለዚህ አንድ ጥያቄ
-   ለእያንዳንዱ የፓነል አባል አንድ upstream ጥሪ ያስከፍላል
-   (`open-sse/services/autoCombo/chaosEngine.ts`፣ ከ
-   `open-sse/services/combo.ts` የተላከ)።
-3. ውጤቱ ሲደርስ ለእያንዳንዱ የፓነል አባል አንድ የሁኔታ መስመር በዥረት ይልካል፦ በነባሪ የSSE አስተያየት
-   (`: chaos <index> ok|fail <model>`)፣ በተጨማሪም ጥያቄው
-   `stream_options.include_chaos_parts: true` ሲያዘጋጅ `omni-chaos-part`
-   ክስተት (`model`, `index`, `ok`, `error`)። እነዚህ ምንም የመልስ ጽሑፍ አይይዙም።
-4. **አንድ** የፓነል መልስ እንደ የመጨረሻ OpenAI-ቅጥ chunk ይልካል፦ የመጀመሪያው የፓነል
-   አባል (`auto/chaos` እሱን `judgeModel` አድርጎ ያዘጋጀዋል) ሲሳካ፣ ካልሆነ ግን
-   በመጨረሻ የተሳካውን አባል። ሌሎቹ የፓነል መልሶች አይመለሱም፣ ስለዚህ
-   ለN ጥሪዎች ይከፍላሉ እና አንድ completion ይቀበላሉ።
+1. የፓነል ይገነባል።** በአንድ አቅራቢ አንድ ሞዴል** የእያንዳንዱ የተገናኘ አገልግሎት አቅራቢ የመጀመሪያ እጩ፣ በእጩ-ፑል ቅደም ተከተል፣ እስከ 5 አባላት (`OMNIROUTE_CHAOS_MAX_PANEL`፣ በ 10 ላይ የተለጠፈ) (`open-sse/services/autoCombo/virtualFactory.ts`)። የ `chaos-mode` ክብደት ጥቅል የእያንዳንዱን አባል `weight` ብቻ ያዘጋጃል; ደጋፊው አያነበውም።
+2. ለእያንዳንዱ የፓነል አባል ተመሳሳይ ጥያቄ ይልካል** በትይዩ** ስለዚህ አንድ ጥያቄ በአንድ የፓነል አባል አንድ የላይ ጥሪ ያስከፍላል (`open-sse/services/autoCombo/chaosEngine.ts`፣ ከ `open-sse/services/combo.ts` የተላከ)።
+3. በእያንዳንዱ የፓነል አባል በሚያርፍበት ጊዜ አንድ የሁኔታ መስመርን ያሰራጫል SSE አስተያየት (`: chaos <index> ok|fail <model>`) በነባሪነት፣ እና ጥያቄው `stream_options.include_chaos_parts: true` ሲያዘጋጅ `omni-chaos-part` ክስተት (`model`፣ `index`፣ `ok`፣ `error`)። እነዚህ ምንም መልስ ጽሑፍ የላቸውም.
+4. ይልካል** አንድ** የፓነል መልስ እንደ የመጨረሻው የOpenAI-style ቸንክ: የመጀመሪያው የፓነል አባል (`auto/chaos` እንደ `judgeModel` ያስቀምጠዋል) ሲሳካ, አለበለዚያ የመጨረሻው ስኬታማ አባል. የሌሎቹ የፓነል መልሶች አልተመለሱም, ስለዚህ ለ N ጥሪዎች ይከፍላሉ እና አንድ ማጠናቀቂያ ይቀበላሉ.
 
 ## ማዋቀር
 

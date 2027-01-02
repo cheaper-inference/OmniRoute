@@ -4,67 +4,44 @@
 
 ---
 
-> **Kapsam notu:** `socket.yml`, Socket.dev'in npm artefaktı üzerinde kayıt defteri tarafında gerçekleştirdiği yayın sonrası taramayı yapılandırır (ör. `tests/`, `docs/` ve derleme raporları gibi yayımlanmayan içerikler için yok sayılacak yollar). Bir CI/PR birleştirme geçidi oluşturmaz — `.github/workflows` içinde hiçbir iş akışı, hiçbir `package.json` betiği ve hiçbir `Makefile` hedefi Socket.dev'i çağırmaz.
+> **Kapsam notu:** `socket.yml` Socket.dev'in npm yapıtının kayıt defteri tarafında yayın sonrası taramasını yapılandırır ( `tests/`, `docs/` ve derleme raporları gibi gönderilmeyen içerik için yok sayma yolları). CI/PR birleştirme kapısını bağlamaz — `.github/workflows` iş akışı yoktur, `package.json` betiği yoktur ve Socket.dev'i çağıran `Makefile` hedefi yoktur.
 
-Bu belge, `omniroute@3.8.5` için bildirilen altı
-`AI tarafından algılanan potansiyel kötü amaçlı yazılım` bulgusuna ve
-`omniroute@3.8.6` sürümünde uygulanan azaltıcı önlemlere ilişkin, bakım sorumluları tarafından hazırlanmış tasdiktir. Şu amaçlarla mevcuttur:
+Bu belge, `omniroute@3.8.5` karşı öne sürülen altı `AI-detected potential malware` bulgusunun ve `omniroute@3.8.6` uygulanan azaltımların bakımcı tarafından yazılan tasdikidir. Şu şekilde var:
 
-1. Güvenlik işlem hattı operatörlerinin, bulguları gerçek kaynak kodla
-   karşılaştırarak değerlendirmeleri gerektiğinde başvurabilecekleri tek bir referans sunmak.
-2. Gelecekteki yapay zekâ tarayıcılarının, işaretlenen her yolun kasıtlı,
-   isteğe bağlı ve belgelenmiş olduğuna dair bakım sorumlusu imzalı beyanı algılayabilmesini sağlamak.
-3. Her çağrı noktasının _neden_ bu şekilde yapılandırıldığına dair yazılı bir kayıt
-   tutmak — böylece gelecekte yapılacak bir yeniden düzenleme, kasıtlı olarak
-   kaldırılmış bir parmak izini yanlışlıkla yeniden ortaya çıkarmaz.
+1. Güvenlik hattı operatörlerinin, bulguları gerçek kaynağa göre değerlendirmeleri gerektiğinde alıntı yapabilecekleri tek bir referansları vardır.
+2. Gelecekteki AI tarayıcıları, işaretlenen her yolun kasıtlı, isteğe bağlı ve belgelenmiş olduğuna dair bakımcı tarafından imzalanan iddiayı algılayabilir.
+3. Gelecekteki bir yeniden düzenleyicinin kasıtlı olarak kaldırılan bir parmak izini kazara yeniden yerleştirmemesi için her çağrı sitesinin neden — şeklinde şekillendirildiğine dair yazılı bir kaydımız var.
 
-v3.8.6 azaltıcı önlemleri yayımlandıktan sonra aşağıdaki çağrı noktalarından
-herhangi birini yeniden işaretleyen bir tarayıcı işletiyorsanız, lütfen tarama iziyle birlikte bir konu açın;
-tasdiki burada genişleteceğiz.
+V3.8.6 hafifletme önlemleri gönderildikten sonra aşağıdaki çağrı sitelerinden herhangi birini yeniden işaretleyen bir tarayıcı kullanıyorsanız, lütfen tarama izlemeyle ilgili bir sorun açın; biz de doğrulamayı burada uzatırız.
 
 ---
 
-## §1 — MITM kök CA kurulumu (`77484.js`)
+## §1 — MITM root-CA kurulumu (`77484.js`)
 
-**Kaynak dosyalar**:
+**Kaynak dosyalar** :
 
-- `src/mitm/cert/install.ts` — herkese açık `installCert()` / `uninstallCert()`,
-  platform başına `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — kurulum yolları tarafından kullanılan ortak `execFile` / `spawn` / PowerShell
-  yardımcıları.
+- `src/mitm/cert/install.ts` — genel `installCert()` / `uninstallCert()`, platform başına `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — yükleme yolları tarafından kullanılan paylaşılan `execFile` / `spawn` / PowerShell yardımcıları.
 
-**Tetikleyici**: kullanıcı, `/dashboard/cli-tools/mitm` adresindeki yerel kontrol panelinde
-"MITM proxy'sini etkinleştir" seçeneğine tıklar. Rota yalnızca loopback erişimine açıktır — `CLAUDE.md`
-içindeki 17 numaralı katı kurala ve `src/server/authz/routeGuard.ts::isLocalOnlyPath()` öğesine bakın. Bir tünel
-üzerinden açığa çıkan JWT, bu kod yolunu **tetikleyemez**.
+**Tetiklemek** : Kullanıcı MITM sunucusunu yerel kontrol panelinde, `/dashboard/tools/agent-bridge` veya `/dashboard/cli-code/antigravity` Antigravity kartında başlatır veya tıklar** Güven Sertifikası** ilk sayfada. Rotalar yalnızca — `CLAUDE.md` ve `src/server/authz/routeGuard.ts::isLocalOnlyPath()` katı kural #17 bakın. Bir tünel yoluyla açığa çıkan sızdırılmış bir JWT** yapamamak** bu kod yolunu tetikleyin.
 
-**Gerçekleştirilen ayrıcalıklı işlemler (platform başına)**:
+**Gerçekleştirilen ayrıcalıklı işlemler (platform başına)** :
 
-| İşletim sistemi        | Komut(lar)                                                                                                        |
+| OS                     | Komut(lar)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | UAC aracılığıyla `certutil -addstore Root <cert>`                                                                 |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
 | Linux+Firefox/Chromium | `certutil -d sql:<profile>` aracılığıyla profil başına NSS DB güncellemesi                                        |
 
-Bunlar `mitmproxy`, Charles Proxy, Fiddler ve Caddy tarafından kullanılan
-komutlarla aynıdır. Bu komutların OmniRoute içinde bulunduğu
-`docs/security/STEALTH_GUIDE.md` dosyasında belgelenmiştir.
+Bunlar `mitmproxy`, Charles Proxy, Fiddler ve Caddy tarafından kullanılan komutların aynısıdır. OmniRoute var oldukları gerçeği `docs/security/STEALTH_GUIDE.md` belgelenmiştir.
 
-**v3.8.6 azaltımı**:
+**v3.8.6 azaltma** :
 
-- `runElevatedPowerShell()` artık `-EncodedCommand <base64utf16le>` kullanmıyor.
-  Yükseltilmiş yetkili yük, her çağrı için oluşturulan geçici bir `.ps1` dosyasına (0o600 modunda,
-  özel bir `mkdtempSync` dizini içinde) yazılır ve `-File` aracılığıyla referans verilir. Dosyanın
-  bağlantısı `finally` içinde kaldırılır. Bu, Socket.dev'in yapay zekâ
-  sınıflandırıcısı tarafından işaretlenen, PowerShell aracılığıyla base64 kodlu yetki yükseltmeye ilişkin klasik
-  parmak izini ortadan kaldırır.
-- `installCertWindows`, buraya yönlendiren satır içi bir `SECURITY-AUDITOR-NOTE:`
-  bloğu içerir.
+- `runElevatedPowerShell()` artık `-EncodedCommand <base64utf16le>` kullanmıyor. Yükseltilmiş veri, çağrı başına geçici `.ps1` dosyasına (özel bir `mkdtempSync` dizini içinde 0o600 modu) yazılır ve `-File` aracılığıyla başvurulur. Dosyanın bağlantısı `finally` kaldırıldı. Bu, Socket.dev'in AI sınıflandırıcısı tarafından işaretlenen ders kitabı base64-elevation-via-PowerShell parmak izini kaldırır.
+- `installCertWindows` burayı işaret eden bir satır içi `SECURITY-AUDITOR-NOTE:` bloğu taşır.
 
-**Bunu neden koruyoruz**: MITM proxy'si,
-`docs/security/STEALTH_GUIDE.md` ve `docs/frameworks/MITM-PROXY.md` tarafından kullanılan, belgelenmiş bir özelliktir. Bunun
-kaldırılması agent-bridge özellik kümesini bozardı.
+**Neden saklıyoruz?** : MITM proxy, `docs/security/STEALTH_GUIDE.md` ve `docs/frameworks/AGENTBRIDGE.md` tarafından kullanılan belgelenmiş bir özelliktir. Bunu kaldırmak, aracı-köprü özellik setini bozar.
 
 ---
 

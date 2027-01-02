@@ -67,11 +67,11 @@ Všetky telá chýb sú tvarované `createErrorResponse()` → `{ error: { messa
 
 ## Backend smerovania relé — osi B (strana odoslania)
 
-Iba prenosová proxy cesta `/api/v1/relay/chat/completions` vyberá backend odoslania; hlavný povrch `/api/v1/chat/completions` nikdy nekonzultuje `routingBackend.ts`.
+Cesta prenosového proxy `/api/v1/relay/chat/completions` vyberá koncový server odoslania. `/v1/chat/completions` a `/v1/messages` čítajú rovnaké nastavenie cez `src/shared/services/bifrost/bifrostRouting.ts` a uchovávajú niektoré požiadavky v natívnom kanáli: pozri [koncové body Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Výber** (`resolveRelayRoutingBackend`): jeden globálny prepínač env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ak nie je nastavené, `auto` keď je nakonfigurovaný Bifrost + povolené, inak `ts`.
 - **Správanie:**
-  - `bifrost` (vynútené): zlyhanie bifrostu → ťažké `502`, bez núdzového návratu.
+  - `bifrost` (vynútené): zlyhanie bifrostu → tvrdé `502`, bez núdzového návratu. Požiadavka, ktorá zostane natívna (prepínač redakcie je zapnutý, inak by strážca agenta odmietol klienta), je obsluhovaná natívnym kanálom.
   - `auto`: skúste Bifrost, na failure/cooldown ticho prepadnite do natívneho.
   - `ts` / post-fallback: natívny kanál `open-sse` translator/executor.
 - **Cooldown:** cooldown pri poruche per-`baseUrl` v `bifrostCooldown.ts`.

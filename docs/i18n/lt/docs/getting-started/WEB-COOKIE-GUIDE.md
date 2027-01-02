@@ -4,255 +4,251 @@
 
 ---
 
-Žiniatinklio slapukų teikėjai leidžia „OmniRoute“ naudotis DI paslauga per esamą naršyklės seansą, užuot naudojus API raktą. Jie naudingi, kai jau turite prieigą prie paslaugos per jos svetainę ir norite, kad „OmniRoute“ naudotų tą patį seansą su patvirtinta tapatybe.
+Žiniatinklio slapukų teikėjai leidžia OmniRoute naudoti AI paslaugą per esamą naršyklės seansą, o ne API raktą. Jie naudingi, kai jau turite prieigą prie paslaugos per jos svetainę ir norite, kad OmniRoute naudotų tą patį autentifikuotą seansą.
 
-Skirtingai nuo API raktų teikėjų, žiniatinklio slapukų teikėjai tapatybę patvirtina naudodami prisijungimo duomenis, kuriuos jūsų naršyklė siunčia svetainei.
+Skirtingai nei API rakto teikėjai, žiniatinklio slapukų teikėjai autentifikuojasi naudodami kredencialus, kuriuos jūsų naršyklė siunčia į svetainę.
 
 ---
 
-# Prieš pradedant
+## Prieš pradėdami
 
-> **Svarbu:** prisijungimo duomenis visada kopijuokite iš **tiesioginės tinklo užklausos**, o **ne** iš naršyklės slapukų saugyklos.
+> **Svarbu:** Visada nukopijuokite kredencialus iš a** tiesioginė tinklo užklausa** ,** ne** iš jūsų naršyklės slapukų saugyklos.
 
-Daug autentifikavimo problemų kyla nukopijavus slapukus iš netinkamos vietos.
+Daugelis autentifikavimo problemų kyla dėl slapukų kopijavimo iš netinkamos vietos.
 
-## Nekopijuokite iš slapukų saugyklos
+### Padarykite NOT kopiją iš slapukų saugyklos
 
-Daugumoje naršyklių išsaugotus slapukus galima peržiūrėti čia:
-
-```
-Kūrėjo įrankiai
-→ Programa (arba Saugykla)
-→ Slapukai
-```
-
-Nors šie slapukai gali atrodyti teisingi, jie gali būti:
-
-- pasenę
-- neišsamūs
-- be slapukų, kurie siunčiami tik su užklausomis, kurių tapatybė patvirtinta
-
-Naudojant šias reikšmes, autentifikavimas gali nepavykti, net jei jos atrodo galiojančios.
-
-## Kopijuokite iš tiesioginės užklausos
-
-Vietoje to naudokite slapukus iš sėkmingos užklausos:
+Dauguma naršyklių saugomus slapukus atskleidžia per:
 
 ```
-Kūrėjo įrankiai
-→ Tinklas
-→ Atnaujinkite puslapį
-→ Atidarykite pokalbio užklausą
-→ Užklausos antraštės
+DevTools
+→ Application (or Storage)
+→ Cookies
+```
+
+Nors šie slapukai atrodo teisingi, jie gali būti:
+
+- pasenęs
+- nepilnas
+- trūkstami slapukai, siunčiami tik pagal patvirtintas užklausas
+
+Naudojant šias vertes gali kilti autentifikavimo klaidų, net jei jos atrodo galiojančios.
+
+### Kopijuoti iš tiesioginės užklausos
+
+Vietoj to naudokite slapukus iš sėkmingos užklausos:
+
+```
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-`Cookie` užklausos antraštėje pateikiama tiksli autentifikavimo informacija, kurią jūsų naršyklė sėkmingai panaudojo.
+`Cookie` užklausos antraštėje yra tiksli autentifikavimo informacija, kurią sėkmingai naudojo jūsų naršyklė.
 
-Daugumai žiniatinklio slapukų teikėjų būtent šią reikšmę reikia įklijuoti į „OmniRoute“.
+Daugumai žiniatinklio slapukų teikėjų ši reikšmė turėtų būti įklijuota į OmniRoute.
 
 ---
 
-# Bendroji sąranka
+## Bendroji sąranka
 
-Daugumos žiniatinklio slapukų teikėjų sąrankos procesas yra toks pats.
+Sąrankos procesas yra toks pat daugumos žiniatinklio slapukų teikėjų.
 
 1. Prisijunkite prie teikėjo svetainės.
 2. Atidarykite naršyklės kūrėjo įrankius.
-3. Atidarykite skirtuką **Tinklas**.
+3. Atidarykite** Tinklas** skirtuką.
 4. Atnaujinkite puslapį.
-5. Atidarykite pokalbio užklausą, kurios tapatybė patvirtinta.
-6. Nukopijuokite reikiamus autentifikavimo duomenis.
-7. Atidarykite „OmniRoute“.
-8. Eikite į **Teikėjai → Pridėti teikėją**.
+5. Atidarykite autentifikuotą pokalbio arba pokalbio užklausą.
+6. Nukopijuokite reikiamus autentifikavimo kredencialus.
+7. Atidarykite OmniRoute.
+8. Eikite į** Teikėjai → Pridėti teikėją** .
 9. Pasirinkite savo žiniatinklio slapukų teikėją.
-10. Įklijuokite prisijungimo duomenis.
-11. Spustelėkite **Tikrinti ryšį**.
+10. Įklijuokite kredencialus.
+11. Spustelėkite** Bandomasis ryšys** .
 12. Išsaugokite teikėją.
 
-Tikslūs reikalingi prisijungimo duomenys priklauso nuo teikėjo.
+Tikslūs reikalingi kredencialai priklauso nuo teikėjo.
 
 ---
 
-# Teikėjų prisijungimo duomenų formatai
+## Teikėjo kredencialų formatai
 
-Skirtingos svetainės autentifikavimo duomenis saugo skirtingai. Kai kurioms reikia tik slapukų, o kitoms gali reikėti papildomų antraščių arba prieigos raktų.
+Įvairiose svetainėse autentifikavimas saugomas skirtingai. Kai kuriems reikalingi tik slapukai, o kitiems gali prireikti papildomų antraščių arba prieigos raktų.
 
-| Teikėjas                        | Prisijungimo duomenų formatas  | Teikėjo vadovas                  |
-| ------------------------------- | ------------------------------ | -------------------------------- |
-| Claude Web                      | Visa Cookie užklausos antraštė | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Visa Cookie antraštė           | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(patikrinti)_                 |                                  |
-| Copilot Web                     | _(patikrinti)_                 | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath  | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(patikrinti)_                 |                                  |
-| ...                             | ...                            | ...                              |
+| Teikėjas                        | Kredencialų formatas            | Teikėjo vadovas                  |
+| ------------------------------- | ------------------------------- | -------------------------------- |
+| Claude Web                      | Visa slapukų užklausos antraštė | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Pilna slapuko antraštė          | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(patikrinti)_                  |                                  |
+| Copilot Web                     | _(patikrinti)_                  | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath   | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(patikrinti)_                  |                                  |
+| ...                             | ...                             | ...                              |
 
-> Atnaujinkite šią lentelę, kai pridedami nauji žiniatinklio slapukų teikėjai arba pasikeičia esamų teikėjų autentifikavimo reikalavimai.
+> Atnaujinkite šią lentelę, kai pridedami nauji žiniatinklio slapukų teikėjai arba esami teikėjai keičia savo autentifikavimo reikalavimus.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) yra nemokama vartotojams skirta pokalbių platforma, kuria galima naudotis be registracijos — seansas anonimiškai sukuriamas pirmojo apsilankymo metu ir išsaugomas naudojant tris slapukus: `uid`, `si_usr_id` ir `si_ses_id`. OmniRoute perduoda užklausas tam pačiam `/api/dispatch` galiniam taškui per vieną modelio ID (`notrack-c`, alternatyvusis vardas `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) yra nemokama vartotojų pokalbių platforma, kuriai nereikia prisiregistruoti — sesija sukuriama anonimiškai pirmojo apsilankymo metu ir išlieka naudojant tris slapukus: `uid`, `si_usr_id` ir `si_ses_id`. OmniRoute perduoda tą patį `/api/dispatch` galinį tašką per vieną modelio ID (`notrack-c`, slapyvardis `ntw`).
 
-### Prisijungimo veiksmai
+#### Prisijungimo žingsniai
 
 1. Naršyklėje atidarykite [notrack.ai](https://notrack.ai) ir leiskite nustatyti anoniminio seanso slapuką.
-2. Atidarykite **Kūrėjo įrankiai → Tinklas**, atnaujinkite puslapį ir spustelėkite bet kurią `/api` užklausą.
-3. Skiltyje **Užklausos antraštės** nukopijuokite visą `Cookie` antraštės reikšmę.
-4. OmniRoute eikite į **Teikėjai → Pridėti teikėją → NoTrack Web (nemokama)**.
-5. Įklijuokite slapuko eilutę į lauką `apiKey` ir spustelėkite **Išsaugoti**.
+2. Atidaryti**DevTools → tinklas** , atnaujinkite puslapį ir spustelėkite bet kurią `/api` užklausą.
+3. Į** Užklausų antraštės** , nukopijuokite visą `Cookie` antraštės reikšmę.
+4. OmniRoute eikite į** Teikėjai → Pridėti teikėją → NoTrack Web (nemokamas)** .
+5. Įklijuokite sausainių eilutę į `apiKey` lauką ir** Išsaugoti** .
 
-OmniRoute iš įklijuotos eilutės išskiria `uid`, `si_usr_id` ir `si_ses_id` bei iš naujo sukuria tvarkingą `Cookie` antraštę, kurioje yra tik šios poros, taip pat `nt_session` (`ntk_…` prieigos raktas, nustatomas prisijungusioms paskyroms), jei jis yra. Jei kurios nors iš šių trijų reikšmių nėra, neapdorota įklijuota eilutė persiunčiama nepakeista, kad operatoriai galėtų išbandyti alternatyvius formatus.
+OmniRoute ištraukia `uid`, `si_usr_id` ir `si_ses_id` iš įklijuotos eilutės ir atkuria švarią `Cookie` antraštę su tik tomis poromis — ir `nt_session` (prisijungusių paskyrų `ntk_…` prieigos raktas), kai yra. Jei kurio nors iš trijų trūksta, įklijuota eilutė persiunčiama nepakitusi. Tada ryšio patikrinimas įspėja, kurių trūksta, taip pat klaida, kai NoTrack atmeta užklausą. Tekstas su nė vienu iš keturių slapukų nesiunčiamas.
 
-### Modelių ID
+#### Modelio ID
 
-| Modelio ID  | Rodomas pavadinimas | Pastabos                                                                             |
-| ----------- | ------------------- | ------------------------------------------------------------------------------------ |
-| `notrack-c` | NoTrack C           | Numatytasis — aukštesniojo lygmens siuntimo modelis `C`.                             |
-| `C`         | NoTrack C           | Alternatyvusis `notrack-c` vardas (neapdorotas aukštesniojo lygmens siuntimo kodas). |
-| `notrack`   | NoTrack C           | Alternatyvusis `notrack-c` vardas.                                                   |
-| `ntw`       | NoTrack C           | Trumpasis alternatyvusis `notrack-c` vardas.                                         |
+| Modelio ID  | Rodomas vardas | Pastabos                                                           |
+| ----------- | -------------- | ------------------------------------------------------------------ |
+| `notrack-c` | NoTrack C      | Numatytasis — siuntimo prieš srovę modelis `C`.                    |
+| `C`         | NoTrack C      | Pseudonimas `notrack-c` (neapdorotas siuntimo prieš srautą kodas). |
+| `notrack`   | NoTrack C      | Pseudonimas `notrack-c`.                                           |
+| `ntw`       | NoTrack C      | Trumpas `notrack-c` pseudonimas.                                   |
 
-Visi keturi modelių ID nurodo tą patį aukštesniojo lygmens siuntimo modelį (`C`).
+Visi keturi modelių ID susieti su tuo pačiu siuntimo prieš srovę modeliu (`C`).
 
-### Užklausos parinktys
+#### Prašyti parinkčių
 
-Vykdyklė užklausos turinyje priima šiuos pasirinktinius laukus:
+Vykdytojas priima šiuos neprivalomus prašymo turinio laukus:
 
-| Turinio laukas        | Numatytoji reikšmė | Paskirtis                                                                                    |
-| --------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`            | Siuntimo režimas (laisvos formos eilutė; aukštesniojo lygmens sistema priima `usual`, …)     |
-| `notrack_max_turns`   | `6`                | Vidinių ciklų, kuriuos aukštesniojo lygmens sistema gali atlikti prieš atsakydama, skaičius. |
-| `notrack_chat_id`     | `null`             | Tęsti esamą aukštesniojo lygmens pokalbį (praleiskite, jei norite pradėti naują pokalbį).    |
-| `notrack_attachments` | `[]`               | Tiesiogiai perduodamas aukštesniojo lygmens priedų aprašų masyvas.                           |
-| `notrack_regenerate`  | `false`            | Nustatykite `true`, kad būtų paprašyta iš naujo sugeneruoti ankstesnio ciklo atsakymą.       |
+| Kūno laukas           | Numatytoji | Tikslas                                                                        |
+| --------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `notrack_mode`        | `usual`    | Siuntimo režimas (laisvos formos eilutė; prieš srovę priimami `usual`, …)      |
+| `notrack_max_turns`   | `6`        | Vidinių apsisukimų skaičius prieš srovę gali užtrukti prieš atsakant.          |
+| `notrack_chat_id`     | `null`     | Tęskite esamą pokalbį prieš srautą (praleiskite naują pokalbį).                |
+| `notrack_attachments` | `[]`       | Perėjimo priedų deskriptorių masyvas.                                          |
+| `notrack_regenerate`  | `false`    | Nustatykite `true`, kad prašytumėte pakartotinio atsakymo už ankstesnį posūkį. |
 
-### Galimybės
+#### Pajėgumai
 
-- **Srautiniu ir nesrautiniu būdu** generuojami pokalbių užbaigimai.
-- **Įrankių iškvietimas** — užklausoje nustatykite `tools: [...]`; vykdyklė juos serializuoja pagal įrankių iškvietimo apvalkalo sutartį ir modelio atsakymus išanalizuoja atgal į OpenAI `tool_calls`.
-- **`response_format`** — palaikomi `json_object` ir `json_schema`. Vykdyklė iš modelio atsakymo išskiria pirmąjį JSON objektą, konvertuoja jį į eilutę ir tada grąžina.
-- **Samprotavimo užuomina** — vykdyklė pateikia `reasoning` pokytį, kai aukštesniojo lygmens sistema atsiunčia `thinking` įvykį.
+- **Srautinis ir netransliavimas** pokalbių užbaigimai.
+- **Įrankio iškvietimas** — nustatyti `tools: [...]` pagal užklausą; vykdytojas juos nuosekliai sujungia į įrankių iškvietimo voko sutartį ir modelio atsakymus analizuoja atgal į OpenAI `tool_calls`.
+- **`response_format`** — `json_object` ir `json_schema` yra palaikomi. Vykdytojas ištraukia pirmąjį JSON objektą iš modelio atsakymo ir suskirsto jį prieš grįždamas.
+- **Motyvuojanti užuomina** — vykdytojas skleidžia `reasoning` delta, kai prieš srovę siunčia `thinking` įvykį.
 
-### Apribojimai
+#### Apribojimai
 
-- Aukštesniojo lygmens sistema anoniminiam naudojimui taiko kvotas — jas viršijus vykdyklė pateikia 429 būseną su aiškiu pranešimu.
-- Visi modelių ID nurodo tą patį aukštesniojo lygmens siuntimo modelį; nėra galimybės perjungti atskirų modelių.
-- Vykdyklė nekviečia aukštesniojo lygmens sistemos `/api/chats` galinio taško, todėl pokalbių istorija ir seansai nėra valdomi automatiškai. Norėdami tęsti esamą aukštesniojo lygmens pokalbį, naudokite `notrack_chat_id`.
+- Prieš srovę įgyvendina anonimines naudojimo kvotas — kai suveikia, vykdytojas pateikia 429 su draugišku pranešimu.
+- Visi modelio ID nustatomi į tą patį siuntimo prieš srautą modelį; nėra modelio jungiklio.
+- Vykdytojas neiškviečia priešsrovinio `/api/chats` galutinio taško, todėl pokalbių istorija / seansai nėra automatiškai valdomi. Naudokite `notrack_chat_id`, kad atnaujintumėte esamą pokalbį prieš srautą.
 
 ---
 
-# Ką žiniatinklio slapukų teikėjai gali ir ko negali daryti
+## Ką gali ir ko negali padaryti žiniatinklio slapukų teikėjai
 
-Žiniatinklio slapukų teikėjai pakartotinai naudoja svetainės pokalbių sąsają. Jie **nesuteikia** tokių pačių galimybių kaip oficialios API.
+Žiniatinklio slapukų teikėjai pakartotinai naudoja svetainės pokalbių sąsają. Jie daro** ne** suteikia tokias pačias galimybes kaip oficialus APIs.
 
-## Palaikoma
+### Palaikoma
 
-- Autentifikavimas naudojant esamą naršyklės seansą
-- Prieiga prie paskyroje pasiekiamų modelių
-- Pokalbio atsakymų srautinis perdavimas
-- API rakto nereikia
+- Autentifikuokite naudodami esamą naršyklės seansą
+- Pasiekite modelius, pasiekiamus jūsų paskyroje
+- Transliuoti pokalbių atsakymus
+- Nereikia API rakto
 
-## Nepalaikoma
+### Nepalaikoma
 
-- Funkcijų iškvietimas
-- Įrankių iškvietimas
+- Funkcinis skambutis
+- Įrankio iškvietimas
 - Automatinis failų redagavimas
 - Agentinės IDE darbo eigos
-- Tik per API pasiekiamos funkcijos
+- Tik API funkcijos
 
-Tai yra numatyta veikimo tvarka ir **nėra** klaida.
+Tai yra laukiamas elgesys ir yra** ne** klaida.
 
-Jei reikia vykdyti įrankius, automatiškai redaguoti failus ar naudoti kitas agentines darbo eigas, vietoje Web Cookie teikėjo naudokite **API rakto teikėją**.
-
----
-
-# Patvirtinimo apribojimas
-
-Sėkmingas **Test Connection** arba slapuko patvirtinimas tik patvirtina, kad pateikti prisijungimo duomenys yra numatyto formato.
-
-Kol neišspręsta problema #7857, sėkmingas patvirtinimas **negarantuoja**, kad teikėjo autentifikavimas bus sėkmingas.
-
-Jei autentifikavimas vis tiek nepavyksta, patikrinkite, ar prisijungimo duomenis nukopijavote iš aktyvios tinklo užklausos, o ne iš naršyklės slapukų saugyklos.
+Jei jums reikia įrankio vykdymo, automatinio failų redagavimo ar kitų agento darbo eigos, naudokite a** API rakto teikėjas** vietoj žiniatinklio slapukų teikėjo.
 
 ---
 
-# Trikčių šalinimas
+## Patvirtinimo įspėjimas
 
-## Autentifikavimas nepavyksta
+Sėkmingas** Bandomasis ryšys** arba slapuko patvirtinimas tik patikrina, ar pateikti kredencialai yra numatyto formato.
 
-Patikrinkite, ar prisijungimo duomenys buvo nukopijuoti iš:
+Kol nebus išspręsta #7857 problema, sėkmingas patvirtinimas** negarantuoja** kad teikėjas sėkmingai autentifikuotųsi.
+
+Jei autentifikavimas vis tiek nepavyksta, patikrinkite, ar kredencialus nukopijavote iš tiesioginės tinklo užklausos, o ne iš naršyklės slapukų saugyklos.
+
+---
+
+## Trikčių šalinimas
+
+### Autentifikavimas nepavyksta
+
+Patikrinkite, ar kredencialai buvo nukopijuoti iš:
 
 ```
-Tinklas
-→ Užklausos antraštės
-→ Slapukas
+Network
+→ Request Headers
+→ Cookie
 ```
 
-o **ne** iš:
+ir** ne** iš:
 
 ```
-Programa
-→ Slapukai
+Application
+→ Cookies
 ```
 
 ---
 
-## Slapukas veikia naršyklėje, bet neveikia OmniRoute
+### Slapukas veikia naršyklėje, bet ne OmniRoute
 
 Kai kurie teikėjai įtraukia slapukus, kurie siunčiami tik autentifikuotų užklausų metu.
 
-Sėkmingai atidarę pokalbį, iš naujos tinklo užklausos dar kartą nukopijuokite prisijungimo duomenis.
+Sėkmingai atidarę pokalbį, iš naujo nukopijuokite kredencialus iš naujos tinklo užklausos.
 
 ---
 
-## Seansas baigėsi
+### Sesija pasibaigė
 
-Web Cookie teikėjai naudoja esamą naršyklės seansą.
+Žiniatinklio slapukų teikėjai naudoja esamą naršyklės seansą.
 
-Jei naršyklės seansas baigiasi arba atsijungiate, turite nukopijuoti naują prisijungimo duomenų rinkinį. Norėdami automatizuoti palaikomų žiniatinklio teikėjų slapukų atnaujinimą, žr. papildomą įrankį [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
-
----
-
-## Test Connection sėkmingas, bet užklausos nepavyksta
-
-Kol neišspręsta problema #7857, sėkmingas patvirtinimas negarantuoja, kad autentifikavimo užklausa bus sėkminga.
-
-Prieš tęsdami trikčių šalinimą, dar kartą nukopijuokite prisijungimo duomenis iš naujos autentifikuotos užklausos.
+Jei naršyklės seansas baigiasi arba atsijungiate, turite nukopijuoti naują kredencialų rinkinį. Norėdami automatizuoti palaikomų žiniatinklio paslaugų teikėjų slapukų atnaujinimą, žr. [naršyklės seanso sinchronizavimo plėtinio](../guides/SESSION-SYNC-EXTENSION.md) pagalbinį įrankį.
 
 ---
 
-## ChatGPT Web neveikia ir rodoma „Unsupported ChatGPT integrity dependency“
+### Bandomasis ryšys sėkmingas, bet užklausos nepavyksta
+
+Kol nebus išspręsta #7857 problema, patvirtinimas negarantuoja, kad autentifikavimo užklausa bus sėkminga.
+
+Prieš tęsdami trikčių šalinimą, iš naujo patvirtintos užklausos nukopijuokite savo kredencialus.
+
+---
+
+### ChatGPT Web“ nepavyksta dėl „nepalaikomos ChatGPT vientisumo priklausomybės“
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Prisijungimo duomenys yra tinkami — ši klaida kyla dėl tilto, o ne dėl seanso. chatgpt.com kiekvienam diegimui priskiria savo
-modulių ID, o tiltas anksčiau fiksuodavo inicijuojamo Sentinel pagalbinio modulio ID, todėl po
-chatgpt.com perkūrimo, pervadinusio pagalbinį modulį, kiekviena užklausa nustodavo veikti, nors slapukas išlikdavo galiojantis. Pakartotinis
-ryšio autorizavimas to ištaisyti negali.
+Kredencialas geras — ta klaida kyla iš tilto, o ne iš seanso. chatgpt.com priskiria savo modulio ID kiekvienam diegimui, o tiltas, naudojamas „Sentinel“ pagalbininko ID prisegti, jį sukuria, todėl chatgpt.com atkūrimas, pervadinęs pagalbininką, sugesdavo kiekvieną kartą, kol slapukas liko galioti. Pakartotinis prisijungimo autorizavimas negali ištaisyti.
 
-Versijos, kurios modulį aptinka per paties puslapio vykdymo aplinką, nefiksuoja jokio ID, todėl ši problema jų nepaveikia. Jei matote šią
-klaidą, atnaujinkite OmniRoute ir iš naujo paleiskite ryšio patikrą.
+Konstrukcijos, kurios išsprendžia modulį naudodami paties puslapio vykdymo laiko PIN kodą be ID ir nepaveikia šio. Jei matote klaidą, atnaujinkite OmniRoute ir iš naujo paleiskite ryšio patikrinimą.
 
 ---
 
-# Teikėjo pavyzdys
+## Teikėjo pavyzdys
 
-Išsamias konkrečiam teikėjui skirtas instrukcijas rasite čia:
+Norėdami gauti visą konkretaus teikėjo apžvalgą, žr.
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web vadove parodomas visas Web Cookie teikėjo sąrankos procesas ir jis naudojamas kaip etaloninis įgyvendinimas.
+Claude Web vadovas parodo visą žiniatinklio slapukų teikėjo sąrankos procesą ir naudojamas kaip nuorodos įgyvendinimas.
 
 ---
 
-# Geriausios praktikos
+## Geriausia praktika
 
-- Kopijuokite prisijungimo duomenis iš naujos autentifikuotos užklausos.
+- Nukopijuokite kredencialus iš naujos patvirtintos užklausos.
 - Venkite pakartotinai naudoti senus slapukus.
-- Naudodami Web Cookie teikėjus, palaikykite aktyvų naršyklės seansą.
-- Nukopijuotus slapukus laikykite neskelbtinais prisijungimo duomenimis.
-- Kai reikia iškviesti funkcijas ar naudoti agentines darbo eigas, rinkitės API rakto teikėjus.
+- Naudodami žiniatinklio slapukų teikėjus laikykite savo naršyklės sesiją aktyvią.
+- Nukopijuotus slapukus laikykite jautriais kredencialais.
+- Naudokite API rakto teikėjus, kai reikia funkcijų iškvietimo arba agento darbo eigos.

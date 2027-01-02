@@ -27,7 +27,7 @@ Watoa huduma hawa wana njia inayojirudia, isiyo na ufunguo, au isiyo na kikomo y
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na nyinginezo                                      | Katalogi iliyokaguliwa inakadiria dimbwi la kila mwezi la tokeni 25K                                                                          | mtiririko OAuth/account ; ToS imealamishwa `avoid` katika katalogi  |
 | **Uchavushaji**   | Seti ya sasa ya mtindo usio na ufunguo; baadhi ya miundo ya awali imekoma au muhimu-inahitajika | Isiyo na ufunguo; hakuna kofia ya ishara iliyochapishwa                                                                                       | Hakuna kitambulisho cha mtoa huduma kwa miundo isiyo na ufunguo     |
 | **Cloudflare AI** | Katalogi AI wafanyikazi                                                                         | Idadi ya watu waliokaguliwa inakadiriwa ~ 23M tokens/month kutoka vitengo vya matumizi vilivyochapishwa (orodha iliyokaguliwa 2026-11-23)     | Cloudflare akaunti na vitambulisho vya API                          |
-| **Gemini**        | Gemini Flash familia                                                                            | Vikomo vya viwango project/model vinavyobadilika; hakuna ruzuku ya tokeni isiyobadilika ya kila mwezi iliyojumuishwa kwenye kichwa cha habari | Google AI Studio API muhimu; angalia vikomo vinavyotumika vya mradi |
+| **Gemini**        | familia Gemini Flash                                                                            | Vikomo vya viwango project/model vinavyobadilika; hakuna ruzuku ya tokeni isiyobadilika ya kila mwezi iliyojumuishwa kwenye kichwa cha habari | Google AI Studio API muhimu; angalia vikomo vinavyotumika vya mradi |
 | **Groq**          | Llama, GPT-OSS, na miundo ya Qwen                                                               | Makadirio ya bwawa lililokaguliwa ~ 24M tokens/month (kofia 4 kwa kila modeli, katalogi iliyokaguliwa 2026-11-23)                             | Groq API ufunguo; viwango vya viwango vinatumika                    |
 
 ### Ruzuku za Kujisajili na Mikopo Maalum ya Mtoa Huduma
@@ -45,8 +45,8 @@ Watoa huduma hawa hutoa ruzuku za kujisajili au mikopo ya ofa, kulingana na sher
 
 Watoa huduma hawa wana** viwango vya bure** na mipaka maalum:
 
-| Mtoa huduma                   | Kikomo cha Bure                                                                             | Mifano                                | Bora Kwa |
-| ----------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
+| Mtoa huduma                   | Kikomo cha Bure                                                                             | Bora Kwa                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------- |
 | **GitHub Mifano**             | Makadirio ya bwawa lililoshirikiwa yaliyokaguliwa ~ 18M tokens/month                        | Tathmini pana ya mfano                |
 | **Uso wa Kukumbatiana**       | Dimbwi ndogo linalorudiwa kila mwezi                                                        | Majaribio na aina mbalimbali za mfano |
 | **OpenRouter mifano ya bure** | Dimbwi la ombi lililoshirikiwa; hiari ya kuongeza mara moja huongeza posho ya mara kwa mara | Katalogi pana ya kurudi nyuma         |

@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## Сервер MCP
+## сервер MCP
 
-`open-sse/mcp-server/` реалізує сервер **Model Context Protocol**:
+`open-sse/mcp-server/` реалізує** Модель контекстного протоколу** сервер:
 
-- **110 інструментів** (керування постачальниками, комбінації, пам’ять, кеш, стиснення, проксі, навички, гейміфікація, плагіни, Notion, Obsidian, локальний корпус)
-- **3 транспорти**: stdio, SSE, Streamable HTTP
-- **33 області доступу** для детальної авторизації
+- **Інструменти** (керування провайдером, комбо, пам'ять, кеш, стиснення, проксі, навички, гейміфікація, плагіни, Notion, Obsidian, локальний корпус)
+- **3 транспорти** : stdio, SSE, потоковий HTTP
+- **Області застосування** для детальної авторизації
 
-### Реєстрація інструментів
+[MCP-SERVER.md](MCP-SERVER.md) має поточну кількість інструментів.
 
-Інструменти реєструються як окремі файли в `open-sse/mcp-server/tools/`, кожен із яких експортує назву, схему, обробник і область доступу:
+### Реєстрація інструменту
+
+Інструменти зареєстровані як окремі файли в `open-sse/mcp-server/tools/`, кожен з яких експортує назву, схему, обробник і область:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### Транспорти
 
 ```ts
-// stdio (використання через CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (потокове передавання на основі HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (сучасний MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Авторизація
 
-Кожен виклик інструмента проходить перевірку областей доступу (`open-sse/mcp-server/auth/`):
+Кожен виклик інструменту проходить через перевірку обсягу (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

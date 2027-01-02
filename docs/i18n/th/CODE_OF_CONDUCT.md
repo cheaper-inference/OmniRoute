@@ -47,7 +47,7 @@
 
 กรณีของพฤติกรรมที่ไม่เหมาะสม คุกคาม หรือไม่สามารถยอมรับได้อาจถูกรายงานต่อผู้นำชุมชนที่รับผิดชอบในการบังคับใช้ โดยเปิดที่ปรึกษาด้านความปลอดภัยส่วนตัวที่
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-หรือส่งอีเมลถึงผู้ดูแลที่ diegosouza.pw@outlook.com สำหรับเหตุการณ์ที่มีความละเอียดอ่อนด้านความปลอดภัย โปรดดู [`SECURITY.md`](SECURITY.md) ข้อร้องเรียนทั้งหมดจะได้รับการตรวจสอบและตรวจสอบอย่างรวดเร็วและยุติธรรม
+หรือส่งอีเมลถึงผู้ดูแลที่ <diegosouza.pw@outlook.com> สำหรับเหตุการณ์ที่มีความละเอียดอ่อนด้านความปลอดภัย โปรดดูที่ [`SECURITY.md`](SECURITY.md) ข้อร้องเรียนทั้งหมดจะได้รับการตรวจสอบและตรวจสอบอย่างรวดเร็วและยุติธรรม
 
 ผู้นำชุมชนทุกคนมีหน้าที่ต้องเคารพความเป็นส่วนตัวและความปลอดภัยของผู้รายงานในทุกเหตุการณ์
 
@@ -79,17 +79,15 @@
 
 **ผลที่ตามมา**: การระงับสิทธิ์ถาวรจากการมีปฏิสัมพันธ์ต่อสาธารณะทุกรูปแบบภายในชุมชน
 
-## Attribution
+## การแสดงที่มา
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+หลักจรรยาบรรณนี้ดัดแปลงมาจาก [Contributor Covenant][homepage] เวอร์ชัน 2.1 ซึ่งมีอยู่ที่
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+แนวทางปฏิบัติด้านผลกระทบต่อชุมชนได้รับแรงบันดาลใจจาก [บันไดการบังคับใช้หลักจรรยาบรรณของ Mozilla](https://github.com/mozilla/diversity)
 
-[homepage]: https://www.contributor-covenant.org
+[หน้าแรก]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+หากต้องการคำตอบสำหรับคำถามทั่วไปเกี่ยวกับหลักปฏิบัตินี้ โปรดดู FAQ ที่
+<https://www.contributor-covenant.org/faq> สามารถแปลได้ที่
+<https://www.contributor-covenant.org/translations>.

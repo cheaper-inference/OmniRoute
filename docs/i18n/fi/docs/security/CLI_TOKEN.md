@@ -14,34 +14,22 @@ Näin CLI-alikomennot (`omniroute status`, `omniroute providers` jne.) voivat
 kutsua hallinnan päätepisteitä ilman, että käyttäjän tarvitsee antaa JWT:tä tai
 salasanaa jokaisella suorituskerralla.
 
-## Toimintaperiaate
+## Miten se toimii
 
-1. `getMachineTokenSync()` lukee laitteiston konetunnuksen `node-machine-id`-paketin
-   kautta (virheen ilmetessä käytetään tyhjää merkkijonoa, mikä poistaa CLI-todennuksen
-   käytöstä).
-2. Se laskee arvon `HMAC-SHA256(machine_id, salt)` ja palauttaa täydellisen,
-   64 merkkiä pitkän heksadesimaalisen tiivisteen — deterministisen,
-   peruuttamattoman ja tähän koneeseen sidotun tunnisteen.
-3. CLI lähettää tunnisteen `x-omniroute-cli-token`-otsakkeessa vain, kun selvitetty
-   kohde on eksplisiittinen loopback-URL (`localhost`, `127.0.0.0/8` tai
-   loopback-IPv6). Tunnisteen sisältävissä pyynnöissä käytetään `redirect: error`-asetusta,
-   joten paikallinen uudelleenohjaus ei voi välittää sitä toiseen originiin.
-   Etäkontekstit käyttävät sen sijaan rajattuja käyttöoikeustunnisteita. Jos tunnisteen
-   johtaminen ei ole mahdollista, CLI jättää otsakkeen pois ja `omniroute doctor`
-   raportoi virheestä sen sijaan, että tyhjää tunnistetta pidettäisiin kelvollisena.
-4. Palvelin (`src/server/authz/policies/management.ts`) laskee odotetun tunnisteen
-   uudelleen samalla suolalla ja vertaa sitä `timingSafeEqual`-funktiolla estääkseen
-   ajoitukseen perustuvan tunnisteen selvittämisen.
+1. `getMachineTokenSync()` lukee laitteistokoneen ID `node-machine-id` kautta (palautuu tyhjään merkkijonoon epäonnistuessa, mikä poistaa CLI todennusta käytöstä).
+2. Se laskee `HMAC-SHA256(machine_id, salt)` ja palauttaa täydellisen 64-merkkisen heksadesimaattisen — tähän koneeseen sidotun deterministisen, palautumattoman tunnuksen.
+3. CLI lähettää tunnuksen `x-omniroute-cli-token`-muodossa vain tämän koneen palvelimelle: silmukan URL (`localhost`, `127.0.0.0/8` tai loopback IPv6) kyseisen palvelimen portissa. Nämä ovat portit `PORT` :ssä (20128, kun sitä ei ole asetettu), `DASHBOARD_PORT` ja `API_PORT` sekä ne, jotka käynnissä oleva palvelin kirjoitti `<DATA_DIR>/server/.ports/` ssä. Toinen ohjelma voi vastata missä tahansa muussa portissa, joten käytä siellä API-näppäintä tai kontekstia. `OMNIROUTE_CLI_TOKEN` :ssä asettamasi tunnus menee mihin tahansa silmukaan URL. Tunnustetta kuljettavat pyynnöt käyttävät `redirect: error`-tunnusta, joten paikallinen uudelleenohjaus ei voi välittää sitä toiseen alkuperään. Etäkontekstit käyttävät sen sijaan suojattuja käyttöoikeuksia. Jos johtaminen ei ole käytettävissä, CLI jättää otsikon pois ja `omniroute doctor` raportoi epäonnistumisesta sen sijaan, että se käsittäisi tyhjän tunnuksen kelvollisena.
+4. Palvelin (`src/server/authz/policies/management.ts`) laskee uudelleen odotetun tunnuksen samalla suolalla ja vertaa `timingSafeEqual` kautta ajoitukseen perustuvan purkamisen estämiseksi.
 
-## Tietoturvaominaisuudet
+## Turvallisuusominaisuudet
 
-| Ominaisuus                          | Kuvaus                                                                                                                                                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vain loopback-yhteydet**          | Hyväksytään vain, kun palvelimen luotettu vertaisyhteyden paikallisuusmerkintä (joka johdetaan todellisesta TCP-vertaisosoitteesta) osoittaa loopback-yhteyttä. Asiakkaan hallitsemaan `Host`-otsakkeeseen ei koskaan luoteta paikallisuuden määrittämisessä. |
-| **Vakioaikainen vertailu**          | `crypto.timingSafeEqual` estää ajoitushyökkäykset.                                                                                                                                                                                                            |
-| **Peruuttamaton**                   | Koneen tunnusta ei voi palauttaa HMAC-tulosteesta.                                                                                                                                                                                                            |
-| **Ei `always`-suojauksen ohitusta** | `isAlwaysProtectedPath()` arvioidaan ennen CLI-tunnisteen tarkistusta. `/api/shutdown` ja `/api/settings/database` vaativat aina JWT:n.                                                                                                                       |
-| **Ei vietävissä**                   | Tunnistetta ei koskaan kirjoiteta levylle eikä lokiteta.                                                                                                                                                                                                      |
+| Omaisuus                          | Yksityiskohta                                                                                                                                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vain takaisinkytkentä**         | Hyväksytään vain, kun palvelimen luotettu vertaispaikan leima (johdettu todellisesta TCP vertaisosoitteesta) sanoo silmukan. Asiakasohjattu `Host`-otsikko ei ole koskaan luotettava paikkakunnan suhteen. |
+| **Jatkuvan ajan vertailu**        | `crypto.timingSafeEqual` estää ajoitushyökkäykset.                                                                                                                                                         |
+| **Ei palautuva**                  | HMAC lähtö ei voi palauttaa konetunnusta.                                                                                                                                                                  |
+| **`always` -protected-reiteillä** | Hyväksytty, kuten muillakin hallintareiteillä: token tarkistetaan ennen `isAlwaysProtectedPath()`, joka pitää nämä reitit lukittuina vain, kun kirjautuminen on estetty.                                   |
+| **Ei vientikelpoinen**            | Tokenia ei koskaan kirjoiteta levylle tai kirjata lokiin.                                                                                                                                                  |
 
 ## Oletussuola (satunnainen asennuskohtaisesti)
 
@@ -84,14 +72,16 @@ saman isäntäkoneen käyttäjä voisi laskea saman tunnisteen.
 
 ## Tiedostot
 
-| Tiedosto                                  | Tarkoitus                                          |
-| ----------------------------------------- | -------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Tunnisteen johtaminen (`getMachineTokenSync`)      |
-| `bin/cli/utils/cliToken.mjs`              | Saman johtamisen CLI-puolen vastine                |
-| `<DATA_DIR>/cli-token-salt.json`          | Tallennettu satunnainen asennuskohtainen suola     |
-| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER`-vakio                           |
-| `src/server/authz/policies/management.ts` | Palvelinpuolen tarkistus                           |
-| `src/server/authz/routeGuard.ts`          | Loopback-isäntäkoneen tarkistus (`isLoopbackHost`) |
+| Tiedosto                                  | Tarkoitus                                   |
+| ----------------------------------------- | ------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Tokenin johtaminen (`getMachineTokenSync`)  |
+| `bin/cli/utils/cliToken.mjs`              | Saman johdannon CLI-puolen peili            |
+| `<DATA_DIR>/cli-token-salt.json`          | Jatkuva satunnainen asennuskohtainen suola  |
+| `<DATA_DIR>/server/.ports/`               | Käynnissä olevien palvelimien Pid ja portit |
+| `src/lib/runtime/serverPortsFile.ts`      | Kirjoittaa tiedostot `server/.ports/`       |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` vakio                    |
+| `src/server/authz/policies/management.ts` | Palvelinpuolen vahvistus                    |
+| `src/server/authz/routeGuard.ts`          | Paluuisäntätarkistus (`isLoopbackHost`)     |
 
 ## Katso myös
 

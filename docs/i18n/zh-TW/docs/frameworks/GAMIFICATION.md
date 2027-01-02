@@ -767,21 +767,20 @@ X-Federation-Version: 1
 
 ---
 
-## MCP 工具 (8)
+## MCP工具 (8)
 
-與現有工具一同註冊於 `open-sse/mcp-server/` 中。受限於
-`gamification` 權限範圍。
+已在[gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts)註冊。註冊表聲明`read:gamification`用於讀取工具， `write:gamification`用於傳輸和邀請創建。 `?`標記可以省略的輸入。
 
-| 工具                       | 說明                              | 輸入結構                     |           |
-| -------------------------- | --------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | 取得指定範圍／期間的排行榜        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | 取得呼叫者的排名及鄰近排名        | `{ scope }`                  |
-| `gamification_profile`     | 取得 XP、等級、稱號與連續紀錄摘要 | `{}`                         |
-| `gamification_badges`      | 列出已獲得的徽章或所有徽章定義    | `{ earned?: boolean }`       |
-| `gamification_transfer`    | 將代幣傳送給另一位使用者          | `{ to, amount }`             |
-| `gamification_invite`      | 產生或列出邀請碼                  | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | 列出或連線至社群伺服器            | `{ action, token? }`         |
-| `gamification_anomalies`   | 檢視異常報告（管理員範圍）        | `{ limit?, since? }`         |
+| 工具                       | 描述                                    | 輸入模式                                                                                                                |
+| -------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | 取得一定範圍內的排行榜排名              | `scope?` （枚舉： `global`、 `weekly`、 `monthly`、 `tokens_shared`；預設`global`）、 `limit?` （數字，1–100；預設 50） |
+| `gamification_rank`        | 取得API金鑰在排行榜範圍內的排名         | `apiKeyId` （字串）、 `scope?` （枚舉： `global`、 `weekly`、 `monthly`、 `tokens_shared`；預設`global`）               |
+| `gamification_profile`     | 取得API金鑰的XP、等級、標題、條紋和徽章 | `apiKeyId` （字串）                                                                                                     |
+| `gamification_badges`      | 列出API金鑰的徽章定義或獲得的徽章       | `apiKeyId?` （字串）， `category?` （字串）                                                                             |
+| `gamification_transfer`    | 在API密鑰之間轉移代幣                   | `fromApiKeyId` （字串）、 `toApiKeyId` （字串）、 `amount` （正數）、 `reason?` （字串）                                |
+| `gamification_invite`      | 為伺服器連線建立邀請令牌                | `apiKeyId` （字串）、 `serverUrl?` （字串）、 `maxUses?` （正數；預設 1）                                               |
+| `gamification_servers`     | 列出已連線的社群伺服器                  | `{}`                                                                                                                    |
+| `gamification_anomalies`   | 取得標記的異常XP活動（僅限管理員）      | `{}`                                                                                                                    |
 
 ---
 

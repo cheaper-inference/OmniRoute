@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` и `--api-key` — варианты `omniroute`. Не объявляйте их снова в своей команде: прочитайте их из `cmd.optsWithGlobals()`, как указано выше.
+
 ## Контекстный API плагина
 
 Объект `ctx`, передаваемый в `register(program, ctx)`:

@@ -56,9 +56,9 @@
 
 ## Примусове виконання
 
-Про випадки образливої, переслідувальної або неприйнятної поведінки можна повідомити лідерам спільноти, відповідальним за дотримання правил, відкривши приватну консультацію з безпеки за адресою
+Про випадки образливої, переслідувальної або неприйнятної поведінки можна повідомити керівникам спільноти, відповідальним за дотримання правил, відкривши приватну консультацію з безпеки за адресою
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-або надіславши електронний лист супроводжувачу на diegosouza.pw@outlook.com. Інциденти, пов’язані з безпекою, дивіться [`SECURITY.md`](SECURITY.md). Усі скарги будуть розглянуті та розслідувані швидко та справедливо.
+або надіславши електронний лист супроводжуючому на <diegosouza.pw@outlook.com>. Інциденти, пов’язані з безпекою, дивіться [`SECURITY.md`](SECURITY.md). Усі скарги будуть розглянуті та розслідувані швидко та справедливо.
 
 Усі громадські лідери зобов’язані поважати конфіденційність і безпеку особи, яка повідомляє про будь-який інцидент.
 
@@ -108,17 +108,15 @@
 **Наслідок**: Постійна заборона на будь-яку публічну взаємодію в межах
 спільноти.
 
-## Attribution
+## Атрибуція
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Цей Кодекс поведінки адаптовано з [Contributor Covenant][homepage], версія 2.1, доступна за адресою
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Керівні принципи впливу на спільноту були створені на основі [схем забезпечення дотримання кодексу поведінки Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[домашня сторінка]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Щоб отримати відповіді на поширені запитання щодо цього кодексу поведінки, перегляньте FAQ за адресою
+<https://www.contributor-covenant.org/faq>. Переклади доступні за адресою
+<https://www.contributor-covenant.org/translations>.

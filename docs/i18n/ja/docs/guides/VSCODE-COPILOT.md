@@ -12,9 +12,9 @@
 | **インストール ( VSXを開く)** | [オープンVSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) —には互換性のある言語モデル プロバイダーとチャットAPIsが必要です |
 | **ソース/問題点**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                      |
 | **必要**                      | VSコード 1.104 + ( GitHubサインインまたはCopilotプランなしで使用するには 1.122 + )                                                      |
-| **現在のリリース**            | 両方のストアでOmniCopilot v1.5.5 (2026 年 12 月 13 日にリリース)                                                                        |
+| **現在のリリース**            | 両方のストアでOmniCopilot v1.5.6 (2026 年 12 月 29 日にリリース)                                                                        |
 
-スナップショットを保存する場所**2026-12-02 (13:25 UTC)** 、現在のリリース:** 54,469 マーケットプレイス インストール**そして**23,856 VSXダウンロードを開く**。これらはストアのさまざまな指標であり、ユーザー数を合計したものではありません。出典:[マーケットプレイス](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)および[オープンVSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) 。
+スナップショットを保存する場所**2026-12-02 (13:25 UTC)** 、現在のリリース:** 54,469 マーケットプレイス インストール**そして**23,856 VSXダウンロードを開く**。これらはストアのさまざまな指標であり、ユーザー数を合計したものではありません。出典:[マーケットプレイス](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)および[オープンVSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest)。
 
 Open VSX可用性自体は、そのレジストリを使用するすべてのエディタとの互換性を確立しません。エディターのチャットと言語モデルAPIサポートを確認してください。
 
@@ -24,10 +24,10 @@ Open VSX可用性自体は、そのレジストリを使用するすべてのエ
 
 ## 設定
 
-1. **OmniRouteを実行する**— `npm install -g omniroute && omniroute` ( `http://localhost:20128`のダッシュボード)。
-2. **拡張機能をインストールする**— search "OmniRoute" in the Extensions view.
+1. **OmniRouteを実行する**: `npm install -g --ignore-scripts --include=optional omniroute`でインストールしてから、 `omniroute` ( `http://localhost:20128`上のダッシュボード) を実行します。
+2. **拡張機能をインストールする**—拡張機能ビューで「OmniRoute」を検索します。
 3. **接続する**—デフォルトの`http://localhost:20128`を維持するか、サーバーのURLおよびAPIキーを設定します**OmniRoute: 接続の管理**。
-4. **モデルを選択してください**— Copilot Chat → model picker →**モデルを管理…** →**OmniRoute** 、次に希望するものにチェックを入れます。
+4. **モデルを選択してください**— Copilotチャット→モデルピッカー→**モデルを管理…** →**OmniRoute** 、次に希望するものにチェックを入れます。
 
 接続設定については、**アクティビティバーのOmniRouteアイコン**(または`OmniRoute: Manage Connection`を実行して)、次のように設定します。
 
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| インストール方法           | 埋め込みを有効にできますか?                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ソースから                 | 上記のように、ビルド コマンドで変数を設定します。                                                                                                  |
-| `npm install -g omniroute` | 公開されたパッケージは、代わりにソースから事前に構築されたバンドル—ビルドを出荷します。                                                            |
-| Docker画像                 | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub 上の事前構築済みイメージは埋め込みが有効になっていません |
+| インストール方法          | 埋め込みを有効にできますか?                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ソースから                | 上記のように、ビルド コマンドで変数を設定します。                                                                                                  |
+| npmグローバルインストール | 公開されたパッケージは、代わりにソースから事前に構築されたバンドル—ビルドを出荷します。                                                            |
+| Docker画像                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub 上の事前構築済みイメージは埋め込みが有効になっていません |
 
 埋め込みが有効なビルドがないと、ページはフレーム化を拒否します。拡張機能は応答ヘッダーからそれを検出し、外部ブラウザー—にフォールバックします。何も中断されず、一度そのように表示されます。 [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md)参照し、 [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273)を発行します。
 

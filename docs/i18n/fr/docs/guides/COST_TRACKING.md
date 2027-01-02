@@ -47,19 +47,20 @@ Comme ce chiffre est une estimation :
 Les coûts proviennent du tableau de tarification fusionné dans [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), dans cet ordre de priorité (** le plus élevé en premier** ) :
 
 1. **Remplacements par l'utilisateur** Prix — définis dans le tableau de bord ou via `PATCH /api/pricing` (l'espace de noms `pricing` ).
-2. **synchronisation models.dev** Tarifs — extraits de `https://models.dev/api.json` (l'espace de noms `models_dev_pricing` ).
-3. **synchronisation LiteLLM** prix — extraits du `model_prices_and_context_window.json` public de LiteLLM(l'espace de noms `pricing_synced` ).
-4. **Valeurs par défaut codées en dur** tarifs — expédiés en [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Catalogue des fournisseurs** — le prix qu'un fournisseur publie pour son propre modèle dans `/v1/models`, stocké avec la liste de modèles lors de son importation ou de sa synchronisation. Uniquement pour les fournisseurs dont l'entrée de registre définit `catalogPricing`, car les catalogues ne s'accordent pas sur l'unité. Aujourd'hui, c'est FreeTheAi. Lorsque les comptes voient des prix différents pour un modèle, le tarif le plus élevé de chaque type est utilisé.
+3. **synchronisation models.dev** Tarifs — extraits de `https://models.dev/api.json` (l'espace de noms `models_dev_pricing` ).
+4. **synchronisation LiteLLM** prix — extraits du `model_prices_and_context_window.json` public de LiteLLM(l'espace de noms `pricing_synced` ).
+5. **Valeurs par défaut codées en dur** tarifs — expédiés en [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Pour le même provider/model, les valeurs des couches de priorité supérieure écrasent les champs correspondants des couches inférieures ; des champs absents d'une couche supérieure peuvent néanmoins provenir d'une couche inférieure. L'ordre est fixe même lorsque les deux tâches de synchronisation indépendantes s'exécutent en même temps. `GET /api/pricing?includeSources=1` renvoie `pricing` et `sourceMap`, dont les étiquettes par modèle (`user`, `modelsDev`, `litellm`, `default`) identifient la couche la plus prioritaire contenant ce modèle.
+Pour le même provider/model, les valeurs des couches de priorité supérieure écrasent les champs correspondants des couches inférieures ; des champs absents d'une couche supérieure peuvent néanmoins provenir d'une couche inférieure. L'ordre est fixe même lorsque les deux tâches de synchronisation indépendantes s'exécutent en même temps. `GET /api/pricing?includeSources=1` renvoie `pricing` et `sourceMap`, dont les étiquettes par modèle (`user`, `catalog`, `modelsDev`, `litellm`, `default`) identifient la couche la plus prioritaire contenant ce modèle.
 
 **synchronisation LiteLLM** est opt-in, désactivé par défaut. Ses variables d'environnement (voir [`.env.example`](../../.env.example) ) sont :
 
-| Variable d'environnement | Défaut    | But                                                                                                          |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------ |
-| `PRICING_SYNC_ENABLED`   | `false`   | Activez la synchronisation des prix LiteLLM en arrière-plan.                                                 |
-| `PRICING_SYNC_INTERVAL`  | `86400`   | Intervalle de synchronisation en secondes (quotidiennement).                                                 |
-| `PRICING_SYNC_SOURCES`   | `litellm` | Sélection de source pour cette synchronisation uniquement ; actuellement, seul `litellm` est pris en charge. |
+| Variable d'environnement | Défaut    | But                                                                                                       |
+| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`   | `false`   | Activez la synchronisation des prix LiteLLM en arrière-plan.                                              |
+| `PRICING_SYNC_INTERVAL`  | `86400`   | Intervalle de synchronisation en secondes (quotidiennement).                                              |
+| `PRICING_SYNC_SOURCES`   | `litellm` | Sélection de source pour cette synchronisation uniquement ; `litellm` et `freetheai` sont pris en charge. |
 
 **synchronisation models.dev** est distinct de la synchronisation LiteLLM et est également désactivé par défaut. Activez-le dans Paramètres (synchronisation models.dev) ou utilisez ces variables :
 
@@ -92,7 +93,7 @@ Les noms de modèles sont d'abord normalisés (les préfixes du chemin du fourni
   | Variable d'environnement            | Défaut  | But                                                               |
   | ----------------------------------- | ------- | ----------------------------------------------------------------- |
   | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000` | Intervalle de rinçage en millisecondes.                           |
-  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | Nombre maximum d'entrées mises en mémoire tampon avant le vidage. |
+  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`  | Nombre maximal d'entrées mises en mémoire tampon avant le vidage. |
 
 Les coûts préfèrent les frais exacts déclarés par le fournisseur (`provider_cost_usd`), puis un instantané de la demande au prix du catalogue (`calculated_cost_usd`), puis une retarification symbolique à partir du catalogue actuel. Les coûts stockés ne sont pas facturés à nouveau via leur nombre de jetons. Les anciennes lignes réservées aux jetons changent toujours lorsque leur prix catalogue change.
 
@@ -111,7 +112,7 @@ Il s’agit d’une comptabilité prospective uniquement. Les anciens appels OCR
 ### Discours et images
 
 - Les tentatives réussies de génération d'images `/v1/audio/transcriptions`, `/v1/audio/speech` et partagent une comptabilité numérique. Les appels directs et combinés portent la clé API de l'appelant et la connexion sélectionnée ; un wrapper combo n’ajoute jamais de deuxième débit.
-- USD signalé par le fournisseur l'emporte sur une estimation de catalogue, y compris des frais explicites nuls. OpenRouterJSON de `usage.cost` est normalisé en `cost_usd`. Sinon, les jetons mesurés utilisent les prix des jetons, les secondes de transcription utilisent les prix à la seconde, la saisie vocale utilise le nombre de caractères Unicode et les images à prix forfaitaire utilisent le nombre réellement renvoyé, et non le `n` demandé.
+- USD signalé par le fournisseur l'emporte sur une estimation de catalogue, y compris des frais explicites nuls. OpenRouter JSON de `usage.cost` est normalisé en `cost_usd`. Sinon, les jetons mesurés utilisent les prix des jetons, les secondes de transcription utilisent les prix à la seconde, la saisie vocale utilise le nombre de caractères Unicode et les images à prix forfaitaire utilisent le nombre réellement renvoyé, et non le `n` demandé.
 - Le binaire OpenRouter TTS n'a pas de corps d'utilisation JSON. Une fois l'audio terminé ou l'appelant annulé, OmniRoute interroge sa génération ID sur le** même** origine OpenRouter configurée. Une requête EU ne revient jamais à l'origine globale. Il s'agit d'une recherche limitée en lecture seule ; la synthèse n’est pas retentée pour la comptabilité. Les enregistrements de facturation peuvent apparaître une fois l'audio terminé : les tentatives de recherche s'exécutent en arrière-plan pendant environ 52 secondes, y compris les délais du réseau.
 - Au cours de cette recherche, la réponse audio a `X-OmniRoute-Cost-Status: pending` et aucun en-tête de coût de réponse. Son montant final apparaît dans l'historique d'utilisation, les analyses et le grand livre après rapprochement. Si les métadonnées ne sont pas disponibles, un instantané de tarif configuré est utilisé ; sinon le coût reste inconnu.
 - Les secondes, les caractères et les images ont des champs d'unité de facturation distincts, jamais de faux comptes de jetons. La comptabilité ne conserve que l'utilisation numérique, pas le texte vocal, les transcriptions ou les octets d'image. Les exemptions existantes pour les images non tarifées restent inchangées : un tarif d'image véritablement manquant ne verrouille pas à nouveau une clé limitée, et la réponse omet l'en-tête de coût plutôt que de déclarer l'appel gratuit. Un échec de magasin de tarification conserve toujours des preuves d'utilisation pour l'application de la fermeture en cas d'échec.
@@ -120,49 +121,31 @@ Aucune charge historique speech/image n’est inventée ou comblée. La facturat
 
 ---
 
-## Tableau de bord : la page Coûts
+## Tableau de bord : la page Coûts
 
-La page **Coûts** se trouve à l’adresse `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Sa vue principale est l’onglet **Vue d’ensemble des coûts**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-qui charge toutes les données depuis `GET /api/usage/analytics`.
+Le** Frais** la page vit sur `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Sa vue principale est la** Aperçu des coûts** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), qui charge tout depuis `GET /api/usage/analytics`.
 
-Ce qu’elle affiche :
+Ce que cela montre :
 
-- **Tuiles de dépenses** — dépenses estimées pour _Aujourd’hui (1d)_, _7d_, _30d_ et la
-  période sélectionnée. Sélecteur de période : `7d`, `30d`, `90d`, `all`.
-- **Indicateurs principaux** — requêtes sur la période, fournisseurs actifs, modèles actifs,
-  coût moyen par requête.
-- **Explorateur de coûts** — un tableau triable/filtrable regroupé par **fournisseur**,
-  **modèle**, **clé API**, **compte** ou **niveau de service**, avec le coût, les requêtes,
-  les jetons, le coût moyen par requête et la part en % du total.
-- **Utilisation des jetons** — jetons totaux / d’entrée / de sortie et ratio entrée:sortie.
-- **Efficacité du routage** — nombre de replis, taux de repli et couverture du modèle demandé.
-- **Prévision mensuelle** — projette les dépenses de fin de mois à partir de la moyenne
-  quotidienne récente.
-- **Comparaison des périodes** — variation en % entre la première et la seconde moitié de la
-  période.
-- **Graphiques** — tendance quotidienne des coûts, part des fournisseurs (camembert),
-  principaux fournisseurs, principaux modèles, coût par clé API, coût par compte, profil
-  d’utilisation hebdomadaire et carte thermique de l’activité.
-- **Exportation** — téléchargement de la période actuelle au format **CSV** ou **JSON** (les
-  boutons apparaissent dès que les données de coût sont non nulles).
+- **Dépenser des tuiles** — dépenses estimées pour _Aujourd'hui (1j)_, _7d_, _30d_ et la fenêtre sélectionnée. Sélecteur de plage : `7d`, `30d`, `90d`, `all`.
+- **Statistiques principales** Demandes — dans la fenêtre, fournisseurs actifs, modèles actifs, coût moyen par demande.
+- **Explorateur de coûts** — une table sortable/filterable regroupée par** fournisseur** ,** modèle** ,** clé API** ,** compte** , ou** niveau de service** , avec le coût, les requêtes, les jetons, le cost/request moyen et la part du total %.
+- **Utilisation des jetons** — total / jetons d'entrée / sortie et rapport entrée: sortie.
+- **Efficacité du routage** Nombre de solutions de repli —, taux de repli et couverture du modèle demandé.
+- **Prévisions mensuelles** — les dépenses de ce mois jusqu'à présent, plus la moyenne quotidienne récente pour chaque jour restant dans le mois.
+- **Comparaison des périodes** — % de changement entre la première et la seconde moitié de la fenêtre.
+- **Graphiques** Tendance des coûts quotidiens —, part des fournisseurs (gâteau), principaux fournisseurs, meilleurs modèles, coût par clé API, coût par compte, modèle d'utilisation hebdomadaire et carte thermique des activités.
+- **Exporter** — télécharger la fenêtre actuelle en tant que**CSV** ou**JSON** (les boutons apparaissent dès qu'il y a des données à coût non nul).
 
-Lorsqu’il n’y a aucun trafic tarifé, les lignes affichent une étiquette « Hérité / Gratuit »
-au lieu de `$0`, conformément au modèle de suivi des économies.
+Lorsqu'il n'y a pas de trafic tarifé, les lignes s'affichent sous la forme d'une étiquette « Legacy / Free » au lieu de `$0`, reflétant le modèle de suivi des économies.
 
-### Sous-pages associées aux coûts
+### Sous-pages Coûts associés
 
-La section Coûts comprend également les pages suivantes (toutes sous
-`/dashboard/costs/`) :
+La zone Coûts héberge également (le tout sous `/dashboard/costs/`) :
 
-- **Tarification** (`/dashboard/costs/pricing`) — consulter et remplacer les tarifs par
-  modèle (affiche l’onglet Tarification partagé).
-- **Budget** (`/dashboard/costs/budget`) — définir des limites de dépenses par périmètre
-  (affiche l’onglet Budget partagé).
-- **Partage de quota** (`/dashboard/costs/quota-share`) — pools de quotas partagés et vues
-  du taux de consommation.
+- **Tarifs** (`/dashboard/costs/pricing`) — affiche et remplace les prix par modèle (affiche l'onglet Tarification partagé).
+- **Budget** (`/dashboard/costs/budget`) — définit les limites de dépenses par portée (rend l'onglet Budget partagé).
+- **Partage des quotas** (`/dashboard/costs/quota-share`) Pools à quota partagé — et vues du taux de combustion.
 
 ---
 
@@ -172,14 +155,16 @@ Tous ces éléments nécessitent une authentification de gestion (loopback/JWT, 
 
 ### Analyse de l'utilisation et des coûts
 
-| Méthode | Point de terminaison     | But                                                                                                                                                                     |
-| ------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/usage/analytics`   | Analyse cost/usage complète : résumé, tendance quotidienne, par requête provider/model/API key/account/tier. : `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`   | `/api/usage/utilization` | Utilisation des quotas par fournisseur au fil du temps. Requête : `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                          |
-| `GET`   | `/api/usage/history`     | Lignes de l'historique d'utilisation brute.                                                                                                                             |
-| `GET`   | `/api/usage/call-logs`   | Journaux d'appels par requête (modèle, jetons, coût, latence, statut).                                                                                                  |
-| `GET`   | `/api/usage/quota`       | Statut du quota du fournisseur.                                                                                                                                         |
-| `GET`   | `/api/usage/proxy-logs`  | Journaux de demandes de proxy.                                                                                                                                          |
+| Méthode | Point de terminaison     | But                                                                                                                                                                                    |
+| ------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/usage/analytics`   | Analyse cost/usage complète : résumé, tendance quotidienne, par provider/model/API key/account/tier. Requête : `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`   | `/api/usage/utilization` | Utilisation des quotas par fournisseur au fil du temps. Requête : `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                         |
+| `GET`   | `/api/usage/history`     | Lignes de l'historique d'utilisation brute.                                                                                                                                            |
+| `GET`   | `/api/usage/call-logs`   | Journaux d'appels par requête (modèle, jetons, coût, latence, statut).                                                                                                                 |
+| `GET`   | `/api/usage/quota`       | Statut du quota du fournisseur.                                                                                                                                                        |
+| `GET`   | `/api/usage/proxy-logs`  | Journaux de demandes de proxy.                                                                                                                                                         |
+
+`billingType` est `all` (par défaut), `api` ou `subscription`, et la page Analytics propose le même choix. `subscription` couvre les forfaits, les sessions Web, les connexions OAuth et ClinePass. `api` couvre tout le reste, y compris Cline et Kilo Code, qui dépensent des crédits prépayés même après votre connexion. Les jours archivés ne conservent aucune connexion, ils sont donc classés uniquement par fournisseur : le trafic provenant d'une clé API sur Codex compte comme `api` jusqu'à ce que sa journée soit archivée, et comme `subscription` après cela.
 
 ### Budgets
 
@@ -195,7 +180,7 @@ Tous ces éléments nécessitent une authentification de gestion (loopback/JWT, 
 
 | Méthode  | Point de terminaison    | But                                                                                                                                                                                          |
 | -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Tarification fusionnée à quatre niveaux (utilisateur, models.dev, LiteLLM, valeurs par défaut). `?includeSources=1` renvoie `pricing` + `sourceMap`.                                         |
+| `GET`    | `/api/pricing`          | Tarification fusionnée à cinq niveaux (utilisateur, catalogue de fournisseurs, models.dev, LiteLLM, valeurs par défaut). `?includeSources=1` renvoie `pricing` + `sourceMap`.                |
 | `PATCH`  | `/api/pricing`          | Remplacer le prix pour `{ provider: { model: { input, output, cached, … } } }`.                                                                                                              |
 | `DELETE` | `/api/pricing`          | Supprimer les remplacements de prix utilisateur (éventuellement limités à `?provider=&model=`) ; les taux synchronisés ou les valeurs par défaut intégrées restent comme solutions de repli. |
 | `GET`    | `/api/pricing/defaults` | Afficher les taux de repli per-1M par défaut.                                                                                                                                                |
@@ -226,30 +211,34 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` et `--until` prennent une date ou un horodatage UTC tel que `2026-06-13T12:00:00Z`. Une date seule dans `--until` inclut cette journée entière, dans UTC: `--until 2026-06-13` s'étend jusqu'à la fin du 13 juin. Le paramètre `endDate` de `/api/usage/analytics` et `/api/usage/requests-by-provider-date` fonctionne de la même manière.
+
 Colonnes : groupe, demandes, jetons in/out, coût (USD) et % du total. Une ligne de total général est imprimée à la fin (supprimée avec `--quiet` ou `--output json`).
+
+`--group-by combo` lit le journal des appels, il couvre donc uniquement les demandes qui ont suivi un combo et sont toujours dans la conservation du journal des appels.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-Exécutez `omniroute usage agy` sur la machine sur laquelle vous vous connectez à Antigravity CLI. Il transmet [le rapport de quota natif](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) de `agy usage`. `--json` et `--output json` renvoient tous deux la réponse JSON native. Le rapport appartient au compte connecté à ce CLI local. Pour les soldes créditeurs achetés, ouvrez le [panneau `/credits`](https://antigravity.google/docs/cli/commands/credits/) natif. L'utilisation du crédit est facultative. Activez [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) dans les paramètres Antigravity CLI pour qu'un compte personnel éligible puisse dépenser des crédits une fois le quota de votre forfait épuisé.
+Exécutez `omniroute usage agy` sur la machine sur laquelle vous vous connectez à Antigravity CLI. Il transmet [le rapport de quota natif](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) de `agy usage`. `--json` et `--output json` renvoient tous deux la réponse JSON native. Le rapport appartient au compte connecté à ce CLI local. Pour les soldes créditeurs achetés, ouvrez le [panneau `/credits`](https://antigravity.google/docs/cli/commands/credits/) natif. L'utilisation du crédit est facultative. Activez [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) dans les paramètres Antigravity CLI pour qu'un compte personnel éligible puisse dépenser des crédits une fois le quota de votre plan épuisé.
 
 ### `omniroute pricing`
 
@@ -259,9 +248,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` correspond à `--provider` par identifiant ou alias et `--model` par partie de l'identifiant du modèle. `pricing diff` imprime uniquement les prix que vous avez modifiés, à côté du prix en amont.
+>
 > `pricing defaults show` lit `GET /api/pricing/defaults`. Pour modifier les prix de modèles individuels, utilisez le** Tarifs** page de tableau de bord ou `PATCH /api/pricing`.
 
 ---
@@ -280,3 +271,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Pour savoir comment ces fonctionnalités s’intègrent au tableau de bord dans son ensemble, consultez le [Guide de l’utilisateur](./USER_GUIDE.md) et
 la [Galerie des fonctionnalités](./FEATURES.md).
+
+## Moins cher Inférence PAYG balance
+
+Les limites du fournisseur peuvent afficher les montants USD disponibles et réservés du compte Cheaper Inference.
+
+1. Ouvrez [les clés API d'inférence moins chères](https://api.cheaperinference.com/dashboard/keys) et modifiez la clé existante utilisée par OmniRoute.
+2. Activer** Lire les données du compte** (`account:read`) et enregistrez. Garder** Exécuter l'inférence** activé si cette clé sert également les requêtes de modèle.
+3. Dans OmniRoute, ouvrez** Quota du fournisseur Limites du fournisseur →** et rafraîchir** Inférence moins chère** . Si le fournisseur a émis une valeur de clé de remplacement, mettez à jour la connexion du fournisseur enregistrée avant d'actualiser.
+
+La carte utilise `available_usd` dépensable pour** Disponible** et affiche toutes les retenues en vol sous** Réservé** .

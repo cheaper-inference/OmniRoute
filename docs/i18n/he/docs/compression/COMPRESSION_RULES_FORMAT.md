@@ -9,15 +9,15 @@
 > **סכמה קנונית (מקור האמת):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (טיוטת JSON Schema ‏2020-12).
 > הדוגמאות שלהלן נועדו להמחשה — במקרה של ספק, אמתו את החבילה שלכם מול `_schema.json`.
 
-## חבילות כללים של Caveman
+## חבילות כללים של איש מערות
 
-חבילות הכללים של Caveman נמצאות תחת:
+חבילות כללים של איש המערות חיות תחת:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-כל חבילה מכילה החלפות שמוחלות על טקסט רגיל לאחר בידוד האזורים המוגנים.
+כל חבילה מכילה תחליפים החלים על פרוזה רגילה לאחר בידוד אזורים מוגנים.
 
 ```json
 {
@@ -42,24 +42,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### שדות Caveman
+### שדות איש המערות
 
-| שדה                      | חובה | תיאור                                                          |
+| שָׂדֶה                      | דָרוּשׁ | תֵאוּר                                                           |
 | ------------------------ | ---- | -------------------------------------------------------------- |
-| `language`               | כן   | מפתח שפה דמוי BCP-47, כגון `en`, `pt-BR`, `es`                 |
-| `category`               | כן   | שם קובץ/קטגוריה של החבילה, לדוגמה `filler` או `dedup`          |
-| `rules`                  | כן   | מערך של כללי החלפה באמצעות ביטויים רגולריים                    |
-| `rules[].name`           | כן   | שם יציב של הכלל                                                |
-| `rules[].pattern`        | כן   | מקור של ביטוי רגולרי ב-JavaScript                              |
-| `rules[].flags`          | לא   | דגלי ביטוי רגולרי של JavaScript; ברירת המחדל היא `gi`          |
-| `rules[].replacement`    | לא   | מחרוזת החלפה או ערך חלופי כאשר אין התאמה ב-`replacementMap`    |
-| `rules[].replacementMap` | לא   | החלפות ייעודיות להתאמה, שממופות לפי הטקסט המותאם לאחר נרמול    |
-| `rules[].context`        | לא   | `all`, `user`, `assistant` או `system`; ברירת המחדל היא `all`  |
-| `rules[].category`       | לא   | `filler`, `context`, `structural`, `dedup`, `terse` או `ultra` |
-| `rules[].minIntensity`   | לא   | `lite`, `full` או `ultra`; ברירת המחדל היא `lite`              |
-| `rules[].description`    | לא   | תקציר קריא לאדם של הכלל                                        |
+| `language`               | כֵּן   | BCP-47-like language key such as `en`, `pt-BR`, `es`           |
+| `category`               | כֵּן   | קטגוריית חבילה filename/category, למשל `filler` או `dedup`     |
+| `rules`                  | כֵּן   | מערך כללי החלפת ביטויים רגילים                                 |
+| `rules[].name`           | כֵּן   | שם כלל יציב                                                    |
+| `rules[].pattern`        | כֵּן   | מקור JavaScript regex                                          |
+| `rules[].flags`          | לֹא   | דגלי JavaScript regex; ברירת המחדל `gi`                        |
+| `rules[].replacement`    | לֹא   | מחרוזת החלפה או חזרה כאשר `replacementMap` מחטיא               |
+| `rules[].replacementMap` | לֹא   | החלפות ספציפיות להתאמה מקודדות על ידי טקסט מותאם מנורמל        |
+| `rules[].context`        | לֹא   | `all`, `user`, `assistant`, או `system`; ברירת המחדל `all`     |
+| `rules[].category`       | לֹא   | `filler`, `context`, `structural`, `dedup`, `terse` או `ultra` |
+| `rules[].minIntensity`   | לֹא   | `lite`, `full`, או `ultra`; ברירת המחדל `lite`                 |
+| `rules[].description`    | לֹא   | תקציר כללים קריא לאדם                                          |
 
-השתמשו ב-`flags` כאשר יש חשיבות להתאמה תלוית רישיות, לדוגמה להסרת תווית לפני טקסט באותיות קטנות מבלי להסיר את `the OpenAI API`. השתמשו ב-`replacementMap` כאשר ביטוי רגולרי אחד כולל כמה חלופות שזקוקות לפלטים שונים; כך חבילות כללי JSON נשארות מבוססות נתונים בלבד, תוך שימור ההתנהגות של פונקציות ההחלפה המובנות והעשירות יותר של TypeScript.
+השתמש ב- `flags` כאשר יש חשיבות להתאמה תלוית רישיות, למשל הסרת מאמר לפני פרוזה באותיות קטנות מבלי להסיר `the OpenAI API`. השתמש ב- `replacementMap` כאשר ל-Regex אחד יש חלופות מרובות שצריכות פלטים שונים; זה שומר על חבילות כללים JSON לנתונים בלבד תוך שמירה על ההתנהגות של פונקציות החלפת TypeScript המובנות העשירות יותר.
+
+המנוע מדלג על התאמה שמגיעה מיד לאחר שלילה כגון `not`, `não` או `nicht`. ללא ההתאמה, השלילה תחול על המילה הבאה, ו"לא שמח להתמזג" יהפוך ל"לא מיזוג". כללים עם הקטגוריה `terse` או `ultra` פטורים, וכך גם כללים שה- `replacement` שלהם מכיל `$`.
 
 ## חבילות מסנני RTK
 

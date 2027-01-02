@@ -68,7 +68,11 @@ Per impostazione predefinita l'esportazione trasporta solo i campi di riepilogo 
 | `pipeline_error`                 | Dettagli dell'errore a livello di pipeline per una chiamata non riuscita                      |
 | `bodies_truncated`               | Vero quando qualsiasi campo sopra raggiunge `maxBodyBytes`                                    |
 
-Questo è un contenuto immediato, così è** disattivato per impostazione predefinita** e deliberatamente una scelta per destinazione. Ciò che viene spedito è ciò che mostra la dashboard, perché export e `getCallLogById` condividono la risoluzione dei dettagli: i payload sono già privati delle informazioni personali e oscurati segretamente quando vengono scritti, e una chiamata effettuata con una chiave `noLog` API non memorizza alcun payload, quindi non c'è nulla da esportare.
+Questo è un contenuto immediato, così è** disattivato per impostazione predefinita** e deliberatamente una scelta per destinazione. Ciò che viene spedito è ciò che mostra il dashboard, perché Export e `getCallLogById` condividono la risoluzione dei dettagli. La redazione avviene quando una chiamata viene registrata, non quando viene esportata:
+
+- **Credenziali:** campi come `api_key`, `authorization` e `password` vengono memorizzati come `[REDACTED]`. Una chiave incollata in un prompt è testo, non un campo, quindi viene memorizzata come digitata.
+- **Dati personali:** memorizzato come ricevuto per impostazione predefinita. Con `PII_RESPONSE_SANITIZATION` attivo, in `redact` (la modalità predefinita) o `block`, i tipi selezionati in** Dashboard → Impostazioni → Sicurezza → PII Mascheramento** sono mascherati in richieste e risposte. `PII_REDACTION_ENABLED` da solo non è sufficiente: maschera la richiesta inviata al provider, mentre la richiesta così come l'ha inviata il client e le risposte vengono archiviate come ricevute. L'attivazione di un flag non modifica le chiamate già registrate.
+- **Chiavi senza registrazione:** una chiamata effettuata con una chiave `noLog` API non memorizza alcun carico utile, quindi non c'è nulla da esportare.
 
 I payload vengono letti per riga dall'artefatto del file system, quindi l'idratazione viene eseguita solo per le destinazioni che la richiedono. Un artefatto mancante o danneggiato esporta il proprio riepilogo con payload nulli anziché fallire il batch e incagliare il cursore.
 

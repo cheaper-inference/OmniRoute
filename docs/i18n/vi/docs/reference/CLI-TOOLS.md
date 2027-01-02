@@ -8,7 +8,7 @@ OmniRoute tích hợp với ba loại công cụ CLI trải rộng trên ba tran
 
 | Trang   | Tuyến đường             | Ý tưởng                                                                             | Đếm            |
 | ------- | ----------------------- | ----------------------------------------------------------------------------------- | -------------- |
-| **CLI** | `/dashboard/cli-code`   | Các công cụ mã hóa bạn trỏ vào OmniRoute (Nhà cung cấp client → CLI → OmniRoute → ) | 26             |
+| **CLI** | `/dashboard/cli-code`   | Các công cụ mã hóa bạn trỏ vào OmniRoute (Nhà cung cấp client → CLI → OmniRoute → ) | 25             |
 | **CLI** | `/dashboard/cli-agents` | Các tác nhân tự trị bạn trỏ vào OmniRoute (cùng luồng, phạm vi rộng hơn)            | 11             |
 | **ACP** | `/dashboard/acp-agents` | CLIs mà OmniRoute sinh ra dưới dạng phụ trợ thông qua stdio/ACP (dòng ngược)        | xem sổ đăng ký |
 
@@ -105,42 +105,45 @@ một bề mặt mà không được thêm vào các bề mặt khác sẽ khi�
 
 ---
 
-## 1. Danh mục CLI Code (28 công cụ)
+## 1. Danh mục mã CLI (30 công cụ)
 
 Tất cả các công cụ xuất hiện trong `/dashboard/cli-code`. Những người có `baseUrlSupport: none` được nối dây thông qua MITM hoặc hướng dẫn thủ công thay vì cơ sở tùy chỉnh URL:
 
-| nhận dạng        | tên                     | người bán            | baseUrlSupport | configType               | acpSpawnable |
-| ---------------- | ----------------------- | -------------------- | -------------- | ------------------------ | ------------ |
-| Claude           | Claude                  | Anthropic            | đầy            | env                      | ĐÚNG VẬY     |
-| mật mã           | OpenAI Codex CLI        | OpenAI               | đầy            | phong tục                | ĐÚNG VẬY     |
-| mã zcode         | ZCode (Gói mã hóa GLM ) | Z.ai                 | không có       | phong tục                | SAI          |
-| theo dõi         | Cline                   | OSS (cựu Claude Dev) | đầy            | phong tục                | ĐÚNG VẬY     |
-| kg               | Mã Kilo                 | Kilo-Org             | đầy            | phong tục                | SAI          |
-| roo              | Mã Roo                  | Roo (OSS)            | đầy            | hướng dẫn                | SAI          |
-| Tiếp tục         | Tiếp tục                | tiếp tục.dev         | đầy            | hướng dẫn                | SAI          |
-| người giúp việc  | Người trợ giúp          | OSS (P. Gauthier)    | đầy            | hướng dẫn                | ĐÚNG VẬY     |
-| rèn              | ForgeCode               | Antinomy HQ          | đầy            | phong tục                | ĐÚNG VẬY     |
-| mã jcode         | mã jcode                | 1jehuang (OSS)       | đầy            | phong tục                | SAI          |
-| deepseek-tui     | DeepSeek TUI            | Cung thợ săn (OSS)   | đầy            | phong tục                | SAI          |
-| cá voi mã        | CodeWhale               | Hmbown (OSS)         | đầy            | phong tục                | SAI          |
-| mã mở            | OpenCode                | Bất thường (cựu SST) | đầy            | hướng dẫn                | ĐÚNG VẬY     |
-| droid            | Nhà máy Droid           | nhà máy AI           | một phần       | hướng dẫn                | SAI          |
-| phi công phụ     | GitHub Copilot CLI      | GitHub/MS            | đầy            | phong tục                | SAI          |
-| con trỏ-cli      | Cursor CLI              | mọi nơi              | một phần       | hướng dẫn                | ĐÚNG VẬY     |
-| có mùi           | mùi                     | leonardcser (OSS)    | đầy            | phong tục                | SAI          |
-| số pi            | Pi (tác nhân mã hóa pi) | M. Zechner (OSS)     | đầy            | phong tục                | SAI          |
-| xây dựng Grok    | xây dựng Grok           | xAI                  | đầy            | phong tục                | SAI          |
-| người mình thích | Người mình thích        | OSS (Bùa chú)        | đầy            | phong tục                | SAI          |
-| qwen             | Qwen                    | Alibaba              | đầy            | hướng dẫn                | ĐÚNG VẬY     |
-| cởi mở           | OpenClaude              | Gitlawb (OSS)        | đầy            | hướng dẫn                | SAI          |
-| zed              | Zed                     | công nghiệp Zed      | đầy            | hướng dẫn                | SAI          |
-| con trỏ          | Cursor                  | mọi nơi              | không có       | hướng dẫn                | SAI          |
-| phản trọng lực   | Antigravity             | Google               | không có       | mitm                     | SAI          |
-| Hermes           | Hermes                  | Nghiên cứu Nous      | không có       | hướng dẫn                | SAI          |
-| kiro             | Kiro AI                 | Amazon               | không có       | mitm                     | SAI          |
-| phong tục        | CLI tùy chỉnh           | —                    | đầy            | người xây dựng tùy chỉnh | SAI          |
+| nhận dạng         | tên                     | người bán            | baseUrlSupport | configType               | acpSpawnable |
+| ----------------- | ----------------------- | -------------------- | -------------- | ------------------------ | ------------ |
+| Claude            | Claude Code             | Anthropic            | đầy            | env                      | ĐÚNG VẬY     |
+| mật mã            | OpenAI Codex CLI        | OpenAI               | đầy            | phong tục                | ĐÚNG VẬY     |
+| mã zcode          | ZCode (Gói mã hóa GLM ) | Z.ai                 | không có       | phong tục                | SAI          |
+| theo dõi          | Cline                   | OSS (cựu Claude Dev) | đầy            | phong tục                | ĐÚNG VẬY     |
+| kg                | Mã Kilo                 | Kilo-Org             | đầy            | phong tục                | SAI          |
+| roo               | Mã Roo                  | Roo (OSS)            | đầy            | hướng dẫn                | SAI          |
+| Tiếp tục          | Tiếp tục                | tiếp tục.dev         | đầy            | hướng dẫn                | SAI          |
+| người giúp việc   | Người trợ giúp          | OSS (P. Gauthier)    | đầy            | hướng dẫn                | ĐÚNG VẬY     |
+| rèn               | ForgeCode               | Antinomy HQ          | đầy            | phong tục                | ĐÚNG VẬY     |
+| mã jcode          | mã jcode                | 1jehuang (OSS)       | đầy            | phong tục                | SAI          |
+| deepseek-tui      | DeepSeek TUI            | Cung thợ săn (OSS)   | đầy            | phong tục                | SAI          |
+| cá voi mã         | CodeWhale               | Hmbown (OSS)         | đầy            | phong tục                | SAI          |
+| mã mở             | OpenCode                | Bất thường (cựu SST) | đầy            | hướng dẫn                | ĐÚNG VẬY     |
+| droid             | Factory Droid           | nhà máy AI           | một phần       | hướng dẫn                | SAI          |
+| phi công phụ      | GitHub Copilot CLI      | GitHub/MS            | đầy            | phong tục                | SAI          |
+| con trỏ-cli       | Cursor CLI              | mọi nơi              | một phần       | hướng dẫn                | ĐÚNG VẬY     |
+| có mùi            | mùi                     | leonardcser (OSS)    | đầy            | phong tục                | SAI          |
+| số pi             | Pi (tác nhân mã hóa pi) | M. Zechner (OSS)     | đầy            | phong tục                | SAI          |
+| xây dựng Grok     | xây dựng Grok           | xAI                  | đầy            | phong tục                | SAI          |
+| người mình thích  | Crush                   | OSS (Bùa chú)        | đầy            | phong tục                | SAI          |
+| qwen              | Qwen                    | Alibaba              | đầy            | hướng dẫn                | ĐÚNG VẬY     |
+| cởi mở            | OpenClaude              | Gitlawb (OSS)        | đầy            | hướng dẫn                | SAI          |
+| mã nguyên tử      | AtomCode                | AtomGit (OSS)        | đầy            | hướng dẫn                | SAI          |
+| rung cảm sai trái | Mistral Vibe CLI        | Mistral AI           | đầy            | phong tục                | ĐÚNG VẬY     |
+| zed               | Zed                     | công nghiệp Zed      | đầy            | hướng dẫn                | SAI          |
+| con trỏ           | Cursor                  | mọi nơi              | không có       | hướng dẫn                | SAI          |
+| phản trọng lực    | Antigravity             | Google               | không có       | mitm                     | SAI          |
+| Hermes            | Hermes                  | Nghiên cứu Nous      | không có       | hướng dẫn                | SAI          |
+| kiro              | Kiro AI                 | Amazon               | không có       | mitm                     | SAI          |
+| phong tục         | CLI tùy chỉnh           | —                    | đầy            | người xây dựng tùy chỉnh | SAI          |
 
 Các công cụ có `baseUrlSupport: "partial"` hiển thị huy hiệu "⚠ Base URL parcial" trong thẻ bảng điều khiển.
+
 ---
 
 ## 2. Danh mục đại lý CLI (11 công cụ)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` là API đầu tiên và do đó hoạt động dựa trên bối cảnh cục bộ hoặc từ xa đang hoạt động. Đầu vào thông tin xác thực nên sử dụng `--credential-stdin` hoặc `--credential-env`; báo cáo `--dry-run --json` chỉ xử lý lại presence/shape. `providers available` đọc danh mục OmniRoute ; `providers list/test/test-all/validate` giữ lại hành vi SQLite cục bộ của chúng và không yêu cầu máy chủ phải chạy.
+`providers add/import/auth/edit/remove` là API đầu tiên và do đó hoạt động dựa trên bối cảnh cục bộ hoặc từ xa đang hoạt động. Đầu vào thông tin xác thực nên sử dụng `--credential-stdin` hoặc `--credential-env`; báo cáo `--dry-run --json` chỉ xử lý lại presence/shape. `providers available` đọc danh mục OmniRoute ; `providers list/test/test-all/validate` đọc cơ sở dữ liệu của máy này và không yêu cầu máy chủ đang chạy. Đối với máy chủ từ xa, hãy xem [Các lệnh lưu trên máy của bạn](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Đối với nút tùy chỉnh tương thích với OpenAI hoặc tương thích với Anthropic, hãy đính kèm thông tin xác thực vào nút ID được `omniroute nodes add` trả về bằng cách sử dụng `omniroute keys add "$NODE_ID" --stdin`. Điều này yêu cầu một máy chủ đang chạy và xác thực quản lý cho bối cảnh hoạt động. CLI sử dụng `POST /api/providers`, xác thực nút và sao chép cài đặt điểm cuối của nó vào kết nối. Nút bị thiếu, lỗi ủy quyền hoặc máy chủ không khả dụng sẽ trả về lỗi mà không tạo thông tin xác thực dự phòng cục bộ.
 
@@ -748,11 +751,11 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` là** chỉ địa phương** (đọc SQLite trực tiếp, không có tuyến HTTP ) và prints/writes có chủ ý** bản rõ** `apiKey`/`accessToken`/`refreshToken`/`idToken` coi trọng — là tính năng chứ không phải lỗi. Không có gì được đọc từ cơ sở dữ liệu và không có gì được giải mã mà không có `--force`. Biểu ngữ cảnh báo stderr luôn được in trước khi bất kỳ bản rõ nào được phát ra. Yêu cầu phải thiết lập `STORAGE_ENCRYPTION_KEY`. Trường không giải mã được (khóa cũ, văn bản mã hóa bị hỏng) được báo cáo là `<field>DecryptFailed: true` thay vì hủy bỏ toàn bộ quá trình xuất hoặc rò rỉ lỗi cơ bản.
+`auth export` là** chỉ địa phương** (đọc SQLite trực tiếp, không có tuyến HTTP ) và prints/writes có chủ ý** bản rõ** `apiKey`/`accessToken`/`refreshToken`/`idToken` coi trọng — là tính năng chứ không phải lỗi. Không có gì được đọc từ cơ sở dữ liệu và không có gì được giải mã nếu không có `--force`. Biểu ngữ cảnh báo stderr luôn được in trước khi bất kỳ bản rõ nào được phát ra. Yêu cầu phải thiết lập `STORAGE_ENCRYPTION_KEY`. Trường không giải mã được (khóa cũ, văn bản mã hóa bị hỏng) được báo cáo là `<field>DecryptFailed: true` thay vì hủy bỏ toàn bộ quá trình xuất hoặc rò rỉ lỗi cơ bản.
 
 ### Các lệnh phụ khác
 
-Chúng giả sử một máy chủ OmniRoute đang chạy, trừ khi có ghi chú khác:
+Chúng giả định một máy chủ OmniRoute đang chạy, trừ khi có ghi chú khác:
 
 ```bash
 omniroute status                       # Comprehensive runtime status

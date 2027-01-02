@@ -12,36 +12,36 @@ OmniRoute panosunun her bölümünü görsel olarak açıklayan kılavuz.
 
 ## ✨ v3.8.0 Öne Çıkanlar
 
-v3.7.x → v3.8.0 döngüsü; sıfır yapılandırmalı otomatik yönlendirme, yeni sağlayıcılar, OAuth akışları, daha kapsamlı dayanıklılık ve çok daha zengin bir CLI deneyimi ekledi. Başlıca özellikler aşağıdadır — tüm ayrıntılar belgenin devamında ve bağlantılı teknik özelliklerde yer almaktadır.
+V3.7.x → v3.8.0 döngüsü, sıfır yapılandırmalı otomatik yönlendirme, yeni sağlayıcılar, OAuth akışları, daha derin esneklik ve çok daha zengin bir CLI deneyimi ekledi. Başlık özellikleri aşağıdaki — tüm ayrıntıları belgede ve bağlantılı özelliklerde bulabilirsiniz.
 
-- 🤖 **Otomatik Kombinasyon / Sıfır yapılandırmalı otomatik yönlendirme** — `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos` ön eklerini kullanın. 16 faktörlü bir puanlama motoru ve özenle hazırlanmış 6 **mod paketi** (hızlı teslimat, maliyet tasarrufu, kalite öncelikli, çevrimdışı kullanım odaklı, güvenilirlik öncelikli, kaos modu) tarafından desteklenir
-- 🆕 **Command Code sağlayıcısı** (#2199) — model kataloğu ve kota takibiyle birinci sınıf kayıt desteği
-- 🆕 **Z.AI sağlayıcısı** — kota etiketlerine sahip yeni ücretsiz katman sağlayıcısı
-- 🎬 **KIE medya genişletmesi** — video oluşturma modellerini de içeren genişletilmiş katalog
-- 🔐 **Devin kimlik doğrulaması** — Desktop mevcut bir Devin API anahtarını içe aktarır; CLI ise yerel `devin auth login` kimlik bilgilerini kullanır
-- 🆓 **8 yeni ücretsiz sağlayıcı** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifest duyarlı W1–W4 katman yönlendirmesi** — sağlayıcı manifestleri ağırlıklı katman seçimini yönlendirir
-- 🎨 **Cursor için tam OpenAI uyumluluğu** — araç çağrıları, akış ve uçtan uca oturum yönetimi
-- 📊 **Cursor Pro planı kullanımı** — kota ve döngü verileri sağlayıcı limitleri panosunda gösterilir
-- ⚡ **Hizmet katmanı dökümü / Codex hızlı katman analitiği** — katman bazında tüketim görünürlüğü
-- 📌 **Oturum bazında kalıcı yönlendirme** — Codex oturumları, turlar arasında aynı hesaba sabitlenir
-- 🔊 **Inworld TTS geliştirmeleri** — ses katalogları, akış ve gecikme iyileştirmeleri
-- 🔑 **Kiro başsız kimlik doğrulaması** — tarayıcı gerekmeden yerel `kiro-cli` SQLite deposu üzerinden oturum açma
-- 📉 **DeepSeek kota ve limit izleme** — günlük/aylık kullanım pano üzerinden sunulur
-- 🔄 **Sıfırlama duyarlı yönlendirme stratejisi** — kombinasyonlar artık kota penceresi en kısa sürede sıfırlanacak hesapları tercih eder
-- ⏱️ **`fallbackDelayMs`** ve **dinamik araç limiti algılama** — daha hassas geri dönüş zamanlaması + sağlayıcı bazında araç sayısı limitleri
-- 🔧 **Arka plan modu indirgemesi (Responses API)** — üst sağlayıcı arka plan yoklamasını desteklemediğinde yapılandırılmış bir uyarıyla eşzamanlı moda geri döner
-- 🚦 **Sağlayıcı bazında 429 sınıflandırması** + `useUpstream429BreakerHints` geçişi — üst sağlayıcının hız limiti ipuçlarını kullanan daha hassas devre kesici davranışı
-- 🩺 **Model bekleme süreleri panosu** — model bazındaki kilitlenmeleri izleyin ve kullanıcı arayüzünden manuel olarak yeniden etkinleştirin
-- 🔒 **MITM dinamik Linux sertifika algılama** — Debian/Ubuntu, Fedora/RHEL, Arch ve diğer dağıtımlarda çalışır
-- 💻 **CLI geliştirme paketi** — `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup` dâhil 20'den fazla komut
-- 🔍 **Qdrant gömme modeli keşfi** — otomatik vektör deposu model yoklaması
-- 🔑 **`manage` kapsamına sahip API Anahtarları / Bearer anahtarları** — yönetici işlemlerini API üzerinden programatik olarak gerçekleştirin
-- 🏥 **Kombinasyon hedefi sağlık analitiği** + **yapılandırılmış kombinasyon oluşturucu** — hedef bazında sağlık durumu ve `(provider, model, connection)` adımlarını birleştirmek için kullanıcı arayüzü oluşturucusu
-- 🤝 **GitLab Duo OAuth sağlayıcısı** — GitLab kimlik bilgileriyle oturum açma
-- 🧠 **Akıl Yürütme Yeniden Oynatma Önbelleği** — akıl yürütme izlerinin hibrit bellek içi + SQLite kalıcılığı
+- 🤖** Otomatik Kombo / Sıfır yapılandırmalı otomatik yönlendirme** —, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos` öneklerini kullanır. 16 faktörlü bir puanlama motoruyla desteklenir ve 6 küratörlü** mod paketleri** (hızlı gönderim, maliyet tasarrufu, önce kalite, çevrimdışı dostu, önce güvenilirlik, kaos modu)
+- 🆕** Komut Kodu sağlayıcısı** (#2199) model kataloğu ve kota takibi ile — birinci sınıf kayıt
+- 🆕**AI sağlayıcısı** — kota etiketli yeni ücretsiz katmanlı sağlayıcı
+- 🎬**KIE medya genişletmesi** Video oluşturma modellerini içeren — genişletilmiş kataloğu
+- 🔐**Devin kimlik doğrulaması** — Desktop mevcut bir Devin API anahtarını içe aktarır; CLI yerel `devin auth login` kimlik bilgilerini kullanır
+- 🆓** 8 yeni ücretsiz sağlayıcı** — LLM7, Lepton, UncloseAI, BazaarLink, Tamamlamalar, Enally, FreeTheAi, Komut Kodu
+- 🎯** Bildirime duyarlı katman yönlendirme W1–W4** — sağlayıcısı, ağırlıklı katman seçimini teşvik ediyor
+- 🎨**Cursor tam OpenAI paritesi** — aracı çağrıları, akış, uçtan uca oturum yönetimi
+- 📊**Cursor Pro planı kullanımı** — kota ve döngü verileri sağlayıcı sınırları kontrol panelinde ortaya çıktı
+- ⚡** Hizmet katmanı dökümü / Codex hızlı katman analitiği** — katman başına tüketim görünürlüğü
+- 📌** Oturum başına yapışkan yönlendirme** — Codex oturumları turlar arasında aynı hesaba sabitlenir
+- 🔊** Dünya içi TTS geliştirmeleri** — ses katalogları, akış ve gecikme iyileştirmeleri
+- 🔑**Kiro başsız kimlik doğrulama** Yerel `kiro-cli` SQLite mağazası aracılığıyla — girişi yapın, tarayıcıya gerek yok
+- 📉**DeepSeek kotası ve limit izleme** — daily/monthly kullanımı kontrol paneli aracılığıyla açığa çıkıyor
+- 🔄** Sıfırlamaya duyarlı yönlendirme stratejisi** — kombinasyonları artık kota penceresi en kısa sürede sıfırlanan hesapları tercih ediyor
+- ⏱️**`fallbackDelayMs`** Ve** dinamik takım sınırı tespiti** — daha hassas geri dönüş zamanlaması + sağlayıcı başına araç sayısı sınırları
+- 🔧** Arka plan modu bozulması (Responses API)** — `background: true` bırakır ve istek Sohbet Tamamlamaları'ndan geçtiğinde eşzamanlı olarak yanıt verir ve bir uyarı kaydeder
+- 🚦** Sağlayıcı başına 429 sınıflandırması** + `useUpstream429BreakerHints` yukarı akış hız sınırı ipuçlarını kullanarak — daha hassas kırıcı davranışını değiştirir
+- 🩺** Model bekleme süreleri kontrol paneli** — model başına kilitlemeleri gözlemleyin ve UI manuel olarak yeniden etkinleştirin
+- 🔒**MITM dinamik Linux sertifika tespiti** —, Debian/Ubuntu, Fedora/RHEL, Arch ve diğer dağıtımlarda çalışır
+- 💻**CLI geliştirme paketi** — 20 + komutu, `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup` dahil
+- 🔍**Qdrant gömme modeli keşfi** — otomatik vektör-mağaza modeli probu
+- 🔑**API Anahtarları / `manage` kapsamına sahip taşıyıcı anahtarlar** — API aracılığıyla programlı olarak yönetici işlemlerini gerçekleştirir
+- 🏥** Birleşik hedef sağlık analitiği** +** yapılandırılmış kombo oluşturucu** `(provider, model, connection)` adımlarını birleştirmek için hedef başına — sağlık ve UI oluşturucu
+- 🤝**GitLab Duo OAuth sağlayıcısı** GitLab kimlik bilgileriyle — girişi
+- 🧠** Muhakeme Tekrar Oynatma Önbelleği** — hibrit bellek içi + SQLite muhakeme izlerinin kalıcılığı
 
-📚 **İlgili belgeler:** [Beceri Çerçevesi](../frameworks/SKILLS.md) · [Bellek Sistemi](../frameworks/MEMORY.md) · [Bulut Aracıları](../frameworks/CLOUD_AGENT.md) · [Webhook'lar](../frameworks/WEBHOOKS.md) · [Akıl Yürütme Yeniden Oynatma Önbelleği](../routing/REASONING_REPLAY.md)
+📚** İlgili dokümanlar:** [Beceri Çerçevesi](../frameworks/SKILLS.md) · [Bellek Sistemi](../frameworks/MEMORY.md) · [Bulut Aracıları](../frameworks/CLOUD_AGENT.md) · [Web Kancaları](../frameworks/WEBHOOKS.md) · [Muhakeme Tekrar Oynatma Önbelleği](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ API çevirilerinde hata ayıklamak için dört mod: **Deneme Alanı** (biçim d�
 
 ---
 
-## 🎮 Model Deneme Alanı _(v2.0.9+)_
+## 🎮 Model Oyun Alanı _(v2.0.9 +)_
 
-Herhangi bir modeli doğrudan kontrol panelinden test edin. Sağlayıcıyı, modeli ve uç noktayı seçin; Monaco Editor ile istemler yazın, yanıtları gerçek zamanlı olarak akış halinde alın, akışı devam ederken iptal edin ve zamanlama metriklerini görüntüleyin.
+Herhangi bir modeli doğrudan kontrol panelinden test edin. Sağlayıcıyı, modeli ve uç noktayı seçin, Monaco Düzenleyici ile istemler yazın, yanıtları gerçek zamanlı olarak yayınlayın, akışın ortasında iptal edin ve zamanlama ölçümlerini görüntüleyin.
+
+### Yerel bir dosyayı önizleyin
+
+Açık** Oyun alanı → Önizleme dosyası** görüntüleyiciyi içeren bir kontrol paneli sürümünde. Tarayıcı yalnızca seçtiğiniz dosyayı okur. Önizleme onu asla bir sağlayıcıya göndermez veya bir isteğe eklemez. Ekstra hizmete veya yerel rehber erişimine gerek yoktur.
+
+- Bir ZIP klasörü açın ve incelemek için bir üye seçin. Görüntüleyici, arşiv başına en fazla 8 MiB, 256 giriş, üye başına 2 MiB, bildirilen toplam 16 MiB genişletme ve maksimum 100 kat sıkıştırma oranını kabul eder. İç içe geçmiş bir arşiv açılabilir. Şifrelenmiş, bölünmüş, ZIP64, bozuk veya güvenli olmayan arşivler desteklenmez.
+- Arasında geçiş yap** Masa** Ve** Kaynak** CSV ve TSV dosyaları için. Her iki görünüm de salt okunurdur. Metin dosyalarında UTF-16 için bayt sırası işaretiyle birlikte UTF-8 veya UTF-16 kullanılmalıdır.
+- Markdown için şunu kullanın:** Düzenlemek** , Daha sonra** Bir kopyasını kaydet** . Kopya orijinal kodlamayı, bayt sırası işaretini ve mevcut satır sonlarını korur. Yeni satırlar dosyada biten ilk satırı kullanır. Önizleme, siz bir hedef seçmeden önce kopyayı kontrol eder. Sınır 262.144 UTF-16 kod birimidir ve CRLF iki olarak sayılır. Tarayıcı bir indirme işlemi başlatırsa taslağı atmadan önce indirilen kopyayı kontrol edin. İptal edilen veya başarısız olan bir kaydetme, orijinali ve düzenlemenizi olduğu gibi bırakır. Yalnızca Markdown görüntüleme tercihi devam eder. Bu tercihi sıfırlamak için sitenin yerel depolama anahtarı `omniroute.playground.markdown-view` temizleyin.
+- PDF ve HTML aranabilir, seçilebilir metni gösterir. İzleyici aktif içeriği ve gömülü medyayı atlar. PDF önizlemeleri 80 sayfa ve 500.000 karakterle sınırlıdır. Yalnızca görüntü içeren taramalar harici bir görüntüleyiciye ihtiyaç duyar. Dosyayı serbest bırakmak için önizlemeyi kapatın.
+
+### Web görseli referanslarını görüntüle
+
+İçinde** Oyun alanı → API** , seçme** Yanıtlar** , modeliniz ve yetkili bağlantı. Görsel aramayı yalnızca seçilen rota desteklediğinde kullanın. Düzenleyici aramayı otomatik olarak etkinleştirmez. Sağlayıcı aramalar için ücret alabilir. Desteklenen bir istek için mevcut modelinizi ve girişinizi koruyun ve [belgelenen bu alanları](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) kullanın.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Resim bağlantıları, mevcut altyazılar ve kaynak sayfalar ham yanıtın üzerinde görünür. Bir bağlantının açılması o siteyle bağlantı kurar. Salt metinden oluşan bir rota hiçbir görüntü döndürmeyebilir. Bunları istemeyi durdurmak için resim seçeneklerini ve sonuçları kaldırın. Açıkça istenen `original` ayrıntılarına sahip görüntü girişleri için, sağlayıcı aynı girişi tanımlayıp bir değişiklik bildirdiğinde kontrol paneli farklı bir ayrıntı bildirir. Bu kanıt olmadan gerçek ayrıntı bilinmiyor. Her iki özellik de belirli bir aboneliğin neyi desteklediğini belirlemez.
 
 ---
 

@@ -9,15 +9,15 @@
 > **规范架构（唯一事实来源）：** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json)（JSON Schema 草案 2020-12）。
 > 以下示例仅供说明——如有疑问，请使用 `_schema.json` 验证你的规则包。
 
-## Caveman 规则包
+## 穴居人规则包
 
-Caveman 规则包位于：
+穴居人规则包位于：
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-每个规则包都包含在受保护区域被隔离后应用于普通文本的替换规则。
+每个包都包含在隔离受保护区域后适用于正常散文的替换内容。
 
 ```json
 {
@@ -36,30 +36,32 @@ open-sse/services/compression/rules/<language>/<pack>.json
       "context": "all",
       "category": "context",
       "minIntensity": "lite",
-      "description": "将冗长的问题转换为直接请求。"
+      "description": "Convert verbose questions into direct requests."
     }
   ]
 }
 ```
 
-### Caveman 字段
+### 穴居人田野
 
-| 字段                     | 必需 | 描述                                                           |
-| ------------------------ | ---- | -------------------------------------------------------------- |
-| `language`               | 是   | 类似 BCP-47 的语言键，例如 `en`、`pt-BR`、`es`                 |
-| `category`               | 是   | 规则包类别文件名/类别，例如 `filler` 或 `dedup`                |
-| `rules`                  | 是   | 正则表达式替换规则数组                                         |
-| `rules[].name`           | 是   | 稳定的规则名称                                                 |
-| `rules[].pattern`        | 是   | JavaScript 正则表达式源                                        |
-| `rules[].flags`          | 否   | JavaScript 正则表达式标志；默认为 `gi`                         |
-| `rules[].replacement`    | 否   | 替换字符串，或 `replacementMap` 未匹配时使用的回退值           |
-| `rules[].replacementMap` | 否   | 以规范化的匹配文本为键的特定匹配替换映射                       |
-| `rules[].context`        | 否   | `all`、`user`、`assistant` 或 `system`；默认为 `all`           |
-| `rules[].category`       | 否   | `filler`、`context`、`structural`、`dedup`、`terse` 或 `ultra` |
-| `rules[].minIntensity`   | 否   | `lite`、`full` 或 `ultra`；默认为 `lite`                       |
-| `rules[].description`    | 否   | 人类可读的规则摘要                                             |
+| 场地                     | 必需的 | 描述                                                             |
+| ------------------------ | ------ | ---------------------------------------------------------------- |
+| `language`               | 是的   | BCP-47-like语言密钥，例如`en`、 `pt-BR`、 `es`                   |
+| `category`               | 是的   | 包装类别filename/category，例如`filler`或`dedup`                 |
+| `rules`                  | 是的   | 正则表达式替换规则数组                                           |
+| `rules[].name`           | 是的   | 稳定的规则名称                                                   |
+| `rules[].pattern`        | 是的   | JavaScript则表达式源                                             |
+| `rules[].flags`          | 不     | JavaScript正则表达式标志；默认`gi`                               |
+| `rules[].replacement`    | 不     | `replacementMap`失败时的替换字符串或后备                         |
+| `rules[].replacementMap` | 不     | 由规范化匹配文本键入的特定于匹配的替换                           |
+| `rules[].context`        | 不     | `all`、 `user`、 `assistant`或`system`；默认`all`                |
+| `rules[].category`       | 不     | `filler`、 `context`、 `structural`、 `dedup`、 `terse`或`ultra` |
+| `rules[].minIntensity`   | 不     | `lite`、 `full`或`ultra`；默认`lite`                             |
+| `rules[].description`    | 不     | 人类可读的规则摘要                                               |
 
-当区分大小写的匹配很重要时，请使用 `flags`，例如在小写普通文本之前移除冠词，同时避免从 `the OpenAI API` 中移除 `the`。当一个正则表达式包含多个需要不同输出的备选项时，请使用 `replacementMap`；这样既能让 JSON 规则包保持仅包含数据，又能保留功能更丰富的内置 TypeScript 替换函数的行为。
+当区分大小写的匹配很重要时，请使用`flags`，例如在小写散文之前删除文章而不剥离`the OpenAI API`。当一个正则表达式有多个需要不同输出的替代方案时，请使用`replacementMap` ；这使得JSON规则包仅包含数据，同时保留更丰富的内置TypeScript替换函数的行为。
+
+引擎会跳过紧随否定之后的匹配，例如`not`、 `não`或`nicht`。如果没有匹配，否定将应用于下一个单词，并且“不高兴合并”将变为“不合并”。类别为`terse`或`ultra`规则是豁免的， `replacement`包含`$`的规则也是如此。
 
 ## RTK 过滤器包
 

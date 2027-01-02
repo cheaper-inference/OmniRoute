@@ -30,51 +30,42 @@ Notion، تتيح أدوات MCP لنموذج LLM البحث في الصفحات
   و`NotionTimeoutError`.
 - **تنقية الرسائل** بإزالة الأجزاء الشبيهة بتتبعات المكدس قبل عرضها.
 
-## الإعداد
+## يثبت
 
-لا يوجد **متغير بيئة** للرمز المميز الخاص بـ Notion — بل يُخزَّن في جدول SQLite
-المسمى `key_value` (مساحة الاسم `notion`، والمفتاح `integration_token`) عبر
-`src/lib/db/notion.ts`. قم بتكوينه من علامة التبويب **مصادر السياق** في لوحة معلومات
-نقطة النهاية (`NotionSourceCard` المجاور لـ `ObsidianSourceCard`)، أو عبر واجهة
-REST API للإعدادات.
+هنالك** لا يوجد متغير البيئة** بالنسبة لرمز Notion — يتم تخزينه في جدول SQLite `key_value` (مساحة الاسم `notion`، مفتاح `integration_token`) عبر `src/lib/db/notion.ts`. قم بتكوينه من** مصادر السياق** علامة التبويب الخاصة بلوحة معلومات نقطة النهاية (`ObsidianSourceCard`'s sibling `NotionSourceCard`)، أو عبر الإعدادات REST API.
 
 > [!NOTE]
-> الرمز المميز هو **رمز مميز لتكامل داخلي في Notion**. أنشئ تكاملًا على
-> <https://www.notion.com/my-integrations>، ثم شارك الصفحات/قواعد البيانات التي تريد
-> أن يصل إليها OmniRoute مع ذلك التكامل (يعتمد نموذج أذونات Notion على المشاركة،
-> وليس على مساحة العمل بأكملها).
+> الرمز هو أ**Notion رمز التكامل الداخلي** . أنشئ تكاملًا في <https://www.notion.com/my-integrations>، ثم شارك pages/databases الذي تريد أن يصل إليه OmniRoute باستخدام هذا التكامل (نموذج إذن Notion يعتمد على المشاركة، وليس على مستوى مساحة العمل).
 
 ### التكوين عبر REST
 
 ```bash
-# حفظ الرمز المميز للتكامل والتحقق منه (يتحقق POST عبر إجراء بحث تجريبي)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# التحقق من حالة الاتصال
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# قطع الاتصال (يمسح الرمز المميز المخزّن)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-تتطلب الطرق الثلاث جميعها مصادقة لوحة المعلومات (`isAuthenticated`). عند استخدام
-`POST`، يحفظ OmniRoute الرمز المميز ويُجري فورًا بحثًا تجريبيًا بنتيجة واحدة؛ وإذا
-أعاد Notion كائن خطأ، يُمسح الرمز المميز وتفشل المكالمة بالحالة `400`.
+تتطلب الطرق الثلاث مصادقة لوحة المعلومات (`isAuthenticated`). على `POST`، يقوم OmniRoute أولاً بإجراء بحث اختباري بنتيجة واحدة باستخدام الرمز المميز الجديد. إذا رفض Notion ذلك، أو تعذر الوصول إليه، فسيفشل الاتصال بـ `400` ويظل الرمز المميز المحفوظ بالفعل في مكانه. ثم يحل الرمز الصالح محل الرمز المحفوظ؛ إذا تعذر تخزينه، فسيفشل الاتصال بـ `500`.
 
 ## أدوات MCP (6)
 
 محددة في `open-sse/mcp-server/tools/notionTools.ts`. يتم حل الرمز المميز في وقت الاتصال عبر `getNotionToken()`؛ إذا لم يتم تكوين أي شيء، فستقوم الأداة بطرح `"Notion integration token not configured. Set it in Settings > Context Sources."`
 
-| أداة                         | نِطَاق         | وصف                                                                                          |
-| ---------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
+| أداة                         | نِطَاق           | وصف                                                                                         |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------- |
 | `notion_search`              | `read:notion`  | البحث في الصفحات وقواعد البيانات عن طريق الاستعلام النصي (إرجاع العناوين، IDs، URLs). مرقّم. |
-| `notion_get_page`            | `read:notion`  | احصل على المحتوى والبيانات الوصفية للصفحة من خلال ID الخاص بها.                              |
+| `notion_get_page`            | `read:notion`  | احصل على المحتوى والبيانات الوصفية للصفحة من خلال ID الخاص بها.                             |
 | `notion_list_block_children` | `read:notion`  | قم بإدراج جميع الكتل الفرعية للكتلة أو الصفحة (شجرة الكتل). مرقّم.                           |
 | `notion_query_database`      | `read:notion`  | الاستعلام عن قاعدة بيانات باستخدام `filter` + `sorts` الاختياري (تنسيق Notion API ). مرقّم.  |
-| `notion_get_database`        | `read:notion`  | احصل على schema/metadata لقاعدة البيانات بواسطة ID.                                          |
-| `notion_append_blocks`       | `write:notion` | إلحاق كتل فرعية بكتلة أو صفحة موجودة (بحد أقصى 100 قطعة لكل طلب).                            |
+| `notion_get_database`        | `read:notion`  | احصل على schema/metadata لقاعدة البيانات بواسطة ID.                                         |
+| `notion_append_blocks`       | `write:notion` | إلحاق كتل فرعية بكتلة أو صفحة موجودة (بحد أقصى 100 قطعة لكل طلب).                           |
 
 ### معلمات الإدخال
 
@@ -95,7 +86,7 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 | -------- | ---------------------- | ------------------------------------- |
 | `GET`    | `/api/settings/notion` | إرجاع `{ connected, hasToken }`.      |
 | `POST`   | `/api/settings/notion` | حفظ رمز تكامل Notion والتحقق من صحته. |
-| `DELETE` | `/api/settings/notion` | قطع الاتصال (مسح الرمز المخزّن).      |
+| `DELETE` | `/api/settings/notion` | قطع الاتصال (مسح الرمز المخزّن).       |
 
 > هذه هي مسارات إعدادات لوحة المعلومات. لا توجد **نقطة نهاية وكيلة عامة لـ Notion ضمن `/v1`
 > ** — يتم الوصول إلى Notion حصريًا من خلال أدوات MCP المذكورة أعلاه.

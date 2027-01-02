@@ -4,45 +4,26 @@
 
 ---
 
-> **Informācijas panelis:** **Chaos Mode** (sānjoslā) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (informācijas paneļa sesija) · `POST /api/skills/collect/chaos` (API atslēga)  
-> **Avots:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Informācijas panelis:**** Haosa režīms** (sānu josla) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (informācijas paneļa sesija) · `POST /api/skills/collect/chaos` (API taustiņš)** Avots:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode nosūta **vienu uzdevumu vairākiem nodrošinātājiem vienlaikus** — katrs iesaistītais nodrošinātājs
-piedāvā vienu modeļa instanci, un jūs saņemat visas atbildes līdzās (vai ķēdē). Tā ir
-vairāku modeļu izpildes saskarne, nevis maršrutēšanas stratēģija: tā nekad neietekmē jūsu parasto
-`/v1/chat/completions` datplūsmu.
+Haosa režīms sūta** vienu uzdevumu vairākiem pakalpojumu sniedzējiem vienlaikus** — katrs iesaistītais pakalpojumu sniedzējs pievieno vienu modeļa gadījumu, un jūs saņemat visas atbildes blakus (vai ķēdē). Tā ir vairāku modeļu izpildes virsma, nevis maršrutēšanas stratēģija: tā nekad neietekmē jūsu parasto `/v1/chat/completions` trafiku.
 
-**Nošķīrums — tiek nodrošinātas trīs dažādas lietas, kuru nosaukumā ir „chaos”:**
+**Noskaidrojums — trīs dažādas lietas, kuru nosaukumā ir "haoss":**
 
-| Lieta                            | Kas tā ir                                                                                                                                                                                      | Kur dokumentēta                              |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**                   | Šeit aprakstītā informācijas paneļa lapa un API: viena uzdevuma izsūtīšana daudziem nodrošinātājiem (paralēli vai sadarbojoties).                                                              | Šī rokasgrāmata                              |
-| `auto/chaos`                     | Auto-Combo modeļa ID: paralēla izsūtīšana, viens modelis katram nodrošinātājam un viens augšupstraumes izsaukums katram. Tā nav kļūmju ievadīšana ([detalizēti](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaos kombinācijas konfigurācija | Saglabāta kombinācija ar `config.chaos.enabled` veic tādu pašu izsūtīšanu (tikai API); `judgeModel` tikai izvēlas galīgo atbildi, neveicot sintēzes izsaukumu.                                 | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Lieta                         | Kas tas ir                                                                                                                                                                                                                      | Kur dokumentēts                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Haosa režīms**              | Šeit aprakstītā informācijas paneļa lapa + API : vienu uzdevumu veiciet daudziem pakalpojumu sniedzējiem (paralēli vai sadarbības partneri).                                                                                    | Šī rokasgrāmata                              |
+| `auto/chaos`                  | Automātiskā kombinētā modeļa ID: paralēla ventilatora izeja, viens modelis katram pakalpojumu sniedzējam, viens augšupējais zvans katram. Iesmidzināšana nav vainīga ( [detalizēta informācija](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Haosa kombinētā konfigurācija | Noturīga kombinācija ar `config.chaos.enabled` faniem tādā pašā veidā (tikai API); `judgeModel` izvēlas tikai galīgo atbildi, bez sintēzes izsaukuma.                                                                           | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: paralēla izsūtīšana
+## `auto/chaos`: paralēla ventilatora izeja
 
-`auto/chaos` **nav** kļūmju ievadīšanas vai noturības testēšanas iestatījums. Pieprasot
-`model: "auto/chaos"` galapunktā `/v1/chat/completions`:
+`auto/chaos` ir** nē** defektu iesmidzināšanas vai elastības pārbaudes poga. `model: "auto/chaos"` pieprasīšana vietnē `/v1/chat/completions`:
 
-1. Tiek izveidots panelis ar **vienu modeli no katra nodrošinātāja**: katra
-   savienotā nodrošinātāja pirmais kandidāts kandidātu kopas secībā, ne vairāk kā 5 dalībnieki
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, maksimālā robeža ir 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` svaru
-   pakotne tikai iestata katra dalībnieka `weight`; izsūtīšana šo vērtību nenolasa.
-2. Tas pats pieprasījums tiek nosūtīts katram paneļa dalībniekam **paralēli**, tāpēc viens pieprasījums
-   izmaksā vienu augšupstraumes izsaukumu katram paneļa dalībniekam
-   (`open-sse/services/autoCombo/chaosEngine.ts`, nosūtīts no
-   `open-sse/services/combo.ts`).
-3. Kad pienāk rezultāti, katram paneļa dalībniekam tiek straumēta viena statusa rinda: pēc noklusējuma SSE komentārs
-   (`: chaos <index> ok|fail <model>`), kā arī `omni-chaos-part`
-   notikums (`model`, `index`, `ok`, `error`), ja pieprasījumā ir iestatīts
-   `stream_options.include_chaos_parts: true`. Tie nesatur atbildes tekstu.
-4. Kā galīgais OpenAI stila fragments tiek nosūtīta **viena** paneļa atbilde: pirmā paneļa
-   dalībnieka atbilde (`auto/chaos` iestata to kā `judgeModel`), ja tā ir veiksmīga, pretējā gadījumā
-   pēdējā veiksmīgā dalībnieka atbilde. Pārējās paneļa atbildes netiek atgrieztas, tāpēc
-   jūs maksājat par N izsaukumiem un saņemat vienu pabeigto atbildi.
+1. Veido paneli no** viens modelis katram pakalpojumu sniedzējam** : pirmais kandidāts no katra savienotā pakalpojumu sniedzēja kandidātu kopas secībā, līdz 5 dalībniekiem (`OMNIROUTE_CHAOS_MAX_PANEL`, ierobežots līdz 10) (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` svara pakotne iestata tikai katra dalībnieka `weight`; fan-out to nelasa.
+2. Nosūta vienu un to pašu pieprasījumu katram paneļa dalībniekam** paralēli** , tāpēc viens pieprasījums maksā vienu augšupēju zvanu katram paneļa dalībniekam (`open-sse/services/autoCombo/chaosEngine.ts`, nosūtīts no `open-sse/services/combo.ts`).
+3. Tiek straumēta viena statusa rindiņa katram paneļa dalībniekam, kad tas nonāk: SSE komentārs (`: chaos <index> ok|fail <model>`) pēc noklusējuma un `omni-chaos-part` notikums (`model`, `index`, `ok`, `error`), kad pieprasījums nosaka `stream_options.include_chaos_parts: true`. Tiem nav atbildes teksta.
+4. Nosūta** viens** paneļa atbilde kā galīgā OpenAI stila daļa: pirmā paneļa dalībnieka (`auto/chaos` iestata to kā `judgeModel`), ja tas izdodas, pretējā gadījumā pēdējā veiksmīgā dalībnieka. Pārējās paneļa atbildes netiek atgrieztas, tāpēc jūs maksājat par N zvaniem un saņemat vienu pabeigšanu.
 
 ## Iestatīšana
 

@@ -260,7 +260,7 @@ SenseNova Token Plan saldo kuvatakse ainult SenseNova konsoolis, mis lükkab tag
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plaani kvoot
 
-OpenAdapter ühendused näitavad nende plaani kvooti sisse** Kasutamise → pakkuja piirangud** , loe `https://api.openadapter.in/v1/usage` sama API -klahviga nagu vestlus (`open-sse/services/usage/openadapter.ts`). OpenAdapter teatab protsente, mitte taotluste arvu, nelja akna kohta: 5-tunnine, päevane, nädalane ja kuu. Igapäevane aken on ainult kuvatav ja ei võta kunagi marsruutimisest välja. Ühendus kohandatud baasi URL teises hostis ei näita kvooti, kuna selle võtit ei saadeta kunagi OpenAdapter.
+OpenAdapter ühendused näitavad nende plaani kvooti sisse** Kasutamise → pakkuja piirangud** , loe `https://api.openadapter.in/v1/usage` sama API-klahviga nagu vestlus (`open-sse/services/usage/openadapter.ts`). OpenAdapter teatab protsente, mitte taotluste arvu, nelja akna kohta: 5-tunnine, päevane, nädalane ja kuu. Igapäevane aken on ainult kuvatav ja ei võta kunagi marsruutimisest välja. Ühendus kohandatud baasi URL teises hostis ei näita kvooti, kuna selle võtit ei saadeta kunagi OpenAdapter.
 
 ---
 
@@ -382,7 +382,7 @@ Kasutusajaloo säilitamine konfigureeritakse UI või `/api/settings/database` an
 
 Vaikimisi säilitatakse kasutusajalugu** 90 päeva** .
 
-Pakkuja kvoodi hetktõmmised pühitakse eraldi, sisseehitatud 90-päevase piiranguga. Salvestatud väärtus asendab selle:** Kvoodi hetktõmmised (päevades)** Andmebaasi seadetes aktsepteeritakse väärtusi 1 kuni 365 ja `retention.quotaSnapshots` API 1 kuni 3650. Kõik sellel armatuurlaua lehel olevad salvestused salvestavad ka väljal näidatud väärtuse.
+Pakkuja kvoodi hetktõmmised pühitakse eraldi, sisseehitatud 90-päevase piiranguga. Salvestatud väärtus asendab selle:** Kvoodi hetktõmmised (päevades)** Andmebaasiseadetes aktsepteeritakse väärtusi 1 kuni 365 ja `retention.quotaSnapshots` API-s 1 kuni 3650. Andmebaasi sätete salvestamine armatuurlauale salvestab ka sellel väljal näidatud väärtuse.
 
 ### Puhastamine
 

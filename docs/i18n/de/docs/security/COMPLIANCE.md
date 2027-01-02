@@ -14,71 +14,55 @@ Die Implementierung befindet sich in `src/lib/compliance/index.ts` (T-43 — „
 
 ### Administrative Audit-Ereignisse (`audit_log`)
 
-Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt
-eine Zeile. Aktionszeichenfolgen folgen dem Muster
-`domain.verb` (oder `domain.verb.outcome`). Bestätigte Aktionstypen im
-Quellbaum sind:
+Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt eine Zeile. Aktionszeichenfolgen folgen einem `domain.verb` (oder `domain.verb.outcome`)-Muster. Zu den bestätigten In-Tree-Aktionstypen gehören:
 
-| Aktion                               | Quelle                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aktion                               | Quelle                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Jeder Eintrag erfasst `action`, `actor` (Standardwert ist `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` und `timestamp`. Sensible Schlüssel (`apiKey`, `accessToken`,
-`refreshToken`, `password`, alle Schlüssel, die auf `*token`/`*secret`/`*apikey`
-passen, usw.) werden rekursiv zu `"[redacted]"` redigiert, bevor die Zeile
-geschrieben wird.
+Jeder Eintrag erfasst `action`, `actor` (standardmäßig `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` und `timestamp`. Sensible Schlüssel (`apiKey`, `accessToken`, `refreshToken`, `password`, alles, was `*token`/`*secret`/`*apikey` übereinstimmt usw.) werden rekursiv in `"[redacted]"` umgeschrieben, bevor die Zeile geschrieben wird.
 
-Zeilen mit `api_key.auth.touch` erfassen erfolgreiche API-Key-Metadaten- und
-Discovery-Lesevorgänge (GET/HEAD), die niemals das Request-Log erreichen:
-welcher Schlüssel wann und welcher normalisierte Pfad verwendet wurde,
-zusammengeführt und auf 1.000 Zeilen begrenzt. Schlüssel mit `noLog` sowie der
-Umgebungsschlüssel werden übersprungen. Die IP-Adresse und der User-Agent des
-Aufrufers werden nur hinzugefügt, wenn das Feature-Flag
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktiviert ist (standardmäßig deaktiviert).
+`api_key.auth.touch`-Zeilen zeichnen erfolgreiche API-Schlüssel-Metadaten und Discovery-Lesevorgänge (GET/HEAD) auf, die nie das Anforderungsprotokoll erreichen: Welcher Schlüssel, wann und der normalisierte Pfad, zusammengeführt und auf 1.000 Zeilen begrenzt. Schlüssel mit `noLog` und dem Umgebungsschlüssel werden übersprungen. Die IP Adresse und der Benutzeragent des Anrufers werden nur hinzugefügt, wenn das `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`-Feature-Flag aktiviert ist (standardmäßig deaktiviert).
 
-### MCP-Tool-Aufrufe (`mcp_tool_audit`)
+### MCP Tool-Aufrufe (`mcp_tool_audit`)
 
-Jeder MCP-Tool-Aufruf schreibt über
-`open-sse/mcp-server/audit.ts` eine Zeile. Schema (aus
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Jeder Aufruf MCP-Tools schreibt eine Zeile durch `open-sse/mcp-server/audit.ts`. Schema (von `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Spalte           | Hinweise                                         |
-| ---------------- | ------------------------------------------------ |
-| `id`             | automatisch inkrementiert                        |
-| `tool_name`      | MCP-Tool-Bezeichner                              |
-| `input_hash`     | sha256 der Eingabe (keine Nutzdaten gespeichert) |
-| `output_summary` | kurze, gekürzte Zusammenfassung                  |
-| `duration_ms`    | verstrichene Zeit                                |
-| `api_key_id`     | Aufrufer (nullable)                              |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | Endfehlercode bei einem Fehler                   |
-| `created_at`     | ISO-Zeitstempel                                  |
+| Spalte           | Notizen                                         |
+| ---------------- | ----------------------------------------------- |
+| `id`             | Autoinkrement                                   |
+| `tool_name`      | MCP Tool-ID                                     |
+| `input_hash`     | sha256 der Eingabe (keine Nutzlast gespeichert) |
+| `output_summary` | kurze, verkürzte Zusammenfassung                |
+| `duration_ms`    | Wandzeit                                        |
+| `api_key_id`     | Anrufer (nullbar)                               |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | Terminal-Fehlercode bei Fehler                  |
+| `created_at`     | ISO-Zeitstempel                                 |
 
-### Request- / Nutzungsprotokolle
+### Anfrage-/Nutzungsprotokolle
 
-Dies sind operative Telemetriedaten (kein strikt administratives Audit), nutzen
-aber dieselbe Aufbewahrungspipeline:
+Hierbei handelt es sich um betriebliche Telemetriedaten (keine reine Administratorprüfung), die jedoch dieselbe Aufbewahrungspipeline verwenden:
 
-- `usage_history` — Nutzungszusammenfassung pro Request
-- `call_logs` — vollständiges Protokoll pro Request (unterliegt der Zeilenbegrenzung, siehe unten)
-- `proxy_logs` — Proxy-Datenverkehrsprotokoll (unterliegt der Zeilenbegrenzung)
-- `request_detail_logs` — älteres detailliertes Request-Protokoll (wird weiterhin bereinigt, falls vorhanden)
+- Rollup der `usage_history` —-Nutzung pro Anfrage
+- `call_logs` — vollständiges Pro-Anfrage-Protokoll (vorbehaltlich der Zeilenbeschränkung, siehe unten)
+- `proxy_logs` — Proxy-Verkehrsprotokoll (vorbehaltlich der Zeilenbeschränkung)
+- Detailliertes Anforderungsprotokoll `request_detail_logs` — Legacy (immer noch bereinigt, falls vorhanden)
 
 ## Speicherschema
 
@@ -104,14 +88,16 @@ Indizes werden für `timestamp`, `action`, `actor`, `resource_type`, `status` un
 
 ## Aufbewahrung und Bereinigung
 
-Es werden zwei separate Aufbewahrungsfenster berücksichtigt:
+Die Umgebungskontrollen für die Protokollaufbewahrung und Zeilenlimits sind:
 
-| Umgebungsvar                | Standard | Gilt für                                                          |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Reihenkappenverkleidung für `call_logs`                           |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Reihenkappenverkleidung für `proxy_logs`                          |
+| Umgebungsvar                | Standard | Gilt für                                         |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Reihenkappenverkleidung für `call_logs`          |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Reihenkappenverkleidung für `proxy_logs`         |
+
+Beim Start und bei der geplanten Bereinigung des Nutzungsverlaufs wird `retention.usageHistory` verwendet, das je nach Bedarf erweitert wird, um aktive Nutzungsbeschränkungsfenster abzudecken. Wenn der Startup-Pass diese Richtlinie nicht lesen kann, wird das Löschen des Nutzungsverlaufs übersprungen.
 
 `cleanupExpiredLogs()` führt den Retention Pass aus. Es wird nach dem Serverstart von `src/instrumentation-node.ts` ohne Warten geplant, sodass der Start nicht darauf wartet, dass ein großer abgelaufener `usage_history` Rückstand zusammengerollt und gelöscht wird. Der Durchlauf läuft einen UTC Tag pro Anweisung im Hintergrund und gibt zwischen den Tagen nach (das Rollup und Löschen jedes Tages wird weiterhin synchron auf SQLite ausgeführt), und der geplante Aufbewahrungsdurchlauf wird dahinter serialisiert, anstatt sich zu überlappen. Bei jedem Lauf wird ein `compliance.cleanup` Überwachungsereignis mit den Löschzahlen pro Tabelle protokolliert, und der Nutzungsverlaufsdurchlauf protokolliert eine Fortschrittszeile pro gelöschtem Tag. Das Trimmen des Proxy-Protokolls erfolgt stapelweise (`BATCH_SIZE = 5000`), um lange Schreibsperren zu vermeiden. Abgelaufene `call_logs` Zeilen und Zeilen über der `call_logs` Obergrenze werden jeweils 500 Mal gelöscht. Nach jedem dieser Stapel geht der Durchgang in die Ereignisschleife über, sodass zwischendurch Anfragen bedient werden.
 
@@ -147,30 +133,26 @@ Der Header ist ORed mit dem Schlüsselflag: Ein No-Log-Schlüssel bleibt unabhä
 
 Dieser Header tut es** nicht** Deaktivieren Sie die Speicherextraktion oder den semantischen Cache. Senden Sie `x-omniroute-no-memory: true` und `x-omniroute-no-cache: true` daneben, wenn die Anforderung den Inhalt auch in diesen Subsystemen nicht beibehalten darf.
 
-## REST-API
+## REST API
 
-| Endpunkt                    | Methode | Beschreibung                                | Authentifizierung |
-| --------------------------- | ------- | ------------------------------------------- | ----------------- |
-| `/api/compliance/audit-log` | `GET`   | Paginierte Admin-Audit-Einträge mit Filtern | Verwaltung        |
-| `/api/mcp/audit`            | `GET`   | Paginierte Audit-Einträge für MCP-Tools     | (open-sse)        |
-| `/api/mcp/audit/stats`      | `GET`   | Aggregierte MCP-Audit-Statistiken           | (open-sse)        |
+| Endpunkt                    | Verfahren | Beschreibung                                | Auth        |
+| --------------------------- | --------- | ------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET`     | Paginierte Admin-Audit-Einträge mit Filtern | Management  |
+| `/api/mcp/audit`            | `GET`     | Paginierte MCP Tool-Audit-Einträge          | (offen-sse) |
+| `/api/mcp/audit/stats`      | `GET`     | Aggregierte MCP-Auditstatistiken            | (offen-sse) |
 
-Derzeit wird kein Endpunkt für den CSV-Export bereitgestellt — exportieren Sie die Daten über das Dashboard oder fragen Sie
-die SQLite-Datenbank direkt ab.
+Heute wird kein CSV-Export-Endpunkt ausgeliefert. —-Export über das Dashboard oder direkte Abfrage der SQLite Datenbank.
 
-### Abfragen von `/api/compliance/audit-log`
+### `/api/compliance/audit-log` wird abgefragt
 
-Unterstützte Abfrageparameter (alle optional; alle verwenden für Textfilter einen
-Abgleich nach dem Muster `LIKE %value%`):
+Unterstützte Abfrageparameter (alle optional, alle verwenden `LIKE %value%` Matching für Textfilter):
 
-- `action`, `actor`, `target`, `resourceType` (oder `resource_type`),
-  `status`, `requestId` (oder `request_id`)
-- `from` / `since`, `to` / `until` — ISO-Zeitstempel
-- `limit` (Standardwert `50`, Minimum `1`, Maximum `500`)
-- `offset` (Standardwert `0`, Maximum `10_000`)
+- `action`, `actor`, `target`, `resourceType` (oder `resource_type`), `status`, `requestId` (oder `request_id`)
+- `from` / `since`, `to` / `until` — ISO Zeitstempel oder nur ein Datum (`YYYY-MM-DD`). Ein Datum allein beginnt um Mitternacht UTC in `from` / `since` und umfasst den ganzen Tag, in UTC, in `to` / `until`
+- `limit` (Standard `50`, min. `1`, max. `500`)
+- `offset` (Standard `0`, max. `10_000`)
 
-Die Antwort ist ein JSON-Array. Metadaten zur Paginierung werden in den Headern zurückgegeben:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Die Antwort ist ein JSON Array. Paginierungsmetadaten werden in den Headern zurückgegeben: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

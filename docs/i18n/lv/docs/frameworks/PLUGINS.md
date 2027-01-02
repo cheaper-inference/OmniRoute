@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` un `--api-key` ir `omniroute` opcijas. Neatkārtojiet tos savā komandā: izlasiet tos no `cmd.optsWithGlobals()`, kā norādīts iepriekš.
+
 ## Spraudņa konteksta API
 
 `ctx` objekts, kas tiek nodots funkcijai `register(program, ctx)`:

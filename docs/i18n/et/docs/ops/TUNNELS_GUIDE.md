@@ -167,45 +167,57 @@ Vastus sisaldab määratud `publicUrl` (nt `https://abcd-1234.ngrok-free.app`). 
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` juhib süsteemi `tailscale` CLI-d, et avaldada
-kohalik API-port **Funneli** kaudu (Tailscale'i avaliku interneti väljund serveerimiseks).
-See toetab kogu elutsüklit: installimist, sisselogimist, deemoni käivitamist, lubamist ja keelamist.
+`src/lib/tailscaleTunnel.ts` korraldab süsteemi `tailscale` CLI, et paljastada kohalik API port** Lehter** (Tailscale avaliku Interneti väljapääs teenindamiseks). See toetab kogu elutsüklit: installimine, sisselogimine, deemoni käivitamine, lubamine, keelamine.
 
-Teostus käivitab käsu `tailscale funnel --bg <port>` (taustarežiim). Avaliku
-URL-i kuju on `https://<machine>.<tailnet>.ts.net/`.
+Rakendus kutsub esile `tailscale funnel --bg <port>` (taustarežiim). Avalik URL on kujuga `https://<machine>.<tailnet>.ts.net/`.
 
-### Eeltingimused
+### Eeldused
 
-1. Installige Tailscale (või laske OmniRoute'il seda teha — vt allpool olevat `install` lõpp-punkti).
-2. Logige sisse (`tailscale login` või OmniRoute'i `login` lõpp-punkti kaudu).
-3. Lubage Funnel oma tailneti jaoks Tailscale'i halduskonsoolis:
+1. Installige Tailscale (või laske OmniRoute seda teha — vaadake `install` lõpp-punkti allpool).
+2. Logige sisse (`tailscale login` või OmniRoute `login` lõpp-punkti kaudu).
+3. Lubage oma tagavõrgu jaoks Tailscale administraatorikonsoolis kanal:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linuxis ja macOS-is vajab deemon (`tailscaled`) juhtimiseks käsku `sudo`.
-POST-lõpp-punktid aktsepteerivad valikulist välja `sudoPassword`, mis edastatakse
-väljakutse ajaks OmniRoute'i MITM-paroolivahemällu (`getCachedPassword` / `setCachedPassword`).
-Windows kasutab vaikimisi teenuse installatsiooni asukohas
-`C:\Program Files\Tailscale\tailscale.exe`.
+Linux ja macOS puhul vajab deemon (`tailscaled`) juhtimiseks `sudo`. POST lõpp-punktid aktsepteerivad valikulist `sudoPassword` välja, mis edastatakse kõne ajaks OmniRoute MITM parooli vahemällu (`getCachedPassword` / `setCachedPassword`). Windows kasutab vaiketeenuse installimist aadressil `C:\Program Files\Tailscale\tailscale.exe`.
 
-### REST-lõpp-punktid
+### Mida lubada ja peatada
 
-Tailscale'il on teistest taustsüsteemidest rohkem funktsioone, sest installimine,
-sisselogimine, deemon ja tunnel on eraldiseisvad osad.
+OmniRoute haldab ühte sisestust Tailscale: `/` pordis 443, osutades omaenda API pordile.
 
-| Lõpp-punkt                            | Meetod | Otstarve                                                                     |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Koondatud tunneli olek (`phase`, `tunnelUrl`, `apiUrl` jne)                  |
-| `/api/tunnels/tailscale/check`        | `GET`  | Madalama taseme kontroll: installitud? sisse logitud? deemon töötab?         |
-| `/api/tunnels/tailscale/install`      | `POST` | Installi Tailscale (SSE kaudu voogedastatud edenemissündmused) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Käivita `tailscaled` Linuxis/macOS-is                                        |
-| `/api/tunnels/tailscale/login`        | `POST` | Alusta sisselogimisvoogu; tagastab brauseris avatava `authUrl`-i             |
-| `/api/tunnels/tailscale/enable`       | `POST` | Käivita API-pordi Funnel                                                     |
-| `/api/tunnels/tailscale/disable`      | `POST` | Peata Funnel                                                                 |
+**Luba** avab selle kirje. Kui port 443 on juba mõne teise Tailscale kirje kasutuses või kui praeguseid kirjeid ei saa lugeda, vastab see `409` koos põhjusega ega muuda midagi.
 
-Kõik Tailscale'i lõpp-punktid nõuavad halduse autentimist (vt `routeUtils.ts ::
-requireTailscaleAuth`).
+**Peatus** sulgeb selle kirje ja loeb seejärel kirjed uuesti selle kinnitamiseks. Kui seda ei saa kinnitada, vastab see `500`, tunnel jääb märgituks lubatuks ja saate olekut kontrollida nupuga `tailscale funnel status`. Vastusel on veel kaks välja:
 
-Lubamise näide:
+| Väli     | Väärtus          | Tähendus                                                                       |
+| -------- | ---------------- | ------------------------------------------------------------------------------ |
+| `funnel` | `closed`         | Lehter on suletud                                                              |
+| `funnel` | `closed_port`    | Lehter on suletud ja lehter on nüüd kogu pordi 443 jaoks välja lülitatud       |
+| `funnel` | `open_elsewhere` | OmniRoute sisestus on suletud, kuid teine hoiab pordi 443 avatuna              |
+| `daemon` | `stopped`        | OmniRoute oli `tailscaled` alustanud ja see lõppes                             |
+| `daemon` | `not_ours`       | OmniRoute ei käivitanud `tailscaled`, nii et see töötab edasi                  |
+| `daemon` | `needs_password` | OmniRoute käivitas `tailscaled`, kuid vajab selle peatamiseks `sudoPassword` d |
+| `daemon` | `unverified`     | Pole kindel, kas OmniRoute alustas `tailscaled`, või et see lõppes             |
+| `daemon` | `kept_in_use`    | OmniRoute alustas `tailscaled`, kuid selle kaudu serveeritakse midagi muud     |
+
+Windows puhul on Tailscale kogu masina teenus ja OmniRoute ei peata seda kunagi.
+
+### REST lõpp-punktid
+
+Tailscale pind on rikkalikum kui teistel taustaprogrammidel, kuna installimine, sisselogimine, deemon ja tunnel on erinevad probleemid.
+
+| Lõpp-punkt                            | meetod | Eesmärk                                                                  |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------ |
+| `/api/tunnels/tailscale`              | `GET`  | Tunneli koondolek (`phase`, `tunnelUrl`, `apiUrl` jne)                   |
+| `/api/tunnels/tailscale/check`        | `GET`  | Madalama taseme kontroll: installitud? sisse loginud? deemon töötab?     |
+| `/api/tunnels/tailscale/install`      | `POST` | Installige Tailscale (SSE-voogesitusega edenemissündmused) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Käivitage `tailscaled` saidil Linux/macOS                                |
+| `/api/tunnels/tailscale/login`        | `POST` | Alustage sisselogimisvoogu; tagastab brauseris avamiseks `authUrl`       |
+| `/api/tunnels/tailscale/enable`       | `POST` | Käivitage API pordi lehter                                               |
+| `/api/tunnels/tailscale/disable`      | `POST` | Peatage lehter                                                           |
+
+Kõik Tailscale lõpp-punktid nõuavad haldamise autentimist (vt `routeUtils.ts :: requireTailscaleAuth`).
+
+Näidis lubamine:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -214,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Kui Funnel pole halduskonsoolis lubatud, sisaldab vastus välja
-`funnelNotEnabled: true` ja brauseris avatavat `enableUrl`-i.
+Kui lehter pole administraatorikonsoolis lubatud, sisaldab vastus brauseris avamiseks `funnelNotEnabled: true` pluss `enableUrl`.
 
-### Valikulised keskkonnamuutujad
+### Valikuline env vars
 
-| Muutuja         | Otstarve                                   |
-| --------------- | ------------------------------------------ |
-| `TAILSCALE_BIN` | Alistab `tailscale` kahendfaili asukohatee |
+| Muutuv          | Eesmärk                          |
+| --------------- | -------------------------------- |
+| `TAILSCALE_BIN` | `tailscale` binaartee alistamine |
 
 ## Lõpp-punkti kokkuvõte
 
@@ -295,9 +306,13 @@ OmniRoute proovib esimesel kasutamisel automaatselt installida. Kui installimine
 
 Kui lubamisvastus sisaldab `funnelNotEnabled: true`, on lehter teie tagavõrgu jaoks keelatud. Avage tagastatud `enableUrl` (või administraatorikonsooli funktsioonileht) ja lülitage lehter sisse.
 
+### "Port 443 kasutab juba teine Tailscale kirje"
+
+Käivitage `tailscale serve status`, et näha, mis kasutab porti 443. Teisaldage see kirje teise porti või lülitage see välja, seejärel lubage lehter uuesti.
+
 ### Tunneli URL muutused katkestavad OAuth
 
-Kasutage ngrok reserveeritud domeeni või Tailscale -lehtriga (mõlemad stabiilsed sõlme kohta). Cloudflare kiirtunnelid on disainilt lühiajalised ja neid ei soovitata pikaajaliste OAuth tagasihelistamiste jaoks.
+Kasutage ngrok reserveeritud domeeniga või Tailscale Funnel (mõlemad stabiilsed sõlme kohta). Cloudflare kiirtunnelid on disainilt lühiajalised ja neid ei soovitata pikaajaliste OAuth tagasihelistamiste jaoks.
 
 ### Linux/macOS jaoks Tailscale jaoks luba keelatud
 

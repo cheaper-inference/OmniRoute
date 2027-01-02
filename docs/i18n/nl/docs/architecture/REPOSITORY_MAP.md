@@ -58,24 +58,24 @@ Alle bijgehouden bestanden in de hoofdmap van de repository (`git ls-files | gre
 
 ### Projectdocumentatie
 
-| Bestand                  | Doel                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `README.md`              | Landingspagina: functieoverzicht, snelle start, installatiemethoden                     |
-| `CHANGELOG.md`           | Changelog per release (fragmenten van `changelog.d/` zijn hier ingeklapt)               |
-| `ROADMAP.md`             | Publieke routekaart                                                                     |
-| `LICENSE`                | MIT -licentie                                                                           |
-| `THIRD_PARTY_NOTICES.md` | Kennisgevingen voor gebundelde code van derden (bijvoorbeeld de wreq-js-bindingen)      |
-| `CONTRIBUTING.md`        | Handleiding voor bijdragers: installatie, conventionele commits, testmatrix, PR -stroom |
-| `SECURITY.md`            | Beleid voor rapportage van kwetsbaarheden                                               |
-| `CODE_OF_CONDUCT.md`     | Verwachtingen op het gebied van gedrag van de gemeenschap                               |
-| `llm.txt`                | Projectsamenvatting in platte tekst voor LLM crawlers en assistenten                    |
+| Bestand                  | Doel                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `README.md`              | Landingspagina: functieoverzicht, snelle start, installatiemethoden                    |
+| `CHANGELOG.md`           | Changelog per release (fragmenten van `changelog.d/` zijn hier ingeklapt)              |
+| `ROADMAP.md`             | Publieke routekaart                                                                    |
+| `LICENSE`                | MIT-licentie                                                                           |
+| `THIRD_PARTY_NOTICES.md` | Kennisgevingen voor gebundelde code van derden (bijvoorbeeld de wreq-js-bindingen)     |
+| `CONTRIBUTING.md`        | Handleiding voor bijdragers: installatie, conventionele commits, testmatrix, PR-stroom |
+| `SECURITY.md`            | Beleid voor rapportage van kwetsbaarheden                                              |
+| `CODE_OF_CONDUCT.md`     | Verwachtingen op het gebied van gedrag van de gemeenschap                              |
+| `llm.txt`                | Projectsamenvatting in platte tekst voor LLM crawlers en assistenten                   |
 
 ### Instructies voor AI-assistent
 
 | Bestand     | Doel                                                                                        |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Eén bron van waarheid voor iedere AI assistent: conventies, kwaliteitspoorten, harde regels |
-| `CLAUDE.md` | Claude Code-specifieke delta's; importeert `AGENTS.md`                                      |
+| `CLAUDE.md` | Claude Code–specifieke delta's; importeert `AGENTS.md`                                      |
 | `GEMINI.md` | Gemini-specifieke delta's; wijst terug naar `AGENTS.md`                                     |
 
 Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/services/AGENTS.md` en `src/lib/db/AGENTS.md`.
@@ -94,18 +94,18 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 
 ### TypeScript, Next.js en docs bouwen
 
-| Bestand                                   | Doel                                                                         |
-| ----------------------------------------- | ---------------------------------------------------------------------------- |
-| `tsconfig.json`                           | Basis TypeScript -configuratie en padaliassen (`@/*`, `@omniroute/open-sse`) |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` stukje                                              |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strikte `noImplicitAny`) plak           |
-| `tsconfig.typecheck-api.json`             | API-route typecheck slice (`scripts/check/check-api-typecheck.mjs`)          |
-| `tsconfig.typecheck-dashboard.json`       | Dashboardtypecontrole-segment (`npm run check:dashboard-typecheck`)          |
-| `tsconfig.build.json`                     | Productietypecontrole (`npm run typecheck:build`, `check:build-typecheck`)   |
-| `tsconfig.mitm.json`                      | MITM build-configuratie gebruikt door `scripts/build/buildMitm.mjs`          |
-| `next.config.mjs`                         | Next.js 16 config (standalone uitvoer, build-profiel aliassen)               |
-| `source.config.ts`                        | Fumadocs `defineDocs` config: welke `docs/` secties compileren in `/docs`    |
-| `postcss.config.mjs`                      | PostCSS / Tailwind -pijplijn                                                 |
+| Bestand                                   | Doel                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Basis TypeScript-configuratie en padaliassen (`@/*`, `@omniroute/open-sse`) |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` stukje                                             |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strikte `noImplicitAny`) plak          |
+| `tsconfig.typecheck-api.json`             | API-route typecheck slice (`scripts/check/check-api-typecheck.mjs`)         |
+| `tsconfig.typecheck-dashboard.json`       | Dashboardtypecontrole-segment (`npm run check:dashboard-typecheck`)         |
+| `tsconfig.build.json`                     | Productietypecontrole (`npm run typecheck:build`, `check:build-typecheck`)  |
+| `tsconfig.mitm.json`                      | MITM build-configuratie gebruikt door `scripts/build/buildMitm.mjs`         |
+| `next.config.mjs`                         | Next.js 16 config (standalone uitvoer, build-profiel aliassen)              |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: welke `docs/` secties compileren in `/docs`   |
+| `postcss.config.mjs`                      | PostCSS / Tailwind-pijplijn                                                 |
 
 ### Lint en opmaak
 
@@ -114,9 +114,9 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 | `eslint.config.mjs`                       | Hoofd ESLint platte configuratie (`npm run lint`, met `config/quality/eslint-suppressions.json`)                          |
 | `eslint.complexity-ratchets.config.mjs`   | Op zichzelf staande configuratie die wordt gebruikt door de complexiteit en cognitieve complexiteit in één ESLint passage |
 | `eslint.complexity.config.mjs`            | Standalone configuratie met alleen kern `complexity` + `max-lines-per-function` (gebruikt door tests)                     |
-| `prettier.config.mjs` / `.prettierignore` | Prettier -regels en uitsluitingen                                                                                         |
+| `prettier.config.mjs` / `.prettierignore` | Prettier-regels en uitsluitingen                                                                                          |
 | `.editorconfig`                           | Standaardinstellingen voor de editor (inspringing met 2 spaties)                                                          |
-| `.markdownlint.json`                      | Adviesprijsverlaging lint (`npm run lint:md`)                                                                             |
+| `.markdownlint.json`                      | Adviesprijsverlaging lint (`npm run lint:md`), bestanden die het overslaat in `.markdownlint-cli2.jsonc`                  |
 | `.vale.ini`                               | Adviserend prozalint (`npm run lint:prose`), woordenschat in `.vale/`                                                     |
 
 ### Tests, evaluatie en dekking
@@ -144,38 +144,38 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 | `docker-compose.selfhost.yml`     | Loopback self-host met één opdracht (paren met `.env.selfhost.example`)          |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute praat met een host-native Ollama                                |
 | `.dockerignore`                   | Docker build-context-uitsluitingen                                               |
-| `fly.toml`                        | Fly.io app-configuratie (poort 20128, `/data` -volume)                           |
+| `fly.toml`                        | Fly.io app-configuratie (poort 20128, `/data`-volume)                            |
 
 ### Beveiligings-, supply chain- en repository-bots
 
-| Bestand                                      | Doel                                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `.gitleaks.toml`                             | gitleaks geheime scanregels en toelatingslijsten                              |
-| `.trivyignore`                               | Onderdrukking van geaccepteerde risico's voor de containerimagescan           |
-| `.zizmor.yml`                                | zizmor GitHub Acties security-audit config                                    |
-| `socket.yml`                                 | Socket.dev app-configuratie (pad negeert; geen CI poort)                      |
-| `sonar-project.properties`                   | SonarQube/SonarCloud projectconfiguratie                                      |
-| `knip.json`                                  | Knip ongebruikte files/exports/deps -config (feeds `npm run check:dead-code`) |
-| `.size-limit.json`                           | Budgetten op bundelformaat                                                    |
-| `.mergify.yml`                               | Samenvoegwachtrijconfiguratie samenvoegen                                     |
-| `.coderabbit.yaml`                           | CodeRabbit beoordelingsconfiguratie                                           |
-| `.cbmignore`                                 | Negeer de lijst voor de codebase-memory-mcp code-index                        |
-| `.gitignore` / `.gitattributes` / `.mailmap` | Negeer regels, LF -regeleinden voor scripts, canonieke auteursidentiteiten    |
+| Bestand                                      | Doel                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks geheime scanregels en toelatingslijsten                             |
+| `.trivyignore`                               | Onderdrukking van geaccepteerde risico's voor de containerimagescan          |
+| `.zizmor.yml`                                | zizmor GitHub Acties security-audit config                                   |
+| `socket.yml`                                 | Socket.dev app-configuratie (pad negeert; geen CI poort)                     |
+| `sonar-project.properties`                   | SonarQube/SonarCloud projectconfiguratie                                     |
+| `knip.json`                                  | Knip ongebruikte files/exports/deps-config (feeds `npm run check:dead-code`) |
+| `.size-limit.json`                           | Budgetten op bundelformaat                                                   |
+| `.mergify.yml`                               | Samenvoegwachtrijconfiguratie samenvoegen                                    |
+| `.coderabbit.yaml`                           | CodeRabbit beoordelingsconfiguratie                                          |
+| `.cbmignore`                                 | Negeer de lijst voor de codebase-memory-mcp code-index                       |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Negeer regels, LF-regeleinden voor scripts, canonieke auteursidentiteiten    |
 
 ### Omgevingssjablonen, status en feeds
 
-| Bestand                     | Doel                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------- |
-| `.env.example`              | Sjabloon gekopieerd naar `.env` bij de eerste installatie; referentielijst van env vars |
-| `.env.selfhost.example`     | Sjabloon voor `docker-compose.selfhost.yml`                                             |
-| `.env.homolog.example`      | Sjabloon voor de homologatieloper (`npm run homolog`)                                   |
-| `.env.devin-bridge.example` | Voorbeeld env-bestand voor de Devin -bridge-installatie                                 |
-| `.i18n-state.json`          | Incrementele vertaalstatus (bron-hashes per document en landinstelling)                 |
-| `news.json`                 | Gelokaliseerde aankondigingsfeed (schema v2) gelezen door het dashboard                 |
+| Bestand                     | Doel                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `.env.example`              | Sjabloon gekopieerd naar `.env` bij eerste installatie; referentielijst van env vars |
+| `.env.selfhost.example`     | Sjabloon voor `docker-compose.selfhost.yml`                                          |
+| `.env.homolog.example`      | Sjabloon voor de homologatieloper (`npm run homolog`)                                |
+| `.env.devin-bridge.example` | Voorbeeld env-bestand voor de Devin-bridge-installatie                               |
+| `.i18n-state.json`          | Incrementele vertaalstatus (bron-hashes per document en landinstelling)              |
+| `news.json`                 | Gelokaliseerde aankondigingsfeed (schema v2) gelezen door het dashboard              |
 
 ---
 
-## `src/` — Next.js -applicatie
+## `src/` — Next.js toepassing
 
 Ongeveer 4.550 bijgehouden bestanden. Padalias `@/*` → `src/*`.
 
@@ -220,14 +220,14 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Eén map per dashboardsectie (providers, combo's, logs, gebruik, kosten, cache, compressie, geheugen, speeltuin, zoektools, instellingen, tools, ...)                                                        |
 | `app/(dashboard)/home/`                                             | Startscherm en zijn widgets                                                                                                                                                                                 |
 | `app/docs/`                                                         | Docs-viewer die de Fumadocs-secties weergeeft die worden vermeld in `source.config.ts`                                                                                                                      |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root-indeling, root-invoer (omleidingen), PWA -manifest, globale CSS                                                                                                                                        |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Root-indeling, root-invoer (omleidingen), PWA-manifest, globale CSS                                                                                                                                         |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Foutgrenzen en fallbacks                                                                                                                                                                                    |
 
-API -routes volgen `Route → CORS → Zod validation → optional auth → policy → handler`; zie [ARCHITECTURE.md](ARCHITECTURE.md) en [API_REFERENCE.md](../reference/API_REFERENCE.md).
+API-routes volgen `Route → CORS → Zod validation → optional auth → policy → handler`; zie [ARCHITECTURE.md](ARCHITECTURE.md) en [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 De radarschermen zijn standaard zichtbaar. Feedsynchronisatie start na toestemming vanuit het Radar- of Gratis Tiers-scherm. Zie [Radaractivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/` — -serverbibliotheken
+### `src/lib/` —-serverbibliotheken
 
 Ongeveer 90 submappen plus ongeveer 90 modules op het hoogste niveau. Hoofdgroepen:
 
@@ -240,13 +240,13 @@ Ongeveer 90 submappen plus ongeveer 90 modules op het hoogste niveau. Hoofdgroep
 | Veiligheid en bestuur      | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Agent-functies             | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plug-ins en services       | `plugins/`, `services/` (embedded-service installateurs en supervisor)                                              | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| Routing en veerkracht      | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Routing en veerkracht      | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                        |
 | Proxy's en netwerken       | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tunnelmodules                                  | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Taken en planning          | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Waarneembaarheid en export | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | CLI en IDE integratie      | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
-| Contextbronnen             | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
-| Andere kenmerken           | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO](../frameworks/PLAYGROUND_STUDIO.md)                                                    |
+| Contextbronnen             | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                                  |
+| Andere kenmerken           | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
 Modules op het hoogste niveau die de moeite waard zijn om te weten:
 
@@ -284,7 +284,7 @@ Modules op het hoogste niveau die de moeite waard zijn om te weten:
 | `server/ws/`                                                   | Live dashboard WebSocket server                                                                                                                            |
 | `shared/components/`                                           | Dashboardcomponenten en adapters via `packages/ui-kit` — zie [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                          |
 | `shared/constants/`                                            | Providercatalogus (`providers.ts`), routeringsstrategieën, CLI tools, icon map, upstream header denylist, ...                                              |
-| `shared/validation/`                                           | Zod -schema's en validatiehelpers                                                                                                                          |
+| `shared/validation/`                                           | Zod-schema's en validatiehelpers                                                                                                                           |
 | `shared/utils/`                                                | Stroomonderbreker, API-sleutelauthenticatie, time-outs voor ophalen, functievlaggen, ...                                                                   |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Middleware voor chattoegang, netwerkhelpers, klantenservice, React hooks                                                                                   |
 
@@ -557,11 +557,12 @@ Volledige matrix: `CONTRIBUTING.md` → "Tests uitvoeren" en [COVERAGE_PLAN.md](
 
 ## `deploy/` — Kubernetes
 
-| Pad                                                | Doel                                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `deploy/helm/omniroute/`                           | Helm-diagram (`Chart.yaml`, `values.yaml`, sjablonen voor implementatie, service, ingress, PVC, geheim, configmap) |
-| `deploy/kubernetes/base/`                          | Kustomize-basis (naamruimte, implementatie, service, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Clusterspecifieke overlays (ingang, opslagklasse, bronnen, tests)                                                  |
+| Pad                                                | Doel                                                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helmdiagram (`Chart.yaml`, `values.yaml`, sjablonen voor implementatie, service, ingress, PVC, geheim, configmap) |
+| `deploy/kubernetes/base/`                          | Kustomize-basis (naamruimte, implementatie, service, PVC, configmap, netwerkbeleid, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Clusterspecifieke overlays (opslagklasse, bronnen, tests)                                                         |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress voor ingress-nginx of Traefik, elk met zijn NetworkPolicy allow-regel                              |
 
 Zie [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

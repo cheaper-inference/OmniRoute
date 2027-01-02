@@ -177,19 +177,23 @@ Volhardde in `<DATA_DIR>/server.env`. `DATA_DIR` besluit om:
 
 ## Omgevingsbestand opzoeken
 
-Voordat de server wordt uitgezet, kiest het hoofdproces (`getPreferredEnvFilePath()` in `electron/main.js`).** een** `.env` bestand: de eerste die bestaat.
+Voordat de server wordt uitgezet, kiest het hoofdproces (`readEnvFile()` in `electron/lib/envFileRules.js`).** een** `.env` bestand: de eerste die bestaat.
 
 1. `$DATA_DIR/.env`, wanneer `DATA_DIR` is ingesteld in de omgeving waarmee de app is gestart.
 2. `<resolved DATA_DIR>/.env`, met dezelfde standaardwaarden als hierboven: `%APPDATA%\omniroute\.env` op Windows, `$XDG_CONFIG_HOME/omniroute/.env` of `~/.omniroute/.env` op Linux en macOS.
-3. `.env` in de proceswerkmap.
+3. `.env` in de proceswerkmap, de map van waaruit de app is geopend.
 
-Het hoofdproces leest alleen dat bestand; latere kandidaten worden niet samengevoegd. De serveromgeving wordt dan gebouwd met deze prioriteit (hoogste eerst):
+De eerste twee kunnen elke variabele instellen. De derde volgt dezelfde regel als de opdrachtregel: deze kan alleen `REQUIRE_API_KEY` instellen (om deze in te schakelen), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` en `FORCE_COLOR`. Als er andere regels zijn, wordt deze in een bericht benoemd en wordt het bestand weergegeven waarnaar ze moeten worden verplaatst. In de headless-modus gaan de namen alleen naar het logbestand. Als een van de regels `DATA_DIR` is, schrijf dan het volledige pad van die map in het nieuwe bestand.
 
-1. De Electron -procesomgeving (variabelen overgenomen van wat de app ook heeft gelanceerd).
+Het hoofdproces leest alleen het bestand dat het heeft uitgekozen; latere kandidaten worden niet samengevoegd. De serveromgeving wordt dan gebouwd met deze prioriteit (hoogste eerst):
+
+1. De Electron-procesomgeving (variabelen overgenomen van wat de app ook heeft gelanceerd).
 2. Het geselecteerde `.env` bestand.
 3. `<DATA_DIR>/server.env` (de bootstrap-geheimen hierboven).
 
-De procesomgeving wordt vastgelegd wanneer de app start, zodat een systeem- of gebruikersomgevingsvariabele die is ingesteld terwijl de app actief is (ook terwijl deze in de lade zit nadat het venster is gesloten) de server pas bereikt als de app volledig is afgesloten en opnieuw is gestart. Voor runtime-knoppen zoals `CONTEXT_LENGTH_<PROVIDER>` (zie [Omgevingsvariabelen: Contextlengte per provider](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), geeft u de voorkeur aan het `.env` bestand en sluit u vervolgens volledig af (tray,** Ontslag nemen** ) en opnieuw starten.
+Een lege waarde vervangt nooit een waarde van een lager niveau, dus `JWT_SECRET=` in een kopie van `.env.example` laat het opgeslagen geheim in gebruik.
+
+De procesomgeving wordt vastgelegd wanneer de app start, zodat een systeem- of gebruikersomgevingsvariabele die is ingesteld terwijl de app actief is (ook terwijl deze in de lade zit nadat het venster is gesloten) de server pas bereikt als de app volledig is afgesloten en opnieuw is gestart. Voor runtimeknoppen zoals `CONTEXT_LENGTH_<PROVIDER>` (zie [Omgevingsvariabelen: Contextlengte per provider](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), geeft u de voorkeur aan het `.env` bestand en sluit u vervolgens volledig af (tray,** Ontslag nemen** ) en opnieuw starten.
 
 ## Venster en dienblad
 
@@ -197,6 +201,15 @@ De procesomgeving wordt vastgelegd wanneer de app start, zodat een systeem- of g
 - macOS: `titleBarStyle: "hiddenInset"`, stoplicht bij `{ x: 16, y: 16 }`.
 - Windows/Linux: native titelbalk.
 - Knop Sluiten minimaliseert naar lade; het lademenu heeft** Open OmniRoute** ,** Dashboard openen** (externe browser),** Serverpoort** submenu,** Controleer op updates** ,** Ontslag nemen** .
+
+### Zonder raam rennen
+
+Start de app met `--headless` om de server zonder venster en zonder systeemvakpictogram te laten draaien. Er wordt geen browser voor u geopend: open het dashboard op `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` schakelt ook het dashboard uit (zie [Headless Mode](./HEADLESS.md) ).
+
+- **Schrijf precies `true`.** De server en de CLI accepteren ook `1`, `yes` en `on`. In de app openen die waarden het venster op `{"error":"dashboard disabled (headless)"}`, een `404`.
+- **Stel het in in de omgeving van waaruit de app wordt gestart.** Een `.env` bestand bereikt de server maar niet het venster, dus dezelfde fout verschijnt, zelfs met `true`.
+- **Om te controleren of deze actief is,** `http://127.0.0.1:20128/api/monitoring/health` openen. Als u de app opnieuw start, wordt er niets weergegeven.
+- **Om het te stoppen,** gebruik de terminal waarmee de app is gestart. Zonder dienblad is er geen** Ontslag nemen** menu, en de app drukt `Press Ctrl+C to terminate the process.` daar af wanneer de server gereed is.
 
 ## Inhoudsbeveiligingsbeleid
 

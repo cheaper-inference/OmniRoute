@@ -4,184 +4,184 @@
 
 ---
 
-Masu samar da Web Cookie suna ba OmniRoute damar amfani da sabis na AI ta hanyar zaman burauzarka da ke gudana maimakon mabuɗin API. Suna da amfani idan kana da damar shiga wani sabis ta shafinsa kuma kana son OmniRoute ya yi amfani da wannan zaman da aka riga aka tabbatar da shi.
+Masu samar da kuki na gidan yanar gizo suna barin OmniRoute ta yi amfani da sabis AI ta wurin zaman burauzan ku maimakon maɓallin API. Suna da amfani idan kun riga kun sami dama ga sabis ta gidan yanar gizon sa kuma kuna son OmniRoute yayi amfani da ingantaccen zaman.
 
-Ba kamar masu samarwa masu amfani da mabuɗin API ba, masu samar da Web Cookie suna tabbatar da shiga ta amfani da bayanan shaidar da burauzarka ke aikawa zuwa shafin yanar gizon.
+Ba kamar masu samar da maɓalli na API ba, masu samar da kuki na Yanar Gizo suna inganta ta amfani da takaddun shaidar da mai binciken ku ke aika zuwa gidan yanar gizon.
 
 ---
 
-# Kafin Ka Fara
+## Kafin Ka Fara
 
-> **Muhimmi:** Koyaushe ka kwafi bayanan shaidar daga **buƙatar hanyar sadarwa mai gudana**, **ba** daga ma'ajiyar cookies ta burauzarka ba.
+> **Muhimmi:** Koyaushe kwafi takaddun shaida daga a** buƙatar hanyar sadarwar kai tsaye** ,** ba** daga ma'ajiyar kuki na burauzar ku.
 
-Matsalolin tabbatar da shiga da yawa suna faruwa ne saboda kwafin cookies daga wurin da bai dace ba.
+Yawancin batutuwan tabbatarwa suna faruwa ta hanyar kwafin kukis daga wuri mara kyau.
 
-## KADA KA kwafa daga Ma'ajiyar Cookies
+### NOT kwafi daga Ma'ajiyar Kuki
 
-Yawancin burauzogi suna nuna cookies da aka adana ta hanyar:
+Yawancin masu bincike suna fallasa kukis ɗin da aka adana ta hanyar:
 
 ```
 DevTools
-→ Application (ko Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Ko da yake waɗannan cookies suna kama da daidai, suna iya kasancewa:
+Ko da yake waɗannan cookies ɗin sun yi daidai, ƙila su kasance:
 
-- tsofaffi
-- marasa cikawa
-- ba su ƙunshi cookies da ake aikawa kawai a buƙatun da aka tabbatar da shiga ba
+- tsayayye
+- bai cika ba
+- bacewar cookies ɗin da aka aika akan ingantattun buƙatun kawai
 
-Amfani da waɗannan ƙimomin na iya haifar da gazawar tabbatar da shiga ko da suna bayyana a matsayin ingantattu.
+Amfani da waɗannan ƙimar na iya haifar da gazawar tantancewa ko da sun bayyana inganci.
 
-## Kwafa daga Buƙata Mai Gudana
+### Kwafi daga Neman Live
 
-Maimakon haka, yi amfani da cookies daga buƙatar da ta yi nasara:
+Madadin haka, yi amfani da kukis daga buƙatun nasara:
 
 ```
 DevTools
 → Network
-→ Sake loda shafin
-→ Buɗe buƙatar hira ko tattaunawa
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-Kan buƙatar `Cookie` yana ƙunshe da ainihin bayanan tabbatar da shiga da burauzarka ta yi amfani da su cikin nasara.
+Maganganun buƙatun `Cookie` ya ƙunshi ainihin bayanan tabbatarwa da mai binciken ku ya yi nasarar amfani da shi.
 
-Ga yawancin masu samar da Web Cookie, wannan shi ne ƙimar da ya kamata a liƙa cikin OmniRoute.
-
----
-
-# Saitin Gabaɗaya
-
-Tsarin saitin iri ɗaya ne ga yawancin masu samar da Web Cookie.
-
-1. Shiga shafin yanar gizon mai samarwar.
-2. Buɗe Developer Tools na burauzar.
-3. Buɗe shafin **Network**.
-4. Sake loda shafin.
-5. Buɗe buƙatar hira ko tattaunawa da aka tabbatar da shiga.
-6. Kwafi bayanan shaidar tabbatar da shiga da ake buƙata.
-7. Buɗe OmniRoute.
-8. Je zuwa **Providers → Add Provider**.
-9. Zaɓi mai samar da Web Cookie ɗinka.
-10. Liƙa bayanan shaidar.
-11. Danna **Test Connection**.
-12. Ajiye mai samarwar.
-
-Ainihin bayanan shaidar da ake buƙata sun dogara da mai samarwar.
+Ga yawancin masu samar da kuki na Yanar Gizo, wannan ita ce ƙimar da yakamata a liƙa a cikin OmniRoute.
 
 ---
 
-# Tsarukan Bayanan Shaidar Masu Samarwa
+## Gabaɗaya Saita
 
-Shafukan yanar gizo daban-daban suna adana bayanan tabbatar da shiga ta hanyoyi daban-daban. Wasu suna buƙatar cookies kawai, yayin da wasu za su iya buƙatar ƙarin kawuna ko tokens.
+Tsarin saitin iri ɗaya ne ga yawancin masu samar da kuki na Yanar Gizo.
 
-| Mai Samarwa                     | Tsarin Bayanan Shaida         | Jagorar Mai Samarwa              |
+1. Shiga zuwa gidan yanar gizon mai bayarwa.
+2. Bude Kayan aikin Haɓaka mai lilo.
+3. Bude** Cibiyar sadarwa** tab.
+4. Sake sabunta shafin.
+5. Bude ingantacciyar taɗi ko buƙatar tattaunawa.
+6. Kwafi takaddun shaidar da ake buƙata.
+7. Bude OmniRoute.
+8. Je zuwa** Masu bayarwa → Ƙara Mai bayarwa** .
+9. Zaɓi mai ba da kuki na Yanar gizo.
+10. Manna takardun shaidarka.
+11. Danna** Gwaji Haɗin** .
+12. Ajiye mai bayarwa.
+
+Madaidaicin takaddun da ake buƙata ya dogara da mai bayarwa.
+
+---
+
+## Formats Takardun Mai Ba da Shaida
+
+Shafukan yanar gizo daban-daban suna adana tabbaci daban. Wasu suna buƙatar kukis kawai, yayin da wasu na iya buƙatar ƙarin rubutun kai ko alamu.
+
+| Mai bayarwa                     | Takaddun shaida               | Jagorar Mai Ba da Agaji          |
 | ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | Cikakken kan buƙatar Cookie   | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Cikakken kan Cookie           | `docs/providers/CHATGPT_WEB.md`  |
+| Claude Web                      | Cikakken buƙatun kuki         | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT gizo (Codex)            | Cikakken kan kuki             | `docs/providers/CHATGPT_WEB.md`  |
 | Gemini Web                      | _(tabbatar)_                  |                                  |
 | Copilot Web                     | _(tabbatar)_                  | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
 | Grok Web                        | _(tabbatar)_                  |                                  |
 | ...                             | ...                           | ...                              |
 
-> Sabunta wannan tebur yayin da aka ƙara sabbin masu samar da Web Cookie ko kuma masu samarwa da ake da su suka canza buƙatun tabbatar da shigarsu.
+> Sabunta wannan tebur yayin da ake ƙara sabbin masu samar da kuki na Yanar gizo ko masu samar da su suna canza ƙa'idodin amincin su.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) dandali ne na hira kyauta ga masu amfani wanda ba ya buƙatar rajista — ana ƙirƙirar zaman ba tare da bayyana mai amfani ba a ziyarar farko, kuma yana ci gaba ta hanyar kukis guda uku: `uid`, `si_usr_id`, da `si_ses_id`. OmniRoute yana wakiltar wannan endpoint ɗin `/api/dispatch` ta hanyar id guda na samfuri (`notrack-c`, laƙabi `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) dandamali ne na taɗi na mabukaci kyauta ba tare da rajista da ake buƙata ba — an ƙirƙiri zaman ne ba tare da saninsa ba a ziyarar farko kuma yana ci gaba ta hanyar kukis guda uku: `uid`, `si_usr_id`, da `si_ses_id`. OmniRoute yana wakiltar ƙarshen `/api/dispatch` ɗaya ta hanyar id ɗin ƙira ɗaya (`notrack-c`, alias `ntw`).
 
-### Matakan haɗawa
+#### Matakan haɗi
 
-1. Buɗe [notrack.ai](https://notrack.ai) a burauzarka sannan ka bari a saita kukin zaman da ba a bayyana mai amfani ba.
-2. Buɗe **DevTools → Network**, sabunta shafin, sannan ka danna kowace buƙatar `/api`.
-3. A cikin **Request Headers**, kwafi cikakkiyar ƙimar header ɗin `Cookie`.
-4. A cikin OmniRoute, je zuwa **Providers → Add Provider → NoTrack Web (Free)**.
-5. Liƙa jimlar kukin a cikin filin `apiKey` sannan ka yi **Save**.
+1. Bude [notrack.ai](https://notrack.ai) a cikin burauzar ku kuma bari a saita kuki ɗin zaman da ba a san sunansa ba.
+2. Bude**DevTools → Network** , sabunta shafin, kuma danna kowane buƙatun `/api`.
+3. A ciki** Bukatar Kanun Labarai** , kwafi cikakken ƙimar taken `Cookie`.
+4. In OmniRoute, je zuwa** Masu bayarwa → Ƙara Mai bayarwa → NoTrack Gizo (Kyauta)** .
+5. Manna igiyar kuki a cikin filin `apiKey` kuma** Ajiye** .
 
-OmniRoute yana ciro `uid`, `si_usr_id`, da `si_ses_id` daga jimlar da aka liƙa, sannan ya sake gina tsaftataccen header na `Cookie` wanda ke ɗauke da waɗannan nau'i-nau'in kawai — tare da `nt_session` (token ɗin `ntk_…` da ake saitawa ga asusun da aka shiga) idan yana nan. Idan ɗaya daga cikin ukun ya ɓace, za a tura ainihin jimlar da aka liƙa ba tare da canji ba domin masu gudanarwa su iya gwada wasu tsare-tsare na daban.
+OmniRoute tana fitar da `uid`, `si_usr_id`, da `si_ses_id` daga zaren da aka liƙa kuma ya sake gina madaidaicin `Cookie` mai tsafta tare da waɗancan nau'ikan — da `nt_session` (alamar `ntk_…` da aka saita don asusun shiga) idan akwai. Idan daya daga cikin ukun ya ɓace, zaren da aka liƙa ana tura shi baya canzawa. Duban haɗin gwiwa sannan yayi kashedin waɗanda suka ɓace, haka kuma kuskuren lokacin da NoTrack ya ƙi buƙata. Ba a aika rubutu tare da ɗayan kukis guda huɗu ba.
 
-### Id na samfura
+#### Samfurin ids
 
-| Id na samfuri | Sunan nunawa | Bayani                                          |
-| ------------- | ------------ | ----------------------------------------------- |
-| `notrack-c`   | NoTrack C    | Na asali — samfurin rarrabawa na sama `C`.      |
-| `C`           | NoTrack C    | Laƙabin `notrack-c` (lambar rarrabawa ta sama). |
-| `notrack`     | NoTrack C    | Laƙabin `notrack-c`.                            |
-| `ntw`         | NoTrack C    | Gajeren laƙabin `notrack-c`.                    |
+| Model id    | Sunan nuni | Bayanan kula                                           |
+| ----------- | ---------- | ------------------------------------------------------ |
+| `notrack-c` | NoTrack C  | Tsohuwar — samfurin aika aika zuwa sama `C`.           |
+| `C`         | NoTrack C  | Laƙabi don `notrack-c` (lambar aikawa da danyen sama). |
+| `notrack`   | NoTrack C  | Alias ga `notrack-c`.                                  |
+| `ntw`       | NoTrack C  | Short laƙabi ga `notrack-c`.                           |
 
-Dukkan id ɗin samfura huɗun suna nuni zuwa samfurin rarrabawa na sama guda ɗaya (`C`).
+Duk taswirar ids na ƙira guda huɗu zuwa samfurin aikawa ɗaya na sama (`C`).
 
-### Zaɓuɓɓukan buƙata
+#### Neman zaɓuɓɓuka
 
-Mai aiwatarwa yana karɓar waɗannan filaye na zaɓi a jikin buƙatar:
+Mai zartarwa yana karɓar waɗannan filayen zaɓin akan ƙungiyar buƙatar:
 
-| Filin jiki            | Na asali | Manufa                                                                       |
-| --------------------- | -------- | ---------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`  | Yanayin rarrabawa (jimla mai sassauci; sabis na sama yana karɓar `usual`, …) |
-| `notrack_max_turns`   | `6`      | Yawan zagayen ciki da sabis na sama zai iya yi kafin ya ba da amsa.          |
-| `notrack_chat_id`     | `null`   | Ci gaba da hirar sama da ake da ita (a bar shi don fara sabuwar hira).       |
-| `notrack_attachments` | `[]`     | Jerin bayanan haɗe-haɗe na sama da za a tura kai tsaye.                      |
-| `notrack_regenerate`  | `false`  | Saita `true` domin neman a sake samar da amsar zagayen da ya gabata.         |
+| Filin Jiki            | Default | Manufar                                                               |
+| --------------------- | ------- | --------------------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Yanayin aikawa (Kirtani na kyauta; na sama yana karɓar `usual`,…)     |
+| `notrack_max_turns`   | `6`     | Adadin jujjuyawar ciki na sama zai iya ɗauka kafin amsawa.            |
+| `notrack_chat_id`     | `null`  | Ci gaba da tattaunawar da ta kasance ta sama (ku bar don sabon taɗi). |
+| `notrack_attachments` | `[]`    | Wucewa ta hanyar tsararrun bayanan haɗe-haɗe na sama.                 |
+| `notrack_regenerate`  | `false` | Saita `true` don neman amsawar da aka sabunta don juyawa baya.        |
 
-### Ƙwarewa
+#### Abubuwan iyawa
 
-- Kammala hira ta **streaming da non-streaming**.
-- **Kiran kayan aiki** — saita `tools: [...]` a kan buƙatar; mai aiwatarwa yana jera su cikin kwangilar ambulan kiran kayan aiki sannan ya mayar da martanin samfurin zuwa OpenAI `tool_calls`.
-- **`response_format`** — ana goyon bayan `json_object` da `json_schema`. Mai aiwatarwa yana ciro JSON object na farko daga amsar samfurin, ya mai da shi jimla, sannan ya dawo da shi.
-- **Alamar tunani** — mai aiwatarwa yana fitar da delta na `reasoning` lokacin da sabis na sama ya aika da event na `thinking`.
+- **Yawo da rashin yawo** kammala hira.
+- **Kiran kayan aiki** — saita `tools: [...]` akan buƙatar; mai zartarwa ya jera su cikin kwangilar ambulan kira na kayan aiki kuma ya rarraba martanin samfurin zuwa OpenAI `tool_calls`.
+- **`response_format`** ana tallafawa — `json_object` da `json_schema`. Mai aiwatarwa yana ciro abin JSON na farko daga amsar samfurin kuma ya zare shi kafin ya dawo.
+- **Alamun dalili** — mai zartarwa yana fitar da `reasoning` delta lokacin da sama ya aika taron `thinking`.
 
-### Iyakoki
+#### Iyakance
 
-- Sabis na sama yana tilasta ƙa'idojin iyakar amfani ba tare da bayyana mai amfani ba — idan an kai iyakar, mai aiwatarwa yana nuna 429 tare da saƙo mai sauƙin fahimta.
-- Dukkan id ɗin samfura suna nuni zuwa samfurin rarrabawa na sama guda ɗaya; babu sauyawa na kowane samfuri daban.
-- Mai aiwatarwa ba ya kiran endpoint ɗin `/api/chats` na sabis na sama, don haka ba a sarrafa tarihin hira / zaman kai tsaye. Yi amfani da `notrack_chat_id` domin ci gaba da hirar sama da ake da ita.
+- Babban rafi yana tilasta ƙaƙƙarfan amfani da ba a san sunansa — lokacin da ya lalace, mai zartarwa ya shimfiɗa 429 tare da saƙon abokantaka.
+- Duk nau'ikan ids suna warwarewa zuwa samfurin aika sama ɗaya; babu kowane-model canji.
+- Mai zartarwa baya kiran ƙarshen `/api/chats` na sama, don haka tarihin hira / zaman ba a sarrafa kansa ta atomatik. Yi amfani da `notrack_chat_id` don ci gaba da hira ta sama.
 
 ---
 
-# Abin da Masu Bayar da Web Cookie Za Su Iya Yi da Wanda Ba Za Su Iya Yi Ba
+## Abin da Masu Ba da Kuki na Yanar Gizo Za su Iya kuma Ba za su Iya Yi ba
 
-Masu bayar da Web Cookie suna sake amfani da mahadar hira ta wani gidan yanar gizo. **Ba sa** samar da ƙwarewa iri ɗaya da API na hukuma.
+Masu samar da kuki na gidan yanar gizo suna sake amfani da mahallin taɗi na gidan yanar gizo. Suna yi** ba** samar da iyakoki iri ɗaya kamar APIs na hukuma.
 
-## Abubuwan da Ake Tallafawa
+### Tallafawa
 
-- Tabbatar da ainihi ta amfani da zaman burauzarka na yanzu
-- Samun dama ga samfuran da ake da su ta asusunka
-- Yaɗa amsoshin hira kai tsaye
-- Ba a buƙatar mabuɗin API
+- Tabbatar da amfani da zaman mai binciken ku
+- Samfuran samun dama ta hanyar asusun ku
+- Yada martanin taɗi
+- Babu maɓallin API da ake buƙata
 
-## Abubuwan da Ba Ake Tallafawa ba
+### Ba a Tallafawa
 
-- Kiran ayyuka
+- Kiran aiki
 - Kiran kayan aiki
-- Gyara fayiloli ta atomatik
-- Tsarukan aiki na IDE masu wakilcin kai
-- Abubuwan da ake samu ta API kawai
+- Gyara fayil ta atomatik
+- Agenttic IDE gudanawar aiki
+- Abubuwan API-kawai
 
-Wannan hali ne da ake tsammani kuma **ba** matsala ba ce.
+Wannan halin da ake sa ran kuma shine** ba** bug.
 
-Idan kana buƙatar aiwatar da kayan aiki, gyara fayiloli ta atomatik, ko wasu tsarukan aiki na wakili, yi amfani da **mai samarwa na mabuɗin API** maimakon mai samarwa na Web Cookie.
-
----
-
-# Gargadin Tabbatarwa
-
-Nasarar **Test Connection** ko tabbatar da kuki tana tabbatarwa kawai cewa bayanan shaidar da aka bayar suna kama da tsarin da ake tsammani.
-
-Har sai an warware Issue #7857, nasarar tabbatarwa **ba ta ba da tabbacin** cewa mai samarwar zai yi nasarar tabbatar da ainihi ba.
-
-Idan tabbatar da ainihi har yanzu ya gaza, tabbatar cewa ka kwafi bayanan shaidar daga buƙatar hanyar sadarwa mai aiki maimakon ma'ajiyar kuki ta burauza.
+Idan kuna buƙatar aiwatar da kayan aiki, gyara fayil ta atomatik, ko wasu ayyukan wakili, yi amfani da** Mai ba da maɓallin API** maimakon mai ba da kuki na Yanar Gizo.
 
 ---
 
-# Warware Matsaloli
+## Tabbatar da Caveat
 
-## Tabbatar da Ainihi Ya Gazu
+Mai nasara** Gwaji Haɗin** ko tabbatar da kuki kawai yana tabbatar da cewa bayanan da aka kawo sun bayyana suna cikin tsarin da ake tsammani.
 
-Tabbatar cewa an kwafi bayanan shaidar daga:
+Har sai an warware batun #7857, ingantaccen inganci** baya garanti** cewa mai bayarwa zai tabbatar da nasara.
+
+Idan har yanzu tabbatarwa ta gaza, tabbatar da cewa kun kwafi takaddun shaida daga buƙatun hanyar sadarwar kai tsaye maimakon ajiyar kuki mai lilo.
+
+---
+
+## Shirya matsala
+
+### Tabbatarwa ya kasa
+
+Tabbatar da cewa an kwafi takaddun shaida daga:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-kuma **ba** daga:
+kuma** ba** daga:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Kuki Yana Aiki a Burauza amma Ba Ya Aiki a OmniRoute
+### Kuki yana Aiki a Mai lilo amma Ba a cikin OmniRoute ba
 
-Wasu masu samarwa suna haɗa kukis waɗanda ake aikawa kawai yayin buƙatun da aka tabbatar da ainihi.
+Wasu masu samarwa sun haɗa da kukis waɗanda kawai ake aikawa yayin ingantattun buƙatun.
 
-Sake kwafi bayanan shaidar daga sabuwar buƙatar hanyar sadarwa bayan ka yi nasarar buɗe tattaunawa.
-
----
-
-## Zaman Ya Ƙare
-
-Masu samarwa na Web Cookie suna amfani da zaman burauzarka na yanzu.
-
-Idan zaman burauzarka ya ƙare ko ka fita daga asusunka, dole ne ka kwafi sabon saitin bayanan shaidar. Don sarrafa sabunta kuki ta atomatik ga masu samarwar yanar gizo da ake tallafawa, duba kayan aikin haɗin gwiwa na [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Kwafi takaddun shaida daga sabuwar buƙatar hanyar sadarwa bayan nasarar buɗe tattaunawa.
 
 ---
 
-## Test Connection Ya Yi Nasara amma Buƙatu Sun Gazu
+### Zaman Karewa
 
-Har sai an warware Issue #7857, cin nasarar tabbatarwa ba ya ba da tabbacin cewa buƙatar tabbatar da ainihi za ta yi nasara ba.
+Masu samar da kuki na gidan yanar gizo suna amfani da zaman mai binciken ku na yanzu.
 
-Sake kwafi bayanan shaidarka daga sabuwar buƙatar da aka tabbatar da ainihi kafin ka ci gaba da warware matsalar.
+Idan zaman burauzar ku ya ƙare ko kun fita, dole ne ku kwafi sabon saitin takaddun shaida. Don sarrafa sabuntawar kuki don masu samar da gidan yanar gizo masu goyan baya, duba kayan aikin haɗin gwiwar [Zama Sync na Browser](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Ya Gazu Tare da "Unsupported ChatGPT integrity dependency"
+### Gwada Haɗin Yana Wucewa amma Buƙatun sun gaza
+
+Har sai an warware batun #7857, wucewar tabbatarwa baya bada garantin cewa buƙatar tabbatarwa zata yi nasara.
+
+Kwafi bayanan shaidarku daga ingantaccen buƙatun kafin a ci gaba da yin matsala.
+
+---
+
+### Gidan Yanar Gizon ChatGPT Ya Kasa Tare da "Dogaran mutuncin ChatGPT mara tallafi"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Bayanan shaidar suna daidai — wannan kuskuren ya fito ne daga gadar, ba daga zaman ba. chatgpt.com yana sanya
-ID na modulolinsa a kowane turawa, kuma gadar a baya tana ɗaure ID na mataimakin Sentinel da take ƙirƙira, don haka
-sake gina chatgpt.com da ya sake sanya wa mataimakin suna ya lalata kowace mu'amala duk da cewa kukin yana nan ingantacce. Sake ba da
-izini ga haɗin ba zai iya gyara wannan ba.
+Tabbacin yana da kyau — cewa kuskure ya fito daga gada, ba daga zaman ba. chatgpt.com yana ba da ids ɗin sa na module ɗin kowane turawa, kuma gadar da aka yi amfani da ita don saka id na mataimaki na Sentinel yana nan take, don haka sake gina chatgpt.com wanda ya sake sunan mataimaki ya karye kowane juyi yayin da kuki ya tsaya aiki. Sake ba da izini haɗi ba zai iya gyara shi ba.
 
-Sigar ginin da ke warware modul ɗin ta hanyar yanayin aikin shafin kansa ba ta ɗaure wani ID kuma wannan matsalar ba ta shafe ta. Idan ka ga
-kuskuren, sabunta OmniRoute sannan ka sake gudanar da gwajin haɗin.
+Gina wanda ke warware tsarin ta hanyar gunkin lokacin aikin kansa na shafin ba id kuma kar a buga wannan. Idan kun ga kuskuren, haɓaka OmniRoute kuma sake kunna alamar haɗin.
 
 ---
 
-# Misalin Mai Samarwa
+## Misalin Mai bayarwa
 
-Don cikakken jagora na musamman ga mai samarwa, duba:
+Don cikakken takamammen hanyar tafiya mai bayarwa, duba:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Jagorar Claude Web tana nuna cikakken tsarin saita mai samarwa na Web Cookie kuma tana aiki a matsayin samfurin aiwatarwa da ake komawa gare shi.
+Jagorar Claude Web yana nuna cikakken tsarin saitin don mai ba da kuki na Yanar gizo kuma yana aiki azaman aiwatar da tunani.
 
 ---
 
-# Ingantattun Hanyoyin Aiki
+## Mafi kyawun Ayyuka
 
-- Kwafi bayanan shaidar daga sabuwar buƙatar da aka tabbatar da ainihi.
-- Guji sake amfani da tsofaffin kukis.
-- Ci gaba da barin zaman burauzarka yana aiki yayin amfani da masu samarwa na Web Cookie.
-- Ɗauki kukis da aka kwafa a matsayin bayanan shaidar sirri.
-- Yi amfani da masu samarwa na mabuɗin API lokacin da kake buƙatar kiran ayyuka ko tsarukan aikin wakili.
+- Kwafi takaddun shaida daga sabon ingantacciyar buƙata.
+- Guji sake amfani da tsoffin kukis.
+- Ci gaba da zaman burauzar ku yana aiki yayin amfani da masu samar da kuki na Yanar Gizo.
+- Bi da kukis ɗin da aka kwafi azaman mahimman bayanai masu mahimmanci.
+- Yi amfani da masu samar da maɓallin API lokacin da kuke buƙatar kiran aiki ko gudanawar wakili.

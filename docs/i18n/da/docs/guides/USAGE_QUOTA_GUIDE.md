@@ -251,7 +251,7 @@ Snapshots tages** på hver anmodning** der bruger > 0 omkostninger og bruges til
 
 ## SenseNova Token Plan-kvote
 
-SenseNova Token Plan-balancen er kun eksponeret af SenseNova konsollen, som afviser slutningen API -nøglen. For at læse den skal OmniRoute have et opdateringstoken fra konsollogonet (`signin.sensecore.cn`), der er gemt på forbindelsen. Uden en sådan vises ingen kvote for forbindelsen.
+SenseNova Token Plan-balancen er kun eksponeret af SenseNova konsollen, som afviser inferens API-nøglen. For at læse den skal OmniRoute have et opdateringstoken fra konsollogonet (`signin.sensecore.cn`), der er gemt på forbindelsen. Uden en sådan vises ingen kvote for forbindelsen.
 
 **Hvilke forbindelser:** den indbyggede `sensenova` udbyder og OpenAI- eller Anthropic-kompatible brugerdefinerede forbindelser, hvis `providerSpecificData.baseUrl` vært er `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
@@ -260,11 +260,11 @@ SenseNova Token Plan-balancen er kun eksponeret af SenseNova konsollen, som afvi
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
-`sensenovaRefreshToken` og `sensenovaAccessToken` er angivet i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), så de krypteres i hvile og fjernes fra udbyderens API -svar.
+`sensenovaRefreshToken` og `sensenovaAccessToken` er angivet i `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), så de krypteres i hvile og fjernes fra udbyderens API-svar.
 
 **Hvad sker der så** (`open-sse/services/sensenovaQuotaFetcher.ts`):
 
@@ -276,7 +276,7 @@ curl -X PUT http://localhost:20128/api/providers/<connection-id> \
 
 ## OpenAdapter plan kvote
 
-OpenAdapter -forbindelser viser deres plankvote i** Brug → udbydergrænser** , læs fra `https://api.openadapter.in/v1/usage` med den samme API nøgle som chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporterer procenter, ikke antal anmodninger, for fire vinduer: 5-timers, dagligt, ugentligt og månedligt. Det daglige vindue vises kun og tager aldrig hensyn til routing. En forbindelse med en brugerdefineret base URL på en anden vært viser ingen kvote, fordi dens nøgle aldrig sendes til OpenAdapter.
+OpenAdapter-forbindelser viser deres plankvote i** Brug → udbydergrænser** , læs fra `https://api.openadapter.in/v1/usage` med den samme API nøgle som chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporterer procenter, ikke antal anmodninger, for fire vinduer: 5-timers, dagligt, ugentligt og månedligt. Det daglige vindue vises kun og tager aldrig en konto ud af routing. En forbindelse med en brugerdefineret base URL på en anden vært viser ingen kvote, fordi dens nøgle aldrig sendes til OpenAdapter.
 
 ---
 
@@ -344,17 +344,17 @@ Svar:
 
 ### Forespørgselsbrugsanalyse
 
-Brugsdata tilgås via dashboardet eller MCP -værktøjerne, ikke direkte REST eksportslutpunkter. Tilgængelige analyser:
+Brugsdata tilgås via dashboardet eller MCP-værktøjer, ikke direkte REST eksportslutpunkter. Tilgængelige analyser:
 
 - **`/api/usage/analytics`** — aggregerede brugsmetrics (grupper efter model, udbyder, nøgle)
 - **`/api/usage/quota`** — nuværende kvotestatus pr. API nøgle
-- **`/api/usage/history`** — -anmodningshistoriklogfiler
+- **`/api/usage/history`** —-anmodningshistoriklogfiler
 
 ---
 
 ## MCP værktøj
 
-To MCP -værktøjer afslører brugsdata for agenter (se `open-sse/mcp-server/tools/`):
+To MCP-værktøjer afslører brugsdata for agenter (se `open-sse/mcp-server/tools/`):
 
 | Værktøj                 | Beskrivelse                                                    |
 | ----------------------- | -------------------------------------------------------------- |
@@ -382,7 +382,7 @@ Opbevaring af brugshistorik konfigureres via databaseindstillingerne i UI eller 
 
 Som standard bevares brugshistorik for** 90 dage** .
 
-Udbyderkvote-øjebliksbilleder fejes separat med en indbygget cut-off på 90 dage. En gemt værdi erstatter den:** Kvote-øjebliksbilleder (dage)** i Databaseindstillinger accepterer 1 til 365, og `retention.quotaSnapshots` i API accepterer 1 til 3650. Enhver lagring på denne dashboard-side gemmer også værdien vist i feltet.
+Udbyderkvote-øjebliksbilleder fejes separat med en indbygget cut-off på 90 dage. En gemt værdi erstatter den:** Kvote-øjebliksbilleder (dage)** i databaseindstillingerne accepterer 1 til 365, og `retention.quotaSnapshots` i API accepterer 1 til 3650. Hvis du gemmer databaseindstillingerne i dashboardet, gemmes også værdien vist i det felt.
 
 ### Oprydning
 
@@ -390,7 +390,7 @@ Gamle poster ryddes op af `src/lib/db/cleanup.ts`:
 
 - Udløst af baggrunds cron-processen
 - Sletter poster fra `usage_history` ældre end den konfigurerede `usageHistory` retentionsindstilling
-- Holder rækkerne en kørende ugentlig USD grænse eller input/output -token-grænse, der stadig tæller, selv når tilbageholdelsesindstillingen er kortere end den pågældende grænses vindue
+- Holder rækkerne en kørende ugentlig USD grænse eller input/output-token-grænse, der stadig tæller, selv når tilbageholdelsesindstillingen er kortere end den pågældende grænses vindue
 
 ### Opbevaringsvurdering
 
@@ -398,7 +398,7 @@ Gamle poster ryddes op af `src/lib/db/cleanup.ts`:
 | --------------- | ------------------- | ------------------- |
 | 100 req/day     | ~ 3MB               | ~ 9MB               |
 | 1,000 req/day   | ~ 30 MB             | ~ 90 MB             |
-| 10,000 req/day  | ~ 300 MB            | ~ 900 MB            |
+| 10,000 req/day  | ~ 300 MB            | ~ 900MB             |
 | 100,000 req/day | ~ 3 GB              | ~ 9 GB              |
 
 For meget høj trafik skal du overveje:
@@ -408,7 +408,7 @@ For meget høj trafik skal du overveje:
 
 ---
 
-## Omkostningsoptimeringstips
+## Tips til omkostningsoptimering
 
 ### 1. Brug den rigtige model
 
@@ -456,7 +456,7 @@ await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 
 ### 5. Revision Topforbrugere
 
-Brug instrumentbrættet eller**`/api/usage/analytics`** at gruppere efter API nøgle og sortere efter pris:
+Brug dashboardet eller**`/api/usage/analytics`** at gruppere efter API nøgle og sortere efter pris:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -474,7 +474,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ### "Optegnelser mangler"
 
-- Tjek DB -opbevaringsindstillinger under Dashboard → Database → -oprydning — gamle poster slettes af den periodiske oprydningsopgave (`src/lib/db/cleanup.ts`)
+- Tjek DB-opbevaringsindstillinger under Dashboard → Database →-oprydning — gamle poster slettes af den periodiske oprydningsopgave (`src/lib/db/cleanup.ts`)
 - Tjek for fejl i `src/lib/db/usage*.ts` — DB skrivefejl er logget, men dukker ikke op
 - Bekræft, at anmodningen faktisk nåede `chatCore` — check combo routing
 
@@ -482,7 +482,7 @@ GET /api/usage/analytics?groupBy=apiKey
 
 - Tjek nøglens `quotaLimit` indstilling
 - Kontroller, `quotaWindow` er indstillet korrekt
-- Se efter `quotaSnapshots` -poster — de skal oprettes ved hver anmodning
+- Se efter `quotaSnapshots`-poster — de skal oprettes ved hver anmodning
 
 ---
 

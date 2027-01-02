@@ -14,22 +14,23 @@ Masalah lazim dan penyelesaian untuk OmniRoute.
 
 ## Rujukan Pantas
 
-**Baharu menggunakan OmniRoute?** Mulakan di sini — ini menyelesaikan 90% masalah:
+**Baru kenal OmniRoute?** Mulakan di sini — ini menyelesaikan 90% masalah:
 
-| Saya melihat ini                | Maksudnya                                           | Tindakan yang perlu dilakukan                                                                                          |
-| ------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| "Tidak dapat menyambung"        | OmniRoute tidak berjalan                            | Jalankan `omniroute` atau `docker restart omniroute`                                                                   |
-| "Kunci API tidak sah"           | Kunci anda salah atau telah tamat tempoh            | Salin semula kunci daripada laman web penyedia                                                                         |
-| "Had kadar telah dilampaui"     | Anda menghantar terlalu banyak permintaan           | Tunggu 1 minit, atau gunakan `model: "auto"` untuk sandaran automatik                                                  |
-| "Kuota telah dilampaui"         | Anda telah menggunakan semua kuota percuma/berbayar | Sambungkan lebih banyak penyedia, atau gunakan penyedia percuma (Kiro, Pollinations)                                   |
-| "Respons perlahan"              | Penyedia sibuk atau berada jauh                     | Gunakan `model: "auto/fast"` atau sambungkan penyedia yang lebih pantas (Groq, Cerebras)                               |
-| "Penyedia yang salah digunakan" | `auto` memilih penyedia lain                        | Itu perkara biasa! `auto` memilih penyedia terbaik. Paksa penggunaan penyedia tertentu dengan `model: "openai/gpt-4o"` |
-| "502 Gerbang Tidak Sah"         | Penyedia tidak beroperasi                           | Tunggu dan cuba lagi, atau gunakan `model: "auto"` untuk menukar penyedia                                              |
-| "401 Tidak Dibenarkan"          | Bukti kelayakan anda salah                          | Semak kunci API anda atau sahkan semula dengan OAuth                                                                   |
-| "omniroute tidak dikenali"      | PATH Windows tidak mengandungi modul node global    | Tambahkan awalan global npm anda pada PATH Windows. Dapatkannya dengan `npm config get prefix`.                        |
-| "429 Terlalu Banyak Permintaan" | Dikenakan had kadar                                 | Tunggu 1 minit, atau sambungkan lebih banyak penyedia                                                                  |
+| Saya nampak ini                  | Maksudnya                                    | apa nak buat                                                                                          |
+| -------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| "Tidak dapat menyambung"         | OmniRoute tidak berjalan                     | Jalankan `omniroute` atau `docker restart omniroute`                                                  |
+| "Kunci API tidak sah"            | Kunci anda salah atau tamat tempoh           | Salin semula kunci dari tapak web pembekal                                                            |
+| "Had kadar melebihi"             | Anda menghantar terlalu banyak permintaan    | Tunggu 1 minit, atau gunakan `model: "auto"` untuk sandaran automatik                                 |
+| "Kuota melebihi"                 | Anda telah menghabiskan kuota free/paid anda | Sambungkan lebih banyak pembekal atau gunakan penyedia percuma (Kiro, Pendebungaan)                   |
+| "Respons perlahan"               | Penyedia sibuk atau jauh                     | Gunakan `model: "auto/fast"` atau sambungkan pembekal yang lebih pantas (Groq, Cerebras)              |
+| "Pembekal yang salah digunakan"  | `auto` memilih pembekal yang berbeza         | Itu perkara biasa! `auto` pilih yang terbaik. Paksa penyedia tertentu dengan `model: "openai/gpt-4o"` |
+| "502 Bad Gateway"                | Pembekal turun                               | Tunggu dan cuba semula, atau gunakan `model: "auto"` untuk menukar penyedia                           |
+| "401 Tanpa Kebenaran"            | Bukti kelayakan anda salah                   | Semak kunci API anda atau sahkan semula dengan OAuth                                                  |
+| "omniroute tidak dikenali"       | Windows PATH tiada folder global npm         | Tambahkan folder itu pada PATH. Lihat [langkah-langkahnya](#windows-omniroute-is-not-recognized).     |
+| Terlupa kata laluan papan pemuka | Kata laluan tidak boleh dibaca semula        | Tetapkan yang baharu dari terminal. Lihat [langkah-langkahnya](#forgot-the-dashboard-password).       |
+| "429 Terlalu Banyak Permintaan"  | Kadar terhad                                 | Tunggu 1 minit, atau sambungkan lebih banyak pembekal                                                 |
 
-**Masih menghadapi masalah?** Lihat [penyelesaian masalah terperinci](#detailed-troubleshooting) di bawah, atau tanya di [Discord](https://discord.gg/U47eFqAXCn).
+**Masih tersekat?** Lihat [penyelesaian masalah terperinci](#detailed-troubleshooting) di bawah, atau tanya pada [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Untuk meningkatkan had, simpan nilai yang lebih tinggi pada `/dashboard/settings
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Amaran npm install (ERESOLVE / peer / deprecated)
+## npm install Amaran (ERESOLVE / rakan sebaya / ditamatkan)
 
-Apabila anda menjalankan `npm install -g omniroute`, anda mungkin melihat banyak amaran seperti `npm warn ERESOLVE`, notis kebergantungan setara, dan mesej `deprecated`. **Semua ini dijangka dan tidak memudaratkan.** Pemasangan anda berjaya jika anda melihat `added <N> packages` dalam output.
+Apabila anda memasang OmniRoute dengan npm, anda mungkin melihat dinding amaran seperti `npm warn ERESOLVE`, notis pergantungan rakan sebaya dan mesej `deprecated`.** Ini dijangka dan tidak berbahaya.** Pemasangan anda berjaya jika anda melihat `added <N> packages` dalam output.
 
-Untuk menyekat amaran penyelesaian kebergantungan setara, gunakan kaedah pemasangan yang disokong oleh OmniRoute:
+Untuk menyekat amaran resolusi kebergantungan rakan sebaya, tambah `--legacy-peer-deps` pada arahan pemasangan:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` hanya menyekat `ERESOLVE` dan notis kebergantungan setara. Notis penyahgunaan kekal kelihatan kerana ia berasal daripada pakej pihak ketiga transitif; notis tersebut tidak menunjukkan bahawa pemasangan gagal.
+`--legacy-peer-deps` menyekat `ERESOLVE` dan notis pergantungan rakan sebaya sahaja. Notis penamatan tetap kelihatan kerana ia datang daripada pakej pihak ketiga transitif; mereka tidak menunjukkan bahawa pemasangan gagal.
 
-Amaran tersebut berpunca daripada julat kebergantungan setara yang lapuk dalam pakej pihak ketiga yang tidak dikawal oleh OmniRoute:
+Amaran datang daripada julat kebergantungan rakan sebaya yang lapuk dalam pakej pihak ketiga yang tidak dikawal oleh OmniRoute :
 
-1. **`marked-terminal` memerlukan `marked >=1 <16`, tetapi `marked@18` ditemui** — ia berfungsi dengan baik dalam penggunaan sebenar; julat setara huluan itu cuma lapuk.
-2. **`deprecated prebuild-install@7.1.3`** — pembantu transitif untuk mendapatkan binari natif. Ia tidak
-   digunakan untuk memasang pengikatan pengangkutan `wreq-js` yang ditetapkan versinya dan tidak menunjukkan bahawa persediaan pengangkutan
-   penyedia kuki web gagal.
+1. **`marked-terminal` nak `marked >=1 <16`, jumpa `marked@18`** — berfungsi dengan baik dalam amalan; julat rakan sebaya hulu hanya basi.
+2. **`deprecated prebuild-install@7.1.3`** — pembantu ambil perduaan asli transitif. Ia tidak digunakan untuk memasang pengikatan pengangkutan `wreq-js` yang disematkan dan tidak menunjukkan bahawa persediaan pengangkutan penyedia kuki web gagal.
 
-**Tiada tindakan diperlukan** — amaran tersebut tidak boleh disenyapkan sepenuhnya tanpa mencabang pakej huluan.
+**Tiada tindakan diperlukan** — amaran tidak boleh disenyapkan sepenuhnya tanpa meninggalkan pakej huluan.
 
 ---
 
@@ -144,27 +143,97 @@ Pembayaran menyekat cangkuk kitaran hayat secara lalai. `setup:dev` menyediakan 
 
 ---
 
+## Windows: `omniroute` tidak dikenali
+
+Pemasangan selesai, tetapi Windows tidak melihat dalam folder tempat npm meletakkan arahan global.
+
+1. Tunjukkan folder itu:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Selalunya `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Buka menu Mula dan cari** Edit pembolehubah persekitaran untuk akaun anda** . Pilih `Path` →** Sunting** →** baru** , tampal folder dan sahkan.
+3. Buka terminal baharu. Terminal yang telah dibuka mengekalkan `PATH` lama. Jika anda menggunakan terminal Kod VS, tutup Kod VS sepenuhnya dan bukanya semula.
+4. Semak ia:
+
+   ```bash
+   omniroute --version
+   ```
+
+Jika masih tidak ditemui, jalankan `npm list -g omniroute`. Senarai kosong bermakna pemasangan tidak selesai, jadi jalankan [arahan pemasangan](#npm-install-scripts-blocked-warning-global-install) sekali lagi.
+
+### PowerShell berkata "skrip berjalan dilumpuhkan pada sistem ini"
+
+npm dan `omniroute` bermula melalui fail skrip dalam PowerShell, dan Windows PowerShell menyekat fail skrip secara lalai. Jalankan arahan yang sama dalam Prompt Perintah sebaliknya: buka menu Mula, taip `cmd` dan tekan Enter. Anda tidak perlu menukar dasar keselamatan.
+
+---
+
+## Terlupa Kata Laluan Papan Pemuka
+
+OmniRoute hanya menyimpan cincang kata laluan dalam pangkalan datanya, jadi anda tidak boleh membaca yang lama. Anda boleh menetapkan yang baharu dengan sekurang-kurangnya 8 aksara. Pembekal, kunci API dan kunci laluan anda kekal seperti sedia ada. Selepas penetapan semula, papan pemuka meminta log masuk dan menerima kata laluan baharu, walaupun log masuk telah dimatikan atau dibenarkan hanya kekunci laluan.
+
+Jika anda masih tahu kata laluan dan hanya mahu menukarnya, gunakan** tetapan** →** Keselamatan** dalam papan pemuka.
+
+Jalankan arahan untuk pemasangan anda dan taip kata laluan baharu dua kali. Beberapa saat kemudian anda boleh log masuk dengannya. Anda biasanya tidak perlu memulakan semula OmniRoute, walaupun arahan mencadangkannya. Jika halaman log masuk menyatakan "Terlalu banyak percubaan yang gagal", tunggu 15 minit atau mulakan semula OmniRoute, kemudian log masuk. Jika ia menolak kata laluan baharu, lihat [Kata laluan baharu tidak berfungsi](#the-new-password-does-not-work).
+
+### npm atau sumber
+
+Jalankan ini pada komputer di mana OmniRoute dipasang:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Dengan bekas berjalan, jalankan ini pada komputer yang mengehoskannya. Gantikan `omniroute` jika bekas anda mempunyai nama lain:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Imej termasuk arahan ini dari v3.8.57 pada. Jika anda melihat `Cannot find module`, imej anda lebih lama: kemas kini, kemudian jalankan arahan itu semula.
+
+### Apl desktop
+
+Apl tidak memasang perintah `omniroute`, jadi npx memuat turunnya. Anda memerlukan [versi Node.js yang disokong](#nodejs-compatibility) pada komputer yang sama, dan muat turun pertama boleh mengambil masa beberapa minit. Jalankan ini dalam terminal dan jawab `y` jika npx meminta untuk memasang pakej:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Pangkalan data tidak ditemui"
+
+Perintah itu kelihatan dalam folder data yang sama seperti pelayan dan apl desktop, dan mesej menunjukkan yang mana satu. Jika anda memulakan OmniRoute dengan `DATA_DIR` tersuai , tetapkan `DATA_DIR` yang sama dalam terminal sebelum anda menjalankan arahan. Dalam apl desktop,** Lupa kata laluan?** halaman menunjukkan folder yang digunakannya.
+
+### Kata laluan baharu tidak berfungsi
+
+- Jika papan pemuka anda hanya menerima log masuk OIDC, kata laluan baharu tidak mengubahnya. Log masuk dengan OIDC.
+- Jika log permulaan OmniRoute menunjukkan `Driver: sql.js`, hentikan OmniRoute, jalankan arahan itu semula, kemudian mulakan OmniRoute. Dengan pemacu ini pelayan yang sedang berjalan menyimpan pangkalan data dalam ingatan dan boleh menulis semula kata laluan lama.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web dan Playwright Chromium
 
-Jika permintaan Gemini Web mengembalikan `503` dengan mesej bahawa Playwright Chromium
-tidak dipasang, pakej npm tersedia tetapi perduaan pelayar tiada.
-Playwright sengaja mengasingkan muat turun pelayar daripada pemasangan pakej
-npm, jadi respons ini dijangka sehingga pelayar dipasang.
+Untuk `gemini-web` dan `gweb`, OmniRoute memetakan usaha penaakulan yang berkesan bagi `xhigh` atau `max` kepada `high` selepas menggunakan anggaran pemikiran dan peraturan muatan. Jika tetapan tersebut menurunkan atau mengalih keluar usaha, pilihan itu tetap diutamakan. Kawalan lain yang tidak disokong masih boleh menghasilkan `400 unsupported_control_for_provider`.
 
-Untuk pemasangan npm global, pasang Chromium daripada direktori pakej
-OmniRoute supaya cache pelayar dimiliki oleh pemasangan Playwright yang sama:
+Secara lalai, usaha itu menghidupkan Pemikiran Lanjutan. Untuk memilih tahap pemikiran Rendah, Sederhana atau Tinggi sebaliknya, tetapkan `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` dan mulakan semula OmniRoute. Tahap boleh datang daripada usaha penaakulan, belanjawan berfikir atau akhiran `-low`, `-medium` atau `-high` pada id model. Jika akaun tidak menawarkan tahap, atau OmniRoute tidak dapat mengesahkannya dalam halaman Gemini, permintaan itu mengembalikan `400`. Menu tahap belum disemak terhadap akaun langsung, jadi matikan pilihan sekali lagi jika permintaan anda mula gagal.
+
+Jika permintaan Gemini Web mengembalikan `503` dengan mesej bahawa Playwright Chromium tidak dipasang, pakej npm ada tetapi binari penyemak imbas tiada. Playwright sengaja menyimpan muat turun penyemak imbas berasingan daripada pemasangan pakej npm, jadi respons ini dijangka sehingga penyemak imbas dipasang.
+
+Untuk pemasangan npm global, pasang Chromium daripada direktori pakej OmniRoute supaya cache penyemak imbas tergolong dalam pemasangan Playwright yang sama:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Mulakan semula OmniRoute selepas pemasangan, kemudian cuba semula permintaan Gemini Web. Jika anda
-menjalankan OmniRoute daripada imej Docker, gunakan imej `-web` (atau sasaran binaan
-`runner-web`), yang merangkumi Chromium dan kebergantungannya; imej asas tidak
-merangkuminya.
+Mulakan semula OmniRoute selepas pemasangan, kemudian cuba semula permintaan Gemini Web. Jika anda menjalankan OmniRoute daripada imej Docker, gunakan imej `-web` (atau sasaran binaan `runner-web` ), yang menggabungkan Chromium dan kebergantungannya; imej asas tidak.
 
 ---
 
@@ -221,12 +290,15 @@ Fail yang dibenderakannya ialah bahagian stok kebergantungan sumber terbuka yang
 **Apa yang perlu dilakukan:**
 
 1. **Sahkan muat turun anda dahulu** (menolak fail yang diusik). Setiap keluaran menerbitkan `latest.yml`, yang medan `sha512` (base64) meliputi pemasang `OmniRoute.Setup.<version>.exe`. Dalam PowerShell, dari folder yang mengandungi pemasang:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Keluaran mesti sepadan dengan `latest.yml` → `sha512`. Jika tidak, padamkan fail dan muat turun semula hanya dari [halaman keluaran GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Pulihkan + exclude** — memulihkan item yang digulung semula daripada kuarantin dan tambah pengecualian untuk `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Tetapan → Ancaman dan Pengecualian), kemudian pasang semula.
 3. **Laporkan positif palsu** — <https://opentip.kaspersky.com/>. Laporan FP yang diserahkan pengguna benar-benar mempercepatkan penyenaraian dibenarkan.
 
@@ -249,12 +321,14 @@ Fail yang dibenderakannya ialah bahagian stok kebergantungan sumber terbuka yang
 **Betulkan:**
 
 1. Pasang keluaran Node.js LTS yang disokong (disyorkan: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Sahkan versi anda: `node --version` harus menunjukkan `v24.0.0` atau lebih baharu pada baris 24.x LTS
-3. Pasang semula OmniRoute: `npm install -g omniroute`
+3. Pasang semula OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Mulakan semula: `omniroute`
 
 > **Versi selamat yang disokong:** `>=22.22.2 <23` atau `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) dan Node.js 26 disokong sepenuhnya.
@@ -274,7 +348,7 @@ Jika pakej yang dijangka dipasang dan pertanyaan asalnya gagal, hentikan pelayan
 
 OmniRoute boleh kembali kepada pemandu SQLite lain yang tersedia. Lihat [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) untuk susunan sandaran.
 
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice bukan fail mach-o yang sah"
 
 <a name="macos-native-module-rebuild"></a>
 
@@ -394,34 +468,36 @@ lihat [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Isu Docker
+## Docker Isu
 
-### IPv6 Docker / Sambungan Ditetapkan Semula
+### Docker IPv6 / Tetapan Semula Sambungan
 
 <a name="docker-ipv6"></a>
 
-**Gejala:** `curl http://localhost:20128/v1/models` mengembalikan `curl: (56) Recv failure: Connection reset by peer`. Papan pemuka dan titik akhir tanpa pengesahan berfungsi, tetapi titik akhir yang disahkan gagal — keadaan ini kelihatan seperti masalah pengesahan tetapi sebenarnya bukan.
+**simptom:** `curl http://localhost:20128/v1/models` kembalikan `curl: (56) Recv failure: Connection reset by peer`. Papan pemuka dan titik akhir yang tidak disahkan berfungsi, tetapi titik akhir yang disahkan gagal — ia kelihatan seperti masalah pengesahan tetapi tidak.
 
-**Punca:** `docker run -p 20128:20128` menerbitkan pada kedua-dua `0.0.0.0` (IPv4) dan `::` (IPv6), tetapi proses di dalam bekas hanya mendengar pada IPv4. Pada hos yang `localhost` diselesaikan kepada `::1` terlebih dahulu, sambungan tiba pada port IPv6 yang diterbitkan tanpa pendengar di belakangnya → sambungan ditetapkan semula.
+**Punca:** `docker run -p 20128:20128` menerbitkan pada kedua-dua `0.0.0.0` (IPv4) dan `::` (IPv6), tetapi proses di dalam bekas mendengar pada IPv4 sahaja. Pada hos yang `localhost` memutuskan untuk `::1` dahulu, sambungan mendarat pada port IPv6 yang diterbitkan tanpa pendengar di belakangnya tetapan semula sambungan →.
 
-**Pembaikan:**
+**Betulkan:**
 
-1. **Diagnostik pantas:** Jalankan `curl -4 http://localhost:20128/v1/models`. Jika ia berfungsi dengan `-4` tetapi gagal tanpanya, anda mempunyai ketidakpadanan pengikatan IPv6.
-2. **Pembaikan kekal:** Ikat kepada IPv4 secara eksplisit dengan menggunakan `-p 127.0.0.1:20128:20128` dalam perintah `docker run` anda:
+1. **Diagnosis cepat:** Lari `curl -4 http://localhost:20128/v1/models`. Jika ia berfungsi dengan `-4` tetapi gagal tanpa, anda mempunyai ketidakpadanan ikatan IPv6.
+2. **Pembetulan kekal:** Ikat kepada IPv4 secara eksplisit dengan menggunakan `-p 127.0.0.1:20128:20128` dalam perintah `docker run` anda:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Ini memaksa pengikatan IPv4 dan turut mengelakkan proksi daripada didedahkan pada semua antara muka hos.
+
+   Ini memaksa IPv4 mengikat dan juga mengelak daripada mendedahkan proksi pada semua antara muka hos.
 
 ---
 
-### Alat CLI Dipaparkan sebagai Tidak Dipasang
+### Pertunjukan Alat CLI Tidak Dipasang
 
 1. Semak medan masa jalan: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Untuk mod mudah alih: gunakan sasaran imej `runner-cli` (CLI terbina dalam)
-3. Untuk mod lekapan hos: tetapkan `CLI_EXTRA_PATHS` dan lekapkan direktori bin hos sebagai baca sahaja
-4. Jika `installed=true` dan `runnable=false`: perduaan ditemui tetapi gagal dalam pemeriksaan kesihatan
+2. Untuk mod mudah alih: gunakan `runner-cli` sasaran imej ( CLIs dibundel )
+3. Untuk mod lekap hos: tetapkan `CLI_EXTRA_PATHS` dan lekapkan direktori bin hos sebagai baca sahaja
+4. Jika `installed=true` dan `runnable=false`: binari ditemui tetapi gagal pemeriksaan kesihatan
 
 ### Pengesahan Masa Jalan Pantas
 
@@ -502,16 +578,16 @@ Jika penyedia berulang kali memasuki keadaan OPEN:
 
 ## Isu Transkripsi Audio
 
-### Ralat "Model tidak disokong"
+### Ralat "Model tidak disokong".
 
-- Gunakan ID model yang segmen pertamanya ialah penyedia yang anda mempunyai kelayakan untuknya (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` sahaja memerlukan kunci Deepgram natif.
-- Pastikan penyedia disambungkan dalam **Papan Pemuka → Penyedia**
+- Gunakan id model yang segmen pertamanya ialah pembekal yang anda mempunyai bukti kelayakan (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), atau satu yang juga disenaraikan oleh pembekal lain yang berkaitan.
+- Sahkan pembekal disambungkan** Pembekal → papan pemuka**
 
-### Transkripsi mengembalikan hasil kosong atau gagal
+### Transkripsi kembali kosong atau gagal
 
 - Semak format audio yang disokong: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Pastikan saiz fail berada dalam had penyedia (biasanya < 25MB)
-- Semak kesahan kunci API penyedia dalam kad penyedia
+- Sahkan saiz fail berada dalam had pembekal (biasanya < 25MB)
+- Semak kesahihan kunci API pembekal dalam kad pembekal
 
 ---
 
@@ -669,96 +745,96 @@ Anda boleh mengabaikan bahagian ini jika anda tidak menjalankan saluran RAG atau
 
 ---
 
-## Isu Diketahui v3.8.0
+## v3.8.0 Isu Diketahui
 
-Isu khusus untuk keluaran v3.8.0 dan penyelesaian sementara semasanya. Jika pembaikan disertakan dalam tampalan kemudian, entri tersebut akan dikemas kini atau dialih keluar.
+Isu khusus untuk keluaran v3.8.0 dan penyelesaian semasanya. Jika pembaikan tiba di tampung kemudian, entri akan dikemas kini atau dialih keluar.
 
-### Kegagalan pengesahan Devin CLI
+### kegagalan pengesahan Devin CLI
 
-**Gejala:**
+**simptom:**
 
-- "Devin CLI tidak ditemukan" atau "pengesahan gagal" apabila menggunakan alat yang disokong Devin
-- Semakan masa jalan CLI melaporkan `installed=false`
+- "Devin CLI tidak ditemui" atau "auth failed" apabila menggunakan alatan yang disokong Devin
+- CLI masa jalan menyemak laporan `installed=false`
 
 **Punca:**
 
-- `CLI_DEVIN_BIN` menghala ke laluan yang tidak wujud
+- `CLI_DEVIN_BIN` menunjukkan jalan yang tidak wujud
 - Devin CLI tidak dipasang pada hos
 
-**Penyelesaian:**
+**Betulkan:**
 
 1. Pasang Devin CLI untuk platform anda
 2. Tetapkan `CLI_DEVIN_BIN=/usr/local/bin/devin` (atau laluan sebenar) dalam `.env`
-3. Mulakan semula OmniRoute dan uji semula melalui **Papan Pemuka → Alat CLI**
+3. Mulakan semula OmniRoute dan uji semula daripada** Papan pemuka → CLI Alat**
 
-### Tempoh bertenang model tersekat (tetapan semula manual)
+### Model cooldown tersekat (set semula manual)
 
-**Gejala:**
+**simptom:**
 
-- Model kekal disenaraikan sebagai dalam tempoh bertenang walaupun masa tamat tempoh telah berlalu
-- Permintaan masih melangkau model dalam penghalaan gabungan walaupun cap masa berada pada masa lalu
+- Model kekal disenaraikan dalam cooldown walaupun selepas masa tamat tempoh telah berlalu
+- Permintaan masih melangkau model dalam penghalaan kombo walaupun cap waktu itu telah berlalu
 
 **Tetapan semula manual:**
 
-- **Papan Pemuka:** **Tetapan → Tempoh Bertenang Model** → klik **Dayakan semula** pada kad yang terjejas
+- **Papan pemuka:**** Tetapan → Model Cooldown** klik →** Dayakan semula** pada kad yang terjejas
 - **API:** `DELETE /api/resilience/model-cooldowns` dengan pengepala pengesahan pengurusan
 
-### Sambungan penyedia Command Code gagal dengan 403
+### Sambungan pembekal Kod Perintah gagal dengan 403
 
-**Gejala:**
+**simptom:**
 
-- 403 apabila menguji sambungan penyedia Command Code
-- Kad penyedia memaparkan "tidak dibenarkan" selepas baru ditambahkan
+- 403 semasa menguji sambungan pembekal Kod Perintah
+- Kad pembekal menunjukkan "tidak dibenarkan" selepas penambahan baru
 
-**Punca:** Aliran OAuth tidak selesai (panggil balik tidak diterima atau token tidak dikekalkan).
+**Punca:** Aliran OAuth tidak selesai (panggilan balik tidak diterima atau token tidak berterusan).
 
-**Penyelesaian:**
+**Betulkan:**
 
-- Jalankan `omniroute providers` melalui CLI untuk mencetuskan semula aliran OAuth, atau
-- Jalankan semula OAuth melalui **Papan Pemuka → Penyedia → Command Code → Sambung semula**
+- Jalankan `omniroute providers` dari CLI untuk mencetuskan semula aliran OAuth, atau
+- Jalankan semula OAuth dari** Papan pemuka → Pembekal → Kod Perintah → Sambung semula**
 
-### ModelScope mengembalikan tempoh bertenang 429 yang agresif
+### ModelScope mengembalikan 429 cooldown yang agresif
 
-**Gejala:**
+**simptom:**
 
-- Tempoh bertenang yang sangat singkat atau serta-merta pada ModelScope selepas lonjakan kecil permintaan
-- Penghalaan gabungan melangkau ModelScope lebih awal daripada yang dijangkakan
+- Penundaan yang sangat singkat atau serta-merta pada ModelScope selepas sedikit permintaan
+- Penghalaan kombo melangkau ModelScope lebih awal daripada jangkaan
 
-**Punca:** ModelScope mengeluarkan pengepala `Retry-After` khusus penyedia. v3.8.0 menyediakan pengendalian khusus untuk pengepala tersebut, maka versi lebih lama menyalahtafsirkannya sebagai petunjuk had kadar generik.
+**Punca:** ModelScope mengeluarkan pengepala `Retry-After` khusus pembekal. v3.8.0 menghantar pengendalian khusus untuk pengepala tersebut, jadi versi lama salah membacanya sebagai petunjuk had kadar generik.
 
-**Penyelesaian:**
+**Betulkan:**
 
-- Pastikan anda menggunakan v3.8.0 atau lebih baharu
-- Sahkan togol `useUpstream429BreakerHints` didayakan di bawah **Tetapan → Ketahanan**
+- Pastikan anda menggunakan v3.8.0 atau lebih baru
+- Sahkan togol `useUpstream429BreakerHints` didayakan di bawah** Tetapan → Ketahanan**
 
-### OMNIROUTE_WS_BRIDGE_SECRET tiada dalam pengeluaran
+### OMNIROUTE_WS_BRIDGE_SECRET hilang dalam pengeluaran
 
-**Gejala:**
+**simptom:**
 
-- 401 pada setiap permintaan jambatan WebSocket Codex/Responses apabila dijalankan pada hos pengeluaran jauh
-- Jabat tangan jambatan WebSocket ditutup serta-merta selepas sambungan dibuat
+- 401 pada setiap permintaan jambatan Codex/Responses WebSocket apabila dijalankan pada hos pengeluaran jauh
+- Jabat tangan WebSocket bridge ditutup serta-merta selepas menyambung
 
-**Punca:** Pemboleh ubah persekitaran `OMNIROUTE_WS_BRIDGE_SECRET` tiada daripada persekitaran pengeluaran.
+**Punca:** `OMNIROUTE_WS_BRIDGE_SECRET` env var tiada daripada persekitaran pengeluaran.
 
-**Penyelesaian:**
+**Betulkan:**
 
-1. Jana rahsia rawak: `openssl rand -hex 32`
-2. Tetapkan `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` dalam persekitaran pelayan pengeluaran (dan mana-mana klien yang berkomunikasi dengan jambatan)
+1. Hasilkan rahsia rawak: `openssl rand -hex 32`
+2. Tetapkan `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` dalam env pelayan pengeluaran (dan mana-mana pelanggan yang bercakap dengan jambatan)
 3. Mulakan semula OmniRoute
 
-### Responses API: mod latar belakang diturunkan kepada segerak
+### Responses API: `background: true` gagal atau diabaikan
 
-**Gejala:**
+**simptom:**
 
-- Amaran direkodkan: `background mode degraded to synchronous`
-- Permintaan `background: true` mengembalikan respons segerak biasa dan bukannya pemegang tugas latar belakang
+- Permintaan `background: true` bukan penstriman gagal dengan 502 pada sambungan OpenAI, titik akhir Respons tersuai atau giliran berterusan pelayan aplikasi Codex
+- Pembekal lain mengembalikan respons segerak biasa dan bukannya pemegang tugas latar belakang; apabila permintaan melalui Selesai Sembang, log menunjukkan `BACKGROUND_DEGRADE provider=... model=...`
 
-**Punca:** v3.8.0 sengaja menurunkan `background: true` pada Responses API kepada pelaksanaan segerak sambil mengeluarkan amaran. Pelaksanaan latar belakang tak segerak sepenuhnya merupakan hasil kerja masa hadapan.
+**Punca:** OmniRoute tidak menyokong pelaksanaan latar belakang lagi. Ia menolak respons belum selesai yang dipulangkan oleh pembekal Respons, dan ia mengalih keluar `background` untuk penyedia lain.
 
-**Penyelesaian:**
+**Betulkan:**
 
-- Laraskan klien supaya membuat panggilan tanpa `background`, atau
-- Tunggu keluaran kemudian yang menyediakan mod latar belakang tak segerak sepenuhnya (ikuti log perubahan)
+- Hantar permintaan dengan `stream: true`, atau tanpa `background`
+- Jangan cuba semula 502 secara automatik: pembekal mungkin masih berjalan, dan pengebilan, tugas pertama
 
 ---
 

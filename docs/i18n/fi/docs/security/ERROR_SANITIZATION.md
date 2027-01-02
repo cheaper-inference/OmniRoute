@@ -128,43 +128,44 @@ const safe = String(err).split("\n")[0];
 virheilmoituksiin. Puhdistaja käsittelee absoluuttiset polut lisäsuojana, mutta kutsujat eivät saa
 alun perinkään muodostaa järjestelmätopologian paljastavia viestejä.
 
-## Kattavuus CI:ssä
+## Kattavuus CI
 
-`tests/unit/error-message-sanitization.test.ts` varmistaa seuraavat asiat:
+`tests/unit/error-message-sanitization.test.ts` valvoo:
 
-- Jokainen reitti polun `/api/model-combo-mappings/*` alla palauttaa puhdistetut vastausrungot 4xx/5xx-tilanteissa.
+- Jokainen `/api/model-combo-mappings/*` alla oleva reitti palauttaa desinfioidut ruumiit 4xx/5xx. hen
 - `sanitizeErrorMessage` poistaa moniriviset pinojäljet.
-- `sanitizeErrorMessage` korvaa POSIX- ja Windows-järjestelmien absoluuttiset polut arvolla `<path>`.
-- `sanitizeErrorMessage` käsittelee `null`-/`undefined`-/`Error`-instanssisyötteet turvallisesti.
-- `buildErrorBody` ei koskaan paljasta pinojälkiä `message`-kentässään.
+- `sanitizeErrorMessage` korvaa POSIX ja Windows absoluuttiset polut `<path>` llä.
+- `sanitizeErrorMessage` käsittelee `null`/`undefined`/`Error` ilmentymien syötteitä turvallisesti.
+- `buildErrorBody` ei koskaan paljasta pinojälkiä `message` kentässään.
 
-Kun lisäät uuden reitin tai suorittimen, kopioi tarkistusmalli tästä tiedostosta. Kattavuusportti (`npm run test:coverage`) edellyttää vähintään 60 prosentin lauseke-, rivi-, funktio- ja haarakattavuutta — virhepolut on katettava.
+Kun lisäät uutta reittiä tai suorittajaa, kopioi väitekuvio tästä tiedostosta. Peittoportti (`npm run test:coverage`) pakottaa ≥ 60 % statements/lines/functions/branches —-virhepolut on peitettävä.
 
 ### Staattinen portti: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` tarkistaa hakemistot `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` sekä jokaisen tiedoston `src/app/api/**/route.ts` siltä varalta, että käsittelemätön siepattu virhe (`err.message` / `err.stack`) tai käsittelemätön ulkoinen `body.error.message` päätyy asiakkaalle näkyvään vastausrunkoon.
+`scripts/check/check-error-helper.mjs` skannaa `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ja jokaisen `src/app/api/**/route.ts` raa'an havaitun virheen (`err.message` / `err.stack`) tai raa'an ylävirran `body.error.message` joka saavuttaa asiakasta kohti olevan rungon.
 
-**Luottamus on kutsukohtaista, ei koskaan tiedostokohtaista** (G-03, #15159). Aiemmin portti ohitti koko tiedoston heti havaittuaan minkä tahansa tuonnin `utils/error`-polusta — tiedostokohtaista poikkeusta sovellettiin kutsukohtaiseen riskiin. Yksi oikea `import { sanitizeErrorMessage }` vapautti pysyvästi tiedoston kaikki muut nielut tarkistuksesta, minkä vuoksi todellinen vuoto pääsi tuotantoon tarkistusten mennessä läpi. Nyt riviin luotetaan vain, kun se todella kulkee hyväksytyn rakentajan tai puhdistimen kautta:
+**Luottamus on puhelukohtaista, ei koskaan tiedostojen kattavuutta** (G-03, #15159). Portti ohitti koko tiedoston heti, kun se näki tuonnin `utils/error` polusta — tiedostolaajuinen poikkeus, jota sovellettiin puhelun laajuiseen vaaraan. Yksi oikea `import { sanitizeErrorMessage }` vapautti pysyvästi joka toisen nielun tiedostossa, mikä on miten elävä vuoto toimitettiin vihreänä. Nyt linjaan luotetaan vain, kun se todella kulkee sanktioidun rakentajan tai puhdistajan kautta:
 
-| Rivin muoto                                                                                                                | Luotettu?         |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| kutsuu funktiota `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …             | kyllä             |
-| kutsuu kanonista rakentajaa, **jonka tämä tiedosto tuo** moduulista `open-sse/utils/error` tai `src/lib/api/errorResponse` | kyllä             |
-| hyväksyttyä rakentajaa kutsutaan **monirivisesti**, joten `message:`-kenttä on myöhemmällä rivillä                         | kyllä             |
-| kutsuu tiedostossa paikallisesti määriteltyä `function errorResponse(...)`-funktiota, jonka oma runko puhdistaa tiedot     | kyllä             |
-| välittää `err.message`- / `err.stack`-arvon missä tahansa muualla                                                          | **ei — rikkomus** |
+| Viivan muoto                                                                                                       | Luotettu?        |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| kutsuu `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …               | kyllä            |
+| kutsuu kanonista rakentajaa** jonka tämä tiedosto tuo** `open-sse/utils/error` sta tai `src/lib/api/errorResponse` | kyllä            |
+| sanktioitu rakentaja kutsutaan** monirivinen** , joten `message:`-kenttä on myöhemmällä rivillä                    | kyllä            |
+| kutsuu tiedostopaikallista `function errorResponse(...)`, jonka oma keho desinfioi                                 | kyllä            |
+| välittää `err.message` / `err.stack` missä tahansa muualla                                                         | **—-rikkomusta** |
 
-Kaksi huomionarvoista seurausta:
+Kaksi seurausta, jotka kannattaa tietää:
 
-- Funktion `errorResponse` tuominen ei tarkoita yleistä luottamusta. Tiedosto, joka määrittelee oman `errorResponse`-funktionsa, merkitään silti kutsukohdassa, koska portti ratkaisee luottamuksen symbolikohtaisesti, ei tiedostokohtaisesti. Sama koskee funktiota `createErrorResponse`.
-- Lausetta `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`, jota seuraa `error: body.error.message`, käytetään **puhdistettuna** idiomina kaikissa `*-fetch.ts`-suorittimissa, eikä sitä merkitä.
+- `errorResponse` tuominen _ei_ ole yleistä luottamusta. Tiedosto, joka määrittää oman `errorResponse` merkitään silti soittopaikalla, koska portti ratkaisee luottamuksen symbolikohtaisesti, ei tiedostokohtaisesti. Sama pätee `createErrorResponse`:hen.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` ja sen jälkeen `error: body.error.message` on** desinfioitu** idiomia käytetään `*-fetch.ts`-suorittajissa, eikä sitä ole merkitty.
 
-Molemmat hyväksytyt rakentajamoduulit huomioidaan: `open-sse/utils/error.ts` ja `src/lib/api/errorResponse.ts`. Jälkimmäistä käyttävät noin 54 `open-sse`-hakemiston ulkopuolista reitinkäsittelijää, ja se puhdistaa molempien vientiensä tiedot.
+Molemmat hyväksytyt rakentajamoduulit lasketaan: `open-sse/utils/error.ts` ja `src/lib/api/errorResponse.ts`. Toinen on se, mitä ~ 54 -reitittimet käyttävät `open-sse` ulkopuolella, ja se desinfioi molemmat vientinsä.
 
-Kaksi muotoa, jotka **eivät** ole rikkomuksia, vaikka portti ilmoitti ne aiemmin vuodoiksi:
+Kaksi muotoa** ei** rikkomukset, joista molemmat portti ilmoitti kerran vuotoiksi:
 
-- käsittelemätön virhe **auditointirivillä** — `saveCallLog({ error: err.message })`, `logToolCall(...)` tai lokikirjuri, joka ottaa viestin ensin (`log.error("BATCHES", "sweep failed", { error: err.message })`). Seuraavilla riveillä oleva asiakkaalle näkyvä vastaus voi hyvinkin olla staattinen `buildErrorBody`.
-- **monirivinen** hyväksytyn rakentajan kutsu, jossa `message:`-kenttä ei nimeä lainkaan rakentajaa:
+- raaka virhe an** tarkastusrivi** — `saveCallLog({ error: err.message })`, `logToolCall(...)` tai loggeri, joka ottaa viestin ensin (`log.error("BATCHES", "sweep failed", { error: err.message })`). Asiakkaalle suunnattu vastaus seuraavilla riveillä voi hyvinkin olla staattinen `buildErrorBody`.
+- a** monirivinen** sanktioitu rakentajakutsu, jossa `message:`-kentässä ei mainita rakentajaa ollenkaan:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ Kaksi muotoa, jotka **eivät** ole rikkomuksia, vaikka portti ilmoitti ne aiemmi
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` jäädyttää aiemmin olemassa olleet rikkomukset, jotta portti estää vain _uudet_ rikkomukset. `assertNoStale` poistaa merkinnän automaattisesti, kun sen rikkomus korjataan, joten jäädytys ei voi jähmettyä pysyväksi. Regressiosuojaukset: `tests/unit/check-error-helper.test.ts` ja `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` jäädyttää olemassa olevat rikkomukset, joten portti estää vain _uudet_. `assertNoStale` pudottaa merkinnän automaattisesti, kun sen rikkomus on korjattu, joten jäädytys ei voi luutua. Regressiovartijat: `tests/unit/check-error-helper.test.ts` ja `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Liittyvät hallintakeinot
 

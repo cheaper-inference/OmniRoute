@@ -72,18 +72,18 @@ Kaikki virhekappaleet muotoilee `createErrorResponse()` → `{ error: { message,
 
 **Silmukkasuoja** on yleisin `403`:n lähde: `/api/services/` on `LOCAL_ONLY_API_PREFIXES` ssä (`src/server/authz/routeGuard.ts`) ja `src/server/authz/policies/management.ts` hylkää kaikki ei-paluupalauttimet/ei-yksityiset LAN-soittajat** ennen todennusta** , koska nämä reitit synnyttävät lapsiprosesseja (Kovat säännöt 15 ja 17). Niiden saavuttaminen julkisen tunnelin kautta on suunniteltu `403`.
 
-## Akselin B — -releen reitityksen taustaosa (lähetyspuoli)
+## Akselin B —-releen reitityksen taustaosa (lähetyspuoli)
 
-Vain välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetyksen taustaohjelman; `/api/v1/chat/completions` n pääpinta ei koskaan ota yhteyttä `routingBackend.ts`.
+Välityspalvelimen polku `/api/v1/relay/chat/completions` valitsee lähetystaustaohjelman. `/v1/chat/completions` ja `/v1/messages` lukevat saman asetuksen `src/shared/services/bifrost/bifrostRouting.ts` kautta ja säilyttävät joitain pyyntöjä alkuperäisessä liukuhihnassa: katso [Bifrost-päätepisteet](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Valinta** (`resolveRelayRoutingBackend`): yksi globaali env-vaihtokytkin — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Jos ei ole asetettu, `auto` kun Bifrost on määritetty + käytössä, muuten `ts`.
 - **Käyttäytyminen:**
-  - `bifrost` (pakotettu): Bifrost-vika → kova `502`, ei varaa.
+  - `bifrost` (pakotettu): Bifrost-vika → kova `502`, ei varaa. Pyyntö, joka pysyy alkuperäisenä (muokkauskytkin on päällä tai agenttivartija hylkää asiakkaan), palvelee alkuperäistä putkistoa.
   - `auto`: kokeile Bifrostia, failure/cooldown ssä putoa hiljaa alkuperäiseen.
-  - `ts` / post-fallback: alkuperäinen `open-sse` translator/executor -liukuhihna.
+  - `ts` / post-fallback: alkuperäinen `open-sse` translator/executor-liukuhihna.
 - **Jäähdytys:** per-`baseUrl` vikajäähdytys `bifrostCooldown.ts` ssä.
 
-Valinta on** kaikki tai ei mitään viestitasolla tänään** — `release/v3.8.43`:ssä ei ole toimittaja- tai pyyntökohtaista moottorinvaihtoa. Pyyntökohtaisen portin lisää sivuvaunumanifestityö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), joka sallii `auto` reitittää vain manifestiin kelpaavat palveluntarjoajat Bifrostin kautta.
+Valinta on** kaikki tai ei mitään viestitasolla tänään** — `release/v3.8.43` ssä ei ole palveluntarjoaja- tai pyyntökohtaista moottorinvaihtoa. Pyyntökohtaisen portin lisää sivuvaunumanifestityö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), joka sallii `auto` reitittää vain manifestiin kelpaavat palveluntarjoajat Bifrostin kautta.
 
 ## Koontinäyttöintegraatio
 

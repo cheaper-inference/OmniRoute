@@ -297,6 +297,8 @@ Ko se uveljavljanje začne, posodobitve kataloga v živo, promocije, ponudbe in 
 2. Vnesite prikazano kodo na [github.com/login/device](https://github.com/login/device) in avtorizirajte napravo. Tok naprave GitHub ne zahteva obsegov OAuth.
 3. OmniRoute pošlje žeton strežniku Radar feed. Radar preveri vašo zvezdico in vrne podpisano izkaznico. Nadzorna plošča znova poskusi sinhronizirati, ko je preverjanje uspešno in je sinhronizacija omogočena. Če Radar ne najde zvezdice, označite repozitorij z zvezdico in izberite** Preverite znova** ali uporabite `--recheck` za ponovno uporabo shranjenega žetona.
 
+Ko je zadnji `GET /health` poročal `mode` kot `off`, zvezdica ni potrebna. `omniroute radar star` in `--recheck` povesta tako in izstopita s kodo 0, brez prijave GitHub ali zahteve Radarju.
+
 OmniRoute pokliče `POST https://github.com/login/device/code`, da zahteva kodo, in `POST https://github.com/login/oauth/access_token` da poišče žeton. Radar obravnava preverjanje zvezdic repozitorija na svojem virnem strežniku. Med sinhronizacijo poskuša OmniRoute obnoviti izkaznico, ki je blizu izteka ali po tem, ko vir sporoči, da je potekla.
 
 ### Shranjevanje in odstranitev
@@ -326,6 +328,8 @@ Te poti zahtevajo avtentikacijo in omogočeno zastavico `RADAR_ENABLED`.
 | `POST`   | `/api/radar/star/poll`    | Anketa za avtorizacijo in preverjanje zvezdice.      |
 | `POST`   | `/api/radar/star/recheck` | Preverite zvezdico s shranjenim žetonom.             |
 | `DELETE` | `/api/radar/star`         | Počistite shranjeno avtorizacijo.                    |
+
+`start` in `recheck` odgovorita `409` s kodo `star_not_required`, ko je zadnji sporočeni `mode` `off`.
 
 ---
 

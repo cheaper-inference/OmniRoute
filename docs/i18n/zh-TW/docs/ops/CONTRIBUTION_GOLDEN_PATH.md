@@ -37,15 +37,15 @@
 - `src/shared/constants/providers/`中的提供者定義及其`src/shared/constants/providers.ts`中的組成。
 - `open-sse/config/providerRegistry.ts`或其提取的註冊表檔案中的模型和功能。
 - Executor/translator選擇、 OAuth或 API 金鑰配置和儀表板資產。不要提交重新產生的`docs/reference/PROVIDER_REFERENCE.md`或README圖：發布刷新會重寫它們（`check:pr-derived-paths`使承載它們的PR功能失敗）。
-- 公共憑證必須使用`resolvePublicCred()`；錯誤回應必須使用共享的清理錯誤助手。請參閱`docs/security/PUBLIC_CREDS.md` （git；未編譯到`/docs`中）和[Error Sanitization](../security/ERROR_SANITIZATION.md) 。
+- 公共憑證必須使用`resolvePublicCred()`；錯誤回應必須使用共享的清理錯誤助手。請參閱`docs/security/PUBLIC_CREDS.md` （git；未編譯到`/docs`中）和[Error Sanitization](../security/ERROR_SANITIZATION.md)。
 
 **聚焦循環**
 
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -64,7 +64,7 @@ npm run lint
 **聚焦循環**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -83,7 +83,7 @@ npm run lint
 **聚焦循環**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -128,7 +128,7 @@ npm run lint
 **聚焦循環**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -143,19 +143,19 @@ npm run lint
 
 - `src/lib/db/`下的域模組；直接匯入特定模組（舊的`localDb.ts`重新匯出層已刪除）。
 - `src/lib/db/migrations/`下的編號、冪等SQL遷移、事務安全、升級行為、索引以及受模式影響的每個呼叫者。
-- 路由和處理程序從不直接發出原始SQL 。
+- 路由和處理程序從不直接發出原始SQL。
 
 **聚焦循環**
 
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
-新增遷移時，測試新資料庫並從先前架構升級。資料庫測試必須關閉句柄並在清理期間呼叫`resetDbInstance()` 。僅當盡力而為的Bun適配器路徑發生變化時才運行`npm run test:bun:db` ；節點仍然具有權威性。
+新增遷移時，測試新資料庫並從先前架構升級。資料庫測試必須關閉句柄並在清理期間呼叫`resetDbInstance()`。僅當盡力而為的Bun適配器路徑發生變化時才運行`npm run test:bun:db` ；節點仍然具有權威性。
 
 ### 建置/部署
 
@@ -168,14 +168,14 @@ npm run lint
 **聚焦循環**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-僅當變更影響編譯、獨立程序集、資產或執行時間捆綁時，才在本機使用`npm run build` 。僅將`npm run build:release`用於release/deploy驗證。 CI的建構是最終的跨平台訊號；特定於平台的Electron變更需要匹配的重點建構或煙霧證據。
+僅當變更影響編譯、獨立程序集、資產或執行時間捆綁時，才在本機使用`npm run build`。僅將`npm run build:release`用於release/deploy驗證。 CI的建構是最終的跨平台訊號；特定於平台的Electron變更需要匹配的重點建構或煙霧證據。
 
 ## 共用機器的開發者指令碼
 

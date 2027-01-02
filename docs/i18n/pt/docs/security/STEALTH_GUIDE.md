@@ -243,49 +243,49 @@ Ative ou desative por fornecedor através de variáveis de ambiente (ver abaixo)
 
 ## Proxy MITM (Antigravity, Linux/macOS/Windows)
 
-Para CLI cujos binários não podem ser redirecionados através de `OPENAI_BASE_URL`, o OmniRoute executa um proxy local com terminação TLS. Os endpoints encontram-se em `src/app/api/cli-tools/antigravity-mitm/`.
+Para CLIs cujos binários não podem ser redirecionados através de `OPENAI_BASE_URL`, OmniRoute executa um proxy local de terminação TLS. Os endpoints residem em `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Método | Endpoint                                | Finalidade                                                        |
-| ------ | --------------------------------------- | ----------------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Estado — em execução, PID, DNS configurado, certificado existente |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Iniciar MITM (requer `apiKey` + `sudoPassword`)                   |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Parar MITM                                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Listar aliases de modelos                                         |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Guardar aliases de modelos para uma ferramenta                    |
+| Método | Ponto final                             | Finalidade                                           |
+| ------ | --------------------------------------- | ---------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Estado — em execução, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Iniciar MITM (requer `apiKey` + `sudoPassword`)      |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Pare MITM                                            |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Listar aliases de modelo                             |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Guardar aliases de modelo para uma ferramenta        |
 
-Anfitrião intercetado de destino: **`daily-cloudcode-pa.googleapis.com`** (servidor a montante do Antigravity).
+Host intercetado alvo:**`daily-cloudcode-pa.googleapis.com`** (Antigravity é a montante).
 
-### Sequência de arranque (`src/mitm/manager.ts::startMitm`)
+### Sequência inicial (`src/mitm/manager.ts::startMitm`)
 
-1. Gerar um certificado autoassinado através de `selfsigned` (RSA-2048, SHA-256, 1 ano) — `cert/generate.ts`
-2. Instalar o certificado no repositório de confiança do sistema — `cert/install.ts`
-3. Adicionar a entrada de hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Iniciar `src/mitm/server.cjs` com `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (predefinição: `443`)
-5. Guardar o PID em `<DATA_DIR>/mitm/.mitm.pid`
+1. Gere certificado auto-assinado através de `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Instale o certificado no armazenamento fidedigno do sistema — `cert/install.ts`
+3. Adicionar entrada de hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Gerar `src/mitm/server.cjs` com `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (sempre `443`)
+5. Persistir PID em `<DATA_DIR>/mitm/.mitm.pid`
 
-### Deteção dinâmica do repositório de confiança no Linux — `cert/install.ts`
+### deteção dinâmica de armazenamento fiável Linux — `cert/install.ts`
 
-`getLinuxCertConfig()` percorre uma lista de prioridades e seleciona o primeiro diretório existente:
+`getLinuxCertConfig()` percorre uma lista de prioridades e escolhe o primeiro directório existente:
 
-| Família de distribuições | Diretório                                   | Comando de atualização   |
+| Família distro           | Diretório                                   | Comando de atualização   |
 | ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| Debian/Ubuntu            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Arco / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora/ RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Nome do ficheiro do certificado: `omniroute-mitm.crt`. Correspondência da impressão digital através de `getCertFingerprint()` (SHA-1 do DER).
+Nome do ficheiro do certificado: `omniroute-mitm.crt`. Correspondência de impressões digitais através de `getCertFingerprint()` (SHA-1 de DER).
 
-Além disso, `updateNssDatabases()` instala o certificado nas bases de dados NSS de cada utilizador quando `certutil` está disponível: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, todos os perfis do Firefox (incluindo snap), com a alcunha **`OmniRoute MITM Root CA`**.
+Além disso, `updateNssDatabases()` é instalado no NSS DBs por utilizador quando `certutil` está disponível: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, todos os perfis do Firefox (incluindo snap), sob o apelido**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell com privilégios elevados → `certutil -addstore Root`
+- **Windows:** elevado PowerShell → `certutil -addstore Root`
 
 ### Autenticação
 
-Todos os endpoints MITM requerem autenticação de gestão (`requireCliToolsAuth`). A palavra-passe de sudo é armazenada em cache no âmbito do módulo (nunca em `globalThis`) e apagada em `stopMitm()`.
+Todos os endpoints MITM requerem autenticação de gestão (`requireCliToolsAuth`). A palavra-passe sudo é armazenada em cache no âmbito do módulo (nunca `globalThis`) e limpa em `stopMitm()`.
 
 ---
 

@@ -10,10 +10,11 @@
 
 - [Μέθοδοι εγκατάστασης](#install-methods)
 - [Διαμόρφωση εργαλείου CLI](#cli-tool-configuration)
-- [Ρύθμιση πρωτοκόλλων (MCP + A2A)](#protocol-setup-mcp--a2a)
-- [Διαμόρφωση χρονικών ορίων](#timeout-configuration)
-- [Λειτουργία διαχωρισμένων θυρών](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Ρύθμιση πρωτοκόλλου (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [Διαμόρφωση χρονικού ορίου](#timeout-configuration)
+- [Λειτουργία Split-Port](#split-port-mode)
+- [Άκυρο Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Ενημέρωση](#updating)
 - [Απεγκατάσταση](#uninstalling)
 
 ---
@@ -25,13 +26,13 @@
 ### npm (συνιστάται)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Το ταμπλό ανοίγει στο `http://localhost:20128` και η βάση API URL είναι `http://localhost:20128/v1`.
 
-> **χρήστες npm:** Εάν το npm προειδοποιεί ότι τα σενάρια εγκατάστασης αποκλείστηκαν (π.χ. `omniroute`, `better-sqlite3`), ανατρέξτε στην [ενότητα Αντιμετώπιση προβλημάτων — npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **χρήστες npm:** Η εντολή παρακάμπτει σκόπιμα τα σενάρια εγκατάστασης πακέτου. Τα πακέτα φέρουν ήδη τα προκατασκευασμένα εγγενή αρχεία. Για τον τρόπο ελέγχου τους, ανατρέξτε στην [ενότητα npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows σημείωση:** Από προεπιλογή, OmniRoute χρησιμοποιεί `%APPDATA%\omniroute` όταν ο κατάλογος `%USERPROFILE%\.omniroute` παλαιού τύπου δεν υπάρχει. Ρυθμίστε `DATA_DIR` για να επιλέξετε μια διαφορετική τοποθεσία καταλόγου δεδομένων.
+
+<!-- -->
 
 > **Σημείωμα:** `npm install` δημιουργεί αυτόματα `.env` από `.env.example` στην πρώτη εκτέλεση. Οι επόμενες εγκαταστάσεις δεν θα αντικαταστήσουν ένα υπάρχον `.env`, επομένως οι προσαρμογές διατηρούνται. Για εκ νέου εμφάνιση, διαγράψτε `.env` πριν από την επανεκτέλεση.
 
@@ -165,6 +168,8 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
+Το αρχείο καταγραφής αιτημάτων και το ιστορικό χρήσης αποθηκεύουν αυτές τις διαδρομές με `[redacted]` στη θέση του κλειδιού. Ένας αντίστροφος διακομιστής μεσολάβησης ή ένα αρχείο καταγραφής πρόσβασης μπροστά από το OmniRoute εξακολουθεί να βλέπει το πλήρες URL, επομένως προτιμήστε την κεφαλίδα `Authorization` όποτε μπορεί να τη στείλει ο επεξεργαστής.
+
 Λειτουργεί με Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode και SDKs συμβατό με OpenAI.
 
 #### Αυτόματη διαμόρφωση με `setup-*`
@@ -191,7 +196,7 @@ omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 
 Για τον πλήρη πίνακα (τι γράφει κάθε εντολή, κάθε σημαία, τοπικές έναντι απομακρυσμένες συμβάσεις `/v1` βάσης-URL), βλ.** [Ενσωματώσεις CLI](./CLI-INTEGRATIONS.md)** .
 
-Για λεπτομερείς ρυθμίσεις παραμέτρων ανά εργαλείο (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot και άλλα), ανατρέξτε στο ειδικό** [Οδηγός εργαλείων CLI](../reference/CLI-TOOLS.md)** .
+Για λεπτομερείς ρυθμίσεις παραμέτρων ανά εργαλείο (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, και άλλα), ανατρέξτε στο ειδικό** [Οδηγός εργαλείων CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### Διαμόρφωση πελάτη MCP
 
-**Κωδικός Claude :**
+**Claude Code:**
 
-Ο κώδικας Claude συνδέεται μέσω HTTP, ο οποίος `omniroute --mcp` (stdio) δεν ξεκινά. Η μεταφορά HTTP είναι απενεργοποιημένη από προεπιλογή: ενεργοποιήστε την πρώτα στον τρέχοντα διακομιστή. Όταν η σύνδεση στον πίνακα εργαλείων είναι ενεργοποιημένη, ένα αίτημα χωρίς διαπιστευτήριο λαμβάνει `401`, οπότε περάστε ένα κλειδί API που περιέχει `mcp:connect` (ή `manage`). ένα κλειδί χωρίς `manage`/`admin` χρειάζεται επίσης το εύρος κάθε εργαλείου (βλ. [MCP Server → MCP toolscopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code συνδέεται μέσω HTTP, το οποίο `omniroute --mcp` (stdio) δεν ξεκινά. Η μεταφορά HTTP είναι απενεργοποιημένη από προεπιλογή: ενεργοποιήστε την πρώτα στον τρέχοντα διακομιστή. Όταν η σύνδεση στον πίνακα εργαλείων είναι ενεργοποιημένη, ένα αίτημα χωρίς διαπιστευτήριο λαμβάνει `401`, οπότε περάστε ένα κλειδί API που περιέχει `mcp:connect` (ή `manage`). ένα κλειδί χωρίς `manage`/`admin` χρειάζεται επίσης το εύρος κάθε εργαλείου (βλ. [MCP Server → MCP toolscopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 Το κλειδί ταξιδεύει ως `Authorization: Bearer <api-key>` (δείτε [MCP Server → Απομακρυσμένη πρόσβαση](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) για απομακρυσμένους κεντρικούς υπολογιστές· ένα απομακρυσμένο κλειδί χρειάζεται `mcp:connect` συν τα πεδία read/write του).
 
-**Πλήρης τεκμηρίωση MCP :** [Διακομιστής MCP README](../../open-sse/mcp-server/README.md) — 110 εργαλεία, ρυθμίσεις παραμέτρων IDE, πελάτες Python/TS/Go. Αναφορά χειριστή για τα εργαλεία συμπίεσης CCR/dedup (δείκτες, προαπαιτούμενα, πεδία ανά εργαλείο, σελιδοποίηση ανάκτησης, διαγνωστικά): [Μηχανές συμπίεσης → Προαπαιτούμενα / οδηγός χειριστή](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Πλήρης τεκμηρίωση MCP :** [Διακομιστής MCP Εργαλεία README](../../open-sse/mcp-server/README.md) —, ρυθμίσεις παραμέτρων IDE, πελάτες Python/TS/Go. Αναφορά χειριστή για τα εργαλεία συμπίεσης CCR/dedup (δείκτες, προαπαιτούμενα, πεδία ανά εργαλείο, σελιδοποίηση ανάκτησης, διαγνωστικά): [Μηχανές συμπίεσης → Προαπαιτούμενα / οδηγός χειριστή](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### Ρύθμιση A2A (Πρωτόκολλο Agent-to-Agent)
 
@@ -276,46 +281,61 @@ curl -X POST http://localhost:20128/a2a \
 
 ---
 
-## Ρύθμιση χρονικών ορίων
+## Διαμόρφωση χρονικού ορίου
 
-### Βασικά χρονικά όρια
+### Βασικά Timeouts
 
-Για τις περισσότερες εγκαταστάσεις, χρειάζεστε μόνο αυτές τις δύο μεταβλητές:
+Για τις περισσότερες αναπτύξεις, χρειάζεστε μόνο αυτές τις δύο μεταβλητές:
 
-| Μεταβλητή                | Προεπιλογή                         | Σκοπός                                                                                                                                                                                                |
-| ------------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                           | Κοινή τιμή βάσης για το χρονικό όριο έναρξης απόκρισης της ανάντη υπηρεσίας, τα κρυφά χρονικά όρια του Undici, τα αιτήματα αποτυπώματος TLS και τα χρονικά όρια αιτημάτων/μεσολάβησης της γέφυρας API |
-| `STREAM_IDLE_TIMEOUT_MS` | κληρονομεί το `REQUEST_TIMEOUT_MS` | Μέγιστο διάστημα μεταξύ τμημάτων ροής προτού το OmniRoute διακόψει τη ροή SSE                                                                                                                         |
+| Μεταβλητός               | Αθέτηση                         | Σκοπός                                                                                                                                                                                    |
+| ------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                        | Κοινόχρηστη γραμμή βάσης για χρονικό όριο λήξης ανάντη απόκρισης-έναρξης, κρυφά χρονικά όρια Undici, αιτήματα δακτυλικών αποτυπωμάτων TLS και χρονικά όρια λήξης API bridge request/proxy |
+| `STREAM_IDLE_TIMEOUT_MS` | κληρονομεί `REQUEST_TIMEOUT_MS` | Μέγιστο κενό μεταξύ των τμημάτων ροής προτού OmniRoute ακυρώσει τη ροή SSE                                                                                                                |
 
-Διατηρείται η συμβατότητα προς τα πίσω: οι υπάρχουσες μεταβλητές χρονικών ορίων `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` και άλλες μεταβλητές ανά επίπεδο εξακολουθούν να λειτουργούν και υπερισχύουν της κοινής τιμής βάσης.
+Η συμβατότητα προς τα πίσω διατηρείται: τα υπάρχοντα `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` και άλλα χρονικά όρια λήξης ανά επίπεδο εξακολουθούν να λειτουργούν και παρακάμπτουν την κοινόχρηστη γραμμή βάσης.
 
-### Σημειώσεις ειδικά για παρόχους
+### Σημειώσεις για τον πάροχο
 
-Για ανάντη υπηρεσίες συμβατές με το Claude Code (`anthropic-compatible-cc-*`), το OmniRoute παράγει την εξερχόμενη κεφαλίδα `X-Stainless-Timeout` από το επιλυμένο χρονικό όριο ανάκτησης, ώστε τα χρονικά όρια ανάγνωσης στην πλευρά του παρόχου να παραμένουν ευθυγραμμισμένα με τη ρύθμιση του περιβάλλοντός σας.
+Για συμβατές με Claude Code upstreams (`anthropic-compatible-cc-*`), OmniRoute αντλεί την εξερχόμενη κεφαλίδα `X-Stainless-Timeout` από το επιλυμένο χρονικό όριο ανάκτησης, ώστε τα χρονικά όρια ανάγνωσης από την πλευρά του παρόχου να παραμείνουν ευθυγραμμισμένα με τη διαμόρφωση env σας.
 
-Για αντίστροφους διακομιστές μεσολάβησης τρίτων που είναι συμβατοί με το Claude Code, το OmniRoute διατηρεί συντηρητικό το προεπιλεγμένο σύνολο `anthropic-beta` και, όταν το `Client Cache Control` παραμένει στο `Auto`, προωθεί μόνο τους δείκτες `cache_control` που παρέχονται από τον πελάτη. Ενεργοποιήστε την εναλλαγή "Enable redact-thinking beta" ανά σύνδεση μόνο όταν η ανάντη υπηρεσία απαιτεί συγκεκριμένα ροές συλλογισμού Claude με απόκρυψη.
+Για αντίστροφους διακομιστή μεσολάβησης συμβατούς Claude Code τρίτων, OmniRoute διατηρεί το προεπιλεγμένο σύνολο `anthropic-beta` συντηρητικό και, όταν `Client Cache Control` παραμένει στο `Auto`, προωθεί μόνο δείκτες `cache_control` που παρέχονται από τον πελάτη. Ενεργοποιήστε την εναλλαγή ανά σύνδεση "Ενεργοποίηση redact-thinking beta" μόνο όταν η ανοδική ροή απαιτεί συγκεκριμένα ροές σκέψης με επεξεργασία Claude.
 
-### Σύνθετες παρακάμψεις χρονικών ορίων
+### Προηγμένες παρακάμψεις χρονικού ορίου
 
-| Μεταβλητή                                | Προεπιλογή                                    | Σκοπός                                                                                                                |
-| ---------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | κληρονομεί το `REQUEST_TIMEOUT_MS`            | Χρονικό όριο έναρξης απόκρισης της ανάντη υπηρεσίας, το οποίο χρησιμοποιείται μέχρι να ληφθούν οι κεφαλίδες απόκρισης |
-| `FETCH_HEADERS_TIMEOUT_MS`               | κληρονομεί το `FETCH_TIMEOUT_MS`              | Χρονικό όριο του Undici για τη λήψη των κεφαλίδων απόκρισης της ανάντη υπηρεσίας                                      |
-| `FETCH_BODY_TIMEOUT_MS`                  | κληρονομεί το `FETCH_TIMEOUT_MS`              | Χρονικό όριο του Undici μεταξύ τμημάτων του σώματος της ανάντη απόκρισης (το `0` το απενεργοποιεί)                    |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                       | Χρονικό όριο σύνδεσης TCP του Undici                                                                                  |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                        | Χρονικό όριο αδράνειας υποδοχής keep-alive του Undici                                                                 |
-| `TLS_CLIENT_TIMEOUT_MS`                  | κληρονομεί το `FETCH_TIMEOUT_MS`              | Χρονικό όριο για αιτήματα αποτυπώματος TLS που πραγματοποιούνται μέσω του `wreq-js`                                   |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | κληρονομεί το `REQUEST_TIMEOUT_MS` ή `600000` | Χρονικό όριο για την προώθηση μέσω διακομιστή μεσολάβησης `/v1` από τη θύρα API στη θύρα του πίνακα ελέγχου           |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`    | Χρονικό όριο εισερχόμενων αιτημάτων στον διακομιστή γέφυρας API                                                       |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                       | Χρονικό όριο εισερχόμενων κεφαλίδων στον διακομιστή γέφυρας API                                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                        | Χρονικό όριο keep-alive στον διακομιστή γέφυρας API                                                                   |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                           | Χρονικό όριο αδράνειας υποδοχής στον διακομιστή γέφυρας API (το `0` το απενεργοποιεί)                                 |
+| Μεταβλητός                               | Αθέτηση                                    | Σκοπός                                                                                                        |
+| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | κληρονομεί `REQUEST_TIMEOUT_MS`            | Χρησιμοποίησε το χρονικό όριο έναρξης ανάντη απάντησης μέχρι να φτάσουν οι κεφαλίδες απόκρισης                |
+| `FETCH_HEADERS_TIMEOUT_MS`               | κληρονομεί `FETCH_TIMEOUT_MS`              | Undici χρονικό όριο για τη λήψη κεφαλίδων απόκρισης ανάντη                                                    |
+| `FETCH_BODY_TIMEOUT_MS`                  | κληρονομεί `FETCH_TIMEOUT_MS`              | Undici χρονικό όριο μεταξύ ανοδικών τμημάτων σώματος (`0` το απενεργοποιεί)                                   |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP timeout σύνδεσης                                                                                   |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici αδρανής χρονική υπέρβαση της υποδοχής διατήρησης ζωντανής λειτουργίας                                  |
+| `TLS_CLIENT_TIMEOUT_MS`                  | κληρονομεί `FETCH_TIMEOUT_MS`              | Χρονικό όριο για αιτήματα δακτυλικών αποτυπωμάτων TLS που γίνονται μέσω `wreq-js`                             |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | κληρονομεί `REQUEST_TIMEOUT_MS` ή `600000` | Λήξη χρονικού ορίου για την προώθηση διακομιστή μεσολάβησης `/v1` από τη θύρα API στη θύρα του πίνακα ελέγχου |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Λήξη χρόνου εισερχόμενων αιτημάτων στον διακομιστή API bridge                                                 |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Χρονικό όριο εισερχόμενης κεφαλίδας στον διακομιστή API bridge                                                |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Λήξη χρονικού ορίου Keep-alive στον διακομιστή API bridge                                                     |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Χρονικό όριο αδράνειας υποδοχής στον διακομιστή API bridge (`0` το απενεργοποιεί)                             |
 
-> **Σημείωση:** Για αιτήματα ροής, το `FETCH_TIMEOUT_MS` καλύπτει μόνο τη δημιουργία της σύνδεσης / την αναμονή για την πρώτη απόκριση της ανάντη υπηρεσίας. Μόλις ενεργοποιηθεί η ροή, το OmniRoute θα τη διακόψει μόνο σε περίπτωση πραγματικής εμπλοκής (`STREAM_IDLE_TIMEOUT_MS`) ή αδράνειας του σώματος στο Undici (`FETCH_BODY_TIMEOUT_MS`).
+> **Σημείωμα:** Για αιτήματα ροής, `FETCH_TIMEOUT_MS` καλύπτει μόνο τη ρύθμιση σύνδεσης / την αναμονή για την πρώτη απόκριση ανά ροή. Μόλις η ροή είναι ενεργή, OmniRoute θα ματαιωθεί μόνο σε μια πραγματική αδράνεια (`STREAM_IDLE_TIMEOUT_MS`) ή αδράνεια σώματος Undici (`FETCH_BODY_TIMEOUT_MS`).
 
-### Συμβατότητα με αντίστροφους διακομιστές μεσολάβησης
+### Αντίστροφη συμβατότητα διακομιστή μεσολάβησης
 
-Εάν εκτελείτε το OmniRoute πίσω από Nginx, Caddy, Cloudflare ή άλλον αντίστροφο διακομιστή μεσολάβησης, βεβαιωθείτε ότι τα χρονικά όρια του διακομιστή μεσολάβησης είναι επίσης μεγαλύτερα από τα χρονικά όρια ροής/ανάκτησης του OmniRoute.
+Εάν εκτελείτε OmniRoute πίσω από Nginx, Caddy, Cloudflare ή άλλο αντίστροφο διακομιστή μεσολάβησης, βεβαιωθείτε ότι τα χρονικά όρια του διακομιστή μεσολάβησης είναι επίσης υψηλότερα από τα χρονικά όρια OmniRoute stream/fetch.
+
+Ένας διακομιστής μεσολάβησης διακόπτει επίσης μια σύνδεση που παραμένει αθόρυβη για πολύ μεγάλο χρονικό διάστημα. Το πόσο καιρό μια απάντηση παραμένει σιωπηλή εξαρτάται από το είδος της:
+
+- ΕΝΑ** ρεύμα** δεν είναι σιωπηλός. OmniRoute στέλνει έναν καρδιακό παλμό κάθε 15 δευτερόλεπτα (`SSE_HEARTBEAT_INTERVAL_MS`, `0` τον απενεργοποιεί). Είναι ένα Anthropic `ping`, ένα κομμάτι OpenAI χωρίς επιλογές (ένα κενό κομμάτι στη διαδρομή Gemini ) ή ένα συμβάν Responses `response.in_progress`. Για άλλες μορφές ροής, ο καρδιακός παλμός είναι μια γραμμή σχολίων `:` και αποστέλλεται μόνο όταν `OMNIROUTE_SSE_COMMENTS=on`.
+- ΕΝΑ** μη ροή** Η απάντηση είναι σιωπηλή μέχρι να είναι έτοιμη. OmniRoute δεν στέλνει τίποτα σε αυτό το διάστημα εκτός και αν ορίσετε `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Ισχύει για `/v1/messages`, `/v1/responses` και `/v1/chat/completions`.
+
+Αυτά τα σήματα δεν προστίθενται όταν ένα Bifrost sidecar, ή ένας πάροχος που έχει οριστεί σε `OMNIROUTE_SELF_HOSTED_PROVIDERS`, απαντά `/v1/chat/completions` ή όταν το Bifrost κάνει ροή `/v1/messages`. Εκεί, ορίστε το όριο του διακομιστή μεσολάβησης πάνω από τη μεγαλύτερη σιωπή του upstream.
+
+| Οριο                                             | Αυτό που κόβει                                                                       | Τι να κάνουμε                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (προεπιλογή 60 δευτ.) | Μια σύνδεση χωρίς byte από OmniRoute για τόσο καιρό                                  | Τα ρέματα παραμένουν ανοιχτά λόγω του καρδιακού παλμού. Για απαντήσεις χωρίς ροή, ορίστε το πάνω από την πιο αργή σας απάντηση ή ορίστε `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Ο [οδηγός VM](../ops/VM_DEPLOYMENT_GUIDE.md) χρησιμοποιεί `600s`.                                                       |
+| Cloudflare (σφάλμα 524)                          | Μια σύνδεση χωρίς byte από OmniRoute για 125 δευτερόλεπτα                            | Σετ `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Μετά από αυτό το χρονικό διάστημα, OmniRoute στέλνει πρώτα `200`. Στη συνέχεια, ένα καθυστερημένο σφάλμα εμφανίζεται ως σώμα σφάλματος JSON κάτω από αυτό το `200`. Μόνο οι Enterprise ζώνες μπορούν να αυξήσουν το όριο, έως και 6.000 δευτερόλεπτα. |
+| `requestTimeout` του κύριου διακομιστή           | Ένα αίτημα που ο πελάτης δεν έχει ολοκληρώσει την αποστολή μετά από 300 δευτερόλεπτα | Τίποτα. Είναι η προεπιλογή του Node και OmniRoute δεν τον ορίζει στον κύριο διακομιστή. Δεν κόβει ένα αίτημα που είναι πλήρες και περιμένει αργή απάντηση. Στη λειτουργία split-port η θύρα API χρησιμοποιεί `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (πίνακας παραπάνω).                             |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` είναι απενεργοποιημένο από προεπιλογή. Δείτε [ENVIRONMENT.md](../reference/ENVIRONMENT.md) για το πλήρες κείμενο.
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Ενημέρωση
+
+Αυτά τα βήματα ενημερώνουν ένα παγκόσμιο npm install (`npm install -g omniroute`). Η εντολή `omniroute update` εκτελεί `npm install -g`.
+
+1. **Δημιουργήστε αντίγραφα ασφαλείας των δεδομένων σας.** Η ενημέρωση δημιουργεί αντίγραφο μόνο των αρχείων προγράμματος CLI. Δεν αντιγράφει τη βάση δεδομένων σας.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Ελέγξτε για νέα έκδοση.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Ο κωδικός εξόδου είναι `0` όταν είστε ενημερωμένοι. Είναι `1` όταν υπάρχει νεότερη έκδοση ή όταν δεν είναι δυνατή η ανάγνωση της πιο πρόσφατης έκδοσης.
+
+3. **Εφαρμόστε την ενημέρωση.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` δεν ζητά επιβεβαίωση. Αντί για αυτό, προσθέστε `--dry-run` για να δείτε την εντολή εγκατάστασης χωρίς να την εκτελείτε. Για ενημέρωση με το χέρι, εκτελέστε την ίδια εντολή που εκτελεί το πρόγραμμα ενημέρωσης:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Κάντε επανεκκίνηση του διακομιστή.** Ένας διακομιστής που λειτουργεί διατηρεί την παλιά έκδοση μέχρι να επανεκκινηθεί.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Εάν ξεκινήσατε τον διακομιστή με `--port`, δώστε το ίδιο `--port` εδώ. Εάν το systemd ή το pm2 εκτελούν τον διακομιστή, επανεκκινήστε τον με αυτό το εργαλείο.
+
+Για να λάβετε αυτόματη ανάκτηση, προσθέστε τη σημαία στην ίδια την ενημέρωση: `omniroute update --apply --rollback-on-failure`. Εάν η νέα έκδοση δεν ξεκινήσει, το πρόγραμμα ενημέρωσης επαναφέρει την προηγούμενη έκδοση και τα δεδομένα της. Η σημαία δεν επιδιορθώνει μια ενημέρωση που έχει ήδη αποτύχει χωρίς αυτήν. Λειτουργεί για ένα παγκόσμιο npm install στο Linux με μια υπηρεσία δαίμονα. Ανατρέξτε στην [ενότητα Ανάκτηση από μια αποτυχημένη ενημέρωση](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Για να επαναφέρετε ένα αντίγραφο ασφαλείας δεδομένων, σταματήστε πρώτα τον διακομιστή. `omniroute restore` αρνείται να τρέξει ενώ ο διακομιστής είναι ανοιχτός.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

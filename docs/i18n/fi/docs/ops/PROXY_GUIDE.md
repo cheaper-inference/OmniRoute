@@ -14,16 +14,16 @@ OmniRoute sisältää kattavan välityspalvelinten hallintajärjestelmän, jonka
 
 - [Miksi käyttää välityspalvelimia?](#why-use-proxies)
 - [Arkkitehtuurin yleiskatsaus](#architecture-overview)
-- [4-tasoinen välityspalvelinjärjestelmä](#4-level-proxy-system)
+- [4-tason välityspalvelinjärjestelmä](#4-level-proxy-system)
 - [Välityspalvelinrekisteri (CRUD)](#proxy-registry-crud)
-- [Ilmainen 1proxy-markkinapaikka](#1proxy-free-proxy-marketplace)
-- [Välityspalvelinten kierrätys](#proxy-rotation)
-- [Tunnistamisen esto ja häivetila](#anti-detection--stealth)
-- [Lähtevän liikenteen välityspalvelintilat](#upstream-proxy-modes)
-- [Hallintapaneelin käyttöliittymä](#dashboard-ui)
-- [API-viite](#api-reference)
+- [1 välityspalvelin ilmainen markkinapaikka](#1proxy-free-proxy-marketplace)
+- [Välityspalvelimen kierto](#rotation-strategies)
+- [Havaitsemisen esto & Stealth](#anti-detection--stealth)
+- [Ylävirran välityspalvelintilat](#upstream-proxy-modes)
+- [Kojelauta UI](#dashboard-ui)
+- [API Viite](#api-reference)
 - [Ympäristömuuttujat](#environment-variables)
-- [Vianmääritys](#troubleshooting)
+- [Vianetsintä](#troubleshooting)
 
 ---
 

@@ -24,11 +24,11 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Iṣeto** — ọkan `JobRegistry` cron job, `log_export`, aiyipada si `0 * * * *` (wakati, UTC). Ti forukọsilẹ ni `src/lib/initCloudSync.ts`; apọju pẹlu `OMNIROUTE_LOG_EXPORT_CRON`. Kọọkan ami sisan gbogbo** ṣiṣẹ** nlo, lesese.
+- **Iṣeto** — ọkan `JobRegistry` cron job, `log_export`, aiyipada si `0 * * * *` (wakati, UTC). Forukọsilẹ ni `src/lib/initCloudSync.ts`; apọju pẹlu `OMNIROUTE_LOG_EXPORT_CRON`. Kọọkan ami sisan gbogbo** ṣiṣẹ** nlo, lesese.
 - **Cursor** — SQLite o fojuhan ti `call_logs.rowid`, duro fun ibi kan ni `log_export_destinations.cursor_row_id`. `timestamp` ko mọọmọ kii ṣe kọsọ: awọn olupe le pese iye tiwọn, nitorinaa ibeere ti o lọra le jẹ kikọ lẹhin iyara ti o bẹrẹ nigbamii, ati kọsọ timestamp kan yoo foju rẹ.
 - **Batching** — `batch_size` awọn ori ila fun ibeere (aiyipada 500), awọn ori ila `max_rows_per_run` fun ṣiṣe (aiyipada 10000) nitorinaa apo ẹhin nla kan n yọ lori ọpọlọpọ awọn ami dipo idilọwọ ọkan.
 - **Ifijiṣẹ** — kọsọ siwaju nikan lẹhin ti `send()` pinnu. Ipele ti o kuna fi kọsọ silẹ nibiti o wa, nitorinaa a tun gbiyanju awọn ori ila kanna ni ṣiṣe atẹle. Atilẹyin jẹ o kere ju-ẹẹkan pẹlu ipari-ẹgbẹ-idajijẹ, kii ṣe otitọ-ẹẹkan: awọn bọtini BigQuery ni ọna kọọkan nipasẹ id-log id, eyiti o bọla fun ipilẹ-igbiyanju ti o dara julọ laarin window dedup tirẹ.
-- **oluso agbekọja** — ami cron ati `POST .../run` le ina papo. Ilọ-ajo ti o ti ṣagbe tẹlẹ ti fo kuku ju ki o gbẹ lẹẹmeji (`skipped: true` ninu abajade ṣiṣe), nitorinaa ṣiṣe nigbakan ko le tun fi ipele ranṣẹ tabi kọ kọsọ sẹhin.
+- **ni lqkan oluso** — ami cron ati `POST .../run` le ina papo. Ilọ-ajo ti o ti ṣagbe tẹlẹ ti fo kuku ju ki o gbẹ lẹẹmeji (`skipped: true` ninu abajade ṣiṣe), nitorinaa ṣiṣe nigbakan ko le tun fi ipele ranṣẹ tabi kọ kọsọ sẹhin.
 - **Pa imularada** — ti `cursor_row_id` ba pari loke `MAX(rowid)` (gbogbo tabili ni a sọ di mimọ ati tun bẹrẹ awọn ori ila), olusare yi pada si 0 dipo ki o lọ afọju patapata.
 
 ### Ya sọtọ Isare ati awọn ifilelẹ
@@ -68,11 +68,15 @@ Nipa aiyipada, okeere gbejade nikan awọn aaye akojọpọ Awọn Wọle** akoj
 | `pipeline_error`                 | Awọn alaye aṣiṣe ipele opo gigun ti epo fun ipe ti o kuna |
 | `bodies_truncated`               | Otitọ nigbati eyikeyi aaye loke lu `maxBodyBytes`         |
 
-Eyi jẹ akoonu kiakia, nitorina o jẹ** pipa nipa aiyipada** ati koto a fun-ibi wun. Awọn ọkọ oju omi wo ni ohun ti dasibodu fihan, nitori okeere ati `getCallLogById` pin ipinnu alaye: awọn isanwo ti wa tẹlẹ PII-sanitised ati aṣiri-atunṣe nigbati wọn ba kọ wọn, ati pe ipe ti a ṣe pẹlu bọtini `noLog` API kan ko tọju fifuye isanwo rara, nitorinaa ko si nkankan lati okeere.
+Eyi jẹ akoonu kiakia, nitorina o jẹ** pipa nipa aiyipada** ati koto a fun-ibi wun. Awọn ọkọ oju omi wo ni ohun ti dasibodu fihan, nitori okeere ati `getCallLogById` pin ipinnu alaye. Imupadabọ yoo ṣẹlẹ nigbati ipe ba wọle, kii ṣe nigbati o ti gbejade:
+
+- **Awọn iwe-ẹri:** Awọn aaye bii `api_key`, `authorization` ati `password` ti wa ni ipamọ bi `[REDACTED]`. Bọtini ti a fi sinu itọsi jẹ ọrọ, kii ṣe aaye, nitorinaa o wa ni ipamọ bi titẹ.
+- **Data ti ara ẹni:** ti o ti fipamọ bi o ti gba nipasẹ aiyipada. Pẹlu `PII_RESPONSE_SANITIZATION` titan, ni `redact` (ipo aiyipada) tabi ipo `block`, awọn iru ti a yan ninu** Dasibodu → Eto → → PII masking** ti wa ni boju-boju ni awọn ibeere ati awọn idahun. `PII_REDACTION_ENABLED` nikan ko to: o boju-boju ibeere ti a firanṣẹ si olupese, lakoko ti ibeere bi alabara ti firanṣẹ ati awọn idahun ti wa ni ipamọ bi o ti gba. Titan asia ko yi awọn ipe ti o ti wọle tẹlẹ pada.
+- **Awọn bọtini ti kii ṣe akọọlẹ:** ipe ti a ṣe pẹlu awọn ile itaja bọtini `noLog` API ko si fifuye isanwo rara, nitorinaa ko si nkankan lati okeere.
 
 Awọn fifuye isanwo ni a ka ni ọna kan lati inu ohun-ini ọna faili, nitorinaa hydration nikan nṣiṣẹ fun awọn ibi ti o beere fun. Ohun-ọṣọ ti o nsọnu tabi ibajẹ n ṣe okeere akopọ rẹ pẹlu awọn ẹru isanwo asan dipo kiko ipele naa ki o di kọsọ naa.
 
-`maxBodyBytes` (aiyipada 262144) awọn bọtini aaye kọọkan. Gun payloads ni** truncated kuku ju silẹ** — itọka gige kan tun dahun "kini a beere" — ati pe ila naa jẹ aami pẹlu `bodies_truncated`. Awọn deltas chunk-nipasẹ-chunk ṣiṣan ko ṣe okeere; idahun ti o pejọ ti wa tẹlẹ ni `pipeline_provider_response` ati `pipeline_client_response`.
+`maxBodyBytes` (aiyipada 262144) awọn bọtini aaye kọọkan. Gun payloads ni** truncated kuku ju silẹ** — itọka gige kan tun dahun "kini a beere" — ati pe ila naa jẹ aami pẹlu `bodies_truncated`. Sisan chunk-nipasẹ-chunk deltas ko ba wa ni okeere; idahun ti o pejọ ti wa tẹlẹ ni `pipeline_provider_response` ati `pipeline_client_response`.
 
 ---
 

@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` மற்றும் `--api-key` ஆகியவை `omniroute` இன் விருப்பங்கள். உங்கள் கட்டளையில் அவற்றை மீண்டும் அறிவிக்க வேண்டாம்: மேலே உள்ளவாறு `cmd.optsWithGlobals()` இலிருந்து படிக்கவும்.
+
 ## செருகுநிரல் சூழல் API
 
 `register(program, ctx)`-க்கு அனுப்பப்படும் `ctx` பொருள்:
 
-| பண்பு                        | வகை              | விளக்கம்                                                     |
-| ---------------------------- | ---------------- | ------------------------------------------------------------ |
-| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute சேவையகத்திற்கான அங்கீகரிக்கப்பட்ட fetch            |
+| பண்பு                         | வகை              | விளக்கம்                                                   |
+| ---------------------------- | ---------------- | -------------------------------------------------------- |
+| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute சேவையகத்திற்கான அங்கீகரிக்கப்பட்ட fetch               |
 | `ctx.emit(data, opts)`       | `function`       | `--output` கொடிக்கேற்ப table/json/jsonl/csv வடிவில் வெளியீடு |
 | `ctx.t(key)`                 | `async function` | i18n மொழிபெயர்ப்புத் தேடல்                                   |
-| `ctx.withSpinner(label, fn)` | `async function` | async fn-ஐ ora spinner மூலம் பொதிகிறது                       |
-| `ctx.baseUrl`                | `string`         | தீர்மானிக்கப்பட்ட அடிப்படை URL                               |
-| `ctx.apiKey`                 | `string \| null` | வழங்கப்பட்டிருந்தால் API விசை                                |
+| `ctx.withSpinner(label, fn)` | `async function` | async fn-ஐ ora spinner மூலம் பொதிகிறது                    |
+| `ctx.baseUrl`                | `string`         | தீர்மானிக்கப்பட்ட அடிப்படை URL                                 |
+| `ctx.apiKey`                 | `string \| null` | வழங்கப்பட்டிருந்தால் API விசை                                 |
 
 ## கண்டுபிடிப்பு
 

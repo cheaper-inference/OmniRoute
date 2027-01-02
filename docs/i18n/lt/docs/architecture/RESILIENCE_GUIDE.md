@@ -10,7 +10,9 @@ OmniRoute turi tris skirtingus, bet susijusius atsparumo mechanizmus. Kiekvienas
 
 > Šaltinis: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
-> **Atsparumo perjungimo env-vs-dashboard pirmenybė.** Pasirenkamas atsparumas perjungiamas iš aplinkos — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — pateikia tik _numatytąjį_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Būlio reikšmė išliko `resilienceSettings` (prietaisų skydelis →** Nustatymai → atsparumas** / `PATCH /api/resilience`, saugomas `key_value`) laimi env reikšmę: normalizavimas (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) išsaugo saugomą loginę reikšmę, kai tik ji egzistuoja. Tokio env var nustatymas į `true` kai prietaisų skydelis jau išsaugojo `false` todėl niekas nekeičia — įjunkite jungiklį** Nustatymai → Atsparumas** (arba išvalykite išsaugotą lauką).
+<!-- -->
+
+> **Atsparumo perjungimo env-vs-dashboard pirmenybė.** Pasirenkamas atsparumas perjungiamas iš aplinkos — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — pateikia tik _numatytąjį_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Būlis išliko `resilienceSettings` (prietaisų skydelis →** Nustatymai → atsparumas** / `PATCH /api/resilience`, saugomas `key_value`) laimi env reikšmę: normalizavimas (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) išsaugo saugomą loginę reikšmę, kai tik ji egzistuoja. Tokio env var nustatymas į `true` kai prietaisų skydelis jau išsaugojo `false` todėl niekas nekeičia — įjunkite jungiklį** Nustatymai → Atsparumas** (arba išvalykite išsaugotą lauką).
 
 ## 1. Tiekėjo grandinės pertraukiklis
 
@@ -84,7 +86,7 @@ Teikėjas yra žemiau slenksčio** ne** laikomas vėsinimu; sėkmė išvalo lang
 
 - OAuth bazė: 5s
 - API raktų bazė: 3 sek
-- API raktas 429: teikia pirmenybę `Retry-After`/reset headers/parseable atstatymo tekstui
+- API raktas 429: teikia pirmenybę `Retry-After` /reset headers/parseable atstatymo tekstui
 - Atsitraukimas: `baseCooldownMs * 2 ** failureIndex`
 
 **Teikėjo pakartotinio bandymo delsa.** Teikėjo informacijos puslapyje yra a** Bandykite dar kartą vėluoti** pasirinkite (Automatinis, 15s iki 1h). Tai taupo `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, per `PATCH /api/resilience`). Kai greičio ribojimo klaidoje nėra užuominos apie pakartotinį bandymą prieš srovę, ši vertė pakeičia teikėjo sumažintą atsitraukimą ir iš naujo nustato `backoffLevel` į 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Ribotos spartos klaidos pirmenybė, pirmiausia didžiausia: užuomina apie pakartotinį bandymą prieš srovę, tada kiekvienam ryšiui `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, tada kiekvieno teikėjo pakartotinio bandymo delsa, tada env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, tada sumažintas atsitraukimas. Automatiškai pašalina lauką. Tai turi įtakos tik tarifo ribos priežasčiai, o ne galutinėms būsenoms.
@@ -99,13 +101,13 @@ Teikėjas yra žemiau slenksčio** ne** laikomas vėsinimu; sėkmė išvalo lang
 
 **Apsauga nuo griaustinio:** neleidžia vienu metu atsirandantiems gedimams per daug pailginti aušinimo arba dvigubai padidinti `backoffLevel`.
 
-**Lygiagretumo limito 429s nepakyla atsitraukimo laiptais.** `429` kurio kūnas praneša apie lygiagretumo ribą („per daug vienu metu esančių užklausų“, „lygiagretumo riba“, „lygiagrečios užklausos limitas“, GLM `并发数过高`), reiškia, kad paskyra yra sveika, bet užimta. `checkFallbackError()` grąžina priežastį `concurrency_limited`: neperjunkite prie kito ryšio dabar, atvėsinkite šį ryšį, kad gautumėte fiksuotą `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) arba užuominą prieš srovę pakartotinai, palikite `backoffLevel` nepakeistą ir nustatykite `skipProviderBreaker`. Aiškus kvotos tekstas vis tiek laimi, todėl turinys, kuris taip pat atitinka kvotos šabloną, lieka kvotos verdiktu. Aptikimas: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; verdiktas: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (pertraukiklio `FailureKind`) yra nepakitęs ir vis dar skaito šių kūnų `rate_limit`.
+**Lygiagretumo limitas 429 nepakyla atsitraukimo laiptais.** `429` kurio kūnas praneša apie lygiagretumo ribą („per daug vienu metu esančių užklausų“, „lygiagretumo riba“, „lygiagrečios užklausos limitas“, GLM `并发数过高`), reiškia, kad paskyra yra sveika, bet užimta. `checkFallbackError()` grąžina priežastį `concurrency_limited`: neperjunkite prie kito ryšio dabar, atvėsinkite šį ryšį, kad gautumėte fiksuotą `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) arba užuominą prieš srovę pakartotinai, palikite `backoffLevel` nepakeistą ir nustatykite `skipProviderBreaker`. Aiškus kvotos tekstas vis tiek laimi, todėl tekstas, kuris taip pat atitinka kvotos šabloną, lieka kvotos verdiktas. Aptikimas: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; verdiktas: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (pertraukiklio `FailureKind`) yra nepakitęs ir vis dar skaito šių kūnų `rate_limit`.
 
 **Srautinio turinio prekystaliai neatvėsina paskyros.** Kai turinio stabdymo sargybinis (`open-sse/utils/streamHandler.ts`) atsisako srauto, kuris laiku neatsiuntė modelio išvesties, `markAccountUnavailable()` įrašo ryšio klaidą, bet nenustato atvėsimo: sustabdymas priklauso tai užklausai, dažniausiai ilgas samprotavimo posūkis be išvesties. Operatoriai gali vėl pasirinkti naudodami `resilienceSettings.streamStallCooldown.enabled` (numatytasis `false`).
 
-**Pasirinkimo delsos signalas `p2c` paskyros pasirinkimui.** Kiekvienas išsiųstas bandymas įrašo laiką iki pirmojo baito ir kiekvieno ryšio (ir jungties + modelio) rezultatą: paskutinius 20 mėginių per 15 minučių (`open-sse/services/connectionLatencyTracker.ts`, įrašytas iš `safeLogEvents()` į `src/sse/handlers/chatHelpers.ts`). Kai `resilienceSettings.p2cLatency.weight` yra didesnis nei `0` (diapazonas 0–20, numatytasis `0` = išjungtas), `compareP2CConnections()` `src/sse/services/auth.ts` prideda iki `weight` taškų kiekvienam poros kandidatui. Pusė to gaunama iš delsos kaip santykio su greitesniu kandidatu (du kartus lėtesnis užtrunka visą pusę), o pusė – iš slenkančio klaidų dažnio. Terminas taikomas tik tada, kai abu kandidatai turi bent 3 pavyzdžius, todėl naujos paskyros nėra baudžiamos, o jo viršutinė riba neviršija kvotos blokuotų ir kvotų išnaudotų baudų. Ši taisyklė reiškia, kad lėta sąskaita ir toliau laimi santykius prieš tą, kuri niekada nebuvo išbandyta, todėl neišbandyta niekada negauna pirmųjų pavyzdžių. `p2cLatency.oneSidedFloorMs` (diapazonas 0–600 000, numatytasis `0` = išjungtas) pasirenka vienpusį palyginimą: kai tik vienas kandidatas turi 3 pavyzdžius, taikoma delsos bauda, jei jo vidutinis TTFB yra virš grindų, matuojant nuo grindų (du kartus aukštis užima visą pusę), pridėjus pusę klaidos rodiklio. Nebandytas kandidatas niekada nėra baudžiamas. Tai neprideda jokios savo grandinės: sugedusias paskyras vis tiek tvarko atšaldymo, blokavimo ir pertraukiklio sluoksniai. Nustatykite jį naudodami `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` arba `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`, kad pridėtumėte vienpuses grindis.
+**Pasirinkimo delsos signalas `p2c` paskyros pasirinkimui.** Kiekvienas išsiųstas bandymas įrašo laiką iki pirmojo baito ir kiekvieno ryšio (ir jungties + modelio) rezultatą: paskutinius 20 mėginių per 15 minučių (`open-sse/services/connectionLatencyTracker.ts`, įrašytas iš `safeLogEvents()` į `src/sse/handlers/chatHelpers.ts`). Kai `resilienceSettings.p2cLatency.weight` yra didesnis nei `0` (diapazonas 0–20, numatytasis `0` = išjungtas), `compareP2CConnections()` `src/sse/services/auth.ts` prideda iki `weight` taškų kiekvienam poros kandidatui. Pusė to gaunama iš delsos kaip santykio su greitesniu kandidatu (du kartus lėtesnis užtrunka visą pusę), o pusė – iš slenkančio klaidų dažnio. Terminas taikomas tik tada, kai abu kandidatai turi bent 3 pavyzdžius, todėl naujos paskyros nėra baudžiamos, o jo viršutinė riba neviršija kvotos blokuotų ir kvotų išnaudotų baudų. Ši taisyklė reiškia, kad lėta sąskaita ir toliau laimi santykius prieš tą, kuri niekada nebuvo išbandyta, todėl neišbandyta niekada negauna pirmųjų pavyzdžių. `p2cLatency.oneSidedFloorMs` (diapazonas 0–600 000, numatytasis `0` = išjungtas) pasirenka vienpusį palyginimą: kai tik vienas kandidatas turi 3 pavyzdžius, taikoma delsos bauda, jei jo vidutinis TTFB yra virš grindų, matuojant nuo grindų (du kartus aukštis užima visą pusę), pridėjus pusę klaidos rodiklio. Nebandytas kandidatas niekada nėra baudžiamas. Ji neprideda jokios savo grandinės: sugedusias paskyras vis tiek tvarko atšaldymo, blokavimo ir pertraukiklio sluoksniai. Nustatykite jį naudodami `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` arba `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }`, kad pridėtumėte vienpuses grindis.
 
-**Samprotavimo rėmeliai iš naujo paleidžia turinio sustabdymo biudžetą.** Samprotavimo modelis gali mąstyti kelias minutes prieš pirmą matomą prieigos raktą: Claude srautu perduoda `thinking_delta` kadrus, kurių mąstymo tekstas gali būti tuščias, o atsakymai API perduoda vieną samprotavimo elementą po kito. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) atpažįsta šiuos kadrus, o budėtojas iš naujo pradeda savo biudžetą kiekvienam iš jų, užuot atšaukęs posūkį. Jie vis dar nėra modelio išvestis, todėl posūkis, kuris baigiasi tik samprotavimu, vis tiek pranešamas kaip tuščias, o posūkis, kuris sustabdo samprotavimą ir siunčia tik širdies plakimus, vis tiek suveikia sarginis šuo.
+**Samprotavimo rėmeliai iš naujo paleidžia turinio sustabdymo biudžetą.** Samprotavimo modelis gali mąstyti kelias minutes prieš pirmą matomą prieigos raktą: Claude perduoda `thinking_delta` kadrus, kurių mąstymo tekstas gali būti tuščias, o Responses API srautu perduoda vieną samprotavimo elementą po kito. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) atpažįsta šiuos kadrus, o budėtojas iš naujo pradeda savo biudžetą kiekvienam iš jų, užuot atšaukęs posūkį. Jie vis dar nėra modelio išvestis, todėl posūkis, kuris baigiasi tik samprotavimu, vis tiek pranešamas kaip tuščias, o posūkis, kuris sustabdo samprotavimą ir siunčia tik širdies plakimus, vis tiek suveikia sarginis šuo.
 
 Kiro dvejetainiai `reasoningContentEvent` kadrai su netuščiu parašu išsaugo šią samprotavimo veiklą per vykdytoją kaip tuščią `reasoning_content` delta. Parašas nepersiunčiamas. Metaduomenys, neužbaigti kadrai ir tušti parašai nepaleidžia turinio biudžeto iš naujo; nepriklausomas aktyvaus srauto skirtasis laikas ir kliento atšaukimas vis dar galioja (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -129,9 +131,9 @@ Jie išlieka tol, kol kredencialai pasikeičia arba operatorius juos nustato iš
 
 Galinės būsenos (`banned`, `expired`, `credits_exhausted`, `deactivated`) vis tiek atjungia ryšį, taip pat Claude „blokuoti papildomą naudojimą“ išlaidų apsauga (`lastErrorSource: "extra_usage"`), kuri yra operatoriaus politika, o ne vėsinimas. Viso teikėjo mechanizmai (tiekėjo grandinės pertraukiklis, teikėjo vėsinimo langas) neturi įtakos.
 
-### Claude OAuth naudojimo siena: žemesnio prioriteto juostos + seanso ribos nustatymas iš naujo
+### Claude OAuth naudojimo siena: žemesnio prioriteto juosta + seanso ribos nustatymas iš naujo
 
-**Taikymo sritis:** vienas Claude abonementinis (OAuth) ryšys. Abi savybės yra** pasirinkti kiekvienam ryšiui** (Redaguoti ryšio → Claude skyrių → `lowPriorityMode` / `autoLimitReset` `providerSpecificData`, abi išjungtos pagal nutylėjimą) ir atspindėti Claude kodo `/low-priority` ir `/limit-reset` komandas (laido sutartis, paimta iš Claude kodo 2.1.263).
+**Taikymo sritis:** vienas Claude abonementinis (OAuth) ryšys. Abi savybės yra** pasirinkti kiekvienam ryšiui** (Redaguoti ryšio → Claude skyrių → `lowPriorityMode` / `autoLimitReset` `providerSpecificData`, abi išjungtos pagal numatytuosius nustatymus) ir atspindėti Claude Code komandas `/low-priority` ir `/limit-reset` (laido sutartis paimta iš Claude Code 2.1.263).
 
 **Įgyvendinimas:**
 
@@ -148,7 +150,7 @@ Galinės būsenos (`banned`, `expired`, `credits_exhausted`, `deactivated`) vis 
 - `anthropic-ratelimit-unified-slow-status` vėlesniuose atsakymuose: `active` / `not_needed` išlaikyti juostą; `slot_busy` (429) arba `529` palaukite serverio `anthropic-ratelimit-unified-slow-retry-after` (numatytasis 20 s, fiksavimas 5–600 s, ± 30 % virpėjimas) ir bandykite dar kartą, apriboti `anthropic-ratelimit-unified-slow-max-wait` (numatytasis 20 min., spaustukas 1 min.–6 val.) — praėjus, kad juosta baigiasi. Laukimą papildomai apriboja tai, kas liko iš pačios užklausos prieš srovę pradžios skirtojo laiko (`resolveFetchStartTimeout`, pagal numatytuosius nustatymus 10 min.), atėmus 5 s ribą: be šios ribos 20 minučių numatytasis maksimalus laukimas būtų ilgesnis už užklausą, o miego režimas būtų nutrauktas laukimo viduryje, o ne atvėsus `TimeoutError` `max_wait` +.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5h lango apvertimas arba `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (kuris baigiasi kaip `extra_usage` bet kokioje būsenoje, nes mokamas perviršis dabar apima sieną) baigia juostą; tada atsakas patenka į įprastą vėsinimo kelią. `budget_exhausted` prisimenamas iki paskelbto biudžeto nustatymo iš naujo (≤ 8 dienos).
 - Sienų patikra vykdoma po paties vykdytojo 400 pakartotų bandymų (konteksto redagavimas, thinking/effort gnybtai, param automatinis mokymasis), todėl siena 429, kuri iškyla tik viename iš tų bandymų, vis tiek sulaikoma, o ne pasiekia atvėsimo kelią.
-- Vieno ryšio būsena yra atmintyje (paleidimas iš naujo kainuoja vienai papildomai sienai 429 už pakartotinį priėmimą).
+- Vieno ryšio būsena yra atmintyje (paleidimas iš naujo kainuoja vieną papildomą sieną 429, kad būtų priimtas iš naujo).
 
 **Seanso limito nustatymas iš naujo** (`autoLimitReset`, bandyta prieš juostą, kai abi yra įjungtos):
 
@@ -159,7 +161,7 @@ Regresijos apsauga: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/c
 
 ### Automatiškai taikyti banko nustatymų atkūrimą
 
-**Taikymo sritis:** Codex ir Claude prenumeratos (OAuth) jungtys.** Pasirinkti** : `bankedResetAutoApply` nustatymas yra išjungtas ir pagal numatytuosius nustatymus veikia `dry-run` režimu (Nustatymai → AI → Automatiškai taikyti bankinius nustatymus).
+**Taikymo sritis:** Codex ir Claude prenumeratos (OAuth) jungtys.** Pasirinkti** : pagal numatytuosius nustatymus `bankedResetAutoApply` nustatymas yra išjungtas ir veikia `dry-run` režimu (Nustatymai → AI → Automatiškai taikyti bankinius nustatymus).
 
 **Paskirtis:** išleidžia banko nustatymų atstatymą, kai sąskaita atsitrenkia į naudojimo sieną, užuot laukę, kol operatorius paspaus „Išpirkti“ teikėjo limitų puslapyje.
 
@@ -200,13 +202,13 @@ Regresijos apsauga: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked
 
 **Taikymo sritis:** viena kliento sesija (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` antraštė) prisegta prie vieno ryšio,** bet koks** teikėjas.
 
-**Paskirtis:** laikykite daugiafunkcinį agentą (Claude kodas, pagalbininkas, pasirinktiniai agentai) toje pačioje paskyroje visoms užklausoms, sumažindami kelių paskyrų konteksto praradimą ir pasikartojančius šaltojo paleidimo 429s paslaugų teikėjams, kurių seanso būsena yra vienai paskyrai.
+**Paskirtis:** laikykite kelių kartų agentą (Claude Code, aider, custom agents) toje pačioje paskyroje visoms užklausoms, sumažindami kelių paskyrų konteksto praradimą ir pasikartojančius šaltojo paleidimo 429s paslaugų teikėjams, kurių seanso būsena yra vienai paskyrai.
 
 **Įgyvendinimas:**
 
 - TTL skiriamoji geba: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Smeigtukas selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nauji smeigtukai: `fill-first`, `priority` ir `cost-optimized` prisega naują seansą prie pirmosios tinkamos paskyros prioritetine tvarka (praleidžiant paskyras, kai jos yra lygiagrečios ribos), todėl žemesni prioritetai lieka tik pertrūkiai. Kitos paskyros strategijos prisega ją prie neseniai naudotos paskyros (`startsNewSessionsOnLru()`).
+- Nauji smeigtukai: `fill-first`, `priority` ir `cost-optimized` prisega naują seansą prie pirmosios tinkamos paskyros prioritetine tvarka (praleidžiant paskyras, kai jos yra lygiagrečios ribos), todėl žemesni prioritetai lieka tik pertrūkiai. `expiry-first` su `expiryFirstOrder: "deadline"` prisega jį prie paskyros, kurios kvota nustatoma iš naujo. Kitos paskyros strategijos ir `expiry-first` pagal numatytąją `rate` tvarką prisega ją prie mažiausiai neseniai naudotos paskyros (`startsNewSessionsOnLru()`).
 - Antraštės ištraukimas (bendras, bet koks teikėjas): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Stalas su smeigtukais: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Nustatymas: `sessionAffinityTtlMs` (visuotinis TTL ms, `0` išjungiamas) — `src/lib/db/settings.ts`. Pervadintas iš tik Codex `codexSessionAffinityTtlMs` perkeliant `124_generic_session_affinity_ttl.sql`, kuris perkelia bet kokį anksčiau sukonfigūruotą Codex TTL kaip naują numatytąjį.
@@ -342,6 +344,8 @@ Prenumeratos paskyros (GLM, MiniMax ir kt.) dažnai priima tik ~ 1–3 vienu met
 
 Kiekvienas teikėjo ryšys gali deklaruoti `max_concurrent` lubas (`provider_connections.max_concurrent`, nustatytas ryšio modal / API / DB). Palikite tuščią be jokių apribojimų. Tai vienintelė rankenėlė, kuri valdo serializacijos sluoksnį, esantį žemiau — nustato jį į tikrąją paskyros sugretinimą (pvz., GLM ~ 1, MiniMax ~ 2).
 
+Derinant su sutvarkyta strategija, taikinys, kurio visi ryšiai yra neriboti, perduodamas, o kitas taikinys gali patenkinti užklausą. Kai veiksmas nenurodo ryšio, teikėjo paskyros strategija pasirenka iš jungčių, kuriose vis dar yra lizdas. Kai niekas negali arba kai derinys turi vieną tikslą, veiksmas, kuriame nėra jokio ryšio, laukia lizdo. Žingsnis, kuriame įvardijamas jo ryšys arba strategija išplečiama į vieną tikslą kiekvienam ryšiui, nelaukia, nebent jo teikėjas turi savo paskyros eilę: kai kiekvienas veiksmas praleidžiamas tokiu būdu, atsakymas yra `429 concurrency_limited`. Kai kombinacijoje `queueDepth` yra aukščiau `0`, abiejų tipų žingsniai palaukia iki `queueTimeoutMs`, kol bus pateiktas lizdas, kol derinys judės toliau.
+
 ### Vienalaikio modelio viršutinės ribos (`modelConcurrency`)
 
 Ryšys gali papildomai nurodyti tikslias vieno modelio lygiagretumo ribas savo `rateLimitOverrides` žemėlapyje:
@@ -359,7 +363,7 @@ Nustatykite jį ryšio modale (** Kainos limitas nepaiso → Kiekvienam modeliui
 
 - **Viso ryšio ir konkretaus modelio:** `maxConcurrent` išlieka bendro ryšio lubos. Kai taikomi abu, abu vartai atomiškai įgyjami tuose pačiuose sudėtiniuose vartuose (`global → provider → account → model`); efektyvus elgesys yra griežtesnė taikoma riba.
 - **Tiksli modelio ir rakto atitiktis:** raktas yra modelio eilutė, perduodama vykdytojui po maršruto parinkimo rezoliucijos — paprastai yra atviras priešsrovinio modelio ID (`glm-5`), o ne kliento pusės `provider/model` slapyvardis (`zai/glm-5` neatitinka `glm-5`). Vertės yra teigiamų sveikųjų skaičių vienu metu teikiamos užklausos viršutinės ribos.
-- **Vietinė eilė, jokių atradimų:** perteklinių užklausų eilė vietoje su esama queue/timeout semantika (įvestos `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` priėmimo klaidos). OmniRoute neaptinka ir nenurodo ankstesnės politikos — ji įgyvendina tikslias operatoriaus sukonfigūruotas ribas. Prisotintas modelio vartai niekada neišjungia teikėjo ir nesukuria nuolatinio modelio blokavimo; prieš srovę 429/cooldown/fallback elgesys išlieka klaida.
+- **Vietinė eilė, jokių atradimų:** perteklinių užklausų eilė vietoje su esama queue/timeout semantika (įvestos `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` priėmimo klaidos). OmniRoute neatranda ir nenurodo ankstesnės politikos — ji įgyvendina tikslias operatoriaus sukonfigūruotas ribas. Prisotintas modelio vartai niekada neišjungia teikėjo ir nesukuria nuolatinio modelio blokavimo; prieš srovę 429/cooldown/fallback elgesys išlieka klaida.
 - **Kiekvienam ryšiui, vienam procesui:** viršutinės ribos yra duomenų bazės ryšiui ir laikomos atmintyje, todėl du ryšiai, pakartotinai naudojantys tą patį API raktą, nederina vienas kito.
 - **Nekonfigūruota reiškia nepakeista:** praleidžiant žemėlapį (arba palikus prietaisų skydelio lauką tuščią), modelio vartai nepridedami. Konfigūracijos pavyzdys, nenurodant jokio universalaus teikėjo apribojimo:
 
@@ -367,6 +371,23 @@ Nustatykite jį ryšio modale (** Kainos limitas nepaiso → Kiekvienam modeliui
 glm-5=1
 glm-4.7=3
 ```
+
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Vieno prisijungimo dienos užklausos riba (`rpd`)
+
+`rateLimitOverrides.rpd` nustato, kiek pokalbių užklausų ryšys siunčia per dieną. Nustatykite jį ryšio modale (** Kainos riba nepaiso → RPD** ) arba per API; `0` arba tuščias laukas reiškia, kad nėra ribos:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Nustatyti iš naujo:** `rolling` (numatytasis) skaičiuoja paskutines 24 valandas; `fixed` pradeda naują dieną `rpdResetTime` (UTC, numatytasis `00:00`).
+- **Langas:** `rpdWindowHours` (1–24, numatytasis 24) sutrumpina laikotarpį, kurį dengia dangtelis. Riedėjimas skaičiuoja tiek valandų atgal. Fiksuotas skaičiuoja tokio ilgio langus nuo `rpdResetTime` ir pradeda ten kiekvieną dieną: `5` iš `00:00` iš naujo nustato 05, 10, 15, 20 ir 00 val.
+- **Kas skaičiuojama:** įtrauktas kiekvienas teikėjui perduotas pokalbio bandymas, nesėkmingi ir prietaisų skydelio modelio testai. Užklausa, kurią vietinė eilė atmeta, grąžina savo vietą.
+- **Ant dangtelio:** ryšys gauna `rate_limited_until` = kitą atstatymą, o užklausa siunčiama į kitą paskyrą arba kombinuotą tikslą. Nelikęs nei vieno, klientas gauna greičio ribojimo klaidą. Tai yra vietinis atsisakymas: nėra pertraukiklio gedimo, nėra modelio blokavimo.
+- **Dangtelio keitimas** panaikina pauzę, kurią parašė senasis, ir toliau skaičiuoja. Teikėjo nustatytas ilgesnis atvėsimas niekada nėra sutrumpinamas ar panaikinamas.
+- **Paleisti iš naujo:** skaičiai saugomi `key_value` (vardų erdvėje `rpdCounters`), įrašomi per 15 sekundžių ir išjungiant.
 
 ### Kvotos pasidalijimo užklausos serializavimas
 
@@ -376,7 +397,11 @@ Kai kvotos pasidalijimo siuntimas nukreipiamas į ryšį, kuris deklaruoja teigi
 
 ### Kombinuotas atšalimo bandymas dar kartą
 
-Kiekvienoje kombinuotojo strategijoje (jei įjungta) užklausa, kuri išryškintų 429 SHORT trumpalaikiam atšalimui, laukia ir išsiunčiama iš naujo, o ne grąžina 429 — tai apima Dvynių klasės TPM/RPM langus (~ 60s rery-af) kelių modelių kombinacijose, pvz., pasiekia 2 modelio taikinių ribas. Apribota `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`)** Nustatymai → Atsparumas** . Jis niekada nelaukia `quota_exhausted` (užrakintas iki vidurnakčio) arba auth/not-found priežasčių. Nustačius `comboTimeoutMs`, laukimas, kuris negali baigtis iki nurodyto termino, neprasideda (#18998): kombinacija iš karto atsako galiniu atsakymu, o ne `COMBO_TIMEOUT` 504.
+Kiekvienoje kombinuotoje strategijoje, išskyrus apvalų, sintezę ir konvejerį (jei įjungta), užklausa, kuri iškristalizuoja 429 SHORT trumpalaikiam atšalimui, laukia ir išsiunčiama iš naujo, o ne grąžina 429 —, tai apima Dvynių klasės TPM/RPM langus (~ 60s pakartotinis bandymas po abiejų modelių). derinys pasiekia vieno modelio normos ribą. Apribota `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`)** Nustatymai → Atsparumas** ; `COMBO_COOLDOWN_WAIT_*` env vars nustato numatytuosius nustatymus, kol ten bus išsaugota reikšmė. Jis niekada nelaukia `quota_exhausted` (užrakintas iki vidurnakčio) arba auth/not-found priežasčių. Nustačius `comboTimeoutMs`, laukimas, kuris negali baigtis iki nurodyto termino, neprasideda (#18998): kombinacija iš karto atsako galiniu atsakymu, o ne `COMBO_TIMEOUT` 504.
+
+Taikinys, kurio užraktas baigėsi, o lėtesnis taikinys vis dar atsisakė, jau yra laisvas, todėl kombinacija pradeda papildomą raundą iš karto, o ne laukia lėtesnio. Papildomas raundas neįskaičiuojamas į `maxAttempts`, bet jo skambučiai įskaičiuojami į `maxGlobalAttempts`. Jei nepavyksta, kitą kartą reikia laukti taikinių, kurie vis dar buvo užrakinti, kai jis prasidėjo, ir šis laukimas skaičiuojamas. Nėra papildomo raundo, kai neleidžiama laukti arba kai `comboTimeoutMs` lieka mažiau laiko nei truko paskutinis raundas.
+
+„Round-robin“ vis dar naudoja šį laukimą, kol prie vieno ryšio prisegtas „native-Codex“ posūkis.
 
 Kombinuotame variante galima atsisakyti su `config.comboCooldownWaitEnabled: false`. Tik pažodinis `false` išjungia šias bendrinamas kombinuotas laukimas (atšalimas po išsiuntimo ir circuit-open/model-lock laukimas prieš išsiuntimą) ir jų laukimo biudžeto skirtojo laiko pratęsimas. Trūksta arba `true` išsaugo pasaulinę politiką; `true` negali įjungti visuotinai išjungto laukimo. Aiškus `targetTimeoutMs` vis tiek laimi. Šis atsisakymas nekeičia atskiro vietinio kodo pasukimo laukimo prieš išsiuntimą.
 
@@ -550,8 +575,8 @@ Jokių `chatCore.ts`, `classifyError` ar kombinuotų pakeitimų nereikia.
 
 - **22 maršruto parinkimo strategijos** (prioritetas, svertinis, apvalus, konteksto relė, užpildymas pirmiausia, p2c, atsitiktinis, mažiausiai naudojamas, optimizuotas sąnaudoms, iš naujo nustatomas, iš naujo nustatytas langas, galiojimo laikas pirmiausia, aukštis, pagal kvotą, griežtai atsitiktinis, automatinis, lkgp, kontekstui optimizuotas, talpyklos optimizuotas, suliejimas) — [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Iš naujo nustatyti maršrutą** (v3.8.0) — teikia pirmenybę ryšiams pagal kvotos nustatymo iš naujo laiką.
-- **Fono režimo pablogėjimas** — atsakymai API `background: true` pablogėjo iki sinchronizavimo su įspėjimu.
-- **Dinaminis įrankio limito aptikimas** — atsisako tiekėjų, kai pasiekiamas įrankių skaičiaus apribojimas.
+- **Fono režimo pablogėjimas** — Responses API užklausa, einanti per pokalbių užbaigimus, praranda `background: true` ir užbaigiama sinchroniškai su įspėjimu žurnale. Tiekėjai, kurie tiesiogiai naudoja Responses API jo dar nepalaiko: žr. [Trikčių šalinimas](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
+- **Dinaminis įrankio limito aptikimas** — atsisako tiekėjų, kai pasiekia įrankių skaičiaus apribojimus.
 - **Avarinis atsarginis atšaukimas** — valdomas `OMNIROUTE_EMERGENCY_FALLBACK`; operatoriai gali jį nepaisyti puslapyje Funkcijų vėliavėlės nepaleidę iš naujo. Kombinuoti taikiniai ir automatiniai zondai (prietaisų skydelio paskyros testas, kombinuotas tiesioginis testas, vertinimai) niekada to neatlieka, todėl bandymas praneša apie pačios išbandytos paskyros klaidą.
 
 ---

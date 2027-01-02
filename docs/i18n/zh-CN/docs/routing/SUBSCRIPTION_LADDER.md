@@ -120,14 +120,11 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 在接入支出解析器之前，预算门控不会生效：如果没有可用的计费数据，付费梯级仍会被排序，但永远不会受到门控限制。截至 v3.8.51，schema 已接受 `rungBudgetUsd` 设置，但尚未强制执行——应将其视为保留配置，而非有效的支出上限。即使没有此设置，梯级排序、基于配额的耗尽判定以及重置后重新进入均可正常工作。
 
-## 组合
+## 作品
 
-`subscription` 和 `thrifty` 是 `AutoTier` 值，因此它们可以与每个类别组合：
-`auto/coding:thrifty`、`auto/reasoning:subscription`，依此类推。两个扁平 ID
-（`auto/subscription`、`auto/thrifty`）会在 `/v1/models` 和仪表板中公布。
+`subscription`和`thrifty`是`AutoTier`值，因此它们与每个类别和每个[模型系列](./AUTO-COMBO.md#model-families-and-tiers)组成： `auto/coding:thrifty`、 `auto/reasoning:subscription`、 `auto/gpt-sol:subscription`等。两个平面 ID（`auto/subscription`、 `auto/thrifty`）在`/v1/models`和仪表板中公布。
 
-这两个 ID 均不属于付费层级，因此 `isPaidTierAutoId()` 对二者均返回 `false`，并且
-`auto/subscription` 不会被 `hidePaidModels` 隐藏。
+这两个 id 都不是付费层，因此`isPaidTierAutoId()`都会返回`false`，并且`auto/subscription`会比`hidePaidModels`继续存在。
 
 ## 代码位置
 

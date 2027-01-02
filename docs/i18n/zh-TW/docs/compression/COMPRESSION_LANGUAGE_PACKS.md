@@ -43,9 +43,9 @@ open-sse/services/compression/rules/<language>/
 偵測結果僅用於選擇規則套件，不會變更提供者路由、地區設定
 選擇或 UI 語言。
 
-## 設定結構
+## 配置形狀
 
-壓縮設定可包含：
+壓縮設定可以包括：
 
 ```json
 {
@@ -63,8 +63,7 @@ open-sse/services/compression/rules/<language>/
 }
 ```
 
-`languageConfig` 控制儀表板／預覽的預設值。`cavemanConfig` 是穴居人壓縮訊息文字時
-所使用的執行階段引擎設定。
+`languageConfig`控制dashboard/preview預設值。 `cavemanConfig`是 Caveman 壓縮訊息文字時所使用的運行時引擎配置。
 
 ## 新增語言套件
 
@@ -76,13 +75,13 @@ open-sse/services/compression/rules/<language>/
 
 ## API
 
-可使用以下方式查詢可用的套件：
+可用的包可以透過以下方式查詢：
 
 ```bash
 curl http://localhost:20128/api/compression/language-packs
 ```
 
-預覽端點接受語言設定覆寫：
+預覽端點接受語言配置覆蓋：
 
 ```bash
 curl -X POST http://localhost:20128/api/compression/preview \

@@ -122,8 +122,8 @@ Ainult juurdepääsutokeni importimine toimib samuti, kuid ilma värskendustoken
 see aegub — importige token uuesti, kui vestlus hakkab tagastama
 autentimisvigu.
 
-## Seotud materjalid
+## Seotud
 
-- Zedi Dockeri juhend: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodexi Cursor'i sisselogimise viide (väline):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker juhised: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor sisselogimisviide (väline):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

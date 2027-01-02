@@ -10,38 +10,38 @@ Visuell veiledning til alle delene av OmniRoute-dashbordet.
 
 ---
 
-## ✨ Høydepunkter i v3.8.0
+## ✨ v3.8.0 Høydepunkter
 
-Syklusen v3.7.x → v3.8.0 introduserte automatisk ruting uten konfigurasjon, nye leverandører, OAuth-flyter, bedre robusthet og en langt mer omfattende CLI-opplevelse. De viktigste funksjonene er oppsummert nedenfor — fullstendige detaljer finnes lenger ned i dokumentet og i de lenkede spesifikasjonene.
+v3.7.x → v3.8.0-syklusen la til null-config automatisk ruting, nye leverandører, OAuth flyter, dypere motstandskraft og en mye rikere CLI opplevelse. Overskriftsfunksjoner under — fulle detaljer lenger i dokumentet og i tilknyttede spesifikasjoner.
 
-- 🤖 **Auto Combo / automatisk ruting uten konfigurasjon** — bruk prefiksene `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Drevet av en poengberegningsmotor med 16 faktorer og 6 kuraterte **moduspakker** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code-leverandør** (#2199) — fullverdig registrering med modellkatalog og kvotesporing
-- 🆕 **Z.AI-leverandør** — ny leverandør med kostnadsfritt nivå og kvoteetiketter
-- 🎬 **Utvidelse av KIE-medier** — utvidet katalog som inkluderer modeller for videogenerering
-- 🔐 **Devin-autentisering** — skrivebordsappen importerer en eksisterende Devin API-nøkkel; CLI-en bruker lokal legitimasjon fra `devin auth login`
-- 🆓 **8 nye gratisleverandører** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestbevisst nivåruting W1–W4** — leverandørmanifester styrer vektet nivåvalg
-- 🎨 **Full OpenAI-paritet for Cursor** — verktøykall, strømming og øktadministrasjon fra ende til ende
-- 📊 **Bruk av Cursor Pro-abonnementet** — kvote- og syklusdata vises i oversikten over leverandørgrenser
-- ⚡ **Fordeling etter tjenestenivå / analyse av Codex-hurtignivået** — synlighet i forbruk per nivå
-- 📌 **Fast ruting per økt** — Codex-økter bindes til samme konto mellom interaksjoner
-- 🔊 **Forbedringer av Inworld TTS** — stemmekataloger, strømming og forbedret ventetid
-- 🔑 **Nettleserløs Kiro-autentisering** — logg inn via det lokale SQLite-lageret til `kiro-cli`, uten behov for nettleser
-- 📉 **Overvåking av DeepSeek-kvoter og -grenser** — daglig og månedlig bruk vises i oversikten
-- 🔄 **Tilbakestillingsbevisst rutingstrategi** — kombinasjoner foretrekker nå kontoene der kvotevinduet tilbakestilles først
-- ⏱️ **`fallbackDelayMs`** og **dynamisk registrering av verktøygrenser** — finere styring av reservetidspunkt og grenser for antall verktøy per leverandør
-- 🔧 **Degradering av bakgrunnsmodus (Responses API)** — faller tilbake til synkron modus med et strukturert varsel når en oppstrømstjeneste mangler bakgrunnsavspørring
-- 🚦 **429-klassifisering per leverandør** + bryteren `useUpstream429BreakerHints` — finere sikringsatferd ved bruk av oppstrømstjenestens hint om hastighetsbegrensning
-- 🩺 **Oversikt over modellnedkjøling** — se sperrer per modell og aktiver dem manuelt på nytt fra brukergrensesnittet
-- 🔒 **Dynamisk Linux-sertifikatregistrering for MITM** — fungerer på tvers av Debian/Ubuntu, Fedora/RHEL, Arch og andre distribusjoner
-- 💻 **Pakke med CLI-forbedringer** — over 20 kommandoer, inkludert `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Oppdagelse av Qdrant-innbyggingsmodeller** — automatisk sondering etter modeller i vektorlageret
-- 🔑 **API-nøkler / Bearer-nøkler med `manage`-omfang** — utfør administrative operasjoner programmatisk via API-et
-- 🏥 **Tilstandsanalyse for kombinasjonsmål** + **strukturert kombinasjonsbygger** — tilstand per mål og en bygger i brukergrensesnittet for å sette sammen trinn av typen `(provider, model, connection)`
-- 🤝 **GitLab Duo OAuth-leverandør** — logg inn med GitLab-legitimasjon
-- 🧠 **Reasoning Replay Cache** — hybrid lagring av resonneringsspor i minnet og SQLite
+- 🤖** Auto Combo / Null-config auto-ruting** — bruker prefikser `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Støttet av en 16-faktors scoringsmotor og 6 kuratert** moduspakker** (frakt raskt, kostnadsbesparende, kvalitet først, offline-vennlig, pålitelighet først, kaos-modus)
+- 🆕** Kommandokodeleverandør** (#2199) — førsteklasses registrering med modellkatalog og kvotesporing
+- 🆕** Z.AI leverandør** — ny free-tier-leverandør med kvoteetiketter
+- 🎬**KIE medieutvidelse** — utvidet katalog inkludert videogenerasjonsmodeller
+- 🔐**Devin-autentisering** — Desktop importerer en eksisterende Devin API nøkkel; CLI bruker lokal `devin auth login`-legitimasjon
+- 🆓** 8 nye gratisleverandører** — LLM7, Lepton, UncloseAI, BazaarLink, Fullføringer, Enally, FreeTheAi, Kommandokode
+- 🎯** Manifestbevisst nivåruting W1–W4** — leverandøren viser stasjonsvektet nivåvalg
+- 🎨**Cursor full OpenAI paritet** — verktøyanrop, streaming, øktadministrasjon ende-til-ende
+- 📊**Cursor Pro-planbruk** — kvote- og syklusdata dukket opp i kontrollpanelet for leverandørgrenser
+- ⚡** Tjenestenivåsammenbrudd / Codex rask nivåanalyse** — per-tier forbruk synlighet
+- 📌** Sticky ruting per økt** — Codex sessions pin til samme konto mellom svingene
+- 🔊** Inworld TTS-forbedringer** — stemmekataloger, streaming og forbedringer av ventetid
+- 🔑**Kiro hodeløs auth** — pålogging via lokal `kiro-cli` SQLite-butikk, ingen nettleser nødvendig
+- 📉**DeepSeek-kvote og grenseovervåking** — daily/monthly-bruk eksponert via dashbord
+- 🔄** Tilbakestill-bevisst rutingstrategi** — kombinasjoner foretrekker nå kontoer hvis kvotevindu tilbakestilles snarest
+- ⏱️**`fallbackDelayMs`** og** dynamisk verktøygrensedeteksjon** — finere reservetiming + grenser for antall verktøy per leverandør
+- 🔧** Forringelse av bakgrunnsmodus (Responses API)** — slipper `background: true` og svarer synkront når forespørselen går gjennom chatfullføringer, og logger en advarsel
+- 🚦** Klassifisering per leverandør 429** + `useUpstream429BreakerHints` veksle — finere bryteroppførsel ved å bruke oppstrøms rate-grense hint
+- 🩺** Modellnedkjølingsdashbord** — observer sperringer per modell og reaktiver manuelt fra UI
+- 🔒**MITM dynamisk Linux cert-deteksjon** — fungerer på tvers av Debian/Ubuntu, Fedora/RHEL, Arch og andre distros
+- 💻**CLI-forbedringspakke** — 20 +-kommandoer inkludert `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant-innbyggingsmodelloppdagelse** — automatisk vektor-store modellsonde
+- 🔑**API Keys / Bærernøkler med `manage` omfang** — utføre admin operasjoner programmatisk via API
+- 🏥** Kombinasjonsmål helseanalyse** +** strukturert kombinasjonsbygger** — per-mål helse- og UI bygger for montering `(provider, model, connection)` trinn
+- 🤝**GitLab Duo OAuth leverandør** — pålogging med GitLab legitimasjon
+- 🧠** Begrunnelse Replay Cache** — hybrid i minnet + SQLite persistens av resonnementspor
 
-📚 **Relatert dokumentasjon:** [Rammeverk for ferdigheter](../frameworks/SKILLS.md) · [Minnesystem](../frameworks/MEMORY.md) · [Skyagenter](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Relaterte dokumenter:** [Skills Framework](../frameworks/SKILLS.md) · [Minnesystem](../frameworks/MEMORY.md) · [Cloud Agents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Fire moduser for feilsøking av API-oversettelser: **Sandkasse** (formatkonverte
 
 ---
 
-## 🎮 Modell-sandkasse _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Test en hvilken som helst modell direkte fra kontrollpanelet. Velg leverandør, modell og endepunkt, skriv ledetekster med Monaco Editor, strøm svar i sanntid, avbryt underveis og se tidsmålinger.
+Test hvilken som helst modell direkte fra dashbordet. Velg leverandør, modell og endepunkt, skriv forespørsler med Monaco Editor, strøm svar i sanntid, avbryt midtstrøm og se tidsberegninger.
+
+### Forhåndsvis en lokal fil
+
+Åpne** Playground → Forhåndsvisningsfil** i en dashbordutgivelse som inneholder seeren. Nettleseren leser kun den valgte filen. Forhåndsvisning sender den aldri til en leverandør eller legger den ved en forespørsel. Ingen ekstra tjeneste eller lokal katalogtilgang er nødvendig.
+
+- Åpne en ZIP-mappe og velg et medlem for å inspisere den. Seeren godtar opptil 8 MiB per arkiv, 256 oppføringer, 2 MiB per medlem, 16 MiB total erklært utvidelse og maksimalt 100 ganger komprimeringsforhold. Ett nestet arkiv kan åpnes. Krypterte, splittede, ZIP64, korrupte eller usikre arkiver støttes ikke.
+- Bytt mellom** Bord** og** Kilde** for CSV og TSV filer. Begge visningene er skrivebeskyttet. Tekstfiler må bruke UTF-8 eller UTF-16 med et byteordremerke for UTF-16.
+- For Markdown, bruk** Redigere** , da** Lagre en kopi** . Kopien beholder den originale kodingen, byte-rekkefølgemerket og eksisterende linjeavslutninger. Nye linjer bruker den første linjen som slutter i filen. Forhåndsvisningen sjekker kopien før du velger en destinasjon. Grensen er 262 144 UTF-16-kodeenheter, og teller CRLF som to. Hvis nettleseren starter en nedlasting, sjekk den nedlastede kopien før du forkaster utkastet. En avbrutt eller mislykket lagring etterlater originalen og redigeringen intakt. Bare Markdown-visningspreferansen vedvarer. Fjern nettstedets lokale lagringsnøkkel `omniroute.playground.markdown-view` for å tilbakestille den preferansen.
+- PDF og HTML viser søkbar, valgbar tekst. Seeren hopper over aktivt innhold og innebygde medier. PDF forhåndsvisninger er begrenset til 80 sider og 500 000 tegn. Bare bildeskanninger trenger en ekstern fremviser. Lukk forhåndsvisningen for å frigi filen.
+
+### Se referanser til nettbilder
+
+I** Lekeplass → API** , velg** Svar** , din modell og den autoriserte tilkoblingen. Bruk kun bildesøk når den valgte ruten støtter det. Editoren aktiverer ikke søk automatisk. En leverandør kan ta betalt for søk. For en støttet forespørsel, bevar din eksisterende modell og skriv inn og bruk disse [dokumenterte feltene](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Bildekoblinger, tilgjengelige bildetekster og kildesider vises over råsvaret. Å åpne en lenke kontakter dette nettstedet. En rute med kun tekst kan ikke returnere noen bilder. Fjern bildealternativene og resultatene inkluderer for å slutte å be om dem. For bildeinndata med eksplisitt forespurte `original` detaljer, rapporterer dashbordet en annen detalj når leverandøren identifiserer den samme inngangen og rapporterer en endring. Uten disse bevisene forblir den faktiske detaljen ukjent. Ingen av funksjonene fastslår hva et bestemt abonnement støtter.
 
 ---
 

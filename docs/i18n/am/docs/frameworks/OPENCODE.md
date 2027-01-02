@@ -12,18 +12,18 @@
 
 ---
 
-## ዱካ 1 — CLI ጀነሬተር (npm መጫን የለም)
+## መንገድ 1 — CLI ጄኔሬተር ( npm install የለም)
 
 ለዋና ተጠቃሚዎች የሚመከር። OmniRoute ያላቸው መርከቦች . ቦታ ላይ `opencode.json` ይጽፋል።
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-ከትዕይንቱ በስተጀርባ CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) ብሎ ይጠራዋል፣ ስለዚህ ያለ `opencode.json` ሌሎች አቅራቢዎቹን እና አስተያየቶቹን ይጠብቃል። የ OmniRoute ግቤት added/replaced በአቶሚክ ነው።
+ከትዕይንቱ በስተጀርባ CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) ብሎ ይጠራዋል፣ ስለዚህ ያለው `opencode.json` ሌሎች አቅራቢዎቹን እና አስተያየቶቹን ይጠብቃል። የ OmniRoute ግቤት added/replaced በአቶሚክ ነው።
 
 የውጤት ፋይል (ነባሪ የሞዴል ካታሎግ)
 

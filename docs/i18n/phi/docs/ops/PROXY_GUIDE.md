@@ -12,17 +12,17 @@ Kabilang sa OmniRoute ang isang kumpletong sistema ng pamamahala ng proxy na nag
 
 ## Talaan ng mga Nilalaman
 
-- [Bakit Gumamit ng mga Proxy?](#why-use-proxies)
+- [Bakit Gumamit ng mga Proxies?](#why-use-proxies)
 - [Pangkalahatang-ideya ng Arkitektura](#architecture-overview)
-- [4-Level na Sistema ng Proxy](#4-level-proxy-system)
-- [Registry ng Proxy (CRUD)](#proxy-registry-crud)
-- [Libreng Marketplace ng 1proxy](#1proxy-free-proxy-marketplace)
-- [Pag-ikot ng Proxy](#proxy-rotation)
-- [Pag-iwas sa Detection at Stealth](#anti-detection--stealth)
-- [Mga Upstream Proxy Mode](#upstream-proxy-modes)
+- [4-Antas na Proxy System](#4-level-proxy-system)
+- [Proxy Registry (CRUD)](#proxy-registry-crud)
+- [1proxy na Libreng Marketplace](#1proxy-free-proxy-marketplace)
+- [Pag-ikot ng Proxy](#rotation-strategies)
+- [Anti-Detection at Stealth](#anti-detection--stealth)
+- [Upstream Proxy Mode](#upstream-proxy-modes)
 - [Dashboard UI](#dashboard-ui)
-- [Sanggunian ng API](#api-reference)
-- [Mga Environment Variable](#environment-variables)
+- [API Sanggunian](#api-reference)
+- [Mga variable ng kapaligiran](#environment-variables)
 - [Pag-troubleshoot](#troubleshooting)
 
 ---

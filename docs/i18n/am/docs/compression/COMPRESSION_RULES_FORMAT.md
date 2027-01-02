@@ -9,15 +9,15 @@
 > **ቀኖናዊ መርሃግብር (የእውነት ምንጭ):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12)።
 > ከታች ያሉት ምሳሌዎች ለማብራሪያ ብቻ ናቸው — ጥርጣሬ ሲኖርዎት ጥቅልዎን ከ`_schema.json` ጋር ያረጋግጡ።
 
-## የCaveman ደንብ ጥቅሎች
+## Caveman ደንብ ጥቅሎች
 
-የCaveman ደንብ ጥቅሎች በሚከተለው ሥር ይገኛሉ፦
+የካቭማን ደንብ ጥቅሎች በሚከተሉት ስር ይኖራሉ፡-
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-እያንዳንዱ ጥቅል የተጠበቁ ክልሎች ከተለዩ በኋላ በመደበኛ ጽሑፍ ላይ የሚተገበሩ ተተኪዎችን ይይዛል።
+እያንዳንዱ እሽግ የተጠበቁ ክልሎች ከተገለሉ በኋላ በተለመደው ፕሮሴስ ላይ የሚተገበሩ ምትክዎችን ይዟል.
 
 ```json
 {
@@ -42,24 +42,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### የCaveman መስኮች
+### Caveman መስኮች
 
-| መስክ                      | አስፈላጊ | መግለጫ                                                            |
-| ------------------------ | ----- | --------------------------------------------------------------- |
-| `language`               | አዎ    | እንደ `en`፣ `pt-BR`፣ `es` ያለ BCP-47-መሰል የቋንቋ ቁልፍ                  |
-| `category`               | አዎ    | የጥቅል ምድብ ፋይል ስም/ምድብ፣ ለምሳሌ `filler` ወይም `dedup`                  |
-| `rules`                  | አዎ    | የregex ተተኪ ደንቦች ድርድር                                            |
-| `rules[].name`           | አዎ    | የማይለዋወጥ የደንብ ስም                                                 |
-| `rules[].pattern`        | አዎ    | የJavaScript regex ምንጭ                                           |
-| `rules[].flags`          | አይ    | የJavaScript regex ምልክቶች፤ ነባሪው `gi` ነው                           |
-| `rules[].replacement`    | አይ    | የተተኪ ሕብረቁምፊ ወይም `replacementMap` ሲያጣ የሚያገለግል አማራጭ               |
-| `rules[].replacementMap` | አይ    | በተደበኛ መልክ በተስማማው ጽሑፍ የተቆለፉ፣ ለእያንዳንዱ ተዛማጅ የተለዩ ተተኪዎች             |
-| `rules[].context`        | አይ    | `all`፣ `user`፣ `assistant` ወይም `system`፤ ነባሪው `all` ነው          |
-| `rules[].category`       | አይ    | `filler`፣ `context`፣ `structural`፣ `dedup`፣ `terse` ወይም `ultra` |
-| `rules[].minIntensity`   | አይ    | `lite`፣ `full` ወይም `ultra`፤ ነባሪው `lite` ነው                      |
-| `rules[].description`    | አይ    | ለሰው ሊነበብ የሚችል የደንቡ ማጠቃለያ                                        |
+| መስክ                      | ያስፈልጋል | መግለጫ                                                             |
+| ------------------------ | ------ | ---------------------------------------------------------------- |
+| `language`               | አዎ     | BCP-47-like ቋንቋ ቁልፍ እንደ `en`, `pt-BR`, `es`                      |
+| `category`               | አዎ     | ምድብ filename/category ን ያሽጉ፣ ለምሳሌ `filler` ወይም `dedup`           |
+| `rules`                  | አዎ     | የ regex መተኪያ ደንቦች ስብስብ                                           |
+| `rules[].name`           | አዎ     | የተረጋጋ ደንብ ስም                                                     |
+| `rules[].pattern`        | አዎ     | JavaScript regex ምንጭ                                             |
+| `rules[].flags`          | አይ     | JavaScript regex ባንዲራዎች; ነባሪ `gi`                                |
+| `rules[].replacement`    | አይ     | `replacementMap` ሲያመልጥ የመተካት ሕብረቁምፊ ወይም መውደቅ                     |
+| `rules[].replacementMap` | አይ     | ተዛማጅ-ተኮር መተኪያዎች በተለመደው ተዛማጅ ጽሑፍ ተከፍተዋል።                          |
+| `rules[].context`        | አይ     | `all`, `user`, `assistant` ወይም `system`; ነባሪ `all`               |
+| `rules[].category`       | አይ     | `filler`, `context`, `structural`, `dedup`, `terse`, ወይም `ultra` |
+| `rules[].minIntensity`   | አይ     | `lite`, `full` ወይም `ultra`; ነባሪ `lite`                           |
+| `rules[].description`    | አይ     | ሰው ሊነበብ የሚችል ደንብ ማጠቃለያ                                           |
 
-የፊደል መጠንን የሚለይ ማዛመድ አስፈላጊ ሲሆን `flags`ን ይጠቀሙ፤ ለምሳሌ፣ `the OpenAI API`ን ሳያስወግዱ በትንሽ ፊደል ከተጻፈ ጽሑፍ በፊት ያለን መስተዋድድ ለማስወገድ። አንድ regex የተለያዩ ውጤቶችን የሚፈልጉ በርካታ አማራጮች ሲኖሩት `replacementMap`ን ይጠቀሙ፤ ይህም የበለጸጉትን አብሮ የተካተቱ የTypeScript ተተኪ ተግባራት ባህሪ እየጠበቀ፣ የJSON ደንብ ጥቅሎች ውሂብ-ብቻ ሆነው እንዲቆዩ ያደርጋል።
+ለጉዳይ ሚስጥራዊነት ያላቸው ተዛማጅ ጉዳዮችን በመጠቀም `flags` ተጠቀም፣ ለምሳሌ ከትንሽ ሆሄያት በፊት አንቀፅን ማስወገድ `the OpenAI API` ሳታወልቅ። አንድ regex የተለያዩ ውጽዓት የሚያስፈልጋቸው ብዙ አማራጮች ሲኖሩት `replacementMap` ይጠቀሙ; ይህ የበለጸጉ አብሮገነብ TypeScript መተኪያ ተግባራትን ባህሪ በመጠበቅ JSON ደንብ መረጃን ብቻ ያቆያል።
+
+ሞተሩ ልክ እንደ `not`፣ `não` ወይም `nicht` ካሉ ተቃውሞ በኋላ የሚመጣውን ግጥሚያ ይዘላል። ግጥሚያው ከሌለ፣ ተቃውሞው በሚቀጥለው ቃል ላይ ተፈጻሚ ይሆናል፣ እና "ለመዋሃድ ደስተኛ አይደለም" "አይዋሃድም" ይሆናል። ከምድብ `terse` ወይም `ultra` ጋር ያሉ ደንቦች ነፃ ናቸው፣ እና `replacement` የያዙት `$` የያዙ ሕጎችም እንዲሁ ናቸው።
 
 ## RTK የማጣሪያ ጥቅሎች
 

@@ -113,8 +113,8 @@ IDE-ից ներմուծված ավելի հին սեսիաների համար։
 Միայն մուտքի թոքենով ներմուծումները նույնպես աշխատում են, սակայն առանց թարմացման թոքենի դրանց ժամկետը կլրանա․
 վերաներմուծեք, երբ չատը վերադարձնի վավերացման սխալներ։
 
-## Առնչվող նյութեր
+## Առնչվող
 
-- Zed Docker-ի ուղեցույց՝ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor-ի մուտքի տեղեկատու (արտաքին)՝
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ուղեցույց՝ [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor մուտքի տեղեկանք (արտաքին):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

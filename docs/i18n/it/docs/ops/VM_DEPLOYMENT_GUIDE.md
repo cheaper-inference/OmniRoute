@@ -25,18 +25,18 @@ Guida completa per installare e configurare OmniRoute su una VM (VPS) con un dom
 
 ---
 
-## 1. Configurare la VM
+## 1. Configura la VM
 
 ### 1.1 Creare l'istanza
 
-Sul provider VPS che preferisci:
+Sul tuo fornitore VPS preferito:
 
-- Scegli Ubuntu 24.04 LTS
+- Scegli Ubuntu LTS
 - Seleziona il piano minimo (1 vCPU / 1 GB RAM)
-- Imposta una password di root sicura oppure configura una chiave SSH
-- Prendi nota dell'**IP pubblico** (ad es., `203.0.113.10`)
+- Imposta una password root complessa o configura la chiave SSH
+- Nota il** IP pubblica** (ad esempio, `203.0.113.10`)
 
-### 1.2 Connettersi tramite SSH
+### 1.2 Connettiti tramite SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Installare Docker
+### 1.4 Installa Docker
 
 ```bash
-# Installa le dipendenze
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Aggiungi il repository Docker ufficiale
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,7 +63,7 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Installare nginx
+### 1.5 Installa nginx
 
 ```bash
 apt install -y nginx
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (reindirizzamento)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Suggerimento**: per la massima sicurezza, limita le porte 80 e 443 esclusivamente agli IP di Cloudflare. Consulta la sezione [Sicurezza avanzata](#advanced-security).
+> **Mancia** : per la massima sicurezza, limitare le porte 80 e 443 solo a Cloudflare IPs. La sezione [Sicurezza avanzata](#6-advanced-security) configura gli indirizzi proxy attendibili in nginx, ma non limita l'accesso a queste porte. Applicare la restrizione del firewall separatamente.
 
 ---
 

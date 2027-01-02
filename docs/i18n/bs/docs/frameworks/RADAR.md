@@ -298,11 +298,13 @@ Kada provedba počne, ažuriranja kataloga uživo, promocije, ponude i Intel zah
 2. Unesite prikazani kod na [github.com/login/device](https://github.com/login/device) i autorizirajte uređaj. Tok GitHub uređaja ne zahtijeva OAuth opsege.
 3. OmniRoute šalje token na Radar feed server. Radar provjerava vašu zvijezdu i vraća potpisanu propusnicu. Kontrolna tabla ponovo pokušava sinhronizaciju kada provjera uspije i sinhronizacija je omogućena. Ako Radar ne može pronaći zvijezdu, označite spremište zvjezdicom i odaberite** Provjerite ponovo** ili koristite `--recheck` za ponovno korištenje pohranjenog tokena.
 
-OmniRoute poziva `POST https://github.com/login/device/code` da zatraži kod i `POST https://github.com/login/oauth/access_token` da anketira token. Radar upravlja provjerom zvijezde spremišta na svom feed serveru. Tokom sinhronizacije, OmniRoute pokušava obnoviti propusnicu blizu isteka ili nakon što feed prijavi da je istekao.
+Kada je posljednji `GET /health` prijavio `mode` kao `off`, nije potrebna zvijezda. `omniroute radar star` i `--recheck` kažu to i izađu s kodom 0, bez GitHub prijave ili zahtjeva za Radar.
+
+OmniRoute poziva `POST https://github.com/login/device/code` da zatraži kod, a `POST https://github.com/login/oauth/access_token` da anketira token. Radar upravlja provjerom zvijezde spremišta na svom feed serveru. Tokom sinhronizacije, OmniRoute pokušava obnoviti propusnicu blizu isteka ili nakon što feed prijavi da je istekao.
 
 ### Čuvanje i uklanjanje
 
-OmniRoute pohranjuje propusnicu, GitHub token, prijavu i istek propusnice u lokalnu SQLite `radar_settings` tablicu. Šifruje prolaz i token u mirovanju kada je `STORAGE_ENCRYPTION_KEY` konfigurisan. Bez tog ključa, pohranjuje ih kao otvoreni tekst. Server feeda ne zadržava token ili prolaz.
+OmniRoute pohranjuje propusnicu, GitHub token, prijavu i istek propusnice u lokalnu SQLite `radar_settings` tablicu. Šifruje prolaz i token u mirovanju kada je `STORAGE_ENCRYPTION_KEY` konfigurisan. Bez tog ključa, pohranjuje ih kao otvoreni tekst. Poslužitelj feedova ne zadržava token ili prolaz.
 
 Da biste uklonili autorizaciju, pokrenite `omniroute radar star --forget` ili pošaljite autentificirani `DELETE /api/radar/star` na kontrolnu ploču. Oba brišu pohranjenu propusnicu i token, zajedno sa prijavom i istekom propusnice. Isključivanje radarske sinhronizacije također ih briše.
 
@@ -327,6 +329,8 @@ Ove rute zahtijevaju autentifikaciju i omogućenu `RADAR_ENABLED` zastavicu.
 | `POST`   | `/api/radar/star/poll`    | Anketirajte za autorizaciju i potvrdite zvjezdicu.       |
 | `POST`   | `/api/radar/star/recheck` | Potvrdite zvjezdicu koristeći sačuvani token.            |
 | `DELETE` | `/api/radar/star`         | Obrišite sačuvanu autorizaciju.                          |
+
+`start` i `recheck` odgovaraju `409` sa kodom `star_not_required` kada je posljednji prijavljeni `mode` `off`.
 
 ---
 

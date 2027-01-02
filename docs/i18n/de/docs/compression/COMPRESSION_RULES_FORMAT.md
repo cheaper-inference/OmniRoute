@@ -11,13 +11,13 @@ Komprimierungsregeln sind JSON-Dateien, die zur Laufzeit geladen werden. Sie ent
 
 ## Caveman-Regelpakete
 
-Caveman-Regelpakete befinden sich unter:
+Caveman-Regelpakete gibt es unter:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Jedes Paket enthält Ersetzungen, die auf normalen Fließtext angewendet werden, nachdem geschützte Bereiche isoliert wurden.
+Jede Packung enthält Ersetzungen, die für die normale Prosa gelten, nachdem geschützte Regionen isoliert wurden.
 
 ```json
 {
@@ -42,24 +42,26 @@ Jedes Paket enthält Ersetzungen, die auf normalen Fließtext angewendet werden,
 }
 ```
 
-### Caveman-Felder
+### Höhlenmenschenfelder
 
-| Feld                     | Erforderlich | Beschreibung                                                                           |
-| ------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| `language`               | ja           | BCP-47-ähnlicher Sprachschlüssel wie `en`, `pt-BR`, `es`                               |
-| `category`               | ja           | Dateiname/Kategorie des Pakets, zum Beispiel `filler` oder `dedup`                     |
-| `rules`                  | ja           | Array von Regex-Ersetzungsregeln                                                       |
-| `rules[].name`           | ja           | Stabiler Regelname                                                                     |
-| `rules[].pattern`        | ja           | JavaScript-Regex-Quelltext                                                             |
-| `rules[].flags`          | nein         | JavaScript-Regex-Flags; Standardwert `gi`                                              |
-| `rules[].replacement`    | nein         | Ersetzungszeichenfolge oder Rückfallwert, wenn `replacementMap` keinen Treffer enthält |
-| `rules[].replacementMap` | nein         | Trefferspezifische Ersetzungen, indiziert nach normalisiertem Treffertext              |
-| `rules[].context`        | nein         | `all`, `user`, `assistant` oder `system`; Standardwert `all`                           |
-| `rules[].category`       | nein         | `filler`, `context`, `structural`, `dedup`, `terse` oder `ultra`                       |
-| `rules[].minIntensity`   | nein         | `lite`, `full` oder `ultra`; Standardwert `lite`                                       |
-| `rules[].description`    | nein         | Für Menschen lesbare Zusammenfassung der Regel                                         |
+| Feld                     | Erforderlich | Beschreibung                                                                                       |
+| ------------------------ | ------------ | -------------------------------------------------------------------------------------------------- |
+| `language`               | Ja           | BCP-47-like-Sprachschlüssel wie `en`, `pt-BR`, `es`                                                |
+| `category`               | Ja           | Paketkategorie filename/category, zum Beispiel `filler` oder `dedup`                               |
+| `rules`                  | Ja           | Array von Regex-Ersetzungsregeln                                                                   |
+| `rules[].name`           | Ja           | Stabiler Regelname                                                                                 |
+| `rules[].pattern`        | Ja           | JavaScript Regex-Quelle                                                                            |
+| `rules[].flags`          | NEIN         | JavaScript Regex-Flags; Standard `gi`                                                              |
+| `rules[].replacement`    | NEIN         | Ersatzzeichenfolge oder Fallback, wenn `replacementMap` fehlschlägt                                |
+| `rules[].replacementMap` | NEIN         | Übereinstimmungsspezifische Ersetzungen, verschlüsselt durch normalisierten übereinstimmenden Text |
+| `rules[].context`        | NEIN         | `all`, `user`, `assistant` oder `system`; Standard `all`                                           |
+| `rules[].category`       | NEIN         | `filler`, `context`, `structural`, `dedup`, `terse` oder `ultra`                                   |
+| `rules[].minIntensity`   | NEIN         | `lite`, `full` oder `ultra`; Standard `lite`                                                       |
+| `rules[].description`    | NEIN         | Für Menschen lesbare Regelzusammenfassung                                                          |
 
-Verwenden Sie `flags`, wenn die Groß-/Kleinschreibung beim Abgleich relevant ist, beispielsweise beim Entfernen von Artikeln vor kleingeschriebenem Fließtext, ohne dabei `the OpenAI API` zu entfernen. Verwenden Sie `replacementMap`, wenn ein regulärer Ausdruck mehrere Alternativen mit unterschiedlichen Ausgaben enthält; dadurch bleiben JSON-Regelpakete reine Datendateien, während das Verhalten der komplexeren integrierten TypeScript-Ersetzungsfunktionen erhalten bleibt.
+Verwenden Sie `flags` wenn es auf die Übereinstimmung zwischen Groß- und Kleinschreibung ankommt, zum Beispiel das Entfernen von Artikeln vor Kleinbuchstaben, ohne `the OpenAI API` zu entfernen. Verwenden Sie `replacementMap` wenn ein regulärer Ausdruck mehrere Alternativen hat, die unterschiedliche Ausgaben erfordern; Dadurch bleiben JSON Regelpakete nur auf Daten beschränkt, während das Verhalten der umfangreicheren integrierten TypeScript Ersatzfunktionen erhalten bleibt.
+
+Die Engine überspringt eine Übereinstimmung, die direkt nach einer Negation wie `not`, `não` oder `nicht` kommt. Ohne die Übereinstimmung würde die Verneinung für das nächste Wort gelten und aus „nicht gerne zusammenführen“ würde „nicht zusammenführen“. Regeln mit der Kategorie `terse` oder `ultra` sind ausgenommen, ebenso wie Regeln, deren `replacement` `$` enthält.
 
 ## RTK-Filterpakete
 

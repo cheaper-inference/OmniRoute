@@ -166,7 +166,7 @@ Omfattningar (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,11 +224,11 @@ Anmärkningar om täckning:
 
 Innan du öppnar en PR, använd [bidragets gyllene väg](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för det du ändrade. Hela enhetssviten (delad i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, täckningsgolvet och spärrhaken (se "Täckningsanteckningar" ovan), och produktionsuppbyggnaden är CI ansvar — att köra dem lokalt lägger till ingen signal som PR kontrollerna inte redan ger dig, och på mindre maskiner kan det mätta värden (#8084):
 
-- Kör testfilerna som täcker din ändring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kör testfilerna som täcker din ändring: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Kör `npm run lint`
 - Inkludera eller uppdatera automatiserade tester i samma PR närhelst produktionskoden ändras
 - I `node:test` filer, lägg varje toppnivå `await` (som `await import(...)`) före den första `test()` / `describe()`: under `--test-force-exit`, tester som registrerats efter det kan tyst aldrig köras (#18045; framtvingas av `npm run check:test-tla-order`)
-- Inkludera de ändrade eller tillagda testfilerna i PR -beskrivningen när produktionskoden ändrades
+- Inkludera de ändrade eller tillagda testfilerna i PR-beskrivningen när produktionskoden ändrades
 - Kontrollera SonarQube resultatet på PR när projekthemligheterna är konfigurerade i CI
 
 Aktuell teststatus:** 122 enhetstestfiler** beläggning:
@@ -236,10 +236,10 @@ Aktuell teststatus:** 122 enhetstestfiler** beläggning:
 - Leverantör översättare och formatkonvertering
 - Hastighetsbegränsning, strömbrytare och motståndskraft
 - Semantisk cache, idempotens, framstegsspårning
-- Databasoperationer och schema (21 DB moduler)
+- Databasoperationer och schema
 - OAuth flöden och autentisering
 - API slutpunktsvalidering (Zod v4)
-- MCP -serververktyg och tillämpning av omfattning
+- MCP-serververktyg och tillämpning av omfattning
 - Minne och färdighetssystem
 
 ---
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -388,8 +388,8 @@ Skriv enhetstester i `tests/unit/` som minst omfattar:
 
 ## Fixa en gratis plan på 10 minuter
 
-1. Öppna leverantörens officiella sida. Kopiera meningen eller JSON -fältet som visar ändringen.
-2. Hitta raden i `open-sse/config/freeModelCatalog.data.ts`. Uppdatera `monthlyTokens`, `freeType` eller IDs efter behov. Uppdatera `// evidence:` -kommentaren med URL, datum och citat. Ställ in `FREE_CATALOG_CURATED_AT` till det datum då du kontrollerade källan.
+1. Öppna leverantörens officiella sida. Kopiera meningen eller JSON-fältet som visar ändringen.
+2. Hitta raden i `open-sse/config/freeModelCatalog.data.ts`. Uppdatera `monthlyTokens`, `freeType` eller IDs efter behov. Uppdatera `// evidence:`-kommentaren med URL, datum och citat. Ställ in `FREE_CATALOG_CURATED_AT` till det datum då du kontrollerade källan.
 3. För en rad som fortfarande ger fri åtkomst, kör hjälparen med den uppdaterade leverantören och modellen IDs och den officiella källan URL.
 
    ```bash
@@ -398,12 +398,12 @@ Skriv enhetstester i `tests/unit/` som minst omfattar:
 
    Lägg till JSON till `evidence` matrisen i `config/quality/free-catalog-evidence.json`, ersätt valfri post för den raden. Fyll varje `TODO` med källutdraget om så begärs, en sammanfattning, begränsningarna och ditt namn eller GitHub handtag. Ta bort radens gamla nyckel från `debt` om den finns. Ta bort inaktuella poster för modellen IDs som har tagits bort, bytt namn eller markerats med `discontinued`.
 
-4. I samma PR uppdaterar du leverantörens sond i `scripts/quality/catalog-drift/manifest.json`. Uppdatera den förväntade frasen eller JSON -påståendet, `excerpt.sha256_16` och `backs` som tillämpligt. Lägg till en sond om leverantören inte har någon. Använd en offentlig GET till en sida eller API på leverantörens egen domän. Om dagens källa motsäger katalogen och korrigeringen måste vänta, ändra inte `backs` för att dölja den. Säg det i numret och i PR -beskrivningen. Om sonden fortfarande upptäcker samma förändring efter att ett problem avslutats som slutfört, kommenterar detektorn att sonden fortfarande ser den gamla baslinjen.
+4. I samma PR uppdaterar du leverantörens sond i `scripts/quality/catalog-drift/manifest.json`. Uppdatera den förväntade frasen eller JSON-påståendet, `excerpt.sha256_16` och `backs` som tillämpligt. Lägg till en sond om leverantören inte har någon. Använd en offentlig GET till en sida eller API på leverantörens egen domän. Om dagens källa motsäger katalogen och korrigeringen måste vänta, ändra inte `backs` för att dölja den. Säg det i numret och i PR-beskrivningen. Om sonden fortfarande upptäcker samma förändring efter att ett problem avslutats som slutfört, kommenterar detektorn att sonden fortfarande ser den gamla baslinjen.
 5. Kör båda kontrollerna.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Öppna PR och lägg till `Closes #<issue>` till dess beskrivning.

@@ -405,24 +405,26 @@ Terjemahan lazim:
 
 ---
 
-## Pelayan MCP
+## MCP Pelayan
 
-`open-sse/mcp-server/` melaksanakan pelayan **Model Context Protocol**:
+`open-sse/mcp-server/` melaksanakan** Protokol Konteks Model** pelayan:
 
-- **110 alat** (pengurusan penyedia, gabungan, memori, cache, pemampatan, proksi, kemahiran, gamifikasi, pemalam, Notion, Obsidian, korpus setempat)
-- **3 pengangkutan**: stdio, SSE, HTTP Boleh Strim
-- **33 skop** untuk kebenaran terperinci
+- **Alatan** (pengurusan pembekal, kombo, memori, cache, pemampatan, proksi, kemahiran, gamifikasi, pemalam, Notion, Obsidian, korpus tempatan)
+- **3 pengangkutan** : stdio, SSE, HTTP boleh strim
+- **Skop** untuk kebenaran terperinci
+
+[MCP-SERVER.md](MCP-SERVER.md) mempunyai kiraan alat semasa.
 
 ### Pendaftaran Alat
 
-Alat didaftarkan sebagai fail kendiri dalam `open-sse/mcp-server/tools/`, dengan setiap fail mengeksport nama, skema, pengendali dan skop:
+Alat didaftarkan sebagai fail kendiri dalam `open-sse/mcp-server/tools/`, setiap satu mengeksport nama, skema, pengendali dan skop:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Dapatkan petikan keadaan sistem",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -434,23 +436,23 @@ export default {
 ### Pengangkutan
 
 ```ts
-// stdio (penggunaan CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (penstriman berasaskan HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// HTTP Boleh Strim (MCP moden)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Kebenaran
+### Keizinan
 
 Setiap panggilan alat melalui semakan skop (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Skop tidak mencukupi");
+  throw new Error("Insufficient scope");
 }
 ```
 

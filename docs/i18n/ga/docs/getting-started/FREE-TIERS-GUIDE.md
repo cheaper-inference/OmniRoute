@@ -27,7 +27,7 @@ Tá cosán saor-rochtana athfhillteach, gan eochair nó gan teorainn leis na sol
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, agus daoine eile                      | Measann catalóg iniúchta comhthiomsú míosúil 25K-token                                                                | sreabhadh OAuth/account ; ToS bratach `avoid` sa chatalóg                        |
 | **Pailniú**       | Sraith samhail reatha gan eochair; tá roinnt iar-mhúnlaí scortha nó bunriachtanach | Gan eochair; gan caipín chomhartha foilsithe                                                                          | Gan aon sonraíocht soláthraí do na samhlacha gan eochair                         |
 | **Cloudflare AI** | Oibrithe AI catalóg                                                                | Meastacháin iniúchta iniúchta ~ 23M tokens/month ó aonaid úsáide foilsithe (iniúchadh ar an gcatalóg 2026-11-23)      | cuntas Cloudflare agus dintiúir API                                              |
-| **Gemini**        | Gemini Flash teaghlaigh                                                            | Teorainneacha ráta athraitheacha project/model ; níl aon deontas seasta míosúil san áireamh sa cheannlíne             | Google AI Stiúideo API eochair; seiceáil teorainneacha gníomhacha an tionscadail |
+| **Gemini**        | teaghlaigh Gemini Flash                                                            | Teorainneacha ráta athraitheacha project/model ; níl aon deontas seasta míosúil san áireamh sa cheannlíne             | Google AI Stiúideo API eochair; seiceáil teorainneacha gníomhacha an tionscadail |
 | **Groq**          | samhlacha Llama, GPT-OSS, agus Qwen                                                | Meastacháin iniúchta iniúchta ~ 24M tokens/month (4 caipín in aghaidh an mhúnla, iniúchadh ar an gcatalóg 2026-11-23) | eochair Groq API ; teorainneacha rátaí i bhfeidhm                                |
 
 ### Deontais Chláraithe agus Creidmheasanna Soláthraí Sonracha
@@ -45,8 +45,8 @@ Tairgeann na soláthraithe sin deontais sínithe nó creidmheasanna ardú céime
 
 Tá na soláthraithe seo ag** sraitheanna saor in aisce** le teorainneacha ar leith:
 
-| Soláthraí                               | Teorainn saor in aisce                                                                      | Múnlaí                              | Is Fearr Le haghaidh |
-| --------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
+| Soláthraí                               | Teorainn saor in aisce                                                                      | Is Fearr Le haghaidh                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **Múnlaí GitHub**                       | Meastacháin iniúchta comhthiomsaithe ~ 18M tokens/month                                     | Meastóireacht múnla leathan         |
 | **Aghaidh Hugging**                     | Linn bheag mhíosúil athfhillteach                                                           | Turgnaimh agus éagsúlacht samhlacha |
 | **OpenRouter samhlacha saor in aisce,** | Comhthiomsú iarratas-teoranta; Méadaíonn breisiú aonuaire roghnach an liúntas athfhillteach | Catalóg leathan cúlchiste           |

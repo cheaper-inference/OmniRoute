@@ -14,32 +14,22 @@ See võimaldab CLI alamkäskudel (`omniroute status`, `omniroute providers` jne)
 kutsuda halduse lõpp-punkte, ilma et kasutaja peaks igal käivitamisel JWT-d või
 parooli sisestama.
 
-## Kuidas see töötab
+## Kuidas see toimib
 
-1. `getMachineTokenSync()` loeb riistvara masina ID paketi `node-machine-id`
-   kaudu (tõrke korral kasutatakse tühja stringi, mis keelab CLI autentimise).
-2. See arvutab `HMAC-SHA256(machine_id, salt)` ja tagastab täieliku 64-märgilise
-   kuueteistkümnendsüsteemi räsi — deterministliku, pöördumatu ja selle masinaga seotud loa.
-3. CLI saadab loa päisena `x-omniroute-cli-token` ainult siis, kui lahendatud
-   sihtkoht on otsene loopback-URL (`localhost`, `127.0.0.0/8` või
-   loopback-IPv6). Luba sisaldavad päringud kasutavad sätet `redirect: error`, et kohalik
-   ümbersuunamine ei saaks seda teisele päritolule edastada. Kaugkontekstid kasutavad selle
-   asemel piiritletud juurdepääsulube. Kui tuletamine pole võimalik, jätab CLI päise ära
-   ning `omniroute doctor` teatab tõrkest, selle asemel et käsitleda tühja luba
-   kehtivana.
-4. Server (`src/server/authz/policies/management.ts`) arvutab oodatava
-   loa sama soolaga uuesti ja võrdleb seda funktsiooniga `timingSafeEqual`, et
-   vältida ajastuspõhist tuletamist.
+1. `getMachineTokenSync()` loeb riistvaramasinat ID `node-machine-id` kaudu (tõrke korral langeb tagasi tühja stringi, keelates CLI autentimise).
+2. See arvutab `HMAC-SHA256(machine_id, salt)` ja tagastab täieliku 64-tähemärgilise kuueteistkümnendiku — deterministliku, mittepööratava märgi, mis on selle masinaga seotud.
+3. CLI saadab märgi `x-omniroute-cli-token`-na ainult selle masina serverisse: loopback URL (`localhost`, `127.0.0.0/8` või loopback IPv6) selle serveri pordis. Need on pordid `PORT` (20128, kui see pole määratud), `DASHBOARD_PORT` ja `API_PORT` ning need, mille töötav server kirjutas `<DATA_DIR>/server/.ports/` sse. Teine programm võib vastata mis tahes muule pordile, seega kasutage seal API klahvi või konteksti. `OMNIROUTE_CLI_TOKEN` määratud luba läheb mis tahes tagasisilmusse URL. Märgi kandvates päringutes kasutatakse `redirect: error`, nii et kohalik ümbersuunamine ei saa seda teisele lähtepunktile edastada. Kaugkontekstides kasutatakse selle asemel ulatusega juurdepääsulube. Kui tuletamine pole saadaval, jätab CLI päise välja ja `omniroute doctor` teatab tõrkest, selle asemel, et käsitleda tühja luba kehtivana.
+4. Server (`src/server/authz/policies/management.ts`) arvutab eeldatava märgi ümber sama soolaga ja võrdleb `timingSafeEqual` kaudu, et vältida ajastuspõhist ekstraheerimist.
 
-## Turbeomadused
+## Turvaomadused
 
-| Omadus                               | Üksikasjad                                                                                                                                                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ainult loopback**                  | Aktsepteeritakse ainult siis, kui serveri usaldusväärne partneri lokaalsuse märge (tuletatud tegelikust TCP-partneri aadressist) näitab loopback-aadressi. Kliendi juhitavat päist `Host` ei usaldata kunagi lokaalsuse määramiseks. |
-| **Konstantse ajaga võrdlus**         | `crypto.timingSafeEqual` takistab ajastusründeid.                                                                                                                                                                                    |
-| **Pöördumatu**                       | HMAC-i väljundist ei saa masina ID-d taastada.                                                                                                                                                                                       |
-| **`always`-kaitse möödaviik puudub** | `isAlwaysProtectedPath()` käivitatakse enne CLI loa kontrolli. `/api/shutdown` ja `/api/settings/database` nõuavad alati JWT-d.                                                                                                      |
-| **Mitteeksporditav**                 | Luba ei kirjutata kunagi kettale ega logita.                                                                                                                                                                                         |
+| Kinnisvara                           | Detail                                                                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ainult loopback**                  | Aktsepteeritakse ainult siis, kui serveri usaldusväärse partneri asukoha tempel (tuletatud tegelikust TCP partneraadressist) ütleb loopback. Kliendi juhitud `Host` päist ei usaldata kunagi asukoha osas. |
+| **Pideva aja võrdlus**               | `crypto.timingSafeEqual` hoiab ära ajastusrünnakud.                                                                                                                                                        |
+| **Mittepööratav**                    | HMAC väljund ei saa masina ID-d taastada.                                                                                                                                                                  |
+| **`always` -protected marsruutidel** | Aktsepteeritud, nagu ka teistel haldusmarsruutidel: luba kontrollitakse enne `isAlwaysProtectedPath()`, mis hoiab need marsruudid lukus ainult siis, kui sisselogimine on keelatud.                        |
+| **Mitteeksporditav**                 | Tokenit ei kirjutata kunagi kettale ega logita.                                                                                                                                                            |
 
 ## Vaikimisi sool (iga installi puhul juhuslik)
 
@@ -79,14 +69,16 @@ sama hosti kasutaja võib arvutada sama tokeni.
 
 ## Failid
 
-| Fail                                      | Otstarve                                          |
-| ----------------------------------------- | ------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Tokeni tuletamine (`getMachineTokenSync`)         |
-| `bin/cli/utils/cliToken.mjs`              | Sama tuletus CLI poolel                           |
-| `<DATA_DIR>/cli-token-salt.json`          | Püsivalt salvestatud juhuslik installipõhine sool |
-| `src/server/authz/headers.ts`             | Konstant `CLI_TOKEN_HEADER`                       |
-| `src/server/authz/policies/management.ts` | Serveripoolne kontroll                            |
-| `src/server/authz/routeGuard.ts`          | Tagasisideahela hosti kontroll (`isLoopbackHost`) |
+| Fail                                      | Eesmärk                                  |
+| ----------------------------------------- | ---------------------------------------- |
+| `src/lib/machineToken.ts`                 | Märgi tuletamine (`getMachineTokenSync`) |
+| `bin/cli/utils/cliToken.mjs`              | Sama tuletise CLI-poolne peegel          |
+| `<DATA_DIR>/cli-token-salt.json`          | Püsinud juhuslik installimise sool       |
+| `<DATA_DIR>/server/.ports/`               | Töötavate serverite Pid ja pordid        |
+| `src/lib/runtime/serverPortsFile.ts`      | Kirjutab failid `server/.ports/` keeles  |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konstant              |
+| `src/server/authz/policies/management.ts` | Serveripoolne kinnitus                   |
+| `src/server/authz/routeGuard.ts`          | Loopback host check (`isLoopbackHost`)   |
 
 ## Vaata ka
 

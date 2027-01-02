@@ -17,7 +17,7 @@ OmniRoute एक स्थानीय AI रूटिंग गेटवे औ
 - मॉडल कॉम्बो फ़ॉलबैक (मल्टी-मॉडल अनुक्रम)
 - `compositeTiers` द्वारा रनटाइम ऑर्डरिंग के साथ संरचित कॉम्बो चरण (`provider + model + connection`)।
 - खाता-स्तरीय फ़ॉलबैक (प्रति प्रदाता बहु-खाता)
-- मुख्य चैट पथ में कोटा प्रीफ़्लाइट और कोटा-जागरूक P2C खाता चयन
+- मुख्य चैट पथ में कोटा प्रीफ़्लाइट और कोटा-अवगत P2C खाता चयन
 - OAuth + एपीआई-कुंजी प्रदाता कनेक्शन प्रबंधन (27 OAuth प्रदाता मॉड्यूल)
 - `/v1/embeddings` के माध्यम से एम्बेडिंग पीढ़ी (18 प्रदाता)
 - `/v1/images/generations` के माध्यम से छवि निर्माण (10 + प्रदाता, 20 + मॉडल)
@@ -30,7 +30,7 @@ OmniRoute एक स्थानीय AI रूटिंग गेटवे औ
 - `/v1/rerank` के माध्यम से पुनर्रैंकिंग
 - तर्क मॉडल के लिए टैग पार्सिंग (`<think>...</think>`) के बारे में सोचें
 - सख्त OpenAI SDK संगतता के लिए प्रतिक्रिया स्वच्छता
-- क्रॉस-प्रदाता अनुकूलता के लिए भूमिका सामान्यीकरण (डेवलपर → सिस्टम, सिस्टम → उपयोगकर्ता)।
+- क्रॉस-प्रदाता संगतता के लिए भूमिका सामान्यीकरण (डेवलपर → सिस्टम, सिस्टम → उपयोगकर्ता)।
 - संरचित आउटपुट रूपांतरण (json_schema → Gemini responseSchema)
 - प्रदाताओं, कुंजियाँ, उपनाम, कॉम्बो, सेटिंग्स, मूल्य निर्धारण के लिए स्थानीय दृढ़ता (231 DB मॉड्यूल)
 - Usage/cost ट्रैकिंग और अनुरोध लॉगिंग
@@ -53,7 +53,7 @@ OmniRoute एक स्थानीय AI रूटिंग गेटवे औ
 - ऑप्ट-आउट प्रति API कुंजी के साथ अनुपालन ऑडिट लॉगिंग
 - LLM गुणवत्ता आश्वासन के लिए इवल फ्रेमवर्क
 - वास्तविक समय प्रदाता सर्किट ब्रेकर स्थिति के साथ स्वास्थ्य डैशबोर्ड
-- MCP सर्वर (110 उपकरण) 3 ट्रांसपोर्ट के साथ (stdio/SSE/Streamable HTTP)
+- 3 ट्रांसपोर्ट के साथ MCP सर्वर (stdio/SSE/Streamable HTTP)
 - A2A सर्वर (JSON-RPC 2.0 + SSE) कौशल और कार्य जीवनचक्र के साथ
 - मेमोरी सिस्टम (निष्कर्षण, इंजेक्शन, पुनर्प्राप्ति, संक्षेपण)
 - कौशल प्रणाली (रजिस्ट्री, निष्पादक, सैंडबॉक्स, अंतर्निहित कौशल)
@@ -65,7 +65,7 @@ OmniRoute एक स्थानीय AI रूटिंग गेटवे औ
 - Uninstall/full-uninstall स्क्रिप्ट
 - OAuth पर्यावरण मरम्मत कार्रवाई
 - OpenAI-संगत WS क्लाइंट के लिए WebSocket ब्रिज (`/v1/ws`)
-- सिंक टोकन प्रबंधन (issue/revoke, ETag-संस्करण कॉन्फ़िगरेशन बंडल डाउनलोड)
+- सिंक टोकन प्रबंधन (issue/revoke, ETag-संस्करणित कॉन्फ़िगरेशन बंडल डाउनलोड)
 - GLM थिंकिंग (`glmt`) प्रथम श्रेणी प्रदाता प्रीसेट
 - हाइब्रिड टोकन गिनती (अनुमान फ़ॉलबैक के साथ प्रदाता-पक्ष `/messages/count_tokens` )
 - मॉडल उपनाम ऑटो-सीडिंग (स्टार्टअप पर 30 + क्रॉस-प्रॉक्सी बोली सामान्यीकरण)
@@ -113,50 +113,44 @@ v3.8.0 प्लेटफ़ॉर्म के लिए कैनोनिक�
 
 ## डैशबोर्ड सतह (वर्तमान)
 
-`src/app/(dashboard)/dashboard/` के अंतर्गत मुख्य पेज:
+`src/app/(dashboard)/dashboard/` के अंतर्गत मुख्य पृष्ठ:
 
-- `/dashboard` — त्वरित शुरुआत + प्रोवाइडर अवलोकन
-- `/dashboard/endpoint` — एंडपॉइंट प्रॉक्सी + MCP + A2A + API एंडपॉइंट टैब
-- `/dashboard/providers` — प्रोवाइडर कनेक्शन और क्रेडेंशियल
-- `/dashboard/combos` — कॉम्बो रणनीतियाँ, टेम्पलेट, चरण-आधारित बिल्डर, मॉडल रूटिंग नियम, मैन्युअल स्थायी क्रम
-- `/dashboard/auto-combo` — Auto Combo Engine: स्कोरिंग भार, मोड पैक, वर्चुअल फ़ैक्टरी प्रीसेट, टेलीमेट्री
+- `/dashboard` — क्विक स्टार्ट + प्रदाता अवलोकन
+- `/dashboard/endpoint` — एंडपॉइंट प्रॉक्सी + MCP + A2A + API टैब
+- `/dashboard/providers` — प्रदाता कनेक्शन और क्रेडेंशियल
+- `/dashboard/combos` — कॉम्बो रणनीतियाँ, टेम्प्लेट, चरण-आधारित बिल्डर, मॉडल रूटिंग नियम, मैनुअल निरंतर ऑर्डरिंग
+- `/dashboard/auto-combo` — ऑटो कॉम्बो इंजन: स्कोरिंग वेट, मोड पैक, वर्चुअल फ़ैक्टरी प्रीसेट, टेलीमेट्री
 - `/dashboard/costs` — लागत एकत्रीकरण और मूल्य निर्धारण दृश्यता
 - `/dashboard/analytics` — उपयोग विश्लेषण, मूल्यांकन, कॉम्बो लक्ष्य स्वास्थ्य
-- `/dashboard/limits` — कोटा/दर नियंत्रण
-- `/dashboard/cli-tools` — CLI ऑनबोर्डिंग, रनटाइम पहचान, कॉन्फ़िगरेशन जनरेशन
-- `/dashboard/agents` — पहचाने गए ACP एजेंट + कस्टम एजेंट पंजीकरण
-- `/dashboard/cloud-agents` — क्लाउड-होस्टेड एजेंट कार्य (Codex Cloud, Devin, Jules) और कार्य जीवनचक्र
+- `/dashboard/limits` — quota/rate नियंत्रण
+- `/dashboard/cli-tools` — CLI ऑनबोर्डिंग, रनटाइम डिटेक्शन, कॉन्फ़िगरेशन जेनरेशन
+- `/dashboard/agents` — ने ACP एजेंटों + कस्टम एजेंट पंजीकरण का पता लगाया
+- `/dashboard/cloud-agents` — क्लाउड-होस्टेड एजेंट कार्य (Codex क्लाउड, Devin, Jules) और कार्य जीवनचक्र
 - `/dashboard/skills` — A2A कौशल रजिस्ट्री, सैंडबॉक्स निष्पादन, अंतर्निहित कौशल कैटलॉग
-- `/dashboard/memory` — स्थायी संवादात्मक मेमोरी का निरीक्षण और पुनर्प्राप्ति
-- `/dashboard/webhooks` — आउटबाउंड वेबहुक सदस्यताएँ, सीक्रेट रोटेशन, पुनः प्रयास आँकड़े
+- `/dashboard/memory` — लगातार संवादी स्मृति निरीक्षण और पुनर्प्राप्ति
+- `/dashboard/webhooks` — आउटबाउंड वेबहुक सदस्यताएँ, गुप्त रोटेशन, पुनः प्रयास आँकड़े
 - `/dashboard/batch` — बैच जॉब सबमिशन और प्रगति
-- `/dashboard/cache` — रीड-थ्रू और रीजनिंग कैश आँकड़े, निष्कासन नियंत्रण
-- `/dashboard/playground` — किसी भी कॉन्फ़िगर किए गए कॉम्बो/मॉडल के साथ इंटरैक्टिव चैट प्लेग्राउंड
-- `/dashboard/changelog` — इन-ऐप चेंजलॉग व्यूअर (`CHANGELOG.md` को रेंडर करता है)
-- `/dashboard/system` — रनटाइम डायग्नोस्टिक्स, संस्करण जानकारी, परिवेश सत्यापन सतह
+- `/dashboard/cache` — रीड-थ्रू और रीज़निंग कैश आँकड़े, निष्कासन नियंत्रण
+- किसी भी कॉन्फ़िगर किए गए combo/model के विरुद्ध `/dashboard/playground` — इंटरैक्टिव चैट खेल का मैदान
+- `/dashboard/changelog` — इन-ऐप चेंजलॉग व्यूअर ( `CHANGELOG.md` प्रस्तुत करता है)
+- `/dashboard/runtime` — लाइव सर्किट ब्रेकर, कूलडाउन, मॉडल लॉकआउट, सत्र और कोटा अलर्ट
+- आउटबाउंड प्रदाता कनेक्शन के लिए `/dashboard/system/proxy` — अपस्ट्रीम प्रॉक्सी सेटिंग्स
 - `/dashboard/onboarding` — नए इंस्टॉलेशन के लिए प्रथम-रन सेटअप विज़ार्ड
-- `/dashboard/media` — इमेज/वीडियो/म्यूज़िक प्लेग्राउंड
-- `/dashboard/search-tools` — सर्च प्रोवाइडर परीक्षण और इतिहास
-- `/dashboard/health` — अपटाइम, सर्किट ब्रेकर, दर सीमाएँ, कोटा-निगरानी वाले सत्र
-- `/dashboard/logs` — अनुरोध/प्रॉक्सी/ऑडिट/कंसोल लॉग
-- `/dashboard/settings` — सिस्टम सेटिंग टैब (सामान्य, रूटिंग, कॉम्बो डिफ़ॉल्ट आदि)
-- `/dashboard/context/caveman` — Caveman संपीड़न नियम, भाषा पैक, पूर्वावलोकन और आउटपुट मोड
-- `/dashboard/context/rtk` — RTK कमांड-आउटपुट फ़िल्टर, पूर्वावलोकन और रनटाइम सुरक्षा सेटिंग
-- `/dashboard/context/combos` — रूटिंग कॉम्बो को असाइन की गई नामित संपीड़न पाइपलाइन
+- `/dashboard/media-providers` — प्रदाताओं को मीडिया प्रकार, जैसे छवि, वीडियो, संगीत और भाषण के आधार पर समूहीकृत किया जाता है
+- `/dashboard/search-tools` — खोज प्रदाता परीक्षण और इतिहास
+- `/dashboard/health` — अपटाइम, सर्किट ब्रेकर, दर सीमा, कोटा-निगरानी सत्र
+- `/dashboard/logs` — request/proxy/audit/console लॉग
+- `/dashboard/settings` — सिस्टम सेटिंग्स टैब (सामान्य, रूटिंग, कॉम्बो डिफ़ॉल्ट, आदि)
+- `/dashboard/context/caveman` — केवमैन संपीड़न नियम, भाषा पैक, पूर्वावलोकन और आउटपुट मोड
+- `/dashboard/context/rtk` — RTK कमांड-आउटपुट फ़िल्टर, पूर्वावलोकन और रनटाइम सुरक्षा सेटिंग्स
+- `/dashboard/context/combos` — ने रूटिंग कॉम्बो को निर्दिष्ट संपीड़न पाइपलाइनों का नाम दिया
 - `/dashboard/translator` — अनुवादक निरीक्षण और अनुरोध प्रारूप रूपांतरण पूर्वावलोकन
-- `/dashboard/audit` — पेजिनेशन और संरचित मेटाडेटा वाला अनुपालन ऑडिट लॉग ब्राउज़र
-- `/dashboard/usage` — `usage_history` से संबद्ध प्रति-अनुरोध उपयोग ब्राउज़र
-- `/dashboard/compression` — संपीड़न विश्लेषण, आँकड़े और पाइपलाइन असाइनमेंट
+- पेजिनेशन और संरचित मेटाडेटा के साथ `/dashboard/audit` — अनुपालन ऑडिट लॉग ब्राउज़र
+- `/dashboard/usage` — प्रति-अनुरोध उपयोग ब्राउज़र `usage_history` से जुड़ा हुआ है
+- `/dashboard/compression` — कम्प्रेशन एनालिटिक्स, सांख्यिकी और पाइपलाइन असाइनमेंट
 - `/dashboard/api-manager` — API कुंजी जीवनचक्र और मॉडल अनुमतियाँ
 
-UI परत: प्रत्येक पेज एक ही शेल के भीतर रेंडर होता है — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (किट के
-`SidebarProvider`/`SidebarInset`, OmniRoute के `Sidebar.tsx` और `Header.tsx`)। पेज अपने
-बिल्डिंग ब्लॉक `@/shared/components` (`packages/ui-kit` में वेंडर किए गए Keak CI UI Kit पर
-एडेप्टर) या किट कंपोनेंट सबपाथ (`@omniroute/ui-kit/table`, `…/page-header`) से इंपोर्ट करते हैं, और
-आइकन `<Icon>` (`ICON_MAP` → Lucide) के माध्यम से इंपोर्ट करते हैं। थीम (डिफ़ॉल्ट रूप से `system`,
-लाइट/डार्क) और टोकन `src/app/globals.css` में मौजूद ब्रिज के माध्यम से किट से आते हैं। विवरण:
-`docs/architecture/DESIGN_SYSTEM.md`।
+UI परत: प्रत्येक पृष्ठ एक शेल — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (किट का `SidebarProvider`/`SidebarInset`, OmniRoute का `Sidebar.tsx` और `Header.tsx`) के अंदर प्रस्तुत होता है। पेज अपने बिल्डिंग ब्लॉक्स को `@/shared/components` ( `packages/ui-kit` में वेंडर किए गए Keak CI UI किट पर एडेप्टर) या किट घटक उपपथ (`@omniroute/ui-kit/table`, `…/page-header`) से आयात करते हैं, और `<Icon>` (`ICON_MAP` → ल्यूसाइड) के माध्यम से आइकन आयात करते हैं। थीम (डिफ़ॉल्ट रूप से`system`, light/dark) और टोकन किट से `src/app/globals.css` में ब्रिज के माध्यम से आते हैं। विवरण: `docs/architecture/DESIGN_SYSTEM.md`।
 
 ## उच्च-स्तरीय सिस्टम संदर्भ
 
@@ -442,6 +436,8 @@ OmniRoute स्थानीय रूप से चलने वाली AI �
 
 ज्ञात वर्कफ़्लो चरण (योजना, निष्पादन, समीक्षा) और पृष्ठभूमि-कार्य एफ़िनिटी के आधार पर ट्रैफ़िक को निर्देशित करने के लिए कॉम्बो चयन के ऊपर एक परिमित-राज्य-मशीन चालित राउटर।
 
+जब टास्क-अवेयर राउटर एक `auto` रूट चुनता है जिसे [अस्वीकार कर](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503) दिया जाएगा, तो अनुरोध उस मॉडल को रखता है जिसके लिए उसने पूछा था (`src/sse/handlers/chat/taskAwareRoute.ts`)।
+
 - वर्कफ़्लो FSM: `open-sse/services/workflowFSM.ts`
 - कार्य-जागरूक राउटर: `open-sse/services/taskAwareRouter.ts`
 - पृष्ठभूमि कार्य डिटेक्टर: `open-sse/services/backgroundTaskDetector.ts`
@@ -456,9 +452,9 @@ FSM ट्रांज़िशन ऑटो कॉम्बो के स्क
 - Antigravity 429 इंजन: `open-sse/services/antigravity429Engine.ts` (पहचान को घुमाता है, प्रतिक्रिया हेडर को साफ़ करता है, `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts` के माध्यम से credits/version ट्रैकिंग चलाता है)
 - Antigravity 429 गार्ड: `open-sse/services/antigravity429Guard.ts` (सभी मेजबानों पर अपस्ट्रीम 429 का प्रति-अनुरोध बजट, `ANTIGRAVITY_MAX_429_ATTEMPTS`; अस्वीकृत निकाय के एक समान पुन: भेजने का उत्तर स्थानीय रूप से दिया जाता है; `src/sse/handlers/chat.ts` कूलडाउन-अवेयर रीट्री के माध्यम से ऐसे अनुरोध को पुनरारंभ नहीं करता है)
 - ModelScope कोटा नीति: `open-sse/services/modelscopePolicy.ts`
-- Claude कोड CCH (संगतता चैनल हैंडशेक): `open-sse/services/claudeCodeCCH.ts`, प्लस `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
-- Claude कोड फ़िंगरप्रिंट आकार देना: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude कोड अस्पष्टता: `open-sse/services/claudeCodeObfuscation.ts`
+- Claude Code CCH (संगतता चैनल हैंडशेक): `open-sse/services/claudeCodeCCH.ts`, प्लस `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Code फ़िंगरप्रिंट आकार देना: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code अस्पष्टता: `open-sse/services/claudeCodeObfuscation.ts`
 
 संपूर्ण स्टील्थ प्लेबुक और परिचालन मार्गदर्शन के लिए, `docs/security/STEALTH_GUIDE.md` (git; `/docs` में संकलित नहीं) देखें।
 

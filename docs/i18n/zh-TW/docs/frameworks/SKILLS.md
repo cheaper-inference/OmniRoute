@@ -277,23 +277,25 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ## 新增自訂（非內建）技能
 
-1. 在處理程序啟動時註冊處理常式：
+1. 在進程啟動時註冊處理程序：
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. 透過 `POST /api/skills/install` 新增技能（`handlerCode` 欄位必須符合已註冊的處理常式名稱）。
-3. 透過 `PUT /api/skills/[id]` 將 `mode` 切換為 `on` 或 `auto`。
+
+2. 透過`POST /api/skills/install`插入技能（ `handlerCode`欄位必須與註冊的處理程序名稱相符）。
+3. 透過`PUT /api/skills/[id]`將`mode`切換到`on`或`auto`。
 
 ---
 
-## 操作提示
+## 操作技巧
 
-- **總開關：** `settings.skillsEnabled = false` 會封鎖所有執行，並使 `/api/skills/executions` 傳回 HTTP `503`。登錄檔仍會繼續載入。
-- **鎖定對外連線：** 若要讓沙箱完全與網路隔離，請勿設定 `SKILLS_SANDBOX_NETWORK_ENABLED`（預設）。每次呼叫所設定的 `networkEnabled: true` 仍需通過總閘門。
-- **允許特定映像檔：** 設定 `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` 以擴充允許清單。
-- **稽核執行記錄：** `/dashboard/skills/executions` 與 `omniroute_skills_executions` 都會查詢 `skill_executions`。成功的執行包含 `durationMs`；失敗則包含 `errorMessage`。
-- **快取失效：** 手動編輯資料庫後，呼叫 `skillRegistry.invalidateCache()`；否則請等待 60 秒。
-- **匿名工作區：** 當 `apiKeyId` 為空時，所有呼叫都會雜湊至相同的 `"anonymous"` 工作區——需要考量共享情境的程式碼應一律傳入真實金鑰。
+- **主控開關：** `settings.skillsEnabled = false`阻止所有執行並在`/api/skills/executions`上回傳HTTP `503`。註冊表繼續加載。
+- **封鎖出口：**保持`SKILLS_SANDBOX_NETWORK_ENABLED`未設定（預設）以實現完全氣隙沙箱。每次呼叫`networkEnabled: true`仍然需要主閘。
+- **允許特定圖像：**設定`SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"`以擴展允許列表。
+- **審計執行情況：** `/dashboard/omni-skills`和`omniroute_skills_executions` MCP工具的「執行」標籤皆查詢`skill_executions`。成功運行包括`durationMs`；失敗包括`errorMessage`。
+- **快取失效：**手動DB編輯後呼叫`skillRegistry.invalidateCache()` ；否則等待 60 秒。
+- **匿名工作區：**當`apiKeyId`為空時，對同一`"anonymous"`工作區的所有呼叫雜湊—共享感知代碼應始終傳遞真實密鑰。
 
 ---
 
@@ -349,7 +351,7 @@ enum SkillStatus {
 }
 ```
 
-> **筆記**： `TIMEOUT`狀態在枚舉中定義，但**實際上沒有寫入DB**當前執行器實作—超時表面為帶有訊息`"Skill execution timed out"` `ERROR` 。狀態枚舉保留供將來使用。
+> **筆記**： `TIMEOUT`狀態在枚舉中定義，但**實際上沒有寫入DB**當前執行器實作—超時表面為帶有訊息`"Skill execution timed out"` `ERROR`。狀態枚舉保留供將來使用。
 
 ### 檢查執行情況
 
@@ -374,7 +376,7 @@ const total = skillExecutor.countExecutions("api-key-id");
 
 ### 重試行為
 
-執行者不會重試。它的`execute()`方法進行了一次嘗試。 `maxRetries`仍然是技能配置的一個欄位（ `src/lib/skills/schemas.ts`中的`SkillConfigSchema` ，預設`3`），但執行器不會讀取它。
+執行者不會重試。它的`execute()`方法進行了一次嘗試。 `maxRetries`仍然是技能配置的一個欄位（ `src/lib/skills/schemas.ts`中的`SkillConfigSchema`，預設`3`），但執行器不會讀取它。
 
 目前，重試必須在技能處理程序本身內部實現。內建技能針對執行者註冊（例如`registerBuiltinSkills(executor)`）；無論您註冊哪個處理程序都可以包裝自己的重試循環：
 

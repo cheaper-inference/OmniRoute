@@ -19,9 +19,9 @@ Ntụle ebumnuche vs ndị na-anya ụzọ AI mepere emepe ama ama.
 | **Tier 1/2/3 fallback (ndenye aha → dị ọnụ ala → n'efu)** |                     ✅ + UI                      |   akwụkwọ ntuziaka   |        n/a        | akwụkwọ ntuziaka |
 | **Mkpakọ akara**                                          | 12-engine tojupụtara (RTK + Caveman + LLMLingua) |       onweghi        |      onweghi      |     onweghi      |
 | **Ọgbọ multimodal (speech/music/video)**                  |                        ✅                        |          ❌          |       ngafe       |        ❌        |
-| **Ihe nkesa MCP arụnyere n'ime ya**                       |            ✅ 110 ngwaọrụ, 33 scopes             |          ❌          |        ❌         |        ❌        |
+| **Ihe nkesa MCP arụnyere n'ime ya**                       |              ✅ nwere oghere ọ bụla              |          ❌          |        ❌         |        ❌        |
 | **A2A protocol**                                          |                     ✅ 6 nka                     |          ❌          |        ❌         |        ❌        |
-| **Ebe nchekwa (FTS5 + vector)**                           |                        ✅                        |          ❌          |        ❌         |        ❌        |
+| **Ebe nchekwa (FTS5 + vector )**                          |                        ✅                        |          ❌          |        ❌         |        ❌        |
 | **Guardrails (PII, injection, ọhụụ)**                     |                        ✅                        | ele mmadụ anya n'ihu |        ❌         |     ✅ ugwo      |
 | **Ngwakọta ndị nnọchite igwe ojii**                       |           Codex, Cursor, Devin, Jules            |          ❌          |        ❌         |        ❌        |
 | **Ihe nbibi sekit maka onye na-eweta ya**                 |             ✅ 3-ala, ume ume mgbake             |         isi          |        ❌         |        ✅        |

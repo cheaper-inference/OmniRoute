@@ -299,6 +299,8 @@ Zodra de handhaving begint, vereisen live catalogusupdates, promoties, aanbiedin
 2. Voer de weergegeven code in bij [github.com/login/device](https://github.com/login/device) en autoriseer het apparaat. De GitHub apparaatstroom vraagt geen OAuth scopes aan.
 3. OmniRoute stuurt het token naar de Radar-feedserver. Radar controleert je ster en stuurt een ondertekende pas terug. Het dashboard probeert opnieuw te synchroniseren wanneer de controle slaagt en synchronisatie is ingeschakeld. Als Radar de ster niet kan vinden, geef dan een ster aan de repository en selecteer** Controleer opnieuw** of gebruik `--recheck` om het opgeslagen token opnieuw te gebruiken.
 
+Toen de laatste `GET /health` `mode` als `off` rapporteerde, is er geen ster nodig. `omniroute radar star` en `--recheck` zeggen het en sluiten af met code 0, zonder een GitHub login of een verzoek aan Radar.
+
 OmniRoute roept `POST https://github.com/login/device/code` aan om de code op te vragen en `POST https://github.com/login/oauth/access_token` om het token op te vragen. Radar verzorgt de repository-star-controle op zijn feedserver. Tijdens de synchronisatie probeert OmniRoute een pas te vernieuwen die bijna verloopt of nadat de feed meldt dat deze is verlopen.
 
 ### Opbergen en verwijderen
@@ -307,7 +309,7 @@ OmniRoute slaat de pas, GitHub token, de login en de vervaldatum van de pas op i
 
 Om de autorisatie te verwijderen, voert u `omniroute radar star --forget` uit of stuurt u een geverifieerde `DELETE /api/radar/star` naar het dashboard. Beide wissen de opgeslagen pas en het token, samen met de login en de vervaldatum van de pas. Als u Radarsynchronisatie uitschakelt, worden deze ook gewist.
 
-### CLI -opties
+### CLI-opties
 
 | Optie       | Gedrag                                                               |
 | ----------- | -------------------------------------------------------------------- |
@@ -328,6 +330,8 @@ Deze routes vereisen authenticatie en een ingeschakelde `RADAR_ENABLED` vlag.
 | `POST`   | `/api/radar/star/poll`    | Poll voor autorisatie en verifieer de ster.                   |
 | `POST`   | `/api/radar/star/recheck` | Controleer de ster met behulp van het opgeslagen token.       |
 | `DELETE` | `/api/radar/star`         | Wis de opgeslagen autorisatie.                                |
+
+`start` en `recheck` beantwoorden `409` met de code `star_not_required` wanneer de laatst gerapporteerde `mode` `off` is.
 
 ---
 

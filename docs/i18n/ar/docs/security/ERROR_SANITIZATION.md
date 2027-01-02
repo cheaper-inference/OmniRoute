@@ -130,41 +130,42 @@ const safe = String(err).split("\n")[0];
 
 ## التغطية في CI
 
-يفرض `tests/unit/error-message-sanitization.test.ts` ما يلي:
+`tests/unit/error-message-sanitization.test.ts` يفرض:
 
-- يعيد كل مسار ضمن `/api/model-combo-mappings/*` أجسام استجابة منقّحة عند أخطاء 4xx/5xx.
-- تزيل `sanitizeErrorMessage` تتبعات المكدس متعددة الأسطر.
-- تستبدل `sanitizeErrorMessage` المسارات المطلقة في POSIX وWindows بـ `<path>`.
-- تتعامل `sanitizeErrorMessage` بأمان مع مدخلات `null`/`undefined`/مثيلات `Error`.
-- لا تكشف `buildErrorBody` أبدًا تتبعات المكدس في حقل `message` الخاص بها.
+- كل طريق تحت `/api/model-combo-mappings/*` يعيد الجثث المطهرة على 4xx/5xx.
+- شرائط `sanitizeErrorMessage` آثار المكدس متعدد الأسطر.
+- `sanitizeErrorMessage` يستبدل المسارات المطلقة POSIX و Windows بـ `<path>`.
+- يتعامل `sanitizeErrorMessage` مع مدخلات مثيلات `null`/`undefined`/`Error` بأمان.
+- `buildErrorBody` لا يكشف أبدًا عن آثار المكدس في حقل `message` الخاص به.
 
-عند إضافة مسار أو منفّذ جديد، انسخ نمط التحقق من هذا الملف. تفرض بوابة التغطية (`npm run test:coverage`) نسبة ≥60% للعبارات/الأسطر/الدوال/الفروع — ويجب تغطية مسارات الخطأ.
+عند إضافة مسار أو منفذ جديد، انسخ نمط التأكيد من هذا الملف. تفرض بوابة التغطية (`npm run test:coverage`) ضرورة تغطية مسارات الأخطاء ≥ بنسبة 60% statements/lines/functions/branches —.
 
-### البوابة الثابتة: `npm run check:error-helper`
+### البوابة الساكنة: `npm run check:error-helper`
 
-يفحص `scripts/check/check-error-helper.mjs` كلًا من `open-sse/executors/` و`open-sse/handlers/` و`open-sse/mcp-server/` وكل ملف `src/app/api/**/route.ts` بحثًا عن خطأ خام ملتقط (`err.message` / `err.stack`) أو عن `body.error.message` خام قادم من خدمة منبع يصل إلى جسم استجابة موجّه للعميل.
+يقوم `scripts/check/check-error-helper.mjs` بمسح `open-sse/executors/` و `open-sse/handlers/` و `open-sse/mcp-server/` وكل `src/app/api/**/route.ts` بحثًا عن خطأ خام تم اكتشافه (`err.message` / `err.stack`) أو `body.error.message` خام يصل إلى الجسم الذي يواجه العميل.
 
-**الثقة على مستوى الاستدعاء، وليست على مستوى الملف أبدًا** (G-03، #15159). كانت البوابة سابقًا تتخطى ملفًا كاملًا بمجرد رؤيتها أي استيراد من مسار `utils/error` — أي إعفاء على مستوى الملف طُبّق على خطر على مستوى الاستدعاء. كان استيراد صحيح واحد `import { sanitizeErrorMessage }` يعفي بصورة دائمة كل موضع إخراج آخر في الملف، وهكذا وصل تسريب فعلي إلى الإصدار رغم اجتياز الفحوصات. الآن لا يُعد السطر موثوقًا إلا عندما يمر فعليًا عبر منشئ أو منقّح معتمد:
+**الثقة تكون على نطاق الاستدعاء، وليست على نطاق الملف أبدًا** (G-03، #15159). تستخدم البوابة لتخطي ملف بأكمله في اللحظة التي ترى فيها أي استيراد من مسار `utils/error` — إعفاء على نطاق الملف مطبق على خطر على نطاق الاستدعاء. واحد `import { sanitizeErrorMessage }` الصحيح يعذر بشكل دائم كل المصارف الأخرى في الملف، وهي الطريقة التي يتم بها شحن التسرب المباشر باللون الأخضر. الآن أصبح الخط موثوقًا به فقط عندما يتم توجيهه فعليًا عبر منشئ أو مطهر خاضع للعقوبات:
 
-| شكل السطر                                                                                            | موثوق؟          |
-| ---------------------------------------------------------------------------------------------------- | --------------- |
-| يستدعي `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / … | نعم             |
-| يستدعي منشئًا قياسيًا **يستورده هذا الملف** من `open-sse/utils/error` أو `src/lib/api/errorResponse` | نعم             |
-| يُستدعى منشئ معتمد على **عدة أسطر**، بحيث يقع حقل `message:` في سطر لاحق                             | نعم             |
-| يستدعي `function errorResponse(...)` محلية في الملف، ويقوم جسمها بالتنقيح                            | نعم             |
-| يمرر `err.message` / `err.stack` في أي موضع آخر                                                      | **لا — مخالفة** |
+| شكل الخط                                                                                               | موثوق به؟            |
+| ------------------------------------------------------------------------------------------------------ | -------------------- |
+| يستدعي `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / ... | نعم                  |
+| يستدعي منشئًا قانونيًا** أن هذا الملف يستورد** من `open-sse/utils/error` أو `src/lib/api/errorResponse`  | نعم                  |
+| يتم استدعاء منشئ معاقبة** متعدد الخطوط** ، لذلك يقع حقل `message:` على سطر لاحق                        | نعم                  |
+| يستدعي ملف `function errorResponse(...)` المحلي الذي يعقم جسده                                         | نعم                  |
+| إلى الأمام `err.message` / `err.stack` في أي مكان آخر                                                  | **لا يوجد انتهاك —** |
 
-هناك نتيجتان يجدر معرفتهما:
+نتيجتان تستحقان المعرفة:
 
-- لا يمنح استيراد `errorResponse` ثقة شاملة. سيظل الملف الذي يعرّف `errorResponse` الخاصة به موسومًا عند موضع الاستدعاء، لأن البوابة تحل الثقة لكل رمز، لا لكل ملف. وينطبق الأمر نفسه على `createErrorResponse`.
-- يُعد النمط `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` المتبوع بـ `error: body.error.message` نمطًا **منقّحًا** مستخدمًا عبر منفّذات `*-fetch.ts`، ولا يُوسم.
+- إن استيراد `errorResponse` هو _ليس_ ثقة شاملة. لا يزال يتم وضع علامة على الملف الذي يحدد `errorResponse` الخاص به في موقع الاتصال، لأن البوابة تحل الثقة لكل رمز، وليس لكل ملف. وينطبق الشيء نفسه على `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` متبوعًا بـ `error: body.error.message` هو** معقمة** المصطلح المستخدم عبر منفذي `*-fetch.ts` ولم يتم وضع علامة عليه.
 
-تُحتسب وحدتا المنشئات المعتمدتان: `open-sse/utils/error.ts` و`src/lib/api/errorResponse.ts`. تستخدم الثانية نحو 54 من معالجات المسارات خارج `open-sse`، وهي تنقّح كلا التصديرين الخاصين بها.
+كلا وحدتي البناء المعتمدتين: `open-sse/utils/error.ts` و `src/lib/api/errorResponse.ts`. والثاني هو ما تستخدمه معالجات المسار ~ 54 خارج `open-sse`، وتقوم بتطهير كل من صادراتها.
 
-هناك شكلان **لا** يُعدان مخالفات، رغم أن البوابة أبلغت عنهما سابقًا بوصفهما تسريبات:
+الشكلان هما** لا** المخالفات التي ذكرت البوابة ذات مرة أنها تسريبات:
 
-- خطأ خام داخل **سجل تدقيق** — مثل `saveCallLog({ error: err.message })` أو `logToolCall(...)` أو مسجّل يأخذ الرسالة أولًا (`log.error("BATCHES", "sweep failed", { error: err.message })`). وقد تكون الاستجابة الموجّهة للعميل في الأسطر التالية جسمًا ثابتًا منشأ بواسطة `buildErrorBody`.
-- استدعاء منشئ معتمد **متعدد الأسطر**، حيث لا يذكر حقل `message:` أي منشئ على الإطلاق:
+- خطأ خام داخل** صف التدقيق** — `saveCallLog({ error: err.message })` أو `logToolCall(...)` أو المسجل الذي يأخذ الرسالة أولاً (`log.error("BATCHES", "sweep failed", { error: err.message })`). قد تكون الاستجابة التي تواجه العميل في السطور التالية عبارة عن `buildErrorBody` ثابت.
+- أ** متعدد الخطوط** استدعاء منشئ معتمد، حيث لا يذكر حقل `message:` أي منشئ على الإطلاق:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ const safe = String(err).split("\n")[0];
   });
   ```
 
-تجمّد `KNOWN_MISSING_ERROR_HELPER` المخالفات الموجودة مسبقًا، بحيث لا تحظر البوابة إلا المخالفات _الجديدة_. تزيل `assertNoStale` الإدخال تلقائيًا بمجرد إصلاح مخالفته، فلا يمكن أن يتصلّب التجميد ويصبح دائمًا. حواجز منع التراجع: `tests/unit/check-error-helper.test.ts` و`tests/unit/check-error-helper-call-scope.test.ts`.
+تقوم `KNOWN_MISSING_ERROR_HELPER` بتجميد المخالفات الموجودة مسبقًا، لذا تحجب البوابة المخالفات الجديدة فقط. يقوم `assertNoStale` بإسقاط الإدخال تلقائيًا بمجرد إصلاح انتهاكه، لذلك لا يمكن أن يتحجر التجميد. حراس الانحدار: `tests/unit/check-error-helper.test.ts` و `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## الضوابط ذات الصلة
 

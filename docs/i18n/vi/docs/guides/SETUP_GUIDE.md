@@ -8,12 +8,13 @@
 
 ## Mục lục
 
-- [Phương thức cài đặt](#install-methods)
+- [Phương pháp cài đặt](#install-methods)
 - [Cấu hình công cụ CLI](#cli-tool-configuration)
 - [Thiết lập giao thức (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [Cấu hình thời gian chờ](#timeout-configuration)
-- [Chế độ chia tách cổng](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Chế độ chia cổng](#split-port-mode)
+- [Linux vô hiệu (xbps-src)](#void-linux-xbps-src-template)
+- [Đang cập nhật](#updating)
 - [Gỡ cài đặt](#uninstalling)
 
 ---
@@ -25,13 +26,13 @@
 ### npm (được khuyến nghị)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Bảng điều khiển mở tại `http://localhost:20128` và API cơ sở URL là `http://localhost:20128/v1`.
 
-> **người dùng npm:** Nếu npm cảnh báo rằng tập lệnh cài đặt đã bị chặn (ví dụ: `omniroute`, `better-sqlite3`), hãy xem [Khắc phục sự cố — npm install-scripts bị chặn](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **người dùng npm:** Lệnh bỏ qua các tập lệnh cài đặt gói có mục đích. Các gói đã mang các tệp gốc dựng sẵn. Để biết cách kiểm tra chúng, hãy xem [npm install-scripts bị chặn](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **lưu ý Windows :** Theo mặc định, OmniRoute sử dụng `%APPDATA%\omniroute` khi không có thư mục `%USERPROFILE%\.omniroute` kế thừa. Đặt `DATA_DIR` để chọn vị trí thư mục dữ liệu khác.
+
+<!-- -->
 
 > **Ghi chú:** `npm install` tự động tạo `.env` từ `.env.example` trong lần chạy đầu tiên. Các lần cài đặt tiếp theo sẽ không ghi đè `.env` hiện có, do đó các tùy chỉnh được giữ nguyên. Để gieo lại, hãy xóa `.env` trước khi chạy lại.
 
@@ -144,42 +147,44 @@ omniroute providers validate
 
 ### 1) Kết nối nhà cung cấp và tạo khóa API
 
-1. Mở Dashboard → `Providers` và kết nối ít nhất một nhà cung cấp (OAuth hoặc khóa API).
-2. Mở Dashboard → `Endpoints` và tạo một khóa API.
-3. (Không bắt buộc) Mở Dashboard → `Combos` và thiết lập chuỗi dự phòng.
+1. Mở Bảng điều khiển → `Providers` và kết nối ít nhất một nhà cung cấp (khóa OAuth hoặc API ).
+2. Mở Bảng điều khiển → `Endpoints` và tạo khóa API.
+3. (Tùy chọn) Mở Trang tổng quan → `Combos` và đặt chuỗi dự phòng của bạn.
 
-### 2) Trỏ công cụ lập trình của bạn đến dịch vụ
-
-```txt
-URL cơ sở: http://localhost:20128/v1
-Khóa API:  [sao chép từ trang Endpoint]
-Mô hình:   if/qwen3.8-max-preview (hoặc bất kỳ tiền tố nhà cung cấp/mô hình nào)
-```
-
-Nếu trình soạn thảo của bạn không thể gửi `Authorization: Bearer ...`, hãy sử dụng URL cơ sở tương thích có chứa token thay thế:
+### 2) Trỏ công cụ mã hóa của bạn
 
 ```txt
-URL cơ sở: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL mô hình: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL trò chuyện: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL thẻ Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Hoạt động với Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode và các SDK tương thích với OpenAI.
+Nếu trình soạn thảo của bạn không thể gửi `Authorization: Bearer ...`, thay vào đó hãy sử dụng cơ sở tương thích được mã hóa:
 
-#### Tự động cấu hình bằng `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-Thay vì dán URL cơ sở và khóa theo cách thủ công, hãy để OmniRoute ghi cấu hình riêng của từng công cụ từ danh mục mô hình đang hoạt động. Mỗi công cụ dùng một lệnh:
+Nhật ký yêu cầu và lịch sử sử dụng lưu trữ các đường dẫn này bằng `[redacted]` thay cho khóa. Proxy ngược hoặc nhật ký truy cập phía trước OmniRoute vẫn nhìn thấy URL đầy đủ, vì vậy hãy ưu tiên tiêu đề `Authorization` bất cứ khi nào người chỉnh sửa có thể gửi nó.
+
+Hoạt động với Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode và SDKs tương thích với OpenAI.
+
+#### Tự động cấu hình với `setup-*`
+
+Thay vì dán URL cơ sở và khóa bằng tay, hãy để OmniRoute viết cấu hình riêng của từng công cụ từ danh mục mô hình trực tiếp. Một lệnh cho mỗi công cụ:
 
 ```bash
-omniroute setup-codex        # các hồ sơ ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (tương thích với OpenAI)
-omniroute setup-cline        # cài đặt Cline CLI + tiện ích mở rộng VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # in ra các bước thực hiện trong ứng dụng Cursor
-omniroute setup-roo          # tệp nhập Roo Code + con trỏ autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Mỗi lệnh đều chấp nhận `--remote <url> --api-key <key>` để cấu hình một công cụ cục bộ kết nối với OmniRoute **từ xa**, cùng với `--dry-run` để xem trước. Để khởi chạy CLI với các biến môi trường phù hợp được chèn vào mà hoàn toàn không ghi cấu hình, hãy sử dụng trình khởi chạy chung `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); các trình khởi chạy riêng cho từng công cụ cũ là `omniroute launch` (Claude Code) và `omniroute launch-codex` (Codex) vẫn khả dụng.
+Mỗi người chấp nhận `--remote <url> --api-key <key>` để định cấu hình một công cụ cục bộ dựa trên** xa** OmniRoute, cộng với `--dry-run` để xem trước. Để khởi chạy CLI với đúng env được chèn và không có cấu hình nào được ghi, hãy sử dụng trình khởi chạy chung `omniroute run <target>` (claude, codex, aider, ngỗng, opencode, qwen, gemini); các trình khởi chạy trên mỗi công cụ cũ `omniroute launch` (Claude Code) và `omniroute launch-codex` (Codex) vẫn khả dụng.
 
-Để xem bảng đầy đủ (nội dung mỗi lệnh ghi, tất cả cờ, cục bộ so với từ xa, quy ước `/v1` cho URL cơ sở), hãy xem **[Tích hợp CLI](./CLI-INTEGRATIONS.md)**.
+Để biết bảng đầy đủ (mỗi lệnh ghi nội dung gì, mọi cờ, quy ước `/v1` cục bộ và từ xa, URL cơ sở), hãy xem** [tích hợp CLI](./CLI-INTEGRATIONS.md)** .
 
-Để biết cấu hình chi tiết cho từng công cụ (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot và nhiều công cụ khác), hãy xem **[Hướng dẫn công cụ CLI](../reference/CLI-TOOLS.md)** chuyên biệt.
+Để biết cấu hình chi tiết cho mỗi công cụ (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, v.v.), hãy xem phần dành riêng** [Hướng dẫn công cụ CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### Cấu hình máy khách MCP
 
-**Mã Claude :**
+**Claude Code:**
 
-Mã Claude kết nối qua HTTP, mà `omniroute --mcp` (stdio) không bắt đầu. Truyền tải HTTP bị tắt theo mặc định: trước tiên hãy bật nó trên máy chủ đang chạy. Khi đăng nhập trang tổng quan được bật, một yêu cầu không có thông tin xác thực sẽ nhận được `401`, vì vậy hãy chuyển khóa API chứa `mcp:connect` (hoặc `manage`); một khóa không có `manage`/`admin` cũng cần phạm vi của từng công cụ (xem [phạm vi công cụ MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code kết nối qua HTTP, `omniroute --mcp` (stdio) không bắt đầu. Truyền tải HTTP bị tắt theo mặc định: trước tiên hãy bật nó trên máy chủ đang chạy. Khi đăng nhập trang tổng quan được bật, một yêu cầu không có thông tin xác thực sẽ nhận được `401`, vì vậy hãy chuyển khóa API chứa `mcp:connect` (hoặc `manage`); một khóa không có `manage`/`admin` cũng cần phạm vi của từng công cụ (xem [phạm vi công cụ MCP Server → MCP](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ Hoặc, khi `mcpTransport` là `streamable-http` (đặt nó trên `/dashboard/m
 
 Khóa di chuyển dưới dạng `Authorization: Bearer <api-key>` (xem [MCP Server → Truy cập từ xa](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) dành cho máy chủ từ xa; khóa từ xa cần `mcp:connect` cộng với phạm vi read/write của nó).
 
-**Tài liệu MCP đầy đủ:** [Máy chủ MCP README](../../open-sse/mcp-server/README.md) — 110 công cụ, cấu hình IDE, máy khách Python/TS/Go. Tham chiếu toán tử cho các công cụ nén CCR/dedup (điểm đánh dấu, điều kiện tiên quyết, phạm vi của mỗi công cụ, phân trang truy xuất, chẩn đoán): [Điều kiện tiên quyết / hướng dẫn vận hành → của Công cụ nén](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Tài liệu MCP đầy đủ:** [MCP Server README](../../open-sse/mcp-server/README.md) công cụ —, cấu hình IDE, máy khách Python/TS/Go. Tham chiếu toán tử cho các công cụ nén CCR/dedup (điểm đánh dấu, điều kiện tiên quyết, phạm vi của mỗi công cụ, phân trang truy xuất, chẩn đoán): [Điều kiện tiên quyết / hướng dẫn vận hành → của Công cụ nén](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### Thiết lập A2A (Giao thức giữa tác nhân với tác nhân)
 
@@ -272,7 +277,7 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**Tài liệu A2A đầy đủ:** [Máy chủ A2A README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, kỹ năng, phát trực tuyến, vòng đời nhiệm vụ.
+**Tài liệu A2A đầy đủ:** [Máy chủ A2A README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, kỹ năng, phát trực tuyến, vòng đời tác vụ.
 
 ---
 
@@ -280,42 +285,57 @@ curl -X POST http://localhost:20128/a2a \
 
 ### Thời gian chờ cơ bản
 
-Đối với hầu hết các triển khai, bạn chỉ cần hai biến sau:
+Đối với hầu hết các hoạt động triển khai, bạn chỉ cần hai biến sau:
 
-| Biến                     | Mặc định                     | Mục đích                                                                                                                                                                         |
-| ------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                     | Mốc cơ sở dùng chung cho thời gian chờ bắt đầu phản hồi từ upstream, các thời gian chờ ẩn của Undici, yêu cầu lấy dấu vân tay TLS và thời gian chờ yêu cầu/proxy của cầu nối API |
-| `STREAM_IDLE_TIMEOUT_MS` | kế thừa `REQUEST_TIMEOUT_MS` | Khoảng thời gian tối đa giữa các khối dữ liệu truyền phát trước khi OmniRoute hủy luồng SSE                                                                                      |
+| Biến                     | Mặc định                     | Mục đích                                                                                                                                                            |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                     | Đường cơ sở được chia sẻ cho thời gian chờ bắt đầu phản hồi ngược dòng, thời gian chờ Undici ẩn, yêu cầu dấu vân tay TLS và thời gian chờ request/proxy của cầu API |
+| `STREAM_IDLE_TIMEOUT_MS` | kế thừa `REQUEST_TIMEOUT_MS` | Khoảng cách tối đa giữa các đoạn phát trực tuyến trước khi OmniRoute hủy bỏ luồng SSE                                                                               |
 
-Khả năng tương thích ngược vẫn được duy trì: các biến `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` hiện có và các biến thời gian chờ khác theo từng lớp vẫn hoạt động và ghi đè mốc cơ sở dùng chung.
+Khả năng tương thích ngược được duy trì: `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` hiện có và các biến thời gian chờ trên mỗi lớp khác vẫn hoạt động và ghi đè đường cơ sở được chia sẻ.
 
-### Lưu ý dành riêng cho nhà cung cấp
+### Ghi chú dành riêng cho nhà cung cấp
 
-Đối với các upstream tương thích với Claude Code (`anthropic-compatible-cc-*`), OmniRoute suy ra header `X-Stainless-Timeout` gửi đi từ thời gian chờ fetch đã được phân giải để thời gian chờ đọc phía nhà cung cấp luôn đồng bộ với cấu hình môi trường của bạn.
+Đối với các luồng ngược dòng tương thích Claude Code(`anthropic-compatible-cc-*`), OmniRoute lấy tiêu đề `X-Stainless-Timeout` gửi đi từ thời gian chờ tìm nạp đã giải quyết để thời gian chờ đọc phía nhà cung cấp luôn phù hợp với cấu hình env của bạn.
 
-Đối với các reverse proxy tương thích với Claude Code của bên thứ ba, OmniRoute duy trì tập `anthropic-beta` mặc định ở mức thận trọng và khi `Client Cache Control` được để ở chế độ `Auto`, chỉ chuyển tiếp các dấu `cache_control` do client cung cấp. Chỉ bật tùy chọn "Enable redact-thinking beta" cho từng kết nối khi upstream yêu cầu cụ thể các luồng suy luận Claude đã được ẩn.
+Đối với các proxy ngược tương thích Claude Code của bên thứ ba, OmniRoute giữ nguyên bộ `anthropic-beta` mặc định và khi `Client Cache Control` được để lại trên `Auto`, chỉ chuyển tiếp các điểm đánh dấu `cache_control` do khách hàng cung cấp. Chỉ bật nút chuyển đổi "Bật phiên bản beta tư duy làm lại" trên mỗi kết nối khi thượng nguồn đặc biệt yêu cầu các luồng suy nghĩ Claude được làm lại.
 
 ### Ghi đè thời gian chờ nâng cao
 
-| Biến                                     | Mặc định                                   | Mục đích                                                                                    |
-| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | kế thừa `REQUEST_TIMEOUT_MS`               | Thời gian chờ bắt đầu phản hồi từ upstream, được dùng cho đến khi nhận được header phản hồi |
-| `FETCH_HEADERS_TIMEOUT_MS`               | kế thừa `FETCH_TIMEOUT_MS`                 | Giới hạn thời gian Undici chờ nhận header phản hồi từ upstream                              |
-| `FETCH_BODY_TIMEOUT_MS`                  | kế thừa `FETCH_TIMEOUT_MS`                 | Giới hạn thời gian Undici giữa các khối nội dung từ upstream (`0` sẽ vô hiệu hóa)           |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Thời gian chờ kết nối TCP của Undici                                                        |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Thời gian chờ socket keep-alive nhàn rỗi của Undici                                         |
-| `TLS_CLIENT_TIMEOUT_MS`                  | kế thừa `FETCH_TIMEOUT_MS`                 | Thời gian chờ cho các yêu cầu lấy dấu vân tay TLS được thực hiện qua `wreq-js`              |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | kế thừa `REQUEST_TIMEOUT_MS` hoặc `600000` | Thời gian chờ chuyển tiếp proxy `/v1` từ cổng API đến cổng dashboard                        |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Thời gian chờ yêu cầu đến trên máy chủ cầu nối API                                          |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Thời gian chờ header đến trên máy chủ cầu nối API                                           |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Thời gian chờ keep-alive trên máy chủ cầu nối API                                           |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Thời gian chờ khi socket không hoạt động trên máy chủ cầu nối API (`0` sẽ vô hiệu hóa)      |
+| Biến                                     | Mặc định                                   | Mục đích                                                                                |
+| ---------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | kế thừa `REQUEST_TIMEOUT_MS`               | Thời gian chờ bắt đầu phản hồi ngược dòng được sử dụng cho đến khi tiêu đề phản hồi đến |
+| `FETCH_HEADERS_TIMEOUT_MS`               | kế thừa `FETCH_TIMEOUT_MS`                 | Giới hạn thời gian Undici để nhận tiêu đề phản hồi ngược dòng                           |
+| `FETCH_BODY_TIMEOUT_MS`                  | kế thừa `FETCH_TIMEOUT_MS`                 | Giới hạn thời gian Undici giữa các khối cơ thể ngược dòng (`0` vô hiệu hóa nó)          |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP thời gian kết nối                                                            |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici hết thời gian chờ ổ cắm duy trì sự sống                                          |
+| `TLS_CLIENT_TIMEOUT_MS`                  | kế thừa `FETCH_TIMEOUT_MS`                 | Hết thời gian chờ cho các yêu cầu vân tay TLS được thực hiện thông qua `wreq-js`        |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | kế thừa `REQUEST_TIMEOUT_MS` hoặc `600000` | Đã hết thời gian chờ để chuyển tiếp proxy `/v1` từ cổng API sang cổng bảng điều khiển   |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Hết thời gian chờ yêu cầu đến trên máy chủ cầu nối API                                  |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Hết thời gian chờ tiêu đề đến trên máy chủ cầu nối API                                  |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Thời gian chờ duy trì trên máy chủ cầu API                                              |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Hết thời gian chờ không hoạt động của ổ cắm trên máy chủ cầu API (`0` vô hiệu hóa nó)   |
 
-> **Lưu ý:** Đối với các yêu cầu truyền phát, `FETCH_TIMEOUT_MS` chỉ bao gồm quá trình thiết lập kết nối / chờ phản hồi đầu tiên từ upstream. Sau khi luồng hoạt động, OmniRoute sẽ chỉ hủy khi thực sự bị đình trệ (`STREAM_IDLE_TIMEOUT_MS`) hoặc khi nội dung Undici không hoạt động (`FETCH_BODY_TIMEOUT_MS`).
+> **Ghi chú:** Đối với các yêu cầu phát trực tuyến, `FETCH_TIMEOUT_MS` chỉ bao gồm thiết lập kết nối/chờ phản hồi ngược dòng đầu tiên. Khi luồng hoạt động, OmniRoute sẽ chỉ hủy khi ngừng hoạt động thực tế (`STREAM_IDLE_TIMEOUT_MS`) hoặc cơ thể Undici không hoạt động (`FETCH_BODY_TIMEOUT_MS`).
 
-### Khả năng tương thích với reverse proxy
+### Khả năng tương thích proxy ngược
 
-Nếu bạn chạy OmniRoute phía sau Nginx, Caddy, Cloudflare hoặc một reverse proxy khác, hãy đảm bảo thời gian chờ của proxy cũng cao hơn thời gian chờ luồng/fetch của OmniRoute.
+Nếu bạn chạy OmniRoute phía sau Nginx, Caddy, Cloudflare hoặc proxy ngược khác, hãy đảm bảo thời gian chờ của proxy cũng cao hơn thời gian chờ OmniRoute stream/fetch của bạn.
+
+Proxy cũng cắt kết nối im lặng quá lâu. Một câu trả lời im lặng trong bao lâu tùy thuộc vào loại của nó:
+
+- MỘT** suối** không im lặng. OmniRoute gửi nhịp tim cứ sau 15 giây (`SSE_HEARTBEAT_INTERVAL_MS`, `0` tắt nó). Đó là một đoạn Anthropic `ping`, một đoạn OpenAI không có lựa chọn nào (một đoạn trống trên tuyến Gemini ) hoặc một sự kiện `response.in_progress` Phản hồi. Đối với các định dạng luồng khác, nhịp tim là dòng nhận xét `:` và nó chỉ được gửi khi `OMNIROUTE_SSE_COMMENTS=on`.
+- MỘT** không phát trực tuyến** câu trả lời là im lặng cho đến khi nó sẵn sàng. OmniRoute không gửi gì trong thời gian đó trừ khi bạn đặt `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Nó áp dụng cho `/v1/messages`, `/v1/responses` và `/v1/chat/completions`.
+
+Các tín hiệu này không được thêm vào khi một sidecar Bifröst hoặc nhà cung cấp được đặt trong `OMNIROUTE_SELF_HOSTED_PROVIDERS`, trả lời `/v1/chat/completions` hoặc khi Bifröst phát `/v1/messages`. Ở đó, đặt giới hạn proxy trên khoảng thời gian im lặng dài nhất của thượng nguồn.
+
+| Giới hạn                                      | Những gì nó cắt                                            | phải làm gì                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (mặc định 60 giây) | Một kết nối không có byte từ OmniRoute trong thời gian dài | Luồng vẫn mở vì nhịp tim. Đối với các câu trả lời không phát trực tuyến, hãy đặt câu trả lời đó phía trên câu trả lời chậm nhất của bạn hoặc đặt `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [Hướng dẫn VM](../ops/VM_DEPLOYMENT_GUIDE.md) sử dụng `600s`.        |
+| Cloudflare (lỗi 524)                          | Kết nối không có byte từ OmniRoute trong 125 giây          | Đặt `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Sau thời gian đó OmniRoute gửi `200` trước. Sau đó, lỗi muộn sẽ xuất hiện dưới dạng nội dung lỗi JSON bên dưới `200` đó. Chỉ khu vực Doanh nghiệp mới có thể nâng giới hạn lên tới 6.000 giây.              |
+| `requestTimeout` của máy chủ chính            | Một yêu cầu mà client chưa gửi xong sau 300 giây           | Không có gì. Đây là mặc định của Node và OmniRoute không đặt nó trên máy chủ chính. Nó không cắt bỏ một yêu cầu đã hoàn tất và chờ đợi một câu trả lời chậm. Trong chế độ chia cổng, cổng API sử dụng `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (bảng trên). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` bị tắt theo mặc định. Xem [ENVIRONMENT.md](../reference/ENVIRONMENT.md) để biết toàn văn.
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Đang cập nhật
+
+Các bước này cập nhật npm install toàn cầu (`npm install -g omniroute`). Lệnh `omniroute update` chạy `npm install -g`.
+
+1. **Sao lưu dữ liệu của bạn.** Bản cập nhật chỉ tạo một bản sao của các tệp chương trình CLI. Nó không sao chép cơ sở dữ liệu của bạn.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Kiểm tra phiên bản mới.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Mã thoát là `0` khi bạn cập nhật. Đó là `1` khi có phiên bản mới hơn hoặc khi không thể đọc được phiên bản mới nhất.
+
+3. **Áp dụng bản cập nhật.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` không yêu cầu xác nhận. Thay vào đó hãy thêm `--dry-run` để xem lệnh cài đặt mà không cần chạy nó. Để cập nhật bằng tay, hãy chạy lệnh tương tự mà trình cập nhật chạy:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Khởi động lại máy chủ.** Máy chủ đang chạy sẽ giữ phiên bản cũ cho đến khi khởi động lại.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Nếu bạn khởi động máy chủ bằng `--port`, hãy đưa `--port` tương tự vào đây. Nếu systemd hoặc pm2 chạy máy chủ, hãy khởi động lại nó bằng công cụ đó.
+
+Để khôi phục tự động, hãy thêm cờ vào bản cập nhật: `omniroute update --apply --rollback-on-failure`. Nếu phiên bản mới không khởi động, trình cập nhật sẽ khôi phục phiên bản trước đó và dữ liệu của nó. Cờ không sửa chữa bản cập nhật đã bị lỗi nếu không có nó. Nó hoạt động cho npm install toàn cầu trên Linux với dịch vụ daemon. Xem [Khôi phục từ bản cập nhật không thành công](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Để khôi phục bản sao lưu dữ liệu, trước tiên hãy dừng máy chủ. `omniroute restore` từ chối chạy khi máy chủ đang hoạt động.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

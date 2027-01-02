@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuthi ümbersuunamise URI
+## 4. OAuth Suuna URI
 
 ### Probleem
 
-Google OAuth nõuab kehtivat ümbersuunamise URI-d. OmniRoute kasutab vaikimisi `http://127.0.0.1:20128/callback` (tagasisilmus). See toimib kohalike järkude puhul, kuid **ei tööta kaugjuurutuste korral** (nt LAN-i IP kaudu kasutatavas serveris).
+Google OAuth nõuab kehtivat ümbersuunamist URI. OmniRoute vaikimisi kasutab `http://127.0.0.1:20128/callback` (loopback). See töötab kohalike ehituste puhul, kuid** kaugjuurutamise korral ebaõnnestub** (nt server, millele pääseb juurde LAN IP kaudu).
 
-Google lükkab tagasi ümbersuunamise URI-d, mis:
+Google lükkab tagasi URIs ümbersuunamise, mis:
 
-- Kasutavad IP-aadresse (kasutada tuleb domeeni, mille lõpus on `.com`, `.org` vms)
-- Ei ühti OAuthi kliendi konfiguratsioonis registreeritud ümbersuunamise URI-dega
+- Kasutage IP-aadresse (peab olema domeen, mis lõpeb numbritega `.com`, `.org` jne)
+- Ära ühti OAuth kliendi konfiguratsioonis registreeritud ümbersuunamise URIs
 
 ### Lahendus
 
-**Variant A: kasutage sisseehitatud OAuthi voogu (vaikimisi)**
+**Valik A: kasutage sisseehitatud OAuth voogu (vaikimisi)**
 
-- Toimib, kui avate OmniRoute'i aadressilt `localhost` või `127.0.0.1`
-- Seadistamine pole vajalik
+- Töötab, kui pääsete juurde OmniRoute `localhost` või `127.0.0.1`
+- Konfiguratsiooni pole vaja
 
-**Variant B: kohandatud OAuthi identimisteave**
+**Valik B: kohandatud OAuth mandaadid**
 
-- Määrake oma keskkonnas `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- Sisestage oma Google OAuthi identimisteave:
+- Seadke `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` oma keskkonda
+- Esitage oma Google OAuth mandaat:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Registreerige Google Cloud Console'is volitatud ümbersuunamise URI-na `https://your-domain.com/callback`
 
-**Variant C: kasutage esmaseks sisselogimiseks agy CLI-d**
+- Registreerige `https://your-domain.com/callback` volitatud ümbersuunamisena URI Google Cloud Console'is
 
-- Käivitage `agy login` masinas, millest OmniRoute'i kasutatakse
-- OAuthi voog viiakse kohalikult lõpule ja tõendid salvestatakse
-- Importige ühendus Dashboardi kaudu OmniRoute'i
+**Valik C: kasutage algseks sisselogimiseks agy CLI**
+
+- Käivitage `agy login` masinas, millel on juurdepääs OmniRoute
+- OAuth voog lõpeb kohapeal, märgid salvestatakse
+- Importige ühendus armatuurlaua kaudu OmniRoute
 
 ### Piirangud
 
-- Kohandatud OAuthi identimisteave nõuab domeeninime (Google ei aktsepteeri IP-aadresse ümbersuunamise URI-dena)
-- Kui teil pole domeeni, kasutage selle asemel varianti A või C
+- Kohandatud OAuth mandaadid nõuavad domeeninime (Google ei aktsepteeri IP-aadresse ümbersuunamise URIs na)
+- Kui teil pole domeeni, kasutage selle asemel valikut A või C
 
 ---
 

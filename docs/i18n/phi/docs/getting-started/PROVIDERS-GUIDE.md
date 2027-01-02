@@ -10,20 +10,21 @@
 
 ## Ano ang Provider?
 
-Isipin ang provider bilang isang **telecommunications carrier**. Kung paanong kailangan mo ng carrier para makatawag, kailangan mo rin ng AI provider para gumamit ng mga AI model. Ang OmniRoute ay parang teleponong gumagana sa **lahat ng carrier** — maaari kang awtomatikong lumipat sa pagitan ng mga ito.
+Isipin ang isang provider tulad ng a** carrier ng telepono** . Kung paanong kailangan mo ng carrier ng telepono para tumawag, kailangan mo ng AI provider para gumamit ng mga modelong AI. OmniRoute ay tulad ng isang telepono na gumagana sa** lahat ng carrier** — maaari kang magpalipat-lipat sa pagitan ng mga ito nang awtomatiko.
 
 ### Mga Uri ng Provider
 
-| Uri            | Ano Ito                             | Mga Halimbawa                   | Gastos                        |
-| -------------- | ----------------------------------- | ------------------------------- | ----------------------------- |
-| **Libre**      | Walang kinakailangang bayad         | Kiro, Pollinations              | $0                            |
-| **API Key**    | Kailangan mo ng API key             | OpenAI, Anthropic, Google       | Magbayad batay sa paggamit    |
-| **OAuth**      | Mag-login gamit ang iyong account   | Claude Code, GitHub Copilot     | Subscription                  |
-| **Web Cookie** | Ginagamit ang session ng browser mo | ChatGPT Web (Codex), Gemini Web | $0 (ginagamit ang account mo) |
+| Uri            | Ano Ito                               | Mga halimbawa                   | Gastos                           |
+| -------------- | ------------------------------------- | ------------------------------- | -------------------------------- |
+| **Libre**      | Walang kailangang bayaran             | Kiro, Mga polinasyon            | $0                               |
+| **API Susi**   | Kailangan mo ng API key               | OpenAI, Anthropic, Google       | Magbayad sa bawat paggamit       |
+| **OAuth**      | Mag-login gamit ang iyong account     | Claude Code, GitHub Copilot     | Subscription                     |
+| **Web Cookie** | Gumagamit ng session ng iyong browser | ChatGPT Web (Codex), Gemini Web | $0 (ginagamit ang iyong account) |
 
-### Mga Web Cookie Provider
+### Mga Provider ng Web Cookie
 
-Tingnan ang **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para sa mga pangkalahatang tagubilin sa pag-setup, mga limitasyon, pag-troubleshoot, at gabay sa authentication na partikular sa bawat provider.
+Tingnan mo** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** para sa pangkalahatang mga tagubilin sa pag-setup, mga limitasyon, pag-troubleshoot, at gabay sa pagpapatunay na partikular sa provider.
+
 ---
 
 ## Kimi API compatibility
@@ -43,81 +44,75 @@ Gumagamit ang mga provider na ito ng koneksyon API key, at kailangan ng kanilang
 - **LunaRoute** Sinasaklaw ng (`lunaroute/` o `lr/`) ang chat, Mga Tugon, Mga Mensahe, pag-embed, muling pagraranggo, transkripsyon ng audio, pagbuo ng larawan at pag-edit ng larawan gamit ang isang susi. Halimbawa, gumagana ang `lunaroute/glm-5.3-flash` sa `/v1/chat/completions`. Tumatanggap ang pag-edit ng larawan ng hanggang 4 na reference na larawan. Ang mga modelo ng desisyon nito ay nakalista sa ilalim ng [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) ay nag - aalok ng `scaledown/summarize` at `scaledown/extract` sa `/v1/chat/completions`.
 
-## Mabilisang Pagsisimula: Ikonekta ang Iyong Unang Provider
+## Mabilis na Pagsisimula: Ikonekta ang Iyong Unang Provider
 
-### Opsyonal na pag-setup ng libreng provider sa unang paggamit
+### Opsyonal na first-run free-provider setup
 
-Nag-aalok ang wizard sa unang paggamit ng tahasang card na **Mag-set up ng mga libreng provider**. Kinukuha nito ang kasalukuyang
-listahan ng mga kwalipikadong provider mula sa registry ng mga provider ng OmniRoute na hindi nangangailangan ng authentication, pagkatapos ay hinahayaan kang suriin at alisin sa pagkakapili ang bawat
-provider bago kumpirmahin. Ipinapakita ng OmniRoute ang paalala sa pag-iingat ng provider at isang link sa site nito
-upang masuri mo muna ang mga tuntunin, privacy, availability, at rate limit ng third party.
+Nag-aalok ang first-run wizard ng tahasang** Mag-set up ng mga libreng provider** card. Kinukuha nito ang kasalukuyang karapat-dapat na listahan mula sa rehistro ng walang auth provider ng OmniRoute, pagkatapos ay hinahayaan kang suriin at alisin sa pagkakapili ang bawat provider bago kumpirmahin. Ipinapakita ng OmniRoute ang paunawa ng pag-iingat ng provider at isang link sa site nito para masuri mo muna ang mga tuntunin, privacy, availability, at mga limitasyon sa rate ng third-party.
 
-Opsyonal ang pagkilos na ito: hindi kailanman palihim na gumagawa ng mga koneksyon sa libreng provider ang pagtatapos sa wizard.
-Ginagawa lamang nito ang mga provider na wala pa, hindi nito binabago ang mga kasalukuyang naka-customize na koneksyon,
-at paisa-isa nitong iniuulat ang mga nagawa, naka-configure na, at nabigong provider. Maaari mong
-ligtas na subukang muli ang mga nabigo lamang pagkatapos ng bahagyang resulta.
+Opsyonal ang pagkilos na ito: ang pagtatapos sa wizard ay hindi kailanman lilikha ng mga koneksyon ng libreng provider nang tahimik. Gumagawa lamang ito ng mga provider na nawawala pa rin, nag-iiwan ng mga kasalukuyang naka-customize na koneksyon na hindi nagalaw, at mga ulat na ginawa, na-configure na, at nabigong mga provider nang paisa-isa. Maaari mong ligtas na muling subukan ang mga pagkabigo lamang pagkatapos ng isang bahagyang resulta.
 
-### Opsyon A: Libreng Provider (Hindi Kailangan ng Credit Card)
+### Pagpipilian A: Libreng Provider (Walang Credit Card)
 
 1. Buksan ang dashboard sa `http://localhost:20128`
-2. Pumunta sa **Mga Provider** → **Magdagdag ng Provider**
+2. Pumunta sa** Mga provider** →** Magdagdag ng Provider**
 3. Pumili ng isa sa mga libreng provider na ito:
-   - **Kiro AI** — Mga libreng Claude model (hindi kailangan ng authentication)
-   - **Pollinations** — Libreng GPT-5, Claude, Gemini (hindi kailangan ng key)
-   - **LongCat** — 10M libreng token (isang beses na grant, nangangailangan ng account + KYC)
-   - **Cloudflare AI** — 50+ model, 10K neuron/araw
-   - **MLX Gemma 26B** — Lokal na Apple Silicon model (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Lokal na Apple Silicon model (~9.1 tok/s, ~13.1GB RAM)
-4. I-click ang **Kumonekta**
-5. Tapos na! Mayroon ka nang libreng access sa AI.
+   - **Kiro AI** — Libreng Claude na mga modelo (hindi kailangan ng auth)
+   - **Mga polinasyon** — Libre GPT-5, Claude, Gemini (walang key na kailangan)
+   - **LongCat** — 10M token libre (isang beses na grant, nangangailangan ng account + KYC)
+   - **Cloudflare AI** — 50 + na mga modelo, 10K neurons/day
+   - **MLX Gemma 26B** — Lokal na Apple Silicon na modelo (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Lokal na Apple Silicon na modelo (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. I-click** Kumonekta**
+5. Tapos na! Mayroon ka na ngayong libreng AI access.
 
-### Opsyon B: Provider na Gumagamit ng API Key (May Bayad)
+### Pagpipilian B: API Key Provider (Bayad)
 
 1. Kumuha ng API key mula sa website ng provider:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Buksan ang dashboard sa `http://localhost:20128`
-3. Pumunta sa **Mga Provider** → **Magdagdag ng Provider**
+3. Pumunta sa** Mga provider** →** Magdagdag ng Provider**
 4. Piliin ang iyong provider
-5. I-paste ang iyong API key
-6. I-click ang **Kumonekta**
-7. Tapos na! May access ka na ngayon sa mga model ng provider na iyon.
+5. Idikit ang iyong API key
+6. I-click** Kumonekta**
+7. Tapos na! Mayroon ka na ngayong access sa mga modelo ng provider na iyon.
 
 ### Opsyon C: OAuth Provider (Subscription)
 
 1. Buksan ang dashboard sa `http://localhost:20128`
-2. Pumunta sa **Mga Provider** → **Magdagdag ng Provider**
+2. Pumunta sa** Mga provider** →** Magdagdag ng Provider**
 3. Piliin ang iyong provider (hal., Claude Code, GitHub Copilot)
-4. I-click ang **Kumonekta gamit ang OAuth**
+4. I-click** Kumonekta kay OAuth**
 5. Mag-login gamit ang iyong account
-6. Tapos na! May access ka na ngayon sa mga model na kasama sa iyong subscription.
+6. Tapos na! Mayroon ka na ngayong access sa iyong mga modelo ng subscription.
 
-### Opsyon D: Mga Lokal na MLX Model (Apple Silicon)
+### Pagpipilian D: Mga Lokal na Modelo MLX (Apple Silicon)
 
-Para sa mga Apple Silicon Mac na may unified memory, sinusuportahan ng OmniRoute ang pagkonekta sa mga lokal na MLX model na tumatakbo sa pamamagitan ng `mlx-lm.server` bilang mga karaniwang lokal na provider na compatible sa OpenAI.
+Para sa mga Apple Silicon Mac na may pinag-isang memorya, sinusuportahan ng OmniRoute ang pagkonekta sa mga lokal na modelo MLX na tumatakbo sa pamamagitan ng `mlx-lm.server` bilang regular na mga lokal na provider na katugma sa OpenAI.
 
-#### Mga Kinakailangan
+#### Mga kinakailangan
 
-- **Apple Silicon Mac** (M1/M2/M3/M4) na may 24GB+ unified memory ang inirerekomenda
-- **uv** package manager: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) na may 24GB + unified memory na inirerekomenda
+- **uv** manager ng package: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Mabilisang Pagsisimula
+#### Mabilis na Pagsisimula
 
-1. **I-install ang mga dependency**:
+1. **Mag-install ng mga dependency** :
 
    ```bash
-   # I-install ang uv kung hindi pa ito naka-install
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # I-install ang mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Manu-manong simulan ang mga MLX server** (sa magkakahiwalay na terminal):
+2. **Simulan ang mga MLX server nang manu-mano** (sa magkahiwalay na mga terminal):
 
    ```bash
    # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
@@ -127,40 +122,41 @@ Para sa mga Apple Silicon Mac na may unified memory, sinusuportahan ng OmniRoute
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Kumonekta sa OmniRoute Dashboard**:
-   - Pumunta sa **Mga Provider** → **Magdagdag ng Provider**
-   - Piliin ang **MLX Gemma 26B** o **MLX Qwen 3.8 27B**
-   - I-click ang **Kumonekta** (hindi kailangan ng API key)
+3. **Kumonekta sa OmniRoute Dashboard** :
+   - Pumunta sa** Mga provider** →** Magdagdag ng Provider**
+   - Pumili**MLX Gemma 26B** o**MLX Qwen 3.8 27B**
+   - I-click** Kumonekta** (hindi kailangan API key)
 
-4. **Gamitin sa OpenCode**:
+4. **Gamitin kasama ang OpenCode** :
+
    ```bash
-   # I-configure ang OpenCode upang gamitin ang OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Gamitin ang mga MLX model
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Pamamahala ng Memory
+#### Pamamahala ng Memorya
 
-**Mahalaga**: Sa 24GB na unified memory, **isang malaking MLX model lamang ang maaaring tumakbo sa bawat pagkakataon**.
+**Mahalaga** : Sa 24GB pinag-isang memorya, lamang** ang isang malaking modelo MLX ay maaaring tumakbo sa isang pagkakataon** .
 
-- Gemma 26B: ~15.9GB pinakamataas na paggamit ng memory
-- Qwen 3.8 27B: ~13.1GB pinakamataas na paggamit ng memory
+- Gemma 26B: ~ 15.9GB peak memory
+- Qwen 3.8 27B: ~ 13.1GB na pinakamataas na memorya
 
-Dapat mo itong pamahalaan nang manu-mano:
+Dapat mong pamahalaan ito nang manu-mano:
 
-- Magpatakbo lamang ng isang MLX server sa bawat pagkakataon, o
-- Patakbuhin ang dalawa sa magkahiwalay na machine, o
-- Ihinto ang isa bago simulan ang isa pa
+- Magpatakbo lamang ng isang MLX server sa isang pagkakataon, o
+- Patakbuhin ang pareho sa magkahiwalay na makina, o
+- Itigil ang isa bago simulan ang isa
 
-Hindi awtomatikong pinamamahalaan ng OmniRoute ang mga proseso ng MLX server — niruruta lamang nito ang mga request sa mga endpoint na compatible sa OpenAI na kino-configure mo.
+OmniRoute ay hindi awtomatikong pinamamahalaan ang mga proseso ng MLX server — ito ay nagruruta lamang ng mga kahilingan sa OpenAI-compatible na mga endpoint na iyong kino-configure.
 
-#### Suporta sa Tool Calling
+#### Suporta sa Pagtawag sa Tool
 
-Sinusuportahan ng parehong model ang tool calling na compatible sa OpenAI. Subukan gamit ang:
+Ang parehong mga modelo ay sumusuporta sa OpenAI-compatible na tool calling. Subukan gamit ang:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -168,20 +164,20 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "mlx-gemma/gemma-4-26b",
-    "messages": [{"role": "user", "content": "Ano ang 2+2? Gamitin ang calculator tool."}],
-    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Kalkulahin", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
+    "messages": [{"role": "user", "content": "What is 2+2? Use the calculator tool."}],
+    "tools": [{"type": "function", "function": {"name": "calculator", "description": "Calculate", "parameters": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}}]
   }'
 ```
 
 #### Pag-troubleshoot
 
-| Isyu                       | Solusyon                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Hindi magsimula ang server | Suriin ang `uv run mlx_lm.server --help` at tiyaking tama ang mga model ID                                      |
-| Kulang ang memory          | Tiyaking isang model lamang ang tumatakbo; isara ang ibang app; tingnan ang Activity Monitor                    |
-| Tinanggihan ang koneksyon  | Tiyaking tumatakbo ang server sa tamang port (11435/11436)                                                      |
-| Mabagal na mga tugon       | Nilo-load ng unang request ang model sa memory (~30-60s); mabilis na ang mga susunod na request                 |
-| Nabibigo ang tool calling  | Tiyaking sinusuportahan ng model ang mga tool; tingnan ang mga log ng OmniRoute para sa mga error sa pagsasalin |
+| Isyu                         | Solusyon                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Hindi magsisimula ang server | Suriin ang `uv run mlx_lm.server --help` at i-verify ang modelong IDs                                        |
+| Wala sa memorya              | Tiyaking isang modelo lamang ang gumagana; isara ang iba pang mga app; suriin ang Monitor ng Aktibidad       |
+| Tumanggi ang koneksyon       | I-verify na tumatakbo ang server sa tamang port (11435/11436)                                                |
+| Mabagal na tugon             | Ang unang kahilingan ay naglo-load ng modelo sa memorya (~ 30-60s); mabilis ang mga susunod na kahilingan    |
+| Nabigo ang pagtawag sa tool  | Tiyaking sinusuportahan ng modelo ang mga tool; suriin ang mga log OmniRoute para sa mga error sa pagsasalin |
 
 ---
 
@@ -276,73 +272,52 @@ Pagkatapos, gamitin ang `model: "auto"` at awtomatikong pipiliin ng OmniRoute an
 
 ### OpenAI
 
-1. Kunin ang API key: https://platform.openai.com/api-keys
-2. Sa OmniRoute: Providers → Add Provider → OpenAI
-3. I-paste ang API key → Connect
+1. Kunin API key: <https://platform.openai.com/api-keys>
+2. Sa OmniRoute: Mga Provider → Magdagdag ng Provider → OpenAI
+3. I-paste API key → Connect
 
 ### Anthropic
 
-1. Kunin ang API key: https://console.anthropic.com/
-2. Sa OmniRoute: Providers → Add Provider → Anthropic
-3. I-paste ang API key → Connect
+1. Kunin API key: <https://console.anthropic.com/>
+2. Sa OmniRoute: Mga Provider → Magdagdag ng Provider → Anthropic
+3. I-paste API key → Connect
 
 ### Google (Gemini)
 
-1. Kunin ang API key: https://aistudio.google.com/apikey
-2. Sa OmniRoute: Providers → Add Provider → Gemini
-3. I-paste ang API key → Connect
+1. Kunin API key: <https://aistudio.google.com/apikey>
+2. Sa OmniRoute: Mga Provider → Magdagdag ng Provider → Gemini
+3. I-paste API key → Connect
 
 ### DeepSeek
 
-1. Kunin ang API key: https://platform.deepseek.com/
-2. Sa OmniRoute: Providers → Add Provider → DeepSeek
-3. I-paste ang API key → Connect
+1. Kunin API key: <https://platform.deepseek.com/>
+2. Sa OmniRoute: Mga Provider → Magdagdag ng Provider → DeepSeek
+3. I-paste API key → Connect
 
-### Qoder: piliin ang paraan ng pagpapadala ng credential
+### Qoder: piliin ang kredensyal na transportasyon
 
-Nangangailangan ang Qoder ng mga credential. Magkaiba ang mga kakayahan ng dalawang paraan ng pagpapadala nito; hindi sapat ang pangalan ng model
-upang matukoy kung ano ang magagawa ng isang partikular na koneksyon.
+Qoder ay nangangailangan ng mga kredensyal. Ang dalawang sasakyan nito ay may magkaibang kakayahan; ang isang pangalan ng modelo lamang ay hindi tumutukoy kung ano ang maaaring gawin ng isang partikular na koneksyon.
 
-| Credential                     | Paraan ng pagpapadala ng OmniRoute                 | Pagtawag ng tool ng caller               | Streaming                                                                    |
-| ------------------------------ | -------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------- |
-| PAT na nagsisimula sa `pt-`    | Lokal na prosesong `qodercli` sa host ng OmniRoute | Hindi sinusuportahan                     | Buffered: inilalabas lamang ang SSE pagkatapos ibalik ng CLI ang buong tugon |
-| Non-PAT access token o API key | OpenAI-compatible HTTP endpoint ng DashScope       | Ipinapasa, depende sa upstream model/key | Upstream na HTTP/SSE path                                                    |
+| kredensyal                     | OmniRoute transportasyon                         | Tool ng tumatawag sa pagtawag              | Streaming                                                                  |
+| ------------------------------ | ------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------- |
+| PAT na nagsisimula sa `pt-`    | Lokal na proseso ng `qodercli` sa OmniRoute host | Hindi suportado                            | Na-buffer: SSE ay ilalabas lamang pagkatapos ibalik ng CLI ang buong tugon |
+| Non-PAT access token o API key | DashScope OpenAI-compatible HTTP endpoint        | Dumaan, napapailalim sa upstream model/key | Upstream HTTP/SSE path                                                     |
 
-Para sa isang PAT, i-install ang Qoder CLI sa parehong host o container kung nasaan ang OmniRoute. Dapat
-matukoy ang executable bilang `qodercli`, o itakda ang `CLI_QODER_BIN` sa executable path nito. Ang isang CLI
-na naka-install lamang sa Docker host ay hindi awtomatikong makikita sa container. Kapag nawawala ang
-mga binary, lilitaw ang isang tahasang error na nagtuturo sa iyo sa pag-install o pagtatakda ng path.
+Para sa isang PAT, i - install ang Qoder CLI sa parehong host o container bilang OmniRoute. Ang executable ay dapat na matuklasan bilang `qodercli`, o itakda ang `CLI_QODER_BIN` sa executable path nito. Ang isang CLI na naka-install lamang sa Docker host ay hindi awtomatikong naroroon sa lalagyan. Ang mga nawawalang binary ay gumagawa ng isang tahasang error na nagdidirekta sa iyo sa pag-install o setting ng path.
 
-May 45 segundong process timeout ang PAT chat path. Pinagsasama nito ang pag-uusap sa isang
-prompt at tinatawag ang CLI sa non-streaming print mode. Ang paghiling ng `stream: true` ay nagpapalit
-sa response envelope patungong SSE; hindi ito nagbibigay ng unti-unting upstream token delivery.
-Gumagamit ang CLI validation/model listing ng hiwalay na 20 segundong timeout. Ang mga ito ang kasalukuyang
-default sa code, at hindi mga setting na mako-configure sa dashboard.
+Ang PAT chat path ay may 45 segundong timeout ng proseso. Pinapa-flat nito ang pag-uusap sa isang prompt at pinapagana ang CLI sa non-streaming na print mode. Ang paghiling ng `stream: true` ay binabago ang sobre ng tugon sa SSE; hindi ito nagbibigay ng incremental upstream na paghahatid ng token. Gumagamit ang listahan ng CLI validation/model ng hiwalay na 20 segundong timeout. Ito ang mga kasalukuyang default na code, hindi na-configure na mga setting ng dashboard.
 
-Gamitin ang mga PAT connection para sa simpleng chat. Hindi isinasama ng mga agent request na may dalang `tools` o legacy na `functions`
-ang mga PAT account sa pagpili ng credential, kabilang ang mga naka-pin na combo target. Maaari pa ring
-piliin ng pinaghalong Qoder pool ang HTTP account nito. Tahasang nabibigo rin ang mga direktang tawag
-sa PAT executor bago ilunsad ang CLI sa halip na tahimik na balewalain ang mga kahulugan ng tool. Ang
-restriksiyong ito ay tungkol sa mga tool na ibinigay ng API caller, hindi sa anumang internal tool na maaaring
-gamitin mismo ng Qoder CLI. Hindi ginagarantiya ng isang HTTP key na sinusuportahan ng bawat model ang mga tool; naaangkop pa rin
-ang mga karaniwang pagsusuri sa kakayahan ng model.
+Gumamit ng mga koneksyon PAT para sa simpleng chat. Ang mga kahilingan ng ahente na nagdadala ng `tools` o legacy `functions` ay hindi kasama ang mga PAT account sa panahon ng pagpili ng kredensyal, kabilang ang mga naka-pin na combo na target. Maaari pa ring piliin ng pinaghalong Qoder pool ang HTTP account nito. Ang mga direktang tawag sa PAT executor ay tahasang nabigo din bago ilunsad ang CLI sa halip na tahimik na i-drop ang mga kahulugan ng tool. Ang paghihigpit na ito ay may kinalaman sa mga tool na ibinibigay ng API caller, hindi anumang internal na tool na maaaring gamitin mismo ng Qoder CLI. Hindi ginagarantiyahan ng HTTP key ang bawat modelo na sumusuporta sa mga tool; nalalapat pa rin ang mga normal na pagsusuri sa kakayahan ng modelo.
 
-Available lamang ang Browser OAuth kapag na-configure ng administrator ang lahat ng limang setting:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, at `QODER_OAUTH_CLIENT_SECRET`. Bilang default, walang laman ang mga ito; ang isang
-hindi naka-configure na installation ay dapat gumamit ng sinusuportahang pag-import ng credential sa halip na ipagpalagay
-na handa na ang browser sign-in flow.
+Available lang ang browser OAuth kapag na-configure ng administrator ang lahat ng limang setting: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, at `QODER_OAUTH_CLIENT_SECRET`. Ang mga ito ay default na walang laman; ang isang hindi na-configure na pag-install ay dapat gumamit ng suportadong pag-import ng kredensyal sa halip na ipagpalagay na handa na ang daloy ng pag-sign in sa browser.
 
-Mga sanggunian sa implementation: [Qoder executor](../../open-sse/executors/qoder.ts),
-[CLI runtime](../../open-sse/services/qoderCli.ts), at
-[OAuth configuration](../../src/lib/oauth/constants/oauth.ts). Magkahiwalay na enhancement ang incremental PAT streaming
-at nako-configure na timeout; hindi ipinapangako ng gawi na ito ang mga iyon.
+Mga sanggunian sa pagpapatupad: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts), at [OAuth configuration](../../src/lib/oauth/constants/oauth.ts). Ang incremental na PAT streaming at isang nako-configure na timeout ay magkahiwalay na mga pagpapahusay; ang pag-uugaling ito ay hindi nangangako sa kanila.
 
 ### Groq
 
-1. Kunin ang API key: https://console.groq.com/
-2. Sa OmniRoute: Providers → Add Provider → Groq
-3. I-paste ang API key → Connect
+1. Kunin API key: <https://console.groq.com/>
+2. Sa OmniRoute: Mga Provider → Magdagdag ng Provider → Groq
+3. I-paste API key → Connect
 
 ---
 

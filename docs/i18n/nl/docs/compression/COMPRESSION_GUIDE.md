@@ -4,28 +4,36 @@
 
 ---
 
-> Bespaar automatisch 15-95% op geschikte context. Zie voor een snel overzicht de [sectie README Compression](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> De besparingen zijn afhankelijk van de engine en de in aanmerking komende inhoud in elk verzoek. Zie het [README compressieoverzicht](../../README.md#save-1595-tokens--automatically).
+
+<a id="enable-and-verify-compression"></a>
+
+## Schakel compressie in en verifieer deze
+
+1. Open** Dashboard → Context →-instellingen** . Snelle compressie en de motor schakelt het schip uit. Schakel snelle compressie in en selecteer vervolgens de gewenste motoren. Selecteer bijvoorbeeld** Uitvoer van responstool** voor ondersteunde toolresultaten op de Responses API, of**RTK** voor luidruchtige opdrachtuitvoer.
+2. Rekening** Effectieve pijplijn** voor wat een gewoon verzoek zal gebruiken. Standaard gebruiken gewone verzoeken het veilige plan totdat de operator zich aanmeldt. Schakel in** Sta verliesgevende compressie toe zonder clientheader** wanneer u geconfigureerde stappen met verlies wilt uitvoeren zonder elke client te wijzigen. U kunt dit beleid instellen voordat u compressie inschakelt. Wanneer stappen met verlies zijn toegestaan, kan Lite eerdere toolresultaten standaard afkappen tot 2.000 tekens. Om de afkapping van Lite uit te schakelen, opent u de Lite-pagina en schakelt u deze uit** Lange gereedschapsresultaten proactief afkappen** .
+3. Stuur een aanvraag met passende inhoud en controleer** Dashboard → Analytics → Compressie** . Een korte melding of een gereedschapsresultaat dat de motor beschermt, bespaart mogelijk niets, zelfs niet als de motor draait.** Effectieve pijplijn** vertelt u welke motoren zijn geselecteerd; Analytics vertelt u wat ze hebben bespaard. Voor een HTTP verzoek identificeert de `X-OmniRoute-Compression` antwoordheader, indien aanwezig, de geselecteerde modus en bron.
+
+**Upgraden vanaf 3.8.56:** Die release vereist een [client-override](#per-request-override) voor stappen met verlies, zelfs als de schakelaars zijn ingeschakeld. In 3.8.57 is de opt-in voor het dashboard standaard uitgeschakeld, dus bestaande installaties met compressie- en lossy-engines die al zijn geselecteerd, blijven het veilige plan gebruiken voor gewone verzoeken na het upgraden totdat een operator zich omdraait** Sta verliesgevende compressie toe zonder clientheader** op. Sites die de compressie uitgeschakeld laten, worden niet beïnvloed.
 
 ## Overzicht
 
-OmniRoute implementeert een modulaire pipeline voor promptcompressie die **proactief** wordt uitgevoerd voordat verzoeken upstreamproviders bereiken. Dit betekent dat je tokenbesparingen transparant plaatsvinden — je hoeft je workflow niet aan te passen.
+OmniRoute past de geselecteerde promptcompressiepijplijn toe** voor** verzoeken stroomopwaarts verzenden.
 
 ```
-Clientverzoek
-  → Selectie van compressiestrategie
-    → Combo-overschrijving? → Gebruik combo-instelling
-    → Drempelwaarde voor automatische activering? → Gebruik automatische modus
-    → Standaardmodus? → Gebruik globale instelling
-    → Uit? → Sla compressie over
-  → Geselecteerde compressiemodus
-    → Uit: Geen compressie
-    → Lite: Veilige opschoning van witruimte/opmaak (~15%)
-    → Standard: Verwijdering van opvulwoorden in telegramstijl (~30%)
-    → Aggressive: Veroudering en samenvatting van geschiedenis (~50%)
-    → Ultra: Heuristisch snoeien + uitdunnen van codeblokken (~75%)
-    → RTK: Opdrachtherkenende filtering van terminal-/tooluitvoer (upstreambereik van 60-90%)
-    → Stacked: Geordende pipeline met meerdere engines, doorgaans eerst RTK en daarna Caveman (geschikt bereik van 78-95%)
-  → Gecomprimeerd verzoek → Provider
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
@@ -34,97 +42,94 @@ Clientverzoek
 
 ### Uit
 
-Geen compressie toegepast. Alle berichten worden ongewijzigd doorgestuurd.
+Er wordt geen compressie toegepast. Alle berichten komen onveranderd door.
 
-### Lite-modus (~15% besparing, <1 ms latentie)
+### Lite-modus (~ 15% besparing, < 1 ms latentie)
 
-De veiligste modus — opschoning van de opmaak. Het afkappen van toolresultaten is verliesgevend. Daarom gebruikt het standaardpad (zonder `allow-lossy`, `engine:lite` of expliciete opt-in voor een benoemde combinatie) lite met
-`compressToolResults: false`: eerdere toolresultaten bereiken de provider ongewijzigd.
+Lite voert de opmaak op en kan eerdere toolresultaten afkappen wanneer `compressToolResults` is ingeschakeld. Het veilige plan draait Lite met `compressToolResults: false` en behoudt letterlijk de unieke tooluitvoer.
 
-| Techniek                 | Beschrijving                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Opeenvolgende lege regels en afsluitende spaties samenvoegen                          |
-| `dedupSystemPrompt`      | Dubbele systeemberichten verwijderen                                                  |
-| `compressToolResults`    | Eerdere toolresultaten afkappen tot de lite-limiet (verliesgevend: alleen met opt-in) |
-| `removeRedundantContent` | Herhaalde instructies verwijderen                                                     |
-| `replaceImageUrls`       | Base64-afbeeldingsgegevens-URI's inkorten                                             |
+| Techniek                 | Beschrijving                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Voeg opeenvolgende lege regels en volgspaties samen                                          |
+| `dedupSystemPrompt`      | Verwijder dubbele systeemberichten                                                           |
+| `compressToolResults`    | Kap eerdere toolresultaten af tot de Lite-limiet wanneer stappen met verlies zijn toegestaan |
+| `removeRedundantContent` | Strip herhaalde instructies                                                                  |
+| `replaceImageUrls`       | Verkort base64-beeldgegevens URIs                                                            |
 
-**Geschikt voor:** Altijd ingeschakeld gebruik, veiligheidskritieke workflows.
+**Beste voor:** Altijd actief gebruik, veiligheidskritische workflows.
 
-### Standaardmodus (~30% besparing)
+### Standaardmodus (~ 30% besparing)
 
-Geïnspireerd door [Caveman](https://github.com/JuliusBrussee/caveman) — verwijdert opvulwoorden en omslachtige formuleringen met behoud van de betekenis:
+Geïnspireerd door [Caveman](https://github.com/JuliusBrussee/caveman) verwijdert — vulwoorden en uitgebreide frasering met behoud van de betekenis:
 
-- Verwijdert opvulwoorden ("please", "I think", "basically", "actually")
-- Beknopt omslachtige formuleringen ("in order to" → "to", "as a result of" → "because")
-- Verwijdert beleefde afzwakkingen ("Would you mind...", "If you could possibly...")
-- Meer dan 30 regexregels, afgestemd op codeprompts
+- Verwijdert vulwoorden ("alsjeblieft", "eigenlijk", "eigenlijk")
+- Verkort uitgebreide zinnen ("om" → "te", "als gevolg van" → "omdat")
+- Verwijdert beleefde kaders ("Ik vroeg me af of je kon...", "Zou het mogelijk zijn om...")
+- Houdt twijfelachtige woorden ("waarschijnlijk", "ik denk dat") vast, omdat door ze te verwijderen een gok als een feit wordt vermeld
+- 30 + regex-regels afgestemd op coderingsprompts
 
-**Geschikt voor:** Dagelijkse codeworkflows, kostenbewuste teams.
+**Beste voor:** Dagelijkse codeerworkflows, kostenbewuste teams.
 
-### Agressieve modus (~50% besparing)
+### Agressieve modus (~ 50% besparing)
 
-Slim beheer van de geschiedenis voor lange sessies:
+Slim geschiedenisbeheer voor lange sessies:
 
-- **Berichten verouderen** — oudere berichten worden stapsgewijs verder gecomprimeerd
-- **Compressie van toolresultaten** — lange uitvoer wordt afgekapt of weggelaten (eerste/laatste regels,
-  filtering op overeenkomende regels, compactere JSON-sleutels)
-- **Bewakers voor structurele integriteit** — zorgt dat `tool_use` + `tool_result`-paren consistent blijven
-- **Bewustzijn van het contextvenster** — houdt rekening met tokenlimieten per model
+- **Bericht veroudering** — oudere berichten worden geleidelijk gecomprimeerd
+- **Compressie van gereedschapsresultaten** — lange gereedschapsuitgangen afgekapt of weggelaten (first/last lijnen, match-line filtering, JSON sleutelverdichting)
+- **Structurele integriteitsbewakers** — zorgt ervoor dat `tool_use` + `tool_result` paren consistent blijven
+- **Contextvensterbewustzijn** — respecteert tokenlimieten per model
 
-**Geschikt voor:** Uitgebreide debug-sessies, grote codebases.
+**Beste voor:** Uitgebreide foutopsporingssessies, grote codebases.
 
-### Ultramodus (~75% besparing)
+### Ultra-modus (~ 75% besparing)
 
-Maximale compressie voor scenario's waarin tokens kritiek zijn:
+Maximale compressie voor token-kritieke scenario's:
 
-- **Heuristisch snoeien** — op scores gebaseerd snoeien van tokens in proza
-- **Structuurbehoud** — fenced codeblokken, inline code, URL's en identifiers worden
-  tijdelijk gemarkeerd en letterlijk opnieuw ingevoegd; ze worden nooit gesnoeid
-- **Optionele SLM-laag** — een klein lokaal model kan het snoeien verfijnen wanneer dit is geconfigureerd
-- Onafhankelijk van de agressieve modus: voert geen berichtenveroudering, compressie van toolresultaten
-  of de fallback-samenvatter uit (alleen een fout in de SLM-laag kan een fallback-passage via agressief routeren)
+- **Heuristisch snoeien** — score-gebaseerde token-snoei van proza
+- **Structuurbehoud** — omheinde codeblokken, inline code, URLs en identifiers zijn letterlijk tombstoned en opnieuw gestikt, nooit gesnoeid
+- **Optioneel SLM niveau** — een klein lokaal model kan het snoeien verfijnen indien geconfigureerd
+- Onafhankelijk van de agressieve modus: er wordt geen berichtveroudering, compressie van toolresultaten of de fallback-samenvatting uitgevoerd (alleen een storing op de SLM-laag kan een fallback-pass via agressief leiden)
 
-**Geschikt voor:** Wanneer je herhaaldelijk tegen contextlimieten aanloopt.
+**Beste voor:** Wanneer u herhaaldelijk contextlimieten bereikt.
 
-### RTK-modus (60-90% upstreambereik)
+### RTK modus (60-90% stroomopwaarts bereik)
 
-De RTK-modus is geoptimaliseerd voor uitgebreide tooluitvoer in sessies met code-agents:
+RTK modus is geoptimaliseerd voor uitgebreide tooluitvoer die verschijnt in codeeragentsessies:
 
-- Detecteert opdracht-/uitvoerklassen zoals `git status`, `git diff`, `git log`, testrunners,
-  TypeScript/Vite/Webpack-builds, ESLint/Biome/Prettier, npm-audits/-installaties, Docker-logs, infrastructuuruitvoer en generieke shell-uitvoer
-- Past JSON-filterpakketten toe uit `open-sse/services/compression/engines/rtk/filters/`
-- Importeert RTK TOML-schema-v1-filters uit project- of globale `filters.toml`-bestanden, met inline-testvalidatie en vertrouwenscontrole voor projectbestanden
-- Levert 56 ingebouwde filters met inline-verificatievoorbeelden
-- Verwijdert ANSI-besturingsreeksen, voortgangsbalken, herhaalde regels en niet-actiegerichte ruis
-- Behoudt fouten, errorberichten, waarschuwingen, gewijzigde bestanden, samenvattingen en het einde van lange uitvoer
-- Ondersteunt projectfilters met vertrouwenscontrole, globale filters en optioneel herstel van geredigeerde onbewerkte uitvoer
+- Detecteert command/output klassen zoals `git status`, `git diff`, `git log`, testrunners, TypeScript/Vite/Webpack builds, ESLint/Biome/Prettier, npm audit/installs, Docker logs, infra-uitvoer en generieke shell-uitvoer
+- Past JSON-filterpakketten van `open-sse/services/compression/engines/rtk/filters/` toe
+- Importeert RTK TOML schema v1-filters uit project- of globale `filters.toml` bestanden, met inline-testvalidatie en trust-gating voor projectbestanden
+- Wordt geleverd met 56 ingebouwde filters met inline verificatiemonsters
+- Verwijdert ANSI-besturingsreeksen, voortgangsbalken, herhaalde regels en niet-bruikbare ruis
+- Behoudt fouten, fouten, waarschuwingen, gewijzigde bestanden, samenvattingen en de staart van lange uitvoer
+- Ondersteunt trust-gated projectfilters, globale filters en optioneel geredigeerd herstel van onbewerkte uitvoer
 
-**Geschikt voor:** Agent-sessies met shell-, build-, test-, git-, grep- en bestanduitvoertranscripten.
+**Beste voor:** Agentsessies met transcripties van shell, build, test, git, grep en bestandsuitvoer.
 
-### Gestapelde modus (78-95% van het in aanmerking komende bereik)
+### Gestapelde modus (78-95% geschikt bereik)
 
-De gestapelde modus voert meerdere compressie-engines uit in een deterministische volgorde. De standaardpipeline is:
+In de gestapelde modus worden meerdere motoren achter elkaar uitgevoerd. De ingebouwde** Standaard besparingen** profiel begint met `session-dedup → lite`. Een voorbeeldstapel voor luidruchtige tooluitvoer en uitgebreid proza is:
 
 ```txt
 RTK -> Caveman
 ```
 
-Die volgorde houdt terminal-/tooluitvoer eerst compact en past vervolgens semantische condensatie van Caveman toe op
-de resterende prompt in natuurlijke taal. Gestapelde pipelines kunnen globaal of via compressiecombinaties worden geconfigureerd die aan routeringscombinaties zijn toegewezen.
+Die volgorde houdt terminal/tool uitvoer eerst compact en past vervolgens semantische condensatie van Caveman toe op de resterende prompt in natuurlijke taal. Gestapelde pijplijnen kunnen globaal worden geconfigureerd of via compressiecombo's die zijn toegewezen aan routeringscombo's.
 
-**Geschikt voor:** Gemengde context met grote tool.logboeken plus menselijke instructies of samenvattingen van de assistent.
+**Beste voor:** Gemengde context met grote toollogboeken plus menselijke instructies of assistent-samenvattingen.
+
+---
 
 ## Stroomopwaartse spaarwiskunde
 
-OmniRoute documenteert compressiebesparingen uit twee bronnen: upstream projectbenchmarks en OmniRoute's eigen motorsamenstelling.
+OmniRoute documenteert compressiebesparingen uit twee bronnen: benchmarks van upstream-projecten en OmniRoute's eigen motorsamenstelling.
 
-| Bron       | Stroomopwaarts README nummer dat hier wordt gebruikt                                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Holbewoner | `~75%` minder uitvoertokens, `65%` benchmark gemiddelde uitvoerbesparingen, `22-87%` bereik en `~46%` -invoercompressietool |
-| RTK        | `60-90%` besparingen op commando-uitvoer; voorbeeldsessie `~118,000 -> ~23,900` tokens, of `79.7%` opgeslagen (`~80%`)      |
+| Bron       | Stroomopwaarts README nummer dat hier wordt gebruikt                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Holbewoner | `~75%` minder uitvoertokens, `65%` benchmark gemiddelde uitvoerbesparingen, `22-87%` bereik en `~46%`-invoercompressietool |
+| RTK        | `60-90%` besparingen op commando-uitvoer; voorbeeldsessie `~118,000 -> ~23,900` tokens, of `79.7%` opgeslagen (`~80%`)     |
 
-Voor overlappende tool/context payloads stapelt de standaard OmniRoute combo de motoren:
+Voor overlappende tool/context payloads stapelt het voorbeeld van RTK en Caveman de motoren:
 
 ```txt
 RTK -> Caveman
@@ -138,13 +143,13 @@ average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-Dat `78-95%` nummer is van toepassing wanneer zowel RTK als Caveman dezelfde input/context payload kunnen verminderen. De uitvoermodus voor de reactie van Caveman is afzonderlijk: indien ingeschakeld, gebruik Caveman's eigen outputbesparingen (`65%` gemiddelde, `~75%` -kop, `22-87%` -bereik). De totale factuurbesparing is afhankelijk van uw prompt/output mix.
+Dat `78-95%` nummer is van toepassing wanneer zowel RTK als Caveman dezelfde input/context payload kunnen verminderen. De uitvoermodus voor de reactie van Caveman is afzonderlijk: indien ingeschakeld, gebruik Caveman's eigen outputbesparingen (`65%` gemiddelde, `~75%`-kop, `22-87%`-bereik). De totale factuurbesparing is afhankelijk van uw prompt/output mix.
 
 ### Wat ‘in aanmerking komen’ eigenlijk betekent
 
-Het bereik van 15-95% is reëel, maar geldt alleen voor** overbodig of uitgebreid** inhoud — herhaalde foutregels, een buildlogboek dat dezelfde waarschuwing spamt, een te grote `grep`/file-read dump. Dat doet het** niet** betekent dat elk verzoek zoveel bespaart.
+Het bereik van 15-95% is reëel, maar geldt alleen voor** overbodig of uitgebreid** inhoud — herhaalde foutregels, een buildlogboek dat dezelfde waarschuwing spamt, een te grote `grep` /file-read dump. Dat doet het** niet** betekent dat elk verzoek zoveel bespaart.
 
-Empirisch geverifieerd (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): een `stacked` (RTK + Caveman) loopt tegen een `tool_result` -blok met antropische vorm met 300 geproduceerde identieke foutlijnen** 95,93% tokenbesparingen / 96,26% karakterbesparingen** — vierkant in het geadverteerde bereik. Maar dezelfde pijplijn die tegen normale, niet-redundante tooluitvoer (een schone `grep` matchlijst, een kort gelezen bestand, gewone gesprekstekst) correct produceert** bijna nul besparingen** , omdat er niets repetitiefs hoeft te worden verwijderd en `validateCompression()` (`validation.ts`) weigert een herschrijving te verzenden die codeblokken, URLs, koppen, versies of ALL-CAPS constante ID's zou verwijderen of wijzigen.
+Empirisch geverifieerd (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): een `stacked` (RTK + Caveman) loopt tegen een `tool_result`-blok met antropische vorm met 300 geproduceerde identieke foutlijnen** 95,93% tokenbesparingen / 96,26% karakterbesparingen** — vierkant in het geadverteerde bereik. Maar dezelfde pijplijn die tegen normale, niet-redundante tooluitvoer (een schone `grep` matchlijst, een kort gelezen bestand, gewone gesprekstekst) correct produceert** bijna nul besparingen** , omdat er niets repetitiefs hoeft te worden verwijderd en `validateCompression()` (`validation.ts`) weigert een herschrijving te verzenden die codeblokken, URLs, koppen, versies of ALL-CAPS constante ID's zou verwijderen of wijzigen.
 
 Dit is te verwachten, veilig gedrag, geen bug: een codeersessie die voornamelijk bestanden reads/greps, zal een bescheiden totale besparing opleveren, zelfs als de compressie volledig is ingeschakeld, terwijl een sessie die een falende lus of een spraakmakende linter tegenkomt, het volledige bereik van 78-95% op dat verkeer zal zien. Gebruik niet het lage totale besparingspercentage van een enkele sessie, omdat bewijscompressie verkeerd is geconfigureerd — Controleer eerst of de onderliggende tooluitvoer daadwerkelijk overbodig was.
 
@@ -168,17 +173,16 @@ Met Stacked:       10K-2.5K tokens verzonden     (geschikt RTK+Caveman-bereik va
 
 ### Dashboard
 
-Navigeer naar `Dashboard → Context & Cache`:
+Open** Context** in het dashboard:
 
-- **Caveman** — modusselectie, taalpakketten, voorbeeldweergave en algemene standaardinstellingen
-- **RTK** — voorbeeldweergave van opdrachtfilters, RTK-veiligheidsinstellingen en filtercatalogus
-- **Compressiecombinaties** — benoemde engine-pipelines die aan routeringscombinaties zijn toegewezen
-- **Drempelwaarde voor automatische activering** — compressie automatisch inschakelen wanneer het aantal tokens de drempelwaarde overschrijdt
+- **Holbewoner** —-modusselectie, taalpakketten, preview en algemene standaardinstellingen
+- **RTK** — command-filter preview, RTK-veiligheidsinstellingen en filtercatalogus
+- **Compressie combo's** — benoemde motorpijplijnen toegewezen aan routeringscombinaties
+- **Instellingen** — hoofdschakelaar, motorselectie, opt-in voor compressie met verlies en automatische triggerdrempel
 
-### Override per combinatie
+### Overschrijven per combinatie
 
-Wijs in `Dashboard → Context & Cache → Compression Combos` een compressiecombinatie toe aan een
-routeringscombinatie:
+In** Dashboard → Context → Compressiecombinaties** , wijs een compressiecombo toe aan een routeringscombo:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -189,72 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Hiermee kun je gestapelde compressie gebruiken voor gratis/coding-providers, terwijl je de lite-modus
-op betaalde abonnementen behoudt.
+Hierdoor kunt u gestapelde compressie gebruiken op free/coding providers terwijl u de Lite-modus behoudt op betaalde abonnementen.
 
-Deze toewijzing van een "Per-Combo Override" is een andere instelling dan de **compressiemodusoverride
-voor routeringscombinaties** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — het schema
-van het veld accepteert ook `rtk`, `stacked` en `omniglyph`) — die override selecteert geen benoemde
-compressiecombinatie-pipeline; deze stelt alleen het veld `compressionMode` in dat door
-`resolveCompressionPlan` wordt geraadpleegd. De instelling kan worden ingesteld op de combinatiekaart
-(`Dashboard → Combos`) of, sinds #6760, per routeringscombinatie in de lijst "Assign to routing" op
-`Dashboard → Context & Cache → Compression Combos`, direct naast het hierboven beschreven selectievakje
-voor pipeline-toewijzing. Beide locaties slaan de instelling op via hetzelfde
-`PUT /api/combos/{id}`-endpoint.
+Deze toewijzing "Per-Combo Override" is een ander besturingselement dan de** routing-combo-compressiemodus** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Reacties — het veldschema accepteert ook `rtk`, `stacked` en `omniglyph`) — die override kiest geen benoemde compressie-combo-pijplijn; het stelt alleen het `compressionMode` veld in dat door `resolveCompressionPlan` wordt geraadpleegd. Het kan worden ingesteld op de combokaart (`Dashboard → Combos`) of, sinds #6760, per routeringscombo in de lijst "Toewijzen aan routering" op `Dashboard → Context & Cache → Compression Combos`, direct naast het hierboven gedocumenteerde selectievakje voor pijplijntoewijzing. Beide oppervlakken blijven bestaan via hetzelfde `PUT /api/combos/{id}` eindpunt.
 
-### Override per aanvraag
+### Overschrijving per verzoek
 
-Stuur de aanvraagheader `x-omniroute-compression` mee om het compressieplan voor één aanvraag te
-overschrijven. Deze heeft de hoogste prioriteit — de header overschrijft de override voor de
-routeringscombinatie, het actieve profiel, automatische activering en de standaardinstelling van het
-paneel. Onbekende waarden worden genegeerd (de aanvraag wordt nooit afgewezen) en de algemene
-hoofdschakelaar blijft voor alles bepalend: wanneer compressie globaal is uitgeschakeld, kan de header
-deze niet inschakelen. Waarden:
+Laat `x-omniroute-compression` weg om het geconfigureerde plan te gebruiken, waarbij stappen met verlies worden overgeslagen, tenzij de operator zich heeft aangemeld. Verzend de header om het plan voor een HTTP-verzoek te overschrijven, of op de Codex Responses WebSocket-handshake om de overschrijving in te stellen voor elke inschakeling van die verbinding. De globale en per-toets uit-schakelaars zijn nog steeds van toepassing; een header kan de compressie niet weer inschakelen. Een sleutel met een expliciete enginelijst beperkt de engine die de aanvraag kan gebruiken.
 
-| Waarde        | Effect                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `off`         | Geen compressie voor deze aanvraag.                                                                                |
-| `default`     | Het uit het paneel afgeleide standaardprofiel (negeert het actieve profiel). Lossy-engines blijven uitgeschakeld.  |
-| `safe`        | Hetzelfde als wanneer de header wordt weggelaten.                                                                  |
-| `allow-lossy` | Behoud het operatorplan voor deze aanvraag, inclusief samenvattingen, relevantiefilters en stijltransformaties.    |
-| `engine:<id>` | Eén engine wanneer deze is ingeschakeld, bijvoorbeeld `engine:rtk`. Dit is de opt-in per aanvraag voor die engine. |
-| `<combo>`     | Een benoemde combinatie, eerst op naam (hoofdletterongevoelig) en daarna op id gevonden.                           |
+| Waarde        | Effect                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `off`         | Geen compressie voor dit verzoek.                                                                               |
+| `default`     | Het van het paneel afgeleide standaardprofiel (negeert het actieve profiel). Verliezende motoren blijven uit.   |
+| `safe`        | Gebruik het geconfigureerde plan zonder verliesgevende stappen.                                                 |
+| `allow-lossy` | Bewaar het operatorplan van dit verzoek, inclusief samenvattingen, relevantiefilters en stijlherschrijvingen.   |
+| `engine:<id>` | Een enkele engine indien ingeschakeld, bijvoorbeeld `engine:rtk`. Dit is de opt-in per verzoek voor die engine. |
+| `<combo>`     | Een benoemde combo, eerst gematcht op naam (niet hoofdlettergevoelig) en vervolgens op id.                      |
 
-Zonder `allow-lossy`, `engine:<id>` of een benoemde combinatie worden lossy-engines niet toegepast.
-Wanneer een lossy Default, automatische activering of routeringsoverride wordt gedegradeerd, behoudt
-OmniRoute de herkende lossless stappen uit de geconfigureerde gestapelde pipeline, in de
-geconfigureerde volgorde. Er wordt alleen teruggevallen op `session-dedup → lite` wanneer geen enkele
-geconfigureerde lossless stap behouden blijft.
+`x-omniroute-compression: engine:codex-responses` selecteert bijvoorbeeld het ingeschakelde** Uitvoer van responstool** motor. `x-omniroute-compression: allow-lossy` behoudt het geconfigureerde plan. Namen in de kale modus, zoals `standard` zijn geen selectors tenzij een opgeslagen compressieprofiel die naam heeft. Niet-herkende waarden worden genegeerd, zodat de aanvraag het geconfigureerde beleid volgt.
 
-De voorbeeldweergave **Effective pipeline** van het instellingenpaneel toont het normale plan in
-rusttoestand. Wanneer automatische activering kan worden uitgevoerd, toont dezelfde voorbeeldweergave
-ook de voorwaardelijke effectieve pipeline, zodat de oplossing in het paneel en zonder header in de
-runtime op elkaar afgestemd blijven.
+Wanneer een verliesgevende standaard, automatische trigger of routeringsoverschrijving wordt gedowngraded, houdt OmniRoute de herkende verliesvrije stappen uit de geconfigureerde gestapelde pijplijn op orde. Het valt alleen terug op `session-dedup → lite` als er geen geconfigureerde verliesloze stap overleeft.
 
-Het toegepaste plan wordt teruggegeven in de antwoordheader
-`X-OmniRoute-Compression: <mode>; source=<source>`, waarbij `<source>` een van
-`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` of `off` is.
+Het paneel Instellingen** Effectieve pijplijn** preview toont het plan voor gewone verzoeken en, indien geconfigureerd, een afzonderlijk plan voor verzoeken die voldoen aan de drempel voor automatisch activeren.
+
+Het toegepaste plan wordt teruggekaatst in de `X-OmniRoute-Compression: <mode>; source=<source>`-antwoordheader, waarbij `<source>` een van de `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` of `off` is.
 
 ### API
 
 ```bash
-# Compressie-instellingen ophalen
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Compressie-instellingen bijwerken
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# Een specifieke RTK/stacked-payload bekijken
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# RTK-filterpakketten weergeven
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# RTK rechtstreeks testen met optionele opdrachtmetadata
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -331,7 +314,7 @@ De `cachingAware.ts` module lost dit op door** cachingcontext detecteren** En** 
 
 #### Hoe het werkt
 
-1. **Cachingcontext detecteren** — Scant de hoofdtekst van het verzoek op `cache_control` -markeringen
+1. **Cachingcontext detecteren** — Scant de hoofdtekst van het verzoek op `cache_control`-markeringen
 2. **Identificeer cachingproviders** — Controleert of de doelprovider caching ondersteunt
 3. **Strategie aanpassen** — Downgradet `aggressive`/`ultra` naar `standard` voor cachingproviders
 4. **Systeemprompt overslaan** — Systeemprompts worden meestal in de cache opgeslagen, dus comprimeer ze niet
@@ -363,11 +346,11 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Cachebewuste compressie is dat wel** altijd aan** — geen configuratie nodig. Het treedt in werking wanneer compressie is ingeschakeld en de doelprovider prompt caching ondersteunt (Anthropic, OpenAI, enz.); expliciete `cache_control` markeringen zijn niet vereist — alleen een cachingprovider activeert de downgrade, en markers alleen doen dat nooit (markeringsdetectie voedt cachetelemetrie, niet de strategiebeslissing).
 
-OpenRouter geldt alleen als cachingprovider voor `anthropic/*` modellen: Claude -codeverzoeken behouden hun `cache_control` breekpunten (maximaal 4) en de bewaker beschermt het voorvoegsel, terwijl elke andere OpenRouter familie (`openai/`, `google/`, `qwen/`, ...) gestript en onbewaakt blijft.
+OpenRouter geldt alleen als cachingprovider voor `anthropic/*` modellen: verzoeken behouden de `cache_control` breekpunten die de client heeft verzonden (maximaal 4) en de bewaker beschermt het voorvoegsel, terwijl elke andere OpenRouter familie (`openai/`, `google/`, `qwen/`, ...) gestript en onbewaakt blijft.
 
 #### Stabiliteit van het voorvoegsel (rollende breekpunten)
 
-Een provider matcht een in de cache opgeslagen voorvoegsel op inhoud, niet op basis van waar het breekpunt — zit, maar het breekpunt bepaalt welk voorvoegsel in de cache wordt opgeslagen** helemaal niet** . Wanneer een client zijn breekpunt elke beurt verplaatst (Claude Code markeert het voorlaatste bericht), produceert een transformatie die zich anders gedraagt op een gemarkeerd blok een lichaam waarvan de eerste berichten veranderen naarmate de markering verdergaat. De provider matcht dan alleen tot aan het laatste breekpunt dat nog steeds overeenkomt met — meestal de systeemprompt —, en factureert alles daarna opnieuw.
+Een provider matcht een in de cache opgeslagen voorvoegsel op inhoud, niet op basis van waar het breekpunt — zit, maar het breekpunt bepaalt welk voorvoegsel in de cache wordt opgeslagen** helemaal niet** . Wanneer een cliënt zijn breekpunt elke beurt verplaatst (Claude Code markeert het voorlaatste bericht), produceert een transformatie die zich anders gedraagt op een gemarkeerd blok een lichaam waarvan de eerste berichten veranderen naarmate de markering verdergaat. De provider matcht dan alleen tot aan het laatste breekpunt dat nog steeds overeenkomt met — meestal de systeemprompt —, en factureert alles daarna opnieuw.
 
 Compressie moet daarom a blijven** pure functie van de inhoud** : `cache_control` is metadata die onaangeroerd wordt doorgevoerd, nooit een reden om een blok over te slaan. Deze regel is bindend voor de per-bericht-engines; `session-dedup` (inhoud is deze sessie al verzonden), `read-lifecycle` (pas nadat een latere read/write hetzelfde pad raakt) en progressieve veroudering (draaiafstand) zijn geen functies van het bericht alleen, daarom staan deze id's buiten de deterministische memo-witte lijst (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` comprimeert een gemarkeerde `tool_result` precies zoals een ongemarkeerde om deze reden (regressie: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), en de live zone (`liveZone.ts`) dwingt dezelfde regel één niveau hoger af door een bevroren, byte-stabiel voorvoegsel opnieuw te gebruiken en alleen de markeringen van het huidige verzoek te overlappen.
 
@@ -412,7 +395,7 @@ Progressief ouder worden wel** altijd aan** voor `aggressive` modus — is dit s
 
 ### Holbewoner-uitvoermodus
 
-Caveman-uitvoermodus voegt toe** systeempromptinstructies** die het model zelf om beknopte uitvoer vragen — het `lite` -niveau vraagt om beknopte antwoorden die volledige zinnen bevatten, `full` vraagt het om "kort te reageren als een slimme holbewoner", en `ultra` vraagt om telegrafische uitvoer; instructies vragen alleen maar, ze kunnen het niet garanderen. Verzoeken ontvangen ze via `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` lost eerst de selectie op met de back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), die, terwijl `outputStyles` leeg is, een ingeschakelde `cavemanOutputMode` toewijst aan de `terse-prose` uitvoerstijl op `cavemanOutputMode.intensity` (zie Back-compat hieronder); een niet-lege `outputStyles` selectie wordt gebruikt zoals hij is, en `cavemanOutputMode.enabled` en `intensity` hebben dan geen effect, terwijl de `autoClarity` schakelaar nog steeds van toepassing is. `outputMode.ts` bevat de instructieteksten (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), de content bypass en de plaatsingshulp die injection gebruikt; zijn eigen `applyCavemanOutputMode()` injector heeft geen productie-caller.
+Caveman-uitvoermodus voegt toe** systeempromptinstructies** die het model zelf om beknopte uitvoer vragen — het `lite`-niveau vraagt om beknopte antwoorden die volledige zinnen bevatten, `full` vraagt het om "kort te reageren als een slimme holbewoner", en `ultra` vraagt om telegrafische uitvoer; instructies vragen alleen maar, ze kunnen het niet garanderen. Verzoeken ontvangen ze via `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` lost eerst de selectie op met de back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), die, terwijl `outputStyles` leeg is, een ingeschakelde `cavemanOutputMode` toewijst aan de `terse-prose` uitvoerstijl op `cavemanOutputMode.intensity` (zie Back-compat hieronder); een niet-lege `outputStyles` selectie wordt gebruikt zoals hij is, en `cavemanOutputMode.enabled` en `intensity` hebben dan geen effect, terwijl de `autoClarity` schakelaar nog steeds van toepassing is. `outputMode.ts` bevat de instructieteksten (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), de content bypass en de plaatsingshulp die injection gebruikt; zijn eigen `applyCavemanOutputMode()` injector heeft geen productie-caller.
 
 #### Hoe het werkt
 
@@ -444,7 +427,7 @@ Een compressiecombo** Uitvoermodus** toggle (`outputMode`, level in `outputModeI
 
 ### Uitvoerstijlen (catalogus)
 
-De bovenstaande Caveman-uitvoermodus is de** verouderd pad met één stijl** . Fase 4 generaliseerde het in een catalogus van samenstelbare uitvoerstijlen: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Elke stijl is een systeemprompt-instructie die het model zelf om goedkopere uitvoer vraagt; stijlen kunnen samen worden ingeschakeld en worden in catalogusvolgorde geïnjecteerd.
+Caveman-uitvoermodus hierboven is de** verouderd pad met één stijl** . Fase 4 generaliseerde het in een catalogus van samenstelbare uitvoerstijlen: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Elke stijl is een systeemprompt-instructie die het model zelf om goedkopere uitvoer vraagt; stijlen kunnen samen worden ingeschakeld en worden in catalogusvolgorde geïnjecteerd.
 
 | Stijl                                    | `id`            | Wat het doet                                                                                                                                                                                                                                               | Instructie talen                              |
 | ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -453,25 +436,25 @@ De bovenstaande Caveman-uitvoermodus is de** verouderd pad met één stijl** . F
 | Paardenstaart (luie senior ontwikkelaar) | `ponytail`      | "De beste code is de code die nooit is geschreven": hergebruik > herschrijven, hoofdoorzaak > symptoom, kortste werkende diff.                                                                                                                             | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Ik heb ADHD (eerst actie)                | `i-have-adhd`   | Eerst actie (command/path/snippet vóór proza), genummerde begrensde stappen, ONE concrete volgende stap, geen preamble/recap/closers. Overgenomen van [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Antislip UI filter                       | `antislop-ui`   | Elke visuele techniek moet een doeltest doorstaan (hiërarchie, identiteit, leesbaarheid); geen standaard gradients/glass/glow, afgedekt palet, geen sjabloonlay-outs. Beide antislop-stijlen voegen een no-dead-controls / no-fabricated-claims-grens toe. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Antislop-kopie en menselijk filter       | `antislop-copy` | Specifieke kopie (geen em-streepje, generieke CTAs, buzzwords, chatbot-sluiters, verzonnen feiten) plus mensenregels: WCAG AA contrast, zichtbare focus, toetsenbordbereik, empty/loading/error -statussen, mobiele reflow.                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop-kopie en menselijk filter       | `antislop-copy` | Specifieke kopie (geen em-streepje, generieke CTAs, buzzwords, chatbot-sluiters, verzonnen feiten) plus mensenregels: WCAG AA contrast, zichtbare focus, toetsenbordbereik, empty/loading/error-statussen, mobiele reflow.                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Kort CJK (文言)                          | `terse-cjk`     | `full`/`ultra` antwoord in Klassiek Chinees (文言); `lite` vraagt alleen om korte antwoorden, zonder functiewoorden, beleefdheden of verfraaiing.                                                                                                          | zh (locale-gated, zie hieronder)              |
 
 Elke stijl heeft drie intensiteitsniveaus — `lite`, `full`, `ultra` — en elk niveau eindigt met de gedeelde grenzenclausule (`SHARED_BOUNDARIES` in `outputMode.ts`), die codeblokken, bestandspaden, opdrachten, fouten en URLs exact houdt. De teksten `terse-prose` en `terse-cjk` niveau voegen identificatiegegevens toe aan die lijst.
 
-`terse-cjk` is op twee plaatsen locale-gated naar `zh`. Op de pagina Compressie-instellingen wordt de rij alleen weergegeven als de UI -taal van het dashboard Chinees is (`zh-CN` of `zh-TW`), en `applyOutputStyles()` injecteert deze alleen als de opgeloste taal van het verzoek (zie Taalselectie hieronder) `zh` is. Het verbergen van de rij wist een opgeslagen `terse-cjk` selectie niet: de instellingen API accepteert elke stijl-ID, en het opslaan van andere stijlen op de pagina behoudt deze. Op verzoekstijd is de `applyOutputStyles()` taalcontrole de enige locale-poort.
+`terse-cjk` is op twee plaatsen locale-gated naar `zh`. Op de pagina Compressie-instellingen wordt de rij alleen weergegeven als de UI-taal van het dashboard Chinees is (`zh-CN` of `zh-TW`), en `applyOutputStyles()` injecteert deze alleen als de opgeloste taal van het verzoek (zie Taalselectie hieronder) `zh` is. Het verbergen van de rij wist een opgeslagen `terse-cjk` selectie niet: de instellingen API accepteert elke stijl-ID, en het opslaan van andere stijlen op de pagina behoudt deze. Op verzoekstijd is de `applyOutputStyles()` taalcontrole de enige locale-poort.
 
 #### Hoe injectie werkt
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) lost de selectie op aan de hand van de catalogus (onbekende id's en niet-overeenkomende stijlen met locale worden verwijderd, nooit een fout; een selectie die naar geen stijl wordt omgezet, laat de hoofdtekst ongewijzigd, overgeslagen als `no_styles`), voegt de geselecteerde instructies samen in catalogusvolgorde, voegt de grensclausule toe** eenmaal** (plus de veiligheidsclausule, `SAFETY_BOUNDARIES` of de vertaling ervan, wanneer `less-code` of `ponytail` is geselecteerd), en start het blok met een enkele idempotentiemarkering (`[OmniRoute Output Styles]`), dus opnieuw toepassen is een no-op. Wanneer de opgeloste taal (zie Taalselectie hieronder) een vertaling heeft, wordt de gelokaliseerde instructie geïnjecteerd in plaats van het Engels.
 
-De idempotentiecontrole wordt uitgevoerd voordat de inhoud wordt omzeild. Als de `[OmniRoute Output Styles]` markering al verschijnt in het `system` -veld op het hoogste niveau, een systeembericht met tekenreeksinhoud, of het veld Reacties `instructions` voor het overeenkomstige verzoekformaat, blijft de hoofdtekst ongewijzigd als `already_applied`. De** Automatische helderheidsbypass** toggle (`cavemanOutputMode.autoClarity`, standaard aan) controleert menselijke gebruikerstekst op veiligheid, onomkeerbare actie, verduidelijking of volgordegevoelige trefwoorden. Het slaat assistent-antwoorden en tooluitvoer over en gebruikt `<system-reminder>` segmenten in gebruikerstekst. De originele herinneringstekst bereikt nog steeds het model. Standaard beslist de nieuwste menselijke tekst bij elke beurt. Als `cavemanOutputMode.cacheStableDecision` is ingeschakeld (standaard uitgeschakeld; stel dit in via `PUT /api/settings/compression`), laat een verzoek waarvan het doel promptcaching ondersteunt of dat een cachemarkering draagt, de eerste menselijke prompt de keuze voor het gesprek bepalen. Latere tekstprompts behouden dan hetzelfde systeemvoorvoegsel en de bestaande veiligheidsgrenzen van de stijl. Als u Auto-Clarity uitschakelt, wordt de trefwoordcontrole overgeslagen. Verzoeken die de media verspreiden, slaan nog steeds stijlinjectie over om de multimodale basis te behouden.
+De idempotentiecontrole wordt uitgevoerd voordat de inhoud wordt omzeild. Als de `[OmniRoute Output Styles]` markering al verschijnt in het `system`-veld op het hoogste niveau, een systeembericht met tekenreeksinhoud, of het veld Reacties `instructions` voor het overeenkomstige verzoekformaat, blijft de hoofdtekst ongewijzigd als `already_applied`. De** Automatische helderheidsbypass** toggle (`cavemanOutputMode.autoClarity`, standaard aan) controleert menselijke gebruikerstekst op veiligheid, onomkeerbare actie, verduidelijking of volgordegevoelige trefwoorden. Het slaat assistent-antwoorden en tooluitvoer over en gebruikt `<system-reminder>` segmenten in gebruikerstekst. De originele herinneringstekst bereikt nog steeds het model. Standaard beslist de nieuwste menselijke tekst bij elke beurt. Als `cavemanOutputMode.cacheStableDecision` is ingeschakeld (standaard uitgeschakeld; stel dit in via `PUT /api/settings/compression`), laat een verzoek waarvan het doel promptcaching ondersteunt of dat een cachemarkering draagt, de eerste menselijke prompt de keuze voor het gesprek bepalen. Latere tekstprompts behouden dan hetzelfde systeemvoorvoegsel en de bestaande veiligheidsgrenzen van de stijl. Als u Auto-Clarity uitschakelt, wordt de trefwoordcontrole overgeslagen. Verzoeken die de media verspreiden, slaan nog steeds stijlinjectie over om de multimodale basis te behouden.
 
 Wanneer de rondweg een bocht met berichten doorlaat, gebruikt `placeSystemInstruction()` de eerste overeenkomende locatie:
 
 1. Een leidend systeembericht met stringinhoud: het blok wordt achter de tekst toegevoegd.
 2. Het `system` veld op het hoogste niveau: het blok wordt toegevoegd na de tekst van een string, of toegevoegd als een nieuw tekstblok aan een content-block-array.
 3. Het eerste latere systeembericht met stringinhoud: het blok wordt achter de tekst toegevoegd.
-4. Een cachebaar Claude -berichtenverzoek zonder systeemprompt, met `cacheStableDecision` ingeschakeld: het nieuwe `system` veld op het hoogste niveau houdt het blok in het voorvoegsel.
+4. Een cachebaar Claude Messages verzoek zonder systeemprompt, met `cacheStableDecision` ingeschakeld: het nieuwe `system` veld op het hoogste niveau houdt het blok in het voorvoegsel.
 5. Een cachebaar Chat Completions-verzoek zonder systeemprompt, met `cacheStableDecision` ingeschakeld: een leidend systeembericht houdt het blok op dezelfde positie.
 6. Voeg anders een volgsysteembericht toe. Claude translation handelt dit af volgens het systeem-turn-beleid van de route.
 
@@ -490,27 +473,27 @@ In het dashboard:** Compressiecontext → Compressie-instellingen** (`/dashboard
 }
 ```
 
-Back-compat: terwijl `outputStyles` leeg is, wordt de oude `cavemanOutputMode.enabled` -instelling toegewezen aan `terse-prose` op `cavemanOutputMode.intensity`. Het blok begint dan met de `[OmniRoute Output Styles]` markering, waar de oudere `applyCavemanOutputMode()` injector `[OmniRoute Caveman Output Mode]` schreef. Onder de markering komt de tekst overeen met de oude injectie in en, pt-BR, es, de, fr, it, ru, id en vi; in ja en zh staat er één extra spatie vóór de grenzenclausule. `terse-prose` vertaalt zich in pt-BR, es, de, fr, it, ru, zh, ja, id en vi, dus een verzoek waarvan de opgeloste taal `hu` is, krijgt de Engelse tekst waarin de oude injector zijn Hongaarse tekst gebruikte.
+Back-compat: terwijl `outputStyles` leeg is, wordt de oude `cavemanOutputMode.enabled`-instelling toegewezen aan `terse-prose` op `cavemanOutputMode.intensity`. Het blok begint dan met de `[OmniRoute Output Styles]` markering, waar de oudere `applyCavemanOutputMode()` injector `[OmniRoute Caveman Output Mode]` schreef. Onder de markering komt de tekst overeen met de oude injectie in en, pt-BR, es, de, fr, it, ru, id en vi; in ja en zh staat er één extra spatie vóór de grenzenclausule. `terse-prose` vertaalt zich in pt-BR, es, de, fr, it, ru, zh, ja, id en vi, dus een verzoek waarvan de opgeloste taal `hu` is, krijgt de Engelse tekst waarin de oude injector zijn Hongaarse tekst gebruikte.
 
-Taalselectie in uitvoerstijl (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): met `languageConfig.enabled` ingeschakeld, bemonstert `autoDetect` menselijke gebruikerstekst uit `messages` of reacties `input` en voert de taaldetector van de Caveman-engine uit (`detectCompressionLanguage()`). Het leest de laatste tekstdragende gebruikersprompt, of de eerste op een cachebaar verzoek wanneer `cavemanOutputMode.cacheStableDecision` is ingeschakeld. De detector retourneert `zh` voor tekst met Han-tekens en zonder kana; anders retourneert het welke van `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` en `id` de meeste hintovereenkomsten heeft, en `en` wanneer geen enkele overeenkomt met — tekst die niet kan worden geclassificeerd, wordt Engels, nooit `defaultLanguage`, en `vi` wordt nooit gedetecteerd, hoewel de stijlen `vi` -tekst verzenden. Als het verzoek geen menselijke gebruikerstekst bevat, of als `autoDetect` is uitgeschakeld, is `defaultLanguage` van toepassing en vervolgens Engels. Als `languageConfig.enabled` is uitgeschakeld, is de taal — Engels, tenzij een compressiecombo van toepassing is op het verzoek (een combo die is toegewezen aan de routeringscombo van het verzoek, of de standaardcompressiecombo waar chatCore op terugvalt voor de ingebouwde gestapelde pijplijn): door een combo toe te passen wordt `languageConfig.enabled` ingeschakeld voor dat verzoek en wordt `defaultLanguage` ingesteld op basis van de taalpakketten van de combo (de opgeslagen waarde als het een van de combopakketten is, anders het eerste pakket van de combo, dat standaard `en` is), terwijl de opgeslagen waarde `autoDetect` (standaard ingeschakeld) is nog steeds van toepassing. De Caveman-invoerengine kiest de taal van het regelpakket verschillend — per tekstgedeelte en, met automatische detectie uitgeschakeld, op `enabledPacks`.
+Taalselectie in uitvoerstijl (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): met `languageConfig.enabled` ingeschakeld, bemonstert `autoDetect` menselijke gebruikerstekst uit `messages` of reacties `input` en voert de taaldetector van de Caveman-engine uit (`detectCompressionLanguage()`). Het leest de laatste tekstdragende gebruikersprompt, of de eerste op een cachebaar verzoek wanneer `cavemanOutputMode.cacheStableDecision` is ingeschakeld. De detector retourneert `zh` voor tekst met Han-tekens en zonder kana; anders retourneert het welke van `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` en `id` de meeste hintovereenkomsten heeft, en `en` wanneer geen enkele overeenkomt met — tekst die niet kan worden geclassificeerd, wordt Engels, nooit `defaultLanguage`, en `vi` wordt nooit gedetecteerd, hoewel de stijlen `vi`-tekst verzenden. Als het verzoek geen menselijke gebruikerstekst bevat, of als `autoDetect` is uitgeschakeld, is `defaultLanguage` van toepassing en vervolgens Engels. Als `languageConfig.enabled` is uitgeschakeld, is de taal — Engels, tenzij een compressiecombo van toepassing is op het verzoek (een combo die is toegewezen aan de routeringscombo van het verzoek, of de standaardcompressiecombo waar chatCore op terugvalt voor de ingebouwde gestapelde pijplijn): door een combo toe te passen wordt `languageConfig.enabled` ingeschakeld voor dat verzoek en wordt `defaultLanguage` ingesteld op basis van de taalpakketten van de combo (de opgeslagen waarde als het een van de combopakketten is, anders het eerste pakket van de combo, dat standaard `en` is), terwijl de opgeslagen waarde `autoDetect` (standaard ingeschakeld) is nog steeds van toepassing. De Caveman-invoerengine kiest de taal van het regelpakket verschillend — per tekstgedeelte en, met automatische detectie uitgeschakeld, op `enabledPacks`.
 
-De stijl × taalmatrix wordt vastgezet door `tests/unit/compression/output-styles-i18n-matrix.test.ts`: elke catalogusstijl heeft een vermelding nodig in de `BASELINE_LANGUAGES` van de test; een stijl die niet locale-gated is, moet een pt-BR-vertaling leveren (de locale-gated `terse-cjk` is vrijgesteld van deze regel), tenzij deze wordt vermeld in `KNOWN_ENGLISH_ONLY`, die alleen stijlen mag bevatten zonder helemaal geen vertalingen — een vermelde stijl die enige vertaling heeft, slaagt niet voor de test; en een stijl faalt in de test wanneer deze een taal verliest die in `BASELINE_LANGUAGES` -invoer wordt vermeld. Zie [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) om een stijl toe te voegen.
+De stijl × taalmatrix wordt vastgezet door `tests/unit/compression/output-styles-i18n-matrix.test.ts`: elke catalogusstijl heeft een vermelding nodig in de `BASELINE_LANGUAGES` van de test; een stijl die niet locale-gated is, moet een pt-BR-vertaling leveren (de locale-gated `terse-cjk` is vrijgesteld van deze regel), tenzij deze wordt vermeld in `KNOWN_ENGLISH_ONLY`, die alleen stijlen kan bevatten zonder helemaal geen vertalingen — een vermelde stijl die enige vertaling heeft, slaagt niet voor de test; en een stijl faalt in de test wanneer deze een taal verliest die in `BASELINE_LANGUAGES`-invoer wordt vermeld. Zie [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) om een stijl toe te voegen.
 
 ### Compressie van gereedschapsresultaten
 
 `compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts` comprimeert tool-resultaattekst met** 5 strategieën** . Het probeert ze in deze volgorde, en de eerste ingeschakelde strategie waarvan de controle overeenkomt met de inhoud bepaalt het resultaat:
 
-1. **`fileContent`** : inhoud van 3 of meer regels waarin ten minste één regel, waarbij de voorafgaande inspringing wordt genegeerd, begint met `import `, `export `, `function `, `class `, `const `, `let `, `var ` of `return ` (het trefwoord plus een spatie), of met `if`, `for` of `while` gevolgd door `(` of ` (`, waarbij de eerste 20 en laatste 5 regels behouden blijven, waarbij het midden is weggelaten.
+1. **`fileContent`** : inhoud van 3 of meer regels waarin ten minste één regel, waarbij de voorafgaande inspringing wordt genegeerd, begint met `import`, `export`, `function`, `class`, `const`, `let`, `var` of `return` (het trefwoord plus een spatie), of met `if`, `for` of `while` gevolgd door `(` of een spatie gevolgd door `(`, behoudt de eerste 20 en laatste 5 regels, met het midden weggelaten gemarkeerd.
 2. **`grepSearch`** : inhoud met ten minste één regel van de vorm `<path>:<digits>:`, waarbij de tekst vóór de eerste dubbele punt geen witruimte heeft, behoudt alleen die regels, maximaal 30, gevolgd door een telling van eventuele verdere overeenkomsten en de lijst met overeenkomende bestanden; elke andere regel valt weg. Eén zo'n regel is voldoende om de strategie te activeren, dus een logregel die begint met een tijdstempel zoals `12:30:45` telt ook.
-3. **`shellOutput`** : uitvoer die een ANSI CSI reeks bevat (`ESC[` dan cijfers of puntkomma's en dan een letter, zoals in kleurcodes) of een `$` gevolgd door witruimte ergens in de tekst, verliest die reeksen (andere ontsnappingen, zoals `ESC[?25l` of een OSC -venstertitelreeks, blijven behouden) en behoudt de laatste 50 regels, met opeenvolgende herhaalde regels samengevouwen. Omdat deze controle vóór `json` en `errorMessage` wordt uitgevoerd, bereikt JSON of foutuitvoer die een dergelijke `$` bevat deze nooit terwijl `shellOutput` is ingeschakeld.
+3. **`shellOutput`** : uitvoer die een ANSI CSI reeks bevat (`ESC[` dan cijfers of puntkomma's en dan een letter, zoals in kleurcodes) of een `$` gevolgd door witruimte ergens in de tekst, verliest die reeksen (andere ontsnappingen, zoals `ESC[?25l` of een OSC-venstertitelreeks, blijven behouden) en behoudt de laatste 50 regels, met opeenvolgende herhaalde regels samengevouwen. Omdat deze controle vóór `json` en `errorMessage` wordt uitgevoerd, bereikt JSON of foutuitvoer die een dergelijke `$` bevat deze nooit terwijl `shellOutput` is ingeschakeld.
 4. **`json`** : een JSON payload van meer dan 2.000 tekens die begint met `{` of `[` (na optionele witruimte) en wordt geparseerd: een array van meer dan 7 items behoudt de eerste 5 en laatste 2 items en het totale aantal, en een object behoudt de eerste 20 sleutels, waarbij elk genest object of elke arraywaarde wordt vervangen door een `{…N keys}` placeholder (voor een array is N de lengte ervan) en een `_remaining_<N>_keys` markering die de sleutels telt die voorbij de eerste 20 zijn gevallen. Scalaire waarden worden in hun geheel gekopieerd, dus een object van 20 sleutels of minder zonder geneste waarden wordt alleen opnieuw ingesprongen — een verkleind object tekens krijgt en ongewijzigd blijft.
-5. **`errorMessage`** : uitvoer die, overal en in elke hoofdletter, `error:`, `error ` (het woord gevolgd door een spatie, zoals in `no error found`), `[error]`, `exception:`, `exception `, `[exception]` of `traceback` bevat, behoudt de eerste regel, de volgende 10 regels en de laatste 3, met een `… [N frames elided] …` markering in plaats van de regels ertussen. De markering verschijnt alleen als er meer dan 13 regels de eerste regel volgen, dus de foutuitvoer van 14 regels of minder wordt niet ingekort (bij 12 of 13 regels blijven de laatste 3 herhaalde regels al behouden).
+5. **`errorMessage`** : uitvoer die, overal en in elke hoofdletter, `error:`, `error` bevat (het woord gevolgd door een spatie, zoals in `no error found`), `[error]`, `exception:`, `exception` gevolgd door een spatie, `[exception]` of `traceback` behoudt de eerste regel, de volgende 10 regels en de laatste 3, met een `… [N frames elided] …` markering in plaats van de regels ertussen. De markering verschijnt alleen als er meer dan 13 regels de eerste regel volgen, dus de foutuitvoer van 14 regels of minder wordt niet ingekort (bij 12 of 13 regels blijven de laatste 3 herhaalde regels al behouden).
 
 Nadat een strategie overeenkomt, zelfs als er niets wordt bespaard, worden de latere strategieën niet geprobeerd. Wanneer de matchingstrategie geen geschatte tokens opslaat (lengte ÷ 4, afgerond naar boven) — bijvoorbeeld een codeachtig bestand van 25 regels of minder, of een JSON array van meer dan 2.000 tekens met 7 items of minder — behoudt de agressieve engine het oorspronkelijke toolresultaat: beide bellers (`compressAggressive()` en `compressAnthropicToolResultBlock()`) behouden het origineel wanneer `saved` 0 of lager is, terwijl `compressToolResult()` zelf nog steeds de uitvoer van die strategie retourneert. De tool-resultaatstap is niet het laatste woord: de fallback-samenvatting van de engine kan nog steeds een `tool` of `function` bericht inkorten dat langer is dan 8.192 tekens (`maxTokensPerMessage`, 2.048, maal 4).
 
 #### Wanneer te gebruiken
 
-Compressie van gereedschapsresultaten is stap 1 van de agressieve engine (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), dus deze draait in de agressieve modus en in een `aggressive` stap van een gestapelde pijplijn. Het comprimeert OpenAI-vormige `tool` en `function` berichten en de tekst binnen Anthropic `tool_result` blokken. Elke strategie heeft zijn eigen schakelaar onder `aggressive.toolStrategies`, die standaard allemaal aanstaat. In het dashboard bevinden de schakelaars zich op de Caveman-pagina's** Geavanceerd** bekijken terwijl de compressie is ingeschakeld en de standaardmodus Agressief is.
+Compressie van gereedschapsresultaten is stap 1 van de agressieve engine (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), dus deze draait in de agressieve modus en in een `aggressive` stap van een gestapelde pijplijn. Het comprimeert OpenAI-vormige `tool` en `function` berichten en de tekst binnen Anthropic `tool_result` blokken. Elke strategie heeft zijn eigen schakelaar onder `aggressive.toolStrategies`, die standaard allemaal aan staat. In het dashboard bevinden de schakelaars zich op de Caveman-pagina's** Geavanceerd** bekijken terwijl de compressie is ingeschakeld en de standaardmodus Agressief is.
 
 ### Gestapelde pijpleiding
 
@@ -533,7 +516,7 @@ Gebruik de gestapelde modus voor:
 - Kostengevoelige batchverwerking
 - Wanneer u maximale tokenbesparingen nodig heeft
 
-Gestapelde pijplijnen worden geconfigureerd via de globale `stackedPipeline` -compressie-instelling, of via een benoemde compressiecombo die is toegewezen aan een routeringscombo (zie Per-Combo Override hierboven). — niet via een auto-combo `modePack` (dat veld weegt alleen de auto-combo-modelselectie opnieuw, en `stacked` is geen geldige pakketnaam).
+Gestapelde pijplijnen worden geconfigureerd via de globale `stackedPipeline`-compressie-instelling, of via een benoemde compressiecombo die is toegewezen aan een routeringscombo (zie Per-Combo Override hierboven). — niet via een auto-combo `modePack` (dat veld weegt alleen de auto-combo-modelselectie opnieuw, en `stacked` is geen geldige pakketnaam).
 
 ---
 

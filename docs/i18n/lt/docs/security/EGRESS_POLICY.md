@@ -4,13 +4,15 @@
 
 ---
 
-> **Kiekvienam tarpiniam serveriui priskirkite siunčiamąjį srautą vienai IP šeimai — `auto`, `ipv4` arba `ipv6`, — kad tik per IPv6 veikiantis išėjimas niekada nepastebimai negrįžtų prie IPv4.**
+> **Prisekite išeinantį srautą prie vienos IP šeimos — `auto`, `ipv4` arba `ipv6` — vienam įgaliotajam serveriui, kad IPv6-only išėjimas niekada tyliai negrįžtų atgal į IPv4.**
 
-> **Pirminis tiesos šaltinis:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute leidžia kiekvienam tarpiniam serveriui turėti **adresų šeimos siunčiamojo srauto direktyvą**. Pagal numatytuosius nustatymus operacinė sistema pasirenka IPv4 arba IPv6 (dvigubas dėklas, „Happy Eyeballs“). Nustačius direktyvą į `ipv4` arba `ipv6`, OmniRoute kiekvieną per tą tarpinį serverį užmezgamą ryšį priskiria pasirinktai šeimai ir **saugiai nutraukia ryšį**, užuot perėjusi prie kitos šeimos.
+> **Tiesos šaltinis:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Šiame puslapyje aprašoma, kas yra ši direktyva, kodėl ji reikalinga, kur ją konfigūruoti ir kaip vykdymo metu ji nustatoma.
+OmniRoute leidžia kiekvienam įgaliotajam serveriui turėti an** adreso-šeimos išėjimo direktyva** . Pagal numatytuosius nustatymus OS pasirenka IPv4 arba IPv6 (dvigubas krūvis, „Happy Eyeballs“). Kai nustatote direktyvą į `ipv4` arba `ipv6`, OmniRoute prisega kiekvieną ryšį per tą tarpinį serverį prie pasirinktos šeimos ir** nepavyksta uždaryti** o ne grįžti į kitą šeimą.
+
+Šiame puslapyje aprašoma, kas yra direktyva, kodėl ji egzistuoja, kur ją konfigūruojate ir kaip vykdymo laikas ją išsprendžia.
 
 ---
 

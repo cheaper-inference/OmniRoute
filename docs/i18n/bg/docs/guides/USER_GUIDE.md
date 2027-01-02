@@ -12,22 +12,22 @@
 
 ## Съдържание
 
-- [Ценообразуване накратко](#-pricing-at-a-glance)
+- [Ценообразуване с един поглед](#-pricing-at-a-glance)
 - [Случаи на употреба](#-use-cases)
-- [Настройване на доставчик](#-provider-setup)
-- [Интеграция с CLI](#-cli-integration)
-- [Внедряване](#-deployment)
+- [Настройка на доставчика](#-provider-setup)
+- [CLI интеграция](#-cli-integration)
+- [Разгръщане](#-deployment)
 - [Налични модели](#-available-models)
 - [Разширени функции](#-advanced-features)
-- [Автоматично маршрутизиране (без конфигурация)](#-auto-routing-zero-config)
-- [Интеграция с MCP и A2A](#-mcp--a2a-integration)
+- [Автоматично маршрутизиране (нулева конфигурация)](#-auto-routing-zero-config)
+- [MCP и A2A интеграция](#-mcp--a2a-integration)
 - [Система за умения](#-skills-system)
 - [Система за памет](#-memory-system)
-- [Уеб куки](#-webhooks)
-- [Облачни агенти](#-cloud-agents)
-- [Програмно управление](#-programmatic-management)
+- [Уеб кукички](#-webhooks)
+- [Облачни агенти](#️-cloud-agents)
+- [Програмно управление](#️-programmatic-management)
 - [Вътрешен CLI](#-internal-cli)
-- [Настолно приложение (Electron)](#-desktop-application-electron)
+- [Настолно приложение (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -248,9 +248,11 @@
 
 Можете да пренаредите комбо карти директно** → комбинации на таблото** като плъзнете манипулатора на всяка карта. Поръчката се съхранява в SQLite и се възстановява при презареждане.
 
+За комбо без цели за чат картата показва броя на целите, конфигурирани за всеки непразен маршрут на възможност. Редактирането се отваря в Chat, ако има цели, или в първата конфигурирана възможност в противен случай. В режим Насочване, етапът Стъпки показва целите на избрания маршрут; възможностите за превключване от Steps поддържа този етап отворен.
+
 ### Намерете доставчик, модел или акаунт
 
-В Създаване или редактиране на комбинация стъпка по стъпка инструментите за избор на доставчик, модел, акаунт и комбинирана препратка включват поле за локално търсене. Търсете по показано име, идентификатор, псевдоним на доставчик или източник на модел, след което щракнете върху резултат или използвайте клавишите със стрелки и Enter. Всички няколко думи за търсене трябва да съвпадат. Изчистването на търсенето или натискането на Escape оставя избраната стойност непроменена.
+В Създаване или редактиране на комбинация, инструментите за избор стъпка по стъпка на доставчик, модел, акаунт и препратка към комбинация включват поле за локално търсене. Търсете по показано име, идентификатор, псевдоним на доставчик или източник на модел, след което щракнете върху резултат или използвайте клавишите със стрелки и Enter. Всички няколко думи за търсене трябва да съвпадат. Изчистването на търсенето или натискането на Escape оставя избраната стойност непроменена.
 
 Автоматичният избор на акаунт остава видим, докато търсите. Незадължителният списък с ограничения за акаунти има отделен филтър: избраните акаунти извън видимите резултати остават избрани и броят ги включва. Скритите имейл фрагменти не могат да се търсят, докато поверителността на имейла е включена. Добавете стъпката и запазете комбото както обикновено; въвеждането на заявка не запазва или тества нищо.
 
@@ -362,10 +364,10 @@ codex "your prompt"
 
 ## Внедряване 🚀
 
-### Глобално инсталиране на npm (препоръчително)
+### Глобален npm install (препоръчително)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -393,7 +395,7 @@ omniroute serve --tray
 
 Сървърът продължава без терминала.
 
-Режимът на панела поддържа macOS, Windows и графични Linux сесии. Режимът на тава не отваря автоматично таблото.
+Режимът на панела поддържа macOS, Windows и графични Linux сесии. Режимът Tray не отваря автоматично таблото.
 
 Използвайте менюто в областта за следните действия:
 
@@ -505,7 +507,7 @@ docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-dat
 
 ### Невалиден Linux (xbps-src)
 
-Потребителите на Void Linux могат да пакетират и инсталират OmniRoute естествено, като използват рамката за кръстосано компилиране `xbps-src`. Това автоматизира самостоятелното изграждане на Node.js заедно с необходимите естествени свързвания `better-sqlite3`.
+Потребителите на Void Linux могат да пакетират и инсталират OmniRoute естествено, като използват рамката за кръстосано компилиране `xbps-src`. Това автоматизира самостоятелното изграждане Node.js заедно с необходимите естествени свързвания `better-sqlite3`.
 
 <details>
 <summary><b>Вижте шаблона xbps-src</b></summary>
@@ -532,60 +534,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -593,11 +595,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -625,7 +627,7 @@ post_install() {
 | `AUTH_COOKIE_SECURE`                           | `false`                                            | Принудителна бисквитка за удостоверяване на `Secure` (зад HTTPS обратен прокси)                                                                                  |
 | `CLOUDFLARED_BIN`                              | ненастроен                                         | Използвайте съществуващ `cloudflared` двоичен файл вместо управлявано изтегляне                                                                                  |
 | `CLOUDFLARED_PROTOCOL`                         | `http2`                                            | Транспорт за управлявани бързи тунели (`http2`, `quic` или `auto`)                                                                                               |
-| `OMNIROUTE_MEMORY_MB`                          | `512`                                              | Node.js куп лимит в MB                                                                                                                                           |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                              | Node.js ограничение на купчина в MB                                                                                                                              |
 | `PROMPT_CACHE_MAX_SIZE`                        | `50`                                               | Максимални записи в кеша за подкани                                                                                                                              |
 | `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                              | Максимални семантични записи в кеша                                                                                                                              |
 
@@ -640,9 +642,9 @@ post_install() {
 
 > Списъкът по-долу е подбран от `open-sse/config/providerRegistry.ts` за v3.8.0. Облачните каталози (Gemini, OpenRouter и т.н.) се синхронизират динамично — за отворен пълен каталог на живо** Табло за управление → Доставчици → [доставчик] → Налични модели** или се обадете на `GET /api/models/catalog`.
 >
-> Ако вграденият списък на доставчика се е променил, използвайте** Импортиране от /models** на тази страница (или активирайте** Автоматично синхронизиране** ), за да изтеглите каталога на живо нагоре по веригата. Това беше потвърдено във v3.8.50 за LLM7.io (`gemini-3.1-flash-lite`) и UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонимният достъп на опрашванията остава ограничен нагоре по течението по време на същия тест.
+> Ако вграденият списък на доставчика се е променил, използвайте** Импортиране от /models** на тази страница (или активирайте** Автоматично синхронизиране** ), за да изтеглите каталога на живо нагоре по веригата. Това беше потвърдено във v3.8.50 за LLM7.io (`gemini-3.1-flash-lite`) и UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Анонимният достъп на опрашванията остава ограничен нагоре по време на същия тест.
 
-**Claude код (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (нива на усилията + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -666,7 +668,7 @@ post_install() {
 
 **Mistral (`mistral/`)** — Хоствано в ЕС: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (оттегля се 2027-04-30; използвайте `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral оттегля Codestral на 2026-12-31; OmniRoute го отхвърля с 410 от тази дата)
 
-**Недоумение (`pplx/`)** — Разширено търсене: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Search-augmented: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Отворен код: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (безплатно), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -684,7 +686,7 @@ post_install() {
 
 **Gemini (Google Cloud `gemini/`)** : Синхронизирано на живо за API ключ от Google — без статичен списък. Свържете ключ** Табло за управление → Доставчици** след това използвайте** Налични модели** за импортиране на текущия каталог (напр. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI с идентификационни данни за приложението по подразбиране
+### Vertex AI с идентификационни данни за приложението по подразбиране
 
 ADC е изключен по подразбиране. Първо задайте `OMNIROUTE_VERTEX_ADC=true` на сървъра: това позволява безключова връзка с Vertex да използва собствената Google облачна идентичност на OmniRoute хоста.
 
@@ -736,7 +738,17 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 За изпращане на вграден**Anthropic** Връзка с API ключ през шлюз, редактирайте връзката, изберете** Разширено: замени базовия URL** и въведете пълната крайна точка на съобщенията на шлюза, например `https://gateway.example/v1/messages?deployment=blue`. OmniRoute използва този URL за заявки и за проверка на връзката. Той добавя `beta=true` само когато заявката няма `beta` параметър и оставя останалата част от заявката така, както е написана, така че подписаният URL продължава да работи. URL който не анализира или не е `http` или `https`, не успява да изпълни заявката, вместо да се върне обратно към `api.anthropic.com`.
 
-Крайната точка се прилага само за API ключове. Claude OAuth токен (`sk-ant-oat…`) на тази връзка запазва собствената крайна точка на Anthropic. Токените за настройка принадлежат на доставчика на Claude код, вижте [Claude код с токен `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Крайната точка се прилага само за API ключове. Claude OAuth токен (`sk-ant-oat…`) на тази връзка запазва собствената крайна точка на Anthropic. Токените за настройка принадлежат на доставчика Claude Code, вижте [Claude Code с токен `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Предпазни парапети Bedrock
+
+За да приложите парапет на Bedrock към всяка заявка за чат на връзка, поставете тези ключове в нейния `providerSpecificData` (например чрез `PUT /api/providers/{id}`). Таблото няма поле за тях:
+
+- `guardrailIdentifier`: мантинелата ID или ARN. Без него не се изпраща мантинела.
+- `guardrailVersion`: версията за използване. По подразбиране е `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` или `enabled_full`. Не е задължително.
+
+Парапетът покрива чат със или без стрийминг. Не обхваща вграждания.
 
 ### Персонализирани OpenAI-съвместими доставчици
 
@@ -767,7 +779,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` (цяло число, 1–1024) — за връзки, съвместими с OpenAI чат формат, чийто шлюз отхвърля дълги имена на инструменти. По-дългите имена се изпращат като кратки псевдоними и се възстановяват в отговора. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go и Muse Code вече съдържат имена на псевдоними над 64 знака без настройка. Стойност на връзка замества Azure OpenAI / Azure AI Foundry по подразбиране (връзка на Azure зад по-строг шлюз) и задава лимита за персонализиран съвместим възел; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go и Muse Code запазват лимита си в регистъра и го игнорират.
 - `quotaEndpoint` — quota/credits крайната точка на шлюза, прочетете за лентата с квоти на таблото и маршрутизирането, съобразено с квоти. Работи както на връзки, съвместими с OpenAI, така и на Anthropic; пълната форма е документирана в `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: задайте го на `"openai-format"`, за да запазите клиентските `cache_control` маркери в заявки във формат OpenAI, за възходящи потоци, които ги приемат, като LiteLLM или съвместими с Anthropic проксита. По подразбиране е изключено. OpenAI-съвместимите връзки също го имат в таблото за управление, като** Преминаване на контрола на кеша** в диалоговите прозорци за добавяне и редактиране на връзка. Тази опция не е достатъчна сама по себе си. с** Контрол на кеша на клиента** на автоматичен (по подразбиране), маркерите се запазват само за заявки за Claude код и само когато връзката също задава `cache.supportsPromptCaching` на `true`, както в примера по-долу. За да ги запазите за всеки клиент, изберете** Винаги запазвайте** вместо това. `PUT` замества целия `cache` обект, така че изпратете и двата ключа.
+- `cache.cacheControlPassthrough`: задайте го на `"openai-format"`, за да запазите клиентските `cache_control` маркери в заявки във формат OpenAI, за възходящи потоци, които ги приемат, като LiteLLM или съвместими с Anthropic проксита. По подразбиране е изключено. OpenAI-съвместимите връзки също го имат в таблото за управление, като** Преминаване на контрола на кеша** в диалоговите прозорци за добавяне и редактиране на връзка. Тази опция не е достатъчна сама по себе си. с** Контрол на кеша на клиента** на автоматичен (по подразбиране), маркерите се запазват само когато връзката също задава `cache.supportsPromptCaching` на `true`, както в примера по-долу. За да ги запазите без този ключ, оставете преминаването включено и задайте** Контрол на кеша на клиента** към** Винаги запазвайте** . `PUT` замества целия `cache` обект, така че изпратете и двата ключа.
 
 ```json
 {
@@ -865,7 +877,7 @@ curl http://localhost:20128/api/models/catalog
 
 ### LLM Gateway Intelligence (Фаза 9)
 
-- **Семантичен кеш** — Автоматично кешира нестрийминг, температура = 0 отговори (байпас с `X-OmniRoute-No-Cache: true`)
+- **Семантичен кеш** — Автоматично кешира не-стрийминг, температура = 0 отговори (байпас с `X-OmniRoute-No-Cache: true`)
 - **Искане за идемпотентност** — Дедупликира заявки в рамките на 5 s чрез `Idempotency-Key` или `X-Request-Id` заглавка
 - **Проследяване на напредъка** — Opt-in SSE `event: progress` събития чрез `X-OmniRoute-Progress: true` заглавка
 
@@ -879,20 +891,20 @@ curl http://localhost:20128/api/models/catalog
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Детска площадка** | Изберете source/target формати, поставете заявка и незабавно вижте преведения резултат               |
 | **Чат тестер**      | Изпращайте чат съобщения на живо през проксито и проверявайте пълния цикъл request/response          |
-| **Тестова стенда**  | Изпълнете пакетни тестове в множество комбинации от формати, за да проверите правилността на превода |
+| **Тестова стенда**  | Изпълнете групови тестове в множество комбинации от формати, за да проверите правилността на превода |
 | **Монитор на живо** | Гледайте преводи в реално време, докато заявките преминават през проксито                            |
 
 **Случаи на употреба:**
 
 - Отстраняване на грешки защо конкретна client/provider комбинация е неуспешна
 - Проверете дали мислещите тагове, извикванията на инструменти и системните подкани се превеждат правилно
-- Сравнете разликите във форматите между OpenAI, Claude, Gemini и API форматите на Responses
+- Сравнете разликите във форматите между форматите OpenAI, Claude, Gemini и Responses API
 
 ---
 
 ### Стратегии за маршрутизиране
 
-Конфигурирайте чрез** Табло за управление → Настройки → Маршрутизиране** . Таблото за управление показва шестте най-използвани стратегии; комбинации и автоматичният рутер вътрешно поддържат по-широк набор.
+Конфигурирайте чрез** Табло за управление → Настройки → Маршрутизиране** . Таблото за управление показва шестте най-използвани стратегии; комбинации и автоматичният рутер вътрешно поддържа по-широк набор.
 
 **Видими от таблото за управление стратегии (маршрутизиране на ниво акаунт):**
 
@@ -964,7 +976,7 @@ Chain: production-fallback
 
 #### 1. Combo агент за кодиране: Разсъждение от висок клас с резервен Cost/Speed
 
-Идеален за кодиращи агенти (OpenCode, Claude код, Cursor, Cline). Първоначално маршрути към гранични модели на разсъждение, връщане към модели за бързо кодиране при изчерпване на квотата или грешки.
+Идеален за кодиращи агенти (OpenCode, Claude Code, Cursor, Cline). Първоначално маршрути към гранични модели на разсъждение, връщане към модели за бързо кодиране при изчерпване на квотата или грешки.
 
 - **Табло за управление** : Комбинации → Нова комбинация → Име: `agent-coding` → Стратегия: `Priority`
 - **Модели** :
@@ -990,7 +1002,7 @@ curl -X POST http://localhost:20128/api/combos \
 
 #### 2. Free-Tier Auto Failover Combo
 
-Свързва множество доставчици на безплатно ниво и без ключ, за да увеличи максимално времето за работа без разходи API.
+Свързва няколко безплатни нива и доставчици без ключ, за да увеличи максимално времето за работа без разходи за API.
 
 - **Стратегия** : `Least Used` или `Round Robin` (разпределя натоварването между квоти)
 - **Модели** :
@@ -1032,6 +1044,7 @@ OmniRoute прилага устойчивост на ниво доставчик
    - **Основно изчакване** — Прозорец за изчакване по подразбиране за повторни грешки нагоре по веригата
    - **Използвайте съвети за повторен опит нагоре по веригата** — Почита авторитетни съвети `Retry-After` или нулиране, когато са предоставени
    - **Максимални стъпки за отстъпка** — Максимално експоненциално ниво на забавяне за повтарящи се повреди
+
 3. **Прекъсвач на доставчика** — Проследява повреди на доставчика от край до край, маркира доставчик с понижено ниво на конфигурирания праг за предупреждение и отваря прекъсвача, когато бъде достигнат конфигурираният праг на повреда:
    - **Праг на разграждане** — Последователни грешки на доставчика преди въвеждане `DEGRADED`
    - **Праг на отказ** — Последователни грешки на доставчика преди въвеждане `OPEN`
@@ -1141,10 +1154,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` е основният маршрут на Deepgram и се нуждае от ключ Deepgram API. Ако е конфигуриран само OpenRouter, използвайте `openrouter/deepgram/nova-3`.
+Префиксът избира доставчика. Когато този доставчик няма ключ, заявката отива до първия свързан доставчик, който изброява същия модел, така че `deepgram/nova-3` преминава през OpenRouter, ако само OpenRouter има ключ.
 
 **Преобразуване на реч в текст (транскрипция)** доставчици:
 
@@ -1155,6 +1168,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (папагал, канарче)
 - `huggingface/` (варианти на шепот)
 - `qwen/`
+- `lemonfox/` (Whisper large-v3)
+- `speechflow/` (чете аудиото като английски, освен ако заявката не посочва език)
+- `voicegain/` (до 60 секунди аудио)
+- `google-cloud-speech/` (около една минута аудио и без MP3)
 
 **Текст към говор (`POST /v1/audio/speech`)** доставчици:
 
@@ -1166,12 +1183,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (всеки модел с изключение `tts-ai/kokoro` се нуждае от `voice` в заявката)
 
 Поддържани аудио формати за транскрипция: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS изходните формати зависят от доставчика (mp3, wav, opus, pcm, mulaw).
 
@@ -1179,7 +1198,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ### Комбинирани стратегии за балансиране
 
-Конфигуриране на балансиране за комбо в** Табло → Combos → Create/Edit → Стратегия** .
+Конфигуриране на балансиране за комбо** Табло → Combos → Create/Edit → Стратегия** .
 
 | Стратегия                                  | Описание                                                                         |
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
@@ -1190,9 +1209,9 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **Най-малко използван**                    | Насочва към модела с най-малко скорошни заявки (използва комбинирани показатели) |
 | **Оптимизирани по отношение на разходите** | Маршрути до най-евтиния наличен модел (използва ценова таблица)                  |
 
-Могат да се задават глобални настройки по подразбиране** Табло за управление → Настройки → Маршрутизиране → Combo Defaults** . Времето за изчакване на комбинираната цел наследява по подразбиране времето за изчакване на текущата заявка. Използвайте** Целево изчакване (секунди)** по подразбиране на комбо или индивидуално комбо само когато по-кратък лимит за цел трябва да задейства по-бързо възстановяване.
+Могат да се задават глобални настройки по подразбиране** Табло за управление → Настройки → Маршрутизиране → Combo Defaults** . Времето за изчакване на комбинираната цел наследява по подразбиране времето за изчакване на текущата заявка. Използвайте** Целево изчакване (секунди)** на комбо по подразбиране или индивидуално комбо само когато по-кратък лимит за цел трябва да задейства по-бързо възстановяване.
 
-Комбинираните оптимизации с нулева латентност са включени. тръгвай** Оптимизации с нулева латентност** деактивиран, за да предотврати тези функции за забавяне от състезателни резервни цели, прескачане на цели въз основа на TTFT история или компресиране на резервни заявки; разрешаването му позволява конфигурирано хеджиране, предсказуеми пропускания TTFT и проактивно резервно компресиране за обмен на routing/request прецизност за по-ниска латентност на опашката.
+Комбинираните оптимизации с нулева латентност са включени. тръгвай** Оптимизации с нулева латентност** деактивиран, за да предотврати тези функции за латентност от състезателни резервни цели, прескачане на цели въз основа на TTFT история или компресиране на резервни заявки; разрешаването му позволява конфигурирано хеджиране, предсказуеми пропускания TTFT и проактивно резервно компресиране за обмен на routing/request прецизност за по-ниска латентност на опашката.
 
 Деактивиране** Буфер за токен за разсъждение** когато доставчиците нагоре по веригата изискват строги `max_tokens` / `maxOutputTokens` ограничения. Когато е активирано, комбинираното маршрутизиране само добавя свобода на модела на разсъждение за модели с известно ограничение на изхода и оставя лимита на токена на клиента непроменен, когато безопасната буферирана стойност би надхвърлила това ограничение. Ако лимитът на клиента вече е над известно ограничение, OmniRoute го ограничава до това ограничение, преди да изпрати заявката нагоре.
 
@@ -1246,19 +1265,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 Интеграция с MCP и A2A
+## 🔌 MCP & A2A интеграция
 
-OmniRoute е едновременно **MCP сървър** (Model Context Protocol) и **A2A сървър** (Agent-to-Agent JSON-RPC 2.0). Всяка съвместима с MCP IDE или хост среда за агенти може директно да извиква инструментите на OmniRoute — без необходимост от допълнителна обвивка.
+OmniRoute е едновременно an**MCP сървър** (Протокол на моделния контекст) и ан**A2A сървър** (Агент към агент JSON-RPC 2.0). Всеки съвместим с MCP IDE или хост на агент може да извиква OmniRoute инструменти директно — без да е необходима допълнителна обвивка.
 
-### MCP транспортни механизми
+### MCP транспортира
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Поточно предаван HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (за разширения за IDE, които предпочитат stdio)
+- **Поточно HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (за IDE добавки, които предпочитат stdio)
 
-### Свързване на Claude Desktop
+### Свържете Claude Desktop
 
-Редактирайте `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) или съответния файл в Windows/Linux:
+Редактирайте `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) или еквивалент на Windows/Linux:
 
 ```json
 {
@@ -1271,13 +1290,13 @@ OmniRoute е едновременно **MCP сървър** (Model Context Protoc
 }
 ```
 
-### Свързване на Cursor / Continue / VS Code MCP
+### Свържете Cursor / Продължете / VS Код MCP
 
-Използвайте SSE URL адреса `http://localhost:20128/api/mcp/sse` и Bearer API ключ, генериран в **Табло → API ключове**.
+Използвайте SSE URL `http://localhost:20128/api/mcp/sse` и Bearer API ключ, генериран в** Табло → API Ключове** .
 
 ### Обхвати
 
-Понастоящем MCP дефинира 32 именувани обхвата. Всеки Bearer ключ може да бъде ограничен до конкретни обхвати — вижте [MCP-SERVER.md](../frameworks/MCP-SERVER.md) за официалния списък с обхвати и инструменти и [A2A-SERVER.md](../frameworks/A2A-SERVER.md) за JSON-RPC схемата.
+MCP дефинира именувани обхвати. Всеки носещ ключ може да бъде ограничен до специфични обхвати — вижте [MCP-SERVER.md](../frameworks/MCP-SERVER.md) за авторитетния обхват и списък с инструменти и [A2A-SERVER.md](../frameworks/A2A-SERVER.md) за JSON-RPC схемата.
 
 ---
 
@@ -1366,7 +1385,7 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 Вътрешен CLI
 
-OmniRoute доставя вътрешен CLI (`omniroute …`) за настройка, диагностика и контрол по време на изпълнение. Това е** отделно от страницата „CLI Tools“ в таблото за управление** , който конфигурира CLIs на трета страна (Claude Code, Cursor, Codex, Cline, …), така че да могат да говорят с OmniRoute.
+OmniRoute доставя вътрешен CLI (`omniroute …`) за настройка, диагностика и контрол по време на изпълнение. Това е** отделно от страницата „CLI Tools“ в таблото за управление** , който конфигурира CLIs на трети страни (Claude Code, Cursor, Codex, Cline, …), така че да могат да говорят с OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

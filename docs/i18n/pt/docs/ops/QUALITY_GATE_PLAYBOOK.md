@@ -269,13 +269,13 @@ pior momento.
 
 ## Fontes (melhores práticas do setor)
 
-- Modelo de Maturidade DevSecOps da OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Melhoria Contínua do Código através de Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 — Estado do DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Melhores práticas de testes de mutação (Stryker) — https://stryker-mutator.io
-- Cobertura como antipadrão (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 para Aplicações LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Testes de contrato (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Modelo de maturidade (DSOMM) — <https://dsomm.owasp.org/about>
+- Cartão de pontuação OpenSSF / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Limpar enquanto codifica" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Torniquetes de qualidade (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Melhoria contínua de código utilizando roquete (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Estado de DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Práticas recomendadas para testes de mutação (Stryker) — <https://stryker-mutator.io>
+- Cobertura como anti-padrão (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 para aplicações LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Teste de contrato (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

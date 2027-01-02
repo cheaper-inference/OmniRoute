@@ -103,16 +103,11 @@ Implementacja:
 - `scripts/postinstall.mjs` — hak npm wykonywany po instalacji (niekrytyczne wstępne przygotowanie)
 - `src/lib/db/core.ts` — eksporty `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologia z jednym procesem zapisującym (HA nie jest obsługiwane)
+## Topologia pojedynczego zapisu (HA nieobsługiwana)
 
-Powyższy łańcuch sterowników rezerwowych nadal działa w **jednym procesie**. Domyślna konfiguracja
-SQLite w OmniRoute obsługuje **jeden proces zapisujący**:
+Powyższy łańcuch awaryjny sterownika nadal działa** jeden proces** . Domyślnym SQLite OmniRoute jest a** pojedynczy pisarz** :
 
-- Nie podłączaj dwóch replik OmniRoute do tego samego pliku `storage.sqlite`.
-- Ponowne uruchomienie kontenera, wdrożenie typu Recreate, zakończenie procesu z powodu OOM lub
-  ponowne uruchomienie przez HEALTHCHECK przerywa każdą trwającą sesję SSE. Standardowa ścieżka
-  nie obsługuje kontrolowanego wygaszania sesji.
-- Mechanizm sprawdzania żywotności orkiestratora, który uznaje powolny `/healthz` za oznakę awarii,
-  zakończy jedyną replikę. Preferuj sprawdzanie żywotności przez TCP oraz gotowości przez HTTP
-  `/healthz`. Zobacz [Przewodnik po Dockerze — dostępność](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  oraz [zalecenia dotyczące sond Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Nie dołączaj dwóch replik OmniRoute do tego samego pliku `storage.sqlite`.
+- Podczas nowej instalacji i po aktualizacji pierwszy proces otwierający bazę danych tworzy ją lub migruje. Każdy inny proces OmniRoute na tej samej maszynie, który go w międzyczasie otwiera, na przykład edytor uruchamiający `omniroute --mcp`, rejestruje, że oczekuje i kontynuuje pracę po zakończeniu pierwszego. Jeśli pierwszy proces umrze, następny natychmiast przejmuje kontrolę. Jeśli jest aktywny, ale nie zakończy się w ciągu 10 minut, proces oczekiwania zostanie zatrzymany z powodu błędu. Wait używa pustego pliku obok bazy danych, `storage.sqlite.migration-lock`. Zostaw ten plik na miejscu.
+- Ponowne uruchomienie kontenera, ponowne utworzenie wdrożenia, zabicie OOM lub ponowne uruchomienie HEALTHCHECK powoduje przerwanie każdej sesji SSE w locie. Na ścieżce giełdowej nie ma drenażu sesji.
+- Żywotność orkiestratora, która traktuje powolne `/healthz` jako martwe, zabije jedyną replikę. Preferuj żywotność TCP + HTTP gotowość `/healthz`. Zobacz [Docker Guide — available](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) i [rekomendacje dotyczące sond Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

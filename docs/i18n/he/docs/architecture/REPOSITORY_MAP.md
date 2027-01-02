@@ -75,10 +75,10 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | קוֹבֶץ        | מַטָרָה                                                               |
 | ----------- | ------------------------------------------------------------------ |
 | `AGENTS.md` | מקור יחיד של אמת לכל עוזר AI : כנסים, שערים איכותיים, חוקים קשיחים |
-| `CLAUDE.md` | דלתות ספציפיות לקוד קלוד; מייבא `AGENTS.md`                        |
+| `CLAUDE.md` | Claude Code-דלתות ספציפיות; מייבא `AGENTS.md`                      |
 | `GEMINI.md` | דלתות ספציפיות למזל תאומים; מצביע בחזרה ל- `AGENTS.md`             |
 
-מדריכים מקוננים קיימים גם לצד הקוד שהם מתארים: `open-sse/services/AGENTS.md` ו- `src/lib/db/AGENTS.md`.
+מדריכים מקוננים קיימים גם ליד הקוד שהם מתארים: `open-sse/services/AGENTS.md` ו- `src/lib/db/AGENTS.md`.
 
 ### מניפסטים של חבילות ושרשרת כלים של צומת
 
@@ -109,15 +109,15 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### מוך ועיצוב
 
-| קוֹבֶץ                                      | מַטָרָה                                                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | תצורת ESLint שטוחה הראשית (`npm run lint`, עם `config/quality/eslint-suppressions.json`) |
-| `eslint.complexity-ratchets.config.mjs`   | תצורה עצמאית המשמשת את מחגרות המורכבות והמורכבות הקוגניטיבית במעבר ESLint אחד            |
-| `eslint.complexity.config.mjs`            | תצורה עצמאית עם הליבה `complexity` + `max-lines-per-function` בלבד (בשימוש בבדיקות)      |
-| `prettier.config.mjs` / `.prettierignore` | חוקי Prettier והחרגות                                                                    |
-| `.editorconfig`                           | ברירת מחדל של עורך (הזחה של 2 רווחים)                                                    |
-| `.markdownlint.json`                      | מוך סימון מייעץ (`npm run lint:md`)                                                      |
-| `.vale.ini`                               | מוך פרוזה מייעצת (`npm run lint:prose`), אוצר מילים `.vale/`                             |
+| קוֹבֶץ                                      | מַטָרָה                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | תצורת ESLint שטוחה הראשית (`npm run lint`, עם `config/quality/eslint-suppressions.json`)  |
+| `eslint.complexity-ratchets.config.mjs`   | תצורה עצמאית המשמשת את מחגרות המורכבות והמורכבות הקוגניטיבית במעבר ESLint אחד             |
+| `eslint.complexity.config.mjs`            | תצורה עצמאית עם הליבה `complexity` + `max-lines-per-function` בלבד (בשימוש בבדיקות)       |
+| `prettier.config.mjs` / `.prettierignore` | חוקי Prettier והחרגות                                                                     |
+| `.editorconfig`                           | ברירת מחדל של עורך (הזחה של 2 רווחים)                                                     |
+| `.markdownlint.json`                      | Lint Markdown Advisory (`npm run lint:md`), קבצים שהוא מדלג ב- `.markdownlint-cli2.jsonc` |
+| `.vale.ini`                               | מוך פרוזה מייעצת (`npm run lint:prose`), אוצר מילים `.vale/`                              |
 
 ### בדיקות, הערכה וסיקור
 
@@ -265,7 +265,7 @@ src/
 | נָתִיב                  | מַטָרָה                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                       |
-| `db/migrations/`      | העברות `.sql` ממוספרות ואידימונטיות (291 קבצים בזמן כתיבת שורות אלה; מספור שומרי `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | העברות `.sql` ממוספרות וחסרות עוצמה (291 קבצים בזמן כתיבת שורות אלה; מספור שומרי `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | רץ הגירה                                                                                                           |
 | `db/adapters/`        | מתאמי מנהל התקן SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | יישומי מאגר SQLite (שילובים, הגדרות קבועות מראש של מגרש משחקים, תצורת ניתוב)                                       |
@@ -557,11 +557,12 @@ PR מוסיף קטע אחד במקום לערוך `CHANGELOG.md`: `features/`, `
 
 ## `deploy/` — Kubernetes
 
-| נָתִיב                                               | מַטָרָה                                                                                      |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | תרשים הגה (`Chart.yaml`, `values.yaml`, תבניות לפריסה, שירות, כניסה, PVC, סוד, configmap) |
-| `deploy/kubernetes/base/`                          | התאמה אישית של בסיס (מרחב שמות, פריסה, שירות, PVC, configmap, `secret.example.yaml`)      |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | שכבות-על ספציפיות לאשכול (כניסה, מחלקת אחסון, משאבים, בדיקות)                             |
+| נָתִיב                                               | מַטָרָה                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | תרשים הגה (`Chart.yaml`, `values.yaml`, תבניות לפריסה, שירות, כניסה, PVC, סוד, configmap)         |
+| `deploy/kubernetes/base/`                          | התאמה אישית של בסיס (מרחב שמות, פריסה, שירות, PVC, configmap, מדיניות רשת, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | שכבות-על ספציפיות לאשכול (מחלקת אחסון, משאבים, בדיקות)                                            |
+| `deploy/kubernetes/components/`                    | הצטרפו ל-Ingress עבור ingress-nginx או Traefik, כל אחד עם כלל NetworkPolicy allow שלו             |
 
 ראה [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

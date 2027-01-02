@@ -10,38 +10,38 @@ Panduan visual untuk setiap bagian dasbor OmniRoute.
 
 ---
 
-## ✨ Sorotan v3.8.0
+## ✨ v3.8.0 Sorotan
 
-Siklus v3.7.x → v3.8.0 menghadirkan perutean otomatis tanpa konfigurasi, penyedia baru, alur OAuth, ketahanan yang lebih mendalam, dan pengalaman CLI yang jauh lebih kaya. Fitur-fitur unggulan tercantum di bawah — detail lengkap tersedia lebih lanjut dalam dokumen ini dan spesifikasi yang ditautkan.
+Siklus v3.7.x → v3.8.0 menambahkan perutean otomatis tanpa konfigurasi, penyedia baru, aliran OAuth, ketahanan yang lebih dalam, dan pengalaman CLI yang jauh lebih kaya. Fitur judul di bawah — detail lengkap lebih lanjut dalam dokumen dan spesifikasi tertaut.
 
-- 🤖 **Auto Combo / Perutean otomatis tanpa konfigurasi** — gunakan prefiks `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Didukung oleh mesin penilaian 16 faktor dan 6 **paket mode** pilihan (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Penyedia Command Code** (#2199) — pendaftaran kelas utama dengan katalog model dan pelacakan kuota
-- 🆕 **Penyedia Z.AI** — penyedia tingkat gratis baru dengan label kuota
-- 🎬 **Ekspansi media KIE** — katalog yang diperluas, termasuk model pembuatan video
-- 🔐 **Autentikasi Devin** — Desktop mengimpor kunci API Devin yang sudah ada; CLI menggunakan kredensial lokal `devin auth login`
-- 🆓 **8 penyedia gratis baru** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Perutean tingkat W1–W4 yang memahami manifes** — manifes penyedia menentukan pemilihan tingkat berbobot
-- 🎨 **Kesetaraan penuh Cursor dengan OpenAI** — pemanggilan alat, streaming, dan pengelolaan sesi secara menyeluruh
-- 📊 **Penggunaan paket Cursor Pro** — data kuota & siklus ditampilkan di dasbor batas penyedia
-- ⚡ **Perincian tingkat layanan / analitik tingkat cepat Codex** — visibilitas konsumsi per tingkat
-- 📌 **Perutean tetap per sesi** — sesi Codex ditautkan ke akun yang sama di antara giliran
-- 🔊 **Peningkatan TTS Inworld** — katalog suara, streaming, dan peningkatan latensi
-- 🔑 **Autentikasi headless Kiro** — masuk melalui penyimpanan SQLite lokal `kiro-cli`, tanpa memerlukan peramban
-- 📉 **Pemantauan kuota dan batas DeepSeek** — penggunaan harian/bulanan ditampilkan melalui dasbor
-- 🔄 **Strategi perutean yang memahami pengaturan ulang** — combo kini memprioritaskan akun yang jendela kuotanya akan diatur ulang paling cepat
-- ⏱️ **`fallbackDelayMs`** dan **deteksi batas alat dinamis** — pengaturan waktu fallback yang lebih presisi + batas jumlah alat per penyedia
-- 🔧 **Degradasi mode latar belakang (Responses API)** — beralih ke mode sinkron dengan peringatan terstruktur saat layanan upstream tidak mendukung polling latar belakang
-- 🚦 **Klasifikasi 429 per penyedia** + opsi `useUpstream429BreakerHints` — perilaku breaker yang lebih presisi dengan menggunakan petunjuk batas laju upstream
-- 🩺 **Dasbor cooldown model** — amati penguncian per model dan aktifkan kembali secara manual dari UI
-- 🔒 **Deteksi sertifikat Linux dinamis untuk MITM** — berfungsi di Debian/Ubuntu, Fedora/RHEL, Arch, dan distro lainnya
-- 💻 **Rangkaian peningkatan CLI** — 20+ perintah, termasuk `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Penemuan model embedding Qdrant** — pemeriksaan otomatis model penyimpanan vektor
-- 🔑 **Kunci API / Kunci Bearer dengan cakupan `manage`** — lakukan operasi admin secara terprogram melalui API
-- 🏥 **Analitik kesehatan target combo** + **pembangun combo terstruktur** — kesehatan per target & pembangun UI untuk menyusun langkah-langkah `(provider, model, connection)`
-- 🤝 **Penyedia OAuth GitLab Duo** — masuk dengan kredensial GitLab
-- 🧠 **Cache Pemutaran Ulang Penalaran** — persistensi jejak penalaran secara hibrida dalam memori + SQLite
+- 🤖** Perutean otomatis Kombo Otomatis / Konfigurasi Nol** — menggunakan awalan `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Didukung oleh mesin penilaian 16 faktor dan 6 faktor yang dikurasi** paket modus** (pengiriman cepat, hemat biaya, mengutamakan kualitas, ramah offline, mengutamakan keandalan, mode kekacauan)
+- 🆕** Penyedia Kode Perintah** (#2199) pendaftaran kelas satu — dengan katalog model dan pelacakan kuota
+- 🆕** Z. penyedia AI** — penyedia tingkat gratis baru dengan label kuota
+- 🎬**KIE perluasan media** katalog — yang diperluas termasuk model pembuatan video
+- 🔐** otentikasi Devin** — Desktop mengimpor kunci Devin API yang ada; CLI menggunakan kredensial `devin auth login` lokal
+- 🆓** 8 penyedia gratis baru** — LLM7, Lepton, UncloseAI, BazaarLink, Penyelesaian, Enally, FreeTheAi, Kode Perintah
+- 🎯** Perutean tingkat sadar-manifes W1–W4** Penyedia — memanifestasikan pemilihan tingkat tertimbang drive
+- 🎨**Cursor paritas OpenAI penuh** panggilan alat —, streaming, manajemen sesi ujung ke ujung
+- 📊** penggunaan paket Cursor Pro** data kuota & siklus — muncul di dasbor batas penyedia
+- ⚡** Perincian tingkat layanan / analisis tingkat cepat Codex** — visibilitas konsumsi per tingkat
+- 📌** Perutean permanen per sesi** sesi — Codex disematkan ke akun yang sama antar putaran
+- 🔊** Peningkatan TTS di dunia** katalog suara —, streaming, dan peningkatan latensi
+- 🔑**Kiro autentikasi tanpa kepala** — login melalui toko `kiro-cli` SQLite lokal, tidak diperlukan browser
+- 📉** kuota DeepSeek dan pemantauan batas** penggunaan — daily/monthly diekspos melalui dasbor
+- 🔄** Strategi perutean yang sadar akan pengaturan ulang** kombo — sekarang lebih memilih akun yang jendela kuotanya paling cepat direset
+- ⏱️**`fallbackDelayMs`** Dan** deteksi batas alat dinamis** — waktu fallback yang lebih baik + batas jumlah alat per penyedia
+- 🔧** Degradasi mode latar belakang (Responses API)** — menghilangkan `background: true` dan menjawab secara serempak ketika permintaan melewati Penyelesaian Obrolan, dan mencatat peringatan
+- 🚦** Klasifikasi per penyedia 429** + `useUpstream429BreakerHints` mengaktifkan perilaku pemutus — yang lebih baik menggunakan petunjuk batas laju hulu
+- 🩺** Dasbor cooldown model** — amati penguncian per model dan aktifkan kembali secara manual dari UI
+- 🔒** deteksi sertifikat Linux dinamis MITM** — berfungsi di Debian/Ubuntu, Fedora/RHEL, Arch, dan distro lainnya
+- 💻** rangkaian peningkatan CLI** — 20 perintah + termasuk `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant menyematkan penemuan model** pemeriksaan model penyimpanan vektor otomatis —
+- 🔑** Kunci API / Kunci pembawa dengan cakupan `manage`** — melakukan operasi admin secara terprogram melalui API
+- 🏥** Analisis kesehatan target kombo** +** pembuat kombo terstruktur** — kesehatan per target & pembuat UI untuk menyusun langkah-langkah `(provider, model, connection)`
+- 🤝** penyedia GitLab Duo OAuth** — login dengan kredensial GitLab
+- 🧠** Penalaran Putar Ulang Cache** — hybrid dalam memori + SQLite kegigihan jejak penalaran
 
-📚 **Dokumentasi terkait:** [Kerangka Kerja Skills](../frameworks/SKILLS.md) · [Sistem Memori](../frameworks/MEMORY.md) · [Agen Cloud](../frameworks/CLOUD_AGENT.md) · [Webhook](../frameworks/WEBHOOKS.md) · [Cache Pemutaran Ulang Penalaran](../routing/REASONING_REPLAY.md)
+📚** Dokumen terkait:** [Kerangka Keterampilan](../frameworks/SKILLS.md) · [Sistem Memori](../frameworks/MEMORY.md) · [Agen Cloud](../frameworks/CLOUD_AGENT.md) · [Webhook](../frameworks/WEBHOOKS.md) · [Cache Pemutaran Ulang Penalaran](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Empat mode untuk men-debug terjemahan API: **Playground** (konverter format), **
 
 ---
 
-## 🎮 Playground Model _(v2.0.9+)_
+## Taman Bermain Model 🎮 _(v2.0.9 +)_
 
-Uji model apa pun secara langsung dari dasbor. Pilih penyedia, model, dan endpoint, tulis prompt dengan Monaco Editor, stream respons secara waktu nyata, hentikan di tengah stream, dan lihat metrik waktu.
+Uji model apa pun langsung dari dasbor. Pilih penyedia, model, dan titik akhir, tulis perintah dengan Monaco Editor, streaming respons secara real-time, batalkan mid-stream, dan lihat metrik waktu.
+
+### Pratinjau file lokal
+
+Membuka** File Pratinjau → taman bermain** dalam rilis dasbor yang berisi penampil. Browser hanya membaca file yang Anda pilih. Pratinjaunya tidak pernah mengirimkannya ke penyedia atau melampirkannya ke permintaan. Tidak diperlukan layanan tambahan atau akses direktori lokal.
+
+- Buka folder ZIP dan pilih anggota untuk memeriksanya. Penampil menerima hingga 8 MiB per arsip, 256 entri, 2 MiB per anggota, 16 MiB total perluasan yang dinyatakan, dan rasio kompresi maksimum 100 kali lipat. Satu arsip bersarang dapat dibuka. Arsip terenkripsi, terpecah, ZIP64, rusak, atau tidak aman tidak didukung.
+- Beralih di antara** Meja** Dan** Sumber** untuk file CSV dan TSV. Kedua tampilan bersifat read-only. File teks harus menggunakan UTF-8 atau UTF-16 dengan tanda urutan byte untuk UTF-16.
+- Untuk penurunan harga, gunakan** Sunting** , Kemudian** Simpan salinannya** . Salinannya menyimpan pengkodean asli, tanda urutan byte, dan akhiran baris yang ada. Baris baru menggunakan baris pertama yang diakhiri dengan file. Pratinjau memeriksa salinan sebelum Anda memilih tujuan. Batasnya adalah 262.144 unit kode UTF-16, dihitung CRLF sebanyak dua. Jika browser memulai pengunduhan, periksa salinan yang diunduh sebelum membuang drafnya. Penyimpanan yang dibatalkan atau gagal akan membuat dokumen asli dan hasil edit Anda tetap utuh. Hanya preferensi tampilan penurunan harga yang tetap ada. Hapus kunci penyimpanan lokal situs `omniroute.playground.markdown-view` untuk mengatur ulang preferensi tersebut.
+- PDF dan HTML menampilkan teks yang dapat dicari dan dipilih. Penonton melewatkan konten aktif dan media yang disematkan. pratinjau PDF dibatasi hingga 80 halaman dan 500.000 karakter. Pemindaian hanya gambar memerlukan penampil eksternal. Tutup pratinjau untuk melepaskan file.
+
+### Lihat referensi gambar web
+
+Di dalam** Taman bermain → API** , pilih** Tanggapan** , model Anda dan koneksi resmi. Hanya gunakan pencarian gambar jika rute yang dipilih mendukungnya. Editor tidak mengaktifkan pencarian secara otomatis. Penyedia mungkin mengenakan biaya untuk pencarian. Untuk permintaan yang didukung, pertahankan model yang ada dan masukkan serta gunakan [bidang terdokumentasi](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) ini.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Tautan gambar, keterangan yang tersedia, dan halaman sumber muncul di atas respons mentah. Membuka tautan menghubungi situs itu. Rute hanya teks mungkin tidak menghasilkan gambar apa pun. Hapus opsi gambar dan hasil yang disertakan untuk berhenti memintanya. Untuk masukan gambar dengan detail `original` yang diminta secara eksplisit, dasbor melaporkan detail yang berbeda ketika penyedia mengidentifikasi masukan yang sama dan melaporkan perubahan. Tanpa bukti tersebut, detail sebenarnya masih belum diketahui. Tidak ada fitur yang menentukan apa yang didukung oleh langganan tertentu.
 
 ---
 

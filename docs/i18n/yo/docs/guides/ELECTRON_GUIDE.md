@@ -177,19 +177,23 @@ Tẹra mọ `<DATA_DIR>/server.env`. `DATA_DIR` pinnu lati:
 
 ## Ṣiṣayẹwo faili ayika
 
-Ṣaaju ki o to spawning olupin, ilana akọkọ (`getPreferredEnvFilePath()` in `electron/main.js`) yan** ọkan** faili `.env` : akọkọ ti awọn wọnyi ti o wa.
+Ṣaaju ki o to spawning olupin, ilana akọkọ (`readEnvFile()` in `electron/lib/envFileRules.js`) yan** ọkan** `.env` faili: akọkọ ti awọn wọnyi ti o wa.
 
 1. `$DATA_DIR/.env`, nigbati `DATA_DIR` ti ṣeto ni ayika app ti ṣe ifilọlẹ pẹlu.
 2. `<resolved DATA_DIR>/.env`, ni lilo awọn aṣiṣe kanna bi loke: `%APPDATA%\omniroute\.env` lori Windows, `$XDG_CONFIG_HOME/omniroute/.env` tabi `~/.omniroute/.env` lori Linux ati macOS.
-3. `.env` ninu ilana iṣẹ ilana.
+3. `.env` ninu ilana ṣiṣe ilana, folda ti app naa ṣii lati.
 
-Ilana akọkọ ka faili yẹn nikan; nigbamii awọn oludije ko dapọ mọ. Ayika olupin ti wa ni itumọ ti pẹlu iṣaaju yii (akọkọ ti o ga julọ):
+Awọn meji akọkọ le ṣeto gbogbo oniyipada. Ẹkẹta tẹle ofin kanna gẹgẹbi laini aṣẹ: o le ṣeto `REQUIRE_API_KEY` nikan (lati tan-an), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` ati `FORCE_COLOR`. Nigbati o ba ni awọn laini miiran, ifiranṣẹ kan yoo fun wọn ni orukọ ati fi faili han lati gbe wọn lọ si. Ni ipo ti ko ni ori awọn orukọ lọ si log nikan. Ti ọkan ninu awọn ila ba jẹ `DATA_DIR`, kọ ọna kikun ti folda yẹn ninu faili titun naa.
+
+Ilana akọkọ ka nikan faili ti o mu; nigbamii awọn oludije ko dapọ mọ. Ayika olupin ti wa ni itumọ ti pẹlu iṣaaju yii (akọkọ ti o ga julọ):
 
 1. Ayika ilana Electron (awọn iyatọ jogun lati ohunkohun ti o ṣe ifilọlẹ app naa).
 2. Faili `.env` ti o yan.
 3. `<DATA_DIR>/server.env` (awọn aṣiri bootstrap loke).
 
-Ayika ilana naa ti mu nigbati ohun elo ba bẹrẹ, nitorinaa eto tabi oluyipada ayika olumulo ṣeto lakoko ti ohun elo nṣiṣẹ (pẹlu lakoko ti o joko ninu atẹ lẹhin ti window rẹ) ko de ọdọ olupin naa titi ti ohun elo yoo fi pari ni kikun ati tun bẹrẹ. Fun awọn koko akoko asiko bii `CONTEXT_LENGTH_<PROVIDER>` (wo [Awọn iyipada Ayika: Ipari ọrọ-ọrọ Olupese](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), fẹran faili `.env`, lẹhinna dawọ kuro ni kikun (atẹ,** Jade** ) ati tun bẹrẹ.
+Iye ofo ko paarọ ọkan lati ipele kekere, nitorinaa `JWT_SECRET=` ninu ẹda `.env.example` fi asiri ti o fipamọ silẹ ni lilo.
+
+Ayika ilana naa ni igbasilẹ nigbati ohun elo ba bẹrẹ, nitorinaa eto tabi oluyipada ayika olumulo ṣeto lakoko ti ohun elo n ṣiṣẹ (pẹlu lakoko ti o joko ninu atẹ lẹhin ti window rẹ) ko de ọdọ olupin naa titi ti app yoo fi pari ni kikun ati tun bẹrẹ. Fun awọn koko akoko asiko bii `CONTEXT_LENGTH_<PROVIDER>` (wo [Awọn iyipada Ayika: Ipari ọrọ-ọrọ Olupese](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), fẹran faili `.env`, lẹhinna dawọ kuro ni kikun (atẹ,** Jade** ) ati tun bẹrẹ.
 
 ## Ferese & Atẹ
 
@@ -197,6 +201,15 @@ Ayika ilana naa ti mu nigbati ohun elo ba bẹrẹ, nitorinaa eto tabi oluyipada
 - macOS: `titleBarStyle: "hiddenInset"`, ijabọ-ina ni `{ x: 16, y: 16 }`.
 - Windows/Linux: abinibi akọle bar.
 - Bọtini pipade dinku si atẹ; akojọ atẹ ni o ni** Ṣii OmniRoute** ,** Ṣii Dasibodu** (aṣawakiri ita),** Ibudo olupin** akojọ aṣayan,** Ṣayẹwo fun awọn imudojuiwọn** ,** Jade** .
+
+### Nṣiṣẹ laisi window
+
+Bẹrẹ ìṣàfilọlẹ naa pẹlu `--headless` lati ṣiṣe olupin rẹ laisi window ati pe ko si aami atẹ. Ko ṣii ẹrọ aṣawakiri kan fun ọ: ṣii dashboard ni `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` tun pa dasibodu naa (wo Ipo [Aini ori](./HEADLESS.md) ).
+
+- **Kọ gangan `true`.** Olupin ati CLI tun `1`, `yes` ati `on`. Ninu ohun elo naa, awọn iye wọnyẹn ṣii window lori `{"error":"dashboard disabled (headless)"}`, `404` kan.
+- **Ṣeto rẹ ni ayika ohun elo naa ti ṣe ifilọlẹ lati.** Faili `.env` kan de ọdọ olupin ṣugbọn kii ṣe window, nitorinaa aṣiṣe kanna yoo han, paapaa pẹlu `true`.
+- **Lati ṣayẹwo pe o nṣiṣẹ,** ṣii `http://127.0.0.1:20128/api/monitoring/health`. Ifilọlẹ app lẹẹkansi ko fihan ohunkohun.
+- **Lati da o duro,** lo ebute ti o bẹrẹ ohun elo naa. Laisi atẹ ko si** Jade** akojọ aṣayan, ati app tẹ jade `Press Ctrl+C to terminate the process.` nibẹ nigbati olupin rẹ ti šetan.
 
 ## Akoonu Aabo Afihan
 
@@ -317,7 +330,7 @@ npm run electron:build:win
 
 ### Linux
 
-wíwọlé AppImage jẹ — ti o jẹ iyan ṣeto `LINUX_GPG_KEY` ti o ba ti fowo si.
+wíwọlé AppImage jẹ aṣayan — ṣeto `LINUX_GPG_KEY` ti o ba forukọsilẹ.
 
 ## Pinpin
 

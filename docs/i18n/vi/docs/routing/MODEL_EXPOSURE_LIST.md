@@ -64,7 +64,7 @@ Giống như các danh sách khác trên trang này, nó chỉ thay đổi quả
 
 ## Nhà cung cấp tên model (`catalogProviderInName`)
 
-Một boolean chọn tham gia, `false` theo mặc định, dành cho các máy khách chỉ hiển thị `name` của mô hình và do đó không thể biết nhà cung cấp nào định tuyến hàng tới (#20369, #4516). Khi đó là `true`, `name` của mỗi hàng nhà cung cấp trong danh sách công khai đều kết thúc bằng ` · <Provider>`, ví dụ `Claude Haiku 5.5 · OpenRouter`. Nhãn này cần bật cờ `MODEL_CATALOG_INCLUDE_NAMES`, đây là cờ mặc định của nó. Khi cờ đó bị vô hiệu hóa, danh sách sẽ xóa `name` khỏi mọi hàng, do đó hậu tố không xuất hiện ngay cả khi `catalogProviderInName` đúng.
+Một boolean chọn tham gia, `false` theo mặc định, dành cho các máy khách chỉ hiển thị `name` của mô hình và do đó không thể biết nhà cung cấp nào định tuyến hàng tới (#20369, #4516). Khi đó là `true`, `name` của mỗi hàng nhà cung cấp trong danh sách công khai đều kết thúc bằng khoảng trắng theo sau là `· <Provider>`, ví dụ `Claude Haiku 5.5 · OpenRouter`. Nhãn này cần bật cờ `MODEL_CATALOG_INCLUDE_NAMES`, đây là cờ mặc định. Khi cờ đó bị vô hiệu hóa, danh sách sẽ xóa `name` khỏi mọi hàng, do đó hậu tố không xuất hiện ngay cả khi `catalogProviderInName` đúng.
 
 Chuyển nó vào** Cài đặt → Định tuyến → Mô hình danh sách API** , hoặc với `PATCH /api/settings {"catalogProviderInName": true}`.
 

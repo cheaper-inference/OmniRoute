@@ -104,17 +104,11 @@ Implementace:
 - `scripts/postinstall.mjs` — hook npm po instalaci (nezávažné zahřátí)
 - `src/lib/db/core.ts` — exporty `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologie s jediným zapisujícím procesem (HA není podporována)
+## Topologie s jedním zapisovačem (HA není podporována)
 
-Výše uvedený záložní řetězec ovladačů stále běží v **jednom procesu**. Výchozí
-SQLite v OmniRoute podporuje **jediný zapisující proces**:
+Výše uvedený záložní řetězec ovladače stále běží** jeden proces** . Výchozí SQLite OmniRoute je a** jediný spisovatel** :
 
 - Nepřipojujte dvě repliky OmniRoute ke stejnému souboru `storage.sqlite`.
-- Restart kontejneru, nasazení typu Recreate, ukončení kvůli OOM nebo restart
-  prostřednictvím HEALTHCHECK ukončí všechny právě probíhající relace SSE. Standardní
-  mechanismus nezajišťuje řízené ukončení relací.
-- Kontrola živosti orchestrátoru, která považuje pomalý `/healthz` za známku nefunkčnosti,
-  ukončí jedinou repliku. Pro kontrolu živosti upřednostněte TCP a pro kontrolu
-  připravenosti HTTP `/healthz`. Viz
-  [Průvodce Dockerem — dostupnost](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  a [doporučení pro kontroly Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Při nové instalaci a po upgradu první proces, který otevře databázi, ji vytvoří nebo migruje. Jakýkoli jiný proces OmniRoute na stejném počítači, který jej mezitím otevře, například editor se spuštěným `omniroute --mcp`, zaznamená, že čeká, a pokračuje, když první skončí. Pokud první proces zanikne, okamžitě převezme řízení další. Pokud je aktivní, ale nedokončí se do 10 minut, proces čekání se zastaví s chybou. Čekání používá prázdný soubor vedle databáze, `storage.sqlite.migration-lock`. Nechte ten soubor na místě.
+- Restartování kontejneru, opětovné vytvoření nasazení, zabití OOM nebo restartování HEALTHCHECK vyřadí každou relaci SSE za letu. Na cestě akcií nedochází k žádnému odlivu relace.
+- Živost orchestru, která považuje pomalou `/healthz` za mrtvou, zabije jedinou repliku. Preferujte živost TCP + HTTP `/healthz` připravenost. Viz [Docker Guide — dostupnost](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) a [doporučení Kubernetes sondy](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

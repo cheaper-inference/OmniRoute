@@ -25,18 +25,18 @@ Cloudflare üzerinden yönetilen bir alan adıyla OmniRoute'u bir sanal makineye
 
 ---
 
-## 1. Sanal Makineyi Yapılandırın
+## 1. VM yapılandırın
 
-### 1.1 Sunucuyu oluşturun
+### 1.1 Örneği oluşturun
 
-Tercih ettiğiniz VPS sağlayıcısında:
+Tercih ettiğiniz VPS sağlayıcınızda:
 
-- Ubuntu 24.04 LTS'yi seçin
+- Ubuntu 24.04 LTS seçin
 - Minimum planı seçin (1 vCPU / 1 GB RAM)
-- Güçlü bir root parolası belirleyin veya SSH anahtarı yapılandırın
-- **Genel IP adresini** not edin (ör. `203.0.113.10`)
+- Güçlü bir kök parolası belirleyin veya SSH anahtarını yapılandırın
+- not edin** halka açık IP** (örneğin, `203.0.113.10`)
 
-### 1.2 SSH üzerinden bağlanın
+### 1.2 SSH aracılığıyla bağlanın
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker'ı yükleyin
+### 1.4 Docker yükleyin
 
 ```bash
-# Bağımlılıkları yükleyin
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Resmî Docker deposunu ekleyin
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Güvenlik Duvarını (UFW) yapılandırın
+### 1.6 Güvenlik Duvarını Yapılandırma (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (yönlendirme)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **İpucu**: En yüksek güvenlik için 80 ve 443 numaralı bağlantı noktalarını yalnızca Cloudflare IP'leriyle sınırlandırın. [Gelişmiş Güvenlik](#advanced-security) bölümüne bakın.
+> **Uç** : Maksimum güvenlik için 80 ve 443 numaralı bağlantı noktalarını yalnızca Cloudflare IPs ile sınırlayın. [Gelişmiş Güvenlik](#6-advanced-security) bölümü, nginx'te güvenilir proxy adreslerini yapılandırır ancak bu bağlantı noktalarına erişimi kısıtlamaz. Bu güvenlik duvarı kısıtlamasını ayrı olarak uygulayın.
 
 ---
 

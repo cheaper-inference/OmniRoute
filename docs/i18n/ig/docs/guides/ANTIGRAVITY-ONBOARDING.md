@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI Ntụgharị OAuth
+## 4. OAuth Redirect URI
 
-### Nsogbu Ahụ
+### Nsogbu ahụ
 
-Google OAuth chọrọ URI ntụgharị ziri ezi. Nke ndabara OmniRoute na-eji `http://127.0.0.1:20128/callback` (loopback). Nke a na-arụ ọrụ maka build mpaghara mana ọ **na-ada maka nnyefe dịpụrụ adịpụ** (dịka ọmụmaatụ, sava a na-enweta site na IP LAN).
+Google OAuth chọrọ ezi redirect URI. ndabara OmniRoute na-eji `http://127.0.0.1:20128/callback` (loopback). Nke a na-arụ ọrụ maka iwu ụlọ mana** ada ada n'ime ime nke deployments** (dịka ọmụmaatụ, sava na-enweta site na LAN IP).
 
-Google na-ajụ URI ntụgharị ndị:
+Google jụrụ redirect URIs na:
 
-- Na-eji adreesị IP (ọ ga-abụrịrị ngalaba na-agwụ na `.com`, `.org`, wdg.)
-- Na-adabaghị na URI ntụgharị ndị edebanyere aha na nhazi client OAuth
+- Jiri adreesị IP (ga-abụrịrị ngalaba na-agwụ na `.com`, `.org`, wdg.)
+- Adakọghị URIs redirect edebanyere aha na nhazi onye ahịa OAuth
 
-### Ngwọta Ya
+### Ngwọta
 
-**Nhọrọ A: Jiri usoro OAuth arụnyere n'ime ya (nke ndabara)**
+**Nhọrọ A: Jiri mgbaba OAuth arụnyere n'ime ya (nke ndabara)**
 
-- Ọ na-arụ ọrụ mgbe ị na-enweta OmniRoute site na `localhost` ma ọ bụ `127.0.0.1`
+- Na-arụ ọrụ mgbe ị nweta OmniRoute na `localhost` ma ọ bụ `127.0.0.1`
 - Enweghị nhazi achọrọ
 
-**Nhọrọ B: Ozi njirimara OAuth ahaziri iche**
+**Nhọrọ B: Asambodo OAuth omenala**
 
-- Tọọ `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` na environment gị
-- Nye ozi njirimara Google OAuth nke gị:
+- Tọọ `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` na gburugburu gị
+- Nye nzere Google OAuth nke gi:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Debanye `https://your-domain.com/callback` dịka URI ntụgharị enyere ikike na Google Cloud Console
+
+- Deba aha `https://your-domain.com/callback` ka URI redirect ikike na Google Cloud Console
 
 **Nhọrọ C: Jiri agy CLI maka nbanye mbụ**
 
-- Gbaa `agy login` na kọmputa ga-enweta OmniRoute
-- Usoro OAuth ga-agwụcha na mpaghara ahụ, a ga-echekwa token
-- Bubata njikọ ahụ n'ime OmniRoute site na Dashboard
+- Gbaa `agy login` na igwe nke ga-enweta OmniRoute
+- Usoro OAuth na-agwụ na mpaghara, a na-echekwa akara ngosi
+- Bubata njikọ na OmniRoute na Dashboard
 
-### Mmachi
+### Oke
 
-- Ozi njirimara OAuth ahaziri iche chọrọ aha ngalaba (Google anaghị anabata adreesị IP dịka URI ntụgharị)
-- Ọ bụrụ na i nweghị ngalaba, jiri Nhọrọ A ma ọ bụ C kama
+- Asambodo OAuth omenala chọrọ aha ngalaba (Google anaghị anabata adreesị IP dị ka URIs redirect)
+- Ọ bụrụ na ịnweghị ngalaba, jiri Nhọrọ A ma ọ bụ C kama
 
 ---
 

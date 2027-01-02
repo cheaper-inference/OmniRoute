@@ -119,14 +119,11 @@ bậc trả phí vẫn được sắp xếp nhưng không bao giờ bị giới 
 schema chấp nhận nhưng CHƯA được thực thi — hãy xem đây là cấu hình dành riêng cho tương lai, không phải giới hạn chi tiêu đang hoạt động. Thứ tự các bậc, việc cạn hạn ngạch và tái gia nhập sau khi đặt lại đều
 hoạt động mà không cần thiết lập này.
 
-## Kết hợp
+## Thành phần
 
-`subscription` và `thrifty` là các giá trị `AutoTier`, vì vậy chúng có thể kết hợp với mọi danh mục:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, v.v. Hai id phẳng
-(`auto/subscription`, `auto/thrifty`) được công bố trong `/v1/models` và bảng điều khiển.
+`subscription` và `thrifty` là các giá trị `AutoTier`, vì vậy chúng kết hợp với mọi danh mục và mọi [họ mô hình](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, v.v. Hai id phẳng (`auto/subscription`, `auto/thrifty`) được quảng cáo trong `/v1/models` và bảng điều khiển.
 
-Cả hai id đều không thuộc bậc trả phí, vì vậy `isPaidTierAutoId()` trả về `false` cho cả hai và
-`auto/subscription` không bị `hidePaidModels` ẩn đi.
+Cả id đều không phải là bậc trả phí, vì vậy `isPaidTierAutoId()` trả về `false` cho cả hai và `auto/subscription` vẫn tồn tại `hidePaidModels`.
 
 ## Vị trí mã nguồn
 

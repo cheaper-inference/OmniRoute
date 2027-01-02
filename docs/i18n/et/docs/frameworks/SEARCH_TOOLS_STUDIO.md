@@ -40,7 +40,7 @@ kolme vahekaardiga Studioks, mis ühendab veebiotsingu, veebisisu kraapimise ja 
 
 Muudab olemasoleva `SearchForm` + `ResultsPanel` + `RerankPanel` vaheleheks:
 
-- Päringu → tulemused (pealkiri, URL, väljavõte, asjakohasuse skoor).
+- → tulemuste päring (pealkiri, URL, väljavõte, asjakohasuse skoor).
 - Pakkuja metaandmed konfiguratsioonipaanil (kulu, kvoot, olek).
 - Ümberpaigutamise jaotis: valige ümberpaigutusmudel, järjestage tulemusi, kuvage `positionDelta`.
 - Tühja olek CTA kui otsingupakkujaid pole konfigureeritud.
@@ -51,11 +51,11 @@ Muudab olemasoleva `SearchForm` + `ResultsPanel` + `RerankPanel` vaheleheks:
 
 Uus vahekaart sisu ekstraheerimiseks URL `POST /v1/web/fetch` kaudu (loodud plaanis 05):
 
-- Sisend: URL + täislehekülg, + vormingu valija (markdown / text / HTML).
-- Esitage → tõmba → render `ScrapeResult.tsx`.
+- Sisend: URL + täislehekülg, + vormingu valija (markdown / tekst / HTML).
+- Esitage → too → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderdab allahindluse eelvaate + töötlemata lüliti.
 - Kork: kui vastuse keha >** 256 KB** , UI näitab `(truncated, view raw)` ja avaneb Monaco modaalis (D21) töötlemata kujul.
-- Metaandmete paneel: pakkuja (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentsusaeg, hind, vastuse suurus, linkide arv.
+- Metaandmete paneel: pakkuja (üks `WEB_FETCH_PROVIDERS`-st `open-sse/config/webFetchProviders.ts`), latentsusaeg, maksumus, vastuse suurus, linkide arv.
 - Kasutab `useScrapeFetch.ts` konksu.
 
 ### Võrdle Tab
@@ -100,25 +100,54 @@ Jookseb sama query/URL risti kuni** 4 pakkujat paralleelselt** (D22):
 
 ## Pakkujate kataloog
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.devi otsing ja kraapimine
+
+Valige `contextdev-search`, et leida viiteid ja lugeda [Context.devi](https://docs.context.dev/keyless) kaudu avalikku lehte. Mõlemad marsruudid helistavad otse saidile Context.dev. Need töötavad ainult siis, kui need on selgesõnaliselt valitud, ega kasuta AI/ML API Toolboxi ühendust. Kasutage ainult avalikke päringuid ja URLs. Ülesvool saab otsinguterminid ja filtrid või lehe URL ja renderdusvalikud.
+
+Kui OmniRoute töötab kohapeal, proovige neid taotlusi. Kui teie lüüs nõuab autentimist, lisage mõlemale käsule selle tavaline kliendi autoriseerimise päis.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Esimeses vastuses loetletakse allikad `results` all. Neist ühe lugemiseks asendage URL teises näites selle `url` ja kontrollige `content` ja `metadata`.
+
+| Operatsioon                                                            | Ilma Context.dev võtmeta                                  | Võtmega Context.dev                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------- |
+| [Otsi](https://docs.context.dev/api-reference/web-scraping/search)     | Piiratud kiirusega veebiotsing, kuni 10 tulemust          | Veeb või uudised, kuni 100 tulemust |
+| [Kraapima](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML või HTML st kohapeal ekstraheeritud lingid | Ka ekraanipildid ja valija ootab    |
+
+Võtme kasutamiseks lisage alla Context.devi ühendus** Otsingupakkujad** `/dashboard/providers`. [Hankige võti](https://www.context.dev/dashboard/api-keys) ja hoidke seda väravas. Valideerimine käivitab ühe tulemusega otsingu. Võtmega päringud võivad kulutada krediiti, sealhulgas valideerimine. Võtmega otsingu jaoks salvestab lüüs Context.devi teatatud krediitid jaotushinnaga 2 dollarit 1000 kohta, mis on muude plaanide hinnanguline hind. Lehtede lugemised salvestatakse ilma hinnata.
+
+Ilma võtmeta jagavad otsingud ja lehtede lugemised ühte päevakvooti, mis on mõeldud teenuse proovimiseks. Kui see saab otsa, vastab OmniRoute võtmeta päringutele HTTP 429-ga ja ei helista uuesti saidile Context.dev enne kella 00:00 UTC. Võtmega päringuid tagasi ei peeta.
+
+Otsing aktsepteerib ka varjunime `contextdev`. Kasutage kuni 500 tähemärgi pikkuseid päringuid `language`, `time_range` ja `filters.include_domains` või `filters.exclude_domains`. News aktsepteerib ainult ühte kuni kolmest kaasatud domeenist, `country` või `language`, ja vastab kombinatsioonile HTTP 400. See filtreerib välistatud hostid kohapeal. Numbrinihkeid ei toetata. Terve lehe lugemiseks kasutage laadimismarsruuti sügavusega 0. Teksti maksimaalne pikkus on 100 000 tähemärki ja ülesvoolu vastused 4 MiB. Vorming `links` tagastab dubleeritud URLs `links` is. Ekraanitõmmis on andmete URL `screenshot_url`.
+
+**Enne ilma Context.devita versioonile naasmist** , vaadake üle salvestatud otsing ja tooge kombod, mis kasutavad `contextdev-search` või selle `contextdev` aliast. Vanem versioon võib selle sihtmärgi vaikselt vahele jätta ja saata päringu kombinatsioonis teisele pakkujale. Kui ühilduvat sihtmärki pole, võib taotlus HTTP 400 puhul nurjuda. Enne madalamale versioonile üleminekut lülitage mõjutatud helistajad heakskiidetud teenusepakkujate kombinatsioonile või peatage need. Pärast tagasipööramist testige iga kombinatsiooni mittetundliku päringu või avaliku URL ja kontrollige enne liikluse jätkamist, milline teenusepakkuja seda käsitles. Kontrollige täiendamisel uuesti salvestatud kombinatsioone, sest muutmata Context.devi sihtmärk võib uuesti aktiivseks muutuda.
 
 ### DeepSeek ja too
 
-The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search` DeepSeek API või laske marsruutidel otsingul ja toomisel aktiivset `deepseek` vestlusühendust uuesti kasutada. Selle tagavara puhul kehtivad endiselt API-võtme ühenduse piirangud.
+The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search`-le DeepSeek API klahv või laske marsruutide otsimisel ja toomisel aktiivset `deepseek`-vestlusühendust uuesti kasutada. Selle varu puhul kehtivad endiselt API-võtme ühenduse piirangud.
 
 `POST /v1/search` kasutab DeepSeek Searchi ainult siis, kui päring nimetab selle. Päring ilma `provider` valib jätkuvalt teiste otsingupakkujate hulgast, isegi kui DeepSeek ühendus on aktiivne.
 
-Kasutage `provider: "deepseek-search"` koos `POST /v1/search` või `POST /v1/web/fetch` (saadaval ka olemasolevate MCP veebitööriistade kaudu). Otsing aktsepteerib ka päringu alias `deepseek`. Otsing toetab veebitulemusi, 1–50 tulemust ja 1–128 Unicode-märgist koosnevaid päringuid, sealhulgas filtreid. `domain_filter`, `language` ja day/week/month/year `time_range` kaardistavad päringuoperaatorid. Olemasolevad päringuoperaatorid säilivad. `provider_options` toetab `need_content`, `ori_question` ja IP-põhist `localization`; `content_options.full_page` võimaldab ka `need_content`.
+Kasutage `provider: "deepseek-search"` koos `POST /v1/search` või `POST /v1/web/fetch` (saadaval ka olemasolevate MCP veebitööriistade kaudu). Otsing aktsepteerib ka päringu alias `deepseek`. Otsing toetab veebitulemusi, 1–50 tulemust ja 1–128 Unicode-märgist koosnevaid päringuid, sealhulgas filtreid. `domain_filter`, `language` ja day/week/month/year `time_range` kaardistavad päringuoperaatoritele. Olemasolevad päringuoperaatorid on säilinud. `provider_options` toetab `need_content`, `ori_question` ja IP-põhist `localization`; `content_options.full_page` võimaldab ka `need_content`.
 
-Riik, lehekülgede arvu nihe, tunnivahemikud ja `content_options.max_characters` pigem lükatakse tagasi kui vaikselt ignoreeritakse. Tõmbamine aktsepteerib HTTP(S) URLs ilma manustatud mandaatideta, tagastab ainult Markdowni, piirab tagastatud sisu 100 000 tähemärgiga ega toeta roomamise sügavust ega valijate ootamist. Mõlemad ülesvoolu lõpp-punktid on fikseeritud ja ümbersuunamised on API -võtme kaitsmiseks keelatud.
+Riik, lehekülgede arvu nihe, tunnivahemikud ja `content_options.max_characters` pigem lükatakse tagasi kui vaikselt ignoreeritakse. Tõmbamine aktsepteerib HTTP(S) URLs ilma manustatud mandaatideta, tagastab ainult Markdowni, piirab tagastatud sisu 100 000 tähemärgiga ega toeta roomamise sügavust ega valijate ootamist. Mõlemad ülesvoolu lõpp-punktid on fikseeritud ja ümbersuunamised on API-võtme kaitsmiseks keelatud.
 
-Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arvet päringu kohta (ainult mudelimärgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
+Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arve päringu kohta (ainult mudelimärgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
 
 ### Kataloogi vastus
 
 `ProviderCatalog.tsx` paljastab `GET /api/search/providers` täieliku pakkujate loendi (laiendatud F4-s, et hõlmata hankimise pakkujad):
 
-| `kind` | `"search"` (24 pakkujat) või `"fetch"` (firecrawl, jina-lugeja, tavily-otsing, tinyfish, krapsakas otsing, anysearch-search, paralleelotsing, teravdatud otsing) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) või `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Seisukord on** tuletatud päringu ajal** kontrollides, kas mandaadid on olemas ja kas kõik võtmed on hetkel jahtunud.
 
@@ -142,7 +171,7 @@ Selle funktsiooni jaoks oli vaja ainult ühte taustaprogrammi muudatust:
 
 `src/app/api/search/providers/route.ts` laiendati kuni:
 
-- Kaasake massiivi kõik toomise pakkujad (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Kaasake massiivi kõik toomise pakkujad (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Lisage igale kaubale `kind: "search" | "fetch"`.
 - Lisage reaalajas mandaadi olekust tuletatud `status: "configured" | "missing" | "rate_limited"`.
 - Säilitage tagasiühilduvus — olemasolevate väljade (`id`, `name` jne) muutmata kujul.

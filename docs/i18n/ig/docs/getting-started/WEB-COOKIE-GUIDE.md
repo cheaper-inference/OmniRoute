@@ -4,21 +4,21 @@
 
 ---
 
-Ndị na-eweta Kuki Weebụ na-enye OmniRoute ohere iji ọrụ AI site na nnọkọ ihe nchọgharị gị dị ugbu a kama iji igodo API. Ha bara uru mgbe ị nwerela ohere iji ọrụ site na weebụsaịtị ya ma chọọ ka OmniRoute jiri otu nnọkọ ahụ enyochalarị njirimara.
+Ndị na-eweta kuki webụ ekwe ka OmniRoute jiri ọrụ AI site na oge ihe nchọgharị gị dị kama igodo API. Ha bara uru ma ị nwetalarị ọrụ site na webụsaịtị ya ma chọọ OmniRoute ka o jiri otu nnọkọ egosipụtara.
 
-N'adịghị ka ndị na-eweta na-eji igodo API, ndị na-eweta Kuki Weebụ na-enyocha njirimara site na iji ozi njirimara ihe nchọgharị gị na-ezigara weebụsaịtị ahụ.
+N'adịghị ka ndị na-eweta igodo API, ndị na-eweta kuki Weebụ na-eji nzere nke ihe nchọgharị gị na-eziga na webụsaịtị ahụ.
 
 ---
 
-# Tupu Ịmalite
+## Tupu Ị Malite
 
-> **Ihe dị mkpa:** Na-eṅomi ozi njirimara mgbe niile site na **arịrịọ netwọkụ na-arụ ọrụ ugbu a**, **ọ bụghị** site na ebe nchekwa kuki nke ihe nchọgharị gị.
+> **Ihe dị mkpa:** Detuo nzere mgbe niile site na a** arịrịọ netwọk ndụ** ,** ọ bụghị** site na nchekwa kuki ihe nchọgharị gị.
 
-Ọtụtụ nsogbu nyocha njirimara na-eme n'ihi iṅomi kuki site n'ebe na-ezighi ezi.
+Ọtụtụ nsogbu nyocha na-ebute site na iṅomi kuki site na ebe na-ezighi ezi.
 
-## EṄOMILA site na Ebe Nchekwa Kuki
+### Mepụta oyiri NOT na Nchekwa kuki
 
-Ọtụtụ ihe nchọgharị na-egosi kuki echekwara site na:
+Ọtụtụ ihe nchọgharị na-ekpughe kuki echekwara site na:
 
 ```
 DevTools
@@ -26,17 +26,17 @@ DevTools
 → Cookies
 ```
 
-Ọ bụ ezie na kuki ndị a nwere ike ịdị ka ha ziri ezi, ha nwere ike ịbụ:
+Ọ bụ ezie na kuki ndị a dị mma, ha nwere ike ịbụ:
 
-- ndị merela ochie
-- ndị na-ezughị ezu
-- ndị na-enweghị kuki a na-eziga naanị na arịrịọ enyochalarị njirimara
+- toro
+- ezughi oke
+- kuki na-efu efu zitere naanị na arịrịọ akwadoro
 
-Iji ụkpụrụ ndị a nwere ike ịkpata ọdịda nyocha njirimara ọbụna ma ọ bụrụ na ha yiri ka ha ziri ezi.
+Iji ụkpụrụ ndị a nwere ike ibute ọdịda nyocha ọbụlagodi na ọ dị ka ọ dị irè.
 
-## Detuo site na Arịrịọ Na-arụ Ọrụ Ugbu a
+### Detuo site na arịrịọ Live
 
-Kama nke ahụ, jiri kuki sitere na arịrịọ gara nke ọma:
+Kama, jiri kuki ndị si na arịrịọ na-aga nke ọma:
 
 ```
 DevTools
@@ -47,141 +47,141 @@ DevTools
 → Cookie
 ```
 
-Nkụnye isi arịrịọ `Cookie` nwere ozi nyocha njirimara kpọmkwem nke ihe nchọgharị gị ji mee ihe nke ọma.
+Ihe nkụnye eji isi mee `Cookie` nwere ozi nyocha nke ihe nchọgharị gị jiri mee nke ọma.
 
-Maka ọtụtụ ndị na-eweta Kuki Weebụ, nke a bụ ụkpụrụ ekwesịrị ịmado n'ime OmniRoute.
+Maka ọtụtụ ndị na-eweta kuki Weebụ, nke a bụ uru ekwesịrị mado na OmniRoute.
 
 ---
 
-# Nhazi Izugbe
+## Ntọala izugbe
 
-Usoro nhazi ahụ bụ otu maka ọtụtụ ndị na-eweta Kuki Weebụ.
+Usoro nhazi ahụ bụ otu maka ọtụtụ ndị na-eweta kuki Webụ.
 
-1. Banye na weebụsaịtị onye na-eweta ahụ.
-2. Mepee Ngwaọrụ Ndị Mmepe nke ihe nchọgharị.
-3. Mepee taabụ **Netwọkụ**.
-4. Weghachite ibe ahụ.
-5. Mepee arịrịọ nkata ma ọ bụ mkparịta ụka enyochalarị njirimara.
-6. Detuo ozi njirimara achọrọ.
+1. Banye na webụsaịtị onye na-eweta ya.
+2. Mepee Ngwaọrụ Mmepụta ihe nchọgharị ahụ.
+3. Mepee** Netwọk** tab.
+4. Megharịa ibe ahụ.
+5. Mepee arịrịọ ma ọ bụ mkparịta ụka ezitere na ya.
+6. Detuo nzere nzere achọrọ.
 7. Mepee OmniRoute.
-8. Gaa na **Ndị na-eweta → Tinye Onye na-eweta**.
-9. Họrọ onye na-eweta Kuki Weebụ gị.
-10. Mado ozi njirimara ahụ.
-11. Pịa **Nwalee Njikọ**.
-12. Chekwaa onye na-eweta ahụ.
+8. Gaa na** Ndị na-enye → Tinye Onye na-enye** .
+9. Họrọ onye na-eweta kuki Webụ gị.
+10. Tapawa nzere.
+11. Pịa** Nwalee Njikọ** .
+12. Chekwaa onye na-eweta ya.
 
-Ozi njirimara kpọmkwem achọrọ dabere na onye na-eweta ya.
-
----
-
-# Ụdị Ozi Njirimara Ndị Na-eweta
-
-Weebụsaịtị dị iche iche na-echekwa nyocha njirimara n'ụzọ dị iche iche. Ụfọdụ chọrọ naanị kuki, ebe ndị ọzọ nwere ike ịchọ nkụnye isi ma ọ bụ token ndị ọzọ.
-
-| Onye na-eweta                   | Ụdị Ozi Njirimara                 | Nduzi Onye na-eweta              |
-| ------------------------------- | --------------------------------- | -------------------------------- |
-| Claude Web                      | Nkụnye isi arịrịọ Cookie zuru ezu | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Nkụnye isi Cookie zuru ezu        | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(nyochaa)_                       |                                  |
-| Copilot Web                     | _(nyochaa)_                       | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(nyochaa)_                       |                                  |
-| ...                             | ...                               | ...                              |
-
-> Melite tebụl a ka a na-agbakwunye ndị na-eweta Kuki Weebụ ọhụrụ ma ọ bụ ka ndị na-eweta dị ugbu a na-agbanwe ihe ha chọrọ maka nyocha njirimara.
-
-## NoTrack (notrack-web)
-
-NoTrack ([notrack.ai](https://notrack.ai)) bụ ikpo okwu nkata n'efu maka ndị ọrụ nke na-achọghị ndebanye aha — a na-emepụta nnọkọ ahụ n'amaghị onye ọrụ mgbe nleta mbụ mere, ọ na-adịgidekwa site na kuki atọ: `uid`, `si_usr_id`, na `si_ses_id`. OmniRoute na-ebufe otu ebe njedebe `/api/dispatch` ahụ site na otu njirimara ụdị (`notrack-c`, aha ọzọ ya bụ `ntw`).
-
-### Usoro iji jikọọ
-
-1. Mepee [notrack.ai](https://notrack.ai) na ihe nchọgharị gị ma hapụ ka edobe kuki nnọkọ amaghị onye ọrụ.
-2. Mepee **Ngwaọrụ Ndị Mmepe → Netwọkụ**, mee ka peeji ahụ dị ọhụrụ, wee pịa arịrịọ `/api` ọ bụla.
-3. N'okpuru **Nkụnye Isi Arịrịọ**, detuo uru nkụnye isi `Cookie` niile.
-4. Na OmniRoute, gaa na **Ndị Na-enye Ọrụ → Tinye Onye Na-enye Ọrụ → NoTrack Web (N'efu)**.
-5. Tapawa eriri kuki ahụ n'ime oghere `apiKey` wee **Chekwaa**.
-
-OmniRoute na-ewepụta `uid`, `si_usr_id`, na `si_ses_id` site na eriri a tapawara ma wughachi nkụnye isi `Cookie` dị ọcha nke nwere naanị ụzọ abụọ ndị ahụ — tinyere `nt_session` (token `ntk_…` edobere maka akaụntụ ndị banyere) mgbe ọ dị. Ọ bụrụ na otu n'ime ha atọ adịghị, a na-ebufe eriri mbụ ahụ n'enweghị mgbanwe ka ndị na-ahụ maka sistemụ nwee ike ịnwale nhazi ndị ọzọ.
-
-### Njirimara ụdị
-
-| Njirimara ụdị | Aha ngosi | Nkọwa                                                |
-| ------------- | --------- | ---------------------------------------------------- |
-| `notrack-c`   | NoTrack C | Nke ndabara — ụdị nkesa upstream `C`.                |
-| `C`           | NoTrack C | Aha ọzọ maka `notrack-c` (koodu nkesa upstream mbụ). |
-| `notrack`     | NoTrack C | Aha ọzọ maka `notrack-c`.                            |
-| `ntw`         | NoTrack C | Aha ọzọ dị mkpirikpi maka `notrack-c`.               |
-
-Njirimara ụdị anọ ahụ niile na-arụtụ aka n'otu ụdị nkesa upstream (`C`).
-
-### Nhọrọ arịrịọ
-
-Onye mmezu na-anabata oghere nhọrọ ndị a n'ahụ arịrịọ ahụ:
-
-| Oghere ahụ            | Nke ndabara | Ebumnuche                                                                       |
-| --------------------- | ----------- | ------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`     | Ọnọdụ nkesa (eriri nwere usoro ọ bụla; upstream na-anabata `usual`, …)          |
-| `notrack_max_turns`   | `6`         | Ọnụọgụ ntụgharị ime nke upstream nwere ike ime tupu ọ zaa.                      |
-| `notrack_chat_id`     | `null`      | Gaa n'ihu na nkata upstream dị adị (hapụ ya maka nkata ọhụrụ).                  |
-| `notrack_attachments` | `[]`        | Usoro ndepụta nkọwa mgbakwunye upstream a na-ebufe n'enweghị mgbanwe.           |
-| `notrack_regenerate`  | `false`     | Tọọ ya ka ọ bụrụ `true` iji rịọ ka e mepụtaghachi azịza maka ntụgharị gara aga. |
-
-### Ikike
-
-- Mmecha nkata nwere **nkwanye ozugbo na nke na-enweghị nkwanye ozugbo**.
-- **Ịkpọ ngwaọrụ** — tọọ `tools: [...]` n'arịrịọ ahụ; onye mmezu na-ahazi ha n'usoro nkwekọrịta envelopu ịkpọ ngwaọrụ ma tụgharịa nzaghachi ụdị ahụ laghachi n'ime `tool_calls` nke OpenAI.
-- **`response_format`** — a na-akwado `json_object` na `json_schema`. Onye mmezu na-ewepụta ihe JSON mbụ n'azịza ụdị ahụ ma gbanwee ya ka ọ bụrụ eriri tupu iweghachi ya.
-- **Ntụziaka ntụgharị uche** — onye mmezu na-ewepụta delta `reasoning` mgbe upstream zipụrụ mmemme `thinking`.
-
-### Mmachi
-
-- Upstream na-amanye oke ojiji amaghị onye ọrụ — mgbe ojiji rutere oke ahụ, onye mmezu na-ewepụta 429 tinyere ozi dị mfe nghọta.
-- Njirimara ụdị niile na-arụtụ aka n'otu ụdị nkesa upstream; enweghị mgbanwe dabere n'ụdị.
-- Onye mmezu anaghị akpọ ebe njedebe `/api/chats` nke upstream, ya mere anaghị ejikwa akụkọ nkata / nnọkọ na-akpaghị aka. Jiri `notrack_chat_id` gaa n'ihu na nkata upstream dị adị.
+Kpọmkwem nzere achọrọ dabere na onye na-eweta ya.
 
 ---
 
-# Ihe Ndị Na-enye Kuki Weebụ Nwere Ike Ime na Ihe Ha Na-enweghị Ike Ime
+## Ụdị nzere onye na-eweta
 
-Ndị na-enye Kuki Weebụ na-eji ihuọrụ nkata webụsaịtị eme ihe ọzọ. Ha **anaghị** enye otu ikike ndị API gọọmentị na-enye.
+Ebe nrụọrụ weebụ dị iche iche na-echekwa nyocha dị iche iche. Ụfọdụ chọrọ naanị kuki, ebe ndị ọzọ nwere ike ịchọkwu nkụnye eji isi mee ma ọ bụ akara ngosi.
 
-## Ihe A Na-akwado
+| Onye na-enye                    | Usoro nzere                             | Nduzi ihe enye                   |
+| ------------------------------- | --------------------------------------- | -------------------------------- |
+| Claude Web                      | nkụnye eji isi mee arịrịọ kuki zuru oke | `docs/providers/CLAUDE_WEB.md`   |
+| Weebụ ChatGPT (Codex)           | nkụnye eji isi mee kuki zuru oke        | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(kwadoro)                              |                                  |
+| Copilot Web                     | _(kwadoro)                              | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath           | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(kwadoro)                              |                                  |
+| ...                             | ...                                     | ...                              |
 
-- Jiri oge nchọgharị gị dị ugbu a mee nkwenye njirimara
-- Nweta ụdịdị dị na akaụntụ gị
-- Zipụ nzaghachi nkata n'usoro na-aga n'ihu
-- Achọghị igodo API
+> Melite tebụl a ka agbakwunyere ndị na-eweta kuki Weebụ ma ọ bụ ndị na-eweta dị adị na-agbanwe ihe ha chọrọ.
 
-## Ihe A Na-akwadoghị
+### NoTrack (notrack-web)
 
-- Ịkpọ ọrụ
-- Ịkpọ ngwaọrụ
-- Idezi faịlụ na-akpaghị aka
-- Usoro ọrụ IDE nke onye nnọchi anya na-achịkwa
-- Atụmatụ ndị dị naanị na API
+NoTrack ( [notrack.ai](https://notrack.ai) ) bụ ikpo okwu n'ahịa n'efu na-enweghị ndebanye aha achọrọ — a na-emepụta oge na-amaghị aha na nleta mbụ wee na-aga n'ihu site na kuki atọ: `uid`, `si_usr_id`, na `si_ses_id`. OmniRoute proxies otu `/api/dispatch` njedebe site na otu ụdị id (`notrack-c`, utu aha `ntw`).
 
-Nke a bụ omume a tụrụ anya ya ma ọ **bụghị** ntụpọ.
+#### Nzọụkwụ iji jikọọ
 
-Ọ bụrụ na ịchọrọ ka e mee ngwaọrụ, ka e dezie faịlụ na-akpaghị aka, ma ọ bụ usoro ọrụ ndị nnọchi anya ndị ọzọ, jiri **onye na-eweta ihe nwere igodo API** kama iji onye na-eweta Web Cookie.
+1. Mepee [notrack.ai](https://notrack.ai) n'ihe nchọgharị gị wee hapụ kuki nnọkọ a na-amaghị aha ka edobe ya.
+2. Mepee** → DevTools** , megharịa ibe ahụ, wee pịa arịrịọ `/api` ọ bụla.
+3. N'ime** Rịọ nkụnye eji isi mee** , detuo ọnụ ahịa nkụnye eji isi mee `Cookie` zuru ezu.
+4. Na OmniRoute, gaa na** Ndị na-enye → Tinye Onye na-eweta → NoTrack Weebụ (N'efu)** .
+5. Tapawa eriri kuki ahụ n'ọhịa `apiKey` na** Chekwa** .
+
+OmniRoute na-ewepụta `uid`, `si_usr_id`, na `si_ses_id` site na eriri ahụ mado wee wughachi nkụnye eji isi `Cookie` dị ọcha yana naanị ụzọ abụọ ahụ — gbakwunyere `nt_session` (ihe ngosi `ntk_…` edobere maka akaụntụ abanyela) mgbe ọ dị. Ọ bụrụ na nke ọ bụla n'ime ha atọ efu, a na-ebufe eriri a mado agbanwe agbanweghị. Nyocha njikọ ahụ wee dọọ aka ná ntị ndị na-efu, otu ahụ ka njehie ahụ na-emekwa mgbe NoTrack jụrụ arịrịọ. Ezipụghị ederede na-enweghị nke ọ bụla n'ime kuki anọ ahụ.
+
+#### Id nlereanya
+
+| Id nlereanya | Aha ngosi | Ihe ndetu                                          |
+| ------------ | --------- | -------------------------------------------------- |
+| `notrack-c`  | NoTrack C | Ndabere — ihe nfesa nke mgbago `C`.                |
+| `C`          | NoTrack C | Utu aha maka `notrack-c` (koodu izipu nke dị elu). |
+| `notrack`    | NoTrack C | Aha aha maka `notrack-c`.                          |
+| `ntw`        | NoTrack C | Short utu aha maka `notrack-c`.                    |
+
+Ihe ngosi ids anọ niile n'otu ụdị izipu elu (`C`).
+
+#### Rịọ nhọrọ
+
+Onye mmebe ahụ na-anabata mpaghara nhọrọ ndị a na ngalaba arịrịọ:
+
+| Ogige ahụ             | Ọdabara | Ebumnuche                                                |
+| --------------------- | ------- | -------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Ụdị izipu (ụdọ ụdị efu; nke elu na-anabata `usual`,…)    |
+| `notrack_max_turns`   | `6`     | Ọnụọgụ n'ime atụgharị elu nwere ike iburu tupu ịza.      |
+| `notrack_chat_id`     | `null`  | Malitegharịa nkata dị na elu (wepụ maka nkata ọhụrụ).    |
+| `notrack_attachments` | `[]`    | Gafere n'usoro nke nkọwa mgbakwunye elu.                 |
+| `notrack_regenerate`  | `false` | Tọọ `true` ịrịọ azịza emegharịrị maka ntụgharị gara aga. |
+
+#### Ike
+
+- **gụgharia na enweghị nkwanye** nkata emecha.
+- **Ịkpọ oku** — setịpụrụ `tools: [...]` na arịrịọ; onye mmebe ahụ na-edobe ha n'ime nkwekọrịta ọkpụkpọ oku akụrụngwa wee tụgharịa azịza nke ihe nlereanya azụ na OpenAI `tool_calls`.
+- **`response_format`** — `json_object` na `json_schema` na-akwado. Onye na-eme ihe na-ewepụta ihe JSON mbụ na nzaghachi ihe nlereanya wee kechie ya tupu ịlaghachi azụ.
+- **Ntụnye echiche** — onye mmebe na-ewepụta `reasoning` delta mgbe elu na-eziga mmemme `thinking`.
+
+#### Oke
+
+- Mgbago elu na-amanye quotas — na-amaghị aha mgbe ọ kwụsịrị, onye mmebe ahụ jiri ozi enyi na-ebuli elu 429.
+- Id ụdị niile na-ekpebi n'otu ụdị izipu elu; enweghị ngbanwe nke ụdị ọ bụla.
+- Onye mmebe ahụ anaghị akpọ ebe ngwụcha `/api/chats` nke elu, yabụ anaghị ejikwa akpaaka akụkọ nkata / nnọkọ. Jiri `notrack_chat_id` maliteghachi nkata dị n'elu.
 
 ---
 
-# Ịdọ Aka Ná Ntị Banyere Nkwado
+## Ihe ndị na-enye kuki webụ nwere ike na enweghị ike ime
 
-**Test Connection** gara nke ọma ma ọ bụ nkwado kuki na-egosi naanị na nzere ndị e nyere yiri ka ha dị n'ụdị a tụrụ anya ya.
+Ndị na-eweta kuki webụ na-ejigharị mkparịta ụka webụsaịtị ọzọ. Ha na-eme** ọ bụghị** nye otu ikike dị ka APIs gọọmentị.
 
-Ruo mgbe edozi Okwu #7857, nkwado gara nke ọma **anaghị ekwe nkwa** na onye na-eweta ihe ga-eme nkwenye njirimara nke ọma.
+### Akwadoro
 
-Ọ bụrụ na nkwenye njirimara ka na-ada, chọpụta na i depụtaghachiri nzere ndị ahụ site na arịrịọ netwọkụ na-arụ ọrụ kama site na ebe nchọgharị na-echekwa kuki.
+- Nyochaa site na iji oge ihe nchọgharị gị dị ugbu a
+- Nweta ụdịdị dị site na akaụntụ gị
+- Nzaghachi mkparịta ụka iyi
+- Enweghị igodo API achọrọ
+
+### Akwadoghi
+
+- Oku ọrụ
+- Ịkpọ oku
+- Edezi faịlụ akpaaka
+- Agenttic IDE na-arụ ọrụ
+- API naanị atụmatụ
+
+Nke a na-atụ anya omume na bụ** ọ bụghị** ahụhụ.
+
+Ọ bụrụ na ịchọrọ ogbugbu ngwa, ndezi faịlụ akpaka, ma ọ bụ usoro ọrụ ndị ọzọ, jiri ihe** Onye na-eweta igodo API** kama onye na-eweta kuki Webụ.
 
 ---
 
-# Ịchọpụta na Idozi Nsogbu
+## Akaụntụ nkwado
 
-## Nkwenye Njirimara Adaala
+Ihe ịga nke ọma** Nwalee Njikọ** ma ọ bụ nkwado kuki na-egosi naanị na nzere ewepụtara dị ka ọ dị n'ụdị a na-atụ anya ya.
 
-Chọpụta na e depụtaghachiri nzere ndị ahụ site na:
+Ruo mgbe a ga-edozi okwu #7857, nkwado na-aga nke ọma** anaghị ekwe nkwa** na onye na-eweta ya ga-enyocha nke ọma.
+
+Ọ bụrụ na nyocha ka dara, chọpụta na i depụtaghachiri nzere site na arịrịọ netwọk dị ndụ kama nchekwa kuki ihe nchọgharị.
+
+---
+
+## Nchọpụta nsogbu
+
+### Nyocha adaghị
+
+Chọpụta na e si na ndị a depụtaghachiri nzere ndị a:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-ọ bụghị site na:
+na** ọ bụghị** site na:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Kuki Na-arụ Ọrụ na Nchọgharị mana Ọ naghị arụ ọrụ na OmniRoute
+### Kuki na-arụ ọrụ na ihe nchọgharị ma ọ bụghị na OmniRoute
 
-Ụfọdụ ndị na-eweta ihe na-etinye kuki ndị a na-eziga naanị n'oge arịrịọ e mere nkwenye njirimara.
+Ụfọdụ ndị na-enye ọrụ gụnyere kuki a na-eziga naanị n'oge arịrịọ akwadoro.
 
-Depụtaghachi nzere ndị ahụ site na arịrịọ netwọkụ ọhụrụ mgbe i meghere mkparịta ụka nke ọma.
-
----
-
-## Oge Nnọkọ Agwụla
-
-Ndị na-eweta Web Cookie na-eji oge nchọgharị gị dị ugbu a.
-
-Ọ bụrụ na oge nchọgharị gị agwụọ ma ọ bụ na ị pụọ na akaụntụ, ị ga-edepụtaghachi otu nzere ọhụrụ. Iji mee ka mmelite kuki na-eme na-akpaghị aka maka ndị na-eweta ihe weebụ akwadoro, lee ngwaọrụ enyemaka [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Detuo nzere site na arịrịọ netwọkụ ọhụrụ ka imepechara mkparịta ụka nke ọma.
 
 ---
 
-## Test Connection Gara nke Ọma mana Arịrịọ Na-ada
+### Oge kubie ume
 
-Ruo mgbe edozi Okwu #7857, ịgafe nkwado anaghị ekwe nkwa na arịrịọ nkwenye njirimara ga-aga nke ọma.
+Ndị na-eweta kuki webụ na-eji oge ihe nchọgharị gị dị ugbu a.
 
-Depụtaghachi nzere gị site na arịrịọ ọhụrụ e mere nkwenye njirimara tupu ịga n'ihu n'ịchọpụta nsogbu ahụ.
+Ọ bụrụ na oge ihe nchọgharị gị kubie ume ma ọ bụ pụọ, ị ga-eṅomirịrị nzere ọhụrụ. Iji megharia mmeghari kuki maka ndị na-eweta webụ akwadoro, hụ ngwa [mgbakwunye mmekọrịta mmekọrịta Browser](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Adaala Site na Njehie "Unsupported ChatGPT integrity dependency"
+### Nwalee njikọ gafeworo mana arịrịọ daa
+
+Ruo mgbe a ga-edozi mbipụta #7857, ngafe nkwado anaghị ekwe nkwa na arịrịọ nyocha ahụ ga-aga nke ọma.
+
+Weghachite nzere gị site na arịrịọ akwadoro ọhụrụ tupu ịmegharị nsogbu ọzọ.
+
+---
+
+### Weebụ ChatGPT ada na "ndabere ChatGPT na-akwadoghị"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Nzere ahụ dị mma — njehie ahụ sitere na bridge, ọ bụghị na nnọkọ ahụ. chatgpt.com na-ekenye
-module ids ya n'oge deployment ọ bụla, bridge ahụ na-adịbu etinye id nke Sentinel helper ọ na-emepụta ka ọ ghara ịgbanwe, ya mere
-rebuild nke chatgpt.com nke gbanwere aha helper ahụ mebiri turn ọ bụla ebe kuki ahụ ka dị irè. Imegharị
-ikike njikọ ahụ enweghị ike idozi ya.
+Ihe nzere dị mma — na njehie na-abịa site na akwa mmiri, ọ bụghị site na nnọkọ. chatgpt.com na-ekenye ids modul ya n'otu mbugharị, na akwa mmiri na-atụnye id nke onye inyeaka Sentinel ọ na-eme ngwa ngwa, ya mere nrụgharị chatgpt.com nke ahagharịrị aha onye inyeaka na-agbaji oge ọ bụla ka kuki ahụ ka dị irè. Ịnyeghachi ikike njikọ enweghị ike idozi ya.
 
-Builds ndị na-achọta module ahụ site na runtime nke peeji ahụ anaghị etinye id ọ bụla ka ọ ghara ịgbanwe, ya mere nsogbu a anaghị emetụta ha. Ọ bụrụ na ị hụ
-njehie ahụ, kwalite OmniRoute ma mee nyocha njikọ ahụ ọzọ.
+Na-ewuli nke na-edozi modul ahụ site na ntụtụ oge nke ibe ya enweghị id ma kụọ nke a. Ọ bụrụ na ị hụ njehie ahụ, kwalite OmniRoute wee megharịa nlele njikọ ahụ.
 
 ---
 
-# Ọmụmaatụ Onye Na-eweta Ihe
+## Ihe Nlereanya Onye enyemaka
 
-Maka ntuziaka zuru ezu akọwapụtara maka otu onye na-eweta ihe, lee:
+Maka njem nlegharị anya akọwapụtara nke onye na-eweta ya, hụ:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Ntuziaka Claude Web na-egosi usoro ntọlite zuru ezu maka onye na-eweta Web Cookie ma na-arụkwa ọrụ dị ka mmejuputa ntụaka.
+Ntuziaka Claude Web na-egosiputa usoro nhazi zuru oke maka onye na-eweta kuki Weebụ ma na-eje ozi dị ka mmejuputa ntụaka.
 
 ---
 
-# Omume Kachasị Mma
+## Omume kacha mma
 
-- Depụtaghachi nzere site na arịrịọ ọhụrụ e mere nkwenye njirimara.
-- Zere iji kuki ochie ọzọ.
-- Mee ka oge nchọgharị gị nọgide na-arụ ọrụ mgbe ị na-eji ndị na-eweta Web Cookie.
-- Were kuki ndị e depụtaghachiri dị ka nzere dị nzuzo.
-- Jiri ndị na-eweta ihe nwere igodo API mgbe ịchọrọ ịkpọ ọrụ ma ọ bụ usoro ọrụ ndị nnọchi anya.
+- Detuo nzere site na arịrịọ akwadoro ọhụrụ.
+- Zenarị iji kuki ochie eme ihe.
+- Mee ka oge ihe nchọgharị gị na-arụ ọrụ mgbe ị na-eji ndị na-eweta kuki Weebụ.
+- Mesoo kuki e depụtaghachiri dị ka nzere nwere mmetụta.
+- Jiri ndị na-eweta igodo API mgbe ịchọrọ ịkpọ ọrụ ma ọ bụ usoro ọrụ nnọchite anya.

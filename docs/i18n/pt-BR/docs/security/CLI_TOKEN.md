@@ -16,30 +16,20 @@ senha a cada execução.
 
 ## Como funciona
 
-1. `getMachineTokenSync()` lê o ID de hardware da máquina por meio de `node-machine-id`
-   (usa uma string vazia em caso de falha, desabilitando a autenticação da CLI).
-2. Ele calcula `HMAC-SHA256(machine_id, salt)` e retorna o digest hexadecimal completo
-   de 64 caracteres — um token determinístico e não reversível vinculado a esta máquina.
-3. A CLI envia o token como `x-omniroute-cli-token` somente quando o destino
-   resolvido é uma URL de loopback explícita (`localhost`, `127.0.0.0/8` ou
-   IPv6 de loopback). As requisições que contêm o token usam `redirect: error`, para que um
-   redirecionamento local não possa encaminhá-lo para outra origem. Contextos remotos usam
-   tokens de acesso com escopo. Se a derivação não estiver disponível, a CLI omite o cabeçalho
-   e `omniroute doctor` relata a falha, em vez de tratar um token vazio
-   como válido.
-4. O servidor (`src/server/authz/policies/management.ts`) recalcula o
-   token esperado com o mesmo salt e faz a comparação usando `timingSafeEqual` para
-   impedir a extração baseada em tempo.
+1. `getMachineTokenSync()` lê a máquina de hardware ID via `node-machine-id` (volta para uma string vazia em caso de falha, desativando CLI auth).
+2. Ele calcula `HMAC-SHA256(machine_id, salt)` e retorna o resumo hexadecimal completo de 64 caracteres —, um token determinístico e não reversível vinculado a esta máquina.
+3. O CLI envia o token como `x-omniroute-cli-token` apenas para o servidor desta máquina: um loopback URL (`localhost`, `127.0.0.0/8` ou loopback IPv6) em uma porta desse servidor. Essas são as portas em `PORT` (20128 quando não está definido), `DASHBOARD_PORT` e `API_PORT`, e aquelas que o servidor em execução escreveu em `<DATA_DIR>/server/.ports/`. Outro programa pode responder em qualquer outra porta, então use uma chave API ou um contexto lá. Um token definido em `OMNIROUTE_CLI_TOKEN` vai para qualquer loopback URL. As solicitações que transportam o token usam `redirect: error`, portanto, um redirecionamento local não pode encaminhá-lo para outra origem. Em vez disso, os contextos remotos usam tokens de acesso com escopo. Se a derivação não estiver disponível, o CLI omite o cabeçalho e `omniroute doctor` relata a falha em vez de tratar um token vazio como válido.
+4. O servidor (`src/server/authz/policies/management.ts`) recalcula o token esperado com o mesmo sal e compara via `timingSafeEqual` para evitar a extração baseada em tempo.
 
 ## Propriedades de segurança
 
-| Propriedade                           | Detalhe                                                                                                                                                                                                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Somente loopback**                  | Aceito somente quando a marcação confiável de localidade do par do servidor (derivada do endereço real do par TCP) indica loopback. O cabeçalho `Host`, controlado pelo cliente, nunca é considerado confiável para determinar a localidade. |
-| **Comparação em tempo constante**     | `crypto.timingSafeEqual` impede ataques de temporização.                                                                                                                                                                                     |
-| **Não reversível**                    | A saída do HMAC não permite recuperar o machine-id.                                                                                                                                                                                          |
-| **Sem contornar a proteção `always`** | `isAlwaysProtectedPath()` é avaliada antes da verificação do token da CLI. `/api/shutdown` e `/api/settings/database` sempre exigem JWT.                                                                                                     |
-| **Não exportável**                    | O token nunca é gravado em disco nem registrado em logs.                                                                                                                                                                                     |
+| Propriedade                       | Detalhe                                                                                                                                                                                                                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Somente loopback**              | Aceito somente quando o carimbo de localidade de ponto confiável do servidor (derivado do endereço real do ponto TCP ) indicar loopback. O cabeçalho `Host` controlado pelo cliente nunca é confiável para localidade. |
+| **Comparação em tempo constante** | `crypto.timingSafeEqual` evita ataques de temporização.                                                                                                                                                                |
+| **Não reversível**                | A saída HMAC não pode recuperar o ID da máquina.                                                                                                                                                                       |
+| **Nas rotas `always` -protected** | Aceito, como nas demais rotas de gerenciamento: o token é verificado antes `isAlwaysProtectedPath()`, que só mantém essas rotas bloqueadas quando o login está desabilitado.                                           |
+| **Não exportável**                | O token nunca é gravado no disco ou registrado.                                                                                                                                                                        |
 
 ## Salt padrão (aleatório por instalação)
 
@@ -79,13 +69,15 @@ usuário no mesmo host poderia calcular o mesmo token.
 
 ## Arquivos
 
-| Arquivo                                   | Finalidade                                         |
+| Arquivo                                   | Propósito                                          |
 | ----------------------------------------- | -------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Derivação do token (`getMachineTokenSync`)         |
-| `bin/cli/utils/cliToken.mjs`              | Implementação equivalente da derivação na CLI      |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt aleatório persistido por instalação           |
-| `src/server/authz/headers.ts`             | Constante `CLI_TOKEN_HEADER`                       |
-| `src/server/authz/policies/management.ts` | Verificação no lado do servidor                    |
+| `src/lib/machineToken.ts`                 | Derivação de token (`getMachineTokenSync`)         |
+| `bin/cli/utils/cliToken.mjs`              | Espelho do lado CLI da mesma derivação             |
+| `<DATA_DIR>/cli-token-salt.json`          | Sal aleatório persistente por instalação           |
+| `<DATA_DIR>/server/.ports/`               | Pid e portas dos servidores em execução            |
+| `src/lib/runtime/serverPortsFile.ts`      | Grava os arquivos em `server/.ports/`              |
+| `src/server/authz/headers.ts`             | constante `CLI_TOKEN_HEADER`                       |
+| `src/server/authz/policies/management.ts` | Verificação do lado do servidor                    |
 | `src/server/authz/routeGuard.ts`          | Verificação de host de loopback (`isLoopbackHost`) |
 
 ## Veja também

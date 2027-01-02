@@ -4,13 +4,15 @@
 
 ---
 
-> **So ìṣàn jáde mọ́ ẹbí IP kan ṣoṣo — `auto`, `ipv4`, tàbí `ipv6` — fún proxy kọ̀ọ̀kan, kí egress IPv6-nìkan má bàa yọ́ padà sí IPv4 ní ìkọ̀kọ̀.**
+> **Pin ijabọ ti njade lọ si idile IP kanṣoṣo — `auto`, `ipv4`, tabi `ipv6` — fun aṣoju kan, nitorinaa IPv6-only egress kan ko ni ipalọlọ n jo pada si IPv4.**
 
-> **Orísun òtítọ́:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute ń jẹ́ kí proxy kọ̀ọ̀kan ní **àṣẹ egress ẹbí àdírẹ́sì**. Ní àìyípadà, OS ló máa yan IPv4 tàbí IPv6 (dual-stack, "Happy Eyeballs"). Nígbà tí o bá ṣètò àṣẹ náà sí `ipv4` tàbí `ipv6`, OmniRoute máa so gbogbo ìsopọ̀ tó gba inú proxy yẹn kọjá mọ́ ẹbí tí a yàn, yóò sì **kọ̀ láìlọ sí ọ̀nà mìíràn** dípò kó padà sí ẹbí kejì.
+> **Orisun otitọ:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Ojú-ìwé yìí ṣàkọsílẹ̀ ohun tí àṣẹ náà jẹ́, ìdí tí ó fi wà, ibi tí o ti lè ṣètò rẹ̀, àti bí runtime ṣe ń yanjú rẹ̀.
+OmniRoute jẹ ki kọọkan aṣoju gbe ohun** adirẹsi-ebi egress šẹ** . Nipa aiyipada OS n yan IPv4 tabi IPv6 (akopọ meji, "Awọn oju oju alayọ"). Nigbati o ba ṣeto itọsọna naa si `ipv4` tabi `ipv6`, OmniRoute pin gbogbo asopọ nipasẹ aṣoju yẹn si idile ti o yan ati** kuna ni pipade** dipo ju ja bo pada si awọn miiran ebi.
+
+Oju-iwe yii ṣe akọsilẹ kini itọsọna naa jẹ, idi ti o wa, ibiti o ti tunto rẹ, ati bii akoko asiko ṣe yanju rẹ.
 
 ---
 

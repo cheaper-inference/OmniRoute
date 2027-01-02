@@ -10,24 +10,24 @@ Panduan lengkap untuk mengonfigurasi penyedia, membuat combo, mengintegrasikan a
 
 ---
 
-## Daftar Isi
+## Daftar isi
 
-- [Sekilas Harga](#-pricing-at-a-glance)
+- [Sekilas tentang Harga](#-pricing-at-a-glance)
 - [Kasus Penggunaan](#-use-cases)
-- [Penyiapan Penyedia](#-provider-setup)
+- [Pengaturan Penyedia](#-provider-setup)
 - [Integrasi CLI](#-cli-integration)
-- [Deployment](#-deployment)
+- [Penyebaran](#-deployment)
 - [Model yang Tersedia](#-available-models)
 - [Fitur Lanjutan](#-advanced-features)
-- [Perutean Otomatis (Tanpa konfigurasi)](#-auto-routing-zero-config)
+- [Perutean Otomatis (Konfigurasi Nol)](#-auto-routing-zero-config)
 - [Integrasi MCP & A2A](#-mcp--a2a-integration)
-- [Sistem Skill](#-skills-system)
+- [Sistem Keterampilan](#-skills-system)
 - [Sistem Memori](#-memory-system)
 - [Webhook](#-webhooks)
-- [Agen Cloud](#-cloud-agents)
-- [Pengelolaan Terprogram](#-programmatic-management)
-- [CLI Internal](#-internal-cli)
-- [Aplikasi Desktop (Electron)](#-desktop-application-electron)
+- [Agen Awan](#️-cloud-agents)
+- [Manajemen Terprogram](#️-programmatic-management)
+- [CLI internal](#-internal-cli)
+- [Aplikasi Desktop (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -249,6 +249,8 @@ Model: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Anda dapat menyusun ulang kartu kombo secara langsung** Kombo → dasbor** dengan menyeret pegangan pada setiap kartu. Pesanan disimpan di SQLite dan dipulihkan saat memuat ulang.
 
+Untuk kombo tanpa target Chat, kartunya menunjukkan jumlah target yang dikonfigurasi untuk setiap rute kemampuan yang tidak kosong. Pengeditan terbuka di Obrolan jika memiliki target, atau pada kemampuan yang dikonfigurasi pertama kali sebaliknya. Dalam mode Terpandu, tahap Langkah menunjukkan target rute yang dipilih; beralih kemampuan dari Langkah membuat tahap itu tetap terbuka.
+
 ### Temukan penyedia, model, atau akun
 
 Di Buat atau Edit Kombo, penyedia langkah demi langkah, Model, Akun, dan pemilih referensi kombo menyertakan bidang pencarian lokal. Cari berdasarkan nama yang ditampilkan, pengidentifikasi, alias penyedia, atau sumber model, lalu klik hasil atau gunakan tombol panah dan Enter. Beberapa istilah penelusuran harus cocok semuanya. Menghapus pencarian atau menekan Escape membuat nilai yang dipilih tidak berubah.
@@ -363,10 +365,10 @@ Model: cc/claude-opus-4-7
 
 ## Penerapan 🚀
 
-### Pemasangan npm global (Disarankan)
+### npm install global (Disarankan)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -431,7 +433,7 @@ Saat Anda tidak lagi memerlukan OmniRoute, kami menyediakan dua skrip cepat untu
 
 | Memerintah               | Tindakan                                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Menghapus aplikasi sistem tetapi** menyimpan DB dan konfigurasi Anda** di `~/.omniroute`.     |
+| `npm run uninstall`      | Menghapus aplikasi sistem tapi** menyimpan DB dan konfigurasi Anda** di `~/.omniroute`.       |
 | `npm run uninstall:full` | Menghapus aplikasi AND secara permanen** menghapus semua konfigurasi, kunci, dan database** . |
 
 > Catatan: Untuk menjalankan perintah ini, navigasikan ke folder proyek OmniRoute (jika Anda mengkloningnya) dan jalankan. Alternatifnya, jika diinstal secara global, Anda cukup menjalankan `npm uninstall -g omniroute`.
@@ -533,60 +535,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -594,11 +596,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -643,13 +645,13 @@ Untuk referensi variabel lingkungan selengkapnya, lihat [README](../README.md).
 >
 > Jika daftar bawaan penyedia telah hilang, gunakan** Impor dari /models** di halaman itu (atau aktifkan** Sinkronisasi Otomatis** ) untuk menarik katalog hulu langsung. Ini telah diverifikasi di v3.8.50 untuk LLM7.io (`gemini-3.1-flash-lite`) dan UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Akses anonim penyerbukan tetap terbatas pada hulu selama pengujian yang sama.
 
-**Kode Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` ( tingkat upaya + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — FREE OAuth: gunakan katalog langsung yang ditunjukkan di bawah** Dashboard Penyedia → → Kiro → Model yang Tersedia** . Ketersediaan tergantung pada akun dan paket.
+**Kiro (`kr/`)** — FREE OAuth: gunakan katalog langsung yang ditunjukkan di bawah** Dashboard Penyedia → → Kiro → Model Tersedia** . Ketersediaan tergantung pada akun dan paket.
 
 **Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
@@ -667,7 +669,7 @@ Untuk referensi variabel lingkungan selengkapnya, lihat [README](../README.md).
 
 **Mistral (`mistral/`)** — yang dihosting di UE: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (pensiun 30-04-2027; gunakan `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral menghentikan Codestral pada 31-12-2026; OmniRoute menolaknya dengan 410 sejak tanggal tersebut)
 
-**Kebingungan (`pplx/`)** — Pencarian ditambah: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — Pencarian ditambah: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Sumber terbuka: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (gratis), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -685,7 +687,7 @@ Untuk referensi variabel lingkungan selengkapnya, lihat [README](../README.md).
 
 **Gemini (Google Awan `gemini/`)** : Disinkronkan langsung per kunci API dari Google — tanpa daftar statis. Hubungkan kunci masuk** Penyedia → Dasbor** lalu gunakan** Model yang Tersedia** untuk mengimpor katalog saat ini (misalnya `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI dengan Kredensial Default Aplikasi
+### Vertex AI dengan Kredensial Default Aplikasi
 
 ADC dinonaktifkan secara default. Atur `OMNIROUTE_VERTEX_ADC=true` di server terlebih dahulu: ini memungkinkan koneksi Vertex tanpa kunci menggunakan identitas Google Cloud milik host OmniRoute.
 
@@ -698,9 +700,9 @@ export GOOGLE_CLOUD_PROJECT=my-vertex-project
 
 Mulai OmniRoute dengan lingkungan itu. Di dalam** Penyedia dasbor →** , tambahkan sebuah** Titik puncak AI** atau** Mitra Vertex AI** koneksi. Biarkan bidang kredensial kosong, masukkan proyek Google Cloud ID jika Anda ingin mengganti proyek server, dan pilih wilayah. Wilayah defaultnya adalah `us-central1`. Menggunakan** Memeriksa** untuk mengonfirmasi server dapat memperoleh token sebelum disimpan.
 
-Kunci API atau kredensial akun layanan yang diberikan akan diutamakan. Jika kolomnya kosong, OmniRoute memeriksa `GOOGLE_APPLICATION_CREDENTIALS` untuk akun layanan atau file JSON pengguna yang diberi otorisasi, lalu file ADC lokal yang dibuat oleh gcloud, lalu akun layanan terlampir di Google Cloud. Jalankan gcloud dimana proses OmniRoute dapat membaca file ADC -nya. Untuk server atau kontainer jarak jauh, berikan kredensial di lingkungan tersebut.
+Kunci API atau kredensial akun layanan yang diberikan akan diutamakan. Jika kolomnya kosong, OmniRoute memeriksa `GOOGLE_APPLICATION_CREDENTIALS` untuk akun layanan atau file JSON pengguna yang diberi otorisasi, lalu file ADC lokal yang dibuat oleh gcloud, lalu akun layanan terlampir di Google Cloud. Jalankan gcloud di mana proses OmniRoute dapat membaca file ADC-nya. Untuk server atau kontainer jarak jauh, berikan kredensial di lingkungan tersebut.
 
-Proyek koneksi lebih diutamakan daripada `GOOGLE_CLOUD_PROJECT` dan `GCLOUD_PROJECT`. Jika tidak ada yang disetel, file akun layanan atau runtime Google Cloud dapat menyediakan proyeknya. File ADC pengguna gcloud dapat mengatur proyek kuota secara terpisah dari proyek sumber daya Vertex. Lihat [panduan pengaturan ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) dan [persyaratan proyek kuota REST](https://docs.cloud.google.com/docs/authentication/rest).
+Proyek koneksi lebih diutamakan daripada `GOOGLE_CLOUD_PROJECT` dan `GCLOUD_PROJECT`. Jika tidak ada yang disetel, file akun layanan atau runtime Google Cloud dapat menyediakan proyeknya. File ADC pengguna gcloud dapat mengatur proyek kuota secara terpisah dari proyek sumber daya Vertex. Lihat [panduan penyiapan ADC Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) dan [persyaratan proyek kuota REST](https://docs.cloud.google.com/docs/authentication/rest).
 
 **Penyedia lain yang kompatibel** (dipilih): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (melalui `aws-bedrock`), `azure-ai`, `openrouter` (katalog passthrough), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Masing-masing mempertahankan daftar modelnya sendiri di `providerRegistry.ts` dan dapat disinkronkan secara otomatis ketika penyedia mengekspos titik akhir `/models`.
 
@@ -737,7 +739,17 @@ Catatan:
 
 Untuk mengirim bawaan**Anthropic** Koneksi kunci API melalui gateway, edit koneksi, pilih** Lanjutan: ganti URL dasar** , dan masukkan titik akhir Pesan gateway yang lengkap, misalnya `https://gateway.example/v1/messages?deployment=blue`. OmniRoute menggunakan URL itu untuk permintaan dan untuk pemeriksaan koneksi. Ia menambahkan `beta=true` hanya ketika kueri tidak memiliki parameter `beta` dan membiarkan sisa kueri seperti yang tertulis, sehingga URL yang ditandatangani tetap berfungsi. URL yang tidak diuraikan, atau yang bukan `http` atau `https`, gagal dalam permintaan alih-alih kembali ke `api.anthropic.com`.
 
-Titik akhir hanya berlaku untuk kunci API. Token Claude OAuth `sk-ant-oat…`) pada koneksi ini mempertahankan titik akhir Anthropic sendiri. Token pengaturan milik penyedia Kode Claude, lihat [Kode Claude dengan token `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Titik akhir hanya berlaku untuk kunci API. Token Claude OAuth `sk-ant-oat…`) pada koneksi ini mempertahankan titik akhir Anthropic sendiri. Token pengaturan milik penyedia Claude Code, lihat [Claude Code dengan token `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon Pagar pembatas batuan dasar
+
+Untuk menerapkan pagar pembatas Batuan Dasar pada setiap permintaan obrolan koneksi, letakkan kunci ini di `providerSpecificData`-nya (misalnya melalui `PUT /api/providers/{id}`). Dasbor tidak memiliki bidang untuknya:
+
+- `guardrailIdentifier`: pagar pembatas ID atau ARN. Tanpa itu, tidak ada pagar pembatas yang dikirim.
+- `guardrailVersion`: versi yang akan digunakan. Standarnya adalah `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` atau `enabled_full`. Ini opsional.
+
+Pagar pembatas mencakup obrolan, dengan atau tanpa streaming. Itu tidak mencakup penyematan.
 
 ### Penyedia Kustom yang Kompatibel dengan OpenAI
 
@@ -768,7 +780,7 @@ Kunci-kunci ini masuk ke `providerSpecificData` koneksi (misalnya melalui `PUT /
 
 - `toolNameMaxLength` (integer, 1–1024) — untuk koneksi yang kompatibel dengan format obrolan OpenAI yang gatewaynya menolak nama alat yang panjang. Nama yang lebih panjang dikirim sebagai alias pendek dan dikembalikan sebagai respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah memiliki nama alias lebih dari 64 karakter tanpa pengaturan. Nilai koneksi menggantikan default Azure OpenAI / Azure AI Foundry (koneksi Azure di belakang gateway yang lebih ketat) dan menetapkan batas untuk node kustom yang kompatibel; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code menjaga batas registrinya dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits gateway, baca untuk strip kuota dasbor dan perutean sadar kuota. Bekerja pada koneksi yang kompatibel dengan OpenAI dan Anthropic; bentuk lengkapnya didokumentasikan di `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: setel ke `"openai-format"` untuk menyimpan penanda `cache_control` klien dalam permintaan format OpenAI, untuk upstream yang menerimanya seperti LiteLLM atau proxy yang kompatibel dengan Anthropic. Ini dinonaktifkan secara default. Koneksi yang kompatibel dengan OpenAI juga memilikinya di dasbor** Melewati kontrol cache** dalam dialog Tambah dan Edit koneksi. Pilihan itu saja tidak cukup. Dengan** Kontrol Cache Klien** pada otomatis (default), penanda disimpan hanya untuk permintaan Kode Claude, dan hanya jika koneksi juga menyetel `cache.supportsPromptCaching` ke `true`, seperti pada contoh di bawah. Untuk menyimpannya untuk setiap klien, pilihlah** Selalu Pertahankan** alih-alih. `PUT` menggantikan seluruh objek `cache`, jadi kirimkan kedua kunci.
+- `cache.cacheControlPassthrough`: setel ke `"openai-format"` untuk menyimpan penanda `cache_control` klien dalam permintaan format OpenAI, untuk upstream yang menerimanya seperti LiteLLM atau proxy yang kompatibel dengan Anthropic. Ini dinonaktifkan secara default. Koneksi yang kompatibel dengan OpenAI juga memilikinya di dasbor** Melewati kontrol cache** dalam dialog Tambah dan Edit koneksi. Pilihan itu saja tidak cukup. Dengan** Kontrol Cache Klien** secara otomatis (default), penanda disimpan hanya ketika koneksi juga menyetel `cache.supportsPromptCaching` ke `true`, seperti pada contoh di bawah. Untuk menyimpannya tanpa kunci itu, biarkan passthrough aktif dan setel** Kontrol Cache Klien** ke** Selalu Pertahankan** . `PUT` menggantikan seluruh objek `cache`, jadi kirimkan kedua kunci.
 
 ```json
 {
@@ -927,7 +939,7 @@ Untuk afinitas sesi eksternal (misalnya, agen Claude Code/Codex di belakang prok
 X-Session-Id: your-session-key
 ```
 
-OmniRoute juga menerima `x_session_id` dan mengembalikan kunci sesi yang efektif di `X-OmniRoute-Session-Id`.
+OmniRoute juga menerima `x_session_id` dan mengembalikan kunci sesi efektif di `X-OmniRoute-Session-Id`.
 
 Jika Anda menggunakan Nginx dan mengirim header berbentuk garis bawah, aktifkan:
 
@@ -1033,6 +1045,7 @@ OmniRoute menerapkan ketahanan tingkat penyedia dengan lima komponen:
    - **Pendinginan Dasar** — Jendela cooldown default untuk kegagalan upstream yang dapat dicoba lagi
    - **Gunakan Petunjuk Coba Ulang Hulu** — Menghormati `Retry-After` resmi atau petunjuk pengaturan ulang bila diberikan
    - **Langkah Mundur Maks** — Tingkat backoff eksponensial maksimum untuk kegagalan berulang
+
 3. **Pemutus Arus Penyedia** — Melacak kegagalan penyedia end-to-end, menandai penyedia terdegradasi pada ambang peringatan yang dikonfigurasi, dan membuka pemutus ketika ambang kegagalan yang dikonfigurasi tercapai:
    - **Ambang Batas Degradasi** — Kegagalan penyedia berturut-turut sebelum memasuki `DEGRADED`
    - **Ambang Kegagalan** — Kegagalan penyedia berturut-turut sebelum memasuki `OPEN`
@@ -1142,10 +1155,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` adalah rute Deepgram asli dan memerlukan kunci Deepgram API. Jika hanya OpenRouter yang dikonfigurasi, gunakan `openrouter/deepgram/nova-3`.
+Awalan memilih penyedia. Ketika penyedia tersebut tidak memiliki kunci, permintaan akan dikirim ke penyedia pertama yang terhubung dan mencantumkan model yang sama, sehingga `deepgram/nova-3` melewati OpenRouter jika hanya OpenRouter yang memiliki kunci.
 
 **Pidato-ke-Teks (transkripsi)** penyedia:
 
@@ -1156,6 +1169,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (Parakeet, Kenari)
 - `huggingface/` (varian bisikan)
 - `qwen/`
+- `lemonfox/` (Bisikan large-v3)
+- `speechflow/` (membaca audio dalam bahasa Inggris kecuali permintaan menyebutkan bahasanya)
+- `voicegain/` (audio hingga 60 detik)
+- `google-cloud-speech/` (sekitar satu menit audio, dan tidak ada MP3)
 
 **Teks-ke-Ucapan (`POST /v1/audio/speech`)** penyedia:
 
@@ -1167,12 +1184,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (setiap model kecuali `tts-ai/kokoro` memerlukan `voice` dalam permintaan)
 
 Format audio yang didukung untuk transkripsi: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. format keluaran TTS bergantung pada penyedia (mp3, wav, opus, pcm, mulaw).
 
@@ -1247,19 +1266,19 @@ Router otomatis dijelaskan sepenuhnya di [AUTO-COMBO.md](../routing/AUTO-COMBO.m
 
 ---
 
-## 🔌 Integrasi MCP & A2A
+## 🔌 MCP & A2A Integrasi
 
-OmniRoute berfungsi sebagai **server MCP** (Model Context Protocol) sekaligus **server A2A** (Agent-to-Agent JSON-RPC 2.0). IDE atau host agen apa pun yang kompatibel dengan MCP dapat memanggil alat OmniRoute secara langsung — tanpa memerlukan pembungkus tambahan.
+OmniRoute keduanya merupakan** server MCP** (Protokol Konteks Model) dan** server A2A** (Agen-ke-Agen JSON-RPC 2.0). IDE atau host agen apa pun yang kompatibel dengan MCP dapat memanggil alat OmniRoute secara langsung — tanpa memerlukan pembungkus tambahan.
 
-### Transportasi MCP
+### transportasi MCP
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **HTTP yang dapat dialirkan**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (untuk plugin IDE yang lebih memilih stdio)
+- **HTTP yang dapat dialirkan** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` (untuk plugin IDE yang lebih memilih stdio)
 
-### Menghubungkan Claude Desktop
+### Hubungkan Claude Desktop
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) atau file yang setara di Windows/Linux:
+Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) atau yang setara di Windows/Linux:
 
 ```json
 {
@@ -1272,13 +1291,13 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) a
 }
 ```
 
-### Menghubungkan Cursor / Continue / VS Code MCP
+### Hubungkan Cursor / Lanjutkan / VS Kode MCP
 
-Gunakan URL SSE `http://localhost:20128/api/mcp/sse` dan kunci API Bearer yang dibuat di **Dasbor → API Keys**.
+Gunakan SSE URL `http://localhost:20128/api/mcp/sse` dan kunci Bearer API yang dihasilkan di** Dasbor → API Tombol** .
 
-### Cakupan
+### Lingkup
 
-MCP saat ini mendefinisikan 32 cakupan bernama. Setiap kunci Bearer dapat dibatasi untuk cakupan tertentu — lihat [MCP-SERVER.md](../frameworks/MCP-SERVER.md) untuk daftar cakupan dan alat yang menjadi acuan resmi, serta [A2A-SERVER.md](../frameworks/A2A-SERVER.md) untuk skema JSON-RPC.
+MCP mendefinisikan cakupan bernama. Setiap kunci Pembawa dapat dibatasi pada cakupan tertentu — lihat [MCP-SERVER.md](../frameworks/MCP-SERVER.md) untuk cakupan otoritatif dan inventaris alat dan [A2A-SERVER.md](../frameworks/A2A-SERVER.md) untuk skema JSON-RPC.
 
 ---
 
@@ -1367,7 +1386,7 @@ Lihat [API_REFERENCE.md](../reference/API_REFERENCE.md) untuk katalog endpoint l
 
 ## 💻 CLI internal
 
-OmniRoute mengirimkan CLI internal (`omniroute …`) untuk pengaturan, diagnostik, dan kontrol waktu proses. Ini** terpisah dari halaman "CLI Tools" di dasbor** , yang mengonfigurasi CLIs pihak ketiga ( Kode Claude, Cursor, Codex, Cline, …) sehingga mereka dapat berbicara dengan OmniRoute.
+OmniRoute mengirimkan CLI internal (`omniroute …`) untuk pengaturan, diagnostik, dan kontrol waktu proses. Ini** terpisah dari halaman "CLI Tools" di dasbor** , yang mengonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) sehingga mereka dapat berbicara dengan OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

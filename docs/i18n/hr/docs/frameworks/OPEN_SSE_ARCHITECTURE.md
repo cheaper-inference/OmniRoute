@@ -407,22 +407,24 @@ Uobičajena prevođenja:
 
 ## MCP poslužitelj
 
-`open-sse/mcp-server/` implementira poslužitelj za **Model Context Protocol**:
+`open-sse/mcp-server/` implementira** Protokol konteksta modela** poslužitelj:
 
-- **110 alata** (upravljanje pružateljima, kombinacije, memorija, predmemorija, kompresija, proxy, vještine, gamifikacija, dodaci, Notion, Obsidian, lokalni korpus)
-- **3 prijenosna mehanizma**: stdio, SSE, Streamable HTTP
-- **33 opsega** za preciznu autorizaciju
+- **Alati** (upravljanje pružateljem usluga, kombinacije, memorija, predmemorija, kompresija, proxy, vještine, gamifikacija, dodaci, Notion, Obsidian, lokalni korpus)
+- **3 prijevoza** : stdio, SSE, strujni HTTP
+- **Opsezi** za detaljnu autorizaciju
+
+[MCP-SERVER.md](MCP-SERVER.md) ima trenutni broj alata.
 
 ### Registracija alata
 
-Alati se registriraju kao samostalne datoteke u `open-sse/mcp-server/tools/`, a svaka izvozi naziv, shemu, rukovatelja i opseg:
+Alati su registrirani kao samostalne datoteke u `open-sse/mcp-server/tools/`, a svaki izvozi ime, shemu, rukovatelj i opseg:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Dohvati snimku stanja sustava",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,16 +433,16 @@ export default {
 };
 ```
 
-### Prijenosni mehanizmi
+### Prijevozi
 
 ```ts
-// stdio (uporaba putem CLI-ja)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (strujanje temeljeno na HTTP-u)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (suvremeni MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
@@ -450,7 +452,7 @@ Svaki poziv alata prolazi kroz provjere opsega (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Nedovoljan opseg");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ Time se obrađuju:
 
 `open-sse/config/` drži konfiguracijski sloj:
 
-| File                          | Svrha                                                      |
-| ----------------------------- | ---------------------------------------------------------- |
-| `providerRegistry.ts`         | Registar modela chata preko kataloga 590 pružatelja usluga |
-| `providerModels.ts`           | Aliasi modela, mapiranje formata                           |
-| `constants.ts`                | Istek vremena, ograničenja, statusni kodovi                |
-| `defaultThinkingSignature.ts` | Zadani potpis Claude razmišljanje                          |
-| `modelStrip.ts` (u uslugama)  | Skidanje polja po pružatelju                               |
+| File                          | Svrha                                                         |
+| ----------------------------- | ------------------------------------------------------------- |
+| `providerRegistry.ts`         | Registar modela chata preko kataloga od 590 pružatelja usluga |
+| `providerModels.ts`           | Aliasi modela, mapiranje formata                              |
+| `constants.ts`                | Istek vremena, ograničenja, statusni kodovi                   |
+| `defaultThinkingSignature.ts` | Zadani potpis Claude razmišljanje                             |
+| `modelStrip.ts` (u uslugama)  | Skidanje polja po pružatelju                                  |
 
 ### Shema registra pružatelja usluga
 

@@ -67,11 +67,11 @@ Tutti i corpi degli errori sono modellati da `createErrorResponse()` → `{ erro
 
 ## Backend di instradamento relè dell'asse B — (lato spedizione)
 
-Solo il percorso proxy di inoltro `/api/v1/relay/chat/completions` seleziona un backend di invio; la superficie `/api/v1/chat/completions` principale non consulta mai `routingBackend.ts`.
+Il percorso del proxy di inoltro `/api/v1/relay/chat/completions` seleziona un backend di invio. `/v1/chat/completions` e `/v1/messages` leggono la stessa impostazione tramite `src/shared/services/bifrost/bifrostRouting.ts` e mantengono alcune richieste sulla pipeline nativa: vedere [Endpoint Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Selezione** (`resolveRelayRoutingBackend`): un singolo env globale attiva/disattiva — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Se non impostato, `auto` quando Bifrost è configurato + abilitato, altrimenti `ts`.
 - **Comportamento:**
-  - `bifrost` (forzato): errore Bifrost → hard `502`, nessun fallback.
+  - `bifrost` (forzato): errore Bifrost → hard `502`, nessun fallback. Una richiesta che rimane nativa (un interruttore di redazione è attivo o la guardia dell'agente rifiuterebbe il client) viene servita dalla pipeline nativa.
   - `auto`: prova Bifrost, su failure/cooldown passa silenziosamente al nativo.
   - `ts` /post-fallback: la pipeline `open-sse` translator/executor nativa.
 - **Raffreddare:** per-`baseUrl` cooldown per errore in `bifrostCooldown.ts`.

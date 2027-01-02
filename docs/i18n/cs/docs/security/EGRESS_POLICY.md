@@ -4,13 +4,15 @@
 
 ---
 
-> **Připněte odchozí provoz k jedné rodině IP adres — `auto`, `ipv4` nebo `ipv6` — pro každou proxy, aby odchozí připojení pouze přes IPv6 nikdy nepozorovaně nepřešlo zpět na IPv4.**
+> **Připněte odchozí provoz k jedné rodině IP — `auto`, `ipv4` nebo `ipv6` — na proxy, takže výstup IPv6-only nikdy tiše neunikne zpět do IPv4.**
+
+<!-- -->
 
 > **Zdroj pravdy:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute umožňuje každé proxy nést **direktivu rodiny adres pro odchozí připojení**. Ve výchozím nastavení vybírá IPv4 nebo IPv6 operační systém (duální zásobník, „Happy Eyeballs“). Když direktivu nastavíte na `ipv4` nebo `ipv6`, OmniRoute připne každé připojení přes danou proxy ke zvolené rodině a **při selhání připojení ukončí**, místo aby přešel na druhou rodinu.
+OmniRoute umožňuje každému proxy nést** adresa-rodina výjezdová směrnice** . Ve výchozím nastavení OS vybírá IPv4 nebo IPv6 (dual-stack, "Happy Eyeballs"). Když nastavíte direktivu na `ipv4` nebo `ipv6`, OmniRoute připojí každé připojení přes tento proxy k vybrané rodině a** selže zavřeno** místo toho, aby se vrátil do druhé rodiny.
 
-Tato stránka popisuje, co tato direktiva představuje, proč existuje, kde ji můžete nakonfigurovat a jak ji běhové prostředí vyhodnocuje.
+Tato stránka dokumentuje, co je direktiva, proč existuje, kde ji konfigurujete a jak ji běhové prostředí řeší.
 
 ---
 

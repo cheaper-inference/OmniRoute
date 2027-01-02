@@ -7,35 +7,35 @@
 Ukandamizaji wa OmniRoute umejengwa kuzunguka mikataba ya injini. Modi inaweza kuendesha injini moja moja kwa moja
 (`caveman` au `rtk`) au bomba lililopangwa kwa njia bainifu linalotekeleza injini nyingi kwa mpangilio.
 
-## Njia
+## Mbinu
 
-| Njia         | Njia ya injini                                                                         | Ingizo lililokusudiwa                                    |
-| ------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `off`        | hakuna                                                                                 | Uhifadhi kamili wa kidokezo                              |
-| `lite`       | Visadia vya Caveman lite                                                               | Usafishaji usio na hatari, unaoendelea kila wakati       |
-| `standard`   | Caveman                                                                                | Ufupishaji wa kidokezo cha lugha asilia                  |
-| `aggressive` | Caveman + vifupishaji vya historia/zana                                                | Vikao virefu vya gumzo                                   |
-| `ultra`      | Caveman + visadia vya kupunguza                                                        | Urejeshaji wa kikomo cha muktadha                        |
-| `rtk`        | RTK                                                                                    | Pato la terminal, shell, build, test, na git             |
-| `omniglyph`  | OmniGlyph                                                                              | Muktadha kama picha kwenye waya asilia wa mtoa huduma    |
-| `stacked`    | Bomba. Chaguo-msingi la ombi ni `session-dedup -> lite`. `rtk -> caveman` ni ya hiari. | Logi za zana mchanganyiko na nathari, akiba ya juu zaidi |
+| Hali         | Njia ya injini                                                                              | Ingizo lililokusudiwa                                                  |
+| ------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `off`        | hakuna                                                                                      | Uhifadhi wa haraka kabisa                                              |
+| `lite`       | Wasaidizi wa Caveman lite                                                                   | Usafishaji usio na hatari ya chini kila wakati                         |
+| `standard`   | Caveman                                                                                     | Ufupishaji wa haraka wa lugha ya asili                                 |
+| `aggressive` | Caveman + history/tool muhtasari                                                            | Vipindi vya mazungumzo marefu                                          |
+| `ultra`      | Caveman + wasaidizi wa kupogoa                                                              | Urejeshaji wa kikomo cha muktadha                                      |
+| `rtk`        | RTK                                                                                         | Terminal, shell, build, test, na pato la git                           |
+| `omniglyph`  | OmniGlyph                                                                                   | Muktadha-kama-picha kwenye waya asilia ya mtoa huduma                  |
+| `stacked`    | Bomba lililosanidiwa. Wasifu uliowekwa wa Akiba ya Kawaida hutumia `session-dedup -> lite`. | Kumbukumbu za zana zilizochanganywa na prose, akiba ya kiwango cha juu |
 
-### Wasifu wa mgandamizo wa OmniGlyph
+### OmniGlyph wasifu wa ukandamizaji
 
-Injini ya `omniglyph` (kifurushi `omniglyph`, 1.4.0+) inakubali wasifu wa kisemantiki uliotajwa, uliowekwa kimataifa kupitia `omniglyph.profile` katika mipangilio ya mgandamizo au kwa kila hatua kupitia usanidi wa hatua wa bomba lililopangwa:
+Injini ya `omniglyph` (package `omniglyph`, 1.4.0 +) inakubali wasifu wa kisemantiki uliopewa jina, uliowekwa duniani kote kupitia `omniglyph.profile` katika mipangilio ya mbano au kwa hatua kupitia usanidi wa hatua ya bomba lililopangwa:
 
-| Wasifu        | Mpaka                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Chaguo-msingi. Sera ambayo risiti zilizochapishwa zilipima — mfumo wa picha, nyaraka za zana na historia mnene |
-| `balanced`    | Huacha hali hai ikiwa asilia, hulinda zamu 8 za mwisho, huangusha historia ya zamani iliyofungwa               |
-| `coding-safe` | Huacha mamlaka, skimu za zana na pato la zana hai zikiwa asilia, hulinda zamu 12 za mwisho                     |
-| `passthrough` | Hupitisha bila kubadilisha; injini inarukwa                                                                    |
+| Wasifu        | Mpaka                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Chaguomsingi. Sera ya risiti zilizochapishwa ilipima mfumo wa picha za —, hati za zana na historia mnene |
+| `balanced`    | Huhifadhi hali ya moja kwa moja, hulinda zamu nane za mwisho, hukunja historia ya zamani iliyofungwa     |
+| `coding-safe` | Huweka mamlaka, miundo ya zana na matokeo ya moja kwa moja ya zana, hulinda zamu 12 za mwisho            |
+| `passthrough` | Njia bila kubadilisha; injini imerukwa                                                                   |
 
-Wasifu ni **dari, si sakafu**: `mergeCompressionProfileOptions` katika kifurushi inakataa kumruhusu mpigaji simu kubatilisha kufungua tena njia yenye hasara ambayo wasifu uliifunga, kwa hivyo `preserveSystemPrompt: false` kwa kila hatua haiwezi kuwezesha tena mgandamizo wa mfumo chini ya `coding-safe`.
+Wasifu ni a** dari, sio sakafu** : `mergeCompressionProfileOptions` kwenye kifurushi inakataa kuruhusu mpigaji afute kufungua tena njia ya upotevu wasifu uliofungwa, kwa hivyo `preserveSystemPrompt: false` kwa kila hatua haiwezi kuwezesha tena mgandamizo wa mfumo chini ya `coding-safe`.
 
-Imepimwa kwenye msingi huu wa msimbo: `coding-safe` na `balanced` huongeza `minCompressChars` hadi kiwango chake cha juu na huweka mfumo, skimu za zana na matokeo ya zana yakiwa asilia, kwa hivyo kikao ambacho bado hakijakusanya historia huishia kwenye `below_min_chars` na injini haibadilishi chochote. Ndiyo maana chaguo-msingi ni `aggressive` badala ya wasifu salama zaidi.
+Imepimwa kwenye msingi huu wa msimbo: `coding-safe` na `balanced` huinua `minCompressChars` hadi kiwango cha juu zaidi na kuweka mfumo, miundo ya zana na matokeo ya zana asili, kwa hivyo kipindi ambacho hakijakusanya historia bado kitasimama kwa `below_min_chars` na injini haibadilishi chochote. Ndio maana chaguo-msingi ni `aggressive` badala ya wasifu salama zaidi.
 
-Kifurushi hutatua upeo wake wa modeli na wasifu kutoka kwa usanidi wake wa mazingira. OmniRoute haikabidhi uamuzi kamwe: adapta huweka lango la modeli kwenye upeo mkali zaidi wa kifurushi, kwa hivyo mipangilio ya mazingira ya mwenyeji inaweza tu kupunguza orodha ya kuruhusiwa, kamwe haipanui zaidi ya risiti zilizopimwa za OmniRoute.
+Kifurushi hutatua wigo wake wa mfano na wasifu kutoka kwa usanidi wake wa mazingira. OmniRoute kamwe haitoi uamuzi: adapta hubandika lango la modeli kwenye upeo unaozuia zaidi wa kifurushi, kwa hivyo mipangilio ya mazingira ya seva pangishi inaweza tu kupunguza orodha ya wanaoruhusiwa, isiwahi kuipanua kupita risiti zilizopimwa za OmniRoute.
 
 ## Usajili wa Injini
 
@@ -67,7 +67,7 @@ Zaidi ya Caveman, RTK, na LLMLingua-2, usajili husafirisha injini kadhaa maalum 
 | kikao-deup                | `session-dedup`  | Uondoaji wa zamu-tofauti unaoshughulikiwa na maudhui (TokenMizer-inspired): maandishi ya muda mrefu ambayo tayari yameonekana katika zamu za awali za kipindi sawa.                                                    |
 | kusoma mzunguko wa maisha | `read-lifecycle` | Jijumuishe, chaguomsingi imezimwa. Hukunja zana ya Soma-matokeo hadi kidonge kifupi mara Read/Write ya baadaye inapogusa njia sawa. Hasara na kisemantiki: huandika tena ujumbe upande wa awali ambao tayari umetumwa. |
 
-**maagizo CCR ya kupata-itifaki (#8033):** kwa mara ya kwanza CCR inachukua nafasi ya ≥ 1 block katika ombi, injini inatanguliza ujumbe mmoja `system` usio na uwezo (unaoongoza kwa mlinzi `[CCR protocol]` ) kumfundisha mpigaji simu mkataba wa zana → : nini maana ya alama ya `[CCR retrieve hash=<24hex> chars=N]`, kwamba heshi lazima inakiliwe neno moja (zote 24 hex-blocked zisizoweza kusababishwa na herufi 24 za " — -blocked". misses), na kwamba alama `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", sio "piga kifaa". Noti hiyo inadungwa** tu wakati `tools[]` ya mpigaji iliyotangazwa inathibitisha kuwa inaweza kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji simu unaotangamana na OpenAI bila zana hiyo huwa haipokei kamwe maagizo ya kuita kitu ambacho haiwezi kufikia. Kutokuwa na uwezo hutekelezwa kwa kuchanganua historia ya ujumbe kwa mlinzi kabla ya kuingiza, kwa hivyo maombi ya zamu nyingi (ambazo hucheza tena ujumbe wa awali) hazirundi noti mara moja kwa kila zamu.
+**maagizo CCR ya kupata-itifaki (#8033):** wakati mbano huacha alama katika ombi, katika ujumbe au ndani ya Claude `tool_result`, bomba huongeza noti moja ya mfumo isiyo na uwezo (inayoongoza kwa `[CCR protocol]` sentinel). Mwili Claude Messages huipata mwishoni mwa uwanja wa `system` wa kiwango cha juu; vyombo vingine vinapata ujumbe mkuu `system`. Kwa hivyo, kialama cha kwanza kwenye mazungumzo hubadilisha mwanzo wa kidokezo na hugharimu kukosa akiba moja ya papo hapo. Ujumbe humfundisha mpigaji simu mkataba wa zana → : nini maana ya alama `[CCR retrieve hash=<24hex> chars=N]`, kwamba heshi lazima inakiliwe kwa neno moja (heshi zote 24 za hex — zilizonakiliwa vibaya ndio sababu inayowezekana ya "kizuizi hakipatikani" hukosewa), na kwamba alama ya `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", sio "kuita chombo". Noti hiyo inadungwa** pale tu `tools[]` iliyotangazwa ya mpigaji inapothibitisha kuwa inaweza kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji simu unaotangamana na OpenAI bila zana hiyo huwa haipokei kamwe maagizo ya kupiga simu ambayo haiwezi kufikia. Kutokuwa na uwezo hutekelezwa kwa kuchanganua historia ya ujumbe kwa mlinzi kabla ya kuingiza, kwa hivyo maombi ya zamu nyingi (ambazo hucheza tena ujumbe wa awali) hazirundi noti mara moja kwa kila zamu.
 
 ### Umuhimu
 
@@ -78,7 +78,8 @@ Mpangilio wa hatua `compressToolResults` umezimwa kwa chaguo-msingi. Hatua hii y
 Njia ya Caveman inazingatia ufupishaji wa kisemantiki wa nathari ya kawaida:
 
 - huhifadhi vizuizi vya msimbo wenye uzio, URLs, JSON, njia, na data iliyopangwa; nambari ya mistari mingi isiyo na uzio inalindwa tu wakati idadi kubwa ya mistari yake inaonekana kama msimbo (`caveman.ts:241`)
-- huondoa kichungi, ua, muktadha unaorudiwa, na vishazi viunganishi vya vitenzi
+- huondoa kijazi, uundaji wa adabu, muktadha unaorudiwa, na vishazi viunganishi vya vitenzi
+- huweka maneno ya shaka ("pengine", "nadhani hivyo") na kuyaacha maneno mara baada ya kukanusha pekee, isipokuwa vifungu na vifupisho.
 - inasaidia pakiti za sheria za faili zinazofahamu lugha katika `open-sse/services/compression/rules/`
 - inasalia kupatikana kupitia njia za urithi `standard`, `aggressive`, na `ultra`
 
@@ -124,20 +125,23 @@ Mfano chaguo-msingi ni**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`,
 
 ### Vitegemezi vya hiari na usakinishaji unapohitaji
 
-Rafu LLMLingua inayoweza kupogoa ni** hiari** . Vifurushi viwili vinatangazwa kama `optionalDependencies` katika `package.json` na kuhifadhiwa** nje** kwa ujenzi wa uzalishaji (`scripts/build/prepublish.ts` haiwafungui):
+Ratiba ya wakati wa LLMLingua ni** hiari** . Vifurushi vitatu vinatangazwa kama `optionalDependencies` katika `package.json` na kuhifadhiwa** nje** kwa ujenzi wa uzalishaji (`scripts/build/prepublish.ts` haiwafungui):
 
-| Kifurushi            | Toleo (pini) | Vidokezo                                                |
-| -------------------- | ------------ | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | Kifurushi cha kuingia; anawatangaza wengine kama wenzao |
-| `js-tiktoken`        | `^1.0.20`    | Kiashiria                                               |
+| Kifurushi                   | Toleo     | Vidokezo                                                |
+| --------------------------- | --------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Kifurushi cha kuingia; anawatangaza wengine kama wenzao |
+| `@huggingface/transformers` | `^4.3.2`  | Inapakia na kuendesha mfano wa ONNX                     |
+| `js-tiktoken`               | `^1.0.20` | Kiashiria                                               |
 
-`@huggingface/transformers` imebandikwa `^4.2.0` (imeshirikiwa na njia ya upachikaji ya ndani na pia kufuatiliwa kwenye kifurushi kilichojitegemea); `@atjsh/llmlingua-2@2.0.5` inafanya kazi nayo `"^3.5.2 || ^4.0.0"`, kwa hivyo Transformers.js v3 na v4 zote zinaungwa mkono. Tangu 2.0.4, `@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, ambayo iliondoa mchangiaji mkubwa zaidi (TensorFlow.js) kutoka kwa rafu SLM. Ni vifurushi viwili tu hapo juu vinavyoweza kupogolewa SLM rika. `npm install` ya kawaida (dev) husakinisha rafu ya hiari kiotomatiki isipokuwa vitegemezi vya hiari vimeachwa.
+`@huggingface/transformers` inashirikiwa na njia ya ndani ya upachikaji na pia kufuatiliwa hadi kwenye kifurushi cha pekee. `@atjsh/llmlingua-2@3.0.0` inafanya kazi nayo `^4.2.0`, kwa hivyo haiauni tena Transformers.js v3. Tangu 2.0.4, `@atjsh/llmlingua-2` haihitaji tena `@tensorflow/tfjs`, ambayo iliondoa mchangiaji mmoja mkubwa zaidi (TensorFlow.js) kutoka kwa rafu SLM. `npm install` ya kawaida (dev) husakinisha rafu ya hiari kiotomatiki isipokuwa vitegemezi vya hiari vimeachwa.
 
-**Kwa nini unapohitajika:** kifurushi kilichochapishwa na npm, kifurushi cha pekee, na meli ya picha Docker** bila** hizi deps kukaa slim. Wakati hawapo, lango la utegemezi wa mfanyikazi (uchunguzi wa `@atjsh/llmlingua-2` katika `worker.ts`) hushindwa na injini.** kushindwa-kufungua kimya kimya** — kuchagua LLMLingua inakuwa hakuna-op (maandishi yamerejeshwa bila kubadilika, hakuna hitilafu iliyoingia). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rafu ya hiari:
+**Wanakotoka:** picha Docker iliyochapishwa inajumuisha vifurushi hivi. Kifurushi cha npm hakizibebi ndani: npm huzisakinisha karibu na OmniRoute, isipokuwa utegemezi wa hiari umeachwa. Muundo wa pekee huzinakili kutoka kwenye mzizi `node_modules` zinaposakinishwa hapo.
+
+Wakati hawapo, lango la utegemezi wa mfanyakazi (uchunguzi `@atjsh/llmlingua-2` resolution katika `worker.ts`) hushindwa na injini.** kushindwa-fungua kimya** — kuchagua LLMLingua inakuwa hakuna-op (maandishi yamerejeshwa bila kubadilika, hakuna hitilafu iliyoingia). Ili kuiwasha katika mazingira yaliyopogolewa, sakinisha rafu ya hiari:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Uondoaji wa `@tensorflow/tfjs` (2.0.4 +) huondoa mchangiaji mkuu wa awali wa ~ 800 MB — nyayo iliyosalia ni transformers.js + onnxruntime-nodi ya kukimbia, pamoja na mtindo wa TinyBERT (~ 57 MB) uliopakuliwa kwa matumizi ya kwanza (si kupitia npm).
@@ -145,26 +149,26 @@ Uondoaji wa `@tensorflow/tfjs` (2.0.4 +) huondoa mchangiaji mkuu wa awali wa ~ 8
 Kwa mazingira:
 
 - **Dev / `npm install`** — iliyosanikishwa kiotomatiki isipokuwa umepitisha `--omit=optional` (au `--no-optional`). Hakuna hatua inahitajika.
-- **Global npm (`npm i -g omniroute`) / iliojitegemea** — endesha amri ya kusakinisha hapo juu ndani ya saraka ya kifurushi kilichosanikishwa, au sakinisha tena bila kuacha deps za hiari.
-- **Docker** — ongeza amri ya kusakinisha kwenye safu ya picha inayotokana; picha iliyochapishwa meli ndogo kwa muundo.
-- **VPS (PM2)** — install kwenye programu `node_modules`, kisha uanze upya mchakato ili mfanyikazi achunguze tena lango.
+- **npm install ya kimataifa / pekee** — endesha amri ya kusakinisha hapo juu ndani ya saraka ya kifurushi kilichosanikishwa, au usanikishe tena bila kuacha deps za hiari.
+- **Docker** — picha iliyochapishwa inajumuisha vifurushi, kwa hivyo hakuna kitu cha kusanikisha. Mfano bado unapakuliwa kutoka kwa HuggingFace Hub kwa matumizi ya kwanza, isipokuwa `modelPath` inaelekeza kwenye nakala ya ndani.
+- **VPS (PM2)** — install kwenye programu `node_modules`, kisha uanze upya mchakato ili mfanyakazi achunguze tena lango.
 - **Next.js iliojitegemea (`npm run build` → `.build/next/standalone/server.js`)** . Amri hukagua utegemezi asilia, huunda Next.js, kisha huendesha `scripts/build/colocate-standalone.mjs` baada ya ujenzi kufanikiwa. Hati ya kugawanya hukusanya mfanyakazi na esbuild na kunakili tegemezi zake za hiari kwenye mti unaojitegemea kwa sababu ufuatiliaji wa Next.js umeziacha. Colocation haina nguvu, na injini inashindwa kufunguliwa wakati utegemezi wake haupo.
 
 **Thibitisha kuwa inatumika:** na LLMLingua iliyochaguliwa, nathari halisi hupungua (injini huacha kufungua bila kushindwa), na ombi la kwanza huchochea upakuaji wa mfano kwenye `${DATA_DIR}/models/llmlingua`. Lango linachunguza kwa makusudi `@atjsh/llmlingua-2` — tu rika nyingine ni ESM-tu na `require.resolve` inazirusha hata zikiwa — kwa hivyo mfanyakazi bado anashindwa kufunguka ikiwa rika lolote amekosekana kwa wakati wa `import()`.
 
-## Mabomba Yaliyopangwa kwa Safu
+## Mabomba Yanayopangwa
 
-Hali ya safu huendesha hatua za bomba kwa mpangilio. Chaguo-msingi ni:
+Hali iliyopangwa kwa rafu huendesha hatua zinazostahiki katika mpangilio wa bomba. Mbegu** Akiba ya Kawaida** wasifu unatumia `session-dedup -> lite`. Hatua za upotevu zinahitaji [kubatilisha ombi au dashibodi ya kuchagua kuingia](COMPRESSION_GUIDE.md#per-request-override). Kwa magogo yenye kelele yaliyochanganywa na nathari ya kitenzi, mfano wa mrundikano ni:
 
 ```txt
 rtk -> caveman
 ```
 
-Tumia hii kwa vipindi vya mawakala wa usimbaji ambapo kidokezo huchanganya matokeo ya amri na maandishi ya binadamu au msaidizi. RTK hupunguza kwanza kumbukumbu za zana zenye kelele, kisha Caveman hubana lugha asilia iliyobaki.
+Tumia hii kwa vipindi vya wakala wa usimbaji ambapo kidokezo huchanganya matokeo ya amri na nathari ya binadamu au msaidizi. RTK inapunguza magogo ya zana yenye kelele kwanza, kisha Caveman anabana lugha asilia iliyobaki.
 
-Hatua za bomba husanidiwa kwa `stackedPipeline` katika mipangilio ya ubanaji au kupitia michanganyiko ya ubanaji.
+Hatua za bomba husanidiwa na `stackedPipeline` katika mipangilio ya ukandamizaji au kupitia michanganyiko ya kukandamiza.
 
-Injini zote mbili zinapopunguza data ileile inayostahiki, uokoaji huongezeka kwa kuzidishana:
+Wakati injini zote mbili zinapunguza upakiaji sawa unaostahiki, mkusanyiko wa akiba:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

@@ -49,7 +49,7 @@ Svaka implementacija poslužuje vlastitu kopiju specifikacije na `/openapi.yaml`
 
 ---
 
-## Chat dovršavanja
+## Chat Completions
 
 ```bash
 POST /v1/chat/completions
@@ -65,55 +65,55 @@ Content-Type: application/json
 }
 ```
 
-Kada razrješenje modela prijavi nepoznat model, OmniRoute vraća HTTP `404` s
-`error.code` postavljenim na `model_not_found` prije kontaktiranja uzvodnog pružaoca usluge.
-Ovo se također primjenjuje na `/v1/messages` i `/v1/responses`.
+Kada rezolucija modela prijavi nepoznati model, OmniRoute vraća HTTP `404` sa `error.code` postavljenim na `model_not_found` prije nego što kontaktira upstream provajdera. Ovo se također odnosi na `/v1/messages` i `/v1/responses`.
 
 ### Prilagođena zaglavlja
 
-| Header                   | Smjer   | Opis                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Zahtjev | Postavite na `true` da biste zaobišli keš                                                                                                                                                                                                                                                                                                                                               |
-| `x-omniroute-no-memory`  | Zahtjev | Postavite na `true` da biste preskočili ubacivanje memorije i vještina za ovaj zahtjev (preslikava ponašanje opcije bez keša; izbjegava dodatne troškove tokena za svaki poziv)                                                                                                                                                                                                         |
-| `x-omniroute-no-log`     | Zahtjev | Postavite na `true` da biste izostavili sadržaje zahtjeva/odgovora iz evidencija poziva za ovaj zahtjev zaključivanja (sve rute porodice chat: Chat Completions, Responses, Messages, Completions, Gemini). Vremenska oznaka, model, status, trajanje i broj tokena i dalje se bilježe. Kombinujte s `x-omniroute-no-memory` i `x-omniroute-no-cache` za potpuno isključivanje sadržaja |
-| `X-OmniRoute-Progress`   | Zahtjev | Postavite na `true` za događaje napretka                                                                                                                                                                                                                                                                                                                                                |
-| `X-Session-Id`           | Zahtjev | Ključ ljepljive sesije za afinitet prema eksternoj sesiji                                                                                                                                                                                                                                                                                                                               |
-| `x_session_id`           | Zahtjev | Varijanta s donjom crtom je takođe prihvaćena (direktni HTTP)                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Session-Id` | Zahtjev | Oznaka sesije/razgovora koju obezbjeđuje pozivalac (takođe se prosljeđuje u memoriju). Kada je prisutna, čuva se doslovno u `call_logs.session_tag` radi pripisivanja troškova po sesiji (#8249) — nikada se ne generiše kada nije prisutna                                                                                                                                             |
-| `Idempotency-Key`        | Zahtjev | Ključ za uklanjanje duplikata (prozor od 5 s)                                                                                                                                                                                                                                                                                                                                           |
-| `X-Request-Id`           | Zahtjev | Alternativni ključ za uklanjanje duplikata                                                                                                                                                                                                                                                                                                                                              |
-| `x-omniroute-connection` | Zahtjev | Prikvačite zahtjev za jedan model na vezu jednog pružaoca (nalog) prema njegovom ID-u — pogledajte [Prikvačivanje naloga po zahtjevu](#account-pinning-per-request)                                                                                                                                                                                                                     |
-| `x-omniroute-priority`   | Zahtjev | Postavite na `background` (neosjetljivo na velika i mala slova) za rad koji se može odgoditi pod pritiskom lokalnih resursa. Izostavljeno zaglavlje ili bilo koja druga vrijednost koristi interaktivni prioritet.                                                                                                                                                                      |
-| `X-OmniRoute-Cache`      | Odgovor | `HIT` ili `MISS` (bez strimovanja)                                                                                                                                                                                                                                                                                                                                                      |
-| `X-OmniRoute-Idempotent` | Odgovor | `true` ako su duplikati uklonjeni                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Progress`   | Odgovor | `enabled` ako je praćenje napretka uključeno                                                                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Session-Id` | Odgovor | Efektivni ID sesije koji koristi OmniRoute                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Request-Id` | Odgovor | ID korelacije zahtjeva (kada je poznat)                                                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Version`    | Odgovor | OmniRoute build verzija, na odgovor na svaki API zahtjev klijenta autoriziran s važećim vjerodajnicama ili prihvaćen na instanci koja ne zahtijeva API ključ. Zahtjev odbijen prije nego što stigne na svoju rutu ga ne dobija. Niti CORS preflights, WebSocket veze ili greške sa samog API mosta                                                                                      |
-| `X-OmniRoute-Cost-Saved` | Odgovor | Iznos u USD koji je keš izbjegao pri HIT-u (samo pogodci keša)                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Decision`   | Odgovor | Trag rutiranja: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` je kombinovana strategija, ili `single` za nekombo zahtev). Poslano po završetku odgovora, osim ako se odgovor ne otvori prije odgovora uzvodno (pogledajte napomenu ispod)                                                                                                                               |
+| Zaglavlje                | Smjer   | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Zahtjev | Postavite na `true` da biste zaobišli keš memoriju                                                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | Zahtjev | Postavite na `true` da biste preskočili ubacivanje memorije + vještina za ovaj zahtjev (zrcali bez predmemorije; izbjegava token/cost overhead po pozivu)                                                                                                                                                                                                                                                                                       |
+| `x-omniroute-no-log`     | Zahtjev | Postavite na `true` da biste izostavili request/response korisne podatke iz evidencije poziva za ovaj zahtjev za zaključivanjem (sve rute porodice chata: Završeci ćaskanja, Odgovori, Poruke, Završeci, Gemini). Vremenska oznaka, model, status, trajanje i broj tokena se i dalje bilježe. Ovo zaglavlje ne onemogućuje keš reprodukcije SQLite razloga. `x-omniroute-no-memory` i `x-omniroute-no-cache` ne onemogućuju ni tu keš memoriju. |
+| `X-OmniRoute-Progress`   | Zahtjev | Postavite na `true` za događaje napretka                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Session-Id`           | Zahtjev | Ljepljivi ključ sesije za afinitet vanjske sesije                                                                                                                                                                                                                                                                                                                                                                                               |
+| `x_session_id`           | Zahtjev | Varijanta podvlake također je prihvaćena (direktno HTTP)                                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Session-Id` | Zahtjev | session/conversation oznaka koju daje pozivalac (takođe hrani memoriju). Kada je prisutan, postojano doslovno na `call_logs.session_tag` za atribuciju troškova po sesiji (#8249) — se nikada ne sintetizira kada je odsutan                                                                                                                                                                                                                    |
+| `Idempotency-Key`        | Zahtjev | Deup ključ (prozor od 5s)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-Request-Id`           | Zahtjev | Alternativni dedup ključ                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | Zahtjev | Zakačite zahtjev jednog modela na vezu (račun) jednog provajdera po njegovom ID- — pogledajte [Kačenje računa po zahtjevu](#account-pinning-per-request)                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-priority`   | Zahtjev | Postavite na `background` (neosjetljivo na velika i mala slova) za rad koji se može odgoditi pod pritiskom lokalnih resursa. Izostavljeno zaglavlje ili bilo koja druga vrijednost koristi interaktivni prioritet.                                                                                                                                                                                                                              |
+| `X-OmniRoute-Cache`      | Odgovor | `HIT` ili `MISS` (ne-streaming)                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Idempotent` | Odgovor | `true` ako je dedupliciran                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | Odgovor | `enabled` ako je praćenje napretka uključeno                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Session-Id` | Odgovor | Efektivna sesija ID koju koristi OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Request-Id` | Odgovor | Zatražite ID korelacije (kada je poznat)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Version`    | Odgovor | OmniRoute build verzija, na odgovor na svaki API zahtjev klijenta autoriziran s važećim vjerodajnicama ili prihvaćen na instanci koja ne zahtijeva API ključ. Zahtjev odbijen prije nego što stigne na svoju rutu ga ne dobija. Niti CORS preflights, WebSocket veze ili greške sa samog API mosta                                                                                                                                              |
+| `X-OmniRoute-Cost-Saved` | Odgovor | USD cache izbjegnut na HIT (samo cache hitovi)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Decision`   | Odgovor | Trag rutiranja: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` je kombinovana strategija, ili `single` za nekombo zahtev). Poslano po završetku odgovora, osim ako se odgovor ne otvori prije odgovora uzvodno (pogledajte napomenu ispod)                                                                                                                                                                                       |
 
-> **Kada `X-OmniRoute-Decision` nedostaje:** zahtjev za striming koji nema odgovor nakon 1 s (15 s za neke sporije provajdere, a za Claude kod na `/v1/messages`) dobiva svoje `200` i keepalive okvire prije odgovora uzvodnog, tako da se zaglavlja koja opisuju rutu više ne mogu poslati. Isto se odnosi i na zahtjeve koji se ne emituju i koji čekaju duže od `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, koji je po defaultu isključen. `X-OmniRoute-Version` se šalje u oba slučaja.
+> **Kada `X-OmniRoute-Decision` nedostaje:** zahtjev za striming koji nema odgovor nakon 1 s (15 s za neke sporije provajdere, a za Claude Code na `/v1/messages`) dobija svoje `200` i keepalive okvire prije odgovora uzvodnog, tako da se zaglavlja koja opisuju rutu više ne mogu poslati. Isto se odnosi i na zahtjeve koji se ne emituju i koji čekaju duže od `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, koji je po defaultu isključen. `X-OmniRoute-Version` se šalje u oba slučaja.
+
+<!-- -->
 
 > **Remap napora:** kada OmniRoute snizi `reasoning_effort` za Claude cilj (`max` ili `xhigh` na `high` na modelu bez njega, `minimal` na `none`, što znači bez razmišljanja), odgovor nosi `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Zaglavlje je odsutno kada se napor zadrži kako se traži.
 
-> Napomena za Nginx: ako se oslanjate na zaglavlja s donjom crtom (na primjer `x_session_id`), omogućite `underscores_in_headers on;`.
+<!-- -->
+
+> Nginx napomena: ako se oslanjate na zaglavlja podvlake (na primjer `x_session_id`), omogućite `underscores_in_headers on;`.
 
 Pod velikim pritiskom resursa, gateway odbacuje pozadinske zahtjeve, a interaktivni zahtjevi slijede uobičajena pravila prijema. Pod kritičnim pritiskom, pozadinski zahtjevi se odbijaju bez čekanja na kapacitet. Odgovori na pritisak u pozadini vraćaju HTTP `503` sa `error.code` postavljenim na `resource_pressure`, `error.reason` postavljenim na `background_shed` i `Retry-After` zaglavljem.
 
-#### Gemini stream Web Messages ponovo pokušava
+#### Gemini Web stream poruka ponovo pokušava
 
-Za provjereni zahtjev za strimovanje `POST /v1/messages` koji se usmjerava direktno na Gemini Web, pošaljite eksplicitni `Idempotency-Key` i stabilan `x-claude-code-session-id`. Uobičajena Claude Code sesija ID u `metadata.user_id` također radi. Ponovite oba identifikatora, isto tijelo zahtjeva i bilo koju direktivu kompresije za ponovni pokušaj. Pošaljite novi ključ za namjerno novo skretanje.
+Za autentificirani zahtjev za strimovanje `POST /v1/messages` usmjeren direktno na Gemini Web, pošaljite eksplicitni `Idempotency-Key` i stabilan `x-claude-code-session-id`. Uobičajena Claude Code sesija ID u `metadata.user_id` također radi. Ponovite oba identifikatora, isto tijelo zahtjeva i bilo koju direktivu kompresije za ponovni pokušaj. Pošaljite novi ključ za namjerno novo skretanje.
 
 OmniRoute baferuje završeni odgovor prije nego što otpusti svoje Anthropic okvire događaja. Ponovni pokušaj u konfiguriranom prozoru idempotencije može ponoviti iste okvire, alat IDs i zaustaviti razlog sa `X-OmniRoute-Idempotent: true` bez druge generacije modela. Potvrda u memoriji je ograničena na autentificirani API ključ, sesiju, model i zahtjev, traje pet sekundi prema zadanim postavkama (do jedne minute) i ima ograničenje od 1 MiB po odgovoru. Svaki proces sprema do 64 nedavna odgovora. Ukupni budžet od 8 MiB također pokriva aktivne rezervacije i račune koje drže postojeći konobari nakon isteka roka. Poništeni ili nepotpuni odgovor se može ponoviti. Kada je budžet računa pun, red se i dalje odvija i teče normalno, ali OmniRoute ne pohranjuje račun za njega, tako da ponovni pokušaj generiše novi odgovor. Odgovor preko ograničenja veličine zatvara se greškom prije nego se pošalje bilo kakav izlaz alata. Transport može slati vlastite pingove za održavanje aktivnosti.
 
 Ova repriza se odnosi na direktne Gemini Web streamove koji ispunjavaju uslove. Zahtjevi bez evidencije, bez predmemorije, bez pohrane, praćenja napretka i maskiranja osjetljivih odgovora zaobilaze ovo ponavljanje. Klijent koji poziva i dalje odlučuje koje pozive alata će izvršiti.
 
-#### Prikvačivanje računa po zahtjevu
+#### Kačenje računa po zahtjevu
 
-Kada provajder ima više veza (računa ili ključeva), OmniRoute obično bira jednu
-pomoću svoje strategije odabira računa. Zahtjev umjesto toga može prikvačiti jednu konkretnu vezu
-pomoću zaglavlja `x-omniroute-connection`:
+Kada provajder ima nekoliko veza (naloga ili ključeva), OmniRoute obično bira jednu kroz svoju strategiju odabira naloga. Umjesto toga, zahtjev može zakačiti jednu specifičnu vezu sa `x-omniroute-connection` zaglavljem:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -123,25 +123,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Gdje pronaći ID.** Otvorite stranicu provajdera na kontrolnoj tabli
-  (**Dashboard → Providers → <provider>**) i kliknite na pločicu s ID-om `xxxxxxxx…` u redu veze
-  — time se kopira puni ID veze.
-- **Koji zahtjevi ga uvažavaju.** Zahtjevi s jednim modelom (`provider/model`) na
-  `/v1/chat/completions`, `/v1/messages` i `/v1/responses`. Kombinacije zanemaruju zaglavlje: prikvačite
-  račun za svaki korak kombinacije putem vlastite veze tog koraka.
-- **Prikvačivanje je strogo, a ne preferencija.** Prikvačena veza koristi se isključivo. Ako dođe do
-  greške unutar zahtjeva, bilježi se vrijeme hlađenja računa, ali se ne prelazi na
-  drugi račun istog provajdera.
-- **Vrijeme hlađenja i kvota oslobađaju prikvačivanje.** Dok se prikvačena veza hladi,
-  kada se iscrpi kvota ili je zahtjev blokiran pravilima kvote, naredni zahtjevi prelaze na druge veze
-  provajdera, baš kao i promet bez prikvačivanja.
-- **Nepoznati ili onemogućeni ID-ovi uzrokuju neuspjeh.** ID koji nije u aktivnom skupu provajdera (obrisan,
-  deaktiviran ili pripada drugom provajderu) ne ostavlja nijedan podoban račun, pa zahtjev ne uspijeva
-  umjesto da se neprimjetno usmjeri drugdje.
+- **Gdje pronaći id.** Otvorite stranicu dobavljača na kontrolnoj tabli (** Dashboard → Providers → <provider>** ) i kliknite na `xxxxxxxx…` id čip u redu veze — on kopira puni ID veze.
+- **Koji zahtjevi to poštuju.** Zahtjevi jednog modela (`provider/model`) na `/v1/chat/completions`, `/v1/messages` i `/v1/responses`. Kombinacije zanemaruju zaglavlje: umjesto toga zakačite račun po kombo koraku preko vlastite veze koraka. `/v1/audio/transcriptions` ga također poštuje za zahtjeve sa jednim modelom, osim što vezana veza u hlađenju ne oslobađa pin.
+- **Pribadača je stroga, a ne preferirana.** Isključivo se koristi pinova veza. Neuspjeh unutar zahtjeva bilježi hlađenje računa, ali to čini** ne** rotirati na račun brata i sestre istog provajdera.
+- **Hlađenje i kvota otpuštaju pin.** Dok se vezana veza hladi, iscrpljena je kvota ili je blokirana politikom kvote, kasniji zahtjevi se vraćaju na druge veze provajdera, baš kao nevezani promet.
+- **Nepoznati ili onemogućeni ID-ovi nisu uspjeli.** ID koji nije u aktivnom skupu provajdera (izbrisan, deaktiviran ili pripada drugom provajderu) ne ostavlja odgovarajući nalog, tako da zahtev ne uspeva umesto da se tiho usmerava na drugo mesto.
 
-Claude Code šalje prilagođena zaglavlja putem `ANTHROPIC_CUSTOM_HEADERS`. Dodajte ga u blok `env`
-datoteke `~/.claude/settings.json` ili u `.claude/settings.json` na nivou projekta da biste prikvačili drugi
-račun za svaki projekat:
+Claude Code šalje prilagođena zaglavlja kroz `ANTHROPIC_CUSTOM_HEADERS`. Stavite ga u `env` blok `~/.claude/settings.json`-a ili u `.claude/settings.json` na nivou projekta da zakačite drugi nalog po projektu:
 
 ```jsonc
 {
@@ -153,24 +141,23 @@ račun za svaki projekat:
 }
 ```
 
-Izvor: `src/sse/handlers/chat.ts` (čitanje zaglavlja), `src/sse/services/auth.ts` i
-`src/sse/services/sessionAffinityPin.ts` (oslobađanje prikvačivanja i provjera nedostajanja iz skupa).
+Izvor: `src/sse/handlers/chat.ts` (čitanje zaglavlja), `src/sse/services/auth.ts` i `src/sse/services/sessionAffinityPin.ts` (oslobađanje pinova i provjera nedostajućih iz skupa).
 
 > **Izbačena polja zahtjeva:** kada uzvodni 400/422 odbije polja zahtjeva i OmniRoute ponovo pokuša bez njih, odgovor nosi `X-OmniRoute-Dropped-Fields` sa ispuštenim imenima polja, razdvojenim zarezima i sortiranom (na primjer `seed, service_tier`; polja po poruci čitaju `messages.*.<name>`). Navodi samo imena, nikada vrijednosti i odsutan je kada ništa nije ispušteno. Streaming i nestreaming odgovori nose to.
 
-> **Zaglavlja telemetrije troškova:** odgovori uspješnih zahtjeva koji ne koriste streaming takođe sadrže skup telemetrije troškova `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, fiksnih 10 decimala; `0.0000000000` za besplatno ili bez cijene), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` i `X-OmniRoute-Fallback-Attempts` (samo kada je > 0), kao i `X-OmniRoute-Request-Id` i `X-OmniRoute-Version`. Ova zaglavlja generišu završeci za chat, `/v1/responses`, `/v1/messages`, **kao i medijski završeci** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` i `/v1/moderations` (uvijek s troškom `0`). Trošak medija računa se po modalitetu (po slici, sekundi, znaku ili jedinici pretrage) kada su cijene dostupne, a u suprotnom iznosi `0` (fail-open).
+<!-- -->
 
-> **Semantika troška pri pogotku keša:** pri HIT-u semantičkog keša (`X-OmniRoute-Cache-Hit: true`) ne upućuje se poziv prema upstreamu, pa je `X-OmniRoute-Response-Cost` `0.0000000000` (**inkrementalni** trošak posluživanja pogotka). Originalni/stvarni trošak koji bi nastao prijavljuje se odvojeno u `X-OmniRoute-Cost-Saved`. Potrošači podataka za naplatu trebaju sabirati `X-OmniRoute-Response-Cost` (pogotci ne koštaju ništa); analitika keša može agregirati `X-OmniRoute-Cost-Saved`.
+> **Zaglavlja telemetrije troškova:** Uspješni odgovori bez strujanja također nose `X-OmniRoute-*` skup troškovne telemetrije — `X-OmniRoute-Response-Cost` (USD, fiksnih 10 decimala; `0.0000000000` za free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` i `X-OmniRoute-Fallback-Attempts` (samo kada > ), `X-OmniRoute-Version` `X-OmniRoute-Request-Id`. One se emituju po završetku razgovora, `/v1/responses`, `/v1/messages`,** i krajnje tačke medija** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` i `/v1/moderations` (uvijek košta `0`). Troškovi medija se računaju po modalitetu (po slici, po sekundi, po karakteru, po jedinici pretraživanja) kada je cijena dostupna, u suprotnom `0` (fail-open).
+
+<!-- -->
+
+> **Semantika troškova pogođenih keš memorijom:** na semantičkoj predmemoriji HIT (`X-OmniRoute-Cache-Hit: true`) ne vrši se upstream poziv, tako da je `X-OmniRoute-Response-Cost` `0.0000000000` (** inkrementalno** trošak serviranja pogotka). Trošak original/would-have-been se prijavljuje zasebno u `X-OmniRoute-Cost-Saved`. Potrošači naplate treba da zbroje `X-OmniRoute-Response-Cost` (pogoci ne koštaju ništa); keš analitika može agregirati `X-OmniRoute-Cost-Saved`.
 
 ## Ekskluzivni zakupi upravljanih sesija
 
-Ekskluzivni zakup upravljane sesije je opcionalni ugovor o usmjeravanju, nezavisan od klijenta: jedan aktivni vlasnik
-zadržava jednu prihvatljivu OmniRoute vezu. Ne iznajmljuje model, ne zahtijeva OAuth, ne identifikuje
-određenog klijenta i ne zahtijeva određenog pružaoca usluge.
+Ekskluzivni zakup upravljane sesije je ugovor o usmjeravanju koji se može uključiti, klijent-neutralno: jedan aktivni vlasnik drži jednu kvalifikovanu OmniRoute vezu. Ne iznajmljuje model, ne zahtijeva OAuth, ne identificira određenog klijenta ili zahtijeva određenog provajdera.
 
-API ključ za autentikaciju mora imati opseg `lease:exclusive` i eksplicitnu nepraznu listu
-`allowedConnections`. Granica mutacije baze podataka primjenjuje oba polja zajedno pri kreiranju ključa i
-djelimičnim ažuriranjima.
+API ključ za autentifikaciju mora imati opseg `lease:exclusive` i eksplicitnu nepraznu `allowedConnections` listu. Granica mutacije baze podataka nameće oba polja zajedno prilikom kreiranja ključa i delimičnog ažuriranja.
 
 ```http
 POST /api/v1/session-leases
@@ -181,9 +168,7 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 {"action":"acquire","model":"glm/glm-4.6"}
 ```
 
-Uspješni odgovori za preuzimanje, obnavljanje i oslobađanje izlažu vremenske oznake, `state` i tačan pozitivan
-`generation`, ali nikada ne izlažu odabranu vezu ili vjerodajnice. Obnavljanje i oslobađanje navode
-generaciju u JSON tijelu:
+Uspješno preuzimanje, obnavljanje i oslobađanje odgovora otkrivaju vremenske oznake, `state` i točno pozitivan `generation`, ali nikada odabranu vezu ili vjerodajnice. Obnovite i otpustite napajanje generacije u JSON tijelu:
 
 ```json
 { "action": "renew", "generation": 1 }
@@ -193,7 +178,7 @@ generaciju u JSON tijelu:
 { "action": "release", "generation": 1, "reason": "OWNER_EXIT" }
 ```
 
-Aktivni vlasnik zakupa može eksplicitno zatražiti metapodatke za prikaz, bez ugrožavanja privatnosti, za svoje trenutno povezivanje:
+Aktivni vlasnik zakupa može eksplicitno zatražiti metapodatke prikaza koji su sigurni u privatnost za svoje trenutno vezivanje:
 
 ```json
 { "action": "status", "generation": 1 }
@@ -213,37 +198,22 @@ Aktivni vlasnik zakupa može eksplicitno zatražiti metapodatke za prikaz, bez u
 }
 ```
 
-Ova opcionalna radnja statusa zaštićena je neprozirnim vlasnikom, autentifikovanim upravljanim API ključem i tačnom
-aktivnom generacijom u jednoj transakciji baze podataka. `displayName` je samo skraćeni naziv konfigurisane
-veze; `null` se koristi kada ne postoji bezbjedan konfigurisani naziv. OmniRoute nikada ne zamjenjuje
-ovu vrijednost e-poštom ili generisanim identitetom naloga. Vrijednost pružaoca je neosjetljiva oznaka za prikaz i nikada
-nije generisani identifikator kompatibilnog pružaoca. Vjerodajnice, tokeni, kolačići, neobrađeni identifikatori veze ili API
-ključa, heševi vlasnika, tajne za zaštitu i interni podaci o usmjeravanju su isključeni.
+Ovu radnju statusa opt-in ograđuje neprozirni vlasnik, autentificirani upravljani API ključ i tačna aktivna generacija u jednoj transakciji baze podataka. `displayName` je samo skraćeno konfigurirano ime veze; to je `null` kada ne postoji sigurno konfigurirano ime. OmniRoute nikada ne zamjenjuje e-poštu ili generirani identitet naloga. Vrijednost dobavljača je neosjetljiva oznaka prikaza i nikada nije generirani identifikator kompatibilnog dobavljača. Isključuju se vjerodajnice, tokeni, kolačići, ID-ovi neobrađenih veza ili API ključeva, vlasnički hashevi, tajne ograđivanja i interni podaci o rutiranju.
 
-Pogrešan ključ, pogrešan vlasnik, zastarjela generacija, nedostupna, istekla, oslobođena i poništena traženja sva
-vraćaju istu grešku `409 LEASE_FENCE_STALE`, bez metapodataka o vezi. Klijent koji je primio odgovor o čekanju na kapacitet nema aktivno povezivanje koje može pregledati. Kada usmjeravanje promijeni aktivni zakup,
-ista generacija ostaje važeća, a status atomski vraća novo povezivanje, nikada staro.
-Postojeći klijenti ostaju nepromijenjeni jer odgovori za preuzimanje, obnavljanje, oslobađanje i čekanje zadržavaju
-svoje prethodne oblike.
+Pogrešan ključ, pogrešan vlasnik, zastarjelo generiranje, nedostajuće, isteklo, pušteno i poništeno traženje vraćaju istu `409 LEASE_FENCE_STALE` grešku bez metapodataka veze. Klijent koji je primio odgovor na kapacitet čekanja nema aktivnog povezivanja za provjeru. Kada usmjeravanje prelazi u aktivni zakup, ista generacija ostaje važeća i status atomski vraća novo povezivanje, nikad staro. Postojeći klijenti ostaju nepromijenjeni jer odgovori preuzimanja, obnavljanja, oslobađanja i čekanja zadržavaju svoje prethodne oblike.
 
-Ovaj ugovor servera ne mijenja standardni OpenAI Codex `/status`. Standardni Codex trenutno izvještava o svom
-pružaocu modela i ugrađenom stanju autentikacije/naloga, ali ne prikazuje proizvoljne metapodatke naloga prilagođenog
-pružaoca; kasnija integracija klijenta mora pozvati ovu radnju i odlučiti kako da prikaže
-`connection.displayName`.
+Ovaj ugovor sa serverom ne mijenja zalihe OpenAI Codex `/status`. Stock Codex trenutno prijavljuje svog dobavljača modela i ugrađeno stanje authentication/account, ali ne prikazuje proizvoljne prilagođene metapodatke naloga dobavljača; kasnija integracija klijenta mora pozvati ovu akciju i odlučiti kako prikazati `connection.displayName`.
 
-Svaki upravljani zahtjev za zaključivanje zatim šalje oba kontrolna zaglavlja:
+Svaki upravljani zahtjev za zaključivanjem tada isporučuje oba kontrolna zaglavlja:
 
 ```http
 X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 X-OmniRoute-Lease-Generation: 1
 ```
 
-Tačan vlasnik, generacija, aktivna veza i autentifikovani API ključ provjeravaju se neposredno
-prije svakog podržanog pokušaja prema upstreamu. Ponovno slanje vlasnika i generacije s drugim ključem ne uspijeva čak
-ni kada taj ključ dozvoljava istu vezu. Neobrađeni vlasnici se ne čuvaju, ne zapisuju u dnevnike, ne zadržavaju u snimku zahtjeva
-niti prosljeđuju upstreamu.
+Tačan vlasnik, generacija, aktivna veza i autentificirani API ključ su ograđeni neposredno prije svakog podržanog upstream pokušaja. Reprodukcija vlasnika i generiranja s drugim ključem ne uspijeva čak i kada taj ključ dozvoljava istu vezu. Neobrađeni vlasnici se ne zadržavaju, ne evidentiraju, ne zadržavaju u snimku zahtjeva ili prosljeđuju uzvodno.
 
-Privremena konkurencija vraća HTTP `429` s `Retry-After` i:
+Privremeni sukob vraća HTTP `429` sa `Retry-After` i:
 
 ```json
 {
@@ -254,38 +224,35 @@ Privremena konkurencija vraća HTTP `429` s `Retry-After` i:
 }
 ```
 
-Ovaj odgovor samo znači da skup uobičajeno prihvatljivih veza nije bio prazan i da je svaku slobodnu kandidatkinju
-zauzimao aktivni zakup drugog vlasnika. Nepodržani modeli/pružaoci, nepodudaranje s pravilima, period hlađenja, kvota,
-zdravlje i drugi uobičajeni neuspjesi prihvatljivosti zadržavaju svoje postojeće OmniRoute odgovore.
+Ovaj odgovor samo znači da obični podobni skup nije bio prazan i da je svaki slobodni kandidat bio držan u stranom aktivnom zakupu. Nepodržani models/providers, neusklađenost politike, hlađenje, kvota, zdravlje i drugi uobičajeni propusti u ispunjavanju uslova zadržavaju svoje postojeće OmniRoute odgovore.
 
 ### `x-omniroute-compression`
 
-Prema zahtjevu mijenja plan kompresije. Najviši prioritet — nadjačava zamjenu za kombinaciju usmjeravanja,
-aktivni profil, automatski okidač i podrazumijevanu vrijednost panela. Vrijednosti:
+Nadjačavanje plana kompresije po zahtjevu. Standardno, obični zahtjevi koriste siguran plan dok operater ne omogući** Dozvoli kompresiju sa gubicima bez zaglavlja klijenta** (`allowLossyByDefault`). Kada je ta opcija uključena, konfigurirani koraci sa gubitkom mogu se izvoditi bez zaglavlja klijenta. Za Codex odgovore preko WebSocket, postavite zaglavlje na zahtjev za nadogradnju; odnosi se na svako okretanje te veze. vrijednosti:
 
-| Vrijednost    | Efekat                                                                                                         |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `off`         | Bez kompresije za ovaj zahtjev.                                                                                |
-| `default`     | Podrazumijevani profil izveden iz panela (zanemaruje aktivni profil). Gubitački engine-i ostaju isključeni.    |
-| `safe`        | Samo deduplikacija i sažimanje razmaka.                                                                        |
-| `allow-lossy` | Zadržava plan operatora za ovaj zahtjev, uključujući sažetke i prepravke stila.                                |
-| `engine:<id>` | Jedan engine kada je omogućen, npr. `engine:rtk`. Opt-in za taj engine po zahtjevu.                            |
-| `<combo>`     | Imenovana kombinacija, prvo uparena prema nazivu (bez razlikovanja velikih i malih slova), a zatim prema id-u. |
+| Vrijednost    | Efekat                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `off`         | Nema kompresije za ovaj zahtjev.                                                                              |
+| `default`     | Podrazumevani profil izveden iz panela (zanemaruje aktivni profil). Motori sa gubitkom su isključeni.         |
+| `safe`        | Koristite konfigurirani plan s uklonjenim koracima s gubitkom.                                                |
+| `allow-lossy` | Zadržite plan operatera za ovaj zahtjev, uključujući sažetke i promjene stilova.                              |
+| `engine:<id>` | Jedan motor kada je omogućen, npr. `engine:rtk`. Opcija po zahtjevu za taj motor.                             |
+| `<combo>`     | Imenovana kombinacija, koja se prvo podudara po imenu (neosjetljivo na velika i mala slova), a zatim po ID-u. |
 
-Napomene:
+napomene:
 
-- Nepoznate vrijednosti se zanemaruju (zahtjev se nikada ne odbija); razrješenje prelazi na uobičajeni prioritet operatora.
-- Ako više kombinacija dijeli isti naziv, navedite kombinaciju **id** radi determinističkog uparivanja.
-- Kombinacija čiji je naziv `off` ili `default` ne može se izabrati prema nazivu (te ključne riječi se prvo tumače); takvu kombinaciju navedite prema njenom id-u.
-- Glavni prekidač kompresije je stroga prepreka: kada je kompresija globalno onemogućena, ovo zaglavlje je ne može omogućiti.
+- Nepoznate vrijednosti se zanemaruju. Na primjer, `standard` nije selektor osim ako sačuvani profil kompresije nema to ime.
+- Ako više kombinacija dijeli ime, proslijedite kombinaciju** id** za determinističku utakmicu.
+- Kombinacija čije je ime `off` ili `default` ne može se odabrati po imenu (te ključne riječi se prvo tumače); referencirati takvu kombinaciju po njenom ID-u.
+- Globalni prekidači i prekidači za onemogućavanje po ključu imaju prednost. Eksplicitni izbor motora po ključu također ograničava dostupna nadjačavanja.
 
-Primijenjeni plan vraća se u zaglavlju odgovora:
+Primijenjeni plan se vraća u zaglavlje odgovora:
 
 ```
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-gdje je `<source>` jedna od vrijednosti `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` ili `off`.
+gdje je `<source>` jedan od `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` ili `off`.
 
 ---
 
@@ -379,7 +346,7 @@ GET /v1/embeddings
 
 ---
 
-## Generisanje slika
+## Image Generation
 
 ```bash
 POST /v1/images/generations
@@ -393,53 +360,39 @@ Content-Type: application/json
 }
 ```
 
-Dostupni pružaoci uključuju OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (lokalno) i ComfyUI (lokalno).
+Dostupni provajderi uključuju OpenAI (GPT slika 2), xAI (Grok slika), Together AI (FLUX), Fireworks AI, Nebius (FLUX), hiperbolični, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (lokalno), ComfyUI (lokalno).
 
-`n` vraća `n` slika u `data[]`. Pružaoci čiji API na upstreamu vraća jednu sliku po pozivu
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) dobijaju `n` zasebnih upstream poziva, pri čemu su najviše 4
-poziva istovremeno aktivna. Fiksni `seed` pomjera se za indeks poziva (`seed`, `seed + 1`, …), tako da
-se slike razlikuju, ali ostaju reproducibilne. `n` je ograničen na 10. Zahtjev ne uspijeva u
-cjelini ako bilo koji poziv ne uspije. Lista formata za paralelno grananje je
-`SINGLE_IMAGE_FANOUT_FORMATS` u
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` traži `n` slike u `data[]`. Provajderi čiji upstream API vraća jednu sliku po pozivu (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) dobijaju `n` odvojena upstream poziva, najviše 4 u letu. Fiksni `seed` se kompenzira indeksom poziva (`seed`, `seed + 1`, …), tako da se slike razlikuju, ali ostaju reproducibilne. `n` je ograničen na 10. Zahtjev ne uspijeva u cjelini ako bilo koji poziv ne uspije. Lista formata koji se izvijaju je `SINGLE_IMAGE_FANOUT_FORMATS` u `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+**MiniMax H3.** Odaberite `minimax/MiniMax-H3-Image` (međunarodni) ili `minimax-cn/MiniMax-H3-Image` (Kina). Za Highspeed, dodajte `-Highspeed` modelu ID i koristite ključ i račun ovlašteni za taj model. Odaberite direktan model: kombinacije slika odbijaju H3 ciljeve kako bi se spriječilo ponovno slanje. Image-01 zadržava svoj postojeći protokol.
+
+Obje krajnje tačke šalju jednu seriju `n` slika (1–10, zadano 1). Navedite neprazan `prompt` do 32.000 Unicode kodnih točaka. Izostavite dimenzije da biste dopustili MiniMax da ih odabere, specificirajte `size` kao što je `1536x1024` ili kombinirajte `aspect_ratio` sa `area` (`1K`, `2K`, `4K`). Eksplicitne dimenzije piksela ne mogu se kombinovati sa `aspect_ratio` ili `area`.
+
+- `POST /v1/images/generations` koristi MiniMax ugrađeno poboljšanje prompt-a. Da biste ga onemogućili, proslijedite `disable_prompt_enhanced: true` s eksplicitnim dimenzijama ili fiksnim omjerom širine i visine. Nema dodatnih zahtjeva.
+- `POST /v1/images/edits` prihvata 1–16 referenci kao JSON `images` koji sadrži `{"image_url":"..."}` objekte ili kao višedijelni `image` / `image[]` upload. MiniMax rješava javne URLs i `mm_file://` reference. Inline slikovni podaci URLs i upload podržavaju JPEG, PNG, WebP, HEIC i HEIF. H3 ograničenje uređivanja je 64 MiB po zahtjevu. Maske i `disable_prompt_enhanced` nisu podržani za uređivanje.
+
+Sa JSON izlazom, pregledajte** svaki** `data[]` unos, čak i na HTTP 200. Unosi ostaju po zahtjevu. Svaki sadrži `url` (podrazumevano) ili `b64_json`, opciono sa `size` i `revised_prompt`, ili `error` sa kodom i sigurnom porukom. Potpuni neuspjeh vraća HTTP grešku i može uključivati greške po slici. Kada su dostupni, odgovori uključuju `request_id`, `output_format` i `usage`. Samo uspješne slike se računaju u naplaćenu količinu. Ako cijena nije dostupna, `X-OmniRoute-Cost-Status` je `unknown`.
+
+Za SSE, postavite `stream: true` i koristite `response_format: "url"`. Prefiks događaja je `image_generation` ili `image_edit`. Uskladite `.partial_succeeded` i `.partial_failed` događaje pomoću `image_index` na bazi nule; mogu stići van reda. Čitanje kroz `.completed` ili terminalni `error` događaj. Odbijanje prije početka prijenosa vraća HTTP JSON grešku. Base64 izlaz je dostupan samo u nestriming modu.
+
+Dozvolite krajnji rok od 610 sekundi uzvodno i onemogućite ponovne pokušaje. Vremensko ograničenje ili prekid veze nakon podnošenja još uvijek mogu potrošiti kvotu. Koristite jedinstveni `Idempotency-Key` po operaciji. Ako postoje, `Idempotency-Key` i `X-Request-Id` se nezavisno proveravaju za istog pozivaoca tokom 24 sata. Ponovna upotreba bilo koje nakon slanja vraća HTTP 409. Gateway pohranjuje samo otiske prstiju i vremena isteka. Ako se rezervacija ne može nastaviti, gateway vraća HTTP 503 prije nego kontaktira MiniMax. Ovo uključuje zamjenski sql.js na Windows, gdje sinhronizacija direktorija nije dostupna. Koristite izvorni SQLite drajver tamo. Autorizacijski cjevovod može isporučiti `X-Request-Id` čak i kada ga klijent izostavi.
 
 Codex GPT Modeli slika (`codex/gpt-image-*`) vraćaju samo PNG : uzvodni odgovara `200` sa PNG bajtovima čak i kada se traži `jpeg` ili `webp`. Zahtjev s bilo kojim drugim `output_format` (`webp`, `jpeg`, ...) se odbija sa HTTP 400 umjesto da se tiho ignorira; izostavite ili pošaljite `png`. `output_compression` se ne prosljeđuje. Kada upstream prijavi upotrebu tokena za alatku za slike (`tool_usage.image_gen`), ulazni i izlazni tokeni se zapisuju u evidenciju poziva. Oni se ne dodaju u odgovor na sliku ili u obračun upotrebe.
 
-ZenMux ponovo koristi postojeću vezu API ključa i prihvata prefikse `zenmux/` ili `zm/`:
+ZenMux ponovo koristi postojeću vezu s API ključem i prihvaća `zenmux/` ili `zm/` prefikse:
 
-- `zenmux/openai/gpt-image-2` koristi ZenMux Images API za OpenAI. Opcije uključuju `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background` i `response_format`.
-- Drugi izdavači, kao što je `zm/meta/muse-image-1.0`, koriste ZenMux Vertex AI krajnju tačku
-  `:predict`. `n` se mapira na `sampleCount`, `aspect_ratio` na `aspectRatio`, a `image_size`
-  (`1K`, `2K`, `4K`) na `sampleImageSize`. Pikselni `size` određuje samo omjer stranica,
-  a ne garantovane dimenzije u pikselima. Podržani omjeri, rezolucije i brojevi slika razlikuju se
-  u zavisnosti od modela.
-- `zm/inclusionai/ming-image-0.1-design` sam bira vlastite dimenzije. Izostavite `size`,
-  `aspect_ratio` i `image_size`; eksplicitne vrijednosti vraćaju HTTP 400. PNG, JPEG i WebP
-  mogu se zatražiti pomoću `output_format`.
+- `zenmux/openai/gpt-image-2` koristi ZenMux OpenAI slike API. Opcije uključuju `size`, `quality`, `n`, `output_format`, `output_compression`, `background` i `response_format`.
+- Drugi izdavači, kao što je `zm/meta/muse-image-1.0`, koriste ZenMux-ovu krajnju tačku AI `:predict` Vertex. `n` mapira u `sampleCount`, `aspect_ratio` u `aspectRatio`, i `image_size` (`1K`, `2K`, `4K`) u `sampleImageSize`. Piksel `size` daje samo omjer širine i visine, a ne garantirane dimenzije piksela. Podržani omjeri, rezolucije i broj se razlikuju u zavisnosti od modela.
+- `zm/inclusionai/ming-image-0.1-design` bira svoje dimenzije. Izostavite `size`, `aspect_ratio` i `image_size`; eksplicitne vrijednosti vraćaju HTTP 400. PNG, JPEG i WebP se mogu zahtijevati sa `output_format`.
 
-Ova integracija podržava generisanje slike iz teksta, ali ne i uređivanje pomoću referentne slike. Vertex
-izlaz normalizuje se u `data[].b64_json`; `response_format: "url"` vraća upstream
-HTTPS URL ili base64 URL podataka kada su dostupni samo bajtovi slike. Prazni/filtrirani izlazi
-vraćaju grešku umjesto uspješnog odgovora bez sadržaja. Pristup modelu zavisi od ZenMux naloga.
-Pogledajte [ZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) i
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Ova integracija podržava generiranje teksta u sliku, a ne uređivanje referentne slike. Izlaz vrha je normaliziran na `data[].b64_json`; `response_format: "url"` vraća upstream HTTPS URL ili base64 podatke URL kada su dostupni samo bajtovi slike. Empty/filtered izlazi vraćaju grešku, a ne prazan uspjeh. Pristup modelu zavisi od ZenMux naloga. Pogledajte [ZenMux Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) i [OpenAI slike API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Veza za prijavu na Microsoft 365 Copilot omogućava `copilot-m365-web/m365-copilot-image`
-putem Copilotovog ugrađenog alata za slike: po jedan Copilotov potez po slici (`n` 1–4), pri čemu
-`size` utiče samo na orijentaciju, a slike se vraćaju ugrađene (`b64_json` ili URL podataka za
-`response_format: "url"`). Pogledajte [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Microsoft 365 Copilot veza za prijavu služi `copilot-m365-web/m365-copilot-image` preko ugrađenog alata za slike Copilot: jedan Copilot okret po slici (`n` 1–4), `size` upravlja samo orijentacijom, a slike se vraćaju u liniji (`b64_json` ili podaci URL za `response_format: "url"`). Vidi [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Qoder PAT veza omogućava `qoder/imagegen` (`if/imagegen`) putem Qoder cloud agenta, uz
-najviše 3 referentne slike od po 5 MiB. Prompt pozivaoca prosljeđuje se tom agentu kao njegova
-instrukcija, a agent radi pomoću operatorovog Qoder PAT-a. Stoga svako čiji API ključ može pristupiti ovom
-modelu može usmjeravati agenta na operatorovom Qoder nalogu (ubacivanje prompta). Izložite ga samo
-pouzdanim ključevima: ograničite ostale ključeve pomoću `allowedConnections` kako ne bi mogli pristupiti Qoder
-vezi.
+Qoder PAT veza služi `qoder/imagegen` (`if/imagegen`) preko Qoder cloud agenta, sa do 3 referentne slike od po 5 MiB. Prompt pozivaoca se prosleđuje tom agentu kao njegova instrukcija, a agent radi sa operatorovim Qoder PAT. Svako čiji API ključ može doći do ovog modela može stoga upravljati agentom na Qoder računu operatera (promptna injekcija). Izložite ga samo pouzdanim ključevima: ograničite druge ključeve sa `allowedConnections` tako da ne mogu doći do Qoder veze.
 
 ```bash
-# Izlistaj sve modele za slike
+# List all image models
 GET /v1/images/generations
 ```
 
@@ -523,15 +476,12 @@ podrazumijevano `us-central1`. Oba razrješenja odvijaju se u `open-sse/handlers
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Vraća sve modele za chat, embedding i slike + kombinacije u OpenAI formatu
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
 ### Cijene modela (`pricing`)
 
-Stavka sadrži objekt `pricing` kada OmniRoute zna cijenu modela. Cijena dolazi
-iz tabele cijena koju koristi obračun troškova: ugrađene zadane vrijednosti, sinhronizovane cijene i
-nadjačavanja postavljena putem `/api/pricing`. Ovo su kataloške cijene, pa pretplatnički pružaoci
-također prikazuju cijenu po tokenu.
+Unos nosi `pricing` objekat kada OmniRoute zna cijenu modela. Cijena dolazi iz tabele cijena koju koristi računovodstvo troškova: ugrađene zadane postavke, sinkronizirane cijene i nadjačavanja postavljena preko `/api/pricing`. Ovo su cijene na listi, tako da provajderi pretplate također prikazuju cijenu po tokenu.
 
 ```json
 "pricing": {
@@ -546,76 +496,62 @@ također prikazuju cijenu po tokenu.
 }
 ```
 
-| Polja                                                           | Jedinica                     | Napomene                                                                                                                                             |
-| --------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD po tokenu, decimalni niz | Kompatibilno s OpenRouterom, nikada u eksponencijalnom zapisu. Dva polja predmemorije pojavljuju se samo kada postoji cijena predmemorije.           |
-| `input`, `output`, `cached`, `cache_creation`                   | USD po 1M tokena, broj       | Polja iz ranijih verzija kataloga, zadržana radi postojećih klijenata. `reasoning` i `long_context` također se pojavljuju kada ih red cijena sadrži. |
+| Polja                                                           | Jedinica                     | Bilješke                                                                                                                                       |
+| --------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD po tokenu, decimalni niz | Kompatibilan sa OpenRouterom, nikada u eksponentnoj notaciji. Dva keš polja se pojavljuju samo kada postoji cijena keša.                       |
+| `input`, `output`, `cached`, `cache_creation`                   | USD po 1M tokena, broj       | Polja iz ranijih verzija kataloga, čuvana za postojeće klijente. `reasoning` i `long_context` se također pojavljuju kada ih ima red za cijene. |
 
-- **Kombinacije** nose cijenu svog prvog vidljivog cilja. Ugrađene `auto/*` kombinacije biraju
-  cilj u trenutku zahtjeva, pa nemaju `pricing`.
-- **Besplatni modeli** prikazuju `"0"` (i `0`) kada je njihova cijena nula. Model bez reda cijene
-  također prikazuje `"0"` kada ga katalog označava kao besplatnog (`free: true`) ili ga navodi ugrađeni katalog besplatnih modela.
-- **Nepoznata cijena:** stavka nema ključ `pricing`.
-- **Pružaoci s obračunom po kreditima** (kao što je Kiro) naplaćuju po zahtjevu, a ne po tokenu. Njihove
-  stavke zadržavaju numerička polja po 1M koja su imale ranije i ne sadrže string polja po tokenu.
-- **Varijante** (identifikatori nivoa napora rezonovanja, aliasi bez razmišljanja, ogledala otkrivanja i pristupnika)
-  kopiraju cijenu modela na koji usmjeravaju.
-- Polja sadrže samo osnovne stope. Nivoi za dugi kontekst (numeričko polje `long_context`) i
-  multiplikatori nivoa usluge (na primjer Codex fast ili flex) ne mijenjaju `prompt` ili
-  `completion`.
+- **Kombinacije** nose cijenu svoje prve vidljive mete. Ugrađene `auto/*` kombinacije biraju cilj u trenutku zahtjeva, tako da nemaju `pricing`.
+- **Besplatni modeli** pokazati `"0"` (i `0`) kada je njihova cijena nula. Model bez reda za cijene također prikazuje `"0"` kada ga katalog označi besplatnim (`free: true`) ili ga navede ugrađeni katalog besplatnih modela.
+- **Nepoznata cijena:** unos nema `pricing` ključ.
+- **Provajderi sa kreditnim mjerenjem** (kao što je Kiro) račun po zahtjevu, a ne po tokenu. Njihovi unosi zadržavaju numerička polja per-1M koja su ranije imali i ne nose polja stringova po tokenu.
+- **Varijante** (ID-ovi za reasoning-effort, pseudonimi bez razmišljanja, ogledala otkrića i pristupnika) kopiraju cijenu modela do kojeg usmjeravaju.
+- Polja sadrže samo osnovne stope. Nivoi dugog konteksta (numeričko polje `long_context` ) i množitelji nivoa usluge (na primjer Codex fast ili flex) ne mijenjaju `prompt` ili `completion`.
 - Objekt je isti za svaki stil provjere autentičnosti, uključujući zahtjev u antropskom stilu sa `x-api-key` i `anthropic-version` (odgovor ostaje `{ "object": "list", "data": [...] }`). Implementacija: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Prefiksi ID-jeva modela (`?prefix=`)
+### ID prefiksi modela (`?prefix=`)
 
-Većina modela oglašava se pod **prefiksom pružaoca**. Prefiks koji dobijate kontroliše
-feature zastavica `MODELS_CATALOG_PREFIX_MODE`, a može se nadjačati **po zahtjevu**
-parametrom upita — korisno za klijenta koji želi čistu listu bez promjene postavke
-na nivou servera za sve ostale:
+Većina modela se reklamira pod a** prefiks provajdera** . Koji prefiks dobijate kontroliše zastavica funkcije `MODELS_CATALOG_PREFIX_MODE` i može se zameniti** po zahtjevu** sa parametrom upita — korisnim za klijenta koji želi čistu listu bez promjene postavki na cijelom serveru za sve ostale:
 
 ```bash
-GET /v1/models?prefix=alias        # jedan id po modelu — prefiks kratkog aliasa
-GET /v1/models?prefix=dual         # oba oblika (zadana vrijednost servera)
-GET /v1/models?prefix=canonical    # samo puni prefiks ID-ja pružaoca
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Način       | Emituje                                                 | Napomene                                                                                                                                                                               |
-| ----------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **i** `claude/claude-sonnet-4-6` | **Zadano.** Oba ID-ja usmjeravaju na isti model; zadržana su kako bi konfiguracije klijenata koje su čvrsto upisale bilo koji oblik nastavile raditi. Otprilike udvostručuje katalog.  |
-| `alias`     | `cc/claude-sonnet-4-6`                                  | Jedna stavka po modelu. Pružaoci bez posebnog aliasa i dalje emituju svoju stavku, tako da ništa nije izgubljeno.                                                                      |
-| `canonical` | `claude/claude-sonnet-4-6`                              | Jedna stavka po modelu pod punim prefiksom ID-ja pružaoca. Pružaoci bez posebnog aliasa (npr. `antigravity/…`, `agy/…`) i ovdje emituju svoj jedini ID, tako da ništa nije izgubljeno. |
+| Mode        | Emituje                                                 | Bilješke                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** i** `claude/claude-sonnet-4-6` | **Default.** Oba ID-a usmjeravaju na isti model; čuvaju tako da klijentske konfiguracije koje su tvrdo kodirane u bilo kojem obliku nastavljaju raditi. Otprilike udvostručuje katalog.        |
+| `alias`     | `cc/claude-sonnet-4-6`                                  | Jedan unos po modelu. Provajderi bez posebnog pseudonima i dalje emituju svoj unos, tako da ništa nije izgubljeno.                                                                             |
+| `canonical` | `claude/claude-sonnet-4-6`                              | Jedan unos po modelu pod punim prefiksom provajdera. Provajderi bez posebnog alijasa (npr. `antigravity/…`, `agy/…`) također ovdje emituju svoj jedinstveni id, tako da ništa nije izgubljeno. |
 
 `dual` -mode ogledalo se može prepoznati i bez parametra upita: ono nosi `parent` polje koje pokazuje na primarni id. Operatorski definirani metapodaci o postojećem modelu (na primjer, njegovo ime za prikaz ili ograničenja tokena) primjenjuju se na oba reda kada se oba obrasca oglašavaju. Ne mijenja objavljene ID-ove ili pravila vidljivosti kataloga. Odgovor i dalje može imati prefiks duplih imena za prikaz kako bi se redovi razlikovali.
 
-Klijenti koji prikazuju birač modela trebaju zatražiti `?prefix=alias` — to radi
-[OmniCopilot VS Code ekstenzija](../guides/VSCODE-COPILOT.md).
+Klijenti koji renderuju birač modela treba da zahtevaju `?prefix=alias` — ovo je ono što [OmniCopilot VS ekstenzija koda](../guides/VSCODE-COPILOT.md) radi.
 
-### Filteri otkrivanja (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### Discovery filteri (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` prihvata opcionalne filtere otkrivanja. Bez ijednog od njih odgovor ostaje
-nepromijenjen. Oni sužavaju katalog koji pozivalac već vidi (dozvole API ključa primjenjuju se prvo),
-a izvršavaju se prije paginacije u OpenAI stilu pomoću `limit` / `after`:
+`GET /v1/models` prihvata filtere za otkrivanje pri izboru. Bez ijednog od njih odgovor je nepromijenjen. Oni sužavaju katalog koji pozivatelj već vidi (prvo se primjenjuju dozvole API ključa) i pokreću se prije `limit` / `after` stranica u stilu OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # svaka navedena mogućnost mora biti true
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # katalog `type`; redovi bez njega su `chat`
-GET /v1/models?q=sonnet&limit=10                           # podudaranje bez obzira na velika i mala slova u ID-ju ili nazivu
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Param         | Values                                                                                              |
+| Param         | Vrijednosti                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | cijeli broj koji nije negativan, upoređen sa `context_length`                                       |
+| `min_context` | nenegativan cijeli broj, u poređenju sa `context_length`                                            |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | 1–200 znakova                                                                                       |
 
-Nepoznata vrijednost ili `min_context` koji nije cijeli broj koji nije negativan (na primjer `1.5`) vraća HTTP `400`, a poruka navodi važeće vrijednosti. Implementacija:
-`src/app/api/v1/models/catalogFilters.ts`.
+Nepoznata vrijednost ili `min_context` koji nije nenegativan cijeli broj (na primjer `1.5`), vraća HTTP `400` i poruka navodi važeće vrijednosti. Implementacija: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Kratka lista modela (`POST /v1/models/query`)
+### Uži izbor modela (`POST /v1/models/query`)
 
-`POST /v1/models/query` vraća kratku, determinističku listu iz istog kataloga, uz istu
-autentifikaciju i vidljivost po ključu kao `GET /v1/models`:
+`POST /v1/models/query` vraća kratku, determinističku listu iz istog kataloga, s istom authom i vidljivošću po ključu kao `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -628,26 +564,13 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Svako polje je opcionalno. `capabilities` i `exclude` prihvataju niz ili string vrijednosti
-razdvojenih zarezima; `max_output` se upoređuje sa `max_output_tokens`. Rezultati su sortirani prema
-`owned_by`, a zatim prema `id`. `limit` podrazumijevano iznosi `20`, a vrijednosti veće od `100`
-ograničavaju se na `100`. Nevažeći JSON, nepoznato polje ili nevažeća vrijednost vraća HTTP `400`.
+Svako polje je opciono. `capabilities` i `exclude` uzimaju niz ili niz razdvojenih zarezima; `max_output` se uspoređuje sa `max_output_tokens`. Rezultati su sortirani po `owned_by`, zatim `id`. `limit` je zadano na `20`, a vrijednosti iznad `100` su ograničene na `100`. Nevažeći JSON, nepoznato polje ili nevažeća vrijednost vraća HTTP `400`.
 
-### Pojedinačno skriveni chat modeli
+### Pojedinačno skriveni modeli chata
 
-Model označen kao **Skriven** na stranici svog pružaoca izostavlja se iz kataloga i odbija
-uz HTTP `404` / `model_not_found` kada se izričito zatraži. Provjera koristi razriješenog
-pružaoca i model, uključujući pseudonime pružaoca, prefikse čvorova kompatibilnih pružalaca
-i podrazumijevane vrijednosti konekcije. Kombinacija preskače skrivene ciljeve i može koristiti
-vidljivi povezani model; kada ne preostane nijedan izvršni cilj, vraća se isti kôd greške.
-Uklanjanje skrivanja stupa na snagu pri sljedećem zahtjevu. Zamjene vidljivosti ograničene samo
-na slike ne skrivaju chat model sa istim ID-om.
+Označen model** Skriveno** na stranici svog dobavljača je isključen iz kataloga i odbijen sa HTTP `404` / `model_not_found` kada se to eksplicitno traži. Provjera koristi riješenog dobavljača i model, uključujući pseudonime dobavljača, prefikse čvorova kompatibilnog dobavljača i zadane postavke veze. Kombinacija preskače skrivene mete i može koristiti vidljivog brata ili sestru; kada ne ostane nijedan izvršni cilj, vraća isti kod greške. Otkazivanje sakrivanja stupa na snagu pri sljedećem zahtjevu. Nadjašnjenja vidljivosti samo slike ne sakrivaju model chata sa istim ID.
 
-Ova pojedinačna postavka modela odvojena je od
-[dozvoljenih/odbijenih lista izlaganja modela](../routing/MODEL_EXPOSURE_LIST.md), koje filtriraju
-oglašavanje u katalogu i kandidate za automatsko usmjeravanje, uz zadržavanje izričitog slanja.
-Dozvole modela API ključa i dalje se primjenjuju nezavisno. Podrazumijevani način rada prefiksa
-kataloga ostaje `dual`.
+Ova individualna postavka modela je odvojena od [allow/deny liste izloženosti modela](../routing/MODEL_EXPOSURE_LIST.md), koje filtriraju reklame kataloga i automatski usmjeravaju kandidate uz zadržavanje eksplicitnog slanja. Dozvole modela API ključeva nastavljaju se primjenjivati nezavisno. Zadani način prefiksa kataloga ostaje `dual`.
 
 ### Varijante modela bez razmišljanja
 
@@ -657,15 +580,17 @@ Za Claude modele sposobne za razmišljanje, `/v1/models` također reklamira a** 
 no-think/<provider>/<model>
 ```
 
-Odabirom ovog ID-a (npr. u konfiguraciji Claude Code-a koja uvijek dodaje blok `thinking`)
-on se razrješava nazad na stvarni `<provider>/<model>`, uz potisnuto razmišljanje —
-`thinking:{type:"disabled"}` na putanji `/v1/messages`, ili se polja `reasoning`/`reasoning_effort`
-uklanjaju na putanji `/v1/chat/completions`. Varijanta se navodi samo za modele iz porodice Claude
-koji podržavaju razmišljanje **i** poštuju `disabled` (tako da su, na primjer, modeli koji podržavaju
-samo adaptivni način rada i odbijaju `disabled` izuzeti). Operateri mogu prinudno uključiti ili
-isključiti varijantu po modelu putem `ModelSpec.noThinkingAlias`.
+Odabirom ovog id-a (npr. u Claude Code konfiguraciji koja uvijek pričvršćuje `thinking` blok) vraća se na pravi `<provider>/<model>` sa rezoniranjem potisnutim — `thinking:{type:"disabled"}` na `/v1/messages` putanji, ili `reasoning`/`reasoning_effort` poljima ispuštenim na `/v1/chat/completions` stazi. Varijanta je navedena samo za modele porodice Claude koji podržavaju razmišljanje** i** poštuje `disabled` (tako da su npr. samo adaptivni modeli koji odbijaju `disabled` isključeni). Operateri mogu prisilno uključiti ili isključiti varijantu po modelu putem `ModelSpec.noThinkingAlias`.
 
 ---
+
+### Usklađivanje kataloga uživo
+
+Otkrivanje uživo preko krajnje tačke modela registratora i odgovor na uvoz povezanog modela može uključivati `discoveryReconciliation` (npr. `GET /api/providers/{id}/models?refresh=true`): `providerModelCount`, `discoveredModelCount`, `excludedByPolicy` i `unusableModelCount`. Brojevi opisuju rezultat uživo uzvodno, prije dodavanja filtera na kontrolnoj tabli ili imported/custom modela. Prazan odgovor uživo i dalje može prijaviti brojanje čak i ako se keširani ili ugrađeni katalog vrati kao rezervni. Cheaper Inference i Inferbase prijavljuju svoja poznata isključenja iz politike; drugi parseri registra prijavljuju uočene ukupne vrednosti bez nagađanja zašto je red bio neupotrebljiv. Dijagnostika se izostavlja kada parser ne može uspostaviti upstream broj ili kada ograničenje paginacije ili ponovljena stranica zaustavlja otkrivanje prije kraja. Već preuzeti modeli se i dalje vraćaju.
+
+Operateri mogu zatražiti `includeExcludedModelIds=true` na zahtjev za otkrivanje uživo. Ovo zahtijeva autentifikaciju upravljanja i vraća samo model IDs pogodan za dijagnostiku, a ne vjerodajnice dobavljača ili sirovi odgovor. Ako rezultat premašuje dijagnostičku granicu, također postavlja `excludedModelIdsTruncated`. Zadano otkrivanje, sinhronizacija modela i otkrivanje sa `excludeHidden=true` ne uključuju isključeni IDs.
+
+`GET /v1/models?includeGenerated=true` dodaje `omniroute_generated: "effort_variant"` na generisane pseudonime koji su već vidljivi pozivaocu. Zadani katalog kompatibilan sa OpenAI-om je nepromijenjen.
 
 ## Manifest dodatka provajdera
 
@@ -761,44 +686,44 @@ Ugovori upstreama: [zvučni efekti](https://elevenlabs.io/docs/api-reference/tex
 
 ## Krajnje tačke kompatibilnosti
 
-| Metoda | Putanja                                   | Format                                       |
-| ------ | ----------------------------------------- | -------------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                       |
-| POST   | `/v1/messages`                            | Anthropic                                    |
-| POST   | `/v1/responses`                           | OpenAI Responses                             |
-| GET    | `/v1/responses/{id}`                      | Status odgovora u pozadini                   |
-| POST   | `/v1/responses/{id}/cancel`               | Otkažite odgovor u pozadini                  |
-| POST   | `/v1/responses/{id}/steer`                | Upravljajte Codex app-serverom               |
-| POST   | `/v1/embeddings`                          | OpenAI                                       |
-| POST   | `/v1/images/generations`                  | OpenAI Images                                |
-| POST   | `/v1/images/edits`                        | OpenAI Images (uređivanje/inpainting)        |
-| POST   | `/v1/videos/generations`                  | Generisanje videozapisa u stilu OpenAI-ja    |
-| POST   | `/v1/music/generations`                   | Generisanje muzike u stilu OpenAI-ja         |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                           |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (vraća tijelo audiozapisa)        |
-| POST   | `/v1/rerank`                              | Ponavljanje rangiranja u stilu Cohere/Voyage |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)                |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)           |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                           |
-| POST   | `/v1/systemone`                           | Tipizirane odluke System One                 |
-| POST   | `/v1/decisions`                           | OpenAI Decisions (izvorno)                   |
-| GET    | `/v1/systemone/models`                    | Katalog modela odluka                        |
-| GET    | `/v1/models`                              | OpenAI                                       |
-| POST   | `/v1/models/query`                        | Uži izbor filtriranih modela                 |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                    |
-| GET    | `/v1beta/models`                          | Gemini                                       |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                       |
-| POST   | `/v1/api/chat`                            | Ollama                                       |
-| GET    | `/api/v1/vscode/{token}/`                 | Alias OpenAI kataloga                        |
-| GET    | `/api/v1/vscode/{token}/models`           | Alias OpenAI modela                          |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Tokenizirani alias OpenAI-ja                 |
-| POST   | `/api/v1/vscode/{token}/responses`        | Tokenizirani alias OpenAI Responses          |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Tokenizirani alias Ollame                    |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Tokenizirani alias Ollama oznaka             |
+| Metoda | Put                                       | Format                              |
+| ------ | ----------------------------------------- | ----------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                              |
+| POST   | `/v1/messages`                            | Anthropic                           |
+| POST   | `/v1/responses`                           | OpenAI Responses                    |
+| GET    | `/v1/responses/{id}`                      | Status odgovora u pozadini          |
+| POST   | `/v1/responses/{id}/cancel`               | Otkažite odgovor u pozadini         |
+| POST   | `/v1/responses/{id}/steer`                | Upravljajte Codex app-serverom      |
+| POST   | `/v1/embeddings`                          | OpenAI                              |
+| POST   | `/v1/images/generations`                  | OpenAI                              |
+| POST   | `/v1/images/edits`                        | OpenAI slike (edit/inpaint)         |
+| POST   | `/v1/videos/generations`                  | Generacija videa u OpenAI stilu     |
+| POST   | `/v1/music/generations`                   | Generacija muzike u OpenAI stilu    |
+| POST   | `/v1/audio/transcriptions`                | OpenAI audio (STT)                  |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (vraća audio tijelo)     |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-style rerank          |
+| POST   | `/v1/classify`                            | Jina klasificirati (`api.jina.ai`)  |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)  |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                  |
+| POST   | `/v1/systemone`                           | Odluke koje je ukucao System One    |
+| POST   | `/v1/decisions`                           | OpenAI odluke (native)              |
+| GET    | `/v1/systemone/models`                    | Katalog modela odluka               |
+| GET    | `/v1/models`                              | OpenAI                              |
+| POST   | `/v1/models/query`                        | Uži izbor filtriranih modela        |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                           |
+| GET    | `/v1beta/models`                          | Gemini                              |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent              |
+| POST   | `/v1/api/chat`                            | Ollama                              |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI kataloški alias              |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI models alias                 |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenizirani alias           |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenizirani alias |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenizirani alias           |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama oznake tokenizirani alias    |
 
-Sve POST rute slijede isti oblik: `Bearer your-api-key` + JSON tijelo validirano pomoću Zoda (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` itd.; pogledajte `src/shared/validation/schemas.ts`). Kod neuspješne validacije sheme vraća se status 4xx.
+Sve POST rute prate isti oblik: `Bearer your-api-key` + Zod validirano JSON tijelo (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, itd., vidi `src/shared/validation/schemas.ts`). 4xx se vraća u slučaju neuspjeha sheme.
 
-Za klijente koji ne mogu dodati `Authorization: Bearer ...`, OmniRoute prihvata API ključeve i u URL-u, putem kompatibilnosti s nizom upita (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ili putem namjenskih `/api/v1/vscode/{token}/...` krajnjih tačaka dokumentovanih u nastavku.
+Za klijente koji ne mogu priložiti `Authorization: Bearer ...`, OmniRoute također prihvaća API ključeve u URL putem kompatibilnosti niza upita (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ili namjenskih krajnjih tačaka `/api/v1/vscode/{token}/...` dokumentiranih u nastavku.
 
 ```bash
 # Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
@@ -841,43 +766,48 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Čvorovi provajdera za ponovno rangiranje:** `POST /v1/rerank` takođe usmjerava zahtjeve na čvorove provajdera kompatibilne s OpenAI-jem
-> (oMLX, vLLM, Infinity, TEI iza gatewaya, …) adresirane kao `<node-prefix>/<model>`. Loopback
-> čvorovi (`localhost`, `127.0.0.1`, `172.16.0.0/12`) uvijek ispunjavaju uslove, kao i nazivi hostova koje
-> operator navede u `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (npr. naziv Docker/Compose servisa kao što je
-> `http://reranker:8080/v1`; oni se pozivaju direktno, nikad putem `HTTP(S)_PROXY` ili fiksiranog proksija
-> neke konekcije). Čvorovi na bilo kojem drugom
-> hostu — računar u LAN-u ili Tailscale peer — ispunjavaju uslove samo kada operator omogući
-> zastavicu funkcije `RERANK_REMOTE_PROVIDER_NODES` **i** osnovni URL čvora prođe politiku izlaznih URL-ova provajdera
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Korak ponovnog rangiranja memorijskog mehanizma poziva ovu rutu preko
-> loopbacka, pa isto pravilo uređuje `rerankProviderModel` u postavkama memorije.
+**Ponovo upotrijebite Leonardo rezultat bez ponovnog učitavanja.** Kopirajte `data[0].omniroute_image_ref` iz uspješne Leonardove generacije ili uredite, a zatim ga pošaljite na `POST /v1/images/edits` u JSON ili kao višedijelno `image_ref` polje:
+
+```json
+{
+  "model": "leonardo/phoenix",
+  "prompt": "Make the apple green",
+  "image_ref": "leonardo:<opaque reference from the previous response>"
+}
+```
+
+Koristite isti API ključ kreiran u OmniRoute i Leonardo modelu, a ne kombinovano ime. Anonimni zahtjevi i dijeljeni ključevi za implementaciju ne primaju višekratne reference. Referenca radi samo na originalnoj Leonardo vezi dok je ta veza još uvijek prihvatljiva i slika je još uvijek dostupna. Nemojte slati sliku, URL ili masku s njom. Ako referenca prestane da radi, pokušajte ponovo s datotekom koju još uvijek imate ili generirajte novu sliku. Ovim se preskače učitavanje, a ne Leonardova generacijska naknada. Odgovori i dalje uključuju `b64_json`; ni Leonardov posao ID ni CDN URL ne mogu se zamijeniti za `image_ref`.
+
+**Uredite fotografiju pomoću modela KIE.** Pošaljite fotografiju na `POST /v1/images/edits` kao datoteku ili podatke URL, ili kao link u `image_url` / `image_urls` na `POST /v1/images/generations`. OmniRoute ga stavlja u polje svakog dokumenta modela. Video modeli snimaju fotografiju na isti način na `POST /v1/videos/generations`, a Kling 3.0, Veo 3.1 Lite i Wan 2.7 također snimaju `last_frame`:
+
+```json
+{
+  "model": "kie/seedream/4.5-edit",
+  "prompt": "Make the apple green",
+  "image_urls": ["https://example.com/apple.png"],
+  "input": { "quality": "high" }
+}
+```
+
+`input` je opciona i prihvata samo opcije dokumentovane za taj model, kada zahtev ima fotografiju. KIE čita fotografije sa linkova, tako da se fotografija poslana kao datoteka ili podaci URL (PNG, JPEG ili WebP) prvo učitavaju u KIE-ov fajl servis pomoću vašeg ključa KIE API. KIE ga servira sa privremenog javnog linka i briše ga nakon 24 sata. Da izbjegnete učitavanje, pošaljite link na rutama generiranja.
+
+KIE je zatvorila nivoe kvalitete i brze verzije Veo 3.1 9.12.2026. Koristite `kie/veo/veo-3-1-lite`, sa ili bez fotografije. Potrebno je `duration` od 4, 6 ili 8 sekundi, a `resolution`, `enable_translation` i `watermark` u `input`. Direktan zahtjev koji i dalje imenuje `kie/veo/veo-3-1` ili `kie/veo/veo-3-1-fast` dobija grešku 400 koja imenuje zamjenu. Video kombinacija prelazi na svoju sljedeću metu i odgovara na 400 kada nema drugu.
+
+> **Ponovno rangiranje čvorova dobavljača:** `POST /v1/rerank` također usmjerava do čvorova dobavljača kompatibilnih s OpenAI-om (oMLX, vLLM, Infinity, TEI iza gateway-a,…) adresiranih kao `<node-prefix>/<model>`. Čvorovi povratne petlje (`localhost`, `127.0.0.1`, `172.16.0.0/12`) su uvijek prihvatljivi, kao i imena hostova koje operator navodi u `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (npr. naziv usluge Docker/Compose kao što je `http://reranker:8080/v1`; oni se pozivaju direktno, nikada preko `HTTP(S)_PROXY` ili zakačenog proxyja veze). Čvorovi na bilo kojem drugom hostu — a LAN box ili Tailscale peer — su podobni samo kada operater omogući oznaku funkcije `RERANK_REMOTE_PROVIDER_NODES`** i** baza čvora URL prosljeđuje odlaznu URL politiku dobavljača (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Korak ponovnog rangiranja memorijskog mehanizma poziva ovu rutu preko povratne petlje, tako da isto pravilo upravlja `rerankProviderModel` u postavkama memorije.
 >
-> **Oblici lokalnog servera:** čvor se poziva na `<base>/v1/rerank`, a u slučaju 404 na `<base>/rerank`
-> (Infinity, TEI). Tijelo zahtjeva prema upstreamu sadrži oba oblika naziva, Cohere/OpenAI (`documents`,
-> `return_documents`) i TEI (`texts`, `return_text`), a odgovor upstreama
-> normalizuje se u Cohere omotač: TEI-jev goli `[{index, score, text}]`, `{results: [{index, score}]}`
-> iz tankih gatewaya i Voyage-stilski `{data: [...]}` svi se klijentu vraćaju kao
-> `{results: [{index, relevance_score, document?}]}`, sortirani prema rezultatu i ograničeni na `top_n`.
+> **Lokalni oblici servera:** čvor se poziva na `<base>/v1/rerank` i, na 404, na `<base>/rerank` (Beskonačnost, TEI). Baza URL čija se putanja već završava na `/rerank` ili `/reranks` naziva se kao što je — dodavanjem `/v1/rerank` tu bi proizvela udvostručenu putanju (`…/v1/reranks/v1/rerank`) koja iznosi 404s. Uzvodno tijelo nosi i Cohere/OpenAI pravopis (`documents`, `return_documents`) i TEI pravopis (`texts`, `return_text`), a uzvodni odgovor je normaliziran na Cohere omotnicu: TEI goli `[{index, score, text}]`, `{results: [{index, score}]}` iz tankih gatewaya i klijent u stilu Voyage `{data: [...]}`, sortiranje po `{results: [{index, relevance_score, document?}]}` nazad na `top_n`.
 
-> **Otkrivanje čvorova provajdera:** modeli na čvoru provajdera kompatibilnom s OpenAI-jem pojavljuju se u `GET /v1/models`
-> pod prefiksom čvora. Redovi koji ne sadrže metapodatke o endpointu (uobičajeno za lokalne `/v1/models` liste)
-> nasljeđuju `apiType` čvora, tako da modeli čvora `embeddings` imaju `type: "embedding"`, a
-> modeli čvora `rerank` imaju `type: "rerank"`, umjesto da podrazumijevano postanu chat modeli;
-> eksplicitni `supportedEndpoints` na sinhronizovanom ili ručno dodatom redu i dalje ima prednost.
+<!-- -->
 
-### Tipizirane odluke
+> **Otkrivanje čvora dobavljača:** modeli na OpenAI-kompatibilnom čvoru dobavljača pojavljuju se u `GET /v1/models` pod prefiksom čvora. Redovi koji ne nose metapodatke o krajnjoj tački (tipično za lokalne `/v1/models` liste) nasljeđuju `apiType` čvora, tako da su modeli `embeddings` čvora `type: "embedding"`, a modeli `rerank` čvora `type: "rerank"` umjesto da podrazumevaju chat; eksplicitni `supportedEndpoints` na sinhronizovanom ili ručno dodanom redu i dalje ima prednost.
 
-Modeli odluka odgovaraju na tipizirana pitanja kalibrisanim vjerovatnoćama umjesto generisanja
-teksta. Oni nikada nisu chat modeli, a dva formata žice nikada se ne prevode jedan u drugi:
+### Otkucane odluke
 
-- `POST /v1/systemone` — Sistem One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter odluke, Cloudflare Radnici AI, lokalni Ollama, Nace, Liquid AI, LunaRoute). Nace služi `nace/drex-max-v1.2` i `nace/drex-max-finance`. Tekući AI modeli odlučivanja koriste `liquid/` prefiks (na primjer `liquid/d1.2`), a LunaRoute služi `lunaroute/clef-flash` i `lunaroute/djev` (`lr/` također radi). Svaki od njih koristi API ključ svoje veze.
-- `POST /v1/decisions` — nativne OpenAI Decisions `{ model, input, questions: [...] }`, koje pruža
-  `openai` konekcija. Model je `openai/gpt-6-luna` (funkcioniše i samostalni `gpt-6-luna`).
-  Odgovori se vraćaju redoslijedom pitanja, neizmijenjeni.
-- `GET /v1/systemone/models` — jedan katalog obje vrste; svaki red navodi svoj `api_format`
-  (`systemone` ili `decisions`). `limit` / `after` listaju konačnu listu po stranicama.
-  Zaglavlje `X-OmniRoute-Catalog-Status` ima vrijednost `complete`, `partial` ili `unavailable` (503).
+Modeli odlučivanja odgovaraju na otkucana pitanja sa kalibriranim vjerovatnoćama umjesto da generišu tekst. Oni nikada nisu modeli chata, a dva formata žice se nikada ne prevode jedan u drugi:
+
+- `POST /v1/systemone` — Sistem One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter odluke, Cloudflare Workers AI, lokalni Ollama, Nace, Liquid AI, LunaRoute, EU-Jev, AI SENSE, lokalni Laya). Nace služi `nace/drex-max-v1.2` i `nace/drex-max-finance`. Liquid AI modeli odlučivanja koriste `liquid/` prefiks (na primjer `liquid/d1.2`), a LunaRoute služi `lunaroute/clef-flash` i `lunaroute/djev` (`lr/` također radi). EU-Jev služi `eu-jev/eu-jeff-latest`, AI SENSE služi `aisenseapi/clef`, `aisenseapi/nimble` i `aisenseapi/tev1`, a Laya server služi `laya/english`, `laya/multilingual` i `laya/typed-decisions`. Svaki od njih koristi API ključ svoje veze; AI SENSE i Laya također rade bez ključa.
+- `POST /v1/decisions` — izvorne OpenAI Odluke `{ model, input, questions: [...] }`, opslužene `openai` vezom. Model je `openai/gpt-6-luna` (goli `gpt-6-luna` također radi). Odgovori se vraćaju upitnim redoslijedom, netaknuti.
+- `GET /v1/systemone/models` — jedan katalog obje vrste; svaki red imenuje svoj `api_format` (`systemone` ili `decisions`). `limit` / `after` stranica konačna lista. Zaglavlje `X-OmniRoute-Catalog-Status` glasi `complete`, `partial` ili `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -891,15 +821,7 @@ POST /v1/decisions {
 }
 ```
 
-Na `/v1/decisions` provjeravaju se lista dozvoljenih modela za API ključ, kategorija endpointa
-`decisions`, budžet i opseg konekcije prije čitanja bilo kojeg akreditiva. Akreditiv je sačuvana
-`openai` konekcija unutar opsega ključa (nikad ključ iz okruženja); osnovni URL konekcije
-uvažava se samo kada je riječ o `http(s)` URL-u bez akreditiva, upita ili fragmenta koji ne
-upućuje na ovaj OmniRoute. Poziv izlazi kroz isti zaštićeni transport kao i automatsko usmjeravanje
-`decision` ([AUTO-COMBO](../routing/AUTO-COMBO.md)): zaštita izlaznog saobraćaja provajdera, bez ponovnih pokušaja,
-bez preusmjeravanja, vremensko ograničenje od 5 s i ograničenje odgovora od 64 KB (veći odgovor je 502).
-Tijela zahtjeva ograničena su na 4 MiB. Svaki poziv šalje novi `Idempotency-Key`. Greške sadrže
-samo status upstreama, nikad njegovo tijelo, URL, ključ ili upit.
+Na `/v1/decisions` listi dozvoljenih modela API ključa, kategorija krajnje tačke `decisions`, budžet i opseg veze se provjeravaju prije nego što se pročita bilo koja vjerodajnica. Akreditiv je pohranjena `openai` veza unutar opsega ključa (nikada ključ okruženja); baza veze URL se poštuje samo kada je `http(s)` URL bez vjerodajnica, upita ili fragmenta koji ne pokazuje na ovaj OmniRoute. Poziv odlazi kroz isti zaštićeni transport kao i `decision` auto-ruter ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): zaštita odlaznog signala dobavljača, bez ponovnih pokušaja, bez preusmjeravanja, vremensko ograničenje od 5 s i ograničenje odgovora od 64 KB (veći odgovor je 502). Tijela zahtjeva su ograničena na 4 MiB. Svaki poziv šalje novi `Idempotency-Key`. Greške nose samo uzvodni status, nikada njegovo tijelo, URL, ključ ili prompt.
 
 ### Pozadina i trajni odgovori
 
@@ -910,13 +832,15 @@ POST /v1/responses {
   "model": "openai/<model>",
   "input": "...",
   "persistent_mode": true,
-  "background": true
+  "stream": true
 }
 ```
 
-Za OpenAI vezu, OmniRoute pretvara `persistent_mode: true` u `reasoning.experimental.persistent.deadline: "24h"` i dodaje `clock` alat kada nedostaje. Također možete sami poslati `reasoning.experimental.persistent`. `"24h"` je jedini prihvaćeni rok. `reasoning.effort: "persistent"` radi samo na Codex app-serveru. Fiksni `reasoning.effort`, `truncation` ili `conversation` u istom zahtjevu vraća 400, kao i dobavljač koji ne podržava način rada.
+Za OpenAI vezu, OmniRoute pretvara `persistent_mode: true` u `reasoning.experimental.persistent.deadline: "24h"` i dodaje alat `clock` kada nedostaje. Također možete sami poslati `reasoning.experimental.persistent`. `"24h"` je jedini prihvaćeni rok. `reasoning.effort: "persistent"` radi samo na Codex app-serveru. Fiksni `reasoning.effort`, `truncation` ili `conversation` u istom zahtjevu vraća 400, kao i dobavljač koji ne podržava način rada.
 
-Da biste pratili odgovor po njegovom ID-u, kreirajte ga pomoću `background: true` i bez streaminga. Na Codex app-serveru ovo također zahtijeva Persistent mod. Streaming odgovori se ne prate, tako da ove rute vraćaju 404 za njih. Na OpenAI, koristite vezu sa podrazumevanom bazom URL i kataloškim modelom koji podržava odgovore API: zahtev koji OmniRoute mora da pošalje kroz Dovršavanje ćaskanja gubi `background` i završava se u originalnom pozivu.
+Zadržite prijenos zahtjeva. Bez streaminga, `background: true` ne uspijeva sa 502 na OpenAI vezi, na prilagođenoj krajnjoj tački odgovora i na stalnom okretanju Codex app-servera, jer OmniRoute odbija nedovršeni odgovor koji provajder vraća. Provajder nastavlja da radi na tome, tako da može započeti ponovni pokušaj i naplatiti drugi zadatak. Codex OAuth veze i zahtjevi koje OmniRoute šalje putem Završetaka ćaskanja zanemaruju `background` i dovršavaju u originalnom pozivu.
+
+Rute ispod prate tekući odgovor po njegovom id-u. Nijedan zahtjev vam još ne daje taj ID na vrijeme: zahtjev u pozadini koji se ne prenosi ne uspijeva kao što je gore opisano, a streamirani odgovori se ne prate, tako da njihovi ID-ovi vraćaju 404.
 
 - `GET /v1/responses/{id}` vraća svoj trenutni status. Izlaz okretanja Codex app-servera je dostupan samo dok OmniRoute proces koji ga je pokrenuo još uvijek drži red, do 24 sata nakon završetka; nakon ponovnog pokretanja status se vraća s praznim izlazom. Ako je evidentiranje zahtjeva isključeno za API ključ, `output` je uvijek prazan.
 - `POST /v1/responses/{id}/cancel` ga otkazuje.
@@ -925,6 +849,10 @@ Da biste pratili odgovor po njegovom ID-u, kreirajte ga pomoću `background: tru
 Ključ API može samo čitati, otkazivati ili upravljati odgovorima koji je kreirao; bilo koji drugi id vraća 404. Pozivi idu na vezu koja je kreirala odgovor i nikada ne prelaze na drugi račun. OmniRoute pohranjuje metapodatke o usmjeravanju za ove odgovore, a ne prompt, izlaz ili vjerodajnice.
 
 ### Rute namjenskih dobavljača
+
+`GET /api/v1/providers/{provider}/models` navodi modele odabranog provajdera sa prefiksom provajdera uklonjenim iz svakog `id`. Dodajte `?view=services` da biste uključili namjenske usluge iz objedinjenog kataloga. Grupirajte redove po `type` i `subtype`: model ćaskanja i namjenska usluga mogu dijeliti `id`. Koristite `qualifiedId` za `model` polje zahtjeva, uključujući bilo koji ugniježđeni prefiks dobavljača. Za `webSearch` i `webFetch`, koristite ga kao polje `provider`. `?subtype=speech` zadržava svoje ponašanje samo u govoru i ima prednost nad `view`.
+
+Sa omogućenom `exposeCombosOnly`, prijavljeni korisnici kontrolne ploče i dalje mogu učitavati uslugu i birače govora na ovoj ruti. Anonimni zahtjevi, zahtjevi sa API vjerodajnicama (čak i uz sesiju kontrolne ploče) i zadana lista zadržavaju filter samo za kombinacije. Izuzimanja modela i pravila vidljivosti i dalje vrijede.
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -976,32 +904,25 @@ pozivaocu koji nije sesija (dohvatanje, brisanje, otkazivanje i provjera `input_
 
 ---
 
-## API za pretragu
+## Search API
 
-Apstrakcija pružaoca web/pretrage (Tavily, Brave, Exa, Serper itd.).
+apstrakcija provajdera Web/search (Tavily, Brave, Exa, Serper, itd.).
 
-| Metoda | Putanja                | Opis                                                                                      |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Navodi konfigurisane pružaoce pretrage i njihove mogućnosti                               |
-| POST   | `/v1/search`           | Pokreće upit za pretragu — tijelo potvrđuje `v1SearchSchema`, podržava keširanje/spajanje |
-| GET    | `/v1/search/analytics` | Statistika pogodaka/latencije/keša po pružaocu                                            |
+| Metoda | Put                    | Opis                                                                                           |
+| ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | Popis konfiguriranih provajdera pretraživanja + mogućnosti                                     |
+| POST   | `/v1/search`           | Pokrenite upit za pretragu — tijelo potvrđeno od `v1SearchSchema`, podržava caching/coalescing |
+| GET    | `/v1/search/analytics` | hit/latency/cache statistika po provajderu                                                     |
 
-**Autentifikacija:** Bearer API ključ (`extractApiKey` + `isValidApiKey`). Pravila pretrage primjenjuju se putem `enforceApiKeyPolicy`.
+**Auth:** Nosilac API ključa (`extractApiKey` + `isValidApiKey`). Politika pretraživanja nametnuta preko `enforceApiKeyPolicy`.
 
-### Imenovane kombinacije pretrage/dohvatanja
+### Imenovane search/fetch kombinacije
 
-I `POST /v1/search` i `POST /v1/web/fetch` prihvataju `model` kao ime sačuvane kombinacije.
-Koristite ili `model` ili eksplicitni `provider`; slanje oba vraća `400`.
-Bez ijednog od ova dva polja, postojeći automatski odabir pružaoca ostaje nepromijenjen.
+I `POST /v1/search` i `POST /v1/web/fetch` prihvataju `model` kao sačuvano kombinovano ime. Koristite ili `model` ili eksplicitni `provider`; slanje oba povrata `400`. Bez bilo kojeg polja, postojeći automatski odabir provajdera ostaje nepromijenjen.
 
-I Combo Builder i njegov katalog Add Model izlažu izvorne unose za web-operacije
-povezanih pružalaca, čak i kada nemaju listu LLM modela. Serper prikazuje
-**Web pretraga**; Tavily prikazuje **Web pretraga / Ekstrakcija stranice**, a pružaoci koji podržavaju
-samo dohvatanje prikazuju **Ekstrakcija stranice**.
-Odaberite unos i nalog kao i obično. Jedan Tavily unos služi za obje web krajnje tačke;
-ovi operativni unosi ne dodaju se u selektore klijenata koji podržavaju samo chat niti u provjere chat modela.
+I Combo Builder i njegov katalog Add Model otkrivaju izvorne unose web-operacije za povezane provajdere, čak i kada nemaju listu LLM modela. Serper emisije** Web pretraga** ; Tavily pokazuje** Web pretraga / Ekstrakcija stranice** , a prikazuju se dobavljači samo za dohvaćanje** Ekstrakcija stranice** . Odaberite unos i račun kao i obično. Jedan unos u Tavily-u služi objema web krajnjim tačkama; ovi unosi operacija se ne dodaju u birače klijenata koji su samo za ćaskanje ili sonde modela chata.
 
-Na primjer, kreirajte kombinaciju **priority** pod nazivom `shared-free` sa sljedećim poredanim ciljevima:
+Na primjer, kreirajte a** prioritet** kombinacija pod nazivom `shared-free` sa ovim naređenim ciljevima:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
@@ -1018,56 +939,21 @@ Zatim koristite isto ime na svakoj površini:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Pretraga razmatra Tavily, a zatim Serper; dohvatanje razmatra Tavily, a zatim Jina Reader;
-chat preskače namjenske pružaoce za pretragu/dohvatanje i razmatra OpenAI. Kompatibilnost
-proizlazi iz registara izvršilaca za pretragu/dohvatanje, a ne iz riječi u imenu modela.
-Filtriranje prethodi odabiru vjerodajnica i slanju te nikada ne mijenja sačuvanu kombinaciju.
+Pretraga smatra da Tavily zatim Serper; dohvati smatra Tavilyja zatim Jina Reader; chat preskače namjenske search/fetch provajdere i uzima u obzir OpenAI. Kompatibilnost dolazi iz search/fetch izvršnih registara, a ne iz riječi u nazivu modela. Filtriranje prethodi odabiru akreditiva i slanju i nikada ne uređuje sačuvanu kombinaciju.
 
-Rute za mogućnosti koje nisu chat podržavaju `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used` i `p2c`. Strategije sinteze namijenjene samo chatu, kao što su
-`fusion`, `pipeline` i `context-relay`, odbacuju se na rutama koje nisu chat, umjesto da se
-nečujno primijene na pretragu ili generisane medije.
-Postojeći mehanizam kombinacija obrađuje rezervno prebacivanje po poretku, uključujući neuspjehe
-kvote uzvodnog sistema, i zadržava ID-ove koraka, vezivanja naloga, liste dozvoljenih naloga po koraku,
-ugniježđene reference, opsege veza/kvota pozivaoca i pravila pristupa kombinaciji. Rezultati zadržavaju
-svoju izvornu šemu pretrage/dohvatanja, uključujući stvarnog pružaoca; `X-OmniRoute-Combo-Trace` identifikuje
-odluku o rutiranju. Nepoznate kombinacije vraćaju `404`; neaktivne kombinacije i kombinacije
-bez kompatibilnih ciljeva vraćaju `400`.
+Rute bez mogućnosti ćaskanja podržavaju `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` i `p2c`. Strategije sinteze samo za ćaskanje kao što su `fusion`, `pipeline` i `context-relay` se odbijaju na rutama koje nisu za ćaskanje, a ne da se tiho primenjuju na pretragu ili generisane medije. Rute `search` i `web-fetch` također prihvataju `jev` dok je `COMBO_JEV_STRATEGY_ENABLED` uključen (podrazumevano isključeno). Ruta sačuvana sa `jev` šalje upit za pretragu ili stranicu URL na api.typesafe.ai da izabere provajdera; kombinacija koja koristi `jev` samo za ćaskanje ne (pogledajte [Auto-Combo](../routing/AUTO-COMBO.md) ). Kada je zastavica isključena, zahtjev za kreiranje ili ažuriranje koji uključuje takvu rutu je odbijen. Postojeći kombinovani mehanizam obrađuje naručene rezerve, uključujući upstream kvote greške, i zadržava korak IDs, pinove naloga, liste dozvoljenih naloga po koraku, ugniježđene reference, connection/quota opsege pozivatelja i politiku kombo pristupa. Rezultati zadržavaju svoju izvornu search/fetch shemu, uključujući stvarnog dobavljača; `X-OmniRoute-Combo-Trace` identifikuje odluku o rutiranju. Nepoznate kombinacije vraćaju `404`; neaktivne kombinacije i kombinacije bez kompatibilnih ciljeva vraćaju `400`.
 
-Svaki pokušaj kombinacije koristi jednog eksplicitnog pružaoca. Ne može iza kulisa pozvati izvorni
-automatski skup pružalaca kombinacije. Zahtjevi sa eksplicitnim pružaocem zadržavaju postojeće
-ponašanje sa jednim pružaocem. Direktni chat zahtjevi koji ciljaju namjenske pružaoce za pretragu/dohvatanje
-vraćaju praktičan JSON `400` umjesto da se proslijede izvršiocu u stilu OpenAI-ja.
+Svaki kombinovani pokušaj koristi jednog eksplicitnog provajdera. Ne može pozvati izvorni automatski skup dobavljača iza leđa kombinacije. Eksplicitni zahtjevi dobavljača zadržavaju svoje postojeće ponašanje jednog dobavljača. Direktni zahtjevi za ćaskanje usmjereni na namjenske search/fetch provajdere vraćaju JSON `400` koji se može poduzeti umjesto da padaju do izvršitelja u stilu OpenAI.
 
-### Rute kombinacija specifične za mogućnost
+### Kombinirane rute specifične za mogućnosti
 
-Sačuvane kombinacije mogu sadržavati objekat `routes` čiji su ključevi API mogućnosti. Svaka ruta posjeduje
-vlastitu listu ciljeva, strategiju i konfiguraciju tokom izvršavanja. Vrhunski `models`, `strategy` i `config`
-ostaju plan za Chat kompatibilan sa starijom verzijom; stare kombinacije bez `routes` nastavljaju raditi nepromijenjeno.
+Sačuvane kombinacije mogu sadržavati `routes` objekat čiji su ključevi API mogućnosti. Svaka ruta posjeduje svoju ciljnu listu, strategiju i konfiguraciju vremena izvođenja. Najviši `models`, `strategy` i `config` ostaju plan ćaskanja kompatibilan sa naslijeđem; stare kombinacije bez `routes` nastavljaju raditi nepromijenjene.
 
-Podržani ključevi ruta su `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations` i `audio-generation`. Projekcija krajnje tačke odvija se prije odabira vjerodajnica,
-bodovanja ili slanja. Ugniježđene reference kombinacija odabiru rutu podređene kombinacije za istu mogućnost.
+Podržani ključevi rute su `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations` i `audio-generation`. Projekcija krajnje tačke se dešava prije odabira akreditiva, bodovanja ili slanja. Ugniježđene kombinirane reference odabiru rutu podređene kombinacije za istu mogućnost.
 
-`POST /v1/music/generations` i `POST /v1/ocr` prihvataju ime kombinacije u polju `model`. Izvorna
-krajnja tačka kompatibilna sa ElevenLabsom, `POST /v1/music`, takođe prihvata ime kombinacije u polju
-`model_id`, ali svaki upotrebljivi cilj na toj izvornoj krajnjoj tački mora biti muzički model ElevenLabs,
-kako bi se očuvao njen ugovor binarnog odgovora. `POST /v1/sound-generation` prihvata kombinaciju
-`audio-generation` u polju `model_id` pod istim ograničenjem izvornog binarnog odgovora. Za heterogene
-pružaoce muzike koristite `/v1/music/generations`.
+`POST /v1/music/generations` i `POST /v1/ocr` prihvataju kombinovano ime u `model`. Izvorni `POST /v1/music` kompatibilan sa ElevenLabs-om takođe prihvata kombinovano ime u `model_id`, ali svaki upotrebljivi cilj na toj matičnoj krajnjoj tački mora biti ElevenLabs muzički model tako da je sačuvan njegov binarni ugovor. `POST /v1/sound-generation` prihvata `audio-generation` kombinaciju u `model_id` pod istim izvornim binarnim ograničenjem. Koristite `/v1/music/generations` za heterogene muzičke provajdere.
 
-**Automatski odabir:** bez `provider`, najjeftiniji pružalac sa konfigurisanim povezivanjem pokreće se
-prvi, a sljedeći najjeftiniji je rezervni. Besplatni pružaoci za krajnji slučaj (`duckduckgo-free`) koriste
-se samo kada ništa drugo nije konfigurisano. SearXNG koji se samostalno hostuje smatra se konfigurisanim
-kada njegovo povezivanje čuva stvarni `baseUrl` (a ne podrazumijevanu vrijednost kataloga
-`http://localhost:8888/search`): tada se rangira kao pružalac od $0 ispred onih koji koriste ključeve, a
-najjeftiniji pružalac sa ključem je rezervni, uključujući slučajeve kada SearXNG odgovori sa 400, 401, 403
-ili 404. `baseUrl` koji nije važeći `http(s)` URL ili pokazuje na adresu metapodataka oblaka ne računa se.
-SearXNG povezivanje koje čuva token rangira se na ovaj način samo preko `https://` ili povratne `http://`
-adrese. Preko udaljenog običnog `http://` nikada nije rezervni pružalac i ostaje krajnja opcija, koristi
-se samo kada nijedan drugi pružalac nije konfigurisana ili kada se zatraži po imenu, pa u ta dva slučaja
-šalje token u čistom tekstu.
+**Auto-select:** without `provider`, the cheapest provider with a configured connection runs first and the next cheapest is the failover. Free last-resort providers (`duckduckgo-free`) are used only when nothing else is configured. A self-hosted SearXNG counts as configured once its connection stores a real `baseUrl` (not the catalog default `http://localhost:8888/search`): it then ranks as a $0 provider ahead of keyed ones, with the cheapest keyed provider as failover, including when SearXNG answers 400, 401, 403 or 404. A `baseUrl` that is not a valid `http(s)` URL or that points at a cloud-metadata address does not count. A SearXNG connection that stores a token ranks this way only over `https://` or loopback `http://`. Over remote plain `http://` it is never a failover and stays a last resort, used only when no other provider is configured or when requested by name, so it does send the token in cleartext in those two cases.
 
 ### Exa i Tavily `provider_options`
 
@@ -1082,7 +968,7 @@ Generička polja uvijek pobjeđuju: `query`, `max_results`, `filters` (domene), 
 
 Trošak Firecrawl pretraživanja se bilježi po započetom bloku od 10 vraćenih rezultata, po 0,002 USD (2 kredita) po bloku i najmanje jednom bloku po pozivu ( [Firecrawl naplata](https://docs.firecrawl.dev/billing) ): 11 rezultata košta 0,004 USD.
 
-Generički `time_range` sada stiže do oba provajdera: Exa dobija `startPublishedDate` (ISO vremensku oznaku), a Tavily dobija `start_date` (`YYYY-MM-DD`). Eksplicitni datum u `provider_options` nadjačava mapirani.
+Generički `time_range` sada stiže do oba provajdera: Exa dobija `startPublishedDate` (ISO vremenska oznaka), a Tavily dobija `start_date` (`YYYY-MM-DD`). Eksplicitni datum u `provider_options` nadjačava mapirani.
 
 Exa rezultati zadržavaju `id`, `highlights` (svako istaknuto, a ne samo prvo koje se koristi kao `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` i `extras` u `provider_raw`. Tavily rezultati zadržavaju `images` i `favicon`.
 
@@ -1098,35 +984,25 @@ Obračun troškova je ravni registar `costPerQuery`, osim za Exa, koji prati Exa
 
 ## Web Fetch API
 
-Izdvojite sadržaj s URL-a putem konfigurisanog pružaoca web-preuzimanja (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Izvucite sadržaj iz URL putem konfigurisanog dobavljača web-dohvaćanja (Firecrawl, Jina Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract, Keenable Fetch, DeepSeek Fetch, Olostep Scrape, AI/ML API, fastCRW Scrape scrape).
 
-Parallel Extract (`parallel-search`, s istim API ključem kao Parallel Search) vraća samo Markdown — bilo koja druga vrijednost za `format` rezultira greškom `400` — i ograničava sadržaj na 100.000 znakova. Kada ciljnu stranicu nije moguće izdvojiti, upstream to prijavljuje unutar HTTP odgovora `200`;
-OmniRoute to izlaže kao `422` s fiksnom porukom.
+Parallel Extract (`parallel-search`, isti API ključ kao i paralelno pretraživanje) vraća samo Markdown — bilo koji drugi `format` je `400` — i ograničava sadržaj na 100.000 znakova. Kada se sama ciljna stranica ne može izdvojiti, upstream to prijavljuje unutar HTTP 200; OmniRoute to prikazuje kao `422` sa fiksnom porukom.
 
-Keenable Fetch (`keenable-search`) također vraća samo Markdown (bilo koja druga vrijednost za `format` rezultira greškom `400`) i ograničava sadržaj na 100.000 znakova. Funkcioniše bez ključa: eksplicitni zahtjev `provider: "keenable-search"` bez konekcije koristi Keenableovu krajnju tačku bez ključa
-(ograničenja stope po IP adresi). Konfigurisan ključ samo uklanja ta ograničenja; automatski odabir koristi Keenable samo kada je ključ konfigurisan.
+Keenable Fetch (`keenable-search`) također vraća samo Markdown (bilo koji drugi `format` je `400`) i ograničava sadržaj na 100.000 znakova. Radi bez ključa: eksplicitni `provider: "keenable-search"` zahtjev bez veze koristi Keenable-ovu krajnju tačku bez ključa (ograničenja brzine po IP-u). Konfigurirani ključ samo podiže ta ograničenja; auto-select koristi Keenable samo kada je ključ konfiguriran.
 
-| Metoda | Putanja         | Opis                                                                |
-| ------ | --------------- | ------------------------------------------------------------------- |
-| POST   | `/v1/web/fetch` | Preuzimanje/izdvajanje URL-a — tijelo provjerava `v1WebFetchSchema` |
+Olostep Scrape (`olostep-search`, isti API ključ kao i Olostep pretraga) vraća Markdown ili HTML (bilo koji drugi `format` je `400`) i ograničava sadržaj na 100.000 znakova. Kada je sama ciljna stranica odgovorila sa statusom 4xx ili 5xx, OmniRoute vraća `422` umjesto sadržaja stranice greške.
 
-**Autentikacija:** Bearer API ključ (`extractApiKey` + `isValidApiKey`). Pravila se primjenjuju putem `enforceApiKeyPolicy`.
+Epochal Fetch (`epochal-search`, isti API ključ kao i Epochal Search) vraća samo Markdown (bilo koji drugi `format` je `400`) i ograničava sadržaj na OmniRoute-ovom ograničenju preuzimanja od 100.000 znakova (uzvodno dozvoljava `max_characters` do 1.000.000). Šalje `Cache-Control: max-age=0, stale-if-error=0` tako da traži svježe čitanje uživo bez rezervnog zastarjela keša; neuspješno čitanje uživo vraća se kao `status: "error"` (nenaplaćeno uzvodno) i mapira se na `502`. Izvještava o konačnom URL nakon preusmjeravanja (`final_url`, potvrđeno kao HTTP(S)) kao `url`. U automatskom odabiru, `402` i `429` (i `403` tipovi `spend_limit_reached`/`organization_suspended` na nivou računa, preslikani na `402`) padaju do sljedećeg dobavljača preuzimanja; eksplicitni `provider` zahtjevi se nikada ne vraćaju u bazen, a URL blokovi (`403 url_not_allowed`) ne. Epohalna pretraga košta $5/1k do 10 rezultata plus $1/1k po vraćenom rezultatu iznad 10 (`includedResults: 10`, `extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
-Imenovane kombinacije koriste [ugovor usmjeravanja `model`](#named-searchfetch-combinations)
-iznad, uz očuvanje opcija i odgovora specifičnih za preuzimanje.
+| Metoda | Put             | Opis                                                             |
+| ------ | --------------- | ---------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | Fetch/scrape tijelo URL — potvrđeno od strane `v1WebFetchSchema` |
 
-**Fallback svjestan kvote (#8297):** kada nisu navedeni ni `provider` ni `model`, bazen
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) obilazi se po fiksnom
-redoslijedu prioriteta (popunjavajući prvo) — pružalac s ograničenom stopom, ali konfigurisan, preskače se
-umjesto prekidanja zahtjeva, a ponovljivi/uzvodni neuspjeh zbog kvote
-(HTTP `429` uvijek; `402`/`403` za Firecrawl/Tavily/TinyFish besplatne nivoe u stilu kvote —
-ne za Jina Reader i nikada za običan neispravan zahtjev `400`) prelazi na
-sljedeći nekorišteni pružalac s vjerodajnicama u trenutku zahtjeva. Kada se iscrpe svi pružaoci u bazenu,
-krajnja tačka vraća jedan `429` (sa zaglavljem `Retry-After`)
-umjesto prethodnog generičkog `400`. Kada se zatraži eksplicitni `provider`, nema
-tihog fallbacka — ograničeni ili neuspješni eksplicitni pružalac prikazuje vlastitu grešku (`429` ako je ograničena stopa, inače upstream status).
+**Auth:** Nosilac API ključa (`extractApiKey` + `isValidApiKey`). Politika nametnuta preko `enforceApiKeyPolicy`.
+
+Imenovane kombinacije koriste [`model` ugovor o usmjeravanju](#named-searchfetch-combinations) iznad, čuvajući opcije i odgovore specifične za dohvat.
+
+**Zamjena s svjesnim kvota (#8297):** kada nije dat ni `provider` ni `model`, skup (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` → `nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` → `fastcrw`; `context7` i `aimlapi` odgovor je samo kada je traženi redoslijed popravi — ) provajder koji je ograničen na brzinu, ali je konfigurisan je preskočen umjesto kratkog spoja zahtjeva, a retryable/quota upstream neuspjeh (HTTP 429 uvijek; 402/403 za Firecrawl/Tavily/TinyFish/Olostep slobodni nivoi u stilu kvote — ne za Jina Reader, i nikada za običan 400 loš zahtjev) pada na zahtjev za sljedeći untri. Kada je svaki provajder u grupi iscrpljen, krajnja tačka vraća jedan `429` (sa `Retry-After` zaglavljem) umjesto prethodnog generičkog `400`. Kada se traži eksplicitni `provider`, postoji** br** tihi rezervni — eksplicitni provajder s ograničenom brzinom ili neuspješan provajder pojavljuje svoju vlastitu grešku (`429` ako je brzina ograničena, inače status uzvodno).
 
 ---
 
@@ -1397,53 +1273,45 @@ OmniRoute odgovara na tri endpointa za upravljanje [CLIProxyAPI](https://github.
 
 ---
 
-## Nadzorna ploča i upravljanje
+## Kontrolna tabla i upravljanje
 
-Rute za upravljanje (`/api/*` osim javne autentifikacije/prijave) **nisu autorizirane** običnim ključevima API-ja za izvođenje. Porodice vjerodajnica, opsezi i primjeri curl naredbi:
-[Autentifikacija upravljanja](../guides/MANAGEMENT-AUTH.md).
+Rute upravljanja (`/api/*` osim javnih auth/login) su** ne** autoriziran običnim API ključevima zaključivanja. Porodice vjerodajnica, opsezi i primjeri curl-a: [Provjera autentičnosti upravljanja](../guides/MANAGEMENT-AUTH.md).
 
 ### Autentifikacija
 
-| Endpoint                      | Metoda   | Opis                                                                                                                                                                                                                                                                                                            |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Prijava                                                                                                                                                                                                                                                                                                         |
-| `/api/auth/logout`            | POST     | Odjava                                                                                                                                                                                                                                                                                                          |
-| `/api/settings/require-login` | GET/POST | Status prijave (GET, javno). POST postavlja lozinku / uključuje ili isključuje prijavu: samo operator nakon što lozinka postoji (sesija nadzorne ploče, lokalni CLI ili onemogućena prijava — ključevi API-ja i tokeni `oma_` dobijaju `403`); sesija nadzorne ploče šalje `currentPassword` za zamjenu lozinke |
+| Krajnja tačka                 | Metoda   | Opis                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Prijava                                                                                                                                                                                                                                                                                                                 |
+| `/api/auth/logout`            | POST     | Odjava                                                                                                                                                                                                                                                                                                                  |
+| `/api/settings/require-login` | GET/POST | Status prijave (GET, javno). POST postavlja lozinku/isključuje prijavu: operator-samo kada lozinka postoji (sessija na kontrolnoj tabli, lokalni CLI ili prijava onemogućena — API ključevi i `oma_` tokeni dobijaju `403`); sesija kontrolne table šalje `currentPassword` da zamijeni lozinku ili da isključi prijavu |
 
-### Upravljanje pružaocima
+### Provider Management
 
-| Endpoint                                | Metoda                    | Opis                                                                                                                                                                                |
-| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Izlistavanje / kreiranje pružalaca                                                                                                                                                  |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Upravljanje pružaocem                                                                                                                                                               |
-| `/api/providers/[id]/test`              | POST                      | Testiranje veze s pružaocem                                                                                                                                                         |
-| `/api/providers/[id]/models`            | GET                       | Izlistavanje modela pružaoca                                                                                                                                                        |
-| `/api/providers/validate`               | POST                      | Provjera konfiguracije pružaoca                                                                                                                                                     |
-| `/api/providers/bulk`                   | POST                      | Grupno dodavanje ključeva API-ja za JEDNOG pružaoca                                                                                                                                 |
-| `/api/providers/import`                 | POST                      | Uvoz heterogenog popisa pružalaca iz analizirane CSV/JSON datoteke (#6836); rezultati djelimičnog neuspjeha po redu                                                                 |
-| `/api/provider-nodes*`                  | Različito                 | Upravljanje čvorovima pružaoca                                                                                                                                                      |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Prilagođeni modeli i nadjačavanja po modelu (dodavanje, ažuriranje, skrivanje/prikazivanje, brisanje)                                                                               |
-| `/api/provider-models/validate-and-add` | POST                      | Stroga provjera veze i atomska registracija prilagođenog modela uz autentifikaciju upravljanja i izričito uključivanje; pogledajte [Provjera modela](../guides/MODEL-VALIDATION.md) |
+| Krajnja tačka                           | Metoda                    | Opis                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Lista / kreiranje provajdera                                                                                                                                                                                                                                                                          |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Upravljajte provajderom                                                                                                                                                                                                                                                                               |
+| `/api/providers/[id]/test`              | POST                      | Testirajte vezu sa provajderom                                                                                                                                                                                                                                                                        |
+| `/api/providers/[id]/models`            | GET                       | Navedite modele dobavljača                                                                                                                                                                                                                                                                            |
+| `/api/providers/validate`               | POST                      | Potvrdite konfiguraciju provajdera                                                                                                                                                                                                                                                                    |
+| `/api/providers/bulk`                   | POST                      | Grupno dodajte API ključeve za ONE provajdera                                                                                                                                                                                                                                                         |
+| `/api/providers/import`                 | GET/POST                  | `GET` vraća sposobnost atomskog uvoza (`{ version, atomicCreateIfProviderAbsent, validation }`). `POST` uvozi heterogeni provajder LIST iz raščlanjene CSV/JSON datoteke (#6836) s rezultatima djelomičnog kvara po redu; `createIfProviderAbsent` se odlučuje za atomski način rada samo za umetanje |
+| `/api/providers/bulk-web-session`       | GET/POST                  | `GET` vraća sposobnost atomskog uvoza. `POST` masovno uvozi vjerodajnice web sesije; `createIfProviderAbsent` se odlučuje za atomski način rada samo za umetanje                                                                                                                                      |
+| `/api/provider-nodes*`                  | Razno                     | Upravljanje čvorovima dobavljača                                                                                                                                                                                                                                                                      |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Prilagođeni modeli i nadjačavanja po modelu (dodavanje, ažuriranje, hide/show, brisanje)                                                                                                                                                                                                              |
+| `/api/provider-models/validate-and-add` | POST                      | Provjera autentičnosti upravljanja, provjera striktnih veza i registracija atomskog prilagođenog modela; pogledajte [Validacija modela](../guides/MODEL-VALIDATION.md)                                                                                                                                |
 
-Za Google AI Studio (`gemini`), ručni naziv prilagođenog modela mijenja oznaku prikaza odgovarajućeg modela u
-`GET /v1/models` samo kada ga aktivni katalog otkrivanja već oglašava.
-Dodavanje oznake ne objavljuje model koji nedostaje niti mijenja njegove dostupne krajnje tačke ili ograničenja broja tokena.
+Obje rute uvoza prihvataju `createIfProviderAbsent: true` za uvoz samo atomskog umetanja. Uvoz API ključeva također zahtijeva `validateKeys: false`. Na podržanim SQLite drajverima (`atomicCreateIfProviderAbsent: true` iz `GET`), svaki unos provjerava sve ekvivalentne identitete provajdera i umeće unutar jedne `BEGIN IMMEDIATE` transakcije: postojeće veze se nikada ne ažuriraju, preuređuju ili dešifriraju, nove veze se pohranjuju neaktivne uz `testStatus: "unknown"` bez validacije ili sinkronizacije u oblaku, a provajder koji već ima vezu ne uspijeva svoj unos sa `errors[].code: "PROVIDER_ALREADY_EXISTS"`. Na `sql.js` (`atomicCreateIfProviderAbsent: false`) uključeni unosi ne uspijevaju bez pisanja. Izostavljanje zastavice zadržava naslijeđeno aktivno ponašanje uvoza.
 
-Za sinhronizirane/uvezenе modele, `PUT /api/provider-models` prihvata `provider`, `modelId` i
-`maxOutputTokenOverride`: pozitivan cijeli broj postavlja ručno ograničenje izlaznih tokena, a `null`
-ga uklanja kako bi se vratila zadana vrijednost. `GET /api/provider-models?provider=<provider>` vraća te
-vrijednosti u `modelOutputOverrides`, uključujući modele bez reda prilagođenog modela. Nadjačavanje koristi
-mogućnost `max_output_tokens` tokom izvršavanja i ostaje sačuvano nakon ponovne sinhronizacije modela. Stranica pružaoca kompatibilnog s OpenAI-jem nudi iste kontrole za uređivanje/uklanjanje i označava modele s izričitom podrškom za vizuelni prikaz.
+Za Google AI Studio (`gemini`), ručno prilagođeno ime modela mijenja oznaku prikaza na odgovarajućem modelu u `GET /v1/models` samo kada ga aktivni katalog otkrivanja već oglašava. Dodavanje oznake ne objavljuje model koji nedostaje niti mijenja njegove dostupne krajnje točke ili ograničenja tokena.
 
-Na kompatibilnom čvoru pružaoca, putanje za upis (`POST`, `PUT`, `PATCH`, `DELETE` i
-`/api/provider-models/validate-and-add`) pohranjuju ID modela kao osnovni ID uzvodnog pružaoca: ID
-zalijepljen iz prefiksiranog popisa ima svaki početni niz vlastitog prefiksa čvora sveden na jedan, a
-odgovori odražavaju pohranjeni ID. ID-jevi kanonskih pružalaca s kosim crtama (npr. `nvidia/nemotron-…`) pohranjuju se neizmijenjeni. `/v1/models` nikada ne emitira naslagani ID oblika `<prefix>/<prefix>/<model>`.
+Za synced/imported modele, `PUT /api/provider-models` prihvata `provider`, `modelId` i `maxOutputTokenOverride`: pozitivan cijeli broj postavlja ručno ograničenje izlaznog tokena, a `null` ga briše da vrati zadano. `GET /api/provider-models?provider=<provider>` vraća ove vrijednosti u `modelOutputOverrides`, uključujući modele bez reda prilagođenog modela. Nadjačavanje koristi `max_output_tokens` mogućnost izvođenja i preživljava ponovnu sinhronizaciju modela. Stranica dobavljača kompatibilna sa OpenAI-om nudi iste edit/clear kontrole i označava modele eksplicitnom podrškom za viziju.
 
-Prilagođeni čvorovi Custom Chat Completions prilagođavaju eksplicitna odustajanja od rezonovanja upstream backendu. Uspješan test konekcije automatski bira kontrole chat predloška za svaki tačan ID modela čiji `/models` unos potvrđuje prepoznatu vrijednost `owned_by`: `vllm`, `sglang` ili `llamacpp`. Transparentni OpenAI-kompatibilni omotači mogu sačuvati originalni unos modela unutar ugniježđenog objekta
-`openai`; detekcija prati najviše tri takva omotača. Modeli kojima nedostaje vlasništvo, imaju nepoznato ili proturječno vlasništvo zadržavaju uobičajeno OpenAI ponašanje. Detekcija ponovo koristi postojeći zahtjev kataloga, ne generiše tokene za dovršavanje i poništava se kada se promijeni endpoint konekcije.
+Na kompatibilnom provajderskom čvoru, putanje pisanja (`POST`, `PUT`, `PATCH`, `DELETE` i `/api/provider-models/validate-and-add`) pohranjuju id modela kao goli uzvodni id: id zalijepljen iz liste s prefiksom ima sve vodeći stog vlastitog prefiksa čvora srušen, a odgovori odražavaju pohranjeni id. Isječeni ID-ovi kanonskih provajdera (npr. `nvidia/nemotron-…`) se pohranjuju doslovno. `/v1/models` nikada ne emituje naslagani `<prefix>/<prefix>/<model>` id.
 
-Da biste fiksirali ponašanje za backend koji ne izlaže te metapodatke, koristite postojeći API za djelimično ažuriranje providera:
+Prilagođeni čvorovi dovršavanja ćaskanja prilagođavaju isključivanja eksplicitnog obrazloženja uzvodnoj pozadini. Uspješan test veze automatski odabire kontrole predloška chata za svaki tačan model ID čiji `/models` unos dokazuje prepoznatu vrijednost `owned_by` : `vllm`, `sglang` ili `llamacpp`. Transparentni OpenAI-kompatibilni omoti mogu sačuvati originalni unos modela unutar ugniježđenog `openai` objekta; detekcija prati do tri takve koverte. Modeli s nedostajućim, nepoznatim ili konfliktnim vlasništvom zadržavaju uobičajeno OpenAI ponašanje. Detekcija ponovo koristi postojeći kataloški zahtjev, ne generira tokene završetka i poništava se kada se promijeni krajnja točka veze.
+
+Da biste zakačili ponašanje za pozadinu koja ne izlaže te metapodatke, koristite postojeće djelomično ažuriranje dobavljača API:
 
 ```json
 {
@@ -1453,94 +1321,99 @@ Da biste fiksirali ponašanje za backend koji ne izlaže te metapodatke, koristi
 }
 ```
 
-Pošaljite to tijelo sa `PUT /api/providers/<connection-id>`. Na toj konekciji eksplicitni napor rezonovanja `none` šalje se kao `chat_template_kwargs.thinking=false` i `chat_template_kwargs.enable_thinking=false`. Eksplicitne izvorne vrijednosti predloška ostaju mjerodavne, osim ako pravilo na strani servera ne nametne nivo napora. Postavka se primjenjuje samo kada prilagođena OpenAI-kompatibilna konekcija šalje tijelo Chat Completions zahtjeva; Responses zahtjevi i uobičajeni provideri zadržavaju svoj izvorni oblik zahtjeva. Postavite `reasoningControl` na `openai` da biste nametnuli prosljeđivanje uobičajenog OpenAI `reasoning_effort` parametra ili ga izostavite/postavite na `null` da biste koristili automatsku detekciju.
+Pošalji to tijelo sa `PUT /api/providers/<connection-id>`. Na toj vezi, eksplicitni pokušaj rezonovanja `none` se šalje kao `chat_template_kwargs.thinking=false` i `chat_template_kwargs.enable_thinking=false`. Eksplicitne izvorne vrijednosti predloška ostaju mjerodavne osim ako pravilo rezonovanja na strani servera ne prisili napor. Postavka se primjenjuje samo kada prilagođena veza kompatibilna s OpenAI-om šalje tijelo Završetaka ćaskanja; Zahtjevi za odgovore i obični provajderi zadržavaju svoj izvorni oblik zahtjeva. Postavite `reasoningControl` na `openai` da prisilite običan OpenAI `reasoning_effort` prolaz, ili izostavite it/set na `null` da biste koristili automatsko otkrivanje.
 
-Zahtjevi klasifikatora automatskog načina rada Claude Code podrazumijevano onemogućavaju izvorno razmišljanje kada ne sadrže eksplicitne kontrole rezonovanja. Detekcija koristi sistemsku oznaku klasifikatora u zahtjevima u Claude formatu, a ne nazive modela ili ograničenja dovršavanja. Eksplicitne kontrole tijela, podržana zaglavlja za napor/razmišljanje, pravila usmjeravanja i razriješeni napor modela zadržavaju postojeći prioritet. Obje faze klasifikatora zadržavaju svoje upite, ograničenja dovršavanja, sekvence zaustavljanja i stvarne upstream odluke o dozvoli; druga faza i dalje može proizvesti zatraženo vidljivo rezonovanje kao običan tekst.
+Claude Code klasifikator automatskog režima zahteva da se podrazumevano izvorno razmišljanje onemogući kada ne sadrže eksplicitne kontrole rezonovanja. Detekcija koristi sistemski marker klasifikatora u zahtevima za Claude format, a ne imena modela ili ograničenja završetka. Eksplicitne kontrole tijela, podržana effort/thinking zaglavlja, pravila rutiranja i riješeni napori modela zadržavaju svoj postojeći prioritet. Obje faze klasifikatora zadržavaju svoje upute, granice završetka, sekvence zaustavljanja i stvarne presude o dozvolama uzvodno; druga faza još uvijek može proizvesti svoje traženo vidljivo obrazloženje kao običan tekst.
 
-### OAuth tokovi
+### OAuth Flows
 
-| Endpoint                         | Metoda | Opis                          |
-| -------------------------------- | ------ | ----------------------------- |
-| `/api/oauth/[provider]/[action]` | Razne  | OAuth specifičan za providera |
+| Krajnja tačka                    | Metoda | Opis                           |
+| -------------------------------- | ------ | ------------------------------ |
+| `/api/oauth/[provider]/[action]` | Razno  | OAuth specifičan za provajdera |
 
-### Usmjeravanje i konfiguracija
+### Routing & Config
 
-| Endpoint              | Metoda   | Opis                              |
-| --------------------- | -------- | --------------------------------- |
-| `/api/models`         | GET/PUT  | Lista modela / ažuriranje alijasa |
-| `/api/models/alias`   | GET/POST | Alijasi modela                    |
-| `/api/models/catalog` | GET      | Svi modeli po provideru + tipu    |
-| `/api/combos*`        | Razne    | Upravljanje kombinacijama         |
-| `/api/keys*`          | Razne    | Upravljanje API ključevima        |
-| `/api/pricing`        | GET      | Cijene modela                     |
+| Krajnja tačka         | Metoda         | Opis                             |
+| --------------------- | -------------- | -------------------------------- |
+| `/api/models`         | GET/PUT        | Ažuriranje liste modela / aliasa |
+| `/api/models/alias`   | GET/PUT/DELETE | Model aliasi                     |
+| `/api/models/catalog` | GET            | Svi modeli po provajderu + tip   |
+| `/api/combos*`        | Razno          | Kombinirano upravljanje          |
+| `/api/keys*`          | Razno          | API upravljanje ključevima       |
+| `/api/pricing`        | GET            | Cijena modela                    |
 
-#### Porijeklo ograničenja modela
+#### Model ograničava porijeklo
 
-`GET /api/models?withLimits=1` (također `true`; `0`/`false` ili izostavljanje zadržava zadano
-nepromijenjeno tijelo) dodaje `contextWindow`, `maxInputTokens`, `maxOutputTokens` i objekt
-`capsSource` svakom redu modela. `capsSource` navodi pravilo koje je obezbijedilo svako ograničenje, tako da se neočekivano ograničenje (na primjer 128k na modelu od 1M) može pratiti do njegovog izvora. Razriješene vrijednosti iste su one koje koristi usmjeravanje; oznaka samo dodaje polja i nikada ne mijenja vrijednost. Bilo koja druga vrijednost `withLimits` odbija se statusom `400`.
+`GET /api/models?withLimits=1` (također `true`; `0`/`false` ili ako ga izostavite, zadani korisni teret ostaje nepromijenjen) dodaje `contextWindow`, `maxInputTokens`, `maxOutputTokens` i `capsSource` objekt svakom redu modela. `capsSource` imenuje pravilo koje je dalo svako ograničenje, tako da se iznenađujuće ograničenje (na primjer 128k na 1M modelu) može pratiti do njegovog porijekla. Rešene vrednosti su iste koje koristi rutiranje; zastavica samo dodaje polja i nikada ne mijenja vrijednost. Bilo koja druga vrijednost `withLimits` se odbija sa `400`.
 
-| Vrijednost `capsSource`                      | Izvor                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| `override:context`                           | Trajno sačuvano premoštenje prozora konteksta (`model_context_overrides`)       |
-| `override:max_input` / `override:max_output` | Trajno sačuvano premoštenje mogućnosti `max_input_tokens` / `max_output_tokens` |
-| `static-authoritative:<provider>/<model>`    | Statička mjerodavna tabela prozora konteksta                                    |
-| `synced:<provider>/<model>`                  | Sinhronizovani red mogućnosti iz models.dev                                     |
-| `registry:<provider>/<model>`                | Unos registra providera                                                         |
-| `spec:<model>`                               | Statička specifikacija modela                                                   |
-| Prefiks `effort-base:`                       | Red preuzet iz osnovnog modela varijante sa sufiksom napora                     |
-| `none`                                       | Nijedan izvor ne navodi ograničenje (vrijednost je `null`)                      |
+| `capsSource` value                           | Porijeklo                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `override:context`                           | Trajno nadjačavanje kontekstnog prozora (`model_context_overrides`)     |
+| `override:max_input` / `override:max_output` | Trajno nadjačavanje `max_input_tokens` / `max_output_tokens` mogućnosti |
+| `static-authoritative:<provider>/<model>`    | Statička tabela autoritativnog kontekstnog prozora                      |
+| `synced:<provider>/<model>`                  | models.dev sinkronizirani red mogućnosti                                |
+| `registry:<provider>/<model>`                | Unos u registar provajdera                                              |
+| `spec:<model>`                               | Statički model spec                                                     |
+| `effort-base:` prefiks                       | Red posuđen iz osnovnog modela varijante sa sufiksom napora             |
+| `none`                                       | Nijedan izvor ne deklarira ograničenje (vrijednost je `null`)           |
 
-Implementacija: `getResolvedModelCapabilitiesWithLimitSources()` u `src/lib/modelCapabilities.ts`
-i lanci prioriteta u `src/lib/modelCapabilityLimits.ts`.
+Implementacija: `getResolvedModelCapabilitiesWithLimitSources()` u `src/lib/modelCapabilities.ts` i lanci prioriteta u `src/lib/modelCapabilityLimits.ts`.
 
-### Korištenje i analitika
+### Upotreba i analitika
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                           |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Historija korištenja                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/logs`                | GET             | Dnevnici korištenja                                                                                                                                                                                                                                                                                                   |
-| `/api/usage/request-logs`        | GET             | Dnevnici na nivou zahtjeva                                                                                                                                                                                                                                                                                            |
-| `/api/usage/[connectionId]`      | GET             | Korištenje po vezi                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Budžeti ograničenja tokena po API ključu                                                                                                                                                                                                                                                                              |
-| `/api/usage/model-latency-stats` | GET             | Klizni zbirni podaci o kašnjenju po pružaocu/modelu (prosjek/p50/p95/p99, stopa uspjeha); filteri: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                    |
-| `/api/usage/cache-health`        | GET             | Sažetak stanja predmemorije upita u `call_logs` — omjer pisanja/čitanja, distribucija veličine upisa p50/p90/p99, koncentracija velikih upisa, raspodjela po modelu i procjena `healthy`/`degraded`/`thrash`/`no-data`; parametri upita `range` (`1h`\|`24h`\|`7d`\|`30d`, zadano `24h`) i opcionalni `model` (#8827) |
+| Krajnja tačka                    | Metoda          | Opis                                                                                                                                                                                                                                                                                                                |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Istorija upotrebe                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/logs`                | GET             | Dnevnici upotrebe                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/request-logs`        | GET             | Dnevnici na nivou zahtjeva                                                                                                                                                                                                                                                                                          |
+| `/api/usage/[connectionId]`      | GET             | Upotreba po konekciji                                                                                                                                                                                                                                                                                               |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Budžeti za ograničenje tokena po API ključu                                                                                                                                                                                                                                                                         |
+| `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency agregat (avg/p50/p95/p99, stopa uspjeha); filteri: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                               |
+| `/api/usage/cache-health`        | GET             | Sažetak zdravlja brzog keširanja preko `call_logs` — write/read omjera, p50/p90/p99 distribucije veličine pisanja, koncentracije teške pisanja, podjele po modelu i presude `healthy`/`degraded`/`thrash`/`no-data` ; parametri upita `range` (`1h`\| `24h`\| `7d`\| `30d`, zadani `24h`) i opcioni `model` (#8827) |
 
-### Dozvole API ključa
+#### Izvještaj o troškovima krajnjeg korisnika
 
-`PATCH /api/keys/{id}` ažurira dozvole postojećeg ključa. Kao i svaka ruta `/api/keys*`, zahtijeva autorizaciju za upravljanje (pogledajte [Autentifikacija za upravljanje](../guides/MANAGEMENT-AUTH.md)), a ne ključ za inferenciju. Pošaljite samo polja koja želite promijeniti; zahtjev bez ijednog od njih odbija se porukom `No valid fields to update`. Prihvaćena polja definirana su pomoću `updateKeyPermissionsSchema` u datoteci `src/shared/validation/schemas/keys.ts`.
+`GET /api/usage/analytics?view=endUserCosts` je dostupna samo kada je konfigurisana [verifikovana upotreba Open WebUI krajnjeg korisnika](ENVIRONMENT.md#verified-open-webui-end-user-usage). Autentifikujte sa određenim postojećim CLI tokenom opsega čitanja. Ključ za zaključivanje, sesija pretraživača ili drugi važeći CLI token ne mogu pročitati ovaj prikaz.
 
-| Polje                                       | Tip                                                                              | Napomene                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 znakova                                                            |                                                                                                                                                                                                                                                                                                    |
-| `isActive`                                  | boolean                                                                          |                                                                                                                                                                                                                                                                                                    |
-| `isBanned`                                  | boolean                                                                          |                                                                                                                                                                                                                                                                                                    |
-| `expiresAt`                                 | ISO 8601 datum i vrijeme ili `null`                                              | `null` briše rok isteka                                                                                                                                                                                                                                                                            |
-| `modelAccessMode`                           | `all` \| `restricted`                                                            | `allowedModels` mora biti prazan kada je režim `all`                                                                                                                                                                                                                                               |
-| `allowedModels`, `blockedModels`            | niz stringova, do 1000                                                           |                                                                                                                                                                                                                                                                                                    |
-| `allowedCombos`                             | niz nizova, do 500                                                               | Kapije koje kombinuju ključ mogu da pozovu; direktnim modelima upravlja `modelAccessMode` / `allowedModels`. Izvan krajnjih tačaka chata, mapiranje modela u kombinaciju ne izuzima model iz `allowedModels`                                                                                       |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                            | `allowedConnections` mora biti neprazan kada je `restricted`, a prazan kada je `all`                                                                                                                                                                                                               |
-| `allowedConnections`                        | niz UUID-ova, do 100                                                             |                                                                                                                                                                                                                                                                                                    |
-| `allowAutoCombos`                           | boolean                                                                          | `false` odbija zahtjeve za modele `auto/*` s ovim ključem; ključevi za koje ova vrijednost nikada nije postavljena imaju dozvolu                                                                                                                                                                   |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                    | Šta `GET /v1/models` navodi za ovaj ključ (samo kombinacije, samo modeli ili oboje); ne mijenja ono što ključ može pozivati                                                                                                                                                                        |
-| `forcedModel`                               | string do 300 znakova ili `null`                                                 | Usmjerava zahtjeve za chat na ovaj model/kombinaciju, ispred `X-Route-Model` i `body.model`; ograničenja ključa i dalje se primjenjuju                                                                                                                                                             |
-| `noLog`, `autoResolve`                      | boolean                                                                          |                                                                                                                                                                                                                                                                                                    |
-| `throttleDelayMs`                           | cijeli broj, 0-300000                                                            |                                                                                                                                                                                                                                                                                                    |
-| `maxSessions`                               | cijeli broj, 0-10000                                                             |                                                                                                                                                                                                                                                                                                    |
-| `rateLimits`                                | niz vrijednosti `{ limit, window }` (pozitivni cijeli brojevi, do 50) ili `null` | `null` uklanja ograničenja                                                                                                                                                                                                                                                                         |
-| `accessSchedule`                            | objekt rasporeda ili `null`                                                      | `null` uklanja raspored                                                                                                                                                                                                                                                                            |
-| `scopes`                                    | niz stringova, do 32                                                             |                                                                                                                                                                                                                                                                                                    |
-| `allowedEndpoints`                          | niz stringova, do 20                                                             |                                                                                                                                                                                                                                                                                                    |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                               |                                                                                                                                                                                                                                                                                                    |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                             | Pogledajte [Zaobilaženje predmemorije po ključu](#per-key-cache-bypass)                                                                                                                                                                                                                            |
-| `compressionEnabled`                        | logička vrijednost                                                               |                                                                                                                                                                                                                                                                                                    |
-| `codexServiceMode`                          | jedan od Codex servisnih načina                                                  |                                                                                                                                                                                                                                                                                                    |
-| `disableNonPublicModels`                    | logička vrijednost                                                               |                                                                                                                                                                                                                                                                                                    |
-| `allowUsageCommand`                         | logička vrijednost                                                               |                                                                                                                                                                                                                                                                                                    |
-| `usageLimitEnabled`                         | logička vrijednost                                                               |                                                                                                                                                                                                                                                                                                    |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | broj >= 0 ili `null`                                                             |                                                                                                                                                                                                                                                                                                    |
-| `fiveHourUsageLimitUsd`                     | broj >= 0 ili `null`                                                             | Pokretni USD budžet za 5 sati, primjenjuje se kao dnevna i sedmična ograničenja (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` označava vrijeme kada najstarija potrošnja u prozoru istekne, zbog čega ključ koji je znatno premašio ograničenje i dalje može biti blokiran. |
-| `chaosModeEnabled`                          | logička vrijednost                                                               |                                                                                                                                                                                                                                                                                                    |
+Navedite `startDate` (uključivo) i `endDate` (isključivo) kao UTC ISO 8601 vremenske oznake s milisekundama, u razmaku od najviše 31 dan. Konfigurirani opseg ključa ne može se nadjačati u upitu. Ako raspon sadrži previše redova ili različitih tema, skratite ga i ponovo zatražite izvještaj.
+
+Grupe nespremljenih odgovora zadržale su upotrebu neprozirnog `endUserId`. Null ID znači nepripisano. Svaki red ima `requests`, `unpricedRequests` i `recordedCostUsd`. Poznati nulti trošak ostaje nula; nedostajuće cijene se računaju posebno. Izvještaj koristi pohranjene iznose troškova, a ne trenutne kataloške procjene, i ne uključuje imena, adrese e-pošte ili vrijednosti API ključeva.
+
+### API ključ dozvole
+
+`PATCH /api/keys/{id}` ažurira dozvole postojećeg ključa. Kao i svaka `/api/keys*` ruta, potrebna joj je autorizacija upravljanja (pogledajte [Provjera autentičnosti upravljanja](../guides/MANAGEMENT-AUTH.md) ), a ne ključ za zaključivanje. Pošaljite samo polja koja želite da promenite; zahtjev sa nijednim od njih se odbija sa `No valid fields to update`. Prihvaćena polja su definirana sa `updateKeyPermissionsSchema` u `src/shared/validation/schemas/keys.ts`.
+
+| Polje                                       | Tip                                                                    | Bilješke                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 znakova                                                  |                                                                                                                                                                                                                                                                   |
+| `isActive`                                  | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `isBanned`                                  | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `expiresAt`                                 | ISO 8601 datum i vrijeme ili `null`                                    | `null` briše istek                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                                  | `allowedModels` mora biti prazan kada je mod `all`                                                                                                                                                                                                                |
+| `allowedModels`, `blockedModels`            | niz nizova, do 1000                                                    |                                                                                                                                                                                                                                                                   |
+| `allowedCombos`                             | niz nizova, do 500                                                     | Kapije koje kombinuju ključ može da pozove; direktnim modelima upravlja `modelAccessMode` / `allowedModels`. Izvan krajnjih tačaka chata, mapiranje modela u kombinaciju ne izuzima model iz `allowedModels`                                                      |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                  | `allowedConnections` mora biti neprazan kada `restricted` i prazan kada `all`                                                                                                                                                                                     |
+| `allowedConnections`                        | niz UUIDs, do 100                                                      |                                                                                                                                                                                                                                                                   |
+| `allowAutoCombos`                           | boolean                                                                | `false` odbija zahtjeve za `auto/*` modele sa ovim ključem; Dozvoljeni su ključevi koji to nikada ne postavljaju                                                                                                                                                  |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Šta `GET /v1/models` navodi za ovaj ključ (samo kombinacije, samo modeli ili oboje); to ne mijenja ono što ključ može pozvati                                                                                                                                     |
+| `forcedModel`                               | niz do 300 znakova, ili `null`                                         | Usmjerava zahtjeve za razgovor na ovu model/combo, preko `X-Route-Model` i `body.model`; ograničenja ključa i dalje vrijede                                                                                                                                       |
+| `noLog`, `autoResolve`                      | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `throttleDelayMs`                           | cijeli broj, 0-300000                                                  |                                                                                                                                                                                                                                                                   |
+| `maxSessions`                               | cijeli broj, 0-10000                                                   |                                                                                                                                                                                                                                                                   |
+| `rateLimits`                                | niz `{ limit, window }` (pozitivnih cijelih brojeva, do 50) ili `null` | `null` briše granice                                                                                                                                                                                                                                              |
+| `accessSchedule`                            | raspored objekata ili `null`                                           | `null` briše raspored                                                                                                                                                                                                                                             |
+| `scopes`                                    | niz nizova, do 32                                                      |                                                                                                                                                                                                                                                                   |
+| `allowedEndpoints`                          | niz nizova, do 20                                                      | Kategorije krajnjih tačaka; prazna lista dozvoljava sve. Kategorija pokriva svaki put do svojih operacija: `embeddings` uključuje `/v1/providers/{provider}/embeddings`, `/v1/classify` i `/v1/segment`; `search` uključuje `/v1/alpha/search`.                   |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                   |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Pogledajte [Zaobilaženje keša po ključu](#per-key-cache-bypass)                                                                                                                                                                                                   |
+| `compressionEnabled`                        | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `codexServiceMode`                          | jedan od Codex servisnih režima                                        |                                                                                                                                                                                                                                                                   |
+| `disableNonPublicModels`                    | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `allowUsageCommand`                         | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `usageLimitEnabled`                         | boolean                                                                |                                                                                                                                                                                                                                                                   |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | broj >= 0 ili `null`                                                   |                                                                                                                                                                                                                                                                   |
+| `fiveHourUsageLimitUsd`                     | broj >= 0 ili `null`                                                   | Prometni 5-satni USD budžet, nametnut poput dnevnih i sedmičnih ograničenja (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` je kada najstarija potrošnja u prozoru stari, što može ostaviti ključ daleko iznad svog limita i dalje blokiran. |
+| `chaosModeEnabled`                          | boolean                                                                |                                                                                                                                                                                                                                                                   |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1551,201 +1424,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Postavke
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                               |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Opće postavke. Ključevi sigurnosne politike (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) zahtijevaju `currentPassword` i operatorske vjerodajnice — API ključevi i `oma_` tokeni dobijaju `403`; svaka izmjena zahtijeva opseg pristupa `admin` tokena |
-| `/api/settings/proxy`                 | GET/PUT       | Konfiguracija mrežnog proxyja                                                                                                                                                                                                                                                             |
-| `/api/settings/proxy/test`            | POST          | Testiranje veze s proxyjem                                                                                                                                                                                                                                                                |
-| `/api/settings/ip-filter`             | GET/PUT       | Dozvoljena/blokirana lista IP adresa                                                                                                                                                                                                                                                      |
-| `/api/settings/thinking-budget`       | GET/PUT       | Način prepisivanja **zahtjeva** za razmišljanje/rezonovanje (passthrough / auto-strip / custom / adaptive). Nezavisno od kompresije. Pogledajte [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                       |
-| `/api/settings/system-prompt`         | GET/PUT       | Globalni sistemski prompt                                                                                                                                                                                                                                                                 |
-| `/api/settings/compression`           | GET/PUT       | Globalna konfiguracija kompresije                                                                                                                                                                                                                                                         |
-| `/api/settings/purge-request-history` | POST          | Brisanje redova dnevnika zahtjeva i lokalnih artefakata dnevnika poziva                                                                                                                                                                                                                   |
+| Krajnja tačka                         | Metoda        | Opis                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Opšte postavke. Ključevi sigurnosne politike (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) trebaju `currentPassword` i akreditiv operatora — API ključevi i `oma_` tokeni dobivaju `403`; svakoj mutaciji je potreban opseg `admin` tokena za pristup |
+| `/api/settings/proxy`                 | GET/PUT       | Mrežna proxy konfiguracija                                                                                                                                                                                                                                                              |
+| `/api/settings/proxy/test`            | POST          | Testirajte proxy vezu                                                                                                                                                                                                                                                                   |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                  |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** zahtjev** način ponovnog pisanja (passthrough / auto-strip / custom / adaptive). Neovisno o kompresiji. Vidi [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                   |
+| `/api/settings/system-prompt`         | GET/PUT       | Globalni sistemski prompt                                                                                                                                                                                                                                                               |
+| `/api/settings/compression`           | GET/PUT       | Globalna konfiguracija kompresije                                                                                                                                                                                                                                                       |
+| `/api/settings/purge-request-history` | POST          | Obrišite redove dnevnika zahtjeva i lokalne artefakte dnevnika poziva                                                                                                                                                                                                                   |
 
 ### Kontekst i kompresija
 
-| Endpoint                               | Method         | Description                                                                                  |
-| -------------------------------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Pregled kompresije off/lite/standard/aggressive/ultra/RTK/stacked                            |
-| `/api/compression/language-packs`      | GET            | Prikaz dostupnih Caveman jezičkih paketa                                                     |
-| `/api/compression/rules`               | GET            | Prikaz metapodataka Caveman pravila                                                          |
-| `/api/context/caveman/config`          | GET/PUT        | Alias postavki specifičnih za Caveman                                                        |
-| `/api/context/rtk/config`              | GET/PUT        | Postavke specifične za RTK, uključujući prilagođene filtere i zadržavanje neobrađenog izlaza |
-| `/api/context/rtk/filters`             | GET            | Katalog RTK filtera i dijagnostika prilagođenih filtera                                      |
-| `/api/context/rtk/test`                | POST           | Pokretanje RTK pregleda/testa nad tekstualnim sadržajem                                      |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Čitanje zadržanog redigovanog neobrađenog izlaza prema ID-u pokazivača                       |
-| `/api/context/combos`                  | GET/POST       | Prikaz/kreiranje kombinacija kompresije                                                      |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Detalji/ažuriranje/brisanje kombinacije kompresije                                           |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Dodjela kombinacija kompresije usmjerivačkim kombinacijama                                   |
-| `/api/context/analytics`               | GET            | Alias analitike kompresije                                                                   |
+| Krajnja tačka                          | Metoda         | Opis                                                                                     |
+| -------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Pregled off/lite/standard/aggressive/ultra/RTK/stacked kompresije                        |
+| `/api/compression/language-packs`      | GET            | Navedite dostupne jezičke pakete Caveman                                                 |
+| `/api/compression/rules`               | GET            | Navedite metapodatke pravila Caveman                                                     |
+| `/api/context/caveman/config`          | GET/PUT        | Alias postavki specifičnih za pećinskog čovjeka                                          |
+| `/api/context/rtk/config`              | GET/PUT        | Postavke specifične za RTK, uključujući prilagođene filtere i zadržavanje sirovog izlaza |
+| `/api/context/rtk/filters`             | GET            | RTK katalog filtera i dijagnostika prilagođenih filtera                                  |
+| `/api/context/rtk/test`                | POST           | Pokrenite RTK preview/test na tekstualnom sadržaju                                       |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Čitanje zadržanog redigovanog sirovog izlaza prema ID-u pokazivača                       |
+| `/api/context/combos`                  | GET/POST       | Compression combo list/create                                                            |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Compression combo detail/update/delete                                                   |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Dodijelite kombo kompresije kombinacijama usmjeravanja                                   |
+| `/api/context/analytics`               | GET            | Alias analitike kompresije                                                               |
 
-### Nadgledanje
+### Monitoring
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Praćenje aktivnih sesija                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | Ograničenja brzine po nalogu                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/monitoring/health`             | GET        | Provjera ispravnosti + sažetak pružatelja (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Administrativni prikaz uključuje `credentialHealth`: skalarne vrijednosti predmemorije provjera, `failedConnections` kada je `failed>0` i `staleDbNonOkCount` (SQLite ljepljivi `test_status`, a ne mjerač). Pogledajte [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Statistika predmemorije / brisanje                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, uspješni pozivi/`bridged`, neuspjesi, pogoci predmemorije, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` izražen u uzorcima i vrijeme posljednje upotrebe (resetuje se pri ponovnom pokretanju; administrativna autentifikacija)                                                                                                                                                                               |
-| `/api/modality-bridge/video/runtime` | GET        | Stroga provjera pouzdane loopback veze prije administrativne autentifikacije/probe; sanitizirana dostupnost i verzije FFmpeg/ffprobe (bez pohrane)                                                                                                                                                                                                                                                                                            |
-| `/api/modality-bridge/video/extract` | POST       | Interni autentifikovani posrednik bajtova putem pouzdane loopback veze; ulaz od 50 MiB, ograničeni red čekanja/izlaz od 32 MiB, `503` kapacitet, `499` prekid veze, `504` rok; nije javni API za otpremanje                                                                                                                                                                                                                                   |
+| Krajnja tačka                        | Metoda     | Opis                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Aktivno praćenje sesije                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/rate-limits`                   | GET        | Ograničenja stope po računu                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/monitoring/health`             | GET        | Provjera zdravlja + provajdera sažetak (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Upravljački pogled uključuje `credentialHealth`: probe-cache skalare, `failedConnections` kada `failed>0` i `staleDbNonOkCount` (SQLite sticky `test_status`, a ne mjerač). Pogledajte [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Cache statistika / brisanje                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/modality-bridge/stats`         | GET        | U memoriji `attempts`, uspjesi/`bridged`, neuspjesi, cache hitovi, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` denominirani uzorkom i vrijeme posljednje upotrebe (resetiranje pri ponovnom pokretanju; auth upravljanja)                                                                                                                                                                      |
+| `/api/modality-bridge/video/runtime` | GET        | Stroga provjera pouzdane petlje prije upravljanja auth/probe; sanitized FFmpeg/ffprobe dostupnost i verzije (bez trgovine)                                                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/video/extract` | POST       | Interni provjereni broker bajtova s pouzdanom petljom; 50 MiB ulaz, ograničeni queue/32 MiB izlaz, `503` kapacitet, `499` disconnect, `504` rok; nije javni upload API                                                                                                                                                                                                                                    |
 
 Zdravstveni odgovor menadžmenta uključuje `resourcePressure` sa ozbiljnošću i razlogom čuvara, najnovijim omjerima uzorkovane memorije i PSI `avg10` vrijednostima, neprekinutim brojem uzoraka i efektivnim pragovima.
 
-### Detaljna analiza video okvira
+### Snimanje video okvira
 
-`GET /api/v1/video-bridge/drilldown` čita neprozirni identifikator vezan za zakupca, vraćen u
-`x-omniroute-video-drilldown` nakon izričito odobrenog zahtjeva Video Bridgea.
-I čitanja i `DELETE` uvijek zahtijevaju važeći API ključ i nezavisnu dozvolu operatera
-`modalityBridgeVideoDrilldownRemoteEnabled`. Zadržavanje u produkciji dodatno zahtijeva
-`modalityBridgeVideoDrilldownEnabled` i strogi `drilldown: true` za svaki dio.
-Ako ključ ima nepraznu listu dozvoljenih krajnjih tačaka, ona mora uključivati `video` za GET i DELETE,
-bez obzira na to da li pozivalac koristi `/v1` ili `/api/v1`.
+`GET /api/v1/video-bridge/drilldown` čita neprozirnu ručku vezanu za stanara vraćenu u `x-omniroute-video-drilldown` nakon izričito odobrenog zahtjeva za Video Bridge. I reads i `DELETE` uvijek zahtijevaju važeći API ključ i operatorovu nezavisnu `modalityBridgeVideoDrilldownRemoteEnabled` dozvolu. Zadržavanje proizvodnje dodatno zahtijeva `modalityBridgeVideoDrilldownEnabled` i strogi `drilldown: true` po dijelu. Ako ključ ima nepraznu listu dozvoljenih krajnjih tačaka, mora uključivati `video` i za GET i DELETE, bez obzira da li pozivalac koristi `/v1` ili `/api/v1`.
 
-GET upit: obavezni `handle`; opcionalni `variant` (`preview`, `standard`, `detail`),
-`limit` (1–8; zastarjeli `frames` je prihvaćen, ali se ne može kombinovati s `limit`),
-nulti indeks `page` te sekunde `start`/`end`. Kada su obje granice fokusa
-navedene, `end` mora biti veći od `start`. Duplikati/nepoznati ključevi upita
-se odbijaju. Uspješni odgovori sadrže `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant` i opcionalni `focusWindow`; JSON bez pohrane ograničen je na 32 MiB,
-uključujući Base64. Prevelik izlaz vraća 413; zatražite manje okvira.
+GET upit: potreban `handle`; opcioni `variant` (`preview`, `standard`, `detail`), `limit` (1–8; naslijeđeni `frames` je prihvaćen, ali se ne može kombinirati sa `limit`), `page` na nuli i `start`/`end` sekunde. Kada su dostavljene obje granice fokusa, `end` mora biti veći od `start`. Duplicate/unknown ključevi upita su odbijeni. Uspješni odgovori sadrže `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` i opciono `focusWindow`; no-store JSON je ograničen na 32 MiB uključujući Base64. Predimenzionirani izlaz vraća 413; zatražite manje okvira.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` vraća `{ "removed": 0|1 }`.
-Nepoznati, istekli zahtjevi GET i zahtjevi GET-a s drugim ključem daju međusobno nerazdvojive odgovore 404;
-DELETE s drugim ključem ne može ukloniti unos vlasnika. Onemogućen pristup vraća 403, nedostajuća/nevažeća
-autentifikacija 401, nevažeći upiti 400, otkazivanje 499, a privremene greške 503.
-Identifikatori su lokalni za proces, ističu nakon deset minuta i ne opstaju nakon ponovnog pokretanja.
-Novi identifikatori koriste `v1.` plus nasumični Base64URL token od 32 bajta; zadržavaju se samo sažeci tokena.
-Naslijeđeni tokeni od 64 heksadecimalna znaka ostaju sintaktički čitljivi radi kompatibilnosti.
-Pogledajte [Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-za detalje o pristanku, kvotama i izvođenju varijanti.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` vraća `{ "removed": 0|1 }`. Nepoznati, istekli i GETs s unakrsnim ključem se ne mogu razlikovati 404 odgovora; križni ključ DELETE ne može ukloniti unos vlasnika. Onemogućeni pristup vraća 403, missing/invalid autentifikaciju 401, nevažeće upite 400, otkazivanje 499 i privremene greške 503. Ručke su procesne lokalne, ističu nakon deset minuta i ne preživljavaju ponovno pokretanje. Nove ručke koriste `v1.` plus 32-bajtni nasumični Base64URL token; zadržavaju se samo heševi tokena. Naslijeđeni 64-hex tokeni ostaju sintaktički čitljivi radi kompatibilnosti. Pogledajte [zaštitne ograde Video Bridgea](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) za detalje o saglasnosti, kvotama i varijantama.
 
-### Sigurnosna kopija i izvoz/uvoz
+### Backup & Export/Import
 
-| Endpoint                    | Metoda | Opis                                                                                    |
-| --------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Prikaz dostupnih sigurnosnih kopija                                                     |
-| `/api/db-backups`           | PUT    | Kreiranje ručne sigurnosne kopije                                                       |
-| `/api/db-backups`           | POST   | Vraćanje iz određene sigurnosne kopije                                                  |
-| `/api/db-backups`           | PATCH  | Čuvanje postavki zadržavanja sigurnosnih kopija (samo operator)                         |
-| `/api/db-backups`           | DELETE | Uklanjanje sačuvanih sigurnosnih kopija prema postavkama zadržavanja (samo operator)    |
-| `/api/db-backups/export`    | GET    | Preuzimanje baze podataka kao .sqlite datoteke                                          |
-| `/api/db-backups/import`    | POST   | Otpremanje .sqlite datoteke radi zamjene baze podataka (`?dryRun=true` samo provjerava) |
-| `/api/db-backups/exportAll` | GET    | Preuzimanje potpune sigurnosne kopije kao .tar.gz arhive                                |
+| Krajnja tačka               | Metoda | Opis                                                                              |
+| --------------------------- | ------ | --------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Navedite dostupne sigurnosne kopije                                               |
+| `/api/db-backups`           | PUT    | Napravite ručnu rezervnu kopiju                                                   |
+| `/api/db-backups`           | POST   | Vraćanje iz određene sigurnosne kopije                                            |
+| `/api/db-backups`           | PATCH  | Sačuvajte postavke zadržavanja sigurnosne kopije (samo operater)                  |
+| `/api/db-backups`           | DELETE | Smanjite pohranjene sigurnosne kopije na postavke zadržavanja (samo za operatera) |
+| `/api/db-backups/export`    | GET    | Preuzmite bazu podataka kao .sqlite datoteku                                      |
+| `/api/db-backups/import`    | POST   | Otpremite .sqlite fajl za zamjenu baze podataka (samo `?dryRun=true` validira)    |
+| `/api/db-backups/exportAll` | GET    | Preuzmite punu sigurnosnu kopiju kao .tar.gz arhivu                               |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` i `/api/settings/export-json` izdaju
-svaki sačuvani akreditiv, pa zahtijevaju sesiju nadzorne ploče ili lokalni CLI (ili onemogućenu
-prijavu). API ključevi bilo kojeg opsega i pristupni tokeni `oma_` dobijaju `403`. Vraćanja imaju
-istu granicu: `POST /api/db-backups/import` (uključujući `dryRun=true`), `POST /api/db-backups` (vraćanje
-prema id-u) i `POST /api/settings/import-json` zamjenjuju aktivnu bazu podataka ili postavke, pa
-akreditiv mašine i tamo dobija `403`; `omniroute sync import` šalje akreditiv lokalnog CLI-ja. Isto
-važi za `DELETE /api/db-backups` (uklanjanje sačuvanih sigurnosnih kopija) i `PATCH /api/db-backups` (postavke
-zadržavanja: sačuvane vrijednosti pokreću automatsko uklanjanje nakon svake sigurnosne kopije). Prikaz
-(`GET`) i kreiranje ručne sigurnosne kopije (`PUT`) zadržavaju uobičajenu autentifikaciju za upravljanje.
+`/api/db-backups/export`, `/api/db-backups/exportAll` i `/api/settings/export-json` daju sve pohranjene vjerodajnice, tako da im je potrebna sesija nadzorne ploče ili lokalni CLI (ili prijava onemogućena). API ključevi bilo kojeg opsega i `oma_` pristupni tokeni dobivaju `403`. Vraćanja imaju istu granicu: `POST /api/db-backups/import` (`dryRun=true` uključen), `POST /api/db-backups` (vraćanje po id-u) i `POST /api/settings/import-json` zamjenjuju živu bazu podataka ili postavke, tako da akreditiv stroja također tamo dobija `403` ; `omniroute sync import` šalje lokalne CLI vjerodajnice. Sa sesijom kontrolne table i postavljenom lozinkom, `POST /api/db-backups/import` i `POST /api/db-backups` takođe trebaju trenutnu lozinku, kodiranu u procentima, u `x-omniroute-current-password` (ne za `dryRun=true`): bez nje odgovor je `403` sa `code: "PASSWORD_REQUIRED"`, a pogrešan je `401`. `DELETE /api/db-backups` (ukloni pohranjene sigurnosne kopije) i `PATCH /api/db-backups` (postavke zadržavanja: trajne vrijednosti pokreću automatsko smanjenje nakon svake sigurnosne kopije) odbijaju i akreditive stroja sa `403` i ne traže trenutnu lozinku. Listing (`GET`) i kreiranje ručne sigurnosne kopije (`PUT`) zadržavaju uobičajenu autorizaciju upravljanja.
 
 Server priprema jedan po jedan izvoz baze podataka. Dok se priprema kopija za `/api/db-backups/export` ili `/api/db-backups/exportAll`, zahtjev za bilo koji od njih dobija `429` sa `Retry-After: 60` i tijelom `{ "error": "Another database export is already running" }`. Ograničenje prestaje kada je datoteka spremna za slanje, a ne kada se preuzimanje završi. `/api/settings/export-json` nema takvu granicu.
 
-Jedini izuzetak od „svakog sačuvanog akreditiva“ jeste tajna sistemskog API ključa
-(`source = "system"`): dva preuzimanja baze podataka zamjenjuju je oznakom koja nije tajna,
-a izvoz JSON-a postavki izostavlja ključ. Vraćanje preuzete datoteke stoga ostavlja sistemske
-ključeve neupotrebljivim; vraćanje sigurnosne kopije servera prema id-u (`POST /api/db-backups`)
-zadržava ih.
+Jedini izuzetak od "svakog pohranjenog akreditiva" je tajna API ključa u vlasništvu sistema (`source = "system"`): dva preuzimanja baze podataka ga zamjenjuju netajnim markerom, a postavke JSON export izostavljaju ključ. Vraćanje preuzete datoteke stoga ostavlja sistemske ključeve neupotrebljivim; vraćanje rezervne kopije servera pomoću id-a (`POST /api/db-backups`) zadržava ih.
 
-### Sinhronizacija s oblakom
+### Cloud Sync
 
-| Endpoint               | Metoda | Opis                               |
-| ---------------------- | ------ | ---------------------------------- |
-| `/api/sync/cloud`      | Razno  | Operacije sinhronizacije s oblakom |
-| `/api/sync/initialize` | POST   | Inicijalizacija sinhronizacije     |
-| `/api/cloud/*`         | Razno  | Upravljanje oblakom                |
+| Krajnja tačka          | Metoda | Opis                              |
+| ---------------------- | ------ | --------------------------------- |
+| `/api/sync/cloud`      | Razno  | Operacije sinhronizacije u oblaku |
+| `/api/sync/initialize` | POST   | Pokreni sinhronizaciju            |
+| `/api/cloud/*`         | Razno  | Upravljanje oblakom               |
 
 ### Tuneli
 
-| Endpoint                   | Metoda | Opis                                                                                |
-| -------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Čitanje statusa instalacije i rada Cloudflare Quick Tunnel-a za nadzornu ploču      |
-| `/api/tunnels/cloudflared` | POST   | Omogućavanje ili onemogućavanje Cloudflare Quick Tunnel-a (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Čitanje statusa rada ngrok Tunnel-a za nadzornu ploču                               |
-| `/api/tunnels/ngrok`       | POST   | Omogućavanje ili onemogućavanje ngrok Tunnel-a (`action=enable/disable`)            |
+| Krajnja tačka              | Metoda | Opis                                                                         |
+| -------------------------- | ------ | ---------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Pročitajte status Cloudflare Quick Tunnel install/runtime za kontrolnu tablu |
+| `/api/tunnels/cloudflared` | POST   | Omogućite ili onemogućite Cloudflare Quick Tunnel (`action=enable/disable`)  |
+| `/api/tunnels/ngrok`       | GET    | Pročitajte status vremena izvođenja ngrok tunela za kontrolnu ploču          |
+| `/api/tunnels/ngrok`       | POST   | Omogućite ili onemogućite ngrok tunel (`action=enable/disable`)              |
 
-### CLI alati
+### CLI Tools
 
-| Endpoint                           | Metoda | Opis                    |
-| ---------------------------------- | ------ | ----------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Status Claude CLI-ja    |
-| `/api/cli-tools/codex-settings`    | GET    | Status Codex CLI-ja     |
-| `/api/cli-tools/droid-settings`    | GET    | Status Droid CLI-ja     |
-| `/api/cli-tools/openclaw-settings` | GET    | Status OpenClaw CLI-ja  |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Generičko CLI okruženje |
+| Krajnja tačka                      | Metoda | Opis                            |
+| ---------------------------------- | ------ | ------------------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Claude CLI status               |
+| `/api/cli-tools/codex-settings`    | GET    | Codex CLI status                |
+| `/api/cli-tools/droid-settings`    | GET    | Droid CLI status                |
+| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI status             |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | Generičko vrijeme izvođenja CLI |
 
 CLI odgovori uključuju: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### ACP agenti
+### ACP Agents
 
-| Endpoint          | Metoda | Opis                                                                  |
-| ----------------- | ------ | --------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Prikaz svih otkrivenih agenata (ugrađenih + prilagođenih) sa statusom |
-| `/api/acp/agents` | POST   | Dodavanje prilagođenog agenta ili osvježavanje keša otkrivanja        |
-| `/api/acp/agents` | DELETE | Uklanjanje prilagođenog agenta prema parametru upita `id`             |
+| Krajnja tačka     | Metoda | Opis                                                          |
+| ----------------- | ------ | ------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Navedite sve otkrivene agente (ugrađeni + custom) sa statusom |
+| `/api/acp/agents` | POST   | Dodajte prilagođeni agent ili keš za otkrivanje osvježavanja  |
+| `/api/acp/agents` | DELETE | Uklonite prilagođenog agenta pomoću `id` parametra upita      |
 
-GET odgovor uključuje `agents[]` (id, name, binary, version, installed, protocol, isCustom) i `summary` (total, installed, notFound, builtIn, custom).
+GET odgovor uključuje `agents[]` (id, ime, binarni, verzija, instaliran, protokol, isCustom) i `summary` (ukupno, instalirano, notFound, builtIn, prilagođeno).
 
-### Otpornost i ograničenja brzine
+### Ograničenja otpornosti i brzine
 
-| Endpoint                          | Metoda    | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Dohvati/ažuriraj red zahtjeva, period hlađenja veze, prekidač pružatelja i postavke čekanja                                                                                                                                                                                                                                                                                                                                           |
-| `/api/resilience/reset`           | POST      | Resetuj prekidače kola pružatelja                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/model-cooldowns` | GET       | Prikaži aktivne blokade po (pružatelju, vezi, modelu), sortirane prema preostalom vremenu                                                                                                                                                                                                                                                                                                                                             |
-| `/api/resilience/model-cooldowns` | DELETE    | Obriši blokadu modela — tijelo `{provider, model}` ili `{all: true}` za brisanje svega                                                                                                                                                                                                                                                                                                                                                |
-| `/api/rate-limits`                | GET/POST  | Status ograničenja brzine po računu (GET) ili uključi/isključi zaštitu od ograničenja brzine za vezu (POST `{connectionId, enabled}`). Podržani put za upis `rateLimitProtection` (nikad se ne mijenja putem `PUT /api/providers/[id]`). Napomena: `enabled: false` onemogućava eksplicitnu zaštitu, ali aktivnu vezu s API ključem ne izuzima iz globalne sigurnosne mreže za automatsko uključivanje (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Globalna konfiguracija ograničenja brzine (zastarjelo; alias za `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                   |
+| Krajnja tačka                     | Metoda    | Opis                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Get/update zahtjev za redom, hlađenje veze, prekidač provajdera i postavke čekanja                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/reset`           | POST      | Resetirajte prekidače dobavljača                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/model-cooldowns` | GET       | Navedite aktivna blokada po (provajderu, vezi, modelu), sortirano prema preostalom vremenu                                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | DELETE    | Obrišite zaključavanje modela — body `{provider, model}` ili `{all: true}` da obrišete sve                                                                                                                                                                                                                                                                                                                                             |
+| `/api/rate-limits`                | GET/POST  | Status ograničenja brzine po računu (GET) ili uključite zaštitu ograničenja brzine za vezu (POST `{connectionId, enabled}`). Podržana putanja pisanja za `rateLimitProtection` (nikada se ne mijenja putem `PUT /api/providers/[id]`). Napomena: `enabled: false` onemogućuje eksplicitnu zaštitu, ali ne isključuje aktivnu vezu s API ključem iz globalne sigurnosne mreže za automatsko omogućavanje (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Globalna konfiguracija ograničenja stope (zastarjelo; alias za `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                     |
 
-> Sve četiri rute `/api/resilience/*` zahtijevaju **autentikaciju za upravljanje** (`requireManagementAuth`). Pogledajte [Otpornost (prošireno)](#resilience-extended) za potpuni pregled prekidača pružatelja u odnosu na period hlađenja veze i blokadu modela.
+> Sve četiri `/api/resilience/*` rute zahtijevaju** menadžment aut** (`requireManagementAuth`). Pogledajte [Otpornost (prošireno)](#resilience-extended) za potpuni slom prekidača provajdera u odnosu na hlađenje veze i blokadu modela.
 
-### Evaluacije
+### Evals
 
-| Endpoint     | Metoda   | Opis                                            |
-| ------------ | -------- | ----------------------------------------------- |
-| `/api/evals` | GET/POST | Prikaži skupove evaluacija / pokreni evaluaciju |
+| Krajnja tačka | Metoda   | Opis                                                |
+| ------------- | -------- | --------------------------------------------------- |
+| `/api/evals`  | GET/POST | Navedite pakete za procjenu / evaluaciju pokretanja |
 
-### Pravila
+### Politike
 
-| Endpoint        | Metoda          | Opis                             |
-| --------------- | --------------- | -------------------------------- |
-| `/api/policies` | GET/POST/DELETE | Upravljaj pravilima usmjeravanja |
+| Krajnja tačka   | Metoda   | Opis                                                                                                                                 |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/policies` | GET/POST | Navedite identifikatore koji su zaključani neuspjelim pokušajima (GET) ili otključajte jedan (POST `{action: "unlock", identifier}`) |
 
 ### Usklađenost
 
-| Endpoint                    | Metoda | Opis                                          |
-| --------------------------- | ------ | --------------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Dnevnik revizije usklađenosti (posljednjih N) |
+| Krajnja tačka               | Metoda | Opis                                     |
+| --------------------------- | ------ | ---------------------------------------- |
+| `/api/compliance/audit-log` | GET    | Dnevnik revizije usklađenosti (zadnji N) |
 
-### v1beta (kompatibilno s Geminijem)
+### v1beta (kompatibilno s Gemini)
 
-| Endpoint                   | Metoda | Opis                                   |
+| Krajnja tačka              | Metoda | Opis                                   |
 | -------------------------- | ------ | -------------------------------------- |
-| `/v1beta/models`           | GET    | Prikaži modele u Gemini formatu        |
-| `/v1beta/models/{...path}` | POST   | Gemini krajnja tačka `generateContent` |
+| `/v1beta/models`           | GET    | Navedite modele u Gemini formatu       |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` krajnja tačka |
 
-Ove krajnje tačke preslikavaju format Gemini API-ja za klijente koji očekuju izvornu kompatibilnost s Gemini SDK-om.
+Ove krajnje tačke odražavaju Gemini API format za klijente koji očekuju izvornu Gemini SDK kompatibilnost.
 
-### Interni / sistemski API-ji
+### Interni / Sistem APIs
 
-| Endpoint                 | Metoda | Opis                                                                        |
-| ------------------------ | ------ | --------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Pokreni pozadinske servise za sinhronizaciju (autentikacija za upravljanje) |
-| `/api/tags`              | GET    | Lista starih fiksnih Ollama oznaka; koristite `/v1/api/tags`                |
-| `/api/restart`           | POST   | Pokreni kontrolisano ponovno pokretanje servera                             |
-| `/api/shutdown`          | POST   | Pokreni kontrolisano gašenje servera                                        |
-| `/api/system/env/repair` | POST   | Popravi varijable okruženja OAuth pružatelja                                |
-| `/api/system/version`    | GET    | Trenutna/najnovija verzija, status ažuriranja, kanal izdanja                |
-| `/api/system/version`    | POST   | Pokreni ažuriranje na najnoviju verziju uz uvažavanje implementacije        |
+| Krajnja tačka            | Metoda | Opis                                                             |
+| ------------------------ | ------ | ---------------------------------------------------------------- |
+| `/api/init`              | GET    | Pokreni usluge pozadinske sinhronizacije (upravljanje auth)      |
+| `/api/tags`              | GET    | Lista starih fiksnih Ollama oznaka; koristite `/v1/api/tags`     |
+| `/api/restart`           | POST   | Aktivirajte graciozno ponovno pokretanje servera                 |
+| `/api/shutdown`          | POST   | Aktivirajte graciozno gašenje servera                            |
+| `/api/system/env/repair` | POST   | Popravite varijable okruženja OAuth provajdera                   |
+| `/api/system/version`    | GET    | Current/latest verzija, status ažuriranja, kanal izdanja         |
+| `/api/system/version`    | POST   | Započnite ažuriranje na najnoviju verziju svjesno implementacije |
 
-> **Napomena:** Ove krajnje tačke sistem koristi interno ili za kompatibilnost s Ollama klijentima. Krajnji korisnici ih obično ne pozivaju.
+> **Napomena:** Ove krajnje tačke sistem koristi interno ili za kompatibilnost Ollama klijenta. Krajnji korisnici ih obično ne zovu.
 
-### Popravka OAuth okruženja _(v3.6.1+)_
+### OAuth Environment Repair _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1756,7 +1597,7 @@ Content-Type: application/json
 }
 ```
 
-Popravlja nedostajuće ili oštećene OAuth varijable okruženja za određenog pružaoca usluge. Vraća:
+Popravlja nedostajuće ili oštećene OAuth varijable okruženja za određenog provajdera. Povratak:
 
 ```json
 {
@@ -1772,7 +1613,7 @@ Popravlja nedostajuće ili oštećene OAuth varijable okruženja za određenog p
 GET /api/system/version
 ```
 
-Ruta za upravljanje dostupna samo preko loopbacka (administratorska autentikacija). Vraća verziju koja se izvršava, najnoviju objavljenu verziju i status automatskog ažuriranja. Polja `releaseChannel` i `channels` su dodatna polja (rail 3.8.54); `channel` zadržava svoje značenje — režim implementacije koji koristi program za ažuriranje nadzorne ploče (`npm`, `source` ili `docker-compose`).
+Ruta upravljanja samo za povratnu petlju (admin auth). Vraća pokrenutu verziju, najnoviju objavljenu verziju i status automatskog ažuriranja. `releaseChannel` i `channels` su aditivna polja (rail 3.8.54); `channel` zadržava svoje značenje — način postavljanja koji koristi program za ažuriranje kontrolne ploče (`npm`, `source` ili `docker-compose`).
 
 ```json
 {
@@ -1788,16 +1629,16 @@ Ruta za upravljanje dostupna samo preko loopbacka (administratorska autentikacij
 }
 ```
 
-- `releaseChannel` — npm kanal pokrenute izgradnje: `nightly` za verzije `-nightly.*`, `next` za druga pretizdanja (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` za stabilnu verziju starije glavne verzije od `channels.latest`, a u suprotnom `latest`. Ista pravila kao u datoteci `scripts/release/dist-tag.mjs`, koja odabire npm oznaku distribucije prilikom objavljivanja.
-- `channels` — objavljena najnovija verzija svake oznake distribucije, iz izvora `npm view omniroute dist-tags` (HTTP rezervna opcija registra), keširana uz isti TTL od 10 minuta kao i `latest`. `latest` je uvijek prisutan (vraća vrijednost polja `latest`, a zatim `"unavailable"` ako prethodno nije dostupno); `next`, `nightly` i `lts` pojavljuju se samo kada ta oznaka distribucije postoji. Zahtjev `Cache-Control: no-cache` osvježava oba dohvaćanja.
+- `releaseChannel` — npm kanal tekuće verzije: `nightly` za `-nightly.*` verzije, `next` za druga predizdanja (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` za stabilnu verziju starijeg majora od `channels.latest`, inače `latest`. Ista pravila kao `scripts/release/dist-tag.mjs`, koji bira npm dist-tag u vrijeme objavljivanja.
+- `channels` — je objavio glavu svake dist-oznake, iz `npm view omniroute dist-tags` (zamjena HTTP registra), keširan s istim 10-minutnim TTL kao `latest`. `latest` je uvijek prisutan (vraća se u polje `latest`, a zatim `"unavailable"`); `next`, `nightly` i `lts` se pojavljuju samo kada postoji ta dist-tag. `Cache-Control: no-cache` zahtjev osvježava oba pretraživanja.
 
-Kada je `MANAGED_UPDATE_ROLLBACK_ENABLED` uključen, `GET /api/system/version?operationId=<uuid>` umjesto toga vraća trajni ishod upravljanog ažuriranja (autentikacija za upravljanje, `Cache-Control: no-store`; 400 za neispravan ID, 404 za nepoznat ID). `status` može biti `running`, `updated`, `rolled-back`, `manual-recovery` ili `unsupported`, uz `phase`, dvije verzije, `runningVersion` te, za `manual-recovery`, `snapshotPath` i `recovery.steps`. Odgovarajući `POST` vraća `202` s tim `operationId` kada je host obuhvaćen (globalna npm instalacija na Linuxu u okviru usluge kojom upravlja CLI); u suprotnom se ponaša kao i ranije. Pogledajte `docs/guides/CLI-INTEGRATIONS.md` za tok i njegova ograničenja.
+Kada je `MANAGED_UPDATE_ROLLBACK_ENABLED` uključen, `GET /api/system/version?operationId=<uuid>` umjesto toga vraća trajnu presudu upravljanog ažuriranja (upravljanje auth, `Cache-Control: no-store`; 400 za neispravan id, 404 za nepoznati). `status` je `running`, `updated`, `rolled-back`, `manual-recovery` ili `unsupported`, sa `phase`, dvije verzije, `runningVersion`, i, za `manual-recovery`, `snapshotPath` i `recovery.steps`. Odgovarajući `POST` odgovara `202` sa tim `operationId` kada je host u opsegu (globalni npm install na Linux pod uslugom kojom upravlja CLI); inače se ponaša kao i ranije. Vidi `docs/guides/CLI-INTEGRATIONS.md` za tok i njegove granice.
 
-Model kanala (`latest` = v3 do GA izdanja 4.0, `next` = rc, `nightly` = izgradnje iz `develop` grane, `lts` = zakrpe za v3 nakon GA izdanja 4.0) opisan je u datoteci `docs/ops/RELEASE_STRATEGY.md`.
+Model kanala (`latest` = v3 do 4.0 GA, `next` = rc, `nightly` = `develop` build, `lts` = v3 zakrpe nakon 4.0 GA) je opisan u `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Transkripcija zvuka
+## Audio transkripcija
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1805,27 +1646,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribujte audio datoteke koristeći bilo kojeg konfigurisanog STT pružaoca usluge. Prvi segment putanje
-bira izvornog pružaoca (`openai/…`, `deepgram/…`). Gateway-i koji ponovo izlažu model drugog
-proizvođača koriste kvalifikovani identifikator
-(`openrouter/deepgram/nova-3`).
+Transkribirajte audio datoteke koristeći bilo koji konfigurirani STT provajder. Prvi segment putanje bira izvornog dobavljača (`openai/…`, `deepgram/…`). Gateway-i koji ponovo izvoze model drugog dobavljača koriste kvalificirani id (`openrouter/deepgram/nova-3`).
 
-Izaberite **Codex Transcribe (OAuth)** u kartici **Govor u tekst** ili pošaljite
-`model=cx/transcribe` (`codex/transcribe` takođe radi). OmniRoute ponovo koristi postojeću Codex OAuth
-vezu i šalje snimak na ChatGPT-ovu internu krajnju tačku za transkripciju.
+Odaberite**Codex transkripcija (OAuth)** u** Govor u tekst** tab, ili pošaljite `model=cx/transcribe` (`codex/transcribe` takođe radi). OmniRoute ponovo koristi postojeću Codex OAuth vezu i šalje snimak na ChatGPT-ovu internu krajnju tačku transkripcije.
 
-> **Nezvanična krajnja tačka.** Ovo nije dokumentovani OpenAI API. Audio se šalje
-> OpenAI-ju pod Codex OAuth nalogom (putem konfigurisanog proksija veze), a
-> krajnja tačka se može promijeniti ili prestati raditi bez obavještenja. Ovo je opcionalno
-> samo na osnovu modela: `cx/transcribe` se nikada ne bira automatski. Koristite ga samo za audio
-> zapise koje ste ovlašteni slati OpenAI-ju.
+> **Nezvanična krajnja tačka.** Ovo nije dokumentovani OpenAI API. Zvuk se šalje u OpenAI pod Codex OAuth nalogom (preko konfigurisanog proxy servera), a krajnja tačka se može promeniti ili prestati da radi bez prethodne najave. Omogućava se samo prema modelu: `cx/transcribe` se nikada ne bira automatski. Koristite ga samo za zvuk koji ste ovlašteni poslati na OpenAI.
 
-Ovaj model prihvata multipart `file` veličine do 25 MiB i trajanja do 120 sekundi. Opcioni
-`response_format` može biti `json` (podrazumijevano, s poljem `text`) ili `text`. Jezik,
-upiti, vremenske oznake i formati titlova nisu podržani. FFmpeg lokalno pretvara
-audio u mono 16 kHz PCM16 WAV. FFmpeg mora biti na `PATH`-u: podrazumijevana Docker
-slika ga ne uključuje, zato izgradite sliku pomoću `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
-Bez FFmpeg-a zahtjev ne uspijeva uz status 503.
+Ovaj model prihvata višedelni `file` do 25 MiB i 120 sekundi. Opcioni `response_format` je `json` (podrazumevano, sa poljem `text` ) ili `text`. Jezik, upiti, vremenske oznake i formati titlova nisu podržani. FFmpeg pretvara zvuk lokalno u mono 16 kHz PCM16 WAV. FFmpeg mora biti na `PATH`: zadana Docker slika ga ne uključuje, pa gradite sa `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Bez FFmpeg zahtjev ne uspijeva sa 503.
 
 **Zahtjev:**
 
@@ -1833,7 +1660,7 @@ Bez FFmpeg-a zahtjev ne uspijeva uz status 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Odgovor:**
@@ -1841,26 +1668,19 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Primjeri ID-ova modela:** `openai/whisper-1` (zahtijeva OpenAI ključ),
-`openrouter/deepgram/nova-3` (zahtijeva OpenRouter ključ),
-`deepgram/nova-3` (zahtijeva izvorni Deepgram ključ). Zahtjev sa samim
-`deepgram/nova-3` **ne koristi OpenRouter**.
+**Primjeri ID modela:** `openai/gpt-transcribe`, `deepgram/nova-3`, `openrouter/deepgram/nova-3`. Prefiks bira provajdera. Kada taj provajder nema ključ, zahtjev ide prvom povezanom dobavljaču koji navodi isti model i koji vaš API ključ ne blokira, tako da `deepgram/nova-3` prolazi kroz OpenRouter ako samo OpenRouter ima ključ. Audio za prilagođenog provajdera ostaje kod tog provajdera.
 
 **Podržani formati:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripcija u režimu datoteke putem Gemini Live
-WebSocket-a (zahtijeva Gemini API ključ). Otpremljena datoteka se pretvara u
-16 kHz mono PCM pomoću `ffmpeg`-a (mora biti na `PATH`-u, osim ako je datoteka već 16 kHz mono PCM WAV), strimuje u sesiju i
-konačni tekst se vraća kao `{ "text": "..." }`. Opciona polja obrasca `language` i `prompt`
-prosljeđuju se dalje. Ograničenja: za otpremanja veća od 25 MiB ili dekodirani audio duži od 10 minuta vraća se
-`413`; konverzija koja traje duže od 60 s prekida se i vraća `504`. API ključ se šalje
-samo u zaglavlju `x-goog-api-key`, nikada u URL-u WebSocket-a.
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** koristite `json` format sa `gpt-transcribe`. Potrebno je ponavljanje polja obrasca `languages[]` i `keywords[]` ; jedan `language` se prosljeđuje kao `languages[]`. Za vremenske oznake, `verbose_json`, `srt` ili `vtt`, koristite `whisper-1`, koji OpenAI gasi 26.02.2027 zajedno sa `/v1/audio/translations`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripcija u načinu datoteke preko Gemini Live WebSocket (zahtijeva Gemini API ključ). Upload se konvertuje u 16 kHz mono PCM sa `ffmpeg` (mora biti na `PATH`, osim ako je datoteka već 16 kHz mono PCM WAV), prenosi se na sesiju i finalizirani tekst se vraća kao `{ "text": "..." }`. Opcionalna polja obrasca `language` i `prompt` se prosljeđuju. Ograničenja: otpremanje iznad 25 MiB ili dekodirani zvuk duži od 10 minuta odgovor `413`; konverzija koja traje duže od 60 s je uništena i odgovara `504`. Ključ API se šalje samo u `x-goog-api-key` zaglavlju, nikada u WebSocket URL.
+
+**Gemini Transkripcija (`gemini/gemini-transcribe-1`):** otpremanje se šalje kao što jeste u jednom `generateContent` zahtjevu (zahtijeva Gemini API ključ, bez `ffmpeg`), a odgovor je `{ "text": "..." }`. Opciono polje obrasca `language` prosljeđuje se kao jezični savjet; `prompt`, vremenske oznake i `verbose_json` nisu podržani. Uploads iznad 25 MiB odgovor `413`.
 
 ---
 
@@ -1943,10 +1763,10 @@ GET /api/telemetry/summary
 ## Budžet
 
 ```bash
-# Dohvati status budžeta za sve API ključeve
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Postavi ili ažuriraj budžet
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1960,7 +1780,9 @@ Content-Type: application/json
 }
 ```
 
-> **Napomene o šemi** (`setBudgetSchema`): `apiKeyId` je obavezan; najmanje jedno od polja `dailyLimitUsd`, `weeklyLimitUsd` ili `monthlyLimitUsd` mora biti veće od nule. Opcionalna polja: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Naslijeđeni oblik `{keyId, limit, period}` vraća `400 Bad Request`.
+> **Bilješke o shemi** (`setBudgetSchema`): `apiKeyId` je obavezan; barem jedan od `dailyLimitUsd`, `weeklyLimitUsd` ili `monthlyLimitUsd` mora biti veći od nule. Opciona polja: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Naslijeđeni `{keyId, limit, period}` oblik vraća `400 Bad Request`.
+
+<!-- -->
 
 > Svako ograničenje iznad nule primjenjuje se u svom vlastitom periodu (dan, sedmica koja počinje ponedjeljkom, kalendarski mjesec; UTC, pomjereno za `resetTime`). `resetInterval` odabire period za koji se prikazuje sažetak i izvještaj upozorenja. Jedno starije pravilo još uvijek vrijedi: kada je `resetInterval` `weekly` ili `monthly` i ograničenje tog perioda je nula, `dailyLimitUsd` se također provjerava u odnosu na potrošnju cijelog perioda. `Retry-After` odbijenog zahtjeva je poništavanje ograničenja koje ga odbija; kada ih nekoliko učini, najnoviji.
 
@@ -2086,24 +1908,24 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ---
 
-## Upravljački proxyji
+## Management Proxies
 
-Izlazni HTTP(S)/SOCKS proxyji koji se mogu dodijeliti pružaocima, nalozima ili globalno.
+Odlazni HTTP(S)/SOCKS proksiji koji se mogu dodijeliti provajderima, računima ili globalno.
 
-| Metoda | Putanja                                      | Opis                                                                                                                                                                         |
-| ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | Prikaz liste proxyja (uz `?id=` vraća jedan proxy; uz `?id=&where_used=1` vraća graf dodjela)                                                                                |
-| POST   | `/api/v1/management/proxies`                 | Kreiranje proxyja — tijelo se validira pomoću `createProxyRegistrySchema`                                                                                                    |
-| PATCH  | `/api/v1/management/proxies`                 | Ažuriranje proxyja — tijelo se validira pomoću `updateProxyRegistrySchema` (zahtijeva `id`)                                                                                  |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Brisanje proxyja (koristite `force=1` za odvajanje dodjela)                                                                                                                  |
-| GET    | `/api/v1/management/proxies/assignments`     | Prikaz liste dodjela — moguće je filtrirati prema `proxy_id`, `scope`, `scope_id`; proslijedite `resolve_connection_id=<id>` da biste razriješili aktivni proxy za konekciju |
-| PUT    | `/api/v1/management/proxies/assignments`     | Dodjela — tijelo se validira pomoću `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Briše predmemoriju dispečera                                                    |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | Grupna dodjela — tijelo se validira pomoću `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                                                     |
-| GET    | `/api/v1/management/proxies/health?hours=24` | Zbirno stanje proxyja (broj uspjeha/neuspjeha, kašnjenje) tokom određenog vremenskog perioda                                                                                 |
+| Metoda | Put                                          | Opis                                                                                                                                              |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | Lista proksija (sa `?id=` vraća jedan; sa `?id=&where_used=1` vraća graf dodjele)                                                                 |
+| POST   | `/api/v1/management/proxies`                 | Kreirajte proxy — tijelo koje je potvrdio `createProxyRegistrySchema`                                                                             |
+| PATCH  | `/api/v1/management/proxies`                 | Ažuriranje tijela proxy — potvrđeno od strane `updateProxyRegistrySchema` (zahtijeva `id`)                                                        |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | Izbrišite proxy (koristite `force=1` da odvojite zadatke)                                                                                         |
+| GET    | `/api/v1/management/proxies/assignments`     | Lista dodjela — filtrira prema `proxy_id`, `scope`, `scope_id`; proslijedite `resolve_connection_id=<id>` da biste riješili aktivni proxy za vezu |
+| PUT    | `/api/v1/management/proxies/assignments`     | Dodijelite — tijelo potvrđeno od strane `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`). Briše keš dispečera                              |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | Masovno dodijeliti — tijelo potvrđeno od strane `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`)                                     |
+| GET    | `/api/v1/management/proxies/health?hours=24` | Zbirno zdravlje proxyja (success/fail counts, latencija) preko prozora                                                                            |
 
-**Autentikacija:** sesija/ključ API-ja za upravljanje na svakoj ruti (`requireManagementAuth`).
+**Auth:** upravljanje session/API ključem na svakoj ruti (`requireManagementAuth`).
 
-> Opis zadatka navodi da se `POST /api/v1/management/proxies/[id]/assignments` i `POST /api/v1/management/proxies/[id]/health` poslužuju putem ravnih ruta `/assignments` i `/health` prikazanih iznad — u bazi koda ne postoje pod-rute po ID-u.
+> Ne postoje po-id podputevi. Koristite gornje ravne rute `/assignments` i `/health`.
 
 ---
 
@@ -2144,38 +1966,38 @@ Potpuna konceptualna referenca i zadane vrijednosti prekidača: pogledajte [`CLA
 
 ## Vještine
 
-Okvir vještina za proširivanje OmniRoutea prilagođenim izvršnim rukovateljima, uz integracije s tržištima.
+Okvir vještina za proširenje OmniRoute pomoću prilagođenih izvršnih rukovatelja, plus integracije tržišta.
 
-| Metoda | Putanja                           | Opis                                                                                                                                     |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/skills`                     | Prikaži instalirane vještine — mogu se filtrirati prema `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, uz paginaciju |
-| GET    | `/api/skills/[id]`                | Preuzmi jednu vještinu                                                                                                                   |
-| PUT    | `/api/skills/[id]`                | Ažuriraj vještinu (naziv, opis, način rada, shemu, rukovatelj, oznake)                                                                   |
-| DELETE | `/api/skills/[id]`                | Deinstaliraj vještinu                                                                                                                    |
-| POST   | `/api/skills/install`             | Instaliraj vještinu iz sirovog manifesta — tijelo: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`        |
-| GET    | `/api/skills/executions`          | Prikaži nedavna izvršavanja vještina (revizijski trag s ulazima/izlazima/trajanjem)                                                      |
-| GET    | `/api/skills/marketplace?q=...`   | Pretraži/popularni spisak s tržišta SkillsMP (zahtijeva postavku `skillsmpApiKey`)                                                       |
-| POST   | `/api/skills/marketplace/install` | Instaliraj vještinu prema ID-u sa SkillsMP                                                                                               |
-| GET    | `/api/skills/skillssh?q=&limit=`  | Pretraži registar skills.sh                                                                                                              |
-| POST   | `/api/skills/skillssh/install`    | Instaliraj vještinu prema ID-u sa skills.sh                                                                                              |
+| Metoda | Put                               | Opis                                                                                                                                   |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`                     | Lista instaliranih vještina — koje se mogu filtrirati po `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, paginirano |
+| PUT    | `/api/skills/[id]`                | Omogućite ili onemogućite vještinu, ili postavite njen način rada (`enabled`, `mode`)                                                  |
+| DELETE | `/api/skills/[id]`                | Deinstalirajte vještinu                                                                                                                |
+| POST   | `/api/skills/install`             | Instalirajte vještinu iz sirovog manifestnog tijela — : `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
+| GET    | `/api/skills/executions`          | Navedite nedavna izvršenja vještina (revizijski trag sa inputs/outputs/duration)                                                       |
+| GET    | `/api/skills/marketplace?q=...`   | Search/popular lista sa SkillsMP marketplace-a (zahteva postavku `skillsmpApiKey` )                                                    |
+| POST   | `/api/skills/marketplace/install` | Instalirajte skill po id-u iz SkillsMP                                                                                                 |
+| GET    | `/api/skills/skillssh?q=&limit=`  | Pretražite skills.sh registar                                                                                                          |
+| POST   | `/api/skills/skillssh/install`    | Instalirajte skill po id-u iz skills.sh                                                                                                |
 
-**Autentifikacija:** sesija/API ključ za upravljanje. Rute za pretragu tržišta prihvataju ili autentifikaciju za upravljanje ili Bearer API ključ (`isAuthenticated`).
+**Auth:** upravljanje session/API ključem. Rute za pretragu tržišta prihvataju ili autorizaciju upravljanja ili API ključ nosioca (`isAuthenticated`).
 
 ---
 
 ## Memorija
 
-Trajno spremište konverzacijskih/činjeničnih podataka, ograničeno na API ključ / sesiju.
+Trajna conversational/factual memorija, s opsegom po API ključu/sesiji.
 
-| Metoda | Putanja              | Opis                                                                                                                           |
-| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/memory`        | Izlistavanje memorija — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, s paginacijom `offset/limit` ili `page/limit`            |
-| POST   | `/api/memory`        | Kreiranje memorije — tijelo se validira pomoću Zoda: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`     |
-| GET    | `/api/memory/[id]`   | Dohvatanje jedne memorije                                                                                                      |
-| DELETE | `/api/memory/[id]`   | Brisanje memorije                                                                                                              |
-| GET    | `/api/memory/health` | Zdravstveno stanje podsistema memorije (povezivost s bazom podataka, pozadinski sistem za ugradnje, status vektorskog indeksa) |
+| Metoda | Put                  | Opis                                                                                                                       |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/memory`        | Lista sjećanja — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, sa `offset/limit` ili `page/limit` paginacijom              |
+| POST   | `/api/memory`        | Kreirajte tijelo — memorije potvrđeno od strane Zod: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}` |
+| GET    | `/api/memory/[id]`   | Povrati jednu uspomenu                                                                                                     |
+| PUT    | `/api/memory/[id]`   | Ažurirajte `type`, `key`, `content`, `metadata` ili `apiKeyId`; 409 `MEMORY_KEY_CONFLICT` na duplikat imena                |
+| DELETE | `/api/memory/[id]`   | Izbrišite memoriju                                                                                                         |
+| GET    | `/api/memory/health` | Zdravlje memorijskog podsistema (DB povezanost, pozadina ugradnje, status vektorskog indeksa)                              |
 
-**Autentifikacija:** sesija/ključ API-ja za upravljanje (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (pogledajte `MemoryType` u `src/lib/memory/types.ts`).
+**Auth:** upravljanje session/API ključem (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (pogledajte `MemoryType` u `src/lib/memory/types.ts`).
 
 ---
 
@@ -2256,22 +2078,24 @@ Vraća javnu karticu A2A agenta (naziv, opis, mogućnosti, katalog vještina, š
 
 ---
 
-## Cloud, evaluacije i procjene
+## Cloud, Evals & Assess
 
-| Metoda | Putanja | Opis |
+| Metoda | Put | Opis |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | Provjerava Bearer ključ i vraća maskirane veze s provajderima + pseudonime modela za klijente sinhronizacije s cloudom |
-| POST | `/api/cloud/credentials/update` | Ažurira šifrovane akreditive za provajdera sinhronizovanog s cloudom |
-| POST | `/api/cloud/model/resolve` | Razrješava logički ID modela u konkretni provajder/model pomoću lokalne tabele rutiranja |
-| GET | `/api/cloud/models/alias` | Navodi pseudonime modela izložene sinhronizaciji s cloudom |
-| GET | `/api/assess` | Čita najnovije kategorizacije procjena (po provajderu/modelu) |
-| POST | `/api/assess` | Pokreće procjenu — tijelo: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | Navodi ugrađene pakete evaluacija + najnovija pokretanja |
-| POST | `/api/evals` | Pokreće evaluaciju |
-| POST | `/api/evals/suites` | Kreira prilagođeni paket evaluacija — tijelo validira `evalSuiteSaveSchema` |
-| GET | `/api/evals/suites/[id]` | Preuzima prilagođeni paket evaluacija |
+| POST | `/api/cloud/auth` | Potvrdite ključ nosioca i vratite maskirane veze provajdera + model aliase za klijente sinhronizacije u oblaku |
+| PUT | `/api/cloud/credentials/update` | Ažurirajte šifrirane vjerodajnice za dobavljača koji je sinhroniziran s oblakom |
+| POST | `/api/cloud/model/resolve` | Razriješi id logičkog modela u konkretan provider/model koristeći lokalnu tablicu usmjeravanja |
+| GET | `/api/cloud/models/alias` | Navedite pseudonime modela koji su izloženi sinhronizaciji u oblaku |
+| GET | `/api/assess` | Pročitajte najnovije kategorizacije ocjenjivanja (per-provider/model) |
+| POST | `/api/assess` | Pokrenite procjenu — tijelo: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | Navedite ugrađene eval pakete + najnovijih pokretanja |
+| POST | `/api/evals` | Pokreni procjenu |
+| POST | `/api/evals/suites` | Kreirajte prilagođeni eval paket — tijelo koje je potvrdio `evalSuiteSaveSchema` |
+| GET | `/api/evals/suites/[id]` | Preuzmite prilagođeni paket za procjenu |
 
-**Autentifikacija:** `/api/cloud/auth` direktno provjerava Bearer ključ i vraća maskirani ključ i `projectId` svake veze samo za ključ s opsegom `manage` / `admin`; ostale rute `/api/cloud/*`, `/api/evals/*` i `/api/assess` zahtijevaju upravljačku sesiju/API ključ. POST ruta `/api/assess` koristi `validateBody` s diskriminisanim-unionom za opseg.
+**Auth:** `/api/cloud/auth` direktno potvrđuje ključ nosioca i vraća maskirani ključ i `projectId` svake veze samo za ključ sa opsegom `manage` / `admin` ; druge rute `/api/cloud/*`, `/api/evals/*` i `/api/assess` zahtijevaju upravljački session/API ključ. `/api/assess` POST koristi `validateBody` sa shemom opsega diskriminirane unije.
+
+---
 
 ## Upravljanje ACP-om (Agent Client Protocol)
 
@@ -2426,41 +2250,39 @@ Krajnje tačke samo za administratore za operativno upravljanje.
 
 ---
 
-## Upravljanje CLI alatima
+## CLI Upravljanje alatima
 
-Upravljanje CLI alatima koji se integrišu s OmniRoute (antigravity, commandCode,
-devin-cli itd.). Pogledajte [Referencu pružalaca](./PROVIDER_REFERENCE.md) za potpunu listu.
+Upravljajte CLI alatima koji se integriraju sa OmniRoute (antigravitacija, commandCode, devin-cli, itd.). Pogledajte [Referenca dobavljača](./PROVIDER_REFERENCE.md) za punu listu.
 
-| Metoda | Putanja                                 | Opis                                                                                                                                                                            |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/cli-tools/all-statuses`           | Status svih CLI alata (instalirani, verzija, posljednji put viđeni)                                                                                                             |
-| GET    | `/api/cli-tools/status`                 | Detalji statusa jednog CLI alata (`?tool=` upit)                                                                                                                                |
-| POST   | `/api/cli-tools/apply`                  | Zapisivanje generisane konfiguracije alata (`dryRun` prikazuje pregled; `422` + `containerEphemeralTarget` kada je kontejnerizovan; `migration` bilježi naslijeđeni Codex YAML) |
-| GET    | `/api/cli-tools/backups`                | Prikaz rezervnih kopija konfiguracija CLI alata                                                                                                                                 |
-| POST   | `/api/cli-tools/backups`                | Kreiranje rezervne kopije svih konfiguracija CLI alata                                                                                                                          |
-| POST   | `/api/cli-tools/backups`                | Vraćanje: isti endpoint s `{tool, backupId}` u tijelu vraća tu rezervnu kopiju                                                                                                  |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status Antigravity MITM proxyja (CLI alat "antigravity-mitm")                                                                                                                   |
-| POST   | `/api/cli-tools/antigravity-mitm/alias` | Konfigurisanje aliasa za antigravity-mitm                                                                                                                                       |
+| Metoda | Put                                     | Opis                                                                                                                                                           |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cli-tools/all-statuses`           | Status svih CLI alata (instaliran, verzija, posljednji put viđen)                                                                                              |
+| GET    | `/api/cli-tools/status`                 | Detalji statusa za jedan CLI alat (`?tool=` upit)                                                                                                              |
+| POST   | `/api/cli-tools/apply`                  | Napišite generiranu konfiguraciju alata (`dryRun` pregledi; `422` + `containerEphemeralTarget` kada je u kontejneru; `migration` bilježi naslijeđe Codex YAML) |
+| GET    | `/api/cli-tools/backups`                | Navedite sigurnosne kopije konfiguracije CLI alata                                                                                                             |
+| POST   | `/api/cli-tools/backups`                | Napravite sigurnosnu kopiju svih konfiguracija CLI alata                                                                                                       |
+| POST   | `/api/cli-tools/backups`                | Vraćanje: ista krajnja tačka sa `{tool, backupId}` u telu vraća tu rezervnu kopiju                                                                             |
+| GET    | `/api/cli-tools/antigravity-mitm`       | status Antigravity MITM proxyja ( CLI alat "antigravity-mitm")                                                                                                 |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Navedite antigravity-mitm aliase (`?tool=` ih ograničava na jedan alat)                                                                                        |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Konfigurirajte antigravity-mitm pseudonime                                                                                                                     |
 
-**Autentifikacija:** Zahtijeva upravljačku sesiju.
+**Auth:** Zahtijeva sesiju upravljanja.
 
 ---
 
-## Vještine agenata
+## Agent Skills
 
-Upravljanje vještinama AI agenata (slično prilagođenim GPT-ovima kompanije OpenAI, ali za agente).
+Katalog `SKILL.md` datoteka koje podučavaju vanjske agente kako da koriste OmniRoute REST API i CLI. Katalog je samo za čitanje kroz API: ovdje ne možete kreirati, uređivati ili brisati vještinu. Za vještine koje se pokreću unutar OmniRoute, pogledajte [Vještine](#skills). Vodič: [Katalog vještina agenta](../frameworks/AGENT-SKILLS.md).
 
-| Metoda | Putanja                      | Opis                                                                                                |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | Prikaz svih vještina agenata (ugrađene + prilagođene)                                               |
-| GET    | `/api/agent-skills/[id]`     | Dohvatanje određene vještine agenta                                                                 |
-| POST   | `/api/agent-skills`          | Kreiranje prilagođene vještine agenta — tijelo: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | Ažuriranje prilagođene vještine agenta                                                              |
-| DELETE | `/api/agent-skills/[id]`     | Brisanje prilagođene vještine agenta                                                                |
-| GET    | `/api/agent-skills/[id]/raw` | Dohvatanje sirovog upita + metapodataka (bez izvršavanja)                                           |
-| POST   | `/api/agent-skills/generate` | AI-generisanje nove vještine iz opisa na prirodnom jeziku                                           |
+| Metoda | Put                          | Opis                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | Navedite katalog. Filteri: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/agent-skills/[id]`     | Metapodaci jedne vještine                                                                                                                                                                                                                                                                                                                                                              |
+| GET    | `/api/agent-skills/[id]/raw` | Vještina je `SKILL.md` kao `text/markdown`                                                                                                                                                                                                                                                                                                                                             |
+| GET    | `/api/agent-skills/coverage` | Koliko kataloških vještina ima `SKILL.md` datoteku na ovom serveru                                                                                                                                                                                                                                                                                                                     |
+| POST   | `/api/agent-skills/generate` | Regenerirajte `SKILL.md` datoteke. Tijelo: `{dryRun?, prune?, onlyIds?}`. `dryRun` je zadano na `true`; `prune: true` sa `dryRun: false` briše svaki folder u izlaznom direktoriju čije ime nije katalog ID, sa ili bez `SKILL.md`; `onlyIds` to ne ograničava. Ako je izlazni direktorij, sadrži ili se nalazi unutar `<DATA_DIR>/skills`, ništa se ne smanjuje i `errors` kaže zašto |
 
-**Autentifikacija:** Zahtijeva upravljačku sesiju ili API ključ s opsegom upravljanja.
+**Auth:** Sesija upravljanja, API ključ ili CLI pristupni token. Kada je prijava na kontrolnu tablu isključena, četiri GET rute su otvorene. `generate` to uvijek zahtijeva.
 
 ---
 
@@ -2481,40 +2303,42 @@ Upravljajte semantičkim kešom i kešom zaključivanja.
 
 ---
 
-## Sistem memorije
+## Memorijski sistem
 
-Upravljajte trajnom memorijom (FTS5 + vektorska ugrađivanja).
+Upravljajte trajnom memorijom (FTS5 + vektorske ugradnje).
 
-| Metoda | Putanja            | Opis                                                                            |
+| Metoda | Put                | Opis                                                                            |
 | ------ | ------------------ | ------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | Prikaz stavki memorije (filtriranje prema opsegu, tipu, upitu za pretragu)      |
-| POST   | `/api/memory`      | Kreiranje nove stavke memorije — tijelo: `{scope, type, content, metadata?}`    |
-| GET    | `/api/memory/[id]` | Dohvatanje određene stavke memorije                                             |
-| PUT    | `/api/memory/[id]` | Ažuriranje stavke memorije                                                      |
-| DELETE | `/api/memory/[id]` | Brisanje stavke memorije                                                        |
-| GET    | `/api/memory?q=`   | Pretraga memorije (FTS5 + vektorska) — statistika je uključena u istom odgovoru |
+| GET    | `/api/memory`      | Lista unosa u memoriji (filtrirajte po opsegu, vrsti, upitu za pretraživanje)   |
+| POST   | `/api/memory`      | Kreirajte novi memorijski unos — tijelo: `{scope, type, content, metadata?}`    |
+| GET    | `/api/memory/[id]` | Nabavite određeni memorijski unos                                               |
+| PUT    | `/api/memory/[id]` | Ažurirajte memorijski unos                                                      |
+| DELETE | `/api/memory/[id]` | Izbrišite memorijski unos                                                       |
+| GET    | `/api/memory?q=`   | Memorija pretraživanja (FTS5 + vektor) — statistika je uključena u isti odgovor |
 
-**Autentifikacija:** Zahtijeva sesiju za upravljanje ili API ključ sa opsegom upravljanja.
+**Auth:** Zahtijeva sesiju upravljanja ili API ključ s opsegom upravljanja.
 
 ---
 
-## Webhookovi
+<a id="webhooks-1"></a>
 
-Upravljajte pretplatama na webhookove za događaje.
+## Webhook pretplate i isporuke
 
-| Metoda | Putanja                         | Opis                                                                         |
+Upravljajte pretplatama na webhook za događaje.
+
+| Metoda | Put                             | Opis                                                                         |
 | ------ | ------------------------------- | ---------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`                 | Prikaz svih pretplata na webhookove                                          |
-| POST   | `/api/webhooks`                 | Kreiranje pretplate na webhook — tijelo: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | Dohvatanje određene pretplate na webhook                                     |
-| PUT    | `/api/webhooks/[id]`            | Ažuriranje pretplate na webhook                                              |
-| DELETE | `/api/webhooks/[id]`            | Brisanje pretplate na webhook                                                |
-| GET    | `/api/webhooks/[id]/deliveries` | Prikaz historije isporuka za webhook (zapis uspjeha/neuspjeha)               |
-| POST   | `/api/webhooks/[id]/test`       | Slanje testnog događaja webhooku                                             |
+| GET    | `/api/webhooks`                 | Navedite sve pretplate na webhook                                            |
+| POST   | `/api/webhooks`                 | Kreirajte pretplatu na webhook — tijelo: `{url, events[], secret?, active?}` |
+| GET    | `/api/webhooks/[id]`            | Nabavite određenu pretplatu na webhook                                       |
+| PUT    | `/api/webhooks/[id]`            | Ažurirajte pretplatu na webhook                                              |
+| DELETE | `/api/webhooks/[id]`            | Izbrišite pretplatu na webhook                                               |
+| GET    | `/api/webhooks/[id]/deliveries` | Navedite historiju isporuke za webhook (success/failure log)                 |
+| POST   | `/api/webhooks/[id]/test`       | Pošaljite testni događaj na webhook                                          |
 
-**Autentifikacija:** Zahtijeva sesiju za upravljanje.
+**Auth:** Zahtijeva sesiju upravljanja.
 
-Pogledajte [Okvir za webhookove](../frameworks/WEBHOOKS.md) za potpune tipove događaja.
+Pogledajte [Webhooks Framework](../frameworks/WEBHOOKS.md) za potpune tipove događaja.
 
 ---
 

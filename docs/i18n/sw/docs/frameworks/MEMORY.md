@@ -449,47 +449,45 @@ gumzo — uite kutoka kwenye cron, kitendo cha msimamizi, au kiunganishi cha
 `MemoryConfig.autoSummarize` ikiwa unahitaji ubanaji endelevu. Upotevu wa data
 ni wa njia moja: maandishi asili yanaandikwa juu.
 
-## API ya REST
+## REST API
 
-Endpoint zote zinahitaji uthibitishaji wa usimamizi (`requireManagementAuth`).
+Miisho yote inahitaji idhini ya usimamizi (`requireManagementAuth`).
 
-### Endpoint za msingi za kumbukumbu (zilizopo + zilizosasishwa)
+### Viingilio vya kumbukumbu kuu ( + iliyopo imesasishwa)
 
-| Mbinu    | Njia                 | Maelezo                                                                                                                                                                                                |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/memory`        | Orodha iliyogawanywa katika kurasa yenye vichujio: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Jibu linajumuisha `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats` |
-| `POST`   | `/api/memory`        | Unda ingizo (lililothibitishwa na Zod: `content`, `key`, `type` ya hiari, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Huita `createMemory()` ambayo hufanya upsert kwenye `(apiKeyId, key)`     |
-| `GET`    | `/api/memory/[id]`   | Leta ingizo moja kwa UUID                                                                                                                                                                              |
-| `PUT`    | `/api/memory/[id]`   | Sasisha sehemu za ingizo (`type`, `key`, `content`, `metadata`). Mwili: `MemoryUpdatePutSchema`. Pia husawazisha vekta ikiwa chanzo cha embedding kinapatikana.                                        |
-| `DELETE` | `/api/memory/[id]`   | Futa ingizo; pia hufuta kutoka `vec_memories` (D15) na Qdrant kwa kadiri iwezekanavyo. Hurejesha 404 likikosekana.                                                                                     |
-| `GET`    | `/api/memory/health` | Huendesha `verifyExtractionPipeline("health-check")` — mzunguko kamili wa unda→orodhesha→futa. Hurejesha `{working, latencyMs, error?}`                                                                |
+| Mbinu    | Njia                 | Maelezo                                                                                                                                                                                                                                                                                                                  |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | Orodha iliyopakwa kurasa yenye vichujio: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Majibu yanajumuisha `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                           |
+| `POST`   | `/api/memory`        | Unda kiingilio (Zod-iliyothibitishwa: `content`, `key`, hiari `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Inaita `createMemory()` ambayo inakera `(apiKeyId, key)`                                                                                                                                        |
+| `GET`    | `/api/memory/[id]`   | Leta ingizo moja kwa UUID                                                                                                                                                                                                                                                                                                |
+| `PUT`    | `/api/memory/[id]`   | Sasisha sehemu za ingizo (`type`, `key`, `content`, `metadata`, `apiKeyId`). Mwili: `MemoryUpdatePutSchema`. Pia husawazisha vekta ikiwa chanzo cha kupachika kinapatikana. Hurejesha 400 wakati `apiKeyId` si ufunguo uliopo, na 409 wakati `apiKeyId` au `key` mpya inalingana na kumbukumbu nyingine ya ufunguo sawa. |
+| `DELETE` | `/api/memory/[id]`   | Futa kiingilio; pia hufuta kutoka `vec_memories` (D15) na Qdrant juhudi bora zaidi. Hurejesha 404 inapokosekana.                                                                                                                                                                                                         |
+| `GET`    | `/api/memory/health` | Huendesha `verifyExtractionPipeline("health-check")` — kwenda na kurudi kuunda orodha ya →→ kufuta. Inarudi `{working, latencyMs, error?}`                                                                                                                                                                               |
 
-### Endpoint mpya za injini ya kumbukumbu (mpango wa 21)
+### Mwisho wa injini ya kumbukumbu (mpango 21)
 
-| Mbinu  | Njia                              | Maelezo                                                                                                                                                                                        |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Uendeshaji wa majaribio wa `retrieveMemories` — hurejesha matokeo yaliyopangwa kwa alama, kiwango na tokeni. Mwili: `RetrievePreviewSchema`. HAIINGIZI wala kubadilisha kumbukumbu.            |
-| `GET`  | `/api/memory/embedding-providers` | Huorodhesha watoa huduma pamoja na modeli za embedding, ikionyesha ni zipi zina ufunguo wa API uliosanidiwa.                                                                                   |
-| `GET`  | `/api/memory/engine-status`       | Hurejesha hali kamili ya injini: kiwango cha maneno muhimu, utatuzi wa embedding, takwimu za hifadhi ya vekta, afya ya Qdrant na usanidi wa upangaji upya. Muundo: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Anzisha ubanaji wa kumbukumbu kwa mikono. Mwili: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Hurejesha `{candidates, tokensSaved}`.                                      |
-| `POST` | `/api/memory/reindex`             | Anzisha uundaji upya wa faharasa ya vekta kwa kumbukumbu zenye `needs_reindex=1`. Mwili: `MemoryReindexSchema` (`force`). Hurejesha `{started, pending}`.                                      |
+| Mbinu  | Njia                              | Maelezo                                                                                                                                                                      |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Kukausha kwa `retrieveMemories` — hurejesha matokeo yaliyoorodheshwa na alama, daraja, tokeni. Mwili: `RetrievePreviewSchema`. Je NOT inaingiza au kurekebisha kumbukumbu.   |
+| `GET`  | `/api/memory/embedding-providers` | Huorodhesha watoa huduma walio na miundo ya kupachika, ikionyesha walio na ufunguo wa API uliosanidiwa.                                                                      |
+| `GET`  | `/api/memory/engine-status`       | Hurejesha hali kamili ya injini: kiwango cha neno muhimu, msuluhisho wa kupachika, takwimu za duka la vekta, afya Qdrant, usanidi wa upya. Umbo: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Anzisha mshikamano wa kumbukumbu wewe mwenyewe. Mwili: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Hurejesha `{candidates, tokensSaved}`.              |
+| `POST` | `/api/memory/reindex`             | Anzisha reindex ya vekta kwa kumbukumbu na `needs_reindex=1`. Mwili: `MemoryReindexSchema` (`force`). Hurejesha `{started, pending}`.                                        |
 
-### Endpoint za mipangilio
+### Miisho ya mipangilio
 
-| Mbinu  | Njia                                    | Maelezo                                                                                                      |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ya sasa iliyosawazishwa (sehemu 7 mpya + za zamani)                                 |
-| `PUT`  | `/api/settings/memory`                  | Sasisha sehemu yoyote kutoka `MemorySettingsExtendedSchema` (jumla ya sehemu 12)                             |
-| `GET`  | `/api/settings/qdrant`                  | Mipangilio ya sasa ya Qdrant (`QdrantSettingsSchema`)                                                        |
-| `PUT`  | `/api/settings/qdrant`                  | Sasisha mipangilio ya Qdrant. Mwili: `QdrantSettingsUpdateSchema`. `apiKey` = mfuatano tupu huondoa ufunguo. |
-| `GET`  | `/api/settings/qdrant/health`           | Uchunguzi wa upatikanaji dhidi ya instance ya Qdrant iliyosanidiwa. Hurejesha `QdrantHealthResultSchema`.    |
-| `POST` | `/api/settings/qdrant/search`           | Jaribio la utafutaji wa kisemantiki dhidi ya Qdrant. Mwili: `QdrantSearchSchema` (`query`, `topK`).          |
-| `POST` | `/api/settings/qdrant/cleanup`          | Ondoa pointi za Qdrant za kumbukumbu zilizokwisha muda / za zamani.                                          |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Orodhesha modeli za embedding zinazopatikana kwa Qdrant.                                                     |
+| Mbinu  | Njia                                    | Maelezo                                                                                                |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ya sasa ya kawaida (urithi wa + mpya wa sehemu 7)                             |
+| `PUT`  | `/api/settings/memory`                  | Sasisha uwanja wowote kutoka `MemorySettingsExtendedSchema` (jumla ya sehemu 12)                       |
+| `GET`  | `/api/settings/qdrant`                  | Mipangilio ya sasa Qdrant (`QdrantSettingsSchema`)                                                     |
+| `PUT`  | `/api/settings/qdrant`                  | Sasisha mipangilio Qdrant. Mwili: `QdrantSettingsUpdateSchema`. `apiKey` = kamba tupu huondoa ufunguo. |
+| `GET`  | `/api/settings/qdrant/health`           | Uchunguzi wa uhai dhidi ya mfano Qdrant uliosanidiwa. Hurejesha `QdrantHealthResultSchema`.            |
+| `POST` | `/api/settings/qdrant/search`           | Jaribio la utafutaji wa kimantiki dhidi ya Qdrant. Mwili: `QdrantSearchSchema` (`query`, `topK`).      |
+| `POST` | `/api/settings/qdrant/cleanup`          | Ondoa pointi Qdrant kwa kumbukumbu zilizopitwa na wakati.                                              |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Miundo ya kupachika orodha inapatikana kwa Qdrant.                                                     |
 
-Hoja ya orodha ya `/api/memory` inatumia ama ugawaji katika kurasa unaotegemea `page`
-(`parsePaginationParams`) **au** `offset` ghafi — `offset` inapokuwepo,
-hupewa kipaumbele na `page` inayotokana nayo huhesabiwa kwa ajili ya muundo wa jibu.
+Hoja ya orodha ya `/api/memory` inasaidia ama `page` -based pagination (`parsePaginationParams`)** au** `offset` — mbichi wakati `offset` ipo inachukua nafasi ya kwanza na `page` inayotolewa inakokotolewa kwa umbo la majibu.
 
 ## Zana za MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -511,43 +509,37 @@ Tazama [MCP-SERVER.md](./MCP-SERVER.md) kwa maelezo ya usafirishaji na upeo.
 
 ## Dashibodi (Studio ya Kumbukumbu)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` sasa ni **Studio yenye vichupo 3**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` sasa ni a** Studio ya vichupo 3** :
 
-### Kichupo: Kumbukumbu
+### Tabo: Kumbukumbu
 
-- Kadi ya dhana (maelezo ya "Jinsi inavyofanya kazi" yanayoweza kukunjwa).
-- Orodha ya wakati halisi, utafutaji na ugawaji wa kurasa (ucheleweshaji wa ms 300).
-- Kichujio cha aina (`factual` / `episodic` / `procedural` / `semantic` / zote).
-- Dirisha la kuongeza kumbukumbu (ufunguo, maudhui, aina).
-- Uhariri wa moja kwa moja (kitufe cha penseli → `PUT /api/memory/[id]`).
-- Kufuta kila safu (pamoja na kisanduku cha uthibitishaji).
-- Uhamishaji wa ukurasa wa sasa kama JSON; uingizaji wa JSON kupitia kichagua faili.
+- Kadi ya dhana (inayoweza kukunjwa "Jinsi inavyofanya kazi" mfafanuzi).
+- Orodha ya wakati halisi, utafutaji, na utaftaji (imetangazwa 300 ms).
+- Chapa kichujio (`factual` / `episodic` / `procedural` / `semantic` / zote).
+- Njia ya kuongeza kumbukumbu (ufunguo, yaliyomo, aina).
+- Kuhariri kwa mstari (kitufe cha penseli → `PUT /api/memory/[id]`).
+- Kitufe cha "Agiza ufunguo" kwenye kumbukumbu ambazo hakuna ufunguo wa API uliopo unaomiliki (`PUT /api/memory/[id]` na `apiKeyId`).
+- Futa kwa kila safu (na kidirisha cha uthibitishaji).
+- JSON usafirishaji wa ukurasa wa sasa; JSON kuagiza kupitia kichagua faili.
 - Kadi za takwimu: `totalEntries`, `tokensUsed`, `hitRate`.
-- Kitufe cha "Fupisha za zamani" → `POST /api/memory/summarize` (utekelezaji wa majaribio kwanza huonyesha
-  idadi ya rekodi zinazofaa, kisha huomba uthibitisho).
-- Nukta ya kijani/nyekundu ya hali inayoendeshwa na `GET /api/memory/health`.
+- Kitufe cha "zamani thabiti" → `POST /api/memory/summarize` (kikavu kwanza kinaonyesha hesabu ya watahiniwa, kisha inathibitisha).
+- Nukta green/red ya afya inayoendeshwa na `GET /api/memory/health`.
 
-### Kichupo: Eneo la Majaribio
+### Tabo: Uwanja wa michezo
 
-- Sehemu ya kuingiza hoja + kichagua mkakati (Halisi / Kisemantiki / Mseto) + kikomo cha tokeni.
-- "Iga" → `POST /api/memory/retrieve-preview` — huonyesha matokeo yaliyopangwa pamoja na
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Paneli ya utatuzi inayoonyesha chanzo cha upachikaji / hifadhi ya vekta iliyotumika na
-  ikiwa mbinu mbadala ilitumika.
+- Ingizo la hoja + kiteuzi mkakati (Halisi / Semantiki / Mseto) bajeti ya tokeni ya +.
+- "Iga" → `POST /api/memory/retrieve-preview` — inaonyesha matokeo yaliyoorodheshwa na `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Paneli ya azimio inayoonyesha ni chanzo kipi cha kupachika / duka la vekta lilitumika na kama njia mbadala ilitokea.
 
-### Kichupo: Injini
+### Tabo: Injini
 
-- Paneli ya hali ya injini (kiashiria cha neno muhimu la FTS5, kiashiria cha upachikaji, kiashiria cha hifadhi ya vekta,
-  kiashiria cha afya ya Qdrant, kiashiria cha upangaji upya).
-- Kitufe cha "Weka Faharasa Upya Sasa" → `POST /api/memory/reindex`.
-- Kichagua chanzo cha upachikaji (kiotomatiki / cha mbali / tuli / transformers + vigeuzi).
-- Kadi ya usanidi wa Qdrant (kigeuzi cha kuwezesha, seva mlango/mkusanyiko/ufunguo, jaribio la muunganisho,
-  jaribio la utafutaji wa kisemantiki, usafishaji).
-- Kadi ya usanidi wa upangaji upya (kigeuzi cha kuwezesha, kichagua mtoa huduma/muundo).
+- Paneli ya hali ya injini (neno kuu la FTS5 chip, chipu ya kupachika, chip ya duka la vekta, chip ya afya Qdrant, chip ya rerank).
+- Kitufe cha "Reindex Sasa" → `POST /api/memory/reindex`.
+- Kiteuzi cha chanzo cha kupachika (vigeuzi otomatiki/kimbali/tuli / vibadilishaji + ).
+- Qdrant kadi ya usanidi (wezesha kugeuza, host/port/collection/key, muunganisho wa majaribio, mtihani wa utafutaji wa kimantiki, usafishaji).
+- Weka upya kadi ya usanidi (wezesha kugeuza, kichagua provider/model ).
 
-Mipangilio ya Kumbukumbu na Qdrant pia inapatikana chini ya
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) kwa
-kiolesura cha mipangilio ya zamani/ya jumla.
+Mipangilio ya kumbukumbu na Qdrant pia huishi chini ya `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) kwa uso wa mipangilio legacy/global.
 
 ## Uakibishaji
 

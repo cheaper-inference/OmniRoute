@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` ati `--api-key` jẹ awọn aṣayan ti `omniroute`. Maṣe sọ wọn lẹẹkansi ni aṣẹ rẹ: ka wọn lati `cmd.optsWithGlobals()`, gẹgẹ bi loke.
+
 ## API ọ̀rọ̀-àyíká plugin
 
 Ohun `ctx` tí a fi ránṣẹ́ sí `register(program, ctx)`:

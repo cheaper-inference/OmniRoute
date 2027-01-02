@@ -40,7 +40,7 @@ Yakalama `open-sse/handlers/chatCore.ts` gerçekleşir (iki `cacheReasoningFromA
 
 Araç çağrısı girişleri, istek kapsamının, sağlayıcının ve modelin ve araç çağrı kimliğinin bir özeti olan `buildToolCallCacheKey()` altında saklanır; böylece başka bir API anahtarı, oturum veya hedef tarafından kullanılan aynı kimlik, girişi seçmez veya üzerine yazmaz. Kapsam `buildReasoningCacheScope()` gelir: API anahtar kimliği ve istekte bir tane varsa oturum anahtarı. Dolayısıyla `tool_call_id` sütunu ve kontrol paneli bu girişlere ilişkin bu özeti gösterir. Yaşam döngüsü takma adları veya efor değişkenli normalleştirme yukarı akış modelini değiştirmeden önce yakalama ve yeniden oynatmanın her ikisi de istenen provider/model kimliğini kullanır, böylece her iki taraf da aynı girişi anahtarlar ve doğrular.
 
-Düz (araç çağrısı olmayan) asistan dönüşleri farklı şekilde anahtarlanır: `buildAssistantMessageCacheKey()` oturum kapsamını, sağlayıcıyı ve modeli, artı o dönüşe kadar normalleştirilmiş OpenAI formatındaki transkripti özetler, çünkü DeepSeek `tools` mevcut olduğunda _her_ önceki turun gerekçesini gerektirir. Responses-API hedefleri için (örneğin, `/responses` yönlendirilen `opencode-go/deepseek-v4-flash`), yukarı akış gövdesi `messages` değil `input` taşır, bu nedenle `translateRequest()` (`open-sse/translator/index.ts`), bir geri çağırma seçeneği aracılığıyla sindirdiği pivot transkripti bildirir ve yakalama siteleri aynı transkripti sindirir. Yanıtlar yeniden oynatma geçişi, her kaynak formatı için OpenAI pivotunda çalışır, dolayısıyla Anthropic Mesaj istemcileri (Claude → OpenAI → Yanıtlar) da yeniden oynatılır.
+Düz (araç çağrısı olmayan) asistan dönüşleri farklı şekilde anahtarlanır: `buildAssistantMessageCacheKey()` oturum kapsamını, sağlayıcıyı ve modeli, artı o dönüşe kadar normalleştirilmiş OpenAI formatındaki transkripti özetler, çünkü DeepSeek `tools` mevcut olduğunda _her_ önceki turun gerekçesini gerektirir. Responses-API hedefleri için (örneğin, `/responses` yönlendirilen `opencode-go/deepseek-v4-flash`), yukarı akış gövdesi `messages` değil `input` taşır, bu nedenle `translateRequest()` (`open-sse/translator/index.ts`), bir geri çağırma seçeneği aracılığıyla sindirdiği pivot transkripti bildirir ve yakalama siteleri aynı transkripti sindirir. Yanıtlar yeniden oynatma geçişi, her kaynak formatı için OpenAI pivotunda çalışır, böylece Anthropic Messages istemcileri (Claude → OpenAI → Yanıtlar) da yeniden oynatılır.
 
 ## Depolama — Hibrit Bellek + SQLite
 
@@ -104,11 +104,12 @@ Dizinler: `expires_at`, `provider`, `model`, `created_at`. `expires_at` Unix dö
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` çeşitleri hariç kalır)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
-Yeni bir katı provider/model eklemek, bu listelerden birine ekleme yapmak ve tekrar enjeksiyonunu ileri süren bir birim testi yazmak anlamına gelir. PR açıklaması, değişikliği motive eden 400 yukarı akış dizesini tam olarak belirtmelidir.
+Yeni bir katı provider/model eklemek, bu listelerden birine ekleme yapmak ve tekrar enjeksiyonunu ileri süren bir birim testi yazmak anlamına gelir. PR açıklaması, değişikliği motive eden yukarı akış 400 dizesini tam olarak belirtmelidir.
 
 ## REST API
 
@@ -157,11 +158,12 @@ Yeni bir katı provider/model eklemek, bu listelerden birine ekleme yapmak ve te
 ## Operasyonel Notlar
 
 - **Temizlemek:** `cleanupReasoningCache()` süresi dolmuş bellek girişlerini temizler ve `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` çalıştırır. Sağlık kontrolü çalışanları bunu periyodik olarak ararlar.
-- **Kilitlenme kurtarma:** Yeniden başlatmanın ardından bellek boştur ancak DB hala süresi dolmamış girişleri tutmaktadır. Belirli bir `tool_call_id` için ilk arama bir DB isabetidir; sonraki aramalar hafıza isabetleridir.
+- **Kilitlenme kurtarma:** Yeniden başlatmanın ardından bellek boştur ancak DB hala süresi dolmamış girişleri tutmaktadır. Belirli bir `tool_call_id` yönelik ilk arama, bir DB isabetidir; sonraki aramalar hafıza isabetleridir.
 - **Yükseltme notu:** provider/model ad alanı değişikliğinden önce devam eden girişler önceki özeti kullanır ve artık eşleşmez; 2 saatlik TTL süreleri dolana kadar SQLite kalırlar ve daha sonra temizlenirler.
 - **Gerekçe yok, önbellek yok:** `cacheReasoningFromAssistantMessage` asistan mesajında `reasoning_content` / `reasoning` alanı olmadığında `0` döndürür, dolayısıyla düşünmeyen yanıtların hiçbir maliyeti yoktur.
-- **Yazma da kapılıdır:** `chatCore.ts` her iki çağrı sitesi de (akışsız ve akışlı) `cacheReasoningFromAssistantMessage()` yalnızca `requiresReasoningReplay(provider, model)` `true` olduğunda çağırır — okuma tarafı kontrolleriyle aynı yüklemdir. Hiçbir zaman bir tekrar sağlayıcıya dokunmayan kurulumlar, her akıl yürütme yanıtı için yazma, dizin güncellemesi ve try/catch için ödeme yapmayı durdurur.
-- **Katı olmayan sağlayıcılar:** `requiresReasoningReplay` `false` ve hedef format OpenAI olduğunda çevirmen** şeritler** giden mesajlardan herhangi bir `reasoning_content` alanı — OpenAI Chat Completions bunu kabul etmez.
+- **Yazma da kapılıdır:** `chatCore.ts` her iki çağrı sitesi (akışsız ve akışlı) yalnızca `requiresReasoningReplay(provider, model)` `true` olduğunda `cacheReasoningFromAssistantMessage()` çağırır — okuma tarafı kontrolleriyle aynı yüklemdir. Hiçbir zaman bir tekrar sağlayıcıya dokunmayan kurulumlar, her muhakeme gerektiren yanıtta yazma, dizin güncellemesi ve try/catch için ödeme yapmayı durdurur.
+- **Katı olmayan sağlayıcılar:** `requiresReasoningReplay` `false` ve hedef format OpenAI olduğunda çevirmen** şeritler** giden iletilerdeki herhangi bir `reasoning_content` alanı — OpenAI Chat Completions bunu kabul etmez.
+- **Qwen4 fırsatçı koruma:** Qwen4'ün `preserve_thinking` varsayılanı açıktır ve NVIDIA/Inferway takip aracı dönüşlerinde `reasoning_content` yankılandığını kabul eder. Bu modeller, OpenAI biçimli araç geçmişinde gerçek client/translated veya yakalanmış muhakemeyi korur ve Claude hedef araç geçmişinde önbelleğe alınmış düşünmeyi yeniden yürütürken, `-nothink` değişkenleri hariç kalır ve katı olmayan ana bilgisayarlar, her iki hedef format için de önbellek kaçırmada hiçbir sentetik yer tutucu almaz.
 
 ## Muse Opaque-Akıl Yürütme Sahipliği
 

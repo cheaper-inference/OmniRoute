@@ -10,23 +10,49 @@
 
 ## Céim 1: Suiteáil OmniRoute
 
-Roghnaigh an modh is fearr leat:
+Roghnaigh an rogha a oireann do gléas. Le haghaidh fón, féach [Ar fón](#on-a-phone).
 
 ### Rogha A: npm (Molta)
 
+Seiceáil do leagan Node.js ar dtús:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+riachtanais OmniRoute Node.js 22.22.2 nó níos déanaí sa líne 22.x, nó 24.x, 25.x nó 26.x. Má tá an t-ordú ar iarraidh nó má thaispeánann sé leagan eile, [suiteáil Node.js](https://nodejs.org/en/download) agus oscail críochfort nua. Ansin rith:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Íoslódálann an chéad shuiteáil go leor pacáistí agus féadfaidh sé roinnt nóiméad a ghlacadh. Déantar é nuair a phrionnaíonn npm `added <N> packages`.
+
+Déanann an pacáiste scipeála na bratacha scripteanna a shuiteáil agus na comhaid dúchais réamhthógtha a choinneáil. féadfaidh npm rabhaidh `ERESOLVE` agus `deprecated` a phriontáil, atá [neamhdhíobhálach](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Má stopann an tsuiteáil nó mura ritheann an t-ordú:
+
+- **Windows, "tá rith scripteanna díchumasaithe ar an gcóras seo" :** Tá PowerShell ag cur bac ar npm. [Úsáid Leid Ordú](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) ina ionad sin.
+- **Windows, "ní aithnítear omniroute" :** lean [na céimeanna seo](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS nó Linux, `EACCES`:** ní féidir le d'úsáideoir scríobh chuig fillteán domhanda npm. Míníonn npm [conas é a dheisiú](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Rogha B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Coinníonn an rogha `-v` do shonraí i méid Docker. Gan é, caillfidh tú na sonraí nuair a athchruthaíonn tú an coimeádán. Le `127.0.0.1`, ní féidir ach an ríomhaire seo a oscailt go díreach. Chun gléas eile a úsáid, féach [Ar ghuthán](#on-a-phone).
 
 Is é `:latest` an líon is airde** foilsithe** SemVer cobhsaí . Déanann sé** nach bhfuil** rian git `main`. Pin `cheaperinference/omniroute:X.Y.Z` le haghaidh GitOps. Féach [Clibeanna Íomhá / Cainéil Eisiúna](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Rogha C: Ón bhFoinse
+### Rogha C: Aip Deisce
+
+Íoslódáil an suiteálaí ón [eisiúint is déanaí](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` le haghaidh Windows, `.dmg` le haghaidh macOS, nó `.AppImage` nó `.deb` le haghaidh Linux. Ritheann an aip a fhreastalaí féin, mar sin ní gá Node.js.
+
+Níl cód sínithe ag an suiteálaí Windows, mar sin d'fhéadfadh Windows nó do frithvíreas rabhadh a thabhairt faoi. Féach [Frithvíreas Dearfach Bréagach](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Rogha D: Ón bhFoinse
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Ar fón
+
+Níl aon app fón ar leith OmniRoute. Braitheann an méid is féidir leat a dhéanamh ar an bhfón:
+
+- **Android:** reáchtáil an freastalaí ar an bhfón féin le Termux. Lean an [treoir Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone nó iPad:** rith an freastalaí ar mheaisín eile, mar ríomhaire nó VPS. Oscail a sheoladh HTTPS i Safari agus roghnaigh** Comhroinn** →** Cuir leis an Scáileán Baile** . Tá na céimeanna le haghaidh iOS agus le haghaidh Android sa [treoir PWA](../guides/PWA_GUIDE.md).
+
+Má tá an freastalaí ar do ríomhaire, tugann [tollán](../ops/TUNNELS_GUIDE.md) seoladh HTTPS dó gur féidir leis an bhfón a oscailt. Sula n-osclaíonn tú ceann, socraigh pasfhocal deais agus [teastaíonn eochracha API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Athraíonn seoladh Tollán Tapa Cloudflare ar gach atosú, mar sin stopann aicearra scáileáin baile chuige.
+
 ---
 
 ## Céim 2: Tosaigh OmniRoute
+
+Má shuiteáil tú le npm, rith:
 
 ```bash
 omniroute
 ```
 
-Tosaíonn OmniRoute ag `http://localhost:20128`. Osclaítear an deais go huathoibríoch.
+Tosaíonn OmniRoute ag `http://localhost:20128`. Osclaítear an painéal go huathoibríoch.
+
+Tosaíonn an app deisce an freastalaí nuair a osclaíonn tú é. Le Docker nó ón bhfoinse, tá an freastalaí ag rith cheana féin, mar sin oscail `http://localhost:20128` i do bhrabhsálaí.
+
+Le Docker, iarrann an draoi socraithe uair amháin** Comhartha bootstrap** tar éis duit pasfhocal a roghnú. Taispeáin loga an choimeádáin agus cóipeáil an comhartha ó dheireadh na líne `[BOOTSTRAP]` deiridh. Athraíonn an comhartha nuair a atosóidh an coimeádán, mar sin ní oibríonn línte níos sine a thuilleadh:
+
+```bash
+docker logs omniroute
+```
+
+Ar macOS agus Linux, ní léiríonn `docker logs omniroute | grep BOOTSTRAP` ach na línte sin.
 
 ---
 
@@ -138,25 +185,29 @@ Is féidir leat sonraí an iarratais a fheiceáil trí [Monitoring/Logs](http://
 
 ## Ceisteanna Coitianta
 
-### "An bhfuil eochair API de dhíth orm?"
+### msgstr "An bhfuil eochair API de dhíth orm?"
 
-Fíordheimhníonn eochair API OmniRoute d'uirlisí. Braitheann na dintiúir réamhtheachtacha ar an soláthraí: teastaíonn eochair API nó logáil isteach i gcuntas ó chuid acu. Ní ráthaítear rochtain saor in aisce.
+Fíordheimhníonn an eochair OmniRoute API do chuid uirlisí. Braitheann dintiúir in aghaidh an tsrutha ar an soláthraí: tá eochair API nó logáil isteach cuntais ag teastáil ó chuid díobh. Níl rochtain saor in aisce ráthaithe.
 
-### "Cad is `auto` ann?"
+### "Cad é `auto`?"
 
-Treoraíonn `auto` do OmniRoute an soláthraí is fearr a roghnú go huathoibríoch do gach iarratas. Cuireann sé luas, costas, cáilíocht agus infhaighteacht san áireamh. Féach ar an [Treoir Auto-Combo](./AUTO-COMBO-GUIDE.md) le haghaidh sonraí.
+Insíonn `auto` OmniRoute an soláthraí is fearr a roghnú go huathoibríoch do gach iarratas. Measann sé luas, costas, cáilíocht agus infhaighteacht. Féach ar an [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) le haghaidh sonraí.
 
 ### "Cé mhéad a chosnaíonn sé?"
 
-Tá OmniRoute féin **saor in aisce agus foinse oscailte**. Ní íocann tú ach as na soláthraithe a úsáideann tú. Tá sraitheanna saor in aisce ag go leor soláthraithe — féach ar an [Treoir maidir le Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md).
+OmniRoute é féin** saor in aisce agus foinse oscailte** . Ní íocann tú ach as na soláthraithe a úsáideann tú. Tá sraitheanna saor in aisce ag go leor soláthraithe — féach an [Treoir maidir le Sraitheanna Saor in Aisce](./FREE-TIERS-GUIDE.md).
 
-### "An féidir liom é a úsáid le Claude Code / Cursor / Copilot?"
+### msgstr "An féidir liom é a úsáid le Claude Code / Cursor / Copilot?"
 
-**Is féidir!** Oibríonn OmniRoute le haon uirlis a thacaíonn le formáid OpenAI. Níl le déanamh ach an bun-URL a shocrú mar `http://localhost:20128/v1`. Féach ar an [Treoir Uirlisí CLI](../reference/CLI-TOOLS.md) le haghaidh treoracha sonracha cumraíochta.
+**Sea!** Oibríonn OmniRoute le haon uirlis a thacaíonn le formáid OpenAI. Níl le déanamh ach an bonn URL a shocrú go `http://localhost:20128/v1`. Féach ar an [Treoir Uirlisí CLI](../reference/CLI-TOOLS.md) le haghaidh treoracha socraithe sonracha.
 
-### "Cad a tharlaíonn má chliseann ar sholáthraí?"
+### "Rinne mé dearmad ar an pasfhocal deais. Cad anois?"
 
-Scipeálann OmniRoute soláthraithe ar theip orthu go huathoibríoch agus baineann sé triail as an gcéad cheann eile. Ní gá duit aon rud a dhéanamh. Féach ar an [Treoir Auto-Combo](./AUTO-COMBO-GUIDE.md) le haghaidh sonraí.
+Socraigh ceann nua ón teirminéal. Tá na céimeanna le haghaidh npm, Docker agus an aip deisce in [Dearmad ar Phasfhocal an Deais](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Cad a tharlaíonn má théann soláthraí síos?"
+
+scipeann OmniRoute soláthraithe ar theip orthu go huathoibríoch agus déanann sé iarracht an chéad cheann eile. Ní gá duit aon rud a dhéanamh. Féach ar an [Auto-Combo Guide](./AUTO-COMBO-GUIDE.md) le haghaidh sonraí.
 
 ---
 

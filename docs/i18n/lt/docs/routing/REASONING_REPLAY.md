@@ -40,7 +40,7 @@ Užfiksuojama `open-sse/handlers/chatCore.ts` (dviejose vietose, dviejose `cache
 
 Įrankio iškvietimo įrašai saugomi `buildToolCallCacheKey()`, užklausos apimties santrauka, teikėjas ir modelis bei įrankio iškvietimo ID, todėl tas pats ID, naudojamas kito API rakto, seanso ar tikslo, įrašo nepasirenka ir neperrašo. Taikymo sritis gaunama iš `buildReasoningCacheScope()`: API rakto ID ir seanso raktas, kai užklausoje toks yra. Todėl stulpelyje `tool_call_id` ir prietaisų skydelyje rodoma ši tų įrašų santrauka. Užfiksuojant ir atkuriant naudojama prašoma provider/model tapatybė, kol gyvavimo ciklo slapyvardžiai arba pastangos varianto normalizavimas pakeičia ankstesnį modelį, todėl abi pusės įves ir patvirtina tą patį įrašą.
 
-Paprasti (ne įrankio iškvietimo) asistento posūkiai įvedami skirtingai: `buildAssistantMessageCacheKey()` apibrėžia seanso apimtį, teikėją ir modelį, taip pat normalizuotą OpenAI formato nuorašą iki to posūkio, nes DeepSeek reikalauja _kiekvieno_ ankstesnio posūkio argumentavimo, kai yra `tools`. Atsakymų API tikslais (pvz., `opencode-go/deepseek-v4-flash`, nukreiptas į `/responses`) prieš srovę esančiame korpuse yra `input`, o ne `messages`, todėl `translateRequest()` (`open-sse/translator/index.ts`) praneša apie sukimosi nuorašą, suskaidytą per iškvietimo parinktį, o fiksavimo svetainės suvirškina tą patį nuorašą. Atsakymų pakartojimo leidimas veikia OpenAI suvestinėje kiekviename šaltinio formate, todėl Anthropic Messages klientai (Claude → OpenAI → atsakymai) taip pat atkuriami iš naujo.
+Paprasti (ne įrankio iškvietimo) asistento posūkiai įvedami skirtingai: `buildAssistantMessageCacheKey()` apibrėžia seanso apimtį, teikėją ir modelį, taip pat normalizuotą OpenAI formato nuorašą iki to posūkio, nes DeepSeek reikalauja _kiekvieno_ ankstesnio posūkio argumentavimo, kai yra `tools`. Atsakymų API tikslais (pvz., `opencode-go/deepseek-v4-flash`, nukreiptas į `/responses`) prieš srovę esančiame korpuse yra `input`, o ne `messages`, todėl `translateRequest()` (`open-sse/translator/index.ts`) praneša apie sukimosi nuorašą, suskaidytą per iškvietimo parinktį, o fiksavimo svetainės suvirškina tą patį nuorašą. Atsakymų pakartojimo eiga vykdoma naudojant OpenAI suvestinę kiekvienam šaltinio formatui, todėl Anthropic Messages klientai (Claude → OpenAI → atsakymai) taip pat atkuriami iš naujo.
 
 ## Saugykla — hibridinė atmintis + SQLite
 
@@ -104,7 +104,8 @@ Atkūrimas įjungtas, kai `requiresReasoningReplay(provider, model)` grąžina `
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` variantai neįtraukiami)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -161,7 +162,8 @@ Talpykloje rodomi du galutiniai taškai pagal `src/app/api/cache/reasoning/route
 - **Naujovinimo pastaba:** įrašai išliko prieš provider/model vardų erdvės pakeitimą naudoja ankstesnį santrauką ir nebeatitinka; jie lieka SQLite kol baigiasi 2 h TTL, ir tada išvalomi.
 - **Jokių samprotavimų, jokios talpyklos:** `cacheReasoningFromAssistantMessage` grąžina `0` kai asistento pranešime nėra `reasoning_content` / `reasoning` lauko, todėl nemąstantys atsakymai nieko nekainuoja.
 - **Rašyti taip pat uždaryta:** abi skambučių svetainės `chatCore.ts` (ne srautinio perdavimo ir srautinio perdavimo) skambina `cacheReasoningFromAssistantMessage()` tik tada, kai `requiresReasoningReplay(provider, model)` yra `true` — tas pats predikatas, skaitymo pusės patikrinimai. Įdiegimai, kurie niekada nepaliečia atkūrimo teikėjo, nustoja mokėti už įrašymą, rodyklės atnaujinimą ir try/catch kiekviename argumentuotame atsake.
-- **Negriežti teikėjai:** Kai `requiresReasoningReplay` yra `false`, o tikslinis formatas yra OpenAI, vertėjas** juostelės** bet koks `reasoning_content` laukas iš siunčiamų pranešimų — OpenAI Pokalbių užbaigimai jo nepriima.
+- **Negriežti teikėjai:** Kai `requiresReasoningReplay` yra `false`, o tikslinis formatas yra OpenAI, vertėjas** juostelės** bet koks `reasoning_content` laukas iš siunčiamų pranešimų — OpenAI Chat Completions jo nepriima.
+- **Qwen4 oportunistinis išsaugojimas:** Numatytasis Qwen4 `preserve_thinking` yra įjungtas, o NVIDIA/Inferway accept `reasoning_content` aidėjo vėlesnio įrankio posūkiuose. Šie modeliai išlaiko tikrąjį client/translated arba užfiksuotą samprotavimą OpenAI formato įrankio istorijoje ir atkuria talpykloje saugomą mąstymą apie Claude-target įrankio istoriją, o `-nothink` variantai lieka neįtraukti, o ne griežti prieglobos negauna sintetinės vietos rezervavimo talpyklos praleidimo bet kuriame tiksliniame formate.
 
 ## Muse Nepermatoma-protaujanti nuosavybė
 

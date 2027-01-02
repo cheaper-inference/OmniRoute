@@ -119,14 +119,11 @@ porras järjestetään mutta sitä ei koskaan rajoiteta. Versiosta v3.8.51 alkae
 mutta sitä EI vielä valvota — käsittele sitä varattuna määrityksenä, älä aktiivisena kulutusrajana. Portaiden järjestys, kiintiöön perustuva ehtyminen ja palautumisen jälkeinen uudelleenaktivointi
 toimivat ilman sitä.
 
-## Koostaminen
+## Koostumus
 
-`subscription` ja `thrifty` ovat `AutoTier`-arvoja, joten niitä voi yhdistää kaikkiin luokkiin:
-`auto/coding:thrifty`, `auto/reasoning:subscription` ja niin edelleen. Kaksi perustunnusta
-(`auto/subscription`, `auto/thrifty`) ovat esillä `/v1/models`-rajapinnassa ja hallintapaneelissa.
+`subscription` ja `thrifty` ovat `AutoTier`-arvoja, joten ne kirjoitetaan jokaiseen kategoriaan ja jokaiseen [malliperheeseen](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` ja niin edelleen. Kaksi litteää tunnusta (`auto/subscription`, `auto/thrifty`) mainostetaan `/v1/models` ja kojelaudassa.
 
-Kumpikaan tunnus ei kuulu maksulliseen tasoon, joten `isPaidTierAutoId()` palauttaa molemmille arvon `false`, ja
-`auto/subscription` säilyy `hidePaidModels`-asetuksesta huolimatta.
+Kumpikaan tunnus ei ole maksettu taso, joten `isPaidTierAutoId()` palauttaa `false` molemmille ja `auto/subscription` selviää `hidePaidModels`.
 
 ## Koodin sijainti
 

@@ -132,39 +132,40 @@ membina mesej yang mendedahkan topologi sejak awal lagi.
 
 `tests/unit/error-message-sanitization.test.ts` menguatkuasakan:
 
-- Setiap laluan di bawah `/api/model-combo-mappings/*` mengembalikan badan yang disanitasi untuk 4xx/5xx.
-- `sanitizeErrorMessage` membuang surihan tindanan berbilang baris.
+- Setiap laluan di bawah `/api/model-combo-mappings/*` mengembalikan badan yang telah dibersihkan pada 4xx/5xx.
+- `sanitizeErrorMessage` menjalurkan kesan tindanan berbilang baris.
 - `sanitizeErrorMessage` menggantikan laluan mutlak POSIX dan Windows dengan `<path>`.
-- `sanitizeErrorMessage` mengendalikan input tika `null`/`undefined`/`Error` dengan selamat.
-- `buildErrorBody` tidak sekali-kali mendedahkan surihan tindanan dalam medan `message`-nya.
+- `sanitizeErrorMessage` mengendalikan input contoh `null`/`undefined`/`Error` dengan selamat.
+- `buildErrorBody` tidak pernah mendedahkan kesan tindanan dalam medan `message`.
 
-Apabila menambahkan laluan atau pelaksana baharu, salin corak penegasan daripada fail ini. Gerbang liputan (`npm run test:coverage`) menguatkuasakan ≥60% pernyataan/baris/fungsi/cabang — laluan ralat mesti diliputi.
+Apabila menambah laluan atau pelaksana baharu, salin corak penegasan daripada fail ini. Gerbang liputan (`npm run test:coverage`) menguatkuasakan ≥ 60% laluan ralat statements/lines/functions/branches — mesti dilindungi.
 
 ### Gerbang statik: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` mengimbas `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` dan setiap `src/app/api/**/route.ts` untuk mencari ralat mentah yang ditangkap (`err.message` / `err.stack`) atau `body.error.message` huluan mentah yang sampai ke badan yang dihadapkan kepada klien.
+`scripts/check/check-error-helper.mjs` mengimbas `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` dan setiap `src/app/api/**/route.ts` untuk ralat yang ditangkap mentah (`err.message` / `err.stack`) atau `body.error.message` hulu mentah yang mencapai badan yang menghadap pelanggan.
 
-**Kepercayaan berskop panggilan, bukan berskop fail** (G-03, #15159). Dahulu, gerbang ini melangkau keseluruhan fail sebaik sahaja ia melihat sebarang import daripada laluan `utils/error` — pengecualian berskop fail yang digunakan pada bahaya berskop panggilan. Satu `import { sanitizeErrorMessage }` yang betul mengecualikan setiap sink lain dalam fail itu secara kekal, dan itulah caranya kebocoran langsung dilepaskan walaupun semakan lulus. Kini, sesuatu baris hanya dipercayai apabila ia benar-benar melalui pembina atau pensanitasi yang diluluskan:
+**Amanah adalah skop panggilan, tidak pernah skop fail** (G-03, #15159). Gerbang digunakan untuk melangkau keseluruhan fail apabila ia melihat sebarang import daripada laluan `utils/error` — pengecualian berskop fail digunakan pada bahaya berskop panggilan. Satu `import { sanitizeErrorMessage }` yang betul secara kekal memaafkan setiap sinki lain dalam fail, iaitu cara kebocoran langsung dihantar hijau. Kini talian dipercayai hanya apabila ia benar-benar melalui pembina atau pembersih yang dibenarkan:
 
-| Bentuk baris                                                                                                               | Dipercayai?             |
+| Bentuk garisan                                                                                                             | Dipercayai?             |
 | -------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | memanggil `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                    | ya                      |
-| memanggil pembina kanonik **yang diimport oleh fail ini** daripada `open-sse/utils/error` atau `src/lib/api/errorResponse` | ya                      |
-| pembina yang diluluskan dipanggil secara **berbilang baris**, maka medan `message:` berada pada baris berikutnya           | ya                      |
-| memanggil `function errorResponse(...)` setempat dalam fail yang badannya sendiri melakukan sanitasi                       | ya                      |
-| memajukan `err.message` / `err.stack` di mana-mana tempat lain                                                             | **tidak — pelanggaran** |
+| memanggil pembina kanonik** yang diimport oleh fail ini** daripada `open-sse/utils/error` atau `src/lib/api/errorResponse` | ya                      |
+| pembina yang dibenarkan dipanggil** berbilang talian** , jadi medan `message:` terletak pada baris kemudian                | ya                      |
+| memanggil `function errorResponse(...)` tempatan fail yang badannya sendiri membersihkan                                   | ya                      |
+| memajukan `err.message` / `err.stack` ke tempat lain                                                                       | **tiada pelanggaran —** |
 
-Dua implikasi yang perlu diketahui:
+Dua akibat yang patut diketahui:
 
-- Mengimport `errorResponse` _bukan_ bermaksud kepercayaan menyeluruh. Fail yang mentakrifkan `errorResponse` sendiri masih akan ditandai pada tapak panggilan kerana gerbang menyelesaikan kepercayaan mengikut simbol, bukan mengikut fail. Perkara yang sama terpakai pada `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` yang diikuti oleh `error: body.error.message` ialah idiom **yang telah disanitasi** dan digunakan merentas pelaksana `*-fetch.ts`, serta tidak ditandai.
+- Mengimport `errorResponse` adalah _bukan_ kepercayaan menyeluruh. Fail yang mentakrifkan `errorResponse` sendiri masih dibenderakan di tapak panggilan, kerana gerbang menyelesaikan kepercayaan setiap simbol, bukan setiap fail. Perkara yang sama berlaku untuk `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` diikuti dengan `error: body.error.message` ialah** dibersihkan** simpulan bahasa yang digunakan merentasi pelaksana `*-fetch.ts` dan tidak dibenderakan.
 
-Kedua-dua modul pembina yang diluluskan diambil kira: `open-sse/utils/error.ts` dan `src/lib/api/errorResponse.ts`. Modul kedua digunakan oleh kira-kira 54 pengendali laluan di luar `open-sse`, dan ia mensanitasi kedua-dua eksportnya.
+Kedua-dua modul pembina yang dibenarkan dikira: `open-sse/utils/error.ts` dan `src/lib/api/errorResponse.ts`. Yang kedua ialah perkara yang digunakan oleh pengendali laluan ~ 54 di luar `open-sse`, dan ia membersihkan kedua-dua eksportnya.
 
-Dua bentuk yang **bukan** pelanggaran, walaupun kedua-duanya pernah dilaporkan oleh gerbang sebagai kebocoran:
+Dua bentuk iaitu** bukan** pelanggaran, yang kedua-duanya pernah dilaporkan oleh pintu sebagai kebocoran:
 
-- ralat mentah dalam **baris audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, atau pencatat yang menerima mesej terlebih dahulu (`log.error("BATCHES", "sweep failed", { error: err.message })`). Respons yang dihadapkan kepada klien pada baris berikutnya mungkin sahaja merupakan `buildErrorBody` statik.
-- panggilan pembina yang diluluskan secara **berbilang baris**, dengan medan `message:` tidak menyebut sebarang pembina langsung:
+- ralat mentah di dalam an** baris audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, atau pembalak yang mengambil mesej dahulu (`log.error("BATCHES", "sweep failed", { error: err.message })`). Respons yang dihadapi klien pada baris seterusnya mungkin `buildErrorBody` statik .
+- a** berbilang talian** panggilan pembina yang dibenarkan, di mana medan `message:` tidak menamakan pembina sama sekali:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -172,7 +173,7 @@ Dua bentuk yang **bukan** pelanggaran, walaupun kedua-duanya pernah dilaporkan o
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` membekukan pelanggaran sedia ada supaya gerbang hanya menyekat pelanggaran _baharu_. `assertNoStale` menggugurkan entri secara automatik sebaik sahaja pelanggarannya dibetulkan, supaya pembekuan tersebut tidak menjadi lapuk secara kekal. Pelindung regresi: `tests/unit/check-error-helper.test.ts` dan `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` membekukan pelanggaran yang sedia ada jadi pintu pagar menyekat _baru_ sahaja. `assertNoStale` menggugurkan entri secara automatik setelah pelanggarannya dibetulkan, jadi pembekuan tidak boleh mengembang. Pengawal regresi: `tests/unit/check-error-helper.test.ts` dan `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Kawalan berkaitan
 

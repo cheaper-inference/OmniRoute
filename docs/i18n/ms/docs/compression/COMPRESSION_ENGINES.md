@@ -9,43 +9,33 @@ Pemampatan OmniRoute dibina berasaskan kontrak enjin. Sesuatu mod boleh menjalan
 
 ## Mod
 
-| Mod          | Laluan enjin                                                                          | Input yang dimaksudkan                           |
-| ------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `off`        | none                                                                                  | Pengekalan gesaan yang tepat                     |
-| `lite`       | Caveman lite helpers                                                                  | Pembersihan berisiko rendah yang sentiasa aktif  |
-| `standard`   | Caveman                                                                               | Pemeluwapan gesaan bahasa semula jadi            |
-| `aggressive` | Caveman + history/tool summarizers                                                    | Sesi sembang yang panjang                        |
-| `ultra`      | Caveman + pruning helpers                                                             | Pemulihan had konteks                            |
-| `rtk`        | RTK                                                                                   | Output Terminal, shell, bina, uji, dan git       |
-| `omniglyph`  | OmniGlyph                                                                             | Konteks-sebagai-imej pada wayar pembekal asli    |
-| `stacked`    | Pipeline. The request default is `session-dedup -> lite`. `rtk -> caveman` is opt-in. | Log alat campuran dan prosa, penjimatan maksimum |
+| Mod          | Laluan enjin                                                                                                       | Input yang dimaksudkan                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `off`        | tiada                                                                                                              | Pemeliharaan segera yang tepat                   |
+| `lite`       | Penolong orang gua                                                                                                 | Pembersihan sentiasa hidup berisiko rendah       |
+| `standard`   | manusia gua                                                                                                        | Pemeluwapan segera bahasa semula jadi            |
+| `aggressive` | Orang gua + history/tool summarizers                                                                               | Sesi sembang panjang                             |
+| `ultra`      | Penolong cantas gua +                                                                                              | Pemulihan had konteks                            |
+| `rtk`        | RTK                                                                                                                | Terminal, shell, binaan, ujian, dan keluaran git |
+| `omniglyph`  | OmniGlyph                                                                                                          | Konteks-sebagai-imej pada wayar pembekal asli    |
+| `stacked`    | Saluran paip yang dikonfigurasikan. Profil Simpanan Standard yang diunggulkan menggunakan `session-dedup -> lite`. | Log alat dan prosa campuran, penjimatan maksimum |
 
-### Profil pemampatan OmniGlyph
+### profil mampatan OmniGlyph
 
-Enjin `omniglyph` (pakej `omniglyph`, 1.4.0+) menerima profil semantik bernama, yang ditetapkan
-secara global melalui `omniglyph.profile` dalam `compression settings` atau setiap langkah melalui
-`stacked pipeline's step config`:
+Enjin `omniglyph` (pakej `omniglyph`, 1.4.0 +) menerima profil semantik bernama, ditetapkan secara global melalui `omniglyph.profile` dalam tetapan mampatan atau setiap langkah melalui konfigurasi langkah saluran paip bertindan:
 
-| Profil        | Sempadan                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Lalai. Polisi yang diukur oleh resit yang diterbitkan — images system, tool docs dan dense history |
-| `balanced`    | Mengekalkan live state native, melindungi the last 8 turns, meruntuhkan older closed history       |
-| `coding-safe` | Mengekalkan authority, tool schemas dan live tool output native, melindungi the last 12 turns      |
-| `passthrough` | Menghala tanpa mengubah; the engine is skipped                                                     |
+| Profil        | Sempadan                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Lalai. Dasar resit yang diterbitkan mengukur sistem imej —, dokumen alat dan sejarah padat                            |
+| `balanced`    | Mengekalkan asli negeri secara langsung, melindungi 8 pusingan terakhir, meruntuhkan sejarah tertutup yang lebih lama |
+| `coding-safe` | Mengekalkan kuasa, skema alat dan output alat langsung asli, melindungi 12 pusingan terakhir                          |
+| `passthrough` | Laluan tanpa mengubah; enjin dilangkau                                                                                |
 
-Profil adalah **siling, bukan lantai**: `mergeCompressionProfileOptions` dalam pakej
-enggan membenarkan pemanggil menimpa membuka semula `lossy lane` yang ditutup oleh profil, jadi
-`preserveSystemPrompt: false` setiap langkah tidak boleh mengaktifkan semula `system compression` di bawah `coding-safe`.
+Profilnya ialah a** siling, bukan lantai** : `mergeCompressionProfileOptions` dalam pakej enggan membenarkan pemanggil mengatasi membuka semula lorong lossy profil ditutup, jadi `preserveSystemPrompt: false` setiap langkah tidak boleh mendayakan semula pemampatan sistem di bawah `coding-safe`.
 
-Diukur pada pangkalan kod ini: `coding-safe` dan `balanced` menaikkan `minCompressChars` ke
-maksimumnya dan mengekalkan system, tool schemas dan tool results native, jadi sesi yang belum
-mengumpul sejarah berhenti pada `below_min_chars` dan enjin tidak mengubah apa-apa. Itulah
-sebabnya lalai adalah `aggressive` dan bukannya `safest profile`.
+Diukur pada pangkalan kod ini: `coding-safe` dan `balanced` meningkatkan `minCompressChars` ke tahap maksimum dan mengekalkan sistem, skema alat dan hasil alat asli, jadi sesi yang belum terkumpul sejarah berhenti pada `below_min_chars` dan enjin tidak mengubah apa-apa. Itulah sebabnya lalai adalah `aggressive` dan bukannya profil paling selamat.
 
-Pakej menyelesaikan `model scope` dan `profile` sendiri daripada `environment configuration`nya.
-OmniRoute tidak pernah mewakilkan keputusan: `adapter pins` `model gate` kepada `package's`
-`most restrictive scope`, jadi `host environment settings` hanya boleh mengecilkan `allowlist`,
-tidak pernah meluaskannya melebihi `OmniRoute's measured receipts`.
+Pakej menyelesaikan skop dan profil modelnya sendiri daripada konfigurasi persekitarannya. OmniRoute tidak pernah mewakilkan keputusan: penyesuai menyematkan pintu model ke skop paling ketat pakej, jadi tetapan persekitaran hos hanya boleh menyempitkan senarai yang dibenarkan, jangan sekali-kali melebarkannya melepasi resit terukur OmniRoute.
 
 ## Pendaftaran Enjin
 
@@ -77,7 +67,7 @@ Di luar Caveman, RTK, dan LLMLingua-2, pendaftaran menghantar beberapa enjin los
 | pengurangan sesi   | `session-dedup`  | Penyahduplikasian silang beralamat kandungan (diilhamkan oleh TokenMizer): menghilangkan teks yang telah dilihat pada giliran awal sesi yang sama.                                                               |
 | kitaran hayat baca | `read-lifecycle` | Ikut serta, lalai dimatikan. Runtuhkan hasil alat Baca kepada stub pendek apabila Read/Write kemudiannya menyentuh laluan yang sama. Lossy dan semantik: ia menulis semula mesej yang telah dihantar lebih awal. |
 
-**CCR mendapatkan-protokol arahan (#8033):** kali pertama CCR menggantikan ≥ 1 blok dalam permintaan, enjin menambah satu mesej `system` idempoten tunggal (yang memimpin dengan `[CCR protocol]` sentinel) mengajar pemanggil kontrak alat → penanda: maksud penanda `[CCR retrieve hash=<24hex> chars=N]`, cincang mesti disalin secara verbatim (semua 24 aksara hex — didapati salah salin ha), dan kemungkinan besar `[dedup:ref sha=...]` tidak disalin sebagai "blok" penanda bermaksud "lihat ke belakang dalam sejarah", bukan "panggil alat". Nota itu disuntik** hanya apabila `tools[]` yang diiklankan pemanggil membuktikan ia sebenarnya boleh mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dalam `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — pemanggil biasa yang serasi dengan OpenAI tanpa alat itu tidak pernah menerima arahan untuk memanggil sesuatu yang tidak dapat dicapainya. Idepotency dikuatkuasakan dengan mengimbas sejarah mesej untuk sentinel sebelum menyuntik, jadi permintaan berbilang pusingan (yang memainkan semula mesej terdahulu) tidak menyusun nota sekali setiap giliran.
+**CCR mendapatkan-protokol arahan (#8033):** apabila mampatan meninggalkan penanda dalam permintaan, dalam mesej atau di dalam Claude `tool_result`, saluran paip menambah satu nota sistem idempoten (yang memimpin dengan `[CCR protocol]` sentinel). Badan Claude Messages mendapatnya di hujung medan `system` peringkat atas; badan lain mendapat mesej `system` terkemuka. Oleh itu, penanda pertama dalam perbualan mengubah permulaan gesaan dan kos satu kehilangan cache segera. Nota itu mengajar pemanggil kontrak alat → penanda: maksud penanda `[CCR retrieve hash=<24hex> chars=N]`, cincang mesti disalin secara verbatim (semua 24 aksara hex — cincang yang salah disalin adalah kemungkinan punca "sekatan tidak ditemui" terlepas), dan penanda `[dedup:ref sha=...]` bermaksud "lihat ke belakang dalam sejarah", bukan "panggil alat". Nota itu disuntik** hanya apabila `tools[]` yang diiklankan pemanggil membuktikan ia sebenarnya boleh mencapai `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` dalam `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — pemanggil biasa yang serasi dengan OpenAI tanpa alat itu tidak pernah menerima arahan untuk memanggil sesuatu yang tidak dapat dicapainya. Idepotency dikuatkuasakan dengan mengimbas sejarah mesej untuk sentinel sebelum menyuntik, jadi permintaan berbilang pusingan (yang memainkan semula mesej terdahulu) tidak menyusun nota sekali setiap giliran.
 
 ### Perkaitan
 
@@ -88,7 +78,8 @@ Tetapan langkah `compressToolResults` dimatikan secara lalai. Ikut serta lossy i
 Mod Caveman memfokuskan pada pemeluwapan semantik prosa biasa:
 
 - mengekalkan blok kod berpagar, URLs, JSON, laluan dan data berstruktur; kod berbilang baris tanpa pagar dilindungi hanya apabila majoriti kuat barisnya kelihatan seperti kod (`caveman.ts:241`)
-- mengalih keluar pengisi, lindung nilai, konteks berulang dan frasa penghubung verbose
+- mengalih keluar pengisi, pembingkaian sopan, konteks berulang dan frasa penghubung bertele-tele
+- menyimpan kata-kata keraguan ("mungkin", "Saya rasa itu") dan meninggalkan perkataan itu selepas penafian sahaja, kecuali untuk artikel dan singkatan
 - menyokong pek peraturan fail yang memahami bahasa dalam `open-sse/services/compression/rules/`
 - kekal tersedia melalui mod `standard`, `aggressive` dan `ultra` warisan
 
@@ -134,20 +125,23 @@ Model lalai ialah**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57
 
 ### Kebergantungan pilihan & pemasangan atas permintaan
 
-Timbunan rakan masa jalanan LLMLingua yang boleh dipangkas ialah** pilihan** . Dua pakej diisytiharkan sebagai `optionalDependencies` dalam `package.json` dan disimpan** luaran** oleh binaan pengeluaran (`scripts/build/prepublish.ts` tidak menggabungkannya):
+Timbunan masa jalan LLMLingua ialah** pilihan** . Tiga pakej diisytiharkan sebagai `optionalDependencies` dalam `package.json` dan disimpan** luaran** oleh binaan pengeluaran (`scripts/build/prepublish.ts` tidak menggabungkannya):
 
-| Pakej                | Versi (pin) | Nota                                                            |
-| -------------------- | ----------- | --------------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan sebaya |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                                       |
+| Pakej                       | Versi     | Nota                                                            |
+| --------------------------- | --------- | --------------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Pakej kemasukan; mengisytiharkan yang lain sebagai rakan sebaya |
+| `@huggingface/transformers` | `^4.3.2`  | Memuatkan dan menjalankan model ONNX                            |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                                       |
 
-`@huggingface/transformers` disematkan pada `^4.2.0` (dikongsi dengan laluan embeddings tempatan dan turut dikesan ke dalam himpunan kendiri); `@atjsh/llmlingua-2@2.0.5` menyamainya dengan `"^3.5.2 || ^4.0.0"`, jadi kedua-dua Transformers.js v3 dan v4 disokong. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang mengalih keluar penyumbang tunggal terbesar (TensorFlow.js) daripada tindanan SLM. Hanya dua pakej di atas adalah peer SLM yang boleh dipangkas. `npm install` standard (dev) memasang timbunan pilihan secara automatik melainkan kebergantungan pilihan ditinggalkan.
+`@huggingface/transformers` dikongsi dengan laluan benam tempatan dan turut dikesan ke dalam himpunan kendiri. `@atjsh/llmlingua-2@3.0.0` memadankannya dengan `^4.2.0`, jadi ia tidak lagi menyokong Transformers.js v3. Sejak 2.0.4, `@atjsh/llmlingua-2` tidak lagi memerlukan `@tensorflow/tfjs`, yang mengalih keluar penyumbang tunggal terbesar (TensorFlow.js) daripada tindanan SLM. `npm install` (dev) standard memasang timbunan pilihan secara automatik melainkan kebergantungan pilihan ditinggalkan.
 
-**Mengapa atas permintaan:** pakej terbitan npm, himpunan kendiri dan kapal imej Docker** tanpa** deps ini untuk kekal langsing. Apabila mereka tidak hadir, pintu pergantungan pekerja (probe penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin** gagal-membuka senyap** — memilih LLMLingua menjadi no-op (teks dikembalikan tidak berubah, tiada ralat dilog). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasangkan timbunan pilihan:
+**Dari mana mereka datang:** imej Docker yang diterbitkan termasuk pakej ini. Pakej npm tidak membawanya ke dalam: npm memasangnya di sebelah OmniRoute, melainkan kebergantungan pilihan ditinggalkan. Binaan kendiri menyalinnya daripada `node_modules` akar apabila ia dipasang di sana.
+
+Apabila mereka tidak hadir, pintu pergantungan pekerja (penyiasatan penyelesaian `@atjsh/llmlingua-2` dalam `worker.ts`) gagal dan enjin** gagal-membuka senyap** — memilih LLMLingua menjadi no-op (teks dikembalikan tidak berubah, tiada ralat dilog). Untuk mengaktifkannya dalam persekitaran yang dipangkas, pasangkan timbunan pilihan:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Penyingkiran `@tensorflow/tfjs` (2.0.4 +) menghapuskan penyumbang ~ 800 MB yang dominan sebelum ini — jejak yang tinggal ialah masa jalan nod onnxruntime transformers.js +, ditambah model TinyBERT (~ 57 MB) yang dimuat turun pada penggunaan pertama (bukan melalui npm).
@@ -155,8 +149,8 @@ Penyingkiran `@tensorflow/tfjs` (2.0.4 +) menghapuskan penyumbang ~ 800 MB yang 
 Setiap persekitaran:
 
 - **Dev / `npm install`** — dipasang secara automatik melainkan anda melepasi `--omit=optional` (atau `--no-optional`). Tiada tindakan diperlukan.
-- **npm global (`npm i -g omniroute`) / kendiri** — jalankan arahan pemasangan di atas di dalam direktori pakej yang dipasang, atau pasang semula tanpa meninggalkan deps pilihan.
-- **Docker** — tambah arahan pemasangan dalam lapisan imej terbitan; imej yang diterbitkan dihantar tipis dengan reka bentuk.
+- **npm install global / kendiri** — jalankan arahan pemasangan di atas di dalam direktori pakej yang dipasang, atau pasang semula tanpa meninggalkan deps pilihan.
+- **Docker** — imej yang diterbitkan termasuk pakej, jadi tiada apa-apa untuk dipasang. Model masih dimuat turun daripada Hab HuggingFace pada penggunaan pertama, melainkan `modelPath` menunjuk pada salinan tempatan.
 - **VPS (PM2)** — pasang ke dalam `node_modules` apl , kemudian mulakan semula proses supaya pekerja menyiasat semula pintu masuk.
 - **Next.js berdiri sendiri (`npm run build` → `.build/next/standalone/server.js`)** . Perintah itu menyemak kebergantungan asli, membina Next.js, kemudian menjalankan `scripts/build/colocate-standalone.mjs` selepas binaan berjaya. Skrip colocation menghimpunkan pekerja dengan esbuild dan menyalin kebergantungan pilihannya ke dalam pepohon kendiri kerana surih Next.js meninggalkannya. Colocation adalah idempoten, dan enjin gagal dibuka apabila kebergantungannya tiada.
 
@@ -164,17 +158,17 @@ Setiap persekitaran:
 
 ## Talian Paip Bertindan
 
-Mod bertindan menjalankan langkah talian paip secara berurutan. Lalai ialah:
+Mod bertindan menjalankan langkah yang layak dalam susunan saluran paip. Yang berbiji** Simpanan Standard** profil menggunakan `session-dedup -> lite`. Langkah-langkah yang hilang memerlukan sama ada [pembatalan permintaan atau ikut serta papan pemuka](COMPRESSION_GUIDE.md#per-request-override). Untuk log bising bercampur dengan prosa bertele-tele, timbunan contoh ialah:
 
 ```txt
 rtk -> caveman
 ```
 
-Gunakan ini untuk sesi ejen pengekodan apabila gesaan menggabungkan output perintah dengan prosa manusia atau pembantu. RTK mengurangkan log alat yang bising terlebih dahulu, kemudian Caveman memampatkan bahasa semula jadi yang berbaki.
+Gunakan ini untuk sesi ejen pengekodan di mana gesaan menggabungkan output arahan dengan prosa manusia atau pembantu. RTK mengurangkan log alat yang bising dahulu, kemudian Caveman memampatkan baki bahasa semula jadi.
 
-Langkah talian paip dikonfigurasikan dengan `stackedPipeline` dalam tetapan pemampatan atau melalui gabungan pemampatan.
+Langkah saluran paip dikonfigurasikan dengan `stackedPipeline` dalam tetapan mampatan atau melalui gabungan mampatan.
 
-Apabila kedua-dua enjin mengurangkan muatan layak yang sama, penjimatan berganda:
+Apabila kedua-dua enjin mengurangkan muatan layak yang sama, kompaun penjimatan:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

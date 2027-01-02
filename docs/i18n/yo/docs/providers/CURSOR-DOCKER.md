@@ -113,8 +113,8 @@ Tí o kò bá lè parí ìwọlé browser:
 Àwọn import access-token-nìkan ṣì máa ń ṣiṣẹ́, ṣùgbọ́n wọ́n máa parí láìsí refresh token —
 tún import nígbà tí chat bá ń dá àwọn error authentication padà.
 
-## Àwọn Ohun Tó Jọmọ́
+## Jẹmọ
 
-- Ìtọ́sọ́nà Zed Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Ìtọ́kasí ìwọlé OpenCodex Cursor (ti ita):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker itoni: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- itọkasi iwọle OpenCodex Cursor (ita):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

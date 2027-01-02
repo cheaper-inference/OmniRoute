@@ -12,24 +12,25 @@ Dažnos „OmniRoute“ problemos ir jų sprendimai.
 
 ---
 
-## Greitoji atmintinė
+## Greita nuoroda
 
-**Pirmą kartą naudojate OmniRoute?** Pradėkite čia — tai išsprendžia 90 % problemų:
+**Naujas OmniRoute?** Pradėkite čia — tai išsprendžia 90% problemų:
 
-| Matau šį pranešimą                 | Ką tai reiškia                            | Ką daryti                                                                                               |
-| ---------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| „Nepavyksta prisijungti“           | OmniRoute neveikia                        | Paleiskite `omniroute` arba `docker restart omniroute`                                                  |
-| „Netinkamas API raktas“            | Jūsų raktas neteisingas arba nebegalioja  | Dar kartą nukopijuokite raktą iš teikėjo svetainės                                                      |
-| „Viršytas užklausų dažnio limitas“ | Siunčiate per daug užklausų               | Palaukite 1 minutę arba naudokite `model: "auto"` automatiniam atsarginiam perjungimui                  |
-| „Viršyta kvota“                    | Išnaudojote nemokamą arba mokamą kvotą    | Prijunkite daugiau teikėjų arba naudokite nemokamus teikėjus (Kiro, Pollinations)                       |
-| „Lėti atsakymai“                   | Teikėjas užimtas arba yra toli            | Naudokite `model: "auto/fast"` arba prijunkite greitesnį teikėją (Groq, Cerebras)                       |
-| „Panaudotas netinkamas teikėjas“   | `auto` pasirinko kitą teikėją             | Tai normalu! `auto` pasirenka geriausią. Nurodykite konkretų teikėją naudodami `model: "openai/gpt-4o"` |
-| „502 Netinkamas šliuzas“           | Teikėjas neveikia                         | Palaukite ir bandykite dar kartą arba naudokite `model: "auto"`, kad būtų pakeistas teikėjas            |
-| „401 Neautorizuota“                | Jūsų prisijungimo duomenys neteisingi     | Patikrinkite API raktą arba iš naujo autentifikuokite naudodami OAuth                                   |
-| „omniroute neatpažįstama“          | Windows PATH nėra visuotinių Node modulių | Pridėkite visuotinį npm prefiksą prie Windows PATH. Raskite jį naudodami `npm config get prefix`.       |
-| „429 Per daug užklausų“            | Pritaikytas užklausų dažnio ribojimas     | Palaukite 1 minutę arba prijunkite daugiau teikėjų                                                      |
+| Aš matau tai                            | Ką tai reiškia                              | Ką daryti                                                                                              |
+| --------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| "Negaliu prisijungti"                   | OmniRoute neveikia                          | Paleiskite `omniroute` arba `docker restart omniroute`                                                 |
+| „Netinkamas API raktas“                 | Jūsų raktas neteisingas arba pasibaigęs     | Dar kartą nukopijuokite raktą iš teikėjo svetainės                                                     |
+| „Peržengta tarifo riba“                 | Siunčiate per daug užklausų                 | Palaukite 1 minutę arba naudokite `model: "auto"` jei norite automatiškai grįžti                       |
+| „Kvota viršyta“                         | Išnaudojote savo free/paid kvotą            | Prisijunkite prie daugiau paslaugų teikėjų arba naudokite nemokamus teikėjus (Kiro, Pollinations)      |
+| „Lėti atsakymai“                        | Teikėjas užimtas arba toli                  | Naudokite `model: "auto/fast"` arba prijunkite greitesnį teikėją (Groq, Cerebras)                      |
+| „Naudojamas netinkamas teikėjas“        | `auto` pasirinko kitą teikėją               | Tai normalu! `auto` pasirenka geriausią. Priverskite konkretų teikėją naudoti `model: "openai/gpt-4o"` |
+| „502 blogi vartai“                      | Teikėjas neveikia                           | Palaukite ir bandykite dar kartą arba naudokite `model: "auto"`, kad pakeistumėte teikėją              |
+| "401 Neteisėta"                         | Jūsų kredencialai neteisingi                | Patikrinkite API raktą arba iš naujo autentifikuokite naudodami OAuth                                  |
+| „Omniroute neatpažintas“                | Windows PATH trūksta npm visuotinio aplanko | Pridėkite tą aplanką prie PATH. Žr. [žingsnius](#windows-omniroute-is-not-recognized).                 |
+| Pamiršote prietaisų skydelio slaptažodį | Slaptažodis negali būti perskaitytas atgal  | Nustatykite naują iš terminalo. Žr. [žingsnius](#forgot-the-dashboard-password).                       |
+| „429 per daug prašymų“                  | Kaina ribota                                | Palaukite 1 minutę arba prijunkite daugiau paslaugų teikėjų                                            |
 
-**Vis dar nepavyksta?** Žr. toliau pateiktą [išsamų trikčių šalinimą](#detailed-troubleshooting) arba klauskite [Discord](https://discord.gg/U47eFqAXCn).
+**Vis dar įstrigo?** [Išsamią trikčių šalinimo informaciją](#detailed-troubleshooting) žr. toliau arba teiraukitės [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Norėdami padidinti ribą, išsaugokite didesnę reikšmę ties `/dashboard/sett
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## `npm install` įspėjimai (ERESOLVE / lygiavertės priklausomybės / pasenę paketai)
+## npm install įspėjimai (ERESOLVE / peer / pasenusi)
 
-Vykdydami `npm install -g omniroute`, galite pamatyti daugybę įspėjimų, pvz., `npm warn ERESOLVE`, pranešimų apie lygiavertes priklausomybes ir `deprecated` žinučių. **Tai yra tikėtina ir nekenksminga.** Diegimas pavyko, jei išvestyje matote `added <N> packages`.
+Kai įdiegiate OmniRoute su npm, galite matyti įspėjimų, pvz. `npm warn ERESOLVE`, įspėjimų apie tarpusavio priklausomybę ir `deprecated` pranešimų, sieną.** Tai tikėtini ir nekenksmingi.** Diegimas pavyko, jei išvestyje matote `added <N> packages`.
 
-Norėdami paslėpti įspėjimus apie lygiaverčių priklausomybių sprendimą, naudokite palaikomą „OmniRoute“ diegimo formą:
+Norėdami panaikinti perspėjimus dėl tarpusavio priklausomybės, į diegimo komandą pridėkite `--legacy-peer-deps` :
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` paslepia tik `ERESOLVE` ir pranešimus apie lygiavertes priklausomybes. Pranešimai apie pasenusius paketus lieka matomi, nes juos pateikia tranzityviniai trečiųjų šalių paketai; jie nereiškia, kad diegimas nepavyko.
+`--legacy-peer-deps` slopina tik `ERESOLVE` ir tarpusavio priklausomybės pranešimus. Pranešimai apie naudojimo nutraukimą lieka matomi, nes jie gaunami iš pereinamųjų trečiųjų šalių paketų; jie nenurodo, kad įdiegti nepavyko.
 
-Įspėjimai kyla dėl pasenusių lygiaverčių priklausomybių versijų intervalų trečiųjų šalių paketuose, kurių „OmniRoute“ nevaldo:
+Įspėjimai gaunami iš pasenusių tarpusavio priklausomybės diapazonų trečiųjų šalių paketuose, OmniRoute nekontroliuoja:
 
-1. **`marked-terminal` reikalauja `marked >=1 <16`, tačiau rasta `marked@18`** — praktiškai veikia tinkamai; pirminio projekto lygiavertės priklausomybės versijų intervalas tiesiog pasenęs.
-2. **`deprecated prebuild-install@7.1.3`** — tranzityvinis pagalbinis įrankis, skirtas saviesiems dvejetainiams failams gauti. Jis nėra
-   naudojamas fiksuotos versijos `wreq-js` perdavimo sąsajai įdiegti ir nereiškia, kad žiniatinklio slapukų
-   teikėjo perdavimo sąranka nepavyko.
+1. **`marked-terminal` nori `marked >=1 <16`, rasta `marked@18`** — puikiai veikia praktiškai; prieš srovę bendraamžių diapazonas yra tiesiog pasenęs.
+2. **`deprecated prebuild-install@7.1.3`** — yra tranzityvus dvejetainis gavimo pagalbininkas. Jis nenaudojamas prisegtam `wreq-js` transportavimo susiejimui įdiegti ir nenurodo, kad žiniatinklio slapukų teikėjo transportavimo sąranka nepavyko.
 
-**Jokių veiksmų imtis nereikia** — visiškai nutildyti šių įspėjimų neįmanoma neatskyrus pirminių paketų į savas atšakas.
+**Nereikia jokių veiksmų** — įspėjimai negali būti visiškai nutildyti, nesujungiant prieš srovę esančių paketų.
 
 ---
 
@@ -144,27 +143,97 @@ Pagal numatytuosius nustatymus kasa blokuoja gyvavimo ciklo kabliukus. `setup:de
 
 ---
 
+## Windows: `omniroute` neatpažįstamas
+
+Diegimas baigtas, bet Windows neieško aplanko, kuriame npm deda visuotines komandas.
+
+1. Rodyti tą aplanką:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Paprastai tai yra `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Atidarykite meniu Pradėti ir ieškokite** Redaguokite paskyros aplinkos kintamuosius** . Pasirinkite `Path` →** Redaguoti** →** Nauja** , įklijuokite aplanką ir patvirtinkite.
+3. Atidarykite naują terminalą. Terminalai, kurie jau buvo atidaryti, išlaiko seną `PATH`. Jei naudojate VS kodo terminalą, visiškai uždarykite VS kodą ir vėl atidarykite.
+4. Patikrinkite:
+
+   ```bash
+   omniroute --version
+   ```
+
+Jei jis vis tiek nerastas, paleiskite `npm list -g omniroute`. Tuščias sąrašas reiškia, kad diegimas nebuvo baigtas, todėl dar kartą paleiskite [diegimo komandą](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell sako, kad „skriptų vykdymas šioje sistemoje išjungtas“
+
+npm ir `omniroute` prasideda scenarijų failais PowerShell, o Windows PowerShell blokuoja scenarijaus failus pagal numatytuosius nustatymus. Vietoje to paleiskite tas pačias komandas komandinėje eilutėje: atidarykite meniu Pradėti, įveskite `cmd` ir paspauskite Enter. Jums nereikia keisti saugumo politikos.
+
+---
+
+## Pamiršote prietaisų skydelio slaptažodį
+
+OmniRoute savo duomenų bazėje saugo tik slaptažodžio maišą, todėl negalite perskaityti senojo. Galite nustatyti naują, turintį mažiausiai 8 simbolius. Jūsų teikėjai, API raktai ir prieigos raktai išlieka tokie, kokie yra. Nustačius iš naujo, prietaisų skydelis prašo prisijungti ir priima naują slaptažodį, net jei prisijungimas buvo išjungtas arba leisti tik prieigos raktai.
+
+Jei vis dar žinote slaptažodį ir norite tik jį pakeisti, naudokite** Nustatymai** →** Saugumas** prietaisų skydelyje.
+
+Vykdykite diegimo komandą ir du kartus įveskite naują slaptažodį. Po kelių sekundžių galėsite prisijungti naudodami jį. Paprastai nereikia iš naujo paleisti OmniRoute, nors komanda tai siūlo. Jei prisijungimo puslapyje rašoma „Per daug nepavykusių bandymų“, palaukite 15 minučių arba iš naujo paleiskite OmniRoute, tada prisijunkite. Jei jis atsisako naujo slaptažodžio, žr. [Naujas slaptažodis neveikia](#the-new-password-does-not-work).
+
+### npm arba šaltinis
+
+Paleiskite tai kompiuteryje, kuriame įdiegta OmniRoute :
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Kai konteineris veikia, paleiskite jį kompiuteryje, kuriame jis yra. Pakeiskite `omniroute` jei konteineris turi kitą pavadinimą:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Vaizde yra ši komanda nuo v3.8.57. Jei matote `Cannot find module`, jūsų vaizdas yra senesnis: atnaujinkite jį, tada paleiskite komandą dar kartą.
+
+### Darbalaukio programa
+
+Programa neįdiegia komandos `omniroute`, todėl npx ją atsisiunčia. Tame pačiame kompiuteryje reikia [palaikomos Node.js versijos](#nodejs-compatibility), o pirmasis atsisiuntimas gali užtrukti kelias minutes. Paleiskite tai terminale ir atsakykite `y` jei npx prašo įdiegti paketą:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Duomenų bazė nerasta"
+
+Komanda atrodo tame pačiame duomenų aplanke kaip serveris ir darbalaukio programa, o pranešimas rodo, kuris iš jų. Jei paleidžiate OmniRoute naudodami pasirinktinį `DATA_DIR`, prieš paleisdami komandą terminale nustatykite tą patį `DATA_DIR`. Stalinio kompiuterio programoje** Pamiršote slaptažodį?** puslapyje rodomas jo naudojamas aplankas.
+
+### Naujas slaptažodis neveikia
+
+- Jei jūsų prietaisų skydelis priima tik OIDC prisijungimą, naujas slaptažodis to nekeičia. Prisijunkite naudodami OIDC.
+- Jei OmniRoute paleisties žurnale rodoma `Driver: sql.js`, sustabdykite OmniRoute, paleiskite komandą dar kartą, tada paleiskite OmniRoute. Su šia tvarkykle veikiantis serveris saugo duomenų bazę atmintyje ir gali grąžinti seną slaptažodį.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ir Playwright Chromium
 
-Jei Gemini Web užklausa grąžina `503` su pranešimu, kad Playwright Chromium
-neįdiegtas, npm paketas yra, tačiau trūksta naršyklės vykdomojo failo.
-Playwright sąmoningai atskiria naršyklių atsisiuntimą nuo npm paketo
-diegimo, todėl toks atsakymas yra tikėtinas, kol naršyklė neįdiegta.
+`gemini-web` ir `gweb` atveju OmniRoute atvaizduoja efektyvias `xhigh` arba `max` ir `high` samprotavimo pastangas, pritaikius mąstymo biudžetą ir naudingosios apkrovos taisykles. Jei šie nustatymai sumažina arba pašalina pastangas, šis pasirinkimas vis tiek turi pirmenybę. Kiti nepalaikomi valdikliai vis tiek gali sukurti `400 unsupported_control_for_provider`.
 
-Jei npm įdiegtas visuotinai, įdiekite Chromium iš OmniRoute paketo
-katalogo, kad naršyklės podėlis priklausytų tam pačiam Playwright diegimui:
+Pagal numatytuosius nustatymus šios pastangos įjungia išplėstinį mąstymą. Norėdami pasirinkti žemą, vidutinį arba aukštą mąstymo lygį, nustatykite `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` ir paleiskite OmniRoute iš naujo. Lygis gali būti gautas iš samprotavimo pastangų, apgalvoto biudžeto arba modelio ID priesagos `-low`, `-medium` arba `-high`. Jei paskyra nepasiūlo lygio arba OmniRoute negali jo patvirtinti Gemini puslapyje, užklausa grąžina `400`. Lygio meniu dar nebuvo patikrintas su tiesiogine paskyra, todėl vėl išjunkite parinktį, jei jūsų užklausos pradės žlugti.
+
+Jei Gemini Web užklausa grąžina `503` su pranešimu, kad Playwright Chromium neįdiegtas, npm paketas yra, bet nėra naršyklės dvejetainio failo. Playwright sąmoningai laiko naršyklės atsisiuntimus atskirai nuo npm paketo diegimo, todėl šio atsakymo tikimasi tol, kol naršyklė nebus įdiegta.
+
+Norėdami įdiegti visuotinį npm, įdiekite Chromium iš OmniRoute paketo katalogo, kad naršyklės talpykla priklausytų tam pačiam Playwright diegimui:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Įdiegę iš naujo paleiskite OmniRoute, tada pakartokite Gemini Web užklausą. Jei
-paleidžiate OmniRoute iš Docker atvaizdo, naudokite `-web` atvaizdą (arba
-`runner-web` kūrimo paskirties objektą), kuriame yra Chromium ir jo priklausomybės;
-baziniame atvaizde jų nėra.
+Įdiegę iš naujo paleiskite OmniRoute, tada dar kartą pabandykite pateikti Gemini Web užklausą. Jei paleidžiate OmniRoute iš Docker vaizdo, naudokite `-web` vaizdą (arba `runner-web` kūrimo tikslą), kuris sujungia Chromium ir jo priklausomybes; bazinis vaizdas ne.
 
 ---
 
@@ -209,24 +278,27 @@ Failas yra inertiška dokumentacija, kurioje nėra vykdomojo turinio. Galite sau
 
 ### Kaspersky pažymi darbalaukio programą kaip `PDM:Trojan.Win32.Generic`
 
-**Tai klaidingai teigiamas elgsenos euristikos rezultatas. Niekas nėra užkrėstas.** „Kaspersky“ `PDM:` priešdėlis reiškia, kad nuosprendį priima jo iniciatyvios gynybos modulis (sistemos stebėtojas), kuris sprendžia, ką diegimo programa _daro_, o ne suderina su žinoma kenkėjiška programa. Kai ji įsijungia, „Kaspersky“ „atšaukia“ visą diegimą — ištrindama failus, kuriuos jau parašė — todėl programa sugenda arba jos trūksta.
+**Tai klaidingai teigiamas elgsenos euristikos rezultatas. Niekas nėra užkrėstas.** „Kaspersky“ `PDM:` priešdėlis reiškia, kad nuosprendį priima jo iniciatyvios gynybos modulis (sistemos stebėtojas), kuris sprendžia, ką diegimo programa _daro_, o ne suderina su žinoma kenkėjiška programa. Kai ji įsijungia, „Kaspersky“ „atšaukia“ visą diegimo procesą —, ištrindama failus, kuriuos jau parašė — todėl programa sugenda arba jos trūksta.
 
 Failai, kuriuos ji pažymi, yra deklaruotų atvirojo kodo priklausomybių atsarginės dalys, susietos su darbalaukio programa, pavyzdžiui:
 
 - `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ir `workerProcessEntry.js` — [Playwright](https://playwright.dev), naršyklės automatizavimo biblioteka, naudojama programėlės teikėjo prisijungimui ir naršyklės palaikomam pokalbiui.
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — prisegtas `wreq-js` savasis susiejimas, naudojamas žiniatinklio slapukų teikėjų naršyklės pirštų atspaudams HTTP (`<arch>` yra `x64` arba `arm64`).
 
-**Kodėl užsidega:** Windows montuotojas yra** dar nepasirašytas kodu** , todėl nepasirašytas NSIS diegimo programa neturi jokios reputacijos, o elgsenos euristika veikia esant maksimaliai agresijai. Kartu su susietu vietiniu DLL ir šimtais `.js` failų, parašytų `%LOCALAPPDATA%\Programs\OmniRoute` (įskaitant maišos priesaga paketų katalogus iš atskiros Next.js versijos), to pakanka, kad suveiktų euristika. Planuojamas kodo pasirašymas; kol jis nusileis, nauji leidimai gali tai pakartoti.
+**Kodėl užsidega:** Windows montuotojas yra** dar nepasirašytas kodu** , todėl nepasirašytas NSIS diegimo programos reputacija yra nulinė, o elgsenos euristika veikia esant maksimaliai agresijai. Kartu su susietu vietiniu DLL ir šimtais `.js` failų, parašytų `%LOCALAPPDATA%\Programs\OmniRoute` (įskaitant maišos priesaga paketų katalogus iš atskiros Next.js versijos), to pakanka, kad suveiktų euristika. Planuojamas kodo pasirašymas; kol jis nusileis, nauji leidimai gali tai pakartoti.
 
 **Ką daryti:**
 
 1. **Pirmiausia patvirtinkite atsisiuntimą** (atmeta sugadintą failą). Kiekvienas leidimas skelbia `latest.yml`, kurio `sha512` laukas (base64) apima `OmniRoute.Setup.<version>.exe` diegimo programą. PowerShell iš aplanko, kuriame yra diegimo programa:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Išvestis turi atitikti `latest.yml` → `sha512`. Jei ne, ištrinkite failą ir iš naujo atsisiųskite tik iš [GitHub leidimų puslapio](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Atkurti + išskirti** — atkurkite atšauktus elementus iš karantino ir pridėkite `%LOCALAPPDATA%\Programs\OmniRoute` išskyrimą (Kaspersky → Settings → Threats and Exclusions), tada įdiekite iš naujo.
 3. **Praneškite apie klaidingą teigiamą rezultatą** — <https://opentip.kaspersky.com/>. Vartotojų pateiktos FP ataskaitos tikrai pagreitina įtraukimą į leidžiamus sąrašus.
 
@@ -249,12 +321,14 @@ Failai, kuriuos ji pažymi, yra deklaruotų atvirojo kodo priklausomybių atsarg
 **Pataisyti:**
 
 1. Įdiekite palaikomą Node.js LTS leidimą (rekomenduojama: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Patvirtinkite savo versiją: `node --version` turėtų rodyti `v24.0.0` arba naujesnę 24.x LTS eilutėje
-3. Iš naujo įdiekite OmniRoute: `npm install -g omniroute`
+3. Iš naujo įdiekite OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Paleisti iš naujo: `omniroute`
 
 > **Palaikomos saugios versijos:** `>=22.22.2 <23` arba `>=24.0.0 <27`. Node.js 24.x LTS (kriptonas) ir Node.js 26 yra visiškai palaikomi.
@@ -396,34 +470,36 @@ rasite [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ## Docker problemos
 
-### Docker IPv6 / ryšio nustatymas iš naujo
+### Docker IPv6 / Ryšio atstatymas
 
 <a name="docker-ipv6"></a>
 
-**Požymiai:** `curl http://localhost:20128/v1/models` grąžina `curl: (56) Recv failure: Connection reset by peer`. Valdymo skydelis ir autentifikavimo nereikalaujantys galiniai taškai veikia, tačiau autentifikuojami galiniai taškai neveikia — atrodo, kad tai autentifikavimo problema, nors taip nėra.
+**Simptomai:** `curl http://localhost:20128/v1/models` grąžina `curl: (56) Recv failure: Connection reset by peer`. Prietaisų skydelis ir neautentifikuoti galiniai taškai veikia, tačiau autentifikuoti galiniai taškai sugenda — atrodo, kad yra autentifikavimo problema, bet taip nėra.
 
-**Priežastis:** `docker run -p 20128:20128` publikuoja ir per `0.0.0.0` (IPv4), ir per `::` (IPv6), tačiau procesas konteinerio viduje klausosi tik per IPv4. Pagrindiniuose kompiuteriuose, kuriuose `localhost` pirmiausia nustatomas kaip `::1`, ryšys nukreipiamas į publikuotą IPv6 prievadą, už kurio nėra klausančio proceso → ryšys nustatomas iš naujo.
+**Priežastis:** `docker run -p 20128:20128` skelbia ir `0.0.0.0` (IPv4), ir `::` (IPv6), bet procesas konteineryje klausosi tik IPv4. Kompiuteriuose, kuriuose `localhost` išsprendžiama į `::1` pirmiausia, ryšys patenka į IPv6 paskelbtą prievadą, o už jo nėra klausytojo, → ryšys nustatomas iš naujo.
 
-**Sprendimas:**
+**Pataisyti:**
 
-1. **Greita diagnostika:** paleiskite `curl -4 http://localhost:20128/v1/models`. Jei su `-4` veikia, o be jo neveikia, IPv6 susiejimas nesutampa.
-2. **Nuolatinis sprendimas:** aiškiai susiekite su IPv4, `docker run` komandoje naudodami `-p 127.0.0.1:20128:20128`:
+1. **Greita diagnostika:** Paleisti `curl -4 http://localhost:20128/v1/models`. Jei jis veikia su `-4`, bet nepavyksta be jo, turite IPv6 susiejimo neatitikimą.
+2. **Nuolatinis taisymas:** Aiškiai susiekite su IPv4 naudodami `-p 127.0.0.1:20128:20128` komandoje `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Tai priverstinai susieja su IPv4 ir neleidžia tarpinio serverio pasiekti per visas pagrindinio kompiuterio sąsajas.
+
+   Tai priverčia IPv4 susieti ir taip pat neleidžia atskleisti tarpinio serverio visose pagrindinio kompiuterio sąsajose.
 
 ---
 
-### CLI įrankis rodomas kaip neįdiegtas
+### CLI įrankis rodo neįdiegtą
 
-1. Patikrinkite vykdymo aplinkos laukus: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Nešiojamajam režimui naudokite atvaizdo paskirties objektą `runner-cli` (CLI įrankiai įtraukti)
-3. Pagrindinio kompiuterio prijungimo režimui nustatykite `CLI_EXTRA_PATHS` ir prijunkite pagrindinio kompiuterio vykdomųjų failų katalogą tik skaitymo režimu
-4. Jei `installed=true`, o `runnable=false`: vykdomasis failas rastas, tačiau jo būklės patikra nepavyko
+1. Patikrinkite vykdymo laukus: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Nešiojamajam režimui: naudokite vaizdo taikinį `runner-cli` (supakuotas CLIs)
+3. Pagrindinio kompiuterio prijungimo režimui: nustatykite `CLI_EXTRA_PATHS` ir mount host bin katalogą kaip tik skaitomą
+4. Jei `installed=true` ir `runnable=false`: dvejetainis rastas, bet nepavyko patikrinti sveikatos
 
-### Greitas vykdymo aplinkos patikrinimas
+### Greitas vykdymo laiko patvirtinimas
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -498,18 +574,18 @@ Jei teikėjas pakartotinai pereina į OPEN būseną:
 
 ---
 
-## Garso transkribavimo problemos
+## Garso transkripcijos problemos
 
-### Klaida „Nepalaikomas modelis“
+### Klaida „Nepalaikomas modelis“.
 
-- Naudokite modelio ID, kurio pirmasis segmentas yra teikėjas, kurio prisijungimo duomenis turite (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Norint naudoti vien `deepgram/nova-3`, reikalingas vietinis Deepgram raktas.
-- Įsitikinkite, kad teikėjas prijungtas skiltyje **Valdymo skydas → Teikėjai**
+- Naudokite modelio ID, kurio pirmasis segmentas yra teikėjas, kurio kredencialus turite (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), arba tą, kurį taip pat nurodo kitas prijungtas teikėjas.
+- Patikrinkite, ar teikėjas yra prijungtas** Prietaisų skydelio → teikėjai**
 
-### Transkribavimo rezultatas tuščias arba transkribavimas nepavyksta
+### Transkripcija pateikiama tuščia arba nepavyksta
 
 - Patikrinkite palaikomus garso formatus: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Įsitikinkite, kad failo dydis neviršija teikėjo apribojimų (paprastai < 25MB)
-- Teikėjo kortelėje patikrinkite teikėjo API rakto galiojimą
+- Patikrinkite, ar failo dydis neviršija teikėjo apribojimų (paprastai < 25 MB)
+- Patikrinkite teikėjo API rakto galiojimą teikėjo kortelėje
 
 ---
 
@@ -666,96 +742,96 @@ Jei už „OmniRoute“ nenaudojate RAG ar agentų duomenų apdorojimo srautų, 
 
 ---
 
-## Žinomos v3.8.0 problemos
+## v3.8.0 žinomos problemos
 
-v3.8.0 leidimui būdingos problemos ir dabartiniai jų sprendimo būdai. Jei pataisa bus įtraukta į vėlesnį pataisų leidimą, įrašas bus atnaujintas arba pašalintas.
+Konkrečios 3.8.0 versijos problemos ir dabartiniai jų sprendimai. Jei pataisymas patenka į vėlesnį pataisą, įrašas bus atnaujintas arba pašalintas.
 
-### „Devin CLI“ autentifikavimo triktys
+### Devin CLI autentifikavimo gedimai
 
-**Požymiai:**
+**Simptomai:**
 
-- iškviečiant „Devin“ pagrįstus įrankius rodoma „Devin CLI not found“ arba „auth failed“
-- CLI vykdymo aplinkos patikra pateikia `installed=false`
+- „Devin CLI nerastas“ arba „autentifikavimas nepavyko“, kai iškviečiami „Devin“ palaikomi įrankiai
+- CLI vykdymo laiko patikros ataskaitos `installed=false`
 
 **Priežastys:**
 
-- `CLI_DEVIN_BIN` nurodo kelią, kuris neegzistuoja
-- pagrindiniame kompiuteryje neįdiegtas „Devin CLI“
+- `CLI_DEVIN_BIN` nurodo kelią, kurio nėra
+- Devin CLI nėra įdiegtas pagrindiniame kompiuteryje
 
-**Sprendimas:**
+**Pataisyti:**
 
-1. Įdiekite jūsų platformai skirtą „Devin CLI“
-2. Faile `.env` nustatykite `CLI_DEVIN_BIN=/usr/local/bin/devin` (arba tikrąjį kelią)
-3. Paleiskite „OmniRoute“ iš naujo ir dar kartą patikrinkite per **Valdymo skydelis → CLI įrankiai**
+1. Įdiekite Devin CLI savo platformai
+2. Nustatykite `CLI_DEVIN_BIN=/usr/local/bin/devin` (arba tikrąjį kelią) į `.env`
+3. Iš naujo paleiskite OmniRoute ir iš naujo patikrinkite nuo** Prietaisų skydelis → CLI įrankiai**
 
-### Modelio atvėsimo būsena užstrigo (rankinis nustatymas iš naujo)
+### Modelis užstrigo (rankinis atstatymas)
 
-**Požymiai:**
+**Simptomai:**
 
-- modelis lieka nurodytas kaip esantis atvėsimo būsenoje net ir pasibaigus jos galiojimo laikui
-- nepaisant to, kad laiko žyma yra praeityje, derinių maršruto parinkimas vis tiek praleidžia modelį
+- Modelis lieka sąraše atvėsti net pasibaigus galiojimo laikui
+- Nepaisant to, kad laiko žyma buvo praeityje, užklausos vis dar praleidžia modelį derinant maršrutą
 
-**Rankinis nustatymas iš naujo:**
+**Rankinis atstatymas:**
 
-- **Valdymo skydelis:** **Nustatymai → Modelių atvėsimo būsenos** → paveiktoje kortelėje spustelėkite **Įjungti iš naujo**
+- **Prietaisų skydelis:**** Nustatymai → Model Cooldowns** → spustelėkite** Iš naujo įgalinti** paveiktoje kortelėje
 - **API:** `DELETE /api/resilience/model-cooldowns` su valdymo autentifikavimo antraštėmis
 
-### Nepavyksta prisijungti prie „Command Code“ teikėjo dėl 403 klaidos
+### Komandų kodo teikėjo ryšys nepavyksta naudojant 403
 
-**Požymiai:**
+**Simptomai:**
 
-- tikrinant ryšį su „Command Code“ teikėju gaunama 403 klaida
-- ką tik pridėto teikėjo kortelėje rodoma „unauthorized“
+- 403, kai tikrinamas komandos kodo teikėjo ryšys
+- Teikėjo kortelėje po naujo pridėjimo rodoma „neteisėta“.
 
-**Priežastis:** „OAuth“ procesas nebuvo užbaigtas (negautas atgalinis iškvietimas arba neišsaugotas prieigos raktas).
+**Priežastis:** OAuth srautas nebuvo baigtas (atskambinimas negautas arba prieigos raktas neišliko).
 
-**Sprendimas:**
+**Pataisyti:**
 
-- CLI aplinkoje paleiskite `omniroute providers`, kad iš naujo inicijuotumėte „OAuth“ procesą, arba
-- dar kartą paleiskite „OAuth“ per **Valdymo skydelis → Teikėjai → Command Code → Prisijungti iš naujo**
+- Paleiskite `omniroute providers` iš CLI, kad iš naujo suaktyvintumėte OAuth srautą, arba
+- Iš naujo paleiskite OAuth nuo** Prietaisų skydelis → teikėjai → komandos kodas → Prisijunkite iš naujo**
 
-### „ModelScope“ taiko agresyvias 429 atvėsimo būsenas
+### ModelScope grąžina agresyvius 429 atvėsimus
 
-**Požymiai:**
+**Simptomai:**
 
-- po nedidelio užklausų pliūpsnio „ModelScope“ pritaiko labai trumpas arba neatidėliotinas atvėsimo būsenas
-- derinių maršruto parinkimas pradeda praleisti „ModelScope“ anksčiau, nei tikėtasi
+- Labai trumpi arba tiesioginiai ModelScope atšalimai po nedidelio užklausų srauto
+- Kombinuotas maršrutas praleidžia ModelScope anksčiau nei tikėtasi
 
-**Priežastis:** „ModelScope“ siunčia konkrečiam teikėjui skirtas `Retry-After` antraštes. v3.8.0 turi specialią šių antraščių apdorojimo funkciją, todėl senesnės versijos jas klaidingai interpretuoja kaip bendrąsias užklausų dažnio ribojimo nuorodas.
+**Priežastis:** ModelScope skleidžia konkretaus teikėjo `Retry-After` antraštes. 3.8.0 versijos pateikia specialią šių antraščių tvarkymą, todėl senesnėse versijose jos klaidingai suprantamos kaip bendrosios normos ribos užuominos.
 
-**Sprendimas:**
+**Pataisyti:**
 
-- įsitikinkite, kad naudojate v3.8.0 arba naujesnę versiją
-- patikrinkite, ar skiltyje **Nustatymai → Atsparumas** įjungtas `useUpstream429BreakerHints` perjungiklis
+- Įsitikinkite, kad naudojate 3.8.0 ar naujesnę versiją
+- Patikrinkite, ar įjungtas `useUpstream429BreakerHints` perjungiklis** Nustatymai → Atsparumas**
 
-### Gamybinėje aplinkoje trūksta OMNIROUTE_WS_BRIDGE_SECRET
+### OMNIROUTE_WS_BRIDGE_SECRET trūksta gamyboje
 
-**Požymiai:**
+**Simptomai:**
 
-- vykdant nuotoliniame gamybiniame pagrindiniame kompiuteryje kiekviena „Codex“ / „Responses WebSocket“ tilto užklausa gauna 401 klaidą
-- „WebSocket“ tilto ryšio užmezgimas nutraukiamas iškart po prisijungimo
+- 401 kiekvienoje Codex/Responses WebSocket tilto užklausoje, kai vykdoma nuotolinio gamybos pagrindiniame kompiuteryje
+- WebSocket tilto rankos paspaudimas užsidaro iškart po prisijungimo
 
-**Priežastis:** gamybinėje aplinkoje nėra `OMNIROUTE_WS_BRIDGE_SECRET` aplinkos kintamojo.
+**Priežastis:** Gamybos aplinkoje trūksta `OMNIROUTE_WS_BRIDGE_SECRET` env var.
 
-**Sprendimas:**
+**Pataisyti:**
 
-1. Sugeneruokite atsitiktinę paslaptį: `openssl rand -hex 32`
-2. Gamybinio serverio aplinkoje (ir kiekviename su tiltu bendraujančiame kliente) nustatykite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>`
-3. Paleiskite „OmniRoute“ iš naujo
+1. Sukurkite atsitiktinę paslaptį: `openssl rand -hex 32`
+2. Gamybos serverio env (ir bet kuriame kliente, kuris kalba su tiltu) nustatykite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>`
+3. Iš naujo paleiskite OmniRoute
 
-### „Responses API“: foninis režimas pakeistas sinchroniniu
+### Responses API: `background: true` nepavyksta arba yra ignoruojamas
 
-**Požymiai:**
+**Simptomai:**
 
-- žurnale įrašomas įspėjimas: `background mode degraded to synchronous`
-- užklausa su `background: true` grąžina įprastą sinchroninį atsakymą, o ne foninės užduoties identifikatorių
+- Srautiniu būdu neperduodama `background: true` užklausa nepavyksta, kai OpenAI ryšys, pasirinktinis atsakymų galutinis taškas arba nuolatinis Codex programos serverio posūkis yra 502
+- Kitas teikėjas grąžina įprastą sinchroninį atsaką, o ne fono užduoties rankenėlę; kai užklausa siunčiama per pokalbių užbaigimus, žurnale rodoma `BACKGROUND_DEGRADE provider=... model=...`
 
-**Priežastis:** v3.8.0 versijoje `background: true` sąmoningai pakeičiamas sinchroniniu vykdymu „Responses API“ sąsajoje, kartu pateikiant įspėjimą. Visavertis asinchroninis foninis vykdymas bus įgyvendintas ateityje.
+**Priežastis:** OmniRoute dar nepalaiko foninio vykdymo. Jis atmeta nebaigtą atsakymą, kurį pateikia atsakymų teikėjas, ir pašalina `background` kitiems teikėjams.
 
-**Sprendimas:**
+**Pataisyti:**
 
-- pakeiskite klientą, kad jis iškvietimą atliktų be `background`, arba
-- palaukite vėlesnio leidimo su visaverčiu asinchroniniu foniniu režimu (stebėkite pakeitimų žurnalą)
+- Siųsti užklausą su `stream: true` arba be `background`
+- Nebandykite dar kartą 502 automatiškai: teikėjas vis dar veikia, o atsiskaitymas yra pirmoji užduotis
 
 ---
 

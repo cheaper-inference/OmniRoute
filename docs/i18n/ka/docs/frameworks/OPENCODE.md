@@ -12,12 +12,12 @@
 
 ---
 
-## ბილიკი 1 — CLI გენერატორი (npm ინსტალაციის გარეშე)
+## ბილიკი 1 — CLI გენერატორი ( npm install არ არის)
 
-რეკომენდებულია საბოლოო მომხმარებლებისთვის. გემები OmniRoute ით. ადგილზე წერს `opencode.json`.
+რეკომენდებულია საბოლოო მომხმარებლებისთვის. გემები OmniRoute ით. წერს `opencode.json` ადგილზე.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

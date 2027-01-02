@@ -64,7 +64,7 @@ Tako kot drugi seznami na tej strani spreminja samo oglaševanje: vsak skriti ID
 
 ## Ponudnik v imenih modelov (`catalogProviderInName`)
 
-Logična vrednost izbire, privzeto `false`, za odjemalce, ki prikazujejo samo `name` modela in tako ne morejo povedati, do katerega ponudnika usmerja vrstica (#20369, #4516). Ko je `true`, `name` vsake vrstice ponudnika v javnem seznamu konča z ` · <Provider>`, na primer `Claude Haiku 5.5 · OpenRouter`. Za to oznako mora biti omogočena zastavica `MODEL_CATALOG_INCLUDE_NAMES`, ki je privzeta. Ko je ta zastavica onemogočena, seznam odstrani `name` iz vsake vrstice, tako da se pripona ne prikaže, tudi če je `catalogProviderInName` true.
+Logična vrednost za privolitev, privzeto `false`, za odjemalce, ki prikazujejo samo `name` modela in tako ne morejo povedati, do katerega ponudnika usmerja vrstica (#20369, #4516). Ko je `true`, `name` vsake vrstice ponudnika v javnem seznamu konča s presledkom, ki mu sledi `· <Provider>`, na primer `Claude Haiku 5.5 · OpenRouter`. Za to oznako mora biti omogočena zastavica `MODEL_CATALOG_INCLUDE_NAMES`, ki je privzeta. Ko je ta zastavica onemogočena, seznam odstrani `name` iz vsake vrstice, tako da se pripona ne prikaže, tudi če je `catalogProviderInName` true.
 
 Vklopite ga** Nastavitve → Usmerjanje → Modeli API seznam** , ali z `PATCH /api/settings {"catalogProviderInName": true}`.
 

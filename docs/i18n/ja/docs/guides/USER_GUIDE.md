@@ -12,22 +12,22 @@
 
 ## 目次
 
-- [料金の概要](#-pricing-at-a-glance)
-- [ユースケース](#-use-cases)
+- [価格の概要](#-pricing-at-a-glance)
+- [使用例](#-use-cases)
 - [プロバイダーのセットアップ](#-provider-setup)
-- [CLI 統合](#-cli-integration)
-- [デプロイ](#-deployment)
+- [CLI統合](#-cli-integration)
+- [導入](#-deployment)
 - [利用可能なモデル](#-available-models)
 - [高度な機能](#-advanced-features)
-- [自動ルーティング（設定不要）](#-auto-routing-zero-config)
-- [MCP と A2A の統合](#-mcp--a2a-integration)
+- [自動ルーティング (ゼロ構成)](#-auto-routing-zero-config)
+- [MCPとA2A統合](#-mcp--a2a-integration)
 - [スキルシステム](#-skills-system)
-- [メモリシステム](#-memory-system)
+- [メモリーシステム](#-memory-system)
 - [Webhook](#-webhooks)
-- [クラウドエージェント](#-cloud-agents)
-- [プログラムによる管理](#-programmatic-management)
-- [内部 CLI](#-internal-cli)
-- [デスクトップアプリケーション（Electron）](#-desktop-application-electron)
+- [クラウドエージェント](#️-cloud-agents)
+- [プログラムによる管理](#️-programmatic-management)
+- [内部CLI](#-internal-cli)
+- [デスクトップ アプリケーション (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -236,11 +236,13 @@ Claude および Claude Code 互換ルートでは、Opus と Sonnet
 
 コンボカードを直接並べ替えることができます**ダッシュボード→コンボ**各カードのハンドルをドラッグします。注文はSQLiteに保存され、リロード時に復元されます。
 
+チャット ターゲットのないコンボの場合、そのカードには、空ではない機能ルートごとに構成されたターゲットの数が表示されます。ターゲットがある場合はチャットで編集が開き、そうでない場合は最初に設定された機能で編集が開きます。ガイド モードでは、ステップ ステージに選択したルートのターゲットが表示されます。 Steps からの切り替え機能により、そのステージは開いたままになります。
+
 ### プロバイダー、モデル、またはアカウントを検索する
 
-コンボの作成または編集では、ステップバイステップのプロバイダー、モデル、アカウント、およびコンボ参照ピッカーにローカル検索フィールドが含まれています。表示された名前、識別子、プロバイダー エイリアス、またはモデル ソースで検索し、結果をクリックするか、矢印キーと Enter を使用します。複数の検索語がすべて一致する必要があります。検索をクリアするか Esc キーを押すと、選択した値は変更されません。
+コンボの作成または編集では、ステップバイステップのプロバイダー、モデル、アカウント、およびコンボ参照ピッカーにローカル検索フィールドが含まれています。表示された名前、識別子、プロバイダー エイリアス、またはモデル ソースで検索し、結果をクリックするか、矢印キーと Enter を使用します。複数の検索語はすべて一致する必要があります。検索をクリアするか Esc キーを押すと、選択した値は変更されません。
 
-自動アカウント選択は、検索中に表示されたままになります。オプションのアカウント制限リストには別のフィルターがあり、表示される結果以外の選択されたアカウントは選択されたままとなり、カウントにはそれらも含まれます。電子メールのプライバシーがオンになっている間、非表示の電子メールの断片は検索できません。ステップを追加し、通常どおりコンボを保存します。クエリを入力しても何も保存されず、テストも行われません。
+自動アカウント選択は、検索中に表示されたままになります。オプションのアカウント制限リストには別のフィルターがあり、表示される結果以外の選択されたアカウントは選択されたままとなり、カウントにはそれらのアカウントも含まれます。電子メールのプライバシーがオンになっている間、非表示の電子メールの断片は検索できません。ステップを追加し、通常どおりコンボを保存します。クエリを入力しても何も保存されず、テストも行われません。
 
 同じローカル検索は、接続テスト モデル、カスタムCLIのデフォルトおよびエイリアス モデル、および保存されたプロキシの選択に対して利用できます。既存の保存、適用、およびテストのアクションは別々のままです。
 
@@ -350,10 +352,10 @@ API キー: [ダッシュボードから取得]
 
 ## 🚀展開
 
-### グローバル npm インストール (推奨)
+### グローバルnpm install (推奨)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -367,7 +369,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI 、 `~/.omniroute/.env`または`./.env`から`.env`自動的にロードします。作業ディレクトリ内の`./.env`は、キーの短い許可リスト (`REQUIRE_API_KEY`、ロケール、タイム ゾーン、およびカラー設定、ポートではない) のみを設定できます。他のすべてを`~/.omniroute/.env`に入れます。 [CLI起動コントラクト」](CLI-LAUNCH-CONTRACTS.md#working-directory-env)を参照してください。
+CLI、 `~/.omniroute/.env`または`./.env`から`.env`自動的にロードします。作業ディレクトリ内の`./.env`は、キーの短い許可リスト (`REQUIRE_API_KEY`、ロケール、タイム ゾーン、およびカラー設定、ポートではない) のみを設定できます。他のすべてを`~/.omniroute/.env`に入れます。 [CLI起動コントラクト」](CLI-LAUNCH-CONTRACTS.md#working-directory-env)を参照してください。
 
 ### トレイモード
 
@@ -520,60 +522,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -581,11 +583,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -596,7 +598,7 @@ post_install() {
 | 変数                                           | デフォルト                                             | 説明                                                                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `JWT_SECRET`                                   | _(自動生成)_                                           | JWT署名シークレット—最初の実行時に自動生成され、 `server.env`に保持されます。データディレクトリが一時的な場合は明示的に設定します    |
-| `INITIAL_PASSWORD`                             | _(未設定)_                                             | 初回ログインパスワード。 Empty in `.env.example`, so npm/source installs start without one and the onboarding wizard asks for it     |
+| `INITIAL_PASSWORD`                             | _(未設定)_                                             | First login password. Empty in `.env.example`, so npm/source installs start without one and the onboarding wizard asks for it        |
 | `DATA_DIR`                                     | `~/.omniroute`                                         | データディレクトリ (データベース、使用状況、ログ)                                                                                    |
 | `PORT`                                         | フレームワークのデフォルト                             | サービスポート (例では`20128` )                                                                                                      |
 | `HOSTNAME`                                     | フレームワークのデフォルト                             | バインドホスト (Dockerデフォルトは`0.0.0.0`)                                                                                         |
@@ -628,9 +630,9 @@ post_install() {
 
 > 以下のリストは、v3.8.0 の`open-sse/config/providerRegistry.ts`から厳選されたものです。クラウド カタログ (Gemini、 OpenRouterなど) は、完全なライブ カタログを開いている間—で動的に同期されます。**ダッシュボード→プロバイダー→ [プロバイダー] →利用可能なモデル**または`GET /api/models/catalog`を呼び出します。
 >
-> プロバイダーの組み込みリストがずれている場合は、次を使用します。** /models からインポート**そのページで (または有効にします)**自動同期**) ライブアップストリームカタログをプルします。これは、v3.8.50 のLLM7.io (`gemini-3.1-flash-lite`) およびUncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) で検証されました。同じテストパス中、受粉の匿名アクセスは上流に制限されたままでした。
+> プロバイダーの組み込みリストがずれている場合は、次を使用します。** /modelsからインポート**そのページで (または有効にします)**自動同期**) ライブアップストリームカタログをプルします。これは、 LLM7.io (`gemini-3.1-flash-lite`) およびUncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) の v3.8.50 で検証されました。同じテストパス中、受粉の匿名アクセスは上流に制限されたままでした。
 
-**Claudeコード (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`、 `cc/claude-opus-4-7`、 `cc/claude-opus-4-6`、 `cc/claude-opus-4-5-20251101`、 `cc/claude-sonnet-4-6`、 `cc/claude-sonnet-4-5-20250929`、 `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+エフォート層: `gpt-5.5-xhigh`、 `gpt-5.5-high`、 `gpt-5.5-medium`、 `gpt-5.5-low`)、 `cx/gpt-5.4`、 `cx/gpt-5.4-mini`、 `cx/gpt-5.3-codex`、 `cx/gpt-5.3-codex-spark`
 
@@ -654,7 +656,7 @@ post_install() {
 
 **Mistral (`mistral/`)** — EU ホスト: `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5` (2027-04-30 に廃止; `mistral/mistral-large-4`を使用)、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` (Mistral 2026-12-31 に Codestral を廃止; OmniRouteその日から 410 で拒否)
 
-**パープレキシティ (`pplx/`)** —検索拡張: `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
+**Perplexity (`pplx/`)** —検索拡張: `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
 
 **Together AI (`together/`)** —オープンソース: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (無料)、 `together/meta-llama/Llama-Vision-Free`、 `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`、 `together/deepseek-ai/DeepSeek-R1`、 `together/Qwen/Qwen3-235B-A22B`、 `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -672,7 +674,7 @@ post_install() {
 
 **Gemini (Googleクラウド`gemini/`)** : Google —静的リストからAPIキーごとにライブで同期されました。キーを接続します**ダッシュボード→プロバイダー**それから使用します**利用可能なモデル**現在のカタログ (例: `gemini/gemini-3-pro`、 `gemini/gemini-3-flash`) をインポートします。
 
-#### アプリケーションのデフォルト認証情報を使用した Vertex AI
+### アプリケーションのデフォルト認証情報を使用した Vertex AI
 
 ADCはデフォルトではオフになっています。まずサーバーに`OMNIROUTE_VERTEX_ADC=true`設定します。これにより、キーレス Vertex 接続でOmniRouteホスト独自のGoogleクラウド ID を使用できるようになります。
 
@@ -722,9 +724,19 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ### カスタムメッセージエンドポイントを備えた組み込みのAnthropic
 
-組み込みのメッセージを送信するには**Anthropic**ゲートウェイを介した API キー接続、接続を編集し、選択します**詳細: ベースURLをオーバーライドします。**をクリックし、ゲートウェイの完全なメッセージ エンドポイント (例: `https://gateway.example/v1/messages?deployment=blue`を入力します。 OmniRouteそのURLリクエストと接続チェックに使用します。 クエリに`beta`パラメータがない場合にのみ`beta=true`を追加し、クエリの残りの部分は記述されたままにするため、署名付きURL機能し続けます。 A URL that does not parse, or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
+To send a built-in **Anthropic** API-key connection through a gateway, edit the connection, choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse, or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
 
-エンドポイントはAPIキーのみに適用されます。この接続上のClaude OAuthトークン (`sk-ant-oat…`) は、 Anthropic独自のエンドポイントを保持します。セットアップ トークンはClaudeコード プロバイダーに属します。 [`claude setup-token`トークンを使用したClaudeコード」を](../providers/CLAUDE_CODE_SETUP_TOKEN.md)参照してください。
+The endpoint applies to API keys only. A Claude OAuth token (`sk-ant-oat…`) on this connection keeps Anthropic's own endpoint. Setup tokens belong on the Claude Code provider, see [Claude Code with a `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon岩盤ガードレール
+
+接続のすべてのチャット リクエストに Bedrock ガードレールを適用するには、これらのキーを`providerSpecificData`に入力します (たとえば、 `PUT /api/providers/{id}`経由)。ダッシュボードにはそれらを入力するフィールドがありません。
+
+- `guardrailIdentifier`: ガードレールIDまたはARN。これがないと、ガードレールは送信されません。
+- `guardrailVersion`: 使用するバージョン。デフォルトは`DRAFT`です。
+- `guardrailTrace`: `enabled`、 `disabled`、または`enabled_full`。オプションです。
+
+ガードレールは、ストリーミングの有無にかかわらず、チャットをカバーします。埋め込みは対象外です。
 
 ### カスタム OpenAI 互換プロバイダー
 
@@ -753,9 +765,9 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 これらのキーは接続の`providerSpecificData`に入力されます (たとえば、 `PUT /api/providers/{id}`経由)。
 
-- `toolNameMaxLength` (整数、1 ～ 1024) —ゲートウェイが長いツール名を拒否するOpenAIチャット形式と互換性のある接続の場合。長い名前は短いエイリアスとして送信され、応答で復元されます。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse Code は、設定なしで 64 文字を超えるエイリアス名をすでに使用しています。接続値は、Azure OpenAI / Azure AI Foundry のデフォルト (より厳格なゲートウェイの背後にある Azure 接続) を置き換え、カスタム互換ノードの制限を設定します。 OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse コードはレジストリ制限を維持し、無視します。
+- `toolNameMaxLength` (整数、1 ～ 1024) —ゲートウェイが長いツール名を拒否するOpenAIチャット形式と互換性のある接続の場合。長い名前は短いエイリアスとして送信され、応答で復元されます。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse Code は、設定なしで 64 文字を超えるエイリアス名をすでに使用しています。接続値は、Azure OpenAI / Azure AI Foundry のデフォルト (より厳格なゲートウェイの背後にある Azure 接続) を置き換え、カスタム互換ノードの制限を設定します。 OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Goおよび Muse コードは、レジストリ制限を維持し、無視します。
 - `quotaEndpoint` —ゲートウェイのquota/creditsエンドポイント。ダッシュボード クォータ ストリップおよびクォータ対応ルーティング用に読み取ります。 OpenAI と Anthropic 互換の接続の両方で動作します。完全な形状は`open-sse/services/usage/openaiCompatible.ts`に文書化されています。
-- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control` markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or Anthropic-compatible proxies. デフォルトではオフになっています。 OpenAI 互換の接続では、ダッシュボードにもそれが表示されます。**キャッシュ制御パススルー**[接続の追加] ダイアログと [接続の編集] ダイアログで。 このオプションだけでは十分ではありません。 と**クライアントキャッシュ制御**自動 (デフォルト) の場合、マーカーはClaudeコード要求に対してのみ保持され、以下の例のように接続で`cache.supportsPromptCaching` `true`に設定された場合にのみ保持されます。 すべてのクライアントに対してそれらを保持するには、選択します**常に保存する**その代わり。 `PUT` `cache`オブジェクト全体を置き換えるので、両方のキーを送信します。
+- `cache.cacheControlPassthrough`: set it to `"openai-format"` to keep client `cache_control` markers in OpenAI-format requests, for upstreams that accept them such as LiteLLM or Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That option is not enough on its own. With **Client Cache Control** on automatic (the default), markers are kept only when the connection also sets `cache.supportsPromptCaching` to `true`, as in the example below. To keep them without that key, leave the passthrough on and set **Client Cache Control** to **Always Preserve**. `PUT` replaces the whole `cache` object, so send both keys.
 
 ```json
 {
@@ -849,7 +861,7 @@ curl http://localhost:20128/api/models/catalog
 - マネージド クイック トンネルは、制約されたコンテナ内でのノイズの多いQUIC UDPバッファ警告を回避するために、デフォルトでHTTP/2トランスポートになります。
 - マネージドトランスポートの選択をオーバーライドする場合は、 `CLOUDFLARED_PROTOCOL=quic`または`auto`を設定します。
 - 管理されたダウンロードの代わりにプレインストールされた`cloudflared`バイナリを使用したい場合は、 `CLOUDFLARED_BIN`を設定します。
-- Cloudflare Quick Tunnel、 Tailscale Funnel、およびngrok Tunnel パネルは、次の場所で表示または非表示にすることができます。**設定→外観**。パネルを非表示にしても、実行中のトンネルは停止されません。
+- Cloudflareクイック トンネル、 Tailscale Funnel、およびngrokトンネル パネルは、次の場所で表示または非表示にすることができます。**設定→外観**。パネルを非表示にしても、実行中のトンネルは停止されません。
 
 ### LLMゲートウェイ インテリジェンス (フェーズ 9)
 
@@ -874,7 +886,7 @@ curl http://localhost:20128/api/models/catalog
 
 - 特定のclient/provider組み合わせが失敗する理由をデバッグする
 - 思考タグ、ツール呼び出し、システム プロンプトが正しく翻訳されていることを確認する
-- OpenAI、 Claude、 Gemini、および応答API形式間の形式の違いを比較する
+- OpenAI、 Claude、 Gemini、およびResponses API形式間の形式の違いを比較する
 
 ---
 
@@ -903,12 +915,12 @@ curl http://localhost:20128/api/models/catalog
 - `least-used`と`cost-optimized`
 - `auto` —すべての候補者にわたるスコア主導型
 - `lkgp` (Last Known Good Provider) —最後に成功したプロバイダーに固定し、ルールにフォールバックします。
-- `context-optimized` — 、最初に既知の最大のコンテキスト ウィンドウを使用してモデルを試行します。
+- `context-optimized` —、最初に既知の最大のコンテキスト ウィンドウを使用してモデルを試行します。
 - `context-relay` —優先順位と、会話が別のアカウントに移動したときのハンドオフの概要
 
 #### 外部スティッキーセッションヘッダー
 
-外部セッション アフィニティ (リバース プロキシの背後にあるClaude Code/Codexエージェントなど) の場合は、次を送信します。
+外部セッション アフィニティ (たとえば、リバース プロキシの背後にあるClaude Code/Codexエージェント) の場合は、次を送信します。
 
 ```http
 X-Session-Id: your-session-key
@@ -950,9 +962,9 @@ Chain: production-fallback
 
 OmniRouteで複数のプロバイダーを組み合わせてそれらの間でルーティングするパターンの例を次に示します。
 
-#### 1. コーディング エージェント コンボ: Cost/Speedフォールバックを使用したハイエンドの推論
+#### 1. コーディング エージェント コンボ: Cost/Speedフォールバックを使用したハイエンド推論
 
-エージェントのコーディング (OpenCode、 Claude Code、 Cursor、 Cline) に最適です。最初はフロンティア推論モデルにルーティングされ、クォータの枯渇またはエラーが発生した場合は高速コーディング モデルにフォールバックします。
+エージェント (OpenCode、 Claude Code、 Cursor、 Cline) のコーディングに最適です。最初はフロンティア推論モデルにルーティングされ、クォータの枯渇またはエラーが発生した場合は高速コーディング モデルにフォールバックします。
 
 - **ダッシュボード**: コンボ→新しいコンボ→名前: `agent-coding` →戦略: `Priority`
 - **モデル**:
@@ -997,7 +1009,7 @@ omniroute combo create free-stack \
 
 特殊なビジョン モデルと高速テキスト生成を組み合わせて、画像の理解とコード生成を含むワークフローを実現します。
 
-- **パターン**: 最初にビジョン対応モデルをリストし、最後に高スループットtext/codeモデルをリストする`Priority`コンボ。
+- **パターン**: ビジョン対応モデルを最初にリストし、高スループットtext/codeモデルを最後にリストする`Priority`コンボ。
 - **モデル**:
   1. `gemini/gemini-2.5-pro` (強力なimage/multimodal理解)
   2. `openai/gpt-4o` (バランスの取れたビジョンとツールの使用法)
@@ -1009,7 +1021,7 @@ omniroute combo create free-stack \
 
 経由で設定します**ダッシュボード→設定→レジリエンス**。
 
-OmniRoute 、次の 5 つのコンポーネントでプロバイダー レベルの復元力を実装します。
+OmniRoute、次の 5 つのコンポーネントでプロバイダー レベルの復元力を実装します。
 
 1. **リクエストキューとペーシング**—システムレベルのリクエストシェーピング:
    - **1 分あたりのリクエスト数 (RPM)** —アカウントごとの 1 分あたりの最大リクエスト数
@@ -1021,12 +1033,12 @@ OmniRoute 、次の 5 つのコンポーネントでプロバイダー レベル
    - **アップストリームの再試行ヒントを使用する**—提供された場合、権威ある`Retry-After`またはリセットヒントを尊重します。
    - **最大バックオフ ステップ**—繰り返される障害に対する最大指数バックオフ レベル
 
-3. **プロバイダーのサーキットブレーカー**— 、エンドツーエンドのプロバイダーの障害を追跡し、構成された警告しきい値でプロバイダーに機能低下のマークを付け、構成された障害しきい値に達するとブレーカーを開きます。
+3. **プロバイダーのサーキットブレーカー**—、エンドツーエンドのプロバイダーの障害を追跡し、構成された警告しきい値でプロバイダーに機能低下のマークを付け、構成された障害しきい値に達するとブレーカーを開きます。
    - **劣化閾値**— `DEGRADED`に入る前にプロバイダーが連続して失敗する
    - **失敗のしきい値**— `OPEN`に入る前にプロバイダーが連続して失敗する
    - **リセットタイムアウト**—プロバイダーが再度テストされるまでの時間枠
    - **CLOSED** (健全な) —リクエストは正常に流れます
-   - **DEGRADED** —エラーの発生が追跡されている間も、リクエストは引き続きフローします。
+   - **DEGRADED** —高度な障害が追跡されている間もリクエストは引き続きフローします
    - **OPEN** —プロバイダーが失敗を繰り返すと一時的にブロックされる
    - **HALF_OPEN** —プロバイダーが回復したかどうかのテスト
 
@@ -1049,7 +1061,7 @@ OmniRoute 、次の 5 つのコンポーネントでプロバイダー レベル
 | アクション                       | 説明                                                                                                                                                                    |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **データベースのエクスポート**   | 現在のSQLiteデータベースを`.sqlite`ファイルとしてダウンロードします                                                                                                     |
-| **すべてエクスポート (.tar.gz)** | データベース、設定、コンボ、プロバイダー接続 (認証情報なし)、 APIキー メタデータを含む完全バックアップ アーカイブをダウンロードします。                                 |
+| **すべてエクスポート (.tar.gz)** | データベース、設定、コンボ、プロバイダー接続 (資格情報なし)、 APIキー メタデータを含む完全なバックアップ アーカイブをダウンロードします。                               |
 | **データベースのインポート**     | `.sqlite`ファイルをアップロードして、現在のデータベースを置き換えます。 `DISABLE_SQLITE_AUTO_BACKUP=true`でない限り、インポート前のバックアップは自動的に作成されます。 |
 
 ```bash
@@ -1130,10 +1142,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3`はネイティブのディープグラム ルートであり、ディープグラムAPIキーが必要です。 OpenRouterのみが構成されている場合は、 `openrouter/deepgram/nova-3`を使用します。
+プレフィックスによってプロバイダーが選択されます。そのプロバイダーにキーがない場合、リクエストは同じモデルをリストする最初に接続されたプロバイダーに送信されるため、 OpenRouterのみにキーがある場合、 `deepgram/nova-3`はOpenRouterを経由します。
 
 **Speech-to-Text（文字起こし）**プロバイダー:
 
@@ -1144,23 +1156,29 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` （インコ、カナリア）
 - `huggingface/` (ささやきのバリエーション)
 - `qwen/`
+- `lemonfox/` (ウィスパーlarge-v3)
+- `speechflow/` (リクエストで言語が指定されていない限り、音声を英語として読み上げます)
+- `voicegain/` (最大 60 秒の音声)
+- `google-cloud-speech/` (約 1 分間の音声、 MP3なし)
 
 **テキスト読み上げ (`POST /v1/audio/speech`)**プロバイダー:
 
 - `openai/` (OpenAI 2027 年 1 月 6 日に音声モデルを停止します)
 - `hyperbolic/`
-- `deepgram/` (オーラ)
+- `deepgram/` （オーラ）
 - `nvidia/` (カササギTTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` ( `tts-ai/kokoro`を除くすべてのモデルはリクエストに`voice`が必要です)
 
 文字起こしでサポートされているオーディオ形式: `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`。 TTS出力形式はプロバイダー (mp3、wav、opus、pcm、mulaw) によって異なります。
 
@@ -1181,9 +1199,9 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 グローバルコンボのデフォルトは以下で設定できます。**ダッシュボード→設定→ルーティング→コンボのデフォルト**。コンボ ターゲット タイムアウトは、デフォルトで現在のリクエスト タイムアウトを継承します。使用**ターゲットタイムアウト(秒)**ターゲットごとの制限を短くすることでより高速なフォールバックをトリガーする必要がある場合にのみ、コンボのデフォルトまたは個々のコンボで使用します。
 
-ゼロレイテンシのコンボ最適化はオプトインです。離れる**ゼロレイテンシーの最適化**これらのレイテンシ機能がフォールバック ターゲットと競合したり、 TTFT履歴に基づいてターゲットをスキップしたり、フォールバック リクエストを圧縮したりするのを防ぐために無効になります。これを有効にすると、構成されたヘッジ、予測TTFTスキップ、プロアクティブなフォールバック圧縮が可能になり、 routing/request忠実度を犠牲にしてテール レイテンシを低くすることができます。
+ゼロレイテンシのコンボ最適化はオプトインです。離れる**ゼロレイテンシーの最適化**これらのレイテンシ機能がフォールバック ターゲットと競合したり、 TTFT履歴に基づいてターゲットをスキップしたり、フォールバック リクエストを圧縮したりするのを防ぐために無効化されます。これを有効にすると、構成されたヘッジ、予測TTFTスキップ、プロアクティブなフォールバック圧縮が可能になり、 routing/request忠実度を犠牲にしてテール レイテンシを低くすることができます。
 
-無効にする**推論トークンバッファ**上流プロバイダーが厳格な`max_tokens` / `maxOutputTokens`制限を必要とする場合。コンボ ルーティングを有効にすると、既知の出力上限を持つモデルに対して推論モデルのヘッドルームのみが追加され、安全なバッファリングされた値がその上限を超える場合、クライアント トークンの制限は変更されません。クライアント制限がすでに既知の上限を超えている場合、 OmniRouteアップストリーム要求を送信する前に制限をその上限までクランプします。
+無効にする**推論トークンバッファ**アップストリームプロバイダーが厳格な`max_tokens` / `maxOutputTokens`制限を必要とする場合。コンボ ルーティングを有効にすると、既知の出力上限を持つモデルに対して推論モデルのヘッドルームのみが追加され、安全なバッファリングされた値がその上限を超える場合、クライアント トークンの制限は変更されません。クライアント制限がすでに既知の上限を超えている場合、 OmniRouteアップストリーム要求を送信する前に制限をその上限までクランプします。
 
 ---
 
@@ -1235,19 +1253,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 MCP と A2A の統合
+## 🔌 MCPとA2A統合
 
-OmniRoute は、**MCP サーバー**（Model Context Protocol）であると同時に、**A2A サーバー**（Agent-to-Agent JSON-RPC 2.0）でもあります。MCP 互換の IDE またはエージェントホストから OmniRoute のツールを直接呼び出せます。追加のラッパーは必要ありません。
+OmniRouteは両方とも**MCPサーバー**(モデル コンテキスト プロトコル) と**A2Aサーバー**(エージェント間の JSON-RPC 2.0)。 MCP 互換のIDEまたはエージェント ホストは、追加のラッパーを必要とせずに— OmniRouteツールを直接呼び出すことができます。
 
-### MCP トランスポート
+### MCPトランスポート
 
-- **SSE**：`http://localhost:20128/api/mcp/sse`
-- **ストリーム対応 HTTP**：`http://localhost:20128/api/mcp/stream`
-- **stdio**：`omniroute --mcp`（stdio を使用する IDE プラグイン向け）
+- **SSE**: `http://localhost:20128/api/mcp/sse`
+- **ストリーミング可能なHTTP** : `http://localhost:20128/api/mcp/stream`
+- **標準デジタル**: `omniroute --mcp` (stdio を優先するIDEプラグイン用)
 
-### Claude Desktop への接続
+### Claude Desktopを接続する
 
-macOS では `~/Library/Application Support/Claude/claude_desktop_config.json` を、Windows/Linux では対応するファイルを編集します：
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) またはWindows/Linux上の同等のものを編集します。
 
 ```json
 {
@@ -1260,13 +1278,13 @@ macOS では `~/Library/Application Support/Claude/claude_desktop_config.json` �
 }
 ```
 
-### Cursor / Continue / VS Code MCP への接続
+### 接続Cursor / 続行 / VSコードMCP
 
-SSE URL `http://localhost:20128/api/mcp/sse` と、**ダッシュボード → API Keys** で生成した Bearer API キーを使用します。
+で生成されたSSE URL `http://localhost:20128/api/mcp/sse`および Bearer APIキーを使用します。**ダッシュボード→ APIキー**。
 
 ### スコープ
 
-MCP では現在、名前付きスコープが 32 個定義されています。各 Bearer キーは特定のスコープのみに制限できます。正式なスコープとツールの一覧については [MCP-SERVER.md](../frameworks/MCP-SERVER.md) を、JSON-RPC スキーマについては [A2A-SERVER.md](../frameworks/A2A-SERVER.md) を参照してください。
+MCP名前付きスコープを定義します。各ベアラー キーは、特定のスコープに制限できます—権限のあるスコープとツール インベントリについては[MCP-SERVER.md](../frameworks/MCP-SERVER.md)、JSON-RPC スキーマについては[A2A-SERVER.md](../frameworks/A2A-SERVER.md)参照してください。
 
 ---
 
@@ -1355,7 +1373,7 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻内部CLI
 
-OmniRouteは、セットアップ、診断、およびランタイム制御用の内部CLI (`omniroute …`) が同梱されています。これは**ダッシュボードの「CLI Tools」ページとは別のもの**、サードパーティのCLIs (Claudeコード、 Cursor、 Codex、 Clineなど) を構成して、 OmniRouteと通信できるようにします。
+OmniRouteは、セットアップ、診断、およびランタイム制御用の内部CLI (`omniroute …`) が同梱されています。これは**ダッシュボードの「CLI Tools」ページとは別のもの**、サードパーティのCLIs (Claude Code、 Cursor、 Codex、 Clineなど) を構成して、 OmniRouteと通信できるようにします。
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

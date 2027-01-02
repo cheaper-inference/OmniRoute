@@ -6,7 +6,7 @@
 
 Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizatoriais.
 
-> **Metodika** : Viešieji atpirkimo sandoriai, audituoti 2026–2 ketv. Versijos, kaip nurodyta. Pateikite pataisymus per PR — norime, kad tai būtų tikslu.
+> **Metodika** : Viešieji atpirkimo sandoriai, audituoti 2026–2 ketv. Versijos, kaip nurodyta. Pateikite pataisymus per PR — norime, kad tai būtų tiksli.
 
 | Funkcija                                                        |                  OmniRoute 3.8                  |   LiteLLM 1.x    | OpenRouter (SaaS) |     Portkey      |
 | --------------------------------------------------------------- | :---------------------------------------------: | :--------------: | :---------------: | :--------------: |
@@ -19,7 +19,7 @@ Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizator
 | **Atsarginis 1/2/3 pakopos (prenumerata → pigiai → nemokamai)** |                     ✅ + UI                     |     vadovas      |        n/a        |     vadovas      |
 | **Žetonų suspaudimas**                                          | 12 variklių kaminas (RTK + Caveman + LLMLingua) |      jokios      |      jokios       |      jokios      |
 | **Multimodalinė generacija (speech/music/video)**               |                       ✅                        |        ❌        |   praeinamumas    |        ❌        |
-| **Integruotas MCP serveris**                                    |         ✅ 110 įrankiai, 33 taikikliai          |        ❌        |        ❌         |        ❌        |
+| **Integruotas MCP serveris**                                    |         ✅ su vieno klavišo taikikliais         |        ❌        |        ❌         |        ❌        |
 | **A2A protokolas**                                              |                  ✅ 6 įgūdžiai                  |        ❌        |        ❌         |        ❌        |
 | **Atmintis (FTS5 + vektorius)**                                 |                       ✅                        |        ❌        |        ❌         |        ❌        |
 | **Apsauginiai turėklai (PII, injekcija, regėjimas)**            |                       ✅                        |     dalinis      |        ❌         |   ✅ sumokėjo    |
@@ -38,7 +38,7 @@ Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizator
 
 ## Kada rinktis OmniRoute
 
-- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (590 teikėjas, 79 su nemokama prieiga)
+- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (590 teikėjų, 79 su nemokama prieiga)
 - Jums reikia a** įmontuotas MCP serveris** (LLM įrankiai, atmintis, įgūdžiai rodomi kaip įrankiai)
 - Tau reikia**A2A protokolas** tarp agentų darbo eigoms
 - Tu nori** pirštų atspaudų slėpimas** (JA3/JA4), kad būtų išvengta aptikimo prieš srovę CAPTCHAs

@@ -30,37 +30,29 @@ Muunganisho huu ni kifuniko chepesi na kilichoimarishwa juu ya API rasmi ya REST
   `NotionTimeoutError`.
 - **Usafishaji wa ujumbe** unaoondoa vipande vinavyofanana na ufuatiliaji wa rundo kabla ya kuonyeshwa.
 
-## Usanidi
+## Sanidi
 
-Hakuna **kigezo cha mazingira** kwa tokeni ya Notion — huhifadhiwa katika
-jedwali la SQLite la `key_value` (nafasi ya majina `notion`, ufunguo `integration_token`) kupitia
-`src/lib/db/notion.ts`. Isanidi kutoka kwenye kichupo cha **Vyanzo vya Muktadha** cha dashibodi ya Endpoint
-(`NotionSourceCard`, ambayo ni kipengele jirani cha `ObsidianSourceCard`), au kupitia API ya REST ya mipangilio.
+Kuna** hakuna mabadiliko ya mazingira** kwa Notion tokeni — imehifadhiwa kwenye jedwali la SQLite `key_value` (nafasi ya jina `notion`, ufunguo `integration_token`) kupitia `src/lib/db/notion.ts`. Isanidi kutoka kwa** Vyanzo vya Muktadha** kichupo cha dashibodi ya Endpoint ( ndugu wa `ObsidianSourceCard` `NotionSourceCard`), au kupitia mipangilio REST API.
 
 > [!NOTE]
-> Tokeni hiyo ni **tokeni ya muunganisho wa ndani wa Notion**. Unda muunganisho katika
-> <https://www.notion.com/my-integrations>, kisha shiriki na muunganisho huo kurasa/hifadhidata unazotaka
-> OmniRoute ifikie (mfumo wa ruhusa wa Notion hutegemea kushiriki,
-> si nafasi nzima ya kazi).
+> Ishara ni a**Notion ishara ya ujumuishaji wa ndani** . Unda muunganisho kwa <https://www.notion.com/my-integrations>, kisha shiriki pages/databases unayotaka OmniRoute ifikie na muunganisho huo ( modeli ya ruhusa ya Notion inategemea kushiriki, si nafasi ya kazi kwa upana).
 
 ### Sanidi kupitia REST
 
 ```bash
-# Hifadhi + thibitisha tokeni ya muunganisho (POST huthibitisha kwa kufanya utafutaji wa majaribio)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Angalia hali ya muunganisho
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Kata muunganisho (hufuta tokeni iliyohifadhiwa)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Mbinu zote tatu zinahitaji uthibitishaji wa dashibodi (`isAuthenticated`). Kwa `POST`,
-OmniRoute huhifadhi tokeni na mara moja huendesha utafutaji wa majaribio wenye tokeo 1; ikiwa Notion
-itarejesha kipengee cha hitilafu, tokeni hufutwa na ombi hushindwa kwa `400`.
+Mbinu zote tatu zinahitaji uthibitishaji wa dashibodi (`isAuthenticated`). Kwenye `POST`, OmniRoute kwanza hutafuta matokeo ya jaribio 1 na tokeni mpya. Ikiwa Notion itaikataa, au haiwezi kufikiwa, simu itashindwa na `400` na ishara iliyohifadhiwa tayari inabaki mahali pake. Ishara halali kisha inachukua nafasi ya iliyohifadhiwa; ikiwa haiwezi kuhifadhiwa, simu itashindwa na `500`.
 
 ## zana MCP (6)
 

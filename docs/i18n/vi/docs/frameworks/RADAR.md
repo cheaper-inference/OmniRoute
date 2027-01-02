@@ -294,6 +294,8 @@ Sau khi quá trình thực thi bắt đầu, các bản cập nhật danh mục 
 2. Nhập mã hiển thị tại [github.com/login/device](https://github.com/login/device) và ủy quyền cho thiết bị. Luồng thiết bị GitHub không yêu cầu phạm vi OAuth.
 3. OmniRoute gửi mã thông báo đến máy chủ nguồn cấp dữ liệu Radar. Radar kiểm tra ngôi sao của bạn và trả lại thẻ đã ký. Trang tổng quan sẽ thử đồng bộ hóa lại khi quá trình kiểm tra thành công và đồng bộ hóa được bật. Nếu Radar không thể tìm thấy ngôi sao, hãy gắn dấu sao cho kho lưu trữ và chọn** Kiểm tra lại** hoặc sử dụng `--recheck` để sử dụng lại mã thông báo đã lưu trữ.
 
+Khi `GET /health` cuối cùng báo cáo `mode` là `off` thì không cần có dấu sao. `omniroute radar star` và `--recheck` nói như vậy và thoát bằng mã 0 mà không cần đăng nhập GitHub hoặc yêu cầu Radar.
+
 OmniRoute gọi `POST https://github.com/login/device/code` để yêu cầu mã và `POST https://github.com/login/oauth/access_token` để thăm dò mã thông báo. Radar xử lý việc kiểm tra sao kho lưu trữ trên máy chủ nguồn cấp dữ liệu của nó. Trong quá trình đồng bộ hóa, OmniRoute cố gắng gia hạn thẻ gần hết hạn hoặc sau khi nguồn cấp dữ liệu báo cáo thẻ đã hết hạn.
 
 ### Lưu trữ và loại bỏ
@@ -323,6 +325,8 @@ Các tuyến này yêu cầu xác thực và cờ `RADAR_ENABLED` được bật
 | `POST`      | `/api/radar/star/poll`    | Thăm dò ý kiến ủy quyền và xác minh ngôi sao.       |
 | `POST`      | `/api/radar/star/recheck` | Xác minh ngôi sao bằng mã thông báo đã lưu.         |
 | `DELETE`    | `/api/radar/star`         | Xóa ủy quyền đã lưu.                                |
+
+`start` và `recheck` trả lời `409` bằng mã `star_not_required` khi `mode` được báo cáo cuối cùng là `off`.
 
 ---
 

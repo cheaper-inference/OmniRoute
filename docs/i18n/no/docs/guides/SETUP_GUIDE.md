@@ -9,12 +9,13 @@
 ## Innholdsfortegnelse
 
 - [Installasjonsmetoder](#install-methods)
-- [Konfigurasjon av CLI-verktøy](#cli-tool-configuration)
+- [CLI Verktøykonfigurasjon](#cli-tool-configuration)
 - [Protokolloppsett (MCP + A2A)](#protocol-setup-mcp--a2a)
-- [Konfigurasjon av tidsavbrudd](#timeout-configuration)
-- [Modus med delte porter](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Avinstallering](#uninstalling)
+- [Tidsavbruddskonfigurasjon](#timeout-configuration)
+- [Split-Port-modus](#split-port-mode)
+- [Ugyldig Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Oppdaterer](#updating)
+- [Avinstallerer](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (anbefalt)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Dashboard åpnes ved `http://localhost:20128` og API base URL er `http://localhost:20128/v1`.
 
-> **npm-brukere:** Hvis npm advarer om at installasjonsskript ble blokkert (f.eks. `omniroute`, `better-sqlite3`), se [Feilsøking av — npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **npm-brukere:** Kommandoen hopper over pakkeinstallasjonsskript med vilje. Pakkene har allerede de forhåndsbygde native filene. For hvordan du sjekker dem, se [npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -60,7 +61,9 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 
 > **Windows merknad:** Som standard bruker OmniRoute `%APPDATA%\omniroute` når den eldre `%USERPROFILE%\.omniroute` katalogen ikke er til stede. Sett `DATA_DIR` til å velge en annen datakatalogplassering.
 
-> **Note:** `npm install` genererer automatisk `.env` fra `.env.example` ved første kjøring. Etterfølgende installasjoner vil ikke overskrive en eksisterende `.env`, så tilpasninger er bevart. For å seed på nytt, slett `.env` før du kjører på nytt.
+<!-- -->
+
+> **Note:** `npm install` genererer automatisk `.env` fra `.env.example` ved første kjøring. Etterfølgende installasjoner vil ikke overskrive en eksisterende `.env`, så tilpasninger er bevart. For å re-seed, slett `.env` før du kjører på nytt.
 
 ### Docker
 
@@ -97,13 +100,13 @@ Kombinert med env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, etc.),
 | Kommando                | Beskrivelse                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------- |
 | `omniroute`             | Start server (`PORT=20128`, API og dashbord på samme port)                   |
-| `omniroute setup`       | Veiledet CLI onboarding for passord og første leverandør                     |
+| `omniroute setup`       | Veiledet CLI-onboarding for passord og første leverandør                     |
 | `omniroute doctor`      | Kjør lokale helsesjekker uten å starte serveren                              |
 | `omniroute providers`   | Oppdag, liste opp, valider og test leverandører fra CLI                      |
-| `omniroute config`      | CLI -verktøykonfigurasjon — liste, hent, sett, valider konfigurasjoner       |
-| `omniroute status`      | Frakoblet statusdashbord — -versjon, DB, verktøy, konfig                     |
+| `omniroute config`      | CLI-verktøykonfigurasjon — liste, hent, sett, valider konfigurasjoner        |
+| `omniroute status`      | Frakoblet statusdashbord —-versjon, DB, verktøy, konfig                      |
 | `omniroute logs`        | Strøm brukslogger fra API (støtter `--follow`)                               |
-| `omniroute update`      | Se etter eller bruk OmniRoute -oppdateringer                                 |
+| `omniroute update`      | Se etter eller bruk OmniRoute-oppdateringer                                  |
 | `omniroute provider`    | Administrer leverandørtilkoblinger — legge til, liste, fjern, test, standard |
 | `omniroute --port 3000` | Sett canonical/API porten til 3000                                           |
 | `omniroute --mcp`       | Start MCP server (stdio transport)                                           |
@@ -140,47 +143,48 @@ omniroute providers validate
 
 ---
 
-## Konfigurasjon av CLI-verktøy
+## CLI Verktøykonfigurasjon
 
-### 1) Koble til leverandører og opprett en API-nøkkel
+### 1) Koble til leverandører og opprett API nøkkel
 
-1. Åpne Dashboard → `Providers` og koble til minst én leverandør (OAuth eller API-nøkkel).
-2. Åpne Dashboard → `Endpoints` og opprett en API-nøkkel.
-3. (Valgfritt) Åpne Dashboard → `Combos` og angi reservekjeden din.
+1. Åpne Dashboard → `Providers` og koble til minst én leverandør (OAuth eller API key).
+2. Åpne Dashboard → `Endpoints` og lag en API nøkkel.
+3. (Valgfritt) Åpne Dashboard → `Combos` og sett reservekjeden.
 
-### 2) Koble kodeverktøyet ditt til tjenesten
-
-```txt
-Basis-URL: http://localhost:20128/v1
-API-nøkkel:  [kopier fra Endpoint-siden]
-Modell:    if/qwen3.8-max-preview (eller et hvilket som helst leverandør-/modellprefiks)
-```
-
-Hvis redigeringsprogrammet ditt ikke kan sende `Authorization: Bearer ...`, kan du i stedet bruke den tokenbaserte kompatibilitetsadressen:
+### 2) Pek på kodeverktøyet ditt
 
 ```txt
-Basis-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modell-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Chat-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama Tags-URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Fungerer med Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode og OpenAI-kompatible SDK-er.
+Hvis redaktøren din ikke kan sende `Authorization: Bearer ...`, bruk den tokeniserte kompatibilitetsbasen i stedet:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Forespørselsloggen og brukshistorikken lagrer disse banene med `[redacted]` i stedet for nøkkelen. En omvendt proxy eller en tilgangslogg foran OmniRoute ser fortsatt hele URL, så foretrekk `Authorization` overskriften når redaktøren kan sende den.
+
+Fungerer med Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode og OpenAI-kompatibel SDKs.
 
 #### Automatisk konfigurering med `setup-*`
 
-I stedet for å lime inn basis-URL-en og nøkkelen manuelt kan du la OmniRoute skrive hvert verktøys
-egen konfigurasjon fra den aktive modellkatalogen. Én kommando per verktøy:
+I stedet for å lime inn basen URL og nøkkel for hånd, la OmniRoute skrive hvert verktøys egen konfigurasjon fra live-modellkatalogen. Én kommando per verktøy:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml-profiler
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-kompatibel)
-omniroute setup-cline        # Innstillinger for Cline CLI + VS Code-utvidelsen
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # skriver ut trinnene i Cursor-appen
-omniroute setup-roo          # Roo Code-import + autoImport-peker
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,25 +192,19 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Alle godtar `--remote <url> --api-key <key>` for å konfigurere et lokalt verktøy mot en
-**ekstern** OmniRoute, samt `--dry-run` for forhåndsvisning. For å starte en CLI med riktig
-miljø injisert uten å skrive noen konfigurasjon, bruker du den generiske oppstarteren
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-de eldre verktøyspesifikke oppstarterne `omniroute launch` (Claude Code) og
-`omniroute launch-codex` (Codex) er fortsatt tilgjengelige.
+Hver godtar `--remote <url> --api-key <key>` for å konfigurere et lokalt verktøy mot en** fjernkontroll** OmniRoute, pluss `--dry-run` for å forhåndsvise. For å starte en CLI med riktig env injisert og ingen konfig skrevet i det hele tatt, bruk den generiske lanseringen `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); de eldre lanseringene per verktøy `omniroute launch` (Claude Code) og `omniroute launch-codex` (Codex) forblir tilgjengelige.
 
-For hele tabellen (hva hver kommando skriver, alle flagg, lokal kontra ekstern og basis-URL-
-konvensjoner for `/v1`) kan du se **[CLI-integrasjoner](./CLI-INTEGRATIONS.md)**.
+For den fullstendige tabellen (hva hver kommando skriver, hvert flagg, lokal kontra ekstern, base-URL `/v1` konvensjoner), se** [CLI-integrasjoner](./CLI-INTEGRATIONS.md)** .
 
-For detaljert konfigurasjon av hvert verktøy (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot med flere) kan du se den egne **[veiledningen for CLI-verktøy](../reference/CLI-TOOLS.md)**.
+For detaljert konfigurasjon per verktøy (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, og mer), se dedikerte** [CLI Verktøyveiledning](../reference/CLI-TOOLS.md)** .
 
 ---
 
 ## Protokolloppsett (MCP + A2A)
 
-### MCP -oppsett (modellkontekstprotokoll)
+### MCP-oppsett (modellkontekstprotokoll)
 
-Start MCP -transport i stdio-modus:
+Start MCP-transport i stdio-modus:
 
 ```bash
 omniroute --mcp
@@ -228,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP klientkonfigurasjon
 
-**Claude kode:**
+**Claude Code:**
 
-Claude Code kobler til over HTTP, som `omniroute --mcp` (stdio) ikke starter. HTTP transporten er av som standard: aktiver den på den kjørende serveren først. Når dashboard-pålogging er aktivert, får en forespørsel uten legitimasjon `401`, så send en API nøkkel som inneholder `mcp:connect` (eller `manage`); en nøkkel uten `manage`/`admin` trenger også hvert verktøys omfang (se [MCP Server → MCP tool scopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code kobles til over HTTP, som `omniroute --mcp` (stdio) ikke starter. HTTP transporten er av som standard: aktiver den på den kjørende serveren først. Når dashboard-pålogging er aktivert, får en forespørsel uten legitimasjon `401`, så send en API nøkkel som inneholder `mcp:connect` (eller `manage`); en nøkkel uten `manage`/`admin` trenger også hvert verktøys omfang (se [MCP Server → MCP tool scopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -261,9 +259,9 @@ Eller, når `mcpTransport` er `streamable-http` (sett den på `/dashboard/mcp` e
 
 Nøkkelen går som `Authorization: Bearer <api-key>` (se [MCP Server → Fjerntilgang](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) for eksterne verter; en ekstern nøkkel trenger `mcp:connect` pluss read/write omfanget).
 
-**Full MCP -dokumentasjon:** [MCP Server README](../../open-sse/mcp-server/README.md) — 110-verktøy, IDE -konfigurasjoner, Python/TS/Go klienter. Operatørreferanse for kompresjons- CCR/dedup verktøyene (markører, forutsetninger, omfang per verktøy, paginering for henting, diagnostikk): [Kompresjonsmotorer → Forutsetninger / operatørveiledning](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Full MCP-dokumentasjon:** [MCP Server README](../../open-sse/mcp-server/README.md) — verktøy, IDE-konfigurasjoner, Python/TS/Go klienter. Operatørreferanse for kompresjons- CCR/dedup verktøyene (markører, forutsetninger, omfang per verktøy, paginering for gjenfinning, diagnostikk): [Kompresjonsmotorer → Forutsetninger / operatørveiledning](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-### A2A -oppsett (Agent-to-Agent Protocol)
+### A2A-oppsett (Agent-to-Agent Protocol)
 
 Bekreft agentkortet:
 
@@ -279,50 +277,65 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**Full A2A -dokumentasjon:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ferdigheter, streaming, oppgavelivssyklus.
+**Full A2A-dokumentasjon:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ferdigheter, streaming, oppgavelivssyklus.
 
 ---
 
-## Konfigurasjon av tidsavbrudd
+## Tidsavbruddskonfigurasjon
 
 ### Grunnleggende tidsavbrudd
 
 For de fleste distribusjoner trenger du bare disse to variablene:
 
-| Variabel                 | Standardverdi              | Formål                                                                                                                                                                      |
-| ------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                   | Felles grunnverdi for tidsavbrudd ved oppstart av oppstrømssvar, skjulte Undici-tidsavbrudd, TLS-fingeravtrykksforespørsler og tidsavbrudd for API-broforespørsler/-proxyer |
-| `STREAM_IDLE_TIMEOUT_MS` | arver `REQUEST_TIMEOUT_MS` | Maksimalt opphold mellom strømmedatablokker før OmniRoute avbryter SSE-strømmen                                                                                             |
+| Variabel                 | Misligholde                | Hensikt                                                                                                                                                     |
+| ------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                   | Delt grunnlinje for tidsavbrudd for oppstrøms respons-start, skjulte Undici-tidsavbrudd, TLS fingeravtrykkforespørsler og API-bro request/proxy tidsavbrudd |
+| `STREAM_IDLE_TIMEOUT_MS` | arver `REQUEST_TIMEOUT_MS` | Maksimalt gap mellom streaming-biter før OmniRoute avbryter SSE strømmen                                                                                    |
 
-Bakoverkompatibilitet er bevart: eksisterende `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` og andre lagspesifikke tidsavbruddsvariabler fungerer fortsatt og overstyrer den felles grunnverdien.
+Bakoverkompatibilitet er bevart: eksisterende `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` og andre tidsavbrudd per lag fungerer fortsatt og overstyrer den delte grunnlinjen.
 
 ### Leverandørspesifikke merknader
 
-For Claude Code-kompatible oppstrømmer (`anthropic-compatible-cc-*`) utleder OmniRoute den utgående `X-Stainless-Timeout`-headeren fra det fastsatte tidsavbruddet for henting, slik at lesetidsavbrudd på leverandørsiden forblir samordnet med miljøkonfigurasjonen din.
+For Claude Code-kompatible oppstrømmer (`anthropic-compatible-cc-*`), utleder OmniRoute den utgående `X-Stainless-Timeout` headeren fra den løste hentetidsavbruddet slik at lesetidsavbrudd på leverandørsiden forblir på linje med env-konfigurasjonen.
 
-For tredjeparts Claude Code-kompatible reverse proxyer holder OmniRoute standardsettet for `anthropic-beta` konservativt, og når `Client Cache Control` står på `Auto`, videresendes bare `cache_control`-markører fra klienten. Aktiver bryteren «Enable redact-thinking beta» for hver enkelt tilkobling bare når oppstrømmen spesifikt krever redigerte Claude-tenkestrømmer.
+For tredjeparts Claude Code-kompatible omvendte proxyer, beholder OmniRoute standard `anthropic-beta` settet konservativt og, når `Client Cache Control` er igjen på `Auto`, videresender kun klientleverte `cache_control` markører. Aktiver per-tilkobling "Aktiver redact-thinking beta" kun når oppstrøms spesifikt krever redigerte Claude tenkestrømmer.
 
-### Avanserte overstyringer av tidsavbrudd
+### Avanserte tidsavbruddsoverstyringer
 
-| Variabel                                 | Standardverdi                              | Formål                                                                               |
-| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `FETCH_TIMEOUT_MS`                       | arver `REQUEST_TIMEOUT_MS`                 | Tidsavbrudd for oppstart av oppstrømssvar, brukt til svarheadere mottas              |
-| `FETCH_HEADERS_TIMEOUT_MS`               | arver `FETCH_TIMEOUT_MS`                   | Undici-tidsgrense for mottak av oppstrøms svarheadere                                |
-| `FETCH_BODY_TIMEOUT_MS`                  | arver `FETCH_TIMEOUT_MS`                   | Undici-tidsgrense mellom datablokker i oppstrømsinnholdet (`0` deaktiverer den)      |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici-tidsavbrudd for TCP-tilkobling                                                |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici-tidsavbrudd for inaktiv keep-alive-sokkel                                     |
-| `TLS_CLIENT_TIMEOUT_MS`                  | arver `FETCH_TIMEOUT_MS`                   | Tidsavbrudd for TLS-fingeravtrykksforespørsler utført gjennom `wreq-js`              |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | arver `REQUEST_TIMEOUT_MS` eller `600000`  | Tidsavbrudd for videresending via `/v1`-proxy fra API-porten til kontrollpanelporten |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Tidsavbrudd for innkommende forespørsler på API-broserveren                          |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Tidsavbrudd for innkommende headere på API-broserveren                               |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Keep-alive-tidsavbrudd på API-broserveren                                            |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Tidsavbrudd for sokkelinaktivitet på API-broserveren (`0` deaktiverer det)           |
+| Variabel                                 | Misligholde                                | Hensikt                                                                     |
+| ---------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | arver `REQUEST_TIMEOUT_MS`                 | Tidsavbrudd for oppstrøms svar-start brukes til svarhodene kommer           |
+| `FETCH_HEADERS_TIMEOUT_MS`               | arver `FETCH_TIMEOUT_MS`                   | Undici tidsbegrensning for mottak av oppstrøms svarhoder                    |
+| `FETCH_BODY_TIMEOUT_MS`                  | arver `FETCH_TIMEOUT_MS`                   | Undici tidsbegrensning mellom oppstrøms kroppsdeler (`0` deaktiverer det)   |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP koble tidsavbrudd                                                |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Tidsavbrudd for inaktiv hold-alive-kontakt                                  |
+| `TLS_CLIENT_TIMEOUT_MS`                  | arver `FETCH_TIMEOUT_MS`                   | Tidsavbrudd for TLS-fingeravtrykksforespørsler gjort gjennom `wreq-js`      |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | arver `REQUEST_TIMEOUT_MS` eller `600000`  | Tidsavbrudd for `/v1` proxy-videresending fra API port til dashbordport     |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Tidsavbrudd for innkommende forespørsel på API-broserveren                  |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Tidsavbrudd for innkommende overskrift på API-broserveren                   |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Hold-alive-tidsavbrudd på API-broserveren                                   |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Tidsavbrudd for socket-inaktivitet på API-broserveren (`0` deaktiverer den) |
 
-> **Merk:** For strømmeforespørsler dekker `FETCH_TIMEOUT_MS` bare oppsett av tilkoblingen / venting på det første oppstrømssvaret. Når strømmen er aktiv, avbryter OmniRoute bare ved en faktisk stans (`STREAM_IDLE_TIMEOUT_MS`) eller inaktivitet i Undici-innholdet (`FETCH_BODY_TIMEOUT_MS`).
+> **Note:** For streamingforespørsler dekker `FETCH_TIMEOUT_MS` kun tilkoblingsoppsett / venting på første oppstrømssvar. Når strømmen er aktiv, vil OmniRoute bare avbryte på en faktisk stall (`STREAM_IDLE_TIMEOUT_MS`) eller Undici-kroppsinaktivitet (`FETCH_BODY_TIMEOUT_MS`).
 
-### Kompatibilitet med reverse proxy
+### Omvendt proxy-kompatibilitet
 
-Hvis du kjører OmniRoute bak Nginx, Caddy, Cloudflare eller en annen reverse proxy, må du sørge for at proxyens tidsavbrudd også er høyere enn OmniRoutes tidsavbrudd for strømming/henting.
+Hvis du kjører OmniRoute bak Nginx, Caddy, Cloudflare eller en annen omvendt proxy, sørg for at proxy-tidsavbruddene også er høyere enn dine OmniRoute stream/fetch-tidsavbrudd.
+
+En proxy kutter også en tilkobling som forblir stille for lenge. Hvor lenge et svar forblir stille, avhenger av typen:
+
+- EN** strøm** er ikke stille. OmniRoute sender et hjerteslag hver 15. sekund (`SSE_HEARTBEAT_INTERVAL_MS`, `0` slår den av). Det er en Anthropic `ping`, en OpenAI del uten valg (en tom del på Gemini ruten), eller en Responses `response.in_progress`-hendelse. For andre strømformater er hjerteslag en `:` kommentarlinje, og den sendes bare når `OMNIROUTE_SSE_COMMENTS=on`.
+- EN** ikke-streaming** svaret er stille til det er klart. OmniRoute sender ingenting i løpet av den tiden med mindre du setter `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Det gjelder for `/v1/messages`, `/v1/responses` og `/v1/chat/completions`.
+
+Disse signalene legges ikke til når en Bifrost sidevogn, eller en leverandør satt i `OMNIROUTE_SELF_HOSTED_PROVIDERS`, svarer `/v1/chat/completions`, eller når Bifrost streamer `/v1/messages`. Der setter du proxy-grensen over den lengste stillheten i oppstrøms.
+
+| Begrense                                   | Hva det kutter                                                     | Hva du skal gjøre                                                                                                                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (standard 60 s) | En forbindelse uten byte fra OmniRoute så lenge                    | Strømmer forblir åpne på grunn av hjerteslag. For ikke-streamende svar, sett det over det tregeste svaret ditt, eller sett `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [VM guiden](../ops/VM_DEPLOYMENT_GUIDE.md) bruker `600s`.                                  |
+| Cloudflare (feil 524)                      | En tilkobling uten byte fra OmniRoute i 125 sekunder               | Sett `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Etter den tiden sender OmniRoute `200` først. En sen feil kommer så som en JSON feiltekst under den `200`. Bare Enterprise-soner kan heve grensen, opptil 6000 sekunder.                                   |
+| `requestTimeout` til hovedserveren         | En forespørsel som klienten ikke er ferdig med å sende etter 300 s | Ikke noe. Det er node-standard, og OmniRoute setter det ikke på hovedserveren. Den kutter ikke en forespørsel som er fullstendig og venter på et tregt svar. I delt port-modus bruker API porten `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (tabell ovenfor). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` er av som standard. Se [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for hele teksten.
 
 ---
 
@@ -340,7 +353,7 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ## Ugyldig Linux (xbps-src) mal
 
-For Void Linux -brukere kan du bygge en innebygd pakke ved å bruke `xbps-src`. Lagre denne blokken som `srcpkgs/omniroute/template`:
+For Void Linux-brukere kan du bygge en innebygd pakke ved å bruke `xbps-src`. Lagre denne blokken som `srcpkgs/omniroute/template`:
 
 ```bash
 # Template file for 'omniroute'
@@ -366,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -416,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Oppdaterer
+
+Disse trinnene oppdaterer en global npm install (`npm install -g omniroute`). `omniroute update` kommandoen kjører `npm install -g`.
+
+1. **Sikkerhetskopier dataene dine.** Oppdateringen lager kun en kopi av CLI-programfilene. Den kopierer ikke databasen din.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Se etter en ny versjon.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Utgangskoden er `0` når du er oppdatert. Den er `1` når en nyere versjon eksisterer, eller når den nyeste versjonen ikke kan leses.
+
+3. **Bruk oppdateringen.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` ber ikke om bekreftelse. Legg til `--dry-run` i stedet for å se installeringskommandoen uten å kjøre den. For å oppdatere for hånd, kjør den samme kommandoen som oppdateringsprogrammet kjører:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Start serveren på nytt.** En kjørende server beholder den gamle versjonen til den starter på nytt.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Hvis du startet serveren med `--port`, gi samme `--port` her. Hvis systemd eller pm2 kjører serveren, start den på nytt med det verktøyet.
+
+For å få automatisk gjenoppretting, legg til flagget i selve oppdateringen: `omniroute update --apply --rollback-on-failure`. Hvis den nye versjonen ikke starter, setter oppdateringsprogrammet den forrige versjonen og dens data tilbake. Flagget reparerer ikke en oppdatering som allerede mislyktes uten den. Det fungerer for en global npm install på Linux med en daemon-tjeneste. Se [Gjenopprette fra en mislykket oppdatering](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+For å gjenopprette en sikkerhetskopi av data, stopp serveren først. `omniroute restore` nekter å kjøre mens serveren er oppe.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

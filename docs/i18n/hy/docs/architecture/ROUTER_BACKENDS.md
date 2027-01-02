@@ -91,11 +91,11 @@
 
 ## Առանցքի B — ռելեի երթուղային հետնամաս (դիսպետչերական կողմ)
 
-Միայն relay proxy ուղին `/api/v1/relay/chat/completions` ընտրում է դիսպետչերական հետնամաս; հիմնական `/api/v1/chat/completions` մակերեսը երբեք չի խորհրդակցում `routingBackend.ts` հետ:
+Relay proxy ուղին `/api/v1/relay/chat/completions` ընտրում է դիսպետչերական հետնամաս: `/v1/chat/completions` և `/v1/messages` կարդում են նույն պարամետրը `src/shared/services/bifrost/bifrostRouting.ts` միջոցով և պահում որոշ հարցումներ մայրուղային խողովակաշարում. տես [Bifrost-ի վերջնակետերը](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes) :
 
 - **Ընտրություն** (`resolveRelayRoutingBackend`). մեկ գլոբալ env փոխարկիչ — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}: Եթե կարգաբերված չէ, `auto` երբ Bifrost-ը կազմաձևված է + միացված է, այլապես `ts`:
 - **Վարքագիծ:**
-  - `bifrost` (ստիպված). Bifrost ձախողում → կոշտ `502`, հետադարձ չկա:
+  - `bifrost` (ստիպված). Bifrost ձախողում → կոշտ `502`, հետադարձ չկա: Հարցումը, որը մնում է հայրենի (վերափոխման անջատիչը միացված է, կամ գործակալի պահակը կհրաժարվի հաճախորդից), սպասարկվում է մայրուղային խողովակաշարի կողմից:
   - `auto`: փորձեք Bifrost-ը, failure/cooldown վրա լուռ անցնում է հայրենի:
   - `ts` / հետընտրական. հայրենի `open-sse` translator/executor խողովակաշարը:
 - **Սառեցում:** per-`baseUrl` ձախողման սառեցում `bifrostCooldown.ts` ում:

@@ -85,23 +85,25 @@ Generator mempertahankan konten di antara `<!-- skill:custom-start -->` dan `<!-
 
 ---
 
-## Penemuan REST API
+## REST API Penemuan
 
-| Endpoint                     | Metode | Deskripsi                                                                   | Autentikasi |
-| :--------------------------- | :----- | :-------------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | Daftar katalog (`?category=api\|cli\|config&area=<area>` bersifat opsional) | tidak ada   |
-| `/api/agent-skills/{id}`     | GET    | Dapatkan metadata satu keterampilan                                         | tidak ada   |
-| `/api/agent-skills/{id}/raw` | GET    | Ambil SKILL.md sebagai `text/markdown`                                      | tidak ada   |
-| `/api/agent-skills/coverage` | GET    | Statistik cakupan (jumlah file SKILL.md yang tersedia)                      | tidak ada   |
-| `/api/agent-skills/generate` | POST   | Picu generator (dryRun/prune/onlyIds)                                       | manajemen   |
+| Titik akhir                  | Metode | Keterangan                                                         | Penulis     |
+| :--------------------------- | :----- | :----------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET    | Daftar katalog (opsional `?category=api\|cli\|config&area=<area>`) | pengelolaan |
+| `/api/agent-skills/{id}`     | GET    | Dapatkan metadata keterampilan tunggal                             | pengelolaan |
+| `/api/agent-skills/{id}/raw` | GET    | Ambil SKILL.md sebagai `text/markdown`                             | pengelolaan |
+| `/api/agent-skills/coverage` | GET    | Statistik cakupan (berapa banyak file SKILL.md yang ada)           | pengelolaan |
+| `/api/agent-skills/generate` | POST   | Generator pemicu (dryRun/prune/onlyIds)                            | pengelolaan |
 
-Contoh — tampilkan semua keterampilan API:
+Saat login dasbor tidak aktif, keempat rute GET terbuka dan `generate` masih memerlukan otentikasi. Saat login aktif, tambahkan `-H "Authorization: Bearer YOUR_KEY"` ke contoh `GET /api/agent-skills` dalam panduan ini, dengan kunci API yang memiliki cakupan `manage`. Contoh GitHub tidak memerlukan kunci. Kirim kunci ke komputer lain hanya melalui HTTPS.
+
+Contoh — daftar semua keterampilan API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Contoh — ambil satu SKILL.md:
+Contoh — mengambil satu SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk detail protokol.
 | `omni-sync-cloud`      | sinkronisasi-cloud | Sinkronisasi awan                     |
 | `omni-db-backups`      | db-backup          | Pencadangan basis data                |
 | `omni-webhooks`        | webhook            | Operator acara webhook                |
-| `omni-mcp`             | mcp                | server MCP (110 alat, 3 transportasi) |
+| `omni-mcp`             | mcp                | server MCP (stdio, SSE, aliran HTTP ) |
 | `omni-agents-a2a`      | agents-a2a         | protokol agen A2A                     |
 | `omni-version-manager` | manajer versi      | Manajemen versi dan pembaruan         |
 | `omni-inference`       | kesimpulan         | Inferensi/penyelesaian langsung       |
@@ -212,10 +214,10 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk detail protokol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Penemuan melalui MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

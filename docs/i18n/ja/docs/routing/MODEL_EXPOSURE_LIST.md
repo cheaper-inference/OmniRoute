@@ -64,7 +64,7 @@
 
 ## モデル名のプロバイダー (`catalogProviderInName`)
 
-モデルの`name`のみを表示するため、行がどのプロバイダーにルーティングされるか (#20369、 #4516) を判断できないクライアント用のオプトイン ブール値 (デフォルトでは`false` )。 `true`の場合、公開リスト内のすべてのプロバイダー行の`name` ` · <Provider>`で終わります (たとえば、 `Claude Haiku 5.5 · OpenRouter`)。このラベルでは、デフォルトである`MODEL_CATALOG_INCLUDE_NAMES`フラグを有効にする必要があります。このフラグが無効になっている場合、リストではすべての行から`name`が削除されるため、 `catalogProviderInName`が true の場合でもサフィックスは表示されません。
+モデルの`name`のみを表示するため、行がどのプロバイダーにルーティングされるか (#20369、 #4516) を判断できないクライアント用のオプトイン ブール値 (デフォルトでは`false` )。 `true`の場合、公開リスト内のすべてのプロバイダー行の`name`はスペースで終わり、その後に`· <Provider>`が続きます (例: `Claude Haiku 5.5 · OpenRouter`)。このラベルでは、デフォルトである`MODEL_CATALOG_INCLUDE_NAMES`フラグを有効にする必要があります。このフラグが無効になっている場合、リストではすべての行から`name`が削除されるため、 `catalogProviderInName`が true の場合でもサフィックスは表示されません。
 
 切り替えてください**設定→ルーティング→モデルAPIリスト**、または`PATCH /api/settings {"catalogProviderInName": true}`を使用します。
 

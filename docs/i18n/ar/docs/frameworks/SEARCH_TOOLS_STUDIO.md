@@ -55,7 +55,7 @@
 - إرسال → جلب → تقديم `ScrapeResult.tsx`.
 - يعرض `ScrapeResult` معاينة تخفيض السعر لتبديل + الخام.
 - Cap: إذا كان جسم الاستجابة >** 256 KB** ، يُظهر UI `(truncated, view raw)` ويفتح خامًا في نموذج موناكو (D21).
-- لوحة البيانات الوصفية: المزود (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)، زمن الوصول، التكلفة، حجم الاستجابة، عدد الروابط.
+- لوحة البيانات الوصفية: الموفر (أحد `WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`)، زمن الوصول، التكلفة، حجم الاستجابة، عدد الروابط.
 - يستخدم خطاف `useScrapeFetch.ts`.
 
 ### قارن علامة التبويب
@@ -100,7 +100,36 @@
 
 ## كتالوج المزود
 
-<a id="deepseek-search-and-fetch"></a>
+### البحث والمسح في context.dev
+
+اختر `contextdev-search` للعثور على المراجع وقراءة الصفحة العامة من خلال [context.dev](https://docs.context.dev/keyless). كلا المسارين يستدعيان context.dev مباشرةً. يتم تشغيلها فقط عند تحديدها بشكل صريح ولا تستخدم اتصال AI/ML API Toolbox. استخدم فقط الاستعلامات العامة و URLs. يتلقى المنبع مصطلحات البحث والمرشحات أو صفحة URL وخيارات العرض.
+
+مع تشغيل OmniRoute محليًا، جرب هذه الطلبات. إذا كانت البوابة الخاصة بك تتطلب مصادقة، فأضف رأس تفويض العميل المعتاد الخاص به إلى كلا الأمرين.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+الرد الأول يسرد المصادر تحت `results`. لقراءة إحداهما، استبدل URL في المثال الثاني بـ `url` الخاص به وافحص `content` و `metadata`.
+
+| عملية                                                              | بدون مفتاح context.dev                                 | مع مفتاح context.dev                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------- |
+| [يبحث](https://docs.context.dev/api-reference/web-scraping/search) | بحث ويب محدود السعر، يصل إلى 10 نتائج                  | الويب أو الأخبار، ما يصل إلى 100 نتيجة |
+| [كشط](https://docs.context.dev/api-reference/web-scraping/scrape)  | تخفيض السعر أو HTML أو الروابط المستخرجة محليًا من HTML | كما ينتظر لقطات الشاشة والمحدد         |
+
+لاستخدام مفتاح، قم بإضافة اتصال context.dev ضمن** مقدمي البحث** في `/dashboard/providers`. [احصل على المفتاح](https://www.context.dev/dashboard/api-keys) واحتفظ به على البوابة. يؤدي التحقق من الصحة إلى إجراء بحث بنتيجة واحدة. يمكن أن تستهلك الطلبات ذات المفاتيح الاعتمادات، بما في ذلك التحقق من الصحة. بالنسبة للبحث ذي المفاتيح، تسجل البوابة الاعتمادات التي تقارير عنها context.dev بسعر الدفع أولاً بأول وهو 2 دولار لكل 1000، وهو تقدير للخطط الأخرى. يتم تسجيل قراءات الصفحة بدون ثمن.
+
+بدون مفتاح، تشترك عمليات البحث وقراءات الصفحة في حصة يومية واحدة مخصصة لتجربة الخدمة. عندما ينفد، يجيب OmniRoute على الطلبات بدون مفتاح باستخدام HTTP 429 ولا يستدعي context.dev مرة أخرى حتى الساعة 00:00 UTC. لا يتم إيقاف الطلبات التي تحتوي على مفتاح.
+
+يقبل البحث أيضًا الاسم المستعار `contextdev`. استخدم استعلامات تصل إلى 500 حرف، `language` و `time_range` و `filters.include_domains` أو `filters.exclude_domains`. يقبل News واحدًا فقط مما يصل إلى 3 نطاقات مضمنة، `country` أو `language`، ويجيب على HTTP 400 لمجموعة. يقوم بتصفية المضيفين المستبعدين محليًا. الإزاحات الرقمية غير مدعومة. لقراءة صفحة كاملة، استخدم مسار الجلب بعمق 0. وهو يحدد النص بـ 100000 حرف والاستجابات الأولية بـ 4 MiB. يقوم تنسيق `links` بإرجاع URLs المكرر في `links`. لقطة الشاشة عبارة عن بيانات URL في `screenshot_url`.
+
+**قبل الرجوع إلى الإصدار الذي لا يحتوي على context.dev** ، قم بمراجعة مجموعات البحث والجلب المحفوظة التي تستخدم `contextdev-search` أو الاسم المستعار `contextdev` الخاص بها. يمكن للإصدار الأقدم تخطي هذا الهدف بصمت وإرسال الطلب إلى موفر آخر في المجموعة. إذا لم يبق أي هدف متوافق، فقد يفشل الطلب مع HTTP 400. قبل الرجوع إلى إصدار سابق، قم بتبديل المتصلين المتأثرين إلى مجموعة مع موفري الخدمة المعتمدين أو قم بإيقافهم مؤقتًا. بعد العودة إلى الحالة السابقة، اختبر كل مجموعة من خلال استعلام غير حساس أو URL عام وتحقق من الموفر الذي تعامل معها قبل استئناف حركة المرور. أعد فحص المجموعات المحفوظة عند الترقية لأن هدف context.dev الذي لم يتغير يمكن أن يصبح نشطًا مرة أخرى.
 
 ### DeepSeek البحث والجلب
 
@@ -118,11 +147,11 @@
 
 تعرض `ProviderCatalog.tsx` قائمة الموفرين الكاملة من `GET /api/search/providers` (ممتدة في F4 لتشمل موفري الجلب):
 
-| `kind` | `"search"` (24 مزودًا) أو `"fetch"` (firecrawl، jina-reader، tavily-search، tinyfish، nimble-search، Anysearch-search، وبالتوازي مع البحث، وkenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` في `open-sse/config/searchRegistry.ts`) أو `"fetch"` (`WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`) |
 
 الوضع هو** مشتقة في وقت الطلب** عن طريق التحقق من وجود بيانات الاعتماد وما إذا كانت جميع المفاتيح موجودة حاليًا في فترة التباطؤ.
 
-`codex-search` (بحث الويب Codex ) لا يحتوي على مفتاح خاص به: فهو يعيد استخدام حساب Codex (ChatGPT) متصل، لذلك ينفق كل بحث حصة اشتراك ChatGPT ويستغرق حوالي 10 إلى 40 ثانية. يتم تشغيله عندما يسميه الطلب؛ يحتاج التحديد التلقائي إلى علامة ميزة `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (متوقفة بشكل افتراضي).
+لا يحتوي `codex-search` (بحث الويب Codex ) على مفتاح خاص به: فهو يعيد استخدام حساب Codex (ChatGPT) متصل، لذلك ينفق كل بحث حصة اشتراك ChatGPT ويستغرق حوالي 10 إلى 40 ثانية. يتم تشغيله عندما يسميه الطلب؛ يحتاج التحديد التلقائي إلى علامة ميزة `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (متوقفة بشكل افتراضي).
 
 ---
 
@@ -142,7 +171,7 @@
 
 تم تمديد `src/app/api/search/providers/route.ts` إلى:
 
-- قم بتضمين كل مزود جلب (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) في المصفوفة.
+- قم بتضمين كل مزود جلب (`WEB_FETCH_PROVIDERS` في `open-sse/config/webFetchProviders.ts`) في المصفوفة.
 - أضف `kind: "search" | "fetch"` إلى كل عنصر.
 - أضف `status: "configured" | "missing" | "rate_limited"` المستمدة من حالة بيانات الاعتماد المباشرة.
 - حافظ على التوافق مع الإصدارات السابقة — الموجودة (`id`، `name`، وما إلى ذلك) دون تغيير.

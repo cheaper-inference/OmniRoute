@@ -40,7 +40,7 @@ Uztveršana notiek `open-sse/handlers/chatCore.ts` (divās vietās, divās `cach
 
 Rīka izsaukuma ieraksti tiek glabāti sadaļā `buildToolCallCacheKey()`— pieprasījuma tvēruma, nodrošinātāja un modeļa īssavilkums, kā arī rīka izsaukuma ID, tāpēc tas pats ID, ko izmanto cita API atslēga, sesija vai mērķis, neatlasa vai nepārraksta ierakstu. Tvērums nāk no `buildReasoningCacheScope()`: API atslēgas ID, kā arī sesijas atslēga, ja pieprasījumam tāds ir. Tāpēc kolonnā `tool_call_id` un informācijas panelī tiek rādīts šo ierakstu kopsavilkums. Gan tveršanā, gan atkārtošanā tiek izmantota pieprasītā provider/model identitāte, pirms dzīves cikla aizstājvārdi vai piepūles varianta normalizācija maina augšupvērsto modeli, tāpēc abas puses ievada taustiņu un apstiprina vienu un to pašu ierakstu.
 
-Vienkāršā (bez rīka izsaukšanas) palīga pagriezieni tiek ievadīti atšķirīgi: `buildAssistantMessageCacheKey()` apkopo sesijas tvērumu, nodrošinātāju un modeli, kā arī normalizēto OpenAI formāta transkriptu līdz šim pagriezienam, jo DeepSeek ir nepieciešams argumentēt _katru_ iepriekšējo pagriezienu, tiklīdz ir `tools`. Responses-API mērķiem (piemēram, `opencode-go/deepseek-v4-flash`, kas novirzīts uz `/responses`) augšējais pamatteksts satur `input`, nevis `messages`, tāpēc `translateRequest()` (`open-sse/translator/index.ts`) ziņo par rakursa transkriptu, kas ir sagremots, izmantojot atzvanīšanas opciju, un tveršanas vietas sagremo šo pašu transkriptu. Atbilžu atkārtošanas caurlaide tiek atskaņota OpenAI rakursā katram avota formātam, tāpēc tiek atskaņoti arī Anthropic Messages klienti (Claude → OpenAI → atbildes).
+Vienkāršā (bez rīka izsaukšanas) palīga pagriezieni tiek ievadīti atšķirīgi: `buildAssistantMessageCacheKey()` apkopo sesijas tvērumu, nodrošinātāju un modeli, kā arī normalizēto OpenAI formāta transkriptu līdz šim pagriezienam, jo DeepSeek ir nepieciešams argumentēt _katru_ iepriekšējo pagriezienu, tiklīdz ir `tools`. Responses-API mērķiem (piemēram, `opencode-go/deepseek-v4-flash`, kas novirzīts uz `/responses`) augšējais pamatteksts satur `input`, nevis `messages`, tāpēc `translateRequest()` (`open-sse/translator/index.ts`) ziņo par rakursa transkriptu, kas ir sagremots, izmantojot atzvanīšanas opciju, un tveršanas vietas sagremo šo pašu transkriptu. Atbilžu atkārtošanas caurlaide tiek izpildīta OpenAI rakursā katram avota formātam, tāpēc tiek atskaņoti arī Anthropic Messages klienti (Claude → OpenAI → atbildes).
 
 ## Krātuve — hibrīda atmiņa + SQLite
 
@@ -104,11 +104,12 @@ Atkārtošana ir iespējota, kad `requiresReasoningReplay(provider, model)` atgr
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` varianti netiek izslēgti)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
-Jauna stingra provider/model pievienošana nozīmē pievienošanu vienam no šiem sarakstiem un vienības pārbaudes rakstīšanu, kas apliecina atkārtojuma injekciju. PR aprakstā jānorāda precīza 400 virkne, kas motivēja izmaiņas.
+Jauna stingra provider/model pievienošana nozīmē pievienošanu vienam no šiem sarakstiem un vienības testa rakstīšanu, kas apliecina atkārtojuma injekciju. PR aprakstā jānorāda precīza 400 virkne, kas motivēja izmaiņas.
 
 ## REST API
 
@@ -162,6 +163,7 @@ Kešatmiņa parāda divus galapunktus zem `src/app/api/cache/reasoning/route.ts`
 - **Bez argumentācijas, bez kešatmiņas:** `cacheReasoningFromAssistantMessage` atgriež `0` ja asistenta ziņojumā nav `reasoning_content` / `reasoning` lauka, tāpēc nedomājošas atbildes nemaksā neko.
 - **Write ir arī ierobežots:** abas `chatCore.ts` zvanu vietnes (nestraumēšana un straumēšana) izsauc `cacheReasoningFromAssistantMessage()` tikai tad, ja `requiresReasoningReplay(provider, model)` ir `true` — tas pats predikāts lasīšanas sānu pārbaudēm. Instalācijas, kas nekad nepieskaras atkārtošanas nodrošinātājam, pārstāj maksāt par rakstīšanu, indeksa atjaunināšanu un try/catch par katru argumentāciju nesošo atbildi.
 - **Nestingri pakalpojumu sniedzēji:** Ja `requiresReasoningReplay` ir `false` un mērķa formāts ir OpenAI, tulkotājs** sloksnes** jebkurš `reasoning_content` lauks no izejošajiem ziņojumiem — OpenAI Chat Completions to nepieņem.
+- **Qwen4 oportūnistiskā saglabāšana:** Qwen4 `preserve_thinking` noklusējuma iestatījums ir ieslēgts, un NVIDIA/Inferway accept `reasoning_content` atbalsojas pēcpārbaudes rīka pagriezieniem. Šie modeļi saglabā reālu client/translated vai tvertu argumentāciju OpenAI formāta rīka vēsturē un atkārto kešatmiņā saglabāto domāšanu par Claude-target rīka vēsturi, savukārt `-nothink` varianti tiek izslēgti, un nevienmērīgi saimniekdatori nesaņem sintētisku vietturi kešatmiņas izlaidumā nevienam mērķa formātam.
 
 ## Muse nepārredzami saprātīgi īpašumtiesības
 

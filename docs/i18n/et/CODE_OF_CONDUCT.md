@@ -64,7 +64,7 @@ esindajana tegutsemist veebi- või füüsilisel üritusel.
 
 Kuritarvitamise, ahistamise või muul viisil vastuvõetamatu käitumise juhtudest võidakse teavitada jõustamise eest vastutavaid kogukonna juhte, avades privaatse turvateatise aadressil
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-või saates hooldajale meili aadressil diegosouza.pw@outlook.com. Turvatundlike vahejuhtumite kohta vt [`SECURITY.md`](SECURITY.md). Kõik kaebused vaadatakse läbi ja uuritakse kiiresti ja õiglaselt.
+või saates hooldajale meili aadressil <diegosouza.pw@outlook.com>. Turvatundlike vahejuhtumite kohta vt [`SECURITY.md`](SECURITY.md). Kõik kaebused vaadatakse läbi ja uuritakse kiiresti ja õiglaselt.
 
 Kõik kogukonna juhid on kohustatud austama iga intsidendi reporteri privaatsust ja turvalisust.
 
@@ -113,17 +113,15 @@ ahistamine või inimrühmade vastu suunatud agressioon või halvustamine.
 **Tagajärg**: Alaline keeld kogukonnas mis tahes viisil avalikult
 suhelda.
 
-## Allikaviide
+## Omistamine
 
-See käitumisjuhend on kohandatud dokumendi [Contributor Covenant][homepage]
-versioonist 2.1, mis on saadaval aadressil
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+See käitumiskoodeks on kohandatud [Contributor Covenant][homepage] versioonist 2.1, mis on saadaval aadressil
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Kogukonna mõju suunised said inspiratsiooni [Mozilla käitumisjuhendi
-jõustamismeetmete astmestikust](https://github.com/mozilla/diversity).
+Kogukonna mõju juhised on inspireeritud [Mozilla käitumisjuhendi jõustamisredelist](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[koduleht]: https://www.contributor-covenant.org
 
-Vastused selle käitumisjuhendi kohta esitatavatele levinud küsimustele leiate KKK-st aadressil
-https://www.contributor-covenant.org/faq. Tõlked on saadaval aadressil
-https://www.contributor-covenant.org/translations.
+Vastused selle käitumisjuhendi kohta levinud küsimustele leiate aadressilt FAQ
+<https://www.contributor-covenant.org/faq>. Tõlked on saadaval aadressil
+<https://www.contributor-covenant.org/translations>.

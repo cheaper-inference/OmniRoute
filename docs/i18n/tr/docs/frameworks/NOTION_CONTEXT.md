@@ -33,38 +33,29 @@ sağlamlaştırılmış bir sarmalayıcıdır. İstemci (`src/lib/notion/api.ts`
 - Kullanıcıya gösterilmeden önce yığın izine benzeyen parçaları kaldıran **mesaj
   temizleme** işlemi.
 
-## Kurulum
+## Kurmak
 
-Notion token'ı için **ortam değişkeni yoktur** — token,
-`src/lib/db/notion.ts` aracılığıyla SQLite `key_value` tablosunda (`notion` ad alanı,
-`integration_token` anahtarı) saklanır. Endpoint panosunun **Context Sources**
-sekmesinden (`ObsidianSourceCard` bileşeninin kardeşi `NotionSourceCard`) veya ayarlar
-REST API'si üzerinden yapılandırın.
+Orada** ortam değişkeni yok** Notion belirteci — için `src/lib/db/notion.ts` aracılığıyla SQLite `key_value` tablosunda (ad alanı `notion`, anahtar `integration_token`) depolanır. Bunu şuradan yapılandırın:** Bağlam Kaynakları** Uç Nokta kontrol panelinin sekmesi (`ObsidianSourceCard` kardeşi `NotionSourceCard`) veya REST API ayarları aracılığıyla.
 
 > [!NOTE]
-> Token, bir **Notion dâhilî entegrasyon token'ıdır**. Şu adreste bir entegrasyon
-> oluşturun: <https://www.notion.com/my-integrations>. Ardından OmniRoute'un erişmesini
-> istediğiniz sayfaları/veritabanlarını bu entegrasyonla paylaşın (Notion'ın izin modeli
-> çalışma alanı genelinde değil, paylaşım tabanlıdır).
+> Jeton bir**Notion iç entegrasyon jetonu** . <https://www.notion.com/my-integrations> adresinde bir entegrasyon oluşturun, ardından OmniRoute erişmesini istediğiniz pages/databases bu entegrasyonla paylaşın (Notion izin modeli, çalışma alanı çapında değil, paylaşım tabanlıdır).
 
-### REST aracılığıyla yapılandırma
+### REST aracılığıyla yapılandırın
 
 ```bash
-# Entegrasyon token'ını kaydet + doğrula (POST, bir test araması gerçekleştirerek doğrular)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Bağlantı durumunu kontrol et
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Bağlantıyı kes (saklanan token'ı temizler)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Üç yöntemin tamamı pano kimlik doğrulaması (`isAuthenticated`) gerektirir. `POST`
-isteğinde OmniRoute, token'ı kaydeder ve hemen 1 sonuçlu bir test araması çalıştırır;
-Notion bir hata nesnesi döndürürse token temizlenir ve çağrı `400` ile başarısız olur.
+Her üç yöntem de kontrol paneli kimlik doğrulaması (`isAuthenticated`) gerektirir. `POST` OmniRoute ilk önce yeni belirteçle 1 sonuçlu bir test araması çalıştırır. Notion bunu reddederse veya ulaşılamazsa, çağrı `400` ile başarısız olur ve önceden kaydedilmiş olan belirteç yerinde kalır. Daha sonra geçerli bir jeton kaydedilenin yerini alır; saklanamıyorsa çağrı `500` ile başarısız olur.
 
 ## MCP araçları (6)
 

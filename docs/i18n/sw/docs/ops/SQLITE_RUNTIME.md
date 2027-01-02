@@ -47,7 +47,7 @@ za kwanza na kuzilinganisha na baiti bainifu zinazojulikana za majukwaa:
 
 Baiti bainifu zisizolingana → faili hupuuzwa, na mchakato wa kutumia chaguo mbadala huendelea hadi hatua inayofuata.
 
-## Kukagua kiendeshi kinachotumika
+## Inakagua kiendeshaji kinachofanya kazi
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -103,13 +103,9 @@ Utekelezaji:
 
 ## Topolojia ya mwandishi mmoja (HA haitumiki)
 
-Mnyororo wa viendeshi mbadala hapo juu bado huendeshwa katika **mchakato mmoja**. Kwa SQLite
-chaguo-msingi, OmniRoute ni **mwandishi mmoja**:
+Mlolongo wa kurudi nyuma wa dereva hapo juu bado unaingia** mchakato mmoja** . SQLite OmniRoute chaguomsingi ni a** mwandishi mmoja** :
 
-- Usiunganishe nakala mbili za OmniRoute kwenye faili moja ya `storage.sqlite`.
-- Kuanzishwa upya kwa kontena, usambazaji wa Recreate, kuzimwa kwa sababu ya OOM, au kuanzishwa upya na HEALTHCHECK hukatisha
-  kila kipindi cha SSE kinachoendelea. Hakuna uondoaji taratibu wa vipindi kwenye njia ya kawaida.
-- Ukaguzi wa uhai wa kiratibu unaochukulia `/healthz` yenye mwitikio wa polepole kuwa imekufa utazima
-  nakala pekee. Pendelea ukaguzi wa uhai wa TCP + ukaguzi wa utayari wa HTTP `/healthz`. Tazama
-  [Mwongozo wa Docker — upatikanaji](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  na [mapendekezo ya ukaguzi wa Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Usiambatishe nakala mbili OmniRoute kwenye faili moja `storage.sqlite`.
+- Kwenye usakinishaji mpya na baada ya kusasisha, mchakato wa kwanza unaofungua hifadhidata huunda au kuihamisha. Mchakato mwingine wowote OmniRoute kwenye mashine ile ile inayoifungua wakati huo huo, kwa mfano mhariri anayeendesha `omniroute --mcp`, huweka kumbukumbu kwamba inasubiri na inaendelea wakati ya kwanza inaisha. Ikiwa mchakato wa kwanza unakufa, inayofuata inachukua mara moja. Ikiwa iko hai lakini haimaliziki kwa dakika 10, mchakato wa kungojea utaacha na hitilafu. Kusubiri hutumia faili tupu karibu na hifadhidata, `storage.sqlite.migration-lock`. Acha faili hiyo mahali pake.
+- Kuanzisha tena kontena, Kuunda upya kusambaza, OOM kill, au HEALTHCHECK kuwasha upya hushuka kila kipindi cha SSE ndani ya ndege. Hakuna mtiririko wa kikao kwenye njia ya hisa.
+- Ujanja wa waimbaji ambao hushughulikia `/healthz` polepole kama mfu utaua nakala pekee. Pendelea utayari wa TCP + HTTP `/healthz`. Tazama [upatikanaji wa Mwongozo — Docker](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) na [mapendekezo ya uchunguzi wa Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

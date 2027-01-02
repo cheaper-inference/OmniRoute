@@ -30,27 +30,34 @@ Liên quan: [Chế độ từ xa](./REMOTE-MODE.md) (cách `oma_live_…` đư�
 
 ## Ma trận phạm vi
 
-Phạm vi quản lý khóa API và phạm vi mã thông báo truy cập là các thuật ngữ khác nhau. Phạm vi công cụ MCP là một thuật ngữ thứ ba, được kiểm tra bằng `scopeMatches` thay vì một trong hai hàm trong các bảng dưới đây. So sánh: [Ba không gian tên phạm vi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Phạm vi quản lý khóa API và phạm vi mã thông báo truy cập là những từ vựng khác nhau. Phạm vi công cụ MCP là từ vựng thứ ba, được kiểm tra bằng `scopeMatches` thay vì một trong hai chức năng trong bảng bên dưới. Cạnh nhau: [Ba không gian tên phạm vi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Phạm vi mã thông báo truy cập (`oma_live_…`)
 
-| Phạm vi | Các thao tác điển hình                                                     |
-| ------- | -------------------------------------------------------------------------- |
-| `read`  | Các yêu cầu GET để liệt kê/xem trạng thái mà mã thông báo được phép xem    |
-| `write` | Các thao tác thay đổi (tạo/cập nhật/xóa) dưới quyền admin                  |
-| `admin` | CLI từ xa đầy đủ / mã thông báo kết nối (mặc định khởi tạo mật khẩu ở đây) |
+| Phạm vi | Hoạt động điển hình                                                         |
+| ------- | --------------------------------------------------------------------------- |
+| `read`  | List/status GETs mà mã thông báo được phép xem                              |
+| `write` | Đột biến (create/update/delete) bên dưới quản trị viên                      |
+| `admin` | Mã thông báo kết nối / CLI từ xa đầy đủ (mật khẩu bootstrap mặc định ở đây) |
 
-Mã thông báo có quyền `read` không thể gọi một tuyến `write`. Dạng thông báo lỗi khi chạy: `Access token scope '<have>' is insufficient; '<need>' required.`
+Mã thông báo có `read` không thể gọi tuyến `write`. Hình dạng tin nhắn thời gian chạy: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Những thay đổi này cần `admin` (`src/server/authz/accessScopes.ts` có danh sách đầy đủ):
+
+- kết nối nhà cung cấp (`/api/providers`) và các nút nhà cung cấp tùy chỉnh (`/api/provider-nodes`);
+- phím API (`/api/keys`);
+- cấu hình CLI được ghi trên máy chủ máy chủ (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` và `backups`);
+- địa chỉ mới cho proxy hoặc đích xuất nhật ký giữ thông tin xác thực đã lưu. Với `write`, hãy gửi lại thông tin xác thực trong cùng một yêu cầu. Rơle luôn giữ mã thông báo của nó, vì vậy địa chỉ mới cho nó cần `admin`.
 
 ### Phạm vi quản lý khóa API
 
-| Phạm vi    | Ý nghĩa                                                            |
-| ---------- | ------------------------------------------------------------------ |
-| (không có) | Chỉ suy luận. Các tuyến quản lý trả về lỗi 403.                    |
-| `manage`   | API quản lý (cùng cổng với nhánh khóa API `requireManagementAuth`) |
-| `admin`    | Cũng thỏa mãn `hasManageScope` (được coi là có khả năng quản lý)   |
+| Phạm vi    | Nghĩa                                                               |
+| ---------- | ------------------------------------------------------------------- |
+| (không có) | Chỉ suy luận. Các tuyến quản lý trả về 403.                         |
+| `manage`   | Quản lý API (cùng cổng với nhánh khóa API `requireManagementAuth` ) |
+| `admin`    | Cũng đáp ứng `hasManageScope` (được coi là có khả năng quản lý)     |
 
-Bật `manage` cho khóa trong giao diện người dùng API Keys / API Manager. Không sử dụng lại khóa máy khách trò chuyện cho mục đích tự động hóa trừ khi bạn đã cố ý cấp phạm vi đó.
+Kích hoạt `manage` trên khóa trong Khóa API / Trình quản lý API UI. Không sử dụng lại khóa ứng dụng trò chuyện để tự động hóa trừ khi bạn cố tình cấp phạm vi đó.
 
 ---
 

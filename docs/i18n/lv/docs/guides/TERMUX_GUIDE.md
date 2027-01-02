@@ -20,7 +20,7 @@ pkg install nodejs python build-essential git
 
 Ja vietējās pakotnes kompilēšana neizdodas, vēlreiz izpildiet iepriekš norādīto komandu `pkg install` un pēc tam atkārtojiet OmniRoute instalēšanu.
 
-## Instalēšana
+## Instalējiet
 
 Palaidiet jaunāko publicēto pakotni tieši:
 
@@ -34,6 +34,8 @@ Varat to instalēt arī globāli:
 npm install -g omniroute
 omniroute
 ```
+
+Šī komanda izlaiž `--ignore-scripts` karogu, ko izmanto citi ceļveži. Dažām pakotnēm nav iepriekš izveidota faila operētājsistēmai Android, un to instalēšanas skripti iestata nomaiņu. Piemēram, `@swc/core` atgriežas pie tā WebAssembly versijas.
 
 ## Palaišana
 

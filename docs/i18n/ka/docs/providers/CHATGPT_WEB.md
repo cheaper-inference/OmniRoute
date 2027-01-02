@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (ქართული)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (ქართული)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (alias `cgpt-codex`) Codex Responses-ის ციკლებს ავთენტიფიცირებული ChatGPT-ის ბრაუზერის სესიის მეშვეობით აკავშირებს. ის დამოუკიდებელია გაუქმებული საერთო `chatgpt-web` პროვაიდერისგან და იყენებს MIT შეტყობინების მქონე იმპლემენტაციას `open-sse/vendor/codex-chatgpt-web/`-ში, რომელიც განახლებულია upstream v4.0.7-ის commit-მდე `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT ვებ
 
-## საერთო პროვაიდერის გაუქმება
+აქტიური `chatgpt-web` პროვაიდერი არის დამოუკიდებელი ბრაუზერის ჩატის ადაპტერი, რომელიც აღდგენილია [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) ში. მისი ჩვეულებრივი ჩატის მოთხოვნები შეიძლება შეიცავდეს სურათებს და ფაილებს. კლიენტის ხელსაწყოს ზარები განცალკევებულია ChatGPT ის მშობლიური აპებისგან. სურათის გენერირებას, გამოსახულების რედაქტირებას და მშობლიურ Deep Research-ის შედეგებს სჭირდება მიწოდების საკუთარი გზები. შეინახეთ ანგარიშის უფლება და ავტომატიზაციის ნებართვა ადაპტერის მხარდაჭერისგან განცალკევებით. [ChatGPT პირობები](https://openai.com/policies/terms-of-use/)
 
-ყოფილი საერთო პროვაიდერის ID-ები `chatgpt-web` და `cgpt-web` აღარ ვრცელდება, რადგან მათი pre-key/proof-of-work იმპლემენტაციის წარმომავლობის დადასტურება ვერ მოხერხდა. რომელიმე ID-ზე გაგზავნილი აშკარა მოთხოვნები, მათ შორის დახრილი ხაზით დაწყებული მოდელის ID-ები და შენახული alias-ები, ნებისმიერ upstream მოთხოვნამდე იხურება HTTP `410`-ითა და კოდით **PROVIDER_RETIRED**.
+ფაილის მშობლიური ექსპორტის შემდეგ გადასატანად, ატვირთეთ თქვენ მიერ არჩეული ფაილი `POST /v1/files` ში და აიღეთ მისი ბაიტები `GET /v1/files/{id}/content` დან იმავე API კლავიშის გამოყენებით. ატვირთვა ინახება ამ გასაღების ქვეშ, როგორც მომხმარებლის მიერ მოწოდებული ფაილი.
 
-მიგრაცია `168_retire_chatgpt_web.sql` შესაბამის პროვაიდერის კავშირებს გაუქმებულად მონიშნავს და მათ აქტიურ სესიის lease-ებს აუქმებს. ის ინარჩუნებს კავშირების ისტორიასა და API გასაღებების allowlist-ებს; ის allowlist-ში შემცვლელ წვდომას არ ამატებს. ეს გაუქმება Codex პროვაიდერსა და მის კავშირებს არ ეხება.
+### ადგილობრივი ბრაუზერის ადაპტერის ლიმიტები
+
+აქტიური ჩეთის მარშრუტები `chatgpt-web` და `gemini-web` სთვის ამჟღავნებს `adapter_limits` `GET /v1/models` ში და დაფის კატალოგში. ეს მნიშვნელობები აღწერს მოთხოვნის დამუშავებას OmniRoute მიერ. ტოკენის ველები კვლავ აღწერს მოდელის კონტექსტს და კონფიგურირებულ ლიმიტებს. ცალკე `account_context_window` ველი არის `null`, რადგან კატალოგს არ შეუძლია დაადასტუროს შესული ანგარიშის კონტექსტური ფანჯარა.
+
+- ChatGPT Web ამზადებს 24000-მდე UTF-16 კოდის ერთეულს ნაგულისხმევად. დააყენეთ `CHATGPT_WEB_MAX_PROMPT_CHARS` მნიშვნელობა 4000-დან 200000-მდე ლიმიტის შესაცვლელად; `max_prepared_prompt_characters` ველი იუწყება გამოყენების მნიშვნელობას. მარტოხელა დიდი მომხმარებლის შეტყობინება უარყოფილია და უფრო დიდი ისტორიების უფრო ძველი მონაცვლეები შეიძლება დატკეპნოს. ადაპტერი იკვლევს დანართებს წარდგენილ ისტორიაში. ის იღებს 10-მდე დანართს, 20 MiB სურათზე, 50 MiB სხვა ფაილზე და 50 MiB ჯამში.
+- Gemini Web (`gweb`) იღებს დანართებს მომხმარებლის ბოლო შეტყობინებისგან. ადაპტერი აფარებს შეტყობინებას 10 დანართი, 100 MiB თითო არავიდეო ფაილზე და 2 GiB თითო ვიდეოზე. `max_total_video_seconds` ველი აცნობებს ადგილობრივ `GEMINI_WEB_MAX_VIDEO_SECONDS` პარამეტრს, რომელიც ნაგულისხმევად არის 300 წამი. ეს ეხება MP4, MOV (QuickTime) და 3GP (3GPP), ფორმატებს, რომლებიც ჩამოთვლილია `video_duration_limit_mime_types` ში. ადაპტერი უარყოფს ფაილებს ამ ფორმატებში, თუ არ შეუძლია წაიკითხოს მათი ხანგრძლივობა. ხელახლა გაგზავნეთ ადრინდელი დანართი, თუ შემდგომი დაკვირვებისთვის საჭიროა მისი შინაარსი.
+
+### საერთო პროვაიდერის პენსიაზე გასვლა
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) გააუქმა ყოფილი საერთო განხორციელება, რადგან მისი წარმომავლობის გასუფთავება ვერ მოხერხდა. მიგრაცია `168_retire_chatgpt_web.sql` საფლავის ქვებს არღვევს წინა კავშირებს და ბათილად აყენებს მათ აქტიურ სესიების იჯარას, ხოლო ინარჩუნებს კავშირის ისტორიას და API-გასაღების დაშვების სიებს. ცალსახა `cgpt-web` მოთხოვნები, მათ შორის დახრილი პრეფიქსის მოდელი IDs და მუდმივი მეტსახელები, კვლავ ვერ ხერხდება HTTP `410` ით და კოდით**PROVIDER_RETIRED** ნებისმიერი ზემოთ მოთხოვნის წინ.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (სხვა სახელი `cgpt-codex`) ხიდები Codex პასუხები გადადის დამოწმებული ChatGPT ბრაუზერის სესიის მეშვეობით. ის დამოუკიდებელია ჩვეულებრივი `chatgpt-web` ადაპტერისგან და იყენებს MIT-ის მიერ შენიშნა `open-sse/vendor/codex-chatgpt-web/` ქვეშ არსებულ იმპლემენტაციას, რომელიც განახლებულია upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` მეშვეობით.
 
 ## წინაპირობები
 
@@ -110,9 +123,9 @@ Docker-ის ავტომატიზებულ გზას ჰოსტ�
 დაკავშირებამდე HTTP/SSE სარეზერვო რეჟიმს ითხოვს. შემდეგ გადაცემა `/v1/responses`-ის მეშვეობით
 ხორციელდება.
 
-## შემოწმება
+## გადამოწმება
 
-გაუშვით პროვაიდერის კონტროლები გაუქმებული პროვაიდერის გამოძახების გარეშე:
+გაუშვით პროვაიდერის კონტროლი გადამდგარი პროვაიდერის გამოძახების გარეშე:
 
 ```bash
 node --import tsx/esm --test \\
@@ -121,7 +134,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-გაუქმებასთან დაკავშირებული რეგრესიის დამცავი ტესტები განთავსებულია აქ:
+საპენსიო რეგრესიული მესაზღვრეები ცხოვრობენ:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

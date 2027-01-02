@@ -9,16 +9,16 @@ Matsewar OmniRoute an gina ta ne bisa kwangilolin injuna. Wani yanayi na iya taf
 
 ## Hanyoyi
 
-| Yanayin      | Hanyar inji                                                                         | Shigar da aka yi niyya                                 |
-| ------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `off`        | babu                                                                                | Daidaitaccen adanawa da sauri                          |
-| `lite`       | Caveman Lite mataimakan                                                             | Ƙananan haɗari koyaushe-kan tsaftacewa                 |
-| `standard`   | Caveman                                                                             | Yaren dabi'a na gaggawar gurɓata ruwa                  |
-| `aggressive` | Caveman + history/tool taƙaitawa                                                    | Dogon tattaunawa                                       |
-| `ultra`      | Caveman + masu taimakon yankan                                                      | Maidowa-iyakantaccen yanayi                            |
-| `rtk`        | RTK                                                                                 | Tasha, harsashi, ginawa, gwaji, da fitowar git         |
-| `omniglyph`  | OmniGlyph                                                                           | Ma'anar-kamar hoto akan waya ta asali                  |
-| `stacked`    | Bututu. Tsoffin buƙatun shine `session-dedup -> lite`. `rtk -> caveman` yana shiga. | Mixed kayan aiki rajistan ayyukan da prose, max tanadi |
+| Yanayin      | Hanyar inji                                                                                       | Shigar da aka yi niyya                                 |
+| ------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `off`        | babu                                                                                              | Daidaitaccen adanawa da sauri                          |
+| `lite`       | Caveman Lite mataimakan                                                                           | Ƙananan haɗari koyaushe-kan tsaftacewa                 |
+| `standard`   | Caveman                                                                                           | Yaren dabi'a na gaggawar gurɓata ruwa                  |
+| `aggressive` | Caveman + history/tool taƙaitawa                                                                  | Dogon tattaunawa                                       |
+| `ultra`      | Caveman + masu taimakon yankan                                                                    | Maidowa-iyakantaccen yanayi                            |
+| `rtk`        | RTK                                                                                               | Tasha, harsashi, ginawa, gwaji, da fitowar git         |
+| `omniglyph`  | OmniGlyph                                                                                         | Ma'anar-kamar hoto akan waya ta asali                  |
+| `stacked`    | Kafaffen bututun mai. Bayanin Ma'auni na Ma'auni na Seded yana amfani da `session-dedup -> lite`. | Mixed kayan aiki rajistan ayyukan da prose, max tanadi |
 
 ### OmniGlyph matsawa profiles
 
@@ -67,24 +67,25 @@ Bayan Caveman, RTK, da LLMLingua-2, rajistan yana jigilar injunan asara da yawa 
 | zaman-tsare    | `session-dedup`  | Rarraba juzu'i-nau'i-nauyi (TokenMizer-wahayi): yana kawar da rubutun da aka riga aka gani a farkon juyi na wannan zama.                                                                                          |
 | karatun-rayuwa | `read-lifecycle` | Ficewa, an kashe tsoho. Ya ruguje Karatun kayan aiki-sakamakon ɗan gajeren kujeru sau ɗaya kawai daga baya Read/Write ta taɓa hanya ɗaya. Rasa da ma'ana: yana sake rubuta saƙon da aka riga aka aika.            |
 
-**umarni na dawo da CCR (#8033):** A karo na farko CCR ya maye gurbin ≥ 1 block a cikin buƙatun, injin yana tsara saƙo guda ɗaya, idempotent `system` (jagora tare da `[CCR protocol]` sentinel) yana koya wa mai kira alamar → kayan aiki: abin da alamar `[CCR retrieve hash=<24hex> chars=N]` ke nufi, cewa za a yi kwafin hash verbatim (duk 24 hex characters — ba za a iya kwafin hashes) ba. `[dedup:ref sha=...]` tana nufin "duba tarihi", ba "kira kayan aiki ba". An yi allurar bayanin kula** kawai lokacin da mai kiran ya yi tallan `tools[]` ya tabbatar zai iya kaiwa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a sarari mai kira mai jituwa na OpenAI ba tare da wannan kayan aikin ba ya taɓa samun umarni don kiran abin da ba zai iya kaiwa ba. Ana aiwatar da rashin ƙarfi ta hanyar bincika tarihin saƙo na ma'aikaci kafin allura, don haka buƙatun-juyawa (waɗanda suke maimaita saƙon da suka gabata) ba sa tara bayanin sau ɗaya a kowane biki.
+**umarni na dawo da CCR (#8033):** lokacin da matsawa ya bar alama a cikin buƙatun, a cikin saƙo ko cikin Claude `tool_result`, bututun yana ƙara rubutu guda ɗaya, idempotent bayanin kula (wanda ke jagorantar `[CCR protocol]` sentinel). Jikin Claude Messages yana samunsa a ƙarshen filin `system` na sama; sauran jikin suna samun sakon `system` mai jagora. Alamar farko a cikin tattaunawa don haka tana canza farkon saƙon kuma tana kashe asarar cache guda ɗaya. Bayanan kula yana koya wa mai kira alamar kwangilar kayan aikin → : abin da alamar `[CCR retrieve hash=<24hex> chars=N]` ke nufi, cewa dole ne a kwafi hash a fili (duk haruffa 24 hex — da aka kwafi hashes suna da yuwuwar dalilin "ba a sami katanga" ba), kuma alamar `[dedup:ref sha=...]` tana nufin "duba tarihi", ba "kira kayan aiki ba". An yi allurar bayanin kula** kawai lokacin da mai kiran ya yi tallan `tools[]` ya tabbatar zai iya kaiwa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a sarari mai kira mai jituwa na OpenAI ba tare da wannan kayan aikin ba ya taɓa samun umarni don kiran wani abu da ba zai iya kaiwa ba. Ana aiwatar da rashin ƙarfi ta hanyar bincika tarihin saƙo na ma'aikaci kafin allura, don haka buƙatun-juyawa (waɗanda suke maimaita saƙon da suka gabata) ba sa tara bayanin sau ɗaya a kowane biki.
 
 ### Dace
 
-An kashe saitin matakin `compressToolResults` ta tsohuwa. Wannan asarar zaɓin shiga ya sami maki-rubutu-kawai taɗi na OpenAI da sakamakon kayan aikin Anthropic na aƙalla haruffa 1,000 akan sabon mai amfani da jujjuyawar rubutu. Yana adana sakamakon da aka yiwa alama a matsayin kurakurai da fitarwa mai kama da lambar tushe. Layukan da ba komai ba, kanun alamomi, lambar layi, shingen lamba, da layuka tare da lambobi, hanyoyi, URLs, prefixes kuskure, firam ɗin tari, ko nau'i-nau'i `key=value` ana kiyaye su a waje da tsarin kasafin kuɗi.
+An kashe saitin matakin `compressToolResults` ta tsohuwa. Wannan hasarar ficewa ta ƙirƙira makin rubutu-kawai OpenAI chat da Anthropic sakamakon kayan aiki na aƙalla haruffa 1,000 akan sabon mai amfani da jujjuyawar rubutu. Yana adana sakamako masu alama a matsayin kurakurai da fitarwa mai kama da lambar tushe. Layukan da ba komai ba, kanun alamomi, lambar layi, shingen lamba, da layuka tare da lambobi, hanyoyi, URLs, prefixes kuskure, firam ɗin tari, ko nau'i-nau'i `key=value` ana kiyaye su a waje da tsarin kasafin kuɗi.
 
 ## Caveman
 
 Yanayin Caveman yana mai da hankali kan ƙayyadaddun kalmomi na al'ada:
 
 - yana adana shingen lambobin katanga, URLs, JSON, hanyoyi, da bayanan da aka tsara; Lambar layin da ba ta da shinge ba tana samun kariya ne kawai lokacin da yawancin layukanta suka yi kama da lamba (`caveman.ts:241`)
-- yana cire filler, shinge, maimaita mahallin, da kalmomin haɗin kai
+- yana cire filler, ƙira mai ladabi, maimaita mahallin, da kalmomin haɗin kai
+- yana kiyaye kalmomin shakku ("wataƙila", "Ina tsammanin hakan") kuma ya bar kalmomin daidai bayan rashin amincewa da shi kaɗai, sai dai ga labarai da gajarta.
 - yana goyan bayan fakitin dokokin fayil na sane da harshe a cikin `open-sse/services/compression/rules/`
-- ya rage ta hanyar gadon `standard`, `aggressive`, da `ultra` halaye
+- ya kasance ta hanyar gadon `standard`, `aggressive`, da `ultra` halaye
 
 Fagen dashboard shine `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman na sama yana ba da rahoton `~75%` abubuwan fitarwa, `65%` matsakaicin tanadin fitarwa a ma'auni tare da kewayon `22-87%`, da kayan aikin shigar-zurfin `~46%`. OmniRoute yana amfani da lambar shigar-gefen Caveman lokacin da ake tattara tarin ajiyar prompt/context ; Yanayin fitarwa na Caveman ya kasance keɓantaccen fasalin amsa-halayen.
+Caveman na sama yana ba da rahoton `~75%` abubuwan fitarwa, `65%` matsakaicin tanadin fitarwa a cikin maƙasudai tare da kewayon `22-87%`, da kayan aikin shigar-zurfin `~46%`. OmniRoute yana amfani da lambar shigar-gefen Caveman lokacin da ake tattara tarin ajiyar prompt/context ; Yanayin fitarwa na Caveman ya kasance nau'in fasalin amsa-halayen daban.
 
 ## RTK
 
@@ -124,20 +125,23 @@ Tsohuwar samfurin shine**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`
 
 ### Abubuwan dogaro na zaɓi & shigarwa akan buƙata
 
-The prunable LLMLingua runtime tari ne** na zaɓi** . An bayyana fakiti biyu a matsayin `optionalDependencies` a cikin `package.json` kuma an adana su** na waje** ta hanyar ginin samarwa (`scripts/build/prepublish.ts` baya haɗa su):
+Tarin runtime LLMLingua shine** na zaɓi** . An bayyana fakiti uku a matsayin `optionalDependencies` a cikin `package.json` kuma an adana su** na waje** ta hanyar ginin samarwa (`scripts/build/prepublish.ts` baya haɗa su):
 
-| Kunshin              | Sigar (pin) | Bayanan kula                                            |
-| -------------------- | ----------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | Kunshin shigarwa; bayyana sauran a matsayin takwarorina |
-| `js-tiktoken`        | `^1.0.20`   | Tokenizer                                               |
+| Kunshin                     | Sigar     | Bayanan kula                                            |
+| --------------------------- | --------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Kunshin shigarwa; bayyana sauran a matsayin takwarorina |
+| `@huggingface/transformers` | `^4.3.2`  | Load da kuma gudanar da samfurin ONNX                   |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                               |
 
-Ana liƙa `@huggingface/transformers` a `^4.2.0` (an raba tare da hanyar haɗaɗɗen gida kuma ana binne shi cikin gunkin da aka keɓe); `@atjsh/llmlingua-2@2.0.5` takwarorinsa akan sa tare da `"^3.5.2 || ^4.0.0"`, don haka duka Transformers.js v3 da v4 ana tallafawa. Tun daga 2.0.4, `@atjsh/llmlingua-2` baya buƙatar `@tensorflow/tfjs`, wanda ya cire mafi girman mai ba da gudummawa ɗaya (TensorFlow.js) daga tarin SLM. Fakiti biyun da ke sama ne kawai takwarorinsu SLM da za a iya yankewa. Madaidaicin `npm install` (dev) yana shigar da tari na zaɓi ta atomatik sai dai idan an bar abin dogaro na zaɓi.
+Ana raba `@huggingface/transformers` tare da hanyar sakawa na gida sannan kuma ana binne shi cikin gunkin da aka keɓe. `@atjsh/llmlingua-2@3.0.0` takwarorinsa akan sa tare da `^4.2.0`, don haka baya goyan bayan Transformers.js v3. Tun daga 2.0.4, `@atjsh/llmlingua-2` baya buƙatar `@tensorflow/tfjs`, wanda ya cire mafi girman mai ba da gudummawa ɗaya (TensorFlow.js) daga tarin SLM. Madaidaicin `npm install` (dev) yana shigar da tari na zaɓi ta atomatik sai dai idan an bar abin dogaro na zaɓi.
 
-**Me yasa ake buƙata:** fakitin da aka buga npm, dam ɗin tsaye, da jirgin hoton Docker** ba tare da** wadannan deps zauna slim. Lokacin da ba su nan, ƙofar dogara ma ma'aikaci (bincike na `@atjsh/llmlingua-2` a cikin `worker.ts`) ya kasa kuma injin** kasa-bude shiru** — zabar LLMLingua ya zama no-op (rubutu da aka dawo baya canzawa, ba a shigar da kuskure ba). Don kunna shi a cikin wurin da aka datse, shigar da tari na zaɓi:
+**Inda suka fito:** hoton Docker da aka buga ya ƙunshi waɗannan fakitin. Kunshin npm ba ya ɗaukar su ciki: npm yana shigar da su kusa da OmniRoute, sai dai idan an bar abin dogaro na zaɓi. Gina na tsaye yana kwafe su daga tushen `node_modules` lokacin da aka shigar dasu a can.
+
+Lokacin da ba su nan, ƙofar dogara ma ma'aikaci (a `@atjsh/llmlingua-2` warware bincike a cikin `worker.ts`) ta kasa kuma injin.** kasa-bude shiru** — zabar LLMLingua ya zama no-op (rubutun da aka dawo baya canzawa, ba a shigar da kuskure ba). Don kunna shi a cikin wurin da aka datse, shigar da tari na zaɓi:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Cire `@tensorflow/tfjs` (2.0.4 +) yana kawar da mai ba da gudummawar ~ 800 MB mafi girma a baya — ragowar sawun shine transformers.js + onnxruntime-node runtimes, da samfurin TinyBERT (~ 57 MB) wanda aka sauke a farkon amfani (ba ta npm ba).
@@ -145,29 +149,29 @@ Cire `@tensorflow/tfjs` (2.0.4 +) yana kawar da mai ba da gudummawar ~ 800 MB ma
 Kowane muhalli:
 
 - **Dev/ `npm install`** an shigar da — ta atomatik sai dai idan kun wuce `--omit=optional` (ko `--no-optional`). Babu wani mataki da ake bukata.
-- **Global npm (`npm i -g omniroute`) / tsaye** — yana gudanar da umarnin shigarwa da ke sama a cikin kundin fakitin da aka shigar, ko kuma sake shigar ba tare da barin deps na zaɓi ba.
-- **Docker** — ƙara umarnin shigarwa a cikin hoton hoto da aka samo; hoton da aka buga yana jigilar siriri ta ƙira.
-- **VPS (PM2)** shigar da — a cikin `node_modules` na app, sannan sake kunna aikin don haka ma'aikacin ya sake bincika ƙofar.
+- **Global npm install / tsaye** — yana gudanar da umarnin shigarwa da ke sama a cikin kundin adireshin fakitin da aka shigar, ko sake sakawa ba tare da barin deps na zaɓi ba.
+- **Docker** — hoton da aka buga ya haɗa da fakiti, don haka babu abin da za a saka. Har yanzu ana zazzage samfurin daga HuggingFace Hub a farkon amfani, sai dai idan `modelPath` ya nuna a kwafin gida.
+- **VPS (PM2)** shigar — a cikin `node_modules` na app, sannan sake kunna aikin don haka ma'aikacin ya sake bincika ƙofar.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Umurnin yana duba abubuwan dogaro na asali, yana gina Next.js, sannan yana gudanar da `scripts/build/colocate-standalone.mjs` bayan ginin ya yi nasara. Rubutun launi yana haɗa ma'aikaci tare da esbuild kuma yana kwafi abubuwan dogaronsa na zaɓi a cikin bishiyar kaɗaici saboda alamar Next.js ta tsallake su. Colocation yana da ƙarfi, kuma injin yana kasa buɗewa lokacin da abin dogaronsa ba ya nan.
 
-**Tabbatar yana aiki:** tare da zaɓin LLMLingua, ainihin rubutun a zahiri yana raguwa (injin ya daina buɗewa), kuma buƙatun farko yana jawo zazzage samfurin zuwa `${DATA_DIR}/models/llmlingua`. Ƙofar da gangan ta bincika kawai `@atjsh/llmlingua-2` — sauran takwarorinsu ESM-kawai kuma `require.resolve` yana jefa su ko da a lokacin — don haka har yanzu ma'aikacin ya kasa buɗewa idan kowane ɗan'uwa ya ɓace da gaske a lokacin `import()`.
+**Tabbatar yana aiki:** tare da zaɓaɓɓen LLMLingua, ainihin rubutun a zahiri yana raguwa (injin ya daina buɗewa), kuma buƙatun farko yana haifar da zazzage samfurin zuwa `${DATA_DIR}/models/llmlingua`. Ƙofar da gangan ta bincika kawai `@atjsh/llmlingua-2` — sauran takwarorinsu ESM-kawai kuma `require.resolve` yana jefa su ko da a lokacin — don haka har yanzu ma'aikacin ya kasa buɗewa idan kowane ɗan'uwa ya ɓace da gaske a lokacin `import()`.
 
-## Bututun Aiki Masu Jere
+## Bututun da aka tara
 
-Yanayin jere yana gudanar da matakan bututun aiki bi da bi. Tsoho shi ne:
+Yanayin da aka ɗora yana aiwatar da matakan da suka dace a cikin tsarin bututun mai. Da iri** Daidaitaccen tanadi** profile yana amfani da `session-dedup -> lite`. Matakan da suka ɓace suna buƙatar ko dai [buƙatar sokewa ko shigar da dashboard](COMPRESSION_GUIDE.md#per-request-override). Don gundumomi masu surutu gauraye da lafazin magana, misali tari shine:
 
 ```txt
 rtk -> caveman
 ```
 
-Yi amfani da wannan don zaman wakilin tsara lamba inda umarni ya haɗa fitowar umarni da rubutun ɗan Adam ko na mataimaki. RTK yana fara rage rajistan ayyukan kayan aiki masu hayaniya, sannan Caveman ya matse sauran harshe na yau da kullum.
+Yi amfani da wannan don zama-kodi-wakili inda mai sauri ya haɗu da fitarwar umarni tare da ɗan adam ko mataimaki. RTK yana rage surutu kayan aiki da farko, sannan Caveman ya danne sauran yaren halitta.
 
-Ana saita matakan bututun aiki da `stackedPipeline` a cikin saitunan matsewa ko ta hanyar haɗe-haɗen matsewa.
+Ana saita matakan bututun tare da `stackedPipeline` a cikin saitunan matsawa ko ta hanyar haɗakarwa.
 
-Lokacin da injunan biyu suka rage kaya ɗaya da ya cancanta, tanadin yana taruwa:
+Lokacin da duka injunan biyu suka rage nauyin da suka cancanta iri ɗaya, adadin tanadi:
 
 ```txt
-combined = 1 - (1 - tanadin RTK) * (1 - tanadin shigarwar Caveman)
+combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
 average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```

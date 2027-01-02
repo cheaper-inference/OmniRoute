@@ -44,9 +44,9 @@ tại một sự kiện trực tuyến hoặc ngoại tuyến.
 
 ## Thực thi
 
-Các trường hợp lạm dụng, quấy rối hoặc hành vi không thể chấp nhận được có thể được báo cáo cho các nhà lãnh đạo cộng đồng chịu trách nhiệm thực thi bằng cách mở một cơ quan tư vấn an ninh tư nhân tại
+Các trường hợp lạm dụng, quấy rối hoặc hành vi không thể chấp nhận được có thể được báo cáo cho các nhà lãnh đạo cộng đồng chịu trách nhiệm thực thi bằng cách mở một buổi tư vấn an ninh cá nhân tại
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-hoặc bằng cách gửi email cho người bảo trì tại diegosouza.pw@outlook.com. Đối với các sự cố nhạy cảm về bảo mật, hãy xem [`SECURITY.md`](SECURITY.md). Mọi khiếu nại sẽ được xem xét và điều tra nhanh chóng và công bằng.
+hoặc bằng cách gửi email cho người bảo trì tại <diegosouza.pw@outlook.com>. Đối với các sự cố nhạy cảm về bảo mật, hãy xem [`SECURITY.md`](SECURITY.md). Mọi khiếu nại sẽ được xem xét và điều tra nhanh chóng và công bằng.
 
 Tất cả các nhà lãnh đạo cộng đồng có nghĩa vụ tôn trọng quyền riêng tư và bảo mật của người báo cáo về bất kỳ vụ việc nào.
 
@@ -96,17 +96,15 @@ cá nhân, hoặc gây hấn hay miệt thị các nhóm người.
 **Hệ quả**: Bị cấm vĩnh viễn mọi hình thức tương tác công khai trong
 cộng đồng.
 
-## Attribution
+## Ghi công
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Quy tắc ứng xử này được điều chỉnh từ [Contributor Covenant][homepage], phiên bản 2.1, có sẵn tại
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Nguyên tắc tác động cộng đồng được lấy cảm hứng từ [thang thực thi quy tắc ứng xử của Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[trang chủ]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Để biết câu trả lời cho các câu hỏi phổ biến về quy tắc ứng xử này, hãy xem FAQ tại
+<https://www.contributor-covenant.org/faq>. Bản dịch có sẵn tại
+<https://www.contributor-covenant.org/translations>.

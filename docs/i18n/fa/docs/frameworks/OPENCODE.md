@@ -12,12 +12,12 @@
 
 ---
 
-## مسیر 1 ژنراتور — CLI (بدون نصب npm)
+## مسیر 1 ژنراتور — CLI (بدون npm install)
 
 برای کاربران نهایی توصیه می شود. کشتی با OmniRoute. `opencode.json` را در جای خود می نویسد.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

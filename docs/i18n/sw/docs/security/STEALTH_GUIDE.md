@@ -238,51 +238,53 @@ Washa au zima kwa kila mtoa huduma kupitia env (tazama hapa chini). Inapozimwa, 
 
 ---
 
-## Proksi ya MITM (Antigravity, Linux/macOS/Windows)
+## MITM Wakala (Antigravity, Linux/macOS/Windows)
 
-Kwa CLI ambazo faili zake tekelezi haziwezi kuelekezwa upya kupitia `OPENAI_BASE_URL`, OmniRoute huendesha proksi ya ndani inayohitimisha TLS. Vituo vya ufikiaji vinapatikana chini ya `src/app/api/cli-tools/antigravity-mitm/`.
+Kwa CLIs ambayo jozi zake haziwezi kuelekezwa kwingine kupitia `OPENAI_BASE_URL`, OmniRoute huendesha proksi ya ndani ya kukomesha TLS. Sehemu za mwisho zinaishi chini ya `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Mbinu  | Kituo cha ufikiaji                      | Kusudi                                             |
-| ------ | --------------------------------------- | -------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Hali — inaendeshwa, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Anzisha MITM (inahitaji `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Simamisha MITM                                     |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Orodhesha lakabu za modeli                         |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Hifadhi lakabu za modeli kwa zana                  |
+| Mbinu  | Mwisho                                  | Kusudi                                          |
+| ------ | --------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Hali — kukimbia, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Anza MITM (inahitaji `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Acha MITM                                       |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Orodhesha lakabu za modeli                      |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Hifadhi lakabu za modeli za zana                |
 
-Mpangishaji lengwa anayenaswa: **`daily-cloudcode-pa.googleapis.com`** (seva ya juu ya Antigravity).
+Mpangishi anayelengwa alizuiliwa:**`daily-cloudcode-pa.googleapis.com`** (Antigravity iko juu).
 
-### Mfuatano wa kuanzisha (`src/mitm/manager.ts::startMitm`)
+### Anza mlolongo (`src/mitm/manager.ts::startMitm`)
 
-1. Tengeneza cheti kilichosainiwa kibinafsi kupitia `selfsigned` (RSA-2048, SHA-256, mwaka 1) — `cert/generate.ts`
-2. Sakinisha cheti kwenye hifadhi ya mfumo ya vyeti vinavyoaminika — `cert/install.ts`
-3. Ongeza ingizo la wapangishaji `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Anzisha `src/mitm/server.cjs` pamoja na `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (chaguomsingi `443`)
-5. Hifadhi PID katika `<DATA_DIR>/mitm/.mitm.pid`
+1. Tengeneza cheti cha kujiandikisha kupitia `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Sakinisha cert kwenye duka la uaminifu la mfumo — `cert/install.ts`
+3. Ongeza ingizo la mwenyeji `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Panua `src/mitm/server.cjs` na `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (daima `443`)
+5. Endelea PID hadi `<DATA_DIR>/mitm/.mitm.pid`
 
-### Utambuzi unaobadilika wa hifadhi ya vyeti vinavyoaminika ya Linux — `cert/install.ts`
+### Linux ugunduzi unaobadilika wa duka la uaminifu — `cert/install.ts`
 
-`getLinuxCertConfig()` hupitia orodha ya vipaumbele na kuchagua saraka ya kwanza iliyopo:
+`getLinuxCertConfig()` hutembea orodha ya kipaumbele na kuchagua saraka ya kwanza iliyopo:
 
-| Familia ya distro        | Saraka                                      | Amri ya kusasisha        |
+| Familia ya Distro        | Orodha                                      | Sasisha amri             |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Jina la faili ya cheti: `omniroute-mitm.crt`. Ulinganishaji wa alama ya kipekee kupitia `getCertFingerprint()` (SHA-1 ya DER).
+Cert jina la faili: `omniroute-mitm.crt`. Alama ya vidole inayolingana kupitia `getCertFingerprint()` (SHA-1 ya DER).
 
-Zaidi ya hayo, `updateNssDatabases()` husakinisha kwenye hifadhidata za NSS za kila mtumiaji wakati `certutil` inapatikana: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, wasifu wote wa Firefox (ikiwemo snap), chini ya jina la utani **`OmniRoute MITM Root CA`**.
+Zaidi ya hayo, `updateNssDatabases()` husakinisha kwa kila mtumiaji NSS DBs wakati `certutil` inapatikana: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, wasifu wote wa Firefox (pamoja na snap), chini ya jina la utani.**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell yenye ruhusa za juu → `certutil -addstore Root`
+- **Windows:** PowerShell iliyoinuliwa → `certutil -addstore Root`
 
-### Uthibitishaji
+### Auth
 
-Vituo vyote vya ufikiaji vya MITM vinahitaji uthibitishaji wa usimamizi (`requireCliToolsAuth`). Nenosiri la sudo huhifadhiwa kwenye akiba ndani ya upeo wa moduli (kamwe si `globalThis`) na huondolewa wakati wa `stopMitm()`.
+Miisho yote MITM inahitaji uthibitisho wa usimamizi (`requireCliToolsAuth`). Nenosiri la sudo limehifadhiwa katika wigo wa moduli (kamwe `globalThis`) na kufutwa `stopMitm()`.
+
+---
 
 ## Wakala wa Mtumiaji Anabatilisha — env vars (`.env.example` sehemu ya 12)
 

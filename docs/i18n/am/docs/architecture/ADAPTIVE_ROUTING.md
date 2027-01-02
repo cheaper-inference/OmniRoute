@@ -230,21 +230,17 @@ TTFT/ITL/የመቋረጥ መረጃ ወደ `RoutingEvent` (`ttftMs`, `itlMs`) ይ
 
 ## 4. OpenTelemetry / GenAI ታዛቢነት
 
-ፋይሎች፦ `open-sse/services/routing/otel.ts`
+ፋይሎች `open-sse/services/routing/otel.ts`
 
-- ከጥገኝነት ነጻ የOTLP/HTTP JSON ላኪ (global `fetch`ን ይጠቀማል፤
-  `@opentelemetry/*` SDK አይጠቀምም)።
-- Spans የGenAI ትርጉማዊ ስምምነቶችን (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) እና የOmniRoute ማዘዋወሪያ
-  ባህሪያትን (ውጤት፣ ሁኔታ፣ ttft፣ ድጋሚ ሙከራዎች፣ ተተኪ) ይከተላሉ።
-- `record()` ወደ ውስን ቋት ብቻ ያሰልፋል (O(1))፤ የጀርባ ጊዜ ቆጣሪ
-  `POST {endpoint}/v1/traces`ን በመጠቀም ያለመመሳሰል ሁኔታ ይልካል። ከአቅም በላይ ጫና ሲኖር
-  በጣም የቆዩ ክስተቶች ይጣላሉ (`dropped` ቆጣሪ) — በውሂብ
-  መስመሩ ላይ ፈጽሞ የኋላ ግፊት አይፈጠርም።
-- **ካልተዋቀረ የተሰናከለ ነው።** `OMNIROUTE_OTEL_ENDPOINT` (ወይም
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) መዋቀር አለበት፤ ካልሆነ sink አይመዘገብም
-  እና ምንም የOTel ኮድ አይሠራም።
+- ከጥገኛ-ነጻ OTLP/HTTP JSON ላኪ (አለምአቀፍ `fetch` ይጠቀማል፣ `@opentelemetry/*` SDK የለም)።
+- ስፓንቶች GenAI ትርጉም ስምምነቶችን ይከተላሉ (`gen_ai.provider.name`፣ `gen_ai.request.model`፣ `gen_ai.usage.input_tokens/output_tokens`፣ `gen_ai.completion.finish_reason`፣ `gen_ai.system`) እና OmniRoute የማዞሪያ ባህሪያትን (ውጤት፣ ሁኔታ፣ ttft፣ ዳግም ሙከራዎች፣ ውድቀት)።
+- `gen_ai.usage.cache_read.input_tokens` እና `gen_ai.usage.cache_creation.input_tokens` የ `gen_ai.usage.input_tokens` አካል ናቸው። `gen_ai.usage.reasoning.output_tokens` የ `gen_ai.usage.output_tokens` አካል ነው። አንድ ጊዜ የሚኖራቸው አቅራቢው ሪፖርት ሲያደርግ ብቻ ነው።
+- `gen_ai.request.model` ደንበኛው የላከው የሞዴል ስም ነው፣ ለምሳሌ ጥምር ስም። `gen_ai.response.model` OmniRoute ተብሎ የሚጠራው ሞዴል ነው. `omniroute.combo.name` ጥያቄውን ያስተላለፈው ጥምር ነው። እነዚህ ስሞች በጥሪ-ሎግ OTLP ወደ ውጪ መላክ (`src/lib/logExport/destinations/otlpHttp.ts`) ውስጥ ካለው ጋር ተመሳሳይ ናቸው።
+- ትክክለኛ W3C `traceparent` ራስጌ ያለው ጥያቄ የደዋዩን ፈለግ ይቀላቀላል፡ span ያንን የመከታተያ መታወቂያ ይጠቀማል እና የደዋዩን ጊዜ እንደ ወላጅ አለው። ሌሎች ጥያቄዎች አዲስ መከታተያ ይጀምራሉ።
+- `omniroute.attempt_id` አንድ ሙከራን ይለያል። `omniroute.correlation_id` ደንበኛው የተቀበለው እና `call_logs.correlation_id` የሚያከማችበት `X-Correlation-Id` እሴት ነው። ሁሉም የአንድ ጥያቄ የመመለስ ሙከራዎች ይጋራሉ።
+- `record()` ወደ ወሰን ቋት (O(1)) ብቻ ነው የሚሰለፈው። የበስተጀርባ ሰዓት ቆጣሪ ባልተመሳሰል መልኩ በ `POST {endpoint}/v1/traces` በኩል ይፈስሳል። ከመጠን በላይ ሲጫኑ በጣም የቆዩ ክስተቶች ተጥለዋል (`dropped` ቆጣሪ) — የውሂብ አውሮፕላኑን በጭራሽ አይጫኑት።
+- `omniroute.client` የደንበኛ መሳሪያ ነው፡ ለምሳሌ `claude-code`, `codex` ወይም `opencode`. ከ `omniroute launch` ክፍለ ጊዜ ለሚቀርብ ጥያቄ፣ የ `User-Agent` ራስጌ የሚናገረው ምንም ይሁን ምን የተጀመረ መሳሪያ ነው። ለሌሎች ጥያቄዎች እሴቱ የሚመጣው ከዚያ ራስጌ ነው፣ በትንንሽ ሆሄያት `claude-code` ራስጌው በ `claude-cli/` ከጀመረ ወይም በማንኛውም ቦታ `claude-code` ከያዘ (በተጨማሪም በአስተያየት ውስጥ)፣ ራስጌው በዚህ ስም ከጀመረ `codex` ወይም `opencode` ፣ አለበለዚያ የመጀመሪያው የምርት ስም፣ ቢበዛ 40 ቁምፊዎች። እሴቱ ለመቧደን መለያ እንጂ የደንበኛው ማረጋገጫ አይደለም። ይህ ዋጋ ብቻ ነው ወደ ውጭ የሚላከው፣ በጭራሽ ሙሉ ራስጌው የለም።
+- **ካልተዋቀረ በስተቀር ተሰናክሏል።** `OMNIROUTE_OTEL_ENDPOINT` (ወይም `OTEL_EXPORTER_OTLP_ENDPOINT`) መዘጋጀት አለበት; አለበለዚያ ማጠቢያው አልተመዘገበም እና ዜሮ OTel ኮድ ይሰራል.
 
 ## 5. የማብራራት ችሎታ
 

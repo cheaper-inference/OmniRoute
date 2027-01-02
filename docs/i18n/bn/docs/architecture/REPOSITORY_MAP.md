@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ফাইল        | উদ্দেশ্য                                                               |
 | ----------- | -------------------------------------------------------------------- |
 | `AGENTS.md` | প্রতিটি AI সহকারীর জন্য সত্যের একক উৎস: সম্মেলন, গুণমানের দরজা, কঠিন নিয়ম |
-| `CLAUDE.md` | ক্লড কোড-নির্দিষ্ট ডেল্টা; `AGENTS.md` আমদানি করে                        |
+| `CLAUDE.md` | Claude Code নির্দিষ্ট ব-দ্বীপ; `AGENTS.md` আমদানি করে                   |
 | `GEMINI.md` | মিথুন-নির্দিষ্ট ব-দ্বীপ; `AGENTS.md` দিকে ইঙ্গিত করে                      |
 
 নেস্টেড গাইডগুলি তাদের বর্ণনা করা কোডের পাশেও বিদ্যমান: `open-sse/services/AGENTS.md` এবং `src/lib/db/AGENTS.md`।
@@ -94,30 +94,30 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### TypeScript, Next.js এবং ডক্স বিল্ড
 
-| ফাইল                                      | উদ্দেশ্য                                                                      |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| `tsconfig.json`                           | বেস TypeScript কনফিগারেশন এবং পাথ উপনাম (`@/*`, `@omniroute/open-sse`)      |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` টুকরা                                               |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (কঠোর `noImplicitAny`) স্লাইস            |
-| `tsconfig.typecheck-api.json`             | API-রুট টাইপচেক স্লাইস (`scripts/check/check-api-typecheck.mjs`)              |
-| `tsconfig.typecheck-dashboard.json`       | ড্যাশবোর্ড টাইপচেক স্লাইস (`npm run check:dashboard-typecheck`)                |
-| `tsconfig.build.json`                     | উৎপাদন টাইপচেক (`npm run typecheck:build`, `check:build-typecheck`)         |
-| `tsconfig.mitm.json`                      | MITM বিল্ড কনফিগারেশন `scripts/build/buildMitm.mjs` দ্বারা ব্যবহৃত              |
-| `next.config.mjs`                         | Next.js 16 কনফিগারেশন (স্বতন্ত্র আউটপুট, বিল্ড-প্রোফাইল উপনাম)                    |
-| `source.config.ts`                        | Fumadocs `defineDocs` কনফিগারেশন: কোন `docs/` বিভাগগুলি `/docs` এ কম্পাইল করে |
-| `postcss.config.mjs`                      | PostCSS / Tailwind পাইপলাইন                                                 |
+| ফাইল                                      | উদ্দেশ্য                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `tsconfig.json`                           | বেস TypeScript কনফিগারেশন এবং পাথ উপনাম (`@/*`, `@omniroute/open-sse`)   |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` টুকরা                                            |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (কঠোর `noImplicitAny`) স্লাইস         |
+| `tsconfig.typecheck-api.json`             | API-রুট টাইপচেক স্লাইস (`scripts/check/check-api-typecheck.mjs`)           |
+| `tsconfig.typecheck-dashboard.json`       | ড্যাশবোর্ড টাইপচেক স্লাইস (`npm run check:dashboard-typecheck`)             |
+| `tsconfig.build.json`                     | উৎপাদন টাইপচেক (`npm run typecheck:build`, `check:build-typecheck`)      |
+| `tsconfig.mitm.json`                      | MITM বিল্ড কনফিগারেশন `scripts/build/buildMitm.mjs` দ্বারা ব্যবহৃত           |
+| `next.config.mjs`                         | Next.js 16 কনফিগারেশন (স্বতন্ত্র আউটপুট, বিল্ড-প্রোফাইল উপনাম)                 |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: কোন `docs/` বিভাগগুলি `/docs` তে কম্পাইল করে |
+| `postcss.config.mjs`                      | PostCSS / Tailwind পাইপলাইন                                              |
 
 ### লিন্ট এবং বিন্যাস
 
-| ফাইল                                      | উদ্দেশ্য                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | প্রধান ESLint ফ্ল্যাট কনফিগারেশন (`npm run lint`, `config/quality/eslint-suppressions.json` সহ) |
-| `eslint.complexity-ratchets.config.mjs`   | একটি ESLint পাসে জটিলতা এবং জ্ঞানীয়-জটিলতা র্যাচেট দ্বারা ব্যবহৃত স্বতন্ত্র কনফিগারেশন               |
-| `eslint.complexity.config.mjs`            | শুধুমাত্র কোর `complexity` + `max-lines-per-function` সহ স্বতন্ত্র কনফিগারেশন (পরীক্ষা দ্বারা ব্যবহৃত) |
-| `prettier.config.mjs` / `.prettierignore` | Prettier নিয়ম এবং বর্জন                                                                       |
-| `.editorconfig`                           | এডিটর ডিফল্ট (2-স্পেস ইন্ডেন্টেশন)                                                               |
-| `.markdownlint.json`                      | উপদেষ্টা মার্কডাউন লিন্ট (`npm run lint:md`)                                                    |
-| `.vale.ini`                               | উপদেষ্টা গদ্য লিন্ট (`npm run lint:prose`), `.vale/` এ শব্দভাণ্ডার                                |
+| ফাইল                                      | উদ্দেশ্য                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `eslint.config.mjs`                       | প্রধান ESLint ফ্ল্যাট কনফিগারেশন (`npm run lint`, `config/quality/eslint-suppressions.json` সহ)     |
+| `eslint.complexity-ratchets.config.mjs`   | একটি ESLint পাসে জটিলতা এবং জ্ঞানীয়-জটিলতা র্যাচেট দ্বারা ব্যবহৃত স্বতন্ত্র কনফিগারেশন                   |
+| `eslint.complexity.config.mjs`            | শুধুমাত্র কোর `complexity` + `max-lines-per-function` সহ স্বতন্ত্র কনফিগারেশন (পরীক্ষা দ্বারা ব্যবহৃত)     |
+| `prettier.config.mjs` / `.prettierignore` | Prettier নিয়ম এবং বর্জন                                                                           |
+| `.editorconfig`                           | এডিটর ডিফল্ট (2-স্পেস ইন্ডেন্টেশন)                                                                   |
+| `.markdownlint.json`                      | অ্যাডভাইজরি মার্কডাউন লিন্ট (`npm run lint:md`), ফাইলগুলি এটি `.markdownlint-cli2.jsonc` এ এড়িয়ে যায় |
+| `.vale.ini`                               | উপদেষ্টা গদ্য লিন্ট (`npm run lint:prose`), `.vale/` এ শব্দভাণ্ডার                                    |
 
 ### পরীক্ষা, মূল্যায়ন এবং কভারেজ
 
@@ -262,14 +262,14 @@ API রুট `Route → CORS → Zod validation → optional auth → policy �
 
 ### `src/lib/db/` — ডাটাবেস
 
-| পথ                    | উদ্দেশ্য                                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL জার্নালিং)                                                           |
-| `db/migrations/`      | সংখ্যাযুক্ত, অদম্য `.sql` মাইগ্রেশন (লেখার সময় 291 ফাইল; `check-migration-numbering.mjs` গার্ড সংখ্যায়ন)    |
-| `db/migrationRunner/` | মাইগ্রেশন রানার                                                                                       |
-| `db/adapters/`        | SQLite ড্রাইভার অ্যাডাপ্টার (better-sqlite3, নোড: sqlite, বান: sqlite, sql.js)                          |
-| `db/repositories/`    | SQLite সংগ্রহস্থল বাস্তবায়ন (কম্বোস, খেলার মাঠের প্রিসেট, রাউটিং কনফিগ)                                   |
-| `db/<domain>.ts`      | প্রায় 231টি ডোমেন মডিউল (প্রোভাইডার, কম্বোস, apiKeys, সেটিংস, ব্যবহার, …) — সর্বদা এগুলি সরাসরি আমদানি করে |
+| পথ                    | উদ্দেশ্য                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL জার্নালিং)                                                            |
+| `db/migrations/`      | সংখ্যাযুক্ত, অদম্য `.sql` মাইগ্রেশন (লেখার সময় 291 ফাইল; `check-migration-numbering.mjs` গার্ড সংখ্যায়ন)     |
+| `db/migrationRunner/` | মাইগ্রেশন রানার                                                                                        |
+| `db/adapters/`        | SQLite ড্রাইভার অ্যাডাপ্টার (better-sqlite3, নোড: sqlite, বান: sqlite, sql.js)                           |
+| `db/repositories/`    | SQLite সংগ্রহস্থল বাস্তবায়ন (কম্বোস, খেলার মাঠ প্রিসেট, রাউটিং কনফিগ)                                      |
+| `db/<domain>.ts`      | প্রায় 231টি ডোমেইন মডিউল (প্রোভাইডার, কম্বোস, apiKeys, সেটিংস, ব্যবহার, …) — সর্বদা এগুলি সরাসরি আমদানি করে |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -282,7 +282,7 @@ API রুট `Route → CORS → Zod validation → optional auth → policy �
 | `server/authz/`                                                | অনুমোদন পাইপলাইন এবং রুট গার্ড (`routeGuard.ts`) — দেখুন [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS অরিজিন রেজোলিউশন এবং CORS — [CORS.md](../security/CORS.md) দেখুন                                                                   |
 | `server/ws/`                                                   | লাইভ ড্যাশবোর্ড WebSocket সার্ভার                                                                                                                  |
-| `shared/components/`                                           | `packages/ui-kit` — এর উপর ড্যাশবোর্ড উপাদান এবং অ্যাডাপ্টার [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) দেখুন                                              |
+| `shared/components/`                                           | `packages/ui-kit` — এর উপর ড্যাশবোর্ড উপাদান এবং অ্যাডাপ্টার দেখুন [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                              |
 | `shared/constants/`                                            | প্রোভাইডার ক্যাটালগ (`providers.ts`), রাউটিং কৌশল, CLI টুলস, আইকন ম্যাপ, আপস্ট্রিম হেডার ডিনালিস্ট, …                                                  |
 | `shared/validation/`                                           | Zod স্কিমা এবং বৈধতা সহায়ক                                                                                                                       |
 | `shared/utils/`                                                | সার্কিট ব্রেকার, API-কী প্রমাণীকরণ, টাইমআউট নিয়ে আসা, বৈশিষ্ট্য পতাকা, …                                                                             |
@@ -559,9 +559,10 @@ scripts/
 
 | পথ                                                 | উদ্দেশ্য                                                                                             |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | হেলম চার্ট (`Chart.yaml`, `values.yaml`, স্থাপনার জন্য টেমপ্লেট, পরিষেবা, প্রবেশ, PVC, গোপন, কনফিগম্যাপ) |
-| `deploy/kubernetes/base/`                          | কাস্টমাইজ বেস (নেমস্পেস, স্থাপনা, পরিষেবা, PVC, কনফিগম্যাপ, `secret.example.yaml`)                     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ক্লাস্টার-নির্দিষ্ট ওভারলে (অনুপ্রবেশ, স্টোরেজ ক্লাস, রিসোর্স, প্রোব)                                        |
+| `deploy/helm/omniroute/`                           | হেল্ম চার্ট (`Chart.yaml`, `values.yaml`, স্থাপনার জন্য টেমপ্লেট, পরিষেবা, প্রবেশ, PVC, গোপন, কনফিগম্যাপ) |
+| `deploy/kubernetes/base/`                          | বেস কাস্টমাইজ করুন (নেমস্পেস, স্থাপনা, পরিষেবা, PVC, কনফিগম্যাপ, নেটওয়ার্ক নীতি, `secret.example.yaml`)  |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ক্লাস্টার-নির্দিষ্ট ওভারলে (স্টোরেজ ক্লাস, রিসোর্স, প্রোব)                                                 |
+| `deploy/kubernetes/components/`                    | ingress-nginx বা Traefik-এর জন্য Ingress অপ্ট-ইন করুন, যার প্রত্যেকটির NetworkPolicy অনুমতির নিয়ম রয়েছে  |
 
 [KUBERNETES_DEPLOYMENT_GUIDE দেখুন .md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

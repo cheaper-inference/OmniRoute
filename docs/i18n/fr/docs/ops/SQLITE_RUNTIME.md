@@ -101,15 +101,11 @@ Implémentation :
 - `scripts/postinstall.mjs` — hook npm après installation (préchauffage non bloquant)
 - `src/lib/db/core.ts` — exports `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologie à processus d’écriture unique (HA non prise en charge)
+## Topologie à écrivain unique (HA non pris en charge)
 
-La chaîne de repli des pilotes ci-dessus s’exécute toujours dans **un seul processus**. Par défaut, SQLite
-dans OmniRoute n’autorise qu’**un seul processus d’écriture** :
+La chaîne de secours du pilote ci-dessus fonctionne toujours** un processus** . SQLite OmniRoute par défaut est un** écrivain célibataire** :
 
-- Ne connectez pas deux répliques OmniRoute au même fichier `storage.sqlite`.
-- Un redémarrage de conteneur, un déploiement Recreate, un arrêt pour dépassement de mémoire ou un redémarrage HEALTHCHECK interrompt
-  toutes les sessions SSE en cours. Aucun drainage des sessions n’est prévu dans le chemin standard.
-- Un contrôle de vivacité de l’orchestrateur qui considère un `/healthz` lent comme indisponible arrêtera l’unique
-  réplique. Préférez un contrôle de vivacité TCP et un contrôle de disponibilité HTTP sur `/healthz`. Consultez
-  le [guide Docker — disponibilité](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  et les [recommandations relatives aux sondes Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Ne attachez pas deux répliques OmniRoute au même fichier `storage.sqlite`.
+- Lors d'une nouvelle installation et après une mise à niveau, le premier processus qui ouvre la base de données la crée ou la migre. Tout autre processus OmniRoute sur la même machine qui l'ouvre entre-temps, par exemple un éditeur exécutant `omniroute --mcp`, enregistre qu'il est en attente et continue à la fin du premier. Si le premier processus meurt, le suivant prend immédiatement le relais. S'il est actif mais ne se termine pas au bout de 10 minutes, le processus d'attente s'arrête avec une erreur. L'attente utilise un fichier vide à côté de la base de données, `storage.sqlite.migration-lock`. Laissez ce fichier en place.
+- Un redémarrage de conteneur, un déploiement de recréation, un kill OOM ou un redémarrage HEALTHCHECK supprime chaque session SSE en vol. Il n’y a pas de fuite de session sur le chemin du stock.
+- La vivacité de l'orchestrateur qui traite un `/healthz` lent comme mort tuera la seule réplique. Préférez la vivacité TCP, la préparation à + HTTP `/healthz`. Consultez [le Guide Docker Disponibilité —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) et [les recommandations de sonde Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

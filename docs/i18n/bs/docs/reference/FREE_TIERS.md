@@ -6,7 +6,9 @@
 
 > **Za korisnike** : Tražite jednostavan vodič? Pogledajte [Vodič za besplatne nivoe](../getting-started/FREE-TIERS-GUIDE.md) za detaljna uputstva o dobijanju besplatnog AI.
 
-> **Zadnja revizija:** 2026-11-23. Svaki red sa kvotom, svaka penzionisana ponuda i svaka kapija za kartice su tog dana ponovo otvoreni na sopstvenoj stranici provajdera (`config/quality/free-catalog-evidence.json`). Ranije prolaze: 2026-06-17 istraživanje po pružaocu usluga i 2026-09-02 djelomična ponovna revizija.** Izvor istine (katalog):** `open-sse/config/freeModelCatalog.ts` (budžeti po MODEL-u, dedupirani u grupi). Dolje navedeni brojevi budžeta za token dolaze iz web istraživanja uživo i predstavljaju** aproksimacija** — vidi [Metodologija i upozorenja](#methodology--caveats).
+<!-- -->
+
+> **Zadnja revizija:** 2026-11-23. Svaki red sa kvotom, svaka penzionisana ponuda i svaka kapija za kartice su tog dana ponovo otvoreni na sopstvenoj stranici provajdera (`config/quality/free-catalog-evidence.json`). Ranije prolaze: 2026-06-17 istraživanje po pružaocu usluga i 2026-09-02 djelomična ponovna revizija.** Izvor istine (katalog):** `open-sse/config/freeModelCatalog.ts` (budžeti po MODEL-u, dedupirani u grupi). Dole navedene brojke o budžetu za token potiču iz web istraživanja uživo i predstavljaju** aproksimacija** — vidi [Metodologija i upozorenja](#methodology--caveats).
 
 ## TL;DR — koliko slobodnog zaključivanja OmniRoute zapravo agregira?
 
@@ -16,13 +18,13 @@ Ove brojke opisuju zasebne račune trećih strana i uslove podobnosti u cijelom 
 
 | Metric                                              | Tokeni / mjesec | Značenje                                                                                                                                                                                                                                                              |
 | --------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentirani periodični grant (stalan)**         | **~ 135M**      | Slobodni nivo** bazeni** (katalog po modelu), računa se svaki zajednički skup** jednom** . Izvor uživo iza `/api/free-tier/summary` i stranice sa besplatnim nivoom budžeta na kontrolnoj tabli.** Koristite ovaj broj.**                                             |
-| **+ prvi mjesec sa kreditima za registraciju**      | **~ 266M**      | Stalni + krediti za jednokratnu registraciju, skidani po računu.** Samo prvi mjesec** — se ne ponavlja.** Danas je jednak stabilnoj cifri:** nijedan kredit za registraciju u katalogu nema javni iznos tokena, tako da se nijedan ne dodaje.                         |
+| **Dokumentirani periodični grant (stalno)**         | **~ 135M**      | Slobodni nivo** bazeni** (katalog po modelu), svaki zajednički skup se računa** jednom** . Izvor uživo iza `/api/free-tier/summary` i stranice sa besplatnim nivoom budžeta na kontrolnoj tabli.** Koristite ovaj broj.**                                             |
+| **+ prvi mjesec sa kreditima za registraciju**      | **~ 266M**      | Stalni + krediti za jednokratnu registraciju, skidani po računu.** Samo prvi mjesec** — se ne ponavlja.                                                                                                                                                               |
 | **+ trajno besplatno, bez objavljenog ograničenja** | _nemjerljivo_   | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — pravi ponavljajući pristup, rate/concurrency-limited,** nema token cap za brojanje** . Navedeno, nikad sabrano (računajući ih na `RPM×24/7` je inflacija koju odbijamo).       |
-| **+ povećanje depozita za otključavanje**           | **+~ 24M**      | Jednokratno** $10** OpenRouter dopuna podiže svoj besplatni fond sa 50 → 1000 req/day. Izvještava se zasebno tako da nikada ne naduvava stabilan broj.                                                                                                                |
-| **+ iza provjere regionalnog identiteta**           | **+~ 12M**      | `modelscope` (Alibaba Cloud binding + kopno-Kina verifikacija stvarnog imena). Stvarna ponavljajuća kvota, izložena kao `gatedRecurringTokens` / `gatedProviders` i na kontrolnoj tabli. Nikada nije sažeto u naslov: +~ 12M iza verifikacije regionalnog identiteta. |
+| **+ povećanje depozita za otključavanje**           | **+~ 23M**      | Jednokratno** $10** OpenRouter dopuna podiže svoj besplatni fond sa 50 → 1000 req/day. Izvještava se zasebno tako da nikada ne naduvava stabilan broj.                                                                                                                |
+| **+ iza regionalne provjere identiteta**            | **+~ 12M**      | `modelscope` (Alibaba Cloud binding + kopno-Kina verifikacija stvarnog imena). Stvarna ponavljajuća kvota, izložena kao `gatedRecurringTokens` / `gatedProviders` i na kontrolnoj tabli. Nikada nije sažeto u naslov: +~ 12M iza verifikacije regionalnog identiteta. |
 
-**Iskreni naslov:** _OmniRoute katalozi**~ 135M besplatnih tokena** mjesec koji zapravo možete koristiti, od 34 skupa s objavljenom kvotom, plus dugačak rep stalno besplatnih pružatelja usluga bez ograničenja. RTK + Caveman kompresija (15–95% uštede tokena) produžava to dalje._
+**Iskreni naslov:** _OmniRoute katalozi**~ 135M besplatnih tokena** mjesec koji zapravo možete koristiti, od 34 skupa s objavljenom kvotom, plus dugačak rep stalno besplatnih pružatelja usluga bez ograničenja. RTK + Caveman kompresija (15–95% uštede tokena) to dodatno proteže._
 
 > _Historijske bilješke. Slike ispod opisuju tadašnji katalog; to nisu današnji brojevi._
 >
@@ -75,11 +77,11 @@ Red se računa u slobodne brojke kada sve ovo vrijedi:
 
 Šta znači svako javno prebrojavanje:
 
-- **Provajderi sa besplatnim pristupom** (79 danas: 76 sa API ključem, 1 bez ključa, 2 preko računa alata): provajderi s najmanje jednim kataloškim redom koji daje slobodan pristup, prema tome kako do njega dođete.
-- **Redovi kataloga sa slobodnim pristupom** (214 danas): jedan red po dobavljaču i modelu.
-- **Pulovi s objavljenom kvotom** (12 danas): zajedničke kvote iza stvarne brojke, svaka se broji jednom.
-- **Različiti besplatni modeli** (185 danas): redovi grupirani po modelu ID.
-- **Označeno besplatnom ponudom** (140 + danas): svaki provajder čiji unos u registru nosi `hasFree`, uključujući pretraživače, glasovne i medijske provajdere, probne verzije i kredite za registraciju.
+- **Provajderi sa besplatnim pristupom** (79 danas: 76 sa API ključem, 1 bez ključa, 2 preko računa alata): dobavljači s najmanje jednim kataloškim redom koji daje slobodan pristup, prema načinu na koji do njega dođete.
+- **Redovi kataloga sa slobodnim pristupom** (danas 370): jedan red po dobavljaču i modelu.
+- **Pulovi s objavljenom kvotom** (34 danas): zajedničke kvote iza stvarne brojke, svaka se broji jednom.
+- **Različiti besplatni modeli** (312 danas): redovi grupirani po modelu ID.
+- **Označeno besplatnom ponudom** (210 + danas): svaki provajder čiji unos u registru nosi `hasFree`, uključujući pretraživače, glasovne i medijske provajdere, probne verzije i kredite za registraciju.
 
 Svaki broj je katalogiziran, a ne testiran po pozivu: kaže ono što katalog navodi, a ne da svaka ruta odgovara upravo sada.
 
@@ -104,38 +106,39 @@ Ako način brojanja red po red prestane biti uobičajen, ili održavatelj tako o
 
 ## Uklonjeno / nema slobodnog nivoa
 
-Provajderi čija je besplatna ponuda istekla ili nije mogla biti potvrđena. Oni ostaju u registru kod `hasFree: false` (ili su povučeni iz besplatnog kataloga) i nikada se ne računaju ni u jednu slobodnu cifru. Ovo nije lista provajdera uklonjenih iz OmniRoute na zahtjev (`docs/reference/REMOVED_PROVIDERS.md`).
+Provajderi čija je besplatna ponuda istekla ili nije mogla biti potvrđena. Oni ostaju u registru kod `hasFree: false` (ili su povučeni iz besplatnog kataloga) i nikada se ne računaju ni u jednom slobodnom broju. Ovo nije lista provajdera uklonjenih iz OmniRoute na zahtjev (`docs/reference/REMOVED_PROVIDERS.md`).
 
-| Provajder                | Pošto      | Zašto                                                                                     | Izvor                                            |
-| ------------------------ | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `logfare`                | 2026-12-17 | Kompanija zatvorena (sajt i API dark); provajder u potpunosti uklonjen                    | logfare.ai                                       |
-| `mistral`                | 2026-11-23 | Besplatni način rada više ne uključuje API pristup                                        | docs.mistral.ai (ograničenja upotrebe)           |
-| `nara`                   | 2026-11-23 | Besplatni plan ne navodi modele                                                           | `router.bynara.id/api/plans`                     |
-| `llm7`                   | 2026-11-23 | Nijedna zvanična stranica ne objavljuje besplatnu kvotu                                   | sajt provajdera                                  |
-| `navy`                   | 2026-11-23 | Nijedna slobodna kvota nije mogla biti potvrđena na službenim stranicama                  | api.navy                                         |
-| `bluesminds`             | 2026-11-23 | Za korištenje je potreban kredit kupljen od provajdera                                    | `api.bluesminds.com/api/status`                  |
-| `arcee-ai`               | 2026-11-23 | Samo plaćene cijene                                                                       | docs.arcee.ai (cijene)                           |
-| `huggingface`            | 2026-11-23 | Besplatni računi moraju kupiti kredite ili nadograditi na PRO                             | huggingface.co (cijene dobavljača zaključivanja) |
-| `huggingchat`            | 2026-11-23 | Za zaključak Hugging Face su potrebni kupljeni krediti ili PRO                            | huggingface.co (cijene dobavljača zaključivanja) |
-| `ainative`               | 2026-11-23 | Hobbyist plan se plaća nakon trodnevnog probnog perioda                                   | stranica sa cijenama provajdera                  |
-| `stepfun`                | 2026-11-23 | Plaćanje po upotrebi samo cijene                                                          | stranica sa cijenama provajdera                  |
-| `predibase`              | 2026-11-23 | Proizvod je ukinut                                                                        | predibase.com                                    |
-| `poolside`               | 2026-10-31 | Direktno zaključivanje je isključeno                                                      | platform.poolside.ai                             |
-| `amazon-q`               | 2026-05-15 | Nema novih registracija za besplatni nivo                                                 | stranica provajdera                              |
-| `chat-oripe`             | 2026-11-23 | Domaćin API odgovara HTTP 530                                                             | API host                                         |
-| `naga-ai`                | 2026-11-23 | Duplikat provajdera Naga.ac                                                               | api.naga.ac                                      |
-| `dxnt`                   | 2026-11-23 | Bonus za registraciju postoji, ali ga nijedan model ne prihvaća                           | dxnt.com                                         |
-| `ollama-cloud`           | 2026-11-09 | Cloud modeli se plaćaju po tokenu ili su pokriveni plaćenim planovima                     | ollama.com (#19334)                              |
-| `chutes`                 | 2026-03    | Slobodni nivo je završio                                                                  | stranica provajdera                              |
-| `phind`                  | 2026-01    | Kompanija je zatvorena                                                                    | stranica provajdera                              |
-| `kluster`                | 2026-06-09 | Zalazak sunca (premješteno u MITO)                                                        | stranica provajdera                              |
-| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free opozvana; Nemotron promocija je završena 2026-06 (ponovno potvrđeno 2026-06-18) | stranica provajdera                              |
-| `aimlapi`                | 2026-06-18 | Slobodni nivo je pauziran                                                                 | stranica provajdera                              |
-| `yi`                     | 2026-06-18 | Yi-Light u penziji, plaća-kako-ideš                                                       | stranica provajdera                              |
-| `featherless-ai`         | 2026-06    | Nema trenutnog besplatnog nivoa                                                           | stranica provajdera                              |
-| `chipotle`               | 2026-09-15 | Widget za ćaskanje iza njega odgovara 404 na svakoj ruti (#13131, #4037)                  | amelia.chipotle.com                              |
+| Provajder        | Pošto      | Zašto                                                                    | Izvor                                            |
+| ---------------- | ---------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| `monsterapi`     | 2026-06-30 | Usluga isključena; provajder uklonjen                                    | monsterapi.ai (ne rješava se)                    |
+| `logfare`        | 2026-12-17 | Kompanija zatvorena (sajt i API dark); provajder u potpunosti uklonjen   | logfare.ai                                       |
+| `mistral`        | 2026-11-23 | Besplatni način rada više ne uključuje API pristup                       | docs.mistral.ai (ograničenja upotrebe)           |
+| `nara`           | 2026-11-23 | Besplatni plan ne navodi modele                                          | `router.bynara.id/api/plans`                     |
+| `llm7`           | 2026-11-23 | Nijedna zvanična stranica ne objavljuje besplatnu kvotu                  | sajt provajdera                                  |
+| `navy`           | 2026-11-23 | Nijedna slobodna kvota nije mogla biti potvrđena na službenim stranicama | api.navy                                         |
+| `bluesminds`     | 2026-11-23 | Za korištenje je potreban kredit kupljen od provajdera                   | `api.bluesminds.com/api/status`                  |
+| `arcee-ai`       | 2026-11-23 | Samo plaćene cijene                                                      | docs.arcee.ai (cijene)                           |
+| `huggingface`    | 2026-11-23 | Besplatni računi moraju kupiti kredite ili nadograditi na PRO            | huggingface.co (cijene dobavljača zaključivanja) |
+| `huggingchat`    | 2026-11-23 | Za zaključak Hugging Face su potrebni kupljeni krediti ili PRO           | huggingface.co (cijene dobavljača zaključivanja) |
+| `ainative`       | 2026-11-23 | Hobbyist plan se plaća nakon trodnevnog probnog perioda                  | stranica sa cijenama provajdera                  |
+| `stepfun`        | 2026-11-23 | Plaćanje po upotrebi samo cijene                                         | stranica sa cijenama provajdera                  |
+| `predibase`      | 2026-11-23 | Proizvod je ukinut                                                       | predibase.com                                    |
+| `poolside`       | 2026-10-31 | Direktno zaključivanje je isključeno                                     | platform.poolside.ai                             |
+| `amazon-q`       | 2026-05-15 | Nema novih registracija za besplatni nivo                                | stranica provajdera                              |
+| `chat-oripe`     | 2026-11-23 | Domaćin API odgovara HTTP 530                                            | API host                                         |
+| `naga-ai`        | 2026-11-23 | Duplikat provajdera Naga.ac                                              | api.naga.ac                                      |
+| `dxnt`           | 2026-11-23 | Bonus za registraciju postoji, ali ga nijedan model ne prihvaća          | dxnt.com                                         |
+| `ollama-cloud`   | 2026-11-09 | Cloud modeli se plaćaju po tokenu ili su pokriveni plaćenim planovima    | ollama.com (#19334)                              |
+| `chutes`         | 2026-03    | Slobodni nivo je završio                                                 | stranica provajdera                              |
+| `phind`          | 2026-01    | Kompanija je zatvorena                                                   | stranica provajdera                              |
+| `kluster`        | 2026-06-09 | Zalazak sunca (premješteno u MITO)                                       | stranica provajdera                              |
+| `gitlawb-gmi`    | 2026-12-25 | Duplikat `gitlawb`; provajder uklonjen                                   | provajder dokumenti                              |
+| `aimlapi`        | 2026-06-18 | Slobodni nivo je pauziran                                                | stranica provajdera                              |
+| `yi`             | 2026-06-18 | Yi-Light u penziji, plaća-kako-ideš                                      | stranica provajdera                              |
+| `featherless-ai` | 2026-06    | Nema trenutnog besplatnog nivoa                                          | stranica provajdera                              |
+| `chipotle`       | 2026-09-15 | Chat widget iza njega odgovara 404 na svakoj ruti (#13131, #4037)        | amelia.chipotle.com                              |
 
-`iflytek` / `sparkdesk` ostanite na listi uz napomenu o oprezu o uslugama: Spark Lite je besplatan, ali ToS ograničava upotrebu proxyja i releja.
+`iflytek` / `sparkdesk` ostanite na listi uz napomenu o oprezu o uslugama: Spark Lite je besplatan, ali ToS ograničava upotrebu proksija i releja.
 
 ---
 
@@ -148,7 +151,7 @@ Propusnica za web istraživanje sa 50 agenata (zvanične vijesti + last-7-days, 
 - **Ispravljeni brojevi:** `cloudflare-ai` 122M →** 30M** (pravi 10k-Neurons/day), `doubao` reklasificiran kao kredit za jednokratnu registraciju (ne ponavlja), `llm7` 4M →** 150M** (dokumentovano 5M tokens/day), `together` "-Besplatne" krajnje tačke ukinuto → kredit za registraciju od 25 USD također je uklonjen (zahtijeva minimalnu kupovinu od 5 USD, bez besplatnog probnog perioda), `longcat` Pregled završen + Flash modeli povučeni →**LongCat-2.0** samo, reklasifikovano kao jednokratno** 10M**-token kredit za registraciju (zaštićen KYC, ne ponavlja se).
 - **Kraj direktnog zaključka pored bazena (provjereno 20.10.2026.):** [zvanična platforma](https://platform.poolside.ai/) najavljuje gašenje** 2026-10-31** i usmjerava korisnike da preuzmu svoje modele sa Hugging Facea za samostalno hostovanje. Direktni `poolside` provajder nosi ovo upozorenje. Ručno kurirani besplatni katalog nema direktnih unosa uz bazen; njegovi unosi s imenom na strani bazena pripadaju `kilo-gateway`. Ova objava ne utvrđuje dostupnost modela koje opslužuju Kilo, Cline, NVIDIA ili drugi pristupnici, tako da se ovi oglasi ne povlače na osnovu toga.
 - **Otkriveni novi besplatni provajderi:** ⭐** Kilo Code** (`kilo-gateway` — rotirajući "Auto Free" set: NVIDIA Nemotron 3 familija, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 rotirajućih modela slobodnog kodiranja, osvježeno 20.10.2020), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash trajno besplatan + 20M bonus za registraciju) i `arcee-ai` Trinity Large Preview.
-- **Novi pošteni nivoi** (pogledajte Metodologiju): kategorija _permanentno-slobodna, ali neograničena_ (stvarni pristup koji se ponavlja, bez ograničenja tokena za brojanje) i _pojačavanje depozita za otključavanje_ (OpenRouter $10 → +24M/mo), obje su se pojavile** odvojeno** tako da nikada ne naduvaju naslov.
+- **Novi pošteni nivoi** (pogledajte Metodologiju): kategorija _permanentno-slobodna, ali neograničena_ (stvarni pristup koji se ponavlja, bez ograničenja tokena za brojanje) i _pojačavanje depozita za otključavanje_ (OpenRouter $10 → +23M/mo), obje su se pojavile** odvojeno** tako da nikada ne naduvaju naslov.
 
 > Detaljna tabela po dobavljačima niže je** 2026-06-05 snimak** ; gornje delte ga zamenjuju. Živi, kanonski izvor je katalog po modelu `open-sse/config/freeModelCatalog.ts`.
 
@@ -210,7 +213,7 @@ namjerno.
 - `estMonthlyFreeTokens` = samo ponavljajući mjesečni tokeni.** Krediti za jednokratnu registraciju se ne ponavljaju** i računaju se kao 0. Prekinuti nivoi su također 0.
 - Kapacitet dnevnog tokena → `monthly = daily × 30`. Samo RPD dokumentuje → `RPD × ~800 output tokens × 30`. Samo RPM/TPM (bez dnevnog ograničenja) →** uncapped** (vidi dolje).
 - **Besplatan pristup, ali bez objavljenog ograničenja tokena** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): to su rate/concurrency-limited. Klasificiramo ih `recurring-uncapped` i** nikada ih ne zbrajajte** — množenjem `RPM × 24/7 × 30d` proizvelo bi fantazijski plafon (inflaciju koju odbijamo). NVIDIA-ov API je samo za probnu upotrebu; pogledajte njegovo ToS upozorenje ispod.
-- **Povećanje depozita i otključavanja:** jednokratna mala dopuna koja trajno povećava besplatnu kvotu (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Prijavljen kao zasebna brojka, koja se ne pojavljuje u stalnom naslovu.
+- **Povećanje depozita i otključavanja:** jednokratna mala dopuna koja trajno povećava besplatnu kvotu (OpenRouter: $10 → 1000 req/day ≈ +23M/mo). Prijavljen kao zasebna brojka, koja se ne pojavljuje u stalnom naslovu.
 - **Kvote ograničene na podobnost** (`eligibilityGate: "regional-identity"`): stvarna ponavljajuća kvota koja se otvara tek nakon provjere identiteta vezanog za regiju (današnja verifikacija stvarnog imena kopno-Kina). Računa se sa istim pravilom dedupe grupe u zasebnu cifru (`gatedRecurringTokens`), nikad u stalni naslov. Režim (`freeType`) je nepromijenjen, tako da je rutiranje nepromijenjeno.
 - **Časovi dokaza.** Pravilo: broj u katalogu navodi svoj izvor u komentaru `// evidence:` pored unosa — `public-page` (stranica provajdera koju svako može pročitati), `api-public` (neautentikovana krajnja tačka provajdera, npr. NaraRouter-ova krajnja tačka javnih planova na router.bynara.id), ili `console-verified <date> por <who>` (figura je vidljiva samo u okviru konzole za zapise, a ko piše na konzoli za javnu stranicu). postoji). Današnje stanje: pet blokova ponovo revidiranih 2026-09-02 nosi to (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); unosi koji su prethodili ponovnoj reviziji 2026-09-02 nasljeđuju ranija istraživanja dok se ne dotaknu; bilo koji** novo ili promijenjeno** broj bez komentara dokaza je greška. Danas je samo `mistral` verifikovan na konzoli.
 
@@ -230,9 +233,11 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 
 ## ToS tablica pažnje
 
-> **ToS zastava je savjetodavna, a ne kapija za rutiranje.** Provajderi označeni `tos` su i dalje uključeni u rutiranje i combo/fallback po defaultu; zastava se pojavljuje samo na `/dashboard/free-tiers` i `/api/free-tier/summary`. Parametar `excludeTosAvoid` upita utječe samo na prikaz sažetka, a ne na globalno rutiranje. Presuda živi u `open-sse/config/freeTierCatalog.ts` (informativni, ne čitaju ga mašine za rutiranje).
+> **`avoid` također drži provajdera izvan `auto` ruta.** Podrazumevano (`excludeTosAvoid`), automatsko rutiranje preskače provajdere označene `avoid`, čak i sa povezanim nalogom; direktno traženje modela i dalje radi. Da biste ih uključili, uključite "Uključi provajdere označene ToS: izbjegavajte u auto" na stranici Kombinacije. Ostale presude su savjetodavne i pojavljuju se samo na `/dashboard/free-tiers` i `/api/free-tier/summary`. Parametar upita `excludeTosAvoid` te krajnje točke filtrira samo sažetak, a ne usmjeravanje. Presuda živi u `open-sse/config/freeTierCatalog.ts`.
 
-> Kratko čitanje uslova svakog provajdera za lični proxy za jednog korisnika koji se samostalno hostuje. `caution` = klauzula za ličnu upotrebu ili proxy koju vrijedi provjeriti; `ambiguous` = nejasno; `ok` = izričito dozvoljeno. Informativni, a ne pravni savjeti — vi odlučujete.
+<!-- -->
+
+> Kratko čitanje uslova svakog provajdera za lični proxy za jednog korisnika koji se samostalno hostuje. `caution` = klauzula za ličnu upotrebu ili proxy koju vrijedi provjeriti; `ambiguous` = nejasno; `ok` = eksplicitno dozvoljeno. Informativni, a ne pravni savjeti — vi odlučujete.
 
 ### ⚠️ Oprez — klauzule za ličnu upotrebu / proxy koje vrijedi provjeriti (16)
 
@@ -247,7 +252,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `coze`           | Coze ToS izričito ograničava upotrebu na "ličnu i nekomercijalnu upotrebu" i zabranjuje iznajmljivanje, distribuciju, podlicenciranje ili preprodaju usluge; a…                                      |
 | `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) izričito zabranjuje "automatsko postavljanje upita i razvoj ili nuđenje AI usluga" i zaobilaženje…                                                 |
 | `featherless-ai` | Individualni planovi izričito ograničeni na "interaktivnu upotrebu ili prototipizaciju i eksperimentiranje od strane kupca" — inference preprodaja i proxy korištenje zahtjeva...                    |
-| `fireworks`      | ToS izričito zabranjuje korištenje proxy/intermediary, prijenos API ključeva i podlicenciranje (odjeljci 2.1 i 2.2(i)(j)); lični proksiji koji sami hostuju su n…                                    |
+| `fireworks`      | ToS izričito zabranjuje korištenje proxy/intermediary, prijenos API ključeva i podlicenciranje (odjeljci 2.1 i 2.2(i)(j)); lični proksiji koji se sami hostuju su n…                                 |
 | `friendliai`     | ToS Odjeljci 8(e) i 8(f) izričito zabranjuju korištenje FriendliAI kao proxyja ili dozvoljavaju pristup trećim stranama na samostalnoj osnovi i zabranjuju preprodaju/…                              |
 | `iflytek`        | Odjeljak 2.4(3) Ugovora o usluzi iFlytek Spark LLM izričito zabranjuje "upotrebu bilo kakvih automatiziranih ili programskih metoda za izdvajanje podataka ili izlaz...                              |
 | `kiro`           | Kiro FAQ izričito zabranjuje upotrebu sa "OpenClaw i sličnim alatima koji koriste pojaseve trećih strana" — AI proxy (kao što je OmniRoute) rou...                                                   |
@@ -265,8 +270,6 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `bluesminds`     | dvosmisleno | Nisu pronađene eksplicitne ToS klauzule koje se odnose na proxy ili preprodaju s vlastitim hostom; stranica sa cijenama fokusira se na feature/rate ograničenja…              |
 | `bytez`          | dvosmisleno | Nijedna eksplicitna ToS stranica nije bila dostupna (404); u dokumentima se ne nalaze klauzule samo za javnu evaluaciju ili bez proxyja, ali platforma…                       |
 | `doubao`         | dvosmisleno | U javno indeksiranoj dokumentaciji nije pronađena eksplicitna zabrana proxy/resale ; Volcengine je oblak orijentiran na programere…                                           |
-| `gitlawb-gmi`    | dvosmisleno | Nije pronađena eksplicitna ToS klauzula koja zabranjuje upotrebu ličnog proxy servera koji se hostuje samostalno; besplatni Nemotron model nosi NVIDIA disk...                |
-| `monsterapi`     | dvosmisleno | MonsterAPIToS stranica (monsterapi.ai/terms-of-service) bila je nedostupna tokom istraživanja; nema konkretnog proxy/resale/person…                                           |
 | `nous-research`  | dvosmisleno | Nous Portal je sam po sebi aggregator/proxy servis; koristeći ga kao pozadinu za drugi proxy koji se hostuje na vlastitom serveru stvara proxy-…                              |
 | `stepfun`        | dvosmisleno | Nije pronađena eksplicitna zabrana ličnog proxyja koji se hostuje samostalno, ali Step Plan ToS cilja programere koji koriste određene ko…                                    |
 | `api-airforce`   | oprez       | ToS izričito zabranjuje "izgradnju konkurentskih usluga bez dozvole" i "dijeljenje vjerodajnica" — za osobe koje sami hostuju...                                              |
@@ -290,13 +293,13 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `huggingface`    | oprez       | ToS daje ograničenu licencu za access/use uslugu; dokument izričito ne dozvoljava niti zabranjuje jednog korisnika...                                                         |
 | `hyperbolic`     | oprez       | ToS dozvoljava API pristup "isključivo za vaše lične ili interne poslovne svrhe" i izričito zabranjuje licenciranje, …                                                        |
 | `inference-net`  | oprez       | ToS izričito zabranjuje "podlicenciranje, preprodaju, distribuciju" i prijenos API ključeva bez pismene saglasnosti; jednostruki...                                           |
-| `jina-ai`        | oprez       | Besplatni 10M tokena su izričito nekomercijalni (licenca modela CC-BY-NC 4.0); lični proxy za jednog korisnika za lični L…                                                    |
+| `jina-ai`        | oprez       | Besplatni 10M tokena su eksplicitno nekomercijalni (licenca modela CC-BY-NC 4.0); lični proxy za jednog korisnika za lični L…                                                 |
 | `jina-reader`    | oprez       | ToS zabranjuje korištenje izlaza za izgradnju konkurentskih usluga i zabranjuje "automatske metode za izdvajanje informacija putem scraping-a...                              |
 | `llm7`           | oprez       | ToS pozicionira uslugu kao za "eksperimentiranje, razvoj i istraživanje"; nema eksplicitne zabrane ličnih ...                                                                 |
 | `longcat`        | oprez       | Ugovor o uslugama platforme API (longcat.chat/platform/private/) dozvoljava komercijalnu integraciju i aplikacije koje se sami hostuju…                                       |
 | `mistral`        | oprez       | Potrošač ToS izričito navodi da se APIs može koristiti samo za "lične potrebe" i zabranjuje stavljanje API ključeva na raspolaganje...                                        |
-| `morph`          | oprez       | ToS dozvoljava komercijalnu upotrebu općenito; implementacije proxy-ja koje se sami hostuju zahtijevaju eksplicitni dogovor s prodajnim mjestom. Odjeljak 18.…                |
-| `nebius`         | oprez       | ToS (Odjeljak 5f) izričito zabranjuje preprodaju, redistribuciju ili nuđenje usluge "na samostalnoj osnovi" — a self-…                                                        |
+| `morph`          | oprez       | ToS dozvoljava komercijalnu upotrebu općenito; za implementaciju proxy servera koji se samostalno hostuje zahtijeva eksplicitni dogovor s prodajom. Odjeljak 18.…             |
+| `nebius`         | oprez       | ToS (Odjeljak 5f) izričito zabranjuje preprodaju, redistribuciju ili nuđenje usluge "na samostalnoj osnovi" — samostalni…                                                     |
 | `nomic`          | oprez       | ToS daje neekskluzivnu, neprenosivu API licencu; Odjeljak 6.b zabranjuje izgradnju konkurentne usluge. Koristeći t…                                                           |
 | `novita`         | oprez       | ToS zabranjuje preprodaju i konkurentske usluge, ali se ne obraća eksplicitno na lične proxy servere koji sami hostuju; lična upotreba…                                       |
 | `nscale`         | oprez       | AUP zabranjuje "kopiranje, modificiranje, umnožavanje... kadriranje, preslikavanje, ponovno objavljivanje... distribuiranje cijelog ili bilo kojeg dijela Nscale platforme... |
@@ -314,7 +317,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `sparkdesk`      | oprez       | SparkDesk korisnički ugovor daje samo lična, nekomercijalna prava korištenja; Politika API interfejsa zabranjuje automatske podatke…                                          |
 | `tavily-search`  | oprez       | ToS izričito navodi da se API "ne smije prenijeti, dodijeliti, podijeliti ili na drugi način učiniti dostupnim bilo kojoj trećoj strani...                                    |
 | `tencent`        | oprez       | Tencent Cloud ToS izričito zabranjuje podlicenciranje ili preprodaju API pristupa; lični proxy za lične …                                                                     |
-| `together`       | oprez       | ToS Odjeljak 4.3(d) izričito zabranjuje prijenos, distribuciju, preprodaju, lizing ili nuđenje Usluga kao…                                                                    |
+| `together`       | oprez       | ToS Odjeljak 4.3(d) izričito zabranjuje prijenos, distribuciju, preprodaju, zakup ili nuđenje Usluga kao…                                                                     |
 | `uncloseai`      | oprez       | Upotreba ličnog proxyja je prihvatljiva, ali nije izričito dozvoljena; ToS zabranjuje izgradnju "konkurentskih usluga mašinskog učenja sa...                                  |
 | `veoaifree-web`  | oprez       | ToS izričito zabranjuje automatizirane botove ili skripte koji se pokreću "neljudskim brzinama" i zabranjuje kopiranje platforme za kreiranje...                              |
 | `vertex`         | oprez       | Uslovi usluge Google u oblaku ograničavaju preprodaju samo na ovlaštene preprodavače (Odjeljak 14 zahtijeva Ugovor s preprodavačem); kao…                                     |
@@ -323,7 +326,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `360ai`          | nepoznato   | ToS za programera API nije javno dostupan bez registracije; za pristup je potrebno odobrenje aplikacije što podrazumijeva…                                                    |
 | `chutes`         | nepoznato   | ToS stranica postoji na chutes.ai/terms, ali sadržaj nije bio dostupan putem preuzimanja; nema eksplicitnih proxy/resale klauzula u…                                          |
 | `freemodel-dev`  | nepoznato   | Stranica Uslovi korištenja usluge (freemodel.dev/terms) vratila je samo zaglavlje bez čitljivog sadržaja putem WebFetch; nema klauzule…                                       |
-| `gitlawb`        | nepoznato   | Nije pronađena ToS ili politika prihvatljive upotrebe; proxy/resale ograničenja nepoznata — pretpostavlja oprez pri korištenju proxyja koji se nalazi na vlastitoj mreži.     |
+| `gitlawb`        | nepoznato   | Nije pronađena ToS ili politika prihvatljive upotrebe; proxy/resale ograničenja nepoznata — pretpostavlja oprez za korištenje proxyja koji se nalazi na vlastitom hostu.      |
 | `liquid`         | nepoznato   | Ne postoji hostovana API za proxy; komercijalna upotreba modela otvorenog koda je besplatna za organizacije ispod 10 miliona dolara godišnjeg prihoda. Nema samostalne osobe… |
 | `yi`             | nepoznato   | ToS nije javno dostupan bez prijave; nijedna proxy/resale klauzula nije mogla biti revidirana. Samostalni lični proxy koristi st…                                             |
 | `comfyui`        | ok          | GPL-3.0 licenca otvorenog koda izričito dozvoljava upotrebu ličnog proxyja koji se hostuje samostalno; Comfy Org ToS potvrđuje komercijalnu upotrebu…                         |
@@ -333,7 +336,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 
 ---
 
-## Slobodni nivo po pružaocu (katalog revidiran 16.12.2026.)
+## Slobodni nivo po pružaocu (katalog revidiran 31.12.2026.)
 
 > Generirano iz kataloga po modelu (`open-sse/config/freeModelCatalog.data.ts`) izvedenim osvježavanjem. Da promijenite red, promijenite katalog; izmjene ovdje su prepisane. Redovi s javnim mjesečnim ukupnim tokenom dolaze prvi, a najviši ukupni prvi. Zatim dolaze neograničene ponude po najvećem kreditu u prvom mjesecu, ponavljajuće ponude bez javnog mjesečnog ukupnog iznosa od strane provajdera ID, ponude s ponavljajućim kreditima od provajdera ID, krediti za registraciju prema najvećem kreditu u prvom mjesecu i ponude bez ključa od provajdera ID. Provajder ID naručuje jednake iznose, s tim da krediti nedostaju posljednji. `uncapped*` znači ponavljajući besplatni pristup bez objavljenog ograničenja tokena i ne doprinosi mjesečnim tokenima ukupnom javnom iznosu. `not counted` znači da ponuda koja se ponavlja nema pozitivnu javnu mjesečnu kvotu u katalogu. `not counted` praćeno (`avoid`) označava ponavljajuće kvote isključene njihovom presudom ToS. `behind a … check` znači da je svaki besplatni zapis za provajdera zatvoren, pri čemu je prikazana prva primjenjiva kapija. `—` znači da katalog nema iznos javnog tokena za tu ćeliju. Provajderi čija je ponuda završila nalaze se na [nivou Uklonjeno/bez besplatnog](#removed--no-free-tier).
 
@@ -355,7 +358,6 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `naga-ac`        | ponavljajući      | ~ 2.4M                              | —                     | oprez       | 13     |
 | `bee-heossi`     | ponavljajući      | ~ 2M                                | —                     | oprez       | 1      |
 | `lucidity`       | ponavljajući      | ~ 1.9M                              | —                     | oprez       | 8      |
-| `synap`          | ponavljajući      | ~ 1.5M                              | —                     | oprez       | 1      |
 | `bazaarlink`     | ponavljajući      | ~ 1.4M                              | —                     | oprez       | 1      |
 | `hanzo`          | ponavljajući      | ~ 1.2M                              | —                     | oprez       | 1      |
 | `inferbase`      | ponavljajući      | ~ 1.2M                              | —                     | oprez       | 1      |
@@ -364,6 +366,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `meganova-ai`    | ponavljajući      | ~ 1.2M                              | —                     | oprez       | 8      |
 | `openrouter`     | ponavljajući      | ~ 1.2M                              | —                     | oprez       | 10     |
 | `septor`         | ponavljajući      | ~ 1.2M                              | —                     | oprez       | 47     |
+| `synap`          | ponavljajući      | ~ 900K                              | —                     | oprez       | 1      |
 | `cohere`         | ponavljajući      | ~ 800K                              | —                     | oprez       | 6      |
 | `free-ai`        | ponavljajući      | ~ 800K                              | —                     | ok          | 10     |
 | `sambanova`      | ponavljajući      | ~ 480K                              | —                     | oprez       | 2      |
@@ -404,6 +407,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 | `navy`           | ponavljajući      | iza Discord čeka                    | —                     | oprez       | 5      |
 | `t3-web`         | ponavljajući      | ne računa se (`avoid`)              | —                     | izbjegavati | 23     |
 | `bytez`          | kredit (rec.)     | —                                   | —                     | dvosmisleno | 1      |
+| `moondream`      | kredit (rec.)     | —                                   | —                     | oprez       | 1      |
 | `dahl`           | kredit za prijavu | —                                   | 100M                  | oprez       | 3      |
 | `regolo`         | kredit za prijavu | —                                   | 30M                   | ok          | 1      |
 | `gonkarouter`    | kredit za prijavu | —                                   | 1M                    | oprez       | 3      |
@@ -455,34 +459,34 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 - **`dify`** — Isporučeni freeNote ("Besplatni open-source AI app builder + RAG") je precizan, ali nepotpun. Nivo bez oblaka je više ograničen nego što se podrazumijeva: čini se da je 200 kredita za poruke jedan...
 - **`doubao`** — Isporučeni freeNote "Besplatni Doubao modeli (ByteDance)" je u smjeru ispravan, ali nedovoljno specificiran. Trenutna stvarnost je više strukturirana: postoji kvantificirani ponavljajući dnevni besplatni nivo (2M tokens/day v…
 - **`duckduckgo-web`** — Osnovni opis "besplatnog anonimnog pristupa" još uvijek vrijedi, ali usluga je značajno sazrela: sada ima eksplicitne plaćene nivoe (Plus/Pro) s višim ograničenjima što implicira da je besplatni nivo konstr...
-- **`exa-search`** — Katalog isporučuje freeNote "(none)", ali Exa ima dokumentovani periodični besplatni nivo od 1.000 requests/month. Ovo je značajan jaz — besplatni nivo postoji i trajan je.
+- **`exa-search`** — Besplatni početni plan iznosi 10 USD kredita svakog mjeseca, resetuje se prvog dana u mjesecu, plus jednokratnih 10 USD nakon uključivanja ( [cijene](https://exa.ai/docs/admin/pricing.md), pročitajte 2026-12-30). Dobija ih samo korisnikov prvi tim.
 - **`featherless-ai`** — Naš isporučeni freeNote kaže "Dostupan je besplatan nivo", ali ne postoji opći besplatni nivo. Jedini besplatni pristup je putem programa invitation/application-based Builder Series, koji nije standardno besplatan…
 - **`firecrawl`** — Naš katalog je poslao freeNote "(none)", što implicira da nema slobodnog nivoa. U stvarnosti Firecrawl ima dokumentovani besplatni plan koji se ponavlja sa 1,000 credits/month — unos u katalogu je netačan.
 - **`freemodel-dev`** — Naš isporučeni freeNote je "(none)" — ovo je vjerovatno bio čuvar mjesta što znači da dobavljač još nije katalogiziran. U stvarnosti, provajder ima jednokratnu probnu kreditnu ponudu od 300 USD. Međutim, ovo je ao…
 - **`friendliai`** — Isporučeni freeNote ("Besplatni nivo za zaključivanje bez servera") je djelimično tačan, ali obmanjujući. Postoji besplatan pristup preko Tier 0 i besplatnih modela, ali ograničenja stope su nedefinirana i prilagođena…
 - **`gemini`** — Isporučeni freeNote kaže "1.500 req/day za Gemini 2.5 Flash" — ovo je bilo tačno prije decembra 2025. Google je smanjio granice slobodnog nivoa za 50-80% u decembru 2025., smanjujući Gemini 2.5 Flash sa 1.500 R…
 - **`gitlawb`** — Isporučeni freeNote "Besplatni nivo dostupan" je zapravo zastario. Originalni besplatni MiMo pristup uklonjen je u maju 2026.; jedina preostala "besplatna" opcija je privremeni promotivni model (Nemotron 3 U...
-- **`gitlawb-gmi`** — Djelomično još uvijek precizan — besplatni nivo postoji, ali je sada sužen na jedan model (Nemotron 3 Ultra) nakon što je MiMo besplatan pristup ukinut krajem maja 2026. Isporučena napomena "Dostupan je besplatan nivo" ispod…
+- **`gitlawb-gmi`** — Uklonjen u v3.8.57. Bio je to drugi unos za `gitlawb`, koji ostaje: operator sada dokumentira jednu API adresu.
 - **`groq`** — Isporučeni freeNote "30 RPM / 14.4K RPD" je tačan samo za llama-3.1-8b-instant. Većina drugih modela (uključujući llama-3.3-70b-versatile) ima mnogo nižu kapu od 1K RPD. Napomena izostavlja specifičan model…** Riješeno 2026-09-02:** `freeNote` sada glasi "Besplatan plan: ograničenja po modelu (200.000 tokens/day po modelu chata; pogledajte console.groq.com/docs/rate-limits za RPM/RPD) — nema načina plaćanja u evidenciji." i katalog nosi pet kapa od 6M po modelu (llama-3.3-70b-versatile povučen iz besplatnog nivoa 16.08.2026) — pogledajte [bilješku o ponovnoj reviziji 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — Isporučeni freeNote ("Besplatni LLM chat — nije potrebna pretplata. Primjenjuju se ograničenja stope.") je djelimično tačan, ali značajno podcjenjuje ograničenja. Besplatni nivo sada radi na tvrdih 0,10 USD/…
 - **`huggingface`** — Znatno zategnuto. Isporučeni freeNote („Free Inference API za hiljade modela“) podrazumijevao je besplatan pristup unlimited/generous, ali od mid-2025 besplatni nivo je ograničen na $0.10/month u ponavljanju…
 - **`hyperbolic`** — Naš isporučen freeNote kaže "probni krediti od 1-5 USD pri registraciji" — probni kredit od 1 USD je tačan, ali brojka "5 USD" se odnosi na minimalni depozit potreban za otključavanje najma GPU (ne besplatni krediti g…
 - **`iflytek`** Katalog — kaže "Besplatni Spark Lite modeli" — ovo je uglavnom tačno. Međutim, trenutna stvarnost je nijansiranija: besplatan je samo Spark Lite (ponuda Max 100M tokena je bila jednokratna promotivna, a ne ponavljajuća); …
 - **`inference-net`** — Isporučeni freeNote navodi "$25 besplatnih kredita pri registraciji plus grantovi za istraživanje." Trenutna stranica sa cijenama prikazuje samo 1 USD mjesečnih kredita koji se ponavljaju bez pominjanja bonusa za registraciju od 25 USD ili granta za istraživanje…
-- **`jina-reader`** — Naš isporučen freeNote je bio "(none)", što je netačno. Jina Reader ima javno dokumentiran besplatni nivo od lansiranja: pristup bez ključa po cijeni od 20 RPM plus 10 miliona jednokratnih tokena s besplatnim API ključem. …
+- **`jina-reader`** — Naš isporučen freeNote je bio "(none)", što je netačno. Jina Reader ima javno dokumentiran besplatni nivo od lansiranja: pristup bez ključa na 20 RPM plus 10 miliona jednokratnih tokena sa besplatnim API ključem. …
 - **`kiro`** — Katalog isporučen freeNote "(none)" —, ali Kiro ima dokumentovani, vječni besplatni nivo od 50 credits/month. Besplatni nivo postoji od javnog lansiranja Kiro(cijene su formalizirane ~ oktobra 2025.). Ovo je…
 - **`llm7`** — Ograničenja brzine su povećana u odnosu na isporučeni freeNote (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Tvrdnja "nije potrebna registracija" je sada zastarjela — sada je potreban besplatni token sa token.llm7.io (t...
 - **`logfare`** — Logfare je zatvoren 17. decembra 2026.: na njegovoj početnoj stranici stoji "Logfare se ugasio" i da su "17. decembra 2026. lokacija i API zamračili", a `GET /v1/models` sada vraća jedan model nadgrobne ploče `logfare/shut-down`. Provajder je bio** potpuno uklonjen** iz kataloga (registrator, unos API ključa, set otkrića i katalog slobodnih modela); njegov prefiks ostaje u `RUNTIME_RETIRED_PROVIDER_IDS` kao nadgrobni spomenik tako da zastarele igle ne uspevaju da se zatvore umesto da se vrate na kombinaciju pomoću sufiksa ili na zamenski prilagođeni čvor — koji odgovara presedanu uklanjanja mrtve usluge (`phind`). Ovo nije uklanjanje operatera, tako da nema `REMOVED_PROVIDERS.md` unosa.
 - **`longcat`** — Javni preview/beta je završio i Flash modeli su povučeni; ostaje samo GA `LongCat-2.0`. Slobodni nivo je a** jednokratni grant od 10 miliona tokena** otključana nakon registracije računa +**KYC verifikacija** — radi** ne** resetujte dnevno ili mesečno. Osim granta, to je pay-as-you-go.
 - **`mistral`** — Isporučeni freeNote („Sloj besplatnog eksperimenta: pristup s ograničenom stopom za sve modele“) je tačno tačan, ali podcijenjen. Trenutna stvarnost dodaje specifična dokumentovana ograničenja: 2 RPM, 500K TPM, 1B tokena/…
-- **`monsterapi`** — Isporučeni freeNote kaže "Besplatni krediti za decentralizirano GPU zaključivanje" što je djelimično tačno — postoje jednokratni probni krediti pri registraciji. Međutim, ponavljajući besplatni nivo ima 0 credits/month…
+- **`monsterapi`** — Monster API se isključio 30.06.2026 i njegova domena se ne rješava. Provajder je uklonjen u v3.8.58.
 - **`morph`** — Isporučeni freeNote spominje "250K credits/month" što odgovara trenutnoj kreditnoj alokaciji; međutim, značajnije ograničenje je 200 requests/month koje nije uhvaćeno u originalnom c...
 - **`muse-spark-web`** — Isporučeni freeNote ("Besplatno sa prijavom — Meta AI platformu sa Llama modelima") je uglavnom tačan u pogledu zahtjeva za prijavu i pristupa Llama modelu. Nije otkriveno stezanje slobodnog sloja; to r…
 - **`nlpcloud`** — Isporučeni freeNote kaže "Probni krediti za nove račune", što podrazumijeva jednokratnu probnu verziju. U stvarnosti, besplatni nivo NLP Cloud-a je ponavljajući mjesečni besplatni plan (10.000 requests/month), a ne probni kredit…
 - **`nomic`** — Naš isporučeni freeNote kaže "Free Nomic Embed API" bez kvalifikacija, što implicira stalni slobodan pristup. Realnost je jednokratni probni kredit od 1M tokena — nakon što se potroši budžet za token, plaćene pretplate...
 - **`nous-research`** — Ponovno provjeren 2026-10-15: [Besplatni plan Nous Portal](https://portal.nousresearch.com/) nudi besplatne modele sa 0 USD mjesečnih kredita, ali ne uspostavlja besplatan pristup za Hermes-4-405B ili Hermes-4-70B. Oba neprovjerena unosa su isključena iz isporučenog besplatnog kataloga. Ovo ne potvrđuje da Nous nema besplatnih modela. Pošto #19562 samo besplatni uvoz čita Nousovu listu živih modela na isti način kao i SiliconFlow-ovu (#17028): model čiji živi id završava na `:free` se uvozi kao besplatan, a eksplicitna plaćena zastavica ili pozitivna cijena u istom unosu stavljaju veto. Hermes-4 je besplatan samo ako je na Nousovoj listi modela tako označen.
 - **`nvidia`** — Dve aktivne krajnje tačke besplatnog kataloga (Gemma 4 31B i Nemotron 3.5 Super VL) su klasifikovane kao `recurring-uncapped`: [NVIDIA-ov FAQ](https://docs.api.nvidia.com/nim/docs/product) daje članovima Programa za programere besplatan pristup API za izradu prototipa, a njihove stranice modela reklamiraju besplatne krajnje tačke. Potrebni su račun i API ključ. [Obaveštenje o ograničenju kataloške stope](https://build.nvidia.com/search) objavljuje do 40 RPM i 10.000 requests/day, u zavisnosti od modela i ograničenja saobraćaja; ne objavljuje dopuštenje numeričkih tokena. Nula token/credit iznosi znače nekvantificiran pristup, a ne neograničen protok ili garanciju naplate. Ograničenja probne upotrebe ostaju (`tos: caution`); probni uslovi mogu dozvoliti kredite. Povučeni `openai/gpt-oss-120b` naslijeđeni red se rukuje zasebno u [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) i isključen je iz dva aktivna modela iznad.
-- **`ollama-cloud`** — Ponovna revizija 2026-11-09 (#19334): Ollama je okončao svoj besplatni nivo i prešao sve modele oblaka na pay-as-you-go po tokenu (https://ollama.com/pricing). Uklonjeno iz slobodnog kataloga.
+- **`ollama-cloud`** — Ponovna revizija 2026-11-09 (#19334): Ollama je okončao svoj besplatni nivo i prešao sve modele oblaka na pay-as-you-go po tokenu (<https://ollama.com/pricing>). Uklonjeno iz slobodnog kataloga.
 - **`openrouter`** — RPD pooštren sa 200 na 50 za račune bez kredita (RPM nepromijenjen na 20). Kataloška bilješka je bila tačna za RPM, ali je precijenila RPD za 4x za osnovni nivo bez kredita.** Praćenje vremena rada (#6842)** : ovo više nije samo statična napomena — `open-sse/services/openrouterQuotaFetcher.ts` anketira `/api/v1/key` + `/api/v1/credits` za kredit po ključu cap/remaining/reset i daily/weekly/monthly USD potrošnju, a `open-sse/services/openrouterFreeWindow.ts` lokalno prati `:free` -model 50-ili-1000-dnevno + 20 RPM prozore opisane gore (ispravljeno zaglavlja na površini `X-RateLimit-*` u odgovoru → 9) Kvota dobavljača.
 - **`phind`** — Phind je zatvoren 16. januara 2026. Provajder je sada** potpuno uklonjen** iz kataloga (registrator, izvršilac i unosi kataloga i web-kolačića i API ključeva) — koji odgovara presedanu uklanjanja mrtve usluge (#5246 Gemini CLI).
 - **`pollinations`** — Djelomično odgovara — tvrdnja "nije potreban API ključ" i dalje vrijedi za anonimni pristup, ali katalog freeNote izostavlja sljedeće: (1) ograničenja stope se primjenjuju (intervalni gas od ~ 1 req/6-15s za anonimni ...
@@ -495,7 +499,7 @@ Većina "besplatnih tokena mjesečno" brojki u ovom prostoru su zbroji oznaka po
 - **`serper-search`** — Isporučeni freeNote kaže "(none)" što je djelimično tačno — ne postoji ponavljajući besplatni plan — ali Serper nudi 2.500 jednokratnih probnih kredita prilikom registracije. Kataloška bilješka bi mogla biti preciznija…
 - **`siliconflow`** — Ažurirano 18.10.2026 (#17028): kredit za registraciju je jednokratna proba, a ne periodični besplatni plan. Deset naplativih vodećih ID-ova uklonjeno je iz statičkog besplatnog kataloga. Neki modeli i dalje mogu biti označeni kao besplatni u SiliconFlow-ovom živom katalogu po modelu; uvoz i besplatna značka zahtijevaju taj dokaz (sa bilo kojom pozitivnom cijenom koja stavlja veto). Ne traži se statična neograničena slobodna kvota.
 - **`sparkdesk`** — Djelomično odgovara — isporučenom freeNote "Besplatni iFlytek Spark modeli" je tačan jer je Spark Lite trajno besplatan, ali podcjenjuje ograničenje (2 QPS po aplikaciji ID) i precjenjuje opseg (samo S...
-- **`stepfun`** — Isporučeni freeNote "Besplatni Step-2 modeli" je ustajao. Step-2 LLM besplatan pristup se više ne nudi; platforma je prešla na Step 3.x modele na osnovi plaćanja po tokenu bez besplatnog LLM nivoa. Samo…
+- **`stepfun`** — Isporučeni freeNote "Besplatni Step-2 modeli" je ustajao. Step-2 LLM besplatan pristup više nije u ponudi; platforma je prešla na Step 3.x modele na osnovi plaćanja po tokenu bez besplatnog LLM nivoa. Samo…
 - **`t3-web`** — Isporučeni freeNote je uglavnom precizan (ograničen pristup modelu, Pro otključava 50 + modela za $8/month), ali propušta dva ključna ažuriranja: (1) besplatni nivo se sada resetuje dnevno umjesto mjesečno (promijenjeno…
 - **`tavily-search`** — katalog isporučuje freeNote "(none)" što implicira da nema besplatnog nivoa, ali Tavily u stvari nudi dokumentovani periodični besplatni nivo od 1.000 credits/month bez potrebe za kreditnom karticom. Ovo je značajna diskrecija…
 - **`tencent`** — U velikoj mjeri odgovara — isporučeni freeNote ("Besplatni Hunyuan Lite modeli") je tačan. Hunyuan-lite je trajno besplatan od svibnja 2024. i ostaje takav od 2026. godine. Kataloška bilješka nedovoljno prodaje detalje…

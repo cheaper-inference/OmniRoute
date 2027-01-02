@@ -26,30 +26,34 @@ Aiheeseen liittyvää: [Etätila](./REMOTE-MODE.md) (miten `oma_live_…` luodaa
 
 ## Laajuusmatriisit
 
-API-avainten hallintalaajuudet ja käyttöoikeustunnusten laajuudet ovat eri sanastoja.
-MCP-työkalujen laajuudet ovat kolmas sanasto, joka tarkistetaan `scopeMatches`-funktiolla pikemminkin kuin kummallakaan alla olevien taulukoiden funktiosta. Vertailu:
-[Kolme laajuusnimiavaruutta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-avaimen hallinta-alueet ja käyttöoikeusvaltuudet ovat eri sanastoja. MCP-työkalut ovat kolmas sanasto, joka tarkistetaan `scopeMatches` llä eikä kummallakaan funktiolla alla olevista taulukoista. Vierekkäin: [Kolme soveltamisalan nimiavaruutta](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Käyttöoikeustunnuksen laajuudet (`oma_live_…`)
+### Käyttötunnuksen laajuudet (`oma_live_…`)
 
-| Laajuus | Tyypilliset toiminnot                                                |
+| Laajuus | Tyypillisiä operaatioita                                             |
 | ------- | -------------------------------------------------------------------- |
-| `read`  | Listaus/tila GET-pyynnöt, jotka tunnus saa nähdä                     |
-| `write` | Muutokset (luonti/päivitys/poisto) alle admin-tason                  |
-| `admin` | Täysi etä-CLI / yhteystunnus (salasanan käynnistys oletuksena tässä) |
+| `read`  | List/status GETs, jonka merkki saa nähdä                             |
+| `write` | Mutaatiot (create/update/delete) järjestelmänvalvojan alla           |
+| `admin` | Täysi etä- CLI / yhteystunnus (salasana bootstrap oletusarvot tässä) |
 
-Tunnus, jolla on `read`-laajuus, ei voi kutsua `write`-reittiä. Suoritusajan viestin muoto:
-`Käyttöoikeustunnuksen laajuus '<have>' on riittämätön; '<need>' vaaditaan.`
+Merkki, jossa on `read` ei voi kutsua `write`-reittiä. Ajonaikaisen viestin muoto: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API-avaimen hallintalaajuudet
+Nämä muutokset edellyttävät `admin` (`src/server/authz/accessScopes.ts` on täydellinen luettelo):
 
-| Laajuus     | Merkitys                                                                  |
-| ----------- | ------------------------------------------------------------------------- |
-| (ei mitään) | Vain päättely. Hallintareitit palauttavat 403.                            |
-| `manage`    | Hallinta-API (sama portti kuin `requireManagementAuth`-API-avainhaarassa) |
-| `admin`     | Täyttää myös `hasManageScope`-vaatimuksen (käsitellään hallintakykyisenä) |
+- toimittajayhteydet (`/api/providers`) ja mukautetut palveluntarjoajan solmut (`/api/provider-nodes`);
+- API-näppäimet (`/api/keys`);
+- CLI-kokoonpano kirjoitettu palvelinisäntään (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` ja `backups`);
+- välityspalvelimen tai lokin vientikohteen uusi osoite, joka säilyttää tallennetut valtuustietonsa. Kun käytät `write`, lähetä tunnistetiedot uudelleen samassa pyynnöstä. Rele säilyttää aina tunnuksensa, joten sille tarvitaan uusi osoite `admin`.
 
-Ota `manage`-laajuus käyttöön avaimelle API Keys / API Manager -käyttöliittymässä. Älä käytä chat-asiakkaan avainta uudelleen automaatioon, ellet ole tarkoituksella myöntänyt kyseistä laajuutta.
+### API-avaimen hallinnan laajuudet
+
+| Laajuus     | Merkitys                                                                |
+| ----------- | ----------------------------------------------------------------------- |
+| (ei mitään) | Vain päätelmä. Hallintoreitit palaavat numeroon 403.                    |
+| `manage`    | Hallinta API (sama portti kuin `requireManagementAuth` API-avainhaara)  |
+| `admin`     | Täyttää myös `hasManageScope` vaatimukset (käsitelty hallintakykyisenä) |
+
+Ota `manage` käyttöön avaimessa kohdassa API Keys / API Manager UI. Älä käytä chat-asiakasavainta uudelleen automatisointiin, ellet tarkoituksella ole myöntänyt sitä.
 
 ---
 

@@ -36,11 +36,11 @@ Turn N+1 (client sends follow-up):
   → upstream sees consistent history → no 400
 ```
 
-A captura acontece em `open-sse/handlers/chatCore.ts` (dois sites, nos dois sites de chamada `cacheReasoningFromAssistantMessage` ). A reprodução acontece no `open-sse/translator/index.ts` após a coerção do esquema, mas antes do envio.
+A captura acontece em `open-sse/handlers/chatCore.ts` (dois sites, nos dois sites de chamada `cacheReasoningFromAssistantMessage` ). A repetição acontece no `open-sse/translator/index.ts` após a coerção do esquema, mas antes do envio.
 
 As entradas de chamada de ferramenta são armazenadas em `buildToolCallCacheKey()`, um resumo do âmbito do pedido, do fornecedor e do modelo e do ID de chamada de ferramenta, pelo que o mesmo ID utilizado por outra chave, sessão ou destino API não seleciona nem substitui a entrada. O âmbito vem de `buildReasoningCacheScope()`: o ID da chave API, mais a chave da sessão quando o pedido tem uma. A coluna `tool_call_id` e o painel mostram, portanto, este resumo para estas entradas. A captura e a reprodução utilizam a identidade provider/model solicitada, antes que os alias do ciclo de vida ou a normalização da variante de esforço alterem o modelo upstream, pelo que ambos os lados codificam e validam a mesma entrada.
 
-Os turnos de assistente simples (sem chamada de ferramenta) são codificados de forma diferente: `buildAssistantMessageCacheKey()` resume o âmbito da sessão, o fornecedor e o modelo, além da transcrição normalizada no formato OpenAI até esse turno, porque DeepSeek requer o raciocínio de _cada_ turno anterior, uma vez que `tools` está presente. Para alvos da API de respostas (por exemplo `opencode-go/deepseek-v4-flash`, encaminhado para `/responses`) o corpo a montante transporta `input`, e não `messages`, pelo que `translateRequest()` (`open-sse/translator/index.ts`) reporta a transcrição dinâmica digerida através de uma opção de callback e os sites de captura digerem essa mesma transcrição. A passagem de reprodução de respostas é executada no pivot OpenAI para cada formato de origem, pelo que os clientes de mensagens Anthropic (Claude → OpenAI → Responses) também são reproduzidos.
+Os turnos de assistente simples (sem chamada de ferramenta) são codificados de forma diferente: `buildAssistantMessageCacheKey()` resume o âmbito da sessão, o fornecedor e o modelo, além da transcrição normalizada no formato OpenAI até esse turno, porque DeepSeek requer o raciocínio de _cada_ turno anterior, uma vez que `tools` está presente. Para alvos da API de respostas (por exemplo `opencode-go/deepseek-v4-flash`, encaminhado para `/responses`) o corpo a montante transporta `input`, e não `messages`, pelo que `translateRequest()` (`open-sse/translator/index.ts`) reporta a transcrição dinâmica digerida através de uma opção de callback e os sites de captura digerem essa mesma transcrição. A passagem de reprodução de respostas é executada no pivot OpenAI para cada formato de origem, pelo que os clientes Anthropic Messages (Claude → OpenAI → Responses) também são reproduzidos.
 
 ## Armazenamento — Memória Híbrida + SQLite
 
@@ -104,7 +104,8 @@ A reprodução é ativada quando `requiresReasoningReplay(provider, model)` reto
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; as variantes `-nothink` permanecem excluídas)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -162,6 +163,7 @@ A cache expõe dois endpoints em `src/app/api/cache/reasoning/route.ts`. Ambos r
 - **Sem raciocínio, sem cache:** `cacheReasoningFromAssistantMessage` devolve `0` quando a mensagem do assistente não tem campo `reasoning_content` / `reasoning`, pelo que as respostas sem pensamento não custam nada.
 - **A gravação também está bloqueada:** ambos os sites de chamada em `chatCore.ts` (sem streaming e streaming) apenas chamam `cacheReasoningFromAssistantMessage()` quando `requiresReasoningReplay(provider, model)` é `true` — o mesmo predicado que o lado de leitura verifica. As instalações que nunca tocam num fornecedor de reprodução deixam de pagar pela gravação, pela actualização do índice e pelo try/catch em cada resposta com raciocínio.
 - **Prestadores não estritos:** Quando `requiresReasoningReplay` é `false` e o formato de destino é OpenAI, o tradutor** tiras** qualquer campo `reasoning_content` de mensagens de saída — OpenAI Chat Completions não o aceita.
+- **Preservação oportunista Qwen4:** O padrão `preserve_thinking` do Qwen4 está ativado e NVIDIA/Inferway aceita `reasoning_content` ecoado nas curvas da ferramenta de acompanhamento. Estes modelos mantêm client/translated real ou o raciocínio capturado no histórico da ferramenta no formato OpenAI e reproduzem o pensamento em cache no histórico da ferramenta alvo Claude, enquanto as variantes `-nothink` permanecem excluídas e os hosts não estritos não recebem qualquer espaço reservado sintético numa falha de cache para qualquer formato de destino.
 
 ## Propriedade do raciocínio opaco da Muse
 

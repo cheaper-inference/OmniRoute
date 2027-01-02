@@ -75,18 +75,20 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` এবং `--api-key` হল `omniroute` এর বিকল্প। আপনার আদেশে সেগুলি আবার ঘোষণা করবেন না: উপরের মতো `cmd.optsWithGlobals()` থেকে সেগুলি পড়ুন।
+
 ## প্লাগইন কনটেক্সট API
 
 `register(program, ctx)`-এ পাঠানো `ctx` অবজেক্ট:
 
-| প্রপার্টি                    | ধরন              | বিবরণ                                                   |
-| ---------------------------- | ---------------- | ------------------------------------------------------- |
-| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute সার্ভারে প্রমাণীকৃত fetch                     |
+| প্রপার্টি                      | ধরন              | বিবরণ                                              |
+| ---------------------------- | ---------------- | -------------------------------------------------- |
+| `ctx.apiFetch(path, opts)`   | `async function` | OmniRoute সার্ভারে প্রমাণীকৃত fetch                   |
 | `ctx.emit(data, opts)`       | `function`       | `--output` ফ্ল্যাগ অনুযায়ী table/json/jsonl/csv আউটপুট |
-| `ctx.t(key)`                 | `async function` | i18n অনুবাদ অনুসন্ধান                                   |
-| `ctx.withSpinner(label, fn)` | `async function` | async fn-কে ora spinner দিয়ে আবৃত করে                  |
-| `ctx.baseUrl`                | `string`         | নির্ধারিত বেস URL                                       |
-| `ctx.apiKey`                 | `string \| null` | প্রদান করা হলে API key                                  |
+| `ctx.t(key)`                 | `async function` | i18n অনুবাদ অনুসন্ধান                                 |
+| `ctx.withSpinner(label, fn)` | `async function` | async fn-কে ora spinner দিয়ে আবৃত করে               |
+| `ctx.baseUrl`                | `string`         | নির্ধারিত বেস URL                                   |
+| `ctx.apiKey`                 | `string \| null` | প্রদান করা হলে API key                              |
 
 ## আবিষ্কার
 

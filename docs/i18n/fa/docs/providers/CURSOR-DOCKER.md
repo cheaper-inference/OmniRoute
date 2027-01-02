@@ -117,6 +117,6 @@ OmniRoute همیشه **`auto`** را در کاتالوگ نمایش میدهد (
 
 ## مرتبط
 
-- راهنمای Docker برای Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- مرجع ورود Cursor در OpenCodex (خارجی):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker ارشاد: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- مرجع ورود OpenCodex Cursor (خارجی):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

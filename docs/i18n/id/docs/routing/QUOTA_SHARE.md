@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` adalah ISO 8601 instan di UTC. Penolakan tersebut kemudian membawa `Retry-After`: seluruh detik hingga saat itu, ditambah satu. Klien yang menunggu selama itu akan mencoba ulang paling lama satu detik setelah instan. Jika instannya tidak diketahui, penolakan tersebut tidak membawa hukuman maupun header. Penolakan batasan mutlak tidak membawa keduanya. Kode publik tetap `quota_share_blocked`.
 
-Penolakan berbagi tidak menyentuh koneksi bersama. Ini tidak menetapkan cooldown, tidak ada kunci model, dan tidak ada kegagalan pemutus penyedia, dan kunci kumpulan lainnya tetap disajikan. Ketika setiap target kombo menolak kunci untuk bagiannya, kombo tersebut menjawab 429 tanpa menunggu. Jawabannya membawa petunjuk sebagai `Retry-After`. Jalur embeddings mengakhiri penolakannya dengan kalimat yang sama dan tidak mengirimkan `Retry-After`.
+Penolakan berbagi tidak menyentuh koneksi bersama. Ini tidak menetapkan cooldown, tidak ada kunci model, dan tidak ada kegagalan pemutus penyedia, dan kunci kumpulan lainnya tetap disajikan. Ketika setiap target kombo menolak kunci untuk bagiannya, kombo tersebut menjawab 429 tanpa menunggu. Jawabannya membawa petunjuk sebagai `Retry-After`. Penolakan tidak dihitung dalam `maxGlobalAttempts` ketika tidak ada penyedia yang dipanggil sebelumnya. Kombo kemudian melewatkan target lain yang disematkan ke koneksi yang sama untuk sisa permintaan, dengan dua pengecualian: model cap menolak satu model saja, dan target dengan `fallbackOnlyOnQuotaExhaustion` masih diminta, karena penolakannya sendiri dapat menghentikan kombo. Jalur embeddings mengakhiri penolakannya dengan kalimat yang sama dan tidak mengirimkan `Retry-After`.
 
 ### POST hook (konsumsi catatan)
 
@@ -437,17 +437,16 @@ Penalti diterapkan setelah semua faktor penilaian lainnya. Ini menurunkan kemung
 
 Komponen (semua dalam `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponen               | Tujuan                                                                      |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Kartu perkenalan yang menjelaskan pembagian kuota kepada pengguna baru      |
-| `CreatePoolModal`      | Buat kumpulan kuota baru (koneksi + nama + alokasi awal)                    |
-| `PoolCard`             | Ringkasan per kumpulan: nama, koneksi, jumlah alokasi                       |
-| `DimensionBar`         | Bilah tumpuk per dimensi: setiap kunci berbagi + penggunaan global          |
-| `AllocationTable`      | Tabel dengan konsumsi, pembagian adil, deficit/surplus, bendera peminjaman  |
-| `BurnRateChart`        | grafik garis tingkat pembakaran EMA (malas Recharts melalui `dynamic()`)    |
-| `EditAllocationsModal` | Edit bobot alokasi, batas, dan kebijakan untuk kumpulan                     |
-| `BorrowModeField`      | Pemilih mode pinjam (`saturation` atau `consent`) di wizard                 |
-| `LendingBadge`         | Lencana hanya-baca pada kunci yang dipinjamkan, hanya di kumpulan `consent` |
+| Komponen           | Tujuan                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Kartu perkenalan yang menjelaskan pembagian kuota kepada pengguna baru              |
+| `PoolWizard`       | Buat atau edit kumpulan: akun, batas paket, kunci, dan alokasi                      |
+| `PoolCard`         | Ringkasan per kumpulan: nama, koneksi, jumlah alokasi                               |
+| `DimensionBar`     | Bilah tumpuk per dimensi: setiap kunci berbagi + penggunaan global                  |
+| `AllocationTable`  | Tabel dengan konsumsi, pembagian adil, deficit/surplus, bendera peminjaman          |
+| `BurnRateChart`    | bagan garis tingkat pembakaran EMA (pemahaman ulang yang malas melalui `dynamic()`) |
+| `BorrowModeField`  | Pemilih mode pinjam (`saturation` atau `consent`) di wizard                         |
+| `LendingBadge`     | Lencana hanya-baca pada kunci yang dipinjamkan, hanya di kumpulan `consent`         |
 
 Lencana peminjaman menunjukkan persentase dan, jika ditetapkan, batas waktu dalam UTC dengan nama zona. Ini menilai tenggat waktu pada saat snapshot penggunaan. Batas waktu yang kedaluwarsa atau tidak dapat dibaca ditampilkan sebagai `lending expired`.
 
@@ -459,11 +458,11 @@ Kait halaman:
 
 Langkah kunci dari pool wizard memiliki kotak `Show usage by member to key holders`. Ini menetapkan opsi `memberBreakdown` kumpulan (lihat [Penggunaan anggota](#member-usage) ). Di bawahnya, wizard memperingatkan bahwa seseorang yang mengetahui salah satu kunci yang digunakan dapat mencocokkan bilah dengan kunci tersebut. Jika kotak dicentang, maka akan dikatakan demikian ketika langkah mencantumkan kurang dari tiga atau lebih dari 20 kunci, karena bilah akan tetap tersembunyi. Ini menghitung kunci dalam langkah tersebut dan tidak dapat membedakan kunci mana yang dapat membuat permintaan.
 
-### `/dashboard/costs/quota-share/plans` — Konfigurasi paket penyedia
+### Konfigurasi paket penyedia
 
-- `ProviderPlanConfigClient.tsx`: dropdown untuk memilih penyedia, melihat paket yang diselesaikan (otomatis dari katalog atau penggantian manual), dan mengedit dimensi.
+- Langkah kedua dari wizard kumpulan mengedit dimensi rencana koneksi pertama kumpulan.
 - Perubahan tulis ke `PUT /api/quota/plans/[connectionId]`.
-- Penghapusan kembali ke katalog atau paket kosong.
+- `DELETE` di jalur yang sama kembali ke katalog atau ke paket kosong.
 
 ---
 
@@ -736,32 +735,23 @@ pengaturan DB (`quotaStore.*`) menimpa env vars.
 
 ---
 
-## Pemecahan Masalah
+## Pemecahan masalah
 
 ### Redis dikonfigurasi tetapi tidak terhubung
 
-Pastikan `ioredis` telah terinstal (`npm ls ioredis`) dan `QUOTA_STORE_REDIS_URL`
-dapat dijangkau. Jika koneksi gagal, factory akan beralih kembali ke SQLite (dicatat
-pada level `warn`).
+Periksa apakah `ioredis` telah diinstal (`npm ls ioredis`) dan `QUOTA_STORE_REDIS_URL` dapat dijangkau. Jika koneksi gagal, pabrik akan kembali ke SQLite (dicatat di `warn`).
 
-### `peek` mengembalikan data usang / fail-open
+### `peek` mengembalikan basi / gagal terbuka
 
-Jika `peek` melempar error, `enforceQuotaShare` memperlakukan hasilnya sebagai "izinkan" (fail-open).
-Periksa log `pino` untuk entri `quota:enforce` dan `quota:factory` guna mengidentifikasi
-akar penyebabnya.
+Jika `peek` melempar, `enforceQuotaShare` memperlakukan hasilnya sebagai "izinkan" (pembukaan gagal). Periksa log `pino` untuk entri `quota:enforce` dan `quota:factory` untuk mengidentifikasi akar permasalahan.
 
 ### Penyimpangan penghitung konsumsi
 
-Jika penggunaan aktual dari penyedia berbeda dari penghitung, hal tersebut wajar — jendela
-geser 2 bucket memiliki galat ~1% pada batas jendela, dan `consume` dijalankan secara
-fire-and-forget setelah respons. Sinyal saturasi (`saturationSignals.ts`)
-membaca pemanfaatan penyedia yang sebenarnya dengan TTL 30 detik dan menyesuaikan `globalUsedPercent`
-sebagaimana mestinya.
+Jika penggunaan penyedia sebenarnya berbeda dari penghitung, diharapkan — jendela geser 2 ember memiliki kesalahan ~ 1% pada batas jendela, dan `consume` adalah respons pasca-api dan lupakan. Sinyal saturasi (`saturationSignals.ts`) membaca pemanfaatan penyedia sebenarnya dengan TTL 30 detik dan menyesuaikan `globalUsedPercent`.
 
-### Pool menampilkan "tidak ada data" untuk laju pemakaian
+### Kumpulan menunjukkan "tidak ada data" untuk laju pembakaran
 
-`computeBurnRate` memerlukan setidaknya 2 sampel historis. Pool baru tanpa pemanggilan
-`consume` sebelumnya akan menampilkan `tokensPerSecond: 0` dan `timeToExhaustionMs: null`.
+Tingkat pembakaran adalah konsumsi token dari jendela geser dibagi dengan panjang jendela tersebut (`computeBurnRateFromWindow` di `src/lib/quota/burnRate.ts`). Dibutuhkan dimensi `tokens` dalam rencana dan panggilan `consume` di jendela terakhir. Sampai suatu kumpulan telah digunakan selama satu jendela penuh, tarifnya lebih rendah dari tarif sebenarnya.
 
 ---
 

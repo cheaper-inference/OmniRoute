@@ -260,7 +260,7 @@ Saldo Paket Token SenseNova hanya diekspos oleh konsol SenseNova, yang menolak k
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Retensi riwayat penggunaan dikonfigurasi melalui Pengaturan Basis Data di UI ata
 
 Secara default, riwayat penggunaan dipertahankan** 90 hari** .
 
-Cuplikan kuota penyedia disapu secara terpisah, dengan batas waktu bawaan selama 90 hari. Nilai tersimpan menggantikannya:** Cuplikan Kuota (hari)** di Pengaturan Basis Data menerima 1 hingga 365, dan `retention.quotaSnapshots` di API menerima 1 hingga 3650. Setiap penyimpanan di halaman dasbor tersebut juga menyimpan nilai yang ditampilkan di bidang.
+Cuplikan kuota penyedia disapu secara terpisah, dengan batas waktu bawaan selama 90 hari. Nilai tersimpan menggantikannya:** Cuplikan Kuota (hari)** di Pengaturan Basis Data menerima 1 hingga 365, dan `retention.quotaSnapshots` di API menerima 1 hingga 3650. Menyimpan Pengaturan Basis Data di dasbor juga menyimpan nilai yang ditampilkan di bidang itu.
 
 ### Pembersihan
 

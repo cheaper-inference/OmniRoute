@@ -35,7 +35,7 @@ Tieto dva profily predstavujú **možnosti škálovania pre nasadenia, ktoré do
 
 | servis   | Obrázok                 | Porty       | Poznámky                                                 |
 | -------- | ----------------------- | ----------- | -------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | index HNSW ; pretrvávajúci objem `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | index HNSW ; pretrvávajúci objem `omniroute-qdrant-data` |
 
 **Aktivácia:** preklopte `qdrantEnabled = true` v Nastaveniach UI** alebo** nastaviť `QDRANT_HOST=qdrant` env. Pravidlá priority nájdete [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (tabuľka nastavení → env var → default).
 

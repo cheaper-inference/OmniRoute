@@ -29,9 +29,9 @@
 | **SLSA** (4 مستويات)                 | `npm publish --provenance` + `id-token: write` + بناء = المستضاف على GitHub** L2** ، يقترب من L3. منشئ hardened/hermetic مفقود لـ L3 +.                                                                                                       | **L2 → L3**            |
 | **SonarQube "نظيف كما تريد"**        | الفلسفة المتطابقة: بوابات السقاطة _عدم الانحدار_ (الرمز الجديد لا يؤدي إلى تفاقم المقياس).** الاختلاف:** يوصي السونار** عدد قليل** شروط؛ لدينا ~ 46 بوابة (خطر التعب).                                                                        | **محاذاة، مع التحذير** |
 | **نمط السقاطة الجودة**               | Reference implementation: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. More sophisticated than most public examples.                                                                                     | **مثالي**              |
-| **DORA 2024**                        | قوي جداً على محور_الاستقرار. الخطر: يمكن أن تكلف البوابات الثقيلة _زمن الانتظار_ — يتم تخفيفه عن طريق تقسيم البوابات السريعة، ولكن مع وجود فجوة في التغطية (انظر الجزء 2).                                                                    | **قوي (الاستقرار)**    |
+| **DORA 2024**                        | قوي جداً على محور_الاستقرار. الخطر: يمكن أن تكلف البوابات الثقيلة _زمن الانتظار_ — يتم تخفيفه عن طريق تقسيم البوابات السريعة، ولكن مع وجود فجوة في التغطية (انظر الجزء 2).                                                                     | **قوي (الاستقرار)**    |
 | **OWASP LLM أعلى 10 (2025)**         | نحن نغطي المخاطر #1 (الحقن الفوري) مع حارس وقت التشغيل + Promptfoo (eval) + garak (الفريق الأحمر). أدوات الصناعة القياسية.                                                                                                                    | **مغطاة**              |
-| **اختبار الطفرة**                    | سترايكر ليلا، عتبات 70/50، 8 وحدات حرجة. إجماع الصناعة (60% موجود / 80% جديد، ليلاً) —** لقد تغلبنا عليه** .** فجوة:** النتيجة ليست بعد السقاطة.                                                                                              | **هناك تقريبا**        |
+| **اختبار الطفرة**                    | سترايكر ليلا، عتبات 70/50، 8 وحدات حرجة. إجماع الصناعة (60% موجود / 80% جديد، ليلاً) —** لقد تغلبنا عليه** .** فجوة:** النتيجة ليست بعد السقاطة.                                                                                               | **هناك تقريبا**        |
 
 ---
 
@@ -267,15 +267,15 @@ toggle`: تباعد `updateSettingsSchema` **المقسّم إلى وحدات** 
 
 ---
 
-## المصادر (أفضل الممارسات في الصناعة)
+## المصادر (أفضل ممارسات الصناعة)
 
-- نموذج نضج DevSecOps من OWASP ‏(DSOMM) — https://dsomm.owasp.org/about
-- بطاقة تقييم OpenSSF ‏/ SLSA — https://openssf.org · https://slsa.dev
-- منهجية "Clean as You Code" من SonarQube — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- آليات تصعيد الجودة التدريجي (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- التحسين المستمر للشيفرة باستخدام التصعيد التدريجي (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- تقرير DORA لعام 2024 عن حالة DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- أفضل ممارسات اختبار الطفرات (Stryker) — https://stryker-mutator.io
-- تغطية الاختبارات كنمط مضاد (قانون Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- قائمة OWASP لأهم 10 مخاطر لتطبيقات LLM ‏(2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- اختبار العقود (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- نموذج النضج OWASP DevSecOps (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF بطاقة الأداء / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "التنظيف حسب التعليمات البرمجية" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- سقاطات الجودة (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- التحسين المستمر للكود باستخدام الرفع (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 حالة DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- أفضل ممارسات اختبار الطفرة (سترايكر) — <https://stryker-mutator.io>
+- التغطية كنمط مضاد (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP أعلى 10 لتطبيقات LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- اختبار العقد (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

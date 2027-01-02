@@ -15,34 +15,23 @@ dashboard، inventory اور custom-agent registration کے لیے `GET /api/acp
 
 ## رجسٹرڈ معاہدے
 
-`config/cli-tools-manifest.json`، پہلے سے شامل launch binaries، arguments، اور backend
-modes کے لیے مستند ماخذ ہے۔ registry اپنی definitions اسی manifest سے اخذ کرتی ہے۔
-Detection کو 60 سیکنڈ کے لیے cache کیا جاتا ہے۔
+`config/cli-tools-manifest.json` بلٹ ان لانچ بائنریز، آرگومینٹس، اور بیک اینڈ موڈز کے لیے سچائی کا ذریعہ ہے۔ رجسٹری اس مینی فیسٹ سے اپنی تعریفیں اخذ کرتی ہے۔ پتہ لگانے کو 60 سیکنڈ کے لیے محفوظ کیا جاتا ہے۔
 
-- `acp`: Gemini contract، `gemini --experimental-acp` چلاتا ہے اور سرکاری
-  TypeScript SDK کے ذریعے newline-delimited ACP JSON-RPC استعمال کرتا ہے۔
-- `stdio-adapter`: دیگر رجسٹرڈ contracts قدیمی newline-input،
-  stdout-output adapter برقرار رکھتے ہیں۔ output میں دو سیکنڈ کی غیرفعالیت اس کے response
-  کو ختم کر دیتی ہے۔ یہ adapter ان CLIs کے لیے مقامی ACP support کی **تصدیق نہیں** کرتا۔
+- `acp`: Gemini معاہدہ `gemini --acp` کا آغاز کرتا ہے۔ علیحدہ Antigravity CLI اندراج (`agy`) `agy --version` تحقیقات کرتا ہے اور `agy acp` شروع کرتا ہے۔ دونوں آفیشل TypeScript SDK کے ذریعے نئی لائن سے حد بندی ACP JSON-RPC کا استعمال کرتے ہیں۔
+- `stdio-adapter`: دوسرے رجسٹرڈ معاہدوں میں میراثی نیو لائن ان پٹ، stdout-output اڈاپٹر برقرار رہتا ہے۔ دو سیکنڈ کی آؤٹ پٹ بیکار مدت اس کے ردعمل کو ختم کرتی ہے۔ یہ اڈاپٹر کرتا ہے۔** نہیں** ان CLIs کے لیے مقامی ACP سپورٹ کی تصدیق کریں۔
 
-Gemini نے launch flag کو اپنی [CLI reference](https://geminicli.com/docs/cli/cli-reference/)
-میں دستاویزی شکل دی ہے۔ client، initialization، session creation، prompt requests،
-notifications، اور cancellation کے لیے [سرکاری ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-استعمال کرتا ہے۔
+[Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) اور [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) کے لیے سرکاری لانچ دستاویزات دیکھیں۔ کلائنٹ آغاز، سیشن تخلیق، فوری درخواستوں، اطلاعات اور منسوخی کے لیے [آفیشل ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) استعمال کرتا ہے۔
 
-Custom-agent definitions بدستور administrator کے زیرِ انتظام launch contracts رہتی ہیں۔
-کسی binary اور arguments کو رجسٹر کرنے سے اس process کو server user کے مقامی
-execution privileges حاصل ہو جاتے ہیں؛ registration کوئی sandbox نہیں ہے۔ Version probes
-صرف رجسٹرڈ executable اور تسلیم شدہ version flag قبول کرتے ہیں۔
+کسٹم ایجنٹ کی تعریفیں ایڈمنسٹریٹر کے زیر کنٹرول لانچ کنٹریکٹ بنی ہوئی ہیں۔ بائنری کا اندراج اور دلائل فراہم کرتا ہے جو سرور صارف کے مقامی عمل درآمد کے مراعات پر کارروائی کرتا ہے۔ رجسٹریشن سینڈ باکس نہیں ہے۔ ورژن کی تحقیقات صرف رجسٹرڈ ایگزیکیوٹیبل اور ایک تسلیم شدہ ورژن فلیگ کو قبول کرتی ہیں۔
 
-## داخلی launch API
+## اندرونی لانچ API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // صرف وہ provider variables فراہم کریں جو دانستہ طور پر اس agent کو تفویض کیے گئے ہوں۔
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,62 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // response کو بلانے والی application میں استعمال کریں۔
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)`، رجسٹرڈ definition سے executable اور arguments کو resolve
-کرتا ہے۔ caller کے لیے دستیاب واحد options، `cwd` اور `env` ہیں؛ پرانا
-`spawn(agentId, binary, args, env)` signature اور executable overrides مسترد کر دیے
-جاتے ہیں۔ یہ manager، HTTP launch contracts کو support نہیں کرتا۔
+`spawn(agentId, options)` رجسٹرڈ تعریف سے قابل عمل اور دلائل کو حل کرتا ہے اور `cwd` اور `env` اپنے لانچ کے اختیارات کے طور پر قبول کرتا ہے۔ ٹرسٹڈ ایپلیکیشن کوڈ `httpMcpServers` کے ساتھ ایک علیحدہ تیسری دلیل اور مقامی سیشن کے لیے ٹول اپ ڈیٹ کال بیک پاس کر سکتا ہے۔ پہلے سے طے شدہ گرانٹ خالی ہے۔ ایجنٹ کو HTTP MCP سپورٹ کی تشہیر کرنی چاہیے اس سے پہلے کہ اسے `session/new` میں کوئی بھی سرور ڈسکرپٹرز موصول ہو جائیں۔ منیجر لانچ کے وقت گرانٹ حاصل کرتا ہے اور سیشن کی تخلیق کے لیے وہی اقدار استعمال کرتا ہے۔ Antigravity کی لانچ ایسی گرانٹ کے لیے `--process-per-session` استعمال کرتی ہے۔
 
-child کو وہی operating-system، terminal، locale، اور certificate allowlist وراثت میں
-ملتی ہے جو CLI launchers استعمال کرتے ہیں۔ Server/provider secrets کو parent
-environment سے copy نہیں کیا جاتا۔ منتخب CLI کو درکار credentials واضح طور پر
-فراہم کیے جانے چاہییں یا اس CLI کی اپنی مقامی authentication کے ذریعے دستیاب ہونے
-چاہییں۔ child کے پاس پھر بھی مقامی user کی filesystem permissions ہوتی ہیں اور وہ اپنی
-config پڑھ سکتا ہے۔
+بچے کو وہی آپریٹنگ سسٹم، ٹرمینل، لوکیل، اور سرٹیفکیٹ کی اجازت کی فہرست CLI لانچرز کی طرح وراثت میں ملتی ہے۔ Server/provider راز کو والدین کے ماحول سے کاپی نہیں کیا جاتا ہے۔ منتخب کردہ CLI کو درکار اسناد کو واضح طور پر پاس کیا جانا چاہیے یا اس CLI کی اپنی مقامی تصدیق کے ذریعے فراہم کیا جانا چاہیے۔ بچے کے پاس اب بھی مقامی صارف کے فائل سسٹم کی اجازتیں ہیں اور وہ اس کی اپنی تشکیل پڑھ سکتا ہے۔
 
-## مقامی lifecycle اور حدود
+## آبائی زندگی اور حدود
 
-1. رجسٹرڈ binary کو شروع کریں، ACP کو initialize کریں، اور منتخب working directory
-   پر مبنی session بنائیں۔ Initialization کی حد دس سیکنڈ ہے۔
-2. prompt جمع کریں اور صرف اسی session کے لیے text notifications اکٹھی کریں۔
-   تکمیل سے مراد prompt RPC response ہے، stdout کی خاموشی کا کوئی دورانیہ نہیں۔
-3. ایک ہی prompt deadline استعمال کریں، جس میں کوئی نامکمل initialization بھی شامل ہو؛
-   default مدت 120 سیکنڈ ہے۔ ایک ہی process میں concurrent prompts مسترد کر دیے جاتے ہیں۔
-4. مقامی timeout ہونے پر `session/cancel` کی کوشش کریں اور process ختم کر دیں۔
-   termination سے پہلے 100 ms کی محدود مہلت notification کو flush ہونے دیتی ہے۔
-5. initialization ناکام ہونے، connection بند ہونے، process کے exit ہونے، یا caller کے
-   اسے ختم کرنے پر transport state بند کریں اور session ہٹا دیں۔
+1. رجسٹرڈ بائنری تیار کریں، ACP شروع کریں، اور منتخب ورکنگ ڈائرکٹری میں جڑ والا ایک سیشن بنائیں۔ ابتدا میں دس سیکنڈ کی حد ہوتی ہے۔
+2. ایک پرامپٹ جمع کروائیں اور صرف اس سیشن کے لیے ٹیکسٹ اطلاعات جمع کریں۔ `sendPromptResult` کیپچر شدہ متن اور وجہ کو واپس کرتا ہے مقامی فوری RPC جواب میں اطلاع دی گئی ہے۔ `sendPrompt` کسی بھی بیک اینڈ کے لیے متن واپس کرتا ہے۔
+3. ایک فوری ڈیڈ لائن استعمال کریں، بشمول کسی بھی نامکمل شروعات؛ پہلے سے طے شدہ 120 سیکنڈ ہے۔ ایک ہی عمل میں کنکرنٹ پرامپٹس کو مسترد کر دیا جاتا ہے۔
+4. مقامی وقت ختم ہونے پر، `session/cancel` کوشش کریں اور عمل کو ختم کریں۔ ایک پابند 100 ایم ایس ونڈو نوٹیفکیشن کو ختم ہونے سے پہلے فلش کرنے دیتی ہے۔
+5. نقل و حمل کی حالت کو بند کریں اور سیشن کو ہٹا دیں جب ابتداء ناکام ہو جائے، کنکشن بند ہو جائے، عمل ختم ہو جائے، یا کالر اسے ختم کر دے۔
 
-Tool permission requests مسترد کر دی جاتی ہیں۔ کسی filesystem یا terminal client
-capabilities کی تشہیر نہیں کی جاتی۔ یہ پابندیاں خود child binary کو sandbox نہیں کرتیں
-اور نہ ہی کسی CLI کی اپنی authorization settings کی جگہ لیتی ہیں۔
+ٹول کی اجازت کی درخواستوں کو مسترد کر دیا گیا ہے۔ کسی فائل سسٹم یا ٹرمینل کلائنٹ کی صلاحیتوں کی تشہیر نہیں کی جاتی ہے۔ یہ پابندیاں خود چائلڈ بائنری کو سینڈ باکس نہیں کرتی ہیں یا CLI کی اپنی اجازت کی ترتیبات کو تبدیل نہیں کرتی ہیں۔
 
-مقامی text اور قدیمی stdout/stderr، دونوں زیادہ سے زیادہ 1 MiB حروف برقرار رکھتے ہیں،
-اور truncation notice کے ساتھ تازہ ترین output محفوظ کرتے ہیں۔ SDK parsing سے پہلے
-ہر انفرادی مقامی wire frame کی حد 2 MiB bytes ہے۔ Buffers ہر prompt پر reset ہوتے ہیں۔
+مقامی متن اور میراثی stdout/stderr دونوں حروف کی زیادہ سے زیادہ 1 MiB برقرار رکھتے ہیں، تازہ ترین آؤٹ پٹ کو تراشیدہ نوٹس کے ساتھ رکھتے ہیں۔ ایک انفرادی مقامی تار کا فریم SDK پارس کرنے سے پہلے 2 MiB بائٹس تک محدود ہے۔ بفرز فی پرامپٹ ری سیٹ۔
 
-`kill(sessionId)`، SIGTERM بھیجتا ہے، پھر اگر process پانچ سیکنڈ کے بعد بھی exit نہ کرے
-تو SIGKILL بھیجتا ہے۔ قدیمی prompt timeouts، listeners اور timers کو release کرتے ہیں
-لیکن session کو ایک اور prompt کے لیے دستیاب رکھتے ہیں؛ کام مکمل ہونے پر `kill()` یا
-`killAll()` استعمال کرنا callers کی ذمہ داری رہتی ہے۔
+`kill(sessionId)` SIGTERM بھیجتا ہے، پھر SIGKILL پانچ سیکنڈ کے بعد اگر عمل ختم نہیں ہوا ہے۔ لیگیسی پرامپٹ ٹائم آؤٹ سننے والوں اور ٹائمرز کو جاری کرتا ہے لیکن سیشن کو دوسرے پرامپٹ کے لیے دستیاب چھوڑ دیتا ہے۔ کال کرنے والے ختم ہونے پر `kill()` یا `killAll()` کے ذمہ دار رہتے ہیں۔
 
-## Events اور معائنہ
+## واقعات اور معائنہ
 
-manager، `stdout`، `stderr`، اور `exit` خارج کرتا ہے، جن میں سے ہر ایک کے ساتھ
-`sessionId` ہوتا ہے۔ `sessionError` ایک sanitized transport error رپورٹ کرتا ہے۔
-مطابقتی `error` event صرف اس وقت خارج ہوتا ہے جب اس کا کوئی subscriber ہو، تاکہ
-غائب binary کسی unhandled EventEmitter error کا سبب نہ بن سکے۔
+مینیجر `stdout`، `stderr`، اور `exit`، ہر ایک `sessionId` کے ساتھ خارج کرتا ہے۔ `sessionError` سینیٹائزڈ ٹرانسپورٹ کی خرابی کی اطلاع دیتا ہے۔ مطابقت `error` ایونٹ صرف اس وقت خارج ہوتا ہے جب اس کا ایک سبسکرائبر ہوتا ہے، لہذا غائب بائنری غیر ہینڈل EventEmitter خرابی کا سبب نہیں بن سکتی۔
 
-- `getSession(sessionId)` ایک managed session یا `undefined` واپس کرتا ہے۔
-- `getActiveSessions()` رکے ہوئے یا رکنے کے عمل میں موجود sessions کو شامل نہیں کرتا۔
-- `sendInput(sessionId, input)` صرف فعال قدیمی adapter کے لیے دستیاب ہے؛ مقامی ACP
-  اپنے JSON-RPC stream کے تحفظ کے لیے raw input مسترد کرتا ہے۔
-- `killAll()` اس instance کے زیرِ انتظام ہر session کو ختم کر دیتا ہے۔
+اختیاری ٹول اپ ڈیٹ کال بیک ابتدائی سیشن کے موجودہ موڑ کے لیے `tool_call` اور `tool_call_update` اطلاعات کا مشاہدہ کرتا ہے۔ ہر اپ ڈیٹ میں ٹول کال ID ہوتی ہے اور اس میں نتیجہ یا غلطی کا ڈیٹا شامل ہو سکتا ہے۔ کارکن ٹول کال کرتا ہے اور اس کا نتیجہ براہ راست وصول کرتا ہے۔ تمام مشاہدہ شدہ پے لوڈز کو ناقابل اعتماد ڈیٹا سمجھیں۔
+
+- `getSession(sessionId)` ایک منظم سیشن یا `undefined` واپس کرتا ہے۔
+- `getActiveSessions()` رکے ہوئے یا روکنے والے سیشنز کو شامل نہیں کرتا ہے۔
+- `sendInput(sessionId, input)` صرف لائیو لیگیسی اڈاپٹر کے لیے دستیاب ہے۔ مقامی ACP اپنے JSON-RPC سٹریم کی حفاظت کے لیے خام ان پٹ کو مسترد کرتا ہے۔
+- `killAll()` ہر سیشن کو ختم کرتا ہے جس کا انتظام اس مثال سے ہوتا ہے۔
 
 ## توثیق کی حدود
 
@@ -117,8 +84,8 @@ cancellation، concurrent prompts، ناکام initialization، process exit، o
 
 ## متعلقہ دستاویزات
 
-- [Agent protocols](./AGENT_PROTOCOLS_GUIDE.md)
-- [CLI launch contracts](../guides/CLI-LAUNCH-CONTRACTS.md)
-- [CLI tools](../reference/CLI-TOOLS.md)
-- [A2A server](./A2A-SERVER.md)
-- [Cloud agents](./CLOUD_AGENT.md)
+- [ایجنٹ پروٹوکول](./AGENT_PROTOCOLS_GUIDE.md)
+- [CLI لانچ کے معاہدے](../guides/CLI-LAUNCH-CONTRACTS.md)
+- [CLI اوزار](../reference/CLI-TOOLS.md)
+- [A2A سرور](./A2A-SERVER.md)
+- [کلاؤڈ ایجنٹس](./CLOUD_AGENT.md)

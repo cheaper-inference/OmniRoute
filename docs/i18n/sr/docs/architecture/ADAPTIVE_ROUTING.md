@@ -232,21 +232,17 @@ OTel одвод их извози као GenAI/OmniRoute атрибуте рас
 
 ## 4. OpenTelemetry / GenAI опсервабилност
 
-Датотеке: `open-sse/services/routing/otel.ts`
+Фајлови: `open-sse/services/routing/otel.ts`
 
-- OTLP/HTTP JSON извозник без зависности (користи глобални `fetch`, без
-  `@opentelemetry/*` SDK-а).
-- Распони прате GenAI семантичке конвенције (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) заједно са OmniRoute
-  атрибутима рутирања (исход, статус, ttft, поновни покушаји, резервна опција).
-- `record()` само додаје ставку у ограничени бафер (O(1)); позадински тајмер
-  асинхроно отпрема податке преко `POST {endpoint}/v1/traces`. При преоптерећењу
-  најстарији догађаји се одбацују (бројач `dropped`) — без повратног притиска на
-  раван података.
-- **Онемогућено је ако није конфигурисано.** `OMNIROUTE_OTEL_ENDPOINT` (или
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) мора бити подешено; у супротном одвод није
-  регистрован и ниједан OTel кôд се не извршава.
+- OTLP/HTTP JSON извозник без зависности (користи глобални `fetch`, не `@opentelemetry/*` SDK).
+- Распони прате GenAI семантичке конвенције (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) плус OmniRoute атрибуте рутирања (исход, статус, ттфт, поновни покушаји, резервни).
+- `gen_ai.usage.cache_read.input_tokens` и `gen_ai.usage.cache_creation.input_tokens` су део `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` је део `gen_ai.usage.output_tokens`. А спан их има само када их провајдер пријави.
+- `gen_ai.request.model` је име модела које је клијент послао, на пример комбиновано име. `gen_ai.response.model` је модел који је OmniRoute назвао. `omniroute.combo.name` је комбинација која је усмерила захтев. Ова имена су иста као у OTLP експорту дневника позива (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Захтев са важећим W3C `traceparent` заглављем придружује се праћењу позиваоца: спан користи тај ИД праћења и има распон позиваоца као родитељ. Остали захтеви започињу нови траг.
+- `omniroute.attempt_id` идентификује један покушај. `omniroute.correlation_id` је `X-Correlation-Id` вредност коју је клијент примио и коју `call_logs.correlation_id` чува. Сви резервни покушаји једног захтева га деле.
+- `record()` се поставља само у ограничени бафер (О(1)); позадински тајмер испушта асинхроно преко `POST {endpoint}/v1/traces`. Под преоптерећењем се одбацују најстарији догађаји (`dropped` бројач) — никада не врши повратни притисак на раван података.
+- `omniroute.client` је клијентски алат, на пример `claude-code`, `codex` или `opencode`. За захтев из `omniroute launch` сесије, то је покренута алатка, шта год каже `User-Agent` заглавље. За друге захтеве, вредност долази из тог заглавља, малим словима: `claude-code` ако заглавље почиње са `claude-cli/` или садржи `claude-code` било где (такође у коментару), `codex` или `opencode` ако заглавље почиње тим именом, иначе први назив производа, највише 40 знакова. Вредност је ознака за груписање, а не доказ о клијенту. Експортује се само ова вредност, никада цело заглавље.
+- **Онемогућено осим ако није конфигурисано.** `OMNIROUTE_OTEL_ENDPOINT` (или `OTEL_EXPORTER_OTLP_ENDPOINT`) мора бити подешен; у супротном синк није регистрован и нула OTel кода се покреће.
 
 ## 5. Објашњивост
 

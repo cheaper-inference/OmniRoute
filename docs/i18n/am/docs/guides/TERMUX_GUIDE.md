@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 የቤተኛ ፓኬጅ ማጠናቀር ካልተሳካ፣ ከላይ ያለውን የ`pkg install` ትዕዛዝ እንደገና ያስኪዱና የOmniRoute ጭነቱን እንደገና ይሞክሩ።
 
-## መጫን
+## ጫን
 
-የታተመውን የቅርብ ጊዜ ፓኬጅ በቀጥታ ያስኪዱ፦
+የቅርብ ጊዜውን የታተመ ጥቅል በቀጥታ ያሂዱ፡-
 
 ```bash
 npx -y omniroute@latest
 ```
 
-እንዲሁም በስርዓቱ አቀፍ ደረጃ መጫን ይችላሉ፦
+እንዲሁም በአለምአቀፍ ደረጃ መጫን ይችላሉ፡-
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+ይህ ትእዛዝ ሌሎች አስጎብኚዎች የሚጠቀሙበትን `--ignore-scripts` ባንዲራ ያስቀራል። አንዳንድ ፓኬጆች ለአንድሮይድ ቀድሞ የተሰራ ፋይል የላቸውም፣ እና የመጫኛ ስክሪፕቶቻቸው ምትክ ያዘጋጃሉ። `@swc/core` ለምሳሌ ወደ WebAssembly ግንባታው ይመለሳል።
 
 ## ማስኬድ
 

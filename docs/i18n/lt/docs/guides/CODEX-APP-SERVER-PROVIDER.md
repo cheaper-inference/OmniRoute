@@ -51,7 +51,7 @@ rankiniu būdu konfigūruoti prieigos rakto.
 
 1. Prietaisų skydelyje pridėkite ryšį, skirtą**OpenAI Codex (programų serveris)** . Nereikalaujama jokio API rakto ar prieigos rakto (tai be autentifikavimo teikėjas — turi šoninės priekabos autentifikavimą).
 2. Jei šoninės priekabos Codex CLI yra** dar neprisijungęs** , ryšio būklės patikrinimas praneša _"veikia, bet neprisijungta"_ (ne raudona autentifikavimo klaida). Naudokite** Prisijunkite naudodami ChatGPT** : tai paleidžia standartinį Codex device-OAuth jūsų naršyklėje ir įrašo `~/.codex/auth.json` į bendrinamą tomą per** Taikyti autentifikavimą** (tas pats prisijungimas aptarnauja ir `codex`, ir `codex-app-server` teikėjus).
-3. Prisijungę paleiskite ryšio testą. Kad `/readyz` grąžintų HTTP 200, reikia, kad būtų pasiekiamas OmniRouteWebSocket transportavimas. Jis tikrina `account/read` ir praneša apie prisijungimo reikalavimą, jei žinoma, kad CLI yra atsijungęs. Negalutinis paskyros tyrimas vis tiek gali palikti žalią testą.
+3. Prisijungę paleiskite ryšio testą. Kad `/readyz` grąžintų HTTP 200, reikia, kad būtų pasiekiamas OmniRoute WebSocket transportavimas. Jis tikrina `account/read` ir praneša apie prisijungimo reikalavimą, jei žinoma, kad CLI yra atsijungęs. Negalutinis paskyros tyrimas vis tiek gali palikti žalią testą.
 
 Prietaisų skydelis niekada neuždengia sveiko esamo `~/.codex/auth.json` — jis rašo tik tada, kai failo nėra arba jo prieigos raktas pasenęs (visada daroma atsarginė kopija).
 
@@ -61,11 +61,27 @@ Atidaryti** Naudojimo → teikėjo ribos** norėdami pamatyti prisijungusios Cod
 
 Patvirtinus nustatymą iš naujo pagal numatytuosius nustatymus OmniRoute nepašalina ryšio vietinės kvotos: atšaukimas baigiasi. Įjunkite `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` funkcijos vėliavėlę, kad ją išvalytumėte, ir ryšio Codex kvotos šeimos modelio užraktą, kai tik naujas to paties demono ir paskyros rodinys praneš, kad įprastas naudojimas vėl leidžiamas.
 
+### Komandos vykdomos pačios Codex
+
+Pagal numatytuosius nustatymus Codex nevykdo komandų programos serverio pagrindiniame kompiuteryje: OmniRoute paleidžia kiekvieną giją be vykdymo aplinkos, todėl Codex negali ten paleisti savo komandų, redaguoti failų ar atidaryti vaizdų. Jūsų kliento įrankiai veikia kaip įprasta. Tam reikia Codex CLI 0.125.0 arba naujesnės versijos programos serveryje. Senesnis CLI nepaiso nustatymo ir turi savo įrankius. Šis nustatymas nekontroliuoja MCP serverių, kuriuos pridedate prie paties programos serverio `config.toml`.
+
+Norėdami leisti Codex ten vykdyti komandas, ryšio laukelyje `providerSpecificData` nustatykite `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` arba `codexAppServerAllowCommands: "true"`. Kiekvienas klientas, galintis naudoti šį teikėją, gali paleisti komandas, todėl paleiskite programos serverį kaip vartotoją, kuris gali skaityti tik tai, ko reikia šioms komandoms.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (arba `codexAppServerSandbox`) nustato tų komandų ribas. Tai jų neįjungia ir neišjungia:
+
+| Vertė                              | Ką gali padaryti komandos                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `read-only`                        | Skaitykite kiekvieną failą, kurį gali skaityti programos serverio vartotojas. Nieko nerašyk.          |
+| `workspace-write` _ (numatytasis)_ | Tas pats skaito ir rašo į darbo katalogą (`OMNIROUTE_CODEX_APPSERVER_CWD`) ir laikinuosius katalogus. |
+| `danger-full-access`               | Nėra smėlio dėžės.                                                                                    |
+
+Gijos yra trumpalaikės: Codex neišsaugo jų programos-serverio diske, todėl `codex resume` jų neranda. Temos, išsaugotos ankstesnėje OmniRoute versijoje, lieka tame diske.
+
 ### Nuolatinis režimas
 
 Siųskite `persistent_mode: true` (arba `reasoning.effort: "persistent"`) į `POST /v1/responses`, kad posūkis veiktų iki 24 valandų. Programos serveris turi paleisti Codex CLI 0.178.0 arba naujesnę versiją, būti prisijungęs ir nurodyti `persistent` tarp modelio palaikomų pastangų. Priešingu atveju užklausa nepavyksta, nes prieš prasidedant posūkiui pateikiamas `persistent_*` klaidos kodas.
 
-Jei norite gauti ne srautinio perdavimo užklausą, pridėkite `background: true` kad gautumėte atsakymo ID, kol eismas tęsis. Naudokite tą ID norėdami perskaityti būseną, atšaukti posūkį arba jį vairuoti. Žr. [Fonas ir nuolatiniai atsakymai](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Siųsti užklausą su `stream: true`. Ne srautinio perdavimo užklausa su `background: true` nepavyksta su 502, kol posūkis tęsiasi, o vykdomo posūkio dar negalima nuskaityti, atšaukti ar valdyti ID. Žr. [Fonas ir nuolatiniai atsakymai](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Diegimo scenarijai
 

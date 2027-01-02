@@ -42,7 +42,7 @@ Utvecklar den befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en f
 
 - Fråga → resultat (titel, URL, utdrag, relevanspoäng).
 - Leverantörsmetadata i konfigurationsfönstret (kostnad, kvot, status).
-- Rangordna om sektionen: välj en omrankningsmodell, ordna om resultat, visa `positionDelta`.
+- Rangordna om sektionen: välj en omrankningsmodell, ordna om resultaten, visa `positionDelta`.
 - Tomt tillstånd med CTA när inga sökleverantörer är konfigurerade.
 - Sökhistorik via `SearchHistory.tsx`.
 - Anropar `POST /v1/search` (befintlig slutpunkt, inga ändringar).
@@ -51,11 +51,11 @@ Utvecklar den befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en f
 
 Ny flik för att extrahera innehåll från en URL via `POST /v1/web/fetch` (skapad i plan 05):
 
-- Inmatning: URL + helsida växla + -formatväljare (markdown / text / HTML).
+- Inmatning: URL + helsides växla +-formatväljare (markdown / text / HTML).
 - Skicka → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderar markdown förhandsvisning + raw växla.
 - Cap: if response body >** 256 KB** , UI visar `(truncated, view raw)` och öppnar rå i en Monaco-modal (D21).
-- Metadatapanel: leverantör (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latens, kostnad, svarsstorlek, antal länkar.
+- Metadatapanel: leverantör (en av `WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`), latens, kostnad, svarsstorlek, antal länkar.
 - Använder `useScrapeFetch.ts` krok.
 
 ### Jämför Tab
@@ -64,7 +64,7 @@ Kör samma query/URL över upp till** 4 leverantörer parallellt** (D22):
 
 - Sida vid sida kolumner per leverantör.
 - Mätvärden: latens, kostnad, resultatantal, svarsstorlek.
-- URL -överlappsberäkning för sökning (antal delade URLs vs initialt resultat).
+- URL-överlappsberäkning för sökning (antal delade URLs vs initialt resultat).
 - Ringer `POST /v1/search` (sökning) eller `POST /v1/web/fetch` (skrapa) per leverantör.
 
 ---
@@ -100,11 +100,40 @@ Kör samma query/URL över upp till** 4 leverantörer parallellt** (D22):
 
 ## Leverantörskatalog
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Sök och skrapa
+
+Välj `contextdev-search` för att hitta referenser och läsa en offentlig sida via [Context.dev](https://docs.context.dev/keyless). Båda rutterna anropar Context.dev direkt. De körs endast när de är explicit valda och använder inte AI/ML API Toolbox-anslutningen. Använd endast offentliga frågor och URLs. Uppströmmen tar emot söktermer och filter eller sidan URL och renderingsalternativ.
+
+Prova dessa förfrågningar när OmniRoute körs lokalt. Om din gateway kräver autentisering, lägg till dess vanliga klientauktoriseringshuvud till båda kommandona.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Det första svaret listar källor under `results`. För att läsa en av dem, ersätt URL i det andra exemplet med dess `url` och inspektera `content` och `metadata`.
+
+| Drift                                                                | Utan en Context.dev-nyckel                               | Med en Context.dev-nyckel                 |
+| -------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| [Söka](https://docs.context.dev/api-reference/web-scraping/search)   | Prisbegränsad webbsökning, upp till 10 resultat          | Webb eller nyheter, upp till 100 resultat |
+| [Skrapa](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML eller länkar extraherade lokalt från HTML | Även skärmdumpar och väljaren väntar      |
+
+För att använda en nyckel, lägg till en Context.dev-anslutning under** Sök leverantörer** i `/dashboard/providers`. [Skaffa en nyckel](https://www.context.dev/dashboard/api-keys) och behåll den på gatewayen. Validering kör en sökning med ett resultat. Nyckelförfrågningar kan förbruka krediter, inklusive validering. För en nyckelsökning registrerar gatewayen krediterna som Context.dev rapporterar till ett pay-as-you-go-pris på $2 per 1 000, en uppskattning för andra planer. Sidläsningar registreras utan pris.
+
+Utan nyckel delar sökningar och sidläsning en daglig kvot, avsedd för att prova tjänsten. När den tar slut svarar OmniRoute på nyckellösa förfrågningar med HTTP 429 och ringer inte upp Context.dev igen förrän 00:00 UTC. Förfrågningar med nyckel hålls inte tillbaka.
+
+Sök accepterar även aliaset `contextdev`. Använd frågor på upp till 500 tecken, `language`, `time_range` och `filters.include_domains` eller `filters.exclude_domains`. Nyheter accepterar endast en av upp till 3 inkluderade domäner, `country` eller `language`, och svarar HTTP 400 på en kombination. Det filtrerar uteslutna värdar lokalt. Numeriska förskjutningar stöds inte. För att läsa en hel sida, använd hämtningsrutten med djup 0. Den begränsar text till 100 000 tecken och uppströmssvar vid 4 MiB. `links` formatet returnerar deduplicerad URLs i `links`. En skärmdump är en data URL i `screenshot_url`.
+
+**Innan du rullar tillbaka till en version utan Context.dev** , granska sparade sök- och hämtkombinationer som använder `contextdev-search` eller dess `contextdev` alias. En äldre version kan i tysthet hoppa över det målet och skicka begäran till en annan leverantör i kombinationen. Om inget kompatibelt mål finns kvar kan begäran misslyckas med HTTP 400. Innan du nedgraderar, byt berörda uppringare till en kombination med godkända leverantörer eller pausa dem. Efter återställningen testar du varje kombination med en okänslig fråga eller offentlig URL och verifierar vilken leverantör som hanterade det innan du återupptar trafiken. Kontrollera sparade kombinationer igen vid uppgradering eftersom ett oförändrat Context.dev-mål kan bli aktivt igen.
 
 ### DeepSeek Sök och hämta
 
-De**DeepSeek Sök** kort hör under** Sök leverantörer** på `/dashboard/providers`, med både sök- och hämta-funktioner. Den använder de fristående DeepSeek verktygen APIs, oberoende av DeepSeek chattmodellen. Lägg till en DeepSeek API nyckel till `deepseek-search`, eller låt sök- och hämtarutter återanvända en aktiv `deepseek` -chattanslutning. Restriktioner för API-nyckelanslutningar gäller fortfarande för denna reserv.
+De**DeepSeek Sök** kort hör under** Sök leverantörer** på `/dashboard/providers`, med både sök- och hämta-funktioner. Den använder de fristående DeepSeek verktygen APIs, oberoende av DeepSeek chattmodellen. Lägg till en DeepSeek API nyckel till `deepseek-search`, eller låt sök- och hämtarutter återanvända en aktiv `deepseek`-chattanslutning. Restriktioner för API-nyckelanslutningar gäller fortfarande för denna reserv.
 
 `POST /v1/search` använder bara DeepSeek Search när begäran namnger den. En begäran utan `provider` fortsätter att välja bland de andra sökleverantörerna, även när en DeepSeek anslutning är aktiv.
 
@@ -118,11 +147,11 @@ Varje framgångsrik icke-tom uppströmsbegäran kostar** 0,00075 USD** , oberoen
 
 `ProviderCatalog.tsx` exponerar hela leverantörslistan från `GET /api/search/providers` (utökad i F4 för att inkludera hämtningsleverantörer):
 
-| `kind` | `"search"` (24 leverantörer) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallell-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` i `open-sse/config/searchRegistry.ts`) eller `"fetch"` (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) |
 
-Status är** härleds på begäran** genom att kontrollera om autentiseringsuppgifter finns och om alla nycklar för närvarande är i nedkylning.
+Status är** erhålls vid begäran** genom att kontrollera om autentiseringsuppgifter finns och om alla nycklar för närvarande är i nedkylning.
 
-`codex-search` (Codex Web Search) har ingen egen nyckel: den återanvänder ett anslutet Codex (ChatGPT)-konto, så varje sökning spenderar ChatGPT prenumerationskvot och tar cirka 10–40 s. Den körs när en begäran namnger den; automatiskt val behöver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -funktionsflaggan (av som standard).
+`codex-search` (Codex Web Search) har ingen egen nyckel: den återanvänder ett anslutet Codex (ChatGPT)-konto, så varje sökning spenderar ChatGPT prenumerationskvot och tar cirka 10–40 s. Den körs när en begäran namnger den; automatiskt val behöver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED`-funktionsflaggan (av som standard).
 
 ---
 
@@ -142,7 +171,7 @@ Endast en backend-ändring behövdes för den här funktionen:
 
 `src/app/api/search/providers/route.ts` utökades till:
 
-- Inkludera alla hämtningsleverantörer (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i arrayen.
+- Inkludera alla hämtningsleverantörer (`WEB_FETCH_PROVIDERS` i `open-sse/config/webFetchProviders.ts`) i arrayen.
 - Lägg till `kind: "search" | "fetch"` till varje objekt.
 - Lägg till `status: "configured" | "missing" | "rate_limited"` härledd från levande legitimationsstatus.
 - Behåll bakåtkompatibiliteten — befintliga fält (`id`, `name`, etc.) oförändrad.

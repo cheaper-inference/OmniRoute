@@ -12,13 +12,13 @@ kielipaketit ja RTK-komentosuodattimet voidaan tarkistaa muuttamatta moottorin k
 
 ## Caveman-sääntöpaketit
 
-Caveman-sääntöpaketit sijaitsevat hakemistossa:
+Caveman-sääntöpaketit elävät alla:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Jokainen paketti sisältää korvauksia, joita sovelletaan tavalliseen proosaan sen jälkeen, kun suojatut alueet on eristetty.
+Jokainen pakkaus sisältää korvauksia, jotka koskevat normaalia proosaa suojattujen alueiden eristämisen jälkeen.
 
 ```json
 {
@@ -43,27 +43,26 @@ Jokainen paketti sisältää korvauksia, joita sovelletaan tavalliseen proosaan 
 }
 ```
 
-### Caveman-kentät
+### Caveman Fields
 
-| Kenttä                   | Pakollinen | Kuvaus                                                                 |
-| ------------------------ | ---------- | ---------------------------------------------------------------------- |
-| `language`               | kyllä      | BCP-47:n kaltainen kieliavain, kuten `en`, `pt-BR` tai `es`            |
-| `category`               | kyllä      | Paketin luokan tiedostonimi/luokka, esimerkiksi `filler` tai `dedup`   |
-| `rules`                  | kyllä      | Regex-korvaussääntöjen taulukko                                        |
-| `rules[].name`           | kyllä      | Vakaa säännön nimi                                                     |
-| `rules[].pattern`        | kyllä      | JavaScript-regexin lähdelauseke                                        |
-| `rules[].flags`          | ei         | JavaScript-regexin liput; oletus on `gi`                               |
-| `rules[].replacement`    | ei         | Korvausmerkkijono tai varaarvo, kun `replacementMap` ei löydä osumaa   |
-| `rules[].replacementMap` | ei         | Normalisoidun osumatekstin mukaan avainnetut osumakohtaiset korvaukset |
-| `rules[].context`        | ei         | `all`, `user`, `assistant` tai `system`; oletus on `all`               |
-| `rules[].category`       | ei         | `filler`, `context`, `structural`, `dedup`, `terse` tai `ultra`        |
-| `rules[].minIntensity`   | ei         | `lite`, `full` tai `ultra`; oletus on `lite`                           |
-| `rules[].description`    | ei         | Ihmisluettava säännön yhteenveto                                       |
+| Ala                      | Pakollinen | Kuvaus                                                                              |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------- |
+| `language`               | kyllä      | BCP-47-like-kielinäppäin, kuten `en`, `pt-BR`, `es`                                 |
+| `category`               | kyllä      | Pakkausluokka filename/category, esimerkiksi `filler` tai `dedup`                   |
+| `rules`                  | kyllä      | Joukko regex-korvaussääntöjä                                                        |
+| `rules[].name`           | kyllä      | Vakaa säännön nimi                                                                  |
+| `rules[].pattern`        | kyllä      | JavaScript regex-lähde                                                              |
+| `rules[].flags`          | ei         | JavaScript regex-liput; oletus `gi`                                                 |
+| `rules[].replacement`    | ei         | Vaihtomerkkijono tai varmistus, kun `replacementMap` puuttuu                        |
+| `rules[].replacementMap` | ei         | Osumakohtaiset korvaukset, jotka on näppäilty normalisoidulla vastaavalla tekstillä |
+| `rules[].context`        | ei         | `all`, `user`, `assistant` tai `system`; oletus `all`                               |
+| `rules[].category`       | ei         | `filler`, `context`, `structural`, `dedup`, `terse` `ultra`                         |
+| `rules[].minIntensity`   | ei         | `lite`, `full` tai `ultra`; oletus `lite`                                           |
+| `rules[].description`    | ei         | Ihmisten luettavissa oleva säännön yhteenveto                                       |
 
-Käytä `flags`-kenttää, kun kirjainkoon huomioivalla täsmäytyksellä on merkitystä, esimerkiksi poistettaessa artikkelia ennen pienellä kirjaimella alkavaa proosaa
-poistamatta ilmaisua `the OpenAI API`. Käytä `replacementMap`-kenttää, kun yhdessä regexissä on useita vaihtoehtoja,
-jotka tarvitsevat erilaiset tulosteet. Näin JSON-sääntöpaketit sisältävät vain dataa mutta säilyttävät samalla
-monipuolisempien sisäänrakennettujen TypeScript-korvausfunktioiden toiminnan.
+Käytä `flags` kun kirjainkoolla on merkitystä, esimerkiksi artikkelin poistaminen ennen pienten kirjainten poistamista ilman `the OpenAI API` poistamista. Käytä `replacementMap`, kun yhdellä säännöllisellä lausekkeella on useita vaihtoehtoja, jotka tarvitsevat eri lähtöjä; tämä säilyttää JSON-sääntöpaketit vain datana säilyttäen samalla rikkaampien sisäänrakennettujen TypeScript korvaustoimintojen käyttäytymisen.
+
+Moottori ohittaa ottelun, joka tulee heti negatiivisen, kuten `not`, `não` tai `nicht` jälkeen. Ilman vastaavuutta negatiivinen sana koskisi seuraavaa sanaa ja "ei mielelläni yhdistä" muuttuisi "ei yhdistä". Säännöt, joiden luokka on `terse` tai `ultra` ovat vapautettuja, samoin kuin säännöt, joiden `replacement` sisältää `$`.
 
 ## RTK-suodatinpaketit
 

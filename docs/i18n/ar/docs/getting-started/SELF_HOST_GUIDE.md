@@ -4,13 +4,15 @@
 
 ---
 
-> **TL;DR** — ثلاثة أوامر، نقطة نهاية محلية واحدة، بدون رسوم شهرية. لا توجد فواتير SaaS ، ولا عزل متعدد المستأجرين، ولا توجد قفزة معالجة سريعة مستضافة. تذهب مطالباتك مباشرة إلى المزود الذي تختاره.
+> **TL;DR** — ثلاثة أوامر، نقطة نهاية محلية واحدة، بدون رسوم شهرية. لا توجد فواتير SaaS، ولا عزل متعدد المستأجرين، ولا توجد قفزة معالجة سريعة مستضافة. تذهب مطالباتك مباشرة إلى المزود الذي تختاره.
+
+<!-- -->
 
 > **ملاحظة الإصدار:** ينطبق هذا التدفق من** v3.8.51** على. الملفان اللذان يستخدمهما (`docker-compose.selfhost.yml` و `.env.selfhost.example`) ليسا موجودين في الإصدار 3.8.50 أو أي علامة سابقة. في الإصدار 3.8.50، استخدم [تدفق `docker run` ذو الحاوية الواحدة في دليل Docker](../guides/DOCKER_GUIDE.md#quick-run) بدلاً من ذلك.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,27 +41,27 @@ open http://127.0.0.1:20128
 
 - Docker Engine 24 + (أو Docker Desktop 4.30 +) مع المكون الإضافي Compose v2.
 - ~ 2 GB RAM مجانًا (انظر [المقاس](#sizing-the-container) ).
-- مفتاح API للموفر من أي مزود مدعوم (OpenAI أو Anthropic أو Google أو أحد [موفري الخدمة الـ 79 الذين يتمتعون بإمكانية الوصول المجاني](./FREE-TIERS-GUIDE.md) ).
+- مفتاح API للموفر من أي مزود مدعوم (OpenAI أو Anthropic أو Google أو أحد [المزودين الـ 79 الذين يتمتعون بإمكانية الوصول المجاني](./FREE-TIERS-GUIDE.md) ).
 
-لا يلزم إنشاء سلسلة أدوات أو عقدة أو استنساخ git: يمكنك تنزيل ملفين (ملف الإنشاء وقالب env، الخطوة 1) ويتم سحب الصورة.
+لا توجد حاجة إلى سلسلة أدوات بناء، أو عقدة، أو git clone : يمكنك تنزيل ملفين (ملف الإنشاء وقالب env، الخطوة 1) ويتم سحب الصورة.
 
 ---
 
 ## الخطوة الأولى: تكوين — (دقيقة واحدة)
 
-قم بتنزيل ملفي المضيف الذاتي في دليل فارغ، مثبتًا على علامة الإصدار، وقم بإنشاء `.env` الخاص بك من القالب:
+قم بتنزيل ملفي المضيف الذاتي في دليل فارغ وقم بإنشاء `.env` الخاص بك من القالب. فرع `main` يحمل أحدث إصدار:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(هل تعمل من نسخة git لإصدار v3.8.51 أو إصدار أحدث؟ كلا الملفين موجودان في جذر الريبو؛ فقط قم بتشغيل `cp`.)
+(هل تعمل من git clone الإصدار v3.8.51 أو إصدار أحدث؟ كلا الملفين موجودان في جذر الريبو؛ فقط قم بتشغيل `cp`.)
 
-يقرأ ملف الإنشاء**`./.env` بجانب `docker-compose.selfhost.yml`** (`env_file: .env`). إنه كذلك** لا** قراءة `~/.omniroute/.env`: ينتمي هذا الملف إلى تثبيت npm CLI (أمر `omniroute` ، راجع [البناء الثنائي المحلي](#local-binary-build-optional) ) وليس له أي تأثير على تدفق Docker.
+يقرأ ملف الإنشاء**`./.env` بجانب `docker-compose.selfhost.yml`** (`env_file: .env`). إنه كذلك** لا** قراءة `~/.omniroute/.env`: ينتمي هذا الملف إلى تثبيت npm CLI (أمر `omniroute`، راجع [البناء الثنائي المحلي](#local-binary-build-optional) ) وليس له أي تأثير على تدفق Docker.
 
 تحرير بالضبط** اثنين** خطوط في `.env`:
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` يجعل طلبات `/v1` تتطلب مفتاح API (تعمل أيضًا جلسة لوحة المعلومات التي تم تسجيل الدخول فيها)، وتتطلب لوحة المعلومات تسجيل الدخول بمجرد وجود كلمة مرور. في الزيارة الأولى، يمكنك إنشاء كلمة مرور تسجيل الدخول في معالج الإعداد الخاص بلوحة المعلومات؛ يؤدي تخطي هذه الخطوة إلى إيقاف تسجيل الدخول إلى لوحة المعلومات، حتى مع `REQUIRE_API_KEY=true`. تجعل إعادة توجيه منفذ Docker متصفحك يبدو غير محلي بالنسبة للحاوية، لذلك بعد إرسال كلمة المرور، يطلب المعالج رمز تمهيد لمرة واحدة، والذي تطبعه الحاوية في سجلها في تلك اللحظة:
+`REQUIRE_API_KEY=true` يجعل طلبات `/v1` تتطلب مفتاح API (تعمل أيضًا جلسة لوحة المعلومات التي تم تسجيل الدخول فيها)، وتتطلب لوحة المعلومات تسجيل الدخول بمجرد وجود كلمة مرور. في أول زيارة لك، يمكنك إنشاء كلمة مرور تسجيل الدخول في معالج الإعداد الخاص بلوحة المعلومات؛ يؤدي تخطي هذه الخطوة إلى إيقاف تسجيل الدخول إلى لوحة المعلومات، حتى مع `REQUIRE_API_KEY=true`. تجعل إعادة توجيه منفذ Docker متصفحك يبدو غير محلي بالنسبة للحاوية، لذلك بعد إرسال كلمة المرور، يطلب المعالج رمز تمهيد لمرة واحدة، والذي تطبعه الحاوية في سجلها في تلك اللحظة:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-يسحب `cheaperinference/omniroute:latest` (متعدد الأقواس AMD64 + ARM64 و ~ 530 MB مضغوط) و `redis:8.8.5-alpine`، ويبدأ تشغيل كليهما، وينتظر حتى يصبح Redis سليمًا قبل تشغيل التطبيق.
+يسحب `cheaperinference/omniroute:latest` (متعدد الأقواس AMD64 + ARM64 و ~ 530 MB مضغوط) و `redis:8.8.6-alpine`، ويبدأ تشغيل كليهما، وينتظر حتى يصبح Redis سليمًا قبل تشغيل التطبيق.
 
 ### الخطوة 3 — (30 ثانية)
 
@@ -151,7 +153,7 @@ OMNIROUTE_MEMORY_MB=4096
 تفضل ثنائي على Docker؟ حزمة npm هي نفس الكود:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **لا** الوجه `APP_BIND_HOST=0.0.0.0` بينما `REQUIRE_API_KEY=false`. يؤدي ذلك إلى نشر وكيل `/v1` مفتوح على كل واجهة LAN/WAN — يمكن لأي شخص على الشبكة نسخ حصص المزود الخاص بك. تم إصلاح الطلب:
 
-1. تعيين `REQUIRE_API_KEY=true` في `.env`.
+1. قم بتعيين `REQUIRE_API_KEY=true` في `.env`، ثم أعد تشغيل OmniRoute: فهو يقرأ هذا الملف فقط عند بدء تشغيله. باستخدام Docker Compose، قم بتشغيل `docker compose -f docker-compose.selfhost.yml up -d` مرة أخرى، لأن `docker restart` يحتفظ بالقيمة القديمة.
 2. قم بإنشاء كلمة مرور تسجيل الدخول في معالج الإعداد (انظر أعلاه) وقم بتسجيل الدخول.
 3. _عندها فقط_ قم بتعيين `APP_BIND_HOST=0.0.0.0` (أو ضع وكيلًا عكسيًا لفرض المصادقة في المقدمة واستمر في الاسترجاع).
 
@@ -183,19 +185,43 @@ npm run build && npm start
 ## البيانات والنسخ الاحتياطية وإعادة التعيين
 
 - **بيانات دير** : `./data` (مثبت على `/app/data`). كل SQLite DBs وعمليات الترحيل ومسار التدقيق ومفاتيح الموفر المشفرة موجودة هنا.
-- **النسخ الاحتياطية** : يتم تشغيل النسخ الاحتياطي التلقائي SQLite بشكل افتراضي (تم إلغاء تعيين `DISABLE_SQLITE_AUTO_BACKUP` على تمكين → ). للحصول على لقطة يدوية:
+- **النسخ الاحتياطية** : يتم تشغيل النسخ الاحتياطي التلقائي SQLite بشكل افتراضي (تم إلغاء تعيين `DISABLE_SQLITE_AUTO_BACKUP` على تمكين → ). للحصول على نسخة احتياطية يدوية، افتح** إعدادات** →** عام** →** تخزين** في لوحة القيادة وانقر** النسخ الاحتياطي الآن** .** عرض النسخ الاحتياطية** على نفس البطاقة يعيد واحدة، و** تصدير قاعدة البيانات** يقوم بتنزيل نسخة للاحتفاظ بها على جهاز آخر.** استيراد قاعدة البيانات** الأحمال التي نسخ مرة أخرى.
+
+  لا تقوم النسخة وحدها باسترداد بيانات اعتماد المزود الخاص بك. إنها مشفرة، والمفتاح موجود في `./data/server.env`، الذي ينشئه OmniRoute في البداية. احتفظ بهذا الملف مع النسخة، في مكان خاص، لأنه يفتح بيانات الاعتماد. إذا قمت بتعيين `STORAGE_ENCRYPTION_KEY` في `.env`، فاحتفظ بهذه القيمة بدلاً من ذلك.
+
+  إذا قمت بتشغيل Compose من نسخة من المستودع، فسيتم نسخ نصين احتياطيًا واستعادتهما من المضيف. أوقف OmniRoute قبل تشغيل أي منهما:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  استعادة مع `./bin/restore-data.sh`.
-- **إعادة تعيين كلمة مرور لوحة القيادة** :
+
+  لعمل نسخة احتياطية:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  لاستعادة:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  ثم ابدأ OmniRoute مرة أخرى:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  إذا كنت بحاجة إلى `sudo` للبرامج النصية، فقم بتشغيل `sudo chown -R 1000:1000 ./data` قبل تشغيله (راجع إدخال `EACCES` في [المشكلات الشائعة](#common-issues) ).
+
+- **إعادة تعيين كلمة مرور لوحة القيادة** (الإصدار 3.8.57 أو الأحدث):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **إعادة ضبط السياسات** (routing/failover/quota إلى إعدادات المصنع الافتراضية):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  وبعد بضع ثوانٍ، يمكنك تسجيل الدخول باستخدام كلمة المرور الجديدة. بالنسبة للصور القديمة وnpm وتطبيق سطح المكتب، راجع [نسيت كلمة مرور لوحة المعلومات](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-ملفات المضيف الذاتي ليست في الدليل الحالي الخاص بك. قم بتنزيلها أولاً (راجع [الخطوة 1](#step-1--configure-1-min) )؛ يتم شحنها من الإصدار v3.8.51 وما بعده، لذا فإن URLs المثبت بالعلامة غير موجود للإصدار 3.8.50 أو الإصدارات الأقدم. في الإصدار 3.8.50، استخدم [تدفق `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+ملفات المضيف الذاتي ليست في الدليل الحالي الخاص بك. قم بتنزيلها أولاً (راجع [الخطوة 1](#step-1--configure-1-min) ). وهي مخصصة للإصدار v3.8.51 والإصدارات الأحدث. في الإصدار 3.8.50 استخدم [تدفق `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 - **`chown` المضيف دير** لمستخدم الحاوية بحيث يكون رابط الربط قابلاً للكتابة. يتم تشغيل الصورة كمستخدم `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **قم بالاشتراك في وحدة تخزين مُسماة مُدارة بواسطة Docker** بدلاً من ربط الرابط: في `docker-compose.selfhost.yml`، قم بالتعليق على سطر `- ./data:/app/data` وقم بإلغاء التعليق على البديل `- omniroute-data:/app/data` أسفله مباشرةً، بالإضافة إلى إدخال `omniroute-data:` أسفل المستوى الأعلى `volumes:`. لاحظ أن هذا يغير مكان وجود بياناتك:
   - يبدأ مجلد مسمى جديد** فارغ** — على تثبيت موجود، انسخ `./data` إليه أولاً، أو سيتم تشغيل OmniRoute كمثيل جديد؛
-  - `bin/snapshot-data.sh` و `bin/restore-data.sh` read/write `./data` على المضيف مباشرة، لذلك لن يروا محتويات المجلد المسمى إلا إذا قمت بعمل نسخة احتياطية منه بشكل منفصل، على سبيل المثال:
+  - يعمل `bin/snapshot-data.sh` و `bin/restore-data.sh` على دليل المضيف، لذا لا يرى مجلدًا مسمىًا. قم بعمل نسخة احتياطية منه بشكل منفصل، على سبيل المثال:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 </details>
 
 <details>
-<summary>يفشل موفرو ملفات تعريف الارتباط على الويب (Gemini Web و Claude Turnstile).
+<summary>يفشل موفري ملفات تعريف الارتباط على الويب (Gemini Web و Claude Turnstile).
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 يتم شحن صورة `base` بدون Chromium. يستخدم الإنشاء الذاتي للمضيف صورة `base` المنشورة. بالنسبة لموفري ملفات تعريف الارتباط على الويب، قم بالتبديل إلى الإنشاء الكامل باستخدام ملف تعريف `web` (الذي يضم Playwright/Chromium):
@@ -298,20 +324,20 @@ docker compose --profile web up -d
 قبل الكشف عن ما وراء الاسترجاع:
 
 - [ ] `REQUIRE_API_KEY=true` في `.env`
-- [ ] تم ضبط كلمة مرور تسجيل الدخول إلى لوحة المعلومات في معالج الإعداد على قيمة قوية وفريدة من نوعها
+- [ ] تم تعيين كلمة مرور تسجيل الدخول إلى لوحة المعلومات في معالج الإعداد على قيمة قوية وفريدة من نوعها
 - [ ] تم ترك `APP_BIND_HOST` عند `127.0.0.1` _unless_ خلف وكيل لفرض المصادقة
 - [ ] تم إنهاء TLS بواسطة Caddy/Traefik/Cloudflare في المقدمة (لا يتم إنهاء HTTP على WAN أبدًا)
 - [ ] لم يتم نشر Redis للمضيف (يفرض المضيف الذاتي هذا بالفعل)
-- [ ] يتم نسخ حجم `./data` احتياطيًا بانتظام (`bin/snapshot-data.sh`)
+- [ ] يتم نسخ `./data` احتياطيًا بانتظام باستخدام مفتاح التشفير الخاص به (راجع [البيانات والنسخ الاحتياطية وإعادة التعيين](#data-backups-and-resets) )
 - [ ] يتم تدوير مفاتيح الموفر وفقًا لسياسة الموفر الخاصة
 
-للحصول على بُعد التدقيق الكامل لسلسلة التوريد / الصورة / التبعية، راجع [SECURITY.md](../../SECURITY.md) و [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
+للحصول على بُعد التدقيق الكامل لسلسلة التوريد/الصورة/التبعية، راجع [SECURITY.md](../../SECURITY.md) و [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
 
 ---
 
 ## متعلق ب
 
-- [دليل Docker](../guides/DOCKER_GUIDE.md) لمحات — ، Caddy HTTPS، الأنفاق، علامات الصور
+- [دليل Docker](../guides/DOCKER_GUIDE.md) لمحات —، Caddy HTTPS، الأنفاق، علامات الصور
 - [بداية سريعة](./QUICK-START.md) — مسار مدته 3 دقائق للمستخدمين لأول مرة
 - [دليل المستويات المجانية](./FREE-TIERS-GUIDE.md) لمقدمي خدمات — 79 مع حرية الوصول
 - [دليل مقدمي الخدمة](./PROVIDERS-GUIDE.md) — لربط وتكوين مقدمي الخدمات

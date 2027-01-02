@@ -10,75 +10,59 @@ OmniRoute enregistre les actions administratives, les événements d'authentific
 
 L'implémentation réside dans `src/lib/compliance/index.ts` (T-43 — "Compliance Controls") et `src/lib/compliance/providerAudit.ts`. Les écritures d'audit ne sont jamais lancées : en cas d'échec, l'appel est avalé silencieusement afin que la journalisation d'audit ne puisse pas interrompre le flux de requêtes principal.
 
-## Ce qui est journalisé
+## Ce qui est enregistré
 
-### Événements d’audit administratifs (`audit_log`)
+### Événements d'audit administratif (`audit_log`)
 
-Chaque appel à `logAuditEvent({ action, actor, target, details, ... })` produit
-une ligne. Les chaînes d’action suivent un modèle `domain.verb` (ou
-`domain.verb.outcome`). Les types d’action confirmés dans l’arborescence
-incluent :
+Chaque appel à `logAuditEvent({ action, actor, target, details, ... })` produit une ligne. Les chaînes d'action suivent un modèle `domain.verb` (ou `domain.verb.outcome`). Les types d'actions confirmés dans l'arborescence incluent :
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Action                               | Source                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Chaque entrée capture `action`, `actor` (par défaut `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` et `timestamp`. Les clés sensibles (`apiKey`, `accessToken`,
-`refreshToken`, `password`, tout ce qui correspond à `*token`/`*secret`/`*apikey`,
-etc.) sont récursivement masquées par `"[redacted]"` avant l’écriture de la
-ligne.
+Chaque entrée capture `action`, `actor` (par défaut `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` et `timestamp`. Les clés sensibles (`apiKey`, `accessToken`, `refreshToken`, `password`, tout ce qui correspond à `*token`/`*secret`/`*apikey`, etc.) sont rédigées de manière récursive en `"[redacted]"` avant l'écriture de la ligne.
 
-Les lignes `api_key.auth.touch` enregistrent les métadonnées des clés API et
-les lectures de découverte réussies (GET/HEAD) qui n’atteignent jamais le
-journal des requêtes : quelle clé, à quel moment et le chemin normalisé, avec
-regroupement et plafonnement à 1 000 lignes. Les clés avec `noLog` ainsi que la
-clé d’environnement sont ignorées. L’adresse IP et l’agent utilisateur de
-l’appelant sont ajoutés uniquement lorsque l’indicateur de fonctionnalité
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` est activé (désactivé par défaut).
+Les lignes `api_key.auth.touch` enregistrent les métadonnées de clé API réussies et les lectures de découverte (GET/HEAD) qui n'atteignent jamais le journal des requêtes : quelle clé, quand et le chemin normalisé, fusionnés et limités à 1 000 lignes. Les clés avec `noLog` et la clé d'environnement sont ignorées. L'adresse IP et l'agent utilisateur de l'appelant sont ajoutés uniquement lorsque l'indicateur de fonctionnalité `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` est activé (désactivé par défaut).
 
-### Appels d’outils MCP (`mcp_tool_audit`)
+### appels à l'outil MCP (`mcp_tool_audit`)
 
-Chaque invocation d’un outil MCP écrit une ligne via
-`open-sse/mcp-server/audit.ts`. Schéma (issu de
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`) :
+Chaque appel de l'outil MCP écrit une ligne via `open-sse/mcp-server/audit.ts`. Schéma (depuis `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Colonne          | Remarques                                        |
-| ---------------- | ------------------------------------------------ |
-| `id`             | auto-incrémentation                              |
-| `tool_name`      | identifiant de l’outil MCP                       |
-| `input_hash`     | sha256 de l’entrée (aucune charge utile stockée) |
-| `output_summary` | résumé court et tronqué                          |
-| `duration_ms`    | temps écoulé                                     |
-| `api_key_id`     | appelant (nullable)                              |
-| `success`        | `1` / `0`                                        |
-| `error_code`     | code d’erreur final en cas d’échec               |
-| `created_at`     | horodatage ISO                                   |
+| Colonne          | Remarques                                     |
+| ---------------- | --------------------------------------------- |
+| `id`             | auto-incrémentation                           |
+| `tool_name`      | identifiant de l'outil MCP                    |
+| `input_hash`     | sha256 d'entrée (aucune charge utile stockée) |
+| `output_summary` | résumé court et tronqué                       |
+| `duration_ms`    | temps de mur                                  |
+| `api_key_id`     | appelant (nullable)                           |
+| `success`        | `1` / `0`                                     |
+| `error_code`     | code d'erreur du terminal en cas d'échec      |
+| `created_at`     | horodatage ISO                                |
 
-### Journaux des requêtes / de l’utilisation
+### Journaux de demande/utilisation
 
-Il s’agit de données de télémétrie opérationnelle (et non strictement d’un
-audit administratif), mais elles partagent le même pipeline de conservation :
+Il s'agit de télémétrie opérationnelle (pas strictement d'audit administratif) mais partage le même pipeline de rétention :
 
-- `usage_history` — synthèse de l’utilisation par requête
-- `call_logs` — journal complet par requête (soumis à une limite de lignes, voir ci-dessous)
-- `proxy_logs` — journal du trafic du proxy (soumis à une limite de lignes)
-- `request_detail_logs` — ancien journal détaillé des requêtes (toujours purgé s’il est présent)
+- `usage_history` — cumul d'utilisation par requête
+- `call_logs` — journal complet par requête (sous réserve du plafond de ligne, voir ci-dessous)
+- Journal du trafic proxy `proxy_logs` — (sous réserve du plafond de ligne)
+- Journal détaillé des demandes héritées `request_detail_logs` — (toujours élagué s'il est présent)
 
 ## Schéma de stockage
 
@@ -106,16 +90,18 @@ Des index sont créés sur `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Rétention et nettoyage
 
-Deux fenêtres de rétention distinctes sont honorées :
+Les contrôles d'environnement pour la conservation des journaux et les limites de lignes sont :
 
-| Variable d'environnement    | Défaut   | S'applique à                                                      |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Garniture de capuchon de rangée pour `call_logs`                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Garniture de capuchon de rangée pour `proxy_logs`                 |
+| Variable d'environnement    | Défaut   | S'applique à                                      |
+| --------------------------- | -------- | ------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs`  |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Garniture de capuchon de rangée pour `call_logs`  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Garniture de capuchon de rangée pour `proxy_logs` |
 
-`cleanupExpiredLogs()` exécute la passe de rétention. Il est planifié après le démarrage du serveur à partir de `src/instrumentation-node.ts` sans être attendu, de sorte que le démarrage n'attend pas qu'un important retard `usage_history` expiré soit cumulé et supprimé. La passe s'exécute en arrière-plan un jour UTC par instruction et produit entre les jours (le cumul et la suppression de chaque jour s'exécutent toujours de manière synchrone sur SQLite), et la passe de rétention planifiée est sérialisée derrière elle au lieu de se chevaucher. Chaque exécution enregistre un événement d'audit `compliance.cleanup` avec le nombre de suppressions par table, et la passe de l'historique d'utilisation enregistre une ligne de progression par jour supprimé. La suppression du journal proxy est effectuée par lots (`BATCH_SIZE = 5000`) pour éviter les longs verrous en écriture. Les lignes `call_logs` expirées et les lignes dépassant le plafond `call_logs` sont supprimées 500 à la fois. La passe cède la place à la boucle d'événements après chacun de ces lots, les requêtes sont donc traitées entre les deux.
+Le démarrage et le nettoyage planifié de l'historique d'utilisation utilisent tous deux `retention.usageHistory`, étendu si nécessaire pour couvrir les fenêtres de limite d'utilisation active. Si la passe de démarrage ne peut pas lire cette stratégie, elle ignore la suppression de l’historique d’utilisation.
+
+`cleanupExpiredLogs()` exécute la passe de rétention. Il est planifié après le démarrage du serveur à partir de `src/instrumentation-node.ts` sans être attendu, de sorte que le démarrage n'attend pas qu'un important retard `usage_history` expiré soit cumulé et supprimé. La passe s'exécute en arrière-plan un jour UTC par instruction et produit entre les jours (le cumul et la suppression de chaque jour s'exécutent toujours de manière synchrone sur SQLite), et la passe de rétention planifiée est sérialisée derrière elle au lieu de se chevaucher. Chaque exécution enregistre un événement d'audit `compliance.cleanup` avec le nombre de suppressions par table, et la passe de l'historique d'utilisation enregistre une ligne de progression par jour supprimé. La suppression du journal proxy est effectuée par lots (`BATCH_SIZE = 5000`) pour éviter les longs verrous en écriture. Les lignes `call_logs` expirées et les lignes dépassant le plafond `call_logs` sont supprimées 500 à la fois. La passe cède la place à la boucle d'événements après chacun de ces lots, les demandes sont donc traitées entre les deux.
 
 Le nettoyage manuel de l’historique des demandes est distinct de la conservation. La page Journaux de requête appelle `POST /api/settings/purge-request-history`, qui supprime `call_logs`, `request_detail_logs` hérité et les artefacts de requête locale sous `${DATA_DIR}/call_logs/`.
 
@@ -149,30 +135,26 @@ L'en-tête est ORed avec l'indicateur de clé : une clé sans journal reste san
 
 Cet en-tête fait** pas** désactivez l’extraction de mémoire ou le cache sémantique. Envoyez `x-omniroute-no-memory: true` et `x-omniroute-no-cache: true` à côté lorsque la requête ne doit pas non plus conserver le contenu dans ces sous-systèmes.
 
-## API REST
+## REST API
 
-| Point de terminaison        | Méthode | Description                                                     | Authentification |
-| --------------------------- | ------- | --------------------------------------------------------------- | ---------------- |
-| `/api/compliance/audit-log` | `GET`   | Entrées paginées du journal d’audit administrateur avec filtres | management       |
-| `/api/mcp/audit`            | `GET`   | Entrées paginées du journal d’audit des outils MCP              | (open-sse)       |
-| `/api/mcp/audit/stats`      | `GET`   | Statistiques agrégées de l’audit MCP                            | (open-sse)       |
+| Point de terminaison        | Méthode | Description                                            | Authentification |
+| --------------------------- | ------- | ------------------------------------------------------ | ---------------- |
+| `/api/compliance/audit-log` | `GET`   | Entrées d'audit d'administration paginées avec filtres | gestion          |
+| `/api/mcp/audit`            | `GET`   | Entrées paginées d'audit de l'outil MCP                | (ouvert-sse)     |
+| `/api/mcp/audit/stats`      | `GET`   | Statistiques d'audit MCP agrégées                      | (ouvert-sse)     |
 
-Aucun point de terminaison d’exportation CSV n’est actuellement fourni — effectuez l’exportation depuis le tableau de bord ou interrogez directement
-la base de données SQLite.
+Aucun point de terminaison d'exportation CSV n'est expédié aujourd'hui. Exportez — à partir du tableau de bord ou interrogez directement la base de données SQLite.
 
-### Interrogation de `/api/compliance/audit-log`
+### Interroger `/api/compliance/audit-log`
 
-Paramètres de requête pris en charge (tous facultatifs ; les filtres textuels
-utilisent tous la correspondance `LIKE %value%`) :
+Paramètres de requête pris en charge (tous facultatifs, tous utilisent la correspondance `LIKE %value%` pour les filtres de texte) :
 
-- `action`, `actor`, `target`, `resourceType` (ou `resource_type`),
-  `status`, `requestId` (ou `request_id`)
-- `from` / `since`, `to` / `until` — horodatages ISO
-- `limit` (`50` par défaut, minimum `1`, maximum `500`)
-- `offset` (`0` par défaut, maximum `10_000`)
+- `action`, `actor`, `target`, `resourceType` (ou `resource_type`), `status`, `requestId` (ou `request_id`)
+- `from` / `since`, `to` / `until` — ISO timestamps, ou une date seule (`YYYY-MM-DD`). Une date seule commence à minuit UTC en `from` / `since` et comprend toute cette journée, en UTC, en `to` / `until`
+- `limit` (par défaut `50`, min `1`, max `500`)
+- `offset` (par défaut `0`, max `10_000`)
 
-La réponse est un tableau JSON. Les métadonnées de pagination sont renvoyées dans les en-têtes :
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+La réponse est un tableau JSON. Les métadonnées de pagination sont renvoyées dans les en-têtes : `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

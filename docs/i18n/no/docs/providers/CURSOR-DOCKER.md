@@ -123,8 +123,8 @@ Importer med bare tilgangstoken fungerer fortsatt, men utløper uten et
 oppdateringstoken — importer på nytt når chatten returnerer
 autentiseringsfeil.
 
-## Relatert
+## Beslektet
 
-- Docker-veiledning for Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referanse for Cursor-innlogging i OpenCodex (ekstern):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker veiledning: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor påloggingsreferanse (ekstern):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

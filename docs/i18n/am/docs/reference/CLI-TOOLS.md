@@ -8,8 +8,8 @@ OmniRoute በሶስት የልዩ ዳሽቦርድ ገፆች ላይ ከተሰራ�
 
 | ገጽ           | መንገድ                    | ጽንሰ-ሐሳብ                                                               | መቁጠር       |
 | ------------ | ----------------------- | --------------------------------------------------------------------- | ---------- |
-| **CLI ኮድ's** | `/dashboard/cli-code`   | በ OmniRoute ላይ የጠቆሙት የኮድ ማድረጊያ መሳሪያዎች (ደንበኛ → CLI → OmniRoute → አቅራቢ) | 26         |
-| **CLI ወኪሎች** | `/dashboard/cli-agents` | በ OmniRoute (ተመሳሳይ ፍሰት፣ ሰፋ ያለ ስፋት) የሚጠቁሙ ራስ ወዳድ ወኪሎች                  | 11         |
+| **CLI ኮድ's** | `/dashboard/cli-code`   | በ OmniRoute ላይ የሚጠቁሙት ኮድ ማድረጊያ መሳሪያዎች (ደንበኛ → CLI → OmniRoute → አቅራቢ) | 25         |
+| **CLI ወኪሎች** | `/dashboard/cli-agents` | በ OmniRoute (ተመሳሳይ ፍሰት፣ ሰፋ ያለ ስፋት) የሚጠቁሟቸው ራስ ወዳድ ወኪሎች                | 11         |
 | **ACP ወኪሎች** | `/dashboard/acp-agents` | CLIs stdio/ACP OmniRoute እንደ ጀርባ የሚፈልቅ (የተገላቢጦሽ ፍሰት)                  | መዝገብ ይመልከቱ |
 
 የቆዩ መንገዶች በ 308 አቅጣጫ አቅጣጫ ይቀየራሉ `/dashboard/cli-tools` → `/dashboard/cli-code`፣ `/dashboard/agents` → `/dashboard/acp-agents`።
@@ -98,42 +98,45 @@ omniroute setup-omp
 
 ---
 
-## 1. CLI Code's Catalog (28 መሳሪያዎች)
+## 1. CLI Code's Catalog (30 መሳሪያዎች)
 
 በ `/dashboard/cli-code` ውስጥ የሚታዩ ሁሉም መሳሪያዎች . `baseUrlSupport: none` ያላቸው ከብጁ መሰረት URL ይልቅ በ MITM ወይም በእጅ መመሪያ ነው የተለጠፉት
 
-| መታወቂያ      | ስም                 | ሻጭ                 | baseUrlSupport | configType | acpSpawnable |
-| ---------- | ------------------ | ------------------ | -------------- | ---------- | ------------ |
-| ክላውድ       | Claude ኮድ          | Anthropic          | ሙሉ             | env        | እውነት ነው።     |
-| ኮዴክስ       | OpenAI Codex CLI   | OpenAI             | ሙሉ             | ብጁ         | እውነት ነው።     |
-| zcode      | ZCode (GLM ኮድ ፕላን) | ዛ.አይ               | ምንም            | ብጁ         | የውሸት         |
-| ክሊን        | Cline              | OSS (የቀድሞው ክሎድ ዴቭ) | ሙሉ             | ብጁ         | እውነት ነው።     |
-| ኪሎ         | ኪሎ ኮድ              | ኪሎ-ኦርጅ             | ሙሉ             | ብጁ         | የውሸት         |
-| ሩ          | Roo ኮድ             | ሩ (OSS)            | ሙሉ             | መመሪያ       | የውሸት         |
-| ቀጥል        | ቀጥል                | ቀጥል.dev            | ሙሉ             | መመሪያ       | የውሸት         |
-| ረዳት        | ረዳት                | OSS (P. Gauthier)  | ሙሉ             | መመሪያ       | እውነት ነው።     |
-| ፎርጅ        | ForgeCode          | አንቲኖሚ HQ           | ሙሉ             | ብጁ         | እውነት ነው።     |
-| jcode      | jcode              | 1 jehuang (OSS)    | ሙሉ             | ብጁ         | የውሸት         |
-| ጥልቅ ፍለጋ-ቱኢ | DeepSeek TUI       | አዳኝ ቦውን (OSS)      | ሙሉ             | ብጁ         | የውሸት         |
-| codewhale  | CodeWhale          | ሃምቦን (OSS)         | ሙሉ             | ብጁ         | የውሸት         |
-| ክፍት ኮድ     | OpenCode           | Anomaly (የቀድሞ SST) | ሙሉ             | መመሪያ       | እውነት ነው።     |
-| ድሮይድ       | ፋብሪካ Droid         | AI ፋብሪካ            | ከፊል            | መመሪያ       | የውሸት         |
-| አብራሪ       | GitHub Copilot CLI | GitHub/MS          | ሙሉ             | ብጁ         | የውሸት         |
-| ጠቋሚ-ክሊ     | Cursor CLI         | ማንኛውም ቦታ           | ከፊል            | መመሪያ       | እውነት ነው።     |
-| ቀለጠ        | ማሽተት               | ሊዮናርድሴር (OSS)      | ሙሉ             | ብጁ         | የውሸት         |
-| ፒ          | ፒ (ፒ-ኮዲንግ-ወኪል)     | ኤም. ዘቸነር (OSS)     | ሙሉ             | ብጁ         | የውሸት         |
-| ግሮክ-ግንባታ   | Grok መገንባት         | xAI                | ሙሉ             | ብጁ         | የውሸት         |
-| መፍጨት       | መጨፍለቅ              | OSS (ማራኪ)          | ሙሉ             | ብጁ         | የውሸት         |
-| qwen       | Qwen ኮድ            | Alibaba            | ሙሉ             | መመሪያ       | እውነት ነው።     |
-| ክላዉድ       | OpenClaude         | Gitlawb (OSS)      | ሙሉ             | መመሪያ       | የውሸት         |
-| ዜድ         | Zed                | Zed ኢንዱስትሪዎች       | ሙሉ             | መመሪያ       | የውሸት         |
-| ጠቋሚ        | Cursor             | ማንኛውም ቦታ           | ምንም            | መመሪያ       | የውሸት         |
-| ፀረ-ስበት ኃይል | Antigravity        | Google             | ምንም            | ሚቲም        | የውሸት         |
-| ሄርሜስ       | ሄርሜስ               | የኑስ ምርምር           | ምንም            | መመሪያ       | የውሸት         |
-| ኪሮ         | Kiro AI            | Amazon             | ምንም            | ሚቲም        | የውሸት         |
-| ብጁ         | ብጁ CLI             | —                  | ሙሉ             | ብጁ-ገንቢ     | የውሸት         |
+| መታወቂያ        | ስም                 | ሻጭ                 | baseUrlSupport | configType | acpSpawnable |
+| ------------ | ------------------ | ------------------ | -------------- | ---------- | ------------ |
+| ክላውድ         | Claude Code        | Anthropic          | ሙሉ             | env        | እውነት ነው።     |
+| ኮዴክስ         | OpenAI Codex CLI   | OpenAI             | ሙሉ             | ብጁ         | እውነት ነው።     |
+| zcode        | ZCode (GLM ኮድ ፕላን) | ዛ.አይ               | ምንም            | ብጁ         | የውሸት         |
+| ክሊን          | Cline              | OSS (የቀድሞው ክሎድ ዴቭ) | ሙሉ             | ብጁ         | እውነት ነው።     |
+| ኪሎ           | ኪሎ ኮድ              | ኪሎ-ኦርጅ             | ሙሉ             | ብጁ         | የውሸት         |
+| ሩ            | Roo ኮድ             | ሩ (OSS)            | ሙሉ             | መመሪያ       | የውሸት         |
+| ቀጥል          | ቀጥል                | ቀጥል.dev            | ሙሉ             | መመሪያ       | የውሸት         |
+| ረዳት          | ረዳት                | OSS (P. Gauthier)  | ሙሉ             | መመሪያ       | እውነት ነው።     |
+| ፎርጅ          | ForgeCode          | አንቲኖሚ HQ           | ሙሉ             | ብጁ         | እውነት ነው።     |
+| jcode        | jcode              | 1 jehuang (OSS)    | ሙሉ             | ብጁ         | የውሸት         |
+| ጥልቅ ፍለጋ-ቱኢ   | DeepSeek TUI       | አዳኝ ቦውን (OSS)      | ሙሉ             | ብጁ         | የውሸት         |
+| codewhale    | CodeWhale          | ሃምቦን (OSS)         | ሙሉ             | ብጁ         | የውሸት         |
+| ክፍት ኮድ       | OpenCode           | Anomaly (የቀድሞ SST) | ሙሉ             | መመሪያ       | እውነት ነው።     |
+| ድሮይድ         | Factory Droid      | AI ፋብሪካ            | ከፊል            | መመሪያ       | የውሸት         |
+| አብራሪ         | GitHub Copilot CLI | GitHub/MS          | ሙሉ             | ብጁ         | የውሸት         |
+| ጠቋሚ-ክሊ       | Cursor CLI         | ማንኛውም ቦታ           | ከፊል            | መመሪያ       | እውነት ነው።     |
+| ቀለጠ          | ማሽተት               | ሊዮናርድሴር (OSS)      | ሙሉ             | ብጁ         | የውሸት         |
+| ፒ            | ፒ (ፒ-ኮዲንግ-ወኪል)     | ኤም. ዘቸነር (OSS)     | ሙሉ             | ብጁ         | የውሸት         |
+| ግሮክ-ግንባታ     | Grok መገንባት         | xAI                | ሙሉ             | ብጁ         | የውሸት         |
+| መፍጨት         | Crush              | OSS (ማራኪ)          | ሙሉ             | ብጁ         | የውሸት         |
+| qwen         | Qwen ኮድ            | Alibaba            | ሙሉ             | መመሪያ       | እውነት ነው።     |
+| ክላዉድ         | OpenClaude         | Gitlawb (OSS)      | ሙሉ             | መመሪያ       | የውሸት         |
+| አቶም ኮድ       | AtomCode           | AtomGit (OSS)      | ሙሉ             | መመሪያ       | የውሸት         |
+| mistral-vibe | Mistral Vibe CLI   | Mistral AI         | ሙሉ             | ብጁ         | እውነት ነው።     |
+| ዜድ           | Zed                | Zed ኢንዱስትሪዎች       | ሙሉ             | መመሪያ       | የውሸት         |
+| ጠቋሚ          | Cursor             | ማንኛውም ቦታ           | ምንም            | መመሪያ       | የውሸት         |
+| ፀረ-ስበት ኃይል   | Antigravity        | Google             | ምንም            | ሚቲም        | የውሸት         |
+| ሄርሜስ         | Hermes             | የኑስ ምርምር           | ምንም            | መመሪያ       | የውሸት         |
+| ኪሮ           | Kiro AI            | Amazon             | ምንም            | ሚቲም        | የውሸት         |
+| ብጁ           | ብጁ CLI             | —                  | ሙሉ             | ብጁ-ገንቢ     | የውሸት         |
 
 `baseUrlSupport: "partial"` ያላቸው መሳሪያዎች በዳሽቦርድ ካርዱ ውስጥ "⚠ Base URL parcial" የሚል ባጅ ያሳያሉ።
+
 ---
 
 ## 2. CLI ወኪሎች ካታሎግ (11 መሳሪያዎች)
@@ -678,7 +681,7 @@ omniroute setup --add-provider \
 | ቫር                  | ዓላማ                                                 |
 | ------------------- | --------------------------------------------------- |
 | `OMNIROUTE_API_KEY` | አቅራቢ API ቁልፍ (ከ `--api-key` ጋር የተያያዘ በአዛዥ `.env()`) |
-| `DATA_DIR`          | የ OmniRoute ውሂብ ማውጫውን ይሽሩት                          |
+| `DATA_DIR`          | የ OmniRoute ውሂብ ማውጫውን ይሽሩ                           |
 
 ሁሉም ሌሎች መስተጋብራዊ ያልሆኑ ግብዓቶች እንደ ባንዲራ ነው የሚተላለፉት እንጂ የአካባቢ ተለዋዋጮች አይደሉም `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ከላይ ያለውን `omniroute setup` አማራጮችን ይመልከቱ)።
 
@@ -715,7 +718,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ኤፒአይ-መጀመሪያ ናቸው እና ስለዚህ ከንቁ አካባቢያዊ ወይም የርቀት አውድ ጋር ይሰራሉ። የምስክር ወረቀት `--credential-stdin` ወይም `--credential-env` መጠቀም አለበት; `--dry-run --json` ሪፖርቶች ብቻ ቀይረዋል presence/shape. `providers available` OmniRoute ካታሎግ ያነባል; `providers list/test/test-all/validate` የአካባቢያቸውን SQLite ባህሪ ይዘው ይቆያሉ እና አገልጋዩ እንዲሰራ አይፈልጉም።
+`providers add/import/auth/edit/remove` ኤፒአይ-መጀመሪያ ናቸው እና ስለዚህ ከንቁ አካባቢያዊ ወይም የርቀት አውድ ጋር ይሰራሉ። የምስክር ወረቀት `--credential-stdin` ወይም `--credential-env` መጠቀም አለበት; `--dry-run --json` ሪፖርቶች ብቻ ቀይረዋል presence/shape. `providers available` OmniRoute ካታሎግ ያነባል; `providers list/test/test-all/validate` የዚህን ማሽን ዳታቤዝ ያንብቡ እና አገልጋዩ እንዲሰራ አይፈልጉም። ለርቀት አገልጋይ፣ [በማሽንዎ ላይ የሚቆዩ ትዕዛዞችን](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine) ይመልከቱ።
 
 ለብጁ OpenAI-ተኳሃኝ ወይም አንትሮፖክ-ተኳሃኝ መስቀለኛ መንገድ፣ `omniroute keys add "$NODE_ID" --stdin` በመጠቀም ወደ መስቀለኛ `omniroute nodes add` ከተመለሰው ID ጋር ያያይዙ። ይህ ለገቢር አውድ አሂድ አገልጋይ እና የአስተዳደር ማረጋገጫ ያስፈልገዋል። CLI `POST /api/providers` ይጠቀማል፣ እሱም መስቀለኛ መንገድን የሚያረጋግጥ እና የማለቂያ ነጥብ ቅንብሮቹን ወደ ግንኙነቱ ይቀዳል። የጎደለ መስቀለኛ መንገድ፣ የፈቃድ አለመሳካት ወይም የማይገኝ አገልጋይ የአካባቢ የውድቀት ማረጋገጫ ሳይፈጥር ስሕተቱን ይመልሳል።
 

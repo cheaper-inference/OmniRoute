@@ -47,7 +47,7 @@ mbụ ma tụnyere ha na magic ndị amaara nke ikpo okwu:
 
 Magic na-adabaghị → a na-eleghara faịlụ ahụ anya, usoro ndabere na-aga n'ihu na nzọụkwụ ọzọ.
 
-## Ịlele draịva na-arụ ọrụ
+## Na-enyocha onye ọkwọ ụgbọ ala na-arụ ọrụ
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Mmejuputa:
 - `scripts/postinstall.mjs` — hook npm mgbe ntinye gasịrị (nkwadebe na-anaghị akpata ọdịda)
 - `src/lib/db/core.ts` — exports nke `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topology otu onye na-ede (anaghị akwado HA)
+## Topology nke otu onye edemede (HA anaghị akwado ya)
 
-Usoro ndabere draịva dị n'elu ka na-agba n'ime **otu process**. SQLite ndabara
-nke OmniRoute nwere **otu onye na-ede**:
+Agbụ azụ nke ọkwọ ụgbọ ala dị n'elu ka na-abanye** otu usoro** . Ndabara SQLite OmniRoute bụ a** otu onye edemede** :
 
-- Ejikọla replicas OmniRoute abụọ na otu faịlụ `storage.sqlite`.
-- Mmalitegharị container, deploy Recreate, OOM kill, ma ọ bụ mmalitegharị HEALTHCHECK na-akwụsị
-  session SSE niile ka na-arụ ọrụ. Enweghị session drain n'ụzọ ndabara.
-- Liveness nke orchestrator nke na-ewere `/healthz` ji nwayọ dị ka ihe nwụrụ anwụ ga-akwụsị naanị
-  replica ahụ. Họrọ TCP liveness + readiness HTTP `/healthz`. Lee
-  [Ntuziaka Docker — ịdị adị](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  na [ndụmọdụ probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Ejikọla OmniRoute abụọ n'otu faịlụ `storage.sqlite`.
+- Na nrụnye ọhụrụ na mgbe nkwalite, usoro mbụ na-emepe nchekwa data na-emepụta ma ọ bụ na-akwaga ya. Usoro OmniRoute ọ bụla ọzọ na otu igwe na-emepe ya ka ọ dị ugbu a, dịka ọmụmaatụ onye nchịkọta akụkọ na-agba ọsọ `omniroute --mcp`, na-edekọ na ọ na-echere ma na-aga n'ihu mgbe nke mbụ kwụsịrị. Ọ bụrụ na usoro mbụ anwụọ, nke na-esote na-eweghara otu oge. Ọ bụrụ na ọ dị ndụ mana ọ naghị agwụ na nkeji 10, usoro nchere na-akwụsị na njehie. Nchere na-eji faịlụ efu na-esote nchekwa data, `storage.sqlite.migration-lock`. Hapụ faịlụ ahụ n'ebe.
+- Akpa malitegharịa, Megharịa mbugharị, OOM igbu, ma ọ bụ ịmalitegharị HEALTHCHECK na-adaba oge SSE ọ bụla n'ime ụgbọ elu. Enweghị igbapu nnọkọ n'okporo ụzọ ngwaahịa.
+- Ndụ ndị na-eme ihe nkiri nke na-emeso `/healthz` nwayọ dị ka onye nwụrụ anwụ ga-egbu naanị otu oyiri. Masịrị TCP ịdị ndụ + HTTP `/healthz` ịdị njikere. Hụ [Docker Ntuziaka — nnweta](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) yana [ndụmọdụ nyocha Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

@@ -4,28 +4,36 @@
 
 ---
 
-> Spar automatisk 15–95 % på kvalifisert kontekst. For en rask oversikt, se [README-delen om komprimering](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> Besparelser avhenger av motoren og det kvalifiserte innholdet i hver forespørsel. Se [README-komprimeringsoversikten](../../README.md#save-1595-tokens--automatically).
+
+<a id="enable-and-verify-compression"></a>
+
+## Aktiver og bekreft komprimering
+
+1. Åpne** Dashboard → Kontekst → Innstillinger** . Umiddelbar kompresjon og motoren slår av skipet. Slå på hurtigkompresjon, og velg deretter motorene du ønsker. Velg for eksempel** Response Tool Output** for støttede verktøyresultater på Responses API, eller**RTK** for støyende kommandoutgang.
+2. Sjekke** Effektiv rørledning** for hva en vanlig forespørsel vil bruke. Som standard bruker vanlige forespørsler den sikre planen til operatøren melder seg på. Slå på** Tillat tapskomprimering uten klientoverskrift** når du vil at konfigurerte trinn med tap skal kjøres uten å endre hver klient. Du kan angi denne policyen før du slår på komprimering. Når trinn med tap er tillatt, kan Lite avkorte tidligere verktøyresultater til 2000 tegn som standard. For å deaktivere Lites avkorting, åpne Lite-siden og slå av** Avkorte lange verktøyresultater proaktivt** .
+3. Send en forespørsel med passende innhold og sjekk** Dashboard → Analytics →-komprimering** . En kort melding eller et verktøyresultat som motoren beskytter kan ikke spare noe selv når motoren går.** Effektiv rørledning** forteller deg hvilke motorer som er valgt; analytics forteller deg hva de har lagret. For en HTTP forespørsel identifiserer `X-OmniRoute-Compression` responsoverskriften, når den er tilstede, den valgte modusen og kilden.
+
+**Oppgradering fra 3.8.56:** Den utgivelsen krever en [klientoverstyring](#per-request-override) for trinn med tap selv når bryterne er på. I 3.8.57 er opt-in på dashbordet av som standard, så eksisterende installasjoner med komprimerings- og tapsmotorer som allerede er valgt fortsetter å bruke den sikre planen for vanlige forespørsler etter oppgradering til en operatør snur** Tillat tapskomprimering uten klientoverskrift** på. Nettsteder som forlater komprimering er upåvirket.
 
 ## Oversikt
 
-OmniRoute implementerer en modulær pipeline for promptkomprimering som kjører **proaktivt** før forespørsler når oppstrømsleverandører. Dette betyr at tokenbesparelsene skjer transparent – uten at du trenger å endre arbeidsflyten.
+OmniRoute bruker den valgte ledetekstkomprimeringsrørledningen** før** sende forespørsler oppstrøms.
 
 ```
-Klientforespørsel
-  → Valg av komprimeringsstrategi
-    → Overstyring via kombinasjon? → Bruk kombinasjonsinnstillingen
-    → Terskel for automatisk aktivering? → Bruk automatisk modus
-    → Standardmodus? → Bruk global innstilling
-    → Av? → Hopp over komprimering
-  → Valgt komprimeringsmodus
-    → Av: Ingen komprimering
-    → Lett: Sikker opprydding av mellomrom/formatering (~15 %)
-    → Standard: Fjerning av fyllord i Caveman-stil (~30 %)
-    → Aggressiv: Aldring av historikk + oppsummering (~50 %)
-    → Ultra: Heuristisk beskjæring + uttynning av kodeblokker (~75 %)
-    → RTK: Kommandobevisst filtrering av terminal-/verktøyutdata (60–90 % oppstrømsintervall)
-    → Stablet: Ordnet pipeline med flere motorer, vanligvis RTK og deretter Caveman (78–95 % kvalifisert intervall)
-  → Komprimert forespørsel → Leverandør
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
@@ -34,102 +42,94 @@ Klientforespørsel
 
 ### Av
 
-Ingen komprimering utført. Alle meldinger sendes videre uendret.
+Ingen kompresjon påført. Alle meldinger passerer uendret.
 
-### Lite-modus (~15 % besparelse, <1 ms latenstid)
+### Lite-modus (~ 15 % besparelse, < 1ms latens)
 
-Den sikreste modusen — opprydding i formatering. Trunkering av verktøyresultater er tapsbringende, så standardbanen
-(uten `allow-lossy`, `engine:lite` eller eksplisitt opt-in for navngitt kombinasjon) kjører lite med
-`compressToolResults: false`: tidligere verktøyresultater når leverandøren uendret.
+Lite gjør formateringsopprydding og kan avkorte tidligere verktøyresultater når `compressToolResults` er aktivert. Den sikre planen kjører Lite med `compressToolResults: false` og bevarer unike verktøyutdata ordrett.
 
-| Teknikk                  | Beskrivelse                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Slå sammen etterfølgende tomme linjer og mellomrom på slutten                                   |
-| `dedupSystemPrompt`      | Fjern dupliserte systemmeldinger                                                                |
-| `compressToolResults`    | Trunker tidligere verktøyresultater til lite-grensen (tapsbringende: kun med eksplisitt opt-in) |
-| `removeRedundantContent` | Fjern gjentatte instruksjoner                                                                   |
-| `replaceImageUrls`       | Forkort base64-baserte data-URI-er for bilder                                                   |
+| Teknikk                  | Beskrivelse                                                          |
+| ------------------------ | -------------------------------------------------------------------- |
+| `collapseWhitespace`     | Slå sammen påfølgende tomme linjer og etterfølgende mellomrom        |
+| `dedupSystemPrompt`      | Fjern dupliserte systemmeldinger                                     |
+| `compressToolResults`    | Kutt tidligere verktøyresultater til Lite-cap når tapstap er tillatt |
+| `removeRedundantContent` | Fjern gjentatte instruksjoner                                        |
+| `replaceImageUrls`       | Forkort base64 bildedata URIs                                        |
 
-**Best for:** Alltid-på-bruk og sikkerhetskritiske arbeidsflyter.
+**Best for:** Alltid på bruk, sikkerhetskritiske arbeidsflyter.
 
-### Standardmodus (~30 % besparelse)
+### Standard modus (~ 30 % besparelse)
 
-Inspirert av [Caveman](https://github.com/JuliusBrussee/caveman) — fjerner fyllord og omstendelige formuleringer samtidig som betydningen bevares:
+Inspirert av [Caveman](https://github.com/JuliusBrussee/caveman) fjerner — utfyllingsord og detaljerte fraseringer samtidig som betydningen bevares:
 
-- Fjerner fyllord («vær så snill», «jeg tror», «i bunn og grunn», «egentlig»)
-- Komprimerer omstendelige formuleringer («for å» → «å», «som et resultat av» → «fordi»)
-- Fjerner høflig forbehold («Har du noe imot ...», «Hvis du muligens kunne ...»)
-- Over 30 regulære uttrykksregler tilpasset kodeforespørsler
+- Fjerner utfyllingsord ("vær så snill", "i utgangspunktet", "faktisk")
+- Kondenserer verbose fraser ("for å" → "til", "som et resultat av" → "fordi")
+- Fjerner høflig innramming ("Jeg lurte på om du kunne...", "Ville det være mulig å...")
+- Beholder tvilsord ("sannsynligvis", "jeg tror det"), fordi å kutte dem angir en gjetning som et faktum
+- 30 + regex-regler innstilt for kodingsprompter
 
-**Best for:** Daglige arbeidsflyter for koding og kostnadsbevisste team.
+**Best for:** Daglige arbeidsflyter for koding, kostnadsbevisste team.
 
-### Aggressiv modus (~50 % besparelse)
+### Aggressiv modus (~ 50 % besparelse)
 
-Smart historikkhåndtering for lange økter:
+Smart historieadministrasjon for lange økter:
 
-- **Meldingsaldring** — eldre meldinger komprimeres gradvis
-- **Komprimering av verktøyresultater** — lange verktøyutdata trunkeres eller utelates (første/siste linjer,
-  filtrering etter samsvarende linjer, komprimering av JSON-nøkler)
-- **Vakter for strukturell integritet** — sikrer at par med `tool_use` + `tool_result` forblir konsistente
-- **Bevissthet om kontekstvinduet** — respekterer tokenbegrensninger per modell
+- **Melding aldring** — eldre meldinger blir gradvis komprimert
+- **Verktøyresultatkomprimering** — lange verktøyutganger avkuttet eller eliderte (first/last linjer, matchlinjefiltrering, JSON-tastkomprimering)
+- **Strukturelle integritetsvakter** — sikrer `tool_use` + `tool_result` parene forblir konsistente
+- **Bevissthet om kontekstvindu** — respekterer tokengrensene per modell
 
-**Best for:** Utvidede feilsøkingsøkter og store kodebaser.
+**Best for:** Utvidede feilsøkingsøkter, store kodebaser.
 
-### Ultra-modus (~75 % besparelse)
+### Ultra-modus (~ 75 % besparelse)
 
-Maksimal komprimering for tokensensitive scenarioer:
+Maksimal komprimering for token-kritiske scenarier:
 
-- **Heuristisk beskjæring** — tokenbeskjæring av prosa basert på poengsum
-- **Bevaring av struktur** — kodeblokker med gjerder, innebygd kode, URL-er og identifikatorer
-  markeres og settes sammen igjen ordrett, og beskjæres aldri
-- **Valgfritt SLM-nivå** — en liten lokal modell kan forbedre beskjæringen når den er konfigurert
-- Uavhengig av aggressiv modus: den kjører ikke meldingsaldring, komprimering av verktøyresultater
-  eller reservesammendraget (kun en feil på SLM-nivå kan rute en reservegjennomgang gjennom aggressiv modus)
+- **Heuristisk beskjæring** — poengsumbasert token beskjæring av prosa
+- **Bevaring av struktur** — inngjerdede kodeblokker, innebygd kode, URLs og identifikatorer er gravlagt og syet om ordrett, aldri beskjært
+- **Valgfritt SLM-lag** — en liten lokal modell kan avgrense svisken når den er konfigurert
+- Uavhengig av aggressiv modus: den kjører ikke meldingsaldring, verktøy-resultatkomprimering eller fallback summarizer (bare en SLM-nivåfeil kan rute en reservepassering gjennom aggressiv)
 
-**Best for:** Når du gjentatte ganger når kontekstgrensene.
+**Best for:** Når du treffer kontekstgrenser gjentatte ganger.
 
-### RTK-modus (60–90 % i oppstrømsområdet)
+### RTK modus (60–90 % oppstrøms rekkevidde)
 
-RTK-modus er optimalisert for ordrike verktøyutdata som forekommer i økter med kodeagenter:
+RTK modus er optimalisert for detaljerte verktøyutganger som vises i koding-agent-økter:
 
-- Oppdager kommando-/utdataklasser som `git status`, `git diff`, `git log`, testkjørere,
-  TypeScript/Vite/Webpack-bygg, ESLint/Biome/Prettier, npm-revisjoner/-installasjoner, Docker-logger, infrastrukturutdata
-  og generiske skallutdata
-- Bruker JSON-filterpakker fra `open-sse/services/compression/engines/rtk/filters/`
-- Importerer RTK TOML-skjema v1-filtre fra prosjekt- eller globale `filters.toml`-filer, med validering av innebygde tester
-  og tillitskontroll for prosjektfiler
-- Leveres med 56 innebygde filtre med eksempler for innebygd verifisering
-- Fjerner ANSI-kontrollsekvenser, fremdriftslinjer, gjentatte linjer og ikke-handlingsrettet støy
-- Bevarer feil, errors, advarsler, endrede filer, sammendrag og slutten av lange utdata
-- Støtter tillitskontrollerte prosjektfiltre, globale filtre og valgfri gjenoppretting av redigerte råutdata
+- Oppdager command/output klasser som `git status`, `git diff`, `git log`, testløpere, TypeScript/Vite/Webpack builds, ESLint/Biome/Prettier, npm audit/installs, Docker-logger, infra-utgang og generisk skallutgang
+- Bruker JSON filterpakker fra `open-sse/services/compression/engines/rtk/filters/`
+- Importerer RTK TOML schema v1-filtre fra prosjekt- eller globale `filters.toml` filer, med inline-testvalidering og trust-gating for prosjektfiler
+- Sender 56 innebygde filtre med inline verifiseringsprøver
+- Fjerner ANSI-kontrollsekvenser, fremdriftsindikatorer, gjentatte linjer og ikke-handlingsbar støy
+- Bevarer feil, feil, advarsler, endrede filer, sammendrag og halen av lang utskrift
+- Støtter pålitelige prosjektfiltre, globale filtre og valgfri gjenoppretting av redigert råutgang
 
-**Best for:** Agentøkter med skall-, bygg-, test-, git-, grep- og filutdatatranskripsjoner.
+**Best for:** Agentøkter med transkripsjoner av shell, build, test, git, grep og filutdata.
 
-### Stablet modus (78–95 % av kvalifisert område)
+### Stablet modus (78–95 % kvalifisert område)
 
-Stablet modus kjører flere komprimeringsmotorer i en deterministisk rekkefølge. Standardrørledningen er:
+Stablet modus kjører flere motorer i rekkefølge. Den innebygde** Standard sparing** profilen begynner med `session-dedup → lite`. Et eksempelstabel for støyende verktøyutgang og detaljert prosa er:
 
 ```txt
 RTK -> Caveman
 ```
 
-Denne rekkefølgen holder terminal-/verktøyutdata kompakte først, og bruker deretter Caveman-semantisk kondensering på
-den gjenværende teksten i forespørselen. Stablede rørledninger kan konfigureres globalt eller gjennom
-komprimeringskombinasjoner som tilordnes rutingskombinasjoner.
+Den rekkefølgen holder terminal/tool-utdata kompakt først, og bruker deretter Caveman semantisk kondensering på den gjenværende ledeteksten på naturlig språk. Stablede rørledninger kan konfigureres globalt eller gjennom kompresjonskombinasjoner tildelt til rutingkombinasjoner.
 
-**Best for:** Blandet kontekst med store verktøylogger samt menneskelige instruksjoner eller assistentsammendrag.
+**Best for:** Blandet kontekst med store verktøylogger pluss menneskelige instruksjoner eller assistentsammendrag.
 
-## Utregning av oppstrømsbesparelser
+---
 
-OmniRoute dokumenterer komprimeringsbesparelser fra to kilder: referansemålinger fra oppstrømsprosjekter og
-OmniRoutes egen kombinasjon av motorer.
+## Oppstrøms sparematematikk
 
-| Kilde   | Tall fra oppstrøms-README som brukes her                                                                                                                              |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Caveman | `~75%` færre utdatatokener, `65%` gjennomsnittlig besparelse på utdata i referansemålinger, et intervall på `22-87%` og et verktøy for `~46%` komprimering av inndata |
-| RTK     | `60-90%` besparelse på kommandoutdata; eksempeløkt med `~118,000 -> ~23,900` tokener, eller `79.7%` spart (`~80%`)                                                    |
+OmniRoute dokumenterer kompresjonsbesparelser fra to kilder: oppstrøms prosjektreferanser og OmniRoute egen motorsammensetning.
 
-For overlappende verktøy-/kontekstnyttelaster stabler OmniRoutes standardkombinasjon motorene:
+| Kilde    | Oppstrøms README nummer brukes her                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Hulemann | `~75%` færre output tokens, `65%` benchmark gjennomsnittlig produksjonsbesparelse, `22-87%` range og `~46%` input komprimeringsverktøy |
+| RTK      | `60-90%` kommando-utgang sparing; prøveøkt `~118,000 -> ~23,900` tokens, eller `79.7%` lagret (`~80%`)                                 |
+
+For overlappende tool/context nyttelaster, stabler RTK og Caveman-eksemplet motorene:
 
 ```txt
 RTK -> Caveman
@@ -143,29 +143,15 @@ average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-Tallet `78-95%` gjelder når både RTK og Caveman kan redusere den samme inndata-/kontekstnyttelasten.
-Cavemans modus for responsutdata er separat: Når den er aktivert, brukes Cavemans egne besparelser på utdata (`65%`
-i gjennomsnitt, `~75%` som hovedtall, et intervall på `22-87%`). De totale faktureringsbesparelsene avhenger av blandingen av ledetekster og utdata.
+Dette `78-95%` tallet gjelder når både RTK og Caveman kan redusere den samme input/context nyttelasten. Utgangsmodus for Caveman-respons er separat: når den er aktivert, bruk Cavemans egne utgangsbesparelser (`65%` gjennomsnitt, `~75%` headline, `22-87%` range). Totale faktureringsbesparelser avhenger av prompt/output miksen din.
 
-### Hva «kvalifisert» faktisk betyr
+### Hva "kvalifisert" egentlig betyr
 
-Det oppgitte intervallet på 15–95 % er reelt, men det gjelder bare **redundant eller ordrikt** innhold – gjentatte
-feillinjer, en byggelogg som spyr ut den samme advarselen, en overdimensjonert `grep`-/fillesingsdump. Det betyr
-**ikke** at hver forespørsel sparer så mye.
+Overskriftsområdet på 15-95 % er reelt, men det gjelder kun for** overflødig eller ordrik** innhold — gjentatte feillinjer, en byggelogg som spammer den samme advarselen, en overdimensjonert `grep` /file-read dump. Det gjør det** ikke** betyr at hver forespørsel sparer så mye.
 
-Empirisk verifisert (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): En
-`stacked`-kjøring (RTK + Caveman) mot en `tool_result`-blokk i Anthropic-format som inneholdt 300 identiske
-feillinjer, ga **95.93% tokenbesparelse / 96.26% tegnbesparelse** – klart innenfor det annonserte
-intervallet. Men når den samme behandlingskjeden kjøres mot normale, ikke-redundante verktøyutdata (en ren liste over `grep`-treff,
-en kort fillesing, vanlig samtaletekst), gir den med rette **nær null besparelse**, fordi
-det ikke finnes noe repetitivt å fjerne, og `validateCompression()` (`validation.ts`) nekter å sende en
-omskriving som ville fjernet eller endret kodeblokker, URL-er, overskrifter, versjoner eller konstantidentifikatorer med STORE BOKSTAVER.
+Verifisert empirisk (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): en `stacked` (RTK + Caveman) løper mot en `tool_result`-blokk med antropisk form som inneholder 300 identiske feillinjer produsert** 95,93 % symbolbesparelse / 96,26 % tegnbesparelse** — rett i det annonserte området. Men den samme pipeline-kjøringen mot normal, ikke-redundant verktøyutgang (en ren `grep`-matchliste, en kort fil lest, vanlig samtaletekst) produserer riktig** nesten null besparelser** , fordi det ikke er noe repeterende å fjerne og `validateCompression()` (`validation.ts`) nekter å sende en omskriving som ville slippe eller endre kodeblokker, URLs, overskrifter, versjoner eller ALL-CAPS konstantidentifikatorer.
 
-Dette er forventet og trygg oppførsel, ikke en feil: En kodeøkt som hovedsakelig leser/søker med grep i ryddige filer, vil
-få beskjedne totale besparelser selv når komprimering er fullt aktivert, mens en økt som treffer en feilet
-løkke eller en pratsom linter, vil oppnå hele intervallet på 78–95 % for denne trafikken. Ikke bruk en enkelt økts
-lave samlede besparelsesprosent som bevis på at komprimeringen er feilkonfigurert – kontroller først om de
-underliggende verktøyutdataene faktisk var redundante.
+Dette er forventet, sikker oppførsel, ikke en feil: en kodingsøkt som for det meste reads/greps clean-filer vil se beskjedne totale besparelser selv med komprimering fullt aktivert, mens en økt som treffer en sviktende sløyfe eller en chatty linter vil se hele 78-95% rekkevidde på den trafikken. Ikke bruk en enkelt økts lave samlede spareprosent, da beviskomprimering er feilkonfigurert — sjekk om den underliggende verktøyutgangen faktisk var overflødig først.
 
 ---
 
@@ -185,18 +171,18 @@ Med Stacked:       10K-2.5K tokener sendt     (78-95% kvalifisert RTK+Caveman-in
 
 ## Konfigurasjon
 
-### Kontrollpanel
+### Dashbord
 
-Gå til `Dashboard → Context & Cache`:
+Åpne** Kontekst** i dashbordet:
 
-- **Caveman** — modusvalg, språkpakker, forhåndsvisning og globale standardinnstillinger
-- **RTK** — forhåndsvisning av kommandofiltre, RTK-sikkerhetsinnstillinger og filterkatalog
-- **Compression Combos** — navngitte motorpipelineer tilordnet rutingskombinasjoner
-- **Auto-Trigger Threshold** — aktiver komprimering automatisk når antallet tokens overskrider terskelen
+- **Hulemann** —-modusvalg, språkpakker, forhåndsvisning og globale standardinnstillinger
+- **RTK** — kommando-filter forhåndsvisning, RTK sikkerhetsinnstillinger og filterkatalog
+- **Komprimeringskombinasjoner** — navngitte motorrørledninger tilordnet til rutekombinasjoner
+- **Innstillinger** — hovedbryter, motorvalg, tapskompresjonstilvalg og autoutløserterskel
 
-### Overstyring per kombinasjon
+### Per-kombo overstyring
 
-I `Dashboard → Context & Cache → Compression Combos` tilordner du en komprimeringskombinasjon til en rutingskombinasjon:
+I** Dashboard → Context → Compression Combos** , tilordne en kompresjonskombinasjon til en rutingkombinasjon:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -207,49 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Dette lar deg bruke stablet komprimering på gratis-/kodeleverandører, samtidig som lite-modus beholdes på betalte abonnementer.
+Dette lar deg bruke stablet komprimering på free/coding leverandører mens du holder lite-modus på betalte abonnementer.
 
-Denne tilordningen av **Per-Combo Override** er en annen kontroll enn overstyringen av **routing-combo compression mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — feltets skjema godtar også `rtk`, `stacked` og `omniglyph`) — denne overstyringen velger ikke en navngitt pipeline for komprimeringskombinasjonen; den angir bare feltet `compressionMode` som brukes av `resolveCompressionPlan`. Den kan angis enten på kombinasjonskortet (`Dashboard → Combos`) eller, siden #6760, per rutingskombinasjon i listen «Assign to routing» på `Dashboard → Context & Cache → Compression Combos`, rett ved siden av avmerkingsboksen for pipeline-tilordning som er dokumentert ovenfor. Begge grensesnittene lagrer via det samme endepunktet `PUT /api/combos/{id}`.
+Denne "Per-Combo Override"-tildelingen er en annen kontroll enn** routing-combo komprimeringsmodus** overstyre (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — feltets skjema godtar også `rtk`, `stacked` og `omniglyph`) — den overstyringen velger ikke en navngitt kompresjonskombinasjonsrørledning; den setter bare `compressionMode` feltet konsultert av `resolveCompressionPlan`. Det kan settes enten på kombinasjonskortet (`Dashboard → Combos`) eller, siden #6760, per rutingkombinasjon i "Tilordne til ruting"-listen på `Dashboard → Context & Cache → Compression Combos`, rett ved siden av pipeline-tildelingsboksen som er dokumentert ovenfor. Begge overflatene vedvarer gjennom det samme `PUT /api/combos/{id}` endepunktet.
 
 ### Overstyring per forespørsel
 
-Send forespørselshodet `x-omniroute-compression` for å overstyre komprimeringsplanen for én enkelt forespørsel. Det har høyest prioritet — det overstyrer overstyringen for rutingskombinasjonen, den aktive profilen, automatisk utløsning og standardinnstillingen i panelet. Ukjente verdier ignoreres (forespørselen avvises aldri), og den globale hovedbryteren gjelder fortsatt for alt: når komprimering er globalt deaktivert, kan ikke headeren aktivere den. Verdier:
+Utelat `x-omniroute-compression` for å bruke den konfigurerte planen, med tapsgivende trinn hoppet over med mindre operatøren har meldt seg på. Send overskriften for å overstyre planen for en HTTP forespørsel, eller på Codex Responses WebSocket-håndtrykket for å angi overstyringen for hver sving på den forbindelsen. De globale og per-tast av-bryterne gjelder fortsatt; en header kan ikke slå på komprimering igjen. En nøkkel med en eksplisitt motorliste begrenser motorene forespørselen kan bruke.
 
-| Value         | Effect                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Ingen komprimering for denne forespørselen.                                                                                      |
-| `default`     | Den panelavledede Default-profilen (ignorerer den aktive profilen). Tapsbaserte motorer forblir deaktivert.                      |
-| `safe`        | Det samme som å utelate headeren.                                                                                                |
-| `allow-lossy` | Behold operatørplanen for denne forespørselen, inkludert sammendrag, relevansfiltre og stilomskrivinger.                         |
-| `engine:<id>` | Én enkelt motor når den er aktivert, for eksempel `engine:rtk`. Dette er eksplisitt aktivering av denne motoren per forespørsel. |
-| `<combo>`     | En navngitt kombinasjon, først matchet etter navn (uavhengig av store og små bokstaver), deretter etter id.                      |
+| Verdi         | Effekt                                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `off`         | Ingen komprimering for denne forespørselen.                                                                |
+| `default`     | Den panelavledede standardprofilen (ignorerer den aktive profilen). Motorer med tap er utelatt.            |
+| `safe`        | Bruk den konfigurerte planen med tapstrinn fjernet.                                                        |
+| `allow-lossy` | Behold denne forespørselens operatørplan, inkludert sammendrag, relevansfiltre og stilomskrivinger.        |
+| `engine:<id>` | En enkelt motor når den er aktivert, f.eks. `engine:rtk`. Dette er opt-in per forespørsel for den motoren. |
+| `<combo>`     | En navngitt kombinasjon, matchet etter navn (uavhengig av store og små bokstaver) først, deretter med id.  |
 
-Uten `allow-lossy`, `engine:<id>` eller en navngitt kombinasjon brukes ikke tapsbaserte motorer. Når en tapsbasert Default-, automatisk utløsings- eller rutingsoverstyring nedgraderes, beholder OmniRoute de gjenkjente tapsfrie trinnene fra den konfigurerte stablede pipelinen i konfigurert rekkefølge. Den faller bare tilbake til `session-dedup → lite` når ingen konfigurert tapsfri trinn overlever.
+For eksempel velger `x-omniroute-compression: engine:codex-responses` den aktiverte** Response Tool Output** motor. `x-omniroute-compression: allow-lossy` beholder den konfigurerte planen. Bare modusnavn som `standard` er ikke velgere med mindre en lagret komprimeringsprofil har det navnet. Ukjente verdier ignoreres, så forespørselen følger den konfigurerte policyen.
 
-Forhåndsvisningen **Effective pipeline** i Innstillinger-panelet viser den ordinære planen som er lagret. Når en automatisk utløsning kan kjøres, viser den samme forhåndsvisningen også den betingede effektive pipelinen, slik at panelet og kjøretidsoppløsningen uten header forblir samkjørte.
+Når en tapsført standard, auto-trigger eller rutingoverstyring nedgraderes, holder OmniRoute de gjenkjente tapsfrie trinnene fra den konfigurerte stablede rørledningen i orden. Den faller tilbake til `session-dedup → lite` bare når ingen konfigurert tapsfri trinn overlever.
 
-Den anvendte planen returneres i svarheaderen `X-OmniRoute-Compression: <mode>; source=<source>`, der `<source>` er én av `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` eller `off`.
+Innstillinger-panelet** Effektiv rørledning** forhåndsvisning viser planen for vanlige forespørsler og, hvis den er konfigurert, en egen plan for forespørsler som oppfyller terskelen for automatisk utløsning.
+
+Den anvendte planen gjentas tilbake i `X-OmniRoute-Compression: <mode>; source=<source>`-responsoverskriften, der `<source>` er en av `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` eller `off`.
 
 ### API
 
 ```bash
-# Hent komprimeringsinnstillinger
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Oppdater komprimeringsinnstillinger
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# Forhåndsvis en spesifikk RTK/stacked-nyttelast
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# List RTK-filterpakker
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Test RTK direkte med valgfrie kommandometadata
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -316,7 +304,7 @@ RTK-modus er inspirert av **[RTK - Rust Token Killer](https://github.com/rtk-ai/
 
 ## Avanserte kompresjonssystemer
 
-Utover de 7 modusene beskrevet ovenfor (kilden aksepterer også `codex-responses` og `omniglyph` -moduser, som denne veiledningen ikke dekker), dekker delene nedenfor funksjoner som fungerer inne i eller ved siden av disse modusene: Verktøyresultatkomprimering og progressiv aldring er trinn 1 og 2 i den aggressive motoren (aggressiv modus og et `aggressive` trinn i en stablet rørledning), er Stacked-A-nedkjøringen. `aggressive` og `ultra` til `standard` for caching-leverandører mens komprimering er på, og Caveman Output Mode og Output Styles er opt-in system-prompt-instruksjoner, av som standard, som former modellens utdata i stedet for å komprimere forespørselen.
+Utover de 7 modusene beskrevet ovenfor (kilden aksepterer også `codex-responses` og `omniglyph`-moduser, som denne veiledningen ikke dekker), dekker delene nedenfor funksjoner som fungerer inne i eller ved siden av disse modusene: Verktøyresultatkomprimering og progressiv aldring er trinn 1 og 2 i den aggressive motoren (aggressiv modus og et `aggressive` trinn i en stablet rørledning), er Stacked-A-nedkjøringen. `aggressive` og `ultra` til `standard` for caching-leverandører mens komprimering er på, og Caveman Output Mode og Output Styles er opt-in system-prompt-instruksjoner, av som standard, som former modellens utdata i stedet for å komprimere forespørselen.
 
 ### Cache-bevisst komprimering
 
@@ -358,21 +346,21 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Cache-bevisst komprimering er** alltid på** — ingen konfigurasjon nødvendig. Den starter når komprimering er på og målleverandøren støtter hurtigbufring (Anthropic, OpenAI, etc.); eksplisitte `cache_control` markører er ikke nødvendig — en caching-leverandør alene utløser nedgraderingen, og markører alene gjør det aldri (markørdeteksjon mater cache-telemetri, ikke strategibeslutningen).
 
-OpenRouter teller som en hurtigbufferleverandør bare for `anthropic/*` modeller: Claude -kodeforespørsler beholder sine `cache_control` bruddpunkter (maks. 4) og guarden beskytter prefikset, mens annenhver OpenRouter familie (`openai/`, `google/`, `qwen/`, ...) forblir strippet og ubevoktet.
+OpenRouter teller som en hurtigbufferleverandør bare for `anthropic/*` modeller: forespørsler beholder `cache_control` bruddpunktene klienten sendte (maks. 4) og guarden beskytter prefikset, mens annenhver OpenRouter familie (`openai/`, `google/`, `qwen/`, …) forblir strippet og ubevoktet.
 
 #### Prefiksstabilitet (rullende bruddpunkter)
 
-En leverandør matcher et bufret prefiks etter innhold, ikke etter hvor bruddpunktet sitter —, men bruddpunktet bestemmer hvilket prefiks som er bufret** i det hele tatt** . Når en klient flytter bruddpunktet hver tur (Claude koden markerer den nest siste meldingen), produserer en transformasjon som oppfører seg annerledes på en markert blokk en kropp hvis tidlige meldinger endres etter hvert som markøren beveger seg. Tilbyderen matcher da bare opp til det siste bruddpunktet som fortsatt samsvarer — vanligvis blir systemet bedt om — og fakturerer alt etter det på nytt.
+En leverandør matcher et bufret prefiks etter innhold, ikke etter hvor bruddpunktet sitter —, men bruddpunktet bestemmer hvilket prefiks som er bufret** i det hele tatt** . Når en klient flytter bruddpunktet hver tur (Claude Code markerer den nest siste meldingen), produserer en transformasjon som oppfører seg annerledes på en markert blokk en kropp hvis tidlige meldinger endres etter hvert som markøren beveger seg. Tilbyderen matcher da bare opp til det siste bruddpunktet som fortsatt samsvarer — vanligvis blir systemet bedt om — og fakturerer alt etter det på nytt.
 
-Kompresjonen må derfor forbli en** ren funksjon av innholdet** : `cache_control` er metadata som føres gjennom urørt, aldri en grunn til å hoppe over en blokkering. Den regelen binder motorene per melding; `session-dedup` (innhold som allerede er sendt denne økten), `read-lifecycle` (bare etter at en senere read/write berører samme bane) og progressiv aldring (svingdistanse) er ikke funksjoner for meldingen alene, og det er derfor disse ID-ene er utenfor den deterministiske notathvitelisten (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerer en markert `tool_result` nøyaktig som en umerket av denne grunn (regresjon: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), og live-sonen (`liveZone.ts`) håndhever den samme regelen ett nivå opp ved å gjenbruke et frosset, byte-stabilt prefiks og overlegge kun gjeldende forespørsels markører.
+Kompresjonen må derfor forbli en** ren funksjon av innholdet** : `cache_control` er metadata som føres gjennom urørt, aldri en grunn til å hoppe over en blokkering. Den regelen binder motorene per melding; `session-dedup` (innhold som allerede er sendt denne økten), `read-lifecycle` (bare etter at en senere read/write berører samme bane) og progressiv aldring (svingdistanse) er ikke funksjoner for meldingen alene, og det er derfor disse ID-ene er utenfor den deterministiske notathvitelisten (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` komprimerer en markert `tool_result` nøyaktig som en umerket av denne grunn (regresjon: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), og live-sonen (`liveZone.ts`) håndhever den samme regelen ett nivå opp ved å gjenbruke et frosset, bytestabilt prefiks og overlegge kun gjeldende forespørsels markører.
 
 ### Progressiv aldring
 
-Lange samtaler samler mange meldingsvendinger, men eldre svinger blir mindre relevante. `progressiveAging.ts` -modulen** forringer meldinger etter svingavstand** (avstand målt fra slutten av samtalen). Med de leverte standardinnstillingene (`verbatim: 2, light: 2, moderate: 3`):
+Lange samtaler samler mange meldingsvendinger, men eldre svinger blir mindre relevante. `progressiveAging.ts`-modulen** forringer meldinger etter svingavstand** (avstand målt fra slutten av samtalen). Med de leverte standardinnstillingene (`verbatim: 2, light: 2, moderate: 3`):
 
 - **Siste 2 svinger (avstand ≤ 2)** : Holdes ordrett
 - **Avstand 3** : Caveman-komprimering (fjerning av fyllstoff)
-- **Avstand 4 +** : Assistentmeldinger oppsummert; brukermeldinger redusert til første linje, begrenset til 120 tegn; andre roller uberørt. Systemmeldinger, allerede gamle meldinger og den siste brukermeldingen holdes alltid ordrett uavhengig av avstand. Ingenting blir droppet direkte, og `light` båndet er utilgjengelig med standardinnstillingene (`light` er lik `verbatim`).
+- **Avstand 4 +** : Assistentmeldinger oppsummert; brukermeldinger redusert til første linje, begrenset til 120 tegn; andre roller uberørt. Systemmeldinger, meldinger som allerede er eldre og siste brukermelding holdes alltid ordrett uavhengig av avstand. Ingenting blir droppet direkte, og `light` båndet er utilgjengelig med de leverte standardinnstillingene (`light` er lik `verbatim`).
 
 #### Kode eksempel
 
@@ -407,7 +395,7 @@ Progressiv aldring er** alltid på** for `aggressive` modus — er det trinn 2 a
 
 ### Caveman utgangsmodus
 
-Caveman utgangsmodus legger til** instruksjoner for systemet** som ber selve modellen om kortfattet utgang — `lite` nivået ber om kortfattede svar som beholder hele setninger, `full` ber den om å "svare kortfattet som smart hulemann", og `ultra` ber om telegrafisk utdata; instruksjoner bare spør, de kan ikke garantere det. Forespørsler mottar dem gjennom `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` løser først valget med back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), som, mens `outputStyles` er tom, tilordner en aktivert `cavemanOutputMode` til `terse-prose` -utdatastilen ved `cavemanOutputMode.intensity` (se Back-compat nedenfor); et ikke-tomt `outputStyles` -valg brukes som det er, og `cavemanOutputMode.enabled` og `intensity` har da ingen effekt, mens `autoClarity` vekslingen fortsatt gjelder. `outputMode.ts` inneholder instruksjonstekstene (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), innholdsforløpet og plasseringshjelperen som injeksjonen bruker; sin egen `applyCavemanOutputMode()` injektor har ingen produksjonsanrop.
+Caveman utgangsmodus legger til** instruksjoner for systemet** som ber selve modellen om kortfattet utgang — `lite` nivået ber om kortfattede svar som beholder hele setninger, `full` ber den om å "svare kortfattet som smart hulemann", og `ultra` ber om telegrafisk utdata; instruksjoner bare spør, de kan ikke garantere det. Forespørsler mottar dem gjennom `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` løser først valget med back-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), som, mens `outputStyles` er tom, tilordner en aktivert `cavemanOutputMode` til `terse-prose`-utdatastilen ved `cavemanOutputMode.intensity` (se Back-compat nedenfor); et ikke-tomt `outputStyles`-valg brukes som det er, og `cavemanOutputMode.enabled` og `intensity` har da ingen effekt, mens `autoClarity` vekslingen fortsatt gjelder. `outputMode.ts` inneholder instruksjonstekstene (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), innholdsforløpet og plasseringshjelperen som injeksjonen bruker; sin egen `applyCavemanOutputMode()` injektor har ingen produksjonsanrop.
 
 #### Hvordan det fungerer
 
@@ -435,7 +423,7 @@ Caveman utgangsmodus er** melde deg på** . Med komprimering på (`enabled: true
 }
 ```
 
-En kompresjonskombinasjon** Utgangsmodus** toggle (`outputMode`, nivå i `outputModeIntensity`) setter den samme bryteren for forespørslene som kombinasjonen gjelder for, og `omniroute_set_compression_engine` MCP verktøyet skriver det gjennom det boolske `outputMode` argumentet. Et ikke-tomt `outputStyles` -valg har forrang over denne bryteren. I dashbordet aktiverer du** Terse prosa** output style injiserer den samme blokken (se Output Styles nedenfor).
+En kompresjonskombinasjon** Utgangsmodus** toggle (`outputMode`, nivå i `outputModeIntensity`) setter den samme bryteren for forespørslene som kombinasjonen gjelder for, og `omniroute_set_compression_engine` MCP verktøyet skriver det gjennom det boolske `outputMode` argumentet. Et ikke-tomt `outputStyles`-valg har forrang over denne bryteren. I dashbordet aktiverer du** Terse prosa** output style injiserer den samme blokken (se Output Styles nedenfor).
 
 ### Utdatastiler (katalog)
 
@@ -444,7 +432,7 @@ Caveman utgangsmodus ovenfor er** eldre sti i én stil** . Fase 4 generaliserte 
 | Stil                                | `id`            | Hva den gjør                                                                                                                                                                                                                                    | Instruksjonsspråk                             |
 | ----------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Terse prosa                         | `terse-prose`   | Slipp filler/articles/hedging; holde teknisk stoff nøyaktig. Samme tekst som den gamle hulemannens utdatamodus (referert til, ikke skrevet på nytt).                                                                                            | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Mindre kode                         | `less-code`     | YAGNI -stige: minste arbeidsforandring, ingen uønskede abstraksjoner.                                                                                                                                                                           | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Mindre kode                         | `less-code`     | YAGNI-stige: minste arbeidsforandring, ingen uønskede abstraksjoner.                                                                                                                                                                            | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Hestehale (lat seniorutvikler)      | `ponytail`      | "Den beste koden er koden som aldri er skrevet": gjenbruk > omskriving, rotårsak > symptom, korteste arbeidsdiff.                                                                                                                               | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Jeg har ADHD (action-first)         | `i-have-adhd`   | Handling først (command/path/snippet før prosa), nummererte avgrensede trinn, ONE konkrete neste trinn, ingen preamble/recap/closers. Tilpasset fra [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                          | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
 | Antislop UI filter                  | `antislop-ui`   | Hver visuell teknikk må bestå en formålstest (hierarki, identitet, lesbarhet); ingen standard gradients/glass/glow, avkortet palett, ingen maloppsett. Begge antislop-stilene legger til en grense uten-døde-kontroller / ikke-fabrikerte krav. | no, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
@@ -459,14 +447,14 @@ Hver stil sender tre intensitetsnivåer — `lite`, `full`, `ultra` — og hvert
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) løser utvalget mot katalogen (ukjente id-er og stiler som ikke samsvarer med lokaliteter blir slettet, aldri en feil; et valg som løser seg til ingen stil forlater kroppen uendret, hoppet over som `no_styles`), setter sammen de valgte instruksjonene i katalogrekkefølge, legger til grensesetningen** en gang** (pluss sikkerhetsklausulen, `SAFETY_BOUNDARIES` eller dens oversettelse, når `less-code` eller `ponytail` er valgt), og starter blokken med en enkelt idempotensmarkør (`[OmniRoute Output Styles]`), så re-søking er en no-op. Når det løste språket (se Språkvalg nedenfor) har en oversettelse, injiseres den lokaliserte instruksjonen i stedet for engelsk.
 
-Idempotenssjekken kjører før innholdsbypasset. Hvis `[OmniRoute Output Styles]` markøren allerede vises i `system` -feltet på øverste nivå, en systemmelding med strenginnhold eller Responses `instructions` feltet for det tilsvarende forespørselsformatet, blir brødteksten uendret som `already_applied`. De** Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, på som standard) sjekker menneskelig brukertekst for sikkerhet, irreversibel handling, avklaring eller ordresensitive nøkkelord. Den hopper over assistentsvar, verktøyutdata og utnytter `<system-reminder>` segmenter i brukertekst. Den originale påminnelsesteksten når fortsatt modellen. Som standard bestemmer den siste menneskelige teksten for hver tur. Med `cavemanOutputMode.cacheStableDecision` på (av som standard; angi den gjennom `PUT /api/settings/compression`), lar en forespørsel hvis mål støtter hurtigbufring eller som har en hurtigbuffermarkør den første menneskelige ledeteksten angi valget for samtalen. Senere tekstmeldinger beholder da samme systemprefiks og stilens eksisterende sikkerhetsgrenser. Hvis du slår av Auto-Clarity, hopper du over søkeordkontrollen. Forespørsler som bærer media hopper fortsatt over stilinjeksjon for å bevare multimodal jording.
+Idempotenssjekken kjører før innholdsbypasset. Hvis `[OmniRoute Output Styles]` markøren allerede vises i `system`-feltet på øverste nivå, en systemmelding med strenginnhold eller Responses `instructions` feltet for det tilsvarende forespørselsformatet, blir brødteksten uendret som `already_applied`. De** Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, på som standard) sjekker menneskelig brukertekst for sikkerhet, irreversibel handling, avklaring eller ordresensitive nøkkelord. Den hopper over assistentsvar, verktøyutdata og utnytter `<system-reminder>` segmenter i brukertekst. Den originale påminnelsesteksten når fortsatt modellen. Som standard bestemmer den siste menneskelige teksten for hver tur. Med `cavemanOutputMode.cacheStableDecision` på (av som standard; angi den gjennom `PUT /api/settings/compression`), lar en forespørsel hvis mål støtter hurtigbufring eller som har en hurtigbuffermarkør den første menneskelige ledeteksten angi valget for samtalen. Senere tekstmeldinger beholder da samme systemprefiks og stilens eksisterende sikkerhetsgrenser. Hvis du slår av Auto-Clarity, hopper du over søkeordkontrollen. Forespørsler som bærer media hopper fortsatt over stilinjeksjon for å bevare multimodal jording.
 
 Når bypass slipper en sving med meldinger gjennom, bruker `placeSystemInstruction()` den første matchende plasseringen:
 
 1. En ledende systemmelding med strenginnhold: blokken legges til etter teksten.
 2. `system` feltet på øverste nivå: blokken legges til etter teksten til en streng, eller legges til som en ny tekstblokk i en innholdsblokk-array.
 3. Den første senere systemmeldingen med strenginnhold: blokken legges til etter teksten.
-4. En bufringsbar Claude Messages-forespørsel uten en systemforespørsel, med `cacheStableDecision` aktivert: det nye `system` feltet på øverste nivå beholder blokken i prefikset.
+4. En bufrbar Claude Messages forespørsel uten en systemmelding, med `cacheStableDecision` aktivert: det nye `system` feltet på toppnivå beholder blokken i prefikset.
 5. En forespørsel om chatfullføringer som kan bufres uten en systemmelding, med `cacheStableDecision` aktivert: en ledende systemmelding holder blokken i samme posisjon.
 6. Ellers legger du til en etterfølgende systemmelding. Claude translation håndterer det i henhold til rutens system-sving-policy.
 
@@ -474,7 +462,7 @@ For en svartekst sjekker Auto-Clarity `input` strengen eller den menneskelige br
 
 #### Hvordan aktivere
 
-I dashbordet:** Komprimeringskontekst → Komprimeringsinnstillinger** (`/dashboard/context/settings`), Seksjon for utdatastiler: én rad per stil med en on/off -veksler og en nivåvelger. Stiler injiseres mens selve komprimeringen er på (sidens hovedbryter, `enabled`). De** Auto-Clarity Bypass** bryteren er på** Hulemann** side (`/dashboard/context/caveman`), i sin** Utgangsmodus** kort. Programmatisk vedvarer komprimeringskonfigurasjonen valget som:
+I dashbordet:** Komprimeringskontekst → Komprimeringsinnstillinger** (`/dashboard/context/settings`), Seksjon for utdatastiler: én rad per stil med en on/off-veksler og en nivåvelger. Stiler injiseres mens selve komprimeringen er på (sidens hovedbryter, `enabled`). De** Auto-Clarity Bypass** bryteren er på** Hulemann** side (`/dashboard/context/caveman`), i sin** Utgangsmodus** kort. Programmatisk vedvarer komprimeringskonfigurasjonen valget som:
 
 ```json
 {
@@ -485,7 +473,7 @@ I dashbordet:** Komprimeringskontekst → Komprimeringsinnstillinger** (`/dashbo
 }
 ```
 
-Back-compat: mens `outputStyles` er tom, kartlegges den eldre `cavemanOutputMode.enabled` -innstillingen til `terse-prose` ved `cavemanOutputMode.intensity`. Blokken starter så med `[OmniRoute Output Styles]` -markøren, der den eldre `applyCavemanOutputMode()` injektoren skrev `[OmniRoute Caveman Output Mode]`. Under markøren samsvarer teksten med den gamle injeksjonen i en, pt-BR, es, de, fr, it, ru, id og vi; i ja og zh har den ett ekstra mellomrom før grensesetningen. `terse-prose` oversettes til pt-BR, es, de, fr, it, ru, zh, ja, id og vi, så en forespørsel hvis løste språk er `hu` får den engelske teksten der den gamle injektoren brukte sin ungarske.
+Back-compat: mens `outputStyles` er tom, kartlegges den eldre `cavemanOutputMode.enabled`-innstillingen til `terse-prose` ved `cavemanOutputMode.intensity`. Blokken starter så med `[OmniRoute Output Styles]`-markøren, der den eldre `applyCavemanOutputMode()` injektoren skrev `[OmniRoute Caveman Output Mode]`. Under markøren samsvarer teksten med den gamle injeksjonen i en, pt-BR, es, de, fr, it, ru, id og vi; i ja og zh har den ett ekstra mellomrom før grensesetningen. `terse-prose` oversettes til pt-BR, es, de, fr, it, ru, zh, ja, id og vi, så en forespørsel hvis løste språk er `hu` får den engelske teksten der den gamle injektoren brukte sin ungarske.
 
 Valg av utdatastil (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): med `languageConfig.enabled` på, prøver `autoDetect` menneskelig brukertekst fra `messages` eller Responses `input` og kjører Caveman-motorens språkdetektor (`detectCompressionLanguage()`). Den leser den siste tekstbærende brukermeldingen, eller den første på en hurtigbufferbar forespørsel når `cavemanOutputMode.cacheStableDecision` er på. Detektoren returnerer `zh` for tekst med Han-tegn og ingen kana; ellers returnerer den den av `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` og `id` som har flest hintmatcher, og `en` når ingen samsvarer med — tekst den ikke kan klassifisere får engelsk, aldri `defaultLanguage`, og `vi` blir aldri oppdaget selv om stilene sendes `vi`. Når forespørselen ikke har noen menneskelig brukertekst, eller med `autoDetect` av, gjelder `defaultLanguage`, deretter engelsk. Med `languageConfig.enabled` av, er språket engelsk — med mindre en kompresjonskombinasjon gjelder for forespørselen (en kombinasjon som er tildelt forespørselens rutingkombinasjon, eller standard kompresjonskombo chatCore faller tilbake til for den innebygde stablede rørledningen): bruk av en kombinasjon slår på `languageConfig.enabled` for den forespørselen og setter combo-verdien til den ene fra den lagres `defaultLanguage` combo's packs, ellers combo's første pakke, som standard er `en`), mens den lagrede `autoDetect` (på som standard) fortsatt gjelder. Caveman-inndatamotoren velger regelpakken forskjellig — per tekstdel og, med auto-detect av, gated på `enabledPacks`.
 
@@ -495,11 +483,11 @@ Stilen × språkmatrisen er festet av `tests/unit/compression/output-styles-i18n
 
 `compressToolResult()` i `open-sse/services/compression/toolResultCompressor.ts` komprimerer verktøyresultattekst med** 5 strategier** . Den prøver dem i denne rekkefølgen, og den første aktiverte strategien hvis sjekk samsvarer med innholdet avgjør resultatet:
 
-1. **`fileContent`** : innhold av 3 eller flere linjer der minst én linje, ignorerer innledende innrykk, starter med `import `, `export `, `function `, `class `, `const `, `let `, `var ` eller `return ` (nøkkelordet pluss et mellomrom), eller med `if`, `for` eller `while` etterfulgt av `(` ` (` dens siste 5e 20, behold lokket med 5 første linjer. midt merket.
+1. **`fileContent`**: content of 3 or more lines in which at least one line, ignoring leading indentation, starts with `import`, `export`, `function`, `class`, `const`, `let`, `var` or `return` (the keyword plus a space), or with `if`, `for` or `while` followed by `(` or a space followed by `(`, keeps its first 20 and last 5 lines, with the elided middle marked.
 2. **`grepSearch`** : innhold med minst én linje av formen `<path>:<digits>:`, der teksten før det første kolonet ikke har mellomrom, beholder bare disse linjene, maksimalt 30, etterfulgt av en telling av eventuelle ytterligere treff og listen over samsvarende filer; annenhver linje droppes. En slik linje er nok til å trigge strategien, så en logglinje som starter med et tidsstempel som `12:30:45` teller også.
-3. **`shellOutput`** : utdata som inneholder en ANSI CSI sekvens (`ESC[` deretter sifre eller semikolon og deretter en bokstav, som i fargekoder) eller en `$` etterfulgt av mellomrom hvor som helst i teksten mister disse sekvensene (andre escapes, som `ESC[?25l` eller en OSC -vindustittelsekvens, beholdes) og beholder sine siste 50 kollapslinjer gjentatt, med consecutive linjer. Fordi denne sjekken kjører før `json` og `errorMessage`, JSON eller feilutgang som inneholder en slik `$` aldri når dem mens `shellOutput` er på.
+3. **`shellOutput`** : utdata som inneholder en ANSI CSI sekvens (`ESC[` deretter sifre eller semikolon og deretter en bokstav, som i fargekoder) eller en `$` etterfulgt av mellomrom hvor som helst i teksten mister disse sekvensene (andre escapes, som `ESC[?25l` eller en OSC-vindustittelsekvens, beholdes) og beholder sine siste 50 kollapslinjer gjentatt, med consecutive linjer. Fordi denne sjekken kjører før `json` og `errorMessage`, JSON eller feilutgang som inneholder en slik `$` aldri når dem mens `shellOutput` er på.
 4. **`json`** : en JSON nyttelast på over 2000 tegn som starter med `{` eller `[` (etter valgfri mellomrom) og analyser oppsummeres: en matrise med mer enn 7 elementer beholder sine første 5 og siste 2 elementer og det totale antallet, og et objekt beholder sine første 20 nøkler, med hvert nestet objekt eller en matriseverdi erstattet av en `{…N keys}` plassholder og (for en zq-verdiplassholder) `_remaining_<N>_keys` markør som teller nøklene som er falt forbi de første 20. Skalarverdier kopieres hele, så et objekt med 20 nøkler eller færre uten nestede verdier blir bare rykket inn igjen — en minifisert får tegn og forblir uendret.
-5. **`errorMessage`** : utdata som inneholder, hvor som helst og uansett store og små bokstaver, `error:`, `error ` (ordet etterfulgt av et mellomrom, som i `no error found`), `[error]`, `exception:`, `exception `, `[exception]` eller `traceback` beholder sin første linje, de neste 10 linjene og de siste 3, med en `… [N frames elided] …` markør i stedet for linjene mellom dem. Markøren vises bare når mer enn 13 linjer følger den første linjen, så feilutgang på 14 linjer eller færre forkortes ikke (ved 12 eller 13 linjer er de siste 3 repeterende linjene allerede holdt).
+5. **`errorMessage`** : utdata som inneholder, hvor som helst og uansett store og små bokstaver, `error:`, `error` (ordet etterfulgt av et mellomrom, som i `no error found`), `[error]`, `exception:`, `exception` etterfulgt av et mellomrom, `[exception]` eller `traceback` beholder sin første linje, de neste 10 linjene og de siste 3, med en `… [N frames elided] …` markør i stedet for linjene. Markøren vises bare når mer enn 13 linjer følger den første linjen, så feilutgang på 14 linjer eller færre forkortes ikke (ved 12 eller 13 linjer er de siste 3 repeterende linjene allerede holdt).
 
 Etter at en strategi matcher, selv en som ikke sparer noe, blir ikke de senere strategiene prøvd. Når matchingsstrategien ikke lagrer noen estimerte tokens (lengde ÷ 4, rundet opp) — for eksempel en kodelignende fil på 25 linjer eller færre, eller en JSON array på over 2000 tegn med 7 elementer eller færre — beholder den aggressive motoren det opprinnelige verktøyresultatet: begge oppringere (`compressAggressive()` og `compressAnthropicToolResultBlock()` er stille når `saved` er under `compressToolResult()` ) returnerer den strategiens utgang. Verktøy-resultat-trinnet er ikke det siste ordet: motorens fallback summarizer kan fortsatt forkorte en `tool` eller `function` melding med mer enn 8 192 tegn (`maxTokensPerMessage`, 2 048, ganger 4).
 

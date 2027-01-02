@@ -25,18 +25,18 @@ Cikakken jagora don girka da saita OmniRoute a kan VM (VPS) mai yankin yanar giz
 
 ---
 
-## 1. Saita VM
+## 1. Sanya VM
 
-### 1.1 Ƙirƙiri instance
+### 1.1 Ƙirƙiri misali
 
-A wurin mai samar da VPS da ka fi so:
+Akan mai bada VPS da kuka fi so:
 
 - Zaɓi Ubuntu 24.04 LTS
-- Zaɓi tsari mafi ƙaranci (1 vCPU / 1 GB RAM)
-- Saita kalmar sirrin root mai ƙarfi ko saita maɓallin SSH
-- Rubuta **public IP** ɗin (misali, `203.0.113.10`)
+- Zaɓi mafi ƙarancin tsari (1 vCPU / 1 GB RAM)
+- Saita tushen kalmar sirri mai ƙarfi ko saita maɓallin SSH
+- Kula da** jama'a IP** (misali, `203.0.113.10`)
 
-### 1.2 Haɗa ta SSH
+### 1.2 Haɗa ta hanyar SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Shigar da Docker
+### 1.4 Shigar Docker
 
 ```bash
-# Shigar da abubuwan dogaro
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Ƙara ma'ajiyar Docker ta hukuma
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Shigar da nginx
+### 1.5 Shigar nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Saita Firewall (UFW)
+### 1.6 Sanya Wuta (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (turawa)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Shawara**: Don samun tsaro mafi ƙarfi, taƙaita tashoshin 80 da 443 ga IP na Cloudflare kawai. Duba sashen [Tsaro na Ci-gaba](#advanced-security).
+> **Tukwici** : Don iyakar tsaro, ƙuntata tashar jiragen ruwa 80 da 443 zuwa Cloudflare IPs kawai. [Babban Sashen Tsaro](#6-advanced-security) yana saita amintattun adiresoshin wakili a cikin nginx, amma baya hana shiga waɗannan tashoshin jiragen ruwa. Aiwatar da wannan ƙuntatawar Tacewar zaɓi daban.
 
 ---
 

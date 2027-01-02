@@ -35,9 +35,9 @@ Dessa rutter skapar underordnade processer eller kör körtidskod. Att exponera 
 | `/dashboard/providers/services/`                                                                         | Omvänd proxy till embedded-service UIs                                                                     |
 | `/api/tunnels/cloudflared`                                                                               | Installs/spawns den molnuppblåsta binära                                                                   |
 | `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled på värden                                                                     |
-| `/api/copilot/`                                                                                          | Oautentiserad LLM -drivrutin — CLI-only som standard                                                       |
+| `/api/copilot/`                                                                                          | Oautentiserad LLM-drivrutin — CLI-only som standard                                                        |
 | `/api/tools/agent-bridge/`                                                                               | AgentBridge — skapar MITM server + DNS redigeringar                                                        |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxylyssnare + -systemproxy                                                      |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxylyssnare +-systemproxy                                                       |
 | `/api/settings/mitm`                                                                                     | Aktiverar MITM avlyssning (proxystatus på systemnivå)                                                      |
 | `/api/issue-agent/`                                                                                      | Emissionsagenten — skapar lokal verktyg mot repan                                                          |
 | `/api/plugins/`, `/api/plugins`                                                                          | Plugins — load/execute via `worker_threads` + `child_process`                                              |
@@ -52,7 +52,7 @@ Dessa rutter skapar underordnade processer eller kör körtidskod. Att exponera 
 | `/api/oauth/cliproxy-import`                                                                             | Läser CLIProxyAPI auth-filer från värden och importerar dem som anslutningar                               |
 | `/api/skills/collect/`                                                                                   | Färdighetsinsamling — detects/installs lokala verktyg                                                      |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Skicklighetshanterare registrering + exekvering — nå sandlådans behållare spawn (GHSA-jx89)                |
-| `/api/discovery/`                                                                                        | Lokala network/provider -upptäcktssonder                                                                   |
+| `/api/discovery/`                                                                                        | Lokala network/provider-upptäcktssonder                                                                    |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Skapar en huvudfull webbläsare + VNC session för interaktiva inloggningar                                  |
 | `/api/acp/agents`                                                                                        | ACP — upptäcker och skapar lokala binärer CLI agenter                                                      |
 | `/api/resilience/connections`                                                                            | Resiliens per konto JSON (nedkylning, brytare, lockout). Instrumentpanelen HTML är inte endast lokalt.     |
@@ -60,7 +60,7 @@ Dessa rutter skapar underordnade processer eller kör körtidskod. Att exponera 
 | `/api/providers/{id}/login` (regex)                                                                      | Lanserar en huvudfull Playwright Chromium för webb-cookie-inloggning                                       |
 | `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuellt huvudflöde + sessionsbaserad phone/SMS auto-inloggning (skapar Playwright)                        |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuell förnyelse av Cursor sessionen — nudges `cursor-agent`                                              |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostiserar den lokala Codex CLI -installationen (skapar binären)                                       |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostiserar den lokala Codex CLI-installationen (skapar binären)                                        |
 
 **Svar på överträdelse:** `403 LOCAL_ONLY`
 
@@ -74,7 +74,7 @@ De förinställda förbigåbara prefixen är `/api/mcp/` och `/api/resilience/co
 
 Några få LOCAL_ONLY vägar är undantagna endast för `GET`/`HEAD`/`OPTIONS`, genom exakt sökväg (`LOCAL_ONLY_API_GET_EXEMPTIONS`): läsningen utför ingen spawn, det gör skrivmetoderna. `GET /api/skills/executions` är en av dem — den listar lagrade exekveringsrader (två SQLite läsningar) så Skills > Executions laddas på en fjärrkontrollpanel, medan `POST /api/skills/executions`, som kör en färdighet och når sandlådebehållarens spawn, förblir loopback-endast. En undantagen läsning faller till MANAGEMENT nivån.
 
-**#7895 — `mcp:connect` smalt omfång:** `/api/mcp/` -utskärningen ALSO accepterar en bärarnyckel som håller det smala `mcp:connect` omfattningen (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markerad via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Detta är anpassat till MCP -transportvägarna ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i policyn) — varannan `/api/mcp/*` -rutt, `/api/mcp/restart` inkluderade, behöver `manage`/`admin`. `mcp:connect` beviljar ingenting på någon annan hanteringsrutt (inklusive vartannat LOCAL_ONLY bypass-prefix, om ett någonsin skulle läggas till), och det är medvetet uteslutet från `MANAGEMENT_API_KEY_SCOPES`. En nyckel som håller `manage`/`admin` passerar fortfarande utskärningen precis som tidigare; `mcp:connect` är ett alternativ med lägre privilegier för fjärranslutna MCP-uppringare som inte borde behöva bred hanteringsåtkomst.
+**#7895 — `mcp:connect` smalt omfång:** `/api/mcp/`-utskärningen ALSO accepterar en bärarnyckel som håller det smala `mcp:connect` omfattningen (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markerad via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Detta är anpassat till MCP-transportvägarna ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i policyn) — varannan `/api/mcp/*`-rutt, `/api/mcp/restart` inkluderade, behöver `manage`/`admin`. `mcp:connect` beviljar ingenting på någon annan hanteringsrutt (inklusive vartannat LOCAL_ONLY bypass-prefix, om ett någonsin skulle läggas till), och det är medvetet uteslutet från `MANAGEMENT_API_KEY_SCOPES`. En nyckel som håller `manage`/`admin` passerar fortfarande utskärningen precis som tidigare; `mcp:connect` är ett alternativ med lägre privilegier för fjärranslutna MCP-uppringare som inte borde behöva bred hanteringsåtkomst.
 
 | Begäran                                          | Väg                                  | Resultat               |
 | ------------------------------------------------ | ------------------------------------ | ---------------------- |
@@ -92,28 +92,28 @@ Några få LOCAL_ONLY vägar är undantagna endast för `GET`/`HEAD`/`OPTIONS`, 
 Om du kör OmniRoute bakom en omvänd proxy eller tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), skyddar loopback-kontrollen fortfarande de spawn-kapabla rutterna ovanför — en begäran vars klientadress är non-loopback avvisas med `403 LOCAL_ONLY`** innan autentisering körs** , så en läckt JWT kan inte nå en spawn. Två operatörsansvar kvarstår:
 
 - **"Fixa" inte en 403 genom att skapa klientens IP som loopback.** Om du ställer in `X-Forwarded-For: 127.0.0.1`, eller en proxy som skriver om källadressen till loopback, öppnas exakt den RCE klass som denna nivå stängs igen. Exponera dashboard/API genom proxyn — aldrig spawn-kapabla rutter.
-- **Håll förbikopplingen av hantera-omfattning minimal.** Som standard kan endast `/api/mcp/` och den skrivskyddade `/api/resilience/connections` förbigås, och endast med en `manage` -scoped API nyckel eller en autentiserad instrumentpanelsession. `SPAWN_CAPABLE_PREFIXES` kan aldrig läggas till förbikopplingslistan — zod-schemat avvisar dem och `isLocalOnlyBypassableByManageScope` nekar dem vid körning (försvar-i-djupet), vilket är vad instrumentpanelen menar med "kan inte göras förbigående". Samma deny-lista innehåller också några LOCAL_ONLY rutter som inte spawn men som aldrig får nås på distans, antingen — `/api/oauth/kiro/auto-import` (läser värdlokala Kiro referensfiler), `/api/oauth/cliproxy-import` (läser CLIProxyAPI auth-katalogen på värden), `/api/discovery/` och `/api/issue-agent/`. Runtime snapshot loader släpper också sådana poster från en lagrad inställningsrad, och den äldre JSON importen (`/api/settings/import-json`) skriver aldrig bypass-nycklarna. Varje `LOCAL_ONLY_API_PREFIXES` post måste vara antingen i deny-listan eller granskas som bypass-kvalificerad (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rutter med dynamiskt segment och statisk väg spawn under `/api/providers/` (t.ex. `/login`, `/refresh-cursor`) täcks av den regex-baserade `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` -kompanjonen i `src/shared/constants/spawnCapablePrefixes.ts`, inte av den platta `SPAWN_CAPABLE_PREFIXES` arrayen — den platta arrayen skulle behöva täcka hela `/api/providers/` prefixet för att fånga dem, för att överbredda en trädqb-rutt för att överbrygga en CRUD rutt.
+- **Håll förbikopplingen av hantera-omfattning minimal.** Som standard kan endast `/api/mcp/` och den skrivskyddade `/api/resilience/connections` förbigås, och endast med en `manage` -scoped API nyckel eller en autentiserad instrumentpanelsession. `SPAWN_CAPABLE_PREFIXES` kan aldrig läggas till förbikopplingslistan — zod-schemat avvisar dem och `isLocalOnlyBypassableByManageScope` nekar dem vid körning (försvar-i-djupet), vilket är vad instrumentpanelen menar med "kan inte göras förbigående". Samma deny-lista innehåller också några LOCAL_ONLY rutter som inte spawn men som aldrig får nås på distans, antingen — `/api/oauth/kiro/auto-import` (läser värdlokala Kiro referensfiler), `/api/oauth/cliproxy-import` (läser CLIProxyAPI auth-katalogen på värden), `/api/discovery/` och `/api/issue-agent/`. Runtime snapshot loader släpper också sådana poster från en lagrad inställningsrad, och den äldre JSON importen (`/api/settings/import-json`) skriver aldrig bypass-nycklarna. Varje `LOCAL_ONLY_API_PREFIXES` post måste vara antingen i deny-listan eller granskas som bypass-kvalificerad (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rutter med dynamiskt segment och statisk väg spawn under `/api/providers/` (t.ex. `/login`, `/refresh-cursor`) täcks av den regex-baserade `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`-kompanjonen i `src/shared/constants/spawnCapablePrefixes.ts`, inte av den platta `SPAWN_CAPABLE_PREFIXES` arrayen — den platta arrayen skulle behöva täcka hela `/api/providers/` prefixet för att fånga dem, för att överbredda en trädqb-rutt för att överbrygga en CRUD rutt.
 
 **Revisionsåtkomst** — för att verifiera att ingenting utanför värddatorn når dessa rutter:
 
-- Öppna** Auktorisationsinventering** på `/dashboard/settings/security`: den återger den levande LOCAL_ONLY -prefixlistan, vilka prefix kan förbigås, och uppsättningen som kan skapas för kompileringstid ("kan inte göras förbigåbar").
+- Öppna** Auktorisationsinventering** på `/dashboard/settings/security`: den återger den levande LOCAL_ONLY-prefixlistan, vilka prefix kan förbigås, och uppsättningen som kan skapas för kompileringstid ("kan inte göras förbigåbar").
 - Greppa dina omvända proxy-/åtkomstloggar för prefixen ovan parade med en klientadress som inte är återkopplad. Varje sådan träff som returnerade `200` istället för `403 LOCAL_ONLY` betyder att proxyn maskerar den verkliga klienten IP — fixa proxyn.
 - En `403 LOCAL_ONLY` i OmniRoute loggar för en av dessa vägar är skyddet som fungerar som avsett, inte ett fel att undertrycka.
 
-#### Fjärråtkomliga rutter med en anropsplats-probgrind
+#### Fjärrtillgängliga rutter med en anropsplats-sondgrind
 
-Vissa rutter måste kunna nås från en fjärrkontrollpanel men köra en sond på värdsidan (`which <binary>`, `<binary> --version`, `tailscale status --json`) för lokala uppringare. De är inte LOCAL_ONLY för `GET`; istället läser hanteraren den betrodda peer-domen med `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) och kör endast sonden för `loopback` / `lan` -anropare. En `remote` anropare får samma svarsform byggd från icke-spawning-källor (beständigt tillstånd, inställningar, fs-kontroller), flaggad `probed: false`.
+Vissa rutter måste kunna nås från en fjärrkontrollpanel men köra en sond på värdsidan (`which <binary>`, `<binary> --version`, `tailscale status --json`) för lokala uppringare. De är inte LOCAL_ONLY för `GET`; istället läser hanteraren den betrodda peer-domen med `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) och kör endast sonden för `loopback` / `lan`-anropare. En `remote` anropare får samma svarsform byggd från icke-spawning-källor (beständigt tillstånd, inställningar, fs-kontroller), flaggad `probed: false`.
 
-| Rutt                                                             | Sond hoppade över för fjärrsamtal                                   |
+| Rutt                                                             | Sonden hoppades över för fjärranropare                              |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) och CLI-fallback spawn |
 | `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalog upptäckt; en fjärranropare får 403              |
 | `POST /api/v1/images/generations`                                | Rosebud CLI generation; en fjärranropare får 403 före något arbete  |
 | `GET /api/headroom/status`                                       | `which headroom` och python- `--version` sonderna                   |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
-| `GET /api/tunnels/cloudflared` (GET-befriad från LOCAL_ONLY)     | `which cloudflared` PATH sökning                                    |
+| `GET /api/tunnels/cloudflared` (GET-befriad från LOCAL_ONLY)     | `which cloudflared` PATH uppslag                                    |
 
-En ny läsrutt som sonderar värden följer samma mönster, eller klassificeras som LOCAL_ONLY direkt.
+En ny läsväg som sonderar värden följer samma mönster, eller klassificeras som LOCAL_ONLY direkt.
 
 ### Nivå 2 — ALWAYS_PROTECTED
 
@@ -129,21 +129,22 @@ Dessa vägar är destruktiva eller irreversibla. Att tillåta dem i en "no-passw
 | `/api/settings/export-json`               | Exporterar hela inställningsblobben (inkl. hemligheter) |
 | `/api/settings/import-json`               | Ersätter hela inställningsblobben                       |
 | `/api/providers/health-autopilot/actions` | Utför autopilotsaneringsåtgärder                        |
-| `/api/settings/obsidian`                  | Mints återanvändbara WebDAV creds för valvroten         |
+| `/api/settings/obsidian`                  | Mints återanvändbara WebDAV creds för valv rot          |
 | `/api/relay/tokens`                       | Mints, listar, redigerar och återkallar reläpolletter   |
+| `/api/cli/tokens`                         | Skapar, listar och återkallar CLI-åtkomsttokens         |
 | `/api/agent-skills/generate`              | Skriver och beskär färdighetsmappar på värden           |
 | `/api/skills/marketplace/install`         | Installerar en global färdighet för varje nyckel        |
 | `/api/skills/skillssh/install`            | Installerar en global färdighet för varje nyckel        |
 | `/api/cli-tools/apply`                    | Skriver om operatörens värd CLI config                  |
-| `/api/cli-tools/guide-settings`           | Skriver guidedrivna CLI -konfigurationsfiler            |
-| `/api/cli-tools/hermes-agent-settings`    | Skriver Hermes-agentkonfigurationen                     |
+| `/api/cli-tools/guide-settings`           | Skriver guidedrivna CLI-konfigurationsfiler             |
+| `/api/cli-tools/hermes-agent-settings`    | Skriver Hermes agentens konfiguration                   |
 | `/api/cli-tools/backups`                  | Återställer och tar bort CLI config säkerhetskopior     |
 | `/api/log-export`                         | Skickar samtalsloggar till en konfigurerad destination  |
 | `/api/restart`                            | Startar om serverprocessen                              |
 
 **Svar på överträdelse:** `401 Authentication required`
 
-`/api/settings/obsidian` täcker sitt `/webdav` underordnade: `POST` pekar WebDAV -filtjänsten — som betjänas av det anpassade nodlagret före Next.js, utanför denna pipeline — vid en anropsvald rot och ekar nyskrivna grundläggande referenser, `DELETE` roterar dem och föräldern `POST` lagrar Obsidian REST API token. GHSA-62vw maskerade bara `GET` -lösenordet avslöja; emissionen var fortfarande på fail-open-nivån (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` vägrar dessutom ett valv som är, sitter inuti eller innehåller datakatalogen.
+`/api/settings/obsidian` täcker sitt `/webdav` underordnade: `POST` pekar WebDAV-filtjänsten — som betjänas av det anpassade nodlagret före Next.js, utanför denna pipeline — vid en anropsvald rot och ekar nyskrivna grundläggande referenser, `DELETE` roterar dem och föräldern `POST` lagrar Obsidian REST API token. GHSA-62vw maskerade bara `GET`-lösenordet avslöja; emissionen var fortfarande på fail-open-nivån (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` vägrar dessutom ett valv som är, sitter inuti eller innehåller datakatalogen.
 
 #### Exporter och återställningar av autentiseringsuppgifter är endast för operatören
 
@@ -151,7 +152,17 @@ Nivån ovan avgör bara om _någon_ behörighet krävs. Rutterna som laddar ner 
 
 ### Nyinstallerad bootstrap är loopback-only — av riktig peer, inte `Host`
 
-Utan något konfigurerat hanteringslösenord (och inget `INITIAL_PASSWORD`), håller `isAuthRequired()` i `src/shared/utils/apiAuth.ts` den anonyma bootstrap öppen** endast för loopback-kamrater** . Loopback avgörs från de betrodda peer-signalerna, i ordning: den token-stämplade riktiga TCP -peeren (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, vad policyn ser), pipelinens eget `AUTHZ_HEADER_PEER_LOCALITY` utslag (vad rutthanterare ser, endast betrodd medan `OMNIROUTE_PEER_STAMP_TOKEN` är inställd), eller en riktig socket-peer för direktanropare. `Host` / `nextUrl.hostname` konsulteras aldrig, och det första lösenordsskrivningen (`POST /api/settings/require-login`) är under samma begränsning snarare än öppen för alla nätverkskollegor (GHSA-7pq4-8pvv-rx7r). `managementPolicy` avger sitt eget `peerContext` utslag uttryckligen, så ORIGINAL (pre-strip)-begärans rubriker avgör aldrig det.
+Utan något konfigurerat hanteringslösenord (och inget `INITIAL_PASSWORD`), håller `isAuthRequired()` i `src/shared/utils/apiAuth.ts` den anonyma bootstrap öppen** endast för loopback-kamrater** . Loopback avgörs från de betrodda peer-signalerna, i ordning: den token-stämplade riktiga TCP-peeren (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, vad policyn ser), pipelinens eget `AUTHZ_HEADER_PEER_LOCALITY` utslag (vad rutthanterare ser, endast betrodd medan `OMNIROUTE_PEER_STAMP_TOKEN` är inställd), eller en riktig socket-peer för direktanropare. `Host` / `nextUrl.hostname` konsulteras aldrig, och det första lösenordsskrivningen (`POST /api/settings/require-login`) är under samma begränsning snarare än öppen för alla nätverkskollegor (GHSA-7pq4-8pvv-rx7r). `managementPolicy` avger sitt eget `peerContext` utslag uttryckligen, så ORIGINAL (pre-strip)-begärans rubriker avgör aldrig det.
+
+### Förfrågningar som servern skickar till sig själv
+
+Ett anrop från servern till en av dess egna hanteringsvägar behöver det interna märket, som appen lägger till av sig själv. Utan märket räknar varje nivå utom klienten API samtalet som fjärr:
+
+- `scripts/dev/peer-stamp.mjs` känner igen anslutningarna som denna process öppnade och stämplar begäran med `OWN_PROCESS_HEADER`, skyddad av samma per-process-token som `PEER_IP_HEADER`. `peerContext.ts` svarar sedan "inte loopback, inte LAN".
+- Koden för appen som anropar en av sina egna hanteringsvägar lägger till `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), vilket är märket, och behåller den lokala domen. Lägg aldrig till den i en förfrågan vars adress en uppringare kan ange. API explorer lägger till det också: dess begäran går till denna server och bär adressen till den som ringer. Märket är för loopback och IP-adresserna för denna maskin: när `OMNIROUTE_BASE_URL` har ett värdnamn räknas samtalet som fjärranrop.
+- En klient API-rutt som kan starta en lokal process läser `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Samma ingångspunkt tar bort rubrikerna som bara authz-pipelinen skriver, och svarar 400 på en sökväg med ett `.` eller `..` segment, bokstavligt eller procentkodat. Omskrivningarna i `next.config.mjs` för `/anthropic`, `/openai`, `/metrics`, `/debug` och `/.env` använder en fast destination.
 
 ### Nivå 3 — MANAGEMENT (standard)
 
@@ -208,12 +219,13 @@ utgången databas inte omärkligt nedgraderas till "neka".
 
 ## Filer
 
-| Fil                                          | Syfte                                |
-| -------------------------------------------- | ------------------------------------ |
-| `src/server/authz/routeGuard.ts`             | Konstanter och hjälpfunktioner       |
-| `src/server/authz/policies/management.ts`    | Utvärderingslogik                    |
-| `tests/unit/authz/routeGuard.test.ts`        | Enhetstester för nivåhjälpfunktioner |
-| `tests/unit/authz/management-policy.test.ts` | Enhetstester för evaluate()          |
+| Fil                                          | Ändamål                         |
+| -------------------------------------------- | ------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstanter och hjälpfunktioner  |
+| `src/server/authz/policies/management.ts`    | Utvärderingslogik               |
+| `scripts/dev/peer-stamp.mjs`                 | Pålitliga stämplar vid ingången |
+| `tests/unit/authz/routeGuard.test.ts`        | Enhetstester för nivåhjälpare   |
+| `tests/unit/authz/management-policy.test.ts` | Enhetstest för evaluate()       |
 
 ## Dokumentera säkerhetsnivåer i OpenAPI
 

@@ -26,21 +26,18 @@ Monitoring     ← EDOZIGHARỊRỊ (Group B, plan 16)
 
 ---
 
-## Ngalaba Costs (ọhụrụ, ọkwa 1)
+## Ngalaba ọnụ ahịa (ọhụrụ, ọkwa 1)
 
-Mmalite ụzọ: `/dashboard/costs/`
+Nkọwa ụzọ: `/dashboard/costs/`
 
-| Ihe         | URL                                  | Nkọwa                                               |
-| ----------- | ------------------------------------ | --------------------------------------------------- |
-| Nchịkọta    | `/dashboard/costs`                   | Dashboard ọnụahịa achịkọtara (ewepụrụ na Analytics) |
-| Ọnụahịa     | `/dashboard/costs/pricing`           | Tebụl ọnụahịa maka model ọ bụla                     |
-| Mmefu Ego   | `/dashboard/costs/budget`            | Oke mmefu ego + ọkwa ịdọ aka ná ntị                 |
-| Nkekọ Quota | `/dashboard/costs/quota-share`       | Otu ọdọ mmiri Quota Share + ojiji                   |
-| Nhazi Plan  | `/dashboard/costs/quota-share/plans` | Mgbanwe plan maka provider ọ bụla                   |
+| Ihe           | URL                            | Nkọwa                                                |
+| ------------- | ------------------------------ | ---------------------------------------------------- |
+| Nchịkọta      | `/dashboard/costs`             | dashboard ọnụ ahịa achịkọtara (esi na nyocha bufere) |
+| Ịnye ọnụ ahịa | `/dashboard/costs/pricing`     | Tebụlụ ọnụahịa kwa-ụdị                               |
+| mmefu ego     | `/dashboard/costs/budget`      | Ngosi mmefu mmefu + ọkwa                             |
+| Ịkekọrịta oke | `/dashboard/costs/quota-share` | Kpota Share ọdọ mmiri, oke atụmatụ na ojiji          |
 
-**Ihe kpatara ya**: Ọnụahịa, Mmefu Ego, na Nkekọ Quota dịbu n'okpuru
-`Monitoring > Costs Parameters`. Ịkwaga ha na ngalaba ọkwa elu nke ha
-na-eme ka a chọta ha ngwa ngwa n'agaghị ebu ụzọ gafee ngwa nlekọta sistemụ.
+**Ihe kpatara ya** : Ọnụ ahịa, mmefu ego na oke oke bụbu n'okpuru `Monitoring > Costs Parameters`. Ịbuga ha na ngalaba dị elu raara onwe ya nye na-eme ka a chọpụta ha na-enweghị ịgagharị site na ngwá ọrụ nlele.
 
 ---
 

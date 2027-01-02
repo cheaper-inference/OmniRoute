@@ -405,17 +405,19 @@ Ntughari ndị a na-ahụkarị:
 
 ---
 
-## Sava MCP
+## MCP
 
-`open-sse/mcp-server/` na-emejuputa sava **Model Context Protocol**:
+`open-sse/mcp-server/` na-eme ihe** Protocol Context Model** ihe nkesa:
 
-- **Ngwa ọrụ 110** (njikwa ndị na-enye ọrụ, ngwakọta, ebe nchekwa, cache, mkpakọ, proxy, nkà, ime ka ọ dị ka egwuregwu, plugins, Notion, Obsidian, corpus mpaghara)
-- **Ụzọ mbufe 3**: stdio, SSE, Streamable HTTP
-- **Scopes 33** maka ikike nwere njikwa zuru ezu
+- **Ngwa** (njikwa ndị na-eweta, combos, ebe nchekwa, cache, mkpakọ, proxy, nkà, gamification, plugins, Notion, Obsidian, corpus mpaghara)
+- **3 njem** : stdio, SSE, Streamable HTTP
+- **Oke** maka ezi-grained ikike
 
-### Ndebanye Aha Ngwa Ọrụ
+[MCP-SERVER.md](MCP-SERVER.md) nwere ọnụ ọgụgụ ngwá ọrụ dị ugbu a.
 
-A na-edebanye ngwa ọrụ dị ka faịlụ kwụụrụ onwe ha n'ime `open-sse/mcp-server/tools/`, nke ọ bụla na-ebupụ aha, schema, handler, na scope:
+### Ndebanye aha akụrụngwa
+
+A na-edebanye aha ngwaọrụ dị ka faịlụ kwụ ọtọ na `open-sse/mcp-server/tools/`, nke ọ bụla na-ebupụ aha, schema, njikwa, na scope:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Ụzọ Mbufe
+### Ụgbọ njem
 
 ```ts
-// stdio (ojiji CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (nkwanye data dabere na HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP ọgbara ọhụrụ)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Inye Ikike
+### Ikike
 
-Oku ngwa ọrụ ọ bụla na-agafe nyocha scope (`open-sse/mcp-server/auth/`):
+Oku ngwaọrụ ọ bụla na-aga site na nlele nlele (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

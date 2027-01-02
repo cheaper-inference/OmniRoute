@@ -16,30 +16,20 @@ wachtwoord hoeft op te geven.
 
 ## Hoe het werkt
 
-1. `getMachineTokenSync()` leest de hardwarematige machine-ID via `node-machine-id`
-   (bij een fout wordt teruggevallen op een lege tekenreeks, waardoor CLI-authenticatie wordt uitgeschakeld).
-2. De functie berekent `HMAC-SHA256(machine_id, salt)` en retourneert de volledige
-   hexadecimale digest van 64 tekens — een deterministisch, niet-omkeerbaar token dat aan deze machine is gekoppeld.
-3. De CLI verzendt het token alleen als `x-omniroute-cli-token` wanneer de bepaalde
-   bestemming een expliciete loopback-URL is (`localhost`, `127.0.0.0/8` of
-   loopback-IPv6). Requests met het token gebruiken `redirect: error`, zodat een lokale
-   omleiding het niet naar een andere origin kan doorsturen. Externe contexten gebruiken in plaats daarvan
-   toegangstokens met een beperkt bereik. Als het token niet kan worden afgeleid, laat de CLI de header weg
-   en rapporteert `omniroute doctor` de fout, in plaats van een leeg token
-   als geldig te behandelen.
-4. De server (`src/server/authz/policies/management.ts`) berekent het
-   verwachte token opnieuw met dezelfde salt en vergelijkt dit via `timingSafeEqual` om
-   extractie via timingaanvallen te voorkomen.
+1. `getMachineTokenSync()` leest de hardwaremachine ID via `node-machine-id` (valt terug op een lege string bij een fout, waardoor CLI auth wordt uitgeschakeld).
+2. Het berekent `HMAC-SHA256(machine_id, salt)` en retourneert de volledige hexadecimale samenvatting van 64 tekens —, een deterministisch, niet-omkeerbaar token dat aan deze machine is gekoppeld.
+3. De CLI verzendt het token alleen als `x-omniroute-cli-token` naar de server van deze machine: een loopback URL (`localhost`, `127.0.0.0/8` of loopback IPv6) op een poort van die server. Dat zijn de poorten in `PORT` (20128 als deze niet is ingesteld), `DASHBOARD_PORT` en `API_PORT`, en degene die de draaiende server in `<DATA_DIR>/server/.ports/` heeft geschreven. Een ander programma kan op elke andere poort antwoorden, dus gebruik daar een API sleutel of een context. Een token dat u in `OMNIROUTE_CLI_TOKEN` instelt, gaat naar elke loopback URL. Verzoeken met het token gebruiken `redirect: error`, dus een lokale omleiding kan het niet doorsturen naar een andere oorsprong. Externe contexten gebruiken in plaats daarvan toegangstokens met bereik. Als afleiding niet beschikbaar is, laat de CLI de header weg en rapporteert `omniroute doctor` de fout in plaats van een leeg token als geldig te behandelen.
+4. De server (`src/server/authz/policies/management.ts`) herberekent het verwachte token met hetzelfde salt en vergelijkt het via `timingSafeEqual` om op timing gebaseerde extractie te voorkomen.
 
 ## Beveiligingseigenschappen
 
-| Eigenschap                                  | Details                                                                                                                                                                                                                                             |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Alleen loopback**                         | Wordt alleen geaccepteerd wanneer de door de server vertrouwde peer-localiteitsmarkering (afgeleid van het werkelijke TCP-peeradres) loopback aangeeft. De door de client beheerde `Host`-header wordt nooit vertrouwd om de localiteit te bepalen. |
-| **Vergelijking in constante tijd**          | `crypto.timingSafeEqual` voorkomt timingaanvallen.                                                                                                                                                                                                  |
-| **Niet-omkeerbaar**                         | De machine-ID kan niet uit de HMAC-uitvoer worden achterhaald.                                                                                                                                                                                      |
-| **Geen omzeiling van `always`-beveiliging** | `isAlwaysProtectedPath()` wordt vóór de controle van het CLI-token geëvalueerd. `/api/shutdown` en `/api/settings/database` vereisen altijd een JWT.                                                                                                |
-| **Niet-exporteerbaar**                      | Het token wordt nooit naar schijf geschreven of gelogd.                                                                                                                                                                                             |
+| Eigendom                           | Detail                                                                                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Alleen loopback**                | Alleen geaccepteerd als de vertrouwde peer-locality-stempel van de server (afgeleid van het echte TCP peeradres) loopback aangeeft. De clientgestuurde `Host` header wordt nooit vertrouwd voor de locatie. |
+| **Vergelijking in constante tijd** | `crypto.timingSafeEqual` voorkomt timingaanvallen.                                                                                                                                                          |
+| **Niet-omkeerbaar**                | HMAC uitvoer kan de machine-ID niet herstellen.                                                                                                                                                             |
+| **Op `always` -protected-routes**  | Geaccepteerd, net als bij de andere beheerroutes: het token wordt vóór `isAlwaysProtectedPath()` gecontroleerd, waardoor deze routes alleen vergrendeld blijven als inloggen is uitgeschakeld.              |
+| **Niet-exporteerbaar**             | Token wordt nooit naar schijf geschreven of geregistreerd.                                                                                                                                                  |
 
 ## Standaardsalt (willekeurig per installatie)
 
@@ -76,14 +66,16 @@ verouderde SHA-256-voorvoegsel van 32 tekens.
 
 ## Bestanden
 
-| Bestand                                   | Doel                                          |
-| ----------------------------------------- | --------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Tokenafleiding (`getMachineTokenSync`)        |
-| `bin/cli/utils/cliToken.mjs`              | CLI-tegenhanger van dezelfde afleiding        |
-| `<DATA_DIR>/cli-token-salt.json`          | Opgeslagen willekeurige salt per installatie  |
-| `src/server/authz/headers.ts`             | Constante `CLI_TOKEN_HEADER`                  |
-| `src/server/authz/policies/management.ts` | Verificatie aan serverzijde                   |
-| `src/server/authz/routeGuard.ts`          | Controle van loopback-host (`isLoopbackHost`) |
+| Bestand                                   | Doel                                        |
+| ----------------------------------------- | ------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Tokenafleiding (`getMachineTokenSync`)      |
+| `bin/cli/utils/cliToken.mjs`              | CLI-zijspiegel van dezelfde afleiding       |
+| `<DATA_DIR>/cli-token-salt.json`          | Aanhoudend willekeurig zout per installatie |
+| `<DATA_DIR>/server/.ports/`               | Pid en poorten van de actieve servers       |
+| `src/lib/runtime/serverPortsFile.ts`      | Schrijft de bestanden in `server/.ports/`   |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` constante                |
+| `src/server/authz/policies/management.ts` | Verificatie aan de serverzijde              |
+| `src/server/authz/routeGuard.ts`          | Loopback-hostcontrole (`isLoopbackHost`)    |
 
 ## Zie ook
 

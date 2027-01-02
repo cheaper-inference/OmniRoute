@@ -47,7 +47,7 @@ OmniRoute የSQLite ነጂውን ሲጀምር ባለ 5-ደረጃ ተተኪ ሰ�
 
 የማይዛመድ ማጂክ → ፋይሉ ችላ ይባላል፣ ተተኪውም ወደሚቀጥለው ደረጃ ይቀጥላል።
 
-## ንቁውን ነጂ መፈተሽ
+## ንቁውን አሽከርካሪ በመፈተሽ ላይ
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -104,15 +104,11 @@ omniroute config db-info  # (የCLI ትዕዛዙ ካለ)
 - `scripts/postinstall.mjs` — ከnpm ጭነት በኋላ የሚሠራ መንጠቆ (ስህተት ቢኖር አያስቆምም ቅድመ-ማሞቂያ)
 - `src/lib/db/core.ts` — የ`ensureDbInitialized()` / `getDriverInfo()` ወደ ውጭ ማቅረቦች
 
-## ነጠላ-ጸሐፊ ቶፖሎጂ (HA አይደገፍም)
+## ነጠላ-ጸሐፊ ቶፖሎጂ (HA የማይደገፍ)
 
-ከላይ ያለው የነጂ ተተኪ ሰንሰለት አሁንም በ**አንድ ሂደት** ውስጥ ይሠራል። ነባሪው
-የSQLite OmniRoute **ነጠላ ጸሐፊ** ነው፦
+ከላይ ያለው የአሽከርካሪ ውድቀት ሰንሰለት አሁንም ወደ ውስጥ ይገባል።** አንድ ሂደት** . ነባሪው SQLite OmniRoute ሀ ነው።** ነጠላ ጸሐፊ** :
 
-- ሁለት የOmniRoute ቅጂዎችን ከአንድ `storage.sqlite` ፋይል ጋር አያያይዙ።
-- የኮንቴይነር ዳግም መጀመር፣ Recreate ማሰማራት፣ OOM kill ወይም HEALTHCHECK ዳግም መጀመር
-  በሂደት ላይ ያለን እያንዳንዱን የSSE ክፍለ-ጊዜ ያቋርጣል። በመደበኛው መንገድ ላይ የክፍለ-ጊዜ ማሟጠጥ የለም።
-- የዘገየ `/healthz`ን እንደ ሞተ የሚቆጥር የአስተባባሪ ሕያውነት ፍተሻ ብቸኛውን
-  ቅጂ ያቋርጣል። TCP ሕያውነት + HTTP `/healthz` ዝግጁነትን ይምረጡ።
-  [Docker መመሪያ — ተገኝነት](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  እና [የKubernetes መርማሪ ምክሮች](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)ን ይመልከቱ።
+- ሁለት OmniRoute ቅጂዎችን ወደ ተመሳሳይ `storage.sqlite` ፋይል አያያይዙ።
+- በአዲስ ጭነት ላይ እና ከተሻሻለ በኋላ, የውሂብ ጎታውን የሚከፍተው የመጀመሪያው ሂደት ይፈጥራል ወይም ይሰደዳል. ይህ በእንዲህ እንዳለ የሚከፍተው ሌላ OmniRoute ሂደት በተመሳሳይ ማሽን ላይ ለምሳሌ አንድ አርታኢ `omniroute --mcp` እየጠበቀ መሆኑን ይመዝግቡ እና የመጀመሪያው ሲያልቅ ይቀጥላል። የመጀመሪያው ሂደት ከሞተ, ቀጣዩ በአንድ ጊዜ ይወስዳል. ህያው ከሆነ ግን በ10 ደቂቃ ውስጥ ካላለቀ፣ የጥበቃ ሂደቱ በስህተት ይቆማል። ጥበቃው ከመረጃ ቋቱ ቀጥሎ ያለውን ባዶ ፋይል ይጠቀማል `storage.sqlite.migration-lock`. ያንን ፋይል በቦታው ይተውት።
+- ኮንቴይነር እንደገና መጀመር፣ እንደገና ፍጠር ማሰማራት፣ OOM kill ወይም HEALTHCHECK ዳግም ማስጀመር እያንዳንዱ የበረራ ውስጥ SSE ክፍለ ጊዜ ይወድቃል። በክምችት መንገድ ላይ ምንም የክፍለ-ጊዜ ፍሳሽ የለም.
+- ዘገምተኛ `/healthz` እንደሞተ የሚቆጥር የኦርኬስትራ ህይወት ብቸኛውን ቅጂ ይገድላል። TCP ሕያውነት + HTTP `/healthz` ዝግጁነት ይምረጡ። [Docker መመሪያ — መገኘት](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) እና [የኩበርኔትስ የምርመራ ምክሮችን](./MONITORING_GUIDE.md#kubernetes-probe-recommendations) ይመልከቱ።

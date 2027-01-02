@@ -25,16 +25,16 @@
 
 ---
 
-## 1. Налаштування VM
+## 1. Налаштуйте VM
 
-### 1.1 Створіть інстанс
+### 1.1 Створіть екземпляр
 
-У вибраного вами VPS-провайдера:
+У бажаного постачальника VPS :
 
 - Виберіть Ubuntu 24.04 LTS
-- Виберіть мінімальний тарифний план (1 vCPU / 1 GB RAM)
-- Установіть надійний пароль root або налаштуйте SSH-ключ
-- Запишіть **публічну IP-адресу** (наприклад, `203.0.113.10`)
+- Виберіть мінімальний план (1 vCPU / 1 GB RAM)
+- Встановіть надійний пароль root або налаштуйте ключ SSH
+- Зверніть увагу на** публічний IP** (наприклад, `203.0.113.10`)
 
 ### 1.2 Підключіться через SSH
 
@@ -42,19 +42,19 @@
 ssh root@203.0.113.10
 ```
 
-### 1.3 Оновіть систему
+### 1.3 Оновлення системи
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Установіть Docker
+### 1.4 Встановіть Docker
 
 ```bash
-# Установлення залежностей
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Додавання офіційного репозиторію Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Установіть nginx
+### 1.5 Встановіть nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Налаштуйте брандмауер (UFW)
+### 1.6 Налаштувати брандмауер (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (перенаправлення)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Порада**: Для максимальної безпеки обмежте доступ до портів 80 і 443 лише IP-адресами Cloudflare. Див. розділ [Розширена безпека](#advanced-security).
+> **Підказка** : Для максимальної безпеки обмежте порти 80 і 443 лише Cloudflare IPs. Розділ [Advanced Security](#6-advanced-security) налаштовує адреси довірених проксі-серверів у nginx, але не обмежує доступ до цих портів. Застосуйте це обмеження брандмауера окремо.
 
 ---
 

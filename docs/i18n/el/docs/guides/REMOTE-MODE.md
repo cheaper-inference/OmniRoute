@@ -4,19 +4,17 @@
 
 ---
 
-Εκτελέστε το CLI `omniroute` στον φορητό υπολογιστή σας, ενώ το ίδιο το OmniRoute εκτελείται κάπου αλλού
-(σε ένα VPS, έναν οικιακό διακομιστή ή άλλο μηχάνημα στο Tailnet σας). Συνδέεστε μία φορά με
-`omniroute connect` και, από εκεί και πέρα, **κάθε** εντολή CLI στοχεύει εκείνον τον απομακρυσμένο
-διακομιστή — ίδιες εντολές, ίδια έξοδος, απλώς εκτελούνται στον απομακρυσμένο διακομιστή.
+Εκτελέστε το `omniroute` CLI στον φορητό υπολογιστή σας ενώ το ίδιο OmniRoute εκτελείται κάπου αλλού (ένα VPS, έναν οικιακό διακομιστή, ένα άλλο μηχάνημα στο Tailnet σας). Συνδεθείτε μία φορά με `omniroute connect` και από τότε οι εντολές CLI στοχεύουν σε αυτόν τον απομακρυσμένο διακομιστή — ίδιες εντολές, ίδια έξοδο, που μόλις εκτελούνται έναντι του τηλεχειριστηρίου. Μερικοί μπορούν να ενεργήσουν μόνο στο μηχάνημα στο οποίο λειτουργούν: δείτε [Εντολές που παραμένουν στο μηχάνημά σας](#commands-that-stay-on-your-machine).
 
-Δεν υπάρχει δεύτερο εργαλείο προς εγκατάσταση: η απομακρυσμένη λειτουργία χρησιμοποιεί το κανονικό CLI `omniroute`
-μαζί με **διακριτικά πρόσβασης** περιορισμένου εύρους.
+Δεν υπάρχει δεύτερο εργαλείο για εγκατάσταση: η απομακρυσμένη λειτουργία είναι η κανονική `omniroute` CLI plus scoped** διακριτικά πρόσβασης** .
 
 ```bash
-npm install -g omniroute                 # το κανονικό CLI
-omniroute connect 192.168.0.15           # σύνδεση (κωδικός πρόσβασης → διακριτικό περιορισμένου εύρους)
-omniroute models list                    # ← τώρα παραθέτει τα μοντέλα του ΑΠΟΜΑΚΡΥΣΜΕΝΟΥ διακομιστή
-omniroute configure codex                # ← γράφει ένα τοπικό προφίλ Codex από τον απομακρυσμένο κατάλογο
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 
 ---
 
-## Εύρη
+## Πεδίο εφαρμογής
 
 Τρία επίπεδα, ιεραρχικά (`admin ⊃ write ⊃ read`):
 
-| Εύρος   | Επιτρεπόμενες ενέργειες                                                                  |
-| ------- | ---------------------------------------------------------------------------------------- |
-| `read`  | παράθεση/επιθεώρηση — `models list`, `providers status`, `logs`, `usage`, `cost`         |
-| `write` | read **+** ρύθμιση/εφαρμογή — `setup-codex`, `keys add`, `config set`, συνδυασμοί        |
-| `admin` | write **+** διαχείριση — CRUD για `tokens`, προσθήκη παρόχων, υπηρεσίες, πολιτική, oauth |
+| Εκταση  | Μπορεί να κάνει                                                                      |
+| ------- | ------------------------------------------------------------------------------------ |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`            |
+| `write` | ανάγνωση**+** configure/apply — `setup-codex`, `config set`, combos                  |
+| `admin` | γράφω**+** διαχείριση — `tokens` CRUD, προσθήκη παρόχων, υπηρεσιών, πολιτικής, oauth |
 
-Ο διακομιστής συμπεραίνει το απαιτούμενο εύρος για κάθε διαδρομή από τη μέθοδο HTTP
-(`GET`→read, μεταβολές→write), μαζί με μια λίστα επιτρεπόμενων ενεργειών admin για ευαίσθητες επιφάνειες
-(μεταβολές στα `/api/cli/tokens`, `/api/providers`, `/api/oauth`, `/api/services`, …).
-Ένα διακριτικό με ανεπαρκές εύρος λαμβάνει `403` με σαφές μήνυμα.
+Ο διακομιστής συμπεραίνει το εύρος που απαιτεί κάθε διαδρομή από τη μέθοδο HTTP (`GET` → ανάγνωση, μεταλλάξεις → εγγραφή) συν μια λίστα επιτρεπόμενων διαχειριστών για ευαίσθητες επιφάνειες ( μεταλλάξεις `/api/cli/tokens`, `/api/providers` και `/api/provider-nodes`, `/api/oauth`, `/api/services`, …). Δείτε [τον έλεγχο ταυτότητας διαχείρισης](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Ένα διακριτικό με ανεπαρκές εύρος λαμβάνει `403` με ένα σαφές μήνυμα.
 
-> Οι διαδρομές που εκκινούν διεργασίες (`/api/services/*`, `/api/mcp/*`, …) παραμένουν
-> προσβάσιμες **μόνο μέσω loopback** — ένα απομακρυσμένο διακριτικό δεν μπορεί ποτέ να αποκτήσει πρόσβαση σε αυτές, ανεξάρτητα από το εύρος του.
+> Οι διαδρομές που δημιουργούν διαδικασίες (`/api/services/*`, `/api/mcp/*`,…) παραμένουν** loopback μόνο** — ένα απομακρυσμένο διακριτικό δεν μπορεί ποτέ να τους φτάσει, ανεξάρτητα από το εύρος.
+
+---
+
+## Εντολές που παραμένουν στο μηχάνημά σας
+
+Αυτές οι εντολές λειτουργούν στη βάση δεδομένων, τα αρχεία ή τις διεργασίες του μηχανήματος στο οποίο εκτελούνται:
+
+| Εντολή                                                                                                                                                             | Για τον απομακρυσμένο διακομιστή, χρησιμοποιήστε                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` το φτάνει για έναν συμβατό κόμβο) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                       |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                          |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                         |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                              |
+| `status`                                                                                                                                                           | `health`                                                                 |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | την ίδια εντολή, σε αυτό το μηχάνημα                                     |
+
+Όταν ονομάζετε έναν απομακρυσμένο διακομιστή με `--context` ή `--base-url`, σταματάει, δεν αλλάζει τίποτα και εκτυπώνει την εντολή για χρήση. Όταν προέρχεται μόνο από το ενεργό περιβάλλον ή από το περιβάλλον, `keys add`, `keys list`, `keys remove` και `providers rotate` σταματούν επίσης. οι άλλοι ενεργούν στο μηχάνημά σας και το λένε.
+
+Οι εντολές `keys add`, `keys list`, `keys remove`, `providers rotate` και `combo` στρέφονται στη βάση δεδομένων του υπολογιστή σας μόνο όταν ο στόχος είναι ο διακομιστής του υπολογιστή σας και αυτός ο διακομιστής είναι απενεργοποιημένος. Οι τρεις εντολές `keys` το κάνουν επίσης όταν ο διακομιστής δεν έχει τη διαδρομή που χρειάζεται. Ο διακομιστής του υπολογιστή σας σημαίνει μια διεύθυνση επαναφοράς στο `PORT` (προεπιλογή `20128`), `DASHBOARD_PORT` ή `API_PORT`. Οποιαδήποτε άλλη θύρα loopback μπορεί να είναι μια σήραγγα σε έναν απομακρυσμένο διακομιστή, επομένως μετράει ως μία. Ένα τούνελ σε μία από τις θύρες του μηχανήματος σας δεν μπορεί να διαχωριστεί: κλείστε το πριν εκτελέσετε αυτές τις εντολές.
+
+Εάν αλλάξετε `PORT` μετά την αποθήκευση ενός περιβάλλοντος, το περιβάλλον `default` διατηρεί την παλιά θύρα και υπολογίζεται επίσης ως απομακρυσμένος διακομιστής. Αποθηκεύστε ένα περιβάλλον με τη νέα θύρα και μεταβείτε σε αυτήν:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -218,7 +239,7 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 
 Αλλάξτε `1455` με `56121`/`56122` όταν συνδέετε xAI ή Grok CLI και `20128` για την πραγματική θύρα του ταμπλό σας. Διατηρήστε τη σήραγγα ανοιχτή μέχρι να εμφανιστεί η σύνδεση ως ενεργή.
 
-> **Δεν υπάρχει πρόσβαση SSH ;** Codex και Grok CLI δέχονται επίσης ένα επικολλημένο διακριτικό — the** Επικόλληση κλειδιού API** /** Εισαγωγή auth.json** καρτέλα στο παράθυρο διαλόγου σύνδεσης. Αυτή η διαδρομή δεν έχει επιστροφή κλήσης βρόχου, επομένως λειτουργεί από οποιαδήποτε προέλευση. Codex δέχεται επιπλέον ένα διακριτικό γυμνής πρόσβασης ή ένα blob συνεδρίας `~/.codex/auth.json`. Ένα αδιαφανές διακριτικό προσωπικής πρόσβασης Codex (`at-...`) μπαίνει στο** Διακριτικό πρόσβασης** αυτί. Ο λογαριασμός ελέγχεται πριν αποθηκευτεί το διακριτικό. Το διακριτικό έχει πεπερασμένη διάρκεια ζωής και θα πρέπει να εναλλάσσεται, ακόμη και όταν ο εκδότης δεν προσφέρει καμία λήξη. Η διαγραφή της τοπικής σύνδεσης δεν ανακαλεί το διακριτικό ανάντη. Ανάκληση στο https://chatgpt.com/admin/access-tokens. Πρόκειται για συμβατότητα με ένα επίσημο διαπιστευτήριο για μια αξιόπιστη ιδιωτική ανάπτυξη και όχι με έγκριση. Η αποκλειστική σελίδα διακριτικού πρόσβασης περιγράφει επί του παρόντος τους χώρους εργασίας Business και Enterprise. Τα γενικά έγγραφα ελέγχου ταυτότητας Codex εξακολουθούν να περιγράφουν το Enterprise.
+> **Δεν υπάρχει πρόσβαση SSH ;** Codex και Grok CLI δέχονται επίσης ένα επικολλημένο διακριτικό — the** Επικόλληση κλειδιού API** /** Εισαγωγή auth.json** καρτέλα στο παράθυρο διαλόγου σύνδεσης. Αυτή η διαδρομή δεν έχει επανάκληση βρόχου, επομένως λειτουργεί από οποιαδήποτε προέλευση. Codex δέχεται επιπλέον ένα διακριτικό γυμνής πρόσβασης ή ένα blob συνεδρίας `~/.codex/auth.json`. Ένα αδιαφανές διακριτικό προσωπικής πρόσβασης Codex (`at-...`) μπαίνει στο** Διακριτικό πρόσβασης** αυτί. Ο λογαριασμός ελέγχεται πριν αποθηκευτεί το διακριτικό. Το διακριτικό έχει πεπερασμένη διάρκεια ζωής και θα πρέπει να εναλλάσσεται, ακόμη και όταν ο εκδότης δεν προσφέρει καμία λήξη. Η διαγραφή της τοπικής σύνδεσης δεν ανακαλεί το διακριτικό ανάντη. Ανακαλέστε το στο <https://chatgpt.com/admin/access-tokens>. Αυτή είναι συμβατότητα με ένα επίσημο διαπιστευτήριο για μια αξιόπιστη ιδιωτική ανάπτυξη, όχι μια έγκριση. Η αποκλειστική σελίδα διακριτικού πρόσβασης περιγράφει επί του παρόντος τους χώρους εργασίας Business και Enterprise. Τα γενικά έγγραφα ελέγχου ταυτότητας Codex εξακολουθούν να περιγράφουν το Enterprise.
 
 ---
 
@@ -238,9 +259,9 @@ omniroute tokens scopes               # εξήγηση των τριών scopes
 
 ---
 
-## Ρύθμιση CLI προγραμματισμού από τον απομακρυσμένο κατάλογο
+## Ρύθμιση παραμέτρων κωδικοποίησης CLI από τον απομακρυσμένο κατάλογο
 
-Το `omniroute configure` διαβάζει τον ζωντανό κατάλογο μοντέλων του **ενεργού server** και γράφει μια ρύθμιση στον **δικό σας** υπολογιστή.
+`omniroute configure` διαβάζει το** ενεργού διακομιστή** ζωντανός κατάλογος μοντέλων και γράφει μια ρύθμιση παραμέτρων** σας** μηχανή.
 
 ```bash
 omniroute configure codex
@@ -250,124 +271,131 @@ omniroute configure codex
 #   ✔ Wrote ~/.codex/glm52.config.toml
 #   Use it:  codex --profile glm52
 
-# μη διαδραστικά
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# κράτα ένα συχνά χρησιμοποιούμενο μοντέλο στην κορυφή του διαδραστικού επιλογέα
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Ο επιλογέας κρατά μόνο αναγνωριστικά μοντέλων (ποτέ URLs ή διαπιστευτήρια) στο τοπικό αρχείο `model-preferences.json`, με εύρος ανά context και στόχο CLI. Τα αγαπημένα εμφανίζονται πριν από τις πρόσφατες επιλογές· χρησιμοποιήστε το `--unfavorite` για να αφαιρέσετε ένα επιλεγμένο μοντέλο από τη λίστα του συγκεκριμένου context/στόχου.
+Ο επιλογέας διατηρεί μόνο το μοντέλο IDs (ποτέ URLs ή διαπιστευτήρια) στο τοπικό αρχείο `model-preferences.json`, με βάση το πλαίσιο και τον στόχο CLI. Τα αγαπημένα εμφανίζονται πριν από τις πρόσφατες επιλογές. χρησιμοποιήστε `--unfavorite` για να αφαιρέσετε ένα επιλεγμένο μοντέλο από αυτήν τη λίστα context/target.
 
-Το γραμμένο προφίλ αναφέρεται στο κλειδί inference μέσω μεταβλητής περιβάλλοντος (`OMNIROUTE_API_KEY`), επομένως το μυστικό δεν γράφεται ποτέ στον δίσκο. Για την εφάπαξ βασική ρύθμιση του Codex (το μπλοκ `[model_providers.omniroute]`), δείτε το [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Το γραπτό προφίλ αναφέρεται στο κλειδί συμπερασμάτων από env var (`OMNIROUTE_API_KEY`) — το μυστικό δεν γράφεται ποτέ στο δίσκο. Για τη ρύθμιση μιας βάσης Codex (το μπλοκ `[model_providers.omniroute]` ), δείτε [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Εκκίνηση CLI έναντι του απομακρυσμένου (χωρίς εγγραφή ρύθμισης)
+### Εκκίνηση ενός CLI έναντι του τηλεχειριστηρίου (δεν έχουν γραφτεί ρυθμίσεις παραμέτρων)
 
-Το `omniroute run <target>` σέβεται επίσης το ενεργό context: η απομακρυσμένη βασική διεύθυνση URL και το διαπιστευτήριο του context εισάγονται μόνο στη διεργασία που εκκινείται.
+`omniroute run <target>` τιμά επίσης το ενεργό περιβάλλον: η απομακρυσμένη βάση URL και το διαπιστευτήριο περιβάλλοντος εισάγονται μόνο στη διαδικασία αναπαραγωγής.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → απομακρυσμένο
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Προεπισκόπηση του ακριβούς τι θα εκκινηθεί (μόνο ΟΝΟΜΑΤΑ μεταβλητών env, ποτέ τιμές):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Στόχοι: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (μία πηγή: `bin/cli/cli-manifest.mjs`). Τα Qwen και Gemini εκτελούνται με προσωρινό, απομονωμένο home που αφαιρείται κατά την έξοδο, ώστε η εκκίνηση να μην αγγίζει — ούτε να διαρρέει μέσα σε — την προσωπική σας ρύθμιση των εργαλείων.
+Στόχοι: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ενιαία πηγή: `bin/cli/cli-manifest.mjs`). Qwen και Gemini εκτελούνται με ένα προσωρινό απομονωμένο σπίτι που αφαιρείται κατά την έξοδο, έτσι ώστε η εκκίνηση να μην αγγίζει ποτέ — ή να διαρρέει στη διαμόρφωση του προσωπικού σας εργαλείου —.
 
 ### Εντολές ρύθμισης ανά CLI
 
-Κάθε υποστηριζόμενο CLI έχει εντολή ρύθμισης με επίγνωση του remote (όλες σέβονται το ενεργό context, ή `--remote <url> --api-key <key>`):
+Κάθε υποστηριζόμενη CLI έχει μια εντολή ρύθμισης απομακρυσμένης γνώσης (όλα τιμούν το ενεργό περιβάλλον ή `--remote <url> --api-key <key>`). Ένα εργαλείο χρειάζεται ένα κλειδί API, επειδή ένα διακριτικό πρόσβασης δεν είναι για μοντέλα. Οι εντολές που αποθηκεύουν ένα κλειδί στις ρυθμίσεις του εργαλείου παίρνουν την πρώτη από αυτές που υπάρχει: `--api-key`, το κλειδί API που είναι αποθηκευμένο στο πλαίσιο, `OMNIROUTE_API_KEY`.
 
-| CLI         | Εντολή                     | Τι γράφει                                                                                                                                                                                         |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | προφίλ `~/.codex/<name>.config.toml` (ανά μοντέλο)                                                                                                                                                |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ανά μοντέλο)                                                                                                                                           |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ο πάροχος `omniroute` συμβατός με openai, με κάθε μοντέλο του καταλόγου (εκτελέστε `opencode -m omniroute/<model>`)                                          |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (λειτουργία CLI) + εκτυπώνει τις ρυθμίσεις της επέκτασης VS Code για επικόλληση (OpenAI-compatible, Base URL **χωρίς** `/v1`)                          |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + ρυθμίσεις VS Code `kilocode.*` — OpenAI-compatible, Base URL **με** `/v1`                                                                                 |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **με** `/v1`, κλειδί μέσω `${{ secrets.OMNIROUTE_API_KEY }}`                                             |
-| Cursor      | `omniroute setup-cursor`   | εκτυπώνει τα βήματα μέσα στην εφαρμογή (Settings → Models → Override OpenAI Base URL **με** `/v1` + κλειδί + μοντέλο). Η ρύθμιση του Cursor είναι αδιαφανής SQLite — μόνο για το πάνελ συνομιλίας |
-| Roo Code    | `omniroute setup-roo`      | γράφει ένα JSON εισαγωγής Roo (`~/.omniroute/roo-settings.json`) + ορίζει το `roo-cline.autoImportSettingsPath` + εκτυπώνει τα βήματα του UI (OpenAI-compatible, Base URL **με** `/v1`)           |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — πάροχος `openai-compat`, `base_url` **με** `/v1`, κλειδί μέσω `$OMNIROUTE_API_KEY`                                                                                 |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **με** `/v1`, το κλειδί το διαβάζει το Zed από το `$OMNIROUTE_API_KEY` (ποτέ δεν γράφεται)               |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **χωρίς** `/v1` + `GOOSE_MODEL`) + συνταγή env                                                                             |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **χωρίς** `/v1` + `model: openai/<id>`) + συνταγή env (`aider --message --yes`)                                                                            |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` καταχώριση V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` στο `~/.qwen/.env`                                                                                            |
+| CLI            | Εντολή                     | Τι γράφει                                                                                                                                                                                        |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex          | `omniroute setup-codex`    | Προφίλ `~/.codex/<name>.config.toml` (ανά μοντέλο)                                                                                                                                               |
+| Claude Code    | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ανά μοντέλο)                                                                                                                                          |
+| OpenCode       | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ο συμβατός πάροχος `omniroute` openai με κάθε μοντέλο καταλόγου (εκτελέστε `opencode -m omniroute/<model>`)                                                 |
+| Cline          | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (λειτουργία CLI ) + εκτυπώνει τις ρυθμίσεις επέκτασης κώδικα VS για επικόλληση (συμβατό με OpenAI, Base URL** χωρίς** `/v1`)                          |
+| Κωδικός κιλό   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Κωδικός `kilocode.*` ρυθμίσεις — συμβατό με OpenAI, Base URL** με** `/v1`                                                                             |
+| Συνεχίζω       | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** με** `/v1`, κλειδί μέσω `${{ secrets.OMNIROUTE_API_KEY }}`                                            |
+| Cursor         | `omniroute setup-cursor`   | εκτυπώνει τα βήματα εντός της εφαρμογής (Ρυθμίσεις → Μοντέλα → Παράκαμψη OpenAI Βάσης URL** με** `/v1` + κλειδί + μοντέλο). Η διαμόρφωση Cursor είναι μόνο αδιαφανής πίνακας συνομιλίας SQLite — |
+| Roo Code       | `omniroute setup-roo`      | γράφει ένα Roo import JSON (`~/.omniroute/roo-settings.json`) + ορίζει `roo-cline.autoImportSettingsPath` + εκτυπώνει βήματα UI (συμβατό με OpenAI, Base URL** με** `/v1`)                       |
+| Crush          | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` πάροχος, `base_url`** με** `/v1`, κλειδί μέσω `$OMNIROUTE_API_KEY`                                                                                |
+| Zed            | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** με** `/v1`, κλειδί που διαβάζεται από Zed από `$OMNIROUTE_API_KEY` (δεν γράφεται ποτέ)                |
+| Χήνα           | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** χωρίς** `/v1` + `GOOSE_MODEL`) + env συνταγή                                                                            |
+| Βοηθός τεχνίτη | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** χωρίς** `/v1` + `model: openai/<id>`) + env συνταγή (`aider --message --yes`)                                                                           |
+| Κωδικός Qwen   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` καταχώρηση + `OMNIROUTE_API_KEY` σε `~/.qwen/.env`                                                                                            |
 
 ```bash
-# OpenCode (πάροχος συμβατός με openai, όλα τα μοντέλα του καταλόγου, απομακρυσμένο VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # κράτα μόνο τα αντίστοιχα μοντέλα
-opencode -m omniroute/glm/glm-5.2 "..."          # εξαγωγή του OMNIROUTE_API_KEY πρώτα
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> Το OpenCode διαθέτει επίσης πιο πλούσια ενσωμάτωση **plugin**: το `omniroute setup opencode`
-> (πλέον με υποστήριξη remote μέσω `--remote`) εγκαθιστά το `@omniroute/opencode-plugin`.
-> Το `setup-opencode` είναι η ελαφριά εναλλακτική συμβατή με openai. Το κλειδί API
-> αναφέρεται μέσω του `{env:OMNIROUTE_API_KEY}` — ποτέ δεν γράφεται στον δίσκο.
+> OpenCode έχει επίσης ένα πιο πλούσιο** πρόσθετο** ενσωμάτωση: `omniroute setup opencode` (τώρα remote-aware μέσω `--remote`) εγκαθιστά `@omniroute/opencode-plugin`. `setup-opencode` είναι η ελαφριά εναλλακτική λύση συμβατή με openai. Το κλειδί API αναφέρεται μέσω `{env:OMNIROUTE_API_KEY}` — που δεν εγγράφεται ποτέ στο δίσκο.
 >
-> Στο OpenCode v2, χρησιμοποιήστε αντί αυτού το `@omniroute/opencode-plugin-v2`: ίδιος
-> κατάλογος, διαφορετικό συμβόλαιο loader. Διαβάζει το κλειδί από το δικό του κατάστημα
-> διαπιστευτηρίων του OpenCode όταν η ενσωμάτωση είναι συνδεδεμένη, οπότε ένα απομακρυσμένο
-> gateway δεν χρειάζεται κλειδί καθόλου στο `opencode.json`.
+> Στο OpenCode v2, χρησιμοποιήστε αντ 'αυτού `@omniroute/opencode-plugin-v2` : ίδιος κατάλογος, διαφορετικό συμβόλαιο φορτωτή. Διαβάζει το κλειδί από το κατάστημα διαπιστευτηρίων της OpenCode όταν είναι συνδεδεμένη η ενοποίηση, επομένως μια απομακρυσμένη πύλη δεν χρειάζεται καθόλου κλειδί στο `opencode.json`.
 
 ---
 
-## Διαχείριση περιβαλλόντων (εναλλαγή μεταξύ διακομιστών)
+## Διαχείριση πλαισίων (εναλλαγή μεταξύ διακομιστών)
 
-Ένα **περιβάλλον** είναι ένας αποθηκευμένος διακομιστής (baseUrl + διαπιστευτήρια + πεδίο εφαρμογής). Η εντολή `omniroute connect` δημιουργεί ένα και το καθιστά ενεργό· από εκεί και πέρα, κάθε εντολή το στοχεύει. Διαχειριστείτε και εναλλάξτε μεταξύ τους με την εντολή `omniroute contexts`:
+ΕΝΑ** συμφραζόμενα** είναι ένας αποθηκευμένος διακομιστής ( εύρος διαπιστευτηρίων baseUrl + + ). `omniroute connect` δημιουργεί ένα και το κάνει ενεργό. από εκεί και πέρα οι εντολές το στοχεύουν. Διαχείριση και εναλλαγή μεταξύ τους με `omniroute contexts`:
 
 ```bash
-omniroute contexts list            # όλα τα περιβάλλοντα· το ενεργό επισημαίνεται με ●
-omniroute contexts current         # ο ενεργός διακομιστής, κατάσταση ελέγχου ταυτότητας, πεδίο εφαρμογής
+omniroute contexts list            # all contexts; the active one is marked ●
+omniroute contexts current         # the active server, auth status, scope
 ```
 
 ```text
   | Name    | Base URL                  | Auth  | Scope | Description
-● | vps     | http://100.67.86.91:20128 | token | admin | Απομακρυσμένο OmniRoute (…)
+● | vps     | http://100.67.86.91:20128 | token | admin | Remote OmniRoute (…)
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Εναλλαγή διακομιστών** — κάθε επόμενη εντολή ακολουθεί το ενεργό περιβάλλον:
+**Εναλλαγή διακομιστών** Οι εντολές — ακολουθούν το ενεργό περιβάλλον, εκτός από [αυτές που παραμένουν στον υπολογιστή σας](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → όλες οι εντολές τώρα στοχεύουν το απομακρυσμένο VPS
-omniroute tokens list              #   (εκτελείται έναντι του VPS)
+omniroute contexts use vps         # → commands now go to the remote VPS
+omniroute tokens list              #   (runs against the VPS)
 
-omniroute contexts use default     # → πίσω στον localhost
-omniroute tokens list              #   (εκτελείται έναντι του τοπικού διακομιστή)
+omniroute contexts use default     # → back to localhost
+omniroute tokens list              #   (runs against the local server)
 ```
 
-**Προσθήκη περιβάλλοντος χειροκίνητα** (αντί για `connect`), επιθεώρηση ή μετονομασία:
+**Επιλέξτε τον διακομιστή μιας εντολής** χωρίς εναλλαγή. `--context` ονομάζει έναν αποθηκευμένο διακομιστή, `--base-url` παίρνει οποιαδήποτε διεύθυνση και `--api-key` είναι το κλειδί για αποστολή. Λειτουργούν πριν και μετά την εντολή:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Η σειρά είναι: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, το ενεργό πλαίσιο. `launch`, `launch-codex`, `fcc-claude` και οι εντολές `setup-*` δεν διαβάζουν `OMNIROUTE_BASE_URL`. Σε μια εντολή που έχει και `--port`, `--base-url` και `--context` κερδίζουν.
+- Τα διαπιστευτήρια ενός περιβάλλοντος πηγαίνουν μόνο στον διακομιστή αυτού του περιβάλλοντος.
+- Μια κενή τιμή και ένα περιβάλλον που δεν έχει αποθηκευτεί είναι σφάλματα και δεν αποστέλλεται αίτημα.
+- Μια εντολή που στέλνει μια αλλαγή σε άλλο διακομιστή ή σας ζητά να επιβεβαιώσετε μια, εκτυπώνει πρώτα τη διεύθυνση στο stderr: `Server: https://staging.example.com:20128`. `--quiet` το κρύβει.
+- Μερικές εντολές χρησιμοποιούν ένα από αυτά τα ονόματα για κάτι άλλο. Μετά `nodes add`, `--base-url` είναι η διεύθυνση του κόμβου. Μετά `cost`, `--api-key` εμφανίζει μόνο το κλειδί με αυτό το όνομα ή το αναγνωριστικό. Πριν από την εντολή, και οι δύο εξακολουθούν να επιλέγουν τον διακομιστή και το κλειδί.
+
+**Προσθήκη περιβάλλοντος με μη αυτόματο τρόπο** (αντί για `connect`), επιθεωρήστε ή μετονομάστε:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
-  --access-token oma_live_xxxx --scope write --description "δοκιμαστικό περιβάλλον"
-omniroute contexts show staging    # πλήρεις λεπτομέρειες για ένα περιβάλλον
+  --access-token oma_live_xxxx --scope write --description "staging box"
+omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Αφαίρεση περιβάλλοντος** — ζητά επιβεβαίωση· περάστε το `--yes` για να την παραλείψετε (απαιτείται για σενάρια / μη διαδραστικά shells, τα οποία διαφορετικά αρνούνται με ασφάλεια):
+**Κατάργηση περιβάλλοντος** — ζητά επιβεβαίωση. περάστε `--yes` για να το παραλείψετε (απαιτείται για σενάρια / μη διαδραστικά κελύφη, τα οποία διαφορετικά απορρίπτονται με ασφάλεια):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> Το `default` (localhost) δεν μπορεί να αφαιρεθεί. Η αφαίρεση του ενεργού περιβάλλοντος επιστρέφει στο `default`. Συμβουλή: η αφαίρεση ενός περιβάλλοντος απλώς διαγράφει τα **τοπικά** αποθηκευμένα διαπιστευτήρια — ανακαλέστε το token στον διακομιστή με την εντολή `omniroute tokens revoke <id>` για να τερματίσετε πραγματικά την πρόσβαση.
+> `default` (localhost) δεν μπορεί να αφαιρεθεί. Η κατάργηση του ενεργού περιβάλλοντος επιστρέφει στο `default`. Συμβουλή: η κατάργηση ενός περιβάλλοντος απορρίπτει μόνο το** τοπικός** αποθηκευμένο διαπιστευτήριο — ανακαλεί το διακριτικό στον διακομιστή με `omniroute tokens revoke <id>` για να σκοτώσει πραγματικά την πρόσβαση.
 
-**Εξαγωγή / εισαγωγή** περιβαλλόντων (π.χ. για τη μεταφορά τους μεταξύ μηχανών). Οι εξαγωγές παραλείπουν τα διαπιστευτήρια από προεπιλογή, συμπεριλαμβανομένων των διαπιστευτηρίων που αποθηκεύονται από την εφεδρική λύση αρχείου. Χρησιμοποιήστε το `--include-secrets` ρητά όταν απαιτείται ένα φορητό αντίγραφο ασφαλείας που περιέχει διαπιστευτήρια:
+**Εξαγωγή / εισαγωγή** περιβάλλοντα (π.χ. για να τα μετακινήσετε μεταξύ μηχανών). Οι εξαγωγές παραλείπουν τα διαπιστευτήρια από προεπιλογή, συμπεριλαμβανομένων των διαπιστευτηρίων που αποθηκεύονται από το εναλλακτικό αρχείο. Χρησιμοποιήστε `--include-secrets` ρητά όταν χρειάζεται ένα φορητό αντίγραφο ασφαλείας που φέρει διαπιστευτήρια:
 
 ```bash
-omniroute contexts export --out contexts.json     # λογοκριμένο· προεπιλεγμένος προορισμός: stdout
+omniroute contexts export --out contexts.json     # redacted; default destination: stdout
 omniroute contexts export --include-secrets --out private-contexts.json
-omniroute contexts import contexts.json            # αντικατάσταση· --merge για διατήρηση των υπαρχόντων
-omniroute contexts migrate --yes                  # μετακίνηση παλαιών tokens απλού κειμένου στο keychain
+omniroute contexts import contexts.json            # overwrite; --merge to keep existing
+omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-Το `--include-secrets` επιλύει τις αναφορές keychain πριν από την εξαγωγή και αποτυγχάνει εάν δεν είναι δυνατή η ανάγνωση οποιουδήποτε αναφερόμενου διαπιστευτηρίου. Το `--no-secrets` έχει πάντα προτεραιότητα. Τα αρχεία εξαγωγής γράφονται ατομικά με δικαιώματα `0600`. Αντιμετωπίστε μια ρητή εξαγωγή που περιέχει μυστικά ως μυστικό υλικό. Σε συστήματα χωρίς οθόνη (headless systems) χωρίς ένα λειτουργικό keychain του λειτουργικού συστήματος, το CLI επιστρέφει στο `config.json` με δικαιώματα `0600` και εκτυπώνει μια εφάπαξ προειδοποίηση· μια προεπιλεγμένη εξαγωγή παραμένει λογοκριμένη σε αυτή τη λειτουργία.
+`--include-secrets` επιλύει αναφορές κλειδιού πριν από την εξαγωγή και αποτυγχάνει εάν δεν είναι δυνατή η ανάγνωση οποιουδήποτε αναφερόμενου διαπιστευτηρίου. `--no-secrets` έχει πάντα προτεραιότητα. Τα αρχεία εξαγωγής γράφονται ατομικά με λειτουργία `0600`. Αντιμετωπίστε μια ρητή εξαγωγή που φέρει μυστικό ως μυστικό υλικό. Σε συστήματα χωρίς κεφαλή χωρίς χρησιμοποιήσιμο μπρελόκ OS, το CLI επανέρχεται στο `config.json` με τη λειτουργία `0600` και εκτυπώνει μια προειδοποίηση μία φορά. μια προεπιλεγμένη εξαγωγή παραμένει διορθωμένη σε αυτήν τη λειτουργία.
 
 ---
 

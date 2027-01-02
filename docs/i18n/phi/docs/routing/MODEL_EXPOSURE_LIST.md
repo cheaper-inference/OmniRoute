@@ -64,7 +64,7 @@ Tulad ng iba pang mga listahan sa page na ito, binabago lang nito ang advertisem
 
 ## Provider sa mga pangalan ng modelo (`catalogProviderInName`)
 
-Isang opt-in na boolean, `false` bilang default, para sa mga kliyente na nagpapakita lang ng `name` ng isang modelo at sa gayon ay hindi masasabi kung aling provider ang isang ruta ng row (#20369, #4516). Kapag ito ay `true`, ang `name` ng bawat hilera ng provider sa pampublikong listahan ay nagtatapos sa ` · <Provider>`, halimbawa `Claude Haiku 5.5 · OpenRouter`. Kailangan ng label na ito na i-enable ang `MODEL_CATALOG_INCLUDE_NAMES` flag, na siyang default nito. Kapag na-disable ang flag na iyon, aalisin ng listahan `name` sa bawat row, kaya hindi lalabas ang suffix kahit na totoo ang `catalogProviderInName`.
+Isang opt-in na boolean, `false` bilang default, para sa mga kliyente na nagpapakita lang ng `name` ng isang modelo at sa gayon ay hindi masasabi kung aling provider ang isang ruta ng row (#20369, #4516). Kapag ito ay `true`, `name` ng bawat hilera ng provider sa pampublikong listahan ay nagtatapos sa isang puwang na sinusundan ng `· <Provider>`, halimbawa `Claude Haiku 5.5 · OpenRouter`. Kailangan ng label na ito na i-enable ang `MODEL_CATALOG_INCLUDE_NAMES` flag, na siyang default nito. Kapag na-disable ang flag na iyon, aalisin ng listahan `name` sa bawat row, kaya hindi lalabas ang suffix kahit na totoo ang `catalogProviderInName`.
 
 I-toggle ito** Mga Setting → Pagruruta → Mga modelo API listing** , o may `PATCH /api/settings {"catalogProviderInName": true}`.
 

@@ -83,23 +83,25 @@ Generator čuva sadržaj između `<!-- skill:custom-start -->` i `<!-- skill:cus
 
 `omni-mcp`, `omni-compression`, `cli-providers`, `cli-eval`, `omni-agents-a2a`, `omni-combos-routing`, `omni-auth`, `omni-resilience`, `omni-inference`, `cli-serve`.
 
-## Otkrivanje REST API-ja
+## REST API Discovery
 
-| Endpoint                     | Metoda | Opis                                                                 | Autorizacija |
-| :--------------------------- | :----- | :------------------------------------------------------------------- | :----------- |
-| `/api/agent-skills`          | GET    | Lista kataloga (opcionalno `?category=api\|cli\|config&area=<area>`) | nema         |
-| `/api/agent-skills/{id}`     | GET    | Dohvati metapodatke pojedinačne vještine                             | nema         |
-| `/api/agent-skills/{id}/raw` | GET    | Dohvati SKILL.md kao `text/markdown`                                 | nema         |
-| `/api/agent-skills/coverage` | GET    | Statistika pokrivenosti (koliko SKILL.md datoteka postoji)           | nema         |
-| `/api/agent-skills/generate` | POST   | Pokreni generator (dryRun/prune/onlyIds)                             | upravljanje  |
+| Krajnja tačka                | Metoda | Opis                                                               | Auth       |
+| :--------------------------- | :----- | :----------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET    | Spisak kataloga (opciono `?category=api\|cli\|config&area=<area>`) | menadžment |
+| `/api/agent-skills/{id}`     | GET    | Dobijte metapodatke o jednoj vještini                              | menadžment |
+| `/api/agent-skills/{id}/raw` | GET    | Dohvati SKILL.md kao `text/markdown`                               | menadžment |
+| `/api/agent-skills/coverage` | GET    | Statistika pokrivenosti (koliko SKILL.md fajlova postoji)          | menadžment |
+| `/api/agent-skills/generate` | POST   | Trigger generator (dryRun/prune/onlyIds)                           | menadžment |
 
-Primjer — izlistaj sve API vještine:
+Kada je prijava na kontrolnu ploču isključena, četiri GET rute su otvorene i `generate` i dalje zahtijeva autentifikaciju. Kada je prijava uključena, dodajte `-H "Authorization: Bearer YOUR_KEY"` primjerima `GET /api/agent-skills` u ovom vodiču, sa API ključem koji ima `manage` opseg. Primer GitHub ne treba ključ. Pošaljite ključ na drugu mašinu samo preko HTTPS.
+
+Primjer — popis svih API vještina:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Primjer — dohvati pojedinačni SKILL.md:
+Primjer — dohvati jedan SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -165,7 +167,7 @@ Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za detalje protokola.
 | `omni-sync-cloud`      | sync-cloud        | Sinhronizacija u oblaku              |
 | `omni-db-backups`      | db-backups        | Sigurnosne kopije baze podataka      |
 | `omni-webhooks`        | webhooks          | Dispečer događaja Webhook            |
-| `omni-mcp`             | mcp               | MCP server (110 alata, 3 transporta) |
+| `omni-mcp`             | mcp               | MCP server (stdio, SSE, HTTP stream) |
 | `omni-agents-a2a`      | agents-a2a        | A2A agent protokol                   |
 | `omni-version-manager` | verzija-menadžer  | Upravljanje verzijama i ažuriranjima |
 | `omni-inference`       | zaključivanje     | Direktno zaključivanje/dovršenje     |
@@ -210,10 +212,10 @@ Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za detalje protokola.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Otkriće putem MCP
@@ -229,7 +231,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

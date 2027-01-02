@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Tí ìkójọpọ̀ package abinibi bá kùnà, tún àṣẹ `pkg install` tó wà lókè ṣiṣẹ́, lẹ́yìn náà tún gbìyànjú láti fi OmniRoute sori ẹrọ.
 
-## Fífi Sori Ẹrọ
+## Fi sori ẹrọ
 
-Ṣi package tuntun tí a ti tẹ̀jáde ṣiṣẹ́ tààrà:
+Ṣiṣe akojọpọ tuntun ti a tẹjade taara:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-O tún lè fi í sori ẹrọ káàkiri gbogbo ètò:
+O tun le fi sii ni agbaye:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Aṣẹ yii fi asia `--ignore-scripts` jade ti awọn itọsọna miiran lo. Diẹ ninu awọn idii ko ni faili ti a ti kọ tẹlẹ fun Android, ati pe awọn iwe afọwọkọ fi sori ẹrọ wọn ṣeto aropo kan. `@swc/core`, fun apẹẹrẹ, ṣubu pada si itumọ WebAssembly rẹ.
 
 ## Ṣíṣe
 

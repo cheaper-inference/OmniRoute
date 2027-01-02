@@ -10,50 +10,50 @@
 
 ---
 
-## ବିଷୟସୂଚୀ
+## ସୂଚୀପତ୍ର
 
 - [ଏକ ନଜରରେ ମୂଲ୍ୟ](#-pricing-at-a-glance)
-- [ବ୍ୟବହାର ପରିସ୍ଥିତି](#-use-cases)
-- [ପ୍ରଦାନକାରୀ ସେଟଅପ୍](#-provider-setup)
+- [କେସ୍ ବ୍ୟବହାର କରନ୍ତୁ।](#-use-cases)
+- [ପ୍ରଦାନକାରୀ ସେଟଅପ୍।](#-provider-setup)
 - [CLI ଏକୀକରଣ](#-cli-integration)
-- [ଡିପ୍ଲୟମେଣ୍ଟ](#-deployment)
-- [ଉପଲବ୍ଧ ମଡେଲ୍](#-available-models)
-- [ଉନ୍ନତ ବୈଶିଷ୍ଟ୍ୟ](#-advanced-features)
-- [ସ୍ୱୟଂଚାଳିତ ରାଉଟିଂ (ଶୂନ୍ୟ-କନଫିଗ୍)](#-auto-routing-zero-config)
-- [MCP ଏବଂ A2A ଏକୀକରଣ](#-mcp--a2a-integration)
-- [ଦକ୍ଷତା ସିଷ୍ଟମ୍](#-skills-system)
-- [ମେମୋରି ସିଷ୍ଟମ୍](#-memory-system)
-- [ୱେବହୁକ୍](#-webhooks)
-- [କ୍ଲାଉଡ୍ ଏଜେଣ୍ଟ](#-cloud-agents)
-- [ପ୍ରୋଗ୍ରାମାଟିକ୍ ପରିଚାଳନା](#-programmatic-management)
+- [ନିୟୋଜନ](#-deployment)
+- [ଉପଲବ୍ଧ ମଡେଲଗୁଡିକ।](#-available-models)
+- [ଉନ୍ନତ ବ Features ଶିଷ୍ଟ୍ୟଗୁଡିକ](#-advanced-features)
+- [ଅଟୋ-ରାଉଟିଙ୍ଗ୍ (ଜିରୋ-ବିନ୍ୟାସ)](#-auto-routing-zero-config)
+- [MCP & A2A ଏକୀକରଣ।](#-mcp--a2a-integration)
+- [ଦକ୍ଷତା ସିଷ୍ଟମ୍।](#-skills-system)
+- [ମେମୋରୀ ସିଷ୍ଟମ୍।](#-memory-system)
+- [ୱେବହକ୍ସ।](#-webhooks)
+- [କ୍ଲାଉଡ୍ ଏଜେଣ୍ଟସ୍।](#️-cloud-agents)
+- [ପ୍ରୋଗ୍ରାମେଟିକ୍ ପରିଚାଳନା](#️-programmatic-management)
 - [ଆଭ୍ୟନ୍ତରୀଣ CLI](#-internal-cli)
-- [ଡେସ୍କଟପ୍ ଆପ୍ଲିକେସନ୍ (Electron)](#-desktop-application-electron)
+- [ଡେସ୍କଟପ୍ ପ୍ରୟୋଗ (Electron)](#️-desktop-application-electron)
 
 ---
 
 ## 💰 ଏକ ନଜରରେ ମୂଲ୍ୟ
 
-| ସ୍ତର                 | ପ୍ରଦାନକାରୀ        | ଖର୍ଚ୍ଚ              | କୋଟା ରିସେଟ୍                 | ସର୍ବୋତ୍ତମ ଉପଯୋଗ                         |
-| -------------------- | ----------------- | ------------------- | --------------------------- | --------------------------------------- |
-| **💳 ସବସ୍କ୍ରିପ୍ସନ୍** | Claude Code (Pro) | $20/ମାସ             | 5 ଘଣ୍ଟା + ସାପ୍ତାହିକ         | ପୂର୍ବରୁ ସବସ୍କ୍ରାଇବ୍ କରିଥିବା ବ୍ୟବହାରକାରୀ |
-|                      | Codex (Plus/Pro)  | $20-200/ମାସ         | 5 ଘଣ୍ଟା + ସାପ୍ତାହିକ         | OpenAI ବ୍ୟବହାରକାରୀ                      |
-|                      | GitHub Copilot    | $10-19/ମାସ          | ମାସିକ                       | GitHub ବ୍ୟବହାରକାରୀ                      |
-| **🔑 API KEY**       | DeepSeek          | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ଶସ୍ତା ରିଜନିଂ                            |
-|                      | Groq              | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ଅତ୍ୟନ୍ତ ଦ୍ରୁତ ଇନ୍‌ଫରେନ୍ସ                |
-|                      | xAI (Grok)        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | Grok 4 ରିଜନିଂ                           |
-|                      | Mistral           | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | EU-ହୋଷ୍ଟେଡ୍ ମଡେଲ୍                       |
-|                      | Perplexity        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ସର୍ଚ୍ଚ-ସମୃଦ୍ଧ                           |
-|                      | Together AI       | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ଓପନ୍-ସୋର୍ସ ମଡେଲ୍                        |
-|                      | Fireworks AI      | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ଦ୍ରୁତ FLUX ଇମେଜ୍                        |
-|                      | Cerebras          | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ୱେଫର୍-ସ୍କେଲ୍ ଗତି                        |
-|                      | Cohere            | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | Command R+ RAG                          |
-|                      | NVIDIA NIM        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ଏଣ୍ଟରପ୍ରାଇଜ୍ ମଡେଲ୍                      |
-|                      | Baidu Qianfan     | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                  | ERNIE ମଡେଲ୍                             |
-| **💰 ଶସ୍ତା**         | GLM-4.7           | $0.6/1M             | ପ୍ରତିଦିନ ସକାଳ 10ଟା          | ବଜେଟ୍ ବ୍ୟାକଅପ୍                          |
-|                      | MiniMax M2.1      | $0.2/1M             | 5-ଘଣ୍ଟିଆ ରୋଲିଂ              | ସବୁଠାରୁ ଶସ୍ତା ବିକଳ୍ପ                    |
-|                      | Kimi K2           | $9/ମାସ ନିର୍ଦ୍ଧାରିତ  | 10M ଟୋକେନ୍/ମାସ              | ପୂର୍ବାନୁମାନଯୋଗ୍ୟ ଖର୍ଚ୍ଚ                 |
-| **🆓 ମାଗଣା**         | Qoder             | $0                  | ପ୍ରଦାନକାରୀଙ୍କ ସୀମା ପ୍ରଯୁଜ୍ୟ | ବର୍ତ୍ତମାନର କ୍ୟାଟାଲଗ୍ ଯାଞ୍ଚ କରନ୍ତୁ       |
-|                      | Kiro              | $0                  | ~50 କ୍ରେଡିଟ୍/ମାସ            | ମାଗଣା Claude                            |
+| ସ୍ତର             | ପ୍ରଦାନକାରୀ         | ଖର୍ଚ୍ଚ              | କୋଟା ରିସେଟ୍              | ସର୍ବୋତ୍ତମ ଉପଯୋଗ                  |
+| --------------- | ----------------- | ----------------- | ---------------------- | ------------------------------ |
+| **💳 ସବସ୍କ୍ରିପ୍ସନ୍** | Claude Code (Pro) | $20/ମାସ           | 5 ଘଣ୍ଟା + ସାପ୍ତାହିକ       | ପୂର୍ବରୁ ସବସ୍କ୍ରାଇବ୍ କରିଥିବା ବ୍ୟବହାରକାରୀ |
+|                 | Codex (Plus/Pro)  | $20-200/ମାସ       | 5 ଘଣ୍ଟା + ସାପ୍ତାହିକ       | OpenAI ବ୍ୟବହାରକାରୀ              |
+|                 | GitHub Copilot    | $10-19/ମାସ        | ମାସିକ                   | GitHub ବ୍ୟବହାରକାରୀ              |
+| **🔑 API KEY**  | DeepSeek          | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ଶସ୍ତା ରିଜନିଂ                      |
+|                 | Groq              | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ଅତ୍ୟନ୍ତ ଦ୍ରୁତ ଇନ୍‌ଫରେନ୍ସ             |
+|                 | xAI (Grok)        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | Grok 4 ରିଜନିଂ                    |
+|                 | Mistral           | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | EU-ହୋଷ୍ଟେଡ୍ ମଡେଲ୍                 |
+|                 | Perplexity        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ସର୍ଚ୍ଚ-ସମୃଦ୍ଧ                      |
+|                 | Together AI       | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ଓପନ୍-ସୋର୍ସ ମଡେଲ୍                  |
+|                 | Fireworks AI      | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ଦ୍ରୁତ FLUX ଇମେଜ୍                  |
+|                 | Cerebras          | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ୱେଫର୍-ସ୍କେଲ୍ ଗତି                   |
+|                 | Cohere            | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | Command R+ RAG                 |
+|                 | NVIDIA NIM        | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ଏଣ୍ଟରପ୍ରାଇଜ୍ ମଡେଲ୍                 |
+|                 | Baidu Qianfan     | ବ୍ୟବହାର ଅନୁଯାୟୀ ଦେୟ | କିଛି ନାହିଁ                 | ERNIE ମଡେଲ୍                     |
+| **💰 ଶସ୍ତା**     | GLM-4.7           | $0.6/1M           | ପ୍ରତିଦିନ ସକାଳ 10ଟା        | ବଜେଟ୍ ବ୍ୟାକଅପ୍                    |
+|                 | MiniMax M2.1      | $0.2/1M           | 5-ଘଣ୍ଟିଆ ରୋଲିଂ            | ସବୁଠାରୁ ଶସ୍ତା ବିକଳ୍ପ                |
+|                 | Kimi K2           | $9/ମାସ ନିର୍ଦ୍ଧାରିତ    | 10M ଟୋକେନ୍/ମାସ          | ପୂର୍ବାନୁମାନଯୋଗ୍ୟ ଖର୍ଚ୍ଚ              |
+| **🆓 ମାଗଣା**    | Qoder             | $0                | ପ୍ରଦାନକାରୀଙ୍କ ସୀମା ପ୍ରଯୁଜ୍ୟ | ବର୍ତ୍ତମାନର କ୍ୟାଟାଲଗ୍ ଯାଞ୍ଚ କରନ୍ତୁ     |
+|                 | Kiro              | $0                | ~50 କ୍ରେଡିଟ୍/ମାସ          | ମାଗଣା Claude                   |
 
 ---
 
@@ -249,6 +249,8 @@ Claude এবং Claude Code-সামঞ্জস্যপূর্ণ রু�
 
 ଆପଣ ସିଧାସଳଖ କମ୍ବୋ କାର୍ଡଗୁଡ଼ିକୁ ରେକର୍ଡ କରିପାରିବେ।** ଡ୍ୟାସବୋର୍ଡ → କମ୍ବୋସ୍।** ପ୍ରତ୍ୟେକ କାର୍ଡରେ ହ୍ୟାଣ୍ଡେଲକୁ ଡ୍ରାଗ୍ କରି। କ୍ରମଟି SQLite ରେ ଗଚ୍ଛିତ ହୋଇଛି ଏବଂ ପୁନ o ଲୋଡ୍ ରେ ପୁନ restored ସ୍ଥାପିତ ହୋଇଛି।
 
+କ Chat ଣସି ଚାଟ୍ ଟାର୍ଗେଟ୍ ନଥିବା କମ୍ବୋ ପାଇଁ, ଏହାର କାର୍ଡ ପ୍ରତ୍ୟେକ ଖାଲି ନଥିବା ସାମର୍ଥ୍ୟ ମାର୍ଗ ପାଇଁ ବିନ୍ୟାସିତ ଲକ୍ଷ୍ୟ ସଂଖ୍ୟା ଦର୍ଶାଏ। ଚାଟ୍ ରେ ଯଦି ଏହାର ଟାର୍ଗେଟ୍ ଥାଏ, କିମ୍ବା ଅନ୍ୟ ବିନ୍ୟାସିତ ସାମର୍ଥ୍ୟ ଉପରେ ଏଡିଟ୍ ଖୋଲିବ। ଗାଇଡ୍ ମୋଡ୍ ରେ, ଷ୍ଟେପ୍ ଷ୍ଟେଜ୍ ମନୋନୀତ ମାର୍ଗର ଲକ୍ଷ୍ୟଗୁଡ଼ିକୁ ଦର୍ଶାଏ। ପଦାଙ୍କରୁ ସୁଇଚ୍ କ୍ଷମତା ସେହି ପର୍ଯ୍ୟାୟକୁ ଖୋଲା ରଖେ।
+
 ### ଏକ ପ୍ରଦାନକାରୀ, ମଡେଲ, କିମ୍ବା ଖାତା ଖୋଜ।
 
 କମ୍ବୋ ସୃଷ୍ଟି କିମ୍ବା ସଂପାଦନରେ, ଷ୍ଟେପ୍-ଷ୍ଟେପ୍ ପ୍ରଦାନକାରୀ, ମଡେଲ୍, ଆକାଉଣ୍ଟ୍, ଏବଂ କମ୍ବୋ-ରେଫରେନ୍ସ ଚୟନକାରୀମାନେ ଏକ ସ୍ଥାନୀୟ ସନ୍ଧାନ କ୍ଷେତ୍ର ଅନ୍ତର୍ଭୁକ୍ତ କରନ୍ତି। ଏକ ପ୍ରଦର୍ଶିତ ନାମ, ପରିଚାୟକ, ପ୍ରଦାନକାରୀ ଛଦ୍ମନାମ, କିମ୍ବା ମଡେଲ ଉତ୍ସ ଦ୍ୱାରା ସନ୍ଧାନ କରନ୍ତୁ, ତାପରେ ଏକ ଫଳାଫଳ କ୍ଲିକ୍ କରନ୍ତୁ କିମ୍ବା ତୀର କି ବ୍ୟବହାର କରନ୍ତୁ ଏବଂ ଏଣ୍ଟର୍ କରନ୍ତୁ। ଏକାଧିକ ସନ୍ଧାନ ସର୍ତ୍ତାବଳୀ ସମସ୍ତ ମେଳ ହେବା ଜରୁରୀ। ସନ୍ଧାନକୁ ସଫା କରିବା କିମ୍ବା ଏସ୍କେପ୍ ଦବାଇବା ଦ୍ୱାରା ମନୋନୀତ ମୂଲ୍ୟ ଅପରିବର୍ତ୍ତିତ ରହିଥାଏ।
@@ -363,10 +365,10 @@ API କୀ: [ଡ୍ୟାଶବୋର୍ଡରୁ]
 
 ## 🚀 ନିୟୋଜନ।
 
-### ଗ୍ଲୋବାଲ୍ npm ସଂସ୍ଥାପନ (ପରାମର୍ଶିତ)
+### ଗ୍ଲୋବାଲ୍ npm install (ସୁପାରିଶ)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -429,10 +431,10 @@ omniroute autostart disable
 
 ଯେତେବେଳେ ତୁମେ ଆଉ OmniRoute ଆବଶ୍ୟକ କରୁନାହଁ, ଆମେ ଏକ ସଫା ଅପସାରଣ ପାଇଁ ଦୁଇଟି ଶୀଘ୍ର ସ୍କ୍ରିପ୍ଟ ପ୍ରଦାନ କରୁ:
 
-| ନିର୍ଦ୍ଦେଶ।               | କାର୍ଯ୍ୟ                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------ |
+| ନିର୍ଦ୍ଦେଶ।                  | କାର୍ଯ୍ୟ                                                                    |
+| ------------------------ | ------------------------------------------------------------------------ |
 | `npm run uninstall`      | ସିଷ୍ଟମ୍ ଆପ୍ ଅପସାରଣ କରେ କିନ୍ତୁ** ଆପଣଙ୍କର DB ଏବଂ ବିନ୍ୟାସଗୁଡିକ ରଖେ।** `~/.omniroute` ରେ |
-| `npm run uninstall:full` | ଆପ୍ AND ସବୁଦିନ ପାଇଁ ଅପସାରଣ କରେ।** ସମସ୍ତ ବିନ୍ୟାସ, କି, ଏବଂ ଡାଟାବେସ୍ ଲିଭାଇଥାଏ।** ।      |
+| `npm run uninstall:full` | ଆପ୍ AND ସବୁଦିନ ପାଇଁ ଅପସାରଣ କରେ।** ସମସ୍ତ ବିନ୍ୟାସ, କି, ଏବଂ ଡାଟାବେସ୍ ଲିଭାଇଥାଏ।** ।    |
 
 > ଟିପନ୍ତୁ: ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ଚଲାଇବା ପାଇଁ, OmniRoute ପ୍ରୋଜେକ୍ଟ ଫୋଲ୍ଡରକୁ ନେଭିଗେଟ୍ କରନ୍ତୁ (ଯଦି ଆପଣ ଏହାକୁ କ୍ଲୋନ କରିଛନ୍ତି) ଏବଂ ସେଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ। ବ ly କଳ୍ପିକ ଭାବରେ, ଯଦି ସର୍ବଭାରତୀୟ ସ୍ତରରେ ସଂସ୍ଥାପିତ ହୋଇଛି, ଆପଣ କେବଳ `npm uninstall -g omniroute` ଚଲାଇପାରିବେ।
 
@@ -533,60 +535,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -594,11 +596,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -606,29 +608,29 @@ post_install() {
 
 ### ପରିବେଶ ଭେରିଏବଲ୍।
 
-| ଭେରିଏବଲ୍                                       | ଡିଫଲ୍ଟ।                                                   | ବର୍ଣ୍ଣନା                                                                                                                                                      |
-| ---------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                                   | _ (ସ୍ auto ତ - ଉତ୍ପାଦିତ) _                                | JWT ପ୍ରଥମ ଦ run ଡ଼ରେ ଗୁପ୍ତ — auto ତ - ଉତ୍ପାଦିତ ଏବଂ `server.env` ପର୍ଯ୍ୟନ୍ତ ସ୍ଥିର ହେଲା; ଯେତେବେଳେ ଡାଟା ଡିରେକ୍ଟୋରୀ ଏଫେମେରାଲ୍ ଅଟେ, ଏହାକୁ ସ୍ପଷ୍ଟ ଭାବରେ ସେଟ୍ କରନ୍ତୁ। |
+| ଭେରିଏବଲ୍                                         | ଡିଫଲ୍ଟ।                                                    | ବର୍ଣ୍ଣନା                                                                                                                                    |
+| ---------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _ (ସ୍ auto ତ - ଉତ୍ପାଦିତ) _                                  | JWT ପ୍ରଥମ ଦ run ଡ଼ରେ ଗୁପ୍ତ — auto ତ - ଉତ୍ପାଦିତ ଏବଂ `server.env` ପର୍ଯ୍ୟନ୍ତ ସ୍ଥିର ହେଲା; ଯେତେବେଳେ ଡାଟା ଡିରେକ୍ଟୋରୀ ଏଫେମେରାଲ୍ ଅଟେ, ଏହାକୁ ସ୍ପଷ୍ଟ ଭାବରେ ସେଟ୍ କରନ୍ତୁ। |
 | `INITIAL_PASSWORD`                             | _ (ସେଟ୍) _                                                | ପ୍ରଥମେ ଲଗଇନ୍ ପାସୱାର୍ଡ। `.env.example` ରେ ଖାଲି, ତେଣୁ npm/source ସଂସ୍ଥାଗୁଡ଼ିକ ଗୋଟିଏ ବିନା ଆରମ୍ଭ ହୁଏ ଏବଂ ଅନ୍ବୋର୍ଡିଂ ୱିଜାର୍ଡ ଏହା ମାଗନ୍ତି।                          |
-| `DATA_DIR`                                     | `~/.omniroute`                                            | ଡାଟା ଡିରେକ୍ଟୋରୀ (db, ବ୍ୟବହାର, ଲଗ)                                                                                                                             |
-| `PORT`                                         | framework ାଞ୍ଚା ଡିଫଲ୍ଟ।                                   | ସେବା ପୋର୍ଟ (ଉଦାହରଣରେ`20128` )                                                                                                                                 |
-| `HOSTNAME`                                     | framework ାଞ୍ଚା ଡିଫଲ୍ଟ।                                   | ବାନ୍ଧୁଥିବା ହୋଷ୍ଟ (Docker ଡିଫଲ୍ଟ `0.0.0.0`)                                                                                                                    |
-| `NODE_ENV`                                     | ଚାଲିବା ସମୟ ଡିଫଲ୍ଟ।                                        | ନିୟୋଜନ ପାଇଁ `production` ସେଟ୍ କରନ୍ତୁ।                                                                                                                         |
-| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                  | ସାର୍ବଜନୀନ ଆଧାର URL ଡ୍ୟାସବୋର୍ଡକୁ ଆସି ସର୍ଭରରେ ପ୍ରକାଶ ପାଇଲା (ପୁରୁଣା `BASE_URL` ବଦଳାଇଲା)                                                                          |
-| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                   | କ୍ଲାଉଡ୍ ସିଙ୍କ୍ ଏଣ୍ଡପଏଣ୍ଟ ବେସ୍ URL (ପୁରୁଣା `CLOUD_URL` କୁ ବଦଳାଇଥାଏ)                                                                                            |
-| `API_KEY_SECRET`                               | _ (ସ୍ auto ତ - ଉତ୍ପାଦିତ) _                                | HMAC ସୃଷ୍ଟିକର୍ତ୍ତା API କିଗୁଡ଼ିକ ପାଇଁ — ପ୍ରଥମ ରନ୍ରେ ଅଟୋ-ଜେନେରେଟ୍ ଏବଂ `server.env` ପର୍ଯ୍ୟନ୍ତ ରହିଲା।                                                             |
-| `REQUIRE_API_KEY`                              | `false`                                                   | `/v1/*` ଉପରେ Bearer API କି କୁ ବାଧ୍ୟ କରନ୍ତୁ।                                                                                                                   |
-| `ALLOW_API_KEY_REVEAL`                         | `false`                                                   | ଚାହିଦା ଅନୁଯାୟୀ ପୂର୍ଣ୍ଣ ଗଚ୍ଛିତ API କି ମୂଲ୍ୟଗୁଡ଼ିକୁ ପ୍ରକାଶ କରିବାକୁ ପ୍ରାମାଣିକ ଡ୍ୟାସବୋର୍ଡ ବ୍ୟବହାରକାରୀଙ୍କୁ ଅନୁମତି ଦିଅନ୍ତୁ।                                         |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                      | କ୍ୟାଚ୍ ପ୍ରଦାନକାରୀ ସୀମା ତଥ୍ୟ ପାଇଁ ସର୍ଭର-ପାର୍ଶ୍ୱ ସତେଜ କ୍ୟାଡେନ୍ସ; UI ସତେଜ ବଟନ୍ଗୁଡ଼ିକ ତଥାପି ମାନୁଆଲ୍ ସିଙ୍କ୍କୁ ଟ୍ରିଗର କରିଥାଏ।                                       |
-| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _ ( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` ଅନୁସରଣ କରେ) _ | କ୍ୟାଚ୍ ପ୍ରଦାନକାରୀ ପାଇଁ ସର୍ଭର-ସାଇଡ୍ ସତେଜ କ୍ୟାଡେନ୍ସ API- କି (ଅଣ- OAuth) ସଂଯୋଗଗୁଡ଼ିକ ଉପରେ ତଥ୍ୟ ସୀମିତ କରେ। ସେଟ୍ OAuth ବ୍ୟବଧାନ ଅନୁସରଣ କରେ।                         |
-| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                   | writes/import/restore ପୂର୍ବରୁ ସ୍ୱୟଂଚାଳିତ SQLite ସ୍ନାପସଟ୍ ଅକ୍ଷମ କରନ୍ତୁ; ମାନୁଆଲ୍ ବ୍ୟାକଅପ୍ ଏପର୍ଯ୍ୟନ୍ତ କାମ କରେ।                                                   |
-| `APP_LOG_TO_FILE`                              | `true`                                                    | ଡିସ୍କରେ ପ୍ରୟୋଗ ଏବଂ ଅଡିଟ୍ ଲଗ୍ ଆଉଟପୁଟ୍ ସକ୍ଷମ କରେ।                                                                                                               |
-| `AUTH_COOKIE_SECURE`                           | `false`                                                   | `Secure` auth କୁକି କୁ ବାଧ୍ୟ କରନ୍ତୁ ( HTTPS ଓଲଟା ପ୍ରକ୍ସି ପଛରେ)                                                                                                 |
-| `CLOUDFLARED_BIN`                              | ସେଟ୍ କରନ୍ତୁ                                               | ପରିଚାଳିତ ଡାଉନଲୋଡ୍ ପରିବର୍ତ୍ତେ ଏକ ବିଦ୍ୟମାନ `cloudflared` ବାଇନାରୀ ବ୍ୟବହାର କରନ୍ତୁ।                                                                                |
-| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                   | ପରିଚାଳିତ ଦ୍ରୁତ ଟନେଲଗୁଡିକ ପାଇଁ ପରିବହନ (`http2`, `quic`, କିମ୍ବା `auto`)                                                                                         |
-| `OMNIROUTE_MEMORY_MB`                          | `512`                                                     | MB ରେNode.js ରାଶି ସୀମା।                                                                                                                                       |
-| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                      | ସର୍ବାଧିକ ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ।                                                                                                                        |
-| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                     | ସର୍ବାଧିକ ଅର୍ଥଗତ କ୍ୟାଚ୍ ପ୍ରବିଷ୍ଟଗୁଡିକ।                                                                                                                         |
+| `DATA_DIR`                                     | `~/.omniroute`                                           | ଡାଟା ଡିରେକ୍ଟୋରୀ (db, ବ୍ୟବହାର, ଲଗ)                                                                                                            |
+| `PORT`                                         | framework ାଞ୍ଚା ଡିଫଲ୍ଟ।                                     | ସେବା ପୋର୍ଟ (ଉଦାହରଣରେ`20128` )                                                                                                              |
+| `HOSTNAME`                                     | framework ାଞ୍ଚା ଡିଫଲ୍ଟ।                                     | ବାନ୍ଧୁଥିବା ହୋଷ୍ଟ (Docker ଡିଫଲ୍ଟ `0.0.0.0`)                                                                                                      |
+| `NODE_ENV`                                     | ଚାଲିବା ସମୟ ଡିଫଲ୍ଟ।                                          | ନିୟୋଜନ ପାଇଁ `production` ସେଟ୍ କରନ୍ତୁ।                                                                                                          |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                                 | ସାର୍ବଜନୀନ ଆଧାର URL ଡ୍ୟାସବୋର୍ଡକୁ ଆସି ସର୍ଭରରେ ପ୍ରକାଶ ପାଇଲା (ପୁରୁଣା `BASE_URL` ବଦଳାଇଲା)                                                               |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                  | କ୍ଲାଉଡ୍ ସିଙ୍କ୍ ଏଣ୍ଡପଏଣ୍ଟ ବେସ୍ URL (ପୁରୁଣା `CLOUD_URL` କୁ ବଦଳାଇଥାଏ)                                                                                   |
+| `API_KEY_SECRET`                               | _ (ସ୍ auto ତ - ଉତ୍ପାଦିତ) _                                  | HMAC ସୃଷ୍ଟିକର୍ତ୍ତା API କିଗୁଡ଼ିକ ପାଇଁ — ପ୍ରଥମ ରନ୍ରେ ଅଟୋ-ଜେନେରେଟ୍ ଏବଂ `server.env` ପର୍ଯ୍ୟନ୍ତ ରହିଲା।                                                          |
+| `REQUIRE_API_KEY`                              | `false`                                                  | `/v1/*` ଉପରେ Bearer API କି କୁ ବାଧ୍ୟ କରନ୍ତୁ।                                                                                                    |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                  | ଚାହିଦା ଅନୁଯାୟୀ ପୂର୍ଣ୍ଣ ଗଚ୍ଛିତ API କି ମୂଲ୍ୟଗୁଡ଼ିକୁ ପ୍ରକାଶ କରିବାକୁ ପ୍ରାମାଣିକ ଡ୍ୟାସବୋର୍ଡ ବ୍ୟବହାରକାରୀଙ୍କୁ ଅନୁମତି ଦିଅନ୍ତୁ।                                                  |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                     | କ୍ୟାଚ୍ ପ୍ରଦାନକାରୀ ସୀମା ତଥ୍ୟ ପାଇଁ ସର୍ଭର-ପାର୍ଶ୍ୱ ସତେଜ କ୍ୟାଡେନ୍ସ; UI ସତେଜ ବଟନ୍ଗୁଡ଼ିକ ତଥାପି ମାନୁଆଲ୍ ସିଙ୍କ୍କୁ ଟ୍ରିଗର କରିଥାଏ।                                           |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _ ( `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` ଅନୁସରଣ କରେ) _ | କ୍ୟାଚ୍ ପ୍ରଦାନକାରୀ ପାଇଁ ସର୍ଭର-ପାର୍ଶ୍ୱ ସତେଜ କ୍ୟାଡେନ୍ସ API- କି (ଅଣ- OAuth) ସଂଯୋଗଗୁଡ଼ିକରେ ତଥ୍ୟ ସୀମିତ କରେ। ସେଟ୍ OAuth ବ୍ୟବଧାନ ଅନୁସରଣ କରେ।                        |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                  | writes/import/restore ପୂର୍ବରୁ ସ୍ୱୟଂଚାଳିତ SQLite ସ୍ନାପସଟ୍ ଅକ୍ଷମ କରନ୍ତୁ; ମାନୁଆଲ୍ ବ୍ୟାକଅପ୍ ଏପର୍ଯ୍ୟନ୍ତ କାମ କରେ।                                                |
+| `APP_LOG_TO_FILE`                              | `true`                                                   | ଡିସ୍କରେ ପ୍ରୟୋଗ ଏବଂ ଅଡିଟ୍ ଲଗ୍ ଆଉଟପୁଟ୍ ସକ୍ଷମ କରେ।                                                                                                    |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                  | `Secure` auth କୁକି କୁ ବାଧ୍ୟ କରନ୍ତୁ ( HTTPS ଓଲଟା ପ୍ରକ୍ସି ପଛରେ)                                                                                      |
+| `CLOUDFLARED_BIN`                              | ସେଟ୍ କରନ୍ତୁ                                                 | ପରିଚାଳିତ ଡାଉନଲୋଡ୍ ପରିବର୍ତ୍ତେ ଏକ ବିଦ୍ୟମାନ `cloudflared` ବାଇନାରୀ ବ୍ୟବହାର କରନ୍ତୁ।                                                                       |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                  | ପରିଚାଳିତ ଦ୍ରୁତ ଟନେଲଗୁଡିକ ପାଇଁ ପରିବହନ (`http2`, `quic`, କିମ୍ବା `auto`)                                                                               |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                    | MB ରେNode.js ରାଶି ସୀମା।                                                                                                                    |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                     | ସର୍ବାଧିକ ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ।                                                                                                                |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                    | ସର୍ବାଧିକ ଅର୍ଥଗତ କ୍ୟାଚ୍ ପ୍ରବିଷ୍ଟଗୁଡିକ।                                                                                                               |
 
 ପୂର୍ଣ୍ଣ ପରିବେଶ ଭେରିଏବଲ୍ ରେଫରେନ୍ସ ପାଇଁ, [README](../README.md) ଦେଖନ୍ତୁ।
 
@@ -641,9 +643,9 @@ post_install() {
 
 > ନିମ୍ନରେ ଥିବା ତାଲିକା v3.8.0 ପାଇଁ `open-sse/config/providerRegistry.ts` ରୁ କ୍ୟୁରେଟ୍ ହୋଇଛି। କ୍ଲାଉଡ୍ କାଟାଲ୍ଗୁଡ଼ିକ (Gemini, OpenRouter, ଇତ୍ୟାଦି) ପୂର୍ଣ୍ଣ ଲାଇଭ୍ କାଟାଲଗ୍ ଖୋଲା ପାଇଁ ଗତିଶୀଳ ଭାବରେ — ସିଙ୍କ୍ ହୋଇଛି।** ଡ୍ୟାସବୋର୍ଡ → ପ୍ରଦାନକାରୀ → [ପ୍ରଦାନକାରୀ] → ଉପଲବ୍ଧ ମଡେଲଗୁଡିକ।** କିମ୍ବା `GET /api/models/catalog` କୁ କଲ୍ କରନ୍ତୁ।
 >
-> ଯଦି ଏକ ପ୍ରଦାନକାରୀଙ୍କର ବିଲ୍ଟ-ଇନ୍ ତାଲିକା ଖସିଯାଇଛି, ବ୍ୟବହାର କରନ୍ତୁ।** / ମଡେଲଗୁଡିକରୁ ଆମଦାନୀ କରନ୍ତୁ।** ସେହି ପୃଷ୍ଠାରେ (କିମ୍ବା ସକ୍ଷମ କରନ୍ତୁ।** ଅଟୋ-ସିଙ୍କ୍।** ଲାଇଭ୍ ଅପଷ୍ଟ୍ରିମ୍ କାଟାଲଗ୍ ଟାଣିବାକୁ। LLM7.io (`gemini-3.1-flash-lite`) ଏବଂ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ପାଇଁ v3.8.50 ରେ ଏହା ଯାଞ୍ଚ କରାଯାଇଥିଲା। ସମାନ ପରୀକ୍ଷା ପାସ୍ ସମୟରେ ପଲିଥିନ୍ ଅଜ୍ଞାତ ପ୍ରବେଶ ଅପଷ୍ଟ୍ରିମ୍-ସୀମିତ ରହିଲା।
+> ଯଦି ଏକ ପ୍ରଦାନକାରୀଙ୍କର ବିଲ୍ଟ-ଇନ୍ ତାଲିକା ଖସିଯାଇଛି, ବ୍ୟବହାର କରନ୍ତୁ।** /models ରୁ ଆମଦାନୀ କରନ୍ତୁ।** ସେହି ପୃଷ୍ଠାରେ (କିମ୍ବା ସକ୍ଷମ କରନ୍ତୁ।** ଅଟୋ-ସିଙ୍କ୍।** ଲାଇଭ୍ ଅପଷ୍ଟ୍ରିମ୍ କାଟାଲଗ୍ ଟାଣିବାକୁ। LLM7.io (`gemini-3.1-flash-lite`) ଏବଂ UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) ପାଇଁ ଏହା v3.8.50 ରେ ଯାଞ୍ଚ କରାଯାଇଥିଲା। ସମାନ ପରୀକ୍ଷା ପାସ୍ ସମୟରେ ପଲିଥିନ୍ ଅଜ୍ଞାତ ପ୍ରବେଶ ଅପଷ୍ଟ୍ରିମ୍-ସୀମିତ ରହିଲା।
 
-**Claude କୋଡ୍ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ ପ୍ରୟାସ ସ୍ତର: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -667,7 +669,7 @@ post_install() {
 
 **Mistral (`mistral/`)** — `mistral/mistral-large-latest` `mistral/mistral-medium-3-5` `mistral/mistral-large-4` `mistral/mistral-small-latest` `mistral/codestral-latest` Mistral OmniRoute
 
-**ବିଚଳିତତା (`pplx/`)** — ସନ୍ଧାନ-ବୃଦ୍ଧି: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — ସନ୍ଧାନ-ବୃଦ୍ଧି: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — ମୁକ୍ତ ଉତ୍ସ: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ମାଗଣା), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -685,7 +687,7 @@ post_install() {
 
 **Gemini (Google କ୍ଲାଉଡ୍ `gemini/`)** : Google — ରୁ କ stat ଣସି ଷ୍ଟାଟିକ୍ ତାଲିକାରୁ API କି ପ୍ରତି ଲାଇଭ୍ ସିଙ୍କ୍ ହୋଇଛି। ଏକ ଚାବି ସଂଯୋଗ କରନ୍ତୁ।** ଡ୍ୟାସବୋର୍ଡ → ପ୍ରଦାନକାରୀ।** ତାପରେ ବ୍ୟବହାର କରନ୍ତୁ।** ଉପଲବ୍ଧ ମଡେଲଗୁଡିକ।** ସାମ୍ପ୍ରତିକ କାଟାଲଗ୍ ଆମଦାନି କରିବାକୁ (ଯଥା `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)।
 
-#### ପ୍ରୟୋଗ ଡିଫଲ୍ଟ ପ୍ରମାଣପତ୍ର ସହିତ ଭର୍ଟେକ୍ସ AI
+### ପ୍ରୟୋଗ ଡିଫଲ୍ଟ ପ୍ରମାଣପତ୍ର ସହିତ ଭର୍ଟେକ୍ସ AI
 
 ଡିଫଲ୍ଟ ଭାବରେADC ବନ୍ଦ ଅଛି। ପ୍ରଥମେ ସର୍ଭରରେ `OMNIROUTE_VERTEX_ADC=true` ସେଟ୍ କରନ୍ତୁ: ଏହା ଏକ ଚାବିହୀନ ଭର୍ଟେକ୍ସ ସଂଯୋଗକୁ OmniRoute ହୋଷ୍ଟର ନିଜସ୍ୱ Google କ୍ଲାଉଡ୍ ପରିଚୟ ବ୍ୟବହାର କରିବାକୁ ଦେଇଥାଏ।
 
@@ -696,7 +698,7 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-ସେହି ପରିବେଶ ସହିତ OmniRoute ଆରମ୍ଭ କରନ୍ତୁ। ଇନ୍** ଡ୍ୟାସବୋର୍ଡ → ପ୍ରଦାନକାରୀ।** , ଯୋଡନ୍ତୁ** ଭର୍ଟେକ୍ସ AI** କିମ୍ବା** Vertex AI ସହଭାଗୀଗଣ।** ସଂଯୋଗ ପରିଚୟ କ୍ଷେତ୍ରକୁ ଖାଲି ଛାଡିଦିଅ, ଯଦି ଆପଣ ସର୍ଭରର ପ୍ରୋଜେକ୍ଟକୁ ନବଲିଖନ କରିବାକୁ ଚାହୁଁଛନ୍ତି ଏବଂ ଏକ ଅଞ୍ଚଳ ବାଛନ୍ତୁ, ଏକ Google କ୍ଲାଉଡ୍ ପ୍ରୋଜେକ୍ଟ ID ପ୍ରବେଶ କରନ୍ତୁ। ଡିଫଲ୍ଟ ଅଞ୍ଚଳ ହେଉଛି `us-central1`। ବ୍ୟବହାର କରନ୍ତୁ।** ଯାଞ୍ଚ କରନ୍ତୁ।** ସର୍ଭର ସଞ୍ଚୟ କରିବା ପୂର୍ବରୁ ଏକ ଟୋକେନ୍ ପାଇପାରିବ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ।
+ସେହି ପରିବେଶ ସହିତ OmniRoute ଆରମ୍ଭ କରନ୍ତୁ। ଇନ୍** ଡ୍ୟାସବୋର୍ଡ → ପ୍ରଦାନକାରୀ।** , ଯୋଡନ୍ତୁ** ଭର୍ଟେକ୍ସ AI** କିମ୍ବା** ଭର୍ଟେକ୍ସ AI ସହଭାଗୀ।** ସଂଯୋଗ ପରିଚୟ କ୍ଷେତ୍ରକୁ ଖାଲି ଛାଡିଦିଅ, ଯଦି ଆପଣ ସର୍ଭରର ପ୍ରୋଜେକ୍ଟକୁ ନବଲିଖନ କରିବାକୁ ଚାହୁଁଛନ୍ତି ଏବଂ ଏକ ଅଞ୍ଚଳ ବାଛନ୍ତୁ, ଏକ Google କ୍ଲାଉଡ୍ ପ୍ରୋଜେକ୍ଟ ID ପ୍ରବେଶ କରନ୍ତୁ। ଡିଫଲ୍ଟ ଅଞ୍ଚଳ ହେଉଛି `us-central1`। ବ୍ୟବହାର କରନ୍ତୁ।** ଯାଞ୍ଚ କରନ୍ତୁ।** ସର୍ଭର୍ ସେଭ୍ କରିବା ପୂର୍ବରୁ ଏକ ଟୋକନ୍ ପାଇପାରିବ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ।
 
 ଏକ ଯୋଗାଇ ଦିଆଯାଇଥିବା API କି କିମ୍ବା ସେବା ଖାତା ପ୍ରମାଣପତ୍ର ପ୍ରାଧାନ୍ୟ ଦେଇଥାଏ। ଯେତେବେଳେ କ୍ଷେତ୍ରଟି ଖାଲି ଥାଏ, OmniRoute ଏକ ସର୍ଭିସ୍ ଆକାଉଣ୍ଟ୍ କିମ୍ବା ପ୍ରାଧିକୃତ ବ୍ୟବହାରକାରୀ JSON ଫାଇଲ୍ ପାଇଁ `GOOGLE_APPLICATION_CREDENTIALS` ଯା s ୍ଚ କରେ, ତାପରେ gcloud ଦ୍ୱାରା ସୃଷ୍ଟି ହୋଇଥିବା ସ୍ଥାନୀୟ ADC ଫାଇଲ, ତାପରେ Google Cloud ରେ ସଂଲଗ୍ନ ସେବା ଖାତା। Gcloud ଚଲାନ୍ତୁ ଯେଉଁଠାରେ OmniRoute ପ୍ରକ୍ରିୟା ଏହାର ADC ଫାଇଲ୍ ପ read ିପାରେ। ଏକ ସୁଦୂର ସର୍ଭର କିମ୍ବା ପାତ୍ର ପାଇଁ, ସେହି ପରିବେଶରେ ପରିଚୟପତ୍ର ପ୍ରଦାନ କରନ୍ତୁ।
 
@@ -737,7 +739,17 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ଏକ ବିଲ୍ଟ-ଇନ୍ ପଠାଇବାକୁ।**Anthropic** ଏକ ଗେଟୱେ ମାଧ୍ୟମରେ API- କି ସଂଯୋଗ, ସଂଯୋଗକୁ ସଂପାଦନ କରନ୍ତୁ, ବାଛନ୍ତୁ।** ଉନ୍ନତ: ଆଧାର URL କୁ ନବଲିଖନ କରନ୍ତୁ।** , ଏବଂ ଗେଟୱେ ର ସମ୍ପୂର୍ଣ୍ଣ ବାର୍ତ୍ତା ଶେଷ ପଏଣ୍ଟ ପ୍ରବେଶ କରନ୍ତୁ, ଉଦାହରଣ ସ୍ୱରୂପ `https://gateway.example/v1/messages?deployment=blue`। ଅନୁରୋଧ ଏବଂ ସଂଯୋଗ ଯାଞ୍ଚ ପାଇଁ OmniRoute ସେହି URL ବ୍ୟବହାର କରିଥାଏ। ଏହା `beta=true` ଯୋଗ କରେ ଯେତେବେଳେ ଜିଜ୍ଞାସାର କ z ଣସି `beta` ପାରାମିଟର ନଥାଏ ଏବଂ ବାକି ଜିଜ୍ଞାସାକୁ ଲେଖା ଅନୁଯାୟୀ ଛାଡିଦିଏ, ତେଣୁ ଏକ ଦସ୍ତଖତ URL କାର୍ଯ୍ୟ ଜାରି ରଖେ। ଏକ URL ଯାହା ପାର୍ସ କରେ ନାହିଁ, କିମ୍ବା ତାହା `http` କିମ୍ବା `https` ନୁହେଁ, `api.anthropic.com` କୁ ଫେରିବା ପରିବର୍ତ୍ତେ ଅନୁରୋଧକୁ ବିଫଳ କରେ।
 
-ଶେଷ ପଏଣ୍ଟ କେବଳ API କି ପାଇଁ ପ୍ରଯୁଜ୍ୟ। ଏହି ସଂଯୋଗରେ ଏକ Claude OAuth ଟୋକେନ୍ (`sk-ant-oat…`) Anthropic ର ନିଜସ୍ୱ ଶେଷ ପଏଣ୍ଟ ରଖେ। ସେଟଅପ୍ ଟୋକେନ୍ଗୁଡ଼ିକ Claude କୋଡ୍ ପ୍ରଦାନକାରୀଙ୍କର ଅଟେ, [`claude setup-token` ଟୋକେନ୍ ସହିତ Claude କୋଡ୍](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ଦେଖନ୍ତୁ।
+ଶେଷ ପଏଣ୍ଟ କେବଳ API କି ପାଇଁ ପ୍ରଯୁଜ୍ୟ। ଏହି ସଂଯୋଗରେ ଏକ Claude OAuth ଟୋକେନ୍ (`sk-ant-oat…`) Anthropic ର ନିଜସ୍ୱ ଶେଷ ପଏଣ୍ଟ ରଖେ। ସେଟଅପ୍ ଟୋକେନ୍ Claude Code ପ୍ରଦାନକାରୀଙ୍କର ଅଟେ, [`claude setup-token` ଟୋକେନ୍ ସହିତ Claude Code](../providers/CLAUDE_CODE_SETUP_TOKEN.md) ଦେଖନ୍ତୁ।
+
+### Amazon ବେଡ୍ରକ୍ ରାକ୍ଷୀ।
+
+ଏକ ସଂଯୋଗର ପ୍ରତ୍ୟେକ ଚାଟ୍ ଅନୁରୋଧରେ ଏକ ବେଡ୍ରକ୍ ଗାର୍ଡେଲ୍ ପ୍ରୟୋଗ କରିବାକୁ, ଏହି କିଗୁଡ଼ିକୁ ଏହାର `providerSpecificData` ରେ ରଖନ୍ତୁ (ଉଦାହରଣ ସ୍ୱରୂପ `PUT /api/providers/{id}` ମାଧ୍ୟମରେ)। ଡ୍ୟାସବୋର୍ଡର ସେମାନଙ୍କ ପାଇଁ କ field ଣସି କ୍ଷେତ୍ର ନାହିଁ:
+
+- `guardrailIdentifier`: ରାକ୍ଷୀ ID କିମ୍ବା ARN। ଏହା ବିନା କ guard ଣସି ରାକ୍ଷୀ ପଠାଯାଏ ନାହିଁ।
+- `guardrailVersion`: ବ୍ୟବହାର କରିବାକୁ ସଂସ୍କରଣ। ଡିଫଲ୍ଟ ହେଉଛି `DRAFT`।
+- `guardrailTrace`: `enabled`, `disabled` କିମ୍ବା `enabled_full`। ଏହା ବ al କଳ୍ପିକ ଅଟେ।
+
+ରାକ୍ଷୀ ଷ୍ଟ୍ରିମ୍ ସହିତ କିମ୍ବା ବିନା ଚାଟ୍ କୁ ଆବୃତ କରେ। ଏହା ଏମ୍ବେଡିଂକୁ ଆଚ୍ଛାଦନ କରେ ନାହିଁ।
 
 ### କଷ୍ଟମ୍ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ।
 
@@ -750,11 +762,11 @@ curl -X POST http://localhost:20128/api/provider-models \
 5. **ଆଧାର URL** : API ମୂଳ, `/v1` ପର୍ଯ୍ୟନ୍ତ ଏବଂ ଅନ୍ତର୍ଭୂକ୍ତ କରି (ଉଦାହରଣ ସ୍ୱରୂପ `https://gateway.example.com/v1`), ସମ୍ପୂର୍ଣ୍ଣ `/chat/completions` ପଥ ନୁହେଁ। ଅଣ-ମାନକ ପଥ ସହିତ ଗେଟୱେଗୁଡିକ ସେଗୁଡିକୁ ସେଟ୍ କରେ।** ଉନ୍ନତ ସେଟିଂସମୂହ।** (ଚାଟ୍ ପଥ, ମଡେଲ୍ ପଥ)।
 6. The**API କି (ଯାଞ୍ଚ ପାଇଁ)** କ୍ଷେତ୍ର କେବଳ ସଂଯୋଗକୁ ପରୀକ୍ଷା କରେ। ନୋଡ୍ ତିଆରି କରିବା ପରେ ଏହାକୁ ଖୋଲ ଏବଂ ବ୍ୟବହାର କର।** ସଂଯୋଗ ଯୋଡନ୍ତୁ।** ଅନୁରୋଧ ବ୍ୟବହାର କରୁଥିବା ଚାବିକୁ ସଂରକ୍ଷଣ କରିବା ପାଇଁ।
 
-ନୋଡ୍ `openai-compatible-<apiType>-<uuid>` ଫର୍ମର ଏକ ଆଭ୍ୟନ୍ତରୀଣ id ପାଇଥାଏ। ଆପଣ ଏହାକୁ ଟାଇପ୍ କରିବା ଆବଶ୍ୟକ କରନ୍ତି ନାହିଁ, ଉପସର୍ଗ ହେଉଛି ସର୍ବସାଧାରଣ ନାମ।
+ନୋଡ୍ `openai-compatible-<apiType>-<uuid>` ଫର୍ମର ଏକ ଆଭ୍ୟନ୍ତରୀଣ id ପାଇଥାଏ। ଆପଣ ଏହାକୁ କେବେବି ଟାଇପ୍ କରିବା ଆବଶ୍ୟକ କରନ୍ତି ନାହିଁ, ଉପସର୍ଗ ହେଉଛି ସର୍ବସାଧାରଣ ନାମ।
 
 #### ସଂରକ୍ଷିତ ଉପସର୍ଗ।
 
-ଏକ ଉପସର୍ଗ ଏକ ବିଲ୍ଟ-ଇନ୍ ପ୍ରଦାନକାରୀଙ୍କ ID କିମ୍ବା ଛଦ୍ମନାମ ହୋଇପାରିବ ନାହିଁ (ଉଦାହରଣ ସ୍ୱରୂପ `openai`, `cf`), କିମ୍ବା ଅବସରପ୍ରାପ୍ତ ପ୍ରଦାନକାରୀଙ୍କ id। ମଡେଲ୍ ରିଜୋଲଭର କଷ୍ଟମ୍ ନୋଡ୍ ପୂର୍ବରୁ ବିଲ୍ଟ-ଇନ୍ ଏବଂ ଛଦ୍ମନାମ ଯାଞ୍ଚ କରିଥାଏ, ତେଣୁ ସେହି ଉପସର୍ଗଗୁଡ଼ିକ ମଧ୍ୟରୁ ଗୋଟିଏ ବ୍ୟବହାର କରୁଥିବା ନୋଡ୍ କଦାପି ଟ୍ରାଫିକ୍ ଗ୍ରହଣ କରିବ ନାହିଁ: `<prefix>/model` ଏହା ବଦଳରେ ବିଲ୍ଟ-ଇନ୍ ପ୍ରଦାନକାରୀଙ୍କୁ ଯିବ, କିମ୍ବା ଯଦି ସେହି ପ୍ରଦାନକାରୀ ଅବସର ନେଇଥିବେ ତେବେ ବନ୍ଦ ହୋଇଯିବ। ଏହିପରି ଉପସର୍ଗ ସହିତ ଏକ ନୋଡ୍ ସୃଷ୍ଟି କିମ୍ବା ଏଡିଟ୍ କରିବା ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି:
+ଏକ ଉପସର୍ଗ ଏକ ବିଲ୍ଟ-ଇନ୍ ପ୍ରଦାନକାରୀଙ୍କ id କିମ୍ବା ଛଦ୍ମନାମ ହୋଇପାରିବ ନାହିଁ (ଉଦାହରଣ ସ୍ୱରୂପ `openai`, `cf`), କିମ୍ବା ଅବସରପ୍ରାପ୍ତ ପ୍ରଦାନକାରୀଙ୍କ id। ମଡେଲ୍ ରିଜୋଲଭର କଷ୍ଟମ୍ ନୋଡ୍ ପୂର୍ବରୁ ବିଲ୍ଟ-ଇନ୍ ଏବଂ ଛଦ୍ମନାମ ଯାଞ୍ଚ କରିଥାଏ, ତେଣୁ ସେହି ଉପସର୍ଗଗୁଡ଼ିକ ମଧ୍ୟରୁ ଗୋଟିଏ ବ୍ୟବହାର କରୁଥିବା ନୋଡ୍ କଦାପି ଟ୍ରାଫିକ୍ ଗ୍ରହଣ କରିବ ନାହିଁ: `<prefix>/model` ଏହା ବଦଳରେ ବିଲ୍ଟ-ଇନ୍ ପ୍ରଦାନକାରୀଙ୍କୁ ଯିବ, କିମ୍ବା ଯଦି ସେହି ପ୍ରଦାନକାରୀ ଅବସର ନେଇଥିବେ ତେବେ ବନ୍ଦ ହୋଇଯିବ। ଏହିପରି ଉପସର୍ଗ ସହିତ ଏକ ନୋଡ୍ ସୃଷ୍ଟି କିମ୍ବା ଏଡିଟ୍ କରିବା ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -768,7 +780,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - OpenAI ଚାଟ୍-ଫର୍ମାଟ୍ ସୁସଙ୍ଗତ ସଂଯୋଗ ପାଇଁ`toolNameMaxLength` (ଇଣ୍ଟିଜର୍, 1-1024) — ଯାହାର ଗେଟୱେ ଲମ୍ବା ଉପକରଣ ନାମକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ। ଲମ୍ବା ନାମଗୁଡିକ କ୍ଷୁଦ୍ର ଛଦ୍ମନାମ ଭାବରେ ପଠାଯାଏ ଏବଂ ପ୍ରତିକ୍ରିୟାରେ ପୁନ restored ସ୍ଥାପିତ ହୁଏ। OpenAI, Azure OpenAI, Azure AI ଫାଉଣ୍ଡ୍ରି, Mistral, NVIDIA, OpenCode Zen/Go ଏବଂ ମ୍ୟୁଜ୍ କୋଡ୍ ପୂର୍ବରୁ 64 ଅକ୍ଷରରୁ ଅଧିକ ଛଦ୍ମନାମ ନାମ ବିନା ସେଟିଂରେ ଅଛି। ଏକ ସଂଯୋଗ ମୂଲ୍ୟ Azure OpenAI / Azure AI ଫାଉଣ୍ଡ୍ରି ଡିଫଲ୍ଟକୁ ବଦଳାଇଥାଏ (ଏକ କଠିନ ଗେଟୱେ ପଛରେ ଏକ ଆଜୁର୍ ସଂଯୋଗ) ଏବଂ ଏକ କଷ୍ଟମ୍ ସୁସଙ୍ଗତ ନୋଡ୍ ପାଇଁ ସୀମା ସ୍ଥିର କରେ। OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ଏବଂ ମ୍ୟୁଜ୍ କୋଡ୍ ସେମାନଙ୍କର ରେଜିଷ୍ଟ୍ରି ସୀମା ରଖନ୍ତି ଏବଂ ଏହାକୁ ଅଣଦେଖା କରନ୍ତି।
 - `quotaEndpoint` — ଗେଟୱେ ର quota/credits ଶେଷ ପଏଣ୍ଟ, ଡ୍ୟାସବୋର୍ଡ କୋଟା ଷ୍ଟ୍ରିପ୍ ଏବଂ କୋଟା-ସଚେତନ ମାର୍ଗ ପାଇଁ ପ read ନ୍ତୁ। ଉଭୟ OpenAI- ଏବଂ ଆନ୍ଥ୍ରୋପିକ୍-ସୁସଙ୍ଗତ ସଂଯୋଗ ଉପରେ କାର୍ଯ୍ୟ କରେ। ସମ୍ପୂର୍ଣ୍ଣ ଆକୃତି `open-sse/services/usage/openaiCompatible.ts` ରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଛି।
-- `cache.cacheControlPassthrough`: କ୍ଲାଏଣ୍ଟ `cache_control` ମାର୍କର୍ଗୁଡ଼ିକୁ OpenAI- ଫର୍ମାଟ୍ ଅନୁରୋଧରେ ରଖିବା ପାଇଁ ଏହାକୁ `"openai-format"` ରେ ସେଟ୍ କରନ୍ତୁ, ଅପଷ୍ଟ୍ରିମ୍ ପାଇଁ ଯାହା LiteLLM କିମ୍ବା ଆନ୍ଥ୍ରୋପିକ୍-ସୁସଙ୍ଗତ ପ୍ରକ୍ସି ପରି ଗ୍ରହଣ କରେ। ଏହା ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ ଅଛି। OpenAI- ସୁସଙ୍ଗତ ସଂଯୋଗଗୁଡ଼ିକ ମଧ୍ୟ ଏହାକୁ ଡ୍ୟାସବୋର୍ଡରେ ଅଛି।** କ୍ୟାଚ୍ ନିୟନ୍ତ୍ରଣ ପାସ୍** ସଂଯୋଗ ଏବଂ ଯୋଗ ସଂଳାପଗୁଡ଼ିକରେ। ସେହି ବିକଳ୍ପ ନିଜେ ଯଥେଷ୍ଟ ନୁହେଁ। ସହିତ** କ୍ଲାଏଣ୍ଟ କ୍ୟାଚ୍ ନିୟନ୍ତ୍ରଣ।** ସ୍ୱୟଂଚାଳିତ (ଡିଫଲ୍ଟ) ରେ, ମାର୍କର୍ ଗୁଡିକ କେବଳ Claude କୋଡ୍ ଅନୁରୋଧ ପାଇଁ ରଖାଯାଏ, ଏବଂ ଯେତେବେଳେ ସଂଯୋଗଟି `cache.supportsPromptCaching` କୁ `true` ରେ ସେଟ୍ କରେ, ନିମ୍ନରେ ଥିବା ଉଦାହରଣ ପରି। ପ୍ରତ୍ୟେକ ଗ୍ରାହକଙ୍କ ପାଇଁ ସେମାନଙ୍କୁ ରଖିବାକୁ, ବାଛନ୍ତୁ।** ସର୍ବଦା ସଂରକ୍ଷଣ କରନ୍ତୁ।** ଏହା ପରିବର୍ତ୍ତେ `PUT` ପୁରା `cache` ବସ୍ତୁକୁ ବଦଳାଇଥାଏ, ତେଣୁ ଉଭୟ କି ପଠାନ୍ତୁ।
+- `cache.cacheControlPassthrough`: କ୍ଲାଏଣ୍ଟ `cache_control` ମାର୍କର୍ଗୁଡ଼ିକୁ OpenAI- ଫର୍ମାଟ୍ ଅନୁରୋଧରେ ରଖିବା ପାଇଁ ଏହାକୁ `"openai-format"` ରେ ସେଟ୍ କରନ୍ତୁ, ଅପଷ୍ଟ୍ରିମ୍ ପାଇଁ ଯାହା LiteLLM କିମ୍ବା ଆନ୍ଥ୍ରୋପିକ୍-ସୁସଙ୍ଗତ ପ୍ରକ୍ସି ପରି ଗ୍ରହଣ କରେ। ଏହା ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ ଅଛି। OpenAI- ସୁସଙ୍ଗତ ସଂଯୋଗଗୁଡ଼ିକ ମଧ୍ୟ ଏହାକୁ ଡ୍ୟାସବୋର୍ଡରେ ଅଛି।** କ୍ୟାଚ୍ ନିୟନ୍ତ୍ରଣ ପାସ୍** ସଂଯୋଗ ଏବଂ ଯୋଗ ସଂଳାପଗୁଡ଼ିକରେ। ସେହି ବିକଳ୍ପ ନିଜେ ଯଥେଷ୍ଟ ନୁହେଁ। ସହିତ** କ୍ଲାଏଣ୍ଟ କ୍ୟାଚ୍ ନିୟନ୍ତ୍ରଣ।** ସ୍ୱୟଂଚାଳିତ (ଡିଫଲ୍ଟ) ରେ, ମାର୍କରଗୁଡିକ କେବଳ ରଖାଯାଏ ଯେତେବେଳେ ସଂଯୋଗ `cache.supportsPromptCaching` କୁ `true` ରେ ସେଟ୍ କରେ, ନିମ୍ନରେ ଥିବା ଉଦାହରଣ ପରି। ସେହି ଚାବି ବିନା ସେଗୁଡ଼ିକୁ ରଖିବା ପାଇଁ, ପାସ୍କୁ ଛାଡି ସେଟ୍ କରନ୍ତୁ।** କ୍ଲାଏଣ୍ଟ କ୍ୟାଚ୍ ନିୟନ୍ତ୍ରଣ।** କୁ** ସର୍ବଦା ସଂରକ୍ଷଣ କରନ୍ତୁ।** । `PUT` ସମଗ୍ର `cache` ବସ୍ତୁକୁ ବଦଳାଇଥାଏ, ତେଣୁ ଉଭୟ କି ପଠାନ୍ତୁ।
 
 ```json
 {
@@ -810,7 +822,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 ### ଉତ୍ସର୍ଗୀକୃତ ପ୍ରଦାନକାରୀ ମାର୍ଗ।
 
-ମଡେଲ୍ ବ valid ଧତା ସହିତ ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ ପ୍ରଦାନକାରୀଙ୍କୁ ମାର୍ଗ ଅନୁରୋଧ:
+ମଡେଲ୍ ବ valid ଧତା ସହିତ ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ ପ୍ରଦାନକାରୀଙ୍କୁ ସିଧାସଳଖ ମାର୍ଗ ଅନୁରୋଧ:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -862,12 +874,12 @@ curl http://localhost:20128/api/models/catalog
 - ବାଧାପ୍ରାପ୍ତ ପାତ୍ରରେ କୋଳାହଳପୂର୍ଣ୍ଣ QUIC UDP ବଫର୍ ଚେତାବନୀକୁ ଏଡାଇବା ପାଇଁ HTTP/2 ପରିବହନ ପାଇଁ ଡିଫଲ୍ଟ ଭାବରେ ପରିଚାଳିତ ଦ୍ରୁତ ଟନେଲଗୁଡିକ।
 - ଯଦି ଆପଣ ପରିଚାଳିତ ପରିବହନ ପସନ୍ଦକୁ ନବଲିଖନ କରିବାକୁ ଚାହୁଁଛନ୍ତି ତେବେ `CLOUDFLARED_PROTOCOL=quic` କିମ୍ବା `auto` ସେଟ୍ କରନ୍ତୁ।
 - ଯଦି ଆପଣ ପରିଚାଳିତ ଡାଉନଲୋଡ୍ ପରିବର୍ତ୍ତେ ଏକ ପୂର୍ବ ସ୍ଥାପିତ `cloudflared` ବାଇନାରୀ ବ୍ୟବହାର କରିବାକୁ ପସନ୍ଦ କରନ୍ତି `CLOUDFLARED_BIN` ସେଟ୍ କରନ୍ତୁ।
-- Cloudflare କୁଇକ୍ ଟନେଲ୍, Tailscale ଫନେଲ୍, ଏବଂ ngrok ଟନେଲ୍ ପ୍ୟାନେଲଗୁଡିକ ଦେଖାଯାଇପାରେ କିମ୍ବା ଲୁକ୍କାୟିତ ହୋଇପାରେ।** ସେଟିଂସମୂହ → ଦୃଶ୍ୟମାନ।** । ଏକ ପ୍ୟାନେଲ୍ ଲୁଚାଇବା ଏକ ଚାଲୁଥିବା ଟନେଲ୍ ବନ୍ଦ କରେ ନାହିଁ।
+- Cloudflare କୁଇକ୍ ଟନେଲ୍, Tailscale Funnel, ଏବଂ ngrok ଟନେଲ୍ ପ୍ୟାନେଲଗୁଡିକ ଦେଖାଯାଇପାରିବ କିମ୍ବା ଲୁଚାଯାଇପାରିବ।** ସେଟିଂସମୂହ → ଦୃଶ୍ୟମାନ।** । ଏକ ପ୍ୟାନେଲ୍ ଲୁଚାଇବା ଏକ ଚାଲୁଥିବା ଟନେଲ୍ ବନ୍ଦ କରେ ନାହିଁ।
 
 ### LLM ଗେଟୱେ ଇଣ୍ଟେଲିଜେନ୍ସ (ଚରଣ 9)
 
 - **ଅର୍ଥଗତ କ୍ୟାଚ୍।** — ଅଣ-ଷ୍ଟ୍ରିମିଂ ଅଟୋ-କ୍ୟାଚ୍, ତାପମାତ୍ରା= 0 ପ୍ରତିକ୍ରିୟା ( `X-OmniRoute-No-Cache: true` ସହିତ ବାଇପାସ୍)
-- **Idempotency ଅନୁରୋଧ।** — `Idempotency-Key` କିମ୍ବା `X-Request-Id` ହେଡର୍ ମାଧ୍ୟମରେ 5s ମଧ୍ୟରେ ଅନୁରୋଧକୁ ନକଲ କରେ।
+- **Idempotency ପାଇଁ ଅନୁରୋଧ।** — `Idempotency-Key` କିମ୍ବା `X-Request-Id` ହେଡର୍ ମାଧ୍ୟମରେ 5s ମଧ୍ୟରେ ଅନୁରୋଧକୁ ନକଲ କରେ।
 - **ପ୍ରଗତି ଟ୍ରାକିଂ।** `X-OmniRoute-Progress: true` ହେଡର୍ ମାଧ୍ୟମରେ — ଅପ୍ଟ-ଇନ୍ SSE `event: progress` ଇଭେଣ୍ଟ।
 
 ---
@@ -876,11 +888,11 @@ curl http://localhost:20128/api/models/catalog
 
 ମାଧ୍ୟମରେ ପ୍ରବେଶ** ଡ୍ୟାସବୋର୍ଡ → ଅନୁବାଦକ।** । ପ୍ରଦାନକାରୀଙ୍କ ମଧ୍ୟରେ API ଅନୁରୋଧ କିପରି OmniRoute ଅନୁବାଦ କରେ ତାହା ଡିବଗ୍ ଏବଂ ଭିଜୁଆଲ୍ କରନ୍ତୁ।
 
-| ମୋଡ୍               | ଉଦ୍ଦେଶ୍ୟ                                                                                       |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| **ଖେଳ ପଡିଆ**       | source/target ଫର୍ମାଟ୍ ଚୟନ କରନ୍ତୁ, ଏକ ଅନୁରୋଧ ଲେପନ କରନ୍ତୁ ଏବଂ ତୁରନ୍ତ ଅନୁବାଦିତ ଆଉଟପୁଟ୍ ଦେଖନ୍ତୁ।   |
+| ମୋଡ୍              | ଉଦ୍ଦେଶ୍ୟ                                                                        |
+| ---------------- | ----------------------------------------------------------------------------- |
+| **ଖେଳ ପଡିଆ**      | source/target ଫର୍ମାଟ୍ ଚୟନ କରନ୍ତୁ, ଏକ ଅନୁରୋଧ ଲେପନ କରନ୍ତୁ ଏବଂ ତୁରନ୍ତ ଅନୁବାଦିତ ଆଉଟପୁଟ୍ ଦେଖନ୍ତୁ। |
 | **ଚାଟ୍ ପରୀକ୍ଷକ।**  | ପ୍ରକ୍ସି ମାଧ୍ୟମରେ ଲାଇଭ ଚାଟ୍ ବାର୍ତ୍ତା ପଠାନ୍ତୁ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ request/response ଚକ୍ର ଯାଞ୍ଚ କରନ୍ତୁ। |
-| **ପରୀକ୍ଷା ବେଞ୍ଚ।** | ଅନୁବାଦ ସଠିକତା ଯାଞ୍ଚ କରିବାକୁ ଏକାଧିକ ଫର୍ମାଟ୍ ମିଶ୍ରଣରେ ବ୍ୟାଚ୍ ପରୀକ୍ଷା ଚଲାନ୍ତୁ।                    |
+| **ପରୀକ୍ଷା ବେଞ୍ଚ।** | ଅନୁବାଦ ସଠିକତା ଯାଞ୍ଚ କରିବାକୁ ଏକାଧିକ ଫର୍ମାଟ୍ ମିଶ୍ରଣରେ ବ୍ୟାଚ୍ ପରୀକ୍ଷା ଚଲାନ୍ତୁ।                  |
 | **ଲାଇଭ୍ ମନିଟର।**   | ଅନୁରୋଧ ପ୍ରକ୍ସି ମାଧ୍ୟମରେ ପ୍ରବାହିତ ହେଉଥିବାରୁ ରିଅଲ୍-ଟାଇମ୍ ଅନୁବାଦଗୁଡିକ ଦେଖନ୍ତୁ।                    |
 
 **ମାମଲା ବ୍ୟବହାର କରନ୍ତୁ:**
@@ -897,14 +909,14 @@ curl http://localhost:20128/api/models/catalog
 
 **ଡ୍ୟାସବୋର୍ଡ-ଦୃଶ୍ୟମାନ କ strateg ଶଳ (ଖାତା ସ୍ତରୀୟ ରାଉଟିଙ୍ଗ୍):**
 
-| ରଣନୀତି                       | ବର୍ଣ୍ଣନା                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **ପ୍ରଥମେ ପୁରଣ କର।**          | ଅଗ୍ରାଧିକାର କ୍ରମରେ ଖାତା ବ୍ୟବହାର କରେ — ପ୍ରାଥମିକ ଆକାଉଣ୍ଟ ଉପଲବ୍ଧ ନହେବା ପର୍ଯ୍ୟନ୍ତ ସମସ୍ତ ଅନୁରୋଧ ପରିଚାଳନା କରେ। |
-| **ରାଉଣ୍ଡ ରବିନ୍।**            | ଏକ ବିନ୍ୟାସଯୋଗ୍ୟ ଷ୍ଟିକି ସୀମା ସହିତ ସମସ୍ତ ଆକାଉଣ୍ଟ୍ ମାଧ୍ୟମରେ ଚକ୍ରଗୁଡିକ (ଡିଫଲ୍ଟ: ପ୍ରତି ଆକାଉଣ୍ଟରେ 3 କଲ୍)।     |
-| **P2C (ଦୁଇଟି ପସନ୍ଦର ଶକ୍ତି)** | ସ୍ୱାସ୍ଥ୍ୟ ସମ୍ବନ୍ଧୀୟ ସଚେତନତା ସହିତ 2 ଟି ରାଣ୍ଡମ ଆକାଉଣ୍ଟ୍ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟକର ଏକ — ସନ୍ତୁଳନ ଭାର ବାଛନ୍ତୁ।         |
-| **ଅନିୟମିତ।**                 | ଫିସର-ୟେଟସ୍ ଶଫଲ୍ ବ୍ୟବହାର କରି ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ ମନଇଚ୍ଛା ଏକ ଆକାଉଣ୍ଟ୍ ଚୟନ କରେ।                           |
-| **ସର୍ବନିମ୍ନ ବ୍ୟବହୃତ।**       | ପୁରାତନ `lastUsedAt` ଟାଇମଷ୍ଟ୍ୟାମ୍ପ ସହିତ ଆକାଉଣ୍ଟକୁ ମାର୍ଗ, ସମାନ ଭାବରେ ଟ୍ରାଫିକ୍ ବଣ୍ଟନ କରେ।                  |
-| **ମୂଲ୍ୟ ଅପ୍ଟିମାଇଜ୍**         | ସର୍ବନିମ୍ନ ଅଗ୍ରାଧିକାର ମୂଲ୍ୟ ସହିତ ଖାତାକୁ ମାର୍ଗ, ସର୍ବନିମ୍ନ ମୂଲ୍ୟର ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ଅପ୍ଟିମାଇଜ୍।           |
+| ରଣନୀତି                   | ବର୍ଣ୍ଣନା                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| **ପ୍ରଥମେ ପୁରଣ କର।**       | ଅଗ୍ରାଧିକାର କ୍ରମରେ ଖାତା ବ୍ୟବହାର କରେ — ପ୍ରାଥମିକ ଆକାଉଣ୍ଟ ଉପଲବ୍ଧ ନହେବା ପର୍ଯ୍ୟନ୍ତ ସମସ୍ତ ଅନୁରୋଧ ପରିଚାଳନା କରେ। |
+| **ରାଉଣ୍ଡ ରବିନ୍।**          | ଏକ ବିନ୍ୟାସଯୋଗ୍ୟ ଷ୍ଟିକି ସୀମା ସହିତ ସମସ୍ତ ଆକାଉଣ୍ଟ୍ ମାଧ୍ୟମରେ ଚକ୍ରଗୁଡିକ (ଡିଫଲ୍ଟ: ପ୍ରତି ଆକାଉଣ୍ଟରେ 3 କଲ୍)।           |
+| **P2C (ଦୁଇଟି ପସନ୍ଦର ଶକ୍ତି)** | ସ୍ୱାସ୍ଥ୍ୟ ସମ୍ବନ୍ଧୀୟ ସଚେତନତା ସହିତ 2 ଟି ରାଣ୍ଡମ ଆକାଉଣ୍ଟ୍ ଏବଂ ସ୍ୱାସ୍ଥ୍ୟକର ଏକ — ସନ୍ତୁଳନ ଭାର ବାଛନ୍ତୁ।            |
+| **ଅନିୟମିତ।**              | ଫିସର-ୟେଟସ୍ ଶଫଲ୍ ବ୍ୟବହାର କରି ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ ମନଇଚ୍ଛା ଏକ ଆକାଉଣ୍ଟ୍ ଚୟନ କରେ।                         |
+| **ସର୍ବନିମ୍ନ ବ୍ୟବହୃତ।**       | ପୁରାତନ `lastUsedAt` ଟାଇମଷ୍ଟ୍ୟାମ୍ପ ସହିତ ଆକାଉଣ୍ଟକୁ ମାର୍ଗ, ସମାନ ଭାବରେ ଟ୍ରାଫିକ୍ ବଣ୍ଟନ କରେ।                |
+| **ମୂଲ୍ୟ ଅପ୍ଟିମାଇଜ୍**         | ସର୍ବନିମ୍ନ ଅଗ୍ରାଧିକାର ମୂଲ୍ୟ ସହିତ ଖାତାକୁ ମାର୍ଗ, ସର୍ବନିମ୍ନ ମୂଲ୍ୟର ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ ଅପ୍ଟିମାଇଜ୍।                  |
 
 **ଉନ୍ନତ କମ୍ବୋ ଏବଂ ଅଟୋ ରଣନୀତି।** (କମ୍ବୋ ପ୍ରତି ବିନ୍ୟାସଯୋଗ୍ୟ କିମ୍ବା `auto/*` ଉପସର୍ଗ ମାଧ୍ୟମରେ — [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ଦେଖନ୍ତୁ):
 
@@ -965,7 +977,7 @@ OmniRoute ରେ ଏକାଧିକ ପ୍ରଦାନକାରୀ ଏବଂ ସ
 
 #### 1। କୋଡିଂ ଏଜେଣ୍ଟ କମ୍ବୋ: Cost/Speed ଫଲବ୍ୟାକ୍ ସହିତ ହାଇ-ଏଣ୍ଡ୍ ଯୁକ୍ତି।
 
-କୋଡିଂ ଏଜେଣ୍ଟଗୁଡିକ ପାଇଁ ଆଦର୍ଶ (OpenCode, Claude କୋଡ୍, Cursor, Cline)। ପ୍ରାରମ୍ଭରେ ସୀମାନ୍ତ ଯୁକ୍ତିଯୁକ୍ତ ମଡେଲଗୁଡିକ ପାଇଁ ମାର୍ଗ, କୋଟା ଥକ୍କା କିମ୍ବା ତ୍ରୁଟି ଉପରେ ଦ୍ରୁତ କୋଡିଂ ମଡେଲକୁ ଫେରିବା।
+କୋଡିଂ ଏଜେଣ୍ଟଗୁଡିକ ପାଇଁ ଆଦର୍ଶ (OpenCode, Claude Code, Cursor, Cline)। ପ୍ରାରମ୍ଭରେ ସୀମାନ୍ତ ଯୁକ୍ତିଯୁକ୍ତ ମଡେଲଗୁଡିକ ପାଇଁ ମାର୍ଗ, କୋଟା ଥକ୍କା କିମ୍ବା ତ୍ରୁଟି ଉପରେ ଦ୍ରୁତ କୋଡିଂ ମଡେଲକୁ ଫେରିବା।
 
 - **ଡ୍ୟାସବୋର୍ଡ।** : କମ୍ବୋସ୍ → ନୂତନ କମ୍ବୋ → ନାମ: `agent-coding` → ରଣନୀତି: `Priority`
 - **ମଡେଲଗୁଡିକ** :
@@ -1033,12 +1045,13 @@ OmniRoute ପାଞ୍ଚଟି ଉପାଦାନ ସହିତ ପ୍ରଦା�
    - **ବେସ୍ କୁଲଡାଉନ୍।** — ପୁନ ry ଚେଷ୍ଟା ଯୋଗ୍ୟ ଅପଷ୍ଟ୍ରିମ ବିଫଳତା ପାଇଁ ଡିଫଲ୍ଟ କୁଲଡାଉନ୍ ୱିଣ୍ଡୋ।
    - **ଅପଷ୍ଟ୍ରିମ୍ ପୁନ ry ଚେଷ୍ଟା କରନ୍ତୁ।** — ପ୍ରାଧିକୃତ `Retry-After` କୁ ସମ୍ମାନିତ କରେ କିମ୍ବା ପ୍ରଦାନ କଲାବେଳେ ପୁନ res ସେଟ୍ ସୂଚନା।
    - **ସର୍ବାଧିକ ବ୍ୟାକଅଫ୍ ଷ୍ଟେପସ୍।** ବାରମ୍ବାର ବିଫଳତା ପାଇଁ — ସର୍ବାଧିକ ଏକ୍ସପେନ୍ସିନାଲ୍ ବ୍ୟାକଅଫ୍ ସ୍ତର।
+
 3. **ପ୍ରଦାନକାରୀ ସର୍କିଟ ବ୍ରେକର୍।** — ଏଣ୍ଡ-ଟୁ-ଏଣ୍ଡ ପ୍ରଦାନକାରୀ ବିଫଳତାକୁ ଟ୍ରାକ କରେ, ବିନ୍ୟାସିତ ଚେତାବନୀ ସୀମାରେ ଖରାପ ହୋଇଥିବା ଏକ ପ୍ରଦାନକାରୀଙ୍କୁ ଚିହ୍ନିତ କରେ, ଏବଂ ବିନ୍ୟାସିତ ବିଫଳତା ସୀମା ପହଞ୍ଚିବା ପରେ ବ୍ରେକରକୁ ଖୋଲିବ:
    - **ଅବନତି ସୀମା** — `DEGRADED` ପ୍ରବେଶ କରିବା ପୂର୍ବରୁ କ୍ରମାଗତ ପ୍ରଦାନକାରୀ ବିଫଳ ହୁଏ।
    - **ବିଫଳତା ସୀମା** — `OPEN` ପ୍ରବେଶ କରିବା ପୂର୍ବରୁ କ୍ରମାଗତ ପ୍ରଦାନକାରୀ ବିଫଳ ହୁଏ।
    - **ସମୟ ସମାପ୍ତ କରନ୍ତୁ।** ପ୍ରଦାନକାରୀ ପୁନର୍ବାର ପରୀକ୍ଷା ହେବା ପୂର୍ବରୁ — ସମୟ ୱିଣ୍ଡୋ।
    - **CLOSED** (ସୁସ୍ଥ) — ଅନୁରୋଧ ସାଧାରଣତ flow ପ୍ରବାହିତ ହୁଏ।
-   - **DEGRADED** — ଅନୁରୋଧଗୁଡିକ ତଥାପି ପ୍ରବାହିତ ହେଉଛି ଯେତେବେଳେ ଉଚ୍ଚତର ବିଫଳତା ଟ୍ରାକ୍ ହୋଇଛି।
+   - **DEGRADED** — ଅନୁରୋଧଗୁଡିକ ଏପର୍ଯ୍ୟନ୍ତ ପ୍ରବାହିତ ହେଉଛି ଯେତେବେଳେ ଉଚ୍ଚତର ବିଫଳତା ଟ୍ରାକ୍ ହୋଇଛି।
    - **OPEN** ବାରମ୍ବାର ବିଫଳତା ପରେ — ପ୍ରଦାନକାରୀ ସାମୟିକ ଭାବରେ ଅବରୋଧିତ।
    - **HALF_OPEN** — ପ୍ରଦାନକାରୀ ପୁନରୁଦ୍ଧାର ହୋଇଛି କି ନାହିଁ ପରୀକ୍ଷା।
 
@@ -1048,7 +1061,7 @@ OmniRoute ପାଞ୍ଚଟି ଉପାଦାନ ସହିତ ପ୍ରଦା�
 
 4. **କୁଲଡାଉନ୍ ପାଇଁ ଅପେକ୍ଷା କର।** — ଯଦି ପ୍ରତ୍ୟେକ ପ୍ରାର୍ଥୀ ସଂଯୋଗ ପୂର୍ବରୁ ଥଣ୍ଡା ହୋଇଯାଉଛି, OmniRoute ପ୍ରାଥମିକ କୁଲଡାଉନ୍ ପାଇଁ ଅପେକ୍ଷା କରିପାରିବ ଏବଂ ସମାନ କ୍ଲାଏଣ୍ଟ ଅନୁରୋଧକୁ ପୁନ ry ଚେଷ୍ଟା କରିବ।
 
-5. **ରେଟ୍ ସୀମା ଅଟୋ-ଚିହ୍ନଟ।** — ଯେତେବେଳେ ଅପଷ୍ଟ୍ରିମ୍ ପ୍ରଦାନକାରୀମାନେ ସ୍ପଷ୍ଟ ଅପେକ୍ଷା ୱିଣ୍ଡୋ ଫେରାନ୍ତି, ସେଟିଂ ସକ୍ଷମ ହେଲେ ସେହି ସୂଚନାଗୁଡ଼ିକ ସ୍ଥାନୀୟ ସଂଯୋଗ କୁଲଡାଉନ୍ କୁ ନବଲିଖନ କରେ।
+5. **ରେଟ୍ ସୀମା ଅଟୋ-ଚିହ୍ନଟ।** — ଯେତେବେଳେ ଅପଷ୍ଟ୍ରିମ୍ ପ୍ରଦାନକାରୀମାନେ ସ୍ପଷ୍ଟ ଅପେକ୍ଷା ୱିଣ୍ଡୋ ଫେରାନ୍ତି, ସେଟିଂ ସକ୍ଷମ ହେବାପରେ ସେହି ସୂଚନାଗୁଡ଼ିକ ସ୍ଥାନୀୟ ସଂଯୋଗ କୁଲଡାଉନ୍ କୁ ନବଲିଖନ କରିଥାଏ।
 
 **ପ୍ରୋ ଟିପ୍:** ବ୍ୟବହାର କରନ୍ତୁ** ସ୍ୱାସ୍ଥ୍ୟ** ଏକ ଅଘଟଣ ପରେ ଲାଇଭ୍ ପ୍ରଦାନକାରୀ ବ୍ରେକର୍ ଯାଞ୍ଚ ଏବଂ ପୁନ res ସେଟ୍ କରିବାକୁ ପୃଷ୍ଠା। ସ୍ଥିରତା ପୃଷ୍ଠା କେବଳ ସଂରଚନାକୁ ପରିବର୍ତ୍ତନ କରିଥାଏ।
 
@@ -1058,11 +1071,11 @@ OmniRoute ପାଞ୍ଚଟି ଉପାଦାନ ସହିତ ପ୍ରଦା�
 
 ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ ପରିଚାଳନା କରନ୍ତୁ।** ଡ୍ୟାସବୋର୍ଡ → ସେଟିଂସମୂହ → ସିଷ୍ଟମ୍ ଏବଂ ଷ୍ଟୋରେଜ୍।** ।
 
-| କାର୍ଯ୍ୟ                            | ବର୍ଣ୍ଣନା                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ଡାଟାବେସ୍ ରପ୍ତାନି କରନ୍ତୁ।**       | ସାମ୍ପ୍ରତିକ SQLite ଡାଟାବେସ୍ କୁ `.sqlite` ଫାଇଲ୍ ଭାବରେ ଡାଉନଲୋଡ୍ କରେ।                                                                                                         |
-| **ସମସ୍ତ ରପ୍ତାନି କରନ୍ତୁ (.tar.gz)** | ଡାଟାବେସ୍, ସେଟିଂସମୂହ, କମ୍ବୋ, ପ୍ରଦାନକାରୀ ସଂଯୋଗ (କ cred ଣସି ପ୍ରମାଣପତ୍ର ନାହିଁ), API କି ମେଟାଡାଟା ଅନ୍ତର୍ଭୂକ୍ତ କରି ଏକ ସମ୍ପୂର୍ଣ୍ଣ ବ୍ୟାକଅପ୍ ଅଭିଲେଖାଗାର ଡାଉନଲୋଡ୍ କରେ।               |
-| **ଡାଟାବେସ୍ ଆମଦାନି କରନ୍ତୁ।**        | ସାମ୍ପ୍ରତିକ ଡାଟାବେସ୍ ବଦଳାଇବା ପାଇଁ ଏକ `.sqlite` ଫାଇଲ୍ ଅପଲୋଡ୍ କରନ୍ତୁ। `DISABLE_SQLITE_AUTO_BACKUP=true` ନହେବା ପର୍ଯ୍ୟନ୍ତ ଏକ ପ୍ରି-ଆମଦାନୀ ବ୍ୟାକଅପ୍ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସୃଷ୍ଟି ହୁଏ। |
+| କାର୍ଯ୍ୟ                         | ବର୍ଣ୍ଣନା                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ଡାଟାବେସ୍ ରପ୍ତାନି କରନ୍ତୁ।**       | ସାମ୍ପ୍ରତିକ SQLite ଡାଟାବେସ୍ କୁ `.sqlite` ଫାଇଲ୍ ଭାବରେ ଡାଉନଲୋଡ୍ କରେ।                                                                                          |
+| **ସମସ୍ତ ରପ୍ତାନି କରନ୍ତୁ (.tar.gz)** | ଡାଟାବେସ୍, ସେଟିଂସମୂହ, କମ୍ବୋ, ପ୍ରଦାନକାରୀ ସଂଯୋଗ (କ cred ଣସି ପ୍ରମାଣପତ୍ର ନାହିଁ), API କି ମେଟାଡାଟା ଅନ୍ତର୍ଭୂକ୍ତ କରି ଏକ ସମ୍ପୂର୍ଣ୍ଣ ବ୍ୟାକଅପ୍ ଅଭିଲେଖାଗାର ଡାଉନଲୋଡ୍ କରେ।                 |
+| **ଡାଟାବେସ୍ ଆମଦାନି କରନ୍ତୁ।**       | ସାମ୍ପ୍ରତିକ ଡାଟାବେସ୍ ବଦଳାଇବା ପାଇଁ ଏକ `.sqlite` ଫାଇଲ୍ ଅପଲୋଡ୍ କରନ୍ତୁ। `DISABLE_SQLITE_AUTO_BACKUP=true` ନହେବା ପର୍ଯ୍ୟନ୍ତ ଏକ ପ୍ରି-ଆମଦାନୀ ବ୍ୟାକଅପ୍ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ସୃଷ୍ଟି ହୁଏ। |
 
 ```bash
 # API: Export database
@@ -1078,7 +1091,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **ଆମଦାନି ବ id ଧତା:** ଆମଦାନୀ ହୋଇଥିବା ଫାଇଲଟି ଅଖଣ୍ଡତା (SQLite pragma ଯାଞ୍ଚ), ଆବଶ୍ୟକ ସାରଣୀ (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), ଏବଂ ଆକାର (ସର୍ବାଧିକ 100MB) ପାଇଁ ବ valid ଧ ହୋଇଛି।
 
-**ସିଷ୍ଟମ୍ API କି:** ଉଭୟ ଡାଉନଲୋଡ୍ ସିଷ୍ଟମ୍-ମାଲିକାନା API କିଗୁଡ଼ିକର ରହସ୍ୟ ଛାଡିଦିଏ (ଏକ ସର୍ଭର ବ feature ଶିଷ୍ଟ୍ୟ କେବଳ ସର୍ଭର ଭିତରେ ସୃଷ୍ଟି ଏବଂ ବ୍ୟବହାର କରିଥାଏ)। `.sqlite` ଫାଇଲ୍ ଏବଂ ଅଭିଲେଖାଗାର ଏହା ପରିବର୍ତ୍ତେ ଏକ ଅଣ-ଗୁପ୍ତ ମାର୍କର୍ ଧରିଥାଏ, ତେଣୁ ଏକ ଡାଉନଲୋଡ୍ ହୋଇଥିବା ଫାଇଲ ଆମଦାନୀ କରିବା ପରେ ସେହି ଚାବିଗୁଡ଼ିକ ଆଉ ବ୍ୟବହାର କରାଯାଇପାରିବ ନାହିଁ (`required_api_key_unavailable`) ଏବଂ ସେମାନଙ୍କର ବ feature ଶିଷ୍ଟ୍ୟ ଏକ ନୂତନ ଚାବିକୁ ବାନ୍ଧିବାକୁ ପଡିବ। Id (`POST /api/db-backups`) ଦ୍ୱାରା ଏକ ସର୍ଭର ବ୍ୟାକଅପ୍ ପୁନରୁଦ୍ଧାର କରିବା ସେମାନଙ୍କୁ ରଖେ। ସାଧାରଣ API କିଗୁଡ଼ିକ ପୂର୍ବ ପରି ରପ୍ତାନି ହୁଏ।
+**ସିଷ୍ଟମ୍ API କି:** ଉଭୟ ଡାଉନଲୋଡ୍ ସିଷ୍ଟମ୍-ମାଲିକାନା API କିଗୁଡ଼ିକର ରହସ୍ୟ ଛାଡିଦିଏ (ଏକ ସର୍ଭର ବ feature ଶିଷ୍ଟ୍ୟ କେବଳ ସର୍ଭର ଭିତରେ ସୃଷ୍ଟି ଏବଂ ବ୍ୟବହାର କରିଥାଏ)। `.sqlite` ଫାଇଲ୍ ଏବଂ ଅଭିଲେଖାଗାର ଏହା ପରିବର୍ତ୍ତେ ଏକ ଅଣ-ଗୁପ୍ତ ମାର୍କର୍ ଧରିଥାଏ, ତେଣୁ ଏକ ଡାଉନଲୋଡ୍ ହୋଇଥିବା ଫାଇଲ ଆମଦାନୀ କରିବା ପରେ ସେହି ଚାବିଗୁଡ଼ିକ ଆଉ ବ୍ୟବହାର କରାଯାଇପାରିବ ନାହିଁ (`required_api_key_unavailable`) ଏବଂ ସେମାନଙ୍କର ବ feature ଶିଷ୍ଟ୍ୟ ଏକ ନୂତନ ଚାବିକୁ ବାନ୍ଧିବାକୁ ପଡିବ। Id (`POST /api/db-backups`) ଦ୍ୱାରା ଏକ ସର୍ଭର ବ୍ୟାକଅପ୍ ପୁନରୁଦ୍ଧାର କରିବା ସେମାନଙ୍କୁ ରଖେ। ପୂର୍ବ ପରି ସାଧାରଣ API କିଗୁଡ଼ିକୁ ରପ୍ତାନି କରାଯାଏ।
 
 **ମାମଲା ବ୍ୟବହାର କରନ୍ତୁ:**
 
@@ -1092,15 +1105,15 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 ସେଟିଙ୍ଗ୍ ପେଜ୍ ରେ ସଂଗଠିତ ହୋଇଛି।** 7 ଟ୍ୟାବ୍।** ସହଜ ନାଭିଗେସନ୍ ପାଇଁ:
 
-| ଟ୍ୟାବ୍।       | ବିଷୟବସ୍ତୁ                                                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **ଜେନେରାଲ୍।** | ସିଷ୍ଟମ୍ ଷ୍ଟୋରେଜ୍ ଟୁଲ୍ସ, ଡିଫଲ୍ଟ ଆଚରଣ, ଏଣ୍ଡପଏଣ୍ଟ ଟନେଲ ଦୃଶ୍ୟମାନତା।                                                                                                                |
-| **ଦୃଶ୍ୟ**     | ଥିମ୍ କଣ୍ଟ୍ରୋଲ୍ (light/dark/system), ସାଇଡ୍ ବାର୍ ଭିଜିବିଲିଟି, Cloudflare/Tailscale/ngrok ଟନେଲ୍ କାର୍ଡ ପାଇଁ ପ୍ୟାନେଲ୍ ଟୋଗଲ୍।                                                         |
-| **AI**        | ଚିନ୍ତାଧାରା ବଜେଟ୍ (ପାସ୍ଷ୍ଟ୍ରୋ / ଅଟୋ-ଷ୍ଟ୍ରିପ୍ / କଷ୍ଟମ୍ / ଆଡାପ୍ଟିଭ୍ — [THINKING_BUDGET.md](./THINKING_BUDGET.md) ଦେଖନ୍ତୁ), ଗ୍ଲୋବାଲ୍ ସିଷ୍ଟମ୍ ପ୍ରମ୍ପ୍ଟ, ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍ ପରିସଂଖ୍ୟାନ। |
-| **ସୁରକ୍ଷା**   | Login/Password ସେଟିଙ୍ଗ୍, IP ଆକ୍ସେସ୍ କଣ୍ଟ୍ରୋଲ୍, `/models` ପାଇଁ API auth, ପ୍ରଦାନକାରୀ ବ୍ଲକିଂ, ପ୍ରମ୍ପ୍ଟ-ଇଞ୍ଜେକ୍ସନ୍ ଗାର୍ଡ।                                                          |
-| **ମାର୍ଗ**     | ଗ୍ଲୋବାଲ୍ ରାଉଟିଙ୍ଗ୍ ରଣନୀତି (ପ୍ରଥମ / ରାଉଣ୍ଡ ରବିନ୍ / P2C / ରାଣ୍ଡମ୍ / ସର୍ବନିମ୍ନ ବ୍ୟବହୃତ / ମୂଲ୍ୟ ଅପ୍ଟିମାଇଜ୍), ୱାଇଲ୍ଡକାର୍ଡ ମଡେଲ୍ ଛଦ୍ମନାମ, ଫଲବ୍ୟାକ୍ ଚେନ୍, କମ୍ବୋ ଡିଫଲ୍ଟ ପୁରଣ କରନ୍ତୁ।   |
-| **ସ୍ଥିରତା।**  | ଧାଡି, ସଂଯୋଗ କୁଲଡାଉନ୍, ପ୍ରଦାନକାରୀ ବ୍ରେକର୍ ବିନ୍ୟାସ, ଏବଂ ଅପେକ୍ଷା-କୁଲଡାଉନ୍ ଆଚରଣ ପାଇଁ ଅନୁରୋଧ।                                                                                       |
-| **ଉନ୍ନତ**     | ଗ୍ଲୋବାଲ୍ ପ୍ରକ୍ସି ବିନ୍ୟାସକରଣ (HTTP/SOCKS5), ପ୍ରତି-ପ୍ରଦାନକାରୀ ପ୍ରକ୍ସି ଓଭରବ୍ରିଡ୍।                                                                                                 |
+| ଟ୍ୟାବ୍।        | ବିଷୟବସ୍ତୁ                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ଜେନେରାଲ୍।** | ସିଷ୍ଟମ୍ ଷ୍ଟୋରେଜ୍ ଟୁଲ୍ସ, ଡିଫଲ୍ଟ ଆଚରଣ, ଏଣ୍ଡପଏଣ୍ଟ ଟନେଲ ଦୃଶ୍ୟମାନତା।                                                                                                |
+| **ଦୃଶ୍ୟ**      | ଥିମ୍ କଣ୍ଟ୍ରୋଲ୍ (light/dark/system), ସାଇଡ୍ ବାର୍ ଭିଜିବିଲିଟି, Cloudflare/Tailscale/ngrok ଟନେଲ୍ କାର୍ଡ ପାଇଁ ପ୍ୟାନେଲ୍ ଟୋଗଲ୍।                                              |
+| **AI**       | ଚିନ୍ତାଧାରା ବଜେଟ୍ (ପାସ୍ଷ୍ଟ୍ରୋ / ଅଟୋ-ଷ୍ଟ୍ରିପ୍ / କଷ୍ଟମ୍ / ଆଡାପ୍ଟିଭ୍ — [THINKING_BUDGET.md](./THINKING_BUDGET.md) ଦେଖନ୍ତୁ), ଗ୍ଲୋବାଲ୍ ସିଷ୍ଟମ୍ ପ୍ରମ୍ପ୍ଟ, ପ୍ରମ୍ପ୍ଟ କ୍ୟାଚ୍ ପରିସଂଖ୍ୟାନ।    |
+| **ସୁରକ୍ଷା**    | Login/Password ସେଟିଙ୍ଗ୍, IP ଆକ୍ସେସ୍ କଣ୍ଟ୍ରୋଲ୍, `/models` ପାଇଁ API auth, ପ୍ରଦାନକାରୀ ବ୍ଲକିଂ, ପ୍ରମ୍ପ୍ଟ-ଇଞ୍ଜେକ୍ସନ୍ ଗାର୍ଡ।                                                |
+| **ମାର୍ଗ**     | ଗ୍ଲୋବାଲ୍ ରାଉଟିଙ୍ଗ୍ କ strategy ଶଳ (ପ୍ରଥମ / ରାଉଣ୍ଡ ରବିନ୍ / P2C / ରାଣ୍ଡମ୍ / ସର୍ବନିମ୍ନ ବ୍ୟବହୃତ / ମୂଲ୍ୟ ଅପ୍ଟିମାଇଜ୍), ୱାଇଲ୍ଡକାର୍ଡ ମଡେଲ୍ ଛଦ୍ମନାମ, ଫଲବ୍ୟାକ୍ ଚେନ୍, କମ୍ବୋ ଡିଫଲ୍ଟ ପୁରଣ କରନ୍ତୁ। |
+| **ସ୍ଥିରତା।**   | ଧାଡି, ସଂଯୋଗ କୁଲଡାଉନ୍, ପ୍ରଦାନକାରୀ ବ୍ରେକର୍ ବିନ୍ୟାସ, ଏବଂ ଅପେକ୍ଷା-କୁଲଡାଉନ୍ ଆଚରଣ ପାଇଁ ଅନୁରୋଧ।                                                                       |
+| **ଉନ୍ନତ**     | ଗ୍ଲୋବାଲ୍ ପ୍ରକ୍ସି ବିନ୍ୟାସକରଣ (HTTP/SOCKS5), ପ୍ରତି-ପ୍ରଦାନକାରୀ ପ୍ରକ୍ସି ଓଭରବ୍ରିଡ୍।                                                                                    |
 
 ଜେନେରାଲ୍ ଆଉ କେବଳ ପଠନୀୟ ଲଗିଂ ଏବଂ କ୍ୟାଚ୍ ନୋଟ୍ ନକଲ କରେ ନାହିଁ। ଡାଟାବେସ୍ ଧାରଣ ଏବଂ ଅପ୍ଟିମାଇଜେସନ୍ ସେଟିଂସମୂହ `/api/settings/database` ମାଧ୍ୟମରେ ସ୍ଥିର ହୋଇଛି; ମାନୁଆଲ୍ କ୍ୟାଚ୍ କ୍ଲିଅର୍ `DELETE /api/cache` ବ୍ୟବହାର କରେ। ଅନୁରୋଧ ଏବଂ ପ୍ରକ୍ସି ଲଗ୍ ଧାଡି କ୍ୟାପ୍ ଗୁଡିକ `CALL_LOGS_TABLE_MAX_ROWS` ଏବଂ `PROXY_LOGS_TABLE_MAX_ROWS` ଦ୍ୱାରା ନିୟନ୍ତ୍ରିତ।
 
@@ -1110,10 +1123,10 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 ମାଧ୍ୟମରେ ପ୍ରବେଶ** ଡ୍ୟାସବୋର୍ଡ → ମୂଲ୍ୟ** ।
 
-| ଟ୍ୟାବ୍।   | ଉଦ୍ଦେଶ୍ୟ                                                                                              |
-| --------- | ----------------------------------------------------------------------------------------------------- |
-| **ବଜେଟ୍** | daily/weekly/monthly ବଜେଟ୍ ଏବଂ ରିଅଲ୍ ଟାଇମ୍ ଟ୍ରାକିଂ ସହିତ API କି ପ୍ରତି ଖର୍ଚ୍ଚ ସୀମା ସେଟ୍ କରନ୍ତୁ।         |
-| **ମୂଲ୍ୟ** | ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ 1K input/output ଟୋକେନ୍ ପ୍ରତି ମଡେଲ୍ ମୂଲ୍ୟ ପ୍ରବିଷ୍ଟ — ମୂଲ୍ୟ ଦର୍ଶନ ଏବଂ ସଂପାଦନ କରନ୍ତୁ। |
+| ଟ୍ୟାବ୍।    | ଉଦ୍ଦେଶ୍ୟ                                                                               |
+| -------- | ------------------------------------------------------------------------------------ |
+| **ବଜେଟ୍** | daily/weekly/monthly ବଜେଟ୍ ଏବଂ ରିଅଲ୍ ଟାଇମ୍ ଟ୍ରାକିଂ ସହିତ API କି ପ୍ରତି ଖର୍ଚ୍ଚ ସୀମା ସେଟ୍ କରନ୍ତୁ।       |
+| **ମୂଲ୍ୟ**  | ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ 1K input/output ଟୋକେନ୍ ପ୍ରତି ମଡେଲ୍ ମୂଲ୍ୟ ପ୍ରବିଷ୍ଟ — ମୂଲ୍ୟ ଦର୍ଶନ ଏବଂ ସଂପାଦନ କରନ୍ତୁ। |
 
 ```bash
 # API: Set a budget
@@ -1142,10 +1155,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ହେଉଛି ଦେଶୀ ଦୀପଗ୍ରାମ ମାର୍ଗ ଏବଂ ଏକ ଦୀପଗ୍ରାମ API କି ଆବଶ୍ୟକ କରେ। ଯଦି କେବଳ OpenRouter ବିନ୍ୟାସିତ ହୋଇଛି, `openrouter/deepgram/nova-3` ବ୍ୟବହାର କରନ୍ତୁ।
+ଉପସର୍ଗ ପ୍ରଦାନକାରୀଙ୍କୁ ବାଛିଥାଏ। ଯେତେବେଳେ ସେହି ପ୍ରଦାନକାରୀଙ୍କର କ key ଣସି ଚାବି ନଥାଏ, ଅନୁରୋଧ ପ୍ରଥମ ସଂଯୁକ୍ତ ପ୍ରଦାନକାରୀଙ୍କ ନିକଟକୁ ଯାଏ ଯାହା ସମାନ ମଡେଲ ତାଲିକାଭୁକ୍ତ କରେ, ତେଣୁ `deepgram/nova-3` OpenRouter ଦେଇ ଯାଏ ଯଦି କେବଳ OpenRouter ଏକ ଚାବି ଥାଏ।
 
 **ସ୍ପିଚ୍-ଟୁ-ଟେକ୍ସଟ୍ (ଟ୍ରାନ୍ସକ୍ରିପସନ୍)** ପ୍ରଦାନକାରୀ:
 
@@ -1156,6 +1169,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (Parakeet, Canary)
 - `huggingface/` (ଫୁସ୍ଫୁସ୍ ପ୍ରକାର)
 - `qwen/`
+- `lemonfox/` (ଫିସର୍ large-v3)
+- `speechflow/` (ଅନୁରୋଧଟି ଏକ ଭାଷାର ନାମ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଅଡିଓକୁ ଇଂରାଜୀ ଭାବରେ ପ) େ)
+- `voicegain/` (60 ସେକେଣ୍ଡ ପର୍ଯ୍ୟନ୍ତ ଅଡିଓ)
+- `google-cloud-speech/` (ପ୍ରାୟ ଏକ ମିନିଟ୍ ଅଡିଓ, ଏବଂ MP3 ନାହିଁ)
 
 **ଟେକ୍ସଟ୍-ଟୁ-ସ୍ପିଚ୍ (`POST /v1/audio/speech`)** ପ୍ରଦାନକାରୀ:
 
@@ -1167,12 +1184,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` ( `tts-ai/kokoro` ବ୍ୟତୀତ ପ୍ରତ୍ୟେକ ମଡେଲ୍ ଅନୁରୋଧରେ `voice` ଆବଶ୍ୟକ କରେ)
 
 ଟ୍ରାନ୍ସକ୍ରିପସନ୍ ପାଇଁ ସମର୍ଥିତ ଅଡିଓ ଫର୍ମାଟ୍: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`। TTS ଆଉଟପୁଟ୍ ଫର୍ମାଟ୍ ପ୍ରଦାନକାରୀ ଉପରେ ନିର୍ଭର କରେ (mp3, wav, opus, pcm, mulaw)।
 
@@ -1182,20 +1201,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ପ୍ରତି-କମ୍ବୋ ସନ୍ତୁଳନକୁ ବିନ୍ୟାସ କରନ୍ତୁ।** ଡ୍ୟାସବୋର୍ଡ → କମ୍ବୋସ୍ → Create/Edit → ରଣନୀତି।** ।
 
-| ରଣନୀତି                 | ବର୍ଣ୍ଣନା                                                            |
-| ---------------------- | ------------------------------------------------------------------- |
-| **ରାଉଣ୍ଡ-ରବିନ୍।**      | କ୍ରମାଗତ ଭାବରେ ମଡେଲଗୁଡିକ ମାଧ୍ୟମରେ ଘୂର୍ଣ୍ଣନ କରେ।                      |
-| **ପ୍ରାଥମିକତା।**        | ସର୍ବଦା ପ୍ରଥମ ମଡେଲକୁ ଚେଷ୍ଟା କରେ; କେବଳ ତ୍ରୁଟି ଉପରେ ପଡ଼େ।              |
-| **ଅନିୟମିତ।**           | ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ କମ୍ବୋରୁ ଏକ ଅନିୟମିତ ମଡେଲ୍ ବାଛନ୍ତୁ।              |
-| **ଓଜନ**                | ମଡେଲ ପ୍ରତି ନିର୍ଦ୍ଦିଷ୍ଟ ଓଜନ ଉପରେ ଆଧାର କରି ଆନୁପାତିକ ଭାବରେ ମାର୍ଗଗୁଡିକ। |
-| **ସର୍ବନିମ୍ନ-ବ୍ୟବହୃତ।** | ସାମ୍ପ୍ରତିକ ଅନୁରୋଧ ସହିତ ମଡେଲକୁ ମାର୍ଗ (କମ୍ବୋ ମେଟ୍ରିକ୍ ବ୍ୟବହାର କରେ)    |
-| **ମୂଲ୍ୟ-ଅପ୍ଟିମାଇଜ୍**   | ଶସ୍ତା ଉପଲବ୍ଧ ମଡେଲକୁ ମାର୍ଗ (ମୂଲ୍ୟ ସାରଣୀ ବ୍ୟବହାର କରେ)                 |
+| ରଣନୀତି             | ବର୍ଣ୍ଣନା                                                 |
+| ----------------- | ------------------------------------------------------ |
+| **ରାଉଣ୍ଡ-ରବିନ୍।**    | କ୍ରମାଗତ ଭାବରେ ମଡେଲଗୁଡିକ ମାଧ୍ୟମରେ ଘୂର୍ଣ୍ଣନ କରେ।                |
+| **ପ୍ରାଥମିକତା।**     | ସର୍ବଦା ପ୍ରଥମ ମଡେଲକୁ ଚେଷ୍ଟା କରେ; କେବଳ ତ୍ରୁଟି ଉପରେ ପଡ଼େ।         |
+| **ଅନିୟମିତ।**        | ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ କମ୍ବୋରୁ ଏକ ଅନିୟମିତ ମଡେଲ୍ ବାଛନ୍ତୁ।            |
+| **ଓଜନ**           | ମଡେଲ ପ୍ରତି ନିର୍ଦ୍ଦିଷ୍ଟ ଓଜନ ଉପରେ ଆଧାର କରି ଆନୁପାତିକ ଭାବରେ ମାର୍ଗଗୁଡିକ। |
+| **ସର୍ବନିମ୍ନ-ବ୍ୟବହୃତ।** | ସାମ୍ପ୍ରତିକ ଅନୁରୋଧ ସହିତ ମଡେଲକୁ ମାର୍ଗ (କମ୍ବୋ ମେଟ୍ରିକ୍ ବ୍ୟବହାର କରେ)   |
+| **ମୂଲ୍ୟ-ଅପ୍ଟିମାଇଜ୍**   | ଶସ୍ତା ଉପଲବ୍ଧ ମଡେଲକୁ ମାର୍ଗ (ମୂଲ୍ୟ ସାରଣୀ ବ୍ୟବହାର କରେ)           |
 
 ଗ୍ଲୋବାଲ୍ କମ୍ବୋ ଡିଫଲ୍ଟ ସେଟ୍ ହୋଇପାରିବ।** ଡ୍ୟାସବୋର୍ଡ → ସେଟିଂସମୂହ → ରାଉଟିଙ୍ଗ → କମ୍ବୋ ଡିଫଲ୍ଟ।** । କମ୍ବୋ ଟାର୍ଗେଟ୍ ସମୟ ସମାପ୍ତି ଡିଫଲ୍ଟ ଭାବରେ ସାମ୍ପ୍ରତିକ ଅନୁରୋଧ ସମୟ ସମାପ୍ତ କରେ। ବ୍ୟବହାର କରନ୍ତୁ।** ଟାର୍ଗେଟ୍ ସମୟ ସମାପ୍ତ (ସେକେଣ୍ଡ୍)** କମ୍ବୋ ଡିଫଲ୍ଟ କିମ୍ବା ଏକ ବ୍ୟକ୍ତିଗତ କମ୍ବୋ ଉପରେ ଯେତେବେଳେ କେବଳ ଟାର୍ଗେଟ୍ ପ୍ରତି ଏକ କ୍ଷୁଦ୍ର ସୀମା ଶୀଘ୍ର ଖସିବା ଉଚିତ୍।
 
-ଶୂନ-ବିଳମ୍ବତା କମ୍ବୋ ଅପ୍ଟିମାଇଜେସନ୍ ଅପ୍ଟ-ଇନ୍ ଅଟେ। ଛାଡ** ଶୂନ-ବିଳମ୍ବତା ଅପ୍ଟିମାଇଜେସନ୍।** ଏହି ବିଳମ୍ବତା ବ features ଶିଷ୍ଟ୍ୟଗୁଡିକୁ ଦ r ଡ଼ିବା ଫଲବ୍ୟାକ୍ ଟାର୍ଗେଟ୍, TTFT ଇତିହାସ ଉପରେ ଆଧାର କରି ଟାର୍ଗେଟ୍ ଛାଡି, କିମ୍ବା ଫଲବ୍ୟାକ୍ ଅନୁରୋଧକୁ ସଙ୍କୋଚନ କରିବାକୁ ଅକ୍ଷମ; ଏହାକୁ ସକ୍ଷମ କରିବା ଦ୍ୱାରା ନିମ୍ନ ଲାଞ୍ଜ ବିଳମ୍ବତା ପାଇଁ routing/request ବିଶ୍ୱସ୍ତତା ବାଣିଜ୍ୟ କରିବାକୁ ବିନ୍ୟାସିତ ହେଡିଂ, ଭବିଷ୍ୟବାଣୀକାରୀ TTFT ସ୍କିପ୍, ଏବଂ ସକ୍ରିୟ ଫଲବ୍ୟାକ୍ ସଙ୍କୋଚନ ଅନୁମତି ଦିଏ।
+ଜିରୋ-ଲାଟେନ୍ସି କମ୍ବୋ ଅପ୍ଟିମାଇଜେସନ୍ ଅପ୍ଟ-ଇନ୍ ଅଟେ। ଛାଡ** ଶୂନ-ବିଳମ୍ବତା ଅପ୍ଟିମାଇଜେସନ୍।** ଏହି ବିଳମ୍ବତା ବ features ଶିଷ୍ଟ୍ୟଗୁଡିକୁ ଦ r ଡ଼ିବା ଫଲବ୍ୟାକ୍ ଟାର୍ଗେଟ୍, TTFT ଇତିହାସ ଉପରେ ଆଧାର କରି ଟାର୍ଗେଟ୍ ଛାଡି, କିମ୍ବା ଫଲବ୍ୟାକ୍ ଅନୁରୋଧକୁ ସଙ୍କୋଚନ କରିବାକୁ ଅକ୍ଷମ; ଏହାକୁ ସକ୍ଷମ କରିବା ଦ୍ୱାରା ନିମ୍ନ ଲାଞ୍ଜ ବିଳମ୍ବ ପାଇଁ routing/request ବିଶ୍ୱସ୍ତତା ବାଣିଜ୍ୟ କରିବାକୁ ବିନ୍ୟାସିତ ହେଡିଂ, ଭବିଷ୍ୟବାଣୀ TTFT ସ୍କିପ୍, ଏବଂ ସକ୍ରିୟ ଫଲବ୍ୟାକ୍ ସଙ୍କୋଚନ ଅନୁମତି ଦିଏ।
 
-ଅକ୍ଷମ କରନ୍ତୁ।** ଟୋକେନ୍ ବଫର୍ ଯୁକ୍ତି କରିବା।** ଯେତେବେଳେ ଅପଷ୍ଟ୍ରିମ ପ୍ରଦାନକାରୀମାନେ କଠୋର `max_tokens` / `maxOutputTokens` ସୀମା ଆବଶ୍ୟକ କରନ୍ତି। ସକ୍ଷମ ହେଲେ, କମ୍ବୋ ରାଉଟିଙ୍ଗ୍ କେବଳ ଏକ ଜଣାଶୁଣା ଆଉଟପୁଟ୍ କ୍ୟାପ୍ ସହିତ ମଡେଲଗୁଡିକ ପାଇଁ ଯୁକ୍ତିଯୁକ୍ତ-ମଡେଲ୍ ହେଡରୁମ୍ ଯୋଗ କରିଥାଏ ଏବଂ ଯେତେବେଳେ ସୁରକ୍ଷିତ ବଫର୍ଡ ମୂଲ୍ୟ ସେହି କ୍ୟାପ୍ ଅତିକ୍ରମ କରିବ ସେତେବେଳେ କ୍ଲାଏଣ୍ଟ ଟୋକେନ୍ ସୀମାକୁ ଅପରିବର୍ତ୍ତିତ ରଖେ। ଯଦି କ୍ଲାଏଣ୍ଟ ସୀମା ପୂର୍ବରୁ ଏକ ଜଣାଶୁଣା କ୍ୟାପ୍ ଉପରେ ଥାଏ, OmniRoute ଅପଷ୍ଟ୍ରିମ୍ ଅନୁରୋଧ ପଠାଇବା ପୂର୍ବରୁ ଏହାକୁ ସେହି କ୍ୟାପ୍କୁ ବନ୍ଦ କରିଦିଏ।
+ଅକ୍ଷମ କରନ୍ତୁ।** ଟୋକେନ୍ ବଫର୍ ଯୁକ୍ତି କରିବା।** ଯେତେବେଳେ ଅପଷ୍ଟ୍ରିମ ପ୍ରଦାନକାରୀମାନେ କଠୋର `max_tokens` / `maxOutputTokens` ସୀମା ଆବଶ୍ୟକ କରନ୍ତି। ସକ୍ଷମ ହେଲେ, କମ୍ବୋ ରାଉଟିଙ୍ଗ୍ କେବଳ ଏକ ଜଣାଶୁଣା ଆଉଟପୁଟ୍ କ୍ୟାପ୍ ସହିତ ମଡେଲଗୁଡିକ ପାଇଁ ଯୁକ୍ତିଯୁକ୍ତ-ମଡେଲ୍ ହେଡରୁମ୍ ଯୋଗ କରିଥାଏ ଏବଂ ଯେତେବେଳେ ସୁରକ୍ଷିତ ବଫର୍ଡ ମୂଲ୍ୟ ସେହି କ୍ୟାପ୍ ଅତିକ୍ରମ କରିବ ସେତେବେଳେ କ୍ଲାଏଣ୍ଟ ଟୋକେନ୍ ସୀମାକୁ ଅପରିବର୍ତ୍ତିତ ରଖେ। ଯଦି କ୍ଲାଏଣ୍ଟ ସୀମା ଏକ ଜଣାଶୁଣା କ୍ୟାପ୍ ଉପରେ ଥାଏ, OmniRoute ଅପଷ୍ଟ୍ରିମ୍ ଅନୁରୋଧ ପଠାଇବା ପୂର୍ବରୁ ଏହାକୁ ସେହି କ୍ୟାପ୍କୁ ବନ୍ଦ କରିଦିଏ।
 
 ---
 
@@ -1203,16 +1222,16 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 ମାଧ୍ୟମରେ ପ୍ରବେଶ** ଡ୍ୟାସବୋର୍ଡ → ସ୍ୱାସ୍ଥ୍ୟ** । 6 ଟି କାର୍ଡ ସହିତ ରିଅଲ୍ ଟାଇମ୍ ସିଷ୍ଟମ୍ ସ୍ୱାସ୍ଥ୍ୟ ସମୀକ୍ଷା:
 
-| କାର୍ଡ                    | ଏହା କ’ଣ ଦେଖାଏ।                                        |
-| ------------------------ | ----------------------------------------------------- |
-| **ସିଷ୍ଟମ୍ ସ୍ଥିତି**       | ଅପଟାଇମ୍, ସଂସ୍କରଣ, ମେମୋରୀ ବ୍ୟବହାର, ଡାଟା ଡିରେକ୍ଟୋରୀ।    |
+| କାର୍ଡ                 | ଏହା କ’ଣ ଦେଖାଏ।                                |
+| -------------------- | --------------------------------------------- |
+| **ସିଷ୍ଟମ୍ ସ୍ଥିତି**         | ଅପଟାଇମ୍, ସଂସ୍କରଣ, ମେମୋରୀ ବ୍ୟବହାର, ଡାଟା ଡିରେକ୍ଟୋରୀ। |
 | **ପ୍ରଦାନକାରୀ ସ୍ୱାସ୍ଥ୍ୟ** | ଗ୍ଲୋବାଲ୍ ପ୍ରଦାନକାରୀ ସର୍କିଟ ବ୍ରେକର ଚାଲିବା ସମୟ ଅବସ୍ଥା।  |
-| **ମୂଲ୍ୟ ସୀମା**           | ଅବଶିଷ୍ଟ ସମୟ ସହିତ ଆକାଉଣ୍ଟ ପ୍ରତି ସକ୍ରିୟ ସଂଯୋଗ କୁଲଡାଉନ୍। |
-| **ସକ୍ରିୟ ଲକଆଉଟ୍।**       | ସକ୍ରିୟ ମଡେଲ-ସ୍କୋପଡ୍ ଲକଆଉଟ୍ ଏବଂ ଅସ୍ଥାୟୀ ବହିଷ୍କାର।      |
-| **ଦସ୍ତଖତ କ୍ୟାଚ୍**        | ନକଲ କ୍ୟାଶ ପରିସଂଖ୍ୟାନ (ସକ୍ରିୟ କି, ହିଟ୍ ହାର)            |
-| **ବିଳମ୍ବ ଟେଲିମେଟ୍ରି।**   | ପ୍ରତି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁp50/p95/p99 ବିଳମ୍ବତା ଏକୀକରଣ।  |
+| **ମୂଲ୍ୟ ସୀମା**         | ଅବଶିଷ୍ଟ ସମୟ ସହିତ ଆକାଉଣ୍ଟ ପ୍ରତି ସକ୍ରିୟ ସଂଯୋଗ କୁଲଡାଉନ୍।   |
+| **ସକ୍ରିୟ ଲକଆଉଟ୍।**      | ସକ୍ରିୟ ମଡେଲ-ସ୍କୋପଡ୍ ଲକଆଉଟ୍ ଏବଂ ଅସ୍ଥାୟୀ ବହିଷ୍କାର।      |
+| **ଦସ୍ତଖତ କ୍ୟାଚ୍**       | ନକଲ କ୍ୟାଚ୍ ପରିସଂଖ୍ୟାନ (ସକ୍ରିୟ କି, ହିଟ୍ ହାର)            |
+| **ବିଳମ୍ବ ଟେଲିମେଟ୍ରି।**    | ପ୍ରତି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁp50/p95/p99 ବିଳମ୍ବତା ଏକୀକରଣ। |
 
-**ପ୍ରୋ ଟିପ୍:** ସ୍ page ାସ୍ଥ୍ୟ ପୃଷ୍ଠା ପ୍ରତି 10 ସେକେଣ୍ଡରେ ସ୍ auto ତ - ସତେଜ ହୁଏ। କେଉଁ ପ୍ରଦାନକାରୀମାନେ ସମସ୍ୟା ଭୋଗୁଛନ୍ତି ତାହା ଚିହ୍ନଟ କରିବାକୁ ସର୍କିଟ ବ୍ରେକର କାର୍ଡ ବ୍ୟବହାର କରନ୍ତୁ।
+**ପ୍ରୋ ଟିପ୍:** ସ୍ page ାସ୍ଥ୍ୟ ପୃଷ୍ଠା ପ୍ରତି 10 ସେକେଣ୍ଡରେ ସ୍ auto ତ - ସତେଜ ହୁଏ। କେଉଁ ପ୍ରଦାନକାରୀ ସମସ୍ୟା ଭୋଗୁଛନ୍ତି ତାହା ଚିହ୍ନଟ କରିବାକୁ ସର୍କିଟ ବ୍ରେକର କାର୍ଡ ବ୍ୟବହାର କରନ୍ତୁ।
 
 ---
 
@@ -1220,15 +1239,15 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 OmniRoute ଜାହାଜ ସହିତ a** ସ୍କୋର-ଚାଳିତ ଅଟୋ-ରାଉଟର।** ରକ୍ଷଣାବେକ୍ଷଣ ପାଇଁ ପ୍ରତ୍ୟେକ ସଂଯୁକ୍ତ ପ୍ରଦାନକାରୀ — କ com ଣସି କମ୍ବୋ ମଧ୍ୟରେ ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ ସର୍ବୋତ୍ତମ ମଡେଲ୍ ବାଛିଥାଏ। କେବଳ `auto/*` ଉପସର୍ଗ ସହିତ ଅନୁରୋଧ ପଠାନ୍ତୁ ଏବଂ OmniRoute ଫ୍ଲାଇରେ ଏକ ଭର୍ଚୁଆଲ୍ କମ୍ବୋ ସଂଗ୍ରହ କରିବ, ବିଳମ୍ବତା, ମୂଲ୍ୟ, ସଫଳତା ହାର, ପ୍ରସଙ୍ଗ ଫିଟ୍, କାର୍ଯ୍ୟ ପାଇଁ ମଡେଲ୍ ଫିଟନେସ୍, ସାମ୍ପ୍ରତିକ ବିଫଳତା, କୋଟା, ଏବଂ ସର୍କିଟ-ବ୍ରେକର୍ ସ୍ଥିତି ଉପରେ ପ୍ରାର୍ଥୀ ସ୍କୋର କରିବ।
 
-| ଉପସର୍ଗ         | ପାଇଁ ଅପ୍ଟିମାଇଜ୍।                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | ସନ୍ତୁଳିତ ଡିଫଲ୍ଟ (ବିଳମ୍ବତା × ମୂଲ୍ୟ × ସଫଳତା ହାର)                                                                                                    |
-| `auto/coding`  | କୋଡିଂ କାର୍ଯ୍ୟଗୁଡିକ: Claude, GPT-5, GLM, Kimi, Qwen କୋଡର୍, DeepSeek କୋଡର୍ ପସନ୍ଦ କରେ।                                                               |
-| `auto/cheap`   | ସର୍ବନିମ୍ନ $ / ଟୋକେନ୍, ଅଧିକ ବିଳମ୍ବତା ଗ୍ରହଣ କରେ।                                                                                                    |
-| `auto/fast`    | ସର୍ବନିମ୍ନ ବିଳମ୍ବ, ମୂଲ୍ୟକୁ ଅଣଦେଖା କରେ।                                                                                                             |
+| ଉପସର୍ଗ          | ପାଇଁ ଅପ୍ଟିମାଇଜ୍।                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | ସନ୍ତୁଳିତ ଡିଫଲ୍ଟ (ବିଳମ୍ବତା × ମୂଲ୍ୟ × ସଫଳତା ହାର)                                                                                        |
+| `auto/coding`  | କୋଡିଂ କାର୍ଯ୍ୟଗୁଡିକ: Claude, GPT-5, GLM, Kimi, Qwen କୋଡର୍, DeepSeek କୋଡର୍ ପସନ୍ଦ କରେ।                                                  |
+| `auto/cheap`   | ସର୍ବନିମ୍ନ $ / ଟୋକେନ୍, ଅଧିକ ବିଳମ୍ବତା ଗ୍ରହଣ କରେ।                                                                                       |
+| `auto/fast`    | ସର୍ବନିମ୍ନ ବିଳମ୍ବ, ମୂଲ୍ୟକୁ ଅଣଦେଖା କରେ।                                                                                                |
 | `auto/offline` | କୋଟା ଏବଂ ହାର-ସୀମା ହେଡରୁମ୍ (`offline-friendly` ପ୍ୟାକ୍) କୁ ପସନ୍ଦ କରେ। କେବଳ ସ୍ଥାନୀୟ ନୁହେଁ: ଅନୁରୋଧଗୁଡିକ ତଥାପି ଆପଣଙ୍କର ସଂଯୁକ୍ତ ପ୍ରଦାନକାରୀଙ୍କୁ ଯାଆନ୍ତୁ। |
-| `auto/smart`   | ପ୍ରଥମେ ଗୁଣବତ୍ତା ଯୁକ୍ତି କରିବା (Opus, GPT-5 xhigh, R1, GLM 5.1 ଯୁକ୍ତି)                                                                              |
-| `auto/lkgp`    | "ଶେଷ ଜଣାଶୁଣା ଉତ୍ତମ ପ୍ରଦାନକାରୀ" — ଶେଷ ସଫଳ ପ୍ରଦାନକାରୀଙ୍କୁ ପ୍ରଦାନ କରେ, ତାପରେ ନିୟମକୁ ଫେରିଯାଏ।                                                         |
+| `auto/smart`   | ପ୍ରଥମେ ଗୁଣବତ୍ତା ଯୁକ୍ତି କରିବା (Opus, GPT-5 xhigh, R1, GLM 5.1 ଯୁକ୍ତି)                                                                   |
+| `auto/lkgp`    | "ଶେଷ ଜଣାଶୁଣା ଉତ୍ତମ ପ୍ରଦାନକାରୀ" — ଶେଷ ସଫଳ ପ୍ରଦାନକାରୀଙ୍କୁ ପ୍ରଦାନ କରେ, ତାପରେ ନିୟମକୁ ଫେରିଯାଏ।                                              |
 
 ଉଦାହରଣ:
 
@@ -1247,19 +1266,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 MCP ଏବଂ A2A ଏକୀକରଣ
+## 🔌 MCP & A2A ଏକୀକରଣ।
 
-OmniRoute ଉଭୟ ଏକ **MCP ସର୍ଭର୍** (Model Context Protocol) ଏବଂ ଏକ **A2A ସର୍ଭର୍** (Agent-to-Agent JSON-RPC 2.0) ଅଟେ। ଯେକୌଣସି MCP-ସୁସଙ୍ଗତ IDE କିମ୍ବା ଏଜେଣ୍ଟ ହୋଷ୍ଟ ସିଧାସଳଖ OmniRoute ଟୁଲ୍‌ଗୁଡ଼ିକୁ କଲ୍ କରିପାରିବ — କୌଣସି ଅତିରିକ୍ତ ରାପର୍ ଆବଶ୍ୟକ ନାହିଁ।
+OmniRoute ଉଭୟ ହେଉଛି**MCP ସର୍ଭର।** (ମଡେଲ୍ ପ୍ରସଙ୍ଗ ପ୍ରୋଟୋକଲ୍) ଏବଂ ଏକ**A2A ସର୍ଭର।** (ଏଜେଣ୍ଟ-ଟୁ-ଏଜେଣ୍ଟ JSON-RPC 2.0)। ଯେକ Any ଣସି MCP- ସୁସଙ୍ଗତ IDE କିମ୍ବା ଏଜେଣ୍ଟ ହୋଷ୍ଟ OmniRoute ଉପକରଣଗୁଡ଼ିକୁ ସିଧାସଳଖ — କଲ୍ କରିପାରିବ କ extra ଣସି ଅତିରିକ୍ତ ରାପର୍ ଆବଶ୍ୟକ ନାହିଁ।
 
 ### MCP ପରିବହନ
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **ଷ୍ଟ୍ରିମ୍‌ଯୋଗ୍ୟ HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (stdioକୁ ପସନ୍ଦ କରୁଥିବା IDE ପ୍ଲଗଇନ୍‌ଗୁଡ଼ିକ ପାଇଁ)
+- **ଷ୍ଟ୍ରିମେବଲ୍ HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` ( IDE ପ୍ଲଗଇନ୍ ପାଇଁ ଯାହା stdio କୁ ପସନ୍ଦ କରେ)
 
-### Claude Desktop ସଂଯୋଗ କରନ୍ତୁ
+### Claude Desktop ସଂଯୋଗ କରନ୍ତୁ।
 
-`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) କିମ୍ବା Windows/Linuxରେ ଏହାର ସମତୁଲ୍ୟ ଫାଇଲ୍‌କୁ ସମ୍ପାଦନା କରନ୍ତୁ:
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) କିମ୍ବା Windows/Linux ରେ ସମାନ:
 
 ```json
 {
@@ -1272,13 +1291,13 @@ OmniRoute ଉଭୟ ଏକ **MCP ସର୍ଭର୍** (Model Context Protocol) �
 }
 ```
 
-### Cursor / Continue / VS Code MCP ସଂଯୋଗ କରନ୍ତୁ
+### Cursor / ଜାରି / VS କୋଡ୍ MCP ସଂଯୋଗ କରନ୍ତୁ।
 
-SSE URL `http://localhost:20128/api/mcp/sse` ଏବଂ **Dashboard → API Keys**ରେ ସୃଷ୍ଟି ହୋଇଥିବା ଏକ Bearer API କୀ ବ୍ୟବହାର କରନ୍ତୁ।
+SSE URL `http://localhost:20128/api/mcp/sse` ଏବଂ ସୃଷ୍ଟି ହୋଇଥିବା ଏକ Bearer API କି ବ୍ୟବହାର କରନ୍ତୁ।** ଡ୍ୟାସବୋର୍ଡ → API କିଗୁଡ଼ିକ।** ।
 
-### ସ୍କୋପ୍‌ଗୁଡ଼ିକ
+### ପରିସର
 
-MCP ବର୍ତ୍ତମାନ 32ଟି ନାମିତ ସ୍କୋପ୍ ନିର୍ଦ୍ଧାରଣ କରେ। ପ୍ରତ୍ୟେକ Bearer କୀକୁ ନିର୍ଦ୍ଦିଷ୍ଟ ସ୍କୋପ୍‌ଗୁଡ଼ିକ ମଧ୍ୟରେ ସୀମିତ କରାଯାଇପାରିବ — ପ୍ରାମାଣିକ ସ୍କୋପ୍ ଏବଂ ଟୁଲ୍ ତାଲିକା ପାଇଁ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ଏବଂ JSON-RPC ସ୍କିମା ପାଇଁ [A2A-SERVER.md](../frameworks/A2A-SERVER.md) ଦେଖନ୍ତୁ।
+MCP ନାମିତ ସ୍କୋପଗୁଡ଼ିକୁ ବ୍ୟାଖ୍ୟା କରେ। ପ୍ରତ୍ୟେକ ବିୟର ଚାବି ନିର୍ଦ୍ଦିଷ୍ଟ ପରିସର ମଧ୍ୟରେ ସୀମିତ ହୋଇପାରେ — ପ୍ରାଧିକୃତ ପରିସର ଏବଂ ଉପକରଣ ତାଲିକା ପାଇଁ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ଦେଖନ୍ତୁ ଏବଂ JSON-RPC ସ୍କିମା ପାଇଁ [A2A-SERVER.md](../frameworks/A2A-SERVER.md)।
 
 ---
 
@@ -1367,7 +1386,7 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 ଆଭ୍ୟନ୍ତରୀଣ CLI
 
-OmniRoute ସେଟଅପ୍, ଡାଇଗ୍ନୋଷ୍ଟିକ୍ ଏବଂ ଚାଲିବା ସମୟ ନିୟନ୍ତ୍ରଣ ପାଇଁ ଏକ ଆଭ୍ୟନ୍ତରୀଣ CLI (`omniroute …`) ପଠାଇଥାଏ। ଏହା ହେଉଛି** ଡ୍ୟାସବୋର୍ଡରେ ଥିବା "CLI ଉପକରଣଗୁଡିକ" ପୃଷ୍ଠାରୁ ଅଲଗା।** , ଯାହା ତୃତୀୟ-ପକ୍ଷ CLIs (Claude କୋଡ୍, Cursor, Codex, Cline,…) କୁ ବିନ୍ୟାସ କରେ ତେଣୁ ସେମାନେ OmniRoute ସହିତ କଥା ହୋଇପାରିବେ।
+OmniRoute ସେଟଅପ୍, ଡାଇଗ୍ନୋଷ୍ଟିକ୍ ଏବଂ ଚାଲିବା ସମୟ ନିୟନ୍ତ୍ରଣ ପାଇଁ ଏକ ଆଭ୍ୟନ୍ତରୀଣ CLI (`omniroute …`) ପଠାଇଥାଏ। ଏହା ହେଉଛି** ଡ୍ୟାସବୋର୍ଡରେ ଥିବା "CLI ଉପକରଣଗୁଡିକ" ପୃଷ୍ଠାରୁ ଅଲଗା।** , ଯାହା ତୃତୀୟ-ପକ୍ଷ CLIs (Claude Code, Cursor, Codex, Cline,…) କୁ ବିନ୍ୟାସ କରେ ତେଣୁ ସେମାନେ OmniRoute ସହିତ କଥା ହୋଇପାରିବେ।
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)
@@ -1430,19 +1449,19 @@ npm run build:linux    # Linux (.AppImage)
 
 ### ପ୍ରମୁଖ ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ
 
-| ବୈଶିଷ୍ଟ୍ୟ                     | ବର୍ଣ୍ଣନା                                                            |
-| ----------------------------- | ------------------------------------------------------------------- |
-| **ସର୍ଭର ପ୍ରସ୍ତୁତି ସ୍ଥିତି**    | ୱିଣ୍ଡୋ ଦେଖାଇବା ପୂର୍ବରୁ ସର୍ଭରକୁ ପୋଲ୍ କରେ (କୌଣସି ଖାଲି ସ୍କ୍ରିନ୍ ନାହିଁ) |
-| **ସିଷ୍ଟମ୍ ଟ୍ରେ**              | ଟ୍ରେକୁ ମିନିମାଇଜ୍ କରନ୍ତୁ, ପୋର୍ଟ ବଦଳାନ୍ତୁ, ଟ୍ରେ ମେନୁରୁ ବନ୍ଦ କରନ୍ତୁ    |
-| **ପୋର୍ଟ ପରିଚାଳନା**            | ଟ୍ରେରୁ ସର୍ଭର ପୋର୍ଟ ବଦଳାନ୍ତୁ (ସର୍ଭର ସ୍ୱୟଂଚାଳିତ ଭାବେ ପୁନଃଆରମ୍ଭ ହୁଏ)   |
-| **କଣ୍ଟେଣ୍ଟ ସିକ୍ୟୁରିଟି ପଲିସି** | ସେସନ୍ ହେଡର୍‌ଗୁଡ଼ିକ ମାଧ୍ୟମରେ କଠୋର CSP                                |
-| **ଏକକ ଇନ୍‌ଷ୍ଟାନ୍ସ**           | ଏକ ସମୟରେ ଆପ୍‌ର କେବଳ ଗୋଟିଏ ଇନ୍‌ଷ୍ଟାନ୍ସ ଚାଲିପାରିବ                     |
-| **ଅଫ୍‌ଲାଇନ୍ ମୋଡ୍**            | ବଣ୍ଡଲ୍ ହୋଇଥିବା Next.js ସର୍ଭର ଇଣ୍ଟରନେଟ୍ ବିନା କାମ କରେ                 |
+| ବୈଶିଷ୍ଟ୍ୟ               | ବର୍ଣ୍ଣନା                                                |
+| -------------------- | ----------------------------------------------------- |
+| **ସର୍ଭର ପ୍ରସ୍ତୁତି ସ୍ଥିତି**   | ୱିଣ୍ଡୋ ଦେଖାଇବା ପୂର୍ବରୁ ସର୍ଭରକୁ ପୋଲ୍ କରେ (କୌଣସି ଖାଲି ସ୍କ୍ରିନ୍ ନାହିଁ)   |
+| **ସିଷ୍ଟମ୍ ଟ୍ରେ**         | ଟ୍ରେକୁ ମିନିମାଇଜ୍ କରନ୍ତୁ, ପୋର୍ଟ ବଦଳାନ୍ତୁ, ଟ୍ରେ ମେନୁରୁ ବନ୍ଦ କରନ୍ତୁ      |
+| **ପୋର୍ଟ ପରିଚାଳନା**     | ଟ୍ରେରୁ ସର୍ଭର ପୋର୍ଟ ବଦଳାନ୍ତୁ (ସର୍ଭର ସ୍ୱୟଂଚାଳିତ ଭାବେ ପୁନଃଆରମ୍ଭ ହୁଏ) |
+| **କଣ୍ଟେଣ୍ଟ ସିକ୍ୟୁରିଟି ପଲିସି** | ସେସନ୍ ହେଡର୍‌ଗୁଡ଼ିକ ମାଧ୍ୟମରେ କଠୋର CSP                        |
+| **ଏକକ ଇନ୍‌ଷ୍ଟାନ୍ସ**     | ଏକ ସମୟରେ ଆପ୍‌ର କେବଳ ଗୋଟିଏ ଇନ୍‌ଷ୍ଟାନ୍ସ ଚାଲିପାରିବ              |
+| **ଅଫ୍‌ଲାଇନ୍ ମୋଡ୍**      | ବଣ୍ଡଲ୍ ହୋଇଥିବା Next.js ସର୍ଭର ଇଣ୍ଟରନେଟ୍ ବିନା କାମ କରେ          |
 
 ### ପରିବେଶ ଭେରିଏବଲ୍‌ଗୁଡ଼ିକ
 
-| ଭେରିଏବଲ୍              | ଡିଫଲ୍ଟ  | ବର୍ଣ୍ଣନା                        |
-| --------------------- | ------- | ------------------------------- |
+| ଭେରିଏବଲ୍                | ଡିଫଲ୍ଟ    | ବର୍ଣ୍ଣନା                        |
+| --------------------- | ------- | ----------------------------- |
 | `OMNIROUTE_PORT`      | `20128` | ସର୍ଭର ପୋର୍ଟ                     |
 | `OMNIROUTE_MEMORY_MB` | `512`   | Node.js ହିପ୍ ସୀମା (64–16384 MB) |
 

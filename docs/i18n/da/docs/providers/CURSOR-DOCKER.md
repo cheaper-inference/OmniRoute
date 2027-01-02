@@ -122,6 +122,6 @@ opdateringstoken — importér igen, når chatten returnerer godkendelsesfejl.
 
 ## Relateret
 
-- Docker-vejledning til Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex-reference til Cursor-login (ekstern):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker vejledning: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor login reference (ekstern):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

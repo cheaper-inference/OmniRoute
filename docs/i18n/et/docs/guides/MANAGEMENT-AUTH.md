@@ -29,34 +29,36 @@ Seotud: [Kaugrežiim](./REMOTE-MODE.md) (kuidas `oma_live_…` kaug-CLI jaoks ve
 
 ---
 
-## Ulatuse maatriksid
+## Ulatusmaatriksid
 
-API-võtme halduse ulatused ja pääsutokeni ulatused on erinevad sõnavarad.
-MCP tööriista ulatused on kolmas sõnavara, mida kontrollitakse `scopeMatches` abil, mitte
-kummagi allolevas tabelis oleva funktsiooniga. Kõrvuti:
-[Kolm ulatuse nimeruumi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-võtme haldusulatused ja juurdepääsulubade ulatused on erinevad sõnavarad. MCP tööriista ulatused on kolmas sõnavara, mida kontrollitakse `scopeMatches` mitte kummagi funktsiooniga allolevates tabelites. Kõrvuti: [kolm ulatuse nimeruumi](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Pääsutokeni ulatused (`oma_live_…`)
+### Juurdepääsulubade ulatused (`oma_live_…`)
 
-| Ulatus  | Tüüpilised toimingud                                                         |
-| ------- | ---------------------------------------------------------------------------- |
-| `read`  | Nimekirja/oleku GET-päringud, mida tokenil on lubatud näha                   |
-| `write` | Mutatsioonid (loomine/uuendamine/kustutamine) allpool administraatori taset  |
-| `admin` | Täielik kaug-CLI / ühenduse token (siin on parooli alglaadimise vaikeseaded) |
+| Ulatus  | Tüüpilised operatsioonid                                                             |
+| ------- | ------------------------------------------------------------------------------------ |
+| `read`  | List/status GETs, mida märgil on lubatud näha                                        |
+| `write` | Mutatsioonid (create/update/delete) all admin                                        |
+| `admin` | Täielik kaugjuhtimispult CLI / ühenduse luba (siin parooli alglaadimise vaikeseaded) |
 
-Token, millel on `read` ulatus, ei saa kutsuda `write` marsruuti. Käitusaja sõnumi kuju:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+`read` ga märk ei saa kutsuda `write` marsruuti. Kestussõnumi kuju: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API-võtme halduse ulatused
+Need muudatused vajavad `admin` (`src/server/authz/accessScopes.ts` on täielik nimekiri):
 
-| Ulatus   | Tähendus                                                             |
-| -------- | -------------------------------------------------------------------- |
-| (puudub) | Ainult järeldus. Halduse marsruudid tagastavad 403.                  |
-| `manage` | Halduse API (sama värav nagu `requireManagementAuth` API-võtme haru) |
-| `admin`  | Rahuldab ka `hasManageScope` (käsitletakse haldusvõimelisena)        |
+- pakkuja ühendused (`/api/providers`) ja kohandatud pakkuja sõlmed (`/api/provider-nodes`);
+- API klahvid (`/api/keys`);
+- CLI konfiguratsioon, mis on kirjutatud serveri hosti (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` ja `backups`);
+- puhverserveri või logi ekspordi sihtkoha uus aadress, mis säilitab oma salvestatud mandaadi. Kui kasutate `write`, saatke mandaat samas päringus uuesti. Relee säilitab alati oma märgi, seega vajab selle uus aadress `admin`.
 
-Luba `manage` võtmel API Keys / API Manageri kasutajaliideses. Ära kasuta
-vestlusrakenduse kliendi võtit automatiseerimiseks uuesti, välja arvatud juhul, kui olete selle ulatuse teadlikult andnud.
+### API-võtme haldusulatused
+
+| Ulatus        | Tähendus                                                            |
+| ------------- | ------------------------------------------------------------------- |
+| (mitte ükski) | Ainult järeldus. Juhtimismarsruudid tagasi 403.                     |
+| `manage`      | Haldus API (sama värav mis `requireManagementAuth` API-võtme harul) |
+| `admin`       | Rahuldab ka `hasManageScope` (käsitletakse juhtimisvõimelisena)     |
+
+Lubage `manage` võtmel API Keys / API Manager UI. Ärge kasutage vestluskliendi võtit automatiseerimiseks uuesti, välja arvatud juhul, kui olete seda teadlikult andnud.
 
 ---
 

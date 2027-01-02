@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## プラグインの構成
+## プラグインの構造
 
-プラグインは、`omniroute-cmd-<name>`（または `@scope/omniroute-cmd-<name>`）という名前の npm パッケージです。
+プラグインは、 `omniroute-cmd-<name>` (または`@scope/omniroute-cmd-<name>`) という名前の npm パッケージです。
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # "type": "module" と "main": "index.mjs" が必須
-├── index.mjs        # register(program, ctx) + オプションの meta をエクスポート
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -74,6 +74,8 @@ export function register(program, ctx) {
     });
 }
 ```
+
+`--base-url`、 `--context`および`--api-key`は`omniroute`のオプションです。これらをコマンド内で再度宣言しないでください。上記のように、 `cmd.optsWithGlobals()`から読み取ります。
 
 ## プラグインコンテキスト API
 

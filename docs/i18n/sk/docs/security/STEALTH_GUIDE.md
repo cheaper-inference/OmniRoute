@@ -240,49 +240,49 @@ Prepína sa pre každého poskytovateľa prostredníctvom premenných prostredia
 
 ## MITM proxy (Antigravity, Linux/macOS/Windows)
 
-Pre CLI, ktorých binárne súbory nemožno presmerovať pomocou `OPENAI_BASE_URL`, OmniRoute spúšťa lokálny proxy server ukončujúci TLS. Koncové body sa nachádzajú v `src/app/api/cli-tools/antigravity-mitm/`.
+Pre CLIs, ktorého binárne súbory nemožno presmerovať cez `OPENAI_BASE_URL`, OmniRoute spustí lokálny proxy ukončujúci TLS. Koncové body žijú pod `src/app/api/cli-tools/antigravity-mitm/`.
 
 | Metóda | Koncový bod                             | Účel                                              |
 | ------ | --------------------------------------- | ------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Stav — spustený, pid, dnsConfigured, certExists   |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Stav — beží, pid, dnsConfigured, certExists       |
 | POST   | `/api/cli-tools/antigravity-mitm`       | Spustiť MITM (vyžaduje `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Zastaviť MITM                                     |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Zobraziť aliasy modelov                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Uložiť aliasy modelov pre nástroj                 |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Stop MITM                                         |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Zoznam aliasov modelov                            |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Uložte aliasy modelu pre nástroj                  |
 
-Cieľový zachytávaný hostiteľ: **`daily-cloudcode-pa.googleapis.com`** (upstream služby Antigravity).
+Cieľový zachytený hostiteľ:**`daily-cloudcode-pa.googleapis.com`** (Antigravity je proti prúdu).
 
-### Postup spustenia (`src/mitm/manager.ts::startMitm`)
+### Štartovacia sekvencia (`src/mitm/manager.ts::startMitm`)
 
-1. Vygenerovať certifikát s vlastným podpisom pomocou `selfsigned` (RSA-2048, SHA-256, 1 rok) — `cert/generate.ts`
-2. Nainštalovať certifikát do systémového úložiska dôveryhodných certifikátov — `cert/install.ts`
-3. Pridať záznam hostiteľa `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Spustiť `src/mitm/server.cjs` s `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (predvolene `443`)
-5. Uložiť PID do `<DATA_DIR>/mitm/.mitm.pid`
+1. Vygenerujte certifikát s vlastným podpisom prostredníctvom `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Nainštalujte certifikát do systému dôveryhodného obchodu — `cert/install.ts`
+3. Pridať záznam hostiteľov `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` s `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (vždy `443`)
+5. Vytrvať PID na `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamická detekcia úložiska dôveryhodných certifikátov v Linuxe — `cert/install.ts`
+### Linux dynamická detekcia trust-store — `cert/install.ts`
 
-`getLinuxCertConfig()` prechádza zoznam podľa priority a vyberie prvý existujúci adresár:
+`getLinuxCertConfig()` prechádza zoznamom priorít a vyberie prvý existujúci adresár:
 
-| Rodina distribúcií       | Adresár                                     | Príkaz na aktualizáciu   |
+| Distro rodina            | Adresár                                     | Aktualizovať príkaz      |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Názov súboru certifikátu: `omniroute-mitm.crt`. Zhoda odtlačku prostredníctvom `getCertFingerprint()` (SHA-1 údajov DER).
+Názov súboru certifikátu: `omniroute-mitm.crt`. Zhoda odtlačkov prstov cez `getCertFingerprint()` (SHA-1 z DER).
 
-Okrem toho `updateNssDatabases()` nainštaluje certifikát do databáz NSS jednotlivých používateľov, keď je k dispozícii `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, všetky profily Firefoxu (vrátane verzie snap), pod prezývkou **`OmniRoute MITM Root CA`**.
+Okrem toho sa `updateNssDatabases()` nainštaluje do NSS DBs pre používateľa, keď je `certutil` k dispozícii: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, všetky profily Firefoxu (vrátane snap), pod prezývkou**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell spustený so zvýšenými oprávneniami → `certutil -addstore Root`
+- **Windows:** zvýšené PowerShell → `certutil -addstore Root`
 
-### Autentifikácia
+### Auth
 
-Všetky koncové body MITM vyžadujú autentifikáciu pre správu (`requireCliToolsAuth`). Heslo sudo sa ukladá do vyrovnávacej pamäte v rozsahu modulu (nikdy nie v `globalThis`) a vymaže sa pri volaní `stopMitm()`.
+Všetky koncové body MITM vyžadujú autorizáciu správy (`requireCliToolsAuth`). Heslo sudo sa uloží do vyrovnávacej pamäte v rozsahu modulu (nikdy `globalThis`) a vymaže sa na `stopMitm()`.
 
 ---
 

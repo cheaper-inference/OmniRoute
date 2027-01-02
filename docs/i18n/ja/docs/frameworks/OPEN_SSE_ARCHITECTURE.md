@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP サーバー
+## MCPサーバー
 
-`open-sse/mcp-server/` は **Model Context Protocol** サーバーを実装しています：
+`open-sse/mcp-server/`は、**モデルコンテキストプロトコル**サーバ：
 
-- **110個のツール**（プロバイダー管理、コンボ、メモリ、キャッシュ、圧縮、プロキシ、スキル、ゲーミフィケーション、プラグイン、Notion、Obsidian、ローカルコーパス）
-- **3つのトランスポート**：stdio、SSE、Streamable HTTP
-- きめ細かな認可のための **33個のスコープ**
+- **ツール**(プロバイダー管理、コンボ、メモリ、キャッシュ、圧縮、プロキシ、スキル、ゲーミフィケーション、プラグイン、 Notion、 Obsidian、ローカル コーパス)
+- **3つのトランスポート**: stdio、 SSE、ストリーミング可能なHTTP
+- **スコープ**きめ細かい認可のために
+
+[MCP-SERVER.md](MCP-SERVER.md)には現在のツール数が表示されます。
 
 ### ツールの登録
 
-ツールは `open-sse/mcp-server/tools/` 内の独立したファイルとして登録され、それぞれが名前、スキーマ、ハンドラー、スコープをエクスポートします：
+ツールは`open-sse/mcp-server/tools/`にスタンドアロン ファイルとして登録され、それぞれが名前、スキーマ、ハンドラー、スコープをエクスポートします。
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### トランスポート
+### 輸送
 
 ```ts
-// stdio（CLIでの使用）
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE（HTTPベースのストリーミング）
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP（最新のMCP）
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### 認可
 
-すべてのツール呼び出しはスコープチェック（`open-sse/mcp-server/auth/`）を通過します：
+すべてのツール呼び出しはスコープ チェック (`open-sse/mcp-server/auth/`) を通過します。
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

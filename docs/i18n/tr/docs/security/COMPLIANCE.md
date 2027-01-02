@@ -10,73 +10,59 @@ OmniRoute idari eylemleri, kimlik doğrulama olaylarını, sağlayıcı kimlik b
 
 Uygulama `src/lib/compliance/index.ts` (T-43 — "Uyumluluk Kontrolleri") ve `src/lib/compliance/providerAudit.ts` bulunmaktadır. Denetim yazmaları hiçbir zaman atılmaz: herhangi bir hata durumunda çağrı sessizce yutulur, böylece denetim günlüğü ana istek akışını kesemez.
 
-## Neler Günlüğe Kaydedilir
+## Neler Günlüğe Kaydedilir?
 
-### Yönetim denetim olayları (`audit_log`)
+### İdari denetim etkinlikleri (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` çağrılarının her biri
-bir satır üretir. Eylem dizeleri `domain.verb` (veya `domain.verb.outcome`)
-biçimini izler. Ağaç içinde doğrulanmış eylem türleri şunlardır:
+`logAuditEvent({ action, actor, target, details, ... })` yapılan her çağrı bir satır üretir. Eylem dizeleri bir `domain.verb` (veya `domain.verb.outcome`) modelini takip eder. Onaylanmış ağaç içi eylem türleri şunları içerir:
 
-| Eylem                                | Kaynak                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aksiyon                              | Kaynak                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Her girişte `action`, varsayılanı `"system"` olan `actor`, `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ve `timestamp` bilgileri tutulur. Hassas anahtarlar (`apiKey`,
-`accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ile
-eşleşen her şey vb.), satır yazılmadan önce özyinelemeli olarak `"[redacted]"`
-şeklinde maskelenir.
+Her giriş `action`, `actor` (varsayılan olarak `"system"` şeklindedir), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ve `timestamp` yakalar. Hassas anahtarlar (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` ile eşleşen herhangi bir şey, vb.), satır yazılmadan önce yinelemeli olarak `"[redacted]"` dönüştürülür.
 
-`api_key.auth.touch` satırları, istek günlüğüne hiç ulaşmayan başarılı API anahtarı
-meta verisi ve keşif okumalarını (GET/HEAD) kaydeder: hangi anahtarın ne zaman
-kullanıldığı ve normalleştirilmiş yol. Bu kayıtlar birleştirilir ve 1.000 satırla
-sınırlandırılır. `noLog` özelliğine sahip anahtarlar ve ortam anahtarı atlanır.
-Çağrıyı yapanın IP adresi ve user-agent bilgileri yalnızca
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` özellik bayrağı etkin olduğunda eklenir
-(varsayılan olarak kapalıdır).
+`api_key.auth.touch` satırları, istek günlüğüne hiçbir zaman ulaşmayan başarılı API anahtarı meta verilerini ve keşif okumalarını (GET/HEAD) kaydeder: hangi anahtar, ne zaman ve normalleştirilmiş yol birleştirilir ve 1.000 satırla sınırlanır. `noLog` ve ortam anahtarı içeren anahtarlar atlanır. Arayanın IP adresi ve kullanıcı aracısı yalnızca `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` özellik bayrağı açıkken (varsayılan olarak kapalı) eklenir.
 
-### MCP araç çağrıları (`mcp_tool_audit`)
+### MCP aracı çağrıları (`mcp_tool_audit`)
 
-Her MCP aracı çağrısı, `open-sse/mcp-server/audit.ts` üzerinden bir satır yazar.
-Şema (`src/lib/db/migrations/002_mcp_a2a_tables.sql` dosyasından):
+Her MCP aracı çağrısı, `open-sse/mcp-server/audit.ts` aracılığıyla bir satır yazar. Şema ( `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Sütun            | Notlar                                    |
-| ---------------- | ----------------------------------------- |
-| `id`             | otomatik artırma                          |
-| `tool_name`      | MCP araç tanımlayıcısı                    |
-| `input_hash`     | girdinin sha256 özeti (payload saklanmaz) |
-| `output_summary` | kısa, kısaltılmış özet                    |
-| `duration_ms`    | geçen süre                                |
-| `api_key_id`     | çağrıyı yapan (null olabilir)             |
-| `success`        | `1` / `0`                                 |
-| `error_code`     | hata durumundaki son hata kodu            |
-| `created_at`     | ISO zaman damgası                         |
+| Kolon            | Notlar                             |
+| ---------------- | ---------------------------------- |
+| `id`             | otomatik artış                     |
+| `tool_name`      | MCP araç tanımlayıcısı             |
+| `input_hash`     | girişin sha256'sı (yük saklanmadı) |
+| `output_summary` | kısa, kısaltılmış özet             |
+| `duration_ms`    | duvar zamanı                       |
+| `api_key_id`     | arayan (null yapılabilir)          |
+| `success`        | `1` / `0`                          |
+| `error_code`     | arıza durumunda terminal hata kodu |
+| `created_at`     | ISO zaman damgası                  |
 
-### İstek / kullanım günlükleri
+### İstek/kullanım günlükleri
 
-Bunlar operasyonel telemetridir (kesin olarak yönetim denetimi değildir), ancak
-aynı saklama sürecini paylaşırlar:
+Bunlar operasyonel telemetridir (kesinlikle yönetici denetimi değildir) ancak aynı saklama hattını paylaşırlar:
 
 - `usage_history` — istek başına kullanım özeti
-- `call_logs` — istek başına tam günlük (aşağıdaki satır sınırına tabidir)
-- `proxy_logs` — proxy trafiği günlüğü (satır sınırına tabidir)
-- `request_detail_logs` — eski ayrıntılı istek günlüğü (varsa hâlâ temizlenir)
+- `call_logs` — istek başına tam günlük (satır sınırına tabidir, aşağıya bakın)
+- `proxy_logs` — proxy trafik günlüğü (satır sınırına tabi)
+- `request_detail_logs` — eski ayrıntılı istek günlüğü (varsa hâlâ budanmıştır)
 
 ## Depolama Şeması
 
@@ -102,18 +88,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Saklama ve Temizleme
 
-İki ayrı saklama aralığına uyulur:
+Günlük saklama ve satır sınırlarına ilişkin ortam kontrolleri şunlardır:
 
-| Ortam değişkeni             | Varsayılan | Şunlar için geçerlidir:                                           |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için sıra kapağı trimi                                |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için sıra kapağı trimi                               |
+| Ortam değişkeni             | Varsayılan | Şunlar için geçerlidir:                          |
+| --------------------------- | ---------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için sıra kapağı trimi               |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için sıra kapağı trimi              |
+
+Başlangıç ve zamanlanmış kullanım geçmişi temizleme işlemlerinin her ikisi de, etkin kullanım sınırı pencerelerini kapsayacak şekilde genişletilen `retention.usageHistory` kullanır. Başlangıç geçişi bu politikayı okuyamazsa kullanım geçmişinin silinmesini atlar.
 
 `cleanupExpiredLogs()` saklama geçişini çalıştırır. `src/instrumentation-node.ts` sunucunun başlatılmasından sonra beklenmeden planlanır, bu nedenle başlangıç, süresi dolmuş büyük bir `usage_history` biriktirme günlüğünün toplanıp silinmesini beklemez. Geçiş, ifade başına bir UTC günü arka planda çalışır ve günler arasında sonuç verir (her günün toplama ve silme işlemleri hala SQLite üzerinde eşzamanlı olarak yürütülür) ve zamanlanmış saklama geçişi, çakışmak yerine arkasında serileştirilir. Her çalıştırma, tablo başına silme sayımlarıyla birlikte bir `compliance.cleanup` denetim olayını günlüğe kaydeder ve kullanım geçmişi geçişi, silinen gün başına bir ilerleme satırını günlüğe kaydeder. Uzun yazma kilitlerini önlemek için proxy günlüğü kırpma işlemi toplu olarak yapılır (`BATCH_SIZE = 5000`). Süresi dolmuş `call_logs` satırları ve `call_logs` sınırının üzerindeki satırlar bir seferde 500 adet silinir. Geçiş, bu grupların her birinden sonra olay döngüsüne geçer, böylece istekler arada sunulur.
 
-Manuel istek geçmişi temizleme, saklamadan farklıdır. İstek Günlükleri sayfası, `call_logs`, eski `request_detail_logs` ve `${DATA_DIR}/call_logs/` altındaki yerel istek yapıtlarını silen `POST /api/settings/purge-request-history` çağırır.
+Manuel istek geçmişi temizleme, saklamadan farklıdır. İstek Günlükleri sayfası `call_logs`, eski `request_detail_logs` ve `${DATA_DIR}/call_logs/` altındaki yerel istek yapıtlarını silen `POST /api/settings/purge-request-history` çağırır.
 
 Varsayılanlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) cinsinden tanımlanır.
 
@@ -147,26 +135,24 @@ Bu başlık bunu yapar** Olumsuz** Bellek çıkartmayı veya anlamsal önbelleğ
 
 ## REST API
 
-| Uç Nokta                    | Yöntem | Açıklama                                                  | Kimlik Doğrulama |
-| --------------------------- | ------ | --------------------------------------------------------- | ---------------- |
-| `/api/compliance/audit-log` | `GET`  | Filtrelenmiş, sayfalandırılmış yönetici denetim kayıtları | yönetim          |
-| `/api/mcp/audit`            | `GET`  | Sayfalandırılmış MCP aracı denetim kayıtları              | (open-sse)       |
-| `/api/mcp/audit/stats`      | `GET`  | Toplu MCP denetim istatistikleri                          | (open-sse)       |
+| Uç nokta                    | Yöntem | Tanım                                                   | Yetki      |
+| --------------------------- | ------ | ------------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`  | Filtrelerle sayfalandırılmış yönetici denetim girişleri | yönetmek   |
+| `/api/mcp/audit`            | `GET`  | Sayfalandırılmış MCP aracı denetim girişleri            | (açık-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Toplu MCP denetim istatistikleri                        | (açık-sse) |
 
-Şu anda herhangi bir CSV dışa aktarma uç noktası sunulmuyor — verileri kontrol panelinden dışa aktarın veya doğrudan SQLite veritabanını sorgulayın.
+Bugün hiçbir CSV dışa aktarma uç noktası gönderilmiyor — dışa aktarımı kontrol panelinden veya doğrudan SQLite veritabanını sorguluyor.
 
-### `/api/compliance/audit-log` Sorgulama
+### `/api/compliance/audit-log` sorgulanıyor
 
-Desteklenen sorgu parametreleri (tümü isteğe bağlıdır; metin filtrelerinin tümü `LIKE %value%` eşleştirmesini kullanır):
+Desteklenen sorgu parametreleri (tümü isteğe bağlıdır, tümü metin filtreleri için `LIKE %value%` eşleştirmesini kullanır):
 
-- `action`, `actor`, `target`, `resourceType` (veya `resource_type`),
-  `status`, `requestId` (veya `request_id`)
-- `from` / `since`, `to` / `until` — ISO zaman damgaları
-- `limit` (varsayılan `50`, minimum `1`, maksimum `500`)
+- `action`, `actor`, `target`, `resourceType` (veya `resource_type`), `status`, `requestId` (veya `request_id`)
+- `from` / `since`, `to` / `until` — ISO zaman damgaları veya tek başına tarih (`YYYY-MM-DD`). Tek başına bir tarih `from` / `since` cinsinden gece yarısı UTC başlar ve UTC cinsinden `to` / `until` cinsinden tüm günü içerir
+- `limit` (varsayılan `50`, min `1`, maksimum `500`)
 - `offset` (varsayılan `0`, maksimum `10_000`)
 
-Yanıt bir JSON dizisidir. Sayfalandırma meta verileri üst bilgilerde döndürülür:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Yanıt bir JSON dizisidir. Sayfalandırma meta verileri başlıklarda döndürülür: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

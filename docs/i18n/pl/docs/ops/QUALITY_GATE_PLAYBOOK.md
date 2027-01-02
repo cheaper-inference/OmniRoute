@@ -304,13 +304,13 @@ najgorszym momencie.
 
 ## Źródła (dobre praktyki branżowe)
 
-- OWASP DevSecOps Model dojrzałości (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Karta wyników / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Wyczyść podczas kodowania” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Wysokiej jakości grzechotki (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Ciągłe doskonalenie kodu przy użyciu mechanizmu zapadkowego (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 Stan DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Najlepsze praktyki w zakresie testowania mutacji (Stryker) — https://stryker-mutator.io
-- Pokrycie jako antywzorzec (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 aplikacji LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Testowanie kontraktowe (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model dojrzałości (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Karta wyników / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube „Wyczyść podczas kodowania” — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Wysokiej jakości grzechotki (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Ciągłe doskonalenie kodu przy użyciu mechanizmu zapadkowego (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Stan DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Najlepsze praktyki w zakresie testowania mutacji (Stryker) — <https://stryker-mutator.io>
+- Pokrycie jako antywzorzec (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 aplikacji LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Testowanie kontraktowe (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

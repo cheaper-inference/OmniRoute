@@ -49,7 +49,7 @@ potrebno.
 
 ## 3. Connect + prijava
 
-1. Na nadzorni plošči dodajte povezavo za**OpenAI Codex (App-Server)** . Ključ ali žeton API ni potreben (to je ponudnik brez avtorizacije — ki si lasti avtorizacijo).
+1. Na nadzorni plošči dodajte povezavo za**OpenAI Codex (App-Server)** . Ključ ali žeton API ni potreben (to je ponudnik brez pooblastila — ki si lasti pooblastilo).
 2. Če je stranska prikolica Codex CLI** še ni prijavljen** , preverjanje stanja povezave poroča _"teče, vendar ni vpisan"_ (ni rdeča napaka pri preverjanju). Uporaba** Prijavite se z ChatGPT** : to zažene standardni Codex device-OAuth v vašem brskalniku in nato zapiše `~/.codex/auth.json` v skupni nosilec prek** Uporabi avt** (ista prijava služi ponudnikom `codex` in `codex-app-server` ).
 3. Po prijavi zaženite preizkus povezave. Zahteva, da `/readyz` vrne HTTP 200 in da je na voljo prenos WebSocket OmniRoute Preiskuje `account/read` in poroča o zahtevi za prijavo, če je znano, da je CLI odjavljen. Neuspešna preiskava računa lahko še vedno pusti test zeleno.
 
@@ -61,11 +61,27 @@ Odpri** Omejitve ponudnika uporabe →** da si ogledate okna uporabe vpisanega r
 
 Potrjena ponastavitev privzeto ne počisti lokalnega ohlajanja kvote OmniRoute za povezavo: ohlajanje teče do konca. Vklopite zastavico funkcije `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, da jo počistite, in zaklepanje modela Codex kvote družine povezave, takoj ko novo branje iz istega demona in računa sporoči, da je običajna uporaba ponovno dovoljena.
 
+### Ukaze izvaja Codex sama
+
+Privzeto Codex ne izvaja ukazov na gostitelju strežnika aplikacij: OmniRoute zažene vsako nit brez izvajalnega okolja, zato Codex tam ne more izvajati lastnih ukazov, urejati datotek ali odpirati slik. Orodja vaše stranke delujejo kot običajno. Za to je potreben Codex CLI 0.125.0 ali novejši na strežniku aplikacij. Starejši CLI ignorira nastavitev in pusti na voljo lastna orodja. Nastavitev ne nadzoruje strežnikov MCP, ki jih dodate lastnemu `config.toml` strežnika aplikacij.
+
+Če želite Codex tam izvajati ukaze, nastavite `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` ali `codexAppServerAllowCommands: "true"` v `providerSpecificData` povezave. Vsakemu odjemalcu, ki lahko uporablja tega ponudnika, se lahko izvajajo ukazi, zato zaženite strežnik aplikacij kot uporabnik, ki lahko bere samo tisto, kar ti ukazi potrebujejo.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ali `codexAppServerSandbox`) nastavi omejitve teh ukazov. Ne vklopi ali izklopi jih:
+
+| Vrednost                       | Kaj zmorejo ukazi                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `read-only`                    | Preberite vsako datoteko, ki jo lahko prebere uporabnik aplikacijskega strežnika. Nič ne napiši. |
+| `workspace-write` _(privzeto)_ | Enako se glasi in piše v delovni imenik (`OMNIROUTE_CODEX_APPSERVER_CWD`) in začasne imenike.    |
+| `danger-full-access`           | Brez peskovnika.                                                                                 |
+
+Niti so kratkotrajne: Codex jih ne shrani na disk strežnika aplikacij, zato jih `codex resume` ne najde. Niti, shranjene s prejšnjo različico OmniRoute ostanejo na tem disku.
+
 ### Vztrajni način
 
 Pošljite `persistent_mode: true` (ali `reasoning.effort: "persistent"`) na `POST /v1/responses`, da pustite, da obrat teče do 24 ur. Strežnik aplikacij mora izvajati Codex CLI 0.178.0 ali novejši, mora biti prijavljen in navesti `persistent` med podprtimi poskusi modela. V nasprotnem primeru zahteva ne uspe s kodo napake `persistent_*` preden se začne vrsta.
 
-Pri zahtevi brez pretakanja dodajte `background: true`, da dobite ID odgovora nazaj, medtem ko vrstica teče. Uporabite ta ID za branje stanja, preklic zavoja ali krmiljenje. Glejte [odzive v ozadju in trajne odzive](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Pošljite zahtevo z `stream: true`. Zahteva brez pretakanja z `background: true` ne uspe s 502, medtem ko se zavoj nadaljuje, zavoja v teku pa še ni mogoče prebrati, preklicati ali usmerjati z ID-jem. Oglejte si [odzive v ozadju in trajne odzive](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scenariji uvajanja
 

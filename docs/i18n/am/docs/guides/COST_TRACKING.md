@@ -34,14 +34,15 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 
 ### የዋጋ ምንጭ
 
-ወጪዎች በ [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts) ውስጥ ከተዋሃደው የዋጋ አሰጣጥ ሰንጠረዥ ይመጣሉ፣ በዚህ የቅድሚያ ቅደም ተከተል (** መጀመሪያ ከፍተኛው** )::
+ወጪዎች በ [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts) ውስጥ ከተዋሃደው የዋጋ ሰንጠረዥ ይመጣል፣ በዚህ ቅደም ተከተል** መጀመሪያ ከፍተኛው** )::
 
 1. **ተጠቃሚ ይሽራል።** — ዋጋዎች በዳሽቦርድ ወይም በ `PATCH /api/pricing` (የ `pricing` ስም ቦታ) ተቀምጠዋል።
-2. **ሞዴሎች.dev ማመሳሰል** — ዋጋ ከ `https://models.dev/api.json` (የ `models_dev_pricing` ስም ቦታ) ተገኝቷል።
-3. **LiteLLM ማመሳሰል** — ዋጋዎች ከ LiteLLM የህዝብ `model_prices_and_context_window.json` (የ `pricing_synced` ስም ቦታ) የተገኙ።
-4. **ሃርድ ኮድ የተደረገባቸው ነባሪዎች** — ተመኖች በ [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/) ተልከዋል።
+2. **የአቅራቢ ካታሎግ** — አቅራቢው ለራሱ ሞዴል በ `/v1/models` የሚያሳትመው ዋጋ፣ ከውጭ ሲገባ ወይም ሲሰምር ከአምሳያው ዝርዝር ጋር ይከማቻል። የመመዝገቢያ ግቤት `catalogPricing` ላዘጋጀላቸው አቅራቢዎች ብቻ፣ ምክንያቱም ካታሎጎች በክፍሉ ላይ አይስማሙም። ዛሬ FreeTheAi ነው። መለያዎች ለአንድ ሞዴል የተለያዩ ዋጋዎችን ሲያዩ፣ የእያንዳንዱ ዓይነት ከፍተኛው ተመን ጥቅም ላይ ይውላል።
+3. **ሞዴሎች.dev ማመሳሰል** — ዋጋ ከ `https://models.dev/api.json` (የ `models_dev_pricing` ስም ቦታ) ተገኝቷል።
+4. **LiteLLM ማመሳሰል** — ዋጋዎች ከ LiteLLM የህዝብ `model_prices_and_context_window.json` (የ `pricing_synced` ስም ቦታ) የተገኙ።
+5. **ሃርድ ኮድ የተደረገባቸው ነባሪዎች** — ተመኖች በ [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/) ተልከዋል።
 
-ለተመሳሳይ provider/model, ከከፍተኛ-ቅድመ-ቅድመ-ደረጃዎች ዋጋዎች በዝቅተኛ ንብርብሮች ውስጥ ተዛማጅ መስኮችን ይተካዋል; ከላይኛው ሽፋን ላይ የማይገኙ መስኮች አሁንም ከታችኛው ንብርብር ሊመጡ ይችላሉ. ሁለቱም ገለልተኛ የማመሳሰል ስራዎች በተመሳሳይ ጊዜ ሲሰሩ ትዕዛዙ ተስተካክሏል። `GET /api/pricing?includeSources=1` `pricing` እና `sourceMap` ይመልሳል፣የእነሱ ሞዴል መለያዎች (`user`፣ `modelsDev`፣ `litellm`፣ `default`) ያንን ሞዴል የያዘውን ከፍተኛ ቅድሚያ የሚሰጠውን ንብርብር ይለያሉ።
+ለተመሳሳይ provider/model, ከከፍተኛ-ቅድመ-ቅድመ-ደረጃዎች ዋጋዎች በዝቅተኛ ንብርብሮች ውስጥ ተዛማጅ መስኮችን ይተካዋል; ከላይኛው ሽፋን ላይ የማይገኙ መስኮች አሁንም ከታችኛው ሽፋን ሊመጡ ይችላሉ. ሁለቱም ገለልተኛ የማመሳሰል ስራዎች በተመሳሳይ ጊዜ ሲሰሩ ትዕዛዙ ተስተካክሏል. `GET /api/pricing?includeSources=1` `pricing` እና `sourceMap` ይመልሳል፣የእነሱ ሞዴል መለያዎች (`user`፣ `catalog`፣ `modelsDev`፣ `litellm`፣ `default`) ያንን ሞዴል የያዘውን ከፍተኛ ቅድሚያ የሚሰጠውን ንብርብር ይለያሉ።
 
 **LiteLLM ማመሳሰል** መርጦ መግባት ነው፣ በነባሪነት ተሰናክሏል። የአካባቢ ተለዋዋጮች ( [`.env.example`](../../.env.example) ይመልከቱ) የሚከተሉት ናቸው
 
@@ -49,7 +50,7 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 | ----------------------- | --------- | ------------------------------------------------------ |
 | `PRICING_SYNC_ENABLED`  | `false`   | የበስተጀርባ LiteLLM ዋጋ ማመሳሰልን አንቃ።                         |
 | `PRICING_SYNC_INTERVAL` | `86400`   | የማመሳሰል ክፍተት በሰከንዶች (በየቀኑ)።                             |
-| `PRICING_SYNC_SOURCES`  | `litellm` | ለዚህ ማመሳሰል ብቻ የምንጭ ምርጫ; በአሁኑ ጊዜ `litellm` ብቻ ነው የሚደገፈው። |
+| `PRICING_SYNC_SOURCES`  | `litellm` | ለዚህ ማመሳሰል ብቻ የምንጭ ምርጫ; `litellm` እና `freetheai` ይደገፋሉ። |
 
 **ሞዴሎች.dev ማመሳሰል** ከ LiteLLM ማመሳሰል የተለየ ነው እና በነባሪነትም ተሰናክሏል። በቅንብሮች (models.dev sync) ውስጥ አንቃው ወይም እነዚህን ተለዋዋጮች ተጠቀም፦
 
@@ -77,7 +78,7 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 ### ወጪ እንዴት ተመዝግቧል
 
 - የጥያቄው ዋጋ የሚሰላው በጥያቄ ሲጠናቀቅ ነው። የተጋራ-ኮታ ፍጆታ በሚቀጥለው የክስተት-loop ምልክት [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts) በኩል መርሐግብር ተይዞለታል።
-- የኤፒአይ-ቁልፍ ወጪ [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (በነባሪ የ60ዎቹ የፍሰት ክፍተት፣ 1,000-የመግቢያ ቋት) በቡድን ታጭቆ ይታጠባል። የሚስተካከል በ፡
+- የኤፒአይ-ቁልፍ ወጪ [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (በነባሪ የ60ዎቹ የመፍቻ ክፍተት፣ 1,000-የመግቢያ ቋት) በቡድን ታጭቆ ይታጠባል። የሚስተካከል በ፡
 
   | ኢንቭ var                             | ነባሪ     | ዓላማ                        |
   | ----------------------------------- | ------- | -------------------------- |
@@ -91,8 +92,8 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 - የተሳካላቸው `/v1/ocr` ጥያቄዎች ወደላይ `usage_info.pages_processed` ይጠቀማሉ እንጂ የተጠየቀውን የገጽ ክልል ወይም የተመለሱት የገጽ ዕቃዎች ብዛት አይደለም። ግምቱ ገጾች × `ocr_cost_per_page` (ፍፁም USD/page፣** አይደለም** USD/million)።
 - የሰነድ ወይም የማሰሪያ ሳጥን ማብራሪያዎች ያላቸው ጥያቄዎች የተለየ `ocr_cost_per_annotated_page` ታሪፍ ያስፈልጋቸዋል። ያለሱ, ዋጋው ሳይታወቅ ይቀራል; የተለመደው OCR ታሪፍ በፀጥታ አልተተካም።
 - LiteLLM የላይኛውን `annotation_cost_per_page` መስኩን ወደ `ocr_cost_per_annotated_page` በማመሳሰል ፍፁም USD/page እሴትን እና ማብራሪያ-ብቻ ግቤቶችን፣ ግልጽ ዜሮን ጨምሮ። የቀረበ ቀኖናዊ መስክ ቅድሚያ ይሰጣል; ልክ ያልሆኑ ተለዋጭ ስሞች ችላ ተብለዋል። የተጠቃሚ ዋጋ መሻሮች መደበኛ ቅድሚያቸውን እንደያዙ ይቆያሉ። [የ LiteLLM's OCR ዋጋ ቁልፎችን](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking) ይመልከቱ።
-- OCR አጠቃቀም የገጹን ብዛት፣ የክፍል ዋጋ፣ የተሰላ USD ወጪን፣ API ቁልፍን እና የተመረጠ ግንኙነትን ያከማቻል። ገፆች በጭራሽ እንደ ማስመሰያዎች አይወከሉም። የጥሪ ምዝግብ ማስታወሻዎች የሂሳብ አከፋፈል ሜታዳታ እንጂ URLs ሰነድ፣ PDF ባይት ወይም የወጣ ጽሑፍ የላቸውም።
-- የተሳካላቸው `/v1/embeddings` ጥያቄዎች በአንድ ሚሊሰከንድ ውስጥ የተጠናቀቁ የተለያዩ ስብስቦችን ጨምሮ አንድ የአጠቃቀም ረድፍ በአንድ አካላዊ ስብስብ ይመዘግባል። በአቅራቢው ሪፖርት የተደረጉ ክፍያዎች ከቶከን ግምቶች ቅድሚያ ይሰጣሉ; የኮምቦ መጠቅለያዎች ክፍያ አይጨምሩም.
+- OCR አጠቃቀም የገጹን ብዛት፣ የአንድ ክፍል ዋጋ፣ የተሰላ USD ወጪን፣ API ቁልፍን እና የተመረጠ ግንኙነትን ያከማቻል። ገፆች በጭራሽ እንደ ማስመሰያዎች አይወከሉም። የጥሪ ምዝግብ ማስታወሻዎች የሂሳብ አከፋፈል ሜታዳታ እንጂ URLs ሰነድ፣ PDF ባይት ወይም የወጣ ጽሑፍ የላቸውም።
+- የተሳካላቸው `/v1/embeddings` ጥያቄዎች በአንድ ሚሊሰከንድ ውስጥ የተጠናቀቁ የተለያዩ ስብስቦችን ጨምሮ አንድ የአጠቃቀም ረድፍ በአንድ አካላዊ ስብስብ ይመዘግባል። በአቅራቢዎች የተዘገበ ክፍያዎች ከቶከን ግምቶች ቅድሚያ ይሰጣሉ; የኮምቦ መጠቅለያዎች ክፍያ አይጨምሩም.
 - የአጠቃቀም ታሪክ፣ የወጪዎች ትንተና፣ provider/account windows፣ የኤፒአይ-ቁልፍ ወጪዎች ገደቦች፣ የጥያቄ-ወጪ ደብተር እና የዕለታዊ አጠቃቀም ጥቅል እነዚህን ክፍያዎች ያካትታሉ። የምዝግብ ማስታወሻ ቁልፎች የምንጭ ጽሑፍን ሳይይዙ የቁጥር ሂሳብን ይይዛሉ።
 - የጠፋ አጠቃቀም ወይም ታሪፎች ናቸው።** የማይታወቅ** ነፃ አይደለም፡ የምላሽ-ወጪ ራስጌ ተጥሏል፣ እና አሁን ያለው ዋጋ የሌለው የአጠቃቀም መመሪያ በተወሰኑ API ቁልፎች ላይ ተፈጻሚ ይሆናል። በግልጽ የተዋቀሩ ዜሮ ተመኖች ልክ የዜሮ ወጪ አጠቃቀም ይቆያሉ።
 
@@ -101,54 +102,40 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 ### ንግግር እና ምስሎች
 
 - የተሳካላቸው `/v1/audio/transcriptions`፣ `/v1/audio/speech` እና የምስል-ትውልድ ሙከራዎች የቁጥር ሂሳብን ይጋራሉ። ቀጥተኛ እና ጥምር ጥሪዎች የደዋዩን API ቁልፍ እና የተመረጠውን ግንኙነት ይይዛሉ; ጥምር ጥቅል መቼም ሁለተኛ ዴቢት አይጨምርም።
-- በአቅራቢ የተዘገበው USD በካታሎግ ግምት፣ ግልጽ የሆነ የዜሮ ክፍያን ጨምሮ አሸነፈ። OpenRouter's JSON `usage.cost` ወደ `cost_usd` የተለመደ ነው። ያለበለዚያ የሚለኩ ቶከኖች የማስመሰያ ዋጋዎችን ይጠቀማሉ፣ የጽሑፍ ግልባጭ ሴኮንዶች በሰከንድ ዋጋ ይጠቀማሉ፣ የንግግር ግብዓት የዩኒኮድ ቁምፊ ቆጠራዎችን ይጠቀማል፣ እና ዋጋ ያላቸው ምስሎች በትክክል የተመለሰውን ቁጥር ይጠቀማሉ፣ የተጠየቀውን `n` አይደለም።
-- ሁለትዮሽ OpenRouter TTS ምንም የ JSON አጠቃቀም አካል የለውም። ኦዲዮው ከተጠናቀቀ ወይም ደዋዩ ከሰረዘ በኋላ፣ OmniRoute ትውልዱን ID በ ላይ ይጠይቃል** ተመሳሳይ** የተዋቀረ OpenRouter መነሻ. የ EU ጥያቄ ወደ አለም አቀፋዊ አመጣጥ አይመለስም። ይህ የተገደበ፣ ተነባቢ-ብቻ ፍለጋ ነው፤ ውህደት ለሂሳብ አያያዝ እንደገና አልተሞከረም። የድምጽ መጠየቂያ መዝገቦች ኦዲዮው ካለቀ በኋላ ሊታዩ ይችላሉ፡ የፍለጋ ሙከራዎች የአውታረ መረብ ቀነ-ገደቦችን ጨምሮ እስከ 52 ሰከንድ ያህል ከበስተጀርባ ይሰራሉ።
+- በአቅራቢ የተዘገበው USD በካታሎግ ግምት፣ ግልጽ የሆነ የዜሮ ክፍያን ጨምሮ አሸነፈ። OpenRouter's JSON `usage.cost` ወደ `cost_usd` የተለመደ ነው። ያለበለዚያ የሚለኩ ቶከኖች የማስመሰያ ዋጋዎችን ይጠቀማሉ፣ የጽሑፍ ግልባጭ ሴኮንዶች በሰከንድ ዋጋዎች ይጠቀማሉ፣ የንግግር ግብዓት የዩኒኮድ ቁምፊ ቆጠራዎችን ይጠቀማል፣ እና ዋጋ ያላቸው ምስሎች በትክክል የተመለሰውን ቁጥር ይጠቀማሉ፣ የተጠየቀውን `n` አይደለም።
+- ሁለትዮሽ OpenRouter TTS ምንም የ JSON አጠቃቀም አካል የለውም። ኦዲዮው ከተጠናቀቀ ወይም ደዋዩ ከሰረዘ በኋላ OmniRoute ትውልዱን ID በ ላይ ይጠይቃል** ተመሳሳይ** የተዋቀረ OpenRouter መነሻ. የ EU ጥያቄ ወደ አለም አቀፋዊ አመጣጥ አይመለስም። ይህ የተገደበ፣ ተነባቢ-ብቻ ፍለጋ ነው፤ ውህደት ለሂሳብ አያያዝ እንደገና አልተሞከረም። የድምጽ መጠየቂያ መዝገቦች ኦዲዮው ካለቀ በኋላ ሊታዩ ይችላሉ፡ የፍለጋ ሙከራዎች የአውታረ መረብ ቀነ-ገደቦችን ጨምሮ እስከ 52 ሰከንድ ያህል ከበስተጀርባ ይሰራሉ።
 - በዚያ ፍለጋ ወቅት፣ የድምጽ ምላሹ `X-OmniRoute-Cost-Status: pending` አለው እና ምንም ምላሽ-ወጪ ርዕስ የለውም። የመጨረሻው ክፍያ በአጠቃቀም ታሪክ፣ ትንታኔ እና ከዕርቅ በኋላ ባለው ቁልፍ ደብተር ውስጥ ይታያል። ሜታዳታ ከሌለ፣ የተዋቀረ ታሪፍ ቅጽበታዊ ገጽ እይታ ጥቅም ላይ ይውላል። አለበለዚያ ወጪው ሳይታወቅ ይቆያል.
-- ሴኮንዶች፣ ቁምፊዎች እና የምስል ቆጠራዎች የተለየ የክፍያ አሃድ መስኮች አላቸው፣ በጭራሽ የሐሰት ማስመሰያ ቆጠራዎች አሏቸው። የሂሳብ አያያዝ የቁጥር አጠቃቀምን ብቻ ነው የሚይዘው እንጂ የንግግር ጽሁፍ፣ ግልባጭ ወይም ምስል ባይት አይደለም። አሁን ያሉት ዋጋ የሌላቸው የምስል ነፃነቶች አልተለወጡም፡ የእውነት የጎደለው የምስል ታሪፍ የተወሰነ ቁልፍን አዲስ አይቆልፍም እና ምላሹ ጥሪውን ነጻ ከማውጅ ይልቅ የወጪውን ራስጌ ይተዋል። የዋጋ አወጣጥ ሱቅ አለመሳካት አሁንም ለተዘጋ አፈጻጸም የአጠቃቀም ማስረጃን እንደያዘ ይቆያል።
+- ሴኮንዶች፣ ቁምፊዎች እና የምስል ቆጠራዎች የተለየ የክፍያ አሃድ መስኮች አላቸው፣ በጭራሽ የሐሰት ማስመሰያ ቆጠራዎች አሏቸው። የሂሳብ አያያዝ የቁጥር አጠቃቀምን ብቻ ነው የሚይዘው፣ የንግግር ፅሁፍ፣ ግልባጭ ወይም ምስል ባይት አይደለም። አሁን ያሉት ዋጋ የሌላቸው የምስል ነጻነቶች አልተለወጡም፡ የእውነት የጎደለው የምስል ታሪፍ የተወሰነ ቁልፍን አዲስ አይቆልፍም እና ምላሹ ጥሪውን ነጻ ከማውጣት ይልቅ የወጪውን ራስጌ ይተዋል። የዋጋ አወጣጥ ሱቅ አለመሳካት አሁንም ለተዘጋ አፈጻጸም የአጠቃቀም ማስረጃን እንደያዘ ይቆያል።
 
 ምንም የታሪክ speech/image ክስ አልተፈለሰፈም ወይም አልተሞላም። የአቅራቢ ክፍያ መጠየቂያ ደረሰኞች እና ክፍያቸው ያልተዘገበ ጥሪዎች ዋቢ ሆኖ ይቆያል።
 
 ---
 
-## ዳሽቦርድ፦ የወጪዎች ገጽ
+## ዳሽቦርድ፡ የወጪዎች ገጽ
 
-የ**ወጪዎች** ገጽ በ`/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`) ይገኛል።
-ዋናው እይታው **የወጪ አጠቃላይ እይታ** ትር
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`) ሲሆን፣
-ሁሉንም ውሂብ ከ`GET /api/usage/analytics` ይጭናል።
+የ** ወጪዎች** ገጽ በ `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`) ይኖራል። የእሱ ዋና እይታ ነው** ወጪ አጠቃላይ እይታ** ትር (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`)፣ ሁሉንም ነገር ከ `GET /api/usage/analytics` የሚጭን ነው።
 
-የሚያሳያቸው፦
+የሚያሳየው፡-
 
-- **የወጪ ሰድሮች** — ለ_ዛሬ (1d)_፣ _7d_፣ _30d_ እና ለተመረጠው
-  የጊዜ መስኮት የተገመተ ወጪ። የክልል መራጭ፦ `7d`፣ `30d`፣ `90d`፣ `all`።
-- **ዋና መለኪያዎች** — በጊዜ መስኮቱ ውስጥ ያሉ ጥያቄዎች፣ ንቁ አቅራቢዎች፣ ንቁ ሞዴሎች እና አማካይ
-  የአንድ ጥያቄ ወጪ።
-- **የወጪ ማሰሻ** — በ**አቅራቢ**፣ **ሞዴል**፣
-  **API ቁልፍ**፣ **መለያ** ወይም **የአገልግሎት ደረጃ** የተመደበ፣ ሊደረደርና ሊጣራ የሚችል ሰንጠረዥ፤ ወጪ፣ ጥያቄዎች፣ ቶከኖች፣ አማካይ
-  የአንድ ጥያቄ ወጪ እና ከጠቅላላው ያለውን ድርሻ % ያካትታል።
-- **የቶከን አጠቃቀም** — ጠቅላላ / ግቤት / ውጤት ቶከኖች እና የግቤት:ውጤት ምጥጥን።
-- **የማስተላለፊያ ቅልጥፍና** — የመጠባበቂያ ሽግግር ብዛት፣ የመጠባበቂያ ሽግግር መጠን እና የተጠየቀው ሞዴል ሽፋን።
-- **ወርሃዊ ትንበያ** — ከቅርብ ጊዜው ዕለታዊ አማካይ በመነሳት የወሩ መጨረሻ ወጪን ይተነብያል።
-- **የወቅቶች ንጽጽር** — በጊዜ መስኮቱ የመጀመሪያ እና ሁለተኛ አጋማሽ መካከል ያለው የ% ለውጥ።
-- **ገበታዎች** — ዕለታዊ የወጪ አዝማሚያ፣ የአቅራቢ ድርሻ (ክብ ገበታ)፣ ከፍተኛ አቅራቢዎች፣ ከፍተኛ ሞዴሎች፣ ወጪ
-  በAPI ቁልፍ፣ ወጪ በመለያ፣ ሳምንታዊ የአጠቃቀም ንድፍ እና የእንቅስቃሴ ሙቀት ካርታ።
-- **ወደ ውጭ መላክ** — የአሁኑን የጊዜ መስኮት እንደ **CSV** ወይም **JSON** ያውርዱ (አዝራሮቹ
-  የወጪ ውሂቡ ከዜሮ በላይ ሲሆን ይታያሉ)።
+- **ሰቆች አሳልፉ** — ለ _ዛሬ (1መ)_፣ _7d_፣ _30d_ እና ለተመረጠው መስኮት ያወጣል። ክልል መራጭ `7d`, `30d`, `90d`, `all`.
+- **የርእስ ዜና መለኪያዎች** — ጥያቄዎች በመስኮት፣ ንቁ አቅራቢዎች፣ ንቁ ሞዴሎች፣ በጥያቄ አማካኝ ዋጋ።
+- **ወጪ አሳሽ** — a sortable/filterable ሠንጠረዥ በ ተመድቦ** አቅራቢ** ,** ሞዴል** ,**API ቁልፍ** ,** መለያ** , ወይም** የአገልግሎት ደረጃ** ከወጪ፣ ጥያቄዎች፣ ቶከኖች፣ አማካኝ cost/request እና አጠቃላይ % ድርሻ።
+- **የማስመሰያ አጠቃቀም** — ጠቅላላ / ግብዓት / ውፅዓት ቶከኖች እና ግቤት: የውጤት ጥምርታ.
+- **የማዞሪያ ቅልጥፍና** — የመውደቅ ብዛት፣ የመመለሻ መጠን እና የተጠየቀው ሞዴል ሽፋን።
+- **ወርሃዊ ትንበያ** — እስካሁን ያለው የዚህ ወር ወጪ እና በወሩ ውስጥ የቀረው ለእያንዳንዱ ቀን የቅርብ ጊዜ አማካይ አማካይ።
+- **የጊዜ ንጽጽር** — % በመስኮቱ የመጀመሪያ እና ሁለተኛ አጋማሽ መካከል ለውጥ።
+- **ገበታዎች** — ዕለታዊ የወጪ አዝማሚያ፣ የአቅራቢ ድርሻ (ፓይ)፣ ከፍተኛ አቅራቢዎች፣ ከፍተኛ ሞዴሎች፣ ወጪ በ API ቁልፍ፣ ወጪ በሂሳብ፣ ሳምንታዊ የአጠቃቀም ጥለት እና የእንቅስቃሴ ሙቀት ካርታ።
+- **ወደ ውጪ ላክ** — አሁን ያለውን መስኮት እንደ አውርድ**CSV** ወይም**JSON** (አዝራሮቹ ዜሮ ያልሆነ የወጪ መረጃ ካለ በኋላ ይታያሉ)።
 
-ዋጋ የተመደበለት ትራፊክ በማይኖርበት ጊዜ፣ ረድፎቹ `$0` ከማሳየት ይልቅ "የቆየ / ነፃ" መለያን ያሳያሉ፤
-ይህም የቁጠባ መከታተያውን ሞዴል ያንጸባርቃል።
+ምንም ዋጋ ያለው ትራፊክ በማይኖርበት ጊዜ ረድፎች የቁጠባ መከታተያ ሞዴልን የሚያንፀባርቁ ከ `$0` ይልቅ እንደ "ሌጋሲ / ነፃ" መለያ ይሰጣሉ።
 
-### ተዛማጅ የወጪዎች ንዑስ ገጾች
+### ተዛማጅ ወጪዎች ንዑስ ገጾች
 
-የወጪዎች ክፍል የሚከተሉትንም ያካትታል (ሁሉም በ`/dashboard/costs/` ስር ናቸው)፦
+የወጪዎች አካባቢም ያስተናግዳል (ሁሉም በ `/dashboard/costs/` ስር)
 
-- **ዋጋ አወጣጥ** (`/dashboard/costs/pricing`) — የእያንዳንዱን ሞዴል ዋጋ ይመልከቱ እና ይሻሩ (የጋራውን
-  የዋጋ አወጣጥ ትር ያሳያል)።
-- **በጀት** (`/dashboard/costs/budget`) — ለእያንዳንዱ ወሰን የወጪ ገደቦችን ያዘጋጁ (የጋራውን
-  የበጀት ትር ያሳያል)።
-- **የኮታ ድርሻ** (`/dashboard/costs/quota-share`) — የጋራ ኮታ ስብስቦች እና የፍጆታ ፍጥነት
-  እይታዎች።
+- **የዋጋ አሰጣጥ** (`/dashboard/costs/pricing`) — እይታ እና የአንድ ሞዴል ዋጋዎችን መሻር (የተጋራውን የዋጋ አሰጣጥ ትርን ያሳያል)።
+- **በጀት** (`/dashboard/costs/budget`) — በእያንዳንዱ-ወሰን የወጪ ገደቦችን አዘጋጅቷል (የተጋራውን የበጀት ትርን ያቀርባል)።
+- **ኮታ አጋራ** (`/dashboard/costs/quota-share`) — የጋራ-ኮታ ገንዳዎች እና የተቃጠለ-ተመን እይታዎች።
 
 ---
 
@@ -158,14 +145,16 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 
 ### የአጠቃቀም እና ወጪ ትንተና
 
-| ዘዴ    | የመጨረሻ ነጥብ                | ዓላማ                                                                                                                                         |
-| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` | `/api/usage/analytics`   | ሙሉ cost/usage ትንታኔ፡ ማጠቃለያ፣ ዕለታዊ አዝማሚያ፣ በ provider/model/API key/account/tier. መጠይቅ `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET` | `/api/usage/utilization` | በጊዜ ሂደት የአቅራቢዎች ኮታ አጠቃቀም። መጠይቅ `range` (`1h`/`24h`/`7d`/`30d`)፣ `provider`.                                                                 |
-| `GET` | `/api/usage/history`     | ጥሬ የአጠቃቀም ታሪክ ረድፎች።                                                                                                                         |
-| `GET` | `/api/usage/call-logs`   | በጥያቄ የጥሪ ምዝግብ ማስታወሻዎች (ሞዴል፣ ቶከኖች፣ ወጪ፣ መዘግየት፣ ሁኔታ)።                                                                                          |
-| `GET` | `/api/usage/quota`       | የአቅራቢ ኮታ ሁኔታ።                                                                                                                               |
-| `GET` | `/api/usage/proxy-logs`  | የተኪ ጥያቄ ምዝግብ ማስታወሻዎች።                                                                                                                       |
+| ዘዴ    | የመጨረሻ ነጥብ                | ዓላማ                                                                                                                                                        |
+| ----- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` | `/api/usage/analytics`   | ሙሉ cost/usage ትንታኔ፡ ማጠቃለያ፣ ዕለታዊ አዝማሚያ፣ በ provider/model/API key/account/tier. መጠይቅ `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET` | `/api/usage/utilization` | በጊዜ ሂደት የአቅራቢዎች ኮታ አጠቃቀም። መጠይቅ `range` (`1h`/`24h`/`7d`/`30d`)፣ `provider`.                                                                                |
+| `GET` | `/api/usage/history`     | ጥሬ የአጠቃቀም ታሪክ ረድፎች።                                                                                                                                        |
+| `GET` | `/api/usage/call-logs`   | በጥያቄ የጥሪ ምዝግብ ማስታወሻዎች (ሞዴል፣ ቶከኖች፣ ወጪ፣ መዘግየት፣ ሁኔታ)።                                                                                                         |
+| `GET` | `/api/usage/quota`       | የአቅራቢ ኮታ ሁኔታ።                                                                                                                                              |
+| `GET` | `/api/usage/proxy-logs`  | የተኪ ጥያቄ ምዝግብ ማስታወሻዎች።                                                                                                                                      |
+
+`billingType` `all` (ነባሪ)፣ `api` ወይም `subscription` ነው፣ እና የትንታኔ ገጹ ተመሳሳይ ምርጫ አለው። `subscription` ጠፍጣፋ ዕቅዶችን፣ የድር ክፍለ ጊዜዎችን፣ OAuth መግቢያዎችን እና ClinePass ይሸፍናል። `api` ሁሉንም ነገር ይሸፍናል፣ Cline እና Kilo Codeን ጨምሮ፣ ከገቡ በኋላም የቅድመ ክፍያ ክሬዲት የሚያወጡት። በማህደር የተቀመጡ ቀናት ምንም ግንኙነት የላቸውም፣ ስለዚህ በአገልግሎት አቅራቢ ብቻ ይመደባሉ፡ ቀኑ እስኪመዘገብ ድረስ ከ API ቁልፍ የሚመጣው ትራፊክ እንደ Codex እና ከዚያ በኋላ እንደ `api` ይቆጠራል `subscription`
 
 ### በጀቶች
 
@@ -175,20 +164,20 @@ OmniRoute የቶክን ብዛቶችን በሞዴሉ የዋጋ ተመኖች በ�
 | `POST` | `/api/usage/budget`      | daily/weekly/monthly USD ለ API ቁልፍ የ + ማስጠንቀቂያ ጣራን ይገድባል።       |
 | `GET`  | `/api/usage/budget/bulk` | በ API ቁልፎች ላይ የጅምላ በጀት ማጠቃለያዎች።                                 |
 
-> የበጀት API በየሰ**API ቁልፍ** (`apiKeyId`) በ `GET /api/usage/budget` የተመለሱት ገደቦች `dailyLimitUsd`፣ `weeklyLimitUsd`፣ `monthlyLimitUsd`፣ a `warningThreshold`፣ እና የሩጫ ድምር (`totalCostToday`፣ `totalCostMonth`፣ …) ያካትታሉ።
+> የበጀት API በየሰ**API ቁልፍ** (`apiKeyId`) በ `GET /api/usage/budget` የተመለሱት ገደቦች `dailyLimitUsd`፣ `weeklyLimitUsd`፣ `monthlyLimitUsd`፣ a `warningThreshold` እና የሩጫ ድምር (`totalCostToday`፣ `totalCostMonth`፣ …) ያካትታሉ።
 
 ### የዋጋ አሰጣጥ
 
-| ዘዴ       | የመጨረሻ ነጥብ               | ዓላማ                                                                                                       |
-| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | የተዋሃደ ባለአራት-ንብርብር ዋጋ (ተጠቃሚ, ሞዴሎች.dev, LiteLLM, ነባሪዎች). `?includeSources=1` ይመልሳል `pricing` + `sourceMap`. |
-| `PATCH`  | `/api/pricing`          | `{ provider: { model: { input, output, cached, … } } }` ዋጋን ይሽሩ።                                          |
-| `DELETE` | `/api/pricing`          | የተጠቃሚ ዋጋ መሻሮችን አስወግድ (በአማራጭ በ `?provider=&model=` ተወስኗል); የተመሳሰለ ተመኖች ወይም አብሮገነብ ነባሪዎች እንደ ውድቀት ይቆያሉ።     |
-| `GET`    | `/api/pricing/defaults` | ነባሪ per-1M የመመለሻ ተመኖችን አሳይ።                                                                               |
-| `GET`    | `/api/pricing/models`   | ዋጋ በአምሳያ ተከፍሏል።                                                                                           |
-| `POST`   | `/api/pricing/sync`     | ከውጭ ምንጮች (LiteLLM) በእጅ ማመሳሰልን ያስነሱ።                                                                       |
-| `GET`    | `/api/pricing/sync`     | የአሁኑ የማመሳሰል ሁኔታ።                                                                                          |
-| `DELETE` | `/api/pricing/sync`     | LiteLLM-የተመሳሰለውን ዋጋ ብቻ ያጽዱ (`pricing_synced`); model.dev ውሂብ የተለየ ነው.                                     |
+| ዘዴ       | የመጨረሻ ነጥብ               | ዓላማ                                                                                                                    |
+| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | የተዋሃደ ባለ አምስት ሽፋን ዋጋ (ተጠቃሚ፣ የአቅራቢ ካታሎግ፣ model.dev፣ LiteLLM፣ ነባሪዎች)። `?includeSources=1` ይመልሳል `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | `{ provider: { model: { input, output, cached, … } } }` ዋጋን ይሽሩ።                                                       |
+| `DELETE` | `/api/pricing`          | የተጠቃሚ ዋጋ መሻሮችን አስወግድ (በአማራጭ በ `?provider=&model=` ተወስኗል); የተመሳሰለ ተመኖች ወይም አብሮገነብ ነባሪዎች እንደ ውድቀት ይቆያሉ።                  |
+| `GET`    | `/api/pricing/defaults` | ነባሪ per-1M የመመለሻ ተመኖችን አሳይ።                                                                                            |
+| `GET`    | `/api/pricing/models`   | ዋጋ በአምሳያ ተከፍሏል።                                                                                                        |
+| `POST`   | `/api/pricing/sync`     | ከውጭ ምንጮች (LiteLLM) በእጅ ማመሳሰልን ያስነሱ።                                                                                    |
+| `GET`    | `/api/pricing/sync`     | የአሁኑ የማመሳሰል ሁኔታ።                                                                                                       |
+| `DELETE` | `/api/pricing/sync`     | LiteLLM-የተመሳሰለውን ዋጋ ብቻ ያጽዱ (`pricing_synced`); model.dev ውሂብ የተለየ ነው.                                                  |
 
 ### ሌሎች ከዋጋ ጋር የተያያዙ የመጨረሻ ነጥቦች
 
@@ -212,30 +201,34 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` እና `--until` ቀን ወይም UTC የጊዜ ማህተም እንደ `2026-06-13T12:00:00Z` ወስደዋል። በ `--until` ውስጥ ያለ ቀን ብቻ ያንን ሙሉ ቀን ያካትታል፣ በ UTC: `--until 2026-06-13` እስከ ሰኔ 13 መጨረሻ ድረስ ይቆያል `/api/usage/requests-by-provider-date` የ `/api/usage/analytics` እና `endDate` መለኪያ በተመሳሳይ መንገድ ይሰራል።
+
 አምዶች፡ ቡድን፣ ጥያቄዎች፣ ማስመሰያዎች in/out፣ ወጪ (USD) እና % ከጠቅላላ። አንድ ግራንድ ድምር መስመር መጨረሻ ላይ ታትሟል (በ `--quiet` ወይም `--output json` የታፈነ)።
+
+`--group-by combo` የጥሪ ምዝግብ ማስታወሻውን ያነባል፣ ስለዚህ ጥምር ውስጥ ያለፉ እና አሁንም የጥሪ ምዝግብ ማስታወሻ ውስጥ ያሉ ጥያቄዎችን ብቻ ይሸፍናል።
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-ወደ Antigravity CLI በሚገቡበት ማሽን ላይ `omniroute usage agy` ያሂዱ። [የኮታ ዘገባውን](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ከ `agy usage` ያስተላልፋል። ሁለቱም `--json` እና `--output json` የቤተኛ JSON ምላሽ ይመለሳሉ። ሪፖርቱ የዚያ አካባቢያዊ CLI የገባው መለያ ነው። ለተገዙ የክሬዲት ሒሳቦች፣ ቤተኛ [`/credits` ፓነልን](https://antigravity.google/docs/cli/commands/credits/) ይክፈቱ። የብድር አጠቃቀም መርጦ መግባት ነው። የእቅድ ኮታዎ ካለቀ በኋላ ክሬዲቶችን ለማውጣት ብቁ የሆነ የግል መለያ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) በ Antigravity CLI ቅንብሮች ውስጥ ያንቁ።
+ወደ Antigravity CLI በሚገቡበት ማሽን ላይ `omniroute usage agy` ያሂዱ። [የኮታ ዘገባውን](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ከ `agy usage` ያስተላልፋል። ሁለቱም `--json` እና `--output json` የቤተኛ JSON ምላሽ ይመለሳሉ። ሪፖርቱ የዚያ አካባቢያዊ CLI የገባው መለያ ነው። ለተገዙ የክሬዲት ሒሳቦች፣ የቤተኛ [`/credits` ፓነልን](https://antigravity.google/docs/cli/commands/credits/) ይክፈቱ። የብድር አጠቃቀም መርጦ መግባት ነው። የእቅድ ኮታዎ ካለቀ በኋላ ክሬዲቶችን ለማውጣት ብቁ የሆነ የግል መለያ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) በ Antigravity CLI ቅንብሮች ውስጥ ያንቁ።
 
 ### `omniroute pricing`
 
@@ -245,9 +238,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` `--provider` በመታወቂያ ወይም ተለዋጭ ስም እና `--model` በአምሳያው መታወቂያ ክፍል ይዛመዳል። `pricing diff` እርስዎ የቀየሩትን ዋጋ ብቻ ያትማል፣ከላይ ካለው ዋጋ ቀጥሎ።
+>
 > `pricing defaults show` ያነባል `GET /api/pricing/defaults`. በምትኩ የሞዴል ዋጋዎችን ለማርትዕ፣ ይጠቀሙ** የዋጋ አሰጣጥ** ዳሽቦርድ ገጽ ወይም `PATCH /api/pricing`.
 
 ---
@@ -266,3 +261,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 ይህ በሰፊው ዳሽቦርድ ውስጥ የት እንደሚገባ ለማወቅ፣ [የተጠቃሚ መመሪያ](./USER_GUIDE.md)ን እና
 [የባህሪያት ማዕከለ-ስዕላት](./FEATURES.md)ን ይመልከቱ።
+
+## ርካሽ ኢንፈረንስ PAYG ሚዛን
+
+የአቅራቢ ገደቦች ርካሽ የግምገማ መለያ ያለውን እና የተያዙ USD መጠኖችን ማሳየት ይችላል።
+
+1. [ርካሽ መረጃ API ቁልፎችን](https://api.cheaperinference.com/dashboard/keys) ይክፈቱ እና በ OmniRoute ጥቅም ላይ የዋለውን ቁልፍ ያርትዑ።
+2. አንቃ** የመለያ ውሂብ ያንብቡ** (`account:read`) እና ያስቀምጡ. አቆይ** ማጣቀሻን አሂድ** ይህ ቁልፍ የሞዴል ጥያቄዎችን የሚያቀርብ ከሆነ ነቅቷል።
+3. በ OmniRoute፣ ክፈት** የአቅራቢ ኮታ → የአቅራቢ ገደቦች** እና አድስ** ርካሽ ግምት** . አቅራቢው ምትክ ቁልፍ እሴት ካወጣ፣ ከማደስዎ በፊት የተቀመጠውን የአቅራቢ ግንኙነት ያዘምኑ።
+
+ካርዱ ሊወጣ የሚችል `available_usd` ይጠቀማል** ይገኛል።** እና በበረራ ውስጥ ያሉ ማናቸውንም ቦታዎች ያሳያል** የተያዘ** .

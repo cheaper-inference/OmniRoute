@@ -43,13 +43,13 @@ Native Runtime ไม่พร้อมใช้งาน ผู้เรีย�
 โปรไฟล์ + OS + พร็อกซีที่ผ่านการแก้ค่าแล้ว ขณะที่ทุกคำขอใช้ `cookieMode: "ephemeral"` ดังนั้นบัญชีและ
 คำขอจึงใช้การเชื่อมต่อระดับ Transport ร่วมกัน แต่จะไม่ใช้เซสชัน wreq หรือ Cookie Jar ร่วมกัน
 
-| ผู้ให้บริการ | โปรไฟล์       | OS ที่จำลอง | นโยบาย EOF ของสตรีม                     |
-| ------------ | ------------- | ----------- | --------------------------------------- |
-| Claude       | `chrome_146`  | Linux       | รวม `[DONE]`                            |
-| Perplexity   | `firefox_151` | macOS       | รวม `event: end_of_stream`              |
-| Grok         | `chrome_146`  | Linux       | ไม่รวม `[DONE]`                         |
-| Notion       | `chrome_146`  | Windows     | รวม `[DONE]`                            |
-| LMArena      | `chrome_146`  | Windows     | ไม่มี Sentinel; ปิดเมื่อเกิด Native EOF |
+| ผู้ให้บริการ   | โปรไฟล์        | OS ที่จำลอง | นโยบาย EOF ของสตรีม                |
+| ---------- | ------------- | --------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux     | รวม `[DONE]`                      |
+| Perplexity | `firefox_151` | macOS     | รวม `event: end_of_stream`        |
+| Grok       | `chrome_146`  | Linux     | ไม่รวม `[DONE]`                    |
+| Notion     | `chrome_146`  | Windows   | รวม `[DONE]`                      |
+| LMArena    | `chrome_146`  | Windows   | ไม่มี Sentinel; ปิดเมื่อเกิด Native EOF |
 
 - การสตรีมจะอ่าน `ReadableStream` ของ Native Response โดยตรง โดยไม่มีการสร้างไฟล์ชั่วคราวหรือ Sidecar
 - ระบบจะตรวจสอบข้อมูลเริ่มต้นสูงสุด 256 ไบต์ก่อนเปิดเผยสตรีม ผู้ให้บริการ SSE จะบัฟเฟอร์ข้อผิดพลาดที่ไม่ใช่ SSE
@@ -182,10 +182,10 @@ Please submit an appeal to continue using this product.
 
 **อินเทอร์เฟซ API ที่ได้รับอนุญาตสำหรับโมเดล Gemini** Google นำเสนอการเข้าถึง Gemini โดยทางโปรแกรมผ่าน APIs ซึ่ง OmniRoute รองรับในฐานะผู้ให้บริการคีย์ API ทั่วไป:
 
-| รหัสผู้ให้บริการ | ชื่อแดชบอร์ด               | หนังสือรับรอง                                                                |
-| ---------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `gemini`         | Gemini (Google AI สตูดิโอ) | คีย์Gemini API จาก Google AI Studio (มีระดับฟรี)                             |
-| `vertex`         | จุดยอด AI                  | บัญชีบริการ JSON โทเค็นการเข้าถึง OAuth หรือคีย์ Vertex Express API (Gemini) |
+| รหัสผู้ให้บริการ | ชื่อแดชบอร์ด                | หนังสือรับรอง                                                          |
+| ----------- | ------------------------ | ------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI สตูดิโอ) | คีย์Gemini API จาก Google AI Studio (มีระดับฟรี)                         |
+| `vertex`    | จุดยอด AI                 | บัญชีบริการ JSON โทเค็นการเข้าถึง OAuth หรือคีย์ Vertex Express API (Gemini) |
 
 ผู้ให้บริการเหล่านี้ใช้ปัญหาข้อมูลประจำตัว Google สำหรับการเข้าถึง API ซึ่งแตกต่างจากเซสชันผลิตภัณฑ์ Antigravity พวกเขาไม่ได้ทำให้ทุกการใช้งานเป็นไปตามข้อกำหนดหรือขจัดความเสี่ยงในการบังคับใช้: แต่ละรายการอยู่ภายใต้ข้อกำหนดของตนเอง ซึ่งผู้ปฏิบัติงานจะต้องตรวจสอบการใช้งานของตน ตัวอย่างเช่น [ข้อกำหนดในการให้บริการเพิ่มเติม Gemini API](https://ai.google.dev/gemini-api/terms) อนุญาตเฉพาะบริการแบบชำระเงินก็ต่อเมื่อลูกค้า API พร้อมให้บริการแก่ผู้ใช้ในเขตเศรษฐกิจยุโรป สวิตเซอร์แลนด์ หรือสหราชอาณาจักร และเนื้อหาที่ส่งไปยังบริการที่ยังไม่ได้ชำระเงินอาจนำไปใช้เพื่อปรับปรุงผลิตภัณฑ์ของ Google ได้ Vertex AI ตกอยู่ภายใต้เงื่อนไข Google Cloud แทน ( [Service Individual Terms](https://cloud.google.com/terms/service-terms) ) ราคาและโควต้าเป็นไปตามเงื่อนไข API เหล่านั้น แทนที่จะเป็นการสมัครสมาชิก Antigravity
 
@@ -240,62 +240,62 @@ interface CliFingerprint {
 
 ---
 
-## พร็อกซี MITM (Antigravity, Linux/macOS/Windows)
+## พร็อกซีMITM (Antigravity, Linux/macOS/Windows)
 
-สำหรับ CLI ที่ไม่สามารถเปลี่ยนเส้นทางไบนารีผ่าน `OPENAI_BASE_URL` ได้ OmniRoute จะเรียกใช้พร็อกซีภายในเครื่องที่ยุติการเชื่อมต่อ TLS เอนด์พอยต์อยู่ภายใต้ `src/app/api/cli-tools/antigravity-mitm/`
+สำหรับ CLIs ซึ่งไบนารีไม่สามารถเปลี่ยนเส้นทางผ่าน `OPENAI_BASE_URL` ได้ OmniRoute จะเรียกใช้พร็อกซีที่สิ้นสุด TLS ในเครื่อง จุดสิ้นสุดอยู่ภายใต้ `src/app/api/cli-tools/antigravity-mitm/`
 
-| เมธอด  | เอนด์พอยต์                              | วัตถุประสงค์                                       |
-| ------ | --------------------------------------- | -------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | สถานะ — กำลังทำงาน, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | เริ่ม MITM (ต้องมี `apiKey` + `sudoPassword`)      |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | หยุด MITM                                          |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | แสดงรายการนามแฝงโมเดล                              |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | บันทึกนามแฝงโมเดลสำหรับเครื่องมือ                  |
+| วิธี     | จุดสิ้นสุด                                  | วัตถุประสงค์                                     |
+| ------ | --------------------------------------- | --------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | สถานะ — ทำงาน, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | เริ่ม MITM (ต้องใช้ `apiKey` + `sudoPassword`)    |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | หยุด MITM                                      |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | แสดงรายการนามแฝงโมเดล                         |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | บันทึกนามแฝงโมเดลสำหรับเครื่องมือ                   |
 
-โฮสต์เป้าหมายที่ถูกดักจับ: **`daily-cloudcode-pa.googleapis.com`** (อัปสตรีมของ Antigravity)
+โฮสต์ที่ดักจับเป้าหมาย:**`daily-cloudcode-pa.googleapis.com`** (ต้นน้ำของ Antigravity)
 
 ### ลำดับการเริ่มต้น (`src/mitm/manager.ts::startMitm`)
 
-1. สร้างใบรับรองแบบลงนามด้วยตนเองผ่าน `selfsigned` (RSA-2048, SHA-256, 1 ปี) — `cert/generate.ts`
-2. ติดตั้งใบรับรองลงในคลังความเชื่อถือของระบบ — `cert/install.ts`
-3. เพิ่มรายการ hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. เรียกใช้ `src/mitm/server.cjs` พร้อม `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ค่าเริ่มต้น `443`)
-5. บันทึก PID ลงใน `<DATA_DIR>/mitm/.mitm.pid`
+1. สร้างใบรับรองที่ลงนามด้วยตนเองผ่าน `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. ติดตั้งใบรับรองไปยัง system trust store — `cert/install.ts`
+3. เพิ่มรายการโฮสต์ `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. วางไข่ `src/mitm/server.cjs` ด้วย `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (เสมอ `443`)
+5. คงอยู่ PID ถึง `<DATA_DIR>/mitm/.mitm.pid`
 
-### การตรวจหาคลังความเชื่อถือแบบไดนามิกบน Linux — `cert/install.ts`
+### การตรวจจับร้านค้าที่เชื่อถือได้แบบไดนามิก Linux — `cert/install.ts`
 
-`getLinuxCertConfig()` จะไล่ตรวจสอบรายการตามลำดับความสำคัญและเลือกไดเรกทอรีแรกที่มีอยู่:
+`getLinuxCertConfig()` เดินตามรายการลำดับความสำคัญและเลือกไดเร็กทอรีแรกที่มีอยู่:
 
-| ตระกูลดิสโทร             | ไดเรกทอรี                                   | คำสั่งอัปเดต             |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| ครอบครัวดิสโทร            | ไดเรกทอรี                                    | คำสั่งอัพเดต                |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| เดเบียน / อูบุนตู           | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| อาร์ค / CachyOS / มันจาโร | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS  | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-ชื่อไฟล์ใบรับรอง: `omniroute-mitm.crt` จับคู่ลายนิ้วมือผ่าน `getCertFingerprint()` (SHA-1 ของ DER)
+ชื่อไฟล์ใบรับรอง: `omniroute-mitm.crt`. การจับคู่ลายนิ้วมือผ่าน `getCertFingerprint()` (SHA-1 of DER)
 
-นอกจากนี้ `updateNssDatabases()` จะติดตั้งลงในฐานข้อมูล NSS ของผู้ใช้แต่ละรายเมื่อมี `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb` และโปรไฟล์ Firefox ทั้งหมด (รวมถึง snap) โดยใช้ชื่อเล่น **`OmniRoute MITM Root CA`**
+นอกจากนี้ `updateNssDatabases()` จะติดตั้งลงใน NSS DBs ต่อผู้ใช้เมื่อ `certutil` พร้อมใช้งาน: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, โปรไฟล์ Firefox ทั้งหมด (รวมถึง snap) ภายใต้ชื่อเล่น**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell ที่เรียกใช้ด้วยสิทธิ์ระดับสูง → `certutil -addstore Root`
+- **Windows:** PowerShell → `certutil -addstore Root` ยกระดับ
 
-### การยืนยันตัวตน
+### การรับรองความถูกต้อง
 
-เอนด์พอยต์ MITM ทั้งหมดต้องใช้การยืนยันตัวตนสำหรับการจัดการ (`requireCliToolsAuth`) รหัสผ่าน sudo จะถูกแคชไว้ในขอบเขตของโมดูล (ไม่ใช่ `globalThis`) และถูกล้างเมื่อเรียก `stopMitm()`
+ตำแหน่งข้อมูล MITM ทั้งหมดต้องมีการตรวจสอบสิทธิ์การจัดการ (`requireCliToolsAuth`) รหัสผ่าน sudo ถูกแคชไว้ในขอบเขตโมดูล (ไม่เคย `globalThis`) และล้างใน `stopMitm()`
 
 ---
 
 ## User-Agent แทนที่ — env vars (`.env.example` ส่วนที่ 12)
 
-| ตัวแปร              | ค่าเริ่มต้น                                   |
+| ตัวแปร               | ค่าเริ่มต้น                                       |
 | ------------------- | --------------------------------------------- |
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
 | `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
-| `KIRO_USER_AGENT`   | _(ไม่ได้ตั้งค่า ดูหมายเหตุด้านล่าง)_          |
+| `KIRO_USER_AGENT`   | _(ไม่ได้ตั้งค่า ดูหมายเหตุด้านล่าง)_                   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
 | `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
@@ -305,18 +305,18 @@ Kiro สร้างเอกลักษณ์ใน `open-sse/shared/kiroIdent
 
 ## สวิตช์โหมดความเข้ากันได้ของ CLI (`.env.example` ส่วนที่ 13)
 
-| ตัวแปร                     | ผลลัพธ์                        |
-| -------------------------- | ------------------------------ |
+| ตัวแปร                      | ผลลัพธ์                       |
+| -------------------------- | --------------------------- |
 | `CLI_COMPAT_CODEX=1`       | ลายนิ้วมือ Codex               |
 | `CLI_COMPAT_CLAUDE=1`      | ลายนิ้วมือ claude-cli          |
 | `CLI_COMPAT_GITHUB=1`      | ลายนิ้วมือ GitHub Copilot Chat |
 | `CLI_COMPAT_ANTIGRAVITY=1` | ลายนิ้วมือ Antigravity         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                           |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                         |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                    |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                       |
-| `CLI_COMPAT_CLINE=1`       | Cline                          |
-| `CLI_COMPAT_ALL=1`         | เปิดใช้งานทั้งหมดข้างต้น       |
+| `CLI_COMPAT_KIRO=1`        | Kiro                        |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                      |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                 |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                    |
+| `CLI_COMPAT_CLINE=1`       | Cline                       |
+| `CLI_COMPAT_ALL=1`         | เปิดใช้งานทั้งหมดข้างต้น          |
 
 IP ของผู้ให้บริการจะถูก **คงไว้เสมอ** — สวิตช์นี้เพียงปรับรูปแบบคำขอบนเครือข่ายเท่านั้น โดยไม่ได้เปลี่ยน IP ขาออก
 

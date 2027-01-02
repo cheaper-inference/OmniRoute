@@ -12,24 +12,25 @@
 
 ---
 
-## Ìtọ́kasí Kíákíá
+## Awọn ọna Reference
 
-**Ṣé o ṣẹ̀ṣẹ̀ bẹ̀rẹ̀ sí í lo OmniRoute?** Bẹ̀rẹ̀ níbí — àwọn wọ̀nyí ń yanjú 90% àwọn ìṣòro:
+**Tuntun si OmniRoute?** Bẹrẹ nibi — awọn wọnyi yanju 90% awọn iṣoro:
 
-| Ohun tí mo rí              | Ohun tí ó túmọ̀ sí                                | Ohun tí o yẹ kí o ṣe                                                                                      |
-| -------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| "Kò lè sopọ̀"               | OmniRoute kò ṣiṣẹ́                                | Ṣiṣe `omniroute` tàbí `docker restart omniroute`                                                          |
-| "Kọ́kọ́rọ́ API kò tọ́"         | Kọ́kọ́rọ́ rẹ kò tọ́ tàbí ó ti parí                   | Tun kọ́kọ́rọ́ náà ṣe láti ojúlé olùpèsè náà                                                                  |
-| "Ìwọ̀n ìbéèrè ti kọjá"      | O ń fi ìbéèrè púpọ̀ jù ránṣẹ́                      | Dúró fún ìṣẹ́jú 1, tàbí lo `model: "auto"` fún yíyípadà aládàáṣiṣẹ́                                         |
-| "Ìpín ti parí"             | O ti lo gbogbo ìpín ọ̀fẹ́/tí o sanwó fún           | So àwọn olùpèsè míì pọ̀, tàbí lo àwọn olùpèsè ọ̀fẹ́ (Kiro, Pollinations)                                     |
-| "Àwọn ìdáhùn lọ́ra"         | Olùpèsè dí tàbí ó jìnnà sí ọ                     | Lo `model: "auto/fast"` tàbí so olùpèsè tó yára pọ̀ (Groq, Cerebras)                                       |
-| "Olùpèsè tí kò tọ́ ni a lò" | `auto` yan olùpèsè mìíràn                        | Ìyẹn jẹ́ déédéé! `auto` ń yan èyí tó dára jù. Fi agbára yan olùpèsè kan pàtó pẹ̀lú `model: "openai/gpt-4o"` |
-| "502 Ẹnu-ọ̀nà Tí Kò Dára"   | Olùpèsè ti dáwọ́ iṣẹ́                              | Dúró kí o sì tún gbìyànjú, tàbí lo `model: "auto"` láti yí olùpèsè padà                                   |
-| "401 Àìlórúkọsílẹ̀"         | Àwọn ẹ̀rí ìdánimọ̀ rẹ kò tọ́                        | Ṣàyẹ̀wò kọ́kọ́rọ́ API rẹ tàbí tún jẹ́rìí ìdánimọ̀ pẹ̀lú OAuth                                                    |
-| "a kò dá omniroute mọ̀"     | Àwọn módùùlù node àgbáyé kò sí nínú Windows PATH | Ṣàfikún ìṣáájú npm àgbáyé rẹ sí Windows PATH. Wá a pẹ̀lú `npm config get prefix`.                          |
-| "429 Àwọn Ìbéèrè Púpọ̀ Jù"  | A fi ìwọ̀n sí iye ìbéèrè                          | Dúró fún ìṣẹ́jú 1, tàbí so àwọn olùpèsè míì pọ̀                                                             |
+| Mo ri eyi                          | Ohun ti o tumo si                   | Kin ki nse                                                                                                |
+| ---------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| "Ko le sopọ"                       | OmniRoute ko nṣiṣẹ                  | Ṣiṣe `omniroute` tabi `docker restart omniroute`                                                          |
+| "bọtini API ti ko tọ"              | Bọtini rẹ jẹ aṣiṣe tabi ti pari     | Tun daakọ bọtini kọ lati oju opo wẹẹbu olupese                                                            |
+| "Opin oṣuwọn ti kọja"              | O n firanṣẹ awọn ibeere lọpọlọpọ    | Duro iṣẹju 1, tabi lo `model: "auto"` fun ipadasẹhin aifọwọyi                                             |
+| "Ipin ti kọja"                     | O ti lo ipin free/paid rẹ           | So awọn olupese diẹ sii, tabi lo awọn olupese ọfẹ (Kiro, Pollinations)                                    |
+| "Awọn idahun ti o lọra"            | Olupese ni o nšišẹ tabi jina        | Lo `model: "auto/fast"` tabi so olupese yiyara (Groq, Cerebras)                                           |
+| "Olupese ti ko tọ lo"              | `auto` olupese ti o yatọ            | Iyẹn jẹ deede! `auto` yan eyi ti o dara julọ. Fi agbara mu olupese kan pato pẹlu `model: "openai/gpt-4o"` |
+| "Ẹnu ọna Ti ko dara 502"           | Olupese ti wa ni isalẹ              | Duro ki o tun gbiyanju, tabi lo `model: "auto"` lati yi awọn olupese pada                                 |
+| "401 Laigba aṣẹ"                   | Awọn iwe-ẹri rẹ jẹ aṣiṣe            | Ṣayẹwo bọtini API rẹ tabi tun-jẹri pẹlu OAuth                                                             |
+| "Oniroute ko mọ"                   | Windows PATH nsọnu folda agbaye npm | Ṣafikun folda yẹn si PATH. Wo [awọn igbesẹ](#windows-omniroute-is-not-recognized).                        |
+| Gbagbe ọrọ igbaniwọle dasibodu naa | Ọrọigbaniwọle ko le ka pada         | Ṣeto tuntun kan lati ebute naa. Wo [awọn igbesẹ](#forgot-the-dashboard-password).                         |
+| "429 Ọpọlọpọ awọn ibeere"          | Oṣuwọn lopin                        | Duro iṣẹju 1, tabi so awọn olupese diẹ sii                                                                |
 
-**Ṣé o ṣì kò rí ojútùú?** Wo [ìtọ́nisọ́nà ìṣàwárí-àti-àtúnṣe alálàyé](#detailed-troubleshooting) ní ìsàlẹ̀, tàbí béèrè lórí [Discord](https://discord.gg/U47eFqAXCn).
+**Si tun di?** Wo [laasigbotitusita alaye](#detailed-troubleshooting) ni isalẹ, tabi beere lori [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Lati gbe opin soke, fi iye ti o ga julọ pamọ si `/dashboard/settings/advance
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Àwọn Ìkìlọ̀ npm install (ERESOLVE / peer / deprecated)
+## Awọn ikilọ npm install (ERESOLVE / ẹlẹgbẹ / ti a ti parẹ)
 
-Nígbà tí o bá ṣiṣẹ́ `npm install -g omniroute`, o lè rí ọ̀pọ̀lọpọ̀ ìkìlọ̀ bíi `npm warn ERESOLVE`, àwọn àkíyèsí ìgbẹ́kẹ̀lé ẹlẹgbẹ́, àti àwọn ìfiránṣẹ́ `deprecated`. **Àwọn wọ̀nyí jẹ́ ohun tí a retí, wọn kò sì léwu.** Fífi ètò náà sílẹ̀ ti ṣàṣeyọrí bí o bá rí `added <N> packages` nínú àbájáde náà.
+Nigbati o ba fi OmniRoute sori ẹrọ pẹlu npm, o le rii odi ti awọn ikilọ bii `npm warn ERESOLVE`, awọn akiyesi igbẹkẹle ẹlẹgbẹ, ati awọn ifiranṣẹ `deprecated`.** Iwọnyi ni a nireti ati laiseniyan.** Fifi sori ẹrọ rẹ ṣaṣeyọri ti o ba rii `added <N> packages` ninu iṣẹjade.
 
-Láti pa àwọn ìkìlọ̀ nípa yíyanjú ìgbẹ́kẹ̀lé ẹlẹgbẹ́ mọ́, lo ọ̀nà fífi OmniRoute sílẹ̀ tí a ṣe àtìlẹ́yìn fún:
+Lati dinku awọn ikilọ ipinnu igbẹkẹle ẹlẹgbẹ, ṣafikun `--legacy-peer-deps` si aṣẹ fifi sori ẹrọ:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` ń pa `ERESOLVE` àti àwọn àkíyèsí ìgbẹ́kẹ̀lé ẹlẹgbẹ́ nìkan mọ́. Àwọn àkíyèsí pé ohun kan ti di àtijọ́ ṣì máa hàn nítorí pé wọ́n wá láti inú àwọn package ẹnikẹ́ta aláìtààrà; wọn kò túmọ̀ sí pé fífi ètò náà sílẹ̀ kùnà.
+`--legacy-peer-deps` dinku `ERESOLVE` ati awọn akiyesi igbẹkẹle ẹlẹgbẹ nikan. Awọn akiyesi irẹwẹsi wa han nitori wọn wa lati awọn idii ẹni-kẹta transitive; wọn ko fihan pe fifi sori ẹrọ kuna.
 
-Àwọn ìkìlọ̀ náà wá láti àwọn ààlà ìgbẹ́kẹ̀lé ẹlẹgbẹ́ tí ó ti pé nínú àwọn package ẹnikẹ́ta tí OmniRoute kò ṣàkóso:
+Awọn ikilọ naa wa lati awọn sakani igbẹkẹle ẹlẹgbẹ ti ko duro ni awọn idii ẹnikẹta OmniRoute ko ṣakoso:
 
-1. **`marked-terminal` fẹ́ `marked >=1 <16`, ṣùgbọ́n `marked@18` ni a rí** — ó ń ṣiṣẹ́ dáadáa ní ìlò gidi; ààlà ẹlẹgbẹ́ ti orísun òkè náà kàn ti pé.
-2. **`deprecated prebuild-install@7.1.3`** — olùrànlọ́wọ́ aláìtààrà fún gbígba fáìlì binary abinibi. A kò
-   lò ó láti fi ìsopọ̀ ìgbéwọlé `wreq-js` tí a ti dì mọ́ ẹ̀dà kan sílẹ̀, kò sì túmọ̀ sí pé ìṣètò ìgbéwọlé
-   olùpèsè kúkì wẹ́ẹ̀bù kùnà.
+1. **`marked-terminal` fe `marked >=1 <16`, ri `marked@18`** — ṣiṣẹ daradara ni iṣe; oke egbe ibiti o jẹ o kan stale.
+2. **`deprecated prebuild-install@7.1.3`** — oluranlọwọ bu alakomeji abinibi. A ko lo lati fi sori ẹrọ abuda gbigbe `wreq-js` ṣonṣo ati pe ko tọka pe iṣeto irinna olupese kuki wẹẹbu kuna.
 
-**Kò sí ìgbésẹ̀ kankan tí ó yẹ** — a kò lè pa àwọn ìkìlọ̀ náà mọ́ pátápátá láì ṣe ẹ̀ka tuntun láti inú àwọn package orísun òkè.
+**Ko si igbese ti o nilo** — awọn ikilo naa ko le dakẹ ni kikun laisi fifun awọn idii oke.
 
 ---
 
@@ -144,26 +143,97 @@ Ibi isanwo ṣe idinamọ awọn kio igbesi aye nipasẹ aiyipada. `setup:dev` m
 
 ---
 
+## Windows: `omniroute` ko mọ
+
+Fi sori ẹrọ ti pari, ṣugbọn Windows ko wo ninu folda nibiti npm fi awọn aṣẹ agbaye sii.
+
+1. Ṣafihan folda yẹn:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   O maa n jẹ `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Ṣii akojọ Ibẹrẹ ki o wa fun** Ṣatunkọ awọn oniyipada ayika fun akọọlẹ rẹ** . Yan `Path` →** Ṣatunkọ** →** Tuntun** , lẹẹmọ folda naa ki o jẹrisi.
+3. Ṣii ebute tuntun kan. Awọn ebute ti o ti ṣii tẹlẹ tọju `PATH` atijọ. Ti o ba lo ebute koodu VS, sunmọ koodu VS patapata ki o ṣi lẹẹkansi.
+4. Ṣayẹwo rẹ:
+
+   ```bash
+   omniroute --version
+   ```
+
+Ti ko ba si ri, ṣiṣe `npm list -g omniroute`. Atokọ ṣofo tumọ si fifi sori ẹrọ ko pari, nitorinaa tun fi [aṣẹ fi sori ẹrọ](#npm-install-scripts-blocked-warning-global-install) ṣiṣẹ lẹẹkansi.
+
+### PowerShell sọ pe "awọn iwe afọwọkọ ti nṣiṣẹ jẹ alaabo lori eto yii"
+
+npm ati `omniroute` bẹrẹ nipasẹ awọn faili iwe afọwọkọ ni PowerShell, ati Windows PowerShell di awọn faili iwe afọwọkọ nipasẹ aiyipada. Ṣiṣe awọn aṣẹ kanna ni Command Prompt dipo: ṣii akojọ aṣayan Bẹrẹ, tẹ `cmd` ki o tẹ Tẹ. O ko nilo lati yi eto imulo aabo pada.
+
+---
+
+## Gbagbe Ọrọigbaniwọle Dasibodu naa
+
+OmniRoute tọju hash ti ọrọ igbaniwọle nikan ni aaye data rẹ, nitorinaa o ko le ka eyi atijọ. O le ṣeto tuntun pẹlu o kere ju awọn ohun kikọ 8. Awọn olupese rẹ, awọn bọtini API ati awọn bọtini iwọle duro bi wọn ṣe wa. Lẹhin atunto, dasibodu naa beere fun iwọle ati gba ọrọ igbaniwọle tuntun, paapaa ti iwọle ba wa ni pipa tabi gba awọn bọtini iwọle nikan laaye.
+
+Ti o ba tun mọ ọrọ igbaniwọle ati pe o fẹ yi pada nikan, lo** Eto** →** Aabo** ninu Dasibodu.
+
+Ṣiṣe aṣẹ fun fifi sori ẹrọ rẹ ki o tẹ ọrọ igbaniwọle tuntun lẹẹmeji. Ni iṣẹju diẹ lẹhinna o le wọle pẹlu rẹ. Nigbagbogbo o ko nilo lati tun OmniRoute bẹrẹ, botilẹjẹpe aṣẹ naa daba rẹ. Ti oju-iwe iwọle ba sọ pe “Awọn igbiyanju ti kuna lọpọlọpọ”, duro fun iṣẹju 15 tabi tun bẹrẹ OmniRoute, lẹhinna wọle. Ti o ba kọ ọrọ igbaniwọle tuntun, wo [Ọrọigbaniwọle tuntun ko ṣiṣẹ](#the-new-password-does-not-work).
+
+### npm tabi orisun
+
+Ṣiṣe eyi lori kọnputa nibiti OmniRoute ti fi sii:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Pẹlu eiyan nṣiṣẹ, ṣiṣe eyi lori kọnputa ti o gbalejo. Rọpo `omniroute` ti apoti rẹ ba ni orukọ miiran:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Aworan naa pẹlu aṣẹ yii lati v3.8.57 lori. Ti o ba ri `Cannot find module`, aworan rẹ ti dagba: ṣe imudojuiwọn rẹ, lẹhinna ṣiṣẹ aṣẹ naa lẹẹkansi.
+
+### Ohun elo tabili
+
+Ìfilọlẹ naa ko fi aṣẹ `omniroute` sori ẹrọ, nitorinaa npx ṣe igbasilẹ rẹ. O nilo [ẹya Node.js ti o ni atilẹyin](#nodejs-compatibility) lori kọnputa kanna, ati igbasilẹ akọkọ le gba awọn iṣẹju pupọ. Ṣiṣe eyi ni ebute kan ki o dahun `y` ti npx ba beere lati fi package sii:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Ko ri aaye data"
+
+Aṣẹ naa n wo folda data kanna bi olupin ati ohun elo tabili tabili, ati ifiranṣẹ naa fihan eyi. Ti o ba bẹrẹ OmniRoute pẹlu aṣa `DATA_DIR`, ṣeto `DATA_DIR` kanna ni ebute ṣaaju ṣiṣe aṣẹ naa. Ni awọn tabili app, awọn** Gbagbe ọrọ aṣina bi?** oju-iwe fihan folda ti o nlo.
+
+### Ọrọigbaniwọle tuntun ko ṣiṣẹ
+
+- Ti dasibodu rẹ ba gba wọle OIDC nikan, ọrọ igbaniwọle tuntun ko ni yi iyẹn pada. Wọle pẹlu OIDC.
+- Ti akọọlẹ ibẹrẹ OmniRoute ba fihan `Driver: sql.js`, da OmniRoute duro, ṣiṣe aṣẹ naa lẹẹkansi, lẹhinna bẹrẹ OmniRoute. Pẹlu awakọ yii olupin ti nṣiṣẹ ntọju aaye data ni iranti ati pe o le kọ ọrọ igbaniwọle atijọ pada.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web àti Playwright Chromium
+## Gemini Web ati Playwright Chromium
 
-Tí ìbéèrè Gemini Web kan bá dá `503` padà pẹ̀lú ìfiránṣẹ́ pé a kò fi Playwright Chromium
-sórí ẹrọ, package npm náà wà ṣùgbọ́n binary aṣàwákiri náà kò sí.
-Playwright mọ̀ọ́mọ̀ ya àwọn ìgbàsílẹ̀ aṣàwákiri sọ́tọ̀ kúrò nínú fífi package npm
-sórí ẹrọ, nítorí náà ìdáhùn yìí ni a ń retí títí tí a ó fi fi aṣàwákiri náà sórí ẹrọ.
+Fun `gemini-web` ati `gweb`, OmniRoute maapu igbiyanju ero ti o munadoko ti `xhigh` tabi `max` si `high` lẹhin lilo isuna ero ati awọn ofin isanwo. Ti awọn eto yẹn ba dinku tabi yọ igbiyanju naa kuro, yiyan yẹn tun gba iṣaaju. Awọn idari miiran ti ko ni atilẹyin tun le gbejade `400 unsupported_control_for_provider`.
 
-Fún fífi npm sórí ẹrọ káàkiri, fi Chromium sórí ẹrọ láti inú directory package
-OmniRoute kí cache aṣàwákiri náà lè jẹ́ ti fífi Playwright kan náà sórí ẹrọ:
+Nipa aiyipada, igbiyanju yẹn yoo tan Ironu gbooro. Lati yan Low, Alabọde tabi Ipele ironu giga dipo, ṣeto `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` ki o tun OmniRoute bẹrẹ. Ipele naa le wa lati inu igbiyanju ero, isuna ero tabi `-low` kan, `-medium` tabi `-high` suffix lori id awoṣe. Ti akọọlẹ naa ko ba funni ni ipele, tabi OmniRoute ko le jẹrisi rẹ ni oju-iwe Gemini, ibeere naa yoo pada `400`. A ko ti ṣayẹwo akojọ aṣayan ipele naa lodi si iwe apamọ laaye sibẹsibẹ, nitorina tan aṣayan naa lẹẹkansi ti awọn ibeere rẹ ba bẹrẹ lati kuna.
+
+Ti ibeere Gemini Web ba da `503` pada pẹlu ifiranṣẹ ti ko fi Playwright Chromium sori ẹrọ, package npm wa ṣugbọn alakomeji ẹrọ aṣawakiri ti nsọnu. Playwright mọọmọ tọju awọn igbasilẹ aṣawakiri lọtọ lati fifi sori package npm, nitorinaa idahun yii ni a nireti titi ẹrọ aṣawakiri yoo fi sori ẹrọ.
+
+Fun fifi sori ẹrọ npm agbaye kan, fi Chromium sori ẹrọ lati inu itọsọna package OmniRoute nitorinaa kaṣe aṣawakiri jẹ ti fifi sori Playwright kanna:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Tun OmniRoute bẹ̀rẹ̀ lẹ́yìn fífi í sórí ẹrọ, lẹ́yìn náà tún ìbéèrè Gemini Web náà gbìyànjú. Tí o bá
-ń ṣiṣẹ́ OmniRoute láti inú image Docker kan, lo image `-web` (tàbí target build `runner-web`),
-èyí tí ó ti ní Chromium àti àwọn dependency rẹ̀ nínú; image ìpìlẹ̀ kò ní wọn.
+Tun OmniRoute bẹrẹ lẹhin fifi sori ẹrọ, lẹhinna tun gbiyanju ibeere Gemini Web naa. Ti o ba ṣiṣẹ OmniRoute lati aworan Docker, lo aworan `-web` (tabi ibi-afẹde kọ `runner-web` ), eyiti o ṣepọ Chromium ati awọn igbẹkẹle rẹ; aworan ipilẹ ko ṣe.
 
 ---
 
@@ -220,12 +290,15 @@ Awọn faili ti o ṣe asia jẹ awọn apakan iṣura ti ikede, awọn igbẹk�
 **Kin ki nse:**
 
 1. **Jẹrisi igbasilẹ rẹ ni akọkọ** (ofin jade a tampered faili). Gbogbo itusilẹ ṣe atẹjade `latest.yml`, eyiti aaye `sha512` (base64) ni wiwa insitola `OmniRoute.Setup.<version>.exe`. Ni PowerShell, lati folda ti o ni insitola ninu:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Iṣẹjade gbọdọ baramu `latest.yml` → `sha512`. Ti ko ba ṣe bẹ, paarẹ faili naa ki o tun ṣe igbasilẹ nikan lati [oju-iwe awọn idasilẹ GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Mu pada + ifesi** — mu pada awọn nkan ti a ti yiyi pada lati ipinya ati ṣafikun iyasoto fun `%LOCALAPPDATA%\Programs\OmniRoute` (Awọn Eto Kaspersky → → Awọn Irokeke ati Awọn imukuro), lẹhinna tun fi sii.
 3. **Jabo awọn eke rere** — <https://opentip.kaspersky.com/>. Awọn ijabọ FP ti olumulo ti fi silẹ ni tootọ mu kikojọ gbigba laaye.
 
@@ -248,12 +321,14 @@ Awọn faili ti o ṣe asia jẹ awọn apakan iṣura ti ikede, awọn igbẹk�
 **Ṣe atunṣe:**
 
 1. Fi itusilẹ Node.js LTS ti o ni atilẹyin sii (a ṣeduro: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Jẹrisi ẹya rẹ: `node --version` yẹ ki o ṣafihan `v24.0.0` tabi tuntun lori laini 24.x LTS
-3. Tun OmniRoute: `npm install -g omniroute` sori ẹrọ
+3. Tun OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute` sori ẹrọ
 4. Tun bẹrẹ: `omniroute`
 
 > **Awọn ẹya aabo ti o ni atilẹyin:** `>=22.22.2 <23` tabi `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ati Node.js 26 ni atilẹyin ni kikun.
@@ -269,7 +344,7 @@ npm install -g --ignore-scripts --include=optional omniroute
 omniroute runtime check
 ```
 
-Ti package ti o nireti ba ti fi sori ẹrọ ati ibeere abinibi rẹ kuna, da olupin duro ki o si ṣiṣẹ `omniroute runtime repair`. Eyi n ṣiṣẹ itumọ orisun atunwo inu package SQLite ti a fi sori ẹrọ ati ṣayẹwo abuda abajade. Itumọ orisun nilo kikọ iraye si package yẹn, ohun elo irinṣẹ C ++ kan, ati awọn akọle Node.js. Lori Termux, fi sori ẹrọ awọn irinṣẹ ikọle agbegbe (`pkg install python clang make`) ṣaaju ki o to beere atunṣe.
+Ti package ti a reti ba ti fi sori ẹrọ ati ibeere abinibi rẹ kuna, da olupin duro ki o si ṣiṣẹ `omniroute runtime repair`. Eyi n ṣiṣẹ itumọ orisun atunwo inu package SQLite ti a fi sori ẹrọ ati ṣayẹwo abuda abajade. Itumọ orisun nilo kikọ iraye si package yẹn, ohun elo irinṣẹ C ++ kan, ati awọn akọle Node.js. Lori Termux, fi sori ẹrọ awọn irinṣẹ ikọle agbegbe (`pkg install python clang make`) ṣaaju ki o to beere atunṣe.
 
 OmniRoute le ṣubu si awọn awakọ SQLite miiran ti o wa. Wo [ipinnu akoko ṣiṣe SQLite](../ops/SQLITE_RUNTIME.md) fun aṣẹ-pada sẹhin.
 
@@ -393,36 +468,38 @@ wo [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Àwọn Ìṣòro Docker
+## Docker Awọn oran
 
-### Docker IPv6 / Àtúnṣètò Ìsopọ̀
+### Docker IPv6 / Asopọmọra Tun
 
 <a name="docker-ipv6"></a>
 
-**Àwọn àmì:** `curl http://localhost:20128/v1/models` dá `curl: (56) Recv failure: Connection reset by peer` padà. Dashboard àti àwọn endpoint tí kò nílò ìfàṣẹsí ń ṣiṣẹ́, ṣùgbọ́n àwọn endpoint tí ó nílò ìfàṣẹsí ń kùnà — ó dà bí ìṣòro ìfàṣẹsí, ṣùgbọ́n kì í ṣe bẹ́ẹ̀.
+**Awọn aami aisan:** `curl http://localhost:20128/v1/models` pada `curl: (56) Recv failure: Connection reset by peer`. Dasibodu ati awọn aaye ipari ti ko ni ijẹrisi ṣiṣẹ, ṣugbọn awọn aaye ipari ti o jẹri kuna — o dabi iṣoro auth ṣugbọn kii ṣe.
 
-**Ìdí:** `docker run -p 20128:20128` ń ṣe àtẹ̀jáde lórí `0.0.0.0` (IPv4) àti `::` (IPv6), ṣùgbọ́n process inú container ń tẹ́tí sí IPv4 nìkan. Lórí àwọn host níbi tí `localhost` ti kọ́kọ́ resolve sí `::1`, ìsopọ̀ náà yóò dé sí port IPv6 tí a tẹ̀jáde láìsí listener lẹ́yìn rẹ̀ → ìsopọ̀ yóò túnṣe.
+**Nitori:** `docker run -p 20128:20128` ṣe atẹjade lori mejeeji `0.0.0.0` (IPv4) ati `::` (IPv6), ṣugbọn ilana inu apoti naa ngbọ lori IPv4 nikan. Lori awọn ogun nibiti `localhost` pinnu lati `::1` ni akọkọ, asopọ naa de lori ibudo IPv6 ti a tẹjade laisi olutẹtisi lẹhin rẹ atunto asopọ →.
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-1. **Àyẹ̀wò kíákíá:** Ṣiṣe `curl -4 http://localhost:20128/v1/models`. Tí ó bá ṣiṣẹ́ pẹ̀lú `-4` ṣùgbọ́n tí ó kùnà láìsí i, ìwọ ní àìbáramu bind IPv6.
-2. **Àtúnṣe títí láé:** Ṣe bind sí IPv4 ní tààrà nípa lílo `-p 127.0.0.1:20128:20128` nínú àṣẹ `docker run` rẹ:
+1. **Ṣiṣe ayẹwo kiakia:** Ṣiṣe `curl -4 http://localhost:20128/v1/models`. Ti o ba ṣiṣẹ pẹlu `-4` ṣugbọn kuna laisi, o ni aiṣedeede dipọ IPv6.
+2. **Atunṣe to yẹ:** Di mọ IPv4 ni gbangba nipa lilo `-p 127.0.0.1:20128:20128` ninu aṣẹ `docker run` rẹ:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Èyí ń fi agbára mú bind IPv4, ó sì tún ń dènà fífi proxy hàn lórí gbogbo interface host.
+
+   Eyi fi agbara mu asopọ IPv4 ati tun yago fun ṣiṣafihan aṣoju lori gbogbo awọn atọkun agbalejo.
 
 ---
 
-### Irinṣẹ́ CLI Ṣàfihàn Pé A Kò Fi Sórí Ẹ̀rọ
+### Awọn Fihan Ọpa CLI Ko Fi sori ẹrọ
 
-1. Ṣàyẹ̀wò àwọn field runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Fún mode portable: lo target image `runner-cli` (àwọn CLI wà nínú rẹ̀)
-3. Fún mode mount host: ṣètò `CLI_EXTRA_PATHS`, kí o sì mount directory bin host gẹ́gẹ́ bí read-only
-4. Tí `installed=true` àti `runnable=false`: a rí binary náà, ṣùgbọ́n ó kùnà healthcheck
+1. Ṣayẹwo awọn aaye akoko ṣiṣe: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Fun ipo gbigbe: lo ibi-afẹde aworan `runner-cli` (sopọ CLIs)
+3. Fun ipo igbega agbalejo: ṣeto `CLI_EXTRA_PATHS` ati mount host bin directory bi kika-nikan
+4. Ti `installed=true` ati `runnable=false`: alakomeji ni a rii ṣugbọn ṣiṣe ayẹwo ilera kuna
 
-### Ìfọwọ́sí Runtime Kíákíá
+### Awọn ọna ṣiṣe afọwọsi
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -499,18 +576,18 @@ Tí olùpèsè kan bá ń wọ ipò OPEN léraléra:
 
 ---
 
-## Àwọn Ìṣòro Ìkọ̀wé Ohùn sí Ọ̀rọ̀
+## Awọn ọrọ Igbasilẹ ohun
 
-### Àṣìṣe "Àwòṣe tí kò ní àtìlẹ́yìn"
+### "Awoṣe ti ko ni atilẹyin" aṣiṣe
 
-- Lo model id kan tí abala àkọ́kọ́ rẹ̀ jẹ́ olùpèsè tí o ní ẹ̀rí ìfàṣẹ̀sí fún (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` lásán nílò kọ́kọ́rọ́ Deepgram àbínibí.
-- Rí i dájú pé olùpèsè náà ti sopọ̀ ní **Dashboard → Providers**
+- Lo id awoṣe kan ti apakan akọkọ jẹ olupese ti o ni awọn iwe-ẹri fun (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), tabi ọkan ti olupese ti o ni asopọ miiran tun ṣe atokọ.
+- Rii daju pe olupese ti sopọ ni** Dasibodu → Awọn olupese**
 
-### Ìkọ̀wé ohùn sí ọ̀rọ̀ dá àbájáde òfo padà tàbí ó kùnà
+### Transcription pada sofo tabi kuna
 
-- Ṣàyẹ̀wò àwọn fọ́ọ̀mù fáìlì ohùn tó ní àtìlẹ́yìn: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Rí i dájú pé ìwọ̀n fáìlì náà wà láàárín àwọn òpin olùpèsè (ní ọ̀pọ̀ ìgbà < 25MB)
-- Ṣàyẹ̀wò ìmúlòye kọ́kọ́rọ́ API olùpèsè nínú káàdì olùpèsè náà
+- Ṣayẹwo awọn ọna kika ohun ti o ni atilẹyin: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Daju iwọn faili wa laarin awọn opin olupese (ni deede < 25MB)
+- Ṣayẹwo ifọwọsi bọtini API olupese ninu kaadi olupese
 
 ---
 
@@ -669,96 +746,96 @@ O lè foju kọ abala yìí tí o kò bá ń ṣiṣẹ́ àwọn ìlànà RAG t
 
 ---
 
-## Àwọn Ìṣòro Tí A Mọ̀ ní v3.8.0
+## v3.8.0 mọ Oran
 
-Àwọn ìṣòro tó jẹ́ ti ìtújáde v3.8.0 àti àwọn ọ̀nà àtúnṣe wọn lọ́wọ́lọ́wọ́. Tí àtúnṣe bá dé nínú patch tó tẹ̀ lé e, a ó ṣe àfikún sí àkọsílẹ̀ náà tàbí yọ ọ́ kúrò.
+Awọn ọran kan pato si idasilẹ v3.8.0 ati awọn agbegbe iṣẹ lọwọlọwọ wọn. Ti atunṣe kan ba de ni alemo nigbamii, titẹ sii yoo ni imudojuiwọn tabi yọkuro.
 
-### Àwọn ìkùnà ìfàṣẹsí Devin CLI
+### Devin CLI auth ikuna
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- "A kò rí Devin CLI" tàbí "ìfàṣẹsí kùnà" nígbà tí a bá pe àwọn irinṣẹ́ tí Devin ń ṣe àtìlẹ́yìn fún
-- Àyẹ̀wò àsìkò-ṣiṣe CLI fi `installed=false` hàn
+- "Devin CLI ko ri" tabi "auth kuna" nigbati o n pe awọn irinṣẹ ti o ṣe atilẹyin Devin
+- CLI asiko isise ayẹwo awọn iroyin `installed=false`
 
-**Àwọn ohun tó ń fà á:**
+**Awọn idi:**
 
-- `CLI_DEVIN_BIN` tọ́ka sí path tí kò sí
-- A kò fi Devin CLI sí ori host náà
+- `CLI_DEVIN_BIN` tọka si ọna ti ko si
+- Devin CLI ko fi sori ẹrọ lori agbalejo naa
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-1. Fi Devin CLI tó yẹ fún platform rẹ sí ẹ̀rọ
-2. Ṣètò `CLI_DEVIN_BIN=/usr/local/bin/devin` (tàbí path gidi) nínú `.env`
-3. Tun OmniRoute bẹ̀rẹ̀, kí o sì tún un dán wò láti **Dashboard → CLI Tools**
+1. Fi Devin CLI sori ẹrọ fun pẹpẹ rẹ
+2. Ṣeto `CLI_DEVIN_BIN=/usr/local/bin/devin` (tabi ọna gidi) ni `.env`
+3. Tun OmniRoute bẹrẹ ki o tun ṣe idanwo lati** Dasibodu → CLI Awọn irinṣẹ**
 
-### Cooldown model dì (àtúntò pẹ̀lú ọwọ́)
+### Itutu agbaiye awoṣe di (atunṣe afọwọṣe)
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- Model kan ṣì wà nínú àkójọ cooldown lẹ́yìn tí àkókò ìparí rẹ ti kọjá
-- Àwọn ìbéèrè ṣì ń fo model náà nínú ìdarí combo bó tilẹ̀ jẹ́ pé timestamp náà ti kọjá
+- Awoṣe kan duro ni atokọ ni itutu paapaa lẹhin akoko ipari ti kọja
+- Awọn ibeere ṣi foju awoṣe ni ipa-ọna konbo laibikita igba akoko ti o wa ni iṣaaju
 
-**Àtúntò pẹ̀lú ọwọ́:**
+**Atunto ọwọ:**
 
-- **Dashboard:** **Settings → Model Cooldowns** → tẹ **Re-enable** lórí káàdì tí ìṣòro náà kàn
-- **API:** `DELETE /api/resilience/model-cooldowns` pẹ̀lú àwọn header ìfàṣẹsí ìṣàkóso
+- **Dasibodu:**** Eto → Awoṣe Cooldowns** → tẹ** Tun-ṣiṣẹ** lori kaadi fowo
+- **API:** `DELETE /api/resilience/model-cooldowns` pẹlu awọn akọle iṣakoso auth
 
-### Ìsopọ̀ olùpèsè Command Code kùnà pẹ̀lú 403
+### Asopọ olupese koodu pipaṣẹ kuna pẹlu 403
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- 403 nígbà tí a bá ń dán ìsopọ̀ olùpèsè Command Code wò
-- Káàdì olùpèsè fi "kò ní àṣẹ" hàn lẹ́yìn àfikún tuntun
+- 403 nigba idanwo asopọ olupese koodu koodu
+- Kaadi olupese nfihan “laigba aṣẹ” lẹhin afikun tuntun
 
-**Ohun tó fà á:** Ìlànà OAuth kò parí (a kò gba callback tàbí a kò fi token pamọ́).
+**Nitori:** Sisan OAuth ko pari (a ko gba ipe pada tabi ami ami ko duro).
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-- Ṣiṣe `omniroute providers` láti inú CLI láti tún ìlànà OAuth bẹ̀rẹ̀, tàbí
-- Tún OAuth ṣiṣẹ́ láti **Dashboard → Providers → Command Code → Reconnect**
+- Ṣiṣe `omniroute providers` lati CLI lati tun-fa sisan OAuth naa, tabi
+- Tun-ṣiṣe OAuth lati** Dasibodu → Awọn olupese → Code Command → Tun asopo**
 
-### ModelScope dá àwọn cooldown 429 tó lágbára padà
+### ModelScope pada ibinu 429 cooldowns
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- Àwọn cooldown tó kúrú gan-an tàbí tó bẹ̀rẹ̀ lẹ́sẹ̀kẹsẹ̀ lórí ModelScope lẹ́yìn ìṣàn kékeré ti àwọn ìbéèrè
-- Ìdarí combo ń fo ModelScope ṣáájú àkókò tí a retí
+- Kuru pupọ tabi itutu agbaiye lẹsẹkẹsẹ lori ModelScope lẹhin ti nwaye kekere ti awọn ibeere
+- Konbo afisona foo ModelScope sẹyìn ju o ti ṣe yẹ
 
-**Ohun tó fà á:** ModelScope ń fi àwọn header `Retry-After` tó jẹ́ pàtó sí olùpèsè jáde. v3.8.0 ní ìṣàkóso pàtó fún àwọn header wọ̀nyẹn, nítorí náà àwọn ẹ̀yà àtijọ́ máa ń túmọ̀ wọn lọ́nà tí kò tọ́ gẹ́gẹ́ bí àwọn àmì ààlà ìbéèrè gbogbogbò.
+**Nitori:** ModelScope njade awọn akọle `Retry-After` olupese kan pato. Awọn ọkọ oju omi v3.8.0 ti a ṣe iyasọtọ fun awọn akọsori wọnyẹn, nitorinaa awọn ẹya ti o ti dagba ni ṣika wọn bi awọn amọna iye-owọn jeneriki.
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-- Rí i dájú pé o wà lórí v3.8.0 tàbí èyí tó tuntun sí i
-- Ṣàyẹ̀wò pé toggle `useUpstream429BreakerHints` ti ṣiṣẹ́ lábẹ́ **Settings → Resilience**
+- Rii daju pe o wa lori v3.8.0 tabi nigbamii
+- Rii daju pe yiyi `useUpstream429BreakerHints` ti ṣiṣẹ labẹ** Eto → Resilience**
 
-### OMNIROUTE_WS_BRIDGE_SECRET kò sí nínú production
+### OMNIROUTE_WS_BRIDGE_SECRET sonu ni gbóògì
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- 401 lórí gbogbo ìbéèrè afárá WebSocket Codex/Responses nígbà tí a bá ń ṣiṣẹ́ lórí host production tó jìnnà
-- Ìfọwọ́bá afárá WebSocket máa ń pa lẹ́sẹ̀kẹsẹ̀ lẹ́yìn ìsopọ̀
+- 401 lori gbogbo ibeere afara Codex/Responses WebSocket nigbati o nṣiṣẹ lori agbalejo iṣelọpọ latọna jijin
+- ibọwọ afara WebSocket tilekun lẹsẹkẹsẹ lẹhin asopọ
 
-**Ohun tó fà á:** Env var `OMNIROUTE_WS_BRIDGE_SECRET` kò sí nínú àyíká production.
+**Nitori:** `OMNIROUTE_WS_BRIDGE_SECRET` env var ti sonu lati agbegbe iṣelọpọ.
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-1. Ṣẹ̀dá secret aláìlẹ́sẹ̀-n-tẹ̀lé kan: `openssl rand -hex 32`
-2. Ṣètò `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` nínú env server production (àti nínú client èyíkéyìí tó ń bá afárá náà sọ̀rọ̀)
-3. Tun OmniRoute bẹ̀rẹ̀
+1. Ṣe ina aṣiri laileto: `openssl rand -hex 32`
+2. Ṣeto `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` ninu olupin iṣelọpọ env (ati alabara eyikeyi ti o ba afara sọrọ)
+3. Tun OmniRoute bẹrẹ
 
-### Responses API: a dín background mode kù sí synchronous
+### Responses API: `background: true` kuna tabi ko bikita
 
-**Àwọn àmì:**
+**Awọn aami aisan:**
 
-- A ṣe àkọsílẹ̀ ìkìlọ̀: `background mode degraded to synchronous`
-- Ìbéèrè `background: true` kan dá ìdáhùn synchronous deede padà dípò ohun àmúlò ìtọ́kasí iṣẹ́ background
+- Ibere `background: true` ti kii ṣe ṣiṣanwọle kuna pẹlu 502 lori asopọ OpenAI kan, aaye ipari Awọn Idahun aṣa kan tabi titan-iduroṣinṣin ti olupin Codex app
+- Miiran olupese pada kan deede amuṣiṣẹpọ esi dipo ti a isale ise mu; nigbati ibeere naa ba lọ nipasẹ Iwiregbe Ipari, akọọlẹ fihan `BACKGROUND_DEGRADE provider=... model=...`
 
-**Ohun tó fà á:** v3.8.0 mọ̀ọ́mọ̀ dín `background: true` lórí Responses API kù sí ìṣiṣẹ́ synchronous nígbà tó tún ń fi ìkìlọ̀ jáde. Ìṣiṣẹ́ background async kíkún jẹ́ ohun tí a ó pèsè lọ́jọ́ iwájú.
+**Nitori:** OmniRoute ko ṣe atilẹyin ipaniyan lẹhin sibẹsibẹ. O kọ esi ti ko pari ti olupese Awọn idahun pada, o si yọ `background` kuro fun awọn olupese miiran.
 
-**Àtúnṣe:**
+**Ṣe atunṣe:**
 
-- Ṣàtúnṣe client kí ó pe láìsí `background`, tàbí
-- Dúró de ìtújáde tó tẹ̀ lé e tí yóò ní background mode async kíkún (tọ́pa changelog)
+- Firanṣẹ ibeere pẹlu `stream: true`, tabi laisi `background`
+- Ma ṣe tun gbiyanju 502 laifọwọyi: olupese le tun nṣiṣẹ, ati ìdíyelé, iṣẹ akọkọ
 
 ---
 

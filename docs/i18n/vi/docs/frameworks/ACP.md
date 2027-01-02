@@ -13,97 +13,66 @@ và đăng ký tác nhân tùy chỉnh. Đây là các tuyến quản lý chỉ 
 API công khai để khởi chạy tiến trình hoặc gửi lời nhắc. `AcpManager` nội bộ
 không tự động trở thành phương án dự phòng cho nhà cung cấp HTTP.
 
-## Các hợp đồng đã đăng ký
+## Hợp đồng đã đăng ký
 
-`config/cli-tools-manifest.json` là nguồn thông tin chuẩn cho các tệp nhị phân khởi chạy,
-đối số và chế độ backend tích hợp sẵn. Registry lấy các định nghĩa từ
-manifest đó. Kết quả phát hiện được lưu vào bộ nhớ đệm trong 60 giây.
+`config/cli-tools-manifest.json` là nguồn thông tin chính xác cho các tệp nhị phân khởi chạy, đối số và chế độ phụ trợ được tích hợp sẵn. Cơ quan đăng ký lấy định nghĩa của nó từ bảng kê khai đó. Phát hiện được lưu trữ trong 60 giây.
 
-- `acp`: hợp đồng Gemini khởi chạy `gemini --experimental-acp` và giao tiếp bằng
-  ACP JSON-RPC phân tách theo dòng thông qua SDK TypeScript chính thức.
-- `stdio-adapter`: các hợp đồng đã đăng ký khác tiếp tục sử dụng bộ điều hợp cũ với đầu vào
-  theo dòng mới và đầu ra qua stdout. Khoảng thời gian đầu ra không hoạt động trong hai giây
-  sẽ kết thúc phản hồi. Bộ điều hợp này **không** chứng nhận rằng các CLI đó hỗ trợ ACP gốc.
+- `acp`: hợp đồng Gemini ra mắt `gemini --acp`. Mục Antigravity CLI riêng biệt (`agy`) thăm dò `agy --version` và khởi chạy `agy acp`. Cả hai đều sử dụng ACP JSON-RPC được phân tách bằng dòng mới thông qua TypeScript SDK chính thức.
+- `stdio-adapter`: các hợp đồng đã đăng ký khác giữ lại bộ chuyển đổi đầu vào dòng mới, đầu ra xuất chuẩn kế thừa. Khoảng thời gian nhàn rỗi đầu ra hai giây sẽ kết thúc phản hồi của nó. Bộ chuyển đổi này làm** không** chứng nhận hỗ trợ ACP gốc cho những CLIs đó.
 
-Gemini mô tả cờ khởi chạy trong [tài liệu tham khảo CLI](https://geminicli.com/docs/cli/cli-reference/).
-Client sử dụng [SDK ACP chính thức](https://github.com/agentclientprotocol/typescript-sdk)
-để khởi tạo, tạo phiên, gửi yêu cầu lời nhắc, thông báo và hủy bỏ.
+Xem tài liệu ra mắt chính thức cho [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) và [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Máy khách sử dụng [ACP SDK chính thức](https://github.com/agentclientprotocol/typescript-sdk) để khởi tạo, tạo phiên, yêu cầu nhắc nhở, thông báo và hủy.
 
-Các định nghĩa tác nhân tùy chỉnh vẫn là những hợp đồng khởi chạy do quản trị viên kiểm soát.
-Việc đăng ký một tệp nhị phân và các đối số sẽ cấp cho tiến trình đó các đặc quyền thực thi cục bộ
-của người dùng máy chủ; quá trình đăng ký không phải là sandbox. Các phép dò phiên bản
-chỉ chấp nhận tệp thực thi đã đăng ký và một cờ phiên bản được nhận dạng.
+Các định nghĩa về tác nhân tùy chỉnh vẫn là hợp đồng khởi chạy do quản trị viên kiểm soát. Việc đăng ký một nhị phân và các đối số cấp quyền xử lý các đặc quyền thực thi cục bộ của người dùng máy chủ; đăng ký không phải là một hộp cát. Các thăm dò phiên bản chỉ chấp nhận cờ phiên bản được công nhận và thực thi đã đăng ký.
 
-## API khởi chạy nội bộ
+## Ra mắt nội bộ API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Chỉ truyền các biến của nhà cung cấp được chủ động gán cho tác nhân này.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Giải thích dự án này", 120_000);
-  // Sử dụng phản hồi trong ứng dụng gọi.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` phân giải tệp thực thi và các đối số từ định nghĩa
-đã đăng ký. Các tùy chọn duy nhất dành cho bên gọi là `cwd` và `env`; chữ ký cũ
-`spawn(agentId, binary, args, env)` và các tùy chọn ghi đè tệp thực thi đều
-bị từ chối. Trình quản lý này không hỗ trợ các hợp đồng khởi chạy HTTP.
+`spawn(agentId, options)` giải quyết các đối số và tệp thực thi từ định nghĩa đã đăng ký và chấp nhận `cwd` và `env` làm tùy chọn khởi chạy. Mã ứng dụng đáng tin cậy có thể chuyển đối số thứ ba riêng biệt với `httpMcpServers` và lệnh gọi lại cập nhật công cụ cho phiên gốc. Khoản trợ cấp mặc định trống. Tác nhân phải quảng cáo hỗ trợ HTTP MCP trước khi nhận được bất kỳ bộ mô tả máy chủ nào trong `session/new`. Người quản lý nắm bắt khoản trợ cấp khi khởi chạy và sử dụng các giá trị tương tự để tạo phiên. Sự ra mắt của Antigravity sử dụng `--process-per-session` cho khoản trợ cấp như vậy.
 
-Tiến trình con kế thừa cùng hệ điều hành, terminal, locale và danh sách cho phép chứng chỉ
-như các trình khởi chạy CLI. Các bí mật của máy chủ/nhà cung cấp không được sao chép từ
-môi trường của tiến trình cha. Thông tin xác thực mà CLI đã chọn cần phải có phải được truyền
-một cách tường minh hoặc được cung cấp thông qua cơ chế xác thực cục bộ riêng của CLI đó.
-Tiến trình con vẫn có các quyền truy cập hệ thống tệp của người dùng cục bộ và có thể đọc cấu hình riêng.
+Con kế thừa cùng danh sách cho phép hệ điều hành, thiết bị đầu cuối, ngôn ngữ và chứng chỉ như trình khởi chạy CLI. Bí mật Server/provider không được sao chép từ môi trường gốc. Thông tin xác thực mà CLI đã chọn cần phải được chuyển một cách rõ ràng hoặc được cung cấp thông qua xác thực cục bộ của chính CLI đó. Đứa trẻ vẫn có quyền hệ thống tệp của người dùng cục bộ và có thể đọc cấu hình của chính nó.
 
 ## Vòng đời và giới hạn gốc
 
-1. Khởi chạy tệp nhị phân đã đăng ký, khởi tạo ACP và tạo một phiên có thư mục gốc là
-   thư mục làm việc đã chọn. Quá trình khởi tạo có giới hạn mười giây.
-2. Gửi một lời nhắc và thu thập thông báo văn bản chỉ dành cho phiên đó.
-   Việc hoàn tất được xác định bởi phản hồi RPC của lời nhắc, không phải một khoảng thời gian stdout im lặng.
-3. Sử dụng một thời hạn duy nhất cho lời nhắc, bao gồm cả mọi quá trình khởi tạo chưa hoàn tất;
-   giá trị mặc định là 120 giây. Các lời nhắc đồng thời trong cùng một tiến trình sẽ bị từ chối.
-4. Khi xảy ra thời gian chờ gốc, thử `session/cancel` và chấm dứt tiến trình. Một
-   khoảng thời gian giới hạn 100 ms cho phép đẩy hết thông báo trước khi chấm dứt.
-5. Đóng trạng thái truyền tải và xóa phiên khi quá trình khởi tạo thất bại,
-   kết nối đóng, tiến trình thoát hoặc bên gọi kết thúc phiên.
+1. Sinh ra tệp nhị phân đã đăng ký, khởi tạo ACP và tạo phiên bắt nguồn từ thư mục làm việc đã chọn. Khởi tạo có giới hạn mười giây.
+2. Gửi lời nhắc và thu thập thông báo văn bản chỉ cho phiên đó. `sendPromptResult` trả về văn bản đã chụp và lý do được báo cáo trong phản hồi RPC của lời nhắc gốc. `sendPrompt` trả về văn bản cho phần phụ trợ.
+3. Sử dụng một thời hạn nhanh chóng, bao gồm mọi hoạt động khởi tạo chưa hoàn thành; mặc định là 120 giây. Lời nhắc đồng thời trong cùng một quá trình bị từ chối.
+4. Khi hết thời gian chờ, hãy thử `session/cancel` và chấm dứt quá trình. Cửa sổ 100 mili giây được giới hạn cho phép xóa thông báo trước khi chấm dứt.
+5. Đóng trạng thái vận chuyển và xóa phiên khi khởi tạo không thành công, kết nối đóng, quá trình thoát hoặc người gọi tắt nó.
 
-Các yêu cầu quyền sử dụng công cụ bị từ chối. Không có khả năng client hệ thống tệp
-hoặc terminal nào được công bố. Các hạn chế này không cô lập tệp nhị phân con trong sandbox
-hoặc thay thế các thiết lập ủy quyền riêng của CLI.
+Yêu cầu cấp phép công cụ bị từ chối. Không có khả năng của hệ thống tập tin hoặc máy khách đầu cuối nào được quảng cáo. Những hạn chế này không tạo hộp cát cho chính tệp nhị phân con hoặc thay thế cài đặt ủy quyền của chính CLI.
 
-Cả văn bản gốc lẫn stdout/stderr cũ đều giữ lại tối đa 1 MiB ký tự,
-duy trì phần đầu ra mới nhất cùng thông báo cắt bớt. Mỗi frame truyền tải gốc riêng lẻ
-bị giới hạn ở 2 MiB byte trước khi SDK phân tích cú pháp. Các bộ đệm được đặt lại theo từng lời nhắc.
+Cả văn bản gốc và stdout/stderr kế thừa đều giữ lại tối đa 1 MiB ký tự, giữ nguyên đầu ra mới nhất kèm theo thông báo cắt bớt. Một khung dây gốc riêng lẻ được giới hạn ở 2 MiB byte trước khi phân tích cú SDK. Đặt lại bộ đệm cho mỗi lời nhắc.
 
-`kill(sessionId)` gửi SIGTERM, sau đó gửi SIGKILL sau năm giây nếu tiến trình
-chưa thoát. Thời gian chờ lời nhắc cũ giải phóng listener và bộ hẹn giờ nhưng vẫn để
-phiên sẵn sàng cho một lời nhắc khác; bên gọi vẫn chịu trách nhiệm gọi
-`kill()` hoặc `killAll()` khi hoàn tất.
+`kill(sessionId)` gửi SIGTERM, sau đó SIGKILL sau năm giây nếu quá trình chưa thoát. Hết thời gian chờ của lời nhắc kế thừa sẽ giải phóng trình nghe và bộ hẹn giờ nhưng vẫn để phiên có sẵn cho lời nhắc khác; người gọi vẫn chịu trách nhiệm về `kill()` hoặc `killAll()` khi kết thúc.
 
 ## Sự kiện và kiểm tra
 
-Trình quản lý phát ra `stdout`, `stderr` và `exit`, mỗi sự kiện đều có `sessionId`.
-`sessionError` báo cáo lỗi truyền tải đã được làm sạch. Sự kiện tương thích `error`
-chỉ được phát ra khi có subscriber, vì vậy việc thiếu tệp nhị phân không thể
-gây ra lỗi EventEmitter không được xử lý.
+Người quản lý phát ra `stdout`, `stderr` và `exit`, mỗi cái có `sessionId`. `sessionError` báo cáo lỗi vận chuyển đã được vệ sinh. Sự kiện `error` tương thích chỉ được phát ra khi nó có người đăng ký, do đó, một tệp nhị phân bị thiếu có thể gây ra lỗi EventEmitter chưa được xử lý.
 
-- `getSession(sessionId)` trả về một phiên được quản lý hoặc `undefined`.
-- `getActiveSessions()` loại trừ các phiên đã dừng hoặc đang dừng.
-- `sendInput(sessionId, input)` chỉ khả dụng cho một bộ điều hợp cũ đang hoạt động;
-  ACP gốc từ chối đầu vào thô để bảo vệ luồng JSON-RPC của nó.
-- `killAll()` chấm dứt mọi phiên được phiên bản trình quản lý đó quản lý.
+Lệnh gọi lại cập nhật công cụ tùy chọn sẽ quan sát các thông báo `tool_call` và `tool_call_update` cho lượt hiện tại của phiên gốc. Mỗi bản cập nhật mang lệnh gọi công cụ ID và có thể bao gồm dữ liệu kết quả hoặc lỗi. Công nhân thực hiện lệnh gọi công cụ và nhận kết quả trực tiếp. Hãy coi tất cả tải trọng được quan sát là dữ liệu không đáng tin cậy.
+
+- `getSession(sessionId)` trả về phiên được quản lý hoặc `undefined`.
+- `getActiveSessions()` không bao gồm các phiên đã dừng hoặc đang dừng.
+- `sendInput(sessionId, input)` chỉ khả dụng cho bộ điều hợp kế thừa trực tiếp; ACP gốc từ chối đầu vào thô để bảo vệ luồng JSON-RPC của nó.
+- `killAll()` chấm dứt mọi phiên được quản lý bởi phiên bản đó.
 
 ## Ranh giới xác thực
 

@@ -14,32 +14,22 @@ Cela permet aux sous-commandes de l’interface en ligne de commande (`omniroute
 d’appeler les points de terminaison de gestion sans obliger l’utilisateur à fournir un JWT ou un
 mot de passe à chaque invocation.
 
-## Fonctionnement
+## Comment ça marche
 
-1. `getMachineTokenSync()` lit l’identifiant matériel de la machine via `node-machine-id`
-   (et utilise une chaîne vide en cas d’échec, ce qui désactive l’authentification de l’interface en ligne de commande).
-2. Cette fonction calcule `HMAC-SHA256(machine_id, salt)` et renvoie l’empreinte hexadécimale
-   complète de 64 caractères — un jeton déterministe, non réversible et lié à cette machine.
-3. L’interface en ligne de commande envoie le jeton sous la forme `x-omniroute-cli-token` uniquement lorsque la
-   destination résolue est une URL de bouclage explicite (`localhost`, `127.0.0.0/8` ou
-   une adresse IPv6 de bouclage). Les requêtes contenant le jeton utilisent `redirect: error`, afin qu’une
-   redirection locale ne puisse pas le transmettre à une autre origine. Les contextes distants utilisent à la place
-   des jetons d’accès à portée limitée. Si la dérivation n’est pas disponible, l’interface en ligne de commande omet l’en-tête
-   et `omniroute doctor` signale l’échec au lieu de considérer un jeton vide
-   comme valide.
-4. Le serveur (`src/server/authz/policies/management.ts`) recalcule le
-   jeton attendu avec le même sel et le compare via `timingSafeEqual` afin
-   d’empêcher son extraction par analyse temporelle.
+1. `getMachineTokenSync()` lit la machine matérielle ID via `node-machine-id` (retombe à une chaîne vide en cas d'échec, désactivant l'authentification CLI ).
+2. Il calcule `HMAC-SHA256(machine_id, salt)` et renvoie le résumé hexadécimal complet de 64 caractères —, un jeton déterministe et non réversible lié à cette machine.
+3. Le CLI envoie le jeton en tant que `x-omniroute-cli-token` uniquement au serveur de cette machine : un bouclage URL (`localhost`, `127.0.0.0/8` ou bouclage IPv6) sur un port de ce serveur. Ce sont les ports dans `PORT` (20128 lorsqu'il n'est pas défini), `DASHBOARD_PORT` et `API_PORT`, et ceux que le serveur en cours d'exécution a écrits dans `<DATA_DIR>/server/.ports/`. Un autre programme peut répondre sur n'importe quel autre port, utilisez donc une clé API ou un contexte là-bas. Un jeton que vous définissez dans `OMNIROUTE_CLI_TOKEN` va à n'importe quel bouclage URL. Les requêtes portant le jeton utilisent `redirect: error`, donc une redirection locale ne peut pas le transmettre vers une autre origine. Les contextes distants utilisent à la place des jetons d'accès étendus. Si la dérivation n'est pas disponible, CLI omet l'en-tête et `omniroute doctor` signale l'échec au lieu de traiter un jeton vide comme valide.
+4. Le serveur (`src/server/authz/policies/management.ts`) recalcule le jeton attendu avec le même sel et compare via `timingSafeEqual` pour empêcher l'extraction basée sur le timing.
 
 ## Propriétés de sécurité
 
-| Propriété                                         | Détail                                                                                                                                                                                                                                              |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bouclage uniquement**                           | Accepté uniquement lorsque l’indicateur fiable de localité du pair du serveur (dérivé de l’adresse réelle du pair TCP) indique une adresse de bouclage. L’en-tête `Host`, contrôlé par le client, n’est jamais utilisé pour déterminer la localité. |
-| **Comparaison en temps constant**                 | `crypto.timingSafeEqual` empêche les attaques temporelles.                                                                                                                                                                                          |
-| **Non réversible**                                | La sortie HMAC ne permet pas de retrouver l’identifiant de la machine.                                                                                                                                                                              |
-| **Aucun contournement de la protection `always`** | `isAlwaysProtectedPath()` est évaluée avant la vérification du jeton de l’interface en ligne de commande. `/api/shutdown` et `/api/settings/database` nécessitent toujours un JWT.                                                                  |
-| **Non exportable**                                | Le jeton n’est jamais écrit sur le disque ni consigné dans les journaux.                                                                                                                                                                            |
+| Propriété                                   | Détail                                                                                                                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bouclage uniquement**                     | Accepté uniquement lorsque le tampon de localité homologue de confiance du serveur (dérivé de l'adresse homologue TCP réelle) indique bouclage. L'en-tête `Host` contrôlé par le client n'est jamais fiable pour la localité. |
+| **Comparaison à temps constant**            | `crypto.timingSafeEqual` empêche les attaques temporelles.                                                                                                                                                                    |
+| **Non réversible**                          | La sortie HMAC ne peut pas récupérer l'identifiant de la machine.                                                                                                                                                             |
+| **Sur les itinéraires `always` -protected** | Accepté, comme sur les autres routes de gestion : le token est vérifié avant `isAlwaysProtectedPath()`, ce qui ne maintient ces routes verrouillées que lorsque la connexion est désactivée.                                  |
+| **Non exportable**                          | Le jeton n’est jamais écrit sur le disque ni enregistré.                                                                                                                                                                      |
 
 ## Sel par défaut (aléatoire pour chaque installation)
 
@@ -82,14 +72,16 @@ utilisateur du même hôte pourrait calculer le même jeton.
 
 ## Fichiers
 
-| Fichier                                   | Rôle                                                  |
+| Déposer                                   | But                                                   |
 | ----------------------------------------- | ----------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Dérivation du jeton (`getMachineTokenSync`)           |
-| `bin/cli/utils/cliToken.mjs`              | Réplication côté CLI de la même dérivation            |
-| `<DATA_DIR>/cli-token-salt.json`          | Sel aléatoire propre à l’installation enregistré      |
-| `src/server/authz/headers.ts`             | Constante `CLI_TOKEN_HEADER`                          |
+| `src/lib/machineToken.ts`                 | Dérivation de jetons (`getMachineTokenSync`)          |
+| `bin/cli/utils/cliToken.mjs`              | Miroir côté CLI de la même dérivation                 |
+| `<DATA_DIR>/cli-token-salt.json`          | Sel aléatoire persistant par installation             |
+| `<DATA_DIR>/server/.ports/`               | Pid et ports des serveurs en cours d'exécution        |
+| `src/lib/runtime/serverPortsFile.ts`      | Écrit les fichiers dans `server/.ports/`              |
+| `src/server/authz/headers.ts`             | constante `CLI_TOKEN_HEADER`                          |
 | `src/server/authz/policies/management.ts` | Vérification côté serveur                             |
-| `src/server/authz/routeGuard.ts`          | Vérification de l’hôte de bouclage (`isLoopbackHost`) |
+| `src/server/authz/routeGuard.ts`          | Vérification de l'hôte de bouclage (`isLoopbackHost`) |
 
 ## Voir aussi
 

@@ -12,18 +12,18 @@ OmniRoute obsahuje plnohodnotný systém pro správu proxy serverů, který umo�
 
 ## Obsah
 
-- [Proč používat proxy servery?](#why-use-proxies)
+- [Proč používat proxy?](#why-use-proxies)
 - [Přehled architektury](#architecture-overview)
-- [Čtyřúrovňový systém proxy serverů](#4-level-proxy-system)
-- [Registr proxy serverů (CRUD)](#proxy-registry-crud)
-- [Bezplatné tržiště 1proxy](#1proxy-free-proxy-marketplace)
-- [Rotace proxy serverů](#proxy-rotation)
-- [Ochrana před detekcí a utajení](#anti-detection--stealth)
-- [Režimy proxy serveru pro odchozí provoz](#upstream-proxy-modes)
-- [Uživatelské rozhraní řídicího panelu](#dashboard-ui)
-- [Referenční dokumentace API](#api-reference)
+- [4úrovňový proxy systém](#4-level-proxy-system)
+- [Proxy registr (CRUD)](#proxy-registry-crud)
+- [1 proxy Free Marketplace](#1proxy-free-proxy-marketplace)
+- [Proxy rotace](#rotation-strategies)
+- [Anti-Detection & Stealth](#anti-detection--stealth)
+- [Upstream proxy režimy](#upstream-proxy-modes)
+- [Palubní deska UI](#dashboard-ui)
+- [API Reference](#api-reference)
 - [Proměnné prostředí](#environment-variables)
-- [Řešení problémů](#troubleshooting)
+- [Odstraňování problémů](#troubleshooting)
 
 ---
 

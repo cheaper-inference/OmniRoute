@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Yerel paket derlemesi başarısız olursa yukarıdaki `pkg install` komutunu yeniden çalıştırın ve ardından OmniRoute kurulumunu tekrar deneyin.
 
-## Kurulum
+## Düzenlemek
 
-En son yayımlanan paketi doğrudan çalıştırın:
+En son yayınlanan paketi doğrudan çalıştırın:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Paketi global olarak da yükleyebilirsiniz:
+Ayrıca global olarak da yükleyebilirsiniz:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Bu komut, diğer kılavuzların kullandığı `--ignore-scripts` bayrağını dışarıda bırakır. Bazı paketlerin Android için önceden oluşturulmuş bir dosyası yoktur ve yükleme komut dosyaları bir yedek oluşturur. Örneğin `@swc/core`, WebAssembly yapısına geri döner.
 
 ## Çalıştırma
 

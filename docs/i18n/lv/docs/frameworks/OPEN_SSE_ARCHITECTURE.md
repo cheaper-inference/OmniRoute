@@ -407,15 +407,17 @@ Biežākie tulkojumi:
 
 ## MCP serveris
 
-`open-sse/mcp-server/` realizē **Model Context Protocol** serveri:
+`open-sse/mcp-server/` īsteno** Modeļa konteksta protokols** serveris:
 
-- **110 rīki** (pakalpojumu sniedzēju pārvaldība, kombinācijas, atmiņa, kešatmiņa, saspiešana, starpniekserveris, prasmes, spēliskošana, spraudņi, Notion, Obsidian, lokālais korpuss)
-- **3 transporti**: stdio, SSE, Streamable HTTP
-- **33 tvērumi** detalizētai autorizācijai
+- **Rīki** (pakalpojumu sniedzēja pārvaldība, kombinācijas, atmiņa, kešatmiņa, saspiešana, starpniekserveris, prasmes, spēlēšana, spraudņi, Notion, Obsidian, lokālais korpuss)
+- **3 transporti** : stdio, SSE, straumējams HTTP
+- **Darbības jomas** par sīkgraudainu atļauju
 
-### Rīku reģistrēšana
+[MCP-SERVER.md](MCP-SERVER.md) ir pašreizējais rīku skaits.
 
-Rīki ir reģistrēti kā atsevišķi faili mapē `open-sse/mcp-server/tools/`, un katrs no tiem eksportē nosaukumu, shēmu, apstrādātāju un tvērumu:
+### Rīku reģistrācija
+
+Rīki tiek reģistrēti kā atsevišķi faili `open-sse/mcp-server/tools/`, katrs eksportē nosaukumu, shēmu, apdarinātāju un darbības jomu:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### Transporti
 
 ```ts
-// stdio (CLI lietojums)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP balstīta straumēšana)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (modernais MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorizācija
 
-Katrs rīka izsaukums tiek pakļauts tvēruma pārbaudēm (`open-sse/mcp-server/auth/`):
+Katrs rīka izsaukums iziet tvēruma pārbaudes (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

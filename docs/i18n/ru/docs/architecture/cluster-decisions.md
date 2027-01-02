@@ -35,7 +35,7 @@
 
 | Услуга   | Изображение             | Порты       | Примечания                                           |
 | -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | индекс HNSW ; постоянный том `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | индекс HNSW ; постоянный том `omniroute-qdrant-data` |
 
 **Активация:** перевернуть `qdrantEnabled = true` в настройках UI** или** установить окружение `QDRANT_HOST=qdrant`. Правила приоритета см. [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (таблица настроек → env var → default).
 

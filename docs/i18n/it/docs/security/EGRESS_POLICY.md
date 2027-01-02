@@ -4,13 +4,15 @@
 
 ---
 
-> **Vincola il traffico in uscita a una singola famiglia IP — `auto`, `ipv4` o `ipv6` — per ciascun proxy, in modo che un'uscita esclusivamente IPv6 non torni mai silenziosamente a IPv4.**
+> **Fissa il traffico in uscita a una IP famiglia — `auto`, `ipv4` o `ipv6` — per proxy, in modo che un'uscita IPv6-only non ritorni mai silenziosamente a IPv4.**
 
-> **Fonte di riferimento:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute consente di associare a ciascun proxy una **direttiva per la famiglia di indirizzi in uscita**. Per impostazione predefinita, il sistema operativo sceglie IPv4 o IPv6 (dual-stack, "Happy Eyeballs"). Quando imposti la direttiva su `ipv4` o `ipv6`, OmniRoute vincola ogni connessione tramite quel proxy alla famiglia scelta e **interrompe la connessione in modo sicuro** anziché ripiegare sull'altra famiglia.
+> **Fonte della verità:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Questa pagina descrive cos'è la direttiva, perché esiste, dove configurarla e come viene risolta in fase di esecuzione.
+OmniRoute consente a ciascun proxy di trasportare un file** direttiva sull'uscita address-family** . Per impostazione predefinita OS seleziona IPv4 o IPv6 (dual-stack, "Happy Eyeballs"). Quando imposti la direttiva su `ipv4` o `ipv6`, OmniRoute blocca ogni connessione attraverso quel proxy alla famiglia scelta e** fallisce chiuso** piuttosto che ricorrere all'altra famiglia.
+
+Questa pagina documenta cos'è la direttiva, perché esiste, dove la configuri e come il runtime la risolve.
 
 ---
 

@@ -82,6 +82,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` i `--api-key` są opcjami `omniroute`. Nie deklaruj ich ponownie w swoim poleceniu: przeczytaj je z `cmd.optsWithGlobals()`, jak wyżej.
+
 ## API kontekstu wtyczki
 
 Obiekt `ctx` przekazywany do `register(program, ctx)`:

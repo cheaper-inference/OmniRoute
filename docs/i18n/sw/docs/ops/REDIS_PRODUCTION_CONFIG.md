@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Tunga Mipangilio
 
-Utungaji wa uzalishaji (`docker-compose.prod.yml`) hutumia `redis:8.8.5-alpine`. Ongeza:
+Utungaji wa uzalishaji (`docker-compose.prod.yml`) hutumia `redis:8.8.6-alpine`. Ongeza:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Akiba ya — Redis→SQLite mbadala                                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Tenganisha mteja wa Redis kwa duka la hiari la upendeleo                              |
 | `src/lib/quota/storeFactory.ts`    | Hubadilisha kati ya viendeshi vya mgao wa `sqlite` na `redis`                         |
-| `docker-compose.prod.yml`          | Chombo cha Prod Redis (picha `redis:8.8.5-alpine`)                                    |
+| `docker-compose.prod.yml`          | Chombo cha Prod Redis (picha `redis:8.8.6-alpine`)                                    |
 | `.env.example`                     | Redis env vars nyaraka                                                                |
 | `src/app/api/local/redis/`         | API njia za ochestration ya chombo cha dev                                            |
 | `bin/cli/commands/redis.mjs`       | CLI amri za upangaji wa vyombo vya dev                                                |

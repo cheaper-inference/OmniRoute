@@ -4,7 +4,7 @@
 
 ---
 
-Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
+Objektiv funksjonssammenligning kontra populære AI-rutere med åpen kildekode.
 
 > **Metodikk** : Offentlig repo revidert 2026-Q2. Versjoner som oppført. Send inn rettelser via PR — vi ønsker at dette skal være nøyaktig.
 
@@ -19,8 +19,8 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 | **Tier 1/2/3 fallback (abonnement → billig → gratis)** |                   ✅ + UI                    |       håndbok       |        n/a        |  håndbok   |
 | **Token-komprimering**                                 | 12-motors stabel (RTK + Caveman + LLMLingua) |        ingen        |       ingen       |   ingen    |
 | **Multimodal generasjon (speech/music/video)**         |                      ✅                      |         ❌          |   gjennomføring   |     ❌     |
-| **Innebygd MCP server**                                |          ✅ 110 verktøy, 33 skoper           |         ❌          |        ❌         |     ❌     |
-| **A2A -protokollen**                                   |               ✅ 6 ferdigheter               |         ❌          |        ❌         |     ❌     |
+| **Innebygd MCP server**                                |           ✅ med per-nøkkel scopes           |         ❌          |        ❌         |     ❌     |
+| **A2A-protokollen**                                    |               ✅ 6 ferdigheter               |         ❌          |        ❌         |     ❌     |
 | **Minne (FTS5 + vektor)**                              |                      ✅                      |         ❌          |        ❌         |     ❌     |
 | **Rekkverk (PII, injeksjon, syn)**                     |                      ✅                      |       delvis        |        ❌         | ✅ betalt  |
 | **Skyagentintegrasjoner**                              |         Codex, Cursor, Devin, Jules          |         ❌          |        ❌         |     ❌     |
@@ -29,7 +29,7 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 | **Eval rammeverk**                                     |                 ✅ innebygd                  |         ❌          |        ❌         |  ⚠ betalt  |
 | **MITM proxy (skjærer opp Cursor/Antigravity)**        |          ✅ på tvers av plattformer          |         ❌          |        ❌         |     ❌     |
 | **CLI med systemstatusfelt (ingen Electron)**          |                      ✅                      |         ❌          |        n/a        |    n/a     |
-| **CLI maskin-ID autoaut**                              |                      ✅                      |         ❌          |        n/a        |    n/a     |
+| **CLI maskin-ID auto-aut**                             |                      ✅                      |         ❌          |        n/a        |    n/a     |
 | **Dashbord**                                           |                  Next.js 16                  |    grunnleggende    |    proprietær     | proprietær |
 | **i18n**                                               |                **67 steder**                 |         ❌          |        ❌         |     ⚠      |
 | **Offentlig agent ferdigheter (SKILL.md)**             |                    ✅ 45                     |         ❌          |        ❌         |     ❌     |
@@ -40,9 +40,9 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 
 - Du selv vert og ønsker** maksimal leverandørdekning** (590 tilbydere, 79 med gratis tilgang)
 - Du trenger en** innebygd MCP server** (LLM verktøy, minne, ferdigheter eksponert som verktøy)
-- Du trenger**A2A -protokollen** for agent-til-agent arbeidsflyter
+- Du trenger**A2A-protokollen** for agent-til-agent arbeidsflyter
 - Du vil** fingeravtrykk stealth** (JA3/JA4) for å unngå deteksjon av oppstrøms CAPTCHAs
-- Du trenger** bedriftsfunksjoner** (rekkverk, evaler, revisjonsspor) uten SaaS -regning
+- Du trenger** bedriftsfunksjoner** (rekkverk, evaler, revisjonsspor) uten SaaS-regning
 
 ## Når du bør velge LiteLLM
 

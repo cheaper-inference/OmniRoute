@@ -25,36 +25,36 @@ Pilnīga rokasgrāmata OmniRoute instalēšanai un konfigurēšanai virtuālajā
 
 ---
 
-## 1. Konfigurēt VM
+## 1. Konfigurējiet VM
 
-### 1.1 Izveidot instanci
+### 1.1. Izveidojiet instanci
 
-Savā iecienītākajā VPS pakalpojumu sniedzējā:
+Jūsu izvēlētajā VPS pakalpojumu sniedzējā:
 
 - Izvēlieties Ubuntu 24.04 LTS
-- Izvēlieties minimālo plānu (1 vCPU / 1 GB RAM)
-- Iestatiet spēcīgu root paroli vai konfigurējiet SSH atslēgu
-- Piezīmējiet **publisko IP** (piemēram, `203.0.113.10`)
+- Atlasiet minimālo plānu (1 vCPU / 1 GB RAM)
+- Iestatiet spēcīgu root paroli vai konfigurējiet SSH taustiņu
+- Ņemiet vērā** publisks IP** (piem., `203.0.113.10`)
 
-### 1.2 Savienoties, izmantojot SSH
+### 1.2 Savienojiet, izmantojot SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Atjaunināt sistēmu
+### 1.3. Atjauniniet sistēmu
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Instalēt Docker
+### 1.4. Instalējiet Docker
 
 ```bash
-# Instalēt atkarības
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Pievienot oficiālo Docker krātuvi
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Instalēt nginx
+### 1.5 Instalējiet nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Konfigurēt ugunsmūri (UFW)
+### 1.6. Ugunsmūra konfigurēšana (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (pārvirzīšana)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Padoms**: Lai nodrošinātu maksimālu drošību, ierobežojiet portus 80 un 443 tikai ar Cloudflare IP adresēm. Skatiet sadaļu [Uzlabotā drošība](#advanced-security).
+> **Padoms** : Lai nodrošinātu maksimālu drošību, ierobežojiet 80. un 443. portus tikai Cloudflare IPs. Sadaļā [Papildu drošība](#6-advanced-security) konfigurē uzticamas starpniekservera adreses nginx, taču neierobežo piekļuvi šiem portiem. Piemērojiet šo ugunsmūra ierobežojumu atsevišķi.
 
 ---
 

@@ -39,7 +39,7 @@ De onderstaande opdrachten zijn minimale gerichte controles, geen toestemming om
 
 - Providerdefinitie in `src/shared/constants/providers/` en de samenstelling ervan in `src/shared/constants/providers.ts`.
 - Modellen en mogelijkheden in `open-sse/config/providerRegistry.ts` of de uitgepakte registerbestanden.
-- Executor/translator -selectie, OAuth of API-sleutelconfiguratie en dashboardmiddelen. Leg de opnieuw gegenereerde `docs/reference/PROVIDER_REFERENCE.md` of README diagrammen niet vast: de release-vernieuwing herschrijft ze (`check:pr-derived-paths` faalt in een functie PR die ze draagt).
+- Executor/translator-selectie, OAuth of API-sleutelconfiguratie en dashboardmiddelen. Leg de opnieuw gegenereerde `docs/reference/PROVIDER_REFERENCE.md` of README diagrammen niet vast: de release-vernieuwing herschrijft ze (`check:pr-derived-paths` faalt in een functie PR die ze draagt).
 - Openbare inloggegevens moeten `resolvePublicCred()` gebruiken; Foutreacties moeten de gedeelde opgeschoonde fouthelpers gebruiken. Zie `docs/security/PUBLIC_CREDS.md` (git; niet gecompileerd in `/docs`) en [Error Sanitization](../security/ERROR_SANITIZATION.md).
 
 **Gefocuste lus**
@@ -47,8 +47,8 @@ De onderstaande opdrachten zijn minimale gerichte controles, geen toestemming om
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -59,7 +59,7 @@ Test ook elke betrokken verzoekfamilie: chat, reacties, afbeeldingen, insluiting
 
 **Contracten**
 
-- Waarden van publieke strategie en UI -metagegevens in `src/shared/constants/routingStrategies.ts`.
+- Waarden van publieke strategie en UI-metagegevens in `src/shared/constants/routingStrategies.ts`.
 - Verzending en bestellen onder `open-sse/services/combo.ts` en `open-sse/services/combo/`.
 - Comboschema's, doorzettingsvermogen, veerkrachtstatus, modelmogelijkheden en API/UI controles.
 - [Auto-Combo Engine](../routing/AUTO-COMBO.md) en veerkrachtdocumentatie wanneer gedrag verandert.
@@ -67,7 +67,7 @@ Test ook elke betrokken verzoekfamilie: chat, reacties, afbeeldingen, insluiting
 **Gefocuste lus**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -80,13 +80,13 @@ Gebruik lokaal deterministische mock-upstream-tests. Voor live combo-rook zijn i
 **Contracten**
 
 - Next.js route/page en gedeelde componentgrenzen onder `src/app/` en `src/shared/components/`.
-- API -antwoordvormen, loading/empty/error statussen, toetsenbord- en schermlezergedrag, responsieve lay-out, thema's en locale-uitbreiding.
+- API-antwoordvormen, loading/empty/error statussen, toetsenbord- en schermlezergedrag, responsieve lay-out, thema's en locale-uitbreiding.
 - Engelse UI bronreeksen in `src/i18n/messages/en.json`; geen nieuwe, op de gebruiker gerichte kopie hardcoderen.
 
 **Gefocuste lus**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -124,14 +124,14 @@ Dit is een leidraad voor het bestaande systeem, geen uitnodiging om de tooling o
 
 **Contracten**
 
-- Openbare opdrachten en vlaggen in `bin/cli/`, gegenereerde API -opdrachten, exitcodes, stdout/stderr en JSON uitvoervormen, config/environment -gedrag en verpakte bestanden.
-- CLI -gebruikersgerichte tekenreeksen moeten de CLI i18n-laag gebruiken (`t()` sleutels die bestaan in `bin/cli/locales/en.json`). Een feature PR bewerkt alleen `en.json`; `pt-BR` en de andere landinstellingen zijn bij release voltooid.
+- Openbare opdrachten en vlaggen in `bin/cli/`, gegenereerde API-opdrachten, exitcodes, stdout/stderr en JSON uitvoervormen, config/environment-gedrag en verpakte bestanden.
+- CLI-gebruikersgerichte tekenreeksen moeten de CLI i18n-laag gebruiken (`t()` sleutels die bestaan in `bin/cli/locales/en.json`). Een feature PR bewerkt alleen `en.json`; `pt-BR` en de andere landinstellingen zijn bij release voltooid.
 - Behoud Node als de ondersteunde runtime en het gepubliceerde binaire contract.
 
 **Gefocuste lus**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,8 +144,8 @@ Gebruik de exacte opdracht in een tijdelijke gegevensmap wanneer het gedrag afha
 
 **Contracten**
 
-- Domeinmodules onder `src/lib/db/`; importeer specifieke modules rechtstreeks (de oude `localDb.ts` -herexportlaag is verwijderd).
-- Genummerde, idempotente SQL -migraties onder `src/lib/db/migrations/`, transactieveiligheid, upgradegedrag, indexen en elke beller die door het schema wordt beïnvloed.
+- Domeinmodules onder `src/lib/db/`; importeer specifieke modules rechtstreeks (de oude `localDb.ts`-herexportlaag is verwijderd).
+- Genummerde, idempotente SQL-migraties onder `src/lib/db/migrations/`, transactieveiligheid, upgradegedrag, indexen en elke beller die door het schema wordt beïnvloed.
 - Routes en handlers geven nooit rechtstreeks ruwe SQL uit.
 
 **Gefocuste lus**
@@ -153,8 +153,8 @@ Gebruik de exacte opdracht in een tijdelijke gegevensmap wanneer het gedrag afha
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -164,21 +164,21 @@ Test zowel een nieuwe database als een upgrade van het eerdere schema wanneer u 
 
 **Contracten**
 
-- Root- en werkruimte manifests/lockfile, `scripts/build/`, Next.js standalone assemblage, `dist/` pakketinhoud, Electron platformmetagegevens, CI -workflows en implementatiewachters.
-- Ondersteunde knooppuntbereiken en het Bun -gebruik op de toegestane lijst in `CLAUDE.md` moeten intact blijven.
+- Root- en werkruimte manifests/lockfile, `scripts/build/`, Next.js standalone assemblage, `dist/` pakketinhoud, Electron platformmetagegevens, CI-workflows en implementatiewachters.
+- Ondersteunde knooppuntbereiken en het op de toelatingslijst vermelde Bun gebruik in `CLAUDE.md` moeten intact blijven.
 - Bouwartefacten blijven onopgemerkt; afhankelijkheids-, licentie-, workflow- en pakketbeleid zijn van toepassing.
 
 **Gefocuste lus**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Gebruik `npm run build` alleen lokaal als de wijziging van invloed is op compilatie, zelfstandige montage, activa of runtimebundeling. Gebruik `npm run build:release` alleen voor release/deploy validatie. de build van CI is het laatste platformonafhankelijke signaal; platformspecifieke Electron -veranderingen hebben het bijpassende gerichte bouw- of rookbewijs nodig.
+Gebruik `npm run build` alleen lokaal als de wijziging van invloed is op compilatie, zelfstandige montage, activa of runtimebundeling. Gebruik `npm run build:release` alleen voor release/deploy validatie. de build van CI is het laatste platformonafhankelijke signaal; platformspecifieke Electron-veranderingen hebben het bijpassende gerichte bouw- of rookbewijs nodig.
 
 ## Ontwikkelaarsscripts voor een gedeelde machine
 

@@ -10,38 +10,38 @@ Vaizdinis kiekvieno OmniRoute valdymo skydo skyriaus vadovas.
 
 ---
 
-## ✨ Svarbiausi v3.8.0 pakeitimai
+## ✨ v3.8.0 svarbiausi dalykai
 
-Perėjimo iš v3.7.x į v3.8.0 cikle pridėtas automatinis maršruto parinkimas be konfigūracijos, nauji paslaugų teikėjai, OAuth procesai, didesnis atsparumas ir gerokai funkcionalesnė CLI naudojimo patirtis. Toliau pateikiamos pagrindinės funkcijos, o visa išsami informacija pateikta tolesnėse dokumento dalyse ir susietose specifikacijose.
+V3.7.x → v3.8.0 ciklas pridėjo nulinės konfigūracijos automatinį maršruto parinkimą, naujus teikėjus, OAuth srautus, didesnį atsparumą ir daug turtingesnę CLI patirtį. Antraštės funkcijos žemiau — išsamią informaciją rasite toliau dokumente ir susietose specifikacijose.
 
-- 🤖 **Auto Combo / automatinis maršruto parinkimas be konfigūracijos** — naudokite prefiksus `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Veikimą užtikrina 16 veiksnių vertinimo variklis ir 6 kruopščiai parengti **režimų paketai** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code paslaugų teikėjas** (#2199) — visavertė registracija su modelių katalogu ir kvotų stebėjimu
-- 🆕 **Z.AI paslaugų teikėjas** — naujas nemokamo plano paslaugų teikėjas su kvotų žymomis
-- 🎬 **KIE medijos išplėtimas** — išplėstas katalogas, apimantis ir vaizdo įrašų generavimo modelius
-- 🔐 **Devin autentifikavimas** — darbalaukio programa importuoja esamą Devin API raktą, o CLI naudoja vietinius `devin auth login` prisijungimo duomenis
-- 🆓 **8 nauji nemokami paslaugų teikėjai** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Į manifestus atsižvelgiantis W1–W4 pakopų maršruto parinkimas** — paslaugų teikėjų manifestai valdo svertinį pakopos pasirinkimą
-- 🎨 **Visiškas Cursor suderinamumas su OpenAI** — įrankių iškvietimai, srautinis perdavimas ir seansų valdymas nuo pradžios iki pabaigos
-- 📊 **Cursor Pro plano naudojimas** — kvotos ir ciklo duomenys rodomi paslaugų teikėjų apribojimų valdymo skydelyje
-- ⚡ **Paslaugų pakopų išklotinė / Codex sparčiosios pakopos analizė** — kiekvienos pakopos suvartojimo matomumas
-- 📌 **Pastovus maršruto parinkimas kiekvienam seansui** — tarp užklausų Codex seansai išlaiko tą pačią paskyrą
-- 🔊 **Inworld TTS patobulinimai** — balsų katalogai, srautinis perdavimas ir delsos patobulinimai
-- 🔑 **Kiro autentifikavimas be grafinės sąsajos** — prisijungimas per vietinę `kiro-cli` SQLite saugyklą, naršyklė nereikalinga
-- 📉 **DeepSeek kvotų ir apribojimų stebėjimas** — dienos ir mėnesio naudojimas rodomas valdymo skydelyje
-- 🔄 **Į atkūrimą atsižvelgianti maršruto parinkimo strategija** — deriniai dabar teikia pirmenybę paskyroms, kurių kvotos laikotarpis bus atkurtas greičiausiai
-- ⏱️ **`fallbackDelayMs`** ir **dinaminis įrankių limito aptikimas** — tikslesnis atsarginio varianto įjungimo laikas ir kiekvienam paslaugų teikėjui taikomi įrankių skaičiaus apribojimai
-- 🔧 **Foninio režimo supaprastinimas (Responses API)** — jei pirminė paslauga nepalaiko foninės apklausos, pereinama į sinchroninį režimą ir pateikiamas struktūrizuotas įspėjimas
-- 🚦 **Kiekvienam paslaugų teikėjui pritaikyta 429 klasifikacija** ir `useUpstream429BreakerHints` jungiklis — tikslesnis grandinės išjungiklio veikimas naudojant pirminės paslaugos užklausų dažnio ribojimo užuominas
-- 🩺 **Modelių atvėsimo laikotarpių valdymo skydelis** — stebėkite kiekvieno modelio blokavimus ir rankiniu būdu vėl juos įjunkite naudotojo sąsajoje
-- 🔒 **Dinaminis MITM Linux sertifikatų aptikimas** — veikia Debian/Ubuntu, Fedora/RHEL, Arch ir kituose platinamuosiuose paketuose
-- 💻 **CLI patobulinimų rinkinys** — daugiau nei 20 komandų, įskaitant `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Qdrant įterpinių modelio aptikimas** — automatinis vektorių saugyklos modelio tikrinimas
-- 🔑 **API raktai / „Bearer“ raktai su `manage` aprėptimi** — administravimo operacijas programiškai atlikite per API
-- 🏥 **Derinių tikslų būklės analizė** ir **struktūrizuotas derinių kūrimo įrankis** — kiekvieno tikslo būklė ir naudotojo sąsajos kūrimo priemonė `(provider, model, connection)` veiksmams sudaryti
-- 🤝 **GitLab Duo OAuth paslaugų teikėjas** — prisijungimas naudojant GitLab prisijungimo duomenis
-- 🧠 **Samprotavimo pakartojimo podėlis** — hibridinis samprotavimo sekų išsaugojimas atmintyje ir SQLite
+- 🤖** Auto Combo / Zero-config automatinis maršruto parinkimas** — naudokite priešdėlius `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Palaikomas 16 faktorių balų varikliu ir 6 kuruojamu** režimo paketai** (greitai pristatyti, taupyti, pirmiausia kokybė, neprisijungus, pirmiausia patikimumas, chaoso režimas)
+- 🆕** Komandų kodo teikėjas** (#2199) — pirmos klasės registracija su modelių katalogu ir kvotų sekimu
+- 🆕** Z.AI teikėjas** — naujas laisvos pakopos teikėjas su kvotų etiketėmis
+- 🎬**KIE medijos išplėtimas** — išplėstinis katalogas, įskaitant vaizdo įrašų kartos modelius
+- 🔐**Devin autentifikavimas** — Desktop importuoja esamą Devin API raktą; CLI naudoja vietinius `devin auth login` kredencialus
+- 🆓** 8 nauji nemokami teikėjai** — LLM7, Lepton, UncloseAI, BazaarLink, užbaigimai, Enally, FreeTheAi, komandos kodas
+- 🎯** Manifestą suvokiantis pakopos maršrutas W1–W4** — teikėjas parodo disko svertinio lygio pasirinkimą
+- 🎨**Cursor visas OpenAI paritetas** — įrankių skambučiai, srautinis perdavimas, seansų valdymas iki galo
+- 📊**Cursor Pro plano naudojimas** — kvotos ir ciklo duomenys buvo pateikti teikėjo apribojimų informacijos suvestinėje
+- ⚡** Paslaugų lygio suskirstymas / Codex greitos pakopos analizė** — per pakopą suvartojimo matomumas
+- 📌** Seanso fiksuotas maršrutas** — Codex sesijos prisegamos toje pačioje paskyroje tarp posūkių
+- 🔊** Vidaus TTS patobulinimai** — balso katalogų, srautinio perdavimo ir delsos patobulinimai
+- 🔑**Kiro be galvos auth** — prisijungimas per vietinę `kiro-cli` SQLite parduotuvę, nereikia naršyklės
+- 📉**DeepSeek kvotos ir limito stebėjimas** — daily/monthly naudojimas rodomas prietaisų skydelyje
+- 🔄** Iš naujo nustatanti maršruto parinkimo strategija** — deriniai dabar teikia pirmenybę paskyroms, kurių kvotos langas nustatomas iš naujo greičiau
+- ⏱️**`fallbackDelayMs`** ir** dinaminis įrankio limito aptikimas** — tikslesnis atsarginis laikas + vienam teikėjui skirtų įrankių skaičiaus ribos
+- 🔧** Fono režimo pablogėjimas (Responses API)** — atmeta `background: true` ir sinchroniškai atsako, kai užklausa eina per pokalbių užbaigimus, ir registruoja įspėjimą
+- 🚦** Teikėjo 429 klasifikacija** + `useUpstream429BreakerHints` perjungti — tikslesnio pertraukiklio elgseną naudojant spartos ribojimo patarimus
+- 🩺** Modelio atvėsinimo prietaisų skydelis** — stebėkite kiekvieno modelio blokavimus ir rankiniu būdu iš naujo įgalinkite iš UI
+- 🔒**MITM dinaminis Linux sertifikato aptikimas** — veikia Debian/Ubuntu, Fedora/RHEL, Arch ir kitose platinimo sistemose
+- 💻**CLI patobulinimų rinkinys** — 20 + komandų, įskaitant `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant įterpimo modelio atradimas** — automatinis vektorių parduotuvės modelio zondas
+- 🔑**API raktai / nešiklio raktai su `manage` apimtimi** — atlikti administravimo operacijas programiškai per API
+- 🏥** Kombinuota tikslinė sveikatos analizė** +** struktūrinis kombinuotas kūrėjas** — tikslinės sveikatos ir UI statybininkas `(provider, model, connection)` laiptelių surinkimui
+- 🤝**GitLab Duo OAuth teikėjas** — prisijungimas su GitLab kredencialais
+- 🧠** Samprotavimo pakartojimo talpykla** — hibridas atmintyje + SQLite samprotavimo pėdsakų išlikimas
 
-📚 **Susiję dokumentai:** [Įgūdžių sistema](../frameworks/SKILLS.md) · [Atminties sistema](../frameworks/MEMORY.md) · [Debesijos agentai](../frameworks/CLOUD_AGENT.md) · [Žiniatinklio atgaliniai iškvietimai](../frameworks/WEBHOOKS.md) · [Samprotavimo pakartojimo podėlis](../routing/REASONING_REPLAY.md)
+📚** Susiję dokumentai:** [Įgūdžių sistema](../frameworks/SKILLS.md) · [Atminties sistema](../frameworks/MEMORY.md) · [Debesų agentai](../frameworks/CLOUD_AGENT.md) · [Žiniatinklio kabliukai](../frameworks/WEBHOOKS.md) · [Priežasčių pakartojimo talpykla](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Keturi API vertimų derinimo režimai: **Bandomoji aplinka** (formatų keitiklis
 
 ---
 
-## 🎮 Modelių bandomoji aplinka _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Išbandykite bet kurį modelį tiesiogiai valdymo skydelyje. Pasirinkite teikėją, modelį ir galinį tašką, kurkite užklausas naudodami Monaco Editor, gaukite atsakymų srautą realiuoju laiku, nutraukite jį vykdymo metu ir peržiūrėkite laiko metrikas.
+Išbandykite bet kurį modelį tiesiai iš prietaisų skydelio. Pasirinkite teikėją, modelį ir galinį tašką, rašykite raginimus naudodami „Monaco Editor“, srautiniu būdu perduokite atsakymus realiuoju laiku, nutraukite srautą viduryje ir peržiūrėkite laiko metrikas.
+
+### Peržiūrėkite vietinį failą
+
+Atidaryti** Žaidimų aikštelės → peržiūros failas** prietaisų skydelio leidime, kuriame yra žiūrovas. Naršyklė skaito tik jūsų pasirinktą failą. Peržiūrėjus jis niekada nesiunčiamas teikėjui ir nepridedamas prie užklausos. Nereikia jokių papildomų paslaugų ar prieigos prie vietinio katalogo.
+
+- Atidarykite ZIP aplanką ir pasirinkite narį, kad jį patikrintumėte. Žiūrovas priima iki 8 MiB viename archyve, 256 įrašus, 2 MiB vienam nariui, 16 MiB iš viso deklaruojamo išplėtimo ir maksimalų 100 kartų suspaudimo koeficientą. Galima atidaryti vieną įdėtą archyvą. Šifruoti, padalinti, ZIP64, sugadinti arba nesaugūs archyvai nepalaikomi.
+- Perjungti tarp** Lentelė** ir** Šaltinis** CSV ir TSV failams. Abu rodiniai yra tik skaitomi. Teksto failuose turi būti naudojamas UTF-8 arba UTF-16 su baitų eilės ženklu UTF-16.
+- „Markdown“ naudokite** Redaguoti** , tada** Išsaugoti kopiją** . Kopija išlaiko originalią koduotę, baitų eilės ženklą ir esamas eilučių pabaigas. Naujose eilutėse naudojama pirmoji eilutė, kuri baigiasi faile. Peržiūra patikrina kopiją prieš pasirenkant paskirties vietą. Riba yra 262 144 UTF-16 kodo vienetai, skaičiuojant CRLF kaip du. Jei naršyklė pradeda atsisiuntimą, prieš išmesdami juodraštį patikrinkite atsisiųstą kopiją. Atšaukus arba nepavykus išsaugoti originalas ir jūsų redagavimas lieka nepakitę. Išlieka tik „Markdown“ peržiūros nuostata. Išvalykite svetainės vietinės saugyklos raktą `omniroute.playground.markdown-view` kad iš naujo nustatytumėte šią nuostatą.
+- PDF ir HTML rodo ieškomą, pasirenkamą tekstą. Žiūrovas praleidžia aktyvų turinį ir įterptąją mediją. PDF peržiūros apribotos iki 80 puslapių ir 500 000 simbolių. Tik vaizdo nuskaitymui reikalinga išorinė peržiūros priemonė. Uždarykite peržiūrą, kad paleistumėte failą.
+
+### Peržiūrėkite žiniatinklio vaizdų nuorodas
+
+Į** Žaidimų aikštelė → API** , pasirinkite** Atsakymai** , jūsų modelis ir įgaliotas ryšys. Naudokite vaizdų paiešką tik tada, kai pasirinktas maršrutas ją palaiko. Redaktorius neįjungia paieškos automatiškai. Teikėjas gali apmokestinti paieškas. Jei užklausa palaikoma, išsaugokite esamą modelį ir įvestį bei naudokite šiuos [dokumentuotus laukus](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Vaizdų nuorodos, galimi antraštės ir šaltinio puslapiai rodomi virš neapdoroto atsakymo. Atidarius nuorodą, susisiekiama su ta svetaine. Tik teksto maršrutas gali nepateikti jokių vaizdų. Pašalinkite vaizdo parinktis ir įtraukite rezultatus, kad nebereikėtų jų prašyti. Vaizdo įvesties su aiškiai reikalaujama `original` detale prietaisų skydelyje pateikiama kitokia informacija, kai teikėjas nustato tą pačią įvestį ir praneša apie pakeitimą. Be šių įrodymų tikroji detalė lieka nežinoma. Nė viena funkcija nenustato, ką palaiko konkreti prenumerata.
 
 ---
 

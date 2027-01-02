@@ -305,6 +305,8 @@ Une fois l'application commencée, les mises à jour en direct du catalogue, les
 2. Entrez le code affiché sur [github.com/login/device](https://github.com/login/device) et autorisez l'appareil. Le flux de périphérique GitHub ne demande aucune étendue OAuth.
 3. OmniRoute envoie le jeton au serveur de flux Radar. Le radar vérifie votre étoile et renvoie un laissez-passer signé. Le tableau de bord tente de se synchroniser lorsque la vérification réussit et que la synchronisation est activée. Si le radar ne trouve pas l'étoile, démarrez le référentiel et sélectionnez** Revérifier** ou utilisez `--recheck` pour réutiliser le jeton stocké.
 
+Lorsque le dernier `GET /health` a signalé `mode` comme `off`, aucune étoile n'est nécessaire. `omniroute radar star` et `--recheck` le disent et sortent avec le code 0, sans connexion GitHub ni demande à Radar.
+
 OmniRoute appelle `POST https://github.com/login/device/code` pour demander le code et `POST https://github.com/login/oauth/access_token` pour rechercher le jeton. Radar gère la vérification du référentiel-star sur son serveur de flux. Pendant la synchronisation, OmniRoute tente de renouveler un pass proche de son expiration ou après que le flux signale son expiration.
 
 ### Stockage et retrait
@@ -334,6 +336,8 @@ Ces routes nécessitent une authentification et un indicateur `RADAR_ENABLED` ac
 | `POST`   | `/api/radar/star/poll`    | Sondez pour obtenir l'autorisation et vérifiez l'étoile.               |
 | `POST`   | `/api/radar/star/recheck` | Vérifiez l'étoile à l'aide du jeton enregistré.                        |
 | `DELETE` | `/api/radar/star`         | Effacez l'autorisation enregistrée.                                    |
+
+`start` et `recheck` répondent `409` avec le code `star_not_required` lorsque le dernier `mode` signalé est `off`.
 
 ---
 

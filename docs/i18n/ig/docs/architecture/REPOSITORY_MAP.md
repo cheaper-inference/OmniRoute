@@ -75,7 +75,7 @@ Faịlụ niile echekwara na mgbọrọgwụ nchekwa (`git ls-files | grep -v /`
 | Faịlụ       | Ebumnuche                                                                                   |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Otu isi iyi nke eziokwu maka onye inyeaka AI ọ bụla: mgbakọ, ọnụ ụzọ mara mma, Iwu siri ike |
-| `CLAUDE.md` | Koodu Claude – deltas akọwapụtara; mbubata `AGENTS.md`                                      |
+| `CLAUDE.md` | Claude Code- deltas pụrụ iche; mbubata `AGENTS.md`                                          |
 | `GEMINI.md` | Gemini-kpọmkwem deltas; na-atụ aka azụ `AGENTS.md`                                          |
 
 Ntụziaka akwụkwụ dịkwa n'akụkụ koodu ha kọwara: `open-sse/services/AGENTS.md` na `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Ntụziaka akwụkwụ dịkwa n'akụkụ koodu ha kọwara: `open-sse/services
 | `eslint.complexity.config.mjs`            | Nhazi standalone nwere naanị isi `complexity` + `max-lines-per-function` (nnwale ejiri ya)   |
 | `prettier.config.mjs` / `.prettierignore` | Prettier iwu na mwepu                                                                        |
 | `.editorconfig`                           | Ederede ndị editọ (ntinye oghere 2)                                                          |
-| `.markdownlint.json`                      | Ndụmọdụ markdown lint (`npm run lint:md`)                                                    |
+| `.markdownlint.json`                      | Ndụmọdụ markdown lint (`npm run lint:md`), faịlụ ọ na-amafe na `.markdownlint-cli2.jsonc`    |
 | `.vale.ini`                               | Ndụmọdụ prose lint (`npm run lint:prose`), okwu na `.vale/`                                  |
 
 ### Nnwale, nyocha na mkpuchi
@@ -557,11 +557,12 @@ Matrik zuru ezu: `CONTRIBUTING.md` → "Nnwale na-agba ọsọ" na [COVERAGE_PLA
 
 ## `deploy/` — Kubernetes
 
-| Ụzọ                                                | Ebumnuche                                                                                         |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Chaatị Helm (`Chart.yaml`, `values.yaml`, ndebiri maka ibuga, ọrụ, ntinye, PVC, nzuzo, nhazi map) |
-| `deploy/kubernetes/base/`                          | Hazie ntọala (oghere aha, ntinye, ọrụ, PVC, configmap, `secret.example.yaml`)                     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Mkpuchi dị iche iche nke ụyọkọ (ntinye, klaasị nchekwa, akụrụngwa, nyocha)                        |
+| Ụzọ                                                | Ebumnuche                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Chaatị Helm (`Chart.yaml`, `values.yaml`, ndebiri maka ibuga, ọrụ, ntinye, PVC, nzuzo, nhazi map)      |
+| `deploy/kubernetes/base/`                          | Kwado ntọala (oghere aha, ntinye, ọrụ, PVC, nhazi map, amụma netwọkụ, `secret.example.yaml`)           |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Mkpuchi nke kpọkọtara ụyọkọ (klas nchekwa, akụrụngwa, nyocha)                                          |
+| `deploy/kubernetes/components/`                    | Ịbanye Ingress maka ingress-nginx ma ọ bụ Traefik, nke ọ bụla nwere NetworkPolicy ya na-enye ohere iwu |
 
 Lee [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

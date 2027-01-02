@@ -10,20 +10,21 @@
 
 ## Nhà cung cấp là gì?
 
-Hãy hình dung nhà cung cấp giống như một **nhà mạng di động**. Cũng như bạn cần nhà mạng để thực hiện cuộc gọi, bạn cần nhà cung cấp AI để sử dụng các mô hình AI. OmniRoute giống như một chiếc điện thoại hoạt động với **mọi nhà mạng** — bạn có thể tự động chuyển đổi giữa các nhà cung cấp.
+Hãy nghĩ về một nhà cung cấp giống như một** hãng điện thoại** . Cũng giống như bạn cần một nhà cung cấp dịch vụ điện thoại để thực hiện cuộc gọi, bạn cần một nhà cung cấp AI để sử dụng các mô hình AI. OmniRoute giống như một chiếc điện thoại hoạt động với** tất cả các nhà mạng** — bạn có thể tự động chuyển đổi giữa chúng.
 
 ### Các loại nhà cung cấp
 
-| Loại           | Mô tả                     | Ví dụ                           | Chi phí                        |
-| -------------- | ------------------------- | ------------------------------- | ------------------------------ |
-| **Miễn phí**   | Không cần thanh toán      | Kiro, Pollinations              | $0                             |
-| **Khóa API**   | Bạn cần có khóa API       | OpenAI, Anthropic, Google       | Thanh toán theo mức sử dụng    |
-| **OAuth**      | Đăng nhập bằng tài khoản  | Claude Code, GitHub Copilot     | Phí đăng ký                    |
-| **Cookie web** | Sử dụng phiên trình duyệt | ChatGPT Web (Codex), Gemini Web | $0 (sử dụng tài khoản của bạn) |
+| Kiểu           | Nó là gì                          | Ví dụ                           | Trị giá                        |
+| -------------- | --------------------------------- | ------------------------------- | ------------------------------ |
+| **Miễn phí**   | Không cần thanh toán              | Kiro, Thụ phấn                  | $0                             |
+| **API**        | Bạn cần một khóa API              | OpenAI, Anthropic, Google       | Trả tiền cho mỗi lần sử dụng   |
+| **OAuth**      | Đăng nhập bằng tài khoản của bạn  | Claude Code, GitHub Copilot     | Đăng ký                        |
+| **Cookie Web** | Sử dụng phiên trình duyệt của bạn | ChatGPT Web (Codex), Gemini Web | $0 (sử dụng tài khoản của bạn) |
 
-### Nhà cung cấp sử dụng cookie web
+### Nhà cung cấp cookie web
 
-Xem **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** để biết hướng dẫn thiết lập chung, các hạn chế, cách khắc phục sự cố và hướng dẫn xác thực dành riêng cho từng nhà cung cấp.
+Nhìn thấy** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** để biết hướng dẫn thiết lập chung, các hạn chế, khắc phục sự cố và hướng dẫn xác thực dành riêng cho nhà cung cấp.
+
 ---
 
 ## khả năng tương thích Kimi API
@@ -45,116 +46,117 @@ Các nhà cung cấp này sử dụng kết nối khóa API và mô hình trò c
 
 ## Bắt đầu nhanh: Kết nối nhà cung cấp đầu tiên của bạn
 
-### Thiết lập nhà cung cấp miễn phí tùy chọn trong lần chạy đầu tiên
+### Tùy chọn thiết lập nhà cung cấp miễn phí chạy lần đầu
 
-Trình hướng dẫn trong lần chạy đầu tiên cung cấp một thẻ **Thiết lập nhà cung cấp miễn phí** rõ ràng. Trình hướng dẫn lấy danh sách đủ điều kiện hiện tại từ sổ đăng ký nhà cung cấp không yêu cầu xác thực của OmniRoute, sau đó cho phép bạn xem lại và bỏ chọn từng nhà cung cấp trước khi xác nhận. OmniRoute hiển thị thông báo lưu ý của nhà cung cấp và liên kết đến trang web của họ để bạn có thể xem trước các điều khoản, chính sách quyền riêng tư, tình trạng khả dụng và giới hạn tốc độ của bên thứ ba.
+Trình hướng dẫn chạy lần đầu tiên cung cấp một cách rõ ràng** Thiết lập nhà cung cấp miễn phí** thẻ. Nó lấy danh sách đủ điều kiện hiện tại từ sổ đăng ký nhà cung cấp không xác thực của OmniRoute, sau đó cho phép bạn xem xét và bỏ chọn từng nhà cung cấp trước khi xác nhận. OmniRoute hiển thị thông báo thận trọng của nhà cung cấp và liên kết đến trang web của nhà cung cấp để bạn có thể xem lại các điều khoản, quyền riêng tư, tính khả dụng và giới hạn tỷ lệ của bên thứ ba trước tiên.
 
-Hành động này là tùy chọn: việc hoàn tất trình hướng dẫn không bao giờ âm thầm tạo kết nối với các nhà cung cấp miễn phí. Trình hướng dẫn chỉ tạo những nhà cung cấp vẫn còn thiếu, giữ nguyên các kết nối hiện có đã được tùy chỉnh, đồng thời báo cáo riêng từng nhà cung cấp đã tạo, đã cấu hình và bị lỗi. Sau khi nhận được kết quả một phần, bạn có thể thử lại một cách an toàn chỉ với những nhà cung cấp bị lỗi.
+Hành động này là tùy chọn: việc hoàn tất trình hướng dẫn không bao giờ tạo ra các kết nối nhà cung cấp miễn phí một cách âm thầm. Nó chỉ tạo ra các nhà cung cấp vẫn còn thiếu, giữ nguyên các kết nối tùy chỉnh hiện có và các báo cáo được tạo, đã định cấu hình và các nhà cung cấp không thành công riêng lẻ. Bạn chỉ có thể thử lại các lỗi một cách an toàn sau khi đạt được một phần kết quả.
 
-### Tùy chọn A: Nhà cung cấp miễn phí (Không cần thẻ tín dụng)
+### Tùy chọn A: Nhà cung cấp miễn phí (Không có thẻ tín dụng)
 
 1. Mở bảng điều khiển tại `http://localhost:20128`
-2. Đi tới **Nhà cung cấp** → **Thêm nhà cung cấp**
-3. Chọn một trong các nhà cung cấp miễn phí sau:
+2. đi đến** Nhà cung cấp** →** Thêm nhà cung cấp**
+3. Chọn một trong những nhà cung cấp miễn phí sau:
    - **Kiro AI** — Các mô hình Claude miễn phí (không cần xác thực)
-   - **Pollinations** — GPT-5, Claude, Gemini miễn phí (không cần khóa)
-   - **LongCat** — 10M token miễn phí (cấp một lần, yêu cầu tài khoản + KYC)
-   - **Cloudflare AI** — Hơn 50 mô hình, 10K nơ-ron/ngày
-   - **MLX Gemma 26B** — Mô hình Apple Silicon cục bộ (~38.5 token/giây, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Mô hình Apple Silicon cục bộ (~9.1 token/giây, ~13.1GB RAM)
-4. Nhấp vào **Kết nối**
-5. Hoàn tất! Giờ đây bạn có quyền truy cập AI miễn phí.
+   - **Thụ phấn** — Miễn phí GPT-5, Claude, Gemini (không cần key)
+   - **LongCat** — 10 triệu token miễn phí (cấp một lần, yêu cầu tài khoản + KYC)
+   - **Cloudflare AI** mô hình — 50 +, 10K neurons/day
+   - **MLX Gemma 26B** — Mẫu Apple Silicon địa phương (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Mô hình Apple Silicon cục bộ (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. nhấp chuột** Kết nối**
+5. Xong! Bây giờ bạn có quyền truy cập AI miễn phí.
 
-### Tùy chọn B: Nhà cung cấp sử dụng khóa API (Trả phí)
+### Tùy chọn B: Nhà cung cấp khóa API (Trả phí)
 
-1. Lấy khóa API từ trang web của nhà cung cấp:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+1. Nhận khóa API từ trang web của nhà cung cấp:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Mở bảng điều khiển tại `http://localhost:20128`
-3. Đi tới **Nhà cung cấp** → **Thêm nhà cung cấp**
+3. đi đến** Nhà cung cấp** →** Thêm nhà cung cấp**
 4. Chọn nhà cung cấp của bạn
 5. Dán khóa API của bạn
-6. Nhấp vào **Kết nối**
-7. Hoàn tất! Giờ đây bạn có quyền truy cập vào các mô hình của nhà cung cấp đó.
+6. nhấp chuột** Kết nối**
+7. Xong! Bây giờ bạn có quyền truy cập vào các mô hình của nhà cung cấp đó.
 
-### Tùy chọn C: Nhà cung cấp OAuth (Gói đăng ký)
+### Tùy chọn C: Nhà cung cấp OAuth (Đăng ký)
 
 1. Mở bảng điều khiển tại `http://localhost:20128`
-2. Đi tới **Nhà cung cấp** → **Thêm nhà cung cấp**
+2. đi đến** Nhà cung cấp** →** Thêm nhà cung cấp**
 3. Chọn nhà cung cấp của bạn (ví dụ: Claude Code, GitHub Copilot)
-4. Nhấp vào **Kết nối bằng OAuth**
+4. nhấp chuột** Kết nối với OAuth**
 5. Đăng nhập bằng tài khoản của bạn
-6. Hoàn tất! Giờ đây bạn có quyền truy cập vào các mô hình thuộc gói đăng ký của mình.
+6. Xong! Bây giờ bạn có quyền truy cập vào các mô hình đăng ký của mình.
 
-### Tùy chọn D: Các mô hình MLX cục bộ (Apple Silicon)
+### Tùy chọn D: Mô hình MLX cục bộ (Apple Silicon)
 
-Đối với máy Mac Apple Silicon có bộ nhớ hợp nhất, OmniRoute hỗ trợ kết nối với các mô hình MLX cục bộ chạy qua `mlx-lm.server` dưới dạng các nhà cung cấp cục bộ thông thường tương thích với OpenAI.
+Đối với máy Mac Apple Silicon có bộ nhớ hợp nhất, OmniRoute hỗ trợ kết nối với các mô hình MLX cục bộ chạy qua `mlx-lm.server` như các nhà cung cấp cục bộ tương thích OpenAI thông thường.
 
 #### Điều kiện tiên quyết
 
-- **Máy Mac Apple Silicon** (M1/M2/M3/M4), khuyến nghị có bộ nhớ hợp nhất từ 24GB trở lên
-- Trình quản lý gói **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) với bộ nhớ hợp nhất 24GB + được khuyến nghị
+- **tia cực tím** quản lý gói: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Bắt đầu nhanh
 
-1. **Cài đặt các phần phụ thuộc**:
+1. **Cài đặt phụ thuộc** :
 
    ```bash
-   # Cài đặt uv nếu chưa được cài đặt
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Cài đặt mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Khởi động thủ công các máy chủ MLX** (trong các cửa sổ terminal riêng biệt):
+2. **Khởi động máy chủ MLX theo cách thủ công** (trong các thiết bị đầu cuối riêng biệt):
 
    ```bash
-   # Terminal 1: Gemma 4 26B A4B IT-QAT (cổng 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminal 2: Qwen 3.8 27B MLX Mixed (cổng 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Kết nối trong bảng điều khiển OmniRoute**:
-   - Đi tới **Nhà cung cấp** → **Thêm nhà cung cấp**
-   - Chọn **MLX Gemma 26B** hoặc **MLX Qwen 3.8 27B**
-   - Nhấp vào **Kết nối** (không cần khóa API)
+3. **Kết nối trong Bảng điều khiển OmniRoute** :
+   - đi đến** Nhà cung cấp** →** Thêm nhà cung cấp**
+   - Lựa chọn**MLX Gemma 26B** hoặc**MLX Qwen 3.8 27B**
+   - nhấp chuột** Kết nối** (không cần khóa API )
 
-4. **Sử dụng với OpenCode**:
+4. **Sử dụng với OpenCode** :
+
    ```bash
-   # Cấu hình OpenCode để sử dụng OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Sử dụng các mô hình MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Quản lý bộ nhớ
 
-**Quan trọng**: Với 24GB bộ nhớ hợp nhất, mỗi lần chỉ có thể chạy **một mô hình MLX lớn**.
+**Quan trọng** : Với bộ nhớ hợp nhất 24GB, chỉ** một mô hình MLX lớn có thể chạy cùng một lúc** .
 
-- Gemma 26B: mức sử dụng bộ nhớ tối đa ~15.9GB
-- Qwen 3.8 27B: mức sử dụng bộ nhớ tối đa ~13.1GB
+- Gemma 26B: ~ bộ nhớ tối đa 15,9GB
+- Qwen 3.8 27B: ~ bộ nhớ tối đa 13,1GB
 
-Bạn phải quản lý việc này theo cách thủ công:
+Bạn phải quản lý việc này một cách thủ công:
 
-- Mỗi lần chỉ chạy một máy chủ MLX, hoặc
-- Chạy cả hai trên các máy riêng biệt, hoặc
-- Dừng một máy chủ trước khi khởi động máy chủ còn lại
+- Mỗi lần chỉ chạy một máy chủ MLX hoặc
+- Chạy cả hai trên các máy riêng biệt hoặc
+- Dừng cái này trước khi bắt đầu cái kia
 
-OmniRoute không tự động quản lý các tiến trình máy chủ MLX — nó chỉ định tuyến yêu cầu đến các điểm cuối tương thích với OpenAI mà bạn cấu hình.
+OmniRoute không tự động quản lý các quy trình của máy chủ MLX — nó chỉ định tuyến các yêu cầu đến các điểm cuối tương thích với OpenAI mà bạn định cấu hình.
 
 #### Hỗ trợ gọi công cụ
 
-Cả hai mô hình đều hỗ trợ gọi công cụ tương thích với OpenAI. Kiểm tra bằng:
+Cả hai model đều hỗ trợ gọi công cụ tương thích với OpenAI. Kiểm tra với:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -169,13 +171,13 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 #### Khắc phục sự cố
 
-| Sự cố                        | Giải pháp                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| Máy chủ không khởi động      | Kiểm tra `uv run mlx_lm.server --help` và xác minh ID mô hình                           |
-| Hết bộ nhớ                   | Đảm bảo chỉ có một mô hình đang chạy; đóng các ứng dụng khác; kiểm tra Activity Monitor |
-| Kết nối bị từ chối           | Xác minh máy chủ đang chạy trên đúng cổng (11435/11436)                                 |
-| Phản hồi chậm                | Yêu cầu đầu tiên tải mô hình vào bộ nhớ (~30-60 giây); các yêu cầu tiếp theo sẽ nhanh   |
-| Gọi công cụ không thành công | Đảm bảo mô hình hỗ trợ công cụ; kiểm tra nhật ký OmniRoute để tìm lỗi chuyển đổi        |
+| Vấn đề                       | Giải pháp                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| Máy chủ sẽ không khởi động   | Kiểm tra `uv run mlx_lm.server --help` và xác minh mô hình IDs                        |
+| Hết bộ nhớ                   | Đảm bảo chỉ có một mô hình chạy; đóng các ứng dụng khác; kiểm tra Giám sát hoạt động  |
+| Kết nối bị từ chối           | Xác minh máy chủ đang chạy đúng cổng (11435/11436)                                    |
+| Phản hồi chậm                | Yêu cầu đầu tiên tải mô hình vào bộ nhớ (~ 30-60s); các yêu cầu tiếp theo nhanh chóng |
+| Công cụ gọi không thành công | Đảm bảo các công cụ hỗ trợ mô hình; kiểm tra nhật ký OmniRoute để tìm lỗi dịch thuật  |
 
 ---
 
@@ -266,77 +268,56 @@ Sau đó, sử dụng `model: "auto"` và OmniRoute sẽ tự động chọn nh�
 
 ---
 
-## Thiết lập dành riêng cho từng nhà cung cấp
+## Thiết lập dành riêng cho nhà cung cấp
 
 ### OpenAI
 
-1. Lấy API key: https://platform.openai.com/api-keys
+1. Nhận khóa API : <https://platform.openai.com/api-keys>
 2. Trong OmniRoute: Nhà cung cấp → Thêm nhà cung cấp → OpenAI
-3. Dán API key → Kết nối
+3. Dán khóa API → Kết nối
 
 ### Anthropic
 
-1. Lấy API key: https://console.anthropic.com/
+1. Nhận khóa API : <https://console.anthropic.com/>
 2. Trong OmniRoute: Nhà cung cấp → Thêm nhà cung cấp → Anthropic
-3. Dán API key → Kết nối
+3. Dán khóa API → Kết nối
 
 ### Google (Gemini)
 
-1. Lấy API key: https://aistudio.google.com/apikey
+1. Nhận khóa API : <https://aistudio.google.com/apikey>
 2. Trong OmniRoute: Nhà cung cấp → Thêm nhà cung cấp → Gemini
-3. Dán API key → Kết nối
+3. Dán khóa API → Kết nối
 
 ### DeepSeek
 
-1. Lấy API key: https://platform.deepseek.com/
+1. Nhận khóa API : <https://platform.deepseek.com/>
 2. Trong OmniRoute: Nhà cung cấp → Thêm nhà cung cấp → DeepSeek
-3. Dán API key → Kết nối
+3. Dán khóa API → Kết nối
 
-### Qoder: chọn phương thức truyền thông tin xác thực
+### Qoder: chọn phương tiện vận chuyển thông tin xác thực
 
-Qoder yêu cầu thông tin xác thực. Hai phương thức truyền của Qoder có các khả năng khác nhau; chỉ riêng tên mô hình
-không thể xác định một kết nối cụ thể có thể làm gì.
+Qoder yêu cầu thông tin xác thực. Hai phương tiện vận tải của nó có khả năng khác nhau; chỉ tên mẫu máy không xác định được kết nối cụ thể có thể làm gì.
 
-| Thông tin xác thực                       | Phương thức truyền của OmniRoute                    | Gọi công cụ từ bên gọi                                         | Truyền phát                                                      |
-| ---------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| PAT bắt đầu bằng `pt-`                   | Tiến trình `qodercli` cục bộ trên máy chủ OmniRoute | Không được hỗ trợ                                              | Có bộ đệm: SSE chỉ được phát sau khi CLI trả về toàn bộ phản hồi |
-| Access token không phải PAT hoặc API key | Điểm cuối HTTP tương thích với OpenAI của DashScope | Được chuyển tiếp, tùy thuộc vào mô hình/khóa phía thượng nguồn | Đường dẫn HTTP/SSE phía thượng nguồn                             |
+| Thông tin xác thực                                 | vận chuyển OmniRoute                               | Công cụ gọi điện                          | Truyền phát                                                        |
+| -------------------------------------------------- | -------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
+| PAT bắt đầu bằng `pt-`                             | Quá trình `qodercli` cục bộ trên máy chủ OmniRoute | Không được hỗ trợ                         | Đã đệm: SSE chỉ được phát ra sau khi CLI trả về câu trả lời đầy đủ |
+| Mã thông báo truy cập không phải PAT hoặc khóa API | DashScope Điểm cuối HTTP tương thích với OpenAI    | Đã đi qua, tuân theo model/key ngược dòng | Đường dẫn HTTP/SSE ngược dòng                                      |
 
-Đối với PAT, hãy cài đặt Qoder CLI trên cùng máy chủ hoặc container với OmniRoute. Tệp thực thi
-phải có thể được tìm thấy dưới tên `qodercli`, hoặc đặt `CLI_QODER_BIN` thành đường dẫn đến tệp thực thi đó. CLI
-chỉ được cài đặt trên máy chủ Docker sẽ không tự động có mặt trong container. Khi thiếu
-tệp nhị phân, hệ thống sẽ trả về lỗi rõ ràng hướng dẫn bạn cài đặt hoặc cấu hình đường dẫn.
+Đối với PAT, hãy cài đặt Qoder CLI trên cùng một máy chủ hoặc vùng chứa với OmniRoute. Tệp thực thi phải có thể được phát hiện dưới dạng `qodercli` hoặc đặt `CLI_QODER_BIN` thành đường dẫn thực thi của nó. Một CLI chỉ được cài đặt trên máy chủ Docker sẽ không tự động xuất hiện trong vùng chứa. Thiếu các tệp nhị phân sẽ tạo ra lỗi rõ ràng hướng bạn đến cài đặt cài đặt hoặc đường dẫn.
 
-Đường dẫn trò chuyện PAT có thời gian chờ tiến trình là 45 giây. Nó hợp nhất cuộc hội thoại thành một
-prompt và gọi CLI ở chế độ in không truyền phát. Việc yêu cầu `stream: true` sẽ thay đổi
-định dạng bao phản hồi thành SSE; điều này không cung cấp khả năng phân phối token thượng nguồn theo từng phần tăng dần.
-Quá trình xác thực CLI/liệt kê mô hình sử dụng thời gian chờ riêng là 20 giây. Đây là các giá trị mặc định
-hiện tại trong mã, không phải các cài đặt có thể cấu hình trên bảng điều khiển.
+Đường dẫn trò chuyện PAT có thời gian chờ xử lý là 45 giây. Nó chuyển cuộc trò chuyện thành một lời nhắc và gọi CLI ở chế độ in không phát trực tuyến. Yêu cầu `stream: true` thay đổi phong bì phản hồi thành SSE; nó không cung cấp khả năng phân phối mã thông báo ngược dòng gia tăng. Danh sách CLI validation/model sử dụng thời gian chờ 20 giây riêng biệt. Đây là các giá trị mặc định của mã hiện tại, không phải cài đặt bảng điều khiển có thể định cấu hình.
 
-Hãy sử dụng các kết nối PAT cho trò chuyện thông thường. Các yêu cầu tác tử có chứa `tools` hoặc `functions`
-kiểu cũ sẽ loại trừ các tài khoản PAT trong quá trình chọn thông tin xác thực, bao gồm cả các mục tiêu combo được ghim. Một nhóm
-Qoder hỗn hợp vẫn có thể chọn tài khoản HTTP của nó. Các lệnh gọi trực tiếp đến trình thực thi PAT cũng sẽ báo lỗi
-rõ ràng trước khi khởi chạy CLI thay vì âm thầm bỏ qua các định nghĩa công cụ. Hạn chế này
-liên quan đến các công cụ do bên gọi API cung cấp, không phải bất kỳ công cụ nội bộ nào mà Qoder
-CLI có thể tự sử dụng. Khóa HTTP không đảm bảo rằng mọi mô hình đều hỗ trợ công cụ; các bước
-kiểm tra khả năng thông thường của mô hình vẫn được áp dụng.
+Sử dụng kết nối PAT để trò chuyện đơn giản. Các yêu cầu của tác nhân mang `tools` hoặc `functions` kế thừa sẽ loại trừ các tài khoản PAT trong quá trình lựa chọn thông tin xác thực, bao gồm cả các mục tiêu kết hợp được ghim. Nhóm Qoder hỗn hợp vẫn có thể chọn tài khoản HTTP của nó. Các cuộc gọi trực tiếp đến trình thực thi PAT cũng thất bại rõ ràng trước khi khởi chạy CLI thay vì âm thầm loại bỏ các định nghĩa công cụ. Hạn chế này liên quan đến các công cụ do người gọi API cung cấp chứ không phải bất kỳ công cụ nội bộ nào mà Qoder CLI có thể sử dụng. Khóa HTTP không đảm bảo mọi mô hình đều hỗ trợ công cụ; kiểm tra khả năng mô hình bình thường vẫn được áp dụng.
 
-OAuth qua trình duyệt chỉ khả dụng khi quản trị viên cấu hình đủ cả năm thiết lập:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` và `QODER_OAUTH_CLIENT_SECRET`. Theo mặc định, chúng để trống; một
-bản cài đặt chưa được cấu hình nên sử dụng phương thức nhập thông tin xác thực được hỗ trợ thay vì giả định
-rằng quy trình đăng nhập qua trình duyệt đã sẵn sàng.
+Trình duyệt OAuth chỉ khả dụng khi quản trị viên định cấu hình tất cả năm cài đặt: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` và `QODER_OAUTH_CLIENT_SECRET`. Họ mặc định trống; cài đặt chưa được định cấu hình sẽ sử dụng tính năng nhập thông tin xác thực được hỗ trợ thay vì cho rằng luồng đăng nhập vào trình duyệt đã sẵn sàng.
 
-Tham chiếu triển khai: [Trình thực thi Qoder](../../open-sse/executors/qoder.ts),
-[môi trường chạy CLI](../../open-sse/services/qoderCli.ts) và
-[cấu hình OAuth](../../src/lib/oauth/constants/oauth.ts). Truyền phát PAT theo từng phần tăng dần
-và thời gian chờ có thể cấu hình là các cải tiến riêng biệt; hành vi này không cam kết cung cấp các tính năng đó.
+Tài liệu tham khảo triển khai: [trình thực thi Qoder](../../open-sse/executors/qoder.ts), [thời gian chạy CLI](../../open-sse/services/qoderCli.ts) và [cấu hình OAuth](../../src/lib/oauth/constants/oauth.ts). Truyền phát PAT tăng dần và thời gian chờ có thể định cấu hình là những cải tiến riêng biệt; hành vi này không hứa hẹn với họ.
 
 ### Groq
 
-1. Lấy API key: https://console.groq.com/
+1. Nhận khóa API : <https://console.groq.com/>
 2. Trong OmniRoute: Nhà cung cấp → Thêm nhà cung cấp → Groq
-3. Dán API key → Kết nối
+3. Dán khóa API → Kết nối
 
 ---
 

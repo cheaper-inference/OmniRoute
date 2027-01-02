@@ -16,47 +16,32 @@
 
 ---
 
-## §1 — MITM արմատային CA-ի տեղադրում (`77484.js`)
+## §1 — MITM root-CA տեղադրում (`77484.js`)
 
-**Սկզբնական կոդի ֆայլեր**՝
+**Աղբյուր ֆայլեր** :
 
-- `src/mitm/cert/install.ts` — հանրային `installCert()` / `uninstallCert()`,
-  ըստ հարթակի՝ `installCertWindows/Mac/Linux`։
-- `src/mitm/systemCommands.ts` — տեղադրման ուղիների կողմից օգտագործվող ընդհանուր `execFile` / `spawn` / PowerShell
-  օժանդակ գործառույթներ։
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, per-platform `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — կիսում է `execFile` / `spawn` / PowerShell օգնականները, որոնք օգտագործվում են տեղադրման ուղիների կողմից:
 
-**Գործարկման պայման**՝ օգտատերը տեղային կառավարման վահանակի
-`/dashboard/cli-tools/mitm` էջում սեղմում է «Միացնել MITM պրոքսին»։ Ուղին հասանելի է միայն loopback-ի միջոցով — տե՛ս #17 խիստ կանոնը
-`CLAUDE.md`-ում և `src/server/authz/routeGuard.ts::isLocalOnlyPath()`-ում։ Թունելի միջոցով բացահայտված
-JWT-ն **չի կարող** գործարկել այս կոդային ուղին։
+**ձգան** օգտատերը գործարկում է MITM սերվերը տեղական վահանակում, `/dashboard/tools/agent-bridge` ով կամ `/dashboard/cli-code/antigravity` ի Antigravity քարտի վրա, կամ սեղմում է** Վստահեք Cert** առաջին էջում։ Երթուղիները միայն տեղական են — տես կոշտ կանոն #17 `CLAUDE.md` ում և `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ում: Արտահոսած JWT բացահայտվել է թունելի միջոցով** չի կարող** գործարկել այս կոդի ուղին:
 
-**Կատարվող արտոնյալ գործողություններն ըստ հարթակի**՝
+**Կատարված արտոնյալ գործողություններ (մեկ հարթակի համար)** :
 
-| ՕՀ                     | Հրաման(ներ)                                                                                                       |
+| OS                     | Հրաման(ներ)                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>`՝ UAC-ի միջոցով                                                                   |
+| Windows                | `certutil -addstore Root <cert>` միջոցով UAC                                                                      |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | յուրաքանչյուր պրոֆիլի NSS DB-ի թարմացում՝ `certutil -d sql:<profile>`-ի միջոցով                                   |
+| Linux+Firefox/Chromium | մեկ պրոֆիլի համար NSS DB թարմացում `certutil -d sql:<profile>` միջոցով                                            |
 
-Սրանք նույն հրամաններն են, որոնք օգտագործվում են `mitmproxy`-ի, Charles Proxy-ի, Fiddler-ի և
-Caddy-ի կողմից։ OmniRoute-ում դրանց առկայության փաստը նկարագրված է
-`docs/security/STEALTH_GUIDE.md`-ում։
+Սրանք նույն հրամաններն են, որոնք օգտագործվում են `mitmproxy`, Charles Proxy-ի, Fiddler-ի և Caddy-ի կողմից: Այն փաստը, որ դրանք գոյություն ունեն OmniRoute ում, փաստագրված է `docs/security/STEALTH_GUIDE.md` ում:
 
-**v3.8.6-ի մեղմման միջոց**՝
+**v3.8.6 մեղմացում** :
 
-- `runElevatedPowerShell()`-ն այլևս չի օգտագործում `-EncodedCommand <base64utf16le>`։
-  Բարձրացված արտոնություններով կատարվող բովանդակությունը գրվում է յուրաքանչյուր կանչի համար ստեղծված ժամանակավոր `.ps1` ֆայլում (ռեժիմը՝ 0o600,
-  մասնավոր `mkdtempSync` գրացուցակի ներսում) և հղվում է `-File`-ի միջոցով։ Ֆայլը
-  ջնջվում է `finally`-ում։ Սա վերացնում է PowerShell-ի միջոցով
-  base64-կոդավորված արտոնությունների բարձրացման դասական հատկանիշը, որը նշել էր Socket.dev-ի AI
-  դասակարգիչը։
-- `installCertWindows`-ը պարունակում է ներկոդային `SECURITY-AUDITOR-NOTE:` բլոկ,
-  որը հղում է այստեղ։
+- `runElevatedPowerShell()` այլևս չի օգտագործում `-EncodedCommand <base64utf16le>`: Բարձրացված ծանրաբեռնվածությունը գրվում է մեկ զանգի ջերմաստիճանի `.ps1` ֆայլում (ռեժիմ 0o600, մասնավոր `mkdtempSync` գրացուցակի ներսում) և հղում է կատարվում `-File` միջոցով: Ֆայլն անջատված է `finally` ում: Սա հեռացնում է դասագրքի base64-elevation-via-PowerShell մատնահետքը, որը դրոշակված է Socket.dev-ի AI դասակարգիչով:
+- `installCertWindows` կրում է ներկառուցված `SECURITY-AUDITOR-NOTE:` բլոկ, որը ցույց է տալիս այստեղ:
 
-**Ինչու ենք այն պահպանում**՝ MITM պրոքսին փաստաթղթավորված գործառույթ է, որն օգտագործվում է
-`docs/security/STEALTH_GUIDE.md`-ում և `docs/frameworks/MITM-PROXY.md`-ում։ Դրա հեռացումը
-կխախտեր գործակալ-կամուրջ գործառույթների հավաքածուն։
+**Ինչու ենք մենք այն պահում** MITM վստահված անձը փաստաթղթավորված հատկանիշ է, որն օգտագործվում է `docs/security/STEALTH_GUIDE.md` և `docs/frameworks/AGENTBRIDGE.md` կողմից: Այն հեռացնելը կխախտի agent-bridge գործառույթների հավաքածուն:
 
 ---
 

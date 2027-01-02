@@ -12,12 +12,12 @@ Ukurasa huu unaandika njia mbili za usanidi tuli hapa chini; zote mbili hutoa us
 
 ---
 
-## Njia ya 1 — CLI jenereta (hakuna usakinishaji wa npm)
+## Njia ya 1 — CLI jenereta (hakuna npm install)
 
 Imependekezwa kwa watumiaji wa mwisho. Inasafirishwa kwa OmniRoute. Anaandika `opencode.json` mahali.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

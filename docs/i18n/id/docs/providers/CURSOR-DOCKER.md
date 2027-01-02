@@ -119,6 +119,6 @@ tanpa token penyegaran — impor ulang ketika chat mengembalikan galat autentika
 
 ## Terkait
 
-- Panduan Docker Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referensi login Cursor OpenCodex (eksternal):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker bimbingan: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- referensi login OpenCodex Cursor (eksternal):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

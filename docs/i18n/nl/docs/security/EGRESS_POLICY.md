@@ -4,13 +4,15 @@
 
 ---
 
-> **Zet uitgaand verkeer vast op één IP-familie — `auto`, `ipv4` of `ipv6` — per proxy, zodat uitgaand verkeer dat uitsluitend via IPv6 hoort te lopen nooit ongemerkt terugvalt op IPv4.**
+> **Pin uitgaand verkeer vast op een enkele IP familie — `auto`, `ipv4` of `ipv6` — per proxy, zodat een IPv6-only verkeer nooit stilletjes teruglekt naar IPv4.**
+
+<!-- -->
 
 > **Bron van waarheid:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Met OmniRoute kan elke proxy een **adresfamilierichtlijn voor uitgaand verkeer** hebben. Standaard kiest het besturingssysteem IPv4 of IPv6 (dual-stack, "Happy Eyeballs"). Wanneer je de richtlijn instelt op `ipv4` of `ipv6`, zet OmniRoute elke verbinding via die proxy vast op de gekozen familie en **weigert de verbinding veilig** in plaats van terug te vallen op de andere familie.
+OmniRoute laat elke proxy een** adres-familie uitgaande richtlijn** . Standaard kiest de OS IPv4 of IPv6 (dual-stack, "Happy Eyeballs"). Wanneer u de richtlijn instelt op `ipv4` of `ipv6`, pint OmniRoute elke verbinding via die proxy naar de gekozen familie en** mislukt gesloten** in plaats van terug te vallen op de andere familie.
 
-Deze pagina beschrijft wat de richtlijn is, waarom deze bestaat, waar je deze configureert en hoe deze tijdens runtime wordt verwerkt.
+Deze pagina documenteert wat de richtlijn is, waarom deze bestaat, waar u deze configureert en hoe de runtime deze oplost.
 
 ---
 

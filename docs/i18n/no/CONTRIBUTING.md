@@ -166,7 +166,7 @@ Omfang (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -212,7 +212,7 @@ Dekningsnotater:
 
 - `npm run test:coverage` sletter `coverage/` før du kjører `c8`. Den måler kildedekning for hovedenhetens testsuite, ekskluderer `tests/**` og inkluderer `open-sse/**`.
 - Dens `--check-coverage` flagg håndhever 60 % statements/lines/functions/branches. Det er den absolutte bunnen av Hard Rule 9 i [`AGENTS.md`](../../../AGENTS.md), ikke linjen som bestemmer en pull-forespørsel.
-- Blokkeringslinjen er dekningsratchet: `coverage.*` -beregningene i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedømt av CI** Dekning** sjekke. Les gjeldende verdier fra den filen, ikke fra et dokument: utgivelsen strammer dem med `npm run quality:ratchet -- --update`. Et løp som passerer 60 %-gulvet kan fortsatt svikte skralle.
+- Blokkeringslinjen er dekningsratchet: `coverage.*`-beregningene i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), bedømt av CI** Dekning** sjekke. Les gjeldende verdier fra den filen, ikke fra et dokument: utgivelsen strammer dem med `npm run quality:ratchet -- --update`. Et løp som passerer 60 %-gulvet kan fortsatt svikte skralle.
 - På en typisk utviklingsmaskin kan det hende at den monolittiske `npm run test:coverage` ikke blir ferdig. Hele suiten skriver titalls gigabyte med rå V8-dekning, og `c8` bretter alt på slutten av løpet. CI kjører det ikke på den måten. Hver enhet shard bretter sin egen dekning, og Dekning-jobben kombinerer shard-resultatene til én rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), seksjoner "Enhet dekning: slått sammen per shard" og "Dekningsskalle kjører i `test-coverage`").
 - For å lese resultatet som avgjør en pull-forespørsel, åpne dens** Dekning** sjekke. Jobbsammendraget inneholder dekningsrapporten og ratchet-resultatet, og `coverage-report` artefakten inneholder `coverage-summary.json` og `coverage-report.md`. Jobben kjører bare når hver enhetsskår løp og passerte. På en draft pull-forespørsel, på en pull-forespørsel, klassifiseres CI som å ha ingen kodeendringer, eller etter en rød shard,** Dekning** viser som hoppet over, uten oppsummering eller artefakter. På en ikke-draft pull-forespørsel som endrer kode og ble åpnet fra en gren av dette depotet, ble**PR Dekningskommentar** jobb legger ut rapporten som en kommentar. Når dekningen ikke kjørte, sier den kommentaren at dekningsartefakten ikke var tilgjengelig.
 - Hvis en PR endrer produksjonskode i `src/`, `open-sse/`, `electron/` eller `bin/`, må den legge til eller oppdatere automatiserte tester i samme PR
@@ -222,13 +222,13 @@ Dekningsnotater:
 
 ### Trekk forespørselskrav
 
-Før du åpner en PR, bruk [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til å kjøre den fokuserte loopen for det du endret. Den komplette enhetspakken (delt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dekningsgulvet og skralle (se "Dekningsnotater" ovenfor), og produksjonsoppbyggingen er CI ansvar — kjører dem lokalt legger ikke til noe signal som PR -sjekkene ikke allerede vil gi deg, og på mindre maskiner kan det mette verten (#8084):
+Før du åpner en PR, bruk [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) til å kjøre den fokuserte loopen for det du endret. Den komplette enhetspakken (delt i CI, se [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, dekningsgulvet og skralle (se "Dekningsnotater" ovenfor), og produksjonsoppbyggingen er CI ansvar — kjører dem lokalt legger ikke til noe signal som PR-sjekkene ikke allerede vil gi deg, og på mindre maskiner kan det mette verten (#8084):
 
-- Kjør testfilene som dekker endringen din: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Kjør testfilene som dekker endringen din: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Kjør `npm run lint`
 - Inkluder eller oppdater automatiserte tester i samme PR når produksjonskoden endres
 - I `node:test` filer, sett hver `await` på toppnivå (som `await import(...)`) før den første `test()` / `describe()`: under `--test-force-exit`, tester som er registrert etter at den stille kan aldri kjøres (#18045; håndheves av `npm run check:test-tla-order`)
-- Inkluder de endrede eller tilføyde testfilene i PR -beskrivelsen når produksjonskoden ble endret
+- Inkluder de endrede eller tilføyde testfilene i PR-beskrivelsen når produksjonskoden ble endret
 - Sjekk SonarQube resultatet på PR når prosjekthemmelighetene er konfigurert i CI
 
 Gjeldende teststatus:** 122 enhetstestfiler** dekker:
@@ -236,7 +236,7 @@ Gjeldende teststatus:** 122 enhetstestfiler** dekker:
 - Tilbyder oversettere og formatkonvertering
 - Hastighetsbegrensning, kretsbryter og spenst
 - Semantisk cache, idempotens, fremdriftssporing
-- Databaseoperasjoner og skjema (21 DB moduler)
+- Databaseoperasjoner og skjema
 - OAuth strømmer og autentisering
 - API endepunktvalidering (Zod v4)
 - MCP serververktøy og håndhevelse av omfang
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,7 +389,7 @@ Skriv enhetstester i `tests/unit/` som minst dekker:
 ## Fiks en gratis plan på 10 minutter
 
 1. Åpne leverandørens offisielle side. Kopier setningen eller JSON feltet som viser endringen.
-2. Finn raden i `open-sse/config/freeModelCatalog.data.ts`. Oppdater `monthlyTokens`, `freeType` eller IDs etter behov. Oppdater `// evidence:` -kommentaren med URL, dato og sitat. Sett `FREE_CATALOG_CURATED_AT` til datoen du sjekket kilden.
+2. Finn raden i `open-sse/config/freeModelCatalog.data.ts`. Oppdater `monthlyTokens`, `freeType` eller IDs etter behov. Oppdater `// evidence:`-kommentaren med URL, dato og sitat. Sett `FREE_CATALOG_CURATED_AT` til datoen du sjekket kilden.
 3. For en rad som fortsatt gir gratis tilgang, kjør hjelperen med den oppdaterte leverandøren og modellen IDs og den offisielle kilden URL.
 
    ```bash
@@ -398,12 +398,12 @@ Skriv enhetstester i `tests/unit/` som minst dekker:
 
    Legg til JSON til `evidence` matrisen i `config/quality/free-catalog-evidence.json`, og erstatte enhver oppføring for den raden. Fyll hver `TODO` med kildeutdraget hvis du blir bedt om det, et sammendrag, begrensningene og navnet ditt eller GitHub håndtaket ditt. Fjern radens gamle nøkkel fra `debt` hvis den finnes. Fjern foreldede poster for modellen IDs som ble fjernet, omdøpt eller merket `discontinued`.
 
-4. I samme PR oppdaterer du leverandørens probe i `scripts/quality/catalog-drift/manifest.json`. Oppdater den forventede frasen eller JSON -påstanden, `excerpt.sha256_16`, og `backs` etter behov. Legg til en sonde hvis leverandøren ikke har noen. Bruk en offentlig GET til en side eller API på leverandørens eget domene. Hvis dagens kilde motsier katalogen og rettelsen må vente, ikke endre `backs` for å skjule den. Si det i utgaven og i PR beskrivelsen. Hvis sonden fortsatt oppdager den samme endringen etter at et problem er lukket som fullført, kommenterer detektoren at sonden fortsatt ser den gamle grunnlinjen.
+4. I samme PR oppdaterer du leverandørens probe i `scripts/quality/catalog-drift/manifest.json`. Oppdater den forventede frasen eller JSON-påstanden, `excerpt.sha256_16`, og `backs` etter behov. Legg til en sonde hvis leverandøren ikke har noen. Bruk en offentlig GET til en side eller API på leverandørens eget domene. Hvis dagens kilde motsier katalogen og rettelsen må vente, ikke endre `backs` for å skjule den. Si det i utgaven og i PR beskrivelsen. Hvis sonden fortsatt oppdager den samme endringen etter at et problem er lukket som fullført, kommenterer detektoren at sonden fortsatt ser den gamle grunnlinjen.
 5. Kjør begge sjekkene.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Åpne PR og legg til `Closes #<issue>` i beskrivelsen.

@@ -4,13 +4,15 @@
 
 ---
 
-> **Ƙayyade zirga-zirgar bayan-gida zuwa dangin IP guda ɗaya — `auto`, `ipv4`, ko `ipv6` — ga kowane proxy, domin hanyar fita ta IPv6-kawai kada ta taɓa komawa IPv4 a ɓoye.**
+> **Sanya zirga-zirgar zirga-zirga zuwa gidan IP guda ɗaya — `auto`, `ipv4`, ko `ipv6` — kowane wakili, don haka IPv6-only egress baya yin shuru baya komawa zuwa IPv4.**
+
+<!-- -->
 
 > **Tushen gaskiya:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute yana ba kowane proxy damar ɗaukar **umarnin dangin adireshin hanyar fita**. Ta tsohuwa, OS ne ke zaɓar IPv4 ko IPv6 (dual-stack, "Happy Eyeballs"). Lokacin da ka saita umarnin zuwa `ipv4` ko `ipv6`, OmniRoute yana ƙayyade kowace haɗi da ke bi ta wannan proxy zuwa dangin da aka zaɓa kuma **yana hana haɗin gaba ɗaya idan ya gaza** maimakon komawa ɗayan dangin.
+OmniRoute yana barin kowane wakili ya ɗauki wani** adireshi-family egress umarnin** . Ta hanyar tsoho OS yana zaɓar IPv4 ko IPv6 (dual stack, "Happy Eyeballs"). Lokacin da kuka saita umarnin zuwa `ipv4` ko `ipv6`, OmniRoute yana haɗa kowane haɗi ta hanyar wakili ga dangin da aka zaɓa kuma** ya kasa rufe** maimakon komawa ga sauran iyali.
 
-Wannan shafin yana bayyana mene ne umarnin, dalilin samuwarsa, inda ake saita shi, da kuma yadda runtime ke warware shi.
+Wannan shafin yana tattara abin da umarnin yake, dalilin da yasa yake wanzu, inda kuka saita shi, da kuma yadda lokacin aiki yake warware shi.
 
 ---
 

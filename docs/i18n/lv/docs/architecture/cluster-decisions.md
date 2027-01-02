@@ -35,7 +35,7 @@ Abi šeit aprakstītie profili ir **horizontālās mērogošanas iespējas izvie
 
 | Serviss  | Attēls                  | Ostas       | Piezīmes                                              |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indekss; noturīgs apjoms `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indekss; noturīgs apjoms `omniroute-qdrant-data` |
 
 **Aktivizēšana:** apvērst `qdrantEnabled = true` sadaļā Iestatījumi UI** vai** iestatīt `QDRANT_HOST=qdrant` env. Skatiet [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts), lai uzzinātu par prioritātes noteikumiem (iestatījumu tabula → env var → noklusējuma).
 

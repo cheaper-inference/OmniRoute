@@ -10,23 +10,49 @@
 
 ## 第1步：安装OmniRoute
 
-选择您喜欢的方法：
+选择适合您设备的选项。对于电话，请参阅[在电话上](#on-a-phone)。
 
 ### 选项 A：npm（推荐）
 
+首先检查你的Node.js版本：
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute需要 22.x 行中的Node.js 22.22.2 或更高版本，或者 24.x、25.x 或 26.x。如果命令丢失或显示另一个版本，[请安装Node.js](https://nodejs.org/en/download)并打开新终端。然后运行：
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+首次安装会下载许多软件包，可能需要几分钟的时间。当 npm 打印`added <N> packages`时完成。
+
+该标志跳过包安装脚本并保留预构建的本机文件。 npm 可能会打印`ERESOLVE`和`deprecated`警告，这[是无害的](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated)。
+
+如果安装停止或命令不运行：
+
+- **Windows，“此系统上禁用运行脚本”：** PowerShell正在阻止 npm。[请改用命令提示符](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system)(`cmd`)。
+- **Windows，“无法识别全向”：**请按照[以下步骤](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized)操作。
+- **macOS或Linux、 `EACCES`：**您的用户无法写入 npm 的全局文件夹。 npm 解释了[如何修复它](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally)。
 
 ### 选项B： Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+`-v`选项将您的数据保存在Docker卷中。如果没有它，您在重新创建容器时会丢失数据。使用`127.0.0.1`，只有本机才能直接打开。要使用其他设备，请参阅[在电话上](#on-a-phone)。
 
 `:latest`是最高的**发表**稳定SemVer。确实如此**不是**跟踪 git `main`。将`cheaperinference/omniroute:X.Y.Z`固定为GitOps。请参阅[图像标签/发布渠道](../guides/DOCKER_GUIDE.md#release-channels)。
 
-### 选项 C：来自源头
+### 选项 C：桌面应用程序
+
+下载[最新版本](https://github.com/cheaper-inference/OmniRoute/releases/latest)的安装程序： `.exe`适用于Windows、 `.dmg`适用于macOS或`.AppImage`或`.deb`适用于Linux。该应用程序运行自己的服务器，因此不需要Node.js。
+
+Windows安装程序未经过代码签名，因此Windows或您的防病毒软件可能会发出警告。请参阅[防病毒误报](../guides/TROUBLESHOOTING.md#antivirus-false-positives)。
+
+### 选项 D：来自源头
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### 在电话上
+
+OmniRoute没有单独的手机应用程序。您可以执行的操作取决于手机：
+
+- **安卓：**使用 Termux 在手机上运行服务器。遵循[Termux 指南](../guides/TERMUX_GUIDE.md)。
+- **iPhone或iPad：**在另一台机器上运行服务器，例如计算机或VPS。在Safari中打开其HTTPS地址并选择**分享**→**添加到主屏幕**。 [PWA指南](../guides/PWA_GUIDE.md)包含iOS和 Android 的步骤。
+
+如果服务器位于您的计算机上，[隧道](../ops/TUNNELS_GUIDE.md)会为其提供手机可以打开的HTTPS地址。在打开一个仪表板之前，请设置仪表板密码并[需要API密钥](./SELF_HOST_GUIDE.md#exposing-beyond-localhost)。 Cloudflare快速隧道的地址在每次重新启动时都会发生变化，因此主屏幕快捷方式将停止工作。
+
 ---
 
-## 第 2 步：启动 OmniRoute
+## 第2步：启动OmniRoute
+
+如果您使用 npm 安装，请运行：
 
 ```bash
 omniroute
 ```
 
-OmniRoute 将在 `http://localhost:20128` 上启动。仪表板会自动打开。
+OmniRoute从`http://localhost:20128`开始。仪表板自动打开。
+
+当您打开桌面应用程序时，它会启动服务器。使用Docker或来自源代码，服务器已经在运行，因此在浏览器中打开`http://localhost:20128`。
+
+使用Docker，安装向导会要求一次性**引导令牌**选择密码后。显示容器日志并从最后`[BOOTSTRAP]`行末尾复制令牌。当容器重新启动时，令牌会发生变化，因此旧的行不再起作用：
+
+```bash
+docker logs omniroute
+```
+
+在macOS和Linux上， `docker logs omniroute | grep BOOTSTRAP`仅显示这些行。
 
 ---
 
@@ -138,25 +185,29 @@ omniroute launch-codex --model auto
 
 ## 常见问题
 
-### “我需要 API 密钥吗？”
+### “我需要API钥匙吗？”
 
-OmniRoute API 密钥用于验证您的工具。上游凭据取决于提供者：有些提供者需要 API 密钥或账户登录。不保证可免费使用。
+OmniRoute API密钥对您的工具进行身份验证。上游凭据取决于提供者：有些需要API密钥或帐户登录。不保证免费访问。
 
-### “`auto` 是什么？”
+### “ `auto`是什么？”
 
-`auto` 会让 OmniRoute 自动为每个请求选择最佳提供者。它会综合考虑速度、成本、质量和可用性。详情请参阅[自动组合指南](./AUTO-COMBO-GUIDE.md)。
+`auto`告诉OmniRoute自动为每个请求选择最佳的提供者。它考虑速度、成本、质量和可用性。有关详细信息，请参阅[自动组合指南](./AUTO-COMBO-GUIDE.md)。
 
-### “费用是多少？”
+### “它要多少钱？”
 
-OmniRoute 本身是**免费且开源的**。您只需为所使用的提供者付费。许多提供者都有免费套餐——请参阅[免费套餐指南](./FREE-TIERS-GUIDE.md)。
+OmniRoute本身就是**免费和开源**。您只需为您使用的提供者付费。许多提供者都有免费套餐—请参阅[免费套餐指南](./FREE-TIERS-GUIDE.md)。
 
-### “我可以将它与 Claude Code / Cursor / Copilot 一起使用吗？”
+### “我可以将它与Claude Code / Cursor / Copilot一起使用吗？”
 
-**可以！** OmniRoute 适用于任何支持 OpenAI 格式的工具。只需将基础 URL 设置为 `http://localhost:20128/v1`。有关具体的设置说明，请参阅 [CLI 工具指南](../reference/CLI-TOOLS.md)。
+**是的！** OmniRoute可与任何支持OpenAI格式的工具配合使用。只需将基础URL设置为`http://localhost:20128/v1`即可。有关具体设置说明，请参阅[CLI工具指南](../reference/CLI-TOOLS.md)。
 
-### “如果某个提供者出现故障怎么办？”
+### “我忘记了仪表板密码。现在怎么办？”
 
-OmniRoute 会自动跳过出现故障的提供者，并尝试下一个。您无需执行任何操作。详情请参阅[自动组合指南](./AUTO-COMBO-GUIDE.md)。
+从终端设置一个新的。 npm、 Docker和桌面应用程序的步骤位于[忘记仪表板密码](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password)中。
+
+### “如果提供者宕机了怎么办？”
+
+OmniRoute自动跳过失败的提供者并尝试下一个。你不需要做任何事情。有关详细信息，请参阅[自动组合指南](./AUTO-COMBO-GUIDE.md)。
 
 ---
 

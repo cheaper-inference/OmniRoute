@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Eesti)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Eesti)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (alias `cgpt-codex`) vahendab Codex Responsesi pöördeid autentitud ChatGPT brauseriseansi kaudu. See ei sõltu kasutuselt kõrvaldatud ühisest teenusepakkujast `chatgpt-web` ja kasutab MIT-i teatisega teostust asukohas `open-sse/vendor/codex-chatgpt-web/`, mis on värskendatud ülesvoolu versiooni v4.0.7 muudatuseni `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Ühise teenusepakkuja kasutuselt kõrvaldamine
+Aktiivne `chatgpt-web` pakkuja on sõltumatu brauseri vestlusadapter, mis on taastatud [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Selle tavalised vestlustaotlused võivad sisaldada pilte ja faile. Klienditööriistade kõned on ChatGPT-i omarakendustest eraldi. Piltide genereerimine, piltide redigeerimine ja natiivsed Deep Researchi väljundid vajavad oma kohaletoimetamise teed. Hoidke konto õigused ja automatiseerimisõigused adapteri toest eraldi. [ChatGPT tingimused](https://openai.com/policies/terms-of-use/)
 
-Varasemaid ühise teenusepakkuja ID-sid `chatgpt-web` ja `cgpt-web` enam ei tarnita, sest nende eelvõtme/töötõendi teostuse päritolu ei õnnestunud selgitada. Mõlemale ID-le tehtud selgesõnalised päringud, sealhulgas kaldkriipsuga algavad mudeli-ID-d ja salvestatud aliased, suletakse enne mis tahes ülesvoolupäringut HTTP-koodiga `410` ja koodiga **PROVIDER_RETIRED**.
+Faili ülekandmiseks pärast eksportimist laadige valitud fail üles `POST /v1/files` sse ja tooge selle baidid `GET /v1/files/{id}/content`, kasutades sama API võtit. Üleslaadimine salvestatakse selle võtme alla kasutaja pakutava failina.
 
-Migratsioon `168_retire_chatgpt_web.sql` märgib vastavad teenusepakkuja ühendused kustutatuks ja tühistab nende aktiivsed seansirendid. See säilitab ühenduste ajaloo ja API-võtmete lubatud loendid; see ei lisa lubatud loendisse asendusjuurdepääsu. See kasutuselt kõrvaldamine ei hõlma Codexi teenusepakkujat ega selle ühendusi.
+### Kohaliku brauseri adapteri piirangud
+
+`chatgpt-web` ja `gemini-web` aktiivsed vestlusmarsruudid näitavad `adapter_limits` `GET /v1/models` ja armatuurlaua kataloogis. Need väärtused kirjeldavad päringu käsitlemist OmniRoute poolt. Tokeni väljad kirjeldavad endiselt mudeli konteksti ja konfigureeritud piiranguid. Eraldi `account_context_window` väli on `null`, kuna kataloog ei saa kinnitada sisselogitud konto kontekstiakent.
+
+- ChatGPT Web valmistab vaikimisi ette kuni 24 000 UTF-16 koodiühikut. Piiri muutmiseks määrake `CHATGPT_WEB_MAX_PROMPT_CHARS` väärtusele 4000 kuni 200 000; `max_prepared_prompt_characters` väli teatab kasutatava väärtuse. Üksik liiga suur kasutajateade lükatakse tagasi ja suurema ajaloo vanemad pöörded võidakse tihendada. Adapter uurib manuseid kogu esitatud ajaloo ulatuses. See aktsepteerib kuni 10 manust, 20 MiB pildi kohta, 50 MiB iga muu faili kohta ja 50 MiB kokku.
+- Gemini Web (`gweb`) aktsepteerib viimase kasutajateate manuseid. Adapter piirab sõnumile 10 manust, 100 MiB mittevideofaili kohta ja 2 GiB video kohta. Väljal `max_total_video_seconds` kuvatakse kohalik `GEMINI_WEB_MAX_VIDEO_SECONDS`-seade, mille vaikeväärtus on 300 sekundit. See kehtib MP4, MOV (QuickTime) ja 3GP (3GPP), `video_duration_limit_mime_types` loetletud vormingute kohta. Adapter lükkab nendes vormingutes failid tagasi, kui ta ei suuda lugeda nende kestust. Kui järeltegevus vajab selle sisu, saatke varasem manus uuesti.
+
+### Ühine teenusepakkuja pensionile jäämine
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) loobus endisest ühisest rakendusest, kuna selle päritolu ei olnud võimalik kindlaks teha. Migration `168_retire_chatgpt_web.sql` seab eelmised ühendused hauakividele ja tühistab nende aktiivsed seansi rendilepingud, säilitades samas ühenduse ajaloo ja API-võtme lubade loendid. Selgesõnalised `cgpt-web` päringud, sealhulgas kaldkriipsuga eesliitega mudel IDs ja püsivad varjunimed, ebaõnnestuvad endiselt HTTP `410` ja koodiga**PROVIDER_RETIRED** enne mis tahes ülesvoolu taotlust.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) sillad Codex Vastused pöörduvad läbi autentitud ChatGPT-brauseri seansi. See on sõltumatu tavalisest `chatgpt-web` adapterist ja kasutab MIT-i märgatud teostust `open-sse/vendor/codex-chatgpt-web/` all, mida värskendatakse ülesvoolu versiooni 4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` kaudu.
 
 ## Eeltingimused
 
@@ -102,7 +115,7 @@ HTTP/SSE-varulahendust. Seejärel liigub edastus läbi
 
 ## Kontrollimine
 
-Käivitage pakkuja kontrollid ilma kasutuselt kõrvaldatud pakkujat käivitamata:
+Käivitage teenusepakkuja juhtelemendid ilma pensionile jäänud pakkujat kutsumata:
 
 ```bash
 node --import tsx/esm --test \\
@@ -111,7 +124,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Kasutuselt kõrvaldamise regressioonikaitsed asuvad järgmistes failides:
+Pensionile jäävad regressioonikaitsjad elavad:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

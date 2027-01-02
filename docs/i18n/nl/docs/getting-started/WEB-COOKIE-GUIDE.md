@@ -4,255 +4,251 @@
 
 ---
 
-Met webcookieproviders kan OmniRoute een AI-service gebruiken via je bestaande browsersessie in plaats van via een API-sleutel. Ze zijn handig wanneer je via de website van een service al toegang hebt en je wilt dat OmniRoute dezelfde geauthenticeerde sessie gebruikt.
+Webcookieproviders laten OmniRoute een AI-service gebruiken via uw bestaande browsersessie in plaats van een API sleutel. Ze zijn handig wanneer u al toegang heeft tot een dienst via de website ervan en wilt OmniRoute dezelfde geauthenticeerde sessie gebruikt.
 
-In tegenstelling tot providers met een API-sleutel verifiëren webcookieproviders je identiteit met de inloggegevens die je browser naar de website verzendt.
+In tegenstelling tot aanbieders van API-sleutels authenticeren aanbieders van webcookies zich met behulp van de inloggegevens die uw browser naar de website verzendt.
 
 ---
 
-# Voordat je begint
+## Voordat u begint
 
-> **Belangrijk:** Kopieer inloggegevens altijd uit een **live netwerkverzoek**, **niet** uit de cookieopslag van je browser.
+> **Belangrijk:** Kopieer altijd de inloggegevens van een** live netwerkverzoek** ,** niet** uit de cookie-opslag van uw browser.
 
-Veel verificatieproblemen worden veroorzaakt doordat cookies vanaf de verkeerde locatie worden gekopieerd.
+Veel authenticatieproblemen worden veroorzaakt door het kopiëren van cookies van de verkeerde plaats.
 
-## Kopieer NIET uit de cookieopslag
+### Voer NOT kopie uit van Cookie-opslag
 
-In de meeste browsers kun je opgeslagen cookies vinden via:
+De meeste browsers stellen opgeslagen cookies bloot via:
 
 ```
-Ontwikkelaarstools
-→ Toepassing (of Opslag)
+DevTools
+→ Application (or Storage)
 → Cookies
 ```
 
 Hoewel deze cookies er correct uitzien, kunnen ze:
 
-- verouderd zijn
-- onvolledig zijn
-- cookies missen die alleen bij geauthenticeerde verzoeken worden verzonden
+- muf
+- onvolledig
+- ontbrekende cookies worden alleen verzonden op geverifieerde verzoeken
 
-Het gebruik van deze waarden kan verificatiefouten veroorzaken, zelfs als ze geldig lijken.
+Het gebruik van deze waarden kan authenticatiefouten veroorzaken, zelfs als ze geldig lijken.
 
-## Kopieer uit een live verzoek
+### Kopieer van een Live Request
 
-Gebruik in plaats daarvan de cookies uit een geslaagd verzoek:
+Gebruik in plaats daarvan de cookies van een succesvol verzoek:
 
 ```
-Ontwikkelaarstools
-→ Netwerk
-→ Vernieuw de pagina
-→ Open een chat- of gespreksverzoek
-→ Verzoekheaders
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-De `Cookie`-verzoekheader bevat exact de verificatiegegevens die je browser met succes heeft gebruikt.
+De `Cookie` request header bevat de exacte authenticatie-informatie die uw browser met succes heeft gebruikt.
 
-Voor de meeste webcookieproviders is dit de waarde die je in OmniRoute moet plakken.
+Voor de meeste aanbieders van webcookies is dit de waarde die in OmniRoute moet worden geplakt.
 
 ---
 
-# Algemene configuratie
+## Algemene instellingen
 
-Het configuratieproces is voor de meeste webcookieproviders hetzelfde.
+Het installatieproces is voor de meeste aanbieders van webcookies hetzelfde.
 
-1. Meld je aan op de website van de provider.
+1. Log in op de website van de aanbieder.
 2. Open de ontwikkelaarstools van de browser.
-3. Open het tabblad **Netwerk**.
+3. Open de** Netwerk** tabblad.
 4. Vernieuw de pagina.
-5. Open een geauthenticeerd chat- of gespreksverzoek.
-6. Kopieer de vereiste verificatiegegevens.
+5. Open een geverifieerde chat of gespreksverzoek.
+6. Kopieer de vereiste authenticatiegegevens.
 7. Open OmniRoute.
-8. Ga naar **Providers → Provider toevoegen**.
-9. Selecteer je webcookieprovider.
+8. Ga naar** Providers → Provider toevoegen** .
+9. Selecteer uw webcookieprovider.
 10. Plak de inloggegevens.
-11. Klik op **Verbinding testen**.
-12. Sla de provider op.
+11. Klik** Verbinding testen** .
+12. Sla de aanbieder op.
 
-Welke inloggegevens precies vereist zijn, is afhankelijk van de provider.
-
----
-
-# Indelingen voor providerinloggegevens
-
-Verschillende websites slaan verificatiegegevens op verschillende manieren op. Sommige vereisen alleen cookies, terwijl andere mogelijk aanvullende headers of tokens vereisen.
-
-| Provider                        | Indeling van inloggegevens     | Providerhandleiding              |
-| ------------------------------- | ------------------------------ | -------------------------------- |
-| Claude Web                      | Volledige Cookie-verzoekheader | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Volledige Cookie-header        | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(verifiëren)_                 |                                  |
-| Copilot Web                     | _(verifiëren)_                 | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath  | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(verifiëren)_                 |                                  |
-| ...                             | ...                            | ...                              |
-
-> Werk deze tabel bij wanneer nieuwe webcookieproviders worden toegevoegd of bestaande providers hun verificatievereisten wijzigen.
-
-## NoTrack (notrack-web)
-
-NoTrack ([notrack.ai](https://notrack.ai)) is een gratis chatplatform voor consumenten waarvoor geen registratie vereist is — de sessie wordt bij het eerste bezoek anoniem aangemaakt en blijft behouden via drie cookies: `uid`, `si_usr_id` en `si_ses_id`. OmniRoute proxyt hetzelfde `/api/dispatch`-eindpunt via één model-id (`notrack-c`, alias `ntw`).
-
-### Stappen om verbinding te maken
-
-1. Open [notrack.ai](https://notrack.ai) in je browser en laat de anonieme sessiecookie instellen.
-2. Open **DevTools → Network**, vernieuw de pagina en klik op een willekeurig `/api`-verzoek.
-3. Kopieer onder **Request Headers** de volledige waarde van de `Cookie`-header.
-4. Ga in OmniRoute naar **Providers → Add Provider → NoTrack Web (Free)**.
-5. Plak de cookietekenreeks in het veld `apiKey` en klik op **Save**.
-
-OmniRoute extraheert `uid`, `si_usr_id` en `si_ses_id` uit de geplakte tekenreeks en bouwt een schone `Cookie`-header opnieuw op met uitsluitend die paren — plus `nt_session` (het `ntk_…`-token dat voor ingelogde accounts wordt ingesteld), indien aanwezig. Als een van de drie ontbreekt, wordt de onbewerkte geplakte tekenreeks ongewijzigd doorgestuurd, zodat beheerders met alternatieve indelingen kunnen experimenteren.
-
-### Model-id's
-
-| Model-id    | Weergavenaam | Opmerkingen                                                |
-| ----------- | ------------ | ---------------------------------------------------------- |
-| `notrack-c` | NoTrack C    | Standaard — het upstream-dispatchmodel `C`.                |
-| `C`         | NoTrack C    | Alias voor `notrack-c` (onbewerkte upstream-dispatchcode). |
-| `notrack`   | NoTrack C    | Alias voor `notrack-c`.                                    |
-| `ntw`       | NoTrack C    | Korte alias voor `notrack-c`.                              |
-
-Alle vier de model-id's verwijzen naar hetzelfde upstream-dispatchmodel (`C`).
-
-### Verzoekopties
-
-De executor accepteert deze optionele velden in de requestbody:
-
-| Bodyveld              | Standaard | Doel                                                                                      |
-| --------------------- | --------- | ----------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`   | Dispatchmodus (vrije tekenreeks; de upstream accepteert `usual`, …)                       |
-| `notrack_max_turns`   | `6`       | Aantal interne beurten dat de upstream mag uitvoeren voordat deze antwoordt.              |
-| `notrack_chat_id`     | `null`    | Hervat een bestaande upstream-chat (weglaten voor een nieuwe chat).                       |
-| `notrack_attachments` | `[]`      | Pass-through-array van upstream-bijlagebeschrijvingen.                                    |
-| `notrack_regenerate`  | `false`   | Stel in op `true` om een opnieuw gegenereerd antwoord voor de vorige beurt aan te vragen. |
-
-### Mogelijkheden
-
-- **Streamende en niet-streamende** chatvoltooiingen.
-- **Tool-calling** — stel `tools: [...]` in voor het verzoek; de executor serialiseert deze naar een tool-call-envelopecontract en parseert de antwoorden van het model terug naar OpenAI-`tool_calls`.
-- **`response_format`** — `json_object` en `json_schema` worden ondersteund. De executor extraheert het eerste JSON-object uit het antwoord van het model en zet dit vóór retournering om naar een tekenreeks.
-- **Redeneerhint** — de executor verzendt een `reasoning`-delta wanneer de upstream een `thinking`-event verzendt.
-
-### Beperkingen
-
-- De upstream legt gebruikslimieten op voor anoniem gebruik — wanneer die worden overschreden, retourneert de executor een 429 met een duidelijke melding.
-- Alle model-id's verwijzen naar hetzelfde upstream-dispatchmodel; er is geen schakeloptie per model.
-- De executor roept het `/api/chats`-eindpunt van de upstream niet aan, waardoor chatgeschiedenis en sessies niet automatisch worden beheerd. Gebruik `notrack_chat_id` om een bestaande upstream-chat te hervatten.
+De exacte vereiste inloggegevens zijn afhankelijk van de provider.
 
 ---
 
-# Wat webcookieproviders wel en niet kunnen
+## Inloggegevens van providers
 
-Webcookieproviders hergebruiken de chatinterface van een website. Ze bieden **niet** dezelfde mogelijkheden als officiële API's.
+Verschillende websites slaan authenticatie anders op. Sommige vereisen alleen cookies, terwijl andere mogelijk extra headers of tokens vereisen.
 
-## Ondersteund
+| Aanbieder                       | Credential-formaat                    | Handleiding voor aanbieders      |
+| ------------------------------- | ------------------------------------- | -------------------------------- |
+| Claude Web                      | Volledige koptekst voor cookieverzoek | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT web (Codex)             | Volledige Cookie-header               | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(verifiëren)_                        |                                  |
+| Copilot Web                     | _(verifiëren)_                        | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath         | `docs/providers/COPILOT-M365.md` |
+| Grok Web                        | _(verifiëren)_                        |                                  |
+| ...                             | ...                                   | ...                              |
 
-- Authenticeren met uw bestaande browsersessie
-- Toegang tot modellen die via uw account beschikbaar zijn
-- Chatreacties streamen
+> Werk deze tabel bij als er nieuwe webcookieproviders worden toegevoegd of als bestaande providers hun authenticatievereisten wijzigen.
+
+### NoTrack (notrack-web)
+
+NoTrack ( [notrack.ai](https://notrack.ai) ) is een gratis consumentenchatplatform zonder aanmelding. — de sessie wordt bij het eerste bezoek anoniem aangemaakt en blijft bestaan via drie cookies: `uid`, `si_usr_id` en `si_ses_id`. OmniRoute proxy's hetzelfde `/api/dispatch`-eindpunt via een enkele model-ID (`notrack-c`, alias `ntw`).
+
+#### Stappen om verbinding te maken
+
+1. Open [notrack.ai](https://notrack.ai) in uw browser en laat de anonieme sessiecookie instellen.
+2. Open**DevTools → netwerk** , vernieuw de pagina en klik op een `/api` verzoek.
+3. In** Vraag headers aan** , kopieer de volledige `Cookie` headerwaarde.
+4. Ga in OmniRoute naar** Providers → Provider → NoTrack Web toevoegen (gratis)** .
+5. Plak de cookiestring in het `apiKey` veld en** Redden** .
+
+OmniRoute extraheert `uid`, `si_usr_id` en `si_ses_id` uit de geplakte string en herbouwt een schone `Cookie` header met alleen de paren — plus `nt_session` (de `ntk_…`-tokenset voor ingelogde accounts) indien aanwezig. Als een van de drie ontbreekt, wordt de geplakte string ongewijzigd doorgestuurd. De verbindingscontrole waarschuwt vervolgens welke ontbreken, en dat geldt ook voor de fout wanneer NoTrack een verzoek weigert. Tekst met geen van de vier cookies wordt niet verzonden.
+
+#### Model-id's
+
+| Model-ID    | Weergavenaam | Opmerkingen                                               |
+| ----------- | ------------ | --------------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Standaard — het upstream-verzendingsmodel `C`.            |
+| `C`         | NoTrack C    | Alias voor `notrack-c` (onbewerkte upstream verzendcode). |
+| `notrack`   | NoTrack C    | Alias voor `notrack-c`.                                   |
+| `ntw`       | NoTrack C    | Korte alias voor `notrack-c`.                             |
+
+Alle vier de model-ID's verwijzen naar hetzelfde upstream-verzendingsmodel (`C`).
+
+#### Opties aanvragen
+
+De uitvoerder accepteert deze optionele velden in de aanvraagtekst:
+
+| Lichaamsveld          | Standaard | Doel                                                                                   |
+| --------------------- | --------- | -------------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`   | Verzendmodus (tekenreeks in vrije vorm; de stroomopwaartse accepteert `usual`, ...)    |
+| `notrack_max_turns`   | `6`       | Aantal interne beurten dat de stroomopwaarts kan duren voordat hij antwoordt.          |
+| `notrack_chat_id`     | `null`    | Hervat een bestaande upstream-chat (laat deze weg voor een nieuwe chat).               |
+| `notrack_attachments` | `[]`      | Pass-through-array van stroomopwaartse bijlagedescriptoren.                            |
+| `notrack_regenerate`  | `false`   | Stel `true` in om een opnieuw gegenereerd antwoord voor de vorige beurt aan te vragen. |
+
+#### Mogelijkheden
+
+- **Streaming en niet-streaming** chat-voltooiingen.
+- **Gereedschap bellen** — zet `tools: [...]` op het verzoek; de uitvoerder serialiseert ze in een tool-call-envelopcontract en parseert de antwoorden van het model terug naar OpenAI `tool_calls`.
+- **`response_format`** — `json_object` en `json_schema` worden ondersteund. De uitvoerder extraheert het eerste JSON object uit het antwoord van het model en stringeert het voordat het terugkeert.
+- **Redeneringstip** — de uitvoerder zendt een `reasoning` delta uit wanneer de upstream een `thinking`-gebeurtenis verzendt.
+
+#### Beperkingen
+
+- De stroomopwaartse handhaaft anonieme gebruiksquota — wanneer hij wordt geactiveerd, de uitvoerder laat een 429 zien met een vriendelijk bericht.
+- Alle model-ID's worden omgezet in hetzelfde upstream-verzendingsmodel; er is geen schakelaar per model.
+- De uitvoerder roept het `/api/chats` eindpunt van de upstream niet aan, dus de chatgeschiedenis/sessies worden niet automatisch beheerd. Gebruik `notrack_chat_id` om een bestaande upstream-chat te hervatten.
+
+---
+
+## Wat aanbieders van webcookies wel en niet kunnen doen
+
+Webcookieproviders hergebruiken de chatinterface van een website. Dat doen ze** niet** bieden dezelfde mogelijkheden als officiële APIs.
+
+### Ondersteund
+
+- Authenticeer met behulp van uw bestaande browsersessie
+- Krijg toegang tot modellen die beschikbaar zijn via uw account
+- Stream chatreacties
 - Geen API-sleutel vereist
 
-## Niet ondersteund
+### Niet ondersteund
 
-- Functies aanroepen
-- Hulpmiddelen aanroepen
+- Functie bellen
+- Gereedschap bellen
 - Automatische bestandsbewerking
-- Agentische IDE-workflows
-- Functies die alleen via de API beschikbaar zijn
+- Agentische IDE workflows
+- Functies die alleen API bevatten
 
-Dit is verwacht gedrag en is **geen** bug.
+Dit is verwacht gedrag en dat is het ook** niet** een bug.
 
-Als u uitvoering van hulpmiddelen, automatische bestandsbewerking of andere agentworkflows nodig hebt, gebruikt u een **API-sleutelprovider** in plaats van een Web Cookie-provider.
-
----
-
-# Kanttekening bij validatie
-
-Een geslaagde **Verbinding testen** of cookievalidatie controleert alleen of de opgegeven referenties de verwachte indeling lijken te hebben.
-
-Totdat Issue #7857 is opgelost, biedt een geslaagde validatie **geen garantie** dat de provider zich met succes kan authenticeren.
-
-Als de authenticatie nog steeds mislukt, controleer dan of u de referenties uit een actieve netwerkaanvraag hebt gekopieerd en niet uit de cookieopslag van de browser.
+Als u gereedschapsuitvoering, automatische bestandsbewerking of andere agentworkflows nodig heeft, gebruikt u een** API-sleutelprovider** in plaats van een webcookieprovider.
 
 ---
 
-# Problemen oplossen
+## Validatievoorbehoud
 
-## Authenticatie mislukt
+Een succesvolle** Verbinding testen** of cookievalidatie verifieert alleen dat de opgegeven inloggegevens in het verwachte formaat lijken te zijn.
 
-Controleer of de referenties zijn gekopieerd uit:
+Totdat probleem #7857 is opgelost, een succesvolle validatie** garandeert niet** dat de provider zich succesvol zal verifiëren.
+
+Als de authenticatie nog steeds mislukt, controleer dan of u de inloggegevens hebt gekopieerd van een live netwerkverzoek in plaats van van de opslag van browsercookies.
+
+---
+
+## Problemen oplossen
+
+### Authenticatie mislukt
+
+Controleer of de inloggegevens zijn gekopieerd van:
 
 ```
-Netwerk
-→ Aanvraagheaders
+Network
+→ Request Headers
 → Cookie
 ```
 
-en **niet** uit:
+En** niet** van:
 
 ```
-Toepassing
+Application
 → Cookies
 ```
 
 ---
 
-## Cookie werkt in de browser, maar niet in OmniRoute
+### Cookie werkt in browser, maar niet in OmniRoute
 
-Sommige providers bevatten cookies die alleen tijdens geauthenticeerde aanvragen worden verzonden.
+Sommige providers bevatten cookies die alleen worden verzonden tijdens geauthenticeerde verzoeken.
 
-Kopieer de referenties opnieuw uit een nieuwe netwerkaanvraag nadat u met succes een gesprek hebt geopend.
-
----
-
-## Sessie verlopen
-
-Web Cookie-providers gebruiken uw bestaande browsersessie.
-
-Als uw browsersessie verloopt of u zich afmeldt, moet u een nieuwe set referenties kopiëren. Raadpleeg voor het automatiseren van cookievernieuwing voor ondersteunde webproviders het bijbehorende hulpmiddel [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Kopieer de inloggegevens opnieuw van een nieuw netwerkverzoek nadat u met succes een gesprek hebt geopend.
 
 ---
 
-## Verbindingstest slaagt, maar aanvragen mislukken
+### Sessie verlopen
 
-Totdat Issue #7857 is opgelost, biedt een geslaagde validatie geen garantie dat de authenticatieaanvraag zal slagen.
+Webcookieproviders gebruiken uw bestaande browsersessie.
 
-Kopieer uw referenties opnieuw uit een nieuwe geauthenticeerde aanvraag voordat u het probleem verder onderzoekt.
+Als uw browsersessie verloopt of u zich afmeldt, moet u een nieuwe set inloggegevens kopiëren. Om de cookievernieuwing voor ondersteunde webproviders te automatiseren, raadpleegt u de begeleidende tool [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web mislukt met "Unsupported ChatGPT integrity dependency"
+### Testverbinding slaagt, maar verzoeken mislukken
+
+Totdat probleem #7857 is opgelost, garandeert het slagen van de validatie niet dat het authenticatieverzoek zal slagen.
+
+Kopieer uw inloggegevens opnieuw van een nieuw, geverifieerd verzoek voordat u verder gaat met het oplossen van problemen.
+
+---
+
+### ChatGPT Web mislukt met "niet-ondersteunde ChatGPT-integriteitsafhankelijkheid"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-De referentie is in orde — die fout is afkomstig van de bridge, niet van de sessie. chatgpt.com wijst zijn
-module-id's per implementatie toe en de bridge zette voorheen het id van de Sentinel-helper die wordt geïnstantieerd vast, waardoor een
-nieuwe build van chatgpt.com waarin de helper werd hernoemd elke beurt liet mislukken terwijl de cookie geldig bleef. Het opnieuw autoriseren
-van de verbinding kan dit niet oplossen.
+De referentie is prima — de fout komt van de bridge en niet van de sessie. chatgpt.com wijst zijn module-ID's per implementatie toe, en de brug die wordt gebruikt om de ID van de Sentinel-helper vast te zetten die hij instantieert, dus een herbouw van chatgpt.com die de helper hernoemde, ging elke beurt kapot terwijl de cookie geldig bleef. Het opnieuw autoriseren van de verbinding kan het probleem niet oplossen.
 
-Builds die de module via de eigen runtime van de pagina oplossen, zetten geen id vast en hebben hier geen last van. Als u de
-fout ziet, upgrade dan OmniRoute en voer de verbindingscontrole opnieuw uit.
+Builds die de module oplossen via de eigen runtime van de pagina, pin no id, en deze niet bereiken. Als u de fout ziet, upgrade dan OmniRoute en voer de verbindingscontrole opnieuw uit.
 
 ---
 
-# Voorbeeld van een provider
+## Voorbeeld van een aanbieder
 
-Raadpleeg voor een volledige providerspecifieke stapsgewijze handleiding:
+Voor een compleet providerspecifiek overzicht, zie:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-De handleiding voor Claude Web toont het volledige configuratieproces voor een Web Cookie-provider en dient als referentie-implementatie.
+De Claude Web handleiding demonstreert het volledige installatieproces voor een webcookieprovider en dient als referentie-implementatie.
 
 ---
 
-# Aanbevolen werkwijzen
+## Beste praktijken
 
-- Kopieer referenties uit een nieuwe geauthenticeerde aanvraag.
-- Vermijd het hergebruiken van oude cookies.
-- Houd uw browsersessie actief wanneer u Web Cookie-providers gebruikt.
-- Behandel gekopieerde cookies als gevoelige referenties.
-- Gebruik API-sleutelproviders wanneer u functies wilt aanroepen of agentworkflows nodig hebt.
+- Kopieer de inloggegevens van een nieuw, geverifieerd verzoek.
+- Vermijd hergebruik van oude cookies.
+- Houd uw browsersessie actief terwijl u webcookieproviders gebruikt.
+- Behandel gekopieerde cookies als gevoelige inloggegevens.
+- Gebruik API-sleutelproviders wanneer u functieaanroepen of agentworkflows nodig heeft.

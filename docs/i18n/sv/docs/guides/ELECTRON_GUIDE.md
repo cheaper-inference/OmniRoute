@@ -177,17 +177,21 @@ Fortsatte till `<DATA_DIR>/server.env`. `DATA_DIR` löser sig till:
 
 ## Sökning av miljöfil
 
-Innan servern skapas väljer huvudprocessen (`getPreferredEnvFilePath()` in `electron/main.js`).** en** `.env` -fil: den första av dessa som finns.
+Innan servern skapas väljer huvudprocessen (`readEnvFile()` in `electron/lib/envFileRules.js`).** en** `.env`-fil: den första av dessa som finns.
 
 1. `$DATA_DIR/.env`, när `DATA_DIR` är inställt i miljön som appen lanserades med.
 2. `<resolved DATA_DIR>/.env`, med samma standardinställningar som ovan: `%APPDATA%\omniroute\.env` på Windows, `$XDG_CONFIG_HOME/omniroute/.env` eller `~/.omniroute/.env` på Linux och macOS.
-3. `.env` i processens arbetskatalog.
+3. `.env` i processens arbetskatalog, mappen som appen öppnades från.
 
-Huvudprocessen läser endast den filen; senare kandidater slås inte ihop. Servermiljön byggs sedan med denna prioritet (högst först):
+De två första kan ställa in varje variabel. Den tredje följer samma regel som kommandoraden: den kan endast ställa in `REQUIRE_API_KEY` (för att slå på den), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` och `FORCE_COLOR`. När den har andra rader namnger ett meddelande dem och visar filen att flytta dem till. I huvudlöst läge går namnen bara till loggen. Om en av raderna är `DATA_DIR`, skriv hela sökvägen till den mappen i den nya filen.
 
-1. Electron -processmiljön (variabler ärvda från vad som än startade appen).
+Huvudprocessen läser endast filen den valde; senare kandidater slås inte ihop. Servermiljön byggs sedan med denna prioritet (högst först):
+
+1. Electron-processmiljön (variabler ärvda från vad som än startade appen).
 2. Den valda `.env` filen.
 3. `<DATA_DIR>/server.env` (bootstrap-hemligheterna ovan).
+
+Ett tomt värde ersätter aldrig ett från en lägre nivå, så `JWT_SECRET=` i en kopia av `.env.example` lämnar den sparade hemligheten i bruk.
 
 Processmiljön fångas när appen startar, så en system- eller användarmiljövariabel som ställs in medan appen körs (inklusive när den sitter i facket efter att dess fönster stängts) når inte servern förrän appen är helt avslutad och omstartad. För körtidsrattar som `CONTEXT_LENGTH_<PROVIDER>` (se [Miljövariabler: Kontextlängd per leverantör](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), föredrar du `.env` filen och avslutar sedan helt (fack,** Sluta** ) och starta om.
 
@@ -197,6 +201,15 @@ Processmiljön fångas när appen startar, så en system- eller användarmiljöv
 - macOS: `titleBarStyle: "hiddenInset"`, trafikljus vid `{ x: 16, y: 16 }`.
 - Windows/Linux: inbyggt titelfält.
 - Stäng-knappen minimerar till facket; fackmenyn har** Öppna OmniRoute** ,** Öppna Dashboard** (extern webbläsare),** Serverport** undermeny,** Sök efter uppdateringar** ,** Sluta** .
+
+### Springer utan fönster
+
+Starta appen med `--headless` för att köra dess server utan fönster och ingen ikon i fack. Det öppnar inte en webbläsare för dig: öppna instrumentpanelen på `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` stänger också av instrumentbrädan (se [Headless Mode](./HEADLESS.md) ).
+
+- **Skriv exakt `true`.** Servern och CLI accepterar även `1`, `yes` och `on`. I appen öppnar dessa värden fönstret på `{"error":"dashboard disabled (headless)"}`, en `404`.
+- **Ställ in den i miljön som appen startas från.** En `.env` fil når servern men inte fönstret, så samma fel visas, även med `true`.
+- **För att kontrollera att den är igång,** öppna `http://127.0.0.1:20128/api/monitoring/health`. Att starta appen igen visar ingenting.
+- **För att stoppa det,** använd terminalen som startade appen. Utan en bricka finns det ingen** Sluta** menyn och appen skriver ut `Press Ctrl+C to terminate the process.` där när servern är klar.
 
 ## Innehållssäkerhetspolicy
 

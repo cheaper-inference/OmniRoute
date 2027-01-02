@@ -10,20 +10,21 @@
 
 ## Vad är en leverantör?
 
-Tänk på en leverantör som en **mobiloperatör**. Precis som du behöver en mobiloperatör för att ringa samtal behöver du en AI-leverantör för att använda AI-modeller. OmniRoute är som en telefon som fungerar med **alla operatörer** – du kan växla automatiskt mellan dem.
+Tänk på en leverantör som en** telefonoperatör** . Precis som du behöver en telefonoperatör för att ringa, behöver du en AI leverantör för att använda AI-modeller. OmniRoute är som en telefon som fungerar med** alla transportörer** — kan du växla mellan dem automatiskt.
 
 ### Typer av leverantörer
 
-| Typ            | Vad det är                    | Exempel                         | Kostnad                  |
+| Typ            | Vad det är                    | Exempel                         | Kosta                    |
 | -------------- | ----------------------------- | ------------------------------- | ------------------------ |
-| **Gratis**     | Ingen betalning krävs         | Kiro, Pollinations              | $0                       |
-| **API-nyckel** | Du behöver en API-nyckel      | OpenAI, Anthropic, Google       | Betala efter användning  |
+| **Gratis**     | Ingen betalning krävs         | Kiro, Pollinationer             | $0                       |
+| **API nyckel** | Du behöver en API nyckel      | OpenAI, Anthropic, Google       | Betala per användning    |
 | **OAuth**      | Logga in med ditt konto       | Claude Code, GitHub Copilot     | Prenumeration            |
 | **Webbkaka**   | Använder din webbläsarsession | ChatGPT Web (Codex), Gemini Web | $0 (använder ditt konto) |
 
-### Leverantörer med webbkakor
+### Web Cookie-leverantörer
 
-Se **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** för allmänna konfigurationsanvisningar, begränsningar, felsökning och leverantörsspecifik vägledning för autentisering.
+Se** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** för allmänna installationsinstruktioner, begränsningar, felsökning och leverantörsspecifik autentiseringsvägledning.
+
 ---
 
 ## Kimi API kompatibilitet
@@ -45,79 +46,73 @@ Dessa leverantörer använder en API nyckelanslutning, och deras chattmodeller b
 
 ## Snabbstart: Anslut din första leverantör
 
-### Valfri konfiguration av kostnadsfria leverantörer vid första körningen
+### Valfri förstagångskonfiguration av gratisleverantörer
 
-Guiden för den första körningen erbjuder ett uttryckligt kort för att **Konfigurera kostnadsfria leverantörer**. Den hämtar den aktuella
-listan över kvalificerade leverantörer från OmniRoutes register över leverantörer utan autentisering och låter dig sedan granska och avmarkera varje
-leverantör innan du bekräftar. OmniRoute visar leverantörens varningsmeddelande och en länk till dess webbplats
-så att du först kan granska tredje partens villkor, integritetspolicy, tillgänglighet och hastighetsbegränsningar.
+Första-run-guiden erbjuder en explicit** Skapa gratis leverantörer** kort. Den hämtar den aktuella kvalificerade listan från OmniRoute register för leverantörer utan auktorisation, och låter dig sedan granska och avmarkera varje leverantör innan du bekräftar. OmniRoute visar leverantörens varningsmeddelande och en länk till dess webbplats så att du först kan granska tredjepartsvillkor, integritet, tillgänglighet och prisgränser.
 
-Den här åtgärden är valfri: när du slutför guiden skapas aldrig anslutningar till kostnadsfria leverantörer utan ditt medgivande.
-Endast leverantörer som fortfarande saknas skapas, befintliga anpassade anslutningar
-lämnas orörda och skapade, redan konfigurerade och misslyckade leverantörer rapporteras individuellt. Efter ett delvis lyckat resultat kan du
-säkert försöka igen enbart för de leverantörer som misslyckades.
+Den här åtgärden är valfri: avslutande av guiden skapar aldrig fria leverantörsanslutningar tyst. Den skapar bara leverantörer som fortfarande saknas, lämnar befintliga anpassade anslutningar orörda och rapporter skapade, redan konfigurerade och misslyckade leverantörer individuellt. Du kan säkert försöka igen endast felen efter ett delvis resultat.
 
-### Alternativ A: Kostnadsfri leverantör (inget kreditkort)
+### Alternativ A: Gratis leverantör (inget kreditkort)
 
-1. Öppna kontrollpanelen på `http://localhost:20128`
-2. Gå till **Leverantörer** → **Lägg till leverantör**
-3. Välj en av dessa kostnadsfria leverantörer:
-   - **Kiro AI** — Kostnadsfria Claude-modeller (ingen autentisering krävs)
-   - **Pollinations** — Kostnadsfria GPT-5-, Claude- och Gemini-modeller (ingen nyckel krävs)
-   - **LongCat** — 10 miljoner kostnadsfria token (engångstilldelning, kräver konto + KYC)
-   - **Cloudflare AI** — Över 50 modeller, 10 000 neuroner/dag
-   - **MLX Gemma 26B** — Lokal Apple Silicon-modell (~38,5 token/s, ~15,9 GB RAM)
-   - **MLX Qwen 3.8 27B** — Lokal Apple Silicon-modell (~9,1 token/s, ~13,1 GB RAM)
-4. Klicka på **Anslut**
-5. Klart! Du har nu kostnadsfri åtkomst till AI.
+1. Öppna instrumentbrädan vid `http://localhost:20128`
+2. Gå till** Leverantörer** →** Lägg till leverantör**
+3. Välj en av dessa gratisleverantörer:
+   - **Kiro AI** — Gratis Claude modeller (ingen autentisering behövs)
+   - **Pollinering** — Gratis GPT-5, Claude, Gemini (ingen nyckel behövs)
+   - **LongCat** — 10M tokens gratis (engångsbidrag, kräver konto + KYC)
+   - **Cloudflare AI** — 50 + modeller, 10K neurons/day
+   - **MLX Gemma 26B** — lokal Apple Silicon-modell (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — lokal Apple Silicon-modell (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klick** Ansluta**
+5. Gjort! Du har nu gratis AI åtkomst.
 
-### Alternativ B: Leverantör med API-nyckel (betald)
+### Alternativ B: API nyckelleverantör (betald)
 
-1. Hämta en API-nyckel från leverantörens webbplats:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Öppna kontrollpanelen på `http://localhost:20128`
-3. Gå till **Leverantörer** → **Lägg till leverantör**
+1. Få en API-nyckel från leverantörens webbplats:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Öppna instrumentbrädan vid `http://localhost:20128`
+3. Gå till** Leverantörer** →** Lägg till leverantör**
 4. Välj din leverantör
-5. Klistra in din API-nyckel
-6. Klicka på **Anslut**
-7. Klart! Du har nu åtkomst till den leverantörens modeller.
+5. Klistra in din API nyckel
+6. Klick** Ansluta**
+7. Gjort! Du har nu tillgång till den leverantörens modeller.
 
-### Alternativ C: OAuth-leverantör (abonnemang)
+### Alternativ C: OAuth-leverantör (prenumeration)
 
-1. Öppna kontrollpanelen på `http://localhost:20128`
-2. Gå till **Leverantörer** → **Lägg till leverantör**
-3. Välj din leverantör (t.ex. Claude Code eller GitHub Copilot)
-4. Klicka på **Anslut med OAuth**
+1. Öppna instrumentbrädan vid `http://localhost:20128`
+2. Gå till** Leverantörer** →** Lägg till leverantör**
+3. Välj din leverantör (t.ex. Claude Code, GitHub Copilot)
+4. Klick** Anslut med OAuth**
 5. Logga in med ditt konto
-6. Klart! Du har nu åtkomst till modellerna i ditt abonnemang.
+6. Gjort! Du har nu tillgång till dina prenumerationsmodeller.
 
-### Alternativ D: Lokala MLX-modeller (Apple Silicon)
+### Alternativ D: Lokala MLX modeller (Apple Silicon)
 
-För Mac-datorer med Apple Silicon och enhetligt minne stöder OmniRoute anslutning till lokala MLX-modeller som körs via `mlx-lm.server` som vanliga OpenAI-kompatibla lokala leverantörer.
+För Apple Silicon Mac-datorer med enhetligt minne, stöder OmniRoute anslutning till lokala MLX modeller som körs via `mlx-lm.server` som vanliga OpenAI-kompatibla lokala leverantörer.
 
 #### Förutsättningar
 
-- **Mac med Apple Silicon** (M1/M2/M3/M4) med minst 24 GB enhetligt minne rekommenderas
-- Pakethanteraren **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) med 24 GB + enhetligt minne rekommenderas
+- **uv** pakethanterare: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Snabbstart
 
-1. **Installera beroenden**:
+1. **Installera beroenden** :
 
    ```bash
-   # Installera uv om det inte redan är installerat
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Installera mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Starta MLX-servrar manuellt** (i separata terminaler):
+2. **Starta MLX servrar manuellt** (i separata terminaler):
 
    ```bash
    # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
@@ -127,38 +122,39 @@ För Mac-datorer med Apple Silicon och enhetligt minne stöder OmniRoute anslutn
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Anslut i OmniRoute-kontrollpanelen**:
-   - Gå till **Leverantörer** → **Lägg till leverantör**
-   - Välj **MLX Gemma 26B** eller **MLX Qwen 3.8 27B**
-   - Klicka på **Anslut** (ingen API-nyckel krävs)
+3. **Anslut i OmniRoute Dashboard** :
+   - Gå till** Leverantörer** →** Lägg till leverantör**
+   - Välja**MLX Gemma 26B** eller**MLX Qwen 3.8 27B**
+   - Klick** Ansluta** (ingen API nyckel behövs)
 
-4. **Använd med OpenCode**:
+4. **Använd med OpenCode** :
+
    ```bash
-   # Konfigurera OpenCode för att använda OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Använd MLX-modeller
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Minneshantering
 
-**Viktigt**: Med 24 GB enhetligt minne kan endast **en stor MLX-modell köras åt gången**.
+**Viktig** : Endast med 24 GB enhetligt minne** en stor MLX-modell kan köras åt gången** .
 
-- Gemma 26B: ~15,9 GB maximal minnesanvändning
-- Qwen 3.8 27B: ~13,1 GB maximal minnesanvändning
+- Gemma 26B: ~ 15,9 GB toppminne
+- Qwen 3.8 27B: ~ 13.1GB toppminne
 
 Du måste hantera detta manuellt:
 
-- Kör endast en MLX-server åt gången, eller
-- Kör båda på separata datorer, eller
+- Kör bara en MLX-server åt gången, eller
+- Kör båda på separata maskiner, eller
 - Stoppa den ena innan du startar den andra
 
-OmniRoute hanterar inte MLX-serverprocesser automatiskt — det dirigerar endast förfrågningar till de OpenAI-kompatibla slutpunkter som du konfigurerar.
+OmniRoute hanterar inte automatiskt MLX serverprocesser — den dirigerar bara förfrågningar till de OpenAI-kompatibla slutpunkter du konfigurerar.
 
-#### Stöd för verktygsanrop
+#### Tool Calling Support
 
 Båda modellerna stöder OpenAI-kompatibla verktygsanrop. Testa med:
 
@@ -175,13 +171,13 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 #### Felsökning
 
-| Problem                  | Lösning                                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Servern startar inte     | Kontrollera `uv run mlx_lm.server --help` och verifiera modell-ID:n                                |
-| Slut på minne            | Säkerställ att endast en modell körs; stäng andra appar; kontrollera Aktivitetskontroll            |
-| Anslutningen nekades     | Kontrollera att servern körs på rätt port (11435/11436)                                            |
-| Långsamma svar           | Den första förfrågan läser in modellen i minnet (~30–60 s); efterföljande förfrågningar går snabbt |
-| Verktygsanrop misslyckas | Säkerställ att modellen stöder verktyg; kontrollera OmniRoute-loggarna efter översättningsfel      |
+| Utfärda                  | Lösning                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Servern startar inte     | Kontrollera `uv run mlx_lm.server --help` och verifiera modellen IDs                      |
+| Slut på minne            | Se till att endast en modell körs; stäng andra appar; kontrollera Activity Monitor        |
+| Anslutningen vägrades    | Verifiera att servern körs på rätt port (11435/11436)                                     |
+| Långsamma svar           | Första begäran laddar modellen i minnet (~ 30-60s); efterföljande förfrågningar är snabba |
+| Verktygsanrop misslyckas | Se till att modellen stöder verktyg; kontrollera OmniRoute-loggar för översättningsfel    |
 
 ---
 
@@ -272,77 +268,56 @@ Använd sedan `model: "auto"` så väljer OmniRoute automatiskt den bästa lever
 
 ---
 
-## Leverantörsspecifik konfiguration
+## Leverantörsspecifik inställning
 
 ### OpenAI
 
-1. Hämta API-nyckel: https://platform.openai.com/api-keys
-2. I OmniRoute: Leverantörer → Lägg till leverantör → OpenAI
-3. Klistra in API-nyckeln → Anslut
+1. Hämta API nyckel: <https://platform.openai.com/api-keys>
+2. In OmniRoute: Leverantörer → Lägg till Provider → OpenAI
+3. Klistra API key → Connect
 
 ### Anthropic
 
-1. Hämta API-nyckel: https://console.anthropic.com/
-2. I OmniRoute: Leverantörer → Lägg till leverantör → Anthropic
-3. Klistra in API-nyckeln → Anslut
+1. Hämta API nyckel: <https://console.anthropic.com/>
+2. In OmniRoute: Leverantörer → Lägg till Provider → Anthropic
+3. Klistra API key → Connect
 
 ### Google (Gemini)
 
-1. Hämta API-nyckel: https://aistudio.google.com/apikey
-2. I OmniRoute: Leverantörer → Lägg till leverantör → Gemini
-3. Klistra in API-nyckeln → Anslut
+1. Hämta API nyckel: <https://aistudio.google.com/apikey>
+2. In OmniRoute: Leverantörer → Lägg till Provider → Gemini
+3. Klistra API key → Connect
 
 ### DeepSeek
 
-1. Hämta API-nyckel: https://platform.deepseek.com/
-2. I OmniRoute: Leverantörer → Lägg till leverantör → DeepSeek
-3. Klistra in API-nyckeln → Anslut
+1. Hämta API nyckel: <https://platform.deepseek.com/>
+2. In OmniRoute: Leverantörer → Lägg till Provider → DeepSeek
+3. Klistra API key → Connect
 
-### Qoder: välj transportmetod för autentiseringsuppgifter
+### Qoder: välj autentiseringstransport
 
-Qoder kräver autentiseringsuppgifter. Dess två transportmetoder har olika funktioner; enbart
-ett modellnamn anger inte vad en viss anslutning kan göra.
+Qoder kräver inloggningsuppgifter. Dess två transporter har olika kapacitet; ett modellnamn ensamt identifierar inte vad en viss anslutning kan göra.
 
-| Autentiseringsuppgift                  | OmniRoute-transport                            | Verktygsanrop från anroparen                         | Strömning                                                           |
-| -------------------------------------- | ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------- |
-| PAT som börjar med `pt-`               | Lokal `qodercli`-process på OmniRoute-värden   | Stöds inte                                           | Buffrad: SSE skickas först efter att CLI har returnerat hela svaret |
-| Åtkomsttoken eller API-nyckel utan PAT | DashScope-slutpunkt för OpenAI-kompatibel HTTP | Vidarebefordras, beroende på uppströmsmodell/-nyckel | HTTP/SSE-sökväg uppströms                                           |
+| Inloggningsuppgifter                   | OmniRoute transport                          | Ringer verktyg som ringer                        | Streaming                                                        |
+| -------------------------------------- | -------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
+| PAT som börjar med `pt-`               | Lokal `qodercli` process på OmniRoute värden | Utan stöd                                        | Buffert: SSE sänds ut först efter att CLI returnerar hela svaret |
+| Icke-PAT-åtkomsttoken eller API nyckel | DashScope OpenAI-kompatibel HTTP slutpunkt   | Passerade, med förbehåll för uppströms model/key | Uppströms HTTP/SSE-väg                                           |
 
-För en PAT ska Qoder CLI installeras på samma värd eller i samma container som OmniRoute. Den körbara filen
-måste kunna hittas som `qodercli`, annars anger du dess sökväg i `CLI_QODER_BIN`. Ett CLI som
-endast är installerat på Docker-värden finns inte automatiskt i containern. Saknade
-binärfiler ger ett uttryckligt fel som hänvisar till installationen eller sökvägsinställningen.
+För en PAT, installera Qoder CLI på samma värd eller behållare som OmniRoute. Den körbara filen måste vara upptäckbar som `qodercli`, eller ställa in `CLI_QODER_BIN` till dess körbara sökväg. En CLI installerad endast på Docker värden finns inte automatiskt i behållaren. Saknade binärer ger ett explicit fel som leder dig till installationen eller sökvägsinställningen.
 
-PAT-chattens sökväg har en processtimeout på 45 sekunder. Den plattar ut konversationen till en
-prompt och anropar CLI i ett icke-strömmande utskriftsläge. Om `stream: true` begärs
-ändras svarskuvertet till SSE; detta ger inte stegvis leverans av token från uppströmskällan.
-CLI-validering/modellistning använder en separat timeout på 20 sekunder. Detta är nuvarande
-standardvärden i koden, inte konfigurerbara inställningar i kontrollpanelen.
+PAT chattvägen har en 45-sekunders process timeout. Det plattar ut konversationen till en prompt och anropar CLI i icke-strömmande utskriftsläge. Att begära `stream: true` ändrar svarskuvertet till SSE; den tillhandahåller inte inkrementell uppströms tokenleverans. CLI validation/model listning använder en separat 20-sekunders timeout. Dessa är nuvarande kodstandarder, inte konfigurerbara instrumentpanelinställningar.
 
-Använd PAT-anslutningar för vanlig chatt. Agentförfrågningar som innehåller `tools` eller äldre `functions`
-utesluter PAT-konton vid val av autentiseringsuppgifter, inklusive fästa kombinationsmål. En blandad
-Qoder-pool kan fortfarande välja sitt HTTP-konto. Direkta anrop till PAT-exekveraren misslyckas också
-uttryckligen innan CLI startas i stället för att verktygsdefinitionerna ignoreras utan meddelande. Denna
-begränsning gäller verktyg som tillhandahålls av API-anroparen, inte eventuella interna verktyg som Qoder
-CLI självt kan använda. En HTTP-nyckel garanterar inte att alla modeller stöder verktyg; normala
-kontroller av modellfunktioner gäller fortfarande.
+Använd PAT anslutningar för vanlig chatt. Agentförfrågningar som bär `tools` eller äldre `functions` exkluderar PAT konton under val av autentiseringsuppgifter, inklusive fästa kombinationsmål. En blandad Qoder pool kan fortfarande välja sitt HTTP konto. Direktanrop till PAT exekveringen misslyckas också explicit innan CLI startas istället för att tyst släppa verktygsdefinitioner. Denna begränsning gäller verktyg som tillhandahålls av API-anroparen, inte några interna verktyg som Qoder CLI kan använda själv. En HTTP nyckel garanterar inte att varje modell stöder verktyg; normala modellkontroller gäller fortfarande.
 
-OAuth via webbläsaren är endast tillgängligt när administratören konfigurerar samtliga fem inställningar:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` och `QODER_OAUTH_CLIENT_SECRET`. De är tomma som standard; en
-okonfigurerad installation bör använda en importmetod för autentiseringsuppgifter som stöds, i stället för att förutsätta
-att inloggningsflödet i webbläsaren är klart att använda.
+Webbläsaren OAuth är endast tillgänglig när administratören konfigurerar alla fem inställningarna: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` och `QODER_OAUTH_CLIENT_SECRET`. De är som standard tomma; en okonfigurerad installation bör använda en stödd autentiseringsimport istället för att anta att webbläsarens inloggningsflöde är klart.
 
-Implementationsreferenser: [Qoder-exekverare](../../open-sse/executors/qoder.ts),
-[CLI-körmiljö](../../open-sse/services/qoderCli.ts) och
-[OAuth-konfiguration](../../src/lib/oauth/constants/oauth.ts). Stegvis PAT-strömning
-och en konfigurerbar timeout är separata förbättringar; detta beteende utlovar dem inte.
+Implementeringsreferenser: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) och [OAuth-konfiguration](../../src/lib/oauth/constants/oauth.ts). Inkrementell PAT-strömning och en konfigurerbar timeout är separata förbättringar; detta beteende lovar dem inte.
 
 ### Groq
 
-1. Hämta API-nyckel: https://console.groq.com/
-2. I OmniRoute: Leverantörer → Lägg till leverantör → Groq
-3. Klistra in API-nyckeln → Anslut
+1. Hämta API nyckel: <https://console.groq.com/>
+2. In OmniRoute: Leverantörer → Lägg till Provider → Groq
+3. Klistra API key → Connect
 
 ---
 

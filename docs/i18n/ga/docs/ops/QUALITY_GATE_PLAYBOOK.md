@@ -298,15 +298,15 @@ an tráth is measa.
 
 ---
 
-## Foinsí (dea-chleachtais an tionscail)
+## Foinsí (dea-chleachtais tionscail)
 
-- Samhail Aibíochta DevSecOps OWASP (DSOMM) — https://dsomm.owasp.org/about
-- Scórchárta OpenSSF / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Cód Glan de Réir mar a Chódaíonn Tú" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Raicíní Cáilíochta (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Feabhsú Leanúnach Cóid trí Raicínithe (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- Tuarascáil DORA 2024 ar Staid DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Dea-chleachtais tástála sócháin (Stryker) — https://stryker-mutator.io
-- Cumhdach mar fhrithphatrún (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- Na 10 Riosca is Mó de chuid OWASP d’Fheidhmchláir LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Tástáil conartha (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- Múnla Aibíochta OWASP DevSecOps (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scórchárta / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Glan Mar Tú Cód" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Rataí Cáilíochta (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Feabhsú Cód Leanúnach ag Úsáid Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Stát DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Dea-chleachtais um thástáil sóchán (Stryker) — <https://stryker-mutator.io>
+- Clúdach mar fhrith-patrún (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Barr 10 le haghaidh Feidhmchláir LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Tástáil conartha (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

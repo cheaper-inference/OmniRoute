@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Türkçe)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Türkçe)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (`cgpt-codex` diğer adıyla), kimliği doğrulanmış bir ChatGPT tarayıcı oturumu üzerinden Codex Responses turlarına köprü oluşturur. Kullanımdan kaldırılan ortak `chatgpt-web` sağlayıcısından bağımsızdır ve `open-sse/vendor/codex-chatgpt-web/` altındaki MIT bildirimi içeren uygulamayı kullanır; bu uygulama, upstream v4.0.7 commit'i `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` üzerinden güncellenmiştir.
+## ChatGPT Web
 
-## Ortak sağlayıcının kullanımdan kaldırılması
+Etkin `chatgpt-web` sağlayıcısı, [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) geri yüklenen bağımsız tarayıcı sohbet bağdaştırıcısıdır. Sıradan sohbet istekleri resimler ve dosyalar içerebilir. İstemci aracı çağrıları ChatGPT yerel uygulamalarından farklıdır. Görüntü oluşturma, görüntü düzenlemeleri ve yerel Derin Araştırma çıktılarının kendi dağıtım yollarına ihtiyacı vardır. Hesap yetkisini ve otomasyon iznini adaptör desteğinden ayrı tutun. [ChatGPT şartları](https://openai.com/policies/terms-of-use/)
 
-Önceki ortak sağlayıcı kimlikleri `chatgpt-web` ve `cgpt-web`, pre-key/proof-of-work uygulamalarının kaynağı doğrulanamadığı için artık dağıtılmamaktadır. Eğik çizgi önekli model kimlikleri ve kalıcı diğer adlar dahil olmak üzere her iki kimliğe yönelik açık istekler, herhangi bir upstream isteğinden önce HTTP `410` ve **PROVIDER_RETIRED** koduyla kapalı biçimde başarısız olur.
+Yerel dışa aktarma işleminden sonra bir dosyayı aktarmak için, seçtiğiniz dosyayı `POST /v1/files` yükleyin ve aynı API anahtarını kullanarak baytlarını `GET /v1/files/{id}/content` alın. Yükleme, kullanıcı tarafından sağlanan bir dosya olarak bu anahtarın altında saklanır.
 
-`168_retire_chatgpt_web.sql` geçişi, eşleşen sağlayıcı bağlantılarını tombstone olarak işaretler ve etkin oturum kiralarını geçersiz kılar. Bağlantı geçmişini ve API anahtarı izin listelerini korur; izin listesine bunların yerine geçecek bir erişim eklemez. Codex sağlayıcısı ve bağlantıları bu kullanımdan kaldırma işlemiyle eşleştirilmez.
+### Yerel tarayıcı bağdaştırıcısı sınırları
+
+`chatgpt-web` ve `gemini-web` için aktif sohbet yolları, `adapter_limits` `GET /v1/models` ve kontrol paneli kataloğunda gösterir. Bu değerler OmniRoute tarafından istek işlemeyi açıklar. Belirteç alanları hâlâ model bağlamını ve yapılandırılmış sınırları açıklamaktadır. Ayrı `account_context_window` alanı `null` çünkü katalog, oturum açılmış hesabın içerik penceresini doğrulayamaz.
+
+- ChatGPT Web varsayılan olarak 24.000'e kadar UTF-16 kod birimi hazırlar. Limiti değiştirmek için `CHATGPT_WEB_MAX_PROMPT_CHARS` 4.000 ila 200.000 arasında bir değere ayarlayın; `max_prepared_prompt_characters` alanı kullanımdaki değeri bildirir. Tek başına büyük boyutlu bir kullanıcı mesajı reddedilir ve daha büyük geçmişlerdeki eski dönüşler sıkıştırılabilir. Bağdaştırıcı, gönderilen geçmiş boyunca ekleri inceler. En fazla 10 eki, resim başına 20 MiB, diğer dosya başına 50 MiB ve toplamda 50 MiB kabul eder.
+- Gemini Web (`gweb`) son kullanıcı mesajından gelen ekleri kabul eder. Bağdaştırıcı, mesajı 10 ekle, video olmayan dosya başına 100 MiB ve video başına 2 GiB sınırlandırır. `max_total_video_seconds` alanı, varsayılan olarak 300 saniye olan yerel `GEMINI_WEB_MAX_VIDEO_SECONDS` ayarını bildirir. Bu, `video_duration_limit_mime_types` listelenen formatlar olan MP4, MOV (QuickTime) ve 3GP (3GPP) için geçerlidir. Bağdaştırıcı, sürelerini okuyamazsa bu biçimlerdeki dosyaları reddeder. Bir takip dosyası içeriğine ihtiyaç duyuyorsa daha önceki bir eki yeniden gönderin.
+
+### Ortak sağlayıcının emekliliği
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) kaynağı netleştirilemediği için eski ortak uygulamayı kullanımdan kaldırdı. Geçiş `168_retire_chatgpt_web.sql` önceki bağlantıları kaldırır ve bağlantı geçmişini ve API anahtarı izin verilenler listelerini korurken etkin oturum kiralamalarını geçersiz kılar. Eğik çizgi ön ekli model IDs ve kalıcı takma adlar da dahil olmak üzere açık `cgpt-web` istekleri, HTTP `410` ve kodla hala başarısız oluyor**PROVIDER_RETIRED** herhangi bir yukarı akış talebinden önce.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (takma ad `cgpt-codex`) Codex köprülerini kurar Yanıtlar, kimliği doğrulanmış bir ChatGPT tarayıcı oturumu aracılığıyla gerçekleşir. Yaygın `chatgpt-web` bağdaştırıcısından bağımsızdır ve `open-sse/vendor/codex-chatgpt-web/` kapsamında MIT tarafından fark edilen uygulamayı kullanır ve yukarı akış v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` aracılığıyla yenilenir.
 
 ## Ön koşullar
 
@@ -89,7 +102,7 @@ Bir kombinasyon ChatGPT Web (Codex) içerdiğinde, Responses WebSocket köprüs�
 
 ## Doğrulama
 
-Kullanımdan kaldırılan sağlayıcıyı çağırmadan sağlayıcı kontrollerini çalıştırın:
+Sağlayıcı kontrollerini kullanımdan kaldırılan sağlayıcıyı çağırmadan çalıştırın:
 
 ```bash
 node --import tsx/esm --test \\
@@ -98,7 +111,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Kullanımdan kaldırmaya yönelik regresyon korumaları şu dosyalarda bulunur:
+Emeklilik regresyon muhafızları şu ülkelerde yaşıyor:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

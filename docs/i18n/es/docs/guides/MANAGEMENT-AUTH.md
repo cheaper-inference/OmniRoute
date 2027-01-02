@@ -28,34 +28,36 @@ Relacionado: [Modo remoto](./REMOTE-MODE.md) (cómo se genera `oma_live_…` par
 
 ---
 
-## Matrices de ámbitos
+## Matrices de alcance
 
-Los ámbitos de administración de claves de API y los ámbitos de tokens de acceso utilizan vocabularios diferentes.
-Los ámbitos de herramientas MCP constituyen un tercer vocabulario, que se comprueba con `scopeMatches` en lugar de
-cualquiera de las funciones de las tablas siguientes. Comparación en paralelo:
-[Tres espacios de nombres de ámbitos](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Los ámbitos de gestión de claves API y los ámbitos de token de acceso son vocabularios diferentes. Los alcances de la herramienta MCP son un tercer vocabulario, verificado con `scopeMatches` en lugar de cualquiera de las funciones en las tablas siguientes. Lado a lado: [tres espacios de nombres de ámbito](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Ámbitos de tokens de acceso (`oma_live_…`)
+### Ámbitos de token de acceso (`oma_live_…`)
 
-| Ámbito  | Operaciones habituales                                                                                      |
-| ------- | ----------------------------------------------------------------------------------------------------------- |
-| `read`  | Solicitudes GET de listado/estado que el token tiene permitido consultar                                    |
-| `write` | Modificaciones (crear/actualizar/eliminar) por debajo del nivel de administrador                            |
-| `admin` | CLI remota completa / token de conexión (el arranque con contraseña usa este valor de forma predeterminada) |
+| Alcance | Operaciones típicas                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs que el token puede ver                                                            |
+| `write` | Mutaciones (create/update/delete) debajo de admin                                                  |
+| `admin` | CLI remoto completo/token de conexión (los valores predeterminados de arranque de contraseña aquí) |
 
-Un token con `read` no puede llamar a una ruta `write`. Formato del mensaje en tiempo de ejecución:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Un token con `read` no puede llamar a una ruta `write`. Forma del mensaje en tiempo de ejecución: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Ámbitos de administración de claves de API
+Estos cambios necesitan `admin` (`src/server/authz/accessScopes.ts` tiene la lista completa):
 
-| Ámbito    | Significado                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| (ninguno) | Solo inferencia. Las rutas de administración devuelven 403.                                     |
-| `manage`  | API de administración (misma validación que la rama de clave de API de `requireManagementAuth`) |
-| `admin`   | También satisface `hasManageScope` (se considera con capacidad de administración)               |
+- conexiones de proveedor (`/api/providers`) y nodos de proveedor personalizados (`/api/provider-nodes`);
+- teclas API (`/api/keys`);
+- configuración CLI escrita en el servidor host (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` y `backups`);
+- una nueva dirección para un proxy o un destino de exportación de registros que mantiene su credencial guardada. Con `write`, envía la credencial nuevamente en la misma solicitud. Un relé siempre conserva su token, por lo que necesita una nueva dirección `admin`.
 
-Habilita `manage` en la clave desde la interfaz de usuario de API Keys / API Manager. No reutilices una
-clave de cliente de chat para automatización, a menos que hayas concedido deliberadamente ese ámbito.
+### Ámbitos de gestión de claves API
+
+| Alcance   | Significado                                                                     |
+| --------- | ------------------------------------------------------------------------------- |
+| (ninguno) | Sólo inferencia. Las rutas de gestión regresan 403.                             |
+| `manage`  | Gestión API (la misma puerta que la rama de clave API `requireManagementAuth` ) |
+| `admin`   | También satisface `hasManageScope` (tratado como apto para gestión)             |
+
+Habilite `manage` en la clave en API Keys/ API Manager UI. No reutilice una clave de cliente de chat para la automatización a menos que haya otorgado ese alcance deliberadamente.
 
 ---
 
@@ -129,17 +131,17 @@ curl -sS "$OMNIROUTE_URL/v1/models" \
 
 ---
 
-## Errores actuales en tiempo de ejecución (no mostrar secretos)
+## Errores de tiempo de ejecución actuales (no hacer eco de los secretos)
 
-| Situación                                                      | Estado típico | Mensaje (anonimizado)                                                                  |
-| -------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| Sin credencial                                                 | 401           | `Se requiere autenticación`                                                            |
-| `oma_live_…` no válido/caducado                                | 401           | `Token de acceso no válido o caducado`                                                 |
-| Clave de API válida sin `manage`/`admin`                       | 403           | `La clave de API carece del ámbito 'manage'. Habilítelo en el panel de Claves de API.` |
-| Clave de API ordinaria no válida en una ruta de administración | 403           | `Token de administración no válido`                                                    |
-| Ámbito del Token de Acceso demasiado bajo                      | 403           | `El ámbito del token de acceso '<have>' es insuficiente; se requiere '<need>'.`        |
+| Situación                                            | Estado típico | Mensaje (desinfectado)                                               |
+| ---------------------------------------------------- | ------------- | -------------------------------------------------------------------- |
+| Sin credencial                                       | 401           | `Authentication required`                                            |
+| Invalid/expired `oma_live_…`                         | 401           | `Invalid or expired access token`                                    |
+| Clave API válida sin `manage`/`admin`                | 403           | `API key lacks 'manage' scope. Enable it in the API Keys dashboard.` |
+| Clave API ordinaria no válida en una ruta de gestión | 403           | `Invalid management token`                                           |
+| El alcance del token de acceso es demasiado bajo     | 403           | `Access token scope '<have>' is insufficient; '<need>' required.`    |
 
-"Token de administración no válido" significa que el portador **no** fue aceptado como credencial de administración. Esto **no** indica qué familia debe generar. Use la tabla anterior: las claves de inferencia necesitan el ámbito `manage`; la CLI remota necesita `oma_live_…`; el panel usa la cookie de sesión.
+"Token de gestión no válido" significa que el portador fue** no** aceptado como credencial de gestión. lo hace** no** decirte qué familia acuñar. Utilice la tabla anterior: las claves de inferencia necesitan alcance `manage` ; CLI remoto necesita `oma_live_…`; el panel utiliza la cookie de sesión.
 
 ---
 

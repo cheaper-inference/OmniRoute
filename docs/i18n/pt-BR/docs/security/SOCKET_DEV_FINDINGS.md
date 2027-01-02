@@ -24,48 +24,32 @@ estenderemos a declaração aqui.
 
 ---
 
-## §1 — Instalação da CA raiz para MITM (`77484.js`)
+## §1 instalação — MITM root-CA (`77484.js`)
 
-**Arquivos-fonte**:
+**Arquivos de origem** :
 
-- `src/mitm/cert/install.ts` — funções públicas `installCert()` / `uninstallCert()`
-  e `installCertWindows/Mac/Linux` específicas para cada plataforma.
-- `src/mitm/systemCommands.ts` — auxiliares compartilhados de `execFile` /
-  `spawn` / PowerShell usados pelos caminhos de instalação.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, por plataforma `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — compartilhou auxiliares `execFile` / `spawn` / PowerShell usados pelos caminhos de instalação.
 
-**Acionamento**: o usuário clica em "Ativar proxy MITM" no painel local em
-`/dashboard/cli-tools/mitm`. A rota é restrita à interface de loopback — consulte
-a regra rígida nº 17 em `CLAUDE.md` e
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Um JWT vazado e exposto por
-meio de um túnel **não pode** acionar esse caminho de código.
+**Acionar** : o usuário inicia o servidor MITM no painel local, em `/dashboard/tools/agent-bridge` ou no cartão Antigravity de `/dashboard/cli-code/antigravity`, ou clica** Certificado de confiança** na primeira página. As rotas são apenas locais — consulte a regra rígida #17 em `CLAUDE.md` e `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. Um JWT vazado exposto através de um túnel** não pode** acionar esse caminho de código.
 
-**Operações privilegiadas executadas (por plataforma)**:
+**Operações privilegiadas realizadas (por plataforma)** :
 
-| SO                     | Comando(s)                                                                                                        |
+| OS                     | Comando(s)                                                                                                        |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | atualização do banco de dados NSS de cada perfil via `certutil -d sql:<profile>`                                  |
+| Linux+Firefox/Chromium | atualização NSS DB por perfil via `certutil -d sql:<profile>`                                                     |
 
-Esses são os mesmos comandos usados por `mitmproxy`, Charles Proxy, Fiddler e
-Caddy. O fato de eles existirem no OmniRoute está documentado em
-`docs/security/STEALTH_GUIDE.md`.
+Estes são os mesmos comandos usados por `mitmproxy`, Charles Proxy, Fiddler e Caddy. O fato de eles existirem em OmniRoute está documentado em `docs/security/STEALTH_GUIDE.md`.
 
-**Mitigação da v3.8.6**:
+**mitigação v3.8.6** :
 
-- `runElevatedPowerShell()` não usa mais `-EncodedCommand <base64utf16le>`.
-  O payload elevado é gravado em um arquivo temporário `.ps1` para cada chamada
-  (modo 0o600, dentro de um diretório privado `mkdtempSync`) e referenciado por
-  meio de `-File`. O arquivo é desvinculado em `finally`. Isso remove a
-  assinatura clássica de elevação via PowerShell usando base64, sinalizada pelo
-  classificador de IA do Socket.dev.
-- `installCertWindows` contém um bloco inline `SECURITY-AUDITOR-NOTE:` que
-  aponta para este documento.
+- `runElevatedPowerShell()` não usa mais `-EncodedCommand <base64utf16le>`. A carga elevada é gravada em um arquivo `.ps1` temporário por chamada (modo 0o600, dentro de um diretório `mkdtempSync` privado) e referenciado via `-File`. O arquivo está desvinculado em `finally`. Isso remove a impressão digital base64-elevation-via-PowerShell do livro sinalizada pelo classificador AI do Socket.dev.
+- `installCertWindows` carrega um bloco `SECURITY-AUDITOR-NOTE:` embutido apontando aqui.
 
-**Por que o mantemos**: o proxy MITM é um recurso documentado usado por
-`docs/security/STEALTH_GUIDE.md` e `docs/frameworks/MITM-PROXY.md`. Removê-lo
-interromperia o conjunto de recursos da ponte de agentes.
+**Por que o mantemos** : o proxy MITM é um recurso documentado usado por `docs/security/STEALTH_GUIDE.md` e `docs/frameworks/AGENTBRIDGE.md`. Removê-lo quebraria o conjunto de recursos da ponte de agente.
 
 ---
 
@@ -132,42 +116,26 @@ são usados somente pelo fluxo de instalação do certificado MITM (§1) e por
 
 ---
 
-## §4 / §6 — Supervisor do serviço 9router (`api/services/9router/{start,restart}/route.js`)
+## §4 / §6 — 9supervisor de serviço do roteador (`api/services/9router/{start,restart}/route.js`)
 
-**Arquivos-fonte**:
+**Arquivos de origem** :
 
-- `src/app/api/services/9router/_lib.ts` — fábrica do supervisor.
+- fábrica de supervisor `src/app/api/services/9router/_lib.ts` —.
 - `src/app/api/services/9router/{start,stop,restart,status,install,update,auto-start}/route.ts`.
-- `src/lib/services/ServiceSupervisor.ts` — spawn genérico / sondagem de integridade / buffer de logs.
+- `src/lib/services/ServiceSupervisor.ts` — spawn genérico / pesquisa de saúde / buffer de log.
 
-**Acionamento**: o usuário clica em "Instalar" / "Iniciar" na página de serviços
-integrados do painel local.
+**Acionar** : o usuário clica em "Instalar"/"Iniciar" na página de serviços incorporados no painel local.
 
-**Proteções já existentes**:
+**Proteções já implementadas** :
 
-- Todas as rotas `/api/services/*` são LOCAL_ONLY conforme
-  `src/server/authz/routeGuard.ts` (regra rígida nº 17). A restrição a loopback
-  ocorre antes de qualquer verificação de autenticação — um JWT vazado não
-  consegue acessá-las.
-- O registro do 9router no banco de dados é criado com
-  `status='not_installed', auto_start=0` (consulte
-  `src/lib/db/migrations/071_services.sql:19`). O serviço **não** é iniciado na
-  primeira execução.
-- `spawn()` é chamado com o caminho do binário retornado por
-  `resolveSpawnArgs(apiKey, PORT)` em `src/lib/services/installers/ninerouter.ts`,
-  que consiste em uma lista fixa de binários compatíveis.
-- Stdout/stderr é armazenado em buffer na memória (limite de 5 MB, consulte
-  `_lib.ts`) — nada é gravado em disco, a menos que o usuário habilite o
-  registro de logs no painel.
+- Todas as rotas `/api/services/*` são LOCAL_ONLY por `src/server/authz/routeGuard.ts` (regra rígida #17). A aplicação de loopback acontece antes que qualquer verificação de autenticação — um JWT vazado não possa alcançá-los.
+- A linha 9router DB é propagada como `status='not_installed', auto_start=0` (consulte `src/lib/db/migrations/071_services.sql:19`). O serviço faz** não** comece no primeiro lançamento.
+- `spawn()` é chamado com o caminho binário retornado por `resolveSpawnArgs(apiKey, PORT)` em `src/lib/services/installers/ninerouter.ts`, que é uma lista fixa de binários suportados.
+- Stdout/stderr é armazenado em buffer na memória (5 MB cap, consulte `_lib.ts`) — nenhuma gravação no disco, a menos que o usuário habilite o log no painel.
 
-**Mitigação da v3.8.6**: nenhuma alteração funcional. O perfil de compilação
-mínimo (`OMNIROUTE_BUILD_PROFILE=minimal`) substitui
-`src/lib/services/installers/ninerouter.ts` por um stub para usuários que
-desejam que os caminhos privilegiados sejam fisicamente removidos do pacote.
+**mitigação v3.8.6** : nenhuma alteração funcional. O perfil de construção mínimo (`OMNIROUTE_BUILD_PROFILE=minimal`) substitui `src/lib/services/installers/ninerouter.ts` por um stub para usuários que desejam que os caminhos privilegiados sejam removidos fisicamente do pacote configurável.
 
-**Por que mantemos isso**: o 9router é um serviço complementar opcional e
-instalável localmente (pense em algo como um plugin do WordPress) — adesão
-estritamente voluntária.
+**Por que o mantemos** : 9router é um serviço complementar opcional que pode ser instalado localmente (pense: plugin estilo WordPress) — adesão estrita.
 
 ---
 

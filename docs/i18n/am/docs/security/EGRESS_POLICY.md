@@ -4,13 +4,15 @@
 
 ---
 
-> **ወደ ውጭ የሚላክ ትራፊክን ለእያንዳንዱ proxy ወደ አንድ IP family — `auto`፣ `ipv4` ወይም `ipv6` — ይወስኑ፤ በዚህም IPv6-only egress ሳይታወቅ ወደ IPv4 ተመልሶ እንዳያፈስ።**
+> **የወጪ ትራፊክን ወደ ነጠላ IP ቤተሰብ — `auto`፣ `ipv4`፣ ወይም `ipv6` — በአንድ ተኪ ይሰኩ፣ ስለዚህ IPv6-only መውጣት በዝምታ ወደ IPv4 አይመለስም።**
 
-> **የእውነት ምንጭ፦** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute እያንዳንዱ proxy **የአድራሻ-family egress መመሪያ** እንዲኖረው ያስችላል። በነባሪነት OS IPv4 ወይም IPv6ን (dual-stack፣ "Happy Eyeballs") ይመርጣል። መመሪያውን ወደ `ipv4` ወይም `ipv6` ሲያዘጋጁ፣ OmniRoute በዚያ proxy በኩል የሚደረጉ ሁሉንም ግንኙነቶች በተመረጠው family ላይ ይወስናል፤ ወደ ሌላኛው family ከመመለስ ይልቅ **በተዘጋ ሁኔታ ይከሽፋል**።
+> **የእውነት ምንጭ፡-** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-ይህ ገጽ መመሪያው ምን እንደሆነ፣ ለምን እንደሚያስፈልግ፣ የት እንደሚዋቀር እና runtime እንዴት እንደሚፈታው ይገልጻል።
+OmniRoute እያንዳንዱ ተኪ እንዲይዝ ያስችለዋል።** የአድራሻ-ቤተሰብ መውጣት መመሪያ** . በነባሪነት OS IPv4 ወይም IPv6 (ባለሁለት-ቁልል፣ "ደስተኛ አይኖች") ይመርጣል። መመሪያውን ወደ `ipv4` ወይም `ipv6` ሲያስቀምጡ፣ OmniRoute እያንዳንዱን ግንኙነት በፕሮክሲው በኩል ለተመረጠው ቤተሰብ ይሰኩት እና** አልተሳካም ተዘግቷል** ወደ ሌላ ቤተሰብ ከመመለስ ይልቅ.
+
+ይህ ገጽ መመሪያው ምን እንደሆነ፣ ለምን እንደሚኖር፣ የት እንዳዋቀሩት እና የሩጫ ጊዜው እንዴት እንደሚፈታው ያሳያል።
 
 ---
 

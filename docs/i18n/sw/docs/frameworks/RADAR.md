@@ -293,13 +293,15 @@ Mara tu utekelezaji unapoanza, masasisho ya katalogi ya moja kwa moja, ofa, ofa 
 
 ### Idhinisha na uthibitishe
 
-1. Chagua** Fungua kwa GitHub** kwenye dashibodi ya Rada au Free Tiers wakati kadi ya kufungua inaonekana. Katika terminal, endesha `omniroute radar star`.
+1. Chagua** Fungua kwa GitHub** kwenye dashibodi ya Rada au Free Tiers wakati kadi ya kufungua inaonekana. Kwenye terminal, endesha `omniroute radar star`.
 2. Ingiza msimbo ulioonyeshwa kwenye [github.com/login/device](https://github.com/login/device) na uidhinishe kifaa. Mtiririko wa kifaa cha GitHub hauombi mawanda OAuth.
 3. OmniRoute hutuma ishara kwa seva ya malisho ya Rada. Rada hukagua nyota yako na kurudisha pasi iliyotiwa saini. Dashibodi hujaribu kusawazisha tena ukaguzi unapofaulu na usawazishaji umewashwa. Ikiwa Rada haiwezi kupata nyota, weka nyota kwenye hazina na uchague** Angalia tena** au tumia `--recheck` kutumia tena tokeni iliyohifadhiwa.
 
+`GET /health` ya mwisho iliporipoti `mode` kama `off`, hakuna nyota inayohitajika. `omniroute radar star` na `--recheck` wanasema hivyo na utoke na nambari 0, bila kuingia kwa GitHub au ombi kwa Rada.
+
 OmniRoute inaita `POST https://github.com/login/device/code` kuomba nambari na `POST https://github.com/login/oauth/access_token` kupiga kura kwa ishara. Rada hushughulikia ukaguzi wa nyota ya hazina kwenye seva yake ya mipasho. Wakati wa kusawazisha, OmniRoute hujaribu kufanya upya pasi karibu na mwisho wa matumizi au baada ya ripoti ya mipasho kuisha.
 
-### Uhifadhi na kuondolewa
+### Kuhifadhi na kuondolewa
 
 OmniRoute huhifadhi pasi, tokeni GitHub, kuingia, na kupitisha muda wa matumizi katika jedwali la ndani la SQLite `radar_settings`. Husimbwa kwa njia fiche pasi na tokeni katika mapumziko wakati `STORAGE_ENCRYPTION_KEY` imesanidiwa. Bila ufunguo huo, huzihifadhi kama maandishi wazi. Seva ya mipasho haiendelei tokeni au pasi.
 
@@ -326,6 +328,8 @@ Njia hizi zinahitaji uthibitishaji na bendera `RADAR_ENABLED` iliyowezeshwa.
 | `POST`   | `/api/radar/star/poll`    | Kura ya maoni ili uidhinishe na uthibitishe nyota.             |
 | `POST`   | `/api/radar/star/recheck` | Thibitisha nyota kwa kutumia tokeni iliyohifadhiwa.            |
 | `DELETE` | `/api/radar/star`         | Futa uidhinishaji uliohifadhiwa.                               |
+
+`start` na `recheck` hujibu `409` kwa msimbo `star_not_required` wakati `mode` ya mwisho iliyoripotiwa ni `off`.
 
 ---
 

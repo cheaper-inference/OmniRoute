@@ -26,30 +26,34 @@ Sunucu için oturum açma/API anahtarı kimlik doğrulaması devre dışı bıra
 
 ## Kapsam matrisleri
 
-API anahtarı yönetimi kapsamları ve erişim belirteci kapsamları farklı kelime dağarcıklarıdır.
-MCP aracı kapsamları, aşağıdaki tablolardaki işlevlerden ziyade `scopeMatches` ile kontrol edilen üçüncü bir kelime dağarcığıdır.
-Yan yana: [Üç kapsam ad alanı](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API anahtarı yönetimi kapsamları ve erişim belirteci kapsamları farklı terimlerdir. MCP aracı kapsamları, aşağıdaki tablolarda yer alan işlevlerden herhangi biri yerine `scopeMatches` ile kontrol edilen üçüncü bir sözlüktür. Yan yana: [Üç kapsam ad alanı](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Erişim Belirteci kapsamları (`oma_live_…`)
+### Erişim Token kapsamları (`oma_live_…`)
 
-| Kapsam  | Tipik işlemler                                                                |
-| ------- | ----------------------------------------------------------------------------- |
-| `read`  | Belirtecin görmesine izin verilen listeleme/durum GET'leri                    |
-| `write` | Yöneticinin altındaki mutasyonlar (oluşturma/güncelleme/silme)                |
-| `admin` | Tam uzaktan CLI / bağlantı belirteci (parola önyükleme varsayılanları burada) |
+| Kapsam  | Tipik işlemler                                                               |
+| ------- | ---------------------------------------------------------------------------- |
+| `read`  | tokenın görmesine izin verilen List/status GETs                              |
+| `write` | Adminin altındaki mutasyonlar (create/update/delete)                         |
+| `admin` | Tam uzak CLI / bağlantı belirteci (şifre önyükleme varsayılanları buradadır) |
 
-`read` yetkisine sahip bir belirteç, `write` rotasını çağıramaz. Çalışma zamanı mesajı şekli:
-`Erişim belirteci kapsamı '<have>' yetersiz; '<need>' gerekli.`
+`read` içeren bir belirteç `write` rotasını çağıramaz. Çalışma zamanı mesaj şekli: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Bu değişikliklerin `admin` ihtiyacı var (`src/server/authz/accessScopes.ts` tam liste var):
+
+- sağlayıcı bağlantıları (`/api/providers`) ve özel sağlayıcı düğümleri (`/api/provider-nodes`);
+- API tuşları (`/api/keys`);
+- sunucu ana bilgisayarına yazılan CLI yapılandırması (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` ve `backups`);
+- kayıtlı kimlik bilgilerini saklayan bir proxy veya günlük dışa aktarma hedefi için yeni bir adres. `write` ile aynı istekte kimlik bilgilerini tekrar gönderin. Aktarıcı her zaman belirtecini saklar, dolayısıyla yeni adresin `admin` olması gerekir.
 
 ### API anahtarı yönetimi kapsamları
 
-| Kapsam   | Anlamı                                                                               |
-| -------- | ------------------------------------------------------------------------------------ |
-| (yok)    | Yalnızca çıkarım. Yönetim rotaları 403 döndürür.                                     |
-| `manage` | Yönetim API'si (`requireManagementAuth` API anahtarı dalı ile aynı geçit)            |
-| `admin`  | Ayrıca `hasManageScope`'u da karşılar (yönetim yeteneğine sahip olarak kabul edilir) |
+| Kapsam    | Anlam                                                                              |
+| --------- | ---------------------------------------------------------------------------------- |
+| (hiçbiri) | Yalnızca çıkarım. Yönetim rotaları 403'ü döndürür.                                 |
+| `manage`  | Yönetim API ( `requireManagementAuth` API anahtarı şubesiyle aynı kapı)            |
+| `admin`   | Ayrıca `hasManageScope` da karşılar (yönetim yeteneğine sahip olarak kabul edilir) |
 
-API Anahtarları / API Yöneticisi kullanıcı arayüzünde anahtarda `manage` özelliğini etkinleştirin. Bu kapsamı bilerek vermediğiniz sürece, bir sohbet istemcisi anahtarını otomasyon için yeniden kullanmayın.
+API Keys / API Manager UI anahtarda `manage` etkinleştirin. Bu kapsamı kasıtlı olarak vermediğiniz sürece otomasyon için bir sohbet istemcisi anahtarını yeniden kullanmayın.
 
 ---
 

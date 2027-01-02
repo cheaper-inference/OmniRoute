@@ -113,8 +113,8 @@ Jei negalite užbaigti prisijungimo naršyklėje:
 Importavimas tik su prieigos raktu vis tiek veikia, tačiau be atnaujinimo prieigos rakto jo galiojimas pasibaigs —
 importuokite iš naujo, kai pokalbyje pradedamos grąžinti autentifikavimo klaidos.
 
-## Susijusi informacija
+## Susiję
 
-- Zed naudojimo Docker aplinkoje gairės: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex prisijungimo prie Cursor nuoroda (išorinė):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker gairės: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor prisijungimo nuoroda (išorinė):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

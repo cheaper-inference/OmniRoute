@@ -76,9 +76,9 @@ const redis = new Redis(REDIS_URL, {
 
 **Βασικές ανταλλαγές:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — προτιμάται για παραγωγή, επομένως οι παροδικές επανεκκινήσεις Redis δεν αποτυγχάνουν αμέσως κάθε αίτημα. Η εναλλακτική στη μνήμη στο `checkRateLimit()` απορροφά τη διαδρομή αποτυχίας.
+- `maxRetriesPerRequest: null` + `retryStrategy` — προτιμάται για παραγωγή, επομένως οι παροδικές επανεκκινήσεις Redis δεν αποτυγχάνουν αμέσως κάθε αίτημα. Η εναλλακτική λύση στη μνήμη στο `checkRateLimit()` απορροφά τη διαδρομή αποτυχίας.
 - `lazyConnect: true` — αποφεύγει μια εξάρτηση εκκίνησης από Redis να είναι σε λειτουργία πριν ο διακομιστής αρχίσει να δέχεται συνδέσεις.
-- `enableAutoPipelining: true` — μειώνει τα ταξίδια μετ' επιστροφής για ταυτόχρονους ελέγχους ορίου τιμών. επωφελής σε > 50 RPS σε μία μόνο σύνδεση.
+- `enableAutoPipelining: true` — μειώνει τα ταξίδια μετ' επιστροφής για ταυτόχρονους ελέγχους ορίων τιμών. επωφελής σε > 50 RPS σε μία μόνο σύνδεση.
 
 ### 2. Διαμόρφωση διακομιστή Redis (`redis.conf`)
 
@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Ρυθμίσεις σύνθεσης
 
-Το prod compose (`docker-compose.prod.yml`) χρησιμοποιεί `redis:8.8.5-alpine`. Προσθέτω:
+Το prod compose (`docker-compose.prod.yml`) χρησιμοποιεί `redis:8.8.6-alpine`. Προσθέτω:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -153,12 +153,12 @@ redis:
 Βασικές μετρήσεις για παρακολούθηση:
 
 - **Εξωθημένα κλειδιά / δευτ** — αν είναι επίμονα μη μηδενικό, αυξήστε `maxmemory`
-- **Αποκλεισμένοι πελάτες** — non-zero προτείνει αργά σενάρια Lua ή υψηλή διαμάχη
+- **Αποκλεισμένοι πελάτες** — non-zero υποδηλώνει αργά σενάρια Lua ή υψηλή διαμάχη
 - **Απορριφθείσες συνδέσεις** Επίτευξη ορίου σύνδεσης —. σπάνιο σε 20 συνδέσεις
 
 ### 6. Διακομιστές συμβατοί με Redis
 
-Κάθε διακομιστής που χρησιμοποιείται εδώ πρέπει να εκτελεί σενάρια Lua: ο περιοριστής ρυθμού είναι ένα `EVAL`. Σε έναν διακομιστή χωρίς Lua, `checkRateLimit()` καταγράφει `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` και μετράει ανά διεργασία, επομένως κάθε αντίγραφο επιβάλλει το όριο από μόνο του. Το opt-in κοινόχρηστο κατάστημα συνάφειας περιόδου λειτουργίας (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) διαβάζει επίσης και ενημερώνει τις καρφίτσες με `EVAL`. χωρίς Lua καταγράφει `[SESSION_AFFINITY] Redis error; falling back to SQLite.` και κάθε αντίγραφο διατηρεί τις δικές του καρφίτσες. Οι άλλοι φόρτοι εργασίας χρησιμοποιούν απλές εντολές (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, κατακερματισμοί και σύνολα) και το backend Redis της σημασιολογικής κρυφής μνήμης δεν στέλνει εντολές `FT.*`.
+Οποιοσδήποτε διακομιστής χρησιμοποιείται εδώ πρέπει να εκτελεί σενάρια Lua: ο περιοριστής ρυθμού είναι ένα `EVAL`. Σε έναν διακομιστή χωρίς Lua, `checkRateLimit()` καταγράφει `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` και μετράει ανά διεργασία, επομένως κάθε αντίγραφο επιβάλλει το όριο από μόνο του. Το opt-in κοινόχρηστο κατάστημα συνάφειας περιόδου σύνδεσης (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) διαβάζει επίσης και ενημερώνει τα pin με `EVAL`. χωρίς Lua καταγράφει `[SESSION_AFFINITY] Redis error; falling back to SQLite.` και κάθε αντίγραφο διατηρεί τις δικές του καρφίτσες. Οι άλλοι φόρτοι εργασίας χρησιμοποιούν απλές εντολές (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, κατακερματισμοί και σύνολα) και το backend Redis της σημασιολογικής κρυφής μνήμης δεν στέλνει εντολές `FT.*`.
 
 Δοκιμασμένο με OmniRoute 3.8.52: KiviDB 1.2.0 με την εικόνα Lua (`kividb/kividb:v1.2.0-lua`). Ο περιοριστής ρυθμού (συμπεριλαμβανομένης μιας δεύτερης διαδικασίας που μοιράζεται τους μετρητές), η προσωρινή μνήμη auth, η αποθήκευση ορίων, ο διακόπτης προθέρμανσης, η αποθήκευση σημασιολογικής κρυφής μνήμης και ένα αίτημα `/v1/chat/completions` μέσω του προγράμματος χειρισμού συνομιλίας πέρασαν 18 από τους 19 ελέγχους που περνούν στο Redis 8.10.3. Αυτό που διαφέρει: `INCRBYFLOAT` αποθηκεύει `0.1 + 0.2` ως `0.30000000000000004` όπου Redis αποθηκεύει `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Το quota store αναλύει και τα δύο με `parseFloat`, αλλά οι δύο αριθμοί διαφέρουν στα τελευταία ψηφία, επομένως μια σύγκριση που εμπίπτει ακριβώς σε ένα όριο ποσόστωσης μπορεί να βγει διαφορετικά. Το κατάστημα συνάφειας συνεδρίας δεν ήταν μέρος αυτής της εκτέλεσης. ( [ρύθμιση](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [αποτελέσματα](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite εναλλακτική                                    |
 | `src/lib/quota/redisQuotaStore.ts` | Ξεχωριστό πελάτη Redis για προαιρετικό κατάστημα ορίων                   |
 | `src/lib/quota/storeFactory.ts`    | Εναλλάσσεται μεταξύ προγραμμάτων οδήγησης ορίου `sqlite` και `redis`     |
-| `docker-compose.prod.yml`          | Prod Redis container (εικόνα `redis:8.8.5-alpine`)                       |
+| `docker-compose.prod.yml`          | Prod Redis container (εικόνα `redis:8.8.6-alpine`)                       |
 | `.env.example`                     | τεκμηρίωση Redis env vars                                                |
 | `src/app/api/local/redis/`         | Διαδρομές API για ενορχήστρωση κοντέινερ dev                             |
 | `bin/cli/commands/redis.mjs`       | Εντολές CLI για ενορχήστρωση κοντέινερ dev                               |

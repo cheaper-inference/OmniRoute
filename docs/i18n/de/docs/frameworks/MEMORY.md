@@ -481,48 +481,45 @@ aufgerufen** — rufen Sie sie über einen Cronjob, eine Administratoraktion ode
 `MemoryConfig.autoSummarize`-Integration auf, wenn Sie eine fortlaufende Komprimierung
 benötigen. Der Datenverlust ist unumkehrbar: Der ursprüngliche Text wird überschrieben.
 
-## REST-API
+## REST API
 
-Alle Endpunkte erfordern eine Management-Authentifizierung (`requireManagementAuth`).
+Alle Endpunkte erfordern eine Verwaltungsauthentifizierung (`requireManagementAuth`).
 
-### Zentrale Speicherendpunkte (vorhanden + aktualisiert)
+### Kernspeicherendpunkte (vorhandene + aktualisiert)
 
-| Methode  | Pfad                 | Beschreibung                                                                                                                                                                                            |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Paginierte Liste mit Filtern: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Die Antwort enthält `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                     |
-| `POST`   | `/api/memory`        | Erstellt einen Eintrag (Zod-validiert: `content`, `key`, optional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Ruft `createMemory()` auf, das für `(apiKeyId, key)` ein Upsert durchführt |
-| `GET`    | `/api/memory/[id]`   | Ruft einen einzelnen Eintrag anhand der UUID ab                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | Aktualisiert Eintragsfelder (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Synchronisiert außerdem den Vektor, wenn eine Embedding-Quelle verfügbar ist.                        |
-| `DELETE` | `/api/memory/[id]`   | Löscht einen Eintrag; löscht ihn nach Möglichkeit auch aus `vec_memories` (D15) und Qdrant. Gibt 404 zurück, wenn er nicht vorhanden ist.                                                               |
-| `GET`    | `/api/memory/health` | Führt `verifyExtractionPipeline("health-check")` aus — Rundlauf aus Erstellen→Auflisten→Löschen. Gibt `{working, latencyMs, error?}` zurück                                                             |
+| Verfahren | Weg                  | Beschreibung                                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`     | `/api/memory`        | Paginierte Liste mit Filtern: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Die Antwort umfasst `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                                                                            |
+| `POST`    | `/api/memory`        | Eintrag erstellen (Zod-validiert: `content`, `key`, optional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Ruft `createMemory()` auf, was zu einer Störung auf `(apiKeyId, key)` führt                                                                                                                                                                            |
+| `GET`     | `/api/memory/[id]`   | Rufen Sie einen einzelnen Eintrag von UUID ab                                                                                                                                                                                                                                                                                                                                  |
+| `PUT`     | `/api/memory/[id]`   | Eintragsfelder aktualisieren (`type`, `key`, `content`, `metadata`, `apiKeyId`). Textkörper: `MemoryUpdatePutSchema`. Synchronisiert auch den Vektor, wenn eine Einbettungsquelle verfügbar ist. Gibt 400 zurück, wenn `apiKeyId` kein vorhandener Schlüssel ist, und 409, wenn ein neues `apiKeyId` oder `key` mit einem anderen Speicher desselben Schlüssels übereinstimmt. |
+| `DELETE`  | `/api/memory/[id]`   | Einen Eintrag löschen; Löscht auch aus `vec_memories` (D15) und Qdrant Best-Effort. Gibt 404 zurück, wenn es fehlt.                                                                                                                                                                                                                                                            |
+| `GET`     | `/api/memory/health` | Führt `verifyExtractionPipeline("health-check")` — Round-Trip aus: create → list → delete. Gibt `{working, latencyMs, error?}` zurück                                                                                                                                                                                                                                          |
 
-### Neue Endpunkte der Speicher-Engine (Plan 21)
+### Neue Speicher-Engine-Endpunkte (Plan 21)
 
-| Methode | Pfad                              | Beschreibung                                                                                                                                                                                |
-| ------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`  | `/api/memory/retrieve-preview`    | Probelauf von `retrieveMemories` — gibt sortierte Ergebnisse mit Bewertung, Stufe und Token zurück. Body: `RetrievePreviewSchema`. Fügt KEINE Erinnerungen ein und verändert sie nicht.     |
-| `GET`   | `/api/memory/embedding-providers` | Listet Anbieter mit Embedding-Modellen auf und gibt an, für welche ein API-Schlüssel konfiguriert ist.                                                                                      |
-| `GET`   | `/api/memory/engine-status`       | Gibt den vollständigen Engine-Status zurück: Schlüsselwortstufe, Embedding-Auflösung, Vektorspeicherstatistiken, Qdrant-Status, Rerank-Konfiguration. Struktur: `MemoryEngineStatusSchema`. |
-| `POST`  | `/api/memory/summarize`           | Löst die Speicherkomprimierung manuell aus. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Gibt `{candidates, tokensSaved}` zurück.                                |
-| `POST`  | `/api/memory/reindex`             | Löst die Vektorneuindizierung für Erinnerungen mit `needs_reindex=1` aus. Body: `MemoryReindexSchema` (`force`). Gibt `{started, pending}` zurück.                                          |
+| Verfahren | Weg                               | Beschreibung                                                                                                                                                                            |
+| --------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`    | `/api/memory/retrieve-preview`    | Der Probelauf von `retrieveMemories` — gibt Ranglistenergebnisse mit Punktzahl, Rang und Token zurück. Text: `RetrievePreviewSchema`. Fügt NOT Erinnerungen ein oder verändert sie.     |
+| `GET`     | `/api/memory/embedding-providers` | Listet Anbieter mit Einbettungsmodellen auf und gibt an, welche über einen konfigurierten API Schlüssel verfügen.                                                                       |
+| `GET`     | `/api/memory/engine-status`       | Gibt den vollständigen Engine-Status zurück: Keyword-Stufe, Einbettungsauflösung, Vektorspeicherstatistiken, Qdrant-Zustand, Reranking-Konfiguration. Form: `MemoryEngineStatusSchema`. |
+| `POST`    | `/api/memory/summarize`           | Speicherkomprimierung manuell auslösen. Textkörper: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Gibt `{candidates, tokensSaved}` zurück.                          |
+| `POST`    | `/api/memory/reindex`             | Lösen Sie eine Vektor-Neuindizierung für Speicher mit `needs_reindex=1` aus. Körper: `MemoryReindexSchema` (`force`). Gibt `{started, pending}` zurück.                                 |
 
 ### Einstellungsendpunkte
 
-| Methode | Pfad                                    | Beschreibung                                                                                                                          |
-| ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/settings/memory`                  | Aktuelle normalisierte `MemorySettingsExtended` (7 neue Felder + Legacy-Felder)                                                       |
-| `PUT`   | `/api/settings/memory`                  | Aktualisiert ein beliebiges Feld aus `MemorySettingsExtendedSchema` (insgesamt 12 Felder)                                             |
-| `GET`   | `/api/settings/qdrant`                  | Aktuelle Qdrant-Einstellungen (`QdrantSettingsSchema`)                                                                                |
-| `PUT`   | `/api/settings/qdrant`                  | Aktualisiert die Qdrant-Einstellungen. Body: `QdrantSettingsUpdateSchema`. `apiKey` = eine leere Zeichenfolge entfernt den Schlüssel. |
-| `GET`   | `/api/settings/qdrant/health`           | Verfügbarkeitsprüfung der konfigurierten Qdrant-Instanz. Gibt `QdrantHealthResultSchema` zurück.                                      |
-| `POST`  | `/api/settings/qdrant/search`           | Test der semantischen Suche in Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                                                  |
-| `POST`  | `/api/settings/qdrant/cleanup`          | Entfernt Qdrant-Punkte für abgelaufene / alte Erinnerungen.                                                                           |
-| `GET`   | `/api/settings/qdrant/embedding-models` | Listet die für Qdrant verfügbaren Embedding-Modelle auf.                                                                              |
+| Verfahren | Weg                                     | Beschreibung                                                                                                                   |
+| --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`     | `/api/settings/memory`                  | Aktuelle normalisierte `MemorySettingsExtended` (7 neue Felder + Legacy)                                                       |
+| `PUT`     | `/api/settings/memory`                  | Aktualisieren Sie ein beliebiges Feld aus `MemorySettingsExtendedSchema` (insgesamt 12 Felder).                                |
+| `GET`     | `/api/settings/qdrant`                  | Aktuelle Qdrant-Einstellungen (`QdrantSettingsSchema`)                                                                         |
+| `PUT`     | `/api/settings/qdrant`                  | Aktualisieren Sie Qdrant Einstellungen. Körper: `QdrantSettingsUpdateSchema`. `apiKey` = leerer String entfernt den Schlüssel. |
+| `GET`     | `/api/settings/qdrant/health`           | Liveness-Prüfung anhand der konfigurierten Qdrant Instanz. Gibt `QdrantHealthResultSchema` zurück.                             |
+| `POST`    | `/api/settings/qdrant/search`           | Semantischer Suchtest gegen Qdrant. Körper: `QdrantSearchSchema` (`query`, `topK`).                                            |
+| `POST`    | `/api/settings/qdrant/cleanup`          | Entfernen Sie Qdrant Punkte für abgelaufene/alte Erinnerungen.                                                                 |
+| `GET`     | `/api/settings/qdrant/embedding-models` | Liste der für Qdrant verfügbaren Einbettungsmodelle auf.                                                                       |
 
-Die Listenabfrage von `/api/memory` unterstützt entweder eine `page`-basierte
-Paginierung (`parsePaginationParams`) **oder** ein direktes `offset` — wenn `offset`
-vorhanden ist, hat es Vorrang, und für die Antwortstruktur wird ein abgeleitetes
-`page` berechnet.
+Die `/api/memory`-Listenabfrage unterstützt entweder `page` -based-Paginierung (`parsePaginationParams`)** oder** rohes `offset` — wenn `offset` vorhanden ist, hat es Vorrang und ein abgeleitetes `page` wird für die Antwortform berechnet.
 
 ## MCP-Tools (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -544,43 +541,37 @@ Details zu Transport und Geltungsbereich finden Sie unter [MCP-SERVER.md](./MCP-
 
 ## Dashboard (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` ist jetzt ein **Studio mit 3 Tabs**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` ist jetzt ein** 3-Tab-Studio** :
 
 ### Tab: Erinnerungen
 
-- Konzeptkarte (einklappbare Erklärung „So funktioniert es“).
-- Echtzeitliste, Suche und Paginierung (Entprellung von 300 ms).
-- Typfilter (`factual` / `episodic` / `procedural` / `semantic` / alle).
-- Modal zum Hinzufügen von Erinnerungen (Schlüssel, Inhalt, Typ).
-- Inline-Bearbeitung (Stift-Schaltfläche → `PUT /api/memory/[id]`).
-- Löschen pro Zeile (mit Bestätigungsdialog).
-- JSON-Export der aktuellen Seite; JSON-Import über die Dateiauswahl.
+- Konzeptkarte (zusammenklappbare Erklärung „Wie es funktioniert“).
+- Liste, Suche und Paginierung in Echtzeit (entprellt 300 ms).
+- Typfilter (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Add-Memory-Modal (Schlüssel, Inhalt, Typ).
+- Inline-Bearbeitung (Bleistiftschaltfläche → `PUT /api/memory/[id]`).
+- Schaltfläche „Schlüssel zuweisen“ für Speicher, die kein vorhandener API-Schlüssel besitzt (`PUT /api/memory/[id]` mit `apiKeyId`).
+- Pro Zeile löschen (mit Bestätigungsdialog).
+- JSON-Export der aktuellen Seite; JSON Import über Dateiauswahl.
 - Statistikkarten: `totalEntries`, `tokensUsed`, `hitRate`.
-- Schaltfläche „Alte komprimieren“ → `POST /api/memory/summarize` (ein
-  Probelauf zeigt zunächst die Anzahl der Kandidaten an, danach erfolgt die Bestätigung).
-- Ein grüner/roter Statuspunkt, der durch `GET /api/memory/health` gesteuert wird.
+- Schaltfläche „Alt komprimieren“ → `POST /api/memory/summarize` (Probelauf zeigt zuerst die Anzahl der Kandidaten an und bestätigt sie dann).
+- Ein von `GET /api/memory/health` gesteuerter green/red Gesundheitspunkt.
 
-### Tab: Playground
+### Tab: Spielplatz
 
-- Abfrageeingabe + Strategieauswahl (Exakt / Semantisch / Hybrid) + Token-Budget.
-- „Simulieren“ → `POST /api/memory/retrieve-preview` — zeigt bewertete Ergebnisse mit
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Auflösungsbereich, der anzeigt, welche Embedding-Quelle/welcher Vektorspeicher verwendet wurde und
-  ob ein Fallback erfolgt ist.
+- Abfrageeingabe + Strategieauswahl (Exakt / Semantisch / Hybrid) +-Token-Budget.
+- „Simulieren“ → `POST /api/memory/retrieve-preview` — zeigt Ranglistenergebnisse mit `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Auflösungsbereich, der anzeigt, welche Einbettungsquelle/welcher Vektorspeicher verwendet wurde und ob ein Fallback aufgetreten ist.
 
-### Tab: Engine
+### Tab: Motor
 
-- Engine-Statusbereich (Keyword-FTS5-Chip, Embedding-Chip, Vektorspeicher-Chip,
-  Qdrant-Zustands-Chip, Rerank-Chip).
+- Engine-Status-Panel (Stichwort FTS5 Chip, Embedding-Chip, Vector-Store-Chip, Qdrant Health-Chip, Rerank-Chip).
 - Schaltfläche „Jetzt neu indizieren“ → `POST /api/memory/reindex`.
-- Auswahl der Embedding-Quelle (automatisch / remote / statisch / Transformers + Umschalter).
-- Qdrant-Konfigurationskarte (Aktivierungsumschalter, Host/Port/Collection/Schlüssel, Verbindung testen,
-  semantische Suche testen, Bereinigung).
-- Rerank-Konfigurationskarte (Aktivierungsumschalter, Anbieter-/Modellauswahl).
+- Einbettungsquellenauswahl (Auto/Remote/Statisch/Transformatoren + schaltet um).
+- Qdrant-Konfigurationskarte (Umschalten aktivieren, host/port/collection/key, Verbindung testen, semantischer Suchtest, Bereinigung).
+- Ordnen Sie die Konfigurationskarte neu (Umschalter aktivieren, provider/model Auswahl).
 
-Die Speicher- und Qdrant-Einstellungen befinden sich außerdem unter
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) als
-Legacy-/globale Einstellungsoberfläche.
+Speicher- und Qdrant Einstellungen befinden sich auch unter `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) für die legacy/global Einstellungsoberfläche.
 
 ## Caching
 

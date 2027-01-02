@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` og `--api-key` er alternativer for `omniroute`. Ikke erklær dem igjen i kommandoen din: les dem fra `cmd.optsWithGlobals()`, som ovenfor.
+
 ## Kontekst-API for programtillegg
 
 `ctx`-objektet som sendes til `register(program, ctx)`:

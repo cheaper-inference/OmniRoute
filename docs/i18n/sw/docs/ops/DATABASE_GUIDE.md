@@ -4,15 +4,15 @@
 
 ---
 
-> **Kwa ufupi**: OmniRoute hutumia **SQLite yenye uandishi wa kumbukumbu wa WAL** kama hifadhi yake msingi, pamoja na usimbaji fiche wa **AES-256-GCM** kwa data nyeti iliyohifadhiwa. Mwongozo huu unashughulikia skima, uhamishaji, kuhifadhi nakala/kurejesha, na miongozo ya kiutendaji.
+> **TL;DR** : matumizi ya OmniRoute**SQLite na uandishi wa WAL** kama duka lake la msingi, na**AES-256-GCM** usimbaji fiche wakati wa mapumziko kwa sehemu nyeti. Mwongozo huu unashughulikia schema, uhamiaji, backup/recovery, na vitabu vya uendeshaji vya uendeshaji.
 
 **Vyanzo:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (majendwali 17 ya msingi)
-- `src/lib/db/migrationRunner.ts` — uhamishaji wenye matoleo
-- `src/lib/db/migrations/` — faili 167 za SQL zenye matoleo
-- `src/lib/db/encryption.ts` — visaidizi vya usimbaji fiche
-- `src/lib/db/backup.ts` — uhamishaji wa nakala rudufu kuingia/kutoka
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (meza za msingi)
+- `src/lib/db/migrationRunner.ts` — matoleo ya uhamiaji
+- `src/lib/db/migrations/` — faili SQL zilizotolewa
+- `src/lib/db/encryption.ts` — wasaidizi wa usimbuaji
+- `src/lib/db/backup.ts` — chelezo export/import
 - `src/lib/db/healthCheck.ts` — uchunguzi wa afya
 
 ---
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Usanifu wa Moduli za Kikoa
+## Usanifu wa Moduli ya Kikoa
 
-Hifadhidata ya OmniRoute ina **moduli 110 za kiwango cha juu za TypeScript** katika `src/lib/db/`. Kila moduli ya kikoa:
+msimbo wa hifadhidata wa OmniRoute huishi katika moduli za TypeScript za kiwango cha juu katika `src/lib/db/`. Kila moduli ya kikoa:
 
-- Inamiliki jedwali moja au zaidi mahususi
-- Inasafirisha vitendaji vya CRUD vyenye aina zilizobainishwa
-- Haifikii kamwe majedwali ya moduli nyingine
-- Inatumia `getDbInstance()` kutoka `core.ts` kufikia hifadhidata
+- Anamiliki jedwali moja au zaidi mahususi
+- Usafirishaji wa vitendaji CRUD vilivyochapwa
+- Kamwe usiguse majedwali ya moduli nyingine
+- Hutumia `getDbInstance()` kutoka `core.ts` kufikia DB
 
-### Moduli 110 za Kiwango cha Juu za Hifadhidata
+### Moduli DB za kiwango cha juu
 
-OmniRoute ina **faili 110 za kiwango cha juu za TypeScript** katika `src/lib/db/`. Hapa chini kuna sampuli ya moduli za msingi; tazama orodha ya saraka kwa orodha kamili:
+Chini ni sampuli ya moduli za msingi; tazama saraka `src/lib/db/` kwa orodha kamili:
 
-| Moduli                  | Majedwali                                                      | Jukumu                                                                             |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Usajili na vitambulisho vya watoa huduma kwa OAuth/ufunguo wa API                  |
-| `models.ts`             | `key_value` (data ya modeli)                                   | Ufafanuzi wa modeli, uwezo na bei                                                  |
-| `combos.ts`             | `combos`                                                       | Mipangilio na upangaji wa uelekezaji wa michanganyiko                              |
-| `apiKeys.ts`            | `api_keys`                                                     | Mzunguko wa maisha wa funguo za API, mawanda na ufuatiliaji wa mgao                |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Usanidi wa mfumo na hifadhi ya KV inayoshirikiwa                                   |
-| `backup.ts`             | —                                                              | Operesheni za kuhamisha/kuingiza nakala rudufu                                     |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Mipangilio ya proksi na kanuni za uelekezaji                                       |
-| `prompts.ts`            | `prompt_templates`                                             | Violezo vya maelekezo vinavyoweza kutumika tena na usimamizi wa matoleo            |
-| `webhooks.ts`           | `webhooks`                                                     | Usajili na kumbukumbu za webhook zinazoendeshwa na matukio                         |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Uwekaji kumbukumbu za ukaguzi kwa kila ombi (si lazima, ujazo mkubwa)              |
-| `domainState.ts`        | `domain_*` (majedwali 5)                                       | Bajeti za vikoa, vivunja saketi, vizuizi, minyororo mbadala na historia ya gharama |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Funguo za API zilizoidhinishwa kwa MCP/A2A                                         |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Historia ya matumizi ya mgao                                                       |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Kuunganisha modeli na michanganyiko chaguomsingi                                   |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Hali endelevu mahususi ya CLI                                                      |
-| `encryption.ts`         | —                                                              | Visaidizi vya kusimba/kusimbua sehemu                                              |
-| `readCache.ts`          | —                                                              | Akiba ya kumbukumbu kwa operesheni zenye usomaji mwingi                            |
-| `secrets.ts`            | `key_value` (maingizo yaliyosimbwa)                            | Hifadhi ya siri iliyosimbwa                                                        |
-| `stateReset.ts`         | —                                                              | Kufuta/kuweka upya hali ya hifadhidata kwa ajili ya majaribio                      |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Muktadha wa kipindi kwa ajili ya kukabidhi kazi kwa wakala mwingine                |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Ufuatiliaji wa matumizi                                                            |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Usanidi wa mfinyazo                                                                |
+| Moduli                  | Majedwali                                                      | Wajibu                                                                            |
+| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API usajili wa mtoaji muhimu na vitambulisho                                |
+| `models.ts`             | `key_value` (data ya mfano)                                    | Ufafanuzi wa mfano, uwezo, bei                                                    |
+| `combos.ts`             | `combos`                                                       | Mipangilio ya uelekezaji wa mchanganyiko na kuagiza                               |
+| `apiKeys.ts`            | `api_keys`                                                     | API mzunguko wa maisha muhimu, upeo, ufuatiliaji wa mgawo                         |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Usanidi wa mfumo na duka la KV la pamoja                                          |
+| `backup.ts`             | —                                                              | Cheleza shughuli export/import                                                    |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Mipangilio ya seva mbadala na sheria za uelekezaji                                |
+| `prompts.ts`            | `prompt_templates`                                             | Violezo vya haraka vinavyoweza kutumika tena, matoleo                             |
+| `webhooks.ts`           | `webhooks`                                                     | Usajili na kumbukumbu za wavuti zinazoendeshwa na hafla                           |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Uwekaji kumbukumbu wa ombi kwa kila ombi (hiari, sauti ya juu)                    |
+| `domainState.ts`        | `domain_*`                                                     | Bajeti za kikoa, vivunja mzunguko, kufuli, minyororo mbadala, historia ya gharama |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Vifunguo API vilivyoidhinishwa vya MCP/A2A                                        |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Matumizi ya kiasi cha kihistoria                                                  |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Miundo ya ramani ili kuchanganya chaguomsingi                                     |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Hali ya kudumu ya CLI mahususi                                                    |
+| `encryption.ts`         | —                                                              | Wasaidizi wa mashamba encrypting/decrypting                                       |
+| `readCache.ts`          | —                                                              | Akiba ya kumbukumbu ya programu nzito za kusoma                                   |
+| `secrets.ts`            | `key_value` (maingizo yaliyosimbwa kwa njia fiche)             | Hifadhi ya siri iliyosimbwa kwa njia fiche                                        |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB jimbo kwa majaribio                                                 |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Muktadha wa kikao wa kukabidhiwa wakala                                           |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Ufuatiliaji wa matumizi                                                           |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Mpangilio wa ukandamizaji                                                         |
 
 ### Mipaka ya Moduli
 
-Kanuni kuu ya usanifu: **moduli hazifikii majedwali ya moduli nyingine moja kwa moja**. Ili kufanya kazi na data ya moduli nyingine, leta kitendaji kutoka kwenye moduli hiyo.
+Kanuni kuu za usanifu:** moduli hazifikii jedwali za kila mmoja moja kwa moja** . Ili kufanya kazi na data ya moduli nyingine, ingiza kitendakazi kutoka kwa moduli hiyo.
 
 ```ts
-// ❌ SI SAHIHI: SQL ya moja kwa moja kutoka moduli nyingine
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ SAHIHI: tumia kitendaji cha moduli ya providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Kanuni hii inatekelezwa kupitia ukaguzi wa msimbo — hakuna ukaguzi tuli, lakini ukiukaji huwekewa alama.
+Sheria hii inatekelezwa na ukaguzi wa msimbo — hakuna ukaguzi wa tuli, lakini ukiukaji umealamishwa.
 
 ---
 
-## Skema ya Msingi (majedauli 17)
+## Msingi wa Schema
 
-`core.ts` hufafanua majedwali 17 ya msingi katika `SCHEMA_SQL`. Majedwali haya huundwa na uhamishaji `001_initial_schema.sql` na yanaunda skema kuu.
+`core.ts` inafafanua majedwali ya msingi katika `SCHEMA_SQL` na kuyaunda inapofungua hifadhidata, kabla ya uhamiaji kuanza. Kwa hivyo `001_initial_schema.sql` ya uhamiaji inarekodiwa kama tayari imetumika.
 
-### Majedwali ya Msingi (yaliyoundwa katika uhamishaji wa awali)
+### Majedwali ya Msingi
 
-| Jedwali                    | Madhumuni                                    | Safu muhimu                                                             |
-| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Vitambulisho vya mtoa huduma (vilivyosimbwa) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Taarifa za uelekezaji za nodi za mtoa huduma | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Hifadhi ya jumla ya KV                       | `namespace`, `key`, `value`                                             |
-| `combos`                   | Ufafanuzi wa michanganyiko ya uelekezaji     | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Funguo za API za lango                       | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Metadata ya hifadhidata                      | `key`, `value`                                                          |
-| `usage_history`            | Rekodi za matumizi ya maombi                 | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Data za maombi na majibu                     | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Kumbukumbu za maombi ya proksi               | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Minyororo ya modeli kwenda kwa mtoa huduma   | `model`, `chain`                                                        |
-| `domain_budgets`           | Bajeti za matumizi kwa kila kikoa            | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Historia ya uwekaji upya wa bajeti           | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Ufuatiliaji wa gharama kwa kila kikoa        | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Hali ya kikomo cha kasi cha kikoa            | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Hali ya kivunja saketi kwa kila kikoa        | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Kache ya majibu ya LLM                       | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Picha za kihistoria za mgao                  | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Jedwali                    | Kusudi                                          | Safu wima muhimu                                                        |
+| -------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Hati za mtoa huduma (zimesimbwa kwa njia fiche) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Maelezo ya uelekezaji wa nodi za mtoaji         | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Duka la jumla KV                                | `namespace`, `key`, `value`                                             |
+| `combos`                   | Ufafanuzi wa mseto wa njia                      | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API funguo za lango                             | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Metadata ya hifadhidata                         | `key`, `value`                                                          |
+| `usage_history`            | Omba rekodi za matumizi                         | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Omba mizigo na majibu                           | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Kumbukumbu za ombi la wakala                    | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Minyororo ya mfano kwa mtoaji                   | `model`, `chain`                                                        |
+| `domain_budgets`           | Bajeti za matumizi ya kila kikoa                | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Historia ya kuweka upya bajeti                  | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Ufuatiliaji wa gharama kwa kila kikoa           | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Hali ya kikomo cha kiwango cha kikoa            | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Hali ya kivunja mzunguko kwa kila kikoa         | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM majibu kashe                                | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Muhtasari wa sehemu ya kihistoria               | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API violezo muhimu                              | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Majedwali ya Ziada (yaliyoongezwa na uhamishaji wa baadaye)
+### Majedwali ya Ziada (imeongezwa na uhamaji wa baadaye)
 
-Uhamishaji uliofuata huongeza majedwali kama vile:
+Uhamiaji unaofuata huongeza majedwali kama vile:
 
-- `cli_tool_state` (uhamishaji 011) — hali ya zana ya CLI
-- Majedwali ya `mcp_*` — ukaguzi wa seva ya MCP
-- Majedwali ya `a2a_*` — hali ya jukumu la A2A
-- Majedwali ya `usage_*` — ufuatiliaji wa matumizi
-- Majedwali ya `plugin_*` — mfumo wa programu-jalizi
+- `cli_tool_state` (uhamiaji 011) hali ya zana ya CLI —
+- `mcp_*` meza — MCP seva ukaguzi
+- `a2a_*` meza — A2A hali ya kazi
+- `usage_*` meza — ufuatiliaji wa matumizi
+- `plugin_*` meza — mfumo wa programu-jalizi
 - `skill_executions` — historia ya utekelezaji wa ujuzi
-- Majedwali ya `memory_*` — mfumo wa kumbukumbu
-- Majedwali ya `compression_*` — mfumo wa mgandamizo
-- Majedwali ya `webhook_*` — kumbukumbu ya uwasilishaji wa webhook
-- Majedwali ya `acp_*` — Itifaki ya Mteja wa Ajenti
-- Majedwali ya `oneproxy_*` — soko la 1proxy
-- `proxy_assignments` — miunganisho ya wigo wa proksi
-- `detailed_call_artifacts` — metadata ya vizalia vya kumbukumbu za simu
-- `quota_alert_history` — ukaguzi wa tahadhari za mgao
-- `command_code_auth_sessions` — vipindi vya OAuth vya Command Code
+- `memory_*` meza — mfumo wa kumbukumbu
+- `compression_*` meza — mfumo wa compression
+- `webhook_*` meza — webhook logi ya utoaji
+- `acp_*` meza — Itifaki ya Mteja wa Wakala
+- `oneproxy_*` meza — 1 wakala sokoni
+- `proxy_assignments` — vifungo vya wigo wa wakala
+- `detailed_call_artifacts` — metadata ya mabaki ya logi ya simu
+- ukaguzi wa tahadhari ya upendeleo wa `quota_alert_history` —
+- `command_code_auth_sessions` — Vikao vya Amri ya Amri OAuth
 
-Orodha kamili ya majedwali ~30+ ipo katika `src/lib/db/migrations/`.
+Orodha kamili ya majedwali iko katika `src/lib/db/migrations/`.
 
 ---
 
@@ -407,66 +408,67 @@ Akiba hubatilishwa kila mara jedwali linalohusika linapoandikiwa.
 
 ---
 
-## Hifadhi Nakala na Urejeshaji
+## Hifadhi nakala na Urejeshaji
 
-### Hifadhi Nakala ya Kujitengenezea
+### Hifadhi Nakala ya Mwongozo
 
 ```bash
-# Tumia CLI kuunda hifadhi nakala ya ndani
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Au kupitia API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Faili ya hifadhi nakala inajumuisha:
+Faili ya chelezo ni pamoja na:
 
-- Majedwali yote ya DB (yaliyowekwa katika mfuatano wa JSON)
-- Mabaki ya kumbukumbu za miito (yaliyosimbwa kwa base64, ya hiari)
-- Mipangilio + siri (zilizosimbwa kwa njia fiche)
+- Jedwali zote DB (zilizopangwa kwa JSON)
+- Vizalia vya kumbukumbu ya simu (base64-encoded, hiari)
+- Mipangilio ya + siri (iliyosimbwa kwa njia fiche)
 - Usanidi wa programu-jalizi
 
-### Urejeshaji
+### Rejesha
 
 ```bash
-# Kupitia CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Kupitia API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Onyo**: Urejeshaji huandika juu ya DB nzima. Simamisha viteja vyote kwanza.
+> **Onyo** : Kurejesha kunafuta DB nzima. Komesha wateja na michakato mingine yoyote kwa kutumia saraka hii ya data, ikiwa ni pamoja na matukio ya kusubiri, kabla ya kuanza kurejesha au kuleta nakala rudufu ya SQLite. Acha michakato hiyo imesimamishwa hadi operesheni ikamilike.
+
+Urejeshaji mtandaoni (`POST /api/db-backups`) na uagizaji wa SQLite (`POST /api/db-backups/import`) hurejesha HTTP 409 ikiwa zitatambua muunganisho mwingine kwa kutumia hifadhidata asili SQLite katika modi ya WAL (logi ya kuandika mbele). Huu ni ukaguzi wa juhudi bora, si kufuli ya kipekee katika uingizwaji wa faili. Inaweza kukosa mchakato ambao umefungua faili lakini haijaendesha taarifa yake ya kwanza SQL, au ile inayofungua faili baada ya ukaguzi wa mwisho. Haipatikani kwa faili zisizo za WAL au kiendeshi `sql.js`. Urejeshaji au uagizaji uliofanikiwa sio uthibitisho kwamba michakato mingine ilisimamishwa.
 
 ### Hifadhi Nakala za Kiotomatiki
 
 ```bash
-# Washa hifadhi nakala za kila siku za kiotomatiki kupitia CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Ratiba hutekelezwa upande wa seva na kazi ya chinichini inayotekelezwa kila sekunde 30
-(chaguo-msingi) na kutathmini usemi wa cron kulingana na saa ya ndani ya seva.
+Ratiba inatekelezwa kwa upande wa seva kwa kazi ya chinichini ambayo huonyeshwa kila baada ya sekunde 30 (chaguo-msingi) na kutathmini usemi wa cron dhidi ya saa ya seva ya ndani.
 
-| Kigezo                                      | Chaguo-msingi | Maelezo                                                                                                                                                     |
-| ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`       | Kipindi cha utekelezaji katika ms (kiwango cha chini `5000`). Lazima kiwe chini ya sekunde 60 ili kuingia kwa uhakika ndani ya dakika inayolingana ya cron. |
+| Inaweza kubadilika                          | Chaguomsingi | Maelezo                                                                                                                             |
+| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`      | Muda wa weka tiki katika ms ( min `5000`). Lazima iwe fupi kuliko 60 ili kutua kwa kutegemewa ndani ya dakika ya cron inayolingana. |
 
-### Hifadhi Nakala Moja kwa Moja ya SQLite
+### SQLite Moto Chelezo
 
-Kwa hifadhi nakala ya DB inayotumika bila muda wa kusitisha huduma:
+Kwa nakala rudufu ya sifuri ya moja kwa moja ya DB:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Hii hutumia API ya hifadhi nakala ya mtandaoni ya SQLite — ni salama kutekeleza wakati OmniRoute inaendelea kufanya kazi.
+Hii hutumia salama ya SQLite ya mtandaoni API — kuendesha wakati OmniRoute inafanya kazi.
 
 ---
 
@@ -480,7 +482,7 @@ WAL imewezeshwa kwa chaguo-msingi. Kwa mzigo wa maandishi ya juu, zingatia:
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute haiweki `journal_size_limit`. Sehemu ya ukaguzi huhamisha fremu WAL hadi kwenye faili kuu, lakini faili WAL huhifadhi saizi yake kubwa zaidi iliyotengwa. Mlinzi wa `OMNIROUTE_WAL_GUARD_MAX_MB` anaonya tu na kukimbia `wal_checkpoint(RESTART)`; sio kofia ya ukubwa wa diski.
+OmniRoute haiweki `journal_size_limit`. Sehemu ya ukaguzi huhamisha fremu WAL hadi kwenye faili kuu, lakini faili WAL huhifadhi saizi yake kubwa zaidi iliyotengwa. Mlinzi `OMNIROUTE_WAL_GUARD_MAX_MB` huonya tu na kukimbia `wal_checkpoint(RESTART)`, ambayo huiruka wakati ukaguzi wa afya, `VACUUM` au mfanyakazi aliyesoma faili imefunguliwa; sio kofia ya ukubwa wa diski.
 
 ### Fahirisi
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Endesha kila mwezi wakati wa madirisha yenye trafiki ya chini. (Njia WAL inapunguza hitaji, lakini haiondoi.)
 
+Seva pia inaendesha `VACUUM` yenyewe, kwenye ratiba ya ukurasa wa Hifadhi au kutoka kwa kitufe chake (`src/lib/db/vacuumScheduler.ts`). `VACUUM` kamili huendesha mchakato wa mtoto, kwa hivyo maombi na `/healthz` huendelea kufanya kazi, lakini SQLite inashikilia kufuli ya kuandika hadi inaisha:** anaandika kushindwa wakati huo huo** , ikijumuisha historia ya matumizi, kumbukumbu za ombi na mipangilio. Kwa sababu hiyo:
+
+- Kitambulisho kilichoonyeshwa upya, kikomo cha matumizi ya tokeni, matumizi ya bajeti na ubaridishaji au hitilafu ya mwisho ya akaunti huhifadhiwa `VACUUM` inapoisha. Hadi wakati huo kikomo hakihesabu matumizi hayo, na akaunti iliyokataa ombi moja inaweza kujaribiwa tena na inayofuata.
+- Vikomo vya USD kwa kila ufunguo husoma historia ya matumizi. Maandishi yake yanajaribiwa tena kwa sekunde 30 na kisha kupunguzwa, kwa hivyo matumizi mengi kutoka kwa `VACUUM` ndefu hayahesabiwi kwao.
+- Matumizi ya mwisho ya akaunti au ufunguo wa API, pini ya ushirika ya kipindi na muundo wa mchanganyiko unaotumiwa katika kipindi haujahifadhiwa, kwa hivyo round-robin anaweza kuchagua akaunti sawa tena.
+- Baada ya `401` ombi husubiri hadi sekunde 30 kwa `VACUUM` kabla ya kujaribu akaunti inayofuata.
+- Ombi ambalo lina ukodishaji wa uunganisho wa kipekee halitafaulu, kwa sababu ukodishaji hauwezi kuangaliwa.
+- viburudisho vya OAuth hurejeshwa nyuma wakati wa `VACUUM`, kwa sababu baadhi ya watoa huduma hukubali kila tokeni ya kuonyesha upya mara moja tu na mpya haikuweza kuhifadhiwa. Akaunti ambayo tokeni yake ya ufikiaji inaisha muda wake haiwezi kutumika hadi `VACUUM` imalizike.
+- `VACUUM` inasimamishwa baada ya masaa 24. SQLite kisha hutupa uundaji upya wa sehemu.
+- Kwenye hifadhidata ya MiB 128 au zaidi ratiba haianzishi kamili `VACUUM`. Huweka onyo na kuacha ombi likisubiri. Anzisha kutoka kwa ukurasa wa Hifadhi kwenye dirisha tulivu, au uiendeshe nje ya mkondo na seva imesimamishwa, ambayo haipotezi maandishi. Ukurasa huomba uthibitisho kwanza.
+- Hifadhidata ambayo tayari iko `auto_vacuum = INCREMENTAL`, bila hali nyingine iliyohifadhiwa, haihitaji `VACUUM` kamili ; ratiba inarudisha kundi lililofungwa la kurasa kwa ukubwa wowote.
+- Kuhifadhi hali tofauti `auto_vacuum` hakutengenezi faili tena. Mabadiliko yanarekodiwa na kutumiwa na `VACUUM` kamili inayofuata; hadi wakati huo ukurasa wa Hifadhi unaonyesha hali ambayo faili bado inatumia. Ili kubadilisha hifadhidata kubwa nje ya mtandao:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Saizi mpya ya ukurasa inatumika kwenye hifadhi chini ya MiB 128 pekee.
+
+Ruhusu nafasi ya bure ya diski ya takriban mara mbili ya ukubwa wa hifadhidata, kwa nakala ya muda ya SQLite na WAL.
+
 ---
 
-## Ukaguzi wa Afya
+## Uchunguzi wa Afya
 
-`src/lib/db/healthCheck.ts` hutoa **uchunguzi wa afya katika kiwango cha DB**:
+`src/lib/db/healthCheck.ts` hutoa** Uchunguzi wa afya wa kiwango cha DB** :
 
-Vitenzi vyote viwili vinahitaji uthibitishaji (`401` vinginevyo). `GET` hufanya uchunguzi pekee; `POST` huendesha
-ukaguzi uleule huku `autoRepair` ikiwa imewezeshwa.
+Vitenzi vyote viwili vinahitaji uthibitishaji (`401` vinginevyo). utambuzi wa `GET` pekee; `POST` huendesha hundi sawa na `autoRepair` kuwezeshwa.
 
 ```bash
-GET  /api/db/health   # fanya uchunguzi
-POST /api/db/health   # fanya uchunguzi + rekebisha
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Jibu ni `DbHealthCheckResult` inayozalishwa na `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Jibu ni `DbHealthCheckResult` iliyotolewa na `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Jibu ni `DbHealthCheckResult` inayozalishwa na `runDbHealthCheck()`
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Bajeti za vikoa zilirejelea funguo za API ambazo hazipo tena.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Jibu ni `DbHealthCheckResult` inayozalishwa na `runDbHealthCheck()`
 }
 ```
 
-| Sehemu            | Maana                                                                                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | Ni `true` wakati `issues` ni tupu. `driver` haiathiri thamani hii kamwe.                                                                                                   |
-| `issues[].type`   | Moja kati ya `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                              |
-| `repairedCount`   | Safu mlalo zilizorekebishwa wakati wa utekelezaji huu; daima ni `0` wakati `autoRepair` ni false.                                                                          |
-| `backupCreated`   | Ikiwa nakala rudufu iliundwa kabla ya kurekebisha.                                                                                                                         |
-| `checkedAt`       | Muhuri wa muda wa ISO unaoshirikiwa na utekelezaji na dokezo lolote la marekebisho linaloandikwa.                                                                          |
-| `driver.name`     | Kiendeshi cha SQLite kinachohudumia hifadhidata iliyokaguliwa.                                                                                                             |
-| `driver.degraded` | Ni `true` wakati maandishi hayajahifadhiwa kwa kudumu na faili ya hifadhidata — mbadala wa `sql.js` WASM (uhifadhi wa faili nzima) au hifadhidata iliyo katika kumbukumbu. |
+| Shamba            | Maana                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` wakati `issues` ni tupu. `driver` haiathiri kamwe.                                                                                                        |
+| `issues[].type`   | Moja ya `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                         |
+| `repairedCount`   | Safu zilizorekebishwa wakati wa kukimbia; daima `0` wakati `autoRepair` ni uongo.                                                                                |
+| `backupCreated`   | Ikiwa nakala rudufu ilichukuliwa kabla ya kukarabati.                                                                                                            |
+| `checkedAt`       | ISO muhuri wa wakati ulioshirikiwa na kukimbia na kwa dokezo lolote la ukarabati huandika.                                                                       |
+| `driver.name`     | SQLite dereva anayehudumia hifadhidata iliyoangaliwa.                                                                                                            |
+| `driver.degraded` | `true` inapoandikwa haiungwi mkono kwa muda mrefu na faili ya hifadhidata — urejeshaji wa `sql.js` WASM (uvumilivu wa faili nzima) au hifadhidata ya kumbukumbu. |
 
-Mzigo huohuo wa data hurejeshwa na zana ya MCP ya `omniroute_db_health_check`.
+Mzigo sawa unarudishwa na zana ya `omniroute_db_health_check` MCP.
 
-Tekeleza `PRAGMA integrity_check` ili kugundua uharibifu:
+Cheki pia hutumika wakati wa kuanza na, kwa chaguo-msingi, kila baada ya saa 6. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` hubadilisha muda; `0` huzima hundi ya mara kwa mara. Isipokuwa wakati wa kuanza kwenye hifadhidata chini ya 128 MiB, inaendeshwa kwa mchakato wa mtoto na inasimamishwa baada ya dakika 30. Hifadhidata mbadala na za kumbukumbu za `sql.js` hazina mchakato wa mtoto: hapo hundi huzuia seva na haina kikomo cha muda. Hifadhidata ya `sql.js` ya saizi yoyote inaangaliwa kabla ya ombi la kwanza, isipokuwa `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` imewashwa. Kumbukumbu inaonyesha mwanzo, saizi ya hifadhidata, muda na suala lolote linalopatikana. Urejeshaji wa chelezo unakataliwa wakati hundi au `VACUUM` inaendeshwa.
+
+Endesha `PRAGMA integrity_check` ili kugundua ufisadi:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Inapaswa kuchapisha: ok
+# Should print: ok
 ```
 
-Ikiwa inarejesha chochote tofauti na `ok`, **acha kutumia hifadhidata mara moja** na uirejeshe kutoka kwenye nakala rudufu.
+Ikiwa itarudisha chochote isipokuwa `ok`,** acha kutumia hifadhidata mara moja** na kurejesha kutoka kwa chelezo.
 
 ---
 
-## Urejeshaji Baada ya Maafa
+## Ahueni ya Maafa
 
-### Hali ya 1: Faili la WAL Limepotea
+### Tukio la 1: WAL Faili Imepotea
 
-Faili la `-wal` halipo, lakini `-shm` na hifadhidata kuu bado ziko salama:
+Faili `-wal` haipo lakini `-shm` na DB kuu ziko sawa:
 
 ```bash
-# Hujirejesha kiotomatiki inapofunguliwa tena
+# Recovers automatically on next open
 omniroute
 ```
 
-Ikiwa SQLite haiwezi kujirejesha kiotomatiki:
+Ikiwa SQLite haiwezi kurejesha kiotomatiki:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +619,41 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Hali ya 2: Faili Kuu la Hifadhidata Limeharibika
+### Tukio la 2: Faili Kuu DB Imeharibika
 
-Rejesha kutoka kwenye nakala rudufu:
+Wakati OmniRoute haiwezi kusoma `storage.sqlite`, hubadilisha faili kuwa `storage.sqlite.probe-failed-<timestamp>`, huacha kufungua hifadhidata, na majina ambayo yana faili katika makosa. Hakuna kinachofutwa, na hakuna hifadhidata tupu inachukua nafasi yake.
+
+Ikiwa una nakala rudufu iliyotengenezwa na `omniroute backup create` au `omniroute backup auto enable`, acha OmniRoute na uirejeshe:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` hupakua tu jalada kamili la `.tar.gz` kutoka kwenye seva inayoendeshwa
-(`GET /api/db-backups/exportAll`, kitambulisho cha mwendeshaji kinahitajika); hairejeshi chochote.
-
-### Hali ya 3: Ufunguo wa Usimbaji Fiche Umepotea
-
-**Urejeshaji hauwezekani** bila ufunguo. Sehemu zilizosimbwa kwa njia fiche haziwezi kusomeka. Ongeza tena watoa huduma wote wewe mwenyewe ukitumia vitambulisho vipya.
-
-> **Hatua ya kupunguza athari**: Daima hifadhi nakala rudufu ya ufunguo wa usimbaji fiche kando, ikiwezekana kwenye kidhibiti cha nywila au KMS.
-
-### Hali ya 4: Diski Imejaa
-
-SQLite itarudisha hitilafu za `SQLITE_FULL`. Futa nafasi kwenye diski, kisha:
+Vinginevyo, tumia moja ya nakala za kiotomatiki ambazo seva huhifadhi ndani `db_backups/`. Hitilafu hutaja jina jipya zaidi linalofungua na lina data. Na OmniRoute imesimamishwa:
 
 ```bash
-# Weka kituo hakikishi cha WAL ili kufungua nafasi
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Weka faili `storage.sqlite.probe-failed-*` hadi utakapoangalia data yako. Ili kuanza na hifadhidata tupu badala yake, hamisha faili hiyo kwenye folda nyingine na uanze OmniRoute.
+
+`omniroute sync pull [outPath]` inapakua tu kumbukumbu kamili `.tar.gz` kutoka kwa seva inayoendesha (`GET /api/db-backups/exportAll`, kitambulisho cha opereta kinahitajika); hairejeshi chochote.
+
+### Tukio la 3: Ufunguo wa Usimbaji Umepotea
+
+**Hakuna urejeshaji unaowezekana** bila ufunguo. Sehemu zilizosimbwa hazisomeki. Ongeza tena watoa huduma wote ukitumia vitambulisho vipya.
+
+> **Kupunguza** : Hifadhi nakala rudufu ya ufunguo wa usimbaji kando kila wakati, haswa katika kidhibiti cha nenosiri au KMS.
+
+### Tukio la 4: Diski Imejaa
+
+SQLite itarudisha makosa `SQLITE_FULL`. Nafasi ya bure ya diski, basi:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
@@ -632,7 +667,7 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Hesabu Safu katika Majedwali Yote
+### Hesabu Safu katika Jedwali Zote
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Weka Upya (Futa) Data Yote
+### Weka upya (Futa) Data Zote
 
 ```bash
-# Simamisha OmniRoute kwanza
+# Stop OmniRoute first
 omniroute stop
 
-# Futa faili ya DB
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Anzisha upya (itaunda upya DB tupu)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Kwa uwekaji upya **wa kuchagua** (hifadhi watoa huduma, futa data ya matumizi):
+Kwa a** kuchagua** weka upya (weka watoa huduma, futa matumizi):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -720,9 +755,9 @@ Ili kuzuia hali hii, daima jaribu uhamishaji kwenye nakala kwanza.
 
 ---
 
-## Angalia Pia
+## Tazama Pia
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — majedwali ya matumizi
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — ufuatiliaji wa hali
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — mtiririko wa utoaji
-- Chanzo: `src/lib/db/` (faili 80+, takriban LOC 25K)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — ufuatiliaji wa afya
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — kutolewa mtiririko
+- Chanzo: `src/lib/db/`

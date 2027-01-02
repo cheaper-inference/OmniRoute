@@ -11,28 +11,28 @@
 | **Installieren (VS Code)**     | [Marktplatz → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)              |
 | **Installieren ( VSX öffnen)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — erfordert einen kompatiblen Sprachmodellanbieter und Chat APIs |
 | **Quelle/Probleme**            | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
-| **Erfordert**                  | VS Code 1.104 + (1.122 + zur Verwendung ohne GitHub -Anmeldung oder Copilot Plan)                                                    |
-| **Aktuelle Veröffentlichung**  | OmniCopilot v1.5.5 in beiden Stores (veröffentlicht am 13.12.2026)                                                                   |
+| **Erfordert**                  | VS Code 1.104 + (1.122 + zur Verwendung ohne GitHub-Anmeldung oder Copilot Plan)                                                     |
+| **Aktuelle Veröffentlichung**  | OmniCopilot v1.5.6 in beiden Stores (veröffentlicht am 29.12.2026)                                                                   |
 
-Schnappschuss speichern auf** 02.12.2026 (13:25 UTC)** , aktuelle Version:** 54.469 Marketplace-Installationen** Und** 23.856 offene VSX -Downloads** . Hierbei handelt es sich um unterschiedliche Store-Metriken, nicht um eine kombinierte Benutzerzahl. Quellen: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) und [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+Schnappschuss speichern auf** 02.12.2026 (13:25 UTC)** , aktuelle Version:** 54.469 Marketplace-Installationen** Und** 23.856 offene VSX-Downloads** . Hierbei handelt es sich um unterschiedliche Store-Metriken, nicht um eine kombinierte Benutzerzahl. Quellen: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) und [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
-Die Verfügbarkeit von Open VSX allein stellt nicht die Kompatibilität mit jedem Editor her, der diese Registrierung verwendet. Überprüfen Sie den Chat des Herausgebers und die API -Unterstützung für das Sprachmodell.
+Die Verfügbarkeit von Open VSX allein stellt nicht die Kompatibilität mit jedem Editor her, der diese Registrierung verwendet. Überprüfen Sie den Chat des Herausgebers und die API-Unterstützung für das Sprachmodell.
 
-> **Für BYOK Chat im VS -Code 1.122 + ist kein Copilot Abonnement erforderlich.** Microsoft unterstützt Chat, Tools und MCP ohne GitHub -Anmeldung, wenn ein Anbieter konfiguriert ist. Auf VS Code 1.104–1.121 funktioniert die Erweiterung weiterhin, für VS Code ist jedoch ein angemeldeter Copilot Plan erforderlich. Inline-Vorschläge und auf Einbettungen basierende Funktionen bleiben außerhalb des Anbieters API und erfordern weiterhin Copilot; Copilot Business/Enterprise Administratoren können Drittanbieter-Modellanbieter per Richtlinie deaktivieren; Ein Fork zeigt die Modelle nur an, wenn er den Chat-Anbieter API implementiert. Für die Nutzung durch Upstream-Anbieter können weiterhin Gebühren anfallen. Weitere Informationen finden Sie in den [Versionshinweisen zu VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) und [im Leitfaden zum Sprachmodell](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Für BYOK Chat im VS-Code 1.122 + ist kein Copilot Abonnement erforderlich.** Microsoft unterstützt Chat, Tools und MCP ohne GitHub-Anmeldung, wenn ein Anbieter konfiguriert ist. Auf VS Code 1.104–1.121 funktioniert die Erweiterung weiterhin, für VS Code ist jedoch ein angemeldeter Copilot Plan erforderlich. Inline-Vorschläge und auf Einbettungen basierende Funktionen bleiben außerhalb des Anbieters API und erfordern weiterhin Copilot; Copilot Business/Enterprise Administratoren können Drittanbieter-Modellanbieter per Richtlinie deaktivieren; Ein Fork zeigt die Modelle nur an, wenn er den Chat-Anbieter API implementiert. Für die Nutzung durch Upstream-Anbieter können weiterhin Gebühren anfallen. Weitere Informationen finden Sie in den [Versionshinweisen zu VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) und [im Leitfaden zum Sprachmodell](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Aufstellen
 
-1. **Führen Sie OmniRoute aus** — `npm install -g omniroute && omniroute` (Dashboard auf `http://localhost:20128`).
-2. **Installieren Sie die Erweiterung** — -Suche „OmniRoute“ in der Erweiterungsansicht.
-3. **Verbinden** — behält den Standard- `http://localhost:20128` bei oder stellt den URL und API -Schlüssel Ihres Servers ein**OmniRoute: Verbindung verwalten** .
+1. **Führen Sie OmniRoute aus** : Installieren Sie es mit `npm install -g --ignore-scripts --include=optional omniroute` und führen Sie dann `omniroute` aus (Dashboard auf `http://localhost:20128`).
+2. **Installieren Sie die Erweiterung** —-Suche „OmniRoute“ in der Erweiterungsansicht.
+3. **Verbinden** — behält den Standard- `http://localhost:20128` bei oder stellt den URL und API-Schlüssel Ihres Servers ein**OmniRoute: Verbindung verwalten** .
 4. **Wählen Sie ein Modell** — Copilot Chat → Modellauswahl →** Modelle verwalten…** →**OmniRoute** , und kreuzen Sie dann an, was Sie möchten.
 
 Für Verbindungseinstellungen öffnen Sie die**OmniRoute Symbol in der Aktivitätsleiste** (oder führen Sie `OmniRoute: Manage Connection` aus) und legen Sie Folgendes fest:
 
 - **Server URL** — der Server-Root, z. B. `http://omniroute.example.com:20128`. An das Suffix `/v1` wird die Erweiterung angehängt; schließen Sie es nicht ein.
-- **API -Schlüssel** — ist erforderlich, wenn die Inferenzauthentifizierungsrichtlinie des Servers dies erfordert. Gespeichert durch VS -Code SecretStorage, niemals in `settings.json`; Arbeitsbereichsspezifische Schlüssel sind verfügbar. Verwenden Sie einen für die Modelle, die Sie freigeben möchten, autorisierten Schlüssel.
+- **API-Schlüssel** — ist erforderlich, wenn die Inferenzauthentifizierungsrichtlinie des Servers dies erfordert. Gespeichert durch VS-Code SecretStorage, niemals in `settings.json`; Arbeitsbereichsspezifische Schlüssel sind verfügbar. Verwenden Sie einen für die Modelle, die Sie freigeben möchten, autorisierten Schlüssel.
 
 Die Erweiterung bietet außerdem einen Verbindungsindikator, eine Modellaktualisierung, Modellkontext und Preismetadaten (einschließlich Kombinationen) sowie gestreamte Argumentation mit einem** Denkanstrengung** Menü auf VS Code 1.120 +, eine Statusleisten-Tageslimitanzeige und ein Nutzungspanel (OmniRoute 3.8.50 +), CLI Konfiguration und eine optionale Dashboard-Registerkarte. Das ausgewählte Modell und die Serverrichtlinie bestimmen die Funktionen, die Sie nutzen können.
 
@@ -72,9 +72,9 @@ Der sichtbare Katalog richtet sich nach den konfigurierten Verbindungen Ihres Se
 
 ---
 
-## Dashboard in einer VS -Code-Registerkarte
+## Dashboard in einer VS-Code-Registerkarte
 
-`omnicopilot.dashboardOpen: "editor"` rendert das OmniRoute -Dashboard in einem Editor-Tab über den einfachen Browser anstelle eines externen Browsers. Einbettung ist** Opt-in auf dem Server** über `DASHBOARD_ALLOW_EMBED=vscode`, das die HTML Seiten mit `frame-ancestors 'self' vscode-webview:` anstelle des standardmäßigen `frame-ancestors 'none'` + `X-Frame-Options: DENY` bedient. Die API Oberfläche (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) behält die strikten Header in beiden Fällen bei.
+`omnicopilot.dashboardOpen: "editor"` rendert das OmniRoute-Dashboard in einem Editor-Tab über den einfachen Browser anstelle eines externen Browsers. Einbettung ist** Opt-in auf dem Server** über `DASHBOARD_ALLOW_EMBED=vscode`, das die HTML Seiten mit `frame-ancestors 'self' vscode-webview:` anstelle des standardmäßigen `frame-ancestors 'none'` + `X-Frame-Options: DENY` bedient. Die API Oberfläche (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) behält die strikten Header in beiden Fällen bei.
 
 > **Für die Einbettung ist ein Build-Time-Flag erforderlich.** Next.js kompiliert `headers()` in das Routenmanifest, sodass `next.config.mjs` die Variable liest, während das Bundle erstellt wird (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Der Export vor einem bereits erstellten Server ändert nichts — die Header gebacken werden.
 
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Wie Sie installiert haben  | Können Sie die Einbettung aktivieren?                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Aus der Quelle             | Legen Sie die Variable wie oben im Build-Befehl fest                                                                                                         |
-| `npm install -g omniroute` | Das veröffentlichte Paket enthält stattdessen ein vorgefertigtes Bundle- — -Build aus dem Quellcode                                                          |
-| Docker Bild                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Das vorgefertigte Image auf Docker Hub ist nicht für die Einbettung aktiviert |
+| Wie Sie installiert haben | Können Sie die Einbettung aktivieren?                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Aus der Quelle            | Legen Sie die Variable wie oben im Build-Befehl fest                                                                                                         |
+| npm globale Installation  | Das veröffentlichte Paket enthält stattdessen ein vorgefertigtes Bundle- —-Build aus dem Quellcode                                                           |
+| Docker Bild               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Das vorgefertigte Image auf Docker Hub ist nicht für die Einbettung aktiviert |
 
 Ohne einen für die Einbettung aktivierten Build verweigert die Seite das Framen, die Erweiterung erkennt dies anhand der Antwortheader und greift auf den externen Browser zurück — bei dem nichts kaputt geht, und dies wird einmal angezeigt. Siehe [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) und Ausgabe [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

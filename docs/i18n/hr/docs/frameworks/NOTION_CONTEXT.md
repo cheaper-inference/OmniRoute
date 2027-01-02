@@ -33,36 +33,27 @@ Integracija je tanak, ojačan omotač oko službenog Notion REST API-ja
 
 ## Postavljanje
 
-Za token Notion **ne postoji varijabla okruženja** — pohranjuje se u SQLite tablici
-`key_value` (imenski prostor `notion`, ključ `integration_token`) putem
-`src/lib/db/notion.ts`. Konfigurirajte ga na kartici **Izvori konteksta** nadzorne ploče
-krajnje točke (`NotionSourceCard`, susjedna komponenta komponente `ObsidianSourceCard`) ili
-putem REST API-ja za postavke.
+Postoji** nema varijable okoline** za Notion token — pohranjuje se u SQLite `key_value` tablicu (namenski prostor `notion`, ključ `integration_token`) preko `src/lib/db/notion.ts`. Konfigurirajte ga iz** Izvori konteksta** karticu Endpoint nadzorne ploče (`ObsidianSourceCard`-ov brat `NotionSourceCard`), ili putem postavki REST API.
 
 > [!NOTE]
-> Token je **token interne integracije Notion**. Izradite integraciju na
-> <https://www.notion.com/my-integrations>, a zatim s tom integracijom podijelite stranice/baze
-> podataka kojima želite omogućiti pristup OmniRouteu (Notionov model dopuštenja temelji se na
-> dijeljenju, a ne na pristupu cijelom radnom prostoru).
+> Token je a**Notion interni integracijski token** . Stvorite integraciju na <https://www.notion.com/my-integrations>, zatim podijelite pages/databases kojem želite da OmniRoute pristupi s tom integracijom (model dopuštenja Notion-a temelji se na dijeljenju, a ne na radnom prostoru).
 
-### Konfiguriranje putem REST-a
+### Konfigurirajte putem REST
 
 ```bash
-# Spremite i provjerite token integracije (POST provjerava izvođenjem probnog pretraživanja)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Provjerite status veze
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Prekinite vezu (briše pohranjeni token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Sve tri metode zahtijevaju autentifikaciju nadzorne ploče (`isAuthenticated`). Pri zahtjevu
-`POST` OmniRoute sprema token i odmah pokreće probno pretraživanje s jednim rezultatom; ako
-Notion vrati objekt pogreške, token se briše, a poziv ne uspijeva uz status `400`.
+Sve tri metode zahtijevaju provjeru autentičnosti nadzorne ploče (`isAuthenticated`). Na `POST`, OmniRoute prvo pokreće probno pretraživanje s 1 rezultatom s novim tokenom. Ako ga Notion odbije ili se ne može dobiti, poziv ne uspijeva sa `400` i već spremljeni token ostaje na mjestu. Važeći token tada zamjenjuje spremljeni; ako se ne može pohraniti, poziv ne uspijeva s `500`.
 
 ## MCP alati (6)
 

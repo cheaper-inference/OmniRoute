@@ -54,8 +54,8 @@ Nov zavihek za pridobivanje vsebine iz URL prek `POST /v1/web/fetch` (ustvarjen 
 - Vnos: URL + celostranski preklop + izbirnika formata (markdown / besedilo / HTML).
 - Predloži → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` upodablja predogled oznake + raw preklop.
-- Kapica: če je telo odziva >** 256 KB** , UI prikaže `(truncated, view raw)` in se odpre neobdelano v monaškem modalu (D21).
-- Plošča z metapodatki: ponudnik (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), zakasnitev, cena, velikost odziva, število povezav.
+- Zgornja meja: če je telo odziva >** 256 KB** , UI prikaže `(truncated, view raw)` in se odpre neobdelano v monaškem modalu (D21).
+- Plošča z metapodatki: ponudnik (eden od `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), zakasnitev, cena, velikost odziva, število povezav.
 - Uporablja kavelj `useScrapeFetch.ts`.
 
 ### Primerjaj tab
@@ -65,7 +65,7 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 - Vzporedni stolpci na ponudnika.
 - Meritve: zakasnitev, stroški, število rezultatov, velikost odgovora.
 - izračun prekrivanja URL za iskanje (število deljenih URLs v primerjavi z začetnim rezultatom).
-- Klici `POST /v1/search` (iskanje) ali `POST /v1/web/fetch` (strganje) na ponudnika.
+- Kliče `POST /v1/search` (iskanje) ali `POST /v1/web/fetch` (strganje) na ponudnika.
 
 ---
 
@@ -100,13 +100,42 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 
 ## Katalog ponudnika
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Iskanje in strganje
+
+Izberite `contextdev-search`, da poiščete reference in preberete javno stran prek [Context.dev](https://docs.context.dev/keyless). Obe poti neposredno kličeta Context.dev. Zaženejo se le, če so izrecno izbrani in ne uporabljajo povezave AI/ML API Toolbox. Uporabljajte samo javne poizvedbe in URLs. Gornji del prejme iskalne izraze in filtre ali URL strani in možnosti upodabljanja.
+
+Ko OmniRoute deluje lokalno, poskusite te zahteve. Če vaš prehod zahteva preverjanje pristnosti, dodajte njegovo običajno avtorizacijsko glavo odjemalca obema ukazoma.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Prvi odgovor navaja vire pod `results`. Če želite prebrati enega od njih, zamenjajte URL v drugem primeru z njegovim `url` in preglejte `content` in `metadata`.
+
+| Delovanje                                                              | Brez ključa Context.dev                                  | S ključem Context.dev                    |
+| ---------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| [Iskanje](https://docs.context.dev/api-reference/web-scraping/search)  | Spletno iskanje z omejeno hitrostjo, do 10 rezultatov    | Splet ali novice, do 100 rezultatov      |
+| [strganje](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML ali povezave, pridobljene lokalno iz HTML | Čakajo tudi posnetki zaslona in izbirnik |
+
+Če želite uporabiti ključ, dodajte povezavo Context.dev pod** Ponudniki iskanja** v `/dashboard/providers`. [Pridobite ključ](https://www.context.dev/dashboard/api-keys) in ga imejte na prehodu. Preverjanje zažene iskanje z enim rezultatom. Zahteve s ključi lahko porabijo kredite, vključno s preverjanjem. Pri iskanju s ključi prehod beleži kredite, ki jih Context.dev poročila po plačilni ceni 2 USD na 1000, kar je ocena za druge načrte. Branje strani se beleži brez cene.
+
+Brez ključa si iskanja in branja strani delijo eno dnevno kvoto, namenjeno preizkušanju storitve. Ko ga zmanjka, OmniRoute odgovori na zahteve brez ključa z HTTP 429 in ne pokliče znova Context.dev do 00:00 UTC. Zahtevki s ključem se ne zadržijo.
+
+Iskanje sprejema tudi vzdevek `contextdev`. Uporabite poizvedbe do 500 znakov, `language`, `time_range` in `filters.include_domains` ali `filters.exclude_domains`. Novice sprejmejo samo eno od največ 3 vključenih domen, `country` ali `language`, in odgovarjajo HTTP 400 na kombinacijo. Lokalno filtrira izključene gostitelje. Številski odmiki niso podprti. Če želite prebrati celotno stran, uporabite pot pridobivanja z globino 0. Besedilo omejuje na 100.000 znakov in odgovore navzgor na 4 MiB. Format `links` vrne dedupliciran URLs v `links`. Posnetek zaslona je podatkovni URL v `screenshot_url`.
+
+**Pred vrnitvijo na različico brez Context.dev** , pregledati shranjeno iskanje in pridobiti kombinacije, ki uporabljajo `contextdev-search` ali njegov vzdevek `contextdev`. Starejša različica lahko tiho preskoči ta cilj in pošlje zahtevo drugemu ponudniku v kombinaciji. Če ni nobenega združljivega cilja, lahko zahteva ne uspe z HTTP 400. Preden se vrnete na nižjo raven, preklopite prizadete klicatelje na kombinacijo z odobrenimi ponudniki ali jih začasno ustavite. Po povrnitvi preizkusite vsako kombinacijo z neobčutljivo poizvedbo ali javnim URL in preverite, kateri ponudnik jo je obdelal, preden nadaljujete s prometom. Znova preverite shranjene kombinacije ob nadgradnji, ker lahko nespremenjeni cilj Context.dev znova postane aktiven.
 
 ### DeepSeek Iskanje in pridobivanje
 
 The** Iskanje DeepSeek** karta spada pod** Ponudniki iskanja** na `/dashboard/providers`, z zmožnostmi iskanja in pridobivanja. Uporablja samostojna orodja DeepSeek APIs, neodvisno od modela klepeta DeepSeek. Dodajte ključ DeepSeek API v `deepseek-search` ali pustite, da poti iskanja in pridobivanja znova uporabijo aktivno povezavo klepeta `deepseek`. Za to nadomestno možnost še vedno veljajo omejitve povezav s ključem API.
 
-`POST /v1/search` uporablja samo iskanje DeepSeek, ko ga zahteva poimenuje. Zahteva brez `provider` še naprej izbira med drugimi ponudniki iskanja, tudi ko je povezava DeepSeek aktivna.
+`POST /v1/search` uporablja iskanje DeepSeek le, ko ga zahteva poimenuje. Zahteva brez `provider` še naprej izbira med drugimi ponudniki iskanja, tudi ko je povezava DeepSeek aktivna.
 
 Uporabite `provider: "deepseek-search"` z `POST /v1/search` ali `POST /v1/web/fetch` (na voljo tudi prek obstoječih spletnih orodij MCP ). Iskanje dodatno sprejme vzdevek zahteve `deepseek`. Iskanje podpira spletne rezultate, 1–50 rezultatov in poizvedbe z 1–128 znaki Unicode, vključno s filtri. `domain_filter`, `language` in day/week/month/year `time_range` preslikajo v poizvedbene operaterje. Obstoječi operatorji poizvedbe so ohranjeni. `provider_options` podpira `need_content`, `ori_question` in `localization` na osnovi IP; `content_options.full_page` omogoča tudi `need_content`.
 
@@ -118,7 +147,7 @@ Vsaka uspešna neprazna zahteva navzgor stane** 0,00075 $** , neodvisno od štev
 
 `ProviderCatalog.tsx` razkrije celoten seznam ponudnikov iz `GET /api/search/providers` (razširjen v F4, da vključuje ponudnike pridobivanja):
 
-| `kind` | `"search"` (24 ponudnikov) ali `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) ali `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stanje je** izpeljano ob času zahteve** s preverjanjem, ali poverilnice obstajajo in ali so vsi ključi trenutno v ohlajanju.
 
@@ -142,10 +171,10 @@ Za to funkcijo je bila potrebna samo ena sprememba zaledja:
 
 `src/app/api/search/providers/route.ts` je bil razširjen na:
 
-- V matriko vključite vse ponudnike pridobivanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- V matriko vključite vsakega ponudnika pridobivanja (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`).
 - Vsakemu artiklu dodajte `kind: "search" | "fetch"`.
 - Dodajte `status: "configured" | "missing" | "rate_limited"` izpeljano iz stanja poverilnice v živo.
-- Ohranite povratno združljivost obstoječa polja — (`id`, `name` itd.) nespremenjena.
+- Ohranite obstoječa polja združljivosti — (`id`, `name` itd.) nespremenjena.
 
 ---
 

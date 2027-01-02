@@ -20,7 +20,7 @@
 
 **GHSA-fhh6-4qxv-rpqj是什么（攻击类别）：** management/agent服务器公开启动子进程的端点（`npm install`、 `node`、浏览器、代理、 `git`、 `tar`等）。如果该端点可从脱离主机的—访问，因为操作员将OmniRoute放在nginx/Cloudflare/Tailscale隧道后面并且JWT泄漏，或者 auth 配置错误—则攻击者会将“调用API”转换为“在主机上运行命令”（远程代码执行）。 OmniRoute通过强制执行来关闭此问题**在任何身份验证检查之前无条件环回主机检查**，在每条能够生成的路线上：隧道上泄漏的令牌仍然无法到达生成点。
 
-**完整的LOCAL_ONLY集。**权威来源为`src/server/authz/routeGuard.ts`中的`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ；下表反映了当前状态。 `check-route-guard-membership`门枚举可生成前缀下的每个`route.ts` ，如果有任何未分类为仅本地的，则CI失败。
+**完整的LOCAL_ONLY集。**权威来源为`src/server/authz/routeGuard.ts`中的`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ；下表反映了当前状态。 `check-route-guard-membership`门枚举可生成前缀下的每个`route.ts`，如果有任何未分类为仅本地的，则CI失败。
 
 | 前缀/模式                                                                                                | 为什么它仅限本地                                                                 |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -68,13 +68,13 @@
 
 当且仅当请求携带其元数据包括`manage`范围（或`admin`）的`Authorization: Bearer <api-key>`时，也可以从非环回访问LOCAL_ONLY路径MAY的子集。剥离是通过`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`按路径显式门控的，因此任何新LOCAL_ONLY路径的默认值仍然是严格环回。未经身份验证的请求和具有非管理密钥的请求仍会被`403 LOCAL_ONLY`拒绝。
 
-默认的可绕过前缀是`/api/mcp/`和`/api/resilience/connections`。第二个是只读JSON ，不产生任何内容；它位于列表中，以便 Resilience > Connections 在远程仪表板（托管实例、隧道、反向代理）上加载以获取经过身份验证的仪表板会话或`manage`密钥，而匿名远程调用者在`requireLogin=false`时仍然会获得`403 LOCAL_ONLY` — 。存储了自己的列表的安装会保留该列表。 `/api/cli-tools/runtime/`和`/api/services/`被故意排除，因为它们可以生成任意子进程（`npm install`、 `node`），而这正是LOCAL_ONLY层所要防止的CVE类。
+默认可绕过前缀是`/api/mcp/`和`/api/resilience/connections`。第二个是只读JSON，不产生任何内容；它位于列表中，以便 Resilience > Connections 在远程仪表板（托管实例、隧道、反向代理）上加载以获取经过身份验证的仪表板会话或`manage`密钥，而匿名远程调用者在`requireLogin=false`时仍然会获得`403 LOCAL_ONLY` —。存储了自己的列表的安装会保留该列表。 `/api/cli-tools/runtime/`和`/api/services/`被故意排除，因为它们可以生成任意子进程（`npm install`、 `node`），而这正是LOCAL_ONLY层所要防止的CVE类。
 
 #### 读取方法豁免
 
 一些LOCAL_ONLY路径仅对`GET`/`HEAD`/`OPTIONS`豁免，通过精确路径（`LOCAL_ONLY_API_GET_EXEMPTIONS`）：读取不执行生成，写入方法执行。 `GET /api/skills/executions`是其中之一—它列出了存储的执行行（两个SQLite读取），因此技能>执行会加载到远程仪表板上，而运行技能并到达沙箱容器生成的`POST /api/skills/executions`则保持仅环回。豁免读取属于MANAGEMENT层。
 
-**#7895 — `mcp:connect`狭义范围：** `/api/mcp/`剥离ALSO接受持有窄`mcp:connect`范围 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，通过`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`检查。其范围为MCP传输路线ONLY （`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`；策略中的`MCP_CONNECT_PATHS` ） —每一条`/api/mcp/*`路线（包括`/api/mcp/restart` ）都需要`manage`/`admin`。 `mcp:connect`在任何其他管理路由上不授予任何内容（包括所有其他LOCAL_ONLY旁路前缀，如果添加的话），并且它被故意排除在`MANAGEMENT_API_KEY_SCOPES`之外。持有`manage`/`admin`密钥仍然像以前一样通过剥离；对于不需要广泛管理访问权限的仅使用 MCP 的远程调用者来说， `mcp:connect`是一种权限较低的替代方案。
+**#7895 — `mcp:connect`狭义范围：** `/api/mcp/`剥离ALSO接受持有窄`mcp:connect`范围 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，通过`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`检查。其范围为MCP传输路线ONLY （`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`；策略中的`MCP_CONNECT_PATHS` ） —每一条`/api/mcp/*`路线（包括`/api/mcp/restart` ）都需要`manage`/`admin`。 `mcp:connect`在任何其他管理路由上不授予任何内容（包括所有其他LOCAL_ONLY旁路前缀，如果添加的话），并且它被故意排除在`MANAGEMENT_API_KEY_SCOPES`之外。持有`manage`/`admin`密钥仍然像以前一样通过剥离；对于不需要广泛管理访问权限的仅 MCP 远程调用者来说， `mcp:connect`是一种较低权限的替代方案。
 
 | 要求                                   | 小路                                 | 结果           |
 | -------------------------------------- | ------------------------------------ | -------------- |
@@ -89,9 +89,9 @@
 
 #### 操作员指导和审核
 
-如果您在反向代理或隧道（nginx、Caddy、 Cloudflare Tunnel、 Tailscale、Ngrok）后面运行OmniRoute ，环回检查仍会保护—之上的可生成的路由，客户端地址非环回的请求将被`403 LOCAL_ONLY`拒绝**在 auth 运行之前**，因此泄漏的JWT无法到达生成点。操作员仍有两项职责：
+如果您在反向代理或隧道（nginx、Caddy、 Cloudflare Tunnel、 Tailscale、Ngrok）后面运行OmniRoute，环回检查仍会保护—之上的可生成的路由，客户端地址非环回的请求将被`403 LOCAL_ONLY`拒绝**在 auth 运行之前**，因此泄漏的JWT无法到达生成点。操作员仍有两项职责：
 
-- **不要通过将客户端IP伪造为环回来“修复”403。**设置`X-Forwarded-For: 127.0.0.1`或将源地址重写为环回的代理，将准确地重新打开本层关闭的RCE类。通过代理—公开dashboard/API ，而不是可生成的路由。
+- **不要通过将客户端IP伪造为环回来“修复”403。**设置`X-Forwarded-For: 127.0.0.1`或将源地址重写为环回的代理，将准确地重新打开本层关闭的RCE类。通过代理—公开dashboard/API，而不是可生成的路由。
 - **尽量减少管理范围旁路。**默认情况下，只有`/api/mcp/`和只读`/api/resilience/connections`是可绕过的，并且只能使用`manage` -scoped API密钥或经过身份验证的仪表板会话。 `SPAWN_CAPABLE_PREFIXES`永远不能添加到绕过列表中— zod 模式会拒绝它们，而`isLocalOnlyBypassableByManageScope`在运行时会拒绝它们（纵深防御），这就是仪表板所说的“无法绕过”。同一个拒绝列表还包含一些不会生成但绝不能远程访问的LOCAL_ONLY路由： — `/api/oauth/kiro/auto-import` （读取主机本地Kiro凭证文件）、 `/api/oauth/cliproxy-import` （读取主机上的CLIProxyAPI auth 目录）、 `/api/discovery/`和`/api/issue-agent/`。运行时快照加载程序还会从存储的设置行中删除此类条目，并且旧版JSON导入 (`/api/settings/import-json`) 永远不会写入旁路密钥。每个`LOCAL_ONLY_API_PREFIXES`条目必须位于拒绝列表中或被审核为符合绕过资格 (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)。 `/api/providers/`下的动态分段和静态路径生成功能路由（例如`/login`、 `/refresh-cursor`）由`src/shared/constants/spawnCapablePrefixes.ts`中基于正则表达式的`SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`同伴覆盖，而不是由平面`SPAWN_CAPABLE_PREFIXES`数组—覆盖，平面数组必须覆盖整个`/api/providers/`前缀才能捕获它们，从而过度扩大了提供者CRUD合法使用的路由树远程仪表板。
 
 **审核访问**—验证没有任何脱离主机的内容到达这些路由：
@@ -113,7 +113,7 @@
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` （从LOCAL_ONLY中获得豁免）        | `which cloudflared` PATH查找                                      |
 
-探测主机的新读取路由遵循相同的模式，或者完全分类为LOCAL_ONLY 。
+探测主机的新读取路由遵循相同的模式，或者完全分类为LOCAL_ONLY。
 
 ### 2 级— ALWAYS_PROTECTED
 
@@ -131,12 +131,13 @@
 | `/api/providers/health-autopilot/actions` | 执行自动驾驶修复操作                     |
 | `/api/settings/obsidian`                  | 为任何保管库根铸造可重复使用的WebDAV信用 |
 | `/api/relay/tokens`                       | 铸造、列出、编辑和撤销中继代币           |
+| `/api/cli/tokens`                         | 创建、列出和撤销CLI访问令牌              |
 | `/api/agent-skills/generate`              | 在主机上写入和修剪技能文件夹             |
 | `/api/skills/marketplace/install`         | 为每个键安装全局技能                     |
 | `/api/skills/skillssh/install`            | 为每个键安装全局技能                     |
 | `/api/cli-tools/apply`                    | 重写运营商主机CLI配置                    |
 | `/api/cli-tools/guide-settings`           | 编写引导驱动的CLI配置文件                |
-| `/api/cli-tools/hermes-agent-settings`    | 写入 Hermes 代理配置                     |
+| `/api/cli-tools/hermes-agent-settings`    | 写入Hermes代理配置                       |
 | `/api/cli-tools/backups`                  | 恢复和删除CLI配置备份                    |
 | `/api/log-export`                         | 将通话记录发送到配置的目的地             |
 | `/api/restart`                            | 重新启动服务器进程                       |
@@ -149,9 +150,19 @@
 
 上面的层仅决定是否需要_some_凭证。下载存储凭证的路由在处理程序中添加了第二次检查： `GET /api/settings/export-json` （解密的提供程序连接和原始API密钥）、 `GET /api/db-backups/export` （ SQLite文件）和`GET /api/db-backups/exportAll` （完整存档）调用`requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`)。它接受仪表板会话、本地CLI主题或禁用登录的实例，并将`403`应答到任何范围的API密钥（包括`manage`和`admin`）和`oma_`访问令牌。破坏性对应物具有相同的边界： `POST /api/db-backups/import` （包括上传的`.sqlite`、 `dryRun=true` ）、 `POST /api/db-backups` （通过 id 恢复存储的备份）和`POST /api/settings/import-json` （旧版JSON恢复）替换实时数据库或整个settings/connections/API-key集，因此计算机凭证也无法触发它们。销毁还原点具有相同的边界： `DELETE /api/db-backups` （清理—保留最新的 N/删除早于 D 天的内容）和`PATCH /api/db-backups` （保留设置），因为持久保留正是`cleanupDbBackups()`在每次自动备份 (`src/lib/db/backup.ts`) 之后应用的内容，因此可以保存`keepLatest: 1`计算机凭据将删除下一个快照上的所有内容。列出和创建备份（`GET`/`PUT /api/db-backups`）保持普通管理身份验证。同步令牌发行 (`POST /api/sync/tokens`) 使用相同的帮助程序，以及可信环回内部服务令牌。
 
-### 全新安装的引导程序仅由真正的对等方环回— ，而不是`Host`
+### 全新安装的引导程序仅由真正的对等方环回—，而不是`Host`
 
 如果没有配置管理密码（也没有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`会保持匿名引导程序打开**仅适用于环回对等体**。环回是根据受信任的对等点信号决定的，按顺序：带有令牌标记的真实TCP对等点（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略所看到的内容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判决（路由处理程序所看到的内容，仅在设置`OMNIROUTE_PEER_STAMP_TOKEN`时才受信任）或直接调用者的真实套接字对等点。 `Host` / `nextUrl.hostname`永远不会被咨询，并且第一个密码写入（`POST /api/settings/require-login`）处于相同的约束下，而不是向每个网络对等点（GHSA-7pq4-8pvv-rx7r）开放。 `managementPolicy`显式地传递自己的`peerContext`判决，因此ORIGINAL （预剥离）请求的标头永远不会决定它。
+
+### 服务器发送给自身的请求
+
+从服务器对其自己的管理路由之一的调用需要内部标记，该标记是应用程序自行添加的。如果没有标记，除了客户端API之外的每个层都会将调用视为远程调用：
+
+- `scripts/dev/peer-stamp.mjs`识别此进程打开的连接，并使用`OWN_PROCESS_HEADER`标记请求，并受到与`PEER_IP_HEADER`相同的每进程令牌的保护。 `peerContext.ts`然后回答“不是环回，不是LAN”。
+- 调用自己的管理路由之一的应用程序的代码添加`internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`)，这是标记，并保留本地判决。切勿将其添加到调用者可以设置地址的请求中。 API浏览器也添加了它：它的请求发送到该服务器并携带调用者的地址。该标记用于环回和本机的IP地址：当`OMNIROUTE_BASE_URL`有主机名时，调用算作远程调用。
+- 可以启动本地进程的客户端API路由读取`AUTHZ_HEADER_OWN_PROCESS_CALL`。
+
+同一入口点删除仅 authz 管道写入的标头，并对带有`.`或`..`段（文字或百分比编码）的路径应答 400。 `next.config.mjs`中对`/anthropic`、 `/openai`、 `/metrics`、 `/debug`和`/.env`的重写使用固定目标。
 
 ### 第 3 层— MANAGEMENT （默认）
 
@@ -201,12 +212,13 @@ managementPolicy.evaluate(ctx)
 
 ## 文件
 
-| 文件                                         | 用途                    |
-| -------------------------------------------- | ----------------------- |
-| `src/server/authz/routeGuard.ts`             | 常量和辅助函数          |
-| `src/server/authz/policies/management.ts`    | 评估逻辑                |
-| `tests/unit/authz/routeGuard.test.ts`        | 层级辅助函数的单元测试  |
-| `tests/unit/authz/management-policy.test.ts` | `evaluate()` 的单元测试 |
+| 文件                                         | 目的                   |
+| -------------------------------------------- | ---------------------- |
+| `src/server/authz/routeGuard.ts`             | 常量和辅助函数         |
+| `src/server/authz/policies/management.ts`    | 评价逻辑               |
+| `scripts/dev/peer-stamp.mjs`                 | 入口处有值得信赖的印章 |
+| `tests/unit/authz/routeGuard.test.ts`        | 层助手的单元测试       |
+| `tests/unit/authz/management-policy.test.ts` | 评估（）的单元测试     |
 
 ## 在OpenAPI中记录安全层
 

@@ -31,7 +31,7 @@ Podstawowe możliwości:
 - Pomyśl o analizie tagów (`<think>...</think>`) w celu uzyskania modeli rozumowania
 - Odkażanie odpowiedzi w celu zapewnienia ścisłej kompatybilności OpenAI SDK
 - Normalizacja ról (programista systemu →, użytkownik systemu →) w celu zapewnienia kompatybilności między dostawcami
-- Konwersja danych wyjściowych strukturalnych (json_schema → Gemini responseSchema)
+- Konwersja wyjścia strukturalnego (json_schema → Gemini responseSchema)
 - Lokalna trwałość dostawców, kluczy, aliasów, kombinacji, ustawień, cen (231 modułów DB )
 - śledzenie Usage/cost i rejestrowanie żądań
 - Opcjonalna synchronizacja w chmurze dla synchronizacji multi-device/state
@@ -49,11 +49,11 @@ Podstawowe możliwości:
 - Silnik zasad do scentralizowanej oceny żądań (blokada → budżet → rezerwa)
 - Żądaj telemetrii z agregacją opóźnień p50/p95/p99
 - Telemetria celu kombi i historyczne zdrowie celu kombinacji poprzez `combo_execution_key` / `combo_step_id`
-- Korelacja ID (X-Request-Id) do śledzenia od końca do końca
+- Korelacja ID (X-Request-Id) dla śledzenia od końca do końca
 - Rejestrowanie audytu zgodności z możliwością rezygnacji dla każdego klucza API
 - Ramy eval dla zapewnienia jakości LLM
 - Pulpit nawigacyjny stanu zdrowia ze statusem wyłącznika dostawcy w czasie rzeczywistym
-- Serwer MCP (110 narzędzi) z 3 transportami (stdio/SSE/Streamable HTTP)
+- Serwer MCP z 3 transportami (stdio/SSE/Streamable HTTP)
 - Serwer A2A (JSON-RPC 2.0 + SSE) z umiejętnościami i cyklem życia zadań
 - System pamięci (ekstrakcja, wstrzykiwanie, odzyskiwanie, podsumowywanie)
 - System umiejętności (rejestr, executor, sandbox, wbudowane umiejętności)
@@ -72,7 +72,7 @@ Podstawowe możliwości:
 - Bezpieczne pobieranie wychodzące z funkcją SSRF Guard, prywatnym blokowaniem URL i konfigurowalną ponowną próbą
 - Ponowne próby czatu uwzględniające czas odnowienia za pomocą konfigurowalnych `requestRetry` i `maxRetryIntervalSec`
 - Sprawdzanie poprawności środowiska wykonawczego za pomocą Zod przy uruchomieniu
-- Audyt zgodności v2 z paginacją, zdarzeniami CRUD dostawcy i rejestrowaniem weryfikacji blokowanym przez SSRF
+- Audyt zgodności v2 z podziałem na strony, zdarzeniami CRUD dostawcy i rejestrowaniem weryfikacji blokowanym przez SSRF
 
 Podstawowy model środowiska wykonawczego:
 
@@ -111,51 +111,46 @@ pozostałe są linkowane z przewodników domenowych.
 - SLA/control plane dostawcy poza lokalnym procesem
 - Same zewnętrzne binaria CLI (Claude CLI, Codex CLI itd.)
 
-## Powierzchnia panelu (obecnie)
+## Powierzchnia deski rozdzielczej (bieżąca)
 
-Główne strony w katalogu `src/app/(dashboard)/dashboard/`:
+Główne strony pod `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — szybki start + przegląd dostawców
-- `/dashboard/endpoint` — proxy endpointów + karty endpointów MCP + A2A + API
-- `/dashboard/providers` — połączenia z dostawcami i dane uwierzytelniające
-- `/dashboard/combos` — strategie combo, szablony, kreator krokowy, reguły routingu modeli, ręcznie utrwalana kolejność
-- `/dashboard/auto-combo` — Auto Combo Engine: wagi punktacji, pakiety trybów, presety wirtualnej fabryki, telemetria
+- `/dashboard` — szybki start przegląd dostawców +
+- `/dashboard/endpoint` — punkt końcowy proxy + MCP + A2A + API karty punktu końcowego
+- `/dashboard/providers` połączenia dostawcy — i dane uwierzytelniające
+- `/dashboard/combos` — strategie combo, szablony, kreator krokowy, reguły routingu modelu, ręczne utrwalanie kolejności
+- `/dashboard/auto-combo` — Auto Combo Engine: wagi punktacji, pakiety trybów, wirtualne ustawienia fabryczne, telemetria
 - `/dashboard/costs` — agregacja kosztów i widoczność cen
-- `/dashboard/analytics` — analityka użycia, ewaluacje, stan celów combo
-- `/dashboard/limits` — kontrola limitów i częstotliwości żądań
-- `/dashboard/cli-tools` — wdrażanie CLI, wykrywanie środowiska uruchomieniowego, generowanie konfiguracji
-- `/dashboard/agents` — wykryci agenci ACP + rejestrowanie niestandardowych agentów
-- `/dashboard/cloud-agents` — zadania agentów hostowanych w chmurze (Codex Cloud, Devin, Jules) oraz cykl życia zadań
-- `/dashboard/skills` — rejestr umiejętności A2A, wykonywanie w środowisku izolowanym, katalog wbudowanych umiejętności
-- `/dashboard/memory` — inspekcja i pobieranie trwałej pamięci konwersacyjnej
-- `/dashboard/webhooks` — subskrypcje wychodzących webhooków, rotacja sekretów, statystyki ponownych prób
-- `/dashboard/batch` — przesyłanie zadań wsadowych i ich postęp
-- `/dashboard/cache` — statystyki pamięci podręcznej z odczytem przy dostępie i pamięci podręcznej rozumowania, mechanizmy kontroli usuwania wpisów
-- `/dashboard/playground` — interaktywny plac zabaw czatu działający z dowolnym skonfigurowanym combo lub modelem
-- `/dashboard/changelog` — wbudowana przeglądarka dziennika zmian (renderuje `CHANGELOG.md`)
-- `/dashboard/system` — diagnostyka środowiska uruchomieniowego, informacje o wersji, interfejs weryfikacji środowiska
-- `/dashboard/onboarding` — kreator pierwszej konfiguracji dla nowych instalacji
-- `/dashboard/media` — plac zabaw dla obrazów, wideo i muzyki
-- `/dashboard/search-tools` — testowanie dostawców wyszukiwania i historia
-- `/dashboard/health` — czas dostępności, wyłączniki obwodów, limity częstotliwości żądań, sesje monitorowane pod kątem limitów
-- `/dashboard/logs` — dzienniki żądań, proxy, audytu i konsoli
-- `/dashboard/settings` — karty ustawień systemowych (ogólne, routing, domyślne ustawienia combo itd.)
-- `/dashboard/context/caveman` — reguły kompresji Caveman, pakiety językowe, podgląd i tryb wyjściowy
-- `/dashboard/context/rtk` — filtry wyjścia poleceń RTK, podgląd i ustawienia bezpieczeństwa środowiska uruchomieniowego
-- `/dashboard/context/combos` — nazwane potoki kompresji przypisane do combo routingu
-- `/dashboard/translator` — inspekcja translatora i podgląd konwersji formatu żądań
-- `/dashboard/audit` — przeglądarka dziennika audytu zgodności ze stronicowaniem i ustrukturyzowanymi metadanymi
-- `/dashboard/usage` — przeglądarka użycia dla poszczególnych żądań powiązana z `usage_history`
-- `/dashboard/compression` — analityka kompresji, statystyki i przypisywanie potoków
-- `/dashboard/api-manager` — cykl życia kluczy API i uprawnienia modeli
+- `/dashboard/analytics` — analiza użytkowania, oceny, stan docelowy kombinacji
+- `/dashboard/limits` — quota/rate elementy sterujące
+- `/dashboard/cli-tools` — CLI onboarding, wykrywanie środowiska wykonawczego, generowanie konfiguracji
+- `/dashboard/agents` — wykrył agentów ACP + rejestracja agenta niestandardowego
+- `/dashboard/cloud-agents` — zadania agenta hostowanego w chmurze (Codex Cloud, Devin, Jules) i cykl życia zadania
+- `/dashboard/skills` — A2A rejestr umiejętności, wykonanie sandbox, wbudowany katalog umiejętności
+- `/dashboard/memory` — trwała inspekcja i odzyskiwanie pamięci konwersacyjnej
+- `/dashboard/webhooks` — wychodzące subskrypcje webhooka, rotacja tajnych danych, statystyki ponownych prób
+- `/dashboard/batch` — przesyłanie i postęp zadania wsadowego
+- `/dashboard/cache` — statystyki pamięci podręcznej odczytu i wnioskowania, kontrola eksmisji
+- `/dashboard/playground` — interaktywny czat z dowolnym skonfigurowanym combo/model
+- `/dashboard/changelog` — przeglądarka dziennika zmian w aplikacji (renderuje `CHANGELOG.md`)
+- `/dashboard/runtime` — wyłączniki pod napięciem, czasy odnowienia, blokady modeli, sesje i alerty dotyczące limitów
+- `/dashboard/system/proxy` — ustawienia proxy nadrzędnego dla wychodzących połączeń dostawców
+- `/dashboard/onboarding` — kreator pierwszego uruchomienia dla nowych instalacji
+- `/dashboard/media-providers` — dostawcy pogrupowani według rodzaju mediów, takich jak obraz, wideo, muzyka i mowa
+- `/dashboard/search-tools` — testowanie i historia dostawcy wyszukiwania
+- `/dashboard/health` — czas pracy, wyłączniki automatyczne, limity szybkości, sesje monitorowane przydziałem
+- `/dashboard/logs` — request/proxy/audit/console logi
+- `/dashboard/settings` — zakładki ustawień systemowych (ogólne, routing, domyślne ustawienia kombinacji itp.)
+- `/dashboard/context/caveman` — Reguły kompresji Cavemana, pakiety językowe, podgląd i tryb wyjściowy
+- `/dashboard/context/rtk` — RTK filtry wyjściowe poleceń, podgląd i ustawienia bezpieczeństwa środowiska wykonawczego
+- `/dashboard/context/combos` — nazwane potoki kompresji przypisane do kombinacji routingu
+- `/dashboard/translator` — kontrola tłumacza i podgląd konwersji formatu żądania
+- `/dashboard/audit` — przeglądarka dzienników audytu zgodności z podziałem na strony i uporządkowanymi metadanymi
+- `/dashboard/usage` — przeglądarka użycia na żądanie powiązana z `usage_history`
+- `/dashboard/compression` — analiza kompresji, statystyki i przydzielanie potoków
+- `/dashboard/api-manager` — API cykl życia klucza i uprawnienia modelu
 
-Warstwa interfejsu użytkownika: każda strona jest renderowana w ramach jednej powłoki — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
-z zestawu oraz `Sidebar.tsx` i `Header.tsx` z OmniRoute). Strony importują swoje bloki konstrukcyjne
-z `@/shared/components` (adaptery dla dołączonego zestawu Keak CI UI Kit w
-`packages/ui-kit`) lub ze ścieżek podrzędnych komponentów zestawu (`@omniroute/ui-kit/table`, `…/page-header`), a
-ikony za pośrednictwem `<Icon>` (`ICON_MAP` → Lucide). Motyw (domyślnie `system`, jasny/ciemny) oraz tokeny pochodzą
-z zestawu za pośrednictwem warstwy pośredniej w `src/app/globals.css`. Szczegóły: `docs/architecture/DESIGN_SYSTEM.md`.
+warstwa UI : każda strona jest renderowana w jednej powłoce — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (zestaw `SidebarProvider`/`SidebarInset`, OmniRoute `Sidebar.tsx` i `Header.tsx`). Strony importują swoje elementy składowe z `@/shared/components` (adaptery za pośrednictwem sprzedawanego zestawu Keak CI UI w `packages/ui-kit`) lub z podścieżek komponentów zestawu (`@omniroute/ui-kit/table`, `…/page-header`) i ikon poprzez `<Icon>` (`ICON_MAP` → Lucide). Motyw (domyślnie `system`, light/dark) i tokeny pochodzą z zestawu za pośrednictwem mostu w `src/app/globals.css`. Szczegóły: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Ogólny kontekst systemu
 
@@ -406,7 +401,7 @@ Przestrzeń nazw `src/domain/` zawiera usługi domenowe i zastrzeżone umowy ewa
 
 `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` i `src/lib/container.ts` pozostają przetestowanymi kontraktami, a nie okablowaniem tej ścieżki żądania. Kontener rejestruje aparat zasad, ale sprawdzona ścieżka żądania produkcyjnego nie rozwiązuje problemu. Sama zmiana tych umów nie zmienia zasad czatu na żywo ani routingu kombinacji; ich podłączenie lub usunięcie wymaga odrębnej decyzji projektowej.
 
-- Zarezerwowany silnik polityki: `src/domain/policyEngine.ts` — blokada → budżet → ocena rezerwy
+- Zarezerwowany silnik polityki: `src/domain/policyEngine.ts` — blokada → budżet → ocena rezerwy awaryjnej
 - Zasady kosztów: `src/domain/costRules.ts`
 - Polityka awaryjna: `src/domain/fallbackPolicy.ts`
 - Polityka dotycząca blokad: `src/domain/lockoutPolicy.ts`
@@ -441,6 +436,8 @@ Aby zapoznać się z pełnymi zasadami klasyfikacji tras, zobacz [`docs/architec
 
 Router sterowany maszyną o skończonych stanach, warstwowy powyżej wyboru combo, aby kierować ruchem w oparciu o wykryty etap przepływu pracy (planowanie, wykonanie, przegląd) i powinowactwo zadań w tle.
 
+Kiedy router świadomy zadań wybierze trasę `auto`, która zostałaby [odrzucona](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), żądanie zachowuje model, o który prosił (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Przepływ pracy FSM: `open-sse/services/workflowFSM.ts`
 - Router świadomy zadań: `open-sse/services/taskAwareRouter.ts`
 - Detektor zadań w tle: `open-sse/services/backgroundTaskDetector.ts`
@@ -455,9 +452,9 @@ Kilku dostawców dostarcza dedykowane moduły odporności i ukrywania, które ł
 - silnik Antigravity 429: `open-sse/services/antigravity429Engine.ts` (obraca tożsamość, przegląda nagłówki odpowiedzi, steruje śledzeniem credits/version poprzez `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
 - Antigravity 429guard: `open-sse/services/antigravity429Guard.ts` (budżet na żądanie 429 wysyłania na wszystkich hostach, `ANTIGRAVITY_MAX_429_ATTEMPTS`; na identyczne ponowne wysłanie odrzuconej treści odpowiada lokalnie; `src/sse/handlers/chat.ts` nie wznawia takiego żądania poprzez ponowną próbę uwzględniającą czas odnowienia)
 - polityka kwotowa ModelScope : `open-sse/services/modelscopePolicy.ts`
-- Kod Claude CCH uzgadnianie kanału zgodności): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Code CCH (uzgadnianie kanału zgodności): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
 - Claude Code kształtowanie odcisków palców: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Zaciemnianie kodu: `open-sse/services/claudeCodeObfuscation.ts`
+- zaciemnianie Claude Code : `open-sse/services/claudeCodeObfuscation.ts`
 
 Aby zapoznać się z pełnym podręcznikiem dotyczącym ukrywania się i wskazówkami operacyjnymi, zobacz `docs/security/STEALTH_GUIDE.md` (git; nie skompilowany do `/docs`).
 

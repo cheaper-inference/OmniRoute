@@ -36,15 +36,24 @@ npm run test:e2e           # opsyonal ngunit inirerekomenda
 
 ## npm Trusted Publishing (default mula noong v3.8.51) — na itinanghal kapag hiniling, idirekta bilang fallback
 
-Nag-publish ang `npm-publish.yml` sa pamamagitan ng** npm Trusted Publishing (OIDC)** bilang default: ang `stage-npm` job (github-hosted) ay nagpapalitan ng id-token ni GitHub para sa isang panandaliang npm na kredensyal para sa pagpapatakbong iyon — walang pangmatagalang npm token sa mga sikreto ng repositoryo, walang 2FA prompt, kalakip na pinagmulan. Iyan ang bypass npm sanction ngayon na ang mga token na lumalaktaw sa 2FA ay itinitigil na; ibinabalik nito ang ganap na awtomatikong daloy na mayroon ang proyekto hanggang sa v3.8.48 habang pinapanatili ang WS1.3 na garantiya (ang isang leaked token ay hindi maaaring mag-publish nang mag-isa — walang token).
+Nag-publish ang `npm-publish.yml` sa pamamagitan ng** npm Trusted Publishing (OIDC)** bilang default: ang `stage-npm` job (github-hosted) ay nagpapalitan ng id-token ni GitHub para sa isang panandaliang npm na kredensyal para sa pagpapatakbong iyon — walang pangmatagalang npm token sa mga sikreto ng repositoryo, walang 2FA prompt, kalakip na pinagmulan. Iyon ang bypass npm sanction ngayon na ang mga token na lumalaktaw sa 2FA ay itinitigil na; ibinabalik nito ang ganap na awtomatikong daloy na mayroon ang proyekto hanggang sa v3.8.48 habang pinapanatili ang WS1.3 na garantiya (ang isang leaked token ay hindi maaaring mag-publish nang mag-isa — walang token).
 
 **Isang beses na pag-setup (may-ari):** npmjs.com → package `omniroute` → Mga Setting → _Trusted Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (environment: none). Hanggang sa umiiral iyon, nabigo ang awtomatikong hakbang sa `ENEEDAUTH`: muling ipadala gamit ang `publish_mode=staged` (sa ibaba) o `direct`.
 
-Ipadala `npm-publish.yml` sa ref ng kandidato gamit ang `dry_run=true` upang patunayan ang tarball nito at i-install ang matrix nang hindi na-publish. Itinatala ng run summary ang SHA-256.
+**Kinakailangan bago ang bawat tag:** dispatch `npm-publish.yml` na may `dry_run=true` sa huling commit. Ito ay nagtatayo, nag-iimpake, nagbo-boot at nag-i-install ng tarball sa paraang ginagawa ng pag-publish, nang hindi naglalathala; ang run summary ay nagtatala ng SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Berde** nangangahulugan na `publish` at bawat `validate-npm-install` leg ay nagtagumpay at ang mga trabaho sa pag-publish ay nilaktawan.
+- **Pula** ibig sabihin walang tag: ayusin ang release branch at rehearse ang bagong ulo.
+- Mag-rehearse muli kapag nagbago ang isang naipadalang file mula noong rehearsal, o kapag ito ay higit sa 24 na oras na: nireresolba `npm install` ang mga saklaw ng dependency sa araw na ito ay tumakbo.
+- Ang tag ay nagpapatuloy sa isang commit ng `main`. Patakbuhin ang `git fetch origin main`. Kung `git diff --name-only <rehearsed commit> origin/main` ay naglilista ng isang file na ipinapadala, magsanay din `main` (`--ref main`).
 
 ### Sted publishing (sa kahilingan — `publish_mode=staged`)
 
-Ang npm-publish workflow ay hindi na direktang nag-publish: ito ay nagbo-boot sa naka-pack na tarball (`check:pack-boot`) at pagkatapos ay nagpapatakbo ng `npm stage publish` — ang eksaktong mga byte ay naka-park sa registry,** hindi mai-install** hanggang sa aprubahan ng may-ari. Ang gate ng 2FA ng tao ay lumipat sa AFTER ang patunay, hindi bago ito.
+Ang npm-publish workflow ay hindi na direktang nag-publish: ito ay nagbo-boot sa naka-pack na tarball (`check:pack-boot`) at pagkatapos ay nagpapatakbo ng `npm stage publish` — ang eksaktong mga byte ay naka-park sa registry,** hindi mai-install** hanggang sa aprubahan ng may-ari. Ang gate ng 2FA ng tao ay lumipat sa AFTER ang patunay, hindi bago nito.
 
 **Daloy ng may-ari pagkatapos maging berde ang daloy ng trabaho:**
 
@@ -57,11 +66,11 @@ Ang npm-publish workflow ay hindi na direktang nag-publish: ito ay nagbo-boot sa
 
 **Isang beses na pagpapatigas (may-ari, npmjs.com):** i-configure ang Trusted Publisher para sa `omniroute` sa stage-only mode upang ang isang leaked long-lived token ay hindi maaaring direktang `npm publish` mula sa kahit saan — CI ay maaari lamang i-stage; 2FA lang ng may-ari ang naglalabas.
 
-**Sirang-artifact na playbook (hindi nabago):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` bilang default na reflex (minuto, nababaligtad); `npm unpublish` lamang sa loob ng 72h/no-dependents window at hindi bilang unang paglipat. Docker: hindi kailanman muling isulat ang isang tag ng bersyon — rollback ay muling itinuturo `latest` sa huling magandang digest.
+**Sirang-artifact na playbook (hindi nabago):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` bilang default na reflex (minuto, nababaligtad); `npm unpublish` lamang sa loob ng 72h/no-dependents window at hindi kailanman bilang unang paglipat. Docker: hindi kailanman muling isulat ang isang tag ng bersyon — rollback ay muling itinuturo `latest` sa huling magandang digest.
 
 **Docker Hub `latest` (kinakailangan sa bawat stable SemVer publish):** dapat tag ang `docker-publish` workflow** pareho** `X.Y.Z` at, kapag sumang-ayon ang `should-promote-latest.sh` ito ang pinakamataas na stable SemVer, `:latest` kasama ang** parehong digest** . Pagkatapos ng trabaho: Ang Hub `latest` digest ay katumbas ng bagong SemVer digest at `last_updated` na inilipat. Huwag iwanan `:latest` sa isang mas lumang build habang ang mga tala sa paglabas ay nagsasalita tungkol sa mga pag-aayos na umiiral lamang sa git. Gumawa ng mga quickstart gamit `:latest`; GitOps ay dapat na patuloy na pini-pin ang `X.Y.Z`. Tingnan [ang mga channel ng paglabas Docker](../guides/DOCKER_GUIDE.md#release-channels) at #10317.
 
-**imbakan ng organisasyon Docker Hub (`cheaperinference/omniroute`):** Hindi maaaring ilipat Docker Hub ang isang repository sa pagitan ng mga namespace, kaya pinapanatili `diegosouzapw/omniroute` ang kasaysayan ng paghila nito at ang bawat paglabas, at kinokopya ng `mirror-org-dockerhub` job ng `docker-publish` ang bawat inilabas na bersyon (at `:latest` kapag na-promote) mula sa `ghcr.io/cheaper-inference/omniroute` patungo sa repository ng organisasyon. Kailangan nito ang mga lihim `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; Kung wala ang mga ito, mananatiling berde ang trabaho na may babala na "Docker Hub org mirror skipped" at normal na naglalathala ang iba pang mga registry. Upang mag-publish ng isang inilabas na bersyon doon sa ibang pagkakataon, patakbuhin** Mga aksyon → I-mirror Docker na larawan sa Docker Hub org → Run workflow** na may `version=X.Y.Z` (at `promote_latest` para sa pinakamataas na stable na bersyon): kinokopya nito ang mga umiiral na larawan, walang muling pagtatayo. Ang pangkalahatang-ideya ng Docker Hub ng repository na iyon ay itinakda sa pamamagitan ng kamay: ang API na nag-e-edit nito ay tinatanggihan ang Mga Token ng Access sa Organisasyon. Idikit ang mga nilalaman ng `deploy/dockerhub/README.md`, ang parehong file na ipinapadala ng daloy ng trabaho sa pag - publish sa `diegosouzapw/omniroute`.
+**imbakan ng organisasyon Docker Hub (`cheaperinference/omniroute`):** Hindi maaaring ilipat Docker Hub ang isang repository sa pagitan ng mga namespace, kaya pinapanatili `diegosouzapw/omniroute` ang kasaysayan ng paghila nito at bawat paglabas, at kinokopya ng `mirror-org-dockerhub` job ng `docker-publish` ang bawat inilabas na bersyon (at `:latest` kapag na-promote) mula sa `ghcr.io/cheaper-inference/omniroute` patungo sa repository ng organisasyon. Kailangan nito ang mga lihim `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; Kung wala ang mga ito, mananatiling berde ang trabaho na may babala na "Docker Hub org mirror skipped" at normal na naglalathala ang iba pang mga registry. Upang mag-publish ng isang inilabas na bersyon doon sa ibang pagkakataon, patakbuhin** Mga aksyon → I-mirror Docker na larawan sa Docker Hub org → Run workflow** na may `version=X.Y.Z` (at `promote_latest` para sa pinakamataas na stable na bersyon): kinokopya nito ang mga umiiral na larawan, walang muling pagtatayo. Ang pangkalahatang-ideya ng Docker Hub ng repositoryo ay itinakda sa pamamagitan ng kamay: ang API na nag-e-edit nito ay tinatanggihan ang Mga Token ng Access sa Organisasyon. Idikit ang mga nilalaman ng `deploy/dockerhub/README.md`, ang parehong file na ipinapadala ng daloy ng trabaho sa pag-publish sa `diegosouzapw/omniroute`.
 
 Ang parehong daloy ng trabaho ay kinokopya din ang bawat release sa legacy GHCR package `ghcr.io/diegosouzapw/omniroute` hanggang 2027-06-30, kaya ang mga pag-install na naka-pin pa rin dito ay patuloy na nag-a-update; ang index nito ay nagdadala ng paglalarawang "inilipat sa `ghcr.io/cheaper-inference/omniroute`". Kailangan nito ang `GHCR_LEGACY_TOKEN` secret (isang klasikong personal na access token ng `diegosouzapw` na may `write:packages`); kung wala ito, lumalaktaw ang trabaho nang may babala na "Nalaktawan ang legacy GHCR mirror."
 
@@ -109,7 +118,7 @@ matrix, nang walang anumang label.
 
 ### Bersyon at Changelog
 
-- [ ] Patakbuhin ang `/version-bump-cc <patch|minor|major>` ( kasanayan sa Claude Code)
+- [ ] Patakbuhin ang `/version-bump-cc <patch|minor|major>` (Claude Code skill)
   - Bumps `package.json`, `electron/package.json`
   - Binubuo muli `CHANGELOG.md` mula sa git commit mula noong huling tag
   - Mga update README.md badge
@@ -245,19 +254,38 @@ Gawin NOT run `npm run build` na sinusundan ng isang hiwalay `npm run build:cli`
 - [ ] Umiiral `dist/server.js` pagkatapos ng build
 - [ ] Opsyonal na lokal na naka-package-runtime na usok: `npm run dev:candidate -- validate` pagkatapos i-boot ng `npm run dev:candidate -- build` ang naka-pack na tarball sa isang nakahiwalay na `DATA_DIR` at sinusuri `/api/health` + `/v1/models` (tingnan [ang Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Pag-tag at Paglabas
 
-- [ ] Patakbuhin ang `/generate-release-cc` ( kasanayan sa Claude Code):
+- [ ] Bago pagsamahin ang release PR: bawat binti ng** pagpapatunay ng pag-install Docker** nagtagumpay sa ulo nito. Ang pagsasara ng isang PR ay nakakakansela sa mga pagpapatakbong nakapila pa rin nito o nasa progreso
+- [ ] Bago ang tag: berde ang `npm-publish.yml` rehearsal (`dry_run=true`) para sa commit to tag ( [mga detalye](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Sa pinakawalan ng ulo ni PR, ang `Lint`, `Build` at `Unit Tests` na mga trabaho ay natapos bilang `success`. pumasa din ang `Gate / CI` kapag nalaktawan sila
+- [ ] Pagkatapos ng pagsasama, patakbuhin ang `git fetch origin main` at ihambing ang mga file: `git diff --name-only <release PR head> origin/main`. Walang output ay nangangahulugan na ang `main` ay may parehong mga file tulad ng PR. Bago ang tag, hintayin ang bawat trabaho ng `main` run, dahil ang ilan ay tumatakbo lamang doon, tulad ng `Ecosystem E2E` at `Electron Package Smoke`. Ang mga exception ay `Unit Tests`, na naipasa na sa PR, at ang mga trabahong nangangailangan ng mga ito: `Coverage`, `SonarQube`, `Gate / CI` at `CI Dashboard`. Basahin ang mga iyon kapag natapos ang pagtakbo. Isang pulang trabaho ang huminto sa tag hanggang sa may magbasa nito. Anumang output ay nangangahulugan ng paghihintay para sa buong run. Sa alinmang paraan, ang npm rehearsal at ang mga pag-install Docker sa itaas ay kinakailangan
+- [ ] Patakbuhin `/generate-release-cc` (Claude Code skill):
   - Lumilikha ng tag `vX.Y.Z`
   - Push tag at branch
   - Binubuksan ang GitHub Release na may changelog body
   - Nag-attach ng mga installer Electron (kung binuo)
+
+Ang mga istatistika ng paglabas ay nagmula sa `CHANGELOG.md` ng tag, kaya suriin ang mga kabuuan nito bago mag-tag. Ang isang katawan na binuo bago ang huling pagkakasundo ay maaaring magkaroon ng iba pang mga bilang. I-render ang parehong mga file nang magkasama** pagkatapos ng pag-tag** , at huminto kung nabigo ang pag-render. Maaaring lumampas ang buong ledger sa 125,000-character na limitasyon ng katawan ng GitHub, kaya napupunta ito sa attachment at pinapanatili ng katawan ang na-curate na draft na may mga naka-tag na istatistika.
+
 - [ ] O mano-mano:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Ang ikatlong argumento ay ang na-curate na Markdown draft: mga tala sa pag-upgrade, mga highlight, at mga kredito. Kung wala ito, ang katawan ay mayroon lamang mga naka-tag na istatistika at isang pointer sa attachment.
+
+Gumamit ng bagong direktoryo ng output. Dapat may kasamang isang `Release by the numbers` section ang draft na may parehong mga row ng contributor. Kung naroroon ang katabing `Entries by type` label nito, dapat itong sundan ng talahanayan nito. Pinapalitan ng renderer ang mga nabuong talahanayan ng naka-tag na bersyon at pinapanatili ang mga nakapaligid na highlight; hindi nito binabasa ang working-tree changelog o muling kinukuwenta ang mga kabuuan ng nag-aambag. Siyasatin ang nai-render na katawan at asset bago mag-publish o mag-update ng GitHub Release. Huwag i-publish ang naunang draft.
 
 ### I-deploy
 
@@ -277,7 +305,8 @@ Gamitin ang mga kasanayan sa pag-deploy ng magaan na rsync flow — no `npm pack
 
 ### Post-release
 
-- [ ] Patakbuhin ang `/capture-release-evidences-cc` ( kasanayan sa Claude Code)
+- [ ] Bago buksan ang PR na nagdadala ng `main` pabalik sa susunod na release branch, patakbuhin ang panuntunan ng catalog na haharapin ng PR. Patakbuhin ito sa sariling branch ng PR(sa release branch ito ay nagpi-print ng `SKIP`), na may `BASE_SHA` na nakatakda sa dulo ng release branch: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, pagkatapos ay muli gamit ang `--catalog=cli`. Buksan ang PR na handa para sa pagsusuri, hindi bilang isang draft
+- [ ] Patakbuhin ang `/capture-release-evidences-cc` (Claude Code skill)
   - Kinukuha ang WebP screenshots/recordings ng mga bagong feature
   - Naka-attach sa release ng mga tala / blog post
 - [ ] I-update GitHub Discussions / Discord na may anunsyo ng release
@@ -337,144 +366,92 @@ Bago maglabas ng anumang release na may kasamang mga pagbabago sa embedded servi
 - [ ] Ang `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` ay nagbabalik ng `403 LOCAL_ONLY`
 - [ ] Ang mga error response mula sa `/api/services/*` ay hindi naglalaman ng `err.stack` o mga absolute file path
 
-## Mga pagsusuri para sa v3.8.0+
+## v3.8.0 + checks
 
-Bago maglabas ng anumang v3.8.x release, tiyakin din ang mga sumusunod:
+Bago magpadala ng anumang v3.8.x release, i-verify ang mga karagdagang item na ito:
 
-- [ ] Nagbo-boot ang `omniroute --tray` sa macOS (naka-install ang systray2 sa `~/.omniroute/runtime/`)
-- [ ] Nagbo-boot ang `omniroute --tray` sa Linux (nangangailangan ng DISPLAY; maayos na error kung hindi ito nakatakda)
-- [ ] Nagbo-boot ang `omniroute --tray` sa Windows (PowerShell NotifyIcon, walang karagdagang binary)
-- [ ] Gumagawa ang `omniroute config tray enable` ng autostart entry; inaalis ito ng disable
-- [ ] Pinapatakbo ng `npm install -g omniroute@<this-version>` ang postinstall nang walang fatal exit
-- [ ] Napananatili ng landas ng pag-update ang mga opsyonal na dependency: Pinapatakbo ng `omniroute update --apply` at ng auto-updater ang
-      `npm install -g … --include=optional` upang manatili pagkatapos ng update ang `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, at ang llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`). Kailangan din ng ultra `modelPath` SLM tier ang
-      tinybert model, na awtomatikong dina-download sa `${DATA_DIR}/models/llmlingua` sa unang paggamit. Pagkatapos, inilalagay ng postinstall
-      (`scripts/build/colocateOptionals.mjs`) sa iisang lokasyon ang opsyonal na closure ng SLM sa
-      `dist/node_modules` upang gumamit ang worker ng IISANG instance ng `@huggingface/transformers` ^4.2.0
-      — transformers lamang ang isinasama ng standalone trace, hindi ang mga dynamically-imported
-      na opsyonal, kaya kung wala ito, ilo-load ng worker ang llmlingua-2 laban sa transformers ng root
-      at tahimik na magfa-fail-open ang SLM tier.
-- [ ] Gumagana ang `omniroute status` nang walang `.env` (landas ng CLI token, loopback lamang)
-- [ ] Ang `curl http://localhost:20128/api/shutdown` ay nagbabalik ng 401 (rutang palaging protektado)
-- [ ] Ang `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ay nagbabalik ng 401 (loopback guard)
-- [ ] Nagre-resolve ang SQLite runtime sa `bundled` sa unang pagpapatakbo (wasto ang bundled binary para sa platform)
-- [ ] Bumabalik ang SQLite runtime sa `runtime` kapag tinanggal ang `node_modules/better-sqlite3`
-- [ ] Kino-compress ng Smart MCP filter ang aktuwal na output ng `playwright-mcp browser_snapshot` (≥50% na pagbawas)
-- [ ] Pampublikong nakukuha ang lahat ng 10 `skills/omniroute*/SKILL.md` file sa pamamagitan ng raw GitHub URL
-- [ ] Ipinapakita ng onboarding wizard ang hakbang sa tier tour na "Paano Ito Gumagana" sa sariwang setup
-- [ ] Ipinapakita ng tier coverage widget ng home dashboard ang mga bilang ng naka-configure/aktibo
+- [ ] `omniroute --tray` boots sa macOS (systray2 na naka-install sa `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` boots sa Linux (nangangailangan ng DISPLAY; magandang error kung hindi nakatakda)
+- [ ] `omniroute --tray` boots sa Windows (PowerShell NotifyIcon, walang dagdag na binary)
+- [ ] `omniroute config tray enable` lumilikha ng autostart entry; inaalis ito ng disable
+- [ ] `npm install -g omniroute@<this-version>` ay nagpapatakbo ng postinstall nang walang nakamamatay na paglabas
+- [ ] Ang path ng pag-update ay nagpapanatili ng mga opsyonal na deps: `omniroute update --apply` at ang auto-updater ay tumatakbo ng `npm install -g … --include=optional` upang ang `optionalDependencies` (better-sqlite3, keytar, at ang llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) ay nakaligtas sa isang update. Kailangan din ng ultra `modelPath` SLM tier ang modelong tinybert, na awtomatikong na-download sa `${DATA_DIR}/models/llmlingua` sa unang paggamit. Postinstall (`scripts/build/colocateOptionals.mjs`) pagkatapos ay co-locates ang SLM opsyonal na pagsasara sa `dist/node_modules` upang ang manggagawa ay malutas ang isang SINGLE `@huggingface/transformers` ^4.3.2 instance — ang standalone trace bundle ay mga transformer lamang, hindi ang mga opsyonal na dynamic na na-import, kaya kung wala ito ang manggagawa ay maglo-load ng llmlingua-2 laban sa mga transformer ng ugat at ang SLM ay tahimik na mabibigo.
+- [ ] gumagana `omniroute status` nang walang `.env` (CLI token path, loopback lang)
+- [ ] ibinabalik ng `curl http://localhost:20128/api/shutdown` ang 401 (laging protektadong ruta)
+- [ ] ibinalik `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ang 401 (loopback guard)
+- [ ] SQLite runtime ay lumulutas sa `bundled` sa unang pagtakbo (naka-bundle na binary na wasto para sa platform)
+- [ ] SQLite runtime ay bumabalik sa `runtime` kapag `node_modules/better-sqlite3` ay tinanggal
+- [ ] Kino-compress ng smart MCP filter ang totoong `playwright-mcp browser_snapshot` output (≥ 50% reduction)
+- [ ] Lahat ng 10 `skills/omniroute*/SKILL.md` file ay pampublikong makukuha sa pamamagitan ng raw GitHub URL
+- [ ] Ipinapakita ng onboarding wizard ang "How It Works" tier tour step sa bagong setup
+- [ ] Ipinapakita ng widget ng saklaw ng tier ng dashboard ng bahay ang mga bilang ng configured/active
 
 ---
 
-## 3.9.0 LTS cut (isinagawa bilang rehearsal sa 3.8.58)
+## 3.9.0 LTS cut (na-rehearse noong 3.8.58)
 
-Pagkatapos ng v3.8.59, ang susunod na bersyon ay 3.9.0, at ang tip nito ay magiging dalawang
-pangmatagalang branch:
-`stable/v3` (ang linya ng v3 LTS, npm `latest`) at `develop` (v4, itataas sa 4.0.0, npm
-`nightly`). Ang modelo ng branch/channel, forward-port at mga label ay nasa
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); ang plano ay nasa [ROADMAP](../../ROADMAP.md) (Phase 3). Isasagawa ang cut nang isang beses;
-isasagawa ng 3.8.58 ang rehearsal nito mula simula hanggang dulo sa isang fork, at magsasara ang 3.8.59
-kasama ang [GO/NO-GO checklist](./LTS_GO_NO_GO.md).
+Pagkatapos ng v3.8.59, ang susunod na bersyon ay 3.9.0, at ang dulo nito ay nagiging dalawang mahabang buhay na sanga: `stable/v3` (ang v3 LTS line, npm `latest`) at `develop` (v4, bumped to 4.0.0, npm `nightly`). Ang branch/channel model, forward-port at mga label ay nasa [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; ang plano ay nasa [ROADMAP](../../ROADMAP.md) (Phase 3). Ang hiwa ay tumatakbo nang isang beses; Ang 3.8.58 ay nagsasanay sa dulo hanggang sa dulo sa isang tinidor, at ang 3.8.59 ay nagsasara gamit ang [GO/NO-GO checklist](./LTS_GO_NO_GO.md).
 
 ### Dry-run (read-only, ligtas anumang oras)
 
 ```bash
-npm run release:dry-run-lts-cut                       # ang aktuwal na cut: 3.9.0 mula sa HEAD, dating tag na v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # itakda ang source commit
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-Ang `scripts/release/dry-run-lts-cut.mjs` ay walang isinasagawa: binabasa nito ang git at `gh` at
-ini-print ang buong sequence — mga precondition (nare-resolve ang source, may buong history ang source repository —
-hindi maaaring mag-push ng `stable/v3` ang shallow clone, tinatanggihan ng receiving side ang pack sa unang
-grafted parent, kaya magsagawa ng cut mula sa full clone o patakbuhin muna ang `git fetch --unshallow origin` — umiiral ang dating
-tag, ang `package.json` ay ang target na bersyon, may bukas na `release-freeze` issue, walang bukas na
-`Release branch not green` issue
-sa isang umiiral na release branch — ang branch na hindi umiiral ay mag-uulat ng `?` unknown, hindi kailanman
-green — inilalapag ng omni-queue ang mga release PR (G11: valid ang `config/merge-queue/config.json`, ang
-`bases` nito ang namamahala sa release branch, `mode` ay `live`, umiiral ang label nito), patuloy na bina-block ng
-`release/*` ruleset ang deletion at force-push, at hindi pa umiiral ang
-`stable/v3` at `develop`), ang dalawang hakbang ng branch, kung aling mga trigger ng dormant-workflow
-at mga kondisyon na `if:` ang nagiging true (at kung alin ang nananatiling naka-gate ng repository variable o
-naka-pin sa canonical repository), ang inaasahang dist-tag (`latest` → 3.9.0, walang laman ang `next` at
-`nightly`) at ang rollback. Ang exit `0` = `RESULT: READY`, `1` = may nabigong blocking precondition
-(`✗`), `2` = error sa paggamit. Ang `--advisory <id,...>` ay nagda-downgrade ng isang check bilang warning (`!`)
-nang hindi ito itinatago.
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
 
-Patakbuhin ang dry-run ng aktuwal na cut habang bukas pa ang 3.9.0 release freeze — ginagawa ang mga branch
-pagkatapos ng tag at bago alisin ng Phase 12c ang freeze.
+Patakbuhin ang dry-run ng real cut habang ang 3.9.0 release freeze ay nakabukas pa rin — ang mga sanga ay ginawa pagkatapos ng tag at bago i-lift ng Phase 12c ang freeze.
 
-### 3.8.58 rehearsal (fork lamang)
+### 3.8.58 rehearsal (tinidor lang)
 
 ```bash
-# 1. Dry-run sa kasalukuyang tip gamit ang mga parameter ng rehearsal
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Isagawa laban sa isang FORK remote (tinatanggihan ang origin, o anumang remote na ang URL ay canonical
-#    repository; bawat hakbang ay humihingi ng kumpirmasyon sa terminal)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Isagawa ang mga dormant workflow sa fork (workflow_dispatch kung nag-uulat ang dry-run ng canonical-repository
-#    pin), pagkatapos ay mag-rollback
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Binubuo ang develop bump commit gamit ang git plumbing (walang binabago sa working tree) at tinaasan nito
-ang parehong limang file gaya ng cycle-open commit: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` at `docs/openapi.yaml`. Binubuksan ang seksyong `[4.0.0]`
-ng CHANGELOG at ang mga i18n mirror nito sa `develop` pagkatapos nito, bago ang unang
-PR nito. Hindi kailanman binabago ng script ang mga npm dist-tag — magsagawa ng rehearsal para sa mga iyon sa isang
-scratch package.
+Ang develop bump commit ay binuo gamit ang git plumbing (walang gumaganang puno ang nahawakan) at ibinabangga ang parehong limang file bilang isang cycle-open commit: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` at `docs/openapi.yaml`. Ang seksyong `[4.0.0]` CHANGELOG at ang mga i18n na salamin nito ay bubuksan sa `develop` pagkatapos, bago ang unang PR nito. Hindi kailanman binabago ng script ang npm dist-tags — rehearse ang mga nasa scratch package.
 
-### PR preview artifact (isang beses i-build, i-promote ang parehong bytes)
+### PR preview artifact (bumuo ng isang beses, i-promote ang parehong mga byte)
 
-Ang `.github/workflows/preview-artifact.yml` ay bumubuo ng isang production tarball mula sa PR head at
-bine-validate ang eksaktong build na iyon (#8084 slice (a)). Mga PR mula sa parehong repository lamang; walang pini-publish.
+`.github/workflows/preview-artifact.yml` ay gumagawa ng isang production tarball mula sa isang PR head at pinapatunayan ang eksaktong build na iyon (#8084 slice (a)). Same-repository PRs lamang; walang nai-publish.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # o idagdag ang `preview-artifact` label
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
 gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
-npm install -g ./omniroute-*.tgz                          # preview installation
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Isinasagawa ng run ang `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, bina-balot ang
-tarball, pinapatakbo ang `npm run check:pack-boot` (pekeng secrets, ephemeral data dir), muling bina-balot at
-nabibigo maliban kung magkapareho ang digest, pagkatapos ay itinatala ang `artifact-identity.json` (head SHA, base
-SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
-`scripts/release/artifact-identity.mjs`) at ina-attest ang tarball sa hiwalay na job. Ang pagpo-promote ng
-preview ay nangangahulugang pag-install ng tarball na iyon: huwag kailanman mag-rebuild mula sa source.
+Ginagawa ng run `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, nag-i-pack ng tarball, nagpapatakbo ng `npm run check:pack-boot` (mga pekeng lihim, ephemeral data dir), muling nag-pack at nabigo maliban kung magkapareho ang digest, pagkatapos ay itinatala `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, ABI, node, `scripts/release/artifact-identity.mjs` at build policy tarball sa isang hiwalay — trabaho. Ang pag-promote ng preview ay nangangahulugan ng pag-install ng tarball na iyon: hindi na muling buuin mula sa pinagmulan.
 
-### Ang cut (3.9.0, pagkatapos ng GO)
+### Ang hiwa (3.9.0, pagkatapos GO)
 
-1. Naitala ang GO sa [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. Ini-print ng `npm run release:dry-run-lts-cut -- --from v3.9.0` ang `RESULT: READY`.
-3. Gawin nang mano-mano sa `origin` ang mga branch gamit ang mga command na ini-print ng dry-run — tumatanggi ang
-   script na mag-push sa `origin`. Para gamitin muli ang isang nasuring develop commit, patakbuhin muna ang
-   `--execute` rehearsal sa tip ng 3.9.0 laban sa iyong fork; ini-print nito ang parehong SHA, at maaaring
-   i-push ang parehong mga commit:
+1. GO naitala sa [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` prints `RESULT: READY`.
+3. Gumawa ng mga sanga sa `origin` sa pamamagitan ng kamay gamit ang mga utos na ang dry-run ay nagpi-print ng — ang script ay tumangging itulak sa `origin`. Upang muling magamit ang isang nasuri na develop commit, patakbuhin muna ang `--execute` rehearsal sa 3.9.0 tip laban sa iyong tinidor; ito ay nagpi-print ng parehong SHAs, at ang parehong mga commit ay maaaring itulak:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Protektahan ang `stable/v3` at `develop` (mga ruleset + merge queue) bago magkaroon ng unang PR.
-5. Awtomatikong nag-a-activate ang mga dormant workflow kapag umiiral na ang branch: `forward-port.yml` (push sa
-   `stable/v3`), `validate-stable-pr.yml` (mga PR papunta sa `stable/v3`) at `nightly-v4-build.yml`
-   (mga build ng `develop`). Bago ang go-live, itakda ang repository secret na `secrets.FORWARD_PORT_TOKEN` (upang
-   tumakbo ang CI sa mga forward-port PR); mananatiling naka-off ang nightly publishing hanggang itakda ng owner ang repository
-   variable na `vars.NIGHTLY_PUBLISH` sa `true` at tanggapin ng npm Trusted Publishing ang `nightly-v4-build.yml`. Ang channel
-   resolution ay nasa `scripts/release/dist-tag.mjs`, ang parehong resolver na ginagamit ng `npm-publish.yml`.
-6. I-verify ang mga channel: Ipinapakita ng `npm view omniroute dist-tags --json` na ang `latest` = 3.9.0 at walang
-   `next` / `nightly` hanggang sa mag-publish ang v4.
-7. Kung kinakailangan ang rollback: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   at `npm dist-tag add omniroute@3.8.59 latest`.
+4. Protektahan `stable/v3` at `develop` (rulesets + merge queue) bago lumapag ang unang PR.
+5. Ang mga natutulog na daloy ng trabaho ay naka-on ayon sa pagkakaroon ng sangay: `forward-port.yml` (push to `stable/v3`), `validate-stable-pr.yml` (PRs to `stable/v3`) at `nightly-v4-build.yml` (builds `develop`). Bago mag-live, itakda ang `secrets.FORWARD_PORT_TOKEN` repository secret (kaya CI ay tumatakbo sa forward-port PRs); gabi-gabi ang pag-publish hanggang sa itakda ng may-ari ang repositoryong variable `vars.NIGHTLY_PUBLISH` sa `true` at ang npm Trusted Publishing ay tumatanggap `nightly-v4-build.yml`. Ang resolution ng channel ay `scripts/release/dist-tag.mjs`, ang parehong solver na ginagamit `npm-publish.yml`.
+6. I-verify ang mga channel: ipinapakita `npm view omniroute dist-tags --json` `latest` = 3.9.0 at walang `next` / `nightly` hanggang sa ma-publish ang v4.
+7. Rollback, kung kailangan: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` at `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

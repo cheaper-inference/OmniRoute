@@ -10,20 +10,21 @@
 
 ## Kas ir pakalpojumu sniedzējs?
 
-Uztveriet pakalpojumu sniedzēju kā **mobilo sakaru operatoru**. Tāpat kā zvanu veikšanai ir nepieciešams mobilo sakaru operators, AI modeļu izmantošanai ir nepieciešams AI pakalpojumu sniedzējs. OmniRoute ir kā tālrunis, kas darbojas ar **visiem operatoriem** — starp tiem var pārslēgties automātiski.
+Padomājiet par pakalpojumu sniedzēju, piemēram, a** tālruņa operators** . Tāpat kā jums ir nepieciešams tālruņa operators, lai veiktu zvanus, jums ir nepieciešams AI pakalpojumu sniedzējs, lai izmantotu AI modeļus. OmniRoute ir kā tālrunis, kas darbojas ar** visi pārvadātāji** — varat automātiski pārslēgties starp tiem.
 
 ### Pakalpojumu sniedzēju veidi
 
-| Veids                | Kas tas ir                           | Piemēri                         | Izmaksas                    |
-| -------------------- | ------------------------------------ | ------------------------------- | --------------------------- |
-| **Bezmaksas**        | Maksājums nav nepieciešams           | Kiro, Pollinations              | $0                          |
-| **API atslēga**      | Nepieciešama API atslēga             | OpenAI, Anthropic, Google       | Maksa atbilstoši lietojumam |
-| **OAuth**            | Pieteikšanās ar savu kontu           | Claude Code, GitHub Copilot     | Abonements                  |
-| **Tīmekļa sīkfails** | Izmanto jūsu pārlūkprogrammas sesiju | ChatGPT Web (Codex), Gemini Web | $0 (izmanto jūsu kontu)     |
+| Tips                 | Kas tas ir                           | Piemēri                         | Izmaksas                 |
+| -------------------- | ------------------------------------ | ------------------------------- | ------------------------ |
+| **Bezmaksas**        | Nav jāmaksā                          | Kiro, Apputeksnēšana            | $0                       |
+| **API atslēga**      | Jums ir nepieciešama API atslēga     | OpenAI, Anthropic, Google       | Maksa par lietošanu      |
+| **OAuth**            | Piesakieties ar savu kontu           | Claude Code, GitHub Copilot     | Abonēšana                |
+| **Tīmekļa sīkfails** | Izmanto jūsu pārlūkprogrammas sesiju | ChatGPT Web (Codex), Gemini Web | 0 $ (izmanto jūsu kontu) |
 
-### Tīmekļa sīkfailu pakalpojumu sniedzēji
+### Tīmekļa sīkfailu nodrošinātāji
 
-Vispārīgus iestatīšanas norādījumus, ierobežojumus, problēmu novēršanas padomus un konkrētiem pakalpojumu sniedzējiem paredzētos autentifikācijas norādījumus skatiet **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
+Skat** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** vispārīgus iestatīšanas norādījumus, ierobežojumus, problēmu novēršanu un pakalpojumu sniedzēja specifiskus autentifikācijas norādījumus.
+
 ---
 
 ## Kimi API saderība
@@ -43,124 +44,119 @@ Modeļa atklāšana izmanto atlasītā savienojuma bāzi URL, tostarp CN galapun
 - **LunaRoute** (`lunaroute/` vai `lr/`) aptver tērzēšanu, atbildes, ziņas, iegulšanu, pārkārtošanu, audio transkripciju, attēlu ģenerēšanu un attēlu rediģēšanu ar vienu taustiņu. Piemēram, `lunaroute/glm-5.3-flash` darbojas uz `/v1/chat/completions`. Attēlu rediģēšana pieņem līdz 4 atsauces attēliem. Tās lēmumu modeļi ir uzskaitīti sadaļā [Tipveida lēmumi](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) piedāvā `scaledown/summarize` un `scaledown/extract` vietnē `/v1/chat/completions`.
 
-## Ātrā sākšana: pievienojiet savu pirmo pakalpojumu sniedzēju
+## Īsā sākšana: savienojiet savu pirmo pakalpojumu sniedzēju
 
-### Neobligāta bezmaksas pakalpojumu sniedzēju iestatīšana pirmajā palaišanas reizē
+### Izvēles pirmā palaišanas bezmaksas pakalpojumu sniedzēja iestatīšana
 
-Pirmās palaišanas vednī ir pieejama atsevišķa kartīte **Iestatīt bezmaksas pakalpojumu sniedzējus**. Tas iegūst pašreizējo
-piemēroto pakalpojumu sniedzēju sarakstu no OmniRoute pakalpojumu sniedzēju reģistra, kuriem nav nepieciešama autentifikācija, un pēc tam ļauj pārskatīt un atcelt katra
-pakalpojumu sniedzēja atlasi pirms apstiprināšanas. OmniRoute parāda pakalpojumu sniedzēja brīdinājumu un saiti uz tā vietni,
-lai vispirms varētu pārskatīt trešās puses noteikumus, privātuma nosacījumus, pieejamību un ātruma ierobežojumus.
+Pirmās palaišanas vednis piedāvā skaidru** Iestatiet bezmaksas pakalpojumu sniedzējus** karti. Tas iegūst pašreizējo piemēroto sarakstu no OmniRoute bezautentizācijas pakalpojumu sniedzēju reģistra, pēc tam ļauj pirms apstiprināšanas pārskatīt un atcelt katra pakalpojumu sniedzēja atlasi. OmniRoute parāda pakalpojumu sniedzēja brīdinājuma paziņojumu un saiti uz tā vietni, lai jūs vispirms varētu pārskatīt trešo pušu noteikumus, privātumu, pieejamību un tarifu ierobežojumus.
 
-Šī darbība nav obligāta: vedņa pabeigšana nekad nemanāmi neizveido savienojumus ar bezmaksas pakalpojumu sniedzējiem.
-Tas izveido tikai tos pakalpojumu sniedzējus, kuru vēl nav, nemaina esošos pielāgotos savienojumus
-un atsevišķi ziņo par izveidotajiem, jau konfigurētajiem un neveiksmīgajiem pakalpojumu sniedzējiem. Pēc daļēji veiksmīga rezultāta varat
-droši atkārtoti mēģināt tikai neveiksmīgos savienojumus.
+Šī darbība nav obligāta: pabeidzot vedņa darbību, bezmaksas pakalpojumu sniedzēja savienojumi netiek izveidoti klusi. Tiek izveidoti tikai tie pakalpojumu sniedzēji, kuru joprojām trūkst, esošie pielāgotie savienojumi tiek atstāti neskarti, un tiek izveidoti atsevišķi, jau konfigurēti un neveiksmīgie pakalpojumu sniedzēji. Varat droši mēģināt atkārtoti tikai kļūdas pēc daļēja rezultāta.
 
-### A variants: bezmaksas pakalpojumu sniedzējs (nav nepieciešama kredītkarte)
+### A iespēja: bezmaksas pakalpojumu sniedzējs (bez kredītkartes)
 
-1. Atveriet informācijas paneli adresē `http://localhost:20128`
-2. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-3. Atlasiet kādu no šiem bezmaksas pakalpojumu sniedzējiem:
-   - **Kiro AI** — bezmaksas Claude modeļi (autentifikācija nav nepieciešama)
-   - **Pollinations** — bezmaksas GPT-5, Claude, Gemini (atslēga nav nepieciešama)
-   - **LongCat** — 10M bezmaksas marķieru (vienreizējs piešķīrums, nepieciešams konts un KYC)
-   - **Cloudflare AI** — vairāk nekā 50 modeļu, 10K neironu dienā
-   - **MLX Gemma 26B** — lokāls Apple Silicon modelis (~38.5 marķieri/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — lokāls Apple Silicon modelis (~9.1 marķieri/s, ~13.1GB RAM)
-4. Noklikšķiniet uz **Savienot**
-5. Gatavs! Tagad jums ir bezmaksas piekļuve MI.
+1. Atveriet `http://localhost:20128` informācijas paneli
+2. Dodieties uz** Pakalpojumu sniedzēji** →** Pievienot nodrošinātāju**
+3. Izvēlieties kādu no šiem bezmaksas pakalpojumu sniedzējiem:
+   - **Kiro AI** — bezmaksas Claude modeļi (nav nepieciešama autentifikācija)
+   - **Apputeksnēšana** — Bezmaksas GPT-5, Claude, Gemini (nav nepieciešama atslēga)
+   - **LongCat** — 10 miljoni marķieru bez maksas (vienreizēja dotācija, nepieciešams konts + KYC)
+   - **Cloudflare AI** — 50 + modeļi, 10K neurons/day
+   - **MLX Gemma 26B** — Local Apple Silicon modelis (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — lokālais Apple Silicon modelis (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Noklikšķiniet** Savienot**
+5. Gatavs! Tagad jums ir bezmaksas AI piekļuve.
 
-### B variants: API atslēgas pakalpojumu sniedzējs (maksas)
+### B iespēja: API atslēgas nodrošinātājs (maksas)
 
 1. Iegūstiet API atslēgu pakalpojumu sniedzēja vietnē:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Atveriet informācijas paneli adresē `http://localhost:20128`
-3. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-4. Atlasiet savu pakalpojumu sniedzēju
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Atveriet `http://localhost:20128` informācijas paneli
+3. Dodieties uz** Pakalpojumu sniedzēji** →** Pievienot nodrošinātāju**
+4. Izvēlieties savu pakalpojumu sniedzēju
 5. Ielīmējiet savu API atslēgu
-6. Noklikšķiniet uz **Savienot**
+6. Noklikšķiniet** Savienot**
 7. Gatavs! Tagad jums ir piekļuve šī pakalpojumu sniedzēja modeļiem.
 
-### C variants: OAuth pakalpojumu sniedzējs (abonements)
+### C iespēja: OAuth pakalpojumu sniedzējs (abonements)
 
-1. Atveriet informācijas paneli adresē `http://localhost:20128`
-2. Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-3. Atlasiet savu pakalpojumu sniedzēju (piemēram, Claude Code, GitHub Copilot)
-4. Noklikšķiniet uz **Savienot, izmantojot OAuth**
+1. Atveriet `http://localhost:20128` informācijas paneli
+2. Dodieties uz** Pakalpojumu sniedzēji** →** Pievienot nodrošinātāju**
+3. Izvēlieties savu pakalpojumu sniedzēju (piem., Claude Code, GitHub Copilot)
+4. Noklikšķiniet** Sazinieties ar OAuth**
 5. Piesakieties ar savu kontu
-6. Gatavs! Tagad jums ir piekļuve abonementā iekļautajiem modeļiem.
+6. Gatavs! Tagad jums ir piekļuve saviem abonementu modeļiem.
 
-### D variants: lokālie MLX modeļi (Apple Silicon)
+### D iespēja: vietējie MLX modeļi (Apple Silicon)
 
-Apple Silicon Mac datoros ar vienoto atmiņu OmniRoute atbalsta savienojumu ar lokāliem MLX modeļiem, kas darbojas, izmantojot `mlx-lm.server`, kā ar parastiem, ar OpenAI saderīgiem lokāliem pakalpojumu sniedzējiem.
+Apple Silicon Mac datoriem ar vienotu atmiņu OmniRoute atbalsta savienojumu ar vietējiem MLX modeļiem, kas darbojas, izmantojot `mlx-lm.server` kā parastiem ar OpenAI saderīgiem vietējiem pakalpojumu sniedzējiem.
 
-#### Priekšnosacījumi
+#### Priekšnoteikumi
 
-- **Apple Silicon Mac** (M1/M2/M3/M4); ieteicama vismaz 24GB vienotā atmiņa
+- **Apple Silicon Mac** (M1/M2/M3/M4) ar 24GB + vienoto atmiņu ieteicams
 - **uv** pakotņu pārvaldnieks: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Ātrā sākšana
+#### Ātrais sākums
 
-1. **Instalējiet atkarības**:
+1. **Instalējiet atkarības** :
 
    ```bash
-   # Instalējiet uv, ja tas vēl nav instalēts
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Instalējiet mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Manuāli palaidiet MLX serverus** (atsevišķos termināļos):
+2. **Palaidiet MLX serverus manuāli** (atsevišķos termināļos):
 
    ```bash
-   # 1. terminālis: Gemma 4 26B A4B IT-QAT (ports 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # 2. terminālis: Qwen 3.8 27B MLX Mixed (ports 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Izveidojiet savienojumu OmniRoute informācijas panelī**:
-   - Dodieties uz **Pakalpojumu sniedzēji** → **Pievienot pakalpojumu sniedzēju**
-   - Atlasiet **MLX Gemma 26B** vai **MLX Qwen 3.8 27B**
-   - Noklikšķiniet uz **Savienot** (API atslēga nav nepieciešama)
+3. **Savienojiet OmniRoute informācijas panelī** :
+   - Dodieties uz** Pakalpojumu sniedzēji** →** Pievienot nodrošinātāju**
+   - Izvēlieties**MLX Gemma 26B** vai**MLX Qwen 3.8 27B**
+   - Noklikšķiniet** Savienot** (nav nepieciešama API atslēga)
 
-4. **Izmantojiet ar OpenCode**:
+4. **Izmantojiet kopā ar OpenCode** :
+
    ```bash
-   # Konfigurējiet OpenCode, lai izmantotu OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Izmantojiet MLX modeļus
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Atmiņas pārvaldība
 
-**Svarīgi**: izmantojot 24GB vienoto atmiņu, vienlaikus var darboties tikai **viens liels MLX modelis**.
+**Svarīgi** : tikai ar 24 GB vienoto atmiņu** vienlaikus var darboties viens liels MLX modelis** .
 
-- Gemma 26B: ~15.9GB maksimālais atmiņas patēriņš
-- Qwen 3.8 27B: ~13.1GB maksimālais atmiņas patēriņš
+- Gemma 26B: ~ 15,9 GB maksimālā atmiņa
+- Qwen 3.8 27B: ~ 13,1 GB maksimālā atmiņa
 
-Tas jāpārvalda manuāli:
+Jums tas ir jāpārvalda manuāli:
 
-- Vienlaikus darbiniet tikai vienu MLX serveri vai
-- Darbiniet abus atsevišķās ierīcēs, vai
-- Apturiet vienu pirms otra palaišanas
+- Vienlaicīgi palaidiet tikai vienu MLX serveri vai
+- Palaidiet abus atsevišķās mašīnās vai
+- Apturiet vienu, pirms sākat otru
 
-OmniRoute automātiski nepārvalda MLX serveru procesus — tas tikai novirza pieprasījumus uz jūsu konfigurētajiem ar OpenAI saderīgajiem galapunktiem.
+OmniRoute automātiski nepārvalda MLX servera procesus — tas tikai novirza pieprasījumus uz jūsu konfigurētajiem ar OpenAI saderīgajiem galapunktiem.
 
-#### Rīku izsaukšanas atbalsts
+#### Rīku zvanu atbalsts
 
-Abi modeļi atbalsta ar OpenAI saderīgu rīku izsaukšanu. Pārbaudiet ar:
+Abi modeļi atbalsta ar OpenAI saderīgu rīku izsaukšanu. Pārbaudīt ar:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -177,11 +173,11 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 | Problēma                  | Risinājums                                                                                               |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Serveri nevar palaist     | Pārbaudiet `uv run mlx_lm.server --help` un modeļu ID pareizību                                          |
-| Nepietiek atmiņas         | Pārliecinieties, ka darbojas tikai viens modelis; aizveriet citas lietotnes; pārbaudiet Activity Monitor |
-| Savienojums noraidīts     | Pārliecinieties, ka serveris darbojas pareizajā portā (11435/11436)                                      |
-| Lēnas atbildes            | Pirmais pieprasījums ielādē modeli atmiņā (~30-60s); nākamie pieprasījumi ir ātri                        |
-| Rīku izsaukšana neizdodas | Pārliecinieties, ka modelis atbalsta rīkus; pārbaudiet OmniRoute žurnālus, vai nav tulkošanas kļūdu      |
+| Serveris netiks startēts  | Pārbaudiet `uv run mlx_lm.server --help` un pārbaudiet modeli IDs                                        |
+| Trūkst atmiņas            | Pārliecinieties, ka darbojas tikai viens modelis; aizveriet citas lietotnes; pārbaudiet Activity Monitor |
+| Savienojums atteikts      | Pārbaudiet, vai serveris darbojas pareizajā portā (11435/11436)                                          |
+| Lēnas atbildes            | Pirmais pieprasījums ielādē modeli atmiņā (~ 30-60s); turpmākie pieprasījumi ir ātri                     |
+| Rīka izsaukšana neizdodas | Pārliecinieties, ka modelis atbalsta rīkus; pārbaudiet, vai OmniRoute žurnālos nav tulkošanas kļūdu      |
 
 ---
 
@@ -272,77 +268,56 @@ Pēc tam izmantojiet `model: "auto"`, un OmniRoute automātiski izvēlēsies lab
 
 ---
 
-## Pakalpojumu sniedzējiem specifiska iestatīšana
+## Pakalpojumu sniedzējam specifiska iestatīšana
 
 ### OpenAI
 
-1. Iegūstiet API atslēgu: https://platform.openai.com/api-keys
-2. OmniRoute saskarnē: Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → OpenAI
-3. Ielīmējiet API atslēgu → Savienot
+1. Iegūstiet API atslēgu: <https://platform.openai.com/api-keys>
+2. In OmniRoute: Providers → Add Provider → OpenAI
+3. Ielīmējiet API taustiņu → Connect
 
 ### Anthropic
 
-1. Iegūstiet API atslēgu: https://console.anthropic.com/
-2. OmniRoute saskarnē: Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → Anthropic
-3. Ielīmējiet API atslēgu → Savienot
+1. Iegūstiet API atslēgu: <https://console.anthropic.com/>
+2. In OmniRoute: Providers → Add Provider → Anthropic
+3. Ielīmējiet API taustiņu → Connect
 
 ### Google (Gemini)
 
-1. Iegūstiet API atslēgu: https://aistudio.google.com/apikey
-2. OmniRoute saskarnē: Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → Gemini
-3. Ielīmējiet API atslēgu → Savienot
+1. Iegūstiet API atslēgu: <https://aistudio.google.com/apikey>
+2. In OmniRoute: Providers → Add Provider → Gemini
+3. Ielīmējiet API taustiņu → Connect
 
 ### DeepSeek
 
-1. Iegūstiet API atslēgu: https://platform.deepseek.com/
-2. OmniRoute saskarnē: Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → DeepSeek
-3. Ielīmējiet API atslēgu → Savienot
+1. Iegūstiet API atslēgu: <https://platform.deepseek.com/>
+2. In OmniRoute: Providers → Add Provider → DeepSeek
+3. Ielīmējiet API taustiņu → Connect
 
 ### Qoder: izvēlieties akreditācijas datu transportu
 
-Qoder nepieciešami akreditācijas dati. Abiem tā transportiem ir atšķirīgas iespējas; modeļa nosaukums
-vien neidentificē, ko konkrētais savienojums spēj paveikt.
+Qoder ir nepieciešami akreditācijas dati. Tā diviem transportiem ir dažādas iespējas; modeļa nosaukums vien nenosaka, ko var darīt konkrētais savienojums.
 
-| Akreditācijas dati                              | OmniRoute transports                             | Izsaucēja rīku izsaukšana                                              | Straumēšana                                                              |
-| ----------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| PAT, kas sākas ar `pt-`                         | Lokāls `qodercli` process OmniRoute resursdatorā | Netiek atbalstīta                                                      | Buferēta: SSE tiek izvadīts tikai pēc tam, kad CLI atgriež pilnu atbildi |
-| Piekļuves pilnvara vai API atslēga, kas nav PAT | Ar OpenAI saderīgs DashScope HTTP galapunkts     | Tiek pārsūtīta, ievērojot augšupstraumes modeļa/atslēgas ierobežojumus | Augšupstraumes HTTP/SSE ceļš                                             |
+| Akreditācijas dati                        | OmniRoute transports                                | Zvanītāja rīka zvanīšana                      | Straumēšana                                                                |
+| ----------------------------------------- | --------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| PAT kas sākas ar `pt-`                    | Vietējais `qodercli` process OmniRoute resursdatorā | Neatbalstīts                                  | Buferizēts: SSE tiek izvadīts tikai pēc tam, kad CLI atgriež pilnu atbildi |
+| Ne-PAT piekļuves pilnvara vai API atslēga | DashScope ar OpenAI saderīgs HTTP galapunkts        | Izbraukts cauri, pakļauts augšteces model/key | Augšteces HTTP/SSE ceļš                                                    |
 
-PAT gadījumā instalējiet Qoder CLI tajā pašā resursdatorā vai konteinerā, kurā darbojas OmniRoute. Izpildāmajam failam
-jābūt atrodamam kā `qodercli`, vai arī iestatiet `CLI_QODER_BIN` uz tā izpildāmā faila ceļu. CLI,
-kas instalēts tikai Docker resursdatorā, nav automātiski pieejams konteinerā. Ja binārie faili
-nav pieejami, tiek parādīta skaidra kļūda, kas norāda uz instalēšanu vai ceļa iestatīšanu.
+Ja izmantojat PAT, instalējiet Qoder CLI tajā pašā resursdatorā vai konteinerā kā OmniRoute. Izpildāmajam failam ir jābūt atklājamam kā `qodercli` vai jāiestata `CLI_QODER_BIN` tā izpildāmajā ceļā. CLI kas instalēts tikai Docker resursdatorā, konteinerā netiek automātiski iekļauts. Trūkstošie binārie faili rada nepārprotamu kļūdu, novirzot jūs uz instalācijas vai ceļa iestatījumu.
 
-PAT tērzēšanas ceļam ir 45 sekunžu procesa taimauts. Tas pārveido sarunu vienā
-uzvednē un izsauc CLI nestraumēšanas drukāšanas režīmā. Pieprasot `stream: true`, atbildes
-apvalks tiek mainīts uz SSE; tas nenodrošina pakāpenisku augšupstraumes pilnvarvienību piegādi.
-CLI validācijai/modeļu uzskaitīšanai tiek izmantots atsevišķs 20 sekunžu taimauts. Šīs ir pašreizējās koda
-noklusējuma vērtības, nevis informācijas panelī konfigurējami iestatījumi.
+PAT tērzēšanas ceļam ir 45 sekunžu procesa taimauts. Tas saplacina sarunu par uzvedni un izsauc CLI nestraumēšanas drukas režīmā. Pieprasot `stream: true` atbildes aploksne tiek mainīta uz SSE; tas nenodrošina pakāpenisku augšpus marķiera piegādi. CLI validation/model sarakstā tiek izmantots atsevišķs 20 sekunžu taimauts. Šie ir pašreizējie koda noklusējuma iestatījumi, nevis konfigurējami informācijas paneļa iestatījumi.
 
-Izmantojiet PAT savienojumus parastai tērzēšanai. Aģenta pieprasījumos, kuros ir `tools` vai mantotais `functions`,
-akreditācijas datu atlases laikā PAT konti tiek izslēgti, tostarp piesaistītajiem kombinētajiem mērķiem. Jaukts
-Qoder pūls joprojām var atlasīt tā HTTP kontu. Arī tieši izsaukumi uz PAT izpildītāju beidzas
-ar skaidru kļūdu pirms CLI palaišanas, nevis klusējot atmet rīku definīcijas. Šis
-ierobežojums attiecas uz API izsaucēja nodrošinātajiem rīkiem, nevis uz iekšējiem rīkiem, ko Qoder
-CLI varētu izmantot pats. HTTP atslēga negarantē, ka katrs modelis atbalsta rīkus; joprojām
-tiek piemērotas parastās modeļa iespēju pārbaudes.
+Izmantojiet PAT savienojumus vienkāršai tērzēšanai. Aģenta pieprasījumos, kas satur `tools` vai mantoto `functions` akreditācijas datu atlases laikā netiek iekļauti PAT konti, tostarp piespraustie kombinētie mērķi. Jaukts Qoder kopums joprojām var atlasīt savu HTTP kontu. Arī tiešie izsaukumi uz PAT izpildītāju nepārprotami neizdodas pirms CLI palaišanas, nevis klusi nolaižot rīku definīcijas. Šis ierobežojums attiecas uz rīkiem, ko nodrošina API zvanītājs, nevis uz iekšējiem rīkiem, ko Qoder CLI varētu izmantot pats. HTTP atslēga negarantē, ka katrs modelis atbalsta rīkus; joprojām tiek piemērotas parastās modeļa spēju pārbaudes.
 
-Pārlūka OAuth ir pieejams tikai tad, ja administrators konfigurē visus piecus iestatījumus:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` un `QODER_OAUTH_CLIENT_SECRET`. Pēc noklusējuma tie ir tukši; nekonfigurētā
-instalācijā jāizmanto atbalstīta akreditācijas datu importēšana, nevis jāpieņem, ka
-pārlūka pierakstīšanās plūsma ir gatava.
+Pārlūks OAuth ir pieejams tikai tad, ja administrators konfigurē visus piecus iestatījumus: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` un `QODER_OAUTH_CLIENT_SECRET`. Pēc noklusējuma tie ir tukši; nekonfigurētai instalācijai ir jāizmanto atbalstīts akreditācijas datu imports, nevis jāpieņem, ka pārlūkprogrammas pierakstīšanās plūsma ir gatava.
 
-Ieviešanas atsauces: [Qoder izpildītājs](../../open-sse/executors/qoder.ts),
-[CLI izpildlaika vide](../../open-sse/services/qoderCli.ts) un
-[OAuth konfigurācija](../../src/lib/oauth/constants/oauth.ts). Pakāpeniska PAT straumēšana
-un konfigurējams taimauts ir atsevišķi uzlabojumi; šī darbība tos nesola.
+Īstenošanas atsauces: [Qoder izpildītājs](../../open-sse/executors/qoder.ts), [CLI izpildlaiks](../../open-sse/services/qoderCli.ts) un [OAuth konfigurācija](../../src/lib/oauth/constants/oauth.ts). Pakāpeniska PAT straumēšana un konfigurējams taimauts ir atsevišķi uzlabojumi; šī uzvedība viņiem nesola.
 
 ### Groq
 
-1. Iegūstiet API atslēgu: https://console.groq.com/
-2. OmniRoute saskarnē: Pakalpojumu sniedzēji → Pievienot pakalpojumu sniedzēju → Groq
-3. Ielīmējiet API atslēgu → Savienot
+1. Iegūstiet API atslēgu: <https://console.groq.com/>
+2. In OmniRoute: Providers → Add Provider → Groq
+3. Ielīmējiet API taustiņu → Connect
 
 ---
 

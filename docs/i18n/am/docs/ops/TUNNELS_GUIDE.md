@@ -165,37 +165,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` የአካባቢውን API ወደብ በ**Funnel** (ለserve የTailscale የወል በይነመረብ መውጫ) በኩል ተደራሽ ለማድረግ የስርዓቱን `tailscale` CLI ያቀናጃል። ሙሉውን የሕይወት ዑደት ይደግፋል፦ መጫን፣ መግባት፣ daemonን ማስጀመር፣ ማንቃት እና ማሰናከል።
+`src/lib/tailscaleTunnel.ts` ስርዓቱን ያቀናጃል `tailscale` CLI የአካባቢውን API ወደብ በ በኩል ለማጋለጥ** ፉነል** (Tailscale's public-internet egress for service)። ሙሉ የህይወት ኡደትን ይደግፋል፡ መጫን፣ መግባት፣ ዴሞን መጀመር፣ ማንቃት፣ ማሰናከል።
 
-ትግበራው `tailscale funnel --bg <port>`ን (የበስተጀርባ ሁነታ) ይጠራል። የወል URL ቅርጹ `https://<machine>.<tailnet>.ts.net/` ነው።
+አተገባበሩ `tailscale funnel --bg <port>` (የዳራ ሁነታን) ይጠይቃል። የህዝብ URL ቅርፅ አለው `https://<machine>.<tailnet>.ts.net/`.
 
-### ቅድመ ሁኔታዎች
+### ቅድመ-ሁኔታዎች
 
-1. Tailscaleን ይጫኑ (ወይም OmniRoute እንዲጭነው ይፍቀዱ — ከታች ያለውን `install` endpoint ይመልከቱ)።
-2. ይግቡ (`tailscale login` ወይም በOmniRoute `login` endpoint በኩል)።
-3. በTailscale የአስተዳዳሪ ኮንሶል ውስጥ Funnelን ለtailnetዎ ያንቁ፦
-   <https://login.tailscale.com/admin/settings/features>።
+1. Tailscale ጫን (ወይም OmniRoute እንዲያደርገው — ከዚህ በታች `install` ነጥብ ይመልከቱ)።
+2. ይግቡ (`tailscale login` ወይም በ OmniRoute's `login` መጨረሻ ነጥብ)።
+3. በ Tailscale አስተዳዳሪ ኮንሶል ውስጥ Funnel ን ለ tailnet ያንቁ፡-
+   <https://login.tailscale.com/admin/settings/features>.
 
-በLinux እና macOS፣ daemonው (`tailscaled`) ለመቆጣጠር `sudo`ን ይፈልጋል። የPOST endpointዎቹ፣ ጥሪው በሚቆይበት ጊዜ ወደOmniRoute MITM የይለፍ ቃል መሸጎጫ (`getCachedPassword` / `setCachedPassword`) የሚተላለፍ አማራጭ `sudoPassword` መስክ ይቀበላሉ። Windows በ`C:\Program Files\Tailscale\tailscale.exe` ያለውን ነባሪ የአገልግሎት ጭነት ይጠቀማል።
+በ Linux እና macOS ላይ ዴሞን (`tailscaled`) ለመቆጣጠር `sudo` ያስፈልገዋል። የ POST የመጨረሻ ነጥቦች ለጥሪው ጊዜ ወደ OmniRoute's MITM የይለፍ ቃል መሸጎጫ (`getCachedPassword` / `setCachedPassword`) የሚተላለፈውን አማራጭ `sudoPassword` መስክ ይቀበላሉ። Windows ነባሪ አገልግሎትን በ `C:\Program Files\Tailscale\tailscale.exe` ይጠቀማል።
 
-### የREST endpointዎች
+### ለውጥን የሚያነቃቁ እና የሚያቆሙት።
 
-መጫን፣ መግባት፣ daemon እና tunnel የተለያዩ ጉዳዮች በመሆናቸው፣ Tailscale ከሌሎቹ backendዎች የበለጠ ሰፊ በይነገጽ አለው።
+OmniRoute አንድ ግቤት በ Tailscale ያስተዳድራል `/` በወደብ 443 ላይ የራሱን API ወደብ እየጠቆመ።
 
-| Endpoint                              | ዘዴ     | ዓላማ                                                     |
+**አንቃ** ያንን ግቤት ይከፍታል። ወደብ 443 ቀድሞውንም በሌላ Tailscale ግቤት ጥቅም ላይ ሲውል ወይም አሁን ያሉት ግቤቶች ሊነበቡ በማይችሉበት ጊዜ `409` በምክንያት ይመልሳል እና ምንም አይቀይረውም።
+
+**ተወ** ያንን ግቤት ይዘጋዋል፣ እና እሱን ለማረጋገጥ ግቤቶችን እንደገና ያንብቡ። ያ ካልተረጋገጠ `500` ይመልሳል፣ ዋሻው እንደነቃ ምልክት ተደርጎበት ይቆያል እና ግዛቱን በ `tailscale funnel status` ማረጋገጥ ይችላሉ። መልሱ ሁለት ተጨማሪ መስኮች አሉት።
+
+| መስክ      | ዋጋ               | ትርጉም                                                            |
+| -------- | ---------------- | --------------------------------------------------------------- |
+| `funnel` | `closed`         | ፉነል ተዘግቷል።                                                      |
+| `funnel` | `closed_port`    | ፉነል ተዘግቷል፣ እና ፉንኔል አሁን ለመላው ወደብ 443 ጠፍቷል                        |
+| `funnel` | `open_elsewhere` | የ OmniRoute መግቢያ ተዘግቷል፣ሌላው ግን ወደብ 443 ክፍት ያደርገዋል                |
+| `daemon` | `stopped`        | OmniRoute `tailscaled` ጀምሯል እና አበቃ                              |
+| `daemon` | `not_ours`       | OmniRoute `tailscaled` አልጀመረም ስለዚህ መሮጡን ይቀጥላል                   |
+| `daemon` | `needs_password` | OmniRoute `tailscaled` ጀምሯል፣ ግን እሱን ለማቆም `sudoPassword` ያስፈልገዋል |
+| `daemon` | `unverified`     | OmniRoute `tailscaled` እንደጀመረ ወይም እንደጨረሰ እርግጠኛ አይደለም።           |
+| `daemon` | `kept_in_use`    | OmniRoute `tailscaled` ጀምሯል፣ ነገር ግን ሌላ ነገር በእሱ በኩል ይቀርባል        |
+
+Windows ላይ፣ Tailscale የመላው ማሽን አገልግሎት ነው እና OmniRoute በጭራሽ አያቆመውም።
+
+### REST የመጨረሻ ነጥቦች
+
+Tailscale ከሌሎቹ የኋላ ክፍሎች የበለጠ የበለፀገ ወለል አለው ምክንያቱም መጫን፣ መግባት፣ ዴሞን እና መሿለኪያ የተለያዩ ስጋቶች ናቸው።
+
+| የመጨረሻ ነጥብ                             | ዘዴ     | ዓላማ                                                     |
 | ------------------------------------- | ------ | ------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | የተዋሃደ የtunnel ሁኔታ (`phase`፣ `tunnelUrl`፣ `apiUrl`፣ ወዘተ) |
-| `/api/tunnels/tailscale/check`        | `GET`  | ዝቅተኛ-ደረጃ ማረጋገጫ፦ ተጭኗል? ተገብቷል? daemon እየሰራ ነው?            |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscaleን መጫን (በSSE የሚለቀቁ የሂደት ክስተቶች) — Linux/macOS    |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `tailscaled`ን በLinux/macOS ማስጀመር                        |
-| `/api/tunnels/tailscale/login`        | `POST` | የመግቢያ ሂደቱን መጀመር፤ በአሳሽ ውስጥ የሚከፈት `authUrl`ን ይመልሳል        |
-| `/api/tunnels/tailscale/enable`       | `POST` | Funnelን ለAPI ወደብ ማስጀመር                                  |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnelን ማቆም                                             |
+| `/api/tunnels/tailscale`              | `GET`  | የተዋሃደ የመሿለኪያ ሁኔታ (`phase`፣ `tunnelUrl`፣ `apiUrl`፣ ወዘተ.) |
+| `/api/tunnels/tailscale/check`        | `GET`  | ዝቅተኛ ደረጃ ፍተሻ፡ ተጭኗል? ገብቷል? ዴሞን እየሮጠ ነው?                  |
+| `/api/tunnels/tailscale/install`      | `POST` | Tailscale (በኤስኤስኢ የሚተላለፉ የሂደት ክስተቶች) — Linux/macOS ጫን   |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `tailscaled` በ Linux/macOS ጀምር                          |
+| `/api/tunnels/tailscale/login`        | `POST` | የመግቢያ ፍሰት ይጀምሩ; በአሳሽ ውስጥ ለመክፈት `authUrl` ይመልሳል          |
+| `/api/tunnels/tailscale/enable`       | `POST` | API ወደብ ፉነልን ይጀምሩ                                       |
+| `/api/tunnels/tailscale/disable`      | `POST` | ፉነሉን አቁም።                                               |
 
-ሁሉም የTailscale endpointዎች የአስተዳደር ማረጋገጫ ይፈልጋሉ (`routeUtils.ts ::
-requireTailscaleAuth`ን ይመልከቱ)።
+ሁሉም Tailscale የመጨረሻ ነጥቦች የአስተዳደር ማረጋገጫ ያስፈልጋቸዋል ( `routeUtils.ts :: requireTailscaleAuth` ይመልከቱ)።
 
-የማንቃት ምሳሌ፦
+ምሳሌ ማንቃት፡-
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -204,13 +224,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Funnel በአስተዳዳሪ ኮንሶሉ ውስጥ ካልነቃ፣ ምላሹ `funnelNotEnabled: true`ን እና በአሳሽ ውስጥ የሚከፈት `enableUrl`ን ያካትታል።
+Funnel በአስተዳዳሪ ኮንሶል ውስጥ ካልነቃ ምላሹ `funnelNotEnabled: true` እና `enableUrl` በአሳሽ ውስጥ ለመክፈት ያካትታል።
 
-### አማራጭ env ተለዋዋጮች
+### አማራጭ env vars
 
-| ተለዋዋጭ           | ዓላማ                        |
-| --------------- | -------------------------- |
-| `TAILSCALE_BIN` | የ`tailscale` ባይነሪ ዱካን መተካት |
+| ተለዋዋጭ           | ዓላማ                           |
+| --------------- | ----------------------------- |
+| `TAILSCALE_BIN` | የ `tailscale` ሁለትዮሽ መንገድን ይሽሩ |
 
 ## የመጨረሻ ነጥብ ማጠቃለያ
 
@@ -280,15 +300,19 @@ OmniRoute በመጀመሪያ አጠቃቀም ላይ በራስ-ሰር ለመጫ�
 
 ### "ngrok: ማረጋገጫ ያስፈልጋል"
 
-`phase: "needs_auth"` ማለት ምንም ማረጋገጫ አልተገኘም ማለት ነው። `NGROK_AUTHTOKEN` በ `.env` ያዋቅሩት፣ በዳሽቦርዱ በኩል ያዋቅሩት፣ ወይም ከዚህ ማሽን ወይም ከአካባቢው አውታረመረብ ሆነው፣ በሚነቃው POST አካል ውስጥ `authToken` ይለፉ።
+`phase: "needs_auth"` ማለት ምንም ማረጋገጫ አልተገኘም ማለት ነው። `NGROK_AUTHTOKEN` በ `.env` ያዋቅሩት፣ በዳሽቦርዱ በኩል ያዋቅሩት፣ ወይም፣ ከዚህ ማሽን ወይም ከአካባቢው አውታረ መረብ፣ በሚነቃው POST አካል ውስጥ `authToken` ይለፉ።
 
 ### "tailscale: ፈንገስ አልነቃም"
 
-የነቃ ምላሹ `funnelNotEnabled: true` ሲያካትት፣ Funnel ለእርስዎ tailnet ተሰናክሏል። የተመለሰውን `enableUrl` (ወይም የአስተዳዳሪ ኮንሶል ባህሪ ገጽ) ይክፈቱ እና Funnel ያብሩት።
+የነቃ ምላሹ `funnelNotEnabled: true` ሲያጠቃልል፣ Funnel ለእርስዎ tailnet ተሰናክሏል። የተመለሰውን `enableUrl` (ወይም የአስተዳዳሪ ኮንሶል ባህሪ ገጽ) ይክፈቱ እና Funnel ያብሩት።
+
+### "ወደብ 443 አስቀድሞ በሌላ Tailscale መግቢያ ጥቅም ላይ ውሏል"
+
+ወደብ የሚጠቀመውን ለማየት `tailscale serve status` ያሂዱ 443. ያንን ግቤት ወደ ሌላ ወደብ ያንቀሳቅሱት ወይም ያጥፉት እና ከዚያ ፉንፉን እንደገና ያንቁት።
 
 ### Tunnel URL እረፍት OAuth ይለውጣል
 
-ngrok ከተያዘው ጎራ ወይም Tailscale Funnel (ሁለቱም የተረጋጋ በኖድ) ይጠቀሙ። Cloudflare ፈጣን ዋሻዎች በንድፍ ጊዜ ያለፈባቸው ናቸው እና ለረጅም ጊዜ OAuth መልሶ ጥሪዎች አይመከርም።
+ngrok ከተያዘው ጎራ ወይም Tailscale Funnel (ሁለቱም የተረጋጋ በኖድ) ይጠቀሙ። Cloudflare ፈጣን ዋሻዎች በንድፍ ጊዜ ያለፈባቸው ናቸው እና ለረጅም ጊዜ OAuth ጥሪ መልሶ መደወል አይመከርም።
 
 ### ለ Linux/macOS ፍቃድ ተከልክሏል Tailscale
 

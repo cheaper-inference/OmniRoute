@@ -45,9 +45,9 @@ A2A 由 **Endpoints → A2A** 切換開關控制，預設為停用。停用時�
 
 ## JSON-RPC 2.0 方法
 
-### `message/send` — 同步執行
+### `message/send` —同步執行
 
-將訊息傳送至技能，並等待完整回應。
+向技能發送訊息並等待完整回應。
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,17 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-對於 `smart-routing`，`metadata.combo` 是閘道請求中對
-`metadata.model` 的明確覆寫；它會作為真正的 `model` 傳送，
-而不是作為被忽略的 `x-combo` JSON 欄位。閘道的一般 API 金鑰與
-各目標授權仍然適用。無效或空白的組合會被拒絕。
+對於`smart-routing`， `metadata.combo`是網關請求的`metadata.model`的明確覆蓋；它是作為真正的`model`發送，而不是作為忽略的`x-combo` JSON欄位發送。網關的正常 API 金鑰和每個目標授權仍然適用。無效或空的組合將被拒絕。
 
-結果會公開 `requested_combo`（呼叫者意圖）、`dispatched_model`
-（實際的閘道請求）、`response_model`（閘道回應）以及
-`confirmed_combo`。除非閘道明確識別出某個組合，否則最後一個欄位會是 `null`。
-A2A 決策日誌只會將執行歸因於已確認的組合，並將未確認的請求保留為 `requestedCombo`。
+結果公開`requested_combo` （呼叫者意圖）、 `dispatched_model` （實際網關請求）、 `response_model` （網關回應）和`confirmed_combo`。最後一個欄位是`null`，除非網關明確標識組合。 A2A決策僅將屬性執行記錄到已確認的組合，將未確認的請求保留為`requestedCombo`。
 
-**回應：**
+**回覆:**
 
 ```json
 {
@@ -100,9 +94,43 @@ A2A 決策日誌只會將執行歸因於已確認的組合，並將未確認的�
 }
 ```
 
-### `message/stream` — SSE 串流
+#### 非阻塞模式— `configuration.returnImmediately`
 
-與 `message/send` 相同，但會傳回伺服器傳送事件，以進行即時串流。
+`message/send`預設等待技能。使用`configuration.returnImmediately: true` （A2A 1.0 `SendMessageConfiguration`；原型名稱`return_immediately`也被接受），任務一創建就會返回回复，同時技能繼續運行。使用`tasks/get`追蹤任務，直到其狀態為`completed` （工件位於任務上）、 `failed` （失敗的技能留下一個`error`工件攜帶訊息；超過其TTL壽命的任務有一個空`artifacts`數組，並且其最後`events`條目攜帶訊息`Task expired`或`TTL expired`）或`cancelled`。技能的結果`metadata` （對於`smart-routing`：路由解釋、成本包絡、策略判決）不會儲存在任務中： `tasks/get`返回工件，並且只有阻塞答覆或流攜帶該元資料。
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**回覆:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+稱為`SendMessage`，相同的請求回答`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`。然後， A2A 1.0 用戶端使用`GetTask`執行該任務，並使用`CancelTask`停止該任務。
+
+任務的生存時間為 5 分鐘：當其TTL過期時仍在運行的任務被標記為`failed`。 `smart-routing`技能也對其上游呼叫進行了限制，預設為30秒；為更長的請求設定`OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS`。
+
+### `message/stream` — SSE串流媒體
+
+與`message/send`相同，但傳回伺服器發送的事件以進行即時串流處理。
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -119,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE 事件：**
+**SSE活動：**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -129,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — 查詢任務狀態
+### `tasks/get` —查詢任務狀態
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — 取消任務
+A2A 1.0 名稱是`GetTask`，任務在`params.id`。結果是任務本身，沒有`task`包裝器：狀態位於`status.state` (`"TASK_STATE_COMPLETED"`) 中，已完成任務的文字位於`artifacts`和`status.message`中，失敗的任務在`status.message`中說明原因。
+
+### `tasks/cancel` —取消任務
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,20 +177,22 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
 
+A2A 1.0 名稱是`CancelTask`。它以`GetTask`的方式傳回任務，狀態為`"TASK_STATE_CANCELED"`。
+
 ---
 
 ## 可用技能
 
 OmniRoute公開了`src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`中連結的 6 個A2A技能。每個技能模組都位於`src/lib/a2a/skills/`。
 
-| 技能       | ID                   | 描述                                                                                                        | 標籤             | 範例                                   |
-| :--------- | :------------------- | :---------------------------------------------------------------------------------------------------------- | :--------------- | :------------------------------------- |
-| 智慧路由   | `smart-routing`      | 使用OmniRoute的組合引擎+評分透過最佳provider/combo路由提示                                                  | 路由、提供者     | "Route this prompt via the best model" |
-| 配額管理   | `quota-management`   | 報告每個提供者的配額狀態，幫助呼叫者決定何時進行throttle/switch                                             | 配額、提供者     | “檢查人類配額”                         |
-| 提供者發現 | `provider-discovery` | 列出已安裝的提供者及其功能、免費層標誌、 OAuth狀態                                                          | 提供者、發現     | "What providers are available?"        |
-| 成本分析   | `cost-analysis`      | 根據目錄+最近的使用情況估計request/conversation的成本                                                       | 成本、使用量     | “估計這次對話的成本”                   |
-| 健康報告   | `health-report`      | 聚合每個提供者的斷路器、冷卻時間、鎖定狀態                                                                  | 健康、韌性       | “顯示所有提供者的健康狀況”             |
-| 列出能力   | `list-capabilities`  | 返回完整的 45 條目代理技能目錄（23 API + 21 CLI + 1 配置）作為降價表，並使用原始SKILL.md URLs進行上下文注入 | 目錄、發現、技能 | "List all OmniRoute capabilities"      |
+| 技能       | ID                   | 描述                                                                                                        | 標籤             | 範例                       |
+| :--------- | :------------------- | :---------------------------------------------------------------------------------------------------------- | :--------------- | :------------------------- |
+| 智慧路由   | `smart-routing`      | 使用OmniRoute的組合引擎+評分透過最佳provider/combo路由提示                                                  | 路由、提供者     | “透過最佳模型路由此提示”   |
+| 配額管理   | `quota-management`   | 報告每個提供者的配額狀態，幫助呼叫者決定何時進行throttle/switch                                             | 配額、提供者     | “檢查人類配額”             |
+| 提供者發現 | `provider-discovery` | 列出已安裝的提供者及其功能、免費層標誌、 OAuth狀態                                                          | 提供者、發現     | “有哪些提供者可用？”       |
+| 成本分析   | `cost-analysis`      | 根據目錄+最近的使用情況估計request/conversation的成本                                                       | 成本、使用量     | “估計這次對話的成本”       |
+| 健康報告   | `health-report`      | 聚合每個提供者的斷路器、冷卻時間、鎖定狀態                                                                  | 健康、韌性       | “顯示所有提供者的健康狀況” |
+| 列出能力   | `list-capabilities`  | 返回完整的 45 條目代理技能目錄（23 API + 21 CLI + 1 配置）作為降價表，並使用原始SKILL.md URLs進行上下文注入 | 目錄、發現、技能 | “列出所有OmniRoute功能”    |
 
 > 代理卡應與即時 590 提供者目錄保持一致；提供者計數和free/no-auth資料源自運行時註冊表。
 
@@ -175,7 +207,7 @@ OmniRoute公開了`src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`中連結的
 ...
 ```
 
-每行都包含`rawUrl`列，因此代理可以立即取得完整的SKILL.md。 `metadata.totalSkills`欄位反映了目錄大小（今天為 45）。實作： `src/lib/a2a/skills/listCapabilities.ts`。另請參見[AGENT-SKILLS.md](./AGENT-SKILLS.md) 。
+每行都包含`rawUrl`列，因此代理可以立即取得完整的SKILL.md。 `metadata.totalSkills`欄位反映了目錄大小（今天為 45）。實作： `src/lib/a2a/skills/listCapabilities.ts`。另請參見[AGENT-SKILLS.md](./AGENT-SKILLS.md)。
 
 ---
 

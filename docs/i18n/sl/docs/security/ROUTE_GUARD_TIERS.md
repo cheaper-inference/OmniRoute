@@ -131,6 +131,7 @@ Te poti so uničujoče ali nepovratne. Če bi jih dovolili pri namestitvi "brez 
 | `/api/providers/health-autopilot/actions` | Izvaja popravljalna dejanja avtopilota                            |
 | `/api/settings/obsidian`                  | Kovnice WebDAV za večkratno uporabo za kateri koli koren trezorja |
 | `/api/relay/tokens`                       | Kuje, navaja, ureja in prekliče relejne žetone                    |
+| `/api/cli/tokens`                         | Ustvari, navede in prekliče žetone dostopa CLI                    |
 | `/api/agent-skills/generate`              | Zapisuje in obrezuje mape spretnosti na gostitelju                |
 | `/api/skills/marketplace/install`         | Namesti globalno veščino za vsako tipko                           |
 | `/api/skills/skillssh/install`            | Namesti globalno veščino za vsako tipko                           |
@@ -147,11 +148,21 @@ Te poti so uničujoče ali nepovratne. Če bi jih dovolili pri namestitvi "brez 
 
 #### Izvoz in obnovitev poverilnic je dovoljen samo operaterju
 
-Zgornja stopnja samo odloča, ali je potrebna _nekatera_ poverilnica. Poti, ki prenašajo shranjene poverilnice, dodajo drugo preverjanje v upravljalniku: `GET /api/settings/export-json` (dešifrirane povezave ponudnika in neobdelani ključi API ), `GET /api/db-backups/export` (datoteka SQLite ) in `GET /api/db-backups/exportAll` (celoten arhiv) kličejo `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Sprejema sejo nadzorne plošče, lokalni subjekt CLI ali primerek z onemogočeno prijavo in odgovarja na ključe `403` do API katerega koli obsega (vključno `manage` in `admin`) in na žetone za dostop `oma_`. Uničujoče protipostavke imajo isto mejo: `POST /api/db-backups/import` (naloženi `.sqlite`, vključen `dryRun=true` ), `POST /api/db-backups` (obnovi shranjeno varnostno kopijo z ID-jem) in `POST /api/settings/import-json` (obnovi podedovano JSON ) nadomeščajo živo zbirko podatkov ali celoten nabor settings/connections/API-key, zato jih tudi strojna poverilnica ne more sprožiti. Uničenje obnovitvenih točk ima isto mejo: `DELETE /api/db-backups` (čiščenje — ohranja najnovejše N / drop starejše od D dni) in `PATCH /api/db-backups` (nastavitve hrambe), ker je vztrajno hramba natanko tisto, kar `cleanupDbBackups()` uporabi po vsakem samodejnem varnostnem kopiranju (`src/lib/db/backup.ts`), tako da bi poverilnica stroja, ki bi lahko shranila `keepLatest: 1` obrezala vse na naslednjem posnetku. Izpisovanje in ustvarjanje varnostnih kopij (`GET`/`PUT /api/db-backups`) ohranja običajno avtorizacijo upravljanja. Izdaja žetona sinhronizacije (`POST /api/sync/tokens`) uporablja istega pomočnika in žeton interne storitve zaupanja vredne povratne zanke.
+Zgornja stopnja samo odloča, ali je potrebna _nekatera_ poverilnica. Poti, ki prenašajo shranjene poverilnice, dodajo drugo preverjanje v upravljalniku: `GET /api/settings/export-json` (dešifrirane povezave ponudnika in neobdelani ključi API ), `GET /api/db-backups/export` (datoteka SQLite ) in `GET /api/db-backups/exportAll` (celoten arhiv) kličejo `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Sprejema sejo nadzorne plošče, lokalni subjekt CLI ali primerek z onemogočeno prijavo in odgovarja na ključe `403` do API katerega koli obsega (vključno `manage` in `admin`) in na žetone za dostop `oma_`. Uničujoče protipostavke imajo isto mejo: `POST /api/db-backups/import` (naloženi `.sqlite`, vključen `dryRun=true` ), `POST /api/db-backups` (obnovi shranjeno varnostno kopijo z ID-jem) in `POST /api/settings/import-json` (obnovitev podedovanega JSON ) nadomeščajo živo bazo podatkov ali celoten nabor settings/connections/API-key, zato jih tudi poverilnica stroja ne more sprožiti. Uničenje obnovitvenih točk ima isto mejo: `DELETE /api/db-backups` (čiščenje — ohranja najnovejše N / drop starejše od D dni) in `PATCH /api/db-backups` (nastavitve hrambe), ker je vztrajno hramba natanko tisto, kar `cleanupDbBackups()` uporabi po vsakem samodejnem varnostnem kopiranju (`src/lib/db/backup.ts`), tako da bi poverilnica stroja, ki bi lahko shranila `keepLatest: 1` obrezala vse na naslednjem posnetku. Izpisovanje in ustvarjanje varnostnih kopij (`GET`/`PUT /api/db-backups`) ohranja običajno avtorizacijo upravljanja. Izdaja žetona sinhronizacije (`POST /api/sync/tokens`) uporablja istega pomočnika in žeton interne storitve zaupanja vredne povratne zanke.
 
 ### Fresh-install bootstrap is loopback-only — by real peer, not `Host`
 
-Brez konfiguriranega gesla za upravljanje (in brez `INITIAL_PASSWORD`), `isAuthRequired()` v `src/shared/utils/apiAuth.ts` ohranja anonimni zagon odprt** samo za vrstnike s povratno zanko** . Povratna zanka se določi na podlagi signalov zaupanja vrednega vrstnika po vrstnem redu: resnični vrstnik TCP z žetonom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kar vidi pravilnik), lastna razsodba `AUTHZ_HEADER_PEER_LOCALITY` cevovoda (kar vidijo obdelovalci poti, zaupanja vreden le, ko je `OMNIROUTE_PEER_STAMP_TOKEN` nastavljen) ali pravi vrstnik vtičnice za neposredne klicatelje. `Host` / `nextUrl.hostname` se nikoli ne posvetujejo in zapis prvega gesla (`POST /api/settings/require-login`) je pod isto omejitvijo, namesto da bi bil odprt za vse vrstnike omrežja (GHSA-7pq4-8pvv-rx7r). `managementPolicy` izrecno posreduje lastno sodbo `peerContext`, tako da glave zahteve ORIGINAL (pre-strip) nikoli ne odločajo o tem.
+Brez konfiguriranega gesla za upravljanje (in brez `INITIAL_PASSWORD`), `isAuthRequired()` v `src/shared/utils/apiAuth.ts` ohranja anonimni zagon odprt** samo za vrstnike s povratno zanko** . Povratna zanka se določi na podlagi signalov zaupanja vrednega enakovrednega vrstnika po vrstnem redu: resnični vrstnik TCP z žetonom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kar vidi pravilnik), lastna razsodba `AUTHZ_HEADER_PEER_LOCALITY` cevovoda (kar vidijo obdelovalci poti, zaupanja vreden le, ko je `OMNIROUTE_PEER_STAMP_TOKEN` nastavljen) ali pravi vrstnik vtičnice za neposredne klicatelje. `Host` / `nextUrl.hostname` se nikoli ne posvetujejo in zapis prvega gesla (`POST /api/settings/require-login`) je pod isto omejitvijo, namesto da bi bil odprt za vse vrstnike omrežja (GHSA-7pq4-8pvv-rx7r). `managementPolicy` izrecno posreduje lastno sodbo `peerContext`, tako da glave zahteve ORIGINAL (pre-strip) nikoli ne odločajo o tem.
+
+### Zahteve, ki jih strežnik pošlje sam sebi
+
+Klic s strežnika na eno od lastnih upravljalnih poti potrebuje notranjo oznako, ki jo aplikacija doda sama. Brez oznake vsaka raven, razen odjemalca API šteje klic kot oddaljeni:
+
+- `scripts/dev/peer-stamp.mjs` prepozna povezave, ki jih je odprl ta proces, in žigosa zahtevo z `OWN_PROCESS_HEADER`, zaščiteno z istim žetonom za vsak proces kot `PEER_IP_HEADER`. `peerContext.ts` nato odgovori "not loopback, not LAN".
+- Koda aplikacije, ki kliče eno od lastnih poti upravljanja, doda `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), ki je oznaka, in ohrani lokalno sodbo. Nikoli ga ne dodajte zahtevi, katere naslov lahko nastavi klicatelj. Doda ga tudi raziskovalec API : njegova zahteva gre na ta strežnik in nosi naslov klicatelja. Oznaka je za povratno zanko in naslove IP tega stroja: ko ima `OMNIROUTE_BASE_URL` ime gostitelja, se klic šteje kot oddaljeni.
+- Odjemalska pot API, ki lahko zažene lokalni proces, se glasi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Ista vstopna točka odstrani glave, ki jih zapiše samo cevovod authz, in odgovori 400 na pot s segmentom `.` ali `..`, dobesednim ali odstotno kodiranim. Prepisi v `next.config.mjs` za `/anthropic`, `/openai`, `/metrics`, `/debug` in `/.env` uporabljajo fiksen cilj.
 
 ### Stopnja 3 — MANAGEMENT (privzeto)
 
@@ -205,12 +216,13 @@ zato se potekla podatkovna zbirka neopazno ne spremeni v »zavrni«.
 
 ## Datoteke
 
-| Datoteka                                     | Namen                                    |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Konstante in pomožne funkcije            |
-| `src/server/authz/policies/management.ts`    | Logika preverjanja                       |
-| `tests/unit/authz/routeGuard.test.ts`        | Preizkusi enot za pomožne funkcije ravni |
-| `tests/unit/authz/management-policy.test.ts` | Preizkusi enot za evaluate()             |
+| Datoteka                                     | Namen                             |
+| -------------------------------------------- | --------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Konstante in pomožne funkcije     |
+| `src/server/authz/policies/management.ts`    | Logika ocenjevanja                |
+| `scripts/dev/peer-stamp.mjs`                 | Zaupanja vreden žig ob vstopu     |
+| `tests/unit/authz/routeGuard.test.ts`        | Preizkusi enot za pomočnike ravni |
+| `tests/unit/authz/management-policy.test.ts` | Preizkusi enote za evaluate()     |
 
 ## Dokumentiranje varnostnih stopenj v OpenAPI
 

@@ -65,7 +65,7 @@ renginyje.
 
 Apie piktnaudžiavimo, priekabiavimo ar kitokio nepriimtino elgesio atvejus galima pranešti bendruomenės vadovams, atsakingiems už vykdymą, atidarius privatų saugumo patarimą adresu
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-arba el. paštu prižiūrėtojui adresu diegosouza.pw@outlook.com. Apie su saugumu susijusius incidentus žr. [`SECURITY.md`](SECURITY.md). Visi skundai bus peržiūrėti ir išnagrinėti greitai ir sąžiningai.
+arba el. paštu prižiūrėtojui adresu <diegosouza.pw@outlook.com>. Apie su saugumu susijusius incidentus žr. [`SECURITY.md`](SECURITY.md). Visi skundai bus peržiūrėti ir išnagrinėti greitai ir sąžiningai.
 
 Visi bendruomenės vadovai privalo gerbti bet kokio incidento pranešėjo privatumą ir saugumą.
 
@@ -114,17 +114,15 @@ asmenų grupių atžvilgiu ar jų menkinimą.
 
 **Pasekmė**: Nuolatinis draudimas bet kokiu būdu viešai bendrauti bendruomenėje.
 
-## Šaltinio nurodymas
+## Priskyrimas
 
-Šis Elgesio kodeksas yra pritaikytas pagal [Contributor Covenant][homepage],
-2.1 versiją, kurią galima rasti adresu
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Šis elgesio kodeksas pritaikytas iš [Contributor Covenant][homepage] 2.1 versijos, kurią galima rasti adresu
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Poveikio bendruomenei gairės parengtos remiantis [Mozilla elgesio kodekso
-vykdymo užtikrinimo pakopomis](https://github.com/mozilla/diversity).
+Bendruomenės poveikio gaires įkvėpė [„Mozilla“ elgesio kodekso vykdymo laiptai](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[pagrindinis puslapis]: https://www.contributor-covenant.org
 
-Atsakymus į dažniausiai užduodamus klausimus apie šį Elgesio kodeksą rasite
-adresu https://www.contributor-covenant.org/faq. Vertimus rasite adresu
-https://www.contributor-covenant.org/translations.
+Atsakymus į dažniausiai užduodamus klausimus apie šį elgesio kodeksą rasite FAQ adresu
+<https://www.contributor-covenant.org/faq>. Vertimus rasite adresu
+<https://www.contributor-covenant.org/translations>.

@@ -19,7 +19,7 @@ Objektiivne funktsioonide võrdlus populaarsete avatud lähtekoodiga AI ruuterit
 | **Tase 1/2/3 varu (tellimus → odav → tasuta)**       |                    ✅ + UI                    |      manuaal      |        n/a        |   manuaal    |
 | **Märgi kokkusurumine**                              | 12 mootoriga virn (RTK + Caveman + LLMLingua) |   mitte ühtegi    |   mitte ühtegi    | mitte ühtegi |
 | **Multimodaalne genereerimine (speech/music/video)** |                      ✅                       |        ❌         |     läbimine      |      ❌      |
-| **Sisseehitatud MCP server**                         |         ✅ 110 tööriistad, 33 skoobi          |        ❌         |        ❌         |      ❌      |
+| **Sisseehitatud MCP server**                         |               ✅ klahvide kaupa               |        ❌         |        ❌         |      ❌      |
 | **A2A protokoll**                                    |                 ✅ 6 oskused                  |        ❌         |        ❌         |      ❌      |
 | **Mälu (FTS5 + vektor)**                             |                      ✅                       |        ❌         |        ❌         |      ❌      |
 | **Kaitsepiirded (PII, süstimine, nägemine)**         |                      ✅                       |      osaline      |        ❌         |  ✅ maksis   |

@@ -104,17 +104,11 @@ Uygulama:
 - `scripts/postinstall.mjs` — npm yükleme sonrası kancası (başarısızlığı kritik olmayan ön ısıtma)
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` dışa aktarımları
 
-## Tek yazıcılı topoloji (HA desteklenmez)
+## Tek yazarlı topoloji (HA desteklenmez)
 
-Yukarıdaki sürücü geri dönüş zinciri yine de **tek bir süreçte** çalışır. Varsayılan
-SQLite yapılandırmasında OmniRoute **tek yazıcılıdır**:
+Yukarıdaki sürücü geri dönüş zinciri hala çalışıyor** bir süreç** . Varsayılan SQLite OmniRoute bir** tek yazar** :
 
-- İki OmniRoute replikasını aynı `storage.sqlite` dosyasına bağlamayın.
-- Bir konteyner yeniden başlatması, Recreate dağıtımı, OOM sonlandırması veya HEALTHCHECK
-  yeniden başlatması, devam eden tüm SSE oturumlarını keser. Standart yolda oturumların
-  kontrollü şekilde sonlandırılması yoktur.
-- Yavaş bir `/healthz` yanıtını başarısızlık olarak değerlendiren orkestratör canlılık
-  denetimi, tek replikayı sonlandırır. TCP canlılık denetimi + HTTP `/healthz` hazır olma
-  denetimini tercih edin. Bkz.
-  [Docker Kılavuzu — kullanılabilirlik](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  ve [Kubernetes yoklama önerileri](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Aynı `storage.sqlite` dosyasına iki OmniRoute kopyası eklemeyin.
+- Yeni bir kurulumda ve yükseltme sonrasında, veritabanını açan ilk işlem veritabanını oluşturur veya taşır. Bu arada aynı makinede onu açan diğer herhangi bir OmniRoute işlemi (örneğin, `omniroute --mcp` çalıştıran bir düzenleyici), beklediğini günlüğe kaydeder ve ilki sona erdiğinde devam eder. İlk süreç ölürse, bir sonraki süreç hemen devreye girer. Canlıysa ancak 10 dakika içinde bitmiyorsa bekleme işlemi hata vererek durur. Bekleme, veritabanının yanında boş bir dosya kullanır, `storage.sqlite.migration-lock`. O dosyayı olduğu yerde bırakın.
+- Bir konteynerin yeniden başlatılması, Yeniden oluşturma dağıtımı, OOM kill veya HEALTHCHECK yeniden başlatması, her uçuş sırasında SSE oturumunu bırakır. Stok yolunda oturum kaybı yoktur.
+- Yavaş bir `/healthz` ölü muamelesi yapan orkestratör canlılığı, tek kopyayı öldürecektir. TCP canlılığını tercih edin + HTTP `/healthz` hazırlığı. [Docker Kılavuzu — kullanılabilirliği](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) ve [Kubernetes araştırma önerilerine](./MONITORING_GUIDE.md#kubernetes-probe-recommendations) bakın.

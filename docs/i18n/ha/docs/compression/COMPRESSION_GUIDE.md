@@ -4,168 +4,154 @@
 
 ---
 
-> Ajiye 15-95% na mahallin da ya cancanta ta atomatik. Don taƙaitaccen bayani, duba [sashen Matsewa na README](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> Ajiye ya dogara da injin da abun ciki masu dacewa a cikin kowace buƙata. Duba [duban matsi na README](../../README.md#save-1595-tokens--automatically).
 
-## Bayani Gabaɗaya
+<a id="enable-and-verify-compression"></a>
 
-OmniRoute yana aiwatar da bututun matse umarni mai tsarin sassa wanda ke gudana **tun da wuri** kafin buƙatu su isa ga masu samarwa na sama. Wannan yana nufin ana samun tanadin token ɗinka ba tare da ka lura ba — babu buƙatar canza tsarin aikinka.
+## Kunna kuma tabbatar da matsawa
+
+1. Bude** Dashboard → Saitunan Yanayin →** . Matsi da sauri kuma injin yana kashe jirgi. Kunna matsawa da sauri, sannan zaɓi injin ɗin da kuke so. Misali, zaɓi** Fitar Kayan Aikin Amsa** don goyan bayan sakamakon kayan aiki akan Responses API, ko**RTK** don fitowar umarni mai hayaniya.
+2. Duba** Bututu mai inganci** ga abin da talakawa request zai yi amfani. Ta hanyar tsoho, buƙatun talakawa suna amfani da amintaccen shirin har sai mai aiki ya shiga. Kunna** Bada izinin matsi mai lalacewa ba tare da kan abokin ciniki ba** lokacin da kake son saita matakan asarar asarar don gudu ba tare da canza kowane abokin ciniki ba. Kuna iya saita wannan manufar kafin ku kunna matsawa. Lokacin da aka ba da izinin matakan ɓarna, Lite na iya raba sakamakon kayan aiki na farko zuwa haruffa 2,000 ta tsohuwa. Don musaki guntun Lite, buɗe shafin Lite kuma kashe** Tsare dogon sakamakon kayan aiki** .
+3. Aika buƙatun tare da abun ciki mai dacewa kuma bincika** Dashboard → Analytics → Compression** . Wani ɗan gajeren lokaci ko sakamakon kayan aiki da injin ke karewa na iya ajiye komai koda lokacin da injin ke aiki.** Bututu mai inganci** ya gaya muku injunan da aka zaɓa; nazari yana gaya muku abin da suka ajiye. Don buƙatar HTTP, taken amsa `X-OmniRoute-Compression`, idan akwai, yana gano yanayin da aka zaɓa da tushe.
+
+**Haɓaka daga 3.8.56:** Wannan sakin yana buƙatar [kawar da abokin ciniki](#per-request-override) don matakan asara koda lokacin da na'urar ke kunne. A cikin 3.8.57 zaɓin dashboard ɗin yana kashe ta tsohuwa, don haka shigar da ke akwai tare da matsawa da injunan asarar da aka riga aka zaɓa ci gaba da amfani da amintaccen tsari don buƙatun talakawa bayan haɓakawa har sai mai aiki ya juya.** Bada izinin matsi mai lalacewa ba tare da kan abokin ciniki ba** kan. Shafukan da ke barin matsawa ba su da tasiri.
+
+## Dubawa
+
+OmniRoute tana amfani da bututun matsawa da aka zaɓa** kafin** aika buƙatun sama.
 
 ```
-Buƙatar Abokin Ciniki
-  → Mai Zaɓar Dabarar Matsewa
-    → Akwai saitin combo na musamman? → Yi amfani da saitin combo
-    → An kai ma'aunin farawa ta atomatik? → Yi amfani da yanayin auto
-    → Yanayin tsoho? → Yi amfani da saitin gama-gari
-    → A kashe? → Tsallake matsewa
-  → Yanayin Matsewa da Aka Zaɓa
-    → A kashe: Babu matsewa
-    → Lite: Amintaccen tsaftace sarari/tsarawa (~15%)
-    → Standard: Cire kalmomin cikewa irin na Caveman (~30%)
-    → Aggressive: Tsufar tarihi + taƙaitawa (~50%)
-    → Ultra: Tacewa bisa ƙa'ida + rage tubalan lamba (~75%)
-    → RTK: Tacewar fitarwar terminal/kayan aiki mai fahimtar umarni (kewayon 60-90% a sama)
-    → Stacked: Bututun injuna da yawa mai bin tsari, yawanci RTK sannan Caveman (kewayon cancanta 78-95%)
-  → Buƙatar da Aka Matse → Mai Samarwa
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
 
-## Yanayin Matsewa
+## Hanyoyin Matsi
 
-### A kashe
+### Kashe
 
-Ba a yi amfani da matsewa ba. Dukkan saƙonni suna wucewa ba tare da canji ba.
+Babu matsawa. Duk saƙonni suna wucewa ba canzawa.
 
-### Yanayin Lite (~15% tanadi, <1ms jinkiri)
+### Yanayin Lite ( ajiyar ~ 15%, jinkirin < 1ms)
 
-Yanayin da ya fi aminci — gyaran tsari. Rage sakamakon kayan aiki yana haifar da asara, saboda haka tsohuwar hanya
-(ba tare da `allow-lossy`, `engine:lite` ko zaɓin suna-haɗe ba) tana amfani da lite tare da
-`compressToolResults: false`: sakamakon kayan aiki na baya yana isa ga mai samarwa ba tare da canji ba.
+Lite yana tsara tsarin tsaftacewa kuma yana iya yanke sakamakon kayan aikin farko lokacin da aka kunna `compressToolResults`. Amintaccen shirin yana gudanar da Lite tare da `compressToolResults: false` kuma yana adana fitowar kayan aiki na musamman a zahiri.
 
-| Dabara                   | Bayani                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Haɗa layukan da ba komai a jere da sararin da ke ƙarshen layi                                     |
-| `dedupSystemPrompt`      | Cire saƙonnin tsarin da suka maimaitu                                                             |
-| `compressToolResults`    | Takaita sakamakon kayan aiki na baya zuwa iyakar lite (mai haifar da asara: sai da izinin buƙata) |
-| `removeRedundantContent` | Cire umarnin da aka maimaita                                                                      |
-| `replaceImageUrls`       | Taƙaita bayanan hoton base64 na URI                                                               |
+| Dabaru                   | Bayani                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `collapseWhitespace`     | Haɗa layukan da ba komai a jere a jere da wurare masu biyo baya                                  |
+| `dedupSystemPrompt`      | Cire kwafin saƙonnin tsarin                                                                      |
+| `compressToolResults`    | Yanke sakamakon kayan aiki na farko zuwa madannin Lite lokacin da aka ba da izinin matakan asara |
+| `removeRedundantContent` | Yanke umarnin maimaitawa                                                                         |
+| `replaceImageUrls`       | Takaita bayanan hoto na base64 URIs                                                              |
 
-**Mafi dacewa da:** Amfani na ko da yaushe, da ayyukan da aminci ke da matuƙar muhimmanci.
+**Mafi kyau ga:** Koyaushe-kan amfani, aminci-muhimman ayyukan aiki.
 
-### Yanayin Standard (~30% tanadi)
+### Daidaitaccen Yanayin (~ 30% tanadi)
 
-An samo wahayi daga [Caveman](https://github.com/JuliusBrussee/caveman) — yana cire kalmomin cike da jimlolin da suka yi tsawo yayin da yake kiyaye ma'ana:
+Wahayi daga [Caveman](https://github.com/JuliusBrussee/caveman) — yana kawar da kalmomi masu cikawa da jimlar magana yayin kiyaye ma'ana:
 
-- Yana cire kalmomin cike ("don Allah", "Ina tsammani", "a taƙaice", "a zahiri")
-- Yana taƙaita jimloli masu tsawo ("domin" → "zuwa", "sakamakon" → "saboda")
-- Yana cire sassauta magana ta ladabi ("Za ka damu ne idan...", "Idan za ka iya yiwuwa...")
-- Dokokin regex sama da 30 da aka tsara don buƙatun shirye-shirye
+- Yana kawar da filler kalmomi ("don Allah", "ainihin", "ainihin")
+- Yana tattara jumlolin verbose ("domin" → "zuwa", "sakamakon" → "saboda")
+- Tsage-tsaren ladabi ("Ina mamakin ko za ku iya...", "Za a iya yiwuwa...")
+- Yana kiyaye kalmomin shakku ("wataƙila", "Ina tsammanin haka"), saboda yanke su yana faɗin zato a matsayin gaskiya
+- 30 + dokokin regex da aka kunna don faɗakarwa
 
-**Mafi dacewa da:** Ayyukan shirye-shirye na yau da kullum, da ƙungiyoyin da ke kula da kuɗi.
+**Mafi kyau ga:** Ayyukan coding na yau da kullun, ƙungiyoyi masu ƙima.
 
-### Yanayin Aggressive (~50% tanadi)
+### Yanayin Tsanani (~ 50% tanadi)
 
-Gudanar da tari mai wayo don dogayen zaman aiki:
+Gudanar da tarihin wayo don dogon zama:
 
-- **Tsufar Saƙonni** — ana ƙara matse tsofaffin saƙonni a hankali
-- **Matsawar Sakamakon Kayan Aiki** — ana takaita ko ɓoye dogayen sakamakon kayan aiki (layukan farko/ƙarshe,
-  tace layukan da suka dace, da taƙaita maɓallan JSON)
-- **Kare Mutuncin Tsari** — yana tabbatar da cewa ma'auratan `tool_use` + `tool_result` suna nan daidaitattu
-- **Sanin Girman Mahallin** — yana mutunta iyakokin alamomin kowane samfurin
+- **Saƙon Tsufa** — tsofaffin saƙonnin suna samun ci gaba da matsawa
+- **Matsi sakamakon kayan aiki** — dogayen kayan aikin kayan aiki wanda aka yanke ko ya rufe (layin first/last, tacewa-layin wasa, maɓalli na JSON )
+- **Tsari Mutunci Guards** — yana tabbatar da `tool_use` + `tool_result` nau'i-nau'i suna tsayawa daidai
+- **Fadakarwar Tagar Magana** — tana mutunta iyakokin alamar kowane samfuri
 
-**Mafi dacewa da:** Zaman gyaran kurakurai masu tsawo, da manyan rumbunan lamba.
+**Mafi kyau ga:** Tsawaita zaman gyara kurakurai, manyan ma'auni.
 
-### Yanayin Ultra (~75% tanadi)
+### Yanayin Ultra (~ 75% tanadi)
 
-Matsawa mafi girma don yanayin da alamomi suke da matuƙar muhimmanci:
+Matsakaicin matsawa don alamu masu mahimmanci:
 
-- **Yanke Bisa Hasashe** — yanke alamomin rubutu bisa maki
-- **Kiyaye Tsari** — tubalan lamba masu shinge, lambar cikin layi, URLs da masu gano abubuwa
-  ana sanya su alamar riƙewa sannan a sake haɗa su ba tare da canji ba; ba a taɓa yanke su ba
-- **Matakin SLM na zaɓi** — ƙaramin samfurin gida zai iya gyara yankan idan an tsara shi
-- Mai zaman kansa daga Yanayin Aggressive: ba ya gudanar da tsufar saƙonni, matsawar sakamakon kayan aiki
-  ko taƙaitaccen madadin (rashin nasara kawai a matakin SLM zai iya tura aikin madadin ta aggressive)
+- **Heuristic Pruning** — tushen alamar alamar pruning na larabci
+- **Tsare Tsari** — shingen lambar shinge, lambar layi, URLs da masu ganowa an binne dutsen kabari kuma an sake dinke su a zahiri, ba a taɓa datse su ba.
+- **Matsayin SLM na zaɓi** — ƙaramin ƙirar gida zai iya tace datsa idan an saita shi
+- Mai zaman kansa da yanayin tashin hankali: ba ya tafiyar da tsufa na saƙo, matsawa sakamakon kayan aiki ko taƙaitaccen bayani (rashin matakin SLM kawai zai iya ba da izinin faɗuwa ta hanyar m)
 
-**Mafi dacewa da:** Lokacin da kuke ci gaba da kai wa iyakokin mahallin.
+**Mafi kyau ga:** Lokacin da kake bugun mahallin akai-akai.
 
-### Yanayin RTK (60-90% na iyakar upstream)
+### Yanayin RTK (60-90% na sama)
 
-An tsara yanayin RTK don dogayen sakamakon kayan aiki da ke bayyana a zaman wakilan shirye-shirye:
+Yanayin RTK an inganta shi don fitar da kayan aikin verbose waɗanda ke bayyana a cikin zaman-kodi:
 
-- Yana gano rukunin umarni/sakamako kamar `git status`, `git diff`, `git log`, masu gudanar da gwaje-gwaje,
-  gina TypeScript/Vite/Webpack, ESLint/Biome/Prettier, npm audit/installs, rajistar Docker, sakamakon
-  kayan aikin gine-gine, da kuma sakamakon shell na gama-gari
-- Yana amfani da fakitin tace JSON daga `open-sse/services/compression/engines/rtk/filters/`
-- Yana shigo da matatun RTK TOML schema v1 daga fayilolin `filters.toml` na aiki ko na duniya, tare da ingancin
-  gwajin cikin layi da sarrafa amana ga fayilolin aikin
-- Yana ƙunshe da matatu 56 da aka gina a ciki tare da samfuran tabbatarwa cikin layi
-- Yana cire jerin sarrafa ANSI, sandunan ci gaba, layukan da suka maimaitu, da hayaniyar da ba ta buƙatar aiki
-- Yana kiyaye gazawa, kurakurai, gargaɗi, fayilolin da aka canja, taƙaitawa, da wutsiyar dogon sakamako
-- Yana goyan bayan matatun aikin da ake sarrafa amana, matatun duniya, da zaɓin dawo da ɗanyen sakamako da aka ɓoye
+- Yana gano azuzuwan command/output kamar `git status`, `git diff`, `git log`, masu gudu gwaji, TypeScript/Vite/Webpack yana ginawa, ESLint/Biome/Prettier, npm audit/installs, rajistan ayyukan Docker, fitarwar infra, da fitowar harsashi gamayya.
+- Ana amfani da fakitin tace JSON daga `open-sse/services/compression/engines/rtk/filters/`
+- Ana shigo da matatun RTK TOML schema v1 daga aikin ko fayilolin `filters.toml` na duniya, tare da ingantaccen gwajin-layi da aminci-gating don fayilolin aikin
+- Ana jigilar matatun ciki guda 56 tare da samfuran tabbatar da layi
+- Yana kawar da jerin abubuwan sarrafa ANSI, sandunan ci gaba, layukan da aka maimaita, da hayaniya mara aiki
+- Yana adana gazawa, kurakurai, faɗakarwa, fayilolin da aka canza, taƙaitawa, da wutsiyar fitarwa mai tsawo
+- Yana goyan bayan amintattun matatun aikin, masu tacewa na duniya, da zaɓin da aka sake gyara ɗanyen fitarwa
 
-**Mafi dacewa da:** Zaman wakilai masu amfani da shell, gini, gwaji, git, grep, da rubuce-rubucen sakamakon fayiloli.
+**Mafi kyau ga:** Zaman wakili tare da harsashi, ginawa, gwaji, git, grep, da kwafin fitar da fayil.
 
-### Yanayin Stacked (78-95% na iyakar da ta cancanta)
+### Yanayin Stacked (78-95% cancantar kewayon)
 
-Yanayin Stacked yana gudanar da injunan matsawa da yawa cikin tsari tabbatacce. Tsohuwar bututun aiki ita ce:
+Yanayin da aka tara yana gudanar da injuna da yawa cikin tsari. Ginin da aka gina** Daidaitaccen tanadi** profile yana farawa da `session-dedup → lite`. Misalin tari don fitowar kayan aiki mai surutu da maganganun magana shine:
 
 ```txt
 RTK -> Caveman
 ```
 
-Wannan tsari yana fara taƙaita sakamakon tashar/kayan aiki, sannan ya yi amfani da taƙaita ma'ana ta Caveman ga
-ragowar buƙatar rubutu ta halitta. Ana iya tsara bututun Stacked a duniya ko ta hanyar haɗin matsawa da aka
-sanya wa haɗin hanyoyin turawa.
+Wannan tsari yana sa fitar da terminal/tool ta kasance da ɗanɗano da farko, sannan ya shafi ƙayyadaddun kalmomi na Caveman zuwa sauran saurin yaren halitta. Za a iya daidaita bututun da aka ɗora a duk duniya ko ta hanyar haɗaɗɗun matsi da aka ba da su zuwa ga hada-hadar zirga-zirga.
 
-**Mafi dacewa da:** Mahallin gauraye mai manyan rajistan ayyukan kayan aiki tare da umarnin mutane ko taƙaitawar mataimaki.
+**Mafi kyau ga:** Haɗaɗɗen mahallin tare da manyan rajistan ayyukan kayan aiki da umarnin ɗan adam ko taƙaitaccen mataimaka.
 
-## Lissafin Tanadin Upstream
+---
 
-OmniRoute yana bayyana tanadin matsawa daga tushe biyu: ma’aunin gwajin ayyukan upstream da kuma
-haɗin injunan OmniRoute da kansa.
+## Math na Ajiye na Sama
 
-| Tushe   | Adadin README na upstream da aka yi amfani da shi a nan                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Caveman | `~75%` raguwar token na fitarwa, matsakaicin tanadin fitarwa na gwaji `65%`, kewayon `22-87%`, da kayan aikin matsawar shigarwa na `~46%` |
-| RTK     | Tanadin fitarwar umarni na `60-90%`; zaman misali na token `~118,000 -> ~23,900`, ko tanadin `79.7%` (`~80%`)                             |
+OmniRoute ta rubuta tanadin ajiyar kuɗi daga tushe guda biyu: maƙasudin aikin sama da tsarin injin OmniRoute na kansa.
 
-Ga bayanan kayan aiki/mahalli masu karo da juna, haɗin OmniRoute na asali yana jera injunan kamar haka:
+| Source  | Lambar README ta sama da ake amfani da ita anan                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
+| Caveman | `~75%` alamun fitarwa, `65%` matsakaicin matsakaicin fitarwa, kewayon `22-87%`, da kayan aikin matsawa `~46%` |
+| RTK     | `60-90%` umarni-fitarwa; samfurin zaman `~118,000 -> ~23,900` token, ko adana `79.7%` (`~80%`)                |
+
+Don abubuwan da suka mamaye tool/context, misalin RTK da Caveman suna tara injuna:
 
 ```txt
 RTK -> Caveman
 ```
 
-Haɗaɗɗen tanadin na ninkawa ne, ba na tarawa ba:
+Haɗin kuɗin da aka haɗa suna da yawa, ba ƙari ba:
 
 ```txt
-haɗaɗɗe = 1 - (1 - tanadin RTK) * (1 - tanadin shigarwar Caveman)
-matsakaici = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
-kewayo     = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
+combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
+average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
+range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-Wannan adadin `78-95%` yana aiki ne idan RTK da Caveman dukansu za su iya rage bayanan shigarwa/mahalli iri ɗaya.
-Yanayin fitarwar martanin Caveman daban yake: idan an kunna shi, yi amfani da tanadin fitarwa na Caveman (`65%`
-a matsakaici, `~75%` a babban adadi, kewayon `22-87%`). Jimillar tanadin kuɗin amfani ta dogara da haɗin prompt/fitarwar ku.
+Wannan lambar `78-95%` tana aiki lokacin da RTK da Caveman za su iya rage nauyin input/context iri ɗaya. Yanayin fitowar martani na Caveman ya bambanta: lokacin da aka kunna, yi amfani da tanadin fitarwa na Caveman (matsakaicin `65%`, kanun labarai `~75%`, kewayon `22-87%` ). Jimlar ajiyar kuɗi ya dogara da haɗin prompt/output ɗin ku.
 
-### Abin da "cancanta" yake nufi a zahiri
+### Abin da "cancantar" a zahiri yake nufi
 
-Babban kewayon 15-95% gaskiya ne, amma yana aiki ne kawai ga bayanai masu **maimaituwa ko yawan surutu** — layukan
-kuskure masu maimaituwa, log na build da ke cika wuri da gargaɗi iri ɗaya, ko fitarwar `grep`/karanta-fayil mai girma fiye da kima. Wannan
-**ba** yana nufin kowace buƙata za ta tanadi adadin haka ba.
+Kewayon kanun labarai na 15-95% na gaske ne, amma ya shafi kawai** m ko magana** abun ciki — ya maimaita layukan kuskure, gunkin ginin da ke ba da faɗakarwa iri ɗaya, juji `grep` /file-read mai girma. Yana yi** ba** yana nufin kowace bukata ta tanadi haka.
 
-An tabbatar ta hanyar gwaji (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): gudanarwar
-`stacked` (RTK + Caveman) a kan tubalin `tool_result` mai tsarin Anthropic wanda ya ƙunshi layukan kuskure iri ɗaya guda 300
-ya samar da **tanadin token na 95.93% / tanadin haruffa na 96.26%** — daidai cikin kewayon da aka tallata.
-Amma idan aka gudanar da wannan pipeline ɗin a kan fitarwar kayan aiki ta yau da kullum, wadda ba ta da maimaituwa (jerin sakamakon `grep` mai tsabta,
-ɗan gajeren karatun fayil, rubutun tattaunawa na yau da kullum), daidai yake samar da **tanadi kusa da sifili**, saboda
-babu wani abu mai maimaituwa da za a cire, kuma `validateCompression()` (`validation.ts`) yana ƙin aika
-sake-rubutawar da za ta cire ko sauya tubalan lamba, URLs, kanun labarai, nau’ikan sigogi, ko masu gano constants na ALL-CAPS.
+Tabbatarwa a zahiri (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): wani `stacked` (RTK + Caveman) yana fafatawa da wani `tool_result` siffar Anthropic wanda ke ɗauke da layin kuskure iri ɗaya 300 da aka samar.** 95.93% ajiyar alamar alama / 96.26% ajiyar hali** — daidai a cikin kewayon talla. Amma bututun guda ɗaya yana gudana akan na yau da kullun, fitarwar kayan aiki mara amfani (jerin wasan `grep` mai tsafta, ɗan gajeren fayil karanta, rubutun tattaunawa na yau da kullun) yana samarwa daidai.** kusan-sifili tanadi** , saboda babu wani abu mai maimaitawa don cirewa kuma `validateCompression()` (`validation.ts`) ya ƙi aika da sake rubutawa wanda zai sauke ko canza lambar tubalan, URLs, kanun labarai, juzu'ai, ko ALL-CAPS akai-akai masu ganowa.
 
-Wannan hali ne da ake tsammani kuma mai aminci, ba bug ba ne: zaman coding wanda galibi yake karantawa/grep na fayiloli masu tsabta zai
-ga ɗan ƙaramin jimillar tanadi ko da an kunna matsawa gaba ɗaya, yayin da zaman da ya ci karo da loop mai gazawa
-ko linter mai yawan surutu zai ga cikakken kewayon 78-95% a kan wannan zirga-zirgar. Kada ku ɗauki ƙaramin
-kason jimillar tanadin zama guda a matsayin hujjar cewa an saita matsawa ba daidai ba — da farko ku bincika ko
-ainihin fitarwar kayan aikin tana da maimaituwa.
+Ana tsammanin wannan, halayya mai aminci, ba kwaro ba: zaman coding wanda galibin fayilolin reads/greps masu tsafta zai ga matsakaicin jimlar ajiyar kuɗi koda tare da kunnawa sosai, yayin da zaman da ya faɗo madaidaicin madauki ko linter na hira zai ga cikakken kewayon 78-95% akan wannan zirga-zirga. Kar a yi amfani da ƙaramin adadin ajiyar kuɗi na zaman guda ɗaya kamar yadda aka yi kuskuren daidaita matsi na shaida — duba ko fitar da kayan aikin da ke ƙasa ya kasance da farko.
 
 ---
 
@@ -183,21 +169,20 @@ Tare da Stacked:       10K-2.5K token aka aika     (kewayon RTK+Caveman mai canc
 
 ---
 
-## Tsarawa
+## Kanfigareshan
 
 ### Dashboard
 
-Je zuwa `Dashboard → Context & Cache`:
+Bude** Magana** a cikin dashboard:
 
-- **Caveman** — zaɓin yanayi, fakitin harshe, samfoti, da tsoffin saitunan duniya
-- **RTK** — samfotin tace umarni, saitunan tsaron RTK, da kundin tacewa
-- **Compression Combos** — bututun injuna masu suna da aka sanya wa haɗin routing
-- **Auto-Trigger Threshold** — kunna matsawa ta atomatik idan adadin tokens ya wuce ƙayyadadden mataki
+- **Caveman** Zaɓin yanayin —, fakitin harshe, samfoti, da abubuwan da ba a iya gani ba na duniya
+- **RTK** — umarni-tace preview, RTK aminci saituna, da tace kasida
+- **Compress Combos** — mai suna bututun injin da aka ba da su don sarrafa combos
+- **Saituna** — babban canji, zaɓin injin, zaɓin matsawa mai ɓarna, da kofa ta atomatik
 
-### Sake-kebantawa ta kowane Combo
+### Haɓaka Per-Combo
 
-A cikin `Dashboard → Context & Cache → Compression Combos`, sanya combo na matsawa ga
-combo na routing:
+A ciki** Dashboard → Context → Compression Combos** , sanya haɗin haɗakarwa zuwa haɗaɗɗiyar hanya:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -208,70 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Wannan yana ba ka damar amfani da matsawa mai matakai a kan masu samar da sabis na kyauta/na
-coding, yayin da kake riƙe da yanayin lite a kan biyan kuɗi.
+Wannan yana ba ku damar amfani da matsi da aka tattara akan masu samar da free/coding yayin da kuke kiyaye yanayin ƙima akan biyan kuɗi.
 
-Wannan sanya **Per-Combo Override** ya bambanta da override na
-**routing-combo compression mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — tsarin
-filin yana kuma karɓar `rtk`, `stacked` da `omniglyph`) — wannan override ba ya zaɓar wani
-bututun compression-combo mai suna; kawai yana saita filin `compressionMode` da
-`resolveCompressionPlan` ke dubawa. Ana iya saita shi ko dai a kan katin combo
-(`Dashboard → Combos`) ko, tun daga #6760, ga kowane combo na routing a cikin jerin
-"Assign to routing" da ke cikin `Dashboard → Context & Cache → Compression Combos`, kusa da
-akwatunan zaɓin sanya bututu da aka bayyana a sama. Dukkan waɗannan wurare suna adanawa ta
-wurin endpoint ɗin `PUT /api/combos/{id}` iri ɗaya.
+Wannan aikin "Per-Combo Override" yana da iko daban da na** yanayin matsawa-hanyar hanya** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Amsoshi — tsarin filin kuma yana karɓar `rtk`, `stacked` da `omniglyph`) — wanda ya soke baya ɗaukar bututun matsawa mai suna; kawai yana saita filin `compressionMode` wanda `resolveCompressionPlan` yayi shawara . Ana iya saita shi ko dai akan katin haɗaɗɗiyar (`Dashboard → Combos`) ko, tun daga #6760, kowane haɗaɗɗiyar hanya a cikin jerin "Assign to routing" akan `Dashboard → Context & Cache → Compression Combos`, kusa da akwatin rajistan bututun da aka rubuta a sama. Dukansu saman suna dawwama ta wurin ƙarshen `PUT /api/combos/{id}` iri ɗaya.
 
-### Override na kowace buƙata
+### Haɓaka kowane buƙatu
 
-Aika taken buƙata `x-omniroute-compression` don override tsarin matsawa na buƙata guda ɗaya. Yana
-da fifiko mafi girma — yana rinjayar override na combo na routing, bayanin martaba mai aiki,
-auto-trigger, da Default na panel. Ana watsi da ƙimomin da ba a sani ba (ba a taɓa ƙin buƙatar ba),
-kuma babban maɓallin kunnawa na duniya har yanzu yana iko da komai: idan an kashe matsawa a
-duniya, taken ba zai iya kunna shi ba. Ƙimomi:
+Yi watsi da `x-omniroute-compression` don amfani da tsarin da aka tsara, tare da matakan da suka ɓace sun tsallake sai dai idan mai aiki ya shiga. Aika taken don soke shirin don buƙatar HTTP, ko kuma a kan Codex Responses WebSocket musafiha don saita jujjuya ga kowane kunna wannan haɗin. Har yanzu ana amfani da na'urorin kashe maɓalli na duniya. kan kai ba zai iya kunna matsawa baya ba. Maɓalli tare da takamaiman injin injin yana iyakance injunan da buƙatar za ta iya amfani da su.
 
-| Ƙima          | Tasiri                                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Babu matsawa ga wannan buƙatar.                                                                                                   |
-| `default`     | Bayanin martabar Default da panel ya samo (yana watsi da bayanin martaba mai aiki). Ana barin injunan da ke rasa bayanai a kashe. |
-| `safe`        | Daidai yake da rashin saka taken.                                                                                                 |
-| `allow-lossy` | Yana riƙe da tsarin ma'aikacin wannan buƙatar, har da taƙaitawa, matatun dacewa, da sake-rubuta salo.                             |
-| `engine:<id>` | Inji guda ɗaya idan an kunna shi, misali, `engine:rtk`. Wannan shi ne zaɓin kunna wannan injin don kowace buƙata.                 |
-| `<combo>`     | Combo mai suna, ana fara dacewa da suna (ba tare da la'akari da manya da ƙananan haruffa ba), sannan da id.                       |
+| Daraja        | Tasiri                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `off`         | Babu matsawa ga wannan buƙatar.                                                                                |
+| `default`     | Tsohuwar bayanin martabar da aka samu panel (ya yi watsi da bayanin martaba mai aiki). An bar injunan hasara.  |
+| `safe`        | Yi amfani da ƙayyadaddun tsarin tare da cire matakan asara.                                                    |
+| `allow-lossy` | Ajiye tsarin mai aiki na wannan buƙatar, gami da taƙaitawa, masu tacewa, da sake rubuta salo.                  |
+| `engine:<id>` | Inji guda ɗaya idan an kunna, misali `engine:rtk`. Wannan ita ce izinin shiga ta kowace-wata don wannan injin. |
+| `<combo>`     | Combo mai suna, wanda ya dace da suna (harka-marasa hankali) da farko, sannan ta id.                           |
 
-Ba tare da `allow-lossy`, `engine:<id>`, ko combo mai suna ba, ba a amfani da injunan da ke rasa
-bayanai. Lokacin da aka rage darajar Default, auto-trigger, ko override na routing mai rasa
-bayanai, OmniRoute yana riƙe da matakan da aka gane marasa rasa bayanai daga bututun da aka
-tsara mai matakai, cikin tsarin da aka tsara. Yana komawa zuwa `session-dedup → lite` ne kawai
-idan babu wani mataki marar rasa bayanai da aka tsara da ya tsira.
+Misali, `x-omniroute-compression: engine:codex-responses` yana zaɓar wanda aka kunna** Fitar Kayan Aikin Amsa** inji. `x-omniroute-compression: allow-lossy` yana kiyaye tsarin da aka tsara. Sunaye maras tushe kamar `standard` ba masu zaɓi bane sai dai idan bayanin martaba na matsawa yana da wannan sunan. An yi watsi da ƙimar da ba a gane ba, don haka buƙatar ta bi ƙa'idar da aka tsara.
 
-Samfotin **Effective pipeline** na Settings panel yana nuna tsarin da ake amfani da shi a al'ada.
-Lokacin da auto-trigger zai iya aiki, samfotin ɗaya yana kuma nuna tsarin da zai yi aiki bisa
-sharaɗi, domin daidaita panel da ƙudurin runtime da ba shi da header.
+Lokacin da aka rage darajar Default, auto-trigger, ko routing override, OmniRoute tana kiyaye matakan da ba su da asara daga tsarin bututun da aka tsara. Yana komawa zuwa `session-dedup → lite` kawai lokacin da babu ingantaccen matakin da bai tsira ba.
 
-Ana mayar da tsarin da aka yi amfani da shi a cikin taken amsar
-`X-OmniRoute-Compression: <mode>; source=<source>`, inda `<source>` yake ɗaya daga cikin
-`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, ko `off`.
+The Settings panel's** Bututu mai inganci** samfoti yana nuna tsarin buƙatun talakawa kuma, idan an daidaita shi, wani tsari na daban don buƙatun da ya dace da madaidaicin ƙarar auto.
+
+An sake maimaita shirin da aka yi amfani da shi a cikin taken amsa `X-OmniRoute-Compression: <mode>; source=<source>`, inda `<source>` ɗaya ne na `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default`, ko `off`.
 
 ### API
 
 ```bash
-# Samo saitunan matsawa
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Sabunta saitunan matsawa
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# Duba takamaiman bayanan RTK/stacked
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Jerin fakitin tace RTK
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Gwada RTK kai tsaye tare da metadata na umarni na zaɓi
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -380,13 +346,13 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Matsi-sane da matsawa shine** ko da yaushe a kan** — ba saitin da ake bukata. Yana farawa a duk lokacin da matsawa ke kunne kuma mai bada manufa yana goyan bayan caching da sauri (Anthropic, OpenAI, da sauransu); ba a buqatar bayyanannun alamomin `cache_control` — mai bada caching shi kaɗai ke haifar da raguwa, kuma alamomi kaɗai ba sa taɓa yin (ganowar alamar tana ciyar da cache telemetry, ba shawarar dabarun ba).
 
-OpenRouter yana ƙidaya a matsayin mai ba da caching kawai don ƙirar `anthropic/*` : Buƙatun lambar Claude suna kiyaye wuraren karya `cache_control` (4 a mafi yawan) kuma mai gadi yana kare prefix, yayin da kowane dangin OpenRouter (`openai/`, `google/`, `qwen/`,…) suna tsigewa kuma ba a tsare su.
+OpenRouter yana ƙidaya a matsayin mai bada caching kawai don ƙirar `anthropic/*` : buƙatun suna kiyaye wuraren karya `cache_control` da abokin ciniki ya aika (4 a mafi yawan) kuma mai gadi yana kare prefix, yayin da kowane dangin OpenRouter (`openai/`, `google/`, `qwen/`,…) ya kasance a tube kuma ba a tsare.
 
 #### Ƙaddamar da ƙayyadaddun ƙayyadaddun ƙayyadaddun bayanai
 
-Mai badawa yayi daidai da prefix ta abun ciki, ba ta inda madaidaicin ke zama — ba amma wurin karya yana yanke shawarar wanne prefix aka adana** kwata-kwata** . Lokacin da abokin ciniki ya motsa wurin hutunsa kowane juzu'i (Lambar Claude alama ce ta saƙo na biyu-zuwa-ƙarshe), canjin da ke nuna halaye daban-daban akan shinge mai alama yana samar da jikin wanda saƙon farko ke canzawa yayin da alamar ta ci gaba. Sa'an nan mai badawa ya yi daidai har zuwa ƙarshen ƙarshe wanda har yanzu yayi daidai da — yawanci tsarin yana faɗakar da — kuma ya sake lissafin komai bayansa.
+Mai badawa yayi daidai da prefix ta abun ciki, ba ta inda madaidaicin ke zama — amma wurin karya yana yanke shawarar wane prefix aka adana** kwata-kwata** . Lokacin da abokin ciniki ya motsa wurin karya kowane juzu'i (Claude Code yana alamar saƙo na biyu zuwa na ƙarshe), canjin da ke nuna hali daban akan shinge mai alama yana samar da jikin wanda saƙon farko ke canzawa yayin da alamar ta ci gaba. Sa'an nan mai badawa ya yi daidai har zuwa ƙarshen ƙarshe wanda har yanzu yayi daidai da — yawanci tsarin yana faɗakar da — kuma ya sake lissafin komai bayansa.
 
-Matsi don haka dole ne ya tsaya a** aiki mai tsabta na abun ciki** : `cache_control` metadata ne wanda ake ɗauka ta hanyar da ba a taɓa taɓawa ba, ba dalili ba don tsallake shinge. Wannan doka ta ɗaure injunan aika saƙon; `session-dedup` (abin da aka riga aka aika wannan zaman), `read-lifecycle` (sai bayan wani lokaci read/write ya taɓa hanya ɗaya kawai) da kuma tsufa na ci gaba (tazarar juyawa) ba ayyukan saƙo ba ne kaɗai, wanda shine dalilin da ya sa waɗancan ids ke waje da deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` yana matsawa `tool_result` mai alama daidai kamar wanda ba a yiwa alama ba saboda wannan dalili (koma baya: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), kuma yanki mai rai (`liveZone.ts`) yana aiwatar da ƙa'ida ɗaya matakin sama ta hanyar sake amfani da daskararre, prefix na byte-stable da lulluɓe kawai alamomin buƙatun yanzu.
+Matsi don haka dole ne ya tsaya a** aiki mai tsabta na abun ciki** : `cache_control` metadata ne da ake ɗauka ta hanyar da ba a taɓa taɓawa ba, ba dalili ba don tsallake shinge. Wannan doka ta ɗaure injunan aika saƙon; `session-dedup` (abin da aka riga aka aika wannan zaman), `read-lifecycle` (sai bayan wani lokaci read/write ya taɓa hanya ɗaya kawai) da kuma tsufa na ci gaba (tazarar juyawa) ba ayyukan saƙo ba ne kaɗai, wanda shine dalilin da ya sa waɗancan ids ke waje da deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` yana matsawa `tool_result` mai alama daidai kamar wanda ba a yiwa alama ba saboda wannan dalili (koma baya: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), kuma yanki mai rai (`liveZone.ts`) yana aiwatar da ƙa'ida ɗaya matakin sama ta hanyar sake amfani da daskararre, prefix na byte-stable da lulluɓe kawai alamomin buƙatun yanzu.
 
 ### Cigaba Tsufa
 
@@ -488,7 +454,7 @@ Lokacin da hanyar wucewa ta ba da damar juyawa tare da saƙo ta hanyar, `placeSy
 1. Babban saƙon tsarin tare da abun ciki na kirtani: an haɗa toshe bayan rubutun sa.
 2. Filin babban matakin `system` : an haɗa toshe bayan rubutun kirtani, ko ƙara shi azaman sabon toshe rubutu zuwa tsararrun toshe abun ciki.
 3. Sakon tsarin farko na farko tare da abun ciki na kirtani: an haɗa toshe bayan rubutun sa.
-4. Buƙatar saƙon Claude mai ɓoyewa ba tare da faɗakarwar tsarin ba, tare da kunna `cacheStableDecision` : sabon filin `system` na sama yana kiyaye toshe a cikin prefix.
+4. Buƙatar Claude Messages mai ɓoyewa ba tare da faɗakarwar tsarin ba, tare da kunna `cacheStableDecision` : sabon filin `system` na sama yana kiyaye toshe a cikin prefix.
 5. Buƙatar Ƙarshen Taɗi mai ɓoyewa ba tare da faɗakarwar tsarin ba, tare da kunna `cacheStableDecision` : babban saƙon tsarin yana kiyaye toshe a matsayi ɗaya.
 6. In ba haka ba, ƙara saƙon tsarin saƙo. fassarar Claude tana sarrafa ta bisa ga tsarin tsarin juyawa na hanya.
 
@@ -517,11 +483,11 @@ Salon matrix harshen × an haɗa shi da `tests/unit/compression/output-styles-i1
 
 `compressToolResult()` a cikin `open-sse/services/compression/toolResultCompressor.ts` yana matsawa rubutun sakamakon kayan aiki tare da** 5 dabaru** . Yana gwada su a cikin wannan tsari, kuma dabarar da aka kunna ta farko wacce binciken ya yi daidai da abun ciki ya yanke shawarar sakamakon:
 
-1. **`fileContent`** : abun ciki na layuka 3 ko sama da haka wanda aƙalla layi ɗaya, watsi da jagorar shigarwa, yana farawa da `import `, `export `, `function `, `class `, `const `, `let `, `var ` ko `return ` (keyword plus a space), ko tare da `if`, `for` ko `while` biye da `(` ko ` (` 5, tsakiya tare da 20s na ƙarshe tare da 0s.
+1. **`fileContent`**: content of 3 or more lines in which at least one line, ignoring leading indentation, starts with `import`, `export`, `function`, `class`, `const`, `let`, `var` or `return` (the keyword plus a space), or with `if`, `for` or `while` followed by `(` or a space followed by `(`, keeps its first 20 and last 5 lines, with the elided middle marked.
 2. **`grepSearch`** : abun ciki tare da aƙalla layi ɗaya na nau'in `<path>:<digits>:`, inda rubutun da ke gaban mallaka na farko ba shi da farar fata, yana kiyaye waɗannan layin kawai, a mafi yawan 30, sannan ƙidaya kowane ƙarin matches da jerin fayilolin da suka dace; duk sauran layi an sauke. Ɗayan irin wannan layi ya isa ya haifar da dabarun, don haka layin log da ya fara da tambarin lokaci kamar `12:30:45` kuma yana ƙidaya.
 3. **`shellOutput`** : fitarwa wanda ya ƙunshi jerin ANSI CSI (`ESC[` sai lambobi ko semicolons sai harafi, kamar yadda a cikin lambobin launi) ko `$` wanda ke biye da farar sararin samaniya a ko'ina cikin rubutun ya rasa waɗannan jerin (sauran tserewa, kamar `ESC[?25l` ko jerin lakabin taga OSC, ana kiyaye su) kuma yana kiyaye layuka 50 na ƙarshe, tare da maimaita layi. Domin wannan cak yana gudana kafin `json` da `errorMessage`, JSON ko kuskuren fitowar da ke dauke da irin wannan `$` ba ya isa gare su yayin da ake kunna `shellOutput`.
 4. **`json`** : lodin JSON sama da harufa 2,000 wanda ke farawa da `{` ko `[` (bayan farin sarari na zaɓi) kuma an taƙaita fassarar abubuwa sama da 7 yana adana abubuwa 5 na farko da na ƙarshe 2 da jimillarsa, kuma abu yana riƙe da maɓallai 20 na farko, tare da kowane abu mai gida ko qear, maye gurbinsa da `{…N keys}` (na wani ma'ajin ƙima). alamar `_remaining_<N>_keys` yana ƙirga maɓallan sun wuce 20 na farko. Ana kwafi ƙima mai ƙima gaba ɗaya, don haka abu mai maɓalli 20 ko ƙasa da haka ba tare da ƙima ba ana sake saka — kaɗan kaɗan ya sami haruffa kuma ya tsaya baya canzawa.
-5. **`errorMessage`** : fitowar da ta ƙunshi, a ko'ina kuma a cikin kowane harafi, `error:`, `error ` (kalmar ta biyo bayan sarari, kamar yadda yake cikin `no error found`), `[error]`, `exception:`, `exception `, `[exception]` ko `traceback` suna kiyaye layin farko, layi 10 na gaba da 3 na ƙarshe, tare da alamar `… [N frames elided] …` a maimakon layin da ke tsakanin su. Alamar tana bayyana ne kawai lokacin da fiye da layukan 13 suka bi layin farko, don haka fitowar kuskure na layi 14 ko ƙasa da haka ba a taƙaice ba (a 12 ko 13 layukan maimaita 3 na ƙarshe da aka riga aka kiyaye).
+5. **`errorMessage`** : fitowar da ta ƙunshi, a ko'ina kuma a cikin kowane harafi, `error:`, `error` (kalmar ta biyo bayan sarari, kamar yadda yake cikin `no error found`), `[error]`, `exception:`, `exception` biye da sarari, `[exception]` ko `traceback` suna kiyaye layin farko, layi 10 na gaba da 3 na ƙarshe, tare da alamar `… [N frames elided] …` a maimakon layin da ke tsakanin su. Alamar tana bayyana ne kawai lokacin da fiye da layukan 13 suka bi layin farko, don haka fitowar kuskure na layi 14 ko ƙasa da haka ba a taƙaice ba (a 12 ko 13 layukan maimaita 3 na ƙarshe da aka riga aka kiyaye).
 
 Bayan dabarar ta yi daidai, ko da wacce ba ta ajiye komai ba, ba a gwada dabarun da suka biyo baya. Lokacin da dabarar da ta dace ba ta adana alamun ƙididdiga ba (tsawon ÷ 4, tarawa) — misali fayil mai kama da layi na layi 25 ko ƙasa da haka, ko tsararrun JSON sama da haruffa 2,000 tare da abubuwa 7 ko ƙasan — injin mai tayar da hankali yana riƙe da ainihin sakamakon kayan aiki: duka masu kira (`compressAggressive()` da `compressAnthropicToolResultBlock()`) suna dawowa ƙasa lokacin da `saved` ya dawo ƙasa. `compressToolResult()` ta fitarwa. Matakin-sakamakon kayan aiki ba shine kalma ta ƙarshe ba: taƙaitaccen bayanin faɗuwar injin ɗin na iya gajarta saƙon `tool` ko `function` fiye da haruffa 8,192 (`maxTokensPerMessage`, 2,048, sau 4).
 

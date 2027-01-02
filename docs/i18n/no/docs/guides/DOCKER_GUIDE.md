@@ -13,8 +13,9 @@
 - [Docker Skriv](#docker-compose)
 - [Tilgjengelige profiler](#available-profiles)
 - [Beholderherding](#container-hardening)
-- [Konfigurere vert CLI -verktøy når OmniRoute kjører i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Konfigurering av verts CLI-verktøy når OmniRoute kjører i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidevogn](#redis-sidecar)
+- [Qdrant Sidevogn](#qdrant-sidecar)
 - [Produksjon Compose](#production-compose)
 - [Dockerfile-stadier](#dockerfile-stages)
 - [Kritiske miljøvariabler](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Det eksisterende `/app/data` festet forblir skrivbart. Test arbeidsmengden din før du bruker denne overstyringen i produksjonen, siden den kanskje må skrive til andre baner.
 
-## Konfigurere CLI-verktøy på verten når OmniRoute kjører i Docker
+## Konfigurering av verts CLI-verktøy når OmniRoute kjører i Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` og knappen
-**Lagre konfigurasjon** i kontrollpanelet skriver alle filer som `~/.codex/*.config.toml`. Disse banene
-har bare betydning på maskinen der CLI-verktøyet faktisk kjører. Hvis du kjører dem inne
-i containeren, skrives filene til containerens egen hjemmekatalog (`/home/node` —
-avbildningen kjører med `USER node`), der ingen CLI-verktøy på verten noen gang vil lese dem, og der de
-forkastes i det øyeblikket containeren opprettes på nytt.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` og dashbordets** Lagre konfig** knappen alle skriver filer som `~/.codex/*.config.toml`. Disse banene betyr bare noe på maskinen der CLI faktisk kjører. Kjør dem inne i beholderen og skrivingen lander i beholderens eget hjem (`/home/node` — bildet kjører `USER node`), hvor ingen vert CLI noen gang vil lese det og hvor det blir forkastet i det øyeblikket beholderen gjenskapes.
 
-OmniRoute oppdager dette og avviser skrivingen med instruksjoner i stedet for å
-rapportere en suksess du ikke kan dra nytte av: CLI-verktøyet avsluttes med `2`, og API-et svarer `422`
-med `containerEphemeralTarget: true`.
+OmniRoute oppdager dette og nekter å skrive med instruksjoner i stedet for å rapportere en suksess du ikke kan bruke: CLI avslutter `2`, og API svarer `422` med `containerEphemeralTarget: true`.
 
-### Anbefalt: Kjør CLI-verktøyet på verten og OmniRoute i Docker
+### Anbefalt: kjør CLI på verten, OmniRoute i Docker
 
-Containeren leverer API-et, mens CLI-verktøyet konfigurerer verktøyene på verten.
+Beholderen serverer API; CLI konfigurerer vertsverktøyene dine.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # pek CLI-verktøyet mot containeren
-omniroute setup-codex                      # skriver til den faktiske ~/.codex på verten
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Dette er riktig valg når Codex, Claude Code, Cursor eller lignende kjører på
-den bærbare datamaskinen din — som er det vanlige oppsettet.
+Dette er det riktige valget når Codex, Claude Code, Cursor eller lignende kjører på din bærbare — som er det vanlige oppsettet.
 
-### Alternativ: Bind-monter vertens konfigurasjonskataloger (`host`-profilen)
+### Alternativ: bind-monter vertskonfigurasjonsdirene (`host` profil)
 
-Hvis du vil at selve containeren skal skrive vertskonfigurasjonen, monterer du
-katalogene og peker `CLI_CONFIG_HOME` mot monteringsroten. `host`-profilen
-gjør allerede dette:
+Hvis du vil at beholderen selv skal skrive vertskonfigurasjonen din, monter katalogene inn og pek `CLI_CONFIG_HOME` på monteringsroten. `host` profilen gjør allerede dette:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-En bind-montering er det som gjør banen pålitelig: OmniRoute leser
-`/proc/self/mountinfo` og tillater skriving til monterte baner (og til kataloger
-der underkatalogene er monteringer, som er nøyaktig strukturen til `/host-home` ovenfor), samtidig som
-skriving til umonterte baner fortsatt avvises.
+En bind mount er det som gjør banen pålitelig: OmniRoute leser `/proc/self/mountinfo` og tillater skriving til monterte baner (og til kataloger hvis barn er mounts, som er nøyaktig `/host-home` formen ovenfor) mens de fortsatt nekter umonterte.
 
-### Nødløsning: Konfigurer containerens egne CLI-verktøy (brukes med forsiktighet)
+### Escape-luke: konfigurer beholderens egen CLIs (bruk sparsomt)
 
-Når CLI-verktøyene faktisk befinner seg inne i containeren (`cli`-profilen), er skrivingen
-tilsiktet. Send `--allow-container-write` til en hvilken som helst `setup-*`-kommando, eller angi
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` for serveren. Skrivingen fortsetter
-med en advarsel om at den ikke vil overleve containeren.
+Når CLIs virkelig bor inne i beholderen ( `cli` profilen), er skrivingen tilsiktet. Send `--allow-container-write` til en hvilken som helst `setup-*`-kommando, eller sett `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` for serveren. Skrivingen fortsetter med en advarsel om at den ikke vil overleve beholderen.
 
-> **Sikkerhetsadvarsel — `cli`-profil + montering av `docker.sock`.**
-> `cli`-profilen bind-monterer `/var/run/docker.sock`, slik at den automatiske
-> oppdateringsmekanismen i containeren kan opprette stakken på nytt via vertens daemon
-> (`src/lib/system/autoUpdate.ts` ser etter denne socketen og hopper over
-> Docker-banen når den ikke finnes). Denne socketen er **en tillitsgrense mot
-> root på verten**: Alt som kan nå den, styrer vertens Docker-daemon som
-> root — det kan opprette, inspisere, stoppe og fjerne enhver container på verten.
-> Konsekvenser:
+> **Sikkerhetsadvarsel — `cli`-profil + `docker.sock` feste.** `cli` profilen bind-mounts `/var/run/docker.sock` slik at den automatiske oppdateringsprogrammet i beholderen kan gjenskape stabelen fra vertsdemonen (`src/lib/system/autoUpdate.ts` sonderer for den sokkelen og hopper over Docker banen når den er fraværende). Det er den stikkontakten** en vertsrot-tillitsgrense** : alt som kan nå den driver vertens Docker-demon som root — den kan opprette, inspisere, stoppe og fjerne enhver container på verten. Implikasjoner:
 >
-> 1. **Eksponer aldri porten til `cli`-profilen mot nettverket.** Publiser
->    den på `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — en `cli`-profil som er tilgjengelig fra lokalnettet, gjør enhver RCE på kontrollpanelnivå til
->    full kompromittering av verten.
-> 2. **Ikke bind-monter flere kataloger fra verten i `cli`-profilen.**
->    Docker-socketen kombinert med en hvilken som helst ytterligere montering gir containeren full
->    lese- og skrivetilgang til filsystemet og vertskonfigurasjonen din. Hvis et verktøy må
->    ha tilgang til et prosjekt, kjører du det lokalt med CLI-binærfilen — ikke monter prosjektet
->    i `cli`-containeren.
+> 1. **Utsett aldri `cli`-profilens port for nettverket.** Publiser den på `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — en LAN-tilgjengelig `cli` profil gjør enhver RCE på dashbordnivå til fullstendig vertskompromiss. 2.** Ikke bind noen ekstra vertskataloger inn i `cli` profilen.** Docker kontakten pluss ytterligere montering gir beholderen full read/write til filsystemet og vertskonfigurasjonen. Hvis du trenger et verktøy for å se et prosjekt, kjør det lokalt med CLI binær — ikke monter den inn i `cli` beholderen.
 >
-> Hvis du ikke trenger automatisk oppdatering i containeren, lar du `cli`-profilen være deaktivert
-> (`COMPOSE_PROFILES=core,redis` eller kortere). De andre profilene
-> monterer ikke Docker-socketen.
+> Hvis du ikke trenger automatisk oppdatering i beholderen, la `cli`-profilen være av (`COMPOSE_PROFILES=core,redis` eller kortere). De andre profilene monterer ikke Docker kontakten.
 >
-> Se `docs/security/MITM-TPROXY-DECRYPT.md` (git; ikke kompilert inn i `/docs`) for den relaterte trusselmodellen
-> rundt MITM, og `docs/security/SUPPLY_CHAIN.md` for
-> provenienskjeden til binærfilene `codex`/`claude-code`/`droid`/`openclaw`.
+> Se `docs/security/MITM-TPROXY-DECRYPT.md` (git; ikke kompilert i `/docs`) for den relaterte trusselmodellen rundt MITM, og `docs/security/SUPPLY_CHAIN.md` for den binære herkomstkjeden `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis-sidecar
 
@@ -229,6 +195,49 @@ Det anbefales ikke å **deaktivere Redis** (hastighetsbegrenseren vil gå over t
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidevogn
+
+`memory` profilen kjører Qdrant som et valgfritt vektorlager. Se [Minnesystem](../frameworks/MEMORY.md) for når du skal bruke det.
+
+En ny installasjon trenger ingen ekstra trinn: `docker compose --profile memory up -d` lager et tomt volum.
+
+### Oppgradering av et eksisterende Qdrant-volum
+
+Qdrant støtter ikke hopping av mindre versjoner på en enkelt node: hver start migrerer lagringen fra forrige mindre. Å starte det gjeldende bildet på et eldre volum kan stoppe ved oppstart med `Failed to read segment state`. Trinn `omniroute-qdrant-data` volumet gjennom den siste oppdateringen for hver mindreårig før du starter den nye komponeringsfilen.
+
+1. Stopp sidevognen og lagre en kopi av volumet i gjeldende katalog:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start hver versjon én gang, i rekkefølge. Sløyfen stopper ved den første versjonen som ikke starter eller ikke blir klar:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start sidevognen igjen: `docker compose --profile memory up -d`.
+
+Hopp over versjonene volumet ditt allerede har kjørt på. OmniRoute v3.8.55 og tidligere sendt Qdrant v1.12.4, og v3.8.56 sendt v1.17.1; loopen starter ved v1.17.1 fordi den åpner lagring skrevet av v1.12.4.
+
+Hvis et trinn mislykkes, fjern `qdrant-upgrade` beholderen og gjenopprett `qdrant-storage.tgz` til volumet før du prøver igjen. OmniRoute fortsetter å fungere i mellomtiden: henting faller tilbake til den lokale butikken når Qdrant ikke er tilgjengelig.
+
 ## Produksjon Compose
 
 For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `docker-compose.prod.yml`.
@@ -239,8 +248,8 @@ For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `dock
 | Standard dashbordport | `PROD_DASHBOARD_PORT=20130` (tilordnet til intern `${DASHBOARD_PORT:-20128}`)    |
 | Standard API port     | `PROD_API_PORT=20131`                                                            |
 | Bilde                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                   |
-| Redis container       | `omniroute-redis-prod` (`redis:8.8.5`, dedikert `redis-prod-data` volum)         |
-| Datavolum             | `omniroute-prod-data` (kalt, vedvarte på tvers av ombygginger)                   |
+| Redis container       | `omniroute-redis-prod` (`redis:8.8.6`, dedikert `redis-prod-data` volum)         |
+| Datavolum             | `omniroute-prod-data` (navngitt, vedvarte over gjenoppbygginger)                 |
 | Helsesjekker          | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis helse |
 
 Slik bruker du:
@@ -262,12 +271,12 @@ Prod-stakken kjører parallelt med dev compose (ulike containernavn, porter og v
 
 Depotet sender en flertrinns Dockerfile (`Dockerfile`). Fire stadier er eksponert; velg riktig `target` for ditt bruksområde.
 
-| Scene         | Grunnbilde            | Hensikt                                                                                                                                                                                                                                                                                                  |
-| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Installerer deps (`npm ci --legacy-peer-deps`) og kjører `npm run build` (Turbopack som standard — se Byggetidsressurser nedenfor)                                                                                                                                                                       |
-| `runner-base` | `node:26-trixie-slim` | Produksjonstid med Next.js frittstående utgang.** Ingen leverandør CLIs medfølger.**                                                                                                                                                                                                                     |
-| `runner-cli`  | `runner-base`         | Legger til `git`, `docker.io`, `docker-compose` og global CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Velg dette for agentiske arbeidsflyter.**                                                                                                                           |
-| `runner-web`  | `runner-base`         | Legger til Playwright + en Chromium-nettleser (`--with-deps`) for nettøktleverandører: `gemini-web`, `claude-web`, `claude-turnstile`.** Velg dette når du bruker disse leverandørene** — det vanlige bildet mislykkes på forespørselstidspunktet uten det (se `-web` -notatet under Utgivelseskanaler). |
+| Scene         | Grunnbilde            | Hensikt                                                                                                                                                                                                                                                                                                 |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Installerer deps (`npm ci --legacy-peer-deps`) og kjører `npm run build` (Turbopack som standard — se Byggetidsressurser nedenfor)                                                                                                                                                                      |
+| `runner-base` | `node:26-trixie-slim` | Produksjonstid med Next.js frittstående utgang.** Ingen leverandør CLIs medfølger.**                                                                                                                                                                                                                    |
+| `runner-cli`  | `runner-base`         | Legger til `git`, `docker.io`, `docker-compose` og global CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Velg dette for agentiske arbeidsflyter.**                                                                                                                          |
+| `runner-web`  | `runner-base`         | Legger til Playwright + en Chromium-nettleser (`--with-deps`) for nettøktleverandører: `gemini-web`, `claude-web`, `claude-turnstile`.** Velg dette når du bruker disse leverandørene** — det vanlige bildet mislykkes på forespørselstidspunktet uten det (se `-web`-notatet under Utgivelseskanaler). |
 
 Bygg et spesifikt mål manuelt:
 
@@ -277,19 +286,32 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Herdet (DHI) variant
+
+`Dockerfile.hardened` er et opt-in-bilde for kun proxy-implementeringer. Den kopierer OmniRoute applikasjonen fra et `runner-base` bilde til en sammendrag-pinnet Docker Hardened Images (DHI) Node-kjøringstid og kjører som UID/GID `1000:1000`. Varianten har ingen publisert tag ennå. Bygg den lokalt etter å ha logget på `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Kjøretiden sendes uten shell, npm, libsecret eller medfølgende leverandør CLIs. Funksjoner som starter disse CLIs, installerer innebygde tjenester via npm, leser Linux nøkkelringen via libsecret eller kjører kommandoer gjennom `sh` er utilgjengelige. Bygg på nytt og omdistribuer fra verten for å oppdatere bildet. Dashbordet kan ikke oppdatere det på plass. Bildet hopper over `check-permissions.sh`, så det varsler ikke om et uskrivbart datavolum eller bruker kjøretidsbasebaneendringer.
+
 ### Byggetidsressurser
 
 Tre byggearg styrer hva `builder` scenen koster. De er kun i byggetid — `OMNIROUTE_MEMORY_MB` (nedenfor) er en separat kjøretidsknapp.
 
 | Bygg arg                    | Misligholde | Effekt                                                                            |
 | --------------------------- | ----------- | --------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`         | `0` bygger med webpack: lavere toppminne, tregere. `1` velger Turbopack.          |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`         | `0` bygger med webpack: lavere toppminne, tregere. `1` velger å bruke Turbopack.  |
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | V8 heap-tak (`--max-old-space-size`) for den avlede `next build`.                 |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`         | Mater `CIRCLE_NODE_TOTAL`; Next utleder `workers = N - 1` for sidedatainnsamling. |
 
-`OMNIROUTE_BUILD_WORKERS` er den som hever på en stor byggmester og den som mistenker når en begrenset bygning dør** etter** `✓ Compiled successfully`. Hver sidedataarbeider er sin egen prosess, og det samme er den overordnede `next build` selv; en live VPS -reproduksjon (issue #7518) målte hver prosess topp RSS ved ~ 4,5 GB uavhengig av `NODE_OPTIONS` heap-flagget (Turbopack kompilerer i native/Rust -minne utenfor V8-heapen). Standarden for `2` (→ 1 arbeider, 2 prosesser totalt) er dimensjonert for de 16 GB / 4 vCPU GitHub-vertsløperne som publiseringspipelinen bruker. Ved `8` (→ 7 arbeidere) gikk den løperen tom for minne og buildkit mislyktes i trinnet med `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 arbeidere) passet fortsatt ikke når RSS per prosess ble målt direkte i stedet for utledet. `tests/unit/docker-build-memory-budget.test.ts` regner med den målte figuren og mislykkes hvis en av knappene vokser ut av løperen.
+`OMNIROUTE_BUILD_WORKERS` er den som hever på en stor byggmester og den som mistenker når en begrenset bygning dør** etter** `✓ Compiled successfully`. Hver sidedataarbeider er sin egen prosess, og det samme er den overordnede `next build` selv; en live VPS-reproduksjon (issue #7518) målte hver prosess topp RSS ved ~ 4,5 GB uavhengig av `NODE_OPTIONS` heap-flagget (Turbopack kompilerer i native/Rust-minne utenfor V8-heapen). Standarden for `2` (→ 1 arbeider, 2 prosesser totalt) er dimensjonert for de 16 GB / 4 vCPU GitHub-vertsløperne som publiseringspipelinen bruker. Ved `8` (→ 7 arbeidere) gikk den løperen tom for minne og buildkit mislyktes i trinnet med `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 arbeidere) passet fortsatt ikke når RSS per prosess ble målt direkte i stedet for utledet. `tests/unit/docker-build-memory-budget.test.ts` regner med den målte figuren og mislykkes hvis en av knappene vokser ut av løperen.
 
-Turbopack kompilerer i innfødt Rust-minne som lever** utenfor** V8-haugen, så `OMNIROUTE_BUILD_MEMORY_MB` binder den ikke. På en vert med et minnetak blir bygningen da SIGKILLed av OOM killer uten noen feiltekst i det hele tatt — den stopper rett og slett midt i `Creating an optimized production build`, som leses som en henging i stedet for et tomt minne. Det er grunnen til at `Dockerfile` er standard til webpack (`OMNIROUTE_USE_TURBOPACK=0`), i motsetning til `npm run dev` / `npm run build`, der Turbopack er kodestandarden: en bare `docker build .` uten build-arg (det Railway og andre ett-klikks-verter kjører) må ikke dø stille på en minnebegrenset bygger. De publiserte bildene passerer allerede `OMNIROUTE_USE_TURBOPACK=0` eksplisitt i `docker-publish.yml`. På en bygger med mye RAM, velg Turbopack for en raskere bygg:
+Turbopack kompilerer i innfødt Rust-minne som lever** utenfor** V8-haugen, så `OMNIROUTE_BUILD_MEMORY_MB` binder den ikke. På en vert med et minnetak blir bygningen da SIGKILLed av OOM killer uten noen feiltekst i det hele tatt — den stopper rett og slett midt i `Creating an optimized production build`, som leses som en henging i stedet for et tomt minne. Det er grunnen til at `Dockerfile` er standard til webpack (`OMNIROUTE_USE_TURBOPACK=0`), i motsetning til `npm run dev` / `npm run build`, der Turbopack er kodestandarden: en bare `docker build .` uten build-arg (det Railway og andre ett-klikks-verter kjører) må ikke dø stille på en minnebegrenset bygger. De publiserte bildene passerer allerede `OMNIROUTE_USE_TURBOPACK=0` eksplisitt i `docker-publish.yml`. På en byggherre med mye RAM, velg Turbopack for en raskere build:
 
 ```bash
 docker build --target runner-base \
@@ -442,7 +464,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy angir standard videresendingshoder for oppstrøms container. OmniRoute bruker `NEXT_PUBLIC_BASE_URL` som den kanoniske offentlige opprinnelsen for OAuth tilbakeringing og genererte offentlige lenker; autentiserte dashbordskriver bruker forespørsler med samme opprinnelse pluss øktbundet CSRF beskyttelse. Aktiver bare `OMNIROUTE_TRUST_PROXY` for avanserte distribusjoner der du med vilje vil at OmniRoute skal utlede den offentlige opprinnelsen fra klarerte videresendte overskrifter i stedet for eksplisitt konfigurasjon.
+Caddy setter standard videresendingshoder for oppstrøms container. OmniRoute bruker `NEXT_PUBLIC_BASE_URL` som kanonisk offentlig opprinnelse for OAuth tilbakeringing og genererte offentlige lenker; autentiserte dashboardskriver bruker samme opprinnelsesforespørsler pluss øktbundet CSRF beskyttelse. Aktiver bare `OMNIROUTE_TRUST_PROXY` for avanserte distribusjoner der du med vilje vil at OmniRoute skal utlede den offentlige opprinnelsen fra klarerte videresendte overskrifter i stedet for eksplisitt konfigurasjon.
 
 ## Cloudflare Quick Tunnel
 
@@ -620,11 +642,11 @@ Tjenesten fjerner forespørselen før hentingen, slik at en mislykket kjøring i
 
 Aksje Docker / Kubernetes OmniRoute er** én nodeprosess + én SQLite skriver** . Høy tilgjengelighet er** støttes ikke** på den topologien.
 
-| Begrensning                              | Konsekvens                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enslig forfatter                         | Gjøre** ikke** kjør flere replikaer mot samme SQLite fil. Det ødelegger DB.                                                                                                                                                                                                                         |
-| Gjenopprett / restart / HEALTHCHECK kill | **Full avbrudd** av SSE under fly, dashbordøkter og minnetilstand. Hver tilkoblet klient faller. Nye forespørsler under det tomme endepunktvinduet får en omvendt proxy**`502 Bad Gateway: Unknown error`** , ikke OmniRoute JSON — -klienter kan ikke skille dette fra en leverandørfeil (#11015). |
-| Samme hendelsesløkke som `/healthz`      | En opptatt katalog eller komprimeringshake kan forsinke sonder; en kort timeout starter deretter på nytt** bare** replika.                                                                                                                                                                          |
+| Begrensning                         | Konsekvens                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enkel kopi                          | Gjøre** ikke** skaler aksjedistribusjoner ved å peke replikaer på én SQLite fil. SQLite serialiserer skriv, men OmniRoute prosesslokale grenser og cacher er ikke koordinert, og gjenoppretting av en database kan la en annen prosess skrive til den gamle filen. På nettverksvolumer som NFS eller CIFS, kan filen fortsatt være ødelagt. |
+| Gjenopprett / start på nytt         | **Full avbrudd** av SSE under fly, dashbordøkter og minnetilstand. Hver tilkoblet klient faller. Nye forespørsler under det tomme endepunktvinduet får en omvendt proxy**`502 Bad Gateway: Unknown error`** , ikke OmniRoute JSON —-klienter kan ikke skille dette fra en leverandørfeil (#11015).                                          |
+| Samme hendelsesløkke som `/healthz` | En opptatt katalog eller komprimeringshake kan forsinke sonder. I Kubernetes kan en kort liveness timeout føre til at kubelet starter på nytt** bare** replika.                                                                                                                                                                             |
 
 **Probe matrise** (se også [Kubernetes sondeanbefalinger](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,11 +656,11 @@ Aksje Docker / Kubernetes OmniRoute er** én nodeprosess + én SQLite skriver** 
 | Beredskap       | HTTP `GET /healthz`                                         | Trange timeouts som behandler event-loop opptatt som død |
 | Dyp / mennesker | `/api/monitoring/health`                                    | Automatisert kubelet-livlighet                           |
 
-**Oppgraderinger:** forvent at hver økt faller. Drener klienter hvis du kan; det er ingen rullende oppdatering på standard SQLite. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` vil også erstatte den eneste prosessen når beholderen er Usunn — samme eksplosjonsradius.
+**Oppgraderinger:** forvent at hver økt faller. Drener klienter hvis du kan; det er ingen rullende oppdatering på standard SQLite. Docker restart policyer starter en beholder som avsluttes på nytt. En `HEALTHCHECK`-rapporterende `unhealthy` starter ikke i seg selv en kjørende container på nytt.
 
 Ferdige manifester og et Helm-diagram live i `deploy/kubernetes/` og `deploy/helm/omniroute/` — se [Kubernetes-implementeringsveiledningen](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
-Kubernetes-snutt for en** enkelt replika** (Gjenoppretting er nødvendig; ikke hev `replicas` mot én SQLite -fil):
+Kubernetes-snutt for en** enkelt replika** (Gjenoppretting er nødvendig; ikke hev `replicas` mot én SQLite-fil):
 
 ```yaml
 spec:

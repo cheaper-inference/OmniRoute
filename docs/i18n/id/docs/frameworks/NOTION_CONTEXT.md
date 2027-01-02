@@ -31,39 +31,29 @@ Integrasi ini merupakan pembungkus tipis yang diperkuat di atas API REST resmi N
   `NotionTimeoutError`.
 - **Sanitasi pesan** yang menghapus fragmen menyerupai stack trace sebelum ditampilkan.
 
-## Penyiapan
+## Pengaturan
 
-Tidak ada **variabel lingkungan** untuk token Notion — token disimpan dalam tabel
-SQLite `key_value` (namespace `notion`, key `integration_token`) melalui
-`src/lib/db/notion.ts`. Konfigurasikan token dari tab **Sumber Konteks** pada dasbor
-Endpoint (`NotionSourceCard`, yang merupakan saudara dari `ObsidianSourceCard`), atau
-melalui API REST pengaturan.
+Ada** tidak ada variabel lingkungan** untuk token Notion — disimpan di tabel SQLite `key_value` (namespace `notion`, kunci `integration_token`) melalui `src/lib/db/notion.ts`. Konfigurasikan dari** Sumber Konteks** tab dasbor Endpoint (saudara `ObsidianSourceCard` `NotionSourceCard`), atau melalui pengaturan REST API.
 
 > [!NOTE]
-> Token tersebut adalah **token integrasi internal Notion**. Buat integrasi di
-> <https://www.notion.com/my-integrations>, lalu bagikan halaman/basis data yang ingin
-> Anda izinkan untuk diakses OmniRoute kepada integrasi tersebut (model izin Notion
-> berbasis pembagian akses, bukan mencakup seluruh ruang kerja).
+> Tokennya adalah a** token integrasi internal Notion** . Buat integrasi di <https://www.notion.com/my-integrations>, lalu bagikan pages/databases yang ingin Anda akses OmniRoute dengan integrasi tersebut ( model izin Notion berbasis berbagi, bukan seluruh ruang kerja).
 
-### Mengonfigurasi melalui REST
+### Konfigurasikan melalui REST
 
 ```bash
-# Simpan + validasi token integrasi (POST memvalidasi dengan menjalankan pencarian uji)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Periksa status koneksi
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Putuskan koneksi (menghapus token yang tersimpan)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Ketiga metode memerlukan autentikasi dasbor (`isAuthenticated`). Pada `POST`,
-OmniRoute menyimpan token dan langsung menjalankan pencarian uji dengan 1 hasil; jika
-Notion mengembalikan objek kesalahan, token akan dihapus dan panggilan gagal dengan
-`400`.
+Ketiga metode tersebut memerlukan otentikasi dasbor (`isAuthenticated`). Pada `POST`, OmniRoute pertama-tama menjalankan pencarian tes 1 hasil dengan token baru. Jika Notion menolaknya, atau tidak dapat dihubungi, panggilan gagal dengan `400` dan token yang sudah disimpan tetap berada di tempatnya. Token yang valid kemudian menggantikan token yang disimpan; jika tidak dapat disimpan, panggilan gagal dengan `500`.
 
 ## alat MCP (6)
 

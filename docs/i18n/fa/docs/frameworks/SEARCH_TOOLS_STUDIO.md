@@ -43,7 +43,7 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 - نتایج → را جستجو کنید (عنوان، URL، قطعه، امتیاز مربوط).
 - فراداده ارائه دهنده در بخش پیکربندی (هزینه، سهمیه، وضعیت).
 - بخش رتبهبندی مجدد: مدل رتبهبندی مجدد را انتخاب کنید، نتایج را دوباره ترتیب دهید، `positionDelta` را نشان دهید.
-- حالت خالی با CTA زمانی که هیچ ارائه دهنده جستجو پیکربندی نشده است.
+- حالت خالی با CTA هنگامی که هیچ ارائه دهنده جستجو پیکربندی نشده است.
 - تاریخچه جستجو از طریق `SearchHistory.tsx`.
 - `POST /v1/search` را فرا می خواند (نقطه پایانی موجود، بدون تغییر).
 
@@ -55,7 +55,7 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 - ارسال → fetch → رندر `ScrapeResult.tsx`.
 - `ScrapeResult` ضامن پیش نمایش علامت گذاری + خام را ارائه می دهد.
 - سرپوش: اگر بدن پاسخ >** 256 KB** ، UI `(truncated, view raw)` نشان می دهد و به صورت خام در حالت موناکو (D21) باز می شود.
-- پانل فراداده: ارائه دهنده (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)، تأخیر، هزینه، اندازه پاسخ، تعداد پیوندها.
+- پانل فراداده: ارائه دهنده (یکی از `WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`)، تأخیر، هزینه، اندازه پاسخ، تعداد پیوندها.
 - از قلاب `useScrapeFetch.ts` استفاده می کند.
 
 ### برگه مقایسه
@@ -100,11 +100,40 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 
 ## کاتالوگ ارائه دهنده
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Search and Scrape
+
+`contextdev-search` برای یافتن مراجع و خواندن یک صفحه عمومی از طریق [Context.dev](https://docs.context.dev/keyless) انتخاب کنید. هر دو مسیر مستقیماً Context.dev را فراخوانی می کنند. آنها فقط در صورت انتخاب صریح اجرا می شوند و از اتصال AI/ML API Toolbox استفاده نمی کنند. فقط از پرس و جوهای عمومی و URLs استفاده کنید. بالادست عبارات و فیلترهای جستجو یا گزینه های صفحه URL و رندر را دریافت می کند.
+
+با اجرای OmniRoute به صورت محلی، این درخواست ها را امتحان کنید. اگر دروازه شما نیاز به احراز هویت دارد، هدر مجوز مشتری معمولی آن را به هر دو دستور اضافه کنید.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+اولین پاسخ، منابع را تحت `results` فهرست می کند. برای خواندن یکی از آنها، URL را در مثال دوم با `url` آن جایگزین کنید و `content` و `metadata` را بررسی کنید.
+
+| عملیات                                                                   | بدون کلید Context.dev                                       | با یک کلید Context.dev                        |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------- |
+| [جستجو کنید](https://docs.context.dev/api-reference/web-scraping/search) | جستجوی وب با نرخ محدود، تا 10 نتیجه                         | وب یا اخبار، تا 100 نتیجه                     |
+| [خراش دادن](https://docs.context.dev/api-reference/web-scraping/scrape)  | Markdown، HTML یا پیوندهای استخراج شده به صورت محلی از HTML | همچنین اسکرین شات ها و انتخابگر منتظر می ماند |
+
+برای استفاده از یک کلید، یک اتصال Context.dev را در زیر اضافه کنید** جستجوی ارائه دهندگان** در `/dashboard/providers`. [یک کلید بگیرید](https://www.context.dev/dashboard/api-keys) و آن را در دروازه نگه دارید. اعتبارسنجی یک جستجوی یک نتیجه را اجرا می کند. درخواستهای کلیدی میتوانند اعتبارات را مصرف کنند، از جمله اعتبارسنجی. برای جستجوی کلیدی، دروازه اعتبارات گزارشهای Context.dev را با قیمت 2 دلار در هر 1000 ثبت میکند، که تخمینی برای طرحهای دیگر است. خواندن صفحه بدون قیمت ثبت می شود.
+
+بدون کلید، جستجوها و خواندن صفحه یک سهمیه روزانه را به اشتراک میگذارند که برای امتحان این سرویس است. وقتی تمام شد، OmniRoute به درخواستهای بدون کلید با HTTP 429 پاسخ میدهد و تا ساعت 00:00 UTC دوباره با Context.dev تماس نمیگیرد. درخواستهای دارای کلید عقبنشینی نمیشوند.
+
+جستجو همچنین نام مستعار `contextdev` می پذیرد. از جستارهای حداکثر 500 کاراکتری، `language`، `time_range`، و `filters.include_domains` یا `filters.exclude_domains` استفاده کنید. News تنها یکی از حداکثر 3 دامنه شامل `country` یا `language` را میپذیرد و HTTP 400 را به ترکیبی پاسخ میدهد. میزبان های حذف شده را به صورت محلی فیلتر می کند. افست های عددی پشتیبانی نمی شوند. برای خواندن یک صفحه کامل، از مسیر واکشی با عمق 0 استفاده کنید. متن را با 100000 کاراکتر و پاسخ های بالادست را با 4 MiB درج می کند. قالب `links` URLs کپی شده را در `links` برمی گرداند. اسکرین شات یک داده URL در `screenshot_url` است.
+
+**قبل از بازگشت به نسخه بدون Context.dev** ، جستجوی ذخیره شده را مرور کنید و ترکیب هایی را که `contextdev-search` یا نام مستعار `contextdev` آن استفاده می کنند واکشی کنید. نسخه قدیمیتر میتواند بیصدا از آن هدف رد شده و درخواست را به ارائهدهنده دیگری در ترکیب ارسال کند. اگر هیچ هدف سازگاری باقی نماند، درخواست میتواند با HTTP 400 ناموفق باشد. قبل از کاهش رتبه، تماسگیرندگان تحت تأثیر را به ترکیبی با ارائهدهندگان تأییدشده تغییر دهید یا آنها را موقتاً متوقف کنید. پس از بازگشت، هر ترکیبی را با یک جستجوی غیر حساس یا URL عمومی آزمایش کنید و بررسی کنید که کدام ارائه دهنده آن را قبل از از سرگیری ترافیک مدیریت کرده است. در هنگام ارتقا، ترکیبهای ذخیرهشده را دوباره بررسی کنید، زیرا یک هدف Context.dev بدون تغییر میتواند دوباره فعال شود.
 
 ### DeepSeek جستجو و واکشی
 
-را** جستجوی DeepSeek** کارت متعلق به زیر است** جستجوی ارائه دهندگان** در `/dashboard/providers`، با هر دو قابلیت جستجو و واکشی. این ابزار مستقل DeepSeek APIs مستقل از مدل چت DeepSeek استفاده می کند. یک کلید DeepSeek API را به `deepseek-search` اضافه کنید، یا اجازه دهید مسیرهای جستجو و واکشی مجدد از یک اتصال چت فعال `deepseek` استفاده کنند. محدودیت های اتصال کلید API همچنان برای آن بازگشتی اعمال می شود.
+را** جستجوی DeepSeek** کارت متعلق به زیر است** جستجوی ارائه دهندگان** در `/dashboard/providers`، با هر دو قابلیت جستجو و واکشی. از ابزار مستقل DeepSeek APIs، مستقل از مدل چت DeepSeek استفاده می کند. یک کلید DeepSeek API را به `deepseek-search` اضافه کنید، یا اجازه دهید مسیرهای جستجو و واکشی مجدد از یک اتصال چت فعال `deepseek` استفاده کنند. محدودیت های اتصال کلید API همچنان برای آن بازگشتی اعمال می شود.
 
 `POST /v1/search` فقط زمانی از جستجوی DeepSeek استفاده می کند که درخواست آن را نامگذاری کند. درخواست بدون `provider` به انتخاب از میان سایر ارائه دهندگان جستجو ادامه می دهد، حتی زمانی که یک اتصال DeepSeek فعال است.
 
@@ -118,7 +147,7 @@ Search Tools Studio صفحهٔ `/dashboard/search-tools` را از یک محیط
 
 `ProviderCatalog.tsx` فهرست کامل ارائهدهندگان را از `GET /api/search/providers` نشان میدهد (در F4 گسترش یافته تا ارائهدهندگان واکشی را نیز شامل شود):
 
-| `kind` | `"search"` (24 ارائه دهنده) یا `"fetch"` (firecrawl، jina-reader، tavily-search، tinyfish، nimble-search، anysearch-search، parallel-search، enable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` در `open-sse/config/searchRegistry.ts`) یا `"fetch"` (`WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`) |
 
 وضعیت است** به دست آمده در زمان درخواست** با بررسی اینکه آیا اعتبارنامه ها وجود دارند و آیا همه کلیدها در حال حاضر در حالت خنک کننده هستند یا خیر.
 
@@ -136,13 +165,13 @@ curl / Python / TypeScript را برای فراخوانیهای `/v1/search` و 
 
 ## تغییرات Backend
 
-فقط یک تغییر باطن برای این ویژگی مورد نیاز بود:
+فقط یک تغییر Backend برای این ویژگی مورد نیاز بود:
 
-### توسعه یافته `GET /api/search/providers`
+### ممتد `GET /api/search/providers`
 
 `src/app/api/search/providers/route.ts` به:
 
-- هر ارائه دهنده واکشی (`firecrawl`، `jina-reader`، `tavily-search`، `tinyfish`، `nimble-search`، `anysearch-search`، `parallel-search`، `keenable-search`) را در آرایه قرار دهید.
+- هر ارائه دهنده واکشی (`WEB_FETCH_PROVIDERS` در `open-sse/config/webFetchProviders.ts`) را در آرایه قرار دهید.
 - `kind: "search" | "fetch"` به هر مورد اضافه کنید.
 - `status: "configured" | "missing" | "rate_limited"` مشتق شده از حالت اعتبار زنده را اضافه کنید.
 - فیلدهای موجود — (`id`، `name`، و غیره) سازگاری عقب مانده را بدون تغییر حفظ کنید.

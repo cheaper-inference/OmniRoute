@@ -19,7 +19,7 @@ Objektiv funktionssammenligning vs populære open source AI routere.
 | **Tier 1/2/3 fallback (abonnement → billig → gratis)** |                  ✅ + UI                   |        manuel        |        n/a        |   manuel    |
 | **Token-komprimering**                                 | 12-motors stak (RTK + Caveman + LLMLingua) |        ingen         |       ingen       |    ingen    |
 | **Multimodal generation (speech/music/video)**         |                     ✅                     |          ❌          |     gennemløb     |     ❌      |
-| **Indbygget MCP server**                               |        ✅ 110 værktøjer, 33 kikkert        |          ❌          |        ❌         |     ❌      |
+| **Indbygget MCP server**                               |          ✅ med per-nøgle scopes           |          ❌          |        ❌         |     ❌      |
 | **A2A protokol**                                       |              ✅ 6 færdigheder              |          ❌          |        ❌         |     ❌      |
 | **Hukommelse (FTS5 + vektor)**                         |                     ✅                     |          ❌          |        ❌         |     ❌      |
 | **Autoværn (PII, injektion, vision)**                  |                     ✅                     |        delvis        |        ❌         |  ✅ betalt  |
@@ -40,9 +40,9 @@ Objektiv funktionssammenligning vs populære open source AI routere.
 
 - Du er selvvært og ønsker** maksimal udbyderdækning** (590 udbydere, 79 med gratis adgang)
 - Du har brug for en** indbygget MCP server** (LLM værktøjer, hukommelse, færdigheder eksponeret som værktøjer)
-- Du har brug for**A2A protokol** for agent-til-agent arbejdsgange
+- Du har brug for**A2A protokol** til agent-til-agent arbejdsgange
 - Du vil have** fingeraftryk stealth** (JA3/JA4) for at undgå detektion af opstrøms CAPTCHAs
-- Du har brug for** virksomhedsfunktioner** (gelænder, evals, revisionsspor) uden en SaaS -regning
+- Du har brug for** virksomhedsfunktioner** (gelænder, evaler, revisionsspor) uden en SaaS-regning
 
 ## Hvornår du bør vælge LiteLLM
 

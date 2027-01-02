@@ -104,44 +104,46 @@ Ba ka taɓa buƙatar wani translation proxy na daban yayin amfani da OmniRoute. 
 
 ---
 
-## Tagar mahallin rubutu da taƙaitawa
+## Tagar yanayi da takura
 
-### Filayen daidaita token
+### Filayen daidaitawar alamar alama
 
-| Fili                             | Bayani                                                                                                                                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Jimillar kasafin token na samfurin da ke aiki. Saita shi zuwa iyakar da aka sanar ta samfurin.                                                                                                    |
-| `model_auto_compact_token_limit` | Matsayin da ke kunna taƙaita tarihin ta atomatik. **Mafi yawa: 90% na `model_context_window`** — ana yin watsi da ƙimomin da suka haura 90% ba tare da sanarwa ba.                                |
-| `tool_output_token_limit`        | Iyakar token da ake adanawa a tarihin kowace fitowar kiran kayan aiki. Yana hana babbar amsa guda ɗaya ta kayan aiki cika tagar. **Wannan ba shi ne iyakar fitarwa ba** — iyakar adana tarihi ce. |
-| `compact_prompt`                 | Sauyin gaggawa na cikin layi ga umarnin tsarin da ake amfani da shi yayin taƙaitawa (v0.138+).                                                                                                    |
+| Filin                            | Bayani                                                                                                                                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Jimlar kasafin kuɗin token don ƙirar mai aiki. Saita zuwa iyakar tallan samfurin.                                                                                                                    |
+| `model_auto_compact_token_limit` | Ƙaddamar da ke haifar da ƙaddamar da tarihin atomatik.** Matsakaicin: 90% na `model_context_window`** ƙimar — sama da 90% an yi watsi da su shiru.                                                   |
+| `tool_output_token_limit`        | Matsa kan alamun da aka adana akan kowace fitowar kiran kayan aiki a tarihi. Yana hana amsawar kayan aiki guda ɗaya daga cika taga.** Wannan ba shine max fitarwa ba** — babban ma'ajiyar tarihi ne. |
+| `compact_prompt`                 | Ƙaddamar da layi don saurin tsarin da aka yi amfani da shi yayin ƙaddamarwa (v0.138 +).                                                                                                              |
 
-> **Lura game da `model_max_output_tokens`**: Wannan filin **ba ya cikin tsarin saitunan Codex CLI** (babu shi a rumbun lambar Codex Rust). Ana yin watsi da shi ba tare da sanarwa ba idan an saita shi. Kada ku dogara da shi — yi amfani da `tool_output_token_limit` don sarrafa yawan fitowar kayan aiki da ake adanawa a tarihi.
+> **Note on `model_max_output_tokens`** : Wannan filin ne** ba wani ɓangare na tsarin tsara tsarin Codex CLI ba** (rasa daga Codex Rust codebase). An yi watsi da shi shiru idan an saita. Kar a dogara da shi — yi amfani da `tool_output_token_limit` don sarrafa adadin kayan aikin da aka adana a tarihi.
 
-### Tagogin mahallin rubutu bisa ga samfuri
+### Fahimtar windows ta samfuri
 
-| Samfuri                              | OmniRoute ID                         | Tagar mahallin rubutu           | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k abin dogaro (1M mafi yawa) | 350,000        | 32,768              |
-| Kimi K2.7 (mai tunani)               | `kmc/kimi-k2.7`                      | 131,072                         | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                         | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (mai tunani)       | `glm/glm-5.2`                        | 131,072                         | 112,000        | 32,768              |
-| MiMo V2.5 Pro (mai tunani)           | `opencode-go/mimo-v2.5-pro`          | 131,072                         | 112,000        | 32,768              |
-| Qwen 3.7 Plus (mai tunani)           | `opencode-go/qwen3.7-plus`           | 32,768                          | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                         | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                       | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                         | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                          | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                          | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                          | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                          | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                       | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                         | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                         | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                         | 220,000        | 16,384              |
+| Samfura                              | OmniRoute ID                         | Tagar yanayi              | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k abin dogaro (1M max) | 350,000        | 32,768              |
+| Kimi K2.7 (tunani)                   | `kmc/kimi-k2.7`                      | 131,072                   | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                   | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (tunani)           | `glm/glm-5.2`                        | 131,072                   | 112,000        | 32,768              |
+| MiMo V2.5 Pro (tunanin)              | `opencode-go/mimo-v2.5-pro`          | 131,072                   | 112,000        | 32,768              |
+| Qwen 3.7 Plus (tunani)               | `opencode-go/qwen3.7-plus`           | 32,768                    | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                   | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                 | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                   | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                    | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                    | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                    | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                    | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                 | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                   | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                   | 112,000        | 16,384              |
+| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                   | 220,000        | 16,384              |
 
-> **Tsarin lissafin taƙaitawa:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Ƙimomin da suka haura 20k ba sa canza lokacin kunna taƙaitawa.
+> **Ƙunƙarar dabara:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Ƙimar da ke sama da 20k ba sa canza abin faɗakarwa.
 
-> **Ƙa'idar jagora:** saita `model_auto_compact_token_limit` zuwa 85–88% na `model_context_window`. Kada a taɓa wuce 90% — ana yin watsi da shi ba tare da sanarwa ba.
+<!-- -->
+
+> **Ka'idodin yatsan hannu:** saita `model_auto_compact_token_limit` zuwa 85-88% na `model_context_window`. Kar a taɓa yin sama da 90% — shiru ayi watsi da shi.
 
 ---
 
@@ -157,6 +159,22 @@ Duk samfuran Codex a cikin OmniRoute suna amfani da prefix ɗin `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini       |
 
 Sauran masu samarwa suna amfani da prefix nasu (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefix ɗin yana dacewa da laƙabin mai samarwa na OmniRoute.
+
+---
+
+## Yanayin Code da wakilai da yawa don samfuran sauran masu samarwa
+
+A cikin kasidar ƙirar da OmniRoute ke ba Codex (`/v1/models?catalog=codex`, da fayil ɗin da aka rubuta daga katin Codex ), ƙirar `codex/*` kawai suna ba da Yanayin Code da wakilai da yawa. Wasu samfura suna samun kayan aikin harsashi na fili, saboda wasu daga cikinsu ba za su iya amfani da kayan aikin Yanayin Code ba.
+
+Idan samfurin ya kula da su da kyau, zaɓi shi tare da tsallake `code_mode`. Buƙatun na buƙatar shiga ko maɓalli na gudanarwa:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Yi amfani da `auto/cheap` azaman makasudin waccan hanyar mota, da `combo/<name>` don haɗakarwa ko don `auto` bayyananne. Don soke shi, aika `DELETE` tare da `target` iri ɗaya da `key` azaman sigogin tambaya. Aiwatar da katin Codex idan Codex ya karanta kasida daga fayil.
 
 ---
 
@@ -272,47 +290,36 @@ codex -p chat     # cx/gpt-5.5, ba a saita ƙoƙari ba (tsohon saitin saba)
 
 ---
 
-## Samar da bayanan martaba ta atomatik da `omniroute setup-codex`
+## Samar da bayanan martaba ta atomatik tare da `omniroute setup-codex`
 
-Idan kana gudanar da OmniRoute a kan VPS, za ka iya samar da fayilolin bayanan martaba ta atomatik daga kundin samfurori da ke aiki kai tsaye:
+Idan kuna gudanar da OmniRoute akan VPS, zaku iya ƙirƙirar fayilolin bayanan martaba ta atomatik daga kundin ƙirar ƙirar rayuwa:
 
 ```bash
-# Daga VPS (yana amfani da OmniRoute na gida a tashar 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Daga kowace na'ura — nuna VPS ɗinka
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Yi samfoti ba tare da rubuta fayiloli ba
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Samar da bayanan martabar GLM da Kimi kawai
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Rubuta zuwa kundin adireshi na musamman
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Umurnin yana ɗauko `/v1/models`, yana amfani da bayanan martaba da aka daidaita don sanannun samfura, yana komawa ga metadata na kundin don sauran samfuran rubutu masu dacewa, sannan yana rubuta `~/.codex/<name>.config.toml` ga kowannensu. Ba ya haifar da canji idan aka maimaita shi — ba shi da haɗari a sake gudanar da shi.
+Umurnin yana ɗaukar `/v1/models`, yana amfani da bayanan martaba don sanannun ƙira, yana komawa ga metadata na kasida don sauran ƙirar rubutu masu jituwa, kuma yana rubuta `~/.codex/<name>.config.toml` ga kowane. — mai aminci don sake kunnawa.
 
-Idan babban `config.toml` ba shi da ma'anar `model_providers.omniroute`, gudanar da
-`setup-codex` kai tsaye zai haɗa wannan ma'anar a cikin kowane shimfiɗaɗɗen fayil da aka samar, ta amfani da
-wurin haɗin gida ko na nesa da aka zaɓa. Ba ya canza babban fayil ɗin. Za a gaji ma'anar mai samarwa
-da ta riga ta kasance, ciki har da wurin haɗinta da saitunan tabbatar da sahihanci. TOML mara inganci
-a babban fayil yana dakatar da samarwa kafin a rubuta bayanan martaba.
+Idan tushen `config.toml` ba shi da ma'anar `model_providers.omniroute`, bayyane `setup-codex` ya haɗa da wannan ma'anar a cikin kowane mai rufi da aka samar, ta amfani da zaɓin wurin ƙarshe na gida ko na nesa. Yana barin tushen fayil ɗin baya canzawa. An gaji ma'anar mai bada data kasance, gami da ƙarshenta da saitunan tabbatarwa. TOML mara inganci yana dakatar da tsarawa kafin rubuta bayanan martaba.
 
-Lokacin da ka bayar da `--api-key` ko `OMNIROUTE_API_KEY`, sabon mai samarwa da aka ayyana yana nuni zuwa
-`env_key = "OMNIROUTE_API_KEY"`; ba a taɓa adana maɓallin kansa ko buga shi a cikin
-samfoti. Saita wannan canjin a muhallin da kake ƙaddamar da Codex. Idan ba a
-bayar da maɓalli ba, sabuwar ma'anar ba ta buƙatar maɓalli, don wani misalin OmniRoute
-da aka saita ya karɓi buƙatun da ba su da tabbatar da sahihanci.
+Lokacin da kuka ba da `--api-key` ko `OMNIROUTE_API_KEY`, sabon ma'anar mai bayarwa yana nufin `env_key = "OMNIROUTE_API_KEY"`; maɓallin kanta ba a taɓa ajiyewa ko buga shi a cikin samfoti ba. Saita wannan canjin a cikin mahallin da kuka ƙaddamar da Codex. Ba tare da maɓalli da aka kawo ba, sabon ma'anar ba shi da buƙatun maɓalli, don misalin OmniRoute da aka saita don karɓar buƙatun da ba su da tabbas.
 
-Daidaitawar kundin ta atomatik da ake iya kunna wa, wadda aka bayyana a ƙasa, tana kiyaye ma'anonin masu samarwa da suka riga
-suke cikin shimfiɗaɗɗen fayil amma ba ta fara sabbin saitunan mai samarwa; fara saita mai samarwar
-ta hanyar saitawa kai tsaye ko dashboard. Ana cire saitunan mai samarwa da suke akwai
-daga samfotin dry-run saboda suna iya ƙunsar bayanan shaidar shiga da mai gudanarwa ke sarrafawa.
+Keɓancewar shiga kundin adireshi kai-tsaye da aka kwatanta a ƙasa yana adana ma'anonin mai bada riga a cikin abin rufewa amma baya ɗaure sabbin saitunan mai badawa; saita mai badawa da farko tare da saitin bayyane ko dashboard. Ana cire saitunan mai ba da sabis na yanzu daga busassun samfoti saboda suna iya ƙunsar takaddun shaida da afareta ke sarrafa.
 
-OmniRoute kuma zai iya **daidaita ta atomatik** waɗannan fayilolin bayanan martaba iri ɗaya bayan nasarar gano/shigo da samfurin mai samarwa ya canza kundin da ke aiki kai tsaye. Wannan **na zaɓi ne kuma a kashe yake ta tsohuwa**: kunna shi daga **CLI Code dashboard** ("CLI profile auto-sync" → Codex), ko saita `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (yana kuma mutunta `CLI_ALLOW_CONFIG_WRITES`, wanda yake kunne ta tsohuwa). Idan an kunna shi, yana rubuta fayilolin bayanan martaba na `~/.codex/*.config.toml` daban-daban kawai; ba ya taɓa canza `~/.codex/config.toml` mai aiki/na tsohuwa, saitunan Codex-lb, tabbatar da sahihanci, ko zaɓin mai samarwa.
+OmniRoute ka iya** auto-sync** waɗannan fayilolin bayanin martaba iri ɗaya bayan samfurin mai ba da nasara mai nasara discovery/import yana canza kas ɗin kai tsaye. Wannan shine** ficewa da kashewa ta tsohuwa** : juya shi daga**CLI Code dashboard** ("CLI profile auto-sync" → Codex), ko saita `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (shima yana girmama `CLI_ALLOW_CONFIG_WRITES`, ta tsohuwa). Lokacin da aka kunna shi kawai yana rubuta fayilolin bayanin martaba `~/.codex/*.config.toml` daban; ba zai taɓa canza saitunan active/default `~/.codex/config.toml`, Codex-lb, auth, ko zaɓin mai bayarwa.
 
 ---
 
@@ -482,7 +489,7 @@ Tattaunawa masu alaƙa: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 
 ### 1. Zama affinity — saka zance ɗaya zuwa asusu ɗaya
 
-**Na baya:** `sessionAffinityTtlMs = 0` (nakasassu).
+**Na asali:** `sessionAffinityTtlMs = 0` (nakasassu).
 
 **Inda za a saita shi**
 
@@ -491,7 +498,9 @@ Tattaunawa masu alaƙa: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 
 > Sake suna cikin #7274 daga Codex-kawai `codexSessionAffinityTtlMs`. Har ila yau ana karɓar maɓallin gado a matsayin laƙabin karantawa kawai; sabbin saiti yakamata suyi amfani da `sessionAffinityTtlMs`. Affinity yanzu ya shafi** kowane** mai bayarwa da zarar TTL yana sama da `0`, ba kawai Codex — duba [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → zumuncin Zama.
 
-> **Qoder da sauran masu bayarwa.** Saitin na duniya ne kuma ana adana fil ɗin kowane mai bayarwa, don haka TTL sama da `0` shima yana adana asusun Qoder ɗaya na zama ɗaya. OmniRoute yana ɗaukar maɓallin zaman daga taken zaman (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), daga jiki (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ko kuma daga zanta na saƙon mai amfani na farko. Tare da TTL a `0` (tsohon tsoho), haɗakarwa na iya aika kowane juzu'i zuwa wani asusun Qoder daban, kuma jujjuyawar da ta matsa zuwa wani asusu tana rasa ma'ajin da sauri na farkon. A kan PAT sufuri OmniRoute yana fara sabon tsari `qodercli` ga kowane buƙatu, don haka kusanci yana kiyaye asusun amma ba zaman abokin ciniki Qoder. Duba [Qoder a cikin Jagorar Masu bayarwa](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder da sauran masu bayarwa.** Saitin ya kasance na duniya kuma ana adana fil ɗin kowane mai bayarwa, don haka TTL sama da `0` shima yana adana asusun Qoder ɗaya na zama ɗaya. OmniRoute yana ɗaukar maɓallin zaman daga taken zaman (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), daga jiki (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ko kuma daga zanta na saƙon mai amfani na farko. Tare da TTL a `0` (tsohon tsoho), haɗakarwa na iya aika kowane juzu'i zuwa wani asusun Qoder daban, kuma jujjuyawar da ta matsa zuwa wani asusu tana rasa ma'ajin da sauri na farkon. A kan PAT sufuri OmniRoute yana fara sabon tsari `qodercli` ga kowane buƙatu, don haka kusanci yana kiyaye asusun amma ba zaman abokin ciniki Qoder. Duba [Qoder a cikin Jagorar Masu bayarwa](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Abin da ke karya lokacin da ya tsaya a 0**
 
@@ -509,9 +518,9 @@ Saita TTL** sama da tsayin agogon bangon da ake tsammani na aikin** (UI max da**
 
 Ficewar shiga da gangan ce: ɓata alaƙar da ke da alaƙa da daidaita nauyi a cikin asusun; ba da damar shi yana ba da damar ci gaba na dogon lokaci guda ɗaya. Wannan jagorar yayi** ba** canza tsoffin ma'aikatan — masu gudanar da ayyukan Codex masu tsawo dole ne su shiga.
 
-### 2. Watsawa mara amfani — kar a kashe tunani shuru
+### 2. Fitowa maras lokaci — kar a kashe tunanin shuru
 
-**Na baya:** `STREAM_IDLE_TIMEOUT_MS = 600000` (minti 10). Yana gado daga `REQUEST_TIMEOUT_MS` idan ba a saita shi ba; tushen da aka raba kuma shine 600000. Dubi [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
+**Na asali:** `STREAM_IDLE_TIMEOUT_MS = 600000` (minti 10). Yana gado daga `REQUEST_TIMEOUT_MS` idan ba a saita shi ba; tushen da aka raba kuma shine 600000. Dubi [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
 **Abin da ke karya a tsoho**
 
@@ -519,7 +528,7 @@ Juya tunanin Codex / kayan aiki wanda ke yin shiru sama da mintuna 10 tare da** 
 
 Mahimman bayanai: OmniRoute's synthetic SSE** bugun zuciya baya sake saitawa** agogon banza. Haƙiƙa na zahiri kawai ke sabunta chunk ɗin jiki na `lastChunkTime`. Samfurin shuru wanda har yanzu yana “tunani” yayi kama da wanda ya tsaya cak daga mahangar sa ido.
 
-Rashin aikin Undici mai alaƙa: `FETCH_BODY_TIMEOUT_MS` (kuma ya saba da tushe na mintuna 10 iri ɗaya; `0` yana kashe shi). Don yawo, `FETCH_TIMEOUT_MS` kawai yana rufe saitin haɗin kai / masu kai na farko — da zarar rafi ya fara aiki, `STREAM_IDLE_TIMEOUT_MS` da `FETCH_BODY_TIMEOUT_MS` ke tafiyar da rumfunan.
+Rashin aikin Undici mai alaƙa: `FETCH_BODY_TIMEOUT_MS` (kuma ya saba da tushe na mintuna 10 iri ɗaya; `0` yana kashe shi). Don yawo, `FETCH_TIMEOUT_MS` kawai yana rufe saitin haɗin kai / masu kai na farko — da zarar rafin ya fara aiki, `STREAM_IDLE_TIMEOUT_MS` da `FETCH_BODY_TIMEOUT_MS` ke tafiyar da rumfunan.
 
 **An ba da shawarar don ɗawainiya ɗaya na sa'o'i da yawa**
 

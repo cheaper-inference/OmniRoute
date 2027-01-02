@@ -47,7 +47,7 @@ Bytes und gleicht sie mit bekannten Plattform-Magic-Bytes ab:
 
 Nicht übereinstimmende Magic Bytes → die Datei wird ignoriert, der Fallback wird mit dem nächsten Schritt fortgesetzt.
 
-## Aktiven Treiber prüfen
+## Überprüfung des aktiven Treibers
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementierung:
 - `scripts/postinstall.mjs` — npm-Postinstall-Hook (nicht kritische Aufwärmphase)
 - `src/lib/db/core.ts` — Exporte von `ensureDbInitialized()` / `getDriverInfo()`
 
-## Single-Writer-Topologie (HA wird nicht unterstützt)
+## Single-Writer-Topologie (HA nicht unterstützt)
 
-Die obige Treiber-Fallback-Kette wird weiterhin in **einem Prozess** ausgeführt. Mit
-standardmäßigem SQLite ist OmniRoute ein **Single Writer**:
+Die obige Treiber-Fallback-Kette läuft immer noch** ein Prozess** . Standardmäßig ist SQLite OmniRoute ein** Einzelautor** :
 
-- Verbinden Sie nicht zwei OmniRoute-Replikate mit derselben `storage.sqlite`-Datei.
-- Ein Container-Neustart, Recreate-Deployment, OOM-Kill oder HEALTHCHECK-Neustart beendet
-  jede laufende SSE-Sitzung. Im Standardpfad findet kein geordnetes Beenden der Sitzungen statt.
-- Eine Orchestrator-Liveness-Prüfung, die einen langsamen `/healthz`-Endpunkt als Ausfall interpretiert, beendet das einzige
-  Replikat. Bevorzugen Sie TCP-Liveness + HTTP-`/healthz`-Readiness. Siehe
-  [Docker-Leitfaden — Verfügbarkeit](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  und [Empfehlungen für Kubernetes-Probes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Hängen Sie nicht zwei OmniRoute-Replikate an dieselbe `storage.sqlite` Datei an.
+- Bei einer Neuinstallation und nach einem Upgrade erstellt oder migriert der erste Prozess, der die Datenbank öffnet, diese. Jeder andere OmniRoute Prozess auf demselben Computer, der ihn in der Zwischenzeit öffnet, beispielsweise ein Editor, der `omniroute --mcp` ausführt, protokolliert, dass er wartet, und fährt fort, wenn der erste Prozess endet. Wenn der erste Prozess stirbt, übernimmt sofort der nächste. Wenn es aktiv ist, aber nicht innerhalb von 10 Minuten beendet wird, wird der Wartevorgang mit einem Fehler abgebrochen. Beim Warten wird eine leere Datei neben der Datenbank verwendet, `storage.sqlite.migration-lock`. Lassen Sie diese Datei an Ort und Stelle.
+- Bei einem Container-Neustart, einer erneuten Bereitstellung, OOM Kill oder HEALTHCHECK Neustart wird jede laufende SSE Sitzung gelöscht. Auf dem Aktienpfad gibt es keinen Session-Drain.
+- Orchestrator-Lebendigkeit, die einen langsamen `/healthz` als tot behandelt, tötet die einzige Replik. Bevorzugen Sie TCP Liveness + `/healthz` HTTP. Siehe [Docker Leitfaden — Verfügbarkeit](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) und [Kubernetes-Probe-Empfehlungen](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

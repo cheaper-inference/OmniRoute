@@ -85,23 +85,25 @@ O gerador preserva o conteúdo entre `<!-- skill:custom-start -->` e `<!-- skill
 
 ---
 
-## Descoberta da API REST
+## REST API Descoberta
 
-| Endpoint                     | Método | Descrição                                                            | Autenticação  |
-| :--------------------------- | :----- | :------------------------------------------------------------------- | :------------ |
-| `/api/agent-skills`          | GET    | Lista o catálogo (`?category=api\|cli\|config&area=<area>` opcional) | nenhuma       |
-| `/api/agent-skills/{id}`     | GET    | Obtém os metadados de uma habilidade                                 | nenhuma       |
-| `/api/agent-skills/{id}/raw` | GET    | Obtém o SKILL.md como `text/markdown`                                | nenhuma       |
-| `/api/agent-skills/coverage` | GET    | Estatísticas de cobertura (quantos arquivos SKILL.md existem)        | nenhuma       |
-| `/api/agent-skills/generate` | POST   | Aciona o gerador (dryRun/prune/onlyIds)                              | gerenciamento |
+| Ponto final                  | Método | Descrição                                                             | Autenticação  |
+| :--------------------------- | :----- | :-------------------------------------------------------------------- | :------------ |
+| `/api/agent-skills`          | GET    | Catálogo de lista (opcional `?category=api\|cli\|config&area=<area>`) | gerenciamento |
+| `/api/agent-skills/{id}`     | GET    | Obtenha metadados de habilidade única                                 | gerenciamento |
+| `/api/agent-skills/{id}/raw` | GET    | Buscar SKILL.md como `text/markdown`                                  | gerenciamento |
+| `/api/agent-skills/coverage` | GET    | Estatísticas de cobertura (quantos arquivos SKILL.md existem)         | gerenciamento |
+| `/api/agent-skills/generate` | POST   | Gerador de gatilho (dryRun/prune/onlyIds)                             | gerenciamento |
 
-Exemplo — listar todas as habilidades da API:
+Quando o login no painel está desativado, as quatro rotas GET estão abertas e `generate` ainda requer autenticação. Quando o login estiver ativado, adicione `-H "Authorization: Bearer YOUR_KEY"` aos exemplos `GET /api/agent-skills` neste guia, com uma chave API que tenha o escopo `manage`. O exemplo GitHub não precisa de chave. Envie a chave para outra máquina somente por HTTPS.
+
+Exemplo — lista todas as habilidades API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Exemplo — obter um único SKILL.md:
+Exemplo — busca um único SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Consulte [A2A-SERVER.md](./A2A-SERVER.md) para obter detalhes do protocolo.
 
 ### Habilidades API (23)
 
-| ID                     | Área                      | Ponto de entrada                              |
-| :--------------------- | :------------------------ | :-------------------------------------------- |
-| `omni-auth`            | autenticação              | Gerenciamento de sessão de autenticação +     |
-| `omni-providers`       | provedores                | Gerenciamento de conexão do provedor          |
-| `omni-models`          | modelos                   | Catálogo de modelos e recursos                |
-| `omni-combos-routing`  | roteamento de combos      | Estratégias de roteamento combinadas          |
-| `omni-api-keys`        | chaves de API             | gerenciamento de chaves API                   |
-| `omni-usage-logs`      | logs de uso               | Registros de uso e custo                      |
-| `omni-budget`          | orçamento                 | Guardas de orçamento                          |
-| `omni-settings`        | configurações             | Configurações globais                         |
-| `omni-proxies`         | procuradores              | Gerenciamento de pool de proxy                |
-| `omni-cache`           | esconderijo               | Cache de prompt semântico +                   |
-| `omni-compression`     | compressão                | Mecanismos de compactação de contexto         |
-| `omni-context-rtk`     | contexto-rtk              | compressão RTK                                |
-| `omni-resilience`      | resiliência               | Resfriamentos dos disjuntores +               |
-| `omni-cli-tools`       | ferramentas cli           | ferramentas CLI proxy REST                    |
-| `omni-tunnels`         | túneis                    | Gerenciamento de túnel                        |
-| `omni-sync-cloud`      | nuvem de sincronização    | Sincronização na nuvem                        |
-| `omni-db-backups`      | backups de banco de dados | Backups de banco de dados                     |
-| `omni-webhooks`        | webhooks                  | Despachante de eventos Webhook                |
-| `omni-mcp`             | MCP                       | servidor MCP (110 ferramentas, 3 transportes) |
-| `omni-agents-a2a`      | agents-a2a                | protocolo do agente A2A                       |
-| `omni-version-manager` | gerenciador de versão     | Gerenciamento de versões e atualizações       |
-| `omni-inference`       | inferência                | Inferência/conclusões diretas                 |
+| ID                     | Área                      | Ponto de entrada                          |
+| :--------------------- | :------------------------ | :---------------------------------------- |
+| `omni-auth`            | autenticação              | Gerenciamento de sessão de autenticação + |
+| `omni-providers`       | provedores                | Gerenciamento de conexão do provedor      |
+| `omni-models`          | modelos                   | Catálogo de modelos e recursos            |
+| `omni-combos-routing`  | roteamento de combos      | Estratégias de roteamento combinadas      |
+| `omni-api-keys`        | chaves de API             | gerenciamento de chaves API               |
+| `omni-usage-logs`      | logs de uso               | Registros de uso e custo                  |
+| `omni-budget`          | orçamento                 | Guardas de orçamento                      |
+| `omni-settings`        | configurações             | Configurações globais                     |
+| `omni-proxies`         | procuradores              | Gerenciamento de pool de proxy            |
+| `omni-cache`           | esconderijo               | Cache de prompt semântico +               |
+| `omni-compression`     | compressão                | Mecanismos de compactação de contexto     |
+| `omni-context-rtk`     | contexto-rtk              | compressão RTK                            |
+| `omni-resilience`      | resiliência               | Resfriamentos dos disjuntores +           |
+| `omni-cli-tools`       | ferramentas cli           | ferramentas CLI proxy REST                |
+| `omni-tunnels`         | túneis                    | Gerenciamento de túnel                    |
+| `omni-sync-cloud`      | nuvem de sincronização    | Sincronização na nuvem                    |
+| `omni-db-backups`      | backups de banco de dados | Backups de banco de dados                 |
+| `omni-webhooks`        | webhooks                  | Despachante de eventos Webhook            |
+| `omni-mcp`             | MCP                       | servidor MCP (stdio, SSE, fluxo HTTP )    |
+| `omni-agents-a2a`      | agents-a2a                | protocolo do agente A2A                   |
+| `omni-version-manager` | gerenciador de versão     | Gerenciamento de versões e atualizações   |
+| `omni-inference`       | inferência                | Inferência/conclusões diretas             |
 
 ### Habilidades CLI (21)
 
@@ -212,10 +214,10 @@ Consulte [A2A-SERVER.md](./A2A-SERVER.md) para obter detalhes do protocolo.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Descoberta via MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

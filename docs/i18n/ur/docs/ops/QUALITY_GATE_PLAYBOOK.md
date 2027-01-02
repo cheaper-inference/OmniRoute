@@ -29,11 +29,11 @@
 | **OWASP DSOMM** (5 levels، 5 dimensions) | مضبوط Level 3، جبکہ _Test Intensity_ اور _Static Depth_ میں Level 4 تک پہنچ رہا ہے۔ زیادہ تر ادارے 1–2 پر ہیں۔                                                                                                                             | **L3→L4**                               |
 | **OpenSSF Scorecard** (18 checks)        | ہم CI-Tests، Code-Review، Dependency-Update-Tool، Fuzzing، SAST، Signed-Releases (provenance)، Token-Permissions، Vulnerabilities، Dangerous-Workflow پاس کرتے ہیں۔ **خلا:** `main` پر Branch-Protection بند ہے؛ کچھ actions pin نہیں ہیں۔ | **~7–8/10**                             |
 | **SLSA** (4 levels)                      | `npm publish --provenance` + `id-token: write` + GitHub-hosted build = **L2**، اور L3 کے قریب۔ L3+ کے لیے hardened/hermetic builder موجود نہیں۔                                                                                            | **L2→L3**                               |
-| **SonarQube "Clean as You Code"**        | یکساں فلسفہ: ratchet _non-regression_ نافذ کرتا ہے (نیا code metric کو بدتر نہیں کرتا)۔ **اختلاف:** Sonar **کم** conditions تجویز کرتا ہے؛ ہمارے پاس تقریباً 46 gates ہیں (تھکن کا خطرہ)۔                                                  | **مطابقت رکھتا ہے، ایک احتیاط کے ساتھ** |
+| **SonarQube "Clean as You Code"**        | یکساں فلسفہ: ratchet _non-regression_ نافذ کرتا ہے (نیا code metric کو بدتر نہیں کرتا)۔ **اختلاف:** Sonar **کم** conditions تجویز کرتا ہے؛ ہمارے پاس تقریباً 46 gates ہیں (تھکن کا خطرہ)۔                                                   | **مطابقت رکھتا ہے، ایک احتیاط کے ساتھ** |
 | **Quality-Ratchet pattern**              | حوالہ جاتی implementation: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip۔ بیشتر عوامی مثالوں سے زیادہ نفیس۔                                                                                             | **مثالی**                               |
 | **DORA 2024**                            | _stability_ محور پر بہت مضبوط۔ خطرہ: بھاری gates سے _lead time_ بڑھ سکتا ہے — fast-gates کی تقسیم سے اس میں کمی کی گئی ہے، مگر coverage gap موجود ہے (حصہ 2 دیکھیں)۔                                                                       | **مضبوط (استحکام)**                     |
 | **OWASP LLM Top 10 (2025)**              | ہم خطرہ #1 (prompt-injection) کو runtime guard + promptfoo (eval) + garak (red-team) کے ذریعے cover کرتے ہیں۔ یہ معیاری صنعتی tools ہیں۔                                                                                                   | **احاطہ شدہ**                           |
-| **Mutation testing**                     | Stryker رات کو چلتا ہے، thresholds 70/50 ہیں، اور 8 اہم modules شامل ہیں۔ صنعتی اتفاقِ رائے (موجودہ code کے لیے 60% / نئے کے لیے 80%، رات کو) — **ہم اس سے بہتر ہیں**۔ **خلا:** score ابھی ratchet نہیں ہے۔                                | **تقریباً مکمل**                        |
+| **Mutation testing**                     | Stryker رات کو چلتا ہے، thresholds 70/50 ہیں، اور 8 اہم modules شامل ہیں۔ صنعتی اتفاقِ رائے (موجودہ code کے لیے 60% / نئے کے لیے 80%، رات کو) — **ہم اس سے بہتر ہیں**۔ **خلا:** score ابھی ratchet نہیں ہے۔                                 | **تقریباً مکمل**                         |
 
 ---
 
@@ -299,15 +299,15 @@ v3.8.27 کا واقعہ ظاہر کرتا ہے کہ یہ بات صرف lint/type
 
 ---
 
-## ماخذ (صنعت کے بہترین طریقے)
+## ذرائع (صنعت کے بہترین طریقے)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- میوٹیشن ٹیسٹنگ کے بہترین طریقے (Stryker) — https://stryker-mutator.io
-- کوریج بطور اینٹی پیٹرن (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- LLM ایپلیکیشنز کے لیے OWASP Top 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- کنٹریکٹ ٹیسٹنگ (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps میچورٹی ماڈل (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF سکور کارڈ / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "کلین جیسا کہ آپ کوڈ" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- کوالٹی Ratchets (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> کا استعمال کرتے ہوئے کوڈ میں مسلسل بہتری
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- اتپریورتن کی جانچ کے بہترین طریقوں (اسٹرائیکر) — <https://stryker-mutator.io>
+- کوریج بطور اینٹی پیٹرن (گڈ ہارٹ) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP ٹاپ 10 برائے LLM ایپلی کیشنز (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- کنٹریکٹ ٹیسٹنگ (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

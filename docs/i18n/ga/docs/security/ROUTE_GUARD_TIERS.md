@@ -131,6 +131,7 @@ Tá na bealaí seo millteach nó do-aisiompaithe. Dá gceadófaí iad i suiteái
 | `/api/providers/health-autopilot/actions` | Déanann sé gníomhartha leasúcháin uathphíolótacha                       |
 | `/api/settings/obsidian`                  | Miontaí in-athúsáidte WebDAV creds le haghaidh aon fhréamh cruinneachán |
 | `/api/relay/tokens`                       | Miontaí, liostaí, athruithe agus cúlghairtear comharthaí sealaíochta    |
+| `/api/cli/tokens`                         | Cruthaíonn, liostaíonn agus cúlghaireann sé comharthaí rochtana CLI     |
 | `/api/agent-skills/generate`              | Scríobhann agus prunes fillteáin scileanna ar an ósta                   |
 | `/api/skills/marketplace/install`         | Suiteáil scil dhomhanda do gach eochair                                 |
 | `/api/skills/skillssh/install`            | Suiteáil scil dhomhanda do gach eochair                                 |
@@ -152,6 +153,16 @@ Ní chinneann an tsraith thuas ach an bhfuil _some_ credential ag teastáil. Cui
 ### Is éard atá i bootstrap úr-shuiteála ná loopback-amháin — ag piaraí fíor, ní `Host`
 
 Gan focal faire bainistíochta ar bith cumraithe (agus gan `INITIAL_PASSWORD`), coinníonn `isAuthRequired()` in `src/shared/utils/apiAuth.ts` an bootstrap gan ainm ar oscailt** ach amháin le haghaidh piaraí loopback** . Déantar loopback a chinneadh ó na comharthaí piaraí iontaofa, in ord: an piaraí TCP fíor-stampáilte comhartha (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, cad a fheiceann an polasaí ), fíorasc `AUTHZ_HEADER_PEER_LOCALITY` an phíblíne féin (cad a fheiceann láimhseálaithe bealaigh, nach bhfuil iontaofa ach amháin nuair a leagtar `OMNIROUTE_PEER_STAMP_TOKEN` ), nó piaraí fíor-soicéad do ghlaoiteoirí díreacha. Ní théitear i gcomhairle riamh le `Host` / `nextUrl.hostname`, agus tá an scríobh céad-fhocal faire (`POST /api/settings/require-login`) faoin srian céanna seachas a bheith oscailte do gach piaraí líonra (GHSA-7pq4-8pvv-rx7r). Gabhann `managementPolicy` a bhreithiúnas `peerContext` féin síos go sainráite, mar sin ní shocraíonn ceanntásca an iarratais ORIGINAL (réamh-stiall) riamh é.
+
+### Iarratais a sheolann an freastalaí chuige féin
+
+Teastaíonn an marc inmheánach ar ghlao ón bhfreastalaí chuig ceann dá bhealaí bainistíochta féin, rud a chuireann an aip leis féin. Gan an marc, áiríonn gach sraith seachas an cliant API an glao mar ghlao cianda:
+
+- Aithníonn `scripts/dev/peer-stamp.mjs` na naisc a d'oscail an próiseas seo agus stampálann sé an t-iarratas le `OWN_PROCESS_HEADER`, cosanta ag an comhartha in aghaidh an phróisis chéanna le `PEER_IP_HEADER`. Freagraíonn `peerContext.ts` ansin "ní loopback, ní LAN".
+- Cuireann cód an aip a ghlaonn ceann dá bealaí bainistíochta féin leis `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), arb é an marc é, agus coinníonn sé an fíorasc áitiúil. Ná cuir é riamh le hiarratas ar féidir leis an nglaoiteoir a sheoladh a shocrú. Cuireann an taiscéalaí API leis freisin: téann an t-iarratas chuig an bhfreastalaí seo agus iompraíonn sé seoladh an ghlaoiteora. Tá an marc le haghaidh loopback agus seoltaí IP an mheaisín seo: nuair a bhíonn ainm óstaigh ag `OMNIROUTE_BASE_URL`, áirítear an glao mar ghlao cianda.
+- Léann bealach API cliant atá in ann tús a chur le próiseas áitiúil `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Cuireann an pointe iontrála céanna deireadh leis na ceannteidil nach scríobhann ach píblíne authz, agus freagraíonn sé 400 ar chosán le deighleog `.` nó `..`, litriúil nó faoin gcéad-ionchódaithe. Úsáideann na hathscríobh i `next.config.mjs` le haghaidh `/anthropic`, `/openai`, `/metrics`, `/debug` agus `/.env` ceann scríbe seasta.
 
 ### Leibhéal 3 — MANAGEMENT (réamhshocraithe)
 
@@ -210,12 +221,13 @@ rabhadh.
 
 ## Comhaid
 
-| Comhad                                       | Cuspóir                                |
-| -------------------------------------------- | -------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Tairisigh agus feidhmeanna cúntóra     |
-| `src/server/authz/policies/management.ts`    | Loighic mheastóireachta                |
-| `tests/unit/authz/routeGuard.test.ts`        | Tástálacha aonaid do chúntóirí sraithe |
-| `tests/unit/authz/management-policy.test.ts` | Tástálacha aonaid do evaluate()        |
+| Comhad                                       | Cuspóir                                        |
+| -------------------------------------------- | ---------------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Tairiscintí agus feidhmeanna cúntóir           |
+| `src/server/authz/policies/management.ts`    | Loighic meastóireachta                         |
+| `scripts/dev/peer-stamp.mjs`                 | Stampaí iontaofa ag an iontráil                |
+| `tests/unit/authz/routeGuard.test.ts`        | Tástálacha aonaid do chúntóirí sraithe         |
+| `tests/unit/authz/management-policy.test.ts` | Tástálacha aonaid le haghaidh meastóireachta() |
 
 ## Na Sraitheanna Slándála a dhoiciméadú i OpenAPI
 

@@ -10,23 +10,49 @@
 
 ## Langkah 1: Instal OmniRoute
 
-Pilih metode pilihan Anda:
+Pilih opsi yang sesuai dengan perangkat Anda. Untuk telepon, lihat [Di telepon](#on-a-phone).
 
 ### Opsi A: npm (Disarankan)
 
+Periksa versi Node.js Anda terlebih dahulu:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute memerlukan Node.js 22.22.2 atau lebih baru di baris 22.x, atau 24.x, 25.x, atau 26.x. Jika perintah tidak ada atau menampilkan versi lain, [instal Node.js](https://nodejs.org/en/download) dan buka terminal baru. Kemudian jalankan:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Penginstalan pertama mengunduh banyak paket dan dapat memakan waktu beberapa menit. Hal ini dilakukan ketika npm mencetak `added <N> packages`.
+
+Bendera melewatkan skrip instalasi paket dan menyimpan file asli bawaan. npm dapat mencetak peringatan `ERESOLVE` dan `deprecated`, yang [tidak berbahaya](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Jika penginstalan berhenti atau perintah tidak dijalankan:
+
+- **Windows, "skrip yang berjalan dinonaktifkan pada sistem ini":** PowerShell memblokir npm. [Gunakan Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) sebagai gantinya.
+- **Windows, "omniroute tidak dikenali":** ikuti [langkah-langkah ini](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS atau Linux, `EACCES`:** pengguna Anda tidak dapat menulis ke folder global npm. npm menjelaskan [cara memperbaikinya](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Opsi B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Opsi `-v` menyimpan data Anda dalam volume Docker. Tanpanya, Anda akan kehilangan data saat membuat ulang container. Dengan `127.0.0.1`, hanya komputer ini yang bisa langsung membukanya. Untuk menggunakan perangkat lain, lihat [Di ponsel](#on-a-phone).
 
 `:latest` adalah yang tertinggi** diterbitkan** SemVer stabil. Memang benar** bukan** lacak git `main`. Sematkan `cheaperinference/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Gambar / Saluran Rilis](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opsi C: Dari Sumber
+### Opsi C: Aplikasi Desktop
+
+Unduh penginstal dari [rilis terbaru](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` untuk Windows, `.dmg` untuk macOS, atau `.AppImage` atau `.deb` untuk Linux. Aplikasi menjalankan servernya sendiri, sehingga tidak memerlukan Node.js.
+
+Penginstal Windows tidak ditandatangani dengan kode, jadi Windows atau antivirus Anda mungkin memperingatkannya. Lihat [Positif Palsu Antivirus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Opsi D: Dari Sumber
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Di telepon
+
+OmniRoute tidak memiliki aplikasi telepon terpisah. Apa yang dapat Anda lakukan bergantung pada telepon:
+
+- **Android:** jalankan server di ponsel itu sendiri dengan Termux. Ikuti [panduan Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone atau iPad:** jalankan server di komputer lain, seperti komputer atau VPS. Buka alamat HTTPS-nya di Safari dan pilih** Membagikan** →** Tambahkan ke Layar Utama** . [Panduan PWA](../guides/PWA_GUIDE.md) memiliki langkah-langkah untuk iOS dan Android.
+
+Jika server ada di komputer Anda, sebuah [terowongan](../ops/TUNNELS_GUIDE.md) memberinya alamat HTTPS yang dapat dibuka oleh telepon. Sebelum Anda membukanya, tetapkan kata sandi dasbor dan [minta kunci API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Alamat Terowongan Cepat Cloudflare berubah setiap kali dihidupkan ulang, sehingga pintasan layar beranda ke sana berhenti berfungsi.
+
 ---
 
-## Langkah 2: Jalankan OmniRoute
+## Langkah 2: Mulai OmniRoute
+
+Jika Anda menginstal dengan npm, jalankan:
 
 ```bash
 omniroute
 ```
 
-OmniRoute berjalan di `http://localhost:20128`. Dasbor akan terbuka secara otomatis.
+OmniRoute dimulai pada `http://localhost:20128`. Dasbor terbuka secara otomatis.
+
+Aplikasi desktop memulai server saat Anda membukanya. Dengan Docker atau dari sumber server sudah berjalan, jadi buka `http://localhost:20128` di browser Anda.
+
+Dengan Docker, wizard pengaturan meminta satu kali** Token bootstrap** setelah Anda memilih kata sandi. Tampilkan log kontainer dan salin token dari akhir baris `[BOOTSTRAP]` terakhir. Token berubah ketika container dimulai ulang, sehingga baris lama tidak lagi berfungsi:
+
+```bash
+docker logs omniroute
+```
+
+Pada macOS dan Linux, `docker logs omniroute | grep BOOTSTRAP` hanya menampilkan garis tersebut.
 
 ---
 
@@ -138,25 +185,29 @@ Anda dapat melihat detail permintaan dengan mengklik [Monitoring/Logs](http://lo
 
 ## Pertanyaan Umum
 
-### "Apakah saya memerlukan kunci API?"
+### "Apakah saya memerlukan kunci API ?"
 
-Kunci API OmniRoute mengautentikasi alat Anda. Kredensial upstream bergantung pada penyedia: beberapa penyedia memerlukan kunci API atau login akun. Akses gratis tidak dijamin.
+Kunci OmniRoute API mengautentikasi alat Anda. Kredensial upstream bergantung pada penyedia: beberapa memerlukan kunci API atau login akun. Akses gratis tidak dijamin.
 
 ### "Apa itu `auto`?"
 
-`auto` memberi tahu OmniRoute agar secara otomatis memilih penyedia terbaik untuk setiap permintaan. Pilihan ini mempertimbangkan kecepatan, biaya, kualitas, dan ketersediaan. Lihat [Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md) untuk detailnya.
+`auto` memberitahu OmniRoute untuk secara otomatis memilih penyedia terbaik untuk setiap permintaan. Ini mempertimbangkan kecepatan, biaya, kualitas, dan ketersediaan. Lihat [Panduan Kombo Otomatis](./AUTO-COMBO-GUIDE.md) untuk detailnya.
 
-### "Berapa biayanya?"
+### "Harganya berapa?"
 
-OmniRoute sendiri **gratis dan bersumber terbuka**. Anda hanya membayar penyedia yang Anda gunakan. Banyak penyedia memiliki paket gratis — lihat [Panduan Paket Gratis](./FREE-TIERS-GUIDE.md).
+OmniRoute itu sendiri adalah** gratis dan sumber terbuka** . Anda hanya membayar untuk penyedia yang Anda gunakan. Banyak penyedia memiliki tingkatan gratis — lihat [Panduan Tingkatan Gratis](./FREE-TIERS-GUIDE.md).
 
-### "Dapatkah saya menggunakannya dengan Claude Code / Cursor / Copilot?"
+### "Bisakah saya menggunakannya dengan Claude Code / Cursor / Copilot?"
 
-**Ya!** OmniRoute berfungsi dengan alat apa pun yang mendukung format OpenAI. Cukup atur URL dasar ke `http://localhost:20128/v1`. Lihat [Panduan Alat CLI](../reference/CLI-TOOLS.md) untuk petunjuk penyiapan khusus.
+**Ya!** OmniRoute berfungsi dengan alat apa pun yang mendukung format OpenAI. Cukup atur basis URL ke `http://localhost:20128/v1`. Lihat [Panduan Alat CLI](../reference/CLI-TOOLS.md) untuk instruksi pengaturan spesifik.
 
-### "Bagaimana jika suatu penyedia tidak berfungsi?"
+### "Saya lupa password dashboardnya. Bagaimana sekarang?"
 
-OmniRoute secara otomatis melewati penyedia yang gagal dan mencoba penyedia berikutnya. Anda tidak perlu melakukan apa pun. Lihat [Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md) untuk detailnya.
+Tetapkan yang baru dari terminal. Langkah-langkah npm, Docker dan desktop app ada di [Lupa Password Dashboard](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Bagaimana jika penyedia layanan turun?"
+
+OmniRoute secara otomatis melewati penyedia yang gagal dan mencoba penyedia berikutnya. Anda tidak perlu melakukan apa pun. Lihat [Panduan Kombo Otomatis](./AUTO-COMBO-GUIDE.md) untuk detailnya.
 
 ---
 

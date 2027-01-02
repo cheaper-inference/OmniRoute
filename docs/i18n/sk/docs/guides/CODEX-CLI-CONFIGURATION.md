@@ -105,44 +105,46 @@ Pri používaní OmniRoute nikdy nepotrebujete samostatný prekladový proxy ser
 
 ---
 
-## Kontextové okno a kompakcia
+## Kontextové okno a zhutnenie
 
-### Polia konfigurácie tokenov
+### Polia konfigurácie tokenu
 
-| Pole                             | Popis                                                                                                                                                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Celkový rozpočet tokenov pre aktívny model. Nastavte ho na limit uvádzaný pre daný model.                                                                                                                |
-| `model_auto_compact_token_limit` | Prahová hodnota, ktorá spustí automatickú kompakciu histórie. **Maximum: 90 % z `model_context_window`** — hodnoty nad 90 % sa bez upozornenia ignorujú.                                                 |
-| `tool_output_token_limit`        | Limit tokenov uložených v histórii pre výstup každého volania nástroja. Zabraňuje tomu, aby jediná veľká odpoveď nástroja zaplnila okno. **Nejde o maximálny výstup** — je to limit uloženia v histórii. |
-| `compact_prompt`                 | Priame prepísanie systémovej výzvy použitej počas kompakcie (v0.138+).                                                                                                                                   |
+| Pole                             | Popis                                                                                                                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Celkový rozpočet tokenu pre aktívny model. Nastavte na inzerovaný limit modelu.                                                                                                                             |
+| `model_auto_compact_token_limit` | Prah, ktorý spustí automatické zhutňovanie histórie.** Maximum: 90 % `model_context_window`** Hodnoty — nad 90 % sú ticho ignorované.                                                                       |
+| `tool_output_token_limit`        | Obmedzenie počtu tokenov uložených podľa výstupu volania nástroja v histórii. Zabraňuje vyplneniu okna jednej veľkej odozve nástroja.** Toto nie je maximálny výkon** — je to uzáver na ukladanie histórie. |
+| `compact_prompt`                 | Inline override pre systémovú výzvu použitú počas zhutňovania (v0.138 +).                                                                                                                                   |
 
-> **Poznámka k `model_max_output_tokens`**: Toto pole **nie je súčasťou konfiguračnej schémy Codex CLI** (v kódovej báze Codex Rust sa nenachádza). Ak ho nastavíte, bez upozornenia sa ignoruje. Nespoliehajte sa naň — na riadenie množstva výstupu nástroja uloženého v histórii použite `tool_output_token_limit`.
+> **Poznámka k `model_max_output_tokens`** : Toto pole je** nie je súčasťou konfiguračnej schémy Codex CLI** (chýba v kódovej základni Codex Rust). Ak je nastavený, bude ticho ignorovaný. Nespoliehajte sa na to — použite `tool_output_token_limit` na ovládanie množstva výstupu nástroja uloženého v histórii.
 
 ### Kontextové okná podľa modelu
 
-| Model                                | ID OmniRoute                         | Kontextové okno           | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k spoľahlivo (max. 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (uvažovanie)               | `kmc/kimi-k2.7`                      | 131,072                   | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                   | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (uvažovanie)       | `glm/glm-5.2`                        | 131,072                   | 112,000        | 32,768              |
-| MiMo V2.5 Pro (uvažovanie)           | `opencode-go/mimo-v2.5-pro`          | 131,072                   | 112,000        | 32,768              |
-| Qwen 3.7 Plus (uvažovanie)           | `opencode-go/qwen3.7-plus`           | 32,768                    | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                   | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                 | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                   | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                    | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                    | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                    | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                    | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                 | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                   | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                   | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                   | 220,000        | 16,384              |
+| Model                                | OmniRoute ID                         | Kontextové okno                      | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------------------ | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | Spoľahlivosť 400 000 (max. 1 milión) | 350,000        | 32,768              |
+| Kimi K2.7 (premýšľanie)              | `kmc/kimi-k2.7`                      | 131,072                              | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                              | 112,000        | 32,768              |
+| GLM-5 0,2 / 5,2-max (premýšľanie)    | `glm/glm-5.2`                        | 131,072                              | 112,000        | 32,768              |
+| MiMo V2.5 Pro (myslenie)             | `opencode-go/mimo-v2.5-pro`          | 131,072                              | 112,000        | 32,768              |
+| Qwen 3.7 Plus (premýšľanie)          | `opencode-go/qwen3.7-plus`           | 32,768                               | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                              | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                            | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                              | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                               | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                               | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                               | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                               | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                            | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                              | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                              | 112,000        | 16,384              |
+| Mistral Veľké Najnovšie              | `mistral/mistral-large-latest`       | 262,144                              | 220,000        | 16,384              |
 
-> **Vzorec kompakcie:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Hodnoty nad 20k nemenia prah spustenia kompakcie.
+> **Zhutňovací vzorec:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Hodnoty nad 20k nemenia spúšť zhutňovania.
 
-> **Praktické pravidlo:** nastavte `model_auto_compact_token_limit` na 85 – 88 % z `model_context_window`. Nikdy neprekračujte 90 % — vyššie hodnoty sa bez upozornenia ignorujú.
+<!-- -->
+
+> **Základné pravidlo:** nastavte `model_auto_compact_token_limit` na 85 – 88 % `model_context_window`. Nikdy neprekračujte 90 % — ticho ignorujte.
 
 ---
 
@@ -158,6 +160,22 @@ Všetky modely Codex v OmniRoute používajú prefix `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Ostatní poskytovatelia používajú vlastný prefix (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefix zodpovedá aliasu poskytovateľa v OmniRoute.
+
+---
+
+## Kódový režim a multi-agent pre modely iných poskytovateľov
+
+V katalógu modelov, ktorý OmniRoute dáva Codex (`/v1/models?catalog=codex` a súbor zapísaný z karty Codex ), iba modely `codex/*` ponúkajú režim kódu a multi-agent. Iné modely majú jednoduché nástroje shell, pretože niektoré z nich nemôžu používať nástroje režimu kódu.
+
+Ak ich model zvláda dobre, aktivujte ho prepísaním `code_mode`. Žiadosť vyžaduje prihlasovacie meno alebo kľúč správy:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Použite `auto/cheap` ako cieľ pre túto automatickú trasu a `combo/<name>` pre kombináciu alebo pre obyčajné `auto`. Ak to chcete vrátiť späť, odošlite `DELETE` s rovnakými `target` a `key` ako parametre dopytu. Ak Codex načíta katalóg zo súboru, znova použite kartu Codex.
 
 ---
 
@@ -275,46 +293,34 @@ codex -p chat     # cx/gpt-5.5, intenzita nie je nastavená (predvolené nastave
 
 ## Automatické generovanie profilov pomocou `omniroute setup-codex`
 
-Ak prevádzkujete OmniRoute na VPS, môžete automaticky generovať súbory profilov zo živého katalógu modelov:
+Ak spustíte OmniRoute na VPS, môžete automaticky generovať profilové súbory z katalógu živých modelov:
 
 ```bash
-# Z VPS (používa lokálny OmniRoute na porte 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Z ľubovoľného počítača — zadajte adresu svojho VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Náhľad bez zapisovania súborov
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Generovať iba profily GLM a Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Zapísať do vlastného adresára
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Príkaz načíta `/v1/models`, použije vyladené profily pre známe modely, pri ostatných kompatibilných textových modeloch použije ako náhradné riešenie metadáta katalógu a pre každý z nich zapíše `~/.codex/<name>.config.toml`. Je idempotentný — možno ho bezpečne spúšťať opakovane.
+Príkaz načíta `/v1/models`, použije vyladené profily pre známe modely, vráti sa späť na metadáta katalógu pre iné kompatibilné textové modely a pre každý zapíše `~/.codex/<name>.config.toml`. Idempotentný — bezpečný na opätovné spustenie.
 
-Ak základný súbor `config.toml` neobsahuje definíciu `model_providers.omniroute`, explicitné
-spustenie `setup-codex` zahrnie túto definíciu do každého vygenerovaného prekrývajúceho
-súboru s použitím vybraného lokálneho alebo vzdialeného koncového bodu. Základný súbor
-ponechá nezmenený. Existujúca definícia poskytovateľa sa zdedí vrátane nastavení jej
-koncového bodu a autentifikácie. Neplatný základný súbor TOML zastaví generovanie ešte
-pred zápisom profilov.
+Ak základné `config.toml` nemá definíciu `model_providers.omniroute`, explicitné `setup-codex` zahŕňa túto definíciu v každom vygenerovanom prekrytí pomocou vybratého lokálneho alebo vzdialeného koncového bodu. Ponecháva základný súbor nezmenený. Existujúca definícia poskytovateľa sa zdedí, vrátane jeho koncového bodu a nastavení autentifikácie. Neplatné generovanie základných zastávok TOML pred zápisom profilov.
 
-Keď zadáte `--api-key` alebo `OMNIROUTE_API_KEY`, novovytvorená definícia poskytovateľa odkazuje na
-`env_key = "OMNIROUTE_API_KEY"`; samotný kľúč sa nikdy neuloží ani nevypíše v
-náhľade. Nastavte túto premennú v prostredí, v ktorom spúšťate Codex. Bez
-zadaného kľúča nová definícia nevyžaduje kľúč, čo je určené pre inštanciu OmniRoute
-nakonfigurovanú tak, aby prijímala neautentifikované požiadavky.
+Keď zadáte `--api-key` alebo `OMNIROUTE_API_KEY`, novo definovaný poskytovateľ sa vzťahuje na `env_key = "OMNIROUTE_API_KEY"`; samotný kľúč sa v náhľade nikdy neuloží ani nevytlačí. Nastavte túto premennú v prostredí, kde spustíte Codex. Bez dodaného kľúča nemá nová definícia žiadnu kľúčovú požiadavku pre inštanciu OmniRoute nakonfigurovanú na prijímanie neoverených požiadaviek.
 
-Voliteľná automatická synchronizácia katalógu opísaná nižšie zachová definície poskytovateľov, ktoré sa už
-nachádzajú v prekrývajúcom súbore, ale nezavádza nové nastavenia poskytovateľa; poskytovateľa
-najskôr nakonfigurujte explicitným nastavením alebo prostredníctvom ovládacieho panela. Existujúce nastavenia poskytovateľa sa
-v náhľadoch skúšobného spustenia vynechávajú, pretože môžu obsahovať prihlasovacie údaje spravované prevádzkovateľom.
+Automatická synchronizácia katalógu s prihlásením opísaná nižšie zachová definície poskytovateľa už v prekrytí, ale nezavedie nové nastavenia poskytovateľa; najprv nakonfigurujte poskytovateľa pomocou explicitného nastavenia alebo ovládacieho panela. Existujúce nastavenia poskytovateľa sú vynechané z ukážok na sucho, pretože môžu obsahovať poverenia spravované operátorom.
 
-OmniRoute môže tieto isté súbory profilov aj **automaticky synchronizovať** po tom, ako úspešné zisťovanie/import modelov poskytovateľa zmení živý katalóg. Táto funkcia je **voliteľná a predvolene vypnutá**: zapnite ju na **ovládacom paneli CLI Code** („Automatická synchronizácia profilov CLI“ → Codex) alebo nastavte `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (rešpektuje aj `CLI_ALLOW_CONFIG_WRITES`, ktoré je predvolene zapnuté). Keď je povolená, zapisuje iba samostatné súbory profilov `~/.codex/*.config.toml`; nikdy nemení aktívny/predvolený súbor `~/.codex/config.toml`, nastavenia Codex-lb, autentifikáciu ani výber poskytovateľa.
+OmniRoute môže tiež** automatická synchronizácia** tieto rovnaké profilové súbory po úspešnom modeli poskytovateľa discovery/import zmení živý katalóg. Toto je** predvolene aktivovať a deaktivovať** : prepnite ho z** Ovládací panel kódu CLI** ("automatická synchronizácia profilu CLI " → Codex), alebo nastavte `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (v predvolenom nastavení je zapnuté aj `CLI_ALLOW_CONFIG_WRITES`). Keď je povolený, zapisuje iba samostatné súbory profilu `~/.codex/*.config.toml` ; nikdy nezmení active/default `~/.codex/config.toml`, nastavenia Codex-lb, overenie alebo výber poskytovateľa.
 
 ---
 
@@ -493,7 +499,9 @@ Súvisiace diskusie: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 
 > Premenovaný v #7274 z kódexu `codexSessionAffinityTtlMs`. Starý kľúč je stále akceptovaný ako alias iba na čítanie; nové konfigurácie by mali používať `sessionAffinityTtlMs`. Afinita sa teraz vzťahuje na** akékoľvek** poskytovateľ, keď je TTL nad `0`, nielen Codex — pozri [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → afinitu relácie.
 
-> **Qoder a ďalších poskytovateľov.** Toto nastavenie je globálne a kód PIN sa uchováva pre každého poskytovateľa, takže TTL nad `0` tiež uchováva jeden účet Qoder pre jednu reláciu. OmniRoute preberá kľúč relácie z hlavičky relácie (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), z tela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) alebo inak z hashu prvej správy používateľa. So TTL na `0` (predvolené nastavenie) môže combo poslať každé kolo na iný účet Qoder a otočenie, ktoré sa presunie na iný účet, stratí vyrovnávaciu pamäť prvého z nich. Na prenose PAT OmniRoute spustí nový proces `qodercli` pre každú požiadavku, takže afinita zachová účet, ale nie reláciu klienta Qoder. Pozrite si [Qoder v príručke pre poskytovateľov](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder a ďalších poskytovateľov.** Nastavenie je globálne a kód PIN sa uchováva pre každého poskytovateľa, takže TTL nad `0` si ponechá jeden účet Qoder pre jednu reláciu. OmniRoute preberá kľúč relácie z hlavičky relácie (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), z tela (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) alebo inak z hashu prvej správy používateľa. So TTL na `0` (predvolené nastavenie) môže combo poslať každé kolo na iný účet Qoder a otočenie, ktoré sa presunie na iný účet, stratí vyrovnávaciu pamäť prvého z nich. Na prenose PAT OmniRoute spustí nový proces `qodercli` pre každú požiadavku, takže afinita zachová účet, ale nie reláciu klienta Qoder. Pozrite si [Qoder v príručke pre poskytovateľov](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Čo sa zlomí, keď zostane na 0**
 
@@ -505,7 +513,7 @@ Nastavte TTL** nad očakávanú dĺžku úlohy** (max.UI je** 86 400 sekúnd** =
 
 | Očakávaná dĺžka úlohy | Afinita TTL (UI, sekundy)     | `sessionAffinityTtlMs` |
 | --------------------- | ----------------------------- | ---------------------- |
-| Pár hodín             | `14400` (4 h)                 | `14400000`             |
+| Pár hodín             | `14400` (4h)                  | `14400000`             |
 | Prenocovanie / ~ 12h  | `43200` (12 h)                | `43200000`             |
 | Celý deň              | `86400` (24 hodín, maximálne) | `86400000`             |
 

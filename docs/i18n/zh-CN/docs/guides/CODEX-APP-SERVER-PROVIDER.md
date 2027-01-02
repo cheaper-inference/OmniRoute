@@ -52,7 +52,7 @@ docker compose --profile base --profile codex-app-server up -d
 2. 如果 sidecar 的Codex CLI是**尚未登录**，连接运行状况检查报告_“正在运行但未登录”_（不是红色身份验证错误）。使用**使用ChatGPT登录**：这会在浏览器中运行标准Codex设备-OAuth，然后通过以下方式将`~/.codex/auth.json`写入共享卷**申请授权**（同一个登录同时服务于`codex`和`codex-app-server`提供者）。
 3. 登录后运行连接测试。它需要`/readyz`返回HTTP 200 并且OmniRoute的WebSocket传输可用。如果已知CLI已注销，它会探测`account/read`并报告登录要求。不确定的帐户探测仍然可以使测试保持绿色。
 
-仪表板永远不会破坏健康的现有`~/.codex/auth.json` — ，它仅在文件不存在或其令牌过时时才写入（始终进行备份）。
+仪表板永远不会破坏健康的现有`~/.codex/auth.json` —，它仅在文件不存在或其令牌过时时才写入（始终进行备份）。
 
 ### 帐户使用和积分
 
@@ -60,11 +60,27 @@ docker compose --profile base --profile codex-app-server up -d
 
 默认情况下，确认的重置不会清除OmniRoute连接的本地配额冷却时间：冷却时间将持续到结束。一旦来自同一守护进程的新读取和帐户报告再次允许普通使用，请打开`CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`功能标志以清除它，以及连接的Codex配额系列模型锁定。
 
+### Codex本身运行的命令
+
+默认情况下， Codex不会在应用程序服务器主机上运行命令： OmniRoute在没有执行环境的情况下启动每个线程，因此Codex无法在其中运行自己的命令、编辑文件或打开图像。您的客户的工具照常工作。这需要应用程序服务器上有Codex CLI 0.125.0 或更高版本。较旧的CLI会忽略该设置并保留其自己的工具可用。该设置不控制您添加到应用程序服务器自己的`config.toml`的MCP服务器。
+
+要让Codex在那里运行命令，请在连接的`providerSpecificData`中设置`OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`或`codexAppServerAllowCommands: "true"`。然后，每个可以使用此提供程序的客户端都可以运行命令，因此以只能读取这些命令所需内容的用户身份运行应用程序服务器。
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` （或`codexAppServerSandbox`）设置这些命令的限制。它不会打开或关闭它们：
+
+| 价值                        | 命令可以做什么                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `read-only`                 | 读取应用程序服务器用户可以读取的每个文件。什么也不写。                              |
+| `workspace-write` （默认）_ | 在工作目录 (`OMNIROUTE_CODEX_APPSERVER_CWD`) 和临时目录中进行相同的读取和写入操作。 |
+| `danger-full-access`        | 没有沙箱。                                                                          |
+
+线程是短暂的： Codex不会将它们保存在应用程序服务器的磁盘上，因此`codex resume`找不到它们。早期OmniRoute版本保存的线程保留在该磁盘上。
+
 ### 持久模式
 
-将`persistent_mode: true` （或`reasoning.effort: "persistent"`）发送到`POST /v1/responses`以使轮次运行长达 24 小时。应用程序服务器必须运行Codex CLI 0.178.0 或更高版本，登录并在模型支持的工作中列出`persistent` 。否则，请求会在回合开始前失败并显示`persistent_*`错误代码。
+将`persistent_mode: true` （或`reasoning.effort: "persistent"`）发送到`POST /v1/responses`以使轮次运行长达 24 小时。应用程序服务器必须运行Codex CLI 0.178.0 或更高版本，登录并在模型支持的工作中列出`persistent`。否则，请求会在回合开始前失败并显示`persistent_*`错误代码。
 
-对于非流式请求，添加`background: true`以在回合继续运行时获取响应 ID。使用该 ID 读取状态、取消转弯或转向。请参阅[背景和持续响应](../reference/API_REFERENCE.md#background-and-persistent-responses)。
+使用`stream: true`发送请求。当轮次继续运行时，使用`background: true`的非流式请求会失败并返回 502，并且尚无法读取、取消或通过 id 引导正在运行的轮次。请参阅[背景和持续响应](../reference/API_REFERENCE.md#background-and-persistent-responses)。
 
 ## 4. 部署场景
 

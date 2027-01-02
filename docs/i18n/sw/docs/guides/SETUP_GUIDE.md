@@ -8,13 +8,14 @@
 
 ## Jedwali la Yaliyomo
 
-- [Mbinu za Usakinishaji](#install-methods)
-- [Usanidi wa Zana ya CLI](#cli-tool-configuration)
+- [Sakinisha Mbinu](#install-methods)
+- [CLI Tool Configuration](#cli-tool-configuration)
 - [Usanidi wa Itifaki (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [Usanidi wa Muda wa Kuisha](#timeout-configuration)
-- [Hali ya Kugawanya Bandari](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Kuondoa Usakinishaji](#uninstalling)
+- [Gawanya-Port Mode](#split-port-mode)
+- [Linux tupu (xbps-src)](#void-linux-xbps-src-template)
+- [Inasasisha](#updating)
+- [Inaondoa](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (inapendekezwa)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Dashibodi hufunguliwa kwa `http://localhost:20128` na msingi wa API URL ni `http://localhost:20128/v1`.
 
-> **watumiaji wa npm:** Ikiwa npm itaonya kuwa hati za kusakinisha zilizuiwa (kwa mfano, `omniroute`, `better-sqlite3`), angalia [Utatuzi wa matatizo — npm install-scripts umezuiwa](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **watumiaji wa npm:** Amri ruka kifurushi cha kusakinisha hati kwa makusudi. Vifurushi tayari vina faili asili zilizoundwa awali. Kwa jinsi ya kuziangalia, angalia [npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows :** Kwa chaguo-msingi, OmniRoute hutumia `%APPDATA%\omniroute` wakati saraka ya `%USERPROFILE%\.omniroute` urithi haipo. Weka `DATA_DIR` ili kuchagua eneo tofauti la saraka ya data.
+
+<!-- -->
 
 > **Kumbuka:** `npm install` hutengeneza `.env` kiotomatiki kutoka `.env.example` mara ya kwanza. Usakinishaji unaofuata hautabatilisha `.env` iliyopo, kwa hivyo ubinafsishaji huhifadhiwa. Ili kuweka upya mbegu, futa `.env` kabla ya kuanza tena.
 
@@ -101,7 +104,7 @@ Ikichanganywa na env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, n.k
 | `omniroute doctor`      | Fanya ukaguzi wa afya wa ndani bila kuanzisha seva                                            |
 | `omniroute providers`   | Gundua, orodhesha, thibitisha, na jaribu watoa huduma kutoka CLI                              |
 | `omniroute config`      | CLI orodha ya usanidi wa zana —, pata, weka, thibitisha usanidi                               |
-| `omniroute status`      | Toleo la dashibodi ya hali ya nje ya mtandao —, DB, zana, usanidi                             |
+| `omniroute status`      | Toleo la — la hali ya nje ya mtandao, DB, zana, usanidi                                       |
 | `omniroute logs`        | Tiririsha kumbukumbu za matumizi kutoka kwa API (inasaidia `--follow`)                        |
 | `omniroute update`      | Angalia au utumie masasisho OmniRoute                                                         |
 | `omniroute provider`    | Dhibiti miunganisho ya watoa huduma — kuongeza, kuorodhesha, kuondoa, kujaribu, chaguo-msingi |
@@ -140,15 +143,15 @@ omniroute providers validate
 
 ---
 
-## Usanidi wa Zana ya CLI
+## CLI Tool Configuration
 
-### 1) Unganisha Watoa Huduma na Uunde Ufunguo wa API
+### 1) Unganisha Watoa Huduma na Unda Ufunguo API
 
-1. Fungua Dashibodi → `Providers` na uunganishe angalau mtoa huduma mmoja (OAuth au ufunguo wa API).
-2. Fungua Dashibodi → `Endpoints` na uunde ufunguo wa API.
-3. (Si lazima) Fungua Dashibodi → `Combos` na usanidi mnyororo wako wa mbadala.
+1. Fungua Dashibodi → `Providers` na uunganishe angalau mtoaji mmoja (OAuth au API key).
+2. Fungua Dashibodi → `Endpoints` na uunde kitufe cha API.
+3. (Si lazima) Fungua Dashibodi → `Combos` na uweke msururu wako wa kurudi nyuma.
 
-### 2) Elekeza Zana Yako ya Kuandika Misimbo
+### 2) Elekeza Chombo chako cha Kuandika
 
 ```txt
 Base URL: http://localhost:20128/v1
@@ -156,7 +159,7 @@ API Key:  [copy from Endpoint page]
 Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia anwani msingi ya uoanifu iliyo na tokeni badala yake:
+Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia msingi wa upatanifu wa ishara badala yake:
 
 ```txt
 Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
@@ -165,22 +168,23 @@ Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
 Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
 ```
 
-Hufanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDK zinazoendana na OpenAI.
+Rekodi ya ombi na historia ya matumizi huhifadhi njia hizi na `[redacted]` badala ya ufunguo. Wakala wa nyuma au kumbukumbu ya ufikiaji mbele ya OmniRoute bado huona kamili URL, kwa hivyo pendelea kichwa cha `Authorization` wakati wowote mhariri anaweza kukituma.
 
-#### Sanidi kiotomatiki kwa `setup-*`
+Inafanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDKs inayolingana na OpenAI .
 
-Badala ya kubandika anwani msingi na ufunguo mwenyewe, ruhusu OmniRoute iandike usanidi
-wa kila zana kutoka kwenye katalogi hai ya modeli. Amri moja kwa kila zana:
+#### Sanidi kiotomatiki na `setup-*`
+
+Badala ya kubandika URL msingi na ufunguo kwa mkono, acha OmniRoute iandike usanidi wa kila chombo kutoka kwa orodha ya modeli ya moja kwa moja. Amri moja kwa kila chombo:
 
 ```bash
-omniroute setup-codex        # profaili za ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (inaoendana na OpenAI)
-omniroute setup-cline        # mipangilio ya Cline CLI + kiendelezi cha VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # huchapisha hatua za ndani ya programu ya Cursor
-omniroute setup-roo          # uingizaji wa Roo Code + kielekezi cha autoImport
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kila moja hukubali `--remote <url> --api-key <key>` ili kusanidi zana ya ndani dhidi ya
-OmniRoute ya **mbali**, pamoja na `--dry-run` ili kuhakiki. Ili kuzindua CLI huku
-mazingira sahihi yakiwa yameingizwa na bila kuandika usanidi wowote, tumia kizinduzi cha jumla
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-vizinduzi vya awali vya kila zana `omniroute launch` (Claude Code) na
-`omniroute launch-codex` (Codex) bado vinapatikana.
+Kila mmoja anakubali `--remote <url> --api-key <key>` kusanidi zana ya ndani dhidi ya a** kijijini** OmniRoute, pamoja na `--dry-run` ya kuhakiki. Ili kuzindua CLI na env ya kulia iliyochomwa na hakuna usanidi ulioandikwa hata kidogo, tumia kizindua generic `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); vizindua vya urithi kwa kila chombo `omniroute launch` (Claude Code) na `omniroute launch-codex` (Codex) vinaendelea kupatikana.
 
-Kwa jedwali kamili (kile ambacho kila amri huandika, kila alama, ya ndani dhidi ya ya mbali, kanuni za anwani msingi
-za `/v1`), tazama **[Miunganisho ya CLI](./CLI-INTEGRATIONS.md)**.
+Kwa jedwali kamili (kile ambacho kila amri inaandika, kila bendera, mitaa dhidi ya kijijini, kanuni za msingi za URL `/v1` ), ona** [Ushirikiano wa CLI](./CLI-INTEGRATIONS.md)** .
 
-Kwa usanidi wa kina wa kila zana (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na nyinginezo), tazama **[Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md)** uliotengwa.
+Kwa usanidi wa kina kwa kila chombo (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Msimbo wa Kilo, Copilot, na zaidi), tazama iliyojitolea.** [Mwongozo wa Vyombo vya CLI](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -228,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP Usanidi wa Mteja
 
-**Msimbo wa Claude :**
+**Claude Code:**
 
-Claude Code inaunganisha juu HTTP, ambayo `omniroute --mcp` (stdio) haianzi. Usafiri wa HTTP umezimwa kwa chaguo-msingi: iwezeshe kwenye seva inayoendesha kwanza. Wakati kuingia kwenye dashibodi kumewashwa, ombi bila kitambulisho hupata `401`, kwa hivyo pitisha kitufe cha API ambacho kina `mcp:connect` (au `manage`); ufunguo usio na `manage`/`admin` pia unahitaji upeo wa kila chombo (tazama [MCP Server → MCP scopes tool](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code inaunganisha juu ya HTTP, ambayo `omniroute --mcp` (stdio) haianzi. Usafiri wa HTTP umezimwa kwa chaguo-msingi: iwezeshe kwenye seva inayoendesha kwanza. Wakati kuingia kwenye dashibodi kumewashwa, ombi bila kitambulisho hupata `401`, kwa hivyo pitisha kitufe cha API ambacho kina `mcp:connect` (au `manage`); ufunguo usio na `manage`/`admin` pia unahitaji upeo wa kila chombo (tazama [MCP Server → MCP scopes tool](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -261,7 +259,7 @@ Au, wakati `mcpTransport` ni `streamable-http` (iweke `/dashboard/mcp` au na `om
 
 Ufunguo husafiri kama `Authorization: Bearer <api-key>` (angalia [MCP Seva → Ufikiaji wa Mbali](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) kwa seva pangishi za mbali; ufunguo wa mbali unahitaji `mcp:connect` pamoja na mawanda yake read/write ).
 
-**Nyaraka kamili MCP :** [MCP Seva README](../../open-sse/mcp-server/README.md) — 110, usanidi IDE, wateja wa Python/TS/Go. Marejeleo ya opereta kwa zana za CCR/dedup mgandamizo (alama, sharti, upeo wa kila chombo, urejeleaji wa urejeshaji, uchunguzi): [Injini za Ukandamizaji → Masharti / mwongozo wa opereta](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Nyaraka kamili MCP :** [MCP Seva ya README](../../open-sse/mcp-server/README.md) — zana, usanidi IDE, wateja Python/TS/Go. Marejeleo ya opereta kwa zana za CCR/dedup mgandamizo (alama, sharti, upeo wa kila chombo, urejeleaji wa urejeshaji, uchunguzi): [Injini za Ukandamizaji → Masharti / mwongozo wa opereta](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### Usanidi wa A2A (Itifaki ya Wakala kwa Wakala)
 
@@ -285,44 +283,59 @@ curl -X POST http://localhost:20128/a2a \
 
 ## Usanidi wa Muda wa Kuisha
 
-### Muda wa Msingi wa Kuisha
+### Muda wa Msingi
 
-Kwa usambazaji mwingi, unahitaji vigeu hivi viwili pekee:
+Kwa usambazaji mwingi, unahitaji tu anuwai hizi mbili:
 
-| Kigeu                    | Chaguo-msingi                | Madhumuni                                                                                                                                                          |
-| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `REQUEST_TIMEOUT_MS`     | `600000`                     | Msingi wa pamoja wa muda wa kuisha kwa kuanza kwa jibu la upstream, muda fiche wa Undici, maombi ya alama ya utambulisho ya TLS, na maombi/proksi za daraja la API |
-| `STREAM_IDLE_TIMEOUT_MS` | hurithi `REQUEST_TIMEOUT_MS` | Pengo la juu zaidi kati ya vipande vya mtiririko kabla OmniRoute haijakatisha mtiririko wa SSE                                                                     |
+| Inaweza kubadilika       | Chaguomsingi                 | Kusudi                                                                                                                                                                  |
+| ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                     | Msingi ulioshirikiwa wa muda wa kuisha wa kuanza kwa majibu, muda uliofichwa wa Undici, maombi ya alama ya vidole TLS, na muda wa request/proxy wa daraja la API kuisha |
+| `STREAM_IDLE_TIMEOUT_MS` | hurithi `REQUEST_TIMEOUT_MS` | Pengo la juu zaidi kati ya vipande vya utiririshaji kabla ya OmniRoute kukomesha mtiririko wa SSE                                                                       |
 
-Utangamano wa nyuma umehifadhiwa: `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, na vigeu vingine vilivyopo vya muda wa kuisha kwa kila safu bado vinafanya kazi na vinabatilisha msingi wa pamoja.
+Uoanifu wa nyuma umehifadhiwa: zilizopo `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, na safu zingine za muda wa kuisha kwa kila safu bado zinafanya kazi na kubatilisha msingi ulioshirikiwa.
 
-### Vidokezo Mahususi kwa Watoa Huduma
+### Vidokezo Maalum vya Mtoa huduma
 
-Kwa upstream zinazooana na Claude Code (`anthropic-compatible-cc-*`), OmniRoute hutengeneza kichwa cha nje cha `X-Stainless-Timeout` kutokana na muda wa kuisha wa fetch uliotatuliwa ili muda wa kuisha wa usomaji upande wa mtoa huduma uendelee kuambatana na usanidi wako wa mazingira.
+Kwa mitiririko ya juu inayoendana na Claude Code(`anthropic-compatible-cc-*`), OmniRoute hupata kichwa cha `X-Stainless-Timeout` kinachotoka kutoka kwa muda uliosuluhishwa wa kuleta ili muda wa kusomwa kwa upande wa mtoa huduma ubaki kulingana na usanidi wako wa env.
 
-Kwa proksi geuzi za wahusika wengine zinazooana na Claude Code, OmniRoute huweka mkusanyiko chaguo-msingi wa `anthropic-beta` kuwa wa tahadhari na, wakati `Client Cache Control` imeachwa kwenye `Auto`, husambaza tu viashirio vya `cache_control` vilivyotolewa na mteja. Washa kigeuzi cha kila muunganisho cha "Enable redact-thinking beta" tu wakati upstream inahitaji mahususi mitiririko ya fikra iliyofichwa ya Claude.
+Kwa seva mbadala zinazolingana Claude Code-zinazoendana za wahusika wengine, OmniRoute huweka `anthropic-beta` seti chaguo-msingi kuwa kihafidhina na, `Client Cache Control` inapoachwa kwenye `Auto`, inapeleka mbele tu alama za `cache_control` zinazotolewa na mteja. Washa kigeuzi cha kila muunganisho "Washa beta ya kufikiria upya" wakati tu mkondo wa juu unahitaji mitiririko ya kufikiri Claude iliyorekebishwa.
 
-### Ubatilishaji wa Kina wa Muda wa Kuisha
+### Ubatizo wa Muda wa Kuisha wa Juu
 
-| Kigeu                                    | Chaguo-msingi                              | Madhumuni                                                                                   |
-| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | hurithi `REQUEST_TIMEOUT_MS`               | Muda wa kuisha wa kuanza kwa jibu la upstream unaotumika hadi vichwa vya jibu vifike        |
-| `FETCH_HEADERS_TIMEOUT_MS`               | hurithi `FETCH_TIMEOUT_MS`                 | Kikomo cha muda cha Undici cha kupokea vichwa vya jibu la upstream                          |
-| `FETCH_BODY_TIMEOUT_MS`                  | hurithi `FETCH_TIMEOUT_MS`                 | Kikomo cha muda cha Undici kati ya vipande vya mwili wa upstream (`0` hukizima)             |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Muda wa kuisha wa muunganisho wa TCP wa Undici                                              |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Muda wa kuisha wa soketi ya keep-alive ya Undici ikiwa haitumiki                            |
-| `TLS_CLIENT_TIMEOUT_MS`                  | hurithi `FETCH_TIMEOUT_MS`                 | Muda wa kuisha kwa maombi ya alama ya utambulisho ya TLS yaliyofanywa kupitia `wreq-js`     |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | hurithi `REQUEST_TIMEOUT_MS` au `600000`   | Muda wa kuisha wa usambazaji wa proksi ya `/v1` kutoka porti ya API hadi porti ya dashibodi |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Muda wa kuisha wa ombi linaloingia kwenye seva ya daraja la API                             |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Muda wa kuisha wa vichwa vinavyoingia kwenye seva ya daraja la API                          |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Muda wa kuisha wa keep-alive kwenye seva ya daraja la API                                   |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Muda wa kuisha kwa kutotumika kwa soketi kwenye seva ya daraja la API (`0` hukizima)        |
+| Inaweza kubadilika                       | Chaguomsingi                               | Kusudi                                                                                       |
+| ---------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | hurithi `REQUEST_TIMEOUT_MS`               | Muda wa kuisha kwa kuanza kwa majibu juu mkondo unatumika hadi vichwa vya majibu vifike      |
+| `FETCH_HEADERS_TIMEOUT_MS`               | hurithi `FETCH_TIMEOUT_MS`                 | Undici kikomo cha muda cha kupokea vichwa vya majibu juu ya mkondo                           |
+| `FETCH_BODY_TIMEOUT_MS`                  | hurithi `FETCH_TIMEOUT_MS`                 | Undici kikomo cha muda kati ya vipande vya mwili wa juu (`0` huizima)                        |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP kuunganisha umeisha                                                               |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici umeisha kwa soketi ya kuweka-hai bila kufanya kitu                                    |
+| `TLS_CLIENT_TIMEOUT_MS`                  | hurithi `FETCH_TIMEOUT_MS`                 | Muda umeisha kwa maombi ya alama ya vidole TLS yaliyotolewa kupitia `wreq-js`                |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | hurithi `REQUEST_TIMEOUT_MS` au `600000`   | Muda umeisha kwa usambazaji wa proksi ya `/v1` kutoka mlango wa API hadi mlango wa dashibodi |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Muda wa ombi linaloingia umekwisha kwenye seva ya daraja la API                              |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Muda wa kichwa unaoingia umekwisha kwenye seva ya daraja la API                              |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Muda wa kuisha kwenye seva ya daraja la API                                                  |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Muda wa kuisha kwa tundu kwenye seva ya daraja la API (`0` huizima)                          |
 
-> **Kumbuka:** Kwa maombi ya mtiririko, `FETCH_TIMEOUT_MS` hushughulikia tu kuanzisha muunganisho / kusubiri jibu la kwanza la upstream. Mtiririko ukishaanza kufanya kazi, OmniRoute itakatisha tu kunapotokea kusimama halisi (`STREAM_IDLE_TIMEOUT_MS`) au kutotumika kwa mwili wa Undici (`FETCH_BODY_TIMEOUT_MS`).
+> **Kumbuka:** Kwa maombi ya kutiririsha, `FETCH_TIMEOUT_MS` inashughulikia tu usanidi wa muunganisho / kusubiri jibu la kwanza la mkondo. Mara tu mtiririko unapotumika, OmniRoute itaacha tu kwenye kibanda halisi (`STREAM_IDLE_TIMEOUT_MS`) au kutofanya kazi kwa mwili wa Undici (`FETCH_BODY_TIMEOUT_MS`).
 
-### Utangamano wa Proksi Geuzi
+### Upatanifu wa Wakala wa Nyuma
 
-Ukiendesha OmniRoute nyuma ya Nginx, Caddy, Cloudflare, au proksi nyingine geuzi, hakikisha muda wa kuisha wa proksi pia ni mrefu kuliko muda wa kuisha wa mtiririko/fetch wa OmniRoute.
+Ukiendesha OmniRoute nyuma ya Nginx, Caddy, Cloudflare, au seva mbadala nyingine ya kinyume, hakikisha kwamba muda wa seva mbadala pia ni wa juu kuliko muda wako OmniRoute stream/fetch.
+
+Seva mbadala pia hukata muunganisho ambao hukaa kimya kwa muda mrefu sana. Jibu linakaa kimya kwa muda gani inategemea aina yake:
+
+- A** mkondo** si kimya. OmniRoute hutuma mapigo ya moyo kila baada ya sekunde 15 (`SSE_HEARTBEAT_INTERVAL_MS`, `0` huizima). Ni Anthropic `ping`, sehemu ya OpenAI isiyo na chaguo (sehemu tupu kwenye njia ya Gemini ), au tukio la Majibu `response.in_progress`. Kwa fomati zingine za mtiririko mapigo ya moyo ni laini ya maoni ya `:`, na hutumwa tu wakati `OMNIROUTE_SSE_COMMENTS=on`.
+- A** yasiyo ya kutiririsha** jibu ni kimya hadi iko tayari. OmniRoute haitumi chochote kwa wakati huo isipokuwa umeweka `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Inatumika kwa `/v1/messages`, `/v1/responses` na `/v1/chat/completions`.
+
+Mawimbi haya hayaongezi wakati gari la pembeni la Bifrost, au mtoa huduma amewekwa `OMNIROUTE_SELF_HOSTED_PROVIDERS`, anapojibu `/v1/chat/completions`, au Bifrost inapotiririsha `/v1/messages`. Hapo, weka kikomo cha seva mbadala juu ya ukimya mrefu zaidi wa mkondo wa juu.
+
+| Kikomo                                           | Inakata nini                                              | Nini cha kufanya                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (sek 60 chaguomsingi) | Muunganisho usio na baiti kutoka OmniRoute kwa muda huo   | Mitiririko hubaki wazi kwa sababu ya mapigo ya moyo. Kwa majibu yasiyo ya kutiririsha, iweke juu ya jibu lako polepole zaidi, au weka `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [Mwongozo wa VM](../ops/VM_DEPLOYMENT_GUIDE.md) unatumia `600s`.                       |
+| Cloudflare (kosa 524)                            | Muunganisho usio na byte kutoka OmniRoute kwa sekunde 125 | Weka `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Baada ya muda huo OmniRoute hutuma `200` kwanza. Kosa la kuchelewa basi hufika kama mwili wa makosa ya JSON chini ya hiyo `200`. Kanda za Biashara pekee ndizo zinaweza kuongeza kikomo, hadi sekunde 6,000.      |
+| `requestTimeout` ya seva kuu                     | Ombi ambalo mteja hajamaliza kutuma baada ya sekunde 300  | Hakuna kitu. Ni chaguo-msingi la Node, na OmniRoute haijaiweka kwenye seva kuu. Haikati ombi ambalo limekamilika na inangojea jibu polepole. Katika hali ya bandari-mgawanyiko bandari ya API hutumia `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (jedwali hapo juu). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` imezimwa kwa chaguo-msingi. Tazama [ENVIRONMENT.md](../reference/ENVIRONMENT.md) kwa maandishi kamili.
 
 ---
 
@@ -366,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -416,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Inasasisha
+
+Hatua hizi husasisha npm install ya kimataifa (`npm install -g omniroute`). Amri ya `omniroute update` inaendesha `npm install -g`.
+
+1. **Hifadhi nakala ya data yako.** Sasisho hufanya nakala ya faili za programu ya CLI pekee. Hainakili hifadhidata yako.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Angalia toleo jipya.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Msimbo wa kuondoka ni `0` ukiwa umesasishwa. Ni `1` wakati toleo jipya lipo, au wakati toleo la hivi punde haliwezi kusomeka.
+
+3. **Tumia sasisho.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` haombi uthibitisho. Ongeza `--dry-run` badala yake kuona amri ya kusakinisha bila kuiendesha. Ili kusasisha kwa mkono, endesha amri ile ile ambayo sasisho huendesha:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Anzisha tena seva.** Seva inayoendesha huweka toleo la zamani hadi iwashe tena.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Ikiwa ulianzisha seva na `--port`, toa `--port` sawa hapa. Ikiwa systemd au pm2 inaendesha seva, iwashe tena na zana hiyo.
+
+Ili kupata urejeshaji kiotomatiki, ongeza bendera kwenye sasisho lenyewe: `omniroute update --apply --rollback-on-failure`. Ikiwa toleo jipya halitaanza, kiboreshaji hurejesha toleo la awali na data yake. Bendera hairekebishi sasisho ambalo tayari limeshindwa bila hiyo. Inafanya kazi kwa npm install ya kimataifa kwenye Linux na huduma ya daemon. Angalia [Kuokoa kutoka kwa sasisho ambalo halijafaulu](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Ili kurejesha nakala ya data, simamisha seva kwanza. `omniroute restore` inakataa kufanya kazi wakati seva iko juu.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

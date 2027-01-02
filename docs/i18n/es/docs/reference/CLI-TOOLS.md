@@ -8,7 +8,7 @@ OmniRoute se integra con tres categorías de herramientas CLI distribuidas en tr
 
 | Página          | Ruta                    | Concepto                                                                                        | Contar       |
 | --------------- | ----------------------- | ----------------------------------------------------------------------------------------------- | ------------ |
-| **Código CLI**  | `/dashboard/cli-code`   | Herramientas de codificación a las que apunta OmniRoute (Cliente → CLI → OmniRoute → Proveedor) | 26           |
+| **Código CLI**  | `/dashboard/cli-code`   | Herramientas de codificación a las que apunta OmniRoute (Cliente → CLI → OmniRoute → Proveedor) | 25           |
 | **Agentes CLI** | `/dashboard/cli-agents` | Agentes autónomos a los que apuntas OmniRoute (mismo flujo, mayor alcance)                      | 11           |
 | **Agentes ACP** | `/dashboard/acp-agents` | CLIs que OmniRoute genera como backend a través de stdio/ACP (flujo inverso)                    | ver registro |
 
@@ -105,13 +105,13 @@ una interfaz sin añadirlo a las demás, el conjunto de pruebas falla en lugar d
 
 ---
 
-## 1. Catálogo de Código CLI (28 herramientas)
+## 1. Catálogo de Código CLI (30 herramientas)
 
 Todas las herramientas que aparecen en `/dashboard/cli-code`. Aquellos con `baseUrlSupport: none` están conectados a través de MITM o una guía manual en lugar de un URL base personalizado:
 
 | identificación    | nombre                            | proveedor             | baseUrlSupport | configType                | acpSpawnable |
 | ----------------- | --------------------------------- | --------------------- | -------------- | ------------------------- | ------------ |
-| claudio           | Código Claude                     | Anthropic             | lleno          | ambiente                  | verdadero    |
+| claudio           | Claude Code                       | Anthropic             | lleno          | ambiente                  | verdadero    |
 | códice            | OpenAI Codex CLI                  | OpenAI                | lleno          | costumbre                 | verdadero    |
 | código z          | ZCode (plan de codificación GLM ) | Z.ai                  | ninguno        | costumbre                 | FALSO        |
 | clina             | Cline                             | OSS (ex-Claude Dev)   | lleno          | costumbre                 | verdadero    |
@@ -124,23 +124,26 @@ Todas las herramientas que aparecen en `/dashboard/cli-code`. Aquellos con `base
 | deepseek-tui      | DeepSeek TUI                      | Cazador Bown (OSS)    | lleno          | costumbre                 | FALSO        |
 | código de ballena | CodeWhale                         | Hmbown (OSS)          | lleno          | costumbre                 | FALSO        |
 | código abierto    | OpenCode                          | Anomalía (ex-SST)     | lleno          | guía                      | verdadero    |
-| droide            | Droide de fábrica                 | fábrica AI            | parcial        | guía                      | FALSO        |
+| droide            | Factory Droid                     | fábrica AI            | parcial        | guía                      | FALSO        |
 | copiloto          | GitHub Copilot CLI                | GitHub/MS             | lleno          | costumbre                 | FALSO        |
 | cursor-cli        | Cursor CLI                        | Cualquier esfera      | parcial        | guía                      | verdadero    |
 | eperlano          | Eperlano                          | leonardcser (OSS)     | lleno          | costumbre                 | FALSO        |
 | pi                | Pi (agente de codificación pi)    | M. Zechner (OSS)      | lleno          | costumbre                 | FALSO        |
 | construcción grok | Construir Grok                    | xAI                   | lleno          | costumbre                 | FALSO        |
-| aplastar          | Aplastar                          | OSS (encanto)         | lleno          | costumbre                 | FALSO        |
+| aplastar          | Crush                             | OSS (encanto)         | lleno          | costumbre                 | FALSO        |
 | qwen              | Código Qwen                       | Alibaba               | lleno          | guía                      | verdadero    |
 | claudia abierta   | OpenClaude                        | Gitlawb (OSS)         | lleno          | guía                      | FALSO        |
+| código atómico    | AtomCode                          | AtomGit (OSS)         | lleno          | guía                      | FALSO        |
+| ambiente-mistral  | Mistral Vibe CLI                  | Mistral AI            | lleno          | costumbre                 | verdadero    |
 | zed               | Zed                               | Industrias Zed        | lleno          | guía                      | FALSO        |
 | cursor            | Cursor                            | Cualquier esfera      | ninguno        | guía                      | FALSO        |
 | antigravedad      | Antigravity                       | Google                | ninguno        | mitm                      | FALSO        |
-| Hermes            | Hermes                            | Nosotros investigamos | ninguno        | guía                      | FALSO        |
-| Kiro              | Kiro AI                           | Amazon                | ninguno        | mitm                      | FALSO        |
+| Hermes            | Hermes                            | Nuestra investigación | ninguno        | guía                      | FALSO        |
+| kiro              | Kiro AI                           | Amazon                | ninguno        | mitm                      | FALSO        |
 | costumbre         | CLI personalizado                 | —                     | lleno          | constructor personalizado | FALSO        |
 
 Las herramientas con `baseUrlSupport: "partial"` muestran una insignia "⚠ Base URL parcial" en la tarjeta del tablero.
+
 ---
 
 ## 2. Catálogo de Agentes CLI (11 herramientas)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` son API primero y, por lo tanto, funcionan en el contexto local o remoto activo. La entrada de credenciales debe utilizar `--credential-stdin` o `--credential-env`; `--dry-run --json` informa solo presence/shape. redactado `providers available` lee el catálogo OmniRoute ; `providers list/test/test-all/validate` conserva su comportamiento SQLite local y no requiere que el servidor esté en ejecución.
+`providers add/import/auth/edit/remove` son API primero y, por lo tanto, funcionan en el contexto local o remoto activo. La entrada de credenciales debe utilizar `--credential-stdin` o `--credential-env`; `--dry-run --json` informa solo presence/shape. redactado `providers available` lee el catálogo OmniRoute ; `providers list/test/test-all/validate` lee la base de datos de esta máquina y no requiere que el servidor esté en ejecución. Para un servidor remoto, consulte [Comandos que permanecen en su máquina](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Para un nodo personalizado compatible con OpenAI o Anthropic, adjunte las credenciales al nodo ID devuelto por `omniroute nodes add`, usando `omniroute keys add "$NODE_ID" --stdin`. Esto requiere un servidor en ejecución y autenticación de administración para el contexto activo. El CLI usa `POST /api/providers`, que valida el nodo y copia la configuración de su punto final en la conexión. Un nodo faltante, un error de autorización o un servidor no disponible devuelven un error sin crear una credencial alternativa local.
 

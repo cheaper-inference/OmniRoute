@@ -4,13 +4,15 @@
 
 ---
 
-> **TL;DR** — kolm käsku, üks kohalik lõpp-punkt, null kuutasu. Ei mingit SaaS arveldust, ei mingit mitme rentniku isolatsiooni ega hostitud viiptöötluse hüpet. Teie juhised suunatakse otse teie valitud teenusepakkujale.
+> **TL;DR** — kolm käsku, üks kohalik lõpp-punkt, null kuutasu. Ei mingit SaaS arveldust, ei mingit mitme rentniku isolatsiooni ega hostitud viiptöötluse hüpet. Teie juhised lähevad otse teie valitud teenusepakkujale.
+
+<!-- -->
 
 > **Versiooni märkus:** see voog kehtib alates** v3.8.51** sisse. Kaks faili, mida see kasutab (`docker-compose.selfhost.yml` ja `.env.selfhost.example`) ei ole versioonis 3.8.50 ega üheski varasemas sildis. Versioonil 3.8.50 kasutage selle asemel [Docker juhendis ühe konteineriga `docker run` voogu](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,25 +41,25 @@ OmniRoute tarnib keerulist `docker-compose.yml` koos profiilidega (`base`, `web`
 
 - Docker Engine 24 + (või Docker Desktop 4.30 +) koos Compose v2 pistikprogrammiga.
 - ~ 2 GB RAM tasuta (vt [Suuruse määramine](#sizing-the-container) ).
-- Pakkuja API -võti mis tahes toetatud pakkujalt (OpenAI, Anthropic, Google või ühelt [79-st tasuta juurdepääsuga pakkujast](./FREE-TIERS-GUIDE.md) ).
+- Pakkuja API-võti mis tahes toetatud pakkujalt (OpenAI, Anthropic, Google või ühelt [79-st tasuta juurdepääsuga pakkujast](./FREE-TIERS-GUIDE.md) ).
 
-Pole vaja koostada tööriistaahelat, sõlme ega git-klooni: laadite alla kaks faili (koostamisfail ja env-mall, samm 1) ning pilt tõmmatakse.
+Pole vaja koostada tööriistaahelat, sõlme ega git clone : laadite alla kaks faili (koostamisfail ja env-mall, samm 1) ning pilt tõmmatakse.
 
 ---
 
 ## 1. samm — seadistamine (1 min)
 
-Laadige kaks isehosti faili alla tühja kataloogi, mis on kinnitatud väljalaskesildi külge, ja looge mallist oma `.env` :
+Laadige kaks isehosti faili tühja kataloogi ja looge mallist oma `.env`. `main` harus on uusim versioon:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Kas töötate git-kloonist v3.8.51 või uuema versiooniga? Mõlemad failid on repo juurtes; lihtsalt käivitage `cp`.)
+(Kas töötate git clone versiooniga v3.8.51 või uuema versiooniga? Mõlemad failid on repo juurtes; lihtsalt käivitage `cp`.)
 
 Koostamisfail loeb**`./.env` `docker-compose.selfhost.yml` kõrval** (`env_file: .env`). On küll** mitte** loe `~/.omniroute/.env`: see fail kuulub npm CLI install (`omniroute` käsk, vt [Kohalik binaarne ehitamine](#local-binary-build-optional) ) ja ei mõjuta Docker voogu.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` nõuab, et `/v1` -päringute jaoks on vaja API -võtit (toimib ka sisselogitud armatuurlaua seanss) ja armatuurlaud nõuab sisselogimist, kui parool on olemas. Esimesel külastusel loote armatuurlaua sisselogimisviisardis sisselogimisparooli; selle sammu vahelejätmine lülitab armatuurlauale sisselogimise välja isegi `REQUIRE_API_KEY=true` puhul. Docker pordi edastamine muudab teie brauseri konteineri jaoks mittekohalikuks, nii et pärast parooli esitamist küsib viisard ühekordset alglaadimisluba, mille konteiner sel hetkel oma logisse prindib:
+`REQUIRE_API_KEY=true` nõuab, et `/v1`-päringute jaoks on vaja API-võtit (toimib ka sisselogitud armatuurlaua seanss) ja armatuurlaud nõuab sisselogimist, kui parool on olemas. Esimesel külastusel loote armatuurlaua sisselogimisviisardis sisselogimisparooli; selle sammu vahelejätmine lülitab armatuurlauale sisselogimise välja isegi `REQUIRE_API_KEY=true` puhul. Docker pordi edastamine muudab teie brauseri konteineri jaoks mittekohalikuks, nii et pärast parooli esitamist küsib viisard ühekordset alglaadimisluba, mille konteiner prindib sel hetkel oma logisse:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -78,13 +80,13 @@ Teistel muutujatel (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 
 ---
 
-## Samm 2 — Start (1 min)
+## 2. — Start (1 min)
 
 ```bash
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Tõmbab `cheaperinference/omniroute:latest` (mitme kaarega AMD64 + ARM64, ~ 530 MB tihendatud) ja `redis:8.8.5-alpine`, käivitab mõlemad ja ootab, kuni Redis on terve, enne kui rakendus käivitub.
+Tõmbab `cheaperinference/omniroute:latest` (mitme kaarega AMD64 + ARM64, ~ 530 MB tihendatud) ja `redis:8.8.6-alpine`, käivitab mõlemad ja ootab, kuni Redis on terve, enne kui rakendus käivitub.
 
 ### 3. samm — kinnitamine (30 s)
 
@@ -128,7 +130,7 @@ Kõik kolm on seotud** ainult loopback** vaikimisi. Redis on** mitte** avaldatak
 http://127.0.0.1:20128/v1
 ```
 
-Pakkuja valiku kohta vaadake [tasuta tasandite juhendit.](./FREE-TIERS-GUIDE.md) — OmniRoute seab ühe lõpp-punkti taha 79 tasuta juurdepääsuga pakkujat, nii et saate käivitada `model: "auto"` et valida päringu kohta parim tasuta valik.
+Pakkuja valiku kohta vaadake [tasuta tasandite juhendit.](./FREE-TIERS-GUIDE.md) — OmniRoute paneb ühe lõpp-punkti taha 79 tasuta juurdepääsuga pakkujat, nii et saate käivitada `model: "auto"`, et valida päringu kohta parim tasuta valik.
 
 ---
 
@@ -151,11 +153,11 @@ Mälu on V8 kuhja lagi; natiivsed puhvrid (SQLite, ONNX, better-sqlite3) asuvad 
 Kas eelistate kahendkoodi Docker asemel? Npm pakett on sama koodiga:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-See käivitab Next.js eraldiseisva serveri otse teie hostis samades portides. See hoiab oma andmeid ja `.env` vaikimisi `~/.omniroute` (kui `~/.omniroute` pole olemas: `%APPDATA%\omniroute` on Windows või `$XDG_CONFIG_HOME/omniroute`, kui see muutuja on määratud; `$DATA_DIR` alistab need kõik), mitte `./data` -kataloogis ei paigaldata Docker voogu. Kasutage seda siis, kui te ei saa Docker käivitada (nt lukustatud VM). Ülaltoodud konteineritee on soovitatav vaikeseade, kuna see koondab täpse käitusaja, millega pilti testiti.
+See käivitab Next.js eraldiseisva serveri otse teie hostis samades portides. See hoiab oma andmeid ja `.env` vaikimisi `~/.omniroute` (kui `~/.omniroute` pole olemas: `%APPDATA%\omniroute` on Windows või `$XDG_CONFIG_HOME/omniroute`, kui see muutuja on määratud; `$DATA_DIR` alistab need kõik), mitte `./data`-kataloogis ei paigaldata Docker voogu. Kasutage seda, kui te ei saa Docker käivitada (nt lukustatud VM). Ülaltoodud konteineritee on soovitatav vaikeseade, kuna see koondab täpse käitusaja, millega pilti testiti.
 
 Allikast (ainult arendus — mitte juurutustee):
 
@@ -172,9 +174,9 @@ npm run build && npm start
 
 **Ärge tehke** pöörake `APP_BIND_HOST=0.0.0.0` ja `REQUIRE_API_KEY=false`. See avaldab avatud `/v1` puhverserveri igas LAN/WAN liideses — igaüks võrgus saab teie teenusepakkuja kvoote põletada. Järjekord on fikseeritud:
 
-1. Määrake `REQUIRE_API_KEY=true` sisse `.env`.
+1. Määrake `REQUIRE_API_KEY=true` olekusse `.env`, seejärel taaskäivitage OmniRoute: see loeb seda faili ainult käivitamisel. Funktsiooniga Docker Compose käivita `docker compose -f docker-compose.selfhost.yml up -d` uuesti, sest `docker restart` säilitab vana väärtuse.
 2. Looge sisselogimisviisardis sisselogimisparool (vt ülal) ja logige sisse.
-3. _Ainult siis_ määrake `APP_BIND_HOST=0.0.0.0` (või asetage autentimist jõustav pöördpuhverserver ette ja hoidke tagasisilmus).
+3. _Ainult siis_ määrake `APP_BIND_HOST=0.0.0.0` (või pange ette autentimist jõustav pöördpuhverserver ja hoidke tagasisilmus).
 
 TLS / domeeni jaoks käivitage ees Caddy või Traefik ja jätke `APP_BIND_HOST` olekusse `127.0.0.1`. Kopeerimise ja kleepimise pöördpuhverserveri konfiguratsioonide kohta vaadake jaotisi [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) ja [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel).
 
@@ -183,19 +185,43 @@ TLS / domeeni jaoks käivitage ees Caddy või Traefik ja jätke `APP_BIND_HOST` 
 ## Andmed, varukoopiad ja lähtestused
 
 - **Andmerež** : `./data` (seotud `/app/data` külge). Siin asuvad kõik SQLite DBs, migratsioonid, kontrolljälg ja krüptitud pakkuja võtmed.
-- **Varukoopiad** : SQLite automaatne varundamine on vaikimisi sisse lülitatud (`DISABLE_SQLITE_AUTO_BACKUP` on tühistatud, → on lubatud). Käsitsi hetktõmmise tegemiseks:
+- **Varukoopiad** : SQLite automaatne varundamine on vaikimisi sisse lülitatud (`DISABLE_SQLITE_AUTO_BACKUP` on tühistatud, → on lubatud). Käsitsi varundamiseks avage** Seaded** →** Kindral** →** Säilitamine** armatuurlaual ja klõpsake** Varunda kohe** .** Kuva varukoopiad** samal kaardil taastab ühe ja** Ekspordi andmebaas** laadib alla koopia, et seda teises masinas hoida.** Impordi andmebaas** laadib selle koopia tagasi.
+
+  Ainuüksi koopia ei taasta teie teenusepakkuja mandaate. Need on krüptitud ja võti on `./data/server.env`, mille OmniRoute loob esimesel käivitamisel. Hoidke seda faili koos koopiaga privaatses kohas, sest see avab mandaadid. Kui määrate `STORAGE_ENCRYPTION_KEY` väärtuseks `.env`, jätke see väärtus selle asemel alles.
+
+  Kui käivitate Compose'i hoidla kloonist, varundatakse ja taastatakse kaks skripti hostist. Peatage OmniRoute enne, kui käivitate ühe:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Taastage `./bin/restore-data.sh`.
-- **Lähtestage armatuurlaua parool** :
+
+  Varundamiseks toimige järgmiselt.
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Taastamiseks:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Seejärel käivitage OmniRoute uuesti:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Kui vajasite skriptide jaoks `sudo`, käivitage `sudo chown -R 1000:1000 ./data` enne selle käivitamist (vt `EACCES` kirjet [jaotises Levinud probleemid](#common-issues) ).
+
+- **Lähtestage armatuurlaua parool** (v3.8.57 või uuem):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Lähtestage eeskirjad** (routing/failover/quota tehase vaikeseadetele):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Mõne sekundi pärast saate uue parooliga sisse logida. Vanemate piltide, npm-i ja töölauarakenduse kohta vaadake teemat [Unustasin armatuurlaua parooli](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ TLS / domeeni jaoks käivitage ees Caddy või Traefik ja jätke `APP_BIND_HOST` 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Isehosti failid pole teie praeguses kataloogis. Laadige need esmalt alla (vt [1. sammu](#step-1--configure-1-min) ); need tarnitakse alates versioonist 3.8.51, seega pole sildiga kinnitatud URLs versiooni v3.8.50 või varasema jaoks olemas. V3.8.50 puhul kasutage [`docker run` voogu](../guides/DOCKER_GUIDE.md#quick-run).
+Isehosti failid pole teie praeguses kataloogis. Laadige need esmalt alla (vt [1. sammu](#step-1--configure-1-min) ). Need on mõeldud versioonile 3.8.51 ja uuematele versioonidele. V3.8.50 puhul kasutage [`docker run` voogu](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Selle parandamiseks on kaks võimalust dokumenteeritud vaikeseadet muutmata:
 - **`chown` saatejuht rež** konteineri kasutajale, nii et sidumiskinnitus on kirjutatav. Pilt töötab `node` kasutajana (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Valige Dockeri hallatav nimeline köide** bind mount asemel: `docker-compose.selfhost.yml`, kommenteerige `- ./data:/app/data` rida ja tühjendage selle all olev `- omniroute-data:/app/data` alternatiiv, millele lisandub `omniroute-data:` kirje tipptaseme `volumes:` all. Pange tähele, et see muudab teie andmete asukohta:
   - algab uue nimega köide** tühi** — olemasoleval installil, kopeerige kõigepealt `./data` sellesse või OmniRoute käivitub uue eksemplarina;
-  - `bin/snapshot-data.sh` ja `bin/restore-data.sh` read/write `./data` otse hostis, nii et nad ei näe nimega köite sisu, kui te seda eraldi ei varunda, näiteks:
+  - `bin/snapshot-data.sh` ja `bin/restore-data.sh` töötavad hosti kataloogis, nii et nad ei näe nimelist köidet. Varundage see eraldi, näiteks:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -299,10 +325,10 @@ Enne kui paljastate silmusetagamise:
 
 - [ ] `REQUIRE_API_KEY=true` `.env`
 - [ ] Armatuurlaua sisselogimise parool on sisselülitamisviisardis määratud tugevale unikaalsele väärtusele
-- [ ] `APP_BIND_HOST` lahkus `127.0.0.1` -st, _välja arvatud juhul, kui_ on autentimist jõustava puhverserveri taga
+- [ ] `APP_BIND_HOST` lahkus `127.0.0.1`-st, _välja arvatud juhul, kui_ on autentimist jõustava puhverserveri taga
 - [ ] TLS lõpeb Caddy/Traefik/Cloudflare ga ees (mitte kunagi tavaline HTTP WAN)
 - [ ] Redis pole hostile avaldatud (ise hosti koostamine juba jõustab selle)
-- [ ] `./data` helitugevust varundatakse regulaarselt (`bin/snapshot-data.sh`)
+- [ ] `./data` varundatakse regulaarselt oma krüpteerimisvõtmega (vt [Andmed, varundamine ja lähtestamine](#data-backups-and-resets) )
 - [ ] Pakkuja võtmeid vahetatakse vastavalt teenusepakkuja enda poliitikale
 
 Täieliku tarneahela / pildi / sõltuvuse auditi dimensiooni leiate jaotistest [SECURITY.md](../../SECURITY.md) ja [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

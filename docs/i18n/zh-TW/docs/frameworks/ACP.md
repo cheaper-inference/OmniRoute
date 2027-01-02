@@ -13,35 +13,25 @@ OmniRoute 將 **CLI 探索**、**原生 Agent Client Protocol** 與
 產生程序或提交提示的公開 API。內部的
 `AcpManager` 不會自動成為 HTTP 提供者的備援。
 
-## 已註冊的合約
+## 註冊合約
 
-`config/cli-tools-manifest.json` 是內建啟動
-二進位檔、引數與後端模式的唯一真實來源。登錄檔會從該資訊清單衍生其定義。
-偵測結果會快取 60 秒。
+`config/cli-tools-manifest.json`是內建啟動二進位檔案、參數和後端模式的真實來源。註冊表從該清單中得出其定義。檢測結果快取 60 秒。
 
-- `acp`：Gemini 合約會啟動 `gemini --experimental-acp`，並透過
-  官方 TypeScript SDK 使用以換行符分隔的 ACP JSON-RPC 進行通訊。
-- `stdio-adapter`：其他已註冊的合約會保留舊版的換行輸入、
-  stdout 輸出轉接器。輸出閒置兩秒後，其回應即告結束。
-  此轉接器**不會**證明這些 CLI 原生支援 ACP。
+- `acp`： Gemini合約推出`gemini --acp`。單獨的Antigravity CLI條目 (`agy`) 偵測`agy --version`並啟動`agy acp`。兩者都透過官方TypeScript SDK使用換行符號分隔的ACP JSON-RPC。
+- `stdio-adapter`：其他註冊合約保留舊版換行輸入、stdout 輸出適配器。兩秒的輸出空閒期結束其回應。這個適配器可以**不是**驗證ACP對這些CLIs的本機支援。
 
-Gemini 在其 [CLI 參考文件](https://geminicli.com/docs/cli/cli-reference/)中記載了此啟動旗標。
-用戶端使用[官方 ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-進行初始化、建立工作階段、提示請求、通知與取消。
+請參閱[Gemini CLI](https://geminicli.com/docs/cli/cli-reference/)和[Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/)的官方啟動文件。客戶端使用[官方的ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)進行初始化、會話建立、提示請求、通知和取消。
 
-自訂代理程式定義仍是由管理員控制的啟動合約。
-註冊二進位檔與引數，會授予該程序伺服器使用者的本機
-執行權限；註冊並不等同於沙箱。版本探查僅接受
-已註冊的可執行檔與可辨識的版本旗標。
+自訂代理定義仍然由管理員控制的啟動合約。註冊二進位檔案和參數授予處理伺服器使用者的本機執行權限；註冊不是沙箱。版本偵測器僅接受已註冊的可執行檔和已識別的版本標誌。
 
-## 內部啟動 API
+## 內部啟動API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // 僅傳遞刻意指派給此代理程式的提供者變數。
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -49,61 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // 在呼叫端應用程式中使用回應。
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` 會從已註冊的定義解析可執行檔與引數。
-呼叫端唯一可用的選項是 `cwd` 與 `env`；舊版
-`spawn(agentId, binary, args, env)` 簽章及可執行檔覆寫
-會遭到拒絕。此管理器不支援 HTTP 啟動合約。
+`spawn(agentId, options)`解析註冊定義中的可執行檔和參數，並接受`cwd`和`env`作為其啟動選項。可信任應用程式程式碼可以透過`httpMcpServers`傳遞單獨的第三個參數以及本機會話的工具更新回呼。預設授權為空。代理必須在收到`session/new`中的任何伺服器描述符之前通告HTTP MCP支援。管理器在啟動時捕獲授權並使用相同的值來建立會話。 Antigravity的啟動使用`--process-per-session`來獲得此類資助。
 
-子程序會繼承與 CLI 啟動器相同的作業系統、終端機、地區設定及憑證
-允許清單。伺服器／提供者密鑰不會從父程序環境複製。
-所選 CLI 所需的認證資訊必須明確傳遞，
-或透過該 CLI 自己的本機驗證來提供。子程序
-仍具有本機使用者的檔案系統權限，且可能讀取其自身的設定。
+子進程繼承與CLI啟動器相同的作業系統、終端機、區域設定和憑證允許清單。 Server/provider機密不是從父環境複製的。所選CLI所需的憑證必須明確傳遞或透過該CLI自己的本地身份驗證提供。子進程仍然具有本地用戶的檔案系統權限，並且可以讀取自己的配置。
 
-## 原生生命週期與限制
+## 本機生命週期與限制
 
-1. 產生已註冊的二進位程序、初始化 ACP，並建立以
-   所選工作目錄為根目錄的工作階段。初始化時限為十秒。
-2. 提交提示，並僅收集該工作階段的文字通知。
-   完成的判定依據是提示 RPC 回應，而非 stdout 靜默一段時間。
-3. 使用單一提示期限，其中包含任何尚未完成的初始化；預設
-   為 120 秒。同一程序內的並行提示會遭到拒絕。
-4. 原生操作逾時時，會嘗試執行 `session/cancel` 並終止程序。
-   終止前會保留一個有界的 100 ms 時窗，讓通知完成清空。
-5. 當初始化失敗、連線關閉、程序結束，或呼叫端將其終止時，
-   關閉傳輸狀態並移除工作階段。
+1. 產生已註冊的二進位文件，初始化ACP，並建立以所選工作目錄為根的會話。初始化有十秒的限制。
+2. 僅提交該會話的提示並收集文字通知。 `sendPromptResult`傳回擷取的文字以及本機提示RPC回應中報告的原因。 `sendPrompt`傳回任一後端的文字。
+3. 使用一個提示期限，包括任何未完成的初始化；預設值為 120 秒。同一進程中的並發提示將被拒絕。
+4. 在本機超時時，嘗試`session/cancel`並終止進程。有界的 100 毫秒視窗讓通知在終止前刷新。
+5. 當初始化失敗、連線關閉、進程退出或呼叫者終止進程時，關閉傳輸狀態並刪除會話。
 
-工具權限請求會遭到拒絕。系統不會宣告任何檔案系統或終端機用戶端
-能力。這些限制不會將子二進位檔置於沙箱中，
-也不會取代 CLI 自身的授權設定。
+工具權限請求被拒絕。沒有公佈任何檔案系統或終端客戶端功能。這些限制不會對子二進位檔案本身進行沙箱處理，也不會取代CLI自己的授權設定。
 
-原生文字與舊版 stdout/stderr 均最多保留 1 MiB 的字元，
-並保留最新輸出及截斷通知。單一原生線路
-訊框在 SDK 剖析前的大小上限為 2 MiB。緩衝區會於每次提示時重設。
+本機文字和舊版stdout/stderr都最多保留 1 個MiB字符，並保留最新的輸出並帶有截斷通知。在SDK解析之前，單一本機線幀限制為 2 MiB位元組。根據提示重置緩衝區。
 
-`kill(sessionId)` 會傳送 SIGTERM；若程序
-在五秒後仍未結束，則傳送 SIGKILL。舊版提示逾時會釋放監聽器與計時器，
-但會讓工作階段保持可用，以供另一個提示使用；呼叫端在完成後仍須負責
-呼叫 `kill()` 或 `killAll()`。
+`kill(sessionId)`發送SIGTERM，如果進程尚未退出，則在五秒後SIGKILL。傳統的提示逾時會釋放偵聽器和計時器，但使會話可用於另一個提示；完成後，呼叫者仍對`kill()`或`killAll()`負責。
 
-## 事件與檢查
+## 活動及檢查
 
-管理器會發出 `stdout`、`stderr` 與 `exit` 事件，每個事件都包含 `sessionId`。
-`sessionError` 會回報經過清理的傳輸錯誤。相容性 `error`
-事件僅在有訂閱者時發出，因此缺少二進位檔
-不會造成未處理的 EventEmitter 錯誤。
+管理器發出`stdout`、 `stderr`和`exit`，每個都帶有`sessionId`。 `sessionError`報告已清理的傳輸錯誤。相容性`error`事件僅在具有訂閱者時才會發出，因此遺失的二進位檔案不會導致未處理的EventEmitter錯誤。
 
-- `getSession(sessionId)` 會傳回受管理的工作階段或 `undefined`。
-- `getActiveSessions()` 會排除已停止或正在停止的工作階段。
-- `sendInput(sessionId, input)` 僅適用於執行中的舊版轉接器；
-  原生 ACP 會拒絕原始輸入，以保護其 JSON-RPC 串流。
-- `killAll()` 會終止該執行個體所管理的每個工作階段。
+選用工具更新回呼觀察原始會話目前回合的`tool_call`和`tool_call_update`通知。每個更新都帶有工具呼叫ID，並且可能包括結果或錯誤資料。工作人員執行工具呼叫並直接接收其結果。將所有觀察到的有效負載視為不可信資料。
+
+- `getSession(sessionId)`傳回託管會話或`undefined`。
+- `getActiveSessions()`排除已停止或正在停止的會話。
+- `sendInput(sessionId, input)`僅適用於即時舊版轉接器；本機ACP拒絕原始輸入以保護其 JSON-RPC 串流。
+- `killAll()`終止該實例管理的每個會話。
 
 ## 驗證界限
 

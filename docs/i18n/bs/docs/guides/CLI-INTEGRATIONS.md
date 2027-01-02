@@ -6,17 +6,16 @@
 
 Za dijeljeni izvršni manifest, ograničena podređena okruženja i trajno podešavanje Gemini, pogledajte [ugovore o pokretanju CLI](./CLI-LAUNCH-CONTRACTS.md).
 
-OmniRoute isporučuje familiju `setup-*` komandi koje konfigurišu kodiranje CLI (Codex, Claude Code, OpenCode, Cline, …) da koristi OmniRoute kao svoj pozadinski — tako da alat razgovara sa** jedan** krajnja tačka i OmniRoute rute do pravog provajdera sa auto-fallback. Naredbe za postavljanje koriste vaš aktivni lokalni ili udaljeni OmniRoute kontekst i konfiguriraju alat** tvoj** mašina. Recepti zasnovani na katalogu preuzimaju modele sa servera; recepti za jedan model prihvataju `--model` ili upit za model ID. Ključ API referencira varijabla okruženja gdje god ga alat podržava. Naredbe koje opstaju u fajlu lokalnog okruženja za alat su navedene u nastavku.
+OmniRoute isporučuje porodicu `setup-*` naredbi koje konfiguriraju kodiranje CLI (Codex, Claude Code, OpenCode, Cline, …) da koristi OmniRoute kao svoj pozadinski — tako da alat razgovara s** jedan** krajnja tačka i OmniRoute rute do pravog provajdera sa auto-fallback. Naredbe za postavljanje koriste vaš aktivni lokalni ili udaljeni OmniRoute kontekst i konfiguriraju alat** tvoj** mašina. Recepti zasnovani na katalogu preuzimaju modele sa servera; recepti za jedan model prihvataju `--model` ili upit za model ID. Ključ API referencira varijabla okruženja gdje god ga alat podržava. Naredbe koje opstaju u fajlu lokalnog okruženja za alat su navedene u nastavku.
 
 Katalog i komande za automatizaciju pokrivaju različite skupove alata:
 
-| Površina                       | Count             | Šta to znači                                                                                                                           |
-| ------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Katalog alata                  | 39                | Dokumentirani alati i agenti za kodiranje, uključujući ručne i IDE integracije                                                         |
-| `omniroute setup-omp`          | Oh moj Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, ključ preko env-var NAME) + opciono `modelRoles` spojiti u `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Oba |
-| `omniroute run <target>`       | 8                 | Pokrenite adaptere koji opskrbljuju krajnju tačku cilja, vjerodajnice i model                                                          |
-| `omniroute configure <target>` | 12                | Interaktivni recepti za konfiguraciju podržani `setup-*` komandama                                                                     |
-| `setup-*` komande              | 16                | Registrirane naredbe za postavljanje, uključujući postavljanje guided/manual editora                                                   |
+| Površina                       | Count | Šta to znači                                                                         |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------------ |
+| Katalog alata                  | 39    | Dokumentirani alati i agenti za kodiranje, uključujući ručne i IDE integracije       |
+| `omniroute run <target>`       | 8     | Pokrenite adaptere koji opskrbljuju krajnju tačku cilja, vjerodajnice i model        |
+| `omniroute configure <target>` | 12    | Interaktivni recepti za konfiguraciju podržani `setup-*` komandama                   |
+| `setup-*` komande              | 16    | Registrirane naredbe za postavljanje, uključujući postavljanje guided/manual editora |
 
 Brojevi odražavaju [manifest alata](../../config/cli-tools-manifest.json) i [registar komandi](../../bin/cli/commands/registry.mjs) na 2026-11-17. Unos u katalogu ne podrazumijeva adapter za pokretanje. Pogledajte [katalog CLI alata](../reference/CLI-TOOLS.md) za kompletan inventar.
 
@@ -38,8 +37,8 @@ Selektori provajdera odbijaju dvosmislene ID prefikse, imena ili imena provajder
 
 Za jednokratnu, rukom pisanu osnovnu postavku dvije najbogatije integracije, pogledajte detaljne preglede po alatu:
 
-- [konfiguracija Claude koda](./CLAUDE-CODE-CONFIGURATION.md)
-- [konfiguracija Codex CLI](./CODEX-CLI-CONFIGURATION.md)
+- [Claude Code konfiguracija](./CLAUDE-CODE-CONFIGURATION.md)
+- [Codex CLI konfiguracija](./CODEX-CLI-CONFIGURATION.md)
 - [Remote Mode](./REMOTE-MODE.md) — upravlja udaljenim OmniRoute (VPS / Tailnet) sa vašeg laptopa
 - [VS kod Copilot Chat](./VSCODE-COPILOT.md) — ekstenzija OmniCopilot ; takođe može pokrenuti ove `setup-*` komande za vas iz uređivača
 
@@ -49,7 +48,7 @@ Za jednokratnu, rukom pisanu osnovnu postavku dvije najbogatije integracije, pog
 
 Svaka komanda poštuje** aktivni kontekst** (postavljeno sa `omniroute connect`, vidi [Remote Mode](./REMOTE-MODE.md) ) ili eksplicitne `--remote <url> --api-key <key>` zastavice. "Local vs remote" u nastavku znači: bez oznaka cilja `http://localhost:20128`; sa `--remote` (ili aktivnim udaljenim kontekstom) konfigurira taj server kao pozadinu i piše konfiguraciju lokalno. Recepti zasnovani na katalogu takođe preuzimaju modele sa tog servera.
 
-| Zapovjedi                  | Alat                                  | Šta piše                                                                                                                                                    | Ključne zastavice                                                                                                                          | Lokalno vs udaljeno |
+| Command                    | Alat                                  | Šta piše                                                                                                                                                    | Ključne zastavice                                                                                                                          | Lokalno vs udaljeno |
 | -------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | `omniroute setup-codex`    | OpenAI Codex CLI                      | `~/.codex/<name>.config.toml` — jedan profil po kompatibilnom tekstualnom modelu (`codex --profile <name>`)                                                 | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | Oba                 |
 | `omniroute setup-claude`   | Claude Code                           | `~/.claude/profiles/<name>/settings.json` — jedan profil po odgovarajućem modelu (`CLAUDE_CONFIG_DIR`)                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | Oba                 |
@@ -67,6 +66,7 @@ Svaka komanda poštuje** aktivni kontekst** (postavljeno sa `omniroute connect`,
 | `omniroute setup-gemini`   | Gemini CLI (matični Gemini API)       | izbor i model `~/.gemini/settings.json` — auth; `~/.gemini/.env` — ključ, korijen servera i Gemini okruženje                                                | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Oba                 |
 | `omniroute setup-5dive`    | 5 zarona (flota agenata)              | Ništa pod `$HOME` — ne piše 5dive** auth profil** (`/var/lib/5dive/auth-profiles/<name>/`) preko `5dive agent auth set`; root-only, radi na hostu flote     | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Oba                 |
 | `omniroute setup-whycodes` | WhyCodes                              | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); put je `$WHYCODES_HOME/config.toml` ili `~/.whycodes/config.toml`                     | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Oba                 |
+| `omniroute setup-omp`      | Oh moj Pi (`omp`)                     | `~/.omp/agent/models.yml` (`providers.omniroute`, ključ preko env-var NAME) + opciono `modelRoles` spajanje u `~/.omp/agent/config.yml`                     | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | Oba                 |
 | `omniroute run <target>`   | Runtime launch (generički)            | Ništa — pokreće `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` sa pravim env i args; Qwen i Gemini koriste privremeni izolirani dom | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Oba                 |
 | `omniroute launch`         | Claude Code                           | Ništa — stvara `claude` sa ubrizganim `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`                                                                           | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Oba                 |
 | `omniroute launch <tool>`  | Bilo koji alat koji se može pokrenuti | Ništa u vašoj vlastitoj konfiguraciji: konfiguracija po pokretanju u privatnom privremenom direktoriju, token sesije                                        | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Oba                 |
@@ -77,8 +77,8 @@ Napomene o zastavama (provjereno u izvoru komande):
 - `--remote <url>` — koristi udaljeni OmniRoute (prevazilazi `--port` i aktivni kontekst). `--api-key <key>` daje vjerodajnice za taj server (podrazumevano je `OMNIROUTE_API_KEY` env var, ili aktivni token konteksta).
 - `--only <patterns>` — podnizovi odvojeni zarezima; zadržati samo model IDs koji odgovara (npr. `--only glm,kimi`). Dostupno na `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
 - `--dry-run` — štampa tačno ono što bi bilo napisano bez dodirivanja sistema datoteka. Dostupno na svakoj `setup-*` komandi** osim** `setup-cursor` (koji nikada ne piše fajl).
-- `--model <id>` — je potreban (ili odabran interaktivno) za alate koji nemaju automatsko otkrivanje modela: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Ti alati takođe prihvataju `--yes` za neinteraktivno izvođenje (što onda zahteva `--model`). `setup-opencode` uzima `--model` da postavi zadani model najvišeg nivoa. `setup-omp` ima automatsko otkrivanje modela, tako da nije potrebna nikakva zastavica: `--model` pričvršćuje `default` ulogu i `--role <name>=<id[:thinking]>` (ponovljiv ili `--roles-all`) spaja pinove po ulozi u `modelRoles`; `@alias` vrijednosti su navedene u pisanom YAML.
-- `--model <id>` na `omniroute run` prati ožičenje manifesta po meti (`bin/cli/cli-manifest.mjs`):** aider** prima `--model openai/<id>`, i** opencode** i** omp** primiti `--model omniroute/<id>` (prefiks se dodaje samo kada ga id već ne nosi);** qwen** i** blizanci** primiti id doslovno;** claude** dobija preko `ANTHROPIC_MODEL`,** guska** preko `GOOSE_MODEL`,** whycodes** preko `-P omniroute -m <id>`, i** kodeks** preko `-c model_providers.omniroute.*` args.**Qwen je jedini cilj pokretanja koji teško zahtijeva `--model`** — `omniroute run qwen` bez njega izlazi iz `2` sa eksplicitnom greškom.
+- `--model <id>` — potreban (ili odabran interaktivno) za alate koji nemaju automatsko otkrivanje modela: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Ti alati takođe prihvataju `--yes` za neinteraktivno izvođenje (što onda zahteva `--model`). `setup-opencode` uzima `--model` da postavi zadani model najvišeg nivoa. `setup-omp` ima automatsko otkrivanje modela, tako da nije potrebna nikakva zastavica: `--model` pričvršćuje `default` ulogu i `--role <name>=<id[:thinking]>` (ponovljiv ili `--roles-all`) spaja pinove po ulozi u `modelRoles`; `@alias` vrijednosti su navedene u pisanom YAML.
+- `--model <id>` na `omniroute run` prati ožičenje manifesta po meti (`bin/cli/cli-manifest.mjs`):** aider** prima `--model openai/<id>`, i** opencode** i** omp** primiti `--model omniroute/<id>` (prefiks se dodaje samo kada ga id već ne nosi);** qwen** i** blizanci** primiti id doslovno;** claude** dobija preko `ANTHROPIC_MODEL`,** guska** preko `GOOSE_MODEL`,** whycodes** preko `-P omniroute -m <id>`, i** kodeks** preko `-c model_providers.omniroute.*` args.**Qwen je jedini cilj pokretanja koji teško zahtijeva `--model`** — `omniroute run qwen` bez njega izlazi iz `2` s eksplicitnom greškom.
 - `--port <port>` — lokalni OmniRoute port (zadani `20128`, zanemaruje se kada je `--remote` postavljen). Prisutan na svim `setup-*` i oba pokretača.
 - `omniroute run` izlazni kodovi: vlastiti izlazni kod djeteta CLI se prenosi doslovno; `2` = nevažeći argumenti (nepodržani cilj, nedostaje potreban `--model`, čuvar kontejnera); `127` = ciljna binarna datoteka nije u `PATH`; `130`/`143`/`129` kada se lansiranje završi sa `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = drugi neuspjeh pokretanja vremena izvođenja.
 - Dva pokretača (`launch`, `launch-codex`) prihvataju `--profile <name>` za odabir profila koji je napisao `setup-claude` / `setup-codex`, plus prolazne argumente za osnovni `claude` / `codex` binarni program.
@@ -95,7 +95,7 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` trenutno delegira testirane recepte za `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` i `omp`. Unosi kataloga samo za IDE, MITM i samo za vodič ostaju eksplicitni `setup-*`/ručni tokovi i nisu predstavljeni kao ciljevi za pokretanje.
+`configure` trenutno delegira testirane recepte za `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` i `omp`. Unosi kataloga samo za IDE, MITM i samo za vodič ostaju eksplicitni `setup-*` /manual tokovi i nisu predstavljeni kao ciljevi za pokretanje.
 
 > `setup-opencode` je** lagani openai kompatibilni** OpenCode integracija. Tu je i bogatija integracija dodataka — `omniroute setup opencode` — koji instalira `@omniroute/opencode-plugin`. To su različite komande; gornja tabela dokumenti `setup-opencode`.
 >
@@ -112,7 +112,7 @@ OpenCode 2.x (provjereno u 2.4.5) čita opcioni `compatibility` blok na svakom m
 | `reasoningField: "reasoning_content"` | Modeli razmišljanja kojima je potrebno njihovo obrazloženje poslati nazad, kao što su DeepSeek, Kimi | OpenCode šalje polje obrazloženja na svaku raniju pomoćnu poruku. Ovo također uključuje `requireReasoning`, koji se OpenCode već uključuje za ID-ove DeepSeek modela. OmniRoute zadržava `reasoning_content` na ranijim okretima za pozivanje alata za provajdere kojima je to potrebno.                                                          |
 | `supportsPromptCacheKey: true`        | Modeli čiji uzvodno prihvata `prompt_cache_key`                                                      | OpenCode zatim šalje stabilan `prompt_cache_key`. OmniRoute čuva ključ koji je klijent poslao umjesto da pravi vlastiti, koristi ga kao afinitetni ključ kada kombinacija naređuje ciljeve za pogotke iz keša i čuva ga u tijelu OpenAI formata. Ispušta ključ za NVIDIA NIM. Ostavite ga nepodešenim kada uzvodno odbaci nepoznata polja tijela. |
 
-`cacheFormat` nema efekta za Claude modele koje opslužuje OmniRoute u zadanom načinu rada. OmniRoute postavlja sopstvene tačke prekida keša na Claude zahteve i ispušta `cache_control` markere koje OpenCode dodaje, jer čuva klijentske markere samo za Claude kod (i za eksplicitne markere na DigitalOcean ciljevima). Postavka `Always Preserve Client Cache` to mijenja za dobavljače koji prihvataju markere u OpenAI formatu.
+`cacheFormat` nema efekta za Claude modele koje opslužuje OmniRoute u zadanom načinu rada. OmniRoute postavlja sopstvene tačke prekida keša na Claude zahteve i ispušta `cache_control` markere koje OpenCode dodaje, jer na ciljevima Claude formata zadržava klijentske markere samo za Claude Code (i za eksplicitne markere na DigitalOcean ciljevima). Ciljevi koji prihvataju markere u OpenAI formatu, kao što su modeli Bedrock i OpenRouter `anthropic/*`, čuvaju markere svakog klijenta.
 
 ```json
 {
@@ -141,9 +141,19 @@ Koristite ID-ove modela iz `/v1/models`. Odaberite jedan sa `opencode -m omnirou
 
 ---
 
+## OpenCode 2.x: Gemini modeli i `google` provajder
+
+OmniRoute služi Gemini generiranju API pod `/v1beta/models/<model>:generateContent` i `:streamGenerateContent`. Nema `/v1beta/interactions` rutu: zahtjev tamo odgovara `404` sa kodom `unknown_route`.
+
+U OpenCode 2.x, `google` provajder može koristiti bilo koji od ova dva APIs. OpenCode bira jedan iz svog kataloga modela, a `baseURL` koji postavite ne mijenja taj izbor. Za model koji katalog označava za Interakcije API, `google` provajder sa `settings.baseURL` postavljenim na OmniRoute poziva rutu koja nedostaje i ne uspijeva sa `404`.
+
+Da biste koristili takav model, nemojte postavljati `baseURL` `google` provajdera. Umjesto toga dodajte OpenAI-kompatibilan provajder, u istom obliku kao `omniroute-compat` u gornjem dijelu: paket `@opencode/ai/providers/openai-compatible` i `baseURL` `http://localhost:20128/v1`. Koristite ID modela iz `/v1/models` i odaberite ga sa `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` već piše OpenAI kompatibilan provajder, tako da nema ovaj problem.
+
+---
+
 ## Lokalna upotreba
 
-Uz OmniRoute koji radi na `localhost:20128`, samo pokrenite naredbu za podešavanje za vaš alat. Katalog se preuzima sa lokalnog servera.
+Sa OmniRoute koji radi na `localhost:20128`, samo pokrenite naredbu za podešavanje za vaš alat. Katalog se preuzima sa lokalnog servera.
 
 ```bash
 # Codex: write a profile per matched model into ~/.codex/
@@ -194,36 +204,34 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ---
 
-## Udaljena upotreba
+## Daljinsko korištenje
 
-Usmjerite bilo koju naredbu za podešavanje na udaljeni OmniRoute pomoću `--remote` + `--api-key`.
-Katalog se preuzima s udaljenog servera, a konfiguracija se zapisuje na vašem lokalnom računaru.
+Usmjerite bilo koju naredbu za postavljanje na udaljeni OmniRoute pomoću `--remote` + `--api-key`. Katalog se preuzima sa daljinskog; konfiguracija je napisana na vašoj lokalnoj mašini.
 
 ```bash
-# OpenCode povezan s udaljenim VPS-om, zadržite samo glm/kimi modele
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+# OpenCode against a remote VPS, keep only glm/kimi models
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
-opencode -m omniroute/glm/glm-5.2 "..."   # prvo izvezite OMNIROUTE_API_KEY
+opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
-# Codex profili iz udaljenog kataloga
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Codex profiles from a remote catalog
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# Pokrenite CLI direktno prema udaljenom serveru
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Launch a CLI straight against the remote
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-Umjesto prosljeđivanja `--remote`/`--api-key` svaki put, prijavite se jednom i dopustite
-da ih **aktivni kontekst** automatski navede:
+Umjesto da svaki put prosljeđujete `--remote`/`--api-key`, prijavite se jednom i pustite** aktivni kontekst** dostavite ih automatski:
 
 ```bash
-omniroute connect 192.168.0.15        # izdaje token ograničenog opsega i pohranjuje kontekst
-omniroute setup-codex                 # ← sada koristi udaljeni katalog
-omniroute setup-opencode              # ← isto
-omniroute launch                      # ← Claude Code povezan s udaljenim serverom
+omniroute connect 192.168.0.15        # mints a scoped token, stores the context
+omniroute setup-codex                 # ← now uses the remote catalog
+omniroute setup-opencode              # ← same
+omniroute launch                      # ← Claude Code against the remote
 ```
 
-Pogledajte [Udaljeni način rada](./REMOTE-MODE.md) za informacije o kontekstima, opsezima i upravljanju tokenima.
+Pogledajte [Remote Mode](./REMOTE-MODE.md) za kontekste, opsege i upravljanje tokenima.
 
 ---
 
@@ -383,90 +391,41 @@ OpenCode uklanja zadnji `/` iz baze URL i dodaje `/messages`. Ne dodaje `/v1`, p
 
 ---
 
-## Zadržavanje nativnih zavisnosti pri ažuriranju: `--include=optional`
+## Održavanje izvornih deps-a na ažuriranju: `--include=optional`
 
-Kada ažurirate pomoću `omniroute update` (nakon potvrde ili uz `--apply`),
-OmniRoute pokreće instalaciju s ugrađenim parametrom `--include=optional`:
+Kada ažurirate pomoću `omniroute update` (nakon potvrde ili sa `--apply`), OmniRoute pokreće instalaciju sa `--include=optional` pečenim u:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
-Ovo **nije** parametar koji prosljeđujete naredbi `omniroute update` — alat za
-ažuriranje ga uvijek primjenjuje. Osigurava da `optionalDependencies`
-(`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM stek) prežive
-ažuriranje čak i ako je u vašoj npm konfiguraciji postavljeno `omit=optional`,
-što bi inače nečujno uklonilo nativni SQLite upravljački program i povezivanje s
-sistemskim spremnikom ključeva. Za pregled tačne naredbe bez primjene:
+Ovo je** ne** zastavicu koju prosljeđujete `omniroute update` — uvijek primjenjuje program za ažuriranje. To garantuje da će `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM stack) preživjeti ažuriranje čak i ako vaša npm konfiguracija ima `omit=optional` set, koji bi inače tiho ispustio izvorni SQLite drajver i vezivanje OS-keyring-a. Za pregled tačne naredbe bez primjene:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Pokrenulo bi se: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
-Ostali parametri naredbe `omniroute update` (provjereni u izvornom kodu):
-`--check` (izlazni kôd 1 ako postoji novija verzija), `--apply` (instalacija bez
-traženja potvrde), `--changelog`, `--no-backup`, `--yes`,
-`--rollback-on-failure` (pogledajte u nastavku).
+Ostale `omniroute update` zastavice (provjerene u izvoru): `--check` (izlaz 1 ako je zastario), `--apply` (instaliraj bez promptovanja), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (vidi dolje).
 
 ### Oporavak od neuspjelog ažuriranja: `--rollback-on-failure`
 
-`omniroute update --rollback-on-failure` (isključeno prema zadanim postavkama)
-instalira tačno novu verziju i, ako se ne može dokazati da ispravno radi, vraća
-prethodnu verziju i njene podatke. Dugme za ažuriranje na kontrolnoj ploči radi
-isto kada je uključena zastavica funkcije `MANAGED_UPDATE_ROLLBACK_ENABLED`
-(pogledajte [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md)). Kada su opcija
-ili zastavica isključene, `omniroute update` i kontrolna ploča ponašaju se
-potpuno kao ranije.
+`omniroute update --rollback-on-failure` (podrazumevano isključeno) instalira tačno novu verziju i, ako se ne može dokazati da je zdrava, vraća prethodnu verziju i njene podatke. Dugme za ažuriranje kontrolne table radi isto kada je uključena zastavica funkcije `MANAGED_UPDATE_ROLLBACK_ENABLED` (pogledajte [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). Sa isključenom opcijom ili zastavicom, `omniroute update` i kontrolna tabla se ponašaju kao i prije.
 
-**Podržano:** globalna npm instalacija na Linuxu, koja radi kao servis kojim
-upravlja CLI (`omniroute serve --daemon`, pid datoteka unutar
-`DATA_DIR/server/`).
-**Nije podržano** (ažuriranje zadržava današnji tok rada, uz poruku s razlogom):
-Docker, Electron, Windows, instalacije iz izvornog koda, nadzornik u prvom planu
-(`omniroute serve` bez `--daemon`) i servisi koje pokreću systemd ili pm2.
-Podržani host odbija se prije bilo kakvih promjena ako je drugo upravljano
-ažuriranje u toku ili ako na disku nema dovoljno prostora za snimak.
+**Podržano:** globalni npm install na Linux, koji radi kao usluga kojom upravlja CLI (`omniroute serve --daemon`, pid datoteka pod `DATA_DIR/server/`).** Nije podržano** (ažuriranje zadržava današnji tok, sa porukom koja kaže zašto): Docker, Electron, Windows, instalira se iz izvora, supervizor u prvom planu (`omniroute serve` bez `--daemon`) i usluge koje pokreće systemd ili pm2. Podržani host se odbija prije nego što se bilo šta promijeni kada se pokrene drugo upravljano ažuriranje ili kada disk ne može zadržati snimak.
 
-Šta radi, redoslijedom:
+Šta radi, redom:
 
-1. Provjera prije pokretanja: provjerava prethodno navedenu provjeru, instaliranu
-   verziju, okruženje servisa (direktorij podataka, port, bez TLS-a) i slobodan
-   prostor na disku.
-2. Pokreće odvojeni koordinator koji radi iz kopije izvan stabla paketa, jer
-   `npm install -g` zamjenjuje to stablo. On preuzima ekskluzivnu bravu i bilježi
-   svoje stanje u `DATA_DIR/managed-update/<operation id>/state.json`.
-3. Zaustavlja servis, zatim kopira `DATA_DIR` (bez
-   `managed-update/`) i instalirani paket u direktorij te operacije.
-4. Pokreće `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`,
-   ponovo pokreće servis i čeka do 3 minute da bude spreman.
-5. Spremnost znači proces koji nije jedan od zaustavljenih procesa, ciljna
-   verzija na disku i odgovor 200 na `/api/health/ping` (provjerava SQLite).
-   Odgovor 200 starog procesa nikada se ne računa.
-6. Ako to ne uspije, zaustavlja kandidata, premješta podatke kandidata i stablo
-   neuspjelog paketa u stranu (`candidate-data/` i
-   `<package>.failed-<id>`; čuvaju se radi dijagnostike i nikada se ne brišu),
-   jednom vraća snimak, pokreće prethodnu verziju i na isti način potvrđuje da je
-   spremna.
+1. Pre-flight: provjerava gornji rez, instaliranu verziju, servisno okruženje (direktorijum podataka, port, bez TLS) i slobodan prostor na disku.
+2. Pokreće odvojeni koordinator koji se pokreće iz kopije izvan stabla paketa, jer `npm install -g` zamjenjuje to stablo. Uzima ekskluzivno zaključavanje i bilježi svoje stanje u `DATA_DIR/managed-update/<operation id>/state.json`.
+3. Zaustavlja uslugu, zatim kopira `DATA_DIR` (bez `managed-update/`) i instalirani paket u taj operativni direktorij.
+4. Pokreće `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, ponovo pokreće uslugu i čeka do 3 minute na spremnost.
+5. Spremnost znači proces koji nije jedan od zaustavljenih, ciljna verzija na disku i `/api/health/ping` koji odgovara 200 (provjerava SQLite). 200 starog procesa se nikad ne računa.
+6. Ako to ne uspije, zaustavlja kandidata, pomiče podatke kandidata i neuspješno stablo paketa u stranu (`candidate-data/` i `<package>.failed-<id>`; čuvaju se za dijagnozu, nikada se ne brišu), vraća snimak jednom, pokreće prethodnu verziju i dokazuje da je spremna na isti način.
 
-Rezultat je jedan od sljedećih: `updated`, `rolled-back` (izlazni kôd 1,
-prethodna verzija ponovo radi), `manual-recovery` (izlazni kôd 1) ili
-`unsupported`. Nakon `manual-recovery`, snimak se čuva, a naredba ispisuje
-korake; ukratko: pokrenite `omniroute stop`, premjestite trenutni sadržaj
-`DATA_DIR` u stranu (nemojte ga brisati), kopirajte
-`DATA_DIR/managed-update/<operation id>/data-snapshot/` nazad, po potrebi ponovo
-instalirajte prethodnu verziju (`npm install -g omniroute@<previous>`), a zatim
-pokrenite `omniroute serve --daemon`. Kopija prethodnog paketa nalazi se pored
-snimka podataka (`previous-package/`). Nakon uspjeha i nakon čistog vraćanja,
-kopije snimka se uklanjaju; datoteka stanja, dnevnici i sačuvani artefakti
-neuspjeha ostaju.
+Rezultat je jedan od `updated`, `rolled-back` (izlaz 1, prethodna verzija se ponovo pokreće), `manual-recovery` (izlaz 1) ili `unsupported`. Nakon `manual-recovery` snimak je sačuvan i komanda ispisuje korake; ukratko: pokrenite `omniroute stop`, pomaknite trenutni `DATA_DIR` sadržaj u stranu (nemojte ga brisati), kopirajte `DATA_DIR/managed-update/<operation id>/data-snapshot/` nazad, ponovo instalirajte prethodnu verziju ako je potrebno (`npm install -g omniroute@<previous>`), zatim `omniroute serve --daemon`. Kopija prethodnog paketa je pored snimka podataka (`previous-package/`). Po uspjehu i pri čistom vraćanju unatrag kopije snimka se uklanjaju; datoteka stanja, dnevnici i sačuvani artefakti greške ostaju.
 
-Ograničenja koja treba imati na umu: servis je nedostupan dok se paket mijenja,
-a kandidat odgovara na stvarni saobraćaj tokom perioda provjere spremnosti.
-Sesija na kontrolnoj ploči vidi kratak prekid rada; stranica zadržava posljednju
-poznatu fazu i čita konačni rezultat prema ID-u
-(`GET /api/system/version?operationId=<id>`, upravljačka autentifikacija) kada
-se server ponovo pokrene.
+Ograničenja koje treba znati: usluga ne radi dok se paket zamjenjuje, a kandidat odgovara na stvarni promet tokom perioda spremnosti. U sesiji kontrolne ploče dolazi do kratkog prekida; stranica zadržava posljednju poznatu fazu i čita konačni rezultat po id-u (`GET /api/system/version?operationId=<id>`, auth upravljanja) kada se server vrati.
 
 ---
 

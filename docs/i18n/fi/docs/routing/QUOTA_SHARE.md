@@ -393,18 +393,18 @@ resolveComboTargets / handleSingleModel
   → executor.execute()
 ```
 
-**Epäonnistunut** : jos `enforceQuotaShare` heittää, pyyntö sallitaan `pino.warn` -lokin avulla. Tämä estää kiintiömoottorivirhettä estämästä kaikkea liikennettä.
+**Epäonnistunut** : jos `enforceQuotaShare` heittää, pyyntö sallitaan `pino.warn`-lokin avulla. Tämä estää kiintiömoottorivirhettä estämästä kaikkea liikennettä.
 
 **Kun kapasiteetti palaa.** Kieltäytyminen avaimen osuudella tai uima-altaan katolla päättyy jompaankumpaan kahdesta lauseesta molemmissa lainaustavoissa:
 
-- `percent` -ikkuna: `. The <window> window resets at <time>.` Aika on palveluntarjoajan ilmoittama nollaus.
+- `percent`-ikkuna: `. The <window> window resets at <time>.` Aika on palveluntarjoajan ilmoittama nollaus.
 - Laskettava yksikkö: `. Enough <window> usage is expected to clear by <time>.` Aika on yläraja liukuikkunasta, jos näppäin ei lähetä muuta.
 
 `<time>` on ISO 8601 instant UTC:ssä. Kieltäytyminen sisältää sitten `Retry-After`: koko sekuntia siihen hetkeen asti plus yksi. Asiakas, joka odottaa niin kauan, yrittää uudelleen enintään sekunnin kuluttua hetkestä. Kun hetkeä ei tunneta, kieltäytyminen ei sisällä lausetta eikä otsikkoa. Absoluuttinen kielto ei sisällä kumpaakaan. Julkinen koodi pysyy `quota_share_blocked`.
 
-Jakamisen kieltäminen ei koske jaettua yhteyttä. Se ei aseta jäähdytystä, mallilukkoa tai palveluntarjoajan katkaisijavikaa, ja muita poolin avaimia palvellaan jatkuvasti. Kun jokainen yhdistelmän kohde kieltäytyy osuudestaan avaimesta, yhdistelmä vastaa 429 odottamatta. Sen vastauksessa on vihje `Retry-After`. Upotuspolku lopettaa kieltäytymisensä samaan lauseeseen eikä lähetä `Retry-After`.
+Jakamisen kieltäminen ei koske jaettua yhteyttä. Se ei aseta jäähdytystä, mallilukkoa tai palveluntarjoajan katkaisijavikaa, ja muita poolin avaimia palvellaan jatkuvasti. Kun jokainen yhdistelmän kohde kieltäytyy osuudestaan avaimesta, yhdistelmä vastaa 429 odottamatta. Sen vastauksessa on vihje `Retry-After`. Kieltäytymistä ei lasketa `maxGlobalAttempts` jos palveluntarjoajalle ei soitettu ennen sitä. Yhdistelmä ohittaa sitten muut samaan yhteyteen kiinnitetyt kohteet pyynnön lopun ajan, kahdella poikkeuksella: malli cap kieltäytyy vain yhdestä mallista, ja kohdetta, jossa on `fallbackOnlyOnQuotaExhaustion` kysytään edelleen, koska sen oma kieltäytyminen voi pysäyttää yhdistelmän. Upotuspolku lopettaa kieltäytymisensä samaan lauseeseen eikä lähetä `Retry-After`.
 
-### POST -koukku (ennätyskulutus)
+### POST-koukku (ennätyskulutus)
 
 Onnistuneen vastauksen jälkeen:
 
@@ -437,17 +437,16 @@ Rangaistus määrätään kaikkien muiden pisteytystekijöiden jälkeen. Se alen
 
 Komponentit (kaikki `src/app/(dashboard)/dashboard/costs/quota-share/`:ssa):
 
-| Komponentti            | Tarkoitus                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Esittelykortti, joka selittää kiintiöiden jakamisen uusille käyttäjille         |
-| `CreatePoolModal`      | Luo uusi kiintiövarasto (yhteyden + nimi + alkuvaraukset)                       |
-| `PoolCard`             | Poolkohtainen yhteenveto: nimi, yhteys, varausten määrä                         |
-| `DimensionBar`         | Mittakohtainen pinottu palkki: kunkin avaimen osuus + maailmanlaajuista käyttöä |
-| `AllocationTable`      | Pöytä kulutettu, oikeudenmukainen osuus, deficit/surplus, lainauslippu          |
-| `BurnRateChart`        | EMA -polttonopeuden viivakaavio (laiska uudelleenkaaviot `dynamic()` kautta)    |
-| `EditAllocationsModal` | Muokkaa poolin allokointipainoja, ylärajoja ja käytäntöjä                       |
-| `BorrowModeField`      | Lainaustilan valitsin (`saturation` tai `consent`) ohjatussa toiminnossa        |
-| `LendingBadge`         | Vain luku -merkki avaimessa, joka lainaa, vain `consent` poolissa               |
+| Komponentti        | Tarkoitus                                                                       |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Esittelykortti, joka selittää kiintiöiden jakamisen uusille käyttäjille         |
+| `PoolWizard`       | Luo tai muokkaa poolia: tili, suunnitelman rajat, avaimet ja allokaatiot        |
+| `PoolCard`         | Poolkohtainen yhteenveto: nimi, yhteys, varausten määrä                         |
+| `DimensionBar`     | Mittakohtainen pinottu palkki: kunkin avaimen osuus + maailmanlaajuista käyttöä |
+| `AllocationTable`  | Pöytä kulutettu, oikeudenmukainen osuus, deficit/surplus, lainauslippu          |
+| `BurnRateChart`    | EMA-polttonopeuden viivakaavio (laiska uudelleenkaaviot `dynamic()` kautta)     |
+| `BorrowModeField`  | Lainaustilan valitsin (`saturation` tai `consent`) ohjatussa toiminnossa        |
+| `LendingBadge`     | Vain luku -merkki avaimessa, joka lainaa, vain `consent` poolissa               |
 
 Lainausmerkissä näkyy prosenttiosuus ja, kun se on asetettu, määräaika UTC :ssa ja vyöhyke nimetty. Se arvioi määräajan käyttötilanteen ottamisen ajankohtana. Vanhentunut tai lukukelvoton määräaika näkyy muodossa `lending expired`.
 
@@ -455,15 +454,15 @@ Sivun koukut:
 
 - `usePools` — hakee `GET /api/quota/pools` n 30 sekunnin välein.
 - `usePoolUsage` — hakee `GET /api/quota/pools/[id]/usage` pyynnöstä.
-- `useLocalStoragePoolMigration` — suoritetaan kerran asennuksessa vanhojen LS -tietojen siirtämiseksi.
+- `useLocalStoragePoolMigration` — suoritetaan kerran asennuksessa vanhojen LS-tietojen siirtämiseksi.
 
 Allasvelhon näppäinaskelmassa on `Show usage by member to key holders` laatikko. Se asettaa poolin `memberBreakdown` vaihtoehdon (katso [Jäsenten käyttö](#member-usage) ). Sen alapuolella ohjattu toiminto varoittaa, että joku, joka tietää, mitä yksi näppäin on käytetty, voi sovittaa palkin kyseiseen näppäimeen. Kun ruutu on rastitettu, se sanoo niin, kun vaiheessa luetellaan vähemmän kuin kolme tai enemmän kuin 20 näppäintä, koska palkit pysyvät sitten piilossa. Se laskee vaiheen avaimet eikä voi kertoa, mikä niistä voi tehdä pyyntöjä.
 
-### `/dashboard/costs/quota-share/plans` — Palveluntarjoajan suunnitelman konfigurointi
+### Palveluntarjoajan suunnitelman konfiguraatio
 
-- `ProviderPlanConfigClient.tsx`: avattava valikko, josta voit valita palveluntarjoajan, tarkastella ratkaistua suunnitelmaa (automaattinen luettelosta tai manuaalinen ohitus) ja muokata mittoja.
+- Ohjatun poolitoiminnon toinen vaihe muokkaa poolin ensimmäisen yhteyden suunnitelman mittoja.
 - Muutokset kirjoittaa `PUT /api/quota/plans/[connectionId]`.
-- Poisto palaa luetteloon tai tyhjään suunnitelmaan.
+- `DELETE` samalla polulla palaa luetteloon tai tyhjään suunnitelmaan.
 
 ---
 
@@ -736,32 +735,23 @@ DB asetukset (`quotaStore.*`) ohittaa env vars.
 
 ---
 
-## Vianmääritys
+## Vianetsintä
 
-### Redis on määritetty, mutta yhteyttä ei muodosteta
+### Redis määritetty, mutta ei muodosta yhteyttä
 
-Tarkista, että `ioredis` on asennettu (`npm ls ioredis`) ja että `QUOTA_STORE_REDIS_URL`
-on saavutettavissa. Jos yhteyden muodostaminen epäonnistuu, tehdas käyttää SQLitea
-varajärjestelmänä (kirjataan `warn`-tasolla).
+Tarkista, että `ioredis` on asennettu (`npm ls ioredis`) ja että `QUOTA_STORE_REDIS_URL` on tavoitettavissa. Yhteyshäiriön yhteydessä tehdas palaa SQLite (kirjattu osoitteessa `warn`).
 
-### `peek` palauttaa vanhentuneen tuloksen / sallii virhetilanteessa
+### `peek` palauttaa vanhentuneen / epäonnistuneen auki
 
-Jos `peek` heittää poikkeuksen, `enforceQuotaShare` käsittelee tuloksen "sallittuna"
-(virhetilanteessa salliva toiminta). Selvitä perimmäinen syy tarkistamalla `pino`-lokien
-`quota:enforce`- ja `quota:factory`-merkinnät.
+Jos `peek` heittää, `enforceQuotaShare` käsittelee tulosta "allow" (fail-open). Tarkista `pino` lokeista `quota:enforce` ja `quota:factory`-merkinnät tunnistaaksesi syy.
 
-### Kulutuslaskurin poikkeama
+### Kulutuslaskurin ryömintä
 
-Jos palveluntarjoajan todellinen käyttö poikkeaa laskureista, se on odotettua —
-kahden säiliön liukuvassa ikkunassa on noin 1 %:n virhe ikkunan rajoilla, ja `consume`
-suoritetaan vastauksen jälkeen asynkronisesti ilman tuloksen odottamista. Kyllästymissignaali (`saturationSignals.ts`)
-lukee palveluntarjoajan todellisen käyttöasteen 30 sekunnin TTL-arvolla ja säätää `globalUsedPercent`-arvoa
-sen mukaisesti.
+Jos todellinen palveluntarjoajan käyttö poikkeaa laskureista, on odotettavissa, — 2-ämpäri liukuikkunassa on ~ 1 %:n virhe ikkunan rajoilla, ja `consume` on tule ja unohda -jälkivastaus. Kyllästyssignaali (`saturationSignals.ts`) lukee todellisen palveluntarjoajan käyttöasteen 30s TTL llä ja säätää `globalUsedPercent` vastaavasti.
 
-### Poolissa näkyy kulutusnopeudelle "ei tietoja"
+### Pool näyttää "ei tietoja" palamisnopeudelle
 
-`computeBurnRate` edellyttää vähintään kahta historiallista näytettä. Uusissa pooleissa, joissa
-`consume`-kutsuja ei ole tehty aiemmin, näkyy `tokensPerSecond: 0` ja `timeToExhaustionMs: null`.
+Polttonopeus on liukuvan ikkunan token-kulutus jaettuna kyseisen ikkunan pituudella (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Se tarvitsee `tokens` ulottuvuuden suunnitelmaan ja `consume`-kutsun viimeiseen ikkunaan. Kunnes allas on ollut käytössä yhden täyden ikkunan ajan, hinta on pienempi kuin todellinen.
 
 ---
 

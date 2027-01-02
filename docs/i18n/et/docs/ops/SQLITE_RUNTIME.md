@@ -104,17 +104,11 @@ Teostus:
 - `scripts/postinstall.mjs` — npm-i installimisjärgne haak (mittesaatuslik eellaadimine)
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` ekspordid
 
-## Ühe kirjutajaga topoloogia (HA pole toetatud)
+## Ühe kirjutaja topoloogia (HA ei toetata)
 
-Ülaltoodud draiverite varuahel töötab endiselt **ühes protsessis**. SQLite'i
-vaikekonfiguratsiooniga OmniRoute kasutab **ühte kirjutajat**:
+Eespool olev juhi varukett jookseb endiselt sisse** üks protsess** . Vaikimisi SQLite OmniRoute on a** üksik kirjanik** :
 
-- Ära ühenda kahte OmniRoute'i replikaati sama `storage.sqlite` failiga.
-- Konteineri taaskäivitamine, Recreate-juurutus, OOM-i tõttu lõpetamine või HEALTHCHECK-i
-  taaskäivitus katkestab kõik pooleliolevad SSE-seansid. Standardlahenduses seansse
-  enne sulgemist ei tühjendata.
-- Orkestraatori elusolekukontroll, mis käsitleb aeglast `/healthz` vastust tõrkena,
-  lõpetab ainsa replikaadi. Eelista TCP-elusolekukontrolli + HTTP `/healthz`
-  valmiduskontrolli. Vaata jaotisi
-  [Dockeri juhend — käideldavus](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  ja [Kubernetese kontrollide soovitused](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Ärge manustage kahte OmniRoute koopiat samale `storage.sqlite` failile.
+- Uuel installimisel ja pärast täiendamist loob või migreerib esimene protsess, mis andmebaasi avab. Mis tahes muu OmniRoute protsess samas masinas, mis selle vahepeal avab, näiteks `omniroute --mcp` käivitav redaktor, logib, et see ootab, ja jätkab, kui esimene lõpeb. Kui esimene protsess sureb, võtab kohe üle järgmine. Kui see on elus, kuid ei lõpe 10 minutiga, peatub ooteprotsess veaga. Ootus kasutab andmebaasi kõrval tühja faili `storage.sqlite.migration-lock`. Jätke see fail oma kohale.
+- Konteineri taaskäivitamine, juurutamise taasloomine, OOM kill või HEALTHCHECK taaskäivitamine langeb iga lennu ajal toimuva SSE seansi korral. Aktsiateel puudub seansi äravool.
+- Orkestri elavus, mis kohtleb aeglast `/healthz` surnuna, tapab ainsa koopia. Eelista TCP elavust + HTTP `/healthz` valmisolekut. Vaadake [Docker Guide — saadavust](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) ja [Kubernetese sondi soovitusi](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

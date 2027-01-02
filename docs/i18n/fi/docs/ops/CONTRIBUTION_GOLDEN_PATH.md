@@ -39,7 +39,7 @@ Alla olevat komennot ovat vähimmäistarkastuksia, eivät lupaa ohittaa testiä,
 
 - Tarjoajan määritelmä `src/shared/constants/providers/` ssa ja sen koostumus `src/shared/constants/providers.ts` ssä.
 - Mallit ja ominaisuudet `open-sse/config/providerRegistry.ts` tai sen puretuissa rekisteritiedostoissa.
-- Executor/translator -valinta, OAuth tai API-avaimen määritykset ja kojelaudan resurssit. Älä sitoa uudelleen luotuja `docs/reference/PROVIDER_REFERENCE.md` tai README -kaavioita: julkaisun päivitys kirjoittaa ne uudelleen (`check:pr-derived-paths` epäonnistuu niitä kuljettavassa PR ominaisuudessa).
+- Executor/translator-valinta, OAuth tai API-avaimen määritykset ja kojelaudan resurssit. Älä sitoa uudelleen luotuja `docs/reference/PROVIDER_REFERENCE.md` tai README-kaavioita: julkaisun päivitys kirjoittaa ne uudelleen (`check:pr-derived-paths` epäonnistuu niitä kuljettavassa PR ominaisuudessa).
 - Julkisissa tunnistetiedoissa on käytettävä `resolvePublicCred()`; virhevastauksissa on käytettävä jaettuja desinfioituja virheapuohjelmia. Katso `docs/security/PUBLIC_CREDS.md` (git; ei ole käännetty `/docs` ksi) ja [Error Sanitization](../security/ERROR_SANITIZATION.md).
 
 **Tarkennettu silmukka**
@@ -47,8 +47,8 @@ Alla olevat komennot ovat vähimmäistarkastuksia, eivät lupaa ohittaa testiä,
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -59,34 +59,34 @@ Testaa myös jokainen pyyntöperhe, jota tämä koskee: chat, vastaukset, kuvat,
 
 **Sopimukset**
 
-- Julkiset strategia-arvot ja UI -metatiedot `src/shared/constants/routingStrategies.ts` ssä.
+- Julkiset strategia-arvot ja UI-metatiedot `src/shared/constants/routingStrategies.ts` ssä.
 - Lähetys ja tilaus `open-sse/services/combo.ts` ja `open-sse/services/combo/` alla.
-- Yhdistelmäskeemat, pysyvyys, joustavuustila, mallin ominaisuudet ja API/UI -ohjaimet.
+- Yhdistelmäskeemat, pysyvyys, joustavuustila, mallin ominaisuudet ja API/UI-ohjaimet.
 - [Auto-Combo Engine](../routing/AUTO-COMBO.md) ja joustavuusdokumentaatio, kun käyttäytyminen muuttuu.
 
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
 ```
 
-Käytä deterministisiä pilkattuja alkupään testejä paikallisesti. Live-yhdistelmätupakointi vaatii kirjautumistiedot ja ovat manuaalisia, eivät CI -korvikkeita.
+Käytä deterministisiä pilkattuja alkupään testejä paikallisesti. Live-yhdistelmätupakointi vaatii kirjautumistiedot ja ovat manuaalisia, eivät CI-korvikkeita.
 
 ### UI / UX
 
 **Sopimukset**
 
 - Next.js route/page ja jaetut komponenttirajat `src/app/` n ja `src/shared/components/` alla.
-- API -vastausmuodot, loading/empty/error tilat, näppäimistön ja näytönlukijan käyttäytyminen, reagoiva asettelu, teema ja aluelaajennus.
-- Englannin UI -lähdemerkkijonot `src/i18n/messages/en.json`:ssä ; älä koodaa uutta käyttäjälle tarkoitettua kopiota.
+- API-vastausmuodot, loading/empty/error tilat, näppäimistön ja näytönlukijan käyttäytyminen, reagoiva asettelu, teema ja aluelaajennus.
+- Englannin UI-lähdemerkkijonot `src/i18n/messages/en.json`:ssä ; älä koodaa uutta käyttäjälle tarkoitettua kopiota.
 
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -99,8 +99,8 @@ Suorita sovellus vuorovaikutusta tai visuaalisia muutoksia varten ja tarkista se
 **Sopimukset**
 
 - `src/i18n/messages/en.json` on UI lähde; `config/i18n.json` on kielilähde.
-- CLI -luettelot ovat erikseen `bin/cli/locales/` alla.
-- Säilytä ICU -paikkamerkit ja -tunnisteet tarkasti. Älä käännä product/provider/model -nimiä, protokollien ja otsikoiden nimiä, komentoja, code/JSON -tunnisteita, URLs, ympäristömuuttujia tai suojattuja termejä, kuten `OmniRoute`, `OAuth`, `MCP` ja `A2A`. Nykyinen lähdeluettelo on `scripts/i18n/glossary/protected-terms.json`.
+- CLI-luettelot ovat erikseen `bin/cli/locales/` alla.
+- Säilytä ICU-paikkamerkit ja -tunnisteet tarkasti. Älä käännä product/provider/model-nimiä, protokollien ja otsikoiden nimiä, komentoja, code/JSON-tunnisteita, URLs, ympäristömuuttujia tai suojattuja termejä, kuten `OmniRoute`, `OAuth`, `MCP` ja `A2A`. Nykyinen lähdeluettelo on `scripts/i18n/glossary/protected-terms.json`.
 
 Ominaisuus PR muokkaa vain `src/i18n/messages/en.json` (CLI: `bin/cli/locales/en.json`); muut alueet täydennetään kerran julkaisua kohti julkaisun päivityksellä tai käännösaalolla (`docs/guides/I18N.md` → "Vain PRs touch `en.json` "). `npm run check:pr-derived-paths` epäonnistuu ominaisuus PR, joka muokkaa toista alueluetteloa.
 
@@ -116,7 +116,7 @@ npm run i18n:check-glossary
 npm run lint
 ```
 
-Ilman `--mode=pr` nämä portit toimivat vapautustilassa paikallisesti ja raportoivat jokaisen lisätyn tai uudelleenkirjoitetun avaimen `en.json`:ssä; se on julkaisun päivityksen työ, ei sinun PR:si.
+Ilman `--mode=pr` nämä portit toimivat vapautustilassa paikallisesti ja raportoivat jokaisen lisätyn tai uudelleenkirjoitetun näppäimen `en.json`:ssä; se on julkaisun päivityksen työ, ei sinun PR:si.
 
 Tämä on ohje olemassa olevalle järjestelmälle, ei kehotus laajentaa sen työkaluja tai avainmallia. Pidä i18n-laastarit kirurgisina korvaavan järjestelmän suunnittelun aikana. Älä suorita käännöskomentoja, jotka kutsuvat ulkoisia palveluita, ellei tehtävä nimenomaisesti edellytä luotuja käännöksiä ja olet tarkistanut tuloksena olevan eron.
 
@@ -124,14 +124,14 @@ Tämä on ohje olemassa olevalle järjestelmälle, ei kehotus laajentaa sen työ
 
 **Sopimukset**
 
-- Julkiset komennot ja liput `bin/cli/`:ssa, luodut API -komennot, poistumiskoodit, stdout/stderr ja JSON -tulostusmuodot, config/environment käyttäytyminen ja pakatut tiedostot.
-- CLI -käyttäjälle suunnattujen merkkijonojen on käytettävä CLI i18n -tasoa ( `bin/cli/locales/en.json`:ssä olevat `t()` -avaimet). Ominaisuus PR muokkaa vain `en.json`; `pt-BR` ja muut alueet valmistuvat julkaisun yhteydessä.
+- Julkiset komennot ja liput `bin/cli/`:ssa, luodut API-komennot, poistumiskoodit, stdout/stderr ja JSON-tulostusmuodot, config/environment käyttäytyminen ja pakatut tiedostot.
+- CLI-käyttäjälle suunnattujen merkkijonojen on käytettävä CLI i18n -tasoa ( `bin/cli/locales/en.json`:ssä olevat `t()`-avaimet). Ominaisuus PR muokkaa vain `en.json`; `pt-BR` ja muut alueet valmistuvat julkaisun yhteydessä.
 - Säilytä Node tuettuna ajonaikana ja julkaistuna binaarisopimuksena.
 
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
@@ -144,8 +144,8 @@ Käytä tarkkaa komentoa väliaikaisessa tietohakemistossa, kun käyttäytyminen
 
 **Sopimukset**
 
-- Verkkotunnusmoduulit `src/lib/db/` n alla ; tuoda tietyt moduulit suoraan (vanha `localDb.ts` -re-export -taso poistettiin).
-- Numeroidut, idempotentit SQL -siirrot `src/lib/db/migrations/`:ssä, tapahtumaturvallisuus, päivityskäyttäytyminen, indeksit ja jokainen soittaja, johon skeema vaikuttaa.
+- Verkkotunnusmoduulit `src/lib/db/` n alla ; tuoda tietyt moduulit suoraan (vanha `localDb.ts` uudelleenvientikerros poistettiin).
+- Numeroidut, idempotentit SQL-siirrot `src/lib/db/migrations/` alla, tapahtumaturvallisuus, päivityskäyttäytyminen, indeksit ja jokainen soittaja, johon skeema vaikuttaa.
 - Reitit ja käsittelijät eivät koskaan anna raakaa SQL suoraan.
 
 **Tarkennettu silmukka**
@@ -153,8 +153,8 @@ Käytä tarkkaa komentoa väliaikaisessa tietohakemistossa, kun käyttäytyminen
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -164,21 +164,21 @@ Testaa sekä tuoretta tietokantaa että päivitystä aiemmasta skeemasta, kun li
 
 **Sopimukset**
 
-- Pää- ja työtila manifests/lockfile, `scripts/build/`, Next.js erillinen kokoonpano, `dist/` paketin sisältö, Electron alustan metatiedot, CI -työnkulut ja käyttöönottovartijat.
-- Tuettujen solmualueiden ja sallittujen Bun -käytön `CLAUDE.md` :ssä on säilyttävä ennallaan.
+- Pää- ja työtila manifests/lockfile, `scripts/build/`, Next.js erillinen kokoonpano, `dist/` paketin sisältö, Electron alustan metatiedot, CI-työnkulut ja käyttöönottovartijat.
+- Tuettujen solmualueiden ja sallittujen Bun-käytön `CLAUDE.md` :ssä on säilyttävä ennallaan.
 - Rakennusesineet jäävät jäljittämättä; riippuvuus-, lisenssi-, työnkulku- ja pakettikäytännöt ovat voimassa.
 
 **Tarkennettu silmukka**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
 npm run lint
 ```
 
-Käytä `npm run build` paikallisesti vain, kun muutos vaikuttaa kääntämiseen, itsenäiseen kokoonpanoon, resursseihin tai ajonaikaiseen niputtamiseen. Käytä `npm run build:release` tä vain release/deploy vahvistukseen. CI:n koontiversio on lopullinen alustojen välinen signaali; alustakohtaiset Electron -muutokset vaativat vastaavan kohdistetun rakentamisen tai savutodisteen.
+Käytä `npm run build` paikallisesti vain, kun muutos vaikuttaa kääntämiseen, itsenäiseen kokoonpanoon, resursseihin tai ajonaikaiseen niputtamiseen. Käytä `npm run build:release` tä vain release/deploy vahvistukseen. CI:n koontiversio on lopullinen alustojen välinen signaali; alustakohtaiset Electron-muutokset vaativat vastaavan kohdistetun rakentamisen tai savutodisteen.
 
 ## Kehittäjäskriptit jaetulle koneelle
 

@@ -6,30 +6,30 @@
 
 **OmniCopilot** tilføjer dine OmniRoute chatmodeller og -kombinationer til den oprindelige Copilot Chat-modelvælger. Brug redaktørens eksisterende chat- og agentarbejdsgange med værktøjsopkald og vision, når det understøttes af den valgte model.
 
-|                          |                                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| **Installer (VS -kode)** | [Markedsplads → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) |
-| **Installer (Åbn VSX)**  | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — kræver kompatibel sprogmodeludbyder og chat APIs    |
-| **Kilde/problemer**      | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                        |
-| **Kræver**               | VS kode 1.104 + (1.122 + for at bruge det uden et GitHub -logon eller Copilot plan)                                       |
-| **Nuværende udgivelse**  | OmniCopilot v1.5.5 i begge butikker (frigivet 2026-12-13)                                                                 |
+|                         |                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Installer (VS-kode)** | [Markedsplads → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) |
+| **Installer (Åbn VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — kræver kompatibel sprogmodeludbyder og chat APIs    |
+| **Kilde/problemer**     | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                        |
+| **Kræver**              | VS kode 1.104 + (1.122 + for at bruge det uden et GitHub-logon eller Copilot plan)                                        |
+| **Nuværende udgivelse** | OmniCopilot v1.5.6 i begge butikker (frigivet 2026-12-29)                                                                 |
 
 Gem snapshot på** 2026-12-02 (13:25 UTC)** , nuværende udgivelse:** 54.469 Marketplace-installationer** og** 23.856 Åbn VSX downloads** . Disse er forskellige butiksmålinger, ikke et kombineret antal brugere. Kilder: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) og [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Åben VSX tilgængelighed etablerer ikke i sig selv kompatibilitet med hver editor, der bruger det pågældende register. Tjek redaktørens chat- og sprogmodel API understøttelse.
 
-> **Intet Copilot abonnement er nødvendigt for BYOK chat i VS kode 1.122 +.** Microsoft understøtter chat, værktøjer og MCP uden GitHub -logon, når en udbyder er konfigureret. På VS kode 1.104–1.121 fungerer udvidelsen stadig, men VS koden kræver en Copilot plan, der er logget ind. Inline-forslag og indlejringsbaserede funktioner forbliver uden for udbyderen API og kræver stadig Copilot; Copilot Business/Enterprise administratorer kan deaktivere tredjepartsmodeludbydere efter politik; en gaffel viser kun modellerne, hvis den implementerer chat-udbyderen API. Opstrøms udbyderbrug kan stadig medføre gebyrer. Se [VS Code 1.122 release notes](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) og [sprogmodelguide](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **Intet Copilot abonnement er nødvendigt for BYOK chat i VS kode 1.122 +.** Microsoft understøtter chat, værktøjer og MCP uden GitHub-logon, når en udbyder er konfigureret. På VS kode 1.104–1.121 fungerer udvidelsen stadig, men VS koden kræver en Copilot plan, der er logget ind. Inline-forslag og indlejringsbaserede funktioner forbliver uden for udbyderen API og kræver stadig Copilot; Copilot Business/Enterprise administratorer kan deaktivere tredjepartsmodeludbydere efter politik; en gaffel viser kun modellerne, hvis den implementerer chat-udbyderen API. Brug af upstream-udbydere kan stadig medføre gebyrer. Se [VS Code 1.122 release notes](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) og [sprogmodelguide](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Opsætning
 
-1. **Kør OmniRoute** — `npm install -g omniroute && omniroute` (dashboard på `http://localhost:20128`).
+1. **Kør OmniRoute** : installer det med `npm install -g --ignore-scripts --include=optional omniroute`, kør derefter `omniroute` (dashboard på `http://localhost:20128`).
 2. **Installer udvidelsen** — søg "OmniRoute" i udvidelsesvisningen.
 3. **Forbinde** — behold standard `http://localhost:20128` eller sæt din server URL og API nøgle igennem**OmniRoute: Administrer forbindelse** .
 4. **Vælg en model** — Copilot Chat → modelvælger →** Administrer modeller...** →**OmniRoute** , og sæt derefter kryds ved, hvad du ønsker.
 
-For forbindelsesindstillinger skal du åbne**OmniRoute -ikonet i aktivitetslinjen** (eller kør `OmniRoute: Manage Connection`) og indstil:
+For forbindelsesindstillinger skal du åbne**OmniRoute-ikonet i aktivitetslinjen** (eller kør `OmniRoute: Manage Connection`) og indstil:
 
 - **Server URL** — serverroden, f.eks. `http://omniroute.example.com:20128`. `/v1` suffikset er tilføjet af udvidelsen; medtag det ikke.
 - **API nøgle** — påkrævet, når serverens inferensgodkendelsespolitik kræver en. Gemt gennem VS Code SecretStorage, aldrig i `settings.json`; arbejdsområde-specifikke taster er tilgængelige. Brug en nøgle, der er autoriseret til de modeller, du vil eksponere.
@@ -84,13 +84,13 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Hvordan du installerede    | Kan du aktivere indlejring?                                                                                                              |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Fra kilde                  | Indstil variablen på build-kommandoen som ovenfor                                                                                        |
-| `npm install -g omniroute` | Den udgivne pakke sender i stedet en forudbygget bundle — build fra kilden                                                               |
-| Docker billede             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — det forudbyggede billede på Docker Hub er ikke integreret |
+| Hvordan du installerede | Kan du aktivere indlejring?                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Fra kilde               | Indstil variablen på build-kommandoen som ovenfor                                                                                        |
+| npm global installation | Den offentliggjorte pakke sender i stedet en forudbygget bundle — build fra kilden                                                       |
+| Docker billede          | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — det forudbyggede billede på Docker Hub er ikke integreret |
 
-Uden en embed-aktiveret build nægter siden at ramme, udvidelsen registrerer, at fra svarheaderne og falder tilbage til den eksterne browser — går intet i stykker, og det siger den en gang. Se [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) og udsted [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
+Uden en embed-aktiveret build nægter siden at ramme, udvidelsen registrerer, at fra svar-headerne og falder tilbage til den eksterne browser — går intet i stykker, og det siger den en gang. Se [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) og udsted [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 

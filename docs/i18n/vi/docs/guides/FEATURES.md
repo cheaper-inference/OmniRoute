@@ -10,38 +10,38 @@ Hướng dẫn trực quan cho mọi phần trong bảng điều khiển OmniRou
 
 ---
 
-## ✨ Điểm nổi bật của v3.8.0
+## Điểm nổi bật của ✨ v3.8.0
 
-Chu kỳ v3.7.x → v3.8.0 bổ sung tính năng tự động định tuyến không cần cấu hình, các nhà cung cấp mới, luồng OAuth, khả năng phục hồi chuyên sâu hơn và trải nghiệm CLI phong phú hơn nhiều. Các tính năng nổi bật được liệt kê bên dưới — thông tin đầy đủ nằm ở phần sau của tài liệu và trong các đặc tả được liên kết.
+Chu trình v3.7.x → v3.8.0 đã bổ sung tính năng định tuyến tự động không cấu hình, nhà cung cấp mới, luồng OAuth, khả năng phục hồi sâu hơn và trải nghiệm CLI phong phú hơn nhiều. Các tính năng tiêu đề bên dưới — có đầy đủ chi tiết hơn trong tài liệu và trong thông số kỹ thuật được liên kết.
 
-- 🤖 **Auto Combo / Tự động định tuyến không cần cấu hình** — sử dụng các tiền tố `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Được hỗ trợ bởi công cụ chấm điểm dựa trên 16 yếu tố và 6 **gói chế độ** được tuyển chọn (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Nhà cung cấp Command Code** (#2199) — đăng ký hạng nhất với danh mục mô hình và theo dõi hạn ngạch
-- 🆕 **Nhà cung cấp Z.AI** — nhà cung cấp mới có gói miễn phí kèm nhãn hạn ngạch
-- 🎬 **Mở rộng nội dung đa phương tiện KIE** — danh mục mở rộng bao gồm các mô hình tạo video
-- 🔐 **Xác thực Devin** — Desktop nhập khóa API Devin hiện có; CLI sử dụng thông tin xác thực cục bộ từ `devin auth login`
-- 🆓 **8 nhà cung cấp miễn phí mới** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Định tuyến theo tầng W1–W4 có nhận biết manifest** — manifest của nhà cung cấp điều khiển việc lựa chọn tầng theo trọng số
-- 🎨 **Cursor tương thích hoàn toàn với OpenAI** — hỗ trợ xuyên suốt lệnh gọi công cụ, truyền phát trực tuyến và quản lý phiên
-- 📊 **Mức sử dụng gói Cursor Pro** — dữ liệu hạn ngạch và chu kỳ được hiển thị trong bảng điều khiển giới hạn nhà cung cấp
-- ⚡ **Phân tích chi tiết theo tầng dịch vụ / phân tích tầng nhanh của Codex** — khả năng quan sát mức tiêu thụ theo từng tầng
-- 📌 **Định tuyến cố định theo phiên** — các phiên Codex được ghim vào cùng một tài khoản giữa các lượt
-- 🔊 **Các cải tiến TTS của Inworld** — danh mục giọng nói, truyền phát trực tuyến và cải thiện độ trễ
-- 🔑 **Xác thực Kiro không giao diện** — đăng nhập qua kho SQLite cục bộ của `kiro-cli`, không cần trình duyệt
-- 📉 **Giám sát hạn ngạch và giới hạn DeepSeek** — mức sử dụng hằng ngày/hằng tháng được hiển thị qua bảng điều khiển
-- 🔄 **Chiến lược định tuyến có nhận biết thời điểm đặt lại** — các combo giờ đây ưu tiên những tài khoản có cửa sổ hạn ngạch được đặt lại sớm nhất
-- ⏱️ **`fallbackDelayMs`** và **tự động phát hiện giới hạn công cụ** — tinh chỉnh thời gian chuyển đổi dự phòng + giới hạn số lượng công cụ theo từng nhà cung cấp
-- 🔧 **Hạ cấp chế độ nền (Responses API)** — chuyển về chế độ đồng bộ kèm cảnh báo có cấu trúc khi hệ thống thượng nguồn không hỗ trợ thăm dò trạng thái nền
-- 🚦 **Phân loại lỗi 429 theo từng nhà cung cấp** + tùy chọn `useUpstream429BreakerHints` — tinh chỉnh hành vi của bộ ngắt mạch bằng các gợi ý giới hạn tốc độ từ hệ thống thượng nguồn
-- 🩺 **Bảng điều khiển thời gian chờ của mô hình** — theo dõi trạng thái khóa của từng mô hình và bật lại thủ công từ giao diện người dùng
-- 🔒 **Tự động phát hiện chứng chỉ MITM trên Linux** — hoạt động trên Debian/Ubuntu, Fedora/RHEL, Arch và các bản phân phối khác
-- 💻 **Bộ cải tiến CLI** — hơn 20 lệnh, bao gồm `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Khám phá mô hình embedding Qdrant** — tự động thăm dò mô hình của kho vector
-- 🔑 **Khóa API / khóa Bearer với phạm vi `manage`** — thực hiện các thao tác quản trị theo chương trình qua API
-- 🏥 **Phân tích tình trạng đích combo** + **trình tạo combo có cấu trúc** — tình trạng theo từng đích và trình tạo trên giao diện người dùng để lắp ghép các bước `(provider, model, connection)`
-- 🤝 **Nhà cung cấp GitLab Duo OAuth** — đăng nhập bằng thông tin xác thực GitLab
-- 🧠 **Bộ nhớ đệm phát lại suy luận** — lưu trữ bền vững kết hợp giữa bộ nhớ trong và SQLite cho các dấu vết suy luận
+- 🤖** Tự động kết hợp / Định tuyến tự động không cấu hình** — sử dụng tiền tố `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Được hỗ trợ bởi công cụ tính điểm 16 yếu tố và 6 yếu tố được quản lý** gói chế độ** (giao hàng nhanh, tiết kiệm chi phí, chất lượng là trên hết, thân thiện với ngoại tuyến, độ tin cậy là trên hết, chế độ hỗn loạn)
+- 🆕** Nhà cung cấp mã lệnh** (#2199) — đăng ký hạng nhất với danh mục mô hình và theo dõi hạn ngạch
+- 🆕** Nhà cung cấp Z.AI** nhà cung cấp cấp miễn phí mới — có nhãn hạn ngạch
+- 🎬** mở rộng phương tiện truyền thông KIE** Danh mục mở rộng — bao gồm các mô hình tạo video
+- 🔐** xác thực Devin** — Desktop nhập khóa Devin API hiện có; CLI sử dụng thông tin xác thực `devin auth login` cục bộ
+- 🆓** 8 nhà cung cấp miễn phí mới** — LLM7, Lepton, UncloseAI, BazaarLink, Hoàn thành, Enally, FreeTheAi, Mã lệnh
+- 🎯** Định tuyến tầng nhận biết bảng kê khai W1–W4** Bản kê khai của nhà cung cấp — lựa chọn cấp độ theo trọng số của ổ đĩa
+- 🎨**Cursor đầy đủ OpenAI chẵn lẻ** công cụ — gọi, phát trực tuyến, quản lý phiên từ đầu đến cuối
+- 📊** Cách sử dụng gói Cursor Pro** dữ liệu chu kỳ và hạn ngạch — xuất hiện trong bảng điều khiển giới hạn nhà cung cấp
+- ⚡** Phân tích cấp độ dịch vụ/phân tích cấp độ nhanh Codex** khả năng hiển thị mức tiêu thụ — trên mỗi tầng
+- 📌** Định tuyến cố định mỗi phiên** — Codex phiên ghim vào cùng một tài khoản giữa các lượt
+- 🔊** Cải tiến TTS trong thế giới** danh mục giọng nói —, cải tiến phát trực tuyến và độ trễ
+- 🔑** xác thực không đầu Kiro** đăng nhập — qua cửa hàng `kiro-cli` SQLite địa phương, không cần trình duyệt
+- 📉** hạn ngạch DeepSeek và giám sát giới hạn** Việc sử dụng — daily/monthly được hiển thị qua bảng điều khiển
+- 🔄** Chiến lược định tuyến nhận biết lại** Combo — hiện ưu tiên các tài khoản có thời hạn hạn ngạch được đặt lại sớm nhất
+- ⏱️**`fallbackDelayMs`** Và** phát hiện giới hạn công cụ động** — thời gian dự phòng tốt hơn + giới hạn số lượng công cụ cho mỗi nhà cung cấp
+- 🔧** Suy thoái chế độ nền (Responses API)** — giảm `background: true` và trả lời đồng bộ khi yêu cầu đi qua phần Hoàn thành trò chuyện và ghi lại cảnh báo
+- 🚦** Phân loại 429 theo nhà cung cấp** + `useUpstream429BreakerHints` chuyển đổi hành vi của bộ ngắt — tốt hơn bằng cách sử dụng gợi ý giới hạn tốc độ ngược dòng
+- 🩺** Trang tổng quan về thời gian hồi chiêu của mô hình** — quan sát việc khóa trên mỗi mô hình và kích hoạt lại theo cách thủ công từ UI
+- 🔒**MITM phát hiện chứng chỉ Linux động** — hoạt động trên Debian/Ubuntu, Fedora/RHEL, Arch và các bản phân phối khác
+- 💻** bộ nâng cao CLI** — 20 lệnh + bao gồm `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** khám phá mô hình nhúng Qdrant** đầu dò mô hình lưu trữ vector tự động —
+- 🔑** Khóa API / Khóa mang với phạm vi `manage`** — thực hiện các hoạt động quản trị theo chương trình thông qua API
+- 🏥** Phân tích sức khỏe mục tiêu kết hợp** +** trình tạo kết hợp có cấu trúc** — sức khỏe cho mỗi mục tiêu & trình tạo UI để tập hợp các bước `(provider, model, connection)`
+- 🤝** nhà cung cấp GitLab Duo OAuth** đăng nhập — bằng thông tin đăng nhập GitLab
+- 🧠** Lý do phát lại bộ đệm** — lai trong bộ nhớ + SQLite sự tồn tại của dấu vết lý luận
 
-📚 **Tài liệu liên quan:** [Khung kỹ năng](../frameworks/SKILLS.md) · [Hệ thống bộ nhớ](../frameworks/MEMORY.md) · [Tác nhân đám mây](../frameworks/CLOUD_AGENT.md) · [Webhook](../frameworks/WEBHOOKS.md) · [Bộ nhớ đệm phát lại suy luận](../routing/REASONING_REPLAY.md)
+📚** Tài liệu liên quan:** [Khung kỹ năng](../frameworks/SKILLS.md) · [Hệ thống bộ nhớ](../frameworks/MEMORY.md) · [Tác nhân đám mây](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Bộ nhớ đệm phát lại lý do](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -102,9 +102,37 @@ Bốn chế độ để gỡ lỗi bản dịch API: **Sân Chơi** (trình chuy
 
 ---
 
-## 🎮 Sân Chơi Mô Hình _(v2.0.9+)_
+## Sân chơi mô hình 🎮 _(v2.0.9 +)_
 
-Kiểm thử bất kỳ mô hình nào trực tiếp từ bảng điều khiển. Chọn nhà cung cấp, mô hình và endpoint, viết prompt bằng Monaco Editor, truyền phát phản hồi theo thời gian thực, hủy giữa chừng và xem các chỉ số thời gian.
+Kiểm tra bất kỳ mô hình nào trực tiếp từ bảng điều khiển. Chọn nhà cung cấp, mô hình và điểm cuối, viết lời nhắc bằng Trình soạn thảo Monaco, truyền phát phản hồi trong thời gian thực, hủy bỏ giữa chừng và xem số liệu thời gian.
+
+### Xem trước tệp cục bộ
+
+Mở** Tệp xem trước sân chơi →** trong bản phát hành trang tổng quan có chứa trình xem. Trình duyệt chỉ đọc tệp bạn đã chọn. Việc xem trước nó không bao giờ gửi nó đến nhà cung cấp hoặc đính kèm nó vào một yêu cầu. Không cần thêm dịch vụ hoặc truy cập thư mục cục bộ.
+
+- Mở thư mục ZIP và chọn thành viên để kiểm tra nó. Trình xem chấp nhận tối đa 8 MiB cho mỗi kho lưu trữ, 256 mục nhập, 2 MiB cho mỗi thành viên, mở rộng tổng cộng 16 MiB được khai báo và tỷ lệ nén tối đa 100 lần. Một kho lưu trữ lồng nhau có thể được mở. Các kho lưu trữ được mã hóa, phân tách, ZIP64, bị hỏng hoặc không an toàn không được hỗ trợ.
+- Chuyển đổi giữa** Bàn** Và** Nguồn** cho các tập tin CSV và TSV. Cả hai chế độ xem đều ở chế độ chỉ đọc. Tệp văn bản phải sử dụng UTF-8 hoặc UTF-16 có dấu thứ tự byte cho UTF-16.
+- Đối với Markdown, hãy sử dụng** Biên tập** , sau đó** Lưu một bản sao** . Bản sao giữ mã hóa gốc, dấu thứ tự byte và phần cuối dòng hiện có. Các dòng mới sử dụng dòng đầu tiên kết thúc trong tệp. Bản xem trước sẽ kiểm tra bản sao trước khi bạn chọn đích. Giới hạn là 262.144 đơn vị mã UTF-16, tính CRLF là hai. Nếu trình duyệt bắt đầu tải xuống, hãy kiểm tra bản sao đã tải xuống trước khi loại bỏ bản nháp. Việc lưu bị hủy hoặc không thành công sẽ giữ nguyên bản gốc và phần chỉnh sửa của bạn. Chỉ tùy chọn xem Markdown vẫn tồn tại. Xóa khóa lưu trữ cục bộ `omniroute.playground.markdown-view` của trang web để đặt lại tùy chọn đó.
+- PDF và HTML hiển thị văn bản có thể tìm kiếm và lựa chọn. Người xem bỏ qua nội dung đang hoạt động và phương tiện được nhúng. bản xem trước PDF được giới hạn ở 80 trang và 500.000 ký tự. Quét chỉ hình ảnh cần một trình xem bên ngoài. Đóng bản xem trước để phát hành tập tin.
+
+### Xem tài liệu tham khảo hình ảnh web
+
+TRONG** Sân chơi → API** , lựa chọn** Phản hồi** , kiểu máy của bạn và kết nối được ủy quyền. Chỉ sử dụng tìm kiếm hình ảnh khi tuyến đường đã chọn hỗ trợ nó. Trình chỉnh sửa không cho phép tìm kiếm tự động. Nhà cung cấp có thể tính phí cho các tìm kiếm. Đối với yêu cầu được hỗ trợ, hãy giữ nguyên mô hình và thông tin đầu vào hiện có của bạn, đồng thời sử dụng [các trường được ghi lại](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) này.
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Liên kết hình ảnh, chú thích có sẵn và trang nguồn xuất hiện phía trên phản hồi thô. Mở một liên kết liên hệ với trang web đó. Tuyến đường chỉ có văn bản có thể không trả về hình ảnh. Xóa các tùy chọn hình ảnh và kết quả bao gồm để ngừng yêu cầu chúng. Đối với đầu vào hình ảnh có chi tiết `original` được yêu cầu rõ ràng, trang tổng quan sẽ báo cáo chi tiết khác khi nhà cung cấp xác định cùng một đầu vào và báo cáo thay đổi. Nếu không có bằng chứng đó thì chi tiết thực tế vẫn chưa được biết. Không có tính năng nào thiết lập những gì một đăng ký cụ thể hỗ trợ.
 
 ---
 

@@ -154,12 +154,9 @@ funzionano tutti senza di essa.
 
 ## Composizione
 
-`subscription` e `thrifty` sono valori `AutoTier`, quindi si combinano con ogni categoria:
-`auto/coding:thrifty`, `auto/reasoning:subscription` e così via. I due ID semplici
-(`auto/subscription`, `auto/thrifty`) vengono pubblicizzati in `/v1/models` e nella dashboard.
+`subscription` e `thrifty` sono valori `AutoTier`, quindi compongono ogni categoria e ogni [famiglia di modelli](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` e così via. I due ID flat (`auto/subscription`, `auto/thrifty`) sono pubblicizzati in `/v1/models` e nel dashboard.
 
-Nessuno dei due ID appartiene al livello a pagamento, quindi `isPaidTierAutoId()` restituisce `false` per entrambi e
-`auto/subscription` non viene nascosto da `hidePaidModels`.
+Nessuno dei due id è di livello a pagamento, quindi `isPaidTierAutoId()` restituisce `false` per entrambi e `auto/subscription` sopravvive `hidePaidModels`.
 
 ## Posizione del codice
 

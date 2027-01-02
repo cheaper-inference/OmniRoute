@@ -6,11 +6,13 @@
 
 > **TL;DR** — tiga perintah, satu titik akhir lokal, tanpa biaya bulanan. Tidak ada penagihan SaaS, tidak ada isolasi multi-penyewa, tidak ada hop pemrosesan cepat yang dihosting. Permintaan Anda langsung menuju ke penyedia yang Anda pilih.
 
+<!-- -->
+
 > **Catatan versi:** aliran ini berlaku dari** v3.8.51** pada. Dua file yang digunakannya (`docker-compose.selfhost.yml` dan `.env.selfhost.example`) tidak ada di v3.8.50 atau tag sebelumnya. Pada v3.8.50, gunakan [aliran `docker run` kontainer tunggal di Panduan Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,17 +43,17 @@ OmniRoute mengirimkan `docker-compose.yml` canggih dengan profil (`base`, `web`,
 - ~ 2 GB RAM gratis (lihat [Ukuran](#sizing-the-container) ).
 - Kunci API penyedia dari penyedia mana pun yang didukung (OpenAI, Anthropic, Google, atau salah satu dari [79 penyedia dengan akses gratis](./FREE-TIERS-GUIDE.md) ).
 
-Tidak diperlukan rantai alat build, tidak ada Node, tidak diperlukan klon git: Anda mengunduh dua file (file penulisan dan templat env, Langkah 1) dan gambar ditarik.
+Tidak ada rantai alat build, tidak ada Node, tidak diperlukan git clone : Anda mengunduh dua file (file penulisan dan template env, Langkah 1) dan gambar ditarik.
 
 ---
 
 ## Langkah 1 — Konfigurasi (1 mnt)
 
-Unduh dua file self-host ke dalam direktori kosong, sematkan ke tag rilis, dan buat `.env` Anda dari templat:
+Unduh dua file self-host ke direktori kosong dan buat `.env` Anda dari template. Cabang `main` memegang rilis terbaru:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -84,7 +86,7 @@ Variabel lain (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_M
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Menarik `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB dikompresi) dan `redis:8.8.5-alpine`, memulai keduanya, dan menunggu Redis berfungsi sebelum aplikasi melakukan booting.
+Menarik `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB dikompresi) dan `redis:8.8.6-alpine`, memulai keduanya, dan menunggu Redis berfungsi sebelum aplikasi melakukan booting.
 
 ### Langkah 3 — Verifikasi (30 detik)
 
@@ -121,7 +123,7 @@ Ketiganya mengikat** loopback saja** secara default. Redis adalah** bukan** dipu
 ## Menghubungkan penyedia
 
 1. Buka dasbor →** Penyedia** .
-2. Tambahkan penyedia dan tempel kunci API -nya. Kunci dienkripsi saat istirahat dengan AES-256-GCM; teks yang jelas tidak pernah meninggalkan mesin Anda.
+2. Tambahkan penyedia dan tempel kunci API-nya. Kunci dienkripsi saat istirahat dengan AES-256-GCM; teks yang jelas tidak pernah meninggalkan mesin Anda.
 3. Arahkan IDE / agen Anda ke entri terpadu:
 
 ```
@@ -151,11 +153,11 @@ Memori adalah plafon tumpukan V8; buffer asli (SQLite, ONNX, better-sqlite3) ber
 Lebih suka biner daripada Docker? Paket npm adalah kode yang sama:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Ini menjalankan server mandiri Next.js langsung di host Anda, pada port yang sama. Ia menyimpan datanya dan `.env` -nya di `~/.omniroute` secara default (ketika `~/.omniroute` tidak ada: `%APPDATA%\omniroute` di Windows, atau `$XDG_CONFIG_HOME/omniroute` ketika variabel itu disetel; `$DATA_DIR` menimpa semua ini), bukan di direktori `./data` tempat aliran Docker dipasang. Gunakan ketika Anda tidak dapat menjalankan Docker (misalnya VM yang terkunci). Jalur kontainer di atas adalah jalur default yang direkomendasikan karena menggabungkan waktu proses yang sama dengan gambar yang diuji.
+Ini menjalankan server mandiri Next.js langsung di host Anda, pada port yang sama. Ia menyimpan datanya dan `.env`-nya di `~/.omniroute` secara default (ketika `~/.omniroute` tidak ada: `%APPDATA%\omniroute` di Windows, atau `$XDG_CONFIG_HOME/omniroute` ketika variabel itu disetel; `$DATA_DIR` menimpa semua ini), bukan di direktori `./data` tempat aliran Docker dipasang. Gunakan ketika Anda tidak dapat menjalankan Docker (misalnya VM yang terkunci). Jalur kontainer di atas adalah jalur default yang direkomendasikan karena menggabungkan waktu proses yang tepat dengan gambar yang diuji.
 
 Dari sumber (hanya pengembangan — bukan jalur penerapan):
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **Tidak** balik `APP_BIND_HOST=0.0.0.0` sambil `REQUIRE_API_KEY=false`. Itu menerbitkan proksi `/v1` terbuka di setiap antarmuka LAN/WAN — siapa pun di jaringan dapat membakar kuota penyedia Anda. Urutannya sudah diperbaiki:
 
-1. Tetapkan `REQUIRE_API_KEY=true` di `.env`.
+1. Setel `REQUIRE_API_KEY=true` di `.env`, lalu mulai ulang OmniRoute: ia membaca file itu hanya saat dimulai. Dengan Docker Compose, jalankan `docker compose -f docker-compose.selfhost.yml up -d` lagi, karena `docker restart` mempertahankan nilai lama.
 2. Buat kata sandi login di wizard orientasi (lihat di atas) dan login.
 3. _Hanya kemudian_ setel `APP_BIND_HOST=0.0.0.0` (atau letakkan proxy terbalik yang mendukung autentikasi di depan dan pertahankan loopback).
 
@@ -183,19 +185,43 @@ Untuk domain TLS / a, jalankan Caddy atau Traefik di depan dan tinggalkan `APP_B
 ## Data, pencadangan, dan pengaturan ulang
 
 - **Direktur data** : `./data` (diikat ke `/app/data`). Semua SQLite DBs, migrasi, jejak audit, dan kunci penyedia terenkripsi ada di sini.
-- **Cadangan** : pencadangan otomatis SQLite diaktifkan secara default (`DISABLE_SQLITE_AUTO_BACKUP` tidak disetel → diaktifkan). Untuk cuplikan manual:
+- **Cadangan** : pencadangan otomatis SQLite diaktifkan secara default (`DISABLE_SQLITE_AUTO_BACKUP` tidak disetel → diaktifkan). Untuk pencadangan manual, buka** Pengaturan** →** Umum** →** Penyimpanan** di dasbor dan klik** Cadangkan Sekarang** .** Lihat Cadangan** pada kartu yang sama mengembalikan satu, dan** Ekspor Basis Data** mengunduh salinan untuk disimpan di komputer lain.** Impor Basis Data** memuat salinan itu kembali.
+
+  Salinannya saja tidak memulihkan kredensial penyedia Anda. Mereka dienkripsi, dan kuncinya ada di `./data/server.env`, yang OmniRoute buat saat pertama kali dijalankan. Simpan file tersebut dengan salinannya, di tempat pribadi, karena itu membuka kunci kredensial. Jika Anda menyetel `STORAGE_ENCRYPTION_KEY` di `.env`, pertahankan nilai tersebut.
+
+  Jika Anda menjalankan Compose dari tiruan repositori, dua skrip akan dicadangkan dan dipulihkan dari host. Hentikan OmniRoute sebelum Anda menjalankan salah satunya:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Pulihkan dengan `./bin/restore-data.sh`.
-- **Setel ulang kata sandi dasbor** :
+
+  Untuk membuat cadangan:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Untuk memulihkan:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Kemudian mulai OmniRoute lagi:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Jika Anda memerlukan `sudo` untuk skrip, jalankan `sudo chown -R 1000:1000 ./data` sebelum Anda memulainya (lihat entri `EACCES` di [Masalah umum](#common-issues) ).
+
+- **Setel ulang kata sandi dasbor** (v3.8.57 atau lebih baru):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Setel ulang kebijakan** (routing/failover/quota ke default pabrik):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Beberapa detik kemudian Anda dapat masuk dengan kata sandi baru. Untuk image lama, npm, dan aplikasi desktop, lihat [Lupa Kata Sandi Dashboard](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Untuk domain TLS / a, jalankan Caddy atau Traefik di depan dan tinggalkan `APP_B
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-File self-host tidak ada di direktori Anda saat ini. Unduh terlebih dahulu (lihat [Langkah 1](#step-1--configure-1-min) ); mereka dikirimkan mulai dari v3.8.51, jadi URLs yang disematkan tag tidak ada untuk v3.8.50 atau lebih lama. Pada v3.8.50 gunakan [aliran `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+File self-host tidak ada di direktori Anda saat ini. Unduh terlebih dahulu (lihat [Langkah 1](#step-1--configure-1-min) ). Itu untuk v3.8.51 dan lebih baru. Pada v3.8.50 gunakan [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Dua cara untuk memperbaikinya, tanpa mengubah default yang terdokumentasi:
 - **`chown` direktori host** kepada pengguna penampung sehingga pengikatan pengikatan dapat ditulisi. Gambar berjalan sebagai pengguna `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Ikut serta dalam volume bernama yang dikelola Docker** alih-alih bind mount: di `docker-compose.selfhost.yml`, beri komentar pada baris `- ./data:/app/data` dan batalkan komentar pada alternatif `- omniroute-data:/app/data` tepat di bawahnya, ditambah entri `omniroute-data:` di bawah `volumes:` tingkat atas. Perhatikan bahwa ini mengubah tempat data Anda berada:
   - volume bernama baru dimulai** kosong** — pada instalasi yang sudah ada, salin `./data` ke dalamnya terlebih dahulu, atau OmniRoute akan boot sebagai instance baru;
-  - `bin/snapshot-data.sh` dan `bin/restore-data.sh` read/write `./data` di host secara langsung, sehingga mereka tidak akan melihat konten volume bernama kecuali Anda mencadangkannya secara terpisah, misalnya:
+  - `bin/snapshot-data.sh` dan `bin/restore-data.sh` bekerja pada direktori host, sehingga mereka tidak melihat volume bernama. Cadangkan secara terpisah, misalnya:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ Sebelum Anda mengekspos di luar loopback:
 - [ ] `APP_BIND_HOST` tertinggal di `127.0.0.1` _unless_ di belakang proxy yang menegakkan autentikasi
 - [ ] TLS diakhiri oleh Caddy/Traefik/Cloudflare di depan (tidak pernah HTTP biasa di WAN)
 - [ ] Redis tidak dipublikasikan ke host (penulisan host mandiri sudah menerapkan ini)
-- [ ] volume `./data` dicadangkan secara teratur (`bin/snapshot-data.sh`)
+- [ ] `./data` dicadangkan secara teratur, dengan kunci enkripsinya (lihat [Data, pencadangan, dan pengaturan ulang](#data-backups-and-resets) )
 - [ ] Kunci penyedia dirotasi sesuai kebijakan penyedia itu sendiri
 
 Untuk dimensi audit rantai pasokan/gambar/ketergantungan selengkapnya, lihat [SECURITY.md](../../SECURITY.md) dan [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

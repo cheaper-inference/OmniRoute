@@ -4,16 +4,16 @@
 
 ---
 
-> **Go hachomair**: Úsáideann OmniRoute **SQLite le dialannú WAL** mar a phríomhstór, agus criptiú **AES-256-GCM** á úsáid aige le haghaidh réimsí íogaire atá á stóráil. Clúdaíonn an treoir seo an scéimre, ascnaimh, cúltaca/aisghabháil, agus treoirleabhair oibríochtúla.
+> **TL;DR** : úsáideann OmniRoute**SQLite le WAL iriseoireacht** mar a stór príomhúil, le**AES-256-GCM** criptiú gan stad do réimsí íogaire. Clúdaíonn an treoir seo an scéimre, ascnaimh, backup/recovery, agus leabhair reatha oibriúcháin.
 
 **Foinsí:**
 
-- `src/lib/db/core.ts` — aonarán + SCHEMA_SQL (17 mbuntábla)
-- `src/lib/db/migrationRunner.ts` — ascnaimh le leaganacha
-- `src/lib/db/migrations/` — 167 comhad SQL le leaganacha
-- `src/lib/db/encryption.ts` — feidhmeanna cúnta criptithe
-- `src/lib/db/backup.ts` — easpórtáil/iompórtáil cúltaca
-- `src/lib/db/healthCheck.ts` — diagnóisic sláinte
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (buntáblaí)
+- ascnaimh leagan `src/lib/db/migrationRunner.ts` —
+- `src/lib/db/migrations/` — leagan comhaid SQL
+- cúntóirí criptithe `src/lib/db/encryption.ts` —
+- `src/lib/db/backup.ts` — cúltaca export/import
+- diagnóisic sláinte `src/lib/db/healthCheck.ts` —
 
 ---
 
@@ -81,51 +81,51 @@ DATA_DIR=/custom/path omniroute
 
 ## Ailtireacht Modúl Fearainn
 
-Tá **110 modúl TypeScript ardleibhéil** i mbunachar sonraí OmniRoute in `src/lib/db/`. Déanann gach modúl fearainn na nithe seo a leanas:
+Cónaíonn cód bunachar sonraí OmniRoute i modúil TypeScript barrleibhéil i `src/lib/db/`. Gach modúl fearainn:
 
-- Tá tábla sonrach amháin nó níos mó faoina chúram
-- Easpórtálann sé feidhmeanna CRUD clóscríofa
-- Ní dhéanann sé teagmháil choíche le táblaí modúil eile
-- Úsáideann sé `getDbInstance()` ó `core.ts` chun rochtain a fháil ar an mbunachar sonraí
+- Is leis tábla sonrach amháin nó níos mó
+- Onnmhairí feidhmeanna clóscríofa CRUD
+- Ní bhaineann sé riamh le táblaí modúil eile
+- Úsáideann sé `getDbInstance()` ó `core.ts` chun rochtain a fháil ar an DB
 
-### Na 110 Modúl Ardleibhéil Bunachair Sonraí
+### Modúil DB Ardleibhéil
 
-Tá **110 comhad TypeScript ardleibhéil** ag OmniRoute in `src/lib/db/`. Seo thíos sampla de na croímhodúil; féach liostú na comhadlainne chun an liosta iomlán a fháil:
+Anseo thíos tá sampláil de chroí-mhodúil; féach ar an eolaire `src/lib/db/` don liosta iomlán:
 
-| Modúl                   | Táblaí                                                         | Freagracht                                                                           |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `providers.ts`          | `provider_connections`                                         | Clárú soláthraithe OAuth/eochrach API agus dintiúir                                  |
-| `models.ts`             | `key_value` (sonraí samhla)                                    | Sainmhínithe samhlacha, cumais, praghsáil                                            |
-| `combos.ts`             | `combos`                                                       | Cumraíochtaí ródaithe teaglama agus ordú                                             |
-| `apiKeys.ts`            | `api_keys`                                                     | Saolré eochracha API, scóip, rianú cuóta                                             |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Cumraíocht córais agus stór comhroinnte KV                                           |
-| `backup.ts`             | —                                                              | Oibríochtaí easpórtála/iompórtála cúltaca                                            |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Cumraíochtaí seachfhreastalaithe agus rialacha ródaithe                              |
-| `prompts.ts`            | `prompt_templates`                                             | Teimpléid leid in-athúsáidte, leaganú                                                |
-| `webhooks.ts`           | `webhooks`                                                     | Síntiúis agus logaí crúca gréasáin faoi thiomáint imeachtaí                          |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Logáil iniúchta in aghaidh na hiarrata (roghnach, ardtoirte)                         |
-| `domainState.ts`        | `domain_*` (5 thábla)                                          | Buiséid fearainn, scoradáin chiorcaid, frithdhúnadh, slabhraí cúltaca, stair costais |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Eochracha API ar an liosta ceadaithe le haghaidh MCP/A2A                             |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Úsáid stairiúil cuóta                                                                |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Mapáil samhlacha chuig réamhshocruithe teaglama                                      |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Staid mharthanach a bhaineann go sonrach le CLI                                      |
-| `encryption.ts`         | —                                                              | Feidhmeanna cúnta chun réimsí a chriptiú/a dhíchriptiú                               |
-| `readCache.ts`          | —                                                              | Taisce cuimhne le haghaidh oibríochtaí diantéagartha                                 |
-| `secrets.ts`            | `key_value` (iontrálacha criptithe)                            | Stóráil rúin chriptithe                                                              |
-| `stateReset.ts`         | —                                                              | Staid an bhunachair sonraí a ghlanadh/a athshocrú le haghaidh tástála                |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Comhthéacs seisiúin le haghaidh aistriú idir gníomhairí                              |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Rianú úsáide                                                                         |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Cumraíocht comhbhrúite                                                               |
+| Modúl                   | Táblaí                                                         | Freagracht                                                                             |
+| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API eochair clárúcháin soláthraí agus dintiúir                                   |
+| `models.ts`             | `key_value` (sonraí múnla)                                     | Sainmhínithe múnla, cumais, praghsáil                                                  |
+| `combos.ts`             | `combos`                                                       | Cumraíochtaí ródú teaglama agus ordú                                                   |
+| `apiKeys.ts`            | `api_keys`                                                     | API eochair saolré, scopes, cuóta rianaithe                                            |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Cumraíocht an chórais agus stór KV roinnte                                             |
+| `backup.ts`             | —                                                              | Oibríochtaí cúltaca export/import                                                      |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Cumraíochtaí seachfhreastalaí agus rialacha ródaithe                                   |
+| `prompts.ts`            | `prompt_templates`                                             | Teimpléid leide ath-inúsáidte, leagan                                                  |
+| `webhooks.ts`           | `webhooks`                                                     | Síntiúis agus logaí gréasán atá bunaithe ar imeachtaí                                  |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Logáil iniúchta in aghaidh an iarratais (roghnach, líon ard)                           |
+| `domainState.ts`        | `domain_*`                                                     | Buiséid fearainn, scoradáin chiorcaid, frithdhúnadh, slabhraí cúlaithe, stair chostais |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Eochracha do API ar an liosta MCP/A2A                                                  |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Úsáid chuóta stairiúil                                                                 |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Samhlacha léarscáil le réamhshocruithe teaglama                                        |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Staid mharthanach a bhaineann go sonrach le CLI                                        |
+| `encryption.ts`         | —                                                              | Cúntóirí le haghaidh encrypting/decrypting réimsí                                      |
+| `readCache.ts`          | —                                                              | Taisce cuimhneacháin le haghaidh comharchumainn atá trom inléite                       |
+| `secrets.ts`            | `key_value` (iontrálacha criptithe)                            | Stóráil rúnda criptithe                                                                |
+| `stateReset.ts`         | —                                                              | staid Wipe/reset DB le haghaidh tástála                                                |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Comhthéacs seisiúin le haghaidh aistrithe gníomhaire                                   |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Rianú úsáide                                                                           |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Cumraíocht comhbhrúite                                                                 |
 
 ### Teorainneacha Modúl
 
-Croí-riail ailtireachta: **ní fhaigheann modúil rochtain dhíreach ar tháblaí a chéile**. Chun oibriú le sonraí modúil eile, iompórtáil an fheidhm ón modúl sin.
+Príomh-riail ailtireachta:** ní bhíonn rochtain dhíreach ag modúil ar tháblaí a chéile** . Chun oibriú le sonraí modúil eile, iompórtáil an fheidhm ón modúl sin.
 
 ```ts
-// ❌ MÍCHEART: SQL díreach ó mhodúl eile
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ CEART: úsáid feidhm an mhodúil providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
@@ -134,53 +134,54 @@ Cuirtear an riail seo i bhfeidhm trí athbhreithniú cód — níl aon seiceáil
 
 ---
 
-## Bunscéimre (17 dtábla)
+## Scéimre Bunúsacha
 
-Sainmhíníonn `core.ts` na 17 mbuntábla in `SCHEMA_SQL`. Cruthaítear iad seo leis an asc迁ú `001_initial_schema.sql` agus is iad croílár na scéime iad.
+sainmhíníonn `core.ts` na buntáblaí i `SCHEMA_SQL` agus cruthaíonn sé iad nuair a osclaíonn sé an bunachar sonraí, sula ritheann na himscrúduithe. Mar sin déantar taifead ar imirce `001_initial_schema.sql` mar a cuireadh i bhfeidhm cheana é.
 
-### Croítháblaí (cruthaithe sa chéad asc迁ú)
+### Táblaí Croí
 
-| Tábla                      | Cuspóir                                    | Príomhcholúin                                                           |
-| -------------------------- | ------------------------------------------ | ----------------------------------------------------------------------- |
-| `provider_connections`     | Dintiúir soláthraí (criptithe)             | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Faisnéis ródúcháin nóid soláthraí          | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Stór ginearálta KV                         | `namespace`, `key`, `value`                                             |
-| `combos`                   | Sainmhínithe teaglama ródúcháin            | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Eochracha API don gheata                   | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Meiteashonraí an bhunachair sonraí         | `key`, `value`                                                          |
-| `usage_history`            | Taifid úsáide iarratas                     | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Ualaí pá iarratas agus freagraí            | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Logaí iarratas seachfhreastalaí            | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Slabhraí samhail-go-soláthraí              | `model`, `chain`                                                        |
-| `domain_budgets`           | Buiséid chaiteachais de réir fearainn      | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Stair athshocraithe buiséid                | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Rianú costas de réir fearainn              | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Staid teorannaithe ráta fearainn           | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Staid scoradáin chiorcaid de réir fearainn | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Taisce freagartha LLM                      | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Seatanna stairiúla cuóta                   | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tábla                      | Cuspóir                                           | Colúin eochair                                                          |
+| -------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Dintiúir an tsoláthraí (criptithe)                | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Faisnéis faoi ródú nód an tsoláthraí              | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | KV siopa ginearálta                               | `namespace`, `key`, `value`                                             |
+| `combos`                   | Sainmhínithe teaglama ródú                        | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | Eochracha API le haghaidh an gheata               | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | meiteashonraí bunachar sonraí                     | `key`, `value`                                                          |
+| `usage_history`            | Iarr taifid úsáide                                | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Iarr ualaí pá agus freagraí                       | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Logchomhaid iarratais seachfhreastalaí            | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Slabhraí múnla-go-soláthraí                       | `model`, `chain`                                                        |
+| `domain_budgets`           | Buiséid caiteachais in aghaidh an fhearainn       | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Stair athshocraithe buiséid                       | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Rianú costas in aghaidh an fhearainn              | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Staid teorann ráta fearainn                       | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Staid scoradáin chiorcaid in aghaidh an fhearainn | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | taisce freagra LLM                                | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Grianghraif cuóta stairiúla                       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | Teimpléid API eochair                             | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Táblaí Breise (curtha leis ag asc迁uithe níos déanaí)
+### Táblaí Breise (curtha leis ag aistrithe níos déanaí)
 
-Cuireann asc迁uithe ina dhiaidh sin táblaí leis amhail:
+Cuireann ascnaimh ina dhiaidh sin táblaí ar nós:
 
-- `cli_tool_state` (asc迁ú 011) — staid uirlis CLI
+- `cli_tool_state` (imirce 011) stát uirlis — CLI
 - Táblaí `mcp_*` — iniúchadh freastalaí MCP
-- Táblaí `a2a_*` — staid taisc A2A
-- Táblaí `usage_*` — rianú úsáide
-- Táblaí `plugin_*` — córas breiseán
-- `skill_executions` — stair rite scileanna
-- Táblaí `memory_*` — córas cuimhne
-- Táblaí `compression_*` — córas comhbhrúite
-- Táblaí `webhook_*` — loga seachadta crúca gréasáin
-- Táblaí `acp_*` — Prótacal Cliant Gníomhaire
-- Táblaí `oneproxy_*` — margadh 1proxy
-- `proxy_assignments` — ceangail scóipe seachfhreastalaí
-- `detailed_call_artifacts` — meiteashonraí déantán loga glao
-- `quota_alert_history` — iniúchadh foláirimh cuóta
-- `command_code_auth_sessions` — seisiúin OAuth Command Code
+- táblaí `a2a_*` — stát tasc A2A
+- táblaí `usage_*` rianú úsáide —
+- Táblaí `plugin_*` córas breiseán —
+- `skill_executions` — scil fhorghníomhú stair
+- táblaí `memory_*` córas cuimhne —
+- táblaí `compression_*` córas comhbhrú —
+- táblaí `webhook_*` — loga seachadta webook
+- táblaí `acp_*` — Prótacal Cliant Gníomhaire
+- táblaí `oneproxy_*` — 1proxy margadh
+- ceangail raon feidhme seachfhreastalaí `proxy_assignments` —
+- meiteashonraí artifacts logáil glao `detailed_call_artifacts` —
+- iniúchadh foláirimh cuóta `quota_alert_history` —
+- `command_code_auth_sessions` — Cód Ordú seisiúin OAuth
 
-Tá an liosta iomlán de thart ar 30+ tábla in `src/lib/db/migrations/`.
+Tá liosta iomlán na dtáblaí i `src/lib/db/migrations/`.
 
 ---
 
@@ -409,13 +410,13 @@ Déantar an taisce a neamhbhailíochtú gach uair a scríobhtar sa tábla comhfh
 
 ## Cúltaca agus Aisghabháil
 
-### Cúltaca de Láimh
+### Cúltaca Láimhe
 
 ```bash
-# Úsáid an CLI chun cúltaca áitiúil a chruthú
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Nó tríd an API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
@@ -424,49 +425,50 @@ curl -X PUT http://localhost:20128/api/db-backups \
 
 Áirítear sa chomhad cúltaca:
 
-- Gach tábla sa bhunachar sonraí (srathaithe go JSON)
-- Déantáin loga glaonna (ionchódaithe le base64, roghnach)
-- Socruithe + rúin (criptithe)
+- Gach tábla DB (sraithe go JSON)
+- Déantáin logála glaonna (base64-encoded, roghnach)
+- Socruithe + secrets (criptithe)
 - Cumraíocht breiseán
 
-### Athchóiriú
+### Athchóirigh
 
 ```bash
-# Tríd an CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Tríd an API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Rabhadh**: Forscríobhann an t-athchóiriú an bunachar sonraí iomlán. Stop gach cliant ar dtús.
+> **Rabhadh** : Forscríobhann Restore an DB ar fad. Cuir stop le cliaint agus le próisis ar bith eile ag baint úsáide as an eolaire sonraí seo, lena n-áirítear cásanna cúltaca, sula dtosaíonn tú ar aischur nó ar allmhairiú cúltaca SQLite. Stoptar na próisis sin go dtí go mbeidh an oibríocht críochnaithe.
 
-### Cúltacaí Uathoibrithe
+Filleann an t-athchóiriú ar líne (`POST /api/db-backups`) agus allmhairiú SQLite (`POST /api/db-backups/import`) HTTP 409 má aimsíonn siad nasc eile ag baint úsáide as an mbunachar sonraí dúchais SQLite i mód WAL (logáil scríobh roimh ré). Is seiceáil iarrachta is fearr é seo, ní glas eisiach trasna an athsholáthair comhad. Is féidir leis próiseas a chailleann a d'oscail an comhad ach nach bhfuil a chéad ráiteas SQL rith aige, nó próiseas a osclaíonn an comhad tar éis an tseiceáil dheiridh. Níl sé ar fáil do chomhaid neamh-WAL nó don tiománaí `sql.js`. Ní cruthúnas é athchóiriú nó iompórtáil rathúil gur cuireadh stop le próisis eile.
+
+### Cúltaca Uathoibrithe
 
 ```bash
-# Cumasaigh cúltacaí laethúla uathoibrithe tríd an CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Ritheann jab cúlra an sceideal ar thaobh an fhreastalaí gach 30 soicind
-(de réir réamhshocraithe) agus déanann sé an slonn cron a mheas de réir am áitiúil an fhreastalaí.
+Déantar an sceideal a fhorghníomhú ar thaobh an fhreastalaí le post cúlra a thiceálann gach 30 soicind (réamhshocraithe) agus a dhéanann meastóireacht ar an slonn cron in aghaidh am freastalaí áitiúil.
 
-| Athróg                                      | Réamhshocrú | Cur síos                                                                                                                                                |
-| ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Eatramh ticeáilte ina ms (`5000` ar a laghad). Caithfidh sé a bheith níos giorra ná 60 s chun teacht go hiontaofa laistigh den nóiméad cron meaitseála. |
+| Athróg                                      | Réamhshocrú | Cur síos                                                                                                                                                     |
+| ------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Cuir tic leis an eatramh in ms (min `5000`). Caithfidh sé a bheith níos giorra ná 60 s chun teacht i dtír go hiontaofa laistigh den nóiméad meaitseála cron. |
 
-### Cúltaca Beo SQLite
+### SQLite Cúltaca Te
 
-Chun cúltaca a dhéanamh de bhunachar sonraí beo gan aga neamhfhónaimh:
+Le haghaidh cúltaca náid-aga neamhfhónaimh de DB beo:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Úsáideann sé seo API cúltaca ar líne SQLite — tá sé sábháilte é a rith agus OmniRoute ar siúl.
+Úsáideann sé seo cúltaca SQLite ar líne API — sábháilte le rith fad is atá OmniRoute ag rith.
 
 ---
 
@@ -480,7 +482,7 @@ Tá WAL cumasaithe de réir réamhshocraithe. Le haghaidh ualaí oibre ardscrío
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-Ní shocraíonn OmniRoute `journal_size_limit`. Bogann seicphointe frámaí WAL isteach sa phríomhchomhad, ach coinníonn an comhad WAL an méid leithdháilte is mó. Ní thugann an garda `OMNIROUTE_WAL_GUARD_MAX_MB` ach rabhadh agus ritheann `wal_checkpoint(RESTART)`; ní caipín méid diosca é.
+Ní shocraíonn OmniRoute `journal_size_limit`. Bogann seicphointe frámaí WAL isteach sa phríomhchomhad, ach coinníonn an comhad WAL an méid leithdháilte is mó. Ní thugann an garda `OMNIROUTE_WAL_GUARD_MAX_MB` ach rabhadh agus ritheann `wal_checkpoint(RESTART)`, a scipeann sé fad is a bhíonn an comhad oscailte ag oibrí seiceála sláinte, `VACUUM` nó léite; ní caipín méid diosca é.
 
 ### Innéacsanna
 
@@ -518,21 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Rith go míosúil le linn fuinneoga tráchta íseal. (Laghdaíonn modh WAL an gá, ach ní chuireann sé deireadh leis.)
 
+Ritheann an freastalaí `VACUUM` féin freisin, ar sceideal an leathanaigh Stórála nó óna chnaipe (`src/lib/db/vacuumScheduler.ts`). Ritheann `VACUUM` iomlán i bpróiseas linbh, mar sin coinníonn iarratais agus `/healthz` ag obair, ach coinníonn SQLite an glas scríobh go dtí go gcríochnaíonn sé:** scríobhann theipeann idir an dá linn** , lena n-áirítear stair úsáide, logaí iarratais agus socruithe. Mar gheall air sin:
+
+- Sábháiltear dintiúirí nuashonraithe, úsáid teorainn chomharthaí, caiteachas buiséid agus an fuarú síos nó an earráid dheireanach i gcuntas nuair a chríochnaíonn an `VACUUM`. Go dtí sin ní áirítear teorainn leis an úsáid sin, agus is féidir cuntas a dhiúltaigh iarratas amháin a thriail arís faoin gcéad cheann eile.
+- Léann na teorainneacha per-eochair USD an stair úsáide. Aisghabhtar a scríobhann ar feadh thart ar 30 soicind agus ansin íslítear iad, mar sin ní áiríonn an úsáid is mó ó `VACUUM` níos faide ina dtreo.
+- Ní shábháiltear an úsáid dheireanach a bhaintear as cuntas nó eochair API, bioráin cleamhnais an tseisiúin agus an tsamhail teaglama a úsáidtear i seisiún, agus mar sin is féidir le robin bhabhta an cuntas céanna a phiocadh arís.
+- Tar éis `401` fanann iarratas suas le 30 soicind don `VACUUM` sula ndéanann sé iarracht an chéad chuntas eile.
+- Teipeann ar iarratas a shealbhaíonn léas nasc eisiach, toisc nach féidir an léas a sheiceáil.
+- coinnítear athnuachan OAuth ar ais le linn `VACUUM`, mar ní ghlacann roinnt soláthraithe le gach chomhartha athnuachana ach uair amháin agus ní fhéadfaí an ceann nua a shábháil. Ní féidir cuntas a dtéann a chomhartha rochtana in éag idir an dá linn a úsáid go dtí go gcríochnaíonn an `VACUUM`.
+- Stoptar `VACUUM` tar éis 24 uair an chloig. Ansin caitheann SQLite an t-atógáil páirteach.
+- Ar bhunachar sonraí de 128 MiB nó níos mó ní thosaíonn an sceideal `VACUUM` iomlán riamh. Logálann sé rabhadh agus fágtar an t-iarratas ar feitheamh. Tosaigh é ón leathanach Stórála i bhfuinneog chiúin, nó rith as líne é agus stop an freastalaí, rud nach gcaillfidh aon scríobhann. Iarrann an leathanach deimhniú ar dtús.
+- Níl gá le `VACUUM` iomlán do bhunachar sonraí atá `auto_vacuum = INCREMENTAL` cheana féin , gan aon mhodh eile sábháilte ; athéilíonn an sceideal baisc teoranta de leathanaigh ar aon mhéid.
+- Má shábhálann tú mód difriúil `auto_vacuum` ní athdhéantar an comhad. Déantar an t-athrú a thaifeadadh agus a chur i bhfeidhm faoin gcéad `VACUUM` iomlán eile; go dtí sin taispeánann an leathanach Stórála an modh a úsáideann an comhad fós. Chun bunachar sonraí mór a thiontú as líne:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Cuirtear méid leathanach nua i bhfeidhm ar shábháil amháin faoi bhun 128 MiB.
+
+Ceadaigh spás diosca saor in aisce thart ar dhá oiread mhéid an bhunachair sonraí, le haghaidh cóip shealadach SQLite agus an WAL.
+
 ---
 
 ## Seiceáil Sláinte
 
-Soláthraíonn `src/lib/db/healthCheck.ts` **diagnóisic sláinte ar leibhéal an bhunachair sonraí**:
+Soláthraíonn `src/lib/db/healthCheck.ts`** Diagnóisic sláinte ag leibhéal DB** :
 
-Teastaíonn fíordheimhniú ón dá bhriathar (`401` murach sin). Ní dhéanann `GET` ach diagnóis; ritheann `POST` an tseiceáil chéanna agus `autoRepair` cumasaithe.
+Teastaíonn fíordheimhniú ón dá bhriathar (`401` a mhalairt). diagnóisí `GET` amháin; Ritheann `POST` an tseiceáil céanna le `autoRepair` cumasaithe.
 
 ```bash
-GET  /api/db/health   # diagnóisigh
-POST /api/db/health   # diagnóisigh + deisigh
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Is é an freagra an `DbHealthCheckResult` a tháirgeann `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Is é an freagra an `DbHealthCheckResult` arna tháirgeadh ag `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -553,41 +575,43 @@ Is é an freagra an `DbHealthCheckResult` a tháirgeann `runDbHealthCheck()`
 }
 ```
 
-| Réimse            | Brí                                                                                                                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `true` nuair atá `issues` folamh. Ní bhíonn tionchar ag `driver` air riamh.                                                                                                   |
-| `issues[].type`   | Ceann amháin de `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                              |
-| `repairedCount`   | Rónna a deisíodh le linn an rite seo; `0` i gcónaí nuair atá `autoRepair` bréagach.                                                                                           |
-| `backupCreated`   | Ar cruthaíodh cúltaca roimh an deisiú.                                                                                                                                        |
-| `checkedAt`       | Stampa ama ISO atá comhroinnte ag an rith agus ag aon nóta deisiúcháin a scríobhann sé.                                                                                       |
-| `driver.name`     | An tiománaí SQLite a fhreastalaíonn ar an mbunachar sonraí a seiceáladh.                                                                                                      |
-| `driver.degraded` | `true` nuair nach bhfuil scríbhinní tacaithe go buan ag comhad an bhunachair sonraí — cúltaca WASM `sql.js` (marthanacht an chomhaid iomláin) nó bunachar sonraí sa chuimhne. |
+| Réimse            | Brí                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` nuair a bhíonn `issues` folamh. Ní chuireann `driver` isteach air riamh.                                                                                                 |
+| `issues[].type`   | Ceann de na `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                                    |
+| `repairedCount`   | Na sraitheanna deisithe le linn an rith seo; `0` i gcónaí nuair a bhíonn `autoRepair` bréagach.                                                                                 |
+| `backupCreated`   | Cibé ar tógadh cúltaca roimh dheisiú.                                                                                                                                           |
+| `checkedAt`       | ISO stampa ama roinnte ag an rith agus ag aon nóta deisiúcháin a scríobhann sé.                                                                                                 |
+| `driver.name`     | Tiománaí SQLite ag freastal ar an mbunachar sonraí seiceáilte.                                                                                                                  |
+| `driver.degraded` | `true` nuair nach mbíonn an comhad bunachar sonraí á thacú go buan ag scríobhann — an t-aiseolas `sql.js` WASM (marthanacht an chomhaid iomláin) nó bunachar sonraí i gcuimhne. |
 
-Tugann uirlis MCP `omniroute_db_health_check` an pálasta céanna ar ais.
+Tugann an uirlis `omniroute_db_health_check` MCP an pálasta céanna ar ais.
+
+Ritheann an tseiceáil freisin ag am tosaithe agus, de réir réamhshocraithe, gach 6 huaire. athraíonn `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` an t-eatramh; Cuireann `0` an tseiceáil thréimhsiúil as. Ach amháin ag am tosaithe ar bhunachar sonraí faoi 128 MiB, ritheann sé i bpróiseas linbh agus stoptar é tar éis 30 nóiméad. Níl aon phróiseas leanaí ag na bunachair shonraí in-ais agus cuimhne `sql.js` : ansin déanann an tseiceáil an freastalaí a bhlocáil agus níl aon teorainn ama leis. Seiceáiltear bunachar sonraí `sql.js` ar aon mhéid roimh an gcéad iarratas, mura bhfuil `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` ar siúl. Taispeánann an logáil tús, méid an bhunachair shonraí, fad agus aon cheist a aimsíodh. Diúltaítear do chúltaca a athchóiriú agus seic nó `VACUUM` ar siúl.
 
 Rith `PRAGMA integrity_check` chun éilliú a bhrath:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Ba cheart dó seo a phriontáil: ok
+# Should print: ok
 ```
 
-Má thugann sé aon rud seachas `ok` ar ais, **stop den bhunachar sonraí a úsáid láithreach** agus aisghabh ó chúltaca é.
+Má fhilleann sé rud ar bith seachas `ok`,** stop a úsáid láithreach bonn** agus a chur ar ais ó chúltaca.
 
 ---
 
-## Athshlánú ó Thubaiste
+## Aisghabháil Tubaiste
 
-### Cás 1: Comhad WAL Caillte
+### Cás 1: WAL Comhad Caillte
 
-Tá an comhad `-wal` ar iarraidh ach tá `-shm` agus an príomhbhunachar sonraí slán:
+Tá an comhad `-wal` in easnamh ach tá `-shm` agus príomh- DB slán:
 
 ```bash
-# Athshlánaítear go huathoibríoch é an chéad uair eile a osclaítear é
+# Recovers automatically on next open
 omniroute
 ```
 
-Mura féidir le SQLite athshlánú go huathoibríoch:
+Murar féidir le SQLite a ghnóthú go huathoibríoch:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -595,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Cás 2: Príomhchomhad an Bhunachair Sonraí Truaillithe
+### Cás 2: DB truaillithe
 
-Athchóirigh ó chúltaca:
+Nuair nach féidir le OmniRoute `storage.sqlite` a léamh, athainmníonn sé an comhad go `storage.sqlite.probe-failed-<timestamp>`, stopann sé ag oscailt an bhunachair sonraí, agus ainmníonn sé an comhad sin san earráid. Ní scriostar aon rud, agus ní thógann aon bhunachar sonraí folamh a áit.
+
+Má tá cúltaca déanta agat le `omniroute backup create` nó `omniroute backup auto enable`, stop OmniRoute agus cuir ar ais é:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-Ní dhéanann `omniroute sync pull [outPath]` ach cartlann iomlán `.tar.gz` a íoslódáil ó fhreastalaí atá ag rith
-(`GET /api/db-backups/exportAll`, dintiúr oibreora de dhíth); ní dhéanann sé aon rud a athchóiriú.
-
-### Cás 3: Eochair Chriptithe Caillte
-
-**Ní féidir athshlánú a dhéanamh** gan an eochair. Ní féidir na réimsí criptithe a léamh. Cuir gach soláthraí leis arís de láimh le dintiúir nua.
-
-> **Maolú**: Déan cúltaca den eochair chriptithe ar leithligh i gcónaí, i mbainisteoir focal faire nó in KMS más féidir.
-
-### Cás 4: Diosca Lán
-
-Tabharfaidh SQLite earráidí `SQLITE_FULL` ar ais. Saor spás diosca, ansin:
+Seachas sin, bain úsáid as ceann de na cóipeanna uathoibríocha a choimeádann an freastalaí in `db_backups/`. Ainmníonn an earráid an ceann is nuaí a osclaíonn agus a bhfuil sonraí ann. Le stad OmniRoute :
 
 ```bash
-# Déan seicphointe ar WAL chun spás a shaoradh
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Coinnigh an comhad `storage.sqlite.probe-failed-*` go dtí go mbeidh do shonraí seiceáilte agat. Chun tús a chur le bunachar sonraí folamh ina ionad sin, bog an comhad sin go fillteán eile agus cuir tús le OmniRoute.
+
+ní íoslódálann `omniroute sync pull [outPath]` ach cartlann iomlán `.tar.gz` ó fhreastalaí reatha (`GET /api/db-backups/exportAll`, tá creidiúint oibreora riachtanach); ní chuireann sé aon rud ar ais.
+
+### Cás 3: Eochair Chriptiúcháin Caillte
+
+**Níl aon aisghabháil indéanta** gan an eochair. Níl na réimsí criptithe inléite. Cuir na soláthraithe go léir leis de láimh le dintiúir nua.
+
+> **Maolú** : Cúltaca an eochair criptithe ar leithligh i gcónaí, go hidéalach i mbainisteoir pasfhocail nó KMS.
+
+### Cás 4: Diosca Iomlán
+
+Tabharfaidh SQLite earráidí `SQLITE_FULL` ar ais. Spás diosca saor in aisce, mar sin:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Oibríochtaí Coitianta
+## Oibríochtaí Coiteann
 
-### Iniúchadh ar Thábla
+### Iniúchadh Tábla
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Líon na Rónna i ngach Tábla
+### Comhair Rónna i Gach Tábla
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -639,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Athshocrú (Glanadh) na Sonraí Uile
+### Athshocraigh (Wipe) Gach Sonraí
 
 ```bash
-# Stop OmniRoute ar dtús
+# Stop OmniRoute first
 omniroute stop
 
-# Scrios an comhad DB
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Atosaigh (athchruthófar DB folamh)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Le haghaidh athshocrú **roghnach** (coinnigh soláthraithe, glan úsáid):
+Le haghaidh a** roghnach** athshocrú (coimeád soláthraithe, bain úsáid as):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -719,9 +755,9 @@ Chun é seo a chosc, déan ascnaimh a thástáil ar chóip ar dtús i gcónaí.
 
 ---
 
-## Féach Freisin
+## Féach Chomh maith leis sin
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — táblaí úsáide
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — monatóireacht sláinte
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — sreabhadh eisiúna
-- Foinse: `src/lib/db/` (80+ comhad, ~25K líne chóid)
+- táblaí úsáide [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) —
+- monatóireacht a dhéanamh ar shláinte [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) —
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) sreabhadh scaoileadh —
+- Foinse: `src/lib/db/`

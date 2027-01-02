@@ -414,48 +414,45 @@ el código de integración de `MemoryConfig.autoSummarize` si necesita una
 compactación continua. La pérdida de datos es irreversible: el texto original
 se sobrescribe.
 
-## API REST
+## REST API
 
-Todos los endpoints requieren autenticación de administración (`requireManagementAuth`).
+Todos los puntos finales requieren autenticación de administración (`requireManagementAuth`).
 
-### Endpoints principales de memoria (existentes + actualizados)
+### Puntos finales de memoria central ( + existente actualizado)
 
-| Método   | Ruta                 | Descripción                                                                                                                                                                                        |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Lista paginada con filtros: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. La respuesta incluye `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                 |
-| `POST`   | `/api/memory`        | Crea una entrada (validada con Zod: `content`, `key` y, opcionalmente, `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Invoca `createMemory()`, que hace upsert según `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Obtiene una única entrada por UUID                                                                                                                                                                 |
-| `PUT`    | `/api/memory/[id]`   | Actualiza campos de la entrada (`type`, `key`, `content`, `metadata`). Cuerpo: `MemoryUpdatePutSchema`. También sincroniza el vector si hay disponible una fuente de embeddings.                   |
-| `DELETE` | `/api/memory/[id]`   | Elimina una entrada; también la elimina de `vec_memories` (D15) y, en la medida de lo posible, de Qdrant. Devuelve 404 cuando no existe.                                                           |
-| `GET`    | `/api/memory/health` | Ejecuta `verifyExtractionPipeline("health-check")`: ciclo completo de crear→listar→eliminar. Devuelve `{working, latencyMs, error?}`                                                               |
+| Método   | Camino               | Descripción                                                                                                                                                                                                                                                                                                                                    |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Lista paginada con filtros: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. La respuesta incluye `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                                             |
+| `POST`   | `/api/memory`        | Crear entrada (validada por Zod: `content`, `key`, opcional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Llama `createMemory()` que se inserta en `(apiKeyId, key)`                                                                                                                                                              |
+| `GET`    | `/api/memory/[id]`   | Obtener una sola entrada por UUID                                                                                                                                                                                                                                                                                                              |
+| `PUT`    | `/api/memory/[id]`   | Actualice los campos de entrada (`type`, `key`, `content`, `metadata`, `apiKeyId`). Cuerpo: `MemoryUpdatePutSchema`. También sincroniza el vector si la fuente de incrustación está disponible. Devuelve 400 cuando `apiKeyId` no es una clave existente y 409 cuando un nuevo `apiKeyId` o `key` coincide con otra memoria de la misma clave. |
+| `DELETE` | `/api/memory/[id]`   | Eliminar una entrada; también elimina de `vec_memories` (D15) y Qdrant best-effort. Devuelve 404 cuando falta.                                                                                                                                                                                                                                 |
+| `GET`    | `/api/memory/health` | Ejecuta `verifyExtractionPipeline("health-check")` — ida y vuelta create → list → delete. Devuelve `{working, latencyMs, error?}`                                                                                                                                                                                                              |
 
-### Nuevos endpoints del motor de memoria (plan 21)
+### Nuevos puntos finales del motor de memoria (plan 21)
 
-| Método | Ruta                              | Descripción                                                                                                                                                                                                             |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Simulación de `retrieveMemories`: devuelve resultados clasificados con puntuación, nivel y tokens. Cuerpo: `RetrievePreviewSchema`. NO inyecta ni modifica memorias.                                                    |
-| `GET`  | `/api/memory/embedding-providers` | Enumera proveedores con modelos de embeddings e indica cuáles tienen una clave de API configurada.                                                                                                                      |
-| `GET`  | `/api/memory/engine-status`       | Devuelve el estado completo del motor: nivel de palabras clave, resolución de embeddings, estadísticas del almacén vectorial, estado de Qdrant y configuración de reclasificación. Formato: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Activa manualmente la compactación de memoria. Cuerpo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Devuelve `{candidates, tokensSaved}`.                                                          |
-| `POST` | `/api/memory/reindex`             | Activa la reindexación vectorial de las memorias con `needs_reindex=1`. Cuerpo: `MemoryReindexSchema` (`force`). Devuelve `{started, pending}`.                                                                         |
+| Método | Camino                            | Descripción                                                                                                                                                                                                           |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | El ensayo de `retrieveMemories` — devuelve resultados clasificados con puntuación, nivel y tokens. Cuerpo: `RetrievePreviewSchema`. ¿ NOT inyecta o modifica recuerdos?                                               |
+| `GET`  | `/api/memory/embedding-providers` | Enumera los proveedores con modelos integrados, indicando cuáles tienen una clave API configurada.                                                                                                                    |
+| `GET`  | `/api/memory/engine-status`       | Devuelve el estado completo del motor: nivel de palabras clave, resolución de incrustación, estadísticas del almacén de vectores, estado Qdrant, configuración de reclasificación. Forma: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Activar manualmente la compactación de memoria. Cuerpo: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Devuelve `{candidates, tokensSaved}`.                                                       |
+| `POST` | `/api/memory/reindex`             | Activar reindexación de vectores para recuerdos con `needs_reindex=1`. Cuerpo: `MemoryReindexSchema` (`force`). Devuelve `{started, pending}`.                                                                        |
 
-### Endpoints de configuración
+### Puntos finales de configuración
 
-| Método | Ruta                                    | Descripción                                                                                                               |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` normalizado actual (7 campos nuevos + heredados)                                                 |
-| `PUT`  | `/api/settings/memory`                  | Actualiza cualquier campo de `MemorySettingsExtendedSchema` (12 campos en total)                                          |
-| `GET`  | `/api/settings/qdrant`                  | Configuración actual de Qdrant (`QdrantSettingsSchema`)                                                                   |
-| `PUT`  | `/api/settings/qdrant`                  | Actualiza la configuración de Qdrant. Cuerpo: `QdrantSettingsUpdateSchema`. `apiKey` = una cadena vacía elimina la clave. |
-| `GET`  | `/api/settings/qdrant/health`           | Sondeo de disponibilidad de la instancia de Qdrant configurada. Devuelve `QdrantHealthResultSchema`.                      |
-| `POST` | `/api/settings/qdrant/search`           | Prueba de búsqueda semántica en Qdrant. Cuerpo: `QdrantSearchSchema` (`query`, `topK`).                                   |
-| `POST` | `/api/settings/qdrant/cleanup`          | Elimina de Qdrant los puntos correspondientes a memorias caducadas o antiguas.                                            |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Enumera los modelos de embeddings disponibles para Qdrant.                                                                |
+| Método | Camino                                  | Descripción                                                                                                        |
+| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` normalizado actual (7 nuevos campos + legado)                                             |
+| `PUT`  | `/api/settings/memory`                  | Actualice cualquier campo de `MemorySettingsExtendedSchema` (12 campos en total)                                   |
+| `GET`  | `/api/settings/qdrant`                  | Configuración actual Qdrant (`QdrantSettingsSchema`)                                                               |
+| `PUT`  | `/api/settings/qdrant`                  | Actualice la configuración Qdrant. Cuerpo: `QdrantSettingsUpdateSchema`. `apiKey` = cadena vacía elimina la clave. |
+| `GET`  | `/api/settings/qdrant/health`           | Sondeo de actividad contra la instancia Qdrant configurada. Devuelve `QdrantHealthResultSchema`.                   |
+| `POST` | `/api/settings/qdrant/search`           | Prueba de búsqueda semántica contra Qdrant. Cuerpo: `QdrantSearchSchema` (`query`, `topK`).                        |
+| `POST` | `/api/settings/qdrant/cleanup`          | Elimina puntos Qdrant por recuerdos antiguos o caducados.                                                          |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Lista de modelos de incrustación disponibles para Qdrant.                                                          |
 
-La consulta de listado de `/api/memory` admite tanto paginación basada en
-`page` (`parsePaginationParams`) **como** un `offset` sin procesar; cuando
-`offset` está presente, tiene prioridad y se calcula un `page` derivado para
-el formato de la respuesta.
+La consulta de lista `/api/memory` admite la paginación `page` -based (`parsePaginationParams`)** o** raw `offset` — cuando `offset` está presente, tiene prioridad y se calcula un `page` derivado para la forma de respuesta.
 
 ## Herramientas MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -478,43 +475,37 @@ Consulta [MCP-SERVER.md](./MCP-SERVER.md) para obtener detalles sobre el transpo
 
 ## Panel de control (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` es ahora un **Studio de 3 pestañas**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` es ahora un** Estudio de 3 pestañas** :
 
-### Pestaña: Memorias
+### Pestaña: Recuerdos
 
-- Tarjeta conceptual (explicación desplegable «Cómo funciona»).
-- Lista, búsqueda y paginación en tiempo real (con antirrebote de 300 ms).
-- Filtro por tipo (`factual` / `episodic` / `procedural` / `semantic` / todos).
-- Modal para añadir memoria (clave, contenido, tipo).
+- Tarjeta conceptual (explicación plegable de "Cómo funciona").
+- Lista, búsqueda y paginación en tiempo real (rebote 300 ms).
+- Escriba el filtro (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Modal de agregar memoria (clave, contenido, tipo).
 - Edición en línea (botón de lápiz → `PUT /api/memory/[id]`).
-- Eliminación por fila (con cuadro de diálogo de confirmación).
-- Exportación JSON de la página actual; importación JSON mediante selector de archivos.
+- Botón "Asignar clave" en memorias que no posee ninguna clave API existente (`PUT /api/memory/[id]` con `apiKeyId`).
+- Eliminar por fila (con cuadro de diálogo de confirmación).
+- exportación JSON de la página actual; Importación JSON mediante el selector de archivos.
 - Tarjetas de estadísticas: `totalEntries`, `tokensUsed`, `hitRate`.
-- Botón «Compactar antiguas» → `POST /api/memory/summarize` (primero, una
-  ejecución de prueba muestra el número de candidatas y, después, solicita confirmación).
-- Un indicador de estado verde/rojo controlado por `GET /api/memory/health`.
+- Botón "Compacto antiguo" → `POST /api/memory/summarize` (el ensayo muestra primero el recuento de candidatos y luego lo confirma).
+- Un punto de salud green/red impulsado por `GET /api/memory/health`.
 
-### Pestaña: Entorno de pruebas
+### Pestaña: Patio de juegos
 
-- Campo de consulta + selector de estrategia (Exacta / Semántica / Híbrida) + presupuesto de tokens.
-- «Simular» → `POST /api/memory/retrieve-preview` — muestra resultados ordenados con
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Panel de resolución que muestra qué fuente de embeddings / almacén vectorial se utilizó y
-  si se produjo una conmutación por error.
+- Entrada de consulta selector de estrategia + (Exacta / Semántica / Híbrida) presupuesto del token +.
+- "Simular" → `POST /api/memory/retrieve-preview` — muestra resultados clasificados con `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Panel de resolución que muestra qué fuente de incrustación/almacén de vectores se utilizó y si se produjo una reserva.
 
 ### Pestaña: Motor
 
-- Panel de estado del motor (indicador FTS5 de palabras clave, indicador de embeddings, indicador del almacén vectorial,
-  indicador de estado de Qdrant e indicador de reordenación).
-- Botón «Reindexar ahora» → `POST /api/memory/reindex`.
-- Selector de fuente de embeddings (automática / remota / estática / transformers + conmutadores).
-- Tarjeta de configuración de Qdrant (conmutador de activación, host/puerto/colección/clave, prueba de conexión,
-  prueba de búsqueda semántica, limpieza).
-- Tarjeta de configuración de reordenación (conmutador de activación, selector de proveedor/modelo).
+- Panel de estado del motor (chip FTS5 de palabra clave, chip de incrustación, chip de almacenamiento de vectores, chip de salud Qdrant, chip de reclasificación).
+- Botón "Reindexar ahora" → `POST /api/memory/reindex`.
+- Incorporación de selector de fuente (automático/remoto/estático/transformadores + alterna).
+- Tarjeta de configuración Qdrant (habilitar alternancia, host/port/collection/key, prueba de conexión, prueba de búsqueda semántica, limpieza).
+- Volver a clasificar la tarjeta de configuración (habilitar alternancia, selector provider/model ).
 
-La configuración de memoria y Qdrant también está disponible en
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) como
-interfaz de configuración heredada/global.
+Las configuraciones de memoria y Qdrant también se encuentran en `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) para la superficie de configuración legacy/global.
 
 ## Almacenamiento en caché
 

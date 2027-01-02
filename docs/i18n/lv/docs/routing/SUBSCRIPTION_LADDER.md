@@ -126,14 +126,11 @@ shēma pieņem iestatījumu `rungBudgetUsd`, taču tas vēl NETIEK piemērots �
 rezervētu konfigurāciju, nevis aktīvu izdevumu ierobežojumu. Pakāpienu secība, uz kvotu balstīta
 izsmelšana un atkārtota iekļaušana pēc atiestatīšanas darbojas arī bez tā.
 
-## Kompozīcija
+## Sastāvs
 
-`subscription` un `thrifty` ir `AutoTier` vērtības, tāpēc tās var kombinēt ar jebkuru kategoriju:
-`auto/coding:thrifty`, `auto/reasoning:subscription` un tā tālāk. Abi vienkāršie ID
-(`auto/subscription`, `auto/thrifty`) tiek publicēti `/v1/models` un informācijas panelī.
+`subscription` un `thrifty` ir `AutoTier` vērtības, tāpēc tās veido katrai kategorijai un katrai [modeļu saimei](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` utt. Divi plakanie ID (`auto/subscription`, `auto/thrifty`) tiek reklamēti `/v1/models` un informācijas panelī.
 
-Neviens no šiem ID nepieder maksas līmenim, tāpēc `isPaidTierAutoId()` abiem atgriež `false`, un
-`auto/subscription` paliek pieejams, ja ir aktivizēts `hidePaidModels`.
+Neviens id nav apmaksāts līmenis, tāpēc `isPaidTierAutoId()` atgriež `false` abiem un `auto/subscription` izdzīvo `hidePaidModels`.
 
 ## Koda atrašanās vietas
 

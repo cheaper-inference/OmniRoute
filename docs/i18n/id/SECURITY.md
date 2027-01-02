@@ -47,123 +47,120 @@ Setelah 3.8.59 versi berikutnya adalah** 3.9.0** , yang membuka garis dukungan j
 OmniRoute menerapkan model keamanan berlapis:
 
 ```
-Permintaan → CORS → Alur Authz (klasifikasi → kebijakan → penegakan)
-           → Pembatas Pengaman (penyamaran PII, injeksi prompt, jembatan visi)
-           → Pembatas Laju → Pemutus Sirkuit → Masa Tunggu → Penguncian Model → Penyedia
+Request → CORS → Authz pipeline (classify → policies → enforce)
+       → Guardrails (PII masker, prompt injection, vision bridge)
+       → Rate Limiter → Circuit Breaker → Cooldown → Model Lockout → Provider
 ```
 
-### 🔐 Autentikasi & Otorisasi
+### 🔐 Otentikasi & Otorisasi
 
-| Fitur                       | Implementasi                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Login Dasbor**            | Autentikasi berbasis kata sandi dengan token JWT (cookie HttpOnly)                                                                                                  |
-| **Autentikasi Kunci API**   | Kunci bertanda tangan HMAC dengan validasi CRC                                                                                                                      |
-| **OAuth 2.0 + PKCE**        | OAuth browser/perangkat khusus penyedia menggunakan PKCE jika didukung; kredensial Devin yang hanya dapat diimpor ditangani secara terpisah.                        |
-| **Penyegaran Token**        | Penyegaran token OAuth secara otomatis sebelum kedaluwarsa                                                                                                          |
-| **Cookie Aman**             | `AUTH_COOKIE_SECURE=true` untuk lingkungan HTTPS                                                                                                                    |
-| **Alur Authz**              | Klasifikasi rute (PUBLIC / CLIENT_API / MANAGEMENT) — lihat `docs/architecture/AUTHZ_GUIDE.md`                                                                      |
-| **Tingkatan Penjaga Rute**  | Model 3 tingkat untuk rute pengelolaan (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — lihat `docs/security/ROUTE_GUARD_TIERS.md`                                    |
-| **MCP Cakupan Pengelolaan** | Akses jarak jauh `/api/mcp/*` dibatasi oleh kunci API dengan cakupan `manage`; `/api/cli-tools/runtime/*` tetap dibatasi ketat ke loopback. Lihat ROUTE_GUARD_TIERS |
-| **Cakupan MCP**             | 32 cakupan terperinci (read:health, write:combos, execute:completions, dll.) — lihat `docs/frameworks/MCP-SERVER.md`                                                |
+| Fitur                    | Pelaksanaan                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Masuk Dasbor**         | Otentikasi berbasis kata sandi dengan token JWT (cookie HttpOnly )                                                                                         |
+| **API Kunci Auth**       | Kunci bertanda tangan HMAC dengan validasi CRC                                                                                                             |
+| **OAuth 2.0 + PKCE**     | browser/device OAuth khusus penyedia menggunakan PKCE jika didukung; kredensial Devin khusus impor ditangani secara terpisah.                              |
+| **Penyegaran Token**     | Penyegaran token OAuth otomatis sebelum kedaluwarsa                                                                                                        |
+| **Cookie Aman**          | `AUTH_COOKIE_SECURE=true` untuk lingkungan HTTPS                                                                                                           |
+| **Saluran Pipa Authz**   | Klasifikasi rute (PUBLIC / CLIENT_API / MANAGEMENT) — lihat `docs/architecture/AUTHZ_GUIDE.md`                                                             |
+| **Tingkat Penjaga Rute** | Model 3 tingkat untuk rute manajemen (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — lihat `docs/security/ROUTE_GUARD_TIERS.md`                             |
+| **Kelola-Lingkup MCP**   | Akses `/api/mcp/*` jarak jauh dilindungi oleh kunci API dengan cakupan `manage` ; `/api/cli-tools/runtime/*` tetap loopback ketat. Lihat ROUTE_GUARD_TIERS |
+| **MCP Lingkup**          | Cakupan terperinci (baca:kesehatan, tulis:kombo, eksekusi:penyelesaian, dll.) — lihat `docs/frameworks/MCP-SERVER.md`                                      |
 
-### 🛡️ Enkripsi Data Tersimpan
+### 🛡️ Enkripsi Saat Istirahat
 
-Semua data sensitif yang disimpan di SQLite dienkripsi menggunakan **AES-256-GCM** dengan derivasi kunci scrypt:
+Semua data sensitif yang disimpan di SQLite dienkripsi menggunakan**AES-256-GCM** dengan derivasi kunci scrypt:
 
-- Kunci API, token akses, token penyegaran, dan token ID
+- kunci API, token akses, token penyegaran, dan token ID
 - Format berversi: `enc:v1:<iv>:<ciphertext>:<authTag>`
-- Mode passthrough (teks biasa) ketika `STORAGE_ENCRYPTION_KEY` tidak ditetapkan
+- Mode passthrough (teks biasa) ketika `STORAGE_ENCRYPTION_KEY` tidak disetel
 
 ```bash
-# Buat kunci enkripsi:
+# Generate encryption key:
 STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
 ```
 
-### 🛡️ Kerangka Pembatas Pengaman
+### Kerangka Pagar Pembatas 🛡️
 
-OmniRoute menyediakan **registri pembatas pengaman** yang dapat dimuat ulang secara langsung (`src/lib/guardrails/`) dengan 3 pembatas pengaman bawaan yang diurutkan berdasarkan prioritas:
+OmniRoute mengirimkan hot-reloadable** pendaftaran pagar pembatas** (`src/lib/guardrails/`) dengan 3 pagar pembatas bawaan yang diurutkan berdasarkan prioritas:
 
-| Pembatas Pengaman  | Prioritas | Tujuan                                                                                               |
-| ------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
-| `vision-bridge`    | 5         | Menjembatani model nonvisi dengan deskripsi yang memahami gambar; perlindungan SSRF untuk URL gambar |
-| `pii-masker`       | 10        | Redaksi PII sebelum+sesudah panggilan (email, telepon, CPF, CNPJ, kartu kredit, SSN)                 |
-| `prompt-injection` | 20        | Mendeteksi pola pengambilalihan instruksi/peran, jailbreak, dan kebocoran                            |
+| Pagar pembatas     | Prioritas | Tujuan                                                                                              |
+| ------------------ | --------- | --------------------------------------------------------------------------------------------------- |
+| `vision-bridge`    | 5         | Menjembatani model non-visi dengan deskripsi yang sadar gambar; perlindungan SSRF untuk gambar URLs |
+| `pii-masker`       | 10        | Redaksi + sebelum panggilan pasca PII (email, telepon, CPF, CNPJ, kartu kredit, SSN)                |
+| `prompt-injection` | 20        | Mendeteksi pola override/role-hijack/jailbreak/leak                                                 |
 
-Pembatas pengaman khusus didaftarkan melalui `registerGuardrail(new MyGuardrail())`. Model ini bersifat fail-open (pengecualian tidak pernah memblokir lalu lintas). Penonaktifan per permintaan dilakukan melalui header `x-omniroute-disabled-guardrails`. → Lihat [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
+Pagar pembatas khusus mendaftar melalui `registerGuardrail(new MyGuardrail())`. Model ini gagal dibuka (pengecualian tidak pernah memblokir lalu lintas). Penyisihan per permintaan melalui header `x-omniroute-disabled-guardrails`. → Lihat [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
 
-### 🧠 Perlindungan Injeksi Prompt
+### 🧠 Pelindung Injeksi Cepat
 
-Middleware heuristik best-effort yang mendeteksi pola injeksi prompt dalam permintaan LLM.
-**Bukan firewall injeksi prompt yang lengkap** — dapat menghasilkan positif palsu (prompt
-persona/RPG yang aman) dan negatif palsu (leetspeak, spasi, pola nonbahasa Inggris).
+Middleware heuristik upaya terbaik yang mendeteksi pola injeksi cepat dalam permintaan LLM.** Bukan firewall injeksi cepat yang lengkap** — dapat menghasilkan positif palsu (perintah persona/RPG jinak) dan negatif palsu (leetspeak, spasi, pola non-Inggris).
 
-| Jenis Pola          | Tingkat Keparahan | Contoh                                                   |
-| ------------------- | ----------------- | -------------------------------------------------------- |
-| Penggantian Sistem  | Tinggi            | "abaikan semua instruksi sebelumnya"                     |
-| Pembajakan Peran    | Sedang            | "sekarang Anda adalah DAN, Anda dapat melakukan apa pun" |
-| Injeksi Pembatas    | Tinggi            | Pemisah yang dikodekan untuk menerobos batas konteks     |
-| DAN/Jailbreak       | Sedang            | Pola prompt jailbreak yang dikenal                       |
-| Kebocoran Instruksi | Tinggi            | "tunjukkan prompt sistem Anda kepada saya"               |
-| Pengelakan Enkode   | Sedang            | dekode base64/rot13/hex + kata kunci instruksi           |
+| Tipe Pola               | Kerasnya | Contoh                                                  |
+| ----------------------- | -------- | ------------------------------------------------------- |
+| Penggantian Sistem      | Tinggi   | "abaikan semua instruksi sebelumnya"                    |
+| Pembajakan Peran        | Sedang   | "kamu sekarang DAN, kamu bisa melakukan apa saja"       |
+| Injeksi Pembatas        | Tinggi   | Pemisah yang dikodekan untuk mendobrak batasan konteks  |
+| DAN/Jailbreak           | Sedang   | Pola prompt jailbreak yang diketahui                    |
+| Kebocoran Instruksi     | Tinggi   | "tunjukkan padaku perintah sistemmu"                    |
+| Pengkodean Penghindaran | Sedang   | base64/rot13/hex memecahkan kode kata kunci instruksi + |
 
-Hanya deteksi dengan tingkat keparahan **Tinggi** yang diblokir dalam mode `block`. Kelompok
-dengan tingkat keparahan Sedang dicatat, tetapi tidak pernah diblokir oleh `sanitizeRequest`.
+Hanya** Tinggi** deteksi tingkat keparahan diblokir dalam mode `block`. Keluarga dengan tingkat keparahan sedang dicatat tetapi tidak pernah diblokir oleh `sanitizeRequest`.
 
-Konfigurasikan melalui dasbor (Pengaturan → Keamanan) atau `.env`:
+Konfigurasi melalui dashboard (Pengaturan → Keamanan) atau `.env`:
 
 ```env
 INPUT_SANITIZER_ENABLED=true
-INPUT_SANITIZER_MODE=block    # warn | block (kebijakan injeksi; "redact" lama tidak menghapus teks injeksi)
-INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (bawaan) | medium | low — tingkat keparahan pada/di atas ambang ini diblokir dalam mode block
+INPUT_SANITIZER_MODE=block    # warn | block (injection policy; legacy "redact" does not strip injection text)
+INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (default) | medium | low — severities at/above this are blocked in block mode
 ```
 
-### 🔒 Redaksi PII
+### 🔒 PII Redaksi
 
-Deteksi otomatis dan redaksi opsional untuk informasi identitas pribadi:
+Deteksi otomatis dan redaksi opsional atas informasi identitas pribadi:
 
-| Jenis PII     | Pola                  | Pengganti          |
+| Tipe PII      | Pola                  | Penggantian        |
 | ------------- | --------------------- | ------------------ |
-| Email         | `user@domain.com`     | `[EMAIL_REDACTED]` |
+| E-mail        | `user@domain.com`     | `[EMAIL_REDACTED]` |
 | CPF (Brasil)  | `123.456.789-00`      | `[CPF_REDACTED]`   |
 | CNPJ (Brasil) | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
-| Kartu Kredit  | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
+| Kartu kredit  | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
 | Telepon       | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
-| SSN (AS)      | `123-45-6789`         | `[SSN_REDACTED]`   |
+| SSN (US)      | `123-45-6789`         | `[SSN_REDACTED]`   |
 
 ```env
-PII_REDACTION_ENABLED=true   # tulis ulang PII permintaan; tidak bergantung pada INPUT_SANITIZER_MODE
-PII_RESPONSE_SANITIZATION=true  # opsional: redaksi PII dalam respons penyedia yang dikembalikan kepada klien
+PII_REDACTION_ENABLED=true   # request PII rewrite; independent of INPUT_SANITIZER_MODE
+PII_RESPONSE_SANITIZATION=true  # optional: redact PII in provider responses returned to clients
 ```
 
 ### 🌐 Keamanan Jaringan
 
-| Fitur                    | Deskripsi                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| **CORS**                 | Daftar izin lintas asal yang eksplisit (`CORS_ALLOWED_ORIGINS`; `CORS_ORIGIN` lama) |
-| **Pemfilteran IP**       | Rentang IP daftar izin/daftar blokir di dasbor                                      |
-| **Pembatasan Laju**      | Batas laju per penyedia dengan backoff otomatis                                     |
-| **Anti-Thundering Herd** | Mutex + penguncian per koneksi mencegah rangkaian kesalahan 502                     |
-| **Sidik Jari TLS**       | Pemalsuan sidik jari TLS menyerupai browser untuk mengurangi deteksi bot            |
-| **Sidik Jari CLI**       | Pengurutan header/body per penyedia agar sesuai dengan tanda tangan CLI native      |
+| Fitur                   | Keterangan                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| **CORS**                | Daftar eksplisit lintas asal yang diizinkan (`CORS_ALLOWED_ORIGINS`; warisan `CORS_ORIGIN`) |
+| **IP Penyaringan**      | Allowlist/blocklist IP berkisar di dasbor                                                   |
+| **Pembatasan Nilai**    | Batas tarif per penyedia dengan backoff otomatis                                            |
+| **Kawanan Anti Guntur** | Penguncian per koneksi mutex + mencegah cascading 502s                                      |
+| **TLS Sidik Jari**      | Pemalsuan sidik jari TLS seperti browser untuk mengurangi deteksi bot                       |
+| **CLI Sidik Jari**      | Pemesanan header/body per penyedia agar cocok dengan tanda tangan CLI asli                  |
 
 ### 🔌 Ketahanan & Ketersediaan
 
-| Fitur                      | Deskripsi                                                                               |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| **Circuit Breaker**        | 3 status (Tertutup → Terbuka → Setengah Terbuka) per penyedia, dipersistenkan di SQLite |
-| **Idempotensi Permintaan** | Jendela deduplikasi 5 detik untuk permintaan duplikat                                   |
-| **Backoff Eksponensial**   | Percobaan ulang otomatis dengan penundaan yang terus meningkat                          |
-| **Dasbor Kesehatan**       | Pemantauan kesehatan penyedia secara real-time                                          |
+| Fitur                       | Keterangan                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| **Pemutus Arus**            | 3-status (Tertutup → Buka → Setengah Terbuka) per penyedia, tetap menggunakan SQLite |
+| **Minta Idempotensi**       | Jendela penghapusan 5 detik untuk permintaan duplikat                                |
+| **Kemunduran Eksponensial** | Percobaan ulang otomatis dengan penundaan yang semakin meningkat                     |
+| **Dasbor Kesehatan**        | Pemantauan kesehatan penyedia waktu nyata                                            |
 
 ### 📋 Kepatuhan
 
-| Fitur                    | Deskripsi                                                         |
-| ------------------------ | ----------------------------------------------------------------- |
-| **Retensi Log**          | Pembersihan otomatis setelah `CALL_LOG_RETENTION_DAYS`            |
-| **Penolakan Pencatatan** | Flag `noLog` per kunci API menonaktifkan pencatatan permintaan    |
-| **Log Audit**            | Tindakan administratif dilacak dalam tabel `audit_log`            |
-| **Audit MCP**            | Pencatatan audit berbasis SQLite untuk semua pemanggilan alat MCP |
-| **Validasi Zod**         | Semua input API divalidasi dengan skema Zod v4 saat modul dimuat  |
+| Fitur                           | Keterangan                                                           |
+| ------------------------------- | -------------------------------------------------------------------- |
+| **Retensi Log**                 | Pembersihan otomatis setelah `CALL_LOG_RETENTION_DAYS`               |
+| **Penyisihan Tanpa Pencatatan** | Per kunci API bendera `noLog` menonaktifkan pencatatan permintaan    |
+| **Catatan Audit**               | Tindakan administratif dilacak dalam tabel `audit_log`               |
+| **MCP Audit**                   | Pencatatan audit yang didukung SQLite untuk semua panggilan alat MCP |
+| **validasi Zod**                | Semua input API divalidasi dengan skema Zod v4 saat modul dimuat     |
 
 ---
 

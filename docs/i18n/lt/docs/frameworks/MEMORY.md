@@ -450,45 +450,43 @@ praradimas yra negrįžtamas: pradinis tekstas perrašomas.
 
 ## REST API
 
-Visiems galiniams taškams reikalingas valdymo autentifikavimas (`requireManagementAuth`).
+Visiems galutiniams taškams reikalingas valdymo autentifikavimas (`requireManagementAuth`).
 
-### Pagrindiniai atminties galiniai taškai (esami + atnaujinti)
+### Pagrindiniai atminties galiniai taškai (esamas + atnaujintas)
 
-| Metodas  | Kelias               | Aprašymas                                                                                                                                                                                                                      |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/memory`        | Puslapiais suskirstytas sąrašas su filtrais: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Atsakyme pateikiami `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                             |
-| `POST`   | `/api/memory`        | Sukuria įrašą (patikrintą naudojant Zod: `content`, `key`, pasirinktinai `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Iškviečia `createMemory()`, kuri atlieka įterpimą arba atnaujinimą pagal `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Gauna vieną įrašą pagal UUID                                                                                                                                                                                                   |
-| `PUT`    | `/api/memory/[id]`   | Atnaujina įrašo laukus (`type`, `key`, `content`, `metadata`). Turinys: `MemoryUpdatePutSchema`. Taip pat sinchronizuoja vektorių, jei pasiekiamas įterpinio šaltinis.                                                         |
-| `DELETE` | `/api/memory/[id]`   | Ištrina įrašą; taip pat ištrina iš `vec_memories` (D15) ir, jei įmanoma, iš Qdrant. Jei įrašo nėra, grąžina 404.                                                                                                               |
-| `GET`    | `/api/memory/health` | Vykdo `verifyExtractionPipeline("health-check")` — visą ciklą sukurti→pateikti sąrašą→ištrinti. Grąžina `{working, latencyMs, error?}`                                                                                         |
+| Metodas  | Kelias               | Aprašymas                                                                                                                                                                                                                                                                                                          |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | Puslapių sąrašas su filtrais: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Atsakymas apima `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                    |
+| `POST`   | `/api/memory`        | Sukurkite įrašą (patikrintas: `content`, `key`, pasirinktinai `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Skambina `createMemory()`, kuris sujungia `(apiKeyId, key)`                                                                                                                               |
+| `GET`    | `/api/memory/[id]`   | Gaukite vieną UUID įrašą                                                                                                                                                                                                                                                                                           |
+| `PUT`    | `/api/memory/[id]`   | Atnaujinkite įvesties laukus (`type`, `key`, `content`, `metadata`, `apiKeyId`). Korpusas: `MemoryUpdatePutSchema`. Taip pat sinchronizuojamas vektorius, jei yra įterpimo šaltinis. Grąžina 400, kai `apiKeyId` nėra esamo rakto, ir 409, kai naujas `apiKeyId` arba `key` atitinka kitą to paties rakto atmintį. |
+| `DELETE` | `/api/memory/[id]`   | Ištrinti įrašą; taip pat ištrina iš `vec_memories` (D15) ir Qdrant best-effort. Grąžina 404, kai trūksta.                                                                                                                                                                                                          |
+| `GET`    | `/api/memory/health` | Vykdo `verifyExtractionPipeline("health-check")` — pirmyn ir atgal sukurti → sąrašą → ištrinti. Grąžina `{working, latencyMs, error?}`                                                                                                                                                                             |
 
 ### Nauji atminties variklio galiniai taškai (21 planas)
 
-| Metodas | Kelias                            | Aprašymas                                                                                                                                                                                           |
-| ------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`  | `/api/memory/retrieve-preview`    | Bandomasis `retrieveMemories` vykdymas — grąžina surikiuotus rezultatus su įverčiu, lygiu ir žetonais. Turinys: `RetrievePreviewSchema`. NEĮTERPIA ir nekeičia atminčių.                            |
-| `GET`   | `/api/memory/embedding-providers` | Pateikia teikėjų ir jų įterpinių modelių sąrašą, nurodydamas, kuriems iš jų sukonfigūruotas API raktas.                                                                                             |
-| `GET`   | `/api/memory/engine-status`       | Grąžina visą variklio būseną: raktažodžių lygį, įterpinių parinkimą, vektorių saugyklos statistiką, Qdrant būklę ir pakartotinio reitingavimo konfigūraciją. Struktūra: `MemoryEngineStatusSchema`. |
-| `POST`  | `/api/memory/summarize`           | Rankiniu būdu paleidžia atminčių sutraukimą. Turinys: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Grąžina `{candidates, tokensSaved}`.                                        |
-| `POST`  | `/api/memory/reindex`             | Paleidžia atminčių, kurių `needs_reindex=1`, vektorių pakartotinį indeksavimą. Turinys: `MemoryReindexSchema` (`force`). Grąžina `{started, pending}`.                                              |
+| Metodas | Kelias                            | Aprašymas                                                                                                                                                                                       |
+| ------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/memory/retrieve-preview`    | Sausas `retrieveMemories` — paleidimas pateikia reitinguotus rezultatus su balu, pakopa, žetonais. Korpusas: `RetrievePreviewSchema`. Ar NOT įveda ar modifikuoja prisiminimus.                 |
+| `GET`   | `/api/memory/embedding-providers` | Pateikiami tiekėjų su įterpimo modeliais sąrašas, nurodant, kurie turi sukonfigūruotą API raktą.                                                                                                |
+| `GET`   | `/api/memory/engine-status`       | Grąžina visą variklio būseną: raktinio žodžio pakopa, įterpimo skiriamoji geba, vektorių parduotuvės statistika, Qdrant sveikata, pertvarkymo konfigūracija. Forma: `MemoryEngineStatusSchema`. |
+| `POST`  | `/api/memory/summarize`           | Rankiniu būdu suaktyvinkite atminties sutankinimą. Korpusas: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Grąžina `{candidates, tokensSaved}`.                             |
+| `POST`  | `/api/memory/reindex`             | Trigerio vektoriaus pakartotinis indeksavimas prisiminimams naudojant `needs_reindex=1`. Korpusas: `MemoryReindexSchema` (`force`). Grąžina `{started, pending}`.                               |
 
-### Nustatymų galiniai taškai
+### Galinių taškų nustatymai
 
-| Metodas | Kelias                                  | Aprašymas                                                                                                    |
-| ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET`   | `/api/settings/memory`                  | Dabartinis normalizuotas `MemorySettingsExtended` (7 nauji laukai + ankstesni laukai)                        |
-| `PUT`   | `/api/settings/memory`                  | Atnaujina bet kurį `MemorySettingsExtendedSchema` lauką (iš viso 12 laukų)                                   |
-| `GET`   | `/api/settings/qdrant`                  | Dabartiniai Qdrant nustatymai (`QdrantSettingsSchema`)                                                       |
-| `PUT`   | `/api/settings/qdrant`                  | Atnaujina Qdrant nustatymus. Turinys: `QdrantSettingsUpdateSchema`. `apiKey` = tuščia eilutė pašalina raktą. |
-| `GET`   | `/api/settings/qdrant/health`           | Sukonfigūruoto Qdrant egzemplioriaus pasiekiamumo patikra. Grąžina `QdrantHealthResultSchema`.               |
-| `POST`  | `/api/settings/qdrant/search`           | Semantinės paieškos bandymas Qdrant sistemoje. Turinys: `QdrantSearchSchema` (`query`, `topK`).              |
-| `POST`  | `/api/settings/qdrant/cleanup`          | Pašalina Qdrant taškus, priklausančius nebegaliojančioms / senoms atmintims.                                 |
-| `GET`   | `/api/settings/qdrant/embedding-models` | Pateikia Qdrant pasiekiamų įterpinių modelių sąrašą.                                                         |
+| Metodas | Kelias                                  | Aprašymas                                                                                                     |
+| ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/settings/memory`                  | Dabartinis normalizuotas `MemorySettingsExtended` (7 nauji laukai + palikimas)                                |
+| `PUT`   | `/api/settings/memory`                  | Atnaujinkite bet kurį lauką iš `MemorySettingsExtendedSchema` (iš viso 12 laukų)                              |
+| `GET`   | `/api/settings/qdrant`                  | Dabartiniai Qdrant nustatymai (`QdrantSettingsSchema`)                                                        |
+| `PUT`   | `/api/settings/qdrant`                  | Atnaujinkite Qdrant nustatymus. Kūnas: `QdrantSettingsUpdateSchema`. `apiKey` = tuščia eilutė pašalina raktą. |
+| `GET`   | `/api/settings/qdrant/health`           | Gyvumo tyrimas prieš sukonfigūruotą Qdrant egzempliorių. Grąžina `QdrantHealthResultSchema`.                  |
+| `POST`  | `/api/settings/qdrant/search`           | Semantinės paieškos testas prieš Qdrant. Korpusas: `QdrantSearchSchema` (`query`, `topK`).                    |
+| `POST`  | `/api/settings/qdrant/cleanup`          | Pašalinkite Qdrant taškus už pasibaigusius / senus prisiminimus.                                              |
+| `GET`   | `/api/settings/qdrant/embedding-models` | Pateikite Qdrant galimų įterpimo modelių sąrašą.                                                              |
 
-`/api/memory` sąrašo užklausa palaiko puslapiavimą pagal `page`
-(`parsePaginationParams`) **arba** tiesioginį `offset` — kai pateiktas `offset`, jam
-teikiama pirmenybė, o atsakymo struktūrai apskaičiuojamas išvestinis `page`.
+`/api/memory` sąrašo užklausa palaiko arba `page` -based puslapių rūšiavimą (`parsePaginationParams`)** arba** neapdorotas `offset` —, kai yra `offset` jis turi pirmenybę ir apskaičiuojamas atsako formos išvestinis `page`.
 
 ## MCP įrankiai (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -508,45 +506,39 @@ metadata?}` → apgaubia `createMemory()`. Priima tik 4 kanoninius tipus:
 
 Išsamią informaciją apie perdavimą ir aprėptį žr. [MCP-SERVER.md](./MCP-SERVER.md).
 
-## Valdymo skydelis („Memory Studio“)
+## Prietaisų skydelis („Memory Studio“)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` dabar yra **3 kortelių studija**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` dabar yra a** 3 skirtukų studija** :
 
-### Kortelė: Atmintys
+### Skirtukas: Prisiminimai
 
-- Koncepcijos kortelė (suskleidžiamas paaiškinimas „Kaip tai veikia“).
-- Realiuoju laiku atnaujinamas sąrašas, paieška ir puslapių numeravimas (300 ms delsos slopinimas).
-- Tipo filtras (`factual` / `episodic` / `procedural` / `semantic` / visi).
-- Atminties pridėjimo modalinis langas (raktas, turinys, tipas).
-- Tiesioginis redagavimas (pieštuko mygtukas → `PUT /api/memory/[id]`).
-- Kiekvienos eilutės ištrynimas (su patvirtinimo dialogo langu).
-- Dabartinio puslapio eksportavimas JSON formatu; JSON importavimas per failo parinkiklį.
-- Statistikos kortelės: `totalEntries`, `tokensUsed`, `hitRate`.
-- Mygtukas „Suglaudinti senus“ → `POST /api/memory/summarize` (pirmiausia bandomasis paleidimas
-  parodo kandidatų skaičių, tada prašoma patvirtinti).
-- Žalias / raudonas būsenos taškas, valdomas per `GET /api/memory/health`.
+- Koncepcinė kortelė (sulenkiamas paaiškinimas „Kaip tai veikia“).
+- Sąrašas realiuoju laiku, paieška ir puslapių rūšiavimas (atsiranda 300 ms).
+- Įveskite filtrą (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Papildomos atminties modalas (raktas, turinys, tipas).
+- Eilutinis redagavimas (pieštuko mygtukas → `PUT /api/memory/[id]`).
+- Mygtukas „Priskirti raktą“ atmintyje, kurios nepriklauso jokiam esamam API raktui (`PUT /api/memory/[id]` su `apiKeyId`).
+- Ištrinti kiekvienoje eilutėje (su patvirtinimo dialogo langu).
+- JSON eksportuoti dabartinį puslapį; JSON importavimas per failų rinkiklį.
+- Statistinės kortelės: `totalEntries`, `tokensUsed`, `hitRate`.
+- Mygtukas „Kompaktiškas senas“ → `POST /api/memory/summarize` (sausasis paleidimas pirmiausia rodo kandidatų skaičių, tada patvirtina).
+- green/red sveikatos taškas, kurį skatina `GET /api/memory/health`.
 
-### Kortelė: Bandymų aplinka
+### Skirtukas: žaidimų aikštelė
 
-- Užklausos įvestis + strategijos parinkiklis (tiksli / semantinė / hibridinė) + leksemų biudžetas.
-- „Imituoti“ → `POST /api/memory/retrieve-preview` — rodomi surikiuoti rezultatai su
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Sprendimo informacijos skydelis, rodantis, kuris įterpinių šaltinis / vektorių saugykla buvo naudojami ir
-  ar buvo pritaikytas atsarginis variantas.
+- Užklausos įvesties + strategijos parinkiklis (tikslus / semantinis / hibridinis) + prieigos rakto biudžetas.
+- „Simuliuoti“ → `POST /api/memory/retrieve-preview` — rodo reitinguotus rezultatus su `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Rezoliucijos skydelis, rodantis, kuris įterpimo šaltinis / vektorių saugykla buvo panaudota ir ar įvyko atsarginė dalis.
 
-### Kortelė: Variklis
+### Skirtukas: Variklis
 
-- Variklio būsenos skydelis (raktažodžių FTS5 žyma, įterpinių žyma, vektorių saugyklos žyma,
-  Qdrant būklės žyma, pakartotinio rikiavimo žyma).
+- Variklio būsenos skydelis (raktinio žodžio FTS5 lustas, įterpimo lustas, vektorių saugyklos lustas, Qdrant sveikatos lustas, pertvarkymo lustas).
 - Mygtukas „Perindeksuoti dabar“ → `POST /api/memory/reindex`.
-- Įterpinių šaltinio parinkiklis (automatinis / nuotolinis / statinis / transformers + perjungikliai).
-- Qdrant konfigūracijos kortelė (įjungimo perjungiklis, priegloba / prievadas / kolekcija / raktas, ryšio tikrinimas,
-  semantinės paieškos testas, valymas).
-- Pakartotinio rikiavimo konfigūracijos kortelė (įjungimo perjungiklis, teikėjo / modelio parinkiklis).
+- Įterpimo šaltinio parinkiklis (automatinis / nuotolinis / statinis / transformatorių + perjungimas).
+- Qdrant konfigūravimo kortelė (įgalinti perjungimą, host/port/collection/key, bandyti ryšį, semantinės paieškos testas, valymas).
+- Pertvarkykite konfigūracijos kortelę (įjungti perjungimą, provider/model parinkiklį).
 
-Atminties ir Qdrant nustatymai taip pat pasiekiami skiltyje
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`), skirtoje
-senajai / visuotinei nustatymų sąsajai.
+Atmintis ir Qdrant nustatymai taip pat yra `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) legacy/global nustatymų paviršiuje.
 
 ## Podėlis
 

@@ -15,6 +15,7 @@
 - [Làm cứng container](#container-hardening)
 - [Định cấu hình công cụ CLI của máy chủ khi OmniRoute chạy trong Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Soạn sản xuất](#production-compose)
 - [Các giai đoạn của Dockerfile](#dockerfile-stages)
 - [Các biến môi trường quan trọng](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Giá đỡ `/app/data` hiện có vẫn có thể ghi được. Kiểm tra khối lượng công việc của bạn trước khi sử dụng tính năng ghi đè này trong sản xuất vì nó có thể cần ghi vào các đường dẫn khác.
 
-## Cấu hình các công cụ CLI trên máy chủ khi OmniRoute chạy trong Docker
+## Định cấu hình công cụ CLI của máy chủ khi OmniRoute chạy trong Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` và nút
-**Lưu cấu hình** trên bảng điều khiển đều ghi các tệp như `~/.codex/*.config.toml`. Những đường dẫn này
-chỉ có ý nghĩa trên máy nơi CLI thực sự chạy. Nếu chạy chúng bên trong
-container, dữ liệu sẽ được ghi vào thư mục home riêng của container (`/home/node` —
-image chạy với `USER node`), nơi không có CLI nào trên máy chủ đọc được và dữ liệu sẽ bị
-xóa ngay khi container được tạo lại.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` và bảng điều khiển** Lưu cấu hình** nút ghi tất cả các tập tin như `~/.codex/*.config.toml`. Những đường dẫn đó chỉ có ý nghĩa gì đó trên máy nơi CLI thực sự chạy. Chạy chúng bên trong vùng chứa và vùng ghi sẽ nằm trong chính vùng chứa của vùng chứa (`/home/node` — hình ảnh chạy `USER node`), nơi không có máy chủ CLI nào đọc nó và nơi nó bị loại bỏ ngay khi vùng chứa được tạo lại.
 
-OmniRoute phát hiện trường hợp này và từ chối ghi, đồng thời đưa ra hướng dẫn thay vì
-báo thành công nhưng không thể sử dụng: CLI thoát với mã `2`, còn API phản hồi `422`
-với `containerEphemeralTarget: true`.
+OmniRoute phát hiện điều này và từ chối ghi kèm theo hướng dẫn thay vì báo cáo thành công mà bạn không thể sử dụng: CLI thoát `2` và API trả lời `422` bằng `containerEphemeralTarget: true`.
 
 ### Khuyến nghị: chạy CLI trên máy chủ, OmniRoute trong Docker
 
-Container cung cấp API; CLI cấu hình các công cụ trên máy chủ của bạn.
+Container phục vụ API; CLI cấu hình các công cụ máy chủ của bạn.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # trỏ CLI đến container
-omniroute setup-codex                      # ghi vào ~/.codex thực trên máy chủ của bạn
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Đây là lựa chọn phù hợp khi Codex, Claude Code, Cursor hoặc các công cụ tương tự chạy trên
-máy tính xách tay của bạn — đây cũng là cách thiết lập thông thường.
+Đây là lựa chọn đúng đắn khi Codex, Claude Code, Cursor hoặc tương tự chạy trên máy tính xách tay — của bạn, đây là thiết lập thông thường.
 
-### Phương án thay thế: bind-mount các thư mục cấu hình của máy chủ (profile `host`)
+### Thay thế: liên kết gắn kết các thư mục cấu hình máy chủ (hồ sơ `host` )
 
-Nếu bạn muốn chính container ghi cấu hình lên máy chủ, hãy mount các
-thư mục vào container và trỏ `CLI_CONFIG_HOME` đến thư mục gốc của mount. Profile `host`
-đã thực hiện sẵn việc này:
+Nếu bạn muốn vùng chứa tự ghi cấu hình máy chủ của mình, hãy gắn các thư mục vào và trỏ `CLI_CONFIG_HOME` vào thư mục gốc gắn kết. Hồ sơ `host` đã thực hiện điều này:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount là cơ chế giúp đường dẫn trở nên đáng tin cậy: OmniRoute đọc
-`/proc/self/mountinfo` và cho phép ghi vào các đường dẫn đã được mount (cũng như các thư mục
-có thư mục con là mount, đúng với cấu trúc `/host-home` ở trên), trong khi
-vẫn từ chối các đường dẫn chưa được mount.
+Gắn kết liên kết là yếu tố làm cho đường dẫn trở nên đáng tin cậy: OmniRoute đọc `/proc/self/mountinfo` và cho phép ghi vào các đường dẫn được gắn kết (và vào các thư mục có con là các gắn kết, chính xác là hình dạng `/host-home` ở trên) trong khi vẫn từ chối những đường dẫn chưa được gắn kết.
 
-### Lối thoát: cấu hình các CLI riêng của container (chỉ dùng khi cần thiết)
+### Cửa thoát hiểm: định cấu hình CLIs của riêng container (sử dụng tiết kiệm)
 
-Khi các CLI thực sự nằm bên trong container (profile `cli`), thao tác ghi
-là có chủ đích. Truyền `--allow-container-write` cho bất kỳ lệnh `setup-*` nào hoặc đặt
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` cho máy chủ. Thao tác ghi sẽ được thực hiện
-kèm theo cảnh báo rằng dữ liệu sẽ không tồn tại sau khi container bị xóa.
+Khi CLIs thực sự tồn tại bên trong vùng chứa (hồ sơ `cli` ), việc ghi là có chủ ý. Truyền `--allow-container-write` cho bất kỳ lệnh `setup-*` hoặc đặt `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` cho máy chủ. Quá trình viết tiếp tục kèm theo cảnh báo rằng nó sẽ không tồn tại được trong vùng chứa.
 
-> **Cảnh báo bảo mật — profile `cli` + mount `docker.sock`.**
-> Profile `cli` bind-mount `/var/run/docker.sock` để trình tự động cập nhật
-> bên trong container có thể tạo lại stack thông qua daemon trên máy chủ
-> (`src/lib/system/autoUpdate.ts` dò tìm socket đó và bỏ qua
-> đường dẫn Docker khi không tìm thấy). Socket đó là **ranh giới tin cậy cấp root
-> của máy chủ**: bất kỳ thành phần nào có thể truy cập socket đều điều khiển Docker daemon trên máy chủ với
-> quyền root — nó có thể tạo, kiểm tra, dừng và xóa bất kỳ container nào trên máy chủ.
-> Hệ quả:
+> **Cảnh báo bảo mật — `cli` profile + `docker.sock` mount.** Cấu hình `cli` liên kết gắn kết `/var/run/docker.sock` để trình cập nhật tự động trong vùng chứa có thể tạo lại ngăn xếp từ trình nền máy chủ (`src/lib/system/autoUpdate.ts` thăm dò ổ cắm đó và bỏ qua đường dẫn Docker khi nó vắng mặt). Ổ cắm đó là** ranh giới tin cậy gốc-máy chủ** : bất cứ thứ gì có thể tiếp cận nó sẽ điều khiển daemon Docker của máy chủ dưới dạng — gốc, nó có thể tạo, kiểm tra, dừng và xóa bất kỳ vùng chứa nào trên máy chủ. Ý nghĩa:
 >
-> 1. **Tuyệt đối không để cổng của profile `cli` truy cập được từ mạng.** Chỉ công khai
->    cổng trên `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — nếu profile `cli` có thể được truy cập từ mạng LAN, mọi lỗ hổng RCE ở cấp
->    bảng điều khiển đều có thể dẫn đến việc toàn bộ máy chủ bị xâm phạm.
-> 2. **Không bind thêm bất kỳ thư mục nào trên máy chủ vào profile `cli`.**
->    Docker socket kết hợp với bất kỳ mount bổ sung nào sẽ cấp cho container toàn quyền
->    đọc/ghi hệ thống tệp và cấu hình máy chủ của bạn. Nếu cần một công cụ
->    truy cập dự án, hãy chạy công cụ đó cục bộ bằng tệp nhị phân CLI — không mount dự án
->    vào container `cli`.
+> 1. **Không bao giờ để lộ cổng của hồ sơ `cli` trên mạng.** Xuất bản nó trên `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — một cấu hình `cli` có thể truy cập qua mạng LAN sẽ biến bất kỳ RCE cấp bảng điều khiển nào thành sự xâm phạm toàn bộ máy chủ. 2.** Không liên kết bất kỳ thư mục máy chủ bổ sung nào vào hồ sơ `cli`.** Ổ cắm Docker cộng với bất kỳ giá treo nào khác sẽ cung cấp cho bộ chứa read/write đầy đủ cho hệ thống tệp và cấu hình máy chủ của bạn. Nếu bạn cần một công cụ để xem một dự án, hãy chạy nó cục bộ với — nhị phân CLI không gắn nó vào vùng chứa `cli`.
 >
-> Nếu không cần tự động cập nhật bên trong container, hãy tắt profile `cli`
-> (`COMPOSE_PROFILES=core,redis` hoặc ngắn hơn). Các profile khác không
-> mount Docker socket.
+> Nếu bạn không cần tự động cập nhật trong vùng chứa, hãy tắt cấu hình `cli` (`COMPOSE_PROFILES=core,redis` hoặc ngắn hơn). Các cấu hình khác không gắn ổ cắm Docker.
 >
-> Xem `docs/security/MITM-TPROXY-DECRYPT.md` (trong git; không được biên dịch vào `/docs`) để biết mô hình mối đe dọa liên quan
-> đến MITM, và `docs/security/SUPPLY_CHAIN.md` để biết chuỗi nguồn gốc của các tệp nhị phân
-> `codex`/`claude-code`/`droid`/`openclaw`.
+> Xem `docs/security/MITM-TPROXY-DECRYPT.md` (git; không được biên dịch thành `/docs`) để biết mô hình mối đe dọa liên quan xung quanh MITM và `docs/security/SUPPLY_CHAIN.md` cho chuỗi xuất xứ nhị phân `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ Các biến môi trường liên quan:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Cấu hình `memory` chạy Qdrant như một kho lưu trữ vector tùy chọn. Xem [Hệ thống bộ nhớ](../frameworks/MEMORY.md) để biết khi nào nên sử dụng nó.
+
+Quá trình cài đặt mới không cần thêm bước nào: `docker compose --profile memory up -d` tạo một ổ đĩa trống.
+
+### Nâng cấp âm lượng Qdrant hiện có
+
+Qdrant không hỗ trợ bỏ qua các phiên bản phụ trên một nút duy nhất: mỗi lần khởi động sẽ di chuyển bộ lưu trữ từ phiên bản phụ trước đó. Bắt đầu hình ảnh hiện tại trên ổ đĩa cũ hơn có thể dừng khi khởi động bằng `Failed to read segment state`. Chuyển âm lượng `omniroute-qdrant-data` qua bản vá mới nhất của từng phần nhỏ trước khi bạn bắt đầu tệp soạn thảo mới.
+
+1. Dừng sidecar và lưu một bản sao của tập đĩa vào thư mục hiện tại:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Bắt đầu mỗi phiên bản một lần, theo thứ tự. Vòng lặp dừng ở phiên bản đầu tiên không khởi động hoặc chưa sẵn sàng:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Khởi động lại sidecar: `docker compose --profile memory up -d`.
+
+Bỏ qua các phiên bản mà tập đĩa của bạn đã chạy. OmniRoute v3.8.55 trở về trước đã xuất xưởng Qdrant v1.12.4 và v3.8.56 đã xuất xưởng v1.17.1; vòng lặp bắt đầu ở v1.17.1 vì nó mở bộ nhớ được ghi bởi v1.12.4.
+
+Nếu một bước không thành công, hãy xóa vùng chứa `qdrant-upgrade` và khôi phục `qdrant-storage.tgz` vào ổ đĩa trước khi bạn thử lại. Trong khi đó, OmniRoute vẫn tiếp tục hoạt động: việc truy xuất sẽ quay trở lại cửa hàng địa phương khi không thể truy cập được Qdrant.
+
 ## Soạn sản xuất
 
 Để có ảnh chụp nhanh sản xuất riêng biệt chạy cùng với nhà phát triển, hãy sử dụng `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ docker compose up -d --scale redis=0
 | Cổng bảng điều khiển mặc định | `PROD_DASHBOARD_PORT=20130` (ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)           |
 | Cổng API mặc định             | `PROD_API_PORT=20131`                                                                |
 | Hình ảnh                      | `omniroute:prod` (được xây dựng từ mục tiêu `runner-cli` )                           |
-| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.5`, âm lượng `redis-prod-data` chuyên dụng)       |
+| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.6`, âm lượng `redis-prod-data` chuyên dụng)       |
 | Khối lượng dữ liệu            | `omniroute-prod-data` (được đặt tên, tồn tại qua các lần xây dựng lại)               |
 | Kiểm tra sức khỏe             | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` kiểm soát sức khỏe Redis |
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Biến thể cứng (DHI)
+
+`Dockerfile.hardened` là hình ảnh chọn tham gia cho việc triển khai chỉ proxy. Nó sao chép ứng dụng OmniRoute từ hình ảnh `runner-base` vào thời gian chạy Nút hình ảnh cứng Docker (DHI) được ghim và chạy dưới dạng UID/GID `1000:1000`. Biến thể này chưa có thẻ được xuất bản. Xây dựng nó cục bộ sau khi đăng nhập vào `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Thời gian chạy được vận chuyển không có shell, npm, libsecret hoặc nhà cung cấp đi kèm CLIs. Các tính năng khởi chạy CLIs đó, cài đặt các dịch vụ nhúng qua npm, đọc chuỗi khóa Linux qua libsecret hoặc chạy lệnh qua `sh` đều không khả dụng. Xây dựng lại và triển khai lại từ máy chủ để cập nhật hình ảnh. Bảng điều khiển không thể cập nhật nó tại chỗ. Hình ảnh bỏ qua `check-permissions.sh`, do đó, nó không cảnh báo về khối lượng dữ liệu không thể ghi hoặc áp dụng các thay đổi đường dẫn cơ sở thời gian chạy.
 
 ### Tài nguyên thời gian xây dựng
 
@@ -442,7 +464,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao mà bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
+Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao khi bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
 
 ## Cloudflare Quick Tunnel
 
@@ -610,11 +632,11 @@ Dịch vụ xóa yêu cầu trước khi kéo image để một lần chạy th�
 
 Cổ phiếu Docker / Kubernetes OmniRoute là** một quy trình nút + một nhà văn SQLite** . Tính sẵn sàng cao là** không được hỗ trợ** trên cấu trúc liên kết đó.
 
-| ràng buộc                                   | Kết quả                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nhà văn độc thân                            | LÀM** không** chạy nhiều bản sao đối với cùng một tệp SQLite. Điều đó làm hỏng DB.                                                                                                                                                                                                                                                                                   |
-| Tái tạo/khởi động lại/tiêu diệt HEALTHCHECK | **Mất điện hoàn toàn** về SSE trong chuyến bay, các phiên trên trang tổng quan và trạng thái trong bộ nhớ. Mọi máy khách được kết nối đều bị rớt. Các yêu cầu mới trong cửa sổ điểm cuối trống sẽ nhận được proxy ngược**`502 Bad Gateway: Unknown error`** , không phải OmniRoute JSON — khách hàng không thể phân biệt điều này với lỗi của nhà cung cấp (#11015). |
-| Vòng lặp sự kiện tương tự như `/healthz`    | Danh mục bận rộn hoặc đánh dấu nén có thể trì hoãn việc thăm dò; một thời gian chờ ngắn sau đó khởi động lại** chỉ một** bản sao.                                                                                                                                                                                                                                    |
+| ràng buộc                                | Kết quả                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bản sao duy nhất                         | LÀM** không** mở rộng quy mô triển khai kho hàng bằng cách trỏ các bản sao vào một tệp SQLite. SQLite tuần tự hóa việc ghi, nhưng các giới hạn và bộ đệm cục bộ của quy trình của OmniRoute không được phối hợp và việc khôi phục cơ sở dữ liệu có thể khiến một quy trình khác ghi vào tệp cũ. Trên các ổ đĩa mạng như NFS hoặc CIFS, tệp vẫn có thể bị hỏng.       |
+| Tạo lại/khởi động lại                    | **Mất điện hoàn toàn** về SSE trong chuyến bay, các phiên trên trang tổng quan và trạng thái trong bộ nhớ. Mọi máy khách được kết nối đều bị rớt. Các yêu cầu mới trong cửa sổ điểm cuối trống sẽ nhận được proxy ngược**`502 Bad Gateway: Unknown error`** , không phải OmniRoute JSON — khách hàng không thể phân biệt điều này với lỗi của nhà cung cấp (#11015). |
+| Vòng lặp sự kiện tương tự như `/healthz` | Danh mục bận rộn hoặc đánh dấu nén có thể trì hoãn việc thăm dò. Trong Kubernetes, thời gian chờ tồn tại ngắn có thể khiến kubelet khởi động lại** chỉ một** bản sao.                                                                                                                                                                                                |
 
 **Ma trận thăm dò** (xem thêm [đề xuất thăm dò Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -624,7 +646,7 @@ Cổ phiếu Docker / Kubernetes OmniRoute là** một quy trình nút + một n
 | Sẵn sàng        | HTTP `GET /healthz`                                          | Thời gian chờ chặt chẽ coi vòng lặp sự kiện bận như đã chết |
 | Sâu / con người | `/api/monitoring/health`                                     | Hoạt động kubelet tự động                                   |
 
-**Nâng cấp:** mong mỗi phiên sẽ giảm. Hãy rút cạn khách hàng nếu bạn có thể; không có bản cập nhật luân phiên trên SQLite mặc định. Soạn `restart: unless-stopped` cộng với Docker `HEALTHCHECK` cũng sẽ thay thế quy trình duy nhất khi vùng chứa không lành mạnh — cùng bán kính vụ nổ.
+**Nâng cấp:** mong mỗi phiên sẽ giảm. Hãy rút cạn khách hàng nếu bạn có thể; không có bản cập nhật luân phiên trên SQLite mặc định. Chính sách khởi động lại Docker khởi động lại vùng chứa đã thoát. Báo cáo `HEALTHCHECK` `unhealthy` không tự khởi động lại vùng chứa đang chạy.
 
 Các bảng kê khai được tạo sẵn và biểu đồ Helm có sẵn trong `deploy/kubernetes/` và `deploy/helm/omniroute/` — hãy xem [hướng dẫn triển khai Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -655,7 +677,7 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep cho phép kube bỏ điểm cuối dịch vụ trước SIGTERM vậy** mới** giao thông dừng lại quá trình hấp hối. `/v1/responses` SSE trên chuyến bay được rút hết tới `SHUTDOWN_TIMEOUT_MS` (mặc định là 30 giây) thông qua hợp đồng thuê nhập học hạng nặng (#11015). Các yêu cầu mới vẫn đạt được quy trình sẽ nhận được `503` + `Retry-After: 5`. Khoảng trống điểm cuối trống cho đến khi thay thế sẵn sàng vẫn là một — ngừng hoạt động cứng, đó là cấu trúc liên kết SQLite, không phải là cấu hình sai thăm dò.
+`preStop` sleep cho phép kube bỏ điểm cuối dịch vụ trước SIGTERM vậy** mới** giao thông dừng lại quá trình chết. `/v1/responses` SSE trên chuyến bay được rút hết tới `SHUTDOWN_TIMEOUT_MS` (mặc định là 30 giây) thông qua hợp đồng thuê nhập học hạng nặng (#11015). Các yêu cầu mới vẫn đạt được quy trình sẽ nhận được `503` + `Retry-After: 5`. Khoảng trống điểm cuối trống cho đến khi thay thế sẵn sàng vẫn là một — ngừng hoạt động cứng, đó là cấu trúc liên kết SQLite, không phải là cấu hình sai thăm dò.
 
 Postgres bên ngoài / HA nhiều người viết là** không** một đường dẫn chứng khoán được ghi lại. Nếu bạn cần HA, hãy giữ một bản sao duy nhất hoặc chạy cấu trúc liên kết mà dự án đã kiểm tra và ghi lại riêng biệt. Công việc Postgres/MySQL tồn tại trong [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Cho đến khi tàu được vận chuyển, cách duy nhất được hỗ trợ để nhân lên** lớn** dung lượng `/v1/responses` là N quy trình độc lập (phần tiếp theo), không phải `replicas > 1` trên một ổ đĩa.
 

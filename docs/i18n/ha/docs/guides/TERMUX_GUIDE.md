@@ -20,20 +20,22 @@ pkg install nodejs python build-essential git
 
 Idan haɗa native package ya gaza, sake gudanar da umarnin `pkg install` da ke sama, sannan a sake ƙoƙarin shigar da OmniRoute.
 
-## Shigarwa
+## Shigar
 
-Gudanar da sabon fakitin da aka wallafa kai tsaye:
+Gudanar da sabon fakitin da aka buga kai tsaye:
 
 ```bash
 npx -y omniroute@latest
 ```
 
-Haka kuma za ka iya shigar da shi a matsayin global:
+Hakanan zaka iya shigar dashi a duniya:
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+Wannan umarnin yana fitar da tutar `--ignore-scripts` da sauran jagororin ke amfani da ita. Wasu fakitin ba su da fayil ɗin da aka riga aka gina don Android, kuma rubutun shigar su ya kafa wanda zai maye gurbinsa. `@swc/core`, alal misali, ya koma ga gininsa na WebAssembly.
 
 ## Gudanarwa
 

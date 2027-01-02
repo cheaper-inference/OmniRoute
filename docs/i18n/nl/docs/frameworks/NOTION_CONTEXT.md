@@ -32,39 +32,29 @@ De integratie is een dunne, geharde wrapper rond de officiële Notion REST-API
 - **Opschoning van berichten**, waarbij fragmenten die op stacktraces lijken worden
   verwijderd voordat ze worden getoond.
 
-## Configuratie
+## Installatie
 
-Er is **geen omgevingsvariabele** voor het Notion-token — het wordt opgeslagen in de
-SQLite-tabel `key_value` (naamruimte `notion`, sleutel `integration_token`) via
-`src/lib/db/notion.ts`. Configureer het via het tabblad **Context Sources** van het
-Endpoint-dashboard (`NotionSourceCard`, naast `ObsidianSourceCard`), of via de
-REST-API voor instellingen.
+Er is** geen omgevingsvariabele** voor het Notion token — wordt het opgeslagen in de SQLite `key_value` tabel (naamruimte `notion`, sleutel `integration_token`) via `src/lib/db/notion.ts`. Configureer het vanuit de** Contextbronnen** tabblad van het Endpoint-dashboard (`ObsidianSourceCard`'s broer of zus `NotionSourceCard`), of via de instellingen REST API.
 
 > [!NOTE]
-> Het token is een **intern integratietoken van Notion**. Maak een integratie aan op
-> <https://www.notion.com/my-integrations> en deel vervolgens de pagina's/databases
-> waartoe OmniRoute toegang moet hebben met die integratie (het machtigingsmodel van
-> Notion is gebaseerd op delen, niet op toegang tot de volledige werkruimte).
+> Het teken is een**Notion interne integratietoken** . Maak een integratie op <https://www.notion.com/my-integrations> en deel vervolgens de pages/databases waartoe u OmniRoute toegang wilt geven met die integratie (het toestemmingsmodel van Notion is op aandelen gebaseerd, niet voor de hele werkruimte).
 
-### Configureren via REST
+### Configureer via REST
 
 ```bash
-# Sla het integratietoken op en valideer het (POST valideert door een testzoekopdracht uit te voeren)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Controleer de verbindingsstatus
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Verbreek de verbinding (wist het opgeslagen token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Alle drie de methoden vereisen dashboardauthenticatie (`isAuthenticated`). Bij `POST`
-slaat OmniRoute het token op en voert het onmiddellijk een testzoekopdracht met 1
-resultaat uit. Als Notion een foutobject retourneert, wordt het token gewist en mislukt
-de aanroep met `400`.
+Voor alle drie de methoden is dashboardauthenticatie (`isAuthenticated`) vereist. Op `POST` voert OmniRoute eerst een testzoekopdracht met 1 resultaat uit met het nieuwe token. Als Notion dit weigert, of niet bereikbaar is, mislukt de oproep met `400` en blijft het reeds opgeslagen token op zijn plaats. Een geldig token vervangt dan het opgeslagen token; als het niet kan worden opgeslagen, mislukt de oproep met `500`.
 
 ## MCP gereedschap (6)
 

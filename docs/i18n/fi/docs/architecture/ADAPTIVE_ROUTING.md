@@ -213,23 +213,19 @@ joka on kytketty `createSSEStream`-toimintoon (open-sse/utils/stream.ts):
 TTFT/ITL/keskeytystieto siirtyvät `RoutingEvent`-tapahtumaan (`ttftMs`, `itlMs`) ja
 viedään GenAI/OmniRoute-span-attribuutteina OTel-nielun kautta.
 
-## 4. OpenTelemetry / GenAI-havainnoitavuus
+## 4. OpenTelemetry / GenAI havaittavuus
 
 Tiedostot: `open-sse/services/routing/otel.ts`
 
-- Riippuvuuksista vapaa OTLP/HTTP JSON -viejä (käyttää globaalia `fetch`-toimintoa, ei
-  `@opentelemetry/*` SDK:ta).
-- Spanit noudattavat GenAI:n semanttisia käytäntöjä (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) sekä OmniRouten reititys-
-  attribuutteja (lopputulos, tila, ttft, uudelleenyritykset, varavaihtoehto).
-- `record()` vain lisää tapahtuman rajattuun puskuriin (O(1)); tausta-ajastin
-  tyhjentää puskurin asynkronisesti kutsulla `POST {endpoint}/v1/traces`. Ylikuormituksessa
-  vanhimmat tapahtumat pudotetaan (`dropped`-laskuri) — datatasoon ei koskaan kohdisteta
-  vastapainetta.
-- **Pois käytöstä, ellei sitä ole määritetty.** `OMNIROUTE_OTEL_ENDPOINT` (tai
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; muutoin nielua ei
-  rekisteröidä eikä mitään OTel-koodia suoriteta.
+- Riippuvuudesta vapaa OTLP/HTTP JSON-viejä (käyttää globaalia `fetch`, ei `@opentelemetry/*` SDK).
+- Jakovälit noudattavat GenAI semanttisia käytäntöjä (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) sekä OmniRoute reititysattribuutteja (tulos, tila, ttft, uudelleenyritykset, palautus).
+- `gen_ai.usage.cache_read.input_tokens` ja `gen_ai.usage.cache_creation.input_tokens` ovat osa `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` on osa `gen_ai.usage.output_tokens`. Ajanjaksolla on ne vain, kun palveluntarjoaja ilmoittaa ne.
+- `gen_ai.request.model` on asiakkaan lähettämä mallinimi, esimerkiksi yhdistelmänimi. `gen_ai.response.model` on malli, jota OmniRoute kutsui. `omniroute.combo.name` on yhdistelmä, joka reititti pyynnön. Nämä nimet ovat samat kuin puhelulokin OTLP vienti (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Pyyntö, jossa on kelvollinen W3C `traceparent`-otsikko, liittyy soittajan jäljitykseen: span käyttää tätä jäljitystunnusta ja soittajan jänneväli on ylätasonsa. Muut pyynnöt aloittavat uuden jäljityksen.
+- `omniroute.attempt_id` tunnistaa yhden yrityksen. `omniroute.correlation_id` on `X-Correlation-Id` arvo, jonka asiakas sai ja jonka `call_logs.correlation_id` tallentaa. Kaikki yhden pyynnön varayritykset jakavat sen.
+- `record()` vain jonottaa rajoitettuun puskuriin (O(1)); taustaajastin huuhtelee `POST {endpoint}/v1/traces` kautta asynkronisesti. Ylikuormituksen alla vanhimmat tapahtumat pudotetaan (`dropped` laskuri) — ei koskaan painele datatasoa.
+- `omniroute.client` on asiakastyökalu, esimerkiksi `claude-code`, `codex` tai `opencode`. `omniroute launch` istunnon pyynnölle se on käynnistetty työkalu riippumatta siitä, mitä `User-Agent` otsikko sanoo. Muissa pyynnöissä arvo tulee kyseisestä otsikosta pienillä kirjaimilla: `claude-code` jos otsikko alkaa `claude-cli/` lla tai sisältää `claude-code` missä tahansa (myös kommentissa), `codex` tai `opencode` jos otsikko alkaa tällä nimellä, muuten ensimmäinen tuotteen nimi, enintään 40 merkkiä. Arvo on ryhmittelyn tunniste, ei todiste asiakkaasta. Vain tämä arvo viedään, ei koskaan koko otsikkoa.
+- **Pois käytöstä, ellei sitä ole määritetty.** `OMNIROUTE_OTEL_ENDPOINT` (tai `OTEL_EXPORTER_OTLP_ENDPOINT`) on asetettava; Muussa tapauksessa nielua ei rekisteröidä ja OTel-koodi suoritetaan nolla.
 
 ## 5. Selittävyys
 

@@ -29,7 +29,7 @@
 | **OAuth / ቶከን**    | ተመሳሳይ ደንበኛ፣ ተመሳሳይ እድሳት                     | ተመሳሳይ ደንበኛ፣ ተመሳሳይ እድሳት                            |
 | **የሞዴል ካታሎግ**      | ቋሚ የተመረጠ ዝርዝር (በOmniRoute ውስጥ በቋሚነት የተቀመጠ) | `:fetchAvailableModels`ን በመጠቀም ከGoogle በቀጥታ የሚፈተሽ |
 | **Claude ሞዴሎች**    | Sonnet 4.6፣ Opus 4.6 (እያንዳንዳቸው 4 ልዩነቶች)    | Sonnet 4.6፣ Opus 4.6 (እያንዳንዳቸው 4 ልዩነቶች)           |
-| **የGemini አሰያየም**  | ግልጽ መለያዎች (Low/Medium/High)                | የต้น ምንጭ IDs (extra-low/low/agent)                |
+| **የGemini አሰያየም**  | ግልጽ መለያዎች (Low/Medium/High)                | የต้น ምንጭ IDs (extra-low/low/agent)                 |
 | **ተጨማሪ ሞዴሎች**      | `gpt-oss-120b-medium`                      | ከGoogle የሚቀርቡ ተጨማሪ ሞዴሎችን ሊያካትት ይችላል               |
 | **ነባሪ የአጠቃቀም ሁኔታ** | የIDE ውህደት (VS Code፣ JetBrains)             | የCLI / API መዳረሻ                                   |
 | **ኮታ**             | ከagy ጋር የጋራ (ተመሳሳዩ Google መለያ)             | ከantigravity ጋር የጋራ (ተመሳሳዩ Google መለያ)            |
@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth የማዞሪያ URI
+## 4. OAuth ማዘዋወር URI
 
 ### ችግሩ
 
-Google OAuth ትክክለኛ የማዞሪያ URI ይፈልጋል። የOmniRoute ነባሪ ቅንብር `http://127.0.0.1:20128/callback` (loopback) ይጠቀማል። ይህ ለአካባቢያዊ ግንባታዎች ይሠራል፣ ነገር ግን **ለርቀት ማሰማራቶች አይሠራም** (ለምሳሌ፣ በLAN IP በኩል የሚደረስበት ሰርቨር)።
+Google OAuth ትክክለኛ የማዞሪያ URI ያስፈልገዋል። የ OmniRoute ነባሪ `http://127.0.0.1:20128/callback` (loopback) ይጠቀማል። ይህ ለአካባቢያዊ ግንባታዎች ይሰራል ነገር ግን** ለርቀት ማሰማራት አልተሳካም።** (ለምሳሌ፣ በ LAN IP በኩል የሚደረስ አገልጋይ)።
 
-Google የሚከተሉትን የማዞሪያ URIዎች ውድቅ ያደርጋል፦
+Google የሚከተለውን ማዘዋወር URIs ውድቅ ያደርጋል፡-
 
-- IP አድራሻዎችን የሚጠቀሙ (`.com`፣ `.org`፣ ወዘተ. የሚያልቅ ዶሜይን መሆን አለበት)
-- በOAuth ደንበኛ ውቅር ውስጥ ከተመዘገቡት የማዞሪያ URIዎች ጋር የማይዛመዱ
+- IP አድራሻዎችን ተጠቀም (በ `.com`፣ `.org`፣ ወዘተ የሚያልቅ ጎራ መሆን አለበት)
+- በ OAuth ደንበኛ ውቅረት ውስጥ ከተመዘገበው የማዘዋወር URIs ጋር አይዛመድም።
 
-### መፍትሔው
+### መፍትሄው
 
-**አማራጭ A፦ አብሮ የተካተተውን OAuth ፍሰት ይጠቀሙ (ነባሪ)**
+**አማራጭ ሀ፡ አብሮ የተሰራውን OAuth ፍሰት ተጠቀም (ነባሪ)**
 
-- OmniRouteን ከ`localhost` ወይም `127.0.0.1` ሲደርሱበት ይሠራል
-- ምንም ውቅር አያስፈልግም
+- OmniRoute ከ `localhost` ወይም `127.0.0.1` ሲደርሱ ይሰራል
+- ምንም ማዋቀር አያስፈልግም
 
-**አማራጭ B፦ ብጁ OAuth ማረጋገጫዎች**
+**አማራጭ ለ፡ ብጁ OAuth ምስክርነቶች**
 
 - በአካባቢዎ ውስጥ `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` ያዘጋጁ
-- የራስዎን Google OAuth ማረጋገጫዎች ያቅርቡ፦
+- የራስዎን Google OAuth ምስክርነቶች ያቅርቡ
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- በGoogle Cloud Console ውስጥ `https://your-domain.com/callback`ን እንደ ተፈቀደ የማዞሪያ URI ይመዝግቡ
 
-**አማራጭ C፦ ለመጀመሪያ መግቢያ agy CLIን ይጠቀሙ**
+- `https://your-domain.com/callback` እንደ የተፈቀደ የማዘዋወር URI በ Google Cloud Console ውስጥ ይመዝገቡ
 
-- OmniRouteን በሚደርስበት ማሽን ላይ `agy login`ን ያስኪዱ
-- የOAuth ፍሰቱ በአካባቢው ይጠናቀቃል፣ ቶከኖችም ይከማቻሉ
-- በDashboard በኩል ግንኙነቱን ወደ OmniRoute ያስመጡ
+**አማራጭ ሐ፡ ለመጀመሪያ መግቢያ agy CLI ይጠቀሙ**
+
+- `agy login` በሚደርስበት ማሽን OmniRoute ያሂዱ
+- OAuth ፍሰቱ በአካባቢው ይጠናቀቃል, ቶከኖች ይቀመጣሉ
+- ግንኙነቱን ወደ OmniRoute በዳሽቦርድ ያስመጡ
 
 ### ገደቦች
 
-- ብጁ OAuth ማረጋገጫዎች የዶሜይን ስም ይፈልጋሉ (Google IP አድራሻዎችን እንደ የማዞሪያ URIዎች አይቀበልም)
-- ዶሜይን ከሌለዎት፣ በምትኩ አማራጭ A ወይም Cን ይጠቀሙ
+- ብጁ OAuth ምስክርነቶች የጎራ ስም ያስፈልጋቸዋል (Google IP አድራሻዎችን እንደ URIs አቅጣጫ አድርጎ አይቀበልም)
+- ጎራ ከሌልዎት በምትኩ አማራጭ A ወይም C ይጠቀሙ
 
 ---
 

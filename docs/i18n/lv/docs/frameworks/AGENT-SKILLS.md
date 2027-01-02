@@ -85,17 +85,19 @@ Atkārtotas ģenerēšanas laikā ģenerators saglabā saturu starp `<!-- skill:
 
 ---
 
-## REST API atklāšana
+## REST API Discovery
 
-| Galapunkts                   | Metode | Apraksts                                                                | Autorizācija |
-| :--------------------------- | :----- | :---------------------------------------------------------------------- | :----------- |
-| `/api/agent-skills`          | GET    | Kataloga saraksts (neobligāti `?category=api\|cli\|config&area=<area>`) | nav          |
-| `/api/agent-skills/{id}`     | GET    | Iegūt vienas prasmes metadatus                                          | nav          |
-| `/api/agent-skills/{id}/raw` | GET    | Iegūt SKILL.md formātā `text/markdown`                                  | nav          |
-| `/api/agent-skills/coverage` | GET    | Pārklājuma statistika (cik SKILL.md failu pastāv)                       | nav          |
-| `/api/agent-skills/generate` | POST   | Aktivizēt ģeneratoru (dryRun/prune/onlyIds)                             | pārvaldība   |
+| Galapunkts                   | Metode | Apraksts                                                                 | Auth   |
+| :--------------------------- | :----- | :----------------------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET    | Sarakstu katalogs (pēc izvēles `?category=api\|cli\|config&area=<area>`) | vadība |
+| `/api/agent-skills/{id}`     | GET    | Iegūstiet vienas prasmes metadatus                                       | vadība |
+| `/api/agent-skills/{id}/raw` | GET    | Atnest SKILL.md kā `text/markdown`                                       | vadība |
+| `/api/agent-skills/coverage` | GET    | Pārklājuma statistika (cik daudz SKILL.md failu pastāv)                  | vadība |
+| `/api/agent-skills/generate` | POST   | Sprūda ģenerators (dryRun/prune/onlyIds)                                 | vadība |
 
-Piemērs — uzskaitīt visas API prasmes:
+Kad pieteikšanās informācijas panelī ir izslēgta, četri GET maršruti ir atvērti, un `generate` joprojām ir nepieciešama autentifikācija. Kad pieteikšanās ir ieslēgta, pievienojiet `-H "Authorization: Bearer YOUR_KEY"` šīs rokasgrāmatas `GET /api/agent-skills` piemēriem, izmantojot API taustiņu, kam ir `manage` darbības joma. GitHub piemēram nav nepieciešama atslēga. Nosūtiet atslēgu uz citu mašīnu tikai caur HTTPS.
+
+— piemērs uzskaita visas API prasmes:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
@@ -167,14 +169,14 @@ Protokola informāciju skatiet [A2A-SERVER.md](./A2A-SERVER.md).
 | `omni-sync-cloud`      | sinhronizācijas mākonis   | Mākoņu sinhronizācija                        |
 | `omni-db-backups`      | db-dublējumi              | Datu bāzes dublējumkopijas                   |
 | `omni-webhooks`        | tīmekļa aizķeres          | Webhook notikumu dispečers                   |
-| `omni-mcp`             | mcp                       | MCP serveris (110 rīki, 3 transporti)        |
+| `omni-mcp`             | mcp                       | MCP serveris (stdio, SSE, HTTP straume)      |
 | `omni-agents-a2a`      | agents-a2a                | A2A aģenta protokols                         |
 | `omni-version-manager` | versiju pārvaldnieks      | Versiju un atjauninājumu pārvaldība          |
 | `omni-inference`       | secinājums                | Tiešie secinājumi/pabeigumi                  |
 
 ### CLI prasmes (21)
 
-| ID                    | Apgabals                | CLI komandas sakne      |
+| ID                    | Apgabals                | CLI komandu sakne       |
 | :-------------------- | :---------------------- | :---------------------- |
 | `cli-serve`           | cli-serve               | `omniroute serve`       |
 | `cli-health`          | kli-veselība            | `omniroute health`      |
@@ -212,10 +214,10 @@ Protokola informāciju skatiet [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Atklāšana, izmantojot MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

@@ -405,24 +405,26 @@ Fassarorin da aka fi amfani da su:
 
 ---
 
-## Sabar MCP
+## MCP garke
 
-`open-sse/mcp-server/` yana aiwatar da sabar **Model Context Protocol**:
+`open-sse/mcp-server/` aiwatar da** Model Context Protocol** uwar garken:
 
-- **kayan aiki 110** (sarrafa masu samarwa, haɗe-haɗe, ma’adanar tunawa, cache, matsewa, proxy, ƙwarewa, mayar da abubuwa wasa, plugins, Notion, Obsidian, ma’ajiyar bayanai ta cikin gida)
-- **hanyoyin sufuri 3**: stdio, SSE, Streamable HTTP
-- **scopes 33** don cikakken sarrafa izini
+- **Kayan aiki** (Gudanar da mai bayarwa, combos, memory, cache, compression, proxy, skills, gamification, plugins, Notion, Obsidian, corpus na gida)
+- **3 sufuri** : stdio, SSE, Streamable HTTP
+- **Iyaka** don kyakkyawan izini
 
-### Rijistar Kayan Aiki
+[MCP-SERVER.md](MCP-SERVER.md) yana da ƙididdigar kayan aiki na yanzu.
 
-Ana rijistar kayan aiki a matsayin fayiloli masu zaman kansu a cikin `open-sse/mcp-server/tools/`, inda kowannensu ke fitar da suna, schema, handler, da scope:
+### Rijistar kayan aiki
+
+Ana yin rajistar kayan aikin azaman fayiloli na tsaye a cikin `open-sse/mcp-server/tools/`, kowanne yana fitar da suna, tsari, mai sarrafa, da iyaka:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Samo taƙaitaccen bayanin lafiyar tsarin",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### Hanyoyin Sufuri
+### Sufuri
 
 ```ts
-// stdio (amfani da CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (yaɗawa bisa HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP na zamani)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Ba da Izini
+### Izini
 
-Kowane kiran kayan aiki yana bi ta binciken scope (`open-sse/mcp-server/auth/`):
+Kowane kira na kayan aiki yana wucewa ta hanyar dubawa (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Izinin scope bai isa ba");
+  throw new Error("Insufficient scope");
 }
 ```
 
@@ -488,13 +490,13 @@ Wannan yana sarrafa:
 
 `open-sse/config/` tana ƙunshe da Layer ɗin sanyi:
 
-| Fayil                         | Manufar                                                 |
-| ----------------------------- | ------------------------------------------------------- |
-| `providerRegistry.ts`         | Rijista-samfurin taɗi akan kundin masu ba da labari 590 |
-| `providerModels.ts`           | Laƙabin ƙira, tsara taswira                             |
-| `constants.ts`                | Ƙayyadaddun lokaci, iyaka, lambobin matsayi             |
-| `defaultThinkingSignature.ts` | Claude hannu na tunani na asali                         |
-| `modelStrip.ts` (in services) | Filayen kowane mai bayarwa                              |
+| Fayil                         | Manufar                                                    |
+| ----------------------------- | ---------------------------------------------------------- |
+| `providerRegistry.ts`         | Rijista-samfurin taɗi sama da kundin masu ba da labari 590 |
+| `providerModels.ts`           | Laƙabin ƙira, tsara taswira                                |
+| `constants.ts`                | Ƙayyadaddun lokaci, iyaka, lambobin matsayi                |
+| `defaultThinkingSignature.ts` | Claude hannu na tunani na asali                            |
+| `modelStrip.ts` (in services) | Filayen kowane mai bayarwa                                 |
 
 ### Tsarin Rijistar mai bayarwa
 

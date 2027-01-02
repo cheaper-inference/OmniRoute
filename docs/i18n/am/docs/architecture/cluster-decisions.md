@@ -35,7 +35,7 @@
 
 | አገልግሎት   | ምስል                     | ወደቦች        | ማስታወሻዎች                                        |
 | -------- | ----------------------- | ----------- | ---------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW ኢንዴክስ; የማያቋርጥ መጠን `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW ኢንዴክስ; የማያቋርጥ መጠን `omniroute-qdrant-data` |
 
 **ማግበር፡-** `qdrantEnabled = true` በቅንብሮች UI ውስጥ ገልብጥ** ወይም** አዘጋጅ `QDRANT_HOST=qdrant` env. የቅድሚያ ደንቦችን ለማግኘት [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ይመልከቱ (የቅንብሮች ሰንጠረዥ → env var → ነባሪ)።
 

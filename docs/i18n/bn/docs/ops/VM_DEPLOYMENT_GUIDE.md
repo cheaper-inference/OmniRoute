@@ -12,14 +12,14 @@ Cloudflare-এর মাধ্যমে পরিচালিত ডোমেই
 
 ## পূর্বশর্তসমূহ
 
-| আইটেম      | ন্যূনতম               | প্রস্তাবিত       |
-| ---------- | --------------------- | ---------------- |
-| **CPU**    | 1 vCPU                | 2 vCPU           |
-| **RAM**    | 1 GB                  | 2 GB             |
-| **ডিস্ক**  | 10 GB SSD             | 25 GB SSD        |
-| **OS**     | Ubuntu 22.04 LTS      | Ubuntu 24.04 LTS |
+| আইটেম      | ন্যূনতম                | প্রস্তাবিত         |
+| ---------- | -------------------- | ---------------- |
+| **CPU**    | 1 vCPU               | 2 vCPU           |
+| **RAM**    | 1 GB                 | 2 GB             |
+| **ডিস্ক**   | 10 GB SSD            | 25 GB SSD        |
+| **OS**     | Ubuntu 22.04 LTS     | Ubuntu 24.04 LTS |
 | **ডোমেইন** | Cloudflare-এ নিবন্ধিত | —                |
-| **Docker** | Docker Engine 24+     | Docker 27+       |
+| **Docker** | Docker Engine 24+    | Docker 27+       |
 
 **পরীক্ষিত প্রদানকারী**: Akamai (Linode), DigitalOcean, Vultr, Hetzner, AWS Lightsail।
 
@@ -27,16 +27,16 @@ Cloudflare-এর মাধ্যমে পরিচালিত ডোমেই
 
 ## 1. VM কনফিগার করুন
 
-### 1.1 ইনস্ট্যান্স তৈরি করুন
+### 1.1 উদাহরণ তৈরি করুন
 
-আপনার পছন্দের VPS প্রদানকারীতে:
+আপনার পছন্দের VPS প্রদানকারীর উপর:
 
 - Ubuntu 24.04 LTS বেছে নিন
-- ন্যূনতম প্ল্যানটি নির্বাচন করুন (1 vCPU / 1 GB RAM)
-- একটি শক্তিশালী root পাসওয়ার্ড সেট করুন অথবা SSH key কনফিগার করুন
-- **public IP** লিখে রাখুন (যেমন, `203.0.113.10`)
+- ন্যূনতম পরিকল্পনা নির্বাচন করুন (1 vCPU / 1 GB RAM)
+- একটি শক্তিশালী রুট পাসওয়ার্ড সেট করুন বা SSH কী কনফিগার করুন
+- নোট করুন** পাবলিক IP** (যেমন, `203.0.113.10`)
 
-### 1.2 SSH-এর মাধ্যমে সংযোগ করুন
+### 1.2 SSH এর মাধ্যমে সংযোগ করুন
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Docker ইনস্টল করুন
 
 ```bash
-# ডিপেন্ডেন্সিগুলো ইনস্টল করুন
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# অফিসিয়াল Docker রিপোজিটরি যোগ করুন
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Firewall (UFW) কনফিগার করুন
+### 1.6 ফায়ারওয়াল কনফিগার করুন (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (রিডাইরেক্ট)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **পরামর্শ**: সর্বোচ্চ নিরাপত্তার জন্য, পোর্ট 80 এবং 443 কেবল Cloudflare IP-গুলোর জন্য উন্মুক্ত রাখুন। [উন্নত নিরাপত্তা](#advanced-security) বিভাগটি দেখুন।
+> **টিপ** : সর্বোচ্চ নিরাপত্তার জন্য, পোর্ট 80 এবং 443 শুধুমাত্র Cloudflare IPs এ সীমাবদ্ধ করুন। [উন্নত নিরাপত্তা](#6-advanced-security) বিভাগ nginx-এ বিশ্বস্ত প্রক্সি ঠিকানা কনফিগার করে, কিন্তু এই পোর্টগুলিতে অ্যাক্সেস সীমাবদ্ধ করে না। ফায়ারওয়াল সীমাবদ্ধতা আলাদাভাবে প্রয়োগ করুন।
 
 ---
 
@@ -266,8 +266,8 @@ nginx -t && systemctl reload nginx
 
 Cloudflare ড্যাশবোর্ড → DNS-এ:
 
-| ধরন | নাম    | কনটেন্ট                | প্রক্সি       |
-| --- | ------ | ---------------------- | ------------- |
+| ধরন | নাম    | কনটেন্ট                 | প্রক্সি      |
+| --- | ------ | ---------------------- | ---------- |
 | A   | `llms` | `203.0.113.10` (VM IP) | ✅ প্রক্সিকৃত |
 
 ### 4.2 SSL কনফিগার করুন
@@ -410,11 +410,11 @@ npx wrangler deploy
 
 ## পোর্টের সারসংক্ষেপ
 
-| পোর্ট | পরিষেবা     | অ্যাক্সেস                              |
-| ----- | ----------- | -------------------------------------- |
-| 22    | SSH         | সর্বজনীন (fail2ban সহ)                 |
-| 80    | nginx HTTP  | রিডাইরেক্ট → HTTPS                     |
-| 443   | nginx HTTPS | Cloudflare Proxy-এর মাধ্যমে            |
+| পোর্ট  | পরিষেবা     | অ্যাক্সেস                            |
+| ----- | ----------- | ---------------------------------- |
+| 22    | SSH         | সর্বজনীন (fail2ban সহ)              |
+| 80    | nginx HTTP  | রিডাইরেক্ট → HTTPS                  |
+| 443   | nginx HTTPS | Cloudflare Proxy-এর মাধ্যমে         |
 | 20128 | OmniRoute   | শুধুমাত্র Localhost (nginx-এর মাধ্যমে) |
 
 ## কম-মেমোরি / ছোট VPS অপ্টিমাইজেশন

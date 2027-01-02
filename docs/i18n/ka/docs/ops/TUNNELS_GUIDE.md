@@ -171,36 +171,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` სისტემურ `tailscale` CLI-ს მართავს, რათა ლოკალური API პორტი **Funnel**-ის მეშვეობით გახადოს ხელმისაწვდომი (Tailscale-ის საჯარო ინტერნეტში გამოსასვლელი serve-ისთვის). იგი მხარს უჭერს სრულ სასიცოცხლო ციკლს: ინსტალაციას, შესვლას, დემონის გაშვებას, ჩართვასა და გამორთვას.
+`src/lib/tailscaleTunnel.ts` აორკესტრირებს `tailscale` CLI სისტემას ადგილობრივი API პორტის გამოსავლენად** ძაბრი** (Tailscale's public-internet egress for serve). იგი მხარს უჭერს სრულ სასიცოცხლო ციკლს: ინსტალაცია, შესვლა, დემონის დაწყება, ჩართვა, გამორთვა.
 
-იმპლემენტაცია იძახებს `tailscale funnel --bg <port>`-ს (ფონური რეჟიმი). საჯარო URL-ს აქვს ფორმა `https://<machine>.<tailnet>.ts.net/`.
+განხორციელება იწვევს `tailscale funnel --bg <port>` (ფონური რეჟიმი). საჯარო URL აქვს ფორმა `https://<machine>.<tailnet>.ts.net/`.
 
 ### წინაპირობები
 
-1. დააინსტალირეთ Tailscale (ან მიეცით OmniRoute-ს ამის გაკეთების საშუალება — იხილეთ ქვემოთ მოცემული `install` საბოლოო წერტილი).
-2. შედით სისტემაში (`tailscale login`-ით ან OmniRoute-ის `login` საბოლოო წერტილის მეშვეობით).
-3. ჩართეთ Funnel თქვენი tailnet-ისთვის Tailscale-ის ადმინისტრაციულ კონსოლში:
+1. დააინსტალირეთ Tailscale (ან მიეცით OmniRoute ამის გაკეთება — იხილეთ `install` ბოლო წერტილი ქვემოთ).
+2. შედით (`tailscale login` ან OmniRoute ის `login` ბოლო წერტილის მეშვეობით).
+3. ჩართეთ Funnel თქვენი tailnet-ისთვის Tailscale ადმინისტრატორის კონსოლში:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linux-სა და macOS-ზე დემონის (`tailscaled`) სამართავად საჭიროა `sudo`. POST საბოლოო წერტილები იღებს არასავალდებულო `sudoPassword` ველს, რომელიც გამოძახების განმავლობაში გადაეცემა OmniRoute-ის MITM პაროლების კეშს (`getCachedPassword` / `setCachedPassword`). Windows იყენებს ნაგულისხმევად დაყენებულ სერვისს მისამართზე `C:\Program Files\Tailscale\tailscale.exe`.
+Linux ზე და macOS დემონი (`tailscaled`) მოითხოვს `sudo` კონტროლს. POST ბოლო წერტილები იღებენ არასავალდებულო `sudoPassword` ველს, რომელიც გადაეგზავნება OmniRoute ის MITM პაროლის ქეშს (`getCachedPassword` / `setCachedPassword`) ზარის ხანგრძლივობის განმავლობაში. Windows იყენებს ნაგულისხმევი სერვისის ინსტალაციას `C:\Program Files\Tailscale\tailscale.exe` ზე.
 
-### REST საბოლოო წერტილები
+### რა ცვლილებების ჩართვა და შეჩერება
 
-Tailscale-ს სხვა ბეკენდებთან შედარებით უფრო ფართო ინტერფეისი აქვს, რადგან ინსტალაცია, შესვლა, დემონი და გვირაბი ცალკეული კომპონენტებია.
+OmniRoute მართავს ერთ ჩანაწერს Tailscale ში: `/` პორტში 443, მიუთითებს საკუთარ API პორტზე.
 
-| საბოლოო წერტილი                       | მეთოდი | დანიშნულება                                                                           |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | გვირაბის აგრეგირებული სტატუსი (`phase`, `tunnelUrl`, `apiUrl` და ა.შ.)                |
-| `/api/tunnels/tailscale/check`        | `GET`  | დაბალი დონის შემოწმება: დაინსტალირებულია? შესულია? დემონი გაშვებულია?                 |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscale-ის ინსტალაცია (SSE-ით ნაკადად გადაცემული პროგრესის მოვლენები) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `tailscaled`-ის გაშვება Linux/macOS-ზე                                                |
-| `/api/tunnels/tailscale/login`        | `POST` | შესვლის პროცესის დაწყება; აბრუნებს ბრაუზერში გასახსნელ `authUrl`-ს                    |
-| `/api/tunnels/tailscale/enable`       | `POST` | API პორტისთვის Funnel-ის გაშვება                                                      |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnel-ის გაჩერება                                                                    |
+**ჩართვა** ხსნის იმ ჩანაწერს. როდესაც პორტი 443 უკვე გამოიყენება სხვა Tailscale ჩანაწერის მიერ, ან როდესაც მიმდინარე ჩანაწერების წაკითხვა შეუძლებელია, ის პასუხობს `409` მიზეზით და არაფერს ცვლის.
 
-Tailscale-ის ყველა საბოლოო წერტილი მოითხოვს მართვის ავთენტიფიკაციას (იხილეთ `routeUtils.ts :: requireTailscaleAuth`).
+**გაჩერდი** ხურავს ამ ჩანაწერს, შემდეგ კვლავ კითხულობს ჩანაწერებს მის დასადასტურებლად. თუ ამის დადასტურება შეუძლებელია, ის პასუხობს `500`, გვირაბი რჩება მონიშნული, როგორც ჩართული და შეგიძლიათ შეამოწმოთ მდგომარეობა `tailscale funnel status` ით. პასუხს კიდევ ორი ველი აქვს:
 
-ჩართვის მაგალითი:
+| ველი     | ღირებულება       | მნიშვნელობა                                                                    |
+| -------- | ---------------- | ------------------------------------------------------------------------------ |
+| `funnel` | `closed`         | Funnel დახურულია                                                               |
+| `funnel` | `closed_port`    | Funnel დახურულია და Funnel ახლა გამორთულია მთელი პორტისთვის 443                |
+| `funnel` | `open_elsewhere` | OmniRoute ს შესვლა დახურულია, მაგრამ მეორე ინახავს პორტს 443 ღია               |
+| `daemon` | `stopped`        | OmniRoute დაიწყო `tailscaled` და დასრულდა                                      |
+| `daemon` | `not_ours`       | OmniRoute არ დაიწყო `tailscaled`, ასე რომ ის აგრძელებს მუშაობას                |
+| `daemon` | `needs_password` | OmniRoute დაიწყო `tailscaled`, მაგრამ სჭირდება `sudoPassword` მის შესაჩერებლად |
+| `daemon` | `unverified`     | არ არის გარკვეული, რომ OmniRoute დაიწყო `tailscaled`, ან რომ დასრულდა          |
+| `daemon` | `kept_in_use`    | OmniRoute დაიწყო `tailscaled`, მაგრამ რაღაც სხვა ემსახურება მის მეშვეობით      |
+
+Windows ზე Tailscale არის მთელი აპარატის სერვისი და OmniRoute არასოდეს აჩერებს მას.
+
+### REST ბოლო წერტილები
+
+Tailscale აქვს უფრო მდიდარი ზედაპირი, ვიდრე სხვა სარეზერვო სისტემა, რადგან ინსტალაცია, შესვლა, დემონი და გვირაბი ცალკე პრობლემაა.
+
+| ბოლო წერტილი                          | მეთოდი | მიზანი                                                                       |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | აგრეგირებული გვირაბის სტატუსი (`phase`, `tunnelUrl`, `apiUrl` და ა.შ.)       |
+| `/api/tunnels/tailscale/check`        | `GET`  | ქვედა დონის შემოწმება: დაინსტალირებულია? შესული ხართ? დემონი გაშვებული?      |
+| `/api/tunnels/tailscale/install`      | `POST` | დააინსტალირეთ Tailscale (SSE-სტრიმირებული პროგრესის მოვლენები) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | დაიწყეთ `tailscaled` Linux/macOS ზე                                          |
+| `/api/tunnels/tailscale/login`        | `POST` | დაიწყეთ შესვლის ნაკადი; აბრუნებს `authUrl` ბრაუზერში გასახსნელად             |
+| `/api/tunnels/tailscale/enable`       | `POST` | დაიწყეთ Funnel API პორტისთვის                                                |
+| `/api/tunnels/tailscale/disable`      | `POST` | გააჩერეთ Funnel                                                              |
+
+ყველა Tailscale ბოლო წერტილი საჭიროებს მენეჯმენტის ავტორიზაციას (იხ. `routeUtils.ts :: requireTailscaleAuth`).
+
+მაგალითი ჩართვა:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -209,13 +230,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-თუ Funnel ადმინისტრაციულ კონსოლში ჩართული არ არის, პასუხი შეიცავს `funnelNotEnabled: true`-ს და ბრაუზერში გასახსნელ `enableUrl`-ს.
+თუ Funnel არ არის ჩართული ადმინისტრატორის კონსოლში, პასუხი მოიცავს `funnelNotEnabled: true` პლუს `enableUrl` ბრაუზერში გასახსნელად.
 
-### არასავალდებულო გარემოს ცვლადები
+### სურვილისამებრ env vars
 
-| ცვლადი          | დანიშნულება                                    |
-| --------------- | ---------------------------------------------- |
-| `TAILSCALE_BIN` | `tailscale` ბინარული ფაილის ბილიკის ჩანაცვლება |
+| ცვლადი          | მიზანი                            |
+| --------------- | --------------------------------- |
+| `TAILSCALE_BIN` | გადალახეთ `tailscale` ორობითი გზა |
 
 ## საბოლოო წერტილის შეჯამება
 
@@ -274,13 +295,17 @@ OmniRoute ცდილობს ავტომატური ინსტა�
 
 `phase: "needs_auth"` ნიშნავს, რომ ავტორიზაცია არ იქნა ნაპოვნი. დააყენეთ `NGROK_AUTHTOKEN` `.env` ში, დააკონფიგურირეთ იგი დაფის საშუალებით, ან ამ აპარატიდან ან მისი ლოკალური ქსელიდან, ჩაატარეთ `authToken` ჩართვის POST სხეულში.
 
-### "tailscale: funnel არ არის ჩართული"
+### "tailscale: funnel ჩართული არ არის"
 
 როდესაც ჩართვის პასუხი მოიცავს `funnelNotEnabled: true`, Funnel გამორთულია თქვენი tailnet-ისთვის. გახსენით დაბრუნებული `enableUrl` (ან ადმინისტრატორის კონსოლის ფუნქციის გვერდი) და ჩართეთ Funnel.
 
+### "პორტი 443 უკვე გამოიყენება სხვა Tailscale ჩანაწერის მიერ"
+
+გაუშვით `tailscale serve status`, რომ ნახოთ რა იყენებს პორტს 443. გადაიტანეთ ეს ჩანაწერი სხვა პორტში ან გამორთეთ, შემდეგ ისევ ჩართეთ Funnel.
+
 ### გვირაბის URL ცვლილებები არღვევს OAuth
 
-გამოიყენეთ ngrok რეზერვირებული დომენით ან Tailscale Funnel-ით (ორივე სტაბილურია თითო კვანძზე). Cloudflare სწრაფი გვირაბები დიზაინით ეფემერულია და არ არის რეკომენდირებული გრძელვადიანი OAuth გამოძახებისთვის.
+გამოიყენეთ ngrok რეზერვირებული დომენით ან Tailscale Funnel (ორივე სტაბილური თითო კვანძზე). Cloudflare სწრაფი გვირაბები დიზაინით ეფემერულია და არ არის რეკომენდირებული გრძელვადიანი OAuth გამოძახებისთვის.
 
 ### ნებართვა უარყოფილია Linux/macOS ზე Tailscale ისთვის
 

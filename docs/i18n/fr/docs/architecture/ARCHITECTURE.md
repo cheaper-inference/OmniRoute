@@ -53,7 +53,7 @@ Capacités de base :
 - Journalisation d'audit de conformité avec désinscription par clé API
 - Cadre d'évaluation pour l'assurance qualité LLM
 - Tableau de bord de santé avec état du disjoncteur du fournisseur en temps réel
-- MCP Server (110 outils) avec 3 transports (stdio/SSE/Streamable HTTP)
+- Serveur MCP avec 3 transports (stdio/SSE/Streamable HTTP)
 - A2A Server (JSON-RPC 2.0 + SSE) avec compétences et cycle de vie des tâches
 - Système de mémoire (extraction, injection, récupération, résumé)
 - Système de compétences (registre, exécuteur, bac à sable, compétences intégrées)
@@ -68,7 +68,7 @@ Capacités de base :
 - Gestion des jetons de synchronisation (issue/revoke, téléchargement du bundle de configuration avec version ETag)
 - GLM Thinking (`glmt`) préréglage de fournisseur de première classe
 - Comptage de jetons hybrides ( `/messages/count_tokens` côté fournisseur avec repli d'estimation)
-- Auto-ensemencement automatique de l'alias du modèle (30 normalisations de dialectes inter-proxy + au démarrage)
+- Auto-amorçage de l'alias du modèle (30 normalisations de dialectes inter-proxy + au démarrage)
 - Récupération sortante sécurisée avec SSRF guard, blocage URL privé et nouvelle tentative configurable
 - Nouvelles tentatives de discussion prenant en compte le temps de recharge avec `requestRetry` et `maxRetryIntervalSec` configurables
 - Validation de l'environnement d'exécution avec Zod au démarrage
@@ -113,49 +113,44 @@ les autres sont accessibles depuis les guides propres à leur domaine.
 
 ## Surface du tableau de bord (actuelle)
 
-Pages principales sous `src/app/(dashboard)/dashboard/` :
+Pages principales sous `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — démarrage rapide + vue d’ensemble des fournisseurs
-- `/dashboard/endpoint` — proxy de point de terminaison + onglets MCP + A2A + points de terminaison d’API
-- `/dashboard/providers` — connexions aux fournisseurs et identifiants
-- `/dashboard/combos` — stratégies de combinaison, modèles, générateur par étapes, règles de routage des modèles, ordre manuel persistant
-- `/dashboard/auto-combo` — Auto Combo Engine : pondérations des scores, packs de modes, préréglages d’usines virtuelles, télémétrie
-- `/dashboard/costs` — agrégation des coûts et visibilité sur la tarification
-- `/dashboard/analytics` — analyse de l’utilisation, évaluations, état des cibles de combinaison
-- `/dashboard/limits` — contrôles des quotas et des limites de débit
-- `/dashboard/cli-tools` — intégration à la CLI, détection de l’environnement d’exécution, génération de configuration
-- `/dashboard/agents` — agents ACP détectés + enregistrement d’agents personnalisés
-- `/dashboard/cloud-agents` — tâches d’agents hébergés dans le cloud (Codex Cloud, Devin, Jules) et cycle de vie des tâches
-- `/dashboard/skills` — registre de compétences A2A, exécution dans un bac à sable, catalogue de compétences intégrées
+- `/dashboard` — démarrage rapide présentation du fournisseur +
+- `/dashboard/endpoint` — proxy de point de terminaison + MCP + A2A + API de point de terminaison
+- Connexions et informations d'identification du fournisseur `/dashboard/providers` —
+- Stratégies combinées `/dashboard/combos` —, modèles, constructeur par étapes, règles de routage de modèle, commande manuelle persistante
+- `/dashboard/auto-combo` — Auto Combo Engine : poids de notation, packs de modes, préréglages d'usine virtuels, télémétrie
+- `/dashboard/costs` — agrégation des coûts et visibilité des prix
+- analyse d'utilisation — `/dashboard/analytics`, évaluations, santé de la cible combinée
+- `/dashboard/limits` — quota/rate contrôles
+- Intégration de `/dashboard/cli-tools` — CLI, détection de l'exécution, génération de configuration
+- `/dashboard/agents` — a détecté des agents ACP enregistrement d'agent personnalisé +
+- Tâches d'agent hébergées dans le cloud `/dashboard/cloud-agents` — (Codex Cloud, Devin, Jules) et cycle de vie des tâches
+- registre de compétences `/dashboard/skills` — A2A, exécution sandbox, catalogue de compétences intégré
 - `/dashboard/memory` — inspection et récupération de la mémoire conversationnelle persistante
-- `/dashboard/webhooks` — abonnements aux webhooks sortants, rotation des secrets, statistiques des nouvelles tentatives
-- `/dashboard/batch` — soumission de tâches par lots et progression
-- `/dashboard/cache` — statistiques du cache en lecture et du cache de raisonnement, contrôles d’éviction
-- `/dashboard/playground` — espace de test interactif pour discuter avec n’importe quelle combinaison ou n’importe quel modèle configuré
-- `/dashboard/changelog` — visionneuse intégrée du journal des modifications (affiche `CHANGELOG.md`)
-- `/dashboard/system` — diagnostics de l’environnement d’exécution, informations de version, interface de validation de l’environnement
-- `/dashboard/onboarding` — assistant de configuration initiale pour les nouvelles installations
-- `/dashboard/media` — espace de test pour les images, les vidéos et la musique
-- `/dashboard/search-tools` — test des fournisseurs de recherche et historique
-- `/dashboard/health` — disponibilité, disjoncteurs, limites de débit, sessions surveillées en fonction des quotas
-- `/dashboard/logs` — journaux des requêtes, du proxy, d’audit et de la console
-- `/dashboard/settings` — onglets des paramètres système (généraux, routage, valeurs par défaut des combinaisons, etc.)
-- `/dashboard/context/caveman` — règles de compression Caveman, packs linguistiques, aperçu et mode de sortie
-- `/dashboard/context/rtk` — filtres de sortie des commandes RTK, aperçu et paramètres de sécurité de l’environnement d’exécution
-- `/dashboard/context/combos` — pipelines de compression nommés affectés aux combinaisons de routage
-- `/dashboard/translator` — inspection du traducteur et aperçu de la conversion du format des requêtes
-- `/dashboard/audit` — navigateur des journaux d’audit de conformité avec pagination et métadonnées structurées
-- `/dashboard/usage` — navigateur de l’utilisation par requête associé à `usage_history`
-- `/dashboard/compression` — analyse de la compression, statistiques et affectation des pipelines
-- `/dashboard/api-manager` — cycle de vie des clés d’API et autorisations des modèles
+- abonnements aux webhooks sortants `/dashboard/webhooks` —, rotation secrète, statistiques de nouvelle tentative
+- `/dashboard/batch` — soumission et progression des tâches par lots
+- `/dashboard/cache` — statistiques de lecture et de cache de raisonnement, contrôles d'expulsion
+- Terrain de jeu de chat interactif `/dashboard/playground` — contre tout combo/model configuré
+- Visionneuse du journal des modifications intégrée à l'application `/dashboard/changelog` — (rend `CHANGELOG.md`)
+- Disjoncteurs en direct `/dashboard/runtime` —, temps de recharge, verrouillages de modèles, sessions et alertes de quota
+- Paramètres de proxy en amont `/dashboard/system/proxy` — pour les connexions de fournisseur sortantes
+- Assistant de configuration de première exécution `/dashboard/onboarding` — pour les nouvelles installations
+- Fournisseurs `/dashboard/media-providers` — regroupés par type de média, tel que l'image, la vidéo, la musique et la parole
+- Test et historique du fournisseur de recherche `/dashboard/search-tools` —
+- Temps de disponibilité `/dashboard/health` —, disjoncteurs, limites de débit, sessions surveillées par quota
+- journaux `/dashboard/logs` — request/proxy/audit/console
+- Onglets des paramètres du système `/dashboard/settings` — (général, routage, paramètres par défaut du combo, etc.)
+- Règles de compression `/dashboard/context/caveman` — Caveman, modules linguistiques, aperçu et mode de sortie
+- `/dashboard/context/rtk` — RTK filtres de sortie de commande, aperçu et paramètres de sécurité d'exécution
+- `/dashboard/context/combos` — nommé pipelines de compression affectés aux combos de routage
+- inspection du traducteur `/dashboard/translator` — et aperçu de la conversion du format de demande
+- Navigateur de journaux d'audit de conformité `/dashboard/audit` — avec pagination et métadonnées structurées
+- `/dashboard/usage` — navigateur d'utilisation par requête lié à `usage_history`
+- analyse de compression `/dashboard/compression` —, statistiques et affectation de pipeline
+- `/dashboard/api-manager` — API cycle de vie des clés et autorisations de modèle
 
-Couche d’interface utilisateur : chaque page est affichée dans une structure unique — `src/app/(dashboard)/layout.tsx` →
-`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (les composants
-`SidebarProvider`/`SidebarInset` du kit, ainsi que `Sidebar.tsx` et `Header.tsx` d’OmniRoute). Les pages importent leurs
-composants depuis `@/shared/components` (adaptateurs du Keak CI UI Kit intégré dans
-`packages/ui-kit`) ou depuis les sous-chemins des composants du kit (`@omniroute/ui-kit/table`, `…/page-header`), et
-les icônes via `<Icon>` (`ICON_MAP` → Lucide). Le thème (`system` par défaut, clair/sombre) et les jetons proviennent
-du kit par l’intermédiaire de la passerelle dans `src/app/globals.css`. Détails : `docs/architecture/DESIGN_SYSTEM.md`.
+UI layer: every page renders inside one shell — `src/app/(dashboard)/layout.tsx` → `src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (the kit's `SidebarProvider`/`SidebarInset`, OmniRoute's `Sidebar.tsx` and `Header.tsx`). Pages import their building blocks from `@/shared/components` (adapters over the vendored Keak CI UI Kit in `packages/ui-kit`) or from kit component subpaths (`@omniroute/ui-kit/table`, `…/page-header`), and icons through `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` by default, light/dark) and tokens come from the kit via the bridge in `src/app/globals.css`. Details: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Contexte système de haut niveau
 
@@ -357,7 +352,7 @@ Auto Combo note et sélectionne dynamiquement les cibles de routage au moment de
 Capacités clés :
 
 - **22 stratégies de routage** (priorité, pondéré, remplissage en premier, round-robin, P2C, aléatoire, moins utilisé, optimisé en termes de coûts, tenant compte de la réinitialisation, fenêtre de réinitialisation, expiration en premier, marge, pondéré par quota, aléatoire strict,** auto** , lkgp, optimisé pour le contexte, optimisé pour le cache, relais contextuel,** fusion** , pipeline, jev) — auto est l'ajout principal de la v3.8.0 ; `fusion` (synthèse de juge + à déploiement de panneau, `open-sse/services/fusion.ts`) est une nouveauté de la v3.8.36.
-- **Notation à 16 facteurs** : quota, santé, coût inverse, latence inverse, ajustement des tâches et dix autres. Le tableau canonique des facteurs et leurs poids par défaut se trouve dans [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — le reformuler ici lui donnerait une deuxième place pour devenir obsolète.
+- **Notation à 16 facteurs** : quota, santé, coût inverse, latence inverse, ajustement des tâches et dix autres. Le tableau canonique des facteurs et leurs pondérations par défaut se trouve dans [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — le reformuler ici lui donnerait une deuxième place pour devenir obsolète.
 - **Usine virtuelle** matérialise des combos éphémères lorsqu'aucun combo nommé correspondant n'existe, recherchant des candidats à partir de connexions de fournisseurs actifs et sains.
 - **Préfixes automatiques** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — chacun soutenu par un profil de poids ajusté.
 - **Packs de 6 modes** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` et `chaos-mode` — configurations de poids prédéfinies appelables depuis le tableau de bord. (À ne pas confondre avec les préfixes `auto/*` ci-dessus, qui sont des variantes au moment de la requête.)
@@ -386,7 +381,7 @@ Le module guardrails est une couche middleware rechargeable à chaud qui inspect
 - Points de connexion : entrée du gestionnaire de discussion, gestionnaire de génération d'images, désinfectant de réponse
 - Contrat HTTP : les violations font surface sous forme `503` avec `error.code = "GUARDRAIL_VIOLATION"`
 
-Pour la création d’ensembles de règles et le réglage des seuils, voir [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Pour la création d'ensembles de règles et le réglage des seuils, voir [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Couche de domaine
 
@@ -431,6 +426,8 @@ Pour les règles complètes de classification des itinéraires, voir [`docs/arch
 
 Un routeur piloté par une machine à états finis superposé à la sélection combinée pour diriger le trafic en fonction de l'étape de flux de travail détectée (planification, exécution, révision) et de l'affinité avec les tâches en arrière-plan.
 
+Lorsque le routeur sensible aux tâches choisit une route `auto` qui serait [refusée](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), la requête conserve le modèle demandé (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Flux de travail FSM: `open-sse/services/workflowFSM.ts`
 - Routeur sensible aux tâches : `open-sse/services/taskAwareRouter.ts`
 - Détecteur de tâches en arrière-plan : `open-sse/services/backgroundTaskDetector.ts`
@@ -446,14 +443,14 @@ Plusieurs fournisseurs proposent des modules dédiés de résilience et de furti
 - Antigravity 429 guard : `open-sse/services/antigravity429Guard.ts` (budget par requête des 429 en amont sur tous les hôtes, `ANTIGRAVITY_MAX_429_ATTEMPTS`; un réenvoi identique d'un corps refusé reçoit une réponse locale ; `src/sse/handlers/chat.ts` ne redémarre pas une telle requête via la nouvelle tentative prenant en compte le temps de recharge)
 - Politique de quota ModelScope : `open-sse/services/modelscopePolicy.ts`
 - Claude Code CCH (prise de contact du canal de compatibilité) : `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
-- Mise en forme des empreintes digitales du code Claude : `open-sse/services/claudeCodeFingerprint.ts`
-- Obscurcissement du code Claude : `open-sse/services/claudeCodeObfuscation.ts`
+- Mise en forme des empreintes digitales Claude Code : `open-sse/services/claudeCodeFingerprint.ts`
+- obscurcissement Claude Code : `open-sse/services/claudeCodeObfuscation.ts`
 
 Pour le manuel complet de furtivité et les conseils opérationnels, voir `docs/security/STEALTH_GUIDE.md` (git ; non compilé dans `/docs`).
 
 ### H. Webhooks, cache de raisonnement, cache de lecture
 
-- **Webhooks** Envoi sortant — pour les événements provider/account/task.
+- **Webhooks** Expédition sortante — pour les événements provider/account/task.
   - Répartiteur : `src/lib/webhookDispatcher.ts`
   - Stockage : table `webhooks` SQLite (via `src/lib/db/webhooks.ts`)
   - Tableau de bord : `/dashboard/webhooks` (abonnements, secrets, historique des tentatives)

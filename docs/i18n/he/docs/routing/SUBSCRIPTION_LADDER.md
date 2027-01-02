@@ -156,14 +156,11 @@ backend ללא אימות אינו שייך אליו. לשם כך השתמשו �
 הסכימה, אך עדיין אינה נאכפת — יש להתייחס אליה כתצורה שמורה ולא כמגבלת הוצאות פעילה. סידור השלבים, מיצוי המבוסס על מכסה וכניסה מחדש לאחר איפוס
 פועלים כולם בלעדיה.
 
-## הרכבה
+## הֶרכֵּב
 
-`subscription` ו-`thrifty` הם ערכי `AutoTier`, ולכן ניתן להרכיב אותם עם כל קטגוריה:
-`auto/coding:thrifty`, `auto/reasoning:subscription` וכן הלאה. שני המזהים השטוחים
-(`auto/subscription`, `auto/thrifty`) מפורסמים ב-`/v1/models` ובלוח הבקרה.
+`subscription` ו- `thrifty` הם ערכי `AutoTier`, אז הם מרכיבים עם כל קטגוריה וכל [משפחת דגמים](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, וכן הלאה. שני המזהים השטוחים (`auto/subscription`, `auto/thrifty`) מפורסמים ב- `/v1/models` ובלוח המחוונים.
 
-אף אחד מהמזהים אינו ברמת תשלום, ולכן `isPaidTierAutoId()` מחזירה `false` עבור שניהם,
-ו-`auto/subscription` נשאר זמין כאשר `hidePaidModels` מופעל.
+אף מזהה אינו בתשלום, אז `isPaidTierAutoId()` מחזיר `false` עבור שניהם ו- `auto/subscription` שורד את `hidePaidModels`.
 
 ## היכן נמצא הקוד
 

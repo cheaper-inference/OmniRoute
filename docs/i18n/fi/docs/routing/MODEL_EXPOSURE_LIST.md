@@ -64,7 +64,7 @@ Kuten muut tämän sivun luettelot, se muuttaa vain mainoksia: jokainen piilotet
 
 ## Tarjoaja mallin nimissä (`catalogProviderInName`)
 
-Opt-in boolean, oletuksena `false` asiakkaille, jotka näyttävät vain mallin `name` eivätkä siten voi kertoa, mille palveluntarjoajalle rivi reitittää (#20369, #4516). Kun se on `true`, jokaisen toimittajarivin `name` julkisessa listauksessa päättyy ` · <Provider>`, esimerkiksi `Claude Haiku 5.5 · OpenRouter`. Tämä tarra vaatii, että `MODEL_CATALOG_INCLUDE_NAMES` lippu on otettava käyttöön, mikä on oletusarvo. Kun tämä lippu on poistettu käytöstä, listaus poistaa `name` jokaiselta riviltä, joten pääte ei näy, vaikka `catalogProviderInName` on tosi.
+Opt-in boolean, oletuksena `false` asiakkaille, jotka näyttävät vain mallin `name` eivätkä siten voi kertoa, mille palveluntarjoajalle rivi reitittää (#20369, #4516). Kun se on `true`, jokaisen tarjoajan rivin `name` julkisessa listauksessa päättyy välilyöntiin, jota seuraa `· <Provider>`, esimerkiksi `Claude Haiku 5.5 · OpenRouter`. Tämä tarra vaatii, että `MODEL_CATALOG_INCLUDE_NAMES` lippu on otettava käyttöön, mikä on oletusarvo. Kun tämä lippu on poistettu käytöstä, listaus poistaa `name` jokaiselta riviltä, joten pääte ei näy, vaikka `catalogProviderInName` on tosi.
 
 Ota se käyttöön** Asetukset → Reititys → Mallit API listaus** , tai `PATCH /api/settings {"catalogProviderInName": true}` llä.
 

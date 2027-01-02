@@ -234,19 +234,15 @@ OTel-ის მიმღების მიერ ექსპორტირდ
 
 ფაილები: `open-sse/services/routing/otel.ts`
 
-- დამოკიდებულებების არმქონე OTLP/HTTP JSON ექსპორტერი (იყენებს გლობალურ `fetch`-ს,
-  `@opentelemetry/*` SDK-ის გარეშე).
-- სპანები მიჰყვება GenAI-ის სემანტიკურ კონვენციებს (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) და OmniRoute-ის მარშრუტიზაციის
-  ატრიბუტებს (შედეგი, სტატუსი, ttft, განმეორებითი მცდელობები, სარეზერვო ვარიანტი).
-- `record()` მხოლოდ რიგში ამატებს შეზღუდული ზომის ბუფერში (O(1)); ფონური ტაიმერი
-  ასინქრონულად ახორციელებს გაგზავნას `POST {endpoint}/v1/traces`-ის მეშვეობით. გადატვირთვისას
-  უძველესი მოვლენები იშლება (`dropped` მთვლელი) — მონაცემთა სიბრტყეზე უკუწნევა
-  არასოდეს იქმნება.
-- **გამორთულია, თუ კონფიგურირებული არ არის.** უნდა იყოს დაყენებული `OMNIROUTE_OTEL_ENDPOINT` (ან
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); წინააღმდეგ შემთხვევაში მიმღები არ
-  რეგისტრირდება და OTel-ის კოდი საერთოდ არ სრულდება.
+- დამოკიდებულების გარეშე OTLP/HTTP JSON ექსპორტიორი (იყენებს გლობალურ `fetch`, no `@opentelemetry/*` SDK).
+- სპანები მიჰყვება GenAI სემანტიკურ კონვენციებს (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) პლუს OmniRoute მარშრუტიზაციის ატრიბუტები (შედეგი, სტატუსი, ttft, ხელახალი ცდები, ჩანაცვლება).
+- `gen_ai.usage.cache_read.input_tokens` და `gen_ai.usage.cache_creation.input_tokens` `gen_ai.usage.input_tokens` ის ნაწილია. `gen_ai.usage.reasoning.output_tokens` არის `gen_ai.usage.output_tokens` ნაწილი. span აქვს მათ მხოლოდ მაშინ, როდესაც პროვაიდერი აცნობებს მათ.
+- `gen_ai.request.model` არის მოდელის სახელი, რომელიც გაგზავნა კლიენტმა, მაგალითად კომბინირებული სახელი. `gen_ai.response.model` არის მოდელი, რომელსაც OmniRoute მოუწოდა. `omniroute.combo.name` არის კომბინაცია, რომელმაც გაასწორა მოთხოვნა. ეს სახელები იგივეა, რაც call-log OTLP export-ში (`src/lib/logExport/destinations/otlpHttp.ts`).
+- მოთხოვნა მოქმედი W3C `traceparent` სათაურით უერთდება აბონენტის კვალს: span იყენებს ამ კვალიფიკაციის ID-ს და აქვს აბონენტის სპანი, როგორც მისი მშობელი. სხვა მოთხოვნები იწყებენ ახალ კვალს.
+- `omniroute.attempt_id` განსაზღვრავს ერთ მცდელობას. `omniroute.correlation_id` არის `X-Correlation-Id` მნიშვნელობა, რომელიც მიიღო კლიენტმა და რომელსაც `call_logs.correlation_id` ინახავს. ერთი მოთხოვნის ყველა სარეზერვო მცდელობა იზიარებს მას.
+- `record()` დგას მხოლოდ შეზღუდულ ბუფერში (O(1)); ფონის ტაიმერი ციმციმებს `POST {endpoint}/v1/traces` საშუალებით ასინქრონულად. გადატვირთვისას უძველესი მოვლენები იშლება (`dropped` მრიცხველი) — არასოდეს უკუწნევს მონაცემთა სიბრტყეს.
+- `omniroute.client` არის კლიენტის ინსტრუმენტი, მაგალითად `claude-code`, `codex` ან `opencode`. `omniroute launch` სესიის მოთხოვნით, ეს არის გაშვებული ინსტრუმენტი, რასაც `User-Agent` სათაური ამბობს. სხვა მოთხოვნებისთვის, მნიშვნელობა მოდის ამ სათაურიდან, მცირე ასოებით: `claude-code` თუ სათაური იწყება `claude-cli/` ით ან შეიცავს `claude-code` სადმე (ასევე კომენტარში), `codex` ან `opencode` თუ სათაური იწყება ამ სახელით, წინააღმდეგ შემთხვევაში პირველი პროდუქტის სახელი, მაქსიმუმ 40 სიმბოლო. მნიშვნელობა არის ეტიკეტი დაჯგუფებისთვის და არა კლიენტის დამადასტურებელი. ექსპორტირებულია მხოლოდ ეს მნიშვნელობა, არასდროს სრული სათაური.
+- **გამორთულია, თუ კონფიგურაცია არ არის.** `OMNIROUTE_OTEL_ENDPOINT` (ან `OTEL_EXPORTER_OTLP_ENDPOINT`) უნდა იყოს მითითებული; წინააღმდეგ შემთხვევაში, ნიჟარა არ არის რეგისტრირებული და გადის zero OTel კოდი.
 
 ## 5. ახსნადობა
 

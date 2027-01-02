@@ -169,7 +169,7 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 對於任何日期範圍，分析層都會計算：
 
-| 小工具         | 描述                                         |
+| 小部件         | 描述                                         |
 | -------------- | -------------------------------------------- |
 | **摘要卡**     | 總請求數、總成本、總代幣數、成功率           |
 | **每日趨勢圖** | 每天花費+代幣，按模型堆疊                    |
@@ -260,7 +260,7 @@ SenseNova代幣計畫餘額僅由SenseNova控制台公開，該控制台拒絕�
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 預設情況下，使用歷史記錄會保留**90天**。
 
-Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores the value shown in the field.
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Saving the Database Settings in the dashboard also stores the value shown in that field.
 
 ### 清理
 

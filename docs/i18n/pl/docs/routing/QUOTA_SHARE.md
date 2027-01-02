@@ -409,7 +409,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` to natychmiastowy ISO 8601 w UTC. Odmowa powoduje wówczas `Retry-After`: całe sekundy do tej chwili plus jeden. Klient, który czeka tak długo, ponawia próbę co najwyżej jedną sekundę po chwili. Jeżeli moment nie jest znany, odmowa nie zawiera ani wyroku, ani nagłówka. Bezwzględna odmowa ograniczenia limitu nie oznacza żadnego z nich. Kod publiczny pozostaje `quota_share_blocked`.
 
-Odmowa udostępnienia nie ma wpływu na udostępnione połączenie. Nie ustawia żadnego czasu odnowienia, blokady modelu ani awarii wyłącznika dostawcy, a inne klucze puli są nadal obsługiwane. Kiedy każdy cel kombinacji odmawia klucza do swojego udziału, kombinacja odpowiada na 429 bez czekania. Jego odpowiedź zawiera wskazówkę jako `Retry-After`. Ścieżka osadzania kończy swoją odmowę tym samym zdaniem i nie wysyła żadnego `Retry-After`.
+Odmowa udostępnienia nie ma wpływu na udostępnione połączenie. Nie ustawia żadnego czasu odnowienia, blokady modelu ani awarii wyłącznika dostawcy, a inne klucze puli są nadal obsługiwane. Kiedy każdy cel kombinacji odmawia klucza do swojego udziału, kombinacja odpowiada na 429 bez czekania. Jego odpowiedź zawiera wskazówkę jako `Retry-After`. Odmowa nie jest wliczana do `maxGlobalAttempts` jeśli przed nią nie zadzwoniono do żadnego operatora. Kombinacja następnie pomija inne cele przypięte do tego samego połączenia przez resztę żądania, z dwoma wyjątkami: limit modelu odrzuca tylko jeden model, a cel z `fallbackOnlyOnQuotaExhaustion` nadal jest pytany, ponieważ jego własna odmowa może zatrzymać kombinację. Ścieżka osadzania kończy swoją odmowę tym samym zdaniem i nie wysyła żadnego `Retry-After`.
 
 ### hak POST (rekordowe zużycie)
 
@@ -444,17 +444,16 @@ Kara jest nakładana po wszystkich innych czynnikach punktacji. Obniża prawdopo
 
 Komponenty (wszystko w `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Część                  | Zamiar                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Karta wprowadzająca objaśniająca podział przydziałów nowym użytkownikom         |
-| `CreatePoolModal`      | Utwórz nową pulę kwot (połączenie + nazwa + początkowe przydziały)              |
-| `PoolCard`             | Podsumowanie dla puli: nazwa, połączenie, liczba alokacji                       |
-| `DimensionBar`         | Pasek skumulowany według wymiarów: udział każdego klucza w globalnym użyciu +   |
-| `AllocationTable`      | Tabela z konsumpcją, sprawiedliwym podziałem, deficit/surplus, flagą pożyczania |
-| `BurnRateChart`        | Wykres liniowy współczynnika spalania EMA (leniwy Recharts przez `dynamic()`)   |
-| `EditAllocationsModal` | Edytuj wagi alokacji, limity i zasady dla puli                                  |
-| `BorrowModeField`      | Selektor trybu wypożyczenia (`saturation` lub `consent`) w kreatorze            |
-| `LendingBadge`         | Odznaka tylko do odczytu na kluczu, który wypożycza, tylko w pulach `consent`   |
+| Część              | Zamiar                                                                          |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Karta wprowadzająca objaśniająca podział przydziałów nowym użytkownikom         |
+| `PoolWizard`       | Utwórz lub edytuj pulę: konto, limity planu, klucze i alokacje                  |
+| `PoolCard`         | Podsumowanie dla puli: nazwa, połączenie, liczba alokacji                       |
+| `DimensionBar`     | Pasek skumulowany według wymiarów: udział każdego klucza w globalnym użyciu +   |
+| `AllocationTable`  | Tabela z konsumpcją, sprawiedliwym podziałem, deficit/surplus, flagą pożyczania |
+| `BurnRateChart`    | Wykres liniowy współczynnika spalania EMA (leniwy Recharts przez `dynamic()`)   |
+| `BorrowModeField`  | Selektor trybu wypożyczenia (`saturation` lub `consent`) w kreatorze            |
+| `LendingBadge`     | Odznaka tylko do odczytu na kluczu, który wypożycza, tylko w pulach `consent`   |
 
 Plakietka pożyczkowa pokazuje procent i, jeśli jest ustawiony, termin w UTC z nazwą strefy. Ocenia termin na podstawie migawki użycia. Wygasły lub nieczytelny termin jest wyświetlany jako `lending expired`.
 
@@ -466,11 +465,11 @@ Haki strony:
 
 Krok kluczy kreatora puli zawiera pole `Show usage by member to key holders`. Ustawia opcję `memberBreakdown` puli (zobacz [Użycie elementu](#member-usage) ). Poniżej kreator ostrzega, że ktoś, kto wie, jakiego klucza użyto, może dopasować pasek do tego klucza. Gdy to pole jest zaznaczone, informacja o tym pojawia się, gdy w kroku znajduje się mniej niż trzy lub więcej niż 20 kluczy, ponieważ paski pozostają wtedy ukryte. Zlicza klucze w kroku i nie jest w stanie określić, który z nich może wysyłać żądania.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracja planu dostawcy
+### Konfiguracja planu dostawcy
 
-- `ProviderPlanConfigClient.tsx`: menu rozwijane umożliwiające wybór dostawcy, przeglądanie ustalonego planu (automatycznie z katalogu lub ręczne nadpisanie) i edytowanie wymiarów.
-- Zmiany zapisz do `PUT /api/quota/plans/[connectionId]`.
-- Usunięcie powoduje powrót do katalogu lub pustego planu.
+- Drugi krok kreatora basenu umożliwia edycję wymiarów pierwszego połączenia basenu.
+- Zmiany zapisz na `PUT /api/quota/plans/[connectionId]`.
+- `DELETE` na tej samej ścieżce powraca do katalogu lub do pustego planu.
 
 ---
 
@@ -745,30 +744,21 @@ ustawienia DB (`quotaStore.*`) zastępują env vars.
 
 ## Rozwiązywanie problemów
 
-### Redis skonfigurowany, ale nie łączy się
+### Redis skonfigurowana, ale nie łączy się
 
-Sprawdź, że `ioredis` jest zainstalowany (`npm ls ioredis`) i `QUOTA_STORE_REDIS_URL`
-jest osiągalny. Przy błędzie połączenia fabryka wraca do SQLite (log na poziomie
-`warn`).
+Sprawdź, czy `ioredis` jest zainstalowany (`npm ls ioredis`) i czy `QUOTA_STORE_REDIS_URL` jest osiągalny. W przypadku awarii połączenia fabryka powraca do SQLite (zalogowane w `warn`).
 
-### `peek` zwraca stale / fail-open
+### `peek` zwraca nieaktualne/awaryjne otwarcie
 
-Jeśli `peek` rzuci wyjątek, `enforceQuotaShare` traktuje wynik jako „allow” (fail-open).
-Sprawdź logi `pino` pod kątem wpisów `quota:enforce` i `quota:factory`, aby znaleźć
-przyczynę.
+Jeśli `peek` wyrzuci, `enforceQuotaShare` traktuje wynik jako „zezwól” (otwarcie awaryjne). Sprawdź dzienniki `pino` pod kątem wpisów `quota:enforce` i `quota:factory`, aby zidentyfikować główną przyczynę.
 
-### Dryf licznika consumption
+### Dryf licznika zużycia
 
-Jeśli rzeczywiste zużycie u providera różni się od liczników — to oczekiwane:
-okno przesuwne 2-bucket ma ~1% błędu na granicach okien, a `consume` jest
-fire-and-forget po odpowiedzi. Sygnał nasycenia (`saturationSignals.ts`)
-odczytuje realną utylizację providera z TTL 30s i odpowiednio koryguje
-`globalUsedPercent`.
+Jeśli rzeczywiste użycie dostawcy różni się od liczników, oczekuje się, — okno przesuwne z 2 segmentami będzie miało błąd ~ 1% na granicach okna, a `consume` będzie odpowiedzią typu „wystrzel i zapomnij”. Sygnał nasycenia (`saturationSignals.ts`) odczytuje rzeczywiste wykorzystanie dostawcy z 30-sekundowym TTL i odpowiednio dostosowuje `globalUsedPercent`.
 
-### Pula pokazuje „no data” dla burn rate
+### Pula pokazuje „brak danych” dotyczących szybkości spalania
 
-`computeBurnRate` wymaga co najmniej 2 historycznych próbek. Nowe pule bez wcześniejszych
-wywołań `consume` pokażą `tokensPerSecond: 0` oraz `timeToExhaustionMs: null`.
+Szybkość spalania to symboliczne zużycie przesuwanego okna podzielone przez długość tego okna (`computeBurnRateFromWindow` w `src/lib/quota/burnRate.ts`). Potrzebuje wymiaru `tokens` w planie i wywołania `consume` w ostatnim oknie. Dopóki basen nie zostanie wykorzystany przez jedno pełne okno, stawka jest niższa od rzeczywistej.
 
 ---
 

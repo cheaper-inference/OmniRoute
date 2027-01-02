@@ -260,7 +260,7 @@ Zostatok plánu tokenov SenseNova je odhalený iba konzolou SenseNova, ktorá od
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Uchovávanie histórie používania sa konfiguruje cez Nastavenia databázy v UI
 
 V predvolenom nastavení sa história používania uchováva pre** 90 dní** .
 
-Snímky kvóty poskytovateľa sa odstraňujú oddelene, so vstavaným limitom 90 dní. Uložená hodnota ju nahradí:** Snímky kvóty (dni)** v Nastaveniach databázy akceptuje 1 až 365 a `retention.quotaSnapshots` v API akceptuje 1 až 3650. Akékoľvek uloženie na stránke dashboardu tiež uloží hodnotu zobrazenú v poli.
+Snímky kvóty poskytovateľa sa odstraňujú oddelene, so vstavaným limitom 90 dní. Uložená hodnota ju nahradí:** Snímky kvóty (dni)** v nastaveniach databázy akceptuje 1 až 365 a `retention.quotaSnapshots` v API akceptuje 1 až 3650. Uložením nastavení databázy na dashboard sa uloží aj hodnota zobrazená v tomto poli.
 
 ### Upratovanie
 

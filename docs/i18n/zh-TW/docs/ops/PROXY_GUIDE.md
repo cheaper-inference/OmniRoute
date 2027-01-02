@@ -13,17 +13,17 @@ OmniRoute 包含功能完整的代理管理系統，可讓您透過 HTTP、HTTPS
 ## 目錄
 
 - [為什麼要使用代理？](#why-use-proxies)
-- [架構概覽](#architecture-overview)
-- [4 層代理系統](#4-level-proxy-system)
-- [代理登錄管理（CRUD）](#proxy-registry-crud)
-- [1proxy 免費代理市集](#1proxy-free-proxy-marketplace)
-- [代理輪替](#proxy-rotation)
-- [反偵測與隱匿](#anti-detection--stealth)
+- [架構概述](#architecture-overview)
+- [四級代理系統](#4-level-proxy-system)
+- [代理註冊中心 (CRUD)](#proxy-registry-crud)
+- [1proxy 免費市場](#1proxy-free-proxy-marketplace)
+- [代理輪換](#rotation-strategies)
+- [反偵測與隱身](#anti-detection--stealth)
 - [上游代理模式](#upstream-proxy-modes)
-- [儀表板 UI](#dashboard-ui)
-- [API 參考](#api-reference)
+- [儀表板UI](#dashboard-ui)
+- [API參考](#api-reference)
 - [環境變數](#environment-variables)
-- [疑難排解](#troubleshooting)
+- [故障排除](#troubleshooting)
 
 ---
 

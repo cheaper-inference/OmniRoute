@@ -64,7 +64,7 @@
 
 दुर्व्यवहार, उत्पीडन, वा अन्यथा अस्वीकार्य व्यवहारको उदाहरणहरू निजी सुरक्षा सल्लाहकार खोलेर प्रवर्तनका लागि जिम्मेवार समुदाय नेताहरूलाई रिपोर्ट गर्न सकिन्छ।
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-वा diegosouza.pw@outlook.com मा रखरखावकर्तालाई इमेल गरेर। सुरक्षा-संवेदनशील घटनाहरूको लागि, [`SECURITY.md`](SECURITY.md) हेर्नुहोस्। सबै गुनासोहरूको समीक्षा गरी तुरुन्त र निष्पक्ष रूपमा छानबिन गरिनेछ।
+वा <diegosouza.pw@outlook.com> मा रखरखावकर्तालाई इमेल गरेर। सुरक्षा-संवेदनशील घटनाहरूको लागि, [`SECURITY.md`](SECURITY.md) हेर्नुहोस्। सबै गुनासोहरूको समीक्षा गरी तुरुन्त र निष्पक्ष रूपमा छानबिन गरिनेछ।
 
 सबै समुदायका नेताहरू कुनै पनि घटनाको रिपोर्टरको गोपनीयता र सुरक्षाको सम्मान गर्न बाध्य छन्।
 
@@ -114,17 +114,15 @@
 **परिणाम**: समुदायभित्र कुनै पनि प्रकारको सार्वजनिक अन्तरक्रियामा
 स्थायी प्रतिबन्ध।
 
-## श्रेय
+## विशेषता
 
-यो आचारसंहिता संस्करण 2.1 को [Contributor Covenant][homepage] बाट
-रूपान्तरित गरिएको हो, जुन यहाँ उपलब्ध छ:
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+यो आचार संहिता [Contributor Covenant][homepage], संस्करण 2.1, मा उपलब्ध बाट अनुकूलित गरिएको छ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-समुदाय प्रभाव दिशानिर्देशहरू [Mozilla को आचारसंहिता
-कार्यान्वयनका चरणहरू](https://github.com/mozilla/diversity) बाट प्रेरित छन्।
+सामुदायिक प्रभाव दिशानिर्देशहरू [Mozilla को आचार संहिता प्रवर्तन सीढीबाट](https://github.com/mozilla/diversity) प्रेरित थिए।
 
-[homepage]: https://www.contributor-covenant.org
+[मुखपृष्ठ]: https://www.contributor-covenant.org
 
-यस आचारसंहिताबारे सामान्य प्रश्नहरूको उत्तरका लागि यहाँ रहेको FAQ हेर्नुहोस्:
-https://www.contributor-covenant.org/faq। अनुवादहरू यहाँ उपलब्ध छन्:
-https://www.contributor-covenant.org/translations।
+यस आचार संहिताको बारेमा सामान्य प्रश्नहरूको जवाफको लागि, FAQ मा हेर्नुहोस्
+<https://www.contributor-covenant.org/faq> अनुवादहरू उपलब्ध छन्
+<https://www.contributor-covenant.org/translations>.

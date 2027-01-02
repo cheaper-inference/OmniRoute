@@ -43,11 +43,11 @@ JSON-RPC ਗਲਤੀ ਕੋਡ `-32000` ਨਾਲ HTTP 503 ਵਾਪਸ ਕਰ�
 
 ---
 
-## JSON-RPC 2.0 ਵਿਧੀਆਂ
+## JSON-RPC 2.0 ਢੰਗ
 
-### `message/send` — ਸਮਕਾਲੀ ਐਗਜ਼ੀਕਿਊਸ਼ਨ
+### `message/send` — ਸਿੰਕ੍ਰੋਨਸ ਐਗਜ਼ੀਕਿਊਸ਼ਨ
 
-ਕਿਸੇ ਸਕਿੱਲ ਨੂੰ ਸੁਨੇਹਾ ਭੇਜਦਾ ਹੈ ਅਤੇ ਪੂਰੇ ਜਵਾਬ ਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ।
+ਕੌਸ਼ਲ ਨੂੰ ਸੁਨੇਹਾ ਭੇਜਦਾ ਹੈ ਅਤੇ ਪੂਰੇ ਜਵਾਬ ਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,11 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` ਲਈ, ਗੇਟਵੇ ਬੇਨਤੀ ਵਾਸਤੇ `metadata.combo`, `metadata.model` ਨੂੰ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ; ਇਸਨੂੰ ਅਣਡਿੱਠੇ ਕੀਤੇ `x-combo` JSON ਫੀਲਡ ਵਜੋਂ ਨਹੀਂ, ਸਗੋਂ ਅਸਲ `model` ਵਜੋਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ। ਗੇਟਵੇ ਦੀ ਆਮ API-ਕੁੰਜੀ ਅਤੇ ਪ੍ਰਤੀ-ਟਾਰਗੇਟ ਪ੍ਰਮਾਣੀਕਰਨ ਨੀਤੀ ਫਿਰ ਵੀ ਲਾਗੂ ਹੁੰਦੀ ਹੈ। ਅਵੈਧ ਜਾਂ ਖਾਲੀ ਕੌਂਬੋ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
+`smart-routing` ਲਈ, `metadata.combo` ਗੇਟਵੇ ਬੇਨਤੀ ਲਈ `metadata.model` ਦਾ ਇੱਕ ਸਪਸ਼ਟ ਓਵਰਰਾਈਡ ਹੈ; ਇਹ ਅਸਲੀ `model` ਵਜੋਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ, ਨਾ ਕਿ ਅਣਡਿੱਠ ਕੀਤੇ `x-combo` JSON ਖੇਤਰ ਵਜੋਂ। ਗੇਟਵੇ ਦੀ ਸਧਾਰਣ API-ਕੁੰਜੀ ਅਤੇ ਪ੍ਰਤੀ-ਨਿਸ਼ਾਨਾ ਪ੍ਰਮਾਣੀਕਰਨ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਇੱਕ ਅਵੈਧ ਜਾਂ ਖਾਲੀ ਕੰਬੋ ਨੂੰ ਅਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ ਹੈ।
 
-ਨਤੀਜਾ `requested_combo` (ਕਾਲਰ ਦਾ ਇਰਾਦਾ), `dispatched_model`
-(ਅਸਲ ਗੇਟਵੇ ਬੇਨਤੀ), `response_model` (ਗੇਟਵੇ ਜਵਾਬ) ਅਤੇ
-`confirmed_combo` ਪ੍ਰਦਰਸ਼ਿਤ ਕਰਦਾ ਹੈ। ਆਖਰੀ ਫੀਲਡ `null` ਰਹਿੰਦੀ ਹੈ, ਜਦੋਂ ਤੱਕ ਗੇਟਵੇ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਕਿਸੇ ਕੌਂਬੋ ਦੀ ਪਛਾਣ ਨਹੀਂ ਕਰਦਾ। A2A ਫ਼ੈਸਲਾ ਲੌਗ ਐਗਜ਼ੀਕਿਊਸ਼ਨ ਨੂੰ ਸਿਰਫ਼ ਪੁਸ਼ਟੀ ਕੀਤੇ ਕੌਂਬੋ ਨਾਲ ਜੋੜਦੇ ਹਨ, ਜਦਕਿ ਅਪੁਸ਼ਟ ਬੇਨਤੀ ਨੂੰ `requestedCombo` ਵਜੋਂ ਬਰਕਰਾਰ ਰੱਖਦੇ ਹਨ।
+ਨਤੀਜਾ `requested_combo` (ਕਾਲਰ ਦੇ ਇਰਾਦੇ), `dispatched_model` (ਅਸਲ ਗੇਟਵੇ ਬੇਨਤੀ), `response_model` (ਗੇਟਵੇ ਜਵਾਬ) ਅਤੇ `confirmed_combo` ਨੂੰ ਪ੍ਰਗਟ ਕਰਦਾ ਹੈ। ਆਖਰੀ ਖੇਤਰ `null` ਹੈ ਜਦੋਂ ਤੱਕ ਗੇਟਵੇ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਇੱਕ ਕੰਬੋ ਦੀ ਪਛਾਣ ਨਹੀਂ ਕਰਦਾ। A2A ਨਿਰਣਾ ਲੌਗ ਐਟਰੀਬਿਊਟ ਐਗਜ਼ੀਕਿਊਸ਼ਨ ਸਿਰਫ਼ ਇੱਕ ਪੁਸ਼ਟੀ ਕੀਤੇ ਕੰਬੋ ਲਈ, ਇੱਕ ਅਪੁਸ਼ਟੀ ਬੇਨਤੀ ਨੂੰ `requestedCombo` ਵਜੋਂ ਬਰਕਰਾਰ ਰੱਖਦਾ ਹੈ।
 
 **ਜਵਾਬ:**
 
@@ -96,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
+#### ਗੈਰ-ਬਲਾਕਿੰਗ ਮੋਡ — `configuration.returnImmediately`
+
+`message/send` ਮੂਲ ਰੂਪ ਵਿੱਚ ਹੁਨਰ ਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ। `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; ਪ੍ਰੋਟੋ ਨਾਮ `return_immediately` ਵੀ ਸਵੀਕਾਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ) ਦੇ ਨਾਲ, ਟਾਸਕ ਬਣਦੇ ਹੀ ਜਵਾਬ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ, ਜਦੋਂ ਕਿ ਹੁਨਰ ਚੱਲਦਾ ਰਹਿੰਦਾ ਹੈ। `tasks/get` ਨਾਲ ਕੰਮ ਨੂੰ ਉਦੋਂ ਤੱਕ ਫਾਲੋ ਕਰੋ ਜਦੋਂ ਤੱਕ ਇਸਦੀ ਸਥਿਤੀ `completed` ਹੁੰਦੀ (ਕਲਾਕਾਰੀ ਕੰਮ 'ਤੇ ਹੈ), `failed` (ਇੱਕ ਹੁਨਰ ਜੋ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ ਇੱਕ `error` ਆਰਟੀਫੈਕਟ ਸੰਦੇਸ਼ ਨੂੰ ਲੈ ਕੇ ਜਾਂਦਾ ਹੈ; ਇੱਕ ਕਾਰਜ ਜੋ ਇਸ ਦੇ TTL ਤੋਂ ਬਾਹਰ ਰਹਿੰਦਾ ਹੈ, ਇੱਕ ਖਾਲੀ `artifacts` ਐਰੇ ਹੈ ਅਤੇ ਇਸਦੀ ਆਖਰੀ `events` ਐਂਟਰੀ ਸੁਨੇਹਾ ਲੈ ਕੇ ਜਾਂਦੀ ਹੈ, `Task expired` ਜਾਂ `TTL expired`) `cancelled` ਹੁਨਰ ਦਾ ਨਤੀਜਾ `metadata` ( `smart-routing` ਲਈ: ਰੂਟਿੰਗ ਵਿਆਖਿਆ, ਲਾਗਤ ਲਿਫਾਫਾ, ਨੀਤੀਗਤ ਫੈਸਲੇ) ਨੂੰ ਕੰਮ 'ਤੇ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ: `tasks/get` ਕਲਾਤਮਕ ਚੀਜ਼ਾਂ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ, ਅਤੇ ਸਿਰਫ ਬਲਾਕਿੰਗ ਜਵਾਬ ਜਾਂ ਸਟ੍ਰੀਮ ਉਸ ਮੈਟਾਡੇਟਾ ਨੂੰ ਲੈ ਕੇ ਜਾਂਦਾ ਹੈ।
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**ਜਵਾਬ:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` ਕਿਹਾ ਜਾਂਦਾ ਹੈ, ਇਹੀ ਬੇਨਤੀ `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` ਦਾ ਜਵਾਬ ਦਿੰਦੀ ਹੈ। ਇੱਕ A2A 1.0 ਕਲਾਇੰਟ ਫਿਰ `GetTask` ਨਾਲ ਕੰਮ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ ਅਤੇ ਇਸਨੂੰ `CancelTask` ਨਾਲ ਰੋਕਦਾ ਹੈ।
+
+ਇੱਕ ਕੰਮ 5 ਮਿੰਟ ਰਹਿੰਦਾ ਹੈ: ਇੱਕ ਅਜੇ ਵੀ ਚੱਲ ਰਿਹਾ ਹੈ ਜਦੋਂ ਉਸਦੀ TTL ਮਿਆਦ ਪੁੱਗ ਜਾਂਦੀ ਹੈ `failed` ਮਾਰਕ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `smart-routing` ਹੁਨਰ ਇਸਦੀ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲ ਨੂੰ ਵੀ ਸੀਮਾਬੱਧ ਕਰਦਾ ਹੈ, ਮੂਲ ਰੂਪ ਵਿੱਚ 30 s; ਲੰਬੀਆਂ ਬੇਨਤੀਆਂ ਲਈ `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ਸੈੱਟ ਕਰੋ।
+
 ### `message/stream` — SSE ਸਟ੍ਰੀਮਿੰਗ
 
-ਇਹ `message/send` ਵਾਂਗ ਹੀ ਹੈ, ਪਰ ਰੀਅਲ-ਟਾਈਮ ਸਟ੍ਰੀਮਿੰਗ ਲਈ Server-Sent Events ਵਾਪਸ ਕਰਦਾ ਹੈ।
+`message/send` ਵਾਂਗ ਹੀ ਪਰ ਰੀਅਲ-ਟਾਈਮ ਸਟ੍ਰੀਮਿੰਗ ਲਈ ਸਰਵਰ ਦੁਆਰਾ ਭੇਜੇ ਗਏ ਇਵੈਂਟਾਂ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ।
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -115,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE ਇਵੈਂਟ:**
+**SSE ਇਵੈਂਟਸ:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -125,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — ਟਾਸਕ ਦੀ ਸਥਿਤੀ ਪੁੱਛੋ
+### `tasks/get` — ਕਿਊਰੀ ਟਾਸਕ ਸਥਿਤੀ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -134,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — ਟਾਸਕ ਰੱਦ ਕਰੋ
+A2A 1.0 ਦਾ ਨਾਮ `GetTask` ਹੈ, `params.id` ਵਿੱਚ ਟਾਸਕ ਦੇ ਨਾਲ। ਇਸਦਾ ਨਤੀਜਾ ਇੱਕ `task` ਰੈਪਰ ਤੋਂ ਬਿਨਾਂ, ਕਾਰਜ ਹੈ: ਅਵਸਥਾ `status.state` (`"TASK_STATE_COMPLETED"`) ਵਿੱਚ ਹੈ, ਇੱਕ ਮੁਕੰਮਲ ਹੋਏ ਕਾਰਜ ਦਾ ਪਾਠ `artifacts` ਅਤੇ `status.message` ਵਿੱਚ ਹੈ, ਅਤੇ ਇੱਕ ਅਸਫਲ ਕਾਰਜ ਕਹਿੰਦਾ ਹੈ ਕਿ ਕਿਉਂ `status.message` ਵਿੱਚ ਹੈ।
+
+### `tasks/cancel` — ਇੱਕ ਕੰਮ ਨੂੰ ਰੱਦ ਕਰੋ
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -142,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 ਦਾ ਨਾਮ `CancelTask` ਹੈ। ਇਹ ਸਟੇਟ `"TASK_STATE_CANCELED"` ਦੇ ਨਾਲ, `GetTask` ਤਰੀਕੇ ਨਾਲ ਕੰਮ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ।
 
 ---
 

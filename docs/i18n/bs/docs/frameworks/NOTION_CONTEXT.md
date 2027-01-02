@@ -27,39 +27,29 @@ Integracija je tanak, ojačan omotač (wrapper) preko zvaničnog Notion REST API
   `NotionTimeoutError`.
 - **Sanitizacija poruka** koja uklanja fragmente slične stack-trace-u prije prikazivanja.
 
-## Podešavanje
+## Setup
 
-Ne postoji **environment variable** za Notion token — on se čuva u SQLite `key_value`
-tabeli (namespace `notion`, ključ `integration_token`) putem `src/lib/db/notion.ts`.
-Konfigurišite ga sa kartice **Context Sources** na kontrolnoj tabli Endpoint-a
-(sestrinska kartica `ObsidianSourceCard`-a, `NotionSourceCard`), ili putem settings
-REST API-ja.
+Postoji** nema varijabla okruženja** za Notion token — on je pohranjen u SQLite `key_value` tabeli (imenski prostor `notion`, ključ `integration_token`) preko `src/lib/db/notion.ts`. Konfigurišite ga iz** Izvori konteksta** karticu na kontrolnoj tabli Endpoint (`ObsidianSourceCard`-ov brat `NotionSourceCard`), ili preko postavki REST API.
 
 > [!NOTE]
-> Token je **Notion internal integration token**. Kreirajte integraciju na
-> <https://www.notion.com/my-integrations>, zatim podijelite stranice/baze podataka
-> kojima želite da OmniRoute pristupi sa tom integracijom (Notion-ov model dozvola je
-> zasnovan na dijeljenju, a ne na nivou cijelog radnog prostora).
+> Token je a**Notion interni integracijski token** . Kreirajte integraciju na <https://www.notion.com/my-integrations>, a zatim podijelite pages/databases kojem želite da OmniRoute pristupi sa tom integracijom (Notion-ov model dozvole je baziran na dijeljenju, a ne u cijelom radnom prostoru).
 
-### Konfiguracija putem REST-a
+### Konfigurišite preko REST
 
 ```bash
-# Sačuvaj + validiraj integracijski token (POST validira izdavanjem testne pretrage)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Provjeri status veze
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Prekini vezu (briše sačuvani token)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Sve tri metode zahtijevaju autentifikaciju kontrolne table (`isAuthenticated`).
-Prilikom `POST` zahtjeva, OmniRoute čuva token i odmah pokreće testnu pretragu sa 1
-rezultatom; ako Notion vrati objekat greške, token se briše i poziv ne uspijeva sa
-`400`.
+Sve tri metode zahtijevaju autentifikaciju kontrolne ploče (`isAuthenticated`). Na `POST`, OmniRoute prvo pokreće test pretragu s 1 rezultatom s novim tokenom. Ako ga Notion odbije ili se ne može dobiti, poziv ne uspijeva sa `400` i token koji je već sačuvan ostaje na mjestu. Važeći token tada zamjenjuje sačuvani; ako se ne može pohraniti, poziv ne uspijeva sa `500`.
 
 ## MCP alati (6)
 

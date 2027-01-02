@@ -4,184 +4,184 @@
 
 ---
 
-Los proveedores de cookies web permiten que OmniRoute utilice un servicio de IA mediante la sesión existente de su navegador en lugar de una clave de API. Son útiles cuando ya tiene acceso a un servicio a través de su sitio web y desea que OmniRoute utilice la misma sesión autenticada.
+Los proveedores de cookies web permiten OmniRoute utilizar un servicio AI a través de su sesión de navegador existente en lugar de una clave API. Son útiles cuando ya tienes acceso a un servicio a través de su sitio web y quieres que OmniRoute utilice la misma sesión autenticada.
 
-A diferencia de los proveedores con clave de API, los proveedores de cookies web se autentican mediante las credenciales que su navegador envía al sitio web.
+A diferencia de los proveedores de claves API, los proveedores de cookies web se autentican utilizando las credenciales que su navegador envía al sitio web.
 
 ---
 
-# Antes de comenzar
+## Antes de comenzar
 
-> **Importante:** Copie siempre las credenciales de una **solicitud de red activa**, **no** del almacenamiento de cookies de su navegador.
+> **Importante:** Copie siempre las credenciales de un** solicitud de red en vivo** ,** no** desde el almacenamiento de cookies de su navegador.
 
-Muchos problemas de autenticación se deben a que las cookies se copian desde el lugar equivocado.
+Muchos problemas de autenticación se deben a la copia de cookies desde el lugar equivocado.
 
-## NO copie desde el almacenamiento de cookies
+### Hacer copia NOT desde Cookie Storage
 
-La mayoría de los navegadores muestran las cookies almacenadas mediante:
+La mayoría de los navegadores exponen las cookies almacenadas a través de:
 
 ```
-Herramientas para desarrolladores
-→ Aplicación (o Almacenamiento)
+DevTools
+→ Application (or Storage)
 → Cookies
 ```
 
-Aunque estas cookies parezcan correctas, pueden estar:
+Aunque estas cookies parezcan correctas, pueden ser:
 
-- obsoletas
-- incompletas
-- sin las cookies que solo se envían en solicitudes autenticadas
+- duro
+- incompleto
+- las cookies faltantes solo se envían en solicitudes autenticadas
 
-El uso de estos valores puede provocar errores de autenticación, aunque parezcan válidos.
+El uso de estos valores puede provocar errores de autenticación incluso si parecen válidos.
 
-## Copie desde una solicitud activa
+### Copiar de una solicitud en vivo
 
-En su lugar, utilice las cookies de una solicitud realizada correctamente:
+En su lugar, utilice las cookies de una solicitud exitosa:
 
 ```
-Herramientas para desarrolladores
-→ Red
-→ Actualizar la página
-→ Abrir una solicitud de chat o conversación
-→ Encabezados de solicitud
+DevTools
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
 El encabezado de solicitud `Cookie` contiene la información de autenticación exacta que su navegador utilizó correctamente.
 
-Para la mayoría de los proveedores de cookies web, este es el valor que debe pegarse en OmniRoute.
+Para la mayoría de los proveedores de cookies web, este es el valor que se debe pegar en OmniRoute.
 
 ---
 
-# Configuración general
+## Configuración general
 
 El proceso de configuración es el mismo para la mayoría de los proveedores de cookies web.
 
 1. Inicie sesión en el sitio web del proveedor.
-2. Abra las Herramientas para desarrolladores del navegador.
-3. Abra la pestaña **Red**.
-4. Actualice la página.
-5. Abra una solicitud autenticada de chat o conversación.
-6. Copie las credenciales de autenticación necesarias.
-7. Abra OmniRoute.
-8. Vaya a **Proveedores → Añadir proveedor**.
+2. Abra las herramientas de desarrollador del navegador.
+3. Abre el** Red** pestaña.
+4. Actualiza la página.
+5. Abra un chat autenticado o una solicitud de conversación.
+6. Copie las credenciales de autenticación requeridas.
+7. Abre OmniRoute.
+8. Ir a** Proveedores → Agregar Proveedor** .
 9. Seleccione su proveedor de cookies web.
-10. Pegue las credenciales.
-11. Haga clic en **Probar conexión**.
+10. Pega las credenciales.
+11. Hacer clic** Conexión de prueba** .
 12. Guarde el proveedor.
 
-Las credenciales exactas necesarias dependen del proveedor.
+Las credenciales exactas requeridas dependen del proveedor.
 
 ---
 
-# Formatos de credenciales de los proveedores
+## Formatos de credenciales de proveedor
 
-Los distintos sitios web almacenan la autenticación de diferentes maneras. Algunos solo requieren cookies, mientras que otros pueden requerir encabezados o tokens adicionales.
+Los distintos sitios web almacenan la autenticación de forma diferente. Algunos solo requieren cookies, mientras que otros pueden requerir encabezados o tokens adicionales.
 
-| Proveedor                       | Formato de credenciales                 | Guía del proveedor               |
-| ------------------------------- | --------------------------------------- | -------------------------------- |
-| Claude Web                      | Encabezado de solicitud Cookie completo | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Encabezado Cookie completo              | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(verificar)_                           |                                  |
-| Copilot Web                     | _(verificar)_                           | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | access_token de WS + chathubPath        | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(verificar)_                           |                                  |
-| ...                             | ...                                     | ...                              |
+| Proveedor                       | Formato de credencial                       | Guía de proveedores              |
+| ------------------------------- | ------------------------------------------- | -------------------------------- |
+| Claude Web                      | Encabezado de solicitud de cookies completo | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT web (Codex)             | Encabezado de cookies completo              | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(verificar)_                               |                                  |
+| web Copilot                     | _(verificar)_                               | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath               | `docs/providers/COPILOT-M365.md` |
+| web Grok                        | _(verificar)_                               |                                  |
+| ...                             | ...                                         | ...                              |
 
-> Actualice esta tabla a medida que se añadan nuevos proveedores de cookies web o que los proveedores existentes modifiquen sus requisitos de autenticación.
+> Actualice esta tabla a medida que se agreguen nuevos proveedores de cookies web o los proveedores existentes cambien sus requisitos de autenticación.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) es una plataforma gratuita de chat para consumidores que no requiere registro; la sesión se crea de forma anónima en la primera visita y persiste mediante tres cookies: `uid`, `si_usr_id` y `si_ses_id`. OmniRoute actúa como proxy del mismo endpoint `/api/dispatch` mediante un único id de modelo (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) es una plataforma de chat gratuita para consumidores que no requiere registro. — la sesión se crea de forma anónima en la primera visita y persiste a través de tres cookies: `uid`, `si_usr_id` y `si_ses_id`. OmniRoute representa el mismo punto final `/api/dispatch` a través de una única identificación de modelo (`notrack-c`, alias `ntw`).
 
-### Pasos para conectarse
+#### Pasos para conectarse
 
-1. Abra [notrack.ai](https://notrack.ai) en su navegador y permita que se establezca la cookie de sesión anónima.
-2. Abra **Herramientas para desarrolladores → Red**, actualice la página y haga clic en cualquier solicitud `/api`.
-3. En **Encabezados de solicitud**, copie el valor completo del encabezado `Cookie`.
-4. En OmniRoute, vaya a **Proveedores → Añadir proveedor → NoTrack Web (Gratis)**.
-5. Pegue la cadena de cookies en el campo `apiKey` y haga clic en **Guardar**.
+1. Abra [notrack.ai](https://notrack.ai) en su navegador y permita que se configure la cookie de sesión anónima.
+2. Abierto**DevTools →** , actualice la página y haga clic en cualquier solicitud `/api`.
+3. En** Encabezados de solicitud** , copie el valor completo del encabezado `Cookie`.
+4. En OmniRoute, ve a** Proveedores → Agregar Proveedor → NoTrack Web (Gratis)** .
+5. Pegue la cadena de cookies en el campo `apiKey` y** Ahorrar** .
 
-OmniRoute extrae `uid`, `si_usr_id` y `si_ses_id` de la cadena pegada y reconstruye un encabezado `Cookie` limpio que contiene únicamente esos pares, además de `nt_session` (el token `ntk_…` establecido para las cuentas con sesión iniciada) cuando está presente. Si falta cualquiera de los tres, la cadena original pegada se reenvía sin cambios para que los operadores puedan experimentar con formatos alternativos.
+OmniRoute extrae `uid`, `si_usr_id` y `si_ses_id` de la cadena pegada y reconstruye un encabezado `Cookie` limpio con solo esos pares — más `nt_session` (el token `ntk_…` establecido para cuentas iniciadas) cuando estén presentes. Si falta alguno de los tres, la cadena pegada se reenvía sin cambios. Luego, la verificación de conexión advierte cuáles faltan, y también lo hace el error cuando NoTrack rechaza una solicitud. No se envía el texto que no contenga ninguna de las cuatro cookies.
 
-### Ids de modelo
+#### Identificadores de modelo
 
-| Id de modelo | Nombre mostrado | Notas                                                          |
-| ------------ | --------------- | -------------------------------------------------------------- |
-| `notrack-c`  | NoTrack C       | Predeterminado: el modelo de despacho ascendente `C`.          |
-| `C`          | NoTrack C       | Alias de `notrack-c` (código de despacho ascendente original). |
-| `notrack`    | NoTrack C       | Alias de `notrack-c`.                                          |
-| `ntw`        | NoTrack C       | Alias corto de `notrack-c`.                                    |
+| Identificación del modelo | Nombre para mostrar | Notas                                                          |
+| ------------------------- | ------------------- | -------------------------------------------------------------- |
+| `notrack-c`               | NoTrack C           | Por defecto, — el modelo de despacho ascendente `C`.           |
+| `C`                       | NoTrack C           | Alias de `notrack-c` (código de envío ascendente sin formato). |
+| `notrack`                 | NoTrack C           | Alias de `notrack-c`.                                          |
+| `ntw`                     | NoTrack C           | Alias corto para `notrack-c`.                                  |
 
-Los cuatro ids de modelo se asignan al mismo modelo de despacho ascendente (`C`).
+Los cuatro identificadores de modelo se asignan al mismo modelo de despacho ascendente (`C`).
 
-### Opciones de solicitud
+#### Opciones de solicitud
 
 El ejecutor acepta estos campos opcionales en el cuerpo de la solicitud:
 
-| Campo del cuerpo      | Valor predeterminado | Propósito                                                                                          |
-| --------------------- | -------------------- | -------------------------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`              | Modo de despacho (cadena de formato libre; el servicio ascendente acepta `usual`, …)               |
-| `notrack_max_turns`   | `6`                  | Número de turnos internos que el servicio ascendente puede realizar antes de responder.            |
-| `notrack_chat_id`     | `null`               | Reanuda un chat ascendente existente (omítalo para iniciar uno nuevo).                             |
-| `notrack_attachments` | `[]`                 | Matriz transferida directamente con los descriptores de archivos adjuntos del servicio ascendente. |
-| `notrack_regenerate`  | `false`              | Establézcalo en `true` para solicitar que se vuelva a generar la respuesta del turno anterior.     |
+| campo corporal        | Por defecto | Objetivo                                                                         |
+| --------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`     | Modo de envío (cadena de formato libre; el upstream acepta `usual`,…)            |
+| `notrack_max_turns`   | `6`         | Número de vueltas internas que puede dar el ascendente antes de responder.       |
+| `notrack_chat_id`     | `null`      | Reanudar un chat ascendente existente (omitirlo para un chat nuevo).             |
+| `notrack_attachments` | `[]`        | Matriz de paso de descriptores de archivos adjuntos ascendentes.                 |
+| `notrack_regenerate`  | `false`     | Configure `true` para solicitar una respuesta regenerada para el turno anterior. |
 
-### Capacidades
+#### Capacidades
 
-- Finalizaciones de chat **con y sin transmisión**.
-- **Llamadas a herramientas**: establezca `tools: [...]` en la solicitud; el ejecutor las serializa en un contrato de envoltorio para llamadas a herramientas y vuelve a convertir las respuestas del modelo en `tool_calls` de OpenAI.
-- **`response_format`**: se admiten `json_object` y `json_schema`. El ejecutor extrae el primer objeto JSON de la respuesta del modelo y lo convierte en una cadena antes de devolverlo.
-- **Indicio de razonamiento**: el ejecutor emite un delta `reasoning` cuando el servicio ascendente envía un evento `thinking`.
+- **Streaming y no streaming** finalización del chat.
+- **Llamada de herramientas** — establece `tools: [...]` en la solicitud; el ejecutor los serializa en un contrato de sobre de llamada de herramienta y analiza las respuestas del modelo nuevamente en OpenAI `tool_calls`.
+- **`response_format`** Se admiten — `json_object` y `json_schema`. El ejecutor extrae el primer objeto JSON de la respuesta del modelo y lo codifica antes de regresar.
+- **pista de razonamiento** — el ejecutor emite un delta `reasoning` cuando el upstream envía un evento `thinking`.
 
-### Limitaciones
+#### Limitaciones
 
-- El servicio ascendente aplica cuotas de uso anónimo; cuando se superan, el ejecutor devuelve un error 429 con un mensaje descriptivo.
-- Todos los ids de modelo se resuelven al mismo modelo de despacho ascendente; no existe una selección específica por modelo.
-- El ejecutor no llama al endpoint `/api/chats` del servicio ascendente, por lo que el historial de chat y las sesiones no se administran automáticamente. Use `notrack_chat_id` para reanudar un chat ascendente existente.
+- El upstream impone cuotas de uso anónimas — cuando se dispara, el ejecutor muestra un 429 con un mensaje amigable.
+- Todos los identificadores de modelo se resuelven en el mismo modelo de despacho ascendente; no hay cambio por modelo.
+- El ejecutor no llama al punto final `/api/chats` del canal ascendente, por lo que el historial/las sesiones de chat no se administran automáticamente. Utilice `notrack_chat_id` para reanudar un chat ascendente existente.
 
 ---
 
-# Qué pueden y qué no pueden hacer los proveedores de cookies web
+## Qué pueden y no pueden hacer los proveedores de cookies web
 
-Los proveedores de cookies web reutilizan la interfaz de chat de un sitio web. **No** ofrecen las mismas capacidades que las API oficiales.
+Los proveedores de cookies web reutilizan la interfaz de chat de un sitio web. lo hacen** no** Proporciona las mismas capacidades que APIs oficial.
 
-## Compatible
+### Apoyado
 
-- Autenticación mediante la sesión existente de su navegador
-- Acceso a los modelos disponibles a través de su cuenta
-- Transmisión en tiempo real de las respuestas del chat
-- No se requiere una clave de API
+- Autentíquese utilizando su sesión de navegador existente
+- Accede a los modelos disponibles a través de tu cuenta
+- Transmitir respuestas de chat
+- No se requiere clave API
 
-## No compatible
+### No compatible
 
-- Llamadas a funciones
-- Llamadas a herramientas
+- llamada de función
+- Llamada de herramientas
 - Edición automática de archivos
-- Flujos de trabajo agénticos en el IDE
-- Funciones exclusivas de la API
+- Flujos de trabajo agentes IDE
+- Funciones exclusivas de API
 
-Este es el comportamiento esperado y **no** es un error.
+Este es el comportamiento esperado y es** no** un error.
 
-Si necesita ejecutar herramientas, editar archivos automáticamente o utilizar otros flujos de trabajo de agentes, use un **proveedor con clave de API** en lugar de un proveedor de cookies web.
-
----
-
-# Advertencia sobre la validación
-
-Una **prueba de conexión** o validación de cookies correcta solo verifica que las credenciales proporcionadas parezcan tener el formato esperado.
-
-Hasta que se resuelva el problema #7857, una validación correcta **no garantiza** que el proveedor pueda autenticarse correctamente.
-
-Si la autenticación sigue fallando, compruebe que haya copiado las credenciales de una solicitud de red activa, en lugar de hacerlo desde el almacenamiento de cookies del navegador.
+Si necesita ejecución de herramientas, edición automática de archivos u otros flujos de trabajo del agente, utilice un** Proveedor de claves API** en lugar de un proveedor de cookies web.
 
 ---
 
-# Solución de problemas
+## Advertencia de validación
 
-## Error de autenticación
+Un exitoso** Conexión de prueba** o la validación de cookies solo verifica que las credenciales proporcionadas parezcan tener el formato esperado.
 
-Compruebe que las credenciales se hayan copiado desde:
+Hasta que se resuelva el problema #7857, una validación exitosa** no garantiza** que el proveedor se autenticará exitosamente.
+
+Si la autenticación aún falla, verifique que haya copiado las credenciales de una solicitud de red en vivo en lugar del almacenamiento de cookies del navegador.
+
+---
+
+## Solución de problemas
+
+### La autenticación falla
+
+Verifique que las credenciales fueron copiadas de:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-y **no** desde:
+y** no** de:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## La cookie funciona en el navegador, pero no en OmniRoute
+### La cookie funciona en el navegador pero no en OmniRoute
 
-Algunos proveedores incluyen cookies que solo se envían durante las solicitudes autenticadas.
+Algunos proveedores incluyen cookies que sólo se envían durante solicitudes autenticadas.
 
-Vuelva a copiar las credenciales desde una solicitud de red reciente después de abrir correctamente una conversación.
-
----
-
-## Sesión caducada
-
-Los proveedores de cookies web utilizan la sesión existente de su navegador.
-
-Si la sesión del navegador caduca o cierra sesión, debe copiar un nuevo conjunto de credenciales. Para automatizar la renovación de cookies en los proveedores web compatibles, consulte la herramienta complementaria [Extensión de sincronización de sesiones del navegador](../guides/SESSION-SYNC-EXTENSION.md).
+Vuelva a copiar las credenciales de una nueva solicitud de red después de abrir con éxito una conversación.
 
 ---
 
-## La prueba de conexión se supera, pero las solicitudes fallan
+### Sesión caducada
 
-Hasta que se resuelva el problema #7857, superar la validación no garantiza que la solicitud de autenticación vaya a realizarse correctamente.
+Los proveedores de cookies web utilizan su sesión de navegador existente.
 
-Vuelva a copiar sus credenciales desde una solicitud autenticada reciente antes de continuar con la solución de problemas.
+Si la sesión de su navegador caduca o cierra sesión, debe copiar un nuevo conjunto de credenciales. Para automatizar la renovación de cookies para proveedores web compatibles, consulte la herramienta complementaria [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web falla con "Unsupported ChatGPT integrity dependency"
+### La conexión de prueba pasa pero las solicitudes fallan
+
+Hasta que se resuelva el problema #7857, pasar la validación no garantiza que la solicitud de autenticación se realice correctamente.
+
+Vuelva a copiar sus credenciales de una solicitud autenticada nueva antes de seguir solucionando el problema.
+
+---
+
+### ChatGPT Web falla con "Dependencia de integridad ChatGPT no compatible"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-La credencial es correcta: ese error procede del puente, no de la sesión. chatgpt.com asigna los
-identificadores de sus módulos en cada despliegue, y el puente fijaba anteriormente el identificador del asistente Sentinel que instancia, por lo que una
-nueva compilación de chatgpt.com que cambiara el nombre del asistente provocaba que todos los turnos fallaran aunque la cookie siguiera siendo válida. Volver a autorizar
-la conexión no puede solucionarlo.
+La credencial esta bien — ese error viene del puente, no de la sesión. chatgpt.com asigna sus identificadores de módulo por implementación, y el puente se usa para fijar la identificación del asistente Sentinel que crea una instancia, por lo que una reconstrucción de chatgpt.com que cambió el nombre del asistente se rompió en cada paso mientras la cookie permaneció válida. Volver a autorizar la conexión no puede solucionarlo.
 
-Las compilaciones que resuelven el módulo mediante el entorno de ejecución propio de la página no fijan ningún identificador y no presentan este problema. Si ve el
-error, actualice OmniRoute y vuelva a ejecutar la comprobación de conexión.
+Las compilaciones que resuelven el módulo a través del pin de tiempo de ejecución propio de la página no tienen identificación y no alcanzan esto. Si ve el error, actualice OmniRoute y vuelva a ejecutar la verificación de conexión.
 
 ---
 
-# Ejemplo de proveedor
+## Ejemplo de proveedor
 
-Para consultar una guía completa específica de un proveedor, consulte:
+Para obtener un tutorial completo específico del proveedor, consulte:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-La guía de Claude Web muestra el proceso completo de configuración de un proveedor de cookies web y sirve como implementación de referencia.
+La guía Claude Web demuestra el proceso de configuración completo para un proveedor de cookies web y sirve como implementación de referencia.
 
 ---
 
-# Prácticas recomendadas
+## Mejores prácticas
 
-- Copie las credenciales desde una solicitud autenticada reciente.
-- Evite reutilizar cookies antiguas.
-- Mantenga activa la sesión del navegador mientras utilice proveedores de cookies web.
+- Copie las credenciales de una nueva solicitud autenticada.
+- Evite reutilizar cookies viejas.
+- Mantenga activa su sesión de navegador mientras utiliza proveedores de cookies web.
 - Trate las cookies copiadas como credenciales confidenciales.
-- Utilice proveedores con clave de API cuando necesite llamadas a funciones o flujos de trabajo de agentes.
+- Utilice proveedores de claves API cuando necesite llamadas a funciones o flujos de trabajo de agentes.

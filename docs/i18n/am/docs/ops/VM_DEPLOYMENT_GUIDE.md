@@ -25,36 +25,36 @@
 
 ---
 
-## 1. VMን ያዋቅሩ
+## 1. VM አዋቅር
 
-### 1.1 ኢንስታንሱን ይፍጠሩ
+### 1.1 ምሳሌን ይፍጠሩ
 
-በመረጡት VPS አቅራቢ ላይ፦
+በመረጡት VPS አቅራቢ ላይ፡-
 
-- Ubuntu 24.04 LTSን ይምረጡ
-- ዝቅተኛውን ዕቅድ (1 vCPU / 1 GB RAM) ይምረጡ
-- ጠንካራ የroot የይለፍ ቃል ያዘጋጁ ወይም SSH key ያዋቅሩ
-- **ይፋዊ IP**ውን ይመዝግቡ (ለምሳሌ፣ `203.0.113.10`)
+- ኡቡንቱ 24.04 LTS ን ይምረጡ
+- ዝቅተኛውን እቅድ ይምረጡ (1 vCPU / 1 GB RAM)
+- ጠንካራ ስርወ የይለፍ ቃል ያዘጋጁ ወይም SSH ቁልፍን ያዋቅሩ
+- አስተውል** የህዝብ IP** (ለምሳሌ፣ `203.0.113.10`)
 
-### 1.2 በSSH ይገናኙ
+### 1.2 በ SSH በኩል ይገናኙ
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 ስርዓቱን ያዘምኑ
+### 1.3 ስርዓቱን አዘምን
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Dockerን ይጫኑ
+### 1.4 Docker ን ይጫኑ
 
 ```bash
-# ጥገኛ ጥቅሎችን ይጫኑ
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# ይፋዊውን የDocker ማከማቻ ያክሉ
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginxን ይጫኑ
+### 1.5 nginx ን ይጫኑ
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Firewall (UFW)ን ያዋቅሩ
+### 1.6 ፋየርዎልን ያዋቅሩ (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ማዘዋወሪያ)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **ጠቃሚ ምክር**: ለከፍተኛ ደህንነት፣ ports 80 እና 443ን ለCloudflare IPs ብቻ ይገድቡ። የ[የላቀ ደህንነት](#advanced-security) ክፍልን ይመልከቱ።
+> **ጠቃሚ ምክር** ለከፍተኛ ደህንነት፣ ወደቦች 80 እና 443 ወደ Cloudflare IPs ብቻ ይገድቡ። [የላቀ ደህንነት](#6-advanced-security) ክፍል የታመኑ ተኪ አድራሻዎችን በ nginx ያዋቅራል፣ ነገር ግን የእነዚህን ወደቦች መዳረሻን አይገድብም። ያንን የፋየርዎል ገደብ ለየብቻ ይተግብሩ።
 
 ---
 
@@ -340,11 +340,11 @@ docker start omniroute
 
 ## 6. የላቀ ደህንነት
 
-### nginxን ለCloudflare IPዎች ብቻ ይገድቡ
+### nginxን ወደ Cloudflare IPs ገድብ
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# የCloudflare IPv4 ክልሎች — በየጊዜው ያዘምኑ
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,31 +365,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-የሚከተለውን በ`nginx.conf` ውስጥ ባለው `http {}` ብሎክ ውስጥ ያክሉ፦
+በ `http {}` ብሎክ ውስጥ የሚከተለውን ወደ `nginx.conf` ያክሉ።
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### fail2banን ይጫኑ
+### fail2ban ጫን
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# ሁኔታውን ያረጋግጡ
+# Check status
 fail2ban-client status sshd
 ```
 
-### ወደ Docker ወደብ ቀጥተኛ መዳረሻን ያግዱ
+### ወደ Docker ወደብ ቀጥተኛ መዳረሻን አግድ
 
 ```bash
-# ወደ ወደብ 20128 ቀጥተኛ ውጫዊ መዳረሻን ይከልክሉ
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# ደንቦቹ እንዲቆዩ ያድርጉ
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

@@ -85,23 +85,25 @@ Janaretan yana kiyaye abubuwan da ke tsakanin `<!-- skill:custom-start -->` da `
 
 ---
 
-## Gano REST API
+## REST API Discovery
 
-| Endpoint                     | Method | Bayani                                                         | Auth      |
-| :--------------------------- | :----- | :------------------------------------------------------------- | :-------- |
-| `/api/agent-skills`          | GET    | Jera kundin (zaɓi na `?category=api\|cli\|config&area=<area>`) | babu      |
-| `/api/agent-skills/{id}`     | GET    | Samo metadata na ƙwarewa guda                                  | babu      |
-| `/api/agent-skills/{id}/raw` | GET    | Ɗauko SKILL.md a matsayin `text/markdown`                      | babu      |
-| `/api/agent-skills/coverage` | GET    | Ƙididdigar ɗaukar hoto (fayilolin SKILL.md nawa ne suke akwai) | babu      |
-| `/api/agent-skills/generate` | POST   | Ƙaddamar da janareta (dryRun/prune/onlyIds)                    | gudanarwa |
+| Ƙarshen Ƙarshe               | Hanya | Bayani                                                             | Gaskiya   |
+| :--------------------------- | :---- | :----------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET   | Lissafin kasida (na zaɓi `?category=api\|cli\|config&area=<area>`) | gudanarwa |
+| `/api/agent-skills/{id}`     | GET   | Samo metadata fasaha guda ɗaya                                     | gudanarwa |
+| `/api/agent-skills/{id}/raw` | GET   | Dauke SKILL.md as `text/markdown`                                  | gudanarwa |
+| `/api/agent-skills/coverage` | GET   | Ƙididdigar ɗaukar hoto (fayilolin SKILL.md nawa suke)              | gudanarwa |
+| `/api/agent-skills/generate` | POST  | Mai kunna wuta (dryRun/prune/onlyIds)                              | gudanarwa |
 
-Misali — jera duk ƙwarewar API:
+Lokacin da aka kashe shigar dashboard, hanyoyin GET guda huɗu suna buɗe kuma `generate` har yanzu yana buƙatar tantancewa. Lokacin shiga yana kunne, ƙara `-H "Authorization: Bearer YOUR_KEY"` zuwa misalan `GET /api/agent-skills` a cikin wannan jagorar, tare da maɓallin API wanda ke da iyakar `manage`. Misalin GitHub baya buƙatar maɓalli. Aika maɓalli zuwa wani injin sama da HTTPS kawai.
+
+Misali — ya lissafa duk ƙwarewar API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Misali — ɗauko SKILL.md guda:
+Misali — dauko SKILL.md guda daya:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakkun bayanan protocol.
 
 ### Ƙwarewar API (23)
 
-| ID                     | Yanki            | Wurin Shiga                                           |
-| :--------------------- | :--------------- | :---------------------------------------------------- |
-| `omni-auth`            | auth             | Gudanar da zaman Auth +                               |
-| `omni-providers`       | masu bayarwa     | Gudanar da haɗin mai bayarwa                          |
-| `omni-models`          | samfura          | Kataloji na samfuri da iyawa                          |
-| `omni-combos-routing`  | combos-routing   | Dabarun hanyoyin haɗa kai                             |
-| `omni-api-keys`        | api-keys         | API key management                                    |
-| `omni-usage-logs`      | amfani-logs      | Abubuwan amfani da farashin farashi                   |
-| `omni-budget`          | kasafin kudin    | Masu gadin kasafin kudi                               |
-| `omni-settings`        | saituna          | Saitunan duniya                                       |
-| `omni-proxies`         | wakilai          | Gudanar da tafkin wakili                              |
-| `omni-cache`           | cache            | Semantic + m cache                                    |
-| `omni-compression`     | matsawa          | Injin matsawa yanayi                                  |
-| `omni-context-rtk`     | mahallin-rtk     | RTK matsawa                                           |
-| `omni-resilience`      | juriya           | Masu satar kewayawa + cooldowns                       |
-| `omni-cli-tools`       | cli-kayan aiki   | CLI kayan aikin REST proxy                            |
-| `omni-tunnels`         | tunnels          | Gudanar da rami                                       |
-| `omni-sync-cloud`      | sync-Cloud       | Cloud daidaitawa                                      |
-| `omni-db-backups`      | db-baya          | Ajiyayyen bayanan bayanai                             |
-| `omni-webhooks`        | gidan yanar gizo | Mai aika taron Webhook                                |
-| `omni-mcp`             | mcp              | uwar garken MCP (kayan aiki 110, jigilar kayayyaki 3) |
-| `omni-agents-a2a`      | agents-a2a       | A2A wakili yarjejeniya                                |
-| `omni-version-manager` | sigar-manajan    | Siga da sarrafa sabuntawa                             |
-| `omni-inference`       | ra'ayi           | Fitowar kai tsaye / kammalawa                         |
+| ID                     | Yanki            | Wurin Shiga                               |
+| :--------------------- | :--------------- | :---------------------------------------- |
+| `omni-auth`            | auth             | Gudanar da zaman Auth +                   |
+| `omni-providers`       | masu bayarwa     | Gudanar da haɗin mai bayarwa              |
+| `omni-models`          | samfura          | Kataloji na samfuri da iyawa              |
+| `omni-combos-routing`  | combos-routing   | Dabarun hanyoyin haɗa kai                 |
+| `omni-api-keys`        | api-keys         | API key management                        |
+| `omni-usage-logs`      | amfani-logs      | Abubuwan amfani da farashin farashi       |
+| `omni-budget`          | kasafin kudin    | Masu gadin kasafin kudi                   |
+| `omni-settings`        | saituna          | Saitunan duniya                           |
+| `omni-proxies`         | wakilai          | Gudanar da tafkin wakili                  |
+| `omni-cache`           | cache            | Semantic + m cache                        |
+| `omni-compression`     | matsawa          | Injin matsawa yanayi                      |
+| `omni-context-rtk`     | mahallin-rtk     | RTK matsawa                               |
+| `omni-resilience`      | juriya           | Masu satar kewayawa + cooldowns           |
+| `omni-cli-tools`       | cli-kayan aiki   | CLI kayan aikin REST proxy                |
+| `omni-tunnels`         | tunnels          | Gudanar da rami                           |
+| `omni-sync-cloud`      | sync-Cloud       | Cloud daidaitawa                          |
+| `omni-db-backups`      | db-baya          | Ajiyayyen bayanan bayanai                 |
+| `omni-webhooks`        | gidan yanar gizo | Mai aika taron Webhook                    |
+| `omni-mcp`             | mcp              | uwar garken MCP (stdio, SSE, kogin HTTP ) |
+| `omni-agents-a2a`      | agents-a2a       | A2A wakili yarjejeniya                    |
+| `omni-version-manager` | sigar-manajan    | Siga da sarrafa sabuntawa                 |
+| `omni-inference`       | ra'ayi           | Fitowar kai tsaye / kammalawa             |
 
 ### Ƙwarewar CLI (21)
 
@@ -198,7 +200,7 @@ Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakkun bayanan protocol.
 | `cli-setup`           | cli-saitin         | `omniroute setup`       |
 | `cli-skill-collector` | cli-saitin         | `omniroute skills`      |
 
-### Tsarin aiki na daidaitawa (1)
+### Tsarin aiki (1)
 
 | ID                 | Yanki            | Wurin Shiga                |
 | :----------------- | :--------------- | :------------------------- |
@@ -212,10 +214,10 @@ Duba [A2A-SERVER.md](./A2A-SERVER.md) don cikakkun bayanan protocol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Ganowa ta hanyar MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

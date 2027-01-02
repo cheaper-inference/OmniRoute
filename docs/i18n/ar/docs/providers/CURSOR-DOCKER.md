@@ -112,8 +112,8 @@ HTTP ‏`AiService/AvailableModels` الخاص بـ Cursor باستخدام رم
 تظل عمليات الاستيراد التي تتضمن رمز الوصول فقط صالحة، لكنها ستنتهي دون رمز تحديث —
 أعِد الاستيراد عندما تعرض الدردشة أخطاء مصادقة.
 
-## ذو صلة
+## متعلق ب
 
-- إرشادات Zed لـ Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- مرجع تسجيل دخول Cursor في OpenCodex (خارجي):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- توجيه Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- مرجع تسجيل الدخول OpenCodex Cursor (خارجي):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

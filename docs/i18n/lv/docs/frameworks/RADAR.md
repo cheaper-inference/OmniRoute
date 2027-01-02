@@ -279,9 +279,11 @@ Kad tiek sākta ieviešana, tiešraides kataloga atjauninājumiem, akcijām, pie
 
 1. Izvēlieties** Atbloķējiet ar GitHub** Radar vai Free Tiers informācijas panelī, kad tiek parādīta atbloķēšanas karte. Terminālī palaidiet `omniroute radar star`.
 2. Ievadiet parādīto kodu vietnē [github.com/login/device](https://github.com/login/device) un autorizējiet ierīci. GitHub ierīču plūsma nepieprasa OAuth tvērumus.
-3. OmniRoute nosūta marķieri uz radara plūsmas serveri. Radars pārbauda jūsu zvaigzni un atdod parakstītu caurlaidi. Informācijas panelis mēģina atkārtoti sinhronizēt, kad pārbaude ir veiksmīga un sinhronizācija ir iespējota. Ja radars nevar atrast zvaigzni, atzīmējiet repozitoriju ar zvaigznīti un atlasiet** Pārbaudiet vēlreiz** vai izmantojiet `--recheck`, lai atkārtoti izmantotu saglabāto marķieri.
+3. OmniRoute nosūta marķieri uz radara plūsmas serveri. Radars pārbauda jūsu zvaigzni un atdod parakstītu caurlaidi. Informācijas panelis atkārtoti mēģina sinhronizēt, kad pārbaude ir veiksmīga un sinhronizācija ir iespējota. Ja radars nevar atrast zvaigzni, atzīmējiet repozitoriju ar zvaigznīti un atlasiet** Pārbaudiet vēlreiz** vai izmantojiet `--recheck`, lai atkārtoti izmantotu saglabāto marķieri.
 
-OmniRoute izsauc `POST https://github.com/login/device/code`, lai pieprasītu kodu, un `POST https://github.com/login/oauth/access_token` lai veiktu marķiera aptauju. Radars veic repozitorija zvaigznītes pārbaudi savā plūsmas serverī. Sinhronizācijas laikā OmniRoute mēģina atjaunot caurlaidi, kas tuvojas derīguma termiņa beigām vai pēc plūsmas ziņojumiem, kad tās derīguma termiņš ir beidzies.
+Kad pēdējā `GET /health` ziņoja, ka `mode` ir `off`, zvaigzne nav nepieciešama. `omniroute radar star` un `--recheck` saka tā un iziet ar kodu 0, bez GitHub login vai pieprasījuma Radaram.
+
+OmniRoute izsauc `POST https://github.com/login/device/code`, lai pieprasītu kodu, un `POST https://github.com/login/oauth/access_token` lai veiktu marķiera aptauju. Radars veic repozitorija zvaigznītes pārbaudi savā plūsmas serverī. Sinhronizācijas laikā OmniRoute mēģina atjaunot caurlaidi, kas tuvojas derīguma termiņa beigām vai pēc plūsmas ziņojuma, ka tās derīguma termiņš ir beidzies.
 
 ### Uzglabāšana un izņemšana
 
@@ -310,6 +312,8 @@ Vienai izsaukšanai izmantojiet vienu no `--status`, `--forget` vai `--recheck`.
 | `POST`   | `/api/radar/star/poll`    | Aptaujājiet autorizāciju un pārbaudiet zvaigznīti.        |
 | `POST`   | `/api/radar/star/recheck` | Pārbaudiet zvaigznīti, izmantojot saglabāto marķieri.     |
 | `DELETE` | `/api/radar/star`         | Notīriet saglabāto autorizāciju.                          |
+
+`start` un `recheck` atbild `409` ar kodu `star_not_required` kad pēdējais ziņotais `mode` ir `off`.
 
 ---
 

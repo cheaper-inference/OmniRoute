@@ -87,11 +87,11 @@ gereği `403` döndürülür.
 
 ## Eksen B — röle yönlendirme arka ucu (dağıtım tarafı)
 
-Yalnızca geçiş proxy yolu `/api/v1/relay/chat/completions` bir gönderme arka ucunu seçer; ana `/api/v1/chat/completions` yüzeyi hiçbir zaman `routingBackend.ts` danışmaz.
+Geçiş proxy yolu `/api/v1/relay/chat/completions` bir gönderim arka ucunu seçer. `/v1/chat/completions` ve `/v1/messages` `src/shared/services/bifrost/bifrostRouting.ts` aracılığıyla aynı ayarı okur ve bazı istekleri yerel işlem hattında tutar: bkz. [Bifrost uç noktaları](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
-- **Seçim** (`resolveRelayRoutingBackend`): tek bir küresel env geçişi — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ayarlanmadığında, Bifrost yapılandırıldığında `auto` + etkinleştirilir, aksi takdirde `ts`.
+- **Seçim** (`resolveRelayRoutingBackend`): tek bir küresel ortam geçişi — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ayarlanmadığında, Bifrost yapılandırıldığında `auto` + etkinleştirilir, aksi takdirde `ts`.
 - **Davranış:**
-  - `bifrost` (zorunlu): Bifrost arızası → hard `502`, geri dönüş yok.
+  - `bifrost` (zorunlu): Bifrost arızası → hard `502`, geri dönüş yok. Yerel olarak kalan bir istek (redaksiyon anahtarı açıktır veya aracı koruması istemciyi reddeder) yerel işlem hattı tarafından sunulur.
   - `auto`: Bifrost'u deneyin, failure/cooldown sessizce native'e geçin.
   - `ts` / geri dönüş sonrası: yerel `open-sse` translator/executor ardışık düzeni.
 - **Sakin ol:** `bifrostCooldown.ts` per-`baseUrl` hatası bekleme süresi.

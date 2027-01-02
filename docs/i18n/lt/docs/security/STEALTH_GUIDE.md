@@ -243,49 +243,49 @@ interface CliFingerprint {
 
 ## MITM tarpinis serveris (Antigravity, Linux/macOS/Windows)
 
-CLI, kurių dvejetainių failų negalima nukreipti naudojant `OPENAI_BASE_URL`, atveju OmniRoute paleidžia vietinį TLS užbaigiantį tarpinį serverį. Galiniai taškai yra kataloge `src/app/api/cli-tools/antigravity-mitm/`.
+CLIs, kurio dvejetainių failų negalima peradresuoti per `OPENAI_BASE_URL`, OmniRoute paleidžia vietinį TLS baigiantį tarpinį serverį. Galiniai taškai gyvena pagal `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metodas | Galinis taškas                          | Paskirtis                                             |
-| ------- | --------------------------------------- | ----------------------------------------------------- |
-| GET     | `/api/cli-tools/antigravity-mitm`       | Būsena — veikia, pid, dnsConfigured, certExists       |
-| POST    | `/api/cli-tools/antigravity-mitm`       | Paleisti MITM (reikalingi `apiKey` ir `sudoPassword`) |
-| DELETE  | `/api/cli-tools/antigravity-mitm`       | Sustabdyti MITM                                       |
-| GET     | `/api/cli-tools/antigravity-mitm/alias` | Pateikti modelių alternatyviuosius vardus             |
-| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Išsaugoti įrankio modelių alternatyviuosius vardus    |
+| Metodas | Galutinis taškas                        | Tikslas                                         |
+| ------- | --------------------------------------- | ----------------------------------------------- |
+| GET     | `/api/cli-tools/antigravity-mitm`       | Būsena — veikia, pid, dnsConfigured, certExists |
+| POST    | `/api/cli-tools/antigravity-mitm`       | Pradėti MITM (reikia `apiKey` + `sudoPassword`) |
+| DELETE  | `/api/cli-tools/antigravity-mitm`       | Sustok MITM                                     |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | Išvardykite modelio slapyvardžius               |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Išsaugokite įrankio modelio slapyvardžius       |
 
-Perimamas tikslinis pagrindinis kompiuteris: **`daily-cloudcode-pa.googleapis.com`** („Antigravity“ aukštesniojo lygio serveris).
+Tikslinė perimta priegloba:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's prieš srovę).
 
-### Paleidimo seka (`src/mitm/manager.ts::startMitm`)
+### Pradžios seka (`src/mitm/manager.ts::startMitm`)
 
-1. Sugeneruoti savarankiškai pasirašytą sertifikatą naudojant `selfsigned` (RSA-2048, SHA-256, 1 metams) — `cert/generate.ts`
-2. Įdiegti sertifikatą sistemos patikimų sertifikatų saugykloje — `cert/install.ts`
-3. Pridėti pagrindinių kompiuterių įrašą `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Paleisti `src/mitm/server.cjs` su `ROUTER_API_KEY` ir `MITM_LOCAL_PORT` (numatytoji reikšmė `443`)
-5. Įrašyti PID į `<DATA_DIR>/mitm/.mitm.pid`
+1. Generuokite savarankiškai pasirašytą sertifikatą per `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Įdiekite sertifikatą sistemos patikimumo parduotuvėje — `cert/install.ts`
+3. Pridėti prieglobos įrašą `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` su `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (visada `443`)
+5. Persist PID to `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dinaminis Linux patikimų sertifikatų saugyklos aptikimas — `cert/install.ts`
+### Linux dinaminis pasitikėjimo parduotuvės aptikimas — `cert/install.ts`
 
-`getLinuxCertConfig()` nuosekliai tikrina prioritetų sąrašą ir pasirenka pirmą esamą katalogą:
+`getLinuxCertConfig()` eina prioritetų sąrašu ir pasirenka pirmąjį esamą katalogą:
 
-| Distribucijų šeima       | Katalogas                                   | Atnaujinimo komanda      |
+| Distro šeima             | Katalogas                                   | Atnaujinimo komanda      |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Arka / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sertifikato failo pavadinimas: `omniroute-mitm.crt`. Kontrolinis požymis tikrinamas naudojant `getCertFingerprint()` (DER SHA-1).
+Sertifikato failo pavadinimas: `omniroute-mitm.crt`. Pirštų atspaudų atitiktis per `getCertFingerprint()` (SHA-1 of DER).
 
-Be to, kai pasiekiama `certutil`, `updateNssDatabases()` įdiegia sertifikatą kiekvieno naudotojo NSS duomenų bazėse: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, visuose Firefox profiliuose (įskaitant snap), naudodama slapyvardį **`OmniRoute MITM Root CA`**.
+Be to, `updateNssDatabases()` įdiegiamas kiekvienam vartotojui skirtame NSS DBs kai pasiekiamas `certutil` : `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, visi Firefox profiliai (įskaitant snap) su slapyvardžiu**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** padidintomis teisėmis paleista PowerShell → `certutil -addstore Root`
+- **Windows:** padidėjęs PowerShell → `certutil -addstore Root`
 
-### Autentifikavimas
+### Aut
 
-Visuose MITM galiniuose taškuose privalomas valdymo autentifikavimas (`requireCliToolsAuth`). Sudo slaptažodis laikomas modulio srityje (niekada ne `globalThis`) ir išvalomas iškvietus `stopMitm()`.
+Visiems MITM galiniams taškams reikalingas valdymo autentifikavimas (`requireCliToolsAuth`). Sudo slaptažodis saugomas modulio apimtyje (niekada `globalThis`) ir išvalomas `stopMitm()`.
 
 ---
 

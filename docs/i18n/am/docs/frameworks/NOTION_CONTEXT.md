@@ -32,35 +32,27 @@ OmniRoute ከ**Notion** የሥራ ቦታ ጋር እንደ **የዐውድ ምን�
 
 ## ማዋቀር
 
-ለNotion ቶከን **ምንም የአካባቢ ተለዋዋጭ የለም** — በ
-`src/lib/db/notion.ts` በኩል በSQLite `key_value` ሰንጠረዥ (namespace `notion`፣ key `integration_token`) ውስጥ
-ይከማቻል። ከEndpoint ዳሽቦርድ **Context Sources** ትር
-(`ObsidianSourceCard` ጎን ያለው `NotionSourceCard`) ወይም በቅንብሮች REST API በኩል ያዋቅሩት።
+አለ።** ምንም የአካባቢ ተለዋዋጭ የለም** ለ Notion token — በ SQLite `key_value` ሰንጠረዥ (ስም ቦታ `notion`, ቁልፍ `integration_token`) በ `src/lib/db/notion.ts` በኩል ተከማችቷል. ከ ያዋቅሩት** የአውድ ምንጮች** የ Endpoint ዳሽቦርድ ትር (`ObsidianSourceCard`'s sibling `NotionSourceCard`)፣ ወይም በቅንብሮች REST API በኩል።
 
 > [!NOTE]
-> ቶከኑ **የNotion ውስጣዊ ውህደት ቶከን** ነው። በ
-> <https://www.notion.com/my-integrations> ላይ ውህደት ይፍጠሩ፣ ከዚያ OmniRoute እንዲደርስባቸው የሚፈልጓቸውን
-> ገጾች/ዳታቤዞች ለዚያ ውህደት ያጋሩ (የNotion የፈቃድ ሞዴል በማጋራት ላይ የተመሠረተ ነው፣
-> ሙሉ የሥራ ቦታ ፈቃድ አይደለም)።
+> ማስመሰያው ሀ**Notion የውስጥ ውህደት ማስመሰያ** . በ <https://www.notion.com/my-integrations> ላይ ውህደት ይፍጠሩ፣ ከዚያ OmniRoute እንዲደርስበት የሚፈልጉትን pages/databases ከዚያ ውህደት ጋር ያጋሩ (የ Notion ፍቃድ ሞዴል በጋራ ላይ የተመሰረተ እንጂ የስራ ቦታ አይደለም)።
 
-### በREST በኩል ማዋቀር
+### በ REST አዋቅር
 
 ```bash
-# የውህደት ቶከኑን ያስቀምጡ + ያረጋግጡ (POST የሙከራ ፍለጋ በማድረግ ያረጋግጣል)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# የግንኙነት ሁኔታን ይፈትሹ
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# ግንኙነቱን ያቋርጡ (የተከማቸውን ቶከን ያጸዳል)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-ሦስቱም ዘዴዎች የዳሽቦርድ ማረጋገጫ (`isAuthenticated`) ይፈልጋሉ። `POST` ሲደረግ፣
-OmniRoute ቶከኑን ያስቀምጣል እና ወዲያውኑ 1 ውጤት ያለው የሙከራ ፍለጋ ያከናውናል፤ Notion
-የስህተት ነገር ከመለሰ ቶከኑ ይጸዳል እና ጥሪው በ`400` ይከሽፋል።
+ሶስቱም ዘዴዎች የዳሽቦርድ ማረጋገጫ (`isAuthenticated`) ያስፈልጋቸዋል። በ `POST` ላይ፣ OmniRoute በመጀመሪያ የ1-ውጤት ሙከራን በአዲሱ ማስመሰያ ያካሂዳል። Notion ካልተቀበለው ወይም ሊደረስበት ካልቻለ፣ ጥሪው በ `400` ይቋረጣል እና አስቀድሞ የተቀመጠው ማስመሰያው እንዳለ ይቆያል። ትክክለኛ ማስመሰያ ከዚያም የተቀመጠውን ይተካዋል; ሊከማች የማይችል ከሆነ, ጥሪው በ `500` አይሳካም.
 
 ## MCP መሳሪያዎች (6)
 

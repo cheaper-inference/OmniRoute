@@ -85,23 +85,25 @@ Generaator säilitab uuesti genereerimisel markerite `<!-- skill:custom-start --
 
 ---
 
-## REST API avastamine
+## REST API Discovery
 
-| Lõpp-punkt                   | Meetod | Kirjeldus                                                             | Autentimine |
-| :--------------------------- | :----- | :-------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | Kataloogi loend (valikuline `?category=api\|cli\|config&area=<area>`) | puudub      |
-| `/api/agent-skills/{id}`     | GET    | Ühe oskuse metaandmete hankimine                                      | puudub      |
-| `/api/agent-skills/{id}/raw` | GET    | SKILL.md hankimine vormingus `text/markdown`                          | puudub      |
-| `/api/agent-skills/coverage` | GET    | Katvuse statistika (mitu SKILL.md faili on olemas)                    | puudub      |
-| `/api/agent-skills/generate` | POST   | Generaatori käivitamine (dryRun/prune/onlyIds)                        | haldus      |
+| Lõpp-punkt                   | meetod | Kirjeldus                                                            | Aut       |
+| :--------------------------- | :----- | :------------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET    | Loendikataloog (valikuline `?category=api\|cli\|config&area=<area>`) | juhtimine |
+| `/api/agent-skills/{id}`     | GET    | Hankige ühe oskuse metaandmed                                        | juhtimine |
+| `/api/agent-skills/{id}/raw` | GET    | Hangi SKILL.md kui `text/markdown`                                   | juhtimine |
+| `/api/agent-skills/coverage` | GET    | Katvuse statistika (kui palju SKILL.md faile on olemas)              | juhtimine |
+| `/api/agent-skills/generate` | POST   | Päästikugeneraator (dryRun/prune/onlyIds)                            | juhtimine |
 
-Näide — kõigi API-oskuste loend:
+Kui armatuurlauale sisselogimine on välja lülitatud, on neli GET marsruuti avatud ja `generate` nõuab endiselt autentimist. Kui sisselogimine on sisse lülitatud, lisage `-H "Authorization: Bearer YOUR_KEY"` selle juhendi `GET /api/agent-skills` näidetele API-klahviga, millel on `manage` ulatus. GitHub näide ei vaja võtit. Saatke võti teise masinasse ainult HTTPS kaudu.
+
+— näide loetleb kõik API oskused:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Näide — ühe SKILL.md faili hankimine:
+Näide — toob ühe SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Protokolli üksikasjade kohta vaadake dokumenti [A2A-SERVER.md](./A2A-SERVER.md)
 
 ### API oskused (23)
 
-| ID                     | Piirkond                    | Sisenemispunkt                           |
-| :--------------------- | :-------------------------- | :--------------------------------------- |
-| `omni-auth`            | aut                         | Auth + seansi haldamine                  |
-| `omni-providers`       | pakkujad                    | Pakkuja ühenduse haldamine               |
-| `omni-models`          | mudelid                     | Mudelikataloog ja võimalused             |
-| `omni-combos-routing`  | kombineeritud marsruutimine | Kombineeritud marsruutimise strateegiad  |
-| `omni-api-keys`        | api-võtmed                  | API võtmehaldus                          |
-| `omni-usage-logs`      | kasutuslogid                | Kasutus- ja kululogid                    |
-| `omni-budget`          | eelarve                     | Eelarve valvurid                         |
-| `omni-settings`        | seaded                      | Globaalsed seaded                        |
-| `omni-proxies`         | puhverserverid              | Puhverserveri haldamine                  |
-| `omni-cache`           | vahemälu                    | Semantiline + kiire vahemälu             |
-| `omni-compression`     | kokkusurumine               | Konteksti kompressioonmootorid           |
-| `omni-context-rtk`     | kontekst-rtk                | RTK kompressioon                         |
-| `omni-resilience`      | vastupidavus                | Kaitselülitid + jahutused                |
-| `omni-cli-tools`       | klii-tööriistad             | CLI tööriistad REST puhverserver         |
-| `omni-tunnels`         | tunnelid                    | Tunneli haldamine                        |
-| `omni-sync-cloud`      | sünkroonimispilv            | Pilvesünkroonimine                       |
-| `omni-db-backups`      | db-varukoopiad              | Andmebaasi varukoopiad                   |
-| `omni-webhooks`        | veebihaagid                 | Veebihaagi sündmuste dispetšer           |
-| `omni-mcp`             | mcp                         | MCP server (110 tööriista, 3 transporti) |
-| `omni-agents-a2a`      | agents-a2a                  | A2A agendi protokoll                     |
-| `omni-version-manager` | versioonihaldur             | Versioonide ja värskenduste haldamine    |
-| `omni-inference`       | järeldus                    | Otsene järeldus / lõpetamine             |
+| ID                     | Piirkond                    | Sisenemispunkt                          |
+| :--------------------- | :-------------------------- | :-------------------------------------- |
+| `omni-auth`            | aut                         | Auth + seansi haldamine                 |
+| `omni-providers`       | pakkujad                    | Pakkuja ühenduse haldamine              |
+| `omni-models`          | mudelid                     | Mudelikataloog ja võimalused            |
+| `omni-combos-routing`  | kombineeritud marsruutimine | Kombineeritud marsruutimise strateegiad |
+| `omni-api-keys`        | api-võtmed                  | API võtmehaldus                         |
+| `omni-usage-logs`      | kasutuslogid                | Kasutus- ja kululogid                   |
+| `omni-budget`          | eelarve                     | Eelarve valvurid                        |
+| `omni-settings`        | seaded                      | Globaalsed seaded                       |
+| `omni-proxies`         | puhverserverid              | Puhverserveri haldamine                 |
+| `omni-cache`           | vahemälu                    | Semantiline + kiire vahemälu            |
+| `omni-compression`     | kokkusurumine               | Konteksti kompressioonmootorid          |
+| `omni-context-rtk`     | kontekst-rtk                | RTK kompressioon                        |
+| `omni-resilience`      | vastupidavus                | Kaitselülitid + jahutused               |
+| `omni-cli-tools`       | klii-tööriistad             | CLI tööriistad REST puhverserver        |
+| `omni-tunnels`         | tunnelid                    | Tunneli haldamine                       |
+| `omni-sync-cloud`      | sünkroonimispilv            | Pilvesünkroonimine                      |
+| `omni-db-backups`      | db-varukoopiad              | Andmebaasi varukoopiad                  |
+| `omni-webhooks`        | veebihaagid                 | Veebihaagi sündmuste dispetšer          |
+| `omni-mcp`             | mcp                         | MCP server (stdio, SSE, HTTP voog)      |
+| `omni-agents-a2a`      | agents-a2a                  | A2A agendi protokoll                    |
+| `omni-version-manager` | versioonihaldur             | Versioonide ja värskenduste haldamine   |
+| `omni-inference`       | järeldus                    | Otsene järeldus / lõpetamine            |
 
 ### CLI oskused (21)
 
@@ -200,9 +202,9 @@ Protokolli üksikasjade kohta vaadake dokumenti [A2A-SERVER.md](./A2A-SERVER.md)
 
 ### Konfiguratsiooni töövoog (1)
 
-| ID                 | Piirkond         | Sisenemispunkt                 |
-| :----------------- | :--------------- | :----------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI seadistamise töövoog |
+| ID                 | Piirkond         | Sisenemispunkt                     |
+| :----------------- | :--------------- | :--------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfiguratsiooni töövoog |
 
 ---
 
@@ -212,10 +214,10 @@ Protokolli üksikasjade kohta vaadake dokumenti [A2A-SERVER.md](./A2A-SERVER.md)
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Avastamine MCP kaudu
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

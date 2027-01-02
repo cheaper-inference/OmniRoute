@@ -4,9 +4,11 @@
 
 ---
 
-> **Dành cho người dùng**: Bạn đang tìm cách bắt đầu nhanh? Xem [Hướng dẫn sử dụng Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) để biết các giải thích và ví dụ đơn giản.
+> **Dành cho người dùng** : Bạn đang tìm kiếm một sự khởi đầu nhanh chóng? Xem [Hướng dẫn sử dụng Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) để biết những giải thích và ví dụ đơn giản.
 
-> Chuỗi mô hình tự quản lý với khả năng chấm điểm thích ứng + tự động định tuyến không cần cấu hình
+<!-- -->
+
+> Chuỗi mô hình tự quản lý với tính năng tự động định tuyến tự động định tuyến không cấu hình + tính điểm thích ứng
 
 ## Tự động định tuyến không cấu hình (tiền tố `auto/` )
 
@@ -19,7 +21,7 @@ Không cần tạo combo. Sử dụng `auto` hoặc một biến thể `auto/` t
 | `auto`              | Mô hình nhà cung cấp đủ điều kiện, chiến lược LKGP và trọng số cân bằng                                                                                                        |
 | `auto/coding`       | Trọng số chất lượng hàng đầu cho các tác vụ mã hóa                                                                                                                             |
 | `auto/fast`         | Ưu tiên các nhà cung cấp có độ trễ thấp hơn và lành mạnh hơn                                                                                                                   |
-| `auto/cheap`        | Trọng lượng tiết kiệm chi phí: ưu tiên giá theo danh mục thấp hơn; giữ độ dính LKGP, không phải là loại đầu tiên rẻ nhất                                                       |
+| `auto/cheap`        | Trọng số tiết kiệm chi phí: chấm điểm mô hình của nhà cung cấp hàng hóa được biết đến gần đây nhất; giá nặng nhất, nhưng nó không phải là loại rẻ nhất đầu tiên                |
 | `auto/subscription` | Chỉ hạn ngạch bao gồm gói, được xác minh trực tiếp; một nhóm trống trả về HTTP 503, không bao giờ là dự phòng bị tính phí                                                      |
 | `auto/thrifty`      | đăng ký → không cần chìa khóa → miễn phí → giá rẻ → cao cấp, mỗi lần một bậc; có thể lập hoá đơn                                                                               |
 | `auto/offline`      | Ưu tiên tính khả dụng của hạn ngạch và tình trạng của nhà cung cấp (gói `offline-friendly` ); không suy luận ngoại tuyến, các yêu cầu — vẫn được chuyển đến nhà cung cấp từ xa |
@@ -27,7 +29,9 @@ Không cần tạo combo. Sử dụng `auto` hoặc một biến thể `auto/` t
 | `auto/lkgp`         | LKGP rõ ràng, có cùng trọng số với `auto` mặc định                                                                                                                             |
 | `auto/chaos`        | Bảng điều khiển song song với một mô hình cho mỗi nhà cung cấp, tối đa năm mô hình theo mặc định, trả về một câu trả lời                                                       |
 
-Các biến thể trọng lượng duy trì độ dính LKGP, do đó `fast` và `cheap` thể hiện các tùy chọn thay vì đảm bảo độ trễ hoặc mức giá thấp nhất cho mọi yêu cầu. `auto/chaos` thực hiện nhiều cuộc gọi ngược dòng. `auto/thrifty` có thể sử dụng dung lượng trả phí; việc quay trở lại hạn mức gói phụ thuộc vào khả năng đủ điều kiện được gia hạn và thời gian hồi chiêu của kết nối, chứ không chỉ thời gian đặt lại. Xem [Định tuyến đăng ký đầu tiên](./SUBSCRIPTION_LADDER.md).
+Các biến thể trọng lượng duy trì độ dính LKGP, do đó `fast` và `cheap` thể hiện các tùy chọn thay vì đảm bảo độ trễ hoặc mức giá thấp nhất cho mọi yêu cầu. Trong số nhà cung cấp hàng hóa được biết đến gần đây nhất, chỉ những tuyến đường cân nhắc giá cao nhất mới ghi điểm cho các mô hình; những người khác sử dụng cái đầu tiên trong hồ bơi. `auto/chaos` thực hiện nhiều cuộc gọi ngược dòng. `auto/thrifty` có thể sử dụng dung lượng trả phí; việc quay trở lại hạn mức gói phụ thuộc vào khả năng đủ điều kiện được gia hạn và thời gian hồi chiêu của kết nối, chứ không chỉ thời gian đặt lại. Xem [Định tuyến đăng ký đầu tiên](./SUBSCRIPTION_LADDER.md).
+
+Claude Code có thứ tự riêng trên `auto` đơn giản: Claude Sonnet có tối đa hai lần thử, lần thứ hai trên một tài khoản khác nếu có, sau đó yêu cầu sẽ tiếp tục theo thứ tự thông thường, bắt đầu với một nhà cung cấp khác nếu phù hợp với yêu cầu. Một mô hình Sonnet quá nhỏ so với yêu cầu hoặc không thể đọc được hình ảnh của nó sẽ không được ưu tiên. Cuộc trò chuyện sẽ giữ nguyên mô hình Sonnet khi trả lời. Chọn một** Biến thể tự động mặc định** khác với "Nhà cung cấp tốt được biết đến lần cuối" (Định tuyến → Cài đặt) sẽ tắt tính năng này, nhưng mặc định đó áp dụng cho `auto` đơn giản từ mọi khách hàng. Các khách hàng khác và các tuyến `auto/…` giữ nguyên trật tự của họ. Khi Vision Bridge chuyển yêu cầu hình ảnh sang mô hình tầm nhìn, điều đó vẫn được ưu tiên hàng đầu.
 
 ### Danh mục Thành phần cấp × (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ Các hậu tố kiểu OpenRouter riêng biệt** loại tuyến đường nào*
 | `auto/vision`          | các mẫu có khả năng quan sát tốt với quả cân có chất lượng hàng đầu         |
 | `auto/multimodal:free` | các mẫu có khả năng đa phương thức, chỉ có bậc miễn phí                     |
 
-Mọi `auto/<category>[:<tier>]` hợp lệ đều được giải quyết theo yêu cầu; một tập hợp con được tuyển chọn được quảng cáo trong `/v1/models` và trang tổng quan (`AUTO_SUFFIX_VARIANTS` trong `open-sse/services/autoCombo/builtinCatalog.ts`). lọc Category/tier là** không đóng theo mặc định** : nếu không có mô hình đủ điều kiện nào khớp thì tổ hợp ảo có một nhóm trống và trình phân giải trò chuyện sẽ trả về HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Bộ lọc là `narrowPoolByCategoryTier` trong `open-sse/services/autoCombo/virtualFactory.ts`.
+Mọi `auto/<category>[:<tier>]` hợp lệ đều được giải quyết theo yêu cầu; một tập hợp con được tuyển chọn được quảng cáo trong `/v1/models` và trang tổng quan (`AUTO_SUFFIX_VARIANTS` trong `open-sse/services/autoCombo/builtinCatalog.ts`). lọc Category/tier là** không đóng theo mặc định** : nếu không có mô hình đủ điều kiện nào phù hợp, tuyến đường sẽ bị [từ chối với HTTP 503](#when-an-auto-route-is-refused-http-503). Bộ lọc là `narrowPoolByCategoryTier` trong `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` khôi phục dự phòng category/tier kế thừa về nhóm đầy đủ khi bộ lọc không khớp với gì; điều này có thể loại bỏ hạn chế về cấp độ hoặc khả năng được yêu cầu. Bộ lọc dòng mô hình không bao giờ sử dụng dự phòng đó và định tuyến chỉ đăng ký vẫn yêu cầu dung lượng bao gồm gói đã được xác minh.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` khôi phục dự phòng category/tier cũ về nhóm đầy đủ khi bộ lọc không khớp với gì; điều này có thể loại bỏ hạn chế về cấp độ hoặc khả năng được yêu cầu. Các bộ lọc dòng mô hình không bao giờ sử dụng dự phòng đó, định tuyến chỉ dành cho đăng ký vẫn yêu cầu dung lượng bao gồm gói đã được xác minh và tuyến đường được đóng bởi cài đặt của nhà điều hành hoặc bằng loại trừ tài khoản của khóa API vẫn đóng.
+
+### Gia đình và tầng lớp kiểu mẫu
+
+`auto/<family>` chỉ giữ mô hình của một gia đình, từ bất kỳ nhà cung cấp được kết nối nào. Ngoại lệ là `auto/zai`, giữ các mô hình của nhà cung cấp z.ai. Các họ là `MODEL_FAMILIES` trong `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` và bảng điều khiển liệt kê từng nhóm mà tài khoản được kết nối có thể phục vụ.
+
+Một số gia đình là một dòng của một gia đình rộng lớn hơn:
+
+| Gia đình rộng lớn hơn | Giữ                | Một dòng của nó                                                  |
+| --------------------- | ------------------ | ---------------------------------------------------------------- |
+| `auto/gpt`            | mọi mô hình GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`         | mọi mô hình Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Các họ Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` và `auto/claude-fable`) không chia sẻ mô hình.
+
+Một gia đình có cùng cấp bậc như một thể loại. Tuyến đường sau đó giữ các mô hình khớp với cả hai phần:
+
+| Ví dụ                       | Giải quyết để                                                |
+| --------------------------- | ------------------------------------------------------------ |
+| `auto/gpt-sol:subscription` | mô hình GPT Sol, chỉ trên các tài khoản có gói bao gồm chúng |
+| `auto/claude-opus:cheap`    | mô hình Claude Opus, trọng lượng tiết kiệm chi phí           |
+| `auto/gpt:free`             | mô hình GPT, chỉ ở bậc miễn phí                              |
+
+Bất kỳ `auto/<family>:<tier>` hợp lệ nào cũng được giải quyết theo yêu cầu, nhưng chỉ các họ trần mới được liệt kê. Nếu không có cấp độ, một nhóm sẽ sử dụng trọng số mặc định. Khi không có mô hình được kết nối nào phù hợp, tuyến đường sẽ bị [từ chối với HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Thông tin mô hình trực tiếp:** việc tập thể dục tự động định tuyến được thông báo trực tiếp** Đấu trường ELO** bảng xếp hạng +** mô hình.dev** dữ liệu cấp độ khi cờ `ARENA_ELO_SYNC_ENABLED` được bật (nếu không sẽ quay trở lại bản đồ thể dục tĩnh).
 
@@ -73,6 +100,8 @@ model: "auto/cheap"           # favor lower catalog cost
 5. Xây dựng một** kết hợp ảo** trong bộ nhớ (không được lưu trữ trong DB)
 6. Các tuyến đường sử dụng chiến lược + LKGP hồ sơ trọng lượng của biến thể đã chọn
 
+Các mô hình chỉ gọi công cụ đã biết (ScaleDown Toolcall và Toolcall Fast trên OpenRouter, ScaleDown Toolcall trên Kilo Code) được loại trừ khỏi các ứng cử viên được phát hiện tự động, bao gồm cả dự phòng danh mục: chúng không thể tạo ra câu trả lời văn bản cuối cùng. Yêu cầu mô hình trực tiếp và mục tiêu kết hợp được định cấu hình rõ ràng vẫn có sẵn.
+
 **Thuộc tính chính:**
 
 - ✅** Luôn bật:** Không cần chuyển đổi, không tạo kết hợp, không cần cấu hình
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Nhận biết nhiều tài khoản:** Các ứng cử viên provider/model hợp lý giữ lại danh sách tài khoản được phép đủ điều kiện
 - ✅** Không cần lưu combo:** Cấu hình ảo vẫn còn trong bộ nhớ; số liệu định tuyến thông thường và trạng thái thời gian chạy vẫn có thể tồn tại
 
+### Khi tuyến đường `auto` bị từ chối (HTTP 503)
+
+Một số tuyến đường `auto` là** đóng cửa** : khi không ai có thể phục vụ họ, OmniRoute trả lời HTTP 503 thay vì lấp đầy tuyến đường từ phần còn lại của danh mục đang hoạt động. Yêu cầu không đến được nhà cung cấp nào và mô hình dự phòng toàn cầu cũng không trả lời yêu cầu đó. Một tuyến đường trống sẽ bị đóng khi:
+
+- nó lọc theo họ mô hình (`auto/glm`), theo khả năng (`auto/vision`) hoặc theo cấp `free`/`pro` (`auto/coding:free`), hoặc là `auto/subscription`;
+- cài đặt của nhà điều hành quyết định ai có thể phân phát: `freeAccessPolicy: "strict"` luôn thực hiện và `hidePaidModels`, danh sách hiển thị mô hình và `excludeTosAvoid` thực hiện khi họ bỏ qua mô hình tài khoản được kết nối, thậm chí cả mô hình bị tạm dừng hoặc `auto` bị loại bỏ;
+- khóa API loại trừ tài khoản trên kênh đó (xem phần tiếp theo).
+
+Bất kỳ tuyến trống nào khác vẫn mở rộng đến các kết nối đang hoạt động.
+
+Khi chỉ đọc hạn ngạch bị thiếu để trống tuyến đường đã đóng, trước tiên, yêu cầu sẽ yêu cầu hạn ngạch, gia hạn thông tin đăng nhập đã hết hạn của tài khoản nếu cần. Nó đợi tối đa 2,5 giây, sau đó kiểm tra lại tuyến đường trước khi bị từ chối.
+
+Một tuyến đường chỉ được đóng bằng cài đặt hoặc bằng phím, không có bộ lọc riêng, cũng chờ một mô hình bị khóa quay lại, tối đa 90 giây theo mặc định, nhưng chỉ đối với các khóa [mà tổ hợp chờ đợi](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Khóa do 429 để lại từ một nhà cung cấp không có giới hạn cho mỗi mô hình trong OmniRoute ( ví dụ:OpenAI hoặc Mistral) không phải là một trong số đó. Đối với việc khóa như vậy và đối với tài khoản bị tạm dừng, việc từ chối là ngay lập tức và kéo dài thời gian còn lại.
+
+Tin nhắn đưa ra lý do mà không nêu tên tài khoản. Lý do chỉ xem xét các tài khoản mà khóa có thể sử dụng:
+
+| Lý do                                                                          | Điều gì giúp ích                                                                                                      |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Hạn ngạch còn lại vẫn chưa được biết                                           | Hãy thử lại ngay; nếu vẫn tiếp tục, hãy đăng nhập lại vào tài khoản                                                   |
+| Các tài khoản phù hợp đã bị tạm dừng                                           | Hãy thử lại khi quá trình tạm dừng kết thúc                                                                           |
+| Các tài khoản phù hợp không còn hạn ngạch                                      | Hãy thử lại sau khi thiết lập lại                                                                                     |
+| Các tài khoản được kết nối thuộc về các nhà cung cấp được đánh dấu ToS "tránh" | Bật "Bao gồm các nhà cung cấp được đánh dấu ToS: tránh trong tự động" trên trang Combo hoặc yêu cầu trực tiếp mô hình |
+| Cài đặt định tuyến hiện tại hoặc khóa không để lại ai                          | Thay đổi chúng hoặc kết nối một tài khoản khác                                                                        |
+| Không có nhà cung cấp được kết nối nào phù hợp                                 | Kết nối một hoặc sử dụng một tuyến đường khác                                                                         |
+
+Khi biết được sự chờ đợi, câu trả lời sẽ mang `Retry-After`. `x-should-retry: false` yêu cầu khách hàng không lặp lại yêu cầu vì thời gian chờ không xác định hoặc lâu hơn 60 giây. Một yêu cầu phát trực tuyến đã chờ có thể đã mở kết nối: yêu cầu này nhận được lý do tương tự như một sự kiện lỗi nhưng không có các tiêu đề này.
+
+Bí danh mô hình của tuyến `auto` cũng bị từ chối tương tự, chờ hạn ngạch giống nhau và các tài khoản bị loại trừ tương tự. Nó có thể bị từ chối ngay lập tức khi tuyến đường đó sẽ chờ một mô hình bị khóa.
+
+Một bước của tổ hợp được lưu trữ không bị từ chối: khi lộ trình của nó trống thì bước tiếp theo sẽ trả lời và nếu không có bước nào có thể thì mô hình dự phòng chung vẫn có thể. Bước `auto` đơn giản chờ hạn ngạch trước; một bước `auto/…` thì không. Các tài khoản mà khóa bị loại khỏi một tuyến đường cũng nằm ngoài tuyến đường đó dưới dạng một bước và dưới dạng mô hình dự phòng toàn cầu.
+
 ### Kiểm soát ứng viên theo từng khóa (#7819, Cấp 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = hậu tố sau `auto/` hoặc `auto` theo nghĩa đen cho kênh cơ sở) là một** chỉ đọc** điểm cuối liệt kê nhóm ứng cử viên hiện tại của kênh `auto/*` được trang trí bằng khả năng tiếp cận trực tiếp, sử dụng lại các lần đọc khả năng phục hồi hiện có (không bao giờ là bộ ngắt thô `state`):
 
 - nhà cung cấp cầu dao — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- thời gian hồi chiêu kết nối — `rateLimitedUntil` / `testStatus` trên hàng `provider_connections` đã giải quyết
+- thời gian hồi chiêu kết nối — `rateLimitedUntil` / `testStatus` trên hàng `provider_connections` đã giải quyết (trạng thái `unavailable` có thể tồn tại lâu hơn thời gian tạm dừng khoảng một phút, trong khi các tuyến đường đã sử dụng tài khoản)
 - mô hình khóa — `isModelLocked(provider, connectionId, model)`
 
-Mỗi ứng cử viên cũng mang cờ `excluded` của khóa API này. Các loại trừ được lưu trữ trên mỗi khóa API ( bảng `auto_candidate_overrides`, di chuyển `128`) — OmniRoute là đối tượng thuê đơn lẻ không có bảng `users`, vì vậy `apiKeyId` là danh tính thực gần nhất của mỗi người gọi — và được thực thi tại điểm nghẽn nhóm ứng viên trong `open-sse/services/autoCombo/virtualFactory.ts` thông qua `filterExcludedCandidates()` thuần túy, đã được kiểm tra đơn vị (`open-sse/services/autoCombo/candidateOverrides.ts`). Bộ lọc là** mở không thành công** : cả hai lỗi tra cứu apiKeyId/channel hoặc DB không được đặt đều khiến nhóm không được lọc, do đó, toán tử không có cấu hình ghi đè sẽ thấy định tuyến byte giống hệt trước tính năng này.
+Mỗi ứng cử viên cũng mang cờ `excluded` của khóa API này. Các loại trừ được lưu trữ trên mỗi khóa API ( bảng `auto_candidate_overrides`, di chuyển `128`) — OmniRoute là đối tượng thuê đơn lẻ không có bảng `users`, vì vậy `apiKeyId` là danh tính thực gần nhất của mỗi người gọi — và được thực thi tại điểm tắc nghẽn nhóm ứng viên trong `open-sse/services/autoCombo/virtualFactory.ts` thông qua `filterExcludedCandidates()` thuần túy, đã được kiểm tra đơn vị (`open-sse/services/autoCombo/candidateOverrides.ts`). Bộ lọc là** mở không thành công** : cả hai lỗi tra cứu apiKeyId/channel hoặc DB không được đặt đều khiến nhóm không được lọc, do đó, toán tử không có cấu hình ghi đè sẽ thấy định tuyến byte giống hệt trước tính năng này. Sau khi khóa loại trừ một tài khoản trên một kênh, một nhóm trống vẫn trống ở đó: yêu cầu bị [từ chối](#when-an-auto-route-is-refused-http-503) thay vì tiếp cận tài khoản bị loại trừ.
 
 **Trì hoãn đến một vấn đề tiếp theo:** trọng số mỗi ứng cử viên, thứ tự + rõ ràng ( — cấp 3 cung cấp vào các đường dẫn chiến lược weighted/priority hiện có) và ghim chiến lược `combo.ts` cụ thể cho mỗi kênh `auto/*` (Cấp 4). Xem kế hoạch #7819 để biết câu hỏi mở về việc liệu phần ghi đè nên duy trì trên mỗi khóa API hay trở thành toàn cầu theo mô hình một đối tượng thuê.
 
@@ -168,9 +228,37 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 Hai cạm bẫy phổ biến:
 
 - **`auto` không sử dụng combo của bạn.** `auto`/`auto/*` xây dựng nhóm ứng viên không có cấu hình của riêng mình và chỉ tư vấn các tổ hợp liên tục nếu tổ hợp có tên theo nghĩa đen là `auto` (không được khuyến nghị). Để định tuyến qua một tổ hợp, hãy gửi tên chính xác của nó — chứ không phải `auto`.
-- **`openrouter/auto` là một sản phẩm OpenRouter trả phí thực sự** ("Tự động có sẵn tốt nhất"), không phải bí danh OmniRoute. Đây là mục nhập mô hình tĩnh duy nhất của sổ đăng ký OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) và được lập hóa đơn riêng. Sử dụng Cài đặt → Định tuyến → Ẩn các mô hình trả phí để loại trừ nó khỏi nhóm `auto`.
+- **`openrouter/auto` là một sản phẩm OpenRouter trả phí thực sự** ("Tự động có sẵn tốt nhất"), không phải bí danh OmniRoute. Đây là mục nhập mô hình tĩnh duy nhất của sổ đăng ký OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) và được lập hoá đơn riêng. Sử dụng Cài đặt → Định tuyến → Ẩn các mô hình trả phí để loại trừ nó khỏi nhóm `auto`.
 
 Xem [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) và [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) để biết sự nhầm lẫn ban đầu của tài liệu này.
+
+### Đã xác nhận dự phòng quá tải cho các tổ hợp trò chuyện ưu tiên
+
+Đặt `config.fallbackOnlyOnConfirmedOverload` thành `true` trên tổ hợp ưu tiên với chính xác hai bước `kind: "model"` rõ ràng. Cài đặt này bị tắt theo mặc định và không thay đổi gì trên các combo khác. Nó áp dụng khi gọi trực tiếp tổ hợp trò chuyện cấp cao nhất đó, không áp dụng cho các tham chiếu tổ hợp lồng nhau mở rộng, các tuyến điểm cuối khác hoặc mặc định kết hợp chung.
+
+Bước thứ hai chỉ đủ điều kiện sau khi từ chối `provider_overloaded` có cấu trúc từ JSON tương thích với OpenAI hoặc lỗi SSE trước khi xuất. Chỉ riêng trạng thái HTTP, thiếu thông tin xác thực, lỗi chính sách và ngân sách cũng như lỗi sau nội dung, lý do hoặc lệnh gọi công cụ đều không đủ điều kiện. Một cuộc thăm dò có giới hạn ngắn coi các định dạng không xác định là không đủ điều kiện. Sự kết hợp này không có dự phòng toàn cầu hoặc công văn đầu cơ. Cả hai nhánh vẫn chạy ủy quyền thông thường, lựa chọn kết nối và kiểm tra chính sách yêu cầu, do đó, tài khoản có giới hạn tỷ lệ sẽ chuyển giao cho tài khoản tiếp theo của cùng một mô hình. Quá tải được xác nhận sẽ kết thúc ngay lập tức mà không cần thử các tài khoản khác. Mô hình thứ hai nhận các thông điệp gốc mà không có ghi chú hoặc bản tóm tắt chuyển giao chung.
+
+### Chọn một combo từ lời nhắc
+
+Khi bật `PROMPT_TAG_ROUTING_ENABLED` (mặc định nó bị tắt), `[tag]` ở đầu thông báo của người dùng sẽ đặt tên cho tổ hợp câu trả lời. Máy khách giữ một mô hình được chọn và người đó chuyển đổi các tổ hợp trong khi nhập:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Yêu cầu này chuyển đến tổ hợp `audit-pro` và nhà cung cấp nhận được `review the patch`.
+
+- Thẻ là tên kết hợp, có hoặc không có `combo/`. Chữ hoa và chữ thường chỉ được tính khi hai combo có cùng tên.
+- Thẻ mới nhất được giữ cho đến khi thẻ khác được nhập. Khách hàng phải gửi toàn bộ cuộc trò chuyện, giống như khách hàng đại lý thường làm.
+- Thẻ không có tên kết hợp là văn bản thuần túy: `[see the docs]` vẫn ở trong lời nhắc. Tên của tổ hợp không hoạt động, tổ hợp không có mô hình trò chuyện hoặc của một phím API cũng không thể sử dụng.
+- Yêu cầu phải yêu cầu một combo hoặc một lộ trình `auto`. Một mô hình cụ thể luôn thắng, kể cả khi ánh xạ kết hợp → mô hình gửi nó tới một kết hợp.
+- Khóa API được ghim, `X-Route-Model`, móc yêu cầu trước, định tuyến nhiệm vụ hoặc tìm kiếm trên web và quy tắc lý luận sẽ giữ nguyên lựa chọn của họ.
+- Một tin nhắn chỉ là một thẻ vẫn chọn tổ hợp nhưng vẫn giữ nguyên văn bản của nó vì một số nhà cung cấp từ chối một tin nhắn trống.
+
+Bất kỳ ai có thể viết lời nhắc đều có thể chọn bất kỳ tổ hợp nào mà phím API có thể sử dụng. Hạn chế tổ hợp phím khi người khác viết lời nhắc.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ curl -sS http://localhost:20128/v1/chat/completions \
 
 Hỗ trợ công cụ kết hợp của OmniRoute** 22 chiến lược định tuyến** (được khai báo trong `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Bản thân công cụ Auto Combo được hiển thị theo chiến lược `auto` ; những cái khác có sẵn cho các combo liên tục.
 
-| Chiến lược          | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                                              |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Danh sách đặt hàng mục tiêu đầu tiên với mức độ ưu tiên rõ ràng                                                                                                                                                                                                                                                                                                                                                         |
-| `weighted`          | Rút ngẫu nhiên theo tỷ lệ theo yêu cầu theo trọng lượng mục tiêu; các mục tiêu khác trở thành mục tiêu dự phòng (xem bên dưới)                                                                                                                                                                                                                                                                                          |
-| `round-robin`       | Duyệt qua các mục tiêu theo thứ tự, theo đợt cố định (3 lần thành công cho mỗi mục tiêu theo mặc định; xem bên dưới)                                                                                                                                                                                                                                                                                                    |
-| `context-relay`     | Thứ tự ưu tiên cộng với bản tóm tắt chuyển giao khi cuộc trò chuyện chuyển sang tài khoản khác                                                                                                                                                                                                                                                                                                                          |
-| `fill-first`        | Điền vào hạn ngạch của từng mục tiêu trước khi chuyển sang mục tiêu tiếp theo                                                                                                                                                                                                                                                                                                                                           |
-| `p2c`               | Lấy mẫu hai mục tiêu và ưu tiên mục tiêu lành mạnh hơn, nhanh hơn                                                                                                                                                                                                                                                                                                                                                       |
-| `random`            | Trộn Fisher-Yates tươi theo yêu cầu; các yêu cầu liên tiếp có thể bắt đầu trên cùng một mục tiêu                                                                                                                                                                                                                                                                                                                        |
-| `least-used`        | Chọn mục tiêu có ít yêu cầu được ghi lại nhất trong kết hợp này (mỗi tài khoản + mô hình)                                                                                                                                                                                                                                                                                                                               |
-| `cost-optimized`    | Trước tiên hãy thử giá mã thông báo đầu vào danh mục thấp nhất; giá không xác định sẽ được tính cuối cùng (không phải chi phí yêu cầu cuối cùng)                                                                                                                                                                                                                                                                        |
-| `reset-aware` ⭐    | Điểm phiên còn lại và hạn ngạch hàng tuần cộng với mức độ khẩn cấp thiết lập lại; gần quan hệ xoay                                                                                                                                                                                                                                                                                                                      |
-| `reset-window`      | Ưu tiên các mục tiêu có thời hạn hạn ngạch được đặt lại sớm nhất                                                                                                                                                                                                                                                                                                                                                        |
-| `expiry-first`      | Chi tiêu tài khoản có hạn ngạch sẽ hết hạn chưa được sử dụng trước — phần còn lại cao nhất với thời hạn đặt lại gần nhất sẽ được ưu tiên                                                                                                                                                                                                                                                                                |
-| `headroom`          | Chọn mục tiêu có khoảng trống hạn ngạch còn lại nhiều nhất                                                                                                                                                                                                                                                                                                                                                              |
-| `quota-weighted`    | Phân phối các yêu cầu theo hạn ngạch sẵn có và tải trọng trên chuyến bay; duy trì mối quan hệ phiên                                                                                                                                                                                                                                                                                                                     |
-| `strict-random`     | Bộ bài xáo trộn trên mỗi combo: mỗi mục tiêu được sử dụng một lần trước khi cải tổ lại; chu kỳ cuối cùng của một chu kỳ không bao giờ bắt đầu chu kỳ tiếp theo                                                                                                                                                                                                                                                          |
-| `auto`              | Sử dụng tính điểm Tự động kết hợp (16 yếu tố) —** khuyến khích**                                                                                                                                                                                                                                                                                                                                                        |
-| `lkgp`              | Đường dẫn tốt được biết đến lần cuối (ghim vào nhà cung cấp thành công cuối cùng, sau đó quay lại các quy tắc)                                                                                                                                                                                                                                                                                                          |
-| `context-optimized` | Trước tiên hãy thử cửa sổ ngữ cảnh lớn nhất đã biết (giới hạn khả năng của mô hình đã được giải quyết)                                                                                                                                                                                                                                                                                                                  |
-| `cache-optimized`   | Ưu tiên kết nối đủ điều kiện có khả năng giữ tiền tố lời nhắc trong bộ đệm (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                    |
-| `fusion` 🧬         | Phân phát song song một nhóm người mẫu, sau đó tổng hợp một câu trả lời thông qua giám khảo (xem bên dưới)                                                                                                                                                                                                                                                                                                              |
-| `pipeline`          | Chạy các mục tiêu một cách tuần tự, xâu chuỗi đầu ra của từng bước thành đầu vào của bước tiếp theo; chỉ có câu trả lời cuối cùng được trả lại (#6396)                                                                                                                                                                                                                                                                  |
-| `jev`               | Danh sách ưu tiên do người dùng xếp hạng; TypeSafe Jev thừa nhận mục nào chạy theo yêu cầu này. Người chiến thắng đầu tiên, các mục tiêu được thừa nhận khác giữ nguyên trật tự của bạn. Chọn tham gia và thanh toán: chỉ được gọi khi `COMBO_JEV_STRATEGY_ENABLED` bật (tắt mặc định); mỗi cuộc gọi sẽ gửi một đoạn trích có giới hạn tới api.typesafe.ai. Quay trở lại đơn đặt hàng của bạn khi không có sẵn (#15276) |
+| Chiến lược          | Sự miêu tả                                                                                                                                                                                                                                                                                                                                                                                               |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Danh sách đặt hàng mục tiêu đầu tiên với mức độ ưu tiên rõ ràng                                                                                                                                                                                                                                                                                                                                          |
+| `weighted`          | Rút ngẫu nhiên theo tỷ lệ theo yêu cầu theo trọng lượng mục tiêu; các mục tiêu khác trở thành mục tiêu dự phòng (xem bên dưới)                                                                                                                                                                                                                                                                           |
+| `round-robin`       | Duyệt qua các mục tiêu theo thứ tự, theo đợt cố định (3 lần thành công cho mỗi mục tiêu theo mặc định; xem bên dưới)                                                                                                                                                                                                                                                                                     |
+| `context-relay`     | Thứ tự ưu tiên cộng với bản tóm tắt chuyển giao khi cuộc trò chuyện chuyển sang tài khoản khác                                                                                                                                                                                                                                                                                                           |
+| `fill-first`        | Điền vào hạn ngạch của từng mục tiêu trước khi chuyển sang mục tiêu tiếp theo                                                                                                                                                                                                                                                                                                                            |
+| `p2c`               | Lấy mẫu hai mục tiêu và ưu tiên mục tiêu lành mạnh hơn, nhanh hơn                                                                                                                                                                                                                                                                                                                                        |
+| `random`            | Trộn Fisher-Yates tươi theo yêu cầu; các yêu cầu liên tiếp có thể bắt đầu trên cùng một mục tiêu                                                                                                                                                                                                                                                                                                         |
+| `least-used`        | Chọn mục tiêu có ít yêu cầu được ghi lại nhất trong kết hợp này (mỗi tài khoản + mô hình)                                                                                                                                                                                                                                                                                                                |
+| `cost-optimized`    | Trước tiên hãy thử giá mã thông báo đầu vào danh mục thấp nhất; giá không xác định sẽ được tính cuối cùng (không phải chi phí yêu cầu cuối cùng)                                                                                                                                                                                                                                                         |
+| `reset-aware` ⭐    | Điểm phiên còn lại và hạn ngạch hàng tuần cộng với mức độ khẩn cấp thiết lập lại; gần quan hệ xoay                                                                                                                                                                                                                                                                                                       |
+| `reset-window`      | Ưu tiên các mục tiêu có thời hạn hạn ngạch được đặt lại sớm nhất                                                                                                                                                                                                                                                                                                                                         |
+| `expiry-first`      | Chi tiêu tài khoản có hạn ngạch sẽ hết hạn chưa được sử dụng trước — phần còn lại cao nhất với thời hạn đặt lại gần nhất sẽ được ưu tiên                                                                                                                                                                                                                                                                 |
+| `headroom`          | Chọn mục tiêu có khoảng trống hạn ngạch còn lại nhiều nhất                                                                                                                                                                                                                                                                                                                                               |
+| `quota-weighted`    | Phân phối các yêu cầu theo hạn ngạch sẵn có và tải trọng trên chuyến bay; duy trì mối quan hệ phiên                                                                                                                                                                                                                                                                                                      |
+| `strict-random`     | Bộ bài xáo trộn trên mỗi combo: mỗi mục tiêu được sử dụng một lần trước khi cải tổ lại; chu kỳ cuối cùng của một chu kỳ không bao giờ bắt đầu chu kỳ tiếp theo                                                                                                                                                                                                                                           |
+| `auto`              | Sử dụng tính điểm Tự động kết hợp (16 yếu tố) —** khuyến khích**                                                                                                                                                                                                                                                                                                                                         |
+| `lkgp`              | Đường dẫn tốt được biết đến lần cuối (ghim vào nhà cung cấp thành công cuối cùng, sau đó quay lại các quy tắc)                                                                                                                                                                                                                                                                                           |
+| `context-optimized` | Trước tiên hãy thử cửa sổ ngữ cảnh lớn nhất đã biết (giới hạn khả năng của mô hình đã được giải quyết)                                                                                                                                                                                                                                                                                                   |
+| `cache-optimized`   | Ưu tiên kết nối đủ điều kiện có khả năng giữ tiền tố lời nhắc trong bộ đệm (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                     |
+| `fusion` 🧬         | Phân phát song song một nhóm người mẫu, sau đó tổng hợp một câu trả lời thông qua giám khảo (xem bên dưới)                                                                                                                                                                                                                                                                                               |
+| `pipeline`          | Chạy các mục tiêu một cách tuần tự, xâu chuỗi đầu ra của từng bước thành đầu vào của bước tiếp theo; chỉ có câu trả lời cuối cùng được trả lại (#6396)                                                                                                                                                                                                                                                   |
+| `jev`               | Danh sách ưu tiên do người dùng xếp hạng; Jev thừa nhận mục nào chạy theo yêu cầu này. Người chiến thắng đầu tiên, phần còn lại giữ trật tự của bạn. Đã trả phí: chỉ được gọi khi `COMBO_JEV_STRATEGY_ENABLED` bật (tắt mặc định); mỗi cuộc gọi sẽ gửi một đoạn trích có giới hạn hoặc truy vấn tìm kiếm hoặc trang URL tới api.typesafe.ai. Quay trở lại đơn đặt hàng của bạn khi không có sẵn (#15276) |
 
 ⭐ = Mới trong v3.8.0 · 🧬 = Mới trong v3.8.36
 
-Chiến lược `jev` chỉ thực hiện các cuộc gọi TypeSafe trả phí khi `COMBO_JEV_STRATEGY_ENABLED` được bật. Chỉ riêng khóa TypeSafe được lưu trữ sẽ không kích hoạt nó. Khi tắt cờ, tổ hợp sẽ giữ nguyên mệnh lệnh của nhà điều hành mà không thực hiện cuộc gọi đó (`open-sse/services/combo/jevAsk.ts`).
+Chiến lược `jev` chỉ thực hiện các cuộc gọi TypeSafe trả phí khi `COMBO_JEV_STRATEGY_ENABLED` được bật. Chỉ riêng khóa TypeSafe được lưu trữ sẽ không kích hoạt nó. Khi tắt cờ, tổ hợp sẽ giữ nguyên mệnh lệnh của nhà điều hành mà không thực hiện cuộc gọi đó (`open-sse/services/combo/jevAsk.ts`). Khi OmniRoute không tìm thấy văn bản nào của người dùng để gửi, combo cũng giữ nguyên thứ tự đó mà không cần cuộc gọi. Nó chỉ đọc `messages`, `input` và `prompt`, do đó, điều này bao gồm việc xếp hạng lại, yêu cầu nhúng có `input` là một danh sách, một hình ảnh trong cuộc trò chuyện không có văn bản và tìm kiếm hoặc tìm nạp trang trong một tổ hợp chọn `jev` chỉ để trò chuyện.
+
+Một combo cũng có thể chọn `jev` cho lộ trình `search` hoặc `web-fetch` của nó. Tuyến đường đó gửi truy vấn tìm kiếm hoặc trang URL tới api.typesafe.ai, không bao giờ gửi kết quả hoặc văn bản trang. URL không có thông tin người dùng, đoạn của nó và các tham số truy vấn không có trong danh sách cho phép trong `open-sse/services/combo/jevWebCapabilities.ts`; đường dẫn của nó được gửi như nó vốn có. Nhà cung cấp mà Jev chọn sẽ chạy trước và mọi mục tiêu khác vẫn theo thứ tự của bạn dưới dạng dự phòng.
 
 ### Thứ tự ưu tiên và yêu cầu tương thích
 
@@ -312,14 +402,15 @@ Tùy chọn chỉ thay đổi thứ tự. Nó không bao giờ tăng `max_tokens
 - Yêu cầu định dạng OpenAI sẽ chuyển đến mục tiêu định dạng Claude với ngân sách tư duy số học. Người dịch thêm ngân sách đó vào `max_tokens`, lên tới mức trần của mục tiêu (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` được đặt trên giá trị được yêu cầu. OmniRoute sau đó nâng `max_tokens` lên tầng đó, lên tới mức trần của mục tiêu.
 
-Bốn điều hạn chế sự thay đổi:
+Năm điều hạn chế sự thay đổi:
 
 - Mục tiêu được đặt để chỉ tiến lên khi hết hạn ngạch sẽ giữ nguyên vị trí của nó và không có mục tiêu nào sau đó vượt lên trước mục tiêu đó.
 - Trong kết hợp `weighted`, mục tiêu có bước có trọng số `0` không bao giờ tiến về phía trước. Nó vẫn là một dự phòng.
 - Một mục tiêu có cửa sổ ngữ cảnh không xác định sẽ không bao giờ vượt qua được mục tiêu được biết là phù hợp.
+- Không có mục tiêu nào di chuyển từ nhóm bối cảnh này sang nhóm bối cảnh khác. Khi yêu cầu được ước tính vượt quá giới hạn ngữ cảnh đã biết của mục tiêu, các mục tiêu phù hợp có ghi đè ngữ cảnh được lưu trữ sẽ tạo thành một nhóm vượt lên trên các mục tiêu chỉ có trong danh mục, ngay cả khi không còn chỗ đầu ra. `priority` và `auto` chỉ chia các nhóm khi ước tính cao hơn ghi đè ngữ cảnh thủ công nhưng không quá năm lần (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` giữ thứ tự đã lưu.
 
-Tùy chọn này không có hiệu lực trong các combo `round-robin`, `jev`, `fusion` và `pipeline`. Nó cũng không sắp xếp lại các mục của tổ hợp chạy tổ hợp lồng nhau với `nestedComboMode: "execute"`; tổ hợp lồng nhau tuân theo cài đặt riêng của nó. Trong các chiến lược như `cost-optimized`, `least-used` và `random`, mối quan hệ của bộ đệm nhanh sẽ chạy sau và có thể sắp xếp lại các mục tiêu.
+Tùy chọn này không có hiệu lực trong các combo `round-robin`, `jev`, `fusion` và `pipeline`. Nó cũng không sắp xếp lại các mục của tổ hợp chạy tổ hợp lồng nhau với `nestedComboMode: "execute"`; tổ hợp lồng nhau tuân theo cài đặt riêng của nó. Trong các chiến lược như `cost-optimized`, `least-used` và `random`, mối quan hệ của bộ đệm nhanh sẽ chạy sau và có thể sắp xếp lại các mục tiêu. Trong `context-relay` điều đó chỉ xảy ra khi khách hàng gửi `prompt_cache_key`, ở cấp cao nhất hoặc ở `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Riêng biệt, nếu `evalRouting` được bật, các kết quả đánh giá gần đây đủ điều kiện có thể sắp xếp lại các mục tiêu trước khi bộ lọc tương thích chạy.
 
@@ -330,8 +421,8 @@ Khi điều tra thay đổi về thứ tự, hãy so sánh các mục tiêu đã
 `weighted` là một** rút ngẫu nhiên theo tỷ lệ theo yêu cầu** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), không phải bộ cân bằng:
 
 - Mỗi yêu cầu rút ra** một** bước có xác suất `weight / totalWeight`; các bước còn lại được sắp xếp theo trọng số giảm dần làm chuỗi dự phòng cho yêu cầu đó.
-- Một bước có trọng số là `0` (hoặc thiếu) là** không bao giờ vẽ** trong khi bất kỳ bước nào khác có trọng số > 0 — thì nó chỉ có thể đóng vai trò dự phòng sau khi bước rút ra không thành công. Chỉ khi** tất cả** trọng số là 0 thì việc lựa chọn có trở nên thống nhất hay không.
-- Các bước có mục tiêu là tất cả các bước không có sẵn của nhà cung cấp — ngắt mạch `OPEN`, thời gian hồi chiêu kết nối, khóa mô hình — sẽ bị xóa khỏi lượt rút thăm trước khi nó xảy ra (`open-sse/services/combo/targetResolution.ts`), vì vậy, một bước lành mạnh duy nhất có thể tạm thời giành được mọi yêu cầu.
+- Một bước có trọng số là `0` (hoặc bị thiếu) là** không bao giờ vẽ** trong khi bất kỳ bước nào khác có trọng số > 0 — thì nó chỉ có thể đóng vai trò dự phòng sau khi bước rút ra không thành công. Chỉ khi** tất cả** trọng số là 0 thì việc lựa chọn có trở nên thống nhất hay không.
+- Các bước có mục tiêu là tất cả các bước không có sẵn của nhà cung cấp — ngắt mạch `OPEN`, thời gian hồi chiêu kết nối, khóa mô hình — sẽ bị xóa khỏi lượt rút thăm trước khi nó xảy ra (`open-sse/services/combo/targetResolution.ts`), vì vậy, một bước lành mạnh có thể tạm thời giành được mọi yêu cầu.
 - `stickyWeightedLimit` (cấu hình kết hợp, tắt `1` = mặc định) ghim bước đã vẽ để đạt được nhiều thành công liên tiếp trước khi vẽ lại.
 
 Để xoay vòng nghiêm ngặt, hãy sử dụng `round-robin`; trọng số bằng nhau trên `weighted` cho — thống kê không cân bằng — nghiêm ngặt.
@@ -518,9 +609,11 @@ Trình tạo đề xuất chỉ sử dụng lại các hàng danh mục tùy ch�
 - **Chế độ sự cố**: >50% ở trạng thái OPEN → tắt khám phá, tối đa hóa độ ổn định
 - **Khôi phục sau thời gian chờ**: Sau khi hết thời gian loại trừ, yêu cầu đầu tiên là một yêu cầu "thăm dò" với thời gian chờ ngắn hơn
 
-## Khám phá bằng Bandit
+## Thám hiểm tên cướp
 
-5% số yêu cầu (có thể cấu hình) được định tuyến ngẫu nhiên tới các nhà cung cấp để khám phá. Tính năng này bị tắt trong chế độ sự cố.
+5% yêu cầu (có thể định cấu hình) được chuyển đến các nhà cung cấp ngẫu nhiên để khám phá. Bị vô hiệu hóa trong chế độ sự cố.
+
+Một cuộc trò chuyện đã có một tài khoản có thể sử dụng được sẽ không tham gia vào các lần rút thăm ngẫu nhiên: việc khám phá cũng như việc xoay vòng giữa các điểm gần nhau sẽ không di chuyển cuộc trò chuyện đó vì một lần di chuyển sẽ tốn bộ nhớ đệm nhắc nhở ngược dòng. Nó vẫn ở trên mô hình mà nó đã mở ngay cả khi có sẵn một mô hình rẻ hơn: lợi thế về giá của một mô hình khác không được tính vào việc di chuyển nó và mức giá cao hơn vẫn được tính vào mô hình đó. Nó thay đổi mô hình khi điểm của ứng viên khác cao hơn ít nhất 0,1 mà không có lợi thế đó (ví dụ: cả hai đều được đo lường và ứng viên kia nhanh hơn nhiều), khi mô hình của nó vượt quá ngân sách yêu cầu hoặc khi tài khoản của nó bị tạm dừng, hết hạn ngạch hoặc nằm ngoài danh sách khóa API. Một mô hình không có độ trễ đo được sẽ được tính điểm bằng một mô hình giả định; khi giả định một trong hai bên của sự so sánh đó, thì mô hình kia được tính là không nhanh hơn mô hình đang sử dụng. Các cuộc hội thoại mới vẫn tham gia và mọi yêu cầu khi `disableSessionStickiness` được bật cũng vậy. Điều này áp dụng cho bộ định tuyến `rules` và `score`.
 
 ## API
 
@@ -552,7 +645,7 @@ curl -X POST http://localhost:20128/api/combos \
 Các combo `strategy: "auto"` liên tục có thể đặt `config.routerStrategy` (hoặc `config.auto.routerStrategy` kế thừa) thành một trong:
 
 - `rules` — tính điểm có trọng số mặc định
-- `score` — chọn điểm có trọng số được cấu hình cao nhất. Mối quan hệ chính xác duy trì thứ tự ứng cử viên được cấu hình; các mẫu `explorationRate` hiện có từ nhóm được xếp hạng đầy đủ.
+- `score` — chọn điểm có trọng số được cấu hình cao nhất. Mối quan hệ chính xác duy trì thứ tự ứng cử viên được cấu hình; các mẫu `explorationRate` hiện có từ nhóm được xếp hạng đầy đủ. Một cuộc trò chuyện đang diễn ra vẫn giữ nguyên mô hình của nó trừ khi một cuộc trò chuyện khác đạt điểm cao hơn ít nhất 0,1 mà không tính mức giá thấp hơn.
 - `cost` / `eco` — nhà cung cấp sức khỏe rẻ nhất
 - `latency` / `fast` — độ trễ p95 thấp nhất kèm theo hình phạt về độ tin cậy
 - `sla-aware` / `sla` — thích các ứng viên đáp ứng độ trễ p95, tỷ lệ lỗi và chi phí tùy chọn SLOs
@@ -691,6 +784,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Thử** nhà cung cấp tốt được biết đến lần cuối** (nếu được đặt) trước, sau đó quay lại chiến lược `rules`. Hữu ích cho tính ổn định của phiên — cùng một nhà cung cấp xử lý các yêu cầu tiếp theo trong một cuộc trò chuyện.
 
+Khi giá có trọng số lớn nhất (gói `cost-saver` hoặc trọng lượng tùy chỉnh có tác dụng tương tự), giá sẽ chấm điểm các mẫu của nhà cung cấp đó và chọn ra mẫu tốt nhất. Tốc độ chỉ được tính khi mỗi mô hình đó có độ trễ đo được. Cuộc trò chuyện vẫn giữ nguyên mô hình hiện tại trừ khi một cuộc trò chuyện khác rõ ràng thắng. Với bất kỳ trọng số nào khác, nó sẽ chọn mô hình đầu tiên trong nhóm.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -706,6 +801,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -886,7 +992,7 @@ Hơn 30 mô hình được chấm điểm trên 6 loại tác vụ (`coding`, `r
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Ngoài những điều đó, các thành phần `auto/<category>[:<tier>]`, IDs họ mô hình (ví dụ `auto/claude-opus`) và các bí danh `auto/best-*` / `auto/pro-*` trong `builtinCatalog.ts` cũng được giải quyết.
+Ngoài những điều đó, các thành phần `auto/<category>[:<tier>]` và [`auto/<family>[:<tier>]`](#model-families-and-tiers) và các bí danh `auto/best-*` / `auto/pro-*` trong `builtinCatalog.ts` cũng giải quyết được.
 
 ## Cách các bậc hoạt động trong Auto-Combo
 

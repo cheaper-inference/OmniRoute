@@ -11,13 +11,13 @@ Is comhaid JSON iad rialacha comhbhrúite a luchtaítear ag am rite. Is sonraí 
 
 ## Pacáistí Rialacha Caveman
 
-Tá pacáistí rialacha Caveman suite faoi:
+Tá pacáistí rialacha Caveman beo faoi:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Tá ionaduithe i ngach pacáiste a chuirtear i bhfeidhm ar ghnáthphrós tar éis na réigiúin chosanta a leithlisiú.
+Tá míreanna athsholáthair i ngach pacáiste a bhaineann le gnáthphrós tar éis réigiúin chosanta a bheith scoite amach.
 
 ```json
 {
@@ -44,22 +44,24 @@ Tá ionaduithe i ngach pacáiste a chuirtear i bhfeidhm ar ghnáthphrós tar éi
 
 ### Réimsí Caveman
 
-| Réimse                   | Riachtanach | Cur síos                                                                                                |
-| ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------- |
-| `language`               | tá          | Eochair teanga cosúil le BCP-47, amhail `en`, `pt-BR`, `es`                                             |
-| `category`               | tá          | Ainm comhaid/catagóir an phacáiste, mar shampla `filler` nó `dedup`                                     |
-| `rules`                  | tá          | Eagar de rialacha ionadaithe regex                                                                      |
-| `rules[].name`           | tá          | Ainm cobhsaí na rialach                                                                                 |
-| `rules[].pattern`        | tá          | Foinse regex JavaScript                                                                                 |
-| `rules[].flags`          | níl         | Bratacha regex JavaScript; `gi` de réir réamhshocraithe                                                 |
-| `rules[].replacement`    | níl         | Teaghrán ionaid nó luach cúltaca nuair nach bhfaigheann `replacementMap` meaitseáil                     |
-| `rules[].replacementMap` | níl         | Ionaduithe a bhaineann go sonrach le meaitseáil, agus an téacs meaitseáilte normalaithe mar eochair acu |
-| `rules[].context`        | níl         | `all`, `user`, `assistant`, nó `system`; `all` de réir réamhshocraithe                                  |
-| `rules[].category`       | níl         | `filler`, `context`, `structural`, `dedup`, `terse`, nó `ultra`                                         |
-| `rules[].minIntensity`   | níl         | `lite`, `full`, nó `ultra`; `lite` de réir réamhshocraithe                                              |
-| `rules[].description`    | níl         | Achoimre inléite ag daoine ar an riail                                                                  |
+| Réimse                   | Ag teastáil | Cur síos                                                                                 |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------- |
+| `language`               | tá          | eochair teanga BCP-47-like mar `en`, `pt-BR`, `es`                                       |
+| `category`               | tá          | Pacáiste catagóir filename/category, mar shampla `filler` nó `dedup`                     |
+| `rules`                  | tá          | Sraith rialacha athsholáthair regex                                                      |
+| `rules[].name`           | tá          | Ainm riail cobhsaí                                                                       |
+| `rules[].pattern`        | tá          | foinse JavaScript regex                                                                  |
+| `rules[].flags`          | níl         | bratacha JavaScript regex; `gi` réamhshocraithe                                          |
+| `rules[].replacement`    | níl         | Teaghrán athsholáthair nó cúltaca nuair a chailleann `replacementMap`                    |
+| `rules[].replacementMap` | níl         | Athsholáthairtí meaitseáilte ar leith arna n-eochrú ag téacs comhoiriúnaithe normalaithe |
+| `rules[].context`        | níl         | `all`, `user`, `assistant`, nó `system`; `all` réamhshocraithe                           |
+| `rules[].category`       | níl         | `filler`, `context`, `structural`, `dedup`, `terse`, nó `ultra`                          |
+| `rules[].minIntensity`   | níl         | `lite`, `full`, nó `ultra`; `lite` réamhshocraithe                                       |
+| `rules[].description`    | níl         | Achoimre ar riail inléite ag an duine                                                    |
 
-Úsáid `flags` nuair atá meaitseáil cásíogair tábhachtach, mar shampla chun alt a bhaint roimh phrós i gcás íochtair gan `the OpenAI API` a bhaint. Úsáid `replacementMap` nuair atá ilroghanna malartacha ag regex amháin a dteastaíonn aschuir éagsúla uathu; coimeádann sé seo pacáistí rialacha JSON mar shonraí amháin agus ag an am céanna caomhnaíonn sé iompar na bhfeidhmeanna ionadaithe ionsuite TypeScript atá níos saibhre.
+Bain úsáid as `flags` nuair a bhíonn cúrsaí meaitseála cás-íogair, mar shampla earra a bhaint roimh phrós litreacha beaga gan `the OpenAI API` a bhaint as . Bain úsáid as `replacementMap` nuair a bhíonn roghanna iolracha ag regex amháin a dteastaíonn aschuir éagsúla uathu; coinníonn sé seo pacaí rialacha JSON sonraí amháin agus iompar na bhfeidhmeanna athsholáthair TypeScript níos saibhre á gcaomhnú.
+
+Scipeann an t-inneall cluiche a thagann díreach tar éis diúltú ar nós `not`, `não` nó `nicht`. Gan an chluiche, bhainfeadh an t-éagrú leis an gcéad fhocal eile, agus thiocfadh “ní sásta a chumasc” a bheith “ní chumasc”. Tá rialacha a bhaineann leis an gcatagóir `terse` nó `ultra` díolmhaithe, agus mar sin tá rialacha a bhfuil `$` ina `replacement` acu.
 
 ## Pacáistí Scagairí RTK
 

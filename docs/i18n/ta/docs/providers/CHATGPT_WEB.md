@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (தமிழ்)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (தமிழ்)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (`cgpt-codex` என்ற மாற்றுப்பெயர்) அங்கீகரிக்கப்பட்ட ChatGPT உலாவி அமர்வு வழியாக Codex Responses திருப்பங்களை இணைக்கிறது. இது நிறுத்தப்பட்ட பொதுவான `chatgpt-web` வழங்குநரிலிருந்து தனிப்பட்டது மற்றும் upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` வழியாகப் புதுப்பிக்கப்பட்ட, `open-sse/vendor/codex-chatgpt-web/`-இன் கீழுள்ள MIT அறிவிப்புடன் கூடிய செயலாக்கத்தைப் பயன்படுத்துகிறது.
+## ChatGPT வலை
 
-## பொதுவான வழங்குநரின் நிறுத்தம்
+செயலில் உள்ள `chatgpt-web` வழங்குநர் [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) இல் மீட்டமைக்கப்பட்ட சுயாதீன உலாவி அரட்டை அடாப்டர் ஆகும். அதன் சாதாரண அரட்டை கோரிக்கைகளில் படங்கள் மற்றும் கோப்புகள் இருக்கலாம். கிளையண்ட் டூல் அழைப்புகள் ChatGPT இன் சொந்த பயன்பாடுகளிலிருந்து தனித்தனியாக இருக்கும். பட உருவாக்கம், படத் திருத்தங்கள் மற்றும் நேட்டிவ் டீப் ரிசர்ச் வெளியீடுகளுக்கு அவற்றின் சொந்த டெலிவரி பாதைகள் தேவை. கணக்கு உரிமை மற்றும் ஆட்டோமேஷன் அனுமதியை அடாப்டர் ஆதரவிலிருந்து தனித்தனியாக வைத்திருங்கள். [ChatGPT விதிமுறைகள்](https://openai.com/policies/terms-of-use/)
 
-முன்னைய பொதுவான வழங்குநர் ID-களான `chatgpt-web` மற்றும் `cgpt-web` இனி விநியோகிக்கப்படுவதில்லை; ஏனெனில் அவற்றின் முன்-விசை/வேலைச் சான்றுச் செயலாக்கத்தின் மூலத்தை உறுதிப்படுத்த முடியவில்லை. சாய்வுக்கோட்டால் முன்னொட்டிடப்பட்ட மாதிரி ID-கள் மற்றும் சேமிக்கப்பட்ட மாற்றுப்பெயர்கள் உட்பட, இவ்விரு ID-களில் ஏதேனும் ஒன்றைத் தெளிவாகக் கோரும் கோரிக்கைகள், எந்த upstream கோரிக்கையும் செய்யப்படுவதற்கு முன்பே HTTP `410` மற்றும் **PROVIDER_RETIRED** குறியீட்டுடன் பாதுகாப்பாகத் தோல்வியடையும்.
+சொந்த ஏற்றுமதிக்குப் பிறகு கோப்பை மாற்ற, நீங்கள் தேர்ந்தெடுத்த கோப்பை `POST /v1/files` க்கு பதிவேற்றி, அதே API விசையைப் பயன்படுத்தி `GET /v1/files/{id}/content` இலிருந்து அதன் பைட்டுகளை மீட்டெடுக்கவும். பதிவேற்றமானது அந்த விசையின் கீழ் பயனர் வழங்கிய கோப்பாக சேமிக்கப்படுகிறது.
 
-இடம்பெயர்வு `168_retire_chatgpt_web.sql`, பொருந்தும் வழங்குநர் இணைப்புகளை tombstone செய்து, அவற்றின் செயலில் உள்ள அமர்வுக் குத்தகைகளைச் செல்லாததாக்குகிறது. இது இணைப்பு வரலாறு மற்றும் API-key அனுமதிப்பட்டியல்களைப் பாதுகாக்கிறது; மாற்று அணுகலை அனுமதிப்பட்டியலில் சேர்க்காது. Codex வழங்குநரும் அதன் இணைப்புகளும் இந்த நிறுத்தத்தால் பொருத்தப்படுவதில்லை.
+### உள்ளூர் உலாவி அடாப்டர் வரம்புகள்
+
+`chatgpt-web` மற்றும் `gemini-web` க்கான செயலில் உள்ள அரட்டை வழிகள் `GET /v1/models` மற்றும் டாஷ்போர்டு அட்டவணையில் `adapter_limits` வெளிப்படுத்துகின்றன. இந்த மதிப்புகள் OmniRoute மூலம் கோரிக்கை கையாளுதலை விவரிக்கிறது. டோக்கன் புலங்கள் இன்னும் மாதிரி சூழல் மற்றும் உள்ளமைக்கப்பட்ட வரம்புகளை விவரிக்கின்றன. தனி `account_context_window` புலம் `null` ஆகும், ஏனெனில் உள்நுழைந்த கணக்கின் சூழல் சாளரத்தை அட்டவணையால் உறுதிப்படுத்த முடியாது.
+
+- ChatGPT Web முன்னிருப்பாக 24,000 UTF-16 குறியீடு அலகுகள் வரை தயார் செய்கிறது. வரம்பை மாற்ற, `CHATGPT_WEB_MAX_PROMPT_CHARS` 4,000 முதல் 200,000 வரை அமைக்கவும்; `max_prepared_prompt_characters` புலம் பயன்பாட்டில் உள்ள மதிப்பை தெரிவிக்கிறது. ஒரு தனியான பெரிதாக்கப்பட்ட பயனர் செய்தி நிராகரிக்கப்பட்டது மற்றும் பெரிய வரலாறுகளில் பழைய திருப்பங்கள் சுருக்கப்படலாம். அடாப்டர் சமர்ப்பிக்கப்பட்ட வரலாறு முழுவதும் இணைப்புகளை ஆய்வு செய்கிறது. இது 10 இணைப்புகள், ஒரு படத்திற்கு 20 MiB, மற்ற கோப்பிற்கு 50 MiB மற்றும் மொத்தம் 50 MiB வரை ஏற்கிறது.
+- Gemini Web (`gweb`) கடைசி பயனர் செய்தியிலிருந்து இணைப்புகளை ஏற்றுக்கொள்கிறது. அடாப்டர் செய்தியை 10 இணைப்புகளிலும், ஒரு வீடியோ அல்லாத கோப்பிற்கு 100 MiB மற்றும் ஒரு வீடியோவிற்கு 2 GiB என்ற அளவிலும் உள்ளடக்கும். `max_total_video_seconds` புலம் உள்ளூர் `GEMINI_WEB_MAX_VIDEO_SECONDS` அமைப்பைப் புகாரளிக்கிறது, இது 300 வினாடிகளுக்கு இயல்புநிலையாக இருக்கும். இது MP4, MOV (QuickTime) மற்றும் 3GP (3GPP), `video_duration_limit_mime_types` இல் பட்டியலிடப்பட்டுள்ள வடிவங்களுக்குப் பொருந்தும். அடாப்டர் இந்த வடிவங்களில் உள்ள கோப்புகளை அவற்றின் கால அளவைப் படிக்க முடியாவிட்டால் நிராகரிக்கிறது. பின்தொடர்வதற்கு அதன் உள்ளடக்கங்கள் தேவைப்பட்டால் முந்தைய இணைப்பை மீண்டும் அனுப்பவும்.
+
+### பொதுவான வழங்குநர் ஓய்வு
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) அதன் ஆதாரத்தை அழிக்க முடியாததால், முந்தைய பொதுவான அமலாக்கத்திலிருந்து ஓய்வு பெற்றது. இடம்பெயர்வு `168_retire_chatgpt_web.sql` கல்லறைகள் முந்தைய இணைப்புகள் மற்றும் இணைப்பு வரலாறு மற்றும் API-விசை அனுமதிப்பட்டியல்களை பாதுகாக்கும் போது அவற்றின் செயலில் உள்ள அமர்வு குத்தகைகளை செல்லாததாக்குகிறது. ஸ்லாஷ் முன்னொட்டு மாதிரி IDs மற்றும் தொடர்ந்து மாற்றுப்பெயர்கள் உட்பட வெளிப்படையான `cgpt-web` கோரிக்கைகள், HTTP `410` மற்றும் குறியீட்டில் இன்னும் தோல்வியடைகின்றன**PROVIDER_RETIRED** எந்தவொரு அப்ஸ்ட்ரீம் கோரிக்கைக்கும் முன்.
+
+## ChatGPT வலை (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) பிரிட்ஜ்கள் Codex பதில்கள் அங்கீகரிக்கப்பட்ட ChatGPT உலாவி அமர்வின் மூலம் மாறும். இது பொதுவான `chatgpt-web` அடாப்டரிலிருந்து சுயாதீனமானது மற்றும் `open-sse/vendor/codex-chatgpt-web/` இன் கீழ் MIT-அறிவிக்கப்பட்ட செயல்படுத்தலைப் பயன்படுத்துகிறது, அப்ஸ்ட்ரீம் v4.0.7 கமிட் `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` மூலம் புதுப்பிக்கப்பட்டது.
 
 ## முன்தேவைகள்
 
@@ -109,7 +122,7 @@ upstream-உடன் இணைவதற்கு முன் HTTP/SSE மா�
 
 ## சரிபார்ப்பு
 
-ஓய்வுபெற்ற provider-ஐ செயல்படுத்தாமல் provider கட்டுப்பாடுகளை இயக்கவும்:
+ஓய்வு பெற்ற வழங்குநரை அழைக்காமல் வழங்குநர் கட்டுப்பாடுகளை இயக்கவும்:
 
 ```bash
 node --import tsx/esm --test \\
@@ -118,7 +131,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-ஓய்வுபடுத்தல் regression பாதுகாப்புகள் பின்வரும் கோப்புகளில் உள்ளன:
+ஓய்வூதிய பின்னடைவு காவலர்கள் இங்கு வசிக்கின்றனர்:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

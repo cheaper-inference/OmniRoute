@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | 文件        | 目的                                           |
 | ----------- | ---------------------------------------------- |
 | `AGENTS.md` | 每个AI助理的单一事实来源：惯例、质量门、硬规则 |
-| `CLAUDE.md` | 克劳德代码 - 特定的增量；进口`AGENTS.md`       |
+| `CLAUDE.md` | Claude Code特定增量；进口`AGENTS.md`           |
 | `GEMINI.md` | 双子座特有的三角洲；指向`AGENTS.md`            |
 
 嵌套指南也存在于它们描述的代码旁边： `open-sse/services/AGENTS.md`和`src/lib/db/AGENTS.md`。
@@ -109,21 +109,21 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### Lint 和格式化
 
-| 文件                                      | 目的                                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | 主要ESLint平面配置（`npm run lint`，与`config/quality/eslint-suppressions.json`） |
-| `eslint.complexity-ratchets.config.mjs`   | 一次ESLint传递中的复杂性和认知复杂性棘轮使用的独立配置                            |
-| `eslint.complexity.config.mjs`            | 仅具有核心`complexity` + `max-lines-per-function`独立配置（由测试使用）           |
-| `prettier.config.mjs` / `.prettierignore` | Prettier规则和排除                                                                |
-| `.editorconfig`                           | 编辑器默认值（2 个空格缩进）                                                      |
-| `.markdownlint.json`                      | 咨询 Markdown lint (`npm run lint:md`)                                            |
-| `.vale.ini`                               | 咨询性散文 lint (`npm run lint:prose`)， `.vale/`中的词汇                         |
+| 文件                                      | 目的                                                                               |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | 主要ESLint平面配置（`npm run lint`，与`config/quality/eslint-suppressions.json`）  |
+| `eslint.complexity-ratchets.config.mjs`   | 一次ESLint传递中的复杂性和认知复杂性棘轮使用的独立配置                             |
+| `eslint.complexity.config.mjs`            | 仅具有核心`complexity` + `max-lines-per-function`独立配置（由测试使用）            |
+| `prettier.config.mjs` / `.prettierignore` | Prettier规则和排除                                                                 |
+| `.editorconfig`                           | 编辑器默认值（2 个空格缩进）                                                       |
+| `.markdownlint.json`                      | 建议 markdown lint (`npm run lint:md`)，它在`.markdownlint-cli2.jsonc`中跳过的文件 |
+| `.vale.ini`                               | 咨询性散文 lint (`npm run lint:prose`)， `.vale/`中的词汇                          |
 
 ### 测试、评估和覆盖范围
 
 | 文件                          | 目的                                                                                         |
 | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`            | jsdom Vitest套件： `npm run test:vitest:ui` （仪表板`.tsx`、hooks、 memory/skills测试）      |
+| `vitest.config.ts`            | jsdom Vitest套件： `npm run test:vitest:ui` （仪表板`.tsx`、挂钩、 memory/skills测试）       |
 | `vitest.mcp.config.ts`        | 节点Vitest套件： `npm run test:vitest` （MCP服务器， autoCombo，组合， API `.spec.ts`）      |
 | `vitest.quarantine.config.ts` | 运行`config/quality/vitest-exclusions.json`中列出的隔离文件                                  |
 | `vitest.e2e-live.config.ts`   | 实时服务器Vitest套件（`tests/e2e/ecosystem.test.ts`、 `tests/e2e/protocol-clients.test.ts`） |
@@ -223,7 +223,7 @@ src/
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | 根布局、根条目（重定向）、 PWA清单、全局CSS                                                                                     |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | 错误边界和回退                                                                                                                  |
 
-API路线遵循`Route → CORS → Zod validation → optional auth → policy → handler`；请参阅[ARCHITECTURE.md](ARCHITECTURE.md)和[API_REFERENCE.md](../reference/API_REFERENCE.md) 。
+API路线遵循`Route → CORS → Zod validation → optional auth → policy → handler`；请参阅[ARCHITECTURE.md](ARCHITECTURE.md)和[API_REFERENCE.md](../reference/API_REFERENCE.md)。
 
 雷达屏幕默认可见。在雷达或免费套餐屏幕同意后，源同步开始。请参阅[雷达激活](../frameworks/RADAR.md#flag-radar_enabled-default-off)。
 
@@ -269,24 +269,24 @@ API路线遵循`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 迁移运行者                                                                                |
 | `db/adapters/`        | SQLite驱动适配器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                      |
 | `db/repositories/`    | SQLite存储库实现（组合、游乐场预设、路由配置）                                            |
-| `db/<domain>.ts`      | 大约 231 个域模块（提供程序、组合、 apiKeys、设置、用法等） —始终直接导入这些模块         |
+| `db/<domain>.ts`      | 大约 231 个域模块（提供程序、组合、 apiKeys、设置、用法等） —总是直接导入这些模块         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| 小路                                                           | 目的                                                                                                                                     |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | 策略引擎                                                                                                                                 |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | 后备决策、锁定政策、成本规则                                                                                                             |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | 配额缓存和快照持久化                                                                                                                     |
-| `domain/assessment/`                                           | 模型评估（评估器、分类器、自我修复器）                                                                                                   |
-| `server/authz/`                                                | 授权管道和路由保护 (`routeGuard.ts`) —请参阅[AUTHZ_GUIDE.md](AUTHZ_GUIDE.md) 、 [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | Public/MCP/WS原点解析和CORS —参见[CORS.md](../security/CORS.md)                                                                          |
-| `server/ws/`                                                   | 实时仪表板WebSocket服务器                                                                                                                |
-| `shared/components/`                                           | `packages/ui-kit` —上的仪表板组件和适配器请参阅[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                      |
-| `shared/constants/`                                            | 提供者目录 (`providers.ts`)、路由策略、 CLI工具、图标图、上游标头拒绝列表等                                                              |
-| `shared/validation/`                                           | Zod模式和验证助手                                                                                                                        |
-| `shared/utils/`                                                | 断路器、API 密钥身份验证、获取超时、功能标志……                                                                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | 聊天准入中间件、网络助手、客户端服务、 React挂钩                                                                                         |
+| 小路                                                           | 目的                                                                                                                                    |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | 策略引擎                                                                                                                                |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | 后备决策、锁定政策、成本规则                                                                                                            |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | 配额缓存和快照持久化                                                                                                                    |
+| `domain/assessment/`                                           | 模型评估（评估器、分类器、自我修复器）                                                                                                  |
+| `server/authz/`                                                | 授权管道和路由保护 (`routeGuard.ts`) —请参阅[AUTHZ_GUIDE.md](AUTHZ_GUIDE.md)、 [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS原点解析和CORS —参见[CORS.md](../security/CORS.md)                                                                         |
+| `server/ws/`                                                   | 实时仪表板WebSocket服务器                                                                                                               |
+| `shared/components/`                                           | `packages/ui-kit` —上的仪表板组件和适配器请参阅[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                     |
+| `shared/constants/`                                            | 提供者目录 (`providers.ts`)、路由策略、 CLI工具、图标图、上游标头拒绝列表等                                                             |
+| `shared/validation/`                                           | Zod模式和验证助手                                                                                                                       |
+| `shared/utils/`                                                | 断路器、API 密钥身份验证、获取超时、功能标志……                                                                                          |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | 聊天准入中间件、网络助手、客户端服务、 React挂钩                                                                                        |
 
 ---
 
@@ -557,13 +557,14 @@ PR添加一个片段，而不是编辑`CHANGELOG.md`： `features/`、 `fixes/`�
 
 ## `deploy/` — Kubernetes
 
-| 小路                                               | 目的                                                                                   |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm 图表（`Chart.yaml`、 `values.yaml`、部署模板、服务、入口、 PVC、秘密、configmap） |
-| `deploy/kubernetes/base/`                          | Kustomize 基础（命名空间、部署、服务、 PVC、 configmap 、 `secret.example.yaml`）      |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | 特定于集群的覆盖（入口、存储类、资源、探测器）                                         |
+| 小路                                               | 目的                                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Helm 图表（`Chart.yaml`、 `values.yaml`、部署模板、服务、入口、 PVC、秘密、configmap）     |
+| `deploy/kubernetes/base/`                          | Kustomize 基础（命名空间、部署、服务、 PVC、 configmap、网络策略、 `secret.example.yaml`） |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | 特定于集群的覆盖（存储类、资源、探针）                                                     |
+| `deploy/kubernetes/components/`                    | 选择 ingress-nginx 或 Traefik 的 Ingress，每个都有其NetworkPolicy允许规则                  |
 
-请参阅[KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) 。
+请参阅[KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)。
 
 ## `docker/` —辅助图像
 

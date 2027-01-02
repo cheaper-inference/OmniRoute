@@ -74,8 +74,8 @@ Sve praćene datoteke u korijenu repozitorija (`git ls-files | grep -v /`), grup
 
 | File        | Svrha                                                                                  |
 | ----------- | -------------------------------------------------------------------------------------- |
-| `AGENTS.md` | Jedan izvor istine za svakog AI asistenta: konvencije, vrata kvalitete, stroga pravila |
-| `CLAUDE.md` | Claude Code–specifične delte; uvozi `AGENTS.md`                                        |
+| `AGENTS.md` | Jedan izvor istine za svakog AI pomoćnika: konvencije, vrata kvalitete, stroga pravila |
+| `CLAUDE.md` | Claude Code– specifične delte; uvozi `AGENTS.md`                                       |
 | `GEMINI.md` | Delte specifične za Blizance; pokazuje natrag na `AGENTS.md`                           |
 
 Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/services/AGENTS.md` i `src/lib/db/AGENTS.md`.
@@ -104,7 +104,7 @@ Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/servic
 | `tsconfig.build.json`                     | Provjera tipa proizvodnje (`npm run typecheck:build`, `check:build-typecheck`)      |
 | `tsconfig.mitm.json`                      | MITM build config koji koristi `scripts/build/buildMitm.mjs`                        |
 | `next.config.mjs`                         | Next.js 16 konfiguracija (samostalni izlaz, aliasi profila izgradnje)               |
-| `source.config.ts`                        | Fumadocs `defineDocs` konfiguracija: koji se `docs/` odjeljci kompiliraju u `/docs` |
+| `source.config.ts`                        | Fumadocs `defineDocs` konfiguracija: koji se `docs/` dijelovi kompiliraju u `/docs` |
 | `postcss.config.mjs`                      | PostCSS / Tailwind cjevovod                                                         |
 
 ### Lint i oblikovanje
@@ -116,7 +116,7 @@ Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/servic
 | `eslint.complexity.config.mjs`            | Samostalna konfiguracija samo s jezgrom `complexity` + `max-lines-per-function` (koristi se u testovima)           |
 | `prettier.config.mjs` / `.prettierignore` | Prettier pravila i izuzeća                                                                                         |
 | `.editorconfig`                           | Zadane postavke uređivača (uvlačenje od 2 razmaka)                                                                 |
-| `.markdownlint.json`                      | Savjetodavna markdown lint (`npm run lint:md`)                                                                     |
+| `.markdownlint.json`                      | Savjetodavni markdown lint (`npm run lint:md`), datoteke koje preskače u `.markdownlint-cli2.jsonc`                |
 | `.vale.ini`                               | Savjetodavna proza lint (`npm run lint:prose`), vokabular u `.vale/`                                               |
 
 ### Testovi, evaluacija i pokrivenost
@@ -231,7 +231,7 @@ Radarski zasloni vidljivi su prema zadanim postavkama. Sinkronizacija feedova po
 
 Otprilike 90 podmapa plus oko 90 modula najviše razine. Glavne grupe:
 
-| Površina                    | Mape / datoteke                                                                                                     | Duboko zaroniti                                                                                                                                |
+| Područje                    | Mape / datoteke                                                                                                     | Duboko zaroniti                                                                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Baza podataka               | `db/` — domenski moduli, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                            | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Upotreba, kvota i potrošnja | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
@@ -256,7 +256,7 @@ Moduli najviše razine koje vrijedi znati:
 | `webhookDispatcher.ts`                                         | Isporuka webhooka s potpisom HMAC-a                                    |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Upravitelji tunela                                                     |
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Provjere ispravnosti pozadinskih vjerodajnica i krug osvježavanja      |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Sredstva za dezinfekciju odgovora na strujanje                         |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Sredstva za čišćenje odgovora na strujanje                             |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Životni ciklus procesa                                                 |
 | `*.stub.ts`                                                    | Završeci profila izgradnje zamijenjeni su aliasima u `next.config.mjs` |
 
@@ -560,8 +560,9 @@ Puna matrica: `CONTRIBUTING.md` → "Izvođenje testova" i [COVERAGE_PLAN.md](..
 | Put                                                | Svrha                                                                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `deploy/helm/omniroute/`                           | Helm grafikon (`Chart.yaml`, `values.yaml`, predlošci za implementaciju, servis, ulaz, PVC, tajna, konfiguracijska mapa) |
-| `deploy/kubernetes/base/`                          | Prilagodite bazu (imenski prostor, implementacija, usluga, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivanja specifična za klaster (ulaz, klasa pohrane, resursi, sonde)                                                  |
+| `deploy/kubernetes/base/`                          | Prilagodite bazu (imenski prostor, implementacija, usluga, PVC, configmap, mrežna politika, `secret.example.yaml`)       |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivanja specifična za klaster (klasa pohrane, resursi, sonde)                                                        |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress za ingress-nginx ili Traefik, svaki sa svojim NetworkPolicy dopuštenim pravilom                           |
 
 Vidi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

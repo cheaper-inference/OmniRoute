@@ -266,15 +266,15 @@ pačiu blogiausiu metu.
 
 ---
 
-## Šaltiniai (geriausios pramonės praktikos)
+## Šaltiniai (geriausios pramonės praktikos pavyzdžiai)
 
-- OWASP DevSecOps brandos modelis (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code“ — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Kokybės reketai (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Nuolatinis kodo tobulinimas taikant reketo principą (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 m. DevOps būklės ataskaita — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutacinio testavimo geriausios praktikos (Stryker) — https://stryker-mutator.io
-- Testų aprėptis kaip antipaternas (Goodharto dėsnis) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP LLM programų Top 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Kontraktų testavimas (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Brandos modelis (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Švarus, kaip kodas" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kokybiški reketai (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Nuolatinis kodo tobulinimas naudojant reketavimą (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 m. DevOps būsena — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mutacijų testavimo geriausia praktika (Stryker) — <https://stryker-mutator.io>
+- Aprėptis kaip anti-pattern (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP 10 populiariausių LLM programų (2025 m.) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Sutarties testavimas (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

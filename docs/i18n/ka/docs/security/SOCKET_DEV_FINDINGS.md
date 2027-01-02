@@ -24,48 +24,32 @@
 
 ---
 
-## §1 — MITM ძირეული CA-ის ინსტალაცია (`77484.js`)
+## §1 — MITM root-CA ინსტალაცია (`77484.js`)
 
-**საწყისი ფაილები**:
+**წყარო ფაილები** :
 
-- `src/mitm/cert/install.ts` — საჯარო `installCert()` / `uninstallCert()`,
-  პლატფორმისთვის სპეციფიკური `installCertWindows/Mac/Linux`.
-- `src/mitm/systemCommands.ts` — ინსტალაციის გზების მიერ გამოყენებული საზიარო
-  `execFile` / `spawn` / PowerShell დამხმარე ფუნქციები.
+- `src/mitm/cert/install.ts` — public `installCert()` / `uninstallCert()`, თითო პლატფორმაზე `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — გააზიარა `execFile` / `spawn` / PowerShell დამხმარეები, რომლებიც გამოიყენება ინსტალაციის ბილიკებით.
 
-**ტრიგერი**: მომხმარებელი ლოკალურ მართვის პანელში, მისამართზე
-`/dashboard/cli-tools/mitm`, დააწკაპუნებს „MITM პროქსის ჩართვას“. ეს მარშრუტი მხოლოდ
-loopback-ზეა ხელმისაწვდომი — იხილეთ მკაცრი წესი #17 ფაილში `CLAUDE.md` და
-`src/server/authz/routeGuard.ts::isLocalOnlyPath()`. გვირაბის მეშვეობით გამჟღავნებული
-JWT ამ კოდის გზას **ვერ** აამოქმედებს.
+**გამომწვევი** : მომხმარებელი იწყებს MITM სერვერს ადგილობრივ დაფაზე, `/dashboard/tools/agent-bridge` ზე ან `/dashboard/cli-code/antigravity` ის Antigravity ბარათზე, ან აწკაპუნებს** ენდეთ სერთიფიკატს** პირველ გვერდზე. მარშრუტები მხოლოდ ადგილობრივია — იხილეთ მკაცრი წესი #17 `CLAUDE.md` ში და `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. გაჟონილი JWT გამოვლინდა გვირაბის გავლით** არ შეუძლია** გააქტიურეთ კოდის ეს გზა.
 
-**შესრულებული პრივილეგირებული ოპერაციები (თითოეული პლატფორმისთვის)**:
+**შესრულებული პრივილეგირებული ოპერაციები (თითო პლატფორმაზე)** :
 
-| OS                     | ბრძანება(ები)                                                                                                     |
+| OS                     | ბრძანებ(ებ)ი                                                                                                      |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` UAC-ის მეშვეობით                                                                 |
+| Windows                | `certutil -addstore Root <cert>` UAC მეშვეობით                                                                    |
 | macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
 | Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | თითოეული პროფილის NSS DB-ის განახლება `certutil -d sql:<profile>`-ის მეშვეობით                                    |
+| Linux+Firefox/Chromium | თითო პროფილის NSS DB განახლება `certutil -d sql:<profile>` საშუალებით                                             |
 
-ეს იგივე ბრძანებებია, რომლებსაც იყენებენ `mitmproxy`, Charles Proxy, Fiddler და
-Caddy. მათი OmniRoute-ში არსებობის ფაქტი დოკუმენტირებულია აქ:
-`docs/security/STEALTH_GUIDE.md`.
+ეს არის იგივე ბრძანებები, რომლებსაც იყენებენ `mitmproxy`, ჩარლზ პროქსი, ფიდლერი და კედი. ის ფაქტი, რომ ისინი არსებობენ OmniRoute ში, დოკუმენტირებულია `docs/security/STEALTH_GUIDE.md` ში.
 
-**v3.8.6-ის შემარბილებელი ზომა**:
+**v3.8.6 შერბილება** :
 
-- `runElevatedPowerShell()` აღარ იყენებს `-EncodedCommand <base64utf16le>`-ს.
-  ამაღლებული პრივილეგიებით შესასრულებელი დატვირთვა იწერება თითოეული გამოძახებისთვის
-  შექმნილ დროებით `.ps1` ფაილში (რეჟიმი 0o600, პირად `mkdtempSync` დირექტორიაში)
-  და მასზე მითითება ხდება `-File`-ის მეშვეობით. ფაილი `finally`-ში იშლება. ეს
-  გამორიცხავს PowerShell-ის მეშვეობით base64-კოდირებული პრივილეგიების ამაღლების
-  კლასიკურ ხელწერას, რომელიც Socket.dev-ის AI კლასიფიკატორმა მონიშნა.
-- `installCertWindows` შეიცავს ჩაშენებულ `SECURITY-AUDITOR-NOTE:` ბლოკს,
-  რომელიც აქ მიუთითებს.
+- `runElevatedPowerShell()` აღარ იყენებს `-EncodedCommand <base64utf16le>`. ამაღლებული დატვირთვა იწერება თითო ზარის temp `.ps1` ფაილში (რეჟიმი 0o600, კერძო `mkdtempSync` დირექტორიაში) და მითითებულია `-File`. ფაილი გაუქმებულია `finally` ში. ეს წაშლის სახელმძღვანელოს base64-elevation-via-PowerShell თითის ანაბეჭდს, რომელიც მონიშნულია Socket.dev-ის AI კლასიფიკატორით.
+- `installCertWindows` ატარებს inline `SECURITY-AUDITOR-NOTE:` ბლოკს, რომელიც მიუთითებს აქ.
 
-**რატომ ვინარჩუნებთ მას**: MITM პროქსი არის დოკუმენტირებული ფუნქცია, რომელსაც
-იყენებს `docs/security/STEALTH_GUIDE.md` და `docs/frameworks/MITM-PROXY.md`. მისი
-წაშლა აგენტის ხიდის ფუნქციურ შესაძლებლობებს დაარღვევდა.
+**რატომ ვინახავთ მას** : MITM პროქსი არის დოკუმენტირებული ფუნქცია, რომელსაც იყენებენ `docs/security/STEALTH_GUIDE.md` და `docs/frameworks/AGENTBRIDGE.md`. მისი ამოღება არღვევს აგენტ-ხიდის ფუნქციების კომპლექტს.
 
 ---
 

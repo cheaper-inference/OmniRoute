@@ -43,19 +43,20 @@ Vì con số này là một ước tính:
 Chi phí đến từ bảng giá hợp nhất trong [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), theo thứ tự ưu tiên này (** cao nhất đầu tiên** ):
 
 1. **Ghi đè người dùng** giá — được đặt trong bảng điều khiển hoặc thông qua `PATCH /api/pricing` (không gian tên `pricing` ).
-2. **đồng bộ hóa mô hình.dev** giá — được lấy từ `https://models.dev/api.json` (không gian tên `models_dev_pricing` ).
-3. **đồng bộ hóa LiteLLM** giá — được lấy từ `model_prices_and_context_window.json` công khai của LiteLLM(không gian tên `pricing_synced` ).
-4. **Mặc định được mã hóa cứng** tỷ lệ — được vận chuyển bằng [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Danh mục nhà cung cấp** — giá mà nhà cung cấp công bố cho mẫu riêng của mình trong `/v1/models`, được lưu cùng với danh sách mẫu khi được nhập hoặc đồng bộ hóa. Chỉ dành cho các nhà cung cấp có mục đăng ký đặt `catalogPricing`, vì các danh mục không thống nhất về đơn vị. Hôm nay là FreeTheAi. Khi các tài khoản thấy các mức giá khác nhau cho một mẫu, tỷ giá cao nhất của từng loại sẽ được sử dụng.
+3. **đồng bộ hóa mô hình.dev** giá — được lấy từ `https://models.dev/api.json` (không gian tên `models_dev_pricing` ).
+4. **đồng bộ hóa LiteLLM** giá — được lấy từ `model_prices_and_context_window.json` công khai của LiteLLM(không gian tên `pricing_synced` ).
+5. **Mặc định được mã hóa cứng** tỷ lệ — được vận chuyển bằng [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Đối với cùng một provider/model, các giá trị từ các lớp có mức độ ưu tiên cao hơn sẽ ghi đè các trường phù hợp ở các lớp thấp hơn; các trường không có ở lớp trên vẫn có thể đến từ lớp dưới. Thứ tự được cố định ngay cả khi cả hai công việc đồng bộ hóa độc lập đều chạy cùng lúc. `GET /api/pricing?includeSources=1` trả về `pricing` và `sourceMap`, có nhãn trên mỗi mô hình (`user`, `modelsDev`, `litellm`, `default`) xác định lớp có mức ưu tiên cao nhất chứa mô hình đó.
+Đối với cùng một provider/model, các giá trị từ các lớp có mức độ ưu tiên cao hơn sẽ ghi đè các trường phù hợp ở các lớp thấp hơn; các trường không có ở lớp trên vẫn có thể đến từ lớp dưới. Thứ tự được cố định ngay cả khi cả hai công việc đồng bộ hóa độc lập đều chạy cùng lúc. `GET /api/pricing?includeSources=1` trả về `pricing` và `sourceMap`, có nhãn trên mỗi mô hình (`user`, `catalog`, `modelsDev`, `litellm`, `default`) xác định lớp có mức ưu tiên cao nhất chứa mô hình đó.
 
 **đồng bộ hóa LiteLLM** được chọn tham gia, bị tắt theo mặc định. Các biến môi trường của nó (xem [`.env.example`](../../.env.example) ) là:
 
-| biến thể Env            | Mặc định  | Mục đích                                                                       |
-| ----------------------- | --------- | ------------------------------------------------------------------------------ |
-| `PRICING_SYNC_ENABLED`  | `false`   | Bật đồng bộ hóa giá LiteLLM nền.                                               |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Khoảng thời gian đồng bộ hóa tính bằng giây (hàng ngày).                       |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Lựa chọn nguồn chỉ cho đồng bộ hóa này; hiện tại chỉ có `litellm` được hỗ trợ. |
+| biến thể Env            | Mặc định  | Mục đích                                                                      |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Bật đồng bộ hóa giá LiteLLM trong nền.                                        |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Khoảng thời gian đồng bộ hóa tính bằng giây (hàng ngày).                      |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Lựa chọn nguồn chỉ cho đồng bộ hóa này; `litellm` và `freetheai` được hỗ trợ. |
 
 **đồng bộ hóa mô hình.dev** tách biệt với đồng bộ hóa LiteLLM và cũng bị tắt theo mặc định. Kích hoạt nó trong Cài đặt (đồng bộ hóa models.dev) hoặc sử dụng các biến sau:
 
@@ -64,7 +65,7 @@ Chi phí đến từ bảng giá hợp nhất trong [`src/lib/db/settings/pricin
 | `MODELS_DEV_SYNC_ENABLED`  | _(chưa đặt)_ | Bỏ đặt theo sau chuyển đổi Cài đặt; `1/true/on/yes` buộc bật và `0/false/off/no` buộc tắt (ngay cả khi Cài đặt bật tính năng này). |
 | `MODELS_DEV_SYNC_INTERVAL` | `86400`      | Khoảng thời gian đồng bộ hóa models.dev mặc định tính bằng giây (hàng ngày).                                                       |
 
-`PRICING_SYNC_SOURCES` làm** không** kích hoạt models.dev; nó chỉ kiểm soát đồng bộ hóa LiteLLM. Việc xóa phần ghi đè của người dùng sẽ không xóa cả vùng tên đã được đồng bộ hóa; lớp định giá có sẵn tiếp theo sẽ có hiệu lực. Đối với kiểu máy chưa được định giá, hãy kiểm tra cả cài đặt đồng bộ hóa và `sourceMap` trước khi thêm ghi đè thủ công.
+`PRICING_SYNC_SOURCES` làm** không** kích hoạt models.dev; nó chỉ điều khiển đồng bộ hóa LiteLLM. Việc xóa phần ghi đè của người dùng sẽ không xóa cả vùng tên đã được đồng bộ hóa; lớp định giá có sẵn tiếp theo sẽ có hiệu lực. Đối với kiểu máy chưa được định giá, hãy kiểm tra cả cài đặt đồng bộ hóa và `sourceMap` trước khi thêm ghi đè thủ công.
 
 ### Công thức chi phí
 
@@ -94,7 +95,7 @@ Chi phí ưu tiên mức phí chính xác do nhà cung cấp báo cáo (`provide
 
 ### OCR và nhúng
 
-- Các yêu cầu `/v1/ocr` thành công sử dụng `usage_info.pages_processed` ngược dòng, không phải phạm vi trang được yêu cầu hoặc số lượng đối tượng trang được trả về. Ước tính là các trang × `ocr_cost_per_page` ( USD/page tuyệt đối ,** không** USD/million).
+- Yêu cầu `/v1/ocr` thành công sử dụng `usage_info.pages_processed` ngược dòng, không phải phạm vi trang được yêu cầu hoặc số lượng đối tượng trang được trả về. Ước tính là các trang × `ocr_cost_per_page` ( USD/page tuyệt đối ,** không** USD/million).
 - Các yêu cầu có chú thích tài liệu hoặc hộp giới hạn yêu cầu mức thuế `ocr_cost_per_annotated_page` riêng. Không có nó, chi phí vẫn chưa được biết; thuế OCR thông thường không được thay thế một cách âm thầm.
 - LiteLLM sync ánh xạ trường `annotation_cost_per_page` ngược dòng của nó vào `ocr_cost_per_annotated_page`, giữ lại giá trị USD/page tuyệt đối và các mục nhập chỉ chú thích, bao gồm cả số 0 rõ ràng. Trường chuẩn được cung cấp sẽ được ưu tiên; giá trị bí danh không hợp lệ sẽ bị bỏ qua. Phần ghi đè giá của người dùng vẫn giữ nguyên mức độ ưu tiên thông thường. Xem [khóa định giá OCR của LiteLLM](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
 - Việc sử dụng OCR lưu trữ số trang, đơn giá, chi phí USD được tính toán, khóa API và kết nối đã chọn. Các trang không bao giờ được thể hiện dưới dạng mã thông báo. Nhật ký cuộc gọi chứa siêu dữ liệu thanh toán, không phải tài liệu URLs, PDF byte hoặc văn bản được trích xuất.
@@ -107,7 +108,7 @@ Chi phí ưu tiên mức phí chính xác do nhà cung cấp báo cáo (`provide
 ### Lời nói và hình ảnh
 
 - Các nỗ lực tạo `/v1/audio/transcriptions`, `/v1/audio/speech` và tạo hình ảnh thành công đều chia sẻ cách tính toán số. Cuộc gọi trực tiếp và kết hợp mang theo phím API của người gọi và kết nối đã chọn; trình bao bọc kết hợp không bao giờ thêm khoản ghi nợ thứ hai.
-- USD do nhà cung cấp báo cáo chiếm ưu thế so với ước tính trong danh mục, bao gồm cả khoản phí bằng 0 rõ ràng. OpenRouter của JSON `usage.cost` được chuẩn hóa thành `cost_usd`. Mặt khác, mã thông báo được đo sử dụng giá mã thông báo, số giây phiên âm sử dụng giá mỗi giây, đầu vào giọng nói sử dụng số ký tự Unicode và hình ảnh giá cố định sử dụng số thực được trả về chứ không phải `n` được yêu cầu.
+- USD do nhà cung cấp báo cáo vượt trội so với ước tính trong danh mục, bao gồm cả khoản phí bằng 0 rõ ràng. OpenRouter của JSON `usage.cost` được chuẩn hóa thành `cost_usd`. Mặt khác, mã thông báo được đo sử dụng giá mã thông báo, số giây phiên âm sử dụng giá mỗi giây, đầu vào giọng nói sử dụng số ký tự Unicode và hình ảnh giá cố định sử dụng số thực được trả về chứ không phải `n` được yêu cầu.
 - OpenRouter TTS nhị phân không có nội dung sử dụng JSON. Sau khi âm thanh hoàn tất hoặc người gọi hủy, OmniRoute truy vấn ID thế hệ của nó trên** như nhau** nguồn gốc OpenRouter được cấu hình. Một yêu cầu EU không bao giờ quay trở lại nguồn gốc toàn cầu. Đây là tra cứu có giới hạn, chỉ đọc; tổng hợp không được thử lại cho kế toán. Bản ghi thanh toán có thể xuất hiện sau khi âm thanh kết thúc: các lần thử tra cứu chạy trong nền tối đa khoảng 52 giây, bao gồm cả thời hạn mạng.
 - Trong quá trình tra cứu đó, phản hồi âm thanh có `X-OmniRoute-Cost-Status: pending` và không có tiêu đề chi phí phản hồi. Khoản phí cuối cùng của nó xuất hiện trong lịch sử sử dụng, phân tích và sổ cái chính sau khi đối chiếu. Nếu không có siêu dữ liệu thì ảnh chụp nhanh về giá đã định cấu hình sẽ được sử dụng; nếu không thì chi phí vẫn chưa được biết.
 - Giây, ký tự và số lượng hình ảnh có các trường đơn vị thanh toán riêng biệt, không bao giờ có số lượng mã thông báo giả. Kế toán chỉ giữ lại việc sử dụng số, không giữ lại văn bản lời nói, bản ghi hoặc byte hình ảnh. Các miễn trừ hình ảnh chưa được định giá hiện tại không thay đổi: biểu giá hình ảnh thực sự bị thiếu không khóa khóa giới hạn mới và phản hồi bỏ qua tiêu đề chi phí thay vì tuyên bố cuộc gọi miễn phí. Lỗi cửa hàng định giá vẫn giữ lại bằng chứng sử dụng cho việc thực thi không đóng.
@@ -116,45 +117,31 @@ Không có khoản phí speech/image lịch sử nào được phát minh hoặc
 
 ---
 
-## Bảng điều khiển: trang Chi phí
+## Trang tổng quan: trang Chi phí
 
-Trang **Chi phí** nằm tại `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Giao diện chính của trang là tab **Tổng quan chi phí**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-tải toàn bộ dữ liệu từ `GET /api/usage/analytics`.
+các** Chi phí** trang tồn tại ở `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Quan điểm chính của nó là** Tổng quan về chi phí** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), tải mọi thứ từ `GET /api/usage/analytics`.
 
-Nội dung hiển thị:
+Những gì nó cho thấy:
 
-- **Các ô chi tiêu** — chi tiêu ước tính cho _Hôm nay (1d)_, _7 ngày_, _30 ngày_ và khoảng
-  thời gian đã chọn. Bộ chọn khoảng thời gian: `7d`, `30d`, `90d`, `all`.
-- **Các chỉ số chính** — số yêu cầu trong khoảng thời gian, nhà cung cấp đang hoạt động, mô hình đang hoạt động, chi phí
-  trung bình cho mỗi yêu cầu.
-- **Trình khám phá chi phí** — bảng có thể sắp xếp/lọc, được nhóm theo **nhà cung cấp**, **mô hình**,
-  **khóa API**, **tài khoản** hoặc **cấp dịch vụ**, kèm theo chi phí, số yêu cầu, token, chi phí
-  trung bình/yêu cầu và % tỷ trọng trên tổng chi phí.
-- **Mức sử dụng token** — tổng số token / token đầu vào / token đầu ra và tỷ lệ đầu vào:đầu ra.
-- **Hiệu quả định tuyến** — số lần dự phòng, tỷ lệ dự phòng và độ bao phủ của mô hình được yêu cầu.
-- **Dự báo hàng tháng** — dự báo chi tiêu cuối tháng dựa trên mức trung bình hàng ngày gần đây.
-- **So sánh kỳ** — % thay đổi giữa nửa đầu và nửa sau của khoảng thời gian.
-- **Biểu đồ** — xu hướng chi phí hàng ngày, tỷ trọng nhà cung cấp (biểu đồ tròn), các nhà cung cấp hàng đầu, các mô hình hàng đầu, chi phí
-  theo khóa API, chi phí theo tài khoản, quy luật sử dụng hàng tuần và bản đồ nhiệt hoạt động.
-- **Xuất dữ liệu** — tải xuống khoảng thời gian hiện tại dưới dạng **CSV** hoặc **JSON** (các nút sẽ xuất hiện
-  khi có dữ liệu chi phí khác 0).
+- **Gạch chi tiêu** chi tiêu ước tính — cho _Hôm nay (1ngày)_, _7d_, _30d_ và khoảng thời gian đã chọn. Bộ chọn phạm vi: `7d`, `30d`, `90d`, `all`.
+- **Số liệu về dòng tiêu đề** yêu cầu — trong cửa sổ, nhà cung cấp đang hoạt động, mô hình đang hoạt động, chi phí trung bình cho mỗi yêu cầu.
+- **Trình khám phá chi phí** — một bảng sortable/filterable được nhóm theo** nhà cung cấp** ,** người mẫu** ,** khóa API** ,** tài khoản** , hoặc** tầng dịch vụ** , với chi phí, yêu cầu, mã thông báo, cost/request trung bình và % chia sẻ trên tổng số.
+- **Sử dụng mã thông báo** tổng số — /mã thông báo đầu vào/đầu ra và tỷ lệ đầu vào:đầu ra.
+- **Hiệu quả định tuyến** số lượng dự phòng —, tỷ lệ dự phòng và mức độ phù hợp của mô hình được yêu cầu.
+- **Dự báo hàng tháng** — mức chi tiêu của tháng này tính đến thời điểm hiện tại, cộng với mức trung bình hàng ngày gần đây cho mỗi ngày còn lại trong tháng.
+- **So sánh thời kỳ** — % thay đổi giữa nửa đầu và nửa sau của cửa sổ.
+- **Biểu đồ** xu hướng chi phí hàng ngày —, chia sẻ của nhà cung cấp (bánh), nhà cung cấp hàng đầu, mô hình hàng đầu, chi phí theo khóa API, chi phí theo tài khoản, mô hình sử dụng hàng tuần và bản đồ nhiệt hoạt động.
+- **Xuất khẩu** — tải xuống cửa sổ hiện tại dưới dạng**CSV** hoặc**JSON** (các nút xuất hiện khi có dữ liệu chi phí khác 0).
 
-Khi không có lưu lượng được tính giá, các hàng sẽ hiển thị nhãn "Cũ / Miễn phí" thay vì `$0`,
-phản ánh mô hình theo dõi khoản tiết kiệm.
+Khi không có lưu lượng truy cập được định giá, các hàng hiển thị dưới dạng nhãn "Cũ / Miễn phí" thay vì `$0`, phản ánh mô hình theo dõi tiết kiệm.
 
-### Các trang con liên quan đến Chi phí
+### Trang phụ chi phí liên quan
 
-Khu vực Chi phí cũng bao gồm (tất cả đều nằm trong `/dashboard/costs/`):
+Khu vực Chi phí cũng lưu trữ (tất cả đều nằm trong `/dashboard/costs/`):
 
-- **Định giá** (`/dashboard/costs/pricing`) — xem và ghi đè giá theo từng mô hình (hiển thị
-  tab Định giá dùng chung).
-- **Ngân sách** (`/dashboard/costs/budget`) — đặt giới hạn chi tiêu theo từng phạm vi (hiển thị tab
-  Ngân sách dùng chung).
-- **Chia sẻ hạn ngạch** (`/dashboard/costs/quota-share`) — các nhóm hạn ngạch dùng chung và chế độ xem tốc độ
-  tiêu thụ.
+- **Định giá** (`/dashboard/costs/pricing`) — xem và ghi đè giá theo từng mẫu (hiển thị tab Giá được chia sẻ).
+- **Ngân sách** (`/dashboard/costs/budget`) — đặt giới hạn chi tiêu cho mỗi phạm vi (hiển thị tab Ngân sách được chia sẻ).
+- **Chia sẻ hạn ngạch** (`/dashboard/costs/quota-share`) — nhóm hạn ngạch chia sẻ và lượt xem tỷ lệ đốt cháy.
 
 ---
 
@@ -164,14 +151,16 @@ Tất cả những điều này đều yêu cầu xác thực quản lý (loopba
 
 ### Phân tích mức sử dụng và chi phí
 
-| Phương pháp | Điểm cuối                | Mục đích                                                                                                                                                               |
-| ----------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`       | `/api/usage/analytics`   | Phân tích cost/usage đầy đủ: tóm tắt, xu hướng hàng ngày, theo provider/model/API key/account/tier. Truy vấn: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`       | `/api/usage/utilization` | Mức sử dụng hạn ngạch của mỗi nhà cung cấp theo thời gian. Truy vấn: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                      |
-| `GET`       | `/api/usage/history`     | Hàng lịch sử sử dụng thô.                                                                                                                                              |
-| `GET`       | `/api/usage/call-logs`   | Nhật ký cuộc gọi theo yêu cầu (kiểu máy, mã thông báo, chi phí, độ trễ, trạng thái).                                                                                   |
-| `GET`       | `/api/usage/quota`       | Trạng thái hạn ngạch của nhà cung cấp.                                                                                                                                 |
-| `GET`       | `/api/usage/proxy-logs`  | Nhật ký yêu cầu proxy.                                                                                                                                                 |
+| Phương pháp | Điểm cuối                | Mục đích                                                                                                                                                                              |
+| ----------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`       | `/api/usage/analytics`   | Phân tích cost/usage đầy đủ: tóm tắt, xu hướng hàng ngày, theo provider/model/API key/account/tier. Truy vấn: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`       | `/api/usage/utilization` | Mức sử dụng hạn ngạch của mỗi nhà cung cấp theo thời gian. Truy vấn: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                     |
+| `GET`       | `/api/usage/history`     | Hàng lịch sử sử dụng thô.                                                                                                                                                             |
+| `GET`       | `/api/usage/call-logs`   | Nhật ký cuộc gọi theo yêu cầu (kiểu máy, mã thông báo, chi phí, độ trễ, trạng thái).                                                                                                  |
+| `GET`       | `/api/usage/quota`       | Trạng thái hạn ngạch của nhà cung cấp.                                                                                                                                                |
+| `GET`       | `/api/usage/proxy-logs`  | Nhật ký yêu cầu proxy.                                                                                                                                                                |
+
+`billingType` là `all` (mặc định), `api` hoặc `subscription` và trang Analytics có cùng lựa chọn. `subscription` bao gồm các gói giá cố định, phiên web, đăng nhập OAuth và ClinePass. `api` bao gồm mọi thứ khác, bao gồm cả Cline và Kilo Code, sử dụng các khoản tín dụng trả trước ngay cả sau khi bạn đăng nhập. Những ngày lưu trữ không có kết nối nên chúng được phân loại theo nhà cung cấp: lưu lượng truy cập từ khóa API trên Codex được tính là `api` cho đến ngày đó được lưu trữ và sau đó là `subscription`.
 
 ### Ngân sách
 
@@ -181,20 +170,20 @@ Tất cả những điều này đều yêu cầu xác thực quản lý (loopba
 | `POST`      | `/api/usage/budget`      | Đặt daily/weekly/monthly USD giới hạn ngưỡng cảnh báo + cho khóa API.                          |
 | `GET`       | `/api/usage/budget/bulk` | Tóm tắt ngân sách hàng loạt trên các khóa API.                                                 |
 
-> Ngân sách API được xác định theo phạm vi** khóa API** (`apiKeyId`). Các giới hạn được trả về bởi `GET /api/usage/budget` bao gồm `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` và tổng số đang chạy (`totalCostToday`, `totalCostMonth`, …).
+> Ngân sách API được xác định theo phạm vi** khóa API** (`apiKeyId`). Các giới hạn được trả về bởi `GET /api/usage/budget` bao gồm `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd`, a `warningThreshold` và tổng chạy (`totalCostToday`, `totalCostMonth`, …).
 
 ### Định giá
 
-| Phương pháp | Điểm cuối               | Mục đích                                                                                                                                                         |
-| ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`       | `/api/pricing`          | Giá bốn lớp được hợp nhất (người dùng, models.dev, LiteLLM, mặc định). `?includeSources=1` trả về `pricing` + `sourceMap`.                                       |
-| `PATCH`     | `/api/pricing`          | Ghi đè giá cho `{ provider: { model: { input, output, cached, … } } }`.                                                                                          |
-| `DELETE`    | `/api/pricing`          | Xóa phần ghi đè giá của người dùng (tùy chọn trong phạm vi `?provider=&model=`); tỷ lệ được đồng bộ hóa hoặc giá trị mặc định tích hợp vẫn được coi là dự phòng. |
-| `GET`       | `/api/pricing/defaults` | Hiển thị tỷ lệ dự phòng per-1M mặc định.                                                                                                                         |
-| `GET`       | `/api/pricing/models`   | Giá khóa theo mô hình.                                                                                                                                           |
-| `POST`      | `/api/pricing/sync`     | Kích hoạt đồng bộ hóa thủ công từ các nguồn bên ngoài (LiteLLM).                                                                                                 |
-| `GET`       | `/api/pricing/sync`     | Trạng thái đồng bộ hiện tại.                                                                                                                                     |
-| `DELETE`    | `/api/pricing/sync`     | Chỉ xóa giá được đồng bộ hóa LiteLLM (`pricing_synced`); Dữ liệu models.dev là riêng biệt.                                                                       |
+| Phương pháp | Điểm cuối               | Mục đích                                                                                                                                                              |
+| ----------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`       | `/api/pricing`          | Hợp nhất giá năm lớp (người dùng, danh mục nhà cung cấp, models.dev, LiteLLM, mặc định). `?includeSources=1` trả về `pricing` + `sourceMap`.                          |
+| `PATCH`     | `/api/pricing`          | Ghi đè giá cho `{ provider: { model: { input, output, cached, … } } }`.                                                                                               |
+| `DELETE`    | `/api/pricing`          | Xóa thông tin ghi đè giá của người dùng (tùy chọn trong phạm vi `?provider=&model=`); tỷ lệ được đồng bộ hóa hoặc giá trị mặc định tích hợp vẫn được coi là dự phòng. |
+| `GET`       | `/api/pricing/defaults` | Hiển thị tỷ lệ dự phòng per-1M mặc định.                                                                                                                              |
+| `GET`       | `/api/pricing/models`   | Giá khóa theo mô hình.                                                                                                                                                |
+| `POST`      | `/api/pricing/sync`     | Kích hoạt đồng bộ hóa thủ công từ các nguồn bên ngoài (LiteLLM).                                                                                                      |
+| `GET`       | `/api/pricing/sync`     | Trạng thái đồng bộ hiện tại.                                                                                                                                          |
+| `DELETE`    | `/api/pricing/sync`     | Chỉ xóa giá được đồng bộ hóa LiteLLM (`pricing_synced`); Dữ liệu models.dev là riêng biệt.                                                                            |
 
 ### Các điểm cuối liên quan đến chi phí khác
 
@@ -207,7 +196,7 @@ Tất cả những điều này đều yêu cầu xác thực quản lý (loopba
 
 ## CLI
 
-CLI của OmniRoute hiển thị các lệnh chi phí, cách sử dụng và giá cả (được đăng ký trong [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+CLI của OmniRoute hiển thị các lệnh chi phí, mức sử dụng và giá cả (được đăng ký trong [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
@@ -218,27 +207,31 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` và `--until` lấy ngày hoặc dấu thời gian UTC chẳng hạn như `2026-06-13T12:00:00Z`. Chỉ riêng một ngày trong `--until` đã bao gồm cả ngày đó, trong UTC: `--until 2026-06-13` kéo dài đến cuối ngày 13 tháng 6. Tham số `endDate` của `/api/usage/analytics` và `/api/usage/requests-by-provider-date` hoạt động theo cùng một cách.
+
 Các cột: nhóm, yêu cầu, mã thông báo in/out, chi phí (USD) và % trên tổng số. Một dòng tổng lớn được in ở cuối (được chặn bằng `--quiet` hoặc `--output json`).
+
+`--group-by combo` đọc nhật ký cuộc gọi, do đó, nó chỉ bao gồm các yêu cầu đã trải qua một tổ hợp và vẫn nằm trong phần lưu giữ nhật ký cuộc gọi.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Chạy `omniroute usage agy` trên máy mà bạn đăng nhập vào Antigravity CLI. Nó chuyển tiếp [báo cáo hạn ngạch gốc](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) từ `agy usage`. Cả `--json` và `--output json` đều trả về phản hồi JSON gốc. Báo cáo thuộc về tài khoản đã đăng nhập vào CLI địa phương đó. Đối với số dư tín dụng đã mua, hãy mở [bảng `/credits`](https://antigravity.google/docs/cli/commands/credits/) gốc . Việc sử dụng tín dụng là tùy chọn tham gia. Bật [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) trong cài đặt Antigravity CLI để tài khoản cá nhân đủ điều kiện chi tiêu tín dụng sau khi hết hạn ngạch gói của bạn.
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` khớp với `--provider` theo id hoặc bí danh và `--model` theo một phần của id mô hình. `pricing diff` chỉ in giá bạn đã thay đổi, bên cạnh giá ngược dòng.
+>
 > `pricing defaults show` đọc `GET /api/pricing/defaults`. Thay vào đó, để chỉnh sửa giá của từng mẫu, hãy sử dụng** Định giá** trang bảng điều khiển hoặc `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Để biết tính năng này nằm ở đâu trong bảng điều khiển tổng thể, hãy xem [Hướng dẫn sử dụng](./USER_GUIDE.md) và
 [Thư viện tính năng](./FEATURES.md).
+
+## Số dư PAYG suy luận rẻ hơn
+
+Giới hạn nhà cung cấp có thể hiển thị số tiền USD có sẵn và dự trữ của tài khoản Suy luận rẻ hơn.
+
+1. Mở [Khóa API suy luận rẻ hơn](https://api.cheaperinference.com/dashboard/keys) và chỉnh sửa khóa hiện có được OmniRoute sử dụng.
+2. Cho phép** Đọc dữ liệu tài khoản** (`account:read`) và lưu lại. Giữ** Chạy suy luận** được bật nếu khóa này cũng phục vụ các yêu cầu mô hình.
+3. Trong OmniRoute, mở** Hạn ngạch nhà cung cấp → Giới hạn nhà cung cấp** và làm mới** Suy luận rẻ hơn** . Nếu nhà cung cấp cấp giá trị khóa thay thế, hãy cập nhật kết nối nhà cung cấp đã lưu trước khi làm mới.
+
+Thẻ sử dụng `available_usd` có thể chi tiêu cho** Có sẵn** và hiển thị bất kỳ khoản giữ nào trên chuyến bay theo** Kín đáo** .

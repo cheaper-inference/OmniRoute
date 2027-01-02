@@ -124,14 +124,11 @@ rung a na-akwụ ụgwọ mana anaghị egbochi ya. Site na v3.8.51, schema na-a
 mana etinyebeghị ya n'ọrụ — were ya dị ka nhazi echekwara maka ọdịnihu, ọ bụghị oke mmefu na-arụ ọrụ ugbu a. Nhazi rung, mmecha dabere na oke ojiji, na nlọghachi mgbe reset gasịrị
 na-arụ ọrụ na-enweghị ya.
 
-## Ngwakọta
+## Ihe mejupụtara
 
-`subscription` na `thrifty` bụ ụkpụrụ `AutoTier`, ya mere ha na ụdị niile nwere ike ịgwakọta:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, na ndị ọzọ. A na-egosipụta ID abụọ ahụ kwụ ọtọ
-(`auto/subscription`, `auto/thrifty`) na `/v1/models` nakwa na dashboard.
+`subscription` na `thrifty` bụ ụkpụrụ `AutoTier`, n'ihi ya, ha na-eji ụdị ọ bụla na [ezinụlọ ụdị](./AUTO-COMBO.md#model-families-and-tiers) ọ bụla na-ede: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, na ndị ọzọ. A na-akpọsa ids abụọ dị larịị (`auto/subscription`, `auto/thrifty`) na `/v1/models` na dashboard.
 
-Ọ dịghị nke ọ bụla n'ime ID ndị ahụ bụ ọkwa a na-akwụ ụgwọ, ya mere `isPaidTierAutoId()` na-eweghachi `false` maka ha abụọ,
-`auto/subscription` na-agafekwa `hidePaidModels`.
+Ọ dịghịkwa id a na-akwụ ụgwọ-tier, yabụ `isPaidTierAutoId()` na-eweghachi `false` maka ha abụọ ma `auto/subscription` na-adị ndụ `hidePaidModels`.
 
 ## Ebe koodu dị
 

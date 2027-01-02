@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-የአካባቢ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልተፈጸሙ፣ ከዚህ በላይ ያልተገለጹ)፡
+የአካባቢ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልፈጸሙት፣ ከዚህ በላይ ያልተገለጹ)፡
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ፋይል         | ዓላማ                                                            |
 | ----------- | -------------------------------------------------------------- |
 | `AGENTS.md` | ለእያንዳንዱ AI ረዳት ነጠላ የእውነት ምንጭ፡ የአውራጃ ስብሰባዎች፣ የጥራት በሮች፣ ሃርድ ደንቦች |
-| `CLAUDE.md` | ክላውድ ኮድ-የተወሰኑ ዴልታዎች; `AGENTS.md` ያስመጣል                         |
+| `CLAUDE.md` | Claude Code- የተወሰነ ዴልታስ; `AGENTS.md` ያስመጣል                     |
 | `GEMINI.md` | ጌሚኒ-ተኮር ዴልታዎች; ወደ `AGENTS.md` ይመለሳሉ                            |
 
 የጎጆ አስጎብኚዎች ከሚገልጹት ኮድ ቀጥሎም አሉ `open-sse/services/AGENTS.md` እና `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | `eslint.complexity.config.mjs`            | ራሱን የቻለ ማዋቀር ከዋና `complexity` + `max-lines-per-function` ጋር ብቻ (በሙከራዎች ጥቅም ላይ የዋለ)  |
 | `prettier.config.mjs` / `.prettierignore` | Prettier ደንቦች እና ማግለያዎች                                                             |
 | `.editorconfig`                           | የአርታዒ ነባሪዎች (ባለ2-ቦታ ገብ)                                                             |
-| `.markdownlint.json`                      | የምክር ምልክት ማድረጊያ lint (`npm run lint:md`)                                            |
+| `.markdownlint.json`                      | የማማከር ማርክ ሊንት (`npm run lint:md`)፣ በ `.markdownlint-cli2.jsonc` ውስጥ ይዘልላል           |
 | `.vale.ini`                               | የምክር ፕሮዝ ሊንት (`npm run lint:prose`)፣ መዝገበ ቃላት በ `.vale/`                            |
 
 ### ሙከራዎች, ግምገማ እና ሽፋን
@@ -253,9 +253,9 @@ API መንገዶች `Route → CORS → Zod validation → optional auth → pol
 | ፋይል                                                            | ዓላማ                                              |
 | -------------------------------------------------------------- | ------------------------------------------------ |
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | የምላሽ መሸጎጫ እና ስሜታዊነት                              |
-| `webhookDispatcher.ts`                                         | በHMAC የተፈረመ የድር መንጠቆ ማቅረቢያ                       |
+| `webhookDispatcher.ts`                                         | በHMAC የተፈረመ የድር መንጠቆ ማድረስ                        |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | መሿለኪያ አስተዳዳሪዎች                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | የበስተጀርባ ምስክርነት የጤና ፍተሻ እና የማደስ ወረዳ               |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | የበስተጀርባ ምስክርነት የጤና ፍተሻዎች እና ወረዳን ያድሳሉ            |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | የዥረት ምላሽ ሳኒታይዘር                                  |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | የሕይወት ዑደት ሂደት                                    |
 | `*.stub.ts`                                                    | ግንባታ-መገለጫ stubs በ `next.config.mjs` ውስጥ ተለዋጭ ስሞች |
@@ -557,11 +557,12 @@ PR `CHANGELOG.md` ከማርትዕ ይልቅ አንድ ቁራጭ ያክላል `fe
 
 ## `deploy/` — ኩበርኔትስ
 
-| መንገድ                                               | ዓላማ                                                                                 |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm ገበታ (`Chart.yaml`፣ `values.yaml`፣ የማሰማራት አብነቶች፣ አገልግሎት፣ መግቢያ፣ PVC፣ ሚስጥር፣ ማዋቀር) |
-| `deploy/kubernetes/base/`                          | መሠረትን (ስም ቦታ፣ ማሰማራት፣ አገልግሎት፣ PVC፣ ማዋቀር፣ `secret.example.yaml`) አስተካክል               |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ክላስተር-ተኮር ተደራቢዎች (መግቢያ፣ የማከማቻ ክፍል፣ ግብዓቶች፣ መመርመሪያዎች)                                 |
+| መንገድ                                               | ዓላማ                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helm ገበታ (`Chart.yaml`፣ `values.yaml`፣ የማሰማራት አብነቶች፣ አገልግሎት፣ መግቢያ፣ PVC፣ ሚስጥር፣ ማዋቀር)   |
+| `deploy/kubernetes/base/`                          | መሠረትን (ስም ቦታ፣ ማሰማራት፣ አገልግሎት፣ PVC፣ ማዋቀር፣ የአውታረ መረብ ፖሊሲ፣ `secret.example.yaml`) አስተካክል። |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | ክላስተር-ተኮር ተደራቢዎች (የማከማቻ ክፍል፣ ግብዓቶች፣ መመርመሪያዎች)                                         |
+| `deploy/kubernetes/components/`                    | ለ ingress-nginx ወይም Traefik መርጠው ይግቡ፣ እያንዳንዱም NetworkPolicy የሚፈቅደው ደንብ አለው።           |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) ተመልከት.
 

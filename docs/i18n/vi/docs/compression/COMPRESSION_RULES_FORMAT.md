@@ -11,13 +11,13 @@ Các quy tắc nén là các tệp JSON được tải khi chạy. Chúng đư�
 
 ## Gói quy tắc Caveman
 
-Các gói quy tắc Caveman nằm trong:
+Gói quy tắc Caveman tồn tại dưới:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Mỗi gói chứa các phép thay thế được áp dụng cho văn bản thông thường sau khi các vùng được bảo vệ đã được tách riêng.
+Mỗi gói chứa các thay thế áp dụng cho văn xuôi thông thường sau khi các vùng được bảo vệ bị cô lập.
 
 ```json
 {
@@ -42,24 +42,26 @@ Mỗi gói chứa các phép thay thế được áp dụng cho văn bản thôn
 }
 ```
 
-### Các trường của Caveman
+### Cánh đồng thượng cổ
 
-| Trường                   | Bắt buộc | Mô tả                                                                                     |
-| ------------------------ | -------- | ----------------------------------------------------------------------------------------- |
-| `language`               | có       | Khóa ngôn ngữ dạng BCP-47, chẳng hạn như `en`, `pt-BR`, `es`                              |
-| `category`               | có       | Tên tệp/danh mục của gói, ví dụ `filler` hoặc `dedup`                                     |
-| `rules`                  | có       | Mảng các quy tắc thay thế bằng biểu thức chính quy                                        |
-| `rules[].name`           | có       | Tên quy tắc ổn định                                                                       |
-| `rules[].pattern`        | có       | Mã nguồn biểu thức chính quy JavaScript                                                   |
-| `rules[].flags`          | không    | Các cờ biểu thức chính quy JavaScript; mặc định là `gi`                                   |
-| `rules[].replacement`    | không    | Chuỗi thay thế hoặc giá trị dự phòng khi `replacementMap` không khớp                      |
-| `rules[].replacementMap` | không    | Các giá trị thay thế theo từng kết quả khớp, được lập khóa bằng văn bản khớp đã chuẩn hóa |
-| `rules[].context`        | không    | `all`, `user`, `assistant` hoặc `system`; mặc định là `all`                               |
-| `rules[].category`       | không    | `filler`, `context`, `structural`, `dedup`, `terse` hoặc `ultra`                          |
-| `rules[].minIntensity`   | không    | `lite`, `full` hoặc `ultra`; mặc định là `lite`                                           |
-| `rules[].description`    | không    | Phần tóm tắt quy tắc mà con người có thể đọc được                                         |
+| Cánh đồng                | Yêu cầu | Sự miêu tả                                                                      |
+| ------------------------ | ------- | ------------------------------------------------------------------------------- |
+| `language`               | Đúng    | khóa ngôn ngữ BCP-47-like như `en`, `pt-BR`, `es`                               |
+| `category`               | Đúng    | Gói danh mục filename/category, ví dụ `filler` hoặc `dedup`                     |
+| `rules`                  | Đúng    | Mảng quy tắc thay thế biểu thức chính quy                                       |
+| `rules[].name`           | Đúng    | Tên quy tắc ổn định                                                             |
+| `rules[].pattern`        | Đúng    | nguồn biểu thức chính JavaScript                                                |
+| `rules[].flags`          | KHÔNG   | cờ biểu thức chính quy JavaScript ; `gi` mặc định                               |
+| `rules[].replacement`    | KHÔNG   | Chuỗi thay thế hoặc dự phòng khi `replacementMap` bỏ lỡ                         |
+| `rules[].replacementMap` | KHÔNG   | Các thay thế dành riêng cho trận đấu được khóa bằng văn bản khớp được chuẩn hóa |
+| `rules[].context`        | KHÔNG   | `all`, `user`, `assistant` hoặc `system`; `all` mặc định                        |
+| `rules[].category`       | KHÔNG   | `filler`, `context`, `structural`, `dedup`, `terse` hoặc `ultra`                |
+| `rules[].minIntensity`   | KHÔNG   | `lite`, `full` hoặc `ultra`; `lite` mặc định                                    |
+| `rules[].description`    | KHÔNG   | Tóm tắt quy tắc con người có thể đọc được                                       |
 
-Sử dụng `flags` khi việc khớp có phân biệt chữ hoa chữ thường là quan trọng, ví dụ khi loại bỏ mạo từ trước văn bản viết thường mà không loại bỏ `the OpenAI API`. Sử dụng `replacementMap` khi một biểu thức chính quy có nhiều phương án thay thế cần tạo ra các kết quả khác nhau; cách này giúp các gói quy tắc JSON chỉ chứa dữ liệu trong khi vẫn duy trì hành vi của các hàm thay thế TypeScript tích hợp sẵn, vốn phong phú hơn.
+Sử dụng `flags` khi vấn đề khớp phân biệt chữ hoa chữ thường, ví dụ: loại bỏ bài viết trước văn xuôi chữ thường mà không loại bỏ `the OpenAI API`. Sử dụng `replacementMap` khi một biểu thức chính quy có nhiều lựa chọn thay thế cần các kết quả đầu ra khác nhau; điều này giữ cho quy tắc JSON chỉ chứa dữ liệu trong khi vẫn duy trì hoạt động của các hàm thay thế TypeScript tích hợp phong phú hơn.
+
+Công cụ bỏ qua một kết quả khớp ngay sau một phủ định, chẳng hạn như `not`, `não` hoặc `nicht`. Nếu không có sự trùng khớp, sự phủ định sẽ áp dụng cho từ tiếp theo và "không hài lòng khi hợp nhất" sẽ trở thành "không hợp nhất". Các quy tắc có danh mục `terse` hoặc `ultra` được miễn trừ và các quy tắc có `replacement` chứa `$` cũng vậy.
 
 ## Các gói bộ lọc RTK
 

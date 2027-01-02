@@ -47,7 +47,7 @@
 
 ദുരുപയോഗം ചെയ്യുന്നതോ ഉപദ്രവിക്കുന്നതോ അല്ലെങ്കിൽ അസ്വീകാര്യമായ പെരുമാറ്റത്തിൻ്റെയോ സംഭവങ്ങൾ ഒരു സ്വകാര്യ സുരക്ഷാ ഉപദേശം തുറക്കുന്നതിലൂടെ നിർവ്വഹണത്തിന് ഉത്തരവാദികളായ കമ്മ്യൂണിറ്റി നേതാക്കൾക്ക് റിപ്പോർട്ട് ചെയ്യാം.
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-അല്ലെങ്കിൽ digosouza.pw@outlook.com എന്ന വിലാസത്തിൽ പരിപാലിക്കുന്നയാൾക്ക് ഇമെയിൽ ചെയ്യുക. സുരക്ഷാ-സെൻസിറ്റീവ് സംഭവങ്ങൾക്ക്, [`SECURITY.md`](SECURITY.md) കാണുക. എല്ലാ പരാതികളും വേഗത്തിലും ന്യായമായും അവലോകനം ചെയ്യുകയും അന്വേഷിക്കുകയും ചെയ്യും.
+അല്ലെങ്കിൽ <diegosouza.pw@outlook.com> ൽ മെയിൻ്റനർക്ക് ഇമെയിൽ ചെയ്യുക. സുരക്ഷാ-സെൻസിറ്റീവ് സംഭവങ്ങൾക്ക്, [`SECURITY.md`](SECURITY.md) കാണുക. എല്ലാ പരാതികളും വേഗത്തിലും ന്യായമായും അവലോകനം ചെയ്യുകയും അന്വേഷിക്കുകയും ചെയ്യും.
 
 ഏതൊരു സംഭവവും റിപ്പോർട്ട് ചെയ്യുന്നയാളുടെ സ്വകാര്യതയും സുരക്ഷയും മാനിക്കാൻ എല്ലാ സമുദായ നേതാക്കളും ബാധ്യസ്ഥരാണ്.
 
@@ -81,15 +81,13 @@
 
 ## കടപ്പാട്
 
-ഈ പെരുമാറ്റച്ചട്ടം [Contributor Covenant][homepage]-ൽനിന്ന് രൂപാന്തരപ്പെടുത്തിയതാണ്,
-version 2.1, ഇത് ഇവിടെ ലഭ്യമാണ്:
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+ഈ പെരുമാറ്റച്ചട്ടം ഇവിടെ ലഭ്യമായ [Contributor Covenant][homepage], പതിപ്പ് 2.1 ൽ നിന്ന് സ്വീകരിച്ചതാണ്
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-സമൂഹ സ്വാധീന മാർഗനിർദേശങ്ങൾക്ക് പ്രചോദനമായത് [Mozilla-യുടെ പെരുമാറ്റച്ചട്ട
-നടപ്പാക്കൽ ശ്രേണി](https://github.com/mozilla/diversity) ആണ്.
+കമ്മ്യൂണിറ്റി ഇംപാക്ട് മാർഗ്ഗനിർദ്ദേശങ്ങൾ [മോസില്ലയുടെ പെരുമാറ്റച്ചട്ടം നടപ്പിലാക്കുന്ന ഗോവണിയിൽ](https://github.com/mozilla/diversity) നിന്ന് പ്രചോദനം ഉൾക്കൊണ്ടതാണ്.
 
-[homepage]: https://www.contributor-covenant.org
+[ഹോംപേജ്]: https://www.contributor-covenant.org
 
-ഈ പെരുമാറ്റച്ചട്ടത്തെക്കുറിച്ചുള്ള പൊതുവായ ചോദ്യങ്ങൾക്ക് ഉത്തരങ്ങൾ ലഭിക്കാൻ ഇവിടെയുള്ള FAQ കാണുക:
-https://www.contributor-covenant.org/faq. വിവർത്തനങ്ങൾ ഇവിടെ ലഭ്യമാണ്:
-https://www.contributor-covenant.org/translations.
+ഈ പെരുമാറ്റച്ചട്ടത്തെക്കുറിച്ചുള്ള പൊതുവായ ചോദ്യങ്ങൾക്കുള്ള ഉത്തരങ്ങൾക്കായി, FAQ കാണുക
+<https://www.contributor-covenant.org/faq>. വിവർത്തനങ്ങൾ ഇവിടെ ലഭ്യമാണ്
+<https://www.contributor-covenant.org/translations>.

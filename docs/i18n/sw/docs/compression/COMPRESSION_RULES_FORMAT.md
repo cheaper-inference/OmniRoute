@@ -9,15 +9,15 @@ Kanuni za ukandamizaji ni faili za JSON zinazopakiwa wakati wa utekelezaji. Zime
 > **Skima rasmi (chanzo cha ukweli):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (rasimu ya 2020-12 ya JSON Schema).
 > Mifano iliyo hapa chini ni ya ufafanuzi — ukiwa na shaka, thibitisha kifurushi chako dhidi ya `_schema.json`.
 
-## Vifurushi vya Kanuni za Caveman
+## Vifurushi vya Utawala wa Caveman
 
-Vifurushi vya kanuni za Caveman hupatikana chini ya:
+Pakiti za sheria za Caveman zinaishi chini ya:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Kila kifurushi kina vibadilisho vinavyotumika kwenye maandishi ya kawaida baada ya maeneo yaliyolindwa kutengwa.
+Kila pakiti ina vibadala vinavyotumika kwa nathari ya kawaida baada ya maeneo yaliyolindwa kutengwa.
 
 ```json
 {
@@ -42,24 +42,26 @@ Kila kifurushi kina vibadilisho vinavyotumika kwenye maandishi ya kawaida baada 
 }
 ```
 
-### Sehemu za Caveman
+### Viwanja vya Caveman
 
-| Sehemu                   | Inahitajika | Maelezo                                                                                             |
-| ------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
-| `language`               | ndiyo       | Kitambulisho cha lugha kinachofanana na BCP-47 kama vile `en`, `pt-BR`, `es`                        |
-| `category`               | ndiyo       | Jina/kategoria ya faili ya kategoria ya kifurushi, kwa mfano `filler` au `dedup`                    |
-| `rules`                  | ndiyo       | Safu ya kanuni za ubadilishaji za regex                                                             |
-| `rules[].name`           | ndiyo       | Jina thabiti la kanuni                                                                              |
-| `rules[].pattern`        | ndiyo       | Chanzo cha regex cha JavaScript                                                                     |
-| `rules[].flags`          | hapana      | Alama za regex za JavaScript; chaguo-msingi ni `gi`                                                 |
-| `rules[].replacement`    | hapana      | Mfuatano wa ubadilishaji au thamani mbadala wakati `replacementMap` haipati ulinganifu              |
-| `rules[].replacementMap` | hapana      | Vibadilisho maalumu vya ulinganifu, vilivyoainishwa kwa maandishi yaliyolinganishwa na kusawazishwa |
-| `rules[].context`        | hapana      | `all`, `user`, `assistant`, au `system`; chaguo-msingi ni `all`                                     |
-| `rules[].category`       | hapana      | `filler`, `context`, `structural`, `dedup`, `terse`, au `ultra`                                     |
-| `rules[].minIntensity`   | hapana      | `lite`, `full`, au `ultra`; chaguo-msingi ni `lite`                                                 |
-| `rules[].description`    | hapana      | Muhtasari wa kanuni unaoweza kusomeka na binadamu                                                   |
+| Shamba                   | Inahitajika | Maelezo                                                                           |
+| ------------------------ | ----------- | --------------------------------------------------------------------------------- |
+| `language`               | ndio        | BCP-47-like ufunguo wa lugha kama vile `en`, `pt-BR`, `es`                        |
+| `category`               | ndio        | Pakiti aina filename/category, kwa mfano `filler` au `dedup`                      |
+| `rules`                  | ndio        | Mkusanyiko wa sheria za uingizwaji wa regex                                       |
+| `rules[].name`           | ndio        | Jina la kanuni thabiti                                                            |
+| `rules[].pattern`        | ndio        | JavaScript chanzo cha regex                                                       |
+| `rules[].flags`          | hapana      | JavaScript bendera za regex; `gi` chaguo-msingi                                   |
+| `rules[].replacement`    | hapana      | Mfuatano mbadala au mrejesho `replacementMap` inapokosa                           |
+| `rules[].replacementMap` | hapana      | Ubadilishaji mahususi unaolingana unaowekwa na maandishi ya kawaida yanayolingana |
+| `rules[].context`        | hapana      | `all`, `user`, `assistant`, au `system`; chaguo-msingi `all`                      |
+| `rules[].category`       | hapana      | `filler`, `context`, `structural`, `dedup`, `terse`, au `ultra`                   |
+| `rules[].minIntensity`   | hapana      | `lite`, `full`, au `ultra`; `lite` chaguo-msingi                                  |
+| `rules[].description`    | hapana      | Muhtasari wa sheria zinazoweza kusomeka na binadamu                               |
 
-Tumia `flags` wakati ulinganishaji unaozingatia herufi kubwa na ndogo ni muhimu, kwa mfano kuondoa kibainishi kabla ya maandishi yenye herufi ndogo bila kuondoa `the OpenAI API`. Tumia `replacementMap` wakati regex moja ina mbadala nyingi zinazohitaji matokeo tofauti; hii huwezesha vifurushi vya kanuni vya JSON kubaki na data pekee huku vikihifadhi tabia ya vitendaji vya ubadilishaji vya TypeScript vilivyojengewa ndani na vyenye uwezo zaidi.
+Tumia `flags` inapolinganishwa na masuala ambayo ni nyeti sana kwa kesi, kwa mfano uondoaji wa makala kabla ya herufi ndogo nathari bila kuondoa `the OpenAI API`. Tumia `replacementMap` wakati regex moja ina njia mbadala nyingi ambazo zinahitaji matokeo tofauti; hii huweka vifurushi vya sheria JSON-data pekee huku ikihifadhi tabia ya vitendaji vya uingizwaji vilivyojengwa ndani TypeScript.
+
+Injini inaruka mechi inayokuja baada ya kukanusha kama vile `not`, `não` au `nicht`. Bila mechi, kukanusha kungetumika kwa neno linalofuata, na "kutofurahiya kuunganishwa" kungekuwa "sio kuunganishwa". Sheria zilizo na kategoria `terse` au `ultra` haziruhusiwi, na pia sheria ambazo `replacement` ina `$`.
 
 ## Vifurushi vya Vichujio vya RTK
 

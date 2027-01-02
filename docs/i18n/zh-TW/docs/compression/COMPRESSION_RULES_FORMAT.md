@@ -9,15 +9,15 @@
 > **標準結構描述（唯一真實來源）：** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json)（JSON Schema draft 2020-12）。
 > 以下範例僅供說明——如有疑問，請使用 `_schema.json` 驗證您的套件。
 
-## Caveman 規則套件
+## 穴居人規則包
 
-Caveman 規則套件位於：
+穴居人規則包位於：
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-每個套件都包含在隔離受保護區域後，套用至一般文字的替換規則。
+每個包都包含在隔離受保護區域後適用於正常散文的替換內容。
 
 ```json
 {
@@ -42,24 +42,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### Caveman 欄位
+### 穴居人田野
 
-| 欄位                     | 必填 | 說明                                                           |
-| ------------------------ | ---- | -------------------------------------------------------------- |
-| `language`               | 是   | 類似 BCP-47 的語言鍵，例如 `en`、`pt-BR`、`es`                 |
-| `category`               | 是   | 套件類別檔名／類別，例如 `filler` 或 `dedup`                   |
-| `rules`                  | 是   | 正規表示式替換規則陣列                                         |
-| `rules[].name`           | 是   | 穩定的規則名稱                                                 |
-| `rules[].pattern`        | 是   | JavaScript 正規表示式來源                                      |
-| `rules[].flags`          | 否   | JavaScript 正規表示式旗標；預設為 `gi`                         |
-| `rules[].replacement`    | 否   | 替換字串，或 `replacementMap` 未命中時使用的備援值             |
-| `rules[].replacementMap` | 否   | 以正規化後的匹配文字為鍵，指定各匹配項目的替換內容             |
-| `rules[].context`        | 否   | `all`、`user`、`assistant` 或 `system`；預設為 `all`           |
-| `rules[].category`       | 否   | `filler`、`context`、`structural`、`dedup`、`terse` 或 `ultra` |
-| `rules[].minIntensity`   | 否   | `lite`、`full` 或 `ultra`；預設為 `lite`                       |
-| `rules[].description`    | 否   | 供人閱讀的規則摘要                                             |
+| 場地                     | 必需的 | 描述                                                             |
+| ------------------------ | ------ | ---------------------------------------------------------------- |
+| `language`               | 是的   | BCP-47-like語言金鑰，例如`en`、 `pt-BR`、 `es`                   |
+| `category`               | 是的   | 包裝類別filename/category，例如`filler`或`dedup`                 |
+| `rules`                  | 是的   | 正規表示式替換規則數組                                           |
+| `rules[].name`           | 是的   | 穩定的規則名稱                                                   |
+| `rules[].pattern`        | 是的   | JavaScript表示式來源                                             |
+| `rules[].flags`          | 不     | JavaScript正規表示式標誌；預設`gi`                               |
+| `rules[].replacement`    | 不     | `replacementMap`失敗時的替換字串或後備                           |
+| `rules[].replacementMap` | 不     | 由規範化匹配文字鍵入的特定於匹配的替換                           |
+| `rules[].context`        | 不     | `all`、 `user`、 `assistant`或`system`；預設`all`                |
+| `rules[].category`       | 不     | `filler`、 `context`、 `structural`、 `dedup`、 `terse`或`ultra` |
+| `rules[].minIntensity`   | 不     | `lite`、 `full`或`ultra`；預設`lite`                             |
+| `rules[].description`    | 不     | 人類可讀的規則摘要                                               |
 
-當大小寫敏感比對很重要時，請使用 `flags`；例如，在小寫一般文字前移除冠詞，但不移除 `the OpenAI API`。當一個正規表示式包含多個需要不同輸出的替代項目時，請使用 `replacementMap`；這可讓 JSON 規則套件維持僅包含資料，同時保留內建且功能更豐富的 TypeScript 替換函式之行為。
+當區分大小寫的匹配很重要時，請使用`flags`，例如在小寫散文之前刪除文章而不剝離`the OpenAI API`。當一個正規表示式有多個需要不同輸出的替代方案時，請使用`replacementMap` ；這使得JSON規則包僅包含數據，同時保留更豐富的內建TypeScript替換函數的行為。
+
+引擎會跳過緊接在否定之後的匹配，例如`not`、 `não`或`nicht`。如果沒有匹配，否定將應用於下一個單詞，並且“不高興合併”將變為“不合併”。類別為`terse`或`ultra`規則是豁免的， `replacement`包含`$`的規則也是如此。
 
 ## RTK 篩選器套件
 

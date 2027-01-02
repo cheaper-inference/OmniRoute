@@ -85,17 +85,19 @@ Pakartotinai generuodamas generatorius išsaugo turinį tarp `<!-- skill:custom-
 
 ---
 
-## REST API aptikimas
+## REST API Atradimas
 
-| Galinis taškas               | Metodas | Aprašas                                                                   | Autentifikavimas |
-| :--------------------------- | :------ | :------------------------------------------------------------------------ | :--------------- |
-| `/api/agent-skills`          | GET     | Katalogo sąrašas (pasirinktinai `?category=api\|cli\|config&area=<area>`) | nereikalingas    |
-| `/api/agent-skills/{id}`     | GET     | Gauti vieno įgūdžio metaduomenis                                          | nereikalingas    |
-| `/api/agent-skills/{id}/raw` | GET     | Gauti SKILL.md kaip `text/markdown`                                       | nereikalingas    |
-| `/api/agent-skills/coverage` | GET     | Aprėpties statistika (kiek yra SKILL.md failų)                            | nereikalingas    |
-| `/api/agent-skills/generate` | POST    | Paleisti generatorių (dryRun/prune/onlyIds)                               | valdymo          |
+| Galutinis taškas             | Metodas | Aprašymas                                                                 | Aut      |
+| :--------------------------- | :------ | :------------------------------------------------------------------------ | :------- |
+| `/api/agent-skills`          | GET     | Sąrašo katalogas (pasirinktinai `?category=api\|cli\|config&area=<area>`) | valdymas |
+| `/api/agent-skills/{id}`     | GET     | Gaukite vieno įgūdžių metaduomenis                                        | valdymas |
+| `/api/agent-skills/{id}/raw` | GET     | Gauti SKILL.md kaip `text/markdown`                                       | valdymas |
+| `/api/agent-skills/coverage` | GET     | Aprėpties statistika (kiek SKILL.md failų yra)                            | valdymas |
+| `/api/agent-skills/generate` | POST    | Trigerio generatorius (dryRun/prune/onlyIds)                              | valdymas |
 
-Pavyzdys — pateikti visų API įgūdžių sąrašą:
+Kai prisijungimas prie prietaisų skydelio išjungtas, keturi GET maršrutai yra atidaryti ir `generate` vis tiek reikalauja autentifikavimo. Kai prisijungimas įjungtas, pridėkite `-H "Authorization: Bearer YOUR_KEY"` prie šio vadovo `GET /api/agent-skills` pavyzdžių naudodami API klavišą, turintį `manage` taikymo sritį. GitHub pavyzdyje rakto nereikia. Siųskite raktą į kitą įrenginį tik per HTTPS.
+
+— pavyzdys išvardija visus API įgūdžius:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
@@ -147,30 +149,30 @@ Išsamią protokolo informaciją žr. [A2A-SERVER.md](./A2A-SERVER.md).
 
 ### API įgūdžiai (23)
 
-| ID                     | Plotas                           | Įėjimo taškas                                 |
-| :--------------------- | :------------------------------- | :-------------------------------------------- |
-| `omni-auth`            | aut                              | Auth + seanso valdymas                        |
-| `omni-providers`       | teikėjai                         | Teikėjo ryšio valdymas                        |
-| `omni-models`          | modeliai                         | Modelių katalogas ir galimybės                |
-| `omni-combos-routing`  | kombinuotųjų maršrutų parinkimas | Kombinuotos maršruto strategijos              |
-| `omni-api-keys`        | api-raktai                       | API raktų valdymas                            |
-| `omni-usage-logs`      | naudojimo žurnalus               | Naudojimo ir išlaidų žurnalai                 |
-| `omni-budget`          | biudžeto                         | Biudžeto sargai                               |
-| `omni-settings`        | nustatymus                       | Visuotiniai nustatymai                        |
-| `omni-proxies`         | įgaliotieji serveriai            | Proxy telkinio valdymas                       |
-| `omni-cache`           | talpykla                         | Semantinė + raginimo talpykla                 |
-| `omni-compression`     | suspaudimas                      | Konteksto suspaudimo varikliai                |
-| `omni-context-rtk`     | kontekstas-rtk                   | RTK suspaudimas                               |
-| `omni-resilience`      | atsparumas                       | Grandinės pertraukikliai + cooldowns          |
-| `omni-cli-tools`       | kli-priemones                    | CLI įrankiai REST tarpinis serveris           |
-| `omni-tunnels`         | tuneliai                         | Tunelio valdymas                              |
-| `omni-sync-cloud`      | sinchronizavimo debesis          | Debesų sinchronizavimas                       |
-| `omni-db-backups`      | db-atsarginės kopijos            | Duomenų bazės atsarginės kopijos              |
-| `omni-webhooks`        | internetiniai kabliukai          | Webhook įvykių dispečeris                     |
-| `omni-mcp`             | mcp                              | MCP serveris (110 įrankių, 3 transportavimas) |
-| `omni-agents-a2a`      | agents-a2a                       | A2A agento protokolas                         |
-| `omni-version-manager` | versijų tvarkyklė                | Versijų ir naujinimų valdymas                 |
-| `omni-inference`       | išvada                           | Tiesioginės išvados / užbaigimai              |
+| ID                     | Plotas                           | Įėjimo taškas                           |
+| :--------------------- | :------------------------------- | :-------------------------------------- |
+| `omni-auth`            | aut                              | Auth + seanso valdymas                  |
+| `omni-providers`       | teikėjai                         | Teikėjo ryšio valdymas                  |
+| `omni-models`          | modeliai                         | Modelių katalogas ir galimybės          |
+| `omni-combos-routing`  | kombinuotųjų maršrutų parinkimas | Kombinuotos maršruto strategijos        |
+| `omni-api-keys`        | api-raktai                       | API raktų valdymas                      |
+| `omni-usage-logs`      | naudojimo žurnalus               | Naudojimo ir išlaidų žurnalai           |
+| `omni-budget`          | biudžeto                         | Biudžeto sargai                         |
+| `omni-settings`        | nustatymus                       | Visuotiniai nustatymai                  |
+| `omni-proxies`         | įgaliotieji serveriai            | Proxy telkinio valdymas                 |
+| `omni-cache`           | talpykla                         | Semantinė + raginimo talpykla           |
+| `omni-compression`     | suspaudimas                      | Konteksto suspaudimo varikliai          |
+| `omni-context-rtk`     | kontekstas-rtk                   | RTK suspaudimas                         |
+| `omni-resilience`      | atsparumas                       | Grandinės pertraukikliai + cooldowns    |
+| `omni-cli-tools`       | cli įrankiai                     | CLI įrankiai REST tarpinis serveris     |
+| `omni-tunnels`         | tuneliai                         | Tunelio valdymas                        |
+| `omni-sync-cloud`      | sinchronizavimo debesis          | Debesų sinchronizavimas                 |
+| `omni-db-backups`      | db-atsarginės kopijos            | Duomenų bazės atsarginės kopijos        |
+| `omni-webhooks`        | internetiniai kabliukai          | Webhook įvykių dispečeris               |
+| `omni-mcp`             | mcp                              | MCP serveris (stdio, SSE, HTTP srautas) |
+| `omni-agents-a2a`      | agents-a2a                       | A2A agento protokolas                   |
+| `omni-version-manager` | versijų tvarkyklė                | Versijų ir naujinimų valdymas           |
+| `omni-inference`       | išvada                           | Tiesioginės išvados / užbaigimai        |
 
 ### CLI įgūdžiai (21)
 
@@ -179,7 +181,7 @@ Išsamią protokolo informaciją žr. [A2A-SERVER.md](./A2A-SERVER.md).
 | `cli-serve`           | cli-serve            | `omniroute serve`       |
 | `cli-health`          | kli-sveikata         | `omniroute health`      |
 | `cli-providers`       | klip tiekėjai        | `omniroute providers`   |
-| `cli-keys`            | klavišai             | `omniroute keys`        |
+| `cli-keys`            | paspaudus klavišus   | `omniroute keys`        |
 | `cli-models`          | klio modeliai        | `omniroute models`      |
 | `cli-chat`            | Cli-chat             | `omniroute chat`        |
 | `cli-routing`         | Cli-routing          | `omniroute combo`       |
@@ -212,10 +214,10 @@ Išsamią protokolo informaciją žr. [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Atradimas per MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

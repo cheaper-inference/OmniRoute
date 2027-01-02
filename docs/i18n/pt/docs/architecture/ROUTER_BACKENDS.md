@@ -74,14 +74,14 @@ Todos os corpos de erro são moldados por `createErrorResponse()` → `{ error: 
 
 ## Back-end de encaminhamento de retransmissão do eixo B — (lado de despacho)
 
-Apenas o caminho do proxy de retransmissão `/api/v1/relay/chat/completions` seleciona um back-end de despacho; a superfície principal `/api/v1/chat/completions` nunca consulta `routingBackend.ts`.
+O caminho do proxy de retransmissão `/api/v1/relay/chat/completions` seleciona um back-end de despacho. `/v1/chat/completions` e `/v1/messages` leem a mesma configuração através `src/shared/services/bifrost/bifrostRouting.ts` e mantêm alguns pedidos no pipeline nativo: consulte [os endpoints Bifrost](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Seleção** (`resolveRelayRoutingBackend`): uma única alternância de ambiente global — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Se não estiver definido, `auto` quando o Bifrost estiver configurado + activado, caso contrário `ts`.
 - **Comportamento:**
-  - `bifrost` (forçado): falha no Bifrost → hard `502`, sem fallback.
+  - `bifrost` (forçado): falha no Bifrost → hard `502`, sem fallback. Um pedido que permanece nativo (uma opção de escrita está ativada ou o agente de proteção recusaria o cliente) é atendido pelo pipeline nativo.
   - `auto`: experimente o Bifrost, no failure/cooldown passe silenciosamente para o nativo.
   - `ts` /post-fallback: o pipeline `open-sse` translator/executor nativo.
-- **Esfriar:** per-`baseUrl` arrefecimento de falhas em `bifrostCooldown.ts`.
+- **Esfriar:** per-`baseUrl` arrefecimento de falha em `bifrostCooldown.ts`.
 
 A seleção é** tudo ou nada ao nível de estafeta hoje** — não há troca de mecanismo por fornecedor ou por pedido em `release/v3.8.43`. A porta por pedido está a ser adicionada pelo trabalho sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), que permite `auto` encaminhar apenas os fornecedores elegíveis para manifesto através do Bifrost.
 

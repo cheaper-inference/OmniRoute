@@ -19,7 +19,7 @@ Objektivna usporedba značajki s popularnim open-source AI usmjerivačima.
 | **Tier 1/2/3 backback (pretplata → jeftino → besplatno)** |                        ✅ + UI                        |       priručnik       |        n/a        | priručnik  |
 | **Kompresija tokena**                                     | Skup od 12 motora (RTK + Pećinski čovjek + LLMLingua) |        nikakav        |      nikakav      |  nikakav   |
 | **Multimodalna generacija (speech/music/video)**          |                          ✅                           |          ❌           |    prolaz kroz    |     ❌     |
-| **Ugrađeni MCP poslužitelj**                              |                ✅ 110 alata, 33 nišana                |          ❌           |        ❌         |     ❌     |
+| **Ugrađeni MCP poslužitelj**                              |                ✅ s opsegom po ključu                 |          ❌           |        ❌         |     ❌     |
 | **A2A protokol**                                          |                     ✅ 6 vještine                     |          ❌           |        ❌         |     ❌     |
 | **Memorija (FTS5 + vektor)**                              |                          ✅                           |          ❌           |        ❌         |     ❌     |
 | **Zaštitne ograde (PII, injekcija, vid)**                 |                          ✅                           |      djelomičan       |        ❌         | ✅ plaćeno |
@@ -38,7 +38,7 @@ Objektivna usporedba značajki s popularnim open-source AI usmjerivačima.
 
 ## Kada odabrati OmniRoute
 
-- Vi sami domaćin i želite** maksimalnu pokrivenost pružatelja usluga** (590 pružatelj usluga, 79 s besplatnim pristupom)
+- Vi sami domaćin i želite** maksimalnu pokrivenost pružatelja usluga** (590 pružatelja usluga, 79 s besplatnim pristupom)
 - Trebate a** ugrađeni MCP poslužitelj** (LLM alati, memorija, vještine izložene kao alati)
 - Vama treba**A2A protokol** za tijekove rada između agenta
 - želite** skriveni otisak prsta** (JA3/JA4) kako bi se izbjeglo otkrivanje od strane uzvodnog CAPTCHAs

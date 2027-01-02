@@ -177,17 +177,21 @@ J'ai persisté à `<DATA_DIR>/server.env`. `DATA_DIR` résout :
 
 ## Recherche de fichier d'environnement
 
-Avant de générer le serveur, le processus principal (`getPreferredEnvFilePath()` dans `electron/main.js`) sélectionne** un** fichier `.env` : le premier d’entre eux qui existe.
+Avant de générer le serveur, le processus principal (`readEnvFile()` dans `electron/lib/envFileRules.js`) sélectionne** un** fichier `.env` : le premier d’entre eux qui existe.
 
 1. `$DATA_DIR/.env`, lorsque `DATA_DIR` est défini dans l'environnement avec lequel l'application a été lancée.
 2. `<resolved DATA_DIR>/.env`, en utilisant les mêmes valeurs par défaut que ci-dessus : `%APPDATA%\omniroute\.env` sur Windows, `$XDG_CONFIG_HOME/omniroute/.env` ou `~/.omniroute/.env` sur Linux et macOS.
-3. `.env` dans le répertoire de travail du processus.
+3. `.env` dans le répertoire de travail du processus, le dossier à partir duquel l'application a été ouverte.
 
-Le processus principal lit uniquement ce fichier ; les candidats ultérieurs ne sont pas fusionnés. L'environnement serveur est ensuite construit avec cette priorité (la plus élevée en premier) :
+Les deux premiers peuvent définir chaque variable. Le troisième suit la même règle que la ligne de commande : il ne peut définir que `REQUIRE_API_KEY` (pour l'activer), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` et `FORCE_COLOR`. Lorsqu'il contient d'autres lignes, un message les nomme et affiche le fichier vers lequel les déplacer. En mode sans tête, les noms vont uniquement dans le journal. Si l'une des lignes est `DATA_DIR`, écrivez le chemin complet de ce dossier dans le nouveau fichier.
+
+Le processus principal lit uniquement le fichier qu'il a sélectionné ; les candidats ultérieurs ne sont pas fusionnés. L'environnement serveur est ensuite construit avec cette priorité (la plus élevée en premier) :
 
 1. L'environnement de processus Electron (variables héritées du lancement de l'application).
 2. Le fichier `.env` sélectionné.
 3. `<DATA_DIR>/server.env` (les secrets d'amorçage ci-dessus).
+
+Une valeur vide n'en remplace jamais une d'un niveau inférieur, donc `JWT_SECRET=` dans une copie de `.env.example` laisse le secret enregistré en cours d'utilisation.
 
 L'environnement de processus est capturé lorsque l'application démarre, de sorte qu'une variable d'environnement système ou utilisateur définie pendant l'exécution de l'application (y compris lorsqu'elle se trouve dans la barre d'état après la fermeture de sa fenêtre) n'atteint pas le serveur tant que l'application n'est pas complètement fermée et relancée. Pour les boutons d'exécution tels que `CONTEXT_LENGTH_<PROVIDER>` (voir [Variables d'environnement : longueur de contexte par fournisseur](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), préférez le fichier `.env`, puis quittez complètement (bac,** Quitter** ) et relancez.
 
@@ -197,6 +201,15 @@ L'environnement de processus est capturé lorsque l'application démarre, de sor
 - macOS: `titleBarStyle: "hiddenInset"`, feu tricolore à `{ x: 16, y: 16 }`.
 - Windows/Linux: barre de titre native.
 - Le bouton de fermeture minimise le bac ; le menu de la barre d'état a** Ouvrir OmniRoute** ,** Ouvrir le tableau de bord** (navigateur externe),** Port du serveur** sous-menu,** Vérifier les mises à jour** ,** Quitter** .
+
+### Courir sans fenêtre
+
+Démarrez l'application avec `--headless` pour exécuter son serveur sans fenêtre ni icône dans la barre d'état. Il n'ouvre pas de navigateur pour vous : ouvrez le tableau de bord sur `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` désactive également le tableau de bord (voir [Mode sans tête](./HEADLESS.md) ).
+
+- **Écrivez exactement `true`.** Le serveur et le CLI acceptent également `1`, `yes` et `on`. Dans l'application, ces valeurs ouvrent la fenêtre sur `{"error":"dashboard disabled (headless)"}`, un `404`.
+- **Définissez-le dans l'environnement à partir duquel l'application est lancée.** Un fichier `.env` atteint le serveur mais pas la fenêtre, donc la même erreur apparaît, même avec `true`.
+- **Pour vérifier qu'il fonctionne,** ouvrez `http://127.0.0.1:20128/api/monitoring/health`. Lancer à nouveau l'application ne montre rien.
+- **Pour l'arrêter,** utilisez le terminal qui a démarré l'application. Sans plateau, il n'y a pas** Quitter** menu, et l'application y imprime `Press Ctrl+C to terminate the process.` lorsque son serveur est prêt.
 
 ## Politique de sécurité du contenu
 

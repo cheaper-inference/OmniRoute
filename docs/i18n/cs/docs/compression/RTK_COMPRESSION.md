@@ -166,7 +166,7 @@ První formát je sjednocený `git diff` (`engines/rtk/renderers/gitDiff.ts`, `r
 
 - Běží na původním výstupu, před jakýmkoli filtrem, odstraněním nebo zkrácením. Přijaté shrnutí jde přímo do účtování tokenů a zachování nezpracovaného výstupu.
 - Formát pochází z korelovaného příkazu shellu (`git diff` / `git show`), pokud existuje, jinak z podpisu rozdílu na prvním řádku. Nástroje bez shellu, pomocný text a bloky kódu sem nejsou nikdy směrovány, s jedinou výjimkou: nativní nástroj `Grep` (viz „Vyhledat shody“ níže), vybraný podle názvu nástroje; v těle odpovědí je pouze způsobilý `local_shell_call_output`. Anthropic `tool_result` bloky označené `is_error: true` nebo nesoucí `cache_control` se vrátí nedotčené, jako dříve.
-- Je vrácen rozpoznaný rozdíl, který nelze věrně shrnout** beze změny** : kombinované (slučovací) rozdíly, konfliktní značky, binární sekce (`Binary files … differ`, `GIT binary patch`), kusy, jejichž deklarované počty řádků se neshodují, výstup word-diff (`--word-diff`, `--color-words` nebo kus beze změny řádku), zkrácené sekce nebo koncový text. Totéž platí, když souhrn překročí `maxLinesPerResult` / `maxCharsPerResult` (po změně intenzity `effectiveMaxLines`, která nikdy neklesne pod jednu čáru, takže `maxLinesPerResult` `0` je zde jednořádkový rozpočet přesně jako na starší cestě) nebo není menší v tokenech.
+- Je vrácen rozpoznaný rozdíl, který nelze věrně shrnout** beze změny** : kombinované (slučovací) rozdíly, konfliktní značky, binární sekce (`Binary files … differ`, `GIT binary patch`), kusy, jejichž deklarované počty řádků se neshodují, výstup word-diff (`--word-diff`, `--color-words` nebo kus beze změny řádku), zkrácené sekce nebo koncový text. Totéž platí, když souhrn překročí `maxLinesPerResult` / `maxCharsPerResult` (po změně intenzity `effectiveMaxLines`, která nikdy neklesne pod jeden řádek, takže `maxLinesPerResult` `0` je zde jednořádkový rozpočet; na původní cestě ořízne jakýkoli výstup delší než jeden řádek, ale zachová plnou hlavu a konec) nebo není menší v tokenech.
 - Strop analýzy: vstup přes 512 KiB, 8 192 řádků nebo 16 KiB (UTF-8 bajtů) na jednom řádku přeskočí analyzátor a použije starší RTK; pravidlo `rtk:structural:over-budget` je zaznamenáno, takže lze měřit výskyt.
 - Projekt nebo globální filtr, který odpovídá příkazu, jakýkoli explicitně povolený filtr nebo odpovídající filtr, který je explicitně zakázán, zachovává původní cestu. Seznam povolených `rtkConfig.renderers` se shoduje s názvem formátu (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, název běžce pro testovací výstup a formáty výpisů níže).
 
@@ -217,7 +217,7 @@ Příkaz se musí zeptat na tento formát (`--porcelain`, `--porcelain=v1`, `-s`
 - Text, který není přesně jedním platným dokumentem (zkrácený, koncová čárka, několik zřetězených dokumentů, koncová slova), je vrácen beze změny.
 - Zkomprimovaný dokument, který se nevejde `maxCharsPerResult` je vrácen beze změny, jako u jakéhokoli jiného formátu.
 - Vstup přes strop analýzy (512 KiB, 8 192 řádků, 16 KiB na jednom řádku) jde do staršího RTK, aniž by byl volán analyzátor (`rtk:structural:over-budget`).
-- Když je strukturovaná cesta zapnutá, volání směrované na JSON již nedosáhne staršího vykreslovacího modulu `structured-table` : pole objektů JSON je komprimováno s každým řádkem a sloupcem nebo je zachováno nedotčené místo toho, aby bylo oříznuto na tabulku. Vykreslovací modul tabulky je nezměněn a stále slouží v každém jiném případě (vypnutí příznaku, zadání překročení rozpočtu, jiný příkaz).
+- Když je strukturovaná cesta zapnutá, volání směrované na JSON již nedosáhne staršího vykreslovacího modulu `structured-table` : pole objektů JSON je komprimováno s každým řádkem a sloupcem nebo je ponecháno nedotčené, místo aby bylo oříznuto na tabulku. Vykreslovací modul tabulky je nezměněn a stále slouží v každém jiném případě (vypnutí příznaku, zadání překročení rozpočtu, jiný příkaz).
 
 ## Odstraňování komentářů z kódu (`stripCodeComments` / `preserveDocstrings`)
 
@@ -439,6 +439,8 @@ preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
 Oba** hlava** a** ocas** z každého oddílu jsou zachovány; střední obsah je vynechán, když se spustí zkrácení. Řádky závažnosti a řádky odpovídající `preserve.*Patterns` filtru jsou ponechány mimo tyto řezy a značka `[rtk:truncated N lines]` je přepočítána po průchodu znakem, takže číslo v textu vždy odpovídá tomu, co chybí.
+
+Když je `maxLinesPerResult` `1` nebo více a zmenšený rozpočet je příliš malý pro celou hlavu a ocas, konečná čepice se zmenšuje v poměru, dokud se nevejdou, včetně značky. Řádky závažnosti jsou stále na vrcholu, takže výstup s mnoha z nich může být delší než rozpočet. Tento krok řádku vždy opouští první a poslední řádek, takže jeho nejmenším výsledkem jsou tři řádky; limit počtu znaků se může ještě snížit. `0` zachovává plnou hlavu a patu a vlastní `headLines` / `tailLines` filtru se nikdy nezmenšují.
 
 ### Co zůstane vs. Co se ořízne
 

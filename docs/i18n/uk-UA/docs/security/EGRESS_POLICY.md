@@ -4,13 +4,15 @@
 
 ---
 
-> **Закріплюйте вихідний трафік за одним сімейством IP-адрес — `auto`, `ipv4` або `ipv6` — для кожного проксі, щоб вихід лише через IPv6 ніколи непомітно не перемикався назад на IPv4.**
+> **Прив’язуйте вихідний трафік до однієї родини IP — `auto`, `ipv4` або `ipv6` — для кожного проксі-сервера, щоб вихідний трафік IPv6-only ніколи мовчки не просочувався назад до IPv4.**
 
-> **Джерело істини:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute дає змогу визначати для кожного проксі **директиву сімейства адрес для вихідного трафіку**. За замовчуванням операційна система вибирає IPv4 або IPv6 (подвійний стек, «Happy Eyeballs»). Якщо встановити для директиви значення `ipv4` або `ipv6`, OmniRoute закріплює кожне з’єднання через цей проксі за вибраним сімейством і **блокує з’єднання в разі помилки**, а не перемикається на інше сімейство.
+> **Джерело правди:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-На цій сторінці описано, що являє собою ця директива, навіщо вона потрібна, де її налаштовувати та як середовище виконання визначає її значення.
+OmniRoute дозволяє кожному проксі нести** адресно-сімейна вихідна директива** . За замовчуванням OS вибирає IPv4 або IPv6 (подвійний стек, «Happy Eyeballs»). Коли ви встановлюєте директиву на `ipv4` або `ipv6`, OmniRoute закріплює кожне підключення через цей проксі до вибраного сімейства та** не закривається** а не повертатися до іншої сім’ї.
+
+На цій сторінці описано, що таке директива, чому вона існує, де ви її налаштовуєте та як середовище виконання вирішує її.
 
 ---
 

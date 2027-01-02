@@ -25,36 +25,36 @@ Vollständige Anleitung zur Installation und Konfiguration von OmniRoute auf ein
 
 ---
 
-## 1. VM konfigurieren
+## 1. Konfigurieren Sie den VM
 
-### 1.1 Instanz erstellen
+### 1.1 Erstellen Sie die Instanz
 
 Bei Ihrem bevorzugten VPS-Anbieter:
 
-- Ubuntu 24.04 LTS auswählen
-- Den kleinsten Tarif auswählen (1 vCPU / 1 GB RAM)
-- Ein sicheres Root-Passwort festlegen oder einen SSH-Schlüssel konfigurieren
-- Die **öffentliche IP-Adresse** notieren (z. B. `203.0.113.10`)
+- Wählen Sie Ubuntu 24.04 LTS
+- Wählen Sie den Mindestplan (1 vCPU / 1 GB RAM)
+- Legen Sie ein sicheres Root-Passwort fest oder konfigurieren Sie SSH-Schlüssel
+- Beachten Sie die** öffentliche IP** (z. B. `203.0.113.10`)
 
-### 1.2 Über SSH verbinden
+### 1.2 Verbindung über SSH herstellen
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 System aktualisieren
+### 1.3 Aktualisieren Sie das System
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker installieren
+### 1.4 Installieren Sie Docker
 
 ```bash
-# Abhängigkeiten installieren
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Offizielles Docker-Repository hinzufügen
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx installieren
+### 1.5 Nginx installieren
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Firewall (UFW) konfigurieren
+### 1.6 Firewall konfigurieren (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (Weiterleitung)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tipp**: Beschränken Sie für maximale Sicherheit die Ports 80 und 443 ausschließlich auf Cloudflare-IP-Adressen. Weitere Informationen finden Sie im Abschnitt [Erweiterte Sicherheit](#advanced-security).
+> **Tipp** : Für maximale Sicherheit beschränken Sie die Ports 80 und 443 nur auf Cloudflare IPs. Der Abschnitt [„Erweiterte Sicherheit“](#6-advanced-security) konfiguriert vertrauenswürdige Proxy-Adressen in Nginx, schränkt jedoch den Zugriff auf diese Ports nicht ein. Wenden Sie diese Firewall-Einschränkung separat an.
 
 ---
 

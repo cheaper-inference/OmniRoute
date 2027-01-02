@@ -12,12 +12,12 @@ Oju-iwe yii ṣe iwe awọn ọna aimi-konfigi meji ni isalẹ; mejeeji ina kann
 
 ---
 
-## Ona 1 — CLI monomono (ko si fifi sori ẹrọ npm)
+## Ona 1 — CLI monomono (ko si npm install)
 
 Iṣeduro fun awọn olumulo ipari. Awọn ọkọ oju omi pẹlu OmniRoute. Kọ `opencode.json` ni aaye.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (中文 (繁體))
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (中文 (繁體))
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex`（別名 `cgpt-codex`）透過已驗證的 ChatGPT 瀏覽器工作階段橋接 Codex Responses 輪次。它獨立於已停用的共用 `chatgpt-web` 提供者，並使用位於 `open-sse/vendor/codex-chatgpt-web/`、包含 MIT 聲明的實作；該實作已更新至上游 v4.0.7 提交 `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`。
+## ChatGPT網
 
-## 共用提供者停用
+活躍的`chatgpt-web`提供者是[#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239)中恢復的獨立瀏覽器聊天適配器。其普通聊天請求可以包括圖像和文件。客戶端工具呼叫與ChatGPT的本機應用程式是分開的。影像生成、影像編輯和本機深度研究輸出需要自己的交付路徑。將帳戶權利和自動化權限與適配器支援分開。 [ChatGPT條款](https://openai.com/policies/terms-of-use/)
 
-先前的共用提供者 ID `chatgpt-web` 和 `cgpt-web` 已不再隨附，因為其 pre-key／工作量證明實作的來源無法釐清。對任一 ID 的明確請求（包括以斜線為前綴的模型 ID 和持久化別名）都會在發出任何上游請求之前，以 HTTP `410` 和代碼 **PROVIDER_RETIRED** 採取封閉式失敗。
+要在本機匯出後傳輸文件，請將您選擇的文件上傳到`POST /v1/files`並使用相同的API密鑰從`GET /v1/files/{id}/content`檢索其位元組。上傳內容作為使用者提供的檔案儲存在該密鑰下。
 
-遷移 `168_retire_chatgpt_web.sql` 會將相符的提供者連線標記為已停用，並使其有效的工作階段租約失效。它會保留連線歷程和 API 金鑰允許清單；但不會將替代存取權新增至允許清單。此次停用不會比對到 Codex 提供者及其連線。
+### 本地瀏覽器適配器限制
+
+`chatgpt-web`和`gemini-web`的活動聊天路由在`GET /v1/models`和儀表板目錄中公開`adapter_limits`。這些值描述OmniRoute的請求處理。令牌欄位仍然描述模型上下文和配置的限制。單獨的`account_context_window`欄位是`null`因為目錄無法確認登入帳戶的上下文視窗。
+
+- ChatGPT Web預設準備最多24000個UTF-16代碼單元。將`CHATGPT_WEB_MAX_PROMPT_CHARS`設定為 4,000 到 200,000 之間的值以更改限制； `max_prepared_prompt_characters`欄位報告正在使用的值。單一過大的使用者訊息會被拒絕，並且較大歷史記錄中較舊的輪次可能會被壓縮。適配器檢查提交歷史記錄中的附件。它最多接受 10 個附件，每個圖像 20 個MiB，每個其他檔案 50 個MiB，總共 50 個MiB。
+- Gemini Web (`gweb`) 接受上一則使用者訊息中的附件。適配器將訊息限制為 10 個附件，每個非視訊檔案 100 個MiB，每個影片 2 個GiB。 `max_total_video_seconds`欄位報告本地`GEMINI_WEB_MAX_VIDEO_SECONDS`設置，預設為 300 秒。它適用於MP4、 MOV (QuickTime) 和 3GP (3GPP)， `video_duration_limit_mime_types`中列出的格式。如果適配器無法讀取這些格式的檔案的持續時間，則會拒絕這些檔案。如果後續需要其內容，請重新傳送較早的附件。
+
+### 共同提供者退休
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754)退役了先前的通用實現，因為它的出處無法查明。遷移`168_retire_chatgpt_web.sql`會刪除先前的連線並使其活動會話租約失效，同時保留連線歷史記錄和 API 金鑰白名單。顯式`cgpt-web`請求（包括斜線前綴模型IDs和持久化別名）仍然因HTTP `410`和程式碼而失敗**PROVIDER_RETIRED**在任何上游請求之前。
+
+## ChatGPT網 (Codex)
+
+`chatgpt-web-codex` （別名`cgpt-codex`）橋接Codex回應通過經過驗證的ChatGPT瀏覽器工作階段。它獨立於常見的`chatgpt-web`適配器，並在`open-sse/vendor/codex-chatgpt-web/`下使用 MIT 通知的實現，透過上游 v4.0.7 提交`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`進行刷新。
 
 ## 先決條件
 
@@ -76,9 +89,9 @@ Docker `web` 設定檔會在內部 Compose 網路上啟動 `chatgpt-web-codex-br
 
 當組合包含 ChatGPT Web (Codex) 時，Responses WebSocket 橋接器會在連線至上游之前請求 HTTP/SSE 回退。之後，傳輸會透過 `/v1/responses` 進行。
 
-## 驗證
+## 確認
 
-在不叫用已淘汰提供者的情況下執行提供者控制項：
+執行提供程式控制項而不呼叫已停用的提供者：
 
 ```bash
 node --import tsx/esm --test \\
@@ -87,7 +100,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-淘汰機制的迴歸防護位於：
+退休回歸警衛住在：
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

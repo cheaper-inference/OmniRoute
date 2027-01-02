@@ -277,23 +277,25 @@ Za postavljanje prijenosa i dodjelu opsega pogledajte [MCP-SERVER.md](./MCP-SERV
 
 ## Dodavanje prilagođene (neugrađene) vještine
 
-1. Registrirajte rukovatelj pri pokretanju procesa:
+1. Registrirajte rukovatelja pri pokretanju procesa:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. Dodajte vještinu putem `POST /api/skills/install` (polje `handlerCode` mora odgovarati nazivu registriranog rukovatelja).
-3. Promijenite `mode` na `on` ili `auto` putem `PUT /api/skills/[id]`.
+
+2. Umetnite vještinu putem `POST /api/skills/install` (polje `handlerCode` mora odgovarati registriranom imenu rukovatelja).
+3. Prebacite `mode` na `on` ili `auto` putem `PUT /api/skills/[id]`.
 
 ---
 
-## Savjeti za rad
+## Operativni savjeti
 
-- **Glavni prekidač:** `settings.skillsEnabled = false` blokira sva izvršavanja i vraća HTTP `503` na `/api/skills/executions`. Registar se nastavlja učitavati.
-- **Ograničite izlazni promet:** ostavite `SKILLS_SANDBOX_NETWORK_ENABLED` nepostavljenim (zadano) za potpuno mrežno izolirano izvršavanje u sigurnom okruženju. Vrijednost `networkEnabled: true` za pojedinačni poziv i dalje zahtijeva dopuštenje glavnog kontrolnog mehanizma.
-- **Dopustite određene slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` kako biste proširili popis dopuštenih stavki.
-- **Revidirajte izvršavanja:** `/dashboard/skills/executions` i `omniroute_skills_executions` izvršavaju upite nad `skill_executions`. Uspješna izvođenja uključuju `durationMs`; neuspješna uključuju `errorMessage`.
-- **Poništavanje predmemorije:** pozovite `skillRegistry.invalidateCache()` nakon ručnih izmjena baze podataka; u suprotnom pričekajte 60 s.
-- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi se pozivi sažimaju u isti radni prostor `"anonymous"` — kod koji podržava dijeljenje uvijek bi trebao proslijediti pravi ključ.
+- **Glavni prekidač:** `settings.skillsEnabled = false` blokira sva izvršenja i vraća HTTP `503` na `/api/skills/executions`. Registar se nastavlja učitavati.
+- **Zaključaj izlaz:** ostavite `SKILLS_SANDBOX_NETWORK_ENABLED` nepostavljenim (zadano) za sandboxing s potpuno zračnim otvorom. Po pozivu `networkEnabled: true` i dalje zahtijeva glavna vrata.
+- **Dopusti određene slike:** postavite `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` za proširenje popisa dopuštenih.
+- **Izvršenja revizije:** kartica Izvršenja `/dashboard/omni-skills` i `omniroute_skills_executions` MCP alat oba upit `skill_executions`. Uspješna trčanja uključuju `durationMs`; kvarovi uključuju `errorMessage`.
+- **Poništavanje predmemorije:** poziv `skillRegistry.invalidateCache()` nakon ručnog uređivanja DB ; inače pričekajte 60 s.
+- **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi pozivi hash na isti `"anonymous"` radni prostor — dijeljeni kod treba uvijek proslijediti pravi ključ.
 
 ---
 

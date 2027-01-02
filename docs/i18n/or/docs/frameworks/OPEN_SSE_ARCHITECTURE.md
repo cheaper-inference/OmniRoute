@@ -405,24 +405,26 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP ସର୍ଭର୍
+## MCP ସର୍ଭର।
 
-`open-sse/mcp-server/` **Model Context Protocol** ସର୍ଭର୍କୁ କାର୍ଯ୍ୟକାରୀ କରେ:
+`open-sse/mcp-server/`** ମଡେଲ୍ ପ୍ରସଙ୍ଗ ପ୍ରୋଟୋକଲ୍।** ସର୍ଭର:
 
-- **110ଟି ଟୁଲ୍** (ପ୍ରଦାତା ପରିଚାଳନା, କମ୍ବୋ, ମେମୋରି, କ୍ୟାଶ୍, କମ୍ପ୍ରେସନ୍, ପ୍ରକ୍ସି, ଦକ୍ଷତା, ଗେମିଫିକେସନ୍, ପ୍ଲଗିନ୍, Notion, Obsidian, ସ୍ଥାନୀୟ କର୍ପସ୍)
-- **3ଟି ଟ୍ରାନ୍ସପୋର୍ଟ**: stdio, SSE, Streamable HTTP
-- ସୂକ୍ଷ୍ମ-ସ୍ତରୀୟ ପ୍ରାଧିକରଣ ପାଇଁ **33ଟି ସ୍କୋପ୍**
+- **ସାଧନଗୁଡ଼ିକ।** (ପ୍ରଦାନକାରୀ ପରିଚାଳନା, କମ୍ବୋ, ମେମୋରୀ, କ୍ୟାଚ୍, ସଙ୍କୋଚନ, ପ୍ରକ୍ସି, କ skills ଶଳ, ଖେଳ, ପ୍ଲଗଇନ୍, Notion, Obsidian, ସ୍ଥାନୀୟ କର୍ପସ୍)
+- **3 ପରିବହନ** : stdio, SSE, ଷ୍ଟ୍ରିମେବଲ୍ HTTP
+- **ପରିସର** ସୂକ୍ଷ୍ମ ଶସ୍ୟ ପ୍ରାଧିକରଣ ପାଇଁ।
 
-### ଟୁଲ୍ ପଞ୍ଜୀକରଣ
+[MCP-SERVER.md](MCP-SERVER.md) ସାମ୍ପ୍ରତିକ ସାଧନ ଗଣନା ଅଛି।
 
-ଟୁଲ୍ଗୁଡ଼ିକୁ `open-sse/mcp-server/tools/`ରେ ସ୍ୱତନ୍ତ୍ର ଫାଇଲ୍ ଭାବରେ ପଞ୍ଜୀକୃତ କରାଯାଏ, ପ୍ରତ୍ୟେକଟି ଏକ ନାମ, ସ୍କିମା, ହ୍ୟାଣ୍ଡଲର୍ ଏବଂ ସ୍କୋପ୍ ଏକ୍ସପୋର୍ଟ କରେ:
+### ସାଧନ ପଞ୍ଜିକରଣ।
+
+ସାଧନଗୁଡ଼ିକ `open-sse/mcp-server/tools/` ରେ ସ୍ୱତନ୍ତ୍ର ଫାଇଲ ଭାବରେ ପଞ୍ଜିକୃତ ହୋଇଛି, ପ୍ରତ୍ୟେକ ନାମ, ସ୍କିମା, ହ୍ୟାଣ୍ଡେଲର୍ ଏବଂ ପରିସର ରପ୍ତାନି କରୁଛନ୍ତି:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "ସିଷ୍ଟମ୍ ସ୍ୱାସ୍ଥ୍ୟର ସ୍ନାପ୍ସଟ୍ ପାଆନ୍ତୁ",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### ଟ୍ରାନ୍ସପୋର୍ଟଗୁଡ଼ିକ
+### ପରିବହନ
 
 ```ts
-// stdio (CLI ବ୍ୟବହାର)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-ଆଧାରିତ ଷ୍ଟ୍ରିମିଂ)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (ଆଧୁନିକ MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### ପ୍ରାଧିକରଣ
 
-ପ୍ରତ୍ୟେକ ଟୁଲ୍ କଲ୍ ସ୍କୋପ୍ ଯାଞ୍ଚ ମଧ୍ୟ ଦେଇ ଯାଏ (`open-sse/mcp-server/auth/`):
+ପ୍ରତ୍ୟେକ ଟୁଲ୍ କଲ୍ ପରିସର ଯାଞ୍ଚ (`open-sse/mcp-server/auth/`) ଦେଇ ଯାଏ:
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("ପର୍ଯ୍ୟାପ୍ତ ସ୍କୋପ୍ ନାହିଁ");
+  throw new Error("Insufficient scope");
 }
 ```
 

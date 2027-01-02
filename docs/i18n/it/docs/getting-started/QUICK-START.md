@@ -10,23 +10,49 @@
 
 ## Passaggio 1: installa OmniRoute
 
-Scegli il tuo metodo preferito:
+Scegli l'opzione adatta al tuo dispositivo. Per un telefono, vedere [Su un telefono](#on-a-phone).
 
 ### Opzione A: npm (consigliato)
 
+Controlla prima la tua versione Node.js :
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute necessita Node.js 22.22.2 o successivo nella riga 22.x, oppure 24.x, 25.x o 26.x. Se il comando manca o mostra un'altra versione, [installa Node.js](https://nodejs.org/en/download) e apri un nuovo terminale. Quindi esegui:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+La prima installazione scarica molti pacchetti e può richiedere diversi minuti. Viene eseguito quando npm stampa `added <N> packages`.
+
+I flag saltano gli script di installazione del pacchetto e mantengono i file nativi precompilati. npm potrebbe stampare avvisi `ERESOLVE` e `deprecated`, che [sono innocui](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Se l'installazione si interrompe o il comando non viene eseguito:
+
+- **Windows, "l'esecuzione degli script è disabilitata su questo sistema":** PowerShell sta bloccando npm. [Utilizzare invece il prompt dei comandi](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "omniroute non è riconosciuto":** seguire [questi passaggi](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS o Linux, `EACCES`:** il tuo utente non può scrivere nella cartella globale di npm. npm spiega [come risolverlo](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Opzione B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+L'opzione `-v` mantiene i tuoi dati in un volume Docker. Senza di esso, perdi i dati quando ricrei il contenitore. Con `127.0.0.1`, solo questo computer può aprirlo direttamente. Per utilizzare un altro dispositivo, vedere [Su un telefono](#on-a-phone).
 
 `:latest` è il più alto** pubblicato** SemVer stabile. Lo fa** non** traccia git `main`. Pin `cheaperinference/omniroute:X.Y.Z` per GitOps. Vedere [Tag immagine/Canali di rilascio](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opzione C: Dalla fonte
+### Opzione C: applicazione desktop
+
+Scarica il programma di installazione dall'ultima [versione](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` per Windows, `.dmg` per macOS o `.AppImage` o `.deb` per Linux. L'app esegue il proprio server, quindi non ha bisogno Node.js.
+
+Il programma di installazione Windows non è firmato in codice, quindi Windows o il tuo antivirus potrebbero avvisarlo. Vedi [Falsi positivi dell'antivirus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Opzione D: Dalla fonte
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Al telefono
+
+OmniRoute non ha un'app telefonica separata. Quello che puoi fare dipende dal telefono:
+
+- **androide:** esegui il server sul telefono stesso con Termux. Segui la [guida di Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone o iPad:** esegui il server su un'altra macchina, come un computer o uno VPS. Apri il suo indirizzo HTTPS in Safari e scegli** Condividere** →** Aggiungi alla schermata principale** . La [guida PWA](../guides/PWA_GUIDE.md) contiene i passaggi per iOS e per Android.
+
+Se il server è sul tuo computer, un [tunnel](../ops/TUNNELS_GUIDE.md) gli fornisce un indirizzo HTTPS che il telefono può aprire. Prima di aprirne uno, imposta una password per la dashboard e [richiedi le chiavi API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). L'indirizzo di un Quick Tunnel Cloudflare cambia a ogni riavvio, quindi un collegamento nella schermata iniziale smette di funzionare.
+
 ---
 
 ## Passaggio 2: avvia OmniRoute
+
+Se hai installato con npm, esegui:
 
 ```bash
 omniroute
 ```
 
-OmniRoute si avvia all'indirizzo `http://localhost:20128`. La dashboard si apre automaticamente.
+OmniRoute inizia da `http://localhost:20128`. La dashboard si apre automaticamente.
+
+L'app desktop avvia il server quando lo apri. Con Docker o dal sorgente, il server è già in esecuzione, quindi apri `http://localhost:20128` nel tuo browser.
+
+Con Docker, la procedura guidata di configurazione richiede un file una tantum** Token di bootstrap** dopo aver scelto una password. Mostra il log del contenitore e copia il token dalla fine dell'ultima riga `[BOOTSTRAP]`. Il token cambia quando il contenitore si riavvia, quindi le righe più vecchie non funzionano più:
+
+```bash
+docker logs omniroute
+```
+
+Su macOS e Linux, `docker logs omniroute | grep BOOTSTRAP` mostra solo quelle righe.
 
 ---
 
@@ -136,27 +183,31 @@ Puoi vedere i dettagli della richiesta cliccando [Monitoring/Logs](http://localh
 
 ---
 
-## Domande frequenti
+## Domande comuni
 
-### "Ho bisogno di una chiave API?"
+### "Ho bisogno di una chiave API ?"
 
-La chiave API di OmniRoute autentica i tuoi strumenti. Le credenziali upstream dipendono dal provider: alcuni richiedono una chiave API o l'accesso a un account. L'accesso gratuito non è garantito.
+La chiave OmniRoute API autentica i tuoi strumenti. Le credenziali upstream dipendono dal provider: alcune richiedono una chiave API o il login dell'account. Non è garantita la gratuità dell'accesso.
 
-### "Che cos'è `auto`?"
+### "Cos'è `auto`?"
 
-`auto` indica a OmniRoute di scegliere automaticamente il provider migliore per ogni richiesta. Tiene conto di velocità, costo, qualità e disponibilità. Per maggiori dettagli, consulta la [Guida ad Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` dice a OmniRoute di scegliere automaticamente il miglior fornitore per ogni richiesta. Considera velocità, costi, qualità e disponibilità. Consulta la [Guida all'Auto-Combo](./AUTO-COMBO-GUIDE.md) per i dettagli.
 
 ### "Quanto costa?"
 
-OmniRoute è **gratuito e open source**. Paghi solo per i provider che utilizzi. Molti provider offrono piani gratuiti: consulta la [Guida ai piani gratuiti](./FREE-TIERS-GUIDE.md).
+OmniRoute stessa lo è** gratuito e open source** . Paghi solo per i fornitori che utilizzi. Molti fornitori offrono livelli gratuiti — consulta la [Guida ai livelli gratuiti](./FREE-TIERS-GUIDE.md).
 
 ### "Posso usarlo con Claude Code / Cursor / Copilot?"
 
-**Sì!** OmniRoute funziona con qualsiasi strumento che supporti il formato OpenAI. È sufficiente impostare l'URL di base su `http://localhost:20128/v1`. Per istruzioni specifiche sulla configurazione, consulta la [Guida agli strumenti CLI](../reference/CLI-TOOLS.md).
+**SÌ!** OmniRoute funziona con qualsiasi strumento che supporti il formato OpenAI. Basta impostare la base URL su `http://localhost:20128/v1`. Consulta la [Guida agli strumenti CLI](../reference/CLI-TOOLS.md) per istruzioni di configurazione specifiche.
 
-### "Cosa succede se un provider non è disponibile?"
+### "Ho dimenticato la password del dashboard. E adesso?"
 
-OmniRoute ignora automaticamente i provider che non rispondono e prova quello successivo. Non devi fare nulla. Per maggiori dettagli, consulta la [Guida ad Auto-Combo](./AUTO-COMBO-GUIDE.md).
+Impostane uno nuovo dal terminale. I passaggi per npm, Docker e l'app desktop si trovano in [Password della dashboard dimenticata](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "E se un fornitore fallisce?"
+
+OmniRoute salta automaticamente i provider falliti e prova quello successivo. Non devi fare nulla. Consulta la [Guida all'Auto-Combo](./AUTO-COMBO-GUIDE.md) per i dettagli.
 
 ---
 

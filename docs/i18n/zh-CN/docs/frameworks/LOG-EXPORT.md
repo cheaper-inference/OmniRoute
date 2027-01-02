@@ -34,18 +34,18 @@ server (decrypt + validate config, reconcile cursor)
 
 Node 上运行的每个目标都会启动一个单独的、短期的OS子进程（`child_process`和IPC，而不是`worker_threads`）。正文读取、有效负载JSON parsing/serialization、目标`prepare()`和目标网络I/O都在那里运行，而不是在服务器的事件循环上运行。仅配置和小进度消息穿过IPC；导出的记录永远不会返回到服务器。 cron 作业和 Run now 路由保持相同的公共结果和重叠保护。
 
-子进程使用`node:sqlite`、 `busy_timeout=5000`和`query_only=ON`以只读方式打开服务器解析的`DATA_DIR/storage.sqlite` 。它不导入DB单例，也不执行迁移、备份或SQLite更新。 Missing/corrupt工件簿记（包括损坏的工件UPDATE）仅保留在仪表板详细信息路径中。两条路径共享一个纯细节解析器；导出使用异步文件系统读取和相同的工件→传统内联→传统磁盘→无解析顺序。当子进程打开其读取器时，运行会快照最大插入 rowid；稍后插入等待下一次运行。这是一个插入边界，而不是一个长期存在的SQLite事务： WAL编写器和检查点在网络等待期间保持空闲。现有行的Updates/deletions不会被此边界冻结。
+子进程使用`node:sqlite`、 `busy_timeout=5000`和`query_only=ON`以只读方式打开服务器解析的`DATA_DIR/storage.sqlite`。它不导入DB单例，也不执行迁移、备份或SQLite更新。 Missing/corrupt工件簿记（包括损坏的工件UPDATE）仅保留在仪表板详细信息路径中。两条路径共享一个纯细节解析器；导出使用异步文件系统读取和相同的工件→传统内联→传统磁盘→无解析顺序。当子进程打开其读取器时，运行会快照最大插入 rowid；稍后插入等待下一次运行。这是一个插入边界，而不是一个长期存在的SQLite事务： WAL编写器和检查点在网络等待期间保持空闲。现有行的Updates/deletions不会被此边界冻结。
 
-在每个接受的批次之后，孩子都会等待确认。服务器首先使用`advanceLogExportCursor`持久化光标，然后发送`ack`；在此之前没有下一批开始。发送失败、崩溃或超时会记录失败，但不会推进该批次。先前确认的批次保持承诺状态；最多可以重新发送一个未确认的批次。仅在`done`和干净的子退出之后才会记录成功。失败会通过SIGTERM终止子进程，并在 500 毫秒后升级为SIGKILL ，并且运行程序等待进程关闭。
+在每个接受的批次之后，孩子都会等待确认。服务器首先使用`advanceLogExportCursor`持久化光标，然后发送`ack`；在此之前没有下一批开始。发送失败、崩溃或超时会记录失败，但不会推进该批次。先前确认的批次保持承诺状态；最多可以重新发送一个未确认的批次。仅在`done`和干净的子退出之后才会记录成功。失败会通过SIGTERM终止子进程，并在 500 毫秒后升级为SIGKILL，并且运行程序等待进程关闭。
 
 | 环境变量                                      | 默认   | 目的                 |
 | --------------------------------------------- | ------ | -------------------- |
 | `OMNIROUTE_LOG_EXPORT_RUN_TIMEOUT_MS`         | 900000 | 每个目的地的挂钟限制 |
 | `OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB` | 1024   | MB中子 V8 旧空间限制 |
 
-Invalid/non-positive/non-integer值使用默认值。堆设置不是总RSS限制；非常大的批次仍然会耗尽子内存并使运行安全失败。 1024 MB默认值为启用主体的默认 500 行批 512 KiB工件留出了空间，包括BigQuery的字节分块JSON序列化。它并不能使 10000 行主体批次安全。 V8 堆耗尽记录了一个可操作的故障：降低批量大小或提高`OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`；光标停留在最后确认的批次上。历史上的inline/disk尸体并没有被现代神器上限所覆盖。操作员必须单独预算RSS ，尤其是在内存有限的容器内。
+Invalid/non-positive/non-integer值使用默认值。堆设置不是总RSS限制；非常大的批次仍然会耗尽子内存并使运行安全失败。 1024 MB默认值为启用主体的默认 500 行批 512 KiB工件留出了空间，包括BigQuery的字节分块JSON序列化。它并不能使 10000 行主体批次安全。 V8 堆耗尽记录了一个可操作的故障：降低批量大小或提高`OMNIROUTE_LOG_EXPORT_CHILD_MAX_OLD_SPACE_MB`；光标停留在最后确认的批次上。历史上的inline/disk尸体并没有被现代神器上限所覆盖。操作员必须单独预算RSS，尤其是在内存有限的容器内。
 
-子级仅继承已解析的`DATA_DIR`、 `NODE_ENV`、显式`TZ` （旧文件名本地时间解析）、 `ELECTRON_RUN_AS_NODE`如果存在）以及以下出站输入： `HTTP_PROXY`、 `HTTPS_PROXY`、 `ALL_PROXY`、 `NO_PROXY` （及其小写形式）、 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`、 `NODE_EXTRA_CA_CERTS`、 `SSL_CERT_FILE`、 `SSL_CERT_DIR`。全局 Undici 调度程序共享服务器的纯环境代理解析和本地主机旁路规则，包括`NO_PROXY`；它不导入`proxyFetch.ts`或其DB/feature标志。代理凭据是根据转发的输出和记录的错误进行编辑的。目标凭证仅在一条起始IPC消息中传输，从不 argv 或环境； output/error转发带有前缀并经过清理。仅在子 exec 参数中禁用`ExperimentalWarning` ，以避免每次 cron 运行时重复 Node 的SQLite警告；其他警告类型仍然可见。
+子级仅继承已解析的`DATA_DIR`、 `NODE_ENV`、显式`TZ` （旧文件名本地时间解析）、 `ELECTRON_RUN_AS_NODE`如果存在）以及以下出站输入： `HTTP_PROXY`、 `HTTPS_PROXY`、 `ALL_PROXY`、 `NO_PROXY` （及其小写形式）、 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`、 `NODE_EXTRA_CA_CERTS`、 `SSL_CERT_FILE`、 `SSL_CERT_DIR`。全局 Undici 调度程序共享服务器的纯环境代理解析和本地主机旁路规则，包括`NO_PROXY`；它不导入`proxyFetch.ts`或其DB/feature标志。代理凭据是根据转发的输出和记录的错误进行编辑的。目标凭证仅在一条起始IPC消息中传输，从不 argv 或环境； output/error转发带有前缀并经过清理。仅在子 exec 参数中禁用`ExperimentalWarning`，以避免每次 cron 运行时重复 Node 的SQLite警告；其他警告类型仍然可见。
 
 目标模块必须可导入而无需Next.js/server-only依赖项。现有的BigQuery实现已经满足该合同。访问令牌缓存仅适用于子运行，而不适用于跨运行。 Node 是受支持的运行时（`package.json`引擎）。存在尽力而为、不受支持的Bun兼容性路径（ `src/lib/db/core.ts` / 适配器中的`bun:sqlite`和`Dockerfile.bun`），因此导出不得在其下中断。在Bun下，导出保留先前的进程内路径并发出一次性警告：子heap/timeout隔离不可用。使用 Node 进行事件循环和OOM隔离。
 
@@ -67,7 +67,11 @@ Invalid/non-positive/non-integer值使用默认值。堆设置不是总RSS限制
 | `pipeline_error`                 | 失败调用的管道级错误详细信息                 |
 | `bodies_truncated`               | 当上面的任何字段命中`maxBodyBytes`时为真     |
 
-这是提示内容，所以是**默认关闭**并刻意根据目的地进行选择。所发送的是仪表板显示的内容，因为导出和`getCallLogById`共享详细解析：有效负载在写入时已经经过 PII 清理和秘密编辑，并且使用`noLog` API密钥进行的调用根本不存储任何有效负载，因此没有任何内容可导出。
+这是提示内容，所以是**默认关闭**并刻意根据目的地进行选择。发布的内容就是仪表板显示的内容，因为导出和`getCallLogById`共享详细解析。密文发生在记录呼叫时，而不是导出呼叫时：
+
+- **证书：** `api_key`、 `authorization`和`password`等字段存储为`[REDACTED]`。粘贴到提示中的键是文本，而不是字段，因此它会按键入的形式存储。
+- **个人资料：**默认情况下按收到时存储。 `PII_RESPONSE_SANITIZATION`打开时，在`redact` （默认模式）或`block`模式下，在**仪表板→设置→安全→ PII屏蔽**隐藏在请求和响应中。单独使用`PII_REDACTION_ENABLED`是不够的：它屏蔽了发送给提供者的请求，而客户端发送的请求和回复则按收到时存储。打开标志不会更改已记录的呼叫。
+- **无日志键：**使用`noLog` API密钥进行的调用根本不存储有效负载，因此没有任何内容可导出。
 
 有效负载是从文件系统工件中每行读取的，因此水合仅针对需要它的目的地运行。丢失或损坏的工件会以空负载导出其摘要，而不是使批处理失败并搁浅游标。
 

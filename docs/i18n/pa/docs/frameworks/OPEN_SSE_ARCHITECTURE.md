@@ -407,22 +407,24 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP ਸਰਵਰ
 
-`open-sse/mcp-server/` **Model Context Protocol** ਸਰਵਰ ਨੂੰ ਲਾਗੂ ਕਰਦਾ ਹੈ:
+`open-sse/mcp-server/` ਲਾਗੂ ਕਰਦਾ ਹੈ** ਮਾਡਲ ਸੰਦਰਭ ਪ੍ਰੋਟੋਕੋਲ** ਸਰਵਰ:
 
-- **110 ਟੂਲ** (ਪ੍ਰਦਾਤਾ ਪ੍ਰਬੰਧਨ, ਕੌਂਬੋ, ਮੈਮੋਰੀ, ਕੈਸ਼, ਕੰਪ੍ਰੈਸ਼ਨ, ਪ੍ਰੌਕਸੀ, ਹੁਨਰ, ਗੇਮੀਫਿਕੇਸ਼ਨ, ਪਲੱਗਇਨ, Notion, Obsidian, ਸਥਾਨਕ ਕੋਰਪਸ)
-- **3 ਟ੍ਰਾਂਸਪੋਰਟ**: stdio, SSE, Streamable HTTP
-- ਸੁਖਮ ਅਧਿਕਾਰ-ਨਿਯੰਤਰਣ ਲਈ **33 ਸਕੋਪ**
+- **ਸੰਦ** (ਪ੍ਰਦਾਤਾ ਪ੍ਰਬੰਧਨ, ਕੰਬੋਜ਼, ਮੈਮੋਰੀ, ਕੈਸ਼, ਕੰਪਰੈਸ਼ਨ, ਪ੍ਰੌਕਸੀ, ਹੁਨਰ, ਗੇਮੀਫਿਕੇਸ਼ਨ, ਪਲੱਗਇਨ, Notion, Obsidian, ਲੋਕਲ ਕਾਰਪਸ)
+- **3 ਆਵਾਜਾਈ** : stdio, SSE, ਸਟ੍ਰੀਮ ਕਰਨ ਯੋਗ HTTP
+- **ਦਾਇਰੇ** ਵਧੀਆ ਅਧਿਕਾਰ ਲਈ
+
+[MCP-SERVER.md](MCP-SERVER.md) ਕੋਲ ਮੌਜੂਦਾ ਟੂਲ ਦੀ ਗਿਣਤੀ ਹੈ।
 
 ### ਟੂਲ ਰਜਿਸਟ੍ਰੇਸ਼ਨ
 
-ਟੂਲਾਂ ਨੂੰ `open-sse/mcp-server/tools/` ਵਿੱਚ ਸੁਤੰਤਰ ਫਾਈਲਾਂ ਵਜੋਂ ਰਜਿਸਟਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਵਿੱਚੋਂ ਹਰ ਇੱਕ ਨਾਮ, ਸਕੀਮਾ, ਹੈਂਡਲਰ ਅਤੇ ਸਕੋਪ ਐਕਸਪੋਰਟ ਕਰਦੀ ਹੈ:
+ਟੂਲਜ਼ `open-sse/mcp-server/tools/` ਵਿੱਚ ਸਟੈਂਡਅਲੋਨ ਫਾਈਲਾਂ ਵਜੋਂ ਰਜਿਸਟਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਹਰ ਇੱਕ ਨਾਮ, ਸਕੀਮਾ, ਹੈਂਡਲਰ, ਅਤੇ ਸਕੋਪ ਨੂੰ ਨਿਰਯਾਤ ਕਰਦਾ ਹੈ:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "ਸਿਸਟਮ ਦੀ ਸਿਹਤ ਦਾ ਸਨੈਪਸ਼ਾਟ ਪ੍ਰਾਪਤ ਕਰੋ",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,26 +433,26 @@ export default {
 };
 ```
 
-### ਟ੍ਰਾਂਸਪੋਰਟ
+### ਆਵਾਜਾਈ
 
 ```ts
-// stdio (CLI ਵਰਤੋਂ)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-ਅਧਾਰਿਤ ਸਟ੍ਰੀਮਿੰਗ)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (ਆਧੁਨਿਕ MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### ਅਧਿਕਾਰ-ਪ੍ਰਮਾਣੀਕਰਨ
+### ਅਧਿਕਾਰ
 
-ਹਰ ਟੂਲ ਕਾਲ ਸਕੋਪ ਜਾਂਚਾਂ (`open-sse/mcp-server/auth/`) ਵਿੱਚੋਂ ਲੰਘਦੀ ਹੈ:
+ਹਰ ਟੂਲ ਕਾਲ ਸਕੋਪ ਜਾਂਚਾਂ (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("ਨਾਕਾਫ਼ੀ ਸਕੋਪ");
+  throw new Error("Insufficient scope");
 }
 ```
 

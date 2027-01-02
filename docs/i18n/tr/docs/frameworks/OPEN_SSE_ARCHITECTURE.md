@@ -407,22 +407,24 @@ Yaygın çeviriler:
 
 ## MCP Sunucusu
 
-`open-sse/mcp-server/`, **Model Context Protocol** sunucusunu uygular:
+`open-sse/mcp-server/` uygular** Model Bağlam Protokolü** sunucu:
 
-- **110 araç** (sağlayıcı yönetimi, kombinasyonlar, bellek, önbellek, sıkıştırma, proxy, beceriler, oyunlaştırma, eklentiler, Notion, Obsidian, yerel külliyat)
-- **3 aktarım yöntemi**: stdio, SSE, Streamable HTTP
-- Ayrıntılı yetkilendirme için **33 kapsam**
+- **Aletler** (sağlayıcı yönetimi, kombinasyonlar, bellek, önbellek, sıkıştırma, proxy, beceriler, oyunlaştırma, eklentiler, Notion, Obsidian, yerel derleme)
+- **3 taşıma** : stdio, SSE, Akış yapılabilir HTTP
+- **Kapsamlar** ayrıntılı yetkilendirme için
 
-### Araç Kaydı
+[MCP-SERVER.md](MCP-SERVER.md) mevcut takım sayısına sahiptir.
 
-Araçlar, `open-sse/mcp-server/tools/` içinde bağımsız dosyalar olarak kaydedilir; her biri bir ad, şema, işleyici ve kapsam dışa aktarır:
+### Takım Kaydı
+
+Araçlar, her biri bir adı, şemayı, işleyiciyi ve kapsamı dışa aktaran `open-sse/mcp-server/tools/` bağımsız dosyalar olarak kaydedilir:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
 import { z } from "zod";
 export default {
   name: "omniroute_get_health",
-  description: "Sistem durumu anlık görüntüsünü al",
+  description: "Get system health snapshot",
   scope: "read:health",
   inputSchema: z.object({}),
   handler: async (_args, ctx) => {
@@ -431,13 +433,13 @@ export default {
 };
 ```
 
-### Aktarım Yöntemleri
+### Taşımalar
 
 ```ts
-// stdio (CLI kullanımı)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP tabanlı akış)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
 // Streamable HTTP (modern MCP)
@@ -446,11 +448,11 @@ startMcpStreamable(server, port);
 
 ### Yetkilendirme
 
-Her araç çağrısı kapsam denetimlerinden geçer (`open-sse/mcp-server/auth/`):
+Her araç çağrısı kapsam kontrollerinden (`open-sse/mcp-server/auth/`) geçer:
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
-  throw new Error("Yetersiz kapsam");
+  throw new Error("Insufficient scope");
 }
 ```
 

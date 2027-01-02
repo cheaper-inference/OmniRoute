@@ -105,44 +105,46 @@ Izmantojot OmniRoute, jums nekad nav nepieciešams atsevišķs tulkošanas starp
 
 ---
 
-## Konteksta logs un sablīvēšana
+## Konteksta logs un blīvēšana
 
-### Tokenu konfigurācijas lauki
+### Token konfigurācijas lauki
 
-| Lauks                            | Apraksts                                                                                                                                                                                                 |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Aktīvā modeļa kopējais tokenu budžets. Iestatiet to atbilstoši modeļa norādītajam ierobežojumam.                                                                                                         |
-| `model_auto_compact_token_limit` | Slieksnis, kas aktivizē automātisku vēstures sablīvēšanu. **Maksimums: 90% no `model_context_window`** — vērtības virs 90% tiek nemanāmi ignorētas.                                                      |
-| `tool_output_token_limit`        | Vēsturē saglabājamo tokenu ierobežojums katra rīka izsaukuma izvadei. Neļauj vienai lielai rīka atbildei aizpildīt logu. **Tas nav maksimālais izvades apjoms** — tas ir vēstures krātuves ierobežojums. |
-| `compact_prompt`                 | Iekļauts sablīvēšanas laikā izmantotās sistēmas uzvednes pārrakstījums (v0.138+).                                                                                                                        |
+| Lauks                            | Apraksts                                                                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Kopējais marķiera budžets aktīvajam modelim. Iestatīt modeļa reklamēto ierobežojumu.                                                                                                                      |
+| `model_auto_compact_token_limit` | Slieksnis, kas aktivizē automātisku vēstures blīvēšanu.** Maksimums: 90% no `model_context_window`** — vērtības virs 90% tiek klusi ignorētas.                                                            |
+| `tool_output_token_limit`        | Ierobežot tokenus, kas saglabāti katram instrumenta izsaukuma izvadei vēsturē. Neļauj viena liela instrumenta reakcijai aizpildīt logu.** Šī nav maksimālā jauda** — tas ir vēstures uzglabāšanas vāciņš. |
+| `compact_prompt`                 | Iekļauts ignorēšana sistēmas uzvednei, ko izmanto blīvēšanas laikā (v0.138 +).                                                                                                                            |
 
-> **Piezīme par `model_max_output_tokens`**: šis lauks **nav daļa no Codex CLI konfigurācijas shēmas** (tas nav atrodams Codex Rust kodu bāzē). Ja tas ir iestatīts, tas tiek nemanāmi ignorēts. Nepaļaujieties uz to — izmantojiet `tool_output_token_limit`, lai kontrolētu, cik liela rīka izvades daļa tiek saglabāta vēsturē.
+> **Piezīme par `model_max_output_tokens`** : Šis lauks ir** nav daļa no Codex CLI konfigurācijas shēmas** (nav Codex Rust kodu bāzē). Ja iestatīts, tas tiek klusi ignorēts. Nepaļaujieties uz to. — izmantojiet `tool_output_token_limit`, lai kontrolētu, cik instrumenta izvades tiek saglabātas vēsturē.
 
 ### Konteksta logi pēc modeļa
 
-| Modelis                              | OmniRoute ID                         | Konteksta logs           | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------ | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k uzticami (1M maks.) | 350,000        | 32,768              |
-| Kimi K2.7 (spriešana)                | `kmc/kimi-k2.7`                      | 131,072                  | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                  | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (spriešana)        | `glm/glm-5.2`                        | 131,072                  | 112,000        | 32,768              |
-| MiMo V2.5 Pro (spriešana)            | `opencode-go/mimo-v2.5-pro`          | 131,072                  | 112,000        | 32,768              |
-| Qwen 3.7 Plus (spriešana)            | `opencode-go/qwen3.7-plus`           | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                  | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                  | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                   | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                   | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                   | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                  | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                  | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                  | 220,000        | 16,384              |
+| Modelis                              | OmniRoute ID                         | Konteksta logs             | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | -------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400 k uzticams (maks. 1 M) | 350,000        | 32,768              |
+| Kimi K2.7 (domāju)                   | `kmc/kimi-k2.7`                      | 131,072                    | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                    | 112,000        | 32,768              |
+| GLM-5.2/5.2-max (domāšana)           | `glm/glm-5.2`                        | 131,072                    | 112,000        | 32,768              |
+| MiMo V2.5 Pro (domājot)              | `opencode-go/mimo-v2.5-pro`          | 131,072                    | 112,000        | 32,768              |
+| Qwen 3.7 Plus (domājot)              | `opencode-go/qwen3.7-plus`           | 32,768                     | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                    | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                  | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                    | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                     | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                     | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                     | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                     | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                  | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                    | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                    | 112,000        | 16,384              |
+| Mistral Liels Jauns                  | `mistral/mistral-large-latest`       | 262,144                    | 220,000        | 16,384              |
 
-> **Sablīvēšanas formula:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Vērtības virs 20k nemaina sablīvēšanas aktivizēšanas slieksni.
+> **Blīvēšanas formula:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Vērtības, kas pārsniedz 20 k, nemaina sablīvēšanas aktivizētāju.
 
-> **Praktisks ieteikums:** iestatiet `model_auto_compact_token_limit` uz 85–88% no `model_context_window`. Nekad nepārsniedziet 90% — šāda vērtība tiek nemanāmi ignorēta.
+<!-- -->
+
+> **Īkšķis:** iestatiet `model_auto_compact_token_limit` uz 85–88% no `model_context_window`. Nekad nepārsniedziet 90% — klusi ignorēts.
 
 ---
 
@@ -158,6 +160,22 @@ Visi Codex modeļi platformā OmniRoute izmanto prefiksu `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Citi pakalpojumu sniedzēji izmanto savus prefiksus (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefikss atbilst OmniRoute pakalpojumu sniedzēja aizstājvārdam.
+
+---
+
+## Koda režīms un vairāku aģentu darbība citu pakalpojumu sniedzēju modeļiem
+
+Modeļu katalogā, ko OmniRoute piešķir Codex (`/v1/models?catalog=codex`, un fails, kas rakstīts no Codex kartes), tikai `codex/*` modeļi piedāvā koda režīmu un vairāku aģentu. Citi modeļi iegūst vienkāršus apvalka rīkus, jo daži no tiem nevar izmantot koda režīma rīkus.
+
+Ja modelis tos labi apstrādā, izvēlieties to ar `code_mode` ignorēšanu. Pieprasījumam ir nepieciešams vadības pieteikumvārds vai atslēga:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Izmantojiet `auto/cheap` kā mērķi šim automātiskajam maršrutam un `combo/<name>` kombinētajam vai vienkāršajam `auto`. Lai to atsauktu, nosūtiet `DELETE` ar tādiem pašiem `target` un `key` kā vaicājuma parametriem. Lietojiet Codex karti vēlreiz, ja Codex nolasa katalogu no faila.
 
 ---
 
@@ -273,47 +291,36 @@ codex -p chat     # cx/gpt-5.5, intensitāte nav iestatīta (servera noklusējum
 
 ---
 
-## Automātiska profilu ģenerēšana ar `omniroute setup-codex`
+## Automātiska profilu ģenerēšana, izmantojot `omniroute setup-codex`
 
-Ja OmniRoute darbināt VPS serverī, varat automātiski ģenerēt profilu failus no aktuālā modeļu kataloga:
+Ja palaižat OmniRoute uz VPS, varat automātiski ģenerēt profila failus no tiešsaistes modeļu kataloga:
 
 ```bash
-# No VPS servera (izmanto lokālo OmniRoute portā 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# No jebkuras ierīces — norādiet savu VPS serveri
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Priekšskatījums bez failu ierakstīšanas
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Ģenerēt tikai GLM un Kimi profilus
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Ierakstīt pielāgotā direktorijā
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Komanda iegūst `/v1/models`, zināmajiem modeļiem izmanto optimizētus profilus, citiem saderīgiem teksta modeļiem izmanto kataloga metadatus un katram izveido `~/.codex/<name>.config.toml`. Tā ir idempotenta — to var droši palaist atkārtoti.
+Komanda ienes `/v1/models`, izmanto noregulētus profilus zināmiem modeļiem, atgriežas pie kataloga metadatiem citiem saderīgiem teksta modeļiem un raksta `~/.codex/<name>.config.toml` katram. Idempotent — droši palaist atkārtoti.
 
-Ja pamata failā `config.toml` nav `model_providers.omniroute` definīcijas, tieša
-`setup-codex` palaišana iekļauj šo definīciju katrā ģenerētajā pārklājumā, izmantojot atlasīto
-lokālo vai attālo galapunktu. Pamata fails netiek mainīts. Esošā nodrošinātāja
-definīcija tiek mantota kopā ar tās galapunkta un autentifikācijas iestatījumiem. Nederīgs
-pamata TOML aptur ģenerēšanu pirms profilu ierakstīšanas.
+Ja pamata `config.toml` nav `model_providers.omniroute` definīcijas, tiešā `setup-codex` iekļauj šo definīciju katrā ģenerētajā pārklājumā, izmantojot atlasīto lokālo vai attālo galapunktu. Tas atstāj bāzes failu nemainīgu. Esošā nodrošinātāja definīcija tiek mantota, tostarp tās galapunkta un autentifikācijas iestatījumi. Nederīgs bāzes TOML pārtrauc ģenerēšanu pirms profilu rakstīšanas.
 
-Ja norādāt `--api-key` vai `OMNIROUTE_API_KEY`, jaunizveidotā nodrošinātāja definīcija atsaucas uz
-`env_key = "OMNIROUTE_API_KEY"`; pati atslēga nekad netiek saglabāta vai izdrukāta
-priekšskatījumā. Iestatiet šo mainīgo vidē, kurā palaižat Codex. Ja atslēga
-nav norādīta, jaunā definīcija nepieprasa atslēgu, lai tā būtu piemērota OmniRoute instancei,
-kas konfigurēta neautentificētu pieprasījumu pieņemšanai.
+Kad jūs piegādājat `--api-key` vai `OMNIROUTE_API_KEY`, tikko definēts pakalpojumu sniedzējs atsaucas uz `env_key = "OMNIROUTE_API_KEY"`; pati atslēga nekad netiek saglabāta vai izdrukāta priekšskatījumā. Iestatiet šo mainīgo vidē, kurā palaižat Codex. Bez piegādātās atslēgas jaunajai definīcijai nav atslēgas prasības OmniRoute instancei, kas konfigurēta, lai pieņemtu neautentificētus pieprasījumus.
 
-Tālāk aprakstītā kataloga automātiskā sinhronizācija, kas jāiespējo atsevišķi, saglabā pārklājumā jau esošās
-nodrošinātāju definīcijas, bet neveido jaunus nodrošinātāja iestatījumus; vispirms konfigurējiet nodrošinātāju,
-tieši palaižot iestatīšanu vai izmantojot informācijas paneli. Esošie nodrošinātāja iestatījumi netiek iekļauti
-izmēģinājuma priekšskatījumos, jo tie var saturēt operatora pārvaldītus akreditācijas datus.
+Tālāk aprakstītā izvēles kataloga automātiskā sinhronizācija saglabā nodrošinātāja definīcijas, kas jau atrodas pārklājumā, bet nebootstrap jaunos nodrošinātāja iestatījumus; vispirms konfigurējiet pakalpojumu sniedzēju, izmantojot skaidru iestatīšanu vai informācijas paneli. Esošie nodrošinātāja iestatījumi sausās darbības priekšskatījumos tiek izlaisti, jo tajos var būt operatora pārvaldīti akreditācijas dati.
 
-OmniRoute var arī **automātiski sinhronizēt** šos pašus profilu failus pēc tam, kad veiksmīga nodrošinātāja modeļu atrašana/importēšana maina aktuālo katalogu. Šī funkcija ir **jāiespējo atsevišķi, un pēc noklusējuma tā ir izslēgta**: pārslēdziet to **CLI Code informācijas panelī** („CLI profilu automātiskā sinhronizācija” → Codex) vai iestatiet `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (tiek ņemts vērā arī `CLI_ALLOW_CONFIG_WRITES`, kas pēc noklusējuma ir ieslēgts). Kad šī funkcija ir iespējota, tā ieraksta tikai atsevišķus `~/.codex/*.config.toml` profilu failus; tā nekad nemaina aktīvo/noklusējuma `~/.codex/config.toml`, Codex-lb iestatījumus, autentifikāciju vai nodrošinātāja atlasi.
+OmniRoute arī var** automātiskā sinhronizācija** šie paši profila faili pēc veiksmīga pakalpojumu sniedzēja modeļa discovery/import izmaiņām tiešajā katalogā. Tas ir** izvēlēties un izslēgt pēc noklusējuma** : pārslēgt to no**CLI koda informācijas panelis** ("CLI profila automātiskā sinhronizācija" → Codex) vai iestatiet `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (tas arī ievēro `CLI_ALLOW_CONFIG_WRITES`, pēc noklusējuma ieslēgts). Kad tas ir iespējots, tas raksta tikai atsevišķus `~/.codex/*.config.toml` profila failus; tas nekad nemaina active/default `~/.codex/config.toml`, Codex-lb iestatījumus, autentifikāciju vai pakalpojumu sniedzēja atlasi.
 
 ---
 
@@ -491,6 +498,8 @@ Saistītās diskusijas: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 - Vai arī PATCH iestatījumi ar `sessionAffinityTtlMs` in** milisekundes** (Zod diapazons `0`–`86_400_000`, ti, līdz 24 stundām)
 
 > Pārdēvēts par #7274 no Codex-only `codexSessionAffinityTtlMs`. Mantotā atslēga joprojām tiek pieņemta kā tikai lasāms aizstājvārds; jaunajās konfigurācijās jāizmanto `sessionAffinityTtlMs`. Saistība tagad attiecas uz** jebkura** nodrošinātājs, ja TTL ir virs `0`, ne tikai Codex — skatiet [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → sesijas afinitāti.
+
+<!-- -->
 
 > **Qoder un citi pakalpojumu sniedzēji.** Iestatījums ir globāls, un PIN tiek saglabāts katram pakalpojumu sniedzējam, tāpēc TTL virs `0` saglabā vienu Qoder kontu vienai sesijai. OmniRoute ņem sesijas atslēgu no sesijas galvenes (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), no pamatteksta (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) vai arī no pirmā lietotāja ziņojuma jaucējkoda. Ja TTL ir `0` (noklusējums), kombinācija var nosūtīt katru gājienu uz citu Qoder kontu, un pagrieziens, kas tiek pārvietots uz citu kontu, zaudē pirmā konta uzvednes kešatmiņu. PAT transportā OmniRoute katram pieprasījumam sāk jaunu `qodercli` procesu, tāpēc radniecība saglabā kontu, bet ne Qoder klienta sesiju. Skatiet [Qoder pakalpojumu sniedzēju rokasgrāmatā](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 

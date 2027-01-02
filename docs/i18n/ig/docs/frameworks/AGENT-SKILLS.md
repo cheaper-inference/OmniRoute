@@ -85,23 +85,25 @@ Jenereịta ahụ na-echekwa ọdịnaya dị n'etiti `<!-- skill:custom-start -
 
 ---
 
-## Nchọpụta REST API
+## REST API Nchọpụta
 
-| Endpoint                     | Method | Nkọwa                                                                   | Nnyenye ikike |
-| :--------------------------- | :----- | :---------------------------------------------------------------------- | :------------ |
-| `/api/agent-skills`          | GET    | Depụta katalọgụ (`?category=api\|cli\|config&area=<area>` bụ nke nhọrọ) | enweghị       |
-| `/api/agent-skills/{id}`     | GET    | Nweta metadata nke otu nka                                              | enweghị       |
-| `/api/agent-skills/{id}/raw` | GET    | Weta SKILL.md dịka `text/markdown`                                      | enweghị       |
-| `/api/agent-skills/coverage` | GET    | Ndekọ mkpuchi (faịlụ SKILL.md ole dị)                                   | enweghị       |
-| `/api/agent-skills/generate` | POST   | Kpalite generator (dryRun/prune/onlyIds)                                | njikwa        |
+| Ebe njedebe                  | Usoro | Nkọwa                                                             | Auth   |
+| :--------------------------- | :---- | :---------------------------------------------------------------- | :----- |
+| `/api/agent-skills`          | GET   | Ndepụta katalọgụ (nhọrọ `?category=api\|cli\|config&area=<area>`) | njikwa |
+| `/api/agent-skills/{id}`     | GET   | Nweta metadata nka otu                                            | njikwa |
+| `/api/agent-skills/{id}/raw` | GET   | Weta SKILL.md ka `text/markdown`                                  | njikwa |
+| `/api/agent-skills/coverage` | GET   | Stats mkpuchi (faịlụ SKILL.md ole dị)                             | njikwa |
+| `/api/agent-skills/generate` | POST  | Ihe na-akpalite generator (dryRun/prune/onlyIds)                  | njikwa |
 
-Ọmụmaatụ — depụta nka API niile:
+Mgbe nbanye dashboard kwụsịrị, ụzọ GET anọ ahụ na-emeghe ma `generate` ka na-achọ nyocha. Mgbe nbanye na-abanye, tinye `-H "Authorization: Bearer YOUR_KEY"` na ọmụmaatụ `GET /api/agent-skills` na ntuziaka a, jiri igodo API nwere oke `manage`. Ihe atụ GitHub achọghị igodo. zipu igodo ahụ na igwe ọzọ naanị HTTPS.
+
+Ihe atụ — depụta nkà API niile:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Ọmụmaatụ — weta otu SKILL.md:
+Ọmụmatụ — weta otu SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Lee [A2A-SERVER.md](./A2A-SERVER.md) maka nkọwa protocol.
 
 ### API nka (23)
 
-| ID                     | Mpaghara            | Ebe ntinye                               |
-| :--------------------- | :------------------ | :--------------------------------------- |
-| `omni-auth`            | nyocha              | njikwa oge Auth +                        |
-| `omni-providers`       | ndị na-enye         | Njikwa njikọ onye na-eweta               |
-| `omni-models`          | ụdị                 | Nlereanya katalọgụ na ike                |
-| `omni-combos-routing`  | combos-ụzọ          | Atụmatụ ụzọ mgbanaka                     |
-| `omni-api-keys`        | api- igodo          | njikwa igodo API                         |
-| `omni-usage-logs`      | ojiji-akwụkwọ ndekọ | Ojiji na ndekọ ọnụ ahịa                  |
-| `omni-budget`          | mmefu ego           | Ndị nche mmefu ego                       |
-| `omni-settings`        | ntọala              | Ntọala zuru ụwa ọnụ                      |
-| `omni-proxies`         | proxies             | Nlekọta ọdọ mmiri proxy                  |
-| `omni-cache`           | cache               | cache ozugbo + Semantic                  |
-| `omni-compression`     | mkpakọ              | Igwe okwu mkpakọ                         |
-| `omni-context-rtk`     | ọnọdụ-rtk           | RTK                                      |
-| `omni-resilience`      | resilience          | Ndị na-agbagharị sekit + jụụ             |
-| `omni-cli-tools`       | cli-ngwaọrụ         | CLI ngwaọrụ REST proxy                   |
-| `omni-tunnels`         | tunnels             | Njikwa ọwara                             |
-| `omni-sync-cloud`      | mmekọrịta-igwe ojii | Mmekọrịta igwe ojii                      |
-| `omni-db-backups`      | db-ndabere          | Ndokwa nchekwa data                      |
-| `omni-webhooks`        | webhooks            | Onye na-eziga ihe omume Webhook          |
-| `omni-mcp`             | mcp                 | ihe nkesa MCP (ngwaọrụ 110, ụgbọ njem 3) |
-| `omni-agents-a2a`      | agents-a2a          | A2A agent protocol                       |
-| `omni-version-manager` | version-onye njikwa | Ụdị na njikwa mmelite                    |
-| `omni-inference`       | ntinye aka          | Ntinye aka / mmecha                      |
+| ID                     | Mpaghara            | Ebe ntinye                            |
+| :--------------------- | :------------------ | :------------------------------------ |
+| `omni-auth`            | nyocha              | njikwa oge Auth +                     |
+| `omni-providers`       | ndị na-enye         | Njikwa njikọ onye na-eweta            |
+| `omni-models`          | ụdị                 | Nlereanya katalọgụ na ike             |
+| `omni-combos-routing`  | combos-ụzọ          | Atụmatụ ụzọ mgbanaka                  |
+| `omni-api-keys`        | api- igodo          | njikwa igodo API                      |
+| `omni-usage-logs`      | ojiji-akwụkwọ ndekọ | Ojiji na ndekọ ọnụ ahịa               |
+| `omni-budget`          | mmefu ego           | Ndị nche mmefu ego                    |
+| `omni-settings`        | ntọala              | Ntọala zuru ụwa ọnụ                   |
+| `omni-proxies`         | proxies             | Nlekọta ọdọ mmiri proxy               |
+| `omni-cache`           | cache               | cache ozugbo + Semantic               |
+| `omni-compression`     | mkpakọ              | Igwe okwu mkpakọ                      |
+| `omni-context-rtk`     | ọnọdụ-rtk           | RTK                                   |
+| `omni-resilience`      | resilience          | Ndị na-agbagharị sekit + jụụ          |
+| `omni-cli-tools`       | cli-ngwaọrụ         | CLI ngwaọrụ REST proxy                |
+| `omni-tunnels`         | tunnels             | Njikwa ọwara                          |
+| `omni-sync-cloud`      | mmekọrịta-igwe ojii | Mmekọrịta igwe ojii                   |
+| `omni-db-backups`      | db-ndabere          | Ndokwa nchekwa data                   |
+| `omni-webhooks`        | webhooks            | Onye na-eziga ihe omume Webhook       |
+| `omni-mcp`             | mcp                 | ihe nkesa MCP (stdio, SSE, iyi HTTP ) |
+| `omni-agents-a2a`      | agents-a2a          | A2A agent protocol                    |
+| `omni-version-manager` | ụdị-onye njikwa     | Ụdị na njikwa mmelite                 |
+| `omni-inference`       | ntinye aka          | Ntinye aka / mmecha                   |
 
 ### CLI nka (21)
 
@@ -212,10 +214,10 @@ Lee [A2A-SERVER.md](./A2A-SERVER.md) maka nkọwa protocol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Nchọpụta site MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

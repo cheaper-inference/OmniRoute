@@ -29,34 +29,36 @@ Súvisiace: [Vzdialený režim](./REMOTE-MODE.md) (ako sa `oma_live_…` vytvár
 
 ---
 
-## Matice rozsahov
+## Rozsahové matice
 
-Rozsahy správy API kľúčov a rozsahy prístupových tokenov sú odlišné slovníky.
-Rozsahy nástrojov MCP sú tretím slovníkom, kontrolovaným pomocou `scopeMatches` namiesto
-ktorejkoľvek funkcie v tabuľkách nižšie. Vedľa seba:
-[Tri menné priestory rozsahov](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Rozsahy správy kľúčov API a rozsahy prístupových tokenov sú rôzne slovníky. Rozsahy nástrojov MCP sú tretím slovníkom, ktorý sa kontroluje pomocou `scopeMatches` namiesto niektorej z funkcií v nižšie uvedených tabuľkách. Vedľa seba: [Tri priestory názvov rozsahu](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Rozsahy prístupových tokenov (`oma_live_…`)
 
-| Rozsah  | Typické operácie                                                                       |
-| :------ | :------------------------------------------------------------------------------------- |
-| `read`  | Zoznam/stav GET požiadaviek, ktoré token smie vidieť                                   |
-| `write` | Mutácie (vytvorenie/aktualizácia/vymazanie) pod úrovňou admin                          |
-| `admin` | Úplné vzdialené CLI / pripojovací token (predvolené nastavenia bootstrapu hesla sú tu) |
+| Rozsah  | Typické operácie                                                          |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | List/status GETs, ktorý token môže vidieť                                 |
+| `write` | Mutácie (create/update/delete) pod admin                                  |
+| `admin` | Úplný vzdialený token CLI / pripojenie (tu je predvolené bootstrap hesla) |
 
-Token s `read` nemôže volať trasu `write`. Tvar správy za behu:
-`Rozsah prístupového tokenu '<have>' je nedostatočný; vyžaduje sa '<need>'.`
+Token so `read` nemôže volať trasu `write`. Tvar správy pri spustení: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Rozsahy správy API kľúčov
+Tieto zmeny vyžadujú `admin` (`src/server/authz/accessScopes.ts` má úplný zoznam):
 
-| Rozsah   | Význam                                                                 |
-| :------- | :--------------------------------------------------------------------- |
-| (žiadny) | Len inferencia. Manažérske trasy vracajú 403.                          |
-| `manage` | API správy (rovnaká brána ako vetva API kľúča `requireManagementAuth`) |
-| `admin`  | Tiež spĺňa `hasManageScope` (považované za schopné správy)             |
+- pripojenia poskytovateľa (`/api/providers`) a vlastné uzly poskytovateľa (`/api/provider-nodes`);
+- klávesy API (`/api/keys`);
+- konfigurácia CLI napísaná na hostiteľovi servera (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` a `backups`);
+- novú adresu servera proxy alebo cieľ exportu denníka, ktorý uchováva svoje uložené poverenia. Pomocou `write` odošlite poverenie znova v rovnakej žiadosti. Relé si vždy ponecháva svoj token, takže jeho nová adresa potrebuje `admin`.
 
-Povoľte `manage` na kľúči v používateľskom rozhraní API kľúče / Správca API.
-Nepoužívajte kľúč chatového klienta na automatizáciu, pokiaľ ste úmyselne neudelili tento rozsah.
+### Rozsahy správy kľúčov API
+
+| Rozsah   | Význam                                                                  |
+| -------- | ----------------------------------------------------------------------- |
+| (žiadny) | Len dedukcia. Riadiace cesty sa vracajú 403.                            |
+| `manage` | Správa API (rovnaká brána ako vetva kľúča API `requireManagementAuth` ) |
+| `admin`  | Spĺňa aj `hasManageScope` (považuje sa za vhodné pre správu)            |
+
+Povoľte `manage` na kľúči v API Keys/ API Manager UI. Nepoužívajte opakovane kľúč chatového klienta na automatizáciu, pokiaľ ste zámerne neudelili tento rozsah.
 
 ---
 

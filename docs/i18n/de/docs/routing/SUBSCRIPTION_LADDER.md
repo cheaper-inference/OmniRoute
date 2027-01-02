@@ -181,12 +181,9 @@ funktionieren auch ohne sie.
 
 ## Zusammensetzung
 
-`subscription` und `thrifty` sind `AutoTier`-Werte und lassen sich daher mit jeder Kategorie kombinieren:
-`auto/coding:thrifty`, `auto/reasoning:subscription` und so weiter. Die beiden einfachen IDs
-(`auto/subscription`, `auto/thrifty`) werden in `/v1/models` und im Dashboard aufgeführt.
+`subscription` und `thrifty` sind `AutoTier` Werte und bilden daher jede Kategorie und jede [Modellfamilie](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` usw. Die beiden flachen IDs (`auto/subscription`, `auto/thrifty`) werden in `/v1/models` und im Dashboard bekannt gegeben.
 
-Keine der beiden IDs gehört zur kostenpflichtigen Stufe, daher gibt `isPaidTierAutoId()` für beide `false` zurück und
-`auto/subscription` bleibt trotz `hidePaidModels` erhalten.
+Keine der IDs ist kostenpflichtig, daher gibt `isPaidTierAutoId()` `false` für beide zurück und `auto/subscription` überlebt `hidePaidModels`.
 
 ## Speicherort des Codes
 

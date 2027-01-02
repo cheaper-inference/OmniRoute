@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashboard:** **Chaos Mode** (barra lateral) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sessão do dashboard) · `POST /api/skills/collect/chaos` (chave de API)  
-> **Código-fonte:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Painel:**** Modo Caos** (barra lateral) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sessão do painel) · `POST /api/skills/collect/chaos` (chave API )** Fonte:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-O Chaos Mode envia **uma tarefa para vários fornecedores em simultâneo** — cada fornecedor participante
-contribui com uma instância de modelo, e obtém todas as respostas lado a lado (ou encadeadas). É uma
-superfície de execução multimodelo, não uma estratégia de encaminhamento: o tráfego normal de
-`/v1/chat/completions` nunca é afetado.
+O Modo Caos envia** uma tarefa para vários fornecedores ao mesmo tempo** — cada fornecedor participante contribui com uma instância de modelo e obtém todas as respostas lado a lado (ou encadeadas). É uma superfície de execução multimodelo, não uma estratégia de encaminhamento: o seu tráfego `/v1/chat/completions` normal nunca é afetado por ela.
 
-**Desambiguação — são disponibilizadas três funcionalidades diferentes com "chaos" no nome:**
+**Desambiguação — três coisas diferentes vêm com "caos" no nome:**
 
-| Funcionalidade              | O que é                                                                                                                                                                                        | Onde está documentada                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**              | A página do dashboard + a API aqui descrita: distribui uma tarefa por vários fornecedores (em paralelo ou de forma colaborativa).                                                              | Este guia                                    |
-| `auto/chaos`                | ID de modelo Auto-Combo: distribuição em paralelo, um modelo por fornecedor, uma chamada ao serviço a montante por cada um. Não é injeção de falhas ([detalhes](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Configuração de combo Chaos | Um combo persistido com `config.chaos.enabled` efetua a distribuição da mesma forma (apenas através da API); `judgeModel` apenas escolhe a resposta final, sem qualquer chamada de síntese.    | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Coisa                         | O que é                                                                                                                                                                    | Onde documentado                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Modo Caos**                 | A página do painel + API descrita aqui: distribua uma tarefa por vários fornecedores (paralelos ou colaborativos).                                                         | Este guia                                    |
+| `auto/chaos`                  | ID do modelo Auto-Combo: distribuição paralela, um modelo por fornecedor, uma chamada upstream cada. Não é injecção de falhas ( [detalhes](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Configuração do combo do caos | Uma combinação persistente com os fãs `config.chaos.enabled` da mesma forma (apenas API); `judgeModel` escolhe apenas a resposta final, sem chamada de síntese.            | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: distribuição em paralelo
+## `auto/chaos`: distribuição paralela
 
-`auto/chaos` **não** é uma opção de injeção de falhas nem de testes de resiliência. Ao solicitar
-`model: "auto/chaos"` em `/v1/chat/completions`:
+`auto/chaos` é** não** um botão de injeção de falhas ou de teste de resiliência. Solicitando `model: "auto/chaos"` em `/v1/chat/completions`:
 
-1. Cria um painel com **um modelo por fornecedor**: o primeiro candidato de cada
-   fornecedor ligado, pela ordem do conjunto de candidatos, até 5 membros
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, limitado a 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). O conjunto de pesos `chaos-mode`
-   apenas define o `weight` de cada membro; a distribuição não o utiliza.
-2. Envia o mesmo pedido para todos os membros do painel **em paralelo**, pelo que um pedido
-   custa uma chamada ao serviço a montante por cada membro do painel
-   (`open-sse/services/autoCombo/chaosEngine.ts`, encaminhado a partir de
-   `open-sse/services/combo.ts`).
-3. Transmite uma linha de estado por membro do painel à medida que chega: um comentário SSE
-   (`: chaos <index> ok|fail <model>`) por predefinição, além de um evento `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) quando o pedido define
-   `stream_options.include_chaos_parts: true`. Estes não contêm texto de resposta.
-4. Envia **uma** resposta do painel como o fragmento final ao estilo da OpenAI: a do primeiro
-   membro do painel (`auto/chaos` define-o como `judgeModel`) quando é bem-sucedida; caso contrário,
-   a do último membro bem-sucedido. As restantes respostas do painel não são devolvidas, pelo que
-   paga N chamadas e recebe uma conclusão.
+1. Constrói um painel de** um modelo por fornecedor** : o primeiro candidato de cada fornecedor ligado, por ordem de pool de candidatos, até 5 membros (`OMNIROUTE_CHAOS_MAX_PANEL`, limitado a 10) (`open-sse/services/autoCombo/virtualFactory.ts`). O pacote de pesos `chaos-mode` apenas define `weight` de cada membro; o fan-out não lê.
+2. Envia o mesmo pedido para todos os membros do painel** em paralelo** , pelo que um pedido custa uma chamada upstream por membro do painel (`open-sse/services/autoCombo/chaosEngine.ts`, despachada a partir de `open-sse/services/combo.ts`).
+3. Transmite uma linha de estado por membro do painel à medida que chega: um comentário SSE (`: chaos <index> ok|fail <model>`) por defeito, mais um evento `omni-chaos-part` (`model`, `index`, `ok`, `error`) quando o pedido define `stream_options.include_chaos_parts: true`. Não contêm texto de resposta.
+4. Envia** um** resposta do painel como o pedaço final do estilo OpenAI: o primeiro membro do painel (`auto/chaos` define como `judgeModel`) quando é bem-sucedido, caso contrário, o último membro bem-sucedido. As restantes respostas do painel não são devolvidas, pelo que paga por N chamadas e recebe uma conclusão.
 
 ## Configuração
 

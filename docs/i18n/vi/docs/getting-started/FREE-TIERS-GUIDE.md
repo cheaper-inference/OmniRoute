@@ -32,7 +32,7 @@ Các nhà cung cấp này có đường dẫn truy cập miễn phí định k�
 
 ### Tài trợ đăng ký và tín dụng dành riêng cho nhà cung cấp
 
-Các nhà cung cấp này cung cấp các khoản tài trợ đăng ký hoặc tín dụng khuyến mại, tuân theo các quy định về tính đủ điều kiện của họ. Như được xác minh vào ngày 08 tháng 10 năm 2026, [giá Cerebras](https://www.cerebras.ai/pricing) yêu cầu phương thức thanh toán cho khoản tín dụng $5 một lần sẽ hết hạn sau 30 ngày; nó không phải là hạn ngạch mã thông báo định kỳ. [Giới hạn tỷ lệ Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) khác nhau tùy theo dự án, mô hình và cấp độ, vì vậy chúng không được chuyển đổi thành khoản cấp mã thông báo hàng tháng được đảm bảo.
+Các nhà cung cấp này cung cấp các khoản trợ cấp đăng ký hoặc tín dụng khuyến mại, tuân theo các quy định về tính đủ điều kiện của họ. Như được xác minh vào ngày 08 tháng 10 năm 2026, [giá Cerebras](https://www.cerebras.ai/pricing) yêu cầu phương thức thanh toán cho khoản tín dụng $5 một lần sẽ hết hạn sau 30 ngày; nó không phải là hạn ngạch mã thông báo định kỳ. [Giới hạn tỷ lệ Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) khác nhau tùy theo dự án, mô hình và cấp độ, vì vậy chúng không được chuyển đổi thành khoản cấp mã thông báo hàng tháng được đảm bảo.
 
 | nhà cung cấp | Tín dụng miễn phí                                                                                   | Người mẫu                     | Làm thế nào để có được                                                         |
 | ------------ | --------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
@@ -45,8 +45,8 @@ Các nhà cung cấp này cung cấp các khoản tài trợ đăng ký hoặc t
 
 Những nhà cung cấp này có** bậc miễn phí** với giới hạn cụ thể:
 
-| nhà cung cấp                    | Giới hạn miễn phí                                                                | Người mẫu                            | Tốt nhất cho |
-| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------ | ------------ |
+| nhà cung cấp                    | Giới hạn miễn phí                                                                | Tốt nhất cho                         |
+| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------ |
 | **mô hình GitHub**              | Ước tính nhóm chia sẻ đã được kiểm toán ~ 18 triệu tokens/month                  | Đánh giá mô hình rộng                |
 | **ôm mặt**                      | Nhóm định kỳ nhỏ hàng tháng                                                      | Thí nghiệm và sự đa dạng của mô hình |
 | **mô hình miễn phí OpenRouter** | Nhóm chia sẻ giới hạn yêu cầu; tùy chọn nạp tiền một lần sẽ tăng trợ cấp định kỳ | Danh mục dự phòng rộng               |

@@ -17,7 +17,7 @@ OmniRoute 包含一个功能完备的代理管理系统，可让您通过 HTTP�
 - [四级代理系统](#4-level-proxy-system)
 - [代理注册中心 (CRUD)](#proxy-registry-crud)
 - [1proxy 免费市场](#1proxy-free-proxy-marketplace)
-- [代理轮换](#proxy-rotation)
+- [代理轮换](#rotation-strategies)
 - [反探测与隐身](#anti-detection--stealth)
 - [上游代理模式](#upstream-proxy-modes)
 - [仪表板UI](#dashboard-ui)

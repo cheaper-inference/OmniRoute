@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 ବର୍ତ୍ତମାନ ପ୍ରଦାନ କରାଯାଉଥିବା ପ୍ୟାକ୍ଗୁଡ଼ିକ (`rules/` ଡିରେକ୍ଟୋରୀର ବିଷୟବସ୍ତୁ ସହିତ ଯାଞ୍ଚ କରାଯାଇଛି):
 
-| ଭାଷା                   | ଡିରେକ୍ଟୋରୀ     | ଉପଲବ୍ଧ ନିୟମ ବର୍ଗଗୁଡ଼ିକ                              |
-| ---------------------- | -------------- | --------------------------------------------------- |
-| ଇଂରାଜୀ                 | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ସ୍ପାନିଶ୍               | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ଭାଷା            | ଡିରେକ୍ଟୋରୀ       | ଉପଲବ୍ଧ ନିୟମ ବର୍ଗଗୁଡ଼ିକ                                    |
+| --------------- | -------------- | --------------------------------------------------- |
+| ଇଂରାଜୀ          | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ସ୍ପାନିଶ୍           | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | ପର୍ତ୍ତୁଗୀଜ୍ (ବ୍ରାଜିଲ୍) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ଇଣ୍ଡୋନେସୀୟ             | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ଇଟାଲୀୟ                 | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ଜର୍ମାନ୍                | `rules/de/`    | `context`, `filler`, `structural`                   |
-| ଫ୍ରେଞ୍ଚ୍               | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| ଜାପାନୀ                 | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| ଇଣ୍ଡୋନେସୀୟ       | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ଇଟାଲୀୟ          | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ଜର୍ମାନ୍           | `rules/de/`    | `context`, `filler`, `structural`                   |
+| ଫ୍ରେଞ୍ଚ୍           | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| ଜାପାନୀ          | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **ସମତୁଲ୍ୟତା ସୂଚନା:** `en`, `es`, `pt-BR`, `id`, ଏବଂ `it` ପ୍ୟାକ୍ଗୁଡ଼ିକରେ ସମସ୍ତ 5ଟି ବର୍ଗ ରହିଛି; `de`, `fr`, `ja`ରେ 3ଟି ବର୍ଗ ପ୍ରଦାନ କରାଯାଏ। ଅନୁପସ୍ଥିତ `dedup` ଏବଂ `ultra` ବର୍ଗଗୁଡ଼ିକ ନିରବରେ ଅନ୍ତର୍ନିର୍ମିତ ଇଂରାଜୀ ନିୟମକୁ ବ୍ୟବହାର କରନ୍ତି। ଛୋଟ ପ୍ୟାକ୍ଗୁଡ଼ିକ ପାଇଁ `dedup.json` ଏବଂ `ultra.json` ଯୋଡ଼ିବାକୁ ଅବଦାନ ସ୍ୱାଗତଯୋଗ୍ୟ।
 >
@@ -105,14 +105,14 @@ v3.8.0ରେ ସମସ୍ତ 6ଟି ଭାଷା ପ୍ୟାକ୍ରେ ଏ�
 Caveman ତୀବ୍ରତାରେ (LITE, FULL, ULTRA) ପ୍ରୟୋଗ କରାଯାଏ। ଚାରିପାଖରେ ଥିବା ଅନାବଶ୍ୟକ ଶବ୍ଦଗୁଡ଼ିକୁ ଅପସାରଣ କରାଯାଉଥିଲେ ମଧ୍ୟ,
 ଏହା ଇଞ୍ଜିନ୍କୁ ଏହି ପ୍ୟାଟର୍ନଗୁଡ଼ିକୁ ଅବିକଳ ଭାବରେ ସଂରକ୍ଷଣ କରିବାକୁ ନିର୍ଦ୍ଦେଶ ଦିଏ:
 
-| ପ୍ୟାଟର୍ନ ପ୍ରକାର                  | ଉଦାହରଣ                                 |
-| -------------------------------- | -------------------------------------- |
-| ସୀମାବଦ୍ଧ କୋଡ୍ ବ୍ଲକ୍              | ` ```python\n...\n``` `                |
-| ଇନ୍ଲାଇନ୍ କୋଡ୍                    | `` `my_var` ``                         |
-| URLଗୁଡ଼ିକ                        | `https://example.com/path`             |
+| ପ୍ୟାଟର୍ନ ପ୍ରକାର              | ଉଦାହରଣ                                 |
+| ------------------------- | -------------------------------------- |
+| ସୀମାବଦ୍ଧ କୋଡ୍ ବ୍ଲକ୍           | ` ```python\n...\n``` `                |
+| ଇନ୍ଲାଇନ୍ କୋଡ୍                | `` `my_var` ``                         |
+| URLଗୁଡ଼ିକ                    | `https://example.com/path`             |
 | ଫାଇଲ୍ ପଥ (ସମ୍ପୂର୍ଣ୍ଣ + ଆପେକ୍ଷିକ) | `/etc/hosts`, `./src/index.ts`         |
 | ତ୍ରୁଟି ହେଡର୍ଗୁଡ଼ିକ               | `Error:`, `TypeError:`, `SyntaxError:` |
-| ଷ୍ଟାକ୍ ଟ୍ରେସ୍ ଧାଡ଼ିଗୁଡ଼ିକ        | `  at functionName (file.ts:12:3)`     |
+| ଷ୍ଟାକ୍ ଟ୍ରେସ୍ ଧାଡ଼ିଗୁଡ଼ିକ          | `  at functionName (file.ts:12:3)`     |
 
 ଏହି ପ୍ୟାଟର୍ନଗୁଡ଼ିକ `DEFAULT_CAVEMAN_CONFIG.preservePatterns`ରେ ପୂରଣ କରାଯାଇଛି (ପୂର୍ବରୁ `[]` ଥିଲା)। ଏହି
 ଧ୍ରୁବକଟି `open-sse/services/compression/types.ts`ରେ ଅବସ୍ଥିତ।

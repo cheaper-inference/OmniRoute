@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. OAuth peradresavimo URI
+## 4. OAuth Peradresuoti URI
 
 ### Problema
 
-„Google OAuth“ reikalauja galiojančio peradresavimo URI. „OmniRoute“ pagal numatytuosius nustatymus naudoja `http://127.0.0.1:20128/callback` (grįžtamojo ryšio adresą). Tai veikia vietinėse versijose, bet **neveikia nuotoliniuose diegimuose** (pvz., serveryje, pasiekiamame per LAN IP adresą).
+Google OAuth reikalingas tinkamas peradresavimas URI. OmniRoute numatytasis nustatymas naudoja `http://127.0.0.1:20128/callback` (atgalinis ciklas). Tai tinka vietiniams pastatams, tačiau** nepavyksta diegiant nuotoliniu būdu** (pvz., serveris, pasiekiamas per LAN IP).
 
-„Google“ atmeta peradresavimo URI, kurie:
+Google atmeta peradresavimą URIs kuris:
 
-- Naudoja IP adresus (turi būti naudojamas domenas, kurio galūnė yra `.com`, `.org` ir pan.)
-- Neatitinka OAuth kliento konfigūracijoje užregistruotų peradresavimo URI
+- Naudokite IP adresus (turi būti domenas, kuris baigiasi `.com`, `.org` ir kt.)
+- Neatitinka registruoto peradresavimo URIs OAuth kliento konfigūracijoje
 
 ### Sprendimas
 
-**A parinktis: naudoti integruotą OAuth procesą (numatytoji parinktis)**
+**A parinktis: naudokite integruotą OAuth srautą (numatytasis)**
 
-- Veikia, kai „OmniRoute“ pasiekiate per `localhost` arba `127.0.0.1`
-- Konfigūruoti nereikia
+- Veikia, kai pasiekiate OmniRoute iš `localhost` arba `127.0.0.1`
+- Nereikia konfigūracijos
 
-**B parinktis: pasirinktiniai OAuth prisijungimo duomenys**
+**B parinktis: tinkinti OAuth kredencialai**
 
-- Savo aplinkoje nustatykite `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- Pateikite savo „Google OAuth“ prisijungimo duomenis:
+- Nustatykite `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` savo aplinkoje
+- Pateikite savo Google OAuth kredencialus:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- „Google Cloud Console“ užregistruokite `https://your-domain.com/callback` kaip įgaliotąjį peradresavimo URI
 
-**C parinktis: pradiniam prisijungimui naudoti agy CLI**
+- Užregistruokite `https://your-domain.com/callback` kaip įgaliotąjį peradresavimą URI Google Cloud Console
 
-- Kompiuteryje, kuris pasieks „OmniRoute“, paleiskite `agy login`
-- OAuth procesas užbaigiamas vietoje ir prieigos raktai išsaugomi
-- Importuokite ryšį į „OmniRoute“ per valdymo skydelį
+**C parinktis: pradiniam prisijungimui naudokite agy CLI**
+
+- Paleiskite `agy login` mašinoje, kuri pasieks OmniRoute
+- OAuth srautas baigiamas vietoje, žetonai saugomi
+- Importuokite ryšį į OmniRoute per prietaisų skydelį
 
 ### Apribojimai
 
-- Pasirinktiniams OAuth prisijungimo duomenims reikalingas domeno vardas („Google“ nepriima IP adresų kaip peradresavimo URI)
-- Jei domeno neturite, naudokite A arba C parinktį
+- Pasirinktiniams OAuth kredencialams reikalingas domeno pavadinimas (Google nepriima IP adresų kaip peradresavimo URIs)
+- Jei neturite domeno, naudokite A arba C parinktį
 
 ---
 

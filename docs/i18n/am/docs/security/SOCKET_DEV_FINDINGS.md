@@ -24,47 +24,32 @@
 
 ---
 
-## §1 — የMITM root-CA ጭነት (`77484.js`)
+## §1 — MITM root-CA ጫን (`77484.js`)
 
-**የምንጭ ፋይሎች**፦
+**ምንጭ ፋይሎች** :
 
-- `src/mitm/cert/install.ts` — ይፋዊ `installCert()` / `uninstallCert()`፣
-  ለእያንዳንዱ ፕላትፎርም `installCertWindows/Mac/Linux`።
-- `src/mitm/systemCommands.ts` — በጭነት ዱካዎቹ የሚጠቀሙባቸው የጋራ `execFile` / `spawn` / PowerShell
-  ረዳቶች።
+- `src/mitm/cert/install.ts` — የህዝብ `installCert()` / `uninstallCert()`፣ በየመድረክ `installCertWindows/Mac/Linux`.
+- `src/mitm/systemCommands.ts` — የተጋራ `execFile` / `spawn` / PowerShell አጋዥ በመጫኛ ዱካዎች ጥቅም ላይ ይውላል።
 
-**ማስነሻ**፦ ተጠቃሚው በአካባቢያዊው dashboard ውስጥ በ
-`/dashboard/cli-tools/mitm` ላይ "Enable MITM proxy" የሚለውን ጠቅ ሲያደርግ። route የloopback ብቻ ነው — በ
-`CLAUDE.md` ውስጥ ያለውን ጥብቅ ደንብ #17 እና `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ይመልከቱ። በtunnel በኩል የተጋለጠ
-JWT ይህን የኮድ ዱካ **ማስነሳት አይችልም**።
+**ቀስቅሴ** ተጠቃሚው MITM አገልጋይን በአካባቢያዊ ዳሽቦርድ፣ በ `/dashboard/tools/agent-bridge` ወይም Antigravity የ `/dashboard/cli-code/antigravity` ካርድ ላይ ወይም ጠቅ ማድረግ ይጀምራል።** እምነት የምስክር ወረቀት** በመጀመሪያው ገጽ ላይ. መንገዶቹ በአካባቢው-ብቻ — በ `CLAUDE.md` እና `src/server/authz/routeGuard.ts::isLocalOnlyPath()` ውስጥ የሃርድ ህግ #17 ይመልከቱ። የፈሰሰ JWT በዋሻ ተጋልጧል** አይችልም** ይህንን ኮድ ዱካ ቀስቅሰው።
 
-**የሚከናወኑ ልዩ ፈቃድ የሚጠይቁ ክወናዎች (በየፕላትፎርሙ)**፦
+**የተከናወኑ ተግባራት (በየመድረክ)** :
 
-| OS                     | ትዕዛዝ(ዞች)                                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Windows                | `certutil -addstore Root <cert>` በUAC በኩል                                                                         |
-| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
-| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | ለእያንዳንዱ profile የNSS DB ዝማኔ በ`certutil -d sql:<profile>` በኩል                                                      |
+| OS                     | ትዕዛዝ(ዎች)                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>` በ UAC በኩል                                                                      |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                   |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (ዴቢያን) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | በየመገለጫ NSS DB ዝማኔ በ `certutil -d sql:<profile>` በኩል                                                             |
 
-እነዚህ `mitmproxy`፣ Charles Proxy፣ Fiddler እና
-Caddy የሚጠቀሙባቸው ተመሳሳይ ትዕዛዞች ናቸው። በOmniRoute ውስጥ መኖራቸው በ
-`docs/security/STEALTH_GUIDE.md` ተመዝግቧል።
+እነዚህ በ `mitmproxy`፣ Charles Proxy፣ Fiddler እና Caddy የሚጠቀሙባቸው ተመሳሳይ ትዕዛዞች ናቸው። በ OmniRoute ውስጥ መኖራቸው በ `docs/security/STEALTH_GUIDE.md` ላይ ተመዝግቧል.
 
-**የv3.8.6 የመከላከያ ማሻሻያ**፦
+**v3.8.6 ቅነሳ** :
 
-- `runElevatedPowerShell()` ከእንግዲህ `-EncodedCommand <base64utf16le>` አይጠቀምም።
-  ከፍ ባለ ፈቃድ የሚከናወነው payload ለእያንዳንዱ ጥሪ በሚፈጠር ጊዜያዊ `.ps1` ፋይል ውስጥ (mode 0o600፣
-  በግል `mkdtempSync` directory ውስጥ) ይጻፍና በ`-File` በኩል ይጠቀሳል።
-  ፋይሉ በ`finally` ውስጥ unlink ይደረጋል። ይህም በSocket.dev AI
-  classifier ጥቆማ የተደረገበትን የተለመደውን base64-elevation-via-PowerShell አሻራ
-  ያስወግዳል።
-- `installCertWindows` ወደዚህ የሚያመለክት inline `SECURITY-AUDITOR-NOTE:` block
-  ይዟል።
+- `runElevatedPowerShell()` ከአሁን በኋላ `-EncodedCommand <base64utf16le>` አይጠቀምም። ከፍ ያለ ክፍያ የተፃፈው በጥሪ temp `.ps1` ፋይል ነው (ሁነታ 0o600፣ በግል `mkdtempSync` ማውጫ ውስጥ) እና በ `-File` ተጠቅሷል። ፋይሉ በ `finally` ውስጥ ግንኙነቱ ተቋርጧል። ይህ በ Socket.dev's AI classifier የተጠቆመውን የመማሪያ መጽሀፍ base64-elevation-via-PowerShell የጣት አሻራ ያስወግዳል።
+- `installCertWindows` እዚህ እየጠቆመ የውስጠ መስመር `SECURITY-AUDITOR-NOTE:` ብሎክ ይይዛል።
 
-**የምናስቀረው ለምንድን ነው**፦ MITM proxy በ
-`docs/security/STEALTH_GUIDE.md` እና `docs/frameworks/MITM-PROXY.md` ጥቅም ላይ የሚውል በሰነድ የተገለጸ ባህሪ ነው። እሱን
-ማስወገድ የagent-bridge ባህሪያትን ያበላሻል።
+**ለምን እናስቀምጠዋለን** ዝቃ MITM በ `docs/security/STEALTH_GUIDE.md` እና `docs/frameworks/AGENTBRIDGE.md` ጥቅም ላይ የዋለ ባህሪ ነው። እሱን ማስወገድ የኤጀንት-ድልድይ ባህሪ ስብስብን ይሰብራል።
 
 ---
 

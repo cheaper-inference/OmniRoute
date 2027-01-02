@@ -312,15 +312,15 @@ pinakamasamang pagkakataon.
 
 ---
 
-## Mga Sanggunian (pinakamahuhusay na kasanayan sa industriya)
+## Mga Pinagmulan (mga pinakamahuhusay na kagawian sa industriya)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Patuloy na Pagpapahusay ng Code Gamit ang Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Pinakamahuhusay na kasanayan sa mutation testing (Stryker) — https://stryker-mutator.io
-- Coverage bilang anti-pattern (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 para sa mga LLM Application (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Contract testing (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Maturity Model (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Mga De-kalidad na Ratchet (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Patuloy na Pagpapaganda ng Code Gamit ang Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 Estado ng DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Pinakamahuhusay na kagawian sa pagsusuri sa mutation (Stryker) — <https://stryker-mutator.io>
+- Sakop bilang anti-pattern (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 para sa LLM Applications (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Pagsubok sa kontrata (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

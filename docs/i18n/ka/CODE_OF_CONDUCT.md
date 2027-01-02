@@ -65,7 +65,7 @@
 
 შეურაცხმყოფელი, შევიწროების ან სხვაგვარად მიუღებელი ქცევის შემთხვევები შეიძლება ეცნობოს აღსრულებაზე პასუხისმგებელი საზოგადოების ლიდერებს პირადი უსაფრთხოების კონსულტაციის გახსნით მისამართზე
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ან ელფოსტით გაგზავნით მომხმარებელს მისამართზე diegosouza.pw@outlook.com. უსაფრთხოების მიმართ მგრძნობიარე ინციდენტებისთვის იხილეთ [`SECURITY.md`](SECURITY.md). ყველა საჩივარი განიხილება და განიხილება დაუყოვნებლივ და სამართლიანად.
+ან ელფოსტით გაგზავნით დამხმარეს <diegosouza.pw@outlook.com> ზე. უსაფრთხოების მიმართ მგრძნობიარე ინციდენტისთვის იხილეთ [`SECURITY.md`](SECURITY.md). ყველა საჩივარი განიხილება და განიხილება სწრაფად და სამართლიანად.
 
 საზოგადოების ყველა ლიდერი ვალდებულია პატივი სცეს ნებისმიერი ინციდენტის მომხსენებლის კონფიდენციალურობას და უსაფრთხოებას.
 
@@ -116,18 +116,15 @@
 **შედეგი**: საზოგადოების ფარგლებში ნებისმიერი სახის საჯარო ურთიერთობის
 მუდმივი აკრძალვა.
 
-## წყაროს მითითება
+## ატრიბუცია
 
-ეს ქცევის კოდექსი ადაპტირებულია [Contributor Covenant][homepage]-იდან,
-ვერსია 2.1, რომელიც ხელმისაწვდომია მისამართზე
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+ეს ქცევის კოდექსი ადაპტირებულია [Contributor Covenant][homepage] დან 2.1 ვერსიიდან, ხელმისაწვდომია მისამართზე
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-საზოგადოებაზე ზემოქმედების სახელმძღვანელო პრინციპები შთაგონებულია [Mozilla-ს ქცევის
-კოდექსის აღსრულების საფეხურებით](https://github.com/mozilla/diversity).
+Community Impact Guidelines შთაგონებული იყო [Mozilla-ს ქცევის კოდექსის აღსრულების კიბეზე](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[მთავარი]: https://www.contributor-covenant.org
 
-ამ ქცევის კოდექსის შესახებ გავრცელებულ კითხვებზე პასუხებისთვის იხილეთ ხშირად
-დასმული კითხვები მისამართზე https://www.contributor-covenant.org/faq.
-თარგმანები ხელმისაწვდომია მისამართზე
-https://www.contributor-covenant.org/translations.
+ამ ქცევის კოდექსის შესახებ გავრცელებულ კითხვებზე პასუხებისთვის იხილეთ FAQ at
+<https://www.contributor-covenant.org/faq>. თარგმანები ხელმისაწვდომია მისამართზე
+<https://www.contributor-covenant.org/translations>.

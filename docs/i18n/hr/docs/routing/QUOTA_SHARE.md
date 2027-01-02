@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` je ISO 8601 instant u UTC. Odbijanje tada nosi `Retry-After`: cijele sekunde do tog trenutka, plus jedan. Klijent koji toliko dugo čeka pokušava ponovno najviše jednu sekundu nakon trenutka. Kada trenutak nije poznat, odbijanje ne sadrži ni rečenicu ni naslov. Apsolutno odbijanje ograničenja ne nosi ni jedno ni drugo. Javni kod ostaje `quota_share_blocked`.
 
-Odbijanje dijeljenja ne dotiče zajedničku vezu. Ne postavlja hlađenje, nema zaključavanja modela i ne kvara prekidača pružatelja usluga, a ostali ključevi skupa nastavljaju se posluživati. Kada svaka meta kombinacije odbije ključ za svoj dio, kombinacija odgovara 429 bez čekanja. Njegov odgovor nosi nagovještaj kao `Retry-After`. Putanja ugrađivanja završava svoje odbijanje istom rečenicom i ne šalje `Retry-After`.
+Odbijanje dijeljenja ne dotiče zajedničku vezu. Ne postavlja hlađenje, nema zaključavanja modela i ne kvara prekidača pružatelja usluga, a ostali ključevi skupa nastavljaju se posluživati. Kada svaka meta kombinacije odbije ključ za svoj dio, kombinacija odgovara 429 bez čekanja. Njegov odgovor nosi nagovještaj kao `Retry-After`. Odbijanje se ne ubraja u `maxGlobalAttempts` ako nijedan pružatelj nije pozvan prije njega. Kombinacija zatim preskače druge mete prikvačene na istu vezu za ostatak zahtjeva, uz dvije iznimke: kapa modela odbija samo jedan model, a cilj sa `fallbackOnlyOnQuotaExhaustion` se i dalje traži, jer vlastito odbijanje može zaustaviti kombinaciju. Putanja ugrađivanja završava svoje odbijanje istom rečenicom i ne šalje `Retry-After`.
 
 ### POST kuka (rekordna potrošnja)
 
@@ -437,17 +437,16 @@ Kazna se primjenjuje nakon svih ostalih faktora bodovanja. Smanjuje vjerojatnost
 
 Komponente (sve u `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| komponenta             | Svrha                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Uvodna kartica koja objašnjava dijeljenje kvota novim korisnicima             |
-| `CreatePoolModal`      | Stvorite novi skup kvota (veza + ime + početne dodjele)                       |
-| `PoolCard`             | Sažetak po skupu: naziv, veza, broj dodjele                                   |
-| `DimensionBar`         | Složena traka po dimenziji: svaki ključ dijeli globalnu upotrebu +            |
-| `AllocationTable`      | Tablica s potrošenim, poštenim udjelom, deficit/surplus, zastavom posudbe     |
-| `BurnRateChart`        | EMA linijski grafikon stope sagorijevanja (lijeni Recharts putem `dynamic()`) |
-| `EditAllocationsModal` | Uredite težine dodjele, ograničenja i pravila za skup                         |
-| `BorrowModeField`      | Izbornik načina posuđivanja (`saturation` ili `consent`) u čarobnjaku         |
-| `LendingBadge`         | Značka samo za čitanje na ključu koji posuđuje, samo u `consent` skupovima    |
+| komponenta         | Svrha                                                                         |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Uvodna kartica koja objašnjava dijeljenje kvota novim korisnicima             |
+| `PoolWizard`       | Stvorite ili uredite skup: račun, ograničenja plana, ključeve i dodjele       |
+| `PoolCard`         | Sažetak po skupu: naziv, veza, broj dodjele                                   |
+| `DimensionBar`     | Složena traka po dimenziji: svaki ključ dijeli globalnu upotrebu +            |
+| `AllocationTable`  | Tablica s potrošenim, poštenim udjelom, deficit/surplus, zastavom posudbe     |
+| `BurnRateChart`    | EMA linijski grafikon stope sagorijevanja (lijeni Recharts putem `dynamic()`) |
+| `BorrowModeField`  | Izbornik načina posuđivanja (`saturation` ili `consent`) u čarobnjaku         |
+| `LendingBadge`     | Značka samo za čitanje na ključu koji posuđuje, samo u `consent` skupovima    |
 
 Značka za posuđivanje pokazuje postotak i, kada je postavljen, rok u UTC s nazivom zone. Procjenjuje rok u trenutku snimke korištenja. Istekao ili nečitljiv rok prikazuje se kao `lending expired`.
 
@@ -459,11 +458,11 @@ Stranica se zakači:
 
 Korak ključeva čarobnjaka bazena ima `Show usage by member to key holders` okvir. Postavlja opciju `memberBreakdown` skupa (pogledajte [Člansko korištenje](#member-usage) ). Ispod njega, čarobnjak upozorava da netko tko zna koji je ključ korišten može povezati traku s tim ključem. Kad je okvir označen, tako piše kada korak navodi manje od tri ili više od 20 ključeva, jer trake tada ostaju skrivene. Broji ključeve u koraku i ne može reći koji od njih može postavljati zahtjeve.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguracija plana pružatelja usluga
+### Konfiguracija plana pružatelja usluga
 
-- `ProviderPlanConfigClient.tsx`: padajući izbornik za odabir pružatelja, pregled riješenog plana (automatski iz kataloga ili ručno nadjačavanje) i uređivanje dimenzija.
+- Drugi korak čarobnjaka bazena uređuje dimenzije plana prve veze bazena.
 - Promjene pišu u `PUT /api/quota/plans/[connectionId]`.
-- Brisanje se vraća na katalog ili prazan plan.
+- `DELETE` na istom putu vraća u katalog ili u prazan plan.
 
 ---
 
@@ -738,32 +737,21 @@ DB postavke (`quotaStore.*`) nadjačavaju env vars.
 
 ## Rješavanje problema
 
-### Redis je konfiguriran, ali se ne povezuje
+### Redis konfiguriran, ali se ne povezuje
 
-Provjerite je li `ioredis` instaliran (`npm ls ioredis`) i je li
-`QUOTA_STORE_REDIS_URL` dostupan. U slučaju neuspjelog povezivanja tvornica se
-vraća na SQLite (bilježi se na razini `warn`).
+Provjerite je li `ioredis` instaliran (`npm ls ioredis`) i je li `QUOTA_STORE_REDIS_URL` dostupan. U slučaju kvara veze tvornica se vraća na SQLite (zapisano na `warn`).
 
-### `peek` vraća zastarjele podatke / dopušta pristup u slučaju pogreške
+### `peek` vraća stale / fail-open
 
-Ako `peek` izazove iznimku, `enforceQuotaShare` tretira rezultat kao „dopusti”
-(dopuštanje pristupa u slučaju pogreške). Provjerite zapise sustava `pino` za
-unose `quota:enforce` i `quota:factory` kako biste utvrdili osnovni uzrok.
+Ako `peek` izbaci, `enforceQuotaShare` tretira rezultat kao "dopusti" (neuspješno otvaranje). Provjerite `pino` zapisnike za `quota:enforce` i `quota:factory` unose kako biste identificirali glavni uzrok.
 
-### Odstupanje brojača potrošnje
+### Pomak brojača potrošnje
 
-Ako se stvarna potrošnja kod pružatelja usluge razlikuje od brojača, to je
-očekivano — klizni prozor s 2 segmenta ima pogrešku od približno 1 % na
-granicama prozora, a `consume` se nakon odgovora izvršava bez čekanja na
-rezultat. Signal zasićenja (`saturationSignals.ts`) očitava stvarnu iskorištenost
-pružatelja usluge uz TTL od 30 s i u skladu s tim prilagođava
-`globalUsedPercent`.
+Ako se stvarna upotreba pružatelja razlikuje od brojača, očekuje se — klizni prozor s 2 spremnika ima ~ 1% pogreške na granicama prozora, a `consume` je post-odziv pokreni i zaboravi. Signal zasićenja (`saturationSignals.ts`) očitava stvarnu iskorištenost pružatelja s TTL od 30 sekundi i prema tome prilagođava `globalUsedPercent`.
 
-### Skup prikazuje „nema podataka” za stopu potrošnje
+### Pool pokazuje "nema podataka" za stopu izgaranja
 
-`computeBurnRate` zahtijeva najmanje 2 povijesna uzorka. Novi skupovi bez
-prethodnih poziva `consume` prikazivat će `tokensPerSecond: 0` i
-`timeToExhaustionMs: null`.
+Brzina sagorijevanja je simbolična potrošnja kliznog prozora podijeljena s duljinom tog prozora (`computeBurnRateFromWindow` u `src/lib/quota/burnRate.ts`). Potrebna mu je `tokens` dimenzija u planu i `consume` poziv u zadnjem prozoru. Sve dok se bazen ne koristi jedan puni prozor, stopa je niža od stvarne.
 
 ---
 

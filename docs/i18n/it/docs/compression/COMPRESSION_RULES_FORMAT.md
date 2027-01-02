@@ -10,15 +10,15 @@ pacchetti linguistici e i filtri dei comandi RTK possano essere esaminati senza 
 > **Schema canonico (fonte di verità):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Gli esempi seguenti sono illustrativi: in caso di dubbi, convalida il tuo pacchetto rispetto a `_schema.json`.
 
-## Pacchetti di regole Caveman
+## Pacchetti di regole dell'uomo delle caverne
 
-I pacchetti di regole Caveman si trovano in:
+I pacchetti di regole Caveman vivono sotto:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Ogni pacchetto contiene sostituzioni che si applicano al testo normale dopo che le aree protette sono state isolate.
+Ogni confezione contiene sostituzioni che si applicano alla prosa normale dopo che le regioni protette sono state isolate.
 
 ```json
 {
@@ -43,27 +43,26 @@ Ogni pacchetto contiene sostituzioni che si applicano al testo normale dopo che 
 }
 ```
 
-### Campi Caveman
+### Campi cavernicoli
 
-| Campo                    | Obbligatorio | Descrizione                                                                                          |
-| ------------------------ | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `language`               | sì           | Chiave di lingua simile a BCP-47, come `en`, `pt-BR`, `es`                                           |
-| `category`               | sì           | Nome file/categoria del pacchetto, ad esempio `filler` o `dedup`                                     |
-| `rules`                  | sì           | Array di regole di sostituzione con espressioni regolari                                             |
-| `rules[].name`           | sì           | Nome stabile della regola                                                                            |
-| `rules[].pattern`        | sì           | Sorgente dell'espressione regolare JavaScript                                                        |
-| `rules[].flags`          | no           | Flag delle espressioni regolari JavaScript; valore predefinito `gi`                                  |
-| `rules[].replacement`    | no           | Stringa sostitutiva o valore di ripiego quando `replacementMap` non trova corrispondenze             |
-| `rules[].replacementMap` | no           | Sostituzioni specifiche per corrispondenza, indicizzate in base al testo corrispondente normalizzato |
-| `rules[].context`        | no           | `all`, `user`, `assistant` o `system`; valore predefinito `all`                                      |
-| `rules[].category`       | no           | `filler`, `context`, `structural`, `dedup`, `terse` o `ultra`                                        |
-| `rules[].minIntensity`   | no           | `lite`, `full` o `ultra`; valore predefinito `lite`                                                  |
-| `rules[].description`    | no           | Riepilogo della regola leggibile da una persona                                                      |
+| Campo                    | Necessario | Descrizione                                                                                     |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
+| `language`               | SÌ         | chiave della lingua BCP-47-like come `en`, `pt-BR`, `es`                                        |
+| `category`               | SÌ         | Categoria di pacchetto filename/category, ad esempio `filler` o `dedup`                         |
+| `rules`                  | SÌ         | Matrice di regole di sostituzione regex                                                         |
+| `rules[].name`           | SÌ         | Nome della regola stabile                                                                       |
+| `rules[].pattern`        | SÌ         | JavaScript sorgente regolare                                                                    |
+| `rules[].flags`          | NO         | flag regex JavaScript ; `gi` predefinito                                                        |
+| `rules[].replacement`    | NO         | Stringa sostitutiva o fallback quando `replacementMap` manca                                    |
+| `rules[].replacementMap` | NO         | Sostituzioni specifiche della corrispondenza digitate tramite testo corrispondente normalizzato |
+| `rules[].context`        | NO         | `all`, `user`, `assistant` o `system`; `all` predefinito                                        |
+| `rules[].category`       | NO         | `filler`, `context`, `structural`, `dedup`, `terse` o `ultra`                                   |
+| `rules[].minIntensity`   | NO         | `lite`, `full` o `ultra`; `lite` predefinito                                                    |
+| `rules[].description`    | NO         | Riepilogo delle regole leggibile dall'uomo                                                      |
 
-Usa `flags` quando è importante distinguere tra maiuscole e minuscole, ad esempio per rimuovere un articolo prima di testo in minuscolo
-senza eliminare `the OpenAI API`. Usa `replacementMap` quando una singola espressione regolare presenta più alternative
-che richiedono risultati diversi; in questo modo i pacchetti di regole JSON rimangono composti esclusivamente da dati, preservando al contempo il comportamento
-delle più sofisticate funzioni di sostituzione TypeScript integrate.
+Utilizzare `flags` quando è importante la corrispondenza con distinzione tra maiuscole e minuscole, ad esempio la rimozione dell'articolo prima della prosa minuscola senza eliminare `the OpenAI API`. Utilizza `replacementMap` quando una regex ha più alternative che richiedono output diversi; ciò mantiene i pacchetti di regole JSON solo dati preservando il comportamento delle funzioni di sostituzione TypeScript integrate più ricche.
+
+Il motore salta una corrispondenza che viene subito dopo una negazione come `not`, `não` o `nicht`. Senza la corrispondenza, la negazione si applicherebbe alla parola successiva, e "non felice di unire" diventerebbe "non unire". Le regole con la categoria `terse` o `ultra` sono esenti, così come le regole il cui `replacement` contiene `$`.
 
 ## Pacchetti di filtri RTK
 

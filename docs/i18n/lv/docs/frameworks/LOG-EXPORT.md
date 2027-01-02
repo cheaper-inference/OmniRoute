@@ -50,7 +50,7 @@ Bērns manto tikai atrisināto `DATA_DIR`, `NODE_ENV`, skaidru `TZ` (mantotais f
 
 Galamērķa moduļiem ir jābūt importējamiem bez Next.js/server-only atkarībām. Esošā BigQuery ieviešana jau atbilst šim līgumam. Piekļuves pilnvaru kešatmiņas ir paredzētas tikai pakārtotajam skrējienam, nevis pāri skrējieniem. Mezgls ir atbalstītais izpildlaiks (`package.json` dzinēji). Pastāv labākais neatbalstīts Bun saderības ceļš (`bun:sqlite` mapē `src/lib/db/core.ts` / adapters un `Dockerfile.bun`), tāpēc eksportēšana nedrīkst pārtrūkt. Saskaņā ar Bun eksportēšana saglabā iepriekšējo procesa ceļu un izdod vienreizēju brīdinājumu: bērna heap/timeout izolācija nav pieejama. Izmantojiet Node notikumu cilpas un OOM izolācijai.
 
-Kad `includeBodies` ir iespējots, dodiet priekšroku minūtes līmeņa ritmam, piemēram, `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` nevis stundas lietderīgās slodzes uzkrāšanai. Partijas un rindu ierobežojumi joprojām ir noteikti katrā izpildē. Procesa palaišana tiek apmaksāta katram galamērķim vienā palaijumā; tādējādi tiek tirgotas nelielas starta izmaksas par servera notikumu cilpas izolāciju, nevis samazinātu kopējo CPU izmantošanu.
+Kad `includeBodies` ir iespējots, dodiet priekšroku minūtes līmeņa ritmam, piemēram, `OMNIROUTE_LOG_EXPORT_CRON="*/5 * * * *"` nevis stundas lietderīgās slodzes uzkrāšanai. Partijas un rindu ierobežojumi joprojām ir saistīti ar katru izpildi. Procesa palaišana tiek apmaksāta katram galamērķim vienā palaijumā; tādējādi tiek tirgotas nelielas starta izmaksas par servera notikumu cilpas izolāciju, nevis samazinātu kopējo CPU izmantošanu.
 
 ### Lietderīgās slodzes (uzvednes un pabeigšanas)
 
@@ -68,7 +68,11 @@ Pēc noklusējuma eksportam ir tikai kopsavilkuma lauki žurnāli** sarakstu** r
 | `pipeline_error`                 | Cauruļvada līmeņa kļūdas informācija par neveiksmīgu zvanu    |
 | `bodies_truncated`               | Taisnība, ja jebkurš lauks iepriekš sasniedz `maxBodyBytes`   |
 
-Šis ir tūlītējs saturs, tā tas ir** izslēgts pēc noklusējuma** un apzināti noteikta galamērķa izvēle. Informācijas panelī tiek parādīts tas, kas tiek rādīts, jo eksporta un `getCallLogById` koplietošanas detaļu izšķirtspēja: derīgās slodzes jau ir PII sanitizētas un slepeni rediģētas, kad tās tiek rakstītas, un zvans, kas veikts ar `noLog` API atslēgu, nesaglabā lietderīgo kravu, tāpēc nav ko eksportēt.
+Šis ir tūlītējs saturs, tā tas ir** izslēgts pēc noklusējuma** un apzināti noteikta galamērķa izvēle. Informācijas panelī tiek rādīts tas, kas tiek piegādāts, jo eksportam un `getCallLogById` ir kopīga detaļu izšķirtspēja. Rediģēšana notiek, kad zvans tiek reģistrēts, nevis tad, kad tas tiek eksportēts:
+
+- **Akreditācijas dati:** lauki, piemēram, `api_key`, `authorization` un `password` tiek saglabāti kā `[REDACTED]`. Uzvednē ielīmētā atslēga ir teksts, nevis lauks, tāpēc tā tiek saglabāta ierakstītā veidā.
+- **Personas dati:** saglabāts kā saņemts pēc noklusējuma. Kad `PII_RESPONSE_SANITIZATION` ir ieslēgts, `redact` (noklusējuma režīms) vai `block` režīmā, tiek atlasīti veidi** Informācijas paneļa → iestatījumi → Drošība → PII maskēšana** tiek maskēti pieprasījumos un atbildēs. `PII_REDACTION_ENABLED` vien nepietiek: tas maskē pakalpojumu sniedzējam nosūtīto pieprasījumu, savukārt pieprasījums, ko klients to nosūtīja, un atbildes tiek saglabātas kā saņemtas. Karoga ieslēgšana nemaina zvanus, kas jau ir reģistrēti.
+- **Atslēgas bez reģistrācijas:** zvans, kas veikts ar `noLog` API atslēgu, nesaglabā nekādu kravnesību, tāpēc nav ko eksportēt.
 
 Lietderīgās slodzes tiek nolasītas katrā rindā no failu sistēmas artefakta, tāpēc hidratācija tiek veikta tikai tiem galamērķiem, kas to pieprasījuši. Trūkstošs vai bojāts artefakts eksportē savu kopsavilkumu ar nulles lietderīgajām slodzēm, nevis neizdodas izpildīt partiju un novirzīt kursoru.
 

@@ -255,49 +255,49 @@ Ota käyttöön tai poista käytöstä palveluntarjoajakohtaisesti ympäristömu
 
 ## MITM-välityspalvelin (Antigravity, Linux/macOS/Windows)
 
-CLI-työkaluille, joiden binääritiedostoja ei voi uudelleenohjata `OPENAI_BASE_URL`-muuttujan avulla, OmniRoute suorittaa paikallista TLS-yhteydet päättävää välityspalvelinta. Päätepisteet sijaitsevat hakemistossa `src/app/api/cli-tools/antigravity-mitm/`.
+Jos CLIs, jonka binääriä ei voi ohjata uudelleen `OPENAI_BASE_URL` kautta, OmniRoute suorittaa paikallisen TLS-päättävän välityspalvelimen. Päätepisteet sijaitsevat `src/app/api/cli-tools/antigravity-mitm/` alla.
 
-| Menetelmä | Päätepiste                              | Tarkoitus                                         |
-| --------- | --------------------------------------- | ------------------------------------------------- |
-| GET       | `/api/cli-tools/antigravity-mitm`       | Tila — käynnissä, pid, dnsConfigured, certExists  |
-| POST      | `/api/cli-tools/antigravity-mitm`       | Käynnistä MITM (vaatii `apiKey` + `sudoPassword`) |
-| DELETE    | `/api/cli-tools/antigravity-mitm`       | Pysäytä MITM                                      |
-| GET       | `/api/cli-tools/antigravity-mitm/alias` | Luettele mallien aliakset                         |
-| PUT       | `/api/cli-tools/antigravity-mitm/alias` | Tallenna työkalun mallialiakset                   |
+| Menetelmä | Päätepiste                              | Tarkoitus                                        |
+| --------- | --------------------------------------- | ------------------------------------------------ |
+| GET       | `/api/cli-tools/antigravity-mitm`       | Tila — käynnissä, pid, dnsConfigured, certExists |
+| POST      | `/api/cli-tools/antigravity-mitm`       | Aloita MITM (vaatii `apiKey` + `sudoPassword`)   |
+| DELETE    | `/api/cli-tools/antigravity-mitm`       | Lopeta MITM                                      |
+| GET       | `/api/cli-tools/antigravity-mitm/alias` | Listaa mallien aliakset                          |
+| PUT       | `/api/cli-tools/antigravity-mitm/alias` | Tallenna työkalun mallialiakset                  |
 
-Siepattava kohdeisäntä: **`daily-cloudcode-pa.googleapis.com`** (Antigravityn ylävirran palvelin).
+Kohteen siepattu isäntä:**`daily-cloudcode-pa.googleapis.com`** (Antigravity:n ylävirtaan).
 
-### Käynnistysjärjestys (`src/mitm/manager.ts::startMitm`)
+### Aloitussarja (`src/mitm/manager.ts::startMitm`)
 
-1. Luo itse allekirjoitettu varmenne `selfsigned`-paketilla (RSA-2048, SHA-256, 1 vuosi) — `cert/generate.ts`
-2. Asenna varmenne järjestelmän luottamusvarastoon — `cert/install.ts`
-3. Lisää hosts-merkintä `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Käynnistä `src/mitm/server.cjs` muuttujilla `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (oletus `443`)
-5. Tallenna PID pysyvästi tiedostoon `<DATA_DIR>/mitm/.mitm.pid`
+1. Luo itse allekirjoitettu varmenne `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` kautta
+2. Asenna varmenne järjestelmän luottamuskauppaan — `cert/install.ts`
+3. Lisää isäntämerkintä `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` kanssa `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (aina `443`)
+5. Jatka PID - `<DATA_DIR>/mitm/.mitm.pid`
 
-### Linuxin dynaaminen luottamusvaraston tunnistus — `cert/install.ts`
+### Linux dynaaminen luottamuskaupan tunnistus — `cert/install.ts`
 
-`getLinuxCertConfig()` käy prioriteettilistan läpi ja valitsee ensimmäisen olemassa olevan hakemiston:
+`getLinuxCertConfig()` kävelee prioriteettiluetteloa ja valitsee ensimmäisen olemassa olevan hakemiston:
 
-| Jakeluperhe              | Hakemisto                                   | Päivityskomento          |
+| Distro-perhe             | Hakemisto                                   | Päivitä komento          |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Varmenteen tiedostonimi: `omniroute-mitm.crt`. Sormenjäljen täsmäytys funktiolla `getCertFingerprint()` (DER-muodon SHA-1).
+Sertifikaatin tiedostonimi: `omniroute-mitm.crt`. Sormenjälkien vastaavuus `getCertFingerprint()` kautta (SHA-1 of DER).
 
-Lisäksi `updateNssDatabases()` asentaa varmenteen käyttäjäkohtaisiin NSS-tietokantoihin, kun `certutil` on käytettävissä: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb` ja kaikki Firefox-profiilit (mukaan lukien snap) lempinimellä **`OmniRoute MITM Root CA`**.
+Lisäksi `updateNssDatabases()` asentuu käyttäjäkohtaiseen NSS DBs-tiedostoon, kun `certutil` on saatavilla: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, kaikki Firefox-profiilit (mukaan lukien snap) lempinimen alla**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** korotetuilla oikeuksilla suoritettava PowerShell → `certutil -addstore Root`
+- **Windows:** kohonnut PowerShell → `certutil -addstore Root`
 
-### Todennus
+### Tod
 
-Kaikki MITM-päätepisteet edellyttävät hallinnan todennusta (`requireCliToolsAuth`). Sudo-salasana tallennetaan välimuistiin moduulin näkyvyysalueelle (ei koskaan `globalThis`-objektiin), ja se tyhjennetään `stopMitm()`-kutsun yhteydessä.
+Kaikki MITM päätepisteet vaativat hallintatodennuksen (`requireCliToolsAuth`). Sudo-salasana tallennetaan välimuistiin moduulin laajuudessa (ei koskaan `globalThis`) ja tyhjennetään `stopMitm()` ssä.
 
 ---
 

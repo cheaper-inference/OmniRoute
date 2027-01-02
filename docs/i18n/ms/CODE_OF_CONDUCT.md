@@ -58,7 +58,7 @@ yang dilantik dalam acara dalam talian atau luar talian.
 
 Kejadian kesat, mengganggu atau tingkah laku yang tidak boleh diterima boleh dilaporkan kepada ketua masyarakat yang bertanggungjawab untuk penguatkuasaan dengan membuka khidmat nasihat keselamatan peribadi di
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-atau dengan menghantar e-mel kepada penyelenggara di diegosouza.pw@outlook.com. Untuk insiden sensitif keselamatan, lihat [`SECURITY.md`](SECURITY.md). Semua aduan akan disemak dan disiasat dengan segera dan adil.
+atau dengan menghantar e-mel kepada penyelenggara di <diegosouza.pw@outlook.com>. Untuk insiden sensitif keselamatan, lihat [`SECURITY.md`](SECURITY.md). Semua aduan akan disemak dan disiasat dengan segera dan adil.
 
 Semua ketua masyarakat bertanggungjawab untuk menghormati privasi dan keselamatan pelapor bagi sebarang kejadian.
 
@@ -108,17 +108,15 @@ seseorang individu, atau tindakan agresif terhadap atau penghinaan terhadap golo
 **Akibat**: Larangan kekal daripada sebarang bentuk interaksi awam dalam
 komuniti.
 
-## Attribution
+## Atribusi
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Tatakelakuan ini diadaptasi daripada [Contributor Covenant][homepage], versi 2.1, tersedia di
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Garis Panduan Kesan Komuniti telah diilhamkan oleh [tangga penguatkuasaan kod kelakuan Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[laman utama]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Untuk jawapan kepada soalan lazim tentang tatakelakuan ini, lihat FAQ di
+<https://www.contributor-covenant.org/faq>. Terjemahan boleh didapati di
+<https://www.contributor-covenant.org/translations>.

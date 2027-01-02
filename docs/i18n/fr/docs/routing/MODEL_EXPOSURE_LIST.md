@@ -64,7 +64,7 @@ Comme les autres listes de cette page, cela ne change que la publicité : chaqu
 
 ## Fournisseur dans les noms de modèles (`catalogProviderInName`)
 
-Un booléen opt-in, `false` par défaut, pour les clients qui affichent uniquement `name` d'un modèle et ne peuvent donc pas dire à quel fournisseur une ligne est acheminée (#20369, #4516). Lorsqu'il s'agit `true`, `name` de chaque ligne de fournisseur dans la liste publique se termine par ` · <Provider>`, par exemple `Claude Haiku 5.5 · OpenRouter`. Cette étiquette nécessite que l'indicateur `MODEL_CATALOG_INCLUDE_NAMES` soit activé, ce qui est sa valeur par défaut. Lorsque cet indicateur est désactivé, la liste supprime `name` de chaque ligne, de sorte que le suffixe n'apparaît pas même lorsque `catalogProviderInName` est vrai.
+Un booléen opt-in, `false` par défaut, pour les clients qui affichent uniquement `name` d'un modèle et ne peuvent donc pas dire à quel fournisseur une ligne est acheminée (#20369, #4516). Lorsqu'il s'agit `true`, `name` de chaque ligne de fournisseur dans la liste publique se termine par un espace suivi de `· <Provider>`, par exemple `Claude Haiku 5.5 · OpenRouter`. Cette étiquette nécessite que l'indicateur `MODEL_CATALOG_INCLUDE_NAMES` soit activé, ce qui est sa valeur par défaut. Lorsque cet indicateur est désactivé, la liste supprime `name` de chaque ligne, de sorte que le suffixe n'apparaît pas même lorsque `catalogProviderInName` est vrai.
 
 Activez-le** Paramètres → Routage → Modèles API listing** , ou avec `PATCH /api/settings {"catalogProviderInName": true}`.
 

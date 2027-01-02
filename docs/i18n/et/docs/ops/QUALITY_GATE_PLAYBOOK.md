@@ -269,13 +269,13 @@ kõige halvemal hetkel.
 
 ## Allikad (valdkonna parimad tavad)
 
-- OWASP DevSecOps küpsusmudel (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube „Clean as You Code” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Kvaliteedipõrkmehhanismid (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Koodi pidev täiustamine põrkmehhanismi abil (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024. aasta DevOpsi olukorra ülevaade — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutatsioonitestimise parimad tavad (Stryker) — https://stryker-mutator.io
-- Testidega kaetuse käsitlemine antimustrina (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP-i LLM-rakenduste Top 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Lepingutestimine (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Küpsusmudel (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF tulemuskaart / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kvaliteetsed põrkmehhanismid (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Koodi pidev täiustamine põrkimismehhanismiga (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mutatsioonide testimise parimad tavad (Stryker) — <https://stryker-mutator.io>
+- Katvus mustrivastasena (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 LLM rakenduste jaoks (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Lepinguline testimine (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

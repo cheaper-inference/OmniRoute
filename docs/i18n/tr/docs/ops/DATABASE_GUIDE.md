@@ -4,16 +4,16 @@
 
 ---
 
-> **Özet**: OmniRoute, birincil veri deposu olarak **WAL günlüklemeli SQLite** kullanır ve hassas alanlarda duran veriler için **AES-256-GCM** şifrelemesi uygular. Bu kılavuz şemayı, geçişleri, yedekleme/kurtarma işlemlerini ve operasyonel çalışma kılavuzlarını kapsar.
+> **TL;DR** : OmniRoute kullanımları** WAL günlük kaydı ile SQLite** ana mağazası olarak**AES-256-GCM** hassas alanlar için beklemede şifreleme. Bu kılavuz şemayı, geçişleri, backup/recovery ve operasyonel runbook'ları kapsar.
 
 **Kaynaklar:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 temel tablo)
-- `src/lib/db/migrationRunner.ts` — sürümlendirilmiş geçişler
-- `src/lib/db/migrations/` — sürümlendirilmiş 167 SQL dosyası
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (temel tablolar)
+- `src/lib/db/migrationRunner.ts` — versiyonlu geçişler
+- `src/lib/db/migrations/` — sürümlü SQL dosyaları
 - `src/lib/db/encryption.ts` — şifreleme yardımcıları
-- `src/lib/db/backup.ts` — yedek dışa/içe aktarma
-- `src/lib/db/healthCheck.ts` — durum tanılama
+- `src/lib/db/backup.ts` — yedekleme export/import
+- `src/lib/db/healthCheck.ts` — sağlık teşhisi
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Alan Modülü Mimarisi
+## Etki Alanı Modül Mimarisi
 
-OmniRoute'un veritabanında `src/lib/db/` altında **110 üst düzey TypeScript modülü** bulunur. Her alan modülü:
+OmniRoute veritabanı kodu, `src/lib/db/` içindeki üst düzey TypeScript modüllerinde bulunur. Her etki alanı modülü:
 
-- Bir veya daha fazla belirli tablonun sahibidir
-- Tür tanımlı CRUD işlevlerini dışa aktarır
-- Başka bir modülün tablolarına hiçbir zaman erişmez
-- Veritabanına erişmek için `core.ts` içindeki `getDbInstance()` işlevini kullanır
+- Bir veya daha fazla spesifik tablonun sahibi
+- Yazılan CRUD işlevlerini dışa aktarır
+- Başka bir modülün masasına asla dokunmaz
+- DB erişmek için `core.ts` `getDbInstance()` kullanır
 
-### 110 Üst Düzey Veritabanı Modülü
+### Üst Düzey DB Modülleri
 
-OmniRoute'un `src/lib/db/` altında **110 üst düzey TypeScript dosyası** bulunur. Aşağıda temel modüllerden bir örneklem yer almaktadır; tam liste için dizin içeriğine bakın:
+Aşağıda çekirdek modüllerin bir örneği verilmiştir; tam liste için `src/lib/db/` dizinine bakın:
 
-| Modül                   | Tablolar                                                       | Sorumluluk                                                                       |
-| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | OAuth/API anahtarı sağlayıcı kaydı ve kimlik bilgileri                           |
-| `models.ts`             | `key_value` (model verileri)                                   | Model tanımları, yetenekler, fiyatlandırma                                       |
-| `combos.ts`             | `combos`                                                       | Kombinasyon yönlendirme yapılandırmaları ve sıralaması                           |
-| `apiKeys.ts`            | `api_keys`                                                     | API anahtarı yaşam döngüsü, kapsamlar, kota takibi                               |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Sistem yapılandırması ve paylaşılan KV deposu                                    |
-| `backup.ts`             | —                                                              | Yedekleme dışa/içe aktarma işlemleri                                             |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxy yapılandırmaları ve yönlendirme kuralları                                  |
-| `prompts.ts`            | `prompt_templates`                                             | Yeniden kullanılabilir istem şablonları, sürüm oluşturma                         |
-| `webhooks.ts`           | `webhooks`                                                     | Olay güdümlü webhook abonelikleri ve günlükleri                                  |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | İstek başına denetim günlüğü kaydı (isteğe bağlı, yüksek hacimli)                |
-| `domainState.ts`        | `domain_*` (5 tablo)                                           | Alan bütçeleri, devre kesiciler, kilitlemeler, yedek zincirleri, maliyet geçmişi |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A için izin verilen API anahtarları                                        |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Geçmiş kota kullanımı                                                            |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Modelleri varsayılan kombinasyonlarla eşleme                                     |
-| `cliToolState.ts`       | `cli_tool_state`                                               | CLI'ye özgü kalıcı durum                                                         |
-| `encryption.ts`         | —                                                              | Alanları şifrelemeye/şifrelerini çözmeye yönelik yardımcı işlevler               |
-| `readCache.ts`          | —                                                              | Okuma ağırlıklı işlemler için bellek içi önbellek                                |
-| `secrets.ts`            | `key_value` (şifrelenmiş girdiler)                             | Şifrelenmiş gizli bilgi depolama                                                 |
-| `stateReset.ts`         | —                                                              | Test için veritabanı durumunu silme/sıfırlama                                    |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Aracı devri için oturum bağlamı                                                  |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Kullanım takibi                                                                  |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Sıkıştırma yapılandırması                                                        |
+| Modül                   | Tablolar                                                       | Sorumluluk                                                                            |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API anahtar sağlayıcı kaydı ve kimlik bilgileri                                 |
+| `models.ts`             | `key_value` (model verileri)                                   | Model tanımları, yetenekleri, fiyatlandırması                                         |
+| `combos.ts`             | `combos`                                                       | Birleşik yönlendirme yapılandırmaları ve sıralama                                     |
+| `apiKeys.ts`            | `api_keys`                                                     | API anahtar yaşam döngüsü, kapsamlar, kota takibi                                     |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Sistem yapılandırması ve paylaşılan KV deposu                                         |
+| `backup.ts`             | —                                                              | Yedekleme export/import işlemleri                                                     |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxy yapılandırmaları ve yönlendirme kuralları                                       |
+| `prompts.ts`            | `prompt_templates`                                             | Yeniden kullanılabilir bilgi istemi şablonları, sürüm oluşturma                       |
+| `webhooks.ts`           | `webhooks`                                                     | Olay odaklı webhook abonelikleri ve günlükleri                                        |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | İstek başına denetim günlüğü (isteğe bağlı, yüksek hacimli)                           |
+| `domainState.ts`        | `domain_*`                                                     | Etki alanı bütçeleri, devre kesiciler, kilitlemeler, yedek zincirler, maliyet geçmişi |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A için beyaz listeye alınan API anahtarları                                     |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Geçmiş kota kullanımı                                                                 |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Modelleri birleşik varsayılanlarla eşleme                                             |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI'ye özgü kalıcı durum                                                              |
+| `encryption.ts`         | —                                                              | encrypting/decrypting alanları için yardımcılar                                       |
+| `readCache.ts`          | —                                                              | Okuma ağırlıklı işlemler için bellek içi önbellek                                     |
+| `secrets.ts`            | `key_value` (şifreli girişler)                                 | Şifreli gizli depolama                                                                |
+| `stateReset.ts`         | —                                                              | test için Wipe/reset DB durumu                                                        |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Temsilci aktarımı için oturum bağlamı                                                 |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Kullanım takibi                                                                       |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Sıkıştırma yapılandırması                                                             |
 
 ### Modül Sınırları
 
-Temel bir mimari kural: **modüller birbirlerinin tablolarına doğrudan erişmez**. Başka bir modülün verileriyle çalışmak için işlevi o modülden içe aktarın.
+Temel bir mimari kural:** modüller birbirlerinin tablolarına doğrudan erişemez** . Başka bir modülün verileriyle çalışmak için işlevi o modülden içe aktarın.
 
 ```ts
-// ❌ YANLIŞ: başka bir modülden doğrudan SQL
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ DOĞRU: providers modülü işlevini kullanın
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Bu kural kod incelemesiyle uygulanır — statik bir denetim yoktur, ancak ihlaller işaretlenir.
+Bu kural — kod incelemesi tarafından uygulanır, statik bir kontrol yoktur ancak ihlaller işaretlenir.
 
 ---
 
-## Temel Şema (17 tablo)
+## Temel Şema
 
-`core.ts`, `SCHEMA_SQL` içindeki 17 temel tabloyu tanımlar. Bunlar `001_initial_schema.sql` migrasyonu tarafından oluşturulur ve çekirdek şemayı meydana getirir.
+`core.ts` `SCHEMA_SQL` temel tabloları tanımlar ve bunları, geçişler çalıştırılmadan önce veritabanını açtığında oluşturur. Bu nedenle `001_initial_schema.sql` geçişi zaten uygulanmış olarak kaydedilir.
 
-### Çekirdek Tablolar (ilk migrasyonda oluşturulur)
+### Çekirdek Tablolar
 
-| Tablo                      | Amaç                                     | Temel sütunlar                                                          |
-| -------------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Sağlayıcı kimlik bilgileri (şifrelenmiş) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Sağlayıcı düğümü yönlendirme bilgileri   | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Genel KV deposu                          | `namespace`, `key`, `value`                                             |
-| `combos`                   | Yönlendirme kombinasyonu tanımları       | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Ağ geçidi için API anahtarları           | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Veritabanı meta verileri                 | `key`, `value`                                                          |
-| `usage_history`            | İstek kullanım kayıtları                 | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | İstek yükleri ve yanıtları               | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Proxy istek günlükleri                   | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Modelden sağlayıcıya geçiş zincirleri    | `model`, `chain`                                                        |
-| `domain_budgets`           | Alan adı başına harcama bütçeleri        | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Bütçe sıfırlama geçmişi                  | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Alan adı başına maliyet takibi           | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Alan adı hız sınırı durumu               | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Alan adı başına devre kesici durumu      | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | LLM yanıt önbelleği                      | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Geçmiş kota anlık görüntüleri            | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Masa                       | Amaç                                  | Anahtar sütunlar                                                        |
+| -------------------------- | ------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Sağlayıcı kimlik bilgileri (şifreli)  | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Sağlayıcı düğüm yönlendirme bilgisi   | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Genel KV mağazası                     | `namespace`, `key`, `value`                                             |
+| `combos`                   | Yönlendirme birleşik tanımları        | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | ağ geçidi için API anahtarları        | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Veritabanı meta verileri              | `key`, `value`                                                          |
+| `usage_history`            | Kullanım kayıtlarını isteyin          | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Yükleri ve yanıtları isteme           | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Proxy istek günlükleri                | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Modelden sağlayıcıya zincirler        | `model`, `chain`                                                        |
+| `domain_budgets`           | Alan başına harcama bütçeleri         | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Bütçe sıfırlama geçmişi               | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Alan adı başına maliyet takibi        | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Alan adı hız sınırı durumu            | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Etki alanı başına devre kesici durumu | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM yanıt önbelleği                   | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Geçmiş kota anlık görüntüleri         | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API anahtar şablonları                | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Ek Tablolar (sonraki migrasyonlarla eklenir)
+### Ek Tablolar (sonraki geçişlerle eklenmiştir)
 
-Sonraki migrasyonlar aşağıdaki gibi tablolar ekler:
+Sonraki geçişlerde aşağıdaki gibi tablolar eklenir:
 
-- `cli_tool_state` (migrasyon 011) — CLI aracı durumu
-- `mcp_*` tabloları — MCP sunucusu denetimi
+- `cli_tool_state` (geçiş 011) — CLI araç durumu
+- `mcp_*` tabloları — MCP sunucu denetimi
 - `a2a_*` tabloları — A2A görev durumu
 - `usage_*` tabloları — kullanım takibi
 - `plugin_*` tabloları — eklenti sistemi
 - `skill_executions` — beceri yürütme geçmişi
 - `memory_*` tabloları — bellek sistemi
 - `compression_*` tabloları — sıkıştırma sistemi
-- `webhook_*` tabloları — webhook teslimat günlüğü
-- `acp_*` tabloları — Agent Client Protocol
-- `oneproxy_*` tabloları — 1proxy pazaryeri
-- `proxy_assignments` — proxy kapsam bağlamaları
-- `detailed_call_artifacts` — çağrı günlüğü yapıtlarının meta verileri
+- `webhook_*` tabloları — webhook teslim günlüğü
+- `acp_*` tabloları — Aracı İstemci Protokolü
+- `oneproxy_*` tabloları — 1proxy pazarı
+- `proxy_assignments` — proxy kapsamı bağlamaları
+- `detailed_call_artifacts` — çağrı günlüğü yapıtları meta verileri
 - `quota_alert_history` — kota uyarısı denetimi
-- `command_code_auth_sessions` — Command Code OAuth oturumları
+- `command_code_auth_sessions` — Komut Kodu OAuth oturumları
 
-Yaklaşık 30'dan fazla tablonun tam listesi `src/lib/db/migrations/` içindedir.
+Tabloların tam listesi `src/lib/db/migrations/`.
 
 ---
 
@@ -412,10 +413,10 @@ const fresh = await listProviders(); // Yavaş, veritabanına erişir
 ### Manuel Yedekleme
 
 ```bash
-# Yerel bir yedek oluşturmak için CLI'ı kullanın
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Veya API aracılığıyla
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
@@ -424,48 +425,50 @@ curl -X PUT http://localhost:20128/api/db-backups \
 
 Yedekleme dosyası şunları içerir:
 
-- Tüm veritabanı tabloları (JSON olarak serileştirilmiş)
-- Çağrı günlüğü eserleri (base64 kodlu, isteğe bağlı)
-- Ayarlar + gizli bilgiler (şifrelenmiş)
+- Tüm DB tabloları ( JSON olarak serileştirildi)
+- Çağrı günlüğü yapıtları (base64-encoded, isteğe bağlı)
+- Ayarlar + sırları (şifreli)
 - Eklenti yapılandırması
 
-### Geri Yükleme
+### Eski haline getirmek
 
 ```bash
-# CLI aracılığıyla
+# Via CLI
 omniroute restore pre-migration
 
-# API aracılığıyla
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Uyarı**: Geri yükleme işlemi tüm veritabanının üzerine yazar. Önce tüm istemcileri durdurun.
+> **Uyarı** : Geri yükleme DB tamamının üzerine yazar. Geri yüklemeyi veya SQLite yedeklemesini içe aktarmayı başlatmadan önce, beklemedeki örnekler de dahil olmak üzere bu veri dizinini kullanan istemcileri ve diğer işlemleri durdurun. İşlem tamamlanana kadar bu işlemleri durdurun.
+
+Çevrimiçi geri yükleme (`POST /api/db-backups`) ve SQLite içe aktarma (`POST /api/db-backups/import`), WAL (önceden yazma günlüğü) modunda yerel SQLite veritabanını kullanan başka bir bağlantı algılarsa HTTP 409'u döndürür. Bu, dosya değiştirme işlemine özel bir kilitleme değil, en iyi çabayı gösteren bir kontroldür. Dosyayı açan ancak ilk SQL ifadesini çalıştırmayan veya son kontrolden sonra dosyayı açan bir işlemi kaçırabilir. WAL olmayan dosyalar veya `sql.js` sürücüsü için mevcut değildir. Başarılı bir geri yükleme veya içe aktarma, diğer işlemlerin durdurulduğunun kanıtı değildir.
 
 ### Otomatik Yedeklemeler
 
 ```bash
-# CLI aracılığıyla otomatik günlük yedeklemeleri etkinleştirin
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Zamanlama, varsayılan olarak her 30 saniyede bir tetiklenen ve cron ifadesini sunucunun yerel saatine göre değerlendiren bir arka plan görevi tarafından sunucu tarafında yürütülür.
+Zamanlama, her 30 saniyede bir işleyen (varsayılan) ve cron ifadesini yerel sunucu zamanına göre değerlendiren bir arka plan işi tarafından sunucu tarafında yürütülür.
 
-| Değişken                                    | Varsayılan | Açıklama                                                                                                                                       |
-| ------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`    | Milisaniye cinsinden tetikleme aralığı (en az `5000`). Eşleşen cron dakikasına güvenilir biçimde denk gelmek için 60 saniyeden kısa olmalıdır. |
+| Değişken                                    | Varsayılan | Tanım                                                                                                                           |
+| ------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`    | Ms cinsinden işaret aralığı (min `5000`). Eşleşen cron dakikasına güvenilir bir şekilde inmek için 60 saniyeden kısa olmalıdır. |
 
-### SQLite Çalışırken Yedekleme
+### SQLite Sıcak Yedekleme
 
-Çalışan bir veritabanını kesinti olmadan yedeklemek için:
+Canlı bir DB sıfır kesinti süreli yedeklemesi için:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Bu komut, SQLite'ın çevrimiçi yedekleme API'sini kullanır — OmniRoute çalışırken güvenle yürütülebilir.
+Bu, OmniRoute çalışırken çalıştırmak için SQLite çevrimiçi yedeklemesi API — kasasını kullanır.
 
 ---
 
@@ -479,7 +482,7 @@ WAL varsayılan olarak etkindir. Yüksek yazma iş yükleri için şunları göz
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute `journal_size_limit` ayarlamaz. Bir denetim noktası WAL çerçevelerini ana dosyaya taşır, ancak WAL dosyası ayrılan en büyük boyutunu korur. `OMNIROUTE_WAL_GUARD_MAX_MB` guard yalnızca `wal_checkpoint(RESTART)` uyarır ve çalıştırır; disk boyutunda bir kapak değil.
+OmniRoute `journal_size_limit` ayarlamaz. Bir denetim noktası WAL çerçevelerini ana dosyaya taşır, ancak WAL dosyası ayrılan en büyük boyutunu korur. `OMNIROUTE_WAL_GUARD_MAX_MB` koruması yalnızca `wal_checkpoint(RESTART)` uyarır ve çalıştırır; bir durum denetimi, `VACUUM` veya okuma çalışanı dosyayı açıkken bunu atlar; disk boyutunda bir kapak değil.
 
 ### Dizinler
 
@@ -517,21 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Trafiğin düşük olduğu dönemlerde aylık olarak çalıştırın. (WAL modu ihtiyacı azaltır ancak ortadan kaldırmaz.)
 
+Sunucu aynı zamanda Depolama sayfası planında veya düğmesinden (`src/lib/db/vacuumScheduler.ts`) `VACUUM` kendisini de çalıştırır. Tam bir `VACUUM` bir alt süreçte çalışır, dolayısıyla istekler ve `/healthz` çalışmaya devam eder, ancak SQLite yazma kilidini sona erene kadar tutar:** bu arada yazma başarısız** kullanım geçmişi, istek günlükleri ve ayarlar dahil. Bu nedenle:
+
+- Yenilenen kimlik bilgileri, jeton limiti kullanımı, bütçe harcaması ve bir hesabın bekleme süresi veya son hatası, `VACUUM` sona erdiğinde kaydedilir. O zamana kadar, limit bu kullanımı hesaba katmaz ve bir isteği reddeden hesap, bir sonrakinde tekrar denenebilir.
+- Anahtar başına USD sınırları kullanım geçmişini okur. Yazma işlemleri yaklaşık 30 saniye boyunca yeniden denenir ve ardından bırakılır, dolayısıyla daha uzun bir `VACUUM` yapılan çoğu kullanım asla bunlara dahil edilmez.
+- Bir hesabın veya API anahtarının son kullanımı, oturum benzeşim pini ve bir oturumda kullanılan kombo modeli kaydedilmez, bu nedenle round-robin aynı hesabı tekrar seçebilir.
+- Bir `401` sonra bir istek, sonraki hesabı denemeden önce `VACUUM` için 30 saniyeye kadar bekler.
+- Özel bağlantı kirasını içeren bir istek, kira kontrol edilemediğinden başarısız olur.
+- OAuth yenilemeleri `VACUUM` sırasında durdurulur çünkü bazı sağlayıcılar her yenileme jetonunu yalnızca bir kez kabul eder ve yenisi kaydedilemez. Bu arada erişim belirtecinin süresi dolan bir hesap, `VACUUM` sona erene kadar kullanılamaz.
+- Bir `VACUUM` 24 saat sonra durdurulur. SQLite daha sonra kısmi yeniden oluşturmayı atar.
+- 128 MiB veya daha fazlasından oluşan bir veritabanında zamanlama hiçbir zaman tam `VACUUM` başlatmaz. Bir uyarıyı günlüğe kaydeder ve isteği beklemede bırakır. Sessiz bir pencerede Depolama sayfasından başlatın veya sunucu durdurulmuşken çevrimdışı olarak çalıştırın; bu, hiçbir yazma kaybı yaratmaz. Sayfa önce onay ister.
+- Zaten `auto_vacuum = INCREMENTAL` olan ve başka hiçbir modun kaydedilmediği bir veritabanının tam `VACUUM` ihtiyacı yoktur; zamanlama, herhangi bir boyuttaki sınırlı bir sayfa kümesini geri alır.
+- Farklı bir `auto_vacuum` modunun kaydedilmesi dosyayı yeniden oluşturmaz. Değişiklik bir sonraki tam `VACUUM` tarafından kaydedilir ve uygulanır; o zamana kadar Depolama sayfası dosyanın hala kullandığı modu gösterir. Büyük bir veritabanını çevrimdışına dönüştürmek için:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Yalnızca 128 MiB altındaki kayıtlarda yeni bir sayfa boyutu uygulanır.
+
+SQLite geçici kopyası ve WAL için veritabanı boyutunun yaklaşık iki katı kadar boş disk alanı bırakın.
+
 ---
 
-## Sistem Durumu Kontrolü
+## Sağlık Kontrolü
 
-`src/lib/db/healthCheck.ts`, **veritabanı düzeyinde sistem durumu tanılaması** sağlar:
+`src/lib/db/healthCheck.ts` sağlar** Veritabanı düzeyinde durum teşhisi** :
 
-Her iki fiil de kimlik doğrulaması gerektirir (aksi takdirde `401`). `GET` yalnızca tanılama yapar; `POST`, aynı kontrolü `autoRepair` etkinleştirilmiş olarak çalıştırır.
+Her iki fiil de kimlik doğrulama gerektirir (aksi takdirde `401` ). yalnızca `GET` teşhisleri; `POST` aynı kontrolü `autoRepair` etkinken çalıştırır.
 
 ```bash
-GET  /api/db/health   # tanıla
-POST /api/db/health   # tanıla + onar
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Yanıt, `runDbHealthCheck()` tarafından üretilen `DbHealthCheckResult` değeridir
-(`src/lib/db/healthCheck.ts`):
+Yanıt, `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`) tarafından üretilen `DbHealthCheckResult` :
 
 ```json
 {
@@ -540,7 +563,7 @@ Yanıt, `runDbHealthCheck()` tarafından üretilen `DbHealthCheckResult` değeri
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Etki alanı bütçeleri, artık mevcut olmayan API anahtarlarına başvuruyordu.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -552,26 +575,28 @@ Yanıt, `runDbHealthCheck()` tarafından üretilen `DbHealthCheckResult` değeri
 }
 ```
 
-| Alan              | Anlamı                                                                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | `issues` boş olduğunda `true` olur. `driver` bunu hiçbir zaman etkilemez.                                                                                                         |
-| `issues[].type`   | `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state` değerlerinden biri.                                                                               |
-| `repairedCount`   | Bu çalıştırma sırasında onarılan satırlar; `autoRepair` false olduğunda her zaman `0` olur.                                                                                       |
-| `backupCreated`   | Onarımdan önce yedek alınıp alınmadığı.                                                                                                                                           |
-| `checkedAt`       | Çalıştırma ile bu çalıştırmanın yazdığı tüm onarım notları tarafından paylaşılan ISO zaman damgası.                                                                               |
-| `driver.name`     | Kontrol edilen veritabanına hizmet veren SQLite sürücüsü.                                                                                                                         |
-| `driver.degraded` | Yazmalar veritabanı dosyası tarafından kalıcı şekilde desteklenmediğinde `true` olur — `sql.js` WASM fallback'i (tüm dosyanın kalıcılaştırılması) veya bellek içi bir veritabanı. |
+| Alan              | Anlam                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `issues` boş olduğunda `true`. `driver` onu asla etkilemez.                                                                                                           |
+| `issues[].type`   | `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state` biri.                                                                                 |
+| `repairedCount`   | Bu çalışma sırasında onarılan satırlar; `autoRepair` yanlış olduğunda her zaman `0`.                                                                                  |
+| `backupCreated`   | Onarımdan önce bir yedeklemenin alınıp alınmadığı.                                                                                                                    |
+| `checkedAt`       | Çalıştırma ve yazdığı herhangi bir onarım notu tarafından paylaşılan ISO zaman damgası.                                                                               |
+| `driver.name`     | Kontrol edilen veritabanına hizmet veren SQLite sürücüsü.                                                                                                             |
+| `driver.degraded` | `true` yazma işlemleri — veritabanı dosyası, `sql.js` WASM geri dönüşü (tüm dosya kalıcılığı) veya bellek içi veritabanı tarafından kalıcı olarak desteklenmediğinde. |
 
-Aynı yük, `omniroute_db_health_check` MCP aracı tarafından da döndürülür.
+Aynı veri yükü `omniroute_db_health_check` MCP aracı tarafından döndürülür.
 
-Bozulmayı tespit etmek için `PRAGMA integrity_check` çalıştırın:
+Denetim ayrıca başlangıçta ve varsayılan olarak her 6 saatte bir gerçekleştirilir. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` aralığı değiştirir; `0` periyodik kontrolü kapatır. 128 MiB altındaki bir veritabanında başlatma haricinde, bir alt süreçte çalışır ve 30 dakika sonra durdurulur. `sql.js` geri dönüş ve bellek içi veritabanlarının hiçbir alt işlemi yoktur: burada kontrol sunucuyu engeller ve zaman sınırı yoktur. `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED` açık olmadığı sürece, herhangi bir boyuttaki `sql.js` veritabanı ilk istekten önce kontrol edilir. Günlük, başlangıcı, veritabanı boyutunu, süreyi ve bulunan sorunları gösterir. Bir kontrol veya `VACUUM` çalışırken yedekleme geri yüklemesi reddedilir.
+
+Yolsuzluğu tespit etmek için `PRAGMA integrity_check` çalıştırın:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Şunu yazdırmalıdır: ok
+# Should print: ok
 ```
 
-`ok` dışında herhangi bir sonuç döndürürse **veritabanını kullanmayı derhal bırakın** ve yedekten geri yükleyin.
+`ok` dışında bir şey döndürürse,** derhal veritabanını kullanmayı bırakın** ve yedekten geri yükleyin.
 
 ---
 
@@ -579,14 +604,14 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
 
 ### Senaryo 1: WAL Dosyası Kayboldu
 
-`-wal` dosyası eksik ancak `-shm` ve ana veritabanı sağlam:
+`-wal` dosyası eksik ancak `-shm` ve ana DB sağlam:
 
 ```bash
-# Bir sonraki açılışta otomatik olarak kurtarılır
+# Recovers automatically on next open
 omniroute
 ```
 
-SQLite otomatik kurtarma yapamazsa:
+SQLite otomatik olarak kurtaramazsa:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -594,43 +619,55 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Senaryo 2: Ana Veritabanı Dosyası Bozuldu
+### Senaryo 2: Ana DB Dosyası Bozuk
 
-Yedekten geri yükleyin:
+OmniRoute, `storage.sqlite` okuyamadığı zaman dosyayı `storage.sqlite.probe-failed-<timestamp>` olarak yeniden adlandırır, veritabanını açmayı durdurur ve hatadaki dosyayı adlandırır. Hiçbir şey silinmez ve onun yerini boş bir veritabanı almaz.
+
+`omniroute backup create` veya `omniroute backup auto enable` ile yapılmış bir yedeğiniz varsa OmniRoute durdurun ve geri yükleyin:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]`, çalışan bir sunucudan yalnızca tam bir `.tar.gz` arşivi indirir
-(`GET /api/db-backups/exportAll`, operatör kimlik bilgileri gereklidir); herhangi bir geri yükleme işlemi gerçekleştirmez.
+Aksi takdirde, sunucunun `db_backups/` tuttuğu otomatik kopyalardan birini kullanın. Hata, açılan ve veri içeren en yeni olanı adlandırır. OmniRoute durdurulduğunda:
+
+```bash
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Verilerinizi kontrol edene kadar `storage.sqlite.probe-failed-*` dosyasını saklayın. Bunun yerine boş bir veritabanıyla başlamak için bu dosyayı başka bir klasöre taşıyın ve OmniRoute başlatın.
+
+`omniroute sync pull [outPath]` yalnızca çalışan bir sunucudan tam `.tar.gz` arşivini indirir (`GET /api/db-backups/exportAll`, operatör kimlik bilgisi gereklidir); hiçbir şeyi geri yüklemez.
 
 ### Senaryo 3: Şifreleme Anahtarı Kayboldu
 
-Anahtar olmadan **kurtarma mümkün değildir**. Şifrelenmiş alanlar okunamaz. Tüm sağlayıcıları yeni kimlik bilgileriyle manuel olarak yeniden ekleyin.
+**Kurtarma mümkün değil** anahtar olmadan. Şifrelenmiş alanlar okunamıyor. Tüm sağlayıcıları yeni kimlik bilgileriyle manuel olarak yeniden ekleyin.
 
-> **Risk azaltma**: Şifreleme anahtarını her zaman ayrı olarak, tercihen bir parola yöneticisinde veya KMS'de yedekleyin.
+> **Azaltma** : Şifreleme anahtarını her zaman ayrı olarak, ideal olarak bir şifre yöneticisinde veya KMS yedekleyin.
 
 ### Senaryo 4: Disk Dolu
 
-SQLite, `SQLITE_FULL` hataları döndürür. Diskte yer açtıktan sonra şunu çalıştırın:
+SQLite `SQLITE_FULL` hataları döndürecektir. Boş disk alanı, ardından:
 
 ```bash
-# Alan açmak için WAL denetim noktası oluşturun
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Yaygın İşlemler
+## Ortak İşlemler
 
-### Bir Tabloyu İnceleme
+### Bir Tabloyu İnceleyin
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Tüm Tablolardaki Satırları Sayma
+### Tüm Tablolardaki Satırları Say
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -638,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Tüm Verileri Sıfırlama (Silme)
+### Tüm Verileri Sıfırla (Silin)
 
 ```bash
-# Önce OmniRoute'u durdurun
+# Stop OmniRoute first
 omniroute stop
 
-# Veritabanı dosyasını silin
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Yeniden başlatın (boş veritabanı yeniden oluşturulur)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-**Seçici** sıfırlama için (sağlayıcıları koruyup kullanım verilerini silme):
+bir için** seçici** sıfırla (sağlayıcıları koru, kullanımı sil):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -659,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Tek Bir Tabloyu Dışa Aktarma
+### Tek Tabloyu Dışa Aktar
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -721,6 +758,6 @@ Bunu önlemek için geçişleri her zaman önce bir kopya üzerinde test edin.
 ## Ayrıca Bakınız
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — kullanım tabloları
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — sistem durumu izleme
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — sağlık izleme
 - [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — sürüm akışı
-- Kaynak: `src/lib/db/` (80+ dosya, ~25K kod satırı)
+- Kaynak: `src/lib/db/`

@@ -64,7 +64,7 @@ Al igual que las otras listas en esta página, solo cambia la publicidad: cada i
 
 ## Proveedor en nombres de modelos (`catalogProviderInName`)
 
-Un valor booleano de inclusión, `false` de forma predeterminada, para clientes que solo muestran `name` de un modelo y, por lo tanto, no pueden saber a qué proveedor se dirige una fila (#20369, #4516). Cuando es `true`, `name` de cada fila de proveedor en el listado público termina con ` · <Provider>`, por ejemplo `Claude Haiku 5.5 · OpenRouter`. Esta etiqueta necesita que la bandera `MODEL_CATALOG_INCLUDE_NAMES` esté habilitada, que es su valor predeterminado. Cuando esa bandera está deshabilitada, el listado elimina `name` de cada fila, por lo que el sufijo no aparece incluso cuando `catalogProviderInName` es verdadero.
+Un valor booleano de inclusión, `false` de forma predeterminada, para clientes que solo muestran `name` de un modelo y, por lo tanto, no pueden saber a qué proveedor se dirige una fila (#20369, #4516). Cuando es `true`, `name` de cada fila de proveedor en el listado público termina con un espacio seguido de `· <Provider>`, por ejemplo `Claude Haiku 5.5 · OpenRouter`. Esta etiqueta necesita que la bandera `MODEL_CATALOG_INCLUDE_NAMES` esté habilitada, que es su valor predeterminado. Cuando esa bandera está deshabilitada, el listado elimina `name` de cada fila, por lo que el sufijo no aparece incluso cuando `catalogProviderInName` es verdadero.
 
 Activarlo** Configuraciones → Enrutamiento → Modelos listado API** , o con `PATCH /api/settings {"catalogProviderInName": true}`.
 

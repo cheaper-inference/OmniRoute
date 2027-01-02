@@ -27,7 +27,7 @@ Estos proveedores tienen una ruta de acceso gratuito recurrente, sin llave o sin
 | **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 y otros                                                       | El catálogo auditado estima un fondo mensual compartido de 25.000 tokens                                                                  | flujo OAuth/account ; ToS marcó `avoid` en el catálogo                  |
 | **Polinizaciones** | Conjunto de modelos actuales sin llave; algunos modelos anteriores están descontinuados o requieren llave | Sin claves; sin límite de token publicado                                                                                                 | Sin credencial de proveedor para los modelos sin llave                  |
 | **Cloudflare AI**  | Catálogo de trabajadores AI.                                                                              | El grupo auditado estima ~ 23 millones tokens/month a partir de unidades de uso publicadas (catálogo auditado el 23 de noviembre de 2026) | cuenta Cloudflare y credenciales API                                    |
-| **Gemini**         | familia flash Gemini                                                                                      | Límites de tasa project/model variables; no se incluye ninguna subvención simbólica mensual fija en el título                             | clave Google AI Studio API ; comprobar los límites activos del proyecto |
+| **Gemini**         | familia Gemini Flash                                                                                      | Límites de tasa project/model variables; no se incluye ninguna subvención simbólica mensual fija en el título                             | clave Google AI Studio API ; comprobar los límites activos del proyecto |
 | **Groq**           | Modelos Llama, GPT-OSS y Qwen                                                                             | Estimaciones del grupo auditado ~ 24 millones tokens/month (4 límites por modelo, catálogo auditado el 23 de noviembre de 2026)           | clave Groq API se aplican límites de tarifas                            |
 
 ### Subvenciones de inscripción y créditos específicos de proveedores
@@ -45,8 +45,8 @@ Estos proveedores ofrecen subvenciones de registro o créditos promocionales, su
 
 Estos proveedores tienen** niveles gratuitos** con límites específicos:
 
-| Proveedor                     | Límite gratuito                                                                                       | Modelos                             | Mejor para |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------- |
+| Proveedor                     | Límite gratuito                                                                                       | Mejor para                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **Modelos GitHub**            | Estimaciones auditadas del fondo compartido ~ 18M tokens/month                                        | Evaluación amplia del modelo        |
 | **abrazando la cara**         | Pequeño fondo mensual recurrente                                                                      | Experimentos y variedad de modelos. |
 | **modelos libres OpenRouter** | Grupo compartido de solicitudes limitadas; la recarga única opcional aumenta la asignación recurrente | Amplio catálogo alternativo         |

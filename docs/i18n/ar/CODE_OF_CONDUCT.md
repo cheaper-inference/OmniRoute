@@ -44,9 +44,9 @@
 
 ## التنفيذ
 
-قد يتم الإبلاغ عن حالات السلوك المسيء أو المضايق أو غير المقبول إلى قادة المجتمع المسؤولين عن التنفيذ عن طريق فتح استشارة أمنية خاصة على
+يمكن الإبلاغ عن حالات السلوك المسيء أو المضايق أو غير المقبول إلى قادة المجتمع المسؤولين عن التنفيذ عن طريق فتح استشارة أمنية خاصة على
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-أو عن طريق إرسال بريد إلكتروني إلى المشرف على diegosouza.pw@outlook.com. بالنسبة للحوادث الحساسة للأمان، راجع [`SECURITY.md`](SECURITY.md). ستتم مراجعة جميع الشكاوى والتحقيق فيها بسرعة وبشكل عادل.
+أو عن طريق إرسال بريد إلكتروني إلى المشرف على <diegosouza.pw@outlook.com>. بالنسبة للحوادث الحساسة للأمان، راجع [`SECURITY.md`](SECURITY.md). ستتم مراجعة جميع الشكاوى والتحقيق فيها بسرعة وبشكل عادل.
 
 جميع قادة المجتمع ملزمون باحترام خصوصية وأمن مراسل أي حادث.
 
@@ -78,17 +78,15 @@
 
 **العاقبة**: حظر دائم من أي نوع من التفاعل العلني داخل المجتمع.
 
-## Attribution
+## الإسناد
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+قواعد السلوك هذه مقتبسة من [Contributor Covenant][homepage]، الإصدار 2.1، المتوفر على
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+تم استلهام إرشادات التأثير المجتمعي من [سلم إنفاذ قواعد السلوك الخاص بموزيلا](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[الصفحة الرئيسية]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+للحصول على إجابات للأسئلة الشائعة حول قواعد السلوك هذه، راجع FAQ على
+<https://www.contributor-covenant.org/faq>. الترجمات متوفرة في
+<https://www.contributor-covenant.org/translations>.

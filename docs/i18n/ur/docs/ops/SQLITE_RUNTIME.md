@@ -47,7 +47,7 @@ bytes پڑھتا ہے اور انہیں معروف پلیٹ فارم magics سے
 
 غیر مماثل magic → فائل نظرانداز کر دی جاتی ہے، اور متبادل سلسلہ اگلے مرحلے پر جاری رہتا ہے۔
 
-## فعال ڈرائیور کی جانچ
+## ایکٹو ڈرائیور کی جانچ کر رہا ہے۔
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ timestamps کو slow-operation تنبیہات اور host/storage metrics کے �
 - `scripts/postinstall.mjs` — npm کا post-install hook (غیر مہلک warm-up)
 - `src/lib/db/core.ts` — `ensureDbInitialized()` / `getDriverInfo()` exports
 
-## واحد-writer topology (HA غیر معاون)
+## سنگل رائٹر ٹوپولوجی (HA غیر تعاون یافتہ)
 
-مندرجہ بالا ڈرائیور متبادل سلسلہ پھر بھی **ایک process** میں چلتا ہے۔ ڈیفالٹ SQLite
-OmniRoute ایک **واحد writer** ہے:
+اوپر ڈرائیور فال بیک چین اب بھی چلتا ہے۔** ایک عمل** . پہلے سے طے شدہ SQLite OmniRoute a ہے۔** واحد مصنف** :
 
-- دو OmniRoute replicas کو ایک ہی `storage.sqlite` فائل کے ساتھ منسلک نہ کریں۔
-- container restart، Recreate deploy، OOM kill، یا HEALTHCHECK restart سے
-  زیر عمل ہر SSE session ختم ہو جاتا ہے۔ stock path پر session drain موجود نہیں۔
-- ایسا orchestrator liveness جو سست `/healthz` کو dead سمجھے، واحد
-  replica کو ختم کر دے گا۔ TCP liveness + HTTP `/healthz` readiness کو ترجیح دیں۔ دیکھیں
-  [Docker رہنما — دستیابی](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  اور [Kubernetes probe کی سفارشات](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)۔
+- ایک ہی `storage.sqlite` فائل میں دو OmniRoute نقلیں منسلک نہ کریں۔
+- ایک نئی انسٹال پر اور اپ گریڈ کے بعد، پہلا عمل جو ڈیٹا بیس کو کھولتا ہے اسے تخلیق یا منتقل کرتا ہے۔ اسی مشین پر کوئی دوسرا OmniRoute عمل جو اس دوران اسے کھولتا ہے، مثال کے طور پر `omniroute --mcp` چلانے والا ایڈیٹر، لاگ کرتا ہے کہ یہ انتظار کر رہا ہے اور جب پہلا ختم ہوتا ہے تو جاری رہتا ہے۔ اگر پہلا عمل ختم ہوجاتا ہے، تو اگلا ایک ہی وقت میں ختم ہوجاتا ہے۔ اگر یہ زندہ ہے لیکن 10 منٹ میں ختم نہیں ہوتا ہے تو انتظار کا عمل خرابی کے ساتھ رک جاتا ہے۔ انتظار ڈیٹا بیس کے آگے ایک خالی فائل استعمال کرتا ہے، `storage.sqlite.migration-lock`۔ اس فائل کو جگہ پر چھوڑ دو۔
+- ایک کنٹینر دوبارہ شروع، دوبارہ تعیناتی، OOM قتل، یا HEALTHCHECK دوبارہ شروع کرنے سے ہر ان فلائٹ SSE سیشن میں کمی آتی ہے۔ اسٹاک کے راستے پر کوئی سیشن ڈرین نہیں ہے۔
+- آرکیسٹریٹر کی زندہ دلی جو سست `/healthz` کو مردہ سمجھتی ہے وہ واحد نقل کو ہلاک کردے گی۔ TCP liveness + HTTP `/healthz` تیاری کو ترجیح دیں۔ [Docker گائیڈ — دستیابی](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) اور [Kubernetes تحقیقات کی سفارشات](./MONITORING_GUIDE.md#kubernetes-probe-recommendations) دیکھیں۔

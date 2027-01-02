@@ -36,11 +36,11 @@ Turn N+1 (client sends follow-up):
   → upstream sees consistent history → no 400
 ```
 
-Het vastleggen gebeurt in `open-sse/handlers/chatCore.ts` (twee locaties, op de twee `cacheReasoningFromAssistantMessage` -oproeplocaties). Herhaling gebeurt in `open-sse/translator/index.ts` na schemadwang maar vóór verzending.
+Het vastleggen gebeurt in `open-sse/handlers/chatCore.ts` (twee locaties, op de twee `cacheReasoningFromAssistantMessage`-oproeplocaties). Herhaling gebeurt in `open-sse/translator/index.ts` na schemadwang maar vóór verzending.
 
-Tool-call-items worden opgeslagen onder `buildToolCallCacheKey()`, een samenvatting van het verzoekbereik, de provider en het model, en de tool-call-ID, zodat dezelfde id die wordt gebruikt door een andere API sleutel, sessie of doel het item niet selecteert of overschrijft. Het bereik komt van `buildReasoningCacheScope()`: de API -sleutel-ID, plus de sessiesleutel als het verzoek er een heeft. De `tool_call_id` kolom en het dashboard tonen daarom deze samenvatting voor die vermeldingen. Vastleggen en opnieuw afspelen gebruiken beide de gevraagde provider/model identiteit, voordat levenscyclusaliassen of inspanningsvariantnormalisatie het upstream-model veranderen, zodat beide partijen dezelfde invoer sleutelen en valideren.
+Tool-call-items worden opgeslagen onder `buildToolCallCacheKey()`, een samenvatting van het verzoekbereik, de provider en het model, en de tool-call-ID, zodat dezelfde id die wordt gebruikt door een andere API sleutel, sessie of doel het item niet selecteert of overschrijft. Het bereik komt van `buildReasoningCacheScope()`: de API-sleutel-ID, plus de sessiesleutel als het verzoek er een heeft. De `tool_call_id` kolom en het dashboard tonen daarom deze samenvatting voor die vermeldingen. Vastleggen en opnieuw afspelen gebruiken beide de gevraagde provider/model identiteit, voordat levenscyclusaliassen of inspanningsvariantnormalisatie het upstream-model veranderen, zodat beide partijen dezelfde invoer sleutelen en valideren.
 
-Gewone (niet-tool-call) assistent-beurten zijn anders gecodeerd: `buildAssistantMessageCacheKey()` verteert de sessieomvang, de provider en het model, plus het genormaliseerde OpenAI-formaat transcript tot die beurt, omdat DeepSeek de redenering van _elke_ voorgaande beurt vereist zodra `tools` aanwezig is. Voor Responses-API-doelen (bijvoorbeeld `opencode-go/deepseek-v4-flash`, gerouteerd naar `/responses`) draagt het stroomopwaartse lichaam `input`, niet `messages`, dus `translateRequest()` (`open-sse/translator/index.ts`) rapporteert het draaitranscript dat het heeft verwerkt via een callback-optie en de opnamesites verwerken datzelfde transcript. De Responses replay pass draait op de OpenAI -spil voor elk bronformaat, dus Anthropic Messages-clients (Claude → OpenAI → Responses) worden ook opnieuw afgespeeld.
+Gewone (niet-tool-call) assistent-beurten zijn anders gecodeerd: `buildAssistantMessageCacheKey()` verteert de sessieomvang, de provider en het model, plus het genormaliseerde OpenAI-formaat transcript tot die beurt, omdat DeepSeek de redenering van _elke_ voorgaande beurt vereist zodra `tools` aanwezig is. Voor Responses-API-doelen (bijvoorbeeld `opencode-go/deepseek-v4-flash`, gerouteerd naar `/responses`) draagt het stroomopwaartse lichaam `input`, niet `messages`, dus `translateRequest()` (`open-sse/translator/index.ts`) rapporteert het draaitranscript dat het heeft verwerkt via een callback-optie en de opnamesites verwerken datzelfde transcript. De Responses replay pass draait op de OpenAI spil voor elk bronformaat, dus Anthropic Messages clients (Claude → OpenAI → Responses) worden ook opnieuw afgespeeld.
 
 ## Opslag — Hybride geheugen + SQLite
 
@@ -104,11 +104,12 @@ Opnieuw afspelen is ingeschakeld wanneer `requiresReasoningReplay(provider, mode
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; `-nothink` varianten blijven uitgesloten)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
-Het toevoegen van een nieuwe strikte provider/model betekent het toevoegen aan een van deze lijsten en het schrijven van een eenheidstest waarin replay-injectie wordt bevestigd. De PR -beschrijving moet de exacte stroomopwaartse 400-reeks vermelden die de verandering motiveerde.
+Het toevoegen van een nieuwe strikte provider/model betekent het toevoegen aan een van deze lijsten en het schrijven van een eenheidstest waarin replay-injectie wordt bevestigd. De PR-beschrijving moet de exacte stroomopwaartse 400-reeks vermelden die de verandering motiveerde.
 
 ## REST API
 
@@ -162,6 +163,7 @@ De cache toont twee eindpunten onder `src/app/api/cache/reasoning/route.ts`. Bei
 - **Geen redenering, geen cache:** `cacheReasoningFromAssistantMessage` retourneert `0` wanneer het assistentbericht geen `reasoning_content` / `reasoning` veld heeft, dus niet-denkende antwoorden kosten niets.
 - **Schrijven is ook beveiligd:** beide oproepsites in `chatCore.ts` (niet-streaming en streaming) bellen alleen `cacheReasoningFromAssistantMessage()` wanneer `requiresReasoningReplay(provider, model)` `true` is — hetzelfde predicaat de leeszijdecontroles. Installaties die nooit een replay-provider raken, betalen niet meer voor het schrijven, de indexupdate en de try/catch voor elke redenerende reactie.
 - **Niet-strikte aanbieders:** Wanneer `requiresReasoningReplay` `false` is en het doelformaat OpenAI is, is de vertaler** stroken** elk `reasoning_content` veld uit uitgaande berichten — OpenAI Chat Completions accepteert het niet.
+- **Qwen4 opportunistisch behoud:** `preserve_thinking` standaard van Qwen4 is ingeschakeld, en NVIDIA/Inferway accept `reasoning_content` echode terug bij vervolg-toolwendingen. Deze modellen behouden de echte client/translated of vastgelegde redenering in de gereedschapsgeschiedenis van OpenAI-formaat en spelen het in de cache opgeslagen denken over de gereedschapsgeschiedenis van Claude-target opnieuw af, terwijl `-nothink` varianten uitgesloten blijven en niet-strikte hosts geen synthetische tijdelijke aanduiding krijgen voor een cache-misser voor beide doelformaten.
 
 ## Muse ondoorzichtig redenerend eigendom
 

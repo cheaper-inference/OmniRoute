@@ -4,13 +4,15 @@
 
 ---
 
-> **ہر پراکسی کے لیے آؤٹ باؤنڈ ٹریفک کو کسی ایک IP فیملی — `auto`، `ipv4`، یا `ipv6` — تک محدود کریں، تاکہ صرف IPv6 والا ایگریس کبھی خاموشی سے واپس IPv4 پر منتقل نہ ہو۔**
+> **ایک واحد IP فیملی — `auto`، `ipv4`، یا `ipv6` — فی پراکسی میں آؤٹ باؤنڈ ٹریفک کو پن کریں، لہذا IPv6-only ایگریس کبھی بھی خاموشی سے IPv4 پر واپس نہیں آتی ہے۔**
 
-> **حتمی ماخذ:** `open-sse/utils/proxyFamily.ts`، `open-sse/utils/proxyDispatcher.ts`، `open-sse/utils/proxyFetch.ts`، `open-sse/utils/socksConnectorWithFamily.ts`، `open-sse/utils/proxyFamilyResolve.ts`، `src/shared/validation/schemas.ts`، `src/lib/db/proxies.ts`، `src/lib/db/upstreamProxy.ts`، `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute ہر پراکسی کو ایک **ایڈریس-فیملی ایگریس ہدایت** رکھنے کی سہولت دیتا ہے۔ بطور ڈیفالٹ، OS IPv4 یا IPv6 کا انتخاب کرتا ہے (ڈوئل اسٹیک، "Happy Eyeballs")۔ جب آپ ہدایت کو `ipv4` یا `ipv6` پر سیٹ کرتے ہیں، تو OmniRoute اس پراکسی کے ذریعے ہونے والے ہر کنکشن کو منتخب کردہ فیملی تک محدود کر دیتا ہے اور دوسری فیملی پر واپس منتقل ہونے کے بجائے **محفوظ طور پر ناکام** ہو جاتا ہے۔
+> **سچائی کا ماخذ:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-یہ صفحہ وضاحت کرتا ہے کہ یہ ہدایت کیا ہے، کیوں موجود ہے، آپ اسے کہاں کنفیگر کرتے ہیں، اور رن ٹائم اسے کیسے ریزولو کرتا ہے۔
+OmniRoute ہر ایک پراکسی کو لے جانے دیتا ہے۔** ایڈریس فیملی سے نکلنے کی ہدایت** . پہلے سے طے شدہ طور پر OS IPv4 یا IPv6 (ڈبل اسٹیک، "ہیپی آئی بالز") کو چنتا ہے۔ جب آپ ہدایت کو `ipv4` یا `ipv6` پر سیٹ کرتے ہیں، OmniRoute اس پراکسی کے ذریعے ہر کنکشن کو منتخب شدہ خاندان سے پن کرتا ہے اور** بند ہو جاتا ہے** دوسرے خاندان میں واپس گرنے کے بجائے۔
+
+یہ صفحہ دستاویز کرتا ہے کہ ہدایت کیا ہے، یہ کیوں موجود ہے، آپ اسے کہاں ترتیب دیتے ہیں، اور رن ٹائم اسے کیسے حل کرتا ہے۔
 
 ---
 

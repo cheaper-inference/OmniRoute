@@ -85,23 +85,25 @@ Generátor pri opätovnom generovaní zachová obsah medzi `<!-- skill:custom-st
 
 ---
 
-## Vyhľadávanie REST API
+## REST API Discovery
 
-| Koncový bod                  | Metóda | Popis                                                                | Autorizácia |
-| :--------------------------- | :----- | :------------------------------------------------------------------- | :---------- |
-| `/api/agent-skills`          | GET    | Zoznam katalógu (voliteľne `?category=api\|cli\|config&area=<area>`) | žiadna      |
-| `/api/agent-skills/{id}`     | GET    | Získanie metadát jednej zručnosti                                    | žiadna      |
-| `/api/agent-skills/{id}/raw` | GET    | Načítanie súboru SKILL.md vo formáte `text/markdown`                 | žiadna      |
-| `/api/agent-skills/coverage` | GET    | Štatistiky pokrytia (počet existujúcich súborov SKILL.md)            | žiadna      |
-| `/api/agent-skills/generate` | POST   | Spustenie generátora (dryRun/prune/onlyIds)                          | správa      |
+| Koncový bod                  | Metóda | Popis                                                                | Auth      |
+| :--------------------------- | :----- | :------------------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET    | Katalóg zoznamu (voliteľné `?category=api\|cli\|config&area=<area>`) | manažment |
+| `/api/agent-skills/{id}`     | GET    | Získajte metadáta jednej zručnosti                                   | manažment |
+| `/api/agent-skills/{id}/raw` | GET    | Načítať SKILL.md ako `text/markdown`                                 | manažment |
+| `/api/agent-skills/coverage` | GET    | Štatistiky pokrytia (koľko súborov SKILL.md existuje)                | manažment |
+| `/api/agent-skills/generate` | POST   | Spúšťací generátor (dryRun/prune/onlyIds)                            | manažment |
 
-Príklad — zobrazenie všetkých zručností API:
+Keď je prihlásenie na dashboard vypnuté, štyri trasy GET sú otvorené a `generate` stále vyžaduje overenie. Keď je prihlásenie zapnuté, pridajte `-H "Authorization: Bearer YOUR_KEY"` do príkladov `GET /api/agent-skills` v tejto príručke pomocou kľúča API, ktorý má rozsah `manage`. Príklad GitHub nepotrebuje žiadny kľúč. Pošlite kľúč do iného zariadenia iba cez HTTPS.
+
+Príklad — zoznamu všetkých zručností API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Príklad — načítanie jedného súboru SKILL.md:
+Príklad — získania jedného SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -167,7 +169,7 @@ Podrobnosti o protokole nájdete v dokumente [A2A-SERVER.md](./A2A-SERVER.md).
 | `omni-sync-cloud`      | synchronizačný cloud | Cloud synchronizácia                     |
 | `omni-db-backups`      | db-backups           | Zálohy databázy                          |
 | `omni-webhooks`        | webhooky             | Dispečer udalostí webhooku               |
-| `omni-mcp`             | mcp                  | MCP server (110 nástrojov, 3 transporty) |
+| `omni-mcp`             | mcp                  | MCP server (stdio, SSE, HTTP stream)     |
 | `omni-agents-a2a`      | agents-a2a           | protokol agenta A2A                      |
 | `omni-version-manager` | správca verzií       | Správa verzií a aktualizácií             |
 | `omni-inference`       | záver                | Priama inferencia / dokončenie           |
@@ -212,10 +214,10 @@ Podrobnosti o protokole nájdete v dokumente [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Objav cez MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

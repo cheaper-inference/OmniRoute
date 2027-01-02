@@ -4,184 +4,184 @@
 
 ---
 
-Watoa huduma wa Vidakuzi vya Wavuti huruhusu OmniRoute kutumia huduma ya AI kupitia kipindi chako kilichopo cha kivinjari badala ya ufunguo wa API. Wanafaa unapokuwa tayari na ufikiaji wa huduma kupitia tovuti yake na unataka OmniRoute itumie kipindi hicho hicho kilichothibitishwa.
+Watoa huduma wa Vidakuzi vya Wavuti huruhusu OmniRoute kutumia huduma AI kupitia kipindi chako cha kivinjari kilichopo badala ya kitufe cha API. Ni muhimu wakati tayari una ufikiaji wa huduma kupitia tovuti yake na unataka OmniRoute kutumia kipindi kile kile kilichoidhinishwa.
 
-Tofauti na watoa huduma wanaotumia ufunguo wa API, watoa huduma wa Vidakuzi vya Wavuti huthibitisha utambulisho kwa kutumia vitambulisho ambavyo kivinjari chako hutuma kwenye tovuti.
+Tofauti na watoa huduma za ufunguo wa API, watoa huduma wa Vidakuzi vya Wavuti huthibitisha kwa kutumia vitambulisho ambavyo kivinjari chako hutuma kwenye tovuti.
 
 ---
 
-# Kabla Hujaanza
+## Kabla Hujaanza
 
-> **Muhimu:** Nakili vitambulisho kila wakati kutoka kwenye **ombi hai la mtandao**, **si** kutoka kwenye hifadhi ya vidakuzi ya kivinjari chako.
+> **Muhimu:** Nakili hati tambulishi kutoka kwa a** ombi la mtandao wa moja kwa moja** ,** sivyo** kutoka kwa hifadhi ya vidakuzi vya kivinjari chako.
 
 Matatizo mengi ya uthibitishaji husababishwa na kunakili vidakuzi kutoka mahali pasipofaa.
 
-## USINAKILI kutoka kwenye Hifadhi ya Vidakuzi
+### Nakili NOT kutoka Hifadhi ya Kuki
 
-Vivinjari vingi huonyesha vidakuzi vilivyohifadhiwa kupitia:
+Vivinjari vingi hufichua vidakuzi vilivyohifadhiwa kupitia:
 
 ```
 DevTools
-→ Programu (au Hifadhi)
-→ Vidakuzi
+→ Application (or Storage)
+→ Cookies
 ```
 
-Ingawa vidakuzi hivi vinaweza kuonekana kuwa sahihi, vinaweza kuwa:
+Ingawa vidakuzi hivi vinaonekana kuwa sawa, vinaweza kuwa:
 
-- vimepitwa na wakati
-- havijakamilika
-- havina vidakuzi vinavyotumwa tu kwenye maombi yaliyothibitishwa
+- stale
+- haijakamilika
+- vidakuzi vinavyokosekana hutumwa tu kwa maombi yaliyothibitishwa
 
 Kutumia thamani hizi kunaweza kusababisha kushindwa kwa uthibitishaji hata kama zinaonekana kuwa halali.
 
-## Nakili kutoka kwenye Ombi Hai
+### Nakili kutoka kwa Ombi la Moja kwa Moja
 
-Badala yake, tumia vidakuzi kutoka kwenye ombi lililofanikiwa:
+Badala yake, tumia vidakuzi kutoka kwa ombi lililofanikiwa:
 
 ```
 DevTools
-→ Mtandao
-→ Onyesha upya ukurasa
-→ Fungua ombi la gumzo au mazungumzo
-→ Vichwa vya Ombi
+→ Network
+→ Refresh the page
+→ Open a chat or conversation request
+→ Request Headers
 → Cookie
 ```
 
-Kichwa cha ombi cha `Cookie` kina taarifa halisi za uthibitishaji ambazo kivinjari chako kilitumia kwa mafanikio.
+Kijajuu cha ombi la `Cookie` kina taarifa kamili ya uthibitishaji ambayo kivinjari chako kilitumia kwa ufanisi.
 
 Kwa watoa huduma wengi wa Vidakuzi vya Wavuti, hii ndiyo thamani inayopaswa kubandikwa kwenye OmniRoute.
 
 ---
 
-# Usanidi wa Jumla
+## Mpangilio wa Jumla
 
-Mchakato wa usanidi ni sawa kwa watoa huduma wengi wa Vidakuzi vya Wavuti.
+Mchakato wa kusanidi ni sawa kwa watoa huduma wengi wa Vidakuzi vya Wavuti.
 
 1. Ingia kwenye tovuti ya mtoa huduma.
 2. Fungua Zana za Wasanidi Programu za kivinjari.
-3. Fungua kichupo cha **Mtandao**.
+3. Fungua** Mtandao** kichupo.
 4. Onyesha upya ukurasa.
-5. Fungua ombi lililothibitishwa la gumzo au mazungumzo.
-6. Nakili vitambulisho vinavyohitajika vya uthibitishaji.
+5. Fungua gumzo au ombi la mazungumzo lililothibitishwa.
+6. Nakili stakabadhi zinazohitajika za uthibitishaji.
 7. Fungua OmniRoute.
-8. Nenda kwenye **Watoa Huduma → Ongeza Mtoa Huduma**.
+8. Nenda kwa** Watoa huduma → Ongeza Mtoa huduma** .
 9. Chagua mtoa huduma wako wa Vidakuzi vya Wavuti.
 10. Bandika vitambulisho.
-11. Bofya **Jaribu Muunganisho**.
-12. Hifadhi mtoa huduma.
+11. Bofya** Muunganisho wa Mtihani** .
+12. Hifadhi mtoaji.
 
-Vitambulisho halisi vinavyohitajika hutegemea mtoa huduma.
-
----
-
-# Miundo ya Vitambulisho vya Watoa Huduma
-
-Tovuti tofauti huhifadhi uthibitishaji kwa njia tofauti. Baadhi huhitaji vidakuzi pekee, huku nyingine zikihitaji vichwa vya ziada au tokeni.
-
-| Mtoa Huduma                     | Muundo wa Vitambulisho            | Mwongozo wa Mtoa Huduma          |
-| ------------------------------- | --------------------------------- | -------------------------------- |
-| Claude Web                      | Kichwa kamili cha ombi cha Cookie | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Kichwa kamili cha Cookie          | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(thibitisha)_                    |                                  |
-| Copilot Web                     | _(thibitisha)_                    | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath     | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(thibitisha)_                    |                                  |
-| ...                             | ...                               | ...                              |
-
-> Sasisha jedwali hili kadiri watoa huduma wapya wa Vidakuzi vya Wavuti wanavyoongezwa au watoa huduma waliopo wanavyobadilisha mahitaji yao ya uthibitishaji.
-
-## NoTrack (notrack-web)
-
-NoTrack ([notrack.ai](https://notrack.ai)) ni jukwaa lisilolipishwa la gumzo kwa watumiaji ambalo halihitaji kujisajili — kipindi huundwa bila kutambulisha mtumiaji anapotembelea kwa mara ya kwanza na hudumu kupitia vidakuzi vitatu: `uid`, `si_usr_id`, na `si_ses_id`. OmniRoute hupitisha kupitia seva mbadala endpoint ileile ya `/api/dispatch` kwa kutumia kitambulisho kimoja cha modeli (`notrack-c`, jina mbadala `ntw`).
-
-### Hatua za kuunganisha
-
-1. Fungua [notrack.ai](https://notrack.ai) katika kivinjari chako na uruhusu kidakuzi cha kipindi kisichomtambulisha mtumiaji kiwekwe.
-2. Fungua **Zana za Wasanidi → Mtandao**, onyesha upya ukurasa, kisha ubofye ombi lolote la `/api`.
-3. Katika **Vichwa vya Ombi**, nakili thamani kamili ya kichwa cha `Cookie`.
-4. Katika OmniRoute, nenda kwenye **Watoa Huduma → Ongeza Mtoa Huduma → NoTrack Web (Bila Malipo)**.
-5. Bandika mfuatano wa kidakuzi kwenye sehemu ya `apiKey` kisha **Hifadhi**.
-
-OmniRoute hutoa `uid`, `si_usr_id`, na `si_ses_id` kutoka kwenye mfuatano uliobandikwa na kuunda upya kichwa safi cha `Cookie` chenye jozi hizo pekee — pamoja na `nt_session` (tokeni ya `ntk_…` inayowekwa kwa akaunti zilizoingia) inapopatikana. Ikiwa mojawapo ya hizo tatu haipo, mfuatano ghafi uliobandikwa hutumwa bila kubadilishwa ili waendeshaji waweze kujaribu miundo mbadala.
-
-### Vitambulisho vya modeli
-
-| Kitambulisho cha modeli | Jina la kuonyesha | Maelezo                                                       |
-| ----------------------- | ----------------- | ------------------------------------------------------------- |
-| `notrack-c`             | NoTrack C         | Chaguo-msingi — modeli ya juu ya utumaji `C`.                 |
-| `C`                     | NoTrack C         | Jina mbadala la `notrack-c` (msimbo ghafi wa juu wa utumaji). |
-| `notrack`               | NoTrack C         | Jina mbadala la `notrack-c`.                                  |
-| `ntw`                   | NoTrack C         | Jina fupi mbadala la `notrack-c`.                             |
-
-Vitambulisho vyote vinne vya modeli huelekezwa kwenye modeli ileile ya juu ya utumaji (`C`).
-
-### Chaguo za ombi
-
-Kitekelezaji hukubali sehemu hizi za hiari katika mwili wa ombi:
-
-| Sehemu ya mwili       | Chaguo-msingi | Kusudi                                                                           |
-| --------------------- | ------------- | -------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual`       | Hali ya utumaji (mfuatano wa hiari; mfumo wa juu hukubali `usual`, …)            |
-| `notrack_max_turns`   | `6`           | Idadi ya zamu za ndani ambazo mfumo wa juu unaweza kuchukua kabla ya kujibu.     |
-| `notrack_chat_id`     | `null`        | Endelea na gumzo lililopo la mfumo wa juu (iache kwa gumzo jipya).               |
-| `notrack_attachments` | `[]`          | Safu inayopitishwa moja kwa moja ya vifafanuzi vya viambatisho vya mfumo wa juu. |
-| `notrack_regenerate`  | `false`       | Weka `true` ili kuomba jibu lililozalishwa upya kwa zamu iliyotangulia.          |
-
-### Uwezo
-
-- Ukamilishaji wa gumzo wa **kutiririsha na kutotiririsha**.
-- **Kuita zana** — weka `tools: [...]` kwenye ombi; kitekelezaji huzibadilisha kuwa mkataba wa bahasha ya kuitia zana na kuchanganua majibu ya modeli kurudi kuwa `tool_calls` za OpenAI.
-- **`response_format`** — `json_object` na `json_schema` zinatumika. Kitekelezaji hutoa kipengee cha kwanza cha JSON kutoka kwenye jibu la modeli na kukibadilisha kuwa mfuatano kabla ya kukirejesha.
-- **Dokezo la uchanganuzi** — kitekelezaji hutoa delta ya `reasoning` wakati mfumo wa juu unapotuma tukio la `thinking`.
-
-### Vikwazo
-
-- Mfumo wa juu hutekeleza viwango vya matumizi bila utambulisho — vinapozidiwa, kitekelezaji huwasilisha hitilafu ya 429 pamoja na ujumbe unaoeleweka.
-- Vitambulisho vyote vya modeli huelekezwa kwenye modeli ileile ya juu ya utumaji; hakuna ubadilishaji kwa kila modeli.
-- Kitekelezaji hakiiti endpoint ya `/api/chats` ya mfumo wa juu, kwa hivyo historia ya gumzo / vipindi havidhibitiwi kiotomatiki. Tumia `notrack_chat_id` kuendelea na gumzo lililopo la mfumo wa juu.
+Vitambulisho kamili vinavyohitajika hutegemea mtoa huduma.
 
 ---
 
-# Kile Ambacho Watoa Huduma wa Vidakuzi vya Wavuti Wanaweza na Hawawezi Kufanya
+## Miundo ya Utambulisho wa Mtoa huduma
 
-Watoa huduma wa Vidakuzi vya Wavuti hutumia upya kiolesura cha gumzo cha tovuti. **Hawatoi** uwezo sawa na API rasmi.
+Tovuti tofauti huhifadhi uthibitishaji kwa njia tofauti. Baadhi zinahitaji vidakuzi pekee, wakati zingine zinaweza kuhitaji vichwa vya ziada au ishara.
 
-## Vinavyotumika
+| Mtoa huduma                     | Umbizo la Kitambulisho              | Mwongozo wa Mtoa Huduma          |
+| ------------------------------- | ----------------------------------- | -------------------------------- |
+| Claude Web                      | Kijajuu kamili cha ombi la Kidakuzi | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Mtandao (Codex)         | Kijajuu kamili cha Kidakuzi         | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(thibitisha)_                      |                                  |
+| Copilot Mtandao                 | _(thibitisha)_                      | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath       | `docs/providers/COPILOT-M365.md` |
+| Grok Mtandao                    | _(thibitisha)_                      |                                  |
+| ...                             | ...                                 | ...                              |
 
-- Kuthibitisha utambulisho kwa kutumia kipindi chako kilichopo cha kivinjari
-- Kufikia modeli zinazopatikana kupitia akaunti yako
-- Kutiririsha majibu ya gumzo
-- Hakuna ufunguo wa API unaohitajika
+> Sasisha jedwali hili huku watoa huduma wapya wa Vidakuzi vya Wavuti wanapoongezwa au watoa huduma waliopo wabadilishe mahitaji yao ya uthibitishaji.
 
-## Visivyotumika
+### NoTrack (notrack-wavuti)
 
-- Uitaji wa vitendaji
-- Uitaji wa zana
-- Uhariri wa faili kiotomatiki
-- Mitiririko ya kazi ya IDE inayojiendesha
-- Vipengele vinavyopatikana kupitia API pekee
+NoTrack ( [notrack.ai](https://notrack.ai) ) ni jukwaa lisilolipishwa la gumzo la mtumiaji lisilohitaji kujisajili — kipindi huundwa bila kujulikana katika ziara ya kwanza na huendelea kupitia vidakuzi vitatu: `uid`, `si_usr_id`, na `si_ses_id`. OmniRoute huweka sehemu ya mwisho ya `/api/dispatch` kupitia kitambulisho cha mfano mmoja (`notrack-c`, alias `ntw`).
 
-Hii ni tabia inayotarajiwa na **si** hitilafu.
+#### Hatua za kuunganisha
 
-Ikiwa unahitaji utekelezaji wa zana, uhariri wa faili kiotomatiki, au mitiririko mingine ya kazi ya ajenti, tumia **mtoa huduma wa ufunguo wa API** badala ya mtoa huduma wa Web Cookie.
+1. Fungua [notrack.ai](https://notrack.ai) kwenye kivinjari chako na uruhusu kidakuzi cha kipindi kisichojulikana kiwekwe.
+2. Fungua**DevTools → Mtandao** , onyesha upya ukurasa, na ubofye ombi lolote `/api`.
+3. Katika** Vichwa vya Ombi** , nakili thamani kamili ya kichwa `Cookie`.
+4. Katika OmniRoute, nenda kwa** Watoa huduma → Ongeza Mtoa Huduma → NoTrack Mtandao (Bure)** .
+5. Bandika kamba ya kuki kwenye uwanja `apiKey` na** Hifadhi** .
+
+OmniRoute hutoa `uid`, `si_usr_id`, na `si_ses_id` kutoka kwa kamba iliyobandikwa na kuunda upya kichwa safi `Cookie` na jozi hizo pekee — plus `nt_session` (ishara ya `ntk_…` iliyowekwa kwa akaunti zilizoingia) inapokuwepo. Ikiwa mojawapo ya hizo tatu haipo, kamba iliyobandikwa inasambazwa bila kubadilika. Cheki cha muunganisho basi huonya ni zipi ambazo hazipo, na vile vile makosa wakati NoTrack inakataa ombi. Maandishi yasiyo na kidakuzi kimoja kati ya vinne hayajatumwa.
+
+#### Vitambulisho vya mfano
+
+| Kitambulisho cha mfano | Jina la kuonyesha | Vidokezo                                                       |
+| ---------------------- | ----------------- | -------------------------------------------------------------- |
+| `notrack-c`            | NoTrack C         | Chaguo-msingi — kielelezo cha utumaji cha juu `C`.             |
+| `C`                    | NoTrack C         | Lakabu la `notrack-c` (msimbo mbichi wa kutuma juu ya mkondo). |
+| `notrack`              | NoTrack C         | Lakabu ya `notrack-c`.                                         |
+| `ntw`                  | NoTrack C         | Lakabu fupi la `notrack-c`.                                    |
+
+Vitambulisho vyote vinne vya vielelezo vinapanga muundo sawa wa utumaji wa mkondo wa juu (`C`).
+
+#### Omba chaguzi
+
+Mtekelezaji anakubali sehemu hizi za hiari kwenye shirika la ombi:
+
+| Uwanja wa mwili       | Chaguomsingi | Kusudi                                                                        |
+| --------------------- | ------------ | ----------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`      | Hali ya utumaji (kamba isiyolipishwa; mkondo unakubali `usual`, ...)          |
+| `notrack_max_turns`   | `6`          | Idadi ya zamu za ndani ambazo mkondo wa juu unaweza kuchukua kabla ya kujibu. |
+| `notrack_chat_id`     | `null`       | Endelea na gumzo lililopo la juu (acha kwa gumzo jipya).                      |
+| `notrack_attachments` | `[]`         | Msururu wa kupita wa maelezo ya viambatisho vya juu.                          |
+| `notrack_regenerate`  | `false`      | Weka `true` kuomba jibu lililoundwa upya kwa zamu iliyotangulia.              |
+
+#### Uwezo
+
+- **Kutiririsha na kutotiririsha** kukamilika kwa mazungumzo.
+- **Kupiga simu kwa zana** — kuweka `tools: [...]` kwa ombi; mtekelezaji huziweka mfululizo katika mkataba wa bahasha ya simu na kuchanganua majibu ya mwanamitindo kuwa OpenAI `tool_calls`.
+- **`response_format`** — `json_object` na `json_schema` zinaungwa mkono. Mtekelezaji hutoa kitu cha kwanza JSON kutoka kwa jibu la mfano na kukiweka sawa kabla ya kurudisha.
+- **Kidokezo cha hoja** — mtekelezaji hutoa delta `reasoning` wakati mkondo wa juu unapotuma tukio la `thinking`.
+
+#### Mapungufu
+
+- Mkondo wa juu hutekeleza viwango vya matumizi visivyojulikana — vinapojikwaa, mtekelezaji atapata 429 yenye ujumbe wa kirafiki.
+- Vitambulisho vyote vya modeli vinatatua kwa muundo sawa wa utumaji wa mkondo wa juu; hakuna swichi ya kila mfano.
+- Mtekelezaji haitii sehemu ya mwisho ya `/api/chats` ya mkondo wa juu, kwa hivyo historia ya gumzo / vipindi havidhibitiwi kiotomatiki. Tumia `notrack_chat_id` kuanzisha tena gumzo lililopo la juu.
 
 ---
 
-# Tahadhari Kuhusu Uthibitishaji
+## Nini Watoa Vidakuzi vya Wavuti Wanaweza na Hawawezi Kufanya
 
-**Test Connection** iliyofaulu au uthibitishaji wa cookie huthibitisha tu kwamba vitambulisho vilivyotolewa vinaonekana kuwa katika muundo unaotarajiwa.
+Watoa huduma za Vidakuzi vya Wavuti hutumia tena kiolesura cha gumzo cha tovuti. Wanafanya hivyo** sivyo** toa uwezo sawa na APIs rasmi.
 
-Hadi Tatizo #7857 litakapotatuliwa, uthibitishaji uliofaulu **hauhakikishi** kwamba mtoa huduma ataweza kuthibitisha utambulisho kwa mafanikio.
+### Imeungwa mkono
 
-Ikiwa uthibitishaji wa utambulisho bado unashindwa, hakikisha kwamba ulinakili vitambulisho kutoka kwenye ombi hai la mtandao badala ya hifadhi ya cookie ya kivinjari.
+- Thibitisha kwa kutumia kipindi chako cha kivinjari kilichopo
+- Fikia miundo inayopatikana kupitia akaunti yako
+- Tiririsha majibu ya gumzo
+- Hakuna ufunguo API unaohitajika
+
+### Haitumiki
+
+- Kazi ya kupiga simu
+- Kupiga simu kwa zana
+- Uhariri wa faili otomatiki
+- Utiririshaji wa kazi IDE
+- Vipengele vya API pekee
+
+Hii inatarajiwa tabia na ni** sivyo** mdudu.
+
+Ikiwa unahitaji utekelezaji wa zana, uhariri wa faili kiotomatiki, au utiririshaji wa wakala mwingine, tumia** Mtoa huduma wa ufunguo wa API** badala ya mtoaji wa Vidakuzi vya Wavuti.
 
 ---
 
-# Utatuzi wa Matatizo
+## Tahadhari ya Uthibitishaji
 
-## Uthibitishaji wa Utambulisho Unashindwa
+Iliyofanikiwa** Muunganisho wa Mtihani** au uthibitishaji wa vidakuzi huthibitisha tu kwamba vitambulisho vilivyotolewa vinaonekana kuwa katika umbizo linalotarajiwa.
 
-Hakikisha kwamba vitambulisho vilinakiliwa kutoka:
+Hadi Suala #7857 litatuliwe, uthibitisho uliofaulu** haina dhamana** kwamba mtoa huduma atathibitisha kwa ufanisi.
+
+Ikiwa uthibitishaji bado hautafaulu, thibitisha kuwa umenakili hati tambulishi kutoka kwa ombi la mtandao wa moja kwa moja badala ya hifadhi ya vidakuzi vya kivinjari.
+
+---
+
+## Kutatua matatizo
+
+### Uthibitishaji Umeshindwa
+
+Thibitisha kuwa kitambulisho kilinakiliwa kutoka:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-na **si** kutoka:
+na** sivyo** kutoka:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Cookie Inafanya Kazi Kwenye Kivinjari Lakini Si Kwenye OmniRoute
+### Kidakuzi Hufanya Kazi katika Kivinjari lakini Sio katika OmniRoute
 
-Baadhi ya watoa huduma hujumuisha cookie ambazo hutumwa tu wakati wa maombi yaliyothibitishwa.
+Baadhi ya watoa huduma hujumuisha vidakuzi ambavyo hutumwa tu wakati wa maombi yaliyothibitishwa.
 
-Nakili tena vitambulisho kutoka kwenye ombi jipya la mtandao baada ya kufungua mazungumzo kwa mafanikio.
-
----
-
-## Kipindi Kimeisha
-
-Watoa huduma wa Web Cookie hutumia kipindi chako kilichopo cha kivinjari.
-
-Ikiwa kipindi chako cha kivinjari kitaisha au ukiondoka kwenye akaunti, lazima unakili seti mpya ya vitambulisho. Ili kuendesha kiotomatiki usasishaji wa cookie kwa watoa huduma wa wavuti wanaotumika, angalia zana saidizi ya [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
+Nakili upya kitambulisho kutoka kwa ombi jipya la mtandao baada ya kufungua mazungumzo kwa mafanikio.
 
 ---
 
-## Test Connection Inafaulu Lakini Maombi Yanashindwa
+### Kipindi Kimeisha
 
-Hadi Tatizo #7857 litakapotatuliwa, kufaulu kwa uthibitishaji hakuhakikishi kwamba ombi la uthibitishaji wa utambulisho litafanikiwa.
+Watoa huduma wa Vidakuzi vya Wavuti hutumia kipindi chako cha kivinjari kilichopo.
 
-Nakili tena vitambulisho vyako kutoka kwenye ombi jipya lililothibitishwa kabla ya kuendelea na utatuzi wa matatizo.
+Muda wa kipindi cha kivinjari chako ukiisha au ukiondoka, lazima unakili seti mpya ya vitambulisho. Ili kubinafsisha usasishaji wa vidakuzi kwa watoa huduma wa wavuti wanaotumika, angalia zana shirikishi [ya Kiendelezi cha Kiendelezi cha Kipindi cha Kivinjari](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Inashindwa Ikiwa na "Unsupported ChatGPT integrity dependency"
+### Muunganisho wa Jaribio Hupita lakini Maombi Yameshindwa
+
+Hadi Suala #7857 litatuliwe, kupitisha uthibitishaji hakuhakikishi kwamba ombi la uthibitishaji litafaulu.
+
+Nakili upya kitambulisho chako kutoka kwa ombi jipya lililothibitishwa kabla ya kusuluhisha zaidi.
+
+---
+
+### ChatGPT Web Inashindwa Na "Utegemezi wa uadilifu ChatGPT usiotumika"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Kitambulisho kiko sawa — hitilafu hiyo inatoka kwenye daraja, si kwenye kipindi. chatgpt.com huweka
-vitambulisho vya moduli zake kwa kila upelekaji, na hapo awali daraja lilifunga kitambulisho cha kisaidizi cha Sentinel ambacho huanzisha, kwa hivyo
-ujenzi upya wa chatgpt.com uliobadilisha jina la kisaidizi hicho ulivuruga kila zamu huku cookie ikiendelea kuwa halali. Kuidhinisha upya
-muunganisho hakuwezi kulitatua.
+Kitambulisho ni sawa — kwamba kosa linatoka kwa daraja, sio kutoka kwa kikao. chatgpt.com hukabidhi vitambulisho vyake vya moduli kwa kila upelekaji, na daraja linalotumiwa kubandika kitambulisho cha msaidizi wa Sentinel huanzisha, kwa hivyo chatgpt.com kuunda upya ambayo ilibadilisha jina la msaidizi ilivunjika kila wakati kidakuzi kikisalia. Kuidhinisha tena muunganisho hakuwezi kuirekebisha.
 
-Miundo inayotatua moduli kupitia mazingira ya utekelezaji ya ukurasa wenyewe haifungi kitambulisho chochote na haikumbwi na tatizo hili. Ukiona
-hitilafu hiyo, sasisha OmniRoute na uendeshe tena ukaguzi wa muunganisho.
+Muundo unaosuluhisha moduli kupitia pini ya wakati wa kukimbia ya ukurasa hakuna id na usiguse hii. Ukiona hitilafu, sasisha OmniRoute na ufanye upya ukaguzi wa muunganisho.
 
 ---
 
-# Mfano wa Mtoa Huduma
+## Mfano wa Mtoa huduma
 
-Kwa mwongozo kamili unaohusu mtoa huduma mahususi, angalia:
+Kwa mapitio kamili ya mtoa huduma mahususi, ona:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Mwongozo wa Claude Web unaonyesha mchakato kamili wa kusanidi mtoa huduma wa Web Cookie na hutumika kama utekelezaji wa marejeleo.
+Mwongozo Claude Web unaonyesha mchakato kamili wa kusanidi kwa mtoaji wa Vidakuzi vya Wavuti na hutumika kama utekelezaji wa marejeleo.
 
 ---
 
-# Mbinu Bora
+## Mazoea Bora
 
-- Nakili vitambulisho kutoka kwenye ombi jipya lililothibitishwa.
-- Epuka kutumia tena cookie za zamani.
-- Dumisha kipindi chako cha kivinjari kikiwa amilifu unapotumia watoa huduma wa Web Cookie.
-- Chukulia cookie zilizonakiliwa kuwa vitambulisho nyeti.
-- Tumia watoa huduma wa ufunguo wa API unapohitaji uitaji wa vitendaji au mitiririko ya kazi ya ajenti.
+- Nakili kitambulisho kutoka kwa ombi jipya lililothibitishwa.
+- Epuka kutumia tena vidakuzi vya zamani.
+- Weka kipindi cha kivinjari chako kikitumika unapotumia watoa huduma za Vidakuzi vya Wavuti.
+- Chukua vidakuzi vilivyonakiliwa kama vitambulisho nyeti.
+- Tumia watoa huduma za ufunguo wa API unapohitaji simu ya kukokotoa au mtiririko wa kazi wa wakala.

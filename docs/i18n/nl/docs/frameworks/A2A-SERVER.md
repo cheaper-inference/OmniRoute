@@ -47,7 +47,7 @@ rapporteert `GET /api/a2a/status` `status: "disabled"` en `online: false`; JSON-
 
 ### `message/send` — Synchrone uitvoering
 
-Stuurt een bericht naar een skill en wacht op het volledige antwoord.
+Stuurt een bericht naar een vaardigheid en wacht op het volledige antwoord.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Voor `smart-routing` is `metadata.combo` een expliciete overschrijving van
-`metadata.model` voor de gatewayaanvraag; deze wordt verzonden als het daadwerkelijke `model`,
-niet als een genegeerd JSON-veld `x-combo`. De normale API-sleutel- en
-autorisatiecontroles per doel van de gateway blijven van toepassing. Een ongeldige of lege combo wordt geweigerd.
+Voor `smart-routing` is `metadata.combo` een expliciete overschrijving van `metadata.model` voor het gatewayverzoek; het wordt verzonden als de echte `model`, niet als een genegeerd `x-combo` JSON veld. De normale API-sleutel en autorisatie per doel van de gateway zijn nog steeds van toepassing. Een ongeldige of lege combo wordt afgewezen.
 
-Het resultaat bevat `requested_combo` (intentie van de aanroeper), `dispatched_model`
-(de daadwerkelijke gatewayaanvraag), `response_model` (gatewayantwoord) en
-`confirmed_combo`. Het laatste veld is `null`, tenzij de gateway expliciet
-een combo identificeert. A2A-beslissingslogboeken schrijven uitvoering alleen toe aan een
-bevestigde combo en behouden een onbevestigde aanvraag als `requestedCombo`.
+Het resultaat toont `requested_combo` (intentie van de beller), `dispatched_model` (het daadwerkelijke gatewayverzoek), `response_model` (gatewayrespons) en `confirmed_combo`. Het laatste veld is `null` tenzij de gateway expliciet een combo identificeert. A2A beslissingslogboeken schrijven de uitvoering alleen toe aan een bevestigde combo, waarbij een onbevestigd verzoek wordt behouden als `requestedCombo`.
 
 **Antwoord:**
 
@@ -101,9 +94,43 @@ bevestigde combo en behouden een onbevestigde aanvraag als `requestedCombo`.
 }
 ```
 
-### `message/stream` — SSE-streaming
+#### Niet-blokkerende modus — `configuration.returnImmediately`
 
-Hetzelfde als `message/send`, maar retourneert Server-Sent Events voor realtime streaming.
+`message/send` wacht standaard op de vaardigheid. Met `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; de protonaam `return_immediately` wordt ook geaccepteerd) komt het antwoord terug zodra de taak is aangemaakt, terwijl de vaardigheid blijft draaien. Volg de taak met `tasks/get` totdat de status ervan `completed` is (de artefacten bevinden zich in de taak), `failed` (een vaardigheid die faalt, laat één `error` artefact achter met de boodschap; een taak die zijn TTL overleeft, heeft een lege `artifacts` array en de laatste `events` invoer bevat de boodschap, `Task expired` of `TTL expired`) of `cancelled`. Het resultaat `metadata` van de vaardigheid (voor `smart-routing`: routebeschrijving, kostenenvelop, beleidsoordeel) wordt niet opgeslagen in de taak: `tasks/get` retourneert de artefacten, en alleen het blokkerende antwoord of de stream bevat die metagegevens.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Antwoord:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Hetzelfde verzoek, genaamd `SendMessage`, beantwoordt `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Een A2A 1.0-client volgt de taak vervolgens met `GetTask` en stopt deze met `CancelTask`.
+
+Een taak duurt 5 minuten: een taak die nog steeds actief is wanneer TTL ervan afloopt, wordt gemarkeerd als `failed`. De `smart-routing` vaardigheid begrenst ook zijn upstream-aanroep, standaard 30 s; stel `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` voor langere verzoeken.
+
+### `message/stream` — SSE Streaming
+
+Hetzelfde als `message/send`, maar retourneert door de server verzonden gebeurtenissen voor realtime streaming.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE-gebeurtenissen:**
+**SSE-evenementen:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Taakstatus opvragen
+### `tasks/get` — Status van querytaak
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+De naam A2A 1.0 is `GetTask`, met de taak in `params.id`. Het resultaat is de taak zelf, zonder een `task` wrapper: de status is in `status.state` (`"TASK_STATE_COMPLETED"`), de tekst van een voltooide taak is in `artifacts` en in `status.message`, en een mislukte taak zegt waarom in `status.message`.
 
 ### `tasks/cancel` — Een taak annuleren
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+De naam van A2A 1.0 is `CancelTask`. Het retourneert de taak zoals `GetTask` dat doet, met de status `"TASK_STATE_CANCELED"`.
 
 ---
 
@@ -158,14 +189,14 @@ OmniRoute onthult 6 A2A vaardigheden die zijn vastgelegd in `src/lib/a2a/taskExe
 | :------------------------------- | :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- | :---------------------------------------------- |
 | Slimme routering                 | `smart-routing`      | Leidt een prompt door de optimale provider/combo met behulp van de combo-engine + scoring van OmniRoute                                                                 | routering, aanbieders               | "Route deze prompt via het beste model"         |
 | Quotumbeheer                     | `quota-management`   | Rapporteert de quotastatus per provider, zodat bellers kunnen beslissen wanneer ze moeten throttle/switch                                                               | quota, leveranciers                 | "Controleer quota voor antropisch"              |
-| Ontdekking van aanbieders        | `provider-discovery` | Geeft een overzicht van geïnstalleerde providers met mogelijkheden, free-tier-vlaggen en OAuth -status                                                                  | aanbieders, ontdekking              | "Welke providers zijn beschikbaar?"             |
+| Ontdekking van aanbieders        | `provider-discovery` | Geeft een overzicht van geïnstalleerde providers met mogelijkheden, free-tier-vlaggen en OAuth-status                                                                   | aanbieders, ontdekking              | "Welke providers zijn beschikbaar?"             |
 | Kostenanalyse                    | `cost-analysis`      | Schat de kosten van een request/conversation op basis van het recente gebruik van de catalogus +                                                                        | kosten, gebruik                     | 'Schat de kosten voor dit gesprek'              |
 | Gezondheidsrapport               | `health-report`      | Verzamelt de stroomonderbreker, cooldown en lock-outstatus per provider                                                                                                 | gezondheid, veerkracht              | "Toon gezondheidsstatus van alle zorgverleners" |
 | Maak een lijst van mogelijkheden | `list-capabilities`  | Retourneert de volledige Agent Skills-catalogus met 45 vermeldingen (23 API + 21 CLI + 1 config) als een afprijstabel met onbewerkte SKILL.md URLs voor contextinjectie | catalogus, ontdekking, vaardigheden | "Laat alle OmniRoute mogelijkheden zien"        |
 
 > De Agent Card moet in lijn blijven met de live 590-providercatalogus; providertellingen en free/no-auth metagegevens zijn afkomstig uit het runtime-register.
 
-### `list-capabilities` -vaardigheidsdetail
+### `list-capabilities`-vaardigheidsdetail
 
 De `list-capabilities` vaardigheid is vooral handig voor externe agenten die moeten ontdekken wat OmniRoute blootlegt voordat ze API aanroepen verzenden. Het retourneert een gestructureerd markdown-tabelartefact:
 

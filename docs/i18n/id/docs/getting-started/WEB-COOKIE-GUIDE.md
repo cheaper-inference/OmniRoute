@@ -4,184 +4,184 @@
 
 ---
 
-Penyedia Web Cookie memungkinkan OmniRoute menggunakan layanan AI melalui sesi browser Anda yang sudah ada, alih-alih menggunakan kunci API. Penyedia ini berguna ketika Anda sudah memiliki akses ke suatu layanan melalui situs webnya dan ingin OmniRoute menggunakan sesi terautentikasi yang sama.
+Penyedia Cookie Web mengizinkan OmniRoute menggunakan layanan AI melalui sesi browser Anda yang ada, bukan kunci API. Mereka berguna ketika Anda sudah memiliki akses ke layanan melalui situs webnya dan ingin OmniRoute menggunakan sesi terotentikasi yang sama.
 
-Tidak seperti penyedia berbasis kunci API, penyedia Web Cookie melakukan autentikasi menggunakan kredensial yang dikirimkan browser Anda ke situs web.
+Tidak seperti penyedia kunci API, penyedia Cookie Web mengautentikasi menggunakan kredensial yang dikirimkan browser Anda ke situs web.
 
 ---
 
-# Sebelum Memulai
+## Sebelum Anda Mulai
 
-> **Penting:** Selalu salin kredensial dari **permintaan jaringan aktif**, **bukan** dari penyimpanan cookie browser Anda.
+> **Penting:** Selalu salin kredensial dari a** permintaan jaringan langsung** ,** bukan** dari penyimpanan cookie browser Anda.
 
 Banyak masalah autentikasi disebabkan oleh penyalinan cookie dari tempat yang salah.
 
-## JANGAN menyalin dari Penyimpanan Cookie
+### Lakukan NOT salin dari Penyimpanan Cookie
 
-Sebagian besar browser menampilkan cookie yang tersimpan melalui:
+Kebanyakan browser mengekspos cookie yang disimpan melalui:
 
 ```
 DevTools
-→ Application (atau Storage)
+→ Application (or Storage)
 → Cookies
 ```
 
-Meskipun cookie tersebut terlihat benar, cookie tersebut mungkin:
+Meskipun cookie ini terlihat benar, namun mungkin saja:
 
-- sudah kedaluwarsa
+- basi
 - tidak lengkap
-- tidak menyertakan cookie yang hanya dikirim pada permintaan terautentikasi
+- cookie yang hilang hanya dikirim berdasarkan permintaan yang diautentikasi
 
-Menggunakan nilai-nilai ini dapat menyebabkan kegagalan autentikasi meskipun terlihat valid.
+Menggunakan nilai-nilai ini dapat menyebabkan kegagalan otentikasi meskipun nilai tersebut tampak valid.
 
-## Salin dari Permintaan Aktif
+### Salin dari Permintaan Langsung
 
 Sebagai gantinya, gunakan cookie dari permintaan yang berhasil:
 
 ```
 DevTools
 → Network
-→ Muat ulang halaman
-→ Buka permintaan chat atau percakapan
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-Header permintaan `Cookie` berisi informasi autentikasi persis yang berhasil digunakan oleh browser Anda.
+Header permintaan `Cookie` berisi informasi autentikasi persis yang berhasil digunakan browser Anda.
 
-Untuk sebagian besar penyedia Web Cookie, nilai inilah yang harus ditempelkan ke OmniRoute.
+Bagi sebagian besar penyedia Cookie Web, ini adalah nilai yang harus ditempelkan ke OmniRoute.
 
 ---
 
-# Penyiapan Umum
+## Pengaturan Umum
 
-Proses penyiapannya sama untuk sebagian besar penyedia Web Cookie.
+Proses pengaturannya sama untuk sebagian besar penyedia Cookie Web.
 
 1. Masuk ke situs web penyedia.
-2. Buka Developer Tools browser.
-3. Buka tab **Network**.
-4. Muat ulang halaman.
-5. Buka permintaan chat atau percakapan yang terautentikasi.
+2. Buka Alat Pengembang browser.
+3. Buka** Jaringan** tab.
+4. Segarkan halaman.
+5. Buka permintaan obrolan atau percakapan yang diautentikasi.
 6. Salin kredensial autentikasi yang diperlukan.
 7. Buka OmniRoute.
-8. Buka **Providers → Add Provider**.
-9. Pilih penyedia Web Cookie Anda.
-10. Tempelkan kredensial.
-11. Klik **Test Connection**.
+8. Pergi ke** Penyedia → Tambahkan Penyedia** .
+9. Pilih penyedia Cookie Web Anda.
+10. Tempelkan kredensialnya.
+11. Klik** Uji Koneksi** .
 12. Simpan penyedia.
 
-Kredensial yang diperlukan bergantung pada penyedia.
+Kredensial pasti yang diperlukan bergantung pada penyedia.
 
 ---
 
-# Format Kredensial Penyedia
+## Format Kredensial Penyedia
 
-Setiap situs web menyimpan autentikasi dengan cara yang berbeda. Beberapa hanya memerlukan cookie, sedangkan yang lain mungkin memerlukan header atau token tambahan.
+Situs web yang berbeda menyimpan otentikasi secara berbeda. Beberapa hanya memerlukan cookie, sementara yang lain mungkin memerlukan header atau token tambahan.
 
 | Penyedia                        | Format Kredensial                | Panduan Penyedia                 |
 | ------------------------------- | -------------------------------- | -------------------------------- |
 | Claude Web                      | Header permintaan Cookie lengkap | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Header Cookie lengkap            | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(perlu diverifikasi)_           |                                  |
-| Copilot Web                     | _(perlu diverifikasi)_           | `docs/providers/COPILOT-M365.md` |
+| ChatGPT Web (Codex)             | Tajuk Cookie lengkap             | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(memeriksa)_                    |                                  |
+| Copilot Web                     | _(memeriksa)_                    | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath    | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(perlu diverifikasi)_           |                                  |
+| Grok Web                        | _(memeriksa)_                    |                                  |
 | ...                             | ...                              | ...                              |
 
-> Perbarui tabel ini saat penyedia Web Cookie baru ditambahkan atau penyedia yang sudah ada mengubah persyaratan autentikasinya.
+> Perbarui tabel ini saat penyedia Cookie Web baru ditambahkan atau penyedia yang ada mengubah persyaratan autentikasinya.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) adalah platform obrolan konsumen gratis yang tidak memerlukan pendaftaran — sesi dibuat secara anonim pada kunjungan pertama dan dipertahankan melalui tiga cookie: `uid`, `si_usr_id`, dan `si_ses_id`. OmniRoute mem-proxy endpoint `/api/dispatch` yang sama melalui satu ID model (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) adalah platform obrolan konsumen gratis tanpa perlu mendaftar — sesi dibuat secara anonim pada kunjungan pertama dan dipertahankan melalui tiga cookie: `uid`, `si_usr_id`, dan `si_ses_id`. OmniRoute memproksi titik akhir `/api/dispatch` yang sama melalui satu id model (`notrack-c`, alias `ntw`).
 
-### Langkah-langkah untuk menghubungkan
+#### Langkah-langkah untuk terhubung
 
-1. Buka [notrack.ai](https://notrack.ai) di browser Anda dan biarkan cookie sesi anonim ditetapkan.
-2. Buka **DevTools → Network**, muat ulang halaman, lalu klik permintaan `/api` mana pun.
-3. Di **Request Headers**, salin nilai lengkap header `Cookie`.
-4. Di OmniRoute, buka **Providers → Add Provider → NoTrack Web (Free)**.
-5. Tempelkan string cookie ke kolom `apiKey`, lalu klik **Save**.
+1. Buka [notrack.ai](https://notrack.ai) di browser Anda dan biarkan cookie sesi anonim disetel.
+2. Membuka**DevTools → Jaringan** , segarkan halaman, dan klik permintaan `/api` apa pun.
+3. Di dalam** Permintaan Header** , salin nilai header `Cookie` lengkap.
+4. Di OmniRoute, buka** Penyedia → Tambahkan Penyedia → NoTrack Web (Gratis)** .
+5. Rekatkan string cookie ke bidang `apiKey` dan** Menyimpan** .
 
-OmniRoute mengekstrak `uid`, `si_usr_id`, dan `si_ses_id` dari string yang ditempelkan, lalu membuat ulang header `Cookie` yang bersih hanya dengan pasangan tersebut — ditambah `nt_session` (token `ntk_…` yang ditetapkan untuk akun yang telah masuk) jika tersedia. Jika salah satu dari ketiganya tidak ada, string mentah yang ditempelkan akan diteruskan tanpa perubahan agar operator dapat bereksperimen dengan format alternatif.
+OmniRoute mengekstrak `uid`, `si_usr_id`, dan `si_ses_id` dari string yang ditempelkan dan membangun kembali header `Cookie` yang bersih dengan hanya pasangan — plus `nt_session` (token `ntk_…` yang ditetapkan untuk akun yang masuk) jika ada. Jika salah satu dari ketiganya hilang, string yang ditempelkan akan diteruskan tanpa perubahan. Pemeriksaan koneksi kemudian memperingatkan mana yang hilang, dan begitu pula kesalahan ketika NoTrack menolak permintaan. Teks yang tidak berisi satu pun dari empat cookie tersebut tidak akan dikirim.
 
-### ID model
+#### ID model
 
-| ID model    | Nama tampilan | Catatan                                                  |
-| ----------- | ------------- | -------------------------------------------------------- |
-| `notrack-c` | NoTrack C     | Default — model dispatch upstream `C`.                   |
-| `C`         | NoTrack C     | Alias untuk `notrack-c` (kode dispatch upstream mentah). |
-| `notrack`   | NoTrack C     | Alias untuk `notrack-c`.                                 |
-| `ntw`       | NoTrack C     | Alias singkat untuk `notrack-c`.                         |
+| ID model    | Nama tampilan | Catatan                                                |
+| ----------- | ------------- | ------------------------------------------------------ |
+| `notrack-c` | NoTrack C     | Default — model pengiriman hulu `C`.                   |
+| `C`         | NoTrack C     | Alias untuk `notrack-c` (kode pengiriman hulu mentah). |
+| `notrack`   | NoTrack C     | Alias untuk `notrack-c`.                               |
+| `ntw`       | NoTrack C     | Alias pendek untuk `notrack-c`.                        |
 
-Keempat ID model dipetakan ke model dispatch upstream yang sama (`C`).
+Keempat id model dipetakan ke model pengiriman upstream yang sama (`C`).
 
-### Opsi permintaan
+#### Opsi permintaan
 
-Eksekutor menerima kolom opsional berikut dalam body permintaan:
+Pelaksana menerima kolom opsional berikut pada isi permintaan:
 
-| Kolom body            | Default | Tujuan                                                                          |
-| --------------------- | ------- | ------------------------------------------------------------------------------- |
-| `notrack_mode`        | `usual` | Mode dispatch (string bebas; upstream menerima `usual`, …)                      |
-| `notrack_max_turns`   | `6`     | Jumlah giliran internal yang dapat dilakukan upstream sebelum menjawab.         |
-| `notrack_chat_id`     | `null`  | Melanjutkan obrolan upstream yang sudah ada (hilangkan untuk obrolan baru).     |
-| `notrack_attachments` | `[]`    | Array pass-through berisi deskriptor lampiran upstream.                         |
-| `notrack_regenerate`  | `false` | Atur ke `true` untuk meminta jawaban yang dibuat ulang bagi giliran sebelumnya. |
+| Bidang tubuh          | Bawaan  | Tujuan                                                                        |
+| --------------------- | ------- | ----------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual` | Mode pengiriman (string bentuk bebas; upstream menerima `usual`, …)           |
+| `notrack_max_turns`   | `6`     | Jumlah putaran internal yang mungkin dilakukan oleh hulu sebelum menjawab.    |
+| `notrack_chat_id`     | `null`  | Lanjutkan obrolan upstream yang sudah ada (hilangkan untuk obrolan baru).     |
+| `notrack_attachments` | `[]`    | Rangkaian deskriptor lampiran hulu yang lewat.                                |
+| `notrack_regenerate`  | `false` | Atur `true` untuk meminta jawaban yang dibuat ulang untuk giliran sebelumnya. |
 
-### Kemampuan
+#### Kemampuan
 
-- Penyelesaian obrolan **streaming dan non-streaming**.
-- **Pemanggilan alat** — tetapkan `tools: [...]` pada permintaan; eksekutor melakukan serialisasi ke dalam kontrak envelope pemanggilan alat dan mengurai respons model kembali menjadi `tool_calls` OpenAI.
-- **`response_format`** — `json_object` dan `json_schema` didukung. Eksekutor mengekstrak objek JSON pertama dari balasan model dan mengubahnya menjadi string sebelum dikembalikan.
-- **Petunjuk penalaran** — eksekutor mengirimkan delta `reasoning` ketika upstream mengirimkan peristiwa `thinking`.
+- **Streaming dan non-streaming** penyelesaian obrolan.
+- **Panggilan alat** — atur `tools: [...]` berdasarkan permintaan; pelaksana membuat serialisasinya ke dalam kontrak amplop panggilan alat dan mem-parsing respons model kembali ke OpenAI `tool_calls`.
+- **`response_format`** — `json_object` dan `json_schema` didukung. Pelaksana mengekstrak objek JSON pertama dari balasan model dan merangkainya sebelum mengembalikannya.
+- **Petunjuk penalaran** — pelaksana mengeluarkan delta `reasoning` ketika upstream mengirimkan peristiwa `thinking`.
 
-### Keterbatasan
+#### Keterbatasan
 
-- Upstream memberlakukan kuota penggunaan anonim — ketika batas tersebut tercapai, eksekutor menampilkan 429 dengan pesan yang ramah.
-- Semua ID model mengarah ke model dispatch upstream yang sama; tidak ada peralihan per model.
-- Eksekutor tidak memanggil endpoint `/api/chats` milik upstream, sehingga riwayat obrolan/sesi tidak dikelola secara otomatis. Gunakan `notrack_chat_id` untuk melanjutkan obrolan upstream yang sudah ada.
+- Hulu memberlakukan kuota penggunaan anonim — ketika tersandung, pelaksana menampilkan 429 dengan pesan ramah.
+- Semua id model diselesaikan dengan model pengiriman upstream yang sama; tidak ada saklar per model.
+- Pelaksana tidak memanggil titik akhir `/api/chats` upstream, sehingga riwayat/sesi obrolan tidak dikelola secara otomatis. Gunakan `notrack_chat_id` untuk melanjutkan obrolan upstream yang ada.
 
 ---
 
-# Hal yang Dapat dan Tidak Dapat Dilakukan oleh Penyedia Cookie Web
+## Apa yang Bisa dan Tidak Bisa Dilakukan Penyedia Cookie Web
 
-Penyedia Cookie Web menggunakan kembali antarmuka obrolan sebuah situs web. Penyedia tersebut **tidak** menawarkan kemampuan yang sama seperti API resmi.
+Penyedia Cookie Web menggunakan kembali antarmuka obrolan situs web. Mereka melakukannya** bukan** memberikan kemampuan yang sama dengan APIs resmi.
 
-## Didukung
+### Didukung
 
-- Melakukan autentikasi menggunakan sesi browser Anda yang sudah ada
-- Mengakses model yang tersedia melalui akun Anda
-- Melakukan streaming respons chat
-- Tidak memerlukan kunci API
+- Otentikasi menggunakan sesi browser Anda yang ada
+- Akses model yang tersedia melalui akun Anda
+- Streaming tanggapan obrolan
+- Tidak diperlukan kunci API
 
-## Tidak Didukung
+### Tidak Didukung
 
 - Pemanggilan fungsi
-- Pemanggilan alat
+- Panggilan alat
 - Pengeditan file otomatis
-- Alur kerja IDE berbasis agen
+- Alur kerja IDE agen
 - Fitur khusus API
 
-Ini adalah perilaku yang diharapkan dan **bukan** bug.
+Ini adalah perilaku yang diharapkan dan memang demikian** bukan** sebuah bug.
 
-Jika Anda memerlukan eksekusi alat, pengeditan file otomatis, atau alur kerja agen lainnya, gunakan **penyedia dengan kunci API** sebagai pengganti penyedia Web Cookie.
-
----
-
-# Catatan Validasi
-
-Keberhasilan **Uji Koneksi** atau validasi cookie hanya memverifikasi bahwa kredensial yang diberikan tampaknya memiliki format yang diharapkan.
-
-Hingga Masalah #7857 terselesaikan, keberhasilan validasi **tidak menjamin** bahwa penyedia akan berhasil melakukan autentikasi.
-
-Jika autentikasi masih gagal, pastikan Anda menyalin kredensial dari permintaan jaringan aktif, bukan dari penyimpanan cookie browser.
+Jika Anda memerlukan eksekusi alat, pengeditan file otomatis, atau alur kerja agen lainnya, gunakan** Penyedia kunci API** alih-alih penyedia Cookie Web.
 
 ---
 
-# Pemecahan Masalah
+## Peringatan Validasi
 
-## Autentikasi Gagal
+Sukses** Uji Koneksi** atau validasi cookie hanya memverifikasi bahwa kredensial yang diberikan tampak dalam format yang diharapkan.
 
-Pastikan kredensial disalin dari:
+Hingga Masalah #7857 terselesaikan, validasi berhasil** tidak menjamin** bahwa penyedia akan berhasil mengautentikasi.
+
+Jika autentikasi masih gagal, verifikasi bahwa Anda menyalin kredensial dari permintaan jaringan langsung, bukan penyimpanan cookie browser.
+
+---
+
+## Pemecahan masalah
+
+### Otentikasi Gagal
+
+Verifikasi bahwa kredensial disalin dari:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-dan **bukan** dari:
+Dan** bukan** dari:
 
 ```
 Application
@@ -198,57 +198,57 @@ Application
 
 ---
 
-## Cookie Berfungsi di Browser tetapi Tidak di OmniRoute
+### Cookie Berfungsi di Browser tetapi Tidak di OmniRoute
 
-Beberapa penyedia menyertakan cookie yang hanya dikirim selama permintaan terautentikasi.
+Beberapa penyedia menyertakan cookie yang hanya dikirim selama permintaan yang diautentikasi.
 
 Salin ulang kredensial dari permintaan jaringan baru setelah berhasil membuka percakapan.
 
 ---
 
-## Sesi Kedaluwarsa
+### Sesi Berakhir
 
-Penyedia Web Cookie menggunakan sesi browser Anda yang sudah ada.
+Penyedia Cookie Web menggunakan sesi browser Anda yang ada.
 
-Jika sesi browser kedaluwarsa atau Anda keluar, Anda harus menyalin serangkaian kredensial baru. Untuk mengotomatiskan pembaruan cookie bagi penyedia web yang didukung, lihat alat pendamping [Ekstensi Sinkronisasi Sesi Browser](../guides/SESSION-SYNC-EXTENSION.md).
-
----
-
-## Uji Koneksi Berhasil tetapi Permintaan Gagal
-
-Hingga Masalah #7857 terselesaikan, lolos validasi tidak menjamin bahwa permintaan autentikasi akan berhasil.
-
-Salin ulang kredensial Anda dari permintaan terautentikasi baru sebelum melanjutkan pemecahan masalah.
+Jika sesi browser Anda berakhir atau Anda keluar, Anda harus menyalin kumpulan kredensial baru. Untuk mengotomatiskan pembaruan cookie bagi penyedia web yang didukung, lihat alat pendamping [Ekstensi Sinkronisasi Sesi Browser](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## ChatGPT Web Gagal dengan "Unsupported ChatGPT integrity dependency"
+### Tes Koneksi Lulus tetapi Permintaan Gagal
+
+Hingga Masalah #7857 teratasi, melewati validasi tidak menjamin bahwa permintaan autentikasi akan berhasil.
+
+Salin ulang kredensial Anda dari permintaan baru yang diautentikasi sebelum memecahkan masalah lebih lanjut.
+
+---
+
+### ChatGPT Web Gagal Dengan "Ketergantungan integritas ChatGPT tidak didukung"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Kredensial tidak bermasalah — kesalahan tersebut berasal dari bridge, bukan dari sesi. chatgpt.com menetapkan ID modulnya untuk setiap deployment, dan sebelumnya bridge menetapkan secara tetap ID helper Sentinel yang dibuatnya, sehingga proses build ulang chatgpt.com yang mengganti nama helper tersebut menyebabkan setiap giliran gagal meskipun cookie tetap valid. Melakukan otorisasi ulang pada koneksi tidak dapat memperbaikinya.
+Kredensialnya baik-baik saja — kesalahan berasal dari jembatan, bukan dari sesi. chatgpt.com menetapkan id modulnya per penerapan, dan jembatan yang digunakan untuk menyematkan id helper Sentinel yang dibuatnya, sehingga pembangunan kembali chatgpt.com yang mengganti nama helper tersebut rusak setiap saat sementara cookie tetap valid. Mengotorisasi ulang koneksi tidak dapat memperbaikinya.
 
-Build yang me-resolve modul melalui runtime halaman itu sendiri tidak menetapkan ID secara tetap dan tidak mengalami masalah ini. Jika Anda melihat kesalahan tersebut, tingkatkan versi OmniRoute dan jalankan kembali pemeriksaan koneksi.
+Build yang menyelesaikan modul melalui pin runtime halaman itu sendiri tanpa id dan jangan tekan ini. Jika Anda melihat kesalahan, tingkatkan OmniRoute dan jalankan kembali pemeriksaan koneksi.
 
 ---
 
-# Contoh Penyedia
+## Contoh Penyedia
 
 Untuk panduan lengkap khusus penyedia, lihat:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Panduan Claude Web menunjukkan proses penyiapan lengkap untuk penyedia Web Cookie dan berfungsi sebagai implementasi acuan.
+Panduan Claude Web menunjukkan proses pengaturan lengkap untuk penyedia Cookie Web dan berfungsi sebagai implementasi referensi.
 
 ---
 
-# Praktik Terbaik
+## Praktik Terbaik
 
-- Salin kredensial dari permintaan terautentikasi baru.
+- Salin kredensial dari permintaan baru yang diautentikasi.
 - Hindari menggunakan kembali cookie lama.
-- Jaga agar sesi browser Anda tetap aktif saat menggunakan penyedia Web Cookie.
+- Jaga sesi browser Anda tetap aktif saat menggunakan penyedia Cookie Web.
 - Perlakukan cookie yang disalin sebagai kredensial sensitif.
-- Gunakan penyedia dengan kunci API saat Anda memerlukan pemanggilan fungsi atau alur kerja agen.
+- Gunakan penyedia kunci API saat Anda memerlukan pemanggilan fungsi atau alur kerja agen.

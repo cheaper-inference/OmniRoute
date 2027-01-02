@@ -64,7 +64,7 @@
 
 ករណីនៃការបំពាន ការយាយី ឬអាកប្បកិរិយាមិនអាចទទួលយកបាន អាចត្រូវបានរាយការណ៍ទៅអ្នកដឹកនាំសហគមន៍ដែលទទួលខុសត្រូវចំពោះការអនុវត្តដោយបើកការប្រឹក្សាសន្តិសុខឯកជននៅ
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-ឬតាមរយៈការផ្ញើអ៊ីមែលទៅអ្នកថែទាំនៅ diegosouza.pw@outlook.com ។ សម្រាប់ឧប្បត្តិហេតុដែលប៉ះពាល់សុវត្ថិភាព សូមមើល [`SECURITY.md`](SECURITY.md) ។ រាល់បណ្ដឹងទាំងអស់នឹងត្រូវបានពិនិត្យ និងស៊ើបអង្កេតភ្លាមៗ និងយុត្តិធម៌។
+ឬតាមរយៈការផ្ញើអ៊ីមែលទៅអ្នកថែទាំនៅ <diegosouza.pw@outlook.com>។ សម្រាប់ឧប្បត្តិហេតុដែលប៉ះពាល់សុវត្ថិភាព សូមមើល [`SECURITY.md`](SECURITY.md) ។ រាល់បណ្ដឹងទាំងអស់នឹងត្រូវបានពិនិត្យ និងស៊ើបអង្កេតភ្លាមៗ និងយុត្តិធម៌។
 
 អ្នកដឹកនាំសហគមន៍ទាំងអស់មានកាតព្វកិច្ចគោរពឯកជនភាព និងសុវត្ថិភាពរបស់អ្នករាយការណ៍អំពីឧប្បត្តិហេតុណាមួយ។
 
@@ -114,17 +114,15 @@
 **ផលវិបាក**៖ ការហាមឃាត់ជាអចិន្ត្រៃយ៍ចំពោះការប្រាស្រ័យទាក់ទងជាសាធារណៈគ្រប់ប្រភេទនៅក្នុង
 សហគមន៍។
 
-## ប្រភពយោង
+## គុណលក្ខណៈ
 
-ក្រមប្រតិបត្តិនេះត្រូវបានកែសម្រួលពី [Contributor Covenant][homepage]
-កំណែ 2.1 ដែលមាននៅ
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html។
+ក្រមសីលធម៌នេះត្រូវបានកែសម្រួលពី [Contributor Covenant][homepage] កំណែ 2.1 ដែលមាននៅ
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-គោលការណ៍ណែនាំស្តីពីផលប៉ះពាល់លើសហគមន៍ត្រូវបានបំផុសគំនិតដោយ [ជំហាននៃការអនុវត្តក្រមប្រតិបត្តិរបស់
-Mozilla](https://github.com/mozilla/diversity)។
+គោលការណ៍ណែនាំស្តីពីផលប៉ះពាល់សហគមន៍ត្រូវបានបំផុសគំនិតដោយ [កាំជណ្ដើរអនុវត្តក្រមសីលធម៌របស់ Mozilla](https://github.com/mozilla/diversity) ។
 
-[homepage]: https://www.contributor-covenant.org
+[ទំព័រដើម]៖ https://www.contributor-covenant.org
 
-សម្រាប់ចម្លើយចំពោះសំណួរទូទៅអំពីក្រមប្រតិបត្តិនេះ សូមមើល FAQ នៅ
-https://www.contributor-covenant.org/faq។ ការបកប្រែមាននៅ
-https://www.contributor-covenant.org/translations។
+សម្រាប់ចម្លើយចំពោះសំណួរទូទៅអំពីក្រមសីលធម៌នេះ សូមមើល FAQ នៅ
+<https://www.contributor-covenant.org/faq> ការបកប្រែមាននៅ
+<https://www.contributor-covenant.org/translations>.

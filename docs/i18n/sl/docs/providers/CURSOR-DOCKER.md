@@ -115,6 +115,6 @@ ko klepet začne vračati napake pri overjanju, ga ponovno uvozite.
 
 ## Povezano
 
-- Navodila za Zed v Dockerju: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Referenca za prijavo Cursor v OpenCodex (zunanja):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker smernice: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- sklic za prijavo OpenCodex Cursor (zunanji):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

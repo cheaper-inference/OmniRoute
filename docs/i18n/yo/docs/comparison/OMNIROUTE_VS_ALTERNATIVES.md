@@ -19,14 +19,14 @@ Ifiwera ẹya ara ẹrọ pẹlu awọn olulana AI ìmọ-orisun olokiki.
 | **Ipadabọ ipele 1/2/3 ( ṣiṣe alabapin → poku → ọfẹ)**  |                   ✅ + UI                   |   Afowoyi   |        n/a        | Afowoyi  |
 | **Àmi funmorawon**                                     | 12-engine akopọ (RTK + Caveman + LLMLingua) |    ko si    |       ko si       |  ko si   |
 | **Iran multimodal (speech/music/video)**               |                     ✅                      |     ❌      |      irekọja      |    ❌    |
-| **Olupin MCP ti a ṣe sinu**                            |          ✅ 110 irinṣẹ, 33 scopes           |     ❌      |        ❌         |    ❌    |
+| **Olupin MCP ti a ṣe sinu**                            |          ✅ pẹlu fun-bọtini dopin           |     ❌      |        ❌         |    ❌    |
 | **A2A Ilana**                                          |                 ✅ 6 ogbon                  |     ❌      |        ❌         |    ❌    |
 | **Iranti (FTS5 + fekito)**                             |                     ✅                      |     ❌      |        ❌         |    ❌    |
 | **Awọn ọna opopona (PII, abẹrẹ, iran)**                |                     ✅                      |   apa kan   |        ❌         |  ✅ san  |
 | **Awọn iṣọpọ aṣoju awọsanma**                          |         Codex, Cursor, Devin, Jules         |     ❌      |        ❌         |    ❌    |
 | **Olupin Circuit fun olupese**                         |         ✅ 3-ipinle, ọlẹ imularada          |    ipilẹ    |        ❌         |    ✅    |
 | **lilọ ni ifura ika TLS (JA3/JA4)**                    |                 ✅ wreq-js                  |     ❌      |        ❌         |    ❌    |
-| **Ilana Eval**                                         |                ✅ -itumọ ti                 |     ❌      |        ❌         |  ⚠ san   |
+| **Ilana Eval**                                         |                 ✅-itumọ ti                 |     ❌      |        ❌         |  ⚠ san   |
 | **MITM aṣoju (awọn idilọwọ Cursor/Antigravity)**       |              ✅ agbelebu-Syeed              |     ❌      |        ❌         |    ❌    |
 | **CLI pẹlu atẹ eto (ko si Electron)**                  |                     ✅                      |     ❌      |        n/a        |   n/a    |
 | **CLI ẹrọ-ID auto-auth**                               |                     ✅                      |     ❌      |        n/a        |   n/a    |

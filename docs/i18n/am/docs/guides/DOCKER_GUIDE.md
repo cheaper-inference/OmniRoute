@@ -15,10 +15,11 @@
 - [ኮንቴይነር ማጠንከሪያ](#container-hardening)
 - [OmniRoute በ Docker ውስጥ ሲሰራ የአስተናጋጅ CLI መሳሪያዎችን በማዋቀር ላይ](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [የምርት አዘጋጅ](#production-compose)
 - [Dockerfile ደረጃዎች](#dockerfile-stages)
 - [ወሳኝ የአካባቢ ተለዋዋጮች](#critical-environment-variables)
-- [Docker በ Caddy ጻፍ (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Docker ከካዲ ጋር ፃፍ (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
 - [Cloudflare ፈጣን መሿለኪያ](#cloudflare-quick-tunnel)
 - [የምስል መለያዎች](#image-tags)
 - [የዳሽቦርድ ዝመናዎች በ Docker](#dashboard-updates-in-docker)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 ያለው `/app/data` ተራራ መፃፍ የሚችል ሆኖ ይቆያል። ይህንን መሻር በምርት ውስጥ ከመጠቀምዎ በፊት የስራ ጫናዎን ይፈትሹ፣ ምክንያቱም ወደ ሌሎች ዱካዎች መጻፍ ያስፈልገው ይሆናል።
 
-## OmniRoute በDocker ውስጥ ሲሰራ የአስተናጋጁን CLI መሣሪያዎች ማዋቀር
+## OmniRoute በ Docker ውስጥ ሲሰራ የአስተናጋጅ CLI መሳሪያዎችን በማዋቀር ላይ
 
-`omniroute setup-codex`፣ `setup-claude`፣ `config set <tool>` እና የዳሽቦርዱ
-**ውቅርን አስቀምጥ** አዝራር ሁሉም እንደ `~/.codex/*.config.toml` ያሉ ፋይሎችን ይጽፋሉ። እነዚያ ዱካዎች
-ትርጉም የሚኖራቸው CLIው በትክክል በሚሰራበት ማሽን ላይ ብቻ ነው። በኮንቴይነሩ ውስጥ
-ካስኬዷቸው፣ ጽሑፉ ወደ ኮንቴይነሩ የራሱ የቤት ማውጫ (`/home/node` —
-ምስሉ `USER node` በመጠቀም ይሰራል) ይገባል፤ ምንም የአስተናጋጅ CLI ከዚያ አያነበውም፣ እንዲሁም
-ኮንቴይነሩ እንደገና በተፈጠረበት ቅጽበት ይጠፋል።
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` እና ዳሽቦርድ** ውቅረት አስቀምጥ** አዝራሩ ሁሉንም እንደ `~/.codex/*.config.toml` ያሉ ፋይሎችን ይፃፉ። እነዚያ መንገዶች ማለት CLI በትክክል በሚሠራበት ማሽን ላይ የሆነ ነገር ብቻ ነው። በመያዣው ውስጥ ያካሂዷቸው እና መጻፊያው በእቃ መያዣው በራሱ ቤት (`/home/node` — ምስሉ `USER node` ይሰራል)፣ ማንም አስተናጋጅ CLI የማያነብበት እና መያዣው በተፈጠረ ቅጽበት የሚጣልበት።
 
-OmniRoute ይህንን ፈልጎ ያገኛል እና ሊጠቀሙበት የማይችሉትን ስኬት
-ከመዘገብ ይልቅ መመሪያዎችን በመስጠት ጽሑፉን አይፈቅድም፦ CLIው በ`2` ይወጣል፣ እና APIው
-`containerEphemeralTarget: true` ጋር `422` ይመልሳል።
+OmniRoute ይህንን ፈልጎ ያገኛል እና ሊጠቀሙበት የማይችሉትን ስኬት ሪፖርት ከማድረግ ይልቅ በመመሪያው መፃፍን ውድቅ ያደርጋል CLI `2` ይወጣል እና API `422` በ `containerEphemeralTarget: true` ይመልሳል።
 
-### የሚመከረው፦ CLIውን በአስተናጋጁ ላይ፣ OmniRouteን በDocker ውስጥ ያስኪዱ
+### የሚመከር CLI በአስተናጋጁ ላይ ያሂዱ፣ OmniRoute በ Docker
 
-ኮንቴይነሩ APIውን ያቀርባል፤ CLIው ደግሞ የአስተናጋጅ መሣሪያዎችዎን ያዋቅራል።
+መያዣው API ያገለግላል; CLI የአስተናጋጅ መሳሪያዎችን ያዋቅራል።
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # CLIውን ወደ ኮንቴይነሩ ያመልክቱ
-omniroute setup-codex                      # ትክክለኛውን ~/.codex በአስተናጋጅዎ ላይ ይጽፋል
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Codex፣ Claude Code፣ Cursor ወይም ተመሳሳይ መሣሪያዎች በላፕቶፕዎ
-ላይ ሲሰሩ ይህ ትክክለኛው ምርጫ ነው — ይህም የተለመደው አዋቅር ነው።
+ይህ ትክክለኛው ምርጫ ነው Codex, Claude Code, Cursor ወይም ተመሳሳይ በላፕቶፕዎ — ላይ ሲሮጡ ይህም የተለመደው መቼት ነው።
 
-### አማራጭ፦ የአስተናጋጁን የውቅር ማውጫዎች bind-mount ያድርጉ (`host` መገለጫ)
+### አማራጭ፡ የአስተናጋጁ ውቅረት ዲርስን (`host` profile) ማሰር
 
-ኮንቴይነሩ ራሱ የአስተናጋጅዎን ውቅር እንዲጽፍ ከፈለጉ፣
-ማውጫዎቹን mount ያድርጉ እና `CLI_CONFIG_HOME`ን ወደ mount ስርወ ማውጫው ያመልክቱ። `host` መገለጫው
-ይህንን አስቀድሞ ያደርጋል፦
+መያዣው ራሱ የአስተናጋጅ ውቅረትዎን እንዲጽፍ ከፈለጉ ማውጫዎቹን ወደ ውስጥ ይጫኑ እና `CLI_CONFIG_HOME` በ mount root ላይ ያመልክቱ። የ `host` መገለጫ አስቀድሞ ይህንን ያደርጋል፡-
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-ዱካውን አስተማማኝ የሚያደርገው bind mount ነው፦ OmniRoute
-`/proc/self/mountinfo`ን ያነባል እና ወደ mounted ዱካዎች (እንዲሁም ልጅ ማውጫዎቻቸው mounts
-ወደሆኑ ማውጫዎች፣ ይህም በትክክል ከላይ ያለው የ`/host-home` ቅርጽ ነው) መጻፍን ይፈቅዳል፤
-ነገር ግን mounted ያልሆኑትን አሁንም አይፈቅድም።
+የታሰረ ተራራ ማለት መንገዱን ታማኝ የሚያደርገው OmniRoute `/proc/self/mountinfo` በማንበብ ለተሰቀሉ ዱካዎች (እና ልጆቻቸው mounts ወደሆኑ ማውጫዎች፣ ይህም በትክክል ከላይ ያለው የ `/host-home` ቅርፅ ነው) እንዲጽፍ ያስችለዋል፣ ያልተሰቀሉትን ግን እምቢ አለ።
 
-### የማምለጫ አማራጭ፦ የኮንቴይነሩን የራሱ CLIs ያዋቅሩ (በጥንቃቄ ይጠቀሙ)
+### Escape hatch፡ መያዣውን የራሱን CLIs ያዋቅሩ (በጥቂቱ ይጠቀሙ)
 
-CLIs በእውነት በኮንቴይነሩ ውስጥ ሲኖሩ (የ`cli` መገለጫ)፣ ጽሑፉ
-ሆን ተብሎ የሚደረግ ነው። ለማንኛውም `setup-*` ትዕዛዝ `--allow-container-write`ን ያስተላልፉ፣ ወይም
-ለአገልጋዩ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`ን ያዘጋጁ። ጽሑፉ
-ከኮንቴይነሩ በኋላ እንደማይቆይ ከሚገልጽ ማስጠንቀቂያ ጋር ይከናወናል።
+CLIs በእቃ መያዣው ውስጥ (የ `cli` መገለጫ) ውስጥ ሲኖር፣ ጽሑፉ ሆን ተብሎ የተደረገ ነው። `--allow-container-write` ወደ ማንኛውም `setup-*` ትዕዛዝ ይለፉ፣ ወይም `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ለአገልጋዩ ያዘጋጁ። ጽሑፉ ከመያዣው እንደማይተርፍ በማስጠንቀቅ ይቀጥላል።
 
-> **የደህንነት ማስጠንቀቂያ — `cli` መገለጫ + `docker.sock` mount።**
-> በኮንቴይነሩ ውስጥ ያለው ራስ-አዘምን ሰጪ ከአስተናጋጁ daemon
-> ቁልልን እንደገና መፍጠር እንዲችል፣ የ`cli` መገለጫ `/var/run/docker.sock`ን bind-mount
-> ያደርጋል (`src/lib/system/autoUpdate.ts` ያንን socket መኖሩን ይመረምራል እና
-> ከሌለ Docker ዱካውን ይዘላል)። ያ socket **የአስተናጋጅ-root እምነት
-> ድንበር** ነው፦ እሱን ማግኘት የሚችል ማንኛውም ነገር የአስተናጋጁን Docker daemon እንደ
-> root ይቆጣጠራል — በአስተናጋጁ ላይ ያለ ማንኛውንም ኮንቴይነር መፍጠር፣ መመርመር፣ ማቆም እና ማስወገድ ይችላል።
-> አንድምታዎቹ፦
+> **የደህንነት ማስጠንቀቂያ — `cli` መገለጫ + `docker.sock` ተራራ።** የ `cli` ፕሮፋይል ማሰር `/var/run/docker.sock` ስለዚህ የውስጠ-ኮንቴይነር ራስ-አፕዴይ ቁልል ከአስተናጋጁ ዴሞን (`src/lib/system/autoUpdate.ts` ለዚያ ሶኬት ይመረምራል እና በማይኖርበት ጊዜ የ Docker መንገድን ይዘላል)። ያ ሶኬት ነው።** አስተናጋጅ-ሥር እምነት ድንበር** ሊደርስበት የሚችል ማንኛውም ነገር አስተናጋጁ Docker daemon እንደ root — በአስተናጋጁ ላይ ያለውን ማንኛውንም ኮንቴይነር ሊፈጥር፣መፈተሽ፣ ማቆም እና ማስወገድ ይችላል። አንድምታ፡-
 >
-> 1. **የ`cli` መገለጫውን ወደብ ፈጽሞ ለአውታረ መረቡ አያጋልጡ።** በ
->    `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) ላይ ያትሙት
->    — በLAN ተደራሽ የሆነ `cli` መገለጫ ማንኛውንም የዳሽቦርድ ደረጃ RCE ወደ
->    ሙሉ የአስተናጋጅ ጥሰት ይለውጣል።
-> 2. **ተጨማሪ የአስተናጋጅ ማውጫዎችን ወደ `cli` መገለጫ bind አታድርጉ።**
->    የDocker socket ከማንኛውም ተጨማሪ mount ጋር ለኮንቴይነሩ ወደ ፋይል ስርዓትዎ እና የአስተናጋጅ ውቅርዎ
->    ሙሉ የማንበብ/የመጻፍ ፈቃድ ይሰጠዋል። አንድ መሣሪያ ፕሮጀክትን እንዲያይ ከፈለጉ፣
->    በCLI binaryው በአካባቢው ያስኪዱት — ወደ `cli` ኮንቴይነሩ mount
->    አታድርጉት።
+> 1. **የ `cli` መገለጫ ወደብ በጭራሽ ለአውታረ መረቡ አታጋልጥ።** በ `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — ላይ አትም በ LAN ሊደረስ የሚችል `cli` መገለጫ ማንኛውንም የዳሽቦርድ ደረጃ RCE ወደ ሙሉ አስተናጋጅ ስምምነት ይለውጣል። 2.** ምንም ተጨማሪ የአስተናጋጅ ማውጫዎችን ወደ `cli` መገለጫ አታስሩ።** የ Docker ሶኬት እና ሌላ ማንኛውም ተራራ እቃውን ሙሉ read/write ለፋይል ሲስተምዎ እና አስተናጋጁ ውቅር ይሰጠዋል። አንድን ፕሮጀክት ለማየት መሳሪያ ከፈለጉ፣ በ CLI ሁለትዮሽ — ወደ `cli` ኮንቴይነር አይጫኑት።
 >
-> በኮንቴይነሩ ውስጥ ራስ-ሰር ማዘመን ካላስፈለገዎት፣ የ`cli` መገለጫውን ያጥፉት
-> (`COMPOSE_PROFILES=core,redis` ወይም አጠር ያለ ውቅር)። ሌሎቹ መገለጫዎች
-> የDocker socketን mount አያደርጉም።
+> የውስጠ-ኮንቴይነር ራስ-ዝማኔ ካላስፈለገዎት `cli` ፕሮፋይሉን ጠፍቶ ይተዉት (`COMPOSE_PROFILES=core,redis` ወይም አጭር)። ሌሎቹ መገለጫዎች የ Docker ሶኬትን አይጫኑም.
 >
-> ከMITM ጋር የተያያዘውን የስጋት ሞዴል ለማየት `docs/security/MITM-TPROXY-DECRYPT.md`ን (git፤ ወደ `/docs` አልተጠናቀረም) ይመልከቱ፣
-> እንዲሁም ለ`codex`/`claude-code`/`droid`/`openclaw` binary መነሻ ሰንሰለት
-> `docs/security/SUPPLY_CHAIN.md`ን ይመልከቱ።
+> በ MITM ዙሪያ ያለውን ተዛማጅ የማስፈራሪያ ሞዴል፣ እና `docs/security/SUPPLY_CHAIN.md` ለ `codex`/`claude-code`/`droid`/`openclaw` ሁለትዮሽ የፕሮቨንስ ሰንሰለት ይመልከቱ `docs/security/MITM-TPROXY-DECRYPT.md` (git; ወደ `/docs` አልተጠናቀረም)።
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ OmniRoute የተሰራጨውን የፍጥነት ገዳቢ እና የጋራ መ�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+የ `memory` መገለጫ Qdrant እንደ አማራጭ የቬክተር ማከማቻ ያሄዳል። መቼ እንደሚጠቀሙበት [የማህደረ ትውስታ ስርዓትን](../frameworks/MEMORY.md) ይመልከቱ።
+
+አዲስ ጭነት ምንም ተጨማሪ እርምጃ አያስፈልገውም `docker compose --profile memory up -d` ባዶ ድምጽ ይፈጥራል።
+
+### ያለውን Qdrant መጠን በማሻሻል ላይ
+
+Qdrant በነጠላ መስቀለኛ መንገድ ላይ ትናንሽ ስሪቶችን መዝለልን አይደግፍም፡ እያንዳንዱ ጅምር ማከማቻውን ከቀድሞው ትንሽ ያፈልሳል። የአሁኑን ምስል በአሮጌው ድምጽ መጀመር በ `Failed to read segment state` ሲጀመር ሊቆም ይችላል። አዲሱን የአጻጻፍ ፋይል ከመጀመርዎ በፊት `omniroute-qdrant-data` ድምጽን በእያንዳንዱ ትንሽ ልጅ የቅርብ ጊዜ ፕላስተር በኩል ደረጃ ያድርጉ።
+
+1. የጎን መኪናውን ያቁሙ እና የድምጽ ቅጂውን አሁን ባለው ማውጫ ውስጥ ያስቀምጡ፡-
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. በቅደም ተከተል እያንዳንዱን ስሪት አንድ ጊዜ ይጀምሩ። ሉፕ በማይጀምር ወይም ዝግጁ ባልሆነ የመጀመሪያው ስሪት ላይ ይቆማል፡-
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. የጎን መኪናውን እንደገና ይጀምሩ: `docker compose --profile memory up -d`.
+
+ድምጽህ አስቀድሞ የሮባቸውን ስሪቶች ዝለል። OmniRoute v3.8.55 እና ቀደም ሲል Qdrant v1.12.4, እና v3.8.56 ተልኳል v1.17.1; loop በ v1.17.1 ይጀምራል ምክንያቱም በ v1.12.4 የተፃፈ ማከማቻ ስለሚከፍት ነው።
+
+አንድ እርምጃ ካልተሳካ፣ እንደገና ከመሞከርዎ በፊት የ `qdrant-upgrade` መያዣውን ያስወግዱ እና `qdrant-storage.tgz` ወደ ድምጹ ይመልሱ። OmniRoute እስከዚያው መስራቱን ይቀጥላል Qdrant በማይደረስበት ጊዜ መልሶ ማግኘት ወደ አካባቢያዊ መደብር ይመለሳል።
+
 ## የምርት አዘጋጅ
 
 ለገለልተኛ የምርት ቅጽበታዊ ገጽ እይታ ከዴቭ ጋር እየሄደ፣ `docker-compose.prod.yml` ይጠቀሙ።
@@ -239,7 +248,7 @@ docker compose up -d --scale redis=0
 | ነባሪ ዳሽቦርድ ወደብ | `PROD_DASHBOARD_PORT=20130` (ወደ ውስጣዊ `${DASHBOARD_PORT:-20128}` የተቀረጸ)      |
 | ነባሪ API ወደብ   | `PROD_API_PORT=20131`                                                       |
 | ምስል           | `omniroute:prod` (ከ `runner-cli` ኢላማ የተሰራ)                                  |
-| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.5`፣ የተወሰነ `redis-prod-data` መጠን)         |
+| Redis መያዣ     | `omniroute-redis-prod` (`redis:8.8.6`፣ የተወሰነ `redis-prod-data` መጠን)         |
 | የውሂብ መጠን      | `omniroute-prod-data` (የተሰየመ፣ በመልሶ ግንባታዎች ላይ የቀጠለ)                          |
 | የጤና ምርመራዎች    | `node healthcheck.mjs` + `redis-cli ping`፣ `depends_on` በ Redis ጤና ላይ የተከለለ |
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### የደነደነ (DHI) ተለዋጭ
+
+`Dockerfile.hardened` ለፕሮክሲ-ብቻ ማሰማራት የመርጦ መግቢያ ምስል ነው። የ OmniRoute አፕሊኬሽኑን ከ `runner-base` ምስል ወደ መፍጨት ወደተሰኩ Docker Hardened Images (DHI) የመስቀለኛ መንገድ አሂድ ጊዜ ይገለብጣል እና እንደ UID/GID `1000:1000` ይሰራል። ልዩነቱ እስካሁን የታተመ መለያ የለውም። ወደ `dhi.io` ከገቡ በኋላ በአካባቢው ይገንቡ።
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+የሩጫ ሰዓቱ ያለ ሼል፣ npm፣ libsecret ወይም ጥቅል አቅራቢ CLIs ይልካል። እነዚያን CLIs የሚያስጀምሩ፣ የተከተቱ አገልግሎቶችን በ npm የሚጭኑ፣ Linux keychain በlibsecret በኩል የሚያነቡ ወይም በ `sh` በኩል ትዕዛዞችን የሚያስኬዱ ባህሪያት አይገኙም። ምስሉን ለማዘመን ከአስተናጋጁ እንደገና ይገንቡ እና ያቀናብሩ። ዳሽቦርዱ በቦታው ማዘመን አይችልም። ምስሉ `check-permissions.sh` ይዘልላል፣ ስለዚህ ስለማይፃፍ የውሂብ መጠን አያስጠነቅቅም ወይም የአሂድ ጊዜ የመሠረት ዱካ ለውጦችን አይተገበርም።
+
 ### የግንባታ ጊዜ ሀብቶች
 
 ሶስት ግንባታ አርጎች የ `builder` ደረጃ ወጪዎችን ይቆጣጠራሉ። የግንባታ ጊዜ ብቻ — `OMNIROUTE_MEMORY_MB` (ከታች) የተለየ፣ የአሂድ ጊዜ ቁልፍ ነው።
@@ -297,14 +319,14 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` ነቅቷል፣ ስለዚህ `next build` ወላጅ ይሰራል** እና** የሰራተኛ ሂደት እና እያንዳንዱ `OMNIROUTE_BUILD_MEMORY_MB` ለየብቻ ያከብራል። የመያዣውን ጣሪያ ከዋጋው በግምት በእጥፍ ከፍ ያድርጉት ፣ አንድ ጊዜ አይደለም።
+`webpackBuildWorker` ነቅቷል፣ ስለዚህ `next build` ወላጅ ይሰራል** እና** የሰራተኛ ሂደት እና እያንዳንዱ `OMNIROUTE_BUILD_MEMORY_MB` ለየብቻ ያከብራል። የመያዣውን ጣሪያ ከዋጋው በግምት በእጥፍ በላይ ያድርጉት ፣ አንድ ጊዜ አይደለም።
 
 በዚህ ዛፍ ላይ ይለካል (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
 | ቅርቅብ       | የመያዣ ጣሪያ       | ውጤት                        |
 | ---------- | -------------- | -------------------------- |
 | Turbopack  | 8 GiB / 16 GiB | OOM-በፀጥታ በሁለቱም ተገደለ        |
-| የድረ-ገጽ ጥቅል | 8 GiB          | የሠራተኛ SIGKILLed መገንባት      |
+| የድረ-ገጽ ጥቅል | 8 GiB          | ሠራተኛ SIGKILLed መገንባት       |
 | የድረ-ገጽ ጥቅል | 12 GiB         | ተሳክቷል፣ ከፍተኛው 11.1 GiB ደርሷል |
 
 ### የአሂድ ጊዜ ነባሪዎች
@@ -608,11 +630,11 @@ sudo systemctl enable --now omniroute-update.path
 
 የአክሲዮን Docker / Kubernetes OmniRoute ነው።** አንድ መስቀለኛ ሂደት + አንድ SQLite ጸሐፊ** . ከፍተኛ አቅርቦት ነው።** አይደገፍም።** በዚያ ቶፖሎጂ ላይ.
 
-| ገደብ                                       | መዘዝ                                                                                                                                                                                                                                    |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ነጠላ ጸሐፊ                                   | መ ስ ራ ት** አይደለም** በተመሳሳዩ SQLite ፋይል ላይ ብዙ ቅጂዎችን ያሂዱ። DB ያበላሻል።                                                                                                                                                                         |
-| እንደገና ፍጠር / እንደገና አስጀምር / HEALTHCHECK ግድያ | **ሙሉ መቋረጥ** የበረራ ውስጥ SSE፣ ዳሽቦርድ ክፍለ ጊዜዎች እና የማህደረ ትውስታ ሁኔታ። እያንዳንዱ የተገናኘ ደንበኛ ይወድቃል። በባዶ-ፍጻሜ መስኮቱ ወቅት አዲስ ጥያቄዎች ተገላቢጦሽ ተኪ ያገኛሉ**`502 Bad Gateway: Unknown error`** ፣ OmniRoute JSON — አይደለም ደንበኞች ይህንን ከአቅራቢ ውድቀት (#11015) መለየት አይችሉም። |
-| እንደ `/healthz` ተመሳሳይ የክስተት ዑደት            | ሥራ የበዛበት ካታሎግ ወይም የመጨመቂያ ምልክት መመርመሪያዎችን ሊያዘገይ ይችላል; አጭር ጊዜ ካለፈ በኋላ እንደገና ይጀምራል** ብቻ** ግልባጭ                                                                                                                                             |
+| ገደብ                            | መዘዝ                                                                                                                                                                                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ነጠላ ቅጂ                         | መ ስ ራ ት** አይደለም** ቅጂዎችን ወደ አንድ SQLite ፋይል በመጠቆም የአክሲዮን ማሰማራቶችን ልኬት። SQLite serializes ይጽፋል፣ ነገር ግን የ OmniRoute ሂደት-አካባቢያዊ ገደቦች እና መሸጎጫዎች የተቀናጁ አይደሉም፣ እና የውሂብ ጎታ ወደነበረበት መመለስ ሌላ ሂደትን ወደ አሮጌው ፋይል መፃፍ ሊተው ይችላል። እንደ NFS ወይም CIFS ባሉ የአውታረ መረብ መጠኖች ፋይሉ አሁንም ሊበላሽ ይችላል። |
+| እንደገና ፍጠር / እንደገና አስጀምር        | **ሙሉ መቋረጥ** የበረራ ውስጥ SSE፣ ዳሽቦርድ ክፍለ ጊዜዎች እና የማህደረ ትውስታ ሁኔታ። እያንዳንዱ የተገናኘ ደንበኛ ይወድቃል። በባዶ-ፍጻሜ መስኮቱ ወቅት አዲስ ጥያቄዎች ተገላቢጦሽ ተኪ ያገኛሉ**`502 Bad Gateway: Unknown error`** ፣ OmniRoute JSON — አይደለም ደንበኞች ይህንን ከአቅራቢ ውድቀት (#11015) መለየት አይችሉም።                                 |
+| እንደ `/healthz` ተመሳሳይ የክስተት ዑደት | ሥራ የበዛበት ካታሎግ ወይም የመጨመቂያ ምልክት መመርመሪያዎችን ሊያዘገይ ይችላል። በኩበርኔትስ ውስጥ፣ የአጭር ጊዜ የመቆየት ጊዜ ማብቂያ ኩቤሌቱን እንደገና እንዲጀምር ሊያደርግ ይችላል።** ብቻ** ግልባጭ                                                                                                                                      |
 
 **የፍተሻ ማትሪክስ** (በተጨማሪ [የኩበርኔትስ የምርመራ ምክሮችን](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ይመልከቱ)
 
@@ -622,7 +644,7 @@ sudo systemctl enable --now omniroute-update.path
 | ዝግጁነት     | HTTP `GET /healthz`                                  | የክስተት-ሉፕን እንደ ሞተ የሚቆጥሩ ጥብቅ የጊዜ ማብቂያዎች |
 | ጥልቅ / ሰዎች | `/api/monitoring/health`                             | አውቶሜትድ kubelet ህያውነት                  |
 
-**ማሻሻያዎች፡** እያንዳንዱ ክፍለ ጊዜ እንደሚቀንስ ይጠብቁ. ከቻሉ ደንበኞችን አፍስሱ; በነባሪ SQLite ላይ ምንም የሚንከባለል ዝማኔ የለም። `restart: unless-stopped` ፕላስ Docker `HEALTHCHECK` ፃፍ እንዲሁም መያዣው ጤናማ ያልሆነ — ተመሳሳይ ፍንዳታ ራዲየስ በሚሆንበት ጊዜ ብቸኛውን ሂደት ይተካል።
+**ማሻሻያዎች፡** እያንዳንዱ ክፍለ ጊዜ እንደሚቀንስ ይጠብቁ. ከቻሉ ደንበኞችን አፍስሱ; በነባሪ SQLite ላይ ምንም የሚንከባለል ዝማኔ የለም። Docker እንደገና ማስጀመር ፖሊሲዎች የሚወጣውን መያዣ እንደገና ያስጀምራሉ. `HEALTHCHECK` ሪፖርት የሚያደርግ `unhealthy` በራሱ የሚሮጥ መያዣን እንደገና አያስጀምርም።
 
 ዝግጁ የሆኑ መግለጫዎች እና የ Helm ገበታ በ `deploy/kubernetes/` እና `deploy/helm/omniroute/` — ቀጥታ ስርጭት [የኩበርኔትስ ማሰማራት መመሪያን](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) ይመልከቱ።
 

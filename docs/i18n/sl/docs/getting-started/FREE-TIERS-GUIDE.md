@@ -27,7 +27,7 @@ Ti ponudniki imajo v revidiranem katalogu ponavljajočo se pot brez ključa ali 
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 in drugi                                         | Revidirani katalog ocenjuje skupni mesečni sklad 25.000 žetonov                                           | pretok OAuth/account ; ToS označil `avoid` v katalogu           |
 | **opraševanja**   | Trenutni nabor modelov brez ključa; nekateri prejšnji modeli so ukinjeni ali zahtevajo ključ | Brez ključa; brez objavljene omejitve žetona                                                              | Ni poverilnice ponudnika za modele brez ključa                  |
 | **Cloudflare AI** | Delavci AI katalog                                                                           | Revidirana skupina ocenjuje ~ 23M tokens/month iz objavljenih enot uporabe (katalog revidiran 2026-11-23) | račun Cloudflare in poverilnice API                             |
-| **Gemini**        | Gemini Flash                                                                                 | Spremenljive omejitve stopnje project/model ; v naslov ni vključena nobena fiksna mesečna dotacija žetona | Google AI Studio API ključ; preverite aktivne omejitve projekta |
+| **Gemini**        | družina Gemini Flash                                                                         | Spremenljive omejitve stopnje project/model ; v naslov ni vključena nobena fiksna mesečna dotacija žetona | Google AI Studio API ključ; preverite aktivne omejitve projekta |
 | **Groq**          | modeli Llama, GPT-OSS in Qwen                                                                | Revidirane skupne ocene ~ 24M tokens/month (4 kapice na model, katalog revidiran 2026-11-23)              | ključ Groq API ; veljajo omejitve stopnje                       |
 
 ### Dotacije za prijavo in krediti za posamezne ponudnike
@@ -45,8 +45,8 @@ Ti ponudniki ponujajo nepovratna sredstva za registracijo ali promocijske kredit
 
 Ti ponudniki imajo** brezplačne stopnje** s posebnimi omejitvami:
 
-| Ponudnik                         | Brezplačna omejitev                                                                             | Modeli                                | Najboljše za |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------- | ------------ |
+| Ponudnik                         | Brezplačna omejitev                                                                             | Najboljše za                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------- |
 | **modeli GitHub**                | Revidirane skupne ocene ~ 18M tokens/month                                                      | Široko vrednotenje modela             |
 | **Objem obraza**                 | Majhen ponavljajoči se mesečni sklad                                                            | Poskusi in raznolikost modelov        |
 | **brezplačni modeli OpenRouter** | Skupni bazen, omejen na zahteve; opcijsko enkratno doplačilo poveča ponavljajoče se nadomestilo | Širok nadomestni katalog              |

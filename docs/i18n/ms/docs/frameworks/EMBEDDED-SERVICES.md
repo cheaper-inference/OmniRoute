@@ -229,12 +229,12 @@ Pasang 9Router dari npm. Mencipta `DATA_DIR/services/9router/` dengan `package.j
 
 **Jawapan:**
 
-| Status | Penerangan                                               |
-| ------ | -------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`   |
-| `400`  | Badan permintaan tidak sah ( kegagalan pengesahan Zod )  |
-| `409`  | Sudah dipasang (kunci dipegang)                          |
-| `500`  | pemasangan npm gagal — lihat `message` untuk ralat mesra |
+| Status | Penerangan                                              |
+| ------ | ------------------------------------------------------- |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`  |
+| `400`  | Badan permintaan tidak sah ( kegagalan pengesahan Zod ) |
+| `409`  | Sudah dipasang (kunci dipegang)                         |
+| `500`  | npm install gagal — lihat `message` untuk ralat mesra   |
 
 **Nota:** Menggunakan `execFile('npm', [...])` — tanpa cangkang, tiada interpolasi (peraturan keras #13). ralat EACCES muncul sebagai mesej mesra.
 
@@ -297,7 +297,7 @@ Bersamaan dengan `stop()` kemudian `start()` di bawah kunci operasi.
 
 #### `POST /api/services/9router/update`
 
-Mengemas kini 9Router kepada versi npm yang lebih baharu. Jika perkhidmatan sedang berjalan, ia dihentikan dahulu, pemasangan npm dijalankan (memasang versi yang lebih baharu di tempat), dan kemudian perkhidmatan dimulakan semula.
+Mengemas kini 9Router kepada versi npm yang lebih baharu. Jika perkhidmatan sedang berjalan, ia dihentikan dahulu, npm install dijalankan (memasang versi yang lebih baharu di tempat), dan kemudian perkhidmatan dimulakan semula.
 
 **Badan permintaan** (semua pilihan):
 
@@ -328,7 +328,7 @@ Menjana kunci API baharu untuk 9Router, menyulitkannya semasa rehat, dan memulak
 | `200`  | `{ keyRotated: true, restarted: boolean }` |
 | `500`  | Putaran gagal                              |
 
-**Keselamatan:** Kunci baharu tidak pernah dikembalikan dalam respons (tiada kebocoran kelayakan). Ia disimpan disulitkan (AES-256-GCM) dalam jadual `version_manager`.
+**Keselamatan:** Kunci baharu tidak pernah dikembalikan dalam respons (tiada kebocoran kelayakan). Ia disimpan secara disulitkan (AES-256-GCM) dalam jadual `version_manager`.
 
 ---
 
@@ -470,6 +470,16 @@ Bifrost ialah hujung belakang geganti get AI-Go (`@maximhq/bifrost`). Ia menggun
 
 **Pendawaian penghalaan:** Apabila `BIFROST_BASE_URL` dinyahset dan instance Bifrost yang diawasi sedang berjalan, `getBifrostRoutingConfig()` (dalam `routingBackend.ts`) secara automatik menggunakan `http://127.0.0.1:{port}` sebagai asas geganti URL. `BIFROST_BASE_URL` env eksplisit sentiasa diutamakan.
 
+**Permintaan yang kekal dalam saluran paip asli:** Bifrost memilih akaun pembekalnya sendiri. Permintaan yang memerlukan akaun atau rekod OmniRoute dilayan oleh OmniRoute sendiri. Pada `/v1/chat/completions` dan `/v1/messages` mereka membawa pengepala `X-Routing-Fallback: bifrost-ineligible`, juga apabila `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- suis redaksi dihidupkan (minta PII, respons PII atau bukti kelayakan);
+- cangkuk pra-permintaan global atau pemalam aktif;
+- kunci telah log keluar, atau permintaan membawa `x-omniroute-no-log`;
+- model ialah kombo atau laluan `auto`, atau kunci atau permintaan membetulkan model lain;
+- kunci API telah membenarkan atau memilih akaun, proksi keluar, kumpulan kuota, had pada sesi serentak, belanjawan (sendiri, kumpulannya atau pasukannya), had token, atau kuota kunci setiap minit atau bulanan.
+
+Permintaan sedemikian memerlukan akaun pembekal dalam OmniRoute; akaun yang wujud hanya dalam konfigurasi Bifrost tidak menyediakannya. Model, titik akhir, jadual dan had permintaan kunci disemak sebelum kereta sampingan dipanggil.
+
 ---
 
 ### 4.5 titik akhir Dario (12 laluan)
@@ -504,7 +514,7 @@ LLMLingua ialah `@atjsh/llmlingua-2` pembalut kereta sisi mampatan segera (model
 | Kaedah | Laluan                                         | Penerangan                                                                  |
 | ------ | ---------------------------------------------- | --------------------------------------------------------------------------- |
 | `POST` | `/api/services/llmlingua/install`              | npm-pasang `@atjsh/llmlingua-2` + rakan sebaya, tulis skrip pelayan sidecar |
-| `POST` | `/api/services/llmlingua/start`                | Mulakan kereta sampingan pada port 20135 (lalai)                            |
+| `POST` | `/api/services/llmlingua/start`                | Mulakan kereta sisi pada port 20135 (lalai)                                 |
 | `POST` | `/api/services/llmlingua/stop`                 | Hentikan kereta sampingan                                                   |
 | `POST` | `/api/services/llmlingua/restart`              | Mulakan semula kereta sampingan                                             |
 | `POST` | `/api/services/llmlingua/update`               | Kemas kini kepada versi pakej yang lebih baharu                             |
@@ -555,9 +565,7 @@ Proksi ini:
 - Keluarkan `set-cookie`, `content-security-policy`, `x-frame-options`, `cross-origin-*` daripada respons
 - Menulis semula respons HTML untuk menyuntik `<base href>` dan menormalkan laluan mutlak (`/foo` → `/dashboard/.../embed/foo`)
 
-peningkatan WebSocket untuk papan pemuka terbenam dikendalikan oleh pelayan pendamping pada port khusus (lihat `src/lib/services/embedWsProxy.ts`).
-
-Setiap peningkatan dibenarkan sebelum terowong dibuka, dengan peraturan yang sama seperti laluan benam HTTP : rakan sebaya mestilah gelung balik tanpa pengepala pemajuan proksi terbalik, `Origin` penyemak imbas mestilah asal papan pemuka (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` lanjutkan lalai gelung balik), dan pemanggil memerlukan sesi papan pemuka atau kunci API skop pengurusan melainkan log masuk papan pemuka dilumpuhkan.
+peningkatan WebSocket untuk papan pemuka terbenam dikendalikan oleh pelayan pendamping pada port khusus (lihat `src/lib/services/embedWsProxy.ts`). Setiap peningkatan dibenarkan sebelum terowong dibuka, dengan peraturan yang sama seperti laluan benam HTTP : rakan setara mestilah gelung balik tanpa pengepala pemajuan proksi terbalik, `Origin` penyemak imbas mestilah asal papan pemuka (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` lanjutkan lalai gelung balik), dan pemanggil memerlukan sesi papan pemuka atau kunci API skop pengurusan melainkan log masuk papan pemuka dilumpuhkan.
 
 **Keselamatan:** Laluan proksi benam diklasifikasikan di bawah `LOCAL_ONLY_API_PREFIXES` dan hanya boleh dicapai dari gelung balik. Penyerang yang memperoleh JWT melalui terowong Cloudflare/Ngrok tidak boleh proksi ke perkhidmatan terbenam.
 

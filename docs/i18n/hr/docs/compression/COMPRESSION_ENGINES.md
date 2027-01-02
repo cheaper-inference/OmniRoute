@@ -9,43 +9,33 @@ Kompresija u OmniRouteu temelji se na ugovorima mehanizama. Način rada može iz
 
 ## Načini rada
 
-| Način rada   | Putanja mehanizma                                                                              | Namijenjeni unos                                  |
-| ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `off`        | nema                                                                                           | Točno očuvanje upita                              |
-| `lite`       | Caveman lite pomoćnici                                                                         | Niskorizično uvijek uključeno čišćenje            |
-| `standard`   | Caveman                                                                                        | Kondenzacija upita prirodnog jezika               |
-| `aggressive` | Caveman + sažimači povijesti/alata                                                             | Duge sesije chata                                 |
-| `ultra`      | Caveman + pomoćnici za obrezivanje                                                             | Oporavak ograničenja konteksta                    |
-| `rtk`        | RTK                                                                                            | Izlaz terminala, shella, builda, testa i gita     |
-| `omniglyph`  | OmniGlyph                                                                                      | Kontekst kao slika na izvornoj žici pružatelja    |
-| `stacked`    | Cjevovod. Zadana postavka zahtjeva je `session-dedup -> lite`. `rtk -> caveman` je opcionalno. | Mješoviti zapisi alata i proza, maksimalna ušteda |
+| Način rada   | Put motora                                                                                  | Predviđeni unos                                      |
+| ------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `off`        | nikakav                                                                                     | Točno brzo očuvanje                                  |
+| `lite`       | Caveman lite pomoćnici                                                                      | Čišćenje s niskim rizikom koje je uvijek uključeno   |
+| `standard`   | Pećinski čovjek                                                                             | Brza kondenzacija prirodnog jezika                   |
+| `aggressive` | Caveman + history/tool sažetci                                                              | Duge sesije razgovora                                |
+| `ultra`      | Caveman + pomoćnici u rezidbi                                                               | Oporavak ograničenja konteksta                       |
+| `rtk`        | RTK                                                                                         | Terminal, shell, build, test i git izlaz             |
+| `omniglyph`  | OmniGlyph                                                                                   | Kontekst kao slika na žici izvornog davatelja usluga |
+| `stacked`    | Konfigurirani cjevovod. Zasađeni profil standardne štednje koristi `session-dedup -> lite`. | Mješoviti zapisi alata i proza, maksimalne uštede    |
 
 ### OmniGlyph profili kompresije
 
-`omniglyph` mehanizam (paket `omniglyph`, 1.4.0+) prihvaća imenovani semantički profil, postavljen
-globalno putem `omniglyph.profile` u postavkama kompresije ili po koraku putem
-konfiguracije koraka složenog cjevovoda:
+`omniglyph` motor (paket `omniglyph`, 1.4.0 +) prihvaća imenovani semantički profil, postavljen globalno kroz `omniglyph.profile` u postavkama kompresije ili po koraku kroz konfiguraciju koraka naslaganog cjevovoda:
 
-| Profil        | Granica                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Zadano. Politika koju su mjerili objavljeni računi — sustav slika, dokumentacija alata i gusta povijest |
-| `balanced`    | Zadržava živo stanje izvornim, štiti zadnjih 8 poteza, sažima stariju zatvorenu povijest                |
-| `coding-safe` | Zadržava autoritet, sheme alata i izlaz alata uživo izvornim, štiti zadnjih 12 poteza                   |
-| `passthrough` | Ruta bez transformacije; mehanizam se preskače                                                          |
+| Profil        | Granica                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `aggressive`  | Zadano. Politika objavljenih računa mjeri — sustav slika, dokumentaciju alata i gustu povijest |
+| `balanced`    | Održava izvorno stanje uživo, štiti zadnjih 8 poteza, urušava stariju zatvorenu povijest       |
+| `coding-safe` | Zadržava autoritet, sheme alata i izlaz alata uživo, štiti zadnjih 12 okretaja                 |
+| `passthrough` | Rute bez transformacije; motor je preskočen                                                    |
 
-Profil je **gornja granica, a ne donja**: `mergeCompressionProfileOptions` u paketu
-odbija dopustiti pozivatelju da premosti ponovno otvaranje gubitničke trake koju je profil zatvorio,
-tako da `preserveSystemPrompt: false` po koraku ne može ponovno omogućiti kompresiju sustava pod `coding-safe`.
+Profil je a** strop, a ne pod** : `mergeCompressionProfileOptions` u paketu odbija dopustiti pozivatelju da premosti ponovno otvaranje trake s gubicima profil zatvoren, tako da `preserveSystemPrompt: false` po koraku ne može ponovno omogućiti kompresiju sustava pod `coding-safe`.
 
-Mjereno na ovoj bazi koda: `coding-safe` i `balanced` podižu `minCompressChars` na svoj
-maksimum i zadržavaju sustav, sheme alata i rezultate alata izvornim, tako da sesija koja još
-nije akumulirala povijest staje na `below_min_chars` i mehanizam ne transformira ništa.
-Zato je zadana postavka `aggressive`, a ne najsigurniji profil.
+Mjereno na ovoj bazi kodova: `coding-safe` i `balanced` podižu `minCompressChars` do svog maksimuma i zadržavaju izvorne sustav, sheme alata i rezultate alata, tako da sesija koja još nije akumulirala povijest zaustavlja na `below_min_chars` i motor ne transformira ništa. Zato je zadana vrijednost `aggressive`, a ne najsigurniji profil.
 
-Paket rješava vlastiti opseg modela i profil iz svoje konfiguracije okruženja.
-OmniRoute nikada ne delegira odluku: adapter fiksira pristup modelu na najrestriktivniji
-opseg paketa, tako da postavke host okruženja mogu samo suziti dopuštenu listu, nikada je
-proširiti izvan OmniRouteovih izmjerenih računa.
+Paket rješava vlastiti opseg modela i profil iz svoje konfiguracije okruženja. OmniRoute nikada ne delegira odluku: adapter pričvršćuje vrata modela na najrestriktivniji opseg paketa, tako da postavke okruženja glavnog računala mogu samo suziti popis dopuštenih, nikad ga proširiti izvan OmniRoute-ovih izmjerenih primitaka.
 
 ## Registar motora
 
@@ -59,7 +49,7 @@ Registar živi u `open-sse/services/compression/engines/registry.ts`. Motori izl
 
 Registracija koristi `registerCompressionEngine(engine)` (ili `registerEngine` za napredne slučajeve), koji poziva `assertValidEngine()` i `validateConfig(defaultConfig)` prije prihvaćanja. Koristite `unregisterCompressionEngine(id)` za uklanjanje motora tijekom izvođenja.
 
-`strategySelector.ts` registrira ugrađene motore prije pokretanja kompresije. To omogućuje pregled, kompresiju vremena izvođenja, složeni način rada, testove i buduće motore koji koriste isti put izvršenja.
+`strategySelector.ts` registrira ugrađene motore prije pokretanja kompresije. To omogućuje pregled, kompresiju vremena izvođenja, složeni način rada, testove i buduće motore koji koriste isti put izvršavanja.
 
 ### MCP kompresija opisa (povezano)
 
@@ -72,12 +62,12 @@ Osim Cavemana, RTK i LLMLingua-2, registar isporučuje nekoliko specijaliziranih
 | Motor                  | Id               | Što radi                                                                                                                                                                                                         |
 | ---------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CCR                    | `ccr`            | Content-Compress-Retrieve (H4): zamjenjuje velike kontinuirane tekstualne blokove referencama adresiranim na sadržaj, tako da se repeated/large blokovi šalju jednom i referenciraju nakon toga.                 |
-| prostor za glavu       | `headroom`       | SmartCrusher (H3 + N5): tablično sažimanje bez gubitaka korisnih opterećenja homogenog JSON polja u stupčasti `[N rows]` oblik.                                                                                  |
+| prostor za glavu       | `headroom`       | SmartCrusher (H3 + N5): tablično sažimanje bez gubitaka korisnih opterećenja homogenog JSON niza u stupčasti `[N rows]` oblik.                                                                                   |
 | ionizator              | `ionizer`        | Head/middle/tail uzorkovanje redaka za vrlo velike homogene blokove, pohranjivanje elidirane sredine kao CCR reference adresirane na sadržaj.                                                                    |
 | sesija-dedup           | `session-dedup`  | Deduplikacija unakrsnog zaokreta usmjerena na sadržaj (nadahnuto TokenMizerom): uklanja tekst koji je već viđen u ranijim zaokretima iste sesije.                                                                |
 | životni ciklus čitanja | `read-lifecycle` | Uključivanje, zadano isključeno. Sažima rezultat alata za čitanje u kratki okrajak nakon što striktno kasniji Read/Write dodirne istu putanju. Gubitak i semantika: prepisuje poruku koja je ranije već poslana. |
 
-**CCR instrukcija protokola dohvaćanja (#8033):** prvi put kada CCR zamijeni ≥ 1 blok u zahtjevu, motor ispred jedne, idempotentne `system` poruke (koje vodi `[CCR protocol]` sentinel) poučava pozivatelja markeru ugovor → alata: što `[CCR retrieve hash=<24hex> chars=N]` marker znači, da se hash mora kopirati doslovce (sva 24 heksadecimalna znaka — krivo kopirani hashovi su vjerojatni uzrok promašaja "blok nije pronađen"), i da oznaka `[dedup:ref sha=...]` znači "pogledaj u prošlost", a ne "pozovi alat". Bilješka je ubrizgana** samo kada oglašeni `tools[]` pozivatelja dokaže da zapravo može doseći `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivatelj bez tog alata nikada ne prima instrukcije da pozove nešto što ne može dosegnuti. Idempotencija se provodi skeniranjem povijesti poruka za stražara prije ubacivanja, tako da višestruki zahtjevi (koji ponavljaju prethodne poruke) ne slažu bilješku jednom po potezu.
+**CCR instrukcija protokola dohvaćanja (#8033):** kada kompresija ostavi marker u zahtjevu, u poruci ili unutar Claude `tool_result`, cjevovod dodaje jednu, idempotentnu sistemsku bilješku (koju vodi `[CCR protocol]` sentinel). Claude Messages tijelo ga dobiva na kraju `system` polja najviše razine; druga tijela dobivaju vodeću `system` poruku. Prvi marker u razgovoru stoga mijenja početak upita i košta jedan promašaj u predmemoriji upita. Bilješka poučava pozivatelja ugovor o markeru → alata: što marker `[CCR retrieve hash=<24hex> chars=N]` znači, da se hash mora kopirati doslovce (sva 24 heksadecimalna znaka — krivo kopirana hashesa vjerojatni su uzrok promašaja "blok nije pronađen") i da marker `[dedup:ref sha=...]` znači "pogledati unatrag u povijesti", a ne "pozvati alat". Bilješka je ubrizgana** samo kada oglašeni `tools[]` pozivatelja dokaže da zapravo može doseći `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivatelj bez tog alata nikad ne prima instrukcije da pozove nešto do čega ne može doći. Idempotencija se provodi skeniranjem povijesti poruka za stražara prije ubacivanja, tako da višestruki zahtjevi (koji ponavljaju prethodne poruke) ne slažu bilješku jednom po potezu.
 
 ### Relevantnost
 
@@ -88,7 +78,8 @@ Postavka koraka `compressToolResults` isključena je prema zadanim postavkama. O
 Način Caveman usredotočen je na semantičku kondenzaciju normalne proze:
 
 - čuva ograđene blokove koda, URLs, JSON, staze i strukturirane podatke; neograđeni višelinijski kod je zaštićen samo kada velika većina njegovih redaka izgleda kao kod (`caveman.ts:241`)
-- uklanja ispunu, zaštitu, ponovljeni kontekst i opširno vezivno fraziranje
+- uklanja dopunu, pristojno uokvirivanje, ponovljeni kontekst i opširno vezivno fraziranje
+- zadržava riječi sumnje ("vjerojatno", "mislim da") i ostavlja riječi neposredno nakon negacije same, osim članova i kratica
 - podržava pakete pravila za datoteke s obzirom na jezik u `open-sse/services/compression/rules/`
 - ostaje dostupan putem naslijeđenih načina rada `standard`, `aggressive` i `ultra`
 
@@ -134,20 +125,23 @@ Zadani model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 M
 
 ### Izborne ovisnosti i instalacija na zahtjev
 
-LLMLingua runtime peer stack koji se može rezati je** neobavezan** . Dva paketa su deklarirana kao `optionalDependencies` u `package.json` i zadržana** vanjski** prema proizvodnoj izradi (`scripts/build/prepublish.ts` ih ne spaja):
+LLMLingua runtime stog je** neobavezan** . Tri paketa su deklarirana kao `optionalDependencies` u `package.json` i zadržana** vanjski** prema proizvodnoj izradi (`scripts/build/prepublish.ts` ih ne spaja):
 
-| Paket                | Verzija (pin) | Bilješke                                   |
-| -------------------- | ------------- | ------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Ulazni paket; ostale proglašava vršnjacima |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizator                                |
+| Paket                       | Verzija   | Bilješke                                   |
+| --------------------------- | --------- | ------------------------------------------ |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Ulazni paket; ostale proglašava vršnjacima |
+| `@huggingface/transformers` | `^4.3.2`  | Učitava i pokreće ONNX model               |
+| `js-tiktoken`               | `^1.0.20` | Tokenizator                                |
 
-`@huggingface/transformers` je prikvačen na `^4.2.0` (dijeli se s lokalnom stazom ugrađivanja i također se prati u samostalni paket); `@atjsh/llmlingua-2@2.0.5` je jednak njemu sa `"^3.5.2 || ^4.0.0"`, tako da su podržani i Transformers.js v3 i v4. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, koji je uklonio najvećeg pojedinačnog doprinositelja (TensorFlow.js) sa SLM stoga. Samo dva gornja paketa su ravnopravni SLM koji se mogu rezati. Standardni `npm install` (dev) automatski instalira dodatni stog osim ako su izostavljene neobavezne ovisnosti.
+`@huggingface/transformers` se dijeli s lokalnom putanjom ugrađivanja i također se prati u samostalni paket. `@atjsh/llmlingua-2@3.0.0` se usmjerava na njega sa `^4.2.0`, tako da više ne podržava Transformers.js v3. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, koji je uklonio najvećeg pojedinačnog doprinositelja (TensorFlow.js) sa SLM stoga. Standardni `npm install` (dev) automatski instalira izborni skup osim ako su izostavljene izborne ovisnosti.
 
-**Zašto na zahtjev:** paket koji je objavio npm, samostalni paket i otprema Docker slike** bez** ove deps ostati vitak. Kada su odsutni, radnička vrata ovisnosti (proba za rješavanje `@atjsh/llmlingua-2` u `worker.ts`) otkazuju i motor** fail-otvara tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte dodatni skup:
+**Odakle dolaze:** objavljena Docker slika uključuje ove pakete. Paket npm ih ne nosi unutra: npm ih instalira pored OmniRoute, osim ako su opcijske ovisnosti izostavljene. Samostalna verzija ih kopira iz korijenskog `node_modules` kada se tamo instaliraju.
+
+Kada su odsutni, radnička vrata ovisnosti ( `@atjsh/llmlingua-2` resolve probe u `worker.ts`) otkazuju i motor** fail-otvara tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte dodatni skup:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantnog ~ 800 MB doprinositelja — preostali trag je transformers.js + onnxruntime-node runtimes, plus TinyBERT model (~ 57 MB) preuzet pri prvoj upotrebi (ne putem npm-a).
@@ -155,8 +149,8 @@ Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantnog ~ 800 MB
 Po okruženju:
 
 - **Dev / `npm install`** — instaliran automatski osim ako ste prošli `--omit=optional` (ili `--no-optional`). Nikakva radnja nije potrebna.
-- **Globalni npm (`npm i -g omniroute`) / samostalan** — pokrenite gornju instalacijsku naredbu unutar direktorija instaliranog paketa ili ponovno instalirajte bez izostavljanja opcijskih deps-ova.
-- **Docker** — dodajte naredbu za instaliranje u izvedeni sloj slike; objavljena slika isporučuje se tanka po dizajnu.
+- **Globalni npm install / samostalan** — pokrenite gornju instalacijsku naredbu unutar direktorija instaliranog paketa ili ponovno instalirajte bez izostavljanja opcijskih deps-ova.
+- **Docker** — objavljena slika uključuje pakete, tako da se nema što instalirati. Model se i dalje preuzima sa HuggingFace Huba pri prvoj uporabi, osim ako `modelPath` ne usmjerava na lokalnu kopiju.
 - **VPS (PM2)** — instalirajte u `node_modules` aplikacije, zatim ponovno pokrenite proces kako bi radnik ponovno ispitao vrata.
 - **Next.js samostalan (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne ovisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što je izgradnja uspjela. Skripta za kolokaciju povezuje radnu datoteku s esbuildom i kopira njene izborne ovisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada nema njegovih ovisnosti.
 
@@ -164,20 +158,17 @@ Po okruženju:
 
 ## Složeni cjevovodi
 
-Složeni način rada izvršava korake cjevovoda redom. Zadani redoslijed je:
+Složeni način rada ispunjava prihvatljive korake u cjevovodnom redoslijedu. Zasijani** Standardna štednja** profil koristi `session-dedup -> lite`. Koraci s gubitkom zahtijevaju [nadjačavanje zahtjeva ili uključivanje nadzorne ploče](COMPRESSION_GUIDE.md#per-request-override). Za bučne dnevnike pomiješane s opširnom prozom, primjer hrpe je:
 
 ```txt
 rtk -> caveman
 ```
 
-Upotrijebite ovo za sesije agenata za programiranje u kojima upit kombinira izlaz naredbi s tekstom
-koji je napisao korisnik ili asistent. RTK najprije smanjuje opširne zapisnike alata, a zatim Caveman
-sažima preostali prirodni jezik.
+Upotrijebite ovo za sesije agenta za kodiranje gdje prompt kombinira izlaz naredbe s prozom ljudi ili pomoćnika. RTK prvo smanjuje bučne zapise alata, a zatim Caveman sažima preostali prirodni jezik.
 
-Koraci cjevovoda konfiguriraju se putem opcije `stackedPipeline` u postavkama sažimanja ili kroz
-kombinacije sažimanja.
+Koraci cjevovoda konfiguriraju se pomoću `stackedPipeline` u postavkama kompresije ili kroz kombinacije kompresije.
 
-Kada oba mehanizma smanjuju isti prihvatljivi sadržaj, uštede se multipliciraju:
+Kada oba motora smanje isti prihvatljivi nosivost, ušteda se spaja:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

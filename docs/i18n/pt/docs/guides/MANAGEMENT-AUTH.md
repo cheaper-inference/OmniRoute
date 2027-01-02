@@ -28,34 +28,36 @@ Relacionado: [Modo Remoto](./REMOTE-MODE.md) (como `oma_live_…` é cunhado par
 
 ---
 
-## Matrizes de escopo
+## Matrizes de âmbito
 
-Os escopos de gestão de chaves de API e os escopos de tokens de acesso são vocabulários diferentes.
-Os escopos da ferramenta MCP são um terceiro vocabulário, verificado com `scopeMatches` em vez de
-qualquer função nas tabelas abaixo. Lado a lado:
-[Três namespaces de escopo](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Os escopos de gestão de chaves API e os escopos de token de acesso são vocabulários diferentes. Os escopos da ferramenta MCP são um terceiro vocabulário, verificado com `scopeMatches` em vez de qualquer uma das funções das tabelas abaixo. Lado a lado: [três namespaces de âmbito](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Escopos de Token de Acesso (`oma_live_…`)
+### Escopos de token de acesso (`oma_live_…`)
 
-| Escopo  | Operações Típicas                                                                         |
-| ------- | ----------------------------------------------------------------------------------------- |
-| `read`  | GETs de lista/estado que o token tem permissão para ver                                   |
-| `write` | Mutações (criar/atualizar/eliminar) abaixo de admin                                       |
-| `admin` | CLI remoto completo / token de conexão (predefinições de bootstrap de palavra-passe aqui) |
+| Âmbito  | Operações típicas                                                                     |
+| ------- | ------------------------------------------------------------------------------------- |
+| `read`  | List/status GETs que o token pode ver                                                 |
+| `write` | Mutações (create/update/delete) abaixo de admin                                       |
+| `admin` | CLI remoto completo/token de ligação (padrões de inicialização de palavra-passe aqui) |
 
-Um token com `read` não pode chamar uma rota `write`. Formato da mensagem de tempo de execução:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Um token com `read` não pode chamar uma rota `write`. Formato da mensagem de tempo de execução: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Escopos de gestão de chaves de API
+Estas alterações precisam `admin` (`src/server/authz/accessScopes.ts` tem a lista completa):
 
-| Escopo   | Significado                                                                    |
+- ligações de fornecedor (`/api/providers`) e nós de fornecedor personalizados (`/api/provider-nodes`);
+- chaves API (`/api/keys`);
+- configuração CLI escrita no servidor host (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` e `backups`);
+- um novo endereço para um proxy ou destino de exportação de registos que mantém a sua credencial guardada. Com `write`, envie novamente a credencial no mesmo pedido. Um relé mantém sempre o seu token, pelo que um novo endereço necessita de `admin`.
+
+### Escopos de gestão de chaves API
+
+| Âmbito   | Significado                                                                    |
 | -------- | ------------------------------------------------------------------------------ |
-| (nenhum) | Apenas inferência. As rotas de gestão devolvem 403.                            |
-| `manage` | API de Gestão (mesma porta que o ramo de chave de API `requireManagementAuth`) |
+| (nenhum) | Apenas inferência. As rotas de gestão retornam 403.                            |
+| `manage` | Gestão API (mesmo portão da ramificação da chave API `requireManagementAuth` ) |
 | `admin`  | Também satisfaz `hasManageScope` (tratado como capaz de gestão)                |
 
-Ative `manage` na chave na UI de Chaves de API / Gestor de API. Não reutilize uma
-chave de cliente de chat para automação, a menos que tenha concedido deliberadamente esse escopo.
+Active `manage` na chave no API Keys/ API Manager UI. Não reutilize uma chave de cliente de chat para automatização, a menos que tenha concedido esse âmbito deliberadamente.
 
 ---
 

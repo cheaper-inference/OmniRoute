@@ -43,34 +43,35 @@ coigilteas is ea 'costas' na deaise, ní bille").
 Tagann costais ón tábla praghsála cumaiscthe in [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), san ord tosaíochta seo (** is airde ar dtús** ):
 
 1. **Sáraíonn an t-úsáideoir** praghsanna — socraithe sa deais nó trí `PATCH /api/pricing` (an t-ainmspás `pricing` ).
-2. **samhlacha.dev sioncronaithe** praghsála — faighte ó `https://models.dev/api.json` (an t-ainmspás `models_dev_pricing` ).
-3. **LiteLLM sioncronaithe** Praghsanna — faighte ó `model_prices_and_context_window.json` poiblí LiteLLM(an t-ainmspás `pricing_synced` ).
-4. **Réamhshocruithe le hardcode** rátaí — seolta i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Catalóg soláthraí** — an praghas a fhoilsíonn soláthraí dá mhúnla féin i `/v1/models`, arna stóráil leis an liosta samhlacha nuair a allmhairítear nó nuair a shioncronaítear é. Ach amháin do sholáthróirí a bhfuil a iontráil sa chlár Leagann `catalogPricing`, toisc nach n-aontaíonn catalóga ar an aonad . Inniu is é FreeTheAi. Nuair a fheiceann cuntais praghsanna difriúla do shamhail, úsáidtear an ráta is airde de gach cineál.
+3. **samhlacha.dev sioncronaithe** praghsála — faighte ó `https://models.dev/api.json` (an t-ainmspás `models_dev_pricing` ).
+4. **LiteLLM sioncronaithe** Praghsanna — faighte ó `model_prices_and_context_window.json` poiblí LiteLLM(an t-ainmspás `pricing_synced` ).
+5. **Réamhshocruithe le hardcode** rátaí — seolta i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-Maidir leis an provider/model céanna , forscríobhann luachanna ó shraitheanna ardtosaíochta réimsí meaitseála i sraitheanna níos ísle; is féidir le réimsí atá as láthair ó shraith uachtarach teacht fós ó chiseal níos ísle. Tá an t-ordú socraithe fiú nuair a ritheann an dá phost sioncronaithe neamhspleácha ag an am céanna. tuairisceáin `GET /api/pricing?includeSources=1` `pricing` agus `sourceMap`, a n-aithníonn a lipéid in aghaidh na samhla (`user`, `modelsDev`, `litellm`, `default`) an ciseal is airde tosaíochta ina bhfuil an tsamhail sin.
+Maidir leis an provider/model céanna , forscríobhann luachanna ó shraitheanna ardtosaíochta réimsí meaitseála i sraitheanna níos ísle; is féidir le réimsí atá as láthair ó shraith uachtarach teacht fós ó chiseal níos ísle. Tá an t-ordú socraithe fiú nuair a ritheann an dá phost sioncronaithe neamhspleácha ag an am céanna. tuairisceáin `GET /api/pricing?includeSources=1` `pricing` agus `sourceMap`, a n-aithníonn a lipéid in aghaidh na samhla (`user`, `catalog`, `modelsDev`, `litellm`, `default`) an ciseal tosaíochta is airde ina bhfuil an tsamhail sin.
 
 **LiteLLM sioncronaithe** is rogha an diúltaithe, díchumasaithe de réir réamhshocraithe. Is iad na hathróga timpeallachta (féach [`.env.example`](../../.env.example) ) ná:
 
-| Env var                 | Réamhshocrú | Cuspóir                                                                           |
-| ----------------------- | ----------- | --------------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`     | Cumasaigh sioncronú praghsála cúlra LiteLLM.                                      |
-| `PRICING_SYNC_INTERVAL` | `86400`     | Eatramh sioncronaithe i soicindí (laethúil).                                      |
-| `PRICING_SYNC_SOURCES`  | `litellm`   | Roghnú foinse don sioncronú seo amháin; faoi láthair ní thacaítear ach `litellm`. |
+| Env var                 | Réamhshocrú | Cuspóir                                                                          |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`     | Cumasaigh sioncronú praghsála cúlra LiteLLM.                                     |
+| `PRICING_SYNC_INTERVAL` | `86400`     | Eatramh sioncronaithe i soicindí (laethúil).                                     |
+| `PRICING_SYNC_SOURCES`  | `litellm`   | Roghnú foinse don sioncronú seo amháin; tacaítear le `litellm` agus `freetheai`. |
 
-**samhlacha.dev sioncronaithe** ar leith ón LiteLLM sync agus tá sé díchumasaithe freisin de réir réamhshocraithe. Cumasaigh é i Socruithe (models.dev sync) nó úsáid na hathróga seo:
+**samhlacha.dev sioncronaithe** ar leithligh ón LiteLLM sync agus tá sé díchumasaithe freisin de réir réamhshocraithe. Cumasaigh é i Socruithe (models.dev sync) nó úsáid na hathróga seo:
 
 | Env var                    | Réamhshocrú     | Cuspóir                                                                                                                                    |
 | -------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `MODELS_DEV_SYNC_ENABLED`  | _(díshuiteáil)_ | Leanann Unset an scoránaigh Socruithe; fórsaí `1/true/on/yes` ar aghaidh agus fórsaí `0/false/off/no` as (fiú má chumasaíonn Socruithe é). |
 | `MODELS_DEV_SYNC_INTERVAL` | `86400`         | Eatramh sioncronaithe models.dev réamhshocraithe i soicindí (laethúil).                                                                    |
 
-déanann `PRICING_SYNC_SOURCES`** nach bhfuil** samhlacha a chumasú.dev; rialaíonn sé an sioncrónú LiteLLM amháin. Ní ghlanann scriosadh sáraithe úsáideora ceachtar den dá ainmspás sioncronaithe; éiríonn an chéad chiseal praghsála eile atá ar fáil i bhfeidhm. Le haghaidh samhail gan phraghas, seiceáil an dá shocruithe sioncronaithe agus an `sourceMap` sula gcuireann tú sáraíocht láimhe leis.
+dhéanann `PRICING_SYNC_SOURCES`** nach bhfuil** samhlacha a chumasú.dev; rialaíonn sé an sioncrónú LiteLLM amháin. Ní ghlanann scriosadh sáraithe úsáideora ceachtar den dá ainmspás sioncronaithe; éiríonn an chéad chiseal praghsála eile atá ar fáil i bhfeidhm. Le haghaidh samhail gan phraghas, seiceáil an dá shocruithe sioncronaithe agus an `sourceMap` sula gcuireann tú sáraíocht láimhe leis.
 
 ### An fhoirmle costais
 
 Ríomhtar an costas in aghaidh an iarratais ó chomhairimh chomharthaí agus rátaí in aghaidh na milliún in [`src/lib/usage/costCalculator.ts`](../../src/lib/usage/costCalculator.ts) (`computeCostFromPricing` / `calculateCost`):
 
-- **Comharthaí ionchuir** (lúide léite taisce agus comharthaí cruthaithe taisce) × `input` ráta.
+- **Comharthaí ionchuir** (lúide léann taisce agus comharthaí cruthaithe taisce) ráta × `input`.
 - **Comharthaí taisce-léamh** ráta × `cached` (titeann sé siar go dtí an ráta ionchuir).
 - **Comharthaí cruthúnais taisce** ráta × `cache_creation` (titeann sé siar go dtí an ráta ionchuir).
 - **Comharthaí aschuir** ráta × `output`.
@@ -83,14 +84,14 @@ Normalaítear ainmneacha samhlacha ar dtús (baintear réimíreanna cosán solá
 ### Conas a thaifeadtar caiteachas
 
 - Ríomhtar an costas in aghaidh an iarratais nuair a dhéantar iarratas. Tá tomhaltas cuóta comhroinnte sceidealta ar an gcéad tic lúb imeachta eile trí [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
-- Déantar caiteachas API-eochair a mhaolánú agus a shruthlú i mbaisceanna ag an [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (eatramh sruthlaithe réamhshocraithe 60s, maolán iontrála 1,000). Iniúchadh trí:
+- Déantar caiteachas API-eochair a mhaolánú agus a shruthlú i mbaisceanna ag an [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (eatramh sruthlaithe réamhshocraithe 60s, maolán iontrála 1,000). Intuite trí:
 
-  | Env var                             | Réamhshocrú | Cuspóir                                           |
-  | ----------------------------------- | ----------- | ------------------------------------------------- |
-  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`     | Eatramh sruthlaithe i milleasoicindí.             |
-  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`      | Uasmhéid iontrálacha maolánacha roimh an sruthlú. |
+  | Env var                             | Réamhshocrú | Cuspóir                                         |
+  | ----------------------------------- | ----------- | ----------------------------------------------- |
+  | `OMNIROUTE_SPEND_FLUSH_INTERVAL_MS` | `60000`     | Eatramh sruthlaithe i milleasoicindí.           |
+  | `OMNIROUTE_SPEND_MAX_BUFFER_SIZE`   | `1000`      | Uasmhéid iontrálacha maolánacha roimh shruthlú. |
 
-Is fearr le costais muirear beacht arna thuairisciú ag an soláthraí (`provider_cost_usd`), ansin pictiúr iarratais ar phraghas catalóige (`calculated_cost_usd`), ansin athphraghsáil chomharthaí ón gcatalóg reatha. Ní ghearrtar costais stóráilte arís trína n-áirimh chomharthaí. Ní athraíonn sraitheanna seanchomharthaí amháin fós nuair a athraíonn a bpraghas catalóige.
+Is fearr le costais muirear beacht arna thuairisciú ag an soláthraí (`provider_cost_usd`), ansin pictiúr iarratais ar phraghas catalóige (`calculated_cost_usd`), ansin athphraghsáil chomharthaí ón gcatalóg reatha. Ní ghearrtar costais stóráilte arís trína n-áirimh chomharthaí. Ní athraíonn sraitheanna chomharthaí oidhreachta ach amháin nuair a athraíonn a bpraghas catalóige.
 
 ### OCR agus leabaithe
 
@@ -107,10 +108,10 @@ Cuntasaíocht chun cinn amháin atá anseo. Ní féidir seanghlaonna OCR/embeddi
 ### Óráid agus íomhánna
 
 - Déanann iarrachtaí rathúla `/v1/audio/transcriptions`, `/v1/audio/speech` agus giniúint íomhá cuntasaíocht uimhriúil a roinnt. Iompraíonn glaonna díreacha agus teaglama eochair API an ghlaoiteora agus an nasc roghnaithe; ní chuireann cumhdach teaglama an dara dochar riamh.
-- Bhuaigh USD arna thuairisciú ag soláthraí thar mheastachán catalóige, lena n-áirítear muirear nialasach sainráite. Tá OpenRouterJSON `usage.cost` normalaithe go `cost_usd`. Seachas sin, úsáideann comharthaí tomhaiste praghsanna comharthaí, úsáideann soicind trascríobh praghsanna in aghaidh an tsoicind, úsáideann ionchur cainte comhaireamh carachtair Unicode, agus úsáideann íomhánna ar phraghas comhréidh an uimhir ar ais iarbhír, ní an `n` iarrtha.
+- Bhuaigh USD arna thuairisciú ag soláthraí thar mheastachán catalóige, lena n-áirítear muirear nialasach sainráite. Tá OpenRouter JSON `usage.cost` normalaithe go `cost_usd`. Seachas sin, úsáideann comharthaí tomhaiste praghsanna comharthaí, úsáideann soicind trascríobh praghsanna in aghaidh an tsoicind, úsáideann ionchur cainte comhaireamh carachtair Unicode, agus úsáideann íomhánna ar phraghas comhréidh an uimhir ar ais iarbhír, ní an `n` iarrtha.
 - Níl aon chomhlacht úsáide JSON TTS OpenRouter Tar éis an fhuaim a chríochnú nó an glaoiteoir a chealú, cuireann OmniRoute ceist ar a ghlúin ID ar an** céanna** tionscnaimh OpenRouter cumraithe. Ní thagann iarratas EU siar go dtí an bunús domhanda. Is cuardach teoranta, inléite amháin é seo; ní dhéantar sintéis a aisghabháil le haghaidh cuntasaíochta. Is féidir taifid bhilleála a thaispeáint tar éis don fhuaim a bheith críochnaithe: ritheann atriail chuardaigh sa chúlra ar feadh suas le 52 soicind, lena n-áirítear spriocdhátaí líonra.
 - Le linn an chuardaigh sin, tá `X-OmniRoute-Cost-Status: pending` agus níl aon cheanntásc ar chostais freagartha ag an bhfreagra fuaime. Tá a lucht deiridh le feiceáil sa stair úsáide, san anailísíocht agus sa mhórleabhar mór tar éis an athmhuintearais. Mura bhfuil meiteashonraí ar fáil, úsáidtear pictiúr taraife cumraithe; seachas sin fanann an costas anaithnid.
-- Tá réimsí aonad billeála ar leith ag soicind, carachtair agus comhaireamh íomhá, ní chomhaireamh chomharthaí bréige riamh. Ní choinníonn an chuntasaíocht ach úsáid uimhriúil, ní téacs cainte, tras-scríbhinní nó bearta íomhá. Níl aon athrú ar dhíolúintí íomhá neamhphraghas atá ann faoi láthair: ní ghlasann taraif íomhá atá in easnamh i ndáiríre eochair theoranta, agus fágann an fhreagairt an ceanntásc costais ar lár seachas an glao a fhógairt saor in aisce. Coinníonn teip i siopa praghsála fianaise úsáide fós maidir le forghníomhú teip-dúnta.
+- Tá réimsí aonad billeála ar leith ag soicind, carachtair agus comhaireamh íomhá, ní chomhaireamh chomharthaí bréige riamh. Ní choinníonn an chuntasaíocht ach úsáid uimhriúil, ní téacs cainte, tras-scríbhinní nó bearta íomhá. Níl aon athrú ar dhíolúintí íomhá neamhphraghas atá ann faoi láthair: ní ghlasann taraif íomhá atá in easnamh i ndáiríre eochair theoranta, agus fágann an fhreagairt ar lár an ceanntásc costais seachas an glao a fhógairt saor in aisce. Coinníonn teip i siopa praghsála fianaise úsáide fós maidir le forghníomhú teip-dúnta.
 
 Ní dhéantar aon mhuirear speech/image stairiúil a chumadh ná a aislíonadh. Tá billeáil soláthraí fós mar thagairt do shonraisc agus do ghlaonna nár tuairiscíodh a muirear.
 
@@ -118,43 +119,29 @@ Ní dhéantar aon mhuirear speech/image stairiúil a chumadh ná a aislíonadh. 
 
 ## Deais: an leathanach Costais
 
-Tá an leathanach **Costais** suite ag `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Is é an cluaisín **Forbhreathnú Costais** a phríomhamharc
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-a lódálann gach rud ó `GET /api/usage/analytics`.
+Tá an** Costais** Tá cónaí ar an leathanach ag `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Is é an príomh-amharc atá aige ná an** Forbhreathnú Costas** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), a luchtaíonn gach rud ó `GET /api/usage/analytics`.
 
-An méid a thaispeánann sé:
+Cad a thaispeánann sé:
 
-- **Tíleanna caiteachais** — caiteachas measta don _Lá Inniu (1d)_, _7d_, _30d_, agus don
-  tréimhse roghnaithe. Roghnóir raoin: `7d`, `30d`, `90d`, `all`.
-- **Príomhmhéadrachtaí** — iarratais sa tréimhse, soláthraithe gníomhacha, samhlacha gníomhacha, meánchostas
-  in aghaidh an iarratais.
-- **Taiscéalaí Costais** — tábla insórtáilte/in-scagtha grúpáilte de réir **soláthraí**, **samhla**,
-  **eochair API**, **cuntais**, nó **sraith seirbhíse**, le costas, iarratais, comharthaí, meánchostas
-  in aghaidh an iarratais, agus céatadán den iomlán.
-- **Úsáid comharthaí** — comharthaí iomlána / ionchuir / aschuir agus cóimheas ionchuir:aschuir.
-- **Éifeachtúlacht ródaithe** — líon na gcúltorthaí, ráta cúltorthaí, agus cumhdach na samhla iarrtha.
-- **Réamhaisnéis mhíosúil** — teilgeann sé caiteachas dheireadh na míosa ón meán laethúil le déanaí.
-- **Comparáid tréimhsí** — athrú % idir an chéad leath agus an dara leath den tréimhse.
-- **Cairteacha** — treocht costais laethúil, sciar soláthraithe (píchairt), príomhsholáthraithe, príomhshamhlacha, costas
-  de réir eochair API, costas de réir cuntais, patrún úsáide seachtainiúil, agus teasléarscáil gníomhaíochta.
-- **Easpórtáil** — íoslódáil an tréimhse reatha mar **CSV** nó **JSON** (taispeántar na cnaipí
-  nuair a bhíonn sonraí costais neamh-nialasacha ann).
+- **Caith tíleanna** — caiteachas measta do _Inniu (1d)_, _7d_, _30d_, agus an fhuinneog roghnaithe. Roghnóir raoin: `7d`, `30d`, `90d`, `all`.
+- **Méadracht ceannlíne** iarratais — i bhfuinneog, soláthraithe gníomhacha, samhlacha gníomhacha, meánchostas in aghaidh an iarratais.
+- **Taiscéalaí Costas** tábla — a sortable/filterable grúpáilte de réir** soláthraí** ,** samhail** ,**API eochair** ,** cuntas** , nó** sraith seirbhíse** , le costas, iarratais, comharthaí, meánlíon cost/request, agus sciar-de-iomlán %.
+- **Úsáid comhartha** — iomlán / ionchuir / comharthaí aschuir agus cóimheas ionchuir:aschuir.
+- **Éifeachtúlacht ródaithe** — comhaireamh cúltais, ráta cúltais, agus clúdach samhail-iarrtha.
+- **Réamhaisnéis mhíosúil** — caiteachas na míosa seo go dtí seo, móide an meán laethúil le déanaí do gach lá fágtha sa mhí.
+- **Comparáid tréimhse** — % athrú idir an chéad leath agus an dara leath den fhuinneog.
+- **Cairteacha** treocht costais laethúil —, sciar an tsoláthraí (pie), soláthraithe barr, samhlacha barr, costas de réir eochair API, costas de réir cuntais, patrún úsáide seachtainiúil, agus léarscáil teasa gníomhaíochta.
+- **Easpórtáil** Íosluchtaigh — an fhuinneog reatha mar**CSV** nó**JSON** (tá na cnaipí le feiceáil nuair a bhíonn sonraí costais neamh-nialasacha).
 
-Nuair nach mbíonn aon trácht praghsáilte ann, taispeántar lipéad "Oidhreachta / Saor in Aisce" i rónna seachas `$0`,
-ag léiriú shamhail an rianaitheora coigiltis.
+Nuair nach mbíonn aon trácht ar phraghas, cuireann sraitheanna lipéad "Oidhreacht / Saor in Aisce" in ionad `$0`, rud a léiríonn an tsamhail rianaithe coigiltis.
 
-### Fo-leathanaigh ghaolmhara Costais
+### Fo-leathanaigh Costais Ghaolmhara
 
-Tá siad seo a leanas le fáil freisin sa limistéar Costais (iad uile faoi `/dashboard/costs/`):
+Tá an limistéar Costas ina hóstach freisin (ar fad faoi `/dashboard/costs/`):
 
-- **Praghsáil** (`/dashboard/costs/pricing`) — féach ar phraghsanna in aghaidh na samhla agus sáraigh iad (rindreálann sé
-  an cluaisín comhroinnte Praghsála).
-- **Buiséad** (`/dashboard/costs/budget`) — socraigh teorainneacha caiteachais de réir scóipe (rindreálann sé an cluaisín comhroinnte
-  Buiséid).
-- **Comhroinnt Cuóta** (`/dashboard/costs/quota-share`) — linnte cuóta chomhroinnte agus amhairc ar
-  ráta ídithe.
+- **Praghsáil** (`/dashboard/costs/pricing`) amharc ar — agus sáraíonn sé praghsanna in aghaidh an mhúnla (rud a fhágann go bhfuil an táb Praghsála roinnte).
+- **Buiséad** (`/dashboard/costs/budget`) — leagtha síos in aghaidh an scóip teorainneacha caiteachais (rinneadh cluaisín an Bhuiséid roinnte).
+- **Comhroinn Chuóta** (`/dashboard/costs/quota-share`) — linnte cuóta roinnte agus radhairc ráta dóite.
 
 ---
 
@@ -164,14 +151,16 @@ Teastaíonn údarás bainistíochta (loopback/JWT, via `requireManagementAuth`) 
 
 ### Anailísíocht úsáide & costais
 
-| Modh  | Críochphointe            | Cuspóir                                                                                                                                                                     |
-| ----- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` | `/api/usage/analytics`   | Anailísíocht cost/usage iomlán: achoimre, treocht laethúil, de réir provider/model/API key/account/tier. Iarratas: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET` | `/api/usage/utilization` | Úsáid cuóta in aghaidh an tsoláthraí le himeacht ama. Iarratas: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                |
-| `GET` | `/api/usage/history`     | Sraitheanna stair úsáide amh.                                                                                                                                               |
-| `GET` | `/api/usage/call-logs`   | Logchomhaid glaonna in aghaidh an iarratais (samhail, comharthaí, costas, latency, stádas).                                                                                 |
-| `GET` | `/api/usage/quota`       | Stádas cuóta an tsoláthraí.                                                                                                                                                 |
-| `GET` | `/api/usage/proxy-logs`  | Logchomhaid iarratais seachfhreastalaí.                                                                                                                                     |
+| Modh  | Críochphointe            | Cuspóir                                                                                                                                                                                    |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET` | `/api/usage/analytics`   | Anailísíocht cost/usage iomlán: achoimre, treocht laethúil, de réir provider/model/API key/account/tier. Iarratas: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET` | `/api/usage/utilization` | Úsáid cuóta in aghaidh an tsoláthraí le himeacht ama. Iarratas: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                               |
+| `GET` | `/api/usage/history`     | Sraitheanna stair úsáide amh.                                                                                                                                                              |
+| `GET` | `/api/usage/call-logs`   | Logchomhaid glaonna in aghaidh an iarratais (samhail, comharthaí, costas, latency, stádas).                                                                                                |
+| `GET` | `/api/usage/quota`       | Stádas cuóta an tsoláthraí.                                                                                                                                                                |
+| `GET` | `/api/usage/proxy-logs`  | Logchomhaid iarratais seachfhreastalaí.                                                                                                                                                    |
+
+`billingType` is `all` (réamhshocraithe), `api` nó `subscription`, agus tá an rogha chéanna ag an leathanach Analytics. Clúdaíonn `subscription` pleananna ar ráta comhréidh, seisiúin ghréasáin, síniú isteach OAuth agus ClinePass. Clúdaíonn `api` gach rud eile, lena n-áirítear Cline agus Cód Kilo, a chaitheann creidmheasanna réamhíoctha fiú tar éis duit síniú isteach. Ní choinníonn laethanta cartlainne aon nasc, mar sin déantar iad a rangú de réir an tsoláthraí ina n-aonar: déantar trácht ó eochair API ar Codex a chomhaireamh mar `api` go dtí go gcuirtear a lá i gcartlann, agus mar `subscription` ina dhiaidh sin.
 
 ### Buiséid
 
@@ -185,16 +174,16 @@ Teastaíonn údarás bainistíochta (loopback/JWT, via `requireManagementAuth`) 
 
 ### Praghsáil
 
-| Modh     | Críochphointe           | Cuspóir                                                                                                                                       |
-| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Praghsanna cumaiscthe ceithre chiseal (úsáideoir, models.dev, LiteLLM, mainneachtainí). Filleann `?includeSources=1` `pricing` + `sourceMap`. |
-| `PATCH`  | `/api/pricing`          | Sárú ar phraghsáil `{ provider: { model: { input, output, cached, … } } }`.                                                                   |
-| `DELETE` | `/api/pricing`          | Bain sáruithe praghais úsáideora (scóip roghnach ag `?provider=&model=`); fanann rátaí synced nó mainneachtainí ionsuite mar chúltacaí.       |
-| `GET`    | `/api/pricing/defaults` | Taispeáin rátaí réamhshocraithe per-1M cúltaca.                                                                                               |
-| `GET`    | `/api/pricing/models`   | Praghsáil eochair de réir samhail.                                                                                                            |
-| `POST`   | `/api/pricing/sync`     | Spreag sioncronú láimhe ó fhoinsí seachtracha (LiteLLM).                                                                                      |
-| `GET`    | `/api/pricing/sync`     | Stádas sioncronaithe reatha.                                                                                                                  |
-| `DELETE` | `/api/pricing/sync`     | Glan praghsáil LiteLLM-synced amháin (`pricing_synced`); tá sonraí models.dev ar leithligh.                                                   |
+| Modh     | Críochphointe           | Cuspóir                                                                                                                                                       |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/pricing`          | Praghsanna cumaiscthe cúig chiseal (úsáideoir, catalóg soláthraí, models.dev, LiteLLM, mainneachtainí). Filleann `?includeSources=1` `pricing` + `sourceMap`. |
+| `PATCH`  | `/api/pricing`          | Sárú ar phraghsáil `{ provider: { model: { input, output, cached, … } } }`.                                                                                   |
+| `DELETE` | `/api/pricing`          | Bain sáruithe praghais úsáideora (scóip roghnach ag `?provider=&model=`); fanann rátaí synced nó mainneachtainí ionsuite mar chúltacaí.                       |
+| `GET`    | `/api/pricing/defaults` | Taispeáin rátaí réamhshocraithe per-1M cúltaca.                                                                                                               |
+| `GET`    | `/api/pricing/models`   | Praghsáil eochair de réir samhail.                                                                                                                            |
+| `POST`   | `/api/pricing/sync`     | Spreag sioncronú láimhe ó fhoinsí seachtracha (LiteLLM).                                                                                                      |
+| `GET`    | `/api/pricing/sync`     | Stádas sioncronaithe reatha.                                                                                                                                  |
+| `DELETE` | `/api/pricing/sync`     | Glan praghsáil LiteLLM-synced amháin (`pricing_synced`); tá sonraí models.dev ar leithligh.                                                                   |
 
 ### Críochphointí eile a bhaineann le costais
 
@@ -218,30 +207,34 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+glacann `--since` agus `--until` dáta nó stampa ama UTC mar `2026-06-13T12:00:00Z`. Áirítear le dáta amháin i `--until` an lá iomlán sin, i UTC: ritheann `--until 2026-06-13` trí dheireadh an 13 Meitheamh. Oibríonn paraiméadar `endDate` `/api/usage/analytics` agus `/api/usage/requests-by-provider-date` ar an mbealach céanna.
+
 Colúin: grúpa, iarratais, comharthaí in/out, costas (USD), agus % den iomlán. Clóitear líne mhór iomlán ag an deireadh (faoi chois le `--quiet` nó `--output json`).
+
+`--group-by combo` léann an logáil glaonna, mar sin clúdaíonn sé ach iarratais a chuaigh trí teaglama agus atá fós taobh istigh den coinneáil logáil glaonna.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-Rith `omniroute usage agy` ar an meaisín ina síníonn tú isteach Antigravity CLI. Cuireann sé [an tuarascáil cuóta dúchais](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ar aghaidh ó `agy usage`. Tugann an dá `--json` agus `--output json` an freagra dúchais JSON ar ais. Baineann an tuairisc leis an gcuntas atá sínithe isteach sa CLI áitiúil sin . Le haghaidh iarmhéideanna creidmheasa ceannaithe, oscail an [painéal dúchais `/credits`](https://antigravity.google/docs/cli/commands/credits/). Is rogha an diúltaithe é úsáid chreidmheasa. Cumasaigh [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) sna socruithe Antigravity CLI do chuntas pearsanta incháilithe chun creidmheasanna a chaitheamh tar éis do chuóta plean a bheith imithe i léig.
+Rith `omniroute usage agy` ar an meaisín a shíníonn tú isteach ar Antigravity CLI. Cuireann sé [an tuarascáil cuóta dúchais](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ar aghaidh ó `agy usage`. Tugann an dá `--json` agus `--output json` an freagra dúchais JSON ar ais. Baineann an tuairisc leis an gcuntas atá sínithe isteach sa CLI áitiúil sin . Le haghaidh iarmhéideanna creidmheasa ceannaithe, oscail an [painéal dúchais `/credits`](https://antigravity.google/docs/cli/commands/credits/). Is rogha an diúltaithe é úsáid chreidmheasa. Cumasaigh [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) sna socruithe Antigravity CLI le haghaidh cuntas pearsanta incháilithe chun creidmheasanna a chaitheamh tar éis do chuóta plean a bheith imithe i léig.
 
 ### `omniroute pricing`
 
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> meaitseálann `pricing list` `--provider` le id nó ailias agus `--model` le cuid den id samhail. Ní phrionnaíonn `pricing diff` ach na praghsanna a d'athraigh tú, in aice leis an bpraghas réamhtheachtacha.
+>
 > léann `pricing defaults show` `GET /api/pricing/defaults`. Chun praghsanna samhlacha aonair a chur in eagar ina ionad sin, bain úsáid as an** Praghsáil** leathanach deais nó `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Chun a fháil amach conas a oireann sé seo don deais níos leithne, féach ar an [Treoir Úsáideora](./USER_GUIDE.md) agus
 ar an [nGailearaí Gnéithe](./FEATURES.md).
+
+## Tátal níos saoire PAYG cothromaíocht
+
+Is féidir le Teorainneacha Soláthraí méideanna USD atá ar fáil agus in áirithe sa chuntas Tátail Níos Saoire a thaispeáint.
+
+1. Oscail [Eochracha Tátail Níos Saoire API](https://api.cheaperinference.com/dashboard/keys) agus cuir in eagar an eochair reatha a úsáideann OmniRoute.
+2. Cumasaigh** Léigh sonraí cuntais** (`account:read`) agus sábháil. Coinnigh** Rith tátal** cumasaithe má fhreastalaíonn an eochair seo ar iarratais mhúnla freisin.
+3. I OmniRoute, oscail** Cuóta Soláthraí → Teorainneacha Soláthraí** agus athnuachan** Tátal níos saoire** . Má d'eisigh an soláthraí luach eochrach athsholáthair, nuashonraigh an nasc soláthraí sábháilte roimh athnuachan.
+
+Úsáideann an cárta wearable `available_usd` le haghaidh** Ar fáil** agus taispeánann sé aon bhac san eitilt faoi** Curtha in áirithe** .

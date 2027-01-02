@@ -131,43 +131,44 @@ const safe = String(err).split("\n")[0];
 em mensagens de erro. O sanitizador cobre caminhos absolutos como defesa em profundidade, mas os chamadores não devem
 criar mensagens que revelem a topologia do sistema.
 
-## Cobertura no CI
+## Cobertura em CI
 
-`tests/unit/error-message-sanitization.test.ts` garante que:
+`tests/unit/error-message-sanitization.test.ts` impõe:
 
-- Toda rota em `/api/model-combo-mappings/*` retorne corpos sanitizados em respostas 4xx/5xx.
-- `sanitizeErrorMessage` remova rastreamentos de pilha com várias linhas.
-- `sanitizeErrorMessage` substitua caminhos absolutos POSIX e Windows por `<path>`.
-- `sanitizeErrorMessage` trate entradas `null`/`undefined`/instâncias de `Error` com segurança.
-- `buildErrorBody` nunca exponha rastreamentos de pilha em seu campo `message`.
+- Cada rota sob `/api/model-combo-mappings/*` retorna corpos higienizados em 4xx/5xx.
+- `sanitizeErrorMessage` remove rastreamentos de pilha multilinhas.
+- `sanitizeErrorMessage` substitui os caminhos absolutos POSIX e Windows por `<path>`.
+- `sanitizeErrorMessage` lida com entradas de instância `null`/`undefined`/`Error` com segurança.
+- `buildErrorBody` nunca expõe rastreamentos de pilha em seu campo `message`.
 
-Ao adicionar uma nova rota ou executor, copie o padrão de asserção desse arquivo. O critério de cobertura (`npm run test:coverage`) exige ≥60% de statements/linhas/funções/branches — os fluxos de erro devem ser cobertos.
+Ao adicionar uma nova rota ou executor, copie o padrão de asserção deste arquivo. A porta de cobertura (`npm run test:coverage`) impõe ≥ 60% statements/lines/functions/branches — caminhos de erro devem ser cobertos.
 
-### A verificação estática: `npm run check:error-helper`
+### A porta estática: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` verifica `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` e cada `src/app/api/**/route.ts` em busca de um erro capturado bruto (`err.message` / `err.stack`) ou de um `body.error.message` bruto vindo de um serviço upstream que chegue a um corpo voltado ao cliente.
+`scripts/check/check-error-helper.mjs` verifica `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` e cada `src/app/api/**/route.ts` em busca de um erro bruto capturado (`err.message` / `err.stack`) ou um `body.error.message` upstream bruto atingindo um corpo voltado para o cliente.
 
-**A confiança é definida por chamada, nunca por arquivo** (G-03, #15159). A verificação costumava ignorar um arquivo inteiro assim que encontrava qualquer importação de um caminho `utils/error` — uma isenção no escopo do arquivo aplicada a um risco no escopo da chamada. Um único `import { sanitizeErrorMessage }` correto isentava permanentemente todos os outros pontos de saída no arquivo, e foi assim que um vazamento chegou à produção mesmo com a verificação aprovada. Agora, uma linha é considerada confiável somente quando realmente passa por um construtor ou sanitizador autorizado:
+**A confiança tem escopo de chamada, nunca de arquivo** (G-03, #15159). O portão costumava pular um arquivo inteiro no momento em que via qualquer importação de um caminho `utils/error` — uma isenção no escopo do arquivo aplicada a um perigo no escopo da chamada. Um `import { sanitizeErrorMessage }` correto desculpou permanentemente todos os outros coletores do arquivo, e foi assim que um vazamento ao vivo foi enviado para verde. Agora, uma linha é confiável apenas quando ela realmente passa por um construtor ou sanitizador sancionado:
 
-| Formato da linha                                                                                                     | Confiável?         |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| chama `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                  | sim                |
-| chama um construtor canônico **que este arquivo importa** de `open-sse/utils/error` ou `src/lib/api/errorResponse`   | sim                |
-| um construtor autorizado é chamado em **várias linhas**, de modo que o campo `message:` fique em uma linha posterior | sim                |
-| chama uma `function errorResponse(...)` local ao arquivo cujo próprio corpo faz a sanitização                        | sim                |
-| encaminha `err.message` / `err.stack` em qualquer outro lugar                                                        | **não — violação** |
+| Forma de linha                                                                                                     | Confiável?             |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| chama `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` /…                 | sim                    |
+| chama um construtor canônico** que este arquivo importa** de `open-sse/utils/error` ou `src/lib/api/errorResponse` | sim                    |
+| um construtor sancionado é chamado** multilinha** , então o campo `message:` fica em uma linha posterior           | sim                    |
+| chama um `function errorResponse(...)` local de arquivo cujo próprio corpo desinfeta                               | sim                    |
+| encaminha `err.message` / `err.stack` para qualquer outro lugar                                                    | **nenhuma violação —** |
 
-Duas consequências importantes:
+Duas consequências que vale a pena conhecer:
 
-- Importar `errorResponse` _não_ concede confiança irrestrita. Um arquivo que define seu próprio `errorResponse` ainda é sinalizado no local da chamada, porque a verificação resolve a confiança por símbolo, não por arquivo. O mesmo vale para `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` seguido por `error: body.error.message` é o idioma **sanitizado** usado nos executores `*-fetch.ts` e não é sinalizado.
+- Importar `errorResponse` _não_ é uma confiança total. Um arquivo que define seu próprio `errorResponse` ainda é sinalizado no site de chamada, porque o portão resolve a confiança por símbolo, não por arquivo. O mesmo vale para `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` seguido por `error: body.error.message` é o** higienizado** idioma usado nos executores `*-fetch.ts` e não é sinalizado.
 
-Ambos os módulos de construtores autorizados são considerados: `open-sse/utils/error.ts` e `src/lib/api/errorResponse.ts`. O segundo é usado pelos cerca de 54 manipuladores de rota fora de `open-sse` e sanitiza ambas as suas exportações.
+Ambos os módulos construtores sancionados contam: `open-sse/utils/error.ts` e `src/lib/api/errorResponse.ts`. A segunda é o que os manipuladores de rota ~ 54 fora do `open-sse` usam e limpa ambas as exportações.
 
-Dois formatos que **não** são violações, embora a verificação já os tenha reportado como vazamentos:
+Duas formas que são** não** violações, ambas as quais o portão já relatou como vazamentos:
 
-- um erro bruto dentro de um **registro de auditoria** — `saveCallLog({ error: err.message })`, `logToolCall(...)` ou um logger que recebe primeiro uma mensagem (`log.error("BATCHES", "sweep failed", { error: err.message })`). A resposta voltada ao cliente nas linhas seguintes pode perfeitamente ser um `buildErrorBody` estático.
-- uma chamada **multilinha** a um construtor autorizado, em que o campo `message:` não menciona nenhum construtor:
+- um erro bruto dentro de um** linha de auditoria** — `saveCallLog({ error: err.message })`, `logToolCall(...)` ou um criador de logs que recebe uma mensagem primeiro (`log.error("BATCHES", "sweep failed", { error: err.message })`). A resposta voltada ao cliente nas próximas linhas pode muito bem ser estática `buildErrorBody`.
+- um** multilinha** chamada de construtor sancionada, onde o campo `message:` não nomeia nenhum construtor:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -175,7 +176,7 @@ Dois formatos que **não** são violações, embora a verificação já os tenha
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` congela violações preexistentes para que a verificação bloqueie apenas as _novas_. `assertNoStale` remove automaticamente uma entrada assim que sua violação é corrigida, impedindo que o congelamento se cristalize. Proteções contra regressões: `tests/unit/check-error-helper.test.ts` e `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` congela violações pré-existentes para que o portão bloqueie apenas _novas_. `assertNoStale` elimina uma entrada automaticamente assim que sua violação é corrigida, para que o congelamento não possa ossificar. Guardas de regressão: `tests/unit/check-error-helper.test.ts` e `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Controles relacionados
 

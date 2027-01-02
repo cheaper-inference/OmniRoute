@@ -15,6 +15,7 @@
 - [Coimeádán hardening](#container-hardening)
 - [Uirlisí CLI óstach a chumrú nuair a ritheann OmniRoute i Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Taobhcharr](#redis-sidecar)
+- [Qdrant Taobhcharr](#qdrant-sidecar)
 - [Táirgeadh Cum](#production-compose)
 - [Céimeanna Dockerfile](#dockerfile-stages)
 - [Athróga Timpeallachta Criticiúil](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Fanann an gléas `/app/data` reatha inscríofa. Déan d'ualach oibre a thástáil sula n-úsáideann tú an sáraíocht seo i dtáirgeadh, mar b'fhéidir go mbeadh ort scríobh chuig cosáin eile.
 
-## Uirlisí CLI an óstaigh a chumrú nuair a ritheann OmniRoute in Docker
+## Uirlisí CLI óstach a chumrú nuair a ritheann OmniRoute i Docker
 
-Scríobhann `omniroute setup-codex`, `setup-claude`, `config set <tool>` agus cnaipe
-**Sábháil an chumraíocht** na deaise comhaid amhail `~/.codex/*.config.toml`. Ní bhíonn
-ciall leis na conairí sin ach ar an ríomhaire ar a ritheann an CLI féin. Má ritheann
-tú iad laistigh den choimeádán, scríobhtar chuig fillteán baile an choimeádáin féin
-(`/home/node` — ritheann an íomhá mar `USER node`), áit nach léifidh aon CLI ar an
-óstach iad choíche agus a scriostar iad a luaithe a athchruthaítear an coimeádán.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` agus an deais** Sábháil config** cnaipe scríobh gach comhad mar `~/.codex/*.config.toml`. Ní chiallaíonn na cosáin sin ach rud éigin ar an meaisín a ritheann an CLI i ndáiríre. Rith iad laistigh den choimeádán agus tailte an scríobh i dteach an choimeádáin féin (`/home/node` — ritheann an íomhá `USER node`), áit nach léifidh aon óstach CLI é go deo agus áit a gcastar ar leataobh é nuair a athchruthaítear an coimeádán.
 
-Braitheann OmniRoute é seo agus diúltaíonn sé don scríobh, agus treoracha á dtabhairt
-aige in ionad rath nach féidir leat úsáid a bhaint as a thuairisciú: scoireann an CLI
-le `2`, agus freagraíonn an API le `422` agus `containerEphemeralTarget: true`.
+Aimsíonn OmniRoute é seo agus diúltaíonn sé don scríobh le treoracha seachas tuairisc a thabhairt ar rath nach féidir leat a úsáid: fágann an CLI `2`, agus freagraíonn an API `422` le `containerEphemeralTarget: true`.
 
-### Molta: rith an CLI ar an óstach agus OmniRoute in Docker
+### Molta: reáchtáil an CLI ar an ósta, OmniRoute i Docker
 
-Freastalaíonn an coimeádán ar an API; cumraíonn an CLI uirlisí d'óstaigh.
+Feidhmíonn an coimeádán an API; cumraíonn an CLI do uirlisí óstach.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # dírigh an CLI ar an gcoimeádán
-omniroute setup-codex                      # scríobhann sé chuig an bhfíor-~/.codex ar d'óstach
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Seo é an rogha cheart nuair a ritheann Codex, Claude Code, Cursor nó uirlisí
-comhchosúla ar do ríomhaire glúine — mar is gnách.
+Is é seo an rogha ceart nuair a ritheann Codex, Claude Code, Cursor nó a leithéid ar do ríomhaire glúine — arb é an gnáthshocrú é.
 
-### Rogha eile: ceangal-fheistigh fillteáin chumraíochta an óstaigh (próifíl `host`)
+### Rogha eile: ceangal-mount an t-óstach config dirs (`host` próifíl)
 
-Más mian leat go scríobhfadh an coimeádán féin chuig cumraíocht d'óstaigh,
-feistigh na fillteáin ann agus dírigh `CLI_CONFIG_HOME` ar fhréamh na feiste.
-Déanann an phróifíl `host` é seo cheana féin:
+Más mian leat go scríobhfadh an coimeádán féin do chumraíocht óstaigh, cuir na heolairí isteach agus pointe `CLI_CONFIG_HOME` ag an bhfréamh mount. Déanann an phróifíl `host` é seo cheana féin:
 
 ```yaml
 environment:
@@ -158,46 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Is é ceangal-fheiste a fhágann gur féidir muinín a bheith agat as an gconair:
-léann OmniRoute `/proc/self/mountinfo` agus ceadaíonn sé scríobh chuig conairí
-feistithe (agus chuig fillteáin ar feistí iad a bhfochomhadlanna, arb é sin go
-díreach struchtúr `/host-home` thuas), agus leanann sé de dhiúltú do chonairí
-nach bhfuil feistithe.
+Is éard atá i gceangal mount ná an cosán iontaofa: léann OmniRoute `/proc/self/mountinfo` agus ceadaíonn sé scríobh chuig cosáin gléasta (agus chuig eolairí a bhfuil a bpáistí gléasta, is é sin go díreach an cruth `/host-home` thuas) agus fós ag diúltú do na cosáin neamhfheistithe.
 
-### Bealach éalaithe: cumraigh CLIanna an choimeádáin féin (úsáid go spárálach)
+### Hat éalaithe: cumraigh CLIs an choimeádáin féin (bain úsáid as go coigilteach)
 
-Nuair atá na CLIanna laistigh den choimeádán i ndáiríre (an phróifíl `cli`), bíonn
-an scríobh d'aon ghnó. Tabhair `--allow-container-write` d'aon ordú `setup-*`, nó
-socraigh `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` don fhreastalaí. Leanann an
-scríobh ar aghaidh le rabhadh nach mairfidh sé tar éis an coimeádán.
+Nuair a chónaíonn an CLIs i ndáiríre taobh istigh den choimeádán (an phróifíl `cli` ), déantar an scríobh d'aon ghnó. Cuir `--allow-container-write` ar aghaidh chuig aon ordú `setup-*`, nó socraigh `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` don fhreastalaí. Leanann an scríobh ar aghaidh le rabhadh nach dtiocfaidh sé slán as an gcoimeádán.
 
-> **Rabhadh slándála — próifíl `cli` + feiste `docker.sock`.**
-> Ceangal-fheistíonn an phróifíl `cli` `/var/run/docker.sock` ionas gur féidir leis
-> an nuashonraitheoir uathoibríoch laistigh den choimeádán an chruach a athchruthú
-> ó dheamhan an óstaigh (`src/lib/system/autoUpdate.ts` a dhéanann cuardach don
-> tsoicéad sin agus a sheachnaíonn conair Docker nuair nach mbíonn sé ann). Is
-> **teorainn iontaoibhe fhréimhe an óstaigh** é an soicéad sin: rialaíonn aon ní
-> atá in ann é a bhaint amach deamhan Docker an óstaigh mar fhréamh — is féidir
-> leis coimeádán ar bith ar an óstach a chruthú, a iniúchadh, a stopadh agus a bhaint.
-> Impleachtaí:
+> **Rabhadh slándála — `cli` próifíl + `docker.sock` mount.** Ceanglaíonn an phróifíl `cli` ceangal-mounts `/var/run/docker.sock` ionas gur féidir leis an auto-nuashonraí sa choimeádán an chairn a athchruthú ón deamhan ósta ( taiscéalaí `src/lib/system/autoUpdate.ts` don soicéad sin agus scipeann sé an cosán Docker nuair nach bhfuil sé as láthair). Tá an soicéad sin** teorainn iontaobhais óstaigh-fhréamh** : thiomáineann aon rud is féidir a bhaint amach é an deamhan Docker óstach mar fhréamh — is féidir leis aon choimeádán ar an ósta a chruthú, a iniúchadh, a stopadh agus a bhaint. Impleachtaí:
 >
-> 1. **Ná nocht port na próifíle `cli` don líonra choíche.** Foilsigh é
->    ar `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — má bhíonn próifíl `cli` inrochtana ón LAN, déanfaidh aon RCE ar leibhéal na
->    deaise dochar iomlán don óstach.
-> 2. **Ná ceangail aon fhillteáin bhreise ón óstach leis an bpróifíl `cli`.**
->    Tugann soicéad Docker, mar aon le haon fheiste eile, rochtain iomlán
->    léite/scríofa don choimeádán ar do chóras comhad agus ar chumraíocht an óstaigh.
->    Más gá d'uirlis tionscadal a fheiceáil, rith go háitiúil í leis an dénártha CLI
->    — ná feistigh isteach sa choimeádán `cli` í.
+> 1. **Ná nocht port na próifíle `cli` don líonra choíche.** Foilsigh é ar `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — déanann próifíl `cli` LAN-sroichte aon RCE leibhéal an deais ina chomhréiteach ósta iomlán. 2.** Ná ceangail aon eolairí óstaigh breise isteach sa phróifíl `cli`.** Tugann an soicéad Docker móide aon ghléas eile an coimeádán iomlán read/write chuig do chóras comhad agus cumraíocht an óstaigh. Má theastaíonn uirlis uait chun tionscadal a fheiceáil, rith é go háitiúil leis an CLI dénártha — ná cuir isteach sa choimeádán `cli` é.
 >
-> Mura bhfuil nuashonrú uathoibríoch laistigh den choimeádán de dhíth ort, ná cuir
-> an phróifíl `cli` ar siúl (`COMPOSE_PROFILES=core,redis` nó ceann níos giorra).
-> Ní fheistíonn na próifílí eile soicéad Docker.
+> Mura bhfuil uath-uasdátú sa choimeádán uait, fág as an bpróifíl `cli` (`COMPOSE_PROFILES=core,redis` nó níos giorra). Ní suiteálann na próifílí eile an soicéad Docker.
 >
-> Féach `docs/security/MITM-TPROXY-DECRYPT.md` (git; níl sé tiomsaithe isteach in `/docs`) don tsamhail bhagartha ghaolmhar
-> maidir le MITM, agus `docs/security/SUPPLY_CHAIN.md` don slabhra tionscnaimh
-> dhénártha `codex`/`claude-code`/`droid`/`openclaw`.
+> Féach `docs/security/MITM-TPROXY-DECRYPT.md` (git; nár tiomsaíodh i `/docs`) don tsamhail bhagairt ghaolmhar timpeall MITM, agus `docs/security/SUPPLY_CHAIN.md` don slabhra foinse dhénártha `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Taobhchoimeádán Redis
 
@@ -231,6 +195,49 @@ Ní mholtar **Redis a dhíchumasú** (díghrádóidh an teorantóir ráta go dt�
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Taobhcharr
+
+Ritheann an phróifíl `memory` Qdrant mar stór veicteoir roghnach. Féach ar [an gcóras Cuimhne](../frameworks/MEMORY.md) le haghaidh cathain ba cheart é a úsáid.
+
+Níl aon chéim bhreise ag teastáil ó shuiteáil nua: cruthaíonn `docker compose --profile memory up -d` toirt folamh.
+
+### toirt Qdrant atá ann cheana a uasghrádú
+
+ní thacaíonn Qdrant le mionleaganacha gan bacadh le ar aon nód amháin: aistríonn gach tosaithe an stóráil ón mionaoiseach roimhe sin. Is féidir stop a chur leis an íomhá reatha a thosú ar imleabhar níos sine ag am tosaithe le `Failed to read segment state`. Céimnigh an toirt `omniroute-qdrant-data` tríd an paiste is déanaí de gach mionaoiseach sula dtosaíonn tú ar an gcomhad cumadóireachta nua.
+
+1. Stop an taobhcharr agus sábháil cóip den imleabhar san eolaire reatha:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Tosaigh gach leagan uair amháin, in ord. Stopann an lúb ag an gcéad leagan nach dtosaíonn nó nach n-éiríonn sé réidh:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Tosaigh an taobhcharr arís: `docker compose --profile memory up -d`.
+
+Léim amach na leaganacha a bhfuil d'imleabhar ar siúl cheana féin. OmniRoute v3.8.55 agus níos luaithe a seoladh Qdrant v1.12.4, agus v3.8.56 shipped v1.17.1; Tosaíonn an lúb ag v1.17.1 toisc go osclaíonn sé stóráil scríofa ag v1.12.4.
+
+Má theipeann ar chéim, bain an coimeádán `qdrant-upgrade` agus cuir `qdrant-storage.tgz` ar ais san toirt sula ndéanfaidh tú iarracht eile. Coinníonn OmniRoute ag obair idir an dá linn: titeann an aisghabháil ar ais go dtí an siopa áitiúil nuair nach féidir teacht ar Qdrant.
+
 ## Táirgeadh Cum
 
 Le haghaidh pictiúr táirgeachta scoite ag rith taobh le dev, bain úsáid as `docker-compose.prod.yml`.
@@ -241,7 +248,7 @@ Le haghaidh pictiúr táirgeachta scoite ag rith taobh le dev, bain úsáid as `
 | Port painéal réamhshocraithe | `PROD_DASHBOARD_PORT=20130` (mapáilte go `${DASHBOARD_PORT:-20128}` inmheánach )  |
 | Port réamhshocraithe API     | `PROD_API_PORT=20131`                                                             |
 | Íomhá                        | `omniroute:prod` (tógtha ón sprioc `runner-cli` )                                 |
-| coimeádán Redis              | `omniroute-redis-prod` (`redis:8.8.5`, toirt `redis-prod-data` tiomnaithe)        |
+| coimeádán Redis              | `omniroute-redis-prod` (`redis:8.8.6`, toirt `redis-prod-data` tiomnaithe)        |
 | Toirt sonraí                 | `omniroute-prod-data` (ainmnithe, fós ann trasna na n-aththógálacha)              |
 | Seiceálacha sláinte          | `node healthcheck.mjs` + `redis-cli ping`, le `depends_on` gafa ar shláinte Redis |
 
@@ -279,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Leagan cruaite (DHI)
+
+Is íomhá rogha an diúltaithe é `Dockerfile.hardened` le haghaidh imscaradh seachfhreastalaí amháin. Déanann sé an feidhmchlár OmniRoute a chóipeáil ó íomhá `runner-base` isteach in am rite Nód Íomhánna Crua-phionnáilte Docker (DHI) agus ritheann sé mar UID/GID `1000:1000`. Níl aon chlib foilsithe ag an leagan fós. Tóg go háitiúil é tar éis logáil isteach i `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Na longa rite gan bhlaosc, npm, libsecret, nó soláthraí cuachta CLIs. Níl gnéithe a sheolann na CLIs sin , a shuiteálann seirbhísí leabaithe trí npm , a léann an Linux keychain trí libsecret , nó a ritheann orduithe trí `sh` ar fáil. Atógáil agus athimscaradh ón óstach chun an íomhá a nuashonrú. Ní féidir leis an deais é a nuashonrú i bhfeidhm. Léimeann an íomhá `check-permissions.sh`, mar sin ní thugann sé foláireamh faoi mhéid sonraí neamhscríofa ná ní chuireann sé athruithe bonn-chonair am rite i bhfeidhm.
+
 ### Tógáil-acmhainní ama
 
 Rialaíonn trí airg tógála cad a chosnaíonn an chéim `builder`. Níl iontu ach am tógála — `OMNIROUTE_MEMORY_MB` (thíos) is knob am rite ar leith.
@@ -289,9 +309,9 @@ Rialaíonn trí airg tógála cad a chosnaíonn an chéim `builder`. Níl iontu 
 | `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | Uasteorainn charn V8 (`--max-old-space-size`) don `next build` sceite .                                    |
 | `OMNIROUTE_BUILD_WORKERS`   | `2`         | Fothaí `CIRCLE_NODE_TOTAL`; Tagann an chéad chéim eile `workers = N - 1` chun sonraí leathanach a bhailiú. |
 
-Is é `OMNIROUTE_BUILD_WORKERS` an ceann a thógann sé ar thógálaí mór agus an ceann a bhfuil amhras air nuair a fhaigheann tógáil srianta bás** tar éis** `✓ Compiled successfully`. Is é gach oibrí sonraí leathanaigh a phróiseas féin, agus mar sin is é an tuismitheoir `next build` féin; rinne atáirgeadh beo VPS (eisiúint #7518) RSS gach próiseas a thomhas ag ~ 4.5 GB neamhspleách ar bhratach an chairn `NODE_OPTIONS` (tiomsaíonn Turbopack i gcuimhne native/Rust lasmuigh den gcarn V8). Is é an réamhshocrú `2` (→ 1 oibrí, 2 phróiseas iomlán) meánmhéide do na reathaithe 16 GB / 4 vCPU -óstáil GitHub a úsáideann an phíblíne foilsitheoireachta. Ag `8` (→ 7 oibrí) d'imigh an rádala sin as cuimhne agus theip ar buildkit an chéim le `ResourceExhausted: ... cannot allocate memory`; Ní raibh `3` (→ 2 oibrí) oiriúnach fós nuair a rinneadh an RSS in aghaidh an phróisis a thomhas go díreach in ionad an tátal a bhaint as. déanann `tests/unit/docker-build-memory-budget.test.ts` an uimhríochtúil in aghaidh an fhíor tomhaiste agus teipeann air má éiríonn le ceachtar den dá chnap an reathaí.
+Is é `OMNIROUTE_BUILD_WORKERS` an ceann a thógann sé ar thógálaí mór agus an ceann a bhfuil amhras air nuair a fhaigheann tógáil srianta bás** tar éis** `✓ Compiled successfully`. Is é gach oibrí sonraí leathanaigh a phróiseas féin, agus mar sin is é an tuismitheoir `next build` féin; rinne atáirgeadh beo VPS (eisiúint #7518) RSS gach próiseas a thomhas ag ~ 4.5 GB neamhspleách ar bhratach an chairn `NODE_OPTIONS` (tiomsaíonn Turbopack i gcuimhne native/Rust lasmuigh den gcarn V8). Is é an réamhshocrú `2` (→ 1 oibrí, 2 phróiseas iomlán) meánmhéide do na reathaithe 16 GB / 4 vCPU-óstáil GitHub a úsáideann an phíblíne foilsitheoireachta. Ag `8` (→ 7 oibrí) d'imigh an rádala sin as cuimhne agus theip ar buildkit an chéim le `ResourceExhausted: ... cannot allocate memory`; Ní raibh `3` (→ 2 oibrí) oiriúnach fós nuair a rinneadh an RSS in aghaidh an phróisis a thomhas go díreach in ionad an tátal a bhaint as. déanann `tests/unit/docker-build-memory-budget.test.ts` an uimhríochtúil in aghaidh an fhíor tomhaiste agus teipeann air má éiríonn le ceachtar den dá chnap an reathaí.
 
-Tiomsaíonn Turbopack i gcuimhne Rust dúchais a chónaíonn** amuigh** an gcarn V8, mar sin ní cheanglaíonn `OMNIROUTE_BUILD_MEMORY_MB` é. Ar óstach le síleáil chuimhne déantar an tógáil ansin SIGKILLed ag an marfóir OOM gan aon téacs earráide ar bith — stopann sé ach lár-`Creating an optimized production build`, a léann cosúil le croch seachas cuimhneachán. Sin é an fáth go mainneachtainí an `Dockerfile` le webpack (`OMNIROUTE_USE_TURBOPACK=0`), murab ionann agus `npm run dev` / `npm run build`, áit a bhfuil Turbopack an réamhshocrú cód: `docker build .` lom gan aon args tógála (an méid a ritheann Iarnróid agus óstaigh aon-cliceáil eile) ní féidir bás ciúin ar thógálaí cuimhne-theorainn. Gabhann na híomhánna foilsithe `OMNIROUTE_USE_TURBOPACK=0` go sainráite i `docker-publish.yml` cheana féin. Ar thógálaí le neart RAM, rogha an diúltaithe i Turbopack chun tógáil níos tapúla:
+Tiomsaíonn Turbopack i gcuimhne Rust dúchais a chónaíonn** amuigh** an gcarn V8, mar sin ní cheanglaíonn `OMNIROUTE_BUILD_MEMORY_MB` é. Ar óstach le síleáil chuimhne déantar an tógáil ansin SIGKILLed ag an marfóir OOM gan aon téacs earráide ar bith — stopann sé ach lár-`Creating an optimized production build`, a léann cosúil le croch seachas cuimhneachán. Sin é an fáth go mainneachtainí an `Dockerfile` le webpack (`OMNIROUTE_USE_TURBOPACK=0`), murab ionann agus `npm run dev` / `npm run build`, áit a bhfuil Turbopack an réamhshocrú cód: `docker build .` lom gan aon args tógála (an méid a ritheann Iarnróid agus óstaigh aon-cliceáil eile) ní féidir bás ciúin ar thógálaí cuimhne-theorainn. Gabhann na híomhánna foilsithe `OMNIROUTE_USE_TURBOPACK=0` go sainráite i `docker-publish.yml` cheana féin. Ar thógálaí le neart RAM, rogha an diúltaithe i Turbopack le haghaidh tógáil níos tapúla:
 
 ```bash
 docker build --target runner-base \
@@ -335,7 +355,7 @@ Méid** cgroup `--memory` os cionn an chairn** suíonn maoláin dhúchasacha —
 | Dhá `/v1/responses` fada comhthráthach         | `10240`–`12288`                | ≥12–16 GiB               | Toirmisctear V8 tomhaiste ag ~ 12 GiB heap                                                                       |
 | Trí + comhthéacs fada comhthráthach            | ná ar phróiseas amháin         | sraitheach / níos mó RAM | Is é an t-iontráil thrommheáchain réamhshocraithe ná 1 in-eitilt; é a ardú gan RAM athbhunaítear an ginmhilleadh |
 
-calabraíonn `omniroute serve` ar mhiotal lom ~ 35% de RAM ( clampáilte `[512, 4096]`) nuair a bhíonn `OMNIROUTE_MEMORY_MB`** neamhshonraithe** . Leagann Docker `1024` i gcónaí , ionas nach ritheann calabrú san íomhá oifigiúil.
+calabraíonn `omniroute serve` ar mhiotal lom ~ 35% de RAM ( clampáilte `[512, 4096]`) nuair a bhíonn `OMNIROUTE_MEMORY_MB`** neamhshuite** . Leagann Docker `1024` i gcónaí , ionas nach ritheann calabrú san íomhá oifigiúil.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -622,11 +642,11 @@ Baineann an tseirbhís an t-iarratas sula dtarraingíonn sí, ionas nach lúbfai
 
 Tá stoc Docker / Kubernetes OmniRoute** próiseas Nód amháin + scríbhneoir SQLite amháin** . Tá infhaighteacht ard** gan tacaíocht** ar an topology sin.
 
-| Srian                                     | Iarmhairt                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scríbhneoir aonair                        | Déan** nach bhfuil** rith macasamhla iolracha i gcoinne an chomhaid SQLite céanna. Éillíonn sé sin an DB.                                                                                                                                                                                                                                                     |
-| Athchruthaigh / atosú / HEALTHCHECK mharú | **Briseadh iomlán** de SSE san eitilt , seisiúin deais, agus staid cuimhneacháin. Titeann gach cliant nasctha. Faigheann iarratais nua le linn na fuinneoige críochphointe folamh seachfhreastalaí droim ar ais**`502 Bad Gateway: Unknown error`** , ní OmniRoute JSON — ní féidir le cliaint idirdhealú a dhéanamh idir é seo agus teip soláthraí (#11015). |
-| Lúb an imeachta céanna agus `/healthz`    | Is féidir le catalóg ghnóthach nó tic comhbhrú moill a chur ar thaiscéalaithe; atosú gearr ansin an** amháin** macasamhail.                                                                                                                                                                                                                                   |
+| Srian                                  | Iarmhairt                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Macasamhail singil                     | Déan** nach bhfuil** imscaradh stoic a scála trí mhacasamhla a dhíriú ar chomhad SQLite amháin. scríobhann SQLite serializes, ach ní chomhordaítear teorainneacha próisis-áitiúla agus caches OmniRoute, agus is féidir le hathchóiriú bunachar sonraí próiseas eile a fhágáil ag scríobh chuig an seanchomhad. Maidir le toirteanna líonra mar NFS nó CIFS, is féidir an comhad a thruailliú fós. |
+| Athchruthaigh / atosú                  | **Briseadh iomlán** de SSE san eitilt , seisiúin deais, agus staid cuimhneacháin. Titeann gach cliant nasctha. Faigheann iarratais nua le linn na fuinneoige críochphointe folamh seachfhreastalaí droim ar ais**`502 Bad Gateway: Unknown error`** , ní OmniRoute JSON — ní féidir le cliaint idirdhealú a dhéanamh idir é seo agus teip soláthraí (#11015).                                      |
+| Lúb an imeachta céanna agus `/healthz` | Féadfaidh catalóg ghnóthach nó tic comhbhrú moill a chur ar thaiscéalaithe. I Kubernetes, d'fhéadfadh teorainn ama ghairid beocht a chur faoi deara go n-atosóidh an cubelet an** amháin** macasamhail.                                                                                                                                                                                            |
 
 **Maitrís taiscéalaithe** (féach freisin [moltaí probe Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -636,7 +656,7 @@ Tá stoc Docker / Kubernetes OmniRoute** próiseas Nód amháin + scríbhneoir S
 | ullmhacht        | HTTP `GET /healthz`                                              | Teorainneacha ama daingean a dhéileálann le lúb imeachta gnóthach mar rud marbh |
 | Doimhne / daoine | `/api/monitoring/health`                                         | beocht cubelet uathoibrithe                                                     |
 
-**Uasghráduithe:** ag súil go dtitfidh gach seisiún. Taosc cliaint más féidir leat; níl aon nuashonrú rollach ar SQLite réamhshocraithe . Beidh Compose `restart: unless-stopped` móide Docker `HEALTHCHECK` freisin in ionad an phróisis ach amháin nuair a bhíonn an coimeádán unhealthy — ga soinneáin céanna.
+**Uasghráduithe:** ag súil go dtitfidh gach seisiún. Taosc cliaint más féidir leat; níl aon nuashonrú rollach ar SQLite réamhshocraithe . polasaithe atosú Docker atosú coimeádán a fhágann. Ní athshocraíonn `HEALTHCHECK` tuairiscithe `unhealthy` coimeádán reatha ann féin.
 
 Tá manifests réamhdhéanta agus cairt Helm beo i `deploy/kubernetes/` agus `deploy/helm/omniroute/` — féach [treoir imscartha Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -669,7 +689,7 @@ spec:
 
 Ligeann codlata `preStop` do kube críochphointí na Seirbhíse a laghdú roimh SIGTERM mar sin** nua** stopann trácht ag bualadh leis an bpróiseas ag fáil bháis. Déantar `/v1/responses` SSE san eitilt a dhraenáil suas go dtí `SHUTDOWN_TIMEOUT_MS` (30idí réamhshocraithe) trí léasanna iontrála trom-mheáchain (#11015). Faigheann iarratais nua a shroicheann an próiseas fós `503` + `Retry-After: 5`. Tá an bhearna chríochphointe Recreate folamh go dtí go bhfuil an t-athsholáthar Réidh fós ina — briste crua is é sin topology SQLite, ní misconfig taiscéalaithe.
 
-Tá Postgres seachtrach / il-scríbhneoir HA** nach bhfuil** cosán stoc doiciméadaithe. Más gá duit HA, coinnigh macasamhail amháin nó rith topology a ndearna an tionscadal tástáil air agus doiciméadaithe ar leithligh. Cónaíonn an obair Postgres/MySQL i [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Go dtí go long, an t-aon bhealach tacaithe a iolrú** mór** Is éard atá in acmhainn `/v1/responses` ná N próisis neamhspleácha (an chéad chuid eile), ní `replicas > 1` ar imleabhar amháin.
+Tá Postgres seachtrach / il-scríbhneoir HA** nach bhfuil** cosán stoc doiciméadaithe. Más gá duit HA, coinnigh macasamhail amháin nó rith topology a ndearna an tionscadal tástáil air agus doiciméadaithe ar leithligh. Cónaíonn an obair Postgres/MySQL i [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Go dtí go long, an t-aon bhealach tacaithe a iolrú** mór** is éard atá in acmhainn `/v1/responses` ná N próisis neamhspleácha (an chéad chuid eile), ní `replicas > 1` ar imleabhar amháin.
 
 ## Scála amach: N próisis neamhspleácha
 

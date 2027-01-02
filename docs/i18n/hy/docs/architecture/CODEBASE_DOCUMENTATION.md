@@ -88,7 +88,7 @@ src/
 
 ### 3.1 `src/app/` — հավելվածի երթուղիչ
 
-Հավելվածի երթուղիչը բացահայտում է ինչպես UI ի վահանակը, այնպես էլ public/management HTTP API ը: Կա** ոչ մի գլոբալ միջին ծրագիր** — ընդհատումը կատարվում է յուրաքանչյուր երթուղու համար:
+Հավելվածի երթուղիչը ցուցադրում է ինչպես UI ի վահանակը, այնպես էլ public/management HTTP API ը: Կա** ոչ մի գլոբալ միջին ծրագիր** — ընդհատումը կատարվում է յուրաքանչյուր երթուղու համար:
 
 `src/app/` ներքո վերին մակարդակի հատվածներ.
 
@@ -272,7 +272,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `jobs/`           | Նախնական աշխատանքներ (`autoUpdate.ts`,…)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `memory/`         | Մշտական հիշողություն՝ `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `oauth/`          | OAuth/import `github` `claude` `cline` `gitlab-duo` `devin-desktop` `cursor` `antigravity` `agy` `codex` `codebuddy-cn` `ghe-copilot` `grok-cli-oauth` `grok-cli` `kilocode` `kimi-coding` `kiro` `openference` `qoder` `trae` `xai-oauth` `zed-hosted` `zed` `services/` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                                                                     |
+| `oauth/`          | OAuth/import `github` `claude` `cline` `gitlab-duo` `devin-desktop` `ghe-copilot` `antigravity` `agy` `codex` `codebuddy-cn` `grok-cli-oauth` `cursor` `grok-cli` `kilocode` `kimi-coding` `kiro` `openference` `qoder` `trae` `xai-oauth` `zed-hosted` `zed` `services/` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                                                                     |
 | `plugins/`        | Plugin loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `providerModels/` | Կառավարվող մոդելի կյանքի ցիկլը՝ `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -318,9 +318,9 @@ Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batch
 
 `migrations/` պահում է 291 տարբերակված `.sql` ֆայլ (idempotent, գործարքային) և գործարկվում է `migrationRunner.ts` կողմից boot-ում:
 
-Միգրացիաների ընթացքում ստեղծված աղյուսակներ (ընդհանուր 123).
+Միգրացիայի ստեղծած աղյուսակներից մի քանիսը.
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files` `mcp_tool_audit`, `hourly_usage_summary`, `key_value`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs` `routing_decisions` `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments` `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (գումարած FTS5 վիրտուալ աղյուսակներ հիշողության որոնման համար):
 
 ### 3.3 `src/domain/` — Դոմենի շերտ
 
@@ -402,7 +402,7 @@ open-sse/
 | Կառավարող               | Նպատակը                                                                                             |
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | Հիմնական զրույցի խողովակաշար (քեշ, տոկոսադրույքի սահմանաչափ, համակցված երթուղում, կատարողի առաքում) |
-| `responsesHandler.ts`   | OpenAI Պատասխաններ API մուտքի կետ                                                                   |
+| `responsesHandler.ts`   | OpenAI Responses API մուտքի կետ                                                                     |
 | `embeddings.ts`         | Ներդրումներ                                                                                         |
 | `imageGeneration.ts`    | Պատկերի գեներացիա                                                                                   |
 | `audioSpeech.ts`        | Տեքստ-խոսք                                                                                          |
@@ -413,13 +413,13 @@ open-sse/
 | `moderations.ts`        | Չափավորություն                                                                                      |
 | `search.ts`             | Վեբ որոնում                                                                                         |
 | `sseParser.ts`          | SSE իրադարձությունների վերլուծիչ                                                                    |
-| `usageExtractor.ts`     | Հոսանքների վերին հոսքերից դուրս հանեք նշանների թվերը                                                |
+| `usageExtractor.ts`     | Քաշեք խորհրդանիշների թիվը վերին հոսքերից                                                            |
 | `responseSanitizer.ts`  | Հեռացնել մատակարարի հատուկ աղմուկը                                                                  |
 | `responseTranslator.ts` | Կպչեք մատակարարի պատասխանի և թարգմանչի շերտի միջև                                                   |
 
 ### 4.2 `open-sse/executors/`
 
-170 վերին մակարդակի կատարող մոդուլներ (`*.ts` մինուս `base.ts`, `index.ts` և թեստեր — `npm run check:docs-counts` ի հաշվարկը): Յուրաքանչյուր կատարողի դաս ընդլայնում է `BaseExecutor` (`base.ts`) ուղղակիորեն կամ `DefaultExecutor` կամ մեկ այլ կատարողի միջոցով; մնացած մոդուլները յուրաքանչյուր մատակարարի օգնականներ են (գործիքների սխեմաներ, fetch/TTS ադապտերներ, տարօրինակ մշակիչներ): Կատարողները ներառում են.
+170 վերին մակարդակի կատարող մոդուլներ (`*.ts` մինուս `base.ts`, `index.ts` և թեստեր — `npm run check:docs-counts` ի հաշվարկը): Կատարողի յուրաքանչյուր դաս ընդլայնում է `BaseExecutor` (`base.ts`) ուղղակիորեն կամ `DefaultExecutor` կամ մեկ այլ կատարողի միջոցով; մնացած մոդուլները յուրաքանչյուր մատակարարի օգնականներ են (գործիքների սխեմաներ, fetch/TTS ադապտերներ, տարօրինակ մշակիչներ): Կատարողները ներառում են.
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `devin-desktop` `vertex` `claudeIdentity.ts` պլյուս (ընդհանուր) օգնական `index.ts`
 
@@ -437,27 +437,27 @@ Hub-and-spoke թարգմանություն (OpenAI հանգույցն է):
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Պատասխաններ API ↔ Զրույցի ավարտման փոխարկիչ (օգտագործվում է `responses/` երթուղու catch-all-ի կողմից):
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Զրույցի ավարտման փոխարկիչ (օգտագործվում է `responses/` երթուղու catch-all-ի կողմից):
 
 ### 4.5 `open-sse/services/`
 
 Առանձնահատկություններ (ամբողջական ցուցակը `open-sse/services/` տակ).
 
-| Մտահոգություն              | Ֆայլեր                                                                                                                                                                                                                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Համակցված երթուղում        | `combo.ts` (22 ռազմավարություն), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                               |
-| Auto Combo շարժիչ          | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ճկունություն               | `accountFallback.ts` (cooldown + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
-| Քվոտաներ                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Քեշավորում                 | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Երթուղային հետախուզություն | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Մոդելի մշակում             | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Սեղմում                    | `compression/` — ամբողջական սեղմման շարժիչի լարեր                                                                                                                                                                                                        |
-| Token + նիստ               | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Շերտ / մանիֆեստ            | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / ցանց                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Խմբաքանակներ               | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Օգտագործումը               | `usage.ts`                                                                                                                                                                                                                                               |
+| Մտահոգություն              | Ֆայլեր                                                                                                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Համակցված երթուղում        | `combo.ts` (22 ռազմավարություն), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                        |
+| Auto Combo շարժիչ          | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Ճկունություն               | `accountFallback.ts` (cooldown + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
+| Քվոտաներ                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Քեշավորում                 | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Երթուղային հետախուզություն | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Մոդելի մշակում             | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Սեղմում                    | `compression/` — ամբողջական սեղմման շարժիչի լարեր                                                                                                                                                                                                 |
+| Token + նիստ               | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Շերտ / մանիֆեստ            | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / ցանց                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Խմբաքանակներ               | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Օգտագործումը               | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Գրացուցակ                                            | Տեսակ                                                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | Միավորային թեստեր՝ Node-ի ներկառուցված թեստային գործարկիչով (1821 ֆայլ, ինչպես նաև `api/`, `auth/`, `authz/` ենթագրացուցակներ) |
-| `tests/integration/`                                 | Միջմոդուլային և DB վիճակի թեստեր                                                                                               |
-| `tests/e2e/`                                         | Playwright UI թեստեր                                                                                                           |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A արձանագրության e2e թեստ                                                                                                |
-| `tests/translator/`                                  | Թարգմանիչին հատուկ թեստեր                                                                                                      |
-| `tests/security/`                                    | Անվտանգության հետընթացային սխալների թեստեր                                                                                     |
-| `tests/load/`                                        | Բեռնվածության / սթրես-թեստեր                                                                                                   |
-| `tests/golden-set/`                                  | Էտալոնային արդյունքներ՝ թարգմանչի հետընթացային սխալների ստուգման համար                                                         |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Օժանդակ նյութեր                                                                                                                |
+| տեղեկատու                                            | Տեսակ                                                                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Միավորի փորձարկումներ Node-ի բնիկ թեստային վազորդի միջոցով (1821 ֆայլեր, գումարած `api/`, `auth/`, `authz/` ենթադիրներ) |
+| `tests/integration/`                                 | Cross-module + DB-state tests                                                                                           |
+| `tests/e2e/`                                         | Playwright UI թեստեր                                                                                                    |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A արձանագրություն e2e                                                                                             |
+| `tests/translator/`                                  | Թարգմանչի հատուկ թեստեր                                                                                                 |
+| `tests/security/`                                    | Անվտանգության հետընթացներ                                                                                               |
+| `tests/load/`                                        | Բեռի / սթրեսի թեստեր                                                                                                    |
+| `tests/golden-set/`                                  | Թարգմանչի ռեգրեսիաների համար հղումային արդյունքներ                                                                      |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Աջակցություն                                                                                                            |
 
-Հաճախ օգտագործվող հրամաններ՝
+Ընդհանուր հրամաններ.
 
-| Հրաման                                                   | Ինչ է գործարկում                                                                        |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Բոլոր `tests/unit/*.test.ts` ֆայլերը՝ Node-ի թեստային գործարկիչով (զուգահեռություն՝ 10) |
-| `npm run test:vitest`                                    | Vitest թեստային հավաքածուն (MCP, autoCombo, cache)                                      |
-| `npm run test:e2e`                                       | Playwright UI թեստային հավաքածուն                                                       |
-| `npm run test:protocols:e2e`                             | MCP + A2A արձանագրությունների e2e թեստերը                                               |
-| `npm run test:coverage`                                  | Ծածկույթի շեմ (տողեր/արտահայտություններ/գործառույթներ/ճյուղեր՝ ≥60%)                    |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Մեկ ֆայլի գործարկում                                                                    |
+| Հրաման                                                                                                                                        | Ինչ է այն աշխատում                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Ամբողջ `tests/unit/*.test.ts` հանգույցի փորձարկման միջոցով (համաժամանակյա 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest փաթեթ (MCP, autoCombo, քեշ)                                            |
+| `npm run test:e2e`                                                                                                                            | Playwright UI սյուիտ                                                          |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A արձանագրություն e2e                                                 |
+| `npm run test:coverage`                                                                                                                       | Ծածկույթի դարպաս (≥ 60% lines/statements/functions/branches)                  |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Մեկ ֆայլի գործարկում                                                          |
 
 ---
 

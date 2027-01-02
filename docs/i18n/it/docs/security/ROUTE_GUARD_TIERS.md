@@ -92,7 +92,7 @@ Alcuni percorsi LOCAL_ONLY sono esenti solo per `GET`/`HEAD`/`OPTIONS`, per perc
 Se esegui OmniRoute dietro un proxy inverso o un tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), il controllo di loopback protegge comunque i percorsi compatibili con lo spawn sopra — una richiesta il cui indirizzo client non è loopback viene rifiutata con `403 LOCAL_ONLY`** prima dell'esecuzione dell'autenticazione** , quindi uno JWT trapelato non può raggiungere uno spawn. Rimangono due responsabilità dell'operatore:
 
 - **Non "aggiustare" un 403 forgiando il client IP come loopback.** L'impostazione `X-Forwarded-For: 127.0.0.1` o di un proxy che riscrive l'indirizzo di origine in loopback riapre esattamente la classe RCE chiusa da questo livello. Esporre dashboard/API tramite il proxy — e mai i percorsi che supportano lo spawn.
-- **Mantenere al minimo il bypass dell'ambito di gestione.** Per impostazione predefinita, solo `/api/mcp/` e `/api/resilience/connections` di sola lettura sono bypassabili e solo con una chiave `manage` -scoped API o una sessione del dashboard autenticata. Gli `SPAWN_CAPABLE_PREFIXES` non possono mai essere aggiunti all'elenco di bypass — lo schema zod li rifiuta e `isLocalOnlyBypassableByManageScope` li nega in fase di esecuzione (difesa approfondita), che è ciò che la dashboard intende con "non può essere reso bypassabile". Lo stesso elenco di negazione contiene anche alcune rotte LOCAL_ONLY che non vengono generate ma non devono mai essere raggiungibili in remoto — `/api/oauth/kiro/auto-import` (legge i file delle credenziali Kiro locali dell'host), `/api/oauth/cliproxy-import` (legge la directory CLIProxyAPI auth sull'host), `/api/discovery/` e `/api/issue-agent/`. Il caricatore di snapshot di runtime elimina inoltre tali voci da una riga di impostazioni memorizzate e l'importazione JSON legacy (`/api/settings/import-json`) non scrive mai le chiavi di bypass. Ogni voce `LOCAL_ONLY_API_PREFIXES` deve essere nella lista negata o esaminata come idonea al bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). I percorsi con capacità di spawn di segmenti dinamici e percorsi statici sotto `/api/providers/` (ad esempio `/login`, `/refresh-cursor`) sono coperti dal compagno `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` basato su regex in `src/shared/constants/spawnCapablePrefixes.ts`, non dall'array `SPAWN_CAPABLE_PREFIXES` piatto — l'array piatto dovrebbe coprire l'intero prefisso `/api/providers/` per catturarli, ampliando eccessivamente un albero di instradamento che i dashboard remoti utilizzano legittimamente per il provider CRUD.
+- **Mantenere il bypass dell'ambito di gestione minimo.** Per impostazione predefinita, solo `/api/mcp/` e `/api/resilience/connections` di sola lettura sono bypassabili e solo con una chiave `manage` -scoped API o una sessione del dashboard autenticata. Gli `SPAWN_CAPABLE_PREFIXES` non possono mai essere aggiunti all'elenco di bypass — lo schema zod li rifiuta e `isLocalOnlyBypassableByManageScope` li nega in fase di esecuzione (difesa approfondita), che è ciò che la dashboard intende con "non può essere reso bypassabile". Lo stesso elenco di negazione contiene anche alcune rotte LOCAL_ONLY che non vengono generate ma non devono mai essere raggiungibili in remoto — `/api/oauth/kiro/auto-import` (legge i file delle credenziali Kiro locali dell'host), `/api/oauth/cliproxy-import` (legge la directory CLIProxyAPI auth sull'host), `/api/discovery/` e `/api/issue-agent/`. Il caricatore di snapshot di runtime elimina inoltre tali voci da una riga di impostazioni memorizzate e l'importazione JSON legacy (`/api/settings/import-json`) non scrive mai le chiavi di bypass. Ogni voce `LOCAL_ONLY_API_PREFIXES` deve essere nell'elenco dei rifiuti consentiti o esaminata come idonea al bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). I percorsi con capacità di spawn di segmenti dinamici e percorsi statici sotto `/api/providers/` (ad esempio `/login`, `/refresh-cursor`) sono coperti dal compagno `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` basato su regex in `src/shared/constants/spawnCapablePrefixes.ts`, non dall'array `SPAWN_CAPABLE_PREFIXES` piatto — l'array piatto dovrebbe coprire l'intero prefisso `/api/providers/` per catturarli, ampliando eccessivamente un albero di instradamento che i dashboard remoti utilizzano legittimamente per il provider CRUD.
 
 **Controllo dell'accesso** — per verificare che nulla fuori dall'host raggiunga questi percorsi:
 
@@ -131,6 +131,7 @@ Questi percorsi sono distruttivi o irreversibili. Consentirli in un'installazion
 | `/api/providers/health-autopilot/actions` | Esegue le azioni correttive del pilota automatico                 |
 | `/api/settings/obsidian`                  | Conia crediti WebDAV riutilizzabili per qualsiasi root del vault  |
 | `/api/relay/tokens`                       | Conia, elenca, modifica e revoca i token di inoltro               |
+| `/api/cli/tokens`                         | Crea, elenca e revoca i token di accesso CLI                      |
 | `/api/agent-skills/generate`              | Scrive e elimina le cartelle delle competenze sull'host           |
 | `/api/skills/marketplace/install`         | Installa una competenza globale per ogni chiave                   |
 | `/api/skills/skillssh/install`            | Installa una competenza globale per ogni chiave                   |
@@ -152,6 +153,16 @@ Il livello superiore decide solo se sono necessarie _alcune_ credenziali. I perc
 ### Il bootstrap di nuova installazione è — solo loopback da peer reale, non `Host`
 
 Senza password di gestione configurata (e senza `INITIAL_PASSWORD`), `isAuthRequired()` in `src/shared/utils/apiAuth.ts` mantiene aperto il bootstrap anonimo** solo per i peer di loopback** . Il loopback viene deciso dai segnali peer attendibili, nell'ordine: il peer TCP reale con timbro token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ciò che vede la policy), il verdetto `AUTHZ_HEADER_PEER_LOCALITY` della pipeline (ciò che vedono i gestori del percorso, attendibile solo mentre `OMNIROUTE_PEER_STAMP_TOKEN` è impostato) o un peer socket reale per i chiamanti diretti. `Host` / `nextUrl.hostname` non vengono mai consultati e la scrittura della prima password (`POST /api/settings/require-login`) è soggetta allo stesso vincolo anziché essere aperta a ogni peer di rete (GHSA-7pq4-8pvv-rx7r). `managementPolicy` trasmette esplicitamente il proprio verdetto `peerContext`, quindi le intestazioni della richiesta ORIGINAL (pre-strip) non lo decidono mai.
+
+### Richieste che il server invia a se stesso
+
+Una chiamata dal server ad uno dei propri percorsi di gestione necessita del contrassegno interno, che l'app aggiunge da sola. Senza il segno, ogni livello tranne il client API conta la chiamata come remota:
+
+- `scripts/dev/peer-stamp.mjs` riconosce le connessioni aperte da questo processo e contrassegna la richiesta con `OWN_PROCESS_HEADER`, protetta dallo stesso token per processo di `PEER_IP_HEADER`. `peerContext.ts` quindi risponde "non loopback, non LAN".
+- Il codice dell'app che richiama uno dei propri percorsi di gestione aggiunge `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), che è il marchio, e mantiene il verdetto locale. Non aggiungerlo mai a una richiesta il cui indirizzo può essere impostato dal chiamante. Anche API explorer lo aggiunge: la sua richiesta va a questo server e porta l'indirizzo del chiamante. Il segno è per il loopback e gli indirizzi IP di questa macchina: quando `OMNIROUTE_BASE_URL` ha un nome host, la chiamata conta come remota.
+- Una route API del client che può avviare un processo locale legge `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Lo stesso punto di ingresso rimuove le intestazioni scritte solo dalla pipeline authz e risponde 400 a un percorso con un segmento `.` o `..`, letterale o codificato in percentuale. Le riscritture in `next.config.mjs` per `/anthropic`, `/openai`, `/metrics`, `/debug` e `/.env` utilizzano una destinazione fissa.
 
 ### Livello 3 — MANAGEMENT (predefinito)
 
@@ -204,12 +215,13 @@ DB scaduto non venga silenziosamente declassato a "nega".
 
 ## File
 
-| File                                         | Scopo                                  |
-| -------------------------------------------- | -------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Costanti e funzioni di supporto        |
-| `src/server/authz/policies/management.ts`    | Logica di valutazione                  |
-| `tests/unit/authz/routeGuard.test.ts`        | Test unitari per gli helper di livello |
-| `tests/unit/authz/management-policy.test.ts` | Test unitari per evaluate()            |
+| File                                         | Scopo                                |
+| -------------------------------------------- | ------------------------------------ |
+| `src/server/authz/routeGuard.ts`             | Costanti e funzioni di aiuto         |
+| `src/server/authz/policies/management.ts`    | Logica di valutazione                |
+| `scripts/dev/peer-stamp.mjs`                 | Timbri affidabili all'ingresso       |
+| `tests/unit/authz/routeGuard.test.ts`        | Test unitari per aiutanti di livello |
+| `tests/unit/authz/management-policy.test.ts` | Test unitari pervaluta()             |
 
 ## Documentare i livelli di sicurezza in OpenAPI
 

@@ -68,7 +68,11 @@ Par défaut l'export porte uniquement les champs récapitulatifs des Logs** list
 | `pipeline_error`                 | Détails de l'erreur au niveau du pipeline pour un appel ayant échoué     |
 | `bodies_truncated`               | Vrai lorsqu'un champ ci-dessus atteint `maxBodyBytes`                    |
 
-Il s'agit d'un contenu rapide, donc c'est** désactivé par défaut** et délibérément un choix par destination. Ce qui est livré est ce que le tableau de bord montre, car l'exportation et la résolution des détails du partage `getCallLogById` : les charges utiles sont déjà nettoyées par les PII et rédigées en secret lorsqu'elles sont écrites, et un appel effectué avec une clé `noLog` API ne stocke aucune charge utile, il n'y a donc rien à exporter.
+Il s'agit d'un contenu rapide, donc c'est** désactivé par défaut** et délibérément un choix par destination. Ce qui est livré est ce que le tableau de bord montre, car l'exportation et la résolution des détails du partage `getCallLogById`. La rédaction se produit lorsqu'un appel est enregistré, et non lorsqu'il est exporté :
+
+- **Informations d'identification:** les champs tels que `api_key`, `authorization` et `password` sont stockés sous `[REDACTED]`. Une clé collée dans une invite est du texte, pas un champ, elle est donc stockée telle que saisie.
+- **Données personnelles :** stocké tel que reçu par défaut. Avec `PII_RESPONSE_SANITIZATION` activé, en `redact` (le mode par défaut) ou en mode `block`, les types sélectionnés dans** Tableau de bord → Paramètres → Sécurité → masquage PII** sont masqués dans les demandes et les réponses. `PII_REDACTION_ENABLED` seul ne suffit pas : il masque la requête envoyée au fournisseur, tandis que la requête telle que le client l'a envoyée et les réponses sont stockées telles qu'elles ont été reçues. L'activation d'un indicateur ne modifie pas les appels déjà enregistrés.
+- **Clés sans journal :** un appel effectué avec une clé `noLog` API ne stocke aucune charge utile, il n'y a donc rien à exporter.
 
 Les charges utiles sont lues par ligne à partir de l'artefact du système de fichiers, de sorte que l'hydratation ne s'exécute que pour les destinations qui l'ont demandé. Un artefact manquant ou corrompu exporte son résumé avec des charges utiles nulles plutôt que de faire échouer le lot et de bloquer le curseur.
 

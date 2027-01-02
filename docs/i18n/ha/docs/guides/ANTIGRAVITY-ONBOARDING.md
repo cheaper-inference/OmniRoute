@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI na Mayar da OAuth
+## 4. OAuth Redirect URI
 
 ### Matsalar
 
-Google OAuth yana buƙatar ingantaccen URI na mayarwa. Tsohon saitin OmniRoute yana amfani da `http://127.0.0.1:20128/callback` (loopback). Wannan yana aiki ga ginin gida amma **yana kasa aiki a turawa na nesa** (misali, sabar da ake shiga ta LAN IP).
+Google OAuth yana buƙatar ingantaccen turawa URI. Tsohuwar OmniRoute tana amfani da `http://127.0.0.1:20128/callback` (loopback). Wannan yana aiki don ginin gida amma** ya kasa don ƙaddamar da nesa** (misali, uwar garken da aka samu ta hanyar LAN IP).
 
-Google yana ƙin URI na mayarwa waɗanda:
+Google ya ƙi tura URIs cewa:
 
-- Suke amfani da adiresoshin IP (dole ne ya zama yanki mai ƙarewa da `.com`, `.org`, da sauransu)
-- Ba su dace da URI na mayarwa da aka yi wa rajista a cikin saitin abokin ciniki na OAuth ba
+- Yi amfani da adiresoshin IP (dole ne ya zama yanki mai ƙarewa a `.com`, `.org`, da sauransu)
+- Kada ku dace da rejista URIs mai rijista a cikin tsarin abokin ciniki OAuth
 
-### Mafita
+### Magani
 
-**Zaɓi A: Yi amfani da tsarin OAuth da aka tanada (tsohon saiti)**
+**Zaɓin A: Yi amfani da ginanniyar kwararar OAuth (tsoho)**
 
-- Yana aiki lokacin da ka shiga OmniRoute daga `localhost` ko `127.0.0.1`
-- Ba a buƙatar wani saiti
+- Yana aiki lokacin da kake samun damar OmniRoute daga `localhost` ko `127.0.0.1`
+- Babu saitin da ake buƙata
 
-**Zaɓi B: Keɓaɓɓun bayanan shaidar OAuth**
+**Zabin B: Takaddun shaidar OAuth na al'ada**
 
-- Saita `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` a cikin muhallinka
-- Samar da naka bayanan shaidar Google OAuth:
+- Saita `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` a cikin mahallin ku
+- Samar da naku takardun shaidar Google OAuth :
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- Yi wa `https://your-domain.com/callback` rajista a matsayin URI na mayarwa da aka ba da izini a Google Cloud Console
 
-**Zaɓi C: Yi amfani da agy CLI don shiga na farko**
+- Register `https://your-domain.com/callback` as an authorized redirect URI in Google Cloud Console
 
-- Gudanar da `agy login` a kan na'urar da za ta shiga OmniRoute
-- Ana kammala tsarin OAuth a cikin na'urar, sannan a adana tokens
-- Shigo da haɗin zuwa OmniRoute ta Dashboard
+**Zaɓin C: Yi amfani da agy CLI don shiga na farko**
 
-### Iyakoki
+- Guda `agy login` akan na'urar da zata shiga OmniRoute
+- Gudun OAuth ya ƙare a gida, ana adana alamun
+- Shigo da haɗin kai zuwa OmniRoute ta Dashboard
 
-- Keɓaɓɓun bayanan shaidar OAuth suna buƙatar sunan yanki (Google ba ya karɓar adiresoshin IP a matsayin URI na mayarwa)
-- Idan ba ka da yanki, yi amfani da Zaɓi A ko C maimakon haka
+### Iyakance
+
+- Takaddun shaidar OAuth na al'ada suna buƙatar sunan yanki (Google baya karɓar adiresoshin IP azaman tura URIs)
+- Idan ba ku da yanki, yi amfani da Zaɓin A ko C maimakon
 
 ---
 

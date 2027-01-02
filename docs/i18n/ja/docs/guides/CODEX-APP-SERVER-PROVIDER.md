@@ -59,13 +59,29 @@ docker compose --profile base --profile codex-app-server up -d
 
 開ける**→プロバイダーの使用制限**サインインしているCodex App Server アカウントの使用期間、支払済みクレジット残高、およびCodexによって提供されるバンク リセット クレジットを確認します。これは、App Server トランスポートを使用するように明示的に構成されたCodex接続でも機能します。ダッシュボードにサインインし、クレジット ピッカーで銀行クレジットを選択して確認し、App Server アカウントの使用制限をリセットします。 APIクライアントは、銀行クレジットをリストまたは引き換えるために管理資格情報を必要とします。リセット クレジットの詳細が省略されている App Server のバージョンまたはアカウントでは、リセットが提供されずにカウントが表示される場合があります。
 
-確認済みリセットでは、デフォルトでは接続に対するOmniRouteのローカル クォータ クールダウンはクリアされません。クールダウンは最後まで実行されます。同じデーモンとアカウントからの新たな読み取りによって通常の使用が再び許可されることが報告されたらすぐに、 `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`機能フラグをオンにしてそれをクリアし、接続のCodexクォータ ファミリ モデル ロックを解除します。
+確認済みリセットでは、デフォルトでは接続に対するOmniRouteのローカル クォータ クールダウンはクリアされません。クールダウンは最後まで実行されます。同じデーモンとアカウントからの新たな読み取りにより、通常の使用が再び許可されることが報告されたらすぐに、 `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`機能フラグをオンにしてこれをクリアし、接続のCodexクォータ ファミリ モデル ロックを解除します。
+
+### Codex自体によって実行されるコマンド
+
+By default Codex does not run commands on the app-server host: OmniRoute starts every thread without an execution environment, so Codex cannot run its own commands, edit files or open images there. The tools of your client work as usual. This needs Codex CLI 0.125.0 or newer on the app-server. An older CLI ignores the setting and keeps its own tools available. The setting does not control MCP servers that you add to the app-server's own `config.toml`.
+
+そこでCodexコマンドを実行させるには、接続の`providerSpecificData`に`OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`または`codexAppServerAllowCommands: "true"`を設定します。このプロバイダーを使用できるすべてのクライアントはコマンドを実行できるため、それらのコマンドに必要なもののみを読み取ることができるユーザーとしてアプリサーバーを実行します。
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (または`codexAppServerSandbox`) は、これらのコマンドの制限を設定します。オンまたはオフにするわけではありません。
+
+| 価値                             | コマンドでできること                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `read-only`                      | アプリサーバーユーザーが読み取ることができるすべてのファイルを読み取ります。何も書かないでください。    |
+| `workspace-write` _(デフォルト)_ | 作業ディレクトリ (`OMNIROUTE_CODEX_APPSERVER_CWD`) と一時ディレクトリでの読み取りと書き込みも同様です。 |
+| `danger-full-access`             | サンドボックスはありません。                                                                            |
+
+Threads are ephemeral: Codex does not save them on the app-server's disk, so `codex resume` does not find them. Threads saved by an earlier OmniRoute version stay on that disk.
 
 ### 永続モード
 
 `persistent_mode: true` (または`reasoning.effort: "persistent"`) を`POST /v1/responses`に送信すると、ターンが最大 24 時間実行されます。アプリサーバーはCodex CLI 0.178.0 以降を実行し、サインインし、モデルのサポートされる取り組みの中に`persistent`をリストする必要があります。それ以外の場合、リクエストはターン開始前に`persistent_*`エラー コードで失敗します。
 
-非ストリーミング リクエストでは、ターンの実行中に応答 ID を取得するために`background: true`を追加します。その ID を使用してステータスを読み取り、ターンをキャンセルしたり、操縦したりできます。 [「バックグラウンド応答と永続応答」](../reference/API_REFERENCE.md#background-and-persistent-responses)を参照してください。
+`stream: true`を使用してリクエストを送信します。 `background: true`による非ストリーミング リクエストはターンの実行中に 502 で失敗し、実行中のターンはまだ ID によって読み取り、キャンセル、または操作できません。 [「バックグラウンド応答と永続応答」](../reference/API_REFERENCE.md#background-and-persistent-responses)を参照してください。
 
 ## 4. 導入シナリオ
 

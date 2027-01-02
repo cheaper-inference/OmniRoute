@@ -158,12 +158,9 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 
 ## ቅንብር
 
-`subscription` እና `thrifty` የ`AutoTier` እሴቶች ናቸው፣ ስለዚህ ከእያንዳንዱ ምድብ ጋር ሊጣመሩ ይችላሉ፦
-`auto/coding:thrifty`፣ `auto/reasoning:subscription`፣ ወዘተ። ሁለቱ ጠፍጣፋ ids
-(`auto/subscription`፣ `auto/thrifty`) በ`/v1/models` እና በዳሽቦርዱ ላይ ይታወቃሉ።
+`subscription` እና `thrifty` `AutoTier` እሴቶች ናቸው, ስለዚህ በእያንዳንዱ ምድብ እና በእያንዳንዱ [ሞዴል ቤተሰብ](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, ወዘተ ያቀናጃሉ. ሁለቱ ጠፍጣፋ መታወቂያዎች (`auto/subscription`፣ `auto/thrifty`) በ `/v1/models` እና በዳሽቦርድ ማስታወቂያ ቀርበዋል።
 
-ከሁለቱም id አንዳቸውም የሚከፈልበት ደረጃ አይደሉም፣ ስለዚህ `isPaidTierAutoId()` ለሁለቱም `false` ይመልሳል እና
-`auto/subscription` ከ`hidePaidModels` በኋላም ይቆያል።
+የትኛውም መታወቂያ የሚከፈልበት ደረጃ አይደለም፣ ስለዚህ `isPaidTierAutoId()` ለሁለቱም `false` ይመልሳል እና `auto/subscription` `hidePaidModels` ይተርፋል።
 
 ## ኮዱ የሚገኝበት ቦታ
 

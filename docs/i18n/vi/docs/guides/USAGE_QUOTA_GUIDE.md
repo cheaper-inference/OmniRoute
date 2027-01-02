@@ -251,7 +251,7 @@ cửa hàng bán bàn `quotaSnapshots`** trạng thái hạn ngạch lịch sử
 
 ## Hạn ngạch kế hoạch mã thông báo SenseNova
 
-Số dư của Gói mã thông báo SenseNova chỉ được hiển thị bởi bảng điều khiển SenseNova, bảng điều khiển này sẽ từ chối khóa API suy luận. Để đọc nó, OmniRoute cần mã thông báo làm mới từ thông tin đăng nhập bảng điều khiển (`signin.sensecore.cn`) được lưu trữ trên kết nối. Không có ai, không có hạn ngạch nào được hiển thị cho kết nối.
+Số dư Kế hoạch mã thông báo SenseNova chỉ được hiển thị bởi bảng điều khiển SenseNova, từ chối khóa API suy luận. Để đọc nó, OmniRoute cần mã thông báo làm mới từ thông tin đăng nhập bảng điều khiển (`signin.sensecore.cn`) được lưu trữ trên kết nối. Không có ai, không có hạn ngạch nào được hiển thị cho kết nối.
 
 **Những kết nối nào:** nhà cung cấp `sensenova` tích hợp và các kết nối tùy chỉnh tương thích với OpenAI- hoặc Anthropic có máy chủ `providerSpecificData.baseUrl` là `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
 
@@ -260,7 +260,7 @@ Số dư của Gói mã thông báo SenseNova chỉ được hiển thị bởi 
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Việc lưu giữ lịch sử sử dụng được định cấu hình thông qu
 
 Theo mặc định, lịch sử sử dụng được giữ lại cho** 90 ngày** .
 
-Ảnh chụp nhanh hạn ngạch của nhà cung cấp được quét riêng biệt, với thời hạn tích hợp là 90 ngày. Một giá trị đã lưu sẽ thay thế nó:** Ảnh chụp nhanh hạn ngạch (ngày)** trong Cài đặt cơ sở dữ liệu chấp nhận 1 đến 365 và `retention.quotaSnapshots` trong API chấp nhận 1 đến 3650. Bất kỳ lần lưu nào trên trang bảng thông tin đó cũng lưu trữ giá trị được hiển thị trong trường.
+Ảnh chụp nhanh hạn ngạch nhà cung cấp được quét riêng biệt, với thời hạn tích hợp là 90 ngày. Một giá trị đã lưu sẽ thay thế nó:** Ảnh chụp nhanh hạn ngạch (ngày)** trong Cài đặt cơ sở dữ liệu chấp nhận 1 đến 365 và `retention.quotaSnapshots` trong API chấp nhận 1 đến 3650. Việc lưu Cài đặt cơ sở dữ liệu trong bảng thông tin cũng lưu trữ giá trị được hiển thị trong trường đó.
 
 ### Dọn dẹp
 

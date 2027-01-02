@@ -177,19 +177,23 @@ D'fhan sé go `<DATA_DIR>/server.env`. Tá rún ag `DATA_DIR` :
 
 ## Cuardach comhaid comhshaoil
 
-Sula sceitear an freastalaí, roghnóidh an príomhphróiseas (`getPreferredEnvFilePath()` in `electron/main.js`).** aon** `.env` file: an chéad cheann díobh seo atá ann.
+Sula sceitear an freastalaí, roghnóidh an príomhphróiseas (`readEnvFile()` in `electron/lib/envFileRules.js`).** aon** `.env` file: an chéad cheann díobh seo atá ann.
 
 1. `$DATA_DIR/.env`, nuair atá `DATA_DIR` socraithe sa timpeallacht a seoladh an aip leis.
 2. `<resolved DATA_DIR>/.env`, ag baint úsáide as na réamhshocruithe céanna atá thuas: `%APPDATA%\omniroute\.env` ar Windows, `$XDG_CONFIG_HOME/omniroute/.env` nó `~/.omniroute/.env` ar Linux agus macOS.
-3. `.env` san eolaire oibre próisis.
+3. `.env` san eolaire oibre próisis, an fillteán a osclaíodh an app as.
 
-Ní léann an príomhphróiseas ach an comhad sin; ní dhéantar iarrthóirí níos déanaí a chumasc isteach. Tógtar timpeallacht an fhreastalaí ansin leis an tosaíocht seo (an ceann is airde ar dtús):
+Is féidir leis an gcéad dá gach athróg a shocrú. Leanann an tríú ceann an riail chéanna leis an líne ordaithe: ní féidir leis ach `REQUIRE_API_KEY` a shocrú (chun é a chasadh air), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` agus `FORCE_COLOR`. Nuair a bhíonn línte eile aige, ainmníonn teachtaireacht iad agus taispeánann sé an comhad chun iad a aistriú chuige. I mód gan ceann ní théann na hainmneacha ach chuig an loga. Má tá `DATA_DIR` ar cheann de na línte, scríobh conair iomlán an fhillteáin sin sa chomhad nua.
+
+Ní léann an príomhphróiseas ach an comhad a roghnaigh sé; ní dhéantar iarrthóirí níos déanaí a chumasc isteach. Tógtar timpeallacht an fhreastalaí ansin leis an tosaíocht seo (an ceann is airde ar dtús):
 
 1. Timpeallacht an phróisis Electron (athróga a fuarthas le hoidhreacht ó cibé seoladh an app).
 2. An comhad `.env` roghnaithe.
 3. `<DATA_DIR>/server.env` (na rúin bootstrap thuas).
 
-Gabhtar timpeallacht an phróisis nuair a thosaíonn an app, mar sin ní shroicheann sraith athróg córais nó timpeallachta úsáideora agus an app ag rith (lena n-áirítear cé go suíonn sé sa tráidire tar éis a fhuinneog a dhúnadh) an freastalaí go dtí go scorfar an app go hiomlán agus athsheoladh. Le haghaidh snaidhmeanna rite ar nós `CONTEXT_LENGTH_<PROVIDER>` (féach [Athróga Comhshaoil: fad comhthéacs an tsoláthraí](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), b'fhearr leat an comhad `.env`, ansin scor go hiomlán (tráidire,** Scoir** ) agus athsheoladh.
+Ní thagann luach folamh in ionad luach amháin ó leibhéal níos ísle riamh, mar sin fágann `JWT_SECRET=` i gcóip de `.env.example` an rún a shábháiltear in úsáid.
+
+Gabhtar timpeallacht an phróisis nuair a thosaíonn an app, mar sin ní shroicheann sraith athróg córais nó timpeallachta úsáideora agus an app ag rith (lena n-áirítear cé go suíonn sé sa tráidire tar éis a fhuinneog a dhúnadh) an freastalaí go dtí go scorfar an app go hiomlán agus athsheoladh. Le haghaidh snaidhmeanna rite ar nós `CONTEXT_LENGTH_<PROVIDER>` (féach [Athróga Comhshaoil: fad comhthéacs an tsoláthraí](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), is fearr an comhad `.env`, ansin scor go hiomlán (tráidire,** Scoir** ) agus athsheoladh.
 
 ## Fuinneog & Tráidire
 
@@ -197,6 +201,15 @@ Gabhtar timpeallacht an phróisis nuair a thosaíonn an app, mar sin ní shroich
 - macOS: `titleBarStyle: "hiddenInset"`, solas tráchta ag `{ x: 16, y: 16 }`.
 - Windows/Linux: barra teidil dúchais.
 - Íoslaghdaíonn an cnaipe dúnta don tráidire; tá an roghchlár tráidire** Oscail OmniRoute** ,** Oscail Painéal na nIonstraimí** (brabhsálaí seachtrach),** Port Freastalaí** fo-roghchlár,** Seiceáil le haghaidh Nuashonruithe** ,** Scoir** .
+
+### Ag rith gan fhuinneog
+
+Tosaigh an app le `--headless` chun a fhreastalaí a rith gan aon fhuinneog agus gan aon deilbhín tráidire. Ní osclaíonn sé brabhsálaí duit: oscail an painéal ag `http://127.0.0.1:20128`. Déanann `OMNIROUTE_HEADLESS=true` an painéal a mhúchadh freisin (féach [Mód Gan Cinn](./HEADLESS.md) ).
+
+- **Scríobh go díreach `true`.** Glacann an freastalaí agus an CLI le `1`, `yes` agus `on` freisin. San aip, osclaíonn na luachanna sin an fhuinneog ar `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Socraigh é sa timpeallacht a sheoltar an app ó.** Sroicheann comhad `.env` an freastalaí ach ní shroicheann sé an fhuinneog, mar sin feictear an earráid chéanna, fiú le `true`.
+- **Chun seiceáil go bhfuil sé ag rith,** oscailte `http://127.0.0.1:20128/api/monitoring/health`. Ní léiríonn seoladh an app arís rud ar bith.
+- **Chun stop a chur leis,** bain úsáid as an teirminéal a thosaigh an app. Gan tráidire níl aon** Scoir** roghchlár, agus priontaí an app `Press Ctrl+C to terminate the process.` ann nuair a bhíonn a fhreastalaí réidh.
 
 ## Beartas Slándála Ábhar
 
@@ -294,7 +307,7 @@ Sáraíonn Env: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON
 
 ## Síniú Cóid
 
-déanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
+dhéanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
 
 ### macOS
 

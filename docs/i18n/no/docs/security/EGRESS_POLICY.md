@@ -4,13 +4,15 @@
 
 ---
 
-> **Fest utgående trafikk til én IP-familie — `auto`, `ipv4` eller `ipv6` — per proxy, slik at utgående trafikk som kun skal bruke IPv6, aldri utilsiktet lekker tilbake til IPv4.**
+> **Fest utgående trafikk til en enkelt IP familie — `auto`, `ipv4`, eller `ipv6` — per proxy, slik at en IPv6-only utgang aldri lekker stille tilbake til IPv4.**
 
-> **Autoritativ kilde:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute lar hver proxy ha et **direktiv for adressefamilien til utgående trafikk**. Som standard velger operativsystemet IPv4 eller IPv6 (dobbelstakk, «Happy Eyeballs»). Når du setter direktivet til `ipv4` eller `ipv6`, fester OmniRoute alle tilkoblinger gjennom denne proxyen til den valgte familien og **avviser tilkoblingen** i stedet for å falle tilbake til den andre familien.
+> **Kilde til sannhet:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Denne siden dokumenterer hva direktivet er, hvorfor det finnes, hvor du konfigurerer det, og hvordan kjøretidsmiljøet løser det.
+OmniRoute lar hver proxy bære en** adresse-familie utgående direktiv** . Som standard velger OS IPv4 eller IPv6 (dual-stack, "Happy Eyeballs"). Når du setter direktivet til `ipv4` eller `ipv6`, pinner OmniRoute hver tilkobling gjennom den proxyen til den valgte familien og** mislykkes lukket** heller enn å falle tilbake til den andre familien.
+
+Denne siden dokumenterer hva direktivet er, hvorfor det eksisterer, hvor du konfigurerer det, og hvordan kjøretiden løser det.
 
 ---
 

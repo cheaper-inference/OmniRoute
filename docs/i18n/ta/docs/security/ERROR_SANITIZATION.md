@@ -127,43 +127,44 @@ const safe = String(err).split("\n")[0];
 பிழைச் செய்திகளில் சேர்க்காதீர்கள். Defense in depth-க்காக sanitizer absolute path-களைக் கையாளுகிறது; ஆனால் caller-கள் முதலில்
 system topology-ஐ வெளிப்படுத்தும் செய்திகளை உருவாக்கவே கூடாது.
 
-## CI-இல் கவரேஜ்
+## CI இல் கவரேஜ்
 
-`tests/unit/error-message-sanitization.test.ts` பின்வருவனவற்றை அமல்படுத்துகிறது:
+`tests/unit/error-message-sanitization.test.ts` செயல்படுத்துகிறது:
 
-- `/api/model-combo-mappings/*`-இன் கீழுள்ள ஒவ்வொரு route-உம் 4xx/5xx பதில்களில் சுத்திகரிக்கப்பட்ட body-களைத் திருப்பியளிக்கிறது.
-- `sanitizeErrorMessage` பல-வரி stack trace-களை நீக்குகிறது.
-- `sanitizeErrorMessage` POSIX மற்றும் Windows absolute path-களை `<path>` ஆக மாற்றுகிறது.
-- `sanitizeErrorMessage`, `null`/`undefined`/`Error` instance input-களைப் பாதுகாப்பாகக் கையாளுகிறது.
-- `buildErrorBody` அதன் `message` field-இல் stack trace-களை ஒருபோதும் வெளிப்படுத்தாது.
+- `/api/model-combo-mappings/*` இன் கீழ் உள்ள ஒவ்வொரு வழியும் 4xx/5xx. இல் சுத்திகரிக்கப்பட்ட உடல்களை திரும்பப் பெறுகிறது
+- `sanitizeErrorMessage` கீற்றுகள் பல வரி அடுக்கு தடயங்கள்.
+- `sanitizeErrorMessage` POSIX மற்றும் Windows முழுமையான பாதைகளை `<path>` உடன் மாற்றுகிறது.
+- `sanitizeErrorMessage` `null`/`undefined`/`Error` நிகழ்வு உள்ளீடுகளை பாதுகாப்பாக கையாளுகிறது.
+- `buildErrorBody` அதன் `message` புலத்தில் அடுக்கு தடயங்களை ஒருபோதும் வெளிப்படுத்தாது.
 
-புதிய route அல்லது executor-ஐச் சேர்க்கும்போது, இந்த file-இலிருந்து assertion pattern-ஐ நகலெடுக்கவும். Coverage gate (`npm run test:coverage`) statements/lines/functions/branches ஆகியவற்றுக்கு ≥60% coverage-ஐ அமல்படுத்துகிறது — error path-களும் கட்டாயம் உள்ளடக்கப்பட வேண்டும்.
+புதிய வழியை அல்லது செயல்படுத்துபவரைச் சேர்க்கும்போது, இந்தக் கோப்பிலிருந்து வலியுறுத்தல் வடிவத்தை நகலெடுக்கவும். கவரேஜ் கேட் (`npm run test:coverage`) ≥ செயல்படுத்துகிறது 60% statements/lines/functions/branches — பிழை பாதைகள் மறைக்கப்பட வேண்டும்.
 
-### Static gate: `npm run check:error-helper`
+### நிலையான வாயில்: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs`, `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` மற்றும் ஒவ்வொரு `src/app/api/**/route.ts`-ஐயும் scan செய்து, raw caught error (`err.message` / `err.stack`) அல்லது raw upstream `body.error.message` client-facing body-ஐ அடைவதைக் கண்டறிகிறது.
+`scripts/check/check-error-helper.mjs` `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` மற்றும் ஒவ்வொரு `src/app/api/**/route.ts` raw catched பிழைக்காக (`err.message` / `err.stack`) ஸ்கேன் செய்கிறது அல்லது கிளையன்ட் எதிர்கொள்ளும் உடலை அடையும் raw upstream `body.error.message`.
 
-**நம்பிக்கை call அளவிலானது; ஒருபோதும் file அளவிலானது அல்ல** (G-03, #15159). `utils/error` path-இலிருந்து ஏதேனும் import இருப்பதைக் கண்டவுடன் gate முழு file-ஐயும் முன்பு தவிர்த்துவந்தது — call அளவிலான அபாயத்துக்கு file அளவிலான விலக்கு பயன்படுத்தப்பட்டது. ஒரே ஒரு சரியான `import { sanitizeErrorMessage }`, அந்த file-இலுள்ள மற்ற எல்லா sink-களுக்கும் நிரந்தரமாக விலக்களித்தது; இதனால்தான் நடைமுறையில் இருந்த ஒரு கசிவு சோதனையில் வெற்றிபெற்ற நிலையிலேயே வெளியிடப்பட்டது. இப்போது, அங்கீகரிக்கப்பட்ட builder அல்லது sanitizer வழியாக உண்மையாகச் செல்லும்போது மட்டுமே ஒரு line நம்பகமானதாகக் கருதப்படுகிறது:
+**நம்பிக்கையானது அழைப்பு-நோக்கம் கொண்டது, ஒருபோதும் கோப்பு-நோக்கம் கொண்டது** (G-03, #15159). கேட் ஒரு `utils/error` பாதை — ல் இருந்து எந்த ஒரு இறக்குமதியையும் பார்த்த தருணத்தில் ஒரு முழு கோப்பையும் தவிர்க்கப் பயன்படுகிறது, ஒரு கோப்பு-நோக்கமுள்ள விலக்கு அழைப்பு-நோக்கமுள்ள அபாயத்திற்குப் பயன்படுத்தப்பட்டது. ஒரு சரியான `import { sanitizeErrorMessage }` ஆனது கோப்பில் உள்ள மற்ற எல்லா சிங்க்களுக்கும் நிரந்தரமாக மன்னிப்பு அளித்தது. இப்போது ஒரு வரியானது அனுமதிக்கப்பட்ட பில்டர் அல்லது சானிடைசர் வழியாக செல்லும் போது மட்டுமே நம்பப்படுகிறது:
 
-| Line வடிவம்                                                                                                                       | நம்பகமானதா?           |
-| --------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …-ஐ அழைக்கிறது                        | ஆம்                   |
-| `open-sse/utils/error` அல்லது `src/lib/api/errorResponse`-இலிருந்து **இந்த file import செய்துள்ள** canonical builder-ஐ அழைக்கிறது | ஆம்                   |
-| அங்கீகரிக்கப்பட்ட builder **பல வரிகளில்** அழைக்கப்படுவதால், `message:` field அடுத்தொரு line-இல் உள்ளது                            | ஆம்                   |
-| தனது சொந்த body-இல் சுத்திகரிக்கும் file-local `function errorResponse(...)`-ஐ அழைக்கிறது                                         | ஆம்                   |
-| வேறு எங்காவது `err.message` / `err.stack`-ஐ அனுப்புகிறது                                                                          | **இல்லை — விதிமீறல்** |
+| வரி வடிவம்                                                                                                                     | நம்பகமானதா?     |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                                 | ஆம்             |
+| ஒரு நியமன கட்டடத்தை அழைக்கிறார்** இந்த கோப்பு இறக்குமதி செய்கிறது** `open-sse/utils/error` அல்லது `src/lib/api/errorResponse` இலிருந்து | ஆம்             |
+| அங்கீகரிக்கப்பட்ட பில்டர் அழைக்கப்படுகிறார்** பல வரி** , எனவே `message:` புலம் பிந்தைய வரியில் அமர்ந்திருக்கும்                                | ஆம்             |
+| ஒரு கோப்பு-உள்ளூர் `function errorResponse(...)` அழைக்கிறது, அதன் சொந்த உடலை சுத்தப்படுத்துகிறது                                       | ஆம்             |
+| வேறு எங்கும் `err.message` / `err.stack` ஐ முன்னனுப்புகிறது                                                                       | **— மீறல் இல்லை** |
 
-அறிந்திருக்க வேண்டிய இரண்டு விளைவுகள்:
+தெரிந்து கொள்ள வேண்டிய இரண்டு விளைவுகள்:
 
-- `errorResponse`-ஐ import செய்வது முழுமையான நம்பிக்கையை அளிக்காது. தனக்கென `errorResponse`-ஐ வரையறுக்கும் ஒரு file, call site-இல் இன்னும் flag செய்யப்படும்; ஏனெனில் gate நம்பிக்கையை file அடிப்படையில் அல்லாமல் symbol அடிப்படையில் தீர்மானிக்கிறது. `createErrorResponse`-க்கும் இதுவே பொருந்தும்.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))`-ஐத் தொடர்ந்து `error: body.error.message` வருவது, `*-fetch.ts` executor-களில் பயன்படுத்தப்படும் **சுத்திகரிக்கப்பட்ட** idiom ஆகும்; அது flag செய்யப்படாது.
+- `errorResponse` இறக்குமதி செய்வது _not_ blanket trust. அதன் சொந்த `errorResponse` வரையறுக்கும் ஒரு கோப்பு இன்னும் அழைப்பு தளத்தில் கொடியிடப்படும், ஏனெனில் கேட் ஒரு கோப்பிற்கான நம்பிக்கையைத் தீர்க்கிறது, ஒரு கோப்பிற்கு அல்ல. இது `createErrorResponse` க்கும் பொருந்தும்.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` தொடர்ந்து `error: body.error.message` என்பது தி** சுத்தப்படுத்தப்பட்டது** `*-fetch.ts` எக்ஸிகியூட்டர்கள் முழுவதும் பயன்படுத்தப்படும் மொழிச்சொல் மற்றும் கொடியிடப்படவில்லை.
 
-அங்கீகரிக்கப்பட்ட இரண்டு builder module-களும் கணக்கில் கொள்ளப்படுகின்றன: `open-sse/utils/error.ts` மற்றும் `src/lib/api/errorResponse.ts`. இரண்டாவது module-ஐத்தான் `open-sse`-க்கு வெளியேயுள்ள சுமார் 54 route handler-கள் பயன்படுத்துகின்றன; அது தனது இரண்டு export-களையும் சுத்திகரிக்கிறது.
+இரண்டு அனுமதிக்கப்பட்ட பில்டர் தொகுதிகள் எண்ணிக்கை: `open-sse/utils/error.ts` மற்றும் `src/lib/api/errorResponse.ts`. இரண்டாவது, `open-sse` க்கு வெளியே உள்ள ~ 54 வழிக் கையாளுபவர்கள் எதைப் பயன்படுத்துகிறார்கள், மேலும் அது அதன் இரண்டு ஏற்றுமதிகளையும் சுத்தப்படுத்துகிறது.
 
-பின்வரும் இரண்டு வடிவங்களும் **விதிமீறல்கள் அல்ல**; இவை இரண்டையும் gate முன்பு கசிவுகளாக report செய்தது:
+இரண்டு வடிவங்கள்** இல்லை** மீறல்கள், இவை இரண்டும் ஒருமுறை கசிவுகள் என அறிவிக்கப்பட்டது:
 
-- **audit row**-க்குள் இருக்கும் raw error — `saveCallLog({ error: err.message })`, `logToolCall(...)`, அல்லது முதலில் message-ஐ ஏற்கும் logger (`log.error("BATCHES", "sweep failed", { error: err.message })`). அடுத்தடுத்த line-களில் உள்ள client-facing response, static `buildErrorBody` ஆக இருக்கலாம்.
-- `message:` field எந்த builder-ஐயும் பெயரிடாத **பல-வரி** அங்கீகரிக்கப்பட்ட builder call:
+- உள்ளே ஒரு மூலப் பிழை** தணிக்கை வரிசை** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, அல்லது முதலில் ஒரு செய்தியை எடுக்கும் லாகர் (`log.error("BATCHES", "sweep failed", { error: err.message })`). அடுத்த வரிகளில் கிளையன்ட் எதிர்கொள்ளும் பதில் நிலையான `buildErrorBody` ஆக இருக்கலாம்.
+- அ** பல வரி** அங்கீகரிக்கப்பட்ட பில்டர் அழைப்பு, அங்கு `message:` புலம் எந்த பில்டருக்கும் பெயரிடவில்லை:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -171,7 +172,7 @@ system topology-ஐ வெளிப்படுத்தும் செய்�
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER`, முன்பே இருந்த விதிமீறல்களை உறையவைத்து, gate **புதிய** விதிமீறல்களை மட்டும் தடுப்பதை உறுதிசெய்கிறது. ஒரு விதிமீறல் சரிசெய்யப்பட்டவுடன் `assertNoStale` அதற்கான entry-ஐத் தானாகவே அகற்றுவதால், இந்த freeze நிரந்தரமாக உறைந்துவிட முடியாது. Regression guard-கள்: `tests/unit/check-error-helper.test.ts` மற்றும் `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` ஏற்கனவே உள்ள மீறல்களை முடக்குகிறது, எனவே கேட் _புதியவற்றை மட்டுமே தடுக்கிறது. `assertNoStale` அதன் மீறல் சரி செய்யப்பட்டவுடன் தானாகவே ஒரு நுழைவைக் குறைக்கிறது, எனவே முடக்கம் ஆஸ்ஸிஃபை செய்ய முடியாது. பின்னடைவு காவலர்கள்: `tests/unit/check-error-helper.test.ts` மற்றும் `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## தொடர்புடைய கட்டுப்பாடுகள்
 

@@ -4,21 +4,21 @@
 
 ---
 
-Web Cookie-leverantörer låter OmniRoute använda en AI-tjänst via din befintliga webbläsarsession i stället för en API-nyckel. De är användbara när du redan har åtkomst till en tjänst via dess webbplats och vill att OmniRoute ska använda samma autentiserade session.
+Webbcookieleverantörer låter OmniRoute använda en AI-tjänst genom din befintliga webbläsarsession istället för en API-nyckel. De är användbara när du redan har tillgång till en tjänst via dess webbplats och vill att OmniRoute ska använda samma autentiserade session.
 
-Till skillnad från leverantörer med API-nycklar autentiserar Web Cookie-leverantörer med hjälp av de autentiseringsuppgifter som din webbläsare skickar till webbplatsen.
+Till skillnad från API-nyckelleverantörer autentiserar Web Cookie-leverantörer med de referenser som din webbläsare skickar till webbplatsen.
 
 ---
 
-# Innan du börjar
+## Innan du börjar
 
-> **Viktigt:** Kopiera alltid autentiseringsuppgifter från en **aktiv nätverksbegäran**, **inte** från webbläsarens cookielagring.
+> **Viktig:** Kopiera alltid referenser från en** live nätverksbegäran** ,** inte** från din webbläsares cookielagring.
 
-Många autentiseringsproblem orsakas av att cookies kopieras från fel plats.
+Många autentiseringsproblem orsakas av att cookies kopieras från fel ställe.
 
-## Kopiera INTE från cookielagringen
+### Gör NOT kopia från Cookie Storage
 
-De flesta webbläsare visar lagrade cookies via:
+De flesta webbläsare exponerar lagrade cookies genom:
 
 ```
 DevTools
@@ -28,15 +28,15 @@ DevTools
 
 Även om dessa cookies ser korrekta ut kan de vara:
 
-- inaktuella
-- ofullständiga
-- utan cookies som endast skickas vid autentiserade begäranden
+- unken
+- ofullständig
+- saknade cookies skickas endast på autentiserade förfrågningar
 
-Om du använder dessa värden kan autentiseringen misslyckas även om de verkar vara giltiga.
+Att använda dessa värden kan orsaka autentiseringsfel även om de verkar giltiga.
 
-## Kopiera från en aktiv begäran
+### Kopiera från en Live Request
 
-Använd i stället cookies från en lyckad begäran:
+Använd istället cookies från en lyckad begäran:
 
 ```
 DevTools
@@ -47,141 +47,141 @@ DevTools
 → Cookie
 ```
 
-Begärandehuvudet `Cookie` innehåller exakt den autentiseringsinformation som webbläsaren använde.
+`Cookie`-förfrågningshuvudet innehåller den exakta autentiseringsinformation som din webbläsare har använt.
 
-För de flesta Web Cookie-leverantörer är det detta värde som ska klistras in i OmniRoute.
+För de flesta leverantörer av webbkakor är detta värdet som ska klistras in i OmniRoute.
 
 ---
 
-# Allmän konfiguration
+## Allmän inställning
 
-Konfigurationsprocessen är densamma för de flesta Web Cookie-leverantörer.
+Installationsprocessen är densamma för de flesta leverantörer av webbkakor.
 
 1. Logga in på leverantörens webbplats.
 2. Öppna webbläsarens utvecklarverktyg.
-3. Öppna fliken **Nätverk**.
+3. Öppna** Nätverk** flik.
 4. Uppdatera sidan.
-5. Öppna en autentiserad chatt- eller konversationsbegäran.
-6. Kopiera de autentiseringsuppgifter som krävs.
+5. Öppna en autentiserad chatt- eller konversationsförfrågan.
+6. Kopiera de nödvändiga autentiseringsuppgifterna.
 7. Öppna OmniRoute.
-8. Gå till **Leverantörer → Lägg till leverantör**.
+8. Gå till** Leverantörer → Lägg till leverantör** .
 9. Välj din Web Cookie-leverantör.
 10. Klistra in autentiseringsuppgifterna.
-11. Klicka på **Testa anslutning**.
+11. Klick** Testa anslutningen** .
 12. Spara leverantören.
 
-Vilka autentiseringsuppgifter som krävs beror på leverantören.
+De exakta användaruppgifterna som krävs beror på leverantören.
 
 ---
 
-# Format för leverantörsuppgifter
+## Leverantörs autentiseringsformat
 
-Olika webbplatser lagrar autentiseringsinformation på olika sätt. Vissa kräver endast cookies, medan andra kan kräva ytterligare huvuden eller tokens.
+Olika webbplatser lagrar autentisering på olika sätt. Vissa kräver bara cookies, medan andra kan kräva ytterligare rubriker eller tokens.
 
-| Leverantör                      | Format för autentiseringsuppgifter | Leverantörsguide                 |
-| ------------------------------- | ---------------------------------- | -------------------------------- |
-| Claude Web                      | Fullständigt Cookie-begärandehuvud | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | Fullständigt Cookie-huvud          | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _(verifiera)_                      |                                  |
-| Copilot Web                     | _(verifiera)_                      | `docs/providers/COPILOT-M365.md` |
-| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath      | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _(verifiera)_                      |                                  |
-| ...                             | ...                                | ...                              |
+| Leverantör                      | Autentiseringsformat                      | Leverantörsguide                 |
+| ------------------------------- | ----------------------------------------- | -------------------------------- |
+| Claude Web                      | Fullständig rubrik för begäran om cookies | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT Web (Codex)             | Fullständig cookie-rubrik                 | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _(kontrollera)_                           |                                  |
+| Copilot webben                  | _(kontrollera)_                           | `docs/providers/COPILOT-M365.md` |
+| Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath             | `docs/providers/COPILOT-M365.md` |
+| Grok webben                     | _(kontrollera)_                           |                                  |
+| ...                             | ...                                       | ...                              |
 
-> Uppdatera den här tabellen när nya Web Cookie-leverantörer läggs till eller när befintliga leverantörer ändrar sina autentiseringskrav.
+> Uppdatera den här tabellen när nya leverantörer av webbkakor läggs till eller befintliga leverantörer ändrar sina autentiseringskrav.
 
-## NoTrack (notrack-web)
+### NoTrack (notrack-web)
 
-NoTrack ([notrack.ai](https://notrack.ai)) är en kostnadsfri chattplattform för konsumenter som inte kräver någon registrering — sessionen skapas anonymt vid det första besöket och sparas via tre cookies: `uid`, `si_usr_id` och `si_ses_id`. OmniRoute proxyförmedlar samma slutpunkt `/api/dispatch` via ett enda modell-ID (`notrack-c`, alias `ntw`).
+NoTrack ( [notrack.ai](https://notrack.ai) ) är en gratis konsumentchattplattform utan registrering krävs — sessionen skapas anonymt vid första besöket och fortsätter via tre cookies: `uid`, `si_usr_id` och `si_ses_id`. OmniRoute proxyserverar samma `/api/dispatch` slutpunkt genom ett enda modell-id (`notrack-c`, alias `ntw`).
 
-### Anslutningssteg
+#### Steg för att ansluta
 
-1. Öppna [notrack.ai](https://notrack.ai) i webbläsaren och låt den anonyma sessionscookien skapas.
-2. Öppna **Utvecklarverktyg → Nätverk**, uppdatera sidan och klicka på valfri `/api`-begäran.
-3. Under **Begäranderubriker** kopierar du hela värdet för rubriken `Cookie`.
-4. Gå till **Leverantörer → Lägg till leverantör → NoTrack Web (kostnadsfri)** i OmniRoute.
-5. Klistra in cookiesträngen i fältet `apiKey` och klicka på **Spara**.
+1. Öppna [notrack.ai](https://notrack.ai) i din webbläsare och låt den anonyma sessionskakan ställas in.
+2. Öppna**DevTools → nätverk** , uppdatera sidan och klicka på valfri `/api` förfrågan.
+3. I** Rubriker för begäran** , kopiera hela `Cookie`-huvudvärdet.
+4. I OmniRoute, gå till** Leverantörer → Lägg till Provider → NoTrack Web (gratis)** .
+5. Klistra in kaksträngen i `apiKey` fältet och** Spara** .
 
-OmniRoute extraherar `uid`, `si_usr_id` och `si_ses_id` från den inklistrade strängen och skapar en ren `Cookie`-rubrik med endast dessa par — plus `nt_session` (`ntk_…`-token som anges för inloggade konton), när den finns. Om något av de tre värdena saknas vidarebefordras den inklistrade råsträngen oförändrad, så att operatörer kan experimentera med alternativa format.
+OmniRoute extraherar `uid`, `si_usr_id` och `si_ses_id` från den inklistrade strängen och bygger om en ren `Cookie` rubrik med endast de paren — plus `nt_session` ( `ntk_…` token som är inställd för inloggade konton) när de finns. Om någon av de tre saknas, vidarebefordras den inklistrade strängen oförändrad. Anslutningskontrollen varnar sedan vilka som saknas, och det gör även felet när NoTrack avslår en begäran. Text med ingen av de fyra cookies skickas inte.
 
-### Modell-ID:n
+#### Modell-ID
 
-| Modell-ID   | Visningsnamn | Kommentarer                                           |
-| ----------- | ------------ | ----------------------------------------------------- |
-| `notrack-c` | NoTrack C    | Standard — den bakomliggande dispatchmodellen `C`.    |
-| `C`         | NoTrack C    | Alias för `notrack-c` (rå bakomliggande dispatchkod). |
-| `notrack`   | NoTrack C    | Alias för `notrack-c`.                                |
-| `ntw`       | NoTrack C    | Kort alias för `notrack-c`.                           |
+| Modell-id   | Visningsnamn | Anteckningar                                      |
+| ----------- | ------------ | ------------------------------------------------- |
+| `notrack-c` | NoTrack C    | Standard — uppströms leveransmodellen `C`.        |
+| `C`         | NoTrack C    | Alias för `notrack-c` (rå uppströms leveranskod). |
+| `notrack`   | NoTrack C    | Alias för `notrack-c`.                            |
+| `ntw`       | NoTrack C    | Kort alias för `notrack-c`.                       |
 
-Alla fyra modell-ID:n mappas till samma bakomliggande dispatchmodell (`C`).
+Alla fyra modell-id:n mappar till samma uppströms leveransmodell (`C`).
 
-### Alternativ för begäran
+#### Begär alternativ
 
-Exekveraren accepterar följande valfria fält i begärandekroppen:
+Exekutorn accepterar dessa valfria fält på begäran:
 
-| Fält i begärandekroppen | Standardvärde | Syfte                                                                               |
-| ----------------------- | ------------- | ----------------------------------------------------------------------------------- |
-| `notrack_mode`          | `usual`       | Dispatchläge (fri textsträng; den bakomliggande tjänsten accepterar `usual`, …)     |
-| `notrack_max_turns`     | `6`           | Antal interna turer som den bakomliggande tjänsten får genomföra innan den svarar.  |
-| `notrack_chat_id`       | `null`        | Återuppta en befintlig bakomliggande chatt (utelämna för en ny chatt).              |
-| `notrack_attachments`   | `[]`          | Vidarebefordrad matris med beskrivningar av bilagor för den bakomliggande tjänsten. |
-| `notrack_regenerate`    | `false`       | Ange `true` för att begära ett återskapat svar för föregående tur.                  |
+| Kroppsfält            | Standard | Ändamål                                                                       |
+| --------------------- | -------- | ----------------------------------------------------------------------------- |
+| `notrack_mode`        | `usual`  | Utsändningsläge (sträng i fritt format; uppströmssidan accepterar `usual`, …) |
+| `notrack_max_turns`   | `6`      | Antal interna varv uppströms kan ta innan de svarar.                          |
+| `notrack_chat_id`     | `null`   | Återuppta en befintlig uppströmschatt (uteslut för en ny chatt).              |
+| `notrack_attachments` | `[]`     | Pass-through-array av uppströms bifogade beskrivningar.                       |
+| `notrack_regenerate`  | `false`  | Ställ in `true` för att begära ett återskapat svar för föregående tur.        |
 
-### Funktioner
+#### Förmågor
 
-- Chattkompletteringar **med och utan strömning**.
-- **Verktygsanrop** — ange `tools: [...]` i begäran. Exekveraren serialiserar dem till ett omslutande kontrakt för verktygsanrop och tolkar modellens svar tillbaka till OpenAI `tool_calls`.
-- **`response_format`** — `json_object` och `json_schema` stöds. Exekveraren extraherar det första JSON-objektet från modellens svar och konverterar det till en sträng innan det returneras.
-- **Resonemangsindikering** — exekveraren skickar ett `reasoning`-delta när den bakomliggande tjänsten skickar en `thinking`-händelse.
+- **Streaming och icke-streaming** chattavslut.
+- **Verktygsanrop** — ställ in `tools: [...]` på begäran; exekutorn serialiserar dem till ett verktygssamtalskuvertkontrakt och analyserar modellens svar tillbaka till OpenAI `tool_calls`.
+- **`response_format`** — `json_object` och `json_schema` stöds. Exekutorn extraherar det första JSON objektet från modellens svar och strängar det innan det returneras.
+- **Resonerande tips** — sänder executorn ett `reasoning` delta när uppströms sänder en `thinking`-händelse.
 
-### Begränsningar
+#### Begränsningar
 
-- Den bakomliggande tjänsten tillämpar användningskvoter för anonyma användare — när de överskrids returnerar exekveraren statuskoden 429 med ett lättbegripligt meddelande.
-- Alla modell-ID:n hänvisar till samma bakomliggande dispatchmodell; det finns inget val per modell.
-- Exekveraren anropar inte den bakomliggande tjänstens slutpunkt `/api/chats`, så chatthistorik och sessioner hanteras inte automatiskt. Använd `notrack_chat_id` för att återuppta en befintlig bakomliggande chatt.
+- Uppströms uppströms upprätthåller anonyma användningskvoter — när den utlöses, exekutören visar en 429:a med ett vänligt meddelande.
+- Alla modell-ID löser sig till samma uppströms leveransmodell; det finns ingen omkopplare per modell.
+- Exekutorn anropar inte uppströms `/api/chats` slutpunkt, så chatthistorik/sessioner hanteras inte automatiskt. Använd `notrack_chat_id` för att återuppta en befintlig uppströmschatt.
 
 ---
 
-# Vad leverantörer som använder webbcookies kan och inte kan göra
+## Vad Web Cookie Providers kan och inte kan göra
 
-Leverantörer som använder webbcookies återanvänder en webbplats chattgränssnitt. De erbjuder **inte** samma funktioner som officiella API:er.
+Webbcookieleverantörer återanvänder en webbplatss chattgränssnitt. Det gör de** inte** ger samma möjligheter som officiella APIs.
 
-## Stöds
+### Stöds
 
-- Autentisering med din befintliga webbläsarsession
-- Åtkomst till modeller som är tillgängliga via ditt konto
-- Strömning av chattsvar
+- Autentisera med din befintliga webbläsarsession
+- Få tillgång till modeller som är tillgängliga via ditt konto
+- Streama chattsvar
 - Ingen API-nyckel krävs
 
-## Stöds inte
+### Stöds inte
 
 - Funktionsanrop
 - Verktygsanrop
 - Automatisk filredigering
-- Agentbaserade IDE-arbetsflöden
-- Funktioner som endast är tillgängliga via API
+- Agentiska IDE arbetsflöden
+- Funktioner endast för API
 
-Detta är förväntat beteende och är **inte** en bugg.
+Detta är förväntat beteende och är** inte** en bugg.
 
-Om du behöver verktygskörning, automatisk filredigering eller andra agentbaserade arbetsflöden ska du använda en **API-nyckelleverantör** i stället för en Web Cookie-leverantör.
-
----
-
-# Förbehåll vid validering
-
-En lyckad **Testa anslutning** eller cookie-validering verifierar endast att de angivna autentiseringsuppgifterna verkar ha det förväntade formatet.
-
-Tills Issue #7857 har lösts **garanterar inte** en lyckad validering att leverantören kan autentisera korrekt.
-
-Om autentiseringen fortfarande misslyckas ska du kontrollera att du kopierade autentiseringsuppgifterna från en aktiv nätverksbegäran och inte från webbläsarens cookie-lagring.
+Om du behöver verktygskörning, automatisk filredigering eller andra agentarbetsflöden, använd en** API-nyckelleverantör** istället för en Web Cookie-leverantör.
 
 ---
 
-# Felsökning
+## Varning för validering
 
-## Autentiseringen misslyckas
+En framgångsrik** Testa anslutningen** eller cookievalidering verifierar endast att de angivna referenserna verkar vara i det förväntade formatet.
 
-Kontrollera att autentiseringsuppgifterna kopierades från:
+Tills Issue #7857 är löst, en framgångsrik validering** garanterar inte** att leverantören kommer att autentisera.
+
+Om autentiseringen fortfarande misslyckas, verifiera att du har kopierat autentiseringsuppgifterna från en live-nätverksbegäran istället för webbläsar-cookielagring.
+
+---
+
+## Felsökning
+
+### Autentisering misslyckas
+
+Kontrollera att uppgifterna har kopierats från:
 
 ```
 Network
@@ -189,7 +189,7 @@ Network
 → Cookie
 ```
 
-och **inte** från:
+och** inte** från:
 
 ```
 Application
@@ -198,61 +198,57 @@ Application
 
 ---
 
-## Cookien fungerar i webbläsaren men inte i OmniRoute
+### Cookie fungerar i webbläsaren men inte i OmniRoute
 
-Vissa leverantörer inkluderar cookies som endast skickas under autentiserade begäranden.
+Vissa leverantörer inkluderar cookies som bara skickas under autentiserade förfrågningar.
 
-Kopiera autentiseringsuppgifterna igen från en ny nätverksbegäran efter att du har öppnat en konversation.
+Kopiera autentiseringsuppgifterna från en ny nätverksbegäran efter att ha öppnat en konversation.
 
 ---
 
-## Sessionen har löpt ut
+### Session har löpt ut
 
 Web Cookie-leverantörer använder din befintliga webbläsarsession.
 
-Om webbläsarsessionen löper ut eller om du loggar ut måste du kopiera en ny uppsättning autentiseringsuppgifter. Information om hur du automatiserar förnyelse av cookies för webbleverantörer som stöds finns i det tillhörande verktyget [Tillägg för synkronisering av webbläsarsessioner](../guides/SESSION-SYNC-EXTENSION.md).
+Om din webbläsarsession går ut eller du loggar ut måste du kopiera en ny uppsättning autentiseringsuppgifter. För att automatisera förnyelse av cookies för webbleverantörer som stöds, se följeverktyget [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md).
 
 ---
 
-## Testet av anslutningen lyckas men begäranden misslyckas
+### Testanslutning godkänns men förfrågningar misslyckas
 
-Tills Issue #7857 har lösts garanterar inte en godkänd validering att autentiseringsbegäran lyckas.
+Tills Issue #7857 är löst, garanterar inte godkänd validering att autentiseringsbegäran kommer att lyckas.
 
-Kopiera autentiseringsuppgifterna igen från en ny autentiserad begäran innan du fortsätter felsökningen.
+Kopiera dina referenser från en ny autentiserad begäran innan du felsöker vidare.
 
 ---
 
-## ChatGPT Web misslyckas med "Unsupported ChatGPT integrity dependency"
+### ChatGPT webben misslyckas med " ChatGPT-integritetsberoende som inte stöds"
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-Autentiseringsuppgiften är korrekt — felet kommer från bryggan, inte från sessionen. chatgpt.com tilldelar sina
-modul-ID:n vid varje driftsättning, och bryggan brukade låsa ID:t för Sentinel-hjälpmodulen som den instansierar. Därför
-gjorde en ombyggnad av chatgpt.com som döpte om hjälpmodulen att varje tur misslyckades, medan cookien förblev giltig. En ny auktorisering
-av anslutningen kan inte åtgärda detta.
+Autentiseringsuppgifterna är bra — att felet kommer från bryggan, inte från sessionen. chatgpt.com tilldelar sina modul-id per distribution, och bryggan som används för att fästa ID:t för Sentinel-hjälparen den instansierar, så en chatgpt.com-ombyggnad som döpte om hjälparen gick sönder varje tur medan cookien förblev giltig. Återauktorisering av anslutningen kan inte fixa det.
 
-Versioner som löser modulen genom sidans egen körningsmiljö låser inget ID och påverkas inte av detta. Om du ser
-felet ska du uppgradera OmniRoute och köra anslutningskontrollen igen.
+Bygger som löser modulen genom sidans egen runtime pin no id och inte träffar detta. Om du ser felet, uppgradera OmniRoute och kör anslutningskontrollen igen.
 
 ---
 
-# Exempel på leverantör
+## Exempel på leverantör
 
-En fullständig leverantörsspecifik genomgång finns här:
+För en komplett leverantörsspecifik genomgång, se:
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web-guiden visar hela konfigurationsprocessen för en Web Cookie-leverantör och fungerar som referensimplementation.
+Claude Web guiden visar den fullständiga installationsprocessen för en Web Cookie-leverantör och fungerar som referensimplementering.
 
 ---
 
-# Bästa praxis
+## Bästa metoder
 
 - Kopiera autentiseringsuppgifter från en ny autentiserad begäran.
-- Undvik att återanvända gamla cookies.
-- Håll webbläsarsessionen aktiv medan du använder Web Cookie-leverantörer.
-- Behandla kopierade cookies som känsliga autentiseringsuppgifter.
-- Använd API-nyckelleverantörer när du behöver funktionsanrop eller agentbaserade arbetsflöden.
+- Undvik att återanvända gamla kakor.
+- Håll din webbläsarsession aktiv när du använder Web Cookie-leverantörer.
+- Behandla kopierade cookies som känsliga referenser.
+- Använd API-nyckelleverantörer när du behöver funktionsanrop eller agentarbetsflöden.

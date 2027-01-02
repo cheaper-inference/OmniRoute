@@ -386,41 +386,41 @@ Qdrant 相关的数据库键（`qdrantEnabled`、`qdrantHost`、`qdrantPort`、
 
 所有端点都需要管理身份验证（`requireManagementAuth`）。
 
-### 核心记忆端点（现有 + 已更新）
+### 核心内存端点（现有+已更新）
 
-| 方法     | 路径                 | 描述                                                                                                                                                                            |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | 支持过滤条件的分页列表：`apiKeyId`、`type`、`sessionId`、`q`、`limit`、`page`、`offset`。响应包含 `stats.total`、`stats.tokensUsed`、`stats.hitRate`、`cacheStats`              |
-| `POST`   | `/api/memory`        | 创建条目（经 Zod 验证：`content`、`key`，以及可选的 `type`、`sessionId`、`apiKeyId`、`metadata`、`expiresAt`）。调用 `createMemory()`，该函数基于 `(apiKeyId, key)` 执行 upsert |
-| `GET`    | `/api/memory/[id]`   | 按 UUID 获取单个条目                                                                                                                                                            |
-| `PUT`    | `/api/memory/[id]`   | 更新条目字段（`type`、`key`、`content`、`metadata`）。请求体：`MemoryUpdatePutSchema`。如果嵌入源可用，还会同步向量。                                                           |
-| `DELETE` | `/api/memory/[id]`   | 删除条目；同时从 `vec_memories`（D15）中删除，并尽力从 Qdrant 中删除。条目不存在时返回 404。                                                                                    |
-| `GET`    | `/api/memory/health` | 运行 `verifyExtractionPipeline("health-check")`——往返执行创建→列出→删除。返回 `{working, latencyMs, error?}`                                                                    |
+| 方法     | 小路                 | 描述                                                                                                                                                                                                                              |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | 带有过滤器的分页列表： `apiKeyId`、 `type`、 `sessionId`、 `q`、 `limit`、 `page`、 `offset`。响应包括`stats.total`、 `stats.tokensUsed`、 `stats.hitRate`、 `cacheStats`                                                         |
+| `POST`   | `/api/memory`        | 创建条目（Zod 验证： `content`、 `key`、可选`type`、 `sessionId`、 `apiKeyId`、 `metadata`、 `expiresAt`）。调用`createMemory()`，它会在`(apiKeyId, key)`上更新插入                                                               |
+| `GET`    | `/api/memory/[id]`   | 通过UUID获取单个条目                                                                                                                                                                                                              |
+| `PUT`    | `/api/memory/[id]`   | 更新输入字段（`type`、 `key`、 `content`、 `metadata`、 `apiKeyId`）。身体： `MemoryUpdatePutSchema`。如果嵌入源可用，还会同步矢量。当`apiKeyId`不是现有键时返回 400，当新的`apiKeyId`或`key`与同一键的另一个内存匹配时返回 409。 |
+| `DELETE` | `/api/memory/[id]`   | 删除一个条目；还从`vec_memories` (D15) 和Qdrant尽力删除。缺失时返回 404。                                                                                                                                                         |
+| `GET`    | `/api/memory/health` | 运行`verifyExtractionPipeline("health-check")` —往返创建→列表→删除。返回`{working, latencyMs, error?}`                                                                                                                            |
 
-### 新记忆引擎端点（计划 21）
+### 新的内存引擎端点（计划 21）
 
-| 方法   | 路径                              | 描述                                                                                                                            |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | 试运行 `retrieveMemories`——返回带有分数、层级和 token 数的排序结果。请求体：`RetrievePreviewSchema`。不会注入或修改记忆。       |
-| `GET`  | `/api/memory/embedding-providers` | 列出提供嵌入模型的提供者，并指明哪些提供者已配置 API 密钥。                                                                     |
-| `GET`  | `/api/memory/engine-status`       | 返回完整的引擎状态：关键词层级、嵌入解析结果、向量存储统计信息、Qdrant 健康状态、重排序配置。结构：`MemoryEngineStatusSchema`。 |
-| `POST` | `/api/memory/summarize`           | 手动触发记忆压缩。请求体：`MemorySummarizeSchema`（`olderThanDays`、`apiKeyId?`、`dryRun`）。返回 `{candidates, tokensSaved}`。 |
-| `POST` | `/api/memory/reindex`             | 触发对 `needs_reindex=1` 的记忆进行向量重新索引。请求体：`MemoryReindexSchema`（`force`）。返回 `{started, pending}`。          |
+| 方法   | 小路                              | 描述                                                                                                                             |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | `retrieveMemories` —的试运行返回带有分数、等级、代币的排名结果。正文： `RetrievePreviewSchema`. NOT是否注入或修改内存。          |
+| `GET`  | `/api/memory/embedding-providers` | 列出具有嵌入模型的提供程序，指示哪些提供程序已配置API密钥。                                                                      |
+| `GET`  | `/api/memory/engine-status`       | 返回完整的引擎状态：关键字层、嵌入分辨率、向量存储统计信息、 Qdrant运行状况、重新排名配置。形状： `MemoryEngineStatusSchema`。   |
+| `POST` | `/api/memory/summarize`           | 手动触发内存压缩。正文： `MemorySummarizeSchema` （`olderThanDays`、 `apiKeyId?`、 `dryRun`）。返回`{candidates, tokensSaved}`。 |
+| `POST` | `/api/memory/reindex`             | 使用`needs_reindex=1`触发内存向量重新索引。正文： `MemoryReindexSchema` （`force`）。返回`{started, pending}`。                  |
 
 ### 设置端点
 
-| 方法   | 路径                                    | 描述                                                                                    |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | 当前已规范化的 `MemorySettingsExtended`（7 个新字段 + 旧版字段）                        |
-| `PUT`  | `/api/settings/memory`                  | 更新 `MemorySettingsExtendedSchema` 中的任意字段（共 12 个字段）                        |
-| `GET`  | `/api/settings/qdrant`                  | 当前 Qdrant 设置（`QdrantSettingsSchema`）                                              |
-| `PUT`  | `/api/settings/qdrant`                  | 更新 Qdrant 设置。请求体：`QdrantSettingsUpdateSchema`。`apiKey` = 空字符串时移除密钥。 |
-| `GET`  | `/api/settings/qdrant/health`           | 对已配置的 Qdrant 实例执行存活探测。返回 `QdrantHealthResultSchema`。                   |
-| `POST` | `/api/settings/qdrant/search`           | 针对 Qdrant 的语义搜索测试。请求体：`QdrantSearchSchema`（`query`、`topK`）。           |
-| `POST` | `/api/settings/qdrant/cleanup`          | 移除 Qdrant 中与已过期/旧记忆对应的点。                                                 |
-| `GET`  | `/api/settings/qdrant/embedding-models` | 列出可用于 Qdrant 的嵌入模型。                                                          |
+| 方法   | 小路                                    | 描述                                                                               |
+| ------ | --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | 当前标准化`MemorySettingsExtended` （7 个新字段+遗留）                             |
+| `PUT`  | `/api/settings/memory`                  | 更新`MemorySettingsExtendedSchema`中的任意字段（总共 12 个字段）                   |
+| `GET`  | `/api/settings/qdrant`                  | 当前Qdrant设置 (`QdrantSettingsSchema`)                                            |
+| `PUT`  | `/api/settings/qdrant`                  | 更新Qdrant设置。身体： `QdrantSettingsUpdateSchema`。 `apiKey` =空字符串删除密钥。 |
+| `GET`  | `/api/settings/qdrant/health`           | 针对配置的Qdrant实例的活动探测。返回`QdrantHealthResultSchema`。                   |
+| `POST` | `/api/settings/qdrant/search`           | 针对Qdrant语义搜索测试。主体： `QdrantSearchSchema` （`query`， `topK`）。         |
+| `POST` | `/api/settings/qdrant/cleanup`          | 删除过期/旧记忆的Qdrant积分。                                                      |
+| `GET`  | `/api/settings/qdrant/embedding-models` | 列出可用于Qdrant嵌入模型。                                                         |
 
-`/api/memory` 列表查询支持基于 `page` 的分页（`parsePaginationParams`）**或**原始 `offset`——当存在 `offset` 时，它会优先采用，并计算派生的 `page` 以符合响应结构。
+`/api/memory`列表查询支持`page` -based分页 (`parsePaginationParams`)**或者**原始`offset` —当`offset`存在时，它优先，并为响应形状计算派生`page`。
 
 ## MCP 工具（`open-sse/mcp-server/tools/memoryTools.ts`）
 
@@ -442,7 +442,7 @@ metadata?}` → 封装 `createMemory()`。仅接受 4 种规范类型：
 
 ## 仪表板（记忆工作室）
 
-`src/app/(dashboard)/dashboard/memory/page.tsx`现在是**3 选项卡工作室**：
+`src/app/(dashboard)/dashboard/memory/page.tsx`现在是**3 选项卡工作室**:
 
 ### 标签：回忆
 
@@ -451,6 +451,7 @@ metadata?}` → 封装 `createMemory()`。仅接受 4 种规范类型：
 - 类型过滤器（`factual` / `episodic` / `procedural` / `semantic` / all）。
 - 添加内存模式（键、内容、类型）。
 - 内联编辑（铅笔按钮→ `PUT /api/memory/[id]`）。
+- 现有API密钥不拥有的内存上的“分配密钥”按钮（`PUT /api/memory/[id]`和`apiKeyId`）。
 - 删除每行（带有确认对话框）。
 - JSON导出当前页面； JSON通过文件选择器导入。
 - 统计卡： `totalEntries`、 `tokensUsed`、 `hitRate`。

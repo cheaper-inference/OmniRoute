@@ -8,22 +8,23 @@
 
 ---
 
-## Kas yra teikėjas?
+## Kas yra Teikėjas?
 
-Įsivaizduokite teikėją kaip **mobiliojo ryšio operatorių**. Kaip skambinti reikia mobiliojo ryšio operatoriaus, taip DI modeliams naudoti reikia DI teikėjo. OmniRoute yra tarsi telefonas, veikiantis su **visais operatoriais** — galite automatiškai juos perjungti.
+Pagalvokite apie tokį teikėją kaip a** telefono operatorius** . Kaip jums reikia telefono operatoriaus, kad galėtumėte skambinti, jums reikia AI paslaugų teikėjo, kad galėtumėte naudoti AI modelius. OmniRoute yra tarsi telefonas, kuris veikia su** visi vežėjai** — galite automatiškai perjungti tarp jų.
 
-### Teikėjų tipai
+### Tiekėjų tipai
 
-| Tipas                     | Kas tai yra                          | Pavyzdžiai                      | Kaina                       |
-| ------------------------- | ------------------------------------ | ------------------------------- | --------------------------- |
-| **Nemokamas**             | Mokėti nereikia                      | Kiro, Pollinations              | $0                          |
-| **API raktas**            | Reikia API rakto                     | OpenAI, Anthropic, Google       | Mokama pagal naudojimą      |
-| **OAuth**                 | Prisijungiama naudojant savo paskyrą | Claude Code, GitHub Copilot     | Prenumerata                 |
-| **Žiniatinklio slapukas** | Naudojama jūsų naršyklės sesija      | ChatGPT Web (Codex), Gemini Web | $0 (naudojama jūsų paskyra) |
+| Tipas                     | Kas Tai yra                         | Pavyzdžiai                      | Kaina                        |
+| ------------------------- | ----------------------------------- | ------------------------------- | ---------------------------- |
+| **Nemokama**              | Mokėti nereikia                     | Kiro, Apdulkinimai              | $0                           |
+| **API raktas**            | Jums reikia API rakto               | OpenAI, Anthropic, Google       | Mokėti už naudojimą          |
+| **OAuth**                 | Prisijunkite naudodami savo paskyrą | Claude Code, GitHub Copilot     | Prenumerata                  |
+| **Žiniatinklio slapukas** | Naudoja naršyklės seansą            | ChatGPT Web (Codex), Gemini Web | 0 USD (naudoja jūsų paskyrą) |
 
-### Žiniatinklio slapukų teikėjai
+### Interneto slapukų teikėjai
 
-Bendrąsias sąrankos instrukcijas, apribojimus, trikčių šalinimo informaciją ir konkretiems teikėjams skirtas autentifikavimo gaires rasite faile **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
+Žr** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** bendrųjų sąrankos instrukcijų, apribojimų, trikčių šalinimo ir konkretaus teikėjo autentifikavimo nurodymų.
+
 ---
 
 ## Kimi API suderinamumas
@@ -43,124 +44,119 @@ Modelio aptikimas naudoja pasirinkto ryšio bazę URL, įskaitant CN galinius ta
 - **LunaRoute** (`lunaroute/` arba `lr/`) apima pokalbius, atsakymus, pranešimus, įterpimus, perskirstymą, garso transkripciją, vaizdo generavimą ir vaizdo redagavimą vienu klavišu. Pavyzdžiui, `lunaroute/glm-5.3-flash` veikia su `/v1/chat/completions`. Vaizdo redagavimas priima iki 4 etaloninių vaizdų. Jo sprendimų modeliai yra išvardyti skiltyje [„Tipiniai sprendimai“](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) siūlo `scaledown/summarize` ir `scaledown/extract` `/v1/chat/completions`.
 
-## Greitoji pradžia: prijunkite pirmąjį teikėją
+## Greita pradžia: prijunkite pirmąjį teikėją
 
-### Pasirenkama nemokamo teikėjo sąranka pirmojo paleidimo metu
+### Pasirenkama pirmojo paleidimo nemokamo teikėjo sąranka
 
-Pirmojo paleidimo vediklyje pateikiama atskira kortelė **Nustatyti nemokamus teikėjus**. Pagal OmniRoute teikėjų, kuriems nereikia tapatybės nustatymo, registrą sudaromas aktualus
-tinkamų teikėjų sąrašas, kurį prieš patvirtindami galite peržiūrėti ir panaikinti atskirų
-teikėjų pasirinkimą. OmniRoute pateikia teikėjo įspėjimą ir nuorodą į jo svetainę,
-kad pirmiausia galėtumėte peržiūrėti trečiosios šalies sąlygas, privatumo nuostatas, pasiekiamumą ir užklausų dažnio apribojimus.
+Pirmojo paleidimo vedlys siūlo aiškų** Nustatykite nemokamus teikėjus** kortelę. Jis išveda dabartinį tinkamų sąrašą iš OmniRoute neautorizacijos teikėjų registro, tada leidžia peržiūrėti ir panaikinti kiekvieno teikėjo pasirinkimą prieš patvirtinant. OmniRoute rodo teikėjo įspėjimą ir nuorodą į jo svetainę, kad pirmiausia galėtumėte peržiūrėti trečiųjų šalių sąlygas, privatumą, prieinamumą ir tarifų ribas.
 
-Šis veiksmas yra pasirenkamas: užbaigus vediklį nemokamų teikėjų ryšiai niekada nesukuriami nepastebimai.
-Sukuriami tik dar nepridėti teikėjai, esami individualiai sukonfigūruoti ryšiai
-nekeičiami, o sukurti, jau sukonfigūruoti ir nesėkmingai pridėti teikėjai nurodomi atskirai. Gavę
-dalinį rezultatą galite saugiai pakartoti bandymą tik su nesėkmingai pridėtais teikėjais.
+Šis veiksmas yra neprivalomas: užbaigus vedlį, nemokamų paslaugų teikėjų ryšiai nesukuriami tyliai. Sukuriami tik tie teikėjai, kurių vis dar trūksta, esami tinkinti ryšiai nepaliečiami, o ataskaitos sukuriamos, jau sukonfigūruotos ir sugedę tiekėjai atskirai. Galite saugiai pakartoti tik gedimus po dalinio rezultato.
 
-### A variantas: nemokamas teikėjas (nereikia kredito kortelės)
+### A variantas: nemokamas paslaugų teikėjas (be kredito kortelės)
 
-1. Atidarykite valdymo skydelį adresu `http://localhost:20128`
-2. Eikite į **Teikėjai** → **Pridėti teikėją**
-3. Pasirinkite vieną iš šių nemokamų teikėjų:
-   - **Kiro AI** — Nemokami Claude modeliai (tapatybės nustatyti nereikia)
-   - **Pollinations** — Nemokami GPT-5, Claude, Gemini (rakto nereikia)
-   - **LongCat** — 10 mln. nemokamų žetonų (vienkartinis paketas, reikalinga paskyra ir KYC)
-   - **Cloudflare AI** — Daugiau nei 50 modelių, 10 tūkst. neuronų per dieną
-   - **MLX Gemma 26B** — Vietinis Apple Silicon modelis (~38.5 žet./s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Vietinis Apple Silicon modelis (~9.1 žet./s, ~13.1GB RAM)
-4. Spustelėkite **Prisijungti**
-5. Baigta! Dabar galite nemokamai naudotis DI.
+1. Atidarykite prietaisų skydelį `http://localhost:20128`
+2. Eikite į** Teikėjai** →** Pridėti teikėją**
+3. Pasirinkite vieną iš šių nemokamų paslaugų teikėjų:
+   - **Kiro AI** — nemokami Claude modeliai (autentifikavimo nereikia)
+   - **Apdulkinimai** — Nemokama GPT-5, Claude, Gemini (nereikia rakto)
+   - **LongCat** — 10M žetonų nemokamai (vienkartinė dotacija, reikalinga sąskaita + KYC)
+   - **Cloudflare AI** — 50 + modeliai, 10K neurons/day
+   - **MLX Gemma 26B** — Local Apple Silicon modelis (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — vietinis Apple Silicon modelis (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Spustelėkite** Prisijunkite**
+5. Atlikta! Dabar turite nemokamą AI prieigą.
 
-### B variantas: API rakto teikėjas (mokamas)
+### B parinktis: API raktų teikėjas (mokama)
 
-1. Gaukite API raktą teikėjo svetainėje:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Atidarykite valdymo skydelį adresu `http://localhost:20128`
-3. Eikite į **Teikėjai** → **Pridėti teikėją**
+1. Gaukite API raktą iš teikėjo svetainės:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Atidarykite prietaisų skydelį `http://localhost:20128`
+3. Eikite į** Teikėjai** →** Pridėti teikėją**
 4. Pasirinkite savo teikėją
-5. Įklijuokite savo API raktą
-6. Spustelėkite **Prisijungti**
-7. Baigta! Dabar galite naudotis to teikėjo modeliais.
+5. Įklijuokite API raktą
+6. Spustelėkite** Prisijunkite**
+7. Atlikta! Dabar turite prieigą prie to teikėjo modelių.
 
-### C variantas: OAuth teikėjas (prenumerata)
+### C parinktis: OAuth tiekėjas (prenumerata)
 
-1. Atidarykite valdymo skydelį adresu `http://localhost:20128`
-2. Eikite į **Teikėjai** → **Pridėti teikėją**
+1. Atidarykite prietaisų skydelį `http://localhost:20128`
+2. Eikite į** Teikėjai** →** Pridėti teikėją**
 3. Pasirinkite savo teikėją (pvz., Claude Code, GitHub Copilot)
-4. Spustelėkite **Prisijungti naudojant OAuth**
-5. Prisijunkite prie savo paskyros
-6. Baigta! Dabar galite naudotis į prenumeratą įtrauktais modeliais.
+4. Spustelėkite** Susisiekite su OAuth**
+5. Prisijunkite naudodami savo paskyrą
+6. Atlikta! Dabar turite prieigą prie savo prenumeratos modelių.
 
-### D variantas: vietiniai MLX modeliai (Apple Silicon)
+### D parinktis: vietiniai MLX modeliai („Apple Silicon“)
 
-Apple Silicon Mac kompiuteriuose su bendrąja atmintimi OmniRoute leidžia prisijungti prie vietinių MLX modelių, veikiančių per `mlx-lm.server`, kaip prie įprastų vietinių teikėjų, suderinamų su OpenAI.
+Apple Silicon Mac kompiuteriuose su vieninga atmintimi OmniRoute palaiko prisijungimą prie vietinių MLX modelių, veikiančių per `mlx-lm.server` kaip įprastų su OpenAI suderinamų vietinių paslaugų teikėjų.
 
-#### Būtinosios sąlygos
+#### Būtinos sąlygos
 
-- **Apple Silicon Mac** (M1/M2/M3/M4); rekomenduojama bent 24GB bendrosios atminties
-- **uv** paketų tvarkytuvė: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) su 24 GB + vieninga atmintimi
+- **uv** paketo tvarkyklė: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Greitoji pradžia
+#### Greita pradžia
 
-1. **Įdiekite priklausomybes**:
+1. **Įdiekite priklausomybes** :
 
    ```bash
-   # Įdiekite uv, jei jis dar neįdiegtas
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Įdiekite mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
 2. **Paleiskite MLX serverius rankiniu būdu** (atskiruose terminaluose):
 
    ```bash
-   # 1 terminalas: Gemma 4 26B A4B IT-QAT (prievadas 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # 2 terminalas: Qwen 3.8 27B MLX Mixed (prievadas 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Prisijunkite OmniRoute valdymo skydelyje**:
-   - Eikite į **Teikėjai** → **Pridėti teikėją**
-   - Pasirinkite **MLX Gemma 26B** arba **MLX Qwen 3.8 27B**
-   - Spustelėkite **Prisijungti** (API rakto nereikia)
+3. **Prisijunkite OmniRoute prietaisų skydelyje** :
+   - Eikite į** Teikėjai** →** Pridėti teikėją**
+   - Pasirinkite**MLX Gemma 26B** arba**MLX Qwen 3.8 27B**
+   - Spustelėkite** Prisijunkite** (nereikia API rakto)
 
-4. **Naudokite su OpenCode**:
+4. **Naudokite su OpenCode** :
+
    ```bash
-   # Sukonfigūruokite OpenCode naudoti OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Naudokite MLX modelius
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Atminties valdymas
 
-**Svarbu**: turint 24GB bendrosios atminties vienu metu gali veikti tik **vienas didelis MLX modelis**.
+**Svarbu** : tik su 24 GB unifikuota atmintimi** vienu metu gali veikti vienas didelis MLX modelis** .
 
-- Gemma 26B: ~15.9GB didžiausias atminties naudojimas
-- Qwen 3.8 27B: ~13.1GB didžiausias atminties naudojimas
+- Gemma 26B: ~ 15,9 GB maksimali atmintis
+- Qwen 3.8 27B: ~ 13.1GB didžiausia atmintis
 
-Tai turite valdyti rankiniu būdu:
+Turite tai valdyti rankiniu būdu:
 
 - Vienu metu paleiskite tik vieną MLX serverį arba
-- Abu paleiskite atskiruose kompiuteriuose, arba
-- Prieš paleisdami kitą, sustabdykite vieną serverį
+- Paleiskite abu atskirose mašinose arba
+- Sustabdykite vieną prieš pradėdami kitą
 
-OmniRoute automatiškai nevaldo MLX serverio procesų — jis tik nukreipia užklausas į jūsų sukonfigūruotus su OpenAI suderinamus galinius taškus.
+OmniRoute automatiškai nevaldo MLX serverio procesų — jis tik nukreipia užklausas į jūsų sukonfigūruotus su OpenAI suderinamus galutinius taškus.
 
-#### Įrankių iškvietimo palaikymas
+#### Pagalba skambinant į įrankį
 
-Abu modeliai palaiko su OpenAI suderinamą įrankių iškvietimą. Išbandykite naudodami:
+Abu modeliai palaiko su OpenAI suderinamą įrankių iškvietimą. Išbandyti su:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -175,13 +171,13 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 #### Trikčių šalinimas
 
-| Problema                     | Sprendimas                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Serverio nepavyksta paleisti | Patikrinkite `uv run mlx_lm.server --help` ir modelių ID                                               |
-| Nepakanka atminties          | Įsitikinkite, kad veikia tik vienas modelis; uždarykite kitas programas; patikrinkite Activity Monitor |
-| Atsisakoma užmegzti ryšį     | Patikrinkite, ar serveris veikia tinkamame prievade (11435/11436)                                      |
-| Atsakymai lėti               | Per pirmąją užklausą modelis įkeliamas į atmintį (~30-60s); tolesnės užklausos vykdomos greitai        |
-| Nepavyksta iškviesti įrankio | Įsitikinkite, kad modelis palaiko įrankius; OmniRoute žurnaluose patikrinkite vertimo klaidas          |
+| problema                       | Sprendimas                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Serveris nepasileidžia         | Patikrinkite `uv run mlx_lm.server --help` ir patikrinkite IDs modelį                                   |
+| Pritrūko atminties             | Užtikrinkite, kad veiktų tik vienas modelis; uždaryti kitas programas; patikrinkite „Activity Monitor“. |
+| Ryšio atsisakyta               | Patikrinkite, ar serveris veikia tinkamu prievadu (11435/11436)                                         |
+| Lėti atsakymai                 | Pirmoji užklausa įkelia modelį į atmintį (~ 30-60s); vėlesni prašymai yra greiti                        |
+| Įrankio iškvietimas nepavyksta | Įsitikinkite, kad modelis palaiko įrankius; patikrinkite, ar OmniRoute žurnaluose nėra vertimo klaidų   |
 
 ---
 
@@ -272,77 +268,56 @@ Tada naudokite `model: "auto"`, o OmniRoute automatiškai parinks geriausią tei
 
 ---
 
-## Konkretiems teikėjams skirta sąranka
+## Konkrečiam teikėjui skirta sąranka
 
 ### OpenAI
 
-1. Gaukite API raktą: https://platform.openai.com/api-keys
+1. Gaukite API raktą: <https://platform.openai.com/api-keys>
 2. OmniRoute: Teikėjai → Pridėti teikėją → OpenAI
-3. Įklijuokite API raktą → Prisijungti
+3. Įklijuokite API raktą → Connect
 
 ### Anthropic
 
-1. Gaukite API raktą: https://console.anthropic.com/
+1. Gaukite API raktą: <https://console.anthropic.com/>
 2. OmniRoute: Teikėjai → Pridėti teikėją → Anthropic
-3. Įklijuokite API raktą → Prisijungti
+3. Įklijuokite API raktą → Connect
 
 ### Google (Gemini)
 
-1. Gaukite API raktą: https://aistudio.google.com/apikey
+1. Gaukite API raktą: <https://aistudio.google.com/apikey>
 2. OmniRoute: Teikėjai → Pridėti teikėją → Gemini
-3. Įklijuokite API raktą → Prisijungti
+3. Įklijuokite API raktą → Connect
 
 ### DeepSeek
 
-1. Gaukite API raktą: https://platform.deepseek.com/
+1. Gaukite API raktą: <https://platform.deepseek.com/>
 2. OmniRoute: Teikėjai → Pridėti teikėją → DeepSeek
-3. Įklijuokite API raktą → Prisijungti
+3. Įklijuokite API raktą → Connect
 
-### Qoder: pasirinkite kredencialų perdavimo būdą
+### Qoder: pasirinkite kredencialų transportą
 
-Qoder reikalingi kredencialai. Du jų perdavimo būdai pasižymi skirtingomis galimybėmis; vien modelio pavadinimas
-nenurodo, ką gali atlikti konkretus ryšys.
+Qoder reikia kredencialų. Jo dvi transporto priemonės turi skirtingas galimybes; vien modelio pavadinimas nenurodo, ką gali padaryti konkretus ryšys.
 
-| Kredencialas                                    | OmniRoute perdavimo būdas                           | Iškviečiančiojo įrankių iškvietimas                                   | Srautinis perdavimas                                        |
-| ----------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| PAT, prasidedantis `pt-`                        | Vietinis `qodercli` procesas OmniRoute serveryje    | Nepalaikomas                                                          | Buferizuotas: SSE siunčiamas tik CLI grąžinus visą atsakymą |
-| Ne PAT prieigos prieigos raktas arba API raktas | Su OpenAI suderinamas DashScope HTTP galinis taškas | Perduodamas toliau, atsižvelgiant į aukštesniojo lygio modelį / raktą | Aukštesniojo lygio HTTP/SSE kelias                          |
+| Kredencialas                           | OmniRoute transportas                                             | Skambintojo įrankio skambinimas                    | Srautinis perdavimas                                               |
+| -------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| PAT prasidedantis `pt-`                | Vietinis `qodercli` procesas OmniRoute pagrindiniame kompiuteryje | Nepalaikoma                                        | Buferinis: SSE siunčiamas tik po to, kai CLI grąžina visą atsakymą |
+| Ne PAT prieigos raktas arba API raktas | DashScope OpenAI suderinamas HTTP galutinis taškas                | Pravažiuota, atsižvelgiant į prieš srovę model/key | Prieš srovę HTTP/SSE kelias                                        |
 
-Jei naudojate PAT, įdiekite Qoder CLI tame pačiame serveryje arba konteineryje kaip OmniRoute. Vykdomasis failas
-turi būti aptinkamas kaip `qodercli`, kitu atveju nustatykite `CLI_QODER_BIN` į jo vykdomojo failo kelią. Tik
-Docker pagrindiniame kompiuteryje įdiegtas CLI nėra automatiškai pasiekiamas konteineryje. Jei dvejetainio
-failo nėra, pateikiama aiški klaida, nurodanti įdiegti programą arba nustatyti kelią.
+Jei naudojate PAT, įdiekite Qoder CLI tame pačiame pagrindiniame kompiuteryje arba konteineryje kaip ir OmniRoute. Vykdomasis failas turi būti aptinkamas kaip `qodercli` arba nustatyti `CLI_QODER_BIN` į vykdomojo failo kelią. CLI įdiegtas tik Docker pagrindiniame kompiuteryje, konteineryje automatiškai nėra. Trūksta dvejetainių failų sukelia aiškią klaidą, nukreipiančią jus į diegimo arba kelio nustatymą.
 
-PAT pokalbių keliui taikomas 45 sekundžių proceso skirtasis laikas. Jis sujungia pokalbį į vieną
-užklausą ir iškviečia CLI nesrautiniu spausdinimo režimu. Nurodžius `stream: true`,
-atsakymo apvalkalas pakeičiamas į SSE; tai nesuteikia laipsniško aukštesniojo lygio žetonų pristatymo.
-CLI patvirtinimui / modelių sąrašo gavimui taikomas atskiras 20 sekundžių skirtasis laikas. Tai yra dabartinės kodo
-numatytosios reikšmės, o ne prietaisų skydelyje konfigūruojami nustatymai.
+PAT pokalbių kelias turi 45 sekundžių proceso skirtąjį laiką. Jis paverčia pokalbį raginimu ir iškviečia CLI ne srautinio spausdinimo režimu. Paprašius `stream: true` atsakymo vokas pakeičiamas į SSE; jis neteikia laipsniško prieigos rakto pristatymo. CLI validation/model sąraše naudojamas atskiras 20 sekundžių skirtasis laikas. Tai yra dabartiniai numatytieji kodo nustatymai, o ne konfigūruojami prietaisų skydelio nustatymai.
 
-PAT ryšius naudokite paprastiems pokalbiams. Agento užklausose, kuriose perduodami `tools` arba pasenusios `functions`,
-PAT paskyros neįtraukiamos renkantis kredencialus, įskaitant prisegtus kombinuotuosius tikslus. Mišrus
-Qoder telkinys vis tiek gali pasirinkti savo HTTP paskyrą. Tiesioginiai PAT vykdyklės iškvietimai taip pat aiškiai
-nutraukiami prieš paleidžiant CLI, užuot tyliai atmetus įrankių apibrėžtis. Šis
-apribojimas taikomas API iškviečiančiojo pateiktiems įrankiams, o ne vidiniams įrankiams, kuriuos gali naudoti pats Qoder
-CLI. HTTP raktas negarantuoja, kad kiekvienas modelis palaiko įrankius; vis tiek taikomos įprastos
-modelio galimybių patikros.
+Naudokite PAT ryšius paprastam pokalbiui. Į agento užklausas, kuriose yra `tools` arba senas `functions` PAT paskyros neįtraukiamos renkantis kredencialus, įskaitant prisegtus kombinuotus taikinius. Mišrus Qoder baseinas vis tiek gali pasirinkti savo HTTP paskyrą. Tiesioginiai iškvietimai PAT vykdytojui taip pat nepavyksta prieš paleidžiant CLI, o ne tyliai atmetus įrankių apibrėžimus. Šis apribojimas taikomas API skambinančiojo teikiamiems įrankiams, o ne jokiems vidiniams įrankiams, kuriuos Qoder CLI gali naudoti pats. HTTP raktas negarantuoja, kad kiekvienas modelis palaiko įrankius; vis dar galioja įprasti modelio pajėgumų patikros.
 
-Naršyklės OAuth pasiekiamas tik administratoriui sukonfigūravus visus penkis nustatymus:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` ir `QODER_OAUTH_CLIENT_SECRET`. Pagal numatytuosius nustatymus jų reikšmės tuščios; jei
-diegimas nesukonfigūruotas, reikia importuoti palaikomus kredencialus, o ne daryti prielaidą,
-kad prisijungimo per naršyklę eiga paruošta.
+Naršyklė OAuth pasiekiama tik tada, kai administratorius sukonfigūruoja visus penkis nustatymus: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` ir `QODER_OAUTH_CLIENT_SECRET`. Pagal numatytuosius nustatymus jie yra tušti; nesukonfigūruotas diegimas turėtų naudoti palaikomą kredencialų importavimą, o ne manyti, kad naršyklės prisijungimo srautas yra paruoštas.
 
-Įgyvendinimo nuorodos: [Qoder vykdyklė](../../open-sse/executors/qoder.ts),
-[CLI vykdymo aplinka](../../open-sse/services/qoderCli.ts) ir
-[OAuth konfigūracija](../../src/lib/oauth/constants/oauth.ts). Laipsniškas PAT srautinis perdavimas
-ir konfigūruojamas skirtasis laikas yra atskiri patobulinimai; šis veikimas jų nežada.
+Diegimo nuorodos: [Qoder vykdytojas](../../open-sse/executors/qoder.ts), [CLI vykdymo laikas](../../open-sse/services/qoderCli.ts) ir [OAuth konfigūracija](../../src/lib/oauth/constants/oauth.ts). Laipsniškas PAT srautinis perdavimas ir konfigūruojamas laikas yra atskiri patobulinimai; toks elgesys jiems nežada.
 
 ### Groq
 
-1. Gaukite API raktą: https://console.groq.com/
+1. Gaukite API raktą: <https://console.groq.com/>
 2. OmniRoute: Teikėjai → Pridėti teikėją → Groq
-3. Įklijuokite API raktą → Prisijungti
+3. Įklijuokite API raktą → Connect
 
 ---
 

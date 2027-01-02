@@ -26,27 +26,34 @@ OmniRoute 有**四種憑證家族**，可用於授權管理路由。
 
 ## 範圍矩陣
 
-API 金鑰管理範圍和存取權杖範圍是不同的詞彙。MCP 工具範圍是第三種詞彙，使用 `scopeMatches` 檢查，而不是下表中任一函數。並排比較：[三個範圍命名空間](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
+API 金鑰管理範圍和存取令牌範圍是不同的詞彙。 MCP工具範圍是第三個詞彙，使用`scopeMatches`而不是下表中的任一函數來檢查。並排：[三個範圍名稱空間](../frameworks/MCP-SERVER.md#three-scope-namespaces)。
 
-### 存取權杖範圍 (`oma_live_…`)
+### 存取令牌範圍 (`oma_live_…`)
 
-| 範圍    | 典型操作                                     |
-| ------- | -------------------------------------------- |
-| `read`  | 權杖允許查看的列表/狀態 GET 請求             |
-| `write` | 管理員權限以下的變更 (建立/更新/刪除)        |
-| `admin` | 完整的遠端 CLI / 連線權杖 (密碼引導預設在此) |
+| 範圍    | 典型操作                                       |
+| ------- | ---------------------------------------------- |
+| `read`  | List/status GETs允許該令牌查看                 |
+| `write` | 管理員以下的突變 (create/update/delete)        |
+| `admin` | 完整遠端CLI / 連線令牌（此處預設密碼引導程式） |
 
-具有 `read` 權限的權杖無法呼叫 `write` 路由。執行時訊息格式：`存取權杖範圍 '<have>' 不足；需要 '<need>'。`
+具有`read`的令牌無法呼叫`write`路由。運行時訊息形狀： `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### API 金鑰管理範圍
+這些變更需要`admin` （`src/server/authz/accessScopes.ts`有完整清單）：
 
-| 範圍     | 意義                                                         |
-| -------- | ------------------------------------------------------------ |
-| (無)     | 僅限推論。管理路由返回 403。                                 |
-| `manage` | 管理 API (與 `requireManagementAuth` API 金鑰分支相同的閘道) |
-| `admin`  | 也滿足 `hasManageScope` (被視為具備管理能力)                 |
+- 提供者連接 (`/api/providers`) 和自訂提供者節點 (`/api/provider-nodes`)；
+- API密鑰 (`/api/keys`);
+- CLI配置寫入伺服器主機（`/api/cli-tools/apply`、 `guide-settings`、 `hermes-agent-settings`和`backups`）；
+- 代理程式的新地址或保留其已儲存憑證的日誌匯出目標。使用`write`，在同一請求中再次發送憑證。中繼始終保留其令牌，因此它的新位址需要`admin`。
 
-在 API 金鑰 / API 管理器使用者介面中啟用金鑰上的 `manage`。除非您刻意授予該範圍，否則不要將聊天客戶端金鑰重複用於自動化。
+### API金鑰管理範圍
+
+| 範圍         | 意義                                                       |
+| ------------ | ---------------------------------------------------------- |
+| （沒有任何） | 僅供推論。管理路由返回 403。                               |
+| `manage`     | 管理API （與`requireManagementAuth` API-key 分支相同的門） |
+| `admin`      | 也滿足`hasManageScope` （視為有管理能力）                  |
+
+在API Keys / API Manager UI中的金鑰上啟用`manage`。除非您故意授予該範圍，否則請勿重複使用聊天用戶端金鑰來實現自動化。
 
 ---
 

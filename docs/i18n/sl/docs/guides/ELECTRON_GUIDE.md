@@ -177,19 +177,23 @@ Vztrajal pri `<DATA_DIR>/server.env`. `DATA_DIR` se razreši na:
 
 ## Iskanje okoljske datoteke
 
-Pred ustvarjanjem strežnika glavni proces (`getPreferredEnvFilePath()` in `electron/main.js`) izbere** eno** datoteka `.env` : prva od teh, ki obstaja.
+Pred ustvarjanjem strežnika glavni proces (`readEnvFile()` in `electron/lib/envFileRules.js`) izbere** eno** datoteka `.env` : prva od teh, ki obstaja.
 
 1. `$DATA_DIR/.env`, ko je `DATA_DIR` nastavljen v okolju, s katerim je bila aplikacija zagnana.
 2. `<resolved DATA_DIR>/.env` z enakimi privzetimi nastavitvami kot zgoraj: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` ali `~/.omniroute/.env` na Linux in macOS.
-3. `.env` v delovnem imeniku procesa.
+3. `.env` v delovnem imeniku procesa, mapa, iz katere je bila odprta aplikacija.
 
-Glavni proces bere samo to datoteko; poznejši kandidati niso združeni. Strežniško okolje je nato zgrajeno s to prednostjo (najvišji prvi):
+Prva dva lahko nastavita vsako spremenljivko. Tretji sledi istemu pravilu kot ukazna vrstica: nastavi lahko samo `REQUIRE_API_KEY` (za vklop), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` in `FORCE_COLOR`. Ko ima druge vrstice, jih sporočilo poimenuje in prikaže datoteko, v katero jih želite premakniti. V načinu brez glave gredo imena samo v dnevnik. Če je ena od vrstic `DATA_DIR`, zapišite celotno pot te mape v novo datoteko.
+
+Glavni proces bere samo datoteko, ki jo je izbral; poznejši kandidati niso združeni. Strežniško okolje je nato zgrajeno s to prednostjo (najvišji prvi):
 
 1. Procesno okolje Electron (spremenljivke, podedovane od tistega, kar je zagnalo aplikacijo).
 2. Izbrana datoteka `.env`.
 3. `<DATA_DIR>/server.env` (skrivnosti zagonskega sistema zgoraj).
 
-Okolje procesa se zajame, ko se aplikacija zažene, tako da spremenljivka sistemskega ali uporabniškega okolja, nastavljena med izvajanjem aplikacije (vključno s tem, ko je v pladnju, potem ko je njeno okno zaprto), ne doseže strežnika, dokler aplikacija ni popolnoma zaprta in znova zagnana. Za gumbe izvajalnega okolja, kot je `CONTEXT_LENGTH_<PROVIDER>` (glejte [Okoljske spremenljivke: dolžina konteksta na ponudnika](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), izberite datoteko `.env` in nato popolnoma zaprite (pladenj,** Odnehaj** ) in znova zaženite.
+Prazna vrednost nikoli ne nadomesti tiste z nižje ravni, zato `JWT_SECRET=` v kopiji `.env.example` pusti shranjeno skrivnost v uporabi.
+
+Okolje procesa se zajame, ko se aplikacija zažene, tako da spremenljivka sistemskega ali uporabniškega okolja, nastavljena med izvajanjem aplikacije (vključno s tem, ko je v pladnju, potem ko je njeno okno zaprto), ne doseže strežnika, dokler aplikacija ni v celoti zaprta in znova zagnana. Za gumbe izvajalnega okolja, kot je `CONTEXT_LENGTH_<PROVIDER>` (glejte [Okoljske spremenljivke: dolžina konteksta na ponudnika](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), izberite datoteko `.env` in nato popolnoma zaprite (pladenj,** Odnehaj** ) in znova zaženite.
 
 ## Okno in pladenj
 
@@ -197,6 +201,15 @@ Okolje procesa se zajame, ko se aplikacija zažene, tako da spremenljivka sistem
 - macOS: `titleBarStyle: "hiddenInset"`, semafor pri `{ x: 16, y: 16 }`.
 - Windows/Linux: izvorna naslovna vrstica.
 - Gumb za zapiranje minimizira na pladenj; meni pladnja ima** Odprite OmniRoute** ,** Odpri nadzorno ploščo** (zunanji brskalnik),** Vrata strežnika** podmeni,** Preverite posodobitve** ,** Odnehaj** .
+
+### Tek brez okna
+
+Zaženite aplikacijo z `--headless`, da zaženete njen strežnik brez okna in ikone na pladnju. Ne odpre vam brskalnika: odprite nadzorno ploščo na `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` izklopi tudi nadzorno ploščo (glejte [Brezglavi način](./HEADLESS.md) ).
+
+- **Napišite točno `true`.** Strežnik in CLI sprejemata tudi `1`, `yes` in `on`. V aplikaciji te vrednosti odprejo okno na `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Nastavite ga v okolju, iz katerega se aplikacija zažene.** Datoteka `.env` doseže strežnik, ne pa tudi okna, zato se pojavi ista napaka, tudi z `true`.
+- **Če želite preveriti, ali deluje,** odpri `http://127.0.0.1:20128/api/monitoring/health`. Ponovni zagon aplikacije ne pokaže ničesar.
+- **Da bi ga ustavil,** uporabite terminal, ki je zagnal aplikacijo. Brez pladnja ni** Odnehaj** in aplikacija tam natisne `Press Ctrl+C to terminate the process.` ko je njen strežnik pripravljen.
 
 ## Politika varnosti vsebine
 

@@ -793,19 +793,18 @@ X-Federation-Version: 1
 
 ## MCP алати (8)
 
-Регистровани у `open-sse/mcp-server/` заједно са постојећим алатима. Ограничени су на
-опсег дозвола `gamification`.
+Регистрован у [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Регистар проглашава `read:gamification` за алате за читање и `write:gamification` за пренос и креирање позива. `?` означава унос који се може изоставити.
 
-| Алат                       | Опис                                                       | Улазна шема                  |           |
-| -------------------------- | ---------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Преузима ранг-листу за опсег/период                        | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Преузима ранг позиваоца и суседне позиције                 | `{ scope }`                  |
-| `gamification_profile`     | Преузима сажетак XP-а, нивоа, титуле и низа                | `{}`                         |
-| `gamification_badges`      | Наводи освојене значке или све дефиниције                  | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Шаље токене другом кориснику                               | `{ to, amount }`             |
-| `gamification_invite`      | Генерише или приказује позивне кодове                      | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Наводи или повезује сервере заједнице                      | `{ action, token? }`         |
-| `gamification_anomalies`   | Приказује извештаје о аномалијама (администраторски опсег) | `{ limit?, since? }`         |
+| Алат                       | Опис                                                        | Инпут Сцхема                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Добијте ранг листе лидера за опсег                          | `scope?` (енум: `global`, `weekly`, `monthly`, `tokens_shared`; подразумевано `global`), `limit?` (број, 1–100; подразумевано 50) |
+| `gamification_rank`        | Добијте ранг API кључа у ранг листи лидера                  | `apiKeyId` (стринг), `scope?` (енум: `global`, `weekly`, `monthly`, `tokens_shared`; подразумевано `global`)                      |
+| `gamification_profile`     | Набавите XP, ниво, титулу, низ и значке за API кључ         | `apiKeyId` (стринг)                                                                                                               |
+| `gamification_badges`      | Наведите дефиниције значке или зарађене значке за API кључ  | `apiKeyId?` (стринг), `category?` (стринг)                                                                                        |
+| `gamification_transfer`    | Пренесите токене између API кључева                         | `fromApiKeyId` (стринг), `toApiKeyId` (стринг), `amount` (позитиван број), `reason?` (стринг)                                     |
+| `gamification_invite`      | Креирајте токен за позивницу за везу са сервером            | `apiKeyId` (стринг), `serverUrl?` (стринг), `maxUses?` (позитиван број; подразумевано 1)                                          |
+| `gamification_servers`     | Наведите повезане сервере заједнице                         | `{}`                                                                                                                              |
+| `gamification_anomalies`   | Добијте означену аномалну XP активност (само администратор) | `{}`                                                                                                                              |
 
 ---
 

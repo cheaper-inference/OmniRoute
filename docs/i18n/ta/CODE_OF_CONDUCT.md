@@ -58,7 +58,7 @@
 
 துஷ்பிரயோகம், துன்புறுத்தல் அல்லது வேறுவிதமாக ஏற்றுக்கொள்ள முடியாத நடத்தை போன்ற நிகழ்வுகள் ஒரு தனியார் பாதுகாப்பு ஆலோசனையைத் திறப்பதன் மூலம் அமலாக்கத்திற்கு பொறுப்பான சமூகத் தலைவர்களிடம் புகாரளிக்கப்படலாம்.
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-அல்லது digosouza.pw@outlook.com இல் பராமரிப்பாளருக்கு மின்னஞ்சல் அனுப்புவதன் மூலம். பாதுகாப்பு-உணர்திறன் நிகழ்வுகளுக்கு, [`SECURITY.md`](SECURITY.md) பார்க்கவும். அனைத்து புகார்களும் உடனடியாகவும் நியாயமாகவும் மதிப்பாய்வு செய்யப்பட்டு விசாரிக்கப்படும்.
+அல்லது <diegosouza.pw@outlook.com> இல் பராமரிப்பாளருக்கு மின்னஞ்சல் அனுப்புவதன் மூலம். பாதுகாப்பு-உணர்திறன் நிகழ்வுகளுக்கு, [`SECURITY.md`](SECURITY.md) பார்க்கவும். அனைத்து புகார்களும் உடனடியாகவும் நியாயமாகவும் மதிப்பாய்வு செய்யப்பட்டு விசாரிக்கப்படும்.
 
 எந்தவொரு சம்பவத்தையும் நிருபரின் தனியுரிமை மற்றும் பாதுகாப்பை மதிக்க அனைத்து சமூகத் தலைவர்களும் கடமைப்பட்டுள்ளனர்.
 
@@ -90,17 +90,15 @@
 
 **விளைவு**: சமூகத்திற்குள் எந்தவிதமான பொதுத் தொடர்பிலும் ஈடுபடுவதற்கு நிரந்தரத் தடை விதிக்கப்படும்.
 
-## Attribution
+## பண்புக்கூறு
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+இந்த நடத்தை நெறிமுறையானது [Contributor Covenant][homepage], பதிப்பு 2.1, இல் கிடைக்கும்
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+சமூக தாக்க வழிகாட்டுதல்கள் [Mozillaவின் நடத்தை நெறிமுறை அமலாக்க ஏணியால்](https://github.com/mozilla/diversity) ஈர்க்கப்பட்டன.
 
-[homepage]: https://www.contributor-covenant.org
+[முகப்புப்பக்கம்]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+இந்த நடத்தை நெறிமுறை பற்றிய பொதுவான கேள்விகளுக்கான பதில்களுக்கு, FAQ ஐப் பார்க்கவும்
+<https://www.contributor-covenant.org/faq> மொழிபெயர்ப்புகள் கிடைக்கின்றன
+<https://www.contributor-covenant.org/translations>.

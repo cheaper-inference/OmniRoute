@@ -104,7 +104,8 @@ Kucheza tena kunawezeshwa `requiresReasoningReplay(provider, model)` inaporudi `
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; vibadala vya `-nothink` havijajumuishwa)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -158,10 +159,11 @@ Akiba inafichua ncha mbili chini ya `src/app/api/cache/reasoning/route.ts`. Zote
 
 - **Kusafisha:** `cleanupReasoningCache()` husafisha maingizo ya kumbukumbu ambayo muda wake umekwisha na huendesha `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Wahudumu wa afya hupiga simu hii mara kwa mara.
 - **Urejeshaji wa ajali:** Baada ya kuwasha upya, kumbukumbu ni tupu lakini DB bado ina maingizo ambayo hayajaisha muda wake. Utafutaji wa kwanza wa `tool_call_id` iliyotolewa ni hit DB ; uchunguzi unaofuata ni kumbukumbu.
-- **Boresha dokezo:** maingizo yaliendelea kabla ya mabadiliko ya nafasi ya provider/model kutumia muhtasari uliopita na kutolingana tena; hubakia katika SQLite hadi saa 2 h TTL zao zitakapoisha na kusafishwa.
-- **Hakuna hoja, hakuna kache:** `cacheReasoningFromAssistantMessage` hurejesha `0` wakati ujumbe msaidizi hauna sehemu ya `reasoning_content` / `reasoning`, kwa hivyo majibu yasiyo ya kufikiri hayagharimu chochote.
-- **Uandishi umefungwa pia:** tovuti zote mbili za simu katika `chatCore.ts` (zisizotiririsha na kutiririsha) piga tu `cacheReasoningFromAssistantMessage()` wakati `requiresReasoningReplay(provider, model)` ni `true` — kivumishi sawa cha ukaguzi wa upande uliosomwa. Usakinishaji ambao haugusi mtoa huduma wa kucheza tena huacha kulipia uandishi, usasishaji wa faharasa, na try/catch kwa kila jibu linalotokana na sababu.
-- **Watoa huduma wasio madhubuti:** Wakati `requiresReasoningReplay` ni `false` na umbizo lengwa ni OpenAI, mfasiri** vipande** sehemu yoyote `reasoning_content` kutoka kwa jumbe zinazotoka — OpenAI Ukamilishaji wa Gumzo haukubali.
+- **Boresha dokezo:** maingizo yaliendelea kabla ya mabadiliko ya nafasi ya majina provider/model kutumia muhtasari uliopita na kutolingana tena; hubakia katika SQLite hadi saa 2 h TTL zao zitakapoisha na kusafishwa.
+- **Hakuna hoja, hakuna kache:** `cacheReasoningFromAssistantMessage` hurejesha `0` wakati ujumbe wa msaidizi hauna sehemu ya `reasoning_content` / `reasoning`, kwa hivyo majibu yasiyo ya kufikiri hayagharimu chochote.
+- **Uandishi umefungwa pia:** tovuti zote mbili za simu katika `chatCore.ts` (zisizotiririsha na kutiririsha) piga tu `cacheReasoningFromAssistantMessage()` wakati `requiresReasoningReplay(provider, model)` ni `true` — kivumishi sawa cha ukaguzi wa upande uliosomwa. Usakinishaji ambao haugusi mtoa huduma wa kucheza tena huacha kulipia uandishi, usasishaji wa faharasa na try/catch kwa kila jibu linalotokana na sababu.
+- **Watoa huduma wasio madhubuti:** Wakati `requiresReasoningReplay` ni `false` na umbizo lengwa ni OpenAI, mfasiri** vipande** sehemu yoyote ya `reasoning_content` kutoka kwa jumbe zinazotoka — OpenAI Chat Completions haikubali.
+- **Uhifadhi nyemelezi wa Qwen4:** Chaguo-msingi ya `preserve_thinking` ya Qwen4 imewashwa, na NVIDIA/Inferway inakubali `reasoning_content` iliyorejelewa kwenye zamu za zana za ufuatiliaji. Miundo hii huweka client/translated halisi au hoja zilizonaswa kwenye historia ya zana ya umbizo la OpenAI na kucheza tena fikra zilizoakibishwa kwenye historia ya zana inayolengwa na Claude, huku vibadala vya `-nothink` vikisalia kutengwa na wapangishi wasio thabiti hawapokei kishika nafasi sanisi kwenye kache iliyokosa kwa umbizo lengwa.
 
 ## Muse Opaque-Hoja Umiliki
 

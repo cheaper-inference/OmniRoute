@@ -12,22 +12,22 @@ Pilnīgs ceļvedis pakalpojumu sniedzēju konfigurēšanai, kombināciju izveide
 
 ## Satura rādītājs
 
-- [Cenas īsumā](#-pricing-at-a-glance)
-- [Izmantošanas gadījumi](#-use-cases)
-- [Pakalpojumu iestatīšana](#-provider-setup)
+- [Cenu noteikšana īsumā](#-pricing-at-a-glance)
+- [Lietošanas gadījumi](#-use-cases)
+- [Pakalpojumu sniedzēja iestatīšana](#-provider-setup)
 - [CLI integrācija](#-cli-integration)
 - [Izvietošana](#-deployment)
 - [Pieejamie modeļi](#-available-models)
-- [Uzlabotas funkcijas](#-advanced-features)
-- [Automātiskā maršrutēšana (bez konfigurēšanas)](#-auto-routing-zero-config)
+- [Papildu funkcijas](#-advanced-features)
+- [Automātiskā maršrutēšana (nulles konfigurācija)](#-auto-routing-zero-config)
 - [MCP un A2A integrācija](#-mcp--a2a-integration)
 - [Prasmju sistēma](#-skills-system)
 - [Atmiņas sistēma](#-memory-system)
-- [Webhooki](#-webhooks)
-- [Mākoņa agenti](#-cloud-agents)
-- [Programmatiskā pārvaldība](#-programmatic-management)
+- [Tīmekļa aizķeres](#-webhooks)
+- [Mākoņu aģenti](#️-cloud-agents)
+- [Programmatiskā vadība](#️-programmatic-management)
 - [Iekšējais CLI](#-internal-cli)
-- [Darbvirsmas lietotne (Electron)](#-desktop-application-electron)
+- [Darbvirsmas lietojumprogramma (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -251,6 +251,8 @@ Modeļi: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 Jūs varat pārkārtot kombinētās kartes tieši** Informācijas panelis → Combos** velkot katras kartes turi. Pasūtījums tiek saglabāts SQLite un atjaunots pēc atkārtotas ielādes.
 
+Kombinācijai, kurā nav tērzēšanas mērķu, tās kartītē tiek parādīts katram netukšajam iespēju maršrutam konfigurēto mērķu skaits. Rediģēšana tiek atvērta pakalpojumā Chat, ja tai ir mērķi, vai arī pirmajā konfigurētajā iespējā. Vadības režīmā soļu posms parāda izvēlētā maršruta mērķus; pārslēgšanas iespējas no Steps saglabā šo posmu atvērtu.
+
 ### Atrodiet pakalpojumu sniedzēju, modeli vai kontu
 
 Sadaļā Izveidot vai rediģēt kombināciju soli pa solim nodrošinātājs, modelis, konts un kombinētās atsauces atlasītāji ietver vietējās meklēšanas lauku. Meklējiet pēc parādītā nosaukuma, identifikatora, nodrošinātāja aizstājvārda vai modeļa avota, pēc tam noklikšķiniet uz rezultāta vai izmantojiet bulttaustiņus un Enter. Visiem vairākiem meklēšanas vienumiem ir jāatbilst. Notīrot meklēšanu vai nospiežot taustiņu Escape, atlasītā vērtība netiek mainīta.
@@ -365,10 +367,10 @@ Model: cc/claude-opus-4-7
 
 ## 🚀 izvietošana
 
-### Globālā npm instalēšana (ieteicams)
+### Globālais npm install (ieteicams)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -431,10 +433,10 @@ omniroute autostart disable
 
 Kad jums vairs nav nepieciešams OmniRoute, mēs piedāvājam divus ātrus skriptus tīrai noņemšanai:
 
-| Pavēli                   | Darbība                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Noņem sistēmas lietotni, bet** saglabā jūsu DB un konfigurācijas** `~/.omniroute`.                |
-| `npm run uninstall:full` | Tiek neatgriezeniski noņemta lietotne AND** dzēš visas konfigurācijas, atslēgas un datu bāzes** . |
+| Pavēli                   | Darbība                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Noņem sistēmas lietotni, bet** saglabā jūsu DB un konfigurācijas** `~/.omniroute`.                 |
+| `npm run uninstall:full` | Programma AND tiek neatgriezeniski noņemta** dzēš visas konfigurācijas, atslēgas un datu bāzes** . |
 
 > Piezīme. Lai palaistu šīs komandas, dodieties uz OmniRoute projekta mapi (ja to klonējāt) un palaidiet tās. Alternatīvi, ja tā ir instalēta globāli, varat vienkārši palaist `npm uninstall -g omniroute`.
 
@@ -535,60 +537,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -596,11 +598,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -643,9 +645,9 @@ Lai iegūtu pilnu atsauci uz vides mainīgo, skatiet [README](../README.md).
 
 > Tālāk esošais saraksts ir izveidots no `open-sse/config/providerRegistry.ts` versijai 3.8.0. Mākoņkatalogi (Gemini, OpenRouter u.c.) tiek dinamiski sinhronizēti —, lai atvērtu pilnu tiešraides katalogu** Dashboard → Providers → [provider] → Pieejamie modeļi** vai zvaniet uz `GET /api/models/catalog`.
 >
-> Ja pakalpojumu sniedzēja iebūvētais saraksts ir novirzījies, izmantojiet** Importēt no /models** šajā lapā (vai iespējojiet** Automātiskā sinhronizācija** ), lai izvilktu tiešraides augšupvērsto katalogu. Tas tika pārbaudīts 3.8.50 versijā LLM7.io (`gemini-3.1-flash-lite`) un UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Apputeksnēšanas anonīmā piekļuve saglabājās ierobežota augštecē tās pašas pārbaudes laikā.
+> Ja pakalpojumu sniedzēja iebūvētais saraksts ir novirzījies, izmantojiet** Imports no /models** šajā lapā (vai iespējojiet** Automātiskā sinhronizācija** ), lai izvilktu tiešraides augšupvērsto katalogu. Tas tika pārbaudīts 3.8.50 versijā LLM7.io (`gemini-3.1-flash-lite`) un UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Apputeksnēšanas anonīmā piekļuve saglabājās ierobežota augštecē tās pašas pārbaudes laikā.
 
-**Claude kods (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ piepūles līmeņi: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -669,7 +671,7 @@ Lai iegūtu pilnu atsauci uz vides mainīgo, skatiet [README](../README.md).
 
 **Mistral (`mistral/`)** — ES mitināts: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (atkāpjas 2027.04.30.; izmantot `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral pārtrauc Codestral 2026.12.31.; OmniRoute to noraida ar 410 no šī datuma)
 
-**apjukums (`pplx/`)** — paplašinātā meklēšana: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Perplexity (`pplx/`)** — paplašinātā meklēšana: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — atvērtā koda: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bezmaksas), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -683,11 +685,11 @@ Lai iegūtu pilnu atsauci uz vides mainīgo, skatiet [README](../README.md).
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama mākonis (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
 **Gemini (Google Cloud `gemini/`)** : sinhronizēts tiešraidē ar API taustiņu no Google — bez statiskā saraksta. Pievienojiet atslēgu** Informācijas paneļa → nodrošinātāji** tad izmantojiet** Pieejamie modeļi** lai importētu pašreizējo katalogu (piemēram, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-#### Vertex AI ar lietojumprogrammas noklusējuma akreditācijas datiem
+### Vertex AI ar lietojumprogrammas noklusējuma akreditācijas datiem
 
 ADC pēc noklusējuma ir izslēgts. Vispirms iestatiet `OMNIROUTE_VERTEX_ADC=true` serverī: tas ļauj bezatslēgas Vertex savienojumam izmantot paša OmniRoute saimniekdatora Google Cloud identitāti.
 
@@ -732,14 +734,24 @@ Vai izmantojiet informācijas paneli:** Providers → [Provider] → Custom Mode
 
 Piezīmes:
 
-- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāli pievienojiet, importējiet un sinhronizējiet visu, kas atrodas tajā pašā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
+- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāla pievienošana, importēšana un automātiska sinhronizēšana visu zemi vienā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
 - The** Pielāgoti modeļi** sadaļa ir paredzēta pakalpojumu sniedzējiem, kuri neatklāj pārvaldīto pieejamo modeļu importēšanu.
 
 ### Iebūvēts Anthropic ar pielāgotu ziņojumu galapunktu
 
-Lai nosūtītu iebūvēto**Anthropic** API atslēgas savienojums caur vārteju, rediģējiet savienojumu, izvēlieties** Papildu: ignorēt bāzes URL** un ievadiet vārtejas pilno ziņojumu galapunktu, piemēram `https://gateway.example/v1/messages?deployment=blue`. OmniRoute izmanto šo URL pieprasījumiem un savienojuma pārbaudei. Tas pievieno `beta=true` tikai tad, ja vaicājumam nav `beta` parametra, un pārējā vaicājuma daļa tiek atstāta uzrakstīta, tāpēc parakstīts URL turpina darboties. URL, kas netiek parsēts vai kas nav `http` vai `https`, neizpilda pieprasījumu, nevis atgriežas uz `api.anthropic.com`.
+Lai nosūtītu iebūvēto**Anthropic** API atslēgas savienojums, izmantojot vārteju, rediģējiet savienojumu, izvēlieties** Papildu: ignorēt bāzes URL** un ievadiet vārtejas pilno ziņojumu galapunktu, piemēram `https://gateway.example/v1/messages?deployment=blue`. OmniRoute izmanto šo URL pieprasījumiem un savienojuma pārbaudei. Tas pievieno `beta=true` tikai tad, ja vaicājumam nav `beta` parametra, un pārējā vaicājuma daļa tiek atstāta uzrakstīta, tāpēc parakstīts URL turpina darboties. URL, kas netiek parsēts vai kas nav `http` vai `https`, neizpilda pieprasījumu, nevis atgriežas uz `api.anthropic.com`.
 
-Galapunkts attiecas tikai uz API taustiņiem. Claude OAuth marķieris (`sk-ant-oat…`) šajā savienojumā saglabā paša Anthropic galapunktu. Iestatīšanas pilnvaras pieder Claude koda nodrošinātājam, skatiet [sadaļu Claude kods ar `claude setup-token` pilnvaru](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+Galapunkts attiecas tikai uz API taustiņiem. Claude OAuth marķieris (`sk-ant-oat…`) šajā savienojumā saglabā paša Anthropic galapunktu. Iestatīšanas pilnvaras pieder Claude Code nodrošinātājam, skatiet [Claude Code ar `claude setup-token` pilnvaru](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
+### Amazon pamatieža aizsargmargas
+
+Lai katram savienojuma tērzēšanas pieprasījumam pievienotu Bedrock aizsargmargu, ievietojiet šīs atslēgas tā `providerSpecificData` (piemēram, izmantojot `PUT /api/providers/{id}`). Informācijas panelī tiem nav lauka:
+
+- `guardrailIdentifier`: aizsargmargas ID vai ARN. Bez tā aizsargmargas netiek nosūtītas.
+- `guardrailVersion`: izmantojamā versija. Noklusējums ir `DRAFT`.
+- `guardrailTrace`: `enabled`, `disabled` vai `enabled_full`. Tas nav obligāti.
+
+Aizsargmargas sedz tērzēšanu ar straumēšanu vai bez tās. Tas neattiecas uz iegulšanu.
 
 ### Pielāgoti ar OpenAI saderīgi pakalpojumu sniedzēji
 
@@ -770,7 +782,7 @@ Izvēlieties atšķirīgu prefiksu (`mygw`, `acme-proxy`). Ja pieprasījumi piel
 
 - `toolNameMaxLength` (vesels skaitlis, 1–1024) — ar OpenAI tērzēšanas formātu saderīgiem savienojumiem, kuru vārteja noraida garus rīku nosaukumus. Garāki vārdi tiek nosūtīti kā īsi aizstājvārdi un atjaunoti atbildē. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code jau ir aizstājvārdi, kas pārsniedz 64 rakstzīmes bez iestatījuma. Savienojuma vērtība aizstāj Azure OpenAI /Azure AI Foundry noklusējuma (Azure savienojums aiz stingrākas vārtejas) un nosaka ierobežojumu pielāgotam saderīgam mezglam; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code saglabā savu reģistra ierobežojumu un ignorē to.
 - `quotaEndpoint` — vārtejas quota/credits galapunkts, izlasiet informācijas paneļa kvotu joslu un kvotām atbilstošu maršrutēšanu. Darbojas gan ar OpenAI, gan ar Anthropic saderīgajiem savienojumiem; pilna forma ir dokumentēta `open-sse/services/usage/openaiCompatible.ts`.
-- `cache.cacheControlPassthrough`: iestatiet to uz `"openai-format"`, lai saglabātu klienta `cache_control` marķierus OpenAI formāta pieprasījumos augšējiem avotiem, kas tos pieņem, piemēram, LiteLLM vai ar Anthropic saderīgiem starpniekserveriem. Pēc noklusējuma tas ir izslēgts. Ar OpenAI saderīgiem savienojumiem tas ir pieejams arī informācijas panelī, kā** Kešatmiņas kontroles caurlaide** savienojuma pievienošanas un rediģēšanas dialoglodziņos. Ar šo iespēju vien nepietiek. Ar** Klienta kešatmiņas kontrole** automātiskā režīmā (noklusējums) marķieri tiek saglabāti tikai Claude koda pieprasījumiem un tikai tad, ja savienojums arī iestata `cache.supportsPromptCaching` uz `true`, kā parādīts tālāk esošajā piemērā. Lai tos paturētu katram klientam, izvēlieties** Vienmēr saglabājiet** vietā. `PUT` aizstāj visu `cache` objektu, tāpēc nosūtiet abas atslēgas.
+- `cache.cacheControlPassthrough`: iestatiet to uz `"openai-format"`, lai saglabātu klienta `cache_control` marķierus OpenAI formāta pieprasījumos augšējiem avotiem, kas tos pieņem, piemēram, LiteLLM vai ar Anthropic saderīgiem starpniekserveriem. Pēc noklusējuma tas ir izslēgts. Ar OpenAI saderīgiem savienojumiem tas ir pieejams arī informācijas panelī, kā** Kešatmiņas kontroles caurlaide** savienojuma pievienošanas un rediģēšanas dialoglodziņos. Ar šo iespēju vien nepietiek. Ar** Klienta kešatmiņas kontrole** automātiskajā režīmā (noklusējums) marķieri tiek saglabāti tikai tad, ja savienojums arī iestata `cache.supportsPromptCaching` uz `true`, kā parādīts tālāk esošajā piemērā. Lai saglabātu tos bez šīs atslēgas, atstājiet caurlaidi ieslēgtu un iestatiet** Klienta kešatmiņas kontrole** uz** Vienmēr saglabājiet** . `PUT` aizstāj visu `cache` objektu, tāpēc nosūtiet abas atslēgas.
 
 ```json
 {
@@ -972,7 +984,7 @@ Ideāli piemērots kodēšanas aģentiem (OpenCode, Claude Code, Cursor, Cline).
 - **Informācijas panelis** : Combos → Jauns Combo → Nosaukums: `agent-coding` → Stratēģija: `Priority`
 - **Modeļi** :
   1. `claude/claude-sonnet-4-6` (primārais kodēšanas aģents)
-  2. `openai/gpt-4o` (sekundāra lielas ietilpības rezerves)
+  2. `openai/gpt-4o` (sekundāra lielas ietilpības atkāpšanās sistēma)
   3. `deepseek/deepseek-v4-flash` (augstas efektivitātes, rentabls rezerves variants)
 
 ```bash
@@ -1035,6 +1047,7 @@ OmniRoute ievieš nodrošinātāja līmeņa noturību ar pieciem komponentiem:
    - **Bāzes dzesēšana** — Noklusējuma atdzišanas logs atkārtoti izmēģināmām augšupējām kļūmēm
    - **Izmantojiet ieteikumus Augšupējā mēģinājuma atkārtot** — ievēro autoritatīvus `Retry-After` vai atiestatīšanas ieteikumus, ja tie tiek nodrošināti
    - **Maksimālie atkāpšanās soļi** — Maksimālais eksponenciālais atkāpšanās līmenis atkārtotām kļūmēm
+
 3. **Pakalpojumu sniedzēja ķēdes pārtraucējs** — izseko pakalpojumu sniedzēja kļūmes no gala līdz galam, atzīmē pakalpojumu sniedzēju, kas ir degradēts pie konfigurētā brīdinājuma sliekšņa, un atver slēdzi, kad tiek sasniegts konfigurētais kļūmju slieksnis:
    - **Degradācijas slieksnis** — Secīgas pakalpojumu sniedzēja kļūmes pirms `DEGRADED` ievadīšanas
    - **Neveiksmes slieksnis** — Secīgas pakalpojumu sniedzēja kļūmes pirms `OPEN` ievadīšanas
@@ -1097,14 +1110,14 @@ Iestatījumu lapa ir sakārtota šādi** 7 cilnes** ērtai navigācijai:
 | Tab              | Saturs                                                                                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ģenerālis**    | Sistēmas krātuves rīki, noklusējuma darbība, galapunkta tuneļa redzamība                                                                                                                                       |
-| **Izskats**      | Motīvu vadīklas (light/dark/system), sānjoslas redzamība, paneļa pārslēgi Cloudflare/Tailscale/ngrok tuneļa kartēm                                                                                             |
+| **Izskats**      | Motīvu vadīklas (light/dark/system), sānjoslas redzamība, paneļa pārslēgšanas slēdži Cloudflare/Tailscale/ngrok tuneļa kartēm                                                                                  |
 | **AI**           | Pārdomāts budžets (passthrough / auto-stripp / custom / adaptive — sk. [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globāla sistēmas uzvedne, tūlītēja kešatmiņas statistika                                  |
 | **Drošība**      | Login/Password iestatījumi, IP piekļuves kontrole, API autentifikācija `/models`, pakalpojumu sniedzēja bloķēšana, tūlītējas iesmidzināšanas aizsargs                                                          |
 | **Maršrutēšana** | Globālā maršrutēšanas stratēģija (Fill First / Round Robin / P2C / Nejaušs / Vismazāk lietots / Optimizēts izmaksas), aizstājējzīmju modeļu aizstājvārdi, atkāpšanās ķēdes, kombinētie noklusējuma iestatījumi |
-| **Izturība**     | Pieprasīt rindu, savienojuma atdzišanu, pakalpojumu sniedzēja pārtraucēja konfigurāciju un gaidīšanas darbību                                                                                                  |
+| **Izturība**     | Pieprasīt rindu, savienojuma atdzišanu, pakalpojumu sniedzēja pārtraucēja konfigurāciju un darbības gaidīšanas atdzišanu                                                                                       |
 | **Papildu**      | Globālā starpniekservera konfigurācija (HTTP/SOCKS5), katra nodrošinātāja starpniekservera ignorēšana                                                                                                          |
 
-Vispārīgi vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piezīmes. Datu bāzes saglabāšanas un optimizācijas iestatījumi tiek saglabāti, izmantojot `/api/settings/database`; manuāla kešatmiņas tīrīšana izmanto `DELETE /api/cache`. Pieprasījumu un starpniekservera žurnāla rindu vāciņus kontrolē `CALL_LOGS_TABLE_MAX_ROWS` un `PROXY_LOGS_TABLE_MAX_ROWS`.
+General vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piezīmes. Datu bāzes saglabāšanas un optimizācijas iestatījumi tiek saglabāti, izmantojot `/api/settings/database`; manuāla kešatmiņas tīrīšana izmanto `DELETE /api/cache`. Pieprasījumu un starpniekservera žurnāla rindu vāciņus kontrolē `CALL_LOGS_TABLE_MAX_ROWS` un `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1112,10 +1125,10 @@ Vispārīgi vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piez�
 
 Piekļuve, izmantojot** Informācijas paneļa → izmaksas** .
 
-| Tab                 | Mērķis                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Budžets**         | Iestatiet izdevumu ierobežojumus vienai API atslēgai, izmantojot daily/weekly/monthly budžetus un reāllaika izsekošanu |
-| **Cenu noteikšana** | Skatiet un rediģējiet modeļu cenu noteikšanas ierakstus — maksa par 1000 input/output marķieru vienam nodrošinātājam   |
+| Tab                 | Mērķis                                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Budžets**         | Iestatiet izdevumu ierobežojumus vienai API atslēgai, izmantojot daily/weekly/monthly budžetus un reāllaika izsekošanu       |
+| **Cenu noteikšana** | Skatiet un rediģējiet modeļu cenu noteikšanas ierakstus — maksa par 1000 input/output marķieru vienam pakalpojumu sniedzējam |
 
 ```bash
 # API: Set a budget
@@ -1144,10 +1157,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` ir vietējais Deepgram maršruts, un tam ir nepieciešama Deepgram API atslēga. Ja ir konfigurēts tikai OpenRouter, izmantojiet `openrouter/deepgram/nova-3`.
+Prefikss izvēlas pakalpojumu sniedzēju. Ja šim pakalpojumu sniedzējam nav atslēgas, pieprasījums tiek nosūtīts pirmajam pievienotajam pakalpojumu sniedzējam, kas norāda to pašu modeli, tāpēc `deepgram/nova-3` pāriet caur OpenRouter, ja tikai OpenRouter ir atslēga.
 
 **Runa tekstā (transkripcija)** pakalpojumu sniedzēji:
 
@@ -1158,6 +1171,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` (papagailis, Kanārija)
 - `huggingface/` (čukstu varianti)
 - `qwen/`
+- `lemonfox/` (čukst large-v3)
+- `speechflow/` (audio skan angļu valodā, ja vien pieprasījumā nav norādīta valoda)
+- `voicegain/` (līdz 60 sekundēm audio)
+- `google-cloud-speech/` (apmēram viena minūte audio un bez MP3)
 
 **Teksta pārvēršana runā (`POST /v1/audio/speech`)** pakalpojumu sniedzēji:
 
@@ -1169,12 +1186,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` (katram modelim, izņemot `tts-ai/kokoro` pieprasījumā ir nepieciešams `voice` )
 
 Atbalstītie audio formāti transkripcijai: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. TTS izvades formāti ir atkarīgi no nodrošinātāja (mp3, wav, opus, pcm, mulaw).
 
@@ -1197,7 +1216,7 @@ Var iestatīt globālos kombinētos noklusējuma iestatījumus** Informācijas p
 
 Nulles latentuma kombinēto optimizāciju var izvēlēties. Aiziet** Nulles latentuma optimizācija** atspējoti, lai novērstu šo latentuma funkciju sacīkšu ar atkāpšanās mērķiem, mērķu izlaišanu, pamatojoties uz TTFT vēsturi, vai atkāpšanās pieprasījumu saspiešanu; Iespējojot to, tiek nodrošināta konfigurēta riska ierobežošana, paredzamās TTFT izlaišanas un proaktīva atkāpšanās saspiešana, lai routing/request precizitāti mainītu uz mazāku aizture latentumu.
 
-Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo maksimālo robežu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
+Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo ierobežojumu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
 
 ---
 
@@ -1249,19 +1268,19 @@ Automātiskais maršrutētājs ir pilnībā aprakstīts [AUTO-COMBO.md](../routi
 
 ---
 
-## 🔌 MCP & A2A integrācija
+## 🔌 MCP un A2A integrācija
 
-OmniRoute ir gan **MCP serveris** (Model Context Protocol), gan **A2A serveris** (Agent-to-Agent JSON-RPC 2.0). Jebkurš MCP saderīgs IDE vai aģenta saimnieks var tieši izsaukt OmniRoute rīkus — nav nepieciešama papildu iesaiņošana.
+OmniRoute ir gan an**MCP serveris** (Model Context Protocol) un an**A2A serveris** (Agent-to-Agent JSON-RPC 2.0). Jebkurš ar MCP saderīgs IDE vai aģenta resursdators var izsaukt OmniRoute rīkus tieši — nav nepieciešams papildu iesaiņojums.
 
-### MCP pārvadātāji
+### MCP transports
 
 - **SSE**: `http://localhost:20128/api/mcp/sse`
-- **Streamable HTTP**: `http://localhost:20128/api/mcp/stream`
-- **stdio**: `omniroute --mcp` (IDE spraudņiem, kuri dod priekšroku stdio)
+- **Straumējama HTTP** : `http://localhost:20128/api/mcp/stream`
+- **stdio** : `omniroute --mcp` ( IDE spraudņiem, kas dod priekšroku stdio)
 
-### Savienojums ar Claude Desktop
+### Savienojiet Claude Desktop
 
-Rediģējiet `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) vai atbilstošo failu operētājsistēmā Windows/Linux:
+Rediģējiet `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) vai ekvivalentu Windows/Linux:
 
 ```json
 {
@@ -1274,13 +1293,13 @@ Rediģējiet `~/Library/Application Support/Claude/claude_desktop_config.json` (
 }
 ```
 
-### Savienojums ar Cursor / Continue / VS Code MCP
+### Savienot Cursor / Turpināt / VS Kods MCP
 
-Izmantojiet SSE URL `http://localhost:20128/api/mcp/sse` un Bearer API atslēgu, kas ģenerēta sadaļā **Dashboard → API Keys**.
+Izmantojiet SSE URL `http://localhost:20128/api/mcp/sse` un nesēja API atslēgu, kas ģenerēta** Informācijas paneļa → API taustiņi** .
 
-### Pielāgošanas līmeņi
+### Darbības jomas
 
-MCP pašlaik definē 32 nosauktus pielāgošanas līmeņus. Katru Bearer atslēgu var ierobežot līdz konkrētiem līmeņiem — skatiet [MCP-SERVER.md](../frameworks/MCP-SERVER.md) par autoritatīvo pielāgošanas līmeņu un rīku inventāru un [A2A-SERVER.md](../frameworks/A2A-SERVER.md) par JSON-RPC shēmu.
+MCP definē nosauktos tvērumus. Katra nesēja atslēga var tikt ierobežota līdz noteiktiem tvērumiem — skatiet [MCP-SERVER.md](../frameworks/MCP-SERVER.md) autoritatīvo tvērumu un rīku krājumu un [A2A-SERVER.md](../frameworks/A2A-SERVER.md) JSON-RPC shēmai.
 
 ---
 

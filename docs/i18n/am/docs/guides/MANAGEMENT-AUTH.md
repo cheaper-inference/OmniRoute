@@ -29,34 +29,36 @@ OmniRoute የአስተዳደር መንገዶችን ለመፍቀድ የሚችሉ 
 
 ---
 
-## የScope ማትሪክሶች
+## ወሰን ማትሪክስ
 
-የAPI-ቁልፍ አስተዳደር scopes እና የaccess-token scopes የተለያዩ የቃላት ስብስቦች ናቸው።
-የMCP መሣሪያ scopes ሦስተኛ የቃላት ስብስብ ሲሆኑ፣ ከታች ባሉት ሰንጠረዦች ውስጥ ካሉት
-ሁለቱም functions ይልቅ `scopeMatches` በመጠቀም ይፈተሻሉ። ጎን ለጎን፦
-[ሦስቱ የscope namespaces](../frameworks/MCP-SERVER.md#three-scope-namespaces)።
+የኤፒአይ-ቁልፍ ማኔጅመንት ወሰኖች እና የመዳረሻ-ቶከን ወሰኖች የተለያዩ መዝገበ-ቃላት ናቸው። MCP መሣሪያ ወሰን ከዚህ በታች ባሉት ሠንጠረዦች ውስጥ ካሉት ተግባራት ይልቅ በ `scopeMatches` የተፈተሸ ሦስተኛው የቃላት ዝርዝር ነው። ጎን ለጎን [፡ ሶስት ወሰን የስም ቦታዎች](../frameworks/MCP-SERVER.md#three-scope-namespaces) ።
 
-### የAccess Token scopes (`oma_live_…`)
+### የመዳረሻ ማስመሰያ ወሰን (`oma_live_…`)
 
-| Scope   | የተለመዱ ክዋኔዎች                                                  |
-| ------- | ------------------------------------------------------------ |
-| `read`  | Tokenው እንዲያያቸው የተፈቀደለት የዝርዝር/ሁኔታ GETዎች                       |
-| `write` | ከadmin በታች ያሉ ለውጦች (መፍጠር/ማዘመን/መሰረዝ)                          |
-| `admin` | ሙሉ የርቀት CLI / connect token (የpassword bootstrap ነባሪ እዚህ ነው) |
+| ወሰን     | የተለመዱ ስራዎች                                           |
+| ------- | ---------------------------------------------------- |
+| `read`  | List/status GETs ይህ ማስመሰያው እንዲያየው የተፈቀደ ነው።          |
+| `write` | ሚውቴሽን (create/update/delete) ከአስተዳዳሪ በታች             |
+| `admin` | ሙሉ የርቀት CLI / አገናኝ ማስመሰያ (የይለፍ ቃል ማስነሻ ነባሪዎች እዚህ አሉ) |
 
-`read` ያለው token የ`write` መንገድን መጥራት አይችልም። የRuntime መልዕክት ቅርጽ፦
-`Access token scope '<have>' is insufficient; '<need>' required.`
+`read` ያለው ማስመሰያ የ `write` መንገድ መደወል አይችልም። የአሂድ መልእክት ቅርፅ `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### የAPI-ቁልፍ አስተዳደር scopes
+እነዚህ ለውጦች `admin` ያስፈልጋቸዋል (`src/server/authz/accessScopes.ts` ሙሉ ዝርዝር አለው)
 
-| Scope    | ትርጉም                                                                 |
-| -------- | -------------------------------------------------------------------- |
-| (ምንም)    | Inference ብቻ። የአስተዳደር መንገዶች 403 ይመልሳሉ።                               |
-| `manage` | የአስተዳደር API (ከ`requireManagementAuth` የAPI-ቁልፍ branch ጋር ተመሳሳይ gate) |
-| `admin`  | `hasManageScope`ንም ያሟላል (አስተዳደር መቻል እንዳለው ይቆጠራል)                     |
+- የአቅራቢዎች ግንኙነቶች (`/api/providers`) እና ብጁ አቅራቢ አንጓዎች (`/api/provider-nodes`);
+- API ቁልፎች (`/api/keys`);
+- በአገልጋዩ አስተናጋጅ (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` እና `backups`) ላይ የተፃፈ CLI ውቅር;
+- የተቀመጠ ምስክርነቱን የሚይዝ አዲስ የተኪ አድራሻ ወይም የምዝግብ ማስታወሻ ወደ ውጪ መላክ መድረሻ። በ `write`፣ በተመሳሳይ ጥያቄ ምስክርነቱን እንደገና ይላኩ። አንድ ቅብብል ሁልጊዜ ማስመሰያውን ይይዛል፣ስለዚህ ለእሱ አዲስ አድራሻ `admin` ያስፈልገዋል።
 
-በAPI Keys / API Manager UI ውስጥ `manage`ን በቁልፉ ላይ ያንቁ። ያንን scope ሆን ብለው
-ካልሰጡት በስተቀር የchat client ቁልፍን ለautomation እንደገና አይጠቀሙ።
+### የኤፒአይ-ቁልፍ አስተዳደር ወሰኖች
+
+| ወሰን      | ትርጉም                                                                |
+| -------- | ------------------------------------------------------------------- |
+| (ምንም)    | ማጣቀሻ ብቻ። የአስተዳደር መንገዶች ተመላሽ 403.                                    |
+| `manage` | API አስተዳደር (ከ `requireManagementAuth` API-ቁልፍ ቅርንጫፍ ጋር አንድ አይነት በር) |
+| `admin`  | እንዲሁም `hasManageScope` ያረካል (እንደ አስተዳደር-ችሎታ የሚደረግ)                  |
+
+በ API ቁልፎች / API አስተዳዳሪ UI ውስጥ ባለው ቁልፍ ላይ `manage` ን አንቃ። ያንን ወሰን ሆን ብለው ካልፈቀዱ በስተቀር የውይይት ደንበኛ ቁልፍን እንደገና ለራስ-ሰር አይጠቀሙ።
 
 ---
 

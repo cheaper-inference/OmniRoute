@@ -10,20 +10,20 @@ OmniRoute inajumuisha mfumo kamili wa usimamizi wa proksi unaokuwezesha kupitish
 
 ---
 
-## Yaliyomo
+## Jedwali la Yaliyomo
 
-- [Kwa Nini Utumie Proksi?](#why-use-proxies)
+- [Kwa Nini Utumie Wakala?](#why-use-proxies)
 - [Muhtasari wa Usanifu](#architecture-overview)
-- [Mfumo wa Proksi wa Viwango 4](#4-level-proxy-system)
-- [Rejista ya Proksi (CRUD)](#proxy-registry-crud)
-- [Soko Lisilolipishwa la 1proxy](#1proxy-free-proxy-marketplace)
-- [Ubadilishaji wa Proksi](#proxy-rotation)
-- [Kuzuia Ugunduzi na Ufichaji](#anti-detection--stealth)
-- [Hali za Proksi ya Upande wa Juu](#upstream-proxy-modes)
-- [Kiolesura cha Dashibodi](#dashboard-ui)
-- [Marejeleo ya API](#api-reference)
+- [Mfumo wa Wakala wa Ngazi 4](#4-level-proxy-system)
+- [Usajili wa Wakala (CRUD)](#proxy-registry-crud)
+- [Wakala 1 Soko Huria](#1proxy-free-proxy-marketplace)
+- [Mzunguko wa Wakala](#rotation-strategies)
+- [Kupambana na Kugundua & Kuficha](#anti-detection--stealth)
+- [Njia za Seva za Mkondo za Juu](#upstream-proxy-modes)
+- [Dashibodi UI](#dashboard-ui)
+- [API Rejea](#api-reference)
 - [Vigezo vya Mazingira](#environment-variables)
-- [Utatuzi wa Matatizo](#troubleshooting)
+- [Kutatua matatizo](#troubleshooting)
 
 ---
 

@@ -10,23 +10,49 @@
 
 ## Igbesẹ 1: Fi OmniRoute sori ẹrọ
 
-Yan ọna ti o fẹ:
+Yan aṣayan ti o baamu ẹrọ rẹ. Fun foonu kan, wo [Lori foonu kan](#on-a-phone).
 
 ### Aṣayan A: npm (Ti ṣe iṣeduro)
 
+Ṣayẹwo ẹya Node.js rẹ ni akọkọ:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute nilo Node.js 22.22.2 tabi nigbamii ni ila 22.x, tabi 24.x, 25.x tabi 26.x. Ti aṣẹ naa ba nsọnu tabi fihan ẹya miiran, [fi Node.js sori ẹrọ](https://nodejs.org/en/download) ki o ṣii ebute tuntun kan. Lẹhinna ṣiṣe:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Ni igba akọkọ ti fi sori ẹrọ awọn igbasilẹ ọpọlọpọ awọn idii ati pe o le gba awọn iṣẹju pupọ. O ṣe nigbati npm ba tẹ `added <N> packages`.
+
+Awọn asia foo package fi awọn iwe afọwọkọ sori ẹrọ ati tọju awọn faili abinibi ti a ti kọ tẹlẹ. npm le tẹ awọn ikilọ `ERESOLVE` ati `deprecated` jade, eyiti [ko lewu](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Ti fifi sori ẹrọ ba duro tabi aṣẹ ko ṣiṣẹ:
+
+- **Windows, "awọn iwe afọwọkọ ti nṣiṣẹ jẹ alaabo lori eto yii":** PowerShell n dina npm. [Lo Aṣẹ Tọ](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) dipo.
+- **Windows, "omniroute ko jẹ idanimọ":** tẹle [awọn igbesẹ wọnyi](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS tabi Linux, `EACCES`:** olumulo rẹ ko le kọ si folda agbaye npm. npm ṣe alaye [bi o ṣe le ṣe atunṣe](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Aṣayan B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Aṣayan `-v` tọju data rẹ ni iwọn didun Docker kan. Laisi rẹ, o padanu data nigbati o tun ṣe eiyan naa. Pẹlu `127.0.0.1`, kọnputa yii nikan le ṣii taara. Lati lo ẹrọ miiran, wo [Lori foonu kan](#on-a-phone).
 
 `:latest` ni o ga julọ** atejade** iduroṣinṣin SemVer. O ṣe** kii ṣe** orin git `main`. Pin `cheaperinference/omniroute:X.Y.Z` fun GitOps. Wo [Awọn aami Aworan / Awọn ikanni Tu silẹ](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Aṣayan C: Lati Orisun
+### Aṣayan C: Ohun elo tabili
+
+Ṣe igbasilẹ fifi sori ẹrọ lati [itusilẹ tuntun](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` fun Windows, `.dmg` fun macOS, tabi `.AppImage` tabi `.deb` fun Linux. Ìfilọlẹ naa nṣiṣẹ olupin tirẹ, nitorinaa ko nilo Node.js.
+
+Insitola Windows kii ṣe ami koodu, nitorina Windows tabi ọlọjẹ rẹ le kilo nipa rẹ. Wo [Awọn Idaniloju Eke Antivirus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Aṣayan D: Lati Orisun
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Lori foonu kan
+
+OmniRoute ko ni ohun elo foonu lọtọ. Ohun ti o le ṣe da lori foonu:
+
+- **Android:** ṣiṣe olupin lori foonu funrararẹ pẹlu Termux. Tẹle [itọsọna Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone tabi iPad:** ṣiṣẹ olupin lori ẹrọ miiran, gẹgẹbi kọnputa tabi VPS. Ṣii adirẹsi HTTPS rẹ ni Safari ki o yan** Pin** →** Fi si Iboju ile** . [Itọsọna PWA](../guides/PWA_GUIDE.md) ni awọn igbesẹ fun iOS ati fun Android.
+
+Ti olupin naa ba wa lori kọnputa rẹ, [oju eefin](../ops/TUNNELS_GUIDE.md) yoo fun ni adirẹsi HTTPS kan ti foonu le ṣii. Ṣaaju ki o to ṣii ọkan, ṣeto ọrọ igbaniwọle dasibodu ati [beere awọn bọtini API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Adirẹsi eefin iyara Cloudflare kan yipada lori gbogbo atunbere, nitorinaa ọna abuja iboju ile si o da iṣẹ duro.
+
 ---
 
-## Ìgbésẹ̀ 2: Bẹ̀rẹ̀ OmniRoute
+## Igbesẹ 2: Bẹrẹ OmniRoute
+
+Ti o ba fi sori ẹrọ pẹlu npm, ṣiṣe:
 
 ```bash
 omniroute
 ```
 
-OmniRoute máa bẹ̀rẹ̀ ní `http://localhost:20128`. Pátákó ìdarí náà máa ṣí fúnra rẹ̀.
+OmniRoute bẹrẹ ni `http://localhost:20128`. Dasibodu yoo ṣii laifọwọyi.
+
+Ohun elo tabili tabili bẹrẹ olupin nigbati o ṣii. Pẹlu Docker tabi lati orisun, olupin ti nṣiṣẹ tẹlẹ, nitorina ṣii `http://localhost:20128` ninu ẹrọ aṣawakiri rẹ.
+
+Pẹlu Docker, oluṣeto oluṣeto beere fun akoko kan** Bootstrap àmi** lẹhin ti o yan a ọrọigbaniwọle. Ṣe afihan iwe-ipamọ apoti ki o daakọ aami naa lati opin laini `[BOOTSTRAP]` ti o kẹhin. Aami naa yipada nigbati apoti ba tun bẹrẹ, nitorinaa awọn laini agbalagba ko ṣiṣẹ mọ:
+
+```bash
+docker logs omniroute
+```
+
+Lori macOS ati Linux, `docker logs omniroute | grep BOOTSTRAP` fihan awọn ila wọnyẹn nikan.
 
 ---
 
@@ -136,27 +183,31 @@ O le wo awọn alaye ti ibeere nipa titẹ [Monitoring/Logs](http://localhost:20
 
 ---
 
-## Àwọn Ìbéèrè Tí A Máa Ń Béèrè
+## Awọn ibeere ti o wọpọ
 
-### "Ṣé mo nílò kọ́kọ́rọ́ API?"
+### "Ṣe Mo nilo bọtini API ?"
 
-Kọ́kọ́rọ́ API OmniRoute ń jẹ́rìí sí àwọn irinṣẹ́ rẹ. Àwọn ìwé-ẹ̀rí upstream dá lórí olùpèsè: àwọn kan nílò kọ́kọ́rọ́ API tàbí wíwọlé sí àkọọ́lẹ̀. A kò ṣe ìdánilójú pé ìwọlé ọ̀fẹ́ yóò wà.
+Bọtini OmniRoute API naa jẹri awọn irinṣẹ rẹ. Awọn iwe eri oke da lori olupese: diẹ ninu awọn nilo bọtini API tabi wiwọle akọọlẹ. Wiwọle ọfẹ ko ni iṣeduro.
 
-### "Kí ni `auto`?"
+### "Kini `auto`?"
 
-`auto` sọ fún OmniRoute láti yan olùpèsè tó dára jù lọ fún ìbéèrè kọ̀ọ̀kan láìfọwọ́ṣe. Ó máa ń gbé iyára, iye owó, dídára, àti ìwàláàyè iṣẹ́ yẹ̀ wò. Wo [Ìtọ́sọ́nà Auto-Combo](./AUTO-COMBO-GUIDE.md) fún àlàyé.
+`auto` sọ fun OmniRoute lati mu olupese ti o dara julọ laifọwọyi fun ibeere kọọkan. O ṣe akiyesi iyara, idiyele, didara, ati wiwa. Wo [Itọsọna Konbo Aifọwọyi](./AUTO-COMBO-GUIDE.md) fun awọn alaye.
 
-### "Eélòó ni ó ń ná?"
+### "Elo ni o jẹ?"
 
-OmniRoute fúnra rẹ̀ jẹ́ **ọ̀fẹ́ àti orísun-ṣíṣí**. Àwọn olùpèsè tí o bá lò nìkan ni o máa sanwó fún. Ọ̀pọ̀ àwọn olùpèsè ní àwọn ìpele ọ̀fẹ́ — wo [Ìtọ́sọ́nà Àwọn Ìpele Ọ̀fẹ́](./FREE-TIERS-GUIDE.md).
+OmniRoute funrararẹ** free ati ìmọ-orisun** . O sanwo fun awọn olupese ti o lo. Ọpọlọpọ awọn olupese ni awọn ipele ọfẹ — wo [Itọsọna Tiers Ọfẹ](./FREE-TIERS-GUIDE.md).
 
-### "Ṣé mo lè lò ó pẹ̀lú Claude Code / Cursor / Copilot?"
+### Ṣe MO le lo pẹlu Claude Code / Cursor / Copilot?
 
-**Bẹ́ẹ̀ ni!** OmniRoute ń ṣiṣẹ́ pẹ̀lú irinṣẹ́ èyíkéyìí tó ṣàtìlẹ́yìn fún ọ̀nà ìṣètò OpenAI. Kàn ṣètò URL ìpìlẹ̀ sí `http://localhost:20128/v1`. Wo [Ìtọ́sọ́nà Àwọn Irinṣẹ́ CLI](../reference/CLI-TOOLS.md) fún àwọn ìlànà ìṣètò pàtó.
+**Bẹẹni!** OmniRoute ṣiṣẹ pẹlu eyikeyi ọpa ti o ṣe atilẹyin ọna kika OpenAI. Kan ṣeto ipilẹ URL si `http://localhost:20128/v1`. Wo [Itọsọna Irinṣẹ CLI](../reference/CLI-TOOLS.md) fun awọn ilana iṣeto ni pato.
 
-### "Kí ló máa ṣẹlẹ̀ bí iṣẹ́ olùpèsè kan bá dáwọ́ dúró?"
+### "Mo gbagbe ọrọ igbaniwọle dasibodu naa. Kini bayi?"
 
-OmniRoute máa ń fo àwọn olùpèsè tí wọ́n kùnà láìfọwọ́ṣe, yóò sì gbìyànjú èyí tó kàn. O kò nílò láti ṣe ohunkóhun. Wo [Ìtọ́sọ́nà Auto-Combo](./AUTO-COMBO-GUIDE.md) fún àlàyé.
+Ṣeto tuntun kan lati ebute naa. Awọn igbesẹ fun npm, Docker ati ohun elo tabili tabili wa ni [Gbagbe Ọrọigbaniwọle Dasibodu naa](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Kini ti olupese ba lọ silẹ?"
+
+OmniRoute laifọwọyi foju awọn olupese ti o kuna ati gbiyanju ọkan ti nbọ. O ko nilo lati ṣe ohunkohun. Wo [Itọsọna Konbo Aifọwọyi](./AUTO-COMBO-GUIDE.md) fun awọn alaye.
 
 ---
 

@@ -40,7 +40,7 @@ Tangkapan berlaku dalam `open-sse/handlers/chatCore.ts` (dua tapak, di dua tapak
 
 Entri panggilan alat disimpan di bawah `buildToolCallCacheKey()`, ringkasan skop permintaan, pembekal dan model serta id panggilan alat, jadi id yang sama yang digunakan oleh kunci, sesi atau sasaran API lain tidak memilih atau menulis ganti entri. Skop datang daripada `buildReasoningCacheScope()`: id kunci API, ditambah dengan kunci sesi apabila permintaan mempunyai satu. Oleh itu, lajur `tool_call_id` dan papan pemuka menunjukkan ringkasan ini untuk entri tersebut. Tangkap dan main semula kedua-duanya menggunakan identiti provider/model yang diminta, sebelum alias kitaran hayat atau normalisasi varian usaha menukar model huluan, jadi kedua-dua belah kunci dan sahkan masukan yang sama.
 
-Pusingan pembantu biasa (bukan panggilan alat) dikunci secara berbeza: `buildAssistantMessageCacheKey()` mencerna skop sesi, pembekal dan model, serta transkrip format OpenAI yang dinormalkan sehingga pusingan itu, kerana DeepSeek memerlukan alasan _every_ giliran sebelumnya setelah `tools` hadir. Untuk sasaran Respons-API (contohnya `opencode-go/deepseek-v4-flash`, dihalakan ke `/responses`) badan huluan membawa `input`, bukan `messages`, jadi `translateRequest()` (`open-sse/translator/index.ts`) melaporkan transkrip pangsi yang dihadamnya melalui pilihan panggil balik dan tapak tangkapan mencerna transkrip yang sama. Pas main semula Respons berjalan pada pangsi OpenAI untuk setiap format sumber, jadi pelanggan Mesej Anthropic (Claude → OpenAI → Responses) dimainkan semula juga.
+Pusingan pembantu biasa (bukan panggilan alat) dikunci secara berbeza: `buildAssistantMessageCacheKey()` mencerna skop sesi, pembekal dan model, serta transkrip format OpenAI yang dinormalkan sehingga pusingan itu, kerana DeepSeek memerlukan alasan _every_ giliran sebelumnya setelah `tools` hadir. Untuk sasaran Respons-API (contohnya `opencode-go/deepseek-v4-flash`, dihalakan ke `/responses`) badan huluan membawa `input`, bukan `messages`, jadi `translateRequest()` (`open-sse/translator/index.ts`) melaporkan transkrip pangsi yang dihadamnya melalui pilihan panggil balik dan tapak tangkapan mencerna transkrip yang sama. Pas main semula Respons berjalan pada pangsi OpenAI untuk setiap format sumber, jadi pelanggan Anthropic Messages (Claude → OpenAI → Responses) dimainkan semula juga.
 
 ## Storan — Memori Hibrid + SQLite
 
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 Indeks: `expires_at`, `provider`, `model`, `created_at`. `expires_at` disimpan sebagai saat zaman Unix; lapisan SELECT menormalkan nilai teks lama melalui `EXPIRES_AT_EPOCH_SQL`.
 
-## Pembekal / Pengesanan Model
+## Pengesanan Pembekal / Model
 
 Main semula didayakan apabila `requiresReasoningReplay(provider, model)` mengembalikan `true`. Fungsi menyemak dua senarai dalam `open-sse/services/reasoningCache.ts`.
 
@@ -95,7 +95,7 @@ Main semula didayakan apabila `requiresReasoningReplay(provider, model)` mengemb
 - `kimi-coding-apikey`
 - `xiaomi-mimo`
 
-**Corak regex model (tidak sensitif huruf besar-besaran):**
+**Corak regex model (tidak peka huruf besar-besaran):**
 
 - `/deepseek-r1/i`
 - `/deepseek-reasoner/i`
@@ -104,11 +104,12 @@ Main semula didayakan apabila `requiresReasoningReplay(provider, model)` mengemb
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; varian `-nothink` kekal dikecualikan)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
-Menambah provider/model ketat baharu bermakna menambah pada salah satu senarai ini dan menulis ujian unit yang menegaskan suntikan ulangan. Perihalan PR harus memetik rentetan huluan 400 tepat yang memotivasikan perubahan.
+Menambah provider/model ketat baharu bermakna menambah pada salah satu senarai ini dan menulis ujian unit yang menegaskan suntikan ulangan. Perihalan PR harus memetik rentetan huluan 400 tepat yang mendorong perubahan itu.
 
 ## REST API
 
@@ -162,6 +163,7 @@ Cache mendedahkan dua titik akhir di bawah `src/app/api/cache/reasoning/route.ts
 - **Tiada alasan, tiada cache:** `cacheReasoningFromAssistantMessage` mengembalikan `0` apabila mesej pembantu tidak mempunyai medan `reasoning_content` / `reasoning`, jadi respons tidak berfikir tidak memerlukan sebarang bayaran.
 - **Tulis juga berpagar:** kedua-dua tapak panggilan dalam `chatCore.ts` (bukan penstriman dan penstriman) hanya memanggil `cacheReasoningFromAssistantMessage()` apabila `requiresReasoningReplay(provider, model)` ialah `true` — predikat yang sama cek sisi baca. Pemasangan yang tidak pernah menyentuh penyedia main semula berhenti membayar untuk penulisan, kemas kini indeks dan try/catch pada setiap respons yang membawa alasan.
 - **Pembekal yang tidak ketat:** Apabila `requiresReasoningReplay` ialah `false` dan format sasaran ialah OpenAI, penterjemah** jalur** mana-mana medan `reasoning_content` daripada mesej keluar — OpenAI Chat Completions tidak menerimanya.
+- **pemeliharaan oportunistik Qwen4:** Lalai `preserve_thinking` Qwen4 dihidupkan dan NVIDIA/Inferway menerima `reasoning_content` bergema kembali pada giliran alat susulan. Model ini mengekalkan client/translated sebenar atau penaakulan yang ditangkap pada sejarah alat format OpenAI dan memainkan semula pemikiran cache pada sejarah alat sasaran Claude, manakala varian `-nothink` kekal dikecualikan dan hos yang tidak ketat tidak menerima ruang letak sintetik pada kehilangan cache untuk mana-mana format sasaran.
 
 ## Muse Opaque-Reasoning Pemilikan
 

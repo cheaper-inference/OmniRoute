@@ -47,7 +47,7 @@ bytene og sammenligner dem med kjente plattformsignaturer:
 
 En signatur som ikke samsvarer → filen ignoreres, og reservekjeden fortsetter til neste trinn.
 
-## Kontrollere den aktive driveren
+## Kontrollerer den aktive driveren
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementasjon:
 - `scripts/postinstall.mjs` — npm-krok etter installasjon (ikke-kritisk oppvarming)
 - `src/lib/db/core.ts` — eksporterer `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologi med én skriver (HA støttes ikke)
+## Enkeltforfattertopologi (HA støttes ikke)
 
-Reservekjeden for drivere ovenfor kjører fortsatt i **én prosess**. Med standardoppsettet for SQLite
-er OmniRoute en **enkeltstående skriver**:
+Driver-reservekjeden ovenfor kjører fortsatt inn** én prosess** . Standard SQLite OmniRoute er a** singel forfatter** :
 
-- Ikke koble to OmniRoute-replikaer til den samme `storage.sqlite`-filen.
-- Omstart av en container, Recreate-distribusjon, OOM-avslutning eller HEALTHCHECK-omstart avslutter
-  alle aktive SSE-økter. Standardoppsettet har ingen nedtapping av økter.
-- En livssjekk i orkestratoren som tolker en treg `/healthz` som utilgjengelig, vil avslutte den eneste
-  replikaen. Foretrekk TCP-livssjekk + HTTP `/healthz`-beredskapssjekk. Se
-  [Docker-veiledning — tilgjengelighet](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  og [anbefalinger for Kubernetes-prober](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Ikke legg ved to OmniRoute replikaer til samme `storage.sqlite` fil.
+- Ved en ny installasjon og etter en oppgradering oppretter eller migrerer den første prosessen som åpner databasen. Enhver annen OmniRoute prosess på samme maskin som åpner den i mellomtiden, for eksempel en editor som kjører `omniroute --mcp`, logger at den venter og fortsetter når den første slutter. Hvis den første prosessen dør, tar den neste over med en gang. Hvis den er i live, men ikke er ferdig på 10 minutter, stopper venteprosessen med en feil. Ventetiden bruker en tom fil ved siden av databasen, `storage.sqlite.migration-lock`. La filen være på plass.
+- En omstart av container, Gjenopprett distribusjon, OOM kill eller HEALTHCHECK-omstart avbryter hver SSE-økt under flygingen. Det er ingen øktavløp på aksjebanen.
+- Orkesterens livlighet som behandler en langsom `/healthz` som død vil drepe den eneste kopien. Foretrekker TCP liveness + HTTP `/healthz` beredskap. Se [Docker Guide — tilgjengelighet](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) og [Kubernetes sondeanbefalinger](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

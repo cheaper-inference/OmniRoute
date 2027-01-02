@@ -121,12 +121,9 @@ werken allemaal zonder deze instelling.
 
 ## Samenstelling
 
-`subscription` en `thrifty` zijn `AutoTier`-waarden en kunnen dus met elke categorie worden gecombineerd:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, enzovoort. De twee vlakke id's
-(`auto/subscription`, `auto/thrifty`) worden gepubliceerd in `/v1/models` en het dashboard.
+`subscription` en `thrifty` zijn `AutoTier`-waarden, dus ze vormen samen met elke categorie en elke [modelfamilie](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, enzovoort. De twee platte ID's (`auto/subscription`, `auto/thrifty`) worden geadverteerd in `/v1/models` en het dashboard.
 
-Geen van beide id's behoort tot de betaalde laag, dus `isPaidTierAutoId()` retourneert voor beide `false` en
-`auto/subscription` blijft behouden bij `hidePaidModels`.
+Geen van beide id's is betaald, dus `isPaidTierAutoId()` retourneert `false` voor beide en `auto/subscription` overleeft `hidePaidModels`.
 
 ## Waar de code staat
 

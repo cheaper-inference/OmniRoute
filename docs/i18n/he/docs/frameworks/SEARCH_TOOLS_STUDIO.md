@@ -55,7 +55,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 - שלח → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` rendered markdown תצוגה מקדימה + raw switch.
 - Cap: if response body >** 256 KB** , UI מציג `(truncated, view raw)` ונפתח גולמי במודאל של מונקו (D21).
-- פאנל מטא נתונים: ספק (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), חביון, עלות, גודל תגובה, ספירת קישורים.
+- פאנל מטא נתונים: ספק (אחד מ- `WEB_FETCH_PROVIDERS` ב- `open-sse/config/webFetchProviders.ts`), חביון, עלות, גודל תגובה, ספירת קישורים.
 - משתמש בווק `useScrapeFetch.ts`.
 
 ### השווה Tab
@@ -100,7 +100,36 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 ## קטלוג ספקים
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev חיפוש וגרד
+
+בחר `contextdev-search` כדי למצוא הפניות ולקרוא דף ציבורי דרך [Context.dev](https://docs.context.dev/keyless). שני המסלולים קוראים ישירות ל-Context.dev. הם פועלים רק כאשר הם נבחרו במפורש ואינם משתמשים בחיבור AI/ML API Toolbox. השתמש רק בשאילתות ציבוריות וב- URLs. ה-upstream מקבל את מונחי החיפוש והפילטרים או את הדף URL ואפשרויות רינדור.
+
+כאשר OmniRoute פועל באופן מקומי, נסה את הבקשות האלה. אם השער שלך דורש אימות, הוסף את כותרת הרשאת הלקוח הרגילה שלו לשתי הפקודות.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+התגובה הראשונה מפרטת מקורות תחת `results`. כדי לקרוא אחד מהם, החלף את ה- URL בדוגמה השנייה ב- `url` שלו ובדוק `content` ו- `metadata`.
+
+| מִבצָע                                                               | ללא מפתח Context.dev                                 | עם מפתח Context.dev             |
+| ------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------- |
+| [לְחַפֵּשׂ](https://docs.context.dev/api-reference/web-scraping/search) | חיפוש מוגבל באינטרנט, עד 10 תוצאות                   | אינטרנט או חדשות, עד 100 תוצאות |
+| [לְגַרֵד](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML או קישורים שחולצו באופן מקומי מ- HTML | גם צילומי מסך ובורר מחכה        |
+
+כדי להשתמש במפתח, הוסף חיבור Context.dev תחת** ספקי חיפוש** ב- `/dashboard/providers`. [קבל מפתח](https://www.context.dev/dashboard/api-keys) ושמור אותו על השער. אימות מפעיל חיפוש של תוצאה אחת. בקשות עם מפתח יכולות לצרוך זיכויים, כולל אימות. עבור חיפוש מפותח, השער מתעד את הקרדיטים שמדווחים על ידי Context.dev במחיר של 2 דולר לכל 1,000 דולר, אומדן עבור תוכניות אחרות. קריאות העמוד מתועדות ללא מחיר.
+
+ללא מפתח, חיפושים וקריאות דפים חולקים מכסה יומית אחת, שנועדה לנסות את השירות. כשהוא נגמר, OmniRoute עונה לבקשות ללא מפתח עם HTTP 429 ולא מתקשרת שוב ל-Context.dev עד 00:00 UTC. בקשות עם מפתח אינן מעכבות.
+
+החיפוש מקבל גם את הכינוי `contextdev`. השתמש בשאילתות של עד 500 תווים, `language`, `time_range` ו- `filters.include_domains` או `filters.exclude_domains`. News מקבל רק אחד מתוך עד 3 דומיינים הכלולים, `country` או `language`, ועונה HTTP 400 לשילוב. זה מסנן מארחים שלא נכללו באופן מקומי. היסט מספרי אינו נתמך. כדי לקרוא עמוד שלם, השתמש במסלול האחזור עם עומק 0. הוא מגביל את הטקסט ב-100,000 תווים ותגובות במעלה הזרם ב-4 MiB. פורמט `links` מחזיר URLs משוכפל ב- `links`. צילום מסך הוא נתונים URL ב- `screenshot_url`.
+
+**לפני החזרה לגרסה ללא Context.dev** , סקור חיפוש שמור ואחזר שילובים המשתמשים `contextdev-search` או בכינוי `contextdev` שלו. גרסה ישנה יותר יכולה לדלג על היעד הזה בשקט ולשלוח את הבקשה לספק אחר בשילוב. אם לא נשאר יעד תואם, הבקשה עלולה להיכשל עם HTTP 400. לפני שדרוג לאחור, העבר את המתקשרים המושפעים לשילוב עם ספקים מאושרים או השהה אותם. לאחר החזרה לאחור, בדוק כל שילוב עם שאילתה לא רגישה או URL ציבורי וודא איזה ספק טיפל בה לפני חידוש התעבורה. בדוק שוב שילובים שמורים בעת השדרוג מכיוון שמיעד Context.dev ללא שינוי יכול להפוך שוב לפעיל.
 
 ### DeepSeek חיפוש ואחזר
 
@@ -118,7 +147,7 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 `ProviderCatalog.tsx` חושפת את רשימת הספקים המלאה מ- `GET /api/search/providers` (מורחבת ב-F4 לכלול ספקי אחזור):
 
-| `kind` | `"search"` (24 ספקים) או `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` ב- `open-sse/config/searchRegistry.ts`) או `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 הסטטוס הוא** נגזר בזמן בקשה** על ידי בדיקה אם קיימים אישורים והאם כל המפתחות נמצאים כעת בצינון.
 
@@ -136,13 +165,13 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 ## שינויים בקצה האחורי
 
-נדרש רק שינוי אחורי אחד עבור תכונה זו:
+היה צורך בשינוי קצה אחד בלבד עבור תכונה זו:
 
 ### `GET /api/search/providers` מורחב
 
 `src/app/api/search/providers/route.ts` הוארך ל:
 
-- כלול כל ספק אחזור (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) במערך.
+- כלול כל ספק אחזור (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) במערך.
 - הוסף `kind: "search" | "fetch"` לכל פריט.
 - הוסף `status: "configured" | "missing" | "rate_limited"` שמקורו במצב אישור חי.
 - שמור על תאימות לאחור — שדות קיימים (`id`, `name`, וכו') ללא שינוי.

@@ -31,32 +31,34 @@ Povezano: [Udaljeni način rada](./REMOTE-MODE.md) (kako se `oma_live_…` izdaj
 
 ## Matrice opsega
 
-Opsezi za upravljanje API ključevima i opsezi pristupnih tokena koriste različite terminologije.
-Opsezi MCP alata predstavljaju treću terminologiju i provjeravaju se pomoću `scopeMatches`, a ne
-funkcijama navedenim u tabelama ispod. Uporedni prikaz:
-[Tri prostora imena opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Opsezi upravljanja API ključevima i opsegi tokena pristupa su različiti vokabulari. Opsezi alata MCP su treći vokabular, koji se provjerava pomoću `scopeMatches` umjesto bilo koje funkcije u tabelama ispod. Jedan pored drugog: [Tri imenska prostora opsega](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Opsezi pristupnih tokena (`oma_live_…`)
+### Opseg tokena pristupa (`oma_live_…`)
 
-| Opseg   | Tipične operacije                                                                           |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `read`  | GET zahtjevi za prikaz liste/statusa koje token smije vidjeti                               |
-| `write` | Izmjene (kreiranje/ažuriranje/brisanje) ispod administratorskog nivoa                       |
-| `admin` | Potpuni udaljeni CLI / token za povezivanje (početno postavljanje lozinkom ovdje je zadano) |
+| Obim    | Tipične operacije                                                                    |
+| ------- | ------------------------------------------------------------------------------------ |
+| `read`  | List/status GETs koji je tokenu dozvoljeno vidjeti                                   |
+| `write` | Mutacije (create/update/delete) ispod admin                                          |
+| `admin` | Potpuni udaljeni CLI /connect token (ovdje je zadana postavka za pokretanje lozinke) |
 
-Token s opsegom `read` ne može pozvati rutu s opsegom `write`. Format poruke tokom izvršavanja:
-`Opseg pristupnog tokena '<have>' nije dovoljan; potreban je '<need>'.`
+Token sa `read` ne može pozvati `write` rutu. Oblik poruke vremena izvođenja: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Opsezi za upravljanje API ključevima
+Ove promjene trebaju `admin` (`src/server/authz/accessScopes.ts` ima potpunu listu):
 
-| Opseg    | Značenje                                                                        |
-| -------- | ------------------------------------------------------------------------------- |
-| (nema)   | Samo zaključivanje. Rute za upravljanje vraćaju 403.                            |
-| `manage` | API za upravljanje (ista provjera kao grana API ključa `requireManagementAuth`) |
-| `admin`  | Također zadovoljava `hasManageScope` (tretira se kao sposoban za upravljanje)   |
+- veze dobavljača (`/api/providers`) i prilagođeni čvorovi dobavljača (`/api/provider-nodes`);
+- API ključevi (`/api/keys`);
+- CLI konfiguracija napisana na hostu servera (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` i `backups`);
+- novu adresu za proxy ili odredište za izvoz dnevnika koje zadržava sačuvane vjerodajnice. Sa `write`, ponovo pošaljite vjerodajnicu u istom zahtjevu. Relej uvijek zadržava svoj token, tako da je potrebna nova adresa za njega `admin`.
 
-Omogućite `manage` na ključu u korisničkom interfejsu API Keys / API Manager. Nemojte ponovo koristiti
-ključ klijenta za razgovor za automatizaciju osim ako mu niste namjerno dodijelili taj opseg.
+### Opseg upravljanja API ključevima
+
+| Obim      | Značenje                                                                      |
+| --------- | ----------------------------------------------------------------------------- |
+| (nijedna) | Samo zaključivanje. Rute upravljanja vraćaju 403.                             |
+| `manage`  | Upravljanje API (ista kapija kao grana `requireManagementAuth` API ključa)    |
+| `admin`   | Također zadovoljava `hasManageScope` (tretira se kao sposoban za upravljanje) |
+
+Omogućite `manage` na ključu u API ključevima / API upravitelju UI. Nemojte ponovo koristiti ključ klijenta za ćaskanje za automatizaciju osim ako ste namjerno odobrili taj opseg.
 
 ---
 

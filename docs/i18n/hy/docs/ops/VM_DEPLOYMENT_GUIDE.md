@@ -25,18 +25,18 @@ Cloudflare-ի միջոցով կառավարվող դոմենով VM-ում (VPS)
 
 ---
 
-## 1. Կարգավորեք VM-ը
+## 1. Կազմաձևեք VM
 
-### 1.1 Ստեղծեք ինստանսը
+### 1.1 Ստեղծեք օրինակը
 
-Ձեր նախընտրած VPS մատակարարի հարթակում՝
+Ձեր նախընտրած VPS մատակարարի վրա.
 
 - Ընտրեք Ubuntu 24.04 LTS
-- Ընտրեք նվազագույն սակագնային պլանը (1 vCPU / 1 GB RAM)
-- Սահմանեք հուսալի root գաղտնաբառ կամ կարգավորեք SSH բանալի
-- Գրանցեք **հանրային IP հասցեն** (օրինակ՝ `203.0.113.10`)
+- Ընտրեք նվազագույն պլանը (1 vCPU / 1 GB RAM)
+- Սահմանեք հզոր արմատային գաղտնաբառ կամ կարգավորեք SSH ստեղնը
+- Նշեք** հանրային IP** (օրինակ, `203.0.113.10`)
 
-### 1.2 Միացեք SSH-ի միջոցով
+### 1.2 Միացեք SSH միջոցով
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 Տեղադրեք Docker-ը
+### 1.4 Տեղադրեք Docker
 
 ```bash
-# Տեղադրեք կախվածությունները
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Ավելացրեք Docker-ի պաշտոնական ռեպոզիտորիան
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Տեղադրեք nginx-ը
+### 1.5 Տեղադրեք nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Կարգավորեք Firewall-ը (UFW)
+### 1.6 Կարգավորել Firewall-ը (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (վերահղում)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Խորհուրդ**․ Առավելագույն անվտանգության համար սահմանափակեք 80 և 443 պորտերի հասանելիությունը՝ թույլատրելով միայն Cloudflare-ի IP հասցեները։ Տե՛ս [Ընդլայնված անվտանգություն](#advanced-security) բաժինը։
+> **Հուշում** Առավելագույն անվտանգության համար սահմանափակեք 80 և 443 նավահանգիստները միայն Cloudflare IPs ով: [Ընդլայնված անվտանգություն](#6-advanced-security) բաժինը կարգավորում է վստահելի վստահված անձի հասցեները nginx-ում, սակայն չի սահմանափակում մուտքը դեպի այդ նավահանգիստները: Առանձին կիրառեք firewall-ի այդ սահմանափակումը:
 
 ---
 

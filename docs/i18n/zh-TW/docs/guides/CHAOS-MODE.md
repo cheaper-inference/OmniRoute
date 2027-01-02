@@ -4,42 +4,26 @@
 
 ---
 
-> **儀表板：** **Chaos Mode**（側邊欄）→ `/dashboard/chaos`  
-> **API：** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run`（儀表板工作階段）· `POST /api/skills/collect/chaos`（API 金鑰）  
-> **原始碼：** `src/lib/chaos/chaosExecutor.ts`、`src/lib/chaos/chaosConfig.ts`
+> **Dashboard:** **Chaos Mode** (sidebar) → `/dashboard/chaos` **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (dashboard session) · `POST /api/skills/collect/chaos` (API key) **Source:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode 會將**一項任務同時傳送給多個提供者**——每個參與的提供者都會貢獻一個模型執行個體，而您可以並排（或串連）取得所有答案。這是一個多模型執行介面，而不是路由策略：您一般的 `/v1/chat/completions` 流量絕不會受到影響。
+混沌模式發送**一次向多個提供者執行一項任務**—每個參與的提供者都會貢獻一個模型實例，您可以並排（或連結）以獲得所有答案。它是一個多模型執行表面，而不是路由策略：您的正常`/v1/chat/completions`流量永遠不會受到它的影響。
 
-**釐清——產品中有三種不同的項目名稱包含「chaos」：**
+**消歧義—三個不同的事物都帶有「混亂」的名稱：**
 
-| 項目           | 說明                                                                                                                                  | 文件位置                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode** | 此處所述的儀表板頁面與 API：將一項任務分發給多個提供者（平行或協作執行）。                                                            | 本指南                                       |
-| `auto/chaos`   | Auto-Combo 模型 ID：平行分發，每個提供者使用一個模型，且各自進行一次上游呼叫。這不是故障注入（[詳情](#autochaos-parallel-fan-out)）。 | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Chaos 組合設定 | 啟用 `config.chaos.enabled` 的持久化組合會以相同方式分發（僅限 API）；`judgeModel` 只會選取最終答案，不會進行綜合呼叫。               | `open-sse/services/autoCombo/chaosEngine.ts` |
+| 事物         | 它是什麼                                                                                                               | 有記錄的地方                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **混沌模式** | 此處所述的儀表板頁面+ API ：將一項任務分發給多個提供者（並行或協作）。                                                 | 本指南                                       |
+| `auto/chaos` | 自動組合模型 ID：並行扇出，每個提供者一個模型，每個上游呼叫一個。不是故障注入（[詳情](#autochaos-parallel-fan-out)）。 | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| 混沌組合配置 | 與`config.chaos.enabled`持久組合以相同的方式展開（僅限 API）； `judgeModel`只選擇最終答案，不進行綜合呼叫。            | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`：平行分發
+## `auto/chaos`：並行扇出
 
-`auto/chaos` **不是**故障注入或韌性測試的控制項。在 `/v1/chat/completions` 上請求
-`model: "auto/chaos"` 時：
+`auto/chaos`是**不是**故障注入或彈性測試旋鈕。在`/v1/chat/completions`上請求`model: "auto/chaos"` ：
 
-1. 建立一個由**每個提供者各一個模型**組成的面板：按照候選集順序，選取每個
-   已連線提供者的第一個候選模型，最多 5 個成員
-   （`OMNIROUTE_CHAOS_MAX_PANEL`，上限為 10）
-   （`open-sse/services/autoCombo/virtualFactory.ts`）。`chaos-mode` 權重
-   套件只會設定每個成員的 `weight`；分發操作不會讀取它。
-2. 將相同請求**平行**傳送給每個面板成員，因此一次請求會針對每個面板成員
-   產生一次上游呼叫
-   （`open-sse/services/autoCombo/chaosEngine.ts`，由
-   `open-sse/services/combo.ts` 分派）。
-3. 當每個面板成員的結果抵達時，串流傳送一行狀態：預設為 SSE 註解
-   （`: chaos <index> ok|fail <model>`）；若請求設定
-   `stream_options.include_chaos_parts: true`，則還會傳送 `omni-chaos-part`
-   事件（`model`、`index`、`ok`、`error`）。這些內容不包含答案文字。
-4. 將**一個**面板答案作為最終的 OpenAI 風格區塊傳送：若第一個面板
-   成員（`auto/chaos` 會將其設為 `judgeModel`）成功，便採用其答案；否則
-   採用最後一個成功成員的答案。其他面板答案不會回傳，因此您需支付 N 次
-   呼叫的費用，卻只會收到一個補全結果。
+1. 建造一個面板**每個提供者一個模型**：每個連接的提供者的第一個候選人，按候選人池順序，最多 5 名成員（`OMNIROUTE_CHAOS_MAX_PANEL`，上限為 10）（`open-sse/services/autoCombo/virtualFactory.ts`）。 `chaos-mode`權重包只設定每個成員的`weight`；扇出不讀取它。
+2. 向每個小組成員發送相同的請求**並聯**，因此一個請求需要每個小組成員進行一次上游呼叫（`open-sse/services/autoCombo/chaosEngine.ts`，從`open-sse/services/combo.ts`調度）。
+3. 每個面板成員登陸時串流傳輸一個狀態行：預設為SSE註解 (`: chaos <index> ok|fail <model>`)，在請求設定`stream_options.include_chaos_parts: true`時加上`omni-chaos-part`事件 (`model`、 `index`、 `ok`、 `error`)。這些沒有答案文本。
+4. 傳送**一**小組答案作為最終的 OpenAI 風格區塊：成功時第一個小組成員（`auto/chaos`將其設定為`judgeModel`），否則最後一個成功成員的答案。其他小組答案不會返回，因此您為 N 個呼叫付費並收到一個完成結果。
 
 ## 設定
 

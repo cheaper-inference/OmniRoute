@@ -27,14 +27,14 @@ Ntuziaka zuru ezu maka ịwụnye na ịhazi OmniRoute na VM (VPS) nke nwere nga
 
 ## 1. Hazie VM
 
-### 1.1 Mepụta instance ahụ
+### 1.1 Mepụta ihe atụ
 
-N'ebe onye na-enye VPS nke masịrị gị nọ:
+Na ndị na-eweta VPS masịrị gị:
 
-- Họrọ Ubuntu 24.04 LTS
+- LTS Ubuntu 24.04
 - Họrọ atụmatụ kacha nta (1 vCPU / 1 GB RAM)
-- Tọọ okwuntughe root siri ike ma ọ bụ hazie igodo SSH
-- Detuo **public IP** ahụ (dịka ọmụmaatụ, `203.0.113.10`)
+- Tọọ paswọọdụ mgbọrọgwụ siri ike ma ọ bụ hazie igodo SSH
+- Rịba ama** ọha IP** (dịka ọmụmaatụ, `203.0.113.10`)
 
 ### 1.2 Jikọọ site na SSH
 
@@ -42,7 +42,7 @@ N'ebe onye na-enye VPS nke masịrị gị nọ:
 ssh root@203.0.113.10
 ```
 
-### 1.3 Melite sistemụ ahụ
+### 1.3 Melite sistemu
 
 ```bash
 apt update && apt upgrade -y
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Wụnye Docker
 
 ```bash
-# Wụnye ihe ndị ọ dabere na ha
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Tinye ebe nchekwa Docker gọọmentị
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ntụgharị ụzọ)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Ndụmọdụ**: Maka nchekwa kachasị elu, kwe ka naanị IP Cloudflare nweta ọdụ mmiri 80 na 443. Lee ngalaba [Nchekwa Dị Elu](#advanced-security).
+> **Ndụmọdụ** : Maka nchekwa kachasị, machibido ọdụ ụgbọ mmiri 80 na 443 ka Cloudflare IPs naanị. Ngalaba [nchekwa dị elu](#6-advanced-security) na-ahazi adreesị proxy ntụkwasị obi na nginx, mana anaghị egbochi ịbanye na ọdụ ụgbọ mmiri ndị a. Tinye mmachi firewall ahụ iche.
 
 ---
 
@@ -338,13 +338,13 @@ docker start omniroute
 
 ---
 
-## 6. Nchekwa Dị Elu
+## 6. Nchekwa dị elu
 
-### Machibido nginx naanị na IP Cloudflare
+### Machibido nginx na Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Oke adreesị IPv4 Cloudflare — na-emelite ha oge ụfọdụ
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,7 +365,7 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-Tinye ihe ndị a na `nginx.conf` n'ime ngọngọ `http {}`:
+Tinye ihe ndị a na `nginx.conf` n'ime ngọngọ `http {}` :
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
@@ -378,18 +378,18 @@ apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# Lelee ọnọdụ
+# Check status
 fail2ban-client status sshd
 ```
 
-### Gbochie nnweta ozugbo na port Docker
+### Gbochie ịbanye ozugbo na ọdụ ụgbọ mmiri Docker
 
 ```bash
-# Gbochie nnweta ozugbo site n'èzí na port 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# Mee ka iwu ndị ahụ dịgide
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

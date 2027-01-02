@@ -45,9 +45,9 @@ A2A, **Endpoints → A2A** anahtarıyla kontrol edilir ve varsayılan olarak dev
 
 ## JSON-RPC 2.0 Yöntemleri
 
-### `message/send` — Eşzamanlı Yürütme
+### `message/send` — Senkron Yürütme
 
-Bir yeteneğe mesaj gönderir ve yanıtın tamamlanmasını bekler.
+Yeteneğe bir mesaj gönderir ve tam yanıtı bekler.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,20 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` için `metadata.combo`, ağ geçidi isteğindeki
-`metadata.model` değerini açıkça geçersiz kılar; yok sayılan bir `x-combo`
-JSON alanı olarak değil, gerçek `model` olarak gönderilir. Ağ geçidinin normal
-API anahtarı ve hedef başına yetkilendirme kuralları yine geçerlidir. Geçersiz
-veya boş bir combo reddedilir.
+`smart-routing` için `metadata.combo`, ağ geçidi isteği için `metadata.model` açık bir şekilde geçersiz kılınmasıdır; göz ardı edilen `x-combo` JSON alanı olarak değil, gerçek `model` olarak gönderilir. Ağ geçidinin normal API anahtarı ve hedef başına yetkilendirme hâlâ geçerlidir. Geçersiz veya boş bir kombinasyon reddedilir.
 
-Sonuç; `requested_combo` (çağıranın amacı), `dispatched_model`
-(gerçek ağ geçidi isteği), `response_model` (ağ geçidi yanıtı) ve
-`confirmed_combo` alanlarını sunar. Ağ geçidi bir combo'yu açıkça
-tanımlamadığı sürece son alan `null` olur. A2A karar günlükleri, yürütmeyi
-yalnızca doğrulanmış bir combo ile ilişkilendirir ve doğrulanmamış bir isteği
-`requestedCombo` olarak saklar.
+Sonuç `requested_combo` (arayanın amacı), `dispatched_model` (gerçek ağ geçidi isteği), `response_model` (ağ geçidi yanıtı) ve `confirmed_combo` ortaya çıkarır. Ağ geçidi açıkça bir komboyu tanımlamadığı sürece son alan `null`. A2A karar günlükleri, yürütmeyi yalnızca onaylanmış bir kombinasyona bağlar ve onaylanmamış bir isteği `requestedCombo` olarak tutar.
 
-**Yanıt:**
+**Cevap:**
 
 ```json
 {
@@ -103,9 +94,43 @@ yalnızca doğrulanmış bir combo ile ilişkilendirir ve doğrulanmamış bir i
 }
 ```
 
+#### Engellemesiz mod — `configuration.returnImmediately`
+
+`message/send` varsayılan olarak beceriyi bekler. `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; `return_immediately` proto adı da kabul edilir) ile, görev oluşturulur oluşturulmaz beceri çalışmaya devam ederken yanıt geri gelir. Durumu `completed` (yapılar görevin üzerindedir), `failed` (başarısız olan bir beceri, mesajı taşıyan bir `error` yapıtı bırakır; TTL aşan bir görevin boş bir `artifacts` dizisi vardır ve son `events` girişi, `Task expired` veya `TTL expired` mesajını taşır) veya `cancelled` olana kadar `tasks/get` ile görevi izleyin. Becerinin sonucu `metadata` ( `smart-routing` için: yönlendirme açıklaması, maliyet zarfı, politika kararı) görevde saklanmaz: `tasks/get` yapıtları döndürür ve yalnızca engelleme yanıtı veya akış bu meta verileri taşır.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Cevap:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` olarak adlandırılan aynı istek `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` cevap verir. Bir A2A 1.0 istemcisi daha sonra görevi `GetTask` ile takip eder ve `CancelTask` ile durdurur.
+
+Bir görev 5 dakika sürer: TTL süresi dolduğunda hala çalışmakta olan görev `failed` olarak işaretlenir. `smart-routing` becerisi ayrıca yukarı akış çağrısını varsayılan olarak 30 saniyeyle sınırlar; Daha uzun istekler için `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` ayarlayın.
+
 ### `message/stream` — SSE Akışı
 
-`message/send` ile aynıdır, ancak gerçek zamanlı akış için Sunucu Tarafından Gönderilen Olaylar döndürür.
+`message/send` ile aynıdır ancak gerçek zamanlı akış için Sunucudan Gönderilen Olayları döndürür.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -122,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE Olayları:**
+**SSE Etkinlikleri:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -132,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Görev Durumunu Sorgulama
+### `tasks/get` — Sorgu Görev Durumu
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -141,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Görevi İptal Etme
+A2A 1.0'ın adı `GetTask` ve görev `params.id`. Bunun sonucu, `task` sarmalayıcısı olmadan görevin kendisidir: durum `status.state` (`"TASK_STATE_COMPLETED"`) içindedir, tamamlanmış bir görevin metni `artifacts` ve `status.message` içindedir ve başarısız bir görev nedenini `status.message` içinde belirtir.
+
+### `tasks/cancel` — Bir Görevi İptal Etme
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -149,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0'ın adı `CancelTask`. Görevi `GetTask` yaptığı gibi `"TASK_STATE_CANCELED"` durumuyla döndürür.
 
 ---
 

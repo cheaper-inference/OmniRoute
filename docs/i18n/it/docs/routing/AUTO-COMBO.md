@@ -4,9 +4,11 @@
 
 ---
 
-> **Per gli utenti**: Cerchi una guida rapida? Consulta la [Guida utente di Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) per spiegazioni ed esempi semplici.
+> **Per gli utenti** : Cerchi un avvio rapido? Consulta la [Guida per l'utente di Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) per semplici spiegazioni ed esempi.
 
-> Catene di modelli autogestite con punteggio adattivo e instradamento automatico senza configurazione
+<!-- -->
+
+> Catene di modelli autogestiti con punteggio adattivo + instradamento automatico a configurazione zero
 
 ## Routing automatico Zero-Config (prefisso `auto/` )
 
@@ -19,7 +21,7 @@ Non è richiesta la creazione di combo. Utilizza `auto` o una variante `auto/` d
 | `auto`              | Modelli di fornitori idonei, strategia LKGP e pesi bilanciati                                                                                                                  |
 | `auto/coding`       | Pesi di qualità per le attività di codifica                                                                                                                                    |
 | `auto/fast`         | Favorisce una latenza inferiore e fornitori integri                                                                                                                            |
-| `auto/cheap`        | Pesi che riducono i costi: favorisce i prezzi di catalogo più bassi; mantiene la viscosità LKGP, non un rigoroso tipo più economico                                            |
+| `auto/cheap`        | Pesi di risparmio sui costi: assegna un punteggio ai modelli dell'ultimo buon fornitore conosciuto; il prezzo pesa di più, ma non è rigorosamente il primo tipo più economico  |
 | `auto/subscription` | Solo quota inclusa nel piano, verificata in tempo reale; un pool vuoto restituisce HTTP 503, mai un fallback fatturato                                                         |
 | `auto/thrifty`      | abbonamento → keyless → gratuito → economico → premium, un gradino alla volta; può fatturare                                                                                   |
 | `auto/offline`      | Favorisce la disponibilità delle quote e la salute del fornitore (`offline-friendly` pack); le richieste — di inferenza non offline vengono comunque inviate a provider remoti |
@@ -27,7 +29,9 @@ Non è richiesta la creazione di combo. Utilizza `auto` o una variante `auto/` d
 | `auto/lkgp`         | LKGP esplicito, con gli stessi pesi di `auto` predefinito                                                                                                                      |
 | `auto/chaos`        | Pannello parallelo con un modello per fornitore, fino a cinque per impostazione predefinita, che restituisce una risposta                                                      |
 
-Le varianti di peso mantengono la viscosità LKGP, quindi `fast` e `cheap` esprimono preferenze piuttosto che garantire la latenza o il prezzo più bassi su ogni richiesta. `auto/chaos` effettua più chiamate upstream. `auto/thrifty` può utilizzare capacità a pagamento; il ritorno alla quota del piano dipende dalla rinnovata idoneità e dal tempo di recupero della connessione, non solo dal tempo di reimpostazione. Consulta [Routing prima dell'abbonamento](./SUBSCRIPTION_LADDER.md).
+Le varianti di peso mantengono la viscosità LKGP, quindi `fast` e `cheap` esprimono preferenze piuttosto che garantire la latenza o il prezzo più bassi su ogni richiesta. All'interno dell'ultimo buon fornitore conosciuto, solo le rotte che pesano di più in termini di prezzo ottengono il punteggio dei modelli; gli altri usano il primo in piscina. `auto/chaos` effettua più chiamate upstream. `auto/thrifty` può utilizzare capacità a pagamento; il ritorno alla quota del piano dipende dalla rinnovata idoneità e dal tempo di recupero della connessione, non solo dal tempo di reimpostazione. Consulta [Routing prima dell'abbonamento](./SUBSCRIPTION_LADDER.md).
+
+Claude Code ha il proprio ordine su `auto` semplice: Claude Sonnet riceve fino a due tentativi, il secondo su un altro account se ce n'è uno, quindi la richiesta prosegue nell'ordine consueto, iniziando con un altro provider se uno soddisfa la richiesta. Un modello Sonnet troppo piccolo per la richiesta, o non in grado di leggere le sue immagini, non va per primo. Una conversazione mantiene lo stesso modello Sonnet mentre risponde. Scegliendo un** Variante automatica predefinita** diverso da "Ultimo provider noto" (Impostazioni → Routing) lo disattiva, ma l'impostazione predefinita si applica al semplice `auto` di ogni client. Gli altri clienti e le rotte `auto/…` mantengono il loro ordine. Quando Vision Bridge sposta una richiesta di immagine in un modello di visione, questo viene comunque prima.
 
 ### Categoria × Composizione del livello (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ I suffissi in stile OpenRouter sono separati** che tipo di percorso** (categoria
 | `auto/vision`          | modelli con capacità visiva con pesi di prima qualità                             |
 | `auto/multimodal:free` | modelli con funzionalità multimodale, solo livello gratuito                       |
 
-Qualsiasi `auto/<category>[:<tier>]` valida si risolve su richiesta; un sottoinsieme curato è pubblicizzato in `/v1/models` e nella dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). il filtraggio Category/tier lo è** fail-chiuso per impostazione predefinita** : se nessun modello idoneo corrisponde, la combo virtuale ha un pool vuoto e il risolutore di chat restituisce HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Il filtro è `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
+Qualsiasi `auto/<category>[:<tier>]` valida si risolve su richiesta; un sottoinsieme curato è pubblicizzato in `/v1/models` e nella dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). il filtraggio Category/tier lo è** fail-chiuso per impostazione predefinita** : se nessun modello idoneo corrisponde, il percorso viene [rifiutato con HTTP 503](#when-an-auto-route-is-refused-http-503). Il filtro è `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` ripristina il fallback category/tier legacy sul pool completo quando il filtro non corrisponde a nulla; ciò può eliminare il livello richiesto o il vincolo di capacità. I filtri della famiglia di modelli non utilizzano mai tale fallback e il routing solo in abbonamento richiede comunque la capacità verificata inclusa nel piano.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` ripristina il fallback category/tier legacy sul pool completo quando il filtro non corrisponde a nulla; ciò può eliminare il livello richiesto o il vincolo di capacità. I filtri della famiglia di modelli non utilizzano mai tale fallback, il routing di solo abbonamento richiede comunque la capacità verificata inclusa nel piano e un percorso chiuso da un'impostazione dell'operatore o da un'esclusione dell'account della chiave API rimane chiuso.
+
+### Famiglie modello e livelli
+
+`auto/<family>` conserva solo i modelli di una famiglia, di qualsiasi fornitore collegato. L'eccezione è `auto/zai`, che mantiene i modelli del provider z.ai. Le famiglie sono `MODEL_FAMILIES` in `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` e il dashboard elencano ciascuna famiglia che un account connesso può servire.
+
+Alcune famiglie sono una linea di una famiglia più ampia:
+
+| Famiglia più ampia | Mantiene            | Una riga di esso                                                 |
+| ------------------ | ------------------- | ---------------------------------------------------------------- |
+| `auto/gpt`         | ogni modello GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`      | ogni modello Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Le famiglie Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` e `auto/claude-fable`) non condividono modelli.
+
+Una famiglia occupa gli stessi livelli di una categoria. Il percorso mantiene quindi i modelli che corrispondono a entrambe le parti:
+
+| Esempio                     | Risolve a                                                         |
+| --------------------------- | ----------------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | modelli GPT Sol, solo sui conti il cui piano li copre             |
+| `auto/claude-opus:cheap`    | modelli Claude Opus, pesi che consentono di risparmiare sui costi |
+| `auto/gpt:free`             | Modelli GPT, solo livello gratuito                                |
+
+Eventuali `auto/<family>:<tier>` valide si risolvono su richiesta, ma vengono elencate solo le famiglie nuda. Senza un livello, una famiglia utilizza i pesi predefiniti. Quando nessun modello connesso è adatto, il percorso viene [rifiutato con HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Intelligenza del modello dal vivo:** L'idoneità al routing automatico viene informata dal vivo** Arena ELO** classifica +** modelli.dev** dati del livello quando il flag `ARENA_ELO_SYNC_ENABLED` è attivo (in caso contrario ritorna alla mappa di fitness statica).
 
@@ -67,11 +94,13 @@ model: "auto/cheap"           # favor lower catalog cost
 **Che succede:**
 
 1. OmniRoute rileva il prefisso `auto/` in `src/sse/handlers/chat.ts`
-2. Interroga tutti** connessioni del fornitore attivo** dalla banca dati
+2. Interroga tutti** connessioni attive del fornitore** dalla banca dati
 3. Applica filtri relativi a credenziali, visibilità del modello e idoneità
 4. Crea candidati provider/model logici dai modelli disponibili, mantenendo le liste consentite degli account idonei per l'invio
 5. Costruisce un** combinazione virtuale** in memoria (non archiviato in DB)
 6. Percorsi che utilizzano la strategia + LKGP del profilo di peso della variante selezionata
+
+I modelli noti di sola chiamata agli strumenti (ScaleDown Toolcall e Toolcall Fast su OpenRouter, ScaleDown Toolcall su Kilo Code) sono esclusi dai candidati rilevati automaticamente, incluso il fallback del catalogo: non possono produrre una risposta testuale finale. Le richieste di modello diretto e le destinazioni combinate configurate esplicitamente rimangono disponibili.
 
 **Proprietà chiave:**
 
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Consapevole di più account:** I candidati logici provider/model mantengono le liste consentite degli account idonei
 - ✅** Nessuna combinazione salvata richiesta:** La configurazione virtuale rimane in memoria; le normali metriche di routing e lo stato di runtime possono ancora persistere
 
+### Quando un percorso `auto` viene rifiutato (HTTP 503)
+
+Alcuni percorsi `auto` lo sono** Chiuso** : quando nessuno può servirli, OmniRoute risponde HTTP 503 invece di riempire il percorso dal resto del catalogo attivo. La richiesta non raggiunge nessun fornitore e nemmeno il modello di fallback globale ne risponde. Un percorso vuoto viene chiuso quando:
+
+- filtra per famiglia di modelli (`auto/glm`), per capacità (`auto/vision`) o per livello `free`/`pro` (`auto/coding:free`), oppure è `auto/subscription`;
+- un'impostazione dell'operatore decide chi può servire: `freeAccessPolicy: "strict"` lo fa sempre, e `hidePaidModels`, un elenco di visibilità del modello e `excludeTosAvoid` lo fanno quando saltano un modello di un account connesso, anche uno che è in pausa o che `auto` tralascia;
+- la chiave API esclude un account su quel canale (vedi la sezione successiva).
+
+Qualsiasi altro percorso vuoto si espande comunque nelle connessioni attive.
+
+Quando solo una lettura di quota mancante lascia vuoto un percorso chiuso, la richiesta richiede innanzitutto la quota, rinnovando, se necessario, l'accesso scaduto dell'account. Attende fino a 2,5 secondi, quindi controlla nuovamente il percorso prima che venga rifiutato.
+
+Un percorso chiuso solo da un'impostazione o dalla chiave, senza filtro proprio, attende anche il ritorno di un modello bloccato, fino a 90 secondi per impostazione predefinita, ma solo per i blocchi che una [combo attende](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Il blocco lasciato da un 429 di un provider senza limiti per modello in OmniRoute (OpenAI o Mistral, ad esempio) non è uno di questi. Per tale blocco, e per un account in pausa, il rifiuto è immediato e porta con sé il tempo rimasto.
+
+Il messaggio fornisce il motivo senza nominare gli account. Il motivo riguarda solo gli account che la chiave può utilizzare:
+
+| Motivo                                                                          | Cosa aiuta                                                                                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| La quota rimanente non è ancora nota                                            | Riprovare a breve; se continua, accedi nuovamente all'account                                                      |
+| Gli account corrispondenti vengono sospesi                                      | Riprovare al termine della pausa                                                                                   |
+| Gli account corrispondenti non hanno più alcuna quota                           | Riprovare dopo il ripristino                                                                                       |
+| Gli account collegati appartengono a fornitori contrassegnati con ToS "evitare" | Attiva "Includi fornitori contrassegnati ToS: evita in auto" nella pagina Combo o richiedi direttamente il modello |
+| Le impostazioni attuali del routing, o la chiave, non lasciano nessuno          | Modificali o collega un altro account                                                                              |
+| Nessun fornitore connesso corrisponde                                           | Collegane uno o utilizza un percorso diverso                                                                       |
+
+Quando l'attesa è nota, la risposta porta `Retry-After`. `x-should-retry: false` dice al client di non ripetere la richiesta, perché l'attesa è sconosciuta o superiore a 60 secondi. Una richiesta di streaming in attesa potrebbe già avere la connessione aperta: riceve lo stesso motivo di un evento di errore, senza queste intestazioni.
+
+Un modello alias di un percorso `auto` ottiene lo stesso rifiuto, la stessa attesa per la quota e gli stessi account esclusi. Può essere rifiutato subito laddove il percorso stesso attenderebbe un modello bloccato.
+
+Un passo di una combo memorizzata non viene rifiutato: quando il suo percorso è vuoto risponde il passo successivo, e se nessun passo può farlo, il modello di fallback globale può ancora farlo. Un semplice passaggio `auto` attende prima la quota; un passaggio `auto/…` no. Gli account che la chiave esclude da un percorso ne restano fuori anche come passaggio e come modello di fallback globale.
+
 ### Controllo candidato per chiave (#7819, Livello 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = il suffisso dopo `auto/` o il letterale `auto` per il canale base) è un** sola lettura** endpoint che elenca l'attuale pool di candidati di un canale `auto/*` decorato con raggiungibilità in tempo reale, riutilizzando le letture di resilienza esistenti (mai raw breaker `state`):
 
 - interruttore automatico del fornitore — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown della connessione — `rateLimitedUntil` / `testStatus` sulla riga `provider_connections` risolta
+- cooldown della connessione — `rateLimitedUntil` / `testStatus` sulla riga `provider_connections` risolta (lo stato `unavailable` può durare più della pausa di circa un minuto, mentre i percorsi utilizzano già l'account)
 - modello di blocco — `isModelLocked(provider, connectionId, model)`
 
-Ogni candidato porta anche il flag `excluded` di questa chiave API. Le esclusioni vengono archiviate per chiave API (tabella `auto_candidate_overrides`, migrazione `128`) — OmniRoute è a tenant singolo senza tabella `users`, quindi `apiKeyId` è l'identità reale per chiamante più vicina — e applicata al punto di immissione del pool di candidati in `open-sse/services/autoCombo/virtualFactory.ts` tramite `filterExcludedCandidates()` puro e testato dall'unità (`open-sse/services/autoCombo/candidateOverrides.ts`). Il filtro è** fail-open** : un apiKeyId/channel non impostato o un errore di ricerca DB lasciano entrambi il pool non filtrato, quindi un operatore senza sostituzioni configurate vede il routing identico al byte prima di questa funzionalità.
+Ogni candidato porta anche il flag `excluded` di questa chiave API. Le esclusioni vengono archiviate per chiave API (tabella `auto_candidate_overrides`, migrazione `128`) — OmniRoute è a tenant singolo senza tabella `users`, quindi `apiKeyId` è l'identità reale per chiamante più vicina — e applicata al punto di immissione del pool di candidati in `open-sse/services/autoCombo/virtualFactory.ts` tramite `filterExcludedCandidates()` puro e testato dall'unità (`open-sse/services/autoCombo/candidateOverrides.ts`). Il filtro è** fail-open** : un apiKeyId/channel non impostato o un errore di ricerca DB lasciano entrambi il pool non filtrato, quindi un operatore senza sostituzioni configurate vede il routing identico al byte prima di questa funzionalità. Una volta che una chiave esclude un account su un canale, un pool vuoto rimane lì: la richiesta viene [rifiutata](#when-an-auto-route-is-refused-http-503) invece di raggiungere l'account escluso.
 
 **Rimandato a una questione successiva:** per candidato pondera l'ordinamento esplicito + (il livello 3 — alimenta i percorsi strategici weighted/priority esistenti) e fissa una strategia `combo.ts` specifica per canale `auto/*` (livello 4). Consulta il piano #7819 per la domanda aperta sull'opportunità che le sostituzioni debbano rimanere per chiave API o diventare globali dato il modello a tenant singolo.
 
@@ -171,6 +231,34 @@ Due trappole comuni:
 - **`openrouter/auto` è un vero prodotto OpenRouter a pagamento** ("Auto Best Available"), non un alias OmniRoute. È la singola voce del modello statico del registro OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) e viene fatturata separatamente. Utilizza Impostazioni → Routing → Nascondi modelli a pagamento per escluderli dai pool `auto`.
 
 Vedi [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) e [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) per la confusione originale di questi documenti.
+
+### Fallback di sovraccarico confermato per combo chat prioritarie
+
+Imposta `config.fallbackOnlyOnConfirmedOverload` su `true` su una combinazione prioritaria con esattamente due passaggi `kind: "model"` espliciti. L'impostazione è disattivata per impostazione predefinita e non cambia nulla su altre combo. Si applica quando si chiama direttamente la combo di chat di livello superiore, non i riferimenti alle combo nidificate espanse, altri percorsi endpoint o le impostazioni predefinite delle combo globali.
+
+Il secondo passaggio è idoneo solo dopo un rifiuto strutturato `provider_overloaded` da JSON compatibile con OpenAI o un errore SSE prima dell'output. Il solo stato HTTP, le credenziali mancanti, gli errori di policy e di budget e gli errori relativi al contenuto, al ragionamento o alla chiamata di uno strumento non si qualificano. Un'indagine con limite corto considera i formati sconosciuti come non idonei. Questa combinazione non ha fallback globale o invio speculativo. Entrambe le sezioni eseguono ancora i normali controlli di autorizzazione, selezione della connessione e criteri di richiesta, quindi un account a velocità limitata passa all'account successivo dello stesso modello. Un sovraccarico confermato termina immediatamente la sua tratta, senza provare gli altri account. Il secondo modello riceve i messaggi originali, senza una nota o un riepilogo universale.
+
+### Scegli una combinazione dal prompt
+
+Con `PROMPT_TAG_ROUTING_ENABLED` attivo (è disattivato per impostazione predefinita), uno `[tag]` all'inizio di un messaggio utente nomina la combo che risponde. Il cliente mantiene selezionato un modello e la persona cambia combo mentre digita:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Questa richiesta va al combo `audit-pro` e il provider riceve `review the patch`.
+
+- Il tag è il nome della combinazione, con o senza `combo/`. Le lettere maiuscole e minuscole contano solo quando due combinazioni hanno lo stesso nome, altrimenti.
+- Il tag più recente viene mantenuto finché non ne viene digitato un altro. Il client deve inviare l'intera conversazione, come fanno i client agente.
+- Un tag che non nomina alcuna combinazione è testo semplice: `[see the docs]` rimane nel prompt. Lo stesso vale per il nome di una combo inattiva, di una combo senza modelli di chat o di una che il tasto API non può utilizzare.
+- La richiesta deve richiedere un percorso combinato o `auto`. Un modello concreto vince sempre, anche quando un modello → combo mapping lo invia a un combo.
+- Una chiave API bloccata, `X-Route-Model`, un hook pre-richiesta, l'instradamento di attività o ricerca web e una regola di ragionamento mantengono la loro scelta.
+- Un messaggio che è solo un tag sceglie comunque la combo, ma mantiene il suo testo, perché alcuni provider rifiutano un messaggio vuoto.
+
+Chiunque possa scrivere il prompt può scegliere qualsiasi combinazione che il tasto API può utilizzare. Limita le combinazioni del tasto quando altre persone scrivono i prompt.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ Per un budget debole, per la scelta iniziale e i tentativi viene utilizzato lo s
 
 Il motore combinato di OmniRoute supporta** 22 strategie di routing** (dichiarato in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Lo stesso motore Auto Combo è esposto nella strategia `auto` ; gli altri sono disponibili per combo persistenti.
 
-| Strategia           | Descrizione                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Elenco ordinato del primo target con priorità esplicita                                                                                                                                                                                                                                                                                                                                                                                               |
-| `weighted`          | Estrazione casuale proporzionale per richiesta in base al peso target; gli altri obiettivi diventano fallback (vedi sotto)                                                                                                                                                                                                                                                                                                                            |
-| `round-robin`       | Scorri i bersagli in ordine, in gruppi persistenti (3 successi per bersaglio per impostazione predefinita; vedi sotto)                                                                                                                                                                                                                                                                                                                                |
-| `context-relay`     | Ordine di priorità più un riepilogo del trasferimento quando la conversazione si sposta su un altro account                                                                                                                                                                                                                                                                                                                                           |
-| `fill-first`        | Riempi la quota di ciascun target prima di passare a quello successivo                                                                                                                                                                                                                                                                                                                                                                                |
-| `p2c`               | Prova due target e preferisci quello più sano e più veloce                                                                                                                                                                                                                                                                                                                                                                                            |
-| `random`            | Mescolamento fresco Fisher-Yates su richiesta; le richieste consecutive possono iniziare sullo stesso target                                                                                                                                                                                                                                                                                                                                          |
-| `least-used`        | Scegli il target con il minor numero di richieste registrate in questa combinazione (per account + modello)                                                                                                                                                                                                                                                                                                                                           |
-| `cost-optimized`    | Prova prima il prezzo del token di input più basso nel catalogo; i prezzi sconosciuti vanno per ultimi (non il costo della richiesta finale)                                                                                                                                                                                                                                                                                                          |
-| `reset-aware` ⭐    | Punteggio della sessione rimanente e quota settimanale più urgenza di reimpostazione; i legami vicini ruotano                                                                                                                                                                                                                                                                                                                                         |
-| `reset-window`      | Preferire target la cui finestra di quota si reimposta prima                                                                                                                                                                                                                                                                                                                                                                                          |
-| `expiry-first`      | Spendi per primo l'account la cui quota altrimenti scadrebbe inutilizzata — il rimanente più alto con la scadenza di ripristino più vicina va per primo                                                                                                                                                                                                                                                                                               |
-| `headroom`          | Scegli il target con il margine di quota più rimanente                                                                                                                                                                                                                                                                                                                                                                                                |
-| `quota-weighted`    | Distribuire le richieste in base alla disponibilità della quota e al carico in volo; preservare l'affinità della sessione                                                                                                                                                                                                                                                                                                                             |
-| `strict-random`     | Mazzo mescolato per combo: ogni bersaglio viene utilizzato una volta prima di rimescolare; l'ultimo di un ciclo non inizia mai quello successivo                                                                                                                                                                                                                                                                                                      |
-| `auto`              | Utilizza il punteggio Auto Combo (fattore 16) —** raccomandato**                                                                                                                                                                                                                                                                                                                                                                                      |
-| `lkgp`              | Ultimo percorso conosciuto come valido (si fissa all'ultimo fornitore di successo, quindi si torna alle regole)                                                                                                                                                                                                                                                                                                                                       |
-| `context-optimized` | Prova prima la finestra di contesto più grande conosciuta (limiti di capacità del modello risolti)                                                                                                                                                                                                                                                                                                                                                    |
-| `cache-optimized`   | Preferire la connessione idonea che probabilmente conterrà il prefisso del prompt nella cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                               |
-| `fusion` 🧬         | Distribuiscilo a un gruppo di modelli in parallelo, quindi sintetizza una risposta tramite un giudice (vedi sotto)                                                                                                                                                                                                                                                                                                                                    |
-| `pipeline`          | Esegui gli obiettivi in sequenza, inserendo l'output di ogni passaggio nell'input del passaggio successivo; viene restituita solo la risposta finale (#6396)                                                                                                                                                                                                                                                                                          |
-| `jev`               | Elenco delle preferenze classificato dall'utente; TypeSafe Jev ammette quali voci vengono eseguite per questa richiesta. Il vincitore per primo, gli altri target ammessi manterranno il tuo ordine. Opt-in e a pagamento: chiamato solo quando `COMBO_JEV_STRATEGY_ENABLED` è attivo (disattivato per impostazione predefinita); ogni chiamata invia un estratto delimitato a api.typesafe.ai. Ritorna al tuo ordine quando non disponibile (#15276) |
+| Strategia           | Descrizione                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Elenco ordinato del primo target con priorità esplicita                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `weighted`          | Estrazione casuale proporzionale per richiesta in base al peso target; gli altri obiettivi diventano fallback (vedi sotto)                                                                                                                                                                                                                                                                                                                                   |
+| `round-robin`       | Scorri i bersagli in ordine, in gruppi persistenti (3 successi per bersaglio per impostazione predefinita; vedi sotto)                                                                                                                                                                                                                                                                                                                                       |
+| `context-relay`     | Ordine di priorità più un riepilogo del trasferimento quando la conversazione si sposta su un altro account                                                                                                                                                                                                                                                                                                                                                  |
+| `fill-first`        | Riempi la quota di ciascun target prima di passare a quello successivo                                                                                                                                                                                                                                                                                                                                                                                       |
+| `p2c`               | Prova due target e preferisci quello più sano e più veloce                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `random`            | Mescolamento fresco Fisher-Yates su richiesta; le richieste consecutive possono iniziare sullo stesso target                                                                                                                                                                                                                                                                                                                                                 |
+| `least-used`        | Scegli il target con il minor numero di richieste registrate in questa combinazione (per account + modello)                                                                                                                                                                                                                                                                                                                                                  |
+| `cost-optimized`    | Prova prima il prezzo del token di input più basso nel catalogo; i prezzi sconosciuti vanno per ultimi (non il costo della richiesta finale)                                                                                                                                                                                                                                                                                                                 |
+| `reset-aware` ⭐    | Punteggio della sessione rimanente e quota settimanale più urgenza di reimpostazione; i legami vicini ruotano                                                                                                                                                                                                                                                                                                                                                |
+| `reset-window`      | Preferire target la cui finestra di quota si reimposta prima                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `expiry-first`      | Spendi per primo l'account la cui quota altrimenti scadrebbe inutilizzata — il rimanente più alto con la scadenza di ripristino più vicina va per primo                                                                                                                                                                                                                                                                                                      |
+| `headroom`          | Scegli il target con il margine di quota più rimanente                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `quota-weighted`    | Distribuire le richieste in base alla disponibilità della quota e al carico in volo; preservare l'affinità della sessione                                                                                                                                                                                                                                                                                                                                    |
+| `strict-random`     | Mazzo mescolato per combo: ogni bersaglio viene utilizzato una volta prima di rimescolare; l'ultimo di un ciclo non inizia mai quello successivo                                                                                                                                                                                                                                                                                                             |
+| `auto`              | Utilizza il punteggio Auto Combo (fattore 16) —** raccomandato**                                                                                                                                                                                                                                                                                                                                                                                             |
+| `lkgp`              | Ultimo percorso conosciuto come valido (si fissa all'ultimo fornitore di successo, quindi si torna alle regole)                                                                                                                                                                                                                                                                                                                                              |
+| `context-optimized` | Prova prima la finestra di contesto più grande conosciuta (limiti di capacità del modello risolti)                                                                                                                                                                                                                                                                                                                                                           |
+| `cache-optimized`   | Preferire la connessione idonea che probabilmente conterrà il prefisso del prompt nella cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                      |
+| `fusion` 🧬         | Distribuiscilo a un gruppo di modelli in parallelo, quindi sintetizza una risposta tramite un giudice (vedi sotto)                                                                                                                                                                                                                                                                                                                                           |
+| `pipeline`          | Esegui gli obiettivi in sequenza, inserendo l'output di ogni passaggio nell'input del passaggio successivo; viene restituita solo la risposta finale (#6396)                                                                                                                                                                                                                                                                                                 |
+| `jev`               | Elenco delle preferenze classificato dall'utente; Jev ammette quali voci vengono eseguite per questa richiesta. Il vincitore per primo, gli altri manterranno il tuo ordine. A pagamento: chiamato solo quando `COMBO_JEV_STRATEGY_ENABLED` è attivo (disattivato per impostazione predefinita); ogni chiamata invia un estratto delimitato, o la query di ricerca o la pagina URL, a api.typesafe.ai. Ritorna al tuo ordine quando non disponibile (#15276) |
 
 ⭐ = Nuovo nella v3.8.0 · 🧬 = Nuovo nella v3.8.36
 
-La strategia `jev` effettua chiamate TypeSafe a pagamento solo quando `COMBO_JEV_STRATEGY_ENABLED` è abilitato. Una chiave TypeSafe memorizzata da sola non lo abilita. Con il flag disattivato, il combo mantiene l'ordine dell'operatore senza effettuare quella chiamata (`open-sse/services/combo/jevAsk.ts`).
+La strategia `jev` effettua chiamate TypeSafe a pagamento solo quando `COMBO_JEV_STRATEGY_ENABLED` è abilitato. Una chiave TypeSafe memorizzata da sola non lo abilita. Con il flag disattivato, il combo mantiene l'ordine dell'operatore senza effettuare quella chiamata (`open-sse/services/combo/jevAsk.ts`). Quando OmniRoute non trova testo utente da inviare, la combo mantiene quell'ordine anche senza una chiamata. Legge solo `messages`, `input` e `prompt`, quindi copre un rerank, una richiesta di incorporamento il cui `input` è un elenco, un'immagine in una conversazione senza testo e una ricerca o un recupero di pagina in una combo che ha scelto `jev` solo per la chat.
+
+Una combo può anche scegliere `jev` per il suo percorso `search` o `web-fetch`. Questo percorso invia la query di ricerca o la pagina URL ad api.typesafe.ai, mai i risultati o il testo della pagina. Lo URL è privo delle informazioni utente, del frammento e dei parametri di query che non sono nella lista consentita in `open-sse/services/combo/jevWebCapabilities.ts`; il suo percorso viene inviato così com'è. Il fornitore scelto da Jev viene eseguito per primo e ogni altro target rimane nel tuo ordine come fallback.
 
 ### Ordine di priorità e richiesta di compatibilità
 
@@ -312,14 +402,15 @@ L'opzione cambia solo l'ordine. Non aumenta mai lo `max_tokens` del cliente, qui
 - Una richiesta in formato OpenAI va a un target in formato Claude con un budget di pensiero numerico. Il traduttore aggiunge quel budget a `max_tokens`, fino al tetto dell'obiettivo (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` è impostato sopra il valore richiesto. OmniRoute poi alza `max_tokens` a quel piano, fino al soffitto del bersaglio.
 
-Quattro cose limitano il cambiamento:
+Cinque cose limitano il cambiamento:
 
 - Un bersaglio impostato per avanzare solo all'esaurimento della quota mantiene il suo posto, e nessun bersaglio successivo si muove davanti a lui.
 - In una combo `weighted`, un bersaglio il cui passo ha peso `0` non avanza mai. Resta un ripiego.
 - Un target con una finestra di contesto sconosciuta non ne supera mai una che è nota per adattarsi.
+- Nessun target si sposta da un gruppo di contesto a un altro. Quando si stima che la richiesta superi il limite del contesto noto di una destinazione, le destinazioni adatte con un contesto memorizzato sostituiscono un gruppo che rimane davanti a quelli solo del catalogo, anche senza spazio di output rimasto. `priority` e `auto` dividono i gruppi solo quando la stima è superiore a un override manuale del contesto ma non più di cinque volte (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` mantiene l'ordine salvato.
 
-L'opzione non ha effetto nelle combinazioni `round-robin`, `jev`, `fusion` e `pipeline`. Inoltre, non riordina le voci di una combo che esegue una combo nidificata con `nestedComboMode: "execute"`; la combinazione nidificata segue la propria impostazione. Nelle strategie come `cost-optimized`, `least-used` e `random`, l'affinità prompt-cache viene eseguita successivamente e può riordinare nuovamente le destinazioni.
+L'opzione non ha effetto nelle combinazioni `round-robin`, `jev`, `fusion` e `pipeline`. Inoltre, non riordina le voci di una combo che esegue una combo nidificata con `nestedComboMode: "execute"`; la combinazione nidificata segue la propria impostazione. Nelle strategie come `cost-optimized`, `least-used` e `random`, l'affinità prompt-cache viene eseguita successivamente e può riordinare nuovamente le destinazioni. In `context-relay` ciò accade solo quando il client invia uno `prompt_cache_key`, al livello più alto o in `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Separatamente, se `evalRouting` è abilitato, i risultati della valutazione recente idonei possono riordinare le destinazioni prima dell'esecuzione del filtro di compatibilità.
 
@@ -352,11 +443,11 @@ Una combinazione `pipeline` con almeno due modelli può optare per il routing pl
 }
 ```
 
-Si tratta di budget di caratteri JSON serializzati selezionati dall'operatore, non di finestre di contesto dei token o di limiti upstream garantiti. Il modello esatto IDs sovrascrive quello predefinito. Al di sopra della soglia, la compattazione rimuove le definizioni di strumenti identici, ritaglia le prove degli strumenti di grandi dimensioni con un digest e rimuove i vecchi gruppi di cronologia completa verso il rapporto target. Conserva le istruzioni system/developer, l'ultima richiesta dell'utente, l'ultimo round dello strumento incluso calls/results parallelo e l'istruzione di routing principale di Gemini. Le istruzioni di livello superiore e le impostazioni dello strumento vengono conservate. Un indicatore di omissione registra la cronologia rimossa; questo è un taglio deterministico, non un riassunto semantico. Se il contesto bloccato supera ancora il budget, la richiesta restituisce 413 prima di contattare il modello. Con compattazione disabilitata o sotto soglia la richiesta passa invariata.
+Si tratta di budget di caratteri JSON serializzati selezionati dall'operatore, non di finestre di contesto dei token o di limiti upstream garantiti. Il modello esatto IDs sovrascrive quello predefinito. Al di sopra della soglia, la compattazione rimuove le definizioni di strumenti identici, ritaglia le prove degli strumenti di grandi dimensioni con un digest e rimuove i vecchi gruppi di cronologia completa verso il rapporto target. Conserva le istruzioni system/developer, l'ultima richiesta dell'utente, l'ultimo round dello strumento incluso calls/results parallelo e l'istruzione di routing principale di Gemini. Le istruzioni di livello superiore e le impostazioni dello strumento vengono conservate. Un indicatore di omissione registra la cronologia rimossa; questo è un taglio deterministico, non un riassunto semantico. Se il contesto bloccato supera ancora il budget, la richiesta restituisce 413 prima di contattare il modello. Con compattazione disabilitata o sotto soglia la richiesta passa inalterata.
 
 Nelle continuazioni dei risultati dello strumento, OmniRoute interrompe l'esecuzione anche quando due round completati consecutivi ripetono le stesse chiamate dello strumento con risultati invariati o quando ogni risultato contrassegnato esplicitamente in due round consecutivi non è riuscito. I risultati modificati consentono chiamate ripetute (ad esempio sondaggi). La guardia si reimposta su una nuova richiesta dell'utente, raggruppa le chiamate parallele in un unico round e supporta Anthropic, completamenti chat, risposte e cronologie Gemini. Il pianificatore riceve il motivo e possiede la risposta finale anche se richiede un altro giro di strumento.
 
-I modelli aggiuntivi dopo la seconda destinazione vengono ordinati come backup dell'esecutore. Una risposta HTTP fallita o un'eccezione di trasporto avanza all'esecutore successivo, portando con sé la stessa decisione del pianificatore e gli stessi strumenti nativi ma il prompt del passaggio di quell'esecutore e la connessione risolta. La prima risposta positiva viene restituita invariata, incluso lo streaming SSE ; gli errori successivi all'avvio corretto di uno streaming non possono essere riprovati qui. Se tutti gli esecutori falliscono, viene restituito l'ultimo errore. Il client interrompe l'invio.
+I modelli aggiuntivi dopo la seconda destinazione vengono ordinati come backup dell'esecutore. Una risposta HTTP fallita o un'eccezione di trasporto avanza all'esecutore successivo, portando con sé la stessa decisione del pianificatore e gli stessi strumenti nativi ma il prompt del passaggio di quell'esecutore e la connessione risolta. La prima risposta positiva viene restituita invariata, incluso lo streaming SSE ; gli errori dopo l'avvio corretto di uno streaming non possono essere riprovati qui. Se tutti gli esecutori falliscono, viene restituito l'ultimo errore. Il client interrompe l'invio.
 
 ```json
 {
@@ -407,7 +498,7 @@ Per impostazione predefinita, una combo impegna un bersaglio in streaming nel mo
 Il holdback sopra gestisce un taglio durante il ragionamento. Un taglio dopo che una parte della risposta ha raggiunto il cliente è un caso diverso: la combo può riprenderla al bersaglio successivo.
 
 - È necessario il flag di funzionalità `COMBO_STREAM_CHECKPOINT_ENABLED` (default** spento** ), `resumeStreamFromCheckpoint: true` nelle combo** Proprio** config e uno `reasoningCheckpointProviders` non vuoto; solo un obiettivo successivo di un fornitore elencato può subentrare. Non ha bisogno `retainReasoningBeforeAnswer`.
-- L'ambito è lo stesso dell'holdback (streaming, completamenti chat a scelta singola, cronologia in testo semplice, sessione senza associazione o modello bloccato, invio sequenziale).
+- L'ambito è lo stesso dell'holdback (streaming, completamenti chat a scelta singola, cronologia di testo semplice, sessione senza associazione o modello bloccato, invio sequenziale).
 - Una sostituzione per taglio, ammessa dai cancelli normali, utilizzando una fessura di `maxGlobalAttempts`. Deve riecheggiare un'ancora esatta del testo consegnato; il cliente riceve quindi solo ciò che segue. Senza un'ancora corrispondente o in caso di errore, il client mantiene il proprio prefisso e ottiene l'errore originale.
 
 Dettagli, limiti e precedenza sulla prosecuzione con lo stesso target: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
@@ -518,9 +609,11 @@ Il generatore candidato riutilizza le righe del catalogo personalizzato e sincro
 - **Modalità incidente**: >50% OPEN → disabilita l'esplorazione, massimizza la stabilità
 - **Ripristino dopo il periodo di attesa**: dopo l'esclusione, la prima richiesta è una "verifica" con timeout ridotto
 
-## Esplorazione bandit
+## Esplorazione dei banditi
 
-Il 5% delle richieste (configurabile) viene instradato verso provider casuali a scopo di esplorazione. Questa funzionalità è disabilitata in modalità incidente.
+Il 5% delle richieste (configurabili) viene instradato a provider casuali per l'esplorazione. Disabilitato in modalità incidente.
+
+Una conversazione che abbia già un account utilizzabile non prende parte alle estrazioni casuali: né l'esplorazione né la rotazione tra punteggi vicini la muovono, perché una mossa costa la cache dei prompt a monte. Rimane sul modello su cui si è aperto anche quando ne è disponibile uno più economico: il vantaggio di prezzo di un altro modello non conta per spostarlo, e un prezzo più alto conta comunque contro quel modello. Cambia modello quando il punteggio di un altro candidato è superiore di almeno 0,1 senza tale vantaggio (ad esempio, entrambi sono stati misurati e l'altro è molto più veloce), quando il suo modello è superiore al budget richiesto o quando il suo account è in pausa, fuori quota o fuori dall'elenco delle chiavi API. A un modello senza latenza misurata viene assegnato un punteggio presunto; quando si presuppone uno dei due lati di tale confronto, l'altro modello non conta come più veloce di quello in uso. Partecipano ancora nuove conversazioni, così come ogni richiesta quando `disableSessionStickiness` è attivo. Questo vale per i router `rules` e `score`.
 
 ## API
 
@@ -552,7 +645,7 @@ curl -X POST http://localhost:20128/api/combos \
 Le combo `strategy: "auto"` persistenti possono impostare `config.routerStrategy` (o legacy `config.auto.routerStrategy`) su uno tra:
 
 - `rules` — punteggio ponderato predefinito
-- `score` — seleziona il punteggio ponderato configurato più alto. I legami esatti preservano l'ordine dei candidati configurato; i campioni `explorationRate` esistenti dall'intero pool classificato.
+- `score` — seleziona il punteggio ponderato configurato più alto. I legami esatti preservano l'ordine dei candidati configurato; i campioni `explorationRate` esistenti dall'intero pool classificato. Una conversazione in corso rimane sul suo modello a meno che un'altra non ottenga un punteggio superiore di almeno 0,1 senza contare un prezzo inferiore.
 - `cost` / `eco` — fornitore sano più economico
 - `latency` / `fast` — latenza p95 più bassa con penalità di affidabilità
 - `sla-aware` / `sla` — preferiscono i candidati che soddisfano la latenza p95, il tasso di errore e il costo opzionale SLOs
@@ -691,6 +784,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Prova il** ultimo buon fornitore conosciuto** (se impostato) prima, poi torna alla strategia `rules`. Utile per la persistenza della sessione — lo stesso provider gestisce le richieste di follow-up in una conversazione.
 
+Quando il prezzo ha il peso maggiore (il pacchetto `cost-saver` o i pesi personalizzati che fanno lo stesso), assegna un punteggio ai modelli di quel fornitore e sceglie quello migliore. La velocità conta solo quando ciascuno di questi modelli ha una latenza misurata. Una conversazione rimane sul suo modello attuale a meno che un’altra non vinca chiaramente. Con qualsiasi altro peso, sceglie il primo modello nel pool.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -706,6 +801,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -856,7 +962,7 @@ Quindi usalo:
 | Carico di lavoro equilibrato | `rules`     | — predefinito considera tutti i fattori            |
 | Ridurre al minimo i costi    | `cost`      | Scegli sempre il più economico                     |
 | Minimizza la latenza         | `latency`   | Sceglie il fornitore affidabile più veloce         |
-| SLOs rigoroso                | `sla-aware` | Filtra per soglie p95/error/cost                   |
+| SLOs rigoroso                | `sla-aware` | Filtri per soglie p95/error/cost                   |
 | Chat a più turni             | `lkgp`      | Appiccicosità della sessione                       |
 | Difficoltà mista             | `nadir`     | Seleziona il livello del modello in base al prompt |
 | Proprio classificatore       | `decision`  | Chi decide sceglie il modello                      |
@@ -886,7 +992,7 @@ Oltre 30 modelli valutati in 6 tipi di attività (`coding`, `review`, `planning`
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Oltre a ciò, si risolvono anche le composizioni `auto/<category>[:<tier>]`, la famiglia di modelli IDs (ad esempio `auto/claude-opus`) e gli alias `auto/best-*` / `auto/pro-*` in `builtinCatalog.ts`.
+Oltre a ciò, vengono risolte anche le composizioni `auto/<category>[:<tier>]` e [`auto/<family>[:<tier>]`](#model-families-and-tiers) e gli alias `auto/best-*` / `auto/pro-*` in `builtinCatalog.ts`.
 
 ## Come si integrano i livelli in Auto-Combo
 

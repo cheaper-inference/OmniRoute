@@ -48,8 +48,8 @@ Penyedia ini menawarkan geran pendaftaran atau kredit promosi, tertakluk pada pe
 
 Penyedia ini mempunyai** peringkat percuma** dengan had tertentu:
 
-| Pembekal                     | Had Percuma                                                                                         | model                             | Terbaik Untuk |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ------------- |
+| Pembekal                     | Had Percuma                                                                                         | Terbaik Untuk                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **Model GitHub**             | Anggaran kumpulan kongsi yang diaudit ~ 18M tokens/month                                            | Penilaian model yang luas         |
 | **Muka Berpeluk**            | Kolam bulanan kecil berulang                                                                        | Eksperimen dan kepelbagaian model |
 | **model percuma OpenRouter** | Kolam renang terhad permintaan dikongsi; tambah nilai satu kali pilihan meningkatkan elaun berulang | Katalog sandaran yang luas        |

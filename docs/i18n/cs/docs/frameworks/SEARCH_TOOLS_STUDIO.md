@@ -55,7 +55,7 @@ Nová karta pro extrahování obsahu z URL přes `POST /v1/web/fetch` (vytvořen
 - Odeslat → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` vykreslí náhled markdown přepínač + raw.
 - Cap: pokud tělo odpovědi >** 256 KB** , UI ukazuje `(truncated, view raw)` a otevře se raw v monackém modálu (D21).
-- Panel metadat: poskytovatel (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latence, cena, velikost odpovědi, počet odkazů.
+- Panel metadat: poskytovatel (jeden ze `WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`), latence, cena, velikost odpovědi, počet odkazů.
 - Používá hák `useScrapeFetch.ts`.
 
 ### Porovnat Tab
@@ -100,7 +100,36 @@ Spustí stejnou query/URL napříč až** 4 poskytovatelé paralelně** (D22):
 
 ## Katalog poskytovatele
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Search and Scrap
+
+Vyberte `contextdev-search` chcete-li najít reference a přečíst si veřejnou stránku prostřednictvím [Context.dev](https://docs.context.dev/keyless). Obě cesty volají přímo Context.dev. Spouštějí se pouze při explicitním výběru a nepoužívají připojení AI/ML API Toolbox. Používejte pouze veřejné dotazy a URLs. Upstream obdrží hledané výrazy a filtry nebo stránku URL a možnosti vykreslování.
+
+S lokálně spuštěným OmniRoute vyzkoušejte tyto požadavky. Pokud vaše brána vyžaduje ověření, přidejte do obou příkazů její obvyklou hlavičku autorizace klienta.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+První odpověď uvádí zdroje pod `results`. Chcete-li si přečíst jeden z nich, nahraďte URL ve druhém příkladu jeho `url` a zkontrolujte `content` a `metadata`.
+
+| Operace                                                                   | Bez klíče Context.dev                                  | S klíčem Context.dev                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------- |
+| [Vyhledávání](https://docs.context.dev/api-reference/web-scraping/search) | Vyhledávání na webu s omezenou sazbou, až 10 výsledků  | Web nebo zprávy, až 100 výsledků      |
+| [Škrábanec](https://docs.context.dev/api-reference/web-scraping/scrape)   | Markdown, HTML nebo odkazy extrahované lokálně ze HTML | Také snímky obrazovky a selektor čeká |
+
+Chcete-li použít klíč, přidejte připojení Context.dev pod** Poskytovatelé vyhledávání** v `/dashboard/providers`. [Získejte klíč](https://www.context.dev/dashboard/api-keys) a mějte ho na bráně. Ověření spustí vyhledávání s jedním výsledkem. Klíčované požadavky mohou spotřebovávat kredity, včetně ověřování. Pro klíčové vyhledávání brána zaznamenává kredity, které Context.dev hlásí, za průběžnou cenu 2 $ za 1 000, což je odhad pro jiné plány. Čtení stránek se zaznamenávají bez ceny.
+
+Bez klíče sdílí vyhledávání a čtení stránek jednu denní kvótu určenou pro vyzkoušení služby. Když dojde, OmniRoute odpoví na bezklíčové požadavky HTTP 429 a znovu zavolá Context.dev až v 00:00 UTC. Požadavky s klíčem nejsou zadržovány.
+
+Vyhledávání také přijímá alias `contextdev`. Používejte dotazy o délce až 500 znaků, `language`, `time_range` a `filters.include_domains` nebo `filters.exclude_domains`. Zprávy přijímají pouze jednu z až 3 zahrnutých domén, `country` nebo `language`, a na kombinaci odpovídají HTTP 400. Filtruje vyloučené hostitele lokálně. Číselné posuny nejsou podporovány. Chcete-li přečíst celou stránku, použijte cestu načtení s hloubkou 0. Omezuje text na 100 000 znaků a odezvy proti proudu na 4 MiB. Formát `links` vrací deduplikované URLs v `links`. Snímek obrazovky je datový URL v `screenshot_url`.
+
+**Než se vrátíte zpět k verzi bez Context.dev** , zkontrolujte uložené vyhledávání a načtěte komba, která používají `contextdev-search` nebo jeho alias `contextdev`. Starší verze může tento cíl tiše přeskočit a odeslat požadavek jinému poskytovateli v kombinaci. Pokud nezůstane žádný kompatibilní cíl, může požadavek selhat se HTTP 400. Před downgradem přepněte dotčené volající na kombinaci se schválenými poskytovateli nebo je pozastavte. Po vrácení otestujte každé kombo pomocí necitlivého dotazu nebo veřejného URL a před obnovením provozu ověřte, který poskytovatel to zpracoval. Při upgradu znovu zkontrolujte uložená komba, protože nezměněný cíl Context.dev se může znovu aktivovat.
 
 ### DeepSeek Vyhledávání a načítání
 
@@ -108,7 +137,7 @@ The**DeepSeek Hledat** karta patří pod** Poskytovatelé vyhledávání** na `/
 
 `POST /v1/search` používá pouze vyhledávání DeepSeek když jej požadavek pojmenuje. Požadavek bez `provider` si stále vybírá mezi ostatními poskytovateli vyhledávání, i když je aktivní připojení DeepSeek.
 
-Použijte `provider: "deepseek-search"` se `POST /v1/search` nebo `POST /v1/web/fetch` (dostupné také prostřednictvím stávajících webových nástrojů MCP ). Vyhledávání navíc přijímá požadavek alias `deepseek`. Vyhledávání podporuje webové výsledky, 1–50 výsledků a dotazy s 1–128 znaky Unicode včetně filtrů. `domain_filter`, `language` a day/week/month/year `time_range` mapují operátory dotazů. Stávající operátory dotazů jsou zachovány. `provider_options` podporuje `need_content`, `ori_question` a `localization` na bázi IP; `content_options.full_page` také umožňuje `need_content`.
+Použijte `provider: "deepseek-search"` s `POST /v1/search` nebo `POST /v1/web/fetch` (dostupné také prostřednictvím existujících webových nástrojů MCP ). Vyhledávání navíc přijímá požadavek alias `deepseek`. Vyhledávání podporuje webové výsledky, 1–50 výsledků a dotazy o 1–128 znacích Unicode včetně filtrů. `domain_filter`, `language` a day/week/month/year `time_range` mapují operátory dotazů. Stávající operátory dotazů jsou zachovány. `provider_options` podporuje `need_content`, `ori_question` a `localization` na bázi IP; `content_options.full_page` také umožňuje `need_content`.
 
 Země, posun stránkování, hodinové rozsahy a `content_options.max_characters` jsou spíše odmítnuty než tiše ignorovány. Fetch přijímá HTTP(S) URLs bez vložených přihlašovacích údajů, vrací pouze Markdown, omezuje vrácený obsah na 100 000 znaků a nepodporuje hloubku procházení ani čekání na selektory. Oba upstream koncové body jsou pevné a přesměrování jsou zakázána, aby byl chráněn klíč API.
 
@@ -118,7 +147,7 @@ Každý úspěšný neprázdný upstream požadavek stojí** 0,00075 USD** , nez
 
 `ProviderCatalog.tsx` zpřístupní úplný seznam poskytovatelů ze `GET /api/search/providers` (rozšířený v F4 tak, aby zahrnoval poskytovatele načtení):
 
-| `kind` | `"search"` (24 poskytovatelů) nebo `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, agilní-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` v `open-sse/config/searchRegistry.ts`) nebo `"fetch"` (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`) |
 
 Stav je** odvozené v době požadavku** kontrolou, zda existují přihlašovací údaje a zda jsou všechny klíče aktuálně v cooldownu.
 
@@ -142,7 +171,7 @@ Pro tuto funkci byla potřeba pouze jedna změna backendu:
 
 `src/app/api/search/providers/route.ts` byla rozšířena na:
 
-- Zahrňte do pole každého poskytovatele načtení (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Zahrňte do pole každého poskytovatele načtení (`WEB_FETCH_PROVIDERS` v `open-sse/config/webFetchProviders.ts`).
 - Přidejte `kind: "search" | "fetch"` ke každé položce.
 - Přidejte `status: "configured" | "missing" | "rate_limited"` odvozené z aktuálního stavu pověření.
 - Zachovat zpětnou kompatibilitu — stávajících polí (`id`, `name` atd.) beze změny.

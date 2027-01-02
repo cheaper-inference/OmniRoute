@@ -6,11 +6,13 @@
 
 > **TL;DR** — umarni uku, wurin ƙarshe na gida ɗaya, kuɗin kowane wata sifili. Babu lissafin SaaS, babu keɓewar masu haya da yawa, babu hop mai saurin aiwatarwa. Abubuwan da kuka faɗa suna tafiya kai tsaye zuwa ga mai bayarwa da kuka zaɓa.
 
+<!-- -->
+
 > **Bayanin sigar:** wannan kwarara ya shafi daga** v3.8.51** kan. Fayilolin guda biyu da take amfani da su (`docker-compose.selfhost.yml` da `.env.selfhost.example`) basa cikin v3.8.50 ko kowane alamar da ta gabata. A kan v3.8.50, yi amfani da [kwararar kwantena ɗaya `docker run` a cikin Jagorar Docker](../guides/DOCKER_GUIDE.md#quick-run) maimakon.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,25 +43,25 @@ OmniRoute yana jigilar `docker-compose.yml` na zamani tare da bayanan martaba (`
 - ~ 2 GB RAM kyauta (duba [Sizing](#sizing-the-container) ).
 - Maɓallin API mai bayarwa daga kowane mai bada tallafi (OpenAI, Anthropic, Google, ko ɗaya daga cikin [masu samarwa 79 tare da samun dama kyauta](./FREE-TIERS-GUIDE.md) ).
 
-Babu ginin kayan aiki, babu Node, babu git clone da ake buƙata: kuna zazzage fayiloli biyu (fayil ɗin tsara da samfurin env, Mataki na 1) kuma an ja hoton.
+Babu kayan aikin gini, babu Node, babu git clone da ake buƙata: kuna zazzage fayiloli biyu (fayil ɗin tsara da samfurin env, Mataki na 1) kuma an ja hoton.
 
 ---
 
 ## Mataki na 1 — Sanya (minti 1)
 
-Zazzage fayilolin mai ɗaukar nauyin kai guda biyu zuwa cikin kundin adireshi mara komai, wanda aka liƙa zuwa alamar sakin, kuma ƙirƙirar `.env` ɗinku daga samfuri:
+Zazzage fayilolin mai ɗaukar nauyin kai guda biyu zuwa cikin kundin adireshi mara komai kuma ƙirƙirar `.env` daga samfuri. Reshen `main` yana riƙe da sabon saki:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Aiki daga git clone na v3.8.51 ko kuma daga baya? Duk fayiloli biyu suna a tushen repo; kawai gudanar da `cp`.)
+(Ana aiki daga git clone na v3.8.51 ko kuma daga baya? Duk fayiloli biyu suna a tushen repo; kawai gudanar da `cp`.)
 
-Fayil ɗin rubutawa yana karantawa**`./.env` kusa da `docker-compose.selfhost.yml`** (`env_file: .env`). Yana yi** ba** karanta `~/.omniroute/.env`: wannan fayil ɗin na cikin npm CLI install ( umurnin `omniroute`, duba [Ƙirƙirar binary na gida](#local-binary-build-optional) ) kuma ba shi da wani tasiri a kan kwararar Docker.
+Fayil ɗin rubutawa yana karantawa**`./.env` kusa da `docker-compose.selfhost.yml`** (`env_file: .env`). Yana yi** ba** karanta `~/.omniroute/.env`: wannan fayil ɗin na cikin npm CLI install ( umurnin `omniroute`, duba [Ƙirƙirar binary na gida](#local-binary-build-optional) ) kuma ba shi da wani tasiri akan kwararar Docker.
 
 Gyara daidai** biyu** Line in `.env`:
 
@@ -68,13 +70,13 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` yana buƙatar buƙatun `/v1` yana buƙatar maɓallin API (zaman dashboard ɗin shiga shima yana aiki), kuma dashboard ɗin yana buƙatar shiga da zarar kalmar sirri ta wanzu. A ziyarar farko za ku ƙirƙiri kalmar sirri ta shiga a cikin mayen dashboard na kan hawan; tsallake wancan matakin yana kashe shigar dashboard, har ma da `REQUIRE_API_KEY=true`. Docker port-forwarding yana sanya burauzar ku yayi kama da ba na gida ba ga kwantena, don haka bayan kun ƙaddamar da kalmar wucewa sai mayen ya nemi alamar bootstrap na lokaci ɗaya, wanda kwandon ke bugawa zuwa log ɗin sa a lokacin:
+`REQUIRE_API_KEY=true` yana buƙatar buƙatun `/v1` yana buƙatar maɓallin API (zaman dashboard ɗin shiga shima yana aiki), kuma dashboard ɗin yana buƙatar shiga da zarar kalmar sirri ta wanzu. A ziyarar farko za ku ƙirƙiri kalmar sirri ta shiga a cikin mayen dashboard na kan hawan; tsallake wancan matakin yana kashe shigar dashboard, har ma da `REQUIRE_API_KEY=true`. Docker port-forwarding yana sa burauzar ku yayi kama da ba na gida ba ga kwantena, don haka bayan kun ƙaddamar da kalmar wucewa sai mayen ya nemi alamar bootstrap na lokaci ɗaya, wanda kwandon ke bugawa zuwa log ɗin sa a lokacin:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
 ```
 
-Sauran masu canji (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) sun riga sun sami rashin daidaituwa. Ka bar su sai dai idan kun san kuna buƙatar canza su.
+Sauran masu canji (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY_MB`) sun riga sun sami rashin lafiya. Ka bar su sai dai idan kun san kuna buƙatar canza su.
 
 ---
 
@@ -84,7 +86,7 @@ Sauran masu canji (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMO
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Yana jan `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB matsa) da `redis:8.8.5-alpine`, yana farawa duka biyun, kuma yana jiran Redis ya kasance cikin koshin lafiya kafin app ɗin ya fara.
+Yana jan `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB matsa) da `redis:8.8.6-alpine`, yana farawa duka biyun, kuma yana jiran Redis ya kasance cikin koshin lafiya kafin app ɗin ya fara.
 
 ### Mataki na 3 Tabbatar — (30s)
 
@@ -128,7 +130,7 @@ Duk ukun sun daure** loopback kawai** ta tsohuwa. Redis da** ba** aka buga wa ma
 http://127.0.0.1:20128/v1
 ```
 
-Don zaɓin mai bayarwa, duba [Jagoran Tiers na Kyauta](./FREE-TIERS-GUIDE.md) — OmniRoute yana sanya masu samarwa 79 tare da samun damar kyauta a bayan ƙarshen wuri ɗaya, don haka zaku iya gudanar da `model: "auto"` don zaɓar mafi kyawun zaɓi na kyauta kowane buƙata.
+Don zaɓin mai bayarwa, duba [Jagoran Tiers na Kyauta](./FREE-TIERS-GUIDE.md) — OmniRoute yana sanya masu samarwa 79 tare da samun damar kyauta a bayan ƙarshen ƙarshen ɗaya, saboda haka zaku iya gudanar da `model: "auto"` don zaɓar mafi kyawun zaɓi na kyauta kowane buƙatu.
 
 ---
 
@@ -151,11 +153,11 @@ OMNIROUTE_MEMORY_MB=4096
 An fi son binary akan Docker? Kunshin npm lamba ɗaya ne:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Wannan yana tafiyar da uwar garken Next.js kai tsaye akan mai masaukin ku, akan tashar jiragen ruwa guda. Yana adana bayanansa da `.env` ɗinsa a cikin `~/.omniroute` ta tsohuwa (lokacin da `~/.omniroute` ba ya wanzu: `%APPDATA%\omniroute` akan Windows, ko `$XDG_CONFIG_HOME/omniroute` lokacin da aka saita wannan canjin; `$DATA_DIR` ya tsallake duk waɗannan), ba a cikin directory na `./data` Docker yana hawa ba. Yi amfani da shi lokacin da ba za ku iya gudanar da Docker ba (misali VM da aka kulle). Hanyar kwantena da ke sama ita ce tsoho da aka ba da shawarar saboda tana haɗa ainihin lokacin da aka gwada hoton da shi.
+Wannan yana gudanar da uwar garken Next.js mai zaman kansa kai tsaye akan mai masaukin ku, akan tashar jiragen ruwa iri ɗaya. Yana adana bayanansa da `.env` ɗinsa a cikin `~/.omniroute` ta tsohuwa (lokacin da `~/.omniroute` ba ya wanzu: `%APPDATA%\omniroute` akan Windows, ko `$XDG_CONFIG_HOME/omniroute` lokacin da aka saita wannan canjin; `$DATA_DIR` ya soke duk waɗannan), ba a cikin directory na `./data` Docker yana hawa ba. Yi amfani da shi lokacin da ba za ku iya gudanar da Docker ba (misali VM da aka kulle). Hanyar kwantena da ke sama ita ce tsoho da aka ba da shawarar saboda tana haɗa ainihin lokacin da aka gwada hoton da shi.
 
 Daga tushe (ci gaba kawai — ba hanya ba):
 
@@ -172,9 +174,9 @@ npm run build && npm start
 
 **Kar ka** juya `APP_BIND_HOST=0.0.0.0` yayin da `REQUIRE_API_KEY=false`. Wannan yana buga wani buɗaɗɗen wakili `/v1` akan kowane LAN/WAN interface — kowa a kan hanyar sadarwa zai iya ƙona adadin masu ba da sabis. An gyara oda:
 
-1. Saita `REQUIRE_API_KEY=true` a cikin `.env`.
+1. Saita `REQUIRE_API_KEY=true` a cikin `.env`, sannan a sake kunna OmniRoute: yana karanta wannan fayil ɗin kawai idan ya fara. Tare da Docker Compose, sake gudanar da `docker compose -f docker-compose.selfhost.yml up -d`, saboda `docker restart` yana kiyaye tsohuwar ƙima.
 2. Ƙirƙiri kalmar sirri ta shiga a cikin mayen hawan (duba sama) kuma shiga.
-3. _Sai kawai_ saita `APP_BIND_HOST=0.0.0.0` (ko sanya madaidaicin wakili na baya a gaba kuma a ci gaba da dawowa).
+3. _Sai kawai_ saita `APP_BIND_HOST=0.0.0.0` (ko sanya proxy mai tilastawa a gaba kuma a ci gaba da dawowa).
 
 Don TLS / yanki, gudanar da Caddy ko Traefik a gaba kuma bar `APP_BIND_HOST` a `127.0.0.1`. Dubi sassan [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) da [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) sassan don kwafin-manna saitin wakili na baya.
 
@@ -183,19 +185,43 @@ Don TLS / yanki, gudanar da Caddy ko Traefik a gaba kuma bar `APP_BIND_HOST` a `
 ## Bayanai, madadin, da sake saiti
 
 - **Data dir** : `./data` (daure zuwa `/app/data`). Duk SQLite DBs, ƙaura, hanyar dubawa, da ɓoyayyen maɓallan mai bada suna zaune anan.
-- **Ajiyayyen** : SQLite auto-waji yana kunne ta tsohuwa (`DISABLE_SQLITE_AUTO_BACKUP` ba a kunna → ba). Don daukar hoto da hannu:
+- **Ajiyayyen** : SQLite auto-waji yana kunne ta tsohuwa (`DISABLE_SQLITE_AUTO_BACKUP` ba a kunna → ba). Don madadin hannun hannu, buɗe** Saituna** →** Gabaɗaya** →** Adana** a cikin dashboard kuma danna** Ajiyayyen Yanzu** .** Duba Ajiyayyen** a kan katin daya mayar da daya, kuma** Aika Database** zazzage kwafi don ajiyewa akan wata na'ura.** Shigo Database** lodi cewa kwafa baya.
+
+  Kwafin kadai baya dawo da bayanan mai bada naka. An rufaffen su, kuma maɓallin yana cikin `./data/server.env`, wanda OmniRoute ya ƙirƙira a farkon farawa. Ajiye wannan fayil ɗin tare da kwafin, a cikin keɓaɓɓen wuri, saboda yana buɗe takaddun shaida. Idan kun saita `STORAGE_ENCRYPTION_KEY` a cikin `.env`, kiyaye wannan ƙimar maimakon.
+
+  Idan kun gudanar da Rubutun daga ma'ajin ma'ajiyar kayan aiki, rubutun biyu na baya da mayarwa daga mai watsa shiri. Tsaya OmniRoute kafin ku gudu ko ɗaya:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Dawo da `./bin/restore-data.sh`.
-- **Sake saita kalmar wucewar dashboard** :
+
+  Don ajiya:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Don dawo da:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Sai a sake fara OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Idan kuna buƙatar `sudo` don rubutun, gudanar da `sudo chown -R 1000:1000 ./data` kafin ku fara shi (duba shigarwar `EACCES` a cikin [al'amurran gama gari](#common-issues) ).
+
+- **Sake saita kalmar wucewar dashboard** (v3.8.57 ko daga baya):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Sake saitin manufofin** (routing/failover/quota zuwa ma'aikatun ma'aikata):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Bayan 'yan dakiku zaku iya shiga tare da sabon kalmar sirri. Don tsofaffin hotuna, npm da aikace-aikacen tebur, duba [Manta Kalmar wucewa ta Dashboard](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Don TLS / yanki, gudanar da Caddy ko Traefik a gaba kuma bar `APP_BIND_HOST` a `
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Fayilolin mai karɓar kai ba su cikin kundin adireshin ku na yanzu. Zazzage su da farko (duba [Mataki na 1](#step-1--configure-1-min) ); suna jigilar kaya daga v3.8.51 akan kunne, don haka URLs mai alamar ba ta wanzu don v3.8.50 ko baya. A kan v3.8.50 yi amfani da [kwararar `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Fayilolin mai karɓar kai ba su cikin kundin adireshin ku na yanzu. Zazzage su da farko (duba [Mataki na 1](#step-1--configure-1-min) ). Suna don v3.8.51 kuma daga baya. A kan v3.8.50 yi amfani da [kwararar `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Hanyoyi biyu don gyara shi, ba tare da canza tsohowar da aka rubuta ba:
 - **`chown` mai gida dir** zuwa ga mai amfani da kwantena don haka dutsen ɗaure ya zama abin rubutawa. Hoton yana gudana azaman mai amfani da `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Ficewa zuwa ƙarar mai suna wanda Docker ke sarrafa** maimakon dutsen ɗaure: a cikin `docker-compose.selfhost.yml`, fitar da sharhin layin `- ./data:/app/data` kuma ba da amsa ga madadin `- omniroute-data:/app/data` da ke ƙasa da shi, da shigarwar `omniroute-data:` ƙarƙashin babban matakin `volumes:`. Lura cewa wannan yana canza inda bayanan ku ke zaune:
   - sabon juzu'i mai suna ya fara** fanko** — akan shigarwar data kasance, kwafi `./data` a ciki da farko, ko OmniRoute zai yi boot a matsayin sabon misali;
-  - `bin/snapshot-data.sh` da `bin/restore-data.sh` read/write `./data` akan mai masaukin kai tsaye, don haka ba za su ga abubuwan da ke cikin juzu'i mai suna ba sai dai idan kun ajiye shi daban, misali:
+  - `bin/snapshot-data.sh` da `bin/restore-data.sh` suna aiki akan kundin jagorar mai masaukin baki, don haka ba sa ganin ƙarar mai suna. Ajiye shi daban, misali:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,10 +286,10 @@ Hanyoyi biyu don gyara shi, ba tare da canza tsohowar da aka rubuta ba:
 </details>
 
 <details>
-<summary>Masu ba da kuki na gidan yanar gizo (Gemini Yanar Gizo, Claude Turnstile) sun gaza
+<summary>Masu ba da kuki na yanar gizo (Gemini Web, Claude Turnstile) sun kasa da
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Hoton `base` yana jigilar kaya ba tare da Chromium ba. Mai watsa shiri na kai yana amfani da hoton `base` da aka buga. Don masu samar da kuki na gidan yanar gizo, canzawa zuwa cikakken tsarawa tare da bayanin martabar `web` (wanda ya haɗa Playwright/Chromium):
+Hoton `base` yana jigilar kaya ba tare da Chromium ba. Mai shirya kai yana amfani da hoton `base` da aka buga. Don masu samar da kuki na gidan yanar gizo, canzawa zuwa cikakken tsarawa tare da bayanin martabar `web` (wanda ya haɗa Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -298,11 +324,11 @@ Yana da a** tsantsar gida mai kula da kai** mai ɗauka — abu mafi sauƙi wanda
 Kafin ka fallasa bayan loopback:
 
 - [ ] `REQUIRE_API_KEY=true` in `.env`
-- [ ] Kalmar wucewar dashboard saita a cikin mayen hawan zuwa ƙaƙƙarfan ƙima na musamman
+- [ ] Kalmar shiga ta Dashboard saita a cikin mayen hawan zuwa ƙaƙƙarfan ƙima na musamman
 - [ ] `APP_BIND_HOST` ya bar a `127.0.0.1` _sai dai_ bayan wani wakili mai tabbatar da inganci
 - [ ] TLS ya ƙare ta hanyar Caddy/Traefik/Cloudflare gaba (ba a taɓa bayyana HTTP akan WAN)
 - [ ] Redis ba a buga wa mai watsa shiri ba (wanda ya shirya kansa ya riga ya tilasta wannan)
-- [ ] ƙarar `./data` ana samun tallafi akai-akai (`bin/snapshot-data.sh`)
+- [ ] `./data` ana samun tallafi akai-akai, tare da maɓallin ɓoyewa (duba [Bayanai, madadin, da sake saiti](#data-backups-and-resets) )
 - [ ] Maɓallan mai bayarwa sun juya bisa ga manufofin mai bayarwa
 
 Don cikakken girman sarkar samarwa/hoton / abin dogaro, duba [SECURITY.md](../../SECURITY.md) da [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

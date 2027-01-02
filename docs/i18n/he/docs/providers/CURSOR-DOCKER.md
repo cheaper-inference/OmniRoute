@@ -114,8 +114,8 @@ OmniRoute תמיד חושף את **`auto`** בקטלוג (תצוגה „אוטו
 ייבוא של אסימון גישה בלבד עדיין פועל, אך תוקפו יפוג ללא אסימון רענון —
 ייבאו אותו מחדש כאשר הצ׳אט מחזיר שגיאות אימות.
 
-## מידע קשור
+## קָשׁוּר
 
-- הנחיות Docker עבור Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- מידע חיצוני על התחברות Cursor ב-OpenCodex:
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker הדרכה: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- הפניה לכניסה של OpenCodex Cursor (חיצונית):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

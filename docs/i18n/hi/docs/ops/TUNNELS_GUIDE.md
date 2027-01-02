@@ -16,11 +16,11 @@ OmniRoute अपने स्थानीय सर्वर (`http://localhost:
 
 ## बैकएंड का संक्षिप्त अवलोकन
 
-| बैकएंड                      | स्थायित्व                                             | लागत                            | सेटअप                                         |
-| --------------------------- | ----------------------------------------------------- | ------------------------------- | --------------------------------------------- |
-| **Cloudflare Quick Tunnel** | अस्थायी (प्रत्येक रीस्टार्ट पर URL बदलता है)          | निःशुल्क                        | शून्य — `cloudflared` स्वतः इंस्टॉल होता है   |
-| **ngrok**                   | सशुल्क प्लान या निश्चित डोमेन कॉन्फ़िगर होने तक स्थिर | निःशुल्क टियर + सशुल्क          | ngrok अकाउंट + authtoken आवश्यक               |
-| **Tailscale Funnel**        | आपके tailnet के भीतर प्रत्येक नोड के लिए स्थिर        | व्यक्तिगत उपयोग के लिए निःशुल्क | Tailscale इंस्टॉल + लॉगिन + Funnel ACL आवश्यक |
+| बैकएंड                        | स्थायित्व                                      | लागत                       | सेटअप                                       |
+| --------------------------- | -------------------------------------------- | -------------------------- | ------------------------------------------ |
+| **Cloudflare Quick Tunnel** | अस्थायी (प्रत्येक रीस्टार्ट पर URL बदलता है)        | निःशुल्क                     | शून्य — `cloudflared` स्वतः इंस्टॉल होता है      |
+| **ngrok**                   | सशुल्क प्लान या निश्चित डोमेन कॉन्फ़िगर होने तक स्थिर | निःशुल्क टियर + सशुल्क         | ngrok अकाउंट + authtoken आवश्यक              |
+| **Tailscale Funnel**        | आपके tailnet के भीतर प्रत्येक नोड के लिए स्थिर      | व्यक्तिगत उपयोग के लिए निःशुल्क | Tailscale इंस्टॉल + लॉगिन + Funnel ACL आवश्यक |
 
 इनके कार्यान्वयन `src/lib/cloudflaredTunnel.ts`,
 `src/lib/ngrokTunnel.ts`, और `src/lib/tailscaleTunnel.ts` में मौजूद हैं। तीनों
@@ -118,12 +118,12 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### वैकल्पिक env vars
 
-| वेरिएबल                                              | उद्देश्य                                                                                                                                                                   |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | बाइनरी पाथ को ओवरराइड करता है। यदि यह सेट और मान्य है, तो OmniRoute इसे डाउनलोड करने के बजाय उपयोग करता है।                                                                |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | ट्रांसपोर्ट प्रोटोकॉल (डिफ़ॉल्ट `http2`; `quic`, `auto` भी)।                                                                                                               |
-| `CLOUDFLARED_CONFIG`                                 | स्थानीय रूप से प्रबंधित cloudflared `config.yml` का पाथ। सेट होने पर, OmniRoute त्वरित टनल के बजाय एक **नामित/स्थायी** टनल (`tunnel --config <path> run`) चलाता है।        |
-| `CLOUDFLARED_HOSTNAME`                               | नामित टनल द्वारा रिपोर्ट किए गए सार्वजनिक होस्टनेम को ओवरराइड करता है (उदा. `ai.example.com`)। सेट न होने पर, इसे कॉन्फ़िगरेशन के पहले `ingress` होस्टनेम से पढ़ा जाता है। |
+| वेरिएबल                                               | उद्देश्य                                                                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | बाइनरी पाथ को ओवरराइड करता है। यदि यह सेट और मान्य है, तो OmniRoute इसे डाउनलोड करने के बजाय उपयोग करता है।                                                      |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | ट्रांसपोर्ट प्रोटोकॉल (डिफ़ॉल्ट `http2`; `quic`, `auto` भी)।                                                                                                   |
+| `CLOUDFLARED_CONFIG`                                 | स्थानीय रूप से प्रबंधित cloudflared `config.yml` का पाथ। सेट होने पर, OmniRoute त्वरित टनल के बजाय एक **नामित/स्थायी** टनल (`tunnel --config <path> run`) चलाता है। |
+| `CLOUDFLARED_HOSTNAME`                               | नामित टनल द्वारा रिपोर्ट किए गए सार्वजनिक होस्टनेम को ओवरराइड करता है (उदा. `ai.example.com`)। सेट न होने पर, इसे कॉन्फ़िगरेशन के पहले `ingress` होस्टनेम से पढ़ा जाता है।  |
 
 ## 2. ngrok
 
@@ -170,46 +170,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts`, स्थानीय API पोर्ट को **Funnel** (serve के लिए
-Tailscale का सार्वजनिक-इंटरनेट निकास) के माध्यम से उपलब्ध कराने हेतु सिस्टम `tailscale` CLI को
-संचालित करता है। यह संपूर्ण जीवनचक्र का समर्थन करता है: इंस्टॉल करना, लॉगिन करना, डेमन शुरू करना,
-सक्षम करना और अक्षम करना।
+`src/lib/tailscaleTunnel.ts` स्थानीय API पोर्ट को उजागर करने के लिए सिस्टम `tailscale` CLI को व्यवस्थित करता है** फ़नल** (सेवा के लिए Tailscale का सार्वजनिक-इंटरनेट निकास)। यह पूर्ण जीवनचक्र का समर्थन करता है: इंस्टॉल करें, लॉगिन करें, डेमॉन प्रारंभ करें, सक्षम करें, अक्षम करें।
 
-कार्यान्वयन `tailscale funnel --bg <port>` (बैकग्राउंड मोड) को इनवोक करता है।
-सार्वजनिक URL का प्रारूप `https://<machine>.<tailnet>.ts.net/` होता है।
+कार्यान्वयन `tailscale funnel --bg <port>` (पृष्ठभूमि मोड) को आमंत्रित करता है। सार्वजनिक URL आकार `https://<machine>.<tailnet>.ts.net/` है।
 
-### पूर्वापेक्षाएँ
+### आवश्यक शर्तें
 
-1. Tailscale इंस्टॉल करें (या OmniRoute को ऐसा करने दें — नीचे दिया गया `install` एंडपॉइंट देखें)।
-2. साइन इन करें (`tailscale login` या OmniRoute के `login` एंडपॉइंट के माध्यम से)।
-3. Tailscale एडमिन कंसोल में अपने tailnet के लिए Funnel सक्षम करें:
-   <https://login.tailscale.com/admin/settings/features>।
+1. Tailscale स्थापित करें (या OmniRoute यह करने दें — नीचे `install` समापन बिंदु देखें)।
+2. साइन इन करें (`tailscale login` या OmniRoute के `login` समापन बिंदु के माध्यम से)।
+3. Tailscale एडमिन कंसोल में अपने टेलनेट के लिए फ़नल सक्षम करें:
+   <https://login.tailscale.com/admin/settings/features>.
 
-Linux और macOS पर डेमन (`tailscaled`) को नियंत्रित करने के लिए `sudo` आवश्यक है।
-POST एंडपॉइंट एक वैकल्पिक `sudoPassword` फ़ील्ड स्वीकार करते हैं, जिसे कॉल की अवधि
-के लिए OmniRoute के MITM पासवर्ड कैश (`getCachedPassword` / `setCachedPassword`) पर
-अग्रेषित किया जाता है। Windows,
-`C:\Program Files\Tailscale\tailscale.exe` पर मौजूद डिफ़ॉल्ट सर्विस इंस्टॉलेशन का उपयोग करता है।
+Linux और macOS पर डेमॉन (`tailscaled`) को नियंत्रित करने के लिए `sudo` आवश्यकता होती है। POST एंडपॉइंट एक वैकल्पिक `sudoPassword` फ़ील्ड स्वीकार करते हैं जिसे कॉल की अवधि के लिए OmniRoute के MITM पासवर्ड कैश (`getCachedPassword` / `setCachedPassword`) पर अग्रेषित किया जाता है। Windows `C:\Program Files\Tailscale\tailscale.exe` पर डिफ़ॉल्ट सेवा इंस्टॉल का उपयोग करता है।
 
-### REST एंडपॉइंट
+### क्या सक्षम करें और क्या रोकें परिवर्तन
 
-Tailscale में अन्य बैकएंड की तुलना में अधिक व्यापक इंटरफ़ेस है, क्योंकि इंस्टॉलेशन,
-लॉगिन, डेमन और टनल अलग-अलग पहलू हैं।
+OmniRoute पोर्ट 443 पर Tailscale: `/` में एक प्रविष्टि का प्रबंधन करता है, जो अपने स्वयं के API पोर्ट की ओर इशारा करता है।
 
-| एंडपॉइंट                              | विधि   | उद्देश्य                                                               |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | समेकित टनल स्थिति (`phase`, `tunnelUrl`, `apiUrl`, आदि)                |
-| `/api/tunnels/tailscale/check`        | `GET`  | निम्न-स्तरीय जाँच: इंस्टॉल है? लॉगिन किया है? डेमन चल रहा है?          |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscale इंस्टॉल करें (SSE-स्ट्रीम किए गए प्रगति इवेंट) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS पर `tailscaled` शुरू करें                                  |
-| `/api/tunnels/tailscale/login`        | `POST` | लॉगिन प्रवाह शुरू करें; ब्राउज़र में खोलने के लिए `authUrl` लौटाता है  |
-| `/api/tunnels/tailscale/enable`       | `POST` | API पोर्ट के लिए Funnel शुरू करें                                      |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnel बंद करें                                                        |
+**सक्षम** उस प्रविष्टि को खोलता है. जब पोर्ट 443 पहले से ही किसी अन्य Tailscale प्रविष्टि द्वारा उपयोग में है, या जब वर्तमान प्रविष्टियाँ पढ़ी नहीं जा सकती हैं, तो यह `409` कारण के साथ उत्तर देता है और कुछ भी नहीं बदलता है।
 
-सभी Tailscale एंडपॉइंट के लिए प्रबंधन प्रमाणीकरण आवश्यक है (`routeUtils.ts ::
-requireTailscaleAuth` देखें)।
+**रुकना** उस प्रविष्टि को बंद कर देता है, फिर उसकी पुष्टि करने के लिए प्रविष्टियों को दोबारा पढ़ता है। यदि इसकी पुष्टि नहीं की जा सकती है, तो यह `500` उत्तर देता है, सुरंग सक्षम के रूप में चिह्नित रहती है, और आप `tailscale funnel status` के साथ स्थिति की जांच कर सकते हैं। उत्तर में दो और क्षेत्र हैं:
 
-सक्षम करने का उदाहरण:
+| मैदान     | कीमत             | अर्थ                                                                         |
+| -------- | ---------------- | --------------------------------------------------------------------------- |
+| `funnel` | `closed`         | फ़नल बंद है                                                                    |
+| `funnel` | `closed_port`    | फ़नल बंद है, और फ़नल अब पूरे पोर्ट 443 के लिए बंद है                                  |
+| `funnel` | `open_elsewhere` | OmniRoute की प्रविष्टि बंद है, लेकिन दूसरा पोर्ट 443 खुला रखता है                    |
+| `daemon` | `stopped`        | OmniRoute `tailscaled` शुरू किया था, और यह समाप्त हो गया                       |
+| `daemon` | `not_ours`       | OmniRoute `tailscaled` प्रारंभ नहीं किया, इसलिए यह चलता रहता है                 |
+| `daemon` | `needs_password` | OmniRoute `tailscaled` शुरू किया, लेकिन इसे रोकने के लिए `sudoPassword` आवश्यकता है |
+| `daemon` | `unverified`     | यह निश्चित नहीं है कि OmniRoute ने `tailscaled` शुरू किया, या कि यह समाप्त हो गया  |
+| `daemon` | `kept_in_use`    | OmniRoute `tailscaled` शुरू किया, लेकिन इसके माध्यम से कुछ और ही परोसा जाता है      |
+
+Windows पर, Tailscale पूरी मशीन की एक सेवा है और OmniRoute इसे कभी बंद नहीं करता है।
+
+### REST समापनबिंदु
+
+Tailscale सतह अन्य बैकएंड की तुलना में अधिक समृद्ध है क्योंकि इंस्टॉलेशन, लॉगिन, डेमॉन और टनल अलग-अलग चिंताएं हैं।
+
+| endpoint                              | तरीका  | उद्देश्य                                                          |
+| ------------------------------------- | ------ | -------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | एकत्रित सुरंग स्थिति (`phase`, `tunnelUrl`, `apiUrl`, आदि)         |
+| `/api/tunnels/tailscale/check`        | `GET`  | निचले स्तर की जाँच: स्थापित? में लॉग इन? डेमन चल रहा है?               |
+| `/api/tunnels/tailscale/install`      | `POST` | Tailscale (SSE-स्ट्रीम किए गए प्रगति इवेंट) — Linux/macOS स्थापित करें |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS पर `tailscaled` प्रारंभ करें                           |
+| `/api/tunnels/tailscale/login`        | `POST` | लॉगिन प्रवाह प्रारंभ करें; ब्राउज़र में खोलने के लिए `authUrl` लौटाता है   |
+| `/api/tunnels/tailscale/enable`       | `POST` | API पोर्ट के लिए फ़नल प्रारंभ करें                                    |
+| `/api/tunnels/tailscale/disable`      | `POST` | फ़नल बंद करो                                                     |
+
+सभी Tailscale समापन बिंदुओं को प्रबंधन प्रमाणीकरण की आवश्यकता होती है ( `routeUtils.ts :: requireTailscaleAuth` देखें)।
+
+उदाहरण सक्षम करें:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -218,30 +229,29 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-यदि एडमिन कंसोल में Funnel सक्षम नहीं है, तो प्रतिक्रिया में
-`funnelNotEnabled: true` के साथ ब्राउज़र में खोलने के लिए एक `enableUrl` शामिल होता है।
+यदि व्यवस्थापक कंसोल में फ़नल सक्षम नहीं है, तो प्रतिक्रिया में ब्राउज़र में खोलने के लिए `funnelNotEnabled: true` प्लस एक `enableUrl` शामिल है।
 
-### वैकल्पिक env वेरिएबल
+### वैकल्पिक पर्यावरण संस्करण
 
-| वेरिएबल         | उद्देश्य                              |
-| --------------- | ------------------------------------- |
+| चर              | उद्देश्य                               |
+| --------------- | ----------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` बाइनरी पथ को ओवरराइड करें |
 
 ## समापन बिंदु सारांश
 
 | endpoint                              | तरीका  | शरीर                                | प्रमाणीकरण |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | प्रबंध     |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | प्रबंध     |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | प्रबंध     |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | प्रबंध     |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | प्रबंध     |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | प्रबंध     |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | प्रबंध     |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | प्रबंध     |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | प्रबंध     |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | प्रबंध     |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | प्रबंध     |
+| ------------------------------------- | ------ | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | प्रबंध      |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | प्रबंध      |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | प्रबंध      |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | प्रबंध      |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | प्रबंध      |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | प्रबंध      |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | प्रबंध      |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | प्रबंध      |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | प्रबंध      |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | प्रबंध      |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | प्रबंध      |
 
 कोई केंद्रीय `/api/settings/tunnels` समापन बिंदु नहीं है — प्रत्येक बैकएंड स्वतंत्र है।
 
@@ -299,9 +309,13 @@ OmniRoute पहले उपयोग पर स्वतः-इंस्टॉ
 
 जब सक्षम प्रतिक्रिया में `funnelNotEnabled: true` शामिल होता है, तो फ़नल आपके टेलनेट के लिए अक्षम हो जाता है। लौटाए गए `enableUrl` (या एडमिन कंसोल फीचर पेज) को खोलें और फ़नल को चालू करें।
 
+### "पोर्ट 443 पहले से ही एक अन्य Tailscale प्रविष्टि द्वारा उपयोग में है"
+
+पोर्ट 443 का उपयोग क्या करता है यह देखने के लिए `tailscale serve status` चलाएँ। उस प्रविष्टि को किसी अन्य पोर्ट पर ले जाएँ या उसे बंद कर दें, फिर फ़नल को फिर से सक्षम करें।
+
 ### सुरंग URL परिवर्तन OAuth तोड़ता है
 
-आरक्षित डोमेन या Tailscale फ़नल (दोनों स्थिर प्रति-नोड) के साथ ngrok उपयोग करें। Cloudflare क्विक टनल डिजाइन की दृष्टि से अल्पकालिक हैं और लंबे समय तक चलने वाले OAuth कॉलबैक के लिए अनुशंसित नहीं हैं।
+आरक्षित डोमेन या Tailscale Funnel (दोनों स्थिर प्रति-नोड) के साथ ngrok उपयोग करें। Cloudflare क्विक टनल डिजाइन की दृष्टि से अल्पकालिक हैं और लंबे समय तक चलने वाले OAuth कॉलबैक के लिए अनुशंसित नहीं हैं।
 
 ### Tailscale के लिए Linux/macOS पर अनुमति अस्वीकृत
 

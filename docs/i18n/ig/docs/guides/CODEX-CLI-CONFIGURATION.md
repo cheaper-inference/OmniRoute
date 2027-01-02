@@ -106,44 +106,46 @@ Codex CLI
 
 ---
 
-## Windo ọnọdụ na mkpakọ
+## Window okwu na mkpirisi
 
-### Oghere nhazi token
+### Oghere nhazi Token
 
-| Oghere                           | Nkọwa                                                                                                                                                                                                                |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Ngụkọta oke token maka model na-arụ ọrụ. Tọọ ya ka ọ bụrụ oke model ahụ kwupụtara.                                                                                                                                   |
-| `model_auto_compact_token_limit` | Ọnụ ụzọ na-akpalite mkpakọ akụkọ ihe mere eme na-akpaghị aka. **Kachasị elu: 90% nke `model_context_window`** — a na-eleghara ụkpụrụ karịrị 90% anya na-enweghị ọkwa.                                                |
-| `tool_output_token_limit`        | Oke token a na-echekwa maka nsonaazụ oku tool ọ bụla n'akụkọ ihe mere eme. Ọ na-egbochi otu nnukwu nzaghachi tool ijupụta na windo ahụ. **Nke a abụghị nsonaazụ kachasị elu** — ọ bụ oke nchekwa akụkọ ihe mere eme. |
-| `compact_prompt`                 | Ntọgharị inline maka system prompt a na-eji mgbe a na-eme mkpakọ (v0.138+).                                                                                                                                          |
+| Ubi                              | Nkọwa                                                                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model_context_window`           | Mkpokọta mmefu ego token maka ụdị nọ n'ọrụ. Tọọ na oke mgbasa ozi ihe nlereanya.                                                                                                                       |
+| `model_auto_compact_token_limit` | Ọnụ ụzọ na-akpalite mkpirisi akụkọ ihe mere eme akpaka.** Kachasị: 90% nke `model_context_window`** A na-eleghara ụkpụrụ — n'elu 90% anya.                                                             |
+| `tool_output_token_limit`        | Okpu na token echekwara kwa mmepụta oku ngwaọrụ n'akụkọ ihe mere eme. Na-egbochi otu nzaghachi ngwá ọrụ buru ibu imejupụta windo.** Nke a abụghị oke mmepụta** — ọ bụ okpu nchekwa akụkọ ihe mere eme. |
+| `compact_prompt`                 | Mkpuchi ahịrị maka ngwa ngwa sistemụ ejiri n'oge mkpị (v0.138 +).                                                                                                                                      |
 
-> **Nkọwa gbasara `model_max_output_tokens`**: Oghere a **abụghị akụkụ nke schema nhazi Codex CLI** (ọ dịghị na codebase Codex Rust). Ọ bụrụ na atọọ ya, a na-eleghara ya anya na-enweghị ọkwa. Atụkwasịla ya obi — jiri `tool_output_token_limit` chịkwaa oke nsonaazụ tool a na-echekwa n'akụkọ ihe mere eme.
+> **Rịba ama na `model_max_output_tokens`** : ubi a bụ** abụghị akụkụ nke Codex CLI config schema** (adịghị na Codex Rust codebase). A na-eleghara ya anya nke ọma ma ọ bụrụ na edobere ya. Atụkwasịla obi na ya — jiri `tool_output_token_limit` jikwaa ole mmepụta ngwá ọrụ echekwara na akụkọ ihe mere eme.
 
-### Windo ọnọdụ dịka model si dị
+### Window dị n'ụdị n'ụdị
 
-| Model                                | OmniRoute ID                         | Windo ọnọdụ                             | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | --------------------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k a pụrụ ịtụkwasị obi (1M kacha elu) | 350,000        | 32,768              |
-| Kimi K2.7 (na-eche echiche)          | `kmc/kimi-k2.7`                      | 131,072                                 | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                                 | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (na-eche echiche)  | `glm/glm-5.2`                        | 131,072                                 | 112,000        | 32,768              |
-| MiMo V2.5 Pro (na-eche echiche)      | `opencode-go/mimo-v2.5-pro`          | 131,072                                 | 112,000        | 32,768              |
-| Qwen 3.7 Plus (na-eche echiche)      | `opencode-go/qwen3.7-plus`           | 32,768                                  | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                                 | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                               | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                                 | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                                  | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                                  | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                                  | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                                  | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                               | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                                 | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                                 | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                                 | 220,000        | 16,384              |
+| Nlereanya                            | OmniRoute ID                         | Window okwu                | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | -------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k ntụkwasị obi (1M max) | 350,000        | 32,768              |
+| Kimi K2.7 (iche echiche)             | `kmc/kimi-k2.7`                      | 131,072                    | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                    | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (iche)             | `glm/glm-5.2`                        | 131,072                    | 112,000        | 32,768              |
+| MiMo V2.5 Pro (iche echiche)         | `opencode-go/mimo-v2.5-pro`          | 131,072                    | 112,000        | 32,768              |
+| Qwen 3.7 Plus (iche echiche)         | `opencode-go/qwen3.7-plus`           | 32,768                     | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                    | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                  | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                    | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                     | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                     | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                     | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                     | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                  | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                    | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                    | 112,000        | 16,384              |
+| Mistral Large kacha ọhụrụ            | `mistral/mistral-large-latest`       | 262,144                    | 220,000        | 16,384              |
 
-> **Usoro mkpakọ:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Ụkpụrụ karịrị 20k anaghị agbanwe ihe na-akpalite mkpakọ.
+> **Usoro nkwekọrịta:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Uru ndị dị n'elu 20k anaghị agbanwe mkpalite mkpakọ.
 
-> **Iwu nduzi dị mfe:** tọọ `model_auto_compact_token_limit` ka ọ bụrụ 85–88% nke `model_context_window`. Agabigala 90% ma ọlị — a ga-eleghara ya anya na-enweghị ọkwa.
+<!-- -->
+
+> **Iwu nke isi mkpịsị aka:** setịpụrụ `model_auto_compact_token_limit` na 85-88% nke `model_context_window`. Ya adịla elu karịa 90% — eleghara anya.
 
 ---
 
@@ -159,6 +161,22 @@ Codex CLI
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Ndị na-eweta ọrụ ndị ọzọ na-eji prefix nke ha (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefix ahụ kwekọrọ na aha nnọchi onye na-eweta ọrụ na OmniRoute.
+
+---
+
+## Koodu koodu na ọtụtụ nnọchite maka ụdị ndị ọzọ na-eweta
+
+Na katalọgụ ihe atụ nke OmniRoute na-enye Codex (`/v1/models?catalog=codex`, na faịlụ e dere site na kaadị Codex ), naanị ụdị `codex/*` na-enye Usoro Usoro na ọtụtụ ihe nnọchiteanya. Ụdị ndị ọzọ na-enweta ngwá ọrụ shei dị larịị, n'ihi na ụfọdụ n'ime ha enweghị ike iji ngwaọrụ Usoro Usoro.
+
+Ọ bụrụ na ihe nlereanya na-ejizi ha nke ọma, were `code_mode` override họrọ ya. Arịrịọ a chọrọ nbanye ma ọ bụ igodo njikwa:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Jiri `auto/cheap` dị ka ebumnuche maka ụzọ akpaaka ahụ, yana `combo/<name>` maka ngwakọta ma ọ bụ maka `auto` dị larịị. Iji megharịa ya, ziga `DELETE` nwere otu `target` na `key` dị ka paramita ajụjụ. Tinye kaadị Codex ọzọ ma ọ bụrụ na Codex gụrụ katalọgụ site na faịlụ.
 
 ---
 
@@ -274,47 +292,36 @@ codex -p chat     # cx/gpt-5.5, atọrọghị mgbalị (ndabara sava)
 
 ---
 
-## Iji `omniroute setup-codex` mepụta profaịlụ na-akpaghị aka
+## Iji `omniroute setup-codex` na-emepụta profaịlụ na-akpaghị aka
 
-Ọ bụrụ na ị na-agba OmniRoute na VPS, ị nwere ike imepụta faịlụ profaịlụ na-akpaghị aka site na katalọgụ model dị ugbu a:
+Ọ bụrụ na ị na-agba OmniRoute na VPS, ị nwere ike ịmepụta faịlụ profaịlụ na akpaghị aka site na katalọgụ ụdị ndụ:
 
 ```bash
-# Site na VPS (na-eji OmniRoute mpaghara na port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Site na igwe ọ bụla — tụọ ya aka na VPS gị
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Lelee ihe ga-apụta n'ebughị faịlụ
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Mepụta naanị profaịlụ GLM na Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Dee ha na ndekọ ahaziri iche
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Iwu ahụ na-eweta `/v1/models`, na-eji profaịlụ ahaziri nke ọma maka model ndị amaara, na-adabere na metadata katalọgụ maka model ederede ndị ọzọ dakọtara, ma na-ede `~/.codex/<name>.config.toml` maka nke ọ bụla. Ọ bụ idempotent — ọ dị mma ịgba ya ọzọ.
+Iwu ahụ fetches `/v1/models`, na-eji profaịlụ emeziri maka ụdị amara, daa azụ na metadata katalọgụ maka ụdị ederede dakọtara, wee dee `~/.codex/<name>.config.toml` maka nke ọ bụla. — dị mma nke nwere ike imegharị ọzọ.
 
-Ọ bụrụ na `config.toml` bụ isi enweghị nkọwa `model_providers.omniroute`, ịkpọ
-`setup-codex` kpọmkwem ga-etinye nkọwa ahụ n'ime overlay ọ bụla emepụtara, na-eji endpoint
-mpaghara ma ọ bụ remote ahọpụtara. Ọ naghị agbanwe faịlụ bụ isi. A ga-eketa nkọwa provider
-dị adị, gụnyere endpoint ya na ntọala authentication ya. TOML bụ isi na-adịghị irè
-ga-akwụsị mmepụta tupu e dee profaịlụ.
+Ọ bụrụ na ntọala `config.toml` enweghị nkọwa `model_providers.omniroute`, `setup-codex` doro anya na-agụnye nkọwa ahụ na mkpuchi nke ọ bụla emepụtara, na-eji ebe njedebe mpaghara ma ọ bụ nke dịpụrụ adịpụ ahọpụtara. Ọ na-ahapụ faịlụ ntọala agbanweghị. A na-eketa nkọwa ndị na-eweta ihe dị adị, gụnyere njedebe njedebe ya na ntọala nyocha. Isi TOML na-ezighi ezi na-akwụsị ọgbọ tupu ịde profaịlụ.
 
-Mgbe ị nyere `--api-key` ma ọ bụ `OMNIROUTE_API_KEY`, provider akọwapụtara ọhụrụ ga-arụtụ aka na
-`env_key = "OMNIROUTE_API_KEY"`; a naghị echekwa key ahụ n'onwe ya ma ọ bụ bipụta ya na
-nlele tupu ide. Tọọ variable ahụ na environment ebe ị na-ebido Codex. Ọ bụrụ na enyeghị
-key, nkọwa ọhụrụ ahụ agaghị achọ key, maka instance OmniRoute
-ahaziri ịnakwere arịrịọ na-enweghị authentication.
+Mgbe ị na-enye `--api-key` ma ọ bụ `OMNIROUTE_API_KEY`, onye na-eweta ọhụrụ akọwapụtara na-ezo aka na `env_key = "OMNIROUTE_API_KEY"`; A naghị echekwa igodo n'onwe ya ma ọ bụ bipụta ya na nhụchalụ. Tọọ mgbanwe ahụ na gburugburu ebe ị malitere Codex. Enweghị igodo ewepụtara, nkọwa ọhụrụ ahụ enweghị isi ihe achọrọ, maka ihe atụ OmniRoute ahaziri ịnakwere arịrịọ akwadoghị.
 
-Auto-sync katalọgụ a na-ahọrọ isonye na ya nke akọwara n'okpuru na-echekwa nkọwa provider ndị dịlarị
-n'ime overlay mana ọ naghị ebido ntọala provider ọhụrụ; buru ụzọ hazie provider
-site na setup kpọmkwem ma ọ bụ dashboard. A naghị egosi ntọala provider ndị dị adị
-na nlele dry-run n'ihi na ha nwere ike ịnwe credentials ndị operator na-elekọta.
+Nbanye akpaaka katalọgụ nke akọwara n'okpuru na-echekwa nkọwa ndị na-eweta ya na ihe mkpuchi mana ọ naghị akwagide ntọala ndị na-eweta ọhụrụ; Hazie onye na-eweta ya na iji ntọala doro anya ma ọ bụ dashboard. Ewepụla ntọala ndị na-eweta ndị dị adị na nhụchalụ akpọnwụrụ n'ihi na ha nwere ike ịnwe nzere onye ọrụ jisiri ike.
 
-OmniRoute nwekwara ike ime **auto-sync** nke otu faịlụ profaịlụ ndị a mgbe nchọpụta/mbubata model provider gara nke ọma gbanwere katalọgụ dị ugbu a. Nke a bụ **ihe a ga-ahọrọ isonye na ya ma agbanyụghị ya na ndabara**: gbanye ya site na **CLI Code dashboard** ("CLI profile auto-sync" → Codex), ma ọ bụ tọọ `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ọ na-asọpụrụkwa `CLI_ALLOW_CONFIG_WRITES`, nke agbanyere na ndabara). Mgbe agbanyere ya, ọ na-ede naanị faịlụ profaịlụ `~/.codex/*.config.toml` dị iche iche; ọ dịghị mgbe ọ na-agbanwe `~/.codex/config.toml` nke na-arụ ọrụ/ndabara, ntọala Codex-lb, auth, ma ọ bụ nhọrọ provider.
+OmniRoute nwekwara ike** akpaaka-mmekọrịta** faịlụ profaịlụ ndị a mgbe ụdị onye na-eweta ihe ịga nke ọma discovery/import gbanwere katalọgụ dị ndụ. Nke a bụ** Nwepu ma gbanyụọ site na ndabara** : tụgharịa ya na** dashboard koodu CLI** ("CLI profaịlụ auto-sync" → Codex), ma ọ bụ tọọ `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ọ na-asọpụrụ `CLI_ALLOW_CONFIG_WRITES`, na ndabara). Mgbe enyere ya aka, ọ na-ede faịlụ profaịlụ `~/.codex/*.config.toml` dị iche iche; ọ dịghị agbanwe agbanwe active/default `~/.codex/config.toml`, Codex-lb ntọala, auth, ma ọ bụ onye na-eweta nhọrọ.
 
 ---
 
@@ -493,11 +500,13 @@ Mkparịta ụka ndị emetụtara: [#7126](https://github.com/cheaper-inference
 
 > A kpọgharịrị aha ya na #7274 site na Codex-naanị `codexSessionAffinityTtlMs`. A ka na-anabata igodo ihe nketa dị ka utu aha-agụ naanị; nhazi ọhụrụ kwesịrị iji `sessionAffinityTtlMs`. Mmekọrịta ugbu a na-emetụta** nke ọ bụla** onye na-eweta ozugbo TTL dị n'elu `0`, ọ bụghị naanị Codex — hụ [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Mmekọrịta Oge.
 
+<!-- -->
+
 > **Qoder na ndị na-enye ndị ọzọ.** Ntọala ahụ bụ zuru ụwa ọnụ na a na-edobe pin n'otu onye na-eweta ya, yabụ TTL n'elu `0` na-edokwa otu akaụntụ Qoder maka otu nnọkọ. OmniRoute na-ewere igodo nnọkọ site na nkụnye eji isi mee (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), site na ahụ (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ma ọ bụ ihe ọzọ site na hash nke ozi onye ọrụ mbụ. Site na TTL na `0` (nke ndabara), combo nwere ike izipu ntụgharị ọ bụla gaa na akaụntụ Qoder dị iche, ntụgharị na-aga na akaụntụ ọzọ na-atụfu cache ozugbo nke nke mbụ. Na njem PAT OmniRoute na-amalite usoro `qodercli` ọhụrụ maka arịrịọ ọ bụla, yabụ mmekọrịta na-edobe akaụntụ ahụ mana ọ bụghị nnọkọ ndị ahịa Qoder. Hụ [Qoder na ntuziaka ndị na-enye onyinye](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Kedu ihe na-agbaji ma ọ nọrọ na 0**
 
-Ntụgharị ọ bụla nke mkparịta ụka Codex nwere ọtụtụ ntụgharị na-emeri onwe ya site na atụmatụ combo na-arụ ọrụ ma nwee ike ịdaba na a** akaụntụ dị iche iche kwa ntụgharị** . Nke ahụ na-agbaji nnọkọ elu / cache ozugbo. OmniRoute na-enyocha Codex nnọkọ nkụnye eji isi mee (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) na mpaghara ahụ dị ka `prompt_cache_key` / `session_id` mgbe TTL karịrị `0` (`extractSessionAffinityKey` na `src/sse/services/auth.ts`).
+Ntụgharị ọ bụla nke mkparịta ụka Codex nwere ọtụtụ ntụgharị na-emeri onwe ya site na atụmatụ combo na-arụ ọrụ ma nwee ike ịdaba na a** akaụntụ dị iche iche kwa ntụgharị** . Nke ahụ na-agbaji oge mgbago elu / cache ozugbo. OmniRoute na-enyocha Codex nnọkọ nkụnye eji isi mee (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) na mpaghara ahụ dị ka `prompt_cache_key` / `session_id` mgbe TTL karịrị `0` (`extractSessionAffinityKey` na `src/sse/services/auth.ts`).
 
 **Akwadoro maka otu ọrụ ọtụtụ awa**
 

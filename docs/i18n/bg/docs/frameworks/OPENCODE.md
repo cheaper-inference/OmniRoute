@@ -12,12 +12,12 @@
 
 ---
 
-## Път 1 — CLI генератор (без инсталиране на npm)
+## Път 1 — CLI генератор (без npm install)
 
 Препоръчва се за крайни потребители. Доставя се със OmniRoute. Пише `opencode.json` на място.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

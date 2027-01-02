@@ -260,7 +260,7 @@ Iwontunwonsi Eto Token SenseNova jẹ ifihan nikan nipasẹ console SenseNova, e
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ Idaduro itan lilo jẹ tunto nipasẹ Awọn Eto aaye data ni UI tabi nipasẹ `
 
 Nipa aiyipada, itan lilo wa ni idaduro fun** 90 ọjọ** .
 
-Awọn aworan ifaworanhan ipin olupese jẹ gbigba lọtọ, pẹlu gige ti a ṣe sinu rẹ ti awọn ọjọ 90. Iye ti o fipamọ ni rọpo rẹ:** Awọn ifaworanhan Quota (awọn ọjọ)** ninu awọn Eto aaye data gba 1 si 365, ati `retention.quotaSnapshots` ninu API gba 1 si 3650. Eyikeyi fifipamọ lori oju-iwe dasibodu yẹn tun tọju iye ti o han ni aaye naa.
+Awọn aworan ifaworanhan ipin olupese jẹ gbigba lọtọ, pẹlu gige ti a ṣe sinu rẹ ti awọn ọjọ 90. Iye ti o fipamọ ni rọpo rẹ:** Awọn aworan iwoye (awọn ọjọ)** ni Database Eto gba 1 to 365, ati `retention.quotaSnapshots` ni API gba 1 to 3650. Fifipamọ awọn Database Eto ni dasibodu tun tọjú iye han ni wipe oko.
 
 ### Nu kuro
 
@@ -435,7 +435,7 @@ const response = await openai.chat({
 
 ### 3. Lo funmorawon
 
-RTK + Caveman funmorawon fipamọ** 15-95% lori awọn akoko ọpa-eru** :
+RTK + Caveman funmorawon fipamọ** 15-95% lori awọn akoko irinṣẹ-eru** :
 
 ```ts
 const config = {

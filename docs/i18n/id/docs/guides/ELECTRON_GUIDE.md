@@ -177,19 +177,23 @@ Bertahan hingga `<DATA_DIR>/server.env`. `DATA_DIR` memutuskan untuk:
 
 ## Pencarian file lingkungan
 
-Sebelum memunculkan server, proses utama (`getPreferredEnvFilePath()` di `electron/main.js`) mengambil** satu** file `.env` : yang pertama ada.
+Sebelum memijah server, proses utama (`readEnvFile()` di `electron/lib/envFileRules.js`) mengambil** satu** file `.env` : yang pertama ada.
 
 1. `$DATA_DIR/.env`, ketika `DATA_DIR` diatur di lingkungan tempat aplikasi diluncurkan.
 2. `<resolved DATA_DIR>/.env`, menggunakan default yang sama seperti di atas: `%APPDATA%\omniroute\.env` pada Windows, `$XDG_CONFIG_HOME/omniroute/.env` atau `~/.omniroute/.env` pada Linux dan macOS.
-3. `.env` di direktori kerja proses.
+3. `.env` di direktori kerja proses, folder tempat aplikasi dibuka.
 
-Proses utama hanya membaca file itu; kandidat selanjutnya tidak digabungkan. Lingkungan server kemudian dibangun dengan prioritas ini (yang tertinggi terlebih dahulu):
+Dua yang pertama dapat mengatur setiap variabel. Yang ketiga mengikuti aturan yang sama seperti baris perintah: ia hanya dapat mengatur `REQUIRE_API_KEY` (untuk menyalakannya), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` dan `FORCE_COLOR`. Jika ada baris lain, sebuah pesan akan menamainya dan memperlihatkan file tujuan pemindahannya. Dalam mode tanpa kepala, nama hanya masuk ke log. Jika salah satu barisnya adalah `DATA_DIR`, tulis path lengkap folder tersebut di file baru.
+
+Proses utama hanya membaca file yang dipilihnya; kandidat selanjutnya tidak digabungkan. Lingkungan server kemudian dibangun dengan prioritas ini (yang tertinggi terlebih dahulu):
 
 1. Lingkungan proses Electron (variabel yang diwarisi dari apa pun yang meluncurkan aplikasi).
 2. File `.env` yang dipilih.
 3. `<DATA_DIR>/server.env` (rahasia bootstrap di atas).
 
-Lingkungan proses ditangkap saat aplikasi dimulai, sehingga variabel lingkungan sistem atau pengguna yang disetel saat aplikasi sedang berjalan (termasuk saat berada di baki setelah jendelanya ditutup) tidak mencapai server hingga aplikasi sepenuhnya ditutup dan diluncurkan kembali. Untuk kenop runtime seperti `CONTEXT_LENGTH_<PROVIDER>` (lihat [Variabel Lingkungan: Panjang konteks per penyedia](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), pilih file `.env`, lalu tutup sepenuhnya (baki,** Berhenti** ) dan luncurkan kembali.
+Nilai kosong tidak pernah menggantikan nilai dari level yang lebih rendah, jadi `JWT_SECRET=` dalam salinan `.env.example` membiarkan rahasia yang disimpan tetap digunakan.
+
+Lingkungan proses diambil saat aplikasi dimulai, sehingga variabel lingkungan sistem atau pengguna yang disetel saat aplikasi sedang berjalan (termasuk saat berada di baki setelah jendelanya ditutup) tidak mencapai server hingga aplikasi sepenuhnya ditutup dan diluncurkan kembali. Untuk kenop runtime seperti `CONTEXT_LENGTH_<PROVIDER>` (lihat [Variabel Lingkungan: Panjang konteks per penyedia](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), pilih file `.env`, lalu tutup sepenuhnya (baki,** Berhenti** ) dan luncurkan kembali.
 
 ## Jendela & Baki
 
@@ -197,6 +201,15 @@ Lingkungan proses ditangkap saat aplikasi dimulai, sehingga variabel lingkungan 
 - macOS: `titleBarStyle: "hiddenInset"`, lampu lalu lintas di `{ x: 16, y: 16 }`.
 - Windows/Linux: bilah judul asli.
 - Tombol tutup memperkecil ke baki; menu baki miliki** Buka OmniRoute** ,** Buka Dasbor** (peramban eksternal),** Pelabuhan Server** submenu,** Periksa Pembaruan** ,** Berhenti** .
+
+### Berjalan tanpa jendela
+
+Mulai aplikasi dengan `--headless` untuk menjalankan servernya tanpa jendela dan tanpa ikon baki. Itu tidak membuka browser untuk Anda: buka dasbor di `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` juga mematikan dasbor (lihat [Mode Tanpa Kepala](./HEADLESS.md) ).
+
+- **Tulis persis `true`.** Server dan CLI juga menerima `1`, `yes` dan `on`. Di aplikasi, nilai-nilai tersebut membuka jendela `{"error":"dashboard disabled (headless)"}`, dan `404`.
+- **Atur di lingkungan tempat aplikasi diluncurkan.** File `.env` mencapai server tetapi tidak mencapai jendela, sehingga kesalahan yang sama muncul, bahkan dengan `true`.
+- **Untuk memeriksa apakah itu berjalan,** buka `http://127.0.0.1:20128/api/monitoring/health`. Meluncurkan aplikasi lagi tidak menunjukkan apa pun.
+- **Untuk menghentikannya,** gunakan terminal yang memulai aplikasi. Tanpa nampan tidak ada** Berhenti** menu, dan aplikasi mencetak `Press Ctrl+C to terminate the process.` di sana ketika servernya siap.
 
 ## Kebijakan Keamanan Konten
 

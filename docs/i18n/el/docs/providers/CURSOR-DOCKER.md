@@ -113,8 +113,8 @@ token. Η παλαιότερη διαδρομή του πίνακα ελέγχο
 Οι εισαγωγές μόνο με token πρόσβασης εξακολουθούν να λειτουργούν, αλλά θα λήξουν χωρίς token ανανέωσης —
 εκτελέστε ξανά την εισαγωγή όταν η συνομιλία αρχίσει να επιστρέφει σφάλματα ελέγχου ταυτότητας.
 
-## Σχετικά
+## Συγγενεύων
 
-- Οδηγίες Docker για το Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Αναφορά σύνδεσης Cursor του OpenCodex (εξωτερική):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker καθοδήγηση: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Αναφορά σύνδεσης OpenCodex Cursor (εξωτερική):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

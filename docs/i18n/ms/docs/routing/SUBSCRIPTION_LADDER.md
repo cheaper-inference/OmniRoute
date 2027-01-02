@@ -121,12 +121,9 @@ berfungsi tanpanya.
 
 ## Komposisi
 
-`subscription` dan `thrifty` ialah nilai `AutoTier`, maka kedua-duanya boleh digabungkan dengan setiap kategori:
-`auto/coding:thrifty`, `auto/reasoning:subscription` dan sebagainya. Dua id rata
-(`auto/subscription`, `auto/thrifty`) dipaparkan dalam `/v1/models` dan papan pemuka.
+`subscription` dan `thrifty` ialah nilai `AutoTier`, jadi ia mengarang dengan setiap kategori dan setiap [keluarga model](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` dan seterusnya. Dua id rata (`auto/subscription`, `auto/thrifty`) diiklankan dalam `/v1/models` dan papan pemuka.
 
-Kedua-dua id bukan peringkat berbayar, maka `isPaidTierAutoId()` mengembalikan `false` untuk kedua-duanya dan
-`auto/subscription` kekal tersedia apabila `hidePaidModels` digunakan.
+Kedua-dua id tidak berbayar, jadi `isPaidTierAutoId()` mengembalikan `false` untuk kedua-duanya dan `auto/subscription` bertahan `hidePaidModels`.
 
 ## Lokasi kod
 

@@ -65,7 +65,7 @@ Kaikki seuratut tiedostot arkiston juuressa (`git ls-files | grep -v /`) ryhmite
 | `ROADMAP.md`             | Julkinen tiekartta                                                                  |
 | `LICENSE`                | MIT lisenssi                                                                        |
 | `THIRD_PARTY_NOTICES.md` | Huomioita niputetusta kolmannen osapuolen koodista (esimerkiksi wreq-js-sidoksista) |
-| `CONTRIBUTING.md`        | Osallistujan opas: asennus, tavanomaiset sitoumukset, testimatriisi, PR -kulku      |
+| `CONTRIBUTING.md`        | Osallistujan opas: asennus, tavanomaiset sitoumukset, testimatriisi, PR-kulku       |
 | `SECURITY.md`            | Haavoittuvuusraportointikäytäntö                                                    |
 | `CODE_OF_CONDUCT.md`     | Yhteisön käyttäytymisen odotukset                                                   |
 | `llm.txt`                | Pelkkä teksti -projektin yhteenveto LLM indeksoijille ja avustajille                |
@@ -75,7 +75,7 @@ Kaikki seuratut tiedostot arkiston juuressa (`git ls-files | grep -v /`) ryhmite
 | Tiedosto    | Tarkoitus                                                                                     |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Yksi totuuden lähde jokaiselle AI assistentille: sopimukset, laadukkaat portit, kovat säännöt |
-| `CLAUDE.md` | Claude Code -kohtaiset deltat; tuonti `AGENTS.md`                                             |
+| `CLAUDE.md` | Claude Code–spesifiset deltat; tuonti `AGENTS.md`                                             |
 | `GEMINI.md` | Kaksosille ominaiset deltat; osoittaa takaisin `AGENTS.md`                                    |
 
 Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/services/AGENTS.md` ja `src/lib/db/AGENTS.md`.
@@ -90,22 +90,22 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `.npmrc` / `.npmignore`    | npm config ja julkaise poissulkemiset                                                             |
 | `.node-version` / `.nvmrc` | Solmun version nastat versionhallintaa varten                                                     |
 | `flake.nix` / `flake.lock` | Nix dev -kuori ja sen lukko                                                                       |
-| `Makefile`                 | `make` -pikakuvakkeet, jotka siirtävät npm-skripteihin                                            |
+| `Makefile`                 | `make`-pikakuvakkeet, jotka siirtävät npm-skripteihin                                             |
 
 ### TypeScript, Next.js ja docs build
 
-| Tiedosto                                  | Tarkoitus                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| `tsconfig.json`                           | TypeScript -peruskonfiguraatio ja polun aliakset (`@/*`, `@omniroute/open-sse`) |
-| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` siivu                                                  |
-| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (tiukka `noImplicitAny`) siivu              |
-| `tsconfig.typecheck-api.json`             | API-reitin tyyppitarkistusosuus (`scripts/check/check-api-typecheck.mjs`)       |
-| `tsconfig.typecheck-dashboard.json`       | Kojelaudan tyyppitarkistusosio (`npm run check:dashboard-typecheck`)            |
-| `tsconfig.build.json`                     | Tuotannon tyyppitarkastus (`npm run typecheck:build`, `check:build-typecheck`)  |
-| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs`:n käyttämä MITM build config                      |
-| `next.config.mjs`                         | Next.js 16 config (erillinen lähtö, rakennusprofiilien aliakset)                |
-| `source.config.ts`                        | Fumadocs `defineDocs` config: mitkä `docs/` osat käännetään `/docs` ksi         |
-| `postcss.config.mjs`                      | PostCSS / Tailwind putki                                                        |
+| Tiedosto                                  | Tarkoitus                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `tsconfig.json`                           | TypeScript-peruskonfiguraatio ja polun aliakset (`@/*`, `@omniroute/open-sse`) |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` siivu                                                 |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (tiukka `noImplicitAny`) siivu             |
+| `tsconfig.typecheck-api.json`             | API-reitin tyyppitarkistusosuus (`scripts/check/check-api-typecheck.mjs`)      |
+| `tsconfig.typecheck-dashboard.json`       | Kojelaudan tyyppitarkistusosio (`npm run check:dashboard-typecheck`)           |
+| `tsconfig.build.json`                     | Tuotannon tyyppitarkastus (`npm run typecheck:build`, `check:build-typecheck`) |
+| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs`:n käyttämä MITM build config                     |
+| `next.config.mjs`                         | Next.js 16 config (erillinen lähtö, rakennusprofiilien aliakset)               |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: mitkä `docs/` osat käännetään `/docs` ksi        |
+| `postcss.config.mjs`                      | PostCSS / Tailwind putki                                                       |
 
 ### Nukkaaminen ja muotoilu
 
@@ -116,15 +116,15 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Itsenäinen konfiguraatio, jossa on vain ydin `complexity` + `max-lines-per-function` (testeissä käytetty)                      |
 | `prettier.config.mjs` / `.prettierignore` | Prettier säännöt ja poikkeukset                                                                                                |
 | `.editorconfig`                           | Editorin oletusasetukset (2 välilyönnin sisennys)                                                                              |
-| `.markdownlint.json`                      | neuvoa-antava nukka (`npm run lint:md`)                                                                                        |
+| `.markdownlint.json`                      | Advisory markdown lint (`npm run lint:md`), tiedostot se ohittaa `.markdownlint-cli2.jsonc` ssä                                |
 | `.vale.ini`                               | Advisory proosa lint (`npm run lint:prose`), sanasto `.vale/`                                                                  |
 
 ### Testit, arviointi ja kattavuus
 
 | Tiedosto                      | Tarkoitus                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`            | jsdom Vitest -sarja: `npm run test:vitest:ui` (kojelaudan `.tsx`, koukut, memory/skills -testit)  |
-| `vitest.mcp.config.ts`        | Node Vitest -paketti: `npm run test:vitest` (MCP palvelin, autoCombo, yhdistelmä, API `.spec.ts`) |
+| `vitest.config.ts`            | jsdom Vitest-sarja: `npm run test:vitest:ui` (kojelaudan `.tsx`, koukut, memory/skills-testit)    |
+| `vitest.mcp.config.ts`        | Node Vitest-paketti: `npm run test:vitest` (MCP palvelin, autoCombo, yhdistelmä, API `.spec.ts`)  |
 | `vitest.quarantine.config.ts` | Suorittaa `config/quality/vitest-exclusions.json`:ssa luetellut karanteenitiedostot               |
 | `vitest.e2e-live.config.ts`   | Live-palvelin Vitest sarjat (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
 | `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                     |
@@ -144,7 +144,7 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `docker-compose.selfhost.yml`     | Yhden komennon loopback-itseisäntä (pareja `.env.selfhost.example` kanssa)       |
 | `docker-compose.ollama-local.yml` | Docker OmniRoute puhumassa isäntänatiivi Ollama lle                              |
 | `.dockerignore`                   | Docker build-kontekstin poissulkemiset                                           |
-| `fly.toml`                        | Fly.io-sovelluksen kokoonpano (portti 20128, `/data` -volyymi)                   |
+| `fly.toml`                        | Fly.io-sovelluksen kokoonpano (portti 20128, `/data`-volyymi)                    |
 
 ### Turvallisuus-, toimitusketju- ja tietovarastobotit
 
@@ -153,14 +153,14 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `.gitleaks.toml`                             | gitleaks salaisen skannauksen säännöt ja sallitut luettelot                |
 | `.trivyignore`                               | Sallittujen kuvien skannauksen hyväksytyt riskien estykset                 |
 | `.zizmor.yml`                                | zizmor GitHub Actions security-audit config                                |
-| `socket.yml`                                 | Socket.dev-sovelluksen konfiguraatio (polku ohittaa; ei CI -porttia)       |
+| `socket.yml`                                 | Socket.dev-sovelluksen konfiguraatio (polku ohittaa; ei CI-porttia)        |
 | `sonar-project.properties`                   | SonarQube/SonarCloud projektin asetukset                                   |
 | `knip.json`                                  | Knip unused files/exports/deps config (syötteet `npm run check:dead-code`) |
 | `.size-limit.json`                           | Paketin kokoiset budjetit                                                  |
 | `.mergify.yml`                               | Yhdistä yhdistämisjonon kokoonpano                                         |
 | `.coderabbit.yaml`                           | CodeRabbit review config                                                   |
 | `.cbmignore`                                 | Ohita koodikanta-muisti-mcp-koodiindeksin luettelo                         |
-| `.gitignore` / `.gitattributes` / `.mailmap` | Ohita säännöt, skriptien LF -rivinpäätteet, kanoniset tekijän identiteetit |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ohita säännöt, skriptien LF-rivinpäätteet, kanoniset tekijän identiteetit  |
 
 ### Ympäristömallit, tila ja syötteet
 
@@ -169,7 +169,7 @@ Sisäkkäisiä oppaita on myös niiden kuvaaman koodin vieressä: `open-sse/serv
 | `.env.example`              | Malli kopioitiin `.env` ensimmäisen asennuksen yhteydessä; viiteluettelo env vars |
 | `.env.selfhost.example`     | Malli `docker-compose.selfhost.yml`                                               |
 | `.env.homolog.example`      | Homologoinnin juoksijan malli (`npm run homolog`)                                 |
-| `.env.devin-bridge.example` | Esimerkki env-tiedostosta Devin -sillan asennukselle                              |
+| `.env.devin-bridge.example` | Esimerkki env-tiedostosta Devin-sillan asennukselle                               |
 | `.i18n-state.json`          | Inkrementaalinen käännöstila (lähdetiiviste dokumentin ja maan mukaan)            |
 | `news.json`                 | Kojelaudan lukema lokalisoitu ilmoitussyöte (skeema v2).                          |
 
@@ -220,14 +220,14 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Yksi kansio per kojelautaosio (palveluntarjoajat, yhdistelmät, lokit, käyttö, kustannukset, välimuisti, pakkaus, muisti, leikkipaikka, hakutyökalut, asetukset, työkalut jne.)                        |
 | `app/(dashboard)/home/`                                             | Aloitusnäyttö ja sen widgetit                                                                                                                                                                         |
 | `app/docs/`                                                         | Asiakirjojen katseluohjelma renderöi `source.config.ts`:ssa luetellut Fumadocs-osiot                                                                                                                  |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Juuriasettelu, juurimerkintä (uudelleenohjaukset), PWA -luettelo, globaali CSS                                                                                                                        |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Juuriasettelu, juurimerkintä (uudelleenohjaukset), PWA-luettelo, globaali CSS                                                                                                                         |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Virherajat ja varautumiset                                                                                                                                                                            |
 
-API -reitit seuraavat `Route → CORS → Zod validation → optional auth → policy → handler`:tä; katso [ARCHITECTURE.md](ARCHITECTURE.md) ja [API_REFERENCE.md](../reference/API_REFERENCE.md).
+API-reitit seuraavat `Route → CORS → Zod validation → optional auth → policy → handler`:tä; katso [ARCHITECTURE.md](ARCHITECTURE.md) ja [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
 Tutkanäytöt ovat oletusarvoisesti näkyvissä. Syötteen synkronointi alkaa, kun olet antanut suostumuksen Tutka- tai Free Tiers -näytöltä. Katso [Tutkan aktivointi](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/` — -palvelinkirjastot
+### `src/lib/` —-palvelinkirjastot
 
 Noin 90 alikansiota ja noin 90 huipputason moduulia. Pääryhmät:
 
@@ -244,7 +244,7 @@ Noin 90 alikansiota ja noin 90 huipputason moduulia. Pääryhmät:
 | Välityspalvelimet ja verkostoituminen | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, tunnelimoduulit                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Työt ja aikataulut                    | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Havaittavuus ja vienti                | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
-| CLI ja IDE -integraatio               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| CLI ja IDE-integraatio                | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
 | Kontekstilähteet                      | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
 | Muut ominaisuudet                     | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
@@ -260,16 +260,16 @@ Huipputason moduulit, jotka kannattaa tietää:
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prosessin elinkaari                                              |
 | `*.stub.ts`                                                    | Rakennusprofiilin osat on vaihdettu aliaksilla `next.config.mjs` |
 
-### `src/lib/db/` — -tietokanta
+### `src/lib/db/` —-tietokanta
 
-| Polku                 | Tarkoitus                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                   |
-| `db/migrations/`      | Numeroidut, idempotentit `.sql` -siirrot (291 tiedostoa kirjoitushetkellä; `check-migration-numbering.mjs` vartioi numerointi) |
-| `db/migrationRunner/` | Muuttoliikkeen juoksija                                                                                                        |
-| `db/adapters/`        | SQLite -ohjainsovittimet (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
-| `db/repositories/`    | SQLite arkiston toteutukset (kombot, leikkikentän esiasetukset, reititysasetukset)                                             |
-| `db/<domain>.ts`      | Noin 231 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan          |
+| Polku                 | Tarkoitus                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                  |
+| `db/migrations/`      | Numeroidut, idempotentit `.sql`-siirrot (291 tiedostoa kirjoitushetkellä; `check-migration-numbering.mjs` vartioi numerointi) |
+| `db/migrationRunner/` | Muuttoliikkeen juoksija                                                                                                       |
+| `db/adapters/`        | SQLite-ohjainsovittimet (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
+| `db/repositories/`    | SQLite arkiston toteutukset (kombot, leikkikentän esiasetukset, reititysasetukset)                                            |
+| `db/<domain>.ts`      | Noin 231 verkkotunnusmoduulia (palveluntarjoajat, yhdistelmät, apiKeys, asetukset, käyttö jne.) — tuo ne aina suoraan         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -281,12 +281,12 @@ Huipputason moduulit, jotka kannattaa tietää:
 | `domain/assessment/`                                           | Mallin arviointi (arvioija, luokittelija, itsensä parantaja)                                                                                       |
 | `server/authz/`                                                | Valtuutusputki ja reittisuoja (`routeGuard.ts`) — katso [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS alkuperäresoluutio ja CORS — katso [CORS.md](../security/CORS.md)                                                                    |
-| `server/ws/`                                                   | Live kojelaudan WebSocket -palvelin                                                                                                                |
+| `server/ws/`                                                   | Live kojelaudan WebSocket-palvelin                                                                                                                 |
 | `shared/components/`                                           | Kojelaudan komponentit ja sovittimet `packages/ui-kit` — kautta, katso [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                        |
-| `shared/constants/`                                            | Palveluntarjoajan luettelo (`providers.ts`), reititysstrategiat, CLI -työkalut, kuvakekartta, ylävirran otsikon estoluettelo,…                     |
-| `shared/validation/`                                           | Zod -skeemoja ja validointiapulaisia                                                                                                               |
+| `shared/constants/`                                            | Palveluntarjoajan luettelo (`providers.ts`), reititysstrategiat, CLI-työkalut, kuvakekartta, ylävirran otsikon estoluettelo,…                      |
+| `shared/validation/`                                           | Zod-skeemoja ja validointiapulaisia                                                                                                                |
 | `shared/utils/`                                                | Katkaisija, API-avaimen todennus, haun aikakatkaisut, ominaisuusliput,…                                                                            |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chat-pääsyn väliohjelmistot, verkkoapuohjelmat, asiakaspalvelut, React -koukut                                                                     |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chat-pääsyn väliohjelmistot, verkkoapuohjelmat, asiakaspalvelut, React-koukut                                                                      |
 
 ---
 
@@ -560,8 +560,9 @@ Täysi matriisi: `CONTRIBUTING.md` → "Running Tests" ja [COVERAGE_PLAN.md](../
 | Polku                                              | Tarkoitus                                                                                                                       |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Ruorikaavio (`Chart.yaml`, `values.yaml`, mallit käyttöönotolle, palvelulle, sisääntulolle, PVC, salainen, konfiguraatiokartta) |
-| `deploy/kubernetes/base/`                          | Kustomize-kanta (nimiavaruus, käyttöönotto, palvelu, PVC, konfigurointikartta, `secret.example.yaml`)                           |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterikohtaiset peittokuvat (sisääntulo, tallennusluokka, resurssit, anturit)                                                 |
+| `deploy/kubernetes/base/`                          | Kustomize-pohja (nimiavaruus, käyttöönotto, palvelu, PVC, konfiguraatiokartta, verkkokäytäntö, `secret.example.yaml`)           |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klusterikohtaiset peittokuvat (tallennusluokka, resurssit, anturit)                                                             |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress ingress-nginxille tai Traefikille, jokaisella on NetworkPolicy-sääntönsä                                         |
 
 Katso [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

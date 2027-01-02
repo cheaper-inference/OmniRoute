@@ -14,71 +14,55 @@ Implementacja znajduje się w `src/lib/compliance/index.ts` (T-43 — „Kontrol
 
 ### Zdarzenia audytu administracyjnego (`audit_log`)
 
-Każde wywołanie `logAuditEvent({ action, actor, target, details, ... })` tworzy
-jeden wiersz. Ciągi akcji są zgodne ze wzorcem
-`domain.verb` (lub `domain.verb.outcome`). Potwierdzone typy akcji występujące
-w kodzie obejmują:
+Każde wywołanie `logAuditEvent({ action, actor, target, details, ... })` generuje jeden wiersz. Ciągi akcji są zgodne ze wzorcem `domain.verb` (lub `domain.verb.outcome`). Potwierdzone typy działań w drzewie obejmują:
 
-| Akcja                                | Źródło                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Działanie                            | Źródło                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Każdy wpis zawiera `action`, `actor` (domyślnie `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` i `timestamp`. Klucze wrażliwe (`apiKey`, `accessToken`,
-`refreshToken`, `password`, wszystko pasujące do `*token`/`*secret`/`*apikey`,
-itp.) są rekurencyjnie zastępowane wartością `"[redacted]"` przed zapisaniem
-wiersza.
+Każdy wpis zawiera `action`, `actor` (domyślnie `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` i `timestamp`. Wrażliwe klucze (`apiKey`, `accessToken`, `refreshToken`, `password`, wszystko pasujące `*token`/`*secret`/`*apikey` itp.) są rekurencyjnie redagowane do `"[redacted]"` przed zapisaniem wiersza.
 
-Wiersze `api_key.auth.touch` rejestrują pomyślne odczyty metadanych klucza API
-i odczyty wykrywania (GET/HEAD), które nigdy nie trafiają do dziennika żądań:
-który klucz został użyty, kiedy oraz znormalizowaną ścieżkę; wpisy są łączone
-i ograniczone do 1 000 wierszy. Klucze z `noLog` oraz klucz środowiskowy są
-pomijane. Adres IP i user agent wywołującego są dodawane wyłącznie wtedy, gdy
-flaga funkcji `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` jest włączona (domyślnie
-wyłączona).
+wiersze `api_key.auth.touch` rejestrują pomyślne metadane klucza API i odczyty wykrywania (GET/HEAD), które nigdy nie docierają do dziennika żądań: który klucz, kiedy i znormalizowana ścieżka zostały połączone i ograniczone do 1000 wierszy. Klucze z `noLog` i klucz środowiska są pomijane. Adres IP i agent użytkownika wywołującego są dodawane tylko wtedy, gdy flaga funkcji `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` jest włączona (domyślnie wyłączona).
 
-### Wywołania narzędzi MCP (`mcp_tool_audit`)
+### wywołania narzędzia MCP (`mcp_tool_audit`)
 
-Każde wywołanie narzędzia MCP zapisuje wiersz za pośrednictwem
-`open-sse/mcp-server/audit.ts`. Schemat (z
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Każde wywołanie narzędzia MCP zapisuje wiersz w `open-sse/mcp-server/audit.ts`. Schemat (z `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kolumna          | Uwagi                                              |
-| ---------------- | -------------------------------------------------- |
-| `id`             | autoincrement                                      |
-| `tool_name`      | identyfikator narzędzia MCP                        |
-| `input_hash`     | sha256 danych wejściowych (bez zapisanego ładunku) |
-| `output_summary` | krótkie, skrócone podsumowanie                     |
-| `duration_ms`    | czas zegarowy                                      |
-| `api_key_id`     | wywołujący (może być pusty)                        |
-| `success`        | `1` / `0`                                          |
-| `error_code`     | końcowy kod błędu w przypadku niepowodzenia        |
-| `created_at`     | znacznik czasu ISO                                 |
+| Kolumna          | Notatki                                               |
+| ---------------- | ----------------------------------------------------- |
+| `id`             | autoinkrementacja                                     |
+| `tool_name`      | identyfikator narzędzia MCP                           |
+| `input_hash`     | sha256 danych wejściowych (nie przechowywano ładunku) |
+| `output_summary` | krótkie, okrojone streszczenie                        |
+| `duration_ms`    | czas na ścianę                                        |
+| `api_key_id`     | rozmówca (zerowalny)                                  |
+| `success`        | `1` / `0`                                             |
+| `error_code`     | kod błędu terminala w przypadku awarii                |
+| `created_at`     | znacznik czasu ISO                                    |
 
-### Dzienniki żądań / użycia
+### Dzienniki żądań / użytkowania
 
-Są to dane telemetryczne dotyczące działania (nie są ściśle audytem
-administracyjnym), ale korzystają z tego samego procesu przechowywania:
+Są to dane telemetryczne operacyjne (nie ściśle audyt administracyjny), ale mają ten sam potok przechowywania:
 
-- `usage_history` — zestawienie użycia dla każdego żądania
-- `call_logs` — pełny dziennik każdego żądania (z limitem liczby wierszy, zobacz poniżej)
-- `proxy_logs` — dziennik ruchu proxy (z limitem liczby wierszy)
-- `request_detail_logs` — starszy szczegółowy dziennik żądań (nadal jest czyszczony, jeśli występuje)
+- `usage_history` — Zestawienie użycia na żądanie
+- `call_logs` — pełny dziennik żądań (z zastrzeżeniem ograniczenia wierszy, patrz poniżej)
+- `proxy_logs` — dziennik ruchu proxy (z zastrzeżeniem ograniczenia wierszy)
+- `request_detail_logs` — starszy szczegółowy dziennik żądań (nadal oczyszczony, jeśli jest obecny)
 
 ## Schemat przechowywania
 
@@ -106,14 +90,16 @@ Indeksy są tworzone na `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Przechowywanie i czyszczenie
 
-Honorowane są dwa oddzielne okna przechowywania:
+Kontrole środowiska dotyczące przechowywania dzienników i limitów wierszy są następujące:
 
-| Kop. zm                     | Domyślny | Dotyczy                                                           |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Listwa wykończeniowa do `call_logs`                               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Listwa wykończeniowa do `proxy_logs`                              |
+| Kop. zm                     | Domyślny | Dotyczy                                          |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Listwa wykończeniowa do `call_logs`              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Listwa wykończeniowa do `proxy_logs`             |
+
+Zarówno uruchamianie, jak i zaplanowane czyszczenie historii użytkowania używają `retention.usageHistory`, rozszerzanego w razie potrzeby, aby objąć aktywne okna limitów użytkowania. Jeśli przepustka startowa nie może odczytać tych zasad, pomija usuwanie historii użytkowania.
 
 `cleanupExpiredLogs()` obsługuje przepustkę retencyjną. Jest ono zaplanowane po uruchomieniu serwera z `src/instrumentation-node.ts` bez oczekiwania, więc uruchomienie nie czeka na zwinięcie i usunięcie dużej, wygasłej zaległości `usage_history`. Przepustka działa w tle przez jeden dzień UTC na instrukcję i przynosi wyniki pomiędzy dniami (zestawianie i usuwanie każdego dnia nadal są wykonywane synchronicznie na SQLite), a zaplanowana przepustka przechowywania jest serializowana za nią, zamiast nakładać się. Każde uruchomienie rejestruje zdarzenie audytu `compliance.cleanup` z liczbą usuniętych tabel, a przebieg historii użycia rejestruje jedną linię postępu na każdy usunięty dzień. Przycinanie dziennika proxy jest wsadowe (`BATCH_SIZE = 5000`), aby uniknąć długich blokad zapisu. Wygasłe wiersze `call_logs` i wiersze przekraczające limit `call_logs` są usuwane po 500 na raz. Przepustka przechodzi do pętli zdarzeń po każdej z tych partii, więc żądania są obsługiwane pomiędzy nimi.
 
@@ -151,28 +137,24 @@ Ten nagłówek tak** nie** wyłącz wyodrębnianie pamięci lub semantyczną pam
 
 ## REST API
 
-| Endpoint                    | Method | Description                                | Auth       |
-| --------------------------- | ------ | ------------------------------------------ | ---------- |
-| `/api/compliance/audit-log` | `GET`  | Stronicowane wpisy audytu admin z filtrami | management |
-| `/api/mcp/audit`            | `GET`  | Stronicowane wpisy audytu narzędzi MCP     | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`  | Zagregowane statystyki audytu MCP          | (open-sse) |
+| Punkt końcowy               | Metoda | Opis                                                | Autoryt       |
+| --------------------------- | ------ | --------------------------------------------------- | ------------- |
+| `/api/compliance/audit-log` | `GET`  | Paginowane wpisy kontroli administratora z filtrami | kierownictwo  |
+| `/api/mcp/audit`            | `GET`  | Paginowane wpisy audytu narzędzia MCP               | (otwarte-sse) |
+| `/api/mcp/audit/stats`      | `GET`  | Zagregowane statystyki audytu MCP                   | (otwarte-sse) |
 
-Dziś nie ma wbudowanego endpointu eksportu CSV — eksportuj z dashboardu albo
-odpytuj bazę SQLite bezpośrednio.
+Dzisiaj nie jest wysyłany żaden punkt końcowy eksportu CSV Eksport — z panelu kontrolnego lub bezpośrednio do bazy danych SQLite.
 
-### Odpytywanie `/api/compliance/audit-log`
+### Zapytanie `/api/compliance/audit-log`
 
-Obsługiwane query params (wszystkie opcjonalne; filtry tekstowe używają
-dopasowania `LIKE %value%`):
+Obsługiwane parametry zapytań (wszystkie opcjonalne, wszystkie używają dopasowania `LIKE %value%` dla filtrów tekstowych):
 
-- `action`, `actor`, `target`, `resourceType` (lub `resource_type`),
-  `status`, `requestId` (lub `request_id`)
-- `from` / `since`, `to` / `until` — znaczniki czasu ISO
+- `action`, `actor`, `target`, `resourceType` (lub `resource_type`), `status`, `requestId` (lub `request_id`)
+- `from` / `since`, `to` / `until` — ISO znaczniki czasu lub samą datę (`YYYY-MM-DD`). Sama randka zaczyna się o północy UTC w `from` / `since` i obejmuje cały dzień w UTC w `to` / `until`
 - `limit` (domyślnie `50`, min `1`, max `500`)
-- `offset` (domyślnie `0`, max `10_000`)
+- `offset` (domyślnie `0`, maks. `10_000`)
 
-Odpowiedź to tablica JSON. Metadane paginacji wracają w nagłówkach:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Odpowiedzią jest tablica JSON. Metadane paginacji zwracane są w nagłówkach: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

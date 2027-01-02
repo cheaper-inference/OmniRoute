@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute etsii ylävirran virhevastauksista merkkejä, jotka ilmaisevat, että palveluntarjoajan
-**tili on pysyvästi poissa käytöstä** (jäädytetty / deaktivoitu / estetty käyttöehtorikkomuksen vuoksi), ja
-kun vastaavuus löytyy, siirtää kyseisen yhteyden **lopulliseen `banned`-tilaan**, jolloin sitä ei
-enää valita pyyntöihin. Tätä määritetään **Security → Banned Keywords**
--asetuskortissa ("Lisäavainsanat, jotka käynnistävät pysyvän tilikiellon
-tunnistamisen. Sisäänrakennettuja avainsanoja käytetään aina.").
+OmniRoute etsii alkuvirran virhevastauksia signaaleille, jotka osoittavat palveluntarjoajan** tili on kuollut pysyvästi** (keskeytetty / deaktivoitu / käyttöehtojen estetty) ja, kun se osuu, siirtää kyseisen yhteyden** terminaalin `banned` tila** joten sitä ei enää valita pyyntöihin. Tämä on mitä** Asetukset → Resilience → Kielletyt avainsanat** asetuskortti määrittää ("Lisäavainsanat, jotka käynnistävät pysyvän tilikiellon havaitsemisen. Sisäänrakennetut avainsanat ovat aina voimassa.").
 
-Tällä sivulla kuvataan sisäänrakennettu luettelo, tunnistusprosessi, sen soveltamisala, mukautettujen
-avainsanojen turvallinen lisääminen sekä merkityn yhteyden palauttaminen. Lopullinen
-tila itsessään on osa vikasietoisuusmallia — katso
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Lopulliset tilat").
+Tällä sivulla dokumentoidaan sisäänrakennettu luettelo, tunnistuskulku, sen laajuus, kuinka mukautettuja avainsanoja lisätään turvallisesti ja miten merkityn yhteyden palauttaminen onnistuu. Päätetila itsessään on osa joustavuusmallia — katso [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Terminal states").
 
-**Ensisijainen lähde:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-sekä `open-sse/services/errorClassifier.ts` ei-lopullisen vahvistusluokan osalta
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ja sen
-käsittelevän 403-haaran osalta.
+**Totuuden lähde:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), plus `open-sse/services/errorClassifier.ts` ei-päätevarmennusluokalle (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ja sitä kuluttavalle 403-haaralle.
 
 ## Sisäänrakennetut avainsanat
 
@@ -59,7 +47,9 @@ Huomaa: yleisiä ohimeneviä lauseita, kuten**`rate limit`** / `429` käsitellä
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,65 +60,40 @@ upstream error response
 ```
 
 - Ottelu on a** alamerkkijono, jossa kirjainkoolla ei ole merkitystä** etsi vastausta** kehon** (`isAccountDeactivated`, `accountFallback.ts`).
-- Pysyvä `banned` -pääte laukeaa kiellettyyn signaalikappaleeseen missä tahansa HTTP tilassa** paitsi 408, 429 ja 5xx** (lyhytaikainen tila, joka lainaa vain kieltolauseketta, ei ole kielto), kautta `markAccountUnavailable` → `checkFallbackError`. Mitä kapeampi**`deactivated`** otsikko (`isActive=false` kun yhteydellä ei ole vara- API -näppäimiä) kirjoitetaan rivin `chatCore.ts` -polulla**HTTP 401/403** (luokiteltu kautta `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Huomaa, että `markAccountUnavailable()` -polku kirjoittaa _eri_ terminaalin tilan —**`expired`** — samalle `ACCOUNT_DEACTIVATED` signaalille ( `resolveTerminalConnectionStatus` kautta), joten sama kielto voi esiintyä joko `deactivated` tai `expired` riippuen siitä, mikä polku käsitteli vastauksen. (Vanhempi koodikommentti sanoo "kun 401-runko sisältää nämä merkkijonot" —, joka aliarvioi nykyisen toiminnan.)
+- A** sisäänrakennettu** avainsana lasketaan vain palveluntarjoajan omin sanoin. HTML sivu tulee välityspalvelimelta tai CDN ltä palveluntarjoajan edessä, joten se ei ole tuomio. Avainsana, jonka virhe toistuu vain lainausmerkkien välissä (`Unknown value: '...'`), ei myöskään ole yksi.** Mukautettu** avainsanoilla ei ole poikkeuksia.
+- Pysyvä `banned`-pääte laukeaa kiellettyyn signaalikappaleeseen missä tahansa HTTP tilassa** paitsi 408, 429 ja 5xx** (lyhytaikainen tila, joka lainaa vain kieltolauseketta, ei ole kielto), kautta `markAccountUnavailable` → `checkFallbackError`. Mitä kapeampi**`deactivated`** otsikko on kirjoitettu rivin `chatCore.ts`-polulla**HTTP 401/403** (luokiteltu kautta `classifyProviderError` → `ACCOUNT_DEACTIVATED`), kun liitännässä ei ole ylimääräisiä API-näppäimiä ja yllä oleva asetus kytkee sen pois päältä. Kun asetus on pois päältä tai sen laajuuden ulkopuolella, polku kirjoittaa `banned` ja jättää `isActive` sellaisenaan. Huomaa, että `markAccountUnavailable()`-polku kirjoittaa _eri_ terminaalin tilan —**`expired`** — samalle `ACCOUNT_DEACTIVATED`-signaalille ( `resolveTerminalConnectionStatus` n kautta), joten sama ban voi esiintyä joko `deactivated` tai `expired` riippuen siitä, mikä polku käsitteli vastauksen. (Vanhempi koodikommentti sanoo "kun 401-runko sisältää nämä merkkijonot" —, joka aliarvioi nykyisen toiminnan.)
 - `banned` yhteys jätetään valinnan ulkopuolelle kaikkialla, missä päätteiden tilat suodatetaan (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Soveltamisala — mitkä palveluntarjoajat tarkistetaan
+## Laajuus — mitkä palveluntarjoajat tarkistetaan
 
-**Kaikki palveluntarjoajat.** Tarkistus suoritetaan yleisessä virheenkäsittelyputkessa,
-jonka läpi jokainen epäonnistunut upstream-pyyntö kulkee — sitä **ei** ole rajattu
-OAuth-/tilausskrepereihin. Tuloksena syntyvä lopullinen tila määritetään
-**yhteyskohtaisesti**, ei palveluntarjoajakohtaisesti.
+**Kaikki palveluntarjoajat.** Tarkistus suoritetaan yleisessä virheenkäsittelyputkessa, että jokainen epäonnistunut ylävirran pyyntö kulkee — kautta.** ei** aidattu OAuth/subscription kaapimiin. Tuloksena oleva päätetila on per** yhteys** , ei palveluntarjoajan mukaan.
 
-Sisäänrakennetut _merkkijonot_ on kuitenkin suunnattu tilaus-/OAuth-
-palveluntarjoajille, joihin liittyy todellinen estoriski (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). API-avainpalveluntarjoaja laukaisee tunnistimen vain, jos sen virherunko
-sisältää kirjaimellisesti jonkin alimerkkijonoista.
+Sisäänrakennetut _merkkijonot_ on kuitenkin suunnattu subscription/OAuth palveluntarjoajille, joilla on todellinen estoriski (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). API-avaimen tarjoaja laukaisee ilmaisimen vain, jos sen virherunko sisältää kirjaimellisesti yhden alimerkkijonoista.
 
-`autoDisableBannedScope` (`all` | `subscription`, oletus `all`) määrittää, asetetaanko
-osuman yhteydessä myös `isActive=false`. `subscription` tarkoittaa kirjautumispohjaisia käyttöpaikkoja
-(maksullisia tilauksia ja ilmaisia tilejä, mukaan lukien verkkoevästeistunnot). Se
-kirjaa edelleen `testStatus=banned` ennakkoon maksetuille API-avaimille, mutta jättää ne reitityspooliin.
-Kestävä ratkaisu on palveluntarjoaja- ja tilikohtainen ohitus; globaali
-enum on ensimmäinen toteutusversio.
+`autoDisableBannedScope` (`all` | `subscription`, oletus `all`) määrittää , kääntääkö haku myös `isActive=false`. `subscription` tarkoittaa kirjautumistyylisiä paikkoja (maksulliset tilaukset ja ilmaiset tilit, mukaan lukien verkkoevästeistunnot). Se tallentaa edelleen `testStatus=banned` prepaid- API-avaimille, mutta jättää ne reitityspooliin. Kestävä muotoilu on palveluntarjoaja- ja tilikohtainen ohitus; maailmanlaajuinen enum on ensimmäinen leikkaus.
 
-## Mukautetut estoon viittaavat avainsanat
+Kun `autoDisableBannedAccounts` on pois käytöstä (oletus) tai sen ulkopuolella, hylätty tili säilyttää `isActive=true`. Se ei edelleenkään saa liikennettä, koska `banned` tila yksin sulkee sen pois valinnasta, ja säännöllinen valtuustietojen terveystesti ohittaa sen: läpäisevyyttä koskeva testi ei todista, että ylävirtaan on poistunut kieltäytyminen. Taustatyöt, jotka kutsuvat ylävirtaa itsestään (mallin synkronointi, mallin kuntotarkastus, kiintiön pingit ja heräämiset, hyvitysten palautus, päivittäinen sisäänkirjautuminen) ohittavat myös `banned` tilin. Tokenin päivitys, epäonnistunut yhteystesti tai uusi jäähdytys eivät korvaa päälle jätetyn tilin `banned`-tilaa.
 
-Lisää tai poista avainsanoja kohdassa **Security → Banned Keywords** (tallennetaan globaalina
-`customBannedSignals`-asetuksena rajapinnan `PATCH /api/settings` kautta). Ne **lisätään**
-sisäänrakennettuun luetteloon — ne eivät koskaan korvaa sitä — ja ne ladataan uudelleen lennossa tallennettaessa (sekä käynnistyksen yhteydessä)
-funktion `setCustomBannedSignals()` kautta. Kukin avainsana on rajattu 200 merkkiin; taulukon
-pituutta ei ole rajoitettu.
+## Mukautetut kielletyt avainsanat
 
-**⚠ Väärien positiivisten riski — valitse täsmällisiä ilmauksia.** Tunnistus perustuu raakaan alimerkkijono-
-osumaan koko vastauksen rungossa, ja osuma on **pysyvä** (1 vuoden jäähtymisaika,
-manuaalinen palautus). Liian yleinen avainsana voi estää täysin toimivan yhteyden:
+Lisää tai poista avainsanoja** Asetukset → Resilience → Kielletyt avainsanat** (pysyi globaalina `customBannedSignals` asetuksena `PATCH /api/settings` kautta). He ovat** lisätty** sisäänrakennettu luettelo — ei koskaan korvaa — ja lataa uudelleen tallennuksen yhteydessä (ja käynnistyksen yhteydessä) `setCustomBannedSignals()` kautta. Jokaisen avainsanan enimmäispituus on 200 merkkiä; taulukon pituusrajaa ei ole.
 
-- **Huono:** `quota`, `limit`, `error`, `denied` — esiintyvät monissa tilapäisissä virheissä.
-- **Hyvä:** täydelliset estolauseet, esim. `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Väärin positiivinen riski — valitse tietyt lauseet.** Havaitseminen on raaka alimerkkijonoosuma koko vastauksen rungossa, ja vastaavuus on** pysyvä** (1 vuoden jäähdytys, manuaalinen palautus). Laaja avainsana voi estää täysin terveen yhteyden:
 
-Suosi pisintä yksiselitteistä ilmausta, jonka palveluntarjoaja palauttaa todellisen eston yhteydessä. Jos olet
-epävarma, seuraa ensin yhteyden `lastError`-arvoa ja lisää sitten täsmällinen sanamuoto.
+- **Huono:** `quota`, `limit`, `error`, `denied` — esiintyvät monissa ohimenevissä virheissä.
+- **Hyvä:** täydet kieltolauseet, esim. `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Merkityn yhteyden palauttaminen
+Valitse pisin yksiselitteinen lause, jonka palveluntarjoaja palauttaa todellisen kiellon yhteydessä. Jos olet epävarma, katso ensin yhteyden `lastError` ja lisää sitten tarkka sanamuoto.
 
-Lopulliset `banned`- / `deactivated`-tilat **eivät koskaan palaudu automaattisesti** (ne jätetään
-ennakoivan palautuksen ajastetun suorituksen ulkopuolelle — vain `unavailable`-tilan jäähtymisajat palautuvat
-itsestään). Ylläpitäjän on poistettava ne nimenomaisesti:
+## Palautetaan merkittyä yhteyttä
 
-1. **Testaa yhteys uudelleen** — hallintapaneelin **Test**-toiminto
-   (`POST /api/providers/{id}/test`); onnistunut tarkistus palauttaa `testStatus`-arvoksi
-   `active` ja tyhjentää virhekentät.
-2. **Todenna uudelleen / muokkaa tunnistetietoja** — suorita OAuth-palveluntarjoajille kirjautumis-
-   / päivitysprosessi uudelleen; palveluntarjoajan luonti-/tuontireitit asettavat arvon `isActive = true`.
-3. **Ota yhteys uudelleen käyttöön** — jos automaattinen käytöstäpoisto asetti arvon `isActive = false`
-   (soveltamisala `all` tai `subscription` OAuth-/eväste-/istuntoyhteydelle),
-   kytke se takaisin päälle tilin korjaamisen jälkeen.
+Terminaalin `banned` / `deactivated` tilat** ei koskaan palautuu automaattisesti** (ne jätetään pois proaktiivisen palautumisen tickistä — vain `unavailable` cooldownit toipuvat itsestään). Operaattorin on tyhjennettävä ne nimenomaisesti:
 
-Erillistä "tyhjennä estomerkintä" -painiketta ei ole — palautus tapahtuu testaamalla tai todentamalla uudelleen tai
-ottamalla yhteys uudelleen käyttöön yleisen lopullisten tilojen säännön mukaisesti oppaassa
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Testaa yhteys uudelleen** — kojelautaan** Testata** toiminta (`POST /api/providers/{id}/test`); onnistunut koetin palauttaa `testStatus` arvoon `active` ja tyhjentää virhekentät.
+2. **Todenna / muokkaa valtuustietoja uudelleen** — OAuth-palveluntarjoajille, kirjaudu sisään uudelleen; API-avaimen tarjoajat: tallenna uusi avain. Palveluntarjoaja create/import-reitit asettaa `isActive = true`. Pelkkä tunnuksen päivitys ei tyhjennä tiliä, joka oli jätetty päälle.
+3. **Ota yhteys uudelleen käyttöön** — jos automaattinen poistaminen käytöstä aseta `isActive = false` (laajuus `all` tai `subscription` OAuth/cookie/session-yhteydelle), kytke se takaisin päälle tilin korjaamisen jälkeen. Jos tili jätettiin päälle, kytke se pois päältä ja uudelleen päälle. Joka tapauksessa seuraava määräaikaistunnistetesti voi tyhjentää tilan, paitsi Kimi Coding -tileillä, joiden kieltäytymistä mikään yhteystesti ei tyhjennä.
+
+Ei ole erillistä "tyhjennä kieltomerkki" -painiketta. — palautus testataan uudelleen, todennetaan uudelleen tai otetaan uudelleen käyttöön, mikä vastaa [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) :n yleistä päätetilan sääntöä.
 
 ## Tarkistusten eristäminen (kaikkien mallien testaus)
 

@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` և `--api-key` `omniroute` ի տարբերակներն են: Այլևս մի հայտարարիր դրանք քո հրամանով. կարդալ դրանք `cmd.optsWithGlobals()` ից, ինչպես վերևում:
+
 ## Փլագինի համատեքստի API
 
 `register(program, ctx)`-ին փոխանցվող `ctx` օբյեկտը՝

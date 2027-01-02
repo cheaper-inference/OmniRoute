@@ -20,7 +20,7 @@ OmniRoute اپنے مقامی سرور (`http://localhost:20128`) کو تین ٹ
 | --------------------------- | -------------------------------------------------- | ----------------------- | ----------------------------------------------------- |
 | **Cloudflare Quick Tunnel** | عارضی (ہر بار دوبارہ شروع کرنے پر URL بدل جاتا ہے) | مفت                     | کچھ نہیں — `cloudflared` خودکار طور پر انسٹال ہوتا ہے |
 | **ngrok**                   | بامعاوضہ پلان یا مستقل ڈومین کنفیگر ہونے تک مستحکم | مفت درجہ + بامعاوضہ     | ngrok اکاؤنٹ + authtoken درکار ہے                     |
-| **Tailscale Funnel**        | آپ کے tailnet میں ہر نوڈ کے لیے مستحکم             | ذاتی استعمال کے لیے مفت | Tailscale کی تنصیب + لاگ اِن + Funnel ACL درکار ہے    |
+| **Tailscale Funnel**        | آپ کے tailnet میں ہر نوڈ کے لیے مستحکم             | ذاتی استعمال کے لیے مفت | Tailscale کی تنصیب + لاگ اِن + Funnel ACL درکار ہے     |
 
 ان کے نفاذ `src/lib/cloudflaredTunnel.ts`،
 `src/lib/ngrokTunnel.ts`، اور `src/lib/tailscaleTunnel.ts` میں موجود ہیں۔ تینوں ایک
@@ -119,7 +119,7 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 | `CLOUDFLARED_BIN`                                    | بائنری کا راستہ اوور رائیڈ کرتا ہے۔ اگر یہ سیٹ اور درست ہو، تو OmniRoute اسے ڈاؤن لوڈ کرنے کے بجائے استعمال کرتا ہے۔                                                    |
 | `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | ٹرانسپورٹ پروٹوکول (ڈیفالٹ `http2`؛ نیز `quic`، `auto`)۔                                                                                                                |
 | `CLOUDFLARED_CONFIG`                                 | مقامی طور پر منظم کردہ cloudflared `config.yml` کا راستہ۔ اسے سیٹ کرنے پر، OmniRoute فوری ٹنل کے بجائے ایک **نامزد/مستقل** ٹنل (`tunnel --config <path> run`) چلاتا ہے۔ |
-| `CLOUDFLARED_HOSTNAME`                               | نامزد ٹنل کے رپورٹ کردہ عوامی ہوسٹ نیم کو اوور رائیڈ کرتا ہے (مثلاً `ai.example.com`)۔ سیٹ نہ ہونے پر، اسے کنفیگ کے پہلے `ingress` ہوسٹ نیم سے پڑھا جاتا ہے۔            |
+| `CLOUDFLARED_HOSTNAME`                               | نامزد ٹنل کے رپورٹ کردہ عوامی ہوسٹ نیم کو اوور رائیڈ کرتا ہے (مثلاً `ai.example.com`)۔ سیٹ نہ ہونے پر، اسے کنفیگ کے پہلے `ingress` ہوسٹ نیم سے پڑھا جاتا ہے۔             |
 
 ## 2. ngrok
 
@@ -166,45 +166,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` مقامی API پورٹ کو **Funnel** (serve کے لیے Tailscale کا
-عوامی انٹرنیٹ اخراج) کے ذریعے ظاہر کرنے کے لیے سسٹم `tailscale` CLI کو منظم کرتی ہے۔
-یہ مکمل لائف سائیکل کی معاونت کرتی ہے: تنصیب، لاگ اِن، ڈیمَن شروع کرنا، فعال کرنا، غیر فعال کرنا۔
+`src/lib/tailscaleTunnel.ts` نظام `tailscale` CLI ترتیب دیتا ہے تاکہ مقامی API پورٹ کے ذریعے** چمنی** (Tailscale کی خدمت کے لیے عوامی انٹرنیٹ سے اخراج)۔ یہ مکمل لائف سائیکل کو سپورٹ کرتا ہے: انسٹال کریں، لاگ ان کریں، ڈیمون اسٹارٹ کریں، فعال کریں، غیر فعال کریں۔
 
-عمل درآمد `tailscale funnel --bg <port>` (پس منظر موڈ) کو چلاتا ہے۔ عوامی URL کی
-شکل `https://<machine>.<tailnet>.ts.net/` ہوتی ہے۔
+نفاذ `tailscale funnel --bg <port>` (بیک گراؤنڈ موڈ) کا مطالبہ کرتا ہے۔ عوامی URL کی شکل `https://<machine>.<tailnet>.ts.net/` ہے۔
 
-### پیشگی تقاضے
+### شرطیں
 
-1. Tailscale انسٹال کریں (یا OmniRoute کو یہ کام کرنے دیں — ذیل میں `install` اینڈ پوائنٹ دیکھیں)۔
-2. سائن اِن کریں (`tailscale login` یا OmniRoute کے `login` اینڈ پوائنٹ کے ذریعے)۔
-3. Tailscale ایڈمن کنسول میں اپنے tailnet کے لیے Funnel فعال کریں:
-   <https://login.tailscale.com/admin/settings/features>۔
+1. Tailscale انسٹال کریں (یا OmniRoute یہ کرنے دیں — نیچے `install` اینڈ پوائنٹ دیکھیں)۔
+2. سائن ان کریں (`tailscale login` یا OmniRoute کے `login` اینڈ پوائنٹ کے ذریعے)۔
+3. Tailscale ایڈمن کنسول میں اپنے ٹیل نیٹ کے لیے فنل کو فعال کریں:
+   <https://login.tailscale.com/admin/settings/features>.
 
-Linux اور macOS پر ڈیمَن (`tailscaled`) کو کنٹرول کرنے کے لیے `sudo` درکار ہوتا ہے۔
-POST اینڈ پوائنٹس ایک اختیاری `sudoPassword` فیلڈ قبول کرتے ہیں، جسے کال کے دورانیے
-کے لیے OmniRoute کے MITM پاس ورڈ کیش (`getCachedPassword` / `setCachedPassword`) کو
-فارورڈ کیا جاتا ہے۔ Windows پر ڈیفالٹ سروس تنصیب
-`C:\Program Files\Tailscale\tailscale.exe` استعمال ہوتی ہے۔
+Linux اور macOS پر ڈیمون (`tailscaled`) کو کنٹرول کرنے کے لیے `sudo` کی ضرورت ہوتی ہے۔ POST اینڈ پوائنٹ ایک اختیاری `sudoPassword` فیلڈ کو قبول کرتے ہیں جو کال کی مدت کے لیے OmniRoute کے MITM پاس ورڈ کیشے (`getCachedPassword` / `setCachedPassword`) کو بھیج دیا جاتا ہے۔ Windows `C:\Program Files\Tailscale\tailscale.exe` پر ڈیفالٹ سروس انسٹال کا استعمال کرتا ہے۔
 
-### REST اینڈ پوائنٹس
+### تبدیلی کو فعال اور روکنا کیا ہے۔
 
-Tailscale کا دائرۂ کار دوسرے بیک اینڈز سے زیادہ وسیع ہے کیونکہ تنصیب،
-لاگ اِن، ڈیمَن، اور ٹنل الگ الگ معاملات ہیں۔
+OmniRoute Tailscale میں ایک اندراج کا انتظام کرتا ہے: `/` پورٹ 443 پر، اپنی API پورٹ کی طرف اشارہ کرتا ہے۔
 
-| اینڈ پوائنٹ                           | طریقہ  | مقصد                                                                      |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | مجموعی ٹنل اسٹیٹس (`phase`، `tunnelUrl`، `apiUrl` وغیرہ)                  |
-| `/api/tunnels/tailscale/check`        | `GET`  | نچلی سطح کی جانچ: انسٹال ہے؟ لاگ اِن ہے؟ ڈیمَن چل رہا ہے؟                 |
-| `/api/tunnels/tailscale/install`      | `POST` | Tailscale انسٹال کریں (SSE کے ذریعے پیش رفت کے واقعات) — Linux/macOS      |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS پر `tailscaled` شروع کریں                                     |
-| `/api/tunnels/tailscale/login`        | `POST` | لاگ اِن کا عمل شروع کریں؛ براؤزر میں کھولنے کے لیے `authUrl` واپس کرتا ہے |
-| `/api/tunnels/tailscale/enable`       | `POST` | API پورٹ کے لیے Funnel شروع کریں                                          |
-| `/api/tunnels/tailscale/disable`      | `POST` | Funnel روکیں                                                              |
+**فعال کریں۔** اس اندراج کو کھولتا ہے۔ جب پورٹ 443 پہلے سے ہی کسی اور Tailscale اندراج کے استعمال میں ہے، یا جب موجودہ اندراجات کو پڑھا نہیں جا سکتا ہے، تو یہ `409` وجہ کے ساتھ جواب دیتا ہے اور کچھ بھی تبدیل نہیں کرتا ہے۔
 
-تمام Tailscale اینڈ پوائنٹس کے لیے انتظامی توثیق درکار ہے (`routeUtils.ts ::
-requireTailscaleAuth` دیکھیں)۔
+**رک جاؤ** اس اندراج کو بند کرتا ہے، پھر اس کی تصدیق کے لیے اندراجات کو دوبارہ پڑھتا ہے۔ اگر اس کی تصدیق نہیں کی جا سکتی ہے، تو یہ `500` جواب دیتا ہے، سرنگ فعال کے بطور نشان زد رہتی ہے، اور آپ `tailscale funnel status` کے ساتھ ریاست کی جانچ کر سکتے ہیں۔ جواب میں دو مزید فیلڈز ہیں:
 
-فعال کرنے کی مثال:
+| میدان    | قدر              | مطلب                                                                                  |
+| -------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `funnel` | `closed`         | فینل بند ہے۔                                                                          |
+| `funnel` | `closed_port`    | فنل بند ہے، اور فنل اب پوری پورٹ 443 کے لیے بند ہے۔                                   |
+| `funnel` | `open_elsewhere` | OmniRoute کا اندراج بند ہے، لیکن ایک اور پورٹ 443 کو کھلا رکھتا ہے۔                   |
+| `daemon` | `stopped`        | OmniRoute `tailscaled` شروع کیا تھا، اور یہ ختم ہوا۔                                  |
+| `daemon` | `not_ours`       | OmniRoute `tailscaled` شروع نہیں کیا، لہذا یہ چلتا رہتا ہے۔                           |
+| `daemon` | `needs_password` | OmniRoute نے `tailscaled` شروع کیا، لیکن اسے روکنے کے لیے `sudoPassword` کی ضرورت ہے۔ |
+| `daemon` | `unverified`     | یہ یقینی نہیں ہے کہ OmniRoute نے `tailscaled` شروع کیا، یا یہ ختم ہوا۔                |
+| `daemon` | `kept_in_use`    | OmniRoute نے `tailscaled` شروع کیا، لیکن اس کے ذریعے کچھ اور پیش کیا جاتا ہے۔         |
+
+Windows پر، Tailscale پوری مشین کی خدمت ہے اور OmniRoute اسے کبھی نہیں روکتا۔
+
+### REST اختتامی نکات
+
+Tailscale سطح دوسرے بیک اینڈز کے مقابلے زیادہ ہے کیونکہ انسٹالیشن، لاگ ان، ڈیمون، اور ٹنل الگ الگ خدشات ہیں۔
+
+| اختتامی نقطہ                          | طریقہ  | مقصد                                                                    |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | سرنگ کی مجموعی حیثیت (`phase`، `tunnelUrl`، `apiUrl`، وغیرہ)            |
+| `/api/tunnels/tailscale/check`        | `GET`  | نچلی سطح کی جانچ: انسٹال؟ لاگ ان ڈیمن چل رہا ہے؟                        |
+| `/api/tunnels/tailscale/install`      | `POST` | Tailscale انسٹال Linux/macOS—                                           |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Linux/macOS پر `tailscaled` شروع کریں۔                                  |
+| `/api/tunnels/tailscale/login`        | `POST` | لاگ ان کا بہاؤ شروع کریں؛ براؤزر میں کھولنے کے لیے `authUrl` لوٹاتا ہے۔ |
+| `/api/tunnels/tailscale/enable`       | `POST` | API پورٹ کے لیے فنل شروع کریں۔                                          |
+| `/api/tunnels/tailscale/disable`      | `POST` | فینل کو روکیں۔                                                          |
+
+تمام Tailscale اینڈ پوائنٹس کے لیے انتظامی توثیق کی ضرورت ہوتی ہے (دیکھیں `routeUtils.ts :: requireTailscaleAuth`)۔
+
+مثال فعال کریں:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -213,14 +225,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-اگر ایڈمن کنسول میں Funnel فعال نہ ہو تو جواب میں
-`funnelNotEnabled: true` کے ساتھ براؤزر میں کھولنے کے لیے ایک `enableUrl` شامل ہوتا ہے۔
+اگر ایڈمن کنسول میں فنل فعال نہیں ہے، تو جواب میں براؤزر میں کھولنے کے لیے `funnelNotEnabled: true` پلس ایک `enableUrl` شامل ہے۔
 
-### اختیاری env متغیرات
+### اختیاری env vars
 
-| متغیر           | مقصد                                       |
-| --------------- | ------------------------------------------ |
-| `TAILSCALE_BIN` | `tailscale` بائنری پاتھ کو اوور رائیڈ کریں |
+| متغیر           | مقصد                                        |
+| --------------- | ------------------------------------------- |
+| `TAILSCALE_BIN` | `tailscale` بائنری پاتھ کو اوور رائیڈ کریں۔ |
 
 ## اختتامی نقطہ کا خلاصہ
 
@@ -294,9 +305,13 @@ OmniRoute پہلے استعمال پر خودکار انسٹال کرنے کی �
 
 جب فعال جواب میں `funnelNotEnabled: true` شامل ہوتا ہے، تو آپ کے ٹیل نیٹ کے لیے Funnel کو غیر فعال کر دیا جاتا ہے۔ لوٹا ہوا `enableUrl` (یا ایڈمن کنسول فیچر پیج) کھولیں اور فنل کو ٹوگل کریں۔
 
+### "پورٹ 443 پہلے ہی ایک اور Tailscale اندراج کے ذریعہ استعمال میں ہے"
+
+یہ دیکھنے کے لیے `tailscale serve status` چلائیں کہ پورٹ 443 کیا استعمال کرتا ہے۔ اس اندراج کو کسی اور پورٹ پر منتقل کریں یا اسے آف کریں، پھر فنل کو دوبارہ فعال کریں۔
+
 ### ٹنل URL تبدیلیاں OAuth توڑ دیتی ہیں۔
 
-ایک محفوظ ڈومین یا Tailscale فنل (دونوں مستحکم فی نوڈ) کے ساتھ ngrok استعمال کریں۔ Cloudflare کوئیک ٹنلز ڈیزائن کے لحاظ سے عارضی ہیں اور طویل عرصے تک OAuth کال بیکس کے لیے تجویز نہیں کی جاتی ہیں۔
+ایک محفوظ ڈومین یا Tailscale Funnel (دونوں مستحکم فی نوڈ) کے ساتھ ngrok استعمال کریں۔ Cloudflare کوئیک ٹنلز ڈیزائن کے لحاظ سے عارضی ہیں اور طویل عرصے تک OAuth کال بیکس کے لیے تجویز نہیں کی جاتی ہیں۔
 
 ### Linux/macOS پر Tailscale کے لیے اجازت سے انکار
 

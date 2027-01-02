@@ -167,45 +167,57 @@ Nzaghachi gụnyere `publicUrl` ekenyere (dịka `https://abcd-1234.ngrok-free.a
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` na-ahazi CLI `tailscale` nke sistemụ iji kpughee
-ọdụ ụgbọ API mpaghara site na **Funnel** (ụzọ Tailscale si ezipụ serve gaa na ịntanetị ọha).
-Ọ na-akwado usoro ndụ niile: nrụnye, nbanye, mmalite daemon, nkwado, na mgbanyụ.
+`src/lib/tailscaleTunnel.ts` na-ahazi usoro `tailscale` CLI iji kpughee ọdụ ụgbọ mmiri API mpaghara site na** Funnel** (Tailscale's public-internet egress maka ozi). Ọ na-akwado okirikiri ndụ zuru oke: wụnye, nbanye, mmalite daemon, gbanye, gbanyụọ.
 
-Mmejuputa ahụ na-akpọ `tailscale funnel --bg <port>` (ọnọdụ ndabere). URL
-ọha na-adị n'ụdị `https://<machine>.<tailnet>.ts.net/`.
+Mmejuputa a na-akpọ `tailscale funnel --bg <port>` (ụdị ndabere). URL ọha nwere udi `https://<machine>.<tailnet>.ts.net/`.
 
-### Ihe ndị achọrọ tupu ịmalite
+### Ihe achọrọ
 
-1. Wụnye Tailscale (ma ọ bụ kwe ka OmniRoute mee ya — lee endpoint `install` dị n'okpuru).
-2. Banye (`tailscale login` ma ọ bụ site na endpoint `login` nke OmniRoute).
-3. Kwado Funnel maka tailnet gị na console nchịkwa Tailscale:
+1. Wụnye Tailscale (ma ọ bụ ka OmniRoute mee ya — hụ ebe njedebe `install` n'okpuru).
+2. Banye (`tailscale login` ma ọ bụ site na njedebe OmniRoute's `login` ).
+3. Kwado Funnel maka tailnet gị na njikwa njikwa Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Na Linux na macOS, daemon (`tailscaled`) chọrọ `sudo` iji chịkwaa ya. Endpoint
-POST na-anabata field `sudoPassword` nhọrọ, nke a na-ebufe na cache okwuntughe MITM
-nke OmniRoute (`getCachedPassword` / `setCachedPassword`) ruo oge oku ahụ na-adị. Windows
-na-eji nrụnye service ndabara dị na
-`C:\Program Files\Tailscale\tailscale.exe`.
+Na Linux na macOS daemon (`tailscaled`) chọrọ ka `sudo` jikwaa. Ebe njedebe POST na-anabata oghere `sudoPassword` nhọrọ nke ezigara na cache paswọọdụ OmniRoute's MITM (`getCachedPassword` / `setCachedPassword`) maka ogologo oge oku a. Windows na-eji ọrụ arụnyere na `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoint REST
+### Ihe Kwado na Kwụsị mgbanwe
 
-Tailscale nwere interface sara mbara karịa backend ndị ọzọ n'ihi na nrụnye,
-nbanye, daemon, na tunnel bụ ihe dị iche iche.
+OmniRoute na-ejikwa otu ntinye na Tailscale: `/` na ọdụ ụgbọ mmiri 443, na-atụ aka na ọdụ ụgbọ mmiri API nke ya.
 
-| Endpoint                              | Method | Ebumnuche                                                            |
-| ------------------------------------- | ------ | -------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Ọnọdụ tunnel agbakọtara (`phase`, `tunnelUrl`, `apiUrl`, wdg.)       |
-| `/api/tunnels/tailscale/check`        | `GET`  | Nlele ọkwa dị ala: arụnyere ya? abanyela? daemon na-agba ọsọ?        |
-| `/api/tunnels/tailscale/install`      | `POST` | Wụnye Tailscale (mmemme ọganihu ebugharị site na SSE) — Linux/macOS  |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Malite `tailscaled` na Linux/macOS                                   |
-| `/api/tunnels/tailscale/login`        | `POST` | Bido usoro nbanye; na-eweghachi `authUrl` ka emepee na ihe nchọgharị |
-| `/api/tunnels/tailscale/enable`       | `POST` | Malite Funnel maka ọdụ ụgbọ API                                      |
-| `/api/tunnels/tailscale/disable`      | `POST` | Kwụsị Funnel                                                         |
+**Kwado** mepee ntinye ahụ. Mgbe ọdụ ụgbọ mmiri 443 ejirila Tailscale ọzọ, ma ọ bụ mgbe enweghị ike ịgụ ihe ndenye dị ugbu a, ọ na-aza `409` na ihe kpatara ya ma gbanwee ihe ọ bụla.
 
-Endpoint Tailscale niile chọrọ njirimara nchịkwa (lee `routeUtils.ts ::
-requireTailscaleAuth`).
+**Kwụsị** mechie ntinye ahụ, wee gụọ ndenye ahụ ọzọ iji kwado ya. Ọ bụrụ na enweghị ike ịkwado nke ahụ, ọ na-aza `500`, ọwara ahụ na-anọkwa akara ka enyere ya, ma ị nwere ike ịlele steeti na `tailscale funnel status`. Azịza ya nwere mpaghara abụọ ọzọ:
 
-Ọmụmaatụ nkwado:
+| Ubi      | Uru              | Pụtara                                                                 |
+| -------- | ---------------- | ---------------------------------------------------------------------- |
+| `funnel` | `closed`         | Emechiri Funnel ahụ                                                    |
+| `funnel` | `closed_port`    | Emechiri Funnel, ma Funnel anọghị ugbu a maka ọdụ ụgbọ mmiri 443 niile |
+| `funnel` | `open_elsewhere` | A na-emechi ntinye OmniRoute, mana nke ọzọ na-emepe ọdụ ụgbọ mmiri 443 |
+| `daemon` | `stopped`        | OmniRoute amalitela `tailscaled`, o wee kwụsị                          |
+| `daemon` | `not_ours`       | OmniRoute amaliteghị `tailscaled`, ya mere ọ na-aga n'ihu na-agba ọsọ  |
+| `daemon` | `needs_password` | OmniRoute malitere `tailscaled`, mana ọ chọrọ `sudoPassword` ịkwụsị ya |
+| `daemon` | `unverified`     | O doro anya na OmniRoute malitere `tailscaled`, ma ọ bụ na ọ kwụsịrị   |
+| `daemon` | `kept_in_use`    | OmniRoute malitere `tailscaled`, ma ihe ọzọ na-eje ozi site na ya      |
+
+Na Windows, Tailscale bụ ọrụ nke igwe dum na OmniRoute anaghị akwụsị ya.
+
+### REST njedebe
+
+Tailscale nwere elu dị elu karịa azụ azụ ndị ọzọ n'ihi na ntinye, nbanye, daemon, na ọwara bụ nchegbu dị iche iche.
+
+| Ebe njedebe                           | Usoro  | Ebumnuche                                                       |
+| ------------------------------------- | ------ | --------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Ọkwa ọwara agbakọtara (`phase`, `tunnelUrl`, `apiUrl`, wdg)     |
+| `/api/tunnels/tailscale/check`        | `GET`  | Nlele ọkwa dị ala: arụnyere? banye? daemon na-agba ọsọ?         |
+| `/api/tunnels/tailscale/install`      | `POST` | Wụnye Tailscale (mmemme ọganihu nke SSE) — Linux/macOS          |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Malite `tailscaled` na Linux/macOS                              |
+| `/api/tunnels/tailscale/login`        | `POST` | Malite nbanye nbanye; weghachi `authUrl` imepe na ihe nchọgharị |
+| `/api/tunnels/tailscale/enable`       | `POST` | Malite Funnel maka ọdụ ụgbọ mmiri API                           |
+| `/api/tunnels/tailscale/disable`      | `POST` | Kwụsị Funnel ahụ                                                |
+
+Ebe ngwụcha Tailscale niile chọrọ nyocha njikwa (lee `routeUtils.ts :: requireTailscaleAuth`).
+
+Ọmụmaatụ nyere:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -214,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Ọ bụrụ na akwadoghị Funnel na console nchịkwa, nzaghachi ahụ ga-agụnye
-`funnelNotEnabled: true` yana `enableUrl` a ga-emepe na ihe nchọgharị.
+Ọ bụrụ na agbanyere Funnel na njikwa njikwa, nzaghachi a gụnyere `funnelNotEnabled: true` gbakwunyere `enableUrl` imepe na ihe nchọgharị.
 
-### Env vars nhọrọ
+### Nhọrọ env vars
 
-| Variable        | Ebumnuche                      |
-| --------------- | ------------------------------ |
-| `TAILSCALE_BIN` | Dochie path binary `tailscale` |
+| Na-agbanwe agbanwe | Ebumnuche                        |
+| ------------------ | -------------------------------- |
+| `TAILSCALE_BIN`    | Wepụ ụzọ ọnụọgụ abụọ `tailscale` |
 
 ## Nchịkọta njedebe
 
@@ -296,6 +307,10 @@ OmniRoute na-anwa ịwụnye akpaaka na ojiji mbụ. Ọ bụrụ na egbochiri n
 ### "tailscale: a naghị akwado oghere"
 
 Mgbe nzaghachi nyere aka gụnyere `funnelNotEnabled: true`, Funnel nwere nkwarụ maka tailnet gị. Mepee `enableUrl` (ma ọ bụ ibe njikwa njikwa njikwa) laghachi azụ wee gbanye Funnel.
+
+### "Ejilarị ọdụ ụgbọ mmiri 443 site na ntinye Tailscale ọzọ"
+
+Gbaa `tailscale serve status` ka ịhụ ihe na-eji ọdụ ụgbọ mmiri 443. Bugharịa ntinye ahụ na ọdụ ụgbọ mmiri ọzọ ma ọ bụ gbanyụọ ya, wee mee ka Funnel ahụ ọzọ.
 
 ### Ọwara URL na-agbanwe ezumike OAuth
 

@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing`-taidossa `metadata.combo` ohittaa eksplisiittisesti
-`metadata.model`-arvon yhdyskäytäväpyynnössä. Se lähetetään varsinaisena `model`-arvona
-eikä ohitettavana `x-combo`-JSON-kenttänä. Yhdyskäytävän normaali API-avaimeen perustuva ja
-kohdekohtainen valtuutus on yhä voimassa. Virheellinen tai tyhjä yhdistelmä hylätään.
+Kohdissa `smart-routing` `metadata.combo` on `metadata.model` :n eksplisiittinen ohitus yhdyskäytäväpyynnölle; se lähetetään todellisena `model`:nä, ei ohitettuna `x-combo` JSON-kenttänä. Yhdyskäytävän normaali API-avain ja kohdekohtainen valtuutus ovat edelleen voimassa. Virheellinen tai tyhjä yhdistelmä hylätään.
 
-Tulos sisältää kentät `requested_combo` (kutsujan aikomus), `dispatched_model`
-(varsinainen yhdyskäytäväpyyntö), `response_model` (yhdyskäytävän vastaus) ja
-`confirmed_combo`. Viimeisen kentän arvo on `null`, ellei yhdyskäytävä nimenomaisesti
-yksilöi yhdistelmää. A2A-päätöslokit kohdistavat suorituksen vain
-vahvistettuun yhdistelmään ja säilyttävät vahvistamattoman pyynnön `requestedCombo`-arvona.
+Tulos paljastaa `requested_combo` (soittajan tarkoitus), `dispatched_model` (varsinainen yhdyskäytäväpyyntö), `response_model` (yhdyskäytävän vastaus) ja `confirmed_combo`. Viimeinen kenttä on `null` ellei yhdyskäytävä nimenomaisesti identifioi yhdistelmää. A2A-päätöslokit määrittävät suorituksen vain vahvistetulle yhdistelmälle, säilyttäen vahvistamattoman pyynnön muodossa `requestedCombo`.
 
 **Vastaus:**
 
@@ -101,9 +94,43 @@ vahvistettuun yhdistelmään ja säilyttävät vahvistamattoman pyynnön `reques
 }
 ```
 
-### `message/stream` — SSE-suoratoisto
+#### Ei-estotila — `configuration.returnImmediately`
 
-Toimii kuten `message/send`, mutta palauttaa Server-Sent Events -tapahtumia reaaliaikaista suoratoistoa varten.
+`message/send` odottaa taitoa oletuksena. `configuration.returnImmediately: true` llä (A2A 1.0 `SendMessageConfiguration`; myös protonimi `return_immediately` hyväksytään) vastaus tulee takaisin heti, kun tehtävä on luotu, kun taito jatkaa toimintaansa. Seuraa tehtävää komennolla `tasks/get` kunnes sen tila on `completed` (artefaktit ovat tehtävässä), `failed` (epäonnistunut taito jättää viestin kuljettavan yhden `error` artefaktin; TTL arvonsa ylittävässä tehtävässä on tyhjä `artifacts` taulukko ja sen viimeinen `events` - `cancelled` kuljettaa viestin, `Task expired` tai `TTL expired`). Taidon tulosta `metadata` (jos `smart-routing`: reititysselitys, kustannuskuori, käytäntöpäätös) ei tallenneta tehtävään: `tasks/get` palauttaa artefaktit, ja vain estävä vastaus tai virta kuljettaa nämä metatiedot.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Vastaus:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Kutsutaan nimellä `SendMessage`, sama pyyntö vastaa `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. A2A 1.0 -asiakasohjelma seuraa sitten tehtävää komennolla `GetTask` ja pysäyttää sen komennolla `CancelTask`.
+
+Tehtävä kestää 5 minuuttia: yksi, joka on edelleen käynnissä, kun sen TTL vanhenee, on merkitty `failed`. `smart-routing`-taito rajoittaa myös sen ylävirran kutsua, oletuksena 30 s; aseta `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` pidempiä pyyntöjä varten.
+
+### `message/stream` — SSE
+
+Sama kuin `message/send`, mutta palauttaa palvelimen lähettämät tapahtumat reaaliaikaista suoratoistoa varten.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE-tapahtumat:**
+**SSE Tapahtumat:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Tehtävän tilan kysely
+### `tasks/get` — Kyselytehtävän tila
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Tehtävän peruuttaminen
+A2A 1.0:n nimi on `GetTask` ja tehtävä on `params.id`. Sen tulos on itse tehtävä ilman `task` käärettä: tila on `status.state` ssä (`"TASK_STATE_COMPLETED"`), suoritetun tehtävän teksti on `artifacts` ssä ja `status.message`:ssa ja epäonnistunut tehtävä kertoo miksi `status.message` ssä.
+
+### `tasks/cancel` — Peruuta tehtävä
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -148,26 +177,28 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
 
+A2A 1.0:n nimi on `CancelTask`. Se palauttaa tehtävän samalla tavalla kuin `GetTask`, tilalla `"TASK_STATE_CANCELED"`.
+
 ---
 
 ## Käytettävissä olevat taidot
 
-OmniRoute paljastaa 6 A2A -taitoa yhdistettynä `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`. Jokainen taitomoduuli sijaitsee `src/lib/a2a/skills/` ssä.
+OmniRoute paljastaa 6 A2A-taitoa yhdistettynä `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`. Jokainen taitomoduuli sijaitsee `src/lib/a2a/skills/` ssä.
 
 | Taito                   | ID                   | Kuvaus                                                                                                                                                       | Tunnisteet                  | Esimerkkejä                                       |
 | :---------------------- | :------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------- | :------------------------------------------------ |
-| Älykäs reititys         | `smart-routing`      | Ohjaa kehotteen optimaalisen provider/combo läpi käyttämällä OmniRoute:n yhdistelmämoottoria + -pisteytystä                                                  | reititys, palveluntarjoajat | "Reittiä tämä kehote parhaan mallin kautta"       |
+| Älykäs reititys         | `smart-routing`      | Ohjaa kehotteen optimaalisen provider/combo läpi käyttämällä OmniRoute:n yhdistelmämoottoria +-pisteytystä                                                   | reititys, palveluntarjoajat | "Reittiä tämä kehote parhaan mallin kautta"       |
 | Kiintiöiden hallinta    | `quota-management`   | Raportoi palveluntarjoajan kiintiön tilan, auttaa soittajia päättämään, milloin throttle/switch                                                              | kiintiö, palveluntarjoajat  | "Tarkista antrooppinen kiintiö"                   |
 | Palveluntarjoajan löytö | `provider-discovery` | Luetteloi asennetut palveluntarjoajat, joilla on ominaisuudet, vapaan tason liput, OAuth tila                                                                | tarjoajat, löytö            | "Mitä palveluntarjoajia on saatavilla?"           |
 | Kustannusanalyysi       | `cost-analysis`      | Arvio request/conversation :n hinnasta luettelon + viimeaikaisen käytön perusteella                                                                          | hinta, käyttö               | "Arvio tämän keskustelun kustannuksista"          |
 | Terveysraportti         | `health-report`      | Aggregaatit katkaisija, jäähdytys, lukitustila palveluntarjoajan mukaan                                                                                      | terveyttä, kestävyyttä      | "Näytä kaikkien palveluntarjoajien terveydentila" |
-| Listaa ominaisuudet     | `list-capabilities`  | Palauttaa koko 45 merkinnän Agent Skills -luettelon (23 API + 21 CLI + 1 config) merkintätaulukkona, jossa on raaka SKILL.md URLs kontekstin lisäystä varten | luettelo, löytö, taidot     | "Lista kaikki OmniRoute -ominaisuudet"            |
+| Listaa ominaisuudet     | `list-capabilities`  | Palauttaa koko 45 merkinnän Agent Skills -luettelon (23 API + 21 CLI + 1 config) merkintätaulukkona, jossa on raaka SKILL.md URLs kontekstin lisäystä varten | luettelo, löytö, taidot     | "Lista kaikki OmniRoute-ominaisuudet"             |
 
-> Agenttikortti tulee pitää linjassa reaaliaikaisen 590-palveluntarjoajan luettelon kanssa; palveluntarjoajien määrät ja free/no-auth metatiedot saadaan ajonaikaisesta rekisteristä.
+> Agenttikortti tulee pitää linjassa 590-palveluntarjoajan live-luettelon kanssa; palveluntarjoajien määrät ja free/no-auth metatiedot saadaan ajonaikaisesta rekisteristä.
 
 ### `list-capabilities` Skill Detail
 
-`list-capabilities` taito on erityisen hyödyllinen ulkoisille agenteille, joiden on selvitettävä, mitä OmniRoute paljastaa ennen API -kutsujen lähettämistä. Se palauttaa jäsennellyn merkintätaulukon artefaktin:
+`list-capabilities` taito on erityisen hyödyllinen ulkoisille agenteille, joiden on selvitettävä, mitä OmniRoute paljastaa ennen API-kutsujen lähettämistä. Se palauttaa jäsennellyn merkintätaulukon artefaktin:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |
@@ -176,7 +207,7 @@ OmniRoute paljastaa 6 A2A -taitoa yhdistettynä `src/lib/a2a/taskExecution.ts::A
 ...
 ```
 
-Jokainen rivi sisältää `rawUrl` sarakkeen, jotta agentit voivat heti hakea koko SKILL.md. `metadata.totalSkills` -kenttä heijastaa luettelon kokoa (45 tänään). Toteutus: `src/lib/a2a/skills/listCapabilities.ts`. Katso myös [AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Jokainen rivi sisältää `rawUrl` sarakkeen, jotta agentit voivat heti hakea koko SKILL.md. `metadata.totalSkills`-kenttä heijastaa luettelon kokoa (45 tänään). Toteutus: `src/lib/a2a/skills/listCapabilities.ts`. Katso myös [AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 

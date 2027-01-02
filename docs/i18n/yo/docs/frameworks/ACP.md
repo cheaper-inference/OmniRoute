@@ -13,36 +13,25 @@ Pátákó ìṣàkóso náà ń lo `GET /api/acp/agents` àti `POST /api/acp/age
 API gbogbogbò fún ṣíṣe àwọn process tuntun tàbí fífi àwọn ìbéèrè ránṣẹ́. `AcpManager`
 ti inú kò di àfidípò olupèsè HTTP láìfọwọ́yí.
 
-## Àwọn àdéhùn tí a forúkọsílẹ̀
+## Awọn adehun ti o forukọsilẹ
 
-`config/cli-tools-manifest.json` ni orísun òtítọ́ fún àwọn fáìlì aláṣẹ ìfilọ́lẹ̀
-tí a fi sínú rẹ̀ tẹ́lẹ̀, àwọn argument, àti àwọn ipò backend. Registry náà ń gba àwọn ìtumọ̀ rẹ̀
-láti inú manifest yẹn. A máa ń fi àbájáde ìṣàwárí pamọ́ fún ìṣẹ́jú-àáyá 60.
+`config/cli-tools-manifest.json` jẹ orisun otitọ fun awọn alakomeji ifilọlẹ ti a ṣe sinu, awọn ariyanjiyan, ati awọn ipo ẹhin. Iforukọsilẹ n gba awọn asọye rẹ lati inu ifihan yẹn. Wiwa ti wa ni ipamọ fun iṣẹju 60.
 
-- `acp`: àdéhùn Gemini ń ṣe ìfilọ́lẹ̀ `gemini --experimental-acp`, ó sì ń bá
-  ACP JSON-RPC tí a pín pẹ̀lú ìlà tuntun sọ̀rọ̀ nípasẹ̀ TypeScript SDK òṣìṣẹ́.
-- `stdio-adapter`: àwọn àdéhùn mìíràn tí a forúkọsílẹ̀ ń pa ohun amúlò ìbámu àtijọ́ mọ́, èyí tí
-  ń gba ìwọlé ní ìlà tuntun, tí ó sì ń fi àbájáde stdout jáde. Àkókò àìṣiṣẹ́ àbájáde
-  ìṣẹ́jú-àáyá méjì máa ń parí ìdáhùn rẹ̀. Ohun amúlò ìbámu yìí **kò** jẹ́rìí sí
-  àtìlẹ́yìn ACP abinibi fún àwọn CLI wọ̀nyẹn.
+- `acp`: adehun Gemini ṣe ifilọlẹ `gemini --acp`. Titẹsi Antigravity CLI lọtọ (`agy`) ṣe iwadii `agy --version` ati ṣe ifilọlẹ `agy acp`. Awọn mejeeji lo ACP JSON-RPC ti o ni opin laini tuntun nipasẹ TypeScript SDK osise.
+- `stdio-adapter`: awọn iwe adehun ti o forukọsilẹ miiran ṣe idaduro ohun-ini tuntun-input, ohun ti nmu badọgba stdout-jade. Akoko iṣẹjade iṣẹju-aaya meji dopin esi rẹ. Eleyi ohun ti nmu badọgba ṣe** kii ṣe** jẹri atilẹyin ACP abinibi fun awọn CLIs wọnyẹn.
 
-Gemini ṣe àkọsílẹ̀ àmì ìfilọ́lẹ̀ náà nínú [ìtọ́kasí CLI](https://geminicli.com/docs/cli/cli-reference/) rẹ̀.
-Oníbàárà náà ń lo [ACP SDK òṣìṣẹ́](https://github.com/agentclientprotocol/typescript-sdk)
-fún ìpilẹ̀ṣẹ̀, ṣíṣẹ̀dá session, àwọn ìbéèrè prompt, àwọn ìfitónilétí, àti ìfagilé.
+Wo iwe ifilọlẹ osise fun [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) ati [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Onibara nlo [ACP SDK osise](https://github.com/agentclientprotocol/typescript-sdk) fun ipilẹṣẹ, ẹda igba, awọn ibeere kiakia, awọn iwifunni, ati ifagile.
 
-Àwọn ìtumọ̀ aṣojú àdáni ṣì jẹ́ àdéhùn ìfilọ́lẹ̀ tí olùṣàkóso ń darí.
-Fífáìlì aláṣẹ kan àti àwọn argument rẹ̀ sílẹ̀ fún ìforúkọsílẹ̀ ń fún process yẹn ní àwọn àǹfààní
-ìṣiṣẹ́ agbègbè ti aṣàmúlò server; ìforúkọsílẹ̀ kì í ṣe sandbox. Àwọn ìwádìí version
-máa ń gba fáìlì aláṣẹ tí a forúkọsílẹ̀ àti àmì version tí a mọ̀ nìkan.
+Awọn asọye aṣoju-aṣa jẹ awọn adehun ifilọlẹ iṣakoso oludari. Fiforukọṣilẹ alakomeji ati awọn ariyanjiyan awọn ifunni ti o ṣe ilana awọn anfani ipaniyan agbegbe olumulo olupin; ìforúkọsílẹ kii ṣe apoti iyanrin. Awọn iwadii ẹya gba iṣẹ ṣiṣe ti o forukọsilẹ nikan ati asia ẹya ti a mọ.
 
-## API ìfilọ́lẹ̀ ti inú
+## Ti abẹnu ifilọlẹ API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Fi àwọn variable olupèsè tí a mọ̀ọ́mọ̀ yàn fún aṣojú yìí nìkan ránṣẹ́.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,61 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Lo response náà nínú application tí ó pè é.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` ń yan fáìlì aláṣẹ àti àwọn argument láti inú
-ìtumọ̀ tí a forúkọsílẹ̀. Àwọn aṣayan olùpè nìkan ni `cwd` àti `env`; signature àtijọ́
-`spawn(agentId, binary, args, env)` àti àwọn ìyípadà fáìlì aláṣẹ ni a kọ̀.
-Olùṣàkóso yìí kò ṣe àtìlẹ́yìn fún àwọn àdéhùn ìfilọ́lẹ̀ HTTP.
+`spawn(agentId, options)` ṣe ipinnu iṣẹ ṣiṣe ati awọn ariyanjiyan lati asọye ti o forukọsilẹ ati gba `cwd` ati `env` gẹgẹbi awọn aṣayan ifilọlẹ rẹ. Koodu ohun elo ti o gbẹkẹle le kọja ariyanjiyan kẹta lọtọ pẹlu `httpMcpServers` ati imudojuiwọn ohun elo fun igba abinibi kan. Ifunni aiyipada ti ṣofo. Aṣoju gbọdọ polowo atilẹyin HTTP MCP ṣaaju ki o to gba eyikeyi awọn apejuwe olupin ni `session/new`. Oluṣakoso gba ẹbun naa ni ifilọlẹ ati lo awọn iye kanna fun ṣiṣẹda igba. Ifilọlẹ Antigravity nlo `--process-per-session` fun iru ẹbun bẹẹ.
 
-Ọmọ-process náà jogún operating-system, terminal, locale, àti àkójọ àwọn certificate
-tí a fàyè gbà, gẹ́gẹ́ bí àwọn olùfilọ́lẹ̀ CLI. A kì í da àwọn àṣírí server/olupèsè láti inú
-environment òbí sí i. A gbọ́dọ̀ fi àwọn credential tí CLI tí a yàn nílò ránṣẹ́
-ní kedere, tàbí kí a pèsè wọn nípasẹ̀ ìfàṣẹsí agbègbè ti CLI náà fúnra rẹ̀. Ọmọ-process náà
-ṣì ní àwọn àṣẹ filesystem ti aṣàmúlò agbègbè, ó sì lè ka config tirẹ̀.
+Ọmọ naa jogun eto iṣẹ ṣiṣe kanna, ebute, agbegbe, ati atokọ iyọọda ijẹrisi gẹgẹbi awọn ifilọlẹ CLI. Server/provider asiri ko ba wa ni daakọ lati awọn obi ayika. Awọn iwe-ẹri ti o nilo nipasẹ CLI ti o yan gbọdọ jẹ ni gbangba tabi pese nipasẹ ijẹrisi agbegbe ti CLI tirẹ. Ọmọ naa tun ni awọn igbanilaaye eto faili olumulo agbegbe ati pe o le ka atunto tirẹ.
 
-## Ìgbésí-ayé abinibi àti àwọn ààlà
+## Abinibi igbesi aye ati awọn opin
 
-1. Ṣe ìfilọ́lẹ̀ fáìlì aláṣẹ tí a forúkọsílẹ̀, bẹ̀rẹ̀ ACP, kí o sì ṣẹ̀dá session tí gbòngbò rẹ̀ wà ní
-   working directory tí a yàn. Ìpilẹ̀ṣẹ̀ ní ààlà ìṣẹ́jú-àáyá mẹ́wàá.
-2. Fi prompt kan ránṣẹ́, kí o sì kó àwọn ìfitónilétí ọ̀rọ̀ jọ fún session yẹn nìkan.
-   Ìparí ni response RPC prompt, kì í ṣe àkókò ìdákẹ́jẹ stdout.
-3. Lo àkókò ìparí prompt kan ṣoṣo, pẹ̀lú ìpilẹ̀ṣẹ̀ èyíkéyìí tí kò tíì parí; àkókò àtìlẹ́yìn
-   ni ìṣẹ́jú-àáyá 120. A kọ àwọn prompt tí ń ṣiṣẹ́ lẹ́ẹ̀kan náà nínú process kan náà.
-4. Nígbà tí àkókò abinibi bá kọjá, gbìyànjú `session/cancel`, kí o sì dá process náà dúró.
-   Ààyè oníwọ̀n 100 ms máa ń jẹ́ kí ìfitónilétí jáde tán kí a tó dá a dúró.
-5. Pa ipò transport, kí o sì yọ session náà kúrò nígbà tí ìpilẹ̀ṣẹ̀ bá kùnà, connection
-   bá ti pa, process bá jáde, tàbí olùpè bá pa á.
+1. Pa alakomeji ti o forukọ silẹ, pilẹṣẹ ACP, ki o si ṣẹda igba fidimule ni itọsọna iṣẹ ti o yan. Ibẹrẹ ni opin iṣẹju-aaya mẹwa.
+2. Fi itọka silẹ ki o gba awọn iwifunni ọrọ fun igba yẹn nikan. `sendPromptResult` da ọrọ ti o ya silẹ pada ati idi ti a royin ninu idahun RPC abinibi. `sendPrompt` da ọrọ pada fun boya ẹhin.
+3. Lo akoko ipari kiakia kan, pẹlu eyikeyi ibẹrẹ ti ko pari; aiyipada 120 aaya. Awọn itọka igbakọọkan ni ilana kanna ni a kọ.
+4. Ni akoko isinmi abinibi, gbiyanju `session/cancel` ki o fopin si ilana naa. Ferese 100 ms ti o ni opin jẹ ki ifitonileti naa ṣan ṣaaju ifopinsi.
+5. Pa ipo irinna kuro ki o yọ igba nigbati ibẹrẹ ba kuna, asopọ tilekun, ilana naa jade, tabi olupe naa pa a.
 
-A kọ àwọn ìbéèrè àṣẹ tool. A kò polówó agbára oníbàárà filesystem tàbí terminal.
-Àwọn ìdènà wọ̀nyí kì í fi ọmọ-fáìlì aláṣẹ sínú sandbox, bẹ́ẹ̀ ni wọn kì í rọ́pò
-àwọn ààtò ìfàṣẹsí ti CLI fúnra rẹ̀.
+Awọn ibeere igbanilaaye irinṣẹ jẹ kọ. Ko si eto faili tabi awọn agbara alabara ebute ti wa ni ipolowo. Awọn ihamọ wọnyi ko ṣe apoti apoti alakomeji ọmọ funrararẹ tabi rọpo awọn eto CLI tirẹ.
 
-Ọ̀rọ̀ abinibi àti stdout/stderr àtijọ́ méjèèjì máa ń pa ohun kikọ́ tó pọ̀ jù 1 MiB mọ́,
-nípa fífi àbájáde tuntun jù lọ pamọ́ pẹ̀lú ìfitónilétí pé a ti gé e kúrú. Fireemu wire
-abinibi kọ̀ọ̀kan ní ààlà byte 2 MiB kí SDK tó parse rẹ̀. Àwọn buffer máa ń padà sí òfo fún prompt kọ̀ọ̀kan.
+Mejeeji ọrọ abinibi ati ogún stdout/stderr ni idaduro pupọ julọ 1 MiB ti awọn ohun kikọ, titọju iṣẹjade tuntun pẹlu akiyesi gige kan. Férémù waya oníkọ̀ọ̀kan oníkọ̀ọ̀kan ní ààlà sí 2 MiB ti àwọn báiti kí ó tó sọ̀rọ̀ SDK. Atunto buffers fun tọ.
 
-`kill(sessionId)` ń fi SIGTERM ránṣẹ́, lẹ́yìn náà SIGKILL lẹ́yìn ìṣẹ́jú-àáyá márùn-ún bí process náà
-kò bá tíì jáde. Àwọn àkókò prompt àtijọ́ tí ó kọjá máa ń tú àwọn listener àti timer sílẹ̀ ṣùgbọ́n
-wọ́n fi session náà sílẹ̀ fún prompt mìíràn; àwọn olùpè ṣì ní ojúṣe láti lo
-`kill()` tàbí `killAll()` nígbà tí wọ́n bá parí.
+`kill(sessionId)` rán SIGTERM, lẹhinna SIGKILL lẹhin iṣẹju-aaya marun ti ilana naa ko ba ti jade. Legacy tọ akoko awọn akoko tu awọn olutẹtisi ati awọn aago silẹ ṣugbọn fi igba naa silẹ fun itọsi miiran; awọn olupe wa lodidi fun `kill()` tabi `killAll()` nigbati o ba ti pari.
 
-## Àwọn event àti àyẹ̀wò
+## Awọn iṣẹlẹ ati ayewo
 
-Olùṣàkóso náà ń ṣe ìtújáde `stdout`, `stderr`, àti `exit`, ọ̀kọ̀ọ̀kan pẹ̀lú `sessionId`.
-`sessionError` ń jálẹ̀ àṣìṣe transport tí a ti yọ àlàyé kókó kúrò nínú rẹ̀. Event ìbámu `error`
-máa ń jáde nìkan nígbà tí ó bá ní subscriber, kí fáìlì aláṣẹ tí kò sí má bàa
-fa àṣìṣe EventEmitter tí a kò bójú tó.
+Alakoso n gbejade `stdout`, `stderr`, ati `exit`, ọkọọkan pẹlu `sessionId`. `sessionError` ṣe ijabọ aṣiṣe gbigbe ti a sọ di mimọ. Iṣẹlẹ `error` ibaramu jẹ itujade nikan nigbati o ni alabapin, nitorinaa alakomeji ti o padanu ko le fa aṣiṣe EventEmitter ti a ko mu.
 
-- `getSession(sessionId)` máa ń dá session tí a ń ṣàkóso padà tàbí `undefined`.
-- `getActiveSessions()` kò ní àwọn session tí ó ti dúró tàbí tí ń dúró lọ́wọ́.
-- `sendInput(sessionId, input)` wà fún ohun amúlò ìbámu àtijọ́ tí ń ṣiṣẹ́ nìkan;
-  ACP abinibi máa ń kọ ìwọlé raw láti dáàbò bo stream JSON-RPC rẹ̀.
-- `killAll()` máa ń dá gbogbo session tí instance yẹn ń ṣàkóso dúró.
+Ipepada ohun elo imudojuiwọn n ṣakiyesi `tool_call` ati awọn iwifunni `tool_call_update` fun akoko ti ipilẹṣẹ lọwọlọwọ. Imudojuiwọn kọọkan n gbe ipe irinṣẹ ID ati pe o le ni abajade tabi data aṣiṣe. Osise naa ṣe ipe irinṣẹ ati gba abajade rẹ taara. Ṣe itọju gbogbo awọn ẹru isanwo ti a ṣe akiyesi bi data ti a ko gbẹkẹle.
+
+- `getSession(sessionId)` da pada igba isakoso tabi `undefined`.
+- `getActiveSessions()` yọkuro awọn akoko idaduro tabi idaduro.
+- `sendInput(sessionId, input)` wa nikan fun ohun ti nmu badọgba ti ogún laaye; ACP abinibi kọ agbewọle aise lati daabobo ṣiṣan JSON-RPC rẹ.
+- `killAll()` fopin si gbogbo igba ti a ṣakoso nipasẹ apẹẹrẹ yẹn.
 
 ## Àwọn ààlà ìfàṣẹ̀sí
 

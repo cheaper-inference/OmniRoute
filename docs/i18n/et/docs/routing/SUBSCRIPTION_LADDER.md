@@ -124,12 +124,9 @@ toimivad ka ilma selleta.
 
 ## Koosseis
 
-`subscription` ja `thrifty` on `AutoTier`-i väärtused, seega saab neid kombineerida iga kategooriaga:
-`auto/coding:thrifty`, `auto/reasoning:subscription` jne. Kaks liht-ID-d
-(`auto/subscription`, `auto/thrifty`) on avaldatud `/v1/models`-is ja juhtpaneelil.
+`subscription` ja `thrifty` on `AutoTier` väärtused, nii et need koostatakse iga kategooria ja iga [mudeliperekonnaga](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` jne. Kaks lamedat ID-d (`auto/subscription`, `auto/thrifty`) on reklaamitud `/v1/models` ja armatuurlaual.
 
-Kumbki ID ei kuulu tasulisele tasemele, seega tagastab `isPaidTierAutoId()` mõlema puhul `false` ja
-`auto/subscription` säilib pärast `hidePaidModels`-i rakendamist.
+Kumbki id pole tasuline, seega tagastab `isPaidTierAutoId()` mõlema jaoks `false` ja `auto/subscription` jääb ellu `hidePaidModels`.
 
 ## Koodi asukoht
 

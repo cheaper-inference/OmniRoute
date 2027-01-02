@@ -451,45 +451,43 @@ ta hanya ɗaya ce: ana sake rubuta asalin rubutun.
 
 ## REST API
 
-Duk endpoints suna buƙatar management auth (`requireManagementAuth`).
+Duk wuraren ƙarewa suna buƙatar auth gudanarwa (`requireManagementAuth`).
 
-### Muhimman memory endpoints (na yanzu + waɗanda aka sabunta)
+### Ƙarshen ƙarshen ƙwaƙwalwar ajiya (an sabunta + )
 
-| Method   | Path                 | Bayani                                                                                                                                                                                            |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Jerin da aka raba shafuka tare da filters: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Response ya haɗa da `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`  |
-| `POST`   | `/api/memory`        | Ƙirƙiri entry (wanda Zod ya tantance: `content`, `key`, `type` na zaɓi, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Yana kiran `createMemory()` wanda ke yin upsert bisa `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Ɗauko entry guda ta UUID                                                                                                                                                                          |
-| `PUT`    | `/api/memory/[id]`   | Sabunta fields na entry (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Haka kuma yana daidaita vector idan embedding source yana samuwa.                                  |
-| `DELETE` | `/api/memory/[id]`   | Goge entry; haka kuma yana gogewa daga `vec_memories` (D15) da Qdrant gwargwadon iko. Yana mayar da 404 idan babu entry ɗin.                                                                      |
-| `GET`    | `/api/memory/health` | Yana gudanar da `verifyExtractionPipeline("health-check")` — ƙirƙira→jera→gogewa na zagaye cikakke. Yana mayar da `{working, latencyMs, error?}`                                                  |
+| Hanya    | Hanya                | Bayani                                                                                                                                                                                                                                                                                                             |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/memory`        | Jerin da aka bugu tare da tacewa: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Martani ya haɗa da `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                             |
+| `POST`   | `/api/memory`        | Ƙirƙirar shigarwa (Tabbataccen Zod: `content`, `key`, `type` na zaɓi , `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Ya kira `createMemory()` wanda ya inganta akan `(apiKeyId, key)`                                                                                                                         |
+| `GET`    | `/api/memory/[id]`   | Dauki shigarwa guda ɗaya ta UUID                                                                                                                                                                                                                                                                                   |
+| `PUT`    | `/api/memory/[id]`   | Sabunta filayen shigarwa (`type`, `key`, `content`, `metadata`, `apiKeyId`). jiki: `MemoryUpdatePutSchema`. Hakanan yana daidaita vector idan akwai tushen sawa. Yana dawo da 400 lokacin da `apiKeyId` ba maɓalli ba ne, da 409 lokacin da sabon `apiKeyId` ko `key` yayi daidai da wani ƙwaƙwalwar maɓalli ɗaya. |
+| `DELETE` | `/api/memory/[id]`   | Share shigarwa; Hakanan yana goge daga `vec_memories` (D15) da Qdrant mafi kyawun ƙoƙarin. Yana dawo da 404 lokacin da aka ɓace.                                                                                                                                                                                   |
+| `GET`    | `/api/memory/health` | Gudun `verifyExtractionPipeline("health-check")` — zagaye-tafiya ƙirƙiri → jerin → share. Yana dawo `{working, latencyMs, error?}`                                                                                                                                                                                 |
 
-### Sabbin memory engine endpoints (tsari na 21)
+### Sabbin wuraren ƙarshen injin ƙwaƙwalwar ajiya (shiri na 21)
 
-| Method | Path                              | Bayani                                                                                                                                                                                   |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Gwajin da ba ya aiwatar da canji na `retrieveMemories` — yana mayar da sakamakon da aka jera tare da score, tier, tokens. Body: `RetrievePreviewSchema`. BA ya inject ko gyara memories. |
-| `GET`  | `/api/memory/embedding-providers` | Yana jera providers tare da embedding models, yana nuna waɗanda suke da API key da aka saita.                                                                                            |
-| `GET`  | `/api/memory/engine-status`       | Yana mayar da cikakken matsayin engine: keyword tier, embedding resolution, vector store stats, lafiyar Qdrant, rerank config. Tsari: `MemoryEngineStatusSchema`.                        |
-| `POST` | `/api/memory/summarize`           | Fara taƙaita memory da hannu. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Yana mayar da `{candidates, tokensSaved}`.                                         |
-| `POST` | `/api/memory/reindex`             | Fara sake yin vector index ga memories masu `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Yana mayar da `{started, pending}`.                                                |
+| Hanya  | Hanya                             | Bayani                                                                                                                                                                            |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Dry-gudu na `retrieveMemories` — ya dawo da sakamako masu daraja tare da maki, matakin, alamu. Jiki: `RetrievePreviewSchema`. Shin NOT yana allura ko yana canza abubuwan tunawa. |
+| `GET`  | `/api/memory/embedding-providers` | Ya jera masu samarwa tare da ƙira mai haɗawa, yana nuna waɗanda ke da ingantaccen maɓallin API.                                                                                   |
+| `GET`  | `/api/memory/engine-status`       | Yana dawo da cikakken yanayin injin: matakin mahimmin kalma, ƙudurin haɗawa, ƙididdige ma'ajin vector, lafiyar Qdrant, saitin rerank. siffar: `MemoryEngineStatusSchema`.         |
+| `POST` | `/api/memory/summarize`           | Da hannu yana haifar da ƙaddamarwar ƙwaƙwalwar ajiya. Jiki: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Yana dawo `{candidates, tokensSaved}`.              |
+| `POST` | `/api/memory/reindex`             | Tasiri reindex vector don memories tare da `needs_reindex=1`. Jiki: `MemoryReindexSchema` (`force`). Yana dawo da `{started, pending}`.                                           |
 
-### Settings endpoints
+### Saitunan ƙarshe
 
-| Method | Path                                    | Bayani                                                                                                 |
-| ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` na yanzu da aka daidaita (sabbin fields 7 + legacy)                           |
-| `PUT`  | `/api/settings/memory`                  | Sabunta kowane field daga `MemorySettingsExtendedSchema` (fields 12 gaba ɗaya)                         |
-| `GET`  | `/api/settings/qdrant`                  | Settings na Qdrant na yanzu (`QdrantSettingsSchema`)                                                   |
-| `PUT`  | `/api/settings/qdrant`                  | Sabunta settings na Qdrant. Body: `QdrantSettingsUpdateSchema`. `apiKey` = empty string yana cire key. |
-| `GET`  | `/api/settings/qdrant/health`           | Liveness probe kan Qdrant instance da aka saita. Yana mayar da `QdrantHealthResultSchema`.             |
-| `POST` | `/api/settings/qdrant/search`           | Gwajin semantic search kan Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                       |
-| `POST` | `/api/settings/qdrant/cleanup`          | Cire Qdrant points na memories da wa'adinsu ya ƙare / tsofaffi.                                        |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Jera embedding models da suke samuwa ga Qdrant.                                                        |
+| Hanya  | Hanya                                   | Bayani                                                                                                   |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` na yau da kullun (sabbin filayen + 7)                                           |
+| `PUT`  | `/api/settings/memory`                  | Sabunta kowane filin daga `MemorySettingsExtendedSchema` (jimlar filaye 12)                              |
+| `GET`  | `/api/settings/qdrant`                  | Saitunan Qdrant na yanzu (`QdrantSettingsSchema`)                                                        |
+| `PUT`  | `/api/settings/qdrant`                  | Sabunta saitunan Qdrant. Jiki: `QdrantSettingsUpdateSchema`. `apiKey` = fanko kirtani yana cire maɓalli. |
+| `GET`  | `/api/settings/qdrant/health`           | Binciken rayuwa game da ƙayyadaddun misalin Qdrant. Yana dawo `QdrantHealthResultSchema`.                |
+| `POST` | `/api/settings/qdrant/search`           | Gwajin bincike na Semantic akan Qdrant. Jiki: `QdrantSearchSchema` (`query`, `topK`).                    |
+| `POST` | `/api/settings/qdrant/cleanup`          | Cire maki Qdrant don abubuwan da suka ƙare / tsofaffi.                                                   |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Jerin samfuran haɗawa da akwai don Qdrant.                                                               |
 
-Query na jerin `/api/memory` yana goyon bayan pagination bisa `page`
-(`parsePaginationParams`) **ko** `offset` kai tsaye — idan `offset` yana nan, shi
-ne yake da fifiko sannan a ƙididdige `page` daga gare shi don tsarin response.
+Tambayar jerin `/api/memory` tana tallafawa ko dai `page` -based pagination (`parsePaginationParams`)** ko** raw `offset` — lokacin da `offset` ya kasance yana ɗaukar fifiko kuma ana lissafta `page` da aka samu don sifar amsawa.
 
 ## Kayan Aikin MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -512,43 +510,37 @@ Duba [MCP-SERVER.md](./MCP-SERVER.md) don cikakkun bayanan jigilar bayanai da iy
 
 ## Dashboard (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` yanzu **Studio mai shafuka 3** ne:
+`src/app/(dashboard)/dashboard/memory/page.tsx` yanzu a** 3-tabo Studio** :
 
-### Shafi: Memories
+### Tab: Tunawa
 
-- Katin bayani (mai iya naɗewa na bayanin "Yadda yake aiki").
-- Jeri na ainihin lokaci, bincike, da rarraba shafuka (an jinkirta daƙiƙa 300 ms).
-- Tace nau'i (`factual` / `episodic` / `procedural` / `semantic` / duka).
-- Modal na ƙara ƙwaƙwalwa (maɓalli, abun ciki, nau'i).
-- Gyara kai tsaye (maɓallin fensir → `PUT /api/memory/[id]`).
-- Share kowane layi (tare da akwatin tabbatarwa).
-- Fitar da JSON na shafin da ake kai; shigo da JSON ta hanyar mai zaɓar fayil.
+- Katin ra'ayi (mai bayyana "Yadda yake aiki" mai yiwuwa).
+- Lissafin lokaci na ainihi, bincike, da fage (wanda aka lalata 300 ms).
+- Nau'in tacewa (`factual` / `episodic` / `procedural` / `semantic` / duk).
+- Modal na ƙara ƙwaƙwalwar ajiya (maɓalli, abun ciki, nau'in).
+- Gyaran layi (maɓallin fensir → `PUT /api/memory/[id]`).
+- Maɓallin "Sanya maɓalli" akan abubuwan da babu maɓallin API da ke da shi (`PUT /api/memory/[id]` tare da `apiKeyId`).
+- Share kowane jere (tare da maganganun tabbatarwa).
+- JSON fitarwa na shafi na yanzu; shigo da JSON ta hanyar mai ɗaukar fayil.
 - Katunan ƙididdiga: `totalEntries`, `tokensUsed`, `hitRate`.
-- Maɓallin "Taƙaita tsofaffi" → `POST /api/memory/summarize` (gwajin farko
-  yana nuna adadin waɗanda suka cancanta, sannan ya nemi tabbaci).
-- Koriyar/jajayen ɗigon lafiya wanda `GET /api/memory/health` ke sarrafawa.
+- Maɓallin "Ƙaramin tsohon" → `POST /api/memory/summarize` (bushe-gudu na farko yana nuna ƙidayar ɗan takara, sannan ya tabbatar).
+- A green/red lafiya digo wanda `GET /api/memory/health` ya kora.
 
-### Shafi: Playground
+### Tab: filin wasa
 
-- Filin tambaya + mai zaɓar dabarar (Exact / Semantic / Hybrid) + kasafin token.
-- "Kwaikwaya" → `POST /api/memory/retrieve-preview` — yana nuna sakamakon da
-  aka jera tare da `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Kwamitin tantancewa da ke nuna tushen embedding / ma'ajiyar vector da aka yi
-  amfani da su da kuma ko an koma madadin.
+- Shigar da shigar da tambaya mai zaɓi dabarun + (daidai / Semantic / Hybrid) kasafin kuɗin alamar +.
+- "Simulate" → `POST /api/memory/retrieve-preview` — yana nuna sakamako masu matsayi tare da `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Kwamitin ƙudiri yana nuna wanne ne aka yi amfani da tushen tushen / vector da kuma ko an sami koma baya.
 
-### Shafi: Engine
+### Tab: Injin
 
-- Kwamitin matsayin injin (alamar keyword FTS5, alamar embedding, alamar ma'ajiyar
-  vector, alamar lafiyar Qdrant, alamar rerank).
-- Maɓallin "Sake Gina Index Yanzu" → `POST /api/memory/reindex`.
-- Mai zaɓar tushen embedding (auto / remote / static / transformers + maɓallan kunnawa).
-- Katin saitunan Qdrant (maɓallin kunnawa, host/port/collection/key, gwada haɗi,
-  gwajin binciken semantic, tsaftacewa).
-- Katin saitunan rerank (maɓallin kunnawa, mai zaɓar provider/model).
+- Ƙungiyar matsayin injin (keyword FTS5 guntu, guntu haɗawa, guntu kantin sayar da vector, guntun kiwon lafiya Qdrant, guntu rerank).
+- "Reindex Now" button → `POST /api/memory/reindex`.
+- Haɗa mai zaɓin tushe (atomatik / nesa / a tsaye / masu canzawa + toggles).
+- katin saitin Qdrant (ba da damar juyawa, host/port/collection/key, haɗin gwaji, gwajin bincike na ma'ana, tsaftacewa).
+- Rerank saitin katin (ba da damar kunnawa, zaɓaɓɓen provider/model ).
 
-Saitunan Memory da Qdrant kuma suna ƙarƙashin
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) don
-tsohuwar fuskar saituna ta gama-gari.
+Ƙwaƙwalwar ƙwaƙwalwa da saitunan Qdrant suma suna zaune a ƙarƙashin `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) don saman saitunan legacy/global.
 
 ## Adana Bayanai na Ɗan Lokaci
 

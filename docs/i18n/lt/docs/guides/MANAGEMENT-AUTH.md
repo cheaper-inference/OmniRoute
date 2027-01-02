@@ -31,32 +31,34 @@ Susiję: [Nuotolinis režimas](./REMOTE-MODE.md) (kaip `oma_live_…` yra sukuri
 
 ## Apimties matricos
 
-API rakto valdymo apimtys ir prieigos žetonų apimtys yra skirtingi žodynai.
-MCP įrankio apimtys yra trečias žodynas, tikrinamas naudojant `scopeMatches`, o ne
-bet kurią iš žemiau esančių lentelių funkcijų. Gretinimas:
-[Trys apimties vardų sritys](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API rakto valdymo apimtys ir prieigos prieigos raktų apimtys yra skirtingi žodynai. MCP įrankių apimtis yra trečiasis žodynas, patikrintas naudojant `scopeMatches`, o ne bet kurią funkciją toliau pateiktose lentelėse. Greta: [trys apimties vardų erdvės](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Prieigos žetonų apimtys (`oma_live_…`)
+### Prieigos prieigos rakto apimtis (`oma_live_…`)
 
-| Apimtis | Tipinės operacijos                                                                       |
-| ------- | ---------------------------------------------------------------------------------------- |
-| `read`  | Sąrašo/būsenos GET užklausos, kurias žetonas gali matyti                                 |
-| `write` | Mutacijos (kurti/atnaujinti/ištrinti) žemiau administratoriaus lygio                     |
-| `admin` | Visiškas nuotolinis CLI / prisijungimo žetonas (čia numatytasis slaptažodžio paleidimas) |
+| Taikymo sritis | Tipiškos operacijos                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `read`         | List/status GETs, kad žetonui leidžiama matyti                                                            |
+| `write`        | Mutacijos (create/update/delete) žemiau admin                                                             |
+| `admin`        | Visas nuotolinis CLI / prisijungimo prieigos raktas (čia yra numatytieji slaptažodžio įkrovos nustatymai) |
 
-Žetonas su `read` negali iškviesti `write` maršruto. Vykdymo laiko pranešimo forma:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Žetonas su `read` negali iškviesti `write` maršruto. Vykdymo laiko pranešimo forma: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Šiems pakeitimams reikia `admin` (`src/server/authz/accessScopes.ts` turi visą sąrašą):
+
+- teikėjo jungtys (`/api/providers`) ir pasirinktiniai teikėjo mazgai (`/api/provider-nodes`);
+- API klavišai (`/api/keys`);
+- CLI konfigūracija, parašyta serverio pagrindiniame kompiuteryje (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` ir `backups`);
+- naujas įgaliotojo serverio arba žurnalo eksportavimo paskirties vietos adresas, kuriame saugomi išsaugoti kredencialai. Naudodami `write` dar kartą išsiųskite kredencialus toje pačioje užklausoje. Relė visada išlaiko savo prieigos raktą, todėl naujam jos adresui reikia `admin`.
 
 ### API rakto valdymo apimtys
 
-| Apimtis  | Reikšmė                                                                   |
-| -------- | ------------------------------------------------------------------------- |
-| (jokia)  | Tik inference. Valdymo maršrutai grąžina 403.                             |
-| `manage` | Valdymo API (tas pats vartai kaip `requireManagementAuth` API rakto šaka) |
-| `admin`  | Taip pat atitinka `hasManageScope` (laikoma galinčia valdyti)             |
+| Taikymo sritis | Reikšmė                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| (nėra)         | Tik išvada. Valdymo maršrutai grįžta 403.                                     |
+| `manage`       | Valdymo API (tie patys vartai kaip ir `requireManagementAuth` API rakto šaka) |
+| `admin`        | Taip pat atitinka `hasManageScope` (laikoma, kad gali valdyti)                |
 
-Įjunkite `manage` raktui API raktų / API tvarkyklės vartotojo sąsajoje. Nenaudokite
-pokalbių kliento rakto automatizavimui, nebent sąmoningai suteikėte tą apimtį.
+Įgalinkite `manage` ant rakto API Keys / API Manager UI. Nenaudokite pakartotinai pokalbių kliento rakto automatizavimui, nebent jūs sąmoningai suteikėte tokią apimtį.
 
 ---
 

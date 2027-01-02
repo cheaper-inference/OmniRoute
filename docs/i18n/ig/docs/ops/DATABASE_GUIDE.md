@@ -4,16 +4,16 @@
 
 ---
 
-> **Na nkenke**: OmniRoute na-eji **SQLite nwere ndekọ WAL** dịka ebe nchekwa mbụ ya, tinyere nzuzo **AES-256-GCM** maka data ndị dị mkpa mgbe echekwara ha. Nduzi a na-akọwa schema, migrations, ndabere/mweghachi, na akwụkwọ ntuziaka arụmọrụ.
+> **TL;DR** : OmniRoute**SQLite na akwụkwọ akụkọ WAL** dị ka ụlọ ahịa mbụ ya, na**AES-256-GCM** ezoro ezo na izu ike maka mpaghara nwere mmetụta. Ntuziaka a kpuchiri schema, mbugharị, backup/recovery, na akwụkwọ ịgba ọsọ arụ ọrụ.
 
 **Isi mmalite:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (tebụl ntọala 17)
-- `src/lib/db/migrationRunner.ts` — migrations nwere ụdị mbipụta
-- `src/lib/db/migrations/` — faịlụ SQL 167 nwere ụdị mbipụta
-- `src/lib/db/encryption.ts` — ngwa enyemaka nzuzo
-- `src/lib/db/backup.ts` — mbupụ/mbubata ndabere
-- `src/lib/db/healthCheck.ts` — nyocha ọnọdụ sistemụ
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (tebụl ntọala)
+- `src/lib/db/migrationRunner.ts` — ụdị migrations
+- `src/lib/db/migrations/` — mbipute SQL faịlụ
+- `src/lib/db/encryption.ts` — ndị enyemaka nzuzo
+- `src/lib/db/backup.ts` — ndabere export/import
+- `src/lib/db/healthCheck.ts` — ahụike diagnostic
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## Nhazi Modul Domen
+## Nhazi Module ngalaba
 
-Ebe nchekwa data OmniRoute nwere **modul TypeScript 110 dị n'ọkwa kachasị elu** n'ime `src/lib/db/`. Modul domen ọ bụla:
+Koodu nchekwa data OmniRoute bi na modul TypeScript kacha elu na `src/lib/db/`. Modul ngalaba ọ bụla:
 
-- Na-ahụ maka otu tebụl ma ọ bụ karịa akọwapụtara nke ọma
-- Na-ebupụ ọrụ CRUD nwere ụdị
-- Anaghị emetụ tebụl modul ọzọ aka
-- Na-eji `getDbInstance()` sitere na `core.ts` iji nweta DB
+- Nwere otu tebụl ma ọ bụ karịa akọwapụtara
+- Mbupu pịnyere ọrụ CRUD
+- Emetụla tebụl modul ọzọ aka
+- Na-eji `getDbInstance()` si `core.ts` nweta DB
 
-### Modul DB 110 Dị n'Ọkwa Kachasị Elu
+### Modul DB dị elu
 
-OmniRoute nwere **faịlụ TypeScript 110 dị n'ọkwa kachasị elu** n'ime `src/lib/db/`. N'okpuru bụ ụfọdụ modul ndị bụ isi; lee ndepụta ndekọ ahụ maka ndepụta zuru ezu:
+N'okpuru bụ nlele nke modul isi; hụ akwụkwọ ndekọ aha `src/lib/db/` maka ndepụta zuru ezu:
 
-| Modul                   | Tebụl                                                          | Ọrụ                                                                      |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `providers.ts`          | `provider_connections`                                         | Ndebanye onye na-eweta OAuth/API key na nzere                            |
-| `models.ts`             | `key_value` (data model)                                       | Nkọwa model, ikike, na ọnụahịa                                           |
-| `combos.ts`             | `combos`                                                       | Nhazi na usoro nhazi ụzọ combo                                           |
-| `apiKeys.ts`            | `api_keys`                                                     | Usoro ndụ API key, oke ikike, na nsuso oke ojiji                         |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Nhazi sistemụ na ebe nchekwa KV a na-ekekọrịta                           |
-| `backup.ts`             | —                                                              | Ọrụ mbupụ/mbubata ndabere                                                |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Nhazi proxy na iwu nhazi ụzọ                                             |
-| `prompts.ts`            | `prompt_templates`                                             | Template prompt ndị enwere ike iji ọzọ na njikwa ụdị                     |
-| `webhooks.ts`           | `webhooks`                                                     | Ndenye aha webhook ndị ihe omume na-akpalite na ndekọ ha                 |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Ndekọ nyocha maka arịrịọ ọ bụla (nhọrọ, nnukwu olu)                      |
-| `domainState.ts`        | `domain_*` (tebụl 5)                                           | Mmefu domen, circuit breakers, mkpọchi, agbụ fallback, na akụkọ ọnụ ahịa |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | API key enyere ikike maka MCP/A2A                                        |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Ojiji oke e dekọrọ n'akụkọ ihe mere eme                                  |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Jikọta model na ndabara combo                                            |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Ọnọdụ na-adịgide adịgide akọwapụtara maka CLI                            |
-| `encryption.ts`         | —                                                              | Ngwa enyemaka maka izo na ikpughe mpaghara                               |
-| `readCache.ts`          | —                                                              | Cache dị na ebe nchekwa maka ọrụ ndị na-agụ data nke ukwuu               |
-| `secrets.ts`            | `key_value` (ndekọ ezoro ezo)                                  | Nchekwa ihe nzuzo ezoro ezo                                              |
-| `stateReset.ts`         | —                                                              | Hichapụ/weghachite ọnọdụ DB maka nnwale                                  |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Ọnọdụ session maka inyefe ọrụ agent                                      |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Nsuso ojiji                                                              |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Nhazi compression                                                        |
+| Modul                   | Tebụl                                                          | Ọrụ                                                                                |
+| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | ndebanye aha onye na-eweta OAuth/API na nzere                                      |
+| `models.ts`             | `key_value` (data ihe nlereanya)                               | Nkọwa nlereanya, ikike, ọnụahịa                                                    |
+| `combos.ts`             | `combos`                                                       | Ngwakọta ụzọ ụzọ na ịtụ                                                            |
+| `apiKeys.ts`            | `api_keys`                                                     | API igodo ndụ okirikiri, oghere, nsochi oke                                        |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Nhazi sistemu yana ụlọ ahịa KV nkekọrịta                                           |
+| `backup.ts`             | —                                                              | Ndabere ọrụ export/import                                                          |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Nhazi proxy na iwu ụzọ ụzọ                                                         |
+| `prompts.ts`            | `prompt_templates`                                             | Ndebiri ozugbo enwere ike ijikwa ya, mbipute                                       |
+| `webhooks.ts`           | `webhooks`                                                     | Ndebanye aha webhook na ndekọ na-eme emume                                         |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Ndekọ ndekọ nyocha kwa otu (nhọrọ, oke olu)                                        |
+| `domainState.ts`        | `domain_*`                                                     | Usoro mmefu ego ngalaba, ndị na-agbaji sekit, mkpọchi, ụdọ azụ azụ, akụkọ ọnụ ahịa |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Igodo API akwadoro maka MCP/A2A                                                    |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Ojiji oke n'akụkọ ihe mere eme                                                     |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | Ụdị maapụ iji jikọta ndabara                                                       |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Ọnọdụ na-adịgide adịgide kpọmkwem CLI                                              |
+| `encryption.ts`         | —                                                              | Ndị enyemaka maka ubi encrypting/decrypting                                        |
+| `readCache.ts`          | —                                                              | Cache ebe nchekwa maka ops dị oke ọgụgụ                                            |
+| `secrets.ts`            | `key_value` (ntinye ezoro ezo)                                 | Nchekwa nzuzo ezoro ezo                                                            |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB steeti maka ule                                                      |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Ọnọdụ nnọkọ maka inyefe onye nnọchi anya                                           |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Nchicha ojiji                                                                      |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Nhazi mkpakọ                                                                       |
 
-### Oke Modul
+### Oke modul
 
-Otu iwu nhazi bụ isi: **modul anaghị enweta tebụl ibe ha ozugbo**. Iji rụọ ọrụ na data modul ọzọ, bubata ọrụ ahụ site na modul ahụ.
+Isi iwu ụkpụrụ ụlọ:** modul anaghị abanye na tebụl ibe ha ozugbo** . Iji rụọ ọrụ na data modul ọzọ, bubata ọrụ site na modul ahụ.
 
 ```ts
-// ❌ EZIGHỊ EZI: SQL kpọmkwem sitere na modul ọzọ
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ ZIRI EZI: jiri ọrụ modul providers
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-A na-amanye iwu a site na nyocha koodu — enweghị nyocha static, mana a na-akọ mmebi iwu.
+A na-amanye iwu a site na nyocha koodu — enweghị nlele kwụ ọtọ, mana etinyere mmebi iwu.
 
 ---
 
-## Skima Ndabere (tebụl 17)
+## Atụmatụ ntọala
 
-`core.ts` na-akọwa tebụl ndabere 17 dị na `SCHEMA_SQL`. Mbugharị `001_initial_schema.sql` na-emepụta ha, ha na-abụkwa skima bụ isi.
+`core.ts` na-akọwapụta tebụl ndị dị na `SCHEMA_SQL` wee mepụta ha mgbe ọ meghere nchekwa data, tupu ịkwaga na-agba ọsọ. Ya mere e dekọrọ mbugharị `001_initial_schema.sql` dị ka etinyere ya.
 
-### Tebụl Ndị Bụ Isi (emepụtara na mbugharị mbụ)
+### Tebụl isi
 
-| Tebụl                      | Ebumnuche                                 | Kọlụm ndị dị mkpa                                                       |
-| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Nzere njirimara ndị na-eweta (ezoro ezo)  | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Ozi ntụgharị ọnụ ndị na-eweta             | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Ebe nchekwa KV izugbe                     | `namespace`, `key`, `value`                                             |
-| `combos`                   | Nkọwa ngwakọta ntụgharị                   | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Igodo API maka ọnụ ụzọ                    | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Metadata nke nchekwa data                 | `key`, `value`                                                          |
-| `usage_history`            | Ndekọ ojiji arịrịọ                        | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Payload arịrịọ na nzaghachi               | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Ndekọ arịrịọ proxy                        | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Agbụ njikọ ụdịdị-na-onye-na-eweta         | `model`, `chain`                                                        |
-| `domain_budgets`           | Mmefu ego maka ngalaba ọ bụla             | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Akụkọ nrụgharị mmefu ego                  | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Nsochi ọnụ ahịa maka ngalaba ọ bụla       | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Ọnọdụ oke-ọnụọgụ arịrịọ nke ngalaba       | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Ọnọdụ circuit breaker maka ngalaba ọ bụla | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Cache nzaghachi LLM                       | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Snapshot oke eji eme ihe n’oge gara aga   | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| Tebụl                      | Ebumnuche                              | Ogidi igodo                                                             |
+| -------------------------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Asambodo onye na-eweta (ezoro ezo)     | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Ozi okporo ụzọ onye na-eweta           | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Ụlọ ahịa KV izugbe                     | `namespace`, `key`, `value`                                             |
+| `combos`                   | Nkọwa combo ụzọ ụzọ                    | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | igodo API maka ọnụ ụzọ ámá             | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | metadata database                      | `key`, `value`                                                          |
+| `usage_history`            | Rịọ ndekọ ojiji                        | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Rịọ ibu ugwo & nzaghachi               | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Ndekọ arịrịọ proxy                     | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Agbụ ihe atụ-na-enye                   | `model`, `chain`                                                        |
+| `domain_budgets`           | Na-emefu mmefu ego nke otu ngalaba     | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Akụkọ nrụpụta mmefu ego                | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Nleba ọnụ ahịa kwa ngalaba             | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Oke ngalaba-oke steeti                 | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Steeti emebi sekit kwa ngalaba         | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | cache nzaghachi LLM                    | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Ihe nhọpụta nke oke akụkọ ihe mere eme | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | ndebiri igodo API                      | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Tebụl Ndị Ọzọ (ndị mbugharị mechara tinye)
+### Tebụl ndị ọzọ (nke mbugharị ndị ọzọ gbakwunyere)
 
-Mbugharị ndị sochirinụ na-agbakwunye tebụl dịka:
+Mbugharị ndị na-esote na-agbakwunye tebụl dị ka:
 
-- `cli_tool_state` (mbugharị 011) — ọnọdụ ngwa CLI
-- Tebụl `mcp_*` — nyocha sava MCP
-- Tebụl `a2a_*` — ọnọdụ ọrụ A2A
-- Tebụl `usage_*` — nsochi ojiji
-- Tebụl `plugin_*` — sistemụ plugin
-- `skill_executions` — akụkọ mmezu nka
-- Tebụl `memory_*` — sistemụ ebe nchekwa
-- Tebụl `compression_*` — sistemụ mkpakọ
-- Tebụl `webhook_*` — ndekọ nnyefe webhook
-- Tebụl `acp_*` — Agent Client Protocol
-- Tebụl `oneproxy_*` — ebe ahịa 1proxy
-- `proxy_assignments` — njikọ oke proxy
-- `detailed_call_artifacts` — metadata nke artifact ndekọ oku
-- `quota_alert_history` — nyocha ọkwa oke eji eme ihe
-- `command_code_auth_sessions` — nnọkọ OAuth nke Command Code
+- `cli_tool_state` (mbugharị 011) — CLI ngwá ọrụ steeti
+- `mcp_*` tebụl — MCP ihe nkesa nyocha
+- `a2a_*` tebụl — A2A ọrụ steeti
+- `usage_*` tebụl — ojiji nsuso
+- `plugin_*` tebụl — ngwa mgbakwunye usoro
+- `skill_executions` — nkà igbu akụkọ ihe mere eme
+- `memory_*` tebụl — ebe nchekwa usoro
+- `compression_*` tebụl — usoro mkpakọ
+- `webhook_*` tebụl — webhook ndekọ nnyefe
+- `acp_*` tebụl — Agent Client Protocol
+- `oneproxy_*` tebụl — 1proxy ahịa
+- `proxy_assignments` — proxy scope njikọ
+- `detailed_call_artifacts` — oku log artifacts metadata
+- `quota_alert_history` — quota alert audit
+- `command_code_auth_sessions` — Koodu iwu OAuth sessions
 
-Ndepụta zuru ezu nke tebụl ihe dịka 30+ dị na `src/lib/db/migrations/`.
+Ndepụta tebụl zuru ezu dị na `src/lib/db/migrations/`.
 
 ---
 
@@ -407,66 +408,67 @@ A na-akagbu cache mgbe ọ bụla e dere ihe na tebụl kwekọrọ na ya.
 
 ---
 
-## Ndabere na Mweghachi
+## Ndabere na Iweghachite
 
-### Iji Aka Mepụta Ndabere
+### Ndabere akwụkwọ ntuziaka
 
 ```bash
-# Jiri CLI mepụta ndabere mpaghara
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# Ma ọ bụ site na API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Faịlụ ndabere ahụ gụnyere:
+Faịlụ ndabere gụnyere:
 
-- Tebụl DB niile (a haziri ha ka ha bụrụ JSON)
-- Ihe ndekọ oku (e tinyere koodu base64, ma ọ bụrụ na achọrọ)
-- Ntọala + ihe nzuzo (e zoro ezo)
-- Nhazi plugin
+- Tebụl DB niile (nke edobere ruo JSON)
+- Ihe ndekọ ndekọ oku (base64-encoded, nhọrọ)
+- Ntọala + nzuzo (ezoro ezo)
+- Nhazi ngwa mgbakwunye
 
-### Mweghachi
+### Weghachite
 
 ```bash
-# Site na CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Site na API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Ịdọ aka ná ntị**: Mweghachi na-edegharị DB niile. Buru ụzọ kwụsị ndị ahịa niile.
+> **Ịdọ aka ná ntị** : Iweghachi na-edegharị DB dum. Kwụsị ndị ahịa na usoro ọ bụla ọzọ site na iji ndekọ data a, gụnyere oge nọrọ na njikere, tupu ịmalite iweghachite ma ọ bụ mbubata ndabere SQLite. Debe usoro ndị ahụ ruo mgbe arụ ọrụ zuru oke.
 
-### Ndabere Akpaaka
+Mweghachi n'ịntanetị (`POST /api/db-backups`) na SQLite mbubata (`POST /api/db-backups/import`) weghachi HTTP 409 ma ọ bụrụ na ha achọpụta njikọ ọzọ site na iji nchekwa data SQLite nwa afọ na ọnọdụ WAL (dere-n'ihu log). Nke a bụ nlele mbọ kacha mma, ọ bụghị mkpọchi pụrụ iche n'ofe nnọchi faịlụ. Ọ nwere ike tufuo usoro meghere faịlụ ahụ mana o mebeghị nkwupụta SQL mbụ ya, ma ọ bụ nke mepere faịlụ ahụ mgbe nlele ikpeazụ gasịrị. Ọ dịghị maka faịlụ ndị na-abụghị WAL ma ọ bụ ọkwọ ụgbọala `sql.js`. Mweghachi ma ọ bụ mbubata na-aga nke ọma abụghị ihe akaebe na a kwụsịrị usoro ndị ọzọ.
+
+### Ndabere akpaghị aka
 
 ```bash
-# Jiri CLI mee ka ndabere kwa ụbọchị na-arụ ọrụ na-akpaghị aka
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Ọrụ ndabere na sava na-eme nhazi oge a; ọrụ ahụ na-arụ ọrụ kwa sekọnd 30
-(nke ndabara) ma na-enyocha okwu cron ahụ megide oge mpaghara sava.
+A na-eme usoro ihe nkesa-n'akụkụ nkesa site na ọrụ ndabere nke na-etinye akara sekọnd 30 ọ bụla (ndabere) ma na-enyocha okwu cron megide oge nkesa mpaghara.
 
-| Mgbanwe                                     | Nke ndabara | Nkọwa                                                                                                                               |
-| ------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000`     | Etiti oge ọrụ na ms (opekata mpe `5000`). Ọ ga-adị mkpụmkpụ karịa 60 s iji daba n’ime nkeji cron kwekọrọ n’ụzọ a pụrụ ịtụkwasị obi. |
+| Na-agbanwe agbanwe                          | Ọdabara | Nkọwa                                                                                                                   |
+| ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | Tinye akara na nkeji na ms (min `5000`). Ga-adị mkpụmkpụ karịa 60s iji rute ntụkwasị obi n'ime nkeji cron dabara adaba. |
 
-### Ndabere SQLite Mgbe Ọ Na-arụ Ọrụ
+### SQLite Hot ndabere
 
-Maka ime ndabere DB na-arụ ọrụ n’akwụsịghị ọrụ ya:
+Maka nkwado ndabere oge efu nke DB dị ndụ:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Nke a na-eji API ndabere SQLite nke ịntanetị — ọ dị nchebe ịrụ ya mgbe OmniRoute na-arụ ọrụ.
+Nke a na-eji SQLite's online ndabere API — safe na-agba ọsọ mgbe OmniRoute na-agba ọsọ.
 
 ---
 
@@ -480,14 +482,14 @@ agbanyere WAL na ndabara. Maka ibu ọrụ ederede dị elu, tụlee:
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute anaghị edobe `journal_size_limit`. Ebe nleba anya na-ebuga okpokolo agba WAL n'ime faịlụ bụ isi, mana faịlụ WAL na-edobe nha ya kacha ukwuu. Onye nche `OMNIROUTE_WAL_GUARD_MAX_MB` na-adọ aka na ntị na-agba `wal_checkpoint(RESTART)`; ọ bụghị okpu nke nha disk.
+OmniRoute anaghị edobe `journal_size_limit`. Ebe nleba anya na-ebuga okpokolo agba WAL n'ime faịlụ bụ isi, mana faịlụ WAL na-edobe nha ya kacha ukwuu. Onye nche `OMNIROUTE_WAL_GUARD_MAX_MB` na-adọ aka ná ntị ma na-agba ọsọ `wal_checkpoint(RESTART)`, nke ọ na-awụpụ mgbe nlele ahụike, `VACUUM` ma ọ bụ onye na-agụ akwụkwọ nwere faịlụ na-emeghe; ọ bụghị okpu nke nha disk.
 
 ### Index
 
 Ndekọ mkpịsị ugodi maka arụmọrụ (nke mbugharị mebere na akpaghị aka):
 
-- `idx_models_provider` — ihe nleba anya ihe nlere anya site n'aka onye na-eweta ya
-- `idx_combo_targets_combo_id` — ngwakọta ebumnuche mgbasa
+- `idx_models_provider` — ihe nleba anya nke onye na-eweta ya
+- `idx_combo_targets_combo_id` — combo ebumnuche mgbasawanye
 - `idx_usage_history_api_key_timestamp` — ojiji nyocha
 - `idx_quota_snapshots_api_key_window` — nsochi oke
 - `idx_call_logs_timestamp` — ajụjụ ndekọ oku
@@ -501,7 +503,7 @@ CREATE INDEX IF NOT EXISTS idx_my_table_my_column ON my_table(my_column);
 
 ### Ebe nchekwa-Mapped I/O
 
-Maka nnukwu ọdụ data (> 10GB), enwere ike ịhazi maapụ ebe nchekwa site na SQLite pragma:
+Maka nnukwu ọdụ data (> 10GB), enwere ike gbanwee maapụ ebe nchekwa site na SQLite pragma:
 
 ```sql
 -- Set via SQLite pragma (adjust in core.ts or runtime)
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Na-agba ọsọ kwa ọnwa n'oge windo ndị nwere obere okporo ụzọ. (ụdị WAL na-ebelata mkpa ahụ, mana ọ naghị ewepụ ya.)
 
+Ihe nkesa na-agbakwa `VACUUM` n'onwe ya, na nhazi ibe nke nchekwa ma ọ bụ site na bọtịnụ ya (`src/lib/db/vacuumScheduler.ts`). `VACUUM` zuru ezu na-agba ọsọ na usoro nwatakịrị, ya mere arịrịọ na `/healthz` na-arụ ọrụ, mana SQLite na-ejide mkpọchi ederede ruo mgbe ọ kwụsịrị:** na-ede ada n'oge** , gụnyere akụkọ ojiji, ndekọ arịrịọ na ntọala. N'ihi ya:
+
+- A na-echekwa nzere eweghachitere, iji oke akara akara, mmefu mmefu ego yana nkwụsị ma ọ bụ njehie ikpeazụ nke akaụntụ mgbe `VACUUM` kwụsịrị. Ruo mgbe ahụ oke anaghị agụta ojiji ahụ, yana akaụntụ jụrụ otu arịrịọ nwere ike ịnwale ọzọ site na nke ọzọ.
+- Oke USD kwa-igodo gụọ akụkọ ojiji. A na-anwalegharị ihe odide ya maka ihe dị ka sekọnd 30 wee daa, yabụ ọtụtụ ojiji sitere na ogologo `VACUUM` anaghị agụta ha.
+- Ejighị akaụntụ ma ọ bụ igodo API ikpeazụ, ntụtụ mmekọ na ihe nlereanya a na-eji mee ihe na nnọkọ, ya mere round-robin nwere ike iburu otu akaụntụ ahụ ọzọ.
+- Mgbe `401` gasịrị, arịrịọ na-echere ihe ruru 30 sekọnd maka `VACUUM` tupu ọ nwaa akaụntụ ọzọ.
+- Arịrịọ nke na-ejide ụgwọ mgbazinye naanị njikọ ada ada, n'ihi na enweghị ike ịlele mgbazinye ahụ.
+- A na-ejide azụ azụ OAuth n'oge `VACUUM`, n'ihi na ụfọdụ ndị na-enye ihe na-anabata akara ngosi ume ọhụrụ ọ bụla naanị otu ugboro na nke ọhụrụ enweghị ike ịchekwa ya. Akaụntụ nke ohere ịnweta ya kubie ume ka ọ dị ugbu a enweghị ike iji ya ruo mgbe `VACUUM` kwụsịrị.
+- A kwụsịrị `VACUUM` mgbe awa 24 gachara. SQLite wee tụfuo nrụgharị akụkụ ahụ.
+- Na nchekwa data nke 128 MiB ma ọ bụ karịa usoro ahụ anaghị amalite `VACUUM` zuru ezu. Ọ na-edekọ ịdọ aka ná ntị wee hapụ arịrịọ ahụ ka ọ nọrọ. Malite ya site na ibe Nchekwa na windo dị jụụ, ma ọ bụ mee ya na-anọghị n'ịntanetị na ihe nkesa kwụsịrị, nke na-efunahụ ọ dịghị ede. Ibe ahụ na-arịọ maka nkwenye mbụ.
+- Ebe nchekwa data nke adịlarị `auto_vacuum = INCREMENTAL`, na-enweghị ọnọdụ ọzọ echekwara, ọ dịghị mkpa `VACUUM` zuru ezu; usoro nhazi ahụ na-eweghachite batch nke ibe n'oke ọ bụla.
+- Ịchekwa ụdị `auto_vacuum` dị iche anaghị ewughachi faịlụ ahụ. A na-edekọ mgbanwe ahụ ma tinye ya na `VACUUM` na-esote; ruo mgbe ahụ ibe nchekwa na-egosi ọnọdụ faịlụ ka na-eji. Ka ịgbanwee nnukwu nchekwa data na-anọghị n'ịntanetị:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- A na-etinye nha ibe ọhụrụ na nchekwa naanị n'okpuru 128 MiB.
+
+Nye ohere diski efu ihe dị ka okpukpu abụọ nke nchekwa data, maka nnomi SQLite nwa oge yana WAL.
+
 ---
 
-## Nnyocha Ahụike
+## Nyocha ahụike
 
-`src/lib/db/healthCheck.ts` na-enye **nyocha nsogbu ahụike n’ogo DB**:
+`src/lib/db/healthCheck.ts` na-enye** Nchọpụta ahụike ọkwa ọkwa DB** :
 
-Verb abụọ ahụ chọrọ authentication (`401` ma ọ bụghị ya). `GET` na-enyocha naanị; `POST` na-eme otu
-nnyocha ahụ ebe agbanyere `autoRepair`.
+Ngwaa abụọ a chọrọ nyocha (`401` ma ọ bụghị). `GET` nchoputa naanị; `POST` na-agba otu nlele ahụ site na ịgbanyere `autoRepair`.
 
 ```bash
-GET  /api/db/health   # nyochaa nsogbu
-POST /api/db/health   # nyochaa nsogbu + rụzie
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Nzaghachi ahụ bụ `DbHealthCheckResult` nke `runDbHealthCheck()` mepụtara
-(`src/lib/db/healthCheck.ts`):
+Nzaghachi bụ `DbHealthCheckResult` mepụtara `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Nzaghachi ahụ bụ `DbHealthCheckResult` nke `runDbHealthCheck()` mepụtara
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Mmefu ego domain rụtụrụ aka na API key ndị na-adịkwaghị.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Nzaghachi ahụ bụ `DbHealthCheckResult` nke `runDbHealthCheck()` mepụtara
 }
 ```
 
-| Field             | Ihe ọ pụtara                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | Ọ bụ `true` mgbe `issues` tọgbọ chakoo. `driver` anaghị emetụta ya ma ọlị.                                                                                 |
-| `issues[].type`   | Otu n’ime `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                 |
-| `repairedCount`   | Ahịrị ndị e rụziri n’oge run a; ọ na-abụ `0` mgbe `autoRepair` bụ false.                                                                                   |
-| `backupCreated`   | Ma e mere backup tupu nrụzi.                                                                                                                               |
-| `checkedAt`       | Timestamp ISO nke run ahụ na repair note ọ bụla o dere jikọrọ ọnụ.                                                                                         |
-| `driver.name`     | Driver SQLite na-enye database a nyochara ọrụ.                                                                                                             |
-| `driver.degraded` | Ọ bụ `true` mgbe database file anaghị akwado ndebanye n’ụzọ na-adịgide adịgide — fallback WASM `sql.js` (nchekwa faịlụ dum) ma ọ bụ database dị na memory. |
+| Ubi               | Pụtara                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` mgbe `issues` tọgbọ chakoo. `driver` anaghị emetụta ya.                                                                                    |
+| `issues[].type`   | Otu n'ime `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                        |
+| `repairedCount`   | Ahịrị arụziri n'oge ọsọ a; mgbe `0` mgbe `autoRepair` bụ ụgha.                                                                                    |
+| `backupCreated`   | Ma ọ bụ nkwado ndabere na mpaghara ewepụtara tupu arụkwa ya.                                                                                      |
+| `checkedAt`       | ISO timestamp na-ekekọrịta site na ọsọ na site na ndetu mmezi ọ bụla ọ na-ede.                                                                    |
+| `driver.name`     | SQLite ọkwọ ụgbọ ala na-eje ozi nchekwa data enyochala.                                                                                           |
+| `driver.degraded` | `true` mgbe edere anaghị akwado ya site na faịlụ nchekwa data — `sql.js` WASM fallback (nnọgidesi ike na faịlụ dum) ma ọ bụ nchekwa data nchekwa. |
 
-Ngwaọrụ MCP `omniroute_db_health_check` na-eweghachikwa otu payload ahụ.
+Otu ugwo a na-eweghachi site na ngwa `omniroute_db_health_check` MCP.
 
-Gbaa `PRAGMA integrity_check` iji chọpụta mmebi:
+Nlele nlele ahụ na-agbakwa na mmalite yana, na ndabara, kwa awa 6 ọ bụla. `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` na-agbanwe oge; `0` na-atụgharị nlele oge oge. Ewezuga na mmalite na nchekwa data n'okpuru 128 MiB, ọ na-agba ọsọ na usoro nwatakịrị ma kwụsị mgbe nkeji 30 gasịrị. Ndaghachi azụ `sql.js` na nchekwa data nchekwa enweghị usoro ụmụaka: n'ebe ahụ nlele na-egbochi ihe nkesa na enweghị oke oge. A na-enyocha nchekwa data `sql.js` nke nha ọ bụla tupu arịrịọ nke mbụ, belụsọ na agbanyere `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED`. Ndekọ ndekọ ahụ na-egosi mmalite, nha nchekwa data, ogologo oge na okwu ọ bụla achọtara. Ajụ iweghachite ndabere mgbe nlele ma ọ bụ `VACUUM` na-agba ọsọ.
+
+Gbaa `PRAGMA integrity_check` ka ịchọpụta nrụrụ aka:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# O kwesịrị ibipụta: ok
+# Should print: ok
 ```
 
-Ọ bụrụ na ọ weghachite ihe ọ bụla na-abụghị `ok`, **kwụsị iji database ahụ ozugbo** ma weghachite ya site na backup.
+Ọ bụrụ na ọ na-eweghachi ihe ọ bụla ọzọ karịa `ok`,** kwụsị iji nchekwa data ozugbo** ma weghachite site na nkwado ndabere.
 
 ---
 
-## Mweghachi Mgbe Ọdachi Mere
+## Iweghachite Ọdachi
 
-### Ọnọdụ 1: Faịlụ WAL Furu Efu
+### Ihe atụ 1: faịlụ WAL
 
-Faịlụ `-wal` adịghị, mana `-shm` na DB bụ isi ka dị mma:
+Faịlụ `-wal` na-efu mana `-shm` na isi DB adịghị:
 
 ```bash
-# Ọ ga-eweghachi onwe ya ozugbo e meghere ya ọzọ
+# Recovers automatically on next open
 omniroute
 ```
 
-Ọ bụrụ na SQLite enweghị ike iweghachi onwe ya na-akpaghị aka:
+Ọ bụrụ na SQLite enweghị ike weghachite onwe ya:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,35 +619,47 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Ọnọdụ 2: Faịlụ DB Bụ Isi Mebiri Emebi
+### Ihe dị n'ọnọdụ 2: Faịlụ DB mebiri emebi
 
-Weghachite ya site na nkwado ndabere:
+Mgbe OmniRoute enweghị ike ịgụ `storage.sqlite`, ọ na-akpọgharị faịlụ ahụ ka ọ bụrụ `storage.sqlite.probe-failed-<timestamp>`, kwụsị imeghe nchekwa data, na aha faịlụ na njehie ahụ. Ọ dịghị ihe na-ehichapụ, na ọ dịghị ihe nchekwa data na-ewere ọnọdụ ya.
+
+Ọ bụrụ na ị nwere nkwado ndabere na mpaghara `omniroute backup create` ma ọ bụ `omniroute backup auto enable`, kwụsị OmniRoute wee weghachi ya:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` na-ebudata naanị ebe nchekwa `.tar.gz` zuru ezu site na sava na-arụ ọrụ
-(`GET /api/db-backups/exportAll`, a chọrọ nzere onye njikwa); ọ naghị eweghachi ihe ọ bụla.
-
-### Ọnọdụ 3: Igodo Izo Ezo Furu Efu
-
-**Enweghị ike iweghachi ya** ma ọ bụrụ na igodo ahụ adịghị. Enweghị ike ịgụ oghere ndị ezoro ezo. Jiri aka tinye ndị na-eweta ọrụ niile ọzọ site na iji nzere ọhụrụ.
-
-> **Mbelata Ihe Ize Ndụ**: Na-edobe nkwado ndabere nke igodo izo ezo iche mgbe niile, ọ kachasị mma n'ime njikwa okwuntughe ma ọ bụ KMS.
-
-### Ọnọdụ 4: Diski Jupụtara
-
-SQLite ga-eweghachi njehie `SQLITE_FULL`. Hapụ ohere na diski, wee mee nke a:
+Ma ọ bụghị ya, jiri otu n'ime mbipụta akpaka nke ihe nkesa na-edobere na `db_backups/`. Njehie ahụ na-akpọ nke kachasị ọhụrụ nke mepere ma nwee data. Na OmniRoute kwụsịrị:
 
 ```bash
-# Mee checkpoint WAL iji hapụ ohere
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Debe faịlụ `storage.sqlite.probe-failed-*` ruo mgbe ịlelela data gị. Iji malite na nchekwa data efu kama, bugharịa faịlụ ahụ na nchekwa ọzọ wee malite OmniRoute.
+
+`omniroute sync pull [outPath]` na-ebudata ebe nchekwa `.tar.gz` zuru ezu site na sava na-agba ọsọ (`GET /api/db-backups/exportAll`, nzere onye ọrụ chọrọ); ọ dịghị eweghachi ihe ọ bụla.
+
+### Ihe atụ nke 3: Igodo nzuzo furu efu
+
+**Enweghị mgbake ga-ekwe omume** enweghị igodo. Enweghị ike ịgụpụta mpaghara ezoro ezo. Tinyegharịa ndị na-eweta niile na aka jiri nzere ọhụrụ.
+
+> **Mbelata** : Na-akwado igodo ezoro ezo mgbe ọ bụla iche, dị mma na njikwa okwuntughe ma ọ bụ KMS.
+
+### Ihe atụ 4: Disk zuru ezu
+
+SQLite ga-eweghachite mperi `SQLITE_FULL`. Oghere diski efu, wee:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
 ---
 
-## Ọrụ Ndị A Na-Ejikarị Eme Ihe
+## Ọrụ nkịtị
 
 ### Nyochaa Tebụl
 
@@ -632,7 +667,7 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Gụọ Ahịrị Ndị Dị na Tebụl Niile
+### Gụọ ahịrị na tebụl niile
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### Tọgharịa (Hichapụ) Data Niile
+### Tọgharịa (Hichapụ) Data niile
 
 ```bash
-# Buru ụzọ kwụsị OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Hichapụ faịlụ DB
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# Malitegharịa (ọ ga-emepụta DB efu ọzọ)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Maka nrụgharị **ahọpụtara** (dowe ndị na-eweta ọrụ, hichapụ ojiji):
+Maka a** nhọrọ** tọgharịa (dobe ndị na-eweta ya, hichapụ ojiji):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### Bupụ Otu Tebụl
+### Mbupu Otu Tebụl
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -723,6 +758,6 @@ Iji gbochie nke a, buru ụzọ nwalee mbugharị mgbe niile na otu oyiri.
 ## Hụkwa
 
 - [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — tebụl ojiji
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — nlekota ọnọdụ ọrụ
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — usoro mwepụta
-- Ebe mmalite: `src/lib/db/` (faịlụ 80+, ihe dịka ahịrị koodu 25K)
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — nlekọta ahụike
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — ntọhapụ eruba
+- Isi mmalite: `src/lib/db/`

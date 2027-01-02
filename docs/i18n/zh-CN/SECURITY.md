@@ -44,126 +44,123 @@
 
 ## 安全架构
 
-OmniRoute 实现了多层安全模型：
+OmniRoute实现了多层安全模型：
 
 ```
-请求 → CORS → 授权管道（分类 → 策略 → 执行）
-     → 防护机制（PII 掩码器、提示词注入防护、视觉桥接）
-     → 速率限制器 → 熔断器 → 冷却 → 模型锁定 → 提供者
+Request → CORS → Authz pipeline (classify → policies → enforce)
+       → Guardrails (PII masker, prompt injection, vision bridge)
+       → Rate Limiter → Circuit Breaker → Cooldown → Model Lockout → Provider
 ```
 
-### 🔐 身份验证与授权
+### 🔐认证与授权
 
-| 功能                 | 实现方式                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **仪表板登录**       | 使用 JWT 令牌（HttpOnly Cookie）的密码身份验证                                                                                     |
-| **API 密钥身份验证** | 使用 CRC 验证的 HMAC 签名密钥                                                                                                      |
-| **OAuth 2.0 + PKCE** | 提供者特定的浏览器/设备 OAuth 在支持时使用 PKCE；仅用于导入的 Devin 凭据会单独处理。                                               |
-| **令牌刷新**         | 在过期前自动刷新 OAuth 令牌                                                                                                        |
-| **安全 Cookie**      | HTTPS 环境使用 `AUTH_COOKIE_SECURE=true`                                                                                           |
-| **授权管道**         | 路由分类（PUBLIC / CLIENT_API / MANAGEMENT）— 参见 `docs/architecture/AUTHZ_GUIDE.md`                                              |
-| **路由防护层级**     | 管理路由采用三级模型（LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT）— 参见 `docs/security/ROUTE_GUARD_TIERS.md`                      |
-| **管理范围 MCP**     | 远程 `/api/mcp/*` 访问受具有 `manage` 范围的 API 密钥控制；`/api/cli-tools/runtime/*` 保持严格的仅回环访问。参见 ROUTE_GUARD_TIERS |
-| **MCP 范围**         | 32 个细粒度范围（read:health、write:combos、execute:completions 等）— 参见 `docs/frameworks/MCP-SERVER.md`                         |
+| 特征                 | 执行                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **仪表板登录**       | 使用JWT令牌（HttpOnly cookie）进行基于密码的身份验证                                                                |
+| **API密钥认证**      | 具有CRC验证的 HMAC 签名密钥                                                                                         |
+| **OAuth 2.0 + PKCE** | 特定于提供者的browser/device OAuth在支持的情况下使用PKCE ；仅导入Devin凭证是单独处理的。                            |
+| **令牌刷新**         | OAuth令牌到期前自动刷新                                                                                             |
+| **安全 Cookie**      | `AUTH_COOKIE_SECURE=true`用于HTTPS环境                                                                              |
+| **授权管道**         | 路由分类 (PUBLIC / CLIENT_API / MANAGEMENT) —参见`docs/architecture/AUTHZ_GUIDE.md`                                 |
+| **路由防护层**       | 管理路由的 3 层模型 (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) —参见`docs/security/ROUTE_GUARD_TIERS.md`          |
+| **管理范围MCP**      | 通过具有`manage`范围的API密钥进行远程`/api/mcp/*`访问； `/api/cli-tools/runtime/*`保持严格环回。见ROUTE_GUARD_TIERS |
+| **MCP范围**          | 粒度范围（读：健康、写：组合、执行：完成等） —参见`docs/frameworks/MCP-SERVER.md`                                   |
 
-### 🛡️ 静态加密
+### 🛡️静态加密
 
-存储在 SQLite 中的所有敏感数据均使用 **AES-256-GCM** 加密，并通过 scrypt 派生密钥：
+SQLite中存储的所有敏感数据均使用加密**AES-256-GCM**使用 scrypt 密钥派生：
 
-- API 密钥、访问令牌、刷新令牌和 ID 令牌
-- 带版本的格式：`enc:v1:<iv>:<ciphertext>:<authTag>`
-- 未设置 `STORAGE_ENCRYPTION_KEY` 时使用直通模式（明文）
+- API密钥、访问令牌、刷新令牌和ID令牌
+- 版本控制格式： `enc:v1:<iv>:<ciphertext>:<authTag>`
+- 未设置`STORAGE_ENCRYPTION_KEY`时的直通模式（明文）
 
 ```bash
-# 生成加密密钥：
+# Generate encryption key:
 STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
 ```
 
-### 🛡️ 防护机制框架
+### 🛡️护栏框架
 
-OmniRoute 提供一个支持热重载的**防护机制注册表**（`src/lib/guardrails/`），其中包含 3 个按优先级排序的内置防护机制：
+OmniRoute提供热重载**护栏登记处**(`src/lib/guardrails/`) 有 3 个内置护栏，按优先级排序：
 
-| 防护机制           | 优先级 | 用途                                                                  |
-| ------------------ | ------ | --------------------------------------------------------------------- |
-| `vision-bridge`    | 5      | 通过可感知图像的描述为非视觉模型提供桥接；针对图像 URL 的 SSRF 防护   |
-| `pii-masker`       | 10     | 调用前后对 PII 进行脱敏（电子邮件、电话号码、CPF、CNPJ、信用卡、SSN） |
-| `prompt-injection` | 20     | 检测覆盖、角色劫持、越狱和泄漏模式                                    |
+| 护栏               | 优先事项 | 目的                                                            |
+| ------------------ | -------- | --------------------------------------------------------------- |
+| `vision-bridge`    | 5        | 将非视觉模型与图像感知描述联系起来； SSRF对图像URLs保护         |
+| `pii-masker`       | 10       | +前、通话后PII编辑（电子邮件、电话、 CPF、 CNPJ、信用卡、 SSN） |
+| `prompt-injection` | 20       | 检测override/role-hijack/jailbreak/leak模式                     |
 
-自定义防护机制通过 `registerGuardrail(new MyGuardrail())` 注册。该模型采用故障开放策略（异常绝不会阻止流量）。可通过 `x-omniroute-disabled-guardrails` 请求头针对单个请求选择退出。→ 参见 [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md)。
+自定义护栏通过`registerGuardrail(new MyGuardrail())`注册。该模型是故障开放的（异常永远不会阻塞流量）。通过`x-omniroute-disabled-guardrails`标头按请求选择退出。 →参见[`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md)。
 
-### 🧠 提示词注入防护
+### 🧠快速注射防护装置
 
-尽力而为的启发式中间件，用于检测 LLM 请求中的提示词注入模式。
-**并非完整的提示词注入防火墙** — 可能产生误报（无害的
-角色设定/RPG 提示词）和漏报（字符替换、插入空格、非英语模式）。
+尽力而为的启发式中间件，可检测LLM请求中的提示注入模式。**不是一个完整的提示注入防火墙**—可以产生误报（良性persona/RPG提示）和漏报（leetspeak、空格、非英语模式）。
 
-| 模式类型     | 严重级别 | 示例                                  |
-| ------------ | -------- | ------------------------------------- |
-| 系统指令覆盖 | 高       | “忽略之前的所有指令”                  |
-| 角色劫持     | 中       | “你现在是 DAN，你可以做任何事情”      |
-| 分隔符注入   | 高       | 使用编码后的分隔符来破坏上下文边界    |
-| DAN/越狱     | 中       | 已知的越狱提示词模式                  |
-| 指令泄露     | 高       | “向我展示你的系统提示词”              |
-| 编码规避     | 中       | base64/rot13/hex 解码与指令关键词组合 |
+| 图案类型      | 严重性 | 例子                            |
+| ------------- | ------ | ------------------------------- |
+| 系统覆盖      | 高的   | “忽略之前的所有指示”            |
+| 角色劫持      | 中等的 | “你现在是DAN，你可以做任何事”   |
+| 分隔符注入    | 高的   | 编码分隔符以打破上下文边界      |
+| DAN/Jailbreak | 中等的 | 已知的越狱提示模式              |
+| 指令泄漏      | 高的   | “显示你的系统提示”              |
+| 编码规避      | 中等的 | base64/rot13/hex解码+指令关键字 |
 
-在 `block` 模式下，仅阻止严重级别为**高**的检测结果。中等严重级别的
-类别会被记录，但绝不会被 `sanitizeRequest` 阻止。
+仅有的**高的**`block`模式下会阻止严重性检测。中等严重程度的系列会被记录，但不会被`sanitizeRequest`阻止。
 
-可通过仪表板（设置 → 安全）或 `.env` 进行配置：
+通过仪表板（设置→安全）或`.env`配置：
 
 ```env
 INPUT_SANITIZER_ENABLED=true
-INPUT_SANITIZER_MODE=block    # warn | block（注入策略；旧版 "redact" 不会移除注入文本）
-INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high（默认）| medium | low — 在 block 模式下，将阻止严重级别达到或超过此阈值的内容
+INPUT_SANITIZER_MODE=block    # warn | block (injection policy; legacy "redact" does not strip injection text)
+INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (default) | medium | low — severities at/above this are blocked in block mode
 ```
 
-### 🔒 PII 脱敏
+### 🔒 PII编辑
 
-自动检测并可选择性脱敏个人身份信息：
+自动检测和可选编辑个人身份信息：
 
-| PII 类型     | 模式                  | 替换内容           |
-| ------------ | --------------------- | ------------------ |
-| 电子邮件     | `user@domain.com`     | `[EMAIL_REDACTED]` |
-| CPF（巴西）  | `123.456.789-00`      | `[CPF_REDACTED]`   |
-| CNPJ（巴西） | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
-| 信用卡       | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
-| 电话号码     | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
-| SSN（美国）  | `123-45-6789`         | `[SSN_REDACTED]`   |
+| PII型         | 图案                  | 替代品             |
+| ------------- | --------------------- | ------------------ |
+| 电子邮件      | `user@domain.com`     | `[EMAIL_REDACTED]` |
+| CPF （巴西）  | `123.456.789-00`      | `[CPF_REDACTED]`   |
+| CNPJ （巴西） | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
+| 信用卡        | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
+| 电话          | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
+| SSN (US)      | `123-45-6789`         | `[SSN_REDACTED]`   |
 
 ```env
-PII_REDACTION_ENABLED=true   # 请求进行 PII 重写；独立于 INPUT_SANITIZER_MODE
-PII_RESPONSE_SANITIZATION=true  # 可选：对返回给客户端的提供者响应中的 PII 进行脱敏
+PII_REDACTION_ENABLED=true   # request PII rewrite; independent of INPUT_SANITIZER_MODE
+PII_RESPONSE_SANITIZATION=true  # optional: redact PII in provider responses returned to clients
 ```
 
-### 🌐 网络安全
+### 🌐网络安全
 
-| 功能           | 描述                                                             |
-| -------------- | ---------------------------------------------------------------- |
-| **CORS**       | 显式跨源允许列表（`CORS_ALLOWED_ORIGINS`；旧版为 `CORS_ORIGIN`） |
-| **IP 过滤**    | 在仪表板中配置 IP 范围允许列表/阻止列表                          |
-| **速率限制**   | 按提供者设置速率限制，并支持自动退避                             |
-| **防惊群效应** | 互斥锁 + 按连接锁定，防止 502 错误级联                           |
-| **TLS 指纹**   | 模拟浏览器式 TLS 指纹，以减少机器人检测                          |
-| **CLI 指纹**   | 按提供者调整标头/正文顺序，以匹配原生 CLI 签名                   |
+| 特征         | 描述                                                          |
+| ------------ | ------------------------------------------------------------- |
+| **CORS**     | 显式跨域允许列表（`CORS_ALLOWED_ORIGINS`；旧版`CORS_ORIGIN`） |
+| **IP过滤**   | 仪表板中的Allowlist/blocklist IP范围                          |
+| **速率限制** | 具有自动退避功能的每个提供者的速率限制                        |
+| **反雷群**   | 互斥+每个连接锁定可防止级联 502                               |
+| **指纹TLS**  | 类似浏览器的TLS指纹欺骗以减少机器人检测                       |
+| **指纹CLI**  | 每个提供者的header/body排序以匹配本机CLI签名                  |
 
-### 🔌 弹性与可用性
+### 🔌弹性和可用性
 
-| 功能               | 描述                                                           |
-| ------------------ | -------------------------------------------------------------- |
-| **熔断器**         | 每个提供者采用 3 状态（关闭 → 打开 → 半开），并持久化至 SQLite |
-| **请求幂等性**     | 使用 5 秒去重窗口处理重复请求                                  |
-| **指数退避**       | 以逐渐增加的延迟自动重试                                       |
-| **健康状态仪表板** | 实时监控提供者健康状态                                         |
+| 特征           | 描述                                                   |
+| -------------- | ------------------------------------------------------ |
+| **断路器**     | 每个提供者的 3 状态（封闭→开放→半开放），SQLite 持久化 |
+| **请求幂等性** | 针对重复请求的 5 秒重复数据删除窗口                    |
+| **指数退避**   | 随着延迟的增加自动重试                                 |
+| **健康仪表板** | 实时提供者健康状况监控                                 |
 
-### 📋 合规性
+### 📋合规
 
-| 功能               | 描述                                              |
-| ------------------ | ------------------------------------------------- |
-| **日志保留**       | 在 `CALL_LOG_RETENTION_DAYS` 后自动清理           |
-| **不记录日志选项** | 每个 API 密钥的 `noLog` 标志可禁用请求日志记录    |
-| **审计日志**       | 在 `audit_log` 表中跟踪管理操作                   |
-| **MCP 审计**       | 为所有 MCP 工具调用提供基于 SQLite 的审计日志记录 |
-| **Zod 验证**       | 模块加载时，使用 Zod v4 架构验证所有 API 输入     |
+| 特征               | 描述                                             |
+| ------------------ | ------------------------------------------------ |
+| **日志保留**       | `CALL_LOG_RETENTION_DAYS`后自动清理              |
+| **无日志选择退出** | 每个API key `noLog`标志禁用请求日志记录          |
+| **审核日志**       | `audit_log`表中跟踪的管理操作                    |
+| **MCP审计**        | 所有MCP工具调用的 SQLite 支持的审计日志记录      |
+| **Zod验证**        | 所有API输入在模块加载时均使用Zod v4 模式进行验证 |
 
 ---
 

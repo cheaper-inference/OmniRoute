@@ -4,19 +4,17 @@
 
 ---
 
-Paleiskite `omniroute` CLI savo nešiojamajame kompiuteryje, o pati „OmniRoute“ tegul veikia kitur
-(VPS, namų serveryje ar kitame jūsų „Tailnet“ įrenginyje). Vieną kartą prisijungiate naudodami
-`omniroute connect`, o nuo tada **kiekviena** CLI komanda nukreipiama į tą nuotolinį
-serverį — tos pačios komandos, ta pati išvestis, tik vykdoma nuotoliniame serveryje.
+Paleiskite `omniroute` CLI savo nešiojamajame kompiuteryje, o pats OmniRoute veikia kažkur kitur ( VPS, namų serveryje, kitame jūsų Tailnet kompiuteryje). Vieną kartą prisijungiate naudodami `omniroute connect` ir nuo tada CLI komandos nukreipia į tą nuotolinį serverį — tos pačios komandos, ta pati išvestis, tik vykdoma nuotolinio valdymo pulte. Kai kurie gali veikti tik tuo įrenginiu, kuriame jie veikia: žr. [Komandos, kurios lieka jūsų įrenginyje](#commands-that-stay-on-your-machine).
 
-Nereikia diegti jokio antro įrankio: nuotolinis režimas yra įprastas `omniroute` CLI
-ir aprėptimi apriboti **prieigos prieigos raktai**.
+Nėra antrojo įrankio, kurį reikia įdiegti: nuotolinis režimas yra įprastas `omniroute` CLI plus apimtis** prieigos žetonus** .
 
 ```bash
-npm install -g omniroute                 # įprastas CLI
-omniroute connect 192.168.0.15           # prisijungti (slaptažodis → aprėptimi apribotas prieigos raktas)
-omniroute models list                    # ← dabar pateikiamas NUOTOLINIO serverio modelių sąrašas
-omniroute configure codex                # ← pagal nuotolinį katalogą sukuriamas vietinis „Codex“ profilis
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI patvirtina jį per `GET /api/cli/whoami` ir išsaugo kaip aktyvų kontekstą
 
 ---
 
-## Aprėptys
+## Taikymo sritis
 
-Trys hierarchiniai lygiai (`admin ⊃ write ⊃ read`):
+Trys lygiai, hierarchinis (`admin ⊃ write ⊃ read`):
 
-| Aprėptis | Leidžiami veiksmai                                                                         |
-| -------- | ------------------------------------------------------------------------------------------ |
-| `read`   | pateikti sąrašą / peržiūrėti — `models list`, `providers status`, `logs`, `usage`, `cost`  |
-| `write`  | skaityti **ir** konfigūruoti / taikyti — `setup-codex`, `keys add`, `config set`, deriniai |
-| `admin`  | rašyti **ir** valdyti — `tokens` CRUD, pridėti teikėjus, paslaugos, politika, oauth        |
+| Taikymo sritis | Gali padaryti                                                                      |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `read`         | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`          |
+| `write`        | skaityti**+** configure/apply — `setup-codex`, `config set`, kombinacijos          |
+| `admin`        | rašyti**+** tvarkyti — `tokens` CRUD, pridėti teikėjus, paslaugas, politiką, oauth |
 
-Serveris nustato kiekvienam maršrutui reikalingą aprėptį pagal HTTP metodą
-(`GET`→read, keitimai→write) ir administratoriaus leidžiamų veiksmų sąrašą, skirtą jautrioms sritims
-(`/api/cli/tokens`, `/api/providers` keitimai, `/api/oauth`, `/api/services`, …).
-Nepakankamos aprėpties prieigos raktas gauna `403` su aiškiu pranešimu.
+Serveris nustato apimtį, kurios reikia kiekvienam maršrutui, naudodamas HTTP metodą (`GET` → skaitymas, mutacijos → rašymas) ir jautrių paviršių administratoriaus leistinų sąrašą (`/api/cli/tokens`, `/api/providers` ir `/api/provider-nodes` mutacijos, `/api/oauth`, `/api/services`, ...). Žr. [Valdymo autentifikavimas](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_). Nepakankamos apimties prieigos raktas gauna `403` su aiškiu pranešimu.
 
-> Procesus paleidžiantys maršrutai (`/api/services/*`, `/api/mcp/*`, …) lieka
-> pasiekiami **tik per loopback** — nuotolinis prieigos raktas niekada negali jų pasiekti, nepaisant jo aprėpties.
+> Maršrutai, kurie sukuria procesus (`/api/services/*`, `/api/mcp/*`, …), išlieka** tik grįžtamasis ryšys** — nuotolinis prieigos raktas niekada negali jų pasiekti, neatsižvelgiant į taikymo sritį.
+
+---
+
+## Komandos, kurios lieka jūsų kompiuteryje
+
+Šios komandos veikia duomenų bazėje, failuose arba mašinos, kurioje jos veikia, procesuose:
+
+| komandą                                                                                                                                                            | Nuotoliniam serveriui naudokite                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` pasiekia suderinamą mazgą) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                   |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                  |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                       |
+| `status`                                                                                                                                                           | `health`                                                          |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | ta pati komanda toje mašinoje                                     |
+
+Kai nuotoliniam serveriui suteikiate pavadinimą `--context` arba `--base-url`, jie sustoja, nieko nekeičia ir išspausdina komandą, kurią reikia naudoti. Kai tai ateina tik iš aktyvaus konteksto arba iš aplinkos, `keys add`, `keys list`, `keys remove` ir `providers rotate` taip pat sustoja; kiti veikia jūsų mašinoje ir taip sako.
+
+`keys add`, `keys list`, `keys remove`, `providers rotate` ir `combo` komandos kreipiasi į jūsų kompiuterio duomenų bazę tik tada, kai taikinys yra jūsų kompiuterio serveris ir tas serveris išjungtas. Trys `keys` komandos taip pat tai daro, kai tas serveris neturi reikiamo maršruto. Jūsų įrenginio serveris reiškia atgalinio ryšio adresą `PORT` (numatytasis `20128`), `DASHBOARD_PORT` arba `API_PORT`. Bet kuris kitas atgalinio ryšio prievadas gali būti tunelis į nuotolinį serverį, todėl jis skaičiuojamas kaip vienas. Tunelio viename iš jūsų kompiuterio prievadų negalima atskirti: uždarykite jį prieš paleisdami šias komandas.
+
+Jei pakeisite `PORT` išsaugoję kontekstą, `default` kontekstas išsaugos senąjį prievadą ir taip pat skaičiuojamas kaip nuotolinis serveris. Išsaugokite kontekstą naudodami naują prievadą ir perjunkite į jį:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -203,7 +224,7 @@ Codex, xAI (`xai-oauth`) ir Grok CLI (`grok-cli`) registruoja a** pataisyta** lo
 | `xai-oauth` | `http://127.0.0.1:56121/callback`                         |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`                         |
 
-`localhost` ten reiškia** kompiuteryje, kuriame veikia naršyklė** , o OmniRoutePKCE atgalinio skambinimo serveris klausosi** serverio** kilpa atgal. Atidarykite prietaisų skydelį LAN adresu, pvz. `http://192.168.0.15:20128`, ir jiedu niekada nesusitinka: prieigos kodas pristatomas į jūsų nešiojamojo kompiuterio `localhost:1455`, kur niekas neklauso, o paslaugų teikėjas nesugeba prisijungti, nepastebėdamas klaidos.
+`localhost` ten reiškia** kompiuteryje, kuriame veikia naršyklė** , o OmniRoute PKCE atgalinio skambinimo serveris klausosi** serverio** kilpa atgal. Atidarykite prietaisų skydelį LAN adresu, pvz. `http://192.168.0.15:20128`, ir jiedu niekada nesusitinka: prieigos kodas pristatomas į jūsų nešiojamojo kompiuterio `localhost:1455`, kur niekas neklauso, o paslaugų teikėjas nesugeba prisijungti, nepastebėdamas klaidos.
 
 Prietaisų skydelis tai aptinka prieš atidarydamas iššokantįjį langą ir rodo tunelio komandą, o ne leidžia tyliai prisijungti (#8046).
 
@@ -222,7 +243,7 @@ Reikalingi du persiuntimai, o persiųsti tik vieną vis tiek nepavyksta:
 
 Pakeiskite `1455` į `56121`/`56122` kai jungiate xAI arba Grok CLI, o `20128` į tikrąjį prietaisų skydelio prievadą. Laikykite tunelį atidarytą, kol ryšys bus rodomas kaip aktyvus.
 
-> **Nėra SSH prieigos?** Codex ir Grok CLI taip pat priima įklijuotą žetoną — the** Įklijuokite API raktą** /** Importuoti auth.json** prisijungimo dialogo lange. Šiame kelyje nėra atgalinio skambinimo, todėl jis veikia bet kurioje vietoje. Codex papildomai priima plikos prieigos prieigos raktą arba `~/.codex/auth.json` seanso blob. Nepermatomas Codex asmeninės prieigos prieigos raktas (`at-...`) patenka į** Prieigos prieigos raktas** skirtuką. Paskyra patikrinama prieš išsaugant prieigos raktą. Žetonas turi ribotą galiojimo laiką ir turėtų būti pasuktas, net jei išdavėjas nesiūlo galiojimo pabaigos. Ištrynus vietinį ryšį, prieigos raktas neatšaukiamas. Atšaukti jį https://chatgpt.com/admin/access-tokens. Tai suderinamumas su oficialiu patikimo privataus diegimo kredencialu, o ne patvirtinimu. Specialiame prieigos prieigos rakto puslapyje šiuo metu aprašomos verslo ir įmonės darbo vietos; bendrieji Codex autentifikavimo dokumentai vis dar apibūdina Enterprise.
+> **Nėra SSH prieigos?** Codex ir Grok CLI taip pat priima įklijuotą žetoną — the** Įklijuokite API raktą** /** Importuoti auth.json** prisijungimo dialogo lange. Šiame kelyje nėra atgalinio skambinimo, todėl jis veikia bet kurioje vietoje. Codex papildomai priima plikos prieigos prieigos raktą arba `~/.codex/auth.json` seanso blob. Nepermatomas Codex asmeninės prieigos prieigos raktas (`at-...`) patenka į** Prieigos prieigos raktas** skirtuką. Paskyra patikrinama prieš išsaugant prieigos raktą. Žetonas turi ribotą galiojimo laiką ir turėtų būti pasuktas, net jei išdavėjas nesiūlo galiojimo pabaigos. Ištrynus vietinį ryšį, prieigos raktas neatšaukiamas. Atšaukti jį <https://chatgpt.com/admin/access-tokens>. Tai suderinamumas su oficialiu patikimo privataus diegimo kredencialu, o ne patvirtinimu. Specialiame prieigos prieigos rakto puslapyje šiuo metu aprašomos verslo ir įmonės darbo vietos; bendrieji Codex autentifikavimo dokumentai vis dar apibūdina Enterprise.
 
 ---
 
@@ -244,86 +265,79 @@ omniroute tokens scopes               # paaiškina tris scope lygius
 
 ## Kodavimo CLI konfigūravimas iš nuotolinio katalogo
 
-`omniroute configure` nuskaito **aktyvaus serverio** tiesioginį modelių katalogą ir įrašo konfigūraciją **jūsų** kompiuteryje.
+`omniroute configure` skaito** aktyvus serveris** gyvų modelių katalogą ir įrašo konfigūraciją** tavo** mašina.
 
 ```bash
 omniroute configure codex
-#   Teikėjai: glm, kmc, ollamacloud, opencode-go, …
-#   Teikėjas: glm
-#   Modelio id: glm/glm-5.2
-#   ✔ Įrašyta ~/.codex/glm52.config.toml
-#   Naudojimas:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# neinteraktyviai
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# laikykite dažnai naudojamą modelį interaktyviojo pasirinkimo viršuje
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Pasirinkimo įrankis vietiniame faile `model-preferences.json` saugo tik modelių ID (niekada URL ar prisijungimo duomenų), apibrėžtus pagal kontekstą ir CLI tikslą. Mėgstamiausi rodomi prieš naujausius pasirinkimus. Naudokite `--unfavorite`, kad pašalintumėte pasirinktą modelį iš to konteksto / tikslo sąrašo.
+Rinkiklis vietiniame `model-preferences.json` faile išsaugo tik modelį IDs (niekada ne URLs arba kredencialus), aprėpiamą pagal kontekstą ir CLI tikslą. Mėgstamiausi rodomi prieš paskutinius pasirinkimus; naudokite `--unfavorite`, kad pašalintumėte pasirinktą modelį iš to context/target sąrašo.
 
-Įrašytas profilis nurodo išvadų raktą per aplinkos kintamąjį `OMNIROUTE_API_KEY`. Paslaptis niekada neįrašoma į diską. Vienkartinei bazinei Codex sąrankai (`[model_providers.omniroute]` blokas) žr. [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Parašytame profilyje nurodomas env var (`OMNIROUTE_API_KEY`) — išvados raktas, paslaptis niekada neįrašoma į diską. Norėdami sužinoti apie vienkartinę bazinę Codex sąranką ( `[model_providers.omniroute]` bloką), žr. [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI paleidimas prieš nuotolinį serverį (konfigūracija neįrašoma)
+### CLI paleidimas nuo nuotolinio valdymo pulto (konfigūracija neparašyta)
 
-`omniroute run <target>` taip pat atsižvelgia į aktyvų kontekstą: nuotolinio serverio bazinis URL ir konteksto prisijungimo duomenys įterpiami tik į paleidžiamą procesą.
+`omniroute run <target>` taip pat gerbia aktyvųjį kontekstą: nuotolinis bazinis URL ir konteksto kredencialas įvedami tik į sukurtą procesą.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → nuotolinis
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Tiksliai peržiūrėkite, kas būtų paleista (tik aplinkos kintamųjų pavadinimai, ne reikšmės):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-Tikslai: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (vienintelis šaltinis: `bin/cli/cli-manifest.mjs`). Qwen ir Gemini paleidžiami laikinuose izoliuotuose namų kataloguose, kurie pašalinami išeinant, todėl paleidimas niekada nepaliečia jūsų asmeninės įrankių konfigūracijos ir į ją nenutekėja.
+Tikslai: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (vienas šaltinis: `bin/cli/cli-manifest.mjs`). Qwen ir Gemini veikia su laikinai izoliuota būste, kuri pašalinama išėjus, todėl paleidimas niekada neliečia — ir nepatenka į — jūsų asmeninę įrankio konfigūraciją.
 
-### Sąrankos komandos pagal CLI
+### CLI sąrankos komandos
 
-Kiekvienas palaikomas CLI turi į nuotolinį serverį atsižvelgiančią sąrankos komandą (visos laikosi aktyvaus konteksto arba `--remote <url> --api-key <key>`):
+Kiekviena palaikoma CLI turi nuotolinio valdymo sąrankos komandą (visi paiso aktyvaus konteksto arba `--remote <url> --api-key <key>`). Įrankiui reikia API rakto, nes prieigos raktas nėra skirtas modeliams. Komandos, kurios įrašo raktą įrankio nustatymuose, paima pirmąją iš jų: `--api-key`, kontekste išsaugotas API klavišas, `OMNIROUTE_API_KEY`.
 
-| CLI         | Komanda                    | Ką ji įrašo                                                                                                                                                                                                      |
-| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiliai (pagal modelį)                                                                                                                                                           |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pagal modelį)                                                                                                                                                         |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: teikėjas `omniroute` su openai suderinama API ir visais katalogo modeliais (paleiskite `opencode -m omniroute/<model>`)                                                      |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režimas) + atspausdina VS Code plėtinio nustatymus įklijavimui (OpenAI suderinamas, Base URL **be** `/v1`)                                                       |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` nustatymai: OpenAI suderinamas, Base URL **su** `/v1`                                                                                               |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **su** `/v1`, raktas per `${{ secrets.OMNIROUTE_API_KEY }}`                                                              |
-| Cursor      | `omniroute setup-cursor`   | atspausdina programėlės veiksmus (Settings → Models → Override OpenAI Base URL **su** `/v1` + raktas + modelis). Cursor konfigūracija yra neskaidri SQLite duomenų bazė, todėl ji taikoma tik pokalbių skydeliui |
-| Roo Code    | `omniroute setup-roo`      | įrašo Roo importo failą JSON formatu (`~/.omniroute/roo-settings.json`) + nustato `roo-cline.autoImportSettingsPath` + atspausdina UI veiksmus (OpenAI suderinamas, Base URL **su** `/v1`)                       |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: teikėjas `openai-compat`, `base_url` **su** `/v1`, raktas per `$OMNIROUTE_API_KEY`                                                                                                 |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **su** `/v1`, raktą Zed nuskaito iš `$OMNIROUTE_API_KEY` (niekada neįrašomas)                                            |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **be** `/v1` + `GOOSE_MODEL`) + env receptas                                                                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **be** `/v1` + `model: openai/<id>`) + env receptas (`aider --message --yes`)                                                                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`, V4 įrašas `modelProviders.openai` + `OMNIROUTE_API_KEY` faile `~/.qwen/.env`                                                                                                            |
+| CLI           | komandą                    | Ką rašo                                                                                                                                                                              |
+| ------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex         | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiliai (kiekvienam modeliui)                                                                                                                        |
+| Claude Code   | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (kiekvienam modeliui)                                                                                                                      |
+| OpenCode      | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — su `omniroute` openai suderinamas teikėjas su kiekvienu katalogo modeliu (paleiskite `opencode -m omniroute/<model>`)                           |
+| Cline         | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI režimas) + išspausdina VS kodo plėtinio nustatymus, kuriuos reikia įklijuoti (suderinama su OpenAI, Base URL** be** `/v1`)           |
+| Kilo kodas    | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Kodas `kilocode.*` nustatymai — suderinamas su OpenAI, Bazinis URL** su** `/v1`                                                           |
+| Tęsti         | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase`** su** `/v1`, raktas per `${{ secrets.OMNIROUTE_API_KEY }}`                                 |
+| Cursor        | `omniroute setup-cursor`   | spausdina veiksmus programoje (Nustatymai → Models → Override OpenAI Base URL** su** `/v1` + raktas + modelis). Cursor konfigūracija yra tik nepermatomas SQLite — pokalbių skydelis |
+| Roo kodas     | `omniroute setup-roo`      | rašo Roo importas JSON (`~/.omniroute/roo-settings.json`) + nustato `roo-cline.autoImportSettingsPath` + spausdina UI žingsnius (suderinama su OpenAI, Base URL** su** `/v1`)        |
+| Crush         | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` teikėjas, `base_url`** su** `/v1`, raktas per `$OMNIROUTE_API_KEY`                                                                    |
+| Zed           | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url`** su** `/v1`, klavišą Zed nuskaito iš `$OMNIROUTE_API_KEY` (niekada neparašyta)             |
+| Žąsis         | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** be** `/v1` + `GOOSE_MODEL`) + env receptas                                                                  |
+| Pagalbininkas | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** be** `/v1` + `model: openai/<id>`) + env receptas (`aider --message --yes`)                                                                 |
+| Qwen kodas    | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` įrašas + `OMNIROUTE_API_KEY` į `~/.qwen/.env`                                                                                     |
 
 ```bash
-# OpenCode (openai suderinamas teikėjas, visi katalogo modeliai, nuotolinis VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # palikti tik atitinkamus modelius
-opencode -m omniroute/glm/glm-5.2 "..."          # pirma eksportuokite OMNIROUTE_API_KEY
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode taip pat turi turtingesnę **plugin** integraciją: `omniroute setup opencode`
-> (dabar atsižvelgianti į nuotolinį serverį per `--remote`) įdiegia `@omniroute/opencode-plugin`.
-> `setup-opencode` yra lengvesnė openai suderinama alternatyva. API raktas nurodomas
-> per `{env:OMNIROUTE_API_KEY}` ir niekada neįrašomas į diską.
+> OpenCode taip pat turi turtingesnį** papildinys** integravimas: `omniroute setup opencode` (dabar nuotolinis per `--remote`) įdiegia `@omniroute/opencode-plugin`. `setup-opencode` yra lengva, su atvira sistema suderinama alternatyva. Raktas API nurodomas per `{env:OMNIROUTE_API_KEY}` — kuris niekada nebuvo įrašytas į diską.
 >
-> OpenCode v2 vietoj jo naudokite `@omniroute/opencode-plugin-v2`: tas pats katalogas,
-> bet kitokia įkėlimo sutartis. Kai integracija prijungta, jis skaito raktą iš paties OpenCode
-> prisijungimo duomenų saugyklos, todėl nuotoliniam šliuzui `opencode.json` visai nereikia rakto.
+> OpenCode v2 vietoje naudokite `@omniroute/opencode-plugin-v2` : tas pats katalogas, kita kroviklio sutartis. Kai integravimas yra prijungtas, jis nuskaito raktą iš paties OpenCode kredencialų saugyklos, todėl nuotoliniam šliuzui `opencode.json` rakto visai nereikia.
 
 ---
 
-## Kontekstų valdymas (perjungimas tarp serverių)
+## Kontekstų tvarkymas (perjungimas tarp serverių)
 
-**Kontekstas** yra išsaugotas serveris (`baseUrl` + kredencialai + sritis). `omniroute connect`
-sukuria jį ir padaro aktyviu; nuo tada kiekviena komanda nukreipiama į jį. Valdykite ir
-perjunkite juos naudodami `omniroute contexts`:
+A** kontekste** yra išsaugotas serveris (baseUrl + kredencialų + apimtis). `omniroute connect` sukuria vieną ir suaktyvina; nuo tada komandos nukreiptos į jį. Tvarkykite ir perjunkite juos naudodami `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -336,17 +350,30 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Perjungti serverius** – kiekviena paskesnė komanda seka aktyvųjį kontekstą:
+**Perjungti serverius** — komandos seka aktyvų kontekstą, išskyrus [tas, kurios lieka jūsų kompiuteryje](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**Pridėti kontekstą rankiniu būdu** (vietoj `connect`), patikrinti arba pervadinti:
+**Pasirinkite vienos komandos serverį** be perjungimo. `--context` įvardija išsaugotą serverį, `--base-url` paima bet kokį adresą, o `--api-key` yra siuntimo raktas. Jie dirba prieš ir po komandos:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- Tvarka yra tokia: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, aktyvusis kontekstas. `launch`, `launch-codex`, `fcc-claude` ir `setup-*` komandos neskaito `OMNIROUTE_BASE_URL`. Komandoje, kurioje taip pat yra `--port`, `--base-url` ir `--context` laimi.
+- Konteksto kredencialas perduodamas tik to konteksto serveriui.
+- Tuščia reikšmė ir neišsaugotas kontekstas yra klaidos ir užklausa nesiunčiama.
+- Komanda, kuri siunčia pakeitimą kitam serveriui arba prašo jį patvirtinti, pirmiausia išspausdina adresą stderr: `Server: https://staging.example.com:20128`. `--quiet` tai slepia.
+- Keletas komandų naudoja vieną iš šių pavadinimų kažkam kitam. Po `nodes add` `--base-url` yra mazgo adresas; po `cost` `--api-key` rodo tik raktą su tokiu pavadinimu arba ID. Prieš komandą abu vis tiek pasirenka serverį ir raktą.
+
+**Pridėkite kontekstą rankiniu būdu** (vietoj `connect`), patikrinkite arba pervardykite:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -355,21 +382,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**Pašalinti kontekstą** – prašoma patvirtinimo; perduokite `--yes`, kad praleistumėte jį
-(reikalinga scenarijams / neinteraktyvioms apvalkalams, kurie kitu atveju saugiai atsisako):
+**Pašalinkite kontekstą** — ragina patvirtinti; Perduokite `--yes`, kad jį praleistumėte (būtina scenarijuose / neinteraktyviuose apvalkaluose, kurie kitu atveju saugiai atsisako):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) negali būti pašalintas. Pašalinus aktyvųjį kontekstą, grįžtama
-> prie `default`. Patarimas: pašalinus kontekstą, pašalinami tik **vietiniai** išsaugoti kredencialai –
-> atšaukite prieigos raktą serveryje naudodami `omniroute tokens revoke <id>`, kad iš tikrųjų
-> nutrauktumėte prieigą.
+> `default` (localhost) negalima pašalinti. Pašalinus aktyvų kontekstą, grįžtama į `default`. Patarimas: pašalinus kontekstą, tik atmetama** vietinis** išsaugoti kredencialai — atšaukti prieigos raktą serveryje su `omniroute tokens revoke <id>`, kad iš tikrųjų panaikintumėte prieigą.
 
-**Eksportuoti / importuoti** kontekstus (pvz., perkelti juos tarp mašinų). Eksportuojant
-pagal numatytuosius nustatymus praleidžiami kredencialai, įskaitant kredencialus, saugomus failų atsargine kopija. Naudokite
-`--include-secrets` aiškiai, kai reikalinga nešiojama atsarginė kopija su kredencialais:
+**Eksportas / importas** kontekstų (pvz., perkelti juos tarp mašinų). Eksportuojant pagal numatytuosius nustatymus neįtraukiami kredencialai, įskaitant atsarginio failo saugomus kredencialus. Naudokite `--include-secrets` aiškiai, kai reikia atsarginės kopijos su kredencialais:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -378,12 +399,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` išsprendžia raktų paketo nuorodas prieš eksportuojant ir nepavyksta, jei
-bet kuris nurodytas kredencialas negali būti perskaitytas. `--no-secrets` visada turi pirmenybę.
-Eksporto failai rašomi atomiškai su režimu `0600`. Aiškų eksportą su slaptais duomenimis
-laikykite slapta medžiaga. Sistemose be galvos, neturinčiose tinkamo OS raktų paketo, CLI
-grįžta prie `config.json` su režimu `0600` ir atspausdina vienkartinį įspėjimą;
-numatytasis eksportas šiame režime lieka redaguotas.
+`--include-secrets` išsprendžia raktų pakabuko nuorodas prieš eksportuojant ir nepavyksta, jei nepavyksta nuskaityti bet kurio nurodyto kredencialo. `--no-secrets` visada turi pirmenybę. Eksporto failai parašyti atomiškai naudojant režimą `0600`. Aiškų paslaptį turintį eksportą traktuokite kaip slaptą medžiagą. Sistemose be galvučių be tinkamo OS raktų pakabuko CLI grįžta į `config.json` su režimu `0600` ir išspausdina vienkartinį įspėjimą; numatytasis eksportavimas šiame režime lieka redaguotas.
 
 ---
 

@@ -108,42 +108,44 @@ Du trenger aldri en separat oversettelsesproxy når du bruker OmniRoute. **Alle 
 
 ## Kontekstvindu og komprimering
 
-### Felt for tokenkonfigurasjon
+### Token-konfigurasjonsfelt
 
-| Felt                             | Beskrivelse                                                                                                                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `model_context_window`           | Totalt tokenbudsjett for den aktive modellen. Angi modellens oppgitte grense.                                                                                                                                |
-| `model_auto_compact_token_limit` | Terskel som utløser automatisk komprimering av historikken. **Maksimum: 90 % av `model_context_window`** — verdier over 90 % ignoreres uten varsel.                                                          |
-| `tool_output_token_limit`        | Grense for antall tokens som lagres per verktøykallresultat i historikken. Forhindrer at ett stort verktøysvar fyller vinduet. **Dette er ikke maksimal utdata** — det er en lagringsgrense for historikken. |
-| `compact_prompt`                 | Innebygd overstyring av systemledeteksten som brukes under komprimering (v0.138+).                                                                                                                           |
+| Felt                             | Beskrivelse                                                                                                                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Totalt tokenbudsjett for den aktive modellen. Sett til modellens annonserte grense.                                                                                                       |
+| `model_auto_compact_token_limit` | Terskel som utløser automatisk historiekomprimering.** Maksimum: 90 % av `model_context_window`** — verdier over 90 % ignoreres stille.                                                   |
+| `tool_output_token_limit`        | Cap on tokens lagret per verktøyanropsutgang i historien. Hindrer en enkelt stor verktøyrespons fra å fylle vinduet.** Dette er ikke maksimal effekt** — det er en historielagringshette. |
+| `compact_prompt`                 | Inline overstyring for systemmeldingen som brukes under komprimering (v0.138 +).                                                                                                          |
 
-> **Merknad om `model_max_output_tokens`**: Dette feltet er **ikke en del av konfigurasjonsskjemaet til Codex CLI** (det finnes ikke i Codex-kodebasen for Rust). Det ignoreres uten varsel hvis det angis. Ikke stol på det — bruk `tool_output_token_limit` til å kontrollere hvor mye verktøyutdata som lagres i historikken.
+> **Merknad om `model_max_output_tokens`** : Dette feltet er** ikke en del av Codex CLI-konfigurasjonsskjemaet** (fraværende fra Codex Rust-kodebasen). Den ignoreres stille hvis den er satt. Ikke stol på det — bruk `tool_output_token_limit` for å kontrollere hvor mye verktøyutdata som lagres i historien.
 
 ### Kontekstvinduer etter modell
 
-| Modell                               | OmniRoute-ID                         | Kontekstvindu                | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ---------------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k pålitelig (1M maksimum) | 350,000        | 32,768              |
-| Kimi K2.7 (tenkende)                 | `kmc/kimi-k2.7`                      | 131,072                      | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                      | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (tenkende)         | `glm/glm-5.2`                        | 131,072                      | 112,000        | 32,768              |
-| MiMo V2.5 Pro (tenkende)             | `opencode-go/mimo-v2.5-pro`          | 131,072                      | 112,000        | 32,768              |
-| Qwen 3.7 Plus (tenkende)             | `opencode-go/qwen3.7-plus`           | 32,768                       | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                      | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                    | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                      | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                       | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                       | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                       | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                       | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                    | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                      | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                      | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                      | 220,000        | 16,384              |
+| Modell                               | OmniRoute ID                         | Kontekstvindu            | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------ | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k pålitelig (1M maks) | 350,000        | 32,768              |
+| Kimi K2.7 (tenker)                   | `kmc/kimi-k2.7`                      | 131,072                  | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                  | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (tenker)           | `glm/glm-5.2`                        | 131,072                  | 112,000        | 32,768              |
+| MiMo V2.5 Pro (tenker)               | `opencode-go/mimo-v2.5-pro`          | 131,072                  | 112,000        | 32,768              |
+| Qwen 3.7 Plus (tenker)               | `opencode-go/qwen3.7-plus`           | 32,768                   | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                  | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                  | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                   | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                   | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                   | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                   | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                  | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                  | 112,000        | 16,384              |
+| Mistral Large Last ned               | `mistral/mistral-large-latest`       | 262,144                  | 220,000        | 16,384              |
 
-> **Komprimeringsformel:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Verdier over 20k endrer ikke terskelen for komprimering.
+> **Komprimeringsformel:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Verdier over 20k endrer ikke komprimeringsutløseren.
 
-> **Tommelfingerregel:** Sett `model_auto_compact_token_limit` til 85–88 % av `model_context_window`. Gå aldri over 90 % — det ignoreres uten varsel.
+<!-- -->
+
+> **Tommelfingerregel:** sett `model_auto_compact_token_limit` til 85–88 % av `model_context_window`. Gå aldri over 90 % — ignorert stille.
 
 ---
 
@@ -159,6 +161,22 @@ Alle Codex-modeller i OmniRoute bruker prefikset `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Andre leverandører bruker sitt eget prefiks (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — prefikset samsvarer med leverandøraliaset i OmniRoute.
+
+---
+
+## Kodemodus og multiagent for andre leverandørers modeller
+
+I modellkatalogen som OmniRoute gir til Codex (`/v1/models?catalog=codex`, og filen skrevet fra Codex kortet), er det bare `codex/*` modeller som tilbyr kodemodus og multi-agent. Andre modeller får vanlige skallverktøy, fordi noen av dem ikke kan bruke kodemodusverktøyene.
+
+Hvis en modell håndterer dem godt, velg den med en `code_mode` overstyring. Forespørselen trenger en administrasjonspålogging eller nøkkel:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Bruk `auto/cheap` som mål for den autoruten, og `combo/<name>` for en kombinasjon eller for vanlig `auto`. For å angre det, send `DELETE` med samme `target` og `key` som spørringsparametere. Bruk Codex kortet igjen hvis Codex leser katalogen fra en fil.
 
 ---
 
@@ -274,47 +292,36 @@ codex -p chat     # cx/gpt-5.5, ingen innsats angitt (serverstandard)
 
 ---
 
-## Generere profiler automatisk med `omniroute setup-codex`
+## Genererer profiler automatisk med `omniroute setup-codex`
 
-Hvis du kjører OmniRoute på en VPS, kan du generere profilfiler automatisk fra den aktive modellkatalogen:
+Hvis du kjører OmniRoute på en VPS, kan du automatisk generere profilfiler fra live-modellkatalogen:
 
 ```bash
-# Fra en VPS (bruker lokal OmniRoute på port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Fra hvilken som helst maskin – pek mot VPS-en din
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Forhåndsvis uten å skrive filer
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Generer bare GLM- og Kimi-profiler
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Skriv til en egendefinert mappe
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Kommandoen henter `/v1/models`, bruker finjusterte profiler for kjente modeller, faller tilbake på katalogmetadata for andre kompatible tekstmodeller og skriver `~/.codex/<name>.config.toml` for hver av dem. Idempotent – kan trygt kjøres på nytt.
+Kommandoen henter `/v1/models`, bruker innstilte profiler for kjente modeller, faller tilbake til katalogmetadata for andre kompatible tekstmodeller, og skriver `~/.codex/<name>.config.toml` for hver. Idempotent — trygt å kjøre på nytt.
 
-Hvis den grunnleggende `config.toml` ikke har noen `model_providers.omniroute`-definisjon, inkluderer en eksplisitt kjøring av
-`setup-codex` denne definisjonen i hvert genererte overlegg ved hjelp av det valgte
-lokale eller eksterne endepunktet. Den grunnleggende filen forblir uendret. En eksisterende leverandørdefinisjon
-arves, inkludert innstillingene for endepunkt og autentisering. Ugyldig
-TOML i den grunnleggende filen stopper genereringen før profiler skrives.
+Hvis basen `config.toml` ikke har `model_providers.omniroute` definisjon, inkluderer eksplisitt `setup-codex` den definisjonen i hvert genererte overlegg, ved å bruke det valgte lokale eller eksterne endepunktet. Det lar basisfilen være uendret. En eksisterende leverandørdefinisjon arves, inkludert endepunkt- og autentiseringsinnstillinger. Ugyldig base TOML stopper generering før du skriver profiler.
 
-Når du oppgir `--api-key` eller `OMNIROUTE_API_KEY`, refererer en nyopprettet leverandør til
-`env_key = "OMNIROUTE_API_KEY"`; selve nøkkelen lagres eller vises aldri i
-forhåndsvisningen. Angi denne variabelen i miljøet der du starter Codex. Uten en
-oppgitt nøkkel har den nye definisjonen ikke noe nøkkelkrav, for en OmniRoute-instans
-som er konfigurert til å godta uautentiserte forespørsler.
+Når du leverer `--api-key` eller `OMNIROUTE_API_KEY`, refererer en nylig definert leverandør til `env_key = "OMNIROUTE_API_KEY"`; selve nøkkelen blir aldri lagret eller skrevet ut i forhåndsvisningen. Sett den variabelen i miljøet der du starter Codex. Uten en medfølgende nøkkel har den nye definisjonen ingen nøkkelkrav, for en OmniRoute instans som er konfigurert til å akseptere uautentiserte forespørsler.
 
-Den valgfrie automatiske katalogsynkroniseringen som er beskrevet nedenfor, beholder leverandørdefinisjoner som allerede
-finnes i et overlegg, men oppretter ikke nye leverandørinnstillinger; konfigurer leverandøren
-først med eksplisitt oppsett eller kontrollpanelet. Eksisterende leverandørinnstillinger utelates
-fra forhåndsvisninger med `--dry-run` fordi de kan inneholde operatøradministrert legitimasjon.
+Automatisk synkronisering av opt-in-katalogen beskrevet nedenfor bevarer leverandørdefinisjoner som allerede er i et overlegg, men starter ikke opp nye leverandørinnstillinger; konfigurer leverandøren først med eksplisitt oppsett eller dashbordet. Eksisterende leverandørinnstillinger utelates fra forhåndsvisninger med tørrkjøring fordi de kan inneholde operatøradministrert legitimasjon.
 
-OmniRoute kan også **synkronisere** de samme profilfilene **automatisk** etter at et vellykket modellsøk eller en import fra en leverandør endrer den aktive katalogen. Dette er **valgfritt og deaktivert som standard**: slå det på fra **CLI Code-kontrollpanelet** ("CLI profile auto-sync" → Codex), eller angi `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (det respekterer også `CLI_ALLOW_CONFIG_WRITES`, som er aktivert som standard). Når dette er aktivert, skriver det bare separate `~/.codex/*.config.toml`-profilfiler; det endrer aldri den aktive/standard `~/.codex/config.toml`, Codex-lb-innstillinger, autentisering eller leverandørvalg.
+OmniRoute kan også** automatisk synkronisering** de samme profilfilene etter at en vellykket leverandørmodell discovery/import endrer live-katalogen. Dette er** opt-in og off som standard** : bytt den fra**CLI kode dashbord** ("CLI profile auto-sync" → Codex), eller sett `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (den respekterer også `CLI_ALLOW_CONFIG_WRITES`, på som standard). Når den er aktivert, skriver den bare separate `~/.codex/*.config.toml` profilfiler; den endrer aldri active/default `~/.codex/config.toml`, Codex-lb-innstillingene, auth eller leverandørvalg.
 
 ---
 
@@ -473,12 +480,12 @@ I en interaktiv økt:
 
 ## Langvarige oppgaver
 
-To OmniRoute standarder kan stille sabotere Codex CLI økter på flere timer. En Codex CLI innstilling — er heller ikke live på OmniRoute siden. Brukere som migrerer en konfigurasjon fra oppstrøms proxyer som fester kontoer og deaktiverer inaktive cutoffs, treffer ofte begge deler og konkluderer med OmniRoute "kan ikke opprettholde en lang økt."
+To OmniRoute standardinnstillinger kan i stillhet sabotere flertimers Codex CLI økter. En Codex CLI innstilling — er heller ikke live på OmniRoute siden. Brukere som migrerer en konfigurasjon fra oppstrøms proxyer som fester kontoer og deaktiverer inaktive cutoffs, treffer ofte begge deler og konkluderer med OmniRoute "kan ikke opprettholde en lang økt."
 
 | Symptom                                                                            | Sannsynlig årsak                                                  | Knott                    |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------ |
 | Økten fortsetter å bytte konto / prompt-cache-kontinuitet går tapt mellom svingene | Økttilhørighet TTL er `0` (deaktivert)                            | `sessionAffinityTtlMs`   |
-| Tilkoblingen dør midt i grunnen uten noen klientvendt melding                      | Strømtomgangsvakthund avfyrte etter 10 minutter uten oppstrømsdel | `STREAM_IDLE_TIMEOUT_MS` |
+| Tilkoblingen dør midt i grunnen uten noen klient-vendt spørsmål                    | Strømtomgangsvakthund avfyrte etter 10 minutter uten oppstrømsdel | `STREAM_IDLE_TIMEOUT_MS` |
 
 Relaterte diskusjoner: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (lang oppgave faller), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (hvorfor affinitet er standard av). Sporing: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -489,15 +496,17 @@ Relaterte diskusjoner: [#7126](https://github.com/cheaper-inference/OmniRoute/di
 **Hvor skal den stilles inn**
 
 - Dashboard →** Innstillinger → Ruting** →** Økttilhørighet** →** Affinitet TTL (sekunder)** (`ComboDefaultsTab`)
-- Eller PATCH -innstillinger med `sessionAffinityTtlMs` inn** millisekunder** (Zod range `0`–`86_400_000`, dvs. opptil 24 timer)
+- Eller PATCH-innstillinger med `sessionAffinityTtlMs` inn** millisekunder** (Zod range `0`–`86_400_000`, dvs. opptil 24 timer)
 
 > Omdøpt i #7274 fra Codex-only `codexSessionAffinityTtlMs`. Den eldre nøkkelen er fortsatt akseptert som et skrivebeskyttet alias; nye konfigurasjoner bør bruke `sessionAffinityTtlMs`. Affinitet gjelder nå for** noen** leverandør når TTL er over `0`, ikke bare Codex — se [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinitet.
 
-> **Qoder og andre leverandører.** Innstillingen er global og pinnen beholdes per leverandør, så en TTL over `0` holder også en Qoder konto for én økt. OmniRoute tar øktnøkkelen fra en sesjonsoverskrift (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), fra body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ellers fra en hash av den første brukermeldingen. Med TTL på `0` (standard), kan en kombinasjon sende hver tur til en annen Qoder konto, og en tur som flytter til en annen konto mister promptbufferen til den første. På PAT -transporten starter OmniRoute en ny `qodercli` -prosess for hver forespørsel, så affinitet beholder kontoen, men ikke en Qoder klientøkt. Se [Qoder i leverandørveiledningen](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+<!-- -->
+
+> **Qoder og andre leverandører.** Innstillingen er global og pinnen beholdes per leverandør, så en TTL over `0` holder også én Qoder konto for én økt. OmniRoute tar øktnøkkelen fra en sesjonsoverskrift (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), fra body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ellers fra en hash av den første brukermeldingen. Med TTL på `0` (standard), kan en kombinasjon sende hver tur til en annen Qoder konto, og en tur som flytter til en annen konto mister promptbufferen til den første. På PAT-transporten starter OmniRoute en ny `qodercli`-prosess for hver forespørsel, så affinitet beholder kontoen, men ikke en Qoder klientøkt. Se [Qoder i leverandørveiledningen](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Hva bryter når den holder seg på 0**
 
-Hver sving i en Codex samtale med flere svinger rutes uavhengig av den aktive kombinasjonsstrategien og kan lande på en** annen konto per tur** . Det bryter oppstrøms sesjon / prompt-cache-kontinuitet. OmniRoute konsulterer bare Codex -sesjonsoverskrifter (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) og kroppsfelt som `prompt_cache_key` / `session_id` når TTL er større enn `0` (`extractSessionAffinityKey` i `src/sse/services/auth.ts`).
+Hver sving i en Codex samtale med flere svinger rutes uavhengig av den aktive kombinasjonsstrategien og kan lande på en** annen konto per tur** . Det bryter oppstrøms sesjon / prompt-cache-kontinuitet. OmniRoute konsulterer bare Codex-sesjonsoverskrifter (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) og kroppsfelt som `prompt_cache_key` / `session_id` når TTL er større enn `0` (`extractSessionAffinityKey` i `src/sse/services/auth.ts`).
 
 **Anbefalt for en enkeltoppgave på flere timer**
 
@@ -525,7 +534,7 @@ Relatert Undici-kroppsinaktivitet: `FETCH_BODY_TIMEOUT_MS` (standard til samme 1
 
 **Anbefalt for en enkeltoppgave på flere timer**
 
-I OmniRoute -prosessmiljøet (`.env` / compose / systemd):
+I OmniRoute-prosessmiljøet (`.env` / compose / systemd):
 
 ```bash
 # Disable stream idle + body inactivity cutoffs for long reasoning turns
@@ -543,7 +552,7 @@ FETCH_BODY_TIMEOUT_MS=7200000
 
 Start OmniRoute på nytt etter å ha endret disse env vars.
 
-### Konkret oppskrift — multi-timers Codex -oppgave
+### Konkret oppskrift — multi-timers Codex-oppgave
 
 1. **Fest kontoen:** Dashboard → Innstillinger → Ruting → Økttilhørighet → Affinitet TTL = `43200` (12 timer) eller `86400` (maks. 24 timer).
 2. **Hev / deaktiver tomgangsavbrudd** i OmniRoute miljø:

@@ -45,8 +45,8 @@ Bu sağlayıcılar, uygunluk kurallarına tabi olarak kayıt hibeleri veya promo
 
 Bu sağlayıcılar var** ücretsiz katmanlar** belirli sınırlamalarla:
 
-| sağlayıcı                        | Serbest Limit                                                                                  | Modeller                      | En İyisi |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| sağlayıcı                        | Serbest Limit                                                                                  | En İyisi                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- |
 | **GitHub Modelleri**             | Denetlenen paylaşılan havuz tahminleri ~ 18 milyon tokens/month                                | Geniş model değerlendirmesi   |
 | **Sarılma Yüz**                  | Küçük yinelenen aylık havuz                                                                    | Deneyler ve model çeşitliliği |
 | **OpenRouter ücretsiz modeller** | Paylaşılan istekle sınırlı havuz; isteğe bağlı tek seferlik yükleme, yinelenen ödeneği artırır | Geniş yedek katalog           |

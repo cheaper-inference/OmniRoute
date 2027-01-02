@@ -38,7 +38,16 @@ npm run test:e2e           # volitelné, ale doporučené
 
 **Jednorázové nastavení (vlastník):** npmjs.com → balíček `omniroute` → Nastavení → _Trusted Publisher_ → GitHub: vlastník `diegosouzapw`, repo `OmniRoute`, pracovní postup `npm-publish.yml` (prostředí: žádné). Dokud to nebude existovat, automatický krok selže s `ENEEDAUTH`: re-dispatch s `publish_mode=staged` (níže) nebo `direct`.
 
-Odešlete `npm-publish.yml` na kandidáta ref pomocí `dry_run=true`, abyste ověřili jeho tarball a nainstalovali matici bez publikování. Souhrn běhu zaznamenává SHA-256.
+**Povinné před každou značkou:** odešlete `npm-publish.yml` s `dry_run=true` při závěrečném odevzdání. Sestaví, zabalí, zavede a nainstaluje tarball stejným způsobem jako publikování, bez publikování; souhrn běhu zaznamenává SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Zelený** znamená `publish` a každý úsek `validate-npm-install` byl úspěšný a úlohy publikování byly přeskočeny.
+- **Červený** znamená žádný štítek: opravte uvolňovací větev a nacvičte novou hlavu.
+- Zopakujte znovu, když se dodaný soubor od zkoušky změnil nebo když je starší než 24 hodin: `npm install` řeší rozsahy závislostí v den, kdy běží.
+- Značka přejde na potvrzení `main`. Spusťte `git fetch origin main`. Pokud `git diff --name-only <rehearsed commit> origin/main` uvádí soubor, který se dodává, nacvičte také `main` (`--ref main`).
 
 ### Postupné publikování (na vyžádání — `publish_mode=staged`)
 
@@ -71,7 +80,7 @@ Stejný pracovní postup také zkopíruje každé vydání do staršího balíč
 
 Jakmile pracovní postup dosáhne výchozí větve, [pracovní postup obrázků DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) může následovat úspěšně** Publikovat na Docker Hub** spustit pro stabilní značku. Proměnná úložiště `DO_MARKETPLACE_AUTO` se ve výchozím nastavení odešle ručně, pouze pokud není nastavena nebo `off`. Použijte `build` pro snímek a HTTPS kouřový test nebo `submit` také pro odeslání testovaného snímku ke kontrole. Automaticky spouští přeskakování verzí s existujícím snímkem.
 
-Ručně odešlete s uvolněnou verzí k opětovnému sestavení. Výchozí sestavení `submit=false` a kouřové testy; `submit=true` také předkládá. Oba spouštěče vyžadují odpovídající výtahy pro značku uvolnění a `cheaperinference/omniroute:latest`. Pověření a ověření zápisu naleznete [v obrazové sadě](../../deploy/digitalocean/README.md).
+Ručně odešlete s uvolněnou verzí k opětovnému sestavení. Výchozí sestavení `submit=false` a kouřové testy; `submit=true` také předkládá. Oba spouštěče vyžadují odpovídající výtahy pro značku uvolnění a `cheaperinference/omniroute:latest`. Pověření a ověření zápisu najdete v [obrazové sadě](../../deploy/digitalocean/README.md).
 
 ## Zrychlený režim pro opravy (štítek `hotfix`)
 
@@ -99,7 +108,7 @@ automaticky, bez jakéhokoli štítku.
 
 ### Předběžné vydání
 
-- [ ] Všechny PRs cílené na toto vydání jsou sloučeny do `release/vX.Y.0`
+- [ ] Všechny PRs zaměřené na toto vydání jsou sloučeny do `release/vX.Y.0`
 - [ ] Všechny otevřené položky Linear/issue pro tuto verzi jsou uzavřeny nebo posunuty k dalšímu milníku
 - [ ] CI zelená na větvi `release/vX.Y.0`
 - [ ] V kódu nejsou žádné značky `TODO(release)` : `grep -r "TODO(release)" src/ open-sse/`
@@ -107,12 +116,12 @@ automaticky, bez jakéhokoli štítku.
 
 ### Verze a seznam změn
 
-- [ ] Spustit `/version-bump-cc <patch|minor|major>` (Claude Code skill)
+- [ ] Spustit `/version-bump-cc <patch|minor|major>` (Claude Code dovednost)
   - Nárazy `package.json`, `electron/package.json`
   - Regeneruje `CHANGELOG.md` z git commitů od poslední značky
   - Aktualizace odznaků README.md
 - [ ] Ručně zkontrolujte CHANGELOG.md a v případě potřeby vyčistěte zprávy odevzdání
-- [ ] Zajistěte, aby se nejnovější sekce semver v `CHANGELOG.md` rovnala verzi `package.json`
+- [ ] Ujistěte se, že nejnovější sekce semver v `CHANGELOG.md` se rovná verzi `package.json`
 - [ ] Ponechte si `## [Unreleased]` jako první sekci changelog pro nadcházející práci
 - [ ] Aktualizace `docs/openapi.yaml` → `info.version` se musí rovnat verzi `package.json`
 
@@ -128,7 +137,7 @@ automaticky, bez jakéhokoli štítku.
 
 ### Testování
 
-- [ ] `npm run test:unit` — pass
+- [ ] `npm run test:unit` — průchod
 - [ ] `npm run test:vitest` — pass (MCP server, autoCombo, cache)
 - [ ] `npm run test:coverage` — brána 60/60/60/60 splněna (statements/lines/functions/branches)
 - [ ] `npm run test:integration` — pass (pokud se změní, dotkněte se DB / handlerů)
@@ -137,7 +146,7 @@ automaticky, bez jakéhokoli štítku.
 - [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 scénářů HTTP proti živému serveru `.15` prostřednictvím prostého uzlu ESM; vyžaduje `ssh root@192.168.0.15`; creates/deletes pouze komba `__live_test__*` ; zasáhne skutečné poskytovatele; nikdy neběží v CI)
 - [ ] `npm run test:e2e` — pass (UI změny)
 - [ ] `npm run test:protocols:e2e` — pass (MCP/A2A změny)
-- [ ] `npm run test:ecosystem` — projít
+- [ ] `npm run test:ecosystem` — průchod
 
 ### Háčky (ověřeno Husky)
 
@@ -243,19 +252,38 @@ Proveďte NOT spuštění `npm run build` následované samostatným `npm run bu
 - [ ] `dist/server.js` existuje po sestavení
 - [ ] Volitelný místní zabalený běhový kouř: `npm run dev:candidate -- validate` poté, co `npm run dev:candidate -- build` nabootuje zabalený tarball na izolovaném `DATA_DIR` a zkontroluje `/api/health` + `/v1/models` (viz [Příspěvek Zlatá cesta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Označování a uvolnění
 
-- [ ] Spustit `/generate-release-cc` (Claude Code skill):
+- [ ] Před sloučením vydání PR: každá větev** ověření instalace Docker** uspěl na hlavě. Zavření PR zruší běhy, které má stále ve frontě nebo právě probíhá
+- [ ] Před tagem: zkouška `npm-publish.yml` (`dry_run=true`) je zelená pro odevzdání tagu ( [podrobnosti](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Na hlavě vydání PR skončily úlohy `Lint`, `Build` a `Unit Tests` jako `success`. `Gate / CI` také projde, když byly přeskočeny
+- [ ] Po sloučení spusťte `git fetch origin main` a porovnejte soubory: `git diff --name-only <release PR head> origin/main`. Žádný výstup znamená, že `main` má stejné soubory jako PR. Před tagem počkejte na každou úlohu spuštění `main`, protože některé běží pouze tam, jako například `Ecosystem E2E` a `Electron Package Smoke`. Výjimkou jsou `Unit Tests`, které již předaly PR, a úlohy, které je potřebují: `Coverage`, `SonarQube`, `Gate / CI` a `CI Dashboard`. Přečtěte si je, až běh skončí. Červená úloha zastaví značku, dokud si ji někdo nepřečte. Jakýkoli výstup znamená čekání na celý běh. Ať tak či onak, zkouška npm a instalace Docker výše zůstávají vyžadovány
+- [ ] Spustit `/generate-release-cc` (Claude Code dovednost):
   - Vytvoří značku `vX.Y.Z`
   - Tlačí značku a větev
   - Otevře GitHub Release s tělem changelogu
   - Připojuje instalační programy Electron (pokud jsou vytvořeny)
+
+Statistiky vydání pocházejí z tagu `CHANGELOG.md`, takže před tagováním zkontrolujte jeho součty. Orgán navržený před posledním odsouhlasením může mít jiné hodnoty. Renderujte oba soubory dohromady** po označení** a zastaví se, pokud se vykreslování nezdaří. Celá účetní kniha může překročit limit 125 000 znaků GitHub, takže jde do přílohy a tělo uchovává upravený koncept s označenými statistikami.
+
 - [ ] Nebo ručně:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Třetím argumentem je upravený návrh Markdown: poznámky k upgradu, zvýraznění a poděkování. Bez něj má tělo pouze označené statistiky a ukazatel na přílohu.
+
+Použijte nový výstupní adresář. Koncept musí obsahovat jednu sekci `Release by the numbers` s oběma řádky přispěvatelů. Pokud je přítomen jeho sousední štítek `Entries by type`, musí za ním následovat jeho tabulka. Renderer nahradí vygenerované tabulky tagovanou verzí a zachová okolní zvýraznění; nikdy nečte protokol změn pracovního stromu ani nepřepočítává celkové součty přispěvatelů. Před publikováním nebo aktualizací vydání GitHub zkontrolujte vykreslené tělo a podklad. Nepublikujte dřívější koncept.
 
 ### Nasadit
 
@@ -275,7 +303,8 @@ Nasaďte dovednosti pomocí lehkého toku rsync — no `npm pack`, no `npm i -g`
 
 ### Po vydání
 
-- [ ] Spustit `/capture-release-evidences-cc` (Claude Code skill)
+- [ ] Před otevřením PR, které vrací `main` zpět do větve dalšího vydání, spusťte katalogové pravidlo, kterému bude PR čelit. Spusťte jej na vlastní větvi PR(na větvi release vypíše `SKIP`), se `BASE_SHA` nastaveným na konec větve vydání: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, poté znovu pomocí `--catalog=cli`. Otevřete PR připravenou k recenzi, nikoli jako koncept
+- [ ] Spustit `/capture-release-evidences-cc` (Claude Code dovednost)
   - Zachycuje WebP screenshots/recordings nových funkcí
   - Přikládá poznámky k vydání / blogový příspěvek
 - [ ] Aktualizujte GitHub Diskuze / Discord s oznámením o vydání
@@ -335,34 +364,25 @@ Před vydáním jakékoli verze, která obsahuje změny vestavěných služeb, o
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` vrátí `403 LOCAL_ONLY`
 - [ ] Chybové odpovědi z `/api/services/*` neobsahují `err.stack` ani absolutní cesty k souborům
 
-## Kontroly pro v3.8.0+
+## v3.8.0 + kontroly
 
-Před vydáním jakékoli verze v3.8.x ověřte také následující položky:
+Před odesláním jakékoli verze v3.8.x ověřte tyto dodatečné položky:
 
-- [ ] `omniroute --tray` se spustí v systému macOS (systray2 je nainstalován do `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` se spustí v systému Linux (vyžaduje DISPLAY; pokud není nastavena, zobrazí srozumitelnou chybu)
-- [ ] `omniroute --tray` se spustí v systému Windows (PowerShell NotifyIcon, žádné další binární soubory)
-- [ ] `omniroute config tray enable` vytvoří položku automatického spuštění; zakázání ji odstraní
-- [ ] `npm install -g omniroute@<this-version>` provede postinstall bez kritického ukončení
-- [ ] Proces aktualizace zachová volitelné závislosti: `omniroute update --apply` a automatický aktualizační nástroj
-      spouštějí `npm install -g … --include=optional`, aby `optionalDependencies` (better-sqlite3,
-      keytar, tls-client a zásobník SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) přežily aktualizaci. Úroveň SLM ultra s `modelPath` také vyžaduje
-      model tinybert, který se při prvním použití automaticky stáhne do `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) poté umístí volitelný uzávěr SLM společně do
-      `dist/node_modules`, aby worker načetl JEDINOU instanci `@huggingface/transformers` ^4.2.0
-      — samostatné trasování zahrnuje pouze transformers, nikoli dynamicky importované
-      volitelné závislosti, takže bez tohoto kroku by worker načetl llmlingua-2 s transformers z kořenového adresáře
-      a úroveň SLM by bez upozornění přešla do záložního režimu.
-- [ ] `omniroute status` funguje bez `.env` (cesta tokenu CLI, pouze loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` vrátí 401 (vždy chráněná trasa)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrátí 401 (ochrana loopbacku)
-- [ ] Běhové prostředí SQLite se při prvním spuštění přeloží na `bundled` (přibalený binární soubor je platný pro danou platformu)
-- [ ] Běhové prostředí SQLite přejde na `runtime`, když je odstraněn `node_modules/better-sqlite3`
-- [ ] Inteligentní filtr MCP komprimuje skutečný výstup `playwright-mcp browser_snapshot` (zmenšení ≥50 %)
-- [ ] Všech 10 souborů `skills/omniroute*/SKILL.md` je veřejně dostupných prostřednictvím přímé adresy URL na GitHubu
-- [ ] Průvodce úvodním nastavením při nové instalaci zobrazí krok prohlídky úrovní „Jak to funguje“
-- [ ] Widget pokrytí úrovní na domovském řídicím panelu zobrazuje počty nakonfigurovaných/aktivních položek
+- [ ] `omniroute --tray` bootuje na macOS (systray2 nainstalovaný do `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` se spouští na Linux (vyžaduje DISPLAY; elegantní chyba, pokud není nastaveno)
+- [ ] `omniroute --tray` boty na Windows (PowerShell NotifyIcon, žádné další binární soubory)
+- [ ] `omniroute config tray enable` vytvoří položku automatického spuštění; zakázat jej odstraní
+- [ ] `npm install -g omniroute@<this-version>` spustí postinstall bez fatálního ukončení
+- [ ] Cesta aktualizace zachovává volitelná deps: `omniroute update --apply` a auto-updater spouštějí `npm install -g … --include=optional` takže `optionalDependencies` (better-sqlite3, keytar a zásobník llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) přežijí aktualizaci. Úroveň ultra `modelPath` SLM také potřebuje model tinybert, který se při prvním použití automaticky stáhne do `${DATA_DIR}/models/llmlingua`. Postinstall (`scripts/build/colocateOptionals.mjs`) pak společně lokalizuje volitelné uzavření SLM do `dist/node_modules`, takže pracovník vyřeší instanci SINGLE `@huggingface/transformers` ^4.3.2 — samostatné trasování sdružuje pouze transformátory, nikoli dynamicky importované volitelné doplňky, takže bez toho by pracovník načetl llmlingua-2 proti transformátorům kořene a tiše by se otevřel SLM.
+- [ ] `omniroute status` funguje bez `.env` (cesta tokenu CLI, pouze zpětná smyčka)
+- [ ] `curl http://localhost:20128/api/shutdown` vrací 401 (vždy chráněná trasa)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vrací 401 (ochrana zpětné smyčky)
+- [ ] běhové prostředí SQLite se při prvním spuštění převede na `bundled` (binární soubor platný pro platformu)
+- [ ] Runtime SQLite se po odstranění `node_modules/better-sqlite3` vrátí zpět na `runtime`
+- [ ] Inteligentní filtr MCP komprimuje skutečný výstup `playwright-mcp browser_snapshot` (≥ 50% snížení)
+- [ ] Všech 10 souborů `skills/omniroute*/SKILL.md` je veřejně přístupných prostřednictvím raw GitHub URL
+- [ ] Průvodce přihlášením ukazuje krok prohlídky úrovně „Jak to funguje“ na novém nastavení
+- [ ] Widget pokrytí úrovně domovského panelu zobrazuje počty configured/active
 
 ---
 
@@ -414,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Spuštění provede `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball, spustí `npm run check:pack-boot` (falešná tajemství, pomíjivý datový adresář), znovu se sbalí a selže, pokud není výtah identický, pak zaznamená `artifact-identity.json` (head SHA, základ SHA, hash lockfile, platforma, oblouk, uzel ABI, bundler a sestavení samostatné úlohy sestavy — `scripts/release/artifact-identity.mjs`) Propagace náhledu znamená instalaci tohoto tarballu: nikdy nepřestavujte ze zdroje.
+Spuštění provede `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball, spustí `npm run check:pack-boot` (falešná tajemství, pomíjivý datový adresář), znovu zabalí a selže, pokud není výtah identický, poté zaznamená `artifact-identity.json` (head SHA, základní SHA, lockfile hash, platforma, oblouk, uzel ABI, build `scripts/release/artifact-identity.mjs`) politika — ) v samostatné práci. Propagace náhledu znamená instalaci tohoto tarballu: nikdy nepřestavujte ze zdroje.
 
 ### Střih (3.9.0, po GO)
 

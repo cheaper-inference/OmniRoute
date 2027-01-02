@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP 伺服器
+## MCP伺服器
 
-`open-sse/mcp-server/` 實作了 **Model Context Protocol** 伺服器：
+`open-sse/mcp-server/`實施**模型上下文協定**伺服器:
 
-- **110 項工具**（提供者管理、組合、記憶體、快取、壓縮、代理、技能、遊戲化、外掛程式、Notion、Obsidian、本機語料庫）
-- **3 種傳輸方式**：stdio、SSE、Streamable HTTP
-- **33 個範圍**，用於細粒度授權
+- **工具**（提供者管理、組合、記憶體、快取、壓縮、代理、技能、遊戲化、插件、 Notion、 Obsidian、本地語料庫）
+- **3 次運輸**：stdio、 SSE、串流HTTP
+- **範圍**用於細粒度授權
+
+[MCP-SERVER.md](MCP-SERVER.md)有當前的工具數量。
 
 ### 工具註冊
 
-工具會以獨立檔案的形式註冊於 `open-sse/mcp-server/tools/`，每個檔案都會匯出名稱、結構描述、處理常式及範圍：
+工具在`open-sse/mcp-server/tools/`中註冊為獨立文件，每個工具匯出名稱、模式、處理程序和範圍：
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### 傳輸方式
+### 交通
 
 ```ts
-// stdio（CLI 用法）
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE（以 HTTP 為基礎的串流）
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP（現代 MCP）
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### 授權
 
-每次工具呼叫都會經過範圍檢查（`open-sse/mcp-server/auth/`）：
+每個工具呼叫都會經過範圍檢查（`open-sse/mcp-server/auth/`）：
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/`持有配置層：
 
-| 文件                          | 目的                           |
-| ----------------------------- | ------------------------------ |
-| `providerRegistry.ts`         | 590 提供者目錄上的聊天模型註冊 |
-| `providerModels.ts`           | 模型別名、格式映射             |
-| `constants.ts`                | 逾時、限制、狀態代碼           |
-| `defaultThinkingSignature.ts` | 預設Claude思維簽名             |
-| `modelStrip.ts` （服務中）    | 每個提供者的欄位剝離           |
+| 文件                          | 目的                             |
+| ----------------------------- | -------------------------------- |
+| `providerRegistry.ts`         | 590 個提供者目錄中的聊天模型註冊 |
+| `providerModels.ts`           | 模型別名、格式映射               |
+| `constants.ts`                | 逾時、限制、狀態代碼             |
+| `defaultThinkingSignature.ts` | 預設Claude思維簽名               |
+| `modelStrip.ts` （服務中）    | 每個提供者的欄位剝離             |
 
 ### 提供者註冊架構
 

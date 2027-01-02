@@ -217,23 +217,19 @@ OPEN、クォータ枯渇、認証失敗、モデルのロックアウトはい�
 TTFT/ITL/中断状態は `RoutingEvent`（`ttftMs`、`itlMs`）に渡され、
 OTel シンクによって GenAI/OmniRoute スパン属性としてエクスポートされます。
 
-## 4. OpenTelemetry / GenAI オブザーバビリティ
+## 4. OpenTelemetry / GenAI可観測性
 
 ファイル: `open-sse/services/routing/otel.ts`
 
-- 依存関係のない OTLP/HTTP JSON エクスポーター（グローバルな `fetch` を使用し、
-  `@opentelemetry/*` SDK は使用しません）。
-- スパンは GenAI セマンティック規約（`gen_ai.provider.name`、
-  `gen_ai.request.model`、`gen_ai.usage.input_tokens/output_tokens`、
-  `gen_ai.completion.finish_reason`、`gen_ai.system`）に加え、OmniRoute のルーティング属性
-  （結果、ステータス、TTFT、再試行、フォールバック）に準拠します。
-- `record()` は境界付きバッファへのエンキューのみを行います（O(1)）。バックグラウンドタイマーが
-  `POST {endpoint}/v1/traces` により非同期でフラッシュします。過負荷時には
-  最も古いイベントが破棄され（`dropped` カウンター）、データプレーンにバックプレッシャーを
-  かけることはありません。
-- **設定されていない限り無効です。** `OMNIROUTE_OTEL_ENDPOINT`（または
-  `OTEL_EXPORTER_OTLP_ENDPOINT`）を設定する必要があります。設定されていない場合、シンクは
-  登録されず、OTel コードは一切実行されません。
+- 依存関係のないOTLP/HTTP JSONエクスポーター (グローバル`fetch`を使用し、 `@opentelemetry/*` SDKは使用しません)。
+- スパンはGenAIセマンティック規則 (`gen_ai.provider.name`、 `gen_ai.request.model`、 `gen_ai.usage.input_tokens/output_tokens`、 `gen_ai.completion.finish_reason`、 `gen_ai.system`) に加えて、 OmniRouteルーティング属性 (結果、ステータス、ttft、再試行、フォールバック) に従います。
+- `gen_ai.usage.cache_read.input_tokens`と`gen_ai.usage.cache_creation.input_tokens`は`gen_ai.usage.input_tokens`の一部です。 `gen_ai.usage.reasoning.output_tokens`は`gen_ai.usage.output_tokens`の一部です。スパンには、プロバイダーが報告した場合にのみそれらが含まれます。
+- `gen_ai.request.model`は、クライアントが送信したモデル名 (コンボ名など) です。 `gen_ai.response.model`はOmniRouteと呼ばれるモデルです。 `omniroute.combo.name`は、リクエストをルーティングしたコンボです。これらの名前は、通話ログOTLPエクスポート (`src/lib/logExport/destinations/otlpHttp.ts`) の名前と同じです。
+- 有効なW3C `traceparent`ヘッダーを持つリクエストは呼び出し元のトレースに参加します。スパンはそのトレース ID を使用し、呼び出し元のスパンを親として持ちます。他のリクエストは新しいトレースを開始します。
+- `omniroute.attempt_id` 1 つの試行を識別します。 `omniroute.correlation_id`、クライアントが受信し、 `call_logs.correlation_id`が保管する`X-Correlation-Id`値です。 1 つのリクエストのすべてのフォールバック試行はそれを共有します。
+- `record()`、境界付きバッファー (O(1)) にのみエンキューします。バックグラウンド タイマーは`POST {endpoint}/v1/traces`経由で非同期にフラッシュされます。過負荷が発生すると、最も古いイベントがドロップされます (`dropped`カウンタ) —データ プレーンにバックプレッシャーをかけません。
+- `omniroute.client`は、 `claude-code`、 `codex`、 `opencode`などのクライアント ツールです。 `omniroute launch`セッションからのリクエストの場合、 `User-Agent`ヘッダーの内容に関係なく、それが起動されたツールになります。他のリクエストの場合、値はそのヘッダーから小文字で取得されます。ヘッダーが`claude-cli/`で始まるか、どこか (コメントにも) `claude-code`が含まれる場合は`claude-code`、ヘッダーがその名前で始まる場合は`codex`または`opencode`、それ以外の場合は最初の製品名で、最大 40 文字です。値はグループ化のためのラベルであり、クライアントの証明ではありません。この値のみがエクスポートされ、ヘッダー全体はエクスポートされません。
+- **設定されていない限り無効になります。** `OMNIROUTE_OTEL_ENDPOINT` (または`OTEL_EXPORTER_OTLP_ENDPOINT`) を設定する必要があります。それ以外の場合、シンクは登録されず、ゼロのOTelコードが実行されます。
 
 ## 5. 説明可能性
 

@@ -239,49 +239,49 @@ Ieslēdzams vai izslēdzams katram pakalpojuma sniedzējam, izmantojot vides mai
 
 ## MITM starpniekserveris (Antigravity, Linux/macOS/Windows)
 
-CLI, kuru bināros failus nevar novirzīt, izmantojot `OPENAI_BASE_URL`, OmniRoute palaiž lokālu TLS savienojumu terminējošu starpniekserveri. Galapunkti atrodas zem `src/app/api/cli-tools/antigravity-mitm/`.
+CLIs, kura bināros failus nevar novirzīt, izmantojot `OPENAI_BASE_URL`, OmniRoute palaiž lokālo TLS beigu starpniekserveri. Galapunkti atrodas zem `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metode | Galapunkts                              | Nolūks                                                |
-| ------ | --------------------------------------- | ----------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Statuss — darbojas, pid, dnsConfigured, certExists    |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Palaist MITM (nepieciešams `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Apturēt MITM                                          |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Uzskaitīt modeļu aizstājvārdus                        |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Saglabāt rīka modeļu aizstājvārdus                    |
+| Metode | Gala punkts                             | Mērķis                                             |
+| ------ | --------------------------------------- | -------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Statuss — darbojas, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Sākt MITM (nepieciešams `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Beidz MITM                                         |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Norādiet modeļu aizstājvārdus                      |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Saglabājiet rīka modeļu aizstājvārdus              |
 
-Pārtvertais mērķa resursdators: **`daily-cloudcode-pa.googleapis.com`** (Antigravity augšupstraumes serveris).
+Mērķa pārtvertais saimniekdators:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's augšup pa straumi).
 
-### Palaišanas secība (`src/mitm/manager.ts::startMitm`)
+### Sākuma secība (`src/mitm/manager.ts::startMitm`)
 
-1. Ģenerēt pašparakstītu sertifikātu, izmantojot `selfsigned` (RSA-2048, SHA-256, 1 gads) — `cert/generate.ts`
-2. Instalēt sertifikātu sistēmas uzticamības krātuvē — `cert/install.ts`
-3. Pievienot hosts ierakstu `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Palaist `src/mitm/server.cjs` ar `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (noklusējums `443`)
-5. Saglabāt PID failā `<DATA_DIR>/mitm/.mitm.pid`
+1. Ģenerēt pašparakstītu sertifikātu, izmantojot `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Instalējiet sertifikātu sistēmas uzticamības veikalā — `cert/install.ts`
+3. Pievienojiet saimniekdatoru ierakstu `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` ar `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (vienmēr `443`)
+5. Nepārtraukti PID līdz `<DATA_DIR>/mitm/.mitm.pid`
 
-### Linux dinamiskā uzticamības krātuves noteikšana — `cert/install.ts`
+### Linux dinamiska uzticamības veikala noteikšana — `cert/install.ts`
 
-`getLinuxCertConfig()` secīgi pārbauda prioritāšu sarakstu un izvēlas pirmo esošo direktoriju:
+`getLinuxCertConfig()` iziet prioritāšu sarakstu un izvēlas pirmo esošo direktoriju:
 
-| Distribūciju saime       | Direktorija                                 | Atjaunināšanas komanda   |
+| Distro ģimene            | Direktorija                                 | Atjaunināšanas komanda   |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Arka / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sertifikāta faila nosaukums: `omniroute-mitm.crt`. Pirkstu nospieduma atbilstība tiek pārbaudīta, izmantojot `getCertFingerprint()` (DER SHA-1).
+Sertifikāta faila nosaukums: `omniroute-mitm.crt`. Pirkstu nospiedumu atbilstība, izmantojot `getCertFingerprint()` (SHA-1 of DER).
 
-Turklāt `updateNssDatabases()` instalē sertifikātu katra lietotāja NSS datubāzēs, ja ir pieejams `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, visos Firefox profilos (tostarp snap), ar segvārdu **`OmniRoute MITM Root CA`**.
+Turklāt `updateNssDatabases()` tiek instalēts katram lietotājam paredzētajā NSS DBs kad ir pieejams `certutil` : `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, visi Firefox profili (ieskaitot snap) ar segvārdu.**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell ar paaugstinātām privilēģijām → `certutil -addstore Root`
+- **Windows:** paaugstināts PowerShell → `certutil -addstore Root`
 
-### Autentifikācija
+### Auth
 
-Visiem MITM galapunktiem ir nepieciešama pārvaldības autentifikācija (`requireCliToolsAuth`). Sudo parole tiek kešota moduļa tvērumā (nekad `globalThis`) un notīrīta, izsaucot `stopMitm()`.
+Visiem MITM galapunktiem ir nepieciešama pārvaldības autentifikācija (`requireCliToolsAuth`). Sudo parole tiek saglabāta kešatmiņā moduļa darbības jomā (nekad `globalThis`) un notīrīta `stopMitm()`.
 
 ---
 

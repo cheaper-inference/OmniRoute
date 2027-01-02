@@ -10,38 +10,38 @@ OmniRoute'i juhtpaneeli iga jaotise visuaalne juhend.
 
 ---
 
-## ✨ v3.8.0 olulisemad uuendused
+## ✨ v3.8.0 esiletõstmised
 
-v3.7.x → v3.8.0 tsükkel tõi kaasa nullkonfiguratsiooniga automaatse ruutimise, uued teenusepakkujad, OAuth vood, sügavama vastupidavuse ja palju rikkalikuma CLI kasutuskogemuse. Peamised funktsioonid allpool — täielikud üksikasjad edasi dokumendis ja lingitud spetsifikatsioonides.
+Tsükkel v3.7.x → v3.8.0 lisas nullkonfiguratsiooniga automaatse marsruutimise, uued pakkujad, OAuth vood, suurema vastupidavuse ja palju rikkalikuma CLI kogemuse. Pealkirja funktsioonid — all on täielikud üksikasjad dokumendis ja lingitud spetsifikatsioonides.
 
-- 🤖 **Auto Combo / nullkonfiguratsiooniga automaatne ruutimine** — kasuta prefikseid `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Toetub 16-teguriga hindamismootorile ja 6 kureeritud **režiimipaketile** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code teenusepakkuja** (#2199) — täieõiguslik registreerimine koos mudelikataloogi ja kvoodi jälgimisega
-- 🆕 **Z.AI teenusepakkuja** — uus tasuta tasandiga teenusepakkuja koos kvoodimärgistega
-- 🎬 **KIE meedia laiendus** — laiendatud kataloog, sh videogeneratsiooni mudelid
-- 🔐 **Devin autentimine** — Desktop importib olemasoleva Devin API-võtme; CLI kasutab kohalikke `devin auth login` volikirju
-- 🆓 **8 uut tasuta teenusepakkujat** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestitundlik tasemepõhine ruutimine W1–W4** — teenusepakkuja manifestid juhivad kaalutud taseme valikut
-- 🎨 **Cursor täielik OpenAI paarsus** — tööriistakõned, voogesitus, sessioonihaldus algusest lõpuni
-- 📊 **Cursor Pro plaani kasutus** — kvoodi- ja tsükliandmed nähtavad teenusepakkuja limiitide juhtpaneelil
-- ⚡ **Teenusetaseme jaotuse / Codex kiirtaseme analüütika** — nähtavus taseme kaupa tarbimise kohta
-- 📌 **Sessioonipõhine kleepuv ruutimine** — Codexi sessioonid kinnistuvad käikude vahel samale kontole
-- 🔊 **Inworld TTS täiendused** — häälekataloogid, voogesitus ja latentsuse täiustused
-- 🔑 **Kiro autentimine ilma graafilise liideseta** — sisselogimine kohaliku `kiro-cli` SQLite-hoidla kaudu, veebibrauser ei ole vajalik
-- 📉 **DeepSeek kvoodi ja limiidi jälgimine** — päeva-/kuukasutus näidatakse juhtpaneelil
-- 🔄 **Lähtestamistundlik ruutimisstrateegia** — kombod eelistavad nüüd kontosid, mille kvoodiaken lähtestub kõige varem
-- ⏱️ **`fallbackDelayMs`** ja **dünaamiline tööriistalimiidi tuvastamine** — täpsem varulahenduse ajastus ja teenusepakkuja-põhised tööriistade arvu piirangud
-- 🔧 **Taustarežiimi halvenemine (Responses API)** — lülitub sünkroonsele režiimile koos struktureeritud hoiatusega, kui ülemvoolu teenusepakkujal puudub taustapäringute tugi
-- 🚦 **Teenusepakkuja-põhine 429 klassifitseerimine** + `useUpstream429BreakerHints` lüliti — täpsem katkestaja käitumine, mis kasutab ülemvoolu kiirusepiirangu vihjeid
-- 🩺 **Mudelite jahtumisaja juhtpaneel** — vaata mudelipõhiseid lukustusi ja lülita need kasutajaliidesest käsitsi taas sisse
-- 🔒 **MITM dünaamiline Linuxi sertifikaadi tuvastamine** — töötab Debian/Ubuntu, Fedora/RHEL, Arch ja teiste distributsioonide korral
-- 💻 **CLI täienduste kogum** — 20+ käsku, sh `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Qdrant manustusmudeli tuvastamine** — automaatne vektorihoidla mudeli tuvastamine
-- 🔑 **API võtmed / `manage` õigusega Bearer-võtmed** — teosta administraatoritoiminguid programmiliselt API kaudu
-- 🏥 **Kombo sihtmärgi tervise analüütika** + **struktureeritud kombobilduri** — sihtmärgipõhine tervis ja kasutajaliidese ehitaja `(provider, model, connection)` sammude koostamiseks
-- 🤝 **GitLab Duo OAuth teenusepakkuja** — logi sisse GitLabi mandaatidega
-- 🧠 **Põhjenduskäigu taasesituse vahemälu (Reasoning Replay Cache)** — hübriidne mällu- ja SQLite-põhine põhjenduskäikude jälgede säilitamine
+- 🤖** Automaatne kombineeritud / nullkonfiguratsiooni automaatne marsruutimine** — kasutage eesliiteid `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Toetab 16-teguriline hindamismootor ja 6 kureeritud** režiimipaketid** (kiire laev, kulude kokkuhoid, kvaliteet ennekõike, võrguühenduseta sõbralik, töökindlus esmalt, kaoserežiim)
+- 🆕** Käsukoodi pakkuja** (#2199) — esmaklassiline registreerimine mudelikataloogi ja kvoodi jälgimisega
+- 🆕** Z.AI pakkuja** — uus tasuta tasandi pakkuja kvoodisiltidega
+- 🎬**KIE meedia laiendamine** — laiendatud kataloog, mis sisaldab video genereerimise mudeleid
+- 🔐**Devin autentimine** — Desktop impordib olemasoleva Devin API võtme; CLI kasutab kohalikke `devin auth login` mandaate
+- 🆓** 8 uut tasuta pakkujat** — LLM7, Lepton, UncloseAI, BazaarLink, lõpetamised, Enally, FreeTheAi, käsukood
+- 🎯** Manifestiteadlik tasandi marsruutimine W1–W4** — pakkuja näitab draivi kaalutud tasandi valikut
+- 🎨**Cursor täielik OpenAI paarsus** — tööriistakõned, voogesitus, seansihaldus otsast lõpuni
+- 📊**Cursor Pro plaani kasutamine** — kvoodi ja tsükli andmed ilmusid pakkuja piirangute armatuurlaual
+- ⚡** Teenuse tasandi jaotus / Codex kiire taseme analüüs** — tasandi tarbimise nähtavus
+- 📌** Seansipõhine kleepuv marsruutimine** — Codex seansid kinnitatakse pöörete vahel samale kontole
+- 🔊** Sisemaailma TTS täiustused** — häälkataloogide, voogesituse ja latentsusaja täiustused
+- 🔑**Kiro peata autentimine** — sisselogimine kohaliku `kiro-cli` SQLite poe kaudu, brauserit pole vaja
+- 📉**DeepSeek kvoodi ja limiidi jälgimine** — daily/monthly kasutus on nähtav armatuurlaua kaudu
+- 🔄** Lähtestateadlik marsruutimisstrateegia** —-kombinatsioonid eelistavad nüüd kontosid, mille kvoodiaken lähtestatakse kõige kiiremini
+- ⏱️**`fallbackDelayMs`** ja** dünaamiline tööriistapiirangu tuvastamine** — täpsem varuajastus + pakkujate tööriistade arvu piirangud
+- 🔧** Taustarežiimi halvenemine (Responses API)** — loobub `background: true` ja vastab sünkroonselt, kui päring läbib vestluse lõpuleviimise, ning logib hoiatuse
+- 🚦** Pakkuja 429 klassifikatsioon** + `useUpstream429BreakerHints` lülitab — täpsema kaitselüliti käitumise sisse, kasutades ülesvoolu kiiruspiirangu vihjeid
+- 🩺** Mudeli jahutamise armatuurlaud** — jälgige mudelipõhiseid lukustusi ja lubage UI-st käsitsi uuesti
+- 🔒**MITM dünaamiline Linux sertifikaadi tuvastamine** — töötab Debian/Ubuntu, Fedora/RHEL, Arch ja muudes distributsioonides
+- 💻**CLI lisaseadmete komplekt** — 20 + käsku, sealhulgas `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant manustamismudeli avastamine** — automaatne vektorpoe mudelisond
+- 🔑**API võtmed / kandja võtmed `manage` ulatusega** — teostab administraatori toiminguid programmiliselt API kaudu
+- 🏥** Kombineeritud terviseanalüütika** +** struktureeritud kombineeritud ehitaja** — per-target health & UI builder `(provider, model, connection)` astmete kokkupanemiseks
+- 🤝**GitLab Duo OAuth pakkuja** — sisselogimine GitLab mandaatidega
+- 🧠** Põhjenduste kordusvahemälu** — hübriid mälus + SQLite arutlusjälgede püsivus
 
-📚 **Seotud dokumendid:** [Oskuste raamistik](../frameworks/SKILLS.md) · [Mälusüsteem](../frameworks/MEMORY.md) · [Pilveagendid](../frameworks/CLOUD_AGENT.md) · [Veebihaagid (Webhooks)](../frameworks/WEBHOOKS.md) · [Põhjenduskäigu taasesituse vahemälu](../routing/REASONING_REPLAY.md)
+📚** Seotud dokumendid:** [Oskuste raamistik](../frameworks/SKILLS.md) · [Mälusüsteem](../frameworks/MEMORY.md) · [Pilveagendid](../frameworks/CLOUD_AGENT.md) · [Veebihaagid](../frameworks/WEBHOOKS.md) · [Põhjenduste kordusmälu](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Neli režiimi API tõlgete silumiseks: **Mängu ala** (vormingu teisendaja), **V
 
 ---
 
-## 🎮 Mudeli mängu ala _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testi otse töölaualt mis tahes mudelit. Vali pakkuja, mudel ja lõpp-punkt, kirjuta viibaid Monaco Editoriga, voogesita vastuseid reaalajas, katkesta voog keskel ning vaata ajastuse mõõdikuid.
+Testige mis tahes mudelit otse armatuurlaualt. Valige pakkuja, mudel ja lõpp-punkt, kirjutage Monaco redaktoriga viipasid, voogesitage vastuseid reaalajas, katkestage voo keskel ja vaadake ajastusmõõdikuid.
+
+### Kohaliku faili eelvaade
+
+Avatud** Mänguväljaku → eelvaatefail** armatuurlaua väljaandes, mis sisaldab vaatajat. Brauser loeb ainult teie valitud faili. Selle eelvaade ei saada seda kunagi teenusepakkujale ega lisa seda päringule. Lisateenust ega juurdepääsu kohalikule kataloogile pole vaja.
+
+- Avage ZIP kaust ja valige selle kontrollimiseks liige. Vaataja aktsepteerib kuni 8 MiB arhiivi kohta, 256 kirjet, 2 MiB liikme kohta, 16 MiB deklareeritud laiendust ja maksimaalselt 100-kordset tihendusastet. Avada saab ühe pesastatud arhiivi. Krüptitud, poolitatud, ZIP64, rikutud või ebaturvalisi arhiive ei toetata.
+- Vaheta** Tabel** ja** Allikas** CSV ja TSV failide jaoks. Mõlemad vaated on kirjutuskaitstud. Tekstifailid peavad kasutama UTF-8 või UTF-16 koos baitide järjestuse märgiga UTF-16 jaoks.
+- Markdowni jaoks kasutage** Muuda** , siis** Salvestage koopia** . Koopia säilitab algse kodeeringu, baitide järjestuse märgi ja olemasolevad realõpud. Uutel ridadel kasutatakse faili esimest rida. Eelvaade kontrollib koopiat enne sihtkoha valimist. Piirang on 262 144 UTF-16 koodiühikut, arvestades CRLF-d kaheks. Kui brauser alustab allalaadimist, kontrollige allalaaditud koopiat enne mustandist loobumist. Tühistatud või ebaõnnestunud salvestamine jätab originaali ja teie muudatuse puutumata. Püsib ainult Markdowni vaatamise eelistus. Selle eelistuse lähtestamiseks tühjendage saidi kohaliku salvestusruumi võti `omniroute.playground.markdown-view`.
+- PDF ja HTML näitavad otsitavat ja valitavat teksti. Vaataja jätab aktiivse sisu ja manustatud meediumi vahele. PDF eelvaated on piiratud 80 lehekülje ja 500 000 tähemärgiga. Ainult kujutisega skannimiseks on vaja välist vaatajat. Faili vabastamiseks sulgege eelvaade.
+
+### Vaadake veebipiltide viiteid
+
+sisse** Mänguväljak → API** , valige** Vastused** , teie mudel ja volitatud ühendus. Kasutage pildiotsingut ainult siis, kui valitud marsruut seda toetab. Redaktor ei luba otsingut automaatselt. Teenusepakkuja võib otsingute eest tasu võtta. Toetatud päringu puhul säilitage olemasolev mudel ja sisend ning kasutage neid [dokumenteeritud välju](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Toorvastuse kohal kuvatakse pildilingid, saadaolevad pealdised ja lähtelehed. Lingi avamine võtab selle saidiga ühendust. Ainult tekstiga marsruut ei pruugi pilti tagastada. Nende taotlemise lõpetamiseks eemaldage pildivalikud ja tulemuste hulgas. Selgelt nõutud `original` detailiga pildisisendite puhul teatab armatuurlaud teistsugused andmed, kui pakkuja tuvastab sama sisendi ja teatab muudatusest. Ilma nende tõenditeta jääb tegelik detail teadmata. Kumbki funktsioon ei määra, mida konkreetne tellimus toetab.
 
 ---
 

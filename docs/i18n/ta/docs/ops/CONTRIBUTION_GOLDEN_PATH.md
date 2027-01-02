@@ -47,8 +47,8 @@
 ```bash
 npm run check:provider-consistency
 npm run check:provider-assets
-node --import tsx/esm --test tests/unit/provider-translate-path-golden.test.ts
-node --import tsx/esm --test tests/unit/<provider-or-executor>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/provider-translate-path-golden.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<provider-or-executor>.test.ts
 npm run gen:provider-reference   # preview the generated reference; do not commit it
 npm run lint
 ```
@@ -67,7 +67,7 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/combo-<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/combo-<behavior>.test.ts
 npm run test:combo:matrix        # strategy or dispatch changes
 npm run check:known-symbols      # strategy registration changes
 npm run lint
@@ -86,7 +86,7 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx --test tests/unit/dashboard/<feature>.test.ts
+node --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/dashboard/<feature>.test.ts
 npx vitest run --config vitest.config.ts tests/unit/ui/<component>.test.tsx
 npm run check:dashboard-typecheck
 npm run lint
@@ -102,7 +102,7 @@ npm run lint
 - CLI பட்டியல்கள் `bin/cli/locales/` இன் கீழ் தனித்தனியாக வாழ்கின்றன.
 - ICU ஒதுக்கிடங்கள் மற்றும் குறிச்சொற்களை சரியாகப் பாதுகாக்கவும். product/provider/model பெயர்கள், நெறிமுறை மற்றும் தலைப்பு பெயர்கள், கட்டளைகள், code/JSON அடையாளங்காட்டிகள், URLs, சூழல் மாறிகள் அல்லது `OmniRoute`, `OAuth`, `MCP`, மற்றும் `A2A` போன்ற பாதுகாக்கப்பட்ட சொற்களை மொழிபெயர்க்க வேண்டாம். தற்போதைய மூலப் பட்டியல் `scripts/i18n/glossary/protected-terms.json` ஆகும்.
 
-ஒரு அம்சம் PR `src/i18n/messages/en.json` மட்டுமே திருத்துகிறது (CLI: `bin/cli/locales/en.json`); மற்ற மொழிகள் ஒரு வெளியீட்டிற்கு ஒரு முறை ரிலீஸ் ரெஃப்ரெஷ் அல்லது மொழிபெயர்ப்பு அலை (`docs/guides/I18N.md` → "அம்சம் PRs டச் `en.json` மட்டும்") மூலம் முடிக்கப்படும். `npm run check:pr-derived-paths` மற்றொரு லோகேல் கேட்லாக்கைத் திருத்தும் அம்சமான PR தோல்வியடைகிறது.
+ஒரு அம்சம் PR `src/i18n/messages/en.json` மட்டுமே திருத்துகிறது (CLI: `bin/cli/locales/en.json`); மற்ற மொழிகள் வெளியீட்டு புதுப்பிப்பு அல்லது மொழிபெயர்ப்பு அலை மூலம் ஒரு வெளியீட்டிற்கு ஒரு முறை நிறைவு செய்யப்படுகின்றன (`docs/guides/I18N.md` → "அம்சம் PRs டச் `en.json` மட்டும்"). `npm run check:pr-derived-paths` மற்றொரு லோகேல் கேட்லாக்கைத் திருத்தும் அம்சமான PR தோல்வியடைகிறது.
 
 **ஃபோகஸ்டு லூப்**
 
@@ -131,14 +131,14 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/cli/<command>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/cli/<command>.test.ts
 node scripts/check/check-cli-i18n.mjs --mode=pr
 npm run build:cli             # generated/bundled CLI changes
 npm run check:pack-policy     # package-surface changes
 npm run lint
 ```
 
-நடத்தை பாகுபடுத்துதல், கோப்புகள் அல்லது வெளியேறும் நிலையைப் பொறுத்து தற்காலிக தரவு கோப்பகத்தில் சரியான கட்டளையைப் பயன்படுத்தவும். CI பரந்த தொகுப்பு கலைப்பொருள் மற்றும் சுற்றுச்சூழல் அமைப்பு சோதனைகளை செய்கிறது.
+நடத்தை பாகுபடுத்துதல், கோப்புகள் அல்லது வெளியேறும் நிலையைச் சார்ந்திருக்கும் போது, ஒரு தற்காலிக தரவு கோப்பகத்தில் சரியான கட்டளையைப் பயன்படுத்தவும். CI பரந்த தொகுப்பு கலைப்பொருள் மற்றும் சுற்றுச்சூழல் அமைப்பு சோதனைகளை செய்கிறது.
 
 ### தரவுத்தளம்
 
@@ -153,8 +153,8 @@ npm run lint
 ```bash
 npm run check:migration-numbering
 npm run check:db-rules
-node --import tsx/esm --test tests/unit/db/<domain>.test.ts
-node --import tsx/esm --test tests/unit/db/migration-<number>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/<domain>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/db/migration-<number>.test.ts
 npm run lint
 ```
 
@@ -171,7 +171,7 @@ npm run lint
 **ஃபோகஸ்டு லூப்**
 
 ```bash
-node --import tsx/esm --test tests/unit/build/<behavior>.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/build/<behavior>.test.ts
 npm run check:build-scope
 npm run check:lockfile         # dependency or lockfile changes
 npm run check:pack-policy      # published package surface changes
@@ -238,11 +238,11 @@ installation மற்றும் அதன் data directory ஒருபோ�
 
 ## உள்ளூர் சுழற்சியும் CI-யும்
 
-| ஒவ்வொரு patch-க்கும் உள்ளூரில் இயக்க வேண்டியவை                                         | CI வழங்கும் விரிவான சிக்னல்                                                |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ஒவ்வொரு patch-க்கும் உள்ளூரில் இயக்க வேண்டியவை                                           | CI வழங்கும் விரிவான சிக்னல்                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | மேலே உள்ள நேரடி நடத்தைச் சோதனைகளும் வகை gates-உம்                                      | பிரிக்கப்பட்ட முழு unit suite மற்றும் தொடர் சோதனைகள்                       |
-| `npm run lint`                                                                         | Vitest suites மற்றும் coverage/quality ratchets                            |
-| பாதிக்கப்பட்ட contract தேவைப்படும்போது மட்டும் typecheck அல்லது build                  | Production build, security, docs, dependency மற்றும் PR-policy gates       |
+| `npm run lint`                                                                    | Vitest suites மற்றும் coverage/quality ratchets                       |
+| பாதிக்கப்பட்ட contract தேவைப்படும்போது மட்டும் typecheck அல்லது build                     | Production build, security, docs, dependency மற்றும் PR-policy gates  |
 | automation மூலம் நடத்தையை நிரூபிக்க முடியாதபோது மட்டும் கைமுறை interaction/live checks | workflow-ஆல் கட்டமைக்கப்பட்ட cross-job integration மற்றும் platform checks |
 
 பச்சை நிலையில் உள்ள கவனக்குவிப்புச் சுழற்சி, மாற்றப்பட்ட contract குறித்த ஆதாரமாகும்; தொடர்பில்லாத CI checks

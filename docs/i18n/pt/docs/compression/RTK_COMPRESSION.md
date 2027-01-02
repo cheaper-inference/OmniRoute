@@ -167,7 +167,7 @@ O primeiro formato é um `git diff` unificado (`engines/rtk/renderers/gitDiff.ts
 
 - É executado na saída original, antes de qualquer filtro, desduplicação ou truncamento. Um resumo aceite vai diretamente para a contabilização de tokens e retenção de saída bruta.
 - O formato vem do comando shell correlacionado (`git diff` / `git show`) quando existe um, caso contrário, de uma assinatura diff na primeira linha. As ferramentas não-shell, o texto assistente e os blocos de código nunca são encaminhados para aqui, com uma exceção: a ferramenta `Grep` nativa (ver "Pesquisar correspondências" abaixo), selecionada pelo nome da ferramenta; num corpo de respostas, apenas um `local_shell_call_output` elegível o é. Os blocos Anthropic `tool_result` marcados como `is_error: true` ou que contenham `cache_control` são devolvidos intactos, como anteriormente.
-- Uma diferença reconhecida que não pode ser resumida fielmente é devolvida** inalterado** : diferenças combinadas (fusão), marcadores de conflito, secções binárias (`Binary files … differ`, `GIT binary patch`), pedaços cujas contagens de linhas declaradas não correspondem, saída de comparação de palavras (`--word-diff`, `--color-words` ou um pedaço sem linha alterada), secções truncadas ou texto final. O mesmo se aplica quando o resumo excede `maxLinesPerResult` / `maxCharsPerResult` (após a escala de intensidade de `effectiveMaxLines`, que nunca vai abaixo de uma linha, então um `maxLinesPerResult` de `0` é um orçamento de uma linha aqui exatamente como no caminho legado) ou não é menor em tokens.
+- Uma diferença reconhecida que não pode ser resumida fielmente é devolvida** inalterado** : diferenças combinadas (fusão), marcadores de conflito, secções binárias (`Binary files … differ`, `GIT binary patch`), pedaços cujas contagens de linhas declaradas não correspondem, saída de comparação de palavras (`--word-diff`, `--color-words` ou um pedaço sem linha alterada), secções truncadas ou texto final. O mesmo se aplica quando o resumo excede `maxLinesPerResult` / `maxCharsPerResult` (após a escala de intensidade de `effectiveMaxLines`, que nunca vai abaixo de uma linha, então um `maxLinesPerResult` de `0` é um orçamento de uma linha aqui; no caminho legado corta qualquer saída maior que uma linha, mas mantém o início e a cauda completos) ou não é menor em tokens.
 - Teto de análise: entrada acima de 512 KiB, 8.192 linhas ou 16 KiB (UTF-8 bytes) numa linha ignora o analisador e utiliza o legado RTK; a regra `rtk:structural:over-budget` é registada para que a incidência possa ser medida.
 - Um projeto ou filtro global que corresponda ao comando, qualquer filtro explicitamente ativado ou o filtro correspondente que esteja explicitamente desativado mantém o caminho herdado. A lista de permissões `rtkConfig.renderers` é comparada com o nome do formato (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, um nome de executor para a saída de teste e os formatos de listagem abaixo).
 
@@ -438,11 +438,13 @@ preserveHead: config.intensity === "aggressive" ? 16 : 24,
 
 Tanto o** cabeça** e** cauda** de cada secção são preservados; o conteúdo do meio é descartado quando o truncamento entra em ação. As linhas de gravidade e as linhas que correspondem ao `preserve.*Patterns` de um filtro são mantidas fora destas fatias, e o marcador `[rtk:truncated N lines]` é recontado após a passagem do caractere, de modo a que o número no texto corresponda sempre ao que está em falta.
 
+Quando `maxLinesPerResult` é `1` ou mais e o orçamento dimensionado é demasiado pequeno para o início e a cauda completos, o limite final diminui proporcionalmente até que caibam, incluindo a linha do marcador. As linhas de severidade ainda estão no topo, pelo que uma produção com muitas delas pode ser superior ao orçamento. Este passo de linha deixa sempre a primeira e a última linha, pelo que o seu resultado mais baixo é três linhas; o limite de caracteres pode ainda ser ainda mais reduzido. `0` mantém a cabeça e a cauda completas, e o próprio `headLines` / `tailLines` de um filtro nunca é reduzido.
+
 ### O que permanece versus o que é cortado
 
 | Conteúdo                                 | mínimo               | padrão               | agressivo            |
 | ---------------------------------------- | -------------------- | -------------------- | -------------------- |
-| Erros/rastreamentos de pilha             | ✅ preservada        | ✅ preservada        | ✅ preservada        |
+| Erros/rastreios de pilha                 | ✅ preservada        | ✅ preservada        | ✅ preservada        |
 | Falhas nos testes                        | ✅ preservada        | ✅ preservada        | ✅ preservada        |
 | Erros de compilação                      | ✅ preservada        | ✅ preservada        | ✅ preservada        |
 | Aprovações no teste (detalhadas)         | ✅ preservada        | 🟡 entrou em colapso | 🟡 entrou em colapso |
@@ -483,7 +485,7 @@ Tanto o** cabeça** e** cauda** de cada secção são preservados; o conteúdo d
       └──────┴─────────┘
 ```
 
-### Configurando a Intensidade
+### Configurando Intensidade
 
 **Por combinação** (na configuração do combo):
 

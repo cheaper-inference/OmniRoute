@@ -85,23 +85,25 @@ description: "គ្រប់គ្រងការតភ្ជាប់ទៅក
 
 ---
 
-## ការស្វែងរក REST API
+## REST API Discovery
 
-| Endpoint                     | Method | Description                                                    | Auth         |
-| :--------------------------- | :----- | :------------------------------------------------------------- | :----------- |
-| `/api/agent-skills`          | GET    | រាយកាតាឡុក (`?category=api\|cli\|config&area=<area>` ជាជម្រើស) | គ្មាន        |
-| `/api/agent-skills/{id}`     | GET    | ទទួលយកទិន្នន័យមេតារបស់ជំនាញតែមួយ                               | គ្មាន        |
-| `/api/agent-skills/{id}/raw` | GET    | ទាញយក SKILL.md ជា `text/markdown`                              | គ្មាន        |
-| `/api/agent-skills/coverage` | GET    | ស្ថិតិគ្របដណ្តប់ (ចំនួនឯកសារ SKILL.md ដែលមាន)                  | គ្មាន        |
-| `/api/agent-skills/generate` | POST   | ដំណើរការកម្មវិធីបង្កើត (dryRun/prune/onlyIds)                  | ការគ្រប់គ្រង |
+| ចំណុចបញ្ចប់                      | វិធីសាស្រ្ត | ការពិពណ៌នា                                                      | សិទ្ធិ       |
+| :--------------------------- | :------ | :------------------------------------------------------------ | :-------- |
+| `/api/agent-skills`          | GET     | បញ្ជីកាតាឡុក ( `?category=api\|cli\|config&area=<area>` ជាជម្រើស) | ការគ្រប់គ្រង |
+| `/api/agent-skills/{id}`     | GET     | ទទួលបានទិន្នន័យមេតាជំនាញតែមួយ                                       | ការគ្រប់គ្រង |
+| `/api/agent-skills/{id}/raw` | GET     | ទាញ SKILL.md ជា `text/markdown`                               | ការគ្រប់គ្រង |
+| `/api/agent-skills/coverage` | GET     | ស្ថិតិគ្របដណ្តប់ (ចំនួនឯកសារ SKILL.md មាន)                            | ការគ្រប់គ្រង |
+| `/api/agent-skills/generate` | POST    | ម៉ាស៊ីនភ្លើងកេះ (dryRun/prune/onlyIds)                            | ការគ្រប់គ្រង |
 
-ឧទាហរណ៍ — រាយជំនាញ API ទាំងអស់៖
+នៅពេលដែលការចូលផ្ទាំងគ្រប់គ្រងត្រូវបានបិទ ផ្លូវ GET ទាំងបួនត្រូវបានបើក ហើយ `generate` នៅតែទាមទារការផ្ទៀងផ្ទាត់។ នៅពេលបើកការចូល សូមបន្ថែម `-H "Authorization: Bearer YOUR_KEY"` ទៅឧទាហរណ៍ `GET /api/agent-skills` ក្នុងការណែនាំនេះ ដោយប្រើគ្រាប់ចុច API ដែលមានវិសាលភាព `manage` ។ ឧទាហរណ៍ GitHub មិនត្រូវការសោ។ ផ្ញើកូនសោទៅម៉ាស៊ីនផ្សេងទៀតតែលើ HTTPS ប៉ុណ្ណោះ។
+
+ឧទាហរណ៍ — រាយបញ្ជីជំនាញ API ទាំងអស់៖
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-ឧទាហរណ៍ — ទាញយក SKILL.md តែមួយ៖
+ឧទាហរណ៍ — យក SKILL.md តែមួយ៖
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -113,11 +115,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ឧបករណ៍ MCP ចំនួនបីត្រូវបានចុះឈ្មោះក្រោមវិសាលភាព `read:catalog`៖
 
-| Tool                              | Description                                           |
-| :-------------------------------- | :---------------------------------------------------- |
-| `omniroute_agent_skills_list`     | រាយជំនាញ (តម្រង `category` / `area` ជាជម្រើស)         |
+| Tool                              | Description                                   |
+| :-------------------------------- | :-------------------------------------------- |
+| `omniroute_agent_skills_list`     | រាយជំនាញ (តម្រង `category` / `area` ជាជម្រើស)    |
 | `omniroute_agent_skills_get`      | ទទួលយកទិន្នន័យមេតា + SKILL.md សម្រាប់ជំនាញមួយតាម `id` |
-| `omniroute_agent_skills_coverage` | ស្ថិតិគ្របដណ្តប់ (API/CLI ដែលមាន/សរុប)                |
+| `omniroute_agent_skills_coverage` | ស្ថិតិគ្របដណ្តប់ (API/CLI ដែលមាន/សរុប)               |
 
 សូមមើល [MCP-SERVER.md](./MCP-SERVER.md) សម្រាប់ការតភ្ជាប់វិសាលភាព និងការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ។
 
@@ -147,45 +149,45 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### ជំនាញ API (23)
 
-| ID                     | តំបន់                  | ចំណុចចូល                                  |
-| :--------------------- | :--------------------- | :---------------------------------------- |
-| `omni-auth`            | សិទ្ធិ                 | ការគ្រប់គ្រងសម័យ +                        |
-| `omni-providers`       | អ្នកផ្តល់សេវា          | ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា       |
-| `omni-models`          | ម៉ូដែល                 | កាតាឡុកគំរូ និងសមត្ថភាព                   |
-| `omni-combos-routing`  | បន្សំ - ផ្លូវ          | យុទ្ធសាស្ត្រកំណត់ទិសដៅរួម                 |
-| `omni-api-keys`        | api-keys               | ការគ្រប់គ្រងគន្លឹះAPI                     |
-| `omni-usage-logs`      | កំណត់ហេតុការប្រើប្រាស់ | កំណត់ហេតុនៃការប្រើប្រាស់ និងការចំណាយ      |
-| `omni-budget`          | ថវិកា                  | អ្នកការពារថវិកា                           |
-| `omni-settings`        | ការកំណត់               | ការកំណត់សកល                               |
-| `omni-proxies`         | ប្រូកស៊ី               | ការគ្រប់គ្រងអាងប្រូកស៊ី                   |
-| `omni-cache`           | ឃ្លាំងសម្ងាត់          | ឃ្លាំងសម្ងាត់រហ័ស + អត្ថន័យ               |
-| `omni-compression`     | ការបង្ហាប់             | ម៉ាស៊ីនបង្ហាប់បរិបទ                       |
-| `omni-context-rtk`     | បរិបទ-rtk              | ការបង្ហាប់RTK                             |
-| `omni-resilience`      | ភាពធន់                 | ឧបករណ៍បំបែកសៀគ្វី + cooldowns             |
-| `omni-cli-tools`       | ឧបករណ៍ cli             | ឧបករណ៍CLI REST ប្រូកស៊ី                   |
-| `omni-tunnels`         | ផ្លូវរូងក្រោមដី        | ការគ្រប់គ្រងផ្លូវរូងក្រោមដី               |
-| `omni-sync-cloud`      | sync-cloud             | សមកាលកម្មលើពពក                            |
-| `omni-db-backups`      | db-បម្រុងទុក           | ការបម្រុងទុកមូលដ្ឋានទិន្នន័យ              |
-| `omni-webhooks`        | webhooks               | អ្នកបញ្ជូនព្រឹត្តិការណ៍ Webhook           |
-| `omni-mcp`             | mcp                    | ម៉ាស៊ីនមេMCP (ឧបករណ៍ 110, ការដឹកជញ្ជូន 3) |
-| `omni-agents-a2a`      | agents-a2a             | ពិធីការភ្នាក់ងារ A2A                      |
-| `omni-version-manager` | កម្មវិធីគ្រប់គ្រងកំណែ  | កំណែ និងការគ្រប់គ្រងបច្ចុប្បន្នភាព        |
-| `omni-inference`       | ការសន្និដ្ឋាន          | ការសន្និដ្ឋានដោយផ្ទាល់ / ការបញ្ចប់        |
+| ID                     | តំបន់              | ចំណុចចូល                               |
+| :--------------------- | :--------------- | :---------------------------------- |
+| `omni-auth`            | សិទ្ធិ              | ការគ្រប់គ្រងសម័យ +                      |
+| `omni-providers`       | អ្នកផ្តល់សេវា       | ការគ្រប់គ្រងការតភ្ជាប់អ្នកផ្តល់សេវា         |
+| `omni-models`          | ម៉ូដែល             | កាតាឡុកគំរូ និងសមត្ថភាព                  |
+| `omni-combos-routing`  | បន្សំ - ផ្លូវ        | យុទ្ធសាស្ត្រកំណត់ទិសដៅរួម                   |
+| `omni-api-keys`        | api-keys         | ការគ្រប់គ្រងគន្លឹះAPI                    |
+| `omni-usage-logs`      | កំណត់ហេតុការប្រើប្រាស់ | កំណត់ហេតុនៃការប្រើប្រាស់ និងការចំណាយ        |
+| `omni-budget`          | ថវិកា             | អ្នកការពារថវិកា                       |
+| `omni-settings`        | ការកំណត់           | ការកំណត់សកល                           |
+| `omni-proxies`         | ប្រូកស៊ី             | ការគ្រប់គ្រងអាងប្រូកស៊ី                    |
+| `omni-cache`           | ឃ្លាំងសម្ងាត់        | ឃ្លាំងសម្ងាត់រហ័ស + អត្ថន័យ                |
+| `omni-compression`     | ការបង្ហាប់         | ម៉ាស៊ីនបង្ហាប់បរិបទ                       |
+| `omni-context-rtk`     | បរិបទ-rtk         | ការបង្ហាប់RTK                         |
+| `omni-resilience`      | ភាពធន់            | ឧបករណ៍បំបែកសៀគ្វី + cooldowns           |
+| `omni-cli-tools`       | ឧបករណ៍ cli        | ឧបករណ៍CLI REST ប្រូកស៊ី                  |
+| `omni-tunnels`         | ផ្លូវរូងក្រោមដី       | ការគ្រប់គ្រងផ្លូវរូងក្រោមដី                 |
+| `omni-sync-cloud`      | sync-cloud       | សមកាលកម្មលើពពក                       |
+| `omni-db-backups`      | db-បម្រុងទុក        | ការបម្រុងទុកមូលដ្ឋានទិន្នន័យ                |
+| `omni-webhooks`        | webhooks         | អ្នកបញ្ជូនព្រឹត្តិការណ៍ Webhook             |
+| `omni-mcp`             | mcp              | ម៉ាស៊ីនមេMCP (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a       | ពិធីការភ្នាក់ងារ A2A                    |
+| `omni-version-manager` | កម្មវិធីគ្រប់គ្រងកំណែ   | កំណែ និងការគ្រប់គ្រងបច្ចុប្បន្នភាព           |
+| `omni-inference`       | ការសន្និដ្ឋាន       | ការសន្និដ្ឋានដោយផ្ទាល់ / ការបញ្ចប់         |
 
 ### ជំនាញ CLI (21)
 
-| ID                    | តំបន់              | CLI ពាក្យបញ្ជា Root     |
+| ID                    | តំបន់                | CLI ពាក្យបញ្ជា Root       |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-សុខភាព         | `omniroute health`      |
-| `cli-providers`       | អ្នកផ្តល់គ្លីនិច   | `omniroute providers`   |
-| `cli-keys`            | គ្រាប់ចុច cli-key  | `omniroute keys`        |
-| `cli-models`          | ម៉ូដែល cli         | `omniroute models`      |
-| `cli-chat`            | ការជជែកកំសាន្ត     | `omniroute chat`        |
-| `cli-routing`         | cli-នាំផ្លូវ       | `omniroute combo`       |
-| `cli-resilience`      | ភាពធន់នឹងអាកាសធាតុ | `omniroute resilience`  |
+| `cli-health`          | cli-សុខភាព          | `omniroute health`      |
+| `cli-providers`       | អ្នកផ្តល់គ្លីនិច         | `omniroute providers`   |
+| `cli-keys`            | គ្រាប់ចុច cli-key     | `omniroute keys`        |
+| `cli-models`          | ម៉ូដែល cli           | `omniroute models`      |
+| `cli-chat`            | ការជជែកកំសាន្ត       | `omniroute chat`        |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | ភាពធន់នឹងអាកាសធាតុ    | `omniroute resilience`  |
 | `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | លក្ខខណ្ឌអាកាសធាតុ  | `omniroute contexts`    |
+| `cli-contexts`        | លក្ខខណ្ឌអាកាសធាតុ     | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
@@ -195,13 +197,13 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 | `cli-batches`         | cli-batches        | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
 | `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
-| `cli-setup`           | ការកំណត់ cli       | `omniroute setup`       |
-| `cli-skill-collector` | ការកំណត់ cli       | `omniroute skills`      |
+| `cli-setup`           | ការកំណត់ cli         | `omniroute setup`       |
+| `cli-skill-collector` | ការកំណត់ cli         | `omniroute skills`      |
 
 ### ការកំណត់រចនាសម្ព័ន្ធលំហូរការងារ (1)
 
-| ID                 | តំបន់            | ចំណុចចូល                               |
-| :----------------- | :--------------- | :------------------------------------- |
+| ID                 | តំបន់              | ចំណុចចូល                           |
+| :----------------- | :--------------- | :------------------------------ |
 | `config-codex-cli` | config-codex-cli | លំហូរការងារកំណត់រចនាសម្ព័ន្ធ Codex CLI |
 
 ---
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. ការរកឃើញតាមរយៈ MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

@@ -14,68 +14,55 @@ Diegimas veikia `src/lib/compliance/index.ts` (T-43 — „Atitikties valdikliai
 
 ### Administracinio audito įvykiai (`audit_log`)
 
-Kiekvienas `logAuditEvent({ action, actor, target, details, ... })` iškvietimas sukuria
-vieną eilutę. Veiksmų eilutės atitinka `domain.verb` (arba `domain.verb.outcome`)
-šabloną. Patvirtinti medyje esantys veiksmų tipai:
+Kiekvienas skambutis į `logAuditEvent({ action, actor, target, details, ... })` sukuria vieną eilutę. Veiksmų eilutės seka `domain.verb` (arba `domain.verb.outcome`) šabloną. Patvirtinti veiksmų medyje tipai apima:
 
-| Veiksmas                             | Šaltinis                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Veiksmas                             | Šaltinis                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kiekviename įraše išsaugomi `action`, `actor` (numatytoji reikšmė – `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` ir `timestamp`. Prieš įrašant eilutę, neskelbtini raktai (`apiKey`, `accessToken`,
-`refreshToken`, `password`, visi raktai, atitinkantys `*token`/`*secret`/`*apikey`,
-ir kt.) rekursyviai pakeičiami į `"[redacted]"`.
+Kiekvienas įrašas fiksuoja `action`, `actor` (numatytasis nustatymas `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` ir `timestamp`. Jautrūs klavišai (`apiKey`, `accessToken`, `refreshToken`, `password`, viskas, kas atitinka `*token`/`*secret`/`*apikey` ir t. t.) prieš įrašant eilutę rekursyviai redukuojami į `"[redacted]"`.
 
-`api_key.auth.touch` eilutėse įrašomi sėkmingi API rakto metaduomenų ir aptikimo
-skaitymai (GET/HEAD), kurie niekada nepasiekia užklausų žurnalo: kuris raktas, kada
-ir normalizuotas kelias; įrašai sujungiami ir jų skaičius ribojamas iki 1 000 eilučių. Raktai su
-`noLog` ir aplinkos raktas praleidžiami. Iškvietėjo IP adresas ir naudotojo agentas
-pridedami tik tada, kai įjungta `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funkcijų vėliavėlė
-(pagal numatytuosius nustatymus išjungta).
+`api_key.auth.touch` eilutės įrašo sėkmingus API rakto metaduomenis ir aptikimo nuskaitymus (GET/HEAD), kurie niekada nepasiekia užklausų žurnalo: kuris raktas, kada ir normalizuotas kelias, sujungti ir apriboti iki 1 000 eilučių. Klavišai su `noLog` ir aplinkos klavišu praleidžiami. Skambinančiojo IP adresas ir vartotojo agentas pridedami tik tada, kai įjungta `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` funkcijos vėliavėlė (pagal numatytuosius nustatymus išjungta).
 
-### MCP įrankių iškvietimai (`mcp_tool_audit`)
+### MCP įrankių skambučiai (`mcp_tool_audit`)
 
-Kiekvienas MCP įrankio iškvietimas įrašo eilutę per
-`open-sse/mcp-server/audit.ts`. Schema (iš
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Kiekvienas MCP įrankio iškvietimas įrašo eilutę per `open-sse/mcp-server/audit.ts`. Schema (iš `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Stulpelis        | Pastabos                                       |
-| ---------------- | ---------------------------------------------- |
-| `id`             | automatiškai didinama reikšmė                  |
-| `tool_name`      | MCP įrankio identifikatorius                   |
-| `input_hash`     | įvesties sha256 (naudingoji apkrova nesaugoma) |
-| `output_summary` | trumpa, sutrumpinta santrauka                  |
-| `duration_ms`    | faktinė trukmė                                 |
-| `api_key_id`     | iškvietėjas (gali būti tuščias)                |
-| `success`        | `1` / `0`                                      |
-| `error_code`     | galutinės klaidos kodas nesėkmės atveju        |
-| `created_at`     | ISO laiko žyma                                 |
+| Stulpelis        | Pastabos                                     |
+| ---------------- | -------------------------------------------- |
+| `id`             | automatinis padidėjimas                      |
+| `tool_name`      | MCP įrankio identifikatorius                 |
+| `input_hash`     | sha256 įvesties (naudinga apkrova nesaugoma) |
+| `output_summary` | trumpa, sutrumpinta santrauka                |
+| `duration_ms`    | sienos laikas                                |
+| `api_key_id`     | skambinantysis (nullinis)                    |
+| `success`        | `1` / `0`                                    |
+| `error_code`     | terminalo klaidos kodas gedimo atveju        |
+| `created_at`     | ISO laiko žyma                               |
 
 ### Užklausų / naudojimo žurnalai
 
-Tai operacinė telemetrija (ne griežtai administracinis auditas), tačiau jiems taikomas tas pats
-saugojimo laikotarpio procesas:
+Tai yra operacinė telemetrija (ne griežtai administratoriaus auditas), bet turi tą patį saugojimo vamzdyną:
 
-- `usage_history` — kiekvienos užklausos naudojimo suvestinė
-- `call_logs` — visas kiekvienos užklausos žurnalas (taikomas eilučių skaičiaus limitas, žr. toliau)
-- `proxy_logs` — tarpinio serverio srauto žurnalas (taikomas eilučių skaičiaus limitas)
-- `request_detail_logs` — senasis išsamus užklausų žurnalas (jei yra, jis vis dar valomas)
+- `usage_history` — naudojimo apibendrinimas pagal užklausą
+- `call_logs` — visas užklausos žurnalas (taikomas eilučių ribos, žr. toliau)
+- `proxy_logs` — tarpinio serverio eismo žurnalas (taikomas eilučių ribos)
+- `request_detail_logs` — legacy išsamus užklausų žurnalas (vis dar apkarpytas, jei yra)
 
 ## Saugyklos schema
 
@@ -103,14 +90,16 @@ naudojant `ALTER TABLE`.
 
 ## Išlaikymas ir valymas
 
-Gerbiami du atskiri išlaikymo langai:
+Žurnalų saugojimo ir eilučių apribojimų aplinkos valdikliai yra šie:
 
-| Env var                     | Numatytoji | Taikoma                                                           |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | Eilučių dangtelių apdaila `call_logs`                             |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | Eilučių dangtelių apdaila `proxy_logs`                            |
+| Env var                     | Numatytoji | Taikoma                                          |
+| --------------------------- | ---------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`        | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | Eilučių dangtelių apdaila `call_logs`            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | Eilučių dangtelių apdaila `proxy_logs`           |
+
+Paleidimas ir suplanuotas naudojimo istorijos išvalymas naudoja `retention.usageHistory`, kuris prireikus pratęsiamas, kad apimtų aktyvaus naudojimo apribojimo langus. Jei paleisties leidimas negali nuskaityti šios politikos, jis praleidžia naudojimo istorijos ištrynimą.
 
 `cleanupExpiredLogs()` paleidžia išlaikymo leidimą. Jis suplanuotas po serverio paleidimo iš `src/instrumentation-node.ts` nelaukiant, todėl paleidimas nelaukia, kol bus surinktas ir ištrintas didelis pasibaigęs `usage_history` atsilikimas. Leidimas vykdomas fone vieną UTC dieną vienai ataskaitai ir duoda rezultatų tarp dienų (kiekvienos dienos apibendrinimas ir ištrynimas vis tiek vykdomas sinchroniškai SQLite), o suplanuotas saugojimo leidimas nuosekliai formuojamas už jo, o ne sutampa. Kiekvienas paleidimas registruoja `compliance.cleanup` audito įvykį su lentelės ištrynimo skaičiais, o naudojimo istorijos leidimas registruoja vieną eigos eilutę per ištrintą dieną. Tarpinio serverio žurnalo apkarpymas yra paketinis (`BATCH_SIZE = 5000`), kad būtų išvengta ilgų įrašymo užraktų. Pasibaigusių `call_logs` eilučių ir eilučių virš `call_logs` ribos ištrinama 500 eilučių vienu metu. Leidimas perduodamas įvykio ciklui po kiekvienos iš šių partijų, todėl užklausos pateikiamos tarp jų.
 
@@ -148,28 +137,24 @@ Antraštė yra ORed su rakto vėliavėle: raktas be registravimo lieka neregistr
 
 ## REST API
 
-| Galinis taškas              | Metodas | Aprašas                                                           | Autentifikavimas |
-| --------------------------- | ------- | ----------------------------------------------------------------- | ---------------- |
-| `/api/compliance/audit-log` | `GET`   | Puslapiais pateikiami administratoriaus audito įrašai su filtrais | management       |
-| `/api/mcp/audit`            | `GET`   | Puslapiais pateikiami MCP įrankių audito įrašai                   | (open-sse)       |
-| `/api/mcp/audit/stats`      | `GET`   | Apibendrinta MCP audito statistika                                | (open-sse)       |
+| Galutinis taškas            | Metodas | Aprašymas                                               | Aut           |
+| --------------------------- | ------- | ------------------------------------------------------- | ------------- |
+| `/api/compliance/audit-log` | `GET`   | Sunumeruoti administratoriaus audito įrašai su filtrais | valdymas      |
+| `/api/mcp/audit`            | `GET`   | Sunumeruoti MCP įrankių audito įrašai                   | (atviras-sse) |
+| `/api/mcp/audit/stats`      | `GET`   | Suvestinė MCP audito statistika                         | (atviras-sse) |
 
-Šiuo metu CSV eksportavimo galinis taškas nepateikiamas — eksportuokite iš valdymo skydelio arba tiesiogiai vykdykite užklausas
-SQLite duomenų bazėje.
+Šiandien nesiunčiamas joks CSV eksporto galutinis taškas — eksportavimas iš prietaisų skydelio arba tiesiogiai pateikite užklausą SQLite duomenų bazėje.
 
-### Užklausos į `/api/compliance/audit-log`
+### Klausimas `/api/compliance/audit-log`
 
-Palaikomi užklausos parametrai (visi neprivalomi, visuose tekstiniuose filtruose naudojama
-`LIKE %value%` atitiktis):
+Palaikomi užklausų parametrai (visi pasirenkami, visi naudoja `LIKE %value%` atitiktį teksto filtrams):
 
-- `action`, `actor`, `target`, `resourceType` (arba `resource_type`),
-  `status`, `requestId` (arba `request_id`)
-- `from` / `since`, `to` / `until` — ISO laiko žymos
-- `limit` (numatytoji reikšmė `50`, mažiausia `1`, didžiausia `500`)
-- `offset` (numatytoji reikšmė `0`, didžiausia `10_000`)
+- `action`, `actor`, `target`, `resourceType` (arba `resource_type`), `status`, `requestId` (arba `request_id`)
+- `from` / `since`, `to` / `until` — ISO laiko žymos arba tik data (`YYYY-MM-DD`). Vien tik data prasideda vidurnaktį UTC `from` / `since` ir apima visą dieną UTC, `to` / `until`
+- `limit` (numatytasis `50`, min `1`, maks. `500`)
+- `offset` (numatytasis `0`, maks. `10_000`)
 
-Atsakymas yra JSON masyvas. Puslapiavimo metaduomenys grąžinami antraštėse:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Atsakymas yra JSON masyvas. Puslapių metaduomenys grąžinami antraštėse: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

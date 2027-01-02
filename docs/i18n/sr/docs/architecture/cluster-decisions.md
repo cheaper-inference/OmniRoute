@@ -35,7 +35,7 @@
 
 | Услуга   | Слика                   | Портс       | Напомене                                             |
 | -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW индек; упорна запремина `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW индек; упорна запремина `omniroute-qdrant-data` |
 
 **Активација:** окрените `qdrantEnabled = true` у подешавањима UI** или** сет `QDRANT_HOST=qdrant` енв. Погледајте [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) за правила приоритета (табела поставки → енв вар → дефаулт).
 
@@ -57,7 +57,7 @@
 
 **Активација:** поставити `BIFROST_BASE_URL=http://bifrost:8080` у `.env.example`. Постојећа прокси рута приколице на [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (додата у PR #4381) ће ово аутоматски преузети.
 
-**Енв варс:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (погледајте `.env.example` редове 1685-1695).
+**Енв варс:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (види `.env.example` редове 1685-1695).
 
 ## Шта овај PR изричито НЕ ради
 

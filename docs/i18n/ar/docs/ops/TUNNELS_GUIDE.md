@@ -18,7 +18,7 @@
 
 | الخلفية                     | الاستمرارية                                | التكلفة                | الإعداد                                         |
 | --------------------------- | ------------------------------------------ | ---------------------- | ----------------------------------------------- |
-| **Cloudflare Quick Tunnel** | مؤقتة (يتغير عنوان URL عند كل إعادة تشغيل) | مجاني                  | لا شيء — يثبّت `cloudflared` تلقائيًا           |
+| **Cloudflare Quick Tunnel** | مؤقتة (يتغير عنوان URL عند كل إعادة تشغيل) | مجاني                  | لا شيء — يثبّت `cloudflared` تلقائيًا             |
 | **ngrok**                   | ثابتة عند إعداد خطة مدفوعة أو نطاق ثابت    | فئة مجانية + مدفوعة    | يتطلب حساب ngrok ورمز authtoken                 |
 | **Tailscale Funnel**        | ثابتة لكل عقدة ضمن tailnet الخاصة بك       | مجاني للاستخدام الشخصي | يتطلب تثبيت Tailscale وتسجيل الدخول وFunnel ACL |
 
@@ -115,12 +115,12 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ### متغيرات البيئة الاختيارية
 
-| المتغير                                              | الغرض                                                                                                                                                            |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARED_BIN`                                    | تجاوز مسار الملف التنفيذي. إذا كان معيّنًا وصالحًا، فسيستخدمه OmniRoute بدلًا من تنزيله.                                                                         |
-| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | بروتوكول النقل (الافتراضي `http2`؛ ويتوفر أيضًا `quic` و`auto`).                                                                                                 |
+| المتغير                                              | الغرض                                                                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARED_BIN`                                    | تجاوز مسار الملف التنفيذي. إذا كان معيّنًا وصالحًا، فسيستخدمه OmniRoute بدلًا من تنزيله.                                                                      |
+| `CLOUDFLARED_PROTOCOL` / `TUNNEL_TRANSPORT_PROTOCOL` | بروتوكول النقل (الافتراضي `http2`؛ ويتوفر أيضًا `quic` و`auto`).                                                                                           |
 | `CLOUDFLARED_CONFIG`                                 | مسار ملف `config.yml` الخاص بـ cloudflared والمدار محليًا. عند تعيينه، يشغّل OmniRoute نفقًا **مُسمّى/دائمًا** (`tunnel --config <path> run`) بدلًا من نفق سريع. |
-| `CLOUDFLARED_HOSTNAME`                               | يتجاوز اسم المضيف العام المُبلّغ عنه للنفق المُسمّى (مثل `ai.example.com`). وعند عدم تعيينه، يُقرأ من أول اسم مضيف ضمن `ingress` في ملف الإعداد.                 |
+| `CLOUDFLARED_HOSTNAME`                               | يتجاوز اسم المضيف العام المُبلّغ عنه للنفق المُسمّى (مثل `ai.example.com`). وعند عدم تعيينه، يُقرأ من أول اسم مضيف ضمن `ingress` في ملف الإعداد.               |
 
 ## 2. ngrok
 
@@ -167,45 +167,57 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 
 ## 3. Tailscale Funnel
 
-ينسّق `src/lib/tailscaleTunnel.ts` أداة CLI ‏`tailscale` الخاصة بالنظام لإتاحة
-منفذ API المحلي عبر **Funnel** (آلية الخروج إلى الإنترنت العام في Tailscale لخدمة serve).
-وهو يدعم دورة الحياة الكاملة: التثبيت، وتسجيل الدخول، وبدء البرنامج الخفي، والتمكين، والتعطيل.
+يقوم `src/lib/tailscaleTunnel.ts` بتنسيق نظام `tailscale` CLI لكشف منفذ API المحلي عبر** قمع** (مخرج الإنترنت العام لـ Tailscale للخدمة). وهو يدعم دورة الحياة الكاملة: التثبيت، تسجيل الدخول، بدء البرنامج الخفي، التمكين، التعطيل.
 
-يستدعي التنفيذ الأمر `tailscale funnel --bg <port>` (وضع الخلفية). ويأخذ
-عنوان URL العام الشكل `https://<machine>.<tailnet>.ts.net/`.
+يستدعي التنفيذ `tailscale funnel --bg <port>` (وضع الخلفية). العام URL له الشكل `https://<machine>.<tailnet>.ts.net/`.
 
 ### المتطلبات الأساسية
 
-1. ثبّت Tailscale (أو دع OmniRoute يتولى ذلك — راجع نقطة نهاية `install` أدناه).
-2. سجّل الدخول (`tailscale login` أو عبر نقطة نهاية `login` الخاصة بـ OmniRoute).
-3. فعّل Funnel لشبكة tailnet الخاصة بك في وحدة تحكم إدارة Tailscale:
+1. قم بتثبيت Tailscale (أو دع OmniRoute يفعل ذلك — راجع نقطة نهاية `install` أدناه).
+2. قم بتسجيل الدخول (`tailscale login` أو عبر نقطة نهاية OmniRoute الخاصة بـ `login` ).
+3. قم بتمكين مسار التحويل لشبكة Tailnet الخاصة بك في وحدة تحكم المشرف Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-على Linux وmacOS، يتطلب البرنامج الخفي (`tailscaled`) استخدام `sudo` للتحكم به. تقبل
-نقاط نهاية POST حقلًا اختياريًا باسم `sudoPassword`، ويُمرَّر إلى
-ذاكرة التخزين المؤقت لكلمة مرور MITM في OmniRoute ‏(`getCachedPassword` / `setCachedPassword`) طوال
-مدة الاستدعاء. يستخدم Windows تثبيت الخدمة الافتراضي في
-`C:\Program Files\Tailscale\tailscale.exe`.
+في Linux و macOS يتطلب البرنامج الخفي (`tailscaled`) `sudo` للتحكم. تقبل نقاط النهاية POST حقل `sudoPassword` اختياريًا يتم إعادة توجيهه إلى ذاكرة التخزين المؤقت لكلمة مرور MITM الخاصة بـ OmniRoute(`getCachedPassword` / `setCachedPassword`) طوال مدة المكالمة. يستخدم Windows تثبيت الخدمة الافتراضية في `C:\Program Files\Tailscale\tailscale.exe`.
 
-### نقاط نهاية REST
+### ما تمكين وإيقاف التغيير
 
-يقدم Tailscale واجهة أوسع من الواجهات الخلفية الأخرى، لأن التثبيت
-وتسجيل الدخول والبرنامج الخفي والنفق جوانب منفصلة.
+يدير OmniRoute إدخالًا واحدًا في Tailscale: `/` على المنفذ 443، مشيرًا إلى منفذ API الخاص به.
 
-| نقطة النهاية                          | الطريقة | الغرض                                                                              |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`   | حالة النفق المجمّعة (`phase` و`tunnelUrl` و`apiUrl` وما إلى ذلك)                   |
-| `/api/tunnels/tailscale/check`        | `GET`   | فحص منخفض المستوى: هل هو مثبّت؟ هل تم تسجيل الدخول؟ هل البرنامج الخفي قيد التشغيل؟ |
-| `/api/tunnels/tailscale/install`      | `POST`  | تثبيت Tailscale (أحداث تقدم متدفقة عبر SSE) — Linux/macOS                          |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | بدء `tailscaled` على Linux/macOS                                                   |
-| `/api/tunnels/tailscale/login`        | `POST`  | بدء تدفق تسجيل الدخول؛ يُرجع `authUrl` لفتحه في متصفح                              |
-| `/api/tunnels/tailscale/enable`       | `POST`  | بدء Funnel لمنفذ API                                                               |
-| `/api/tunnels/tailscale/disable`      | `POST`  | إيقاف Funnel                                                                       |
+**يُمكَِن** يفتح هذا الإدخال. عندما يكون المنفذ 443 قيد الاستخدام بالفعل بواسطة إدخال Tailscale آخر، أو عندما لا يمكن قراءة الإدخالات الحالية، فإنه يجيب `409` مع السبب ولا يغير شيئًا.
 
-تتطلب جميع نقاط نهاية Tailscale مصادقة الإدارة (راجع `routeUtils.ts ::
-requireTailscaleAuth`).
+**قف** يغلق هذا الإدخال، ثم يقرأ الإدخالات مرة أخرى لتأكيدها. إذا لم يكن من الممكن تأكيد ذلك، فإنه يجيب `500`، ويظل النفق محددًا على أنه ممكّن، ويمكنك التحقق من الحالة باستخدام `tailscale funnel status`. الجواب له حقلين آخرين:
 
-مثال على التمكين:
+| مجال     | قيمة             | معنى                                                               |
+| -------- | ---------------- | ------------------------------------------------------------------ |
+| `funnel` | `closed`         | القمع مغلق                                                         |
+| `funnel` | `closed_port`    | تم إغلاق مسار التحويل، وهو الآن متوقف عن تشغيل المنفذ 443 بالكامل  |
+| `funnel` | `open_elsewhere` | تم إغلاق مدخل OmniRoute، لكن هناك مدخل آخر يبقي المنفذ 443 مفتوحًا  |
+| `daemon` | `stopped`        | OmniRoute بدأ `tailscaled`، وانتهى                                 |
+| `daemon` | `not_ours`       | OmniRoute لم يبدأ تشغيل `tailscaled`، لذا فهو يستمر في التشغيل     |
+| `daemon` | `needs_password` | بدأ OmniRoute `tailscaled`، ولكنه يحتاج إلى `sudoPassword` لإيقافه |
+| `daemon` | `unverified`     | ليس من المؤكد أن OmniRoute بدأ `tailscaled` أو أنه انتهى           |
+| `daemon` | `kept_in_use`    | OmniRoute بدأ `tailscaled`، ولكن يتم تقديم شيء آخر من خلاله        |
+
+في Windows، Tailscale هي خدمة للجهاز بأكمله ولا توقفها OmniRoute أبدًا.
+
+### نقاط النهاية REST
+
+يتمتع Tailscale بسطح أكثر ثراءً من الواجهات الخلفية الأخرى نظرًا لأن التثبيت وتسجيل الدخول والبرنامج الخفي والنفق هي اهتمامات منفصلة.
+
+| نقطة النهاية                          | طريقة  | غاية                                                              |
+| ------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | حالة النفق المجمعة (`phase`، `tunnelUrl`، `apiUrl`، إلخ.)         |
+| `/api/tunnels/tailscale/check`        | `GET`  | فحص المستوى الأدنى: مثبت؟ قمت بتسجيل الدخول؟ تشغيل الخفي؟         |
+| `/api/tunnels/tailscale/install`      | `POST` | قم بتثبيت Tailscale (أحداث التقدم المتدفقة عبر SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | ابدأ `tailscaled` على Linux/macOS                                 |
+| `/api/tunnels/tailscale/login`        | `POST` | بدء تدفق تسجيل الدخول؛ إرجاع `authUrl` لفتحه في المتصفح           |
+| `/api/tunnels/tailscale/enable`       | `POST` | ابدأ مسار التحويل لمنفذ API                                       |
+| `/api/tunnels/tailscale/disable`      | `POST` | أوقف القمع                                                        |
+
+تتطلب جميع نقاط النهاية Tailscale مصادقة الإدارة (راجع `routeUtils.ts :: requireTailscaleAuth`).
+
+مثال تمكين:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -214,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-إذا لم يكن Funnel مفعّلًا في وحدة تحكم الإدارة، فستتضمن الاستجابة
-`funnelNotEnabled: true` بالإضافة إلى `enableUrl` لفتحه في متصفح.
+إذا لم يتم تمكين المسار في وحدة تحكم المشرف، فستتضمن الاستجابة `funnelNotEnabled: true` بالإضافة إلى `enableUrl` لفتحه في المتصفح.
 
-### متغيرات البيئة الاختيارية
+### vars env الاختيارية
 
-| المتغير         | الغرض                                |
-| --------------- | ------------------------------------ |
-| `TAILSCALE_BIN` | تجاوز مسار الملف الثنائي `tailscale` |
+| عامل            | غاية                             |
+| --------------- | -------------------------------- |
+| `TAILSCALE_BIN` | تجاوز المسار الثنائي `tailscale` |
 
 ## ملخص نقطة النهاية
 
@@ -294,6 +305,10 @@ Tunnels المؤقتة بعد كل إعادة تشغيل، لذا يُفضَّل
 ### "مقياس الذيل: مسار التحويل غير ممكّن"
 
 عندما تتضمن استجابة التمكين `funnelNotEnabled: true`، يتم تعطيل مسار التحويل للشبكة الخلفية الخاصة بك. افتح `enableUrl` الذي تم إرجاعه (أو صفحة ميزات وحدة تحكم المشرف) وقم بتشغيل المسار.
+
+### "المنفذ 443 قيد الاستخدام بالفعل بواسطة إدخال Tailscale آخر"
+
+قم بتشغيل `tailscale serve status` لمعرفة ما يستخدم المنفذ 443. انقل هذا الإدخال إلى منفذ آخر أو قم بإيقاف تشغيله، ثم قم بتمكين المسار مرة أخرى.
 
 ### نفق URL يتغير كسر OAuth
 

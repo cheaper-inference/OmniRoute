@@ -8,7 +8,7 @@ OmniRoute integruojasi su trijų kategorijų CLI įrankiais, paskirstytais triju
 
 | Puslapis        | Maršrutas               | Koncepcija                                                                                        | Suskaičiuoti       |
 | --------------- | ----------------------- | ------------------------------------------------------------------------------------------------- | ------------------ |
-| **CLI kodas**   | `/dashboard/cli-code`   | Kodavimo įrankiai, kuriuos nurodote į OmniRoute (kliento → CLI → OmniRoute → teikėjas)            | 26                 |
+| **CLI kodas**   | `/dashboard/cli-code`   | Kodavimo įrankiai, kuriuos nurodote į OmniRoute (kliento → CLI → OmniRoute → teikėjas)            | 25                 |
 | **CLI agentai** | `/dashboard/cli-agents` | Savarankiški agentai, į kuriuos nukreipiate OmniRoute (tas pats srautas, platesnė taikymo sritis) | 11                 |
 | **ACP agentai** | `/dashboard/acp-agents` | CLIs, kad OmniRoute atsiranda kaip backend per stdio/ACP (atvirkštinis srautas)                   | žiūrėkite registrą |
 
@@ -105,13 +105,13 @@ vienos sąsajos, bet nepridėjus prie kitų, testų rinkinys nepavyksta, užuot 
 
 ---
 
-## 1. CLI kodo katalogas (28 įrankiai)
+## 1. CLI kodo katalogas (30 įrankių)
 
-Visi įrankiai, kurie rodomi `/dashboard/cli-code`. Tie, kurie turi `baseUrlSupport: none` yra prijungti per MITM arba rankinį vadovą, o ne tinkintą bazinį URL:
+Visi įrankiai, kurie rodomi `/dashboard/cli-code`. Tie, kurie turi `baseUrlSupport: none` yra prijungti per MITM arba rankinį vadovą, o ne tinkintą pagrindą URL:
 
 | id               | pavadinimas                 | pardavėjas                  | baseUrlSupport | configType                | acpSpawnable |
 | ---------------- | --------------------------- | --------------------------- | -------------- | ------------------------- | ------------ |
-| claude           | Claude kodas                | Anthropic                   | pilnas         | env                       | tiesa        |
+| claude           | Claude Code                 | Anthropic                   | pilnas         | env                       | tiesa        |
 | kodeksas         | OpenAI Codex CLI            | OpenAI                      | pilnas         | paprotys                  | tiesa        |
 | zcode            | ZCode (GLM kodavimo planas) | Z.ai                        | jokios         | paprotys                  | klaidinga    |
 | klinika          | Cline                       | OSS (buvęs Claude'as Devas) | pilnas         | paprotys                  | tiesa        |
@@ -124,15 +124,17 @@ Visi įrankiai, kurie rodomi `/dashboard/cli-code`. Tie, kurie turi `baseUrlSupp
 | deepseek-tui     | DeepSeek TUI                | Hunter Bown (OSS)           | pilnas         | paprotys                  | klaidinga    |
 | kodinis banginis | CodeWhale                   | hmbown (OSS)                | pilnas         | paprotys                  | klaidinga    |
 | atvirasis kodas  | OpenCode                    | Anomalija (buvęs SST)       | pilnas         | vadovas                   | tiesa        |
-| droidas          | Gamyklinis Droidas          | Gamyklinis AI               | dalinis        | vadovas                   | klaidinga    |
+| droidas          | Factory Droid               | Gamyklinis AI               | dalinis        | vadovas                   | klaidinga    |
 | antrasis pilotas | GitHub Copilot CLI          | GitHub/MS                   | pilnas         | paprotys                  | klaidinga    |
 | cursor-cli       | Cursor CLI                  | Bet kuri sfera              | dalinis        | vadovas                   | tiesa        |
 | stintų           | Stintos                     | Leonardcser (OSS)           | pilnas         | paprotys                  | klaidinga    |
 | pi               | Pi (pi kodavimo agentas)    | M. Zechner (OSS)            | pilnas         | paprotys                  | klaidinga    |
 | grok-statyti     | Grok Build                  | xAI                         | pilnas         | paprotys                  | klaidinga    |
-| sutraiškyti      | Sutraiškyti                 | OSS (žavesys)               | pilnas         | paprotys                  | klaidinga    |
+| sutraiškyti      | Crush                       | OSS (žavesys)               | pilnas         | paprotys                  | klaidinga    |
 | qwen             | Qwen kodas                  | Alibaba                     | pilnas         | vadovas                   | tiesa        |
 | openclaude       | OpenClaude                  | Gitlawb (OSS)               | pilnas         | vadovas                   | klaidinga    |
+| atomo kodas      | AtomCode                    | AtomGit (OSS)               | pilnas         | vadovas                   | klaidinga    |
+| mistral-vibe     | Mistral Vibe CLI            | Mistral AI                  | pilnas         | paprotys                  | tiesa        |
 | zed              | Zed                         | Zed Industries              | pilnas         | vadovas                   | klaidinga    |
 | žymeklį          | Cursor                      | Bet kuri sfera              | jokios         | vadovas                   | klaidinga    |
 | antigravitacija  | Antigravity                 | Google                      | jokios         | mitm                      | klaidinga    |
@@ -141,6 +143,7 @@ Visi įrankiai, kurie rodomi `/dashboard/cli-code`. Tie, kurie turi `baseUrlSupp
 | paprotys         | Individualus CLI            | —                           | pilnas         | statytojas pagal užsakymą | klaidinga    |
 
 Įrankiai su `baseUrlSupport: "partial"` prietaisų skydelio kortelėje rodo ženklelį „⚠ Base URL parcial“.
+
 ---
 
 ## 2. CLI agentų katalogas (11 įrankių)
@@ -724,13 +727,13 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` pirmiausia yra API, todėl veikia prieš aktyvų vietinį ar nuotolinį kontekstą. Kredencialų įvestis turėtų būti naudojama `--credential-stdin` arba `--credential-env`; `--dry-run --json` praneša tik redaguotus presence/shape. `providers available` skaito OmniRoute katalogą; `providers list/test/test-all/validate` išlaiko savo vietinį SQLite elgesį ir nereikalauja, kad serveris veiktų.
+`providers add/import/auth/edit/remove` pirmiausia yra API, todėl veikia prieš aktyvų vietinį ar nuotolinį kontekstą. Kredencialų įvestis turėtų būti naudojama `--credential-stdin` arba `--credential-env`; `--dry-run --json` praneša tik redaguotus presence/shape. `providers available` skaito OmniRoute katalogą; `providers list/test/test-all/validate` nuskaito šio įrenginio duomenų bazę ir nereikalauja, kad serveris veiktų. Dėl nuotolinio serverio žr. [Komandos, kurios lieka jūsų kompiuteryje](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Jei norite pasirinkti tinkintą su „OpenAI“ arba „Anthropic“ suderinamą mazgą, prijunkite kredencialus prie mazgo ID, kurį grąžino `omniroute nodes add`, naudodami `omniroute keys add "$NODE_ID" --stdin`. Tam reikalingas veikiantis serveris ir valdymo autentifikavimas aktyviam kontekstui. CLI naudoja `POST /api/providers`, kuris patvirtina mazgą ir nukopijuoja jo galutinio taško nustatymus į ryšį. Trūkstamas mazgas, prieigos klaida arba nepasiekiamas serveris pateikia klaidą nesukūrę vietinio atsarginio kredencialo.
 
 `nodes add --base-url` nustato mazgo galinį tašką; jis skiriasi nuo serverio adreso `OMNIROUTE_BASE_URL`. OpenAPI failams naudokite `omniroute openapi dump --format json --out ./openapi.json`; visuotinis `--output` pasirenka CLI ekrano formatavimą, o ne paskirties failo pavadinimą.
 
-### Atkūrimas ir nustatymas iš naujo
+### Atkūrimas ir atstatymas
 
 ```bash
 omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)

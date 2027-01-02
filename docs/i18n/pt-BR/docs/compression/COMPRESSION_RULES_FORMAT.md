@@ -9,15 +9,15 @@ As regras de compressão são arquivos JSON carregados em tempo de execução. E
 > **Esquema canônico (fonte da verdade):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Os exemplos abaixo são ilustrativos — em caso de dúvida, valide seu pacote em relação ao `_schema.json`.
 
-## Pacotes de regras Caveman
+## Pacotes de regras do homem das cavernas
 
-Os pacotes de regras Caveman ficam em:
+Os pacotes de regras do Caveman estão disponíveis em:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Cada pacote contém substituições que se aplicam ao texto normal depois que as regiões protegidas são isoladas.
+Cada pacote contém substituições que se aplicam à prosa normal após o isolamento das regiões protegidas.
 
 ```json
 {
@@ -42,24 +42,26 @@ Cada pacote contém substituições que se aplicam ao texto normal depois que as
 }
 ```
 
-### Campos do Caveman
+### Campos do Homem das Cavernas
 
-| Campo                    | Obrigatório | Descrição                                                                                        |
-| ------------------------ | ----------- | ------------------------------------------------------------------------------------------------ |
-| `language`               | sim         | Chave de idioma semelhante a BCP-47, como `en`, `pt-BR`, `es`                                    |
-| `category`               | sim         | Nome de arquivo/categoria do pacote, por exemplo, `filler` ou `dedup`                            |
-| `rules`                  | sim         | Array de regras de substituição com regex                                                        |
-| `rules[].name`           | sim         | Nome estável da regra                                                                            |
-| `rules[].pattern`        | sim         | Código-fonte da regex JavaScript                                                                 |
-| `rules[].flags`          | não         | Flags de regex JavaScript; padrão: `gi`                                                          |
-| `rules[].replacement`    | não         | String de substituição ou valor alternativo quando `replacementMap` não encontra correspondência |
-| `rules[].replacementMap` | não         | Substituições específicas por correspondência, indexadas pelo texto correspondente normalizado   |
-| `rules[].context`        | não         | `all`, `user`, `assistant` ou `system`; padrão: `all`                                            |
-| `rules[].category`       | não         | `filler`, `context`, `structural`, `dedup`, `terse` ou `ultra`                                   |
-| `rules[].minIntensity`   | não         | `lite`, `full` ou `ultra`; padrão: `lite`                                                        |
-| `rules[].description`    | não         | Resumo da regra legível por humanos                                                              |
+| Campo                    | Obrigatório | Descrição                                                                                     |
+| ------------------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| `language`               | sim         | chave de idioma BCP-47-like como `en`, `pt-BR`, `es`                                          |
+| `category`               | sim         | Categoria de pacote filename/category, por exemplo `filler` ou `dedup`                        |
+| `rules`                  | sim         | Matriz de regras de substituição de regex                                                     |
+| `rules[].name`           | sim         | Nome da regra estável                                                                         |
+| `rules[].pattern`        | sim         | fonte de regex JavaScript                                                                     |
+| `rules[].flags`          | não         | sinalizadores de regex JavaScript ; `gi` padrão                                               |
+| `rules[].replacement`    | não         | String de substituição ou fallback quando `replacementMap` falha                              |
+| `rules[].replacementMap` | não         | Substituições específicas de correspondência codificadas por texto correspondente normalizado |
+| `rules[].context`        | não         | `all`, `user`, `assistant` ou `system`; `all` padrão                                          |
+| `rules[].category`       | não         | `filler`, `context`, `structural`, `dedup`, `terse` ou `ultra`                                |
+| `rules[].minIntensity`   | não         | `lite`, `full` ou `ultra`; `lite` padrão                                                      |
+| `rules[].description`    | não         | Resumo de regras legível por humanos                                                          |
 
-Use `flags` quando a diferenciação entre maiúsculas e minúsculas for importante, por exemplo, ao remover artigos antes de texto em minúsculas sem remover `the OpenAI API`. Use `replacementMap` quando uma regex tiver várias alternativas que exijam resultados diferentes; isso mantém os pacotes de regras JSON compostos apenas por dados, preservando o comportamento das funções de substituição TypeScript integradas mais sofisticadas.
+Use `flags` quando a correspondência com distinção entre maiúsculas e minúsculas for importante, por exemplo, remoção de artigo antes da prosa em minúsculas sem remover `the OpenAI API`. Use `replacementMap` quando um regex tiver múltiplas alternativas que precisam de saídas diferentes; isso mantém os pacotes de regras JSON apenas com dados, preservando o comportamento das funções de substituição TypeScript integradas mais ricas.
+
+O mecanismo pula uma correspondência que vem logo após uma negação como `not`, `não` ou `nicht`. Sem a correspondência, a negação se aplicaria à próxima palavra e "não estou feliz em mesclar" se tornaria "não mesclar". As regras com a categoria `terse` ou `ultra` estão isentas, assim como as regras cujo `replacement` contém `$`.
 
 ## Pacotes de filtros RTK
 

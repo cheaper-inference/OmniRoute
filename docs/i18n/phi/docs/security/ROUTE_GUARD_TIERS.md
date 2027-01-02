@@ -76,16 +76,16 @@ Ang ilang mga LOCAL_ONLY path ay exempt para sa `GET`/`HEAD`/`OPTIONS` lamang, s
 
 **#7895 — `mcp:connect` makitid na saklaw:** ang `/api/mcp/` carve-out ALSO ay tumatanggap ng isang Bearer key na may hawak na makitid `mcp:connect` scope (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), na sinuri sa pamamagitan ng `hasMcpConnectOrManageScope()` sa `src/server/authz/policies/management.ts`. Ito ay saklaw sa MCP na mga ruta ng transportasyon ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` sa patakaran) — bawat iba pang ruta `/api/mcp/*`, kasama `/api/mcp/restart`, nangangailangan `manage`/`admin`. Walang ibinibigay ang `mcp:connect` sa anumang iba pang ruta ng pamamahala (kabilang ang bawat isa pang LOCAL_ONLY bypass prefix, kung may maidagdag man), at sadyang hindi ito kasama sa `MANAGEMENT_API_KEY_SCOPES`. Ang isang susi na may hawak na `manage`/`admin` ay pumasa pa rin sa carve-out nang eksakto tulad ng dati; `mcp:connect` ay isang alternatibong mas mababang pribilehiyo para sa mga malayuang tumatawag na MCP lang na hindi dapat nangangailangan ng malawak na access sa pamamahala.
 
-| Kahilingan                                              | Daan                                 | Resulta                     |
-| ------------------------------------------------------- | ------------------------------------ | --------------------------- |
-| Non-loopback, walang Bearer                             | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `manage` scope              | `/api/mcp/*`                         | Payagan                     |
-| Non-loopback, Bearer na may `mcp:connect` scope         | `/api/mcp/{stream,sse,status,tools}` | Payagan                     |
-| Non-loopback, Bearer na may `mcp:connect` scope         | ibang `/api/mcp/*` (hal. `restart`)  | 403 LOCAL_ONLY              |
-| Non-loopback, Tagadala na walang `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `mcp:connect` scope         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
-| Non-loopback, Bearer na may `manage` scope              | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
-| Loopback, any/no Bearer                                 | anumang LOCAL_ONLY                   | Payagan (nagdaraan ng gate) |
+| Kahilingan                                            | Daan                                 | Resulta                     |
+| ----------------------------------------------------- | ------------------------------------ | --------------------------- |
+| Non-loopback, walang Bearer                           | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `manage` scope            | `/api/mcp/*`                         | Payagan                     |
+| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/mcp/{stream,sse,status,tools}` | Payagan                     |
+| Non-loopback, Bearer na may `mcp:connect` scope       | ibang `/api/mcp/*` (hal. `restart`)  | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na walang `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `mcp:connect` scope       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Non-loopback, Bearer na may `manage` scope            | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY              |
+| Loopback, any/no Bearer                               | anumang LOCAL_ONLY                   | Payagan (nagdaraan ng gate) |
 
 #### Gabay at pag-audit ng operator
 
@@ -102,18 +102,18 @@ Kung nagpapatakbo ka OmniRoute sa likod ng isang reverse proxy o tunnel (nginx, 
 
 #### Mga rutang malalayong maabot na may gate ng pagsisiyasat ng call-site
 
-Ang ilang mga ruta ay dapat manatiling mapupuntahan mula sa isang malayuang dashboard ngunit magpatakbo ng isang host-side probe (`which <binary>`, `<binary> --version`, `tailscale status --json`) para sa mga lokal na tumatawag. Hindi sila LOCAL_ONLY para sa `GET`; sa halip ay binabasa ng handler ang pinagkakatiwalaang hatol ng peer na may `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) at pinapatakbo lang ang probe para sa mga `loopback` / `lan` na tumatawag. Ang isang `remote` na tumatawag ay nakakakuha ng parehong hugis ng tugon na binuo mula sa mga hindi nag-spawning na pinagmulan (patuloy na estado, mga setting, mga pagsusuri sa fs), na-flag `probed: false`.
+Ang ilang mga ruta ay dapat manatiling mapupuntahan mula sa isang malayuang dashboard ngunit magpatakbo ng isang host-side probe (`which <binary>`, `<binary> --version`, `tailscale status --json`) para sa mga lokal na tumatawag. Hindi sila LOCAL_ONLY para sa `GET`; sa halip ay binabasa ng handler ang pinagkakatiwalaang hatol ng peer na may `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) at pinapatakbo lang ang probe para sa mga `loopback` / `lan` na tumatawag. Ang isang `remote` na tumatawag ay nakakakuha ng parehong hugis ng tugon na binuo mula sa mga hindi nag-spawning na mga pinagmulan (patuloy na estado, mga setting, mga pagsusuri sa fs), na-flag `probed: false`.
 
 | Ruta                                                             | Nilaktawan ang pagsisiyasat para sa mga malalayong tumatawag                                        |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) at CLI-fallback spawn                                  |
-| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Pagkatuklas ng katalogo ng Rosebud CLI ; ang isang malayuang tumatawag ay nakakakuha ng 403         |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Pagkatuklas ng katalogo ng rosebud CLI ; ang isang malayuang tumatawag ay nakakakuha ng 403         |
 | `POST /api/v1/images/generations`                                | Rosebud CLI henerasyon; ang isang malayuang tumatawag ay nakakakuha ng 403 bago ang anumang trabaho |
 | `GET /api/headroom/status`                                       | `which headroom` at ang python `--version` probes                                                   |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                                   |
 | `GET /api/tunnels/cloudflared` (GET-exempt mula sa LOCAL_ONLY)   | `which cloudflared` PATH lookup                                                                     |
 
-Ang isang bagong nabasang ruta na sumusuri sa host ay sumusunod sa parehong pattern, o inuri ito ng LOCAL_ONLY.
+Ang isang bagong nabasang ruta na sumusuri sa host ay sumusunod sa parehong pattern, o na-classify LOCAL_ONLY nang tahasan.
 
 ### Tier 2 — ALWAYS_PROTECTED
 
@@ -121,37 +121,48 @@ Ang isang bagong nabasang ruta na sumusuri sa host ay sumusunod sa parehong patt
 
 Ang mga rutang ito ay mapanira o hindi maibabalik. Ang pagpapahintulot sa kanila sa isang "no-password" na pag-install ay nangangahulugang sinuman sa parehong LAN ay maaaring i-wipe ang database o patayin ang proseso ng server.
 
-| Daan                                      | Dahilan                                                                 |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| `/api/shutdown`                           | Tinatapos ang proseso ng server                                         |
-| `/api/settings/database`                  | Pag-export, pag-import, at pag-wipe ng database                         |
-| `/api/db-backups`                         | Buong database backup archive access                                    |
-| `/api/settings/export-json`               | Ini-export ang buong blob ng mga setting (kabilang ang mga lihim)       |
-| `/api/settings/import-json`               | Pinapalitan ang buong blob ng mga setting                               |
-| `/api/providers/health-autopilot/actions` | Nagsasagawa ng mga pagkilos sa remediation ng autopilot                 |
-| `/api/settings/obsidian`                  | Mga mint na magagamit muli WebDAV creds para sa anumang ugat ng vault   |
-| `/api/relay/tokens`                       | Mga mint, listahan, pag-edit at pagbawi ng mga relay token              |
-| `/api/agent-skills/generate`              | Nagsusulat at nag-prune ng mga folder ng kasanayan sa host              |
-| `/api/skills/marketplace/install`         | Nag-i-install ng pandaigdigang kasanayan para sa bawat key              |
-| `/api/skills/skillssh/install`            | Nag-i-install ng pandaigdigang kasanayan para sa bawat key              |
-| `/api/cli-tools/apply`                    | Isinulat muli ang host CLI config ng operator                           |
-| `/api/cli-tools/guide-settings`           | Nagsusulat ng mga file ng CLI config na pinapaandar ng gabay            |
-| `/api/cli-tools/hermes-agent-settings`    | Isinulat ang config ng ahente ng Hermes                                 |
-| `/api/cli-tools/backups`                  | Ibinabalik at tinatanggal ang mga backup CLI config                     |
-| `/api/log-export`                         | Nagpapadala ng mga log ng tawag sa isang naka-configure na patutunguhan |
-| `/api/restart`                            | I-restart ang proseso ng server                                         |
+| Daan                                      | Dahilan                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| `/api/shutdown`                           | Tinatapos ang proseso ng server                                           |
+| `/api/settings/database`                  | Pag-export, pag-import, at pag-wipe ng database                           |
+| `/api/db-backups`                         | Buong database backup archive access                                      |
+| `/api/settings/export-json`               | Ini-export ang buong blob ng mga setting (kabilang ang mga lihim)         |
+| `/api/settings/import-json`               | Pinapalitan ang buong blob ng mga setting                                 |
+| `/api/providers/health-autopilot/actions` | Nagsasagawa ng mga pagkilos sa remediation ng autopilot                   |
+| `/api/settings/obsidian`                  | Mga mint na magagamit muli WebDAV creds para sa anumang ugat ng vault     |
+| `/api/relay/tokens`                       | Mga mint, listahan, pag-edit at pagbawi ng mga relay token                |
+| `/api/cli/tokens`                         | Gumagawa, naglilista at nagpapawalang-bisa ng mga token sa pag-access CLI |
+| `/api/agent-skills/generate`              | Nagsusulat at nag-prune ng mga folder ng kasanayan sa host                |
+| `/api/skills/marketplace/install`         | Nag-i-install ng pandaigdigang kasanayan para sa bawat key                |
+| `/api/skills/skillssh/install`            | Nag-i-install ng pandaigdigang kasanayan para sa bawat key                |
+| `/api/cli-tools/apply`                    | Isinulat muli ang host CLI config ng operator                             |
+| `/api/cli-tools/guide-settings`           | Nagsusulat ng mga file ng CLI config na pinapaandar ng gabay              |
+| `/api/cli-tools/hermes-agent-settings`    | Isinulat ang Hermes agent config                                          |
+| `/api/cli-tools/backups`                  | Ibinabalik at tinatanggal ang mga backup CLI config                       |
+| `/api/log-export`                         | Nagpapadala ng mga log ng tawag sa isang naka-configure na patutunguhan   |
+| `/api/restart`                            | I-restart ang proseso ng server                                           |
 
 **Tugon sa paglabag:** `401 Authentication required`
 
-`/api/settings/obsidian` covers its `/webdav` child: `POST` points the WebDAV file service — served by the custom Node layer before Next.js, outside this pipeline — at a caller-chosen root and echoes freshly minted Basic credentials, `DELETE` rotates them, and the parent `POST` stores the Obsidian REST API token. GHSA-62vw ay naka-mask lamang sa `GET` password na inihayag; ang pagpapalabas ay nasa fail-open tier pa rin (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ay tinatanggihan din ang isang vault na nasa loob, o naglalaman ng direktoryo ng data.
+Sinasaklaw `/api/settings/obsidian` `/webdav` na anak nito: itinuturo `POST` ang WebDAV file service — na inihahatid ng custom na layer ng Node bago Next.js, sa labas ng pipeline na ito — sa root na pinili ng tumatawag at nag-e-echo ng mga bagong gawang Basic na kredensyal, pinapaikot `DELETE` ang mga ito, at iniimbak ng magulang na `POST` ang Obsidian REST API token. Tinakpan lang GHSA-62vw ang `GET` password na ibinunyag; ang pagpapalabas ay nasa fail-open tier pa rin (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ay tinatanggihan din ang isang vault na nasa loob, o naglalaman ng direktoryo ng data.
 
 #### Ang mga pag-export at pag-restore ng kredensyal ay operator-only
 
-Ang tier sa itaas ay nagpapasya lamang kung kinakailangan ang _some_ na kredensyal. The routes that download stored credentials add a second check in the handler: `GET /api/settings/export-json` (decrypted provider connections and raw API keys), `GET /api/db-backups/export` (the SQLite file) and `GET /api/db-backups/exportAll` (the full archive) call `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). It accepts a dashboard session, the local CLI subject, or an instance with login disabled, and answers `403` to API keys of any scope (including `manage` and `admin`) and to `oma_` access tokens. The destructive counterparts hold the same boundary: `POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` included), `POST /api/db-backups` (restore a stored backup by id) and `POST /api/settings/import-json` (legacy JSON restore) replace the live database or the whole settings/connections/API-key set, so a machine credential cannot trigger them either. Destroying restore points holds the same boundary: `DELETE /api/db-backups` (cleanup — keep the latest N / drop older than D days) and `PATCH /api/db-backups` (retention settings), because the persisted retention is exactly what `cleanupDbBackups()` applies after every automatic backup (`src/lib/db/backup.ts`), so a machine credential that could save `keepLatest: 1` would prune everything on the next snapshot. Ang paglista at paglikha ng mga backup (`GET`/`PUT /api/db-backups`) ay nagpapanatili ng ordinaryong pamamahala ng auth. Ang pagpapalabas ng token sa pag-sync (`POST /api/sync/tokens`) ay gumagamit ng parehong helper, kasama ang pinagkakatiwalaang loopback na internal-service token.
+Ang tier sa itaas ay nagpapasya lamang kung kinakailangan ang _some_ na kredensyal. Ang mga ruta na nagda-download ng mga naka-imbak na kredensyal ay nagdaragdag ng pangalawang pagsusuri sa handler: `GET /api/settings/export-json` (mga naka-decrypt na koneksyon sa provider at mga raw API key), `GET /api/db-backups/export` (ang SQLite file) at `GET /api/db-backups/exportAll` (ang buong archive) tumawag sa `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Tumatanggap ito ng sesyon ng dashboard, ang lokal na CLI na paksa, o isang instance na hindi pinagana ang pag-log in, at sinasagot `403` sa mga API key ng anumang saklaw (kabilang ang `manage` at `admin`) at sa `oma_` access token. Ang mga mapanirang katapat ay may parehong hangganan: `POST /api/db-backups/import` (na-upload na `.sqlite`, kasama ang `dryRun=true` ), `POST /api/db-backups` (i-restore ang naka-imbak na backup sa pamamagitan ng id) at `POST /api/settings/import-json` (legacy JSON restore) palitan ang live na database o ang buong set settings/connections/API-key, kaya hindi rin ma-trigger ang mga ito ng kredensyal ng makina. Ang pagsira sa mga restore point ay may parehong hangganan: `DELETE /api/db-backups` (linisin ang — panatilihin ang pinakabagong N / drop na mas matanda kaysa sa D araw) at `PATCH /api/db-backups` (mga setting ng pagpapanatili), dahil ang patuloy na pagpapanatili ay ang eksaktong ginagamit ng `cleanupDbBackups()` pagkatapos ng bawat awtomatikong pag-backup (`src/lib/db/backup.ts`), kaya ang kredensyal ng makina na makakapagtipid `keepLatest: 1` ay mapuputol ang lahat sa susunod na snapshot. Ang paglista at paglikha ng mga backup (`GET`/`PUT /api/db-backups`) ay nagpapanatili ng ordinaryong pamamahala ng auth. Ang pagpapalabas ng token sa pag-sync (`POST /api/sync/tokens`) ay gumagamit ng parehong helper, kasama ang pinagkakatiwalaang loopback na internal-service token.
 
 ### Ang bagong-install na bootstrap ay loopback-only na — ng totoong peer, hindi `Host`
 
-Nang walang naka-configure na password sa pamamahala (at walang `INITIAL_PASSWORD`), pinapanatili `isAuthRequired()` sa `src/shared/utils/apiAuth.ts` na bukas ang anonymous na bootstrap** para lamang sa mga loopback na kapantay** . Loopback is decided from the trusted peer signals, in order: the token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, what the policy sees), the pipeline's own `AUTHZ_HEADER_PEER_LOCALITY` verdict (what route handlers see, trusted only while `OMNIROUTE_PEER_STAMP_TOKEN` is set), or a real socket peer for direct callers. `Host` / `nextUrl.hostname` ay hindi kailanman kinokonsulta, at ang unang-password write (`POST /api/settings/require-login`) ay nasa ilalim ng parehong hadlang sa halip na bukas sa bawat network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` ay tahasang nagpasa ng sarili nitong `peerContext` na hatol, kaya ang mga header ng kahilingan ng ORIGINAL (pre-strip) ay hindi kailanman magpapasya dito.
+Nang walang naka-configure na password sa pamamahala (at walang `INITIAL_PASSWORD`), pinapanatili `isAuthRequired()` sa `src/shared/utils/apiAuth.ts` na bukas ang anonymous na bootstrap** para lamang sa mga loopback na kapantay** . Napagpasyahan ang loopback mula sa mga pinagkakatiwalaang signal ng peer, sa pagkakasunud-sunod: ang token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kung ano ang nakikita ng patakaran), ang sariling `AUTHZ_HEADER_PEER_LOCALITY` verdict ng pipeline (kung ano ang nakikita ng mga humahawak ng ruta, pinagkakatiwalaan lang habang nakatakda ang `OMNIROUTE_PEER_STAMP_TOKEN` ), o isang tunay na socket peer para sa mga direktang tumatawag. `Host` / `nextUrl.hostname` ay hindi kailanman kinokonsulta, at ang unang-password write (`POST /api/settings/require-login`) ay nasa ilalim ng parehong hadlang sa halip na bukas sa bawat network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` ay tahasang nagpasa ng sarili nitong `peerContext` na hatol, kaya ang mga header ng kahilingan ng ORIGINAL (pre-strip) ay hindi kailanman magpapasya dito.
+
+### Mga kahilingan na ipinapadala ng server sa sarili nito
+
+Ang isang tawag mula sa server sa isa sa sarili nitong mga ruta ng pamamahala ay nangangailangan ng panloob na marka, na idinagdag mismo ng app. Kung wala ang marka, binibilang ng bawat tier maliban sa client API ang tawag bilang remote:
+
+- Kinikilala `scripts/dev/peer-stamp.mjs` ang mga koneksyon na binuksan ng prosesong ito at tinatakpan ang kahilingan ng `OWN_PROCESS_HEADER`, na pinoprotektahan ng parehong token sa bawat proseso bilang `PEER_IP_HEADER`. `peerContext.ts` pagkatapos ay sumagot ng "hindi loopback, hindi LAN".
+- Ang code ng app na tumatawag sa isa sa sarili nitong mga ruta ng pamamahala ay nagdaragdag ng `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), na siyang marka, at pinapanatili ang lokal na hatol. Huwag kailanman idagdag ito sa isang kahilingan na ang address ay maaaring itakda ng isang tumatawag. Idinagdag din ito ng API explorer: ang kahilingan nito ay napupunta sa server na ito at dinadala ang address ng tumatawag. Ang marka ay para sa loopback at ang mga IP address ng machine na ito: kapag `OMNIROUTE_BASE_URL` ay may host name, ang tawag ay binibilang bilang remote.
+- Ang isang ruta ng client API na maaaring magsimula ng isang lokal na proseso ay nagbabasa ng `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Ang parehong entry point ay nag-aalis ng mga header na ang authz pipeline lang ang nagsusulat, at sumasagot ng 400 sa isang path na may `.` o `..` na segment, literal o percent-encoded. Ang mga muling pagsusulat sa `next.config.mjs` para sa `/anthropic`, `/openai`, `/metrics`, `/debug` at `/.env` ay gumagamit ng nakapirming destinasyon.
 
 ### Tier 3 — MANAGEMENT (default)
 
@@ -208,12 +219,13 @@ tahimik na bumaba sa "deny" ang isang expired na DB.
 
 ## Mga file
 
-| File                                         | Layunin                               |
-| -------------------------------------------- | ------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Mga constant at helper function       |
-| `src/server/authz/policies/management.ts`    | Lohika ng pagsusuri                   |
-| `tests/unit/authz/routeGuard.test.ts`        | Mga unit test para sa mga tier helper |
-| `tests/unit/authz/management-policy.test.ts` | Mga unit test para sa evaluate()      |
+| file                                         | Layunin                                       |
+| -------------------------------------------- | --------------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Mga pag-andar ng mga constant at helper       |
+| `src/server/authz/policies/management.ts`    | Lohika ng pagsusuri                           |
+| `scripts/dev/peer-stamp.mjs`                 | Mga pinagkakatiwalaang selyo sa entry         |
+| `tests/unit/authz/routeGuard.test.ts`        | Mga pagsubok sa yunit para sa mga tier helper |
+| `tests/unit/authz/management-policy.test.ts` | Mga pagsubok sa yunit para sa pagsusuri()     |
 
 ## Pagdodokumento ng Mga Tier ng Seguridad sa OpenAPI
 

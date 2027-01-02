@@ -113,8 +113,8 @@ Wenn Sie die Browseranmeldung nicht abschließen können:
 Importe, die nur ein Zugriffs-Token enthalten, funktionieren weiterhin, laufen jedoch ohne Aktualisierungs-Token ab —
 importieren Sie erneut, wenn der Chat Authentifizierungsfehler zurückgibt.
 
-## Verwandte Themen
+## Verwandt
 
-- Zed-Docker-Anleitung: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex-Referenz zur Cursor-Anmeldung (extern):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker Anleitung: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor-Anmeldereferenz (extern):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

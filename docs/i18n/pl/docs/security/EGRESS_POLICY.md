@@ -4,20 +4,15 @@
 
 ---
 
-title: "Polityka rodziny IP egress (IPv4/IPv6)"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+> **Przypnij ruch wychodzący do pojedynczej rodziny IP — `auto`, `ipv4` lub `ipv6` — na serwer proxy, aby wyjście IPv6-only nigdy po cichu nie wyciekało z powrotem do IPv4.**
 
-# Polityka rodziny IP egress (IPv4/IPv6)
+<!-- -->
 
-> **Przypnij ruch wychodzący do jednej rodziny IP — `auto`, `ipv4` lub `ipv6` — per proxy, żeby egress tylko-IPv6 nigdy cicho nie wyciekał z powrotem na IPv4.**
+> **Źródło prawdy:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-> **Source of truth:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+OmniRoute pozwala każdemu serwerowi proxy przenosić plik** dyrektywa wyjściowa rodziny adresów** . Domyślnie OS wybiera IPv4 lub IPv6 (dual-stack, „Happy Eyeballs”). Kiedy ustawisz dyrektywę na `ipv4` lub `ipv6`, OmniRoute przypina każde połączenie przez to proxy do wybranej rodziny i** nie udaje się zamknąć** zamiast wracać do drugiej rodziny.
 
-OmniRoute pozwala każdemu proxy nieść **dyrektywę egress rodziny adresów**. Domyślnie system operacyjny wybiera IPv4 lub IPv6 (dual-stack, „Happy Eyeballs”). Gdy ustawisz dyrektywę na `ipv4` lub `ipv6`, OmniRoute przypina każde połączenie przez to proxy do wybranej rodziny i **fails closed** (odmawia), zamiast robić fallback na drugą rodzinę.
-
-Ta strona dokumentuje, czym jest dyrektywa, po co istnieje, gdzie się ją konfiguruje i jak runtime ją rozwiązuje.
+Ta strona dokumentuje, czym jest dyrektywa, dlaczego istnieje, gdzie ją konfigurujesz i jak środowisko wykonawcze ją rozwiązuje.
 
 ---
 

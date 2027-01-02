@@ -29,12 +29,12 @@ Celovit vodnik za namestitev in konfiguracijo OmniRoute na navideznem računalni
 
 ### 1.1 Ustvarite primerek
 
-Pri izbranem ponudniku VPS:
+Pri želenem ponudniku VPS :
 
 - Izberite Ubuntu 24.04 LTS
-- Izberite najmanjši paket (1 vCPU / 1 GB RAM)
-- Nastavite močno geslo uporabnika root ali konfigurirajte ključ SSH
-- Zabeležite si **javni naslov IP** (npr. `203.0.113.10`)
+- Izberite minimalni načrt (1 vCPU / 1 GB RAM)
+- Nastavite močno root geslo ali konfigurirajte ključ SSH
+- Upoštevajte** javni IP** (npr. `203.0.113.10`)
 
 ### 1.2 Povežite se prek SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Namestite Docker
 
 ```bash
-# Namestite odvisnosti
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Dodajte uradno skladišče Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (preusmeritev)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Namig**: Za največjo varnost omejite vrata 80 in 443 samo na naslove IP storitve Cloudflare. Glejte razdelek [Napredna varnost](#advanced-security).
+> **Namig** : Za največjo varnost omejite vrata 80 in 443 samo na Cloudflare IPs. Razdelek [Advanced Security](#6-advanced-security) konfigurira zaupanja vredne naslove proxy v nginxu, vendar ne omejuje dostopa do teh vrat. Ločeno uporabite to omejitev požarnega zidu.
 
 ---
 

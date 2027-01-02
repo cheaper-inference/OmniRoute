@@ -14,22 +14,23 @@ Matatizo ya kawaida na suluhisho zake kwa OmniRoute.
 
 ## Marejeleo ya Haraka
 
-**Je, wewe ni mgeni kwenye OmniRoute?** Anzia hapa — haya hutatua 90% ya matatizo:
+**Mpya kwa OmniRoute?** Anza hapa — hizi hutatua 90% ya shida:
 
-| Ninaona hiki                         | Maana yake                                           | Cha kufanya                                                                                                       |
-| ------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| "Haiwezi kuunganisha"                | OmniRoute haifanyi kazi                              | Endesha `omniroute` au `docker restart omniroute`                                                                 |
-| "Ufunguo wa API si sahihi"           | Ufunguo wako si sahihi au muda wake umeisha          | Nakili tena ufunguo kutoka kwenye tovuti ya mtoa huduma                                                           |
-| "Kikomo cha kasi kimepitwa"          | Unatuma maombi mengi kupita kiasi                    | Subiri dakika 1, au tumia `model: "auto"` kwa ubadilishaji mbadala wa kiotomatiki                                 |
-| "Kiwango cha matumizi kimepitwa"     | Umetumia kiwango chako chote cha bila malipo/kulipia | Unganisha watoa huduma zaidi, au tumia watoa huduma wa bila malipo (Kiro, Pollinations)                           |
-| "Majibu ya polepole"                 | Mtoa huduma ana shughuli nyingi au yuko mbali        | Tumia `model: "auto/fast"` au unganisha mtoa huduma mwenye kasi zaidi (Groq, Cerebras)                            |
-| "Mtoa huduma asiye sahihi ametumika" | `auto` imechagua mtoa huduma tofauti                 | Hilo ni la kawaida! `auto` huchagua aliye bora zaidi. Lazimisha mtoa huduma mahususi kwa `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"                    | Mtoa huduma hafanyi kazi                             | Subiri na ujaribu tena, au tumia `model: "auto"` ili kubadilisha watoa huduma                                     |
-| "401 Unauthorized"                   | Vitambulisho vyako si sahihi                         | Angalia ufunguo wako wa API au thibitisha utambulisho upya kwa OAuth                                              |
-| "omniroute is not recognized"        | Windows PATH haina moduli za kimataifa za node       | Ongeza kiambishi awali chako cha kimataifa cha npm kwenye Windows PATH. Kipate kwa `npm config get prefix`.       |
-| "429 Too Many Requests"              | Kasi ya maombi imewekewa kikomo                      | Subiri dakika 1, au unganisha watoa huduma zaidi                                                                  |
+| Ninaona hii                    | Nini maana yake                                | Nini cha kufanya                                                                                         |
+| ------------------------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| "Haiwezi kuunganisha"          | OmniRoute haifanyiki                           | Endesha `omniroute` au `docker restart omniroute`                                                        |
+| "Ufunguo batili API "          | Ufunguo wako si sahihi au muda wake umekwisha  | Nakili tena ufunguo kutoka kwa tovuti ya mtoa huduma                                                     |
+| "Kikomo cha viwango kimepitwa" | Unatuma maombi mengi sana                      | Subiri dakika 1, au tumia `model: "auto"` kwa kurudi nyuma kiotomatiki                                   |
+| "Kiwango kimezidi"             | Umetumia kiasi chako free/paid                 | Unganisha watoa huduma zaidi, au tumia watoa huduma bila malipo (Kiro, Pollinations)                     |
+| "Majibu ya polepole"           | Mtoa huduma ana shughuli nyingi au yuko mbali  | Tumia `model: "auto/fast"` au unganisha mtoa huduma haraka zaidi (Groq, Cerebras)                        |
+| "Mtoa huduma mbaya ametumiwa"  | `auto` alichagua mtoaji tofauti                | Hiyo ni kawaida! `auto` huchagua bora zaidi. Lazimisha mtoa huduma mahususi kwa `model: "openai/gpt-4o"` |
+| "502 lango mbaya"              | Mtoa huduma yuko chini                         | Subiri na ujaribu tena, au tumia `model: "auto"` kubadili watoa huduma                                   |
+| "401 isiyoidhinishwa"          | Kitambulisho chako si sahihi                   | Angalia ufunguo wako API au uthibitishe tena kwa OAuth                                                   |
+| "njia yote haitambuliki"       | Windows PATH inakosa folda ya kimataifa ya npm | Ongeza folda hiyo kwa PATH. Tazama [hatua](#windows-omniroute-is-not-recognized).                        |
+| Umesahau nenosiri la dashibodi | Nenosiri haliwezi kusomwa tena                 | Weka mpya kutoka kwa terminal. Tazama [hatua](#forgot-the-dashboard-password).                           |
+| "Maombi 429 Nyingi Sana"       | Kiwango kikomo                                 | Subiri kwa dakika 1, au unganisha watoa huduma zaidi                                                     |
 
-**Bado umekwama?** Tazama [utatuzi wa kina](#detailed-troubleshooting) hapa chini, au uliza kwenye [Discord](https://discord.gg/U47eFqAXCn).
+**Bado umekwama?** Tazama [utatuzi wa kina](#detailed-troubleshooting) hapa chini, au uulize [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Ili kuongeza kikomo, hifadhi thamani ya juu zaidi kwa `/dashboard/settings/advan
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Maonyo ya npm install (ERESOLVE / peer / deprecated)
+## npm install Maonyo (ERESOLVE / rika / imeacha kutumika)
 
-Unapoendesha `npm install -g omniroute`, unaweza kuona maonyo mengi kama `npm warn ERESOLVE`, arifa za utegemezi-rika, na ujumbe wa `deprecated`. **Haya yanatarajiwa na hayana madhara.** Usakinishaji wako umefaulu ikiwa unaona `added <N> packages` katika matokeo.
+Unaposakinisha OmniRoute kwa npm, unaweza kuona ukuta wa maonyo kama vile `npm warn ERESOLVE`, arifa za utegemezi wa rika, na jumbe za `deprecated`.** Haya yanatarajiwa na hayana madhara.** Usakinishaji wako umefaulu ikiwa utaona `added <N> packages` kwenye pato.
 
-Ili kuzuia maonyo ya utatuzi wa utegemezi-rika, tumia muundo wa usakinishaji unaotumika na OmniRoute:
+Ili kukandamiza maonyo ya azimio la utegemezi wa rika, ongeza `--legacy-peer-deps` kwa amri ya kusakinisha:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` huzuia `ERESOLVE` na arifa za utegemezi-rika pekee. Arifa za kuacha kutumika huendelea kuonekana kwa sababu zinatoka kwenye vifurushi vya wahusika wengine vinavyotegemewa kwa njia isiyo ya moja kwa moja; hazimaanishi kuwa usakinishaji umeshindwa.
+`--legacy-peer-deps` hukandamiza `ERESOLVE` na arifa za utegemezi wa rika pekee. Arifa za kuacha kutumia huduma husalia kuonekana kwa sababu zinatoka kwa vifurushi vya mpito vya watu wengine; hazionyeshi kuwa usakinishaji umeshindwa.
 
-Maonyo hayo yanatokana na masafa yaliyopitwa na wakati ya utegemezi-rika katika vifurushi vya wahusika wengine ambavyo OmniRoute haidhibiti:
+Maonyo hutoka kwa safu za utegemezi wa rika katika vifurushi vya watu wengine OmniRoute haidhibiti:
 
-1. **`marked-terminal` inahitaji `marked >=1 <16`, lakini `marked@18` imepatikana** — hufanya kazi vizuri katika matumizi halisi; masafa ya utegemezi-rika ya mradi wa chanzo yamepitwa na wakati tu.
-2. **`deprecated prebuild-install@7.1.3`** — zana-saidizi inayotegemewa kwa njia isiyo ya moja kwa moja kwa ajili ya kupakua faili asilia za jozi. Haitumiki
-   kusakinisha kiunganishi cha usafirishaji cha `wreq-js` kilichofungwa kwenye toleo maalumu, na haimaanishi kuwa usanidi wa usafirishaji wa
-   mtoa huduma wa vidakuzi vya wavuti umeshindwa.
+1. **`marked-terminal` inataka `marked >=1 <16`, imepata `marked@18`** — inafanya kazi vizuri katika mazoezi; safu ya rika ya juu ni ya zamani tu.
+2. **`deprecated prebuild-install@7.1.3`** — msaidizi wa kuleta wa asili-wa binary wa mpito. Haitumiki kusakinisha kibandiko cha usafiri `wreq-js` kilichobandikwa na haionyeshi kuwa usanidi wa usafiri wa mtoaji wa vidakuzi vya wavuti umeshindwa.
 
-**Hakuna hatua inayohitajika** — maonyo hayawezi kunyamazishwa kikamilifu bila kuunda matawi ya vifurushi vya miradi ya chanzo.
+**Hakuna hatua inahitajika** — maonyo hayawezi kunyamazishwa kikamilifu bila kugawa vifurushi vya juu.
 
 ---
 
@@ -144,27 +143,97 @@ Malipo huzuia ndoano za mzunguko wa maisha kwa chaguo-msingi. `setup:dev` huanda
 
 ---
 
+## Windows: `omniroute` haitambuliki
+
+Usakinishaji umekamilika, lakini Windows haiangalii kwenye folda ambapo npm inaweka amri za kimataifa.
+
+1. Onyesha folda hiyo:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Kawaida ni `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Fungua menyu ya Mwanzo na utafute** Hariri vigezo vya mazingira kwa akaunti yako** . Chagua `Path` →** Hariri** →** Mpya** , bandika folda na uthibitishe.
+3. Fungua terminal mpya. Vituo ambavyo tayari vilikuwa vimefunguliwa huweka `PATH` ya zamani. Ikiwa unatumia terminal ya Msimbo wa VS, funga Msimbo VS kabisa na uifungue tena.
+4. Iangalie:
+
+   ```bash
+   omniroute --version
+   ```
+
+Ikiwa bado haijapatikana, endesha `npm list -g omniroute`. Orodha tupu inamaanisha usakinishaji haukumaliza, kwa hivyo endesha [amri ya kusakinisha](#npm-install-scripts-blocked-warning-global-install) tena.
+
+### PowerShell inasema "hati zinazoendesha zimezimwa kwenye mfumo huu"
+
+npm na `omniroute` anza kupitia faili za hati ndani PowerShell, na Windows PowerShell huzuia faili za hati bila msingi. Tekeleza amri zile zile katika Upeo wa Amri badala yake: fungua menyu ya Anza, chapa `cmd` na ubonyeze Ingiza. Huna haja ya kubadilisha sera ya usalama.
+
+---
+
+## Umesahau Nenosiri la Dashibodi
+
+OmniRoute huhifadhi tu heshi ya nenosiri kwenye hifadhidata yake, kwa hivyo huwezi kusoma ya zamani. Unaweza kuweka mpya iliyo na angalau vibambo 8. Watoa huduma wako, funguo za API na funguo za siri hukaa jinsi zilivyo. Baada ya kuweka upya, dashibodi inaomba kuingia na kukubali nenosiri jipya, hata kama kuingia kulizimwa au kuruhusu misimbosiri pekee.
+
+Ikiwa bado unajua nenosiri na unataka tu kulibadilisha, tumia** Mipangilio** →** Usalama** kwenye dashibodi.
+
+Tekeleza amri ya usakinishaji wako na uandike nenosiri jipya mara mbili. Sekunde chache baadaye unaweza kuingia nayo. Kawaida hauitaji kuanza tena OmniRoute, ingawa amri inapendekeza. Ikiwa ukurasa wa kuingia unasema "Majaribio mengi sana yaliyoshindwa", subiri dakika 15 au uanze upya OmniRoute, kisha ingia. Ikiwa inakataa nenosiri jipya, angalia [Nenosiri jipya halifanyi kazi](#the-new-password-does-not-work).
+
+### npm au chanzo
+
+Endesha hii kwenye kompyuta ambayo OmniRoute imewekwa:
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Na kontena inayoendesha, endesha hii kwenye kompyuta inayoihifadhi. Badilisha `omniroute` ikiwa chombo chako kina jina lingine:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Picha inajumuisha amri hii kutoka v3.8.57 na kuendelea. Ukiona `Cannot find module`, picha yako ni ya zamani: isasishe, kisha endesha amri tena.
+
+### Programu ya kompyuta ya mezani
+
+Programu haisakinishi amri `omniroute`, kwa hivyo npx inaipakua. Unahitaji [toleo la Node.js linalotumika](#nodejs-compatibility) kwenye kompyuta sawa, na upakuaji wa kwanza unaweza kuchukua dakika kadhaa. Endesha hii kwenye terminal na ujibu `y` ikiwa npx inauliza kusanikisha kifurushi:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Hifadhi hifadhidata haipatikani"
+
+Amri inaonekana kwenye folda ya data sawa na seva na programu ya eneo-kazi, na ujumbe unaonyesha ni ipi. Ukianza OmniRoute na desturi `DATA_DIR`, weka `DATA_DIR` sawa kwenye terminal kabla ya kutekeleza amri. Katika programu ya eneo-kazi, faili ya** Umesahau nenosiri?** ukurasa unaonyesha folda inayotumia.
+
+### Nenosiri jipya halifanyi kazi
+
+- Ikiwa dashibodi yako inakubali kuingia OIDC pekee, nenosiri jipya halibadilishi hilo. Ingia ukitumia OIDC.
+- Ikiwa logi ya uanzishaji ya OmniRoute inaonyesha `Driver: sql.js`, acha OmniRoute, endesha amri tena, kisha anza OmniRoute. Kwa kiendeshi hiki seva inayoendesha huweka hifadhidata kwenye kumbukumbu na inaweza kuandika nenosiri la zamani nyuma.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web na Playwright Chromium
 
-Ikiwa ombi la Gemini Web linarudisha `503` likiwa na ujumbe kwamba Playwright Chromium
-haijasakinishwa, kifurushi cha npm kipo lakini faili jozi la kivinjari halipo.
-Playwright hutenganisha kwa makusudi upakuaji wa vivinjari na usakinishaji wa
-kifurushi cha npm, kwa hivyo jibu hili linatarajiwa hadi kivinjari kitakaposakinishwa.
+Kwa `gemini-web` na `gweb`, OmniRoute huweka juhudi za hoja zinazofaa za `xhigh` au `max` hadi `high` baada ya kutumia bajeti ya kufikiri na sheria za upakiaji. Ikiwa mipangilio hiyo itapunguza au kuondoa juhudi, chaguo hilo bado litachukua nafasi ya kwanza. Vidhibiti vingine visivyotumika bado vinaweza kutoa `400 unsupported_control_for_provider`.
 
-Kwa usakinishaji wa npm wa kimataifa, sakinisha Chromium kutoka kwenye saraka ya
-kifurushi cha OmniRoute ili akiba ya kivinjari iwe ya usakinishaji huohuo wa Playwright:
+Kwa chaguomsingi, juhudi hiyo huwasha Fikra Zilizopanuliwa. Ili kuchagua kiwango cha kufikiri cha Chini, cha Kati au cha Juu badala yake, weka `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` na uwashe upya OmniRoute. Kiwango kinaweza kutoka kwa juhudi ya kufikiria, bajeti ya kufikiria au kiambishi `-low`, `-medium` au `-high` kwenye kitambulisho cha mfano. Ikiwa akaunti haitoi kiwango, au OmniRoute haiwezi kuithibitisha katika ukurasa Gemini, ombi linarudi `400`. Menyu ya kiwango bado haijaangaliwa dhidi ya akaunti ya moja kwa moja, kwa hivyo zima chaguo hilo tena maombi yako yakianza kutokamilika.
+
+Ikiwa ombi la Gemini Web litarejesha `503` na ujumbe kwamba Playwright Chromium haijasakinishwa, kifurushi cha npm kipo lakini binary ya kivinjari haipo. Playwright kwa makusudi huweka vipakuliwa vya kivinjari tofauti na usakinishaji wa kifurushi cha npm, kwa hivyo jibu hili linatarajiwa hadi kivinjari kisakinishwe.
+
+Kwa usakinishaji wa npm wa kimataifa, sakinisha Chromium kutoka saraka ya kifurushi cha OmniRoute ili kache ya kivinjari iwe ya usakinishaji sawa Playwright :
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Anzisha upya OmniRoute baada ya usakinishaji, kisha ujaribu tena ombi la Gemini Web. Ikiwa
-unaendesha OmniRoute kutoka kwenye picha ya Docker, tumia picha ya `-web` (au lengo la ujenzi la
-`runner-web`), ambayo inajumuisha Chromium na vitegemezi vyake; picha ya msingi
-haijumuishi hivyo.
+Anzisha tena OmniRoute baada ya kusakinisha, kisha ujaribu tena ombi la Gemini Web. Ukiendesha OmniRoute kutoka kwa picha Docker, tumia picha `-web` (au shabaha ya `runner-web` ), ambayo hukusanya Chromium na vitegemezi vyake; picha ya msingi haifanyi.
 
 ---
 
@@ -221,14 +290,17 @@ Faili inazoripoti ni sehemu za hisa za utegemezi uliotangazwa, wa chanzo-wazi ul
 **Nini cha kufanya:**
 
 1. **Thibitisha upakuaji wako kwanza** (huondoa faili iliyoharibiwa). Kila toleo huchapisha `latest.yml`, ambalo sehemu yake ya `sha512` (base64) inashughulikia kisakinishi `OmniRoute.Setup.<version>.exe`. Katika PowerShell, kutoka kwa folda iliyo na kisakinishi:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Matokeo lazima yalingane `latest.yml` → `sha512`. Ikiwa haifanyi hivyo, futa faili na upakue tena kutoka kwa [ukurasa wa matoleo ya GitHub](https://github.com/cheaper-inference/OmniRoute/releases) pekee .
+
+   Matokeo lazima yalingane `latest.yml` → `sha512`. Ikiwa haitafanya hivyo, futa faili na upakue upya kutoka kwa [ukurasa wa matoleo ya GitHub](https://github.com/cheaper-inference/OmniRoute/releases) pekee .
+
 2. **Rejesha + kuwatenga** — kurejesha vipengee vilivyoviringishwa kutoka kwa karantini na uongeze kutengwa kwa `%LOCALAPPDATA%\Programs\OmniRoute` (Mipangilio ya Kaspersky → → Vitisho na Vighairi), kisha usakinishe upya.
-3. **Ripoti chanya ya uwongo** — <https://opentip.kaspersky.com/>. Ripoti za FP zilizowasilishwa na mtumiaji zinaharakisha kikweli uorodheshaji wa viingilio.
+3. **Ripoti chanya ya uwongo** — <https://opentip.kaspersky.com/>. Ripoti za FP zilizowasilishwa na mtumiaji zinaongeza kasi ya uorodheshaji wa viingilio.
 
 ---
 
@@ -249,12 +321,14 @@ Faili inazoripoti ni sehemu za hisa za utegemezi uliotangazwa, wa chanzo-wazi ul
 **Rekebisha:**
 
 1. Sakinisha toleo linalotumika la Node.js LTS (inapendekezwa: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Thibitisha toleo lako: `node --version` inapaswa kuonyesha `v24.0.0` au mpya zaidi kwenye mstari wa 24.x LTS
-3. Sakinisha tena OmniRoute: `npm install -g omniroute`
+3. Sakinisha tena OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Anzisha upya: `omniroute`
 
 > **Matoleo salama yanayotumika:** `>=22.22.2 <23` au `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) na Node.js 26 zinaauniwa kikamilifu.
@@ -274,7 +348,7 @@ Ikiwa kifurushi kinachotarajiwa kimesakinishwa na hoja yake asilia itashindwa, s
 
 OmniRoute inaweza kurudi kwa viendeshi vingine vinavyopatikana SQLite. Tazama [Azimio la Muda wa Runtime SQLite](../ops/SQLITE_RUNTIME.md) kwa agizo mbadala.
 
-### macOS: `dlopen` / "kipande sio faili halali ya mach-o"
+### macOS: `dlopen` / "kipande si faili halali ya mach-o"
 
 <a name="macos-native-module-rebuild"></a>
 
@@ -394,36 +468,38 @@ angalia [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Matatizo ya Docker
+## Docker Masuala
 
-### Docker IPv6 / Muunganisho Kuwekwa Upya
+### Docker IPv6 / Rudisha Muunganisho
 
 <a name="docker-ipv6"></a>
 
-**Dalili:** `curl http://localhost:20128/v1/models` hurejesha `curl: (56) Recv failure: Connection reset by peer`. Dashibodi na endpoint zisizohitaji uthibitishaji hufanya kazi, lakini endpoint zinazohitaji uthibitishaji hushindwa — inaonekana kama tatizo la uthibitishaji, lakini sivyo.
+**Dalili:** `curl http://localhost:20128/v1/models` inarudi `curl: (56) Recv failure: Connection reset by peer`. Dashibodi na sehemu za mwisho ambazo hazijaidhinishwa hufanya kazi, lakini miisho iliyoidhinishwa inashindwa — inaonekana kama shida ya uthibitishaji lakini sivyo.
 
-**Sababu:** `docker run -p 20128:20128` huchapisha kwenye `0.0.0.0` (IPv4) na `::` (IPv6), lakini mchakato ulio ndani ya kontena husikiliza IPv4 pekee. Kwenye host ambazo `localhost` hutafsiriwa kuwa `::1` kwanza, muunganisho hufika kwenye port ya IPv6 iliyochapishwa bila listener nyuma yake → muunganisho unawekwa upya.
+**Sababu:** `docker run -p 20128:20128` huchapisha kwa `0.0.0.0` (IPv4) na `::` (IPv6), lakini mchakato ndani ya chombo husikiza IPv4 pekee. Kwenye seva pangishi ambapo `localhost` inatatua kuwa `::1` kwanza, muunganisho hutua kwenye mlango uliochapishwa IPv6 bila msikilizaji nyuma yake muunganisho → umewekwa upya.
 
-**Suluhisho:**
+**Rekebisha:**
 
-1. **Uchunguzi wa haraka:** Endesha `curl -4 http://localhost:20128/v1/models`. Ikiwa inafanya kazi kwa kutumia `-4` lakini inashindwa bila hiyo, una kutolingana kwa bind ya IPv6.
-2. **Suluhisho la kudumu:** Fanya bind kwa IPv4 moja kwa moja kwa kutumia `-p 127.0.0.1:20128:20128` kwenye amri yako ya `docker run`:
+1. **Utambuzi wa haraka:** Endesha `curl -4 http://localhost:20128/v1/models`. Ikiwa inafanya kazi na `-4` lakini itashindwa bila, unayo kutolingana kwa IPv6.
+2. **Marekebisho ya kudumu:** Funga kwa IPv4 kwa uwazi kwa kutumia `-p 127.0.0.1:20128:20128` katika amri yako `docker run` :
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Hii hulazimisha bind ya IPv4 na pia huepuka kufichua proxy kwenye interface zote za host.
+
+   Hii hulazimisha IPv4 kumfunga na pia huepuka kufichua proksi kwenye violesura vyote vya seva pangishi.
 
 ---
 
-### Zana ya CLI Inaonyesha Haijasakinishwa
+### CLI Tool Shows Haijasakinishwa
 
-1. Kagua sehemu za runtime: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Kwa hali inayobebeka: tumia target ya image `runner-cli` (CLI zilizojumuishwa)
-3. Kwa hali ya mount ya host: weka `CLI_EXTRA_PATHS` na ufanye mount ya saraka ya bin ya host kwa hali ya kusoma pekee
-4. Ikiwa `installed=true` na `runnable=false`: binary ilipatikana lakini healthcheck ilishindwa
+1. Angalia sehemu za wakati wa kukimbia: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Kwa hali ya kubebeka: tumia lengwa la picha `runner-cli` ( CLIs iliyounganishwa)
+3. Kwa modi ya kupachika mwenyeji: weka `CLI_EXTRA_PATHS` na weka saraka ya bin mwenyeji kama kusoma tu
+4. Ikiwa `installed=true` na `runnable=false`: binary ilipatikana lakini imeshindwa ukaguzi wa afya
 
-### Uthibitishaji wa Haraka wa Runtime
+### Uthibitishaji wa Muda wa Kuendesha Haraka
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +576,18 @@ Ikiwa mtoa huduma anaingia katika hali ya OPEN mara kwa mara:
 
 ---
 
-## Matatizo ya Unukuzi wa Sauti
+## Masuala ya Unukuzi wa Sauti
 
-### Hitilafu ya "Unsupported model"
+### Hitilafu ya "Muundo usiotumika".
 
-- Tumia kitambulisho cha modeli ambacho sehemu yake ya kwanza ni mtoa huduma ambaye una vitambulisho vyake (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` pekee inahitaji ufunguo asilia wa Deepgram.
-- Thibitisha kuwa mtoa huduma ameunganishwa katika **Dashboard → Providers**
+- Tumia kitambulisho cha kielelezo ambacho sehemu yake ya kwanza ni mtoa huduma una kitambulisho chake (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), au kile ambacho mtoa huduma mwingine aliyeunganishwa pia anaorodhesha.
+- Thibitisha kuwa mtoa huduma ameunganishwa** Dashibodi → Watoa huduma**
 
-### Unukuzi unarudisha matokeo matupu au unashindwa
+### Unukuzi hurejesha tupu au kutofaulu
 
-- Kagua miundo ya sauti inayotumika: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Thibitisha kuwa ukubwa wa faili uko ndani ya vikomo vya mtoa huduma (kwa kawaida < 25MB)
-- Kagua uhalali wa ufunguo wa API wa mtoa huduma katika kadi ya mtoa huduma
+- Angalia fomati za sauti zinazotumika: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Thibitisha ukubwa wa faili uko ndani ya vikomo vya mtoa huduma (kawaida < 25MB)
+- Angalia mtoa huduma API uhalali wa ufunguo katika kadi ya mtoa huduma
 
 ---
 
@@ -670,96 +746,96 @@ Unaweza kupuuza sehemu hii ikiwa huendeshi mifumo ya RAG au mawakala nyuma ya Om
 
 ---
 
-## Matatizo Yanayojulikana ya v3.8.0
+## v3.8.0 Masuala Yanayojulikana
 
-Matatizo yanayohusu toleo la v3.8.0 na mbinu zake za sasa za kuyakwepa. Ikiwa marekebisho yatapatikana katika patch ya baadaye, ingizo litasasishwa au kuondolewa.
+Masuala mahususi kwa toleo la v3.8.0 na suluhisho zao za sasa. Ikiwa marekebisho yatatua katika kiraka cha baadaye, ingizo litasasishwa au kuondolewa.
 
-### Hitilafu za uthibitishaji wa Devin CLI
+### Devin CLI auth kushindwa
 
 **Dalili:**
 
-- "Devin CLI haikupatikana" au "uthibitishaji umeshindwa" wakati wa kutumia zana zinazotegemea Devin
-- Ukaguzi wa runtime wa CLI unaripoti `installed=false`
+- "Devin CLI haijapatikana" au "auth imeshindwa" wakati wa kutumia zana zinazoungwa mkono na Devin
+- CLI ripoti za ukaguzi wa wakati wa utekelezaji `installed=false`
 
 **Sababu:**
 
-- `CLI_DEVIN_BIN` inaelekeza kwenye path ambayo haipo
-- Devin CLI haijasakinishwa kwenye host
+- `CLI_DEVIN_BIN` inaelekeza kwenye njia ambayo haipo
+- Devin CLI haijasakinishwa kwenye seva pangishi
 
-**Marekebisho:**
+**Rekebisha:**
 
-1. Sakinisha Devin CLI kwa ajili ya platform yako
-2. Weka `CLI_DEVIN_BIN=/usr/local/bin/devin` (au path halisi) katika `.env`
-3. Anzisha upya OmniRoute na ujaribu tena kupitia **Dashboard → CLI Tools**
+1. Sakinisha Devin CLI kwa jukwaa lako
+2. Weka `CLI_DEVIN_BIN=/usr/local/bin/devin` (au njia halisi) katika `.env`
+3. Anzisha tena OmniRoute na ujaribu tena kutoka** Zana za Dashibodi → CLI**
 
-### Cooldown ya modeli imekwama (uwekaji upya wa mikono)
-
-**Dalili:**
-
-- Modeli inaendelea kuorodheshwa kuwa katika cooldown hata baada ya muda wake wa kuisha kupita
-- Maombi bado yanairuka modeli katika uelekezaji wa combo licha ya timestamp kuwa ya wakati uliopita
-
-**Uwekaji upya wa mikono:**
-
-- **Dashboard:** **Settings → Model Cooldowns** → bofya **Re-enable** kwenye kadi iliyoathirika
-- **API:** `DELETE /api/resilience/model-cooldowns` pamoja na vichwa vya uthibitishaji vya usimamizi
-
-### Muunganisho wa mtoa huduma wa Command Code unashindwa kwa 403
+### Upunguzaji wa mfano umekwama (kuweka upya mwenyewe)
 
 **Dalili:**
 
-- 403 wakati wa kujaribu muunganisho wa mtoa huduma wa Command Code
-- Kadi ya mtoa huduma inaonyesha "haijaidhinishwa" baada ya kuongezwa upya
+- Mtindo hubakia kuorodheshwa katika hali tulivu hata baada ya muda wa mwisho kupita
+- Maombi bado yanaruka kielelezo katika uelekezaji mseto licha ya muhuri wa muda kuwa hapo awali
 
-**Sababu:** Mtiririko wa OAuth haukukamilika (callback haikupokewa au token haikuhifadhiwa).
+**Kuweka upya mwenyewe:**
 
-**Marekebisho:**
+- **Dashibodi:**** Mipangilio → Model Cooldowns** → bonyeza** Washa tena** kwenye kadi iliyoathirika
+- **API:** `DELETE /api/resilience/model-cooldowns` iliyo na vichwa vya uandishi wa usimamizi
 
-- Endesha `omniroute providers` kutoka CLI ili kuanzisha tena mtiririko wa OAuth, au
-- Endesha tena OAuth kupitia **Dashboard → Providers → Command Code → Reconnect**
-
-### ModelScope inarudisha cooldown kali za 429
+### Muunganisho wa mtoaji wa Msimbo wa Amri haufaulu na 403
 
 **Dalili:**
 
-- Cooldown fupi sana au za papo hapo kwenye ModelScope baada ya mlipuko mdogo wa maombi
-- Uelekezaji wa combo unairuka ModelScope mapema kuliko ilivyotarajiwa
+- 403 wakati wa kujaribu muunganisho wa mtoaji wa Msimbo wa Amri
+- Kadi ya mtoa huduma inaonyesha "isiyoidhinishwa" baada ya nyongeza mpya
 
-**Sababu:** ModelScope hutuma vichwa vya `Retry-After` vinavyotegemea mtoa huduma. v3.8.0 ina ushughulikiaji maalumu wa vichwa hivyo, kwa hivyo matoleo ya zamani huyatafsiri kimakosa kama vidokezo vya kawaida vya kikomo cha matumizi.
+**Sababu:** Mtiririko OAuth haukukamilika (kupigiwa simu hakupokelewa au ishara haikuendelea).
 
-**Marekebisho:**
+**Rekebisha:**
 
-- Hakikisha unatumia v3.8.0 au toleo jipya zaidi
-- Thibitisha kuwa kitufe cha `useUpstream429BreakerHints` kimewashwa chini ya **Settings → Resilience**
+- Endesha `omniroute providers` kutoka CLI ili kuanzisha tena mtiririko OAuth, au
+- Endesha tena OAuth kutoka** Dashibodi → Watoa Huduma → Amri Kanuni → Unganisha upya**
 
-### OMNIROUTE_WS_BRIDGE_SECRET haipo katika mazingira ya uzalishaji
-
-**Dalili:**
-
-- 401 kwenye kila ombi la daraja la WebSocket la Codex/Responses wakati wa kuendesha kwenye host ya mbali ya uzalishaji
-- Handshake ya daraja la WebSocket hufungwa mara tu baada ya kuunganishwa
-
-**Sababu:** Env var ya `OMNIROUTE_WS_BRIDGE_SECRET` haipo katika mazingira ya uzalishaji.
-
-**Marekebisho:**
-
-1. Tengeneza secret ya nasibu: `openssl rand -hex 32`
-2. Weka `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` katika env ya seva ya uzalishaji (na kwenye client yoyote inayowasiliana na daraja)
-3. Anzisha upya OmniRoute
-
-### Responses API: hali ya background imeshushwa hadi synchronous
+### ModelScope inarudisha baridi kali 429
 
 **Dalili:**
 
-- Onyo linaandikwa kwenye kumbukumbu: `background mode degraded to synchronous`
-- Ombi lenye `background: true` linarudisha jibu la kawaida la synchronous badala ya handle ya job ya background
+- Utulivu mfupi sana au wa papo hapo kwenye ModelScope baada ya maombi mengi kidogo
+- Uelekezaji wa njia mseto unaruka ModelScope mapema kuliko ilivyotarajiwa
 
-**Sababu:** v3.8.0 kwa makusudi hushusha `background: true` kwenye Responses API hadi utekelezaji wa synchronous huku ikitoa onyo. Utekelezaji kamili wa async katika background ni kipengele kitakachowasilishwa siku zijazo.
+**Sababu:** ModelScope hutoa vichwa vya `Retry-After` maalum kwa mtoaji. v3.8.0 husafirisha ushughulikiaji maalum kwa vichwa hivyo, kwa hivyo matoleo ya zamani huyasoma vibaya kama vidokezo vya kawaida vya kikomo.
 
-**Marekebisho:**
+**Rekebisha:**
 
-- Rekebisha client ili iite bila `background`, au
-- Subiri toleo la baadaye lenye hali kamili ya async katika background (fuatilia changelog)
+- Hakikisha uko kwenye v3.8.0 au matoleo mapya zaidi
+- Thibitisha ugeuzaji wa `useUpstream429BreakerHints` umewashwa chini** Mipangilio Ustahimilivu →**
+
+### OMNIROUTE_WS_BRIDGE_SECRET kukosa katika uzalishaji
+
+**Dalili:**
+
+- 401 kwa kila ombi la daraja la Codex/Responses WebSocket linapoendeshwa kwenye seva pangishi ya uzalishaji wa mbali
+- WebSocket bridge handshake hufunga mara baada ya kuunganishwa
+
+**Sababu:** `OMNIROUTE_WS_BRIDGE_SECRET` env var haipo katika mazingira ya uzalishaji.
+
+**Rekebisha:**
+
+1. Tengeneza siri ya nasibu: `openssl rand -hex 32`
+2. Weka `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` kwenye seva ya uzalishaji env (na mteja yeyote anayezungumza na daraja)
+3. Anzisha OmniRoute
+
+### Responses API: `background: true` inashindwa au inapuuzwa
+
+**Dalili:**
+
+- Ombi la `background: true` lisilotiririsha halitafaulu kwa 502 kwenye muunganisho wa OpenAI, mwisho wa Majibu maalum au zamu ya Kudumu ya seva ya programu ya Codex
+- Mtoa huduma mwingine hurejesha jibu la kawaida la kisawazisha badala ya mpini wa kazi ya usuli; wakati ombi linapitia Ukamilishaji wa Gumzo, logi inaonyesha `BACKGROUND_DEGRADE provider=... model=...`
+
+**Sababu:** OmniRoute bado haitumii utekelezaji wa usuli. Inakataa jibu ambalo halijakamilika ambalo mtoa huduma wa Majibu hurejesha, na huondoa `background` kwa watoa huduma wengine.
+
+**Rekebisha:**
+
+- Tuma ombi na `stream: true`, au bila `background`
+- Usijaribu tena 502 kiotomatiki: mtoa huduma anaweza kuwa bado anaendesha, na utozaji, kazi ya kwanza
 
 ---
 

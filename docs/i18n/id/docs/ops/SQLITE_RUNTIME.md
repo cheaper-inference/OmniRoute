@@ -103,13 +103,9 @@ Implementasi:
 
 ## Topologi penulis tunggal (HA tidak didukung)
 
-Rantai fallback driver di atas tetap berjalan dalam **satu proses**. SQLite default
-OmniRoute menggunakan **satu penulis**:
+Rantai mundur pengemudi di atas masih berjalan** satu proses** . SQLite OmniRoute bawaannya adalah a** penulis tunggal** :
 
-- Jangan hubungkan dua replika OmniRoute ke file `storage.sqlite` yang sama.
-- Restart container, deployment Recreate, OOM kill, atau restart HEALTHCHECK akan memutus
-  setiap sesi SSE yang sedang berlangsung. Tidak ada pengosongan sesi pada alur bawaan.
-- Liveness orkestrator yang menganggap `/healthz` lambat sebagai kondisi mati akan menghentikan satu-satunya
-  replika. Utamakan liveness TCP + readiness HTTP `/healthz`. Lihat
-  [Panduan Docker — ketersediaan](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  dan [rekomendasi probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Jangan lampirkan dua replika OmniRoute ke file `storage.sqlite` yang sama.
+- Pada instalasi baru dan setelah peningkatan, proses pertama yang membuka database akan membuat atau memigrasikannya. Proses OmniRoute lainnya pada mesin yang sama yang membukanya, misalnya editor yang menjalankan `omniroute --mcp`, mencatat bahwa proses tersebut sedang menunggu dan berlanjut ketika proses pertama berakhir. Jika proses pertama mati, proses berikutnya akan mengambil alih sekaligus. Jika masih hidup tetapi tidak selesai dalam 10 menit, proses menunggu terhenti karena kesalahan. Penantian menggunakan file kosong di sebelah database, `storage.sqlite.migration-lock`. Biarkan file itu di tempatnya.
+- Pengulangan ulang kontainer, Pembuatan ulang penerapan, penghentian OOM, atau pengaktifan ulang HEALTHCHECK akan dihentikan setiap sesi SSE dalam penerbangan. Tidak ada sesi yang terkuras di jalur stok.
+- Keaktifan orkestrator yang menganggap `/healthz` lambat sebagai mati akan mematikan satu-satunya replika. Lebih suka TCP keaktifan + HTTP `/healthz` kesiapan. Lihat [Panduan Docker ketersediaan —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) dan [rekomendasi penyelidikan Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

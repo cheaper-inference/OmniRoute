@@ -55,7 +55,7 @@ Taabụ ọhụrụ maka iwepụta ọdịnaya site na URL na `POST /v1/web/fetc
 - Nyefee → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` na-atụgharị ihe nlebanya akara + raw toggle.
 - Okpu: ọ bụrụ ahụ nzaghachi >** 256 KB** , UI na-egosi `(truncated, view raw)` wee mepee raw na modal Monaco (D21).
-- Ogwe metadata: onye na-eweta (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, ọnụ ahịa, nha nzaghachi, ọnụọgụ njikọ.
+- Ogwe metadata: onye na-eweta (otu n'ime `WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`), latency, ọnụ ahịa, nha nzaghachi, ọnụ ọgụgụ njikọ.
 - Na-eji nko `useScrapeFetch.ts`.
 
 ### Tulee Tab
@@ -100,7 +100,36 @@ Na-agba otu query/URL gafee ruo** Ndị na-enye 4 n'otu n'otu** (D22):
 
 ## Katalọgụ onye na-eweta
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Chọọ na Scrape
+
+Họrọ `contextdev-search` ka ịchọta nrụtụ aka wee gụọ ibe ọha site na [Context.dev](https://docs.context.dev/keyless). Ụzọ abụọ a na-akpọ Context.dev ozugbo. Ha na-agba ọsọ naanị mgbe ahọpụtara ya nke ọma ma anaghị eji njikọ AI/ML API Toolbox. Jiri naanị ajụjụ ọha na URLs. Mgbago elu na-enweta usoro ọchụchọ na nzacha ma ọ bụ ibe URL na nhọrọ nsụgharị.
+
+Ka OmniRoute na-agba ọsọ na mpaghara, nwalee arịrịọ ndị a. Ọ bụrụ na ọnụ ụzọ ámá gị chọrọ nyocha, gbakwunye nkụnye eji isi mee ikike ndị ahịa na-emebu na iwu abụọ ahụ.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Nzaghachi nke mbụ depụtara isi mmalite n'okpuru `results`. Iji gụọ otu n'ime ha, dochie URL na atụ nke abụọ na `url` ya wee lelee `content` na `metadata`.
+
+| Ọrụ                                                                     | Enweghị igodo Context.dev                                       | Iji igodo Context.dev                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
+| [Chọọ](https://docs.context.dev/api-reference/web-scraping/search)      | Ọchịchọ webụ nwere oke, ruo rịzọlt 10                           | Weebụ ma ọ bụ akụkọ, ruru 100 nsonaazụ |
+| [Ikpochapu](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML ma ọ bụ njikọ ewepụtara na mpaghara site na HTML | Ọzọkwa screenshots na selector chere   |
+
+Ka ijiri igodo, tinye njikọ Context.dev n'okpuru** Chọọ ndị na-eweta** na `/dashboard/providers`. [Nweta igodo](https://www.context.dev/dashboard/api-keys) ma debe ya na ọnụ ụzọ ámá. Nkwado na-eme ọchụchọ otu nsonaazụ. Arịrịọ akpọchiri nwere ike iri kredit, gụnyere nkwado. Maka ọchụchọ keyed, ọnụ ụzọ ámá na-edekọ kredit Context.dev na-akọ na ọnụahịa ịkwụ ụgwọ-na-aga nke $2 kwa 1,000, atụmatụ maka atụmatụ ndị ọzọ. A na-edekọ agụ akwụkwọ na-enweghị ọnụ ahịa.
+
+Enweghị igodo, ọchụchọ na ibe na-agụ na-ekekọrịta otu oke kwa ụbọchị, nke pụtara maka ịnwale ọrụ ahụ. Mgbe ọ gwụchara, OmniRoute na-aza arịrịọ enweghị isi na HTTP 429 ma ọ naghị akpọ Context.dev ọzọ ruo 00:00 UTC. Arịrịọ nwere igodo anaghị ejide azụ.
+
+Ọchụchọ na-anabatakwa utu aha `contextdev`. Jiri ajụjụ ruru mkpụrụedemede 500, `language`, `time_range` na `filters.include_domains` ma ọ bụ `filters.exclude_domains`. Akụkọ na-anabata naanị otu n'ime ngalaba 3 gụnyere `country` ma ọ bụ `language`, wee zaa HTTP 400 na nchikota. Ọ na-enyocha ndị ọbịa ewepụghị na mpaghara. A naghị akwado ọnụọgụ ọnụọgụ. Iji gụọ otu ibe, jiri ụzọ ebubata nwere omimi 0. Ọ na-ekpuchi ederede na mkpụrụedemede 100,000 yana nzaghachi elu na 4 MiB. Usoro `links` na-eweghachi URLs ewepụtara na `links`. nseta ihuenyo bụ data URL na `screenshot_url`.
+
+**Tupu ịtụgharịghachi na ụdị na-enweghị Context.dev** , nyochaa nchọta echekwara wee weta combos na-eji `contextdev-search` ma ọ bụ utu aha `contextdev` ya. Ụdị ochie nwere ike ịfefe ihe ahụ n'ime ime ma ziga arịrịọ ahụ na onye na-eweta ọzọ na ngwakọta. Ọ bụrụ na enweghị ebumnuche dakọtara fọdụ, arịrịọ ahụ nwere ike ịda na HTTP 400. Tupu i wetuo ya, gbanwee ndị na-akpọ oku emetụtara na mkpokọta yana ndị na-eweta akwadoro ma ọ bụ kwụsịtụ ha. Mgbe nlọghachi azụ ahụ, nwalee ngwakọta nke ọ bụla na ajụjụ enweghị mmetụta ma ọ bụ URL ọha wee chọpụta onye na-eweta ya mebere ya tupu ịmaliteghachi okporo ụzọ. Lelee combos echekwara na nkwalite n'ihi na ihe Context.dev na-agbanweghị agbanwe nwere ike ịmalite ọrụ ọzọ.
 
 ### DeepSeek ma weta
 
@@ -118,7 +147,7 @@ Arịrịọ elu ọ bụla na-aga nke ọma na-efu efu** $0.00075** , n'adabere
 
 `ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 iji tinye ndị na-eweta ihe):
 
-| `kind` | `"search"` (ndị na-enye 24) ma ọ bụ `"fetch"` (firecrawl, jina-reader, search tavily-search, tinyfish, nimble-search, any search-search, parallel-search, deepable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` na `open-sse/config/searchRegistry.ts`) ma ọ bụ `"fetch"` (`WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`) |
 
 Ọnọdụ bụ** ewepụtara n'oge arịrịọ** site na ịlele ma nzere dị yana ma igodo niile adịla jụụ ugbu a.
 
@@ -142,7 +171,7 @@ Naanị otu mgbanwe azụ azụ ka achọrọ maka njirimara a:
 
 agbatịkwuru `src/app/api/search/providers/route.ts` ruo:
 
-- Gụnye onye na-eweta mbute (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) n'usoro.
+- Tinye ndị na-eweta mbute (`WEB_FETCH_PROVIDERS` na `open-sse/config/webFetchProviders.ts`) n'usoro.
 - Tinye `kind: "search" | "fetch"` na ihe ọ bụla.
 - Tinye `status: "configured" | "missing" | "rate_limited"` ewepụtara na steeti nzere dị ndụ.
 - Jikwaa ndakọrịta azụ — mpaghara dị (`id`, `name`, wdg) agbanwebeghị.

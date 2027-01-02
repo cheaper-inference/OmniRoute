@@ -43,7 +43,7 @@ Samplaí d'ionadaíocht ar ár bpobal áirítear úsáid seoladh ríomhphoist oi
 
 Féadfar cásanna d’iompar maslach, ciapadh nó do-ghlactha ar shlí eile a thuairisciú do na ceannairí pobail atá freagrach as forghníomhú trí chomhairleoir slándála príobháidí a oscailt ag
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-nó trí ríomhphost a sheoladh chuig an cothaitheoir ag diegosouza.pw@outlook.com. Le haghaidh teagmhais atá íogair ó thaobh slándála de, féach [`SECURITY.md`](SECURITY.md). Déanfar gach gearán a athbhreithniú agus a imscrúdú go pras agus go cothrom.
+nó trí ríomhphost a chur chuig an gcothaitheoir ag <diegosouza.pw@outlook.com>. Le haghaidh teagmhais atá íogair ó thaobh slándála de, féach [`SECURITY.md`](SECURITY.md). Déanfar gach gearán a athbhreithniú agus a imscrúdú go pras agus go cothrom.
 
 Tá sé de dhualgas ar gach ceannaire pobail meas a léiriú ar phríobháideachas agus ar shlándáil an tuairisceora ar aon eachtra.
 
@@ -76,15 +76,15 @@ D'fhéadfadh sárú na dtéarmaí seo toirmeasc buan a bheith mar thoradh air.
 
 **Iarmhairt**: Toirmeasc buan ar aon chineál idirghníomhúcháin phoiblí laistigh den phobal.
 
-## Aitheantas
+## Leithdháileadh
 
-Tá an Bonn-Cód Iompair seo oiriúnaithe ón [Comhghéilleadh Rannpháirtithe][homepage], leagan 2.1, ar fáil ag
-https://www.contributor-covenant.org/version/2/1/code_of_conducted.html.
+Tá an Cód Iompraíochta seo oiriúnaithe ón [Contributor Covenant][homepage], leagan 2.1, atá ar fáil ag
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Ba iad [Treoirlínte Tionchair Pobail][https://github.com/mozilla/diversity] ó Mhozilla a spreag iad.
+Spreag Dréimire forfheidhmithe [an chóid iompair de chuid Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[leathanach baile]: https://www.contributor-covenant.org
 
-Le haghaidh freagraí ar cheanna coitianta faoin gcód iompair seo, féach an FAQ ag
-https://www.contributor-covenant.org/faq. Tá aistriúcháin ar fáil ag
-https://www.contributor-covenant.org/translations.
+Le freagraí a fháil ar cheisteanna coitianta faoin gcód iompair seo, féach an FAQ ag
+<https://www.contributor-covenant.org/faq>. Tá aistriúcháin ar fáil ag
+<https://www.contributor-covenant.org/translations>.

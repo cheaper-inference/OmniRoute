@@ -12,72 +12,57 @@ OmniRoute записывает административные действия
 
 ## Что регистрируется
 
-### События административного аудита (`audit_log`)
+### Мероприятия по административному аудиту (`audit_log`)
 
-Каждый вызов `logAuditEvent({ action, actor, target, details, ... })` создает
-одну строку. Строки действий следуют шаблону `domain.verb` (или
-`domain.verb.outcome`). Подтвержденные типы действий в дереве исходного кода:
+Каждый вызов `logAuditEvent({ action, actor, target, details, ... })` создает одну строку. Строки действий следуют шаблону `domain.verb` (или `domain.verb.outcome`). Подтвержденные типы действий в дереве включают:
 
-| Действие                             | Источник                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Действие                             | Источник                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Каждая запись содержит `action`, `actor` (по умолчанию — `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id` и `timestamp`. Конфиденциальные ключи (`apiKey`, `accessToken`,
-`refreshToken`, `password`, все ключи, соответствующие шаблонам
-`*token`/`*secret`/`*apikey`, и т. д.) рекурсивно заменяются на `"[redacted]"`
-до записи строки.
+Каждая запись захватывает `action`, `actor` (по умолчанию `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` и `timestamp`. Чувствительные ключи (`apiKey`, `accessToken`, `refreshToken`, `password`, все, что соответствует `*token`/`*secret`/`*apikey` и т. д.) рекурсивно редактируются до `"[redacted]"` перед записью строки.
 
-Строки `api_key.auth.touch` регистрируют успешные операции с метаданными API-ключей
-и чтения для обнаружения (GET/HEAD), которые никогда не попадают в журнал
-запросов: какой ключ использовался, когда и нормализованный путь; записи
-объединяются и ограничиваются 1 000 строками. Ключи с `noLog` и ключ окружения
-пропускаются. IP-адрес и user-agent вызывающей стороны добавляются только при
-включенном функциональном флаге `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (по
-умолчанию выключен).
+Строки `api_key.auth.touch` записывают успешные метаданные API-ключа и операции обнаружения (GET/HEAD), которые никогда не попадают в журнал запросов: какой ключ, когда и нормализованный путь объединены и ограничены 1000 строками. Ключи с `noLog` и ключом среды пропускаются. Адрес IP и пользовательский агент вызывающего абонента добавляются только в том случае, если флаг функции `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` включен (по умолчанию отключен).
 
-### Вызовы инструментов MCP (`mcp_tool_audit`)
+### Вызов инструмента MCP (`mcp_tool_audit`)
 
-Каждый вызов инструмента MCP записывает строку через
-`open-sse/mcp-server/audit.ts`. Схема (из
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Каждый вызов инструмента MCP записывает строку через `open-sse/mcp-server/audit.ts`. Схема (из `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Столбец          | Примечания                                               |
-| ---------------- | -------------------------------------------------------- |
-| `id`             | автоинкремент                                            |
-| `tool_name`      | идентификатор инструмента MCP                            |
-| `input_hash`     | sha256 входных данных (полезная нагрузка не сохраняется) |
-| `output_summary` | краткое усеченное резюме                                 |
-| `duration_ms`    | фактическое время выполнения                             |
-| `api_key_id`     | вызывающая сторона (может быть `null`)                   |
-| `success`        | `1` / `0`                                                |
-| `error_code`     | конечный код ошибки при сбое                             |
-| `created_at`     | временная метка ISO                                      |
+| Столбец          | Примечания                                      |
+| ---------------- | ----------------------------------------------- |
+| `id`             | автоинкремент                                   |
+| `tool_name`      | идентификатор инструмента MCP                   |
+| `input_hash`     | sha256 ввода (полезная нагрузка не сохраняется) |
+| `output_summary` | краткое, усеченное резюме                       |
+| `duration_ms`    | время на стене                                  |
+| `api_key_id`     | вызывающий абонент (обнуляемый)                 |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | код ошибки терминала при сбое                   |
+| `created_at`     | временная метка ISO                             |
 
-### Журналы запросов / использования
+### Журналы запросов/использования
 
-Это операционная телеметрия (не строго административный аудит), но для них
-используется тот же конвейер хранения:
+Это оперативная телеметрия (не строго административный аудит), но они используют один и тот же конвейер хранения:
 
-- `usage_history` — сводные данные об использовании для каждого запроса
-- `call_logs` — полный журнал каждого запроса (с ограничением количества строк, см. ниже)
-- `proxy_logs` — журнал прокси-трафика (с ограничением количества строк)
-- `request_detail_logs` — устаревший подробный журнал запросов (по-прежнему очищается, если присутствует)
+- `usage_history` — свертка использования по каждому запросу
+- `call_logs` — полный журнал каждого запроса (с учетом ограничений по строкам, см. ниже)
+- журнал трафика прокси-сервера `proxy_logs` — (с учетом ограничений по строкам)
+- `request_detail_logs` — устаревший подробный журнал запросов (все еще удален, если присутствует)
 
 ## Схема хранилища
 
@@ -105,14 +90,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Хранение и очистка
 
-Учитываются два отдельных окна хранения:
+Элементы управления средой для хранения журналов и ограничений по строкам:
 
-| Конверт вар                 | По умолчанию | Применяется к                                                     |
-| --------------------------- | ------------ | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`          | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Накладка на ряд для `call_logs`                                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Накладка на ряд для `proxy_logs`                                  |
+| Конверт вар                 | По умолчанию | Применяется к                                    |
+| --------------------------- | ------------ | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`          | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`          | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`     | Накладка на ряд для `call_logs`                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`     | Накладка на ряд для `proxy_logs`                 |
+
+При запуске и запланированной очистке истории использования используется `retention.usageHistory`, который при необходимости расширяется для покрытия активных окон ограничения использования. Если этап запуска не может прочитать эту политику, он пропускает удаление истории использования.
 
 `cleanupExpiredLogs()` запускает этап хранения. Он запланирован после запуска сервера из `src/instrumentation-node.ts` без ожидания, поэтому запуск не ждет, пока будет собран и удален большой невыполненный журнал `usage_history`. Этот проход выполняется в фоновом режиме один UTC день на каждый оператор и дает результаты между днями (сведение и удаление каждого дня по-прежнему выполняются синхронно на SQLite), а запланированный этап хранения сериализуется за ним, а не перекрывается. При каждом запуске регистрируется событие аудита `compliance.cleanup` с количеством удалений для каждой таблицы, а при проходе истории использования регистрируется одна строка прогресса за каждый удаленный день. Обрезка журнала прокси выполняется пакетно (`BATCH_SIZE = 5000`), чтобы избежать длительных блокировок записи. Строки `call_logs` с истекшим сроком действия и строки, превышающие ограничение `call_logs` удаляются по 500 за раз. После каждого из этих пакетов проход переходит в цикл событий, поэтому запросы обслуживаются между ними.
 
@@ -150,28 +137,24 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| Эндпоинт                    | Метод | Описание                                               | Авторизация |
-| --------------------------- | ----- | ------------------------------------------------------ | ----------- |
-| `/api/compliance/audit-log` | `GET` | Записи аудита администраторов с фильтрами и пагинацией | management  |
-| `/api/mcp/audit`            | `GET` | Записи аудита инструментов MCP с пагинацией            | (open-sse)  |
-| `/api/mcp/audit/stats`      | `GET` | Агрегированная статистика аудита MCP                   | (open-sse)  |
+| Конечная точка              | Метод | Описание                                                             | Авторизация |
+| --------------------------- | ----- | -------------------------------------------------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET` | Записи административного аудита с разбивкой по страницам и фильтрами | управление  |
+| `/api/mcp/audit`            | `GET` | Записи аудита инструмента MCP с разбивкой на страницы                | (открытое)  |
+| `/api/mcp/audit/stats`      | `GET` | Совокупная статистика аудита MCP                                     | (открытое)  |
 
-В настоящее время эндпоинт для экспорта CSV отсутствует — экспортируйте данные из панели управления или обращайтесь
-непосредственно к базе данных SQLite.
+Конечная точка экспорта CSV сегодня не поставляется. Экспортируйте — с панели мониторинга или напрямую обращайтесь к базе данных SQLite.
 
-### Запросы к `/api/compliance/audit-log`
+### Запрос `/api/compliance/audit-log`
 
-Поддерживаемые параметры запроса (все необязательны; для всех текстовых
-фильтров используется сопоставление `LIKE %value%`):
+Поддерживаемые параметры запроса (все необязательные, все используют сопоставление `LIKE %value%` для текстовых фильтров):
 
-- `action`, `actor`, `target`, `resourceType` (или `resource_type`),
-  `status`, `requestId` (или `request_id`)
-- `from` / `since`, `to` / `until` — временные метки ISO
-- `limit` (по умолчанию `50`, минимум `1`, максимум `500`)
+- `action`, `actor`, `target`, `resourceType` (или `resource_type`), `status`, `requestId` (или `request_id`)
+- `from` / `since`, `to` / `until` — ISO временные метки или только дата (`YYYY-MM-DD`). Сама дата начинается в полночь UTC в `from` / `since` и включает в себя весь день в UTC, в `to` / `until`
+- `limit` (по умолчанию `50`, мин `1`, макс `500`)
 - `offset` (по умолчанию `0`, максимум `10_000`)
 
-Ответ представляет собой массив JSON. Метаданные пагинации возвращаются в заголовках:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Ответом является массив JSON. Метаданные нумерации страниц возвращаются в заголовках: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

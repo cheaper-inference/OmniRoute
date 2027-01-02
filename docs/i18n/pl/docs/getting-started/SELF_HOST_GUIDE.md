@@ -4,13 +4,15 @@
 
 ---
 
-> **TL;DR** — trzy polecenia, jeden lokalny punkt końcowy, zero miesięcznych opłat. Brak rozliczeń SaaS, brak izolacji dla wielu dzierżawców, brak hostowanych przeskoków do szybkiego przetwarzania. Twoje podpowiedzi trafiają bezpośrednio do wybranego dostawcy.
+> **TL;DR** — trzy polecenia, jeden lokalny punkt końcowy, zero miesięcznych opłat. Bez rozliczeń SaaS, bez izolacji dla wielu dzierżawców, bez hostowanych przeskoków do szybkiego przetwarzania. Twoje podpowiedzi trafiają bezpośrednio do wybranego dostawcy.
+
+<!-- -->
 
 > **Uwaga dotycząca wersji:** ten przepływ obowiązuje od** v3.8.51** NA. Dwa używane przez niego pliki (`docker-compose.selfhost.yml` i `.env.selfhost.example`) nie znajdują się w tagu v3.8.50 ani żadnym wcześniejszym. W wersji 3.8.50 użyj zamiast tego [przepływu `docker run` z jednym kontenerem w przewodniku Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute dostarcza zaawansowane `docker-compose.yml` z profilami (`base`, `web`
 - ~ 2 GB RAM za darmo (patrz [Rozmiar](#sizing-the-container) ).
 - Klucz API dostawcy od dowolnego obsługiwanego dostawcy (OpenAI, Anthropic, Google lub jednego z [79 dostawców z bezpłatnym dostępem](./FREE-TIERS-GUIDE.md) ).
 
-Nie jest potrzebny żaden zestaw narzędzi do kompilacji, żaden węzeł, nie jest wymagane klonowanie gita: pobierasz dwa pliki (plik tworzenia i szablon env, krok 1), a obraz jest pobierany.
+Nie ma zestawu narzędzi do budowania, nie ma węzła, nie jest wymagana git clone : pobierasz dwa pliki (plik tworzenia i szablon env, krok 1), a obraz jest pobierany.
 
 ---
 
 ## Krok 1 — Konfiguracja (1 min)
 
-Pobierz dwa pliki self-host do pustego katalogu, przypięte do znacznika wydania i utwórz `.env` na podstawie szablonu:
+Pobierz dwa pliki self-host do pustego katalogu i utwórz `.env` na podstawie szablonu. Oddział `main` zawiera najnowszą wersję:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Pracujesz na klonie git w wersji 3.8.51 lub nowszej? Oba pliki znajdują się w katalogu głównym repo; po prostu uruchom `cp`.)
+(Pracujesz z git clone w wersji 3.8.51 lub nowszej? Oba pliki znajdują się w katalogu głównym repo; po prostu uruchom `cp`.)
 
 Plik tworzenia jest czytany**`./.env` obok `docker-compose.selfhost.yml`** (`env_file: .env`). To prawda** nie** czytaj `~/.omniroute/.env`: ten plik należy do instalacji npm CLI (polecenie `omniroute`, zobacz [Lokalna kompilacja binarna](#local-binary-build-optional) ) i nie ma wpływu na przepływ Docker.
 
@@ -84,7 +86,7 @@ Pozostałe zmienne (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEM
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Pobiera `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB skompresowany) i `redis:8.8.5-alpine`, uruchamia oba i czeka, aż Redis będzie zdrowy, zanim aplikacja zostanie uruchomiona.
+Pobiera `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB skompresowany) i `redis:8.8.6-alpine`, uruchamia oba i czeka, aż Redis będzie zdrowy, zanim aplikacja zostanie uruchomiona.
 
 ### Krok 3 — Weryfikacja (30 s)
 
@@ -128,7 +130,7 @@ Wszystkie trzy wiążą się** tylko pętla zwrotna** domyślnie. Redis jest** n
 http://127.0.0.1:20128/v1
 ```
 
-Aby wybrać dostawcę, zobacz [Przewodnik po bezpłatnych poziomach.](./FREE-TIERS-GUIDE.md) — OmniRoute zapewnia 79 dostawców z bezpłatnym dostępem za jednym punktem końcowym, dzięki czemu możesz uruchomić `model: "auto"` aby wybrać najlepszą bezpłatną opcję na każde żądanie.
+Aby wybrać dostawcę, zobacz [Przewodnik po bezpłatnych poziomach.](./FREE-TIERS-GUIDE.md) — OmniRoute zapewnia 79 dostawców z bezpłatnym dostępem za jednym punktem końcowym, więc możesz uruchomić `model: "auto"` aby wybrać najlepszą bezpłatną opcję na każde żądanie.
 
 ---
 
@@ -151,7 +153,7 @@ Pamięć to sufit sterty V8; natywne bufory (SQLite, ONNX, better-sqlite3) znajd
 Wolisz plik binarny niż Docker? Pakiet npm to ten sam kod:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,9 +174,9 @@ npm run build && npm start
 
 **Nie** odwróć `APP_BIND_HOST=0.0.0.0` podczas `REQUIRE_API_KEY=false`. To publikuje otwarte proxy `/v1` na każdym interfejsie LAN/WAN — każdy w sieci może spalić przydziały twojego dostawcy. Kolejność jest ustalona:
 
-1. Ustaw `REQUIRE_API_KEY=true` w `.env`.
+1. Ustaw `REQUIRE_API_KEY=true` w `.env`, a następnie uruchom ponownie OmniRoute: czyta ten plik tylko podczas uruchamiania. Za pomocą Docker Compose uruchom ponownie `docker compose -f docker-compose.selfhost.yml up -d`, ponieważ `docker restart` zachowuje starą wartość.
 2. Utwórz hasło logowania w kreatorze wdrożenia (patrz wyżej) i zaloguj się.
-3. _Tylko wtedy_ ustaw `APP_BIND_HOST=0.0.0.0` (lub umieść z przodu odwrotne proxy wymuszające autoryzację i zachowaj pętlę zwrotną).
+3. _Tylko wtedy_ ustaw `APP_BIND_HOST=0.0.0.0` (lub umieść z przodu wymuszające autoryzację odwrotne proxy i zachowaj pętlę zwrotną).
 
 W przypadku domeny TLS /a uruchom Caddy lub Traefik z przodu i pozostaw `APP_BIND_HOST` w `127.0.0.1`. Zobacz sekcje [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) i [Cloudflare Quick Tunnel](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel), aby zapoznać się z konfiguracjami typu „kopiuj-wklej” odwrotnego proxy.
 
@@ -183,19 +185,43 @@ W przypadku domeny TLS /a uruchom Caddy lub Traefik z przodu i pozostaw `APP_BIN
 ## Dane, kopie zapasowe i resetowanie
 
 - **Dane reż** : `./data` (podłączony do `/app/data`). Wszystkie SQLite DBs, migracje, ścieżka audytu i zaszyfrowane klucze dostawców znajdują się tutaj.
-- **Kopie zapasowe** : automatyczne tworzenie kopii zapasowych SQLite jest domyślnie włączone (`DISABLE_SQLITE_AUTO_BACKUP` jest wyłączone → jest włączone). W przypadku ręcznej migawki:
+- **Kopie zapasowe** : automatyczne tworzenie kopii zapasowych SQLite jest domyślnie włączone (`DISABLE_SQLITE_AUTO_BACKUP` jest wyłączone → jest włączone). Aby wykonać ręczną kopię zapasową, otwórz** Ustawienia** →** Ogólny** →** Składowanie** w panelu kontrolnym i kliknij** Utwórz kopię zapasową teraz** .** Zobacz kopie zapasowe** na tej samej karcie przywraca jedną, oraz** Eksportuj bazę danych** pobiera kopię, aby zachować ją na innym komputerze.** Importuj bazę danych** ładuje tę kopię z powrotem.
+
+  Sama kopia nie pozwala odzyskać danych uwierzytelniających Twojego dostawcy. Są one szyfrowane, a klucz znajduje się w `./data/server.env`, który OmniRoute tworzy przy pierwszym uruchomieniu. Trzymaj ten plik wraz z kopią w prywatnym miejscu, ponieważ odblokowuje dane uwierzytelniające. Jeśli ustawisz `STORAGE_ENCRYPTION_KEY` w `.env`, zamiast tego zachowaj tę wartość.
+
+  Jeśli uruchomisz Compose z klonu repozytorium, dwa skrypty utworzą kopię zapasową i przywrócą ją z hosta. Zatrzymaj OmniRoute przed uruchomieniem któregokolwiek z nich:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Przywróć za pomocą `./bin/restore-data.sh`.
-- **Zresetuj hasło do panelu kontrolnego** :
+
+  Aby utworzyć kopię zapasową:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Aby przywrócić:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Następnie uruchom ponownie OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Jeśli potrzebujesz `sudo` dla skryptów, uruchom `sudo chown -R 1000:1000 ./data` przed jego uruchomieniem (zobacz wpis `EACCES` w [Typowych problemach](#common-issues) ).
+
+- **Zresetuj hasło do panelu kontrolnego** (wersja 3.8.57 lub nowsza):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Zresetuj zasady** (routing/failover/quota do ustawień fabrycznych):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Kilka sekund później możesz zalogować się przy użyciu nowego hasła. W przypadku starszych obrazów, npm i aplikacji komputerowej zobacz [Nie pamiętam hasła do pulpitu nawigacyjnego](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ W przypadku domeny TLS /a uruchom Caddy lub Traefik z przodu i pozostaw `APP_BIN
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Pliki hostowane samodzielnie nie znajdują się w bieżącym katalogu. Najpierw je pobierz (patrz [krok 1](#step-1--configure-1-min) ); są dostarczane od wersji 3.8.51, więc URLs z przypiętymi tagami nie istnieją w wersji 3.8.50 i wcześniejszych. W wersji 3.8.50 użyj [przepływu `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Pliki hostowane samodzielnie nie znajdują się w bieżącym katalogu. Najpierw je pobierz (patrz [krok 1](#step-1--configure-1-min) ). Dotyczą wersji 3.8.51 i nowszych. W wersji 3.8.50 użyj [przepływu `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -243,14 +269,14 @@ Podnieś `OMNIROUTE_MEMORY_MB` w `.env` (np. `4096`), a następnie `docker compo
 <details>
 <summary><code>EACCES: permission denied</code> pisze do <code>/app/data</code></summary>
 
-`docker-compose.selfhost.yml` bind domyślnie montuje `./data:/app/data`, więc kontener dziedziczy własność katalogu hosta. Na niektórych platformach do wdrażania zarządzanego uruchamiany jest demon Docker jako root, podczas gdy proces kontenera działa jako użytkownik nieuprzywilejowany, co może powodować wystąpienie `EACCES` przy pierwszym zapisie.
+`docker-compose.selfhost.yml` bind domyślnie montuje `./data:/app/data`, więc kontener dziedziczy własność katalogu hosta. Na niektórych platformach do wdrażania zarządzanego uruchamiany jest demon Docker jako root, podczas gdy proces kontenera działa jako użytkownik nieuprzywilejowany, co może spowodować, że `EACCES` przy pierwszym zapisie.
 
 Można to naprawić na dwa sposoby, bez zmiany udokumentowanych ustawień domyślnych:
 
 - **`chown` gospodarz reż** do użytkownika kontenera, aby mocowanie powiązania było zapisywalne. Obraz działa jako użytkownik `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Wybierz wolumen nazwany zarządzany przez platformę Docker** zamiast montowania wiązania: w `docker-compose.selfhost.yml` skomentuj linię `- ./data:/app/data` i odkomentuj alternatywę `- omniroute-data:/app/data` tuż pod nią, plus wpis `omniroute-data:` w `volumes:` najwyższego poziomu. Pamiętaj, że zmienia to miejsce przechowywania Twoich danych:
   - rozpoczyna się nowy nazwany wolumin** pusty** — na istniejącej instalacji, najpierw skopiuj do niej `./data`, w przeciwnym razie OmniRoute uruchomi się jako nowa instancja;
-  - `bin/snapshot-data.sh` i `bin/restore-data.sh` read/write `./data` bezpośrednio na hoście, więc nie zobaczą zawartości nazwanego woluminu, chyba że utworzysz kopię zapasową osobno, na przykład:
+  - `bin/snapshot-data.sh` i `bin/restore-data.sh` pracują na katalogu hosta, więc nie widzą nazwanego woluminu. Utwórz kopię zapasową osobno, na przykład:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,7 +328,7 @@ Zanim ujawnisz poza pętlą zwrotną:
 - [ ] `APP_BIND_HOST` pozostawił w `127.0.0.1` _chyba że_ za serwerem proxy wymuszającym autoryzację
 - [ ] TLS zakończone Caddy/Traefik/Cloudflare z przodu (nigdy zwykłe HTTP na WAN)
 - [ ] Redis nie została opublikowana na hoście (tworzenie własnego hosta już to wymusza)
-- [ ] Regularnie tworzona kopia zapasowa woluminu `./data` (`bin/snapshot-data.sh`)
+- [ ] `./data` regularnie tworzy kopie zapasowe wraz z kluczem szyfrowania (zobacz [Dane, kopie zapasowe i resetowanie](#data-backups-and-resets) )
 - [ ] Klucze dostawcy zostały zmienione zgodnie z jego własnymi zasadami
 
 Aby zapoznać się z pełnym wymiarem audytu łańcucha dostaw/wizualnego/zależności, zobacz [SECURITY.md](../../SECURITY.md) i [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

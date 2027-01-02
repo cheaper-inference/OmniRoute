@@ -407,15 +407,17 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ## MCP सर्वर
 
-`open-sse/mcp-server/` **Model Context Protocol** सर्वर को कार्यान्वित करता है:
+`open-sse/mcp-server/` इसे लागू करता है** मॉडल संदर्भ प्रोटोकॉल** सर्वर:
 
-- **110 टूल** (प्रदाता प्रबंधन, कॉम्बो, मेमोरी, कैश, संपीड़न, प्रॉक्सी, कौशल, गेमिफ़िकेशन, प्लगइन, Notion, Obsidian, स्थानीय कॉर्पस)
-- **3 ट्रांसपोर्ट**: stdio, SSE, Streamable HTTP
-- सूक्ष्म-स्तरीय प्राधिकरण के लिए **33 स्कोप**
+- **औजार** (प्रदाता प्रबंधन, कॉम्बो, मेमोरी, कैश, संपीड़न, प्रॉक्सी, कौशल, गेमिफिकेशन, प्लगइन्स, Notion, Obsidian, स्थानीय कॉर्पस)
+- **3 परिवहन** : stdio, SSE, स्ट्रीम करने योग्य HTTP
+- **कार्यक्षेत्र** सुक्ष्म प्राधिकरण के लिए
 
-### टूल पंजीकरण
+[MCP-SERVER.md](MCP-SERVER.md) के पास वर्तमान टूल संख्या है।
 
-टूल `open-sse/mcp-server/tools/` में स्वतंत्र फ़ाइलों के रूप में पंजीकृत होते हैं, जिनमें से प्रत्येक एक नाम, स्कीमा, हैंडलर और स्कोप निर्यात करती है:
+### उपकरण पंजीकरण
+
+उपकरण `open-sse/mcp-server/tools/` में स्टैंडअलोन फ़ाइलों के रूप में पंजीकृत हैं, प्रत्येक एक नाम, स्कीमा, हैंडलर और स्कोप निर्यात करता है:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### ट्रांसपोर्ट
+### परिवहन
 
 ```ts
-// stdio (CLI उपयोग)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-आधारित स्ट्रीमिंग)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (आधुनिक MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### प्राधिकरण
+### प्राधिकार
 
-प्रत्येक टूल कॉल स्कोप जाँच (`open-sse/mcp-server/auth/`) से होकर गुजरती है:
+प्रत्येक टूल कॉल स्कोप जांच (`open-sse/mcp-server/auth/`) से गुजरती है:
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

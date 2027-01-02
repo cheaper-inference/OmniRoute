@@ -74,12 +74,12 @@ Sva tijela grešaka su oblikovana pomoću `createErrorResponse()` →
 
 ## Osovina B — za usmjeravanje releja pozadinska (otpremna strana)
 
-Samo relejna proxy staza `/api/v1/relay/chat/completions` bira pozadinu za otpremu; glavna `/api/v1/chat/completions` površina nikada ne konsultuje `routingBackend.ts`.
+Relejna proxy staza `/api/v1/relay/chat/completions` bira pozadinu za otpremu. `/v1/chat/completions` i `/v1/messages` čitaju istu postavku kroz `src/shared/services/bifrost/bifrostRouting.ts` i zadržavaju neke zahtjeve na izvornom cevovodu: pogledajte [Bifrost krajnje tačke](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Odabir** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
 - **ponašanje:**
-  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, bez zamjenskog.
-  - `auto`: isprobajte Bifrost, na failure/cooldown -u se tiho prebacite na native.
+  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, bez zamjenskog. Zahtjev koji ostaje izvorni (prekidač za redigovanje je uključen, ili bi čuvar agenta odbio klijenta) opslužuje se izvornim cevovodom.
+  - `auto`: isprobajte Bifrost, na failure/cooldown u se tiho prebacite na native.
   - `ts` / post-fallback: izvorni `open-sse` translator/executor cjevovod.
 - **Hlađenje:** per-`baseUrl` hlađenje kvara u `bifrostCooldown.ts`.
 

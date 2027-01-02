@@ -6,11 +6,13 @@
 
 > **TL;DR** — trys komandos, vienas vietinis galutinis taškas, nulis mėnesinių mokesčių. Nėra SaaS atsiskaitymo, nėra kelių nuomininkų izoliacijos, nėra priglobto greito apdorojimo šuolio. Jūsų raginimai siunčiami tiesiai į jūsų pasirinktą teikėją.
 
+<!-- -->
+
 > **Versijos pastaba:** šis srautas taikomas nuo** v3.8.51** įjungta. Dviejų jo naudojamų failų (`docker-compose.selfhost.yml` ir `.env.selfhost.example`) nėra v3.8.50 ar bet kurioje ankstesnėje žymoje. 3.8.50 versijoje naudokite vieno sudėtinio rodinio [`docker run` srautą Docker vadove](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute pristato sudėtingą `docker-compose.yml` su profiliais (`base`, `web`
 - ~ 2 GB RAM nemokama (žr. [Dydžių nustatymas](#sizing-the-container) ).
 - Teikėjo API raktas iš bet kurio palaikomo teikėjo (OpenAI, Anthropic, Google arba vieno iš [79 teikėjų, turinčių nemokamą prieigą](./FREE-TIERS-GUIDE.md) ).
 
-Nereikia kūrimo įrankių grandinės, mazgo, git klono: atsisiunčiate du failus (sukūrimo failą ir env šabloną, 1 veiksmas) ir vaizdas ištraukiamas.
+Nereikia kurti įrankių grandinės, mazgo ar git clone : atsisiunčiate du failus (sukūrimo failą ir env šabloną, 1 veiksmas) ir vaizdas ištraukiamas.
 
 ---
 
 ## 1 veiksmas — konfigūravimas (1 min.)
 
-Atsisiųskite du savarankiškus prieglobos failus į tuščią katalogą, prisegtą prie leidimo žymos, ir sukurkite savo `.env` pagal šabloną:
+Atsisiųskite du savarankiškus failus į tuščią katalogą ir sukurkite savo `.env` iš šablono. `main` filiale yra naujausias leidimas:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Dirbate iš 3.8.51 ar naujesnės versijos git klono? Abu failai yra repo šaknyje; tiesiog paleiskite `cp`.)
+(Dirbate su git clone v3.8.51 ar naujesne versija? Abu failai yra atpirkimo šaknyje; tiesiog paleiskite `cp`.)
 
 Sukūrimo failas nuskaitomas**`./.env` šalia `docker-compose.selfhost.yml`** (`env_file: .env`). Taip** ne** skaityti `~/.omniroute/.env`: tas failas priklauso npm CLI install (`omniroute` komanda, žr. [Vietinis dvejetainis kūrimas](#local-binary-build-optional) ) ir neturi jokios įtakos Docker srautui.
 
@@ -84,7 +86,7 @@ Kiti kintamieji (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUTE_MEMORY
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Ištraukia `cheaperinference/omniroute:latest` (kelių lankų AMD64 + ARM64, ~ 530 MB suspaustas) ir `redis:8.8.5-alpine`, paleidžia abu ir laukia, kol Redis bus sveikas, kol programa bus paleista.
+Ištraukia `cheaperinference/omniroute:latest` (kelių lankų AMD64 + ARM64, ~ 530 MB suspaustas) ir `redis:8.8.6-alpine`, paleidžia abu ir laukia, kol Redis bus sveikas, kol programa bus paleista.
 
 ### 3 veiksmas — patikrinkite (30 s)
 
@@ -128,7 +130,7 @@ Visi trys prisiriša prie** tik atgalinis ryšys** pagal nutylėjimą. Redis yra
 http://127.0.0.1:20128/v1
 ```
 
-Norėdami pasirinkti teikėją, žr. [nemokamų pakopų vadovą.](./FREE-TIERS-GUIDE.md) — OmniRoute siūlo 79 teikėjus, turinčius nemokamą prieigą už vieno galutinio taško, todėl galite paleisti `model: "auto"` ir pasirinkti geriausią nemokamą parinktį pagal užklausą.
+Norėdami pasirinkti teikėją, žr. [nemokamų pakopų vadovą.](./FREE-TIERS-GUIDE.md) — OmniRoute siūlo 79 teikėjus, turinčius nemokamą prieigą už vieno galinio taško, todėl galite paleisti `model: "auto"` ir pasirinkti geriausią nemokamą parinktį pagal užklausą.
 
 ---
 
@@ -151,7 +153,7 @@ Atmintis yra V8 krūvos lubos; Vietiniai buferiai (SQLite, ONNX, better-sqlite3)
 Mėgstate dvejetainį, o ne Docker? Npm paketas yra tas pats kodas:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -170,9 +172,9 @@ npm run build && npm start
 
 ## Atskleidžiama už localhost ribų
 
-**Negalima** apversti `APP_BIND_HOST=0.0.0.0` o `REQUIRE_API_KEY=false`. Tai skelbia atvirą `/v1` tarpinį serverį kiekvienoje LAN/WAN sąsajoje — bet kas tinkle gali įrašyti jūsų teikėjo kvotas. Užsakymas fiksuotas:
+**Nereikia** apversti `APP_BIND_HOST=0.0.0.0` o `REQUIRE_API_KEY=false`. Tai skelbia atvirą `/v1` tarpinį serverį kiekvienoje LAN/WAN sąsajoje — bet kas tinkle gali įrašyti jūsų teikėjo kvotas. Užsakymas fiksuotas:
 
-1. Nustatykite `REQUIRE_API_KEY=true` į `.env`.
+1. Nustatykite `REQUIRE_API_KEY=true` `.env`, tada paleiskite OmniRoute iš naujo: jis nuskaito tą failą tik tada, kai jis paleidžiamas. Su Docker Compose dar kartą paleiskite `docker compose -f docker-compose.selfhost.yml up -d`, nes `docker restart` išlaiko seną reikšmę.
 2. Sukurkite prisijungimo slaptažodį prisijungimo vedlyje (žr. aukščiau) ir prisijunkite.
 3. _Tik tada_ nustatykite `APP_BIND_HOST=0.0.0.0` (arba įdėkite autentifikavimą užtikrinantį atvirkštinį tarpinį serverį ir palikite atgalinį ryšį).
 
@@ -183,19 +185,43 @@ Jei naudojate TLS / domeną, paleiskite Caddy arba Traefik priekyje ir palikite 
 ## Duomenys, atsarginės kopijos ir atstatymas
 
 - **Duomenų rež** : `./data` (pririšamas prie `/app/data`). Čia veikia visi SQLite DBs, perkėlimai, audito seka ir užšifruoti teikėjo raktai.
-- **Atsarginės kopijos** : SQLite automatinis atsarginis kopijavimas įjungtas pagal numatytuosius nustatymus (`DISABLE_SQLITE_AUTO_BACKUP` atšauktas → įjungtas). Jei norite padaryti momentinę nuotrauką rankiniu būdu:
+- **Atsarginės kopijos** : SQLite automatinis atsarginis kopijavimas įjungtas pagal numatytuosius nustatymus (`DISABLE_SQLITE_AUTO_BACKUP` atšauktas → įjungtas). Norėdami sukurti atsarginę kopiją rankiniu būdu, atidarykite** Nustatymai** →** Generolas** →** Sandėliavimas** prietaisų skydelyje ir spustelėkite** Atsarginė kopija dabar** .** Peržiūrėti atsargines kopijas** toje pačioje kortelėje atkuria vieną, ir** Eksportuoti duomenų bazę** atsisiunčia kopiją, kurią norite laikyti kitame kompiuteryje.** Importuoti duomenų bazę** įkelia tą kopiją atgal.
+
+  Vien tik kopija neatkuria jūsų teikėjo kredencialų. Jie yra užšifruoti, o raktas yra `./data/server.env`, kurį OmniRoute sukuria pirmą kartą paleidus. Laikykite tą failą su kopija privačioje vietoje, nes jis atrakina kredencialus. Jei `STORAGE_ENCRYPTION_KEY` nustatėte `.env`, palikite šią reikšmę.
+
+  Jei paleidžiate Compose iš saugyklos klono, du scenarijai sukuria atsargines kopijas ir atkuria iš pagrindinio kompiuterio. Sustabdykite OmniRoute prieš paleisdami bet kurį iš jų:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Atkurti su `./bin/restore-data.sh`.
-- **Iš naujo nustatykite prietaisų skydelio slaptažodį** :
+
+  Norėdami sukurti atsarginę kopiją:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Norėdami atkurti:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Tada vėl pradėkite OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Jei scenarijams reikėjo `sudo`, prieš paleisdami paleiskite `sudo chown -R 1000:1000 ./data` (žr. `EACCES` įrašą skiltyje [Bendrosios problemos](#common-issues) ).
+
+- **Iš naujo nustatykite prietaisų skydelio slaptažodį** (v3.8.57 arba naujesnė):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Iš naujo nustatyti politiką** (routing/failover/quota į gamyklinius numatytuosius nustatymus):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Po kelių sekundžių galėsite prisijungti naudodami naują slaptažodį. Senesnių vaizdų, npm ir darbalaukio programos ieškokite [Pamiršau prietaisų skydelio slaptažodį](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Jei naudojate TLS / domeną, paleiskite Caddy arba Traefik priekyje ir palikite 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Savarankiškos prieglobos failų nėra dabartiniame jūsų kataloge. Pirmiausia atsisiųskite juos (žr. [1 veiksmą](#step-1--configure-1-min) ); jie siunčiami nuo 3.8.51 versijos, todėl žyma prisegtas URLs neegzistuoja v3.8.50 ar senesnėje versijoje. 3.8.50 versijoje naudokite [`docker run` srautą](../guides/DOCKER_GUIDE.md#quick-run).
+Savarankiškos prieglobos failų nėra jūsų dabartiniame kataloge. Pirmiausia atsisiųskite juos (žr. [1 veiksmą](#step-1--configure-1-min) ). Jie skirti 3.8.51 ir naujesnėms versijoms. 3.8.50 versijoje naudokite [`docker run` srautą](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Du būdai tai pataisyti, nekeičiant dokumentuotų numatytųjų:
 - **`chown` vedėjas rež** konteinerio naudotojui, kad būtų galima įrašyti įrišimo laikiklį. Vaizdas veikia kaip `node` vartotojas (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Pasirinkite Docker valdomą pavadintą tomą** vietoj bind mount: `docker-compose.selfhost.yml` pakomentuokite `- ./data:/app/data` eilutę ir išbraukite `- omniroute-data:/app/data` alternatyvą tiesiai po ja, taip pat `omniroute-data:` įrašą po aukščiausio lygio `volumes:`. Atminkite, kad tai keičia jūsų duomenų vietą:
   - pradedamas naujas pavadintas tomas** tuščias** — esamame diegime, pirmiausia nukopijuokite į jį `./data` arba OmniRoute bus paleistas kaip naujas egzempliorius;
-  - `bin/snapshot-data.sh` ir `bin/restore-data.sh` read/write `./data` tiesiogiai priegloboje, todėl jie nematys pavadinto tomo turinio, nebent sukursite jo atsarginę kopiją atskirai, pavyzdžiui:
+  - `bin/snapshot-data.sh` ir `bin/restore-data.sh` veikia pagrindinio kompiuterio kataloge, todėl jie nemato pavadinto tomo. Atskirai kurkite atsargines kopijas, pavyzdžiui:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ Du būdai tai pataisyti, nekeičiant dokumentuotų numatytųjų:
 </details>
 
 <details>
-<summary>Žiniatinklio slapukų teikėjai (Gemini Web, Claude Turnstile) neveikia
+<summary>Web-cookie providers (Gemini Web, Claude Turnstile) fail with
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 `base` vaizdas pristatomas be „Chromium“. Savarankiško pagrindinio kompiuterio kūrimui naudojamas paskelbtas `base` vaizdas. Jei naudojate žiniatinklio slapukų teikėjus, perjunkite į visą kūrimo režimą naudodami `web` profilį (kuris sujungia Playwright/Chromium):
@@ -302,7 +328,7 @@ Prieš atskleisdami ne tik atgalinį ryšį:
 - [ ] `APP_BIND_HOST` paliko `127.0.0.1`, _nebent_ už autentifikavimo vykdymo tarpinio serverio
 - [ ] TLS baigiasi Caddy/Traefik/Cloudflare priekyje (niekada paprasta HTTP ant WAN)
 - [ ] Redis nepaskelbta pagrindiniam kompiuteriui (savarankiško pagrindinio kompiuterio kūrimas tai jau įgyvendina)
-- [ ] `./data` garsumo atsarginės kopijos reguliariai kuriamos (`bin/snapshot-data.sh`)
+- [ ] `./data` reguliariai kuriamos atsarginės kopijos su šifravimo raktu (žr. [Duomenys, atsarginės kopijos ir nustatymas iš naujo](#data-backups-and-resets) )
 - [ ] Teikėjo raktai keičiami pagal paties teikėjo politiką
 
 Visą tiekimo grandinės / vaizdo / priklausomybės audito dimensiją rasite [SECURITY.md](../../SECURITY.md) ir [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).

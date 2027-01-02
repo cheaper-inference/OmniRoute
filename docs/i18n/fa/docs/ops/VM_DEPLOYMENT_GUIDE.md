@@ -25,36 +25,36 @@
 
 ---
 
-## 1. پیکربندی ماشین مجازی
+## 1. VM را پیکربندی کنید
 
-### 1.1 ایجاد نمونه
+### 1.1 نمونه را ایجاد کنید
 
-در ارائهدهنده VPS موردنظر خود:
+در ارائه دهنده VPS دلخواه شما:
 
-- Ubuntu 24.04 LTS را انتخاب کنید
-- حداقل پلن (1 vCPU / 1 GB RAM) را انتخاب کنید
-- یک گذرواژه قدرتمند برای root تنظیم یا کلید SSH را پیکربندی کنید
-- **IP عمومی** را یادداشت کنید (برای مثال، `203.0.113.10`)
+- اوبونتو 24.04 LTS را انتخاب کنید
+- حداقل طرح را انتخاب کنید (1 vCPU / 1 GB RAM)
+- یک رمز عبور ریشه قوی تنظیم کنید یا کلید SSH را پیکربندی کنید
+- توجه داشته باشید** عمومی IP** (مثلا `203.0.113.10`)
 
-### 1.2 اتصال از طریق SSH
+### 1.2 از طریق SSH متصل شوید
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 بهروزرسانی سیستم
+### 1.3 سیستم را به روز کنید
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 نصب Docker
+### 1.4 Docker را نصب کنید
 
 ```bash
-# نصب وابستگیها
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# افزودن مخزن رسمی Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 نصب nginx
+### 1.5 nginx را نصب کنید
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 پیکربندی دیوار آتش (UFW)
+### 1.6 پیکربندی فایروال (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (تغییر مسیر)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **نکته**: برای حداکثر امنیت، دسترسی به پورتهای 80 و 443 را فقط به IPهای Cloudflare محدود کنید. بخش [امنیت پیشرفته](#advanced-security) را ببینید.
+> **نکته** : برای حداکثر امنیت، پورت های 80 و 443 را فقط به Cloudflare IPs محدود کنید. بخش [Advanced Security](#6-advanced-security) آدرس های پروکسی مورد اعتماد را در nginx پیکربندی می کند، اما دسترسی به این پورت ها را محدود نمی کند. آن محدودیت فایروال را جداگانه اعمال کنید.
 
 ---
 
@@ -340,11 +340,11 @@ docker start omniroute
 
 ## 6. امنیت پیشرفته
 
-### محدودکردن nginx به IPهای Cloudflare
+### nginx را به Cloudflare IPs محدود کنید
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# محدودههای IPv4 مربوط به Cloudflare — بهصورت دورهای بهروزرسانی شوند
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,31 +365,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-عبارت زیر را درون بلوک `http {}` در فایل `nginx.conf` اضافه کنید:
+موارد زیر را به `nginx.conf` داخل بلوک `http {}` اضافه کنید:
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### نصب fail2ban
+### fail2ban را نصب کنید
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# بررسی وضعیت
+# Check status
 fail2ban-client status sshd
 ```
 
-### مسدودکردن دسترسی مستقیم به پورت Docker
+### دسترسی مستقیم به بندر Docker را مسدود کنید
 
 ```bash
-# جلوگیری از دسترسی مستقیم خارجی به پورت 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# دائمیکردن قوانین
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

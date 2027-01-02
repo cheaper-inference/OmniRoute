@@ -64,7 +64,7 @@
 
 Случајеви злостављања, узнемиравања или на неки други начин неприхватљивог понашања могу се пријавити лидерима заједнице одговорним за спровођење тако што ће отворити приватно саветовалиште за безбедност на адреси
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-или слањем е-поште одржаваоцу на диегосоуза.пв@оутлоок.цом. За безбедносно осетљиве инциденте погледајте [`SECURITY.md`](SECURITY.md). Све жалбе ће бити размотрене и истражене брзо и поштено.
+или слањем е-поште одржавачу на <diegosouza.pw@outlook.com>. За безбедносно осетљиве инциденте погледајте [`SECURITY.md`](SECURITY.md). Све жалбе ће бити размотрене и истражене брзо и поштено.
 
 Сви лидери заједнице дужни су да поштују приватност и безбедност извештача о било ком инциденту.
 
@@ -114,17 +114,15 @@
 **Последица**: Трајна забрана свих врста јавне интеракције у
 заједници.
 
-## Признање
+## Приписивање
 
-Овај Кодекс понашања је адаптиран из [Contributor Covenant][homepage],
-верзија 2.1, доступна на
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Овај Кодекс понашања је адаптиран из [Contributor Covenant][homepage], верзија 2.1, доступног на
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Смернице о утицаjу на заједницу инспирисане су [Mozilla-иним степеником спровођења
-кодекса понашања](https://github.com/mozilla/diversity).
+Смернице о утицају на заједницу инспирисане су [лествицом спровођења Мозилиног кодекса понашања](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[почетна страница]: https://www.contributor-covenant.org
 
-За одговоре на често постављана питања о овом кодексу понашања, погледајте FAQ на
-https://www.contributor-covenant.org/faq. Преводи су доступни на
-https://www.contributor-covenant.org/translations.
+За одговоре на уобичајена питања о овом кодексу понашања, погледајте FAQ на
+<https://www.contributor-covenant.org/faq>. Преводи су доступни на
+<https://www.contributor-covenant.org/translations>.

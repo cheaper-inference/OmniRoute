@@ -32,35 +32,27 @@ Integratsioon on ametliku Notioni REST API õhuke, töökindlamaks muudetud ümb
 
 ## Seadistamine
 
-Notioni tokeni jaoks **pole keskkonnamuutujat** — see salvestatakse SQLite'i
-tabelisse `key_value` (nimeruum `notion`, võti `integration_token`) faili
-`src/lib/db/notion.ts` kaudu. Seadistage see lõpp-punkti töölaua vahekaardil **Context Sources**
-(`ObsidianSourceCard`-i kõrval olev `NotionSourceCard`) või seadete REST API kaudu.
+On olemas** keskkonnamuutujat pole** Notion märgi — jaoks salvestatakse see `src/lib/db/notion.ts` kaudu SQLite `key_value` tabelisse (nimeruum `notion`, võti `integration_token`). Seadistage see rakendusest** Konteksti allikad** lõpp-punkti armatuurlaua vahekaardilt (`ObsidianSourceCard`'s sibling `NotionSourceCard`) või seadete REST API kaudu.
 
 > [!NOTE]
-> Token on **Notioni sisemise integratsiooni token**. Looge integratsioon aadressil
-> <https://www.notion.com/my-integrations> ja seejärel jagage integratsiooniga lehti/andmebaase, millele
-> soovite OmniRoute'ile juurdepääsu anda (Notioni õiguste mudel põhineb jagamisel,
-> mitte kogu tööruumi hõlmaval juurdepääsul).
+> Märk on a**Notion sisemine integratsioonimärk** . Looge integratsioon saidil <https://www.notion.com/my-integrations>, seejärel jagage pages/databases millele soovite, OmniRoute saaks selle integratsiooniga juurde pääseda (Notion loamudel on jagamispõhine, mitte kogu tööruumi hõlmav).
 
-### Seadistamine REST-i kaudu
+### Seadistage REST kaudu
 
 ```bash
-# Salvesta ja valideeri integratsioonitoken (POST valideerib ühe tulemusega testotsingu abil)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Kontrolli ühenduse olekut
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Katkesta ühendus (kustutab salvestatud tokeni)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Kõik kolm meetodit nõuavad töölaua autentimist (`isAuthenticated`). `POST`-päringu korral
-salvestab OmniRoute tokeni ja käivitab kohe ühe tulemusega testotsingu; kui Notion
-tagastab veaobjekti, kustutatakse token ja kutse nurjub olekukoodiga `400`.
+Kõik kolm meetodit nõuavad armatuurlaua autentimist (`isAuthenticated`). Rakenduses `POST` käivitab OmniRoute esmalt 1-tulemusega testotsingu uue märgiga. Kui Notion keeldub sellest või seda pole võimalik kätte saada, nurjub kõne `400` ja juba salvestatud tunnus jääb paigale. Salvestatud märgi asendab kehtiv märk; kui seda ei saa salvestada, nurjub kõne `500` abil.
 
 ## MCP tööriistad (6)
 

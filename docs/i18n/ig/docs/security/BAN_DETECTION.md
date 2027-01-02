@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute na-enyocha nzaghachi njehie sitere n’aka ndị na-enye ọrụ maka ihe mgbaàmà na-egosi na
-**akaụntụ anwụọla kpamkpam** (a kwụsịtụrụ ya / gbanyụọ ya / machibido ya n’ihi ToS), ma, mgbe
-ọ dabara, ọ na-ebuga njikọ ahụ n’ime **ọnọdụ njedebe `banned`** ka a ghara
-ịhọrọzi ya maka arịrịọ. Nke a bụ ihe kaadị ntọala **Nchekwa → Okwu Ndị A Machibidoro**
-na-ahazi ("Okwu ndị ọzọ na-akpalite nchọpụta mmachibido akaụntụ
-na-adịgide adịgide. Okwu ndị arụnyere n’ime sistemụ na-emetụta mgbe niile.").
+OmniRoute na-enyocha nzaghachi njehie mgbago elu maka akara na-egosi onye na-eweta ya** akaụntụ anwụ anwụ na-adịgide adịgide** (kwụsịtụrụ / gbanyụọ / amachibidoro ToS) na, mgbe ọ dakọtara, na-ebuga njikọ ahụ n'ime a** ọdụ `banned` steeti** ya mere a naghị ahọrọ ya maka arịrịọ. Nke a bụ ihe** Ntọala → Resilience → Amachibidoro Keywords** ntọala kaadị configures ("Mgbakwunye Keywords na-akpali adịgide adịgide nchọpụta mmachibido iwu akaụntụ. Wuru-na Keywords mgbe niile na-etinye.").
 
-Ibe a na-akọwa ndepụta arụnyere n’ime sistemụ, usoro nchọpụta, ókè ọ na-emetụta, otu esi etinye
-okwu ahaziri iche n’enweghị nsogbu, na otu esi weghachite njikọ e tinyere akara. Ọnọdụ
-njedebe ahụ n’onwe ya bụ akụkụ nke usoro nkwụsi ike — lee
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Ọnọdụ njedebe").
+Ibe a na-edekọ ndepụta arụnyere n'ime ya, usoro nchọpụta ya, oke ya, otu esi etinye mkpụrụokwu omenala n'enweghị nsogbu, yana otu esi enwetaghachi njikọ ọkọlọtọ. Steeti ọdụ n'onwe ya bụ akụkụ nke ụdị resilience — see [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("State Terminal").
 
-**Isi mmalite eziokwu:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-tinyere `open-sse/services/errorClassifier.ts` maka klaasị nkwenye na-abụghị nke njedebe
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) nakwa maka
-ngalaba 403 nke na-eji ya.
+**Isi mmalite nke eziokwu:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), gbakwunyere `open-sse/services/errorClassifier.ts` maka klaasị nkwenye na-abụghị njedebe (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) yana maka ngalaba 403 na-eri ya.
 
 ## Mkpụrụokwu arụnyere n'ime
 
@@ -59,7 +47,9 @@ Mara: Akpaokwu na-agafe agafe dị ka**`rate limit`** A na-edozi / `429` site na
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,45 +60,40 @@ upstream error response
 ```
 
 - Egwuregwu ahụ bụ a** eriri-enweghị mmetụta** chọọ na nzaghachi** ahu** (`isAccountDeactivated`, `accountFallback.ts`).
-- Nkwụsị `banned` na-adịgide adịgide na-agba ọkụ n'ahụ-mgbama amachibidoro n'ọkwa HTTP ọ bụla** ma e wezụga 408, 429 na 5xx** (Ọnọdụ na-adịru nwa oge nke na-ekwu naanị okwu mmachibido iwu abụghị mmachibido), site na `markAccountUnavailable` → `checkFallbackError`. Nke warara**`deactivated`** akara (`isActive=false` mgbe njikọ enweghị igodo API mapụtara) bụ ụzọ `chatCore.ts` inline dere na**HTTP 401/403** (nkewa site na `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Rịba ama na ụzọ `markAccountUnavailable()` na-ede ọkwa _different_ njedebe —**`expired`** — maka otu mgbama `ACCOUNT_DEACTIVATED` (site na `resolveTerminalConnectionStatus`), yabụ otu mmachibido iwu ahụ nwere ike ịpụta dị ka `deactivated` ma ọ bụ `expired` dabere n'ụzọ e si edozi nzaghachi. (Nkwupụta koodu ochie na-ekwu "mgbe ahụ 401 nwere eriri ndị a" — nke na-ekwupụta omume dị ugbu a.)
+- A** arụnyere n'ime** Keywords na-agụ naanị n'okwu nke onye na-eweta ya. Ibe HTML sitere na proxy ma ọ bụ CDN n'ihu onye na-eweta ya, ya mere ọ bụghị mkpebi. Otu isiokwu nke njehie na-emeghachi naanị n'etiti nhota (`Unknown value: '...'`) abụghị otu.** Omenala** Keywords enweghị isi.
+- Nkwụsị `banned` na-adịgide adịgide na-ere ọkụ n'ahụ-mgbama amachibidoro n'ọkwa HTTP ọ bụla** ma e wezụga 408, 429 na 5xx** (Ọnọdụ na-adịru nwa oge nke na-ekwu naanị okwu mmachibido iwu abụghị mmachibido), site na `markAccountUnavailable` → `checkFallbackError`. Nke dị warara**`deactivated`** Edere akara site na inline ụzọ `chatCore.ts` on**HTTP 401/403** (nkewa site na `classifyProviderError` → `ACCOUNT_DEACTIVATED`) mgbe njikọ enweghị igodo API mapụtara ma ntọala dị n'elu na-agbanyụ ya. Site na ntọala ahụ, ma ọ bụ na-abụghị oke ya, ụzọ ahụ na-ede `banned` wee hapụ `isActive` dịka ọ dị. Rịba ama na ụzọ `markAccountUnavailable()` na-ede ọkwa _different_ njedebe —**`expired`** — maka otu akara `ACCOUNT_DEACTIVATED` (site na `resolveTerminalConnectionStatus`), yabụ otu mmachibido iwu ahụ nwere ike ịpụta dị ka `deactivated` ma ọ bụ `expired` dabere n'ụzọ e si edozi nzaghachi. (Nkwupụta koodu ochie na-ekwu "mgbe ahụ 401 nwere eriri ndị a" — nke na-ekwupụta omume dị ugbu a.)
 - A na-ewepụ njikọ `banned` na nhọrọ ebe ọ bụla a na-enyocha ọkwa njedebe (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Oke ọrụ — ndị provider a na-enyocha
+## Oke — nke a na-enyocha ndị na-eweta ya
 
-**Ndị provider niile.** Nnyocha ahụ na-arụ ọrụ n'ime usoro izugbe maka ijikwa njehie nke arịrịọ upstream ọ bụla dara ada na-agafe — **ejedebeghị** ya na ndị scraper OAuth/subscription. Ọnọdụ terminal nke na-esi na ya pụta bụ nke **connection** ọ bụla, ọ bụghị nke provider ọ bụla.
+**Ndị na-enye ihe niile.** Nlele nlele ahụ na-aga na pipeline na-ahụ maka njehie na arịrịọ ọ bụla dara n'elu na-agafe na — ọ bụ** ọ bụghị** gated na OAuth/subscription scrapers. Ọnọdụ njedebe nke pụta bụ kwa** njikọ** , ọ bụghị kwa onye na-eweta ya.
 
-Otú ọ dị, e mere _strings_ ndị e wuru n'ime ya maka ndị provider subscription/OAuth nwere ezigbo ihe ize ndụ nke mmachibido (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Provider na-eji API-key ga-akpalite detector ahụ naanị ma ọ bụrụ na body njehie ya nwere otu n'ime substrings ndị ahụ kpọmkwem.
+Nke ahụ kwuru, _strings_ wuru na-adabere na ndị na-enye subscription/OAuth nwere ezigbo mmachibido iwu (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Onye na-eweta igodo API ga-emetu onye nchọpụta ahụ ma ọ bụrụ na ahụ mperi ya nwere otu n'ime eriri ala.
 
-`autoDisableBannedScope` (`all` | `subscription`, ndabara bụ `all`) na-achịkwa ma match ọ ga-agbanwekwa `isActive=false`. `subscription` pụtara seats ndị a na-abanye dịka login (ndebanye aha akwụ ụgwọ na akaụntụ efu, gụnyere sessions web-cookie). Ọ ka na-edekọ `testStatus=banned` maka API keys akwụgoro ụgwọ mana ọ na-ahapụ ha n'ime routing pool. Nhazi ga-adịgide adịgide bụ override maka provider ọ bụla na akaụntụ ọ bụla; enum zuru ụwa ọnụ bụ mbido mbụ.
+`autoDisableBannedScope` (`all` | `subscription`, ndabara `all`) na-achịkwa ma otu egwuregwu na-atụgharị `isActive=false`. `subscription` pụtara oche ụdị nbanye (ndenye aha akwụ ụgwọ yana akaụntụ efu, gụnyere nnọkọ kuki webụ). Ọ ka na-edekọ `testStatus=banned` maka igodo API akwụgoro ụgwọ mana hapụ ya na ọdọ mmiri ịkwọgharị. Nhazi na-adịgide adịgide bụ onye na-enye onye ọ bụla na nke ọ bụla na-emefu akaụntụ; enum zuru ụwa ọnụ bụ nke mbụ ịkpụ.
 
-## Keywords mmachibido ahaziri iche
+Na `autoDisableBannedAccounts` gbanyụọ (nke ndabara), ma ọ bụ na-abụghị nke a, akaụntụ jụrụ na-edobe `isActive=true`. Ọ ka na-enwetaghị okporo ụzọ, n'ihi na ọnọdụ `banned` naanị na-ewepu ya na nhọrọ, na nyocha ahụike oge nke oge na-amali ya: ule nzere na-agafe egosighi na elu elu welitere ọjụjụ ahụ. Ọrụ dị n'azụ na-akpọ ndị na-agbago elu n'onwe ha (mmekọrịta ụdịrị, nlele ahụike ụdị, pings na edemede, kredit nrụpụta, nbanye kwa ụbọchị) na-amapụkwa akaụntụ `banned`. Ntugharị akara ngosi, ule njikọ dara ada ma ọ bụ oyi ọhụrụ anaghị edochi ọkwa `banned` nke akaụntụ hapụrụ.
 
-Tinye ma ọ bụ wepụ keywords na **Security → Banned Keywords** (a na-echekwa ya dịka setting zuru ụwa ọnụ `customBannedSignals` site na `PATCH /api/settings`). A na-**agbakwunye ha na** ndepụta e wuru n'ime ya — ha anaghị edochi ya — ha na-eme hot-reload mgbe echekwara ha (nakwa mgbe mmalite) site na `setCustomBannedSignals()`. A na-amachi keyword ọ bụla na mkpụrụedemede 200; enweghị oke ogologo array.
+## Keywords omenala amachibidoro
 
-**⚠ Ihe ize ndụ false-positive — họrọ ahịrịokwu ndị akọwapụtara nke ọma.** Detection ahụ bụ raw substring match n'elu response body dum, match ọ bụla bụkwa **nke na-adịgide adịgide** (cooldown otu afọ, mgbake aka). Keyword sara mbara nwere ike machibido connection zuru oke ma dị mma:
+Tinye ma ọ bụ wepụ mkpụrụokwu n'ime** Ntọala → Resilience → Okwu Amachibidoro** (nọgidere dị ka ntọala `customBannedSignals` zuru ụwa ọnụ site na `PATCH /api/settings`). Ha bụ** gbakwunyere na** ndepụta arụnyere n'ime — agaghị abụ onye nnọchi — na-ekpo ọkụ na-ebugharị na nchekwa (na na mmalite) site na `setCustomBannedSignals()`. Edebere mkpụrụokwu ọ bụla na mkpụrụedemede 200; enweghị oke ogologo ogologo.
 
-- **Ọjọọ:** `quota`, `limit`, `error`, `denied` — ha na-apụta n'ọtụtụ njehie nwa oge.
-- **Ọma:** ahịrịokwu mmachibido zuru ezu, dịka `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Ụgha-ezi ihe ize ndụ — họrọ kpọmkwem akpaokwu.** Nchọpụta bụ ihe egwuregwu obere eriri dị n'ahụ nzaghachi niile, na egwuregwu bụ** na-adịgide adịgide** (1 afọ cooldown, ntuziaka mgbake). Isi okwu sara mbara nwere ike machibido njikọ dị mma nke ọma:
 
-Họrọ ahịrịokwu kachasị ogologo nke na-enweghị mgbagwoju anya provider na-eweghachi mgbe enwere ezigbo mmachibido. Mgbe ị na-ejighị n'aka, buru ụzọ lelee `lastError` nke connection ahụ, wee tinye okwu ahụ kpọmkwem.
+- **Ọjọ:** `quota`, `limit`, `error`, `denied` — na-apụta n'ọtụtụ mperi na-agafe agafe.
+- **Ọ dị mma:** Ahịrịokwu mmachibido iwu zuru oke, dịka `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Iweghachi connection e tinyere akara
+Họrọ nkebi ahịrịokwu na-enweghị mgbagha ka onye na-eweta ga-alaghachi na mmachibido iwu. Mgbe ị na-enwe obi abụọ, buru ụzọ lelee `lastError` njikọ ahụ, wee tinyezie mkpụrụokwu.
 
-Ọnọdụ terminal `banned` / `deactivated` **anaghị agbake n'onwe ha ma ọlị** (a na-ewepụ ha na proactive-recovery tick — naanị cooldowns `unavailable` na-agbake n'onwe ha). Onye operator ga-ehichapụ ha n'ụzọ doro anya:
+## Na-eweghachi njikọ ọkọlọtọ
 
-1. **Nyochaa connection ahụ ọzọ** — dashboard action **Test**
-   (`POST /api/providers/{id}/test`); probe gara nke ọma na-emegharị `testStatus` ka ọ bụrụ
-   `active` ma hichapụ fields njehie.
-2. **Mee authentication ọzọ / dezie credentials** — maka ndị provider OAuth, mee usoro login
-   / refresh ọzọ; routes create/import nke provider na-edobe `isActive = true`.
-3. **Gbanyụọ ma gbanye connection ahụ ọzọ** — ọ bụrụ na auto-disable debere `isActive = false`
-   (scope `all`, ma ọ bụ `subscription` maka connection OAuth/cookie/session),
-   gbanye ya ọzọ mgbe ị dozichara akaụntụ ahụ.
+Ọnụ ala `banned` / `deactivated` steeti** emela onwe-naghachite** (a napụrụ ha na akara mgbake — naanị `unavailable` cooldowns na-agbake n'onwe ha). Onye ọrụ ga-ekpochapụ ha nke ọma:
 
-Enweghị bọtịnụ “clear ban flag” dị iche — mgbake bụ re-test, re-auth, ma ọ bụ
-re-enable, dịka iwu izugbe terminal-state dị na
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Nwalee njikọ ahụ ọzọ** — dashboard** Nwalee** ime ihe (`POST /api/providers/{id}/test`); nyocha na-aga nke ọma na-atụgharị `testStatus` na `active` wee kpochapụ mpaghara njehie.
+2. **Weghachite/ dezie nzere** — maka ndị na-eweta OAuth, banye ọzọ; maka ndị na-eweta igodo API, chekwaa igodo ọhụrụ. Ụzọ create/import onye na-eweta setịpụrụ `isActive = true`. Naanị ume ọhụrụ akara anaghị ekpochapụ akaụntụ hapụrụ.
+3. **Tinyegharịa njikọ ahụ** — ma ọ bụrụ na-akpaghị aka gbanyụọ set `isActive = false` (scope `all`, ma ọ bụ `subscription` maka njikọ OAuth/cookie/session ), gbanye ya azụ mgbe edozichara akaụntụ ahụ. Ọ bụrụ na agbanyere akaụntụ ahụ, gbanyụọ ya ọzọ. N'ụzọ ọ bụla, ule nzere nke oge na-esote nwere ike ikpochapụ ọkwa ahụ, belụsọ na akaụntụ Kimi, nke ọjụjụ ya enweghị ule njikọ na-ewepụ.
+
+Enweghị bọtịnụ " — mmachibido iwu doro anya" dị iche iche a ga-anwale, nyochaghachi, ma ọ bụ megharịa ya, dabara na iwu njedebe steeti na [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Ikewapụ probe (model test-all)
 

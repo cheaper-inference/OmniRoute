@@ -25,16 +25,16 @@ Komplett veiledning for installasjon og konfigurering av OmniRoute på en virtue
 
 ---
 
-## 1. Konfigurer VM-en
+## 1. Konfigurer VM
 
-### 1.1 Opprett instansen
+### 1.1 Opprett forekomsten
 
-Hos din foretrukne VPS-leverandør:
+På din foretrukne VPS leverandør:
 
 - Velg Ubuntu 24.04 LTS
-- Velg minimumsabonnementet (1 vCPU / 1 GB RAM)
-- Angi et sterkt root-passord eller konfigurer en SSH-nøkkel
-- Noter den **offentlige IP-adressen** (f.eks. `203.0.113.10`)
+- Velg minimumsplanen (1 vCPU / 1 GB RAM)
+- Angi et sterkt root-passord eller konfigurer SSH nøkkelen
+- Legg merke til** offentlig IP** (f.eks. `203.0.113.10`)
 
 ### 1.2 Koble til via SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Installer Docker
 
 ```bash
-# Installer avhengigheter
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Legg til det offisielle Docker-repositoriet
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Konfigurer brannmuren (UFW)
+### 1.6 Konfigurer brannmur (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (viderekobling)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tips**: For maksimal sikkerhet bør du begrense port 80 og 443 til kun Cloudflare-IP-er. Se delen [Avansert sikkerhet](#advanced-security).
+> **Tupp** : For maksimal sikkerhet, begrense portene 80 og 443 til kun Cloudflare IPs. [Avansert sikkerhet-](#6-advanced-security) delen konfigurerer klarerte proxy-adresser i nginx, men begrenser ikke tilgangen til disse portene. Bruk brannmurbegrensningen separat.
 
 ---
 

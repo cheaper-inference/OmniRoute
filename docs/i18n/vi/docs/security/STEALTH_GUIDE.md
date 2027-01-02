@@ -219,49 +219,49 @@ Bật/tắt theo từng nhà cung cấp thông qua biến môi trường (xem b�
 
 ## Proxy MITM (Antigravity, Linux/macOS/Windows)
 
-Đối với các CLI có tệp nhị phân không thể được chuyển hướng thông qua `OPENAI_BASE_URL`, OmniRoute chạy một proxy cục bộ có chức năng chấm dứt TLS. Các endpoint nằm trong `src/app/api/cli-tools/antigravity-mitm/`.
+Đối với CLIs có các tệp nhị phân không thể được chuyển hướng qua `OPENAI_BASE_URL`, OmniRoute chạy proxy kết thúc TLS cục bộ. Điểm cuối nằm dưới `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Phương thức | Endpoint                                | Mục đích                                               |
+| Phương pháp | Điểm cuối                               | Mục đích                                               |
 | ----------- | --------------------------------------- | ------------------------------------------------------ |
 | GET         | `/api/cli-tools/antigravity-mitm`       | Trạng thái — đang chạy, pid, dnsConfigured, certExists |
-| POST        | `/api/cli-tools/antigravity-mitm`       | Khởi động MITM (yêu cầu `apiKey` + `sudoPassword`)     |
+| POST        | `/api/cli-tools/antigravity-mitm`       | Bắt đầu MITM (yêu cầu `apiKey` + `sudoPassword`)       |
 | DELETE      | `/api/cli-tools/antigravity-mitm`       | Dừng MITM                                              |
-| GET         | `/api/cli-tools/antigravity-mitm/alias` | Liệt kê các bí danh mô hình                            |
-| PUT         | `/api/cli-tools/antigravity-mitm/alias` | Lưu các bí danh mô hình cho một công cụ                |
+| GET         | `/api/cli-tools/antigravity-mitm/alias` | Liệt kê bí danh mô hình                                |
+| PUT         | `/api/cli-tools/antigravity-mitm/alias` | Lưu bí danh mô hình cho một công cụ                    |
 
-Máy chủ đích bị chặn: **`daily-cloudcode-pa.googleapis.com`** (upstream của Antigravity).
+Máy chủ bị chặn mục tiêu:**`daily-cloudcode-pa.googleapis.com`** (Antigravity'ngược dòng).
 
-### Trình tự khởi động (`src/mitm/manager.ts::startMitm`)
+### Trình tự bắt đầu (`src/mitm/manager.ts::startMitm`)
 
-1. Tạo chứng chỉ tự ký thông qua `selfsigned` (RSA-2048, SHA-256, 1 năm) — `cert/generate.ts`
-2. Cài đặt chứng chỉ vào kho tin cậy của hệ thống — `cert/install.ts`
-3. Thêm mục hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Khởi chạy `src/mitm/server.cjs` với `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (mặc định `443`)
-5. Lưu PID vào `<DATA_DIR>/mitm/.mitm.pid`
+1. Tạo chứng chỉ tự ký thông qua `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Cài đặt chứng chỉ vào cửa hàng ủy thác hệ thống — `cert/install.ts`
+3. Thêm mục nhập máy chủ `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Sinh ra `src/mitm/server.cjs` với `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (luôn luôn `443`)
+5. Kiên trì PID đến `<DATA_DIR>/mitm/.mitm.pid`
 
-### Phát hiện động kho tin cậy trên Linux — `cert/install.ts`
+### Linux phát hiện cửa hàng tin cậy động — `cert/install.ts`
 
-`getLinuxCertConfig()` duyệt qua danh sách ưu tiên và chọn thư mục tồn tại đầu tiên:
+`getLinuxCertConfig()` duyệt danh sách ưu tiên và chọn thư mục hiện có đầu tiên:
 
-| Họ bản phân phối         | Thư mục                                     | Lệnh cập nhật            |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Họ phân phối            | Thư mục                                     | Lệnh cập nhật            |
+| ----------------------- | ------------------------------------------- | ------------------------ |
+| Debian / Ubuntu         | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Vòm / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS  | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Tên tệp chứng chỉ: `omniroute-mitm.crt`. Đối chiếu dấu vân tay thông qua `getCertFingerprint()` (SHA-1 của DER).
+Tên tệp chứng chỉ: `omniroute-mitm.crt`. So khớp dấu vân tay thông qua `getCertFingerprint()` (SHA-1 của DER).
 
-Ngoài ra, `updateNssDatabases()` cài đặt vào các cơ sở dữ liệu NSS theo từng người dùng khi `certutil` khả dụng: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, tất cả hồ sơ Firefox (bao gồm cả snap), với biệt danh **`OmniRoute MITM Root CA`**.
+Ngoài ra, `updateNssDatabases()` cài đặt vào NSS DBs cho mỗi người dùng khi `certutil` có sẵn: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, tất cả cấu hình Firefox (bao gồm cả snap), dưới biệt danh**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell với quyền nâng cao → `certutil -addstore Root`
+- **Windows:** nâng cao PowerShell → `certutil -addstore Root`
 
 ### Xác thực
 
-Tất cả endpoint MITM đều yêu cầu xác thực quản lý (`requireCliToolsAuth`). Mật khẩu sudo được lưu vào bộ nhớ đệm trong phạm vi mô-đun (không bao giờ trong `globalThis`) và bị xóa khi gọi `stopMitm()`.
+Tất cả các điểm cuối MITM đều yêu cầu xác thực quản lý (`requireCliToolsAuth`). Mật khẩu sudo được lưu trong phạm vi mô-đun (không bao giờ `globalThis`) và bị xóa trên `stopMitm()`.
 
 ---
 

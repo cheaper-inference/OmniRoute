@@ -58,7 +58,7 @@ representant på et arrangement på nett eller fysisk.
 
 Forekomster av fornærmende, trakasserende eller på annen måte uakseptabel oppførsel kan rapporteres til fellesskapets ledere som er ansvarlige for håndhevelse ved å åpne en privat sikkerhetsrådgivning på
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-eller ved å sende e-post til vedlikeholderen på diegosouza.pw@outlook.com. For sikkerhetssensitive hendelser, se [`SECURITY.md`](SECURITY.md). Alle klager vil bli vurdert og undersøkt raskt og rettferdig.
+eller ved å sende e-post til vedlikeholderen på <diegosouza.pw@outlook.com>. For sikkerhetssensitive hendelser, se [`SECURITY.md`](SECURITY.md). Alle klager vil bli vurdert og undersøkt raskt og rettferdig.
 
 Alle samfunnsledere er forpliktet til å respektere personvernet og sikkerheten til reporteren av enhver hendelse.
 
@@ -90,17 +90,15 @@ Fellesskapets ledere vil følge disse retningslinjene for påvirkning på felles
 
 **Konsekvens**: Permanent utestengelse fra enhver form for offentlig samhandling i fellesskapet.
 
-## Attribution
+## Attribusjon
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Disse etiske retningslinjene er tilpasset fra [Contributor Covenant][homepage], versjon 2.1, tilgjengelig på
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Retningslinjer for samfunnspåvirkning var inspirert av [Mozillas adferdskode for håndhevelse](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[hjemmeside]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+For svar på vanlige spørsmål om disse retningslinjene, se FAQ på
+<https://www.contributor-covenant.org/faq>. Oversettelser er tilgjengelige på
+<https://www.contributor-covenant.org/translations>.

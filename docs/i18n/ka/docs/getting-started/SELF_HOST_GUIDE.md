@@ -6,11 +6,13 @@
 
 > **TL;DR** — სამი ბრძანება, ერთი ადგილობრივი საბოლოო წერტილი, ნულოვანი ყოველთვიური გადასახადი. არ არის SaaS ბილინგი, არ არის მრავალბინიანი იზოლაცია, არ არის მასპინძლირებული სწრაფი დამუშავების ჰოპი. თქვენი მოთხოვნები პირდაპირ მიდის თქვენს მიერ არჩეულ პროვაიდერთან.
 
+<!-- -->
+
 > **ვერსიის შენიშვნა:** ეს ნაკადი ვრცელდება** v3.8.51** on. მის მიერ გამოყენებული ორი ფაილი (`docker-compose.selfhost.yml` და `.env.selfhost.example`) არ არის v3.8.50-ში ან რომელიმე უფრო ადრეულ ტეგში. v3.8.50-ზე გამოიყენეთ ერთი კონტეინერის [`docker run` ნაკადი Docker სახელმძღვანელოში](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,27 +41,27 @@ OmniRoute აგზავნის დახვეწილ `docker-compose.yml`
 
 - Docker Engine 24 + (ან Docker Desktop 4.30 +) Compose v2 მოდულით.
 - ~ 2 GB RAM უფასო (იხ. [ზომა](#sizing-the-container) ).
-- პროვაიდერის API გასაღები ნებისმიერი მხარდაჭერილი პროვაიდერისგან (OpenAI, Anthropic, Google ან [79 პროვაიდერიდან ერთ-ერთი უფასო წვდომით](./FREE-TIERS-GUIDE.md) ).
+- პროვაიდერის API გასაღები ნებისმიერი მხარდაჭერილი პროვაიდერისგან (OpenAI, Anthropic, Google, ან [79 პროვაიდერიდან ერთ-ერთი უფასო წვდომით](./FREE-TIERS-GUIDE.md) ).
 
-არ არის საჭირო build toolchain, Node, git კლონი: თქვენ ჩამოტვირთავთ ორ ფაილს (კომპოზიციის ფაილს და env შაბლონს, ნაბიჯი 1) და სურათი იშლება.
+არ არის საჭირო build toolchain, Node, git clone : თქვენ ჩამოტვირთავთ ორ ფაილს (კომპოზიციის ფაილს და env შაბლონს, ნაბიჯი 1) და სურათი იშლება.
 
 ---
 
 ## ნაბიჯი 1 — კონფიგურაცია (1 წთ)
 
-ჩამოტვირთეთ ორი თვითმასპინძელი ფაილი ცარიელ დირექტორიაში, ჩამაგრებული გამოშვების ტეგზე და შექმენით თქვენი `.env` შაბლონიდან:
+ჩამოტვირთეთ ორი თვითმმართველი ფაილი ცარიელ დირექტორიაში და შექმენით თქვენი `.env` შაბლონიდან. `main` ფილიალი ფლობს უახლეს გამოშვებას:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(მუშაობს git კლონიდან v3.8.51 ან უფრო ახალი? ორივე ფაილი არის რეპო ძირში; უბრალოდ გაუშვით `cp`.)
+(მუშაობს git clone დან v3.8.51 ან უფრო გვიან? ორივე ფაილი არის რეპო ძირში; უბრალოდ გაუშვით `cp`.)
 
-შედგენის ფაილი იკითხება**`./.env` `docker-compose.selfhost.yml` გვერდით** (`env_file: .env`). ამას აკეთებს** არა** წაიკითხეთ `~/.omniroute/.env`: ეს ფაილი ეკუთვნის npm CLI install-ს (`omniroute` ბრძანება, იხილეთ [ლოკალური ორობითი აგება](#local-binary-build-optional) ) და არ აქვს გავლენა Docker ნაკადზე.
+შედგენის ფაილი იკითხება**`./.env` `docker-compose.selfhost.yml` გვერდით** (`env_file: .env`). ამას აკეთებს** არა** წაიკითხეთ `~/.omniroute/.env`: ეს ფაილი ეკუთვნის npm CLI install (`omniroute` ბრძანება, იხილეთ [ლოკალური ორობითი build](#local-binary-build-optional) ) და არ აქვს გავლენა Docker ნაკადზე.
 
 დაარედაქტირე ზუსტად** ორი** ხაზები `.env` ში:
 
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-გაიყვანს `cheaperinference/omniroute:latest` (მრავალთაღოვანი AMD64 + ARM64, ~ 530 MB შეკუმშული) და `redis:8.8.5-alpine`, იწყებს ორივეს და ელოდება Redis იყოს ჯანმრთელი აპის ჩატვირთვამდე.
+გაიყვანს `cheaperinference/omniroute:latest` (მრავალთაღოვანი AMD64 + ARM64, ~ 530 MB შეკუმშული) და `redis:8.8.6-alpine`, იწყებს ორივეს და ელოდება Redis იყოს ჯანმრთელი აპის ჩატვირთვამდე.
 
 ### ნაბიჯი 3 — დადასტურება (30 წმ)
 
@@ -102,7 +104,7 @@ docker inspect --format '{{.State.Health.Status}}' omniroute
 http://127.0.0.1:20128
 ```
 
-~ 300 წმ `up -d` ის ფარგლებში საბოლოო წერტილი ხელმისაწვდომია ადგილობრივად და ჯანმრთელობის შემოწმება არის `healthy` — მიღების ზოლი თვითმმართველობის მასპინძლის საკითხიდან.
+~ 300 წმ `up -d` ის ფარგლებში საბოლოო წერტილი ხელმისაწვდომია ადგილობრივად და ჯანმრთელობის შემოწმება არის `healthy` — მიღების ზოლი თვითმმართველობის მასპინძლის ნომრიდან.
 
 ---
 
@@ -151,7 +153,7 @@ OMNIROUTE_MEMORY_MB=4096
 გირჩევნიათ ორობითი ვიდრე Docker? npm პაკეტი იგივე კოდია:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **ნუ** გადაატრიალეთ `APP_BIND_HOST=0.0.0.0` ხოლო `REQUIRE_API_KEY=false`. რომელიც აქვეყნებს ღია `/v1` პროქსის ყველა LAN/WAN ინტერფეისზე — ნებისმიერს ქსელში შეუძლია თქვენი პროვაიდერის კვოტების დაწვა. შეკვეთა ფიქსირდება:
 
-1. დააყენეთ `REQUIRE_API_KEY=true` `.env` ში.
+1. დააყენეთ `REQUIRE_API_KEY=true` `.env` ში, შემდეგ გადატვირთეთ OmniRoute: ის კითხულობს ამ ფაილს მხოლოდ დაწყებისას. Docker Compose-ით კვლავ გაუშვით `docker compose -f docker-compose.selfhost.yml up -d`, რადგან `docker restart` ინარჩუნებს ძველ მნიშვნელობას.
 2. შექმენით შესვლის პაროლი ჩასვლის ოსტატში (იხ. ზემოთ) და შედით სისტემაში.
 3. _მხოლოდ მაშინ_ დააყენეთ `APP_BIND_HOST=0.0.0.0` (ან დააყენეთ ავტორიზაციის აღმასრულებელი საპირისპირო პროქსი წინ და შეინახეთ loopback).
 
@@ -183,19 +185,43 @@ TLS / დომენისთვის გაუშვით Caddy ან Traef
 ## მონაცემები, სარეზერვო ასლები და გადატვირთვები
 
 - **დათა რეჟ** : `./data` (შეკვრა-დამონტაჟებული `/app/data` ზე). ყველა SQLite DBs, მიგრაცია, აუდიტის ბილიკი და დაშიფრული პროვაიდერის გასაღები აქ ცხოვრობს.
-- **სარეზერვო ასლები** : SQLite ავტომატური სარეზერვო ასლი ჩართულია ნაგულისხმევად (`DISABLE_SQLITE_AUTO_BACKUP` არ არის დაყენებული → ჩართულია). ხელით სნეფშოტისთვის:
+- **სარეზერვო ასლები** : SQLite ავტომატური სარეზერვო ასლი ჩართულია ნაგულისხმევად (`DISABLE_SQLITE_AUTO_BACKUP` არ არის დაყენებული → ჩართულია). ხელით სარეზერვო ასლისთვის გახსენით** პარამეტრები** →** გენერალი** →** შენახვა** დაფაზე და დააწკაპუნეთ** სარეზერვო ასლი ახლა** .** სარეზერვო ასლების ნახვა** იმავე ბარათზე აღადგენს ერთს და** ექსპორტის მონაცემთა ბაზა** ჩამოტვირთავს ასლს სხვა მოწყობილობაზე შესანახად.** მონაცემთა ბაზის იმპორტი** იტვირთება, რომ ასლი უკან.
+
+  მხოლოდ ასლი არ აღადგენს თქვენი პროვაიდერის სერთიფიკატებს. ისინი დაშიფრულია და გასაღები არის `./data/server.env` ში, რომელსაც OmniRoute ქმნის პირველივე დაწყებისას. შეინახეთ ეს ფაილი ასლთან ერთად, პირად ადგილას, რადგან ის განბლოკავს რწმუნებათა სიგელებს. თუ `STORAGE_ENCRYPTION_KEY` დააყენეთ `.env` ში, შეინახეთ ეს მნიშვნელობა.
+
+  თუ თქვენ აწარმოებთ Compose-ს საცავის კლონიდან, შექმენით ორი სკრიპტის სარეზერვო ასლი და აღადგინეთ ჰოსტიდან. შეაჩერე OmniRoute სანამ რომელიმეს აწარმოებ:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  აღდგენა `./bin/restore-data.sh` ით.
-- **დაფის პაროლის გადატვირთვა** :
+
+  სარეზერვო ასლის შესაქმნელად:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  აღსადგენად:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  შემდეგ ისევ დაიწყე OmniRoute :
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  თუ დაგჭირდათ `sudo` სკრიპტებისთვის, გაუშვით `sudo chown -R 1000:1000 ./data` მის დაწყებამდე (იხილეთ `EACCES` ჩანაწერი [საერთო საკითხებში](#common-issues) ).
+
+- **დაფის პაროლის გადატვირთვა** (v3.8.57 ან უფრო გვიან):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **პოლიტიკის გადატვირთვა** (routing/failover/quota ქარხნულ პარამეტრებზე):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  რამდენიმე წამის შემდეგ შეგიძლიათ შეხვიდეთ ახალი პაროლით. ძველი სურათებისთვის, npm და დესკტოპის აპისთვის იხილეთ [დაფის პაროლი დაგავიწყდათ](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ TLS / დომენისთვის გაუშვით Caddy ან Traef
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-თვითმმართველის ფაილები არ არის თქვენს ამჟამინდელ დირექტორიაში. ჩამოტვირთეთ ისინი ჯერ (იხ. [ნაბიჯი 1](#step-1--configure-1-min) ); ისინი იგზავნება v3.8.51-დან, ამიტომ ტეგით დამაგრებული URLs არ არსებობს v3.8.50 ან უფრო ადრე. v3.8.50-ზე გამოიყენეთ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
+თვითმმართველის ფაილები არ არის თქვენს ამჟამინდელ დირექტორიაში. ჯერ ჩამოტვირთეთ ისინი (იხ. [ნაბიჯი 1](#step-1--configure-1-min) ). ისინი განკუთვნილია v3.8.51 და მოგვიანებით. v3.8.50-ზე გამოიყენეთ [`docker run` flow](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 - **`chown` მასპინძელი რეჟ** კონტეინერის მომხმარებლისთვის, ასე რომ, შესაკრავის სამაგრი ჩასაწერად შეიძლება. სურათი მუშაობს როგორც `node` მომხმარებელი (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **აირჩიეთ Docker-ის მიერ მართული დასახელებული ტომი** bind mount-ის ნაცვლად: `docker-compose.selfhost.yml` ში, გააკეთეთ კომენტარი `- ./data:/app/data` ხაზი და გააუქმეთ `- omniroute-data:/app/data` ალტერნატივა მის ქვემოთ, პლუს `omniroute-data:` ჩანაწერი ზედა დონის `volumes:` ქვეშ. გაითვალისწინეთ, რომ ეს ცვლის თქვენს მონაცემებს:
   - იწყება ახალი დასახელებული ტომი** ცარიელი** — არსებულ ინსტალაციაზე, ჯერ დააკოპირეთ `./data` მასში, ან OmniRoute ჩაიტვირთება როგორც ახალი მაგალითი;
-  - `bin/snapshot-data.sh` და `bin/restore-data.sh` read/write `./data` პირდაპირ ჰოსტზე, ასე რომ, ისინი ვერ ნახავენ დასახელებული ტომის შიგთავსს, თუ არ შექმნით მის სარეზერვო ასლს ცალკე, მაგალითად:
+  - `bin/snapshot-data.sh` და `bin/restore-data.sh` მუშაობენ ჰოსტის დირექტორიაში, ამიტომ ისინი ვერ ხედავენ დასახელებულ მოცულობას. ცალკე შექმენით სარეზერვო ასლი, მაგალითად:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -302,8 +328,8 @@ docker compose --profile web up -d
 - [ ] `APP_BIND_HOST` დარჩა `127.0.0.1` ზე _ თუ_ ავტორიზაციის შემსრულებელი მარიონეტის უკან
 - [ ] TLS მთავრდება Caddy/Traefik/Cloudflare ით წინ (არასოდეს ჩვეულებრივი HTTP WAN ზე)
 - [ ] Redis არ არის გამოქვეყნებული მასპინძისთვის (თვითმასპინძლის კომპოზიტი უკვე ახორციელებს ამას)
-- [ ] `./data` ხმის სარეზერვო ასლი რეგულარულად (`bin/snapshot-data.sh`)
-- [ ] პროვაიდერის გასაღებები შემოტრიალებულია პროვაიდერის საკუთარი პოლიტიკის მიხედვით
+- [ ] `./data` რეგულარულად იქმნება სარეზერვო ასლი, მისი დაშიფვრის გასაღებით (იხილეთ [მონაცემები, სარეზერვო ასლები და გადატვირთვები](#data-backups-and-resets) )
+- [ ] პროვაიდერის გასაღებები ბრუნავს პროვაიდერის საკუთარი პოლიტიკის მიხედვით
 
 მიწოდების ჯაჭვის / გამოსახულების / დამოკიდებულების აუდიტის სრული განზომილებისთვის იხილეთ [SECURITY.md](../../SECURITY.md) და [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
 
@@ -311,8 +337,8 @@ docker compose --profile web up -d
 
 ## დაკავშირებული
 
-- [Docker სახელმძღვანელო](../guides/DOCKER_GUIDE.md) — პროფილები, Caddy HTTPS, გვირაბები, გამოსახულების ტეგები
-- [სწრაფი დაწყება](./QUICK-START.md) — 3-წუთიანი გზა პირველად მომხმარებლებისთვის
+- [Docker გზამკვლევი](../guides/DOCKER_GUIDE.md) — პროფილები, Caddy HTTPS, გვირაბები, სურათის ტეგები
+- [სწრაფი დაწყება](./QUICK-START.md) — 3 წუთიანი გზა პირველად მომხმარებლისთვის
 - [უფასო Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 პროვაიდერები უფასო წვდომით
 - [პროვაიდერები ხელმძღვანელობენ](./PROVIDERS-GUIDE.md) — პროვაიდერების დამაკავშირებელ და კონფიგურაციას
 - — უფრო ღრმა პრობლემის [მოგვარება](../guides/TROUBLESHOOTING.md)

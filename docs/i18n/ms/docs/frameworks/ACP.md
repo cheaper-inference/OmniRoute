@@ -15,96 +15,64 @@ tidak secara automatik menjadi sandaran penyedia HTTP.
 
 ## Kontrak berdaftar
 
-`config/cli-tools-manifest.json` ialah sumber kebenaran untuk binari pelancaran
-terbina dalam, argumen dan mod bahagian belakang. Daftar memperoleh takrifannya
-daripada manifes tersebut. Pengesanan dicache selama 60 saat.
+`config/cli-tools-manifest.json` ialah sumber kebenaran untuk binari pelancaran terbina dalam, hujah dan mod hujung belakang. Pendaftaran memperoleh takrifannya daripada manifes itu. Pengesanan dicache selama 60 saat.
 
-- `acp`: kontrak Gemini melancarkan `gemini --experimental-acp` dan berkomunikasi
-  menggunakan ACP JSON-RPC yang dipisahkan baris baharu melalui SDK TypeScript rasmi.
-- `stdio-adapter`: kontrak berdaftar lain mengekalkan penyesuai input baris baharu,
-  output stdout legasi. Tempoh melahu output selama dua saat menamatkan responsnya.
-  Penyesuai ini **tidak** mengesahkan sokongan ACP natif untuk CLI tersebut.
+- `acp`: kontrak Gemini melancarkan `gemini --acp`. Entri Antigravity CLI (`agy`) berasingan menyiasat `agy --version` dan melancarkan `agy acp`. Kedua-duanya menggunakan ACP JSON-RPC yang dibatasi baris baharu melalui TypeScript SDK rasmi.
+- `stdio-adapter`: kontrak berdaftar lain mengekalkan penyesuai input baris baharu, stdout-output legasi. Tempoh terbiar keluaran dua saat menamatkan responsnya. Penyesuai ini tidak** bukan** sahkan sokongan ACP asli untuk CLIs tersebut.
 
-Gemini mendokumentasikan bendera pelancaran dalam [rujukan CLI](https://geminicli.com/docs/cli/cli-reference/).
-Klien menggunakan [SDK ACP rasmi](https://github.com/agentclientprotocol/typescript-sdk)
-untuk pemulaan, penciptaan sesi, permintaan gesaan, pemberitahuan dan pembatalan.
+Lihat dokumentasi pelancaran rasmi untuk [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) dan [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Pelanggan menggunakan [ACP SDK rasmi](https://github.com/agentclientprotocol/typescript-sdk) untuk permulaan, penciptaan sesi, permintaan segera, pemberitahuan dan pembatalan.
 
-Takrifan ejen tersuai kekal sebagai kontrak pelancaran yang dikawal oleh pentadbir.
-Pendaftaran binari dan argumen memberikan proses tersebut keistimewaan pelaksanaan
-setempat pengguna pelayan; pendaftaran bukan kotak pasir. Pemeriksaan versi hanya
-menerima boleh laku yang didaftarkan dan bendera versi yang dikenali.
+Takrif ejen tersuai kekal sebagai kontrak pelancaran yang dikawal oleh pentadbir. Mendaftarkan geran binari dan argumen yang memproses keistimewaan pelaksanaan setempat pengguna pelayan; pendaftaran bukan kotak pasir. Probe versi hanya menerima laksana berdaftar dan bendera versi yang diiktiraf.
 
-## API pelancaran dalaman
+## Pelancaran dalaman API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Hanya berikan pemboleh ubah penyedia yang ditetapkan secara sengaja kepada ejen ini.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Terangkan projek ini", 120_000);
-  // Gunakan respons dalam aplikasi pemanggil.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` menyelesaikan boleh laku dan argumen daripada takrifan
-berdaftar. Satu-satunya pilihan pemanggil ialah `cwd` dan `env`; tandatangan lama
-`spawn(agentId, binary, args, env)` dan penggantian boleh laku ditolak.
-Kontrak pelancaran HTTP tidak disokong oleh pengurus ini.
+`spawn(agentId, options)` menyelesaikan boleh laku dan hujah daripada definisi berdaftar dan menerima `cwd` dan `env` sebagai pilihan pelancarannya. Kod aplikasi yang dipercayai boleh menghantar hujah ketiga yang berasingan dengan `httpMcpServers` dan panggilan balik kemas kini alat untuk sesi asli. Geran lalai kosong. Ejen mesti mengiklankan sokongan HTTP MCP sebelum ia menerima sebarang deskriptor pelayan dalam `session/new`. Pengurus menangkap geran semasa pelancaran dan menggunakan nilai yang sama untuk penciptaan sesi. pelancaran Antigravity menggunakan `--process-per-session` untuk geran sedemikian.
 
-Proses anak mewarisi sistem pengendalian, terminal, tempatan dan senarai izin sijil
-yang sama seperti pelancar CLI. Rahsia pelayan/penyedia tidak disalin daripada
-persekitaran induk. Bukti kelayakan yang diperlukan oleh CLI yang dipilih mesti
-diberikan secara eksplisit atau dibekalkan melalui pengesahan setempat CLI itu sendiri.
-Proses anak masih mempunyai keizinan sistem fail pengguna setempat dan boleh membaca
-konfigurasinya sendiri.
+Kanak-kanak itu mewarisi sistem pengendalian, terminal, tempat dan senarai dibenarkan sijil yang sama seperti pelancar CLI. Rahsia Server/provider tidak disalin daripada persekitaran induk. Bukti kelayakan yang diperlukan oleh CLI yang dipilih mesti diluluskan secara eksplisit atau dibekalkan melalui pengesahan tempatan CLI itu sendiri. Kanak-kanak itu masih mempunyai kebenaran sistem fail pengguna tempatan dan boleh membaca konfigurasinya sendiri.
 
-## Kitaran hayat dan had natif
+## Kitaran hayat asli dan had
 
-1. Mulakan binari berdaftar, mulakan ACP dan cipta sesi yang berakar pada
-   direktori kerja yang dipilih. Pemulaan mempunyai had sepuluh saat.
-2. Hantar gesaan dan kumpulkan pemberitahuan teks untuk sesi itu sahaja.
-   Pelengkapan ialah respons RPC gesaan, bukan tempoh stdout senyap.
-3. Gunakan satu tarikh akhir gesaan, termasuk sebarang pemulaan yang belum selesai;
-   lalainya ialah 120 saat. Gesaan serentak dalam proses yang sama ditolak.
-4. Apabila tamat masa natif berlaku, cuba `session/cancel` dan tamatkan proses.
-   Tetingkap terhad selama 100 ms membolehkan pemberitahuan dikosongkan sebelum penamatan.
-5. Tutup keadaan pengangkutan dan alih keluar sesi apabila pemulaan gagal,
-   sambungan ditutup, proses keluar atau pemanggil menamatkannya.
+1. Telurkan binari berdaftar, mulakan ACP, dan buat sesi yang berakar pada direktori kerja yang dipilih. Permulaan mempunyai had sepuluh saat.
+2. Serahkan gesaan dan kumpulkan pemberitahuan teks untuk sesi itu sahaja. `sendPromptResult` mengembalikan teks yang ditangkap dan sebab yang dilaporkan dalam respons RPC gesaan asli. `sendPrompt` mengembalikan teks untuk kedua-dua hujung belakang.
+3. Gunakan satu tarikh akhir segera, termasuk sebarang permulaan yang belum selesai; lalai ialah 120 saat. Gesaan serentak dalam proses yang sama ditolak.
+4. Pada tamat masa asli, cuba `session/cancel` dan tamatkan proses. Tetingkap berhad 100 ms membolehkan pemberitahuan disiram sebelum penamatan.
+5. Tutup keadaan pengangkutan dan alih keluar sesi apabila pemulaan gagal, sambungan ditutup, proses keluar atau pemanggil mematikannya.
 
-Permintaan keizinan alat ditolak. Tiada keupayaan klien sistem fail atau terminal
-diiklankan. Sekatan ini tidak mengasingkan binari anak dalam kotak pasir atau
-menggantikan tetapan kebenaran CLI itu sendiri.
+Permintaan kebenaran alat ditolak. Tiada sistem fail atau keupayaan klien terminal diiklankan. Sekatan ini tidak mengotak pasir binari kanak-kanak itu sendiri atau menggantikan tetapan kebenaran CLI sendiri.
 
-Teks natif dan stdout/stderr legasi masing-masing mengekalkan paling banyak 1 MiB aksara,
-dengan menyimpan output terbaharu bersama notis pemangkasan. Setiap bingkai dawai natif
-dihadkan kepada 2 MiB bait sebelum penghuraian SDK. Penimbal ditetapkan semula bagi setiap gesaan.
+Kedua-dua teks asli dan stdout/stderr warisan mengekalkan paling banyak 1 MiB aksara, mengekalkan output terbaharu dengan notis pemangkasan. Rangka wayar asli individu dihadkan kepada 2 MiB bait sebelum menghuraikan SDK. Penampan ditetapkan semula setiap gesaan.
 
-`kill(sessionId)` menghantar SIGTERM, kemudian SIGKILL selepas lima saat jika proses
-belum keluar. Tamat masa gesaan legasi melepaskan pendengar dan pemasa tetapi membiarkan
-sesi tersedia untuk gesaan lain; pemanggil kekal bertanggungjawab untuk menggunakan
-`kill()` atau `killAll()` apabila selesai.
+`kill(sessionId)` menghantar SIGTERM, kemudian SIGKILL selepas lima saat jika proses belum keluar. Tamat masa gesaan warisan mengeluarkan pendengar dan pemasa tetapi biarkan sesi tersedia untuk gesaan lain; pemanggil tetap bertanggungjawab untuk `kill()` atau `killAll()` apabila selesai.
 
 ## Peristiwa dan pemeriksaan
 
-Pengurus memancarkan `stdout`, `stderr` dan `exit`, setiap satunya dengan `sessionId`.
-`sessionError` melaporkan ralat pengangkutan yang telah disanitasi. Peristiwa keserasian
-`error` dipancarkan hanya apabila ia mempunyai pelanggan, supaya binari yang tiada tidak
-boleh menyebabkan ralat EventEmitter yang tidak dikendalikan.
+Pengurus mengeluarkan `stdout`, `stderr` dan `exit`, setiap satu dengan `sessionId`. `sessionError` melaporkan ralat pengangkutan yang telah dibersihkan. Acara `error` keserasian dipancarkan hanya apabila ia mempunyai pelanggan, jadi binari yang hilang tidak boleh menyebabkan ralat EventEmitter yang tidak dikendalikan.
+
+Panggilan balik kemas kini alat pilihan memerhatikan pemberitahuan `tool_call` dan `tool_call_update` untuk giliran semasa sesi permulaan. Setiap kemas kini membawa panggilan alat ID dan mungkin termasuk data hasil atau ralat. Pekerja melakukan panggilan alat dan menerima hasilnya secara langsung. Anggap semua muatan yang diperhatikan sebagai data yang tidak dipercayai.
 
 - `getSession(sessionId)` mengembalikan sesi terurus atau `undefined`.
-- `getActiveSessions()` mengecualikan sesi yang dihentikan atau sedang dihentikan.
-- `sendInput(sessionId, input)` hanya tersedia untuk penyesuai legasi yang aktif;
-  ACP natif menolak input mentah untuk melindungi strim JSON-RPC-nya.
-- `killAll()` menamatkan setiap sesi yang diuruskan oleh tika tersebut.
+- `getActiveSessions()` tidak termasuk sesi yang dihentikan atau dihentikan.
+- `sendInput(sessionId, input)` hanya tersedia untuk penyesuai warisan langsung; ACP asli menolak input mentah untuk melindungi aliran JSON-RPCnya.
+- `killAll()` menamatkan setiap sesi yang diuruskan oleh kejadian itu.
 
 ## Sempadan pengesahan
 

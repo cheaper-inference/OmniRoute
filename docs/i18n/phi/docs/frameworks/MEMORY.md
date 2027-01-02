@@ -447,45 +447,43 @@ direksiyon ang pagkawala ng data: nao-overwrite ang orihinal na teksto.
 
 ## REST API
 
-Nangangailangan ang lahat ng endpoint ng management auth (`requireManagementAuth`).
+Ang lahat ng mga endpoint ay nangangailangan ng pamamahala ng auth (`requireManagementAuth`).
 
-### Mga pangunahing endpoint ng memorya (umiiral + na-update)
+### Mga pangunahing endpoint ng memorya (na-update ang kasalukuyang + )
 
-| Paraan   | Path                 | Paglalarawan                                                                                                                                                                                               |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Naka-pagination na listahan na may mga filter: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Kasama sa tugon ang `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`       |
-| `POST`   | `/api/memory`        | Gumawa ng entry (na-validate ng Zod: `content`, `key`, opsyonal na `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Tinatawag ang `createMemory()` na nagsasagawa ng upsert sa `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Kunin ang isang entry ayon sa UUID                                                                                                                                                                         |
-| `PUT`    | `/api/memory/[id]`   | I-update ang mga field ng entry (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Sini-sync din ang vector kung available ang embedding source.                                       |
-| `DELETE` | `/api/memory/[id]`   | Mag-delete ng entry; nagde-delete rin mula sa `vec_memories` (D15) at sa Qdrant sa abot ng makakaya. Nagbabalik ng 404 kapag wala ang entry.                                                               |
-| `GET`    | `/api/memory/health` | Pinapatakbo ang `verifyExtractionPipeline("health-check")` — round-trip na gumawa→maglista→mag-delete. Nagbabalik ng `{working, latencyMs, error?}`                                                        |
+| Pamamaraan | Daan                 | Paglalarawan                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`      | `/api/memory`        | Naka-paginate na listahan na may mga filter: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Kasama sa tugon ang `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                                     |
+| `POST`     | `/api/memory`        | Gumawa ng entry (Zod-validated: `content`, `key`, opsyonal `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Tumatawag ng `createMemory()` na nakakainis sa `(apiKeyId, key)`                                                                                                                                                                 |
+| `GET`      | `/api/memory/[id]`   | Kumuha ng isang entry ni UUID                                                                                                                                                                                                                                                                                                                          |
+| `PUT`      | `/api/memory/[id]`   | I-update ang mga entry field (`type`, `key`, `content`, `metadata`, `apiKeyId`). Katawan: `MemoryUpdatePutSchema`. Sini-sync din ang vector kung available ang pag-embed ng source. Nagbabalik ng 400 kapag `apiKeyId` ay hindi isang umiiral na key, at 409 kapag ang isang bagong `apiKeyId` o `key` ay tumugma sa isa pang memorya ng parehong key. |
+| `DELETE`   | `/api/memory/[id]`   | Tanggalin ang isang entry; tinatanggal din sa `vec_memories` (D15) at Qdrant ang pinakamahusay na pagsisikap. Ibinabalik ang 404 kapag nawawala.                                                                                                                                                                                                       |
+| `GET`      | `/api/memory/health` | Nagpapatakbo ng `verifyExtractionPipeline("health-check")` — round-trip na gumawa ng → list → delete. Nagbabalik `{working, latencyMs, error?}`                                                                                                                                                                                                        |
 
-### Mga bagong endpoint ng memory engine (plano 21)
+### Mga endpoint ng bagong memory engine (plano 21)
 
-| Paraan | Path                              | Paglalarawan                                                                                                                                                                           |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Dry-run ng `retrieveMemories` — nagbabalik ng mga naka-rank na resulta na may score, tier, at mga token. Body: `RetrievePreviewSchema`. HINDI nag-i-inject o nagbabago ng mga memorya. |
-| `GET`  | `/api/memory/embedding-providers` | Inililista ang mga provider na may mga embedding model, at ipinapahiwatig kung alin ang may naka-configure na API key.                                                                 |
-| `GET`  | `/api/memory/engine-status`       | Nagbabalik ng buong status ng engine: keyword tier, embedding resolution, mga estadistika ng vector store, kalagayan ng Qdrant, at rerank config. Hugis: `MemoryEngineStatusSchema`.   |
-| `POST` | `/api/memory/summarize`           | Manu-manong simulan ang pagpapaikli ng memorya. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Nagbabalik ng `{candidates, tokensSaved}`.                     |
-| `POST` | `/api/memory/reindex`             | Simulan ang vector reindex para sa mga memoryang may `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Nagbabalik ng `{started, pending}`.                                     |
+| Pamamaraan | Daan                              | Paglalarawan                                                                                                                                                                                   |
+| ---------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`     | `/api/memory/retrieve-preview`    | Ang dry-run ng `retrieveMemories` — ay nagbabalik ng mga resulta ng ranggo na may marka, tier, mga token. Katawan: `RetrievePreviewSchema`. NOT ba ay nag-iiniksyon o nagbabago ng mga alaala. |
+| `GET`      | `/api/memory/embedding-providers` | Naglilista ng mga provider na may mga modelo ng pag-embed, na nagsasaad kung alin ang may naka-configure API key.                                                                              |
+| `GET`      | `/api/memory/engine-status`       | Ibinabalik ang buong katayuan ng engine: tier ng keyword, resolution ng pag-embed, stats ng vector store, Qdrant health, rerank config. Hugis: `MemoryEngineStatusSchema`.                     |
+| `POST`     | `/api/memory/summarize`           | Manu-manong mag-trigger ng memory compaction. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Nagbabalik `{candidates, tokensSaved}`.                                  |
+| `POST`     | `/api/memory/reindex`             | I-trigger ang vector reindex para sa mga alaala na may `needs_reindex=1`. Katawan: `MemoryReindexSchema` (`force`). Ibinabalik ang `{started, pending}`.                                       |
 
-### Mga endpoint ng setting
+### Mga setting ng endpoint
 
-| Paraan | Path                                    | Paglalarawan                                                                                                                |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Kasalukuyang na-normalize na `MemorySettingsExtended` (7 bagong field + legacy)                                             |
-| `PUT`  | `/api/settings/memory`                  | I-update ang anumang field mula sa `MemorySettingsExtendedSchema` (12 field sa kabuuan)                                     |
-| `GET`  | `/api/settings/qdrant`                  | Kasalukuyang mga setting ng Qdrant (`QdrantSettingsSchema`)                                                                 |
-| `PUT`  | `/api/settings/qdrant`                  | I-update ang mga setting ng Qdrant. Body: `QdrantSettingsUpdateSchema`. `apiKey` = inaalis ng walang-lamang string ang key. |
-| `GET`  | `/api/settings/qdrant/health`           | Liveness probe laban sa naka-configure na Qdrant instance. Nagbabalik ng `QdrantHealthResultSchema`.                        |
-| `POST` | `/api/settings/qdrant/search`           | Pagsubok ng semantic search laban sa Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                                  |
-| `POST` | `/api/settings/qdrant/cleanup`          | Alisin ang mga Qdrant point para sa mga nag-expire / lumang memorya.                                                        |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Ilista ang mga embedding model na available para sa Qdrant.                                                                 |
+| Pamamaraan | Daan                                    | Paglalarawan                                                                                                                       |
+| ---------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`      | `/api/settings/memory`                  | Kasalukuyang na-normalize na `MemorySettingsExtended` (7 bagong field + legacy)                                                    |
+| `PUT`      | `/api/settings/memory`                  | I-update ang anumang field mula sa `MemorySettingsExtendedSchema` (12 kabuuang field)                                              |
+| `GET`      | `/api/settings/qdrant`                  | Mga kasalukuyang setting Qdrant (`QdrantSettingsSchema`)                                                                           |
+| `PUT`      | `/api/settings/qdrant`                  | I-update ang mga setting Qdrant. Katawan: `QdrantSettingsUpdateSchema`. `apiKey` = na walang laman na string ay nag-aalis ng susi. |
+| `GET`      | `/api/settings/qdrant/health`           | Liveness probe laban sa naka-configure na Qdrant instance. Ibinabalik ang `QdrantHealthResultSchema`.                              |
+| `POST`     | `/api/settings/qdrant/search`           | Semantic search test laban sa Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                                                |
+| `POST`     | `/api/settings/qdrant/cleanup`          | Alisin ang mga Qdrant point para sa mga nag-expire / lumang alaala.                                                                |
+| `GET`      | `/api/settings/qdrant/embedding-models` | Ilista ang mga modelo ng pag-embed na available para sa Qdrant.                                                                    |
 
-Sinusuportahan ng list query ng `/api/memory` ang alinman sa pagination na nakabatay sa `page`
-(`parsePaginationParams`) **o** raw na `offset` — kapag naroroon ang `offset`, ito
-ang inuuna at kinukuwenta ang isang hinangong `page` para sa hugis ng tugon.
+Sinusuportahan ng query sa listahan `/api/memory` ang alinman sa `page` -based pagination (`parsePaginationParams`)** o** raw `offset` — kapag `offset` ay naroroon ito ay mauuna at ang isang nagmula na `page` ay kinukuwenta para sa hugis ng tugon.
 
 ## Mga MCP Tool (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -508,43 +506,37 @@ Tingnan ang [MCP-SERVER.md](./MCP-SERVER.md) para sa mga detalye ng transport at
 
 ## Dashboard (Memory Studio)
 
-Ang `src/app/(dashboard)/dashboard/memory/page.tsx` ay isa na ngayong **Studio na may 3 tab**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` ngayon ay a** 3-tab na Studio** :
 
-### Tab: Mga Memory
+### Tab: Mga alaala
 
-- Concept card (nako-collapse na paliwanag na "Paano ito gumagana").
-- Real-time na listahan, paghahanap, at pagination (may 300 ms na debounce).
-- Filter ayon sa type (`factual` / `episodic` / `procedural` / `semantic` / lahat).
-- Modal para sa pagdagdag ng memory (key, content, type).
-- Inline na pag-edit (pencil button → `PUT /api/memory/[id]`).
-- Pag-delete sa bawat row (may dialog ng kumpirmasyon).
-- JSON export ng kasalukuyang page; JSON import sa pamamagitan ng file picker.
+- Concept card (collapsible "Paano ito gumagana" na paliwanag).
+- Real-time na listahan, paghahanap, at pagination (na-debounce nang 300 ms).
+- Uri ng filter (`factual` / `episodic` / `procedural` / `semantic` / lahat).
+- Add-memory modal (key, nilalaman, uri).
+- Inline na pag-edit (pindutan ng lapis → `PUT /api/memory/[id]`).
+- Button na "Italaga ang key" sa mga alaala na walang umiiral na API key (`PUT /api/memory/[id]` na may `apiKeyId`).
+- Tanggalin ang bawat hilera (na may dialog ng kumpirmasyon).
+- JSON export ng kasalukuyang pahina; JSON import sa pamamagitan ng file picker.
 - Mga stat card: `totalEntries`, `tokensUsed`, `hitRate`.
-- Button na "I-compact ang mga luma" → `POST /api/memory/summarize` (ipinapakita
-  muna ng dry-run ang bilang ng mga kandidato, pagkatapos ay humihingi ng kumpirmasyon).
-- Isang berde/pulang health dot na pinapagana ng `GET /api/memory/health`.
+- "Compact old" na button → `POST /api/memory/summarize` (unang ipinapakita ng dry-run ang bilang ng kandidato, pagkatapos ay kinukumpirma).
+- Isang green/red health dot na hinimok ng `GET /api/memory/health`.
 
-### Tab: Playground
+### Tab: Palaruan
 
-- Input para sa query + selector ng strategy (Eksakto / Semantiko / Hybrid) + token budget.
-- "I-simulate" → `POST /api/memory/retrieve-preview` — nagpapakita ng mga
-  resultang naka-rank kasama ang `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Resolution panel na nagpapakita kung aling embedding source / vector store
-  ang ginamit at kung nagkaroon ng fallback.
+- Query input + strategy selector (Exact / Semantic / Hybrid) + token budget.
+- Ang "Simulate" → `POST /api/memory/retrieve-preview` — ay nagpapakita ng mga resultang niraranggo na may `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Resolution panel na nagpapakita kung aling pag-embed ng source / vector store ang ginamit at kung may naganap na fallback.
 
 ### Tab: Engine
 
-- Panel ng status ng engine (keyword FTS5 chip, embedding chip, vector store chip,
-  Qdrant health chip, rerank chip).
-- Button na "Mag-reindex Ngayon" → `POST /api/memory/reindex`.
-- Selector ng embedding source (auto / remote / static / transformers + mga toggle).
-- Qdrant config card (toggle para i-enable, host/port/collection/key, pagsubok sa
-  koneksyon, pagsubok sa semantic search, cleanup).
-- Rerank config card (toggle para i-enable, selector ng provider/model).
+- Panel ng status ng engine (keyword FTS5 chip, embedding chip, vector store chip, Qdrant health chip, rerank chip).
+- "Muling i-index Ngayon" na button → `POST /api/memory/reindex`.
+- Pag-embed ng source selector (auto / remote / static / transformers + toggles).
+- Qdrant config card (paganahin ang toggle, host/port/collection/key, test connection, semantic search test, cleanup).
+- I-rerank ang config card (paganahin ang toggle, provider/model selector).
 
-Makikita rin ang mga setting ng Memory at Qdrant sa
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) para sa
-legacy/global na interface ng mga setting.
+Ang mga setting ng memory at Qdrant ay nakatira din sa ilalim ng `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) para sa ibabaw ng mga setting legacy/global.
 
 ## Pag-cache
 

@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`، `--context` اور `--api-key` `omniroute` کے اختیارات ہیں۔ اپنے حکم میں ان کا دوبارہ اعلان نہ کریں: انہیں اوپر کی طرح `cmd.optsWithGlobals()` سے پڑھیں۔
+
 ## پلگ اِن کانٹیکسٹ API
 
 `register(program, ctx)` کو دیا جانے والا `ctx` آبجیکٹ:

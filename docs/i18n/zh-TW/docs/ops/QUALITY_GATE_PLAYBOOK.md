@@ -295,15 +295,15 @@ toggle`：**模組化後的** `updateSettingsSchema`（`schemas/settings.ts`，�
 
 ---
 
-## 來源（業界最佳實務）
+## 來源（產業最佳實踐）
 
-- OWASP DevSecOps 成熟度模型（DSOMM）— https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube「Clean as You Code」— https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- 品質棘輪（LeadDev）— https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- 使用棘輪機制持續改善程式碼（Greiner）— https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 DevOps 現況報告 — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- 突變測試最佳實務（Stryker）— https://stryker-mutator.io
-- 將覆蓋率視為反模式（Goodhart）— https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP 大型語言模型應用程式十大風險（2025）— https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- 契約測試（oasdiff/schemathesis）— https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps成熟度模型 (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF記分卡 / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube “編碼時保持乾淨” — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- 質量棘輪 (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- 使用 Ratcheting 進行持續程式碼改進 (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>的狀態
+- 突變測試最佳實踐 (Stryker) — <https://stryker-mutator.io>
+- 反模式覆蓋 (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP LLM應用前 10 名 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- 合約測試 (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

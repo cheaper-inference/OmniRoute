@@ -35,7 +35,7 @@
 
 | Сервіс   | Зображення              | Порти       | Примітки                                              |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | індекс HNSW ; постійний обсяг `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | індекс HNSW ; постійний обсяг `omniroute-qdrant-data` |
 
 **активація:** переверніть `qdrantEnabled = true` в налаштуваннях UI** або** встановити `QDRANT_HOST=qdrant` env. Перегляньте правила пріоритету [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (таблиця налаштувань → env var → default).
 

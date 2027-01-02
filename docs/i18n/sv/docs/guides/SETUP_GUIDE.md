@@ -9,12 +9,13 @@
 ## Innehållsförteckning
 
 - [Installationsmetoder](#install-methods)
-- [Konfiguration av CLI-verktyg](#cli-tool-configuration)
-- [Protokollkonfiguration (MCP + A2A)](#protocol-setup-mcp--a2a)
-- [Konfiguration av tidsgränser](#timeout-configuration)
-- [Läge med separata portar](#split-port-mode)
+- [CLI Verktygskonfiguration](#cli-tool-configuration)
+- [Protokollinställningar (MCP + A2A)](#protocol-setup-mcp--a2a)
+- [Timeout-konfiguration](#timeout-configuration)
+- [Split-Port-läge](#split-port-mode)
 - [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [Avinstallation](#uninstalling)
+- [Uppdaterar](#updating)
+- [Avinstallerar](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (rekommenderas)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Instrumentpanelen öppnas vid `http://localhost:20128` och API basen URL är `http://localhost:20128/v1`.
 
-> **npm användare:** Om npm varnar för att installationsskript blockerades (t.ex. `omniroute`, `better-sqlite3`), se [Felsökning av — npm-installationsskript blockerade](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **npm användare:** Kommandot hoppar över paketinstallationsskript med avsikt. Paketen innehåller redan de förbyggda inbyggda filerna. För hur du kontrollerar dem, se [npm-installationsskript blockerade](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -60,11 +61,13 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 
 > **Windows notera:** Som standard använder OmniRoute `%APPDATA%\omniroute` när den äldre `%USERPROFILE%\.omniroute` katalogen inte finns. Ställ in `DATA_DIR` för att välja en annan datakatalogplats.
 
+<!-- -->
+
 > **Notera:** `npm install` genererar automatiskt `.env` från `.env.example` vid första körningen. Efterföljande installationer kommer inte att skriva över en befintlig `.env`, så anpassningar bevaras. För att seed igen, ta bort `.env` innan du kör igen.
 
 ### Docker
 
-Se [Docker guiden](./DOCKER_GUIDE.md) för komplett Docker installation inklusive Compose-profiler och Caddy HTTPS.
+Se [Docker guiden](./DOCKER_GUIDE.md) för fullständig Docker installation inklusive Compose-profiler och Caddy HTTPS.
 
 ### Desktop-app (Electron)
 
@@ -90,14 +93,14 @@ omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-I kombination med env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, etc.) låter detta dig snurra upp en OmniRoute instans helt skriptbar.
+I kombination med env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, etc.) låter detta dig snurra upp en OmniRoute instans som är helt skriptbar.
 
 ### CLI Alternativ
 
 | Kommando                | Beskrivning                                                                   |
 | ----------------------- | ----------------------------------------------------------------------------- |
 | `omniroute`             | Starta server (`PORT=20128`, API och instrumentpanel på samma port)           |
-| `omniroute setup`       | Guidad CLI -introduktion för lösenord och första leverantör                   |
+| `omniroute setup`       | Guidad CLI-introduktion för lösenord och första leverantör                    |
 | `omniroute doctor`      | Kör lokala hälsokontroller utan att starta servern                            |
 | `omniroute providers`   | Upptäck, lista, validera och testa leverantörer från CLI                      |
 | `omniroute config`      | CLI verktygskonfiguration — lista, hämta, ställ in, validera konfigurationer  |
@@ -140,47 +143,48 @@ omniroute providers validate
 
 ---
 
-## Konfiguration av CLI-verktyg
+## CLI Verktygskonfiguration
 
-### 1) Anslut leverantörer och skapa en API-nyckel
+### 1) Anslut leverantörer och skapa API Key
 
-1. Öppna Dashboard → `Providers` och anslut minst en leverantör (OAuth eller API-nyckel).
+1. Öppna Dashboard → `Providers` och anslut minst en leverantör (OAuth eller API key).
 2. Öppna Dashboard → `Endpoints` och skapa en API-nyckel.
-3. (Valfritt) Öppna Dashboard → `Combos` och ange din reservkedja.
+3. (Valfritt) Öppna Dashboard → `Combos` och ställ in din reservkedja.
 
-### 2) Konfigurera ditt kodningsverktyg
-
-```txt
-Bas-URL:   http://localhost:20128/v1
-API-nyckel: [kopiera från Endpoint-sidan]
-Modell:     if/qwen3.8-max-preview (eller valfritt prefix för leverantör/modell)
-```
-
-Om din editor inte kan skicka `Authorization: Bearer ...` använder du i stället den tokeniserade kompatibilitetsbasen:
+### 2) Peka på ditt kodningsverktyg
 
 ```txt
-Bas-URL:          http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modell-URL:er:    http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Chatt-URL:        http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL för Ollama-taggar: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Fungerar med Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode och OpenAI-kompatibla SDK:er.
+Om din editor inte kan skicka `Authorization: Bearer ...`, använd den tokeniserade kompatibilitetsbasen istället:
 
-#### Konfigurera automatiskt med `setup-*`
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-I stället för att klistra in bas-URL:en och nyckeln manuellt kan du låta OmniRoute skriva varje verktygs
-egen konfiguration från den aktuella modellkatalogen. Ett kommando per verktyg:
+Förfrågningsloggen och användningshistoriken lagrar dessa sökvägar med `[redacted]` i stället för nyckeln. En omvänd proxy eller en åtkomstlogg framför OmniRoute ser fortfarande hela URL, så föredrar `Authorization` huvudet närhelst redaktören kan skicka den.
+
+Fungerar med Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode och OpenAI-kompatibla SDKs.
+
+#### Autokonfigurera med `setup-*`
+
+Istället för att klistra in basen URL och nyckel för hand, låt OmniRoute skriva varje verktygs egen konfiguration från live-modellkatalogen. Ett kommando per verktyg:
 
 ```bash
-omniroute setup-codex        # profiler i ~/.codex/<name>.config.toml
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (OpenAI-kompatibel)
-omniroute setup-cline        # inställningar för Cline CLI och VS Code-tillägget
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # skriver ut stegen i Cursor-appen
-omniroute setup-roo          # Roo Code-import och autoImport-pekare
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,17 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Varje kommando accepterar `--remote <url> --api-key <key>` för att konfigurera ett lokalt verktyg mot en
-**fjärransluten** OmniRoute, samt `--dry-run` för att förhandsgranska. För att starta ett CLI med rätt
-miljövariabler injicerade utan att någon konfiguration skrivs använder du den generiska startfunktionen
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
-de äldre verktygsspecifika startfunktionerna `omniroute launch` (Claude Code) och
-`omniroute launch-codex` (Codex) är fortfarande tillgängliga.
+Var och en accepterar `--remote <url> --api-key <key>` för att konfigurera ett lokalt verktyg mot en** avlägsen** OmniRoute, plus `--dry-run` för att förhandsgranska. För att starta en CLI med rätt env injicerad och ingen konfiguration skriven alls, använd den generiska startprogrammet `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); de äldre per-tool launchers `omniroute launch` (Claude Code) och `omniroute launch-codex` (Codex) förblir tillgängliga.
 
-Den fullständiga tabellen (vad varje kommando skriver, samtliga flaggor, lokalt kontra fjärranslutet samt konventioner för bas-URL:ens
-`/v1`) finns i **[CLI-integrationer](./CLI-INTEGRATIONS.md)**.
+För den fullständiga tabellen (vad varje kommando skriver, varje flagga, lokal kontra fjärr, bas-URL `/v1` konventioner), se** [CLI integrationer](./CLI-INTEGRATIONS.md)** .
 
-Detaljerad konfiguration för varje verktyg (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot med flera) finns i den särskilda **[guiden för CLI-verktyg](../reference/CLI-TOOLS.md)**.
+För detaljerad konfiguration per verktyg (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, och mer), se dedikerade** [CLI Verktygsguide](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -228,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP klientkonfiguration
 
-**Claude kod:**
+**Claude Code:**
 
-Claude Code ansluter över HTTP, som `omniroute --mcp` (stdio) inte startar. HTTP transporten är avstängd som standard: aktivera den på den körande servern först. När inloggning på instrumentpanelen är aktiverad får en begäran utan autentiseringsuppgifter `401`, så skicka en API nyckel som innehåller `mcp:connect` (eller `manage`); en nyckel utan `manage`/`admin` behöver också varje verktygs scope (se [MCP Server → MCP tool scopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code ansluter över HTTP, vilket `omniroute --mcp` (stdio) inte startar. HTTP transporten är avstängd som standard: aktivera den på den körande servern först. När inloggning på instrumentpanelen är aktiverad får en begäran utan autentiseringsuppgifter `401`, så skicka en API nyckel som innehåller `mcp:connect` (eller `manage`); en nyckel utan `manage`/`admin` behöver också varje verktygs scopes (se [MCP Server → MCP tool scopes](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -261,7 +259,7 @@ Eller, när `mcpTransport` är `streamable-http` (ställ den på `/dashboard/mcp
 
 Nyckeln går som `Authorization: Bearer <api-key>` (se [MCP Server → Fjärråtkomst](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) för fjärrvärdar; en fjärrnyckel behöver `mcp:connect` plus dess read/write omfång).
 
-**Fullständig MCP -dokumentation:** [MCP Server README](../../open-sse/mcp-server/README.md) — 110-verktyg, IDE -konfigurationer, Python/TS/Go klienter. Operatörsreferens för komprimeringsverktygen CCR/dedup (markörer, förutsättningar, omfattningar per verktyg, paginering för hämtning, diagnostik): [Kompressionsmotorer → Förutsättningar / operatörsguide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Fullständig MCP-dokumentation:** [MCP Server README](../../open-sse/mcp-server/README.md) — verktyg, IDE configs, Python/TS/Go klienter. Operatörsreferens för komprimeringsverktygen CCR/dedup (markörer, förutsättningar, omfattningar per verktyg, paginering för hämtning, diagnostik): [Kompressionsmotorer → Förutsättningar / operatörsguide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A inställningar (Agent-to-Agent-protokoll)
 
@@ -279,50 +277,65 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**Fullständig A2A -dokumentation:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, färdigheter, streaming, uppgiftens livscykel.
+**Fullständig A2A-dokumentation:** [A2A Server README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, färdigheter, streaming, uppgiftens livscykel.
 
 ---
 
-## Konfiguration av tidsgränser
+## Timeout-konfiguration
 
 ### Grundläggande tidsgränser
 
-För de flesta driftsättningar behöver du bara dessa två variabler:
+För de flesta distributioner behöver du bara dessa två variabler:
 
-| Variabel                 | Standardvärde              | Syfte                                                                                                                                                                        |
-| ------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                   | Gemensam baslinje för tidsgränsen för start av uppströmssvar, dolda Undici-tidsgränser, TLS-fingeravtrycksförfrågningar och tidsgränser för API-bryggans förfrågningar/proxy |
-| `STREAM_IDLE_TIMEOUT_MS` | ärver `REQUEST_TIMEOUT_MS` | Maximalt intervall mellan strömmande segment innan OmniRoute avbryter SSE-strömmen                                                                                           |
+| Variabel                 | Standard                   | Ändamål                                                                                                                                    |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `REQUEST_TIMEOUT_MS`     | `600000`                   | Delad baslinje för uppströms svar-start timeout, dolda Undici timeouts, TLS fingeravtrycksbegäranden och API bridge request/proxy timeouts |
+| `STREAM_IDLE_TIMEOUT_MS` | ärver `REQUEST_TIMEOUT_MS` | Maximalt gap mellan strömmande bitar innan OmniRoute avbryter SSE-strömmen                                                                 |
 
-Bakåtkompatibiliteten bevaras: befintliga `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` och andra tidsgränsvariabler per lager fungerar fortfarande och åsidosätter den gemensamma baslinjen.
+Bakåtkompatibilitet bevaras: befintliga `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, och andra tidsgränser per lager fungerar fortfarande och åsidosätter den delade baslinjen.
 
 ### Leverantörsspecifika anmärkningar
 
-För Claude Code-kompatibla uppströmsanslutningar (`anthropic-compatible-cc-*`) härleder OmniRoute det utgående `X-Stainless-Timeout`-huvudet från den fastställda tidsgränsen för hämtning, så att lästidsgränserna på leverantörssidan förblir synkroniserade med din miljökonfiguration.
+För Claude Code-kompatibla uppströms (`anthropic-compatible-cc-*`), härleder OmniRoute den utgående `X-Stainless-Timeout` huvudet från den lösta hämtningstimeouten så att lästimeouterna på leverantörssidan förblir i linje med din env-konfiguration.
 
-För Claude Code-kompatibla omvända proxyservrar från tredje part behåller OmniRoute standarduppsättningen `anthropic-beta` konservativ och vidarebefordrar, när `Client Cache Control` är inställt på `Auto`, endast `cache_control`-markörer som tillhandahålls av klienten. Aktivera växlingsknappen "Enable redact-thinking beta" per anslutning endast när uppströmsservern uttryckligen kräver maskerade Claude-resonemangsströmmar.
+För tredje parts Claude Code kompatibla omvända proxyservrar, behåller OmniRoute standardinställningen för `anthropic-beta` konservativ och, när `Client Cache Control` lämnas på `Auto`, vidarebefordrar endast klienttillförda `cache_control` markörer. Aktivera per-anslutning "Enable redact-thinking beta"-växling endast när uppströms specifikt kräver redigerade Claude tänkeströmmar.
 
-### Avancerade åsidosättningar av tidsgränser
+### Avancerade tidsgränsöverskridanden
 
-| Variabel                                 | Standardvärde                              | Syfte                                                                                      |
-| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `FETCH_TIMEOUT_MS`                       | ärver `REQUEST_TIMEOUT_MS`                 | Tidsgräns för start av uppströmssvar som används tills svarshuvuden tas emot               |
-| `FETCH_HEADERS_TIMEOUT_MS`               | ärver `FETCH_TIMEOUT_MS`                   | Undici-tidsgräns för mottagning av uppströmmens svarshuvuden                               |
-| `FETCH_BODY_TIMEOUT_MS`                  | ärver `FETCH_TIMEOUT_MS`                   | Undici-tidsgräns mellan segment i uppströmmens svarskropp (`0` inaktiverar den)            |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici-tidsgräns för TCP-anslutning                                                        |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici-tidsgräns för inaktiv keep-alive-socket                                             |
-| `TLS_CLIENT_TIMEOUT_MS`                  | ärver `FETCH_TIMEOUT_MS`                   | Tidsgräns för TLS-fingeravtrycksförfrågningar som görs via `wreq-js`                       |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | ärver `REQUEST_TIMEOUT_MS` eller `600000`  | Tidsgräns för vidarebefordran via `/v1`-proxy från API-porten till instrumentpanelens port |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Tidsgräns för inkommande förfrågningar på API-bryggservern                                 |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Tidsgräns för inkommande huvuden på API-bryggservern                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Keep-alive-tidsgräns på API-bryggservern                                                   |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Tidsgräns för socketinaktivitet på API-bryggservern (`0` inaktiverar den)                  |
+| Variabel                                 | Standard                                   | Ändamål                                                                        |
+| ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `FETCH_TIMEOUT_MS`                       | ärver `REQUEST_TIMEOUT_MS`                 | Uppströms svar-start timeout används tills svarsrubriker anländer              |
+| `FETCH_HEADERS_TIMEOUT_MS`               | ärver `FETCH_TIMEOUT_MS`                   | Undici tidsgräns för att ta emot uppströms svarsrubriker                       |
+| `FETCH_BODY_TIMEOUT_MS`                  | ärver `FETCH_TIMEOUT_MS`                   | Undici tidsgräns mellan uppströms kroppsdelar (`0` inaktiverar det)            |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                    | Undici TCP connect timeout                                                     |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                     | Undici idle keep-alive socket timeout                                          |
+| `TLS_CLIENT_TIMEOUT_MS`                  | ärver `FETCH_TIMEOUT_MS`                   | Timeout för TLS-fingeravtrycksbegäranden gjorda via `wreq-js`                  |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | ärver `REQUEST_TIMEOUT_MS` eller `600000`  | Timeout för `/v1` proxy-vidarebefordran från API port till instrumentpanelport |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)` | Timeout för inkommande begäran på API-bryggservern                             |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                    | Timeout för inkommande header på API-bryggservern                              |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                     | Keep-alive timeout på API-bryggservern                                         |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                        | Socket inaktivitet timeout på API-bryggservern (`0` inaktiverar den)           |
 
-> **Obs:** För strömmande förfrågningar omfattar `FETCH_TIMEOUT_MS` endast upprättandet av anslutningen/väntan på det första uppströmssvaret. När strömmen är aktiv avbryter OmniRoute endast vid ett faktiskt avbrott (`STREAM_IDLE_TIMEOUT_MS`) eller inaktivitet i Undici-svarskroppen (`FETCH_BODY_TIMEOUT_MS`).
+> **Notera:** För strömningsförfrågningar täcker `FETCH_TIMEOUT_MS` endast anslutningskonfiguration / väntan på det första uppströmssvaret. När strömmen är aktiv kommer OmniRoute endast att avbryta vid ett verkligt stall (`STREAM_IDLE_TIMEOUT_MS`) eller Undici-kroppsinaktivitet (`FETCH_BODY_TIMEOUT_MS`).
 
-### Kompatibilitet med omvänd proxy
+### Omvänd proxykompatibilitet
 
-Om du kör OmniRoute bakom Nginx, Caddy, Cloudflare eller en annan omvänd proxy ska du se till att proxyns tidsgränser också är högre än OmniRoutes tidsgränser för strömning/hämtning.
+Om du kör OmniRoute bakom Nginx, Caddy, Cloudflare eller annan omvänd proxy, se till att proxy-timeouterna också är högre än dina OmniRoute stream/fetch-timeouts.
+
+En proxy avbryter också en anslutning som förblir tyst för länge. Hur länge ett svar förblir tyst beror på dess typ:
+
+- A** strömma** är inte tyst. OmniRoute skickar ett hjärtslag var 15:e s (`SSE_HEARTBEAT_INTERVAL_MS`, `0` stänger av det). Det är en Anthropic `ping`, en OpenAI-bit utan val (en tom bit på Gemini-rutten), eller en Responses `response.in_progress` händelse. För andra stream-format är hjärtslaget en `:` kommentarrad, och den skickas endast när `OMNIROUTE_SSE_COMMENTS=on`.
+- A** icke-strömmande** svaret är tyst tills det är klart. OmniRoute skickar ingenting under den tiden om du inte ställer in `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. Det gäller för `/v1/messages`, `/v1/responses` och `/v1/chat/completions`.
+
+Dessa signaler läggs inte till när en Bifrost sidovagn, eller en leverantör inställd i `OMNIROUTE_SELF_HOSTED_PROVIDERS`, svarar `/v1/chat/completions`, eller när Bifrost streamar `/v1/messages`. Där ställer du in proxygränsen över den längsta tystnaden i uppströms.
+
+| Begränsa                                   | Vad det skär                                               | Vad ska man göra                                                                                                                                                                                                                                                 |
+| ------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (standard 60 s) | En anslutning utan byte från OmniRoute så länge            | Strömmar förblir öppna på grund av hjärtslag. För icke-strömmande svar, ställ in det ovanför ditt långsammaste svar, eller ställ in `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. [VM guiden](../ops/VM_DEPLOYMENT_GUIDE.md) använder `600s`.                              |
+| Cloudflare (fel 524)                       | En anslutning utan byte från OmniRoute under 125 sekunder  | Ställ in `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. Efter den tiden skickar OmniRoute `200` först. Ett sent fel kommer sedan som en JSON felkropp under den `200`. Endast Enterprise-zoner kan höja gränsen, upp till 6 000 sekunder.                             |
+| `requestTimeout` för huvudservern          | En begäran som klienten inte har skickat klart efter 300 s | Ingenting. Det är nodens standard, och OmniRoute ställer inte in det på huvudservern. Den klipper inte en förfrågan som är komplett och väntar på ett långsamt svar. I delad port-läge använder API porten `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (tabell ovan). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` är avstängt som standard. Se [ENVIRONMENT.md](../reference/ENVIRONMENT.md) för hela texten.
 
 ---
 
@@ -366,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -416,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Uppdaterar
+
+Dessa steg uppdaterar en global npm install (`npm install -g omniroute`). Kommandot `omniroute update` kör `npm install -g`.
+
+1. **Säkerhetskopiera dina data.** Uppdateringen gör endast en kopia av CLI-programfilerna. Den kopierar inte din databas.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Sök efter en ny version.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Utgångskoden är `0` när du är uppdaterad. Det är `1` när en nyare version finns, eller när den senaste versionen inte kan läsas.
+
+3. **Tillämpa uppdateringen.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` ber inte om bekräftelse. Lägg till `--dry-run` istället för att se installationskommandot utan att köra det. För att uppdatera för hand, kör samma kommando som uppdateringsprogrammet kör:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Starta om servern.** En körande server behåller den gamla versionen tills den startar om.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Om du startade servern med `--port`, ge samma `--port` här. Om systemd eller pm2 kör servern, starta om den med det verktyget.
+
+För att få automatisk återställning, lägg till flaggan i själva uppdateringen: `omniroute update --apply --rollback-on-failure`. Om den nya versionen inte startar, återställer uppdateringsprogrammet den tidigare versionen och dess data. Flaggan reparerar inte en uppdatering som redan misslyckades utan den. Det fungerar för en global npm install på Linux med en demontjänst. Se [Återställa från en misslyckad uppdatering](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+För att återställa en säkerhetskopia, stoppa servern först. `omniroute restore` vägrar att köra medan servern är uppe.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

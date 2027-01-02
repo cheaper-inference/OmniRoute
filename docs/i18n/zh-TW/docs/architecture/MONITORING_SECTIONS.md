@@ -30,15 +30,14 @@ API 金鑰
 
 路徑前綴： `/dashboard/costs/`
 
-| 物品     | URL                                  | 描述                                |
-| -------- | ------------------------------------ | ----------------------------------- |
-| 概述     | `/dashboard/costs`                   | 總結成本儀表板（從 Analytics 移出） |
-| 定價     | `/dashboard/costs/pricing`           | 每個型號的定價表                    |
-| 預算     | `/dashboard/costs/budget`            | 預算閾值+警報                       |
-| 配額共享 | `/dashboard/costs/quota-share`       | 配額共享池+使用情況                 |
-| 計劃配置 | `/dashboard/costs/quota-share/plans` | 每個提供者的計劃覆蓋                |
+| 物品     | URL                            | 描述                                |
+| -------- | ------------------------------ | ----------------------------------- |
+| 概述     | `/dashboard/costs`             | 總結成本儀表板（從 Analytics 移出） |
+| 定價     | `/dashboard/costs/pricing`     | 每個型號的定價表                    |
+| 預算     | `/dashboard/costs/budget`      | 預算閾值+警報                       |
+| 配額共享 | `/dashboard/costs/quota-share` | 配額共享池、計劃限制和使用情況      |
 
-**基本原理**：定價、預算和配額共享以前屬於`Monitoring > Costs Parameters`。將它們移動到專用的頂級部分使它們無需通過可觀察性工具導航即可被發現。
+**基本原理**：定價、預算和配額共享以前屬於`Monitoring > Costs Parameters`。將它們移至專用的頂級部分使它們無需通過可觀察性工具導航即可被發現。
 
 ---
 

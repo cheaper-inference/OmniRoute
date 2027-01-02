@@ -398,13 +398,13 @@ resolveComboTargets / handleSingleModel
 **Wenn die Kapazität zurückkehrt.** Eine Ablehnung am Schlüsselanteil oder an der Poolobergrenze endet in beiden Ausleihmodi mit einem von zwei Sätzen:
 
 - `percent` Fenster: `. The <window> window resets at <time>.` Die Uhrzeit ist der Reset, den der Anbieter meldet.
-- Zählbare Einheit: `. Enough <window> usage is expected to clear by <time>.` Die Zeit ist eine Obergrenze aus dem Schiebefenster, wenn der Schlüssel nichts anderes sendet.
+- Zählbare Einheit: `. Enough <window> usage is expected to clear by <time>.` Die Zeit ist eine Obergrenze aus dem Schiebefenster, sofern der Schlüssel nichts anderes sendet.
 
 `<time>` ist ein ISO 8601-Instant in UTC. Die Ablehnung trägt dann `Retry-After`: die gesamten Sekunden bis zu diesem Zeitpunkt plus eins. Ein Client, der so lange wartet, versucht es höchstens eine Sekunde nach dem Zeitpunkt erneut. Wenn der Zeitpunkt nicht bekannt ist, enthält die Ablehnung weder den Satz noch die Kopfzeile. Eine absolute Verweigerung der Obergrenze hat keines von beidem zur Folge. Der öffentliche Code bleibt `quota_share_blocked`.
 
-Eine Freigabeverweigerung berührt nicht die gemeinsame Verbindung. Es werden keine Abklingzeit, keine Modellsperre und kein Ausfall des Provider-Breakers festgelegt, und die anderen Schlüssel des Pools werden weiterhin bedient. Wenn jedes Ziel einer Combo den Schlüssel für seinen Anteil verweigert, antwortet die Combo ohne zu warten mit 429. Seine Antwort trägt den Hinweis als `Retry-After`. Der Embeddings-Pfad beendet seine Ablehnung mit demselben Satz und sendet no `Retry-After`.
+Eine Freigabeverweigerung berührt nicht die gemeinsame Verbindung. Es werden keine Abklingzeit, keine Modellsperre und kein Ausfall des Provider-Breakers festgelegt, und die anderen Schlüssel des Pools werden weiterhin bedient. Wenn jedes Ziel einer Combo den Schlüssel für seinen Anteil verweigert, antwortet die Combo ohne zu warten mit 429. Seine Antwort trägt den Hinweis als `Retry-After`. Eine Ablehnung wird in `maxGlobalAttempts` nicht gezählt, wenn zuvor kein Anbieter angerufen wurde. Die Combo überspringt dann für den Rest der Anfrage die anderen Ziele, die an dieselbe Verbindung gepinnt sind, mit zwei Ausnahmen: Eine Modellobergrenze lehnt nur ein Modell ab, und ein Ziel mit `fallbackOnlyOnQuotaExhaustion` wird weiterhin gefragt, da seine eigene Ablehnung die Combo stoppen kann. Der Embeddings-Pfad beendet seine Ablehnung mit demselben Satz und sendet no `Retry-After`.
 
-### POST -Hook (Rekordverbrauch)
+### POST-Hook (Rekordverbrauch)
 
 Nach erfolgreicher Antwort:
 
@@ -437,17 +437,16 @@ Die Strafe wird nach allen anderen Wertungsfaktoren verhängt. Es verringert die
 
 Komponenten (alle in `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponente             | Zweck                                                                               |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Einführungskarte, die neuen Benutzern die Quotenteilung erklärt                     |
-| `CreatePoolModal`      | Erstellen Sie einen neuen Kontingentpool (Verbindung + Name + Erstzuweisungen)      |
-| `PoolCard`             | Zusammenfassung pro Pool: Name, Verbindung, Zuordnungsanzahl                        |
-| `DimensionBar`         | Gestapelter Balken pro Dimension: + globale Nutzung jedes Schlüssels                |
-| `AllocationTable`      | Tabelle mit der Flagge „verbraucht“, „gerechter Anteil“, deficit/surplus, „leihen“. |
-| `BurnRateChart`        | EMA Burn-Rate-Liniendiagramm (Lazy Recharts über `dynamic()`)                       |
-| `EditAllocationsModal` | Bearbeiten Sie Zuordnungsgewichtungen, Obergrenzen und Richtlinien für einen Pool   |
-| `BorrowModeField`      | Auswahl des Ausleihmodus (`saturation` oder `consent`) im Assistenten               |
-| `LendingBadge`         | Nur-Lese-Abzeichen auf einem Schlüssel, der verliehen wird, nur in `consent` Pools  |
+| Komponente         | Zweck                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Einführungskarte, die neuen Benutzern die Quotenteilung erklärt                        |
+| `PoolWizard`       | Erstellen oder bearbeiten Sie einen Pool: Konto, Planlimits, Schlüssel und Zuteilungen |
+| `PoolCard`         | Zusammenfassung pro Pool: Name, Verbindung, Zuordnungsanzahl                           |
+| `DimensionBar`     | Gestapelter Balken pro Dimension: + globale Nutzung jedes Schlüssels                   |
+| `AllocationTable`  | Tabelle mit der Flagge „verbraucht“, „gerechter Anteil“, deficit/surplus, „leihen“.    |
+| `BurnRateChart`    | EMA Burn-Rate-Liniendiagramm (Lazy Recharts über `dynamic()`)                          |
+| `BorrowModeField`  | Auswahl des Ausleihmodus (`saturation` oder `consent`) im Assistenten                  |
+| `LendingBadge`     | Nur-Lese-Abzeichen auf einem Schlüssel, der verliehen wird, nur in `consent` Pools     |
 
 Der Ausleihausweis zeigt den Prozentsatz und, sofern festgelegt, die Frist in UTC mit der genannten Zone an. Die Frist wird zum Zeitpunkt des Nutzungs-Snapshots beurteilt. Eine abgelaufene oder nicht lesbare Frist wird als `lending expired` angezeigt.
 
@@ -457,13 +456,13 @@ Die Seiten-Hooks:
 - `usePoolUsage` — ruft `GET /api/quota/pools/[id]/usage` bei Bedarf ab.
 - `useLocalStoragePoolMigration` — wird einmal beim Mounten ausgeführt, um ältere LS Daten zu migrieren.
 
-Der Schlüsselschritt des Pool-Assistenten verfügt über ein `Show usage by member to key holders` Feld. Es legt die `memberBreakdown` Option des Pools fest (siehe [Mitgliedernutzung](#member-usage) ). Darunter warnt der Assistent, dass jemand, der weiß, welcher Schlüssel verwendet wurde, einen Balken diesem Schlüssel zuordnen kann. Wenn das Kästchen aktiviert ist, wird dies angezeigt, wenn der Schritt weniger als drei oder mehr als 20 Tasten auflistet, da die Balken dann ausgeblendet bleiben. Es zählt die Schlüssel im Schritt und kann nicht sagen, welcher von ihnen Anfragen stellen kann.
+Der Schlüsselschritt des Pool-Assistenten verfügt über ein `Show usage by member to key holders` Feld. Es legt die `memberBreakdown` Option des Pools fest (siehe [Nutzung durch Mitglieder](#member-usage) ). Darunter warnt der Assistent, dass jemand, der weiß, welcher Schlüssel verwendet wurde, einen Balken diesem Schlüssel zuordnen kann. Wenn das Kästchen aktiviert ist, wird dies angezeigt, wenn der Schritt weniger als drei oder mehr als 20 Tasten auflistet, da die Balken dann ausgeblendet bleiben. Es zählt die Schlüssel im Schritt und kann nicht sagen, welcher von ihnen Anfragen stellen kann.
 
-### `/dashboard/costs/quota-share/plans` — Provider-Plan-Konfiguration
+### Konfiguration des Anbieterplans
 
-- `ProviderPlanConfigClient.tsx`: Dropdown-Menü zum Auswählen eines Anbieters, Anzeigen des gelösten Plans (automatisch aus dem Katalog oder manuelles Überschreiben) und Bearbeiten von Dimensionen.
+- Im zweiten Schritt des Pool-Assistenten werden die Planmaße des ersten Anschlusses des Pools bearbeitet.
 - Änderungen werden in `PUT /api/quota/plans/[connectionId]` geschrieben.
-- Beim Löschen wird auf den Katalog oder den leeren Plan zurückgegriffen.
+- `DELETE` auf demselben Pfad kehrt zum Katalog oder zu einem leeren Plan zurück.
 
 ---
 
@@ -738,30 +737,21 @@ DB Einstellungen (`quotaStore.*`) überschreiben Env-Variablen.
 
 ## Fehlerbehebung
 
-### Redis ist konfiguriert, stellt aber keine Verbindung her
+### Redis konfiguriert, aber keine Verbindung
 
-Prüfen Sie, ob `ioredis` installiert ist (`npm ls ioredis`) und ob
-`QUOTA_STORE_REDIS_URL` erreichbar ist. Bei einem Verbindungsfehler greift die Factory auf SQLite zurück (protokolliert auf
-`warn`-Ebene).
+Überprüfen Sie, ob `ioredis` installiert ist (`npm ls ioredis`) und `QUOTA_STORE_REDIS_URL` erreichbar ist. Bei einem Verbindungsfehler greift die Fabrik auf SQLite zurück (protokolliert bei `warn`).
 
-### `peek` gibt veraltete Daten zurück / Fail-Open
+### `peek` gibt „stale/fail-open“ zurück
 
-Wenn `peek` eine Ausnahme auslöst, behandelt `enforceQuotaShare` das Ergebnis als „zulassen“ (Fail-Open).
-Prüfen Sie die `pino`-Protokolle auf Einträge zu `quota:enforce` und `quota:factory`, um
-die Ursache zu ermitteln.
+Wenn `peek` einen Fehler auslöst, behandelt `enforceQuotaShare` das Ergebnis als „allow“ (fail-open). Überprüfen Sie `pino` Protokolle auf `quota:enforce` und `quota:factory` Einträge, um die Grundursache zu ermitteln.
 
-### Abweichung des Verbrauchszählers
+### Drift des Verbrauchszählers
 
-Wenn die tatsächliche Anbieternutzung von den Zählern abweicht, ist dies zu erwarten — das
-gleitende 2-Bucket-Fenster weist an den Fenstergrenzen einen Fehler von etwa 1 % auf, und `consume` wird
-nach der Antwort ohne Warten auf den Abschluss ausgeführt. Das Sättigungssignal (`saturationSignals.ts`)
-liest die tatsächliche Anbieterauslastung mit einer TTL von 30 Sekunden und passt `globalUsedPercent`
-entsprechend an.
+Wenn die tatsächliche Anbieternutzung von den Zählern abweicht, wird erwartet, — das 2-Bucket-Schiebefenster ~ Fehler von 1 % an den Fenstergrenzen aufweist und `consume` nach der Reaktion „Fire-and-Forget“ ist. Das Sättigungssignal (`saturationSignals.ts`) liest die tatsächliche Anbieterauslastung mit einem 30-s- TTL und passt `globalUsedPercent` entsprechend an.
 
-### Pool zeigt „keine Daten“ für die Verbrauchsrate
+### Der Pool zeigt „keine Daten“ für die Brennrate an
 
-`computeBurnRate` benötigt mindestens 2 historische Stichproben. Neue Pools ohne vorherige
-`consume`-Aufrufe zeigen `tokensPerSecond: 0` und `timeToExhaustionMs: null` an.
+Die Brennrate ist der Token-Verbrauch des Schiebefensters geteilt durch die Länge dieses Fensters (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Es benötigt eine `tokens` Dimension im Plan und einen `consume` Aufruf im letzten Fenster. Bis ein Pool ein ganzes Fenster lang genutzt wurde, ist die Rate niedriger als die tatsächliche Rate.
 
 ---
 

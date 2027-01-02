@@ -4,19 +4,17 @@
 
 ---
 
-CLIِ `omniroute` را روی لپتاپ خود اجرا کنید، درحالیکه خود OmniRoute در جایی دیگر اجرا میشود
-(یک VPS، سرور خانگی یا دستگاهی دیگر در Tailnet شما). کافی است یکبار با
-`omniroute connect` وارد شوید؛ از آن پس **تمام** فرمانهای CLI همان سرور راهدور
-را هدف میگیرند — همان فرمانها و همان خروجی، فقط روی سرور راهدور اجرا میشوند.
+`omniroute` CLI را روی لپتاپ خود اجرا کنید در حالی که خود OmniRoute در جای دیگری (یک VPS، یک سرور خانگی، یک دستگاه دیگر در Tailnet شما) اجرا میشود. شما یک بار با `omniroute connect` وارد می شوید، و از آن به بعد دستورات CLI سرور راه دور را هدف قرار می دهند — همان دستورات، همان خروجی، که فقط در مقابل کنترل از راه دور اجرا می شوند. تعداد کمی فقط میتوانند روی دستگاهی که روی آن کار میکنند عمل کنند: به [دستورهایی که روی دستگاه شما میمانند](#commands-that-stay-on-your-machine) مراجعه کنید.
 
-نیازی به نصب ابزار دومی نیست: حالت راهدور همان CLI معمولی `omniroute`
-بههمراه **توکنهای دسترسی** دارای دامنهٔ مجوز است.
+ابزار دومی برای نصب وجود ندارد: حالت از راه دور `omniroute` CLI به علاوه scoped معمولی است** به نشانه های دسترسی** .
 
 ```bash
-npm install -g omniroute                 # CLI معمولی
-omniroute connect 192.168.0.15           # ورود به سیستم (گذرواژه ← توکن دارای دامنهٔ مجوز)
-omniroute models list                    # ← اکنون مدلهای سرور راهدور را فهرست میکند
-omniroute configure codex                # ← یک پروفایل محلی Codex را از کاتالوگ راهدور مینویسد
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
+omniroute connect 192.168.0.15           # log in (password → scoped token)
+omniroute models list                    # ← now lists the REMOTE server's models
+omniroute configure codex                # ← writes a local Codex profile from the remote catalog
 ```
 
 ---
@@ -78,23 +76,46 @@ CLI آن را از طریق `GET /api/cli/whoami` تأیید می کند و آن
 
 ---
 
-## دامنههای مجوز
+## محدوده ها
 
-سه سطح بهصورت سلسلهمراتبی (`admin ⊃ write ⊃ read`):
+سه سطح سلسله مراتبی (`admin ⊃ write ⊃ read`):
 
-| دامنهٔ مجوز | قابلیتها                                                                                  |
-| ----------- | ----------------------------------------------------------------------------------------- |
-| `read`      | فهرستکردن/بررسی — `models list`، `providers status`، `logs`، `usage`، `cost`              |
-| `write`     | خواندن **+** پیکربندی/اعمال — `setup-codex`، `keys add`، `config set`، ترکیبها            |
-| `admin`     | نوشتن **+** مدیریت — عملیات CRUD روی `tokens`، افزودن ارائهدهندگان، سرویسها، خطمشی، oauth |
+| دامنه   | می تواند انجام دهد                                                               |
+| ------- | -------------------------------------------------------------------------------- |
+| `read`  | list/inspect — `models list`, `providers status`, `logs`, `usage`, `cost`        |
+| `write` | خواندن**+** configure/apply — `setup-codex`, `config set`, combos                |
+| `admin` | نوشتن**+** مدیریت — `tokens` CRUD، اضافه کردن ارائه دهندگان، خدمات، سیاست، oauth |
 
-سرور دامنهٔ مجوز موردنیاز هر مسیر را از روی متد HTTP استنباط میکند
-(`GET`←خواندن، تغییرات←نوشتن) و برای بخشهای حساس نیز از یک فهرست مجاز مدیریتی استفاده میکند
-(تغییرات `/api/cli/tokens`، `/api/providers`، مسیرهای `/api/oauth`، `/api/services` و …).
-توکنی با دامنهٔ مجوز ناکافی، پاسخ `403` همراه با پیامی واضح دریافت میکند.
+سرور محدوده مورد نیاز هر مسیر را از روش HTTP استنباط میکند (`GET` → خواندن، جهشهای → نوشتن) بهعلاوه یک لیست مجاز مدیریت برای سطوح حساس (جهشهای `/api/cli/tokens`، `/api/providers` و `/api/provider-nodes`، `/api/oauth`، `/api/services`، …). [احراز هویت مدیریت را](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_) ببینید. یک توکن با دامنه ناکافی با یک پیام واضح `403` دریافت می کند.
 
-> مسیرهایی که فرایند اجرا میکنند (`/api/services/*`، `/api/mcp/*` و …)
-> **فقط به loopback محدود** میمانند — یک توکن راهدور، صرفنظر از دامنهٔ مجوز، هرگز نمیتواند به آنها دسترسی پیدا کند.
+> مسیرهایی که فرآیندها را ایجاد می کنند (`/api/services/*`، `/api/mcp/*`، ...) باقی می مانند** Loopback only** — یک توکن راه دور هرگز نمی تواند به آنها دسترسی پیدا کند، صرف نظر از دامنه.
+
+---
+
+## دستوراتی که روی دستگاه شما باقی می مانند
+
+این دستورات روی پایگاه داده، فایلها یا فرآیندهای ماشینی که روی آن اجرا میشوند کار میکنند:
+
+| فرمان                                                                                                                                                              | برای سرور راه دور، استفاده کنید                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` برای یک گره سازگار به آن می رسد) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                      |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                         |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                        |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                             |
+| `status`                                                                                                                                                           | `health`                                                                |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | همان فرمان، در آن دستگاه                                                |
+
+وقتی یک سرور راه دور را با `--context` یا `--base-url` نام میبرید، آنها متوقف میشوند، چیزی تغییر نمیدهند و دستوری را چاپ میکنند تا به جای آن استفاده شود. هنگامی که فقط از زمینه فعال یا از محیط می آید، `keys add`، `keys list`، `keys remove` و `providers rotate` نیز متوقف می شوند. بقیه روی دستگاه شما عمل می کنند و این را می گویند.
+
+دستورات `keys add`، `keys list`، `keys remove`، `providers rotate` و `combo` تنها زمانی به پایگاه داده دستگاه شما تبدیل می شوند که هدف سرور خود دستگاه شما باشد و آن سرور خاموش باشد. سه دستور `keys` نیز زمانی این کار را انجام می دهند که سرور مسیر مورد نیاز خود را نداشته باشد. سرور خود دستگاه شما به معنای یک آدرس بازگشتی در `PORT` (پیشفرض `20128`)، `DASHBOARD_PORT` یا `API_PORT`. هر پورت Loopback دیگری ممکن است یک تونل به یک سرور راه دور باشد، بنابراین به عنوان یک به حساب می آید. تونل روی یکی از پورت های خود دستگاه شما قابل تشخیص نیست: قبل از اجرای این دستورات، آن را ببندید.
+
+اگر پس از ذخیره یک زمینه، `PORT` تغییر دهید، زمینه `default` پورت قدیمی را حفظ می کند و به عنوان یک سرور راه دور نیز به حساب می آید. یک متن را با پورت جدید ذخیره کنید و به آن سوئیچ کنید:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -206,7 +227,7 @@ Codex و xAI (`xai-oauth`) و Grok CLI (`grok-cli`) ثبت الف** ثابت** �
 | `xai-oauth` | `http://127.0.0.1:56121/callback`           |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`           |
 
-`localhost` وجود دارد یعنی** دستگاهی که مرورگر را اجرا می کند** ، در حالی که سرور OmniRoutePKCE به آن گوش می دهد** سرور** حلقه بک. داشبورد را در یک آدرس LAN مانند `http://192.168.0.15:20128` باز کنید و این دو هرگز به هم نمیرسند: کد مجوز به `localhost:1455` لپتاپ شما تحویل داده میشود، جایی که هیچ چیزی به شما گوش نمیدهد، و ارائهدهنده ورود به سیستم را بدون بروز خطا انجام نمیدهد.
+`localhost` وجود دارد یعنی** دستگاهی که مرورگر را اجرا می کند** ، در حالی که سرور OmniRoute PKCE به آن گوش می دهد** سرور** حلقه بک. داشبورد را در یک آدرس LAN مانند `http://192.168.0.15:20128` باز کنید و این دو هرگز به هم نمیرسند: کد مجوز به `localhost:1455` لپتاپ شما تحویل داده میشود، جایی که هیچ چیزی به شما گوش نمیدهد، و ارائهدهنده ورود به سیستم را بدون بروز خطا انجام نمیدهد.
 
 داشبورد قبل از باز کردن پنجره بازشو این را تشخیص میدهد و به جای اینکه اجازه دهد ورود بیصدا (#8046) از کار بیفتد، فرمان تونل را نشان میدهد.
 
@@ -221,11 +242,11 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 دو فوروارد مورد نیاز است و فقط یک فوروارد هنوز ناموفق است:
 
 - **`20128`** (درگاه داشبورد) مبدأ را true-localhost میکند، این چیزی است که باعث میشود OmniRoute سرور پاسخگوی تماس PKCE را به طور کامل راهاندازی کند — یک مبدا LAN هرگز به آن شاخه نمیرسد.
-- **`1455`** (درگاه تماس ثابت ارائه دهنده) جایی است که مرورگر به آن بازگردانده می شود. باید به Loopback سرور تونل بزند.
+- **`1455`** (درگاه پاسخ تماس ثابت ارائه دهنده) جایی است که مرورگر به آن بازگردانده می شود. باید به Loopback سرور تونل بزند.
 
 هنگام اتصال xAI یا Grok CLI `1455` را با `56121`/`56122` و `20128` را با پورت داشبورد واقعی خود تعویض کنید. تونل را باز نگه دارید تا زمانی که اتصال فعال نشان داده شود.
 
-> **دسترسی SSH ندارید؟** Codex و Grok CLI نیز یک توکن چسبانده شده — the را می پذیرند** کلید API را بچسبانید** /** auth.json را وارد کنید** برگه در گفتگوی اتصال. آن مسیر هیچ تماس برگشتی ندارد، بنابراین از هر مبدایی کار می کند. Codex علاوه بر این، یک نشانه دسترسی خالی یا یک لکه جلسه `~/.codex/auth.json` را می پذیرد. یک نشانه دسترسی شخصی غیرشفاف Codex (`at-...`) وارد میشود** نشانه دسترسی** برگه حساب قبل از ذخیره توکن بررسی می شود. طول عمر توکن محدود است و باید چرخانده شود، حتی زمانی که صادرکننده پیشنهاد انقضا ندارد. حذف اتصال محلی، توکن بالادستی را باطل نمی کند. لغو آن در https://chatgpt.com/admin/access-tokens. این سازگاری با یک اعتبار رسمی برای استقرار خصوصی قابل اعتماد است، نه یک تأیید. صفحه نشانه دسترسی اختصاصی در حال حاضر فضاهای کاری Business و Enterprise را توصیف می کند. اسناد احراز هویت عمومی Codex هنوز Enterprise را توصیف می کنند.
+> **دسترسی SSH ندارید؟** Codex و Grok CLI نیز یک توکن چسبانده شده — the را می پذیرند** کلید API را بچسبانید** /** auth.json را وارد کنید** برگه در گفتگوی اتصال. آن مسیر هیچ تماس برگشتی ندارد، بنابراین از هر مبدایی کار می کند. Codex علاوه بر این، یک نشانه دسترسی خالی یا یک لکه جلسه `~/.codex/auth.json` را می پذیرد. یک نشانه دسترسی شخصی غیرشفاف Codex (`at-...`) وارد میشود** نشانه دسترسی** برگه حساب قبل از ذخیره توکن بررسی می شود. طول عمر توکن محدود است و باید چرخانده شود، حتی زمانی که صادرکننده پیشنهاد انقضا ندارد. حذف اتصال محلی، توکن بالادستی را باطل نمی کند. آن را در <https://chatgpt.com/admin/access-tokens> لغو کنید. این سازگاری با یک اعتبار رسمی برای استقرار خصوصی قابل اعتماد است، نه یک تأیید. صفحه نشانه دسترسی اختصاصی در حال حاضر فضاهای کاری Business و Enterprise را توصیف می کند. اسناد احراز هویت عمومی Codex هنوز Enterprise را توصیف می کنند.
 
 ---
 
@@ -245,86 +266,81 @@ omniroute tokens scopes               # توضیح سه محدوده
 
 ---
 
-## پیکربندی یک CLI برنامه‌نویسی از کاتالوگ راه‌دور
+## پیکربندی کدگذاری CLI از کاتالوگ راه دور
 
-`omniroute configure` کاتالوگ زندهٔ مدل‌های **سرور فعال** را می‌خواند و یک پیکربندی روی **دستگاه شما** می‌نویسد.
+`omniroute configure` را می خواند** سرور فعال** کاتالوگ مدل زنده و یک پیکربندی روی آن می نویسد** شما** دستگاه
 
 ```bash
 omniroute configure codex
-#   ارائه‌دهندگان: glm, kmc, ollamacloud, opencode-go, …
-#   ارائه‌دهنده: glm
-#   شناسه‌ی مدل: glm/glm-5.2
-#   ✔ نوشته شد ~/.codex/glm52.config.toml
-#   استفاده: codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# غیرتعاملی
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# یک مدل پرکاربرد را در بالای انتخابگر تعاملی نگه می‌دارد
+# keep a frequently used model at the top of the interactive picker
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-انتخابگر فقط شناسه‌های مدل را (هرگز URL یا اعتبارنامه) در فایل محلی `model-preferences.json` نگه می‌دارد که به زمینه و هدف CLI محدود است. موارد مورد علاقه پیش از انتخاب‌های اخیر نمایش داده می‌شوند؛ از `--unfavorite` برای حذف یک مدل انتخاب‌شده از فهرست آن زمینه/هدف استفاده کنید.
+انتخابگر فقط مدل IDs (هرگز URLs یا اعتبار) را در فایل `model-preferences.json` محلی، با محدوده زمینه و هدف CLI نگه میدارد. موارد دلخواه قبل از انتخاب های اخیر نشان داده می شوند. `--unfavorite` برای حذف یک مدل انتخاب شده از لیست context/target استفاده کنید.
 
-پروفایل نوشته‌شده، کلید استنتاج را با متغیر محیطی (`OMNIROUTE_API_KEY`) ارجاع می‌دهد — رمز هرگز روی دیسک نوشته نمی‌شود. برای راه‌اندازی یک‌باره‌ی پایه‌ی Codex (بلوک `[model_providers.omniroute]`)، به [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) مراجعه کنید.
+نمایه نوشته شده به کلید استنباط توسط env var (`OMNIROUTE_API_KEY`) — ارجاع می دهد و این راز هرگز روی دیسک نوشته نمی شود. برای راه اندازی Codex پایه یکباره (بلوک `[model_providers.omniroute]` )، به [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) مراجعه کنید.
 
-### اجرای یک CLI روی راه‌دور (بدون نوشتن پیکربندی)
+### راه اندازی CLI در برابر کنترل از راه دور (بدون پیکربندی نوشته شده است)
 
-`omniroute run <target>` نیز زمینه‌ی فعال را رعایت می‌کند: URL پایه‌ی راه‌دور و اعتبارنامه‌ی زمینه فقط به فرایند ایجادشده تزریق می‌شوند.
+`omniroute run <target>` همچنین زمینه فعال را ارج می نهد: URL پایه راه دور و اعتبار زمینه فقط به فرآیند تخم ریزی شده تزریق می شوند.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → راه‌دور
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# پیش‌نمایش دقیق آنچه اجرا می‌شود (فقط نام کلیدهای env، هرگز مقادیر):
+# Preview exactly what would be spawned (env KEY NAMES only, never values):
 omniroute run codex --dry-run --json
 ```
 
-اهداف: `claude`، `codex`، `aider`، `goose`، `opencode`، `qwen`، `gemini` (منبع واحد: `bin/cli/cli-manifest.mjs`). Qwen و Gemini با یک خانه‌ی موقت و ایزوله اجرا می‌شوند که هنگام خروج حذف می‌شود، بنابراین اجرا هرگز به پیکربندی ابزار شخصی شما دست نمی‌زند یا به آن نشت نمی‌کند.
+اهداف: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (منبع واحد: `bin/cli/cli-manifest.mjs`). Qwen و Gemini با یک خانه ایزوله موقت اجرا میشوند که در هنگام خروج حذف میشود، بنابراین راهاندازی هرگز — را لمس نمیکند یا به پیکربندی ابزار شخصی شما در — نشت میکند.
 
-### دستورهای راه‌اندازی هر CLI
+### دستورات راه اندازی Per-CLI
 
-هر CLI پشتیبانی‌شده یک دستور راه‌اندازی آگاه از راه‌دور دارد (همه‌ی آن‌ها زمینه‌ی فعال را رعایت می‌کنند، یا `--remote <url> --api-key <key>`):
+هر CLI پشتیبانی شده دارای یک فرمان راهاندازی آگاه از راه دور است (همگی به متن فعال یا `--remote <url> --api-key <key>` احترام میگذارند). یک ابزار به یک کلید API نیاز دارد، زیرا نشانه دسترسی برای مدل ها نیست. دستورهایی که یک کلید را در تنظیمات ابزار ذخیره میکنند، اولین دستور موجود را میگیرند: `--api-key`، کلید API ذخیره شده در متن، `OMNIROUTE_API_KEY`.
 
-| CLI         | دستور                      | آنچه می‌نویسد                                                                                                                                                                             |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | پروفایل‌های `~/.codex/<name>.config.toml` (برای هر مدل)                                                                                                                                   |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (برای هر مدل)                                                                                                                                   |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ارائه‌دهنده‌ی سازگار با OpenAI به نام `omniroute` با هر مدل کاتالوگ (اجرا با `opencode -m omniroute/<model>`)                                        |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (حالت CLI) + چاپ تنظیمات افزونه‌ی VS Code برای چسباندن (سازگار با OpenAI، Base URL **بدون** `/v1`)                                             |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + تنظیمات VS Code با `kilocode.*` — سازگار با OpenAI، Base URL **با** `/v1`                                                                         |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI با `cn`) — `provider: openai`، `apiBase` **با** `/v1`، کلید از طریق `${{ secrets.OMNIROUTE_API_KEY }}`                                 |
-| Cursor      | `omniroute setup-cursor`   | مراحل درون‌برنامه‌ای را چاپ می‌کند (Settings → Models → Override OpenAI Base URL **با** `/v1` + کلید + مدل). پیکربندی Cursor یک SQLite مبهم است — فقط پنل چت                              |
-| Roo Code    | `omniroute setup-roo`      | یک JSON وارد‌سازی Roo (`~/.omniroute/roo-settings.json`) می‌نویسد + `roo-cline.autoImportSettingsPath` را تنظیم می‌کند + مراحل UI را چاپ می‌کند (سازگار با OpenAI، Base URL **با** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — ارائه‌دهنده‌ی `openai-compat`، `base_url` **با** `/v1`، کلید از طریق `$OMNIROUTE_API_KEY`                                                                  |
-| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`، `api_url` **با** `/v1`، کلید توسط Zed از `$OMNIROUTE_API_KEY` خوانده می‌شود (هرگز نوشته نمی‌شود)           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **بدون** `/v1` + `GOOSE_MODEL`) + دستورالعمل env                                                                   |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **بدون** `/v1` + `model: openai/<id>`) + دستورالعمل env (`aider --message --yes`)                                                                  |
-| Qwen Code   | `omniroute setup-qwen`     | ورودی V4 `modelProviders.openai` در `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` در `~/.qwen/.env`                                                                                       |
+| CLI         | فرمان                      | آنچه می نویسد                                                                                                                                                                 |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | پروفایل `~/.codex/<name>.config.toml` (در هر مدل)                                                                                                                             |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (در هر مدل)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ارائه دهنده `omniroute` openai سازگار با هر مدل کاتالوگ (اجرای `opencode -m omniroute/<model>`)                                          |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (حالت CLI ) + تنظیمات افزونه کد VS را برای چسباندن چاپ میکند (سازگار با OpenAI، Base URL** بدون** `/v1`)                           |
+| کد کیلویی   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS کد `kilocode.*` تنظیمات — سازگار با OpenAI، Base URL** با** `/v1`                                                                  |
+| ادامه دهید  | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`، `apiBase`** با** `/v1`، کلید از طریق `${{ secrets.OMNIROUTE_API_KEY }}`                        |
+| Cursor      | `omniroute setup-cursor`   | مراحل درون برنامه را چاپ می کند (تنظیمات → Models → لغو OpenAI پایه URL** با** `/v1` + key + مدل). پیکربندی Cursor فقط پنل چت SQLite — مات است                                |
+| رو کد       | `omniroute setup-roo`      | یک Roo import JSON (`~/.omniroute/roo-settings.json`) می نویسد + مجموعه `roo-cline.autoImportSettingsPath` + مراحل UI را چاپ می کند (سازگار با OpenAI، Base URL** با** `/v1`) |
+| Crush       | `omniroute setup-crush`    | ارائه دهنده `~/.config/crush/crush.json` — `openai-compat`، `base_url`** با** `/v1`، کلید از طریق `$OMNIROUTE_API_KEY`                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`، `api_url`** با** `/v1`، کلید خوانده شده توسط Zed از `$OMNIROUTE_API_KEY` (هرگز نوشته نشده است) |
+| غاز         | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST`** بدون** `/v1` + `GOOSE_MODEL`) دستور + انو                                                            |
+| ایدر        | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base`** بدون** `/v1` + `model: openai/<id>`) دستور + env (`aider --message --yes`)                                                           |
+| کد Qwen     | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ورود + `OMNIROUTE_API_KEY` در `~/.qwen/.env`                                                                               |
 
 ```bash
-# OpenCode (ارائه‌دهنده‌ی سازگار با OpenAI، همه‌ی مدل‌های کاتالوگ، VPS راه‌دور)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # فقط مدل‌های مطابق را نگه می‌دارد
-opencode -m omniroute/glm/glm-5.2 "..."          # ابتدا OMNIROUTE_API_KEY را export کنید
+# OpenCode (openai-compatible provider, all catalog models, remote VPS)
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute setup-opencode --only glm,kimi        # keep only matching models
+opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
 
-> OpenCode همچنین یک یکپارچگی **افزونه** غنی‌تر دارد: `omniroute setup opencode`
-> (اکنون با `--remote` نسبت به راه‌دور آگاه است) افزونه‌ی `@omniroute/opencode-plugin` را نصب می‌کند.
-> `setup-opencode` جایگزین سبک و سازگار با OpenAI است. کلید API
-> با `{env:OMNIROUTE_API_KEY}` ارجاع داده می‌شود — هرگز روی دیسک نوشته نمی‌شود.
+> OpenCode نیز غنی تر است** افزونه** یکپارچه سازی: `omniroute setup opencode` (اکنون از راه دور از طریق `--remote` آگاه است) `@omniroute/opencode-plugin` را نصب می کند. `setup-opencode` جایگزین سبک وزن سازگار با openai است. کلید API از طریق `{env:OMNIROUTE_API_KEY}` — ارجاع داده می شود که هرگز روی دیسک نوشته نمی شود.
 >
-> در OpenCode v2 به‌جای آن از `@omniroute/opencode-plugin-v2` استفاده کنید: همان کاتالوگ،
-> با قرارداد بارگذاری متفاوت. وقتی یکپارچگی متصل باشد، کلید را از فروشگاه اعتبارنامه‌ی خود OpenCode می‌خواند، بنابراین یک gateway راه‌دور به کلیدی در `opencode.json` نیاز ندارد.
+> در OpenCode v2، به جای آن `@omniroute/opencode-plugin-v2` استفاده کنید: کاتالوگ یکسان، قرارداد لودر متفاوت. هنگامی که ادغام متصل است، کلید را از فروشگاه اعتبار OpenCode خود می خواند، بنابراین یک دروازه راه دور به هیچ کلید در `opencode.json` نیاز ندارد.
 
 ---
 
-## مدیریت زمینهها (جابجایی بین سرورها)
+## مدیریت زمینه ها (تغییر بین سرورها)
 
-یک **زمینه** (context) یک سرور ذخیره شده است (baseUrl + credential + scope). `omniroute connect`
-یکی از آنها را ایجاد کرده و فعال میکند؛ از آن پس هر دستوری آن را هدف قرار میدهد. آنها را با `omniroute contexts` مدیریت و بینشان جابجا شوید:
+الف** زمینه** یک سرور ذخیره شده است (حوزه + اعتبار baseUrl + ). `omniroute connect` یکی را ایجاد می کند و آن را فعال می کند. از آن به بعد دستورات آن را هدف قرار می دهند. مدیریت و جابجایی بین آنها با `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -337,17 +353,30 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**جابجایی سرورها** — هر دستور بعدی از زمینه فعال پیروی میکند:
+**سوئیچ سرورها** دستورات — از متن فعال پیروی می کنند، به جز [آنهایی که در دستگاه شما باقی می مانند](#commands-that-stay-on-your-machine) :
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
 
-**افزودن یک زمینه به صورت دستی** (به جای `connect`)، بررسی، یا تغییر نام:
+**سرور یک فرمان را انتخاب کنید** بدون تعویض `--context` یک سرور ذخیره شده را نامگذاری می کند، `--base-url` هر آدرسی را می گیرد و `--api-key` کلید ارسال است. آنها قبل و بعد از دستور کار می کنند:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- ترتیب عبارت است از: `--base-url`، `--context`، `OMNIROUTE_BASE_URL`، `OMNIROUTE_CONTEXT`، بافت فعال. دستورات `launch`, `launch-codex`, `fcc-claude` و `setup-*` `OMNIROUTE_BASE_URL` را نمی خوانند . در دستوری که `--port` نیز دارد، `--base-url` و `--context` بر آن پیروز می شوند.
+- اعتبار یک زمینه فقط به سرور آن زمینه می رود.
+- مقدار خالی و زمینه ای که ذخیره نشده است خطا هستند و هیچ درخواستی ارسال نمی شود.
+- دستوری که تغییری را به سرور دیگری ارسال میکند یا از شما میخواهد آن را تأیید کنید، ابتدا آدرس را در stderr چاپ میکند: `Server: https://staging.example.com:20128`. `--quiet` آن را پنهان می کند.
+- چند دستور از یکی از این نام ها برای چیز دیگری استفاده می کنند. بعد از `nodes add`، `--base-url` آدرس گره است. بعد از `cost`، `--api-key` فقط کلیدی را با آن نام یا شناسه نشان می دهد. قبل از دستور، هر دو همچنان سرور و کلید را انتخاب می کنند.
+
+**یک زمینه را به صورت دستی اضافه کنید** (به جای `connect`)، بازرسی یا تغییر نام دهید:
 
 ```bash
 omniroute contexts add staging --url https://staging.example.com:20128 \
@@ -356,18 +385,15 @@ omniroute contexts show staging    # full details for one context
 omniroute contexts rename staging stg
 ```
 
-**حذف یک زمینه** — درخواست تأیید میکند؛ برای رد شدن از آن، `--yes` را ارسال کنید
-(برای اسکریپتها / شلهای غیرتعاملی که در غیر این صورت به طور ایمن رد میشوند، لازم است):
+**یک زمینه را حذف کنید** — درخواست تأیید می کند. برای رد شدن از آن، `--yes` ارسال کنید (برای اسکریپت ها / پوسته های غیر تعاملی لازم است، که در غیر این صورت با خیال راحت از بین می روند):
 
 ```bash
 omniroute contexts remove stg --yes
 ```
 
-> `default` (localhost) قابل حذف نیست. حذف زمینه فعال به `default` بازمیگردد. نکته: حذف یک زمینه فقط اعتبارنامه ذخیره شده **محلی** را حذف میکند —
-> برای از بین بردن واقعی دسترسی، توکن را در سرور با `omniroute tokens revoke <id>` لغو کنید.
+> `default` (localhost) قابل حذف نیست. حذف زمینه فعال به `default` برمی گردد. نکته: حذف یک زمینه فقط حذف می شود** محلی** اعتبار ذخیره شده — رمز روی سرور را با `omniroute tokens revoke <id>` لغو می کند تا در واقع دسترسی را از بین ببرد.
 
-**خروجی / ورودی گرفتن** از زمینهها (مثلاً برای انتقال آنها بین ماشینها). خروجیها به طور پیشفرض اعتبارنامهها را حذف میکنند، از جمله اعتبارنامههای ذخیره شده توسط فایل جایگزین.
-هنگامی که یک پشتیبان قابل حمل حاوی اعتبارنامه مورد نیاز است، به صراحت از `--include-secrets` استفاده کنید:
+**صادرات / واردات** زمینه ها (مثلاً برای جابجایی آنها بین ماشین ها). صادرات به طور پیشفرض اعتبارنامهها را حذف میکند، از جمله اعتبارنامههای ذخیره شده توسط فایل بازگشتی. هنگامی که به یک نسخه پشتیبان دارای اعتبار قابل حمل نیاز است، `--include-secrets` به صراحت استفاده کنید:
 
 ```bash
 omniroute contexts export --out contexts.json     # redacted; default destination: stdout
@@ -376,8 +402,7 @@ omniroute contexts import contexts.json            # overwrite; --merge to keep 
 omniroute contexts migrate --yes                  # move legacy plaintext tokens to keychain
 ```
 
-`--include-secrets` قبل از خروجی گرفتن، ارجاعات keychain را حل میکند و در صورتی که هر اعتبارنامه ارجاع داده شده قابل خواندن نباشد، با شکست مواجه میشود. `--no-secrets` همیشه اولویت دارد.
-فایلهای خروجی به صورت اتمی با حالت `0600` نوشته میشوند. یک خروجی صریح حاوی اطلاعات محرمانه را به عنوان یک ماده محرمانه در نظر بگیرید. در سیستمهای بدون رابط کاربری گرافیکی (headless) که keychain سیستم عامل قابل استفادهای ندارند، CLI به `config.json` با حالت `0600` بازمیگردد و یک هشدار یکبار مصرف چاپ میکند؛ یک خروجی پیشفرض در این حالت سانسور شده باقی میماند.
+`--include-secrets` ارجاعات زنجیره کلید را قبل از صادرات حل می کند و اگر اعتبار ارجاع شده قابل خواندن نباشد با شکست مواجه می شود. `--no-secrets` همیشه اولویت دارد. فایل های صادراتی به صورت اتمی با حالت `0600` نوشته می شوند. صادرات صریح حاوی راز را به عنوان یک ماده مخفی در نظر بگیرید. در سیستمهای هدلس بدون جاکلیدی OS قابل استفاده، CLI با حالت `0600` به `config.json` برمیگردد و یک هشدار یکباره چاپ میکند. یک صادرات پیش فرض در این حالت ویرایش شده باقی می ماند.
 
 ---
 

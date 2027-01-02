@@ -24,16 +24,16 @@
 លំនាំជាច្រើនដោយឯករាជ្យ ដែលឧស្សាហកម្មបានកំណត់ឈ្មោះយ៉ាងច្បាស់ — នេះគឺជាសញ្ញានៃភាពស្របគ្នាដ៏ខ្លាំងបំផុត
 (យើងមិនបានចម្លងបញ្ជីត្រួតពិនិត្យទេ ប៉ុន្តែយើងបានឈានទៅដល់ឧត្តមានុវត្តន៍ត្រឹមត្រូវដូចគ្នា)។
 
-| ក្របខណ្ឌយោង                                | ស្ថានភាពរបស់យើង                                                                                                                                                                                                                                                                  | ចំណាត់ថ្នាក់                               |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| **OWASP DSOMM** (5 កម្រិត, 5 វិមាត្រ)      | រឹងមាំនៅកម្រិត 3 ហើយកំពុងឈានទៅកម្រិត 4 ក្នុង _អាំងតង់ស៊ីតេនៃការធ្វើតេស្ត_ និង _ជម្រៅនៃការវិភាគស្ថិតិ_។ ស្ថាប័នភាគច្រើនស្ថិតនៅកម្រិត 1–2។                                                                                                                                         | **L3→L4**                                  |
-| **OpenSSF Scorecard** (18 ការត្រួតពិនិត្យ) | យើងឆ្លងកាត់ CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities, Dangerous-Workflow។ **ចន្លោះខ្វះខាត៖** Branch-Protection លើ `main` ត្រូវបានបិទ; actions មួយចំនួនមិនត្រូវបានកំណត់ជាប់នឹងកំណែជាក់លាក់។ | **~7–8/10**                                |
-| **SLSA** (4 កម្រិត)                        | `npm publish --provenance` + `id-token: write` + ការបង្កើត build ដែលបង្ហោះដោយ GitHub = **L2** ហើយកំពុងខិតទៅរក L3។ ខ្វះ builder ដែលបានពង្រឹងសុវត្ថិភាព/ដាច់ដោយឡែកសម្រាប់ L3+។                                                                                                     | **L2→L3**                                  |
-| **SonarQube "Clean as You Code"**          | ទស្សនវិជ្ជាដូចគ្នាបេះបិទ៖ ច្រក ratchet ទប់ស្កាត់ _ការថយចុះ_ (កូដថ្មីមិនធ្វើឱ្យរង្វាស់កាន់តែអាក្រក់ឡើយ)។ **ភាពខុសគ្នា៖** Sonar ណែនាំឱ្យមានលក្ខខណ្ឌតែ **មួយចំនួនតូច** ប៉ុណ្ណោះ; យើងមានច្រកប្រមាណ ~46 (ហានិភ័យនៃភាពនឿយហត់)។                                                         | **ស្របគ្នា ដោយមានចំណុចត្រូវប្រុងប្រយ័ត្ន** |
-| **លំនាំ Quality-Ratchet**                  | ការអនុវត្តជាឯកសារយោង៖ ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip។ មានភាពទំនើបជាងឧទាហរណ៍សាធារណៈភាគច្រើន។                                                                                                                                    | **គំរូល្អឥតខ្ចោះ**                         |
-| **DORA 2024**                              | ខ្លាំងណាស់លើអ័ក្ស _ស្ថិរភាព_។ ហានិភ័យ៖ ច្រកធ្ងន់ៗអាចបង្កើន _រយៈពេលដឹកនាំ_ — ត្រូវបានកាត់បន្ថយតាមរយៈការបែងចែក fast-gates ប៉ុន្តែនៅមានចន្លោះខ្វះខាតផ្នែក coverage (សូមមើលផ្នែកទី 2)។                                                                                               | **ខ្លាំង (ស្ថិរភាព)**                      |
-| **OWASP LLM Top 10 (2025)**                | យើងគ្របដណ្តប់ហានិភ័យលេខ #1 (prompt-injection) ដោយប្រើ runtime guard + promptfoo (eval) + garak (red-team)។ ទាំងនេះជាឧបករណ៍ស្តង់ដារក្នុងឧស្សាហកម្ម។                                                                                                                               | **បានគ្របដណ្តប់**                          |
-| **Mutation testing**                       | Stryker ដំណើរការរៀងរាល់យប់ ជាមួយកម្រិតកំណត់ 70/50 និងម៉ូឌុលសំខាន់ៗ 8។ ការឯកភាពទូទៅក្នុងឧស្សាហកម្ម (60% សម្រាប់កូដដែលមានស្រាប់ / 80% សម្រាប់កូដថ្មី ដំណើរការរៀងរាល់យប់) — **យើងធ្វើបានលើសពីនេះ**។ **ចន្លោះខ្វះខាត៖** ពិន្ទុនេះមិនទាន់ជា ratchet នៅឡើយ។                            | **ជិតសម្រេចបានទាំងស្រុង**                  |
+| ក្របខណ្ឌយោង                             | ស្ថានភាពរបស់យើង                                                                                                                                                                                                                                                | ចំណាត់ថ្នាក់                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| **OWASP DSOMM** (5 កម្រិត, 5 វិមាត្រ)     | រឹងមាំនៅកម្រិត 3 ហើយកំពុងឈានទៅកម្រិត 4 ក្នុង _អាំងតង់ស៊ីតេនៃការធ្វើតេស្ត_ និង _ជម្រៅនៃការវិភាគស្ថិតិ_។ ស្ថាប័នភាគច្រើនស្ថិតនៅកម្រិត 1–2។                                                                                                                                                  | **L3→L4**                       |
+| **OpenSSF Scorecard** (18 ការត្រួតពិនិត្យ) | យើងឆ្លងកាត់ CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities, Dangerous-Workflow។ **ចន្លោះខ្វះខាត៖** Branch-Protection លើ `main` ត្រូវបានបិទ; actions មួយចំនួនមិនត្រូវបានកំណត់ជាប់នឹងកំណែជាក់លាក់។ | **~7–8/10**                     |
+| **SLSA** (4 កម្រិត)                     | `npm publish --provenance` + `id-token: write` + ការបង្កើត build ដែលបង្ហោះដោយ GitHub = **L2** ហើយកំពុងខិតទៅរក L3។ ខ្វះ builder ដែលបានពង្រឹងសុវត្ថិភាព/ដាច់ដោយឡែកសម្រាប់ L3+។                                                                                               | **L2→L3**                       |
+| **SonarQube "Clean as You Code"**     | ទស្សនវិជ្ជាដូចគ្នាបេះបិទ៖ ច្រក ratchet ទប់ស្កាត់ _ការថយចុះ_ (កូដថ្មីមិនធ្វើឱ្យរង្វាស់កាន់តែអាក្រក់ឡើយ)។ **ភាពខុសគ្នា៖** Sonar ណែនាំឱ្យមានលក្ខខណ្ឌតែ **មួយចំនួនតូច** ប៉ុណ្ណោះ; យើងមានច្រកប្រមាណ ~46 (ហានិភ័យនៃភាពនឿយហត់)។                                                                             | **ស្របគ្នា ដោយមានចំណុចត្រូវប្រុងប្រយ័ត្ន** |
+| **លំនាំ Quality-Ratchet**               | ការអនុវត្តជាឯកសារយោង៖ ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip។ មានភាពទំនើបជាងឧទាហរណ៍សាធារណៈភាគច្រើន។                                                                                                                     | **គំរូល្អឥតខ្ចោះ**                  |
+| **DORA 2024**                         | ខ្លាំងណាស់លើអ័ក្ស _ស្ថិរភាព_។ ហានិភ័យ៖ ច្រកធ្ងន់ៗអាចបង្កើន _រយៈពេលដឹកនាំ_ — ត្រូវបានកាត់បន្ថយតាមរយៈការបែងចែក fast-gates ប៉ុន្តែនៅមានចន្លោះខ្វះខាតផ្នែក coverage (សូមមើលផ្នែកទី 2)។                                                                                                       | **ខ្លាំង (ស្ថិរភាព)**               |
+| **OWASP LLM Top 10 (2025)**           | យើងគ្របដណ្តប់ហានិភ័យលេខ #1 (prompt-injection) ដោយប្រើ runtime guard + promptfoo (eval) + garak (red-team)។ ទាំងនេះជាឧបករណ៍ស្តង់ដារក្នុងឧស្សាហកម្ម។                                                                                                                         | **បានគ្របដណ្តប់**                  |
+| **Mutation testing**                  | Stryker ដំណើរការរៀងរាល់យប់ ជាមួយកម្រិតកំណត់ 70/50 និងម៉ូឌុលសំខាន់ៗ 8។ ការឯកភាពទូទៅក្នុងឧស្សាហកម្ម (60% សម្រាប់កូដដែលមានស្រាប់ / 80% សម្រាប់កូដថ្មី ដំណើរការរៀងរាល់យប់) — **យើងធ្វើបានលើសពីនេះ**។ **ចន្លោះខ្វះខាត៖** ពិន្ទុនេះមិនទាន់ជា ratchet នៅឡើយ។                                                 | **ជិតសម្រេចបានទាំងស្រុង**            |
 
 ---
 
@@ -301,13 +301,13 @@ v3.8.27 បង្ហាញថា គោលការណ៍នេះក៏អន�
 
 ## ប្រភព (ការអនុវត្តល្អបំផុតក្នុងឧស្សាហកម្ម)
 
-- គំរូកម្រិតភាពចាស់ទុំ DevSecOps របស់ OWASP (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "សរសេរកូដឱ្យស្អាតនៅពេលអ្នកសរសេរ" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- យន្តការរឹតបន្តឹងគុណភាព (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- ការកែលម្អកូដជាបន្តបន្ទាប់ដោយប្រើយន្តការរឹតបន្តឹង (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- របាយការណ៍ស្ថានភាព DevOps ឆ្នាំ 2024 របស់ DORA — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- ការអនុវត្តល្អបំផុតសម្រាប់ការធ្វើតេស្តបម្លែង (Stryker) — https://stryker-mutator.io
-- វិសាលភាពនៃការធ្វើតេស្តជាលំនាំប្រឆាំង (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- ហានិភ័យកំពូលទាំង 10 របស់ OWASP សម្រាប់កម្មវិធី LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- ការធ្វើតេស្តកិច្ចសន្យា (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps គំរូកាលកំណត់ (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "ស្អាតដូចអ្នកសរសេរកូដ" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Ratchets គុណភាព (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- ការកែលម្អកូដជាបន្តបន្ទាប់ដោយប្រើ Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 ស្ថានភាព DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- ការធ្វើតេស្តការផ្លាស់ប្តូរការអនុវត្តល្អបំផុត (Stryker) — <https://stryker-mutator.io>
+- គ្របដណ្តប់ដូចជាការប្រឆាំងលំនាំ (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP កំពូលទាំង 10 សម្រាប់កម្មវិធី LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- ការធ្វើតេស្តកិច្ចសន្យា (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

@@ -16,30 +16,20 @@ kalmar sirri a duk lokacin aiwatarwa ba.
 
 ## Yadda yake aiki
 
-1. `getMachineTokenSync()` yana karanta ID na na'urar hardware ta hanyar `node-machine-id`
-   (yana koma wa ga tsagwaron kirtani idan an gaza, wanda ke kashe tantance sahihancin CLI).
-2. Yana lissafa `HMAC-SHA256(machine_id, salt)` sannan ya mayar da cikakken taƙaitaccen
-   hex mai haruffa 64 — token da ake iya sake samarwa iri ɗaya, wanda ba za a iya juyawa ba kuma yake da alaƙa da wannan na'ura.
-3. CLI yana aika token ɗin a matsayin `x-omniroute-cli-token` ne kawai idan wurin da aka
-   tantance URL ne na loopback kai tsaye (`localhost`, `127.0.0.0/8`, ko
-   loopback IPv6). Buƙatun da ke ɗauke da token ɗin suna amfani da `redirect: error`, don haka karkatarwa ta cikin gida
-   ba za ta iya tura shi zuwa wani tushe ba. Mahallai na nesa suna amfani da
-   token na samun dama mai iyakantaccen fage a maimakon haka. Idan ba za a iya samar da token ɗin ba, CLI yana barin kan buƙatar
-   ba tare da shi ba, sannan `omniroute doctor` ya ba da rahoton gazawar maimakon ɗaukar tsagwaron token
-   a matsayin ingantacce.
-4. Sabar (`src/server/authz/policies/management.ts`) tana sake lissafa
-   token ɗin da ake sa ran samu da salt iri ɗaya sannan ta kwatanta ta hanyar `timingSafeEqual` domin
-   hana gano shi ta hanyar bambancin lokacin aiwatarwa.
+1. `getMachineTokenSync()` yana karanta na'urar hardware ID ta hanyar `node-machine-id` (ya koma cikin kirtani mara komai akan gazawa, yana kashe auth CLI ).
+2. Yana ƙididdige `HMAC-SHA256(machine_id, salt)` kuma ya dawo da cikakken hex 64-char hex digest — ƙayyadaddun ƙayyadaddun alama, mara juyowa da ke daura da wannan injin.
+3. CLI tana aika alamar a matsayin `x-omniroute-cli-token` kawai zuwa uwar garken wannan na'ura: madauki URL (`localhost`, `127.0.0.0/8`, ko loopback IPv6) akan tashar sabar. Waɗannan su ne tashoshin jiragen ruwa a cikin `PORT` (20128 lokacin da ba a saita shi ba), `DASHBOARD_PORT` da `API_PORT`, da kuma waɗanda uwar garken mai gudana ya rubuta a cikin `<DATA_DIR>/server/.ports/`. Wani shirin zai iya amsawa akan kowane tashar jiragen ruwa, don haka yi amfani da maɓallin API ko mahallin wurin. Alamar da kuka saita a cikin `OMNIROUTE_CLI_TOKEN` tana zuwa kowane madauki URL. Buƙatun ɗauke da alamar suna amfani da `redirect: error`, don haka turawa gida ba zai iya tura shi zuwa wani asali ba. Hanyoyi masu nisa suna amfani da alamar samun dama a maimakon. Idan ba a samo asali ba, CLI ta tsallake kan taken kuma `omniroute doctor` ta ba da rahoton gazawar maimakon ɗaukar alama mara kyau a matsayin mai inganci.
+4. Sabar (`src/server/authz/policies/management.ts`) tana ƙididdige alamar da ake sa ran tare da gishiri iri ɗaya kuma tana kwatanta ta hanyar `timingSafeEqual` don hana haɓaka tushen lokaci.
 
-## Siffofin tsaro
+## Kaddarorin tsaro
 
-| Siffa                              | Bayani                                                                                                                                                                                                                                                                        |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback kawai**                 | Ana karɓarsa ne kawai idan alamar kasancewar takwaran sabar a cikin gida da aka amince da ita (wadda aka samo daga ainihin adireshin takwaran TCP) ta nuna loopback. Ba a taɓa amincewa da kan `Host` da abokin ciniki ke sarrafawa wajen tantance kasancewa a cikin gida ba. |
-| **Kwatantawa cikin lokaci ɗaya**   | `crypto.timingSafeEqual` yana hana hare-haren da suka dogara da bambancin lokaci.                                                                                                                                                                                             |
-| **Ba za a iya juyawa ba**          | Ba za a iya dawo da machine-id daga sakamakon HMAC ba.                                                                                                                                                                                                                        |
-| **Ba a kauce wa kariyar `always`** | Ana tantance `isAlwaysProtectedPath()` kafin duba token na CLI. `/api/shutdown` da `/api/settings/database` koyaushe suna buƙatar JWT.                                                                                                                                        |
-| **Ba za a iya fitarwa ba**         | Ba a taɓa rubuta token ɗin zuwa faifai ko saka shi cikin rajista ba.                                                                                                                                                                                                          |
+| Dukiya                                 | Daki-daki                                                                                                                                                                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-kawai**                     | An karɓa kawai lokacin da amintaccen tambarin yanki na uwar garken (wanda aka samo daga ainihin adireshin tsarar TCP ) ya ce loopback. Ba a taɓa amincewa da taken `Host` mai sarrafa abokin ciniki don wurin ba. |
+| **Kwatanta-lokaci-lokaci**             | `crypto.timingSafeEqual` yana hana harin lokaci.                                                                                                                                                                  |
+| **Ba mai jujjuyawa ba**                | fitarwa HMAC ba zai iya dawo da injin-id ba.                                                                                                                                                                      |
+| **A kan hanyoyin `always` -protected** | Karɓa, kamar yadda akan sauran hanyoyin gudanarwa: ana duba alamar kafin `isAlwaysProtectedPath()`, wanda ke kiyaye waɗannan hanyoyin kawai lokacin da aka kashe shiga.                                           |
+| **Ba za a iya fitarwa ba**             | Ba a taɓa rubuta alamar zuwa faifai ko shiga ba.                                                                                                                                                                  |
 
 ## Gishirin tsoho (bazuwar ƙima ga kowace shigarwa)
 
@@ -78,14 +68,16 @@ hosts masu amfani da yawa ana ba da shawarar wannan, domin `machine-id` na kowac
 
 ## Fayiloli
 
-| Fayil                                     | Manufa                                      |
-| ----------------------------------------- | ------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Samar da token (`getMachineTokenSync`)      |
-| `bin/cli/utils/cliToken.mjs`              | Kwafin wannan hanyar samarwa a ɓangaren CLI |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt bazuwar kowace shigarwa da aka adana   |
-| `src/server/authz/headers.ts`             | Konstant ɗin `CLI_TOKEN_HEADER`             |
-| `src/server/authz/policies/management.ts` | Tabbatarwa a ɓangaren saba                  |
-| `src/server/authz/routeGuard.ts`          | Duba loopback host (`isLoopbackHost`)       |
+| Fayil                                     | Manufar                                              |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Samuwar alamar (`getMachineTokenSync`)               |
+| `bin/cli/utils/cliToken.mjs`              | CLI-gefe madubi na iri daya samu                     |
+| `<DATA_DIR>/cli-token-salt.json`          | Dagewar bazuwar da aka saka gishiri                  |
+| `<DATA_DIR>/server/.ports/`               | Pid da tashoshin jiragen ruwa na sabobin masu gudana |
+| `src/lib/runtime/serverPortsFile.ts`      | Yana rubuta fayilolin a cikin `server/.ports/`       |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` akai                              |
+| `src/server/authz/policies/management.ts` | Tabbatar da gefen uwar garken                        |
+| `src/server/authz/routeGuard.ts`          | Duban mai masaukin baki (`isLoopbackHost`)           |
 
 ## Duba kuma
 

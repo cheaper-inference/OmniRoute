@@ -4,23 +4,11 @@
 
 ---
 
-OmniRoute quét các phản hồi lỗi từ upstream để tìm các tín hiệu cho biết một
-**tài khoản của nhà cung cấp đã ngừng hoạt động vĩnh viễn** (bị đình chỉ / vô hiệu hóa / cấm do vi phạm ToS) và khi
-khớp, chuyển kết nối đó sang **trạng thái `banned` cuối cùng** để kết nối này không
-còn được chọn cho các yêu cầu. Đây là nội dung được cấu hình bởi thẻ cài đặt
-**Security → Banned Keywords** ("Các từ khóa bổ sung kích hoạt việc phát hiện tài khoản
-bị cấm vĩnh viễn. Các từ khóa tích hợp sẵn luôn được áp dụng.").
+OmniRoute quét các phản hồi lỗi ngược dòng để tìm các tín hiệu cho biết nhà cung cấp** tài khoản đã chết vĩnh viễn** (bị treo/hủy kích hoạt/bị cấm ToS) và khi khớp, sẽ chuyển kết nối đó thành một** trạng thái `banned` đầu cuối** vì vậy nó không còn được chọn cho các yêu cầu. Đây là những gì** Cài đặt → Khả năng phục hồi → Từ khóa bị cấm** cấu hình thẻ cài đặt ("Từ khóa bổ sung kích hoạt phát hiện lệnh cấm tài khoản vĩnh viễn. Từ khóa tích hợp luôn được áp dụng.").
 
-Trang này trình bày danh sách tích hợp sẵn, luồng phát hiện, phạm vi áp dụng, cách thêm
-từ khóa tùy chỉnh một cách an toàn và cách khôi phục một kết nối bị gắn cờ. Bản thân trạng thái
-cuối cùng là một phần của mô hình khả năng phục hồi — xem
-[RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Các trạng thái cuối cùng").
+Trang này ghi lại danh sách tích hợp, quy trình phát hiện, phạm vi của nó, cách thêm từ khóa tùy chỉnh một cách an toàn và cách khôi phục kết nối bị gắn cờ. Bản thân trạng thái đầu cuối là một phần của mô hình khả năng phục hồi — xem [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md) ("Trạng thái đầu cuối").
 
-**Nguồn tham chiếu chính xác:** `open-sse/services/accountFallback.ts`
-(`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`),
-cùng với `open-sse/services/errorClassifier.ts` cho lớp xác minh không phải trạng thái cuối cùng
-(`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) và cho
-nhánh 403 sử dụng lớp này.
+**Nguồn của sự thật:** `open-sse/services/accountFallback.ts` (`ACCOUNT_DEACTIVATED_SIGNALS`, `getMergedBannedSignals()`, `isAccountDeactivated()`), cộng với `open-sse/services/errorClassifier.ts` cho lớp xác minh không đầu cuối (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) và cho nhánh 403 sử dụng nó.
 
 ## Từ khóa tích hợp
 
@@ -59,7 +47,9 @@ Lưu ý: các cụm từ thoáng qua phổ biến như**`rate limit`** / `429` �
 ```
 upstream error response
   → body stringified + lowercased
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → isAccountDeactivated(body):
+      a custom keyword anywhere in the body   [substring match]
+      or a built-in keyword outside quotes, in a body that is not an HTML page
   → match?
       → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
       → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
@@ -70,69 +60,40 @@ upstream error response
 ```
 
 - Trận đấu là một** chuỗi con không phân biệt chữ hoa chữ thường** tìm kiếm trên phản hồi** thân hình** (`isAccountDeactivated`, `accountFallback.ts`).
-- Thiết bị đầu cuối `banned` vĩnh viễn kích hoạt trên phần thân tín hiệu bị cấm ở bất kỳ trạng thái HTTP** ngoại trừ 408, 429 và 5xx** (trạng thái nhất thời chỉ trích dẫn một cụm từ cấm không phải là lệnh cấm), qua `markAccountUnavailable` → `checkFallbackError`. Càng hẹp**`deactivated`** nhãn (`isActive=false` khi kết nối không có khóa API dự phòng) được ghi bởi đường dẫn `chatCore.ts` nội tuyến trên**HTTP 401 / 403** (được phân loại qua `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Lưu ý đường dẫn `markAccountUnavailable()` ghi trạng thái đầu cuối _other_ —**`expired`** — cho cùng một tín hiệu `ACCOUNT_DEACTIVATED` (thông qua `resolveTerminalConnectionStatus`), do đó, cùng một lệnh cấm có thể xuất hiện dưới dạng `deactivated` hoặc `expired` tùy thuộc vào đường dẫn nào xử lý phản hồi. (Nhận xét mã cũ hơn cho biết "khi nội dung 401 chứa các chuỗi này" — thể hiện rõ hành vi hiện tại.)
+- MỘT** tích hợp sẵn** từ khóa chỉ được tính theo lời nói của chính nhà cung cấp. Trang HTML đến từ proxy hoặc CDN trước nhà cung cấp nên đây không phải là phán quyết. Một từ khóa mà lỗi chỉ lặp lại giữa các dấu ngoặc kép (`Unknown value: '...'`) cũng không phải là một từ khóa.** Phong tục** từ khóa không có ngoại lệ.
+- Thiết bị đầu cuối `banned` vĩnh viễn kích hoạt trên phần thân tín hiệu bị cấm ở bất kỳ trạng thái HTTP** ngoại trừ 408, 429 và 5xx** (trạng thái nhất thời chỉ trích dẫn một cụm từ cấm không phải là lệnh cấm), qua `markAccountUnavailable` → `checkFallbackError`. Càng hẹp**`deactivated`** nhãn được viết bởi đường dẫn `chatCore.ts` nội tuyến trên**HTTP 401 / 403** (được phân loại qua `classifyProviderError` → `ACCOUNT_DEACTIVATED`) khi kết nối không có khóa API dự phòng và cài đặt ở trên sẽ tắt kết nối. Khi cài đặt bị tắt hoặc nằm ngoài phạm vi của nó, đường dẫn đó ghi `banned` và để nguyên `isActive`. Lưu ý đường dẫn `markAccountUnavailable()` ghi trạng thái đầu cuối _other_ —**`expired`** — cho cùng một tín hiệu `ACCOUNT_DEACTIVATED` (thông qua `resolveTerminalConnectionStatus`), do đó, cùng một lệnh cấm có thể xuất hiện dưới dạng `deactivated` hoặc `expired` tùy thuộc vào đường dẫn nào xử lý phản hồi. (Nhận xét mã cũ hơn cho biết "khi nội dung 401 chứa các chuỗi này" — thể hiện rõ hành vi hiện tại.)
 - Kết nối `banned` bị loại khỏi lựa chọn ở mọi nơi trạng thái thiết bị đầu cuối được lọc (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
-## Phạm vi — những nhà cung cấp nào được quét
+## Phạm vi — mà nhà cung cấp được quét
 
-**Tất cả nhà cung cấp.** Việc kiểm tra chạy trong quy trình xử lý lỗi chung mà
-mọi yêu cầu upstream thất bại đều đi qua — quy trình này **không** chỉ giới hạn
-ở các trình thu thập OAuth/gói đăng ký. Trạng thái kết thúc thu được áp dụng cho
-từng **kết nối**, không phải từng nhà cung cấp.
+**Tất cả các nhà cung cấp.** Quá trình kiểm tra diễn ra trong quy trình xử lý lỗi chung mà mọi yêu cầu ngược dòng không thành công đều chảy qua —.** không** có cổng vào máy cạp OAuth/subscription. Trạng thái đầu cuối kết quả là mỗi** sự liên quan** , không phải theo nhà cung cấp.
 
-Tuy vậy, các _chuỗi_ tích hợp sẵn hướng đến những nhà cung cấp dạng gói đăng ký/OAuth
-có nguy cơ bị cấm thực sự (ChatGPT Web Codex, Claude Web, Codex, Muse Spark,
-Antigravity). Một nhà cung cấp dùng khóa API chỉ kích hoạt bộ phát hiện nếu phần
-thân lỗi của nhà cung cấp đó chứa nguyên văn một trong các chuỗi con.
+Điều đó nói lên rằng, _strings_ tích hợp hướng tới các nhà cung cấp subscription/OAuth có rủi ro bị cấm thực sự (ChatGPT Web Codex, Claude Web, Codex, Muse Spark, Antigravity). Nhà cung cấp khóa API sẽ chỉ ngắt trình phát hiện nếu phần thân lỗi của nó thực sự chứa một trong các chuỗi con.
 
-`autoDisableBannedScope` (`all` | `subscription`, mặc định `all`) kiểm soát việc
-một kết quả khớp có đồng thời chuyển `isActive=false` hay không. `subscription`
-chỉ các tài khoản đăng nhập (gói đăng ký trả phí và tài khoản miễn phí, bao gồm
-các phiên dùng cookie web). Tùy chọn này vẫn ghi `testStatus=banned` cho các khóa
-API trả trước nhưng giữ chúng trong nhóm định tuyến. Thiết kế lâu dài là cơ chế
-ghi đè theo từng nhà cung cấp và từng tài khoản; enum toàn cục là phiên bản triển
-khai đầu tiên.
+`autoDisableBannedScope` (`all` | `subscription`, `all` mặc định ) kiểm soát liệu một trận đấu có lật `isActive=false` hay không. `subscription` có nghĩa là chỗ ngồi kiểu đăng nhập (đăng ký trả phí và tài khoản miễn phí, bao gồm cả phiên cookie web). Nó vẫn ghi lại `testStatus=banned` cho các khóa API trả trước nhưng để chúng trong nhóm định tuyến. Thiết kế bền vững là tùy chọn ghi đè cho mỗi nhà cung cấp và mỗi tài khoản; enum toàn cầu là lần cắt đầu tiên.
 
-## Từ khóa cấm tùy chỉnh
+Khi `autoDisableBannedAccounts` tắt (mặc định) hoặc nằm ngoài phạm vi, tài khoản bị từ chối sẽ giữ `isActive=true`. Nó vẫn không nhận được lưu lượng truy cập nào, vì chỉ riêng trạng thái `banned` đã loại trừ nó khỏi lựa chọn và kiểm tra tình trạng chứng chỉ định kỳ sẽ bỏ qua nó: kiểm tra chứng chỉ vượt qua không chứng minh được rằng thượng nguồn đã dỡ bỏ việc từ chối. Các công việc nền tự gọi ngược dòng (đồng bộ hóa mô hình, kiểm tra tình trạng mô hình, ping và đánh thức hạn ngạch, đặt lại tín dụng, đăng ký hàng ngày) cũng bỏ qua tài khoản `banned`. Việc làm mới mã thông báo, kiểm tra kết nối không thành công hoặc thời gian hồi chiêu mới không thay thế trạng thái `banned` của tài khoản vẫn còn.
 
-Thêm hoặc xóa từ khóa trong **Bảo mật → Từ khóa cấm** (được lưu dưới dạng cài đặt
-toàn cục `customBannedSignals` qua `PATCH /api/settings`). Chúng được **thêm vào**
-danh sách tích hợp sẵn — không bao giờ thay thế danh sách đó — và được tải lại
-ngay khi lưu (cũng như khi khởi động) thông qua `setCustomBannedSignals()`. Mỗi từ
-khóa bị giới hạn ở 200 ký tự; không có giới hạn về độ dài mảng.
+## Từ khóa bị cấm tùy chỉnh
 
-**⚠ Nguy cơ dương tính giả — hãy chọn các cụm từ cụ thể.** Việc phát hiện sử dụng
-phép khớp chuỗi con thô trên toàn bộ phần thân phản hồi và một kết quả khớp là
-**vĩnh viễn** (thời gian chờ 1 năm, khôi phục thủ công). Một từ khóa quá rộng có
-thể khiến một kết nối hoàn toàn bình thường bị cấm:
+Thêm hoặc xóa từ khóa trong** Cài đặt → Khả năng phục hồi → Từ khóa bị cấm** (vẫn tồn tại dưới dạng cài đặt `customBannedSignals` chung thông qua `PATCH /api/settings`). Họ là** thêm vào** danh sách tích hợp — không bao giờ thay thế — và tải lại nóng khi lưu (và khi khởi động) thông qua `setCustomBannedSignals()`. Mỗi từ khóa được giới hạn ở 200 ký tự; không có giới hạn độ dài mảng.
 
-- **Không tốt:** `quota`, `limit`, `error`, `denied` — xuất hiện trong nhiều lỗi tạm thời.
-- **Tốt:** các câu thông báo cấm đầy đủ, ví dụ `your account has been suspended for`,
-  `account permanently banned`, `violation of our terms`.
+**⚠ Rủi ro dương tính giả — chọn cụm từ cụ thể.** Phát hiện là kết quả khớp chuỗi con thô trên toàn bộ nội dung phản hồi và kết quả khớp là** Vĩnh viễn** (Thời gian hồi chiêu 1 năm, phục hồi thủ công). Một từ khóa rộng có thể cấm một kết nối hoàn toàn lành mạnh:
 
-Ưu tiên cụm từ rõ ràng, không mơ hồ và dài nhất mà nhà cung cấp trả về khi tài
-khoản thực sự bị cấm. Nếu chưa chắc chắn, trước tiên hãy theo dõi `lastError` của
-kết nối, sau đó thêm chính xác nội dung đó.
+- **Xấu:** `quota`, `limit`, `error`, `denied` — xuất hiện ở nhiều lỗi nhất thời.
+- **Tốt:** các câu cấm hoàn toàn, ví dụ `your account has been suspended for`, `account permanently banned`, `violation of our terms`.
 
-## Khôi phục kết nối bị gắn cờ
+Thích cụm từ dài nhất rõ ràng mà nhà cung cấp trả lại khi có lệnh cấm thực sự. Khi nghi ngờ, trước tiên hãy xem `lastError` của kết nối, sau đó thêm từ ngữ chính xác.
 
-Các trạng thái kết thúc `banned` / `deactivated` **không bao giờ tự động khôi phục**
-(chúng bị loại khỏi nhịp khôi phục chủ động — chỉ các khoảng chờ `unavailable`
-mới tự khôi phục). Người vận hành phải xóa chúng một cách rõ ràng:
+## Khôi phục kết nối được gắn cờ
 
-1. **Kiểm tra lại kết nối** — thao tác **Kiểm tra** trên bảng điều khiển
-   (`POST /api/providers/{id}/test`); một lần thăm dò thành công sẽ đặt lại
-   `testStatus` thành `active` và xóa các trường lỗi.
-2. **Xác thực lại / chỉnh sửa thông tin xác thực** — đối với nhà cung cấp OAuth,
-   hãy chạy lại quy trình đăng nhập / làm mới; các route tạo/nhập nhà cung cấp sẽ
-   đặt `isActive = true`.
-3. **Bật lại kết nối** — nếu tính năng tự động vô hiệu hóa đã đặt
-   `isActive = false` (phạm vi `all`, hoặc `subscription` đối với kết nối
-   OAuth/cookie/phiên), hãy bật lại sau khi sửa tài khoản.
+Trạng thái `banned` / `deactivated` của thiết bị đầu cuối** không bao giờ tự động phục hồi** (chúng bị loại khỏi dấu tích phục hồi chủ động — chỉ có thời gian hồi chiêu `unavailable` tự phục hồi). Một nhà điều hành phải xóa chúng một cách rõ ràng:
 
-Không có nút "xóa cờ cấm" riêng — việc khôi phục được thực hiện bằng cách kiểm tra
-lại, xác thực lại hoặc bật lại, phù hợp với quy tắc chung về trạng thái kết thúc
-trong [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
+1. **Kiểm tra lại kết nối** — bảng điều khiển** Bài kiểm tra** hành động (`POST /api/providers/{id}/test`); thăm dò thành công sẽ đặt lại `testStatus` thành `active` và xóa các trường lỗi.
+2. **Xác thực lại/chỉnh sửa thông tin xác thực** — dành cho nhà cung cấp OAuth, đăng nhập lại; đối với nhà cung cấp khóa API, hãy lưu khóa mới. Các tuyến đường create/import của nhà cung cấp được đặt `isActive = true`. Chỉ làm mới mã thông báo không xóa được tài khoản còn sót lại.
+3. **Kích hoạt lại kết nối** — nếu tự động tắt bộ `isActive = false` (phạm vi `all` hoặc `subscription` cho kết nối OAuth/cookie/session ), hãy bật lại sau khi sửa tài khoản. Nếu tài khoản vẫn được bật, hãy tắt và bật lại. Dù bằng cách nào, bài kiểm tra chứng chỉ định kỳ tiếp theo có thể xóa trạng thái, ngoại trừ trên các tài khoản Mã hóa Kimi, những tài khoản bị từ chối không xóa được bài kiểm tra kết nối.
+
+Không có nút "xóa cờ cấm" riêng biệt. — recovery được kiểm tra lại, xác thực lại hoặc kích hoạt lại, khớp với quy tắc trạng thái đầu cuối chung trong [RESILIENCE_GUIDE](../architecture/RESILIENCE_GUIDE.md).
 
 ## Cách ly lần thăm dò (kiểm tra tất cả mô hình)
 

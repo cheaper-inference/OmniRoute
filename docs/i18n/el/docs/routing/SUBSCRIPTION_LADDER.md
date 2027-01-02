@@ -121,12 +121,9 @@ quota — μια επί πληρωμή σύνδεση εξυπηρετεί επ'
 
 ## Σύνθεση
 
-Τα `subscription` και `thrifty` είναι τιμές `AutoTier`, επομένως συνδυάζονται με κάθε κατηγορία:
-`auto/coding:thrifty`, `auto/reasoning:subscription` και ούτω καθεξής. Τα δύο απλά αναγνωριστικά
-(`auto/subscription`, `auto/thrifty`) προβάλλονται στο `/v1/models` και στον πίνακα ελέγχου.
+`subscription` και `thrifty` είναι τιμές `AutoTier`, επομένως συνθέτουν με κάθε κατηγορία και κάθε [οικογένεια μοντέλων](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription` και ούτω καθεξής. Τα δύο flat id (`auto/subscription`, `auto/thrifty`) διαφημίζονται στο `/v1/models` και στο ταμπλό.
 
-Κανένα από τα δύο αναγνωριστικά δεν ανήκει στη βαθμίδα επί πληρωμή, επομένως η `isPaidTierAutoId()` επιστρέφει `false` και για τα δύο, και το
-`auto/subscription` παραμένει διαθέσιμο όταν εφαρμόζεται το `hidePaidModels`.
+Κανένα από τα δύο αναγνωριστικά δεν είναι πληρωμένο επίπεδο, επομένως `isPaidTierAutoId()` επιστρέφει `false` και για τα δύο και `auto/subscription` επιβιώνει `hidePaidModels`.
 
 ## Πού βρίσκεται ο κώδικας
 

@@ -45,8 +45,8 @@ Ovi pružatelji usluga nude potpore za registraciju ili promotivne kredite, u sk
 
 Ovi pružatelji usluga imaju** besplatne razine** s određenim ograničenjima:
 
-| Davatelj                        | Besplatno ograničenje                                                                                 | Modeli                                     | Najbolje za |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------- |
+| Davatelj                        | Besplatno ograničenje                                                                                 | Najbolje za                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | **GitHub modeli**               | Revidirani zajednički skup procjenjuje ~ 18M tokens/month                                             | Široka evaluacija modela                   |
 | **Lice koje grli**              | Mali ponavljajući mjesečni skup                                                                       | Eksperimenti i raznolikost modela          |
 | **OpenRouter besplatni modeli** | Zajednički skup s ograničenim zahtjevima; izborna jednokratna nadoplata povećava ponavljajući dodatak | Širok rezervni katalog                     |

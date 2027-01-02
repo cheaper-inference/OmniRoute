@@ -25,18 +25,18 @@ Komplet vejledning til installation og konfiguration af OmniRoute på en VM (VPS
 
 ---
 
-## 1. Konfigurer VM'en
+## 1. Konfigurer VM
 
 ### 1.1 Opret instansen
 
-Hos din foretrukne VPS-udbyder:
+På din foretrukne VPS udbyder:
 
 - Vælg Ubuntu 24.04 LTS
-- Vælg minimumsabonnementet (1 vCPU / 1 GB RAM)
-- Angiv en stærk root-adgangskode, eller konfigurer en SSH-nøgle
-- Notér den **offentlige IP-adresse** (f.eks. `203.0.113.10`)
+- Vælg minimumsplanen (1 vCPU / 1 GB RAM)
+- Indstil en stærk root-adgangskode eller konfigurer SSH nøgle
+- Bemærk** offentlige IP** (f.eks. `203.0.113.10`)
 
-### 1.2 Opret forbindelse via SSH
+### 1.2 Tilslut via SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Installer Docker
 
 ```bash
-# Installer afhængigheder
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Tilføj det officielle Docker-arkiv
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (omdirigering)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tip**: For maksimal sikkerhed bør du begrænse port 80 og 443 til kun at acceptere Cloudflare-IP-adresser. Se afsnittet [Avanceret sikkerhed](#advanced-security).
+> **Tip** : For maksimal sikkerhed skal du begrænse porte 80 og 443 til kun Cloudflare IPs. Sektionen [Avanceret sikkerhed](#6-advanced-security) konfigurerer betroede proxy-adresser i nginx, men begrænser ikke adgangen til disse porte. Anvend denne firewall-begrænsning separat.
 
 ---
 

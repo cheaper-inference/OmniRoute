@@ -1,27 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Bahasa Indonesia)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Bahasa Indonesia)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (alias `cgpt-codex`) menjembatani giliran Codex Responses melalui
-sesi browser ChatGPT yang diautentikasi. Provider ini independen dari provider umum
-`chatgpt-web` yang telah dihentikan dan menggunakan implementasi berlisensi MIT di
-`open-sse/vendor/codex-chatgpt-web/`, yang diperbarui mengikuti commit upstream v4.0.7
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Penghentian provider umum
+Penyedia `chatgpt-web` yang aktif adalah adaptor obrolan browser independen yang dipulihkan di [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Permintaan obrolan biasa dapat menyertakan gambar dan file. Panggilan alat klien terpisah dari aplikasi asli ChatGPT. Pembuatan gambar, pengeditan gambar, dan keluaran Deep Research asli memerlukan jalur penyampaiannya sendiri. Pisahkan hak akun dan izin otomatisasi dari dukungan adaptor. [istilah ChatGPT](https://openai.com/policies/terms-of-use/)
 
-ID provider umum sebelumnya, `chatgpt-web` dan `cgpt-web`, tidak lagi disertakan karena
-asal-usul implementasi pre-key/proof-of-work miliknya tidak dapat dipastikan. Permintaan
-eksplisit ke salah satu ID tersebut, termasuk ID model berawalan garis miring dan alias
-yang tersimpan, ditolak secara tertutup dengan HTTP `410` dan kode **PROVIDER_RETIRED**
-sebelum permintaan upstream apa pun.
+Untuk mentransfer file setelah ekspor asli, unggah file yang Anda pilih ke `POST /v1/files` dan ambil byte-nya dari `GET /v1/files/{id}/content` menggunakan kunci API yang sama. Unggahan disimpan di bawah kunci tersebut sebagai file yang disediakan pengguna.
 
-Migrasi `168_retire_chatgpt_web.sql` menandai koneksi provider yang cocok sebagai tidak
-aktif dan membatalkan lease sesi aktifnya. Migrasi ini mempertahankan riwayat koneksi
-dan daftar izin kunci API; migrasi ini tidak menambahkan akses pengganti ke daftar izin.
-Provider Codex dan koneksinya tidak terdampak oleh penghentian ini.
+### Batasan adaptor browser lokal
+
+Rute obrolan aktif untuk `chatgpt-web` dan `gemini-web` mengekspos `adapter_limits` di `GET /v1/models` dan di katalog dasbor. Nilai-nilai ini menjelaskan penanganan permintaan oleh OmniRoute. Bidang token masih menjelaskan konteks model dan batas yang dikonfigurasi. Bidang `account_context_window` yang terpisah adalah `null` karena katalog tidak dapat mengonfirmasi jendela konteks akun yang masuk.
+
+- ChatGPT Web menyiapkan hingga 24.000 unit kode UTF-16 secara default. Tetapkan `CHATGPT_WEB_MAX_PROMPT_CHARS` ke nilai dari 4.000 hingga 200.000 untuk mengubah batas; bidang `max_prepared_prompt_characters` melaporkan nilai yang digunakan. Pesan pengguna berukuran besar akan ditolak dan putaran lama dalam riwayat yang lebih besar dapat dipadatkan. Adaptor memeriksa lampiran di seluruh riwayat yang dikirimkan. Ia menerima hingga 10 lampiran, 20 MiB per gambar, 50 MiB per file lain, dan total 50 MiB.
+- Gemini Web (`gweb`) menerima lampiran dari pesan pengguna terakhir. Adaptor membatasi pesan pada 10 lampiran, 100 MiB per file non-video dan 2 GiB per video. Bidang `max_total_video_seconds` melaporkan pengaturan `GEMINI_WEB_MAX_VIDEO_SECONDS` lokal, yang defaultnya adalah 300 detik. Ini berlaku untuk MP4, MOV (QuickTime) dan 3GP (3GPP), format yang tercantum dalam `video_duration_limit_mime_types`. Adaptor menolak file dalam format ini jika tidak dapat membaca durasinya. Kirim ulang lampiran sebelumnya jika tindak lanjut memerlukan isinya.
+
+### Pensiun penyedia umum
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) menghentikan penerapan umum sebelumnya karena asalnya tidak dapat diketahui. Migrasi `168_retire_chatgpt_web.sql` menghentikan koneksi sebelumnya dan membatalkan sewa sesi aktifnya sambil mempertahankan riwayat koneksi dan daftar kunci API yang diizinkan. Permintaan `cgpt-web` eksplisit, termasuk model IDs yang diawali garis miring dan alias yang bertahan, masih gagal dengan HTTP `410` dan kode**PROVIDER_RETIRED** sebelum permintaan hulu apa pun.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) menjembatani respons Codex melalui sesi browser ChatGPT yang diautentikasi. Ini independen dari adaptor `chatgpt-web` umum dan menggunakan implementasi yang diperhatikan MIT di bawah `open-sse/vendor/codex-chatgpt-web/`, disegarkan melalui komit v4.0.7 upstream `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Prasyarat
 
@@ -123,7 +125,7 @@ fallback HTTP/SSE sebelum tersambung ke upstream. Transfer kemudian berlangsung 
 
 ## Verifikasi
 
-Jalankan kontrol penyedia tanpa memanggil penyedia yang telah dihentikan:
+Jalankan kontrol penyedia tanpa memanggil penyedia yang dihentikan:
 
 ```bash
 node --import tsx/esm --test \\
@@ -132,7 +134,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Pengaman regresi penghentian tersedia di:
+Penjaga regresi pensiun tinggal di:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

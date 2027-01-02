@@ -229,23 +229,19 @@ kuma an haɗa ta da `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/katsewa suna shiga cikin `RoutingEvent` (`ttftMs`, `itlMs`) kuma ana
 fitar da su a matsayin siffofin span na GenAI/OmniRoute ta hanyar sink na OTel.
 
-## 4. OpenTelemetry / lura da GenAI
+## 4. OpenTelemetry / GenAI abin lura
 
-Fayiloli: `open-sse/services/routing/otel.ts`
+Files: `open-sse/services/routing/otel.ts`
 
-- Mai fitar da OTLP/HTTP JSON wanda ba ya dogaro da wasu dependencies (yana amfani da `fetch` na duniya, ba
-  SDK na `@opentelemetry/*` ba).
-- Spans suna bin ƙa'idodin ma'ana na GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) tare da siffofin routing
-  na OmniRoute (sakamako, matsayi, ttft, sake-gwadawa, fallback).
-- `record()` kawai yana saka abubuwa cikin buffer mai iyaka (O(1)); timer da ke aiki a bango
-  yana tura su ta `POST {endpoint}/v1/traces` ba tare da jira ba. Idan nauyi ya yi yawa,
-  ana zubar da tsofaffin events (`dropped` counter) — ba a taɓa sanya backpressure a kan
-  data plane ba.
-- **A kashe yake sai an saita shi.** Dole ne a saita `OMNIROUTE_OTEL_ENDPOINT` (ko
-  `OTEL_EXPORTER_OTLP_ENDPOINT`); in ba haka ba, ba za a yi rijistar sink ɗin ba
-  kuma babu lambar OTel da za ta gudana.
+- Mai fitar da OTLP/HTTP JSON marar dogaro (yana amfani da `fetch` na duniya, babu `@opentelemetry/*` SDK).
+- Matsakaicin suna bin ƙa'idodin ma'anar GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) da halayen karkatar da OmniRoute (sakamako, matsayi, ttft, sake gwadawa, koma baya).
+- `gen_ai.usage.cache_read.input_tokens` da `gen_ai.usage.cache_creation.input_tokens` wani bangare ne na `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` wani bangare ne na `gen_ai.usage.output_tokens`. Tsawon lokaci yana da su ne kawai lokacin da mai bayarwa ya ba da rahoton su.
+- `gen_ai.request.model` shine sunan samfurin da abokin ciniki ya aiko, misali sunan haɗe. `gen_ai.response.model` shine samfurin da OmniRoute ya kira. `omniroute.combo.name` shine haɗakar da ta warware buƙatar. Waɗannan sunaye ɗaya ne da a cikin kira-log OTLP fitarwa (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Buƙata mai ingantacciyar maɓallin W3C `traceparent` tana haɗawa da alamar mai kira: tazarar tana amfani da wannan alamar alama kuma tana da tazarar mai kiran a matsayin iyayenta. Sauran buƙatun sun fara sabon alama.
+- `omniroute.attempt_id` ta gano ƙoƙari guda ɗaya. `omniroute.correlation_id` shine ƙimar `X-Correlation-Id` da abokin ciniki ya karɓa kuma wanda `call_logs.correlation_id` ke adanawa. Duk yunƙurin koma baya na buƙatu ɗaya raba shi.
+- `record()` kawai ke yin layi a cikin ma'auni mai iyaka (O(1)); mai ƙidayar lokaci na baya yana jujjuyawa ta hanyar `POST {endpoint}/v1/traces` asynchronously. Ƙarƙashin nauyin nauyi an jefar da tsoffin abubuwan da suka faru (`dropped` counter) — ba zai taɓa mayar da matsi na bayanan bayanan ba.
+- `omniroute.client` shine kayan aikin abokin ciniki, misali `claude-code`, `codex` ko `opencode`. Don buƙatu daga zaman `omniroute launch`, kayan aikin ƙaddamarwa ne, duk abin da taken `User-Agent` ya faɗi. Don wasu buƙatun, ƙimar ta fito daga waccan rubutun, a cikin ƙananan haruffa: `claude-code` idan rubutun yana farawa da `claude-cli/` ko ya ƙunshi `claude-code` a ko'ina (kuma a cikin sharhi), `codex` ko `opencode` idan taken ya fara da wannan sunan, in ba haka ba sunan samfurin farko, aƙalla haruffa 40. Ƙimar alama ce don haɗawa, ba hujjar abokin ciniki ba. Wannan kimar kawai ake fitar da ita, ba cikakken labarin ba.
+- **An kashe sai dai idan an saita shi.** `OMNIROUTE_OTEL_ENDPOINT` (ko `OTEL_EXPORTER_OTLP_ENDPOINT`) dole ne a saita; in ba haka ba ba a rajistar sink ɗin ba kuma lambar OTel sifili tana gudana.
 
 ## 5. Bayyanawa
 

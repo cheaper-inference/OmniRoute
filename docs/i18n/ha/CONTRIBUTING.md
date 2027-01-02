@@ -171,7 +171,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -219,7 +219,7 @@ Bayanan kula:
 - Tutocinta na `--check-coverage` suna tilasta 60% statements/lines/functions/branches. Wannan shine cikakken bene na Hard Rule 9 a cikin [`AGENTS.md`](../../../AGENTS.md), ba sandar da ke yanke shawarar jan buƙatun ba.
 - Wurin toshewa shine ratchet ɗaukar hoto: ma'aunin `coverage.*` a cikin [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), wanda CI yayi hukunci** Rufewa** duba. Karanta ƙimar halin yanzu daga waccan fayil ɗin, ba daga doc ba: sakin yana ƙarfafa su da `npm run quality:ratchet -- --update`. Gudun da ya wuce bene 60% na iya gazawa.
 - A kan na'ura mai haɓakawa na yau da kullun `npm run test:coverage` ɗaya ɗaya bazai ƙare ba. Gabaɗayan rukunin yana rubuta dubun gigabytes na ɗanyen ɗaukar hoto na V8, kuma `c8` yana ninka duka a ƙarshen gudu. CI baya tafiyar da ita haka. Kowane naúrar shard na ninka ɗaukar hoto, kuma aikin ɗaukar hoto yana haɗa sakamakon shard zuwa rahoto ɗaya ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sassan "Unit ɗaukar hoto: merged per shard" da "The ɗaukar hoto ratchet gudanar a `test-coverage`").
-- Don karanta sakamakon da ya yanke shawarar buƙatun ja, buɗe shi** Rufewa** duba. Takaitaccen aikin yana ɗaukar rahoton ɗaukar hoto da sakamakon ratchet, kuma kayan aikin `coverage-report` yana riƙe da `coverage-summary.json` da `coverage-report.md`. Aikin yana gudana ne kawai lokacin da kowace naúrar shard ta gudu kuma ta wuce. A kan daftarin buƙatun, akan buƙatun ja, CI yana ƙira da cewa ba shi da canjin lambar, ko kuma bayan jajayen shard,** Rufewa** yana nunawa kamar yadda aka tsallake, ba tare da taƙaice ko kayan tarihi ba. A kan buƙatun ja da ba daftarin aiki ba wanda ya canza lamba kuma an buɗe shi daga reshe na wannan ma'ajiyar, da**PR Coverage Comment** aiki yana aika rahoton azaman sharhi. Lokacin da ɗaukar hoto bai gudana ba, wannan sharhin ya ce ba a samu kayan aikin ɗaukar hoto ba.
+- Don karanta sakamakon da ya yanke shawarar buƙatun ja, buɗe shi** Rufewa** duba. Takaitaccen aikin yana ɗaukar rahoton ɗaukar hoto da sakamakon ratchet, kuma kayan aikin `coverage-report` yana riƙe da `coverage-summary.json` da `coverage-report.md`. Aikin yana gudana ne kawai lokacin da kowace naúrar shard ta gudu kuma ta wuce. A kan daftarin buƙatun, akan buƙatun ja, CI yana rarrabuwa da cewa ba shi da canje-canjen lamba, ko bayan jajayen shard,** Rufewa** yana nunawa kamar yadda aka tsallake, ba tare da taƙaice ko kayan tarihi ba. A kan buƙatun ja da ba daftarin aiki ba wanda ya canza lamba kuma an buɗe shi daga reshe na wannan ma'ajiyar, da**PR Coverage Comment** aiki yana aika rahoton azaman sharhi. Lokacin da ɗaukar hoto bai gudana ba, wannan sharhin ya ce ba a samu kayan aikin ɗaukar hoto ba.
 - Idan PR ya canza lambar samarwa a cikin `src/`, `open-sse/`, `electron/`, ko `bin/`, dole ne ya ƙara ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya.
 - `npm run coverage:report` tana buga cikakken rahoton fayil-by-fayil daga sabon ɗaukar hoto
 - `npm run test:coverage:legacy` tana adana tsofaffin awo don kwatanta tarihi
@@ -229,7 +229,7 @@ Bayanan kula:
 
 Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da madaidaicin madaidaicin abin da kuka canza. Cikakken naúrar suite (sharded a CI, duba [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, filin ɗaukar hoto da ratchet (duba "bayanin kula da bayanai" a sama), kuma ginin samarwa shine alhakin CI yana tafiyar da su a cikin gida yana ƙara wani sigina PR cak ɗin ba zai riga ya ba ku —, kuma akan ƙananan inji zai iya saturate mai watsa shiri (#8084):
 
-- Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
 - Haɗa ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya duk lokacin da lambar samarwa ta canza
 - A cikin fayilolin `node:test`, sanya kowane babban matakin `await` (kamar `await import(...)`) kafin farkon `test()` / `describe()`: ƙarƙashin `--test-force-exit`, gwaje-gwajen da aka yi rajista bayan shi shiru ba zai taɓa gudana ba (#18045; `npm run check:test-tla-order` ya tilasta shi)
@@ -238,14 +238,14 @@ Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_
 
 Matsayin gwaji na yanzu:** Fayilolin gwajin raka'a 122** rufe:
 
-- Masu fassarori masu ba da jujjuyawar tsari
+- Fassara mai bayarwa da canza tsarin
 - Ƙayyadaddun ƙididdigewa, mai watsewar kewayawa, da juriya
 - Cache na Semantic, ƙarfin hali, bin diddigin ci gaba
-- Ayyukan bayanai da tsari (Modules 21 DB )
+- Ayyukan Database da tsari
 - OAuth yana gudana da tabbatarwa
 - Tabbatar da ƙarshen API (Zod v4)
 - MCP kayan aikin sabar da aiwatar da iyaka
-- Ƙwaƙwalwar Ƙwaƙwalwar Ƙwararren Ƙwararren Ƙwararren Ƙwararren Ƙwaƙwalwa
+- Ƙwaƙwalwar Ƙwaƙwalwar Ƙwararren Ƙwararren Ƙwararren Ƙwararren Ƙwararren Ƙwaƙwalwa
 
 ---
 
@@ -298,7 +298,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -316,7 +316,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -408,7 +408,7 @@ Rubuta unit tests a `tests/unit/` waɗanda aƙalla za su rufe:
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Bude PR kuma ƙara `Closes #<issue>` zuwa bayaninsa.

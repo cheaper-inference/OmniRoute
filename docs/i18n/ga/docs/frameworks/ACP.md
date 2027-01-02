@@ -15,34 +15,23 @@ API poiblí chun próisis a thosú nó leideanna a chur isteach. Ní éiríonn a
 
 ## Conarthaí cláraithe
 
-Is é `config/cli-tools-manifest.json` an fhoinse údaráis do dhénártha seolta
-ionsuite, d'argóintí, agus do mhóid inneall. Díorthaíonn an chlárlann a sainmhínithe
-ón léiriú sin. Cuirtear an bhrath i dtaisce ar feadh 60 soicind.
+Is é `config/cli-tools-manifest.json` foinse na fírinne le haghaidh dénártha seolta ionsuite, argóintí, agus modhanna inneall. Faigheann an chlár a sainmhínithe ón léiriú sin. Tá braite i dtaisce ar feadh 60 soicind.
 
-- `acp`: seolann conradh Gemini `gemini --experimental-acp` agus déanann sé cumarsáid
-  trí ACP JSON-RPC atá teorannaithe ag línte, tríd an SDK oifigiúil TypeScript.
-- `stdio-adapter`: coimeádann conarthaí cláraithe eile an cuibheoir oidhreachta le
-  hionchur ar líne nua agus aschur stdout. Cuireann tréimhse neamhghníomhaíochta aschuir
-  dhá shoicind deireadh lena fhreagra. **Ní** dheimhníonn an cuibheoir seo tacaíocht
-  dhúchasach ACP do na CLIanna sin.
+- `acp`: Seolann an conradh Gemini `gemini --acp`. Déanann an iontráil ar leith Antigravity CLI (`agy`) probe `agy --version` agus seolann `agy acp`. Úsáideann an bheirt acu ACP JSON-RPC nua-theoranta tríd an TypeScript SDK oifigiúil .
+- `stdio-adapter`: coinníonn conarthaí cláraithe eile an t-oiriúntóir ionchuir nualíne oidhreachta, stdout-aschuir. Críochnaíonn tréimhse díomhaoin aschuir dhá soicind a freagra. Déanann an cuibheoir seo** nach bhfuil** deimhnigh tacaíocht dúchais ACP dóibh siúd CLIs.
 
-Déanann Gemini an bhratach seolta a dhoiciméadú ina [thagairt CLI](https://geminicli.com/docs/cli/cli-reference/).
-Úsáideann an cliant an [SDK oifigiúil ACP](https://github.com/agentclientprotocol/typescript-sdk)
-le haghaidh túslitreacha, cruthú seisiúin, iarratais leide, fógraí, agus cealú.
+Féach an doiciméadú seolta oifigiúil le haghaidh [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) agus [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Úsáideann an cliant an [ACP SDK oifigiúil](https://github.com/agentclientprotocol/typescript-sdk) le haghaidh tosaigh, cruthú seisiúin, iarratais phras, fógraí agus cealú.
 
-Fanann sainmhínithe gníomhairí saincheaptha faoi rialú an riarthóra mar chonarthaí seolta.
-Má chláraítear dénártha agus argóintí, tugtar pribhléidí áitiúla forghníomhaithe úsáideoir
-an fhreastalaí don phróiseas sin; ní bosca gainimh é an clárú. Ní ghlacann tóireadóirí
-leagain ach leis an inrite cláraithe agus le bratach leagain aitheanta.
+Fanann sainmhínithe gníomhaire custaiméara conarthaí seolta rialaithe ag riarthóir. Deontais dhénártha agus argóintí a chlárú a phróiseálann pribhléidí forghníomhaithe áitiúla an úsáideora freastalaí; Ní bosca gainimh é an clárú. Ní ghlacann tóireadóirí leagan ach an inrite cláraithe agus bratach an leagain aitheanta.
 
-## API inmheánach seolta
+## Seoladh inmheánach API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Ná cuir ar aghaidh ach na hathróga soláthraí a sannadh d'aon ghnó don ghníomhaire seo.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,63 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Úsáid an freagra san fheidhmchlár glaoite.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-Réitíonn `spawn(agentId, options)` an t-inrite agus na hargóintí ón sainmhíniú
-cláraithe. Is iad `cwd` agus `env` na roghanna glaoiteora amháin; diúltaítear don
-seansíniú `spawn(agentId, binary, args, env)` agus do sháruithe inrite.
-Ní thacaíonn an bainisteoir seo le conarthaí seolta HTTP.
+Réitíonn `spawn(agentId, options)` an inrite agus argóintí ón sainmhíniú cláraithe agus glacann sé `cwd` agus `env` mar a roghanna seolta. Is féidir le cód feidhmchláir iontaofa tríú argóint ar leith a rith le `httpMcpServers` agus aisghlaoch nuashonraithe uirlisí le haghaidh seisiún dúchais. Tá an deontas réamhshocraithe folamh. Ní mór don ghníomhaire tacaíocht HTTP MCP a fhógairt sula bhfaigheann sé tuairisceoirí freastalaí ar bith in `session/new`. Gabhann an bainisteoir an deontas ag an seoladh agus úsáideann sé na luachanna céanna chun seisiúin a chruthú. Úsáideann seoladh Antigravity' `--process-per-session` le haghaidh deontas den sórt sin.
 
-Faigheann an próiseas páiste an córas oibriúcháin, an teirminéal, an logchaighdeán, agus
-liosta ceadaithe na dteastas céanna le hoidhreacht agus atá ag na tosaitheoirí CLI. Ní
-chóipeáiltear rúin fhreastalaí/soláthraí ó thimpeallacht an mháthairphróisis. Ní mór na
-dintiúir atá de dhíth ar an CLI roghnaithe a chur ar aghaidh go sainráite nó a sholáthar
-trí fhíordheimhniú áitiúil an CLI féin. Bíonn ceadanna córas comhad an úsáideora áitiúil
-ag an bpróiseas páiste fós agus féadfaidh sé a chumraíocht féin a léamh.
+Faigheann an leanbh oidhreacht ar an gcóras oibriúcháin céanna, teirminéil, locale, agus liosta ceadaithe deimhnithe agus na lainseálaithe CLI. ní chóipeáiltear rúin Server/provider ó thimpeallacht na dtuismitheoirí. Ní mór na dintiúirí a theastaíonn ón CLI roghnaithe a chur ar aghaidh go sainráite nó a sholáthar trí fhíordheimhniú áitiúil an CLI sin féin. Tá ceadanna córas comhaid an úsáideora áitiúil fós ag an bpáiste agus féadfaidh sé a chumraíocht féin a léamh.
 
-## Saolré agus teorainneacha dúchasacha
+## Saolré dúchasach agus teorainneacha
 
-1. Tosaigh an dénártha cláraithe, túslitrigh ACP, agus cruthaigh seisiún atá fréamhaithe
-   san eolaire oibre roghnaithe. Tá teorainn deich soicind leis an túslitriú.
-2. Cuir leid isteach agus bailigh fógraí téacs don seisiún sin amháin.
-   Is é freagra RPC na leide an críochnú, ní tréimhse ciúnais stdout.
-3. Úsáid sprioc-am amháin don leid, lena n-áirítear aon túslitriú neamhchríochnaithe; is é
-   120 soicind an réamhshocrú. Diúltaítear do leideanna comhthráthacha sa phróiseas céanna.
-4. Ar dhul thar am dúchasach, déan iarracht `session/cancel` a úsáid agus cuir deireadh
-   leis an bpróiseas. Tugann fuinneog theoranta 100 ms deis don fhógra sruthlú sula
-   gcuirtear deireadh leis.
-5. Dún staid an iompair agus bain an seisiún nuair a theipeann ar an túslitriú, nuair a
-   dhúnann an nasc, nuair a scoireann an próiseas, nó nuair a mharaíonn an glaoiteoir é.
+1. Sceith an dénártha cláraithe, tosaigh ACP, agus cruthaigh seisiún fréamhaithe ag an eolaire oibre roghnaithe. Tá teorainn deich soicind ag an tionscnamh.
+2. Cuir leid isteach agus bailigh fógraí téacs don seisiún sin amháin. Tugann `sendPromptResult` ar ais an téacs a gabhadh agus an chúis a tuairiscíodh sa fhreagra pras dúchais RPC. Filleann `sendPrompt` téacs do cheachtar inneall.
+3. Bain úsáid as spriocdháta pras amháin, lena n-áirítear aon inisealú neamhchríochnaithe; is é 120 soicind an réamhshocrú. Diúltaítear leideanna comhthráthacha sa phróiseas céanna.
+4. Ar an teorainn ama dúchais, déan iarracht `session/cancel` agus cuir deireadh leis an bpróiseas. Ligeann fuinneog teorann 100 ms an fógra a shruthlú roimh fhoirceannadh.
+5. Dún an staid iompair agus bain an seisiún nuair a theipeann ar thúsú, dúnann an nasc, scoireann an próiseas, nó nuair a mharaíonn an glaoiteoir é.
 
-Diúltaítear d'iarratais ar chead uirlisí. Ní fhógraítear aon chumais chliaint córas comhad
-ná teirminéil. Ní chuireann na srianta seo an dénártha páiste féin i mbosca gainimh agus
-ní ghlacann siad áit shocruithe údaraithe an CLI féin.
+Diúltaítear iarratais ar chead uirlisí. Ní fhógraítear aon chumas cliant córais comhad nó críochfoirt. Ní dhéanann na srianta seo bosca gainimh ar dhénártha an linbh féin ná ní chuirtear in ionad socruithe údaraithe CLI féin.
 
-Coinníonn téacs dúchasach agus stdout/stderr oidhreachta araon 1 MiB de charachtair ar a
-mhéad, agus coinnítear an t-aschur is nuaí le fógra teasctha. Tá fráma sreinge dúchasach
-aonair teoranta do 2 MiB de bhearta roimh pharsáil an SDK. Athshocraítear maoláin do gach leid.
+Coinníonn an téacs dúchais agus an oidhreacht stdout/stderr 1 MiB de charachtair ar a mhéad, ag coinneáil an t-aschur is nua le fógra teasctha. Tá fráma sreang dúchais aonair teoranta do 2 MiB beart roimh pharsáil SDK. Athshocraíonn maoláin in aghaidh an leid.
 
-Seolann `kill(sessionId)` SIGTERM, agus ansin SIGKILL tar éis cúig shoicind mura bhfuil an
-próiseas scortha. Scaoileann dul thar am leide oidhreachta éisteoirí agus amadóirí ach
-fágann sé an seisiún ar fáil do leid eile; fanann glaoiteoirí freagrach as `kill()` nó
-`killAll()` nuair a bhíonn siad críochnaithe.
+cuireann `kill(sessionId)` SIGTERM, ansin SIGKILL tar éis cúig soicind mura bhfuil an próiseas imithe. Scaoileann tréimhsí leid leid oidhreachta éisteoirí agus amadóirí ach fágtar an seisiún ar fáil le haghaidh leid eile; Fanann glaoiteoirí freagrach as `kill()` nó `killAll()` nuair a bheidh siad críochnaithe.
 
-## Teagmhais agus cigireacht
+## Imeachtaí agus cigireacht
 
-Astaíonn an bainisteoir `stdout`, `stderr`, agus `exit`, gach ceann acu le `sessionId`.
-Tuairiscíonn `sessionError` earráid iompair sláintithe. Ní astaítear an teagmhas
-comhoiriúnachta `error` ach nuair atá síntiúsóir aige, ionas nach féidir le dénártha atá
-ar iarraidh earráid EventEmitter gan láimhseáil a chruthú.
+Astaíonn an bainisteoir `stdout`, `stderr`, agus `exit`, gach ceann acu le `sessionId`. Tuairiscíonn `sessionError` earráid shláintithe iompair. Ní astaítear an teagmhas comhoiriúnachta `error` ach amháin nuair a bhíonn síntiúsóir aige, mar sin ní féidir le dénártha atá in easnamh a bheith ina chúis le hearráid EventEmitter neamhláimhsithe.
 
-- Tugann `getSession(sessionId)` seisiún bainistithe nó `undefined` ar ais.
-- Fágann `getActiveSessions()` seisiúin atá stoptha nó á stopadh as an áireamh.
-- Níl `sendInput(sessionId, input)` ar fáil ach do chuibheoir oidhreachta beo;
-  diúltaíonn ACP dúchasach d'ionchur amh chun a shruth JSON-RPC a chosaint.
-- Cuireann `killAll()` deireadh le gach seisiún atá á bhainistiú ag an ásc sin.
+Breathnaítear ar fhógraí `tool_call` agus `tool_call_update` le haghaidh casadh reatha an tseisiúin tionscnaimh san aisghlao nuashonraithe roghnach. Iompraíonn gach nuashonrú an glao uirlis ID agus féadfaidh sé sonraí toraidh nó earráide a áireamh. Déanann an t-oibrí an glao uirlis agus faigheann sé a thoradh go díreach. Déileáil le gach pálasta breathnaithe mar shonraí neamhiontaofa.
+
+- Filleann `getSession(sessionId)` seisiún bainistithe nó `undefined`.
+- ní áirítear seisiúin stoptha nó stadanna `getActiveSessions()`.
+- níl `sendInput(sessionId, input)` ar fáil ach le haghaidh cuibheoir oidhreachta beo; diúltaíonn ACP dúchais ionchur amh chun a sruth JSON-RPC a chosaint.
+- cuireann `killAll()` deireadh le gach seisiún arna bhainistiú ag an ásc sin.
 
 ## Teorainneacha bailíochtaithe
 

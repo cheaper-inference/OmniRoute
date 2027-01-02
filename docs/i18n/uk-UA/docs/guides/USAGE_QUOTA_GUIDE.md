@@ -237,7 +237,7 @@ Request ──▶ quotaCheck()
 | `apiKeyId` | Ключ відстежується |
 | `window` | "день" | "тиждень" | "місяць" |
 | `used` | Вартість, використана в цьому вікні (центи) |
-| `limit` | Ліміт (центи) |
+| `limit` | Обмеження (центи) |
 | `resetAt` | Коли вікно скидається |
 | `createdAt` | Коли зроблено знімок |
 
@@ -260,7 +260,7 @@ Request ──▶ quotaCheck()
 ```bash
 curl -X PUT http://localhost:20128/api/providers/<connection-id> \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -H "Authorization: Bearer oma_live_<admin-token>" \
   -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
 ```
 
@@ -382,7 +382,7 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 За замовчуванням історія використання зберігається для** 90 днів** .
 
-Знімки квот постачальника знімаються окремо з вбудованим обмеженням у 90 днів. Його замінює збережене значення:** Знімки квоти (дні)** у налаштуваннях бази даних приймає значення від 1 до 365, а `retention.quotaSnapshots` у API приймає значення від 1 до 3650. Будь-яке збереження на цій сторінці інформаційної панелі також зберігає значення, показане в полі.
+Знімки квот постачальника знімаються окремо з вбудованим обмеженням у 90 днів. Його замінює збережене значення:** Знімки квоти (дні)** у параметрах бази даних приймає значення від 1 до 365, а `retention.quotaSnapshots` в API приймає значення від 1 до 3650. Збереження налаштувань бази даних на інформаційній панелі також зберігає значення, показане в цьому полі.
 
 ### Очищення
 
@@ -491,5 +491,5 @@ GET /api/usage/analytics?groupBy=apiKey
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Схема для таблиць використання
 - [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — синхронізація цін env вар
 - [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Як `auto/fast`, `auto/cheap` зменшити вартість
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Повний довідник `/api/usage/*`
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Повне посилання на `/api/usage/*`
 - Джерело: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

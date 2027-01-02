@@ -50,9 +50,9 @@
 
 ## Правоприменение
 
-О случаях оскорбительного, преследующего или иного неприемлемого поведения можно сообщить руководителям сообщества, ответственным за обеспечение соблюдения мер безопасности, открыв частную консультацию по вопросам безопасности по адресу:
+О случаях оскорбительного, преследующего или иного неприемлемого поведения можно сообщить лидерам сообщества, ответственным за обеспечение исполнения, открыв частную консультацию по безопасности по адресу:
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-или отправив письмо сопровождающему по адресу diegosouza.pw@outlook.com. Информацию об инцидентах, связанных с безопасностью, см. [`SECURITY.md`](SECURITY.md). Все жалобы будут рассмотрены и расследованы оперативно и справедливо.
+или отправив письмо сопровождающему по адресу <diegosouza.pw@outlook.com>. Информацию об инцидентах, связанных с безопасностью, см. [`SECURITY.md`](SECURITY.md). Все жалобы будут рассмотрены и расследованы оперативно и справедливо.
 
 Все лидеры сообщества обязаны уважать конфиденциальность и безопасность репортера о любом инциденте.
 
@@ -84,17 +84,15 @@
 
 **Последствие**: Постоянный запрет на любые формы публичного взаимодействия в сообществе.
 
-## Attribution
+## Атрибуция
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Настоящий Кодекс поведения адаптирован на основе [Contributor Covenant][homepage] версии 2.1, доступной по адресу
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Рекомендации по воздействию на сообщество были вдохновлены [лестницей соблюдения кодекса поведения Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[домашняя страница]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Ответы на распространенные вопросы об этом кодексе поведения см. в FAQ по адресу:
+<https://www.contributor-covenant.org/faq>. Переводы доступны на
+<https://www.contributor-covenant.org/translations>.

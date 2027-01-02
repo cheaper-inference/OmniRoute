@@ -104,7 +104,8 @@ La riproduzione è abilitata quando `requiresReasoningReplay(provider, model)` r
 - `/(deepseek|zen\/deepseek)-v4/i`
 - `/kimi[-/]k\d/i`
 - `/qwq/i`
-- `/qwen.*think/i`
+- `/qwen(?!.*nothink).*think/i`
+- `/(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i` (Qwen4 preserve_thinking; le varianti `-nothink` restano escluse)
 - `/glm.*think/i`
 - `/^mimo[-.]?v\d/i`
 
@@ -162,6 +163,7 @@ La cache espone due endpoint in `src/app/api/cache/reasoning/route.ts`. Entrambi
 - **Nessun ragionamento, nessuna cache:** `cacheReasoningFromAssistantMessage` restituisce `0` quando il messaggio dell'assistente non ha un campo `reasoning_content` / `reasoning`, quindi le risposte non pensanti non costano nulla.
 - **Anche la scrittura è controllata:** entrambi i siti di chiamata in `chatCore.ts` (non streaming e streaming) chiamano `cacheReasoningFromAssistantMessage()` solo quando `requiresReasoningReplay(provider, model)` è `true` — lo stesso predicato controllato dal lato di lettura. Le installazioni che non toccano mai un provider di riproduzione smettono di pagare per la scrittura, l'aggiornamento dell'indice e lo try/catch su ogni risposta contenente ragionamento.
 - **Fornitori non rigorosi:** Quando `requiresReasoningReplay` è `false` e il formato di destinazione è OpenAI, il traduttore** strisce** qualsiasi campo `reasoning_content` dai messaggi in uscita — OpenAI Chat Completions non lo accetta.
+- **Conservazione opportunistica Qwen4:** L'impostazione predefinita `preserve_thinking` di Qwen4 è attiva e NVIDIA/Inferway accetta l'eco di `reasoning_content` nei turni successivi dello strumento. Questi modelli mantengono client/translated reale o ragionamento catturato sulla cronologia dello strumento in formato OpenAI e riproducono il pensiero memorizzato nella cache sulla cronologia dello strumento di destinazione Claude, mentre le varianti `-nothink` rimangono escluse e gli host non rigidi non ricevono alcun segnaposto sintetico in caso di mancata cache per entrambi i formati di destinazione.
 
 ## Musa Proprietà Opaca-Ragionante
 

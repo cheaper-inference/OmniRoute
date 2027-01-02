@@ -16,31 +16,20 @@ norādīt JWT vai paroli.
 
 ## Kā tas darbojas
 
-1. `getMachineTokenSync()` nolasa aparatūras ierīces ID, izmantojot `node-machine-id`
-   (kļūmes gadījumā izmanto tukšu virkni, atspējojot CLI autentifikāciju).
-2. Tā aprēķina `HMAC-SHA256(machine_id, salt)` un atgriež pilnu 64 rakstzīmju
-   heksadecimālo jaucējvērtību — deterministisku, neatgriezenisku pilnvaru, kas
-   piesaistīta šai ierīcei.
-3. CLI nosūta pilnvaru kā `x-omniroute-cli-token` tikai tad, ja atrisinātais
-   galamērķis ir precīzi norādīts atgriezeniskās cilpas URL (`localhost`,
-   `127.0.0.0/8` vai atgriezeniskās cilpas IPv6). Pieprasījumi, kuros ir šī
-   pilnvara, izmanto `redirect: error`, tādēļ lokāla novirzīšana nevar to pārsūtīt
-   uz citu izcelsmes avotu. Attālināti konteksti tā vietā izmanto ierobežota
-   tvēruma piekļuves pilnvaras. Ja atvasināšana nav pieejama, CLI izlaiž šo galveni,
-   un `omniroute doctor` ziņo par kļūmi, nevis uzskata tukšu pilnvaru par derīgu.
-4. Serveris (`src/server/authz/policies/management.ts`) atkārtoti aprēķina
-   sagaidāmo pilnvaru ar to pašu sāli un salīdzina to, izmantojot `timingSafeEqual`,
-   lai novērstu tās izgūšanu, analizējot izpildes laiku.
+1. `getMachineTokenSync()` nolasa aparatūras iekārtu ID izmantojot `node-machine-id` (kļūmes gadījumā atgriežas pie tukšas virknes, atspējojot CLI autentifikāciju).
+2. Tas aprēķina `HMAC-SHA256(machine_id, salt)` un atgriež pilnu 64 rakstzīmju hex īssavilkumu — kā deterministisku, neatgriezenisku marķieri, kas piesaistīts šai iekārtai.
+3. CLI nosūta marķieri kā `x-omniroute-cli-token` tikai šīs iekārtas serverim: cilpas URL (`localhost`, `127.0.0.0/8` vai loopback IPv6) šī servera portā. Tie ir porti `PORT` (20128. gads, kad tas nav iestatīts), `DASHBOARD_PORT` un `API_PORT`, kā arī tie, kurus darbojas serveris ierakstīja `<DATA_DIR>/server/.ports/`. Cita programma var atbildēt uz jebkuru citu portu, tāpēc izmantojiet API taustiņu vai kontekstu. Marķieris, ko iestatījāt `OMNIROUTE_CLI_TOKEN` tiek novirzīts uz jebkuru atpakaļcilpu URL. Pieprasījumos, kuros ir marķieris, tiek izmantots `redirect: error`, tāpēc vietējā novirzīšana nevar to pārsūtīt uz citu izcelsmi. Tā vietā attālos kontekstos tiek izmantoti tvēruma piekļuves pilnvari. Ja atvasināšana nav pieejama, CLI izlaiž galveni un `omniroute doctor` ziņo par kļūmi, tā vietā, lai tukšu marķieri uzskatītu par derīgu.
+4. Serveris (`src/server/authz/policies/management.ts`) pārrēķina paredzamo marķieri ar to pašu sāli un salīdzina, izmantojot `timingSafeEqual`, lai novērstu uz laiku balstītu izvilkšanu.
 
 ## Drošības īpašības
 
-| Īpašība                                 | Informācija                                                                                                                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Tikai atgriezeniskā cilpa**           | Tiek pieņemta tikai tad, ja servera uzticamā vienādranga savienojuma lokalitātes atzīme (kas iegūta no faktiskās TCP partnera adreses) norāda uz atgriezenisko cilpu. Lokalizācijas noteikšanai nekad neuzticas klienta kontrolētajai `Host` galvenei. |
-| **Konstanta laika salīdzināšana**       | `crypto.timingSafeEqual` novērš laika analīzes uzbrukumus.                                                                                                                                                                                             |
-| **Neatgriezeniska**                     | No HMAC izvades nevar atgūt ierīces ID.                                                                                                                                                                                                                |
-| **Nav `always` aizsardzības apiešanas** | `isAlwaysProtectedPath()` tiek izvērtēta pirms CLI pilnvaras pārbaudes. `/api/shutdown` un `/api/settings/database` vienmēr pieprasa JWT.                                                                                                              |
-| **Nav eksportējama**                    | Pilnvara nekad netiek ierakstīta diskā vai žurnālos.                                                                                                                                                                                                   |
+| Īpašums                           | Detaļas                                                                                                                                                                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tikai cilpa**                   | Tiek pieņemts tikai tad, ja servera uzticamā vienādranga atrašanās vietas zīmogs (kas iegūts no īstās TCP vienādranga adreses) saka cilpu. Klienta kontrolētā `Host` galvene nekad netiek uzticēta atrašanās vietai. |
+| **Pastāvīgā laika salīdzinājums** | `crypto.timingSafeEqual` novērš laika noteikšanas uzbrukumus.                                                                                                                                                        |
+| **Neatgriezenisks**               | HMAC izvade nevar atgūt mašīnas ID.                                                                                                                                                                                  |
+| **`always` -protected maršrutos** | Pieņemts, tāpat kā citos pārvaldības maršrutos: marķieris tiek pārbaudīts pirms `isAlwaysProtectedPath()`, kas saglabā šos maršrutus bloķētus tikai tad, kad pieteikšanās ir atspējota.                              |
+| **Neeksportējams**                | Tokens nekad netiek ierakstīts diskā vai reģistrēts.                                                                                                                                                                 |
 
 ## Noklusējuma sāls (nejauša katrai instalācijai)
 
@@ -84,14 +73,16 @@ resursdatorā varētu aprēķināt tādu pašu pilnvaru.
 
 ## Faili
 
-| Fails                                     | Nolūks                                                         |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Pilnvaras atvasināšana (`getMachineTokenSync`)                 |
-| `bin/cli/utils/cliToken.mjs`              | Tā paša atvasināšanas procesa CLI kopija                       |
-| `<DATA_DIR>/cli-token-salt.json`          | Saglabātais nejaušais katras instalācijas sāls                 |
-| `src/server/authz/headers.ts`             | Konstante `CLI_TOKEN_HEADER`                                   |
-| `src/server/authz/policies/management.ts` | Servera puses pārbaude                                         |
-| `src/server/authz/routeGuard.ts`          | Atgriezeniskās cilpas resursdatora pārbaude (`isLoopbackHost`) |
+| Fails                                     | Mērķis                                             |
+| ----------------------------------------- | -------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Žetonu atvasināšana (`getMachineTokenSync`)        |
+| `bin/cli/utils/cliToken.mjs`              | Tā paša atvasinājuma CLI puses spogulis            |
+| `<DATA_DIR>/cli-token-salt.json`          | Noturējās nejauši instalācijas sāls                |
+| `<DATA_DIR>/server/.ports/`               | Darbojošo serveru PID un porti                     |
+| `src/lib/runtime/serverPortsFile.ts`      | Raksta failus `server/.ports/`                     |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konstante                       |
+| `src/server/authz/policies/management.ts` | Servera puses verifikācija                         |
+| `src/server/authz/routeGuard.ts`          | Atgriezes resursdatora pārbaude (`isLoopbackHost`) |
 
 ## Skatiet arī
 

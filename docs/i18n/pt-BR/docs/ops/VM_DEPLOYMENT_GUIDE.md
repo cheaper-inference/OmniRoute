@@ -25,36 +25,36 @@ Guia completo para instalar e configurar o OmniRoute em uma VM (VPS) com um dom�
 
 ---
 
-## 1. Configure a VM
+## 1. Configure o VM
 
 ### 1.1 Crie a instância
 
-No provedor de VPS de sua preferência:
+No seu provedor VPS preferido:
 
-- Escolha o Ubuntu 24.04 LTS
-- Selecione o plano mínimo (1 vCPU / 1 GB de RAM)
-- Defina uma senha forte para o usuário root ou configure uma chave SSH
-- Anote o **IP público** (por exemplo, `203.0.113.10`)
+- Escolha Ubuntu 24.04 LTS
+- Selecione o plano mínimo (1 vCPU / 1 GB RAM)
+- Defina uma senha root forte ou configure a chave SSH
+- Observe o** IP público** (por exemplo, `203.0.113.10`)
 
-### 1.2 Conecte-se via SSH
+### 1.2 Conectar via SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Atualize o sistema
+### 1.3 Atualizar o sistema
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Instale o Docker
+### 1.4 Instale Docker
 
 ```bash
-# Instale as dependências
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Adicione o repositório oficial do Docker
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -69,18 +69,18 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 apt install -y nginx
 ```
 
-### 1.6 Configure o firewall (UFW)
+### 1.6 Configurar Firewall (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (redirecionamento)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Dica**: Para obter o máximo de segurança, restrinja as portas 80 e 443 apenas aos IPs da Cloudflare. Consulte a seção [Segurança avançada](#advanced-security).
+> **Dica** : para segurança máxima, restrinja as portas 80 e 443 apenas a Cloudflare IPs. A seção [Segurança Avançada](#6-advanced-security) configura endereços proxy confiáveis no nginx, mas não restringe o acesso a essas portas. Aplique essa restrição de firewall separadamente.
 
 ---
 

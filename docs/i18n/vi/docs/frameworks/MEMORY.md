@@ -407,43 +407,43 @@ Quy trình này **khả dụng nhưng không được gọi tự động** trong
 
 ## REST API
 
-Tất cả endpoint đều yêu cầu xác thực quản trị (`requireManagementAuth`).
+Tất cả các điểm cuối đều yêu cầu xác thực quản lý (`requireManagementAuth`).
 
-### Các endpoint bộ nhớ cốt lõi (hiện có + đã cập nhật)
+### Điểm cuối bộ nhớ lõi ( + hiện có được cập nhật)
 
-| Phương thức | Đường dẫn            | Mô tả                                                                                                                                                                                      |
-| ----------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`       | `/api/memory`        | Danh sách phân trang với các bộ lọc: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Phản hồi bao gồm `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`    |
-| `POST`      | `/api/memory`        | Tạo mục nhập (được Zod xác thực: `content`, `key`, `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` không bắt buộc). Gọi `createMemory()`, thực hiện upsert theo `(apiKeyId, key)` |
-| `GET`       | `/api/memory/[id]`   | Truy xuất một mục nhập theo UUID                                                                                                                                                           |
-| `PUT`       | `/api/memory/[id]`   | Cập nhật các trường của mục nhập (`type`, `key`, `content`, `metadata`). Phần thân: `MemoryUpdatePutSchema`. Đồng thời đồng bộ vector nếu có nguồn embedding.                              |
-| `DELETE`    | `/api/memory/[id]`   | Xóa một mục nhập; đồng thời xóa khỏi `vec_memories` (D15) và Qdrant theo cơ chế nỗ lực tối đa. Trả về 404 khi không tìm thấy.                                                              |
-| `GET`       | `/api/memory/health` | Chạy `verifyExtractionPipeline("health-check")` — quy trình khứ hồi tạo→liệt kê→xóa. Trả về `{working, latencyMs, error?}`                                                                 |
+| Phương pháp | Con đường            | Sự miêu tả                                                                                                                                                                                                                                                                                   |
+| ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`       | `/api/memory`        | Danh sách được phân trang với các bộ lọc: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Phản hồi bao gồm `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                 |
+| `POST`      | `/api/memory`        | Tạo mục nhập (Đã xác thực Zod: `content`, `key`, `type` tùy chọn , `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Gọi `createMemory()` để nâng cao `(apiKeyId, key)`                                                                                                                     |
+| `GET`       | `/api/memory/[id]`   | Tìm nạp một mục duy nhất bằng UUID                                                                                                                                                                                                                                                           |
+| `PUT`       | `/api/memory/[id]`   | Cập nhật các trường nhập (`type`, `key`, `content`, `metadata`, `apiKeyId`). Nội dung: `MemoryUpdatePutSchema`. Cũng đồng bộ hóa vectơ nếu nguồn nhúng có sẵn. Trả về 400 khi `apiKeyId` không phải là khóa hiện có và 409 khi `apiKeyId` hoặc `key` mới khớp với bộ nhớ khác của cùng khóa. |
+| `DELETE`    | `/api/memory/[id]`   | Xóa một mục; cũng xóa khỏi nỗ lực tốt nhất của `vec_memories` (D15) và Qdrant. Trả về 404 khi bị thiếu.                                                                                                                                                                                      |
+| `GET`       | `/api/memory/health` | Chạy `verifyExtractionPipeline("health-check")` — khứ hồi tạo danh sách →→ xóa. Trả về `{working, latencyMs, error?}`                                                                                                                                                                        |
 
-### Các endpoint mới của công cụ bộ nhớ (kế hoạch 21)
+### Điểm cuối công cụ bộ nhớ mới (kế hoạch 21)
 
-| Phương thức | Đường dẫn                         | Mô tả                                                                                                                                                                              |
+| Phương pháp | Con đường                         | Sự miêu tả                                                                                                                                                                         |
 | ----------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`      | `/api/memory/retrieve-preview`    | Chạy thử `retrieveMemories` — trả về các kết quả được xếp hạng cùng với điểm số, tầng và số token. Phần thân: `RetrievePreviewSchema`. KHÔNG chèn hoặc sửa đổi bộ nhớ.             |
-| `GET`       | `/api/memory/embedding-providers` | Liệt kê các nhà cung cấp cùng với các mô hình embedding, cho biết nhà cung cấp nào đã được cấu hình khóa API.                                                                      |
-| `GET`       | `/api/memory/engine-status`       | Trả về trạng thái đầy đủ của công cụ: tầng từ khóa, cách phân giải embedding, thống kê kho vector, tình trạng Qdrant, cấu hình xếp hạng lại. Cấu trúc: `MemoryEngineStatusSchema`. |
-| `POST`      | `/api/memory/summarize`           | Kích hoạt thủ công việc thu gọn bộ nhớ. Phần thân: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Trả về `{candidates, tokensSaved}`.                           |
-| `POST`      | `/api/memory/reindex`             | Kích hoạt lập chỉ mục lại vector cho các bộ nhớ có `needs_reindex=1`. Phần thân: `MemoryReindexSchema` (`force`). Trả về `{started, pending}`.                                     |
+| `POST`      | `/api/memory/retrieve-preview`    | Chạy thử `retrieveMemories` — trả về kết quả được xếp hạng với điểm số, bậc, mã thông báo. Thân: `RetrievePreviewSchema`. NOT có tiêm hoặc sửa đổi ký ức không.                    |
+| `GET`       | `/api/memory/embedding-providers` | Liệt kê các nhà cung cấp có mô hình nhúng, cho biết nhà cung cấp nào có khóa API được định cấu hình.                                                                               |
+| `GET`       | `/api/memory/engine-status`       | Trả về trạng thái công cụ đầy đủ: cấp từ khóa, độ phân giải nhúng, số liệu thống kê cửa hàng vectơ, sức khỏe Qdrant, cấu hình xếp hạng lại. Hình dạng: `MemoryEngineStatusSchema`. |
+| `POST`      | `/api/memory/summarize`           | Kích hoạt nén bộ nhớ theo cách thủ công. Nội dung: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Trả về `{candidates, tokensSaved}`.                           |
+| `POST`      | `/api/memory/reindex`             | Reindex vector kích hoạt cho những kỷ niệm với `needs_reindex=1`. Phần thân: `MemoryReindexSchema` (`force`). Trả về `{started, pending}`.                                         |
 
-### Các endpoint cài đặt
+### Điểm cuối cài đặt
 
-| Phương thức | Đường dẫn                               | Mô tả                                                                                                |
+| Phương pháp | Con đường                               | Sự miêu tả                                                                                           |
 | ----------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET`       | `/api/settings/memory`                  | `MemorySettingsExtended` hiện tại đã được chuẩn hóa (7 trường mới + trường cũ)                       |
+| `GET`       | `/api/settings/memory`                  | `MemorySettingsExtended` được chuẩn hóa hiện tại (7 trường mới + kế thừa)                            |
 | `PUT`       | `/api/settings/memory`                  | Cập nhật bất kỳ trường nào từ `MemorySettingsExtendedSchema` (tổng cộng 12 trường)                   |
 | `GET`       | `/api/settings/qdrant`                  | Cài đặt Qdrant hiện tại (`QdrantSettingsSchema`)                                                     |
-| `PUT`       | `/api/settings/qdrant`                  | Cập nhật cài đặt Qdrant. Phần thân: `QdrantSettingsUpdateSchema`. `apiKey` = chuỗi rỗng sẽ xóa khóa. |
-| `GET`       | `/api/settings/qdrant/health`           | Thăm dò khả năng hoạt động đối với phiên bản Qdrant đã cấu hình. Trả về `QdrantHealthResultSchema`.  |
-| `POST`      | `/api/settings/qdrant/search`           | Kiểm tra tìm kiếm ngữ nghĩa trên Qdrant. Phần thân: `QdrantSearchSchema` (`query`, `topK`).          |
-| `POST`      | `/api/settings/qdrant/cleanup`          | Xóa các điểm Qdrant dành cho bộ nhớ đã hết hạn / cũ.                                                 |
-| `GET`       | `/api/settings/qdrant/embedding-models` | Liệt kê các mô hình embedding khả dụng cho Qdrant.                                                   |
+| `PUT`       | `/api/settings/qdrant`                  | Cập nhật cài đặt Qdrant. Thân: `QdrantSettingsUpdateSchema`. `apiKey` = chuỗi trống sẽ loại bỏ khóa. |
+| `GET`       | `/api/settings/qdrant/health`           | Thăm dò độ sống đối với cá thể Qdrant đã được định cấu hình. Trả về `QdrantHealthResultSchema`.      |
+| `POST`      | `/api/settings/qdrant/search`           | Kiểm tra tìm kiếm ngữ nghĩa đối với Qdrant. Nội dung: `QdrantSearchSchema` (`query`, `topK`).        |
+| `POST`      | `/api/settings/qdrant/cleanup`          | Xóa điểm Qdrant cho những ký ức cũ / hết hạn.                                                        |
+| `GET`       | `/api/settings/qdrant/embedding-models` | Liệt kê các mô hình nhúng có sẵn cho Qdrant.                                                         |
 
-Truy vấn danh sách `/api/memory` hỗ trợ phân trang dựa trên `page` (`parsePaginationParams`) **hoặc** `offset` thô — khi có `offset`, tham số này được ưu tiên và một `page` dẫn xuất sẽ được tính toán cho cấu trúc phản hồi.
+Truy vấn danh sách `/api/memory` hỗ trợ phân trang `page` -based (`parsePaginationParams`)** hoặc** `offset` — thô khi có `offset`, nó được ưu tiên và `page` dẫn xuất được tính cho hình dạng phản hồi.
 
 ## Công cụ MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -465,43 +465,37 @@ Xem [MCP-SERVER.md](./MCP-SERVER.md) để biết chi tiết về phương thứ
 
 ## Bảng điều khiển (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` hiện là một **Studio gồm 3 tab**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` bây giờ là một** Studio 3 tab** :
 
-### Tab: Bộ nhớ
+### Thẻ: Ký ức
 
-- Thẻ khái niệm (phần giải thích "Cách hoạt động" có thể thu gọn).
-- Danh sách, tìm kiếm và phân trang theo thời gian thực (chống dội 300 ms).
-- Bộ lọc loại (`factual` / `episodic` / `procedural` / `semantic` / tất cả).
-- Hộp thoại thêm bộ nhớ (khóa, nội dung, loại).
-- Chỉnh sửa trực tiếp (nút bút chì → `PUT /api/memory/[id]`).
-- Xóa từng hàng (kèm hộp thoại xác nhận).
-- Xuất trang hiện tại dưới dạng JSON; nhập JSON thông qua bộ chọn tệp.
+- Thẻ khái niệm (trình giải thích "Cách thức hoạt động" có thể thu gọn).
+- Danh sách, tìm kiếm và phân trang theo thời gian thực (được xuất bản 300 mili giây).
+- Loại bộ lọc (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Phương thức thêm bộ nhớ (khóa, nội dung, loại).
+- Chỉnh sửa nội tuyến (nút bút chì → `PUT /api/memory/[id]`).
+- Nút "Gán khóa" trên các ký ức mà không có khóa API hiện tại nào sở hữu (`PUT /api/memory/[id]` với `apiKeyId`).
+- Xóa trên mỗi hàng (có hộp thoại xác nhận).
+- xuất JSON của trang hiện tại; nhập JSON qua bộ chọn tệp.
 - Các thẻ thống kê: `totalEntries`, `tokensUsed`, `hitRate`.
-- Nút "Thu gọn mục cũ" → `POST /api/memory/summarize` (lần chạy thử đầu tiên hiển thị
-  số lượng ứng viên, sau đó yêu cầu xác nhận).
-- Chấm trạng thái màu xanh lục/đỏ được điều khiển bởi `GET /api/memory/health`.
+- Nút "Cũ nhỏ gọn" → `POST /api/memory/summarize` (chạy thử trước tiên hiển thị số lượng ứng viên, sau đó xác nhận).
+- Một dấu chấm sức khỏe green/red được điều khiển bởi `GET /api/memory/health`.
 
-### Tab: Khu thử nghiệm
+### Thẻ: Sân chơi
 
-- Ô nhập truy vấn + bộ chọn chiến lược (Chính xác / Ngữ nghĩa / Kết hợp) + ngân sách token.
-- "Mô phỏng" → `POST /api/memory/retrieve-preview` — hiển thị các kết quả đã xếp hạng với
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Bảng phân giải cho biết nguồn embedding / kho vector nào đã được sử dụng và
-  liệu có xảy ra chuyển đổi dự phòng hay không.
+- Truy vấn đầu vào bộ chọn chiến lược + (Chính xác / Ngữ nghĩa / Kết hợp) ngân sách mã thông báo +.
+- "Mô phỏng" → `POST /api/memory/retrieve-preview` — hiển thị kết quả được xếp hạng với `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Bảng điều khiển độ phân giải hiển thị kho lưu trữ nguồn/vectơ nhúng nào đã được sử dụng và liệu có xảy ra dự phòng hay không.
 
-### Tab: Công cụ
+### Thẻ: Động cơ
 
-- Bảng trạng thái công cụ (nhãn FTS5 từ khóa, nhãn embedding, nhãn kho vector,
-  nhãn tình trạng Qdrant, nhãn xếp hạng lại).
-- Nút "Lập chỉ mục lại ngay" → `POST /api/memory/reindex`.
-- Bộ chọn nguồn embedding (tự động / từ xa / tĩnh / transformers + các nút bật/tắt).
-- Thẻ cấu hình Qdrant (nút bật/tắt, máy chủ/cổng/bộ sưu tập/khóa, kiểm tra kết nối,
-  kiểm tra tìm kiếm ngữ nghĩa, dọn dẹp).
-- Thẻ cấu hình xếp hạng lại (nút bật/tắt, bộ chọn nhà cung cấp/mô hình).
+- Bảng trạng thái công cụ (chip FTS5 từ khóa, chip nhúng, chip lưu trữ vector, chip sức khỏe Qdrant, chip sắp xếp lại).
+- Nút "Reindex ngay" → `POST /api/memory/reindex`.
+- Nhúng bộ chọn nguồn (chuyển đổi + tự động / từ xa / tĩnh / máy biến áp).
+- thẻ cấu hình Qdrant (bật chuyển đổi, host/port/collection/key, kết nối kiểm tra, kiểm tra tìm kiếm ngữ nghĩa, dọn dẹp).
+- Xếp hạng lại thẻ cấu hình (bật chuyển đổi, bộ chọn provider/model ).
 
-Các cài đặt Bộ nhớ và Qdrant cũng nằm trong
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) dành cho
-giao diện cài đặt cũ/toàn cục.
+Cài đặt bộ nhớ và Qdrant cũng nằm trong `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) cho bề mặt cài đặt legacy/global.
 
 ## Bộ nhớ đệm
 

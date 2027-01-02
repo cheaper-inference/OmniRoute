@@ -318,9 +318,9 @@ Modul domain (masing-masing memiliki satu tabel atau lebih): `apiKeys.ts`, `back
 
 `migrations/` menyimpan 291 file `.sql` berversi (idempoten, transaksional) dan dieksekusi oleh `migrationRunner.ts` saat boot.
 
-Tabel yang dibuat selama migrasi (total 123):
+Beberapa tabel yang dibuat oleh migrasi:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (ditambah tabel virtual FTS5 untuk pencarian memori).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (ditambah tabel virtual FTS5 untuk pencarian memori).
 
 ### 3.3 `src/domain/` — Lapisan domain
 
@@ -402,7 +402,7 @@ open-sse/
 | Penangan                | Tujuan                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------ |
 | `chatCore.ts`           | Saluran obrolan utama (cache, batas kecepatan, perutean kombo, pengiriman pelaksana) |
-| `responsesHandler.ts`   | OpenAI Respons titik masuk API                                                       |
+| `responsesHandler.ts`   | titik masuk OpenAI Responses API                                                     |
 | `embeddings.ts`         | Penyematan                                                                           |
 | `imageGeneration.ts`    | Pembuatan gambar                                                                     |
 | `audioSpeech.ts`        | Teks-ke-ucapan                                                                       |
@@ -437,27 +437,27 @@ Terjemahan hub-and-spoke (OpenAI adalah hub).
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Konverter Penyelesaian Obrolan (digunakan oleh rute `responses/` catch-all).
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Konverter Penyelesaian Obrolan (digunakan oleh rute `responses/` penampung semua).
 
 ### 4.5 `open-sse/services/`
 
 Sorotan (daftar lengkap di bawah `open-sse/services/`):
 
-| Kekhawatiran         | File                                                                                                                                                                                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Perutean kombo       | `combo.ts` (22 strategi), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
-| Mesin Kombo Otomatis | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ketangguhan          | `accountFallback.ts` (penguncian + cooldown), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                      |
-| Kuota                | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| cache                | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Kecerdasan perutean  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Penanganan model     | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Kompresi             | `compression/` — kabel mesin kompresi penuh                                                                                                                                                                                                              |
-| Sesi token +         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Tingkat / manifes    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / jaringan        | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| kumpulan             | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Penggunaan           | `usage.ts`                                                                                                                                                                                                                                               |
+| Kekhawatiran         | File                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Perutean kombo       | `combo.ts` (22 strategi), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                               |
+| Mesin Kombo Otomatis | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Ketangguhan          | `accountFallback.ts` (penguncian + cooldown), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                               |
+| Kuota                | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| cache                | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Kecerdasan perutean  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Penanganan model     | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Kompresi             | `compression/` — kabel mesin kompresi penuh                                                                                                                                                                                                       |
+| Sesi token +         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Tingkat / manifes    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / jaringan        | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| kumpulan             | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Penggunaan           | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ Dua biner diekspos di `package.json` → `bin`:
 
 ## 7. `tests/`
 
-| Direktori                                            | Jenis                                                                                                       |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Pengujian unit melalui test runner native Node (1821 file, ditambah subdirektori `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Pengujian lintas modul + status DB                                                                          |
-| `tests/e2e/`                                         | Pengujian UI Playwright                                                                                     |
-| `tests/e2e/protocol-clients.test.ts`                 | Pengujian e2e protokol MCP/A2A                                                                              |
-| `tests/translator/`                                  | Pengujian khusus penerjemah                                                                                 |
-| `tests/security/`                                    | Regresi keamanan                                                                                            |
-| `tests/load/`                                        | Pengujian beban / stres                                                                                     |
-| `tests/golden-set/`                                  | Output referensi untuk regresi penerjemah                                                                   |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Pendukung                                                                                                   |
+| Direktori                                            | Jenis                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Pengujian unit melalui runner pengujian asli Node (file 1821, ditambah subdir `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Tes status DB + lintas modul                                                                              |
+| `tests/e2e/`                                         | Playwright UI                                                                                             |
+| `tests/e2e/protocol-clients.test.ts`                 | protokol MCP/A2A e2e                                                                                      |
+| `tests/translator/`                                  | Tes khusus penerjemah                                                                                     |
+| `tests/security/`                                    | Regresi keamanan                                                                                          |
+| `tests/load/`                                        | Tes beban/stres                                                                                           |
+| `tests/golden-set/`                                  | Keluaran referensi untuk regresi penerjemah                                                               |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Mendukung                                                                                                 |
 
 Perintah umum:
 
-| Perintah                                                 | Yang dijalankan                                                       |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Semua `tests/unit/*.test.ts` melalui test runner Node (konkurensi 10) |
-| `npm run test:vitest`                                    | Suite Vitest (MCP, autoCombo, cache)                                  |
-| `npm run test:e2e`                                       | Suite UI Playwright                                                   |
-| `npm run test:protocols:e2e`                             | Pengujian e2e protokol MCP + A2A                                      |
-| `npm run test:coverage`                                  | Ambang cakupan (≥60% baris/pernyataan/fungsi/cabang)                  |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Menjalankan satu file                                                 |
+| Memerintah                                                                                                                                    | Apa yang dijalankannya                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Semua `tests/unit/*.test.ts` melalui Node test runner (konkurensi 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                                  |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                   |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                |
+| `npm run test:coverage`                                                                                                                       | Gerbang cakupan (≥ 60% lines/statements/functions/branches)           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | File tunggal dijalankan                                               |
 
 ---
 

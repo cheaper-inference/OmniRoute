@@ -4,45 +4,26 @@
 
 ---
 
-> **Dashibodi:** **Chaos Mode** (upau wa pembeni) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (kipindi cha dashibodi) · `POST /api/skills/collect/chaos` (ufunguo wa API)  
-> **Chanzo:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Dashibodi:**** Hali ya Machafuko** (upau wa kando) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (kipindi cha dashibodi) · `POST /api/skills/collect/chaos` (ufunguo wa API )** Chanzo:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode hutuma **jukumu moja kwa watoa huduma kadhaa kwa wakati mmoja** — kila mtoa huduma anayeshiriki
-huchangia instansi moja ya modeli, na unapata majibu yote yakiwa sambamba (au yakiwa yameunganishwa kwa mfululizo). Hii ni
-sehemu ya utekelezaji wa modeli nyingi, si mkakati wa uelekezaji: trafiki yako ya kawaida ya `/v1/chat/completions`
-haiathiriwi kamwe nayo.
+Hali ya Machafuko inatuma** kazi moja kwa watoa huduma kadhaa mara moja** — kila mtoaji anayeshiriki anachangia mfano mmoja, na unapata majibu yote kando (au kufungwa). Ni sehemu ya utekelezaji ya miundo mingi, sio mkakati wa kuelekeza: trafiki yako ya kawaida `/v1/chat/completions` haiathiriwi nayo.
 
-**Ufafanuzi — kuna vitu vitatu tofauti vinavyotolewa vikiwa na "chaos" katika jina:**
+**Kutoelewana — vitu vitatu tofauti vinaambatana na "machafuko" kwa jina:**
 
-| Kitu                      | Ni nini                                                                                                                                                                                               | Kilipoelezewa                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**            | Ukurasa wa dashibodi + API iliyoelezewa hapa: sambaza jukumu moja kwa watoa huduma wengi (kwa sambamba au kwa ushirikiano).                                                                           | Mwongozo huu                                 |
-| `auto/chaos`              | Kitambulisho cha modeli ya Auto-Combo: usambazaji sambamba, modeli moja kwa kila mtoa huduma, mwito mmoja wa chanzo kwa kila mmoja. Si udungaji wa hitilafu ([maelezo](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Usanidi wa combo ya Chaos | Combo iliyohifadhiwa yenye `config.chaos.enabled` husambaza kwa njia hiyo hiyo (API pekee); `judgeModel` huchagua tu jibu la mwisho, bila mwito wa usanisi.                                           | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Jambo                                | Ni nini                                                                                                                                                                                               | Ambapo kumbukumbu                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Hali ya Machafuko**                | Ukurasa wa dashibodi + API uliofafanuliwa hapa: shabikia kazi moja kwa watoa huduma wengi (sambamba au shirikishi).                                                                                   | Mwongozo huu                                 |
+| `auto/chaos`                         | Kitambulisho cha muundo wa Mchanganyiko Kiotomatiki: feni-nje sambamba, muundo mmoja kwa kila mtoaji, simu moja ya juu kwa kila moja. Sio sindano ya kosa ( [maelezo](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Usanidi wa mchanganyiko wa machafuko | Mchanganyiko unaoendelea na mashabiki wa `config.chaos.enabled` kwa njia ile ile (API-pekee); `judgeModel` huchagua jibu la mwisho tu, hakuna simu ya awali.                                          | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: usambazaji sambamba
+## `auto/chaos`: shabiki-nje sambamba
 
-`auto/chaos` **si** kidhibiti cha udungaji wa hitilafu au majaribio ya ustahimilivu. Kuomba
-`model: "auto/chaos"` kwenye `/v1/chat/completions`:
+`auto/chaos` ni** sivyo** sindano ya makosa au kipimo cha kupima uthabiti. Kuomba `model: "auto/chaos"` kwenye `/v1/chat/completions`:
 
-1. Huunda jopo la **modeli moja kwa kila mtoa huduma**: mgombea wa kwanza wa kila
-   mtoa huduma aliyeunganishwa, kwa mpangilio wa kundi la wagombea, hadi wanachama 5
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, ikiwa na kikomo cha 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Kifurushi cha uzito cha `chaos-mode`
-   huweka tu `weight` ya kila mwanachama; usambazaji hausomi thamani hiyo.
-2. Hutuma ombi lilelile kwa kila mwanachama wa jopo **kwa sambamba**, hivyo ombi moja
-   hugharimu mwito mmoja wa chanzo kwa kila mwanachama wa jopo
-   (`open-sse/services/autoCombo/chaosEngine.ts`, likitumwa kutoka
-   `open-sse/services/combo.ts`).
-3. Hutiririsha mstari mmoja wa hali kwa kila mwanachama wa jopo unapowasili: maoni ya SSE
-   (`: chaos <index> ok|fail <model>`) kwa chaguo-msingi, pamoja na tukio la `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) wakati ombi linaweka
-   `stream_options.include_chaos_parts: true`. Haya hayabebi maandishi ya jibu.
-4. Hutuma jibu **moja** la jopo kama sehemu ya mwisho yenye mtindo wa OpenAI: la mwanachama wa kwanza
-   wa jopo (`auto/chaos` humweka kama `judgeModel`) anapofaulu, vinginevyo
-   la mwanachama aliyefaulu mwisho. Majibu mengine ya jopo hayarejeshwi, kwa hivyo
-   unalipia miito N na kupokea ukamilishaji mmoja.
+1. Hujenga jopo la** mfano mmoja kwa kila mtoa huduma** : mgombea wa kwanza wa kila mtoa huduma aliyeunganishwa, kwa mpangilio wa kundi la wagombea, hadi wanachama 5 (`OMNIROUTE_CHAOS_MAX_PANEL`, iliyo na alama 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Pakiti ya uzani `chaos-mode` huweka tu `weight` ya kila mwanachama; fan-out haisomi.
+2. Hutuma ombi sawa kwa kila mshiriki wa paneli** sambamba** , kwa hivyo ombi moja hugharimu simu moja ya juu kwa kila mshiriki wa paneli (`open-sse/services/autoCombo/chaosEngine.ts`, iliyotumwa kutoka `open-sse/services/combo.ts`).
+3. Hutiririsha laini moja ya hali kwa kila mwanachama wa paneli inapotua: maoni SSE (`: chaos <index> ok|fail <model>`) kwa chaguo-msingi, pamoja na tukio la `omni-chaos-part` (`model`, `index`, `ok`, `error`) wakati ombi limewekwa `stream_options.include_chaos_parts: true`. Hizi hazina maandishi ya kujibu.
+4. Inatuma** moja** jibu la paneli kama sehemu ya mwisho ya mtindo wa OpenAI: mshiriki wa jopo la kwanza (`auto/chaos` huiweka kama `judgeModel`) inapofaulu, vinginevyo mshiriki wa mwisho aliyefaulu. Majibu mengine ya paneli hayarudishwi, kwa hivyo unalipia simu za N na kupokea kukamilika moja.
 
 ## Usanidi
 

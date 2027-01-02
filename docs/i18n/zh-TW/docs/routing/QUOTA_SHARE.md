@@ -404,11 +404,11 @@ QuotaDimension {
 
 ---
 
-## 管線整合
+## 管道整合
 
-### PRE hook (`open-sse/handlers/chatCore.ts`)
+### PRE鉤子 (`open-sse/handlers/chatCore.ts`)
 
-在上游執行器之前、驗證與原則檢查之後執行：
+在身份驗證和策略檢查之後，在上游執行器之前運行：
 
 ```
 resolveComboTargets / handleSingleModel
@@ -420,19 +420,18 @@ resolveComboTargets / handleSingleModel
   → executor.execute()
 ```
 
-**失效開放（Fail-open）**：如果 `enforceQuotaShare` 擲出例外，要求會在
-`pino.warn` 記錄下繼續放行。這可避免配額引擎錯誤阻擋所有流量。
+**失效開放**：如果`enforceQuotaShare`拋出異常，則允許該請求通過`pino.warn`日誌。這可以防止配額引擎錯誤阻止所有流量。
 
-**容量恢復時。** 無論哪種借用模式，在金鑰的份額或池的上限遭拒時，結尾都會使用以下兩種句子之一：
+**當容量恢復時。**在兩種借用模式下，對密鑰份額或池上限的拒絕均以以下兩個句子之一結束：
 
-- `percent` 視窗：`. The <window> window resets at <time>.` 時間是提供者回報的重設時間。
-- 可計數單位：`. Enough <window> usage is expected to clear by <time>.` 時間是滑動視窗所推算的上限，前提是金鑰不再發送其他要求。
+- `percent`視窗： `. The <window> window resets at <time>.`該時間是提供者報告的重置時間。
+- 可計數單位： `. Enough <window> usage is expected to clear by <time>.`如果密鑰沒有發送任何其他內容，則時間是滑動視窗的上限。
 
-`<time>` 是 UTC 中的 ISO 8601 時刻。拒絕回應接著會帶有 `Retry-After`：距離該時刻的完整秒數再加一。等待該時間的用戶端，最多會在該時刻後一秒重試。當時刻未知時，拒絕回應既不會包含該句子，也不會包含標頭。絕對上限拒絕同樣不會包含這兩者。公開程式碼維持為 `quota_share_blocked`。
+`<time>`是UTC中的ISO 8601 瞬間。然後拒絕攜帶`Retry-After`：直到那一刻的整秒，加上一。等待那麼長時間的客戶端最多會在該時刻後一秒重試。當未知時刻時，拒絕既不攜帶句子也不攜帶標題。絕對的上限拒絕不會帶來任何影響。公共代碼仍然是`quota_share_blocked`。
 
-份額拒絕不會觸及共用連線。它不會設定冷卻時間、模型鎖定或提供者斷路器失敗狀態，池中的其他金鑰仍會繼續提供服務。當組合中的所有目標都因金鑰的份額而拒絕時，組合會立即回應 429，不會等待。其回應會透過 `Retry-After` 帶有提示。嵌入路徑會以相同句子結束其拒絕回應，但不會傳送 `Retry-After`。
+共享拒絕不會影響共享連線。它沒有設定冷卻時間，沒有模型鎖定，也沒有提供者斷路器故障，並且池中的其他密鑰將繼續服務。當組合的每個目標都拒絕其共享的金鑰時，組合將立即回答 429。它的答案帶有`Retry-After`提示。如果之前沒有呼叫任何提供者，則拒絕不會被計入`maxGlobalAttempts`。然後，組合會跳過固定到同一連接的其他目標以完成請求的其餘部分，但有兩個例外：模型上限僅拒絕一個模型，並且仍會詢問具有`fallbackOnlyOnQuotaExhaustion`目標，因為它自己的拒絕可以停止組合。嵌入路徑以相同的句子結束其拒絕，並且不發送`Retry-After`。
 
-### POST hook（記錄消耗）
+### POST hook（記錄消費）
 
 成功回應後：
 
@@ -443,62 +442,56 @@ executor returns success
       → fail-open: errors logged as pino.warn, never propagated to client
 ```
 
-**偏移注意事項**：如果回應後 `consume` 失敗，滾動計數器會低估用量。
-來自提供者的飽和度訊號（例如 `anthropic-ratelimit-unified-5h-utilization`）
-會在下一個要求中修正全域估算值。
+**漂移音符**：如果`consume`後回應失敗，則滾動計數器計數不足。來自提供者（例如`anthropic-ratelimit-unified-5h-utilization`）的飽和訊號修正下一個請求的全域估計。
 
-### 組合軟性懲罰（`open-sse/services/combo.ts`）
+### 組合軟懲罰 (`open-sse/services/combo.ts`)
 
-當 `decision.deprioritize === true` 時：
+當`decision.deprioritize === true`時：
 
 ```ts
 if (candidate.quotaSoftPenalty) {
-  score *= QUOTA_SOFT_DEPRIORITIZE_FACTOR; // 預設為 0.7
+  score *= QUOTA_SOFT_DEPRIORITIZE_FACTOR; // default 0.7
 }
 ```
 
-此懲罰會在所有其他評分因素之後套用。它會降低自動組合選取飽和金鑰的機率，但不會硬性封鎖該金鑰。
+處罰是在所有其他評分因素之後進行的。它降低了選擇飽和密鑰的自動組合機率，而無需對其進行硬阻止。
 
-## UI 導覽
+---
 
-### `/dashboard/costs/quota-share` — 主要集區頁面
+## UI演練
 
-元件（全部位於 `src/app/(dashboard)/dashboard/costs/quota-share/`）：
+### `/dashboard/costs/quota-share` —主池頁面
 
-| 元件                   | 用途                                                   |
-| ---------------------- | ------------------------------------------------------ |
-| `QuotaConceptCard`     | 向新使用者說明配額共用的介紹卡片                       |
-| `CreatePoolModal`      | 建立新的配額集區（連線 + 名稱 + 初始分配）             |
-| `PoolCard`             | 每個集區的摘要：名稱、連線、分配數量                   |
-| `DimensionBar`         | 每個維度的堆疊長條圖：各金鑰的分配比例 + 全域使用量    |
-| `AllocationTable`      | 顯示已消耗量、公平分配量、缺額/盈餘及借用旗標的表格    |
-| `BurnRateChart`        | EMA 消耗率折線圖（透過 `dynamic()` 延遲載入 Recharts） |
-| `EditAllocationsModal` | 編輯集區的分配權重、上限及原則                         |
-| `BorrowModeField`      | 精靈中的借用模式選擇器（`saturation` 或 `consent`）    |
-| `LendingBadge`         | 僅在 `consent` 集區中，顯示於出借金鑰上的唯讀徽章      |
+組件（全部在`src/app/(dashboard)/dashboard/costs/quota-share/`）：
 
-出借徽章會顯示百分比；若已設定期限，則會以 UTC 顯示期限並標示時區。
-它會在使用量快照的時間點判斷期限。已過期或無法讀取的期限會顯示為
-`lending expired`。
+| 成分               | 目的                                                 |
+| ------------------ | ---------------------------------------------------- |
+| `QuotaConceptCard` | 向新用戶解釋配額共享的介紹卡                         |
+| `PoolWizard`       | 建立或編輯池：帳戶、計劃限制、金鑰和分配             |
+| `PoolCard`         | 每個池的摘要：名稱、連線、分配計數                   |
+| `DimensionBar`     | 每維堆疊條：每個鍵所佔+全域使用量                    |
+| `AllocationTable`  | 包含已消耗、公平份額、 deficit/surplus、借用標誌的表 |
+| `BurnRateChart`    | EMA燃燒率折線圖（透過`dynamic()`進行惰性 Recharts）  |
+| `BorrowModeField`  | 精靈中的借用模式選擇器（`saturation`或`consent`）    |
+| `LendingBadge`     | 僅在`consent`池中藉出的密鑰上的唯讀徽章              |
 
-頁面 hooks：
+貸款徽章顯示百分比以及設定後的UTC中的截止日期以及指定的區域。它在使用快照時判斷截止時間。已過期或無法讀取的截止日期顯示為`lending expired`。
 
-- `usePools` — 每 30 秒擷取一次 `GET /api/quota/pools`。
-- `usePoolUsage` — 按需擷取 `GET /api/quota/pools/[id]/usage`。
-- `useLocalStoragePoolMigration` — 在掛載時執行一次，遷移舊版 LS 資料。
+頁面掛鉤：
 
-集區精靈的金鑰步驟包含一個 `Show usage by member to key holders` 方塊。它會設定
-集區的 `memberBreakdown` 選項（請參閱[成員使用量](#member-usage)）。下方的精靈會警告：
-知道某個金鑰使用量的人，可以將長條圖與該金鑰配對。勾選方塊後，若該步驟列出的金鑰少於三個
-或多於 20 個，精靈會顯示此警告，因為此時長條圖會保持隱藏。它會計算該步驟中的金鑰數量，
-但無法判斷其中哪些金鑰可以發出請求。
+- `usePools` —每 30 秒取得一次`GET /api/quota/pools`。
+- `usePoolUsage` —按需取得`GET /api/quota/pools/[id]/usage`。
+- `useLocalStoragePoolMigration` —在掛載時運行一次以遷移舊的LS資料。
 
-### `/dashboard/costs/quota-share/plans` — 提供者方案設定
+池嚮導的關鍵步驟有一個`Show usage by member to key holders`框。它設定池的`memberBreakdown`選項（請參閱[成員使用](#member-usage)）。在其下方，嚮導警告知道使用哪個鍵的人可以將條形與該鍵匹配。勾選該方塊後，當該步驟列出的鍵少於 3 個或多於 20 個時，它會這樣顯示，因為條形圖將保持隱藏狀態。它會對步驟中的鍵進行計數，但無法判斷哪些按鍵可以發出請求。
 
-- `ProviderPlanConfigClient.tsx`：下拉式選單，用於選取提供者、檢視解析後的
-  方案（從目錄自動取得或手動覆寫），以及編輯維度。
-- 變更會寫入 `PUT /api/quota/plans/[connectionId]`。
-- 刪除後會還原為目錄方案或空方案。
+### 提供者計畫配置
+
+- 池精靈的第二步是編輯池第一個連接的計畫尺寸。
+- 更改寫入`PUT /api/quota/plans/[connectionId]`。
+- 同一路徑上的`DELETE`恢復到目錄或空計劃。
+
+---
 
 ## 自助式配額 API（選擇啟用）
 
@@ -780,23 +773,23 @@ DB 設定（`quotaStore.*`）會覆寫環境變數。
 
 ---
 
-## 疑難排解
+## 故障排除
 
-### 已設定 Redis 但無法連線
+### Redis已設定但未連接
 
-請確認已安裝 `ioredis`（`npm ls ioredis`），且可連線至 `QUOTA_STORE_REDIS_URL`。連線失敗時，factory 會退回使用 SQLite（以 `warn` 層級記錄）。
+檢查`ioredis`是否已安裝 (`npm ls ioredis`) 並且`QUOTA_STORE_REDIS_URL`是否可存取。連線失敗時，工廠會回退到SQLite （記錄在`warn`）。
 
-### `peek` 傳回過時資料／開放式失敗
+### `peek`返回陳舊/失敗打開
 
-如果 `peek` 擲回錯誤，`enforceQuotaShare` 會將結果視為「允許」（開放式失敗）。請檢查 `pino` 日誌中的 `quota:enforce` 與 `quota:factory` 項目，以找出根本原因。
+如果`peek`拋出異常， `enforceQuotaShare`將結果視為「允許」（失敗開啟）。檢查`pino`日誌中的`quota:enforce`和`quota:factory`條目以確定根本原因。
 
-### 消耗計數器偏移
+### 消耗計數器漂移
 
-如果實際提供者使用量與計數器不同，這屬於預期情況——雙儲存桶滑動視窗在視窗邊界約有 1% 的誤差，而且 `consume` 是在回應後以即發即棄方式執行。飽和度訊號（`saturationSignals.ts`）會以 30 秒 TTL 讀取真實的提供者使用率，並據此調整 `globalUsedPercent`。
+如果實際的提供者使用情況與計數器不同，則預期— 2 桶滑動視窗在視窗邊界處有~ 1% 的誤差，並且`consume`是即發即忘的回應後。飽和訊號 (`saturationSignals.ts`) 使用 30 秒TTL讀取實際提供者利用率，並相應地調整`globalUsedPercent`。
 
-### 集區的消耗速率顯示「無資料」
+### 礦池顯示燃燒率“無數據”
 
-`computeBurnRate` 至少需要 2 個歷史樣本。先前沒有 `consume` 呼叫的新集區將顯示 `tokensPerSecond: 0` 和 `timeToExhaustionMs: null`。
+燃燒率是滑動視窗的代幣消耗除以該視窗的長度（`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`）。它需要計劃中的`tokens`維度和最後一個視窗中的`consume`呼叫。在池被使用一整個視窗之前，該速率低於實際速率。
 
 ---
 

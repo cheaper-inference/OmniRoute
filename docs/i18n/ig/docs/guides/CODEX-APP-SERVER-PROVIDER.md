@@ -56,15 +56,31 @@ Dashboard ahụ anaghị egbochi `~/.codex/auth.json` — dị mma ọ na-ede na
 
 ### Ojiji akaụntụ na kredit
 
-Mepee** Oke ndị na-enye → ojiji** ịhụ windo ojiji akaụntụ Codex App Server abanyela, itule kredit akwụ ụgwọ, yana kredit ntọgharị ụlọ akụ mgbe Codex nyere ya. Nke a na-arụkwa ọrụ maka njikọ Codex ahaziri nke ọma ka iji njem ngwa nkesa. Banye na dashboard, wee họrọ wee gosi na kredit edobere n'ụlọ akụ n'ime onye na-ahọrọ kredit iji tọgharịa oke ojiji akaụntụ Sava App. API ahịa chọrọ nzere njikwa iji depụta ma ọ bụ gbapụta kredit ụlọ akụ. Ụdị nkesa ngwa ma ọ bụ akaụntụ na-ahapụ nkọwa nrụpụta-kredit nwere ike igosi ọnụọgụ na-enyeghị nrụpụta.
+Mepee** Oke ndị na-eweta → ojiji** ịhụ windo ojiji akaụntụ Codex App Server abanyela, itule kredit akwụ ụgwọ, yana kredit ntọgharị ụlọ akụ mgbe Codex nyere ya. Nke a na-arụkwa ọrụ maka njikọ Codex ahaziri nke ọma ka iji njem ngwa Server. Banye na dashboard, wee họrọ wee gosi na kredit edobere n'ụlọ akụ n'ime onye na-ahọrọ kredit iji tọgharịa oke ojiji akaụntụ Sava App. API ahịa chọrọ nzere njikwa iji depụta ma ọ bụ gbapụta kredit ụlọ akụ. Ụdị nkesa ngwa ma ọ bụ akaụntụ na-ahapụ nkọwa nrụpụta-kredit nwere ike igosi ọnụọgụ na-enyeghị nrụpụta.
 
 Ntọgharị akwadoro anaghị ekpochapụ oyiri mpaghara mpaghara OmniRoute maka njikọ ahụ na ndabara: oyi oyi na-aga na njedebe ya. Gbanwuo ọkọlọtọ njiri mara `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` ka ikpochapụ ya, yana mkpọchi ụdị ezinaụlọ Codex njikọ ahụ, ozugbo ọgụgụ ọhụrụ sitere na otu daemon na akaụntụ na-akọ na anabatara iji nkịtị ọzọ.
+
+### Iwu na-agba site Codex n'onwe ya
+
+Site na ndabara Codex anaghị agba iwu na ngwa-ihe nkesa: OmniRoute na-amalite eri ọ bụla na-enweghị ebe mkpochapụ, yabụ Codex enweghị ike ịme iwu nke ya, dezie faịlụ ma ọ bụ mepee onyonyo ebe ahụ. Ngwá ọrụ nke onye ahịa gị na-arụ ọrụ dị ka ọ dị na mbụ. Nke a chọrọ Codex CLI 0.125.0 ma ọ bụ nke ọhụrụ na ngwa-sava. CLI megoro okenye na-eleghara ntọala ahụ anya wee dowe ngwaọrụ nke ya. Ntọala anaghị achịkwa sava MCP nke ị gbakwunyere na `config.toml` nke sava nke ngwa.
+
+Ka Codex mee iwu ebe ahụ, tọọ `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, ma ọ bụ `codexAppServerAllowCommands: "true"` na njikọ `providerSpecificData`. Onye ahịa ọ bụla nwere ike iji onye na-eweta ihe a nwere ike ịme iwu na-agba ọsọ, yabụ gbaa ngwa-sava dị ka onye ọrụ nwere ike ịgụ naanị ihe iwu ndị ahụ chọrọ.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ma ọ bụ `codexAppServerSandbox`) na-esetịpụ oke nke iwu ndị ahụ. Ọ naghị agbanye ma ọ bụ gbanyụọ ha:
+
+| Uru                           | Kedu iwu nwere ike ime                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `read-only`                   | Gụọ faịlụ ọ bụla onye ọrụ-ngwa nwere ike ịgụ. Dee ihe ọ bụla.                                 |
+| `workspace-write` _(ndabere)_ | Otu na-agụ, na dee na-arụ ọrụ ndekọ (`OMNIROUTE_CODEX_APPSERVER_CWD`) na nwa oge directories. |
+| `danger-full-access`          | Enweghị igbe ájá.                                                                             |
+
+Eriri bụ ephemeral: Codex anaghị echekwa ha na diski ngwa-ihe nkesa, yabụ `codex resume` ahụghị ha. Eriri nke ụdị OmniRoute mbụ chekwara na-anọ na diski ahụ.
 
 ### Ụdị na-adịgide adịgide
 
 Ziga `persistent_mode: true` (ma ọ bụ `reasoning.effort: "persistent"`) na `POST /v1/responses` ka ọ mee ka ntụgharị mee ihe ruru awa 24. Ngwa-ihe nkesa ga-agba Codex CLI 0.178.0 ma ọ bụ nke ọhụrụ, banye, wee depụta `persistent` n'etiti mbọ akwadoro ụdị ahụ. Ma ọ bụghị ya, arịrịọ a daa na koodu njehie `persistent_*` tupu ntụgharị amalite.
 
-Na arịrịọ enweghị nkwanye, tinye `background: true` iji nwetaghachi id nzaghachi ka ntụgharị na-aga n'ihu. Jiri id ahụ gụọ ọkwa, kagbuo ntụgharị ma ọ bụ duzie ya. Hụ [ndabere na nzaghachi na-adịgide adịgide](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Jiri `stream: true` ziga arịrịọ ahụ. Arịrịọ enweghị nkwanye na `background: true` na-ada na 502 ka ntụgharị na-aga n'ihu, enweghị ike ịgụ, kagbuo ma ọ bụ duzie site na id. Hụ [ndabere na nzaghachi na-adịgide adịgide](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. ndapụta ọnọdụ
 

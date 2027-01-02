@@ -168,46 +168,57 @@ Jibu ni pamoja na `publicUrl` iliyokabidhiwa (km `https://abcd-1234.ngrok-free.a
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` huratibu CLI ya mfumo ya `tailscale` ili kufichua
-mlango wa API ya ndani kupitia **Funnel** (njia ya Tailscale ya kutoka kwenda
-kwenye intaneti ya umma kwa huduma). Inatumia mzunguko kamili wa uendeshaji:
-usakinishaji, kuingia, kuanzisha daemoni, kuwasha, na kuzima.
+`src/lib/tailscaleTunnel.ts` hupanga mfumo `tailscale` CLI kufichua bandari API ya ndani kupitia** Funeli** (Tailscale's public-internet egress for service). Inaauni mzunguko kamili wa maisha: kusakinisha, kuingia, kuanza kwa daemon, kuwasha, kuzima.
 
-Utekelezaji huendesha `tailscale funnel --bg <port>` (hali ya mandharinyuma). URL
-ya umma huwa na muundo `https://<machine>.<tailnet>.ts.net/`.
+Utekelezaji huomba `tailscale funnel --bg <port>` (hali ya usuli). URL ya umma ina umbo `https://<machine>.<tailnet>.ts.net/`.
 
-### Mahitaji ya awali
+### Masharti
 
-1. Sakinisha Tailscale (au iruhusu OmniRoute ifanye hivyo — tazama endpoint ya `install` hapa chini).
-2. Ingia (`tailscale login` au kupitia endpoint ya `login` ya OmniRoute).
-3. Washa Funnel kwa ajili ya tailnet yako katika dashibodi ya msimamizi wa Tailscale:
+1. Sakinisha Tailscale (au acha OmniRoute ifanye — tazama mwisho wa `install` hapa chini).
+2. Ingia (`tailscale login` au kupitia mwisho wa OmniRoute's `login` ).
+3. Washa Funnel kwa tailnet yako katika kiweko cha msimamizi wa Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Kwenye Linux na macOS, daemoni (`tailscaled`) huhitaji `sudo` ili kudhibitiwa.
-Endpoint za POST zinakubali uga wa hiari wa `sudoPassword`, ambao hupelekwa
-kwenye akiba ya nenosiri ya MITM ya OmniRoute (`getCachedPassword` /
-`setCachedPassword`) kwa muda wa ombi. Windows hutumia usakinishaji chaguo-msingi
-wa huduma katika `C:\Program Files\Tailscale\tailscale.exe`.
+Kwenye Linux na macOS daemon (`tailscaled`) inahitaji `sudo` kudhibiti. Miisho ya POST inakubali sehemu ya hiari `sudoPassword` ambayo inatumwa kwa akiba ya nenosiri ya OmniRoute ya MITM (`getCachedPassword` / `setCachedPassword`) kwa muda wa simu. Windows hutumia usakinishaji wa huduma chaguo-msingi kwa `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Endpoint za REST
+### Nini Wezesha na Acha kubadilika
 
-Tailscale ina kiolesura kipana zaidi kuliko mifumo mingine ya nyuma kwa sababu
-usakinishaji, kuingia, daemoni, na handaki ni masuala tofauti.
+OmniRoute inasimamia ingizo moja katika Tailscale: `/` kwenye bandari 443, ikielekeza kwenye bandari yake ya API.
 
-| Endpoint                              | Mbinu  | Madhumuni                                                                         |
-| ------------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Hali iliyojumuishwa ya handaki (`phase`, `tunnelUrl`, `apiUrl`, n.k.)             |
-| `/api/tunnels/tailscale/check`        | `GET`  | Ukaguzi wa kiwango cha chini: imesakinishwa? umeingia? daemoni inaendeshwa?       |
-| `/api/tunnels/tailscale/install`      | `POST` | Sakinisha Tailscale (matukio ya maendeleo yanayotiririshwa kwa SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Anzisha `tailscaled` kwenye Linux/macOS                                           |
-| `/api/tunnels/tailscale/login`        | `POST` | Anza mchakato wa kuingia; hurudisha `authUrl` ya kufungua kwenye kivinjari        |
-| `/api/tunnels/tailscale/enable`       | `POST` | Anzisha Funnel kwa ajili ya mlango wa API                                         |
-| `/api/tunnels/tailscale/disable`      | `POST` | Simamisha Funnel                                                                  |
+**Wezesha** inafungua kiingilio hicho. Wakati bandari 443 tayari inatumiwa na ingizo lingine Tailscale, au wakati maingizo ya sasa hayawezi kusomeka, hujibu `409` na sababu na haibadilishi chochote.
 
-Endpoint zote za Tailscale zinahitaji uthibitishaji wa usimamizi (tazama
-`routeUtils.ts :: requireTailscaleAuth`).
+**Acha** hufunga ingizo hilo, kisha husoma maingizo tena ili kuyathibitisha. Ikiwa hiyo haiwezi kuthibitishwa, inajibu `500`, handaki hubaki na alama kama imewezeshwa, na unaweza kuangalia hali na `tailscale funnel status`. Jibu lina nyanja mbili zaidi:
 
-Mfano wa kuwasha:
+| Shamba   | Thamani          | Maana                                                                         |
+| -------- | ---------------- | ----------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Funnel imefungwa                                                              |
+| `funnel` | `closed_port`    | Funnel imefungwa, na Funnel sasa imezimwa kwa bandari nzima 443               |
+| `funnel` | `open_elsewhere` | ingizo la OmniRoute limefungwa, lakini lingine huweka bandari 443 wazi        |
+| `daemon` | `stopped`        | OmniRoute ilikuwa imeanza `tailscaled`, na ikaisha                            |
+| `daemon` | `not_ours`       | OmniRoute haikuanza `tailscaled`, kwa hivyo inaendelea kufanya kazi           |
+| `daemon` | `needs_password` | OmniRoute ilianza `tailscaled`, lakini inahitaji `sudoPassword` kuizuia       |
+| `daemon` | `unverified`     | Sio hakika kwamba OmniRoute ilianza `tailscaled`, au kwamba iliisha           |
+| `daemon` | `kept_in_use`    | OmniRoute ilianza `tailscaled`, lakini kitu kingine kinahudumiwa kupitia hiyo |
+
+Kwenye Windows, Tailscale ni huduma ya mashine nzima na OmniRoute haiishii kamwe.
+
+### REST mwisho
+
+Tailscale ina uso tajiri zaidi kuliko sehemu zingine za nyuma kwa sababu usakinishaji, kuingia, daemon, na handaki ni masuala tofauti.
+
+| Mwisho                                | Mbinu  | Kusudi                                                                           |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Hali iliyojumlishwa ya handaki (`phase`, `tunnelUrl`, `apiUrl`, n.k.)            |
+| `/api/tunnels/tailscale/check`        | `GET`  | Cheki ya kiwango cha chini: imesakinishwa? umeingia? daemon inaendesha?          |
+| `/api/tunnels/tailscale/install`      | `POST` | Sakinisha Tailscale (Matukio ya maendeleo yanayotiririshwa na SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Anza `tailscaled` kwenye Linux/macOS                                             |
+| `/api/tunnels/tailscale/login`        | `POST` | Anza mtiririko wa kuingia; inarudisha `authUrl` kufungua kwenye kivinjari        |
+| `/api/tunnels/tailscale/enable`       | `POST` | Anzisha Funeli ya bandari API                                                    |
+| `/api/tunnels/tailscale/disable`      | `POST` | Simamisha Funnel                                                                 |
+
+Miisho yote Tailscale inahitaji uthibitisho wa usimamizi (tazama `routeUtils.ts :: requireTailscaleAuth`).
+
+Mfano wezesha:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -216,14 +227,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Ikiwa Funnel haijawashwa katika dashibodi ya msimamizi, jibu linajumuisha
-`funnelNotEnabled: true` pamoja na `enableUrl` ya kufungua kwenye kivinjari.
+Ikiwa Faneli haijawashwa katika dashibodi ya msimamizi, jibu linajumuisha `funnelNotEnabled: true` pamoja na `enableUrl` ili kufungua katika kivinjari.
 
-### Vigeu vya hiari vya env
+### Vyeo vya hiari vya env
 
-| Kigeu           | Madhumuni                                   |
-| --------------- | ------------------------------------------- |
-| `TAILSCALE_BIN` | Badilisha njia ya faili jozi ya `tailscale` |
+| Inaweza kubadilika | Kusudi                               |
+| ------------------ | ------------------------------------ |
+| `TAILSCALE_BIN`    | Batilisha `tailscale` njia ya binary |
 
 ## Muhtasari wa ncha
 
@@ -298,9 +308,13 @@ OmniRoute inajaribu kusakinisha kiotomatiki kwa matumizi ya kwanza. Ikiwa usakin
 
 Wakati jibu la kuwasha linajumuisha `funnelNotEnabled: true`, Funnel imezimwa kwa tailnet yako. Fungua `enableUrl` iliyorejeshwa (au ukurasa wa kipengele cha kiweko cha msimamizi) na uwashe Funnel.
 
+### "Bandari ya 443 tayari inatumiwa na kiingilio kingine Tailscale "
+
+Endesha `tailscale serve status` ili kuona kinachotumia mlango wa 443. Sogeza ingizo hilo hadi lango lingine au uzime, kisha uwashe Funeli tena.
+
 ### Tunnel URL mabadiliko break OAuth
 
-Tumia ngrok iliyo na kikoa kilichohifadhiwa au Funeli Tailscale (zote ni thabiti kwa kila nodi). Cloudflare Quick Tunnels ni za kipekee kwa muundo na hazipendekezwi kwa simu za muda mrefu OAuth.
+Tumia ngrok iliyo na kikoa kilichohifadhiwa au Tailscale Funnel (zote mbili thabiti kwa kila nodi). Cloudflare Quick Tunnels ni za kipekee kwa muundo na hazipendekezwi kwa simu za muda mrefu OAuth.
 
 ### Ruhusa imekataliwa kwa Linux/macOS kwa Tailscale
 

@@ -10,23 +10,49 @@
 
 ## Hatua ya 1: Sakinisha OmniRoute
 
-Chagua njia unayopendelea:
+Chagua chaguo linalolingana na kifaa chako. Kwa simu, angalia [Kwenye simu](#on-a-phone).
 
 ### Chaguo A: npm (Inapendekezwa)
 
+Angalia toleo lako Node.js kwanza:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute inahitaji Node.js 22.22.2 au baadaye katika mstari wa 22.x, au 24.x, 25.x au 26.x. Ikiwa amri haipo au inaonyesha toleo lingine, [sasisha Node.js](https://nodejs.org/en/download) na ufungue terminal mpya. Kisha kukimbia:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Usakinishaji wa kwanza hupakua vifurushi vingi na inaweza kuchukua dakika kadhaa. Inafanywa wakati npm inachapisha `added <N> packages`.
+
+Bendera ruka kifurushi cha kusakinisha hati na kuweka faili asili zilizoundwa awali. npm inaweza kuchapisha maonyo ya `ERESOLVE` na `deprecated`, ambayo [hayana madhara](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Ikiwa usakinishaji utaacha au amri haifanyi kazi:
+
+- **Windows, "hati zinazoendesha zimezimwa kwenye mfumo huu":** PowerShell inazuia npm. [Tumia Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) badala yake.
+- **Windows, "omniroute haitambuliki":** fuata [hatua hizi](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS au Linux, `EACCES`:** mtumiaji wako hawezi kuandika kwa folda ya kimataifa ya npm. npm inaelezea [jinsi ya kuirekebisha](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Chaguo B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-`:latest` ni ya juu zaidi** iliyochapishwa** SemVer imara. Inafanya** sivyo** fuatilia git `main`. Bandika `cheaperinference/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Picha / Idhaa za Kutolewa](../guides/DOCKER_GUIDE.md#release-channels).
+Chaguo la `-v` huweka data yako katika kiasi cha Docker. Bila hivyo, unapoteza data unapounda upya chombo. Na `127.0.0.1`, ni kompyuta hii pekee inayoweza kuifungua moja kwa moja. Ili kutumia kifaa kingine, angalia [Kwenye simu](#on-a-phone).
 
-### Chaguo C: Kutoka Chanzo
+`:latest` ni ya juu zaidi** iliyochapishwa** SemVer thabiti. Inafanya** sivyo** fuatilia git `main`. Bandika `cheaperinference/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Picha / Idhaa za Kutolewa](../guides/DOCKER_GUIDE.md#release-channels).
+
+### Chaguo C: Programu ya Eneo-kazi
+
+Pakua kisakinishi kutoka [toleo jipya zaidi](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` kwa Windows, `.dmg` kwa macOS, au `.AppImage` au `.deb` kwa Linux. Programu inaendesha seva yake mwenyewe, kwa hivyo haihitaji Node.js.
+
+Kisakinishi cha Windows hakijatiwa saini na msimbo, kwa hivyo Windows au kizuia virusi chako kinaweza kuonya kukihusu. Tazama [Chanya za Uongo za Antivirus](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Chaguo D: Kutoka Chanzo
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Kwenye simu
+
+OmniRoute haina programu tofauti ya simu. Unachoweza kufanya inategemea simu:
+
+- **Android:** endesha seva kwenye simu yenyewe na Termux. Fuata [mwongozo wa Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone au iPad:** endesha seva kwenye mashine nyingine, kama vile kompyuta au VPS. Fungua anwani yake HTTPS katika Safari na uchague** Shiriki** →** Ongeza kwenye Skrini ya Nyumbani** . [Mwongozo wa PWA](../guides/PWA_GUIDE.md) una hatua za iOS na za Android.
+
+Ikiwa seva iko kwenye kompyuta yako, [handaki](../ops/TUNNELS_GUIDE.md) huipa anwani HTTPS ambayo simu inaweza kufungua. Kabla ya kufungua moja, weka nenosiri la dashibodi na [uhitaji vitufe vya API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Anwani ya Cloudflare Quick Tunnel inabadilika kila inapowashwa upya, kwa hivyo njia ya mkato ya skrini ya nyumbani kwake itaacha kufanya kazi.
+
 ---
 
-## Hatua ya 2: Anzisha OmniRoute
+## Hatua ya 2: Anza OmniRoute
+
+Ikiwa umesakinisha na npm, endesha:
 
 ```bash
 omniroute
 ```
 
-OmniRoute huanza kwenye `http://localhost:20128`. Dashibodi hufunguka kiotomatiki.
+OmniRoute inaanzia `http://localhost:20128`. Dashibodi inafungua moja kwa moja.
+
+Programu ya eneo-kazi huanza seva unapoifungua. Kwa Docker au kutoka kwa chanzo, seva tayari inafanya kazi, kwa hivyo fungua `http://localhost:20128` kwenye kivinjari chako.
+
+Na Docker, mchawi wa usanidi anauliza mara moja** Ishara ya Bootstrap** baada ya kuchagua nenosiri. Onyesha logi ya chombo na unakili ishara kutoka mwisho wa mstari `[BOOTSTRAP]` wa mwisho. Ishara hubadilika wakati chombo kinapoanza tena, kwa hivyo mistari ya zamani haifanyi kazi tena:
+
+```bash
+docker logs omniroute
+```
+
+Kwenye macOS na Linux, `docker logs omniroute | grep BOOTSTRAP` inaonyesha mistari hiyo pekee.
 
 ---
 
@@ -136,27 +183,31 @@ Unaweza kuona maelezo ya ombi kwa kubofya [Monitoring/Logs](http://localhost:201
 
 ---
 
-## Maswali Yanayoulizwa Mara kwa Mara
+## Maswali ya Kawaida
 
-### "Je, ninahitaji ufunguo wa API?"
+### "Je, ninahitaji ufunguo API ?"
 
-Ufunguo wa API wa OmniRoute huthibitisha zana zako. Vitambulisho vya huduma za nje hutegemea mtoa huduma: baadhi huhitaji ufunguo wa API au kuingia katika akaunti. Ufikiaji wa bila malipo haujahakikishwa.
+Kitufe cha OmniRoute API huthibitisha zana zako. Kitambulisho cha juu hutegemea mtoaji huduma: zingine zinahitaji ufunguo wa API au kuingia kwa akaunti. Ufikiaji wa bure haujahakikishiwa.
 
-### "`auto` ni nini?"
+### " `auto` ni nini?"
 
-`auto` huiambia OmniRoute ichague kiotomatiki mtoa huduma bora kwa kila ombi. Huzingatia kasi, gharama, ubora na upatikanaji. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo zaidi.
+`auto` inaiambia OmniRoute kuchagua kiotomatiki mtoaji bora kwa kila ombi. Inazingatia kasi, gharama, ubora, na upatikanaji. Tazama [Mwongozo wa Mchanganyiko Kiotomatiki](./AUTO-COMBO-GUIDE.md) kwa maelezo.
 
 ### "Inagharimu kiasi gani?"
 
-OmniRoute yenyewe ni **bila malipo na ya chanzo huria**. Unalipia tu watoa huduma unaotumia. Watoa huduma wengi wana viwango vya matumizi ya bila malipo — tazama [Mwongozo wa Viwango vya Bila Malipo](./FREE-TIERS-GUIDE.md).
+OmniRoute yenyewe ni** bure na chanzo wazi** . Unawalipia watoa huduma unaowatumia pekee. Watoa huduma wengi wana viwango vya bure — tazama [Mwongozo wa Viwango Visivyolipishwa](./FREE-TIERS-GUIDE.md).
 
 ### "Je, ninaweza kuitumia na Claude Code / Cursor / Copilot?"
 
-**Ndiyo!** OmniRoute hufanya kazi na zana yoyote inayotumia umbizo la OpenAI. Weka tu URL ya msingi kuwa `http://localhost:20128/v1`. Tazama [Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md) kwa maelekezo mahususi ya usanidi.
+**Ndiyo!** OmniRoute hufanya kazi na zana yoyote inayoauni umbizo la OpenAI. Weka tu msingi URL kuwa `http://localhost:20128/v1`. Tazama [Mwongozo wa Zana CLI](../reference/CLI-TOOLS.md) kwa maagizo maalum ya usanidi.
 
-### "Itakuwaje ikiwa mtoa huduma atapatwa na hitilafu?"
+### "Nimesahau neno la siri la dashibodi. Nini sasa?"
 
-OmniRoute huwaruka kiotomatiki watoa huduma walioshindwa na kujaribu anayefuata. Huhitaji kufanya chochote. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo zaidi.
+Weka mpya kutoka kwa terminal. Hatua za npm, Docker na programu ya eneo-kazi ziko katika [Umesahau Nenosiri la Dashibodi](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Je, ikiwa mtoaji atashuka?"
+
+OmniRoute huruka kiotomatiki watoa huduma walioshindwa na kujaribu inayofuata. Huna haja ya kufanya chochote. Tazama [Mwongozo wa Mchanganyiko Kiotomatiki](./AUTO-COMBO-GUIDE.md) kwa maelezo.
 
 ---
 

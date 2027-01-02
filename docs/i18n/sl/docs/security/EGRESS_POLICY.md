@@ -4,13 +4,15 @@
 
 ---
 
-> **Odhodni promet za vsak posredniški strežnik pripnite na eno družino IP — `auto`, `ipv4` ali `ipv6` — tako da se izhod, ki uporablja samo IPv6, nikoli neopazno ne preusmeri nazaj na IPv4.**
+> **Pripnite izhodni promet na eno družino IP — `auto`, `ipv4` ali `ipv6` — na proxy, tako da izhod IPv6-only nikoli tiho ne uhaja nazaj v IPv4.**
+
+<!-- -->
 
 > **Vir resnice:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute omogoča, da ima vsak posredniški strežnik svojo **direktivo družine naslovov za izhodni promet**. Privzeto operacijski sistem izbere IPv4 ali IPv6 (dvojni sklad, »Happy Eyeballs«). Ko direktivo nastavite na `ipv4` ali `ipv6`, OmniRoute vsako povezavo prek tega posredniškega strežnika pripne na izbrano družino in **varno zavrne povezavo**, namesto da bi preklopil na drugo družino.
+OmniRoute omogoča, da vsak proxy nosi en** naslovna družina izhodne direktive** . OS privzeto izbere IPv4 ali IPv6 (dvojni sklad, "Happy Eyeballs"). Ko nastavite direktivo na `ipv4` ali `ipv6`, OmniRoute pripne vsako povezavo prek tega posrednika na izbrano družino in** ne zapre** namesto da bi se vrnil k drugi družini.
 
-Na tej strani je opisano, kaj je ta direktiva, zakaj obstaja, kje jo nastavite in kako jo izvajalno okolje razreši.
+Ta stran dokumentira, kaj je direktiva, zakaj obstaja, kje jo konfigurirate in kako jo razrešuje izvajalno okolje.
 
 ---
 

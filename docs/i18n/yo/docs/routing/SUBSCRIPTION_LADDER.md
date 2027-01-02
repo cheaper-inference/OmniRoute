@@ -120,14 +120,11 @@ to ìpele tí a ń sanwó fún ṣùgbọ́n a kì í dènà rẹ̀ láé. Láti
 schema gbà, ṣùgbọ́n a kò tíì fipá mú un ṣiṣẹ́ — ka a sí ìṣètò tí a fi pamọ́ fún ọjọ́ iwájú, kì í ṣe òpin ìnáwó tó ń ṣiṣẹ́. Bí a ṣe ń to àwọn ìpele, bí ìpín lílò ṣe ń fa ìparí ohun tó wà, àti bí a ṣe ń tún wọlé lẹ́yìn ìtúnṣètò, gbogbo wọn
 ń ṣiṣẹ́ láìsí i.
 
-## Àkópọ̀
+## Tiwqn
 
-`subscription` àti `thrifty` jẹ́ àwọn iye `AutoTier`, nítorí náà wọ́n lè darapọ̀ mọ́ gbogbo ẹ̀ka:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ. Àwọn id alápẹrẹ méjèèjì náà
-(`auto/subscription`, `auto/thrifty`) ni a polówó nínú `/v1/models` àti ojú ìdarí.
+`subscription` ati `thrifty` jẹ awọn iye `AutoTier`, nitorina wọn ṣe akojọpọ pẹlu gbogbo ẹka ati gbogbo [idile awoṣe](./AUTO-COMBO.md#model-families-and-tiers) : `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, ati bẹbẹ lọ. Awọn ids alapin meji (`auto/subscription`, `auto/thrifty`) ti wa ni ipolowo ni `/v1/models` ati dasibodu naa.
 
-Kò sí èyíkéyìí nínú àwọn id náà tó jẹ́ ìpele tí a ń sanwó fún, nítorí náà `isPaidTierAutoId()` máa dá `false` padà fún àwọn méjèèjì, àti pé
-`auto/subscription` yóò ṣì wà lẹ́yìn `hidePaidModels`.
+Bẹni id jẹ ipele-sanwo, nitorina `isPaidTierAutoId()` da `false` pada fun awọn mejeeji ati `auto/subscription` ye `hidePaidModels`.
 
 ## Ibi tí kóòdù náà wà
 

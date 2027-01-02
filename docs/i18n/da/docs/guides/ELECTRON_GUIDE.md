@@ -177,19 +177,23 @@ Vedblev til `<DATA_DIR>/server.env`. `DATA_DIR` løser til:
 
 ## Opslag i miljøfil
 
-Inden serveren spawner, vælger hovedprocessen (`getPreferredEnvFilePath()` in `electron/main.js`).** en** `.env` -fil: den første af disse, der findes.
+Inden serveren spawner, vælger hovedprocessen (`readEnvFile()` in `electron/lib/envFileRules.js`).** en** `.env`-fil: den første af disse, der findes.
 
 1. `$DATA_DIR/.env`, når `DATA_DIR` er indstillet i det miljø, appen blev lanceret med.
 2. `<resolved DATA_DIR>/.env`, med de samme standardindstillinger som ovenfor: `%APPDATA%\omniroute\.env` på Windows, `$XDG_CONFIG_HOME/omniroute/.env` eller `~/.omniroute/.env` på Linux og macOS.
-3. `.env` i processens arbejdsmappe.
+3. `.env` i processens arbejdsmappe, mappen appen blev åbnet fra.
 
-Hovedprocessen læser kun den fil; senere kandidater flettes ikke ind. Servermiljøet bygges derefter med denne forrang (højest først):
+De to første kan indstille hver variabel. Den tredje følger samme regel som kommandolinjen: den kan kun indstille `REQUIRE_API_KEY` (for at tænde den), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` og `FORCE_COLOR`. Når den har andre linjer, navngiver en meddelelse dem og viser filen, de skal flyttes til. I hovedløs tilstand går navnene kun til loggen. Hvis en af linjerne er `DATA_DIR`, skriv den fulde sti til den pågældende mappe i den nye fil.
 
-1. Electron -procesmiljøet (variabler arvet fra det, der lancerede appen).
+Hovedprocessen læser kun den valgte fil; senere kandidater flettes ikke ind. Servermiljøet bygges derefter med denne forrang (højest først):
+
+1. Electron-procesmiljøet (variabler arvet fra det, der lancerede appen).
 2. Den valgte `.env` fil.
 3. `<DATA_DIR>/server.env` (bootstrap-hemmelighederne ovenfor).
 
-Procesmiljøet fanges, når appen starter, så en system- eller brugermiljøvariabel, der er indstillet, mens appen kører (inklusive mens den sidder i bakken, efter dens vindue er lukket) ikke når serveren, før appen er helt afsluttet og genstartet. For runtime-knapper såsom `CONTEXT_LENGTH_<PROVIDER>` (se [Miljøvariabler: Per-udbyder kontekstlængde](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), foretræk `.env` filen, og luk derefter helt (bakke,** Forlade** ) og genstart.
+En tom værdi erstatter aldrig en fra et lavere niveau, så `JWT_SECRET=` i en kopi af `.env.example` lader den gemte hemmelighed være i brug.
+
+Procesmiljøet fanges, når appen starter, så en system- eller brugermiljøvariabel, der er indstillet, mens appen kører (inklusive mens den sidder i bakken, efter dens vindue er lukket) ikke når serveren, før appen er helt afsluttet og genstartet. For køretidsknapper såsom `CONTEXT_LENGTH_<PROVIDER>` (se [Miljøvariabler: Per-udbyder kontekstlængde](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), foretræk `.env` filen, og luk derefter helt (bakke,** Forlade** ) og genstart.
 
 ## Vindue & Bakke
 
@@ -197,6 +201,15 @@ Procesmiljøet fanges, når appen starter, så en system- eller brugermiljøvari
 - macOS: `titleBarStyle: "hiddenInset"`, trafiklys ved `{ x: 16, y: 16 }`.
 - Windows/Linux: indfødt titellinje.
 - Luk-knap minimerer til bakke; bakkemenuen har** Åbn OmniRoute** ,** Åbn Dashboard** (ekstern browser),** Server port** undermenu,** Se efter opdateringer** ,** Forlade** .
+
+### Kører uden vindue
+
+Start appen med `--headless` for at køre dens server uden vindue og uden bakkeikon. Det åbner ikke en browser for dig: åbn dashboardet på `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` slukker også instrumentbrættet (se [Hovedløs tilstand](./HEADLESS.md) ).
+
+- **Skriv nøjagtigt `true`.** Serveren og CLI accepterer også `1`, `yes` og `on`. I appen åbner disse værdier vinduet på `{"error":"dashboard disabled (headless)"}`, en `404`.
+- **Indstil den i det miljø, appen startes fra.** En `.env` fil når serveren, men ikke vinduet, så den samme fejl vises, selv med `true`.
+- **For at kontrollere, at den kører,** åben `http://127.0.0.1:20128/api/monitoring/health`. At starte appen igen viser intet.
+- **For at stoppe det,** brug den terminal, der startede appen. Uden en bakke er der ingen** Forlade** menuen, og appen udskriver `Press Ctrl+C to terminate the process.` der, når dens server er klar.
 
 ## Indholdssikkerhedspolitik
 
@@ -317,7 +330,7 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage -signering er valgfri — sæt `LINUX_GPG_KEY` hvis signering.
+AppImage-signering er valgfri — sæt `LINUX_GPG_KEY` hvis signering.
 
 ## Fordeling
 

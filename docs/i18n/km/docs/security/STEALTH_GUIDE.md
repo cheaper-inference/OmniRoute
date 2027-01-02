@@ -40,13 +40,13 @@ web-cookie ឯកទេសទាំងប្រាំខាងក្រោម។
 ប្រូហ្វាល់ + OS + ប្រូកស៊ីដែលបានដោះស្រាយ ខណៈដែលសំណើនីមួយៗប្រើ `cookieMode: "ephemeral"`។ ដូច្នេះ គណនី និង
 សំណើនានាចែករំលែកការតភ្ជាប់នៅកម្រិត transport ប៉ុន្តែមិនដែលចែករំលែកសម័យ wreq ឬ cookie jar ឡើយ។
 
-| អ្នកផ្តល់  | ប្រូហ្វាល់    | OS ដែលបានក្លែងធ្វើ | គោលការណ៍ Stream EOF                 |
-| ---------- | ------------- | ------------------ | ----------------------------------- |
-| Claude     | `chrome_146`  | Linux              | រួមបញ្ចូល `[DONE]`                  |
-| Perplexity | `firefox_151` | macOS              | រួមបញ្ចូល `event: end_of_stream`    |
-| Grok       | `chrome_146`  | Linux              | មិនរួមបញ្ចូល `[DONE]`               |
-| Notion     | `chrome_146`  | Windows            | រួមបញ្ចូល `[DONE]`                  |
-| LMArena    | `chrome_146`  | Windows            | គ្មាន sentinel; បិទនៅពេល native EOF |
+| អ្នកផ្តល់     | ប្រូហ្វាល់        | OS ដែលបានក្លែងធ្វើ | គោលការណ៍ Stream EOF                |
+| ---------- | ------------- | ---------------- | --------------------------------- |
+| Claude     | `chrome_146`  | Linux            | រួមបញ្ចូល `[DONE]`                   |
+| Perplexity | `firefox_151` | macOS            | រួមបញ្ចូល `event: end_of_stream`     |
+| Grok       | `chrome_146`  | Linux            | មិនរួមបញ្ចូល `[DONE]`                 |
+| Notion     | `chrome_146`  | Windows          | រួមបញ្ចូល `[DONE]`                   |
+| LMArena    | `chrome_146`  | Windows          | គ្មាន sentinel; បិទនៅពេល native EOF |
 
 - ការស្ទ្រីមប្រើប្រាស់ `ReadableStream` របស់ response ដើមដោយផ្ទាល់ ដោយមិនបង្កើតឯកសារបណ្តោះអាសន្ន ឬ sidecar
   ឡើយ។
@@ -180,10 +180,10 @@ Please submit an appeal to continue using this product.
 
 **ចំណុចប្រទាក់ API ដែលមានការអនុញ្ញាតសម្រាប់ម៉ូដែល Gemini ។** Google ផ្តល់នូវការចូលដំណើរការតាមកម្មវិធីទៅ Gemini តាមរយៈ APIs របស់វា ដែល OmniRoute គាំទ្រជាអ្នកផ្តល់ API-key ធម្មតា៖
 
-| លេខសម្គាល់អ្នកផ្តល់សេវា | ឈ្មោះផ្ទាំងគ្រប់គ្រង       | លិខិតសម្គាល់                                                            |
-| ----------------------- | -------------------------- | ----------------------------------------------------------------------- |
-| `gemini`                | Gemini (Google AI Studio ) | Gemini API key ពី Google AI Studio (មានកម្រិតឥតគិតថ្លៃ)                 |
-| `vertex`                | Vertex AI                  | គណនីសេវាកម្ម JSON, OAuth access token ឬ Vertex Express API key (Gemini) |
+| លេខសម្គាល់អ្នកផ្តល់សេវា | ឈ្មោះផ្ទាំងគ្រប់គ្រង             | លិខិតសម្គាល់                                                              |
+| ------------------ | -------------------------- | --------------------------------------------------------------------- |
+| `gemini`           | Gemini (Google AI Studio ) | Gemini API key ពី Google AI Studio (មានកម្រិតឥតគិតថ្លៃ)                    |
+| `vertex`           | Vertex AI                  | គណនីសេវាកម្ម JSON, OAuth access token ឬ Vertex Express API key (Gemini) |
 
 អ្នកផ្តល់សេវាទាំងនេះប្រើបញ្ហា Google អត្តសញ្ញាណសម្រាប់ការចូលប្រើ API មិនដូចវគ្គផលិតផល Antigravity ទេ។ ពួកគេមិនធ្វើឱ្យរាល់ការប្រើប្រាស់អនុលោមភាព ឬដកចេញនូវហានិភ័យនៃការអនុវត្តនោះទេ៖ នីមួយៗត្រូវបានគ្រប់គ្រងដោយលក្ខខណ្ឌផ្ទាល់ខ្លួន ដែលប្រតិបត្តិករត្រូវពិនិត្យមើលការដាក់ពង្រាយរបស់ពួកគេ។ ឧទាហរណ៍ [លក្ខខណ្ឌនៃសេវាកម្មបន្ថែម Gemini API](https://ai.google.dev/gemini-api/terms) អនុញ្ញាតតែសេវាកម្មបង់ប្រាក់នៅពេលដែលអតិថិជន API ត្រូវបានដាក់ឱ្យប្រើប្រាស់សម្រាប់អ្នកប្រើប្រាស់នៅក្នុងតំបន់សេដ្ឋកិច្ចអ៊ឺរ៉ុប ស្វីស ឬចក្រភពអង់គ្លេស ហើយខ្លឹមសារដែលបានផ្ញើទៅកាន់សេវាកម្មដែលមិនបង់ប្រាក់អាចនឹងត្រូវបានប្រើប្រាស់ដើម្បីកែលម្អផលិតផលរបស់ Google។ Vertex AI ស្ថិតនៅក្រោមលក្ខខណ្ឌ Google Cloud ជំនួសវិញ ( [លក្ខខណ្ឌជាក់លាក់នៃសេវាកម្ម](https://cloud.google.com/terms/service-terms) ) ។ តម្លៃ និងកូតាអនុវត្តតាមលក្ខខណ្ឌ API ទាំងនោះជាជាងការជាវ Antigravity ។
 
@@ -238,60 +238,62 @@ interface CliFingerprint {
 
 ---
 
-## MITM Proxy (Antigravity, Linux/macOS/Windows)
+## MITM ប្រូកស៊ី (Antigravity, Linux/macOS/Windows)
 
-សម្រាប់ CLI ដែល binary របស់វាមិនអាចប្តូរទិសតាមរយៈ `OPENAI_BASE_URL` បាន OmniRoute ដំណើរការ proxy មូលដ្ឋានដែលបញ្ចប់ TLS។ Endpoint ស្ថិតនៅក្រោម `src/app/api/cli-tools/antigravity-mitm/`។
+សម្រាប់ CLIs ដែលប្រព័ន្ធគោលពីរមិនអាចប្តូរទិសតាមរយៈ `OPENAI_BASE_URL` នោះ OmniRoute ដំណើរការប្រូកស៊ីដែលបញ្ចប់ TLS ក្នុងតំបន់។ ចំណុចបញ្ចប់រស់នៅក្រោម `src/app/api/cli-tools/antigravity-mitm/`។
 
-| វិធីសាស្ត្រ | Endpoint                                | គោលបំណង                                                  |
-| ----------- | --------------------------------------- | -------------------------------------------------------- |
-| GET         | `/api/cli-tools/antigravity-mitm`       | ស្ថានភាព — កំពុងដំណើរការ, pid, dnsConfigured, certExists |
-| POST        | `/api/cli-tools/antigravity-mitm`       | ចាប់ផ្តើម MITM (តម្រូវឱ្យមាន `apiKey` + `sudoPassword`)  |
-| DELETE      | `/api/cli-tools/antigravity-mitm`       | បញ្ឈប់ MITM                                              |
-| GET         | `/api/cli-tools/antigravity-mitm/alias` | រាយបញ្ជីឈ្មោះក្លែងក្លាយរបស់ម៉ូដែល                        |
-| PUT         | `/api/cli-tools/antigravity-mitm/alias` | រក្សាទុកឈ្មោះក្លែងក្លាយរបស់ម៉ូដែលសម្រាប់ឧបករណ៍មួយ        |
+| វិធីសាស្រ្ត | ចំណុចបញ្ចប់                                 | គោលបំណង                                          |
+| ------- | --------------------------------------- | ----------------------------------------------- |
+| GET     | `/api/cli-tools/antigravity-mitm`       | ស្ថានភាព — កំពុងរត់, pid, dnsConfigured, certExists |
+| POST    | `/api/cli-tools/antigravity-mitm`       | ចាប់ផ្តើម MITM (ទាមទារ `apiKey` + `sudoPassword`) |
+| DELETE  | `/api/cli-tools/antigravity-mitm`       | បញ្ឈប់ MITM                                       |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | រាយឈ្មោះហៅក្រៅគំរូ                                  |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | រក្សាទុកឈ្មោះក្លែងក្លាយគំរូសម្រាប់ឧបករណ៍                  |
 
-Host គោលដៅដែលត្រូវបានស្ទាក់ចាប់៖ **`daily-cloudcode-pa.googleapis.com`** (upstream របស់ Antigravity)។
+គោលដៅម៉ាស៊ីនស្ទាក់ចាប់៖**`daily-cloudcode-pa.googleapis.com`** (ខ្សែទឹករបស់Antigravity) ។
 
-### លំដាប់ចាប់ផ្តើម (`src/mitm/manager.ts::startMitm`)
+### ចាប់ផ្តើមលំដាប់ (`src/mitm/manager.ts::startMitm`)
 
-1. បង្កើតវិញ្ញាបនបត្រដែលចុះហត្ថលេខាដោយខ្លួនឯងតាមរយៈ `selfsigned` (RSA-2048, SHA-256, 1 ឆ្នាំ) — `cert/generate.ts`
-2. ដំឡើងវិញ្ញាបនបត្រទៅក្នុង system trust store — `cert/install.ts`
-3. បន្ថែម hosts entry `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. បង្កើត process `src/mitm/server.cjs` ជាមួយ `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (លំនាំដើម `443`)
-5. រក្សាទុក PID ទៅ `<DATA_DIR>/mitm/.mitm.pid`
+1. បង្កើតវិញ្ញាបនបត្រដែលចុះហត្ថលេខាដោយខ្លួនឯងតាមរយៈ `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. ដំឡើងវិញ្ញាបនបត្រទៅហាងទុកចិត្តប្រព័ន្ធ — `cert/install.ts`
+3. បន្ថែមធាតុម៉ាស៊ីន `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. ពង `src/mitm/server.cjs` ជាមួយ `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (តែងតែ `443`)
+5. បន្ត PID ទៅ `<DATA_DIR>/mitm/.mitm.pid`
 
-### ការរកឃើញ trust store បែប dynamic របស់ Linux — `cert/install.ts`
+### Linux ថាមវន្តការរកឃើញហាងជឿទុកចិត្ត — `cert/install.ts`
 
-`getLinuxCertConfig()` ពិនិត្យតាមបញ្ជីអាទិភាព ហើយជ្រើសរើស directory ដំបូងដែលមានស្រាប់៖
+`getLinuxCertConfig()` ដើរបញ្ជីអាទិភាព ហើយជ្រើសរើសថតដែលមានស្រាប់ដំបូងគេ៖
 
-| គ្រួសារ Distro           | Directory                                   | ពាក្យបញ្ជាធ្វើបច្ចុប្បន្នភាព |
-| ------------------------ | ------------------------------------------- | ---------------------------- |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates`     |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`            |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`            |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates`     |
+| គ្រួសារ Distro             | ថតឯកសារ                                     | ធ្វើបច្ចុប្បន្នភាពពាក្យបញ្ជា    |
+| ------------------------ | ------------------------------------------- | ------------------------ |
+| ដេបៀន / អ៊ូប៊ុនទូ             | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-ឈ្មោះឯកសារវិញ្ញាបនបត្រ៖ `omniroute-mitm.crt`។ ផ្គូផ្គងស្នាមម្រាមដៃតាមរយៈ `getCertFingerprint()` (SHA-1 នៃ DER)។
+ឈ្មោះឯកសារបញ្ជាក់៖ `omniroute-mitm.crt`. ការផ្គូផ្គងស្នាមម្រាមដៃតាមរយៈ `getCertFingerprint()` (SHA-1 នៃ DER) ។
 
-លើសពីនេះ `updateNssDatabases()` ដំឡើងទៅក្នុង NSS DB របស់អ្នកប្រើម្នាក់ៗ នៅពេលមាន `certutil`៖ `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, profile ទាំងអស់របស់ Firefox (រួមទាំង snap) ក្រោម nickname **`OmniRoute MITM Root CA`**។
+បន្ថែមពីលើនេះ `updateNssDatabases()` ដំឡើងទៅក្នុង NSS DBs ក្នុងមួយអ្នកប្រើប្រាស់ នៅពេលដែល `certutil` មាន៖ `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, ទម្រង់ Firefox ទាំងអស់ (រួមទាំងខ្ទាស់) ក្រោមឈ្មោះហៅក្រៅ**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell ដែលមានសិទ្ធិខ្ពស់ → `certutil -addstore Root`
+- **Windows:** ការកើនឡើង PowerShell → `certutil -addstore Root`
 
-### ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ
+### សិទ្ធិ
 
-MITM endpoint ទាំងអស់តម្រូវឱ្យមានការផ្ទៀងផ្ទាត់អត្តសញ្ញាណសម្រាប់ការគ្រប់គ្រង (`requireCliToolsAuth`)។ ពាក្យសម្ងាត់ sudo ត្រូវបាន cache ក្នុង module scope (មិនដែលនៅក្នុង `globalThis`) ហើយត្រូវបានសម្អាតនៅពេល `stopMitm()`។
+ចំណុចបញ្ចប់ MITM ទាំងអស់ទាមទារការគ្រប់គ្រង (`requireCliToolsAuth`) ។ ពាក្យសម្ងាត់ sudo ត្រូវបានទុកក្នុងឃ្លាំងសម្ងាត់ក្នុងវិសាលភាពម៉ូឌុល (មិនដែល `globalThis`) និងជម្រះនៅលើ `stopMitm()`។
+
+---
 
 ## ភ្នាក់ងារអ្នកប្រើប្រាស់បដិសេធ — env vars (`.env.example` ផ្នែកទី 12)
 
-| អថេរ                | លំនាំដើម                                      |
+| អថេរ                | លំនាំដើម                                        |
 | ------------------- | --------------------------------------------- |
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
 | `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
-| `KIRO_USER_AGENT`   | _(មិនកំណត់; សូមមើលចំណាំខាងក្រោម)_             |
+| `KIRO_USER_AGENT`   | _(មិនកំណត់; សូមមើលចំណាំខាងក្រោម)_                    |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
 | `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
@@ -301,17 +303,17 @@ Kiro បង្កើតអត្តសញ្ញាណរបស់វានៅក
 
 ## កុងតាក់របៀបភាពត្រូវគ្នាជាមួយ CLI (`.env.example` ផ្នែកទី 13)
 
-| អថេរ                       | ឥទ្ធិពល                          |
-| -------------------------- | -------------------------------- |
+| អថេរ                       | ឥទ្ធិពល                         |
+| -------------------------- | ----------------------------- |
 | `CLI_COMPAT_CODEX=1`       | ស្នាមសម្គាល់ Codex               |
 | `CLI_COMPAT_CLAUDE=1`      | ស្នាមសម្គាល់ claude-cli          |
 | `CLI_COMPAT_GITHUB=1`      | ស្នាមសម្គាល់ GitHub Copilot Chat |
 | `CLI_COMPAT_ANTIGRAVITY=1` | ស្នាមសម្គាល់ Antigravity         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                             |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                           |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                      |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                         |
-| `CLI_COMPAT_CLINE=1`       | Cline                            |
+| `CLI_COMPAT_KIRO=1`        | Kiro                          |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                        |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                   |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                      |
+| `CLI_COMPAT_CLINE=1`       | Cline                         |
 | `CLI_COMPAT_ALL=1`         | បើកប្រើទាំងអស់ខាងលើ              |
 
 IP របស់អ្នកផ្តល់សេវា **តែងតែត្រូវបានរក្សាទុក** — កុងតាក់នេះគ្រាន់តែកែទម្រង់រូបភាពសំណើនៅលើបណ្ដាញប៉ុណ្ណោះ វាមិនប្ដូរច្រកចេញ IP ទេ។

@@ -12,12 +12,12 @@ Deze pagina documenteert de twee onderstaande static-config-paden; beide generer
 
 ---
 
-## Pad 1 — CLI generator (geen npm-installatie)
+## Pad 1 — CLI generator (geen npm install)
 
 Aanbevolen voor eindgebruikers. Wordt verzonden met OmniRoute. Schrijft `opencode.json` op zijn plaats.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

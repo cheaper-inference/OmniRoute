@@ -450,45 +450,43 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}`.
 
 ## REST API
 
-Усі кінцеві точки вимагають автентифікації керування (`requireManagementAuth`).
+Для всіх кінцевих точок потрібна автентифікація керування (`requireManagementAuth`).
 
-### Основні кінцеві точки пам’яті (наявні й оновлені)
+### Основні кінцеві точки пам’яті (існуюча + оновлена)
 
-| Метод    | Шлях                 | Опис                                                                                                                                                                                           |
-| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Список із пагінацією та фільтрами: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Відповідь містить `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`         |
-| `POST`   | `/api/memory`        | Створює запис (перевіряється Zod: `content`, `key`, необов’язкові `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Викликає `createMemory()`, що виконує upsert за `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Отримує один запис за UUID                                                                                                                                                                     |
-| `PUT`    | `/api/memory/[id]`   | Оновлює поля запису (`type`, `key`, `content`, `metadata`). Тіло: `MemoryUpdatePutSchema`. Також синхронізує вектор, якщо доступне джерело ембеддингу.                                         |
-| `DELETE` | `/api/memory/[id]`   | Видаляє запис; також видаляє з `vec_memories` (D15) і, за можливості, з Qdrant. Повертає 404, якщо запис відсутній.                                                                            |
-| `GET`    | `/api/memory/health` | Запускає `verifyExtractionPipeline("health-check")` — повний цикл створення→отримання списку→видалення. Повертає `{working, latencyMs, error?}`                                                |
+| метод    | шлях                 | опис                                                                                                                                                                                                                                                                                                          |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Розбитий на сторінки список із фільтрами: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Відповідь включає `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                 |
+| `POST`   | `/api/memory`        | Створити запис (перевірено Zod: `content`, `key`, необов’язково `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Викликає `createMemory()`, який вставляє на `(apiKeyId, key)`                                                                                                                      |
+| `GET`    | `/api/memory/[id]`   | Отримати один запис за допомогою UUID                                                                                                                                                                                                                                                                         |
+| `PUT`    | `/api/memory/[id]`   | Оновіть поля введення (`type`, `key`, `content`, `metadata`, `apiKeyId`). Тіло: `MemoryUpdatePutSchema`. Також синхронізує вектор, якщо доступне джерело вбудовування. Повертає 400, якщо `apiKeyId` не є існуючим ключем, і 409, коли новий `apiKeyId` або `key` відповідає іншій пам’яті того самого ключа. |
+| `DELETE` | `/api/memory/[id]`   | Видалити запис; також видаляє з `vec_memories` (D15) і Qdrant best-effort. Повертає 404 у разі відсутності.                                                                                                                                                                                                   |
+| `GET`    | `/api/memory/health` | Запускає `verifyExtractionPipeline("health-check")` — в обидві сторони create → list → delete. Повертає `{working, latencyMs, error?}`                                                                                                                                                                        |
 
-### Нові кінцеві точки рушія пам’яті (план 21)
+### Нові кінцеві точки механізму пам’яті (план 21)
 
-| Метод  | Шлях                              | Опис                                                                                                                                                                                            |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Тестовий запуск `retrieveMemories` — повертає ранжовані результати з оцінкою, рівнем і кількістю токенів. Тіло: `RetrievePreviewSchema`. НЕ додає й не змінює спогади.                          |
-| `GET`  | `/api/memory/embedding-providers` | Показує список провайдерів із моделями ембеддингу та зазначає, для яких налаштовано ключ API.                                                                                                   |
-| `GET`  | `/api/memory/engine-status`       | Повертає повний стан рушія: рівень ключових слів, визначення ембеддингу, статистику векторного сховища, стан Qdrant, конфігурацію повторного ранжування. Структура: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Вручну запускає стиснення пам’яті. Тіло: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Повертає `{candidates, tokensSaved}`.                                                |
-| `POST` | `/api/memory/reindex`             | Запускає повторне індексування векторів для спогадів із `needs_reindex=1`. Тіло: `MemoryReindexSchema` (`force`). Повертає `{started, pending}`.                                                |
+| метод  | шлях                              | опис                                                                                                                                                                                                            |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Сухий запуск `retrieveMemories` — повертає ранжовані результати з оцінкою, рівнем, жетонами. Тіло: `RetrievePreviewSchema`. NOT вводить або змінює пам’ять.                                                     |
+| `GET`  | `/api/memory/embedding-providers` | Перераховує постачальників із моделями вбудовування, вказуючи, які мають налаштований ключ API.                                                                                                                 |
+| `GET`  | `/api/memory/engine-status`       | Повертає повний статус механізму: рівень ключових слів, роздільну здатність вбудовування, статистику векторного сховища, працездатність Qdrant, конфігурацію переранжування. Форма: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Запустити стиснення пам'яті вручну. Тіло: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Повертає `{candidates, tokensSaved}`.                                                               |
+| `POST` | `/api/memory/reindex`             | Переіндексація вектора запуску для спогадів за допомогою `needs_reindex=1`. Тіло: `MemoryReindexSchema` (`force`). Повертає `{started, pending}`.                                                               |
 
-### Кінцеві точки налаштувань
+### Налаштування кінцевих точок
 
-| Метод  | Шлях                                    | Опис                                                                                                     |
+| метод  | шлях                                    | опис                                                                                                     |
 | ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | Поточний нормалізований `MemorySettingsExtended` (7 нових полів + застарілі поля)                        |
-| `PUT`  | `/api/settings/memory`                  | Оновлює будь-яке поле з `MemorySettingsExtendedSchema` (загалом 12 полів)                                |
+| `GET`  | `/api/settings/memory`                  | Поточний нормалізований `MemorySettingsExtended` (7 нових полів + legacy)                                |
+| `PUT`  | `/api/settings/memory`                  | Оновити будь-яке поле з `MemorySettingsExtendedSchema` (всього 12 полів)                                 |
 | `GET`  | `/api/settings/qdrant`                  | Поточні налаштування Qdrant (`QdrantSettingsSchema`)                                                     |
-| `PUT`  | `/api/settings/qdrant`                  | Оновлює налаштування Qdrant. Тіло: `QdrantSettingsUpdateSchema`. `apiKey` = порожній рядок видаляє ключ. |
-| `GET`  | `/api/settings/qdrant/health`           | Перевірка доступності налаштованого екземпляра Qdrant. Повертає `QdrantHealthResultSchema`.              |
-| `POST` | `/api/settings/qdrant/search`           | Тест семантичного пошуку в Qdrant. Тіло: `QdrantSearchSchema` (`query`, `topK`).                         |
-| `POST` | `/api/settings/qdrant/cleanup`          | Видаляє з Qdrant точки, що відповідають простроченим або старим спогадам.                                |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Показує список моделей ембеддингу, доступних для Qdrant.                                                 |
+| `PUT`  | `/api/settings/qdrant`                  | Оновіть налаштування Qdrant. Тіло: `QdrantSettingsUpdateSchema`. `apiKey` = порожній рядок видаляє ключ. |
+| `GET`  | `/api/settings/qdrant/health`           | Зонд активності щодо налаштованого екземпляра Qdrant. Повертає `QdrantHealthResultSchema`.               |
+| `POST` | `/api/settings/qdrant/search`           | Перевірка семантичного пошуку на Qdrant. Тіло: `QdrantSearchSchema` (`query`, `topK`).                   |
+| `POST` | `/api/settings/qdrant/cleanup`          | Видаліть точки Qdrant для старих/старих спогадів.                                                        |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Список моделей вбудовування, доступних для Qdrant.                                                       |
 
-Запит списку `/api/memory` підтримує пагінацію на основі `page`
-(`parsePaginationParams`) **або** необроблений `offset` — коли вказано `offset`,
-він має пріоритет, а похідне значення `page` обчислюється для структури відповіді.
+Запит списку `/api/memory` підтримує або `page` -based розбиття на сторінки (`parsePaginationParams`)** або** raw `offset` — коли `offset` присутній, він має пріоритет, а похідний `page` обчислюється для форми відповіді.
 
 ## Інструменти MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -520,6 +518,7 @@ metadata?}` → обгортає `createMemory()`. Приймає лише 4 к�
 - Тип фільтра (`factual` / `episodic` / `procedural` / `semantic` / все).
 - Модаль додавання пам’яті (ключ, вміст, тип).
 - Вбудоване редагування (кнопка олівця → `PUT /api/memory/[id]`).
+- Кнопка «Призначити ключ» для спогадів, якими не володіє жоден існуючий ключ API (`PUT /api/memory/[id]` із `apiKeyId`).
 - Видалити для кожного рядка (з діалоговим вікном підтвердження).
 - JSON експорт поточної сторінки; JSON імпорт через засіб вибору файлів.
 - Картки статистики: `totalEntries`, `tokensUsed`, `hitRate`.
@@ -536,11 +535,11 @@ metadata?}` → обгортає `createMemory()`. Приймає лише 4 к�
 
 - Панель стану механізму (чіп FTS5 ключового слова, чіп для вбудовування, чіп векторного сховища, чіп здоров’я Qdrant, чіп для зміни рангу).
 - Кнопка «Переіндексувати зараз» → `POST /api/memory/reindex`.
-- Перемикач джерела вбудовування (перемикає автоматичний/дистанційний/статичний/трансформери + ).
-- конфігураційна карта Qdrant (увімкнути перемикач, host/port/collection/key, перевірити з’єднання, перевірити семантичний пошук, очищення).
+- Перемикач джерела вбудовування (автоматичний / дистанційний / статичний / трансформатори + перемикає).
+- конфігураційна карта Qdrant (увімкнути перемикач, host/port/collection/key, тестове з’єднання, тест семантичного пошуку, очищення).
 - Зміна рейтингу конфігураційної картки (перемикач увімкнення, селектор provider/model ).
 
-Налаштування пам’яті та Qdrant також знаходяться в `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) для поверхні налаштувань legacy/global.
+Параметри пам’яті та Qdrant також знаходяться в `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) для поверхні налаштувань legacy/global.
 
 ## Кешування
 

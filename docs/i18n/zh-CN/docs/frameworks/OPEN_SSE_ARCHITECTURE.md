@@ -405,17 +405,19 @@ if (needsTranslation(sourceFormat, targetFormat)) {
 
 ---
 
-## MCP 服务器
+## MCP服务器
 
-`open-sse/mcp-server/` 实现了 **Model Context Protocol** 服务器：
+`open-sse/mcp-server/`实施**模型上下文协议**服务器：
 
-- **110 个工具**（提供者管理、组合、内存、缓存、压缩、代理、技能、游戏化、插件、Notion、Obsidian、本地语料库）
-- **3 种传输方式**：stdio、SSE、Streamable HTTP
-- **33 个作用域**，用于细粒度授权
+- **工具**（提供者管理、组合、内存、缓存、压缩、代理、技能、游戏化、插件、 Notion、 Obsidian、本地语料库）
+- **3 次运输**：stdio、 SSE、流式HTTP
+- **范围**用于细粒度授权
+
+[MCP-SERVER.md](MCP-SERVER.md)有当前的工具数量。
 
 ### 工具注册
 
-工具以独立文件的形式注册在 `open-sse/mcp-server/tools/` 中，每个文件都导出名称、schema、handler 和 scope：
+工具在`open-sse/mcp-server/tools/`中注册为独立文件，每个工具导出名称、模式、处理程序和范围：
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### 传输方式
+### 交通
 
 ```ts
-// stdio（CLI 用法）
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE（基于 HTTP 的流式传输）
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP（现代 MCP）
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### 授权
 
-每次工具调用都会经过作用域检查（`open-sse/mcp-server/auth/`）：
+每个工具调用都会经过范围检查（`open-sse/mcp-server/auth/`）：
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {
@@ -488,13 +490,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/`持有配置层：
 
-| 文件                          | 目的                           |
-| ----------------------------- | ------------------------------ |
-| `providerRegistry.ts`         | 590 提供者目录上的聊天模型注册 |
-| `providerModels.ts`           | 模型别名、格式映射             |
-| `constants.ts`                | 超时、限制、状态代码           |
-| `defaultThinkingSignature.ts` | 默认Claude思维签名             |
-| `modelStrip.ts` （服务中）    | 每个提供者的字段剥离           |
+| 文件                          | 目的                             |
+| ----------------------------- | -------------------------------- |
+| `providerRegistry.ts`         | 590 个提供者目录中的聊天模型注册 |
+| `providerModels.ts`           | 模型别名、格式映射               |
+| `constants.ts`                | 超时、限制、状态代码             |
+| `defaultThinkingSignature.ts` | 默认Claude思维签名               |
+| `modelStrip.ts` （服务中）    | 每个提供者的字段剥离             |
 
 ### 提供者注册架构
 

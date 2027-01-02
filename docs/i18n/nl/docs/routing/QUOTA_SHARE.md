@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` is een ISO 8601-instant in UTC. De weigering draagt dan `Retry-After`: de hele seconden tot dat moment, plus één. Een client die zo lang wacht, probeert het maximaal één seconde na het moment opnieuw. Wanneer het moment niet bekend is, bevat de weigering noch de straf, noch de kop. Een absolute weigering van het plafond houdt geen van beide in. De publieke code blijft `quota_share_blocked`.
 
-Een weigering tot delen raakt de gedeelde verbinding niet. Er wordt geen cooldown ingesteld, geen modelvergrendeling en geen storing in de stroomonderbreker van de provider, en de andere sleutels van de pool worden nog steeds bediend. Wanneer elk doelwit van een combo de sleutel voor zijn aandeel weigert, antwoordt de combo 429 zonder te wachten. Het antwoord bevat de hint als `Retry-After`. Het inbeddingspad beëindigt de weigering met dezelfde zin en verzendt geen `Retry-After`.
+Een weigering tot delen raakt de gedeelde verbinding niet. Er wordt geen cooldown ingesteld, geen modelvergrendeling en geen storing in de stroomonderbreker van de provider, en de andere sleutels van de pool worden nog steeds bediend. Wanneer elk doelwit van een combo de sleutel voor zijn aandeel weigert, antwoordt de combo 429 zonder te wachten. Het antwoord bevat de hint als `Retry-After`. Een weigering telt niet mee in `maxGlobalAttempts` wanneer er daarvoor geen aanbieder is gebeld. De combo slaat vervolgens de andere doelen over die aan dezelfde verbinding zijn vastgemaakt voor de rest van het verzoek, met twee uitzonderingen: een modelcap weigert slechts één model, en een doel met `fallbackOnlyOnQuotaExhaustion` wordt nog steeds gevraagd, omdat zijn eigen weigering de combo kan stoppen. Het inbeddingspad beëindigt zijn weigering met dezelfde zin en verzendt geen `Retry-After`.
 
 ### POST haak (recordverbruik)
 
@@ -437,17 +437,16 @@ De straf wordt toegepast na alle andere scorefactoren. Het verlaagt de kans op a
 
 Componenten (allemaal in `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Onderdeel              | Doel                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Inleidende kaart waarin het delen van quota wordt uitgelegd aan nieuwe gebruikers |
-| `CreatePoolModal`      | Maak een nieuwe quotapool aan (verbinding + naam + initiële toewijzingen)         |
-| `PoolCard`             | Samenvatting per pool: naam, verbinding, aantal toewijzingen                      |
-| `DimensionBar`         | Gestapelde balk per dimensie: het + globale gebruik van elke sleutel              |
-| `AllocationTable`      | Tabel met geconsumeerd, eerlijk aandeel, deficit/surplus, leenvlag                |
-| `BurnRateChart`        | EMA lijndiagram met verbrandingssnelheid (luie Recharts via `dynamic()`)          |
-| `EditAllocationsModal` | Bewerk toewijzingsgewichten, limieten en beleid voor een pool                     |
-| `BorrowModeField`      | Leenmoduskiezer (`saturation` of `consent`) in de wizard                          |
-| `LendingBadge`         | Alleen-lezen badge op een sleutel die uitleent, alleen in `consent` pools         |
+| Onderdeel          | Doel                                                                              |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Inleidende kaart waarin het delen van quota wordt uitgelegd aan nieuwe gebruikers |
+| `PoolWizard`       | Maak of bewerk een pool: account, planlimieten, sleutels en toewijzingen          |
+| `PoolCard`         | Samenvatting per pool: naam, verbinding, aantal toewijzingen                      |
+| `DimensionBar`     | Gestapelde balk per dimensie: het + globale gebruik van elke sleutel              |
+| `AllocationTable`  | Tabel met geconsumeerd, eerlijk aandeel, deficit/surplus, leenvlag                |
+| `BurnRateChart`    | EMA lijndiagram met verbrandingssnelheid (luie Recharts via `dynamic()`)          |
+| `BorrowModeField`  | Leenmoduskiezer (`saturation` of `consent`) in de wizard                          |
+| `LendingBadge`     | Alleen-lezen badge op een sleutel die uitleent, alleen in `consent` pools         |
 
 De uitleenbadge toont het percentage en, indien ingesteld, de deadline in UTC met de genoemde zone. Het beoordeelt de deadline op het moment van de gebruiksmomentopname. Een verlopen of onleesbare deadline wordt weergegeven als `lending expired`.
 
@@ -455,15 +454,15 @@ De pagina haakt:
 
 - `usePools` — haalt `GET /api/quota/pools` elke 30s op.
 - `usePoolUsage` — haalt `GET /api/quota/pools/[id]/usage` op aanvraag op.
-- `useLocalStoragePoolMigration` — wordt één keer op mount uitgevoerd om oudere LS -gegevens te migreren.
+- `useLocalStoragePoolMigration` — wordt één keer op mount uitgevoerd om oudere LS-gegevens te migreren.
 
-De sleutelsstap van de poolwizard heeft een `Show usage by member to key holders` box. Het stelt de `memberBreakdown` optie van de pool in (zie [Lidgebruik](#member-usage) ). Daaronder waarschuwt de wizard dat iemand die weet welke sleutel gebruikt is, een balk aan die sleutel kan koppelen. Als het vakje is aangevinkt, wordt dit aangegeven als de stap minder dan drie of meer dan twintig toetsen bevat, omdat de balken dan verborgen blijven. Het telt de sleutels in de stap en kan niet zeggen wie van hen verzoeken kan doen.
+De sleutelsstap van de poolwizard heeft een `Show usage by member to key holders` box. Het stelt de `memberBreakdown` optie van de pool in (zie [Lidgebruik](#member-usage) ). Daaronder waarschuwt de wizard dat iemand die weet welke sleutel gebruikt is, een balk aan die sleutel kan koppelen. Als het vakje is aangevinkt, wordt dit vermeld als de stap minder dan drie of meer dan twintig toetsen bevat, omdat de balken dan verborgen blijven. Het telt de sleutels in de stap en kan niet zeggen wie van hen verzoeken kan doen.
 
-### `/dashboard/costs/quota-share/plans` — Providerplanconfiguratie
+### Providerplanconfiguratie
 
-- `ProviderPlanConfigClient.tsx`: vervolgkeuzelijst om een provider te selecteren, opgelost plan te bekijken (automatisch uit catalogus of handmatig overschrijven) en dimensies te bewerken.
+- De tweede stap van de zwembadwizard bewerkt de planafmetingen van de eerste aansluiting van het zwembad.
 - Wijzigingen schrijven naar `PUT /api/quota/plans/[connectionId]`.
-- Verwijdering keert terug naar catalogus of leeg plan.
+- `DELETE` op hetzelfde pad keert terug naar de catalogus of naar een leeg plan.
 
 ---
 
@@ -738,32 +737,21 @@ DB -instellingen (`quotaStore.*`) overschrijven env vars.
 
 ## Problemen oplossen
 
-### Redis is geconfigureerd, maar maakt geen verbinding
+### Redis geconfigureerd maar maakt geen verbinding
 
-Controleer of `ioredis` is geïnstalleerd (`npm ls ioredis`) en of
-`QUOTA_STORE_REDIS_URL` bereikbaar is. Als de verbinding mislukt, valt de factory
-terug op SQLite (gelogd op niveau `warn`).
+Controleer of `ioredis` is geïnstalleerd (`npm ls ioredis`) en `QUOTA_STORE_REDIS_URL` bereikbaar is. Bij een verbindingsfout valt de fabriek terug naar SQLite (gelogd op `warn`).
 
-### `peek` retourneert verouderde gegevens / staat standaard toe
+### `peek` retourneert oud / fail-open
 
-Als `peek` een fout genereert, behandelt `enforceQuotaShare` het resultaat als
-"toestaan" (standaard toestaan). Controleer de `pino`-logs op vermeldingen voor
-`quota:enforce` en `quota:factory` om de hoofdoorzaak te achterhalen.
+Als `peek` gooit, behandelt `enforceQuotaShare` het resultaat als "allow" (fail-open). Controleer `pino` logboeken op `quota:enforce` en `quota:factory` vermeldingen om de hoofdoorzaak te identificeren.
 
-### Afwijking in de verbruiksteller
+### Verbruiksteller drift
 
-Als het werkelijke providergebruik afwijkt van de tellers, is dat te verwachten —
-het glijdende venster met 2 buckets heeft een foutmarge van ongeveer 1% bij
-venstergrenzen, en `consume` wordt na het antwoord uitgevoerd zonder op het
-resultaat te wachten. Het verzadigingssignaal (`saturationSignals.ts`) leest het
-werkelijke providergebruik met een TTL van 30 seconden en past
-`globalUsedPercent` dienovereenkomstig aan.
+Als het werkelijke providergebruik afwijkt van de tellers, wordt verwacht — het schuifvenster met 2 buckets ~ fout van 1% heeft bij de venstergrenzen, en `consume` een post-respons is die wordt geactiveerd en vergeten. Het verzadigingssignaal (`saturationSignals.ts`) leest het werkelijke providergebruik met een TTL van 30 seconden en past `globalUsedPercent` dienovereenkomstig aan.
 
-### Pool toont "geen gegevens" voor de verbruikssnelheid
+### Pool toont "geen gegevens" voor de brandsnelheid
 
-`computeBurnRate` vereist ten minste 2 historische metingen. Nieuwe pools zonder
-eerdere aanroepen van `consume` tonen `tokensPerSecond: 0` en
-`timeToExhaustionMs: null`.
+De brandsnelheid is het tokenverbruik van het schuifvenster gedeeld door de lengte van dat venster (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Het heeft een `tokens` dimensie nodig in het plan en een `consume` aanroep in het laatste venster. Totdat een zwembad één volledig venster in gebruik is geweest, is het tarief lager dan het echte tarief.
 
 ---
 

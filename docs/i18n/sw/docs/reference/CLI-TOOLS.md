@@ -8,7 +8,7 @@ OmniRoute inaunganishwa na aina tatu za zana za CLI zilizoenea katika kurasa tat
 
 | Ukurasa           | Njia                    | Dhana                                                                                  | Hesabu         |
 | ----------------- | ----------------------- | -------------------------------------------------------------------------------------- | -------------- |
-| **Kanuni za CLI** | `/dashboard/cli-code`   | Zana za kusimba unazoelekeza kwenye OmniRoute (Mteja → CLI → OmniRoute → Mtoa Huduma)  | 26             |
+| **Kanuni za CLI** | `/dashboard/cli-code`   | Zana za kusimba unazoelekeza kwenye OmniRoute (Mteja → CLI → OmniRoute → Mtoa Huduma)  | 25             |
 | **CLI Mawakala**  | `/dashboard/cli-agents` | Mawakala wanaojitegemea unaowaelekezea OmniRoute (mtiririko sawa, wigo mpana)          | 11             |
 | **ACP Mawakala**  | `/dashboard/acp-agents` | CLIs ambayo OmniRoute hutoka kama njia ya nyuma kupitia stdio/ACP (mtiririko wa nyuma) | tazama Usajili |
 
@@ -105,42 +105,45 @@ sehemu moja bila nyingine husababisha mkusanyiko wa majaribio kushindwa badala y
 
 ---
 
-## 1. Katalogi ya Msimbo wa CLI (zana 28)
+## 1. Katalogi ya Msimbo CLI (zana 30)
 
 Zana zote zinazoonekana katika `/dashboard/cli-code`. Zile zilizo na `baseUrlSupport: none` zimeunganishwa kupitia MITM au mwongozo wa mwongozo badala ya msingi maalum URL:
 
-| kitambulisho | jina                                | mchuuzi                 | baseUrlSupport | configType    | acpSpawnable |
-| ------------ | ----------------------------------- | ----------------------- | -------------- | ------------- | ------------ |
-| claude       | nambari Claude                      | Anthropic               | kamili         | env           | kweli        |
-| kodeksi      | OpenAI Codex CLI                    | OpenAI                  | kamili         | desturi       | kweli        |
-| zcode        | ZCode ( Mpango wa Usimbaji wa GLM ) | Z.ai                    | hakuna         | desturi       | uongo        |
-| cline        | Cline                               | OSS (zamani Claude Dev) | kamili         | desturi       | kweli        |
-| kilo         | Msimbo wa Kilo                      | Kilo-Org                | kamili         | desturi       | uongo        |
-| roo          | Msimbo wa Roo                       | Roo (OSS)               | kamili         | mwongozo      | uongo        |
-| endelea      | Endelea                             | endelea.dev             | kamili         | mwongozo      | uongo        |
-| msaidizi     | Msaidizi                            | OSS (P. Gauthier)       | kamili         | mwongozo      | kweli        |
-| ghushi       | ForgeCode                           | Antinomy HQ             | kamili         | desturi       | kweli        |
-| jcode        | jcode                               | 1 jehuang (OSS)         | kamili         | desturi       | uongo        |
-| deepseek-tui | DeepSeek TUI                        | Hunter Bown (OSS)       | kamili         | desturi       | uongo        |
-| codewhale    | CodeWhale                           | Hmbown (OSS)            | kamili         | desturi       | uongo        |
-| msimbo wazi  | OpenCode                            | Ajabu (zamani SST)      | kamili         | mwongozo      | kweli        |
-| droid        | Kiwanda cha Droid                   | Kiwanda AI              | sehemu         | mwongozo      | uongo        |
-| rubani       | GitHub Copilot CLI                  | GitHub/MS               | kamili         | desturi       | uongo        |
-| mshale-cli   | Cursor CLI                          | Mazingira yoyote        | sehemu         | mwongozo      | kweli        |
-| kunusa       | Smelt                               | leonardcser (OSS)       | kamili         | desturi       | uongo        |
-| pi           | Pi (pi-coding-wakala)               | M. Zechner (OSS)        | kamili         | desturi       | uongo        |
-| grok-kujenga | Grok Kujenga                        | xAI                     | kamili         | desturi       | uongo        |
-| kuponda      | Ponda                               | OSS (Upendezi)          | kamili         | desturi       | uongo        |
-| qwen         | nambari Qwen                        | Alibaba                 | kamili         | mwongozo      | kweli        |
-| wazi         | OpenClaude                          | Gitlawb (OSS)           | kamili         | mwongozo      | uongo        |
-| zed          | Zed                                 | Zed Viwanda             | kamili         | mwongozo      | uongo        |
-| mshale       | Cursor                              | Mazingira yoyote        | hakuna         | mwongozo      | uongo        |
-| antigravity  | Antigravity                         | Google                  | hakuna         | mitm          | uongo        |
-| hermes       | Hermes                              | Utafiti wetu            | hakuna         | mwongozo      | uongo        |
-| kiro         | Kiro AI                             | Amazon                  | hakuna         | mitm          | uongo        |
-| desturi      | CLI maalum                          | —                       | kamili         | mjenzi maalum | uongo        |
+| kitambulisho    | jina                                | mchuuzi                 | baseUrlSupport | configType    | acpSpawnable |
+| --------------- | ----------------------------------- | ----------------------- | -------------- | ------------- | ------------ |
+| claude          | Claude Code                         | Anthropic               | kamili         | env           | kweli        |
+| kodeksi         | OpenAI Codex CLI                    | OpenAI                  | kamili         | desturi       | kweli        |
+| zcode           | ZCode ( Mpango wa Usimbaji wa GLM ) | Z.ai                    | hakuna         | desturi       | uongo        |
+| cline           | Cline                               | OSS (zamani Claude Dev) | kamili         | desturi       | kweli        |
+| kilo            | Msimbo wa Kilo                      | Kilo-Org                | kamili         | desturi       | uongo        |
+| roo             | Msimbo wa Roo                       | Roo (OSS)               | kamili         | mwongozo      | uongo        |
+| endelea         | Endelea                             | endelea.dev             | kamili         | mwongozo      | uongo        |
+| msaidizi        | Msaidizi                            | OSS (P. Gauthier)       | kamili         | mwongozo      | kweli        |
+| ghushi          | ForgeCode                           | Antinomy HQ             | kamili         | desturi       | kweli        |
+| jcode           | jcode                               | 1 jehuang (OSS)         | kamili         | desturi       | uongo        |
+| deepseek-tui    | DeepSeek TUI                        | Hunter Bown (OSS)       | kamili         | desturi       | uongo        |
+| codewhale       | CodeWhale                           | Hmbown (OSS)            | kamili         | desturi       | uongo        |
+| msimbo wazi     | OpenCode                            | Ajabu (zamani SST)      | kamili         | mwongozo      | kweli        |
+| droid           | Factory Droid                       | Kiwanda AI              | sehemu         | mwongozo      | uongo        |
+| rubani          | GitHub Copilot CLI                  | GitHub/MS               | kamili         | desturi       | uongo        |
+| mshale-cli      | Cursor CLI                          | Mazingira yoyote        | sehemu         | mwongozo      | kweli        |
+| kunusa          | Smelt                               | leonardcser (OSS)       | kamili         | desturi       | uongo        |
+| pi              | Pi (pi-coding-wakala)               | M. Zechner (OSS)        | kamili         | desturi       | uongo        |
+| grok-kujenga    | Grok Kujenga                        | xAI                     | kamili         | desturi       | uongo        |
+| kuponda         | Crush                               | OSS (Habari)            | kamili         | desturi       | uongo        |
+| qwen            | nambari Qwen                        | Alibaba                 | kamili         | mwongozo      | kweli        |
+| wazi            | OpenClaude                          | Gitlawb (OSS)           | kamili         | mwongozo      | uongo        |
+| msimbo wa atomu | AtomCode                            | AtomGit (OSS)           | kamili         | mwongozo      | uongo        |
+| mistral-vibe    | Mistral Vibe CLI                    | Mistral AI              | kamili         | desturi       | kweli        |
+| zed             | Zed                                 | Zed Viwanda             | kamili         | mwongozo      | uongo        |
+| mshale          | Cursor                              | Mazingira yoyote        | hakuna         | mwongozo      | uongo        |
+| antigravity     | Antigravity                         | Google                  | hakuna         | mitm          | uongo        |
+| hermes          | Hermes                              | Utafiti wetu            | hakuna         | mwongozo      | uongo        |
+| kiro            | Kiro AI                             | Amazon                  | hakuna         | mitm          | uongo        |
+| desturi         | CLI maalum                          | —                       | kamili         | mjenzi maalum | uongo        |
 
 Zana zilizo na `baseUrlSupport: "partial"` zinaonyesha beji "⚠ Base URL parcial" kwenye kadi ya dashibodi.
+
 ---
 
 ## 2. Katalogi ya Mawakala wa CLI (zana 11)
@@ -655,7 +658,7 @@ Kwa ajili ya**Kiro IDE** programu ya desktop, tumia mwisho wa MITM uliofunuliwa 
 
 ## 10. OmniRoute CLI ya ndani
 
-`omniroute` binary hutoa amri kwa mzunguko wa maisha ya seva, usanidi, uchunguzi, na usimamizi wa mtoaji. Mahali pa kuingia: `bin/omniroute.mjs`.
+`omniroute` binary hutoa amri kwa mzunguko wa maisha ya seva, usanidi, uchunguzi, na usimamizi wa mtoaji. Mahali pa kuingilia: `bin/omniroute.mjs`.
 
 ```bash
 omniroute                              # Start server (default port 20128)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ni API-kwanza na kwa hivyo hufanya kazi dhidi ya muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia `--credential-stdin` au `--credential-env`; `--dry-run --json` inaripoti tu presence/shape. `providers available` inasoma katalogi ya OmniRoute ; `providers list/test/test-all/validate` huhifadhi tabia zao SQLite za ndani na hazihitaji seva kufanya kazi.
+`providers add/import/auth/edit/remove` ni API-kwanza na kwa hivyo hufanya kazi dhidi ya muktadha amilifu wa ndani au wa mbali. Ingizo la kitambulisho linapaswa kutumia `--credential-stdin` au `--credential-env`; `--dry-run --json` inaripoti tu presence/shape. `providers available` inasoma katalogi ya OmniRoute ; `providers list/test/test-all/validate` soma hifadhidata ya mashine hii na hauhitaji seva kufanya kazi. Kwa seva ya mbali, angalia [Amri ambazo hukaa kwenye mashine yako](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Kwa nodi maalum inayoendana na OpenAI au Anthropic, ambatisha vitambulisho kwenye nodi ID iliyorejeshwa na `omniroute nodes add`, kwa kutumia `omniroute keys add "$NODE_ID" --stdin`. Hii inahitaji seva inayoendesha na uthibitishaji wa usimamizi kwa muktadha amilifu. CLI hutumia `POST /api/providers`, ambayo inathibitisha nodi na kunakili mipangilio yake ya mwisho kwenye muunganisho. Nodi inayokosekana, kutofaulu kwa uidhinishaji, au seva isiyopatikana hurejesha hitilafu bila kuunda kitambulisho mbadala cha ndani.
 

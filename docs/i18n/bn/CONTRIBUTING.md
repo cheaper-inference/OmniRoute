@@ -43,22 +43,22 @@ npm run test:integration
 
 উন্নয়নের জন্য মূল পরিবর্তনশীল:
 
-| পরিবর্তনশীল            | ডেভেলপমেন্ট ডিফল্ট       | বর্ণনা                                                                                                                  |
-| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                 | `20128`                  | সার্ভার পোর্ট                                                                                                           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ফ্রন্টএন্ডের জন্য বেস URL                                                                                               |
-| `JWT_SECRET`           | (স্টার্টআপে তৈরি)        | JWT স্বাক্ষর গোপন                                                                                                       |
+| পরিবর্তনশীল             | ডেভেলপমেন্ট ডিফল্ট         | বর্ণনা                                                                                                    |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | সার্ভার পোর্ট                                                                                              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ফ্রন্টএন্ডের জন্য বেস URL                                                                                    |
+| `JWT_SECRET`           | (স্টার্টআপে তৈরি)          | JWT স্বাক্ষর গোপন                                                                                          |
 | `INITIAL_PASSWORD`     | _(আনসেট)_                | ঐচ্ছিক প্রথম বুট পাসওয়ার্ড; অনবোর্ডিং উইজার্ডের জন্য সেট না করে ছেড়ে দিন (লগ অফ-লুপব্যাকে এককালীন বুটস্ট্র্যাপ টোকেন) |
-| `APP_LOG_LEVEL`        | `info`                   | verbosity স্তর লগ                                                                                                       |
+| `APP_LOG_LEVEL`        | `info`                   | verbosity স্তর লগ                                                                                         |
 
 ### ড্যাশবোর্ড সেটিংস
 
 ড্যাশবোর্ড এমন বৈশিষ্ট্যগুলির জন্য UI টগল প্রদান করে যা পরিবেশ ভেরিয়েবলের মাধ্যমেও কনফিগার করা যেতে পারে:
 
-| অবস্থান নির্ধারণ | টগল                | বর্ণনা                            |
-| ---------------- | ------------------ | --------------------------------- |
-| সেটিংস → উন্নত   | ডিবাগ মোড          | ডিবাগ অনুরোধ লগ সক্রিয় করুন (UI) |
-| সেটিংস → সাধারণ  | সাইডবার দৃশ্যমানতা | Show/hide সাইডবার বিভাগ           |
+| অবস্থান নির্ধারণ  | টগল              | বর্ণনা                         |
+| --------------- | ---------------- | ----------------------------- |
+| সেটিংস → উন্নত   | ডিবাগ মোড        | ডিবাগ অনুরোধ লগ সক্রিয় করুন (UI) |
+| সেটিংস → সাধারণ | সাইডবার দৃশ্যমানতা | Show/hide সাইডবার বিভাগ       |
 
 এই সেটিংস ডাটাবেসে সংরক্ষণ করা হয় এবং পুনরায় আরম্ভ জুড়ে চলতে থাকে, সেট করার সময় env var ডিফল্ট ওভাররাইড করে।
 
@@ -86,11 +86,11 @@ PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 
 ### আউটপুট লেআউট তৈরি করুন
 
-| ডিরেক্টরি | বিষয়বস্তু                                                          | ট্র্যাক করা হয়েছে |
-| --------- | ------------------------------------------------------------------- | ------------------ |
-| `src/`    | আবেদনের উৎস (TypeScript / TSX)                                      | হ্যাঁ              |
-| `.build/` | মধ্যবর্তী — `next build` আউটপুট (gitigned, `distDir = .build/next`) | না                 |
-| `dist/`   | শিপযোগ্য বান্ডিল — `assembleStandalone` দ্বারা একত্রিত (gitigned)   | না                 |
+| ডিরেক্টরি  | বিষয়বস্তু                                                          | ট্র্যাক করা হয়েছে |
+| --------- | ---------------------------------------------------------------- | --------------- |
+| `src/`    | আবেদনের উৎস (TypeScript / TSX)                                   | হ্যাঁ             |
+| `.build/` | মধ্যবর্তী — `next build` আউটপুট (gitigned, `distDir = .build/next`) | না              |
+| `dist/`   | শিপযোগ্য বান্ডিল — `assembleStandalone` দ্বারা একত্রিত (gitigned)    | না              |
 
 বিল্ড পাইপলাইন একটি একক পাস:
 
@@ -133,12 +133,12 @@ git push -u origin feat/your-feature-name
 
 ### Branch-এর নামকরণ
 
-| Prefix      | উদ্দেশ্য                |
+| Prefix      | উদ্দেশ্য                  |
 | ----------- | ----------------------- |
-| `feat/`     | নতুন feature            |
+| `feat/`     | নতুন feature             |
 | `fix/`      | bug fix                 |
-| `refactor/` | code পুনর্গঠন           |
-| `docs/`     | documentation পরিবর্তন  |
+| `refactor/` | code পুনর্গঠন             |
+| `docs/`     | documentation পরিবর্তন   |
 | `test/`     | test সংযোজন/fix         |
 | `chore/`    | tooling, CI, dependency |
 
@@ -165,7 +165,7 @@ Scope (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -223,19 +223,19 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 একটি PR খোলার আগে, আপনি যা পরিবর্তন করেছেন তার জন্য ফোকাসড লুপ চালানোর জন্য [অবদান গোল্ডেন পাথ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ব্যবহার করুন। সম্পূর্ণ ইউনিট স্যুট ( CI এ শার্ড করা হয়েছে, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) দেখুন), Vitest, কভারেজ ফ্লোর এবং র্যাচেট (উপরে "কভারেজ নোট" দেখুন), এবং উত্পাদন নির্মাণ CI এর দায়িত্ব — স্থানীয়ভাবে সেগুলি চালানোর জন্য কোনও সংকেত যোগ করে না PR চেকগুলি ইতিমধ্যে আপনাকে দেবে না, এবং ছোট মেশিনে এটি হোস্ট করতে পারে (উপরে#8084")
 
-- পরীক্ষা ফাইলগুলি চালান যা আপনার পরিবর্তন কভার করে: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- পরীক্ষা ফাইলগুলি চালান যা আপনার পরিবর্তন কভার করে: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - `npm run lint` চালান
 - যখনই উৎপাদন কোড পরিবর্তিত হয় তখনই একই PR তে স্বয়ংক্রিয় পরীক্ষা অন্তর্ভুক্ত বা আপডেট করুন
 - `node:test` ফাইলগুলিতে, প্রথম `test()` / `describe()` আগে প্রতিটি শীর্ষ-স্তরের `await` (যেমন `await import(...)`) রাখুন: `--test-force-exit` অধীনে, এটির পরে নিবন্ধিত পরীক্ষাগুলি নীরবে কখনই চলতে পারে না (#18045; `npm run check:test-tla-order` দ্বারা প্রয়োগকৃত)
 - প্রোডাকশন কোড পরিবর্তিত হলে PR বিবরণে পরিবর্তিত বা যোগ করা পরীক্ষা ফাইলগুলি অন্তর্ভুক্ত করুন
-- যখন প্রকল্পের গোপনীয়তাগুলি CI এ কনফিগার করা হয় তখন PR এ SonarQube ফলাফল পরীক্ষা করুন
+- যখন প্রকল্পের গোপনীয়তাগুলি CI এ কনফিগার করা হয় তখন PR এ SonarQube ফলাফল দেখুন
 
 বর্তমান পরীক্ষার অবস্থা:** 122 ইউনিট পরীক্ষার ফাইল** আচ্ছাদন:
 
 - প্রদানকারী অনুবাদক এবং ফর্ম্যাট রূপান্তর
 - হার লিমিটিং, সার্কিট ব্রেকার, এবং স্থিতিস্থাপকতা
 - শব্দার্থিক ক্যাশে, অদম্যতা, অগ্রগতি ট্র্যাকিং
-- ডাটাবেস অপারেশন এবং স্কিমা (21 DB মডিউল)
+- ডাটাবেস অপারেশন এবং স্কিমা
 - OAuth প্রবাহ এবং প্রমাণীকরণ
 - API এন্ডপয়েন্ট বৈধতা (Zod v4)
 - MCP সার্ভার সরঞ্জাম এবং সুযোগ প্রয়োগ
@@ -292,7 +292,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -310,7 +310,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,25 +389,25 @@ docs/
 
 1. প্রদানকারীর অফিসিয়াল পেজ খুলুন। বাক্য বা JSON ক্ষেত্রটি অনুলিপি করুন যা পরিবর্তন দেখায়।
 2. `open-sse/config/freeModelCatalog.data.ts` তে সারিটি খুঁজুন। প্রয়োজন অনুযায়ী `monthlyTokens`, `freeType` বা IDs আপডেট করুন। URL, তারিখ এবং উদ্ধৃতি দিয়ে `// evidence:` মন্তব্য আপডেট করুন। আপনি উৎস চেক করার তারিখে `FREE_CATALOG_CURATED_AT` সেট করুন।
-3. একটি সারির জন্য যা এখনও বিনামূল্যে অ্যাক্সেস মঞ্জুর করে, আপডেট করা প্রদানকারী এবং মডেল IDs এবং অফিসিয়াল উত্স URL সাথে সাহায্যকারী চালান।
+3. একটি সারির জন্য যা এখনও বিনামূল্যে অ্যাক্সেস মঞ্জুর করে, আপডেট করা প্রদানকারী এবং মডেল IDs এবং অফিসিয়াল সোর্স URL সাথে সাহায্যকারী চালান।
 
    ```bash
    npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
    ```
 
-   `config/quality/free-catalog-evidence.json` তে `evidence` অ্যারেতে JSON যোগ করুন, সেই সারির জন্য যেকোনো এন্ট্রি প্রতিস্থাপন করুন। অনুরোধ করা হলে উৎসের উদ্ধৃতি, একটি সারাংশ, সীমাবদ্ধতা এবং আপনার নাম বা GitHub হ্যান্ডেল দিয়ে প্রতিটি `TODO` পূরণ করুন। উপস্থিত থাকলে `debt` থেকে সারির পুরানো কীটি সরান। মডেল IDs এর জন্য পুরানো রেকর্ডগুলি সরান যেগুলি সরানো, পুনঃনামকরণ করা বা `discontinued` চিহ্নিত করা হয়েছে।
+   `config/quality/free-catalog-evidence.json` এ `evidence` অ্যারেতে JSON যোগ করুন, সেই সারির জন্য যেকোনো এন্ট্রি প্রতিস্থাপন করুন। অনুরোধ করা হলে উৎসের উদ্ধৃতি, একটি সারাংশ, সীমাবদ্ধতা এবং আপনার নাম বা GitHub হ্যান্ডেল দিয়ে প্রতিটি `TODO` পূরণ করুন। উপস্থিত থাকলে `debt` থেকে সারির পুরানো কীটি সরান। মডেল IDs এর জন্য পুরানো রেকর্ডগুলি সরান যেগুলি সরানো হয়েছে, নাম পরিবর্তন করা হয়েছে বা `discontinued` চিহ্নিত করা হয়েছে।
 
-4. একই PR তে, `scripts/quality/catalog-drift/manifest.json` এ প্রদানকারীর প্রোব আপডেট করুন। প্রত্যাশিত বাক্যাংশ বা JSON assertion, `excerpt.sha256_16`, এবং `backs` প্রযোজ্য হিসাবে আপডেট করুন। একটি প্রোব যোগ করুন যদি প্রদানকারীর কোনটি না থাকে। একটি পৃষ্ঠায় একটি পাবলিক GET ব্যবহার করুন বা প্রদানকারীর নিজস্ব ডোমেনে API ব্যবহার করুন৷ যদি আজকের উত্সটি ক্যাটালগের সাথে বিরোধিতা করে এবং সংশোধনের জন্য অপেক্ষা করতে হয়, তাহলে এটি লুকানোর জন্য `backs` পরিবর্তন করবেন না। ইস্যুতে এবং PR বর্ণনায় তাই বলুন। একটি সমস্যা সম্পূর্ণ হওয়ার পরেও যদি প্রোবটি একই পরিবর্তন সনাক্ত করে, ডিটেক্টর মন্তব্য করে যে প্রোবটি এখনও পুরানো বেসলাইনটি দেখে।
+4. একই PR তে, `scripts/quality/catalog-drift/manifest.json` এ প্রদানকারীর প্রোব আপডেট করুন। প্রযোজ্য হিসাবে প্রত্যাশিত বাক্যাংশ বা JSON দাবী, `excerpt.sha256_16` এবং `backs` আপডেট করুন। একটি প্রোব যোগ করুন যদি প্রদানকারীর কোনটি না থাকে। একটি পৃষ্ঠায় একটি পাবলিক GET ব্যবহার করুন বা প্রদানকারীর নিজস্ব ডোমেনে API ব্যবহার করুন৷ যদি আজকের উত্সটি ক্যাটালগের সাথে বিরোধিতা করে এবং সংশোধনের জন্য অপেক্ষা করতে হয়, তাহলে এটি লুকানোর জন্য `backs` পরিবর্তন করবেন না। ইস্যুতে এবং PR বর্ণনায় তাই বলুন। একটি সমস্যা সম্পূর্ণ হওয়ার পরেও যদি প্রোবটি একই পরিবর্তন সনাক্ত করে, ডিটেক্টর মন্তব্য করে যে প্রোবটি এখনও পুরানো বেসলাইনটি দেখে।
 5. উভয় চেক চালান.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. PR খুলুন এবং এর বিবরণে `Closes #<issue>` যোগ করুন।
 
-[একটি বিনামূল্যের পরিকল্পনায় একটি পরিবর্তনের প্রতিবেদন করুন](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ৷ যখন ইস্যু রাইটিং সক্ষম করা হয়, তখন দৈনিক ডিটেক্টর `catalog-drift` সমস্যাগুলি খোলে যা যে কেউ নিতে পারে।
+[একটি বিনামূল্যের পরিকল্পনায় একটি পরিবর্তনের প্রতিবেদন করুন](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ৷ যখন ইস্যু লেখা সক্রিয় করা হয়, তখন দৈনিক ডিটেক্টর `catalog-drift` সমস্যাগুলি খোলে যা যে কেউ নিতে পারে।
 
 ---
 

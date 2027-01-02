@@ -206,22 +206,19 @@ RoutingEvent → QualityTracker → getQualityScore → auto-combo 质量因子
 
 TTFT/ITL/中断状态会进入 `RoutingEvent`（`ttftMs`、`itlMs`），并由 OTel 接收器导出为 GenAI/OmniRoute span 属性。
 
-## 4. OpenTelemetry / GenAI 可观测性
+## OpenTelemetry / GenAI可观测性
 
-文件：`open-sse/services/routing/otel.ts`
+文件： `open-sse/services/routing/otel.ts`
 
-- 无依赖的 OTLP/HTTP JSON 导出器（使用全局 `fetch`，不使用
-  `@opentelemetry/*` SDK）。
-- span 遵循 GenAI 语义约定（`gen_ai.provider.name`、
-  `gen_ai.request.model`、`gen_ai.usage.input_tokens/output_tokens`、
-  `gen_ai.completion.finish_reason`、`gen_ai.system`），并包含 OmniRoute 路由
-  属性（结果、状态、TTFT、重试、回退）。
-- `record()` 只会将事件加入有界缓冲区（O(1)）；后台定时器通过
-  `POST {endpoint}/v1/traces` 异步刷新。在过载情况下，会丢弃最旧的事件
-  （通过 `dropped` 计数器统计）— 绝不对数据平面施加背压。
-- **除非已配置，否则处于禁用状态。** 必须设置 `OMNIROUTE_OTEL_ENDPOINT`
-  （或 `OTEL_EXPORTER_OTLP_ENDPOINT`）；否则不会注册该接收器，也不会运行任何
-  OTel 代码。
+- 无依赖性OTLP/HTTP JSON导出器（使用全局`fetch`，无`@opentelemetry/*` SDK）。
+- Span 遵循GenAI语义约定（`gen_ai.provider.name`、 `gen_ai.request.model`、 `gen_ai.usage.input_tokens/output_tokens`、 `gen_ai.completion.finish_reason`、 `gen_ai.system`）以及OmniRoute路由属性（结果、状态、ttft、重试、回退）。
+- `gen_ai.usage.cache_read.input_tokens`和`gen_ai.usage.cache_creation.input_tokens`是`gen_ai.usage.input_tokens`的一部分。 `gen_ai.usage.reasoning.output_tokens`是`gen_ai.usage.output_tokens`的一部分。仅当提供者报告它们时，跨度才具有它们。
+- `gen_ai.request.model`是客户端发送的模型名称，例如组合名称。 `gen_ai.response.model`是OmniRoute调用的模型。 `omniroute.combo.name`是路由请求的组合。这些名称与呼叫日志OTLP导出 (`src/lib/logExport/destinations/otlpHttp.ts`) 中的名称相同。
+- 具有有效W3C `traceparent`标头的请求会加入调用者的跟踪：跨度使用该跟踪 ID 并将调用者的跨度作为其父级。其他请求开始新的跟踪。
+- `omniroute.attempt_id`识别出一种尝试。 `omniroute.correlation_id`是客户端收到并由`call_logs.correlation_id`存储的`X-Correlation-Id`值。一个请求的所有回退尝试都会共享它。
+- `record()`仅入队到有界缓冲区 (O(1))；后台计时器通过`POST {endpoint}/v1/traces`异步刷新。在过载情况下，最旧的事件将被丢弃（`dropped`计数器）， —永远不会对数据平面产生背压。
+- `omniroute.client`是客户端工具，例如`claude-code`、 `codex`或`opencode`。对于来自`omniroute launch`会话的请求，无论`User-Agent`标头显示什么，它都是已启动的工具。对于其他请求，该值来自该标头，以小写形式：如果标头以`claude-cli/`开头或在任何位置包含`claude-code` （也在注释中），则为`claude-code` ；如果标头以该名称开头， `codex`或`opencode`否则为第一个产品名称，最多 40 个字符。该值是分组的标签，而不是客户端的证明。仅导出此值，而不导出完整标头。
+- **除非配置，否则禁用。**必须设置`OMNIROUTE_OTEL_ENDPOINT` （或`OTEL_EXPORTER_OTLP_ENDPOINT`）；否则接收器不会注册并且零OTel代码运行。
 
 ## 5. 可解释性
 

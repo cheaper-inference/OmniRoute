@@ -13,36 +13,25 @@ a registraci vlastních agentů. Jedná se o místní trasy pro správu, nikoli 
 veřejné API pro spouštění procesů nebo odesílání promptů. Interní
 `AcpManager` se automaticky nestává záložním poskytovatelem HTTP.
 
-## Registrované kontrakty
+## Registrované smlouvy
 
-`config/cli-tools-manifest.json` je zdrojem pravdy pro integrované spouštěcí
-binární soubory, argumenty a režimy backendu. Registr odvozuje své definice
-z tohoto manifestu. Výsledky detekce se ukládají do mezipaměti na 60 sekund.
+`config/cli-tools-manifest.json` je zdrojem pravdy pro vestavěné spouštěcí binární soubory, argumenty a backendové režimy. Registr odvozuje své definice z tohoto manifestu. Detekce je uložena v mezipaměti po dobu 60 sekund.
 
-- `acp`: kontrakt Gemini spouští `gemini --experimental-acp` a komunikuje
-  pomocí ACP JSON-RPC odděleného novými řádky prostřednictvím oficiální sady TypeScript SDK.
-- `stdio-adapter`: ostatní registrované kontrakty zachovávají starší adaptér se
-  vstupem odděleným novými řádky a výstupem na stdout. Dvousekundová nečinnost
-  výstupu ukončí jeho odpověď. Tento adaptér **nepotvrzuje** nativní podporu ACP
-  u těchto CLI.
+- `acp`: smlouva Gemini spouští `gemini --acp`. Samostatná položka Antigravity CLI (`agy`) prozkoumá `agy --version` a spustí `agy acp`. Oba používají nový řádek ACP JSON-RPC prostřednictvím oficiálního TypeScript SDK.
+- `stdio-adapter`: ostatní registrované smlouvy si uchovávají starší adaptér pro vstup nového řádku, stdout-výstup. Dvousekundová perioda nečinnosti výstupu ukončí jeho odezvu. Tento adaptér ano** ne** certifikovat nativní podporu ACP pro tyto CLIs.
 
-Gemini dokumentuje spouštěcí příznak ve své [referenční příručce CLI](https://geminicli.com/docs/cli/cli-reference/).
-Klient používá [oficiální sadu ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-pro inicializaci, vytváření relací, požadavky promptů, oznámení a rušení.
+Podívejte se na oficiální spouštěcí dokumentaci pro [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) a [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Klient používá [oficiální ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) pro inicializaci, vytváření relace, žádosti o výzvy, upozornění a zrušení.
 
-Definice vlastních agentů zůstávají spouštěcími kontrakty řízenými správcem.
-Registrace binárního souboru a argumentů uděluje danému procesu místní oprávnění
-uživatele serveru ke spouštění; registrace nepředstavuje sandbox. Kontroly verzí
-přijímají pouze registrovaný spustitelný soubor a rozpoznaný příznak verze.
+Definice vlastních agentů zůstávají spouštěcími smlouvami řízenými správcem. Registrace binárního souboru a udělení argumentů, které zpracovávají oprávnění lokálního spuštění uživatele serveru; registrace není sandbox. Testy verze přijímají pouze registrovaný spustitelný soubor a příznak rozpoznané verze.
 
-## Interní API pro spouštění
+## Interní spuštění API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Předejte pouze proměnné poskytovatele záměrně přiřazené tomuto agentovi.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -50,66 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Zpracujte odpověď ve volající aplikaci.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` určuje spustitelný soubor a argumenty z registrované
-definice. Jedinými možnostmi volajícího jsou `cwd` a `env`; stará signatura
-`spawn(agentId, binary, args, env)` a přepsání spustitelného souboru jsou
-odmítnuty. Tento správce nepodporuje kontrakty spouštění přes HTTP.
+`spawn(agentId, options)` řeší spustitelný soubor a argumenty z registrované definice a přijímá `cwd` a `env` jako své možnosti spuštění. Kód důvěryhodné aplikace může předat samostatný třetí argument s `httpMcpServers` a zpětné volání aktualizace nástroje pro nativní relaci. Výchozí grant je prázdný. Agent musí inzerovat podporu HTTP MCP než obdrží deskriptory serveru v `session/new`. Správce zachytí grant při spuštění a použije stejné hodnoty pro vytvoření relace. Spuštění Antigravity používá pro takový grant `--process-per-session`.
 
-Podřízený proces dědí stejný operační systém, terminál, národní prostředí a
-seznam povolených certifikátů jako spouštěče CLI. Tajné údaje serveru nebo
-poskytovatele se z prostředí nadřazeného procesu nekopírují. Přihlašovací údaje
-vyžadované zvoleným CLI musí být předány explicitně nebo poskytnuty
-prostřednictvím vlastního místního ověřování daného CLI. Podřízený proces má
-nadále oprávnění místního uživatele k souborovému systému a může číst svou
-vlastní konfiguraci.
+Dítě zdědí stejný operační systém, terminál, národní prostředí a seznam povolených certifikátů jako spouštěče CLI. Tajné klíče Server/provider se nekopírují z nadřazeného prostředí. Pověření potřebná pro vybraný CLI musí být předána explicitně nebo poskytnuta prostřednictvím vlastního místního ověřování daného CLI. Dítě má stále oprávnění k souborovému systému místního uživatele a může číst svou vlastní konfiguraci.
 
-## Nativní životní cyklus a omezení
+## Nativní životní cyklus a limity
 
-1. Spusťte registrovaný binární soubor, inicializujte ACP a vytvořte relaci
-   zakořeněnou ve zvoleném pracovním adresáři. Inicializace má limit deset sekund.
-2. Odešlete prompt a shromažďujte textová oznámení pouze pro danou relaci.
-   Dokončení určuje odpověď RPC na prompt, nikoli období nečinnosti stdout.
-3. Použijte jeden časový limit promptu, který zahrnuje i případnou nedokončenou
-   inicializaci; výchozí hodnota je 120 sekund. Souběžné prompty ve stejném
-   procesu jsou odmítnuty.
-4. Při nativním vypršení časového limitu se pokuste o `session/cancel` a proces
-   ukončete. Omezené okno 100 ms umožňuje před ukončením vyprázdnit oznámení.
-5. Uzavřete stav transportu a odstraňte relaci, když se inicializace nezdaří,
-   spojení se uzavře, proces skončí nebo jej volající ukončí.
+1. Vytvořte registrovanou binárku, inicializujte ACP a vytvořte relaci zakořeněnou ve vybraném pracovním adresáři. Inicializace má limit deseti sekund.
+2. Odešlete výzvu a shromažďujte textová oznámení pouze pro tuto relaci. `sendPromptResult` vrátí zachycený text a důvod uvedený v odpovědi RPC nativní výzvy. `sendPrompt` vrátí text pro kterýkoli backend.
+3. Použijte jeden promptní termín, včetně jakékoli nedokončené inicializace; výchozí hodnota je 120 sekund. Souběžné výzvy ve stejném procesu jsou odmítnuty.
+4. Při nativním časovém limitu zkuste `session/cancel` a ukončete proces. Ohraničené 100 ms okno umožňuje vyprázdnění oznámení před ukončením.
+5. Zavřete transportní stav a odeberte relaci, když selže inicializace, zavře se připojení, proces se ukončí nebo jej volající ukončí.
 
-Požadavky na oprávnění nástrojů jsou odmítnuty. Nejsou inzerovány žádné
-klientské schopnosti pro souborový systém ani terminál. Tato omezení nevytvářejí
-sandbox pro samotný podřízený binární soubor ani nenahrazují vlastní nastavení
-autorizace CLI.
+Žádosti o povolení nástroje jsou zamítnuty. Nejsou inzerovány žádné možnosti souborového systému nebo terminálového klienta. Tato omezení neupravují samotný podřízený binární soubor ani nenahrazují vlastní nastavení autorizace CLI.
 
-Nativní text i starší stdout/stderr uchovávají nejvýše 1 MiB znaků, přičemž
-zachovávají nejnovější výstup s upozorněním na zkrácení. Jednotlivý nativní
-rámec přenosu je před zpracováním sadou SDK omezen na 2 MiB bajtů. Vyrovnávací
-paměti se resetují pro každý prompt.
+Nativní text i starší stdout/stderr si zachovají maximálně 1 MiB znaků, přičemž nejnovější výstup zůstane s upozorněním na zkrácení. Individuální nativní drátový rámec je před analýzou SDK omezen na 2 MiB bytů. Vyrovnávací paměti se resetují na výzvu.
 
-`kill(sessionId)` odešle SIGTERM a poté po pěti sekundách SIGKILL, pokud proces
-neskončil. Vypršení časového limitu staršího promptu uvolní posluchače a časovače,
-ale ponechá relaci dostupnou pro další prompt; volající jsou i nadále odpovědní
-za volání `kill()` nebo `killAll()` po dokončení.
+`kill(sessionId)` odešle SIGTERM, poté SIGKILL po pěti sekundách, pokud proces neukončil. Časové limity starší výzvy uvolní posluchače a časovače, ale ponechávají relaci dostupnou pro další výzvu; volající zůstávají po dokončení odpovědní za `kill()` nebo `killAll()`.
 
-## Události a kontrola
+## Akce a kontrola
 
-Správce emituje `stdout`, `stderr` a `exit`, přičemž každá událost obsahuje
-`sessionId`. `sessionError` hlásí sanitizovanou chybu transportu. Událost
-`error` pro zpětnou kompatibilitu je emitována pouze tehdy, když má odběratele,
-takže chybějící binární soubor nemůže způsobit nezpracovanou chybu EventEmitteru.
+Manažer vysílá `stdout`, `stderr` a `exit`, každý s `sessionId`. `sessionError` hlásí chybu dezinfikovaného transportu. Událost kompatibility `error` se vysílá pouze v případě, že má předplatitele, takže chybějící binární soubor nemůže způsobit neošetřenou chybu EventEmitter.
 
-- `getSession(sessionId)` vrátí spravovanou relaci nebo `undefined`.
-- `getActiveSessions()` vyloučí zastavené nebo zastavované relace.
-- `sendInput(sessionId, input)` je k dispozici pouze pro aktivní starší adaptér;
-  nativní ACP odmítá nezpracovaný vstup, aby chránil svůj stream JSON-RPC.
-- `killAll()` ukončí všechny relace spravované danou instancí.
+Volitelné zpětné volání aktualizace nástroje sleduje upozornění `tool_call` a `tool_call_update` pro aktuální tah původní relace. Každá aktualizace nese volání nástroje ID a může obsahovat data o výsledcích nebo chybách. Pracovník provede vyvolání nástroje a přímo obdrží jeho výsledek. Zacházejte se všemi pozorovanými daty jako s nedůvěryhodnými daty.
+
+- `getSession(sessionId)` vrací spravovanou relaci nebo `undefined`.
+- `getActiveSessions()` vylučuje zastavené nebo zastavující relace.
+- `sendInput(sessionId, input)` je k dispozici pouze pro živý starší adaptér; nativní ACP odmítá nezpracovaný vstup, aby chránil svůj stream JSON-RPC.
+- `killAll()` ukončí každou relaci spravovanou touto instancí.
 
 ## Hranice validace
 

@@ -15,103 +15,64 @@ in ne javni API za zaganjanje procesov ali pošiljanje pozivov. Notranji
 
 ## Registrirane pogodbe
 
-`config/cli-tools-manifest.json` je edini merodajni vir za vgrajene zagonske
-izvršljive datoteke, argumente in načine zaledja. Register svoje definicije
-izpelje iz tega manifesta. Rezultati zaznavanja se predpomnijo za 60 sekund.
+`config/cli-tools-manifest.json` je vir resnice za vgrajene zagonske binarne datoteke, argumente in zaledne načine. Register izhaja iz tega manifesta. Zaznavanje se shrani v predpomnilnik za 60 sekund.
 
-- `acp`: pogodba Gemini zažene `gemini --experimental-acp` in komunicira prek
-  ACP JSON-RPC, razmejenega z novimi vrsticami, z uporabo uradnega SDK-ja za TypeScript.
-- `stdio-adapter`: druge registrirane pogodbe ohranijo starejši adapter z vnosom,
-  razmejenim z novimi vrsticami, in izhodom stdout. Dvesekundno obdobje
-  nedejavnosti izhoda konča njegov odgovor. Ta adapter **ne** potrjuje izvorne
-  podpore ACP za te CLI-je.
+- `acp`: pogodba Gemini lansira `gemini --acp`. Ločen vnos Antigravity CLI (`agy`) preišče `agy --version` in zažene `agy acp`. Oba uporabljata z novo vrstico ločen ACP JSON-RPC prek uradnega TypeScript SDK.
+- `stdio-adapter`: druge registrirane pogodbe ohranjajo podedovani adapter za vnos nove vrstice, stdout-izhod. Dvosekundno obdobje mirovanja izhoda konča njegov odziv. Ta adapter omogoča** ne** potrdi izvorno podporo ACP za te CLIs.
 
-Gemini dokumentira zagonsko zastavico v svoji [referenci CLI](https://geminicli.com/docs/cli/cli-reference/).
-Odjemalec uporablja [uradni ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-za inicializacijo, ustvarjanje sej, zahteve s pozivi, obvestila in preklic.
+Oglejte si uradno dokumentacijo za zagon [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) in [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Odjemalec uporablja [uradni ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) za inicializacijo, ustvarjanje seje, hitre zahteve, obvestila in preklic.
 
-Definicije agentov po meri ostajajo zagonske pogodbe pod nadzorom skrbnika.
-Registracija izvršljive datoteke in argumentov temu procesu podeli lokalne
-izvajalne pravice strežniškega uporabnika; registracija ni peskovnik. Preverjanja
-različice sprejmejo samo registrirano izvršljivo datoteko in prepoznano zastavico
-za različico.
+Definicije agentov po meri ostajajo pogodbe o zagonu, ki jih nadzoruje skrbnik. Registriranje binarne datoteke in odobritev argumentov, ki obdelujejo privilegije lokalnega izvajanja uporabnika strežnika; registracija ni peskovnik. Preizkušanje različic sprejme samo registrirano izvedljivo datoteko in prepoznano zastavico različice.
 
-## Notranji API za zagon
+## Notranji zagon API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Posredujte samo spremenljivke ponudnika, ki so namenoma dodeljene temu agentu.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Pojasni ta projekt", 120_000);
-  // Obdelajte odgovor v klicni aplikaciji.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` razreši izvršljivo datoteko in argumente iz registrirane
-definicije. Edini možnosti klicatelja sta `cwd` in `env`; stari podpis
-`spawn(agentId, binary, args, env)` in preglasitve izvršljive datoteke so
-zavrnjeni. Ta upravljalnik ne podpira zagonskih pogodb HTTP.
+`spawn(agentId, options)` razreši izvedljivo datoteko in argumente iz registrirane definicije ter sprejme `cwd` in `env` kot svoji možnosti zagona. Koda zaupanja vredne aplikacije lahko posreduje ločen tretji argument z `httpMcpServers` in povratnim klicem posodobitve orodja za izvorno sejo. Privzeta dodelitev je prazna. Agent mora oglaševati podporo HTTP MCP preden prejme kateri koli deskriptor strežnika v `session/new`. Upravitelj zajame odobritev ob zagonu in uporabi iste vrednosti za ustvarjanje seje. Zagon Antigravity uporablja `--process-per-session` za takšno dodelitev.
 
-Podrejeni proces podeduje isti operacijski sistem, terminal, območne nastavitve
-in seznam dovoljenih potrdil kot zaganjalniki CLI. Skrivnosti strežnika oziroma
-ponudnika se ne kopirajo iz nadrejenega okolja. Poverilnice, ki jih potrebuje
-izbrani CLI, morajo biti posredovane izrecno ali zagotovljene prek lastne lokalne
-avtentikacije tega CLI-ja. Podrejeni proces ima še vedno dovoljenja lokalnega
-uporabnika za datotečni sistem in lahko bere lastno konfiguracijo.
+Podrejeni podeduje isti operacijski sistem, terminal, jezik in seznam dovoljenih potrdil kot zaganjalniki CLI. skrivnosti Server/provider niso kopirane iz nadrejenega okolja. Poverilnice, ki jih potrebuje izbrani CLI morajo biti posredovane izrecno ali dobavljene prek lastne lokalne avtentikacije CLI. Otrok ima še vedno dovoljenja za datotečni sistem lokalnega uporabnika in lahko bere lastno konfiguracijo.
 
 ## Izvorni življenjski cikel in omejitve
 
-1. Zaženite registrirano izvršljivo datoteko, inicializirajte ACP in ustvarite
-   sejo, zakoreninjeno v izbranem delovnem imeniku. Inicializacija je omejena na
-   deset sekund.
-2. Pošljite poziv in zberite besedilna obvestila samo za to sejo. Zaključek
-   predstavlja odgovor RPC na poziv, ne obdobje tišine na stdout.
-3. Uporabite en rok za poziv, ki vključuje tudi morebitno nedokončano
-   inicializacijo; privzeto znaša 120 sekund. Sočasni pozivi v istem procesu so
-   zavrnjeni.
-4. Ob časovni prekoračitvi izvornega protokola poskusite izvesti
-   `session/cancel` in končajte proces. Omejeno 100 ms dolgo okno omogoči
-   dokončanje pošiljanja obvestila pred končanjem.
-5. Zaprite stanje prenosa in odstranite sejo, ko inicializacija ne uspe, se
-   povezava zapre, proces konča ali ga klicatelj prekine.
+1. Ustvarite registrirano dvojiško datoteko, inicializirajte ACP in ustvarite sejo s koreninami v izbranem delovnem imeniku. Inicializacija ima omejitev desetih sekund.
+2. Pošljite poziv in zbirajte besedilna obvestila samo za to sejo. `sendPromptResult` vrne zajeto besedilo in razlog, sporočen v izvornem odzivu RPC. `sendPrompt` vrne besedilo za oba zaledja.
+3. Uporabite en takojšnji rok, vključno z morebitno nedokončano inicializacijo; privzeto je 120 sekund. Sočasni pozivi v istem procesu so zavrnjeni.
+4. Ob izvirni časovni omejitvi poskusite `session/cancel` in prekinite postopek. Omejeno 100 ms okno omogoča izpiranje obvestila pred prekinitvijo.
+5. Zaprite stanje prenosa in odstranite sejo, ko inicializacija ne uspe, se povezava prekine, proces zapusti ali ga klicatelj prekine.
 
-Zahteve za dovoljenja orodij so zavrnjene. Zmožnosti odjemalca za datotečni
-sistem ali terminal niso oglaševane. Te omejitve ne izolirajo same podrejene
-izvršljive datoteke v peskovniku in ne nadomeščajo lastnih nastavitev
-pooblastitve CLI-ja.
+Zahteve za dovoljenje za orodje so zavrnjene. Ne oglašujejo se zmožnosti datotečnega sistema ali terminalskega odjemalca. Te omejitve ne postavijo v peskovnik samega podrejenega binarnega zapisa ali nadomestijo avtorizacijskih nastavitev CLI.
 
-Tako izvorno besedilo kot starejša stdout/stderr ohranijo največ 1 MiB znakov,
-pri čemer se ohrani najnovejši izhod z obvestilom o obrezovanju. Posamezen
-izvorni okvir na žici je pred razčlenjevanjem SDK-ja omejen na 2 MiB bajtov.
-Medpomnilniki se ponastavijo ob vsakem pozivu.
+Tako izvorno besedilo kot podedovani stdout/stderr ohranita največ 1 MiB znakov, pri čemer se ohrani najnovejši izhod z obvestilom o prisekanju. Posamezni izvorni žični okvir je pred razčlenjevanjem SDK omejen na 2 MiB bajtov. Medpomnilniki se ponastavijo na poziv.
 
-`kill(sessionId)` pošlje SIGTERM, nato pa po petih sekundah SIGKILL, če se proces
-še ni končal. Časovne prekoračitve starejših pozivov sprostijo poslušalce in
-časovnike, vendar pustijo sejo na voljo za nov poziv; klicatelji so po koncu še
-vedno odgovorni za klic `kill()` ali `killAll()`.
+`kill(sessionId)` pošlje SIGTERM, nato SIGKILL po petih sekundah, če se proces ni končal. Starejše časovne omejitve poziva sprostijo poslušalce in časovnike, vendar pustijo sejo na voljo za drug poziv; kličoči ostanejo odgovorni za `kill()` ali `killAll()` ko končajo.
 
 ## Dogodki in pregled
 
-Upravljalnik oddaja dogodke `stdout`, `stderr` in `exit`, vsak s `sessionId`.
-`sessionError` sporoči očiščeno napako prenosa. Združljivostni dogodek `error`
-se odda samo, kadar ima naročnika, zato manjkajoča izvršljiva datoteka ne more
-povzročiti neobravnavane napake EventEmitter.
+Upravitelj oddaja `stdout`, `stderr` in `exit`, vsak z `sessionId`. `sessionError` poroča o napaki saniranega transporta. Dogodek združljivosti `error` se sproži le, če ima naročnika, zato manjkajoča dvojiška datoteka ne more povzročiti neobravnavane napake EventEmitter.
+
+Izbirni povratni klic posodobitve orodja opazuje obvestila `tool_call` in `tool_call_update` za trenutni obrat izvorne seje. Vsaka posodobitev nosi klic orodja ID in lahko vključuje rezultate ali podatke o napakah. Delavec izvede klic orodja in neposredno prejme njegov rezultat. Vse opažene koristne obremenitve obravnavajte kot nezaupljive podatke.
 
 - `getSession(sessionId)` vrne upravljano sejo ali `undefined`.
-- `getActiveSessions()` izključi ustavljene seje in seje v postopku ustavljanja.
-- `sendInput(sessionId, input)` je na voljo samo za delujoč starejši adapter;
-  izvorni ACP zavrne neobdelan vnos, da zaščiti svoj tok JSON-RPC.
-- `killAll()` konča vse seje, ki jih upravlja ta primerek.
+- `getActiveSessions()` izključuje ustavljene ali ustavljene seje.
+- `sendInput(sessionId, input)` je na voljo samo za podedovani adapter v živo; izvorni ACP zavrne neobdelane vnose, da zaščiti svoj tok JSON-RPC.
+- `killAll()` zaključi vsako sejo, ki jo upravlja ta primerek.
 
 ## Meje preverjanja
 

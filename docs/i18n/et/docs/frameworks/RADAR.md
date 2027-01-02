@@ -291,13 +291,15 @@ Kui jõustamine algab, nõuavad reaalajas kataloogi värskendused, tutvustused, 
 2. Sisestage [github.com/login/device](https://github.com/login/device) kuvatav kood ja autoriseerige seade. GitHub seadme voog ei taotle OAuth ulatuse kasutamist.
 3. OmniRoute saadab märgi Radari toiteserverisse. Radar kontrollib teie tähte ja tagastab allkirjastatud passi. Armatuurlaud proovib uuesti sünkroonida, kui kontroll õnnestub ja sünkroonimine on lubatud. Kui radar ei leia tähte, märkige hoidla tärniga ja valige** Kontrollige uuesti** või kasutage salvestatud märgi taaskasutamiseks `--recheck`.
 
+Kui viimane `GET /health` teatas, et `mode` on `off`, pole tähte vaja. `omniroute radar star` ja `--recheck` ütlevad nii ja väljuvad koodiga 0, ilma GitHub sisselogimise või Radari päringuta.
+
 OmniRoute kutsub `POST https://github.com/login/device/code` koodi küsimiseks ja `POST https://github.com/login/oauth/access_token` märgi küsimiseks. Radar tegeleb hoidla-tähekontrolliga oma vooserveris. Sünkroonimise ajal proovib OmniRoute uuendada pääsme aegumise ajal või pärast seda, kui voog teatab, et see aegus.
 
 ### Ladustamine ja eemaldamine
 
 OmniRoute salvestab loa, GitHub loa, sisselogimise ja loa aegumise kohalikus SQLite `radar_settings` tabelis. See krüpteerib passi ja loa puhkeolekus, kui `STORAGE_ENCRYPTION_KEY` on konfigureeritud. Ilma selle võtmeta salvestab see need lihttekstina. Vooserver ei säilita luba ega passi.
 
-Volituse eemaldamiseks käivitage `omniroute radar star --forget` või saatke armatuurlauale autentitud `DELETE /api/radar/star`. Mõlemad kustutavad salvestatud pääsme ja loa koos sisselogimise ja passi aegumisega. Radari sünkroonimise väljalülitamine kustutab ka need.
+Volituse eemaldamiseks käivitage `omniroute radar star --forget` või saatke armatuurlauale autentitud `DELETE /api/radar/star`. Mõlemad tühjendavad salvestatud pääsme ja märgi ning sisselogimise ja passi aegumise. Radari sünkroonimise väljalülitamine kustutab ka need.
 
 ### CLI valikud
 
@@ -320,6 +322,8 @@ Need marsruudid nõuavad autentimist ja lubatud `RADAR_ENABLED` lippu.
 | `POST`   | `/api/radar/star/poll`    | Küsitlus volituse saamiseks ja tärni kinnitamine.           |
 | `POST`   | `/api/radar/star/recheck` | Kinnitage tärn salvestatud märgi abil.                      |
 | `DELETE` | `/api/radar/star`         | Tühjendage salvestatud volitus.                             |
+
+`start` ja `recheck` vastavad `409`-le koodiga `star_not_required` kui viimane teatatud `mode` on `off`.
 
 ---
 

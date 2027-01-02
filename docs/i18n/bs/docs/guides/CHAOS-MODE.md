@@ -4,45 +4,26 @@
 
 ---
 
-> **Kontrolna ploča:** **Chaos Mode** (bočna traka) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sesija kontrolne ploče) · `POST /api/skills/collect/chaos` (API ključ)  
-> **Izvor:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Kontrolna tabla:**** Chaos Mode** (bočna traka) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (sesija na kontrolnoj tabli) · `POST /api/skills/collect/chaos` (API tipka)** Izvor:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Chaos Mode šalje **jedan zadatak većem broju pružalaca usluga odjednom** — svaki pružalac usluga koji učestvuje
-doprinosi jednom instancom modela, a vi dobijate sve odgovore jedan pored drugog (ili ulančane). To je
-površina za izvršavanje s više modela, a ne strategija usmjeravanja: ona nikada ne utiče na vaš uobičajeni
-saobraćaj prema `/v1/chat/completions`.
+Chaos Mode šalje** jedan zadatak za nekoliko provajdera odjednom** — svaki provajder koji učestvuje daje jednu instancu modela, a vi dobijate sve odgovore jedan pored drugog (ili u lancima). To je višemodelna izvršna površina, a ne strategija rutiranja: to nikada ne utiče na vaš normalan `/v1/chat/completions` saobraćaj.
 
-**Pojašnjenje — isporučuju se tri različite stvari koje u nazivu sadrže "chaos":**
+**Višeznačna odrednica — tri različite stvari se isporučuju s "haosom" u imenu:**
 
-| Stvar                           | Šta predstavlja                                                                                                                                                             | Gdje je dokumentovano                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**                  | Ovdje opisana stranica kontrolne ploče + API: prosljeđuje jedan zadatak većem broju pružalaca usluga (paralelno ili saradnički).                                            | Ovaj vodič                                   |
-| `auto/chaos`                    | ID Auto-Combo modela: paralelno prosljeđivanje, jedan model po pružaocu usluga, po jedan uzvodni poziv. Nije ubrizgavanje grešaka ([detalji](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Konfiguracija Chaos kombinacije | Trajna kombinacija s `config.chaos.enabled` prosljeđuje zahtjev na isti način (samo putem API-ja); `judgeModel` samo bira konačni odgovor, bez poziva za sintezu.           | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Stvar              | Šta je to                                                                                                                                                           | Gdje je dokumentovano                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Chaos Mode**     | Stranica kontrolne table + API opisana ovdje: proširite jedan zadatak mnogim provajderima (paralelnim ili kolaborativnim).                                          | Ovaj vodič                                   |
+| `auto/chaos`       | Auto-Combo ID modela: paralelno odvajanje, jedan model po provajderu, po jedan upstream poziv. Nije ubrizgavanje greške ( [detalji](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Chaos combo config | Trajna kombinacija sa `config.chaos.enabled` ventilatorima na isti način (samo za API); `judgeModel` bira samo konačni odgovor, bez poziva sinteze.                 | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: paralelno prosljeđivanje
+## `auto/chaos`: paralelni ventilator
 
-`auto/chaos` **nije** postavka za ubrizgavanje grešaka ili testiranje otpornosti. Zahtjev za
-`model: "auto/chaos"` na `/v1/chat/completions`:
+`auto/chaos` is** ne** dugme za ubrizgavanje greške ili za ispitivanje otpornosti. Zahtjev za `model: "auto/chaos"` na `/v1/chat/completions`:
 
-1. Formira panel od **jednog modela po pružaocu usluga**: prvi kandidat svakog
-   povezanog pružaoca usluga, prema redoslijedu u skupu kandidata, do najviše 5 članova
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, ograničeno na 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Paket težina `chaos-mode`
-   samo postavlja `weight` svakog člana; prosljeđivanje je ne čita.
-2. Šalje isti zahtjev svakom članu panela **paralelno**, tako da jedan zahtjev
-   košta jedan uzvodni poziv po članu panela
-   (`open-sse/services/autoCombo/chaosEngine.ts`, otpremljeno iz
-   `open-sse/services/combo.ts`).
-3. Emotuje po jednu statusnu liniju za svakog člana panela kako rezultat stiže: SSE komentar
-   (`: chaos <index> ok|fail <model>`) prema zadanim postavkama, uz događaj `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) kada zahtjev postavi
-   `stream_options.include_chaos_parts: true`. Oni ne sadrže tekst odgovora.
-4. Šalje **jedan** odgovor panela kao konačni isječak u OpenAI stilu: odgovor prvog člana
-   panela (`auto/chaos` ga postavlja kao `judgeModel`) kada je uspješan, a u suprotnom
-   odgovor posljednjeg uspješnog člana. Ostali odgovori panela se ne vraćaju, tako da
-   plaćate N poziva, a dobijate jedan završeni odgovor.
+1. Izrađuje panel od** jedan model po provajderu** : prvi kandidat svakog povezanog provajdera, u redoslijedu grupe kandidata, do 5 članova (`OMNIROUTE_CHAOS_MAX_PANEL`, ograničeno na 10) (`open-sse/services/autoCombo/virtualFactory.ts`). `chaos-mode` paket težine postavlja samo `weight` svakog člana; fan-out to ne čita.
+2. Šalje isti zahtjev svakom članu panela** paralelno** , tako da jedan zahtjev košta jedan upstream poziv po članu panela (`open-sse/services/autoCombo/chaosEngine.ts`, poslat iz `open-sse/services/combo.ts`).
+3. Struji jednu statusnu liniju po članu panela kako sleti: SSE komentar (`: chaos <index> ok|fail <model>`) po defaultu, plus `omni-chaos-part` događaj (`model`, `index`, `ok`, `error`) kada zahtjev postavi `stream_options.include_chaos_parts: true`. Oni ne sadrže tekst odgovora.
+4. Šalje** jedan** panel odgovor kao završni komad u OpenAI stilu: prvi član panela (`auto/chaos` ga postavlja kao `judgeModel`) kada uspije, inače posljednji uspješan član. Odgovori sa drugih panela se ne vraćaju, tako da plaćate za N poziva i primate jedan završetak.
 
 ## Setup
 

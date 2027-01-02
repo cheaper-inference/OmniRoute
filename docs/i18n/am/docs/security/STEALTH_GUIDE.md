@@ -244,49 +244,49 @@ interface CliFingerprint {
 
 ## MITM ፕሮክሲ (Antigravity፣ Linux/macOS/Windows)
 
-ባይነሪዎቻቸው በ`OPENAI_BASE_URL` በኩል አቅጣጫቸውን መቀየር ለማይችሉ CLIዎች፣ OmniRoute በአካባቢው የTLS ማቋረጫ ፕሮክሲ ያስኬዳል። የመገናኛ ነጥቦቹ በ`src/app/api/cli-tools/antigravity-mitm/` ስር ይገኛሉ።
+ለ CLIs የማን ሁለትዮሾች በ `OPENAI_BASE_URL` መዞር ለማይችሉ፣ OmniRoute አካባቢያዊ TLS የሚያቋርጥ ተኪ ይሰራል። የመጨረሻ ነጥቦች በ `src/app/api/cli-tools/antigravity-mitm/` ስር ይኖራሉ።
 
-| ዘዴ     | የመገናኛ ነጥብ                               | ዓላማ                                            |
-| ------ | --------------------------------------- | ---------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | ሁኔታ — እየሰራ መሆኑ፣ pid፣ dnsConfigured፣ certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITMን ጀምር (`apiKey` + `sudoPassword` ያስፈልጋል)   |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITMን አቁም                                      |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | የሞዴል ተለዋጭ ስሞችን ዘርዝር                            |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ለአንድ መሳሪያ የሞዴል ተለዋጭ ስሞችን አስቀምጥ                 |
+| ዘዴ     | የመጨረሻ ነጥብ                               | ዓላማ                                      |
+| ------ | --------------------------------------- | ---------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | ሁኔታ — ሩጫ፣ pid፣ dnsConfigured፣ certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM ( `apiKey` + `sudoPassword`)        |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM አቁም                                 |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | የሞዴል ስም ዝርዝር                             |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ለመሳሪያ ሞዴል ተለዋጭ ስሞችን ያስቀምጡ                |
 
-ዒላማው የሚጠለፍ አስተናጋጅ፦ **`daily-cloudcode-pa.googleapis.com`** (የAntigravity የላይኛው አገልግሎት)።
+ዒላማ የተጠለፈ አስተናጋጅ፡-**`daily-cloudcode-pa.googleapis.com`** (Antigravity ወደላይ)።
 
-### የማስጀመሪያ ቅደም ተከተል (`src/mitm/manager.ts::startMitm`)
+### ቅደም ተከተል ጀምር (`src/mitm/manager.ts::startMitm`)
 
-1. በ`selfsigned` በኩል በራስ የተፈረመ ሰርተፍኬት ይፍጠሩ (RSA-2048፣ SHA-256፣ 1y) — `cert/generate.ts`
-2. ሰርተፍኬቱን በስርዓቱ የታመነ ማከማቻ ውስጥ ይጫኑ — `cert/install.ts`
-3. `127.0.0.1 daily-cloudcode-pa.googleapis.com` የhosts ግቤት ያክሉ — `dns/dnsConfig.ts`
-4. `src/mitm/server.cjs`ን ከ`ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ነባሪ `443`) ጋር ያስጀምሩ
-5. PIDን በ`<DATA_DIR>/mitm/.mitm.pid` ውስጥ በቋሚነት ያስቀምጡ
+1. በራስ የተፈረመ የምስክር ወረቀት በ `selfsigned` (RSA-2048፣ SHA-256፣ 1y) — `cert/generate.ts` ይፍጠሩ
+2. ሰርተፍኬት ወደ ሲስተም እምነት ማከማቻ — `cert/install.ts`
+3. የአስተናጋጆች መግቢያ `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` ያክሉ
+4. Spawn `src/mitm/server.cjs` በ `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ሁልጊዜ `443`)
+5. PID ወደ `<DATA_DIR>/mitm/.mitm.pid` ቀጥል
 
-### የLinux ተለዋዋጭ የታመነ ማከማቻ ማወቂያ — `cert/install.ts`
+### Linux ተለዋዋጭ እምነት-መደብር ማወቂያ — `cert/install.ts`
 
-`getLinuxCertConfig()` በቅድሚያ የተደረደረ ዝርዝርን በመከተል የመጀመሪያውን ነባር ማውጫ ይመርጣል፦
+`getLinuxCertConfig()` ቅድሚያ የሚሰጠውን ዝርዝር ይራመዳል እና የመጀመሪያውን ነባር ማውጫ ይመርጣል፡-
 
-| የዲስትሮ ቤተሰብ               | ማውጫ                                         | የማዘመኛ ትዕዛዝ               |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| የዲስትሮ ቤተሰብ             | ማውጫ                                         | ትዕዛዝ አዘምን                |
+| ---------------------- | ------------------------------------------- | ------------------------ |
+| ዴቢያን / ኡቡንቱ            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| አርክ / CachyOS / ማንጃሮ   | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE               | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-የሰርተፍኬት ፋይል ስም፦ `omniroute-mitm.crt`። የአሻራ ማዛመድ በ`getCertFingerprint()` በኩል (የDER SHA-1)።
+የእውቅና ማረጋገጫ የፋይል ስም `omniroute-mitm.crt`. የጣት አሻራ ግጥሚያ በ `getCertFingerprint()` (SHA-1 of DER)።
 
-በተጨማሪም፣ `certutil` ሲገኝ `updateNssDatabases()` በየተጠቃሚው NSS DBዎች ውስጥ ይጭናል፦ `~/.pki/nssdb`፣ `~/snap/chromium/.../nssdb`፣ ሁሉም የFirefox መገለጫዎች (snapን ጨምሮ)፣ **`OmniRoute MITM Root CA`** በሚለው ቅጽል ስም።
+በተጨማሪ፣ `updateNssDatabases()` በተጠቃሚው NSS DBs ላይ `certutil` ሲገኝ ይጭናል `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, ሁሉም የፋየርፎክስ መገለጫዎች ( snap ን ጨምሮ) በቅፅል ስም**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
-- **macOS፦** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows፦** ከፍ ያለ ፈቃድ ያለው PowerShell → `certutil -addstore Root`
+- **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
+- **Windows:** ከፍ ያለ PowerShell → `certutil -addstore Root`
 
-### ማረጋገጫ
+### እውነት
 
-ሁሉም የMITM መገናኛ ነጥቦች የአስተዳደር ማረጋገጫ (`requireCliToolsAuth`) ይፈልጋሉ። የsudo የይለፍ ቃል በሞጁሉ ወሰን ውስጥ በጊዜያዊነት ይያዛል (`globalThis` ውስጥ ፈጽሞ አይቀመጥም) እና `stopMitm()` ሲጠራ ይሰረዛል።
+ሁሉም MITM የመጨረሻ ነጥቦች የአስተዳደር ማረጋገጫ (`requireCliToolsAuth`) ያስፈልጋቸዋል። የሱዶ ይለፍ ቃል በሞጁል ወሰን (በፍፁም `globalThis`) ተሸፍኗል እና በ `stopMitm()` ላይ ጸድቷል።
 
 ---
 

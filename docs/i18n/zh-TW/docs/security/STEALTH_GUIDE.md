@@ -236,51 +236,51 @@ interface CliFingerprint {
 
 ---
 
-## MITM Proxy（Antigravity、Linux/macOS/Windows）
+## MITM代理（Antigravity、 Linux/macOS/Windows）
 
-針對二進位檔無法透過 `OPENAI_BASE_URL` 重新導向的 CLI，OmniRoute 會執行本機 TLS 終止代理伺服器。端點位於 `src/app/api/cli-tools/antigravity-mitm/` 下。
+對於無法透過`OPENAI_BASE_URL`重定向二進位檔案的CLIs， OmniRoute運行本機 TLS 終止代理程式。端點位於`src/app/api/cli-tools/antigravity-mitm/`下。
 
-| 方法   | 端點                                    | 用途                                           |
-| ------ | --------------------------------------- | ---------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | 狀態 — running、pid、dnsConfigured、certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | 啟動 MITM（需要 `apiKey` + `sudoPassword`）    |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | 停止 MITM                                      |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | 列出模型別名                                   |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | 儲存工具的模型別名                             |
+| 方法   | 端點                                    | 目的                                            |
+| ------ | --------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | 狀態—正在運作、pid、 dnsConfigured、 certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | 啟動MITM （需要`apiKey` + `sudoPassword`）      |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | 停止MITM                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | 列出模型別名                                    |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | 儲存工具的模型別名                              |
 
-攔截的目標主機：**`daily-cloudcode-pa.googleapis.com`**（Antigravity 的上游）。
+目標攔截主機：**`daily-cloudcode-pa.googleapis.com`** （Antigravity的上游）。
 
-### 啟動順序（`src/mitm/manager.ts::startMitm`）
+### 啟動序列 (`src/mitm/manager.ts::startMitm`)
 
-1. 透過 `selfsigned` 產生自簽憑證（RSA-2048、SHA-256、1 年）— `cert/generate.ts`
-2. 將憑證安裝至系統信任存放區 — `cert/install.ts`
-3. 新增 hosts 項目 `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. 使用 `ROUTER_API_KEY` + `MITM_LOCAL_PORT`（預設為 `443`）產生 `src/mitm/server.cjs` 程序
-5. 將 PID 持久化至 `<DATA_DIR>/mitm/.mitm.pid`
+1. 透過`selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`產生自簽名證書
+2. 將憑證安裝到系統信任儲存— `cert/install.ts`
+3. 新增主機條目`127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. 使用`src/mitm/server.cjs` `ROUTER_API_KEY` +產生`MITM_LOCAL_PORT` （始終為`443`）
+5. 堅持PID到`<DATA_DIR>/mitm/.mitm.pid`
 
-### Linux 動態信任存放區偵測 — `cert/install.ts`
+### Linux動態信任庫偵測— `cert/install.ts`
 
-`getLinuxCertConfig()` 會依序檢查優先順序清單，並選取第一個已存在的目錄：
+`getLinuxCertConfig()`遍歷優先權清單並選擇第一個現有目錄：
 
-| 發行版系列               | 目錄                                        | 更新命令                 |
+| 發行版家族               | 目錄                                        | 更新命令                 |
 | ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| Debian/Ubuntu            | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| 拱門 / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| 費多拉 / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-憑證檔名：`omniroute-mitm.crt`。透過 `getCertFingerprint()` 比對指紋（DER 的 SHA-1）。
+憑證檔名： `omniroute-mitm.crt`.透過`getCertFingerprint()` （SHA-1或DER）進行指紋比對。
 
-此外，當 `certutil` 可用時，`updateNssDatabases()` 會將憑證安裝至每位使用者的 NSS DB：`~/.pki/nssdb`、`~/snap/chromium/.../nssdb`，以及所有 Firefox 設定檔（包括 snap），其暱稱為 **`OmniRoute MITM Root CA`**。
+此外，當`certutil`可用時， `updateNssDatabases()`會安裝到每個使用者的NSS DBs中： `~/.pki/nssdb`、 `~/snap/chromium/.../nssdb`、所有 Firefox 設定檔（包括 snap），以暱稱命名**`OmniRoute MITM Root CA`** 。
 
 ### macOS / Windows
 
-- **macOS：** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows：** 提升權限的 PowerShell → `certutil -addstore Root`
+- **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
+- **Windows：**高架PowerShell → `certutil -addstore Root`
 
-### 驗證
+### 授權
 
-所有 MITM 端點都需要管理驗證（`requireCliToolsAuth`）。sudo 密碼會快取於模組作用域中（絕不使用 `globalThis`），並在 `stopMitm()` 時清除。
+所有MITM端點都需要管理身份驗證 (`requireCliToolsAuth`)。 sudo 密碼快取在模組範圍中（從不`globalThis`）並在`stopMitm()`上清除。
 
 ---
 

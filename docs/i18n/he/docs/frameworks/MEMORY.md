@@ -442,45 +442,43 @@ apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}`.
 
 ## REST API
 
-כל נקודות הקצה דורשות אימות ניהולי (`requireManagementAuth`).
+כל נקודות הקצה דורשות אישור ניהול (`requireManagementAuth`).
 
-### נקודות קצה מרכזיות של הזיכרון (קיימות + מעודכנות)
+### נקודות קצה של זיכרון ליבה ( + קיים עודכן)
 
-| שיטה     | נתיב                 | תיאור                                                                                                                                                                                             |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | רשימה מחולקת לעמודים עם מסננים: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. התגובה כוללת `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                    |
-| `POST`   | `/api/memory`        | יצירת רשומה (מאומתת באמצעות Zod: ‏`content`, ‏`key`, ובאופן אופציונלי `type`, ‏`sessionId`, ‏`apiKeyId`, ‏`metadata`, ‏`expiresAt`). קריאה ל-`createMemory()` שמבצעת upsert לפי `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | אחזור רשומה יחידה לפי UUID                                                                                                                                                                        |
-| `PUT`    | `/api/memory/[id]`   | עדכון שדות ברשומה (`type`, `key`, `content`, `metadata`). גוף הבקשה: `MemoryUpdatePutSchema`. בנוסף, מסנכרן את הווקטור אם מקור ההטמעה זמין.                                                       |
-| `DELETE` | `/api/memory/[id]`   | מחיקת רשומה; מוחק אותה גם מ-`vec_memories` (D15) ומ-Qdrant במאמץ מיטבי. מחזיר 404 אם הרשומה אינה קיימת.                                                                                           |
-| `GET`    | `/api/memory/health` | הפעלת `verifyExtractionPipeline("health-check")` — בדיקת הלוך ושוב של יצירה←רשימה←מחיקה. מחזיר `{working, latencyMs, error?}`                                                                     |
+| שִׁיטָה     | נָתִיב                 | תֵאוּר                                                                                                                                                                                                                                                 |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | רשימה מדורגת עם מסננים: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. התגובה כוללת `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                               |
+| `POST`   | `/api/memory`        | צור ערך (זוד מאומת: `content`, `key`, `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). קורא ל- `createMemory()` אשר מעלה על `(apiKeyId, key)`                                                                                              |
+| `GET`    | `/api/memory/[id]`   | אחזר ערך בודד על ידי UUID                                                                                                                                                                                                                            |
+| `PUT`    | `/api/memory/[id]`   | עדכן שדות הזנה (`type`, `key`, `content`, `metadata`, `apiKeyId`). גוף: `MemoryUpdatePutSchema`. גם מסנכרן וקטור אם מקור הטבעה זמין. מחזירה 400 כאשר `apiKeyId` אינו מפתח קיים, ו-409 כאשר `apiKeyId` או `key` חדשים תואמים זיכרון אחר של אותו מפתח. |
+| `DELETE` | `/api/memory/[id]`   | מחק ערך; מוחק גם מ- `vec_memories` (D15) ו- Qdrant best-effort. מחזיר 404 כשחסר.                                                                                                                                                                     |
+| `GET`    | `/api/memory/health` | מפעיל `verifyExtractionPipeline("health-check")` — הלוך ושוב צור רשימת →→ מחק. מחזירה `{working, latencyMs, error?}`                                                                                                                                 |
 
-### נקודות קצה חדשות של מנוע הזיכרון (תוכנית 21)
+### נקודות קצה חדשות של מנוע זיכרון (תוכנית 21)
 
-| שיטה   | נתיב                              | תיאור                                                                                                                                                 |
-| ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | הרצה יבשה של `retrieveMemories` — מחזירה תוצאות מדורגות עם ציון, רמה ואסימונים. גוף הבקשה: `RetrievePreviewSchema`. אינה מזריקה או משנה זיכרונות.     |
-| `GET`  | `/api/memory/embedding-providers` | הצגת ספקים עם מודלים של הטמעות, תוך ציון לאילו מהם מוגדר מפתח API.                                                                                    |
-| `GET`  | `/api/memory/engine-status`       | מחזיר את המצב המלא של המנוע: רמת מילות מפתח, זיהוי הטמעה, סטטיסטיקות מאגר וקטורים, תקינות Qdrant ותצורת דירוג מחדש. מבנה: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | הפעלה ידנית של דחיסת זיכרון. גוף הבקשה: `MemorySummarizeSchema` ‏(`olderThanDays`, ‏`apiKeyId?`, ‏`dryRun`). מחזיר `{candidates, tokensSaved}`.       |
-| `POST` | `/api/memory/reindex`             | הפעלת אינדוקס וקטורי מחדש עבור זיכרונות עם `needs_reindex=1`. גוף הבקשה: `MemoryReindexSchema` ‏(`force`). מחזיר `{started, pending}`.                |
+| שִׁיטָה   | נָתִיב                              | תֵאוּר                                                                                                                                                 |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | ריצה יבשה של `retrieveMemories` — מחזירה תוצאות מדורגות עם ניקוד, שכבה, אסימונים. גוף: `RetrievePreviewSchema`. האם NOT מזריק או משנה זיכרונות.      |
+| `GET`  | `/api/memory/embedding-providers` | מפרט ספקים עם דגמי הטמעה, המציין אילו יש מפתח API מוגדר.                                                                                             |
+| `GET`  | `/api/memory/engine-status`       | מחזיר סטטוס מנוע מלא: שכבת מילות מפתח, רזולוציית הטמעה, סטטיסטיקות חנות וקטוריות, Qdrant health, תצורת דירוג מחדש. צורה: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | הפעל באופן ידני את דחיסת הזיכרון. גוף: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). מחזירה `{candidates, tokensSaved}`.         |
+| `POST` | `/api/memory/reindex`             | מפעיל מחדש אינדקס וקטור עבור זיכרונות עם `needs_reindex=1`. גוף: `MemoryReindexSchema` (`force`). מחזירה `{started, pending}`.                       |
 
-### נקודות קצה של הגדרות
+### הגדרות נקודות קצה
 
-| שיטה   | נתיב                                    | תיאור                                                                                                 |
-| ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | הגדרות `MemorySettingsExtended` המנורמלות הנוכחיות (7 שדות חדשים + שדות מדור קודם)                    |
-| `PUT`  | `/api/settings/memory`                  | עדכון כל שדה מתוך `MemorySettingsExtendedSchema` (12 שדות בסך הכול)                                   |
-| `GET`  | `/api/settings/qdrant`                  | הגדרות Qdrant הנוכחיות (`QdrantSettingsSchema`)                                                       |
-| `PUT`  | `/api/settings/qdrant`                  | עדכון הגדרות Qdrant. גוף הבקשה: `QdrantSettingsUpdateSchema`. ‏`apiKey` = מחרוזת ריקה מסירה את המפתח. |
-| `GET`  | `/api/settings/qdrant/health`           | בדיקת חיות מול מופע Qdrant המוגדר. מחזיר `QdrantHealthResultSchema`.                                  |
-| `POST` | `/api/settings/qdrant/search`           | בדיקת חיפוש סמנטי מול Qdrant. גוף הבקשה: `QdrantSearchSchema` ‏(`query`, ‏`topK`).                    |
-| `POST` | `/api/settings/qdrant/cleanup`          | הסרת נקודות Qdrant עבור זיכרונות שפג תוקפם או זיכרונות ישנים.                                         |
-| `GET`  | `/api/settings/qdrant/embedding-models` | הצגת מודלי ההטמעה הזמינים עבור Qdrant.                                                                |
+| שִׁיטָה   | נָתִיב                                    | תֵאוּר                                                                                         |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` מנורמל נוכחי (7 שדות חדשים + מדור קודם)                             |
+| `PUT`  | `/api/settings/memory`                  | עדכן כל שדה מ- `MemorySettingsExtendedSchema` (סה"כ 12 שדות)                                 |
+| `GET`  | `/api/settings/qdrant`                  | הגדרות Qdrant נוכחיות (`QdrantSettingsSchema`)                                               |
+| `PUT`  | `/api/settings/qdrant`                  | עדכן את הגדרות Qdrant. גוף: `QdrantSettingsUpdateSchema`. `apiKey` = מחרוזת ריקה מסירה מפתח. |
+| `GET`  | `/api/settings/qdrant/health`           | בדיקה של Liveness נגד מופע Qdrant שהוגדר. מחזירה `QdrantHealthResultSchema`.                 |
+| `POST` | `/api/settings/qdrant/search`           | מבחן חיפוש סמנטי נגד Qdrant. גוף: `QdrantSearchSchema` (`query`, `topK`).                    |
+| `POST` | `/api/settings/qdrant/cleanup`          | הסר נקודות Qdrant עבור זיכרונות פג / ישנים.                                                  |
+| `GET`  | `/api/settings/qdrant/embedding-models` | רשימת דגמי הטבעה הזמינים עבור Qdrant.                                                        |
 
-שאילתת הרשימה `/api/memory` תומכת בעימוד המבוסס על `page`
-(`parsePaginationParams`) **או** ב-`offset` גולמי — כאשר `offset` קיים,
-הוא מקבל עדיפות, ו-`page` נגזר מחושב עבור מבנה התגובה.
+שאילתת רשימת `/api/memory` תומכת בעיון `page` -based (`parsePaginationParams`)** אוֹ** raw `offset` — כאשר `offset` קיים הוא מקבל עדיפות ו- `page` נגזר מחושב עבור צורת התגובה.
 
 ## כלי MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -500,45 +498,39 @@ metadata?}` → עוטף את `createMemory()`. מקבל רק את 4 הסוגי�
 
 לפרטי התעבורה והתחום, ראו [MCP-SERVER.md](./MCP-SERVER.md).
 
-## לוח הבקרה (Memory Studio)
+## לוח מחוונים (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` הוא כעת **סטודיו בעל 3 לשוניות**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` הוא כעת א** סטודיו עם 3 כרטיסיות** :
 
 ### לשונית: זיכרונות
 
-- כרטיס הסבר רעיוני (הסבר מתקפל "כיצד זה עובד").
-- רשימה בזמן אמת, חיפוש ועימוד (השהיה של 300 מילישניות).
-- מסנן סוגים (`factual` / `episodic` / `procedural` / `semantic` / הכול).
-- חלון להוספת זיכרון (מפתח, תוכן, סוג).
-- עריכה בתוך השורה (כפתור עיפרון → `PUT /api/memory/[id]`).
-- מחיקה לכל שורה (עם תיבת דו-שיח לאישור).
-- ייצוא JSON של העמוד הנוכחי; ייבוא JSON באמצעות בורר קבצים.
-- כרטיסי סטטיסטיקה: `totalEntries`, `tokensUsed`, `hitRate`.
-- כפתור "דחיסת ישנים" → `POST /api/memory/summarize` (הרצה יבשה מציגה תחילה
-  את מספר המועמדים, ולאחר מכן מבקשת אישור).
-- נקודת תקינות ירוקה/אדומה המונעת על ידי `GET /api/memory/health`.
+- כרטיס מושג (הסבר "איך זה עובד" מתקפל).
+- רשימה בזמן אמת, חיפוש ועימוד (התנתקות 300 אלפיות השנייה).
+- הקלד מסנן (`factual` / `episodic` / `procedural` / `semantic` / all).
+- הוספה של זיכרון (מפתח, תוכן, סוג).
+- עריכה מוטבעת (כפתור עיפרון → `PUT /api/memory/[id]`).
+- כפתור "הקצה מפתח" בזיכרונות שאף מפתח API קיים לא בבעלותם (`PUT /api/memory/[id]` עם `apiKeyId`).
+- מחק בכל שורה (עם תיבת אישור).
+- ייצוא JSON של העמוד הנוכחי; ייבוא JSON באמצעות בוחר קבצים.
+- קלפי סטטיסטיקה: `totalEntries`, `tokensUsed`, `hitRate`.
+- כפתור "קומפקטי ישן" → `POST /api/memory/summarize` (הרצה יבשה תחילה מציגה את ספירת המועמדים, ואז מאשרת).
+- נקודת בריאות green/red מונעת על ידי `GET /api/memory/health`.
 
-### לשונית: סביבת ניסוי
+### כרטיסייה: מגרש משחקים
 
-- קלט שאילתה + בורר אסטרטגיה (מדויק / סמנטי / משולב) + תקציב טוקנים.
-- "הדמיה" → `POST /api/memory/retrieve-preview` — מציגה תוצאות מדורגות עם
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- חלונית פתרון המציגה באיזה מקור הטמעות / מאגר וקטורים נעשה שימוש והאם
-  התרחש מעבר לחלופה.
+- בורר אסטרטגיית + קלט שאילתה (מדויק / סמנטי / היברידי) תקציב אסימון +.
+- "לדמות" → `POST /api/memory/retrieve-preview` — מציג תוצאות מדורגות עם `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- חלונית רזולוציה המראה באיזה מקור הטמעה / חנות וקטור נעשה שימוש והאם התרחשה נפילה.
 
-### לשונית: מנוע
+### כרטיסייה: מנוע
 
-- חלונית מצב המנוע (תג FTS5 למילות מפתח, תג הטמעה, תג מאגר וקטורים,
-  תג תקינות Qdrant, תג דירוג מחדש).
-- כפתור "אינדוקס מחדש כעת" → `POST /api/memory/reindex`.
-- בורר מקור הטמעות (אוטומטי / מרוחק / סטטי / transformers + מתגים).
-- כרטיס תצורת Qdrant (מתג הפעלה, מארח/יציאה/אוסף/מפתח, בדיקת חיבור,
-  בדיקת חיפוש סמנטי, ניקוי).
-- כרטיס תצורת דירוג מחדש (מתג הפעלה, בורר ספק/מודל).
+- לוח מצב מנוע (שבב FTS5, שבב הטבעה, שבב חנות וקטור, שבב בריאות Qdrant, שבב לדרג מחדש).
+- כפתור "אינדקס מחדש עכשיו" → `POST /api/memory/reindex`.
+- בורר מקור הטמעה (מתג אוטומטי / מרחוק / סטטי / שנאים + ).
+- כרטיס התצורה Qdrant (הפעל את ה-toggle, host/port/collection/key, בדיקת חיבור, בדיקת חיפוש סמנטי, ניקוי).
+- דרג מחדש את כרטיס התצורה (אפשר החלפת מצב, בורר provider/model ).
 
-הגדרות הזיכרון ו-Qdrant נמצאות גם תחת
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) עבור
-ממשק ההגדרות הישן/הגלובלי.
+הגדרות זיכרון ו- Qdrant חיות גם תחת `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) עבור משטח הגדרות legacy/global.
 
 ## שמירה במטמון
 
@@ -681,7 +673,7 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL ‏(5 דקות)
 
 ### קטגוריות תבנית ברירת מחדל
 
-| קָטֵגוֹרִיָה        | דפוס לדוגמה                                                 | לוכדים                 |
+| קָטֵגוֹרִיָה             | דפוס לדוגמה                                                 | לוכדים                 |
 | ------------------- | ----------------------------------------------------------- | ---------------------- |
 | PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | העדפות משתמש           |
 | DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | החלטות משתמש (אפיזודי) |

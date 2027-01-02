@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` ir ISO 8601 instant UTC. Atteikums pēc tam ietver `Retry-After`: visas sekundes līdz šim brīdim plus viens. Klients, kas gaida tik ilgi, mēģina atkārtoti, ilgākais, vienu sekundi pēc mirkļa. Ja moments nav zināms, atteikumam nav ne teikuma, ne galvenes. Absolūts ierobežojuma atteikums nesniedz ne vienu, ne otru. Publiskais kods paliek `quota_share_blocked`.
 
-Koplietošanas atteikums neskar koplietoto savienojumu. Tas nenosaka atdzišanu, modeļa bloķēšanu un pakalpojumu sniedzēja slēdža atteici, un pārējās baseina atslēgas tiek apkalpotas. Kad katrs kombinācijas mērķis atsakās no atslēgas savai daļai, kombinācija atbild uz 429 bez gaidīšanas. Tās atbilde satur mājienu kā `Retry-After`. Iegulšanas ceļš beidz savu atteikumu ar tādu pašu teikumu un nenosūta `Retry-After`.
+Koplietošanas atteikums neskar koplietoto savienojumu. Tas nenosaka atdzišanu, modeļa bloķēšanu un pakalpojumu sniedzēja slēdža atteici, un pārējās baseina atslēgas tiek apkalpotas. Kad katrs kombinācijas mērķis atsakās no atslēgas savai daļai, kombinācija atbild uz 429 bez gaidīšanas. Tās atbilde satur mājienu kā `Retry-After`. Atteikums netiek ieskaitīts `maxGlobalAttempts`, ja pirms tā netika izsaukts neviens pakalpojumu sniedzējs. Kombinācija pēc tam pārējā pieprasījuma laikā izlaiž citus mērķus, kas ir piesprausti tam pašam savienojumam, ar diviem izņēmumiem: modeļa vāciņš atsakās tikai no viena modeļa, un mērķis ar `fallbackOnlyOnQuotaExhaustion` joprojām tiek jautāts, jo tā paša atteikums var apturēt kombināciju. Iegulšanas ceļš beidz savu atteikumu ar to pašu teikumu un nenosūta `Retry-After`.
 
 ### POST āķis (rekordiskais patēriņš)
 
@@ -437,17 +437,16 @@ Sods tiek piemērots pēc visiem pārējiem punktu skaitīšanas faktoriem. Tas 
 
 Sastāvdaļas (visas `src/app/(dashboard)/dashboard/costs/quota-share/` formātā):
 
-| Komponents             | Mērķis                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Ievadkarte, kas izskaidro kvotu koplietošanu jauniem lietotājiem                            |
-| `CreatePoolModal`      | Izveidot jaunu kvotu kopu (savienojuma + nosaukums + sākotnējie piešķīrumi)                 |
-| `PoolCard`             | Kopsavilkums par katru fondu: nosaukums, savienojums, piešķīrumu skaits                     |
-| `DimensionBar`         | Kategorijas josla: katras atslēgas daļa + globāla izmantošana                               |
-| `AllocationTable`      | Galds ar patērēto, godīgu daļu, deficit/surplus, aizņēmuma karogu                           |
-| `BurnRateChart`        | EMA izdegšanas ātruma līniju diagramma (slinka atkārtota diagramma, izmantojot `dynamic()`) |
-| `EditAllocationsModal` | Rediģēt pūla piešķiršanas svarus, ierobežojumus un politikas                                |
-| `BorrowModeField`      | Aizņemšanās režīma atlasītājs (`saturation` vai `consent`) vednī                            |
-| `LendingBadge`         | Tikai lasāma emblēma uz atslēgas, kas aizdod, tikai `consent` baseinos                      |
+| Komponents         | Mērķis                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Ievadkarte, kas izskaidro kvotu koplietošanu jauniem lietotājiem                            |
+| `PoolWizard`       | Izveidojiet vai rediģējiet pūlu: kontu, plāna ierobežojumus, atslēgas un piešķīrumus        |
+| `PoolCard`         | Kopsavilkums par katru fondu: nosaukums, savienojums, piešķīrumu skaits                     |
+| `DimensionBar`     | Kategorijas josla: katras atslēgas daļa + globāla izmantošana                               |
+| `AllocationTable`  | Galds ar patērēto, godīgu daļu, deficit/surplus, aizņēmuma karogu                           |
+| `BurnRateChart`    | EMA izdegšanas ātruma līniju diagramma (slinka atkārtota diagramma, izmantojot `dynamic()`) |
+| `BorrowModeField`  | Aizņemšanās režīma atlasītājs (`saturation` vai `consent`) vednī                            |
+| `LendingBadge`     | Tikai lasāma emblēma uz atslēgas, kas aizdod, tikai `consent` baseinos                      |
 
 Aizdevuma žetons parāda procentuālo daļu un, ja tas ir iestatīts, termiņu UTC ar nosaukto zonu. Tā nosaka termiņu lietošanas momentuzņēmuma laikā. Beidzies vai nenolasāms termiņš tiek rādīts kā `lending expired`.
 
@@ -459,11 +458,11 @@ Lapas āķi:
 
 Baseina vedņa taustiņu solim ir `Show usage by member to key holders` lodziņš. Tas iestata pūla `memberBreakdown` opciju (skatiet [sadaļu Dalībnieku lietojums](#member-usage) ). Zem tā vednis brīdina, ka kāds, kurš zina, kāda atslēga tika izmantota, var saskaņot joslu ar šo taustiņu. Ja izvēles rūtiņa ir atzīmēta, tas norāda, ka solī ir norādīti mazāk nekā trīs vai vairāk nekā 20 taustiņi, jo stieņi paliek paslēpti. Tas saskaita atslēgas solī un nevar noteikt, kura no tām var veikt pieprasījumus.
 
-### `/dashboard/costs/quota-share/plans` — Pakalpojumu sniedzēja plāna konfigurācija
+### Pakalpojumu sniedzēja plāna konfigurācija
 
-- `ProviderPlanConfigClient.tsx`: nolaižamā izvēlne, lai atlasītu pakalpojumu sniedzēju, skatītu atrisināto plānu (automātiski no kataloga vai manuāla ignorēšana) un rediģētu izmērus.
+- Otrajā pūla vedņa darbībā tiek rediģēti pūla pirmā savienojuma plāna izmēri.
 - Izmaiņas rakstiet uz `PUT /api/quota/plans/[connectionId]`.
-- Dzēšot, tiek atjaunots katalogs vai tukšs plāns.
+- `DELETE` tajā pašā ceļā atgriežas katalogā vai tukšā plānā.
 
 ---
 
@@ -738,31 +737,21 @@ DB iestatījumi (`quotaStore.*`) ignorēt env vars.
 
 ## Problēmu novēršana
 
-### Redis ir konfigurēts, bet neveido savienojumu
+### Redis ir konfigurēts, bet netiek izveidots savienojums
 
-Pārbaudiet, vai `ioredis` ir instalēts (`npm ls ioredis`) un vai
-`QUOTA_STORE_REDIS_URL` ir sasniedzams. Ja savienojuma izveide neizdodas, fabrika
-pārslēdzas uz SQLite (tas tiek reģistrēts `warn` līmenī).
+Pārbaudiet, vai `ioredis` ir instalēts (`npm ls ioredis`) un `QUOTA_STORE_REDIS_URL` ir sasniedzams. Savienojuma kļūmes gadījumā rūpnīca atgriežas pie SQLite (reģistrēts `warn`).
 
-### `peek` atgriež novecojušus datus / pieļauj darbību kļūmes gadījumā
+### `peek` atgriež novecojušu/neatvērtu kļūdu
 
-Ja `peek` izmet izņēmumu, `enforceQuotaShare` rezultātu interpretē kā „atļaut”
-(pieļauj darbību kļūmes gadījumā). Pārbaudiet `pino` žurnāla `quota:enforce` un
-`quota:factory` ierakstus, lai noteiktu pamatcēloni.
+Ja `peek` met, `enforceQuotaShare` apstrādā rezultātu kā "allow" (fail-open). Pārbaudiet, vai `pino` žurnālos nav `quota:enforce` un `quota:factory` ierakstu, lai noteiktu galveno cēloni.
 
 ### Patēriņa skaitītāja novirze
 
-Ja pakalpojumu sniedzēja faktiskais lietojums atšķiras no skaitītāju datiem, tas ir
-sagaidāms — 2 segmentu slīdošajam logam ir aptuveni 1% kļūda pie loga robežām, un
-`consume` tiek izpildīts pēc atbildes nosūtīšanas, negaidot rezultātu. Piesātinājuma
-signāls (`saturationSignals.ts`) nolasa pakalpojumu sniedzēja faktisko izmantojumu
-ar 30 s TTL un attiecīgi pielāgo `globalUsedPercent`.
+Ja faktiskais pakalpojumu sniedzēja lietojums atšķiras no skaitītājiem, ir sagaidāms, — 2 segmentu bīdāmajam logam ir ~ 1% kļūda pie loga robežām, un `consume` ir pēcreakcija, kurā tiek parādīts un aizmirsti. Piesātinājuma signāls (`saturationSignals.ts`) nolasa reālo pakalpojumu sniedzēja izmantošanu ar 30s TTL un attiecīgi pielāgo `globalUsedPercent`.
 
-### Pūlam patēriņa ātrumam tiek rādīts „nav datu”
+### Baseins parāda "nav datu" degšanas ātrumam
 
-`computeBurnRate` nepieciešami vismaz 2 vēsturiskie paraugi. Jauniem pūliem bez
-iepriekšējiem `consume` izsaukumiem tiks rādīts `tokensPerSecond: 0` un
-`timeToExhaustionMs: null`.
+Degšanas ātrums ir bīdāmā loga patēriņš, kas dalīts ar šī loga garumu (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Tam ir nepieciešama `tokens` dimensija plānā un `consume` izsaukums pēdējā logā. Kamēr baseins nav izmantots vienam pilnam logam, likme ir zemāka par reālo.
 
 ---
 

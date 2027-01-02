@@ -10,38 +10,38 @@ Visuele handleiding voor elk gedeelte van het OmniRoute-dashboard.
 
 ---
 
-## ✨ Hoogtepunten van v3.8.0
+## ✨ v3.8.0 Hoogtepunten
 
-De cyclus v3.7.x → v3.8.0 voegde automatische routering zonder configuratie, nieuwe providers, OAuth-flows, meer robuustheid en een veel uitgebreidere CLI-ervaring toe. Hieronder staan de belangrijkste functies — volledige details zijn verderop in het document en in de gekoppelde specificaties te vinden.
+De v3.7.x → v3.8.0-cyclus voegde zero-config autorouting, nieuwe providers, OAuth stromen, diepere veerkracht en een veel rijkere CLI ervaring toe. Headline-functies hieronder — volledige details verderop in het document en in gekoppelde specificaties.
 
-- 🤖 **Auto Combo / automatische routering zonder configuratie** — gebruik de voorvoegsels `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Ondersteund door een scoringsengine met 16 factoren en 6 zorgvuldig samengestelde **moduspakketten** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Command Code-provider** (#2199) — volwaardige registratie met modelcatalogus en quotumregistratie
-- 🆕 **Z.AI-provider** — nieuwe provider met gratis niveau en quotumlabels
-- 🎬 **Uitbreiding van KIE-media** — uitgebreide catalogus, inclusief modellen voor het genereren van video's
-- 🔐 **Devin-authenticatie** — Desktop importeert een bestaande Devin API-sleutel; de CLI gebruikt lokale `devin auth login`-referenties
-- 🆓 **8 nieuwe gratis providers** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Manifestbewuste niveauroutering W1–W4** — providermanifesten sturen gewogen niveauselectie aan
-- 🎨 **Volledige OpenAI-pariteit voor Cursor** — toolaanroepen, streaming en sessiebeheer van begin tot eind
-- 📊 **Gebruik van het Cursor Pro-abonnement** — quotum- en cyclusgegevens worden weergegeven in het dashboard met providerlimieten
-- ⚡ **Uitsplitsing per serviceniveau / analyses voor het snelle Codex-niveau** — inzicht in verbruik per niveau
-- 📌 **Vaste routering per sessie** — Codex-sessies blijven tussen beurten aan hetzelfde account gekoppeld
-- 🔊 **Verbeteringen aan Inworld TTS** — stemcatalogi, streaming en verbeterde latentie
-- 🔑 **Headless Kiro-authenticatie** — aanmelden via de lokale SQLite-opslag van `kiro-cli`, zonder browser
-- 📉 **Bewaking van DeepSeek-quota en -limieten** — dagelijks/maandelijks gebruik beschikbaar via het dashboard
-- 🔄 **Resetbewuste routeringsstrategie** — combo's geven nu de voorkeur aan accounts waarvan het quotumvenster het snelst wordt gereset
-- ⏱️ **`fallbackDelayMs`** en **dynamische detectie van toollimieten** — nauwkeurigere fallbacktiming + limieten voor het aantal tools per provider
-- 🔧 **Degradatie van achtergrondmodus (Responses API)** — valt terug op synchrone modus met een gestructureerde waarschuwing wanneer een upstream geen achtergrondpolling ondersteunt
-- 🚦 **429-classificatie per provider** + schakeloptie `useUpstream429BreakerHints` — nauwkeuriger breakergedrag op basis van upstream-hints voor snelheidslimieten
-- 🩺 **Dashboard voor modelcooldowns** — bekijk blokkeringen per model en schakel modellen handmatig opnieuw in via de UI
-- 🔒 **Dynamische detectie van Linux-certificaten voor MITM** — werkt op Debian/Ubuntu, Fedora/RHEL, Arch en andere distributies
-- 💻 **Suite met CLI-verbeteringen** — meer dan 20 commando's, waaronder `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Ontdekking van Qdrant-embeddingmodellen** — automatische detectie van het model voor vectoropslag
-- 🔑 **API-sleutels / Bearer-sleutels met het bereik `manage`** — voer beheerbewerkingen programmatisch uit via de API
-- 🏥 **Gezondheidsanalyses voor combodoelen** + **gestructureerde combobouwer** — gezondheid per doel en een UI-bouwer voor het samenstellen van `(provider, model, connection)`-stappen
-- 🤝 **GitLab Duo OAuth-provider** — aanmelden met GitLab-inloggegevens
-- 🧠 **Reasoning Replay Cache** — hybride persistentie van redeneertraces in het geheugen en SQLite
+- 🤖** Automatische combo / Zero-config automatische routering** — gebruik de voorvoegsels `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Ondersteund door een score-engine met 16 factoren en 6 samengesteld** moduspakketten** (verzendsnel, kostenbesparend, kwaliteit eerst, offlinevriendelijk, betrouwbaarheid eerst, chaosmodus)
+- 🆕** Opdrachtcodeprovider** (#2199) — eersteklas registratie met modelcatalogus en quota-tracking
+- 🆕** Z.AI provider** — nieuwe free-tier provider met quotalabels
+- 🎬**KIE media-uitbreiding** — uitgebreide catalogus inclusief modellen voor videogeneratie
+- 🔐**Devin authenticatie** — Desktop importeert een bestaande Devin API sleutel; de CLI gebruikt lokale `devin auth login` referenties
+- 🆓** 8 nieuwe gratis aanbieders** — LLM7, Lepton, UncloseAI, BazaarLink, voltooiingen, Enally, FreeTheAi, opdrachtcode
+- 🎯** Manifestbewuste laagroutering W1–W4** — provider manifesteert drive-gewogen laagselectie
+- 🎨**Cursor volledige OpenAI pariteit** — tooloproepen, streaming, sessiebeheer end-to-end
+- 📊** gebruik van Cursor Pro-abonnement** — quota- en cyclusgegevens zijn opgedoken in het providerlimietendashboard
+- ⚡** Uitsplitsing van servicelagen / snelle analyse Codex** — inzicht in verbruik per laag
+- 📌** Sticky routing per sessie** — Codex sessies worden tussen beurten vastgezet op hetzelfde account
+- 🔊** Inworld TTS verbeteringen** —-spraakcatalogi, streaming en latentieverbeteringen
+- 🔑**Kiro hoofdloze auth** — login via lokale `kiro-cli` SQLite winkel, geen browser vereist
+- 📉**DeepSeek-quota en limietmonitoring** — daily/monthly gebruik zichtbaar via dashboard
+- 🔄** Resetbewuste routeringsstrategie** — combo's geven nu de voorkeur aan accounts waarvan het quotavenster het snelst wordt gereset
+- ⏱️**`fallbackDelayMs`** En** dynamische gereedschapslimietdetectie** — fijnere fallback-timing + limieten voor het aantal tools per provider
+- 🔧** Verslechtering van de achtergrondmodus (Responses API)** — verwijdert `background: true` en antwoordt synchroon wanneer het verzoek via Chat Completions gaat, en registreert een waarschuwing
+- 🚦** 429-classificatie per aanbieder** + `useUpstream429BreakerHints` schakelt — fijner onderbrekergedrag in met behulp van stroomopwaartse snelheidslimiethints
+- 🩺** Dashboard voor cooldowns van modellen** — observeert vergrendelingen per model en schakelt deze handmatig opnieuw in vanuit de UI
+- 🔒**MITM dynamische Linux certificaatdetectie** — werkt in Debian/Ubuntu, Fedora/RHEL, Arch en andere distributies
+- 💻**CLI-verbeteringssuite** — 20 +-opdrachten, waaronder `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant-insluiting van modeldetectie** — automatische vectoropslagmodelsonde
+- 🔑**API sleutels / dragersleutels met `manage` scope** — voert programmatisch beheerbewerkingen uit via API
+- 🏥** Combinatiedoelgezondheidsanalyses** +** gestructureerde combo-bouwer** — per-target health & UI builder voor het samenstellen `(provider, model, connection)` stappen
+- 🤝**GitLab Duo OAuth provider** — login met GitLab-inloggegevens
+- 🧠** Redenering Herspeelcache** — hybride in-memory + SQLite persistentie van redeneersporen
 
-📚 **Gerelateerde documentatie:** [Skills-framework](../frameworks/SKILLS.md) · [Geheugensysteem](../frameworks/MEMORY.md) · [Cloudagents](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Gerelateerde documenten:** [Vaardighedenframework](../frameworks/SKILLS.md) · [Geheugensysteem](../frameworks/MEMORY.md) · [Cloudagenten](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Redeneringsherhalingscache](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Vier modi voor het debuggen van API-vertalingen: **Playground** (formaatconverte
 
 ---
 
-## 🎮 Model Playground _(v2.0.9+)_
+## 🎮 Model Speeltuin _(v2.0.9 +)_
 
-Test elk model rechtstreeks vanuit het dashboard. Selecteer de provider, het model en het endpoint, schrijf prompts met Monaco Editor, stream reacties in realtime, breek halverwege de stream af en bekijk timingstatistieken.
+Test elk model rechtstreeks vanaf het dashboard. Selecteer provider, model en eindpunt, schrijf prompts met Monaco Editor, stream reacties in realtime, beëindig halverwege de stream en bekijk timingstatistieken.
+
+### Bekijk een voorbeeld van een lokaal bestand
+
+Open** Speeltuin → Voorbeeldbestand** in een dashboardrelease met daarin de viewer. De browser leest alleen uw geselecteerde bestand. Als u er een voorbeeld van bekijkt, wordt het nooit naar een provider verzonden of aan een verzoek toegevoegd. Er is geen extra service of lokale directorytoegang nodig.
+
+- Open een ZIP-map en selecteer een lid om deze te inspecteren. De viewer accepteert maximaal 8 MiB per archief, 256 inzendingen, 2 MiB per lid, 16 MiB totale aangegeven uitbreiding en een maximale compressieverhouding van 100 keer. Er kan één genest archief worden geopend. Gecodeerde, gesplitste, ZIP64, corrupte of onveilige archieven worden niet ondersteund.
+- Wissel tussen** Tafel** En** Bron** voor CSV en TSV bestanden. Beide weergaven zijn alleen-lezen. Tekstbestanden moeten UTF-8 of UTF-16 gebruiken met een bytevolgordemarkering voor UTF-16.
+- Gebruik voor Markdown** Bewerking** , Dan** Bewaar een kopie** . De kopie behoudt de originele codering, bytevolgordemarkering en bestaande regeleindes. Nieuwe regels gebruiken het eerste regeleinde in het bestand. Het voorbeeld controleert de kopie voordat u een bestemming kiest. De limiet is 262.144 UTF-16-code-eenheden, waarbij CRLF als twee wordt geteld. Als de browser een download start, controleer dan de gedownloade kopie voordat u het concept verwijdert. Bij een geannuleerde of mislukte opslag blijven het origineel en uw bewerking intact. Alleen de Markdown-weergavevoorkeur blijft bestaan. Wis de lokale opslagsleutel `omniroute.playground.markdown-view` van de site om die voorkeur opnieuw in te stellen.
+- PDF en HTML tonen doorzoekbare, selecteerbare tekst. De kijker slaat actieve inhoud en ingebedde media over. PDF voorbeelden zijn beperkt tot 80 pagina's en 500.000 tekens. Voor scans met alleen afbeeldingen is een externe viewer nodig. Sluit het voorbeeld om het bestand vrij te geven.
+
+### Bekijk webafbeeldingsreferenties
+
+In** Speeltuin → API** , selecteer** Reacties** , uw model en de geautoriseerde verbinding. Gebruik afbeeldingen zoeken alleen als de geselecteerde route dit ondersteunt. De editor schakelt zoeken niet automatisch in. Een aanbieder kan kosten in rekening brengen voor zoekopdrachten. Voor een ondersteund verzoek behoudt u uw bestaande model en invoer en gebruikt u deze [gedocumenteerde velden](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Afbeeldingslinks, beschikbare bijschriften en bronpagina's verschijnen boven het onbewerkte antwoord. Als u een link opent, wordt contact opgenomen met die site. Een route met alleen tekst retourneert mogelijk geen afbeeldingen. Verwijder de afbeeldingsopties en de resultaten om ze niet meer aan te vragen. Bij beeldinvoer met expliciet gevraagde `original` details rapporteert het dashboard een ander detail wanneer de aanbieder dezelfde invoer identificeert en een wijziging meldt. Zonder dat bewijs blijven de feitelijke details onbekend. Geen van beide functies bepaalt wat een bepaald abonnement ondersteunt.
 
 ---
 

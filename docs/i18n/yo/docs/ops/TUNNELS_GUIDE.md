@@ -167,45 +167,57 @@ Idahun naa pẹlu `publicUrl` ti a yàn (fun apẹẹrẹ `https://abcd-1234.ngr
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` ń ṣètò CLI `tailscale` ti system láti ṣí
-port API agbègbè náà síta nípasẹ̀ **Funnel** (ọ̀nà ìjáde Tailscale sí íńtánẹ́ẹ̀tì gbogbogbò fún serve).
-Ó ṣe àtìlẹ́yìn fún gbogbo ìgbésí-ayé rẹ̀: fífi sori ẹ̀rọ, wíwọlé, bíbẹ̀rẹ̀ daemon, mímú ṣiṣẹ́, àti mímú kúrò.
+`src/lib/tailscaleTunnel.ts` orchestrates eto `tailscale` CLI lati ṣe afihan ibudo API agbegbe nipasẹ** Funnel** (Tailscale's gbangba-ayelujara egress fun sìn). O ṣe atilẹyin igbesi aye kikun: fi sori ẹrọ, buwolu wọle, bẹrẹ daemon, mu ṣiṣẹ, mu ṣiṣẹ.
 
-Ìmúṣẹ náà ń pe `tailscale funnel --bg <port>` (ipò abẹ́lẹ̀). URL
-gbogbogbò náà ní àpẹẹrẹ `https://<machine>.<tailnet>.ts.net/`.
+Imuse n pe `tailscale funnel --bg <port>` (ipo abẹlẹ). URL ti gbogbo eniyan ni apẹrẹ `https://<machine>.<tailnet>.ts.net/`.
 
-### Àwọn ohun tí a nílò ṣáájú
+### Awọn ibeere pataki
 
-1. Fi Tailscale sori ẹ̀rọ (tàbí jẹ́ kí OmniRoute ṣe é — wo endpoint `install` ní ìsàlẹ̀).
-2. Wọlé (`tailscale login` tàbí nípasẹ̀ endpoint `login` ti OmniRoute).
-3. Mú Funnel ṣiṣẹ́ fún tailnet rẹ nínú console alákóso Tailscale:
+1. Fi Tailscale sori ẹrọ (tabi jẹ ki OmniRoute ṣe — wo aaye ipari `install` ni isalẹ).
+2. Wọle (`tailscale login` tabi nipasẹ aaye ipari OmniRoute's `login` ).
+3. Mu Funnel ṣiṣẹ fun tailnet rẹ ninu console abojuto Tailscale :
    <https://login.tailscale.com/admin/settings/features>.
 
-Lórí Linux àti macOS, daemon (`tailscaled`) nílò `sudo` láti ṣàkóso rẹ̀. Àwọn
-endpoint POST gba field `sudoPassword` tí kò pọndandan, èyí tí a máa ń fi ránṣẹ́ sí
-ibi ìpamọ́ ọ̀rọ̀ aṣínà MITM ti OmniRoute (`getCachedPassword` / `setCachedPassword`) fún
-àkókò tí ìpè náà bá fi ń ṣiṣẹ́. Windows ń lo service tí a fi sori ẹ̀rọ ní àìyípadà ní
-`C:\Program Files\Tailscale\tailscale.exe`.
+Lori Linux ati macOS daemon (`tailscaled`) nilo `sudo` lati ṣakoso. Awọn aaye ipari POST gba aaye `sudoPassword` yiyan eyiti o firanṣẹ si kaṣe ọrọ igbaniwọle OmniRoute's MITM (`getCachedPassword` / `setCachedPassword`) fun iye akoko ipe naa. Windows nlo iṣẹ aiyipada fifi sori ẹrọ ni `C:\Program Files\Tailscale\tailscale.exe`.
 
-### Àwọn endpoint REST
+### Ohun ti Jeki ati Duro iyipada
 
-Tailscale ní ojú iṣẹ́ tó gbòòrò ju àwọn backend yòókù lọ nítorí pé fífi sori ẹ̀rọ,
-wíwọlé, daemon, àti tunnel jẹ́ ọ̀ràn ọ̀tọ̀ọ̀tọ̀.
+OmniRoute ṣakoso titẹ sii kan ni Tailscale: `/` lori ibudo 443, n tọka si ibudo API tirẹ.
 
-| Endpoint                              | Ọ̀nà    | Ète                                                                                |
-| ------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`  | Àkójọpọ̀ ipò tunnel (`phase`, `tunnelUrl`, `apiUrl`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                |
-| `/api/tunnels/tailscale/check`        | `GET`  | Àyẹ̀wò ìpele-ìsàlẹ̀: ṣé a ti fi sori ẹ̀rọ? ṣé a ti wọlé? ṣé daemon ń ṣiṣẹ́?            |
-| `/api/tunnels/tailscale/install`      | `POST` | Fi Tailscale sori ẹ̀rọ (àwọn ìṣẹ̀lẹ̀ ìlọsíwájú tí a ń sanwọlé pẹ̀lú SSE) — Linux/macOS |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | Bẹ̀rẹ̀ `tailscaled` lórí Linux/macOS                                                 |
-| `/api/tunnels/tailscale/login`        | `POST` | Bẹ̀rẹ̀ ìlànà wíwọlé; ó dá `authUrl` padà láti ṣí nínú browser                        |
-| `/api/tunnels/tailscale/enable`       | `POST` | Bẹ̀rẹ̀ Funnel fún port API                                                           |
-| `/api/tunnels/tailscale/disable`      | `POST` | Dá Funnel dúró                                                                     |
+**Mu ṣiṣẹ** ṣi titẹsi yẹn. Nigbati ibudo 443 ti wa ni lilo nipasẹ titẹ sii Tailscale miiran, tabi nigbati awọn titẹ sii lọwọlọwọ ko le ka, o dahun `409` pẹlu idi ko yipada ohunkohun.
 
-Gbogbo àwọn endpoint Tailscale nílò ìfàṣẹsí ìṣàkóso (wo `routeUtils.ts ::
-requireTailscaleAuth`).
+**Duro** tilekun titẹsi yẹn, lẹhinna ka awọn titẹ sii lẹẹkansi lati jẹrisi rẹ. Ti iyẹn ko ba le jẹrisi, o dahun `500`, oju eefin naa duro ni aami bi o ti ṣiṣẹ, ati pe o le ṣayẹwo ipo naa pẹlu `tailscale funnel status`. Idahun si ni awọn aaye meji diẹ sii:
 
-Àpẹẹrẹ mímú ṣiṣẹ́:
+| Aaye     | Iye              | Itumo                                                                    |
+| -------- | ---------------- | ------------------------------------------------------------------------ |
+| `funnel` | `closed`         | Funnel ti wa ni pipade                                                   |
+| `funnel` | `closed_port`    | Funnel ti wa ni pipade, ati Funnel ti wa ni pipa fun gbogbo ibudo 443    |
+| `funnel` | `open_elsewhere` | titẹsi OmniRoute ti wa ni pipade, ṣugbọn miiran jẹ ki ibudo 443 ṣii      |
+| `daemon` | `stopped`        | OmniRoute ti bẹrẹ `tailscaled`, o si pari                                |
+| `daemon` | `not_ours`       | OmniRoute ko bẹrẹ `tailscaled`, nitorinaa o tẹsiwaju                     |
+| `daemon` | `needs_password` | OmniRoute bere `tailscaled`, sugbon nilo `sudoPassword` lati da o        |
+| `daemon` | `unverified`     | Ko daju pe OmniRoute bẹrẹ `tailscaled`, tabi pe o pari                   |
+| `daemon` | `kept_in_use`    | OmniRoute bere `tailscaled`, sugbon nkan miran ti wa ni yoo wa nipasẹ rẹ |
+
+Lori Windows, Tailscale jẹ iṣẹ ti gbogbo ẹrọ ati pe OmniRoute ko da duro.
+
+### REST opin
+
+Tailscale ni aaye ti o ni oro sii ju awọn ẹhin ẹhin miiran nitori fifi sori ẹrọ, iwọle, daemon, ati oju eefin jẹ awọn ifiyesi lọtọ.
+
+| Opin ipari                            | Ọna    | Idi                                                                  |
+| ------------------------------------- | ------ | -------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`  | Ipo eefin ti kojọpọ (`phase`, `tunnelUrl`, `apiUrl`, ati bẹbẹ lọ)    |
+| `/api/tunnels/tailscale/check`        | `GET`  | Ayẹwo ipele-kekere: fi sori ẹrọ? buwolu wọle? daemon nṣiṣẹ?          |
+| `/api/tunnels/tailscale/install`      | `POST` | Fi Tailscale sori ẹrọ (awọn iṣẹlẹ ilọsiwaju ṣiṣan SSE) — Linux/macOS |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | Bẹrẹ `tailscaled` lori Linux/macOS                                   |
+| `/api/tunnels/tailscale/login`        | `POST` | Bẹrẹ sisan wiwọle; da `authUrl` pada lati ṣii ni ẹrọ aṣawakiri kan   |
+| `/api/tunnels/tailscale/enable`       | `POST` | Bẹrẹ Funnel fun ibudo API                                            |
+| `/api/tunnels/tailscale/disable`      | `POST` | Duro Funnel naa                                                      |
+
+Gbogbo awọn aaye ipari Tailscale nilo auth iṣakoso (wo `routeUtils.ts :: requireTailscaleAuth`).
+
+Apẹẹrẹ ṣiṣẹ:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -214,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Bí Funnel kò bá ṣiṣẹ́ nínú console alákóso, ìdáhùn náà yóò ní
-`funnelNotEnabled: true` pẹ̀lú `enableUrl` láti ṣí nínú browser.
+Ti Funnel ko ba ṣiṣẹ ni console alabojuto, idahun pẹlu `funnelNotEnabled: true` pẹlu `enableUrl` kan lati ṣii ni ẹrọ aṣawakiri kan.
 
-### Àwọn env vars àṣàyàn
+### Iyan env vars
 
-| Variable        | Ète                             |
-| --------------- | ------------------------------- |
-| `TAILSCALE_BIN` | Ṣàtúnṣe path binary `tailscale` |
+| Ayípadà         | Idi                                 |
+| --------------- | ----------------------------------- |
+| `TAILSCALE_BIN` | Yipada si ọna alakomeji `tailscale` |
 
 ## Ipari ipari
 
@@ -289,15 +300,19 @@ OmniRoute igbiyanju lati fi sori ẹrọ laifọwọyi ni lilo akọkọ. Ti fif
 
 ### "ngrok: authtoken nilo"
 
-`phase: "needs_auth"` tumo si wipe ko si authtoken ti a ri. Ṣeto `NGROK_AUTHTOKEN` ni `.env`, tunto rẹ nipasẹ dasibodu, tabi, lati ẹrọ yii tabi nẹtiwọọki agbegbe rẹ, kọja `authToken` ninu ara POST ṣiṣẹ.
+`phase: "needs_auth"` tumo si wipe ko si authtoken ti a ri. Ṣeto `NGROK_AUTHTOKEN` ni `.env`, tunto rẹ nipasẹ dasibodu, tabi, lati ẹrọ yii tabi nẹtiwọọki agbegbe, kọja `authToken` ninu ara POST ṣiṣẹ.
 
 ### "tailscale: funnel ko ṣiṣẹ"
 
-Nigbati idahun mu ṣiṣẹ pẹlu `funnelNotEnabled: true`, Funnel jẹ alaabo fun tailnet rẹ. Ṣii `enableUrl` ti o pada (tabi oju-iwe ẹya console abojuto) ki o yi Funnel tan.
+Nigbati idahun mu ṣiṣẹ pẹlu `funnelNotEnabled: true`, Funnel jẹ alaabo fun tailnet rẹ. Ṣii `enableUrl` ti o pada (tabi oju-iwe ẹya console abojuto) ki o si yi Funnel tan.
+
+### "Port 443 ti wa ni lilo tẹlẹ nipasẹ titẹ sii Tailscale miiran"
+
+Ṣiṣe `tailscale serve status` lati wo ohun ti o nlo ibudo 443. Gbe iwọle naa lọ si ibudo miiran tabi pa a, lẹhinna mu Funnel ṣiṣẹ lẹẹkansi.
 
 ### Eefin URL ayipada Bireki OAuth
 
-Lo ngrok pẹlu aaye ti a fi pamọ tabi Tailscale Funnel (mejeeji iduroṣinṣin fun-ipade). Awọn ọna Tunnels Cloudflare jẹ ephemeral nipasẹ apẹrẹ ati pe ko ṣe iṣeduro fun awọn igbehin ipe OAuth gigun.
+Lo ngrok pẹlu aaye ti o wa ni ipamọ tabi Tailscale Funnel (mejeeji iduroṣinṣin fun-ipade). Awọn Tunnel iyara Cloudflare jẹ ephemeral nipasẹ apẹrẹ ati pe ko ṣe iṣeduro fun awọn igbehin ipe OAuth gigun.
 
 ### Ti kọ igbanilaaye lori Linux/macOS fun Tailscale
 

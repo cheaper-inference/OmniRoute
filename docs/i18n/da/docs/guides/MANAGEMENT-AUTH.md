@@ -31,32 +31,34 @@ Relateret: [Fjerntilstand](./REMOTE-MODE.md) (hvordan `oma_live_…` udstedes ti
 
 ## Omfangsmatricer
 
-Omfang for administration af API-nøgler og omfang for adgangstokens bruger forskellige ordforråd.
-Omfang for MCP-værktøjer udgør et tredje ordforråd, som kontrolleres med `scopeMatches` i stedet for
-nogen af funktionerne i tabellerne nedenfor. Side om side:
-[Tre navnerum for omfang](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+API-nøglestyringsomfang og adgangstokenomfang er forskellige ordforråd. MCP værktøjsomfang er et tredje ordforråd, kontrolleret med `scopeMatches` i stedet for nogen af funktionerne i tabellerne nedenfor. Side-om-side: [Tre omfangsnavneområder](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
-### Omfang for adgangstokens (`oma_live_…`)
+### Access Token-omfang (`oma_live_…`)
 
-| Omfang  | Typiske handlinger                                                                            |
-| ------- | --------------------------------------------------------------------------------------------- |
-| `read`  | GET-anmodninger til lister/status, som tokenet har tilladelse til at se                       |
-| `write` | Ændringer (opret/opdater/slet) under administratorniveau                                      |
-| `admin` | Fuld ekstern CLI / forbindelsestoken (standardindstillingen for adgangskode-bootstrap er her) |
+| Omfang  | Typiske operationer                                                    |
+| ------- | ---------------------------------------------------------------------- |
+| `read`  | List/status GETs, som tokenet får lov til at se                        |
+| `write` | Mutationer (create/update/delete) under admin                          |
+| `admin` | Fuld remote CLI / connect token (adgangskode bootstrap standarder her) |
 
-Et token med `read` kan ikke kalde en `write`-rute. Formen på runtime-meddelelsen:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Et token med `read` kan ikke kalde en `write` rute. Runtime-meddelelsesform: `Access token scope '<have>' is insufficient; '<need>' required.`
 
-### Omfang for administration af API-nøgler
+Disse ændringer kræver `admin` (`src/server/authz/accessScopes.ts` har den fulde liste):
 
-| Omfang   | Betydning                                                                                |
-| -------- | ---------------------------------------------------------------------------------------- |
-| (intet)  | Kun inferens. Administrationsruter returnerer 403.                                       |
-| `manage` | Administrations-API (samme adgangskontrol som API-nøglegrenen i `requireManagementAuth`) |
-| `admin`  | Opfylder også `hasManageScope` (behandles som egnet til administration)                  |
+- udbyderforbindelser (`/api/providers`) og brugerdefinerede udbyderknudepunkter (`/api/provider-nodes`);
+- API nøgler (`/api/keys`);
+- CLI-konfiguration skrevet på serverværten (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` og `backups`);
+- en ny adresse til en proxy eller en logeksportdestination, der beholder dens gemte legitimationsoplysninger. Med `write` skal du sende legitimationsoplysningerne igen i samme anmodning. Et relæ beholder altid sit token, så en ny adresse til det har brug for `admin`.
 
-Aktivér `manage` for nøglen i brugergrænsefladen API Keys / API Manager. Genbrug ikke en
-chatklientnøgle til automatisering, medmindre du bevidst har tildelt den dette omfang.
+### API-nøglestyringsomfang
+
+| Omfang   | Mening                                                                |
+| -------- | --------------------------------------------------------------------- |
+| (ingen)  | Kun slutning. Ledelsesruter retur 403.                                |
+| `manage` | Management API (samme gate som `requireManagementAuth` API-nøglegren) |
+| `admin`  | Opfylder også `hasManageScope` (behandlet som ledelsesdygtig)         |
+
+Aktiver `manage` på nøglen i API Keys/ API Manager UI. Genbrug ikke en chatklientnøgle til automatisering, medmindre du bevidst har givet dette omfang.
 
 ---
 

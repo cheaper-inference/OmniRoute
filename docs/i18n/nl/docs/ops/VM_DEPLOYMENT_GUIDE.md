@@ -25,36 +25,36 @@ Volledige handleiding voor het installeren en configureren van OmniRoute op een 
 
 ---
 
-## 1. De VM configureren
+## 1. Configureer de VM
 
-### 1.1 De instantie aanmaken
+### 1.1 Maak het exemplaar
 
-Bij de VPS-provider van uw voorkeur:
+Op uw favoriete VPS aanbieder:
 
 - Kies Ubuntu 24.04 LTS
 - Selecteer het minimale abonnement (1 vCPU / 1 GB RAM)
-- Stel een sterk root-wachtwoord in of configureer een SSH-sleutel
-- Noteer het **openbare IP-adres** (bijv. `203.0.113.10`)
+- Stel een sterk rootwachtwoord in of configureer SSH sleutel
+- Let op de** openbare IP** (bijvoorbeeld `203.0.113.10`)
 
-### 1.2 Verbinding maken via SSH
+### 1.2 Verbinden via SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Het systeem bijwerken
+### 1.3 Update het systeem
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker installeren
+### 1.4 Installeer Docker
 
 ```bash
-# Afhankelijkheden installeren
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Officiële Docker-repository toevoegen
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx installeren
+### 1.5 Installeer nginx
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 De firewall configureren (UFW)
+### 1.6 Firewall configureren (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (omleiding)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Tip**: Beperk voor maximale beveiliging poorten 80 en 443 tot uitsluitend de IP-adressen van Cloudflare. Zie de sectie [Geavanceerde beveiliging](#advanced-security).
+> **Tip** : Voor maximale veiligheid beperkt u de poorten 80 en 443 tot alleen Cloudflare IPs. De sectie [Geavanceerde beveiliging](#6-advanced-security) configureert vertrouwde proxy-adressen in nginx, maar beperkt de toegang tot deze poorten niet. Pas die firewallbeperking afzonderlijk toe.
 
 ---
 

@@ -4,13 +4,15 @@
 
 ---
 
-> **Fixe o tráfego de saída a uma única família de IP — `auto`, `ipv4` ou `ipv6` — por proxy, para que uma saída exclusiva por IPv6 nunca reverta silenciosamente para IPv4.**
+> **Fixe o tráfego de saída numa única família IP — `auto`, `ipv4` ou `ipv6` — por proxy, para que uma saída IPv6-only nunca vaze silenciosamente de volta para IPv4.**
 
-> **Fonte fidedigna:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-O OmniRoute permite que cada proxy tenha uma **diretiva de família de endereços para saída**. Por predefinição, o sistema operativo escolhe IPv4 ou IPv6 (pilha dupla, "Happy Eyeballs"). Quando define a diretiva como `ipv4` ou `ipv6`, o OmniRoute fixa todas as ligações através desse proxy à família escolhida e **falha de forma segura**, em vez de reverter para a outra família.
+> **Fonte da verdade:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Esta página documenta o que é a diretiva, por que motivo existe, onde pode configurá-la e como o ambiente de execução a resolve.
+OmniRoute permite que cada proxy carregue um** directiva de saída endereço-família** . Por defeito, o OS escolhe IPv4 ou IPv6 (pilha dupla, "Happy Eyeballs"). Quando define a directiva como `ipv4` ou `ipv6`, OmniRoute fixa todas as ligações através deste proxy na família escolhida e** falha fechada** em vez de voltar para a outra família.
+
+Esta página documenta o que é a diretiva, porque existe, onde a configura e como o tempo de execução a resolve.
 
 ---
 

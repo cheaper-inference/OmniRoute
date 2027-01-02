@@ -9,15 +9,15 @@ Tihendusreeglid on JSON-failid, mis laaditakse käitusajal. Need on teadlikult a
 > **Kanooniline skeem (tõeallikas):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema mustand 2020-12).
 > Allolevad näited on illustratiivsed — kahtluse korral valideerige oma paketti `_schema.json` alusel.
 
-## Cavemani reeglipaketid
+## Caveman Rule Packs
 
-Cavemani reeglipaketid asuvad järgmises kataloogis:
+Cavemani reeglite pakid elavad:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Iga pakett sisaldab asendusi, mida rakendatakse tavatekstile pärast kaitstud piirkondade eraldamist.
+Iga pakend sisaldab asendusi, mis kehtivad tavalise proosa puhul pärast kaitstud piirkondade eraldamist.
 
 ```json
 {
@@ -42,24 +42,26 @@ Iga pakett sisaldab asendusi, mida rakendatakse tavatekstile pärast kaitstud pi
 }
 ```
 
-### Cavemani väljad
+### Caveman Fields
 
-| Väli                     | Kohustuslik | Kirjeldus                                                            |
-| ------------------------ | ----------- | -------------------------------------------------------------------- |
-| `language`               | jah         | BCP-47-laadne keele võti, näiteks `en`, `pt-BR`, `es`                |
-| `category`               | jah         | Paketi kategooria failinimi/kategooria, näiteks `filler` või `dedup` |
-| `rules`                  | jah         | Regulaaravaldistega asendusreeglite massiiv                          |
-| `rules[].name`           | jah         | Stabiilne reegli nimi                                                |
-| `rules[].pattern`        | jah         | JavaScripti regulaaravaldise lähtekood                               |
-| `rules[].flags`          | ei          | JavaScripti regulaaravaldise lipud; vaikimisi `gi`                   |
-| `rules[].replacement`    | ei          | Asendusstring või varuväärtus, kui `replacementMap` ei leia vastet   |
-| `rules[].replacementMap` | ei          | Normaliseeritud vastetekstiga võtmestatud vastepõhised asendused     |
-| `rules[].context`        | ei          | `all`, `user`, `assistant` või `system`; vaikimisi `all`             |
-| `rules[].category`       | ei          | `filler`, `context`, `structural`, `dedup`, `terse` või `ultra`      |
-| `rules[].minIntensity`   | ei          | `lite`, `full` või `ultra`; vaikimisi `lite`                         |
-| `rules[].description`    | ei          | Inimloetav reegli kokkuvõte                                          |
+| Väli                     | Nõutav | Kirjeldus                                                                    |
+| ------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `language`               | jah    | BCP-47-like keeleklahv, näiteks `en`, `pt-BR`, `es`                          |
+| `category`               | jah    | Pakikategooria filename/category, näiteks `filler` või `dedup`               |
+| `rules`                  | jah    | Regulaarse väljendi asendusreeglite hulk                                     |
+| `rules[].name`           | jah    | Stabiilne reegli nimi                                                        |
+| `rules[].pattern`        | jah    | JavaScript regexi allikas                                                    |
+| `rules[].flags`          | ei     | JavaScript regex lipud; vaikimisi `gi`                                       |
+| `rules[].replacement`    | ei     | Asendusstring või tagastus, kui `replacementMap` puudub                      |
+| `rules[].replacementMap` | ei     | Vastepõhised asendused, mis on sisestatud normaliseeritud sobitatud tekstiga |
+| `rules[].context`        | ei     | `all`, `user`, `assistant` või `system`; vaikimisi `all`                     |
+| `rules[].category`       | ei     | `filler`, `context`, `structural`, `dedup`, `terse` või `ultra`              |
+| `rules[].minIntensity`   | ei     | `lite`, `full` või `ultra`; vaikimisi `lite`                                 |
+| `rules[].description`    | ei     | Inimloetav reeglite kokkuvõte                                                |
 
-Kasutage `flags`, kui tõstutundlik sobitamine on oluline, näiteks artikli eemaldamisel väiketähega algava tavateksti eest ilma fraasist `the OpenAI API` sõna `the` eemaldamata. Kasutage `replacementMap`, kui üks regulaaravaldis sisaldab mitut alternatiivi, mis vajavad erinevaid väljundeid; see võimaldab JSON-reeglipakettidel jääda ainult andmeid sisaldavaks, säilitades samal ajal keerukamate sisseehitatud TypeScripti asendusfunktsioonide käitumise.
+Kasutage `flags` kui oluline on tõstutundlik sobitamine, näiteks eemaldage artikkel enne väiketähti ilma `the OpenAI API` eemaldamata. Kasutage `replacementMap` kui ühel regexil on mitu alternatiivi, mis vajavad erinevaid väljundeid; see säilitab JSON reeglite paketid ainult andmetega, säilitades samal ajal rikkalikumate sisseehitatud TypeScript asendusfunktsioonide käitumise.
+
+Mootor jätab vahele vaste, mis tuleb kohe pärast eitust, näiteks `not`, `não` või `nicht`. Ilma vasteta kehtiks eitus järgmisele sõnale ja "ei ole hea meel ühineda" muutuks "ei ühenda". Reeglid kategooriaga `terse` või `ultra` on vabastatud, nagu ka reeglid, mille `replacement` sisaldab `$`.
 
 ## RTK filtrikomplektid
 

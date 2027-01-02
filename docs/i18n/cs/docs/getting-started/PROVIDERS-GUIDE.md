@@ -10,20 +10,21 @@
 
 ## Co je poskytovatel?
 
-Představte si poskytovatele jako **mobilního operátora**. Stejně jako k telefonování potřebujete mobilního operátora, potřebujete k používání modelů umělé inteligence poskytovatele AI. OmniRoute je jako telefon, který funguje se **všemi operátory** — můžete mezi nimi automaticky přepínat.
+Představte si poskytovatele jako a** telefonního operátora** . Stejně jako potřebujete telefonního operátora pro volání, potřebujete poskytovatele AI, abyste mohli používat modely AI. OmniRoute je jako telefon, který funguje** všichni dopravci** — můžete mezi nimi automaticky přepínat.
 
 ### Typy poskytovatelů
 
-| Typ            | Co to je                         | Příklady                        | Cena                  |
-| -------------- | -------------------------------- | ------------------------------- | --------------------- |
-| **Zdarma**     | Není vyžadována žádná platba     | Kiro, Pollinations              | $0                    |
-| **Klíč API**   | Potřebujete klíč API             | OpenAI, Anthropic, Google       | Platba podle využití  |
-| **OAuth**      | Přihlášení pomocí vašeho účtu    | Claude Code, GitHub Copilot     | Předplatné            |
-| **Web cookie** | Používá relaci vašeho prohlížeče | ChatGPT Web (Codex), Gemini Web | $0 (používá váš účet) |
+| Typ                      | Co to je                       | Příklady                        | Náklady                |
+| ------------------------ | ------------------------------ | ------------------------------- | ---------------------- |
+| **Uvolnit**              | Není vyžadována žádná platba   | Kiro, Opylování                 | $0                     |
+| **API klíč**             | Potřebujete API klíč           | OpenAI, Anthropic, Google       | Platba za použití      |
+| **OAuth**                | Přihlaste se pomocí svého účtu | Claude Code, GitHub Copilot     | Předplatné             |
+| **Webový soubor cookie** | Používá vaši relaci prohlížeče | ChatGPT Web (Codex), Gemini Web | 0 $ (používá váš účet) |
 
-### Poskytovatelé využívající webové cookies
+### Poskytovatelé webových souborů cookie
 
-Obecné pokyny k nastavení, omezení, řešení problémů a pokyny k ověřování specifické pro jednotlivé poskytovatele najdete v dokumentu **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
+Vidět** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** obecné pokyny k nastavení, omezení, řešení problémů a pokyny k ověření specifické pro poskytovatele.
+
 ---
 
 ## kompatibilita Kimi API
@@ -45,122 +46,117 @@ Tito poskytovatelé používají připojení klíčem API a jejich modely chatu 
 
 ## Rychlý start: Připojte svého prvního poskytovatele
 
-### Volitelné nastavení bezplatných poskytovatelů při prvním spuštění
+### Volitelné nastavení prvního spuštění bezplatného poskytovatele
 
-Průvodce prvním spuštěním nabízí samostatnou kartu **Nastavit bezplatné poskytovatele**. Aktuální
-seznam dostupných poskytovatelů odvozuje z registru poskytovatelů OmniRoute, kteří nevyžadují ověření, a poté vám umožní každého
-poskytovatele před potvrzením zkontrolovat a případně zrušit jeho výběr. OmniRoute zobrazí upozornění poskytovatele a odkaz na jeho web,
-abyste si nejprve mohli projít podmínky třetí strany, ochranu soukromí, dostupnost a limity požadavků.
+Průvodce prvním spuštěním nabízí explicitní** Nastavte bezplatné poskytovatele** karta. Odvozuje aktuální seznam způsobilých poskytovatelů z registru poskytovatelů bez autorizace OmniRoute a poté vám umožní zkontrolovat a zrušit výběr každého poskytovatele před potvrzením. OmniRoute zobrazuje upozornění poskytovatele a odkaz na jeho stránky, abyste si mohli nejprve přečíst podmínky třetích stran, soukromí, dostupnost a limity sazeb.
 
-Tato akce je volitelná: dokončení průvodce nikdy skrytě nevytvoří připojení k bezplatným poskytovatelům.
-Vytvoří pouze poskytovatele, kteří dosud chybějí, existující přizpůsobená připojení
-ponechá beze změny a jednotlivě oznámí vytvořené, již nakonfigurované a neúspěšné poskytovatele. Po částečném úspěchu můžete
-bezpečně zopakovat pouze neúspěšné pokusy.
+Tato akce je volitelná: dokončení průvodce nikdy nevytvoří připojení k bezplatnému poskytovateli tiše. Vytváří pouze poskytovatele, kteří stále chybí, ponechává existující přizpůsobená připojení nedotčená a sestavy vytváří jednotlivě, již nakonfigurované a neúspěšné poskytovatele. Můžete bezpečně opakovat pouze selhání po částečném výsledku.
 
-### Možnost A: Bezplatný poskytovatel (bez kreditní karty)
+### Možnost A: Poskytovatel zdarma (bez kreditní karty)
 
-1. Otevřete řídicí panel na adrese `http://localhost:20128`
-2. Přejděte na **Poskytovatelé** → **Přidat poskytovatele**
-3. Vyberte jednoho z těchto bezplatných poskytovatelů:
-   - **Kiro AI** — Bezplatné modely Claude (bez nutnosti ověření)
-   - **Pollinations** — Bezplatné modely GPT-5, Claude a Gemini (bez nutnosti klíče)
-   - **LongCat** — 10 milionů tokenů zdarma (jednorázový příděl, vyžaduje účet + KYC)
-   - **Cloudflare AI** — Více než 50 modelů, 10 tisíc neuronů denně
-   - **MLX Gemma 26B** — Lokální model pro Apple Silicon (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Lokální model pro Apple Silicon (~9.1 tok/s, ~13.1GB RAM)
-4. Klikněte na **Připojit**
-5. Hotovo! Nyní máte bezplatný přístup k AI.
+1. Otevřete palubní desku na `http://localhost:20128`
+2. Přejít na** Poskytovatelé** →** Přidat poskytovatele**
+3. Vyberte si jednoho z těchto bezplatných poskytovatelů:
+   - **Kiro AI** — Bezplatné modely Claude (není potřeba žádné ověření)
+   - **Opylení** — Zdarma GPT-5, Claude, Gemini (není potřeba žádný klíč)
+   - **LongCat** — 10 milionů tokenů zdarma (jednorázový grant, vyžaduje účet + KYC)
+   - **Cloudflare AI** — 50 + modely, 10K neurons/day
+   - **MLX Gemma 26B** — Local Apple Silicon model (~ 38,5 tok/s, ~ 15,9GB RAM)
+   - **MLX Qwen 3,8 27B** — Local Apple Silicon model (~ 9,1 tok/s, ~ 13,1 GB RAM)
+4. Klikněte** Připojit**
+5. Hotovo! Nyní máte bezplatný přístup AI.
 
-### Možnost B: Poskytovatel s klíčem API (placený)
+### Možnost B: Poskytovatel klíče API (placené)
 
-1. Získejte klíč API z webu poskytovatele:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Otevřete řídicí panel na adrese `http://localhost:20128`
-3. Přejděte na **Poskytovatelé** → **Přidat poskytovatele**
+1. Získejte API klíč z webu poskytovatele:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Otevřete palubní desku na `http://localhost:20128`
+3. Přejít na** Poskytovatelé** →** Přidat poskytovatele**
 4. Vyberte svého poskytovatele
 5. Vložte svůj klíč API
-6. Klikněte na **Připojit**
-7. Hotovo! Nyní máte přístup k modelům daného poskytovatele.
+6. Klikněte** Připojit**
+7. Hotovo! Nyní máte přístup k modelům tohoto poskytovatele.
 
 ### Možnost C: Poskytovatel OAuth (předplatné)
 
-1. Otevřete řídicí panel na adrese `http://localhost:20128`
-2. Přejděte na **Poskytovatelé** → **Přidat poskytovatele**
+1. Otevřete palubní desku na `http://localhost:20128`
+2. Přejít na** Poskytovatelé** →** Přidat poskytovatele**
 3. Vyberte svého poskytovatele (např. Claude Code, GitHub Copilot)
-4. Klikněte na **Připojit pomocí OAuth**
+4. Klikněte** Spojte se s OAuth**
 5. Přihlaste se pomocí svého účtu
-6. Hotovo! Nyní máte přístup k modelům zahrnutým ve vašem předplatném.
+6. Hotovo! Nyní máte přístup ke svým modelům předplatného.
 
-### Možnost D: Lokální modely MLX (Apple Silicon)
+### Možnost D: Místní modely MLX (Apple Silicon)
 
-Pro počítače Mac s Apple Silicon a sjednocenou pamětí podporuje OmniRoute připojení k lokálním modelům MLX spuštěným prostřednictvím `mlx-lm.server` jako k běžným lokálním poskytovatelům kompatibilním s OpenAI.
+U počítačů Apple Silicon Mac s unifikovanou pamětí podporuje OmniRoute připojení k místním modelům MLX běžícím přes `mlx-lm.server` jako běžní místní poskytovatelé kompatibilní s OpenAI.
 
 #### Předpoklady
 
-- **Mac s Apple Silicon** (M1/M2/M3/M4), doporučeno alespoň 24GB sjednocené paměti
-- Správce balíčků **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silicon Mac** (M1/M2/M3/M4) s doporučenou 24GB + unifikovanou pamětí
+- **uv** správce balíčků: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Rychlý start
 
-1. **Nainstalujte závislosti**:
+1. **Nainstalujte závislosti** :
 
    ```bash
-   # Nainstalujte uv, pokud ještě není nainstalován
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Nainstalujte mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
 2. **Spusťte servery MLX ručně** (v samostatných terminálech):
 
    ```bash
-   # Terminál 1: Gemma 4 26B A4B IT-QAT (port 11435)
+   # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
    uv run mlx_lm.server --model mlx-community/gemma-4-26B-A4B-it-qat-q4_0-mlx-aligned --port 11435 --host 127.0.0.1
 
-   # Terminál 2: Qwen 3.8 27B MLX Mixed (port 11436)
+   # Terminal 2: Qwen 3.8 27B MLX Mixed (port 11436)
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Připojte se v řídicím panelu OmniRoute**:
-   - Přejděte na **Poskytovatelé** → **Přidat poskytovatele**
-   - Vyberte **MLX Gemma 26B** nebo **MLX Qwen 3.8 27B**
-   - Klikněte na **Připojit** (není potřeba klíč API)
+3. **Připojte se v OmniRoute Dashboard** :
+   - Přejít na** Poskytovatelé** →** Přidat poskytovatele**
+   - Vybrat**MLX Gemma 26B** nebo**MLX Qwen 3,8 27B**
+   - Klikněte** Připojit** (není potřeba žádný klíč API )
 
-4. **Použití s OpenCode**:
+4. **Použijte s OpenCode** :
+
    ```bash
-   # Nakonfigurujte OpenCode pro použití OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Použijte modely MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Správa paměti
 
-**Důležité**: S 24GB sjednocené paměti může být současně spuštěn pouze **jeden velký model MLX**.
+**Důležité** : Pouze s 24GB unifikovanou pamětí** jeden velký model MLX může běžet najednou** .
 
-- Gemma 26B: špičková spotřeba paměti ~15.9GB
-- Qwen 3.8 27B: špičková spotřeba paměti ~13.1GB
+- Gemma 26B: ~ 15,9 GB špičkové paměti
+- Qwen 3,8 27B: ~ 13,1 GB špičkové paměti
 
-Toto musíte spravovat ručně:
+Musíte to spravovat ručně:
 
-- Spouštějte vždy pouze jeden server MLX, nebo
-- Spusťte oba na samostatných počítačích, nebo
-- Před spuštěním jednoho zastavte druhý
+- Spustit pouze jeden MLX server současně, nebo
+- Obojí provozujte na samostatných strojích, popř
+- Zastavte jeden před zahájením druhého
 
-OmniRoute automaticky nespravuje procesy serverů MLX — pouze směruje požadavky na vámi nakonfigurované koncové body kompatibilní s OpenAI.
+OmniRoute automaticky nespravuje procesy serveru MLX — pouze směruje požadavky na koncové body kompatibilní s OpenAI, které nakonfigurujete.
 
-#### Podpora volání nástrojů
+#### Podpora volání nástroje
 
-Oba modely podporují volání nástrojů kompatibilní s OpenAI. Otestujte je pomocí:
+Oba modely podporují volání nástrojů kompatibilní s OpenAI. Test s:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -173,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Řešení problémů
+#### Odstraňování problémů
 
-| Problém                  | Řešení                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| Server se nespustí       | Zkontrolujte `uv run mlx_lm.server --help` a ověřte ID modelů                                   |
-| Nedostatek paměti        | Zajistěte, aby běžel pouze jeden model; zavřete ostatní aplikace; zkontrolujte Monitor aktivity |
-| Připojení bylo odmítnuto | Ověřte, že server běží na správném portu (11435/11436)                                          |
-| Pomalé odpovědi          | První požadavek načte model do paměti (~30–60 s); následné požadavky jsou rychlé                |
-| Volání nástrojů selhává  | Ověřte, že model podporuje nástroje; zkontrolujte v protokolech OmniRoute chyby překladu        |
+| Problém                      | Řešení                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| Server se nespustí           | Zkontrolujte `uv run mlx_lm.server --help` a ověřte model IDs                                  |
+| Nedostatek paměti            | Zajistěte, aby běžel pouze jeden model; zavřít ostatní aplikace; zkontrolujte Activity Monitor |
+| Spojení odmítnuto            | Ověřte, že server běží na správném portu (11435/11436)                                         |
+| Pomalé reakce                | První požadavek načte model do paměti (~ 30-60s); následné požadavky jsou rychlé               |
+| Volání nástroje se nezdařilo | Ujistěte se, že model podporuje nástroje; zkontrolujte protokoly OmniRoute na chyby překladu   |
 
 ---
 
@@ -272,77 +268,56 @@ Poté použijte `model: "auto"` a OmniRoute automaticky vybere nejlepšího posk
 
 ---
 
-## Nastavení specifická pro poskytovatele
+## Nastavení specifické pro poskytovatele
 
 ### OpenAI
 
-1. Získejte klíč API: https://platform.openai.com/api-keys
+1. Získejte klíč API : <https://platform.openai.com/api-keys>
 2. V OmniRoute: Poskytovatelé → Přidat poskytovatele → OpenAI
-3. Vložte klíč API → Připojit
+3. Vložte klíč API → Connect
 
 ### Anthropic
 
-1. Získejte klíč API: https://console.anthropic.com/
+1. Získejte klíč API : <https://console.anthropic.com/>
 2. V OmniRoute: Poskytovatelé → Přidat poskytovatele → Anthropic
-3. Vložte klíč API → Připojit
+3. Vložte klíč API → Connect
 
 ### Google (Gemini)
 
-1. Získejte klíč API: https://aistudio.google.com/apikey
+1. Získejte klíč API : <https://aistudio.google.com/apikey>
 2. V OmniRoute: Poskytovatelé → Přidat poskytovatele → Gemini
-3. Vložte klíč API → Připojit
+3. Vložte klíč API → Connect
 
 ### DeepSeek
 
-1. Získejte klíč API: https://platform.deepseek.com/
+1. Získejte klíč API : <https://platform.deepseek.com/>
 2. V OmniRoute: Poskytovatelé → Přidat poskytovatele → DeepSeek
-3. Vložte klíč API → Připojit
+3. Vložte klíč API → Connect
 
-### Qoder: zvolte způsob přenosu přihlašovacích údajů
+### Qoder: vyberte přepravu pověření
 
-Qoder vyžaduje přihlašovací údaje. Jeho dva způsoby přenosu mají odlišné možnosti; samotný název modelu
-neurčuje, co konkrétní připojení dokáže.
+Qoder vyžaduje přihlašovací údaje. Jeho dva transporty mají různé schopnosti; samotný název modelu neidentifikuje, co konkrétní připojení může dělat.
 
-| Přihlašovací údaj                           | Způsob přenosu OmniRoute                        | Volání nástrojů volajícím                                     | Streamování                                                             |
-| ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| PAT začínající na `pt-`                     | Místní proces `qodercli` na hostiteli OmniRoute | Nepodporováno                                                 | S vyrovnávací pamětí: SSE se odešle až poté, co CLI vrátí celou odpověď |
-| Přístupový token jiný než PAT nebo klíč API | HTTP endpoint DashScope kompatibilní s OpenAI   | Předává se beze změny v závislosti na nadřazeném modelu/klíči | Nadřazená cesta HTTP/SSE                                                |
+| Pověření                               | OmniRoute doprava                                | Volání nástroje volajícího             | Streamování                                                                      |
+| -------------------------------------- | ------------------------------------------------ | -------------------------------------- | -------------------------------------------------------------------------------- |
+| PAT začínající na `pt-`                | Místní proces `qodercli` na hostiteli OmniRoute  | Nepodporováno                          | Uloženo do vyrovnávací paměti: SSE se vyšle až poté, co CLI vrátí úplnou odpověď |
+| Non-PAT přístupový token nebo klíč API | DashScope koncový bod HTTP kompatibilní s OpenAI | Prošel, podléhá proti proudu model/key | Cesta HTTP/SSE proti proudu                                                      |
 
-Pro PAT nainstalujte Qoder CLI na stejného hostitele nebo do stejného kontejneru jako OmniRoute. Spustitelný soubor
-musí být dostupný jako `qodercli`, případně nastavte `CLI_QODER_BIN` na cestu k jeho spustitelnému souboru. CLI
-nainstalované pouze na hostiteli Dockeru není automaticky dostupné v kontejneru. Chybějící
-binární soubory způsobí explicitní chybu, která vás odkáže na instalaci nebo nastavení cesty.
+Pro PAT nainstalujte Qoder CLI na stejného hostitele nebo kontejner jako OmniRoute. Spustitelný soubor musí být zjistitelný jako `qodercli` nebo nastavit `CLI_QODER_BIN` na cestu ke spustitelnému souboru. CLI nainstalovaný pouze na hostiteli Docker není automaticky přítomen v kontejneru. Chybějící binární soubory způsobí explicitní chybu, která vás přesměruje na nastavení instalace nebo cesty.
 
-Cesta chatu PAT má časový limit procesu 45 sekund. Konverzaci sloučí do jednoho
-promptu a spustí CLI v nestreamovacím režimu výpisu. Požadavek `stream: true` změní
-formát odpovědi na SSE; neposkytuje však průběžné doručování tokenů z nadřazené služby.
-Ověření pomocí CLI a výpis modelů používají samostatný časový limit 20 sekund. Jedná se o aktuální výchozí hodnoty
-v kódu, nikoli o konfigurovatelná nastavení ovládacího panelu.
+Cesta chatu PAT má časový limit procesu 45 sekund. Sloučí konverzaci do výzvy a vyvolá CLI v režimu tisku bez streamování. Požadavek `stream: true` změní obálku odpovědi na SSE; neposkytuje přírůstkové doručování tokenů proti proudu. Výpis CLI validation/model používá samostatný 20sekundový časový limit. Toto jsou aktuální výchozí hodnoty kódu, nikoli konfigurovatelná nastavení řídicího panelu.
 
-Připojení PAT používejte pro běžný chat. Požadavky agentů obsahující `tools` nebo starší `functions`
-vylučují účty PAT při výběru přihlašovacích údajů, včetně připnutých kombinovaných cílů. Smíšený
-fond Qoder může nadále vybrat svůj HTTP účet. Přímá volání exekutoru PAT také selžou
-explicitně před spuštěním CLI, místo aby definice nástrojů bez upozornění zahodila. Toto
-omezení se týká nástrojů poskytnutých volajícím API, nikoli interních nástrojů, které může používat samotné
-Qoder CLI. Klíč HTTP nezaručuje, že každý model podporuje nástroje; nadále platí běžné
-kontroly schopností modelu.
+Používejte připojení PAT pro jednoduchý chat. Požadavky agentů nesoucí `tools` nebo starší `functions` vylučují účty PAT během výběru pověření, včetně připnutých kombinovaných cílů. Smíšený fond Qoder si stále může vybrat svůj účet HTTP. Přímá volání spouštěče PAT také selžou explicitně před spuštěním CLI namísto tichého odstranění definic nástrojů. Toto omezení se týká nástrojů dodaných volajícím API, nikoli jakýchkoli interních nástrojů, které by Qoder CLI mohl sám používat. Klíč HTTP nezaručuje, že každý model podporuje nástroje; stále platí běžné kontroly schopností modelu.
 
-OAuth v prohlížeči je k dispozici pouze tehdy, když správce nakonfiguruje všech pět nastavení:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID` a `QODER_OAUTH_CLIENT_SECRET`. Jejich výchozí hodnoty jsou prázdné; v
-nenakonfigurované instalaci je třeba použít podporovaný import přihlašovacích údajů namísto předpokladu,
-že je přihlašování přes prohlížeč připraveno.
+Prohlížeč OAuth je k dispozici pouze v případě, že správce nakonfiguruje všech pět nastavení: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID` a `QODER_OAUTH_CLIENT_SECRET`. Ve výchozím nastavení jsou prázdné; nenakonfigurovaná instalace by měla používat podporovaný import pověření místo toho, aby se předpokládalo, že je připraven proces přihlášení do prohlížeče.
 
-Odkazy na implementaci: [exekutor Qoder](../../open-sse/executors/qoder.ts),
-[běhové prostředí CLI](../../open-sse/services/qoderCli.ts) a
-[konfigurace OAuth](../../src/lib/oauth/constants/oauth.ts). Průběžné streamování PAT
-a konfigurovatelný časový limit jsou samostatná vylepšení; toto chování je nezaručuje.
+Odkazy na implementaci: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts) a [konfigurace OAuth](../../src/lib/oauth/constants/oauth.ts). Přírůstkové streamování PAT a konfigurovatelný časový limit jsou samostatná vylepšení; toto chování jim neslibuje.
 
 ### Groq
 
-1. Získejte klíč API: https://console.groq.com/
+1. Získejte klíč API : <https://console.groq.com/>
 2. V OmniRoute: Poskytovatelé → Přidat poskytovatele → Groq
-3. Vložte klíč API → Připojit
+3. Vložte klíč API → Connect
 
 ---
 

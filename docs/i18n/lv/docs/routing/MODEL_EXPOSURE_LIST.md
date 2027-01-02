@@ -64,7 +64,7 @@ Tāpat kā citi šīs lapas saraksti, tas maina tikai reklāmu: katrs slēptais 
 
 ## Nodrošinātājs modeļu nosaukumos (`catalogProviderInName`)
 
-Izvēles Būla vērtība, pēc noklusējuma `false`, klientiem, kuri parāda tikai modeļa `name` un tādējādi nevar noteikt, uz kuru pakalpojumu sniedzēju rinda novirza (#20369, #4516). Ja tas ir `true`, katras nodrošinātāja rindas `name` publiskajā sarakstā beidzas ar ` · <Provider>`, piemēram `Claude Haiku 5.5 · OpenRouter`. Šim apzīmējumam ir jāiespējo `MODEL_CATALOG_INCLUDE_NAMES` karodziņš, kas ir tā noklusējuma iestatījums. Kad šis karodziņš ir atspējots, ieraksts noņem `name` no katras rindas, tāpēc sufikss neparādās pat tad, ja `catalogProviderInName` ir patiess.
+Izvēles Būla vērtība, pēc noklusējuma `false`, klientiem, kuri parāda tikai modeļa `name` un tādējādi nevar noteikt, uz kuru pakalpojumu sniedzēju rinda novirza (#20369, #4516). Ja tas ir `true`, katras nodrošinātāja rindas `name` publiskajā sarakstā beidzas ar atstarpi, kam seko `· <Provider>`, piemēram `Claude Haiku 5.5 · OpenRouter`. Šim apzīmējumam ir jāiespējo `MODEL_CATALOG_INCLUDE_NAMES` karodziņš, kas ir tā noklusējuma iestatījums. Kad šis karodziņš ir atspējots, ieraksts noņem `name` no katras rindas, tāpēc sufikss neparādās pat tad, ja `catalogProviderInName` ir patiess.
 
 Ieslēdziet to** Iestatījumi → Maršrutēšana → Modeļi API saraksts** , vai ar `PATCH /api/settings {"catalogProviderInName": true}`.
 

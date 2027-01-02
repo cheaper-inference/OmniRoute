@@ -24,16 +24,16 @@
 ที่อุตสาหกรรมกำหนดชื่อไว้อย่างชัดเจนมาใช้โดยอิสระ — ซึ่งเป็นสัญญาณความสอดคล้องที่แข็งแกร่งที่สุด
 (เราไม่ได้คัดลอกรายการตรวจสอบ แต่เราพัฒนาไปบรรจบกับแนวปฏิบัติที่ถูกต้อง)
 
-| กรอบอ้างอิง                           | สถานะของเรา                                                                                                                                                                                                                                         | ระดับ                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| **OWASP DSOMM** (5 ระดับ, 5 มิติ)     | อยู่ที่ระดับ 3 อย่างมั่นคง และกำลังไปถึงระดับ 4 ในด้าน _ความเข้มข้นของการทดสอบ_ และ _ความลึกของการวิเคราะห์แบบสแตติก_ องค์กรส่วนใหญ่อยู่ที่ระดับ 1–2                                                                                                | **L3→L4**                     |
-| **OpenSSF Scorecard** (18 การตรวจสอบ) | เราผ่าน CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities และ Dangerous-Workflow **ช่องว่าง:** Branch-Protection บน `main` ปิดอยู่; action บางรายการไม่ได้ตรึงเวอร์ชัน | **~7–8/10**                   |
-| **SLSA** (4 ระดับ)                    | `npm publish --provenance` + `id-token: write` + การ build ที่โฮสต์โดย GitHub = **L2** และกำลังเข้าใกล้ L3 ยังขาด builder ที่ผ่านการเสริมความปลอดภัย/แยกสภาพแวดล้อมอย่างสมบูรณ์สำหรับ L3+                                                           | **L2→L3**                     |
-| **SonarQube "Clean as You Code"**     | ปรัชญาเหมือนกัน: ด่าน ratchet ป้องกัน_การถดถอย_ (โค้ดใหม่ต้องไม่ทำให้เมตริกแย่ลง) **จุดที่แตกต่าง:** Sonar แนะนำให้มีเงื่อนไข **เพียงไม่กี่ข้อ**; เรามีประมาณ 46 ด่าน (เสี่ยงต่อความเหนื่อยล้าจากการตรวจสอบ)                                        | **สอดคล้อง แต่มีข้อควรระวัง** |
-| **รูปแบบ Quality-Ratchet**            | การนำไปใช้ที่ใช้อ้างอิงได้: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + การข้ามอย่างปลอดภัยเมื่อไม่พร้อม มีความซับซ้อนและรัดกุมกว่าตัวอย่างสาธารณะส่วนใหญ่                                                                   | **เป็นแบบอย่าง**              |
-| **DORA 2024**                         | แข็งแกร่งมากในแกน_เสถียรภาพ_ ความเสี่ยง: ด่านที่หนักอาจเพิ่ม_ระยะเวลานำส่ง_ — บรรเทาด้วยการแยก fast-gates แต่ยังมีช่องว่างด้าน coverage (ดูส่วนที่ 2)                                                                                               | **แข็งแกร่ง (เสถียรภาพ)**     |
-| **OWASP LLM Top 10 (2025)**           | เราครอบคลุมความเสี่ยง #1 (prompt-injection) ด้วย runtime guard + promptfoo (การประเมิน) + garak (red-team) ซึ่งเป็นเครื่องมือมาตรฐานในอุตสาหกรรม                                                                                                    | **ครอบคลุมแล้ว**              |
-| **Mutation testing**                  | ใช้ Stryker ทุกคืน, threshold 70/50, 8 โมดูลสำคัญ ฉันทามติของอุตสาหกรรม (60% สำหรับโค้ดเดิม / 80% สำหรับโค้ดใหม่, ทำงานทุกคืน) — **เราทำได้ดีกว่า** **ช่องว่าง:** คะแนนยังไม่ได้เป็น ratchet                                                        | **เกือบสมบูรณ์**              |
+| กรอบอ้างอิง                             | สถานะของเรา                                                                                                                                                                                                                              | ระดับ                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **OWASP DSOMM** (5 ระดับ, 5 มิติ)        | อยู่ที่ระดับ 3 อย่างมั่นคง และกำลังไปถึงระดับ 4 ในด้าน _ความเข้มข้นของการทดสอบ_ และ _ความลึกของการวิเคราะห์แบบสแตติก_ องค์กรส่วนใหญ่อยู่ที่ระดับ 1–2                                                                                                               | **L3→L4**                |
+| **OpenSSF Scorecard** (18 การตรวจสอบ) | เราผ่าน CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities และ Dangerous-Workflow **ช่องว่าง:** Branch-Protection บน `main` ปิดอยู่; action บางรายการไม่ได้ตรึงเวอร์ชัน | **~7–8/10**              |
+| **SLSA** (4 ระดับ)                     | `npm publish --provenance` + `id-token: write` + การ build ที่โฮสต์โดย GitHub = **L2** และกำลังเข้าใกล้ L3 ยังขาด builder ที่ผ่านการเสริมความปลอดภัย/แยกสภาพแวดล้อมอย่างสมบูรณ์สำหรับ L3+                                                                 | **L2→L3**                |
+| **SonarQube "Clean as You Code"**     | ปรัชญาเหมือนกัน: ด่าน ratchet ป้องกัน_การถดถอย_ (โค้ดใหม่ต้องไม่ทำให้เมตริกแย่ลง) **จุดที่แตกต่าง:** Sonar แนะนำให้มีเงื่อนไข **เพียงไม่กี่ข้อ**; เรามีประมาณ 46 ด่าน (เสี่ยงต่อความเหนื่อยล้าจากการตรวจสอบ)                                                               | **สอดคล้อง แต่มีข้อควรระวัง** |
+| **รูปแบบ Quality-Ratchet**             | การนำไปใช้ที่ใช้อ้างอิงได้: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + การข้ามอย่างปลอดภัยเมื่อไม่พร้อม มีความซับซ้อนและรัดกุมกว่าตัวอย่างสาธารณะส่วนใหญ่                                                                                | **เป็นแบบอย่าง**           |
+| **DORA 2024**                         | แข็งแกร่งมากในแกน_เสถียรภาพ_ ความเสี่ยง: ด่านที่หนักอาจเพิ่ม_ระยะเวลานำส่ง_ — บรรเทาด้วยการแยก fast-gates แต่ยังมีช่องว่างด้าน coverage (ดูส่วนที่ 2)                                                                                                           | **แข็งแกร่ง (เสถียรภาพ)**   |
+| **OWASP LLM Top 10 (2025)**           | เราครอบคลุมความเสี่ยง #1 (prompt-injection) ด้วย runtime guard + promptfoo (การประเมิน) + garak (red-team) ซึ่งเป็นเครื่องมือมาตรฐานในอุตสาหกรรม                                                                                                     | **ครอบคลุมแล้ว**           |
+| **Mutation testing**                  | ใช้ Stryker ทุกคืน, threshold 70/50, 8 โมดูลสำคัญ ฉันทามติของอุตสาหกรรม (60% สำหรับโค้ดเดิม / 80% สำหรับโค้ดใหม่, ทำงานทุกคืน) — **เราทำได้ดีกว่า** **ช่องว่าง:** คะแนนยังไม่ได้เป็น ratchet                                                                      | **เกือบสมบูรณ์**            |
 
 ---
 
@@ -303,15 +303,15 @@ v3.8.27 แสดงให้เห็นว่าสิ่งนี้ใช้
 
 ---
 
-## แหล่งข้อมูล (แนวทางปฏิบัติที่ดีที่สุดในอุตสาหกรรม)
+## แหล่งที่มา (แนวทางปฏิบัติที่ดีที่สุดในอุตสาหกรรม)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- แนวทางปฏิบัติที่ดีที่สุดสำหรับการทดสอบการกลายพันธุ์ (Stryker) — https://stryker-mutator.io
-- การใช้ความครอบคลุมเป็นแนวทางปฏิบัติที่ไม่พึงประสงค์ (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 สำหรับแอปพลิเคชัน LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- การทดสอบสัญญา (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Maturity Model (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF ดัชนีชี้วัด / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "ทำความสะอาดเหมือนคุณโค้ด" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- เฟืองวงล้อคุณภาพ (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- การปรับปรุงโค้ดอย่างต่อเนื่องโดยใช้ Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 สถานะของ DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- แนวทางปฏิบัติที่ดีที่สุดในการทดสอบการกลายพันธุ์ (สไตรเกอร์) — <https://stryker-mutator.io>
+- ความคุ้มครองแบบแอนตี้แพทเทิร์น (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP 10 อันดับแรกสำหรับแอปพลิเคชั่น LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- การทดสอบสัญญา (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

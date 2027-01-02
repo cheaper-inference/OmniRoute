@@ -51,11 +51,11 @@ Muuntaa olemassa olevan `SearchForm` + `ResultsPanel` + `RerankPanel` välilehde
 
 Uusi välilehti sisällön poimimiseen URL sta `POST /v1/web/fetch` kautta (luotu suunnitelmassa 05):
 
-- Syöttö: URL + koko sivun vaihto + -muodon valitsin (markdown / teksti / HTML).
+- Syöttö: URL + koko sivun vaihto +-muodon valitsin (markdown / teksti / HTML).
 - Lähetä → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` tekee markdown-esikatselun + raw -kytkimen.
 - Korkki: jos vastausrunko >** 256 KB** , UI näyttää `(truncated, view raw)` ja avautuu raakana Monacon modaalissa (D21).
-- Metatietopaneeli: toimittaja (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), viive, hinta, vastauksen koko, linkkien määrä.
+- Metatietopaneeli: toimittaja (yksi `WEB_FETCH_PROVIDERS` sta `open-sse/config/webFetchProviders.ts`:ssä), viive, hinta, vastauksen koko, linkkien määrä.
 - Käyttää `useScrapeFetch.ts` koukkua.
 
 ### Vertaa Tab
@@ -64,7 +64,7 @@ Kulkee samaa query/URL poikki asti** 4 palveluntarjoajaa rinnakkain** (D22):
 
 - Vierekkäiset sarakkeet tarjoajakohtaisesti.
 - Mittarit: viive, hinta, tulosten määrä, vastauksen koko.
-- URL -päällekkäisyyslaskenta haulle (jaetun URLs n määrä vs. alkuperäinen tulos).
+- URL-päällekkäisyyslaskenta haulle (jaetun URLs n määrä vs. alkuperäinen tulos).
 - Kutsuu `POST /v1/search` (haku) tai `POST /v1/web/fetch` (scrape) palveluntarjoajaa kohti.
 
 ---
@@ -100,15 +100,46 @@ Kulkee samaa query/URL poikki asti** 4 palveluntarjoajaa rinnakkain** (D22):
 
 ## Palveluntarjoajan katalogi
 
+### Context.dev Search and Scrape
+
+Valitse `contextdev-search` löytääksesi viittauksia ja lukeaksesi julkista sivua [Context.devin](https://docs.context.dev/keyless) kautta. Molemmat reitit kutsuvat Context.deviä suoraan. Ne toimivat vain, kun ne on erikseen valittu, eivätkä käytä AI/ML API Toolbox -yhteyttä. Käytä vain julkisia kyselyitä ja URLs. Ylävirta vastaanottaa hakutermit ja suodattimet tai sivun URL ja renderöintiasetukset.
+
+Kun OmniRoute toimii paikallisesti, kokeile näitä pyyntöjä. Jos yhdyskäytäväsi vaatii todennusta, lisää sen tavallinen asiakkaan valtuutusotsikko molempiin komentoihin.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Ensimmäisessä vastauksessa luetellaan lähteet `results` alla. Jos haluat lukea yhden niistä, korvaa URL toisessa esimerkissä sen `url` llä ja tarkasta `content` ja `metadata`.
+
+| Toiminta                                                              | Ilman Context.dev-avainta                                 | Context.dev-avaimella                    |
+| --------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| [Haku](https://docs.context.dev/api-reference/web-scraping/search)    | Rajattu verkkohaku, jopa 10 tulosta                       | Web tai uutiset, jopa 100 tulosta        |
+| [Raaputa](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML tai paikallisesti HTML:stä poimitut linkit | Myös kuvakaappaukset ja valitsin odottaa |
+
+Jos haluat käyttää avainta, lisää Context.dev-yhteys kohtaan** Hakupalveluntarjoajat** `/dashboard/providers`. [Hanki avain](https://www.context.dev/dashboard/api-keys) ja pidä se portissa. Validointi suorittaa yhden tuloksen haun. Avainpyynnöt voivat kuluttaa krediittejä, mukaan lukien validointi. Avainhakua varten yhdyskäytävä tallentaa Context.devin ilmoittamat hyvitykset 2 dollaria per 1 000, mikä on muiden suunnitelmien arvio. Sivujen lukemat tallennetaan ilman hintaa.
+
+Ilman avainta hauilla ja sivujen lukemilla on yksi päiväkiintiö, joka on tarkoitettu palvelun kokeilemiseen. Kun se loppuu, OmniRoute vastaa avaimettomiin pyyntöihin HTTP 429:llä eikä soita Context.deviin uudelleen ennen klo 00:00 UTC. Avaimella tehtyjä pyyntöjä ei pidätetä.
+
+Haku hyväksyy myös aliaksen `contextdev`. Käytä enintään 500 merkin pituisia kyselyitä, `language`, `time_range` ja `filters.include_domains` tai `filters.exclude_domains`. News hyväksyy vain yhden enintään kolmesta sisällytetystä verkkotunnuksesta, `country` tai `language`, ja vastaa HTTP 400 yhdistelmään. Se suodattaa poissuljetut isännät paikallisesti. Numeerisia siirtymiä ei tueta. Jos haluat lukea koko sivun, käytä hakureittiä, jonka syvyys on 0. Tekstin enimmäispituus on 100 000 merkkiä ja vastauksissa 4 MiB. `links` muoto palauttaa kaksoiskappaleet poistetun URLs :n `links` ssä. Kuvakaappaus on data URL muodossa `screenshot_url`.
+
+**Ennen kuin palaat versioon ilman Context.dev** , tarkastele tallennettua hakua ja hae komboja, jotka käyttävät `contextdev-search` tai sen `contextdev` aliasta. Vanhempi versio voi ohittaa kohteen hiljaa ja lähettää pyynnön toiselle palveluntarjoajalle yhdistelmässä. Jos yhteensopivaa kohdetta ei ole jäljellä, pyyntö voi epäonnistua HTTP 400:lla. Ennen kuin alennat, vaihda kyseiset soittajat yhdistelmään hyväksyttyjen palveluntarjoajien kanssa tai keskeytä heidät. Testaa palautuksen jälkeen jokaista yhdistelmää ei-arkaluonteisella kyselyllä tai julkisella URL llä ja tarkista, mikä palveluntarjoaja käsitteli ne ennen liikenteen jatkamista. Tarkista tallennetut yhdistelmät päivityksen yhteydessä, koska muuttumaton Context.dev-kohde voi aktivoitua uudelleen.
+
 ### DeepSeek Search and Fetch
 
-The**DeepSeek Haku** kortti kuuluu alle** Hakupalveluntarjoajat** `/dashboard/providers` ssä sekä haku- että hakuominaisuuksilla. Se käyttää itsenäisiä DeepSeek -työkaluja APIsDeepSeek -chat-mallista riippumatta. Lisää DeepSeek API -avain kohtaan `deepseek-search` tai anna haku- ja hakureittien käyttää uudelleen aktiivista `deepseek` -chat-yhteyttä. API-avaimen yhteysrajoitukset koskevat edelleen tätä varavaihtoehtoa.
+The**DeepSeek Haku** kortti kuuluu alle** Hakupalveluntarjoajat** `/dashboard/providers` ssä sekä haku- että hakuominaisuuksilla. Se käyttää itsenäisiä DeepSeek-työkaluja APIs DeepSeek-chat-mallista riippumatta. Lisää DeepSeek API-avain kohtaan `deepseek-search` tai anna haku- ja hakureittien käyttää uudelleen aktiivista `deepseek`-chat-yhteyttä. API-avaimen yhteysrajoitukset koskevat edelleen tätä varavaihtoehtoa.
 
-`POST /v1/search` käyttää DeepSeek -hakua vain, kun pyyntö nimeää sen. Pyyntö ilman `provider` valitsee jatkuvasti muiden hakupalvelujen joukosta, vaikka DeepSeek yhteys olisi aktiivinen.
+`POST /v1/search` käyttää DeepSeek-hakua vain, kun pyyntö nimeää sen. Pyyntö ilman `provider` valitsee jatkuvasti muiden hakupalvelujen joukosta, vaikka DeepSeek yhteys olisi aktiivinen.
 
 Käytä `provider: "deepseek-search"` `POST /v1/search` tai `POST /v1/web/fetch` kanssa (saatavilla myös olemassa olevien MCP verkkotyökalujen kautta). Haku hyväksyy lisäksi pyynnön aliaksen `deepseek`. Haku tukee verkkotuloksia, 1–50 tulosta ja 1–128 Unicode-merkin kyselyitä, mukaan lukien suodattimet. `domain_filter`, `language` ja day/week/month/year `time_range` kartoittaa kyselyoperaattoreita. Olemassa olevat kyselyoperaattorit säilytetään. `provider_options` tukee `need_content`, `ori_question` ja IP-pohjaisia `localization`; `content_options.full_page` mahdollistaa myös `need_content`.
 
-Maa, sivutussiirtymä, tuntivälit ja `content_options.max_characters` hylätään sen sijaan, että niitä jätettäisiin hiljaa. Hae hyväksyy HTTP(S) URLs ilman upotettuja valtuustietoja, palauttaa vain Markdownin, rajoittaa palautetun sisällön 100 000 merkkiin eikä tue indeksointisyvyyttä tai valitsimien odottamista. Molemmat ylävirran päätepisteet ovat kiinteitä, ja uudelleenohjaukset on poistettu käytöstä API -avaimen suojaamiseksi.
+Maa, sivutussiirtymä, tuntivälit ja `content_options.max_characters` hylätään sen sijaan, että ne jätetään huomiotta. Hae hyväksyy HTTP(S) URLs ilman upotettuja valtuustietoja, palauttaa vain Markdownin, rajoittaa palautetun sisällön 100 000 merkkiin eikä tue indeksointisyvyyttä tai valitsimien odottamista. Molemmat ylävirran päätepisteet ovat kiinteitä, ja uudelleenohjaukset on poistettu käytöstä API-avaimen suojaamiseksi.
 
 Jokainen onnistunut ei-tyhjä alkupään pyyntö maksaa** 0,00075 dollaria** , riippumatta tulosten määrästä. Tyhjät hakutulokset ja epäonnistumiset maksavat nolla; välimuistissa olevat hakuvastaukset eivät soita toista ylävirran puhelua. Tämä on erillinen API hinnoittelu: mallin suorittamia hakuja DeepSeek:n palvelinpuolen työkalujen kautta ei laskuteta pyyntökohtaisesti (vain mallitunnukset ovat). Katso [virallinen Search & Fetch -opas](https://api-docs.deepseek.com/guides/search/).
 
@@ -116,11 +147,11 @@ Jokainen onnistunut ei-tyhjä alkupään pyyntö maksaa** 0,00075 dollaria** , r
 
 `ProviderCatalog.tsx` paljastaa täyden palveluntarjoajien luettelon `GET /api/search/providers` stä (laajennettu F4:ssä sisältämään hakupalveluntarjoajat):
 
-| `kind` | `"search"` (24 palveluntarjoajaa) tai `"fetch"` (firecrawl, jina-lukija, tavily-haku, tinyfish, ketterä haku, anysearch-search, rinnakkaishaku, haettavissa oleva haku) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) tai `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
 Tilanne on** johdettu pyynnöstä** tarkistamalla, ovatko tunnistetiedot olemassa ja ovatko kaikki avaimet jäähtymässä.
 
-`codex-search` (Codex Web Search) ei ole omaa avainta: se käyttää uudelleen yhdistettyä Codex (ChatGPT) -tiliä, joten jokainen haku kuluttaa ChatGPT -tilauskiintiön ja kestää noin 10–40 sekuntia. Se suoritetaan, kun pyyntö nimeää sen; automaattinen valinta vaatii `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -ominaisuuslipun (oletusarvoisesti pois päältä).
+`codex-search` (Codex Web Search) ei ole omaa avainta: se käyttää uudelleen yhdistettyä Codex (ChatGPT) -tiliä, joten jokainen haku kuluttaa ChatGPT-tilauskiintiön ja kestää noin 10–40 sekuntia. Se suoritetaan, kun pyyntö nimeää sen; automaattinen valinta vaatii `CODEX_SEARCH_AUTO_FALLBACK_ENABLED`-ominaisuuslipun (oletusarvoisesti pois päältä).
 
 ---
 
@@ -140,7 +171,7 @@ Tätä ominaisuutta varten tarvittiin vain yksi taustamuutos:
 
 `src/app/api/search/providers/route.ts` laajennettiin koskemaan:
 
-- Sisällytä kaikki haun tarjoajat (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) taulukkoon.
+- Sisällytä kaikki haun tarjoajat (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) taulukkoon.
 - Lisää `kind: "search" | "fetch"` jokaiseen tuotteeseen.
 - Lisää reaaliaikaisesta kirjautumistilasta johdettu `status: "configured" | "missing" | "rate_limited"`.
 - Säilytä taaksepäin yhteensopivuus — olemassa olevat kentät (`id`, `name` jne.) ennallaan.

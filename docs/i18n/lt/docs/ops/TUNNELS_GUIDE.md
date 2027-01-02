@@ -167,37 +167,57 @@ Atsakymas apima priskirtą `publicUrl` (pvz., `https://abcd-1234.ngrok-free.app`
 
 ## 3. Tailscale Funnel
 
-`src/lib/tailscaleTunnel.ts` koordinuoja sistemos `tailscale` CLI, kad vietinis API prievadas būtų pasiekiamas per **Funnel** (Tailscale viešojo interneto išvestį, skirtą „serve“ funkcijai). Palaikomas visas gyvavimo ciklas: diegimas, prisijungimas, tarnybos paleidimas, įjungimas ir išjungimas.
+`src/lib/tailscaleTunnel.ts` sutvarko sistemą `tailscale` CLI, kad atskleistų vietinį API prievadą per** Piltuvėlis** (Tailscale viešojo interneto išėjimas, skirtas aptarnauti). Jis palaiko visą gyvavimo ciklą: įdiegti, prisijungti, paleisti demoną, įjungti, išjungti.
 
-Realizacija iškviečia `tailscale funnel --bg <port>` (foninį režimą). Viešojo URL formatas yra `https://<machine>.<tailnet>.ts.net/`.
+Diegimas iškviečia `tailscale funnel --bg <port>` (fono režimą). Viešasis URL turi `https://<machine>.<tailnet>.ts.net/` formą.
 
-### Būtinosios sąlygos
+### Būtinos sąlygos
 
-1. Įdiekite Tailscale (arba leiskite tai padaryti OmniRoute — žr. toliau aprašytą `install` galinį tašką).
-2. Prisijunkite (`tailscale login` arba naudodami OmniRoute `login` galinį tašką).
-3. Įjunkite Funnel savo „tailnet“ tinkle, naudodami Tailscale administravimo konsolę:
+1. Įdiekite Tailscale (arba leiskite OmniRoute tai padaryti — žr. `install` galinį tašką žemiau).
+2. Prisijunkite (`tailscale login` arba per OmniRoute `login` galinį tašką).
+3. Įgalinkite kanalą savo tailnet Tailscale administratoriaus pulte:
    <https://login.tailscale.com/admin/settings/features>.
 
-Linux ir macOS sistemose tarnybai (`tailscaled`) valdyti reikia `sudo`. POST galiniai taškai priima pasirinktinį lauką `sudoPassword`, kuris užklausos vykdymo laikotarpiu perduodamas OmniRoute MITM slaptažodžių podėliui (`getCachedPassword` / `setCachedPassword`). Windows naudojama numatytoji tarnybos diegimo vieta `C:\Program Files\Tailscale\tailscale.exe`.
+Linux ir macOS demonui (`tailscaled`) valdyti reikia `sudo`. POST galiniai taškai priima pasirenkamą `sudoPassword` lauką, kuris skambučio metu persiunčiamas į OmniRoute slaptažodžio talpyklą MITM (`getCachedPassword` / `setCachedPassword`). Windows naudoja numatytąjį paslaugos diegimą `C:\Program Files\Tailscale\tailscale.exe`.
+
+### Ką įjungti ir sustabdyti pakeitimus
+
+OmniRoute valdo vieną įrašą Tailscale: `/` 443 prievade, nurodydamas savo API prievadą.
+
+**Įgalinti** atidaro tą įrašą. Kai 443 prievadą jau naudoja kitas Tailscale įrašas arba kai dabartinių įrašų negalima nuskaityti, jis atsako `409` su priežastimi ir nieko nekeičia.
+
+**Sustok** uždaro tą įrašą, tada dar kartą perskaito įrašus, kad patvirtintų. Jei to negalima patvirtinti, jis atsako `500`, tunelis lieka pažymėtas kaip įjungtas, o būseną galite patikrinti naudodami `tailscale funnel status`. Atsakymas turi dar du laukus:
+
+| Laukas   | Vertė            | Reikšmė                                                                      |
+| -------- | ---------------- | ---------------------------------------------------------------------------- |
+| `funnel` | `closed`         | Piltuvėlis uždarytas                                                         |
+| `funnel` | `closed_port`    | Piltuvėlis uždarytas, o kanalas dabar išjungtas visame 443 prievade          |
+| `funnel` | `open_elsewhere` | OmniRoute įėjimas uždarytas, bet kitas palaiko 443 prievadą atidarytą        |
+| `daemon` | `stopped`        | OmniRoute pradėjo `tailscaled` ir baigėsi                                    |
+| `daemon` | `not_ours`       | OmniRoute nepaleido `tailscaled`, todėl jis veikia toliau                    |
+| `daemon` | `needs_password` | OmniRoute pradėjo `tailscaled`, bet reikia `sudoPassword` kad tai sustabdytų |
+| `daemon` | `unverified`     | Neaišku, ar OmniRoute pradėjo `tailscaled`, ar kad jis baigėsi               |
+| `daemon` | `kept_in_use`    | OmniRoute pradėjo `tailscaled`, bet per jį patiekiamas kažkas kitas          |
+
+Windows Tailscale yra visos mašinos paslauga ir OmniRoute niekada to nesustabdo.
 
 ### REST galiniai taškai
 
-Tailscale turi daugiau galimybių nei kitos posistemės, nes diegimas, prisijungimas, tarnyba ir tunelis yra atskiri komponentai.
+Tailscale paviršius yra turtingesnis nei kitų užpakalinių sistemų, nes diegimas, prisijungimas, demonas ir tunelis yra atskiri klausimai.
 
-| Galinis taškas                        | Metodas | Paskirtis                                                                          |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `/api/tunnels/tailscale`              | `GET`   | Apibendrinta tunelio būsena (`phase`, `tunnelUrl`, `apiUrl` ir kt.)                |
-| `/api/tunnels/tailscale/check`        | `GET`   | Žemesnio lygio patikra: ar įdiegta? ar prisijungta? ar tarnyba veikia?             |
-| `/api/tunnels/tailscale/install`      | `POST`  | Įdiegti Tailscale (SSE srautu perduodami eigos įvykiai) — Linux/macOS              |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | Paleisti `tailscaled` Linux/macOS sistemose                                        |
-| `/api/tunnels/tailscale/login`        | `POST`  | Pradėti prisijungimo procesą; grąžinamas `authUrl`, kurį reikia atverti naršyklėje |
-| `/api/tunnels/tailscale/enable`       | `POST`  | Paleisti API prievado Funnel                                                       |
-| `/api/tunnels/tailscale/disable`      | `POST`  | Sustabdyti Funnel                                                                  |
+| Galutinis taškas                      | Metodas | Tikslas                                                                       |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `/api/tunnels/tailscale`              | `GET`   | Bendra tunelio būsena (`phase`, `tunnelUrl`, `apiUrl` ir kt.)                 |
+| `/api/tunnels/tailscale/check`        | `GET`   | Žemesnio lygio patikra: įdiegta? prisijungęs? veikia demonas?                 |
+| `/api/tunnels/tailscale/install`      | `POST`  | Įdiekite Tailscale (SSE srautu perduodami eigos įvykiai) — Linux/macOS        |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | Pradėkite `tailscaled` ant Linux/macOS                                        |
+| `/api/tunnels/tailscale/login`        | `POST`  | Pradėkite prisijungimo eigą; grąžina `authUrl`, kad būtų atidaryta naršyklėje |
+| `/api/tunnels/tailscale/enable`       | `POST`  | Paleiskite API prievado piltuvą                                               |
+| `/api/tunnels/tailscale/disable`      | `POST`  | Sustabdykite kanalą                                                           |
 
-Visiems Tailscale galiniams taškams būtinas valdymo autentifikavimas (žr. `routeUtils.ts ::
-requireTailscaleAuth`).
+Visiems Tailscale galiniams taškams reikalingas valdymo autentifikavimas (žr. `routeUtils.ts :: requireTailscaleAuth`).
 
-Įjungimo pavyzdys:
+Įgalinimo pavyzdys:
 
 ```bash
 curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
@@ -206,14 +226,13 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
   -d '{"sudoPassword":"<linux-pwd>","port":20128}'
 ```
 
-Jei Funnel neįjungtas administravimo konsolėje, atsakyme pateikiama
-`funnelNotEnabled: true` ir `enableUrl`, kurį reikia atverti naršyklėje.
+Jei kanalas neįjungtas administratoriaus konsolėje, atsakyme yra `funnelNotEnabled: true` ir `enableUrl`, kad būtų galima atidaryti naršyklėje.
 
-### Pasirinktiniai aplinkos kintamieji
+### Neprivaloma env vars
 
-| Kintamasis      | Paskirtis                                     |
-| --------------- | --------------------------------------------- |
-| `TAILSCALE_BIN` | Perrašyti `tailscale` dvejetainio failo kelią |
+| Kintamasis      | Tikslas                                 |
+| --------------- | --------------------------------------- |
+| `TAILSCALE_BIN` | Nepaisyti `tailscale` dvejetainio kelio |
 
 ## Galutinių taškų santrauka
 
@@ -287,9 +306,13 @@ OmniRoute bando automatiškai įdiegti pirmą kartą naudojant. Jei diegimas už
 
 Kai į įgalinimo atsaką įtraukta `funnelNotEnabled: true`, kanalo kanalas yra išjungtas. Atidarykite grąžintą `enableUrl` (arba administratoriaus konsolės funkcijos puslapį) ir įjunkite kanalą.
 
-### Tunelio URL pokyčiai pertrauka OAuth
+### „Port 443 jau naudoja kitas Tailscale įrašas“
 
-Naudokite ngrok su rezervuotu domenu arba Tailscale kanalu (abu stabilūs kiekvienam mazgui). Cloudflare greitieji tuneliai yra trumpalaikio dizaino ir nerekomenduojami ilgalaikiams OAuth atšaukimams.
+Paleiskite `tailscale serve status` kad pamatytumėte, kas naudoja 443 prievadą. Perkelkite tą įrašą į kitą prievadą arba išjunkite, tada vėl įgalinkite kanalą.
+
+### Tunelis URL keičia pertrauką OAuth
+
+Naudokite ngrok su rezervuotu domenu arba Tailscale Funnel (abu stabilūs kiekvienam mazgui). Cloudflare greitieji tuneliai yra trumpalaikio dizaino ir nerekomenduojami ilgalaikiams OAuth atšaukimams.
 
 ### Linux/macOS Tailscale leidimas atmestas
 

@@ -6,21 +6,20 @@
 
 გაზიარებული შესრულებადი მანიფესტის, შეზღუდული ბავშვის გარემოსა და მუდმივი Gemini დაყენებისთვის იხილეთ [CLI გაშვების კონტრაქტები](./CLI-LAUNCH-CONTRACTS.md).
 
-OmniRoute აგზავნის `setup-*` ბრძანებების ოჯახს, რომელიც აკონფიგურირებს კოდირებულ CLI (Codex, Claude Code, OpenCode, Cline,…) რათა გამოიყენოს OmniRoute როგორც მისი უკანა ნაწილი — ასე რომ ინსტრუმენტი ესაუბრება** ერთი** საბოლოო წერტილი და OmniRoute მარშრუტები სწორ პროვაიდერთან ავტომატური დაბრუნებით. დაყენების ბრძანებები იყენებს თქვენს აქტიურ ლოკალურ ან დისტანციურ OmniRoute კონტექსტს და ახორციელებს ხელსაწყოს კონფიგურაციას** შენი** მანქანა. კატალოგზე დაფუძნებული რეცეპტები იღებენ მოდელებს სერვერიდან; ერთი მოდელის რეცეპტები მიიღება `--model` ან მოთხოვნილი მოდელი ID. API კლავიშზე მითითებულია გარემოს ცვლადი, სადაც ხელსაწყო მხარს უჭერს მას. ბრძანებები, რომლებიც შენარჩუნებულია ინსტრუმენტის ლოკალური გარემოს ფაილში, მოცემულია ქვემოთ.
+OmniRoute აგზავნის `setup-*` ბრძანებების ოჯახს, რომელიც აკონფიგურირებს კოდირების CLI (Codex, Claude Code, OpenCode, Cline,…) რათა გამოიყენოს OmniRoute როგორც — ასე რომ ინსტრუმენტი ესაუბრება.** ერთი** საბოლოო წერტილი და OmniRoute მარშრუტები სწორ პროვაიდერთან ავტომატური დაბრუნებით. დაყენების ბრძანებები იყენებს თქვენს აქტიურ ლოკალურ ან დისტანციურ OmniRoute კონტექსტს და ახორციელებს ხელსაწყოს კონფიგურაციას** შენი** მანქანა. კატალოგზე დაფუძნებული რეცეპტები იღებენ მოდელებს სერვერიდან; ერთი მოდელის რეცეპტები მიიღება `--model` ან მოთხოვნილი მოდელი ID. API კლავიშზე მითითებულია გარემოს ცვლადი, სადაც ხელსაწყო მხარს უჭერს მას. ბრძანებები, რომლებიც შენარჩუნებულია ინსტრუმენტის ლოკალური გარემოს ფაილში, მოცემულია ქვემოთ.
 
 კატალოგი და ავტომატიზაციის ბრძანებები მოიცავს ინსტრუმენტების სხვადასხვა კომპლექტს:
 
-| ზედაპირი                       | დათვალეთ           | რას ნიშნავს                                                                                                                                          |
-| ------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ხელსაწყოების კატალოგი          | 39                 | დოკუმენტირებული კოდირების ხელსაწყოები და აგენტები, მათ შორის სახელმძღვანელო და IDE ინტეგრაციები                                                      |
-| `omniroute setup-omp`          | ოჰ ჩემი პი (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, გასაღები env-var NAME მეშვეობით) + სურვილისამებრ `modelRoles` შერწყმა `~/.omp/agent/config.yml` ში | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | ორივე |
-| `omniroute run <target>`       | 8                  | გაუშვით ადაპტერები, რომლებიც აწვდიან სამიზნის ბოლო წერტილს, სერთიფიკატებს და მოდელს                                                                  |
-| `omniroute configure <target>` | 12                 | ინტერაქტიული კონფიგურაციის რეცეპტები გამყარებული `setup-*` ბრძანებებით                                                                               |
-| `setup-*` ბრძანებებს           | 16                 | რეგისტრირებული დაყენების ბრძანებები, guided/manual რედაქტორის დაყენების ჩათვლით                                                                      |
+| ზედაპირი                       | დათვალეთ | რას ნიშნავს                                                                                     |
+| ------------------------------ | -------- | ----------------------------------------------------------------------------------------------- |
+| ხელსაწყოების კატალოგი          | 39       | დოკუმენტირებული კოდირების ხელსაწყოები და აგენტები, მათ შორის სახელმძღვანელო და IDE ინტეგრაციები |
+| `omniroute run <target>`       | 8        | გაუშვით ადაპტერები, რომლებიც აწვდიან სამიზნის ბოლო წერტილს, სერთიფიკატებს და მოდელს             |
+| `omniroute configure <target>` | 12       | ინტერაქტიული კონფიგურაციის რეცეპტები გამყარებული `setup-*` ბრძანებებით                          |
+| `setup-*` ბრძანებებს           | 16       | რეგისტრირებული დაყენების ბრძანებები, guided/manual რედაქტორის დაყენების ჩათვლით                 |
 
 თვლები ასახავს [ხელსაწყოს მანიფესტს](../../config/cli-tools-manifest.json) და [ბრძანების რეესტრს](../../bin/cli/commands/registry.mjs) 2026-11-17. კატალოგის ჩანაწერი არ გულისხმობს გაშვების ადაპტერს. იხილეთ [CLI ინსტრუმენტის კატალოგი](../reference/CLI-TOOLS.md) სრული ინვენტარისთვის.
 
-ასევე არსებობს ზოგადი გამშვები — `omniroute run <target>` —, რომელიც წარმოქმნის `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` ან `omp` მარჯვენა env ინექციით, ყოველგვარი კონფიგურაციის დაწერის გარეშე. სამიზნეები და მათი მეტსახელები მომდინარეობს კანონიკური მანიფესტის `bin/cli/cli-manifest.mjs` დან (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), ხოლო `omniroute completion` გვთავაზობს იგივე მანიფესტის წარმოშობის სამიზნე სიტყვებს. `omniroute launch <tool>` იწყებს მხარდაჭერილ კოდირების ხელსაწყოს თითო გაშვების სესიის ნიშნით და მოდელების სიით, რომელიც აგებულია თქვენ მიერ დაკავშირებულ პროვაიდერებთან და ავტომატურად იწყებს ლოკალურ კარიბჭეს, როდესაც არცერთი არ მუშაობს (იხ. [LAUNCH.md](./LAUNCH.md) ). ძველი თითო ხელსაწყოს გამშვები — `omniroute launch` ინსტრუმენტის სახელის გარეშე (Claude კოდი) და `omniroute launch-codex` (Codex) — რჩება ხელმისაწვდომი.
+ასევე არსებობს ზოგადი გამშვები — `omniroute run <target>` —, რომელიც წარმოქმნის `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` ან `omp` მარჯვენა env ინექციით, ყოველგვარი კონფიგურაციის დაწერის გარეშე. სამიზნეები და მათი მეტსახელები მომდინარეობს კანონიკური მანიფესტის `bin/cli/cli-manifest.mjs` დან (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), ხოლო `omniroute completion` გვთავაზობს იგივე მანიფესტის წარმოშობის სამიზნე სიტყვებს. `omniroute launch <tool>` იწყებს მხარდაჭერილ კოდირების ხელსაწყოს თითო გაშვების სესიის ნიშნით და მოდელების სიით, რომელიც აგებულია თქვენ მიერ დაკავშირებულ პროვაიდერებთან და ავტომატურად იწყებს ლოკალურ კარიბჭეს, როდესაც არცერთი არ მუშაობს (იხ. [LAUNCH.md](./LAUNCH.md) ). ძველი თითო ხელსაწყოს გამშვები — `omniroute launch` ინსტრუმენტის სახელის გარეშე (Claude Code) და `omniroute launch-codex` (Codex) — რჩება ხელმისაწვდომი.
 
 პროვაიდერის ჩართვა ხელმისაწვდომია იმავე local/remote კონტექსტიდან. ქვემოთ მოცემული API-პირველი ბრძანებები ინახავს მენეჯმენტის ავთენტიფიკაციას პროვაიდერის სერთიფიკატებისაგან განცალკევებულად და არასოდეს ბეჭდავს რწმუნებათა სიგელებს სტრუქტურირებულ გამომავალში:
 
@@ -38,7 +37,7 @@ omniroute providers remove <connection-id> --yes
 
 ორი უმდიდრესი ინტეგრაციის ერთჯერადი, ხელით დაწერილი ბაზის დაყენებისთვის იხილეთ თითო ხელსაწყოს ღრმა ჩაყვინთვის:
 
-- [Claude კოდის კონფიგურაცია](./CLAUDE-CODE-CONFIGURATION.md)
+- [Claude Code კონფიგურაცია](./CLAUDE-CODE-CONFIGURATION.md)
 - [Codex CLI კონფიგურაცია](./CODEX-CLI-CONFIGURATION.md)
 - [დისტანციური რეჟიმი](./REMOTE-MODE.md) — მართეთ დისტანციური OmniRoute (VPS / Tailnet) თქვენი ლეპტოპიდან
 - [VS კოდი Copilot ჩატი](./VSCODE-COPILOT.md) — OmniCopilot გაფართოება; მას ასევე შეუძლია გაუშვას ეს `setup-*` ბრძანებები თქვენთვის რედაქტორის შიგნიდან
@@ -52,14 +51,14 @@ omniroute providers remove <connection-id> --yes
 | ბრძანება                   | ხელსაწყო                          | რასაც წერს                                                                                                                                                                     | ძირითადი დროშები                                                                                                                           | ადგილობრივი vs დისტანციური |
 | -------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
 | `omniroute setup-codex`    | OpenAI Codex CLI                  | `~/.codex/<name>.config.toml` — ერთი პროფილი თითო თავსებადი ტექსტის მოდელზე (`codex --profile <name>`)                                                                         | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | ორივე                      |
-| `omniroute setup-claude`   | Claude კოდი                       | `~/.claude/profiles/<name>/settings.json` — ერთი პროფილი თითო შესაბამის მოდელზე (`CLAUDE_CONFIG_DIR`)                                                                          | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ორივე                      |
+| `omniroute setup-claude`   | Claude Code                       | `~/.claude/profiles/<name>/settings.json` — ერთი პროფილი თითო შესაბამის მოდელზე (`CLAUDE_CONFIG_DIR`)                                                                          | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | ორივე                      |
 | `omniroute setup-opencode` | OpenCode (openai-თავსებადი)       | `~/.config/opencode/opencode.json` — `omniroute` პროვაიდერი ყველა კატალოგის მოდელით (`opencode -m omniroute/<model>`)                                                          | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | ორივე                      |
 | `omniroute setup-cline`    | Cline                             | `~/.cline/data/{globalState,secrets}.json` (CLI რეჟიმი) + ბეჭდავს VS კოდის გაფართოების პარამეტრებს                                                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | ორივე                      |
 | `omniroute setup-kilo`     | კილო კოდი                         | `~/.local/share/kilo/auth.json` (CLI) + აერთიანებს `kilocode.*` VS კოდში `settings.json` თუ ეს არის                                                                            | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | ორივე                      |
 | `omniroute setup-continue` | გაგრძელება / `cn` CLI             | `~/.continue/config.yaml` — `provider: openai` მოდელები, გასაღები `${{ secrets.OMNIROUTE_API_KEY }}` მეშვეობით                                                                 | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ორივე                      |
 | `omniroute setup-cursor`   | Cursor                            | არაფერი — არ ბეჭდავს აპს-შიდა ნაბიჯებს (Cursor კონფიგურაცია არის გაუმჭვირვალე SQLite)                                                                                          | `--remote` `--api-key` `--only` `--port`                                                                                                   | ორივე                      |
 | `omniroute setup-roo`      | Roo კოდი                          | `~/.omniroute/roo-settings.json` (იმპორტის დოკუმენტი) + აყენებს `roo-cline.autoImportSettingsPath` თუ არსებობს VS კოდი `settings.json`                                         | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | ორივე                      |
-| `omniroute setup-crush`    | დამსხვრევა                        | `~/.config/crush/crush.json` — `openai-compat` პროვაიდერი, გასაღები `$OMNIROUTE_API_KEY` მეშვეობით                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ორივე                      |
+| `omniroute setup-crush`    | Crush                             | `~/.config/crush/crush.json` — `openai-compat` პროვაიდერი, გასაღები `$OMNIROUTE_API_KEY` მეშვეობით                                                                             | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | ორივე                      |
 | `omniroute setup-zed`      | Zed                               | `~/.config/zed/settings.json` — `openai_compatible.omniroute` პროვაიდერი (≤ 25 ხელსაწყოებით აღჭურვილი მოდელები), გასაღები `$OMNIROUTE_API_KEY` მეშვეობით                       | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | ორივე                      |
 | `omniroute setup-goose`    | ბატი                              | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + ბეჭდავს env რეცეპტს                                                                             | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ორივე                      |
 | `omniroute setup-aider`    | აიდერი                            | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + ბეჭდავს env რეცეპტი                                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ორივე                      |
@@ -67,10 +66,11 @@ omniroute providers remove <connection-id> --yes
 | `omniroute setup-gemini`   | Gemini CLI (მშობლიური Gemini API) | `~/.gemini/settings.json` — ავტორიზაციის შერჩევა და მოდელი; `~/.gemini/.env` — გასაღები, სერვერის root და Gemini გარემო                                                        | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | ორივე                      |
 | `omniroute setup-5dive`    | 5 dive (აგენტის ფლოტი)            | `$HOME` — ქვეშ არაფერი წერს 5 dive-ს** ავტორიზაციის პროფილი** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` მეშვეობით; Root-only, მუშაობს ფლოტის მასპინძელზე | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | ორივე                      |
 | `omniroute setup-whycodes` | WhyCodes                          | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); ბილიკი არის `$WHYCODES_HOME/config.toml` ან `~/.whycodes/config.toml`                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | ორივე                      |
+| `omniroute setup-omp`      | Oh My Pi (`omp`)                  | `~/.omp/agent/models.yml` (`providers.omniroute`, გასაღები env-var NAME მეშვეობით) + სურვილისამებრ `modelRoles` შერწყმა `~/.omp/agent/config.yml` ში                           | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | ორივე                      |
 | `omniroute run <target>`   | გაშვების დრო (ზოგადი)             | არაფერი — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` მარჯვენა env და args; Qwen და Gemini იყენებენ დროებით იზოლირებულ სახლს                  | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | ორივე                      |
-| `omniroute launch`         | Claude კოდი                       | არაფერი — აწარმოებს `claude` ერთად `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ინექციური                                                                                       | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ორივე                      |
+| `omniroute launch`         | Claude Code                       | არაფერი — აწარმოებს `claude` ერთად `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ინექციური                                                                                       | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | ორივე                      |
 | `omniroute launch <tool>`  | ნებისმიერი გასაშვები ინსტრუმენტი  | არაფერი თქვენს კონფიგურაციაში: ყოველი გაშვების კონფიგურაცია პირად ტემპში, სესიის ჟეტონი                                                                                        | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | ორივე                      |
-| `omniroute launch-codex`   | OpenAI Codex CLI                  | არაფერი — ქმნის `codex` `omniroute` პროვაიდერთან, რომელიც ინექცია ხდება `-c` დროშებით                                                                                          | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ორივე                      |
+| `omniroute launch-codex`   | OpenAI Codex CLI                  | არაფერი — ქმნის `codex` `omniroute` პროვაიდერთან ერთად, რომელიც ინექცია ხდება `-c` დროშებით                                                                                    | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | ორივე                      |
 
 დროშების შენიშვნები (დამოწმებულია ბრძანების წყაროში):
 
@@ -78,8 +78,8 @@ omniroute providers remove <connection-id> --yes
 - `--only <patterns>` — მძიმით გამოყოფილი ქვესტრიქონები; შეინახეთ მხოლოდ IDs მოდელი, რომელიც ემთხვევა (მაგ. `--only glm,kimi`). ხელმისაწვდომია `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
 - `--dry-run` — ბეჭდავს ზუსტად იმას, რაც დაიწერება ფაილურ სისტემასთან შეხების გარეშე. ხელმისაწვდომია ყველა `setup-*` ბრძანებაზე** გარდა** `setup-cursor` (რომელიც არასოდეს წერს ფაილს).
 - `--model <id>` — საჭიროა (ან შერჩეული ინტერაქტიულად) ინსტრუმენტებისთვის, რომლებსაც არ აქვთ მოდელის ავტომატური აღმოჩენა: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. ეს ხელსაწყოები ასევე იღებენ `--yes` არაინტერაქტიული გაშვებებისთვის (რაც შემდეგ მოითხოვს `--model`). `setup-opencode` იღებს `--model` ნაგულისხმევი უმაღლესი დონის მოდელის დასაყენებლად. `setup-omp` აქვს მოდელის ავტომატური აღმოჩენა, ამიტომ დროშა არ არის საჭირო: `--model` ამაგრებს `default` როლს და `--role <name>=<id[:thinking]>` (განმეორებადი, ან `--roles-all`) აერთიანებს თითო როლის ქინძისთავებს `modelRoles` ში; `@alias` მნიშვნელობები ციტირებულია წერილობით YAML ში.
-- `--model <id>` `omniroute run` ზე მიჰყვება მანიფესტის თითო სამიზნე გაყვანილობას (`bin/cli/cli-manifest.mjs`):** დამხმარე** იღებს `--model openai/<id>` და** ღია კოდი** და** ომპ** მიიღეთ `--model omniroute/<id>` (პრეფიქსი ემატება მხოლოდ მაშინ, როდესაც ID უკვე არ ატარებს მას);** qwen** და** ტყუპები** პირადობის სიტყვით მიღება;** კლოდ** იღებს მას `ANTHROPIC_MODEL` საშუალებით,** ბატი** `GOOSE_MODEL` საშუალებით,** რატომ კოდები** `-P omniroute -m <id>` მეშვეობით და** კოდექსი** `-c model_providers.omniroute.*` არგის მეშვეობით.**Qwen არის ერთადერთი გაშვებული სამიზნე, რომელიც რთულად მოითხოვს `--model`** — `omniroute run qwen` მის გარეშე გადის `2` აშკარა შეცდომით.
-- `--port <port>` — ადგილობრივი OmniRoute პორტი (ნაგულისხმევი `20128`, იგნორირებულია, როდესაც `--remote` დაყენებულია). წარმოდგენილია ყველა `setup-*` ზე და ორივე გამშვებზე.
+- `--model <id>` `omniroute run` ზე მიჰყვება მანიფესტის თითო სამიზნე გაყვანილობას (`bin/cli/cli-manifest.mjs`):** დამხმარე** იღებს `--model openai/<id>` და** ღია კოდი** და** ომპ** მიიღეთ `--model omniroute/<id>` (პრეფიქსი ემატება მხოლოდ მაშინ, როდესაც ID უკვე არ ატარებს მას);** qwen** და** ტყუპები** პირადობის სიტყვით მიღება;** კლოდ** იღებს მას `ANTHROPIC_MODEL` საშუალებით,** ბატი** `GOOSE_MODEL` საშუალებით,** რატომ კოდები** `-P omniroute -m <id>` მეშვეობით და** კოდექსი** `-c model_providers.omniroute.*` არგის მეშვეობით.**Qwen არის ერთადერთი გაშვებული სამიზნე, რომელიც რთულად მოითხოვს `--model`** — `omniroute run qwen` მის გარეშე გამოდის `2` აშკარა შეცდომით.
+- `--port <port>` — ადგილობრივი OmniRoute პორტი (ნაგულისხმევი `20128`, იგნორირებულია `--remote` დაყენებისას). წარმოდგენილია ყველა `setup-*` ზე და ორივე გამშვებზე.
 - `omniroute run` გასასვლელი კოდები: ბავშვის CLI ის საკუთარი გასვლის კოდი მრავლდება სიტყვასიტყვით; `2` = არასწორი არგუმენტები (მხარდაჭერილი სამიზნე, აკლია საჭირო `--model`, კონტეინერის დაცვა); `127` = სამიზნე ორობითი არ არის `PATH` ში; `130`/`143`/`129` როდესაც გაშვება სრულდება `SIGINT`/`SIGTERM`/`SIGHUP`- ით ; `1` = სხვა გაშვების გაშვების წარუმატებლობა.
 - ორი გამშვები (`launch`, `launch-codex`) ეთანხმება `--profile <name>` `setup-claude` / `setup-codex` მიერ დაწერილი პროფილის ასარჩევად, პლიუს გადასასვლელი არგები ფუძემდებლური `claude` / `codex` ბინარისთვის.
 
@@ -95,11 +95,11 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` ამჟამად წარმოადგენს `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` და `omp` შემოწმებულ რეცეპტებს. მხოლოდ IDE, MITM და მხოლოდ სახელმძღვანელოს კატალოგის ჩანაწერები რჩება აშკარა `setup-*`/ სახელმძღვანელო ნაკადები და არ არის წარმოდგენილი როგორც გაშვებადი სამიზნეები.
+`configure` ამჟამად წარმოადგენს `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` და `omp` შემოწმებულ რეცეპტებს. მხოლოდ IDE, MITM და მხოლოდ სახელმძღვანელოს კატალოგის ჩანაწერები რჩება აშკარა `setup-*` /manual ნაკადები და არ არის წარმოდგენილი, როგორც გაშვებადი სამიზნეები.
 
 > `setup-opencode` არის** მსუბუქი openai-თან თავსებადი** OpenCode ინტეგრაცია. ასევე არსებობს უფრო მდიდარი დანამატის ინტეგრაცია — `omniroute setup opencode` —, რომელიც დააინსტალირებს `@omniroute/opencode-plugin`. ისინი სხვადასხვა ბრძანებებია; ზემოთ მოყვანილი ცხრილი დოკუმენტები `setup-opencode`.
 >
-> მოდული გამოდის ორ პაკეტში, ერთი თითო OpenCode მაჟორზე, რადგან ორი ჩამტვირთველი ელის სხვადასხვა შესასვლელ წერტილს: `@omniroute/opencode-plugin` OpenCode v1-სთვის და `@omniroute/opencode-plugin-v2` OpenCode v2-სთვის. v2 პაკეტი ახალია (`0.1.0`) და მიჰყვება მასპინძელ კონტრაქტს, რომელიც ჯერ კიდევ მოძრაობს, ასე რომ, ის კითხულობს OpenCode თესლების ფორმას კატალოგის პროექტში, ვიდრე ივარაუდოს. დააინსტალირეთ `plugins` ჩანაწერის დამატებით `opencode.json` ში; `omniroute setup opencode` კვლავ აყენებს v1 პაკეტს. ოფციები და რწმუნებათა სიგელების მოძიება არის README პაკეტში.
+> დანამატი გამოდის ორ პაკეტში, ერთი თითო OpenCode მაჟორზე, რადგან ორი ჩამტვირთველი ელის სხვადასხვა შესასვლელ წერტილებს: `@omniroute/opencode-plugin` OpenCode v1-სთვის და `@omniroute/opencode-plugin-v2` OpenCode v2-სთვის. v2 პაკეტი ახალია (`0.1.0`) და მიჰყვება მასპინძელ კონტრაქტს, რომელიც ჯერ კიდევ მოძრაობს, ასე რომ, ის კითხულობს OpenCode თესლების ფორმას კატალოგის პროექტში, ვიდრე ივარაუდოს. დააინსტალირეთ `plugins` ჩანაწერის დამატებით `opencode.json` ში; `omniroute setup opencode` კვლავ აყენებს v1 პაკეტს. ოფციები და რწმუნებათა სიგელების მოძიება არის README პაკეტში.
 
 ---
 
@@ -112,7 +112,7 @@ OpenCode 2.x (შემოწმებულია 2.4.5) კითხულო�
 | `reasoningField: "reasoning_content"` | მოაზროვნე მოდელები, რომლებსაც სჭირდებათ მათი მსჯელობა უკან, როგორიცაა DeepSeek, Kimi | OpenCode აგზავნის მსჯელობის ველს ასისტენტის ყველა ადრეულ შეტყობინებაზე. ეს ასევე ჩართავს `requireReasoning`, რომელსაც OpenCode უკვე ჩართავს DeepSeek მოდელის ID-ებისთვის. OmniRoute ინახავს `reasoning_content` ადრინდელ ინსტრუმენტზე გამოძახების დროს პროვაიდერებისთვის, რომლებსაც ეს სჭირდებათ.                                                                                                      |
 | `supportsPromptCacheKey: true`        | მოდელები, რომელთა ზემო დინებაში იღებს `prompt_cache_key`                             | OpenCode შემდეგ აგზავნის სტაბილურ `prompt_cache_key`. OmniRoute ინახავს გასაღებს, რომელიც კლიენტმა გაგზავნა, საკუთარი შექმნის ნაცვლად, იყენებს მას, როგორც აფინურობის გასაღებს, როდესაც კომბინირებული ბრძანებს სამიზნეებს ქეშის დარტყმისთვის და ინახავს მას OpenAI- ფორმატის სხეულში. ის ჩამოაგდებს ღილაკს NVIDIA NIM სთვის. დატოვეთ ის დაუყენებელი, როდესაც ზედა დინება უარყოფს სხეულის უცნობ ველებს. |
 
-`cacheFormat` არ მოქმედებს Claude მოდელებზე, რომლებსაც OmniRoute ემსახურება ნაგულისხმევ რეჟიმში. OmniRoute ათავსებს საკუთარ ქეშის შეწყვეტის წერტილებს Claude მოთხოვნებზე და ჩამოაგდებს `cache_control` მარკერებს, რომლებსაც OpenCode ამატებს, რადგან ის ინახავს კლიენტის მარკერებს მხოლოდ Claude კოდისთვის (და აშკარა მარკერებისთვის DigitalOcean სამიზნეებზე). `Always Preserve Client Cache` პარამეტრი ცვლის პროვაიდერებს, რომლებიც იღებენ OpenAI ფორმატის მარკერებს.
+`cacheFormat` არ აქვს ეფექტი Claude მოდელებზე, რომლებსაც OmniRoute ემსახურება ნაგულისხმევ რეჟიმში. OmniRoute ათავსებს საკუთარ ქეშის შეწყვეტის წერტილებს Claude მოთხოვნებზე და ჩამოაგდებს `cache_control` მარკერებს, რომლებსაც OpenCode ამატებს, რადგან Claude-ის ფორმატის სამიზნეებზე ის ინახავს კლიენტის მარკერებს მხოლოდ Claude Code სთვის (და აშკარა მარკერებისთვის DigitalOcean სამიზნეებზე). სამიზნეები, რომლებიც იღებენ OpenAI ფორმატის მარკერებს, როგორიცაა Bedrock და OpenRouter `anthropic/*` მოდელები, ინარჩუნებენ ყველა კლიენტის მარკერებს.
 
 ```json
 {
@@ -137,7 +137,17 @@ OpenCode 2.x (შემოწმებულია 2.4.5) კითხულო�
 }
 ```
 
-გამოიყენეთ მოდელის ID `/v1/models` დან. აირჩიეთ ერთი `opencode -m omniroute-compat/<model id>` ით. იხილეთ [Reasoning Replay Cache](../routing/REASONING_REPLAY.md), თუ როგორ აღადგენს OmniRoute მსჯელობას კლიენტის დაშლის შესახებ.
+გამოიყენეთ მოდელის ID `/v1/models` დან. აირჩიეთ ერთი `opencode -m omniroute-compat/<model id>` ით. იხილეთ [Reasoning Replay Cache](../routing/REASONING_REPLAY.md), თუ როგორ აღადგენს OmniRoute მსჯელობას კლიენტის ვარდნის შესახებ.
+
+---
+
+## OpenCode 2.x: Gemini მოდელები და `google` პროვაიდერი
+
+OmniRoute ემსახურება Gemini გენერირებას API `/v1beta/models/<model>:generateContent` და `:streamGenerateContent` ქვეშ. მას არ აქვს `/v1beta/interactions` მარშრუტი: იქ მოთხოვნა პასუხობს `404` კოდით `unknown_route`.
+
+OpenCode 2.x-ში `google` პროვაიდერს შეუძლია გამოიყენოს რომელიმე ამ ორი APIs. OpenCode ირჩევს ერთს თავისი მოდელების კატალოგიდან და თქვენს მიერ დაყენებული `baseURL` არ ცვლის ამ არჩევანს. მოდელისთვის, რომელსაც კატალოგში აღნიშნავს Interactions API, `google` პროვაიდერი `settings.baseURL` დაყენებული OmniRoute ზე უწოდებს გამოტოვებულ მარშრუტს და ვერ ახერხებს `404`.
+
+ასეთი მოდელის გამოსაყენებლად არ დააყენოთ `google` პროვაიდერის `baseURL`. ამის ნაცვლად დაამატეთ OpenAI-თან თავსებადი პროვაიდერი, იგივე ფორმით, როგორც `omniroute-compat` ზემოთ განყოფილებაში: პაკეტი `@opencode/ai/providers/openai-compatible` და `baseURL` `http://localhost:20128/v1`. გამოიყენეთ მოდელის ID `/v1/models` დან და აირჩიეთ `opencode -m omniroute-compat/<model id>` ით. `omniroute setup-opencode` უკვე წერს OpenAI-თან თავსებადი პროვაიდერს, ამიტომ მას ეს პრობლემა არ აქვს.
 
 ---
 
@@ -196,34 +206,32 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ## დისტანციური გამოყენება
 
-დაყენების ნებისმიერი ბრძანება მიმართეთ დისტანციულ OmniRoute-ზე `--remote` + `--api-key` პარამეტრებით.
-კატალოგი დისტანციური სერვერიდან ჩამოიტვირთება, ხოლო კონფიგურაცია თქვენს ლოკალურ კომპიუტერზე ჩაიწერება.
+მიუთითეთ ნებისმიერი დაყენების ბრძანება დისტანციურ OmniRoute ზე `--remote` + `--api-key` ით. კატალოგი მოტანილია დისტანციურიდან; კონფიგურაცია იწერება თქვენს ადგილობრივ აპარატზე.
 
 ```bash
-# OpenCode დისტანციურ VPS-თან, მხოლოდ glm/kimi მოდელების შენარჩუნებით
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+# OpenCode against a remote VPS, keep only glm/kimi models
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
-opencode -m omniroute/glm/glm-5.2 "..."   # ჯერ OMNIROUTE_API_KEY-ის ექსპორტი
+opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
-# Codex-ის პროფილები დისტანციური კატალოგიდან
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Codex profiles from a remote catalog
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# CLI-ის პირდაპირ დისტანციურ სერვერთან გაშვება
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Launch a CLI straight against the remote
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-იმის ნაცვლად, რომ ყოველ ჯერზე გადასცეთ `--remote`/`--api-key`, ერთხელ შედით სისტემაში და
-**აქტიურ კონტექსტს** მიეცით მათი ავტომატურად მიწოდების საშუალება:
+იმის ნაცვლად, რომ ყოველ ჯერზე გაიაროთ `--remote`/`--api-key`, ერთხელ შედით სისტემაში და დაუშვით** აქტიური კონტექსტი** მიაწოდეთ ისინი ავტომატურად:
 
 ```bash
-omniroute connect 192.168.0.15        # ქმნის შეზღუდული მოქმედების არეალის ტოკენს და ინახავს კონტექსტს
-omniroute setup-codex                 # ← ახლა იყენებს დისტანციურ კატალოგს
-omniroute setup-opencode              # ← იგივე
-omniroute launch                      # ← Claude Code დისტანციურ სერვერთან
+omniroute connect 192.168.0.15        # mints a scoped token, stores the context
+omniroute setup-codex                 # ← now uses the remote catalog
+omniroute setup-opencode              # ← same
+omniroute launch                      # ← Claude Code against the remote
 ```
 
-კონტექსტების, მოქმედების არეალებისა და ტოკენების მართვის შესახებ იხილეთ [დისტანციური რეჟიმი](./REMOTE-MODE.md).
+იხილეთ [დისტანციური რეჟიმი](./REMOTE-MODE.md) კონტექსტების, ფარგლებისა და ნიშნების მართვისთვის.
 
 ---
 
@@ -372,34 +380,34 @@ OpenCode აშორებს უკანა `/` URL ფუძიდან დ
 როდესაც განაახლებთ `omniroute update` ით (დადასტურების შემდეგ ან `--apply` ით), OmniRoute აწარმოებს ინსტალაციას გამომცხვარი `--include=optional` ით:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 ეს არის** არა** დროშა, რომელსაც თქვენ გადასცემთ `omniroute update` — ს, ის ყოველთვის გამოიყენება განახლების მიერ. ის გარანტიას იძლევა, რომ `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM სტეკი) გადარჩება განახლებაში, მაშინაც კი, თუ თქვენს npm კონფიგურაციას აქვს `omit=optional` დაყენებული, რომელიც სხვაგვარად ჩუმად ჩამოაგდებს მშობლიურ SQLite დრაივერს და OS-გასაღების დამაგრებას. ზუსტი ბრძანების წინასწარ გადახედვა გამოყენების გარეშე:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 სხვა `omniroute update` დროშები (დამოწმებული წყაროში): `--check` (გამოსვლა 1, თუ მოძველებულია), `--apply` (ინსტალაცია მოთხოვნის გარეშე), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (იხ. ქვემოთ).
 
 ### აღდგენა წარუმატებელი განახლებიდან: `--rollback-on-failure`
 
-`omniroute update --rollback-on-failure` (ნაგულისხმევად გამორთულია) დააინსტალირებს ზუსტად ახალ ვერსიას და, თუ მისი სიჯანსაღე ვერ დადასტურდა, აბრუნებს წინა ვერსიას და მის მონაცემებს. დაფის განახლების ღილაკი იგივეს აკეთებს, როდესაც ფუნქციის დროშა `MANAGED_UPDATE_ROLLBACK_ENABLED` ჩართულია (იხ. [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). ოფციონის ან დროშის გამორთვით, `omniroute update` და დაფა იქცევა ზუსტად ისე, როგორც ადრე.
+`omniroute update --rollback-on-failure` (ნაგულისხმევად გამორთულია) დააინსტალირებს ზუსტად ახალ ვერსიას და, თუ მისი სიჯანსაღე ვერ დადასტურდა, აბრუნებს წინა ვერსიას და მის მონაცემებს. დაფის განახლების ღილაკი იგივეს აკეთებს, როდესაც `MANAGED_UPDATE_ROLLBACK_ENABLED` ფუნქციის დროშა ჩართულია (იხ. [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). ოფციონის ან დროშის გამორთვით, `omniroute update` და დაფა იქცევა ზუსტად ისე, როგორც ადრე.
 
-**მხარდაჭერილი:** გლობალური npm ინსტალაცია Linux ზე, რომელიც მუშაობს CLI-ით მართული სერვისის სახით (`omniroute serve --daemon`, pid ფაილი `DATA_DIR/server/` ში).** არ არის მხარდაჭერილი** (განახლება ინარჩუნებს დღევანდელ დინებას, სადაც ნათქვამია, რატომ): Docker, Electron, Windows, ინსტალაციები წყაროდან, წინა პლანზე ზედამხედველი (`omniroute serve` `--daemon` გარეშე) და სერვისები, რომლებსაც აწარმოებს systemd ან pm2. მხარდაჭერილ ჰოსტზე უარი თქვას მანამ, სანამ რაიმე შეიცვლება, როდესაც სხვა მართული განახლება გაშვებულია ან როდესაც დისკი ვერ ინახავს სნეპშოტს.
+**მხარდაჭერილი:** გლობალური npm install Linux ზე, რომელიც მუშაობს CLI-ით მართული სერვისის სახით (`omniroute serve --daemon`, pid ფაილი `DATA_DIR/server/` ში).** არ არის მხარდაჭერილი** (განახლება ინარჩუნებს დღევანდელ დინებას, სადაც ნათქვამია, რატომ): Docker, Electron, Windows, ინსტალაციები წყაროდან, წინა პლანზე ზედამხედველი (`omniroute serve` `--daemon` გარეშე) და სერვისები, რომლებსაც აწარმოებს systemd ან pm2. მხარდაჭერილ ჰოსტზე უარი თქვას მანამ, სანამ რაიმე შეიცვლება, როდესაც სხვა მართული განახლება გაშვებულია ან როდესაც დისკი ვერ ინახავს სნეპშოტს.
 
 რას აკეთებს, თანმიმდევრობით:
 
 1. ფრენის წინ: ამოწმებს ზემოთ მოყვანილ ჭრილს, დაინსტალირებულ ვერსიას, სერვისის გარემოს (მონაცემთა დირექტორია, პორტი, TLS არ არის) და თავისუფალი ადგილი დისკზე.
 2. იწყებს განცალკევებულ კოორდინატორს, რომელიც გადის ასლიდან პაკეტის ხის გარეთ, რადგან `npm install -g` ცვლის ამ ხეს. ის იღებს ექსკლუზიურ საკეტს და იწერს მის მდგომარეობას `DATA_DIR/managed-update/<operation id>/state.json` ში.
 3. აჩერებს სერვისს, შემდეგ აკოპირებს `DATA_DIR` ( `managed-update/` გარეშე) და დაინსტალირებულ პაკეტს ოპერაციების დირექტორიაში.
-4. აწარმოებს `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, ისევ იწყებს სერვისს და მზადყოფნას 3 წუთამდე ელის.
+4. აწარმოებს `npm install -g omniroute@<exact version> --include=optional --legacy-peer-deps`, ისევ იწყებს სერვისს და მზადყოფნას ელოდება 3 წუთამდე.
 5. მზადყოფნა ნიშნავს პროცესს, რომელიც არ არის ერთ-ერთი შეჩერებული, სამიზნე ვერსია დისკზე და `/api/health/ping` პასუხობს 200-ს (ის ამოწმებს SQLite). ძველი პროცესის 200 არასოდეს ითვლება.
 6. თუ ეს ვერ მოხერხდა, ის აჩერებს კანდიდატს, გადააქვს კანდიდატის მონაცემები და წარუმატებელი პაკეტის ხე განზე (`candidate-data/` და `<package>.failed-<id>`; ისინი ინახება დიაგნოსტიკისთვის, არასოდეს წაიშლება), აღადგენს სნეპშოტს ერთხელ, იწყებს წინა ვერსიას და ადასტურებს მის მზადყოფნას იმავე გზით.
 
-შედეგი არის ერთი `updated`, `rolled-back` (გასვლა 1, წინა ვერსია ისევ გაშვებულია), `manual-recovery` (გასვლა 1) ან `unsupported`. `manual-recovery` შემდეგ სნეპშოტი ინახება და ბრძანება ბეჭდავს ნაბიჯებს; მოკლედ: გაუშვით `omniroute stop`, გადაიტანეთ მიმდინარე `DATA_DIR` შინაარსი (არ წაშალოთ ისინი), დააკოპირეთ `DATA_DIR/managed-update/<operation id>/data-snapshot/` უკან, საჭიროების შემთხვევაში დააინსტალირეთ წინა ვერსია (`npm install -g omniroute@<previous>`), შემდეგ `omniroute serve --daemon`. წინა პაკეტის ასლი არის მონაცემთა სნეპშოტის გვერდით (`previous-package/`). წარმატებისა და სუფთა უკან დაბრუნებაზე სნეპშოტის ასლები წაიშლება; სახელმწიფო ფაილი, ჟურნალები და შენახული წარუმატებლობის არტეფაქტები რჩება.
+შედეგი არის ერთი `updated`, `rolled-back` (გასვლა 1, წინა ვერსია ისევ გაშვებულია), `manual-recovery` (გასვლა 1) ან `unsupported`. `manual-recovery` შემდეგ სნეპშოტი ინახება და ბრძანება ბეჭდავს ნაბიჯებს; მოკლედ: გაუშვით `omniroute stop`, გადაიტანეთ მიმდინარე `DATA_DIR` შინაარსი (არ წაშალოთ ისინი), დააკოპირეთ `DATA_DIR/managed-update/<operation id>/data-snapshot/` უკან, საჭიროების შემთხვევაში დააინსტალირეთ წინა ვერსია (`npm install -g omniroute@<previous>`), შემდეგ `omniroute serve --daemon`. წინა პაკეტის ასლი არის მონაცემთა სნეპშოტის გვერდით (`previous-package/`). წარმატებისა და სუფთა დაბრუნების შემთხვევაში, სნეპშოტის ასლები წაიშლება; სახელმწიფო ფაილი, ჟურნალები და შენახული წარუმატებლობის არტეფაქტები რჩება.
 
 შეზღუდვები, რომელთა შესახებაც უნდა ვიცოდეთ: სერვისი გათიშულია პაკეტის გაცვლისას და კანდიდატი პასუხობს რეალურ ტრაფიკს მისი მზადყოფნის ფანჯარაში. დაფის სესიაზე ხანმოკლე გათიშვა ხდება; გვერდი ინახავს ბოლო ცნობილ ფაზას და კითხულობს საბოლოო შედეგს id (`GET /api/system/version?operationId=<id>`, მართვა auth) სერვერის დაბრუნების შემდეგ.
 

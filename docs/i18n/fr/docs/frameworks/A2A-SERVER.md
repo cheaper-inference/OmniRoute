@@ -45,7 +45,7 @@ A2A est contrôlé par le commutateur **Endpoints → A2A** et est désactivé p
 
 ## Méthodes JSON-RPC 2.0
 
-### `message/send` — Exécution synchrone
+### `message/send` — Exécution Synchrone
 
 Envoie un message à une compétence et attend la réponse complète.
 
@@ -65,18 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-Pour `smart-routing`, `metadata.combo` remplace explicitement
-`metadata.model` dans la requête adressée à la passerelle ; il est envoyé comme véritable `model`,
-et non comme un champ JSON `x-combo` ignoré. Les règles habituelles d’autorisation par clé d’API et
-par cible de la passerelle continuent de s’appliquer. Un combo non valide ou vide est rejeté.
+Pour `smart-routing`, `metadata.combo` est un remplacement explicite de `metadata.model` pour la requête de passerelle ; il est envoyé comme le vrai `model`, et non comme un champ `x-combo` JSON ignoré. La clé API normale de la passerelle et l'autorisation par cible s'appliquent toujours. Un combo invalide ou vide est rejeté.
 
-Le résultat expose `requested_combo` (intention de l’appelant), `dispatched_model`
-(la requête réellement adressée à la passerelle), `response_model` (réponse de la passerelle) et
-`confirmed_combo`. Ce dernier champ vaut `null`, sauf si la passerelle
-identifie explicitement un combo. Les journaux de décision A2A attribuent l’exécution uniquement à un
-combo confirmé, tandis qu’une requête non confirmée est conservée sous `requestedCombo`.
+Le résultat expose `requested_combo` (intention de l'appelant), `dispatched_model` (la demande de passerelle réelle), `response_model` (réponse de la passerelle) et `confirmed_combo`. Le dernier champ est `null` sauf si la passerelle identifie explicitement un combo. Les journaux de décision A2A attribuent l'exécution uniquement à un combo confirmé, conservant une demande non confirmée sous la forme `requestedCombo`.
 
-**Réponse :**
+**Réponse:**
 
 ```json
 {
@@ -101,9 +94,43 @@ combo confirmé, tandis qu’une requête non confirmée est conservée sous `re
 }
 ```
 
-### `message/stream` — Diffusion SSE
+#### Mode non bloquant — `configuration.returnImmediately`
 
-Identique à `message/send`, mais renvoie des événements Server-Sent Events pour une diffusion en temps réel.
+`message/send` attend la compétence par défaut. Avec `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; le nom du proto `return_immediately` est également accepté), la réponse revient dès que la tâche est créée, tandis que la compétence continue de s'exécuter. Suivez la tâche avec `tasks/get` jusqu'à ce que son état soit `completed` (les artefacts sont sur la tâche), `failed` (une compétence qui échoue laisse un artefact `error` portant le message ; une tâche qui survit à son TTL a un tableau `artifacts` vide et sa dernière entrée `events` porte le message, `Task expired` ou `TTL expired`) ou `cancelled`. Le résultat de la compétence `metadata` (pour `smart-routing`: explication du routage, enveloppe de coût, verdict de politique) n'est pas stocké sur la tâche : `tasks/get` renvoie les artefacts, et seule la réponse bloquante ou le flux transporte ces métadonnées.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Réponse:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Appelée `SendMessage`, la même requête répond à `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. Un client A2A 1.0 suit ensuite la tâche avec `GetTask` et l'arrête avec `CancelTask`.
+
+Une tâche dure 5 minutes : celle qui est toujours en cours d'exécution lorsque son TTL expire est marquée `failed`. La compétence `smart-routing` limite également son appel en amont, 30 s par défaut ; définissez `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` pour les requêtes plus longues.
+
+### `message/stream` — SSE Streaming
+
+Identique à `message/send` mais renvoie les événements envoyés par le serveur pour une diffusion en temps réel.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Interroger l’état d’une tâche
+### `tasks/get` — État de la tâche de requête
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Le nom A2A 1.0 est `GetTask`, avec la tâche dans `params.id`. Son résultat est la tâche elle-même, sans wrapper `task` : l'état est dans `status.state` (`"TASK_STATE_COMPLETED"`), le texte d'une tâche terminée est dans `artifacts` et dans `status.message`, et une tâche ayant échoué indique pourquoi dans `status.message`.
 
 ### `tasks/cancel` — Annuler une tâche
 
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Le nom de A2A 1.0 est `CancelTask`. Il renvoie la tâche comme le fait `GetTask`, avec l'état `"TASK_STATE_CANCELED"`.
 
 ---
 

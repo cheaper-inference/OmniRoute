@@ -112,8 +112,8 @@ Cursor ഒരു റൺ സ്വീകരിക്കുകയും എന്�
 Access token മാത്രം ഉപയോഗിച്ചുള്ള ഇംപോർട്ടുകളും പ്രവർത്തിക്കും, എന്നാൽ refresh token ഇല്ലെങ്കിൽ അവയുടെ കാലാവധി അവസാനിക്കും —
 ചാറ്റിൽ authentication പിശകുകൾ ലഭിക്കുമ്പോൾ വീണ്ടും ഇംപോർട്ട് ചെയ്യുക.
 
-## ബന്ധപ്പെട്ടവ
+## ബന്ധപ്പെട്ട
 
 - Zed Docker മാർഗ്ഗനിർദ്ദേശം: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex Cursor ലോഗിൻ റഫറൻസ് (ബാഹ്യം):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- OpenCodex Cursor ലോഗിൻ റഫറൻസ് (ബാഹ്യ):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

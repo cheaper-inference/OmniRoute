@@ -15,33 +15,23 @@ offentligt API för att starta processer eller skicka prompter. Den interna
 
 ## Registrerade kontrakt
 
-`config/cli-tools-manifest.json` är den auktoritativa källan för inbyggda
-startbinärfiler, argument och backend-lägen. Registret härleder sina definitioner
-från detta manifest. Identifieringen cachelagras i 60 sekunder.
+`config/cli-tools-manifest.json` är källan till sanning för inbyggda lanseringsbinärer, argument och backend-lägen. Registret hämtar sina definitioner från detta manifest. Detektering cachelagras i 60 sekunder.
 
-- `acp`: Gemini-kontraktet startar `gemini --experimental-acp` och kommunicerar
-  nyradsavgränsad ACP JSON-RPC via det officiella TypeScript-SDK:t.
-- `stdio-adapter`: andra registrerade kontrakt behåller den äldre adaptern med
-  nyradsindata och stdout-utdata. En två sekunder lång inaktiv period för utdata
-  avslutar dess svar. Den här adaptern intygar **inte** inbyggt ACP-stöd för dessa CLI:er.
+- `acp`: Gemini-kontraktet lanserar `gemini --acp`. Den separata Antigravity CLI entry (`agy`) sonderar `agy --version` och startar `agy acp`. Båda använder nyradsavgränsade ACP JSON-RPC genom den officiella TypeScript SDK.
+- `stdio-adapter`: andra registrerade kontrakt behåller den äldre newline-input, stdout-output-adaptern. En två sekunder lång utgångsperiod slutar sitt svar. Det gör den här adaptern** inte** certifiera inbyggt ACP-stöd för dessa CLIs.
 
-Gemini dokumenterar startflaggan i sin [CLI-referens](https://geminicli.com/docs/cli/cli-reference/).
-Klienten använder [officiella ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-för initiering, skapande av sessioner, promptförfrågningar, aviseringar och avbrytning.
+Se den officiella lanseringsdokumentationen för [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) och [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Klienten använder den [officiella ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) för initiering, skapande av sessioner, snabbförfrågningar, meddelanden och avbokning.
 
-Definitioner av anpassade agenter förblir administratörsstyrda startkontrakt.
-Registrering av en binärfil och argument ger processen serveranvändarens lokala
-körningsbehörigheter; registrering är inte en sandlåda. Versionskontroller accepterar
-endast den registrerade körbara filen och en identifierad versionsflagga.
+Anpassade agentdefinitioner förblir administratörskontrollerade lanseringskontrakt. Registrering av en binär och argument ger den som bearbetar serveranvändarens lokala exekveringsprivilegier; registrering är inte en sandlåda. Versionsprober accepterar endast den registrerade körbara filen och en erkänd versionsflagga.
 
-## Internt start-API
+## Intern lansering API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Skicka endast de leverantörsvariabler som avsiktligt har tilldelats den här agenten.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
@@ -49,63 +39,40 @@ const session = acpManager.spawn("gemini", {
 
 try {
   const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
-  // Använd svaret i det anropande programmet.
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` hämtar den körbara filen och argumenten från den
-registrerade definitionen. De enda alternativen för anroparen är `cwd` och `env`; den gamla
-signaturen `spawn(agentId, binary, args, env)` och åsidosättningar av körbara filer
-avvisas. HTTP-startkontrakt stöds inte av den här hanteraren.
+`spawn(agentId, options)` löser den körbara filen och argumenten från den registrerade definitionen och accepterar `cwd` och `env` som startalternativ. Betrodd applikationskod kan skicka ett separat tredje argument med `httpMcpServers` och ett återuppringning av verktygsuppdatering för en inbyggd session. Standardanslaget är tomt. Agenten måste annonsera HTTP MCP support innan den får några serverbeskrivningar i `session/new`. Chefen fångar anslaget vid lanseringen och använder samma värden för att skapa sessioner. Antigravity lansering använder `--process-per-session` för ett sådant bidrag.
 
-Den underordnade processen ärver samma tillåtelselista för operativsystem, terminal,
-språkinställningar och certifikat som CLI-startprogrammen. Server-/leverantörshemligheter
-kopieras inte från den överordnade miljön. Autentiseringsuppgifter som behövs av vald
-CLI måste skickas uttryckligen eller tillhandahållas genom CLI:ns egen lokala autentisering.
-Den underordnade processen har fortfarande den lokala användarens filsystembehörigheter
-och kan läsa sin egen konfiguration.
+Barnet ärver samma godkännandelista för operativsystem, terminal, språk och certifikat som CLI starterna. Server/provider hemligheter kopieras inte från den överordnade miljön. Autentiseringsuppgifter som behövs för den valda CLI måste skickas explicit eller tillhandahållas genom den CLI:s egen lokala autentisering. Barnet har fortfarande den lokala användarens filsystembehörigheter och kan läsa sin egen konfiguration.
 
-## Inbyggd livscykel och begränsningar
+## Inbyggd livscykel och gränser
 
-1. Starta den registrerade binärfilen, initiera ACP och skapa en session med
-   den valda arbetskatalogen som rot. Initieringen har en gräns på tio sekunder.
-2. Skicka en prompt och samla in textaviseringar endast för den sessionen.
-   Slutförandet utgörs av promptens RPC-svar, inte av en period utan stdout-utdata.
-3. Använd en tidsgräns för prompten som även omfattar eventuell oavslutad initiering;
-   standardvärdet är 120 sekunder. Samtidiga prompter i samma process avvisas.
-4. Vid en inbyggd timeout görs ett försök med `session/cancel`, varefter processen
-   avslutas. Ett begränsat fönster på 100 ms låter aviseringen tömmas före avslutning.
-5. Stäng transporttillståndet och ta bort sessionen när initieringen misslyckas,
-   anslutningen stängs, processen avslutas eller anroparen avslutar den.
+1. Skapa den registrerade binära filen, initiera ACP och skapa en session rotad i den valda arbetskatalogen. Initiering har en gräns på tio sekunder.
+2. Skicka en uppmaning och samla in textaviseringar endast för den sessionen. `sendPromptResult` returnerar den infångade texten och orsaken som rapporteras i den ursprungliga prompten RPC-svaret. `sendPrompt` returnerar text för endera backend.
+3. Använd en snabb deadline, inklusive eventuell oavslutad initiering; standard är 120 sekunder. Samtidiga uppmaningar i samma process avvisas.
+4. Vid inbyggd timeout, försök `session/cancel` och avsluta processen. Ett avgränsat 100 ms-fönster låter aviseringen tömmas innan den avslutas.
+5. Stäng transporttillstånd och ta bort sessionen när initieringen misslyckas, anslutningen stängs, processen avslutas eller anroparen avbryter den.
 
-Förfrågningar om verktygsbehörighet nekas. Inga klientfunktioner för filsystem
-eller terminal annonseras. Dessa begränsningar placerar inte själva den underordnade
-binärfilen i en sandlåda och ersätter inte en CLI:s egna auktoriseringsinställningar.
+Begäran om verktygstillstånd nekas. Inga filsystem eller terminalklientfunktioner annonseras. Dessa begränsningar sandboxar inte själva den underordnade binären eller ersätter en CLI egna auktoriseringsinställningar.
 
-Både inbyggd text och äldre stdout/stderr behåller högst 1 MiB tecken,
-med den senaste utdatan och ett meddelande om trunkering. En enskild inbyggd
-protokollram är begränsad till 2 MiB byte före SDK-tolkning. Buffertar
-återställs för varje prompt.
+Både inbyggd text och äldre stdout/stderr behåller högst 1 MiB tecken, och behåller den senaste utgången med ett trunkeringsmeddelande. En individuell inbyggd trådram är begränsad till 2 MiB byte före SDK parsning. Buffertar återställs per uppmaning.
 
-`kill(sessionId)` skickar SIGTERM och därefter SIGKILL efter fem sekunder om processen
-inte har avslutats. Tidsgränser för äldre prompter frigör lyssnare och tidtagare men lämnar
-sessionen tillgänglig för ytterligare en prompt; anroparna ansvarar fortfarande för
-`kill()` eller `killAll()` när de är klara.
+`kill(sessionId)` skickar SIGTERM och sedan SIGKILL efter fem sekunder om processen inte har avslutats. Äldre prompt timeouts släpper lyssnare och timers men lämnar sessionen tillgänglig för en annan prompt; uppringare förblir ansvariga för `kill()` eller `killAll()` när de är klara.
 
-## Händelser och inspektion
+## Evenemang och besiktning
 
-Hanteraren genererar `stdout`, `stderr` och `exit`, var och en med `sessionId`.
-`sessionError` rapporterar ett sanerat transportfel. Kompatibilitetshändelsen `error`
-genereras endast när den har en prenumerant, så en saknad binärfil kan inte
-orsaka ett ohanterat EventEmitter-fel.
+Managern avger `stdout`, `stderr` och `exit`, var och en med `sessionId`. `sessionError` rapporterar ett sanerat transportfel. Kompatibilitets- `error` händelsen sänds endast ut när den har en abonnent, så en saknad binär kan inte orsaka ett obehandlat EventEmitter fel.
+
+Det valfria verktyget uppdatera callback observerar `tool_call` och `tool_call_update`-meddelanden för den ursprungliga sessionens aktuella tur. Varje uppdatering bär verktygsanropet ID och kan innehålla resultat- eller feldata. Arbetaren utför verktygsanropet och får dess resultat direkt. Behandla alla observerade nyttolaster som otillförlitliga data.
 
 - `getSession(sessionId)` returnerar en hanterad session eller `undefined`.
-- `getActiveSessions()` utesluter stoppade sessioner och sessioner som håller på att stoppas.
-- `sendInput(sessionId, input)` är endast tillgänglig för en aktiv äldre adapter;
-  inbyggt ACP avvisar rå indata för att skydda dess JSON-RPC-ström.
-- `killAll()` avslutar alla sessioner som hanteras av den instansen.
+- `getActiveSessions()` utesluter stoppade eller stoppade sessioner.
+- `sendInput(sessionId, input)` är endast tillgängligt för en live-legacy-adapter; native ACP avvisar rå input för att skydda sin JSON-RPC-ström.
+- `killAll()` avslutar varje session som hanteras av den instansen.
 
 ## Valideringsgränser
 

@@ -10,11 +10,11 @@ Todas as rotas API de gestão OmniRoute são classificadas num dos três níveis
 
 Na edição Microsoft Store, a política de gestão aplica primeiro `LOCAL_ONLY` e depois devolve `403 STORE_EDITION_DISABLED` às rotas restritas. Bloqueia todos os métodos nos manipuladores de serviço incorporados em `/api/services`, incluindo leituras de estado e de modelo, e na pesquisa de atualização CLIProxyAPI em `/api/version-manager/check-update`. Também bloqueia mutações em `/api/local` (iniciadores de serviços locais), `/api/vnc-session`, `/api/system/version` (atualizações de painel) e `/api/plugins/marketplace/install`, juntamente com operações restritas de MITM, inspeção de tráfego, binário de túnel e gestor de versões. O pipeline de autorização responde diretamente às simulações CORS. As competências integradas `eval_code` e `execute_command` impõem a restrição de edição antes de invocar o executor sandbox.
 
-## Níveis
+## Camadas
 
 ### Camada 1 — LOCAL_ONLY
 
-**Aplicado por:** verificação de host loopback `isLocalOnlyPath(path)` →** Ignorar:** Nenhum por defeito. Divisão estreita para caminhos em `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` quando o pedido transporta uma chave API válida com o âmbito `manage` (consulte [Divisão do âmbito de gestão](#manage-scope-carve-out) ).
+**Aplicado por:** verificação de host de loopback `isLocalOnlyPath(path)` →** Ignorar:** Nenhum por defeito. Divisão estreita para caminhos em `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` quando o pedido transporta uma chave API válida com o âmbito `manage` (consulte [Divisão do âmbito de gestão](#manage-scope-carve-out) ).
 
 Estas rotas geram processos filhos ou executam código de tempo de execução. Expo-los ao tráfego sem loopback permitiria a um atacante que obtivesse um JWT válido (por exemplo, através de um túnel Cloudflared/Ngrok ) desencadear o processo de geração — uma classe CVE conhecida ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
@@ -29,7 +29,7 @@ Estas rotas geram processos filhos ou executam código de tempo de execução. E
 | `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Gravadores de definições por ferramenta que podem tocar na ferramenta binaries/config no host             |
 | `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | O mesmo spawn `getCliRuntimeStatus()` dos seis irmãos acima (GHSA-35fw-cv32-2373)                         |
 | `/api/cli-tools/{all-statuses,status,detect}`                                                            | Sondas de inventário CLI — geram `command -v` / `--version` por ferramenta (GHSA-35fw-cv32-2373)          |
-| `/api/cli-tools/antigravity-mitm`                                                                        | controlo de proxy Antigravity MITM (proxy do sistema spawns/points )                                      |
+| `/api/cli-tools/antigravity-mitm`                                                                        | controlo proxy Antigravity MITM (proxy do sistema spawns/points )                                         |
 | `/api/modality-bridge/video/`                                                                            | Sonda de tempo de execução do Video Bridge com loopback fiável e ponte de extração interna                |
 | `/api/services/`                                                                                         | Serviços incorporados (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                |
 | `/dashboard/providers/services/`                                                                         | Proxy reverso para UIs de serviço incorporado                                                             |
@@ -44,7 +44,7 @@ Estas rotas geram processos filhos ou executam código de tempo de execução. E
 | `/api/middleware/`                                                                                       | Código do operador do middleware do utilizador — loads/executes em processo                               |
 | `/api/system/version`                                                                                    | Actualização automática (apenas POST ; isento de GET/HEAD/OPTIONS ) — gera `git checkout` + `npm install` |
 | `/api/db-backups/exportAll`                                                                              | Gera `tar` para o ficheiro de exportação                                                                  |
-| `/api/local/`                                                                                            | Lançadores locais com 1 clique (Redis hoje) — gera podman/docker                                          |
+| `/api/local/`                                                                                            | Iniciadores locais com 1 clique (Redis hoje) — gera podman/docker                                         |
 | `/api/headroom/start`, `/api/headroom/stop`                                                              | Ciclo de vida do proxy Headroom — gera python CLI / sinaliza PID                                          |
 | `/api/jobs`, `/api/jobs/`                                                                                | O controlo do executor de trabalho — executa trabalho agendado no lado do host                            |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` antes de importar créditos                                                |
@@ -58,7 +58,7 @@ Estas rotas geram processos filhos ou executam código de tempo de execução. E
 | `/api/resilience/connections`                                                                            | Resiliência por conta JSON (cooldown, disjuntor, bloqueio). O painel HTML não é apenas local.             |
 | `/api/providers/cursor/agent-availability`                                                               | Verificação de ajuste de instalação do painel — gera `cursor-agent status --format json`                  |
 | `/api/providers/{id}/login` (regex)                                                                      | Lança um Playwright Chromium para login de cookies web                                                    |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Fluxo headful manual + baseado em sessão phone/SMS login automático (gera Playwright)                     |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Fluxo headful manual + login automático phone/SMS baseado em sessão (gera Playwright)                     |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Renovação manual da sessão Cursor — cutuca `cursor-agent`                                                 |
 | `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostica a instalação local Codex CLI (gera o binário)                                                 |
 
@@ -131,6 +131,7 @@ Estas rotas são destrutivas ou irreversíveis. Permiti-los numa instalação "s
 | `/api/providers/health-autopilot/actions` | Executa ações de correção do piloto automático                  |
 | `/api/settings/obsidian`                  | Cunha créditos WebDAV reutilizáveis para qualquer raiz do cofre |
 | `/api/relay/tokens`                       | Cunha, lista, edita e revoga tokens de retransmissão            |
+| `/api/cli/tokens`                         | Cria, lista e revoga tokens de acesso CLI                       |
 | `/api/agent-skills/generate`              | Grava e remove pastas de habilidades no host                    |
 | `/api/skills/marketplace/install`         | Instala uma habilidade global para cada chave                   |
 | `/api/skills/skillssh/install`            | Instala uma habilidade global para cada chave                   |
@@ -149,9 +150,19 @@ Estas rotas são destrutivas ou irreversíveis. Permiti-los numa instalação "s
 
 A camada acima decide apenas se é necessária _alguma_ credencial. As rotas que descarregam as credenciais armazenadas adicionam uma segunda verificação no manipulador: `GET /api/settings/export-json` (ligações de fornecedores desencriptadas e chaves API em bruto), `GET /api/db-backups/export` (o ficheiro SQLite ) e `GET /api/db-backups/exportAll` (o ficheiro completo) chamam `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Aceita uma sessão de painel, o assunto CLI local ou uma instância com o login desativado e responde `403` a chaves API de qualquer âmbito (incluindo `manage` e `admin`) e a tokens de acesso `oma_`. As contrapartes destrutivas mantêm o mesmo limiar: `POST /api/db-backups/import` ( `.sqlite` carregado, `dryRun=true` incluído), `POST /api/db-backups` (restaurar um backup armazenado por id) e `POST /api/settings/import-json` (restauração JSON herdada) substituem a base de dados ativa ou todo o conjunto settings/connections/API-key, pelo que uma credencial de máquina também não pode acioná-los. A destruição dos pontos de restauro mantém o mesmo limiar: `DELETE /api/db-backups` (limpeza — mantém os N/drop mais recentes anteriores a D dias) e `PATCH /api/db-backups` (definições de retenção), porque a retenção persistente é exatamente o que `cleanupDbBackups()` se aplica após cada cópia de segurança automática (`src/lib/db/backup.ts`), pelo que uma credencial de máquina que pudesse guardar `keepLatest: 1` removeria tudo no próximo instantâneo. A listagem e a criação de cópias de segurança (`GET`/`PUT /api/db-backups`) mantém a autenticação de gestão comum. A emissão de token de sincronização (`POST /api/sync/tokens`) utiliza o mesmo auxiliar, para além do token de serviço interno de loopback fiável.
 
-### O bootstrap de instalação nova é — somente de loopback por peer real, não `Host`
+### O bootstrap de instalação nova é — somente loopback por peer real, não `Host`
 
 Sem password de gestão configurada (e sem `INITIAL_PASSWORD`), `isAuthRequired()` em `src/shared/utils/apiAuth.ts` mantém o bootstrap anónimo aberto** apenas para pares de loopback** . O loopback é decidido a partir dos sinais de peer fiáveis, por ordem: o peer TCP real com carimbo de token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, o que a política vê), o veredicto `AUTHZ_HEADER_PEER_LOCALITY` do próprio pipeline (o que os manipuladores de rotas vêem, fiável apenas enquanto `OMNIROUTE_PEER_STAMP_TOKEN` está definido) ou um peer de socket real para os chamadores directos. `Host` / `nextUrl.hostname` nunca são consultados e a escrita da primeira palavra-passe (`POST /api/settings/require-login`) está sob a mesma restrição, em vez de estar aberta a todos os pares da rede (GHSA-7pq4-8pvv-rx7r). `managementPolicy` transmite o seu próprio veredicto `peerContext` explicitamente, de modo que os cabeçalhos do pedido ORIGINAL (pré-strip) nunca decidem isso.
+
+### Solicita que o servidor envie para si próprio
+
+Uma chamada do servidor para uma das suas próprias rotas de gestão necessita da marca interna, que a própria aplicação adiciona. Sem a marca, cada camada, exceto o cliente API conta a chamada como remota:
+
+- `scripts/dev/peer-stamp.mjs` reconhece as ligações que este processo abriu e carimba o pedido com `OWN_PROCESS_HEADER`, protegido pelo mesmo token por processo que `PEER_IP_HEADER`. `peerContext.ts` responde então "no loopback, no LAN".
+- O código da aplicação que chama uma das suas próprias rotas de gestão adiciona `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), que é a marca, e mantém o veredicto local. Nunca o adicione a um pedido cujo endereço um chamador possa definir. O API explorer também o adiciona: o seu pedido vai para este servidor e carrega o endereço do chamador. A marca é para loopback e os endereços IP desta máquina: quando `OMNIROUTE_BASE_URL` tem um nome de host, a chamada conta como remota.
+- Uma rota do cliente API que pode iniciar um processo local lê `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+O mesmo ponto de entrada remove os cabeçalhos que apenas o pipeline authz escreve e responde 400 para um caminho com um segmento `.` ou `..`, literal ou codificado por percentagem. As reescritas em `next.config.mjs` para `/anthropic`, `/openai`, `/metrics`, `/debug` e `/.env` utilizam um destino fixo.
 
 ### Camada 3 — MANAGEMENT (padrão)
 
@@ -202,14 +213,15 @@ BD expirada não seja silenciosamente rebaixada para "negar".
    (403) e a regressão por prefixo que garante que `/api/cli-tools/runtime/*` permanece
    estritamente limitado a loopback, mesmo com um Bearer manage.
 
-## Ficheiros
+## Arquivos
 
-| Ficheiro                                     | Finalidade                               |
-| -------------------------------------------- | ---------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Constantes e funções auxiliares          |
-| `src/server/authz/policies/management.ts`    | Lógica de avaliação                      |
-| `tests/unit/authz/routeGuard.test.ts`        | Testes unitários dos auxiliares de nível |
-| `tests/unit/authz/management-policy.test.ts` | Testes unitários de evaluate()           |
+| Ficheiro                                     | Finalidade                                |
+| -------------------------------------------- | ----------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Constantes e funções auxiliares           |
+| `src/server/authz/policies/management.ts`    | Lógica de avaliação                       |
+| `scripts/dev/peer-stamp.mjs`                 | Selos fiáveis na entrada                  |
+| `tests/unit/authz/routeGuard.test.ts`        | Testes unitários para auxiliares de nível |
+| `tests/unit/authz/management-policy.test.ts` | Testes unitários para avaliar()           |
 
 ## Documentar os níveis de segurança no OpenAPI
 

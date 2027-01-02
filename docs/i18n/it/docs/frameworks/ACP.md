@@ -15,102 +15,64 @@ interno non diventa automaticamente un fallback del provider HTTP.
 
 ## Contratti registrati
 
-`config/cli-tools-manifest.json` è la fonte autorevole per binari di avvio,
-argomenti e modalità di backend predefiniti. Il registro deriva le proprie definizioni
-da tale manifest. Il rilevamento viene memorizzato nella cache per 60 secondi.
+`config/cli-tools-manifest.json` è la fonte della verità per i binari di avvio, gli argomenti e le modalità di backend integrati. Il registro deriva le sue definizioni da quel manifest. Il rilevamento viene memorizzato nella cache per 60 secondi.
 
-- `acp`: il contratto Gemini avvia `gemini --experimental-acp` e comunica tramite
-  ACP JSON-RPC delimitato da caratteri di nuova riga usando l'SDK TypeScript ufficiale.
-- `stdio-adapter`: gli altri contratti registrati mantengono l'adattatore legacy con
-  input delimitato da caratteri di nuova riga e output su stdout. Un periodo di inattività
-  dell'output di due secondi termina la risposta. Questo adattatore **non** certifica
-  il supporto ACP nativo per tali CLI.
+- `acp`: il contratto Gemini lancia `gemini --acp`. La voce separata Antigravity CLI (`agy`) analizza `agy --version` e lancia `agy acp`. Entrambi utilizzano ACP JSON-RPC delimitato da nuova riga tramite TypeScript SDK ufficiale.
+- `stdio-adapter`: altri contratti registrati mantengono l'adattatore legacy newline-input, stdout-output. Un periodo di inattività dell'uscita di due secondi termina la sua risposta. Questo adattatore lo fa** non** certificare il supporto ACP nativo per tali CLIs.
 
-Gemini documenta il flag di avvio nella propria [documentazione di riferimento della CLI](https://geminicli.com/docs/cli/cli-reference/).
-Il client utilizza l'[SDK ACP ufficiale](https://github.com/agentclientprotocol/typescript-sdk)
-per l'inizializzazione, la creazione delle sessioni, le richieste di prompt, le notifiche e l'annullamento.
+Consulta la documentazione ufficiale del lancio di [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) e [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/). Il client utilizza [ACP SDK ufficiale](https://github.com/agentclientprotocol/typescript-sdk) per l'inizializzazione, la creazione di sessioni, le richieste di prompt, le notifiche e l'annullamento.
 
-Le definizioni degli agenti personalizzati rimangono contratti di avvio controllati
-dall'amministratore. La registrazione di un binario e dei relativi argomenti concede
-a tale processo i privilegi di esecuzione locale dell'utente del server; la registrazione
-non costituisce una sandbox. I controlli della versione accettano esclusivamente
-l'eseguibile registrato e un flag di versione riconosciuto.
+Le definizioni dell'agente personalizzato rimangono contratti di lancio controllati dall'amministratore. La registrazione di un file binario e di argomenti garantisce all'elaborazione i privilegi di esecuzione locale dell'utente del server; la registrazione non è una sandbox. I controlli di versione accettano solo l'eseguibile registrato e un flag di versione riconosciuto.
 
-## API di avvio interna
+## Lancio interno API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Passa solo le variabili del provider assegnate intenzionalmente a questo agente.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Spiega questo progetto", 120_000);
-  // Utilizza la risposta nell'applicazione chiamante.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` risolve l'eseguibile e gli argomenti dalla definizione
-registrata. Le uniche opzioni per il chiamante sono `cwd` ed `env`; la vecchia firma
-`spawn(agentId, binary, args, env)` e le sostituzioni dell'eseguibile vengono
-rifiutate. I contratti di avvio HTTP non sono supportati da questo gestore.
+`spawn(agentId, options)` risolve l'eseguibile e gli argomenti dalla definizione registrata e accetta `cwd` e `env` come opzioni di avvio. Il codice dell'applicazione attendibile può passare un terzo argomento separato con `httpMcpServers` e un callback di aggiornamento dello strumento per una sessione nativa. La concessione predefinita è vuota. L'agente deve pubblicizzare il supporto HTTP MCP prima di ricevere qualsiasi descrittore del server in `session/new`. Il gestore acquisisce la concessione all'avvio e utilizza gli stessi valori per la creazione della sessione. Il lancio di Antigravity utilizza `--process-per-session` per tale sovvenzione.
 
-Il processo figlio eredita lo stesso sistema operativo, terminale, impostazioni locali
-e allowlist di certificati degli strumenti di avvio delle CLI. I segreti del server/provider
-non vengono copiati dall'ambiente padre. Le credenziali richieste dalla CLI scelta
-devono essere passate esplicitamente o fornite tramite l'autenticazione locale della
-CLI stessa. Il processo figlio mantiene comunque i permessi sul filesystem dell'utente
-locale e può leggere la propria configurazione.
+Il bambino eredita lo stesso sistema operativo, terminale, impostazioni locali e lista consentita dei certificati dei lanciatori CLI. I segreti Server/provider non vengono copiati dall'ambiente principale. Le credenziali necessarie allo CLI scelto devono essere passate esplicitamente o fornite tramite l'autenticazione locale di CLI. Il bambino ha ancora le autorizzazioni del filesystem dell'utente locale e può leggere la propria configurazione.
 
 ## Ciclo di vita nativo e limiti
 
-1. Avvia il binario registrato, inizializza ACP e crea una sessione con radice
-   nella directory di lavoro selezionata. L'inizializzazione ha un limite di dieci secondi.
-2. Invia un prompt e raccoglie le notifiche testuali esclusivamente per tale sessione.
-   Il completamento corrisponde alla risposta RPC del prompt, non a un periodo di silenzio su stdout.
-3. Utilizza una singola scadenza per il prompt, includendo qualsiasi inizializzazione
-   non completata; il valore predefinito è 120 secondi. I prompt simultanei nello stesso
-   processo vengono rifiutati.
-4. In caso di timeout nativo, tenta `session/cancel` e termina il processo. Una
-   finestra limitata di 100 ms consente di completare l'invio delle notifiche prima
-   della terminazione.
-5. Chiude lo stato del trasporto e rimuove la sessione quando l'inizializzazione non
-   riesce, la connessione si chiude, il processo termina o il chiamante lo arresta.
+1. Genera il binario registrato, inizializza ACP e crea una sessione radicata nella directory di lavoro selezionata. L'inizializzazione ha un limite di dieci secondi.
+2. Invia un messaggio e raccogli notifiche di testo solo per quella sessione. `sendPromptResult` restituisce il testo catturato e il motivo riportato nella risposta nativa RPC del prompt. `sendPrompt` restituisce il testo per entrambi i backend.
+3. Utilizzare una scadenza immediata, inclusa qualsiasi inizializzazione non completata; il valore predefinito è 120 secondi. Le richieste simultanee nello stesso processo vengono rifiutate.
+4. Al timeout nativo, prova `session/cancel` e termina il processo. Una finestra delimitata di 100 ms consente alla notifica di scaricarsi prima della terminazione.
+5. Chiudi lo stato di trasporto e rimuovi la sessione quando l'inizializzazione fallisce, la connessione si chiude, il processo termina o il chiamante lo termina.
 
-Le richieste di autorizzazione per gli strumenti vengono negate. Non viene dichiarata
-alcuna funzionalità client per il filesystem o il terminale. Queste restrizioni non
-isolano il binario figlio in una sandbox né sostituiscono le impostazioni di autorizzazione
-proprie di una CLI.
+Le richieste di autorizzazione dello strumento vengono negate. Non vengono pubblicizzate funzionalità di file system o client terminale. Queste restrizioni non eseguono il sandboxing del binario figlio stesso né sostituiscono le impostazioni di autorizzazione di CLI.
 
-Sia il testo nativo sia stdout/stderr legacy conservano al massimo 1 MiB di caratteri,
-mantenendo l'output più recente con un avviso di troncamento. Un singolo frame del
-protocollo nativo è limitato a 2 MiB di byte prima dell'analisi da parte dell'SDK.
-I buffer vengono reimpostati a ogni prompt.
+Sia il testo nativo che quello legacy stdout/stderr conservano al massimo 1 MiB di caratteri, mantenendo l'output più recente con un avviso di troncamento. Un singolo wireframe nativo è limitato a 2 MiB di byte prima dell'analisi SDK. I buffer vengono reimpostati in base al prompt.
 
-`kill(sessionId)` invia SIGTERM, quindi SIGKILL dopo cinque secondi se il processo
-non è terminato. I timeout dei prompt legacy rilasciano listener e timer, ma lasciano
-la sessione disponibile per un altro prompt; i chiamanti rimangono responsabili
-dell'invocazione di `kill()` o `killAll()` al termine.
+`kill(sessionId)` invia SIGTERM, quindi SIGKILL dopo cinque secondi se il processo non è terminato. I timeout dei prompt legacy rilasciano ascoltatori e timer ma lasciano la sessione disponibile per un altro prompt; i chiamanti rimangono responsabili di `kill()` o `killAll()` al termine.
 
-## Eventi e ispezione
+## Eventi e sopralluoghi
 
-Il gestore emette `stdout`, `stderr` ed `exit`, ciascuno con `sessionId`.
-`sessionError` segnala un errore di trasporto sanificato. L'evento di compatibilità
-`error` viene emesso solo quando ha un sottoscrittore, quindi un binario mancante
-non può causare un errore EventEmitter non gestito.
+Il manager emette `stdout`, `stderr` e `exit`, ciascuno con `sessionId`. `sessionError` segnala un errore di trasporto disinfettato. L'evento `error` di compatibilità viene emesso solo quando ha un sottoscrittore, quindi un binario mancante non può causare un errore EventEmitter non gestito.
+
+La richiamata di aggiornamento dello strumento facoltativo osserva le notifiche `tool_call` e `tool_call_update` per il turno corrente della sessione di origine. Ogni aggiornamento porta la chiamata dello strumento ID e può includere dati sui risultati o sugli errori. L'operatore esegue la chiamata dello strumento e ne riceve direttamente il risultato. Tratta tutti i payload osservati come dati non attendibili.
 
 - `getSession(sessionId)` restituisce una sessione gestita o `undefined`.
-- `getActiveSessions()` esclude le sessioni arrestate o in fase di arresto.
-- `sendInput(sessionId, input)` è disponibile solo per un adattatore legacy attivo;
-  ACP nativo rifiuta l'input non elaborato per proteggere il proprio flusso JSON-RPC.
-- `killAll()` termina ogni sessione gestita da tale istanza.
+- `getActiveSessions()` esclude sessioni interrotte o in arresto.
+- `sendInput(sessionId, input)` è disponibile solo per un adattatore legacy live; ACP nativo rifiuta l'input non elaborato per proteggere il flusso JSON-RPC.
+- `killAll()` termina ogni sessione gestita da quell'istanza.
 
 ## Limiti della convalida
 

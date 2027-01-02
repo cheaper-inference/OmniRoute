@@ -4,111 +4,121 @@
 
 ---
 
-> 自动节省符合条件的上下文的 15-95%。如需快速概览，请参阅 [README 压缩章节](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically)。
+> 节省的费用取决于引擎和每个请求中的合格内容。请参阅[README压缩概述](../../README.md#save-1595-tokens--automatically)。
+
+<a id="enable-and-verify-compression"></a>
+
+## 启用并验证压缩
+
+1. 打开**仪表板→上下文→设置**。立即压缩，发动机关闭。打开即时压缩，然后选择所需的引擎。例如，选择**响应工具输出**获取Responses API上支持的工具结果，或者**RTK**对于嘈杂的命令输出。
+2. 查看**有效管道**用于普通请求将使用的内容。默认情况下，普通请求使用安全计划，直到操作员选择加入。打开**允许有损压缩，无需客户端标头**当您希望在不更改每个客户端的情况下运行配置的有损步骤时。您可以在打开压缩之前设置此策略。当允许有损步骤时，Lite 可以默认将早期的工具结果截断为 2,000 个字符。要禁用 Lite 的截断，请打开 Lite 页面并关闭**主动截断长工具结果**。
+3. 发送包含合适内容的请求并检查**仪表板→分析→压缩**。即使发动机运行，发动机保护的简短提示或工具结果也可能无法挽救任何后果。**有效管道**告诉您选择了哪些引擎；分析会告诉您他们节省了什么。对于HTTP请求， `X-OmniRoute-Compression`响应标头（如果存在）标识所选模式和源。
+
+**从 3.8.56 升级：**该版本要求[客户端覆盖](#per-request-override)有损步骤，即使它们的开关打开也是如此。在 3.8.57 中，仪表板选择默认处于关闭状态，因此已选择压缩和有损引擎的现有安装在升级后将继续使用安全计划来处理普通请求，直到操作员转向**允许有损压缩，无需客户端标头**在。关闭压缩的站点不受影响。
 
 ## 概述
 
-OmniRoute 实现了一套模块化提示词压缩管线，会在请求到达上游提供者之前**主动**运行。这意味着可以透明地节省令牌，而无需更改现有工作流。
+OmniRoute应用选定的提示压缩管道**前**向上游发送请求。
 
 ```
-客户端请求
-  → 压缩策略选择器
-    → 是否有组合覆盖设置？→ 使用组合设置
-    → 是否达到自动触发阈值？→ 使用自动模式
-    → 是否有默认模式？→ 使用全局设置
-    → 是否关闭？→ 跳过压缩
-  → 选定的压缩模式
-    → 关闭：不压缩
-    → 轻量：安全清理空白和格式（约 15%）
-    → 标准：移除电报式表达中的冗余内容（约 30%）
-    → 激进：历史记录老化 + 摘要（约 50%）
-    → 超强：启发式剪枝 + 精简代码块（约 75%）
-    → RTK：命令感知的终端/工具输出过滤（上游节省范围为 60-90%）
-    → 堆叠：有序多引擎管线，通常先运行 RTK，再运行 Caveman（符合条件的内容节省范围为 78-95%）
-  → 压缩后的请求 → 提供者
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
 
 ## 压缩模式
 
-### 关闭
+### 离开
 
-不应用压缩。所有消息均原样传递。
+未应用压缩。所有消息均保持不变地传递。
 
-### Lite 模式（约节省 15%，延迟 <1ms）
+### 精简模式（~节省 15%， < 1 毫秒延迟）
 
-最安全的模式 — 清理格式。其工具结果截断功能具有损耗性，因此默认路径（无 `allow-lossy`、`engine:lite` 或命名组合选择加入）运行 Lite 模式，并设置
-`compressToolResults: false`：较早的工具结果会原样传递给提供者。
+Lite 会进行格式化清理，并且在启用`compressToolResults`时可以截断早期的工具结果。该安全计划使用`compressToolResults: false`运行 Lite，并逐字保留独特的工具输出。
 
-| 技术                     | 描述                                                             |
-| ------------------------ | ---------------------------------------------------------------- |
-| `collapseWhitespace`     | 合并连续的空行和行尾空格                                         |
-| `dedupSystemPrompt`      | 删除重复的系统消息                                               |
-| `compressToolResults`    | 将较早的工具结果截断至 Lite 上限（有损：仅在请求选择加入时启用） |
-| `removeRedundantContent` | 删除重复的指令                                                   |
-| `replaceImageUrls`       | 缩短 base64 图像数据 URI                                         |
+| 技术                     | 描述                                             |
+| ------------------------ | ------------------------------------------------ |
+| `collapseWhitespace`     | 合并连续的空白行和尾随空格                       |
+| `dedupSystemPrompt`      | 删除重复的系统消息                               |
+| `compressToolResults`    | 当允许有损步骤时，将早期工具结果截断至 Lite 上限 |
+| `removeRedundantContent` | 删除重复的指令                                   |
+| `replaceImageUrls`       | 缩短base64图像数据URIs                           |
 
-**最适合：** 始终启用的使用场景、安全关键型工作流。
+**最适合：**始终在线、安全关键的工作流程。
 
-### Standard 模式（约节省 30%）
+### 标准模式（~节省 30%）
 
-受 [Caveman](https://github.com/JuliusBrussee/caveman) 启发 — 删除填充词和冗长措辞，同时保留原意：
+受到[穴居人](https://github.com/JuliusBrussee/caveman)的启发， —删除了填充词和冗长的措辞，同时保留了含义：
 
-- 删除填充词（“please”“I think”“basically”“actually”）
-- 压缩冗长短语（“in order to” → “to”，“as a result of” → “because”）
-- 删除礼貌性模糊表达（“Would you mind...”“If you could possibly...”）
-- 针对编码提示优化的 30 多条正则规则
+- 删除填充词（“请”、“基本上”、“实际上”）
+- 压缩冗长的短语（“in order to” → “to”、“as a result of” → “because”）
+- 去掉礼貌的框架（“我想知道你是否可以......”，“是否可以......”）
+- 保留怀疑的词语（“可能”、“我认为”），因为删除它们会将猜测陈述为事实
+- 30 个针对编码提示调整的+正则表达式规则
 
-**最适合：** 日常编码工作流、注重成本的团队。
+**最适合：**日常编码工作流程，具有成本意识的团队。
 
-### Aggressive 模式（约节省 50%）
+### 激进模式（~节省 50%）
 
-针对长会话的智能历史记录管理：
+长时间会话的智能历史记录管理：
 
-- **消息老化** — 较早的消息会逐步压缩
-- **工具结果压缩** — 截断或省略较长的工具输出（首尾行、匹配行筛选、JSON 键压缩）
-- **结构完整性保护** — 确保 `tool_use` + `tool_result` 对保持一致
-- **上下文窗口感知** — 遵循每个模型的 token 限制
+- **消息时效**—较旧的消息逐渐被压缩
+- **工具结果压缩**—长工具输出被截断或省略（first/last行、匹配行过滤、 JSON键压缩）
+- **结构完整性守卫**—确保`tool_use` + `tool_result`对保持一致
+- **上下文窗口感知**—尊重每个模型的代币限制
 
-**最适合：** 长时间调试会话、大型代码库。
+**最适合：**扩展的调试会话、大型代码库。
 
-### Ultra 模式（约节省 75%）
+### 超级模式（~节省 75%）
 
-面向 token 关键场景的最大压缩：
+令牌关键场景的最大压缩：
 
-- **启发式裁剪** — 基于评分裁剪 prose token
-- **结构保留** — 围栏代码块、内联代码、URL 和标识符会被标记并原样重新拼接，绝不会被裁剪
-- **可选 SLM 层** — 配置后，小型本地模型可以优化裁剪结果
-- 独立于 Aggressive 模式：不会运行消息老化、工具结果压缩或备用摘要器（只有 SLM 层失败时，才可能通过 Aggressive 运行备用处理）
+- **启发式剪枝**基于—分数的散文标记修剪
+- **结构保存**—围栏代码块、内联代码、 URLs和标识符均被逻辑删除并逐字重新缝合，从未被修剪
+- **可选SLM等级**—一个小的本地模型可以在配置时优化修剪
+- 独立于积极模式：它不运行消息老化、工具结果压缩或回退摘要器（只有 SLM 层故障才能通过积极方式路由回退传递）
 
-**最适合：** 反复触及上下文限制时。
+**最适合：**当您反复达到上下文限制时。
 
-### RTK 模式（上游范围内节省 60-90%）
+### RTK模式（60-90% 上游范围）
 
-RTK 模式针对编码代理会话中出现的冗长工具输出进行了优化：
+RTK模式针对编码代理会话中出现的详细工具输出进行了优化：
 
-- 检测 `git status`、`git diff`、`git log`、测试运行器、TypeScript/Vite/Webpack 构建、ESLint/Biome/Prettier、npm audit/installs、Docker 日志、基础设施输出以及通用 shell 输出等命令/输出类别
-- 应用来自 `open-sse/services/compression/engines/rtk/filters/` 的 JSON 筛选器包
-- 从项目或全局 `filters.toml` 文件导入 RTK TOML schema v1 筛选器，并对项目文件执行内联测试验证和信任门控
-- 内置 56 个带内联验证样例的筛选器
-- 删除 ANSI 控制序列、进度条、重复行和无行动价值的噪声
-- 保留失败信息、错误、警告、已更改文件、摘要以及长输出的末尾内容
-- 支持受信任门控的项目筛选器、全局筛选器以及可选的已编辑原始输出恢复
+- 检测command/output类，例如`git status`、 `git diff`、 `git log`、测试运行程序、 TypeScript/Vite/Webpack构建、 ESLint/Biome/Prettier、 npm audit/installs、 Docker日志、基础设施输出和通用 shell 输出
+- 应用`open-sse/services/compression/engines/rtk/filters/`的JSON过滤器包
+- 从项目或全局`filters.toml`文件导入RTK TOML模式 v1 过滤器，并对项目文件进行内联测试验证和信任门控
+- 运送 56 个带有在线验证样品的内置过滤器
+- 删除ANSI控制序列、进度条、重复行和不可操作的噪音
+- 保留失败、错误、警告、更改的文件、摘要和长输出的尾部
+- 支持信任门控项目过滤器、全局过滤器和可选的编辑原始输出恢复
 
-**最适合：** 包含 shell、构建、测试、git、grep 和文件输出记录的代理会话。
+**最适合：**具有 shell、构建、测试、git、grep 和文件输出记录的代理会话。
 
-### Stacked 模式（符合条件范围内节省 78-95%）
+### 堆叠模式（78-95% 合格范围）
 
-Stacked 模式按确定性顺序运行多个压缩引擎。默认管道为：
+堆叠模式按顺序运行多个引擎。内置的**标准储蓄**配置文件以`session-dedup → lite`开头。嘈杂的工具输出和冗长的散文的示例堆栈是：
 
 ```txt
 RTK -> Caveman
 ```
 
-该顺序会先压缩终端/工具输出，然后对剩余的自然语言提示应用 Caveman 语义压缩。Stacked 管道可以全局配置，也可以通过分配给路由组合的压缩组合进行配置。
+该顺序首先保持terminal/tool输出紧凑，然后将 Caveman 语义压缩应用于剩余的自然语言提示。堆叠管道可以全局配置，也可以通过分配给路由组合的压缩组合进行配置。
 
-**最适合：** 同时包含大量工具日志以及人工指令或助手摘要的混合上下文。
+**最适合：**具有大型工具日志以及人工指令或辅助摘要的混合上下文。
+
+---
 
 ## 上游储蓄数学
 
@@ -119,7 +129,7 @@ OmniRoute记录了来自两个来源的压缩节省：上游项目基准测试�
 | 穴居人 | `~75%`更少的输出令牌、 `65%`基准平均输出节省、 `22-87%`范围和`~46%`输入压缩工具   |
 | RTK    | `60-90%`命令输出节省；示例会话`~118,000 -> ~23,900`令牌，或保存的`79.7%` (`~80%`) |
 
-对于重叠的tool/context有效负载，默认的OmniRoute组合堆叠引擎：
+对于重叠的tool/context有效负载， RTK和 Caveman 示例堆叠引擎：
 
 ```txt
 RTK -> Caveman
@@ -137,7 +147,7 @@ range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 
 ### “符合资格”的实际含义是什么
 
-15-95% 的标题范围是真实的，但它仅适用于**多余或冗长**内容—重复的错误行、垃圾邮件相同警告的构建日志、超大的`grep`/文件读取转储。确实如此**不是**意味着每个请求都可以节省这么多。
+15-95% 的标题范围是真实的，但它仅适用于**多余或冗长**内容—重复的错误行、垃圾邮件相同警告的构建日志、超大的`grep` /file-read转储。确实如此**不是**意味着每个请求都可以节省这么多。
 
 经验验证 (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`)： `stacked` (RTK + Caveman) 针对包含 300 个相同错误行的人择形状`tool_result`块运行**节省 95.93% 代币/节省 96.26% 角色**—完全在广告范围内。但是，针对正常的非冗余工具输出（干净的`grep`匹配列表、短文件读取、普通对话文本）运行的相同管道会正确生成**几乎为零的节省**，因为没有任何重复内容需要删除，并且`validateCompression()` (`validation.ts`) 拒绝发布会删除或更改代码块、 URLs、标题、版本或全大写常量标识符的重写。
 
@@ -163,16 +173,16 @@ range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 
 ### 仪表板
 
-导航至 `Dashboard → Context & Cache`：
+打开**语境**在仪表板中：
 
-- **Caveman** — 模式选择、语言包、预览和全局默认值
-- **RTK** — 命令过滤器预览、RTK 安全设置和过滤器目录
-- **Compression Combos** — 分配给路由组合的命名引擎管道
-- **Auto-Trigger Threshold** — 当令牌数量超过阈值时自动启用压缩
+- **穴居人**—模式选择、语言包、预览和全局默认值
+- **RTK** —命令过滤器预览、 RTK安全设置和过滤器目录
+- **压缩组合**—命名引擎管道分配给路由组合
+- **设置**—主开关、引擎选择、有损压缩选择和自动触发阈值
 
-### 每个组合的覆盖设置
+### 每个组合覆盖
 
-在 `Dashboard → Context & Cache → Compression Combos` 中，为路由组合分配压缩组合：
+在**仪表板→上下文→压缩组合**，将压缩组合分配给路由组合：
 
 ```txt
 Combo: "free-tier-fallback"
@@ -183,49 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-这样，你可以在免费/编程提供者上使用堆叠压缩，同时在付费订阅上保持 lite 模式。
+这使您可以在free/coding提供者上使用堆叠压缩，同时在付费订阅上保持精简模式。
 
-此“Per-Combo Override”分配与**路由组合压缩模式**覆盖设置是不同的控制项（Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses——该字段的架构还接受 `rtk`、`stacked` 和 `omniglyph`）。后者不会选择命名的压缩组合管道；它只会设置由 `resolveCompressionPlan` 使用的 `compressionMode` 字段。该设置既可以在组合卡片（`Dashboard → Combos`）上配置，也可以自 #6760 起，在 `Dashboard → Context & Cache → Compression Combos` 的“Assign to routing”列表中为每个路由组合配置，就位于上述管道分配复选框旁边。这两个界面都通过相同的 `PUT /api/combos/{id}` 端点持久化设置。
+此“Per-Combo Override”分配是与**路由组合压缩模式**覆盖（Default/Off/Lite/Standard/Aggressive/Ultra/Codex响应—字段的架构也接受`rtk`、 `stacked`和`omniglyph`） —覆盖不选择命名压缩组合管道；它只是设置`resolveCompressionPlan`咨询的`compressionMode`字段。它可以在组合卡 (`Dashboard → Combos`) 上设置，或者从#6760开始，在`Dashboard → Context & Cache → Compression Combos`上“分配到路由”列表中的每个路由组合上设置，就在上面记录的管道分配复选框旁边。两个表面通过相同的`PUT /api/combos/{id}`端点持续存在。
 
-### 每个请求的覆盖设置
+### 每个请求覆盖
 
-发送 `x-omniroute-compression` 请求标头，可以覆盖单个请求的压缩计划。它具有最高优先级——优先于路由组合覆盖设置、活动配置文件、自动触发和面板 Default。未知值会被忽略（请求不会被拒绝），并且全局主开关仍会控制所有功能：当全局关闭压缩时，该标头无法将其开启。可用值：
+省略`x-omniroute-compression`以使用配置的计划，除非操作员选择加入，否则会跳过有损步骤。发送标头以覆盖HTTP请求的计划，或在Codex响应WebSocket握手上设置每次打开该连接的覆盖。全局和每键关闭开关仍然适用；标头无法重新打开压缩。具有显式引擎列表的键限制了请求可以使用的引擎。
 
-| Value         | Effect                                                                          |
-| ------------- | ------------------------------------------------------------------------------- |
-| `off`         | 此请求不进行压缩。                                                              |
-| `default`     | 面板派生的 Default 配置文件（忽略活动配置文件）。不会启用有损引擎。             |
-| `safe`        | 与省略该标头相同。                                                              |
-| `allow-lossy` | 保留此请求的操作员计划，包括摘要、相关性过滤器和样式重写。                      |
-| `engine:<id>` | 在启用时使用单个引擎，例如 `engine:rtk`。这是针对该引擎的每个请求选择加入设置。 |
-| `<combo>`     | 按名称（不区分大小写）优先匹配，然后按 ID 匹配的命名组合。                      |
+| 价值          | 影响                                                               |
+| ------------- | ------------------------------------------------------------------ |
+| `off`         | 此请求不压缩。                                                     |
+| `default`     | 面板派生的默认配置文件（忽略活动配置文件）。有损引擎被保留。       |
+| `safe`        | 使用已配置的计划并删除有损步骤。                                   |
+| `allow-lossy` | 保留此请求的操作员计划，包括摘要、相关性过滤器和样式重写。         |
+| `engine:<id>` | 启用时为单个引擎，例如`engine:rtk`。这是该引擎的每个请求选择加入。 |
+| `<combo>`     | 命名组合，首先按名称（不区分大小写）匹配，然后按 id 匹配。         |
 
-如果没有使用 `allow-lossy`、`engine:<id>` 或命名组合，则不会应用有损引擎。当有损 Default、自动触发或路由覆盖设置被降级时，OmniRoute 会按照配置顺序保留已配置堆叠管道中可识别的无损步骤。只有在没有任何已配置的无损步骤保留时，才会回退到 `session-dedup → lite`。
+例如`x-omniroute-compression: engine:codex-responses`选择启用**响应工具输出**引擎。 `x-omniroute-compression: allow-lossy`保留配置的计划。裸模式名称（例如`standard`不是选择器，除非保存的压缩配置文件具有该名称。无法识别的值将被忽略，因此请求遵循配置的策略。
 
-Settings 面板的**Effective pipeline**预览显示通常的静态计划。当可以运行自动触发时，同一预览还会显示其条件有效管道，以便面板和不带标头的运行时解析保持一致。
+当有损默认、自动触发或路由覆盖降级时， OmniRoute会按顺序保留配置的堆叠管道中已识别的无损步骤。仅当没有配置的无损步骤存活时，它才会回退到`session-dedup → lite`。
 
-应用的计划会通过 `X-OmniRoute-Compression: <mode>; source=<source>` 响应标头返回，其中 `<source>` 为 `request-header`、`routing-override`、`active-profile`、`auto-trigger`、`default` 或 `off` 之一。
+设置面板的**有效管道**预览显示普通请求的计划，如果配置，还会显示满足自动触发阈值的请求的单独计划。
+
+应用的计划在`X-OmniRoute-Compression: <mode>; source=<source>`响应标头中回显，其中`<source>`是`request-header`、 `api-key`、 `routing-override`、 `active-profile`、 `auto-trigger`、 `default`或`off`之一。
 
 ### API
 
 ```bash
-# 获取压缩设置
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# 更新压缩设置
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# 预览特定的 RTK/stacked 负载
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# 列出 RTK 过滤器包
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# 直接测试 RTK，可选命令元数据
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -295,7 +307,7 @@ RTK 模式受 **[RTK AI](https://github.com/rtk-ai)** 开发的 **[RTK - Rust To
 
 ### 缓存感知压缩
 
-一些提供者（例如带有提示缓存的Anthropic ）支持**提示缓存**，这让他们可以缓存部分提示，以降低成本和延迟。启用缓存后，主动压缩实际上可以**伤害**性能，因为它更改了缓存的令牌，使缓存失效。
+一些提供者（例如带有提示缓存的Anthropic ）支持**提示缓存**，这让他们可以缓存部分提示，以降低成本和延迟。启用缓存后，主动压缩实际上可以**伤害**性能，因为它更改了缓存的令牌，使缓存无效。
 
 `cachingAware.ts`模块通过以下方式解决了这个问题**检测缓存上下文**和**调整压缩策略**因此。
 
@@ -333,11 +345,11 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 缓存感知压缩是**始终开启**—无需配置。只要压缩打开且目标提供程序支持提示缓存（Anthropic、 OpenAI等），它就会启动；不需要显式的`cache_control`标记—缓存提供程序单独触发降级，而单独的标记永远不会触发降级（标记检测提供缓存遥测，而不是策略决策）。
 
-OpenRouter仅算作`anthropic/*`模型的缓存提供程序： Claude代码请求保留其`cache_control`断点（最多 4 个），并且防护措施保护前缀，而其他所有OpenRouter系列（`openai/`、 `google/`、 `qwen/`等）保持剥离且不受防护。
+OpenRouter仅算作`anthropic/*`模型的缓存提供程序：请求保留客户端发送的`cache_control`断点（最多 4 个），并且防护保护前缀，而其他所有OpenRouter系列（`openai/`、 `google/`、 `qwen/`等）保持剥离和不受防护。
 
 #### 前缀稳定性（滚动断点）
 
-提供者通过内容匹配缓存的前缀，而不是通过断点所在的位置—而是断点决定缓存哪个前缀**根本不**。当客户端每次移动其断点时（Claude代码标记倒数第二条消息），在标记块上表现不同的转换会产生一个主体，其早期消息随着标记的前进而变化。然后，提供程序仅匹配仍与— （通常是系统提示符—匹配的最后一个断点，并重新计费之后的所有内容。
+提供者通过内容匹配缓存的前缀，而不是通过断点所在的位置—而是断点决定缓存哪个前缀**根本不**。当客户端每回合移动其断点时（Claude Code标记倒数第二条消息），在标记块上表现不同的转换会产生一个主体，其早期消息随着标记的前进而变化。然后，提供程序仅匹配仍与— （通常是系统提示符—匹配的最后一个断点，并重新计费之后的所有内容。
 
 Compression therefore has to stay a **pure function of the content**: `cache_control` is metadata that is carried through untouched, never a reason to skip a block. That rule binds the per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only after a later read/write touches the same path) and progressive aging (turn distance) are not functions of the message alone, which is why those ids are outside the deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly like an unmarked one for this reason (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone (`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and overlaying only the current request's markers.
 
@@ -426,9 +438,9 @@ Caveman输出模式是**选择加入**。打开压缩（`enabled: true`，压缩
 | 防倾斜复制和人工过滤         | `antislop-copy` | 具体的文案（无破折号、通用CTAs、流行语、聊天机器人终结者、发明的事实）加上人员规则： WCAG AA对比度、可见焦点、键盘范围、 empty/loading/error状态、移动回流。               | en、pt-BR、es、de、fr、it、ru、zh、ja、id、vi |
 | 简洁的CJK （文言）           | `terse-cjk`     | `full`/`ultra`用文言回答； `lite`只要求简短的回答，不带虚词、寒暄或修饰。                                                                                                  | zh（区域设置门控，见下文）                    |
 
-每种样式都提供三个强度级别— `lite`、 `full`、 `ultra` — ，每个级别都以共享边界子句（`SHARED_BOUNDARIES` in `outputMode.ts`）结尾，这使代码块、文件路径、命令、错误和URLs保持精确。 `terse-prose`和`terse-cjk`级别文本将标识符添加到该列表中。
+每种样式都提供三个强度级别— `lite`、 `full`、 `ultra` —，每个级别都以共享边界子句（`SHARED_BOUNDARIES` in `outputMode.ts`）结尾，这使代码块、文件路径、命令、错误和URLs保持精确。 `terse-prose`和`terse-cjk`级别文本将标识符添加到该列表中。
 
-`terse-cjk`在两个地方被区域设置连接到`zh` 。仅当仪表板UI语言为中文（`zh-CN`或`zh-TW`）时，“压缩设置”页面才会列出其行，并且仅当请求解析的语言（请参阅下面的语言选择）为`zh`时， `applyOutputStyles()`才会注入它。隐藏该行不会清除已保存的`terse-cjk`选择：设置API接受任何样式 ID，并且在页面上保存其他样式会保留它。在请求时， `applyOutputStyles()`语言检查是唯一的区域设置门。
+`terse-cjk`在两个地方被区域设置连接到`zh`。仅当仪表板UI语言为中文（`zh-CN`或`zh-TW`）时，“压缩设置”页面才会列出其行，并且仅当请求解析的语言（请参阅下面的语言选择）为`zh`时， `applyOutputStyles()`才会注入它。隐藏该行不会清除已保存的`terse-cjk`选择：设置API接受任何样式 ID，并且在页面上保存其他样式会保留它。在请求时， `applyOutputStyles()`语言检查是唯一的区域设置门。
 
 #### 注射的工作原理
 
@@ -441,15 +453,15 @@ Caveman输出模式是**选择加入**。打开压缩（`enabled: true`，压缩
 1. 带有字符串内容的前导系统消息：该块附加在其文本之后。
 2. 顶级`system`字段：该块附加在字符串文本之后，或作为新文本块添加到内容块数组中。
 3. 第一条带有字符串内容的后续系统消息：该块附加在其文本之后。
-4. 可缓存的Claude消息请求，无需系统提示，启用`cacheStableDecision` ：新的顶级`system`字段将块保留在前缀中。
+4. 无需系统提示即可缓存的Claude Messages请求，启用`cacheStableDecision` ：新的顶级`system`字段将块保留在前缀中。
 5. 一个可缓存的聊天完成请求，无需系统提示，启用`cacheStableDecision` ：领先的系统消息将块保持在同一位置。
 6. 否则附加尾随系统消息。 Claude翻译根据路由的系统转向策略来处理它。
 
-对于响应正文，自动清晰度检查`input`字符串或人类用户提交的`input`数组。该块被附加到`instructions`字符串，或者如果主体携带`input`并且没有`instructions`字符串，则变为`instructions` 。既没有字符串`instructions`字段也没有字符串或数组`input`的主体保持不变并作为`no_messages`跳过。
+对于响应正文，自动清晰度检查`input`字符串或人类用户提交的`input`数组。该块被附加到`instructions`字符串，或者如果主体携带`input`并且没有`instructions`字符串，则变为`instructions`。既没有字符串`instructions`字段也没有字符串或数组`input`的主体保持不变并作为`no_messages`跳过。
 
 #### 如何启用
 
-在仪表板中：**压缩上下文→压缩设置**(`/dashboard/context/settings`)，输出样式部分：每个样式一行，带有on/off切换器和级别选择器。样式在压缩本身打开时注入（页面的主切换， `enabled`）。这**自动清晰度绕过**切换开关位于**穴居人**页面（`/dashboard/context/caveman`），在其**输出方式**卡片。以编程方式，压缩配置将选择保留为：
+在仪表板中：**压缩上下文→压缩设置**(`/dashboard/context/settings`)，输出样式部分：每个样式一行，带有on/off切换器和级别选择器。样式在压缩本身打开时注入（页面的主切换， `enabled`）。这**自动清晰度绕过**切换开关位于**穴居人**页面 (`/dashboard/context/caveman`)，在其**输出方式**卡片。以编程方式，压缩配置将选择保留为：
 
 ```json
 {
@@ -460,23 +472,23 @@ Caveman输出模式是**选择加入**。打开压缩（`enabled: true`，压缩
 }
 ```
 
-向后兼容：当`outputStyles`为空时，旧的`cavemanOutputMode.enabled`设置映射到`cavemanOutputMode.intensity`处的`terse-prose` 。然后该块以`[OmniRoute Output Styles]`标记开始，旧的`applyCavemanOutputMode()`注入器在其中写入`[OmniRoute Caveman Output Mode]`。在标记下方，文本与 en、pt-BR、es、de、fr、it、ru、id 和 vi 中的遗留注入相匹配；在 ja 和 zh 中，它在边界子句之前带有一个额外的空格。 `terse-prose`翻译为 pt-BR、es、de、fr、it、ru、zh、ja、id 和 vi，因此解析语言为`hu`的请求将获取旧注入器使用匈牙利语文本的英语文本。
+向后兼容：当`outputStyles`为空时，旧的`cavemanOutputMode.enabled`设置映射到`cavemanOutputMode.intensity`处的`terse-prose`。然后该块以`[OmniRoute Output Styles]`标记开始，旧的`applyCavemanOutputMode()`注入器在其中写入`[OmniRoute Caveman Output Mode]`。在标记下方，文本与 en、pt-BR、es、de、fr、it、ru、id 和 vi 中的遗留注入相匹配；在 ja 和 zh 中，它在边界子句之前带有一个额外的空格。 `terse-prose`翻译为 pt-BR、es、de、fr、it、ru、zh、ja、id 和 vi，因此解析语言为`hu`的请求将获取旧注入器使用匈牙利语文本的英语文本。
 
-输出式语言选择（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：在`languageConfig.enabled`开启的情况下， `autoDetect`从`messages`或响应`input`中采样人类用户文本，并运行 Caveman 引擎的语言检测器 (`detectCompressionLanguage()`)。它读取最新的带有文本的用户提示，或者当`cavemanOutputMode.cacheStableDecision`打开时可缓存请求的第一个提示。检测器返回包含汉字且不含假名的文本的`zh` ；否则，它将返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示匹配的一个，并且`en`当没有匹配的—文本时，它无法分类得到英语，从不`defaultLanguage`，并且`vi`永远不会被检测到，尽管样式附带`vi`文本。当请求没有人类用户文本，或者`autoDetect`关闭时，先应用`defaultLanguage` ，然后应用英语。 `languageConfig.enabled`关闭时，语言为英语—除非压缩组合应用于请求（分配给请求的路由组合的组合，或默认压缩组合chatCore回退到内置堆叠管道）：应用组合将为该请求打开`languageConfig.enabled`并从组合的语言包设置`defaultLanguage` （如果它是组合的包之一，则保存的值，否则组合的第一个包，默认为`en`），而保存的值`autoDetect` （默认打开）仍然适用。 Caveman 输入引擎为每个文本部分选择不同的规则包语言— ，并且在自动检测关闭的情况下，在`enabledPacks`上门控。
+输出式语言选择（`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`）：在`languageConfig.enabled`开启的情况下， `autoDetect`从`messages`或响应`input`中采样人类用户文本，并运行 Caveman 引擎的语言检测器 (`detectCompressionLanguage()`)。它读取最新的带有文本的用户提示，或者当`cavemanOutputMode.cacheStableDecision`打开时可缓存请求的第一个提示。检测器返回包含汉字且不含假名的文本的`zh` ；否则，它将返回`it`、 `pt-BR`、 `es`、 `de`、 `fr`、 `ru`、 `ja`、 `hu`和`id`中具有最多提示匹配的一个，并且`en`当没有匹配的—文本时，它无法分类得到英语，从不`defaultLanguage`，并且`vi`永远不会被检测到，尽管样式附带`vi`文本。当请求没有人类用户文本，或者`autoDetect`关闭时，先应用`defaultLanguage`，然后应用英语。 `languageConfig.enabled`关闭时，语言为英语—除非压缩组合应用于请求（分配给请求的路由组合的组合，或默认压缩组合chatCore回退到内置堆叠管道）：应用组合将为该请求打开`languageConfig.enabled`并从组合的语言包设置`defaultLanguage` （如果它是组合的包之一，则保存的值，否则组合的第一个包，默认为`en`），而保存的值`autoDetect` （默认打开）仍然适用。 Caveman 输入引擎为每个文本部分选择不同的规则包语言—，并且在自动检测关闭的情况下，在`enabledPacks`上门控。
 
-样式×语言矩阵由`tests/unit/compression/output-styles-i18n-matrix.test.ts`固定：每个目录样式都需要测试的`BASELINE_LANGUAGES`中的一个条目；非语言环境门控的样式必须提供 pt-BR 翻译（语言环境门控`terse-cjk`不受此规则约束），除非它列在`KNOWN_ENGLISH_ONLY`中，它可能只包含根本没有翻译的样式—列出的具有任何翻译的样式无法通过测试；当样式丢失其`BASELINE_LANGUAGES`条目列出的语言时，该样式将无法通过测试。要添加样式，请参阅[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) 。
+样式×语言矩阵由`tests/unit/compression/output-styles-i18n-matrix.test.ts`固定：每个目录样式都需要测试的`BASELINE_LANGUAGES`中的一个条目；非语言环境门控的样式必须提供 pt-BR 翻译（语言环境门控`terse-cjk`不受此规则约束），除非它列在`KNOWN_ENGLISH_ONLY`中，它可能只包含根本没有翻译的样式—列出的具有任何翻译的样式无法通过测试；当样式丢失其`BASELINE_LANGUAGES`条目列出的语言时，该样式将无法通过测试。要添加样式，请参阅[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style)。
 
 ### 工具结果压缩
 
 `open-sse/services/compression/toolResultCompressor.ts`中的`compressToolResult()`压缩工具结果文本**5个策略**。它按此顺序尝试它们，并且检查与内容匹配的第一个启用的策略决定结果：
 
-1. **`fileContent`** ：3 行或更多行的内容，其中至少一行（忽略前导缩进）以`import `、 `export `、 `function `、 `class `、 `const `、 `let `、 `var `或`return ` （关键字加一个空格）开头，或者以`if`、 `for`或`while`后跟`(`或` (`开头，保留前 20 行和后 5 行，并标记省略的中间。
+1. **`fileContent`** ：3 行或更多行的内容，其中至少一行（忽略前导缩进）以`import`、 `export`、 `function`、 `class`、 `const`、 `let`、 `var`或`return` （关键字加一个空格）开头，或以`if`、 `for`或`while`后跟`(`或空格后跟`(`开头，保留前 20 行和后 5 行，并省略中间标记。
 2. **`grepSearch`** ：至少有一行`<path>:<digits>:`形式的内容，其中第一个冒号之前的文本没有空格，仅保留这些行，最多 30 行，后跟任何进一步匹配的计数和匹配文件的列表；其他所有行都会被删除。这样的一行足以触发该策略，因此以`12:30:45`等时间戳开头的日志行也算在内。
 3. **`shellOutput`** ：包含ANSI CSI序列（`ESC[`然后数字或分号然后字母，如颜色代码）或`$`后跟文本中任何位置的空格的输出将丢失这些序列（保留其他转义符，例如`ESC[?25l`或OSC窗口标题序列）并保留最后 50 行，连续重复的行折叠。因为此检查在`json`和`errorMessage`之前运行，所以当`shellOutput`打开时，包含此类`$`的JSON或错误输出永远不会到达它们。
 4. **`json`** ：以`{`或`[`开头（可选空格之后）并解析的超过 2,000 个字符的JSON负载被总结为：超过 7 个项目的数组保留其前 5 个和最后 2 个项目及其总数，对象保留其前 20 个键，每个嵌套对象或数组值替换为`{…N keys}`占位符（对于数组，N 是其长度）和`_remaining_<N>_keys`标记，对超过前 20 个的键进行计数。值被整个复制，因此 20 个或更少的键且没有嵌套值的对象只会重新缩进—一个缩小的对象会获得字符并保持不变。
-5. **`errorMessage`** ：在任何位置和任何字母大小写下包含`error:`、 `error ` （后跟一个空格的单词，如`no error found`）、 `[error]`、 `exception:`、 `exception `、 `[exception]`或`traceback`的输出保留其第一行、接下来的 10 行和最后 3 行，并用`… [N frames elided] …`标记代替它们之间的行。仅当第一行后面有超过 13 行时，标记才会出现，因此 14 行或更少的错误输出不会缩短（在 12 或 13 行时，最后 3 行重复行已经保留）。
+5. **`errorMessage`** ：输出包含任意字母大小写的`error:`、 `error` （后跟空格的单词，如`no error found`）、 `[error]`、 `exception:`、 `exception`后跟空格， `[exception]`或`traceback`保留其第一行、接下来的 10 行和最后 3 行，并用`… [N frames elided] …`标记代替它们之间的行。仅当第一行后面有超过 13 行时，标记才会出现，因此 14 行或更少的错误输出不会缩短（在 12 或 13 行时，最后 3 行重复行已经保留）。
 
-一个策略匹配后，即使是没有保存任何内容的策略，后面的策略也不会被尝试。当匹配策略未保存估计标记（长度÷ 4，向上舍入） — ，例如 25 行或更少的类似代码的文件，或者包含 7 个或更少—超过 2,000 个字符的JSON数组，激进引擎将保留原始工具结果：当`saved`为 0 或更低时，调用者（`compressAggressive()`和`compressAnthropicToolResultBlock()`）都保留原始结果，而`compressToolResult()`本身仍然返回该策略的输出。工具结果步骤并不是最终结论：引擎的后备摘要器仍然可以缩短长度超过 8,192 个字符的`tool`或`function`消息（`maxTokensPerMessage`， 2,048，乘以 4）。
+一个策略匹配后，即使是没有保存任何内容的策略，后面的策略也不会被尝试。当匹配策略未保存估计标记（长度÷ 4，向上舍入） —，例如 25 行或更少的类似代码的文件，或者包含 7 个或更少—超过 2,000 个字符的JSON数组，激进引擎将保留原始工具结果：当`saved`为 0 或更低时，调用者（`compressAggressive()`和`compressAnthropicToolResultBlock()`）都保留原始结果，而`compressToolResult()`本身仍然返回该策略的输出。工具结果步骤并不是最终结论：引擎的后备摘要器仍然可以缩短长度超过 8,192 个字符的`tool`或`function`消息（`maxTokensPerMessage`， 2,048，乘以 4）。
 
 #### 何时使用
 

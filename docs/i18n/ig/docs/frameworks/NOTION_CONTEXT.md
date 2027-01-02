@@ -30,37 +30,29 @@ Njikọta a bụ wrapper dị mfe ma sie ike nke dị n'elu Notion REST API gọ
   `NotionTimeoutError`.
 - **Nhicha ozi** nke na-ewepụ iberibe yiri stack trace tupu e gosipụta ha.
 
-## Nhazi
+## Melite
 
-Enweghị **environment variable** maka token Notion — a na-echekwa ya na tebụl SQLite
-`key_value` (namespace `notion`, key `integration_token`) site na
-`src/lib/db/notion.ts`. Hazie ya site na taabụ **Isi Iyi Ọnọdụ** nke dashboard Endpoint
-(`NotionSourceCard`, nke bụ nwanne `ObsidianSourceCard`), ma ọ bụ site na REST API ntọala.
+Enwere** enweghị mgbanwe gburugburu ebe obibi** maka akara — Notion a na-echekwa ya na tebụl SQLite `key_value` (namespace `notion`, igodo `integration_token`) site na `src/lib/db/notion.ts`. Hazie ya site na** Isi mmalite okwu** tab nke dashboard Endpoint ( nwanne `ObsidianSourceCard` `NotionSourceCard`), ma ọ bụ site na ntọala REST API.
 
 > [!NOTE]
-> Token ahụ bụ **token njikọta ime Notion**. Mepụta integration na
-> <https://www.notion.com/my-integrations>, wee kesaa peeji/database ndị ịchọrọ ka
-> OmniRoute nweta na integration ahụ (usoro ikike Notion dabere na nkekọrịta,
-> ọ bụghị workspace niile).
+> Ihe ngosi bụ a**Notion esịtidem mbanye token** . Mepụta njikọta na <https://www.notion.com/my-integrations>, wee kesaa pages/databases nke ịchọrọ OmniRoute iji nweta njikọ ahụ (ụkpụrụ ikike Notion dabere na nkekọrịta, ọ bụghị ebe ọrụ n'obosara).
 
 ### Hazie site na REST
 
 ```bash
-# Chekwaa + nyochaa token integration (POST na-enyocha site n'ime ọchụchọ ule)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Lelee ọnọdụ njikọ
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Kwụpụ njikọ (na-ehichapụ token echekwara)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Ụzọ atọ a niile chọrọ nyocha njirimara dashboard (`isAuthenticated`). Na `POST`,
-OmniRoute na-echekwa token ahụ ma na-eme ọchụchọ ule nwere nsonaazụ 1 ozugbo; ọ bụrụ na Notion
-weghachite ihe njehie, a ga-ehichapụ token ahụ, oku ahụ adaakwa na `400`.
+Ụzọ atọ a chọrọ nyocha dashboard (`isAuthenticated`). Na `POST`, OmniRoute buru ụzọ jiri akara ọhụrụ na-eme nyocha nyocha 1. Ọ bụrụ na Notion ajụ ya, ma ọ bụ enweghị ike iru ya, oku a ga-ada na `400` na akara ngosi echekwara na-anọkwa ebe ahụ. Ihe nrịbama bara uru wee dochie nke echekwara; Ọ bụrụ na enweghị ike ịchekwa ya, oku a daa na `500`.
 
 ## ngwá ọrụ MCP (6)
 

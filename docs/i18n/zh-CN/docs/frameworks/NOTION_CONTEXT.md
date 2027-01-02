@@ -28,34 +28,27 @@ OmniRoute 可以连接到 **Notion** 工作区，将其用作**上下文源**—
 
 ## 设置
 
-Notion 令牌**没有对应的环境变量**——它通过
-`src/lib/db/notion.ts` 存储在 SQLite 的 `key_value` 表中（命名空间为 `notion`，键为 `integration_token`）。可在端点控制面板的 **Context Sources** 选项卡中进行配置
-（`ObsidianSourceCard` 的同级组件 `NotionSourceCard`），也可以通过设置 REST API 进行配置。
+有**没有环境变量**对于Notion令牌—它通过`src/lib/db/notion.ts`存储在SQLite `key_value`表（命名空间`notion`，键`integration_token`）中。配置它从**上下文来源**Endpoint 仪表板的选项卡（`ObsidianSourceCard`的兄弟`NotionSourceCard`），或通过设置REST API。
 
 > [!NOTE]
-> 此令牌是 **Notion 内部集成令牌**。请在
-> <https://www.notion.com/my-integrations> 创建集成，然后将希望
-> OmniRoute 访问的页面/数据库共享给该集成（Notion 的权限模型基于共享，
-> 而非整个工作区）。
+> 令牌是一个**Notion内部集成令牌**。在<https://www.notion.com/my-integrations>创建集成，然后共享您希望OmniRoute通过该集成访问的pages/databases （Notion的权限模型是基于共享的，而不是工作区范围的）。
 
-### 通过 REST 配置
+### 通过REST配置
 
 ```bash
-# 保存并验证集成令牌（POST 会通过发起一次测试搜索进行验证）
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# 检查连接状态
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# 断开连接（清除已存储的令牌）
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-这三种方法均需要通过控制面板身份验证（`isAuthenticated`）。执行 `POST` 时，
-OmniRoute 会保存令牌并立即运行一次仅返回 1 条结果的测试搜索；如果 Notion
-返回错误对象，则会清除令牌，并使该调用以 `400` 失败。
+所有三种方法都需要仪表板身份验证 (`isAuthenticated`)。在`POST`上， OmniRoute首先使用新令牌运行 1 结果测试搜索。如果Notion拒绝它，或者无法到达，则调用失败并显示`400`，并且已保存的令牌保留在原处。然后，一个有效的令牌将替换已保存的令牌；如果无法存储，则调用失败并显示`500`。
 
 ## MCP工具 (6)
 

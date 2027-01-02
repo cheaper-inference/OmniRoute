@@ -10,6 +10,8 @@ OmniRoute tiene tres mecanismos de resiliencia distintos pero relacionados. Cada
 
 > Fuente: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Prioridad de entorno frente a panel para cambios de resiliencia.** Los conmutadores de resistencia de inclusión seleccionados desde el entorno — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — solo proporcionan el _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). Un booleano persistió en `resilienceSettings` (Dashboard →** Configuración de resiliencia →** / `PATCH /api/resilience`, almacenado en `key_value`) gana sobre el valor env: la normalización (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) mantiene el booleano almacenado siempre que exista. Establecer dicha var de entorno en `true` en una implementación donde el panel ya guardó `false` por lo tanto, no cambia nada — activa la palanca** Configuración de resiliencia →** (o borre el campo almacenado) en su lugar.
 
 ## 1. Disyuntor del proveedor
@@ -84,7 +86,7 @@ Por debajo del umbral el proveedor está** no** considerado enfriamiento; un éx
 
 - base OAuth : 5s
 - Base de clave API: 3s
-- Clave API 429: prefiere el texto de reinicio `Retry-After`/reset headers/parseable ascendente
+- Clave API 429: prefiere el texto de restablecimiento `Retry-After` /reset headers/parseable ascendente
 - Retroceso: `baseCooldownMs * 2 ** failureIndex`
 
 **Retraso de reintento por proveedor.** La página de detalles del proveedor tiene una** Retraso de reintento** seleccionar (Auto, 15s hasta 1h). Guarda `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, hasta `PATCH /api/resilience`). Cuando un error de límite de velocidad no incluye ninguna sugerencia de reintento ascendente, ese valor reemplaza el retroceso escalado para el proveedor y restablece `backoffLevel` a 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Prioridad para un error de velocidad limitada, el más alto primero: sugerencia de reintento ascendente, luego `providerSpecificData.rotationOverrides.rateLimitResetSeconds` por conexión, luego el retraso de reintento por proveedor, luego env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` y luego el retroceso escalado. Auto elimina el campo. Sólo afecta al motivo límite de tarifa, nunca a estados terminales.
@@ -105,7 +107,7 @@ Por debajo del umbral el proveedor está** no** considerado enfriamiento; un éx
 
 **Señal de latencia voluntaria para la selección de cuenta `p2c`.** Cada intento enviado registra su tiempo hasta el primer byte y el resultado por conexión (y por modelo + de conexión) en una ventana móvil en memoria: las últimas 20 muestras en 15 minutos (`open-sse/services/connectionLatencyTracker.ts`, registrado desde `safeLogEvents()` en `src/sse/handlers/chatHelpers.ts`). Cuando `resilienceSettings.p2cLatency.weight` está por encima de `0` (rango 0-20, `0` = predeterminado desactivado), `compareP2CConnections()` en `src/sse/services/auth.ts` suma puntos `weight` para cada candidato del par. La mitad de eso proviene de la latencia como proporción del candidato más rápido (el doble de lento requiere la mitad completa) y la otra mitad de la tasa de error continuo. El término se aplica sólo cuando ambos candidatos tienen al menos 3 muestras, por lo que las cuentas nuevas no son penalizadas y su límite se mantiene por debajo de las penalizaciones por cuotas bloqueadas y cuotas agotadas. Esa regla significa que una cuenta lenta sigue ganando empates contra una que nunca ha sido probada, por lo que la que no ha sido probada nunca obtiene sus primeras muestras. `p2cLatency.oneSidedFloorMs` (rango 0-600000, `0` = predeterminado desactivado) opta por una comparación unilateral: cuando solo un candidato tiene 3 muestras, recibe la penalización de latencia si su TTFB promedio está por encima del piso, medido contra el piso (el doble del piso toma la mitad completa), más su mitad de tasa de error. El candidato no probado nunca es penalizado. No agrega ningún circuito propio: las cuentas fallidas todavía son manejadas por las capas de enfriamiento, bloqueo y disyuntor. Configúrelo con `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` o `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` para agregar el piso de un lado.
 
-**Los marcos de razonamiento reinician el presupuesto de estancamiento de contenido.** Un modelo de razonamiento puede pensar durante minutos antes de su primer token visible: Claude transmite fotogramas `thinking_delta` cuyo texto de pensamiento puede estar vacío, y Respuestas API transmite un elemento de razonamiento tras otro. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) reconoce estos fotogramas y el perro guardián reinicia su presupuesto en cada uno de ellos en lugar de cancelar el turno. Todavía no son resultados del modelo, por lo que un turno que termina solo con razonamiento todavía se informa como vacío, y un turno que deja de razonar y solo envía latidos aún activa el perro guardián.
+**Los marcos de razonamiento reinician el presupuesto de estancamiento de contenido.** Un modelo de razonamiento puede pensar durante minutos antes de su primer token visible: Claude transmite fotogramas `thinking_delta` cuyo texto de pensamiento puede estar vacío, y Responses API transmite un elemento de razonamiento tras otro. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) reconoce estos fotogramas y el perro guardián reinicia su presupuesto en cada uno de ellos en lugar de cancelar el turno. Todavía no son resultados del modelo, por lo que un turno que termina solo con razonamiento todavía se informa como vacío, y un turno que deja de razonar y solo envía latidos aún activa el perro guardián.
 
 Los marcos binarios `reasoningContentEvent` de Kiro con una firma no vacía conservan esta actividad de razonamiento a través del ejecutor como un delta `reasoning_content` vacío. La firma no se envía. Los metadatos, los marcos incompletos y las firmas vacías no reinician el presupuesto de contenidos; el tiempo de espera de flujo activo independiente y la cancelación del cliente aún se aplican (`open-sse/executors/kiro/reasoning.ts`).
 
@@ -125,13 +127,13 @@ Estos persisten hasta que las credenciales cambian o un operador las restablece.
 
 - el enfriamiento persistente nunca se mantiene: `buildMergedConnectionUpdate()` en `src/lib/db/providers.ts` elimina un `rateLimitedUntil` futuro, un `testStatus` transitorio (`unavailable` / `rate_limited`) y `backoffLevel` hasta `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), cualquiera que sea el escritor que los haya producido; `setConnectionRateLimitUntil()` es una operación no operativa;
 - habilitar la bandera borra lo que ya persistía y `clearCoolingForOptedOutConnections()` barre esas filas al inicio;
-- los bloqueos de modelos (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), los tiempos de reutilización Codex child (codex/spark), el disyuntor con alcance de conexión, el rastreador de tiempo de reutilización combinado por conexión, el bloque de semáforo de cuenta y las pausas ascendentes del administrador de límite de velocidad, todos leen `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, caché de 2 s).
+- los bloqueos de modelo (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), los tiempos de reutilización Codex child (codex/spark), el disyuntor con alcance de conexión, el rastreador de tiempo de reutilización combinado por conexión, el bloque de semáforo de cuenta y las pausas ascendentes del administrador de límite de velocidad, todos leen `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, caché de 2 s).
 
 Los estados de terminal (`banned`, `expired`, `credits_exhausted`, `deactivated`) aún desconectan la conexión, al igual que la protección de gasto de "bloqueo de uso adicional" Claude (`lastErrorSource: "extra_usage"`), que es una política del operador en lugar de enfriamiento. Los mecanismos de todo el proveedor (disyuntor del proveedor, ventana de enfriamiento del proveedor) no se ven afectados.
 
 ### Muro de uso Claude OAuth : restablecimiento del límite de sesión + del carril de menor prioridad
 
-**Alcance:** Una conexión de suscripción Claude (OAuth). Ambas características son** suscripción por conexión** (Edite la conexión → Claude sección → `lowPriorityMode` / `autoLimitReset` en `providerSpecificData`, ambos desactivados por defecto) y refleje los comandos `/low-priority` y `/limit-reset` del Código Claude (contrato de cable capturado del Código Claude 2.1.263).
+**Alcance:** Una conexión de suscripción Claude (OAuth). Ambas características son** suscripción por conexión** (Edite la conexión → Claude sección → `lowPriorityMode` / `autoLimitReset` en `providerSpecificData`, ambos predeterminados desactivados) y refleje los comandos Claude Code y `/low-priority` `/limit-reset` (contrato de cable capturado de Claude Code 2.1.263).
 
 **Implementación:**
 
@@ -145,8 +147,8 @@ Los estados de terminal (`banned`, `expired`, `credits_exhausted`, `deactivated`
 **Carril de menor prioridad** (`lowPriorityMode`):
 
 - En el muro 429, el ejecutor acepta la oferta e inmediatamente vuelve a intentar la** mismo** cuenta con `anthropic-usage-limit: slow`; el carril permanece activo hasta el `anthropic-ratelimit-unified-reset` anunciado (+ 60s Grace) y cada solicitud en esa ventana lleva el encabezado. El 429 interceptado nunca llega a `handleChatCore`, por lo que la conexión es** no** se pone en tiempo de reutilización y no se gira.
-- `anthropic-ratelimit-unified-slow-status` en respuestas posteriores: `active` / `not_needed` mantienen el carril; `slot_busy` (429) o un `529` esperan el `anthropic-ratelimit-unified-slow-retry-after` del servidor (predeterminado 20 s, abrazadera 5-600 s, ± 30 % de fluctuación) y vuelven a intentarlo, limitado por `anthropic-ratelimit-unified-slow-max-wait` (predeterminado 20 min, abrazadera 1 min-6 h) — después de que termina el carril y un enfriamiento de 10 minutos bloquea la nueva aceptación. La espera también está limitada por lo que queda del tiempo de espera de inicio ascendente de la solicitud (`resolveFetchStartTimeout`, 10 min de forma predeterminada) menos un margen de 5 s: sin ese límite, la espera máxima predeterminada de 20 minutos sobreviviría a la solicitud y la suspensión se cancelaría a mitad de la espera, apareciendo un `TimeoutError` en lugar del elegante `max_wait` end + cool-off.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, un rollover de ventana de 5 h, o `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (que finaliza como `extra_usage` en cualquier estado, ya que el excedente pagado ahora cubre la pared) finaliza el carril; la respuesta luego fluye hacia la ruta de enfriamiento normal. `budget_exhausted` se recuerda hasta el reinicio del presupuesto anunciado (≤ 8 días).
+- `anthropic-ratelimit-unified-slow-status` en respuestas posteriores: `active` / `not_needed` mantienen el carril; `slot_busy` (429) o un `529` esperan el `anthropic-ratelimit-unified-slow-retry-after` del servidor (predeterminado 20 s, abrazadera 5-600 s, ± 30 % de fluctuación) y vuelven a intentarlo, limitado por `anthropic-ratelimit-unified-slow-max-wait` (predeterminado 20 min, abrazadera 1 min-6 h) — después de que termina el carril y un enfriamiento de 10 minutos bloquea la re-aceptación. La espera también está limitada por lo que queda del tiempo de espera de inicio ascendente de la solicitud (`resolveFetchStartTimeout`, 10 min de forma predeterminada) menos un margen de 5 s: sin ese límite, la espera máxima predeterminada de 20 minutos sobreviviría a la solicitud y la suspensión se cancelaría a mitad de la espera, apareciendo un `TimeoutError` en lugar del elegante `max_wait` end + cool-off.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, un rollover de ventana de 5h, o `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (que finaliza como `extra_usage` en cualquier estado, ya que el excedente pagado ahora cubre la pared) finaliza el carril; la respuesta luego fluye hacia la ruta de enfriamiento normal. `budget_exhausted` se recuerda hasta el reinicio del presupuesto anunciado (≤ 8 días).
 - La verificación del muro se ejecuta después de los 400 reintentos intraintentos impulsados por el propio ejecutor (edición de contexto, abrazaderas thinking/effort, aprendizaje automático de parámetros), por lo que un muro 429 que solo emerge en uno de esos reintentos aún se intercepta en lugar de alcanzar la ruta de enfriamiento.
 - El estado está en memoria por conexión (un reinicio cuesta un muro adicional 429 para volver a aceptarlo).
 
@@ -200,16 +202,16 @@ Guardias de regresión: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/ba
 
 **Alcance:** una sesión de cliente (encabezado `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) anclada a una conexión, para** cualquier** proveedor.
 
-**Objetivo:** mantenga un agente de múltiples turnos (código Claude, asistente, agentes personalizados) en la misma cuenta en todas las solicitudes, lo que reduce la pérdida de contexto entre cuentas y los repetidos arranques en frío 429 en proveedores con estado de sesión por cuenta.
+**Objetivo:** mantenga un agente de múltiples turnos (Claude Code, Aider, agentes personalizados) en la misma cuenta en todas las solicitudes, lo que reduce la pérdida de contexto entre cuentas y los repetidos arranques en frío 429 en proveedores con estado de sesión por cuenta.
 
 **Implementación:**
 
 - resolución TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nuevos pines: `fill-first`, `priority` y `cost-optimized` fijan una nueva sesión en la primera cuenta elegible en orden de prioridad (omitiendo las cuentas en su límite de simultaneidad), de modo que las prioridades más bajas permanezcan solo en conmutación por error. Las otras estrategias de cuenta lo fijan en la cuenta utilizada menos recientemente (`startsNewSessionsOnLru()`).
+- Nuevos pines: `fill-first`, `priority` y `cost-optimized` fijan una nueva sesión en la primera cuenta elegible en orden de prioridad (omitiendo las cuentas en su límite de simultaneidad), de modo que las prioridades más bajas permanezcan solo en conmutación por error. `expiry-first` con `expiryFirstOrder: "deadline"` lo fija a la cuenta cuya cuota se restablece primero. Las otras estrategias de cuenta, y `expiry-first` en su orden `rate` predeterminado, lo fijan a la cuenta utilizada menos recientemente (`startsNewSessionsOnLru()`).
 - Extracción de encabezado (genérico, cualquier proveedor): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabla de pines persistentes: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Configuración: `sessionAffinityTtlMs` ( TTL global en ms, `0` deshabilitado) — `src/lib/db/settings.ts`. Se cambió el nombre del `codexSessionAffinityTtlMs` exclusivo del Codex por la migración `124_generic_session_affinity_ttl.sql`, que transfiere cualquier Codex TTL configurado previamente como el nuevo valor predeterminado.
+- Configuración: `sessionAffinityTtlMs` ( TTL global en ms, `0` deshabilitado) — `src/lib/db/settings.ts`. Se cambió el nombre del `codexSessionAffinityTtlMs` exclusivo del Codex por la migración `124_generic_session_affinity_ttl.sql`, que transfiere cualquier Codex TTL configurado previamente como nuevo valor predeterminado.
 
 Antes de #7274, `resolveSessionAffinityTtlMs()` se vinculaba a `0` para todos los proveedores excepto `codex`, por lo que la configuración TTL (y los encabezados de sesión) no tenía ningún efecto en ningún otro lugar a pesar de que el mecanismo de fijación y la extracción de encabezados ya eran independientes del proveedor. La solución eliminó ese retorno anticipado; TTL ahora se aplica uniformemente a todos los proveedores una vez configurados globalmente por encima de `0`.
 
@@ -381,6 +383,8 @@ Las cuentas de suscripción (GLM, MiniMax, etc.) a menudo aceptan solo ~ 1 a 3 s
 
 Cada conexión de proveedor puede declarar un límite máximo `max_concurrent` (`provider_connections.max_concurrent`, establecido en la conexión modal / API / DB). Déjalo vacío sin límite. Esta es la única perilla que controla la capa de serialización debajo de — y la establece en la simultaneidad real de la cuenta (por ejemplo, GLM ~ 1, MiniMax ~ 2).
 
+En un combo con una estrategia ordenada, un objetivo cuyas conexiones están al límite se pasa por alto mientras que otro objetivo puede atender la solicitud. Cuando un paso no nombra ninguna conexión, la estrategia de cuenta del proveedor elige entre las conexiones que todavía tienen un espacio. Cuando ninguno puede, o cuando el combo tiene un solo objetivo, un paso que no nombra ninguna conexión espera un espacio. Un paso que nombra su conexión, o que la estrategia se expande a un objetivo por conexión, no espera a menos que su proveedor tenga su propia cola de cuentas: cuando se omite cada paso de esta manera, la respuesta es `429 concurrency_limited`. Con `queueDepth` encima de `0` en el combo, ambos tipos de pasos esperan hasta `queueTimeoutMs` para obtener un espacio antes de que el combo continúe.
+
 ### Límites de simultaneidad por modelo (`modelConcurrency`)
 
 Una conexión también puede declarar límites de concurrencia exactos por modelo dentro de su mapa `rateLimitOverrides` :
@@ -407,15 +411,36 @@ glm-5=1
 glm-4.7=3
 ```
 
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Límite de solicitudes diarias por conexión (`rpd`)
+
+`rateLimitOverrides.rpd` limita la cantidad de solicitudes de chat que envía una conexión por día. Configúrelo en el modal de conexión (** El límite de velocidad anula → RPD** ) o a través de la API; `0` o un campo en blanco significa que no hay límite:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Reiniciar:** `rolling` (predeterminado) cuenta las últimas 24 horas; `fixed` comienza un nuevo día en `rpdResetTime` (UTC, `00:00` predeterminado).
+- **Ventana:** `rpdWindowHours` (1–24, predeterminado 24) acorta el período que cubre el límite. Rolling cuenta tantas horas atrás. Se corrigió el conteo de ventanas de esa longitud desde `rpdResetTime` y comienza desde allí todos los días: `5` desde `00:00` se reinicia a las 05, 10, 15, 20 y 00 h.
+- **Lo que cuenta:** cada intento de chat entregado al proveedor, los fallidos y las pruebas del modelo de panel incluidas. Una solicitud que la cola local rechaza le devuelve su espacio.
+- **En la gorra:** la conexión obtiene `rate_limited_until` = su siguiente reinicio y la solicitud se dirige a otra cuenta o destino combinado. Al no quedar nada, el cliente recibe un error de límite de tasa. Se trata de un rechazo local: ni fallo del interruptor, ni bloqueo del modelo.
+- **cambiando la tapa** levanta la pausa que escribió el viejo y lleva la cuenta. Un tiempo de reutilización más largo establecido por el proveedor nunca se acorta ni se elimina.
+- **Reanudar:** Los recuentos se mantienen en `key_value` (espacio de nombres `rpdCounters`), se escriben en 15 segundos y al apagar.
+
 ### Serialización de solicitudes de cuota compartida
 
-Cuando un envío de cuota compartida apunta a una conexión que declara un `max_concurrent` positivo, las solicitudes simultáneas a esa** cuenta** se serializan a través de un semáforo por conexión (clave `qsconn:<connectionId>`): solicitudes excesivas** espera en la cola** en lugar de inundar la cuenta. Es** falla de apertura** — una cola saturada o un tiempo de espera continúa sin un espacio en lugar de rechazar una solicitud despachable. Alternar** Configuración → Resiliencia → Simultaneidad de cuota compartida por conexión** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, activado por defecto). Sin un límite `max_concurrent` el comportamiento no cambia.
+Cuando un envío de cuota compartida apunta a una conexión que declara un `max_concurrent` positivo, las solicitudes simultáneas a esa** cuenta** se serializan a través de un semáforo por conexión (clave `qsconn:<connectionId>`): solicitudes excesivas** espera en la cola** en lugar de inundar la cuenta. Es** falla de apertura** — una cola saturada o un tiempo de espera continúa sin un espacio en lugar de rechazar una solicitud despachable. Alternar** Configuración → Resiliencia → Simultaneidad por conexión de cuota compartida** (`resilienceSettings.quotaShareConcurrencyLimit.enabled`, activado por defecto). Sin un límite `max_concurrent` el comportamiento no cambia.
 
 > La puerta de enrutamiento de cuota compartida (`selectQuotaShareTarget`, DRR + P2C) en sí misma se abre a prueba de fallos y solo _desprioriza_ una conexión con límite máximo — con un grupo de conexiones únicas que no puede limitar, por lo que este semáforo es lo que realmente contiene la inundación.
 
 ### Reintento combinado con tiempo de reutilización
 
-Para cada estrategia de combo (cuando está habilitada), una solicitud que cristalizaría un 429 para un tiempo de reutilización transitorio SHORT espera y se vuelve a enviar en lugar de devolver el 429 — Esto cubre ventanas TPM/RPM de clase Gemini (~ 60s reintento posterior) en combos de múltiples modelos, por ejemplo, ambos objetivos de un combo de 2 modelos alcanzan un límite de velocidad por modelo. Delimitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) en** Configuración → Resiliencia** . Nunca espera por motivos `quota_exhausted` (bloqueado hasta medianoche) o auth/not-found. Con `comboTimeoutMs` configurado, una espera que no puede terminar antes de esa fecha límite no comienza (#18998): el combo responde de inmediato con su respuesta terminal en lugar de un `COMBO_TIMEOUT` 504.
+Para cada estrategia de combo, excepto round robin, fusión y canalización (cuando están habilitadas), una solicitud que cristalizaría un 429 para un tiempo de reutilización transitorio SHORT espera y se vuelve a enviar en lugar de devolver el 429 — Esto cubre ventanas TPM/RPM de clase Gemini (~ 60s reintento después) en combos de múltiples modelos, por ejemplo, ambos objetivos de un combo de 2 modelos que alcanzan un límite de velocidad por modelo. Delimitado por `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) en** Configuración → Resiliencia** ; `COMBO_COOLDOWN_WAIT_*` env vars establece los valores predeterminados hasta que se guarda un valor allí. Nunca espera por motivos `quota_exhausted` (bloqueado hasta medianoche) o auth/not-found. Con `comboTimeoutMs` configurado, una espera que no puede terminar antes de esa fecha límite no comienza (#18998): el combo responde de inmediato con su respuesta terminal en lugar de un `COMBO_TIMEOUT` 504.
+
+Un objetivo cuyo bloqueo se agotó mientras un objetivo más lento todavía se negaba ya está libre, por lo que el combo comienza una ronda adicional a la vez en lugar de esperar al más lento. La ronda extra no cuenta para `maxAttempts`, pero sus llamadas cuentan para `maxGlobalAttempts`. Si falla, la siguiente espera es para los objetivos que todavía estaban bloqueados cuando comenzó, y esa espera cuenta. No hay ronda extra cuando no se permite esperar o cuando `comboTimeoutMs` deja menos tiempo que el que tomó la última ronda.
+
+Round-robin todavía usa esta espera para un turno de Codex nativo anclado a una conexión.
 
 Un combo puede optar por no participar con `config.comboCooldownWaitEnabled: false`. Solo `false` literal deshabilita estas esperas combinadas compartidas (esperas de enfriamiento posteriores al envío y esperas circuit-open/model-lock previas al envío) y su extensión de tiempo de espera de presupuesto de espera. Missing o `true` preserva la política global; `true` no puede habilitar la espera deshabilitada globalmente. Un `targetTimeoutMs` explícito todavía gana. Esta exclusión voluntaria no cambia la espera previa al envío separada del Codex nativo.
 
@@ -727,7 +752,7 @@ Providers in `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode family) are treated as I
 
 - **22 estrategias de enrutamiento** (prioridad, ponderado, round-robin, retransmisión de contexto, llenado primero, p2c, aleatorio, menos usado, de costo optimizado, con reconocimiento de reinicio, ventana de reinicio, vencimiento primero, espacio libre, ponderado por cuota, aleatorio estricto, automático, lkgp, optimizado por contexto, optimizado por caché, fusión, canalización, jev) — ver [AUTO-COMBO.md](../routing/AUTO-COMBO.md).
 - **Enrutamiento con reconocimiento de reinicio** (v3.8.0) — prioriza las conexiones según el tiempo de restablecimiento de la cuota.
-- **Degradación del modo de fondo** Respuestas — API `background: true` degradado para sincronizarse con advertencia.
+- **Degradación del modo de fondo** — una solicitud Responses API que pasa por Finalizaciones de chat pierde `background: true` y se completa sincrónicamente, con una advertencia en el registro. Los proveedores que utilizan Responses API directamente aún no lo admiten: consulte [Solución de problemas](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Detección dinámica de límite de herramienta** — da marcha atrás a los proveedores cuando se alcanzan los límites del recuento de herramientas.
 - **Respaldo de emergencia** — controlado por `OMNIROUTE_EMERGENCY_FALLBACK`; los operadores pueden anularlo desde la página Indicadores de funciones sin reiniciar. Los objetivos combinados y las sondas automatizadas (la prueba de la cuenta del panel, la prueba combinada en vivo, las evaluaciones) nunca lo realizan, por lo que una prueba informa el error de la cuenta probada.
 

@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` ve `--api-key` `omniroute` seçenekleridir. Bunları komutunuzda tekrar beyan etmeyin: yukarıdaki gibi `cmd.optsWithGlobals()` okuyun.
+
 ## Eklenti bağlamı API'si
 
 `register(program, ctx)` işlevine iletilen `ctx` nesnesi:

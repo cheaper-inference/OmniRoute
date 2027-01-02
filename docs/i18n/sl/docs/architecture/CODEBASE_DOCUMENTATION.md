@@ -294,7 +294,7 @@ Prek teh modulov vedno uvozite podatke, sinhronizacijo, OAuth, spretnosti, pomni
 
 Datoteke najvišje ravni v `src/lib/`:
 
-- Stara različica `localDb.ts` je bila odstranjena. Uporabniki — uvažajo določene module `src/lib/db/*` neposredno.
+- Stari sod `localDb.ts` je bil odstranjen. Uporabniki — uvažajo določene module `src/lib/db/*` neposredno.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -318,15 +318,15 @@ Moduli domene (vsak ima v lasti eno ali več tabel): `apiKeys.ts`, `backup.ts`, 
 
 `migrations/` vsebuje 291 datotek z različicami `.sql` (idempotentnih, transakcijskih) in jih `migrationRunner.ts` izvede ob zagonu.
 
-Tabele, ustvarjene med selitvami (skupaj 123):
+Nekatere tabele, ki jih ustvarijo selitve:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
 
 ### 3.3 `src/domain/` — Domenska plast
 
 Domenske storitve in pogodbe o vrednotenju. Nekatere module pokliče pot žive zahteve; druge ostajajo samostojne pogodbe. Ne domnevajte, da ta celoten imenik ne vsebuje I/O ali da spreminjanje vsakega modula vpliva na usmerjanje proizvodnje.
 
-Površini pravilnika v živo sta `src/shared/utils/apiKeyPolicy.ts` in `src/sse/handlers/chat/resolvedModelPolicy.ts`. Kombinirano upravljanje v živo in ciljna ločljivost uporabljata `open-sse/services/combo.ts`. Preizkušeni pogodbi `policyEngine.ts` in `comboResolver.ts` skupaj z `src/lib/container.ts` nista povezava pregledane poti zahteve za klepet. Ko načrtujete spremembo poti, jih hranite ločene od teh aktivnih površin.
+Površini politik v živo sta `src/shared/utils/apiKeyPolicy.ts` in `src/sse/handlers/chat/resolvedModelPolicy.ts`. Kombinirano upravljanje v živo in ciljna ločljivost uporabljata `open-sse/services/combo.ts`. Preizkušeni pogodbi `policyEngine.ts` in `comboResolver.ts` skupaj z `src/lib/container.ts` nista povezava pregledane poti zahteve za klepet. Ko načrtujete spremembo poti, jih hranite ločene od teh aktivnih površin.
 
 | Datoteka                                   | Namen                                       |
 | ------------------------------------------ | ------------------------------------------- |
@@ -338,7 +338,7 @@ Površini pravilnika v živo sta `src/shared/utils/apiKeyPolicy.ts` in `src/sse/
 | `comboResolver.ts`                         | Pridržana pogodba o kombinirani izbiri      |
 | `connectionModelRules.ts`                  | Filtri modela na povezavo                   |
 | `modelAvailability.ts`                     | Preverjanje razpoložljivosti modela         |
-| `degradation.ts`                           | Prehodi v poslabšanem načinu                |
+| `degradation.ts`                           | Prehodi v degradiranem načinu               |
 | `providerExpiration.ts`                    | Zaznavanje account/key je poteklo           |
 | `quotaCache.ts`                            | Predpomnjene odločitve o kvotah             |
 | `responses.ts`, `omnirouteResponseMeta.ts` | Pomočniki za obliko odziva                  |
@@ -366,7 +366,7 @@ server/
 
 ### 3.5 `src/shared/` — Varno za skupno rabo
 
-Razdelite na izbrane podimenike:
+Razdelite v izbrane podimenike:
 
 - `constants/` — `providers.ts` (katalog ponudnikov, preverjen z Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
 - `validation/` — `schemas.ts` (~ 80 Zod ), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
@@ -402,7 +402,7 @@ open-sse/
 | Voditelj                | Namen                                                                                                   |
 | ----------------------- | ------------------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | Glavni cevovod klepeta (predpomnilnik, omejitev hitrosti, kombinirano usmerjanje, pošiljanje izvajalca) |
-| `responsesHandler.ts`   | OpenAI Odzivi API vstopna točka                                                                         |
+| `responsesHandler.ts`   | vstopna točka OpenAI Responses API                                                                      |
 | `embeddings.ts`         | Vdelave                                                                                                 |
 | `imageGeneration.ts`    | Generiranje slike                                                                                       |
 | `audioSpeech.ts`        | Pretvorba besedila v govor                                                                              |
@@ -413,7 +413,7 @@ open-sse/
 | `moderations.ts`        | Zmernost                                                                                                |
 | `search.ts`             | Spletno iskanje                                                                                         |
 | `sseParser.ts`          | razčlenjevalnik dogodkov SSE                                                                            |
-| `usageExtractor.ts`     | Izvlecite števce žetonov iz tokov navzgor                                                               |
+| `usageExtractor.ts`     | Potegnite števce žetonov iz tokov navzgor                                                               |
 | `responseSanitizer.ts`  | Odstrani šum, specifičen za ponudnika                                                                   |
 | `responseTranslator.ts` | Lepilo med odzivom ponudnika in plastjo prevajalca                                                      |
 
@@ -437,27 +437,27 @@ Prevod središča in govora (OpenAI je središče).
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based odzivi API ↔ pretvornik zaključkov klepeta (uporablja ga `responses/` route catch-all).
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Pretvornik zaključkov klepeta (uporablja ga `responses/` route catch-all).
 
 ### 4.5 `open-sse/services/`
 
 Poudarki (celoten seznam pod `open-sse/services/`):
 
-| Zaskrbljenost            | Datoteke                                                                                                                                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kombinirano usmerjanje   | `combo.ts` (22 strategij), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| Auto Combo motor         | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Odpornost                | `accountFallback.ts` (ohlajevalna zapora + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                      |
-| Kvote                    | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Predpomnjenje            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Usmerjevalna inteligenca | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Ravnanje z modelom       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Stiskanje                | `compression/` — napeljava motorja s polno kompresijo                                                                                                                                                                                                    |
-| Seja žetona +            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Stopnja / manifest       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / omrežje             | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Serije                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Uporaba                  | `usage.ts`                                                                                                                                                                                                                                               |
+| Zaskrbljenost            | Datoteke                                                                                                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kombinirano usmerjanje   | `combo.ts` (22 strategij), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                              |
+| Auto Combo motor         | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Odpornost                | `accountFallback.ts` (ohlajevalna zapora + ), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                               |
+| Kvote                    | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Predpomnjenje            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Usmerjevalna inteligenca | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Ravnanje z modelom       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Stiskanje                | `compression/` — napeljava motorja s polno kompresijo                                                                                                                                                                                             |
+| Seja žetona +            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Stopnja / manifest       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / omrežje             | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Serije                   | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Uporaba                  | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ V `package.json` → `bin` sta izpostavljeni dve izvršni datoteki:
 
 ## 7. `tests/`
 
-| Imenik                                               | Vrsta                                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `tests/unit/`                                        | Testi enot z izvornim izvajalnikom testov Node (1821 datotek ter podimeniki `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Testi med moduli in testi stanja zbirke podatkov                                                       |
-| `tests/e2e/`                                         | Testi uporabniškega vmesnika Playwright                                                                |
-| `tests/e2e/protocol-clients.test.ts`                 | Celoviti testi protokolov MCP/A2A                                                                      |
-| `tests/translator/`                                  | Testi, specifični za prevajalnik                                                                       |
-| `tests/security/`                                    | Varnostni regresijski testi                                                                            |
-| `tests/load/`                                        | Obremenitveni/stresni testi                                                                            |
-| `tests/golden-set/`                                  | Referenčni rezultati za regresijske teste prevajalnika                                                 |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                |
+| Imenik                                               | Vrsta                                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Preizkusi enot prek izvornega preskusnega izvajalca Node (1821 datotek, plus podimeniki `api/`, `auth/`, `authz/` ) |
+| `tests/integration/`                                 | Testi stanja baze podatkov + med moduli                                                                             |
+| `tests/e2e/`                                         | Playwright UI testi                                                                                                 |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A protokol e2e                                                                                                |
+| `tests/translator/`                                  | Testi, specifični za prevajalce                                                                                     |
+| `tests/security/`                                    | Varnostne regresije                                                                                                 |
+| `tests/load/`                                        | Obremenitveni / stresni testi                                                                                       |
+| `tests/golden-set/`                                  | Referenčni izhodi za regresije prevajalca                                                                           |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Podpora                                                                                                             |
 
 Pogosti ukazi:
 
-| Ukaz                                                     | Kaj izvede                                                           |
-| -------------------------------------------------------- | -------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Vse `tests/unit/*.test.ts` z izvajalnikom testov Node (sočasnost 10) |
-| `npm run test:vitest`                                    | Zbirko testov Vitest (MCP, autoCombo, cache)                         |
-| `npm run test:e2e`                                       | Zbirko testov uporabniškega vmesnika Playwright                      |
-| `npm run test:protocols:e2e`                             | Celovite teste protokolov MCP + A2A                                  |
-| `npm run test:coverage`                                  | Prag pokritosti (≥60 % vrstic/stavkov/funkcij/vej)                   |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Zagon ene datoteke                                                   |
+| Ukaz                                                                                                                                          | Kaj teče                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Vsi `tests/unit/*.test.ts` prek preskusnega izvajalca Node (sočasnost 10) |
+| `npm run test:vitest`                                                                                                                         | zbirka Vitest (MCP, autoCombo, predpomnilnik)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                                       |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protokol e2e                                                    |
+| `npm run test:coverage`                                                                                                                       | Vrata pokritosti (≥ 60 % lines/statements/functions/branches)             |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Zagon ene datoteke                                                        |
 
 ---
 

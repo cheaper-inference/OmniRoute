@@ -30,13 +30,12 @@ Pemantauan     ← DITATA ULANG (Grup B, rencana 16)
 
 Awalan jalur: `/dashboard/costs/`
 
-| Barang              | URL                                  | Keterangan                                         |
-| ------------------- | ------------------------------------ | -------------------------------------------------- |
-| Ringkasan           | `/dashboard/costs`                   | Dasbor biaya gabungan (dipindahkan dari Analytics) |
-| Harga               | `/dashboard/costs/pricing`           | Tabel harga per model                              |
-| Anggaran            | `/dashboard/costs/budget`            | Peringatan + ambang batas anggaran                 |
-| Pembagian Kuota     | `/dashboard/costs/quota-share`       | Berbagi Kuota mengumpulkan penggunaan +            |
-| Konfigurasi Rencana | `/dashboard/costs/quota-share/plans` | Penggantian paket per penyedia                     |
+| Barang          | URL                            | Keterangan                                          |
+| --------------- | ------------------------------ | --------------------------------------------------- |
+| Ringkasan       | `/dashboard/costs`             | Dasbor biaya gabungan (dipindahkan dari Analytics)  |
+| Harga           | `/dashboard/costs/pricing`     | Tabel harga per model                               |
+| Anggaran        | `/dashboard/costs/budget`      | Peringatan + ambang batas anggaran                  |
+| Pembagian Kuota | `/dashboard/costs/quota-share` | Kumpulan Berbagi Kuota, batas paket, dan penggunaan |
 
 **Alasan** : Penetapan Harga, Anggaran, dan Pembagian Kuota sebelumnya berada di bawah `Monitoring > Costs Parameters`. Memindahkannya ke bagian tingkat atas khusus membuatnya dapat ditemukan tanpa menavigasi melalui alat observasi.
 

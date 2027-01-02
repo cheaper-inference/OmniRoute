@@ -15,6 +15,7 @@
 - [Apoti lile](#container-hardening)
 - [Ṣiṣeto awọn irinṣẹ CLI agbalejo nigbati OmniRoute nṣiṣẹ ni Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Ṣiṣejade Ṣiṣejade](#production-compose)
 - [Awọn ipele Dockerfile](#dockerfile-stages)
 - [Lominu ni Ayika oniyipada](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Oke `/app/data` ti o wa tẹlẹ duro ni kikọ. Ṣe idanwo fifuye iṣẹ rẹ ṣaaju lilo ifasilẹ yii ni iṣelọpọ, nitori o le nilo lati kọ si awọn ọna miiran.
 
-## Ṣíṣètò àwọn irinṣẹ́ CLI ti host nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú Docker
+## Ṣiṣeto awọn irinṣẹ CLI agbalejo nigbati OmniRoute nṣiṣẹ ni Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` àti bọ́tìnì
-**Fi àtòjọ-ẹ̀rọ pamọ́** ti dashboard, gbogbo wọn ni wọ́n ń kọ fáìlì bíi `~/.codex/*.config.toml`. Àwọn path wọ̀nyẹn
-ní ìtumọ̀ lórí ẹ̀rọ tí CLI náà ti ń ṣiṣẹ́ nìkan. Tí o bá ṣiṣẹ́ wọn nínú
-container, ohun tí a kọ yóò lọ sínú home ti container náà fúnra rẹ̀ (`/home/node` —
-image náà ń ṣiṣẹ́ pẹ̀lú `USER node`), níbi tí CLI host kankan kò ti ní kà á láéláé, tí a ó sì
-pa á rẹ́ ní kété tí a bá tún container náà ṣẹ̀dá.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` ati dasibodu naa** Fipamọ atunto** bọtini gbogbo kọ awọn faili bi `~/.codex/*.config.toml`. Awọn ọna yẹn nikan tumọ si nkankan lori ẹrọ nibiti CLI n ṣiṣẹ gangan. Ṣiṣe wọn sinu apoti ati awọn ilẹ kikọ ni ile ti ara eiyan naa (`/home/node` — aworan naa nṣiṣẹ `USER node`), nibiti ko si CLI agbalejo ti yoo ka a ati nibiti o ti sọ silẹ ni akoko ti a ti tun eiyan naa pada.
 
-OmniRoute máa ń ṣàwárí èyí, yóò sì kọ̀ láti kọ ọ́, nípa fífún ọ ní ìtọ́nisọ́nà dípò
-jíjàbọ̀ àṣeyọrí tí o kò lè lò: CLI náà yóò jáde pẹ̀lú `2`, API náà yóò sì dáhùn `422`
-pẹ̀lú `containerEphemeralTarget: true`.
+OmniRoute ṣe awari eyi o kọ kikọ pẹlu awọn ilana dipo ijabọ aṣeyọri ti o ko le lo: CLI jade `2`, ati API dahun `422` pẹlu `containerEphemeralTarget: true`.
 
-### Ohun tí a dámọ̀ràn: ṣiṣẹ́ CLI lórí host, kí OmniRoute sì ṣiṣẹ́ nínú Docker
+### Ti ṣe iṣeduro: ṣiṣe CLI lori agbalejo, OmniRoute ni Docker
 
-Container náà ń pèsè API; CLI náà ń ṣètò àwọn irinṣẹ́ host rẹ.
+Epo naa n sin API; CLI tunto awọn irinṣẹ ogun rẹ.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # darí CLI sí container náà
-omniroute setup-codex                      # kọ ~/.codex gidi sí host rẹ
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Èyí ni àṣàyàn tó tọ́ nígbà tí Codex, Claude Code, Cursor tàbí irú wọn bá ń ṣiṣẹ́ lórí
-laptop rẹ — èyí sì ni ìṣètò tí ó wọ́pọ̀.
+Eyi ni yiyan ti o tọ nigbati Codex, Claude Code, Cursor tabi iru ṣiṣe lori kọǹpútà alágbèéká rẹ — eyiti o jẹ iṣeto deede.
 
-### Àṣàyàn mìíràn: bind-mount àwọn directory àtòjọ-ẹ̀rọ host (profile `host`)
+### Yiyan: dè-Moke awọn ogun konfigi dirs (profaili `host` )
 
-Tí o bá fẹ́ kí container náà fúnra rẹ̀ kọ àtòjọ-ẹ̀rọ host rẹ, mount àwọn
-directory náà sínú rẹ̀, kí o sì darí `CLI_CONFIG_HOME` sí root mount náà. Profile `host`
-ti ṣe èyí tẹ́lẹ̀:
+Ti o ba fẹ ki eiyan naa funrararẹ lati kọ atunto olupin rẹ, gbe awọn ilana sinu ati tọka `CLI_CONFIG_HOME` ni gbongbo oke. Profaili `host` ti ṣe eyi tẹlẹ:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount ni ó mú kí path náà ṣeé fọkàn tán: OmniRoute máa ń ka
-`/proc/self/mountinfo`, yóò sì gba kí a kọ sí àwọn path tí a mount (àti sí àwọn directory
-tí àwọn ọmọ wọn jẹ́ mount, èyí tí ó bá ìrísí `/host-home` lókè mu gan-an), nígbà tí
-ó ṣì ń kọ̀ láti kọ sí àwọn tí a kò mount.
+Oke asopọ ni ohun ti o jẹ ki ọna naa ni igbẹkẹle: OmniRoute ka `/proc/self/mountinfo` ati ki o gba awọn kọwe si awọn ọna ti a gbe soke (ati si awọn ilana ti awọn ọmọ ti wa ni agbeko, eyi ti o jẹ gangan `/host-home` apẹrẹ loke) lakoko ti o tun kọ awọn ti a ko gbe.
 
-### Ọ̀nà àbáyọ: ṣètò àwọn CLI inú container fúnra rẹ̀ (má ṣe lò ó ju bó ṣe yẹ lọ)
+### Sa niyeon: tunto CLIs ti ara eiyan naa (lo ni kukuru)
 
-Nígbà tí àwọn CLI bá ń gbé inú container náà ní ti gidi (profile `cli`), ìkọ̀wé náà
-jẹ́ èyí tí a mọ̀ọ́mọ̀ ṣe. Fi `--allow-container-write` ránṣẹ́ sí àṣẹ `setup-*` èyíkéyìí, tàbí ṣètò
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` fún server náà. Ìkọ̀wé náà yóò tẹ̀síwájú
-pẹ̀lú ìkìlọ̀ pé kò ní wà lẹ́yìn tí container náà bá parí.
+Nigbati CLIs n gbe nitootọ inu eiyan naa (profaili `cli` ), kikọ jẹ imomose. Kọ `--allow-container-write` si eyikeyi aṣẹ `setup-*`, tabi ṣeto `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` fun olupin naa. Ikọwe naa tẹsiwaju pẹlu ikilọ pe kii yoo ye eiyan naa.
 
-> **Ìkìlọ̀ ààbò — profile `cli` + mount `docker.sock`.**
-> Profile `cli` máa ń bind-mount `/var/run/docker.sock` kí auto-updater inú container
-> lè tún stack náà ṣẹ̀dá láti daemon host
-> (`src/lib/system/autoUpdate.ts` máa ń yẹ socket náà wò, yóò sì fò ipa-ọ̀nà
-> Docker tí kò bá sí). Socket yẹn jẹ́ **ààlà ìgbẹ́kẹ̀lé root host**:
-> ohunkóhun tó bá lè dé ọ̀dọ̀ rẹ̀ lè darí daemon Docker host gẹ́gẹ́ bí
-> root — ó lè ṣẹ̀dá, yẹ̀wò, dá dúró, kí ó sì yọ container èyíkéyìí lórí host.
-> Àwọn àbájáde rẹ̀:
+> **Ikilọ aabo — `cli` profaili + `docker.sock` òke.** Profaili `cli` di-soke `/var/run/docker.sock` nitorinaa imudojuiwọn adaṣe inu inu le ṣe atunṣe akopọ lati daemon agbalejo (`src/lib/system/autoUpdate.ts` probes fun iho yẹn ati fo ọna Docker nigbati ko si). Ti o iho ni** a ogun-root igbekele ààlà** : ohunkohun ti o le de ọdọ rẹ iwakọ Docker daemon ogun bi root — o le ṣẹda, ṣayẹwo, da ati yọ eyikeyi eiyan lori awọn ogun. Awọn itumọ:
 >
-> 1. **Má ṣe fi port profile `cli` hàn sí network láéláé.** Publish
->    rẹ̀ lórí `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profile `cli` tí LAN lè dé sí yóò sọ RCE ipele-dashboard èyíkéyìí di
->    ìfọ́wọ́kọ host pátápátá.
-> 2. **Má ṣe bind directory host àfikún kankan sínú profile `cli`.**
->    Socket Docker pẹ̀lú mount míì yóò fún container náà ní agbára kíkà/kíkọ
->    pátápátá sí filesystem àti àtòjọ-ẹ̀rọ host rẹ. Tí o bá nílò kí irinṣẹ́ kan
->    rí project kan, ṣiṣẹ́ rẹ̀ lórí ẹ̀rọ rẹ pẹ̀lú binary CLI — má ṣe mount rẹ̀
->    sínú container `cli`.
+> 1. **Maṣe fi ibudo profaili `cli` han si nẹtiwọọki.** Ṣe atẹjade lori `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — profaili `cli` ti o le de ọdọ LAN yi iyipada ipele-dasibodu RCE eyikeyi sinu adehun agbalejo ni kikun. 2.** Ma ṣe so eyikeyi afikun awọn ilana agbalejo sinu profaili `cli`.** Soketi Docker pẹlu eyikeyi oke siwaju yoo fun eiyan ni kikun read/write si faili faili rẹ ati atunto agbalejo. Ti o ba nilo ohun elo kan lati rii iṣẹ akanṣe kan, ṣiṣẹ ni agbegbe pẹlu CLI alakomeji — ma ṣe gbe e sinu apoti `cli`.
 >
-> Tí o kò bá nílò auto-update inú container, má ṣe tan profile `cli`
-> (`COMPOSE_PROFILES=core,redis` tàbí èyí tó kúrú síi). Àwọn profile yòókù kò
-> mount socket Docker.
+> Ti o ko ba nilo imudojuiwọn aifọwọyi inu-eiyan, fi profaili `cli` silẹ (`COMPOSE_PROFILES=core,redis` tabi kuru). Awọn profaili miiran ko gbe iho Docker soke.
 >
-> Wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; a kò compile rẹ̀ sínú `/docs`) fún threat model tó ní í ṣe pẹ̀lú
-> MITM, àti `docs/security/SUPPLY_CHAIN.md` fún
-> provenance chain binary `codex`/`claude-code`/`droid`/`openclaw`.
+> Wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; ko ṣe akojọpọ sinu `/docs`) fun awoṣe irokeke ti o jọmọ ni ayika MITM, ati `docs/security/SUPPLY_CHAIN.md` fun `codex`/`claude-code`/`droid`/`openclaw` alakomeji provenance pq.
 
 ## Redis Sidecar
 
@@ -229,6 +195,49 @@ A kò dámọ̀ràn **pípa Redis** (olùdínwọ̀n ìwọ̀n lílò yóò sọ
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profaili `memory` nṣiṣẹ Qdrant gẹgẹbi ile itaja fekito yiyan. Wo Eto [iranti](../frameworks/MEMORY.md) fun igba lati lo.
+
+Fifi sori tuntun ko nilo igbesẹ afikun: `docker compose --profile memory up -d` ṣẹda iwọn didun ṣofo.
+
+### Igbegasoke iwọn didun Qdrant ti o wa tẹlẹ
+
+Qdrant ko ṣe atilẹyin fo awọn ẹya kekere lori ipade kan: ibẹrẹ kọọkan n ṣikiri ibi ipamọ lati ọdọ kekere ti tẹlẹ. Bibẹrẹ aworan lọwọlọwọ lori iwọn didun agbalagba le da duro ni ibẹrẹ pẹlu `Failed to read segment state`. Ṣe igbesẹ iwọn didun `omniroute-qdrant-data` nipasẹ alemo tuntun ti kekere kọọkan ṣaaju ki o to bẹrẹ faili kikọ tuntun.
+
+1. Duro ọkọ ayọkẹlẹ ẹgbẹ ki o fi ẹda iwọn didun pamọ sinu itọsọna lọwọlọwọ:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Bẹrẹ kọọkan ti ikede lẹẹkan, ni ibere. Loop naa duro ni ẹya akọkọ ti ko bẹrẹ tabi ko ṣetan:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Bẹrẹ ẹgbẹ-ẹgbẹ lẹẹkansi: `docker compose --profile memory up -d`.
+
+Rekọja awọn ẹya ti iwọn rẹ ti ṣiṣẹ tẹlẹ. OmniRoute v3.8.55 ati awọn ti tẹlẹ bawa Qdrant v1.12.4, ati v3.8.56 bawa v1.17.1; lupu bẹrẹ ni v1.17.1 nitori pe o ṣii ibi ipamọ ti a kọ nipasẹ v1.12.4.
+
+Ti igbesẹ kan ba kuna, yọ apoti `qdrant-upgrade` kuro ki o mu `qdrant-storage.tgz` pada si iwọn didun ṣaaju ki o to gbiyanju lẹẹkansi. OmniRoute n ṣiṣẹ lọwọ lakoko: igbapada ṣubu pada si ile itaja agbegbe nigbati Qdrant ko le de ọdọ.
+
 ## Ṣiṣejade Ṣiṣejade
 
 Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Fun aworan iṣelọpọ ti o ya sọtọ ti n ṣiṣẹ lẹgbẹẹ dev, lo `
 | Aiyipada Dasibodu ibudo | `PROD_DASHBOARD_PORT=20130` (a ya aworan si `${DASHBOARD_PORT:-20128}` inu)         |
 | Ibudo API aiyipada      | `PROD_API_PORT=20131`                                                               |
 | Aworan                  | `omniroute:prod` (ti a ṣe lati ibi-afẹde `runner-cli` )                             |
-| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.5`, iwọn didun `redis-prod-data` igbẹhin)        |
+| Redis eiyan             | `omniroute-redis-prod` (`redis:8.8.6`, iwọn didun `redis-prod-data` igbẹhin)        |
 | Iwọn data               | `omniroute-prod-data` (ti a npè ni, tẹsiwaju kọja awọn atunṣe)                      |
 | Awọn ayẹwo ilera        | `node healthcheck.mjs` + `redis-cli ping`, pẹlu `depends_on` gated lori Redis ilera |
 
@@ -277,6 +286,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### Àiya (DHI) iyatọ
+
+`Dockerfile.hardened` jẹ aworan ijade fun awọn imuṣiṣẹ aṣoju-nikan. O ṣe idaako ohun elo OmniRoute lati aworan `runner-base` sinu pinni-pinni Docker Hardened Images (DHI) Node asiko ṣiṣe ati ṣiṣe bi UID/GID `1000:1000`. Iyatọ naa ko ni tag ti a tẹjade sibẹsibẹ. Kọ ni agbegbe lẹhin ti o wọle si `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Awọn ọkọ oju-omi akoko asiko laisi ikarahun, npm, libsecret, tabi olupese ti o ṣajọpọ CLIs. Awọn ẹya ti o ṣe ifilọlẹ CLIs wọnyẹn, fi awọn iṣẹ ifibọ sori ẹrọ nipasẹ npm, ka Linux keychain nipasẹ libsecret, tabi ṣiṣe awọn aṣẹ nipasẹ `sh` ko si. Tunṣe ati tunṣe lati ọdọ agbalejo lati ṣe imudojuiwọn aworan naa. Dasibodu ko le mu dojuiwọn ni aaye. Aworan naa fo `check-permissions.sh`, nitorina ko ṣe kilọ nipa iwọn didun data ti a ko kọ tabi lo awọn ayipada ipilẹ-akoko asiko-ṣiṣe.
+
 ### Kọ-akoko oro
 
 Mẹta kọ awọn args ṣakoso kini awọn idiyele ipele `builder`. Wọn jẹ akoko-kikọ nikan — `OMNIROUTE_MEMORY_MB` (isalẹ) jẹ lọtọ, koko asiko.
@@ -301,7 +323,7 @@ docker build --target runner-base \
 
 Tiwọn lori igi yii (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | Eiyan orule    | Abajade                        |
+| Bundler   | Aja aja        | Abajade                        |
 | --------- | -------------- | ------------------------------ |
 | Turbopack | 8 GiB / 16 GiB | OOM-pa ni mejeji, ipalọlọ      |
 | apo wẹẹbu | 8 GiB          | kọ osise SIGKILLed             |
@@ -329,11 +351,11 @@ Iwọn** cgroup `--memory` loke okiti** — awọn buffers abinibi, SQLite, ati 
 | Agbara iṣẹ                             | `OMNIROUTE_MEMORY_MB`    | Apoti / akojọpọ     | Awọn akọsilẹ                                                                                |
 | -------------------------------------- | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------- |
 | Dasibodu, ọkan ina iwiregbe            | `1024` (aiyipada aworan) | ≥2 GiB              |                                                                                             |
-| Aṣoju ifaminsi kan (Claude/Codex/Grok) | `8192`                   | ≥10 GiB             | Aṣoju igba ẹyọkan `/v1/responses`                                                           |
+| Aṣoju ifaminsi kan (Claude/Codex/Grok) | `8192`                   | ≥10 GiB             | Aṣoju igba-ọkan `/v1/responses`                                                             |
 | Meji nigbakanna gun `/v1/responses`    | `10240`–`12288`          | ≥12–16 GiB          | Tiwọn V8 abort ni ~ 12 GiB òkiti                                                            |
 | Meta + igbakanna gun àrà               | ma ṣe lori ilana kan     | serialize / diẹ RAM | Gbigba iwuwo iwuwo aiyipada jẹ 1 ninu ọkọ ofurufu; igbega o lai RAM reintroduces awọn abort |
 
-`omniroute serve` lori awọn calibrates irin igboro ~ 35% ti RAM (clamped `[512, 4096]`) nigbati `OMNIROUTE_MEMORY_MB` jẹ** unset** . Docker nigbagbogbo ṣeto `1024`, ki isọdọtun ko ṣiṣẹ ni aworan osise.
+`omniroute serve` lori awọn calibrates irin igboro ~ 35% ti RAM (clamped `[512, 4096]`) nigbati `OMNIROUTE_MEMORY_MB` jẹ** unset** . Docker nigbagbogbo ṣeto `1024`, ki odiwọn ko ṣiṣẹ ni aworan osise.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -620,11 +642,11 @@ Service náà máa ń yọ ìbéèrè náà kúrò kí ó tó fa àwòrán náà
 
 Iṣura Docker / Kubernetes OmniRoute jẹ** Ilana Node kan + ọkan SQLite onkqwe** . Ga wiwa ni** ko ni atilẹyin** lori topology yẹn.
 
-| Ihamọ                           | Abajade                                                                                                                                                                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Onkọwe nikan                    | Ṣe** kii ṣe** ṣiṣe ọpọlọpọ awọn ẹda lodi si faili SQLite kanna. Iyẹn ba DB jẹ.                                                                                                                                                                                                              |
-| Tun / tun bẹrẹ / HEALTHCHECK pa | **Ilọkuro ni kikun** ti SSE in-flight, awọn akoko dasibodu, ati ipo iranti. Gbogbo ti sopọ ni ose silẹ. Awọn ibeere titun lakoko ferese opin-opin gba aṣoju-pada**`502 Bad Gateway: Unknown error`** , kii ṣe awọn onibara OmniRoute JSON — ko le ṣe iyatọ eyi lati ikuna olupese (#11015). |
-| Lupu iṣẹlẹ kanna bi `/healthz`  | Katalogi ti o nšišẹ tabi ami titẹkuro le ṣe idaduro awọn iwadii; akoko kukuru kan lẹhinna tun bẹrẹ** nikan** ajọra.                                                                                                                                                                         |
+| Ihamọ                          | Abajade                                                                                                                                                                                                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Àdàkọ ẹyọkan                   | Ṣe** kii ṣe** irẹjẹ awọn imuṣiṣẹ ọja nipa sisọ awọn ẹda si faili SQLite kan. SQLite serializes kọwe, ṣugbọn awọn opin ilana-ilana OmniRoute ati awọn caches ko ni ipoidojuko, ati mimu-pada sipo data le fi ilana miiran silẹ si faili atijọ. Lori awọn iwọn nẹtiwọki bii NFS tabi CIFS, faili naa tun le bajẹ. |
+| Tun / tun bẹrẹ                 | **Ilọkuro ni kikun** ti SSE in-flight, awọn akoko dasibodu, ati ipo iranti. Gbogbo ti sopọ ni ose silẹ. Awọn ibeere titun lakoko ferese opin-opin gba aṣoju-pada**`502 Bad Gateway: Unknown error`** , kii ṣe awọn onibara OmniRoute JSON — ko le ṣe iyatọ eyi lati ikuna olupese (#11015).                     |
+| Lupu iṣẹlẹ kanna bi `/healthz` | Katalogi nšišẹ tabi ami funmorawon le ṣe idaduro awọn iwadii. Ni Kubernetes, akoko igbesi aye kukuru kan le fa ki kubelet tun bẹrẹ** nikan** ajọra.                                                                                                                                                             |
 
 **Matrix ibere** (wo tun [Kubernetes awọn iṣeduro iwadii](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Iṣura Docker / Kubernetes OmniRoute jẹ** Ilana Node kan + ọkan SQLite onkq
 | Imurasilẹ    | HTTP `GET /healthz`                                      | Awọn akoko wiwọ ti o tọju iṣẹlẹ-lupu nšišẹ bi okú |
 | Jin / eniyan | `/api/monitoring/health`                                 | Aládàáṣiṣẹ kubelet liveness                       |
 
-**Awọn ilọsiwaju:** reti gbogbo igba lati ju silẹ. Sisan awọn onibara ti o ba le; ko si imudojuiwọn yiyi lori aiyipada SQLite. Ṣajọ `restart: unless-stopped` pẹlu Docker `HEALTHCHECK` yoo tun rọpo ilana nikan nigbati eiyan naa jẹ Aini ilera — radius bugbamu kanna.
+**Awọn ilọsiwaju:** reti gbogbo igba lati ju silẹ. Sisan awọn onibara ti o ba le; ko si imudojuiwọn yiyi lori aiyipada SQLite. Docker tun bẹrẹ awọn ilana tun bẹrẹ apoti kan ti o jade. Ijabọ `HEALTHCHECK` `unhealthy` ko ṣe funrarẹ tun bẹrẹ eiyan nṣiṣẹ.
 
 Awọn ifihan ti o ti ṣetan ati iwe aworan Helm kan n gbe ni `deploy/kubernetes/` ati `deploy/helm/omniroute/` — wo [itọsọna imuṣiṣẹ Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

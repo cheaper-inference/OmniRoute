@@ -30,13 +30,12 @@ Monitoraggio   ← RIORGANIZZATO (Gruppo B, piano 16)
 
 Prefisso del percorso: `/dashboard/costs/`
 
-| Articolo                 | URL                                  | Descrizione                                           |
-| ------------------------ | ------------------------------------ | ----------------------------------------------------- |
-| Panoramica               | `/dashboard/costs`                   | Dashboard dei costi aggregati (spostato da Analytics) |
-| Prezzi                   | `/dashboard/costs/pricing`           | Tabella dei prezzi per modello                        |
-| Bilancio                 | `/dashboard/costs/budget`            | Soglie di budget avvisi +                             |
-| Condivisione delle quote | `/dashboard/costs/quota-share`       | Quota Share raggruppa l'utilizzo +                    |
-| Configurazione piano     | `/dashboard/costs/quota-share/plans` | Il piano per fornitore ha la precedenza               |
+| Articolo                 | URL                            | Descrizione                                           |
+| ------------------------ | ------------------------------ | ----------------------------------------------------- |
+| Panoramica               | `/dashboard/costs`             | Dashboard dei costi aggregati (spostato da Analytics) |
+| Prezzi                   | `/dashboard/costs/pricing`     | Tabella dei prezzi per modello                        |
+| Bilancio                 | `/dashboard/costs/budget`      | Soglie di budget avvisi +                             |
+| Condivisione delle quote | `/dashboard/costs/quota-share` | Pool di quote condivise, limiti del piano e utilizzo  |
 
 **Motivazione** : Prezzi, Budget e Condivisione delle quote erano precedentemente sotto `Monitoring > Costs Parameters`. Spostandoli in una sezione dedicata di primo livello li rende rilevabili senza navigare attraverso gli strumenti di osservabilità.
 

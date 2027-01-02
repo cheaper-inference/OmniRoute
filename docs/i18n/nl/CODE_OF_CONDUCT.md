@@ -57,9 +57,9 @@ vertegenwoordiger tijdens een online- of offline-evenement.
 
 Gevallen van beledigend, intimiderend of anderszins onaanvaardbaar gedrag kunnen worden gemeld aan de gemeenschapsleiders die verantwoordelijk zijn voor de handhaving door een particulier beveiligingsadvies te openen op
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-of door de beheerder een e-mail te sturen op diegosouza.pw@outlook.com. Voor veiligheidsgevoelige incidenten, zie [`SECURITY.md`](SECURITY.md). Alle klachten zullen snel en eerlijk worden beoordeeld en onderzocht.
+of door een e-mail te sturen naar de beheerder op <diegosouza.pw@outlook.com>. Voor veiligheidsgevoelige incidenten, zie [`SECURITY.md`](SECURITY.md). Alle klachten zullen snel en eerlijk worden beoordeeld en onderzocht.
 
-Alle gemeenschapsleiders zijn verplicht de privacy en veiligheid van de melder van elk incident te respecteren.
+Alle gemeenschapsleiders zijn verplicht om de privacy en veiligheid van de melder van elk incident te respecteren.
 
 ## Handhavingsrichtlijnen
 
@@ -89,17 +89,15 @@ Communityleiders volgen deze richtlijnen voor de gevolgen voor de community bij 
 
 **Consequentie**: Een permanente uitsluiting van elke vorm van openbare interactie binnen de community.
 
-## Attribution
+## Toeschrijving
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Deze Gedragscode is een aangepaste versie van [Contributor Covenant][homepage], versie 2.1, beschikbaar op
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Community Impact Guidelines zijn geïnspireerd op [de handhavingsladder van Mozilla voor de gedragscode](https://github.com/mozilla/diversity).
 
 [homepage]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Voor antwoorden op veelgestelde vragen over deze gedragscode, zie de FAQ op
+<https://www.contributor-covenant.org/faq>. Vertalingen zijn beschikbaar op
+<https://www.contributor-covenant.org/translations>.

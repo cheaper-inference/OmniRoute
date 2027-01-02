@@ -4,135 +4,138 @@
 
 ---
 
-> Säästke sobiva konteksti puhul automaatselt 15–95%. Kiire ülevaate leiate [README tihendamise jaotisest](../README.md#%EF%B8%8F-prompt-compression--save-15-95-eligible-tokens-automatically).
+> Kokkuhoid sõltub mootorist ja iga taotluse sobilikust sisust. Vaadake [README tihendamise ülevaadet](../../README.md#save-1595-tokens--automatically).
+
+<a id="enable-and-verify-compression"></a>
+
+## Pakkimise lubamine ja kinnitamine
+
+1. Avatud** Armatuurlaud → Kontekst → seaded** . Kiire kokkusurumine ja mootor lülitab laeva välja. Lülitage sisse kiire tihendus ja seejärel valige soovitud mootorid. Näiteks valige** Vastuste tööriista väljund** Responses API toetatud tööriistatulemuste jaoks või**RTK** mürarikka käsuväljundi jaoks.
+2. Kontrollige** Tõhus torujuhe** milleks tavaline päring kasutab. Vaikimisi kasutavad tavalised päringud turvaplaani, kuni operaator selle lubab. Lülitage sisse** Luba kadudega tihendamine ilma kliendi päiseta** kui soovite, et konfigureeritud kadudega sammud töötaksid ilma iga klienti muutmata. Saate selle reegli määrata enne tihendamise sisselülitamist. Kui kadudeta sammud on lubatud, saab Lite kärpida varasemaid tööriistatulemusi vaikimisi 2000 tähemärgini. Lite'i kärpimise keelamiseks avage Lite'i leht ja lülitage see välja** Kärbi pikkade tööriistade tulemusi ennetavalt** .
+3. Saada sobiva sisuga päring ja kontrolli** Armatuurlaud → Analytics → Compression** . Lühike viip või tööriista tulemus, mida mootor kaitseb, ei pruugi midagi päästa isegi siis, kui mootor töötab.** Tõhus torujuhe** ütleb teile, millised mootorid on valitud; analytics ütleb teile, mida nad säästsid. HTTP päringu puhul identifitseerib `X-OmniRoute-Compression` vastuse päis, kui see on olemas, valitud režiimi ja allika.
+
+**Uuendamine versioonist 3.8.56:** See väljalase nõuab [kliendi alistamist](#per-request-override) kadudega sammude korral isegi siis, kui nende lülitid on sisse lülitatud. Versioonis 3.8.57 on armatuurlaua lubamine vaikimisi välja lülitatud, nii et olemasolevad installid, millel on juba valitud tihendus- ja kadudega mootorid, kasutavad pärast täiendamist tavapäraste päringute jaoks turvaplaani, kuni operaator pöördub** Luba kadudega tihendamine ilma kliendi päiseta** sisse. See ei mõjuta saite, mis jätavad tihendamise välja.
 
 ## Ülevaade
 
-OmniRoute rakendab modulaarset viipade tihendamise konveierit, mis käivitatakse **ennetavalt** enne päringute edastamist teenusepakkujatele. See tähendab, et tokenite säästmine toimub läbipaistvalt — teie töövoogu pole vaja muuta.
+OmniRoute rakendab valitud kiire tihenduskonveieri** enne** päringute saatmine ülesvoolu.
 
 ```
-Kliendi päring
-  → Tihendusstrateegia valija
-    → Kombinatsiooni alistus? → Kasuta kombinatsiooni seadistust
-    → Automaatse käivitamise lävi? → Kasuta automaatrežiimi
-    → Vaikerežiim? → Kasuta üldist seadistust
-    → Väljas? → Jäta tihendamine vahele
-  → Valitud tihendusrežiim
-    → Väljas: tihendamist ei toimu
-    → Kerge: turvaline tühimärkide/vorminduse korrastus (~15%)
-    → Standardne: Cavemani-stiilis täitesõnade eemaldamine (~30%)
-    → Agressiivne: ajaloo vanandamine + kokkuvõtete loomine (~50%)
-    → Ultra: heuristiline kärpimine + koodiplokkide hõrendamine (~75%)
-    → RTK: käsuteadlik terminali-/tööriistaväljundi filtreerimine (60–90% ülesvooluvahemik)
-    → Virnastatud: järjestatud mitme mootoriga konveier, tavaliselt RTK ja seejärel Caveman (78–95% sobivusvahemik)
-  → Tihendatud päring → Teenusepakkuja
+Client Request
+  → Master switch or API key disables compression? → Skip compression
+  → Select a plan from request, key, route, profile, or default settings
+  → Client opt-in required but missing? → Use the safe plan
+  → Selected Compression Mode
+    → Off: No compression
+    → Lite: Safe whitespace/formatting cleanup (~15%)
+    → Standard: Caveman-speak filler removal (~30%)
+    → Aggressive: History aging + summarization (~50%)
+    → Ultra: Heuristic pruning + code-block thinning (~75%)
+    → RTK: Command-aware terminal/tool-output filtering (60-90% upstream range)
+    → Stacked: Ordered multi-engine pipeline, usually RTK then Caveman (78-95% eligible range)
+  → Compressed Request → Provider
 ```
 
 ---
 
-## Tihendusrežiimid
+## Kompressioonirežiimid
 
 ### Väljas
 
-Tihendamist ei rakendata. Kõik sõnumid edastatakse muutmata kujul.
+Kompressiooni ei rakendatud. Kõik sõnumid edastatakse muutmata kujul.
 
-### Kerge režiim (~15% kokkuhoid, <1 ms latentsus)
+### Lihtrežiim (~ 15% sääst, < 1 ms latentsus)
 
-Kõige turvalisem režiim — vorminduse korrastamine. Selle tööriistatulemuste kärpimine on kadudega, seega kasutab vaikimisi tee (ilma `allow-lossy`, `engine:lite` või nimega kombinatsiooni lubamiseta) kerget režiimi suvandiga
-`compressToolResults: false`: varasemad tööriistatulemused jõuavad teenusepakkujani muutmata kujul.
+Lite puhastab vormindamist ja võib kärpida varasemaid tööriistatulemusi, kui `compressToolResults` on lubatud. Ohutu plaan töötab Lite'i koos `compressToolResults: false` ja säilitab ainulaadse tööriista väljundi sõna-sõnalt.
 
-| Tehnika                  | Kirjeldus                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `collapseWhitespace`     | Järjestikuste tühjade ridade ja lõpus olevate tühikute ühendamine                                  |
-| `dedupSystemPrompt`      | Korduvate süsteemisõnumite eemaldamine                                                             |
-| `compressToolResults`    | Varasemate tööriistatulemuste kärpimine kerge režiimi piirini (kadudega: ainult päringu lubamisel) |
-| `removeRedundantContent` | Korduvate juhiste eemaldamine                                                                      |
-| `replaceImageUrls`       | Base64-põhiste pildiandmete URI-de lühendamine                                                     |
+| Tehnika                  | Kirjeldus                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Ühendage järjestikused tühjad read ja tühikud                                     |
+| `dedupSystemPrompt`      | Eemaldage dubleerivad süsteemiteated                                              |
+| `compressToolResults`    | Kärbige varasemad tööriistatulemused Lite-korgiks, kui kadudega sammud on lubatud |
+| `removeRedundantContent` | Eemaldage korduvad juhised                                                        |
+| `replaceImageUrls`       | Lühendage base64 pildiandmeid URIs                                                |
 
-**Sobib kõige paremini:** alati aktiivseks kasutuseks, ohutuskriitilisteks töövoogudeks.
+**Parim:** Alati kasutuses, ohutuskriitilised töövood.
 
-### Standardrežiim (~30% kokkuhoid)
+### Standardrežiim (~ 30% sääst)
 
-Inspireeritud [Cavemanist](https://github.com/JuliusBrussee/caveman) — eemaldab täitesõnad ja liigse sõnastuse, säilitades tähenduse:
+[Koopainimesest](https://github.com/JuliusBrussee/caveman) inspireeritud — eemaldab täitesõnad ja paljusõnalised fraasid, säilitades samal ajal tähenduse:
 
-- Eemaldab täitesõnad ("please", "I think", "basically", "actually")
-- Muudab liigsed fraasid kompaktsemaks ("in order to" → "to", "as a result of" → "because")
-- Eemaldab viisakad pehmendused ("Would you mind...", "If you could possibly...")
-- 30+ regulaaravaldise reeglit, mis on kohandatud kodeerimisviipade jaoks
+- Eemaldab täitesõnad ("palun", "põhimõtteliselt", "tegelikult")
+- Tihendab paljusõnalisi fraase ("selleks" → "kuni", "tulemusena" → "sest")
+- Ribab viisakas raamimine ("Ma mõtlesin, kas saaksite...", "Kas oleks võimalik...")
+- Hoiab kahtlevaid sõnu ("ilmselt", "arvan nii"), sest nende lõikamine väidab faktina oletuse
+- 30 + regex-reeglit, mis on häälestatud kodeerimisviipade jaoks
 
-**Sobib kõige paremini:** igapäevasteks kodeerimise töövoogudeks, kuluteadlikele meeskondadele.
+**Parim:** Igapäevased kodeerimise töövood, kuluteadlikud meeskonnad.
 
-### Agressiivne režiim (~50% kokkuhoid)
+### Agressiivne režiim (sääst 50%~)
 
-Pikkade sessioonide nutikas ajaloo haldus:
+Nutikas ajaloohaldus pikkade seansside jaoks:
 
-- **Sõnumite vanandamine** — vanemaid sõnumeid tihendatakse järk-järgult
-- **Tööriistatulemuste tihendamine** — pikad tööriistaväljundid kärbitakse või jäetakse välja (esimesed/viimased read,
-  vastavusridade filtreerimine, JSON-võtmete tihendamine)
-- **Struktuurse terviklikkuse kaitsed** — tagab, et `tool_use` + `tool_result` paarid jäävad kooskõlaliseks
-- **Kontekstiakna teadlikkus** — arvestab mudelipõhiste märgilimiitidega
+- **Sõnum vananemine** — vanemad sõnumid tihendatakse järk-järgult
+- **Tööriista tulemuse tihendamine** — pikad tööriistaväljundid on kärbitud või eemaldatud (first/last read, vasterea filtreerimine, JSON klahvi tihendamine)
+- **Struktuuri terviklikkuse valvurid** — tagab `tool_use` + `tool_result` paaride järjepidevuse
+- **Kontekstiakna teadlikkus** — järgib mudelipõhiseid märgipiiranguid
 
-**Sobib kõige paremini:** pikemateks silumisessioonideks, suurte koodibaaside jaoks.
+**Parim:** Pikendatud silumiseansid, suured koodibaasid.
 
-### Ülikompaktne režiim (~75% kokkuhoid)
+### Ultra Mode (~ 75% sääst)
 
-Maksimaalne tihendamine märgikriitiliste olukordade jaoks:
+Maksimaalne tihendamine märgikriitiliste stsenaariumide jaoks:
 
-- **Heuristiline kärpimine** — proosa märgipõhine kärpimine skoori alusel
-- **Struktuuri säilitamine** — koodiplokid, tekstisisesed koodilõigud, URL-id ja identifikaatorid märgistatakse ning taastatakse sõna-sõnalt, neid ei kärbita kunagi
-- **Valikuline SLM-tase** — väike kohalik mudel võib konfigureerimise korral kärpimist täpsustada
-- Agressiivsest režiimist sõltumatu: see ei rakenda sõnumite vanandamist, tööriistatulemuste tihendamist ega varukokkuvõtjat (ainult SLM-taseme tõrge võib suunata varukäigu kaudu agressiivsesse režiimi)
+- **Heuristiline pügamine** — skooripõhine proosa märgiline kärpimine
+- **Struktuuri säilitamine** — tarastatud koodiplokid, tekstisisene kood, URLs ja identifikaatorid on hauakividele kantud ja ümber õmmeldud sõna-sõnalt, neid ei kärbita kunagi
+- **Valikuline SLM tasand** — väike kohalik mudel saab konfigureerimisel ploomi täpsustada
+- Sõltumatu agressiivsest režiimist: see ei käivita sõnumi vananemist, tööriista tulemuste tihendamist ega varukokkuvõtet (ainult SLM-taseme tõrge võib suunata varupääsu läbi agressiivse režiimi)
 
-**Sobib kõige paremini:** kui konteksti piirangud korduvalt täituvad.
+**Parim:** Kui ületate korduvalt kontekstipiiranguid.
 
-### RTK-režiim (60–90% lähtevahemikust)
+### RTK režiim (60–90% ülesvoolu vahemik)
 
-RTK-režiim on optimeeritud kodeerimisagendi sessioonides esinevate mahukate tööriistaväljundite jaoks:
+RTK režiim on optimeeritud paljusõnaliste tööriistaväljundite jaoks, mis ilmuvad kodeerimisagendi seanssides:
 
-- Tuvastab käsu- ja väljundiklassid, nagu `git status`, `git diff`, `git log`, testikäivitajad,
-  TypeScripti/Vite'i/Webpacki järgud, ESLinti/Biome'i/Prettieri, npm audit/installid, Dockeri logid, taristu
-  väljundi ja üldise shelli väljundi
-- Rakendab JSON-filtripakette asukohast `open-sse/services/compression/engines/rtk/filters/`
-- Impordib RTK TOML-skeemi v1 filtrid projekti- või globaalsetest failidest `filters.toml`, kasutades reasisese testi
-  valideerimist ja projektifailide usalduspõhist juhtimist
-- Sisaldab 56 sisseehitatud filtrit koos reasiseste kontrollnäidetega
-- Eemaldab ANSI-juhtelemendid, edenemisribad, korduvad read ja tegevusetu müra
-- Säilitab tõrked, vead, hoiatused, muudetud failid, kokkuvõtted ja pika väljundi lõpu
-- Toetab usalduspõhiseid projektifiltreid, globaalseid filtreid ja valikulist redigeeritud toorväljundi taastamist
+- Tuvastab command/output klassid, nagu `git status`, `git diff`, `git log`, testjooksjad, TypeScript/Vite/Webpack järgud, ESLint/Biome/Prettier, npm audit/installs, Docker logid, infraväljund ja üldine shell väljund
+- `open-sse/services/compression/engines/rtk/filters/` JSON filtripakette
+- Impordib projekti- või globaalsetest `filters.toml`-failidest RTK TOML skeemi v1 filtrid koos projektifailide testisisese valideerimise ja usaldusväravaga
+- Tarnitakse 56 sisseehitatud filtrit koos sisekontrolliga näidistega
+- Eemaldab ANSI juhtjärjestused, edenemisribad, korduvad read ja mittetoimiva müra
+- Säilitab tõrked, vead, hoiatused, muudetud failid, kokkuvõtted ja pika väljundi saba
+- Toetab usaldusväärsusega projektifiltreid, globaalseid filtreid ja valikulist redigeeritud toorväljundi taastamist
 
-**Sobib kõige paremini:** agendi sessioonideks, milles kasutatakse shelli, järke, teste, git-i, grep-i ja failiväljundi transkripte.
+**Parim:** Agendiseansid shelli, järgu, testimise, giti, grepi ja failiväljundi transkriptsioonidega.
 
-### Virnastatud režiim (78–95% sobivast vahemikust)
+### Virnastatud režiim (78–95% sobilik vahemik)
 
-Virnastatud režiim käivitab mitu tihendusmootorit deterministlikus järjekorras. Vaikimisi töövoog on:
+Virnastatud režiim töötab mitu mootorit järjekorras. Sisseehitatud** Standardsed säästud** profiil algab tähega `session-dedup → lite`. Näidispakk mürarikka tööriistaväljundi ja paljusõnalise proosa jaoks on:
 
 ```txt
 RTK -> Caveman
 ```
 
-See järjekord muudab terminali-/tööriistaväljundi esmalt kompaktseks ja rakendab seejärel Cavemani semantilist tihendamist
-ülejäänud loomulikus keeles viibale. Virnastatud töövooge saab konfigureerida globaalselt või marsruutimise kombinatsioonidele määratud
-tihenduskombinatsioonide kaudu.
+See järjekord hoiab terminal/tool väljundi esmalt kompaktsena, seejärel rakendab ülejäänud loomuliku keele viiba puhul Cavemani semantilist kondensatsiooni. Virnastatud torujuhtmeid saab konfigureerida globaalselt või marsruutimiskombodele määratud tihenduskombode kaudu.
 
-**Sobib kõige paremini:** segakontekstile, milles on mahukad tööriistalogid ning inimeste juhised või assistendi kokkuvõtted.
+**Parim:** Segakontekst suurte tööriistalogide ja inimeste juhiste või abiliste kokkuvõtetega.
 
-## Ülesvoo kokkuhoiu arvutus
+---
 
-OmniRoute dokumenteerib tihendamisest saadava kokkuhoiu kahe allika põhjal: ülesvooprojektide võrdlustestid ja
-OmniRoute'i enda mootorite kombinatsioon.
+## Upstream Savings Math
 
-| Allikas | Siin kasutatud ülesvoo README näitaja                                                                                              |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Caveman | `~75%` vähem väljundtokeneid, võrdlustestide keskmine väljundisääst `65%`, vahemik `22-87%` ja sisendi tihendamise tööriist `~46%` |
-| RTK     | Käsuväljundi sääst `60-90%`; näidisseanss `~118,000 -> ~23,900` tokenit ehk sääst `79.7%` (`~80%`)                                 |
+OmniRoute dokumenteerib kompressioonisäästu kahest allikast: ülesvoolu projekti võrdlusnäitajad ja OmniRoute enda mootori koostis.
 
-Kattuvate tööriista-/kontekstikoormuste puhul rakendab OmniRoute'i vaikekombinatsioon mootoreid järjestikku:
+| Allikas   | Siin kasutatud ülesvoolu README number                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Koopamees | `~75%` vähem väljundmärke, `65%` etalon keskmine väljundsääst, `22-87%` vahemik ja `~46%` sisendi tihendamise tööriist |
+| RTK       | `60-90%` käsu-väljundi kokkuhoid; näidisseansi `~118,000 -> ~23,900` märgid või `79.7%` salvestatud (`~80%`)           |
+
+Kattuvate tool/context kasulike koormuste jaoks virnastatakse RTK ja Cavemani näites mootorid:
 
 ```txt
 RTK -> Caveman
 ```
 
-Kombineeritud sääst on korrutav, mitte liitev:
+Kombineeritud sääst on mitmekordne, mitte aditiivne:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)
@@ -140,29 +143,15 @@ average  = 1 - (1 - 0.80) * (1 - 0.46) = 89.2%
 range    = 1 - (1 - 0.60..0.90) * (1 - 0.46) = 78.4-94.6%
 ```
 
-Näitaja `78-95%` kehtib siis, kui nii RTK kui ka Caveman saavad vähendada sama sisendi-/kontekstikoormust.
-Cavemani vastuse väljundrežiim on eraldiseisev: kui see on lubatud, kasutage Cavemani enda väljundisäästu (keskmiselt `65%`,
-põhinäitaja `~75%`, vahemik `22-87%`). Arvelduse kogusääst sõltub teie viipade ja väljundite suhtest.
+See `78-95%` arv kehtib, kui nii RTK kui ka Caveman saavad sama input/context kasulikku koormust vähendada. Cavemani vastuse väljundrežiim on eraldi: kui see on lubatud, kasutage Cavemani enda väljundsäästu (`65%` keskmine, `~75%` pealkiri, `22-87%` vahemik). Arvelduse kogusääst sõltub teie prompt/output miksist.
 
-### Mida „sobiv” tegelikult tähendab
+### Mida "kõlblik" tegelikult tähendab
 
-Põhinäitajana esitatud vahemik 15-95% on reaalne, kuid see kehtib ainult **liigse või paljusõnalise** sisu kohta — korduvad
-vearead, sama hoiatust massiliselt väljastav koostamislogi või ülemõõduline `grep`-i/faili lugemise väljund. See
-**ei** tähenda, et iga päring säästaks nii palju.
+Pealkirjade vahemik 15–95% on tõeline, kuid see kehtib ainult kohta** üleliigne või paljusõnaline** sisu — korduvad vearead, ehituslogi, mis saadab sama hoiatuse, liiga suur `grep` /file-read dump. On küll** mitte** tähendab, et iga taotlus säästab nii palju.
 
-Empiiriliselt kontrollitud (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): käitus
-`stacked` (RTK + Caveman) Anthropic-vormingus `tool_result`-ploki puhul, mis sisaldas 300 identset
-vearida, andis tulemuseks **95.93% tokenisäästu / 96.26% märgisäästu** — täpselt reklaamitud
-vahemikus. Kuid sama töötlusahel tavapärase, mittekorduva tööriistaväljundi puhul (puhas `grep`-i vastete loend,
-lühike faililugem, tavaline vestlustekst) annab õigesti **nullilähedase säästu**, sest
-eemaldatavaid kordusi pole ning `validateCompression()` (`validation.ts`) keeldub edastamast
-ümberkirjutust, mis eemaldaks või muudaks koodiplokke, URL-e, pealkirju, versioone või SUURTÄHTEDEGA konstantide identifikaatoreid.
+Empiiriliselt kontrollitud (`tests/unit/compression/stacked-compression-tool-result-savings.test.ts`): `stacked` (RTK + Caveman ) jookseb vastu antroopse kujuga `tool_result` plokki, mis sisaldab 300 identset vearida** 95,93% märgisääst / 96,26% tähemärkide kokkuhoid** — täpselt reklaamitud vahemikus. Kuid sama konveier, mis töötab tavalise, mitteliigse tööriistaväljundi vastu (puhas `grep` vasteloend, lühike faili lugemine, tavaline vestlustekst) annab õigesti** nullilähedane kokkuhoid** , sest pole midagi korduvat eemaldada ja `validateCompression()` (`validation.ts`) keeldub saatmast ümberkirjutust, mis loobuks või muudaks koodiplokke, URLs, pealkirju, versioone või ALL-CAPS konstantseid identifikaatoreid.
 
-See on oodatud ja turvaline käitumine, mitte viga: kodeerimisseanss, mis peamiselt loeb puhtaid faile või otsib neist `grep`-iga,
-annab tagasihoidliku kogusäästu isegi siis, kui tihendamine on täielikult lubatud, samas kui seanss, mis satub tõrkuvasse
-tsüklisse või paljusõnalise linteri otsa, saavutab selle liikluse puhul täieliku 78-95% vahemiku. Ärge kasutage ühe seansi
-madalat koondsäästu protsenti tõendina, et tihendamine on valesti seadistatud — kontrollige kõigepealt, kas
-aluseks olev tööriistaväljund oli tegelikult korduv.
+See on ootuspärane, turvaline käitumine, mitte viga: kodeerimisseanss, mis enamasti reads/greps faile, hoiab kokku tagasihoidlikku kokkuhoidu isegi siis, kui pakkimine on täielikult lubatud, samas kui seanss, mis tabab ebaõnnestunud tsüklit või jutukas linteri, näeb kogu liiklusest 78–95%. Ärge kasutage ühe seansi madalat kogusäästuprotsenti, kuna tõendite tihendamine on valesti konfigureeritud. — kontrollige kõigepealt, kas aluseks olev tööriista väljund oli tegelikult üleliigne.
 
 ---
 
@@ -180,20 +169,20 @@ Stackediga:         10K-2.5K tokenit saadetud     (sobiva RTK+Caveman-sisu puhul
 
 ---
 
-## Konfigureerimine
+## Seadistamine
 
-### Juhtpaneel
+### Armatuurlaud
 
-Liikuge jaotisse `Dashboard → Context & Cache`:
+Avatud** Kontekst** armatuurlaual:
 
-- **Caveman** — režiimi valik, keelepaketid, eelvaade ja globaalsed vaikesätted
-- **RTK** — käsufiltrite eelvaade, RTK turvasätted ja filtrikataloog
-- **Compression Combos** — marsruutimiskombinatsioonidele määratud nimega mootorikonveierid
-- **Auto-Trigger Threshold** — käivitab tihendamise automaatselt, kui tokenite arv ületab läve
+- **Koopamees** — režiimi valik, keelepaketid, eelvaade ja globaalsed vaikeseaded
+- **RTK** — käsufiltri eelvaade, RTK ohutusseaded ja filtrikataloog
+- **Kompressioonikombinatsioonid** — nimetas marsruutimiskombodele määratud mootori torujuhtmeid
+- **Seaded** — pealüliti, mootori valik, kadudega kokkusurumise lubamine ja automaatse käivituse lävi
 
 ### Kombinatsioonipõhine alistamine
 
-Määrake jaotises `Dashboard → Context & Cache → Compression Combos` marsruutimiskombinatsioonile tihendamiskombinatsioon:
+sisse** Armatuurlaud → Kontekst → Compression Combo** , määrake marsruutimise kombinatsioonile tihenduskombo:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -204,69 +193,51 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-See võimaldab kasutada tasuta-/kodeerimisteenuse pakkujatega virnastatud tihendamist, säilitades tasuliste
-tellimuste puhul lihtrežiimi.
+See võimaldab free/coding pakkujatel kasutada virnastatud pakkimist, säilitades samal ajal tasuliste tellimuste puhul lihtrežiimi.
 
-See „kombinatsioonipõhine alistamine” on marsruutimiskombinatsiooni **tihendamisrežiimi**
-alistamisest (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — välja skeem aktsepteerib
-ka väärtusi `rtk`, `stacked` ja `omniglyph`) eraldi juhtelement. See alistamine ei vali nimega
-tihendamiskombinatsiooni konveierit, vaid määrab lihtsalt välja `compressionMode` väärtuse, mida
-kasutab `resolveCompressionPlan`. Seda saab määrata kas kombinatsioonikaardil (`Dashboard → Combos`)
-või alates versioonist #6760 marsruutimiskombinatsiooni kaupa loendis „Assign to routing” jaotises
-`Dashboard → Context & Cache → Compression Combos`, otse ülal dokumenteeritud konveieri määramise
-märkeruudu kõrval. Mõlemad vaated salvestavad andmed sama `PUT /api/combos/{id}` lõpp-punkti kaudu.
+See määrang "Komboülesanne" erineb juhtelemendist** marsruutimise-kombinatsiooni tihendusrežiim** override (Default/Off/Lite/Standard/Aggressive/Ultra/Codex vastab — välja skeem aktsepteerib ka `rtk`, `stacked` ja `omniglyph`) — mis alistamine ei vali nimega tihenduskombinatsiooni konveieri; see lihtsalt määrab `compressionMode` välja, mida `resolveCompressionPlan` uurib. Seda saab määrata kas kombineeritud kaardil (`Dashboard → Combos`) või, kuna #6760, marsruutimise kombinatsiooni kohta loendis "Määra marsruutimisele" `Dashboard → Context & Cache → Compression Combos`, otse ülal dokumenteeritud konveieri määramise märkeruudu kõrval. Mõlemad pinnad püsivad läbi sama `PUT /api/combos/{id}` lõpp-punkti.
 
 ### Päringupõhine alistamine
 
-Saatke päringu päis `x-omniroute-compression`, et alistada tihendusplaan ühe päringu jaoks. Sellel
-on kõrgeim prioriteet — see alistab marsruutimiskombinatsiooni alistamise, aktiivse profiili,
-automaatse käivituse ja paneeli vaikeväärtuse. Tundmatuid väärtusi eiratakse (päringut ei lükata
-kunagi tagasi) ning globaalne pealüliti piirab endiselt kõike: kui tihendamine on globaalselt välja
-lülitatud, ei saa päis seda sisse lülitada. Väärtused:
+Konfigureeritud plaani kasutamiseks jätke välja `x-omniroute-compression`, jättes kadudega sammud vahele, välja arvatud juhul, kui operaator on selle lubanud. Saatke päis HTTP päringu plaani tühistamiseks või Codex vastuste WebSocket-käepigistus, et määrata selle ühenduse iga pöörde jaoks alistamine. Globaalsed ja klahvipõhised väljalülitid kehtivad endiselt; päis ei saa pakkimist uuesti sisse lülitada. Võti koos selgesõnalise mootorite loendiga piirab mootoreid, mida päring saab kasutada.
 
-| Väärtus       | Mõju                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `off`         | Selle päringu puhul tihendamist ei kasutata.                                                                   |
-| `default`     | Paneelist tuletatud vaikeprofiil (aktiivset profiili eiratakse). Kadudega mootorid jäetakse välja.             |
-| `safe`        | Sama mis päise väljajätmisel.                                                                                  |
-| `allow-lossy` | Säilitab selle päringu operaatoriplaani, sealhulgas kokkuvõtted, asjakohasusfiltrid ja stiili ümberkirjutused. |
-| `engine:<id>` | Üksik mootor, kui see on lubatud, näiteks `engine:rtk`. See on selle mootori päringupõhine lubamine.           |
-| `<combo>`     | Nimega kombinatsioon, mille vaste leitakse esmalt nime (tõstutundetu) ja seejärel ID järgi.                    |
+| Väärtus       | Mõju                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| `off`         | Selle päringu jaoks ei tihendata.                                                                             |
+| `default`     | Paneelil tuletatud Vaikeprofiil (eirab aktiivset profiili). Kaotatud mootorid jäetakse välja.                 |
+| `safe`        | Kasutage konfigureeritud plaani, mille kadudega sammud on eemaldatud.                                         |
+| `allow-lossy` | Hoidke selle päringu operaatoriplaan, sealhulgas kokkuvõtted, asjakohasuse filtrid ja stiili ümberkirjutused. |
+| `engine:<id>` | Üks mootor, kui see on lubatud, nt `engine:rtk`. See on selle mootori jaoks päringupõhine luba.               |
+| `<combo>`     | Nimega kombinatsioon, mille vasteks on esmalt nimi (suur- ja suurtähtede tundlik), seejärel ID.               |
 
-Kui puudub `allow-lossy`, `engine:<id>` või nimega kombinatsioon, ei rakendata kadudega mootoreid.
-Kui kadudega vaikeväärtust, automaatset käivitust või marsruutimise alistamist vähendatakse,
-säilitab OmniRoute konfigureeritud virnastatud konveierist tuvastatud kadudeta sammud konfigureeritud
-järjekorras. See kasutab `session-dedup → lite` varuvariandina ainult siis, kui ükski konfigureeritud
-kadudeta samm ei jää alles.
+Näiteks `x-omniroute-compression: engine:codex-responses` valib lubatud** Vastuste tööriista väljund** mootor. `x-omniroute-compression: allow-lossy` säilitab konfigureeritud plaani. Tühja režiimi nimed, nagu `standard` ei ole valijad, välja arvatud juhul, kui salvestatud tihendusprofiilil on see nimi. Tundmatuid väärtusi ignoreeritakse, seega järgib päring konfigureeritud poliitikat.
 
-Seadete paneeli eelvaade **Effective pipeline** näitab tavapärast püsiplaani. Kui automaatne
-käivitus on võimalik, näitab sama eelvaade ka selle tingimuslikku efektiivset konveierit, et paneel
-ja päiseta käitusaja lahendus jääksid kooskõlla.
+Kui kadudega vaikeseade, automaatkäivitus või marsruutimise alistamine on alandatud, hoiab OmniRoute konfigureeritud virnastatud konveieri tuvastatud kadudeta etapid korras. See langeb tagasi `session-dedup → lite` ainult siis, kui ükski konfigureeritud kadudeta samm ei jää püsima.
 
-Rakendatud plaan kajastatakse vastuse päises
-`X-OmniRoute-Compression: <mode>; source=<source>`, kus `<source>` on üks järgmistest:
-`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` või `off`.
+Seadete paneel** Tõhus torujuhe** eelvaade näitab tavapäraste päringute plaani ja kui see on konfigureeritud, siis eraldi plaani taotluste jaoks, mis vastavad automaatse käivitamise lävele.
+
+Rakendatud plaani kajatakse tagasi `X-OmniRoute-Compression: <mode>; source=<source>` vastuse päises, kus `<source>` on üks järgmistest: `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default` või `off`.
 
 ### API
 
 ```bash
-# Hangi tihendamise seaded
+# Get compression settings
 curl http://localhost:20128/api/settings/compression
 
-# Uuenda tihendamise seadeid
+# Enable compression and allow Responses Tool Output on ordinary requests
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
-  -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
+  -d '{"enabled":true,"allowLossyByDefault":true,"engines":{"codex-responses":{"enabled":true}}}'
 
-# Vaata konkreetse RTK/stacked kasuliku koormuse eelvaadet
+# Preview a specific RTK/stacked payload
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Loetle RTK filtripaketid
+# List RTK filter packs
 curl http://localhost:20128/api/context/rtk/filters
 
-# Testi RTK-d otse koos valikuliste käsu metaandmetega
+# Test RTK directly with optional command metadata
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -375,11 +346,11 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 Vahemälu teadlik pakkimine on** alati sees** — pole konfiguratsiooni vaja. See käivitub alati, kui tihendamine on sisse lülitatud ja sihtpakkuja toetab kiiret vahemällu salvestamist (Anthropic, OpenAI jne); selgesõnalisi `cache_control` markereid ei nõuta — vahemällu salvestamise pakkuja üksi käivitab alandamise ja ainult markerid ei tee seda kunagi (markerite tuvastamine toidab vahemälu telemeetriat, mitte strateegiaotsust).
 
-OpenRouter loetakse vahemälu pakkujaks ainult `anthropic/*` mudelite puhul: Claude koodipäringud säilitavad oma `cache_control` katkestuspunktid (maksimaalselt 4) ja valvur kaitseb eesliidet, samas kui kõik teised OpenRouter perekonnad (`openai/`, `google/`, `qwen/`, …) jäävad tühjaks ja valveta.
+OpenRouter loetakse vahemälu pakkujaks ainult `anthropic/*` mudelite puhul: päringud säilitavad kliendi saadetud `cache_control` katkestuspunktid (maksimaalselt 4) ja valvur kaitseb eesliidet, samas kui kõik teised OpenRouter perekonnad (`openai/`, `google/`, `qwen/`, …) jäävad tühjaks ja valveta.
 
 #### Prefiksi stabiilsus (veerevad katkestuspunktid)
 
-Pakkuja sobitab vahemällu salvestatud eesliite sisu järgi, mitte selle järgi, kus katkestuspunkt asub —, vaid murdepunkt otsustab, milline eesliide vahemällu salvestatakse** üldse** . Kui klient liigutab oma murdepunkti igal pöördel (Claude kood tähistab teist-viimast sõnumit), loob teisendus, mis käitub märgitud plokis erinevalt, keha, mille varased sõnumid markeri edenedes muutuvad. Pakkuja sobitab seejärel ainult kuni viimase katkestuspunktini, mis ikka ühtib — tavaliselt küsib süsteem — ja esitab kõik pärast seda uuesti arve.
+Pakkuja sobitab vahemällu salvestatud eesliite sisu järgi, mitte selle järgi, kus katkestuspunkt asub —, vaid murdepunkt otsustab, milline eesliide vahemällu salvestatakse** üldse** . Kui klient liigutab oma murdepunkti igal pöördel (Claude Code tähistab teist-viimast sõnumit), tekitab märgitud plokis erinevalt käituv teisendus keha, mille varased sõnumid markeri edenedes muutuvad. Pakkuja sobitab seejärel ainult kuni viimase katkestuspunktini, mis ikka ühtib — tavaliselt küsib süsteem — ja esitab kõik pärast seda uuesti arve.
 
 Kompressioon peab seetõttu jääma a** sisu puhas funktsioon** : `cache_control` on metaandmed, mis kantakse läbi puutumatult, mitte kunagi põhjust plokki vahele jätta. See reegel seob sõnumipõhiseid mootoreid; `session-dedup` (selleks seansiks juba saadetud sisu), `read-lifecycle` (ainult pärast seda, kui hilisem read/write puudutab sama rada) ja progresseeruv vananemine (pöördekaugus) ei ole ainult sõnumi funktsioonid, mistõttu on need ID-d väljaspool deterministlikku memode valget loendit (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` tihendab sel põhjusel märgitud `tool_result` täpselt nagu märgistamata (regressioon: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) ja reaalajas tsoon (`liveZone.ts`) jõustab sama reegli ühe taseme võrra kõrgemal, kasutades külmutatud baidistabiilset eesliidet ja kattes ainult praeguse päringu markerid.
 
@@ -389,7 +360,7 @@ Pikad vestlused koguvad palju sõnumite pöördeid, kuid vanemad vestlused muutu
 
 - **Viimased 2 pööret (kaugus ≤ 2)** : Sõna-sõnalt
 - **Kaugus 3** : Cavemani kokkusurumine (täiteaine eemaldamine)
-- **Kaugus 4 +** : abisõnumite kokkuvõte; kasutajateateid vähendatakse nende esimesele reale, maksimaalselt 120 tähemärki; muud rollid puutumata. Süsteemiviibad, juba vanad sõnumid ja uusim kasutajateade hoitakse alati sõna-sõnalt, olenemata kaugusest. Midagi ei jäeta otse välja ja `light` riba pole tarnitud vaikeväärtustega (`light` võrdub `verbatim`) kättesaamatu.
+- **Kaugus 4 +** : abisõnumite kokkuvõte; kasutajateateid vähendatakse nende esimesele reale, maksimaalselt 120 tähemärki; muud rollid puutumata. Süsteemiviipasid, juba vananenud teateid ja uusimat kasutajateadet hoitakse alati sõna-sõnalt, olenemata kaugusest. Midagi ei jäeta otse välja ja `light` riba pole tarnitud vaikeväärtustega (`light` võrdub `verbatim`) kättesaamatu.
 
 #### Koodi näide
 
@@ -424,7 +395,7 @@ Progresseeruv vananemine on** alati sees** `aggressive` režiimi — jaoks on se
 
 ### Cavemani väljundrežiim
 
-Koopainimese väljundrežiim lisab** süsteemijuhised** mis küsib mudelilt endalt lühikest väljundit — `lite` tase küsib kokkuvõtlikke vastuseid, mis säilitavad täislaused, `full` palub tal "reageerida lühidalt nagu nutikas koopamees" ja `ultra` küsib telegraafiväljundit; juhised ainult küsivad, nad ei saa seda garanteerida. Päringud saavad need `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) kaudu: `open-sse/handlers/chatCore.ts` lahendab esmalt valiku back-compat shimiga (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), mis, kuigi `outputStyles` on tühi, kaardistab lubatud `cavemanOutputMode` `terse-prose` väljundstiiliga `cavemanOutputMode.intensity` juures (vt Back-compat allpool); mittetühja `outputStyles` -valikut kasutatakse sellisel kujul ning `cavemanOutputMode.enabled` ja `intensity` siis ei oma mõju, samas kui selle `autoClarity` lüliti kehtib endiselt. `outputMode.ts` sisaldab juhiste tekste (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), sisu ümbersõitu ja paigutuse abi, mida süstimine kasutab; tema enda `applyCavemanOutputMode()` pihustil pole tootmishelistajat.
+Koopainimese väljundrežiim lisab** süsteemijuhised** mis küsib mudelilt endalt lühikest väljundit — `lite` tase küsib kokkuvõtlikke vastuseid, mis säilitavad täislaused, `full` palub tal "reageerida lühidalt nagu nutikas koopamees" ja `ultra` küsib telegraafiväljundit; juhised ainult küsivad, nad ei saa seda garanteerida. Päringud saavad need `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) kaudu: `open-sse/handlers/chatCore.ts` lahendab esmalt valiku back-compat shimiga (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), mis, kuigi `outputStyles` on tühi, kaardistab lubatud `cavemanOutputMode` `terse-prose` väljundstiiliga `cavemanOutputMode.intensity` juures (vt Back-compat allpool); mittetühja `outputStyles`-valikut kasutatakse sellisel kujul ning `cavemanOutputMode.enabled` ja `intensity` siis ei oma mõju, samas kui selle `autoClarity` lüliti kehtib endiselt. `outputMode.ts` sisaldab juhiste tekste (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), sisu ümbersõitu ja paigutuse abi, mida süstimine kasutab; tema enda `applyCavemanOutputMode()` pihustil pole tootmishelistajat.
 
 #### Kuidas see toimib
 
@@ -452,7 +423,7 @@ Cavemani väljundrežiim on** opt-in** . Kui tihendamine on sisse lülitatud (`e
 }
 ```
 
-Kombokompositsioon** Väljundrežiim** toggle (`outputMode`, tase `outputModeIntensity`-s ) seab sama lüliti taotluste jaoks, millele kombinatsioon kehtib, ja tööriist `omniroute_set_compression_engine` MCP kirjutab selle läbi oma tõeväärtuse `outputMode` argumendi. Mittetühi `outputStyles` -valik on selle lüliti suhtes ülimuslik. Lubades armatuurlaual** Lühike proosa** väljundstiil sisestab sama ploki (vt allpool väljundstiile).
+Kombokompositsioon** Väljundrežiim** toggle (`outputMode`, tase `outputModeIntensity`-s ) seab sama lüliti taotluste jaoks, millele kombinatsioon kehtib, ja tööriist `omniroute_set_compression_engine` MCP kirjutab selle läbi oma tõeväärtuse `outputMode` argumendi. Mittetühi `outputStyles`-valik on selle lüliti suhtes ülimuslik. Lubades armatuurlaual** Lühike proosa** väljundstiil sisestab sama ploki (vt allpool väljundstiile).
 
 ### Väljundistiilid (kataloog)
 
@@ -470,20 +441,20 @@ Kombokompositsioon** Väljundrežiim** toggle (`outputMode`, tase `outputModeInt
 
 Igal stiilil on kolm intensiivsuse taset — `lite`, `full`, `ultra` — ja iga tase lõpeb jagatud piiride klausliga (`SHARED_BOUNDARIES` in `outputMode.ts`), mis hoiab koodiplokid, failiteed, käsud, vead ja URLs täpsed. `terse-prose` ja `terse-cjk` taseme tekstid lisavad sellele loendile identifikaatorid.
 
-`terse-cjk` on kahes kohas lokaadiga `zh` -ga. Tihendussätete lehel kuvatakse selle rida ainult siis, kui armatuurlaua UI keel on hiina keel (`zh-CN` või `zh-TW`), ja `applyOutputStyles()` sisestab selle ainult siis, kui päringu lahendatud keel (vt Keelevalik allpool) on `zh`. Rea peitmine ei tühjenda salvestatud `terse-cjk` -valikut: sätted API aktsepteerivad mis tahes stiili ID-d ja muude stiilide salvestamine lehel säilitab selle. Taotluse ajal on `applyOutputStyles()` keelekontroll ainus lokaadi värav.
+`terse-cjk` on kahes kohas lokaadiga seotud `zh`-ga. Tihendussätete lehel kuvatakse selle rida ainult siis, kui armatuurlaua UI keel on hiina keel (`zh-CN` või `zh-TW`), ja `applyOutputStyles()` sisestab selle ainult siis, kui päringu lahendatud keel (vt Keelevalik allpool) on `zh`. Rea peitmine ei tühjenda salvestatud `terse-cjk`-valikut: sätted API aktsepteerivad mis tahes stiili ID-d ja muude stiilide salvestamine lehel säilitab selle. Taotluse ajal on `applyOutputStyles()` keelekontroll ainus lokaadi värav.
 
 #### Kuidas süstimine toimib
 
 `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) lahendab valiku kataloogi alusel (tundmatud ID-d ja lokaadiga mittevastavad stiilid jäetakse välja, mitte kunagi viga; valik, mis lahendab stiili puudumise, jätab keha muutmata, jäetakse vahele kui `no_styles`), ühendab valitud juhised kataloogi järjekorras, lisab piiriklausli** üks kord** (pluss turvaklausel `SAFETY_BOUNDARIES` või selle tõlge, kui `less-code` või `ponytail` on valitud) ja alustab plokki ühe idempotentsusmarkeriga (`[OmniRoute Output Styles]`), nii et uuesti rakendamine on no-op. Kui lahendatud keeles (vt Keelevalik allpool) on tõlge, sisestatakse inglise keele asemel lokaliseeritud käsk.
 
-Idempotentsuse kontroll jookseb enne sisu ümbersõitu. Kui `[OmniRoute Output Styles]` marker juba kuvatakse ülataseme `system` väljal, stringi sisuga süsteemiteates või vastava päringuvormingu väljal Vastused `instructions`, jäetakse sisu muutmata kujul `already_applied`. The** Automaatse selguse ümbersõit** toggle (`cavemanOutputMode.autoClarity`, vaikimisi sees) kontrollib inimkasutaja teksti turvalisuse, pöördumatu tegevuse, selgituse või järjekorratundlike märksõnade osas. See jätab vahele assistendi vastused, tööriista väljundi ja kasutab kasutajatekstis olevaid `<system-reminder>` segmente. Algne meeldetuletustekst jõuab ikka modellini. Vaikimisi otsustab iga pöörde üle uusim inimtekst. Kui `cavemanOutputMode.cacheStableDecision` on sees (vaikimisi välja lülitatud; määrake see läbi `PUT /api/settings/compression`), võimaldab päring, mille sihtmärk toetab viipe vahemällu salvestamist või mis sisaldab vahemälumarkerit, esimese inimese viipaga vestluse valiku. Hilisemates tekstiviipades säilitatakse sama süsteemi eesliide ja stiili olemasolevad ohutuspiirid. Automaatse selguse väljalülitamine jätab märksõna kontrolli vahele. Meediumit kandvates taotlustes jäetakse multimodaalse maanduse säilitamiseks siiski stiilisüstimine vahele.
+Idempotentsuse kontroll jookseb enne sisu ümbersõitu. Kui `[OmniRoute Output Styles]` marker juba kuvatakse ülataseme `system` väljal, stringi sisuga süsteemiteates või vastava päringuvormingu väljal Vastused `instructions`, jäetakse sisu muutmata kujul `already_applied`. The** Automaatne selguse ümbersõit** toggle (`cavemanOutputMode.autoClarity`, vaikimisi sees) kontrollib inimkasutaja teksti turvalisuse, pöördumatu tegevuse, selgituse või järjekorratundlike märksõnade osas. See jätab vahele assistendi vastused, tööriista väljundi ja kasutab kasutajatekstis olevaid `<system-reminder>` segmente. Algne meeldetuletustekst jõuab ikka modellini. Vaikimisi otsustab iga pöörde üle uusim inimtekst. Kui `cavemanOutputMode.cacheStableDecision` on sees (vaikimisi välja lülitatud; määrake see läbi `PUT /api/settings/compression`), võimaldab päring, mille sihtmärk toetab viipe vahemällu salvestamist või mis sisaldab vahemälumarkerit, esimese inimese viipaga vestluse valiku. Hilisemates tekstiviipades säilitatakse sama süsteemi eesliide ja stiili olemasolevad ohutuspiirid. Automaatse selguse väljalülitamine jätab märksõna kontrolli vahele. Meediumit kandvates taotlustes jäetakse multimodaalse maanduse säilitamiseks siiski stiilisüstimine vahele.
 
 Kui möödaviik laseb pöörde sõnumitega läbi, kasutab `placeSystemInstruction()` esimest sobivat asukohta:
 
 1. Juhtiv süsteemiteade stringi sisuga: plokk lisatakse selle teksti järele.
 2. Tipptaseme `system` väli: plokk lisatakse stringi teksti järele või uue tekstiplokina sisuploki massiivi.
 3. Esimene hilisem stringi sisuga süsteemiteade: plokk lisatakse selle teksti järele.
-4. Vahemällu salvestatav Claude Messages taotlus ilma süsteemiviipata, `cacheStableDecision` on lubatud: uus tipptasemel `system` väli hoiab ploki eesliites.
+4. Vahemällu salvestatav Claude Messages päring ilma süsteemiviibata ja `cacheStableDecision` on lubatud: uus tipptasemel `system` väli hoiab ploki eesliites.
 5. Vahemällu salvestatav vestluse lõpuleviimise taotlus ilma süsteemiviipata ja `cacheStableDecision` on lubatud: juhtiv süsteemiteade hoiab ploki samas kohas.
 6. Vastasel juhul lisage süsteemiteade. Claude tõlge käsitleb seda vastavalt marsruudi süsteemipöördepoliitikale.
 
@@ -491,7 +462,7 @@ Vastuste keha puhul kontrollib Auto-Clarity `input` stringi või inimkasutaja p�
 
 #### Kuidas lubada
 
-Juhtpaneelil:** Tihenduskontekst → Tihendusseaded** (`/dashboard/context/settings`), Väljastusstiilide jaotis: üks rida stiili kohta on/off lüliti ja tasemevalijaga. Stiilid sisestatakse siis, kui tihendamine on sisse lülitatud (lehe põhilüliti, `enabled`). The** Automaatse selguse ümbersõit** lüliti on peal** Koopamees** leht (`/dashboard/context/caveman`), selle** Väljundrežiim** kaardile. Programmiliselt säilitab tihendamise konfiguratsioon valiku järgmiselt:
+Juhtpaneelil:** Tihenduskontekst → Tihendusseaded** (`/dashboard/context/settings`), Väljastusstiilide jaotis: üks rida stiili kohta on/off lüliti ja tasemevalijaga. Stiilid sisestatakse siis, kui tihendamine on sisse lülitatud (lehe põhilüliti, `enabled`). The** Automaatne selguse ümbersõit** lüliti on peal** Koopamees** leht (`/dashboard/context/caveman`), selle** Väljundrežiim** kaardile. Programmiliselt säilitab tihendamise konfiguratsioon valiku järgmiselt:
 
 ```json
 {
@@ -502,21 +473,21 @@ Juhtpaneelil:** Tihenduskontekst → Tihendusseaded** (`/dashboard/context/setti
 }
 ```
 
-Tagasiühildumine: kui `outputStyles` on tühi, vastendatakse pärandseade `cavemanOutputMode.enabled` väärtusega `terse-prose` at `cavemanOutputMode.intensity`. Seejärel algab plokk `[OmniRoute Output Styles]` markeriga, kuhu pärand `applyCavemanOutputMode()` pihusti kirjutas `[OmniRoute Caveman Output Mode]`. Markeri all olev tekst vastab pärandsüstile en, pt-BR, es, de, fr, it, ru, id ja vi; ja ja zh sisaldab enne piiriklauslit ühte lisatühikut. `terse-prose` tõlgib pt-BR, es, de, fr, it, ru, zh, ja, id ja vi, nii et päring, mille lahendatud keel on `hu` saab ingliskeelse teksti, kus pärandinjektor kasutas ungari keelt.
+Tagasiühildumine: kui `outputStyles` on tühi, vastendatakse pärandseade `cavemanOutputMode.enabled` väärtusega `terse-prose` at `cavemanOutputMode.intensity`. Seejärel algab plokk `[OmniRoute Output Styles]` markeriga, kus pärand `applyCavemanOutputMode()` injektor kirjutas `[OmniRoute Caveman Output Mode]`. Markeri all olev tekst vastab pärandsüstile en, pt-BR, es, de, fr, it, ru, id ja vi; ja- ja zh-s kannab see enne piiriklauslit ühte lisatühikut. `terse-prose` tõlgib pt-BR, es, de, fr, it, ru, zh, ja, id ja vi, nii et päring, mille lahendatud keel on `hu` saab ingliskeelse teksti, kus pärandinjektor kasutas ungari keelt.
 
-Väljundistiilis keelevalik (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): kui `languageConfig.enabled` on sisse lülitatud, valib `autoDetect` inimkasutaja teksti `messages` või vastuste `input` alt ja käivitab Cavemani mootori keeledetektori (`detectCompressionLanguage()`). See loeb uusimat teksti sisaldavat kasutajaviipa või esimest vahemällu salvestatava päringu korral, kui `cavemanOutputMode.cacheStableDecision` on sisse lülitatud. Detektor tagastab `zh` teksti puhul, mis sisaldab Han-märke ja ilma kanata; vastasel juhul tagastab see kumba `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ja `id`, millel on kõige rohkem vihjeid, ja `en` kui ükski ei sobi — tekstile, mida ta ei saa klassifitseerida, saab ingliskeelse, mitte kunagi ei tuvasta `defaultLanguage` teksti, kuigi `vi` ei ole kunagi `vi` -stiilis ja seda ei tuvastata. Kui päringus puudub inimkasutaja tekst või kui `autoDetect` on välja lülitatud, rakendub `defaultLanguage`, seejärel inglise keel. Kui `languageConfig.enabled` on välja lülitatud, on keel ingliskeelne — välja arvatud juhul, kui päringule rakendub tihenduskombo (päringu marsruutimise kombinatsioonile määratud kombinatsioon või vaikimisi tihenduskombo chatCore taandub sisseehitatud virnastatud torujuhtme jaoks): kombinatsiooni rakendamine lülitab selle päringu jaoks sisse `languageConfig.enabled` ja määrab paketi `defaultLanguage` väärtuse, kui see on paketi üks väärtus. kombineeritud paketid, muidu kombinatsiooni esimene pakett, mille vaikimisi on `en`), samas kui salvestatud `autoDetect` (vaikimisi sees) kehtib endiselt. Cavemani sisestusmootor valib oma reeglipaketi keele tekstiosa kohta erinevalt — ja automaatse tuvastamise väljalülitamisega lukustab `enabledPacks`.
+Väljundistiilis keelevalik (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): kui `languageConfig.enabled` on sisse lülitatud, valib `autoDetect` inimkasutaja teksti `messages` või vastuste `input` alt ja käivitab Cavemani mootori keeledetektori (`detectCompressionLanguage()`). See loeb uusimat teksti sisaldavat kasutajaviipa või esimest vahemällu salvestatava päringu korral, kui `cavemanOutputMode.cacheStableDecision` on sisse lülitatud. Detektor tagastab `zh` teksti puhul, mis sisaldab Han-märke ja ilma kanata; vastasel juhul tagastab see kumba `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ja `id`, millel on kõige rohkem vihjeid, ja `en` kui ükski ei sobi — tekstile, mida ta ei saa klassifitseerida, saab ingliskeelse, mitte kunagi ei tuvasta `defaultLanguage` teksti, kuigi `vi` ei ole kunagi `vi`-stiilis ja seda ei tuvastata. Kui päringus puudub inimkasutaja tekst või kui `autoDetect` on välja lülitatud, rakendub `defaultLanguage`, seejärel inglise keel. Kui `languageConfig.enabled` on välja lülitatud, on keel ingliskeelne — välja arvatud juhul, kui päringule rakendub tihenduskombo (päringu marsruutimise kombinatsioonile määratud kombinatsioon või vaikimisi tihenduskombo chatCore taandub sisseehitatud virnastatud torujuhtme jaoks): kombinatsiooni rakendamine lülitab selle päringu jaoks sisse `languageConfig.enabled` ja määrab paketi `defaultLanguage` väärtuse, kui see on paketi üks väärtus. kombineeritud paketid, muidu kombinatsiooni esimene pakett, mille vaikimisi on `en`), samas kui salvestatud `autoDetect` (vaikimisi sees) kehtib endiselt. Cavemani sisestusmootor valib oma reeglipaketi keele tekstiosa kohta erinevalt — ja automaatse tuvastamise väljalülitamisega lukustab `enabledPacks`.
 
 Stiili × keelemaatriksi kinnitab `tests/unit/compression/output-styles-i18n-matrix.test.ts`: iga kataloogi stiil vajab kirjet testi `BASELINE_LANGUAGES`; stiil, mis ei ole lokaadiga piiratud, peab saatma pt-BR tõlke (lokaadiga `terse-cjk` on sellest reeglist vabastatud), välja arvatud juhul, kui see on loetletud kaustas `KNOWN_ENGLISH_ONLY`, mis võib sisaldada ainult stiile, millel pole üldse tõlkeid — loetletud stiil, millel on tõlge, läbib testi; ja stiil ebaõnnestub testis, kui ta kaotab keele, mille selle `BASELINE_LANGUAGES` kirjes on loetletud. Stiili lisamiseks vaadake [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
 ### Tööriista tulemuse tihendamine
 
-`compressToolResult()` `open-sse/services/compression/toolResultCompressor.ts` -s tihendab tööriista-tulemuse teksti koos** 5 strateegiat** . See proovib neid selles järjekorras ja esimene lubatud strateegia, mille kontroll vastab sisule, otsustab tulemuse:
+`compressToolResult()` `open-sse/services/compression/toolResultCompressor.ts`-s tihendab tööriista-tulemuse teksti koos** 5 strateegiat** . See proovib neid selles järjekorras ja esimene lubatud strateegia, mille kontroll vastab sisule, otsustab tulemuse:
 
-1. **`fileContent`** : 3 või enama rea sisu, milles vähemalt üks rida algab eesmist taanet eirates sõnadega `import `, `export `, `function `, `class `, `const `, `let `, `var ` või `return ` (märksõna pluss tühik) või selle `if`, `for` või `while` või järgneb `(` ` (` või viimased 5 rida, tähistatud keskosaga.
+1. **`fileContent`** : 3 või enama rea sisu, milles vähemalt üks rida algab eesmist taanet ignoreerides sõnadega `import`, `export`, `function`, `class`, `const`, `let`, `var` või `return` (märksõna pluss tühik) või `if`, `for` või `while`, millele järgneb `(` või `(` või a 20 ja 5 viimast rida, tähistatud keskosaga.
 2. **`grepSearch`** : sisu, millel on vähemalt üks rida kujul `<path>:<digits>:`, kus tekstis enne esimest koolonit ei ole tühikuid, säilitatakse ainult need read, maksimaalselt 30, millele järgneb edasiste vastete arv ja sobitatud failide loend; iga teine rida langeb ära. Strateegia käivitamiseks piisab ühest sellisest reast, seega läheb arvesse ka ajatempliga (nt `12:30:45` algav logirida.
 3. **`shellOutput`** : väljund, mis sisaldab ANSI CSI jada (`ESC[` siis numbrid või semikoolonid ja täht, nagu värvikoodides) või `$` millele järgneb tühik kõikjal tekstis, kaotab need jadad (muud paoklahvid, nagu `ESC[?25l` või OSC aknapealkirjade jada, jäetakse alles) ja säilitab oma viimased 50 järjestikust rida. Kuna see kontroll jookseb enne `json` ja `errorMessage`, JSON või veaväljund, mis sisaldab sellist `$` ei jõua kunagi nendeni, kui `shellOutput` on sisse lülitatud.
 4. **`json`** : üle 2000 tähemärgiga JSON kasulik koormus, mis algab tähega `{` või `[` (pärast valikulist tühikut) ja sõelub, tehakse kokkuvõtlikult: rohkem kui 7 üksusest koosnev massiiv säilitab oma esimesed 5 ja 2 viimast üksust ja koguarvu ning objekt säilitab oma esimesed 20 võtit, kusjuures iga massiivi pikkus on asendatud pesastatud objekti või massiivi väärtusega. ja `{…N keys}` `_remaining_<N>_keys` marker, mis loeb esimesest 20-st kaugemale langenud võtmeid. Skalaarväärtused kopeeritakse tervikuna, nii et 20 või vähema võtmega objekt, millel pole pesastatud väärtusi, taandatakse ainult uuesti. — minimeeritud üks lisab märke ja jääb muutumatuks.
-5. **`errorMessage`** : väljund, mis sisaldab kõikjal ja mis tahes tähtedega `error:`, `error ` (sõna, millele järgneb tühik, nagu `no error found`), `[error]`, `exception:`, `exception `, `[exception]` või `traceback` säilitab oma esimese rea, järgmised 10 rida ja viimased 3, nende vahel on `… [N frames elided] …` marker. Marker ilmub ainult siis, kui esimesele reale järgneb rohkem kui 13 rida, seega 14 või vähema rea veaväljundit ei lühendata (12 või 13 rea juures on viimased 3 kordusrida juba alles).
+5. **`errorMessage`** : väljund, mis sisaldab kõikjal ja mis tahes tähtedega `error:`, `error` (sõnale järgneb tühik, nagu `no error found`), `[error]`, `exception:`, `exception` millele järgneb tühik, `[exception]` või `traceback` säilitab oma esimese rea, järgmised 10 rida ja viimased 3, nende vahel `… [N frames elided] …` reamarker. Marker ilmub ainult siis, kui esimesele reale järgneb rohkem kui 13 rida, seega 14 või vähema rea veaväljundit ei lühendata (12 või 13 rea juures on viimased 3 kordusrida juba alles).
 
 Pärast strateegia vasteid, isegi sellist, mis ei päästa midagi, hilisemaid strateegiaid ei proovita. Kui sobitamisstrateegia ei salvesta hinnangulisi märke (pikkus ÷ 4, ümardatuna) — näiteks kooditaoline fail, milles on 25 rida või vähem, või JSON massiiv, mis on üle 2000 tähemärgi 7 või vähema elemendiga — `compressToolResult()` agressiivne mootor algse tööriista tulemuse: nii helistajad kui ka `compressAggressive()` kui `compressAnthropicToolResultBlock()` allpool, samas kui `saved` ise tagastab endiselt selle strateegia väljundi. Tööriista-tulemuse samm ei ole viimane sõna: mootori varukokkuvõte võib siiski lühendada `tool` või `function` sõnumit, mis on pikem kui 8192 tähemärki (`maxTokensPerMessage`, 2048, korda 4).
 

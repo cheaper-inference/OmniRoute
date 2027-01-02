@@ -10,72 +10,59 @@ Itinatala OmniRoute ang mga administratibong aksyon, mga kaganapan sa pagpapatot
 
 Ang pagpapatupad ay nabubuhay sa `src/lib/compliance/index.ts` (T-43 — "Mga Kontrol sa Pagsunod") at `src/lib/compliance/providerAudit.ts`. Ang pag-audit ay nagsusulat na hindi kailanman magtapon: sa anumang pagkabigo ang tawag ay tahimik na nilamon kaya ang pag-log ng audit ay hindi maaaring masira ang pangunahing daloy ng kahilingan.
 
-## Ano ang Naitatala
+## Ano ang Naka-log
 
-### Mga event sa administrative audit (`audit_log`)
+### Mga kaganapan sa pag-audit ng administratibo (`audit_log`)
 
-Ang bawat tawag sa `logAuditEvent({ action, actor, target, details, ... })` ay gumagawa ng
-isang row. Ang mga string ng action ay sumusunod sa pattern na
-`domain.verb` (o `domain.verb.outcome`). Kabilang sa mga nakumpirmang uri ng action sa tree ang:
+Ang bawat tawag sa `logAuditEvent({ action, actor, target, details, ... })` ay gumagawa ng isang row. Ang mga string ng pagkilos ay sumusunod sa isang `domain.verb` (o `domain.verb.outcome`) na pattern. Kasama sa mga kumpirmadong in-tree na uri ng pagkilos ang:
 
-| Action                               | Source                                   |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aksyon                               | Pinagmulan                                                          |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kinukuha ng bawat entry ang `action`, `actor` (naka-default sa `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, at `timestamp`. Ang mga sensitibong key (`apiKey`, `accessToken`,
-`refreshToken`, `password`, anumang tumutugma sa `*token`/`*secret`/`*apikey`,
-at iba pa) ay nirerecursively na nire-redact sa `"[redacted]"` bago maisulat ang row.
+Ang bawat entry ay kumukuha ng `action`, `actor` (default sa `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, at `timestamp`. Ang mga sensitibong key (`apiKey`, `accessToken`, `refreshToken`, `password`, anumang bagay na tumutugma `*token`/`*secret`/`*apikey`, atbp.) ay recursively redacted sa `"[redacted]"` bago isulat ang row.
 
-Itinatala ng mga row na `api_key.auth.touch` ang matagumpay na metadata ng API key at mga
-read para sa discovery (GET/HEAD) na hindi kailanman umaabot sa request log: kung aling
-key, kailan, at ang normalized na path, na pinagsasama-sama at nililimitahan sa 1,000 row.
-Nilalaktawan ang mga key na may `noLog` at ang environment key. Idinaragdag lamang ang IP address
-at user-agent ng tumatawag kapag naka-on ang feature flag na
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` (naka-off bilang default).
+Ang mga `api_key.auth.touch` row ay nagtatala ng matagumpay na API-key metadata at mga discovery reads (GET/HEAD) na hindi kailanman umabot sa log ng kahilingan: kung aling key, kailan, at ang na-normalize na path, pinagsama at nilimitahan sa 1,000 row. Nilaktawan ang mga key na may `noLog` at environment key. Ang IP address ng tumatawag at user-agent ay idinaragdag lamang kapag ang `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` feature flag ay naka-on (naka-off bilang default).
 
-### Mga tawag sa MCP tool (`mcp_tool_audit`)
+### MCP tool na tawag (`mcp_tool_audit`)
 
-Ang bawat invocation ng MCP tool ay nagsusulat ng row sa pamamagitan ng
-`open-sse/mcp-server/audit.ts`. Schema (mula sa
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Ang bawat MCP tool invocation ay nagsusulat ng isang row sa pamamagitan ng `open-sse/mcp-server/audit.ts`. Schema (mula sa `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Column           | Mga tala                                     |
-| ---------------- | -------------------------------------------- |
-| `id`             | awtomatikong pagtaas                         |
-| `tool_name`      | identifier ng MCP tool                       |
-| `input_hash`     | sha256 ng input (walang payload na iniimbak) |
-| `output_summary` | maikli at pinutol na buod                    |
-| `duration_ms`    | aktuwal na lumipas na oras                   |
-| `api_key_id`     | tumatawag (nullable)                         |
-| `success`        | `1` / `0`                                    |
-| `error_code`     | terminal error code kapag nabigo             |
-| `created_at`     | ISO timestamp                                |
+| Kolum            | Mga Tala                                       |
+| ---------------- | ---------------------------------------------- |
+| `id`             | autoincrement                                  |
+| `tool_name`      | MCP tool identifier                            |
+| `input_hash`     | sha256 ng input (walang naka-imbak na payload) |
+| `output_summary` | maikli, pinutol na buod                        |
+| `duration_ms`    | oras sa dingding                               |
+| `api_key_id`     | tumatawag (nullable)                           |
+| `success`        | `1` / `0`                                      |
+| `error_code`     | terminal error code sa pagkabigo               |
+| `created_at`     | ISO timestamp                                  |
 
-### Mga log ng request / paggamit
+### Mga log ng kahilingan / paggamit
 
-Ito ay operational telemetry (hindi mahigpit na admin audit) ngunit gumagamit ng parehong
-pipeline ng retention:
+Ito ay operational telemetry (hindi mahigpit na admin audit) ngunit pareho ang pipeline ng pagpapanatili:
 
-- `usage_history` — pinagsama-samang paggamit sa bawat request
-- `call_logs` — kumpletong log sa bawat request (may limitasyon sa bilang ng row, tingnan sa ibaba)
-- `proxy_logs` — log ng trapiko ng proxy (may limitasyon sa bilang ng row)
-- `request_detail_logs` — legacy na detalyadong log ng request (nililinis pa rin kung naroroon)
+- `usage_history` — per-request na roll-up sa paggamit
+- `call_logs` — full per-request log (napapailalim sa row-cap, tingnan sa ibaba)
+- `proxy_logs` — proxy traffic log (napapailalim sa row-cap)
+- `request_detail_logs` — legacy na detalyadong log ng kahilingan (pinutol pa rin kung mayroon)
 
 ## Schema ng Storage
 
@@ -103,14 +90,16 @@ Ginagawa ang mga index sa `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Pagpapanatili at Paglilinis
 
-Dalawang magkahiwalay na retention window ang pinarangalan:
+Ang mga kontrol sa kapaligiran para sa pagpapanatili ng log at mga limitasyon ng row ay:
 
-| Env var                     | Default  | Nalalapat sa                                                      |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim para sa `call_logs`                                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim para sa `proxy_logs`                                 |
+| Env var                     | Default  | Nalalapat sa                                     |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim para sa `call_logs`                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim para sa `proxy_logs`                |
+
+Ang startup at naka-iskedyul na paglilinis sa kasaysayan ng paggamit ay parehong gumagamit `retention.usageHistory`, pinalawig kung kinakailangan upang masakop ang mga aktibong window ng limitasyon sa paggamit. Kung hindi mabasa ng startup pass ang patakarang iyon, nilalaktawan nito ang pagtanggal sa kasaysayan ng paggamit.
 
 pinapatakbo `cleanupExpiredLogs()` ang retention pass. Ito ay naka-iskedyul pagkatapos ng pagsisimula ng server mula sa `src/instrumentation-node.ts` nang hindi hinihintay, kaya ang startup ay hindi naghihintay para sa isang malaking expired `usage_history` backlog na ma-roll up at matanggal. Ang pass ay tumatakbo sa background ng isang UTC araw bawat statement at magbubunga sa pagitan ng mga araw (ang bawat araw na rollup at delete ay gumaganap pa rin nang sabay-sabay sa SQLite), at ang naka-iskedyul na retention pass ay nagse-serialize sa likod nito sa halip na mag-overlap. Ang bawat pagtakbo ay nagla-log ng isang `compliance.cleanup` audit event na may per-table delete counts, at ang usage-history pass ay nag-log ng isang progress line bawat natanggal na araw. Ang proxy log trimming ay batched (`BATCH_SIZE = 5000`) upang maiwasan ang mahabang write lock. Ang mga nag-expire na `call_logs` na row at row sa ibabaw ng `call_logs` cap ay tinatanggal nang 500 sa bawat pagkakataon. Ang pass ay magbubunga sa loop ng kaganapan pagkatapos ng bawat isa sa mga batch na ito, kaya ang mga kahilingan ay inihahatid sa pagitan.
 
@@ -148,28 +137,24 @@ Ginagawa ng header na ito** hindi** huwag paganahin ang Memory extraction o ang 
 
 ## REST API
 
-| Endpoint                    | Paraan | Paglalarawan                                      | Auth       |
-| --------------------------- | ------ | ------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET`  | Mga naka-pahina at na-filter na admin audit entry | management |
-| `/api/mcp/audit`            | `GET`  | Mga naka-pahinang MCP tool audit entry            | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET`  | Pinagsama-samang estadistika ng MCP audit         | (open-sse) |
+| Endpoint                    | Pamamaraan | Paglalarawan                                  | Awth       |
+| --------------------------- | ---------- | --------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET`      | Paginated admin audit entry na may mga filter | pamamahala |
+| `/api/mcp/audit`            | `GET`      | Mga entry sa pag-audit MCP tool na may pahina | (open-sse) |
+| `/api/mcp/audit/stats`      | `GET`      | Pinagsama-samang MCP audit stats              | (open-sse) |
 
-Walang kasamang endpoint para sa pag-export ng CSV sa kasalukuyan — mag-export mula sa dashboard o direktang mag-query
-sa SQLite database.
+Walang CSV export endpoint na ipinadala ngayon — export mula sa dashboard o direktang i-query ang SQLite database.
 
-### Pag-query sa `/api/compliance/audit-log`
+### Nagtatanong `/api/compliance/audit-log`
 
-Mga sinusuportahang query param (opsyonal ang lahat, at gumagamit ang lahat ng `LIKE %value%` na pagtutugma para sa
-mga text filter):
+Mga sinusuportahang query params (lahat ng opsyonal, lahat ay gumagamit ng `LIKE %value%` na pagtutugma para sa mga filter ng teksto):
 
-- `action`, `actor`, `target`, `resourceType` (o `resource_type`),
-  `status`, `requestId` (o `request_id`)
-- `from` / `since`, `to` / `until` — mga ISO timestamp
-- `limit` (default na `50`, min na `1`, max na `500`)
-- `offset` (default na `0`, max na `10_000`)
+- `action`, `actor`, `target`, `resourceType` (o `resource_type`), `status`, `requestId` (o `request_id`)
+- `from` / `since`, `to` / `until` — ISO timestamp, o isang petsa lamang (`YYYY-MM-DD`). Magsisimula ang isang petsa sa hatinggabi UTC sa `from` / `since` at kasama ang buong araw na iyon, sa UTC, sa `to` / `until`
+- `limit` (default `50`, min `1`, max `500`)
+- `offset` (default `0`, max `10_000`)
 
-Ang tugon ay isang JSON array. Ibinabalik sa mga header ang metadata ng pagination:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Ang tugon ay isang JSON array. Ang metadata ng pagbilang ng pahina ay ibinalik sa mga header: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

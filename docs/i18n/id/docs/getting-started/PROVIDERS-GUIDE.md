@@ -10,20 +10,21 @@
 
 ## Apa Itu Penyedia?
 
-Bayangkan penyedia seperti **operator seluler**. Sama seperti Anda memerlukan operator seluler untuk melakukan panggilan, Anda memerlukan penyedia AI untuk menggunakan model AI. OmniRoute seperti ponsel yang dapat digunakan dengan **semua operator** — Anda dapat beralih di antara mereka secara otomatis.
+Bayangkan penyedia seperti a** operator telepon** . Sama seperti Anda memerlukan operator telepon untuk melakukan panggilan, Anda memerlukan penyedia AI untuk menggunakan model AI. OmniRoute seperti telepon yang berfungsi** semua operator** — Anda dapat beralih di antara keduanya secara otomatis.
 
 ### Jenis Penyedia
 
-| Jenis          | Pengertiannya                 | Contoh                          | Biaya                      |
-| -------------- | ----------------------------- | ------------------------------- | -------------------------- |
-| **Gratis**     | Tidak memerlukan pembayaran   | Kiro, Pollinations              | $0                         |
-| **Kunci API**  | Anda memerlukan kunci API     | OpenAI, Anthropic, Google       | Bayar sesuai penggunaan    |
-| **OAuth**      | Masuk dengan akun Anda        | Claude Code, GitHub Copilot     | Langganan                  |
-| **Cookie Web** | Menggunakan sesi browser Anda | ChatGPT Web (Codex), Gemini Web | $0 (menggunakan akun Anda) |
+| Jenis         | Apa Itu                       | Contoh                          | Biaya                      |
+| ------------- | ----------------------------- | ------------------------------- | -------------------------- |
+| **Bebas**     | Tidak diperlukan pembayaran   | Kiro, Penyerbukan               | $0                         |
+| **Kunci API** | Anda memerlukan kunci API     | OpenAI, Anthropic, Google       | Bayar per penggunaan       |
+| **OAuth**     | Masuk dengan akun Anda        | Claude Code, GitHub Copilot     | Berlangganan               |
+| **kue web**   | Menggunakan sesi browser Anda | ChatGPT Web (Codex), Gemini Web | $0 (menggunakan akun Anda) |
 
 ### Penyedia Cookie Web
 
-Lihat **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** untuk petunjuk penyiapan umum, batasan, pemecahan masalah, dan panduan autentikasi khusus penyedia.
+Melihat** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** untuk petunjuk pengaturan umum, batasan, pemecahan masalah, dan panduan autentikasi khusus penyedia.
+
 ---
 
 ## kompatibilitas Kimi API
@@ -45,69 +46,69 @@ Penyedia ini menggunakan koneksi kunci API, dan model obrolan mereka memerlukan 
 
 ## Mulai Cepat: Hubungkan Penyedia Pertama Anda
 
-### Penyiapan opsional penyedia gratis saat pertama kali dijalankan
+### Penyiapan penyedia gratis opsional yang dijalankan pertama kali
 
-Wizard saat pertama kali dijalankan menyediakan kartu **Siapkan penyedia gratis** secara eksplisit. Wizard ini mengambil daftar penyedia yang saat ini memenuhi syarat dari registri penyedia tanpa autentikasi OmniRoute, lalu memungkinkan Anda meninjau dan membatalkan pilihan setiap penyedia sebelum mengonfirmasi. OmniRoute menampilkan pemberitahuan peringatan dari penyedia dan tautan ke situsnya agar Anda dapat terlebih dahulu meninjau ketentuan pihak ketiga, privasi, ketersediaan, dan batas penggunaan.
+Wizard yang dijalankan pertama kali menawarkan penjelasan eksplisit** Siapkan penyedia gratis** kartu. Ini memperoleh daftar yang memenuhi syarat saat ini dari registri penyedia tanpa autentikasi OmniRoute, lalu memungkinkan Anda meninjau dan membatalkan pilihan setiap penyedia sebelum mengonfirmasi. OmniRoute menunjukkan pemberitahuan kehati-hatian penyedia dan tautan ke situsnya sehingga Anda dapat meninjau persyaratan pihak ketiga, privasi, ketersediaan, dan batas tarif terlebih dahulu.
 
-Tindakan ini bersifat opsional: menyelesaikan wizard tidak pernah membuat koneksi penyedia gratis secara diam-diam. Wizard hanya membuat penyedia yang masih belum tersedia, membiarkan koneksi yang telah disesuaikan tetap tidak berubah, serta melaporkan secara terpisah penyedia yang berhasil dibuat, telah dikonfigurasi, dan gagal. Setelah mendapatkan hasil parsial, Anda dapat mencoba ulang hanya penyedia yang gagal dengan aman.
+Tindakan ini opsional: menyelesaikan wizard tidak pernah membuat koneksi penyedia gratis secara diam-diam. Ini hanya membuat penyedia yang masih hilang, membiarkan koneksi khusus yang ada tidak tersentuh, dan melaporkan penyedia yang dibuat, sudah dikonfigurasi, dan gagal satu per satu. Anda dapat dengan aman mencoba kembali hanya kegagalan setelah hasil parsial.
 
 ### Opsi A: Penyedia Gratis (Tanpa Kartu Kredit)
 
 1. Buka dasbor di `http://localhost:20128`
-2. Buka **Penyedia** → **Tambahkan Penyedia**
+2. Pergi ke** Penyedia** →** Tambahkan Penyedia**
 3. Pilih salah satu penyedia gratis berikut:
-   - **Kiro AI** — Model Claude gratis (tidak memerlukan autentikasi)
-   - **Pollinations** — GPT-5, Claude, Gemini gratis (tidak memerlukan kunci)
-   - **LongCat** — 10 juta token gratis (pemberian satu kali, memerlukan akun + KYC)
-   - **Cloudflare AI** — 50+ model, 10 ribu neuron/hari
-   - **MLX Gemma 26B** — Model Apple Silicon lokal (~38,5 token/dtk, ~15,9 GB RAM)
-   - **MLX Qwen 3.8 27B** — Model Apple Silicon lokal (~9,1 token/dtk, ~13,1 GB RAM)
-4. Klik **Hubungkan**
-5. Selesai! Kini Anda memiliki akses AI gratis.
+   - **Kiro AI** — Model Claude gratis (tidak perlu autentikasi)
+   - **Penyerbukan** — Gratis GPT-5, Claude, Gemini (tidak perlu kunci)
+   - **LongCat** — 10 juta token gratis (hibah satu kali, memerlukan akun + KYC)
+   - **Cloudflare AI** — 50 model +, 10K neurons/day
+   - **MLX Gemma 26B** — Model Silikon Apple Lokal (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Model Silikon Apple Lokal (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Klik** Menghubungkan**
+5. Selesai! Anda sekarang memiliki akses AI gratis.
 
 ### Opsi B: Penyedia Kunci API (Berbayar)
 
 1. Dapatkan kunci API dari situs web penyedia:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Buka dasbor di `http://localhost:20128`
-3. Buka **Penyedia** → **Tambahkan Penyedia**
+3. Pergi ke** Penyedia** →** Tambahkan Penyedia**
 4. Pilih penyedia Anda
 5. Tempelkan kunci API Anda
-6. Klik **Hubungkan**
-7. Selesai! Kini Anda memiliki akses ke model dari penyedia tersebut.
+6. Klik** Menghubungkan**
+7. Selesai! Anda sekarang memiliki akses ke model penyedia tersebut.
 
-### Opsi C: Penyedia OAuth (Langganan)
+### Opsi C: Penyedia OAuth (Berlangganan)
 
 1. Buka dasbor di `http://localhost:20128`
-2. Buka **Penyedia** → **Tambahkan Penyedia**
+2. Pergi ke** Penyedia** →** Tambahkan Penyedia**
 3. Pilih penyedia Anda (misalnya, Claude Code, GitHub Copilot)
-4. Klik **Hubungkan dengan OAuth**
+4. Klik** Terhubung dengan OAuth**
 5. Masuk dengan akun Anda
-6. Selesai! Kini Anda memiliki akses ke model langganan Anda.
+6. Selesai! Anda sekarang memiliki akses ke model langganan Anda.
 
 ### Opsi D: Model MLX Lokal (Apple Silicon)
 
-Untuk Mac Apple Silicon dengan memori terpadu, OmniRoute mendukung koneksi ke model MLX lokal yang berjalan melalui `mlx-lm.server` sebagai penyedia lokal biasa yang kompatibel dengan OpenAI.
+Untuk Apple Silicon Mac dengan memori terpadu, OmniRoute mendukung koneksi ke model MLX lokal yang berjalan melalui `mlx-lm.server` sebagai penyedia lokal reguler yang kompatibel dengan OpenAI.
 
 #### Prasyarat
 
-- **Mac Apple Silicon** (M1/M2/M3/M4) dengan memori terpadu 24 GB+ disarankan
-- Manajer paket **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple Silikon Mac** (M1/M2/M3/M4) dengan memori terpadu + 24GB direkomendasikan
+- **sinar UV** manajer paket: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
 #### Mulai Cepat
 
-1. **Instal dependensi**:
+1. **Instal dependensi** :
 
    ```bash
-   # Instal uv jika belum terinstal
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Instal mlx-lm
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
@@ -121,38 +122,39 @@ Untuk Mac Apple Silicon dengan memori terpadu, OmniRoute mendukung koneksi ke mo
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Hubungkan di Dasbor OmniRoute**:
-   - Buka **Penyedia** → **Tambahkan Penyedia**
-   - Pilih **MLX Gemma 26B** atau **MLX Qwen 3.8 27B**
-   - Klik **Hubungkan** (tidak memerlukan kunci API)
+3. **Hubungkan di Dasbor OmniRoute** :
+   - Pergi ke** Penyedia** →** Tambahkan Penyedia**
+   - Memilih**MLX Gemma 26B** atau**MLX Qwen 3,8 27B**
+   - Klik** Menghubungkan** (tidak diperlukan kunci API )
 
-4. **Gunakan dengan OpenCode**:
+4. **Gunakan dengan OpenCode** :
+
    ```bash
-   # Konfigurasikan OpenCode untuk menggunakan OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Gunakan model MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
 #### Manajemen Memori
 
-**Penting**: Dengan memori terpadu 24 GB, hanya **satu model MLX besar yang dapat berjalan dalam satu waktu**.
+**Penting** : Hanya dengan memori terpadu 24GB** satu model MLX besar dapat dijalankan pada satu waktu** .
 
-- Gemma 26B: penggunaan memori puncak ~15,9 GB
-- Qwen 3.8 27B: penggunaan memori puncak ~13,1 GB
+- Gemma 26B: memori puncak ~ 15.9GB
+- Qwen 3.8 27B: memori puncak ~ 13.1GB
 
 Anda harus mengelolanya secara manual:
 
 - Jalankan hanya satu server MLX dalam satu waktu, atau
 - Jalankan keduanya di mesin terpisah, atau
-- Hentikan salah satunya sebelum memulai yang lain
+- Hentikan satu sebelum memulai yang lain
 
-OmniRoute tidak mengelola proses server MLX secara otomatis — OmniRoute hanya merutekan permintaan ke endpoint kompatibel OpenAI yang Anda konfigurasi.
+OmniRoute tidak secara otomatis mengelola proses server MLX — hanya merutekan permintaan ke titik akhir kompatibel OpenAI yang Anda konfigurasikan.
 
-#### Dukungan Pemanggilan Alat
+#### Dukungan Panggilan Alat
 
 Kedua model mendukung pemanggilan alat yang kompatibel dengan OpenAI. Uji dengan:
 
@@ -167,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Pemecahan Masalah
+#### Pemecahan masalah
 
-| Masalah                    | Solusi                                                                                          |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Server tidak dapat dimulai | Periksa `uv run mlx_lm.server --help` dan verifikasi ID model                                   |
-| Kehabisan memori           | Pastikan hanya satu model yang berjalan; tutup aplikasi lain; periksa Activity Monitor          |
-| Koneksi ditolak            | Pastikan server berjalan pada port yang benar (11435/11436)                                     |
-| Respons lambat             | Permintaan pertama memuat model ke memori (~30–60 dtk); permintaan berikutnya berlangsung cepat |
-| Pemanggilan alat gagal     | Pastikan model mendukung alat; periksa log OmniRoute untuk kesalahan penerjemahan               |
+| Masalah                    | Larutan                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| Server tidak dapat dimulai | Periksa `uv run mlx_lm.server --help` dan verifikasi model IDs                          |
+| Kehabisan ingatan          | Pastikan hanya satu model yang berjalan; tutup aplikasi lain; periksa Monitor Aktivitas |
+| Koneksi ditolak            | Verifikasi server berjalan pada port yang benar (11435/11436)                           |
+| Respons lambat             | Permintaan pertama memuat model ke dalam memori (~ 30-60s); permintaan berikutnya cepat |
+| Panggilan alat gagal       | Pastikan model mendukung alat; periksa log OmniRoute untuk kesalahan terjemahan         |
 
 ---
 
@@ -266,60 +268,56 @@ Kemudian gunakan `model: "auto"` dan OmniRoute akan secara otomatis memilih peny
 
 ---
 
-## Penyiapan Khusus Penyedia
+## Pengaturan Khusus Penyedia
 
 ### OpenAI
 
-1. Dapatkan kunci API: https://platform.openai.com/api-keys
+1. Dapatkan kunci API : <https://platform.openai.com/api-keys>
 2. Di OmniRoute: Penyedia → Tambahkan Penyedia → OpenAI
-3. Tempelkan kunci API → Hubungkan
+3. Tempel kunci API → Connect
 
 ### Anthropic
 
-1. Dapatkan kunci API: https://console.anthropic.com/
+1. Dapatkan kunci API : <https://console.anthropic.com/>
 2. Di OmniRoute: Penyedia → Tambahkan Penyedia → Anthropic
-3. Tempelkan kunci API → Hubungkan
+3. Tempel kunci API → Connect
 
 ### Google (Gemini)
 
-1. Dapatkan kunci API: https://aistudio.google.com/apikey
+1. Dapatkan kunci API : <https://aistudio.google.com/apikey>
 2. Di OmniRoute: Penyedia → Tambahkan Penyedia → Gemini
-3. Tempelkan kunci API → Hubungkan
+3. Tempel kunci API → Connect
 
 ### DeepSeek
 
-1. Dapatkan kunci API: https://platform.deepseek.com/
+1. Dapatkan kunci API : <https://platform.deepseek.com/>
 2. Di OmniRoute: Penyedia → Tambahkan Penyedia → DeepSeek
-3. Tempelkan kunci API → Hubungkan
+3. Tempel kunci API → Connect
 
-### Qoder: pilih metode pengiriman kredensial
+### Qoder: pilih transportasi kredensial
 
-Qoder memerlukan kredensial. Kedua metode pengirimannya memiliki kemampuan yang berbeda; nama model saja tidak dapat mengidentifikasi kemampuan koneksi tertentu.
+Qoder membutuhkan kredensial. Kedua angkutannya memiliki kemampuan yang berbeda; nama model saja tidak mengidentifikasi apa yang dapat dilakukan oleh koneksi tertentu.
 
-| Kredensial                         | Metode pengiriman OmniRoute                           | Pemanggilan alat oleh pemanggil                  | Streaming                                                              |
-| ---------------------------------- | ----------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------- |
-| PAT yang diawali dengan `pt-`      | Proses `qodercli` lokal pada host OmniRoute           | Tidak didukung                                   | Di-buffer: SSE hanya dikirim setelah CLI mengembalikan respons lengkap |
-| Token akses non-PAT atau kunci API | Endpoint HTTP DashScope yang kompatibel dengan OpenAI | Diteruskan, bergantung pada model/kunci upstream | Jalur HTTP/SSE upstream                                                |
+| Mandat                             | transportasi OmniRoute                                   | Panggilan alat pemanggil             | Mengalir                                                                |
+| ---------------------------------- | -------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| PAT dimulai dengan `pt-`           | Proses `qodercli` lokal pada host OmniRoute              | Tidak didukung                       | Buffer: SSE dikeluarkan hanya setelah CLI mengembalikan balasan lengkap |
+| Token akses non-PAT atau kunci API | titik akhir HTTP yang kompatibel dengan DashScope OpenAI | Melewati, tunduk pada model/key hulu | Jalur HTTP/SSE hulu                                                     |
 
-Untuk PAT, instal Qoder CLI pada host atau kontainer yang sama dengan OmniRoute. File yang dapat dieksekusi harus dapat ditemukan sebagai `qodercli`, atau atur `CLI_QODER_BIN` ke jalur file tersebut. CLI yang hanya diinstal pada host Docker tidak secara otomatis tersedia di dalam kontainer. Ketiadaan file biner menghasilkan galat eksplisit yang mengarahkan Anda ke penginstalan atau pengaturan jalur.
+Untuk PAT, instal Qoder CLI di host atau container yang sama dengan OmniRoute. Eksekusi harus dapat ditemukan sebagai `qodercli`, atau setel `CLI_QODER_BIN` ke jalur yang dapat dieksekusi. CLI yang diinstal hanya pada host Docker tidak secara otomatis ada di penampung. Biner yang hilang menghasilkan kesalahan eksplisit yang mengarahkan Anda ke instalasi atau pengaturan jalur.
 
-Jalur percakapan PAT memiliki batas waktu proses 45 detik. Jalur ini meratakan percakapan menjadi sebuah prompt dan menjalankan CLI dalam mode cetak non-streaming. Meminta `stream: true` mengubah pembungkus respons menjadi SSE; hal ini tidak menyediakan pengiriman token upstream secara bertahap. Validasi CLI/daftar model menggunakan batas waktu terpisah selama 20 detik. Ini adalah nilai default kode saat ini, bukan pengaturan dasbor yang dapat dikonfigurasi.
+Jalur obrolan PAT memiliki batas waktu proses 45 detik. Ini meratakan percakapan menjadi sebuah prompt dan memanggil CLI dalam mode cetak non-streaming. Meminta `stream: true` mengubah amplop respons menjadi SSE; itu tidak menyediakan pengiriman token hulu tambahan. Daftar CLI validation/model menggunakan batas waktu 20 detik yang terpisah. Ini adalah kode default saat ini, bukan pengaturan dasbor yang dapat dikonfigurasi.
 
-Gunakan koneksi PAT untuk percakapan biasa. Permintaan agen yang membawa `tools` atau `functions` lama mengecualikan akun PAT selama pemilihan kredensial, termasuk target kombo yang disematkan. Kumpulan Qoder campuran masih dapat memilih akun HTTP-nya. Panggilan langsung ke eksekutor PAT juga gagal secara eksplisit sebelum menjalankan CLI, alih-alih menghapus definisi alat secara diam-diam. Pembatasan ini berlaku untuk alat yang diberikan oleh pemanggil API, bukan alat internal apa pun yang mungkin digunakan sendiri oleh Qoder CLI. Kunci HTTP tidak menjamin bahwa setiap model mendukung alat; pemeriksaan kemampuan model yang normal tetap berlaku.
+Gunakan koneksi PAT untuk obrolan biasa. Permintaan agen yang membawa `tools` atau `functions` lama mengecualikan akun PAT selama pemilihan kredensial, termasuk target kombo yang disematkan. Kumpulan Qoder campuran masih dapat memilih akun HTTP. Panggilan langsung ke pelaksana PAT juga gagal secara eksplisit sebelum meluncurkan CLI alih-alih menghapus definisi alat secara diam-diam. Pembatasan ini menyangkut alat yang disediakan oleh pemanggil API, bukan alat internal apa pun yang mungkin digunakan oleh Qoder CLI. Kunci HTTP tidak menjamin setiap model mendukung alat; pemeriksaan kemampuan model normal masih berlaku.
 
-OAuth browser hanya tersedia ketika administrator mengonfigurasi kelima pengaturan berikut:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, dan `QODER_OAUTH_CLIENT_SECRET`. Nilai defaultnya kosong; instalasi yang belum dikonfigurasi sebaiknya menggunakan impor kredensial yang didukung alih-alih mengasumsikan bahwa alur masuk melalui browser sudah siap.
+Browser OAuth hanya tersedia bila administrator mengonfigurasi kelima pengaturan: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, dan `QODER_OAUTH_CLIENT_SECRET`. Defaultnya adalah mengosongkan; instalasi yang tidak dikonfigurasi harus menggunakan impor kredensial yang didukung alih-alih berasumsi bahwa alur masuk browser sudah siap.
 
-Referensi implementasi: [Eksekutor Qoder](../../open-sse/executors/qoder.ts),
-[runtime CLI](../../open-sse/services/qoderCli.ts), dan
-[konfigurasi OAuth](../../src/lib/oauth/constants/oauth.ts). Streaming PAT bertahap dan batas waktu yang dapat dikonfigurasi merupakan peningkatan terpisah; perilaku ini tidak menjanjikan keduanya.
+Referensi implementasi: [Qoder executor](../../open-sse/executors/qoder.ts), [CLI runtime](../../open-sse/services/qoderCli.ts), dan [OAuth konfigurasi](../../src/lib/oauth/constants/oauth.ts). Streaming PAT tambahan dan batas waktu yang dapat dikonfigurasi adalah peningkatan terpisah; perilaku ini tidak menjanjikan mereka.
 
 ### Groq
 
-1. Dapatkan kunci API: https://console.groq.com/
+1. Dapatkan kunci API : <https://console.groq.com/>
 2. Di OmniRoute: Penyedia → Tambahkan Penyedia → Groq
-3. Tempelkan kunci API → Hubungkan
+3. Tempel kunci API → Connect
 
 ---
 

@@ -113,8 +113,8 @@ Nếu bạn không thể hoàn tất đăng nhập qua trình duyệt:
 Các lượt nhập chỉ có token truy cập vẫn hoạt động nhưng sẽ hết hạn nếu không có token làm mới —
 hãy nhập lại khi tính năng trò chuyện trả về lỗi xác thực.
 
-## Liên quan
+## Có liên quan
 
-- Hướng dẫn Docker cho Zed: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Tài liệu tham khảo bên ngoài về đăng nhập Cursor của OpenCodex:
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker hướng dẫn: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- tham chiếu đăng nhập OpenCodex Cursor (bên ngoài):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

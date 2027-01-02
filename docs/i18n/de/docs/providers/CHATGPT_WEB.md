@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Deutsch)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Deutsch)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (Alias `cgpt-codex`) leitet Codex-Responses-Turns über eine
-authentifizierte ChatGPT-Browsersitzung weiter. Der Provider ist unabhängig vom eingestellten
-allgemeinen `chatgpt-web`-Provider und verwendet die mit MIT-Hinweis versehene Implementierung unter
-`open-sse/vendor/codex-chatgpt-web/`, aktualisiert auf den Upstream-v4.0.7-Commit
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Einstellung des allgemeinen Providers
+Der aktive `chatgpt-web`-Anbieter ist der in [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) wiederhergestellte unabhängige Browser-Chat-Adapter. Seine gewöhnlichen Chat-Anfragen können Bilder und Dateien enthalten. Client-Tool-Aufrufe sind von den nativen Apps von ChatGPT getrennt. Bildgenerierung, Bildbearbeitung und native Deep Research-Ausgaben benötigen ihre eigenen Bereitstellungspfade. Halten Sie Kontoberechtigungen und Automatisierungsberechtigungen getrennt von der Adapterunterstützung. [ChatGPT-Begriffe](https://openai.com/policies/terms-of-use/)
 
-Die früheren allgemeinen Provider-IDs `chatgpt-web` und `cgpt-web` werden nicht mehr ausgeliefert, da die
-Herkunft ihrer Pre-Key-/Proof-of-Work-Implementierung nicht geklärt werden konnte. Explizite
-Anfragen an eine dieser IDs, einschließlich Modell-IDs mit vorangestelltem Schrägstrich und persistierter Aliasse, werden
-vor jeder Upstream-Anfrage mit HTTP `410` und dem Code **PROVIDER_RETIRED** abgewiesen.
+Um eine Datei nach einem nativen Export zu übertragen, laden Sie die ausgewählte Datei in `POST /v1/files` hoch und rufen Sie ihre Bytes mit demselben API-Schlüssel von `GET /v1/files/{id}/content` ab. Der Upload wird unter diesem Schlüssel als vom Benutzer bereitgestellte Datei gespeichert.
 
-Die Migration `168_retire_chatgpt_web.sql` markiert übereinstimmende Provider-Verbindungen als gelöscht und
-macht deren aktive Sitzungslizenzen ungültig. Sie behält den Verbindungsverlauf und die
-API-Schlüssel-Zulassungslisten bei; sie fügt einer Zulassungsliste keinen Ersatzzugriff hinzu. Der Codex-Provider und
-seine Verbindungen sind von dieser Einstellung nicht betroffen.
+### Beschränkungen des lokalen Browser-Adapters
+
+Die aktiven Chat-Routen für `chatgpt-web` und `gemini-web` machen `adapter_limits` in `GET /v1/models` und im Dashboard-Katalog verfügbar. Diese Werte beschreiben die Anforderungsverarbeitung durch OmniRoute. Die Tokenfelder beschreiben weiterhin den Modellkontext und die konfigurierten Grenzwerte. Das separate `account_context_window` Feld ist `null` da der Katalog das Kontextfenster des angemeldeten Kontos nicht bestätigen kann.
+
+- ChatGPT Web bereitet standardmäßig bis zu 24.000 UTF-16 Codeeinheiten vor. Setzen Sie `CHATGPT_WEB_MAX_PROMPT_CHARS` auf einen Wert zwischen 4.000 und 200.000, um den Grenzwert zu ändern. Das `max_prepared_prompt_characters` Feld meldet den verwendeten Wert. Eine einzelne übergroße Benutzernachricht wird abgelehnt und ältere Abzweigungen in größeren Historien werden möglicherweise komprimiert. Der Adapter untersucht Anhänge im gesamten übermittelten Verlauf. Es akzeptiert bis zu 10 Anhänge, 20 MiB pro Bild, 50 MiB pro andere Datei und 50 MiB insgesamt.
+- Gemini Web (`gweb`) akzeptiert Anhänge der letzten Benutzernachricht. Der Adapter begrenzt die Nachricht auf 10 Anhänge, 100 MiB pro Nicht-Videodatei und 2 GiB pro Video. Das `max_total_video_seconds` Feld gibt die lokale `GEMINI_WEB_MAX_VIDEO_SECONDS` Einstellung an, die standardmäßig 300 Sekunden beträgt. Dies gilt für MP4, MOV (QuickTime) und 3GP (3GPP), die in `video_duration_limit_mime_types` aufgeführten Formate. Der Adapter lehnt Dateien in diesen Formaten ab, wenn er deren Dauer nicht lesen kann. Senden Sie einen früheren Anhang erneut, wenn dessen Inhalt für eine Folgeanfrage benötigt wird.
+
+### Gemeinsamer Ruhestand des Anbieters
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) hat die frühere gemeinsame Implementierung eingestellt, da ihre Herkunft nicht geklärt werden konnte. Migration `168_retire_chatgpt_web.sql` blockiert die vorherigen Verbindungen und macht ihre aktiven Sitzungsleasingverträge ungültig, während der Verbindungsverlauf und die API-Schlüssel-Zulassungslisten erhalten bleiben. Explizite `cgpt-web` Anfragen, einschließlich Modell- IDs mit Schrägstrich-Präfix und persistenten Aliasnamen, schlagen mit HTTP `410` und Code immer noch fehl**PROVIDER_RETIRED** vor jeder Upstream-Anfrage.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (alias `cgpt-codex`) überbrückt Codex Antworten über eine authentifizierte ChatGPT Browsersitzung. Es ist unabhängig vom allgemeinen `chatgpt-web` Adapter und verwendet die vom MIT bekannte Implementierung unter `open-sse/vendor/codex-chatgpt-web/`, aktualisiert durch Upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Voraussetzungen
 
@@ -119,9 +122,9 @@ Wenn eine Kombination ChatGPT Web (Codex) enthält, fordert die Responses-WebSoc
 Aufbau der Upstream-Verbindung den HTTP/SSE-Fallback an. Die Übertragung erfolgt anschließend über
 `/v1/responses`.
 
-## Verifizierung
+## Überprüfung
 
-Führen Sie die Provider-Prüfungen aus, ohne den eingestellten Provider aufzurufen:
+Führen Sie die Anbietersteuerelemente aus, ohne den eingestellten Anbieter aufzurufen:
 
 ```bash
 node --import tsx/esm --test \\
@@ -130,7 +133,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Die Regressionsprüfungen für die Einstellung befinden sich in:
+Ruhestandsrückführungswächter leben in:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

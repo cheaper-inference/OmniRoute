@@ -12,12 +12,12 @@ Esta página documenta os dois caminhos de configuração estática abaixo; ambo
 
 ---
 
-## Gerador — CLI do caminho 1 (sem instalação npm)
+## Gerador — CLI do caminho 1 (sem npm install)
 
 Recomendado para utilizadores finais. Enviado com OmniRoute. Grava `opencode.json` no lugar.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"

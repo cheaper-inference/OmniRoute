@@ -4,13 +4,15 @@
 
 ---
 
-> **Ceangail trácht amach le teaghlach IP amháin — `auto`, `ipv4`, nó `ipv6` — in aghaidh an tseachfhreastalaí, ionas nach sceithfidh bealach amach IPv6-amháin ar ais go IPv4 go ciúin choíche.**
+> **Pionna trácht amach chuig teaghlach amháin IP — `auto`, `ipv4`, nó `ipv6` — in aghaidh an seachfhreastalaí, mar sin ní sceitheann bealach amach IPv6-only ar ais go dtí IPv4 go ciúin.**
+
+<!-- -->
 
 > **Foinse na fírinne:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Ligeann OmniRoute do gach seachfhreastalaí **treoir bhealaigh amach do theaghlach seoltaí** a iompar. De réir réamhshocraithe, roghnaíonn an córas oibriúcháin IPv4 nó IPv6 (dé-chruach, "Happy Eyeballs"). Nuair a shocraíonn tú an treoir mar `ipv4` nó `ipv6`, ceanglaíonn OmniRoute gach nasc tríd an seachfhreastalaí sin leis an teaghlach roghnaithe agus **teipeann sé go dúnta** seachas filleadh ar an teaghlach eile.
+ligeann OmniRoute do gach seachfhreastalaí an** treoir seoltaí-éalaithe teaghlaigh** . De réir réamhshocraithe, roghnaíonn an OS IPv4 nó IPv6 (dé-chruach, "Happy Eyeballs"). Nuair a shocraíonn tú an treoir go `ipv4` nó `ipv6`, bioráin OmniRoute gach nasc tríd an seachfhreastalaí leis an teaghlach roghnaithe agus** theipeann dúnta** seachas titim ar ais go dtí an teaghlach eile.
 
-Mínítear ar an leathanach seo cad é an treoir, cén fáth a bhfuil sí ann, cá gcumraítear í, agus conas a réitíonn an córas reatha í.
+Déanann an leathanach seo doiciméadú ar a bhfuil sa treoir, cén fáth a bhfuil sí ann, cá háit a ndéanann tú í a chumrú agus conas a réitíonn an t-am rite í.
 
 ---
 

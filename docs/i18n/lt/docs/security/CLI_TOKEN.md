@@ -16,33 +16,20 @@ metu pateiktų JWT arba slaptažodį.
 
 ## Kaip tai veikia
 
-1. `getMachineTokenSync()` nuskaito aparatinės įrangos įrenginio ID naudodama
-   `node-machine-id` (įvykus klaidai naudojama tuščia eilutė ir CLI autentifikavimas
-   išjungiamas).
-2. Ji apskaičiuoja `HMAC-SHA256(machine_id, salt)` ir grąžina visą 64 simbolių
-   šešioliktainę maišos reikšmę — deterministinį, negrįžtamą ir su šiuo įrenginiu
-   susietą prieigos raktą.
-3. CLI siunčia prieigos raktą kaip `x-omniroute-cli-token` tik tada, kai nustatyta
-   paskirties vieta yra aiškiai nurodytas grįžtamojo ryšio URL (`localhost`,
-   `127.0.0.0/8` arba grįžtamojo ryšio IPv6). Užklausose, kuriose yra prieigos
-   raktas, naudojama `redirect: error`, todėl vietinis peradresavimas negali jo
-   persiųsti kitam šaltiniui. Nuotoliniuose kontekstuose vietoj jo naudojami
-   apribotos apimties prieigos raktai. Jei išvesti prieigos rakto neįmanoma, CLI
-   antraštės neįtraukia, o `omniroute doctor` praneša apie klaidą, užuot laikęs
-   tuščią prieigos raktą galiojančiu.
-4. Serveris (`src/server/authz/policies/management.ts`) iš naujo apskaičiuoja
-   numatomą prieigos raktą naudodamas tą pačią druską ir palygina jį per
-   `timingSafeEqual`, kad apsaugotų nuo išgavimo pagal vykdymo laiką.
+1. `getMachineTokenSync()` nuskaito aparatūros įrenginį ID per `node-machine-id` (gedimo atveju grįžta į tuščią eilutę, išjungiant CLI autentifikavimą).
+2. Jis apskaičiuoja `HMAC-SHA256(machine_id, salt)` ir grąžina visą 64 simbolių šešioliktainį — deterministinį, negrįžtamą prieigos raktą, susietą su šia mašina.
+3. CLI siunčia prieigos raktą kaip `x-omniroute-cli-token` tik į šio įrenginio serverį: atgalinį URL (`localhost`, `127.0.0.0/8` arba loopback IPv6) to serverio prievade. Tai yra prievadai `PORT` (20128 m., kai jis nenustatytas), `DASHBOARD_PORT` ir `API_PORT` ir tie, kuriuos veikiantis serveris įrašė į `<DATA_DIR>/server/.ports/`. Kita programa gali atsakyti bet kuriame kitame prievade, todėl naudokite API klavišą arba kontekstą. Ženklas, kurį nustatėte `OMNIROUTE_CLI_TOKEN` eina į bet kurį atgalinį URL. Ženklą turinčiose užklausose naudojama `redirect: error`, todėl vietinis peradresavimas negali jo persiųsti į kitą pradžią. Vietoj to nuotoliniuose kontekstuose naudojami prieigos prieigos raktai. Jei išvedimas nepasiekiamas, CLI praleidžia antraštę ir `omniroute doctor` praneša apie gedimą, o ne traktuoja tuščią prieigos raktą kaip galiojantį.
+4. Serveris (`src/server/authz/policies/management.ts`) perskaičiuoja numatomą prieigos raktą naudodamas tą pačią druską ir lygina per `timingSafeEqual`, kad būtų išvengta ištraukimo pagal laiką.
 
-## Saugumo savybės
+## Apsaugos savybės
 
-| Savybė                                | Išsami informacija                                                                                                                                                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tik grįžtamasis ryšys**             | Priimama tik tada, kai serverio patikima lygiaverčio mazgo vietovės žyma (nustatyta pagal tikrąjį TCP lygiaverčio mazgo adresą) nurodo grįžtamąjį ryšį. Nustatant vietovę niekada nepasitikima kliento valdoma `Host` antrašte. |
-| **Pastovios trukmės palyginimas**     | `crypto.timingSafeEqual` apsaugo nuo laiko analizės atakų.                                                                                                                                                                      |
-| **Negrįžtamumas**                     | Iš HMAC išvesties neįmanoma atkurti įrenginio ID.                                                                                                                                                                               |
-| **Negalima apeiti `always` apsaugos** | `isAlwaysProtectedPath()` įvertinama prieš tikrinant CLI prieigos raktą. `/api/shutdown` ir `/api/settings/database` visada reikalauja JWT.                                                                                     |
-| **Neeksportuojamas**                  | Prieigos raktas niekada neįrašomas į diską ir neregistruojamas žurnaluose.                                                                                                                                                      |
+| Turtas                              | Detalė                                                                                                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tik grįžtamasis ryšys**           | Priimama tik tada, kai patikimo serverio vietovių antspaudo (gaunamo iš tikrojo TCP lygiaverčio adreso) nurodomas atgalinis ryšys. Kliento valdoma `Host` antraštė niekada nepasitiki vietovė. |
+| **Palyginkite pastovų laiką**       | `crypto.timingSafeEqual` apsaugo nuo laiko atakų.                                                                                                                                              |
+| **Negrįžtamas**                     | HMAC išvestis negali atkurti mašinos ID.                                                                                                                                                       |
+| **`always` -protected maršrutuose** | Priimta, kaip ir kituose valdymo keliuose: prieigos raktas patikrinamas prieš `isAlwaysProtectedPath()`, todėl šie maršrutai užrakinami tik išjungus prisijungimą.                             |
+| **Neeksportuotinas**                | Žetonas niekada neįrašomas į diską ar registruojamas.                                                                                                                                          |
 
 ## Numatytoji druska (atsitiktinė kiekvienam diegimui)
 
@@ -85,14 +72,16 @@ to paties kompiuterio naudotojas galėtų apskaičiuoti tokį patį prieigos rak
 
 ## Failai
 
-| Failas                                    | Paskirtis                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Prieigos rakto išvedimas (`getMachineTokenSync`)                    |
-| `bin/cli/utils/cliToken.mjs`              | To paties išvedimo CLI pusės atitikmuo                              |
-| `<DATA_DIR>/cli-token-salt.json`          | Išsaugota atsitiktinė konkretaus diegimo druska                     |
-| `src/server/authz/headers.ts`             | Konstanta `CLI_TOKEN_HEADER`                                        |
-| `src/server/authz/policies/management.ts` | Tikrinimas serverio pusėje                                          |
-| `src/server/authz/routeGuard.ts`          | Grįžtamojo ryšio pagrindinio kompiuterio patikra (`isLoopbackHost`) |
+| Failas                                    | Tikslas                                            |
+| ----------------------------------------- | -------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Žetonų išvedimas (`getMachineTokenSync`)           |
+| `bin/cli/utils/cliToken.mjs`              | To paties darinio CLI šoninis veidrodis            |
+| `<DATA_DIR>/cli-token-salt.json`          | Išliko atsitiktinai įdiegta druska                 |
+| `<DATA_DIR>/server/.ports/`               | Pid ir veikiančių serverių prievadai               |
+| `src/lib/runtime/serverPortsFile.ts`      | Rašo failus `server/.ports/`                       |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` konstanta                       |
+| `src/server/authz/policies/management.ts` | Serverio patvirtinimas                             |
+| `src/server/authz/routeGuard.ts`          | Atgalinės prieglobos tikrinimas (`isLoopbackHost`) |
 
 ## Taip pat žr.
 

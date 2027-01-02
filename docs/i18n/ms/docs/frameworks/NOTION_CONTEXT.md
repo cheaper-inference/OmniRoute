@@ -32,35 +32,27 @@ Integrasi ini ialah pembalut ringkas dan diperkukuh untuk API REST Notion rasmi
 
 ## Persediaan
 
-Tiada **pemboleh ubah persekitaran** untuk token Notion — token disimpan dalam jadual
-SQLite `key_value` (ruang nama `notion`, kunci `integration_token`) melalui
-`src/lib/db/notion.ts`. Konfigurasikannya daripada tab **Sumber Konteks** pada papan pemuka
-Endpoint (`NotionSourceCard`, saudara kepada `ObsidianSourceCard`), atau melalui API REST tetapan.
+ada** tiada pembolehubah persekitaran** untuk token Notion — ia disimpan dalam jadual SQLite `key_value` ruang nama `notion`, kunci `integration_token`) melalui `src/lib/db/notion.ts`. Konfigurasikannya daripada** Sumber Konteks** tab papan pemuka Endpoint ( `NotionSourceCard` adik beradik `ObsidianSourceCard`), atau melalui tetapan REST API.
 
 > [!NOTE]
-> Token tersebut ialah **token integrasi dalaman Notion**. Cipta integrasi di
-> <https://www.notion.com/my-integrations>, kemudian kongsi halaman/pangkalan data yang anda mahu
-> OmniRoute akses dengan integrasi tersebut (model kebenaran Notion berasaskan perkongsian,
-> bukan seluruh ruang kerja).
+> Tokennya ialah a** token integrasi dalaman Notion** . Buat penyepaduan di <https://www.notion.com/my-integrations>, kemudian kongsi pages/databases yang anda mahu OmniRoute akses dengan penyepaduan itu ( model kebenaran Notion adalah berasaskan perkongsian, bukan seluruh ruang kerja).
 
 ### Konfigurasikan melalui REST
 
 ```bash
-# Simpan + sahkan token integrasi (POST mengesahkan dengan menjalankan carian ujian)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Semak status sambungan
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Putuskan sambungan (mengosongkan token yang disimpan)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Ketiga-tiga kaedah memerlukan pengesahan papan pemuka (`isAuthenticated`). Semasa `POST`,
-OmniRoute menyimpan token dan serta-merta menjalankan carian ujian dengan 1 hasil; jika Notion
-mengembalikan objek ralat, token dikosongkan dan panggilan gagal dengan `400`.
+Ketiga-tiga kaedah memerlukan pengesahan papan pemuka (`isAuthenticated`). Pada `POST`, OmniRoute mula-mula menjalankan carian ujian 1 keputusan dengan token baharu. Jika Notion menolaknya, atau tidak dapat dihubungi, panggilan gagal dengan `400` dan token yang telah disimpan kekal di tempatnya. Token yang sah kemudian menggantikan yang disimpan; jika ia tidak boleh disimpan, panggilan gagal dengan `500`.
 
 ## alat MCP (6)
 

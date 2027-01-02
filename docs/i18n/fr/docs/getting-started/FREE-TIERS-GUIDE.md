@@ -30,7 +30,7 @@ Ces fournisseurs disposent d'un chemin d'accès gratuit récurrent, sans clé ou
 | **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 et autres                                                 | Le catalogue audité estime un pool mensuel partagé de 25 000 jetons                                               | flux OAuth/account ; ToS a signalé `avoid` dans le catalogue                 |
 | **Pollinisations** | Ensemble de modèles sans clé actuel ; certains anciens modèles sont abandonnés ou nécessitent une clé | Sans clé ; pas de plafond de jetons publié                                                                        | Aucune information d'identification du fournisseur pour les modèles sans clé |
 | **Cloudflare AI**  | Catalogue des travailleurs AI                                                                         | Le pool audité estime ~ 23M tokens/month à partir des unités d'utilisation publiées (catalogue audité 2026-11-23) | compte Cloudflare et informations d'identification API                       |
-| **Gemini**         | Famille Flash Gemini                                                                                  | Limites de taux project/model variables ; aucune subvention de jeton mensuelle fixe n'est incluse dans le titre   | Clé Google AI Studio API ; vérifier les limites actives du projet            |
+| **Gemini**         | famille Gemini Flash                                                                                  | Limites de taux project/model variables ; aucune subvention de jeton mensuelle fixe n'est incluse dans le titre   | Clé Google AI Studio API ; vérifier les limites actives du projet            |
 | **Groq**           | Modèles Llama, GPT-OSS et Qwen                                                                        | Estimations de pool auditées ~ 24M tokens/month (4 plafonds par modèle, catalogue audité 2026-11-23)              | clé Groq API des limites de taux s'appliquent                                |
 
 ### Subventions d'inscription et crédits spécifiques au fournisseur
@@ -48,8 +48,8 @@ Ces fournisseurs offrent des subventions d'inscription ou des crédits promotion
 
 Ces fournisseurs ont** niveaux gratuits** avec des limites précises :
 
-| Fournisseur                     | Limite gratuite                                                                                     | Modèles                           | Idéal pour |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
+| Fournisseur                     | Limite gratuite                                                                                     | Idéal pour                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **Modèles GitHub**              | Estimations auditées du pool partagé ~ 18M tokens/month                                             | Évaluation générale du modèle     |
 | **Visage câlin**                | Petite cagnotte mensuelle récurrente                                                                | Expériences et variété de modèles |
 | **modèles gratuits OpenRouter** | Pool partagé à requêtes limitées ; une recharge unique facultative augmente l’allocation récurrente | Large catalogue de secours        |

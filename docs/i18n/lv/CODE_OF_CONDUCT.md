@@ -63,7 +63,7 @@ pasākumā.
 
 Par ļaunprātīgas, uzmākšanās vai citādi nepieņemamas rīcības gadījumiem var ziņot kopienas vadītājiem, kas ir atbildīgi par izpildi, atverot privātu drošības ieteikumu vietnē
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-vai nosūtot e-pastu uzturētājam uz diegosouza.pw@outlook.com. Informāciju par incidentiem, kas saistīti ar drošību, skatiet [`SECURITY.md`](SECURITY.md). Visas sūdzības tiks izskatītas un izmeklētas ātri un godīgi.
+vai nosūtot e-pastu uzturētājam uz <diegosouza.pw@outlook.com>. Informāciju par incidentiem, kas saistīti ar drošību, skatiet [`SECURITY.md`](SECURITY.md). Visas sūdzības tiks izskatītas un izmeklētas ātri un godīgi.
 
 Visiem kopienas vadītājiem ir jāievēro jebkura incidenta ziņotāja privātums un drošība.
 
@@ -110,17 +110,15 @@ agresija pret personu grupām, vai to noniecināšana.
 
 **Sekas**: Pastāvīgs aizliegums jebkādai publiskai saziņai kopienā.
 
-## Atsauces
+## Attiecinājums
 
-Šis Rīcības kodekss ir pielāgots no [Contributor Covenant][homepage],
-2.1. versijas, kas pieejama vietnē
-https://www.contributor-covenant.org/version/2/1/code_of_conduct.html.
+Šis rīcības kodekss ir pielāgots [Contributor Covenant][homepage] versijai 2.1, kas pieejama vietnē
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Kopienas ietekmes vadlīnijas tika izstrādātas, iedvesmojoties no [Mozilla rīcības
-kodeksa īstenošanas pakāpēm](https://github.com/mozilla/diversity).
+Kopienas ietekmes vadlīnijas ir iedvesmotas no [Mozilla rīcības kodeksa izpildes kāpnēm](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[mājas lapa]: https://www.contributor-covenant.org
 
-Atbildes uz bieži uzdotajiem jautājumiem par šo rīcības kodeksu skatiet BUJ vietnē
-https://www.contributor-covenant.org/faq. Tulkojumi ir pieejami vietnē
-https://www.contributor-covenant.org/translations.
+Atbildes uz bieži uzdotajiem jautājumiem par šo rīcības kodeksu skatiet FAQ vietnē
+<https://www.contributor-covenant.org/faq>. Tulkojumi ir pieejami vietnē
+<https://www.contributor-covenant.org/translations>.

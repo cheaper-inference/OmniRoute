@@ -239,49 +239,51 @@ Kunna ko kashe ga kowane mai samarwa ta env (duba ƙasa). Lokacin da aka kashe, 
 
 ## MITM Proxy (Antigravity, Linux/macOS/Windows)
 
-Ga CLI waɗanda ba za a iya karkatar da binaries ɗinsu ta `OPENAI_BASE_URL` ba, OmniRoute yana gudanar da proxy na cikin gida mai ƙare TLS. Endpoints suna ƙarƙashin `src/app/api/cli-tools/antigravity-mitm/`.
+Don CLIs wanda binaries ba za a iya tura shi ta `OPENAI_BASE_URL` ba, OmniRoute yana gudanar da wakili na TLS na gida. Ƙarshen wuraren suna rayuwa ƙarƙashin `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Hanya  | Endpoint                                | Manufa                                              |
-| ------ | --------------------------------------- | --------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Matsayi — yana aiki, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Fara MITM (yana buƙatar `apiKey` + `sudoPassword`)  |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Dakatar da MITM                                     |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Jera laƙabban model                                 |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Ajiye laƙabban model don wani tool                  |
+| Hanya  | Ƙarshen Ƙarshe                          | Manufar                                                |
+| ------ | --------------------------------------- | ------------------------------------------------------ |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Matsayin — yana gudana, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Fara MITM (yana buƙatar `apiKey` + `sudoPassword`)     |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Tsaya MITM                                             |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Jerin sunayen laƙabi                                   |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Ajiye laƙabin ƙira don kayan aiki                      |
 
-Host ɗin da ake kutsewa: **`daily-cloudcode-pa.googleapis.com`** (upstream na Antigravity).
+Mai watsa shiri ya katse manufa:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's sama).
 
-### Jerin farawa (`src/mitm/manager.ts::startMitm`)
+### Fara jerin (`src/mitm/manager.ts::startMitm`)
 
-1. Samar da self-signed cert ta `selfsigned` (RSA-2048, SHA-256, shekara 1) — `cert/generate.ts`
-2. Shigar da cert cikin system trust store — `cert/install.ts`
-3. Ƙara hosts entry `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Ƙaddamar da `src/mitm/server.cjs` tare da `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (tsoho `443`)
-5. Adana PID zuwa `<DATA_DIR>/mitm/.mitm.pid`
+1. Ƙirƙirar takaddun sa hannu ta hanyar `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Shigar da takaddun shaida zuwa kantin amintaccen tsarin — `cert/install.ts`
+3. Ƙara shigarwar runduna `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` tare da `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (kullum `443`)
+5. Dage PID zuwa `<DATA_DIR>/mitm/.mitm.pid`
 
-### Gano trust-store mai canzawa na Linux — `cert/install.ts`
+### Linux ma'ajiyar amana mai ƙarfi — `cert/install.ts`
 
-`getLinuxCertConfig()` yana bi cikin jerin fifiko kuma ya zaɓi directory na farko da yake akwai:
+`getLinuxCertConfig()` yana tafiya cikin jerin fifiko kuma ya ɗauki kundin adireshi na farko:
 
-| Iyalin distro            | Directory                                   | Umarnin sabuntawa        |
+| Iyalin Distro            | Jagora                                      | Sabunta umarni           |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sunan fayil ɗin cert: `omniroute-mitm.crt`. Daidaita fingerprint ta `getCertFingerprint()` (SHA-1 na DER).
+Cert filename: `omniroute-mitm.crt`. Wasan yatsa ta hanyar `getCertFingerprint()` (SHA-1 na DER).
 
-Bugu da ƙari, `updateNssDatabases()` yana shigarwa cikin NSS DBs na kowane mai amfani idan `certutil` yana akwai: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, duk Firefox profiles (har da snap), ƙarƙashin laƙabin **`OmniRoute MITM Root CA`**.
+Bugu da ƙari, `updateNssDatabases()` yana shigar da NSS DBs kowane mai amfani lokacin da akwai `certutil` : `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, duk bayanan martaba na Firefox (ciki har da snap), ƙarƙashin sunan barkwanci.**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell mai elevated privileges → `certutil -addstore Root`
+- **Windows:** girman PowerShell → `certutil -addstore Root`
 
-### Tantancewa
+### Gaskiya
 
-Duk MITM endpoints suna buƙatar management auth (`requireCliToolsAuth`). Ana cache ɗin kalmar sirrin sudo a module scope (ba a taɓa amfani da `globalThis` ba) kuma ana share ta a `stopMitm()`.
+Duk wuraren ƙarshen MITM suna buƙatar auth gudanarwa (`requireCliToolsAuth`). Ana adana kalmar sirri ta sudo a cikin iyakar tsarin (ba za ta `globalThis`) kuma an share ta akan `stopMitm()`.
+
+---
 
 ## Wakilin Mai Amfani Ya Kore — env vars (`.env.example` sashe 12)
 

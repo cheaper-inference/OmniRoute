@@ -118,43 +118,44 @@ const safe = String(err).split("\n")[0];
 
 ❌ **Không bao giờ** cố ý đưa `process.cwd()`, `__filename`, `__dirname` hoặc các đường dẫn bắt nguồn từ biến môi trường vào thông báo lỗi. Bộ làm sạch xử lý các đường dẫn tuyệt đối như một biện pháp phòng thủ nhiều lớp, nhưng ngay từ đầu bên gọi không được tạo các thông báo làm lộ cấu trúc hệ thống.
 
-## Phạm vi kiểm thử trong CI
+## Bảo hiểm trong CI
 
-`tests/unit/error-message-sanitization.test.ts` đảm bảo:
+`tests/unit/error-message-sanitization.test.ts` thực thi:
 
-- Mọi route thuộc `/api/model-combo-mappings/*` đều trả về body đã được làm sạch khi xảy ra lỗi 4xx/5xx.
-- `sanitizeErrorMessage` loại bỏ stack trace nhiều dòng.
-- `sanitizeErrorMessage` thay thế các đường dẫn tuyệt đối POSIX và Windows bằng `<path>`.
-- `sanitizeErrorMessage` xử lý an toàn các đầu vào là `null`/`undefined`/instance của `Error`.
-- `buildErrorBody` không bao giờ để lộ stack trace trong trường `message`.
+- Mọi tuyến đường trong `/api/model-combo-mappings/*` đều trả lại các thi thể đã được vệ sinh trên 4xx/5xx.
+- `sanitizeErrorMessage` loại bỏ dấu vết ngăn xếp nhiều dòng.
+- `sanitizeErrorMessage` thay thế đường dẫn tuyệt đối POSIX và Windows bằng `<path>`.
+- `sanitizeErrorMessage` xử lý các đầu vào phiên bản `null`/`undefined`/`Error` một cách an toàn.
+- `buildErrorBody` không bao giờ để lộ dấu vết ngăn xếp trong trường `message` của nó.
 
-Khi thêm route hoặc executor mới, hãy sao chép mẫu assertion từ file này. Ngưỡng phạm vi kiểm thử (`npm run test:coverage`) yêu cầu ≥60% đối với statements/lines/functions/branches — các nhánh lỗi phải được kiểm thử.
+Khi thêm tuyến hoặc trình thực thi mới, hãy sao chép mẫu xác nhận từ tệp này. Cổng bảo hiểm (`npm run test:coverage`) thực thi ≥ 60% statements/lines/functions/branches — các đường dẫn lỗi phải được che.
 
-### Cổng kiểm tra tĩnh: `npm run check:error-helper`
+### Cổng tĩnh: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` quét `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` và mọi `src/app/api/**/route.ts` để tìm lỗi thô đã được bắt (`err.message` / `err.stack`) hoặc `body.error.message` thô từ upstream được đưa vào body trả về cho client.
+`scripts/check/check-error-helper.mjs` quét `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` và mọi `src/app/api/**/route.ts` để tìm lỗi thô bị bắt (`err.message` / `err.stack`) hoặc `body.error.message` ngược dòng thô tiếp cận phần thân máy khách.
 
-**Mức độ tin cậy được xác định theo từng lời gọi, không bao giờ theo toàn bộ file** (G-03, #15159). Trước đây, cổng kiểm tra bỏ qua toàn bộ file ngay khi thấy bất kỳ import nào từ đường dẫn `utils/error` — một ngoại lệ ở phạm vi file được áp dụng cho một rủi ro ở phạm vi lời gọi. Một `import { sanitizeErrorMessage }` hợp lệ sẽ miễn kiểm tra vĩnh viễn cho mọi sink khác trong file, và đó là lý do một lỗi rò rỉ thực tế đã vượt qua kiểm tra. Giờ đây, một dòng chỉ được tin cậy khi nó thực sự đi qua builder hoặc sanitizer được phê duyệt:
+**Sự tin cậy nằm trong phạm vi cuộc gọi, không bao giờ nằm trong phạm vi tệp** (G-03, #15159). Cổng từng bỏ qua toàn bộ tệp ngay khi nó nhìn thấy bất kỳ hoạt động nhập nào từ đường dẫn `utils/error` — miễn trừ trong phạm vi tệp được áp dụng cho mối nguy hiểm trong phạm vi cuộc gọi. Một `import { sanitizeErrorMessage }` đúng sẽ loại trừ vĩnh viễn mọi phần chìm khác trong tệp, đó là cách một rò rỉ trực tiếp chuyển sang màu xanh lá cây. Giờ đây, một đường dây chỉ được tin cậy khi nó thực sự định tuyến thông qua nhà xây dựng hoặc nhà khử trùng được phê duyệt:
 
-| Dạng dòng                                                                                               | Được tin cậy?       |
-| ------------------------------------------------------------------------------------------------------- | ------------------- |
-| gọi `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …       | có                  |
-| gọi một builder chuẩn **mà file này import** từ `open-sse/utils/error` hoặc `src/lib/api/errorResponse` | có                  |
-| một builder được phê duyệt được gọi trên **nhiều dòng**, nên trường `message:` nằm ở dòng sau           | có                  |
-| gọi `function errorResponse(...)` cục bộ trong file mà phần thân của nó thực hiện làm sạch              | có                  |
-| chuyển tiếp `err.message` / `err.stack` ở bất kỳ nơi nào khác                                           | **không — vi phạm** |
+| Hình dạng đường                                                                                                   | Đáng tin cậy?       |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------- |
+| gọi `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                 | Đúng                |
+| gọi một người xây dựng chuẩn** tập tin này nhập khẩu** từ `open-sse/utils/error` hoặc `src/lib/api/errorResponse` | Đúng                |
+| một người xây dựng bị xử phạt được gọi là** nhiều dòng** , vì vậy trường `message:` nằm ở dòng sau                | Đúng                |
+| gọi một `function errorResponse(...)` tin cục bộ có cơ thể tự vệ sinh                                             | Đúng                |
+| chuyển tiếp `err.message` / `err.stack` ở bất cứ nơi nào khác                                                     | **không vi phạm —** |
 
-Hai hệ quả cần biết:
+Hai hậu quả đáng biết:
 
-- Việc import `errorResponse` _không_ đồng nghĩa với tin cậy toàn bộ. Một file tự định nghĩa `errorResponse` vẫn bị gắn cờ tại vị trí gọi, vì cổng kiểm tra xác định mức độ tin cậy theo từng symbol, không phải theo từng file. Điều tương tự cũng áp dụng cho `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` theo sau bởi `error: body.error.message` là cách viết **đã được làm sạch** được sử dụng trong các executor `*-fetch.ts` và không bị gắn cờ.
+- Nhập `errorResponse` là _không_ tin cậy. Một tệp xác định `errorResponse` của chính nó vẫn bị gắn cờ tại trang cuộc gọi, vì cổng phân giải độ tin cậy trên mỗi ký hiệu chứ không phải trên mỗi tệp. Điều tương tự cũng xảy ra với `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` theo sau là `error: body.error.message` là** vệ sinh** thành ngữ được sử dụng trên các trình thực thi `*-fetch.ts` và không được gắn cờ.
 
-Cả hai module builder được phê duyệt đều được tính: `open-sse/utils/error.ts` và `src/lib/api/errorResponse.ts`. Module thứ hai được khoảng 54 route handler bên ngoài `open-sse` sử dụng, và nó làm sạch cả hai export của mình.
+Cả hai mô-đun trình tạo được phê chuẩn đều có số lượng: `open-sse/utils/error.ts` và `src/lib/api/errorResponse.ts`. Thứ hai là những gì trình xử lý tuyến ~ 54 bên ngoài `open-sse` sử dụng và nó vệ sinh cả hai lần xuất của nó.
 
-Hai dạng sau **không** phải là vi phạm, dù trước đây cổng kiểm tra từng báo cáo chúng là lỗi rò rỉ:
+Hai hình đó là** không** vi phạm, cả hai đều được cổng từng báo cáo là rò rỉ:
 
-- lỗi thô bên trong một **bản ghi audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, hoặc một logger nhận message trước (`log.error("BATCHES", "sweep failed", { error: err.message })`). Response trả về cho client ở các dòng tiếp theo hoàn toàn có thể là một `buildErrorBody` tĩnh.
-- lời gọi builder được phê duyệt trên **nhiều dòng**, trong đó trường `message:` hoàn toàn không nêu tên builder:
+- một lỗi thô bên trong một** hàng kiểm toán** — `saveCallLog({ error: err.message })`, `logToolCall(...)` hoặc trình ghi nhật ký nhận tin nhắn trước (`log.error("BATCHES", "sweep failed", { error: err.message })`). Phản hồi hướng tới máy khách trên các dòng tiếp theo có thể là `buildErrorBody` tĩnh.
+- Một** nhiều dòng** cuộc gọi của người xây dựng bị xử phạt, trong đó trường `message:` không có tên người xây dựng nào cả:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -162,7 +163,7 @@ Hai dạng sau **không** phải là vi phạm, dù trước đây cổng kiểm
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` đóng băng các vi phạm tồn tại từ trước để cổng kiểm tra chỉ chặn các vi phạm _mới_. `assertNoStale` tự động loại bỏ một mục sau khi vi phạm tương ứng được sửa, vì vậy danh sách đóng băng không thể trở nên cứng nhắc. Các cơ chế bảo vệ chống hồi quy: `tests/unit/check-error-helper.test.ts` và `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` đóng băng các vi phạm đã có từ trước nên cổng chỉ chặn những vi phạm _mới_. `assertNoStale` tự động loại bỏ một mục sau khi vi phạm của nó được khắc phục, do đó việc đóng băng không thể ổn định. Bảo vệ hồi quy: `tests/unit/check-error-helper.test.ts` và `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Các biện pháp kiểm soát liên quan
 

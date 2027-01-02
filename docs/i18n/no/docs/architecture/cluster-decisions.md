@@ -35,7 +35,7 @@ De to profilene her er **alternativer for horisontal skalering for distribusjone
 
 | Service  | Bilde                   | Havner      | Notater                                               |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeks; vedvarende volum `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeks; vedvarende volum `omniroute-qdrant-data` |
 
 **Aktivering:** snu `qdrantEnabled = true` i Innstillinger UI** eller** sett `QDRANT_HOST=qdrant` env. Se [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) for prioritetsreglene (innstillingstabell → env var → standard).
 
@@ -45,9 +45,9 @@ De to profilene her er **alternativer for horisontal skalering for distribusjone
 
 **Når du skal slå på:**
 
-- Du kjører ≥ 3 `omniroute` -replikaer og ønsker leverandørrotasjon sentralisert i en enkelt Go-prosess.
-- Du vil ha en enkelt audit/logging -overflate for oppstrømsleverandørforespørsler på tvers av alle replikaer.
-- Du vil ha horisontal skalering av Tier-1 -rutingslaget uavhengig av OmniRoute replikaene.
+- Du kjører ≥ 3 `omniroute`-replikaer og ønsker leverandørrotasjon sentralisert i en enkelt Go-prosess.
+- Du vil ha en enkelt audit/logging-overflate for oppstrømsleverandørforespørsler på tvers av alle replikaer.
+- Du vil ha horisontal skalering av Tier-1-rutingslaget uavhengig av OmniRoute replikaene.
 
 **Hva den legger til:**
 
@@ -55,7 +55,7 @@ De to profilene her er **alternativer for horisontal skalering for distribusjone
 | --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
 | `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-basert Tier-1 ruter; vedvarende logger volum `omniroute_bifrost_logs` |
 
-**Aktivering:** sett `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den eksisterende sidevogn-proxy-ruten ved [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lagt til i PR #4381) vil plukke opp dette automatisk.
+**Aktivering:** sett `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Den eksisterende proxy-ruten for sidevogn ved [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lagt til i PR #4381) vil fange opp dette automatisk.
 
 **Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (se `.env.example` linjene 1685-1695).
 

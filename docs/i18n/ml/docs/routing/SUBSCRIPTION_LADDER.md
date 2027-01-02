@@ -12,12 +12,12 @@
 
 OmniRoute ഇതിനകം രണ്ട് ചെലവ്-സംബന്ധമായ ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകുന്നുണ്ട്, എന്നാൽ മിക്ക operators-ഉം ചോദിക്കുന്ന ചോദ്യമല്ല അവയിലൊന്നും.
 
-| നിലവിലുള്ള സംവിധാനം                                      | ഉത്തരം നൽകുന്നത്                                               |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "ഈ model സൗജന്യമെന്ന് catalog ചെയ്തിട്ടുണ്ടോ?"                 |
+| നിലവിലുള്ള സംവിധാനം                                        | ഉത്തരം നൽകുന്നത്                                         |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "ഈ model സൗജന്യമെന്ന് catalog ചെയ്തിട്ടുണ്ടോ?"              |
 | `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "ഈ connection എപ്പോഴെങ്കിലും എന്നിൽ നിന്ന് നിരക്ക് ഈടാക്കുമോ?" |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ഈ connection അതിന്റെ പരിധിക്കടുത്താണോ?"                       |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ചെലവ് പരിമിതപ്പെടുത്തി ഏറ്റവും വിലകുറഞ്ഞതിലേക്ക് താഴ്ത്തുക"   |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "ഈ connection അതിന്റെ പരിധിക്കടുത്താണോ?"                 |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ചെലവ് പരിമിതപ്പെടുത്തി ഏറ്റവും വിലകുറഞ്ഞതിലേക്ക് താഴ്ത്തുക"      |
 
 സൗജന്യം-മാത്രം അനുവദിക്കുന്ന ഓരോ സംവിധാനവും **fails closed** — തീർന്നുപോയ ഒരു free pool എന്നത് ശൂന്യമായ pool ആണ്, ഒരിക്കലും
 പണം നൽകേണ്ട option-ലേക്കുള്ള ഒരു മുന്നേറ്റമല്ല — കൂടാതെ paid-side സംവിധാനങ്ങളെല്ലാം tier-agnostic ആണ്. ഇവയിലൊന്നും ഇതിന് ഉത്തരം നൽകുന്നില്ല:
@@ -54,11 +54,11 @@ Resolution ക്രമം (`autoCombo/connectionBilling.ts`): synthetic no-auth
 Escalation ക്രമത്തിൽ അഞ്ച് rungs. വിലയിൽ മാത്രമല്ല അവ തമ്മിൽ വ്യത്യാസമുള്ളത് — ഓരോന്നിനും അതിന്റേതായ
 **exhaustion signal** ഉണ്ട്, അതുകൊണ്ടാണ് ഇത് വെറുമൊരു sort മാത്രമല്ലാത്തത്.
 
-| #   | Rung           | അംഗത്വം                                            | Exhausted ആകുന്ന സമയം                       |
-| --- | -------------- | -------------------------------------------------- | ------------------------------------------- |
-| 0   | `subscription` | curated `billing: "subscription"`                  | quota window cutoff-ലോ അതിന് താഴെയോ         |
-| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker               |
-| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance തീരുമ്പോൾ                    |
+| #   | Rung           | അംഗത്വം                                             | Exhausted ആകുന്ന സമയം                   |
+| --- | -------------- | -------------------------------------------------- | ------------------------------------- |
+| 0   | `subscription` | curated `billing: "subscription"`                  | quota window cutoff-ലോ അതിന് താഴെയോ    |
+| 1   | `keyless`      | synthetic no-auth path                             | connection cooldown / breaker         |
+| 2   | `free`         | metered connection, `classifyTier() === "free"`    | free allowance തീരുമ്പോൾ                |
 | 3   | `cheap`        | metered connection, `classifyTier() === "cheap"`   | ഓരോ rung-ന്റെയും budget ഉപയോഗിച്ചുതീരുമ്പോൾ |
 | 4   | `premium`      | metered connection, `classifyTier() === "premium"` | ഓരോ rung-ന്റെയും budget ഉപയോഗിച്ചുതീരുമ്പോൾ |
 
@@ -121,24 +121,21 @@ routing rung 0-ലേക്ക് മടങ്ങുന്നതിനുമു�
 ക്വാട്ടയെ അടിസ്ഥാനമാക്കിയുള്ള തീർന്നുപോകൽ, റീസെറ്റിന് ശേഷമുള്ള പുനഃപ്രവേശനം എന്നിവയെല്ലാം ഇതില്ലാതെയും
 പ്രവർത്തിക്കും.
 
-## സംയോജനം
+## രചന
 
-`subscription`, `thrifty` എന്നിവ `AutoTier` മൂല്യങ്ങളാണ്, അതിനാൽ അവ എല്ലാ വിഭാഗങ്ങളുമായും സംയോജിക്കും:
-`auto/coding:thrifty`, `auto/reasoning:subscription` തുടങ്ങിയവ. രണ്ട് ഫ്ലാറ്റ് ഐഡികളും
-(`auto/subscription`, `auto/thrifty`) `/v1/models`-ലും ഡാഷ്ബോർഡിലും പ്രദർശിപ്പിക്കുന്നു.
+`subscription`, `thrifty` `AutoTier` മൂല്യങ്ങളാണ്, അതിനാൽ അവ ഓരോ വിഭാഗത്തിലും ഓരോ [മോഡൽ കുടുംബത്തിലും](./AUTO-COMBO.md#model-families-and-tiers) രചിക്കുന്നു: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, തുടങ്ങിയവ. രണ്ട് ഫ്ലാറ്റ് ഐഡികൾ (`auto/subscription`, `auto/thrifty`) `/v1/models` യിലും ഡാഷ്ബോർഡിലും പരസ്യം ചെയ്യുന്നു.
 
-രണ്ട് ഐഡികളും പണമടച്ചുള്ള ടിയറിലുള്ളവയല്ല, അതിനാൽ രണ്ടിനും `isPaidTierAutoId()` `false` മടക്കിനൽകുകയും
-`auto/subscription`, `hidePaidModels`-നെ അതിജീവിക്കുകയും ചെയ്യുന്നു.
+ഒരു ഐഡിയും പെയ്ഡ്-ടയർ അല്ല, അതിനാൽ `isPaidTierAutoId()` രണ്ടിനും `false` നൽകുന്നു, `auto/subscription` `hidePaidModels` അതിജീവിക്കുന്നു.
 
 ## കോഡ് എവിടെയാണ് സ്ഥിതിചെയ്യുന്നത്
 
-| പരിഗണന                                   | ഫയൽ                                                 |
-| ---------------------------------------- | --------------------------------------------------- |
-| ക്യൂറേറ്റ് ചെയ്ത ബില്ലിംഗ് വസ്തുതകൾ      | `open-sse/config/connectionBillingCatalog.ts`       |
-| ക്ലാസിഫയർ                                | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| പരിഗണന                           | ഫയൽ                                                 |
+| -------------------------------- | --------------------------------------------------- |
+| ക്യൂറേറ്റ് ചെയ്ത ബില്ലിംഗ് വസ്തുതകൾ       | `open-sse/config/connectionBillingCatalog.ts`       |
+| ക്ലാസിഫയർ                         | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | പടികൾ, രണ്ട് ഗ്രൂപ്പിംഗുകൾ, പുനഃപ്രവേശനം | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| കാൻഡിഡേറ്റ് പൂളിലേക്കുള്ള വയറിംഗ്        | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| റീസെറ്റ് പരിഗണിക്കുന്ന കാഷ് പഴക്കം       | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| ടിയർ ഉപരിതലം                             | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| പ്രദർശിപ്പിക്കുന്ന ഐഡികൾ                 | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| ടെസ്റ്റുകൾ                               | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| കാൻഡിഡേറ്റ് പൂളിലേക്കുള്ള വയറിംഗ്       | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| റീസെറ്റ് പരിഗണിക്കുന്ന കാഷ് പഴക്കം      | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| ടിയർ ഉപരിതലം                     | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| പ്രദർശിപ്പിക്കുന്ന ഐഡികൾ              | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| ടെസ്റ്റുകൾ                          | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

@@ -10,15 +10,15 @@ language pack at filter ng RTK command nang hindi binabago ang engine code.
 > **Kanonikal na schema (pinagmumulan ng katotohanan):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Ang mga halimbawa sa ibaba ay para sa paglalarawan lamang — kapag may pag-aalinlangan, i-validate ang iyong pack gamit ang `_schema.json`.
 
-## Mga Caveman Rule Pack
+## Mga Pack ng Panuntunan ng Caveman
 
-Matatagpuan ang mga Caveman rule pack sa:
+Ang mga pack ng panuntunan ng Caveman ay live sa ilalim ng:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Naglalaman ang bawat pack ng mga replacement na inilalapat sa karaniwang prosa matapos ihiwalay ang mga protektadong rehiyon.
+Ang bawat pack ay naglalaman ng mga kapalit na naaangkop sa normal na prosa pagkatapos na ihiwalay ang mga protektadong rehiyon.
 
 ```json
 {
@@ -43,27 +43,26 @@ Naglalaman ang bawat pack ng mga replacement na inilalapat sa karaniwang prosa m
 }
 ```
 
-### Mga Field ng Caveman
+### Mga Patlang ng Caveman
 
-| Field                    | Kinakailangan | Paglalarawan                                                                            |
-| ------------------------ | ------------- | --------------------------------------------------------------------------------------- |
-| `language`               | oo            | BCP-47-like na language key gaya ng `en`, `pt-BR`, `es`                                 |
-| `category`               | oo            | Filename/kategorya ng pack, halimbawa `filler` o `dedup`                                |
-| `rules`                  | oo            | Array ng mga regex replacement rule                                                     |
-| `rules[].name`           | oo            | Matatag na pangalan ng panuntunan                                                       |
-| `rules[].pattern`        | oo            | JavaScript regex source                                                                 |
-| `rules[].flags`          | hindi         | Mga JavaScript regex flag; default ang `gi`                                             |
-| `rules[].replacement`    | hindi         | Replacement string o fallback kapag walang tugma sa `replacementMap`                    |
-| `rules[].replacementMap` | hindi         | Mga replacement na partikular sa tugma, gamit ang normalized na matched text bilang key |
-| `rules[].context`        | hindi         | `all`, `user`, `assistant`, o `system`; default ang `all`                               |
-| `rules[].category`       | hindi         | `filler`, `context`, `structural`, `dedup`, `terse`, o `ultra`                          |
-| `rules[].minIntensity`   | hindi         | `lite`, `full`, o `ultra`; default ang `lite`                                           |
-| `rules[].description`    | hindi         | Buod ng panuntunan na nababasa ng tao                                                   |
+| Patlang                  | Kinakailangan | Paglalarawan                                                            |
+| ------------------------ | ------------- | ----------------------------------------------------------------------- |
+| `language`               | oo            | BCP-47-like language key gaya ng `en`, `pt-BR`, `es`                    |
+| `category`               | oo            | Pack category filename/category, halimbawa `filler` o `dedup`           |
+| `rules`                  | oo            | Array ng mga panuntunan sa pagpapalit ng regex                          |
+| `rules[].name`           | oo            | Pangalan ng stable na panuntunan                                        |
+| `rules[].pattern`        | oo            | pinagmulan ng JavaScript regex                                          |
+| `rules[].flags`          | hindi         | mga flag JavaScript regex; default `gi`                                 |
+| `rules[].replacement`    | hindi         | Palitan ang string o fallback kapag napalampas `replacementMap`         |
+| `rules[].replacementMap` | hindi         | Mga kapalit na tukoy sa tugma na na-key ng normalized na katugmang text |
+| `rules[].context`        | hindi         | `all`, `user`, `assistant`, o `system`; default `all`                   |
+| `rules[].category`       | hindi         | `filler`, `context`, `structural`, `dedup`, `terse`, o `ultra`          |
+| `rules[].minIntensity`   | hindi         | `lite`, `full`, o `ultra`; default `lite`                               |
+| `rules[].description`    | hindi         | Buod ng panuntunang nababasa ng tao                                     |
 
-Gamitin ang `flags` kapag mahalaga ang case-sensitive na pagtutugma, halimbawa sa pag-aalis ng article bago ang lowercase na prosa
-nang hindi inaalis ang `the OpenAI API`. Gamitin ang `replacementMap` kapag ang isang regex ay may maraming alternatibo
-na nangangailangan ng magkakaibang output; pinananatili nitong data-only ang mga JSON rule pack habang pinapanatili ang gawi ng
-mas mayamang built-in na mga TypeScript replacement function.
+Gumamit ng `flags` kapag mahalaga ang case-sensitive na pagtutugma, halimbawa ang pag-alis ng artikulo bago ang maliliit na prosa nang hindi tinatanggal `the OpenAI API`. Gumamit ng `replacementMap` kapag ang isang regex ay may maraming alternatibo na nangangailangan ng iba't ibang mga output; pinapanatili nito ang JSON rule pack ng data-only habang pinapanatili ang gawi ng mas mayamang built-in TypeScript replacement function.
+
+Nilaktawan ng makina ang isang tugma na darating pagkatapos ng negasyon gaya ng `not`, `não` o `nicht`. Kung wala ang tugma, ang negasyon ay ilalapat sa susunod na salita, at ang "hindi masaya na pagsamahin" ay magiging "hindi pagsamahin". Ang mga panuntunang may kategoryang `terse` o `ultra` ay exempt, at gayundin ang mga panuntunan na ang `replacement` ay naglalaman `$`.
 
 ## Mga RTK Filter Pack
 

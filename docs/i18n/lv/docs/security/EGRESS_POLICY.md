@@ -4,13 +4,15 @@
 
 ---
 
-> **Piesaistiet izejošo datplūsmu vienai IP saimei — `auto`, `ipv4` vai `ipv6` — katram starpniekserverim, lai tikai IPv6 izeja nekad nemanāmi nepārslēgtos atpakaļ uz IPv4.**
+> **Piespraudiet izejošo datplūsmu vienai IP saimei — `auto`, `ipv4` vai `ipv6` — vienam starpniekserveram, lai IPv6-only izeja nekad klusi nenonāktu atpakaļ uz IPv4.**
+
+<!-- -->
 
 > **Patiesības avots:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-OmniRoute ļauj katram starpniekserverim piešķirt **adrešu saimes izejas direktīvu**. Pēc noklusējuma operētājsistēma izvēlas IPv4 vai IPv6 (duālais steks, „Happy Eyeballs”). Iestatot direktīvu uz `ipv4` vai `ipv6`, OmniRoute piesaista katru savienojumu caur šo starpniekserveri izvēlētajai saimei un **droši pārtrauc savienojumu**, nevis atkāpjas uz otru saimi.
+OmniRoute ļauj katram starpniekserverim nēsāt** adreses ģimenes izejas direktīva** . Pēc noklusējuma OS izvēlas IPv4 vai IPv6 (duālā skursteņa, "Happy Eyeballs"). Iestatot direktīvu uz `ipv4` vai `ipv6`, OmniRoute katru savienojumu caur šo starpniekserveri piesprauž izvēlētajai ģimenei un** neizdodas slēgts** nevis atgriezties pie citas ģimenes.
 
-Šajā lapā ir aprakstīts, kas ir šī direktīva, kāpēc tā pastāv, kur to konfigurēt un kā izpildlaikā tā tiek atrisināta.
+Šajā lapā ir norādīts, kas ir direktīva, kāpēc tā pastāv, kur to konfigurējat un kā izpildlaiks to atrisina.
 
 ---
 

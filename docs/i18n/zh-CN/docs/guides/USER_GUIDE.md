@@ -12,22 +12,22 @@
 
 ## 目录
 
-- [价格概览](#-pricing-at-a-glance)
-- [使用场景](#-use-cases)
+- [定价一览](#-pricing-at-a-glance)
+- [使用案例](#-use-cases)
 - [提供者设置](#-provider-setup)
-- [CLI 集成](#-cli-integration)
+- [CLI集成](#-cli-integration)
 - [部署](#-deployment)
-- [可用模型](#-available-models)
+- [可用型号](#-available-models)
 - [高级功能](#-advanced-features)
 - [自动路由（零配置）](#-auto-routing-zero-config)
-- [MCP 与 A2A 集成](#-mcp--a2a-integration)
+- [MCP和A2A集成](#-mcp--a2a-integration)
 - [技能系统](#-skills-system)
 - [记忆系统](#-memory-system)
-- [Webhook](#-webhooks)
-- [云端智能体](#-cloud-agents)
-- [编程式管理](#-programmatic-management)
-- [内部 CLI](#-internal-cli)
-- [桌面应用程序（Electron）](#-desktop-application-electron)
+- [网络钩子](#-webhooks)
+- [云代理](#️-cloud-agents)
+- [程序化管理](#️-programmatic-management)
+- [内部CLI](#-internal-cli)
+- [桌面应用程序 (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -237,6 +237,8 @@ Claude 和 Claude Code 兼容路由会为 Opus 和 Sonnet
 
 您可以直接重新排序组合卡**仪表板→组合**拖动每张卡上的手柄。该订单存储在SQLite中并在重新加载时恢复。
 
+对于没有聊天目标的组合，其卡片显示为每个非空功能路由配置的目标数量。如果聊天有目标，则编辑会在聊天中打开，否则会在第一个配置的功能上打开。在引导模式下，步骤阶段显示所选路线的目标； Steps 的切换功能使该阶段保持开放。
+
 ### 查找提供者、型号或帐户
 
 在创建或编辑组合中，分步提供者、模型、帐户和组合引用选取器包括本地搜索字段。按显示的名称、标识符、提供程序别名或模型源进行搜索，然后单击结果或使用箭头键和 Enter。多个搜索词必须全部匹配。清除搜索或按 Esc 键会使所选值保持不变。
@@ -351,10 +353,10 @@ API 密钥：[从仪表盘获取]
 
 ## 🚀部署
 
-### 全局 npm 安装（推荐）
+### 全球npm install （推荐）
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 
 # Create config directory
 mkdir -p ~/.omniroute
@@ -368,7 +370,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI自动从`~/.omniroute/.env`或`./.env`加载`.env` 。工作目录中的`./.env`只能设置一个简短的键允许列表（`REQUIRE_API_KEY`、区域设置、时区和颜色设置，而不是端口）；将其他所有内容放入`~/.omniroute/.env`中。参见[CLI启动合约](CLI-LAUNCH-CONTRACTS.md#working-directory-env)。
+CLI自动从`~/.omniroute/.env`或`./.env`加载`.env`。工作目录中的`./.env`只能设置一个简短的键允许列表（`REQUIRE_API_KEY`、区域设置、时区和颜色设置，而不是端口）；将其他所有内容放入`~/.omniroute/.env`中。参见[CLI启动合约](CLI-LAUNCH-CONTRACTS.md#working-directory-env)。
 
 ### 托盘模式
 
@@ -494,7 +496,7 @@ docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-dat
 
 ### 作废Linux (xbps-src)
 
-void Linux用户可以使用`xbps-src`交叉编译框架原生打包安装OmniRoute 。这会自动执行Node.js独立构建以及所需的`better-sqlite3`本机绑定。
+void Linux用户可以使用`xbps-src`交叉编译框架原生打包安装OmniRoute。这会自动执行Node.js独立构建以及所需的`better-sqlite3`本机绑定。
 
 <details>
 <summary><b>查看xbps-src模板</b></summary>
@@ -521,60 +523,60 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  # Determine target CPU arch for node-gyp
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	# 1) Install all deps – skip scripts
-	NODE_ENV=development npm ci --ignore-scripts
+  # 1) Install all deps – skip scripts
+  NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
-	npm run build
+  # 2) Build the Next.js standalone bundle
+  npm run build
 
-	# 3) Copy static assets into standalone
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  # 3) Copy static assets into standalone
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  # 4) Compile better-sqlite3 native binding
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  # 5) Place the compiled binding into the standalone bundle
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
-	rm -rf .next/standalone/node_modules/@img
+  # 6) Remove arch-specific sharp bundles
+  rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  # 7) Copy pino runtime deps omitted by Next.js static analysis:
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  # Prevent removal of empty Next.js app router dirs by the post-install hook
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -582,11 +584,11 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
 ```
 
@@ -618,7 +620,7 @@ post_install() {
 | `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | 最大提示缓存条目数                                                                            |
 | `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | 最大语义缓存条目数                                                                            |
 
-有关完整的环境变量参考，请参阅[README](../README.md) 。
+有关完整的环境变量参考，请参阅[README](../README.md)。
 
 ---
 
@@ -629,9 +631,9 @@ post_install() {
 
 > 下面的列表是从`open-sse/config/providerRegistry.ts` v3.8.0 中精选的。云目录（Gemini、 OpenRouter等）动态同步—以打开完整的实时目录**仪表板→提供者→ [provider] →可用型号**或致电`GET /api/models/catalog`。
 >
-> 如果提供者的内置列表发生了变化，请使用**从 /models 导入**在该页面上（或启用**自动同步**) 来拉取实时上游目录。这在 v3.8.50 中针对LLM7.io (`gemini-3.1-flash-lite`) 和UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) 进行了验证；在同一测试过程中，授粉匿名访问仍然受到上游限制。
+> 如果提供者的内置列表发生了变化，请使用**从/models导入**在该页面上（或启用**自动同步**) 来拉取实时上游目录。这在 v3.8.50 中针对LLM7.io (`gemini-3.1-flash-lite`) 和UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) 进行了验证；在同一测试过程中，授粉匿名访问仍然受到上游限制。
 
-**Claude代码 (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`、 `cc/claude-opus-4-7`、 `cc/claude-opus-4-6`、 `cc/claude-opus-4-5-20251101`、 `cc/claude-sonnet-4-6`、 `cc/claude-sonnet-4-5-20250929`、 `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+努力等级: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
@@ -655,7 +657,7 @@ post_install() {
 
 **Mistral (`mistral/`)** —欧盟托管： `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5` （于 2027 年 4 月 30 日退役；使用`mistral/mistral-large-4`）、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` （Mistral于 2026 年 12 月 31 日退役 Codestral ； OmniRoute从该日期起以 410 拒绝它）
 
-**困惑（`pplx/`）** —搜索增强： `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
+**Perplexity (`pplx/`)** —搜索增强： `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
 
 **Together AI (`together/`)** —开源： `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` （免费）、 `together/meta-llama/Llama-Vision-Free`、 `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`、 `together/deepseek-ai/DeepSeek-R1`、 `together/Qwen/Qwen3-235B-A22B`、 `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
@@ -671,9 +673,9 @@ post_install() {
 
 **Ollama云 (`ollama-cloud/`)** ： `ollama-cloud/deepseek-v4-pro`、 `ollama-cloud/deepseek-v4-flash`、 `ollama-cloud/kimi-k2.6`、 `ollama-cloud/glm-5.1`、 `ollama-cloud/minimax-m2.7`、 `ollama-cloud/gemma4:31b`、 `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google云`gemini/`)** ：从Google —没有静态列表实时同步每个API密钥。连接钥匙**仪表板→提供者**然后使用**可用型号**导入当前目录（例如`gemini/gemini-3-pro`、 `gemini/gemini-3-flash`）。
+**Gemini (Google云`gemini/`)** ：从Google —没有静态列表中实时同步每个API密钥。连接钥匙**仪表板→提供者**然后使用**可用型号**导入当前目录（例如`gemini/gemini-3-pro`、 `gemini/gemini-3-flash`）。
 
-#### 具有应用程序默认凭证的 Vertex AI
+### 具有应用程序默认凭证的 Vertex AI
 
 ADC默认关闭。首先在服务器上设置`OMNIROUTE_VERTEX_ADC=true` ：它允许无密钥 Vertex 连接使用OmniRoute主机自己的Google Cloud 身份。
 
@@ -684,7 +686,7 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-在该环境下启动OmniRoute 。在**仪表板→提供者**，添加一个**顶点AI**或者**顶点AI合作伙伴**联系。将凭据字段留空，如果要覆盖服务器的项目，请输入Google Cloud 项目ID ，然后选择一个区域。默认区域是`us-central1`。使用**查看**确认服务器可以在保存之前获取令牌。
+在该环境下启动OmniRoute。在**仪表板→提供者**，添加一个**顶点AI**或者**顶点AI合作伙伴**联系。将凭据字段留空，如果要覆盖服务器的项目，请输入Google Cloud 项目ID，然后选择一个区域。默认区域是`us-central1`。使用**查看**确认服务器可以在保存之前获取令牌。
 
 提供的API密钥或服务帐户凭据优先。当该字段为空时， OmniRoute检查`GOOGLE_APPLICATION_CREDENTIALS`中的服务帐户或授权用户JSON文件，然后检查 gcloud 创建的本地ADC文件，然后检查Google Cloud 上附加的服务帐户。运行 gcloud，其中OmniRoute进程可以读取其ADC文件。对于远程服务器或容器，提供该环境中的凭据。
 
@@ -725,7 +727,17 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 To send a built-in **Anthropic** API-key connection through a gateway, edit the connection, choose **Advanced: override base URL**, and enter the gateway's complete Messages endpoint, for example `https://gateway.example/v1/messages?deployment=blue`. OmniRoute uses that URL for requests and for the connection check. It adds `beta=true` only when the query has no `beta` parameter and leaves the rest of the query as written, so a signed URL keeps working. A URL that does not parse, or that is not `http` or `https`, fails the request instead of falling back to `api.anthropic.com`.
 
-该端点仅适用于API密钥。此连接上的Claude OAuth令牌 (`sk-ant-oat…`) 保留Anthropic自己的端点。设置令牌属于Claude代码提供者，请参阅[带有`claude setup-token`令牌的Claude代码](../providers/CLAUDE_CODE_SETUP_TOKEN.md)。
+该端点仅适用于API密钥。此连接上的Claude OAuth令牌 (`sk-ant-oat…`) 保留Anthropic自己的端点。设置令牌属于Claude Code提供者，请参阅[带有`claude setup-token`令牌的Claude Code](../providers/CLAUDE_CODE_SETUP_TOKEN.md)。
+
+### Amazon基岩护栏
+
+要将基岩护栏应用于连接的每个聊天请求，请将这些密钥放入其`providerSpecificData`中（例如通过`PUT /api/providers/{id}`）。仪表板没有适合它们的字段：
+
+- `guardrailIdentifier`：护栏ID或ARN。没有它，就不会发送护栏。
+- `guardrailVersion`：要使用的版本。默认为`DRAFT`。
+- `guardrailTrace`： `enabled`、 `disabled`或`enabled_full`。它是可选的。
+
+护栏覆盖聊天，无论是否有流媒体。它不涵盖嵌入。
 
 ### 定制 OpenAI 兼容提供者
 
@@ -735,7 +747,7 @@ To send a built-in **Anthropic** API-key connection through a gateway, edit the 
 2. **姓名**：节点的显示标签。
 3. **前缀**：路由名称。客户端将模型称为`<prefix>/<model>`，因此前缀为`mygw`节点服务`mygw/gpt-4o-mini`。必需的;没有字符限制。
 4. **API型**：网关服务的端点系列（聊天完成、响应、嵌入、音频、图像）。
-5. **基地URL** ： API根目录，直到并包括`/v1` （例如`https://gateway.example.com/v1`），而不是完整的`/chat/completions`路径。具有非标准路径的网关将其设置为**高级设置**（聊天路径，模型路径）。
+5. **基地URL** ： API根，直到并包括`/v1` （例如`https://gateway.example.com/v1`），而不是完整的`/chat/completions`路径。具有非标准路径的网关将其设置为**高级设置**（聊天路径，模型路径）。
 6. 这**API密钥（用于检查）**字段仅测试连接。创建节点后，打开并使用**添加连接**存储请求将使用的密钥。
 
 节点获得`openai-compatible-<apiType>-<uuid>`形式的内部 id；您永远不需要键入它，前缀是公共名称。
@@ -756,7 +768,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 - `toolNameMaxLength` （整数，1–1024） —用于OpenAI聊天格式兼容的连接，其网关拒绝长工具名称。较长的名称作为短别名发送并在响应中恢复。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 的别名已超过 64 个字符，无需设置。连接值替换 Azure OpenAI / Azure AI Foundry 默认值（更严格网关后面的 Azure 连接）并设置自定义兼容节点的限制； OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 保留其注册表限制并忽略它。
 - `quotaEndpoint` —网关的quota/credits端点，读取仪表板配额条和配额感知路由。适用于 OpenAI 和 Anthropic 兼容连接；完整的形状记录在`open-sse/services/usage/openaiCompatible.ts`中。
-- `cache.cacheControlPassthrough`：将其设置为`"openai-format"`以将客户端`cache_control`标记保留在 OpenAI 格式请求中，供接受它们的上游（例如LiteLLM或 Anthropic 兼容代理）使用。默认情况下它是关闭的。与 OpenAI 兼容的连接也出现在仪表板中，如下所示**缓存控制透传**在“添加”和“编辑连接”对话框中。该选项本身还不够。和**客户端缓存控制**自动（默认）时，仅针对Claude代码请求保留标记，并且仅当连接也将`cache.supportsPromptCaching`设置为`true`时，如下例所示。要为每个客户保留它们，请选择**永远保存**反而。 `PUT`替换整个`cache`对象，因此发送两个密钥。
+- `cache.cacheControlPassthrough`：将其设置为`"openai-format"`以将客户端`cache_control`标记保留在 OpenAI 格式请求中，供接受它们的上游（例如LiteLLM或 Anthropic 兼容代理）使用。默认情况下它是关闭的。与 OpenAI 兼容的连接也出现在仪表板中，如下所示**缓存控制透传**在“添加”和“编辑连接”对话框中。该选项本身还不够。和**客户端缓存控制**自动（默认）时，仅当连接也将`cache.supportsPromptCaching`设置为`true`时才保留标记，如下例所示。要让它们保持没有该密钥，请保持直通并设置**客户端缓存控制**到**永远保存**。 `PUT`替换整个`cache`对象，因此发送两个密钥。
 
 ```json
 {
@@ -843,14 +855,14 @@ curl http://localhost:20128/api/models/catalog
 ### Cloudflare快速隧道
 
 - 可用于**仪表板→端点**适用于Docker和其他自托管部署
-- 创建一个临时`https://*.trycloudflare.com` URL ，转发到当前与 OpenAI 兼容的`/v1`端点
+- 创建一个临时`https://*.trycloudflare.com` URL，转发到当前与 OpenAI 兼容的`/v1`端点
 - 首先enable仅在需要时安装`cloudflared` ；稍后重新启动，重用相同的托管二进制文件
 - OmniRoute或容器重新启动后，快速隧道不会自动恢复；需要时从仪表板重新启用它们
 - 隧道URLs是短暂的，每次您stop/start隧道时都会发生变化
 - 托管快速隧道默认为HTTP/2传输，以避免受限容器中出现嘈杂的QUIC UDP缓冲区警告
 - 如果要覆盖托管传输选择，请设置`CLOUDFLARED_PROTOCOL=quic`或`auto`
 - 如果您更喜欢使用预安装的`cloudflared`二进制文件而不是托管下载，请设置`CLOUDFLARED_BIN`
-- Cloudflare Quick Tunnel、 Tailscale Funnel 和ngrok Tunnel 面板可以显示或隐藏**设置→外观**。隐藏面板并不会阻止运行的隧道。
+- Cloudflare快速隧道、 Tailscale Funnel和ngrok隧道面板可以显示或隐藏**设置→外观**。隐藏面板并不会阻止运行的隧道。
 
 ### LLM网关智能（第9阶段）
 
@@ -875,7 +887,7 @@ curl http://localhost:20128/api/models/catalog
 
 - 调试特定client/provider组合失败的原因
 - 验证思维标签、工具调用和系统提示是否正确翻译
-- 比较OpenAI、 Claude、 Gemini和 Responses API格式之间的格式差异
+- 比较OpenAI、 Claude、 Gemini和Responses API格式之间的格式差异
 
 ---
 
@@ -1021,6 +1033,7 @@ OmniRoute通过五个组件实现提供者级弹性：
    - **基础冷却时间**—可重试上游故障的默认冷却窗口
    - **使用上游重试提示**—尊重权威`Retry-After`或在提供时重置提示
    - **最大退避步数**—重复失败的最大指数退避级别
+
 3. **供应商断路器**—跟踪端到端提供程序故障，将提供程序标记为在配置的警告阈值处降级，并在达到配置的故障阈值时打开断路器：
    - **退化阈值**—进入`DEGRADED`之前连续提供者失败
    - **失败阈值**—进入`OPEN`之前连续提供者失败
@@ -1117,7 +1130,7 @@ curl http://localhost:20128/api/usage/budget
 
 ---
 
-### 音频转录
+### Audio Transcription
 
 OmniRoute通过 OpenAI 兼容端点支持音频转录：
 
@@ -1130,10 +1143,10 @@ Content-Type: multipart/form-data
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3`是 Deepgram 的原生路由，需要 Deepgram API密钥。如果仅配置了OpenRouter ，则使用`openrouter/deepgram/nova-3`。
+前缀选择提供者。当该提供程序没有密钥时，请求将发送到列出相同模型的第一个连接的提供程序，因此如果只有OpenRouter有密钥，则`deepgram/nova-3`会通过OpenRouter。
 
 **语音转文本（转录）**提供者：
 
@@ -1144,6 +1157,10 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `nvidia/` （鹦鹉、金丝雀）
 - `huggingface/` （耳语变体）
 - `qwen/`
+- `lemonfox/` （耳语large-v3）
+- `speechflow/` （将音频读取为英语，除非请求指定一种语言）
+- `voicegain/` （最多 60 秒的音频）
+- `google-cloud-speech/` （大约一分钟的音频，没有MP3）
 
 **文本转语音 (`POST /v1/audio/speech`)**提供者：
 
@@ -1155,12 +1172,14 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `huggingface/`
 - `inworld/`
 - `cartesia/`
-- `playht/`
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
 - `coqui/`, `tortoise/`
 - `qwen/`
+- `speechify/`, `lemonfox/`, `unreal-speech/`, `rime/`
+- `typecast/`, `camb-ai/`, `smallest-ai/`, `google-cloud-tts/`
+- `tts-ai/` （除了`tts-ai/kokoro`之外的每个模型都需要在请求中包含`voice` ）
 
 支持的转录音频格式： `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`。 TTS输出格式取决于提供者（mp3、wav、opus、pcm、mulaw）。
 
@@ -1181,7 +1200,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 全局组合默认值可以在**仪表板→设置→路由→组合默认值**。默认情况下，组合目标超时继承当前请求超时。使用**目标超时（秒）**仅当较短的每个目标限制应触发更快的回退时，才在组合默认值或单个组合上。
 
-零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与后备目标竞争、根据TTFT历史跳过目标或压缩后备请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
+零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与回退目标竞争、根据TTFT历史跳过目标或压缩回退请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
 
 禁用**推理令牌缓冲区**当上游提供者需要严格的`max_tokens` / `maxOutputTokens`限制时。启用后，组合路由只会为具有已知输出上限的模型添加推理模型余量，并在安全缓冲值超过该上限时保持客户端令牌限制不变。如果客户端限制已经高于已知上限， OmniRoute在发送上游请求之前将其限制到该上限。
 
@@ -1235,19 +1254,19 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## 🔌 MCP 与 A2A 集成
+## 🔌 MCP和A2A集成
 
-OmniRoute 既是 **MCP 服务器**（模型上下文协议），也是 **A2A 服务器**（智能体间 JSON-RPC 2.0）。任何兼容 MCP 的 IDE 或智能体宿主都可以直接调用 OmniRoute 工具——无需额外的封装器。
+OmniRoute既是**MCP服务器**（模型上下文协议）和**A2A服务器**（代理到代理 JSON-RPC 2.0）。任何 MCP 兼容的IDE或代理主机都可以直接调用OmniRoute工具—无需额外的包装器。
 
-### MCP 传输方式
+### MCP运输
 
-- **SSE**：`http://localhost:20128/api/mcp/sse`
-- **可流式传输的 HTTP**：`http://localhost:20128/api/mcp/stream`
-- **stdio**：`omniroute --mcp`（适用于偏好 stdio 的 IDE 插件）
+- **SSE**: `http://localhost:20128/api/mcp/sse`
+- **流媒体HTTP** ： `http://localhost:20128/api/mcp/stream`
+- **标准输入输出**： `omniroute --mcp` （适用于更喜欢 stdio 的IDE插件）
 
-### 连接 Claude Desktop
+### 连接Claude Desktop
 
-编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）或 Windows/Linux 上的等效文件：
+编辑`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) 或Windows/Linux上的等效项：
 
 ```json
 {
@@ -1260,13 +1279,13 @@ OmniRoute 既是 **MCP 服务器**（模型上下文协议），也是 **A2A 服
 }
 ```
 
-### 连接 Cursor / Continue / VS Code MCP
+### 连接Cursor / 继续 / VS代码MCP
 
-使用 SSE URL `http://localhost:20128/api/mcp/sse`，并使用在**控制面板 → API 密钥**中生成的 Bearer API 密钥。
+使用SSE URL `http://localhost:20128/api/mcp/sse`和生成的 Bearer API密钥**仪表板→ API按键**。
 
-### 作用域
+### 范围
 
-MCP 目前定义了 32 个命名作用域。每个 Bearer 密钥都可以限制为仅允许特定作用域——有关权威的作用域和工具清单，请参阅 [MCP-SERVER.md](../frameworks/MCP-SERVER.md)；有关 JSON-RPC 模式，请参阅 [A2A-SERVER.md](../frameworks/A2A-SERVER.md)。
+MCP定义命名范围。每个 Bearer key 都可以限制在特定范围内， —请参阅[MCP-SERVER.md](../frameworks/MCP-SERVER.md)以了解权威范围和工具清单，请参阅[A2A-SERVER.md](../frameworks/A2A-SERVER.md)以了解 JSON-RPC 架构。
 
 ---
 
@@ -1349,13 +1368,13 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
   -d '{ "name": "ci-bot", "scopes": ["chat"] }'
 ```
 
-有关完整端点目录和request/response架构，请参阅[API_REFERENCE.md](../reference/API_REFERENCE.md) 。
+有关完整端点目录和request/response架构，请参阅[API_REFERENCE.md](../reference/API_REFERENCE.md)。
 
 ---
 
 ## 💻内部CLI
 
-OmniRoute附带一个内部CLI (`omniroute …`)，用于设置、诊断和运行时控制。这是**与仪表板中的“CLI Tools”页面分开**，它配置第三方CLIs （Claude代码、 Cursor、 Codex、 Cline，...），以便他们可以与OmniRoute对话。
+OmniRoute附带一个内部CLI (`omniroute …`)，用于设置、诊断和运行时控制。这是**与仪表板中的“CLI Tools”页面分开**，它配置第三方CLIs （Claude Code， Cursor， Codex， Cline，...），以便他们可以与OmniRoute对话。
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

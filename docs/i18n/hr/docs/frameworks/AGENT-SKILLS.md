@@ -85,15 +85,17 @@ Generator tijekom ponovnog generiranja zadržava sadržaj između `<!-- skill:cu
 
 ---
 
-## Otkrivanje REST API-ja
+## REST API Otkriće
 
-| Krajnja točka                | Metoda | Opis                                                                 | Autorizacija  |
-| :--------------------------- | :----- | :------------------------------------------------------------------- | :------------ |
-| `/api/agent-skills`          | GET    | Popis kataloga (neobavezno `?category=api\|cli\|config&area=<area>`) | nije potrebna |
-| `/api/agent-skills/{id}`     | GET    | Dohvaćanje metapodataka pojedinačne vještine                         | nije potrebna |
-| `/api/agent-skills/{id}/raw` | GET    | Dohvaćanje datoteke SKILL.md kao `text/markdown`                     | nije potrebna |
-| `/api/agent-skills/coverage` | GET    | Statistika pokrivenosti (koliko datoteka SKILL.md postoji)           | nije potrebna |
-| `/api/agent-skills/generate` | POST   | Pokretanje generatora (dryRun/prune/onlyIds)                         | upravljačka   |
+| Krajnja točka                | metoda | Opis                                                              | Auth        |
+| :--------------------------- | :----- | :---------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET    | Popis kataloga (izborno `?category=api\|cli\|config&area=<area>`) | upravljanje |
+| `/api/agent-skills/{id}`     | GET    | Dobijte metapodatke o jednoj vještini                             | upravljanje |
+| `/api/agent-skills/{id}/raw` | GET    | Dohvati SKILL.md kao `text/markdown`                              | upravljanje |
+| `/api/agent-skills/coverage` | GET    | Statistika pokrivenosti (koliko SKILL.md datoteka postoji)        | upravljanje |
+| `/api/agent-skills/generate` | POST   | Generator okidača (dryRun/prune/onlyIds)                          | upravljanje |
+
+Kada je prijava na nadzornu ploču isključena, četiri GET rute su otvorene, a `generate` i dalje zahtijeva autentifikaciju. Kada je prijava uključena, dodajte `-H "Authorization: Bearer YOUR_KEY"` primjerima `GET /api/agent-skills` u ovom vodiču, s ključem API koji ima opseg `manage`. Primjer GitHub ne treba ključ. Pošaljite ključ drugom stroju samo preko HTTPS.
 
 Primjer — popis svih API vještina:
 
@@ -101,7 +103,7 @@ Primjer — popis svih API vještina:
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Primjer — dohvaćanje pojedinačne datoteke SKILL.md:
+Primjer — dohvaća jedan SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za pojedinosti o protokolu.
 
 ### API vještine (23)
 
-| ID                     | Područje                 | Ulazna točka                         |
-| :--------------------- | :----------------------- | :----------------------------------- |
-| `omni-auth`            | auth                     | Auth + upravljanje sesijom           |
-| `omni-providers`       | pružatelji usluga        | Upravljanje vezom pružatelja usluga  |
-| `omni-models`          | modeli                   | Katalog modela i mogućnosti          |
-| `omni-combos-routing`  | kombinirano usmjeravanje | Kombinirane strategije usmjeravanja  |
-| `omni-api-keys`        | api-ključevi             | API upravljanje ključem              |
-| `omni-usage-logs`      | dnevnici korištenja      | Dnevnici korištenja i troškova       |
-| `omni-budget`          | proračun                 | Čuvari proračuna                     |
-| `omni-settings`        | postavke                 | Globalne postavke                    |
-| `omni-proxies`         | opunomoćenici            | Upravljanje proxy bazenom            |
-| `omni-cache`           | predmemorija             | Semantička predmemorija + upita      |
-| `omni-compression`     | kompresija               | Motori za kompresiju konteksta       |
-| `omni-context-rtk`     | kontekst-rtk             | RTK kompresija                       |
-| `omni-resilience`      | elastičnost              | Prekidači + hlađenja                 |
-| `omni-cli-tools`       | cli-alati                | CLI alati REST proxy                 |
-| `omni-tunnels`         | tunelima                 | Upravljanje tunelima                 |
-| `omni-sync-cloud`      | sinkronizacija u oblaku  | Sinkronizacija u oblaku              |
-| `omni-db-backups`      | db-sigurnosne kopije     | Sigurnosne kopije baze podataka      |
-| `omni-webhooks`        | webdokačice              | Webhook otpremnik događaja           |
-| `omni-mcp`             | mcp                      | MCP server (110 alata, 3 transporta) |
-| `omni-agents-a2a`      | agents-a2a               | A2A protokol agenta                  |
-| `omni-version-manager` | upravitelj verzija       | Upravljanje verzijama i ažuriranjima |
-| `omni-inference`       | zaključak                | Izravno zaključivanje/dovršavanje    |
+| ID                     | Područje                 | Ulazna točka                              |
+| :--------------------- | :----------------------- | :---------------------------------------- |
+| `omni-auth`            | auth                     | Auth + upravljanje sesijom                |
+| `omni-providers`       | pružatelji usluga        | Upravljanje vezom pružatelja usluga       |
+| `omni-models`          | modeli                   | Katalog modela i mogućnosti               |
+| `omni-combos-routing`  | kombinirano usmjeravanje | Kombinirane strategije usmjeravanja       |
+| `omni-api-keys`        | api-ključevi             | API upravljanje ključem                   |
+| `omni-usage-logs`      | dnevnici korištenja      | Dnevnici korištenja i troškova            |
+| `omni-budget`          | proračun                 | Čuvari proračuna                          |
+| `omni-settings`        | postavke                 | Globalne postavke                         |
+| `omni-proxies`         | opunomoćenici            | Upravljanje proxy bazenom                 |
+| `omni-cache`           | predmemorija             | Semantička predmemorija + upita           |
+| `omni-compression`     | kompresija               | Motori za kompresiju konteksta            |
+| `omni-context-rtk`     | kontekst-rtk             | RTK kompresija                            |
+| `omni-resilience`      | elastičnost              | Prekidači + hlađenja                      |
+| `omni-cli-tools`       | cli-alati                | CLI alati REST proxy                      |
+| `omni-tunnels`         | tunelima                 | Upravljanje tunelima                      |
+| `omni-sync-cloud`      | sinkronizacija u oblaku  | Sinkronizacija u oblaku                   |
+| `omni-db-backups`      | db-sigurnosne kopije     | Sigurnosne kopije baze podataka           |
+| `omni-webhooks`        | webdokačice              | Webhook otpremnik događaja                |
+| `omni-mcp`             | mcp                      | MCP poslužitelj (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a               | A2A protokol agenta                       |
+| `omni-version-manager` | upravitelj verzija       | Upravljanje verzijama i ažuriranjima      |
+| `omni-inference`       | zaključak                | Izravno zaključivanje/dovršavanje         |
 
 ### CLI vještine (21)
 
@@ -212,10 +214,10 @@ Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za pojedinosti o protokolu.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Otkriće putem MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

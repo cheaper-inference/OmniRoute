@@ -10,38 +10,38 @@ Wizualny przewodnik po każdej sekcji pulpitu nawigacyjnego OmniRoute.
 
 ---
 
-## ✨ Najważniejsze zmiany w v3.8.0
+## Najważniejsze informacje ✨ v3.8.0
 
-Cykl v3.7.x → v3.8.0 wprowadził automatyczny routing bez konfiguracji, nowych dostawców, przepływy OAuth, większą odporność oraz znacznie bogatsze możliwości CLI. Najważniejsze funkcje przedstawiono poniżej — pełne informacje znajdują się w dalszej części dokumentu oraz w podlinkowanych specyfikacjach.
+Cykl v3.7.x → v3.8.0 dodał automatyczne routing bez konfiguracji, nowych dostawców, przepływy OAuth, większą odporność i znacznie bogatsze doświadczenie CLI. Poniżej znajdują się nagłówki. Pełne szczegóły — w dalszej części dokumentu i w powiązanych specyfikacjach.
 
-- 🤖 **Auto Combo / automatyczny routing bez konfiguracji** — używaj prefiksów `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Mechanizm opiera się na 16-czynnikowym systemie oceny i 6 starannie dobranych **pakietach trybów** (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Dostawca Command Code** (#2199) — pełnoprawna rejestracja z katalogiem modeli i śledzeniem limitów
-- 🆕 **Dostawca Z.AI** — nowy dostawca z bezpłatnym planem i etykietami limitów
-- 🎬 **Rozszerzenie multimedialne KIE** — rozbudowany katalog obejmujący modele generowania wideo
-- 🔐 **Uwierzytelnianie Devin** — aplikacja Desktop importuje istniejący klucz API Devin; CLI korzysta z lokalnych danych logowania `devin auth login`
-- 🆓 **8 nowych bezpłatnych dostawców** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Routing warstw W1–W4 uwzględniający manifesty** — manifesty dostawców sterują ważonym wyborem warstwy
-- 🎨 **Pełna zgodność Cursor z OpenAI** — kompleksowa obsługa wywołań narzędzi, strumieniowania i zarządzania sesjami
-- 📊 **Wykorzystanie planu Cursor Pro** — dane o limitach i cyklach są dostępne w panelu limitów dostawców
-- ⚡ **Podział według warstw usług / analityka szybkiej warstwy Codex** — widoczność zużycia dla poszczególnych warstw
-- 📌 **Trwały routing dla sesji** — sesje Codex pozostają przypisane do tego samego konta między kolejnymi interakcjami
-- 🔊 **Ulepszenia Inworld TTS** — katalogi głosów oraz usprawnienia strumieniowania i opóźnień
-- 🔑 **Bezinterfejsowe uwierzytelnianie Kiro** — logowanie za pośrednictwem lokalnego magazynu SQLite `kiro-cli`, bez konieczności używania przeglądarki
-- 📉 **Monitorowanie limitów i ograniczeń DeepSeek** — dzienne i miesięczne wykorzystanie jest dostępne w panelu
-- 🔄 **Strategia routingu uwzględniająca resetowanie limitów** — kombinacje preferują teraz konta, których okno limitu zostanie zresetowane najwcześniej
-- ⏱️ **`fallbackDelayMs`** i **dynamiczne wykrywanie limitu narzędzi** — dokładniejsze sterowanie czasem przełączania awaryjnego oraz limity liczby narzędzi dla poszczególnych dostawców
-- 🔧 **Degradacja trybu działania w tle (Responses API)** — przełącza się na tryb synchroniczny i wyświetla ustrukturyzowane ostrzeżenie, gdy usługa nadrzędna nie obsługuje odpytywania w tle
-- 🚦 **Klasyfikacja błędów 429 dla poszczególnych dostawców** + przełącznik `useUpstream429BreakerHints` — precyzyjniejsze działanie mechanizmu odcinającego z wykorzystaniem informacji o ograniczeniach częstotliwości z usługi nadrzędnej
-- 🩺 **Panel okresów karencji modeli** — umożliwia obserwowanie blokad poszczególnych modeli i ich ręczne ponowne włączanie z poziomu interfejsu
-- 🔒 **Dynamiczne wykrywanie certyfikatów MITM w systemie Linux** — działa w Debian/Ubuntu, Fedora/RHEL, Arch i innych dystrybucjach
-- 💻 **Pakiet ulepszeń CLI** — ponad 20 poleceń, w tym `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Wykrywanie modeli osadzania Qdrant** — automatyczne sondowanie modelu magazynu wektorowego
-- 🔑 **Klucze API / klucze Bearer z zakresem `manage`** — programowe wykonywanie operacji administracyjnych za pośrednictwem API
-- 🏥 **Analityka kondycji celów kombinacji** + **ustrukturyzowany kreator kombinacji** — kondycja poszczególnych celów oraz kreator interfejsu do tworzenia kroków `(provider, model, connection)`
-- 🤝 **Dostawca GitLab Duo OAuth** — logowanie przy użyciu danych uwierzytelniających GitLab
-- 🧠 **Pamięć podręczna Reasoning Replay Cache** — hybrydowe przechowywanie śladów rozumowania w pamięci i SQLite
+- 🤖** Automatyczne trasowanie typu Combo / Zero-config** — używaj przedrostków `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Wspierane przez 16-czynnikowy silnik punktacji i 6 kuratorów** pakiety trybów** (szybka wysyłka, oszczędność kosztów, jakość na pierwszym miejscu, obsługa offline, na pierwszym miejscu niezawodność, tryb chaosu)
+- 🆕** Dostawca kodu poleceń** (#2199) — rejestracja najwyższej klasy z katalogiem modeli i śledzeniem kwot
+- 🆕** Z. dostawca AI** — nowy dostawca bezpłatnego poziomu z etykietami przydziałów
+- 🎬** ekspansja multimediów KIE** rozszerzony katalog — zawierający modele generacji wideo
+- 🔐** uwierzytelnianie Devin** — Desktop importuje istniejący klucz Devin API ; CLI używa lokalnych poświadczeń `devin auth login`
+- 🆓** 8 nowych bezpłatnych dostawców** — LLM7, Lepton, UncloseAI, BazaarLink, Uzupełnienia, Enally, FreeTheAi, Kod polecenia
+- 🎯** Routing warstwy obsługujący manifesty W1–W4** dostawca — manifestuje wybór poziomu ważony dyskiem
+- 🎨**Cursor pełna parzystość OpenAI** wywołania narzędzi —, przesyłanie strumieniowe, kompleksowe zarządzanie sesjami
+- 📊** Korzystanie z planu Cursor Pro** Dane dotyczące kwot i cykli — pojawiły się w panelu limitów dostawcy
+- ⚡** Podział warstw usług / szybka analiza poziomów Codex** widoczność zużycia na poziomie —
+- 📌** Routing trwały na sesję** — Codex sesje przypinają się do tego samego konta pomiędzy turami
+- 🔊** Udoskonalenia TTS w Inworld** katalogi głosowe —, przesyłanie strumieniowe i ulepszenia dotyczące opóźnień
+- 🔑**Kiro bezgłowe uwierzytelnianie** logowanie — poprzez lokalny sklep `kiro-cli` SQLite, nie jest wymagana przeglądarka
+- 📉** monitorowanie kwot i limitów DeepSeek** użycie — daily/monthly ujawnione poprzez pulpit nawigacyjny
+- 🔄** Strategia routingu uwzględniająca resetowanie** Kombinacje — preferują teraz konta, których okno przydziału resetuje się najszybciej
+- ⏱️**`fallbackDelayMs`** I** dynamiczne wykrywanie ograniczeń narzędzia** — dokładniejszy czas powrotu + limity liczby narzędzi na dostawcę
+- 🔧** Degradacja trybu tła (Responses API)** — opuszcza `background: true` i odpowiada synchronicznie, gdy żądanie przechodzi przez zakończenie czatu i rejestruje ostrzeżenie
+- 🚦** Klasyfikacja 429 według dostawcy** + `useUpstream429BreakerHints` przełącz — dokładniejsze zachowanie wyłącznika przy użyciu wskazówek dotyczących limitów szybkości transmisji
+- 🩺** Panel czasów odnowienia modelu** — obserwuje blokady dla poszczególnych modeli i ręcznie włącza je ponownie z poziomu UI
+- 🔒**MITM dynamiczne wykrywanie certyfikatu Linux** — działa na Debian/Ubuntu, Fedora/RHEL, Arch i innych dystrybucjach
+- 💻** pakiet ulepszeń CLI** — 20 poleceń + w tym `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍**Qdrant odkrywanie modelu osadzania** — automatyczna sonda modelu przechowującego wektory
+- 🔑** Klucze API / klucze na okaziciela z zakresem `manage`** — wykonuje operacje administracyjne programowo poprzez API
+- 🏥** Analiza kondycji celu kombinowanego** +** strukturalny kreator kombinacji** — Per-target Health & UI Builder do montażu stopni `(provider, model, connection)`
+- 🤝**GitLab Duo dostawca OAuth** logowanie — przy użyciu poświadczeń GitLab
+- 🧠** Rozumowanie pamięci podręcznej powtórek** — hybryda w pamięci + SQLite trwałość śladów rozumowania
 
-📚 **Powiązana dokumentacja:** [Framework umiejętności](../frameworks/SKILLS.md) · [System pamięci](../frameworks/MEMORY.md) · [Agenci chmurowi](../frameworks/CLOUD_AGENT.md) · [Webhooki](../frameworks/WEBHOOKS.md) · [Pamięć podręczna Reasoning Replay Cache](../routing/REASONING_REPLAY.md)
+📚** Powiązane dokumenty:** [Ramy umiejętności](../frameworks/SKILLS.md) · [System pamięci](../frameworks/MEMORY.md) · [Agenci w chmurze](../frameworks/CLOUD_AGENT.md) · [Elementy webhook](../frameworks/WEBHOOKS.md) · [Pamięć podręczna powtórek rozumowania](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Cztery tryby debugowania tłumaczeń API: **Playground** (konwerter formatów), 
 
 ---
 
-## 🎮 Model Playground _(v2.0.9+)_
+## 🎮 Model Playground _(v2.0.9 +)_
 
-Testuj dowolny model bezpośrednio z poziomu panelu. Wybierz dostawcę, model i punkt końcowy, twórz prompty w edytorze Monaco Editor, odbieraj strumieniowo odpowiedzi w czasie rzeczywistym, przerywaj je w trakcie przesyłania i przeglądaj metryki czasowe.
+Przetestuj dowolny model bezpośrednio z pulpitu nawigacyjnego. Wybierz dostawcę, model i punkt końcowy, pisz podpowiedzi za pomocą edytora Monaco, przesyłaj strumieniowo odpowiedzi w czasie rzeczywistym, przerwij transmisję w połowie i przeglądaj metryki czasu.
+
+### Podgląd pliku lokalnego
+
+Otwarte** Plac zabaw → Plik podglądu** w wydaniu dashboardu zawierającym przeglądarkę. Przeglądarka czyta tylko wybrany plik. Podgląd nigdy nie wysyła go do dostawcy ani nie dołącza do żądania. Nie jest wymagana żadna dodatkowa usługa ani dostęp do lokalnego katalogu.
+
+- Otwórz folder ZIP i wybierz członka, aby go sprawdzić. Przeglądarka akceptuje do 8 MiB na archiwum, 256 wpisów, 2 MiB na członka, 16 MiB całkowitego zadeklarowanego rozszerzenia i maksymalny 100-krotny współczynnik kompresji. Można otworzyć jedno zagnieżdżone archiwum. Archiwa szyfrowane, dzielone, ZIP64, uszkodzone lub niebezpieczne nie są obsługiwane.
+- Przełącz pomiędzy** Tabela** I** Źródło** dla plików CSV i TSV. Obydwa widoki są tylko do odczytu. Pliki tekstowe muszą używać UTF-8 lub UTF-16 ze znacznikiem kolejności bajtów dla UTF-16.
+- W przypadku Markdown użyj** Redagować** , Następnie** Zapisz kopię** . Kopia zachowuje oryginalne kodowanie, kolejność bajtów i istniejące zakończenia linii. Nowe linie wykorzystują pierwszą linię kończącą się w pliku. Podgląd sprawdza kopię przed wybraniem miejsca docelowego. Limit wynosi 262 144 jednostek kodu UTF-16, licząc CRLF jako dwa. Jeśli przeglądarka rozpocznie pobieranie, sprawdź pobraną kopię przed odrzuceniem wersji roboczej. Anulowany lub nieudany zapis pozostawia oryginał i wprowadzone zmiany w stanie nienaruszonym. Utrzymuje się jedynie preferencja przeglądania Markdown. Wyczyść klucz magazynu lokalnego witryny `omniroute.playground.markdown-view`, aby zresetować te preferencje.
+- PDF i HTML pokazują tekst, który można przeszukiwać i który można wybrać. Przeglądarka pomija aktywną treść i osadzone multimedia. Podglądy PDF są ograniczone do 80 stron i 500 000 znaków. Skany zawierające wyłącznie obrazy wymagają zewnętrznej przeglądarki. Zamknij podgląd, aby zwolnić plik.
+
+### Wyświetl odniesienia do obrazów internetowych
+
+W** Plac zabaw → API** , wybierać** Odpowiedzi** , model i autoryzowane połączenie. Korzystaj z wyszukiwania obrazów tylko wtedy, gdy wybrana trasa to obsługuje. Edytor nie umożliwia automatycznego wyszukiwania. Dostawca może pobierać opłaty za wyszukiwania. W przypadku obsługiwanego żądania zachowaj istniejący model i dane wejściowe oraz skorzystaj z tych [udokumentowanych pól](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Linki do obrazów, dostępne podpisy i strony źródłowe pojawiają się nad surową odpowiedzią. Otwarcie linku powoduje połączenie z tą witryną. Trasa zawierająca wyłącznie tekst może nie zwracać żadnych obrazów. Usuń opcje obrazu i wyniki, aby przestać o nie prosić. W przypadku danych wejściowych obrazu z wyraźnie żądanymi szczegółami `original` pulpit nawigacyjny zgłasza inne szczegóły, gdy dostawca zidentyfikuje te same dane wejściowe i zgłosi zmianę. Bez tych dowodów faktyczne szczegóły pozostają nieznane. Żadna z funkcji nie określa, co obsługuje dana subskrypcja.
 
 ---
 

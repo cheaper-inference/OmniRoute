@@ -12,18 +12,18 @@ Halaman ini mendokumenkan dua laluan konfigurasi statik di bawah; kedua-duanya m
 
 ---
 
-## Penjana — CLI laluan 1 (tiada pemasangan npm)
+## Penjana — CLI laluan 1 (tiada npm install)
 
 Disyorkan untuk pengguna akhir. Hantar dengan OmniRoute. Menulis `opencode.json` di tempatnya.
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-Di sebalik tabir, CLI memanggil `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), jadi `opencode.json` sedia ada menyimpan penyedia dan ulasannya yang lain. Entri OmniRoute ialah added/replaced secara atom.
+Di sebalik tabir, CLI memanggil `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`), jadi `opencode.json` sedia ada mengekalkan penyedia dan ulasannya yang lain. Entri OmniRoute ialah added/replaced secara atom.
 
 Fail terhasil (katalog model lalai):
 

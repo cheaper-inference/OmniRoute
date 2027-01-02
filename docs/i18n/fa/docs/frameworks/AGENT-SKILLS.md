@@ -85,23 +85,25 @@ description: "اتصالهای ارائهدهندگان را مدیریت کنی
 
 ---
 
-## کشف REST API
+## REST API کشف
 
-| نقطه پایانی                  | متد  | توضیحات                                                              | احراز هویت |
-| :--------------------------- | :--- | :------------------------------------------------------------------- | :--------- |
-| `/api/agent-skills`          | GET  | فهرست کاتالوگ (`?category=api\|cli\|config&area=<area>` اختیاری است) | ندارد      |
-| `/api/agent-skills/{id}`     | GET  | دریافت فراداده یک مهارت                                              | ندارد      |
-| `/api/agent-skills/{id}/raw` | GET  | دریافت SKILL.md بهصورت `text/markdown`                               | ندارد      |
-| `/api/agent-skills/coverage` | GET  | آمار پوشش (تعداد فایلهای موجود SKILL.md)                             | ندارد      |
-| `/api/agent-skills/generate` | POST | راهاندازی مولد (dryRun/prune/onlyIds)                                | مدیریتی    |
+| نقطه پایانی                  | روش  | توضیحات                                                        | احراز هویت |
+| :--------------------------- | :--- | :------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET  | فهرست فهرست (اختیاری `?category=api\|cli\|config&area=<area>`) | مدیریت     |
+| `/api/agent-skills/{id}`     | GET  | فراداده تک مهارت را دریافت کنید                                | مدیریت     |
+| `/api/agent-skills/{id}/raw` | GET  | SKILL.md به عنوان `text/markdown` واکشی کنید                   | مدیریت     |
+| `/api/agent-skills/coverage` | GET  | آمار پوشش (چند فایل SKILL.md وجود دارد)                        | مدیریت     |
+| `/api/agent-skills/generate` | POST | ژنراتور ماشه (dryRun/prune/onlyIds)                            | مدیریت     |
 
-مثال — فهرستکردن همه مهارتهای API:
+وقتی ورود به داشبورد خاموش است، چهار مسیر GET باز هستند و `generate` همچنان به احراز هویت نیاز دارد. هنگامی که ورود به سیستم فعال است، `-H "Authorization: Bearer YOUR_KEY"` به مثال های `GET /api/agent-skills` در این راهنما اضافه کنید، با یک کلید API که محدوده `manage` را دارد. مثال GitHub نیازی به کلید ندارد. کلید را فقط از طریق HTTPS به دستگاه دیگری ارسال کنید.
+
+مثال — تمام مهارت های API را فهرست کنید:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-مثال — دریافت یک SKILL.md:
+مثال — واکشی SKILL.md تک:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ### مهارت های API (23)
 
-| ID                     | منطقه                     | نقطه ورود                      |
-| :--------------------- | :------------------------ | :----------------------------- |
-| `omni-auth`            | اعتبار                    | مدیریت جلسه Auth +             |
-| `omni-providers`       | ارائه دهندگان             | مدیریت اتصال ارائه دهنده       |
-| `omni-models`          | مدل ها                    | کاتالوگ مدل و قابلیت ها        |
-| `omni-combos-routing`  | combos-routing            | استراتژی های مسیریابی ترکیبی   |
-| `omni-api-keys`        | کلیدهای api               | مدیریت کلید API                |
-| `omni-usage-logs`      | سیاهههای مربوط به استفاده | گزارش استفاده و هزینه          |
-| `omni-budget`          | بودجه                     | نگهبانان بودجه                 |
-| `omni-settings`        | تنظیمات                   | تنظیمات جهانی                  |
-| `omni-proxies`         | پروکسی ها                 | مدیریت استخر پروکسی            |
-| `omni-cache`           | حافظه پنهان               | حافظه پنهان معنایی +           |
-| `omni-compression`     | فشرده سازی                | موتورهای فشرده سازی زمینه      |
-| `omni-context-rtk`     | context-rtk               | فشرده سازی RTK                 |
-| `omni-resilience`      | انعطاف پذیری              | کلیدهای مدار خنک کننده +       |
-| `omni-cli-tools`       | cli-tools                 | CLI tools REST proxy           |
-| `omni-tunnels`         | تونل ها                   | مدیریت تونل                    |
-| `omni-sync-cloud`      | همگام سازی ابری           | همگام سازی ابری                |
-| `omni-db-backups`      | db-backup                 | پشتیبان گیری از پایگاه داده    |
-| `omni-webhooks`        | وب هوک ها                 | توزیع کننده رویداد Webhook     |
-| `omni-mcp`             | mcp                       | سرور MCP (110 ابزار، 3 انتقال) |
-| `omni-agents-a2a`      | agents-a2a                | پروتکل عامل A2A                |
-| `omni-version-manager` | نسخه-مدیر                 | مدیریت نسخه و به روز رسانی     |
-| `omni-inference`       | استنتاج                   | استنتاج / تکمیل مستقیم         |
+| ID                     | منطقه                     | نقطه ورود                          |
+| :--------------------- | :------------------------ | :--------------------------------- |
+| `omni-auth`            | اعتبار                    | مدیریت جلسه Auth +                 |
+| `omni-providers`       | ارائه دهندگان             | مدیریت اتصال ارائه دهنده           |
+| `omni-models`          | مدل ها                    | کاتالوگ مدل و قابلیت ها            |
+| `omni-combos-routing`  | combos-routing            | استراتژی های مسیریابی ترکیبی       |
+| `omni-api-keys`        | کلیدهای api               | مدیریت کلید API                    |
+| `omni-usage-logs`      | سیاهههای مربوط به استفاده | گزارش استفاده و هزینه              |
+| `omni-budget`          | بودجه                     | نگهبانان بودجه                     |
+| `omni-settings`        | تنظیمات                   | تنظیمات جهانی                      |
+| `omni-proxies`         | پروکسی ها                 | مدیریت استخر پروکسی                |
+| `omni-cache`           | حافظه پنهان               | حافظه پنهان معنایی +               |
+| `omni-compression`     | فشرده سازی                | موتورهای فشرده سازی زمینه          |
+| `omni-context-rtk`     | context-rtk               | فشرده سازی RTK                     |
+| `omni-resilience`      | انعطاف پذیری              | کلیدهای مدار خنک کننده +           |
+| `omni-cli-tools`       | cli-tools                 | CLI tools REST proxy               |
+| `omni-tunnels`         | تونل ها                   | مدیریت تونل                        |
+| `omni-sync-cloud`      | همگام سازی ابری           | همگام سازی ابری                    |
+| `omni-db-backups`      | db-backup                 | پشتیبان گیری از پایگاه داده        |
+| `omni-webhooks`        | وب هوک ها                 | توزیع کننده رویداد Webhook         |
+| `omni-mcp`             | mcp                       | سرور MCP (stdio، SSE، HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a                | پروتکل عامل A2A                    |
+| `omni-version-manager` | نسخه-مدیر                 | مدیریت نسخه و به روز رسانی         |
+| `omni-inference`       | استنتاج                   | استنتاج / تکمیل مستقیم             |
 
 ### مهارت های CLI (21)
 
@@ -191,7 +193,7 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 | `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
 | `cli-tunnel`          | cli-tunnel           | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync      | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy- audit    | `omniroute policy`      |
+| `cli-policy-audit`    | cli-policy-adit      | `omniroute policy`      |
 | `cli-batches`         | دسته های کلی         | `omniroute batches`     |
 | `cli-eval`            | cli-eval             | `omniroute eval`        |
 | `cli-plugins-skills`  | cli-plugins-skills   | `omniroute plugin`      |
@@ -212,10 +214,10 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. کشف از طریق MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

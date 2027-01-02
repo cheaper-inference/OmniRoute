@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+Is roghanna `--base-url`, `--context` agus `--api-key` iad `omniroute`. Ná dearbhaigh arís i d’ordú iad: léigh ó `cmd.optsWithGlobals()`, mar atá thuas.
+
 ## API comhthéacs an bhreiseáin
 
 An réad `ctx` a chuirtear ar aghaidh chuig `register(program, ctx)`:

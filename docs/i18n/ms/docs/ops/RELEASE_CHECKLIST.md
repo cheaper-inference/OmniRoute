@@ -39,7 +39,16 @@ npm run test:e2e           # pilihan tetapi disyorkan
 
 **Persediaan sekali (pemilik):** npmjs.com → pakej `omniroute` → Tetapan → _Trusted Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (persekitaran: tiada). Sehingga itu wujud, langkah automatik gagal dengan `ENEEDAUTH`: hantar semula dengan `publish_mode=staged` (di bawah) atau `direct`.
 
-Hantar `npm-publish.yml` pada rujukan calon dengan `dry_run=true` untuk mengesahkan tarballnya dan memasang matriks tanpa penerbitan. Ringkasan larian merekodkan SHA-256.
+**Diperlukan sebelum setiap teg:** menghantar `npm-publish.yml` dengan `dry_run=true` pada komit terakhir. Ia membina, mengemas, but dan memasang tarball seperti yang dilakukan oleh penerbitan, tanpa penerbitan; ringkasan larian merekodkan SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **hijau** bermakna `publish` dan setiap kaki `validate-npm-install` berjaya dan kerja penerbitan telah dilangkau.
+- **merah** bermakna tiada tag: betulkan cawangan pelepas dan latih kepala baharu.
+- Latih tubi sekali lagi apabila fail yang dihantar berubah sejak raptai, atau apabila ia telah berusia lebih daripada 24 jam: `npm install` menyelesaikan julat pergantungan pada hari ia dijalankan.
+- Teg diteruskan dengan komitmen `main`. Jalankan `git fetch origin main`. Jika `git diff --name-only <rehearsed commit> origin/main` menyenaraikan fail yang dihantar, latih `main` juga (`--ref main`).
 
 ### Penerbitan berperingkat (atas permintaan — `publish_mode=staged`)
 
@@ -108,7 +117,7 @@ secara automatik, tanpa sebarang label.
 
 ### Versi & Changelog
 
-- [ ] Jalankan `/version-bump-cc <patch|minor|major>` ( kemahiran Kod Claude )
+- [ ] Jalankan `/version-bump-cc <patch|minor|major>` (kemahiran Claude Code )
   - Benjolan `package.json`, `electron/package.json`
   - Menjana semula `CHANGELOG.md` daripada git commit sejak teg terakhir
   - Mengemas kini lencana README.md
@@ -244,19 +253,38 @@ Lakukan NOT jalankan `npm run build` diikuti dengan `npm run build:cli` yang ber
 - [ ] `dist/server.js` wujud selepas dibina
 - [ ] Asap masa jalan berpakej tempatan pilihan: `npm run dev:candidate -- validate` selepas `npm run dev:candidate -- build` but tarball yang dibungkus pada `DATA_DIR` terpencil dan semak `/api/health` + `/v1/models` (lihat [Laluan Emas Sumbangan](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Penandaan & Pelepasan
 
-- [ ] Jalankan `/generate-release-cc` ( kemahiran Kod Claude ):
+- [ ] Sebelum menggabungkan pelepasan PR: setiap kaki** pengesahan pemasangan Docker** berjaya di atas kepalanya. Menutup PR membatalkan larian yang masih beratur atau sedang dijalankan
+- [ ] Sebelum tag: latihan `npm-publish.yml` (`dry_run=true`) berwarna hijau untuk komitmen untuk menandakan ( [butiran](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Pada keluaran kepala PR, kerja `Lint`, `Build` dan `Unit Tests` selesai sebagai `success`. `Gate / CI` juga lulus apabila mereka dilangkau
+- [ ] Selepas gabungan, jalankan `git fetch origin main` dan bandingkan fail: `git diff --name-only <release PR head> origin/main`. Tiada output bermakna `main` mempunyai fail yang sama seperti PR. Sebelum tag, tunggu setiap kerja `main` run, kerana ada yang berjalan di sana sahaja, seperti `Ecosystem E2E` dan `Electron Package Smoke`. Pengecualian adalah `Unit Tests`, yang telah diluluskan pada PR, dan pekerjaan yang memerlukannya: `Coverage`, `SonarQube`, `Gate / CI` dan `CI Dashboard`. Baca mereka apabila larian tamat. Kerja merah menghentikan teg sehingga seseorang membacanya. Sebarang output bermakna menunggu untuk keseluruhan larian. Sama ada cara, latihan npm dan pemasangan Docker di atas kekal diperlukan
+- [ ] Jalankan `/generate-release-cc` (kemahiran Claude Code ):
   - Mencipta tag `vX.Y.Z`
   - Menolak tag dan cawangan
   - Membuka Keluaran GitHub dengan badan changelog
   - Memasang pemasang Electron (jika dibina)
+
+Statistik keluaran datang daripada teg `CHANGELOG.md`, jadi semak jumlahnya sebelum mengeteg. Badan yang digubal sebelum perdamaian terakhir boleh mempunyai kiraan lain. Render kedua-dua fail bersama-sama** selepas tag** , dan berhenti jika rendering gagal. Lejar penuh boleh melebihi had badan 125,000 aksara GitHub, jadi ia dimasukkan ke dalam lampiran dan badan menyimpan draf yang dipilih susun dengan statistik yang ditandakan.
+
 - [ ] Atau secara manual:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Argumen ketiga ialah draf Markdown dipilih susun: nota naik taraf, sorotan dan kredit. Tanpa itu, badan hanya mempunyai statistik yang ditag dan penunjuk kepada lampiran.
+
+Gunakan direktori keluaran baharu. Draf mesti termasuk satu bahagian `Release by the numbers` dengan kedua-dua baris penyumbang. Jika label `Entries by type` bersebelahan terdapat, ia mesti diikuti dengan jadualnya. Penyampai menggantikan jadual yang dijana dengan versi yang ditag dan mengekalkan sorotan sekeliling; ia tidak pernah membaca log perubahan pokok kerja atau mengira semula jumlah penyumbang. Periksa badan dan aset yang diberikan sebelum menerbitkan atau mengemas kini Keluaran GitHub. Jangan siarkan draf terdahulu.
 
 ### Sebarkan
 
@@ -276,7 +304,8 @@ Gunakan kemahiran menggunakan aliran rsync ringan — no `npm pack`, no `npm i -
 
 ### Selepas keluaran
 
-- [ ] Jalankan `/capture-release-evidences-cc` ( kemahiran Kod Claude )
+- [ ] Sebelum membuka PR yang membawa `main` kembali ke cawangan keluaran seterusnya, jalankan peraturan katalog yang akan dihadapi oleh PR. Jalankannya pada cawangan PR sendiri (pada cawangan keluaran ia mencetak `SKIP`), dengan `BASE_SHA` ditetapkan ke hujung cawangan keluaran: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, kemudian sekali lagi dengan `--catalog=cli`. Buka PR sedia untuk semakan, bukan sebagai draf
+- [ ] Jalankan `/capture-release-evidences-cc` (kemahiran Claude Code )
   - Menangkap WebP screenshots/recordings ciri baharu
   - Dilampirkan pada nota keluaran / catatan blog
 - [ ] Kemas kini GitHub Perbincangan / Discord dengan pengumuman keluaran
@@ -336,142 +365,92 @@ Sebelum menerbitkan sebarang keluaran yang merangkumi perubahan pada perkhidmata
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` mengembalikan `403 LOCAL_ONLY`
 - [ ] Respons ralat daripada `/api/services/*` tidak mengandungi `err.stack` atau laluan fail mutlak
 
-## Semakan v3.8.0+
+## v3.8.0 cek +
 
-Sebelum menerbitkan sebarang keluaran v3.8.x, sahkan perkara tambahan berikut:
+Sebelum menghantar sebarang keluaran v3.8.x, sahkan item tambahan ini:
 
-- [ ] `omniroute --tray` berjaya dibut pada macOS (systray2 dipasang ke dalam `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` berjaya dibut pada Linux (memerlukan DISPLAY; ralat terkawal jika tidak ditetapkan)
-- [ ] `omniroute --tray` berjaya dibut pada Windows (PowerShell NotifyIcon, tiada binari tambahan)
-- [ ] `omniroute config tray enable` mencipta entri automula; nyahdayakan akan mengalih keluarnya
-- [ ] `npm install -g omniroute@<this-version>` menjalankan postinstall tanpa keluar secara fatal
-- [ ] Laluan kemas kini mengekalkan kebergantungan pilihan: `omniroute update --apply` dan pengemas kini automatik
-      menjalankan `npm install -g … --include=optional` supaya `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, dan tindanan SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) kekal selepas kemas kini. Tahap SLM ultra `modelPath` juga memerlukan model
-      tinybert, yang dimuat turun secara automatik ke `${DATA_DIR}/models/llmlingua` pada penggunaan pertama. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) kemudian menempatkan bersama penutupan pilihan SLM ke dalam
-      `dist/node_modules` supaya worker menyelesaikan SATU tika `@huggingface/transformers` ^4.2.0
-      — surihan kendiri hanya membungkus transformers, bukan pilihan yang diimport secara dinamik,
-      jadi tanpanya worker akan memuatkan llmlingua-2 menggunakan transformers pada akar
-      dan tahap SLM akan gagal secara senyap dalam keadaan terbuka.
-- [ ] `omniroute status` berfungsi tanpa `.env` (laluan token CLI, gelung balik sahaja)
+- [ ] `omniroute --tray` but pada macOS (systray2 dipasang ke `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` but pada Linux (memerlukan DISPLAY; ralat anggun jika tidak ditetapkan)
+- [ ] `omniroute --tray` but pada Windows (PowerShell NotifyIcon, tiada perduaan tambahan)
+- [ ] `omniroute config tray enable` mencipta entri autostart; disable membuangnya
+- [ ] `npm install -g omniroute@<this-version>` menjalankan pasca pemasangan tanpa keluar maut
+- [ ] Laluan kemas kini mengekalkan deps pilihan: `omniroute update --apply` dan pengemas kini automatik dijalankan `npm install -g … --include=optional` supaya `optionalDependencies` (better-sqlite3, keytar dan timbunan SLM llmlingua: `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) bertahan dalam kemas kini. Peringkat ultra `modelPath` SLM juga memerlukan model tinybert, dimuat turun secara automatik ke `${DATA_DIR}/models/llmlingua` pada penggunaan pertama. Pascapasang (`scripts/build/colocateOptionals.mjs`) kemudian menempatkan bersama penutupan pilihan SLM ke dalam `dist/node_modules` supaya pekerja menyelesaikan SINGLE `@huggingface/transformers` ^4.3.2 contoh — surih kendiri hanya menggabungkan pengubah, bukan pilihan yang diimport secara dinamik, jadi tanpa ini pekerja akan memuatkan llmlingua-2 terhadap pengubah akar dan secara SLM gagal.
+- [ ] `omniroute status` berfungsi tanpa `.env` ( laluan token CLI, gelung balik sahaja)
 - [ ] `curl http://localhost:20128/api/shutdown` mengembalikan 401 (laluan yang sentiasa dilindungi)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` mengembalikan 401 (pengawal gelung balik)
-- [ ] Masa jalan SQLite diselesaikan kepada `bundled` pada pelaksanaan pertama (binari terbundel sah untuk platform)
-- [ ] Masa jalan SQLite beralih kepada `runtime` apabila `node_modules/better-sqlite3` dipadamkan
-- [ ] Penapis MCP pintar memampatkan output sebenar `playwright-mcp browser_snapshot` (pengurangan ≥50%)
-- [ ] Kesemua 10 fail `skills/omniroute*/SKILL.md` boleh diambil secara awam melalui URL mentah GitHub
-- [ ] Bestari penyediaan awal menunjukkan langkah jelajah tahap "Cara Ia Berfungsi" pada persediaan baharu
-- [ ] Widget liputan tahap papan pemuka utama menunjukkan bilangan yang dikonfigurasikan/aktif
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` mengembalikan 401 (pengawal gelung belakang)
+- [ ] masa jalanan SQLite memutuskan kepada `bundled` pada larian pertama (perduaan digabungkan sah untuk platform)
+- [ ] masa jalan SQLite kembali ke `runtime` apabila `node_modules/better-sqlite3` dipadamkan
+- [ ] Penapis MCP pintar memampatkan output `playwright-mcp browser_snapshot` sebenar ( pengurangan ≥ 50%)
+- [ ] Kesemua 10 fail `skills/omniroute*/SKILL.md` boleh diambil secara terbuka melalui GitHub URL mentah
+- [ ] Wizard onboarding menunjukkan langkah lawatan peringkat "Cara Ia Berfungsi" pada persediaan baharu
+- [ ] Widget liputan peringkat papan pemuka rumah menunjukkan kiraan configured/active
 
 ---
 
-## Potongan LTS 3.9.0 (dilatih semula dalam 3.8.58)
+## Potongan 3.9.0 LTS (dilatih dalam 3.8.58)
 
-Selepas v3.8.59, versi seterusnya ialah 3.9.0, dan hujungnya menjadi dua cabang jangka panjang:
-`stable/v3` (barisan LTS v3, npm `latest`) dan `develop` (v4, dinaik taraf kepada 4.0.0, npm
-`nightly`). Model cabang/saluran, forward-port dan label terdapat dalam
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); pelannya terdapat dalam [ROADMAP](../../ROADMAP.md) (Fasa 3). Potongan ini dijalankan sekali;
-3.8.58 melatih semula keseluruhan proses pada fork, dan 3.8.59 ditutup dengan
-[senarai semak GO/NO-GO](./LTS_GO_NO_GO.md).
+Selepas v3.8.59 versi seterusnya ialah 3.9.0, dan hujungnya menjadi dua cabang yang tahan lama: `stable/v3` (baris LTS v3, npm `latest`) dan `develop` (v4, terjumpa ke 4.0.0, npm `nightly`). Model branch/channel, port hadapan dan label adalah dalam [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; rancangan itu dalam [ROADMAP](../../ROADMAP.md) (Fasa 3). Potongan berjalan sekali; 3.8.58 berlatih hujung ke hujung pada garpu, dan 3.8.59 ditutup dengan [senarai semak GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Dry-run (baca sahaja, selamat pada bila-bila masa)
+### Larian kering (baca sahaja, selamat pada bila-bila masa)
 
 ```bash
-npm run release:dry-run-lts-cut                       # potongan sebenar: 3.9.0 daripada HEAD, tag sebelumnya v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin commit sumber
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` tidak melaksanakan apa-apa: ia membaca git dan `gh` serta mencetak
-keseluruhan urutan — prasyarat (sumber berjaya diselesaikan, repositori sumber mempunyai sejarah penuh —
-klon cetek tidak boleh menolak ke `stable/v3`, pihak penerima menolak pack pada induk graft pertama,
-jadi lakukan potongan daripada klon penuh atau jalankan `git fetch --unshallow origin` terlebih dahulu — tag sebelumnya
-wujud, `package.json` ialah versi sasaran, isu `release-freeze` terbuka, tiada isu
-`Release branch not green` yang terbuka
-pada cabang keluaran yang sedia ada — cabang yang tidak wujud melaporkan `?` tidak diketahui, tidak pernah
-hijau — omni-queue mendaratkan PR keluaran (G11: `config/merge-queue/config.json` sah, `bases`-nya mengurus cabang keluaran,
-`mode` ialah `live`, labelnya wujud), ruleset `release/*` masih menghalang pemadaman dan
-force-push, dan `stable/v3` serta `develop` belum wujud), dua langkah cabang,
-pencetus dormant-workflow dan syarat `if:` yang menjadi benar (serta yang kekal disekat
-oleh pemboleh ubah repositori atau dipin kepada repositori kanonik), dist-tag yang dijangka (`latest` → 3.9.0,
-`next` dan `nightly` kosong) serta rollback. Keluar dengan `0` = `RESULT: READY`, `1` = prasyarat penyekat
-gagal (`✗`), `2` = ralat penggunaan. `--advisory <id,...>` menurunkan tahap pemeriksaan kepada amaran (`!`)
-tanpa menyembunyikannya.
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
 
-Jalankan dry-run potongan sebenar ketika pembekuan keluaran 3.9.0 masih terbuka — cabang-cabang tersebut
-dicipta selepas tag dan sebelum Fasa 12c menarik balik pembekuan.
+Jalankan larian kering potongan sebenar sementara pembekuan keluaran 3.9.0 masih terbuka — cawangan dicipta selepas tag dan sebelum Fasa 12c mengangkat pembekuan.
 
-### Latihan semula 3.8.58 (fork sahaja)
+### 3.8.58 raptai (garpu sahaja)
 
 ```bash
-# 1. Dry-run pada hujung semasa dengan parameter latihan semula
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Laksanakan terhadap remote FORK (origin, atau mana-mana remote yang URL-nya ialah
-#    repositori kanonik, ditolak; setiap langkah meminta pengesahan dalam terminal)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Uji workflow dorman dalam fork (workflow_dispatch apabila dry-run
-#    melaporkan pin repositori kanonik), kemudian lakukan rollback
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-Commit naik taraf develop dibina dengan plumbing git (tiada working tree disentuh) dan menaik taraf
-lima fail yang sama seperti commit pembukaan kitaran: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` dan `docs/openapi.yaml`. Seksyen CHANGELOG
-`[4.0.0]` dan cermin i18n-nya dibuka pada `develop` selepas itu, sebelum PR pertamanya.
-Skrip ini tidak pernah mengubah dist-tag npm — latih semula perkara tersebut pada pakej scratch.
+Komit pembangunan bump dibina dengan paip git (tiada pokok berfungsi disentuh) dan menabrak lima fail yang sama seperti komit buka kitaran: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` dan `docs/openapi.yaml`. Bahagian `[4.0.0]` CHANGELOG dan cermin i18nnya dibuka pada `develop` selepas itu, sebelum PR pertama . Skrip tidak pernah mengubah npm dist-tags — rehearse mereka pada pakej scratch.
 
-### Artifak pratonton PR (bina sekali, promosikan bait yang sama)
+### artifak pratonton PR (bina sekali, promosikan bait yang sama)
 
-`.github/workflows/preview-artifact.yml` membina satu tarball pengeluaran daripada kepala PR dan
-mengesahkan binaan tepat tersebut (hirisan #8084 (a)). PR repositori yang sama sahaja; tiada apa-apa diterbitkan.
+`.github/workflows/preview-artifact.yml` membina satu tarball pengeluaran daripada kepala PR dan mengesahkan binaan tepat itu ( kepingan #8084 (a)). PRs repositori sama sahaja; tiada apa yang diterbitkan.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # atau tambahkan label `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
 gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
-npm install -g ./omniroute-*.tgz                          # pemasangan pratonton
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Run tersebut menjalankan `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, membungkus
-tarball, menjalankan `npm run check:pack-boot` (rahsia palsu, direktori data sementara), membungkus semula dan
-gagal melainkan digest adalah sama, kemudian merekodkan `artifact-identity.json` (SHA kepala, SHA asas,
-hash lockfile, platform, seni bina, ABI node, bundler, dasar binaan —
-`scripts/release/artifact-identity.mjs`) serta mengesahkan tarball dalam job berasingan. Mempromosikan pratonton bermaksud
-memasang tarball tersebut: jangan sekali-kali bina semula daripada sumber.
+Larian melakukan `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, mengemas tarball, menjalankan `npm run check:pack-boot` (rahsia palsu, dir data fana), mengemas semula dan gagal melainkan jika digest adalah sama, kemudian merekodkan `artifact-identity.json` (kepala SHA, SHA asas , cincangan fail kunci ) , dasar ABI, simpul `scripts/release/artifact-identity.mjs` dan binaan — tarball dalam kerja berasingan. Mempromosikan pratonton bermakna memasang tarball itu: jangan sekali-kali membina semula daripada sumber.
 
 ### Potongan (3.9.0, selepas GO)
 
 1. GO direkodkan dalam [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` mencetak `RESULT: READY`.
-3. Cipta cabang pada `origin` secara manual menggunakan arahan yang dicetak oleh dry-run —
-   skrip enggan menolak ke `origin`. Untuk menggunakan semula commit develop yang telah disemak, jalankan
-   latihan semula `--execute` pada hujung 3.9.0 terhadap fork anda terlebih dahulu; ia mencetak kedua-dua SHA, dan
-   commit yang sama boleh ditolak:
+3. Cipta cawangan pada `origin` dengan tangan dengan arahan cetakan kering — skrip enggan menolak ke `origin`. Untuk menggunakan semula komit pembangunan yang disemak, jalankan latihan `--execute` pada petua 3.9.0 terhadap garpu anda dahulu; ia mencetak kedua-dua SHAs, dan komit yang sama boleh ditolak:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Lindungi `stable/v3` dan `develop` (set peraturan + baris gilir gabungan) sebelum PR pertama dibuat.
-5. Aliran kerja yang tidak aktif diaktifkan berdasarkan kewujudan cawangan: `forward-port.yml` (push ke
-   `stable/v3`), `validate-stable-pr.yml` (PR ke `stable/v3`) dan `nightly-v4-build.yml`
-   (binaan `develop`). Sebelum pelancaran, tetapkan rahsia repositori `secrets.FORWARD_PORT_TOKEN` (supaya CI berjalan pada
-   PR forward-port); penerbitan nightly kekal tidak aktif sehingga pemilik menetapkan
-   pemboleh ubah repositori `vars.NIGHTLY_PUBLISH` kepada `true` dan npm Trusted Publishing menerima
-   `nightly-v4-build.yml`. Penyelesaian saluran ialah `scripts/release/dist-tag.mjs`, penyelesai yang sama yang digunakan oleh
-   `npm-publish.yml`.
-6. Sahkan saluran: `npm view omniroute dist-tags --json` menunjukkan `latest` = 3.9.0 dan tiada
-   `next` / `nightly` sehingga v4 diterbitkan.
-7. Buat undur kembali jika perlu: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   dan `npm dist-tag add omniroute@3.8.59 latest`.
+4. Lindungi `stable/v3` dan `develop` (rulesets + merge queue) sebelum PR pertama mendarat.
+5. Aliran kerja tidak aktif dihidupkan mengikut kewujudan cawangan: `forward-port.yml` (tekan ke `stable/v3`), `validate-stable-pr.yml` (PRs ke `stable/v3`) dan `nightly-v4-build.yml` (membina `develop`). Sebelum siaran langsung, tetapkan rahsia repositori `secrets.FORWARD_PORT_TOKEN` (jadi CI berjalan pada port hadapan PRs); penerbitan setiap malam dihentikan sehingga pemilik menetapkan pembolehubah repositori `vars.NIGHTLY_PUBLISH` kepada `true` dan npm Trusted Publishing menerima `nightly-v4-build.yml`. Peleraian saluran ialah `scripts/release/dist-tag.mjs`, penyelesai yang sama digunakan `npm-publish.yml`.
+6. Sahkan saluran: `npm view omniroute dist-tags --json` menunjukkan `latest` = 3.9.0 dan tiada `next` / `nightly` sehingga v4 diterbitkan.
+7. Balik semula, jika perlu: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` dan `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

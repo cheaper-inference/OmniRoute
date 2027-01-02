@@ -14,22 +14,23 @@ OmniRoute 的常见问题及解决方案。
 
 ## 快速参考
 
-**第一次使用 OmniRoute？** 从这里开始——这些方法能解决 90% 的问题：
+**刚接触OmniRoute吗？**从这里开始—这些可以解决 90% 的问题：
 
-| 我看到的情况         | 含义                              | 该怎么做                                                                                |
-| -------------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
-| "无法连接"           | OmniRoute 未运行                  | 运行 `omniroute` 或 `docker restart omniroute`                                          |
-| "API 密钥无效"       | 你的密钥错误或已过期              | 从提供者网站重新复制密钥                                                                |
-| "超出速率限制"       | 你发送了过多请求                  | 等待 1 分钟，或使用 `model: "auto"` 自动回退                                            |
-| "超出配额"           | 你的免费/付费配额已用完           | 连接更多提供者，或使用免费提供者（Kiro、Pollinations）                                  |
-| "响应缓慢"           | 提供者繁忙或距离较远              | 使用 `model: "auto/fast"`，或连接速度更快的提供者（Groq、Cerebras）                     |
-| "使用了错误的提供者" | `auto` 选择了其他提供者           | 这是正常的！`auto` 会选择最佳提供者。可通过 `model: "openai/gpt-4o"` 强制使用特定提供者 |
-| "502 网关错误"       | 提供者已宕机                      | 等待后重试，或使用 `model: "auto"` 切换提供者                                           |
-| "401 未授权"         | 你的凭据有误                      | 检查 API 密钥，或使用 OAuth 重新进行身份验证                                            |
-| "无法识别 omniroute" | Windows PATH 中缺少全局 node 模块 | 将 npm 全局前缀添加到 Windows PATH。使用 `npm config get prefix` 查找该前缀。           |
-| "429 请求过多"       | 受到速率限制                      | 等待 1 分钟，或连接更多提供者                                                           |
+| 我看到这个           | 这意味着什么                      | 该怎么办                                                                        |
+| -------------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| “无法连接”           | OmniRoute没有运行                 | 运行`omniroute`或`docker restart omniroute`                                     |
+| “ API密钥无效”       | 您的密钥错误或已过期              | 从提供者的网站重新复制密钥                                                      |
+| “超出速率限制”       | 您发送的请求过多                  | 等待1分钟，或者使用`model: "auto"`进行自动回退                                  |
+| “超出配额”           | 您已用完free/paid配额             | 连接更多提供者，或使用免费提供者（Kiro、 Pollinations）                         |
+| “反应慢”             | 提供者正忙或距离较远              | 使用`model: "auto/fast"`或连接更快的提供者（Groq、 Cerebras）                   |
+| “使用了错误的提供者” | `auto`选择了不同的提供者          | 这很正常！ `auto`选择最好的一个。使用`model: "openai/gpt-4o"`强制指定特定提供者 |
+| “502错误的网关”      | 提供者已关闭                      | 等待并重试，或使用`model: "auto"`切换提供者                                     |
+| “401 未经授权”       | 您的凭据有误                      | 检查您的API密钥或使用OAuth重新进行身份验证                                      |
+| “全路由未被识别”     | Windows PATH缺少 npm 的全局文件夹 | 将该文件夹添加到PATH。请参阅[步骤](#windows-omniroute-is-not-recognized)。      |
+| 忘记仪表板密码       | 密码无法读回                      | 从终端设置一个新的。请参阅[步骤](#forgot-the-dashboard-password)。              |
+| “429 请求太多”       | 速率有限                          | 等待 1 分钟，或连接更多提供者                                                   |
 
-**仍然无法解决？** 请参阅下方的[详细故障排除](#detailed-troubleshooting)，或前往 [Discord](https://discord.gg/U47eFqAXCn) 提问。
+**还卡住了吗？**请参阅下面的[详细故障排除](#detailed-troubleshooting)，或在[Discord](https://discord.gg/U47eFqAXCn)上提问。
 
 ---
 
@@ -77,26 +78,24 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## npm install 警告（ERESOLVE / peer / deprecated）
+## npm install警告（ERESOLVE / 对等 / 已弃用）
 
-运行 `npm install -g omniroute` 时，你可能会看到大量警告，例如 `npm warn ERESOLVE`、对等依赖通知和 `deprecated` 消息。**这些都是预期行为，不会造成影响。** 如果输出中出现 `added <N> packages`，则表示安装已成功。
+当您使用 npm 安装OmniRoute时，您可能会看到一堵警告墙，例如`npm warn ERESOLVE`、对等依赖项通知和`deprecated`消息。**这些是预期的并且无害的。**如果您在输出中看到`added <N> packages`则安装成功。
 
-要抑制对等依赖解析警告，请使用 OmniRoute 支持的安装方式：
+要抑制对等依赖性解析警告，请将`--legacy-peer-deps`添加到安装命令中：
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` 只会抑制 `ERESOLVE` 和对等依赖通知。弃用通知仍然可见，因为它们来自传递依赖的第三方包；这些通知并不表示安装失败。
+`--legacy-peer-deps`仅抑制`ERESOLVE`和对等依赖通知。弃用通知仍然可见，因为它们来自可传递的第三方包；它们并不表明安装失败。
 
-这些警告源于 OmniRoute 无法控制的第三方包中已过时的对等依赖版本范围：
+这些警告来自OmniRoute无法控制的第三方软件包中过时的对等依赖范围：
 
-1. **`marked-terminal` 要求 `marked >=1 <16`，但实际找到 `marked@18`** — 实际使用中运行正常；只是上游的对等依赖范围已过时。
-2. **`deprecated prebuild-install@7.1.3`** — 这是一个传递依赖的原生二进制文件获取辅助工具。它不用于
-   安装已固定版本的 `wreq-js` 传输绑定，也不表示 Web Cookie
-   提供程序的传输配置失败。
+1. **`marked-terminal`想要`marked >=1 <16`，找到了`marked@18`** —在实践中效果很好；上游对等范围已经过时。
+2. **`deprecated prebuild-install@7.1.3`** —一个可传递的本机二进制获取助手。它不用于安装固定的`wreq-js`传输绑定，也不表示 web-cookie 提供程序传输设置失败。
 
-**无需采取任何操作** — 除非对上游包进行分叉，否则无法完全消除这些警告。
+**无需采取任何行动**—如果不分叉上游包，则无法完全消除警告。
 
 ---
 
@@ -144,20 +143,97 @@ npm run setup:dev
 
 ---
 
+## Windows: `omniroute`无法识别
+
+安装完成，但Windows不查找 npm 放置全局命令的文件夹。
+
+1. 显示该文件夹：
+
+   ```bash
+   npm config get prefix
+   ```
+
+   通常是`C:\Users\<you>\AppData\Roaming\npm`。
+
+2. 打开开始菜单并搜索**编辑您帐户的环境变量**。选择`Path` →**编辑**→**新的**，粘贴文件夹并确认。
+3. 打开一个新终端。已经打开的终端保留旧的`PATH`。如果您使用VS Code 终端，请完全关闭VS Code 并再次打开。
+4. 检查一下：
+
+   ```bash
+   omniroute --version
+   ```
+
+如果仍未找到，请运行`npm list -g omniroute`。空列表表示安装未完成，因此请再次运行[安装命令](#npm-install-scripts-blocked-warning-global-install)。
+
+### PowerShell说“此系统上禁用运行脚本”
+
+npm 和`omniroute`通过PowerShell中的脚本文件启动，而Windows PowerShell默认阻止脚本文件。在命令提示符中运行相同的命令：打开“开始”菜单，键入`cmd`并按 Enter。您不需要更改安全策略。
+
+---
+
+## 忘记仪表板密码
+
+OmniRoute在其数据库中仅存储密码的哈希值，因此您无法读取旧密码。您可以设置一个至少 8 个字符的新字符。您的提供者、 API密钥和密钥保持原样。重置后，仪表板会要求登录并接受新密码，即使登录已关闭或仅允许使用密钥也是如此。
+
+如果您仍然知道密码并且只想更改它，请使用**设置**→**安全**在仪表板中。
+
+运行安装命令并输入新密码两次。几秒钟后您就可以使用它登录。您通常不需要重新启动OmniRoute，尽管命令建议这样做。如果登录页面显示“尝试失败次数过多”，请等待 15 分钟或重新启动OmniRoute，然后登录。如果拒绝新密码，请参阅[新密码不起作用](#the-new-password-does-not-work)。
+
+### npm 或源
+
+在安装了OmniRoute计算机上运行此命令：
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+当容器运行时，在托管它的计算机上运行它。如果您的容器有其他名称，请替换`omniroute` ：
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+从 v3.8.57 开始，该映像包含此命令。如果您看到`Cannot find module`，则您的映像较旧：更新它，然后再次运行该命令。
+
+### 桌面应用程序
+
+该应用程序不安装`omniroute`命令，因此 npx 下载它。您需要在同一台计算机上[安装受支持的Node.js版本](#nodejs-compatibility)，首次下载可能需要几分钟时间。在终端中运行此命令，如果 npx 要求安装该软件包，则回答`y` ：
+
+```bash
+npx omniroute reset-password
+```
+
+### “未找到数据库”
+
+该命令会在与服务器和桌面应用程序相同的数据文件夹中查找，并且消息会显示是哪一个。如果您使用自定义`DATA_DIR`启动OmniRoute，请在运行命令之前在终端中设置相同的`DATA_DIR`。在桌面应用程序中，**忘记密码？**页面显示它使用的文件夹。
+
+### 新密码不起作用
+
+- 如果您的仪表板仅接受OIDC登录，则新密码不会改变这一点。使用OIDC登录。
+- 如果OmniRoute启动日志显示`Driver: sql.js`，请停止OmniRoute，再次运行该命令，然后启动OmniRoute。使用此驱动程序，运行的服务器将数据库保留在内存中并可以写回旧密码。
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
-## Gemini Web 和 Playwright Chromium
+## Gemini Web和Playwright铬
 
-如果 Gemini Web 请求返回 `503`，并提示未安装 Playwright Chromium，则表示 npm 软件包已存在，但缺少浏览器二进制文件。Playwright 有意将浏览器下载与 npm 软件包安装分开，因此在安装浏览器之前，出现此响应属于预期行为。
+对于`gemini-web`和`gweb`， OmniRoute在应用思维预算和有效负载规则后，将`xhigh`或`max`的有效推理工作映射到`high`。如果这些设置降低或消除了工作量，则该选择仍然优先。其他不受支持的控件仍然可以生成`400 unsupported_control_for_provider`。
 
-对于全局 npm 安装，请从 OmniRoute 软件包的目录中安装 Chromium，以便浏览器缓存归属于同一个 Playwright 安装：
+默认情况下，这种努力会开启扩展思维。要选择低、中或高思维级别，请设置`OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1`并重新启动OmniRoute。该级别可以来自推理工作、思考预算或模型 ID 上的`-low`、 `-medium`或`-high`后缀。如果账户不提供级别，或者OmniRoute无法在Gemini页面确认，则请求返回`400`。级别菜单尚未针对真实账户进行检查，因此如果您的请求开始失败，请再次关闭该选项。
+
+如果Gemini Web请求返回`503`并显示未安装Playwright Chromium 的消息，则表示 npm 包存在，但浏览器二进制文件丢失。 Playwright故意将浏览器下载与 npm 包安装分开，因此在安装浏览器之前预计会出现此响应。
+
+对于全局 npm 安装，请从OmniRoute包的目录安装 Chromium，以便浏览器缓存属于同一Playwright安装：
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-安装后重启 OmniRoute，然后重试 Gemini Web 请求。如果通过 Docker 镜像运行 OmniRoute，请使用 `-web` 镜像（或 `runner-web` 构建目标），其中已包含 Chromium 及其依赖项；基础镜像不包含这些内容。
+安装后重新启动OmniRoute，然后重试Gemini Web请求。如果从Docker镜像运行OmniRoute，请使用`-web`镜像（或`runner-web`构建目标），它捆绑了 Chromium 及其依赖项；基础图像没有。
 
 ---
 
@@ -198,7 +274,7 @@ Avast 和AVG运行启发式方法，标记包含许多 HTTP 请求链接的plain
 1. **停止通知**—排除防病毒软件中的安装目录（Avast：设置→例外），添加全局`node_modules`路径and/or OmniRoute数据目录 (`~/.omniroute/`)。
 2. **报告误报**— <https://www.avast.com/false-positive-file-form.php>，附加隔离的`README.md`。这是对每个人都有帮助的修复，因为这是供应商对文本文件的启发式反应过度。
 
-**为什么我们不“解决”这个问题：**这些示例都是`http://localhost`，如果没有自签名证书摩擦， localhost 就不能是`https` 。为了躲避某个供应商的启发而修改文档会伤害每个读者以满足扫描仪错误。
+**为什么我们不“解决”这个问题：**这些示例都是`http://localhost`，如果没有自签名证书摩擦， localhost 就不能是`https`。为了躲避某个供应商的启发而修改文档会伤害每个读者以满足扫描仪错误。
 
 ### 卡巴斯基将桌面应用程序标记为`PDM:Trojan.Win32.Generic`
 
@@ -206,7 +282,7 @@ Avast 和AVG运行启发式方法，标记包含许多 HTTP 请求链接的plain
 
 它标记的文件是与桌面应用程序捆绑在一起的声明的开源依赖项的库存部分，例如：
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`和`workerProcessEntry.js` — [Playwright](https://playwright.dev) ，用于应用内提供者登录和浏览器支持的聊天的浏览器自动化库。
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js`和`workerProcessEntry.js` — [Playwright](https://playwright.dev)，用于应用内提供者登录和浏览器支持的聊天的浏览器自动化库。
 - `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` —固定的`wreq-js`本机绑定，用于 Web cookie 提供者上的浏览器指纹HTTP （`<arch>`是`x64`或`arm64`）。
 
 **为什么会火：** Windows安装程序是**尚未进行代码签名**，因此未签名的NSIS安装程序的声誉为零，并且行为启发法以最大攻击性运行。结合捆绑的本机DLL和在`%LOCALAPPDATA%\Programs\OmniRoute`下编写的数百个`.js`文件（包括来自Next.js独立构建的散列后缀的包目录），这足以触发启发式。已计划进行代码签名；在它落地之前，新版本可能会重复这一点。
@@ -214,12 +290,15 @@ Avast 和AVG运行启发式方法，标记包含许多 HTTP 请求链接的plain
 **该怎么办：**
 
 1. **首先验证您的下载**（排除文件被篡改的情况）。每个版本都会发布`latest.yml`，其`sha512`字段（base64）涵盖`OmniRoute.Setup.<version>.exe`安装程序。在PowerShell中，从包含安装程序的文件夹中：
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    输出必须匹配`latest.yml` → `sha512`。如果没有，请删除该文件并仅从[GitHub发布页面](https://github.com/cheaper-inference/OmniRoute/releases)重新下载。
+
 2. **恢复+排除**—从隔离区恢复回滚的项目并添加`%LOCALAPPDATA%\Programs\OmniRoute`的排除项（Kaspersky →设置→威胁和排除项），然后重新安装。
 3. **报告误报**— <https://opentip.kaspersky.com/>。用户提交的FP报告真正加快了白名单的速度。
 
@@ -242,12 +321,14 @@ Avast 和AVG运行启发式方法，标记包含许多 HTTP 请求链接的plain
 **使固定：**
 
 1. 安装受支持的Node.js LTS版本（推荐： Node.js 24.x）：
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. 验证您的版本： `node --version`应在 24.x LTS行上显示`v24.0.0`或更新版本
-3. 重新安装OmniRoute: `npm install -g omniroute`
+3. 重新安装OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. 重新启动： `omniroute`
 
 > **支持的安全版本：** `>=22.22.2 <23`或`>=24.0.0 <27`。完全支持Node.js 24.x LTS (Krypton) 和Node.js 26。
@@ -271,7 +352,7 @@ OmniRoute可以回退到其他可用的SQLite驱动程序。请参阅[SQLite运�
 
 <a name="macos-native-module-rebuild"></a>
 
-来自不同CPU架构的绑定可能会因`slice is not valid mach-o file`失败。使用相同的Node.js架构进行安装和服务。在 Apple Silicon 上，重新安装前检查`process.arch` 。
+来自不同CPU架构的绑定可能会因`slice is not valid mach-o file`失败。使用相同的Node.js架构进行安装和服务。在 Apple Silicon 上，重新安装前检查`process.arch`。
 
 ```bash
 node -p "process.arch"
@@ -387,36 +468,38 @@ OmniRoute 会自动刷新令牌。如果问题仍然存在：
 
 ---
 
-## Docker 问题
+## Docker问题
 
 ### Docker IPv6 / 连接重置
 
 <a name="docker-ipv6"></a>
 
-**症状：** `curl http://localhost:20128/v1/models` 返回 `curl: (56) Recv failure: Connection reset by peer`。仪表板和无需身份验证的端点可以正常工作，但需要身份验证的端点会失败——这看起来像身份验证问题，但实际上并不是。
+**症状：** `curl http://localhost:20128/v1/models`返回`curl: (56) Recv failure: Connection reset by peer`。仪表板和未经身份验证的端点可以工作，但经过身份验证的端点失败—它看起来像身份验证问题，但事实并非如此。
 
-**原因：** `docker run -p 20128:20128` 会同时发布到 `0.0.0.0`（IPv4）和 `::`（IPv6），但容器内的进程仅监听 IPv4。在 `localhost` 优先解析为 `::1` 的主机上，连接会到达已发布的 IPv6 端口，但其后没有监听器 → 连接被重置。
+**原因：** `docker run -p 20128:20128`在`0.0.0.0` (IPv4) 和`::` (IPv6) 上发布，但容器内的进程仅侦听IPv4。在`localhost`首先解析为`::1`主机上，连接到达IPv6发布的端口，后面没有侦听器→连接重置。
 
-**修复方法：**
+**使固定：**
 
-1. **快速诊断：** 运行 `curl -4 http://localhost:20128/v1/models`。如果添加 `-4` 后可以正常工作，而不添加时失败，则存在 IPv6 绑定不匹配的问题。
-2. **永久修复：** 在 `docker run` 命令中使用 `-p 127.0.0.1:20128:20128`，显式绑定到 IPv4：
+1. **Quick diagnostic:** Run `curl -4 http://localhost:20128/v1/models`. If it works with `-4` but fails without, you have an IPv6 bind mismatch.
+2. **永久修复：**通过在`docker run`命令中使用`-p 127.0.0.1:20128:20128`显式绑定到IPv4 ：
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   这会强制使用 IPv4 绑定，同时避免将代理暴露在主机的所有网络接口上。
+
+   这会强制IPv4绑定，并避免在所有主机接口上暴露代理。
 
 ---
 
-### CLI 工具显示未安装
+### CLI工具显示未安装
 
-1. 检查运行时字段：`curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. 对于便携模式：使用镜像目标 `runner-cli`（内置 CLI）
-3. 对于主机挂载模式：设置 `CLI_EXTRA_PATHS`，并以只读方式挂载主机的二进制文件目录
-4. 如果 `installed=true` 且 `runnable=false`：已找到二进制文件，但健康检查失败
+1. 检查运行时字段： `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. 对于便携式模式：使用图像目标`runner-cli` （捆绑CLIs）
+3. 对于主机挂载模式：设置`CLI_EXTRA_PATHS`并挂载主机bin目录为只读
+4. 如果`installed=true`和`runnable=false`：找到二进制文件但运行状况检查失败
 
-### 快速验证运行时
+### 快速运行时验证
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -494,16 +577,16 @@ curl http://localhost:20128/api/monitoring/health
 
 ## 音频转录问题
 
-### “不支持的模型”错误
+### “型号不受支持”错误
 
-- 使用首段为您已配置凭据的提供者的模型 ID（`openai/whisper-1`、`openrouter/deepgram/nova-3`）。直接使用 `deepgram/nova-3` 需要原生 Deepgram 密钥。
-- 确认提供者已在 **仪表板 → 提供者** 中连接
+- 使用模型 ID，其第一段是您拥有凭证的提供者（`openai/gpt-transcribe`、 `openrouter/deepgram/nova-3`），或者另一个连接的提供者也列出的提供者。
+- 验证提供者已连接**仪表板→提供者**
 
-### 转录结果为空或失败
+### 转录返回空或失败
 
-- 检查支持的音频格式：`mp3`、`wav`、`m4a`、`flac`、`ogg`、`webm`
-- 确认文件大小未超过提供者限制（通常 < 25MB）
-- 在提供者卡片中检查提供者 API 密钥是否有效
+- 检查支持的音频格式： `mp3`、 `wav`、 `m4a`、 `flac`、 `ogg`、 `webm`
+- 验证文件大小是否在提供者限制内（通常为< 25MB）
+- 检查提供者卡中的提供者API密钥有效性
 
 ---
 
@@ -660,94 +743,94 @@ false` 和充足的 `maxInflightBytes` 表明自动推导的预算已在正常
 
 ## v3.8.0 已知问题
 
-以下是 v3.8.0 版本特有的问题及其当前解决方法。如果后续补丁中提供了修复，此条目将被更新或删除。
+v3.8.0 版本特有的问题及其当前的解决方法。如果修复程序出现在以后的补丁中，则该条目将被更新或删除。
 
-### Devin CLI 身份验证失败
+### Devin CLI身份验证失败
 
 **症状：**
 
-- 调用由 Devin 支持的工具时出现“Devin CLI not found”或“auth failed”
-- CLI 运行时检查报告 `installed=false`
+- 调用 Devin 支持的工具时“找不到Devin CLI ”或“身份验证失败”
+- CLI运行时检查报告`installed=false`
 
 **原因：**
 
-- `CLI_DEVIN_BIN` 指向不存在的路径
-- 主机上未安装 Devin CLI
+- `CLI_DEVIN_BIN`指向不存在的路径
+- 主机上未安装Devin CLI
 
-**修复方法：**
+**使固定：**
 
-1. 安装适用于你平台的 Devin CLI
-2. 在 `.env` 中设置 `CLI_DEVIN_BIN=/usr/local/bin/devin`（或实际路径）
-3. 重启 OmniRoute，并从 **仪表板 → CLI 工具**重新测试
+1. 安装适合您平台的Devin CLI
+2. 在`.env`中设置`CLI_DEVIN_BIN=/usr/local/bin/devin` （或真实路径）
+3. 重启OmniRoute并重新测试**仪表板→ CLI工具**
 
-### 模型冷却状态卡住（手动重置）
-
-**症状：**
-
-- 即使过期时间已经过去，模型仍显示为处于冷却状态
-- 尽管时间戳已是过去时间，组合路由仍会跳过该模型
-
-**手动重置：**
-
-- **仪表板：****设置 → 模型冷却** → 在受影响的卡片上单击**重新启用**
-- **API：**使用管理身份验证标头调用 `DELETE /api/resilience/model-cooldowns`
-
-### Command Code 提供者连接失败并返回 403
+### 模型冷却时间卡住（手动重置）
 
 **症状：**
 
-- 测试 Command Code 提供者连接时返回 403
-- 新增提供者后，其卡片显示“unauthorized”
+- 即使过期时间已过，模型仍处于冷却状态
+- 尽管时间戳是过去的，请求仍然会跳过组合路由中的模型
 
-**原因：**OAuth 流程未完成（未收到回调或令牌未持久化）。
+**手动复位：**
 
-**修复方法：**
+- **仪表板：****设置→模型冷却时间**→**重新启用**在受影响的卡上
+- **API：**具有管理身份验证标头的`DELETE /api/resilience/model-cooldowns`
 
-- 从 CLI 运行 `omniroute providers` 以重新触发 OAuth 流程，或者
-- 从**仪表板 → 提供者 → Command Code → 重新连接**重新运行 OAuth
-
-### ModelScope 返回激进的 429 冷却
+### 命令代码提供程序连接失败并显示 403
 
 **症状：**
 
-- 少量突发请求后，ModelScope 出现非常短或立即生效的冷却
-- 组合路由比预期更早跳过 ModelScope
+- 测试命令代码提供程序连接时出现 403
+- 全新添加后提供者卡显示“未经授权”
 
-**原因：**ModelScope 会发出提供者特有的 `Retry-After` 标头。v3.8.0 针对这些标头提供了专门处理，因此较旧版本会将其误读为通用速率限制提示。
+**原因：** OAuth流程未完成（未收到回调或令牌未保留）。
 
-**修复方法：**
+**使固定：**
 
-- 确保使用的是 v3.8.0 或更高版本
-- 验证**设置 → 弹性**下的 `useUpstream429BreakerHints` 开关已启用
+- 从CLI运行`omniroute providers`以重新触发OAuth流程，或者
+- 重新运行OAuth**仪表板→提供程序→命令代码→重新连接**
 
-### 生产环境中缺少 OMNIROUTE_WS_BRIDGE_SECRET
-
-**症状：**
-
-- 在远程生产主机上运行时，每个 Codex/Responses WebSocket 桥接请求都返回 401
-- WebSocket 桥接握手在连接后立即关闭
-
-**原因：**生产环境中缺少 `OMNIROUTE_WS_BRIDGE_SECRET` 环境变量。
-
-**修复方法：**
-
-1. 生成随机密钥：`openssl rand -hex 32`
-2. 在生产服务器环境中设置 `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>`（以及在任何与该桥接通信的客户端中设置）
-3. 重启 OmniRoute
-
-### Responses API：后台模式降级为同步模式
+### ModelScope返回激进的 429 冷却时间
 
 **症状：**
 
-- 日志中记录警告：`background mode degraded to synchronous`
-- `background: true` 请求返回普通同步响应，而不是后台作业句柄
+- 在少量请求爆发后， ModelScope的冷却时间非常短或立即
+- 组合路由比预期更早地跳过ModelScope
 
-**原因：**v3.8.0 有意将 Responses API 上的 `background: true` 降级为同步执行，并同时发出警告。完整的异步后台执行将在未来提供。
+**原因：** ModelScope发出特定于提供者的`Retry-After`标头。 v3.8.0 为这些标头提供了专门的处理，因此旧版本将它们误读为通用速率限制提示。
 
-**修复方法：**
+**使固定：**
 
-- 调整客户端，使其调用时不带 `background`，或者
-- 等待提供完整异步后台模式的后续版本（关注变更日志）
+- 确保您使用的是 v3.8.0 或更高版本
+- 验证`useUpstream429BreakerHints`开关是否已启用**设置→弹性**
+
+### 生产中缺少OMNIROUTE_WS_BRIDGE_SECRET
+
+**症状：**
+
+- 在远程生产主机上运行时，每个Codex/Responses WebSocket桥请求都会出现 401
+- WebSocket桥握手连接后立即关闭
+
+**原因：**生产环境中缺少`OMNIROUTE_WS_BRIDGE_SECRET`环境变量。
+
+**使固定：**
+
+1. 生成随机秘密： `openssl rand -hex 32`
+2. 在生产服务器环境（以及与网桥通信的任何客户端）中设置`OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>`
+3. 重启OmniRoute
+
+### Responses API: `background: true`失败或被忽略
+
+**症状：**
+
+- 非流式`background: true`请求在OpenAI连接、自定义响应端点或Codex应用程序服务器的持久轮次上失败并返回 502
+- 另一个提供程序返回正常的同步响应而不是后台作业句柄；当请求通过 Chat Completions 时，日志显示`BACKGROUND_DEGRADE provider=... model=...`
+
+**原因：** OmniRoute尚不支持后台执行。它拒绝响应提供者返回的未完成的响应，并删除其他提供者的`background`。
+
+**使固定：**
+
+- 使用`stream: true`或不使用`background`发送请求
+- 不要自动重试 502：提供者可能仍在运行，并且计费，第一个任务
 
 ---
 

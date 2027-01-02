@@ -405,17 +405,19 @@ Traductions courantes :
 
 ---
 
-## Serveur MCP
+## serveur MCP
 
-`open-sse/mcp-server/` implémente le serveur **Model Context Protocol** :
+`open-sse/mcp-server/` implémente le** Protocole de contexte de modèle** serveur:
 
-- **110 outils** (gestion des fournisseurs, combinaisons, mémoire, cache, compression, proxy, compétences, ludification, extensions, Notion, Obsidian, corpus local)
-- **3 transports** : stdio, SSE, HTTP diffusé en continu
-- **33 portées** pour une autorisation précise
+- **Outils** (gestion des fournisseurs, combos, mémoire, cache, compression, proxy, compétences, gamification, plugins, Notion, Obsidian, corpus local)
+- **3 transports** : stdio, SSE, HTTP diffusable
+- **Portées** pour une autorisation fine
+
+[MCP-SERVER.md](MCP-SERVER.md) a le nombre d'outils actuel.
 
 ### Enregistrement des outils
 
-Les outils sont enregistrés sous forme de fichiers autonomes dans `open-sse/mcp-server/tools/`, chacun exportant un nom, un schéma, un gestionnaire et une portée :
+Les outils sont enregistrés en tant que fichiers autonomes dans `open-sse/mcp-server/tools/`, chacun exportant un nom, un schéma, un gestionnaire et une portée :
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### Transports
 
 ```ts
-// stdio (utilisation en CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (diffusion en continu basée sur HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// HTTP diffusable en continu (MCP moderne)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorisation
 
-Chaque appel d’outil passe par des vérifications de portée (`open-sse/mcp-server/auth/`) :
+Chaque appel d'outil passe par des vérifications de portée (`open-sse/mcp-server/auth/`) :
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

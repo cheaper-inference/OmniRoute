@@ -51,7 +51,7 @@
 
 מקרים של התנהגות פוגענית, הטרדה או בלתי מקובלת אחרת עשויים להיות מדווחים למנהיגי הקהילה האחראים על האכיפה על ידי פתיחת ייעוץ אבטחה פרטי בכתובת
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-או על ידי שליחת דוא"ל למתחזק בכתובת diegosouza.pw@outlook.com. לאירועים רגישים לאבטחה, ראה [`SECURITY.md`](SECURITY.md). כל התלונות ייבדקו ותיבדקו במהירות ובהגינות.
+או על ידי שליחת דוא"ל למנהל ב- <diegosouza.pw@outlook.com>. לאירועים רגישים לאבטחה, ראה [`SECURITY.md`](SECURITY.md). כל התלונות ייבדקו ותיבדקו במהירות ובהגינות.
 
 כל מנהיגי הקהילה מחויבים לכבד את הפרטיות והאבטחה של המדווח בכל אירוע.
 
@@ -101,17 +101,15 @@
 **השלכה**: הרחקה קבועה מכל סוג של אינטראקציה פומבית בתוך
 הקהילה.
 
-## Attribution
+## שִׁיוּך
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+קוד התנהגות זה מותאם מ- [Contributor Covenant][homepage], גרסה 2.1, זמין בכתובת
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+הנחיות ההשפעה על הקהילה נוצרו בהשראת [סולם האכיפה של קוד ההתנהגות של מוזילה](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[דף הבית]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+לתשובות לשאלות נפוצות לגבי קוד התנהגות זה, ראה את FAQ בכתובת
+<https://www.contributor-covenant.org/faq>. תרגומים זמינים ב
+<https://www.contributor-covenant.org/translations>.

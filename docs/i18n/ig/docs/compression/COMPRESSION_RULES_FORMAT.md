@@ -9,15 +9,15 @@ Iwu mkpakọ bụ faịlụ JSON ndị a na-ebunye n'oge mmemme na-agba. E ji �
 > **Skima iwu (isi iyi nke eziokwu):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12).
 > Ihe atụ ndị dị n'okpuru bụ naanị maka nkọwa — mgbe ị na-ejighị n'aka, jiri `_schema.json` nyochaa ngwugwu gị.
 
-## Ngwugwu Iwu Caveman
+## ngwugwu Iwu Caveman
 
-Ngwugwu iwu Caveman dị n'okpuru:
+Iwu Caveman dị n'okpuru:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Ngwugwu ọ bụla nwere nnọchi ndị a na-etinye na ederede nkịtị mgbe e kewapụrụ mpaghara ndị e chebere.
+Ngwungwu ọ bụla nwere ihe nnọchi nke na-emetụta prose nkịtị mgbe mpaghara ndị echekwara echekwabara.
 
 ```json
 {
@@ -42,24 +42,26 @@ Ngwugwu ọ bụla nwere nnọchi ndị a na-etinye na ederede nkịtị mgbe e 
 }
 ```
 
-### Ubi Ngwugwu Caveman
+### Ubi Caveman
 
-| Ubi                      | Achọrọ | Nkọwa                                                                            |
-| ------------------------ | ------ | -------------------------------------------------------------------------------- |
-| `language`               | ee     | Igodo asụsụ yiri BCP-47 dịka `en`, `pt-BR`, `es`                                 |
-| `category`               | ee     | Aha faịlụ/ụdị nke ngwugwu, dịka ọmụmaatụ `filler` ma ọ bụ `dedup`                |
-| `rules`                  | ee     | Ndepụta ahaziri nke iwu nnọchi regex                                             |
-| `rules[].name`           | ee     | Aha iwu na-adịghị agbanwe agbanwe                                                |
-| `rules[].pattern`        | ee     | Isi iyi regex JavaScript                                                         |
-| `rules[].flags`          | mba    | Ọkọlọtọ regex JavaScript; ndabara bụ `gi`                                        |
-| `rules[].replacement`    | mba    | Eriri nnọchi ma ọ bụ ihe ndabere mgbe `replacementMap` na-ahụghị nke dabara      |
-| `rules[].replacementMap` | mba    | Nnọchi ndị akọwapụtara maka ndakọrịta, nke ederede ndakọrịta ahaziri bụ igodo ha |
-| `rules[].context`        | mba    | `all`, `user`, `assistant`, ma ọ bụ `system`; ndabara bụ `all`                   |
-| `rules[].category`       | mba    | `filler`, `context`, `structural`, `dedup`, `terse`, ma ọ bụ `ultra`             |
-| `rules[].minIntensity`   | mba    | `lite`, `full`, ma ọ bụ `ultra`; ndabara bụ `lite`                               |
-| `rules[].description`    | mba    | Nchịkọta iwu mmadụ nwere ike ịgụ                                                 |
+| Ubi                      | Achọrọ | Nkọwa                                                                        |
+| ------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `language`               | ee     | igodo asụsụ BCP-47-like dị ka `en`, `pt-BR`, `es`                            |
+| `category`               | ee     | Mkpọ ụdị filename/category, dịka ọmụmaatụ `filler` ma ọ bụ `dedup`           |
+| `rules`                  | ee     | Usoro iwu nnọchi regex                                                       |
+| `rules[].name`           | ee     | Aha iwu kwụsiri ike                                                          |
+| `rules[].pattern`        | ee     | JavaScript regex isi iyi                                                     |
+| `rules[].flags`          | mba    | JavaScript regex ọkọlọtọ; ndabara `gi`                                       |
+| `rules[].replacement`    | mba    | eriri ngbanwe ma ọ bụ ọdịda mgbe `replacementMap` tụfuru                     |
+| `rules[].replacementMap` | mba    | Ejiri ederede dabara adaba jiri igodo dochie ihe ngbanwe akọwapụtara nke ọma |
+| `rules[].context`        | mba    | `all`, `user`, `assistant`, ma ọ bụ `system`; ndabara `all`                  |
+| `rules[].category`       | mba    | `filler`, `context`, `structural`, `dedup`, `terse`, ma ọ bụ `ultra`         |
+| `rules[].minIntensity`   | mba    | `lite`, `full`, ma ọ bụ `ultra`; ndabara `lite`                              |
+| `rules[].description`    | mba    | Nchịkọta iwu mmadụ nwere ike ịgụ                                             |
 
-Jiri `flags` mgbe ndakọrịta na-eleba anya na mkpụrụedemede ukwu na nke nta dị mkpa, dịka ọmụmaatụ iwepụ article tupu ederede mkpụrụedemede nta n’ewepụghị `the OpenAI API`. Jiri `replacementMap` mgbe otu regex nwere ọtụtụ nhọrọ ndị chọrọ nsonaazụ dị iche iche; nke a na-eme ka ngwugwu iwu JSON bụrụ naanị data ma na-echekwa omume nke ọrụ nnọchi TypeScript arụnyere n’ime sistemụ, ndị ka nwee ọtụtụ ikike.
+Jiri `flags` mgbe okwu nwere mmetụta dabara adaba, dịka ọmụmaatụ iwepụ akụkọ tupu obere akwụkwọ edemede na-ewepụghị `the OpenAI API`. Jiri `replacementMap` mgbe otu regex nwere otutu uzo ozo nke choro ihe di iche iche; nke a na-edobe JSON iwu ngwugwu data-naanị ka ị na-echekwa omume nke ọrụ nnọchi TypeScript wuru n'ime bara ụba.
+
+Injin ahụ na-awụpụ egwuregwu na-abịa ozugbo nhụsịrị dị ka `not`, `não` ma ọ bụ `nicht`. Na-enweghị egwuregwu ahụ, mmegide ahụ ga-emetụta okwu na-esote, na "enweghị obi ụtọ ijikọta" ga-aghọ "agaghị ejikọta". A gụpụrụ iwu ndị nwere ụdị `terse` ma ọ bụ `ultra`, yabụ na iwu nke `replacement` nwere `$`.
 
 ## Ngwugwu Nzacha RTK
 

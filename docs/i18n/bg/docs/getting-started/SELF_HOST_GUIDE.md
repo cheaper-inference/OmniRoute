@@ -6,11 +6,13 @@
 
 > **TL;DR** — три команди, една локална крайна точка, нулеви месечни такси. Без SaaS таксуване, без изолация на множество наематели, без хостван скок за бързо обработване. Вашите подкани отиват направо към избрания от вас доставчик.
 
+<!-- -->
+
 > **Бележка за версията:** този поток се прилага от** v3.8.51** на. Двата файла, които използва (`docker-compose.selfhost.yml` и `.env.selfhost.example`), не са във версия 3.8.50 или друг по-стар етикет. На v3.8.50 вместо това използвайте [потока `docker run` с един контейнер в ръководството Docker](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute доставя усъвършенстван `docker-compose.yml` с п
 - ~ 2 GB RAM безплатно (вижте [Оразмеряване](#sizing-the-container) ).
 - API ключ на доставчик от всеки поддържан доставчик (OpenAI, Anthropic, Google или един от [79-те доставчика с безплатен достъп](./FREE-TIERS-GUIDE.md) ).
 
-Не се изисква инструментална верига за изграждане, възел или git клонинг: изтегляте два файла (файла за композиране и шаблона env, стъпка 1) и изображението се изтегля.
+Не се изисква инструментална верига за изграждане, възел, git clone : изтегляте два файла (файла за композиране и шаблона env, стъпка 1) и изображението се изтегля.
 
 ---
 
 ## Стъпка 1 — Конфигуриране (1 мин.)
 
-Изтеглете двата файла за самостоятелно хостване в празна директория, прикрепени към етикета за освобождаване, и създайте своя `.env` от шаблона:
+Изтеглете двата файла за самостоятелно хостване в празна директория и създайте своя `.env` от шаблона. Клонът `main` притежава най-новата версия:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Работите от git клонинг на v3.8.51 или по-нова версия? И двата файла са в корена на repo; просто стартирайте `cp`.)
+(Работите от git clone от v3.8.51 или по-нова версия? И двата файла са в корена на repo; просто стартирайте `cp`.)
 
 Файлът за композиране чете**`./.env` до `docker-compose.selfhost.yml`** (`env_file: .env`). Това го прави** не** read `~/.omniroute/.env`: този файл принадлежи на npm CLI install (команда `omniroute`, вижте [Локална двоична компилация](#local-binary-build-optional) ) и няма ефект върху Docker потока.
 
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Изтегля `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB компресиран) и `redis:8.8.5-alpine`, стартира и двата и изчаква Redis да бъде здрав, преди приложението да се стартира.
+Изтегля `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~ 530 MB компресиран) и `redis:8.8.6-alpine`, стартира и двата и изчаква Redis да бъде здрав, преди приложението да се стартира.
 
 ### Стъпка 3 — Проверка (30 s)
 
@@ -151,7 +153,7 @@ OMNIROUTE_MEMORY_MB=4096
 Предпочитате двоичен файл пред Docker? Пакетът npm е същият код:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **недей** обърнете `APP_BIND_HOST=0.0.0.0` докато `REQUIRE_API_KEY=false`. Това публикува отворен `/v1` прокси на всеки LAN/WAN интерфейс — всеки в мрежата може да изгори квотите на вашия доставчик. Редът е фиксиран:
 
-1. Задайте `REQUIRE_API_KEY=true` в `.env`.
+1. Задайте `REQUIRE_API_KEY=true` в `.env`, след това рестартирайте OmniRoute: той чете този файл само когато стартира. С Docker Compose стартирайте `docker compose -f docker-compose.selfhost.yml up -d` отново, защото `docker restart` запазва старата стойност.
 2. Създайте паролата за влизане в съветника за включване (вижте по-горе) и влезте.
 3. _Само след това_ задайте `APP_BIND_HOST=0.0.0.0` (или поставете обратно прокси за налагане на удостоверяване отпред и поддържайте loopback).
 
@@ -183,19 +185,43 @@ npm run build && npm start
 ## Данни, архивиране и нулиране
 
 - **Данни реж** : `./data` (свързване към `/app/data`). Всички SQLite DBs, миграции, одитна пътека и криптирани ключове на доставчика се намират тук.
-- **Архивиране** : SQLite автоматичното архивиране е включено по подразбиране (`DISABLE_SQLITE_AUTO_BACKUP` не е зададен → активиран). За ръчна моментна снимка:
+- **Архивиране** : SQLite автоматичното архивиране е включено по подразбиране (`DISABLE_SQLITE_AUTO_BACKUP` не е зададен → активиран). За ръчно архивиране отворете** Настройки** →** генерал** →** Съхранение** в таблото за управление и щракнете** Архивирайте сега** .** Преглед на резервни копия** на същата карта възстановява един и** Експортиране на база данни** изтегля копие, което да запази на друга машина.** Импортиране на база данни** зарежда, които копират обратно.
+
+  Копието само по себе си не възстановява идентификационните данни на вашия доставчик. Те са криптирани и ключът е в `./data/server.env`, който OmniRoute създава при първото стартиране. Съхранявайте този файл с копието на лично място, защото отключва идентификационните данни. Ако зададете `STORAGE_ENCRYPTION_KEY` в `.env`, вместо това запазете тази стойност.
+
+  Ако стартирате Compose от клонинг на хранилището, два скрипта архивират и възстановяват от хоста. Спрете OmniRoute преди да стартирате някой от тях:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Възстановете с `./bin/restore-data.sh`.
-- **Нулирайте паролата на таблото за управление** :
+
+  За архивиране:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  За възстановяване:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  След това стартирайте OmniRoute отново:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ако имате нужда от `sudo` за скриптовете, стартирайте `sudo chown -R 1000:1000 ./data` преди да го стартирате (вижте записа `EACCES` в [Общи проблеми](#common-issues) ).
+
+- **Нулирайте паролата на таблото за управление** (v3.8.57 или по-нова):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Нулирайте правилата** (routing/failover/quota към фабричните настройки):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Няколко секунди по-късно можете да влезете с новата парола. За по-стари изображения, npm и настолното приложение вижте [Забравена парола за таблото за управление](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ npm run build && npm start
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Файловете за самостоятелно хостване не са в текущата ви директория. Първо ги изтеглете (вижте [Стъпка 1](#step-1--configure-1-min) ); те се доставят от v3.8.51 нататък, така че фиксираният с етикет URLs не съществува за v3.8.50 или по-стари. На v3.8.50 използвайте [потока `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Файловете за самостоятелно хостване не са във вашата текуща директория. Първо ги изтеглете (вижте [Стъпка 1](#step-1--configure-1-min) ). Те са за v3.8.51 и по-нови. На v3.8.50 използвайте [потока `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 - **`chown` хост реж** към потребителя на контейнера, така че монтирането на свързване може да се записва. Изображението се изпълнява като `node` потребител (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Включете управляван от Docker именуван том** вместо bind mount: в `docker-compose.selfhost.yml` коментирайте реда `- ./data:/app/data` и разкоментирайте алтернативата `- omniroute-data:/app/data` точно под него, плюс записа `omniroute-data:` под `volumes:` от най-високо ниво. Имайте предвид, че това променя мястото, където се съхраняват вашите данни:
   - стартира нов том с име** празна** — при съществуваща инсталация, първо копирайте `./data` в нея или OmniRoute ще стартира като нов екземпляр;
-  - `bin/snapshot-data.sh` и `bin/restore-data.sh` read/write `./data` на хоста директно, така че те няма да видят съдържанието на именуван том, освен ако не го архивирате отделно, например:
+  - `bin/snapshot-data.sh` и `bin/restore-data.sh` работят в директория на хоста, така че не виждат именуван том. Архивирайте го отделно, например:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 </details>
 
 <details>
-<summary>Доставчиците на уеб бисквитки (Gemini Web, Claude Turnstile) се провалят с
+<summary>Доставчиците на уеб-бисквитки (Gemini Web, Claude Turnstile) се провалят с
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 `base` изображението се доставя без Chromium. Самостоятелното композиране използва публикуваното `base` изображение. За доставчици на уеб-бисквитки, превключете към пълното композиране с `web` профила (който включва Playwright/Chromium):
@@ -302,7 +328,7 @@ docker compose --profile web up -d
 - [ ] `APP_BIND_HOST` оставен на `127.0.0.1` _освен ако_ зад прокси за налагане на удостоверяване
 - [ ] TLS завършва с Caddy/Traefik/Cloudflare отпред (никога обикновен HTTP върху WAN)
 - [ ] Redis не е публикуван на хоста (самостоятелното композиране вече налага това)
-- [ ] `./data` обем, архивиран редовно (`bin/snapshot-data.sh`)
+- [ ] `./data` архивира редовно със своя ключ за криптиране (вижте [Данни, архивиране и нулиране](#data-backups-and-resets) )
 - [ ] Ключовете на доставчика се сменят според собствената политика на доставчика
 
 За пълното измерение на одита на веригата за доставки/изображението/зависимостта вижте [SECURITY.md](../../SECURITY.md) и [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
@@ -311,7 +337,7 @@ docker compose --profile web up -d
 
 ## Свързани
 
-- [Docker Guide](../guides/DOCKER_GUIDE.md) — профили, Caddy HTTPS, тунели, тагове за изображения
+- [Docker Guide](../guides/DOCKER_GUIDE.md) — профили, Caddy HTTPS, тунели, етикети на изображения
 - [Бърз старт](./QUICK-START.md) — 3-минутен път за потребители за първи път
 - [Ръководство за безплатни нива](./FREE-TIERS-GUIDE.md) — 79 доставчици с безплатен достъп
 - [Ръководство за доставчици](./PROVIDERS-GUIDE.md) — свързване и конфигуриране на доставчици

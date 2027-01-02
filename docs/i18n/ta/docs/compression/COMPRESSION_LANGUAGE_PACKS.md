@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 தற்போது வழங்கப்படும் தொகுப்புகள் (`rules/` கோப்பகத்தின் உள்ளடக்கங்களுடன் சரிபார்க்கப்பட்டவை):
 
-| மொழி                       | கோப்பகம்       | இடம்பெற்றுள்ள விதி வகைகள்                           |
-| -------------------------- | -------------- | --------------------------------------------------- |
-| ஆங்கிலம்                   | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ஸ்பானியம்                  | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| மொழி                  | கோப்பகம்         | இடம்பெற்றுள்ள விதி வகைகள்                               |
+| --------------------- | -------------- | --------------------------------------------------- |
+| ஆங்கிலம்                | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ஸ்பானியம்               | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | போர்த்துகீசியம் (பிரேசில்) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| இந்தோனேசியம்               | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| இத்தாலியம்                 | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ஜெர்மன்                    | `rules/de/`    | `context`, `filler`, `structural`                   |
-| பிரெஞ்சு                   | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| ஜப்பானியம்                 | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| இந்தோனேசியம்            | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| இத்தாலியம்              | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ஜெர்மன்                 | `rules/de/`    | `context`, `filler`, `structural`                   |
+| பிரெஞ்சு               | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| ஜப்பானியம்              | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **ஒத்திசைவு குறிப்பு:** `en`, `es`, `pt-BR`, `id` மற்றும் `it` தொகுப்புகள் முழுமையான 5 வகைகளையும் கொண்டுள்ளன; `de`, `fr`, `ja` ஆகியவை 3 வகைகளுடன் வழங்கப்படுகின்றன. விடுபட்டுள்ள `dedup` மற்றும் `ultra` வகைகள் எந்த அறிவிப்புமின்றி உட்பொதிக்கப்பட்ட ஆங்கில விதிகளுக்குத் தானாகப் பின்வாங்கும். சிறிய தொகுப்புகளுக்கு `dedup.json` மற்றும் `ultra.json` சேர்ப்பதற்கான பங்களிப்புகள் வரவேற்கப்படுகின்றன.
 >
@@ -106,14 +106,14 @@ curl -X POST http://localhost:20128/api/compression/preview \
 Caveman தீவிர நிலையிலும் (LITE, FULL, ULTRA) பயன்படுத்தப்படுகிறது. சுற்றியுள்ள நிரப்புச் சொற்கள் நீக்கப்பட்டாலும்,
 இந்த வடிவங்களை அப்படியே பாதுகாக்குமாறு இது இயந்திரத்திற்கு அறிவுறுத்துகிறது:
 
-| வடிவ வகை                                 | எடுத்துக்காட்டு                        |
-| ---------------------------------------- | -------------------------------------- |
-| வேலியிடப்பட்ட குறியீட்டுத் தொகுதிகள்     | ` ```python\n...\n``` `                |
-| வரியகக் குறியீடு                         | `` `my_var` ``                         |
-| URL-கள்                                  | `https://example.com/path`             |
+| வடிவ வகை                             | எடுத்துக்காட்டு                           |
+| ------------------------------------ | -------------------------------------- |
+| வேலியிடப்பட்ட குறியீட்டுத் தொகுதிகள்       | ` ```python\n...\n``` `                |
+| வரியகக் குறியீடு                       | `` `my_var` ``                         |
+| URL-கள்                               | `https://example.com/path`             |
 | கோப்புப் பாதைகள் (முழுமையான + சார்புடைய) | `/etc/hosts`, `./src/index.ts`         |
-| பிழைத் தலைப்புகள்                        | `Error:`, `TypeError:`, `SyntaxError:` |
-| அடுக்குத் தட வரிகள்                      | `  at functionName (file.ts:12:3)`     |
+| பிழைத் தலைப்புகள்                       | `Error:`, `TypeError:`, `SyntaxError:` |
+| அடுக்குத் தட வரிகள்                     | `  at functionName (file.ts:12:3)`     |
 
 இந்த வடிவங்கள் `DEFAULT_CAVEMAN_CONFIG.preservePatterns`-இல் (முன்பு `[]`) நிரப்பப்படுகின்றன. இந்த
 மாறிலி `open-sse/services/compression/types.ts`-இல் உள்ளது.

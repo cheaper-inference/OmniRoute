@@ -8,23 +8,24 @@
 
 ## 目錄
 
-- [快速執行](#quick-run)
-- [使用環境檔案](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [快速奔跑](#quick-run)
+- [附環境文件](#with-environment-file)
+- [Docker撰寫](#docker-compose)
 - [可用的設定檔](#available-profiles)
-- [容器強化](#container-hardening)
-- [OmniRoute 在 Docker 中執行時設定主機 CLI 工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Redis 邊車](#redis-sidecar)
-- [正式環境 Compose](#production-compose)
+- [容器硬化](#container-hardening)
+- [當OmniRoute在Docker中運行時配置主機CLI工具](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis邊車](#redis-sidecar)
+- [Qdrant邊車](#qdrant-sidecar)
+- [製作組合](#production-compose)
 - [Dockerfile 階段](#dockerfile-stages)
 - [關鍵環境變數](#critical-environment-variables)
-- [使用 Caddy 的 Docker Compose（HTTPS）](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare 快速通道](#cloudflare-quick-tunnel)
-- [映像標籤](#image-tags)
-- [Docker 中的儀表板更新](#dashboard-updates-in-docker)
-- [可用性：預設 SQLite 為單一副本](#availability-default-sqlite-is-single-replica)
-- [Docker 內的 Gemini 區域錯誤](#gemini-regional-errors-inside-docker)
-- [重要注意事項](#important-notes)
+- [Docker與 Caddy 一起撰寫 (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare快速隧道](#cloudflare-quick-tunnel)
+- [圖片標籤](#image-tags)
+- [Docker中的儀表板更新](#dashboard-updates-in-docker)
+- [可用性：預設SQLite是單副本](#availability-default-sqlite-is-single-replica)
+- [Docker內的Gemini區域錯誤](#gemini-regional-errors-inside-docker)
+- [重要提示](#important-notes)
 
 ---
 
@@ -123,38 +124,29 @@ docker compose --profile base up -d
 現有的 `/app/data` 掛載仍保持可寫入狀態。在正式環境中使用此覆寫設定前，請先測試您的工作負載，
 因為它可能需要寫入其他路徑。
 
-## OmniRoute 在 Docker 中執行時設定主機 CLI 工具
+## 當OmniRoute在Docker中運行時配置主機CLI工具
 
-`omniroute setup-codex`、`setup-claude`、`config set <tool>`，以及儀表板上的
-**儲存設定**按鈕，都會寫入類似 `~/.codex/*.config.toml` 的檔案。這些路徑
-只有在 CLI 實際執行的機器上才有意義。如果在容器內執行這些命令，
-寫入操作將落在容器自己的家目錄中（`/home/node`——此映像檔以 `USER node`
-執行）；主機上的 CLI 永遠不會讀取該位置，而且容器一旦重新建立，
-其中的內容就會被捨棄。
+`omniroute setup-codex`、 `setup-claude`、 `config set <tool>`和儀表板的**儲存配置**按鈕所有寫入文件，如`~/.codex/*.config.toml`。這些路徑僅在CLI實際運作的機器上有意義。在容器內運行它們，寫入會落在容器自己的主目錄中（`/home/node` —鏡像運行`USER node`），其中沒有主機CLI會讀取它，並且在重新建立容器時它會被丟棄。
 
-OmniRoute 會偵測這種情況並拒絕寫入，同時提供操作指示，而不會回報一個
-實際上無法使用的成功結果：CLI 會以 `2` 結束，而 API 則會回應 `422`，
-並附帶 `containerEphemeralTarget: true`。
+OmniRoute偵測到這一點並拒絕使用指令寫入，而不是報告您無法使用的成功： CLI退出`2`，並且API使用`containerEphemeralTarget: true`回答`422`。
 
-### 建議方式：在主機上執行 CLI，在 Docker 中執行 OmniRoute
+### 建議：在主機上運行CLI，在Docker中運行OmniRoute
 
-容器負責提供 API；CLI 則負責設定主機上的工具。
+容器為API服務； CLI配置您的主機工具。
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # 將 CLI 指向容器
-omniroute setup-codex                      # 寫入主機上實際使用的 ~/.codex
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-當 Codex、Claude Code、Cursor 或類似工具在您的筆記型電腦上執行時，
-這是正確的選擇——而這也是最常見的設定方式。
+This is the right choice when Codex, Claude Code, Cursor or similar run on your laptop — which is the usual setup.
 
-### 替代方式：繫結掛載主機設定目錄（`host` profile）
+### 替代方案：綁定掛載主機設定目錄（`host`設定檔）
 
-如果您希望容器本身寫入主機設定，請掛載這些目錄，並將
-`CLI_CONFIG_HOME` 指向掛載根目錄。`host` profile 已經完成此設定：
+如果您希望容器本身寫入主機配置，請將目錄掛載並將`CLI_CONFIG_HOME`指向掛載根目錄。 `host`設定檔已經這樣做了：
 
 ```yaml
 environment:
@@ -165,44 +157,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-繫結掛載能讓該路徑值得信任：OmniRoute 會讀取
-`/proc/self/mountinfo`，並允許寫入已掛載的路徑（以及子目錄為掛載點的
-目錄，而上述 `/host-home` 正是這種結構），同時仍會拒絕寫入未掛載的
-路徑。
+綁定掛載使路徑值得信賴： OmniRoute讀取`/proc/self/mountinfo`並允許寫入已掛載的路徑（以及其子級是掛載的目錄，這正是上面的`/host-home`形狀），同時仍然拒絕未掛載的路徑。
 
-### 例外手段：設定容器自身的 CLI（請謹慎使用）
+### 逃生艙口：配置容器自己的CLIs （謹慎使用）
 
-如果 CLI 確實位於容器內（`cli` profile），該寫入操作就是有意為之。
-請將 `--allow-container-write` 傳給任何 `setup-*` 命令，或為伺服器設定
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`。寫入將會執行，但同時
-顯示警告，指出該內容無法在容器重新建立後保留。
+當CLIs真正存在於容器內（ `cli`設定檔）時，寫入是有意的。將`--allow-container-write`傳遞給任何`setup-*`指令，或為伺服器設定`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`。寫入繼續時會發出警告，表示它將無法在容器中存活。
 
-> **安全性警告——`cli` profile + `docker.sock` 掛載。**
-> `cli` profile 會繫結掛載 `/var/run/docker.sock`，讓容器內的
-> 自動更新程式可以透過主機 daemon 重新建立整個 stack
-> （`src/lib/system/autoUpdate.ts` 會探測該 socket；如果不存在，
-> 就會略過 Docker 路徑）。該 socket 是**具備主機 root 權限的信任
-> 邊界**：任何能夠存取它的項目，都能以 root 身分操控主機的 Docker
-> daemon——包括建立、檢查、停止及移除主機上的任何容器。
-> 這表示：
+> **安全警告— `cli`設定檔+ `docker.sock`掛載。** `cli`設定檔綁定安裝`/var/run/docker.sock`，以便容器內自動更新程式可以從主機守護程式重新建立堆疊（`src/lib/system/autoUpdate.ts`偵測該套接字並在Docker路徑不存在時跳過路徑）。那個插座是**主機-根信任邊界**：任何可以到達它的東西都會以 root —身分驅動主機Docker守護進程，它可以建立、檢查、停止和刪除主機上的任何容器。影響：
 >
-> 1. **絕對不要將 `cli` profile 的連接埠暴露至網路。**請將其發布在
->    `127.0.0.1`（`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`）
->    ——可從 LAN 存取的 `cli` profile，會讓任何儀表板層級的 RCE
->    演變成主機遭全面入侵。
-> 2. **不要將任何額外的主機目錄繫結至 `cli` profile。**
->    Docker socket 加上任何其他掛載，都會讓容器取得檔案系統及主機
->    設定的完整讀寫權限。如果您需要讓工具存取某個專案，請透過 CLI
->    二進位檔在本機執行它——不要將該專案掛載至 `cli` 容器。
+> 1. **切勿將`cli`設定檔的連接埠暴露給網路。**將其發佈到`127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) —上，LAN 可存取的`cli`設定檔將任何儀表板層級的RCE轉變為完全主機妥協。 2.**不要將任何額外的主機目錄綁定到`cli`設定檔。** Docker套接字加上任何進一步的掛載都會為您的檔案系統和主機配置提供完整的read/write容器。如果您需要一個工具來檢視項目，請使用CLI二進位檔案在本機上執行—不要將其安裝到`cli`容器中。
 >
-> 如果不需要容器內自動更新，請停用 `cli` profile
-> （`COMPOSE_PROFILES=core,redis` 或更精簡的設定）。其他 profile
-> 不會掛載 Docker socket。
+> 如果您不需要容器內自動更新，請關閉`cli`設定檔（`COMPOSE_PROFILES=core,redis`或更短）。其他設定檔不安裝Docker套接字。
 >
-> 如需瞭解 MITM 相關威脅模型，請參閱
-> `docs/security/MITM-TPROXY-DECRYPT.md`（位於 git 中；不會編譯至 `/docs`）；
-> 如需瞭解 `codex`/`claude-code`/`droid`/`openclaw` 二進位檔的來源鏈，
-> 請參閱 `docs/security/SUPPLY_CHAIN.md`。
+> 有關MITM的相關威脅模型，請參閱`docs/security/MITM-TPROXY-DECRYPT.md` （git；未編譯到`/docs`），有關`codex`/`claude-code`/`droid`/`openclaw`二進位來源鏈的`docs/security/SUPPLY_CHAIN.md`。
 
 ## Redis Sidecar
 
@@ -236,6 +203,49 @@ OmniRoute 仰賴 Redis 支援分散式速率限制器與共用快取。`redis` �
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant邊車
+
+`memory`設定檔將Qdrant作為可選向量儲存運行。請參閱[記憶體系統](../frameworks/MEMORY.md)以了解何時使用它。
+
+新安裝不需要額外的步驟： `docker compose --profile memory up -d`建立一個空磁碟區。
+
+### 升級現有Qdrant卷
+
+Qdrant不支援在單一節點上跳過次要版本：每次啟動都會從前一個次要版本遷移儲存。使用`Failed to read segment state`在舊磁碟區上啟動目前映像可能會在啟動時停止。在啟動新的 compose 檔案之前，對`omniroute-qdrant-data`磁碟區逐步執行每個次要版本的最新補丁。
+
+1. 停止 sidecar 並將磁碟區的副本保存在目前目錄中：
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. 依序啟動每個版本一次。循環在第一個未啟動或未就緒的版本停止：
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. 再次啟動 sidecar： `docker compose --profile memory up -d`。
+
+跳過您的磁碟區已運行的版本。 OmniRoute v3.8.55及更早版本發布了Qdrant v1.12.4，v3.8.56發布了v1.17.1；循環從 v1.17.1 開始，因為它打開由 v1.12.4 寫入的存儲。
+
+如果某個步驟失敗，請刪除`qdrant-upgrade`容器並將`qdrant-storage.tgz`還原到磁碟區中，然後再重試。同時， OmniRoute繼續運作：當Qdrant無法存取時，檢索會回退到本機儲存。
+
 ## 製作組合
 
 對於與開發一起運行的隔離生產快照，請使用`docker-compose.prod.yml`。
@@ -246,7 +256,7 @@ docker compose up -d --scale redis=0
 | 預設儀表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到內部`${DASHBOARD_PORT:-20128}`）    |
 | 預設API端口    | `PROD_API_PORT=20131`                                                   |
 | 影像           | `omniroute:prod` （從`runner-cli`目標建構）                             |
-| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，專用`redis-prod-data`卷）       |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.6`，專用`redis-prod-data`卷）       |
 | 數據量         | `omniroute-prod-data` （已命名，在重建過程中持續存在）                  |
 | 健康檢查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
@@ -267,16 +277,16 @@ docker compose -f docker-compose.prod.yml down
 
 ## Dockerfile 階段
 
-此儲存庫提供多階段 Dockerfile（`Dockerfile`）。公開了四個階段；請依您的使用情境選擇正確的 `target`。
+該儲存庫附帶了一個多階段 Dockerfile (`Dockerfile`)。暴露了四個階段；為您的用例選擇正確的`target`。
 
-| 階段          | 基礎映像              | 用途                                                                                                                                                                                                                                                  |
-| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | 安裝相依套件（`npm ci --legacy-peer-deps`）並執行 `npm run build`（預設使用 Turbopack — 請參閱下方的建置時資源）                                                                                                                                      |
-| `runner-base` | `node:26-trixie-slim` | 使用 Next.js 獨立輸出的正式環境執行階段。**不包含任何 provider CLI。**                                                                                                                                                                                |
-| `runner-cli`  | `runner-base`         | 新增 `git`、`docker.io`、`docker-compose` 及全域 CLI：`@openai/codex`、`@anthropic-ai/claude-code`、`droid`、`openclaw`。**代理工作流程請選擇此階段。**                                                                                               |
-| `runner-web`  | `runner-base`         | 新增 Playwright 及 Chromium 瀏覽器（`--with-deps`），供 Web 工作階段 provider 使用：`gemini-web`、`claude-web`、`claude-turnstile`。**使用這些 provider 時請選擇此階段** — 若沒有它，純映像會在請求時失敗（請參閱「發行通道」下的 `-web` 注意事項）。 |
+| 階段          | 基礎鏡像              | 目的                                                                                                                                                                                                                      |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | 安裝 deps (`npm ci --legacy-peer-deps`) 並執行`npm run build` （預設為Turbopack —請參閱下面的建置時資源）                                                                                                                 |
+| `runner-base` | `node:26-trixie-slim` | 具有Next.js獨立輸出的生產運作時。**沒有捆綁提供者CLIs。**                                                                                                                                                                 |
+| `runner-cli`  | `runner-base`         | 加入`git`、 `docker.io`、 `docker-compose`和全域CLIs： `@openai/codex`、 `@anthropic-ai/claude-code`、 `droid`、 `openclaw`。**選擇此選項用於代理工作流程。**                                                             |
+| `runner-web`  | `runner-base`         | 為 Web 會話提供者新增Playwright + Chromium 瀏覽器 (`--with-deps`)： `gemini-web`、 `claude-web`、 `claude-turnstile`。**當您使用這些提供者時選擇此項**—如果沒有它，純圖像在請求時會失敗（請參閱發布通道下的`-web`註釋）。 |
 
-手動建置特定 target：
+手動建立特定目標：
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -284,20 +294,32 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
+### 強化 (DHI) 變體
+
+`Dockerfile.hardened`是僅用於代理部署的選擇加入映像。它將OmniRoute應用程式從`runner-base`映像複製到摘要固定的Docker強化映像 (DHI) 節點運行時並作為UID/GID `1000:1000`運行。該變體尚未發布標籤。登入`dhi.io`後在本地建置。
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+運行時不帶 shell、npm、libsecret 或捆綁的提供者CLIs。啟動這些CLIs、透過 npm 安裝嵌入式服務、透過 libsecret 讀取Linux鑰匙圈或透過`sh`執行指令的功能不可用。從主機重建並重新部署以更新映像。儀表板無法就地更新它。此映像會跳過`check-permissions.sh`，因此它不會警告不可寫入的資料磁碟區或應用運行時基本路徑變更。
+
 ### 建置時資源
 
-三個建置引數控制 `builder` 階段的資源消耗。這些引數僅在建置時使用 —
-下方的 `OMNIROUTE_MEMORY_MB` 是獨立的執行階段設定。
+三個建構參數控制`builder`階段的成本。它們只是建造時的— `OMNIROUTE_MEMORY_MB` （如下）是一個單獨的運行時旋鈕。
 
-| 建置引數                    | 預設值 | 效果                                                                          |
-| --------------------------- | ------ | ----------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` 使用 webpack 建置：尖峰記憶體較低，但速度較慢。`1` 選擇使用 Turbopack。   |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | 為啟動的 `next build` 設定 V8 堆積上限（`--max-old-space-size`）。            |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`    | 提供 `CIRCLE_NODE_TOTAL`；Next 會衍生出 `workers = N - 1`，用於頁面資料收集。 |
+| 建構參數                    | 預設   | 影響                                                                    |
+| --------------------------- | ------ | ----------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0`使用 webpack 建構：峰值記憶體較低，速度較慢。 `1`選擇加入Turbopack。 |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | 產生的`next build`的 V8 堆上限 (`--max-old-space-size`)。               |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`    | 飼料`CIRCLE_NODE_TOTAL`;接下來導出`workers = N - 1`用於頁面資料收集。   |
 
-在大型建置器上應提高 `OMNIROUTE_BUILD_WORKERS`；如果受限的建置在 `✓ Compiled successfully` **之後**失敗，也應優先檢查這個設定。每個頁面資料 worker 都是獨立程序，而父層的 `next build` 本身也是獨立程序；即時 VPS 重現（issue #7518）測得每個程序的 RSS 峰值約為 4.5 GB，且不受 `NODE_OPTIONS` 堆積旗標影響（Turbopack 在 V8 堆積之外的原生/Rust 記憶體中進行編譯）。預設值 `2`（→ 1 個 worker，共 2 個程序）是依據發行管線所使用的 16 GB / 4 vCPU GitHub 託管執行器所設定。在 `8`（→ 7 個 worker）時，該執行器耗盡記憶體，且 buildkit 因 `ResourceExhausted: ... cannot allocate memory` 而使步驟失敗；在直接測量每個程序的 RSS，而非推算後，`3`（→ 2 個 worker）仍然不足。`tests/unit/docker-build-memory-budget.test.ts` 會根據測量值進行算術運算；如果任一設定超出執行器的承載能力，測試就會失敗。
+`OMNIROUTE_BUILD_WORKERS`是向大型建造者籌集資金的人，也是在受限構建死亡時懷疑的人**後**`✓ Compiled successfully`.每個頁面資料工作者都是它自己的進程，父`next build`本身也是如此；實時VPS複製（問題#7518）在~ 4.5 GB處測量每個進程的峰值RSS與`NODE_OPTIONS`堆標誌無關（Turbopack在 V8 堆外的native/Rust記憶體中編譯）。 `2`的預設值（→ 1 個工作線程，總共 2 個進程）的大小適合發佈管道使用的 16 個GB / 4 vCPU GitHub 託管的運行程序。在`8` （→ 7 工作人員），運行程式記憶體不足，buildkit 失敗了`ResourceExhausted: ... cannot allocate memory`的步驟；一旦直接測量而不是推斷每個進程的RSS `3` （→ 2工人）仍然不適合。 `tests/unit/docker-build-memory-budget.test.ts`根據測量的數字進行算術，如果任一旋鈕超出了轉輪，則算術失敗。
 
-Turbopack 在位於 V8 堆積**之外**的原生 Rust 記憶體中進行編譯，因此 `OMNIROUTE_BUILD_MEMORY_MB` 不會限制它。在具有記憶體上限的主機上，建置接著會被 OOM killer 以 SIGKILL 終止，完全不會顯示錯誤文字 — 它只會在 `Creating an optimized production build` 進行到一半時停止，看起來像是卡住，而不是記憶體不足。這就是為什麼 `Dockerfile` 預設使用 webpack（`OMNIROUTE_USE_TURBOPACK=0`），不同於 `npm run dev` / `npm run build` 中以 Turbopack 作為程式碼預設值：沒有任何建置引數的基本 `docker build .`（Railway 及其他一鍵式主機所執行的命令）不能在記憶體受限的建置器上無聲失敗。已發行的映像已在 `docker-publish.yml` 中明確傳入 `OMNIROUTE_USE_TURBOPACK=0`。在具有充足 RAM 的建置器上，可選擇使用 Turbopack 以加快建置：
+Turbopack在本機 Rust 記憶體中進行編譯**外部**V8堆，所以`OMNIROUTE_BUILD_MEMORY_MB`不綁定它。在具有記憶體上限的主機上，建構由OOM殺手進行SIGKILLed，根本沒有錯誤文字—它只是停止在`Creating an optimized production build`中，讀起來像是掛起而不是記憶體不足。這就是為什麼`Dockerfile`預設為 webpack (`OMNIROUTE_USE_TURBOPACK=0`)，與`npm run dev` / `npm run build`不同，其中Turbopack是代碼預設值：沒有建構參數的裸`docker build .` （Railway 和其他一鍵式主機運行的內容）不得在記憶體上限的建構器上悄無聲息地死亡。發布的圖像已在`docker-publish.yml`中明確通過`OMNIROUTE_USE_TURBOPACK=0`。在具有大量RAM的建構器上，選擇Turbopack以獲得更快的建置：
 
 ```bash
 docker build --target runner-base \
@@ -305,43 +327,43 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` 已啟用，因此 `next build` 會執行一個父程序及一個 worker 程序，且每個程序都會個別套用 `OMNIROUTE_BUILD_MEMORY_MB`。容器上限應設定為約兩倍於該值，而非僅一倍。
+`webpackBuildWorker`已啟用，因此`next build`運行父級**和**一個工作進程，每個進程分別尊重`OMNIROUTE_BUILD_MEMORY_MB`。將容器上限的大小設定為大約兩倍於該值，而不是一次。
 
-在此程式樹上測量（`--target runner-base`、`OMNIROUTE_BUILD_MEMORY_MB=6144`）：
+在這棵樹上測量（`--target runner-base`， `OMNIROUTE_BUILD_MEMORY_MB=6144`）：
 
-| Bundler   | 容器上限       | 結果                                |
-| --------- | -------------- | ----------------------------------- |
-| Turbopack | 8 GiB / 16 GiB | 兩者皆因 OOM 被終止，且沒有任何提示 |
-| webpack   | 8 GiB          | 建置 worker 收到 SIGKILL            |
-| webpack   | 12 GiB         | 成功，峰值達 11.1 GiB               |
+| 捆綁器    | 貨櫃頂棚       | 結果                      |
+| --------- | -------------- | ------------------------- |
+| Turbopack | 8 GiB / 16 GiB | 兩個都被 OOM 殺死，默默地 |
+| 網路封包  | 8 GiB          | 建築工人SIGKILLed         |
+| 網路封包  | 12 GiB         | 成功，最高達 11.1 GiB     |
 
-### 執行階段預設值
+### 運行時預設值
 
-`runner-base` 匯出的預設值：`PORT=20128`、`HOSTNAME=0.0.0.0`、`OMNIROUTE_MEMORY_MB=1024`、`NODE_OPTIONS=--max-old-space-size=1024`、`DATA_DIR=/app/data`、`OMNIROUTE_MIGRATIONS_DIR=/app/migrations`。
+`runner-base`導出的預設值： `PORT=20128`、 `HOSTNAME=0.0.0.0`、 `OMNIROUTE_MEMORY_MB=1024`、 `NODE_OPTIONS=--max-old-space-size=1024`、 `DATA_DIR=/app/data`、 `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`。
 
-Docker 中的記憶體行為：
+Docker中的記憶體行為：
 
-- 映像會設定 `OMNIROUTE_MEMORY_MB=1024`，並從中衍生出 `NODE_OPTIONS=--max-old-space-size=1024`。
-- 實際的伺服器程序由獨立啟動器啟動；該啟動器會讀取 `OMNIROUTE_MEMORY_MB`，並附加 `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`。
-- Node 會使用重複出現的 `--max-old-space-size` 值中的最後一個，因此設定 `OMNIROUTE_MEMORY_MB` 會控制 Docker 實際採用的堆積限制。
-- 由於映像總是會設定此變數，啟動器本身依 RAM 校準的備援值在 Docker 下永遠不會生效。請針對工作負載明確提高其值（如下表）。對於 coding-agent `/v1/responses` 而言，`2048` 仍然太小。
+- 該圖像設定`OMNIROUTE_MEMORY_MB=1024`並從中導出`NODE_OPTIONS=--max-old-space-size=1024`。
+- 實際的伺服器程序由獨立啟動器啟動，它讀取`OMNIROUTE_MEMORY_MB`並附加`--max-old-space-size=<OMNIROUTE_MEMORY_MB>`。
+- 節點使用最後重複的`--max-old-space-size`值，因此設定`OMNIROUTE_MEMORY_MB`控制有效的Docker堆限制。
+- 因為影像總是設定它，所以啟動器自己的 RAM 校準後備在Docker下永遠不會應用。針對工作負載明確提高它（下表）。 `2048`對於編碼代理`/v1/responses`來說仍然太小。
 
 <a id="runtime-ram-for-coding-agents"></a>
 
-### Coding agent 的執行階段 RAM
+### 編碼代理的運行時RAM
 
-1 GiB 的 Docker 預設值是儀表板／輕量聊天的最低配置，不是正式環境的大小。較長的 `POST /v1/responses` 本文（數百則訊息、數十個工具）會在壓縮期間保留多個記憶體內圖形。兩個重疊的約 3 MiB／約 750k token 請求，曾在 **12 GiB** old-space 下中止 V8（`FATAL ERROR: Reached heap limit`），也曾觸發 16 GiB cgroup OOM。請參閱 [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)。
+1 GiB Docker預設是dashboard/light-chat底板，而不是生產尺寸。長`POST /v1/responses`主體（數百個訊息、數十種工具）在壓縮期間保留多個記憶體中圖。兩個重疊的~ 3 MiB / ~ 750k 令牌請求已中止 V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) 也擊中了 16 GiB cgroup OOM。參見[#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849)。
 
-將 cgroup `--memory` 設定為高於堆積的大小——原生緩衝區、SQLite 及壓縮中間資料都位於 V8 之外。
+尺寸**堆上方的 cgroup `--memory`** —本機緩衝區、 SQLite和壓縮中間體位於 V8 之外。
 
-| 工作負載                               | `OMNIROUTE_MEMORY_MB` | 容器／cgroup     | 注意事項                                                                     |
-| -------------------------------------- | --------------------- | ---------------- | ---------------------------------------------------------------------------- |
-| 儀表板、一次輕量聊天                   | `1024`（映像預設值）  | ≥2 GiB           |                                                                              |
-| 一個 coding agent（Claude/Codex/Grok） | `8192`                | ≥10 GiB          | 一般單一工作階段的 `/v1/responses`                                           |
-| 兩個並行的長篇 `/v1/responses`         | `10240`–`12288`       | ≥12–16 GiB       | 已測得 V8 在約 12 GiB 堆積時中止                                             |
-| 三個以上並行的長篇內容                 | 不要在單一程序中執行  | 序列化／增加 RAM | 預設的重量級准入數為 1 個進行中的請求；未增加 RAM 就提高此數值會再次導致中止 |
+| 工作量                          | `OMNIROUTE_MEMORY_MB` | 容器/cgroup      | 筆記                                                           |
+| ------------------------------- | --------------------- | ---------------- | -------------------------------------------------------------- |
+| 儀表板，一鍵聊天                | `1024` （圖片預設）   | ≥2 GiB           |                                                                |
+| 一種編碼劑（Claude/Codex/Grok） | `8192`                | ≥10 GiB          | 典型的單一會話`/v1/responses`                                  |
+| 兩個並髮長`/v1/responses`       | `10240`–`12288`       | ≥12–16 GiB       | 測量到 V8 在~ 12 GiB堆處中止                                   |
+| 三個+並發長上下文               | 不要在一個進程上      | 序列化 / 更多RAM | 預設重量級入場次數為機上 1 次；在沒有RAM下提升它會重新引入中止 |
 
-在裸機上，當 `OMNIROUTE_MEMORY_MB` **未設定**時，`omniroute serve` 會依 RAM 校準約 35% 的記憶體（限制在 `[512, 4096]`）。Docker 總是會設定 `1024`，因此官方映像中永遠不會執行這項校準。
+`omniroute serve` on bare metal calibrates ~35% of RAM (clamped `[512, 4096]`) when `OMNIROUTE_MEMORY_MB` is **unset**. Docker always sets `1024`, so that calibration never runs in the official image.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
@@ -619,31 +641,29 @@ sudo systemctl enable --now omniroute-update.path
 
 服務會在拉取前移除請求，避免失敗的執行重複循環。若未設定 `DOCKER_UPDATE_TRIGGER_FILE`，儀表板會保留手動命令流程。
 
-## 可用性：預設 SQLite 為單一複本
+## 可用性：預設SQLite是單副本
 
-標準 Docker / Kubernetes OmniRoute 是 **一個 Node 程序 + 一個 SQLite 寫入器**。在此拓撲中**不支援高可用性**。
+庫存Docker / Kubernetes OmniRoute是**一個 Node 程序+一個SQLite writer** 。高可用性是**不支援**在該拓撲上。
 
-| 限制                               | 結果                                                                                                                                                                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 單一寫入器                         | **不要**讓多個複本使用同一個 SQLite 檔案。這會損毀資料庫。                                                                                                                                                                                 |
-| 重建 / 重新啟動 / HEALTHCHECK 終止 | **正在進行中的 SSE、儀表板工作階段及記憶體內狀態都會完全中斷**。所有已連線的用戶端都會斷線。空端點期間的新請求會取得反向代理的 **`502 Bad Gateway: Unknown error`**，而不是 OmniRoute JSON — 用戶端無法將此與提供者故障區分開來 (#11015)。 |
-| 與 `/healthz` 共用同一個事件迴圈   | 忙碌的目錄或壓縮 tick 可能會延遲探查；較短的逾時接著會重新啟動**唯一的**複本。                                                                                                                                                             |
+| 約束                       | 結果                                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 單一副本                   | 做**不是**透過將副本指向一個SQLite檔案來擴展庫存部署。 SQLite序列化寫入，但OmniRoute的進程本地限制和快取不協調，並且恢復資料庫可能會讓另一個進程寫入舊檔案。在NFS或CIFS等網路磁碟區上，檔案仍可能已損壞。              |
+| 重新建立/重新啟動          | **全面停電**進行中的SSE、儀表板會話和記憶體狀態。每個連線的客戶端都會斷線。空端點視窗期間的新請求獲得反向代理**`502 Bad Gateway: Unknown error`** ，而不是OmniRoute JSON —客戶端無法將此與提供者故障 (#11015) 區分開。 |
+| 與`/healthz`相同的事件循環 | 繁忙的目錄或壓縮標記可能會延遲探測。在 Kubernetes 中，短暫的活動逾時可能會導致 kubelet 重新啟動**僅有的**複製品。                                                                                                      |
 
-**探查矩陣**（另請參閱 [Kubernetes 探查建議](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)）：
+**探針矩陣**（另請參閱[Kubernetes 探針建議](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)）：
 
-| 探查        | 目標                                                      | 不要使用                             |
-| ----------- | --------------------------------------------------------- | ------------------------------------ |
-| 活性        | `PORT` 上的 TCP（預設為 `20128`），或軟式 HTTP `/healthz` | `/api/monitoring/health`             |
-| 就緒        | HTTP `GET /healthz`                                       | 將事件迴圈忙碌視為失效的嚴格逾時設定 |
-| 深度 / 人員 | `/api/monitoring/health`                                  | 自動化 kubelet 活性探查              |
+| 探測      | 目標                                               | 請勿使用                         |
+| --------- | -------------------------------------------------- | -------------------------------- |
+| 活力      | TCP on `PORT` （預設`20128`），或軟HTTP `/healthz` | `/api/monitoring/health`         |
+| 準備狀態  | HTTP `GET /healthz`                                | 嚴格的超時將事件循環繁忙視為已死 |
+| 深淵/人類 | `/api/monitoring/health`                           | 自動化 kubelet 活躍度            |
 
-**升級：**預期每個工作階段都會中斷。如果可以，請讓用戶端先排空；預設 SQLite 上沒有滾動更新。Compose 的 `restart: unless-stopped` 加上 Docker `HEALTHCHECK` 也會在容器變成 Unhealthy 時取代唯一的程序 — 影響範圍相同。
+**升級：**預計每個會話都會下降。如果可以的話，流失客戶；預設SQLite沒有滾動更新。 Docker重新啟動策略重新啟動已退出的容器。報告`HEALTHCHECK` `unhealthy`本身不會重新啟動正在執行的容器。
 
-現成的資訊清單和 Helm 圖表位於 `deploy/kubernetes/` 及
-`deploy/helm/omniroute/` — 請參閱
-[Kubernetes 部署指南](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)。
+`deploy/kubernetes/`和`deploy/helm/omniroute/` —中的現成清單和 Helm 圖表請參閱[Kubernetes 部署指南](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)。
 
-適用於**單一複本**的 Kubernetes 片段（需要使用 Recreate；不要針對同一個 SQLite 檔案提高 `replicas`）：
+Kubernetes 片段**單一副本**（需要重新建立；不要針對一個SQLite檔案引發`replicas` ）：
 
 ```yaml
 spec:
@@ -670,9 +690,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` 睡眠會讓 kube 在 SIGTERM 前移除 Service 端點，因此**新的**流量不會再送至即將終止的程序。進行中的 `/v1/responses` SSE 會透過重量級准入租約 (#11015) 排空，最長可達 `SHUTDOWN_TIMEOUT_MS`（預設 30 秒）。仍抵達該程序的新請求會取得 `503` + `Retry-After: 5`。在替代程序 Ready 前的 Recreate 空端點間隔仍是完全中斷 — 這是 SQLite 拓撲的特性，而不是探查設定錯誤。
+`preStop` sleep 讓 kube 在SIGTERM之前刪除服務端點，所以**新的**交通停止撞擊垂死的進程。飛行中的`/v1/responses` SSE透過重量級准入租約 (#11015) 耗盡至`SHUTDOWN_TIMEOUT_MS` （預設 30 秒）。仍然到達進程的新請求會得到`503` + `Retry-After: 5`。在更換就緒之前重新建立空端點間隙仍然是硬中斷—，即SQLite拓撲，而不是探針配置錯誤。
 
-外部 Postgres / 多寫入器 HA **不是**有文件記載的標準路徑。如果需要 HA，請維持單一複本，或執行專案已另行測試並記載的拓撲。Postgres/MySQL 的工作進度位於 [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)。在該功能推出前，唯一支援增加**大型** `/v1/responses` 容量的方法，是使用 N 個彼此獨立的程序（下一節），而不是在單一磁碟區上設定 `replicas > 1`。
+外部Postgres / 多重寫入者HA是**不是**記錄的庫存路徑。如果您需要HA，請保留單一副本或執行專案已單獨測試和記錄的拓撲。 Postgres/MySQL工作位於[#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)中。在那之前，唯一受支持的繁殖方式**大的**`/v1/responses`容量是N個獨立進程（下一節），而不是一個磁碟區上的`replicas > 1`。
 
 ## 擴展：N 個獨立程序
 

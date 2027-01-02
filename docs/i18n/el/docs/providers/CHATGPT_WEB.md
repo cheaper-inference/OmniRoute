@@ -1,26 +1,29 @@
-# Providers — ChatGPT Web (Codex) (Ελληνικά)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (Ελληνικά)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-Το `chatgpt-web-codex` (ψευδώνυμο `cgpt-codex`) γεφυρώνει κύκλους αλληλεπίδρασης Codex Responses μέσω μιας
-πιστοποιημένης συνεδρίας ChatGPT σε πρόγραμμα περιήγησης. Είναι ανεξάρτητο από τον καταργημένο κοινό
-πάροχο `chatgpt-web` και χρησιμοποιεί την υλοποίηση με γνωστοποίηση MIT στον κατάλογο
-`open-sse/vendor/codex-chatgpt-web/`, ενημερωμένη έως το upstream commit v4.0.7
-`b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
+## ChatGPT Web
 
-## Κατάργηση κοινού παρόχου
+Ο ενεργός πάροχος `chatgpt-web` είναι ο ανεξάρτητος προσαρμογέας συνομιλίας προγράμματος περιήγησης που έχει αποκατασταθεί στο [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239). Τα συνηθισμένα αιτήματα συνομιλίας του μπορεί να περιλαμβάνουν εικόνες και αρχεία. Οι κλήσεις εργαλείων πελάτη είναι ξεχωριστές από τις εγγενείς εφαρμογές του ChatGPT. Η δημιουργία εικόνων, οι επεξεργασίες εικόνων και τα εγγενή αποτελέσματα Deep Research χρειάζονται τις δικές τους διαδρομές παράδοσης. Διατηρήστε το δικαίωμα λογαριασμού και την άδεια αυτοματισμού ξεχωριστά από την υποστήριξη προσαρμογέα. [όρους ChatGPT](https://openai.com/policies/terms-of-use/)
 
-Τα προηγούμενα αναγνωριστικά κοινού παρόχου `chatgpt-web` και `cgpt-web` δεν διανέμονται πλέον, επειδή δεν
-κατέστη δυνατό να επιβεβαιωθεί η προέλευση της υλοποίησής τους για pre-key/proof-of-work. Τα ρητά
-αιτήματα προς οποιοδήποτε από τα δύο αναγνωριστικά, συμπεριλαμβανομένων των αναγνωριστικών μοντέλων με αρχική κάθετο και των αποθηκευμένων ψευδωνύμων, αποτυγχάνουν
-με ασφαλή τρόπο με HTTP `410` και κωδικό **PROVIDER_RETIRED** πριν από οποιοδήποτε upstream αίτημα.
+Για να μεταφέρετε ένα αρχείο μετά από μια εγγενή εξαγωγή, μεταφορτώστε το αρχείο που επιλέξατε στο `POST /v1/files` και ανακτήστε τα byte του από `GET /v1/files/{id}/content` χρησιμοποιώντας το ίδιο κλειδί API. Η μεταφόρτωση αποθηκεύεται κάτω από αυτό το κλειδί ως αρχείο που παρέχεται από τον χρήστη.
 
-Η μετεγκατάσταση `168_retire_chatgpt_web.sql` επισημαίνει ως οριστικά καταργημένες τις αντίστοιχες συνδέσεις παρόχου και
-ακυρώνει τις ενεργές μισθώσεις συνεδριών τους. Διατηρεί το ιστορικό συνδέσεων και τις λίστες επιτρεπόμενων
-κλειδιών API· δεν προσθέτει πρόσβαση αντικατάστασης σε καμία λίστα επιτρεπόμενων. Ο πάροχος Codex και
-οι συνδέσεις του δεν επηρεάζονται από αυτήν την κατάργηση.
+### Όρια προσαρμογέα τοπικού προγράμματος περιήγησης
+
+Οι ενεργές διαδρομές συνομιλίας για `chatgpt-web` και `gemini-web` εκθέτουν `adapter_limits` στο `GET /v1/models` και στον κατάλογο του ταμπλό. Αυτές οι τιμές περιγράφουν τον χειρισμό αιτημάτων από OmniRoute. Τα πεδία διακριτικού εξακολουθούν να περιγράφουν το πλαίσιο του μοντέλου και τα διαμορφωμένα όρια. Το ξεχωριστό πεδίο `account_context_window` είναι `null` επειδή ο κατάλογος δεν μπορεί να επιβεβαιώσει το παράθυρο περιβάλλοντος του συνδεδεμένου λογαριασμού.
+
+- ChatGPT Web προετοιμάζει έως και 24.000 μονάδες κώδικα UTF-16 από προεπιλογή. Ορίστε `CHATGPT_WEB_MAX_PROMPT_CHARS` σε μια τιμή από 4.000 έως 200.000 για να αλλάξετε το όριο. το πεδίο `max_prepared_prompt_characters` αναφέρει την τιμή σε χρήση. Ένα μοναχικό υπερμεγέθη μήνυμα χρήστη απορρίπτεται και παλαιότερες στροφές σε μεγαλύτερα ιστορικά ενδέχεται να συμπυκνωθούν. Ο προσαρμογέας εξετάζει τα συνημμένα στο υποβληθέν ιστορικό. Δέχεται έως και 10 συνημμένα, 20 MiB ανά εικόνα, 50 MiB ανά άλλο αρχείο και 50 MiB συνολικά.
+- Gemini Web (`gweb`) δέχεται συνημμένα από το τελευταίο μήνυμα χρήστη. Ο προσαρμογέας περιορίζει το μήνυμα σε 10 συνημμένα, 100 MiB ανά αρχείο μη βίντεο και 2 GiB ανά βίντεο. Το πεδίο `max_total_video_seconds` αναφέρει την τοπική ρύθμιση `GEMINI_WEB_MAX_VIDEO_SECONDS`, η οποία είναι προεπιλεγμένη στα 300 δευτερόλεπτα. Ισχύει για MP4, MOV (QuickTime) και 3GP (3GPP), τις μορφές που αναφέρονται στο `video_duration_limit_mime_types`. Ο προσαρμογέας απορρίπτει αρχεία σε αυτές τις μορφές εάν δεν μπορεί να διαβάσει τη διάρκειά τους. Στείλτε ξανά ένα παλαιότερο συνημμένο εάν μια συνέχεια χρειάζεται το περιεχόμενό του.
+
+### Κοινή συνταξιοδότηση παρόχου
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) απέσυρε την προηγούμενη κοινή εφαρμογή επειδή δεν ήταν δυνατή η εκκαθάριση της προέλευσής της. Το Migration `168_retire_chatgpt_web.sql` καταργεί τις προηγούμενες συνδέσεις και ακυρώνει τις ενεργές μισθώσεις περιόδου λειτουργίας τους, ενώ διατηρεί το ιστορικό σύνδεσης και τις λίστες επιτρεπόμενων κλειδιών API. Τα ρητά αιτήματα `cgpt-web`, συμπεριλαμβανομένου του μοντέλου IDs με πρόθεμα κάθετου και των επίμονων ψευδωνύμων, εξακολουθούν να αποτυγχάνουν με HTTP `410` και τον κωδικό**PROVIDER_RETIRED** πριν από οποιοδήποτε αίτημα ανάντη.
+
+## ChatGPT Web (Codex)
+
+`chatgpt-web-codex` (ψευδώνυμο `cgpt-codex`) γεφυρώνει Codex Οι απαντήσεις εναλλάσσονται μέσω μιας επαληθευμένης περιόδου λειτουργίας προγράμματος περιήγησης ChatGPT. Είναι ανεξάρτητο από τον κοινό προσαρμογέα `chatgpt-web` και χρησιμοποιεί την εφαρμογή που έχει παρατηρηθεί από το MIT κάτω από `open-sse/vendor/codex-chatgpt-web/`, ανανεωμένη μέσω του upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494`.
 
 ## Προαπαιτούμενα
 
@@ -119,7 +122,7 @@ VNC μπορεί να χρησιμοποιηθεί για ανάκτηση. Το
 
 ## Επαλήθευση
 
-Εκτελέστε τους ελέγχους του παρόχου χωρίς να καλέσετε τον παροπλισμένο πάροχο:
+Εκτελέστε τα στοιχεία ελέγχου παρόχου χωρίς να επικαλεστείτε τον αποσυρθέντα πάροχο:
 
 ```bash
 node --import tsx/esm --test \\
@@ -128,7 +131,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-Οι έλεγχοι προστασίας από παλινδρόμηση του παροπλισμού βρίσκονται στα:
+Οι συνταξιοδοτικοί φρουροί παλινδρόμησης ζουν σε:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

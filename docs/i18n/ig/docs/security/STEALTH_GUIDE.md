@@ -241,51 +241,53 @@ Jiri env gbanye ma ọ bụ gbanyụọ ya maka provider ọ bụla (lee n'okpur
 
 ---
 
-## Proxy MITM (Antigravity, Linux/macOS/Windows)
+## MITM Proxy (Antigravity, Linux/macOS/Windows)
 
-Maka CLI ndị enweghị ike iji `OPENAI_BASE_URL` tụgharịa binary ha, OmniRoute na-agba proxy mpaghara nke na-akwụsị TLS. Endpoint ndị ahụ dị n'okpuru `src/app/api/cli-tools/antigravity-mitm/`.
+Maka CLIs nke enweghị ike ibugharị ọnụọgụ abụọ ya site na `OPENAI_BASE_URL`, OmniRoute na-eme proxy na-akwụsị TLS mpaghara. Ebe njedebe na-ebi n'okpuru `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Usoro  | Endpoint                                | Ebumnuche                                         |
-| ------ | --------------------------------------- | ------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Ọnọdụ — ọ na-agba, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Bido MITM (chọrọ `apiKey` + `sudoPassword`)       |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Kwụsị MITM                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Depụta alias model                                |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Chekwaa alias model maka otu ngwá ọrụ             |
+| Usoro  | Ebe njedebe                             | Ebumnuche                                           |
+| ------ | --------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Ọnọdụ — na-agba ọsọ, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Malite MITM (chọrọ `apiKey` + `sudoPassword`)       |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Kwụsị MITM                                          |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Ndepụta aha aha nlereanya                           |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Chekwa utu aha nlereanya maka ngwaọrụ               |
 
-Host ebumnuche a na-egbochi: **`daily-cloudcode-pa.googleapis.com`** (upstream nke Antigravity).
+Onye nnabata egbochiri ebumnuche:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's upstream).
 
 ### Usoro mmalite (`src/mitm/manager.ts::startMitm`)
 
-1. Jiri `selfsigned` mepụta cert nke aka ya bịanyere aka na ya (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. Wụnye cert n'ụlọ nchekwa ntụkwasị obi nke sistemụ — `cert/install.ts`
-3. Tinye ndebanye hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Mee ka `src/mitm/server.cjs` malite site na `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ndabara `443`)
-5. Debe PID na `<DATA_DIR>/mitm/.mitm.pid`
+1. Mepụta asambodo ejiri aka ya bịa site na `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Wụnye asambodo na ụlọ ahịa ntụkwasị obi sistemu — `cert/install.ts`
+3. Tinye ntinye ndị ọbịa `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` na `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (mgbe niile `443`)
+5. Na-aga n'ihu PID ka `<DATA_DIR>/mitm/.mitm.pid`
 
-### Nchọpụta ụlọ nchekwa ntụkwasị obi Linux n'ụzọ mgbanwe — `cert/install.ts`
+### Linux nchọta ụlọ ahịa ntụkwasị obi — `cert/install.ts`
 
-`getLinuxCertConfig()` na-agagharị na ndepụta mkpa wee họrọ directory mbụ dị adị:
+`getLinuxCertConfig()` na-aga na ndepụta mkpa wee họrọ akwụkwọ ndekọ aha mbụ dị:
 
-| Ezinụlọ distro           | Directory                                   | Iwu mmelite              |
+| Ezinụlọ Distro           | Akwụkwọ ndekọ aha                           | Melite iwu               |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Aha faịlụ cert: `omniroute-mitm.crt`. A na-eji `getCertFingerprint()` tụnyere fingerprint (SHA-1 nke DER).
+Aha faịlụ: `omniroute-mitm.crt`. Egwuregwu akara mkpịsị aka site na `getCertFingerprint()` (SHA-1 nke DER).
 
-Ọzọkwa, `updateNssDatabases()` na-etinye ya n'ime DB NSS nke onye ọrụ ọ bụla mgbe `certutil` dị: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, profaịlụ Firefox niile (gụnyere snap), n'okpuru aha otutu **`OmniRoute MITM Root CA`**.
+Na mgbakwunye, `updateNssDatabases()` na-etinye n'ime onye ọrụ NSS DBs mgbe `certutil` dị: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, profaịlụ Firefox niile (gụnyere snap), n'okpuru aha otutu.**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell nwere ikike dị elu → `certutil -addstore Root`
+- **Windows:** elu PowerShell → `certutil -addstore Root`
 
-### Nyocha ikike
+### Auth
 
-Endpoint MITM niile chọrọ nyocha ikike njikwa (`requireCliToolsAuth`). A na-edobe okwuntughe sudo na cache n'ime scope nke modulu (ọ bụghị `globalThis` ma ọlị), a na-ehichapụkwa ya na `stopMitm()`.
+Ebe ngwụcha MITM niile chọrọ nyocha njikwa (`requireCliToolsAuth`). A na-echekwa paswọọdụ sudo na modul scope (ọ dịghị mgbe `globalThis`) ma kpochapụ ya na `stopMitm()`.
+
+---
 
 ## Onye nnọchi anya onye ọrụ wepụrụ — env vars (`.env.example` ngalaba 12)
 

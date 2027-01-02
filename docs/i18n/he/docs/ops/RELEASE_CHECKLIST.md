@@ -38,7 +38,16 @@ npm run test:e2e           # אופציונלי אך מומלץ
 
 **הגדרה חד פעמית (בעלים):** חבילת npmjs.com → `omniroute` → הגדרות → _Trusted Publisher_ → GitHub: בעל `diegosouzapw`, repo `OmniRoute`, זרימת עבודה `npm-publish.yml` (סביבה: אין). עד שזה קיים, השלב האוטומטי נכשל עם `ENEEDAUTH`: שליחה מחדש עם `publish_mode=staged` (למטה) או `direct`.
 
-שלח `npm-publish.yml` על השופט המועמד עם `dry_run=true` כדי לאמת את ה-tarball שלו ולהתקין מטריצה מבלי לפרסם. סיכום הריצה מתעד את ה- SHA-256.
+**חובה לפני כל תג:** שלחו `npm-publish.yml` עם `dry_run=true` על ה-commit הסופי. הוא בונה, אורז, מאתחל ומתקין את ה-tarball כמו שהפרסום עושה, מבלי לפרסם; סיכום הריצה מתעד את ה- SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **יָרוֹק** פירושו של `publish` וכל רגל `validate-npm-install` הצליחה ומשרות ההוצאה לאור דילגו.
+- **אָדוֹם** פירושו ללא תג: תקן את ענף השחרור ותעשה חזרות על הראש החדש.
+- חזרו שוב כאשר קובץ שנשלח השתנה מאז החזרה, או כאשר הוא בן יותר מ-24 שעות: `npm install` פותר טווחי תלות ביום שבו הוא פועל.
+- התג עובר על commit של `main`. הפעל `git fetch origin main`. אם `git diff --name-only <rehearsed commit> origin/main` מפרט קובץ שנשלח, חזרו גם על `main` (`--ref main`).
 
 ### פרסום מבוים (על פי בקשה — `publish_mode=staged`)
 
@@ -107,12 +116,12 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 
 ### גרסה ויומן שינויים
 
-- [ ] הפעל `/version-bump-cc <patch|minor|major>` (מיומנות קוד Claude )
+- [ ] הפעלת `/version-bump-cc <patch|minor|major>` (מיומנות Claude Code )
   - בליטות `package.json`, `electron/package.json`
   - מחדש `CHANGELOG.md` מ-git commits מאז התג האחרון
   - מעדכן את תגי README.md
 - [ ] סקור באופן ידני CHANGELOG.md ונקה הודעות commit במידת הצורך
-- [ ] ודא שקטע הסמר האחרון ב- `CHANGELOG.md` שווה ל- `package.json`
+- [ ] ודא שקטע הסמר האחרון ב- `CHANGELOG.md` שווה לגרסת `package.json`
 - [ ] שמור `## [Unreleased]` כקטע יומן השינויים הראשון לעבודה הקרובה
 - [ ] עדכון `docs/openapi.yaml` → `info.version` חייב להיות שווה לגרסת `package.json`
 
@@ -145,7 +154,7 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 
 - **התחייבות מראש:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
 - **דחיפה מראש:** שערים דטרמיניסטיים מהירים — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (הופעל 2026-06-13). מוציא בכוונה `test:unit` (איטי; מכוסה בעבודת CI `test-unit` ).
-  - הפעל `npm run test:unit` באופן ידני לפני דחיפת ענפי שחרור.
+  - הפעל `npm run test:unit` ידנית לפני דחיפת ענפי שחרור.
 
 אם הוק נכשל: תקן את הבעיה הבסיסית, אל תעקוף עם `--no-verify`.
 
@@ -153,7 +162,7 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 
 כל ההתחייבויות הקשורות לשחרור חייבות להיות בפורמט `type(scope): subject`.
 
-**סוגים תקפים:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**סוגים חוקיים:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
 **היקפים תקפים:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain` `authz`
 
@@ -162,15 +171,15 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 ### תיעוד
 
 - [ ] אישורי `npm run check:docs-sync` (הפעלה אוטומטית על ידי התחייבות מראש)
-- [ ] `npm run check:docs-all` עובר. ה- `check:deprecated-versions` המייעצי שלו מסמן גרסאות המיוחסות במפורש ל- OmniRoute (3.6.x ומעלה) ומתעלם מתאריכים.
+- [ ] `npm run check:docs-all` עובר. `check:deprecated-versions` המייעצת שלו מסמן גרסאות המיוחסות במפורש ל- OmniRoute (3.6.x ומעלה) ומתעלם מתאריכים.
 - [ ] `npm run check:env-doc-sync` exits 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env חוזה שלם
-- [ ] `npm run check:doc-links` יוצא מ-0 — ללא אזכורים פנימיים שבורים לאחר ארגון מחדש
+- [ ] `npm run check:doc-links` יוצא מ-0 — ללא הפניות פנימיות שבורות לאחר ארגון מחדש
 - [ ] `docs/architecture/ARCHITECTURE.md` נבדק עבור storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` נבדק עבור env var וסחיפה תפעולית
 - [ ] אם `.env.example` השתנה: `docs/reference/ENVIRONMENT.md` עודכן
 - [ ] אם לתכונה חדשה יש UI: `docs/guides/USER_GUIDE.md` מזכיר אותה
 - [ ] אם לתכונה חדשה יש API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` עודכן
-- [ ] אם תכונה חדשה היא מודול: קיים `docs/<MODULE>.md` ייעודי
+- [ ] אם תכונה חדשה היא מודול: `docs/<MODULE>.md` ייעודי קיים
 - [ ] אם שובר שינוי: `docs/guides/TROUBLESHOOTING.md` יש הערת הגירה
 
 ### i18n
@@ -216,9 +225,9 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 
 המאגר משתמש בשלוש ספריות פלט נפרדות — אף פעם לא מערבבים ביניהן:
 
-| מַדרִיך   | מַטָרָה                                                     | במעקב?        |
+| מַדרִיך     | מַטָרָה                                                        | במעקב?        |
 | --------- | ----------------------------------------------------------- | ------------- |
-| `src/`    | מקור יישום (TypeScript / TSX)                               | כֵּן          |
+| `src/`    | מקור יישום (TypeScript / TSX)                               | כֵּן            |
 | `.build/` | בניית תוצרי ביניים — `next build` (`distDir`)               | לא (בגייגנור) |
 | `dist/`   | חבילת npm — הניתן למשלוח מורכבת על ידי `assembleStandalone` | לא (בגייגנור) |
 
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` קיים לאחר בנייה
 - [ ] עשן אופציונלי מקומי ארוז בזמן ריצה: `npm run dev:candidate -- validate` לאחר `npm run dev:candidate -- build` מאתחל את ה-tarball הארוז על `DATA_DIR` מבודד ובודק `/api/health` + `/v1/models` (ראה [תרומה דרך הזהב](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### תיוג ושחרור
 
-- [ ] הפעל `/generate-release-cc` (מיומנות קוד Claude ):
+- [ ] לפני מיזוג השחרור PR: כל רגל של** אימות התקנת Docker** הצליח על ראשו. סגירת PR מבטלת את הריצות שעדיין יש לה בתור או בתהליך
+- [ ] לפני התגית: חזרת `npm-publish.yml` (`dry_run=true`) ירוקה ל-commit to tag ( [פרטים](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] בראש השחרור של PR, עבודות `Lint`, `Build` ו- `Unit Tests` הסתיימו כ- `success`. `Gate / CI` עובר גם כאשר דילגו עליהם
+- [ ] לאחר המיזוג, הפעל `git fetch origin main` והשווה את הקבצים: `git diff --name-only <release PR head> origin/main`. אין פלט אומר `main` יש את אותם קבצים כמו ה- PR. לפני התג, המתן לכל עבודה של הרצה של `main`, כי חלק רצים רק שם, כגון `Ecosystem E2E` ו- `Electron Package Smoke`. יוצאי הדופן הם `Unit Tests`, שכבר עברו על PR, והעבודות שצריכות אותם: `Coverage`, `SonarQube`, `Gate / CI` ו- `CI Dashboard`. קרא אותם כשהריצה מסתיימת. עבודה אדומה עוצרת את התג עד שמישהו קורא אותו. כל פלט אומר לחכות לכל הריצה. כך או כך, החזרת npm והתקנות Docker למעלה נשארות נדרשות
+- [ ] הפעל `/generate-release-cc` (מיומנות Claude Code ):
   - יוצר תג `vX.Y.Z`
   - דוחף תג וענף
   - פותח GitHub Release עם גוף השינויים
   - מצרף מתקיני Electron (אם בנויים)
+
+סטטיסטיקת השחרור מגיעה מה- `CHANGELOG.md` של התג, אז בדוק את הסכומים שלו לפני התיוג. לגוף שנוסח לפני הפיוס האחרון יכולים להיות ספירות אחרות. עבד את שני הקבצים יחד** לאחר תיוג** , והפסק אם העיבוד נכשל. ספר החשבונות המלא יכול לחרוג ממגבלת הגוף של GitHub של 125,000 תווים, כך שהוא נכנס לקובץ המצורף והגוף שומר על הטיוטה שנאספה עם הנתונים הסטטיסטיים המתויגים.
+
 - [ ] או ידנית:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+הטיעון השלישי הוא טיוטת Markdown שנאספה: שדרוג הערות, דגשים וקרדיטים. בלעדיו, לגוף יש רק את הנתונים הסטטיסטיים המתויגים ומצביע לקובץ המצורף.
+
+השתמש בספריית פלט חדשה. הטיוטה חייבת לכלול קטע `Release by the numbers` אחד עם שתי שורות התורמים. אם תווית `Entries by type` הסמוכה שלו קיימת, יש לעקוב אחריה את הטבלה שלה. המעבד מחליף את הטבלאות שנוצרו בגרסה המתויגת ושומר על הדגשים שמסביב; הוא אף פעם לא קורא את יומן השינויים של עץ העבודה או מחשב מחדש את סכומי התורמים. בדוק את הגוף והנכס המעובדים לפני פרסום או עדכון של מהדורת GitHub. אל תפרסם את הטיוטה המוקדמת יותר.
 
 ### לִפְרוֹס
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### לאחר השחרור
 
-- [ ] הפעל `/capture-release-evidences-cc` (מיומנות קוד Claude )
+- [ ] לפני פתיחת ה- PR שמחזיר `main` לענף השחרור הבא, הפעל את כלל הקטלוג ש- PR יעמוד בפניו. הפעל אותו על הענף של PR עצמו (בסניף השחרור הוא מדפיס `SKIP`), כאשר `BASE_SHA` מוגדר לקצה ענף השחרור: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, ואז שוב עם `--catalog=cli`. פתח את ה- PR מוכן לבדיקה, לא כטיוטה
+- [ ] הפעלת `/capture-release-evidences-cc` (מיומנות Claude Code )
   - לוכד WebP screenshots/recordings של תכונות חדשות
   - מצרף להערות שחרור/פוסט בבלוג
 - [ ] עדכון GitHub Discussions / Discord עם הודעת שחרור
@@ -335,33 +364,25 @@ npm run build:release
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` מחזיר `403 LOCAL_ONLY`
 - [ ] תגובות שגיאה מ-`/api/services/*` אינן מכילות `err.stack` או נתיבי קבצים מוחלטים
 
-## בדיקות עבור v3.8.0+
+## v3.8.0 בדיקות +
 
-לפני הפצת גרסת v3.8.x כלשהי, יש לוודא גם את הפריטים הבאים:
+לפני משלוח כל מהדורת v3.8.x, אמת את הפריטים הנוספים הבאים:
 
-- [ ] `omniroute --tray` עולה ב-macOS‏ (systray2 מותקן בתוך `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` עולה ב-Linux‏ (דורש DISPLAY; שגיאה מבוקרת אם הוא אינו מוגדר)
-- [ ] `omniroute --tray` עולה ב-Windows‏ (PowerShell NotifyIcon, ללא קבצים בינאריים נוספים)
-- [ ] `omniroute config tray enable` יוצר רשומת הפעלה אוטומטית; השבתה מסירה אותה
-- [ ] `npm install -g omniroute@<this-version>` מפעיל את postinstall ללא יציאה קטלנית
-- [ ] נתיב העדכון שומר על תלויות אופציונליות: `omniroute update --apply` ומנגנון העדכון האוטומטי
-      מפעילים `npm install -g … --include=optional` כדי ש-`optionalDependencies`‏ (better-sqlite3,
-      keytar, tls-client, ומחסנית ה-SLM של llmlingua:‏ `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) ישרדו עדכון. שכבת ה-SLM מסוג ultra עם `modelPath` זקוקה גם למודל
-      tinybert, שמורד אוטומטית אל `${DATA_DIR}/models/llmlingua` בשימוש הראשון. לאחר מכן, postinstall
-      (`scripts/build/colocateOptionals.mjs`) ממקם יחד את מכלול התלויות האופציונליות של ה-SLM בתוך
-      `dist/node_modules`, כך שה-worker פותר מופע יחיד של `@huggingface/transformers` ^4.2.0
-      — ה-trace העצמאי מאגד רק את transformers, ולא את התלויות האופציונליות המיובאות דינמית,
-      ולכן בלעדי זאת ה-worker יטען את llmlingua-2 מול transformers שבשורש, ושכבת ה-SLM תיכשל בשקט במצב fail-open.
-- [ ] `omniroute status` פועל ללא `.env` (נתיב אסימון CLI,‏ loopback בלבד)
-- [ ] `curl http://localhost:20128/api/shutdown` מחזיר 401 (נתיב מוגן תמיד)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` מחזיר 401 (הגנת loopback)
-- [ ] סביבת הריצה של SQLite מזוהה כ-`bundled` בהפעלה הראשונה (הקובץ הבינארי המצורף תקין עבור הפלטפורמה)
-- [ ] סביבת הריצה של SQLite חוזרת ל-`runtime` כאשר `node_modules/better-sqlite3` נמחק
-- [ ] מסנן MCP החכם דוחס פלט אמיתי של `playwright-mcp browser_snapshot` (הפחתה של 50% לפחות)
-- [ ] כל 10 הקבצים `skills/omniroute*/SKILL.md` זמינים לציבור דרך כתובת URL גולמית של GitHub
-- [ ] אשף הקליטה מציג את שלב הסיור בשכבות "כיצד זה עובד" בהגדרה חדשה
-- [ ] ווידג'ט כיסוי השכבות בלוח הבקרה הראשי מציג ספירות של שכבות מוגדרות/פעילות
+- [ ] מגפי `omniroute --tray` ב- macOS (systray2 מותקן ב- `~/.omniroute/runtime/`)
+- [ ] מגפי `omniroute --tray` ב- Linux (דורש DISPLAY; שגיאה חיננית אם לא הוגדרה)
+- [ ] מגפי `omniroute --tray` על Windows (PowerShell NotifyIcon, ללא קבצים בינאריים נוספים)
+- [ ] `omniroute config tray enable` יוצר כניסה אוטומטית; השבתה מסיר אותו
+- [ ] `npm install -g omniroute@<this-version>` פועל לאחר ההתקנה ללא יציאה קטלנית
+- [ ] נתיב העדכון שומר על הגדרות אופציונליות: `omniroute update --apply` והעדכון האוטומטי מפעילים `npm install -g … --include=optional` כך `optionalDependencies` (better-sqlite3, keytar ו-llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) ישרדו עדכון. ה-ultra `modelPath` SLM tier זקוק גם לדגם tinybert, שהוורד אוטומטית ל- `${DATA_DIR}/models/llmlingua` בשימוש ראשון. Postinstall (`scripts/build/colocateOptionals.mjs`) לאחר מכן מאתר את הסגירה האופציונלית SLM לתוך `dist/node_modules` כך שהעובד פותר מופע SINGLE `@huggingface/transformers` ^4.3.2 — המעקב העצמאי מאגד רק שנאים, לא את האופציונליים המיובאים באופן דינמי, כך שבלעדיו העובד יטען llmlingua-2 כנגד שכבת השנאים של ה-sil-ent של השורש ויפתח את ה- SLM.
+- [ ] `omniroute status` עובד ללא `.env` (נתיב אסימון CLI, loopback בלבד)
+- [ ] `curl http://localhost:20128/api/shutdown` מחזירה 401 (מסלול מוגן תמיד)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` מחזירה 401 (לופ-בק גארד)
+- [ ] זמן ריצה SQLite נפתר ל- `bundled` בהפעלה הראשונה (בינארי מאגד תקף לפלטפורמה)
+- [ ] זמן הריצה SQLite חוזר ל- `runtime` כאשר `node_modules/better-sqlite3` נמחק
+- [ ] מסנן MCP חכם דוחס פלט `playwright-mcp browser_snapshot` אמיתי (הפחתה של 50%≥)
+- [ ] כל 10 קבצי `skills/omniroute*/SKILL.md` ניתנים לשליפה ציבורית באמצעות URL GitHub
+- [ ] אשף ההטמעה מציג את שלב הסיור בשכבת "איך זה עובד" בהגדרה חדשה
+- [ ] ווידג'ט כיסוי שכבת לוח המחוונים הביתי מציג ספירות configured/active
 
 ---
 
@@ -413,7 +434,7 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-הריצה עושה `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, אורזת את ה-tarball, מפעילה `npm run check:pack-boot` (סודות מזויפים, ארעיית נתונים dir), אורזת מחדש ונכשלת אלא אם הדיג'סט זהה, ואז מתעדת `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI ו-bundi attler the — מדיניות `scripts/release/artifact-identity.mjs` עבודה נפרדת. קידום תצוגה מקדימה פירושו התקנת הטרבול הזה: לעולם אל תבנה מחדש מהמקור.
+הריצה עושה `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, אורזת את ה-tarball, מריצה `npm run check:pack-boot` (סודות מזויפים, ארעיית נתונים dir), אורזת מחדש ונכשלת אלא אם הדיג'סט זהה, ואז מתעדת `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, build arch, ABI policy, zq policy `scripts/release/artifact-identity.mjs` — מעיד על הטרבול בעבודה נפרדת. קידום תצוגה מקדימה פירושו התקנת הטרבול הזה: לעולם אל תבנה מחדש ממקור.
 
 ### החתך (3.9.0, אחרי GO)
 

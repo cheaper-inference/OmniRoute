@@ -177,17 +177,21 @@ Persistiu em `<DATA_DIR>/server.env`. `DATA_DIR` resolve para:
 
 ## Pesquisa de ficheiro de ambiente
 
-Antes de gerar o servidor, o processo principal (`getPreferredEnvFilePath()` em `electron/main.js`) escolhe** um** Ficheiro `.env` : o primeiro deles que existe.
+Antes de gerar o servidor, o processo principal (`readEnvFile()` em `electron/lib/envFileRules.js`) escolhe** um** Ficheiro `.env` : o primeiro deles que existe.
 
 1. `$DATA_DIR/.env`, quando `DATA_DIR` está definido no ambiente com o qual a aplicação foi iniciada.
 2. `<resolved DATA_DIR>/.env`, utilizando os mesmos padrões anteriores: `%APPDATA%\omniroute\.env` em Windows, `$XDG_CONFIG_HOME/omniroute/.env` ou `~/.omniroute/.env` em Linux e macOS.
-3. `.env` no diretório de trabalho do processo.
+3. `.env` no diretório de trabalho do processo, a pasta a partir da qual a aplicação foi aberta.
 
-O processo principal apenas lê esse ficheiro; os candidatos posteriores não são fundidos. O ambiente do servidor é então construído com esta precedência (a mais elevada primeiro):
+Os dois primeiros podem definir todas as variáveis. O terceiro segue a mesma regra da linha de comandos: pode definir apenas `REQUIRE_API_KEY` (para o ligar), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` e `FORCE_COLOR`. Quando tem outras linhas, uma mensagem nomeia-as e mostra o ficheiro para o qual as deve mover. No modo headless os nomes vão apenas para o log. Se uma das linhas for `DATA_DIR`, escreva o caminho completo dessa pasta no novo ficheiro.
+
+O processo principal apenas lê o ficheiro escolhido; os candidatos posteriores não são fundidos. O ambiente do servidor é então construído com esta precedência (a mais elevada primeiro):
 
 1. O ambiente do processo Electron (variáveis herdadas de tudo o que iniciou a aplicação).
 2. O ficheiro `.env` selecionado.
 3. `<DATA_DIR>/server.env` (os segredos do bootstrap acima).
+
+Um valor vazio nunca substitui um de nível inferior, pelo que `JWT_SECRET=` numa cópia de `.env.example` deixa o segredo guardado em utilização.
 
 O ambiente do processo é capturado quando a aplicação é iniciada, pelo que uma variável de ambiente do sistema ou do utilizador definida enquanto a aplicação está em execução (incluindo enquanto permanece na bandeja após a janela ser fechada) não chega ao servidor até que a aplicação seja totalmente terminada e reiniciada. Para botões de tempo de execução como `CONTEXT_LENGTH_<PROVIDER>` (consulte [Variáveis de ambiente: comprimento do contexto por fornecedor](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), prefira o ficheiro `.env` e saia completamente (bandeja,** Despedir-se** ) e relançar.
 
@@ -197,6 +201,15 @@ O ambiente do processo é capturado quando a aplicação é iniciada, pelo que u
 - macOS: `titleBarStyle: "hiddenInset"`, semáforo em `{ x: 16, y: 16 }`.
 - Windows/Linux: barra de título nativa.
 - O botão Fechar minimiza para o tabuleiro; o menu da bandeja tem** Abrir OmniRoute** ,** Abra o painel** (navegador externo),** Porta do servidor** submenu,** Verifique se existem atualizações** ,** Despedir-se** .
+
+### Correndo sem janela
+
+Inicie a aplicação com `--headless` para executar o seu servidor sem janela e sem ícone na bandeja. Não lhe abre um browser: abra o painel em `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` também desliga o painel (consulte [Modo sem cabeça](./HEADLESS.md) ).
+
+- **Escreva exatamente `true`.** O servidor e o CLI também aceitam `1`, `yes` e `on`. Na aplicação, estes valores abrem a janela em `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Defina-o no ambiente a partir do qual a aplicação é iniciada.** Um ficheiro `.env` chega ao servidor, mas não à janela, pelo que surge o mesmo erro, mesmo com `true`.
+- **Para verificar se está a funcionar,** abra `http://127.0.0.1:20128/api/monitoring/health`. Iniciar a aplicação novamente não mostra nada.
+- **Para parar com isso,** utilize o terminal que iniciou a aplicação. Sem tabuleiro não há** Despedir-se** menu, e a aplicação imprime lá `Press Ctrl+C to terminate the process.` quando o seu servidor estiver pronto.
 
 ## Política de segurança de conteúdos
 

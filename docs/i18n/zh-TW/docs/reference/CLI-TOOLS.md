@@ -4,15 +4,15 @@
 
 ---
 
-OmniRoute 整合了分布於三個專用儀表板頁面的三類 CLI 工具：
+OmniRoute與分佈在三個專用儀表板頁面上的三類CLI工具整合：
 
-| 頁面             | 路由                    | 概念                                                                 | 數量         |
-| ---------------- | ----------------------- | -------------------------------------------------------------------- | ------------ |
-| **CLI 程式碼**   | `/dashboard/cli-code`   | 指向 OmniRoute 的程式設計工具（Client → CLI → OmniRoute → Provider） | 26           |
-| **CLI 代理程式** | `/dashboard/cli-agents` | 指向 OmniRoute 的自主代理程式（相同流程，但範圍更廣）                | 11           |
-| **ACP 代理程式** | `/dashboard/acp-agents` | OmniRoute 透過 stdio/ACP 以後端形式啟動的 CLI（反向流程）            | 請參閱註冊表 |
+| 頁          | 路線                    | 概念                                                             | 數數         |
+| ----------- | ----------------------- | ---------------------------------------------------------------- | ------------ |
+| **CLI代碼** | `/dashboard/cli-code`   | 你指向OmniRoute的編碼工具（Client → CLI → OmniRoute → Provider） | 25           |
+| **CLI代理** | `/dashboard/cli-agents` | 您指向OmniRoute自治代理（相同流程，範圍更廣）                    | 11           |
+| **ACP代理** | `/dashboard/acp-agents` | CLIs， OmniRoute透過stdio/ACP作為後端產生（反向流）              | 請參閱註冊表 |
 
-舊版路由會透過 308 重新導向：`/dashboard/cli-tools` → `/dashboard/cli-code`、`/dashboard/agents` → `/dashboard/acp-agents`。
+舊路由透過 308 重定向： `/dashboard/cli-tools` → `/dashboard/cli-code`、 `/dashboard/agents` → `/dashboard/acp-agents`。
 
 ---
 
@@ -105,42 +105,45 @@ omniroute setup-omp
 
 ---
 
-## 1. CLI代碼目錄（28個工具）
+## 1. CLI代碼目錄（30個工具）
 
 `/dashboard/cli-code`中出現的所有工具。那些帶有`baseUrlSupport: none`連接通過MITM或手動指南而不是自訂基礎URL：
 
-| ID           | 姓名                  | 小販                  | baseUrlSupport | configType   | acpSpawnable |
-| ------------ | --------------------- | --------------------- | -------------- | ------------ | ------------ |
-| 克勞德       | Claude代碼            | Anthropic             | 滿的           | 環境         | 真的         |
-| 法典         | OpenAI Codex CLI      | OpenAI                | 滿的           | 風俗         | 真的         |
-| 零碼         | ZCode （GLM編碼計劃） | 愛                    | 沒有任何       | 風俗         | 錯誤的       |
-| 克萊因       | Cline                 | OSS （前克勞德·戴夫） | 滿的           | 風俗         | 真的         |
-| 公斤         | 基洛程式碼            | 基洛組織              | 滿的           | 風俗         | 錯誤的       |
-| 袋鼠         | 袋鼠程式碼            | 袋鼠 (OSS)            | 滿的           | 指導         | 錯誤的       |
-| 繼續         | 繼續                  | 繼續.dev              | 滿的           | 指導         | 錯誤的       |
-| 助理         | 艾德爾                | OSS （P.高蒂爾）      | 滿的           | 指導         | 真的         |
-| 鍛造         | ForgeCode             | HQ                    | 滿的           | 風俗         | 真的         |
-| 程式碼       | 程式碼                | 1傑黃 (OSS)           | 滿的           | 風俗         | 錯誤的       |
-| 深度搜尋-tui | DeepSeek TUI          | 獵人弓 (OSS)          | 滿的           | 風俗         | 錯誤的       |
-| 碼鯨         | CodeWhale             | 赫姆本 (OSS)          | 滿的           | 風俗         | 錯誤的       |
-| 開放程式碼   | OpenCode              | 異常（前 SST）        | 滿的           | 指導         | 真的         |
-| 機器人       | 工廠機器人            | 工廠AI                | 部分的         | 指導         | 錯誤的       |
-| 副駕駛       | GitHub Copilot CLI    | GitHub/MS             | 滿的           | 風俗         | 錯誤的       |
-| 遊標 CLI     | Cursor CLI            | 任何領域              | 部分的         | 指導         | 真的         |
-| 冶煉         | 冶煉                  | 倫納德塞爾 (OSS)      | 滿的           | 風俗         | 錯誤的       |
-| 圓周率       | Pi（pi 編碼代理）     | M.澤克納（OSS）       | 滿的           | 風俗         | 錯誤的       |
-| 格羅克構建   | Grok構建              | xAI                   | 滿的           | 風俗         | 錯誤的       |
-| 壓碎         | 壓碎                  | OSS （魅力）          | 滿的           | 風俗         | 錯誤的       |
-| 麴           | Qwen代碼              | Alibaba               | 滿的           | 指導         | 真的         |
-| 開放克勞德   | OpenClaude            | 吉特勞布（OSS）       | 滿的           | 指導         | 錯誤的       |
-| 澤德         | Zed                   | Zed實業               | 滿的           | 指導         | 錯誤的       |
-| 游標         | Cursor                | 任何領域              | 沒有任何       | 指導         | 錯誤的       |
-| 反重力       | Antigravity           | Google                | 沒有任何       | 中間人       | 錯誤的       |
-| 愛馬仕       | 赫爾墨斯              | 諾斯研究              | 沒有任何       | 指導         | 錯誤的       |
-| 基羅         | Kiro AI               | Amazon                | 沒有任何       | 中間人       | 錯誤的       |
-| 風俗         | 客製化CLI             | —                     | 滿的           | 客製化建造者 | 錯誤的       |
+| ID             | 姓名                  | 小販                  | baseUrlSupport | configType   | acpSpawnable |
+| -------------- | --------------------- | --------------------- | -------------- | ------------ | ------------ |
+| 克勞德         | Claude Code           | Anthropic             | 滿的           | 環境         | 真的         |
+| 法典           | OpenAI Codex CLI      | OpenAI                | 滿的           | 風俗         | 真的         |
+| 零碼           | ZCode （GLM編碼計劃） | 愛                    | 沒有任何       | 風俗         | 錯誤的       |
+| 克萊因         | Cline                 | OSS （前克勞德·戴夫） | 滿的           | 風俗         | 真的         |
+| 公斤           | 基洛程式碼            | 基洛組織              | 滿的           | 風俗         | 錯誤的       |
+| 袋鼠           | 袋鼠程式碼            | 袋鼠 (OSS)            | 滿的           | 指導         | 錯誤的       |
+| 繼續           | 繼續                  | 繼續.dev              | 滿的           | 指導         | 錯誤的       |
+| 助理           | 艾德爾                | OSS （P.高蒂爾）      | 滿的           | 指導         | 真的         |
+| 鍛造           | ForgeCode             | HQ                    | 滿的           | 風俗         | 真的         |
+| 程式碼         | 程式碼                | 1傑黃 (OSS)           | 滿的           | 風俗         | 錯誤的       |
+| 深度搜尋-tui   | DeepSeek TUI          | 獵人弓 (OSS)          | 滿的           | 風俗         | 錯誤的       |
+| 碼鯨           | CodeWhale             | 赫姆本 (OSS)          | 滿的           | 風俗         | 錯誤的       |
+| 開放程式碼     | OpenCode              | 異常（前 SST）        | 滿的           | 指導         | 真的         |
+| 機器人         | Factory Droid         | 工廠AI                | 部分的         | 指導         | 錯誤的       |
+| 副駕駛         | GitHub Copilot CLI    | GitHub/MS             | 滿的           | 風俗         | 錯誤的       |
+| 遊標 CLI       | Cursor CLI            | 任何領域              | 部分的         | 指導         | 真的         |
+| 冶煉           | 冶煉                  | 倫納德塞爾 (OSS)      | 滿的           | 風俗         | 錯誤的       |
+| 圓周率         | Pi（pi 編碼代理）     | M.澤克納（OSS）       | 滿的           | 風俗         | 錯誤的       |
+| 格羅克構建     | Grok構建              | xAI                   | 滿的           | 風俗         | 錯誤的       |
+| 壓碎           | Crush                 | OSS （魅力）          | 滿的           | 風俗         | 錯誤的       |
+| 麴             | Qwen代碼              | Alibaba               | 滿的           | 指導         | 真的         |
+| 開放克勞德     | OpenClaude            | 吉特勞布（OSS）       | 滿的           | 指導         | 錯誤的       |
+| 原子碼         | AtomCode              | AtomGit (OSS)         | 滿的           | 指導         | 錯誤的       |
+| 米斯塔拉爾氛圍 | Mistral氛圍CLI        | Mistral AI            | 滿的           | 風俗         | 真的         |
+| 澤德           | Zed                   | Zed實業               | 滿的           | 指導         | 錯誤的       |
+| 游標           | Cursor                | 任何領域              | 沒有任何       | 指導         | 錯誤的       |
+| 反重力         | Antigravity           | Google                | 沒有任何       | 中間人       | 錯誤的       |
+| 愛馬仕         | Hermes                | 諾斯研究              | 沒有任何       | 指導         | 錯誤的       |
+| 基羅           | Kiro AI               | Amazon                | 沒有任何       | 中間人       | 錯誤的       |
+| 風俗           | 客製化CLI             | —                     | 滿的           | 客製化建造者 | 錯誤的       |
 
 使用`baseUrlSupport: "partial"`的工具會在儀表闆卡中顯示徽章「⚠ Base URL parcial」。
+
 ---
 
 ## CLI代理目錄（11個工具）
@@ -724,9 +727,9 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove`是 API 優先的，因此適用於活動的本地或遠端上下文。憑證輸入應使用`--credential-stdin`或`--credential-env`； `--dry-run --json`僅報告經過編輯的presence/shape. `providers available`讀取OmniRoute目錄； `providers list/test/test-all/validate`保留其本機SQLite行為，且不需要伺服器運作。
+`providers add/import/auth/edit/remove`是 API 優先的，因此適用於活動的本地或遠端上下文。憑證輸入應使用`--credential-stdin`或`--credential-env`； `--dry-run --json`僅報告經過編輯的presence/shape. `providers available`讀取OmniRoute目錄； `providers list/test/test-all/validate`讀取本機的資料庫且不需要伺服器正在執行。對於遠端伺服器，請參閱[保留在您電腦上的命令](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine)。
 
-對於自訂 OpenAI 相容或 Anthropic 相容節點，使用`omniroute keys add "$NODE_ID" --stdin`將憑證附加到`omniroute nodes add`傳回的節點ID 。這需要活動上下文的正在運行的伺服器和管理身份驗證。 CLI使用`POST /api/providers`來驗證節點並將其端點設定複製到連線。缺少節點、授權失敗或伺服器不可用會傳回錯誤，而不建立本機回退憑證。
+對於自訂 OpenAI 相容或 Anthropic 相容節點，使用`omniroute keys add "$NODE_ID" --stdin`將憑證附加到`omniroute nodes add`傳回的節點ID。這需要活動上下文的正在運行的伺服器和管理身份驗證。 CLI使用`POST /api/providers`來驗證節點並將其端點設定複製到連線。缺少節點、授權失敗或伺服器不可用會傳回錯誤，而不建立本機回退憑證。
 
 `nodes add --base-url`設定節點端點；它與`OMNIROUTE_BASE_URL`中的伺服器位址不同。對於OpenAPI文件，使用`omniroute openapi dump --format json --out ./openapi.json`；全域`--output`選擇CLI顯示格式，而不是目標檔名。
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export`是**限本地**（直接SQLite讀取，無HTTP路線）和故意prints/writes**明文**`apiKey`/`accessToken`/`refreshToken`/`idToken`值—是功能，不是錯誤。如果沒有`--force`，則不會從資料庫中讀取任何內容，也不會解密任何內容。在發出任何純文字之前，請務必列印 stderr 警告橫幅。需要設定`STORAGE_ENCRYPTION_KEY` 。無法解密的欄位（過時的金鑰、損壞的密文）將報告為`<field>DecryptFailed: true`而不是中止整個匯出或洩漏潛在錯誤。
+`auth export`是**限本地**（直接SQLite讀取，無HTTP路線）和故意prints/writes**明文**`apiKey`/`accessToken`/`refreshToken`/`idToken`值—是功能，不是錯誤。如果沒有`--force`，則不會從資料庫中讀取任何內容，也不會解密任何內容。在發出任何純文字之前，請務必列印 stderr 警告橫幅。需要設定`STORAGE_ENCRYPTION_KEY`。無法解密的欄位（過時的金鑰、損壞的密文）將報告為`<field>DecryptFailed: true`而不是中止整個匯出或洩漏潛在錯誤。
 
 ### 其他子命令
 

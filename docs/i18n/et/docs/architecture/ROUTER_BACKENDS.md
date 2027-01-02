@@ -74,16 +74,16 @@ Kõik veakehad on kujundatud `createErrorResponse()` → `{ error: { message, ty
 
 ## Telje B — relee marsruutimise tagaprogramm (saatmispool)
 
-Ainult relee puhverserveri tee `/api/v1/relay/chat/completions` valib väljasaatmise taustaprogrammi; `/api/v1/chat/completions` peamine pind ei konsulteeri kunagi `routingBackend.ts`.
+Relee puhverserveri tee `/api/v1/relay/chat/completions` valib väljasaatmise taustaprogrammi. `/v1/chat/completions` ja `/v1/messages` loevad sama sätte `src/shared/services/bifrost/bifrostRouting.ts` kaudu ja säilitavad mõned päringud algsel konveieril: vt [Bifrosti lõpp-punktid](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Valik** (`resolveRelayRoutingBackend`): ühe globaalse env-i lüliti — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Kui see on määramata, siis `auto` kui Bifrost on konfigureeritud,+ on lubatud, muidu `ts`.
 - **Käitumine:**
-  - `bifrost` (sunnitud): Bifrost tõrge → hard `502`, varundus puudub.
+  - `bifrost` (sunnitud): Bifrost tõrge → hard `502`, varundus puudub. Päringut, mis jääb algseks (redaktsioonilüliti on sisse lülitatud või agendivalvur keeldub kliendist), teenindab natiivne konveier.
   - `auto`: proovige Bifrosti, failure/cooldown langeb vaikselt native-le.
   - `ts` / tagavarajärgne: algne `open-sse` translator/executor konveier.
 - **Jahutus:** per-`baseUrl` rikke jahtumine `bifrostCooldown.ts`.
 
-Valik on** kõik või mitte midagi täna relee tasemel** — `release/v3.8.43` ei vahetata mootorit teenusepakkuja või taotluse alusel. Päringupõhise värava lisab külgkorvi manifesti töö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), mis võimaldab `auto` suunata Bifrosti kaudu ainult manifesti nõuetele vastavaid pakkujaid.
+Valik on** kõik-või-mitte-midagi täna teatetasemel** — `release/v3.8.43` ei vahetata mootorit teenusepakkuja või taotluse alusel. Päringupõhise värava lisab külgkorvi manifesti töö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), mis võimaldab `auto` suunata Bifrosti kaudu ainult manifesti nõuetele vastavaid pakkujaid.
 
 ## Töölaua integratsioon
 

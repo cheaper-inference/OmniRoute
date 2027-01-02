@@ -12,17 +12,17 @@
 
 ## Πίνακας περιεχομένων
 
-- [Γιατί να χρησιμοποιήσετε διακομιστές μεσολάβησης;](#why-use-proxies)
-- [Επισκόπηση αρχιτεκτονικής](#architecture-overview)
-- [Σύστημα διακομιστών μεσολάβησης 4 επιπέδων](#4-level-proxy-system)
-- [Μητρώο διακομιστών μεσολάβησης (CRUD)](#proxy-registry-crud)
-- [Δωρεάν αγορά 1proxy](#1proxy-free-proxy-marketplace)
-- [Εναλλαγή διακομιστών μεσολάβησης](#proxy-rotation)
-- [Προστασία από εντοπισμό και απόκρυψη](#anti-detection--stealth)
-- [Λειτουργίες διακομιστή μεσολάβησης ανώτερου επιπέδου](#upstream-proxy-modes)
-- [Περιβάλλον εργασίας πίνακα ελέγχου](#dashboard-ui)
-- [Αναφορά API](#api-reference)
-- [Μεταβλητές περιβάλλοντος](#environment-variables)
+- [Γιατί να χρησιμοποιήσετε Proxies;](#why-use-proxies)
+- [Επισκόπηση Αρχιτεκτονικής](#architecture-overview)
+- [Σύστημα μεσολάβησης 4 επιπέδων](#4-level-proxy-system)
+- [Μητρώο διακομιστή μεσολάβησης (CRUD)](#proxy-registry-crud)
+- [1 Proxy Free Marketplace](#1proxy-free-proxy-marketplace)
+- [Εναλλαγή διακομιστή μεσολάβησης](#rotation-strategies)
+- [Anti-Detection & Stealth](#anti-detection--stealth)
+- [Ανοδικές λειτουργίες διακομιστή μεσολάβησης](#upstream-proxy-modes)
+- [Ταμπλό UI](#dashboard-ui)
+- [API Αναφορά](#api-reference)
+- [Μεταβλητές Περιβάλλοντος](#environment-variables)
 - [Αντιμετώπιση προβλημάτων](#troubleshooting)
 
 ---

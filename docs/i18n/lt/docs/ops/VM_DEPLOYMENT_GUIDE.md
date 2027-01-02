@@ -29,14 +29,14 @@ Išsamus vadovas, kaip įdiegti ir sukonfigūruoti „OmniRoute“ virtualiojoje
 
 ### 1.1 Sukurkite egzempliorių
 
-Pasirinkto VPS paslaugų teikėjo aplinkoje:
+Jūsų pageidaujamas VPS teikėjas:
 
 - Pasirinkite Ubuntu 24.04 LTS
 - Pasirinkite minimalų planą (1 vCPU / 1 GB RAM)
-- Nustatykite patikimą root slaptažodį arba sukonfigūruokite SSH raktą
-- Užsirašykite **viešąjį IP adresą** (pvz., `203.0.113.10`)
+- Nustatykite stiprų pagrindinį slaptažodį arba sukonfigūruokite SSH raktą
+- Atkreipkite dėmesį į** viešas IP** (pvz., `203.0.113.10`)
 
-### 1.2 Prisijunkite per SSH
+### 1.2 Prijunkite per SSH
 
 ```bash
 ssh root@203.0.113.10
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 Įdiekite Docker
 
 ```bash
-# Įdiekite priklausomybes
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Pridėkite oficialią Docker saugyklą
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Įdiekite nginx
+### 1.5 Įdiekite „nginx“.
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Sukonfigūruokite užkardą (UFW)
+### 1.6 Užkardos konfigūravimas (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (peradresavimas)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Patarimas**: Siekdami didžiausio saugumo, leiskite prieigą prie 80 ir 443 prievadų tik iš Cloudflare IP adresų. Žr. skyrių [Išplėstinė sauga](#advanced-security).
+> **Patarimas** : Siekdami maksimalaus saugumo, 80 ir 443 prievadus apribokite tik Cloudflare IPs. Skyriuje [Išplėstinė sauga](#6-advanced-security) konfigūruojami patikimi tarpinio serverio adresai nginx, bet neribojama prieiga prie šių prievadų. Taikykite tą ugniasienės apribojimą atskirai.
 
 ---
 

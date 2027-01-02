@@ -8,7 +8,7 @@ OmniRoute terintegrasi dengan tiga kategori alat CLI yang tersebar di tiga halam
 
 | Halaman      | Rute                    | Konsep                                                                              | Menghitung     |
 | ------------ | ----------------------- | ----------------------------------------------------------------------------------- | -------------- |
-| **Kode CLI** | `/dashboard/cli-code`   | Alat pengkodean yang Anda tunjuk ke OmniRoute (Penyedia Klien → CLI → OmniRoute → ) | 26             |
+| **Kode CLI** | `/dashboard/cli-code`   | Alat pengkodean yang Anda tunjuk ke OmniRoute (Penyedia Klien → CLI → OmniRoute → ) | 25             |
 | **Agen CLI** | `/dashboard/cli-agents` | Agen otonom yang Anda tunjuk pada OmniRoute (aliran yang sama, cakupan lebih luas)  | 11             |
 | **Agen ACP** | `/dashboard/acp-agents` | CLIs yang OmniRoute munculkan sebagai backend melalui stdio/ACP (aliran balik)      | lihat registri |
 
@@ -105,13 +105,13 @@ satu antarmuka tanpa ditambahkan ke yang lain akan membuat rangkaian pengujian g
 
 ---
 
-## 1. Katalog Kode CLI (28 alat)
+## 1. Katalog Kode CLI (30 alat)
 
-Semua alat yang muncul di `/dashboard/cli-code`. Mereka yang memiliki `baseUrlSupport: none` ditransfer melalui MITM atau panduan manual alih-alih basis khusus URL:
+Semua alat yang muncul di `/dashboard/cli-code`. Mereka yang memiliki `baseUrlSupport: none` dihubungkan melalui MITM atau panduan manual alih-alih basis khusus URL:
 
 | pengenal               | nama                             | penjual                 | baseUrlSupport | configType     | acpSpawnable |
 | ---------------------- | -------------------------------- | ----------------------- | -------------- | -------------- | ------------ |
-| claude                 | Kode Claude                      | Anthropic               | penuh          | env            | BENAR        |
+| claude                 | Claude Code                      | Anthropic               | penuh          | env            | BENAR        |
 | naskah kuno            | OpenAI Codex CLI                 | OpenAI                  | penuh          | kebiasaan      | BENAR        |
 | kode z                 | ZCode ( Rencana Pengkodean GLM ) | Z.ai                    | tidak ada      | kebiasaan      | PALSU        |
 | kecenderungan          | Cline                            | OSS (mantan Claude Dev) | penuh          | kebiasaan      | BENAR        |
@@ -124,15 +124,17 @@ Semua alat yang muncul di `/dashboard/cli-code`. Mereka yang memiliki `baseUrlSu
 | pencarian mendalam-tui | DeepSeek TUI                     | Pemburu Bown (OSS)      | penuh          | kebiasaan      | PALSU        |
 | paus kode              | CodeWhale                        | Hmbown (OSS)            | penuh          | kebiasaan      | PALSU        |
 | kode terbuka           | OpenCode                         | Anomali (ex-SST)        | penuh          | memandu        | BENAR        |
-| droid                  | Pabrik Droid                     | Pabrik AI               | sebagian       | memandu        | PALSU        |
+| droid                  | Factory Droid                    | Pabrik AI               | sebagian       | memandu        | PALSU        |
 | kopilot                | GitHub Copilot CLI               | GitHub/MS               | penuh          | kebiasaan      | PALSU        |
 | kursor-cli             | Cursor CLI                       | Dimana saja             | sebagian       | memandu        | BENAR        |
 | berbau                 | Mencium                          | leonardcser (OSS)       | penuh          | kebiasaan      | PALSU        |
 | pi                     | Pi (agen pengkodean pi)          | M.Zechner (OSS)         | penuh          | kebiasaan      | PALSU        |
 | membangun grok         | Grok Membangun                   | xAI                     | penuh          | kebiasaan      | PALSU        |
-| menghancurkan          | Menghancurkan                    | OSS (Pesona)            | penuh          | kebiasaan      | PALSU        |
+| menghancurkan          | Crush                            | OSS (Pesona)            | penuh          | kebiasaan      | PALSU        |
 | qwen                   | Kode Qwen                        | Alibaba                 | penuh          | memandu        | BENAR        |
 | openclaude             | OpenClaude                       | Gitlawb (OSS)           | penuh          | memandu        | PALSU        |
+| kode atom              | AtomCode                         | AtomGit (OSS)           | penuh          | memandu        | PALSU        |
+| getaran mistral        | Mistral Getaran CLI              | Mistral AI              | penuh          | kebiasaan      | BENAR        |
 | bersemangat            | Zed                              | industri Zed            | penuh          | memandu        | PALSU        |
 | kursor                 | Cursor                           | Dimana saja             | tidak ada      | memandu        | PALSU        |
 | antigravitasi          | Antigravity                      | Google                  | tidak ada      | mitra          | PALSU        |
@@ -141,6 +143,7 @@ Semua alat yang muncul di `/dashboard/cli-code`. Mereka yang memiliki `baseUrlSu
 | kebiasaan              | CLI khusus                       | —                       | penuh          | pembuat khusus | PALSU        |
 
 Alat dengan `baseUrlSupport: "partial"` menunjukkan lencana "⚠ Base URL parcial" di kartu dasbor.
+
 ---
 
 ## 2. Katalog Agen CLI (11 alat)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` adalah API-first dan oleh karena itu bekerja melawan konteks lokal atau jarak jauh yang aktif. Masukan kredensial harus menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya disunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` mempertahankan perilaku SQLite lokalnya dan tidak memerlukan server untuk berjalan.
+`providers add/import/auth/edit/remove` adalah API-first dan oleh karena itu bekerja melawan konteks lokal atau jarak jauh yang aktif. Masukan kredensial harus menggunakan `--credential-stdin` atau `--credential-env`; laporan `--dry-run --json` hanya disunting presence/shape. `providers available` membaca katalog OmniRoute ; `providers list/test/test-all/validate` membaca database mesin ini dan tidak memerlukan server untuk berjalan. Untuk server jarak jauh, lihat [Perintah yang ada di mesin Anda](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Untuk node kustom yang kompatibel dengan OpenAI atau Anthropic, lampirkan kredensial ke node ID yang dikembalikan oleh `omniroute nodes add`, menggunakan `omniroute keys add "$NODE_ID" --stdin`. Ini memerlukan server yang berjalan dan otentikasi manajemen untuk konteks aktif. CLI menggunakan `POST /api/providers`, yang memvalidasi node dan menyalin pengaturan titik akhirnya ke dalam koneksi. Node yang hilang, kegagalan otorisasi, atau server yang tidak tersedia mengembalikan kesalahan tanpa membuat kredensial cadangan lokal.
 
@@ -752,7 +755,7 @@ omniroute auth export --force --out creds.json           # Write to a file (crea
 
 ### Sub-perintah lainnya
 
-Ini mengasumsikan server OmniRoute sedang berjalan, kecuali dinyatakan lain:
+Ini mengasumsikan server OmniRoute sedang berjalan, kecuali dinyatakan sebaliknya:
 
 ```bash
 omniroute status                       # Comprehensive runtime status

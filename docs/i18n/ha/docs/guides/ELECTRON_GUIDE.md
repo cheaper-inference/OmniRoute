@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Duk `main.js` da `preload.js` ne** `.js` CommonJS** , ba TypeScript. Buga-gefen mawallafa suna rayuwa a cikin `electron/types.d.ts`.
+Duk `main.js` da `preload.js` ne** `.js` CommonJS** , ba TypeScript. Buga-gefen mai yin rubutu suna rayuwa a cikin `electron/types.d.ts`.
 
 ## gadar IPC (`preload.js`)
 
@@ -177,17 +177,21 @@ Nace da `<DATA_DIR>/server.env`. `DATA_DIR` ya yanke shawarar zuwa:
 
 ## Duban fayil ɗin muhalli
 
-Kafin zubar da uwar garken, babban tsari (`getPreferredEnvFilePath()` a cikin `electron/main.js`) yana ɗauka** daya** `.env` fayil: farkon waɗannan da ke akwai.
+Kafin zubar da uwar garken, babban tsari (`readEnvFile()` a cikin `electron/lib/envFileRules.js`) yana ɗauka** daya** `.env` fayil: farkon waɗannan da ke akwai.
 
 1. `$DATA_DIR/.env`, lokacin da aka saita `DATA_DIR` a cikin mahallin da app ɗin ya ƙaddamar da shi.
 2. `<resolved DATA_DIR>/.env`, ta yin amfani da kuskure iri ɗaya kamar na sama: `%APPDATA%\omniroute\.env` akan Windows, `$XDG_CONFIG_HOME/omniroute/.env` ko `~/.omniroute/.env` akan Linux da macOS.
-3. `.env` a cikin tsarin aiki directory.
+3. `.env` a cikin kundin tsarin aiki, an buɗe babban fayil ɗin app daga.
 
-Babban tsari yana karanta wannan fayil ɗin kawai; Daga baya ba a haɗa 'yan takara a ciki ba. An gina mahallin uwar garke tare da wannan fifiko (mafi girma na farko):
+Biyu na farko na iya saita kowane ma'auni. Na uku yana bin ka'ida ɗaya da layin umarni: yana iya saita `REQUIRE_API_KEY` kawai (don kunna shi), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` da `FORCE_COLOR`. Lokacin da yake da wasu layi, saƙo yana ba su suna kuma yana nuna fayil ɗin don matsar da su zuwa. A cikin yanayin mara kai sunayen suna zuwa log ɗin kawai. Idan ɗayan layin shine `DATA_DIR`, rubuta cikakken hanyar wannan babban fayil ɗin a cikin sabon fayil ɗin.
 
-1. Yanayin tsarin Electron (masu-bambancin da aka gada daga duk abin da aka ƙaddamar da app).
+Babban tsari yana karanta fayil ɗin da ya zaɓa kawai; Ba a haɗa ƴan takara daga baya ba. An gina mahallin uwar garke tare da wannan fifiko (mafi girma na farko):
+
+1. Yanayin tsari na Electron (saɓanin da aka gada daga duk abin da aka ƙaddamar da app).
 2. Fayil ɗin `.env` da aka zaɓa.
 3. `<DATA_DIR>/server.env` (asirin takalmin da ke sama).
+
+Ƙimar fanko ba ta taɓa maye gurbin ɗaya daga ƙaramin matakin, don haka `JWT_SECRET=` a cikin kwafin `.env.example` yana barin sirrin da aka adana a cikin amfani.
 
 Ana ɗaukar yanayin tsari lokacin da app ɗin ya fara, don haka saitin tsarin ko mahallin mai amfani da aka saita yayin da app ɗin ke gudana (ciki har da lokacin da yake zaune a cikin tire bayan an rufe tagansa) baya isa uwar garken har sai app ɗin ya ƙare gabaɗaya kuma an sake buɗe shi. Don ƙwanƙwasa lokacin aiki kamar `CONTEXT_LENGTH_<PROVIDER>` (duba [Canje-canje na Muhalli: Tsawon mahallin kowane mai bayarwa](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), zaɓi fayil ɗin `.env`, sannan a bar cikakken (tire,** Bar** ) da sake farawa.
 
@@ -197,6 +201,15 @@ Ana ɗaukar yanayin tsari lokacin da app ɗin ya fara, don haka saitin tsarin ko
 - macOS: `titleBarStyle: "hiddenInset"`, zirga-zirga a `{ x: 16, y: 16 }`.
 - Windows/Linux: sandar take na asali.
 - Maɓallin rufe yana rage girman zuwa tire; menu na tire yana da** Bude OmniRoute** ,** Bude Dashboard** (External browser),** Port Port** submenu,** Duba Sabuntawa** ,** Bar** .
+
+### Gudu ba tare da taga ba
+
+Fara app da `--headless` don gudanar da uwar garken sa ba tare da taga ko alamar tire ba. Ba ya buɗe maka burauza: buɗe dashboard a `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` kuma yana kashe dashboard (duba [Yanayin Kai](./HEADLESS.md) ).
+
+- **Rubuta daidai `true`.** Sabar da CLI kuma suna karɓar `1`, `yes` da `on`. A cikin app ɗin, waɗannan ƙimar suna buɗe taga akan `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Saita shi a cikin mahallin da aka ƙaddamar da app daga.** Fayil ɗin `.env` ya isa uwar garken amma ba taga ba, don haka kuskure iri ɗaya ya bayyana, har ma da `true`.
+- **Don tabbatar da cewa yana gudana,** bude `http://127.0.0.1:20128/api/monitoring/health`. Ƙaddamar da ƙa'idar ta sake nuna komai.
+- **Don dakatar da shi,** yi amfani da tashar da ta fara app. Idan babu tire babu** Bar** menu, kuma app ɗin yana buga `Press Ctrl+C to terminate the process.` a wurin lokacin da aka shirya sabar sa.
 
 ## Manufar Tsaron Abun ciki
 

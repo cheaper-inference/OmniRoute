@@ -10,23 +10,49 @@
 
 ## ደረጃ 1 OmniRoute ን ጫን
 
-የእርስዎን ተመራጭ ዘዴ ይምረጡ፡-
+ከመሣሪያዎ ጋር የሚስማማውን አማራጭ ይምረጡ። ለስልክ፣ [በስልክ ላይ](#on-a-phone) ይመልከቱ።
 
 ### አማራጭ ሀ፡ npm (የሚመከር)
 
+መጀመሪያ የእርስዎን Node.js ስሪት ይመልከቱ፡-
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute Node.js 22.22.2 ወይም በኋላ በ22.x መስመር ወይም 24.x፣ 25.x ወይም 26.x ያስፈልገዋል። ትዕዛዙ ከጠፋ ወይም ሌላ ስሪት [ካሳየ Node.js ይጫኑ](https://nodejs.org/en/download) እና አዲስ ተርሚናል ይክፈቱ። ከዚያ ሩጡ:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+የመጀመሪያው ጭነት ብዙ ጥቅሎችን ያወርዳል እና ብዙ ደቂቃዎችን ይወስዳል። የሚከናወነው npm `added <N> packages` ሲታተም ነው።
+
+ባንዲራዎቹ ጥቅል ስክሪፕቶችን ይጭናሉ እና ቀድሞ የተገነቡ ቤተኛ ፋይሎችን ያስቀምጣሉ። npm [ምንም ጉዳት የሌላቸውን](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated) `ERESOLVE` እና `deprecated` ማስጠንቀቂያዎችን ማተም ይችላል።
+
+መጫኑ ከቆመ ወይም ትዕዛዙ የማይሰራ ከሆነ፡-
+
+- **Windows, "በዚህ ስርዓት ላይ ስክሪፕቶችን ማስኬድ ተሰናክሏል"፡-** PowerShell npm እየከለከለ ነው። በምትኩ [Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) ተጠቀም።
+- **Windows, "omniroute አይታወቅም":** [እነዚህን ደረጃዎች](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized) ይከተሉ .
+- **macOS ወይም Linux, `EACCES`:** ተጠቃሚዎ ወደ npm አለምአቀፍ አቃፊ መጻፍ አይችልም። npm [እንዴት እንደሚስተካከል](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally) ያብራራል.
 
 ### አማራጭ B Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+የ `-v` አማራጭ የእርስዎን ውሂብ በ Docker ድምጽ ያቆያል። ያለሱ, መያዣውን እንደገና ሲፈጥሩ ውሂቡን ያጣሉ. በ `127.0.0.1` ይህ ኮምፒውተር ብቻ ነው በቀጥታ ሊከፍተው የሚችለው። ሌላ መሳሪያ ለመጠቀም [በስልክ ላይ](#on-a-phone) ይመልከቱ።
 
 `:latest` ከፍተኛው ነው።** የታተመ** የተረጋጋ SemVer. ያደርጋል** አይደለም** ትራክ git `main`. ፒን `cheaperinference/omniroute:X.Y.Z` ለ GitOps. [የምስል መለያዎችን ይመልከቱ / የሚለቀቁ ቻናሎችን](../guides/DOCKER_GUIDE.md#release-channels) ይመልከቱ።
 
-### አማራጭ ሐ፡ ከምንጩ
+### አማራጭ ሐ፡ የዴስክቶፕ መተግበሪያ
+
+ጫኚውን [ከቅርብ ጊዜ የተለቀቀው](https://github.com/cheaper-inference/OmniRoute/releases/latest) ያውርዱ `.exe` ለ Windows፣ `.dmg` ለ macOS፣ ወይም `.AppImage` ወይም `.deb` ለ Linux። መተግበሪያው የራሱን አገልጋይ ነው የሚሰራው፣ ስለዚህ Node.js አያስፈልገውም።
+
+Windows ጫኚው በኮድ የተፈረመ አይደለም፣ ስለዚህ Windows ወይም ጸረ-ቫይረስዎ ስለሱ ሊያስጠነቅቁ ይችላሉ። [ጸረ-ቫይረስ የውሸት አዎንታዊ ጎኖችን](../guides/TROUBLESHOOTING.md#antivirus-false-positives) ይመልከቱ።
+
+### አማራጭ መ፡ ከምንጩ
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### በስልክ
+
+OmniRoute የተለየ የስልክ መተግበሪያ የለውም። እርስዎ ማድረግ የሚችሉት በስልክ ላይ የተመሰረተ ነው:
+
+- **አንድሮይድ፡** በ Termux አገልጋዩን በራሱ ስልክ ላይ ያሂዱ። የ [Termux መመሪያን](../guides/TERMUX_GUIDE.md) ይከተሉ።
+- **iPhone ወይም iPad:** አገልጋዩን በሌላ ማሽን ለምሳሌ እንደ ኮምፒውተር ወይም VPS ያሂዱ። የ HTTPS አድራሻውን በ Safari ውስጥ ይክፈቱ እና ይምረጡ** አጋራ** →** ወደ መነሻ ማያ ገጽ ያክሉ** . የ [PWA መመሪያ](../guides/PWA_GUIDE.md) ለ iOS እና ለአንድሮይድ ደረጃዎች አሉት።
+
+አገልጋዩ በኮምፒዩተርዎ ላይ ካለ [ዋሻው](../ops/TUNNELS_GUIDE.md) ስልኩ ሊከፍተው የሚችለውን HTTPS አድራሻ ይሰጠዋል። አንዱን ከመክፈትዎ በፊት የዳሽቦርድ ይለፍ ቃል ያዘጋጁ እና [API ቁልፎችን ይፈልጉ](./SELF_HOST_GUIDE.md#exposing-beyond-localhost) ። የ Cloudflare ፈጣን ዋሻ አድራሻ በእያንዳንዱ ዳግም ሲጀመር ይቀየራል፣ ስለዚህ የመነሻ ስክሪን አቋራጭ መስራት ያቆማል።
+
 ---
 
-## ደረጃ 2፦ OmniRouteን ያስጀምሩ
+## ደረጃ 2 OmniRoute ጀምር
+
+በ npm ከጫኑ፣ ያሂዱ፡-
 
 ```bash
 omniroute
 ```
 
-OmniRoute በ`http://localhost:20128` ይጀምራል። ዳሽቦርዱ በራስ-ሰር ይከፈታል።
+OmniRoute በ `http://localhost:20128` ይጀምራል። ዳሽቦርዱ በራስ-ሰር ይከፈታል።
+
+የዴስክቶፕ መተግበሪያ አገልጋዩን ሲከፍቱት ይጀምራል። በ Docker ወይም ከምንጩ፣ አገልጋዩ አስቀድሞ እየሰራ ነው፣ ስለዚህ `http://localhost:20128` በአሳሽዎ ውስጥ ይክፈቱ።
+
+በ Docker፣ የማዋቀር አዋቂው ለአንድ ጊዜ ይጠይቃል** የማስነሻ ማስመሰያ** የይለፍ ቃል ከመረጡ በኋላ. የመያዣ ምዝግብ ማስታወሻውን አሳይ እና ማስመሰያውን ከመጨረሻው `[BOOTSTRAP]` መስመር ይቅዱ። መያዣው እንደገና ሲጀምር ምልክቱ ይለወጣል፣ ስለዚህ የቆዩ መስመሮች ከአሁን በኋላ አይሰሩም፡
+
+```bash
+docker logs omniroute
+```
+
+በ macOS እና Linux ላይ፣ `docker logs omniroute | grep BOOTSTRAP` እነዚያን መስመሮች ብቻ ያሳያል።
 
 ---
 
@@ -138,25 +185,29 @@ omniroute launch-codex --model auto
 
 ## የተለመዱ ጥያቄዎች
 
-### "የAPI ቁልፍ ያስፈልገኛል?"
+### " API ቁልፍ ያስፈልገኛል?"
 
-የOmniRoute API ቁልፍ መሣሪያዎችዎን ያረጋግጣል። የላይኛው አቅራቢ ማረጋገጫዎች በአቅራቢው ላይ ይመሰረታሉ፦ አንዳንዶቹ የAPI ቁልፍ ወይም የመለያ መግቢያ ይፈልጋሉ። ነፃ መዳረሻ የተረጋገጠ አይደለም።
+የ OmniRoute API ቁልፍ መሣሪያዎችዎን ያረጋግጣል። የላይኞቹ ምስክርነቶች በአቅራቢው ላይ ይወሰናሉ፡ አንዳንዶቹ የ API ቁልፍ ወይም የመለያ መግቢያ ያስፈልጋቸዋል። ነጻ መዳረሻ ዋስትና አይደለም.
 
-### "`auto` ምንድን ነው?"
+### " `auto` ምንድን ነው?"
 
-`auto` ለእያንዳንዱ ጥያቄ ምርጡን አቅራቢ በራስ-ሰር እንዲመርጥ OmniRouteን ያዛል። ፍጥነትን፣ ወጪን፣ ጥራትን እና ተገኝነትን ከግምት ውስጥ ያስገባል። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
+`auto` ለእያንዳንዱ ጥያቄ ምርጥ አቅራቢን በራስ ሰር እንዲመርጥ OmniRoute ይነግረዋል። ፍጥነትን፣ ወጪን፣ ጥራትን እና ተገኝነትን ይመለከታል። ለዝርዝሮች [የራስ-ኮምቦ መመሪያን](./AUTO-COMBO-GUIDE.md) ይመልከቱ።
 
-### "ዋጋው ስንት ነው?"
+### "ስንት ብር ነው፧"
 
-OmniRoute ራሱ **ነፃ እና ክፍት ምንጭ** ነው። የሚከፍሉት ለሚጠቀሙባቸው አቅራቢዎች ብቻ ነው። ብዙ አቅራቢዎች ነፃ ደረጃዎች አሏቸው — [የነፃ ደረጃዎች መመሪያ](./FREE-TIERS-GUIDE.md)ን ይመልከቱ።
+OmniRoute ራሱ ነው።** ነፃ እና ክፍት ምንጭ** . እርስዎ ለሚጠቀሙባቸው አቅራቢዎች ብቻ ነው የሚከፍሉት። ብዙ አቅራቢዎች ነፃ ደረጃዎች አላቸው — [የነፃ ደረጃዎች መመሪያን](./FREE-TIERS-GUIDE.md) ይመልከቱ።
 
-### "ከClaude Code / Cursor / Copilot ጋር መጠቀም እችላለሁ?"
+### "በ Claude Code / Cursor / Copilot ልጠቀምበት እችላለሁ?"
 
-**አዎ!** OmniRoute የOpenAI ቅርጸትን ከሚደግፍ ከማንኛውም መሣሪያ ጋር ይሰራል። የመሠረት URLን ወደ `http://localhost:20128/v1` ብቻ ያዘጋጁ። ለተወሰኑ የማዋቀር መመሪያዎች [የCLI መሣሪያዎች መመሪያ](../reference/CLI-TOOLS.md)ን ይመልከቱ።
+**አዎ!** OmniRoute OpenAI ቅርጸትን ከሚደግፍ ከማንኛውም መሳሪያ ጋር ይሰራል። መሰረቱን URL ወደ `http://localhost:20128/v1` ብቻ ያቀናብሩ። ለተወሰኑ የማዋቀር መመሪያዎች [የ CLI Tools መመሪያን](../reference/CLI-TOOLS.md) ይመልከቱ።
 
-### "አንድ አቅራቢ ከስራ ውጭ ቢሆንስ?"
+### "የዳሽቦርዱን የይለፍ ቃል ረሳሁት። አሁን ምን?"
 
-OmniRoute ያልተሳኩ አቅራቢዎችን በራስ-ሰር ይዘላቸዋል እና ቀጣዩን ይሞክራል። ምንም ነገር ማድረግ አያስፈልግዎትም። ለዝርዝሮች [የAuto-Combo መመሪያ](./AUTO-COMBO-GUIDE.md)ን ይመልከቱ።
+ከተርሚናል አዲስ ያዘጋጁ። የ npm፣ Docker እና የዴስክቶፕ መተግበሪያ ደረጃዎች [የዳሽቦርዱን ይለፍ ቃል ረሱ](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password) ።
+
+### "አቅራቢው ቢወርድስ?"
+
+OmniRoute ያልተሳኩ አቅራቢዎችን በራስ ሰር በመዝለል ቀጣዩን ይሞክራል። ምንም ነገር ማድረግ አያስፈልግዎትም. ለዝርዝሮች [የራስ-ኮምቦ መመሪያን](./AUTO-COMBO-GUIDE.md) ይመልከቱ።
 
 ---
 

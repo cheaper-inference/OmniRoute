@@ -58,7 +58,7 @@
 
 Случаи на злоупотреба, тормоз или по друг начин неприемливо поведение могат да бъдат докладвани на лидерите на общността, отговорни за правоприлагането, като отворят частен съветник за сигурност на
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-или като изпратите имейл на поддържащия на diegosouza.pw@outlook.com. За инциденти, свързани със сигурността, вижте [`SECURITY.md`](SECURITY.md). Всички жалби ще бъдат разгледани и разследвани бързо и справедливо.
+или като изпратите имейл на поддържащия на <diegosouza.pw@outlook.com>. За инциденти, свързани със сигурността, вижте [`SECURITY.md`](SECURITY.md). Всички жалби ще бъдат разгледани и разследвани бързо и справедливо.
 
 Всички лидери на общността са длъжни да зачитат неприкосновеността на личния живот и сигурността на докладващия за всеки инцидент.
 
@@ -90,17 +90,15 @@
 
 **Последствие**: Постоянна забрана за всякакъв вид публично взаимодействие в рамките на общността.
 
-## Attribution
+## Приписване
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Този кодекс на поведение е адаптиран от [Contributor Covenant][homepage], версия 2.1, достъпна на
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Насоките за въздействие върху общността са вдъхновени от [стълбата за прилагане на кодекса за поведение на Mozilla](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[начална страница]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+За отговори на често срещани въпроси относно този кодекс на поведение вижте FAQ на адрес
+<https://www.contributor-covenant.org/faq>. Преводите са достъпни на
+<https://www.contributor-covenant.org/translations>.

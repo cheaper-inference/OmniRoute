@@ -240,51 +240,51 @@ interface CliFingerprint {
 
 ---
 
-## MITM プロキシ（Antigravity、Linux/macOS/Windows）
+## MITMプロキシ (Antigravity、 Linux/macOS/Windows)
 
-バイナリを `OPENAI_BASE_URL` でリダイレクトできない CLI のために、OmniRoute はローカルで TLS を終端するプロキシを実行します。エンドポイントは `src/app/api/cli-tools/antigravity-mitm/` 配下にあります。
+バイナリを`OPENAI_BASE_URL`経由でリダイレクトできないCLIsの場合、 OmniRouteローカルの TLS 終端プロキシを実行します。エンドポイントは`src/app/api/cli-tools/antigravity-mitm/`の下に存在します。
 
-| メソッド | エンドポイント                          | 用途                                                 |
-| -------- | --------------------------------------- | ---------------------------------------------------- |
-| GET      | `/api/cli-tools/antigravity-mitm`       | ステータス — running、pid、dnsConfigured、certExists |
-| POST     | `/api/cli-tools/antigravity-mitm`       | MITM を開始（`apiKey` + `sudoPassword` が必要）      |
-| DELETE   | `/api/cli-tools/antigravity-mitm`       | MITM を停止                                          |
-| GET      | `/api/cli-tools/antigravity-mitm/alias` | モデルエイリアスを一覧表示                           |
-| PUT      | `/api/cli-tools/antigravity-mitm/alias` | ツールのモデルエイリアスを保存                       |
+| 方法   | 終点                                    | 目的                                                    |
+| ------ | --------------------------------------- | ------------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | ステータス—実行中、pid、 dnsConfigured、 certExists     |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITMを開始します ( `apiKey` + `sudoPassword`が必要です) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITMを停止します                                        |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | モデルの別名をリストする                                |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | ツールのモデル エイリアスを保存する                     |
 
-インターセプト対象ホスト: **`daily-cloudcode-pa.googleapis.com`**（Antigravity のアップストリーム）。
+インターセプトされたターゲットホスト:**`daily-cloudcode-pa.googleapis.com`** (Antigravityの上流)。
 
-### 開始シーケンス（`src/mitm/manager.ts::startMitm`）
+### 開始シーケンス (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` を使用して自己署名証明書を生成（RSA-2048、SHA-256、1年）— `cert/generate.ts`
-2. 証明書をシステムの信頼ストアにインストール — `cert/install.ts`
-3. hosts エントリ `127.0.0.1 daily-cloudcode-pa.googleapis.com` を追加 — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT`（デフォルトは `443`）を指定して `src/mitm/server.cjs` を起動
-5. PID を `<DATA_DIR>/mitm/.mitm.pid` に永続化
+1. `selfsigned` (RSA-2048、 SHA-256、 1y) — `cert/generate.ts`経由で自己署名証明書を生成する
+2. 証明書をシステム トラスト ストア— `cert/install.ts`にインストールします
+3. ホストエントリの追加`127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. `src/mitm/server.cjs` `ROUTER_API_KEY` + `MITM_LOCAL_PORT`で生成します (常に`443`)
+5. PIDから`<DATA_DIR>/mitm/.mitm.pid`まで永続化
 
-### Linux の動的な信頼ストア検出 — `cert/install.ts`
+### Linux動的トラストストア検出— `cert/install.ts`
 
-`getLinuxCertConfig()` は優先順位リストを走査し、最初に存在するディレクトリを選択します。
+`getLinuxCertConfig()`優先リストを調べて、最初の既存のディレクトリを選択します。
 
 | ディストリビューションファミリー | ディレクトリ                                | 更新コマンド             |
 | -------------------------------- | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu                  | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro         | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS           | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| アーチ / CachyOS / マンジャロ    | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| フェドラ / RHEL / CentOS         | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                         | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-証明書ファイル名: `omniroute-mitm.crt`。`getCertFingerprint()` を使用してフィンガープリントを照合します（DER の SHA-1）。
+証明書ファイル名: `omniroute-mitm.crt`。 `getCertFingerprint()` ( DERのSHA-1 ) を介した指紋照合。
 
-さらに、`certutil` が利用可能な場合、`updateNssDatabases()` はユーザーごとの NSS DB に証明書をインストールします: `~/.pki/nssdb`、`~/snap/chromium/.../nssdb`、すべての Firefox プロファイル（snap を含む）。ニックネームは **`OmniRoute MITM Root CA`** です。
+さらに、 `certutil`使用可能な場合、 `updateNssDatabases()`ユーザーごとのNSS DBsにインストールされます: `~/.pki/nssdb`、 `~/snap/chromium/.../nssdb`、すべての Firefox プロファイル (snap を含む)、ニックネームの下**`OmniRoute MITM Root CA`** 。
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** 管理者権限の PowerShell → `certutil -addstore Root`
+- **Windows:**昇格したPowerShell → `certutil -addstore Root`
 
 ### 認証
 
-すべての MITM エンドポイントには管理認証（`requireCliToolsAuth`）が必要です。sudo パスワードはモジュールスコープ内にキャッシュされ（`globalThis` には決して保存されません）、`stopMitm()` の実行時に消去されます。
+すべてのMITMエンドポイントには管理認証 (`requireCliToolsAuth`) が必要です。 sudo パスワードはモジュール スコープ (決して`globalThis`ではない) にキャッシュされ、 `stopMitm()`でクリアされます。
 
 ---
 

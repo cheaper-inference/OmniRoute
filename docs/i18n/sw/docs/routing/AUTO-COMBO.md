@@ -4,135 +4,178 @@
 
 ---
 
-> **Kwa Watumiaji**: Unatafuta njia ya kuanza haraka? Angalia [Mwongozo wa Mtumiaji wa Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) kwa maelezo na mifano rahisi.
+> **Kwa Watumiaji** : Unatafuta kuanza haraka? Tazama [Mwongozo wa Mtumiaji wa Mchanganyiko Kiotomatiki](../getting-started/AUTO-COMBO-GUIDE.md) kwa maelezo na mifano rahisi.
 
-> Minyororo ya modeli inayojisimamia yenye uwekaji alama unaobadilika + uelekezaji otomatiki usiohitaji usanidi
+<!-- -->
 
-## Uelekezaji Otomatiki Bila Usanidi (`auto/` prefix)
+> Misururu ya miundo ya kujisimamia yenye alama zinazoweza kubadilika + uelekezaji otomatiki wa sifuri
 
-Hakuna haja ya kuunda mchanganyiko. Tumia `auto` au lahaja ya `auto/` moja kwa moja kwenye mteja wako.
+## Zero-Config-Auto-Routing (`auto/` kiambishi awali)
 
-### Mifano ya Haraka
+Hakuna uundaji wa mchanganyiko unaohitajika. Tumia `auto` au lahaja ya `auto/` moja kwa moja kwenye mteja wako.
 
-| Kitambulisho cha Modeli | Tabia                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auto`                  | Modeli za watoa huduma wanaostahili, mkakati wa LKGP na uzani uliosawazishwa                                                                                       |
-| `auto/coding`           | Uzani unaotanguliza ubora kwa kazi za uandishi wa msimbo                                                                                                           |
-| `auto/fast`             | Hupendelea ucheleweshaji mdogo na watoa huduma wenye afya                                                                                                          |
-| `auto/cheap`            | Uzani wa kuokoa gharama: hupendelea bei za chini kwenye katalogi; hudumisha mshikano wa LKGP, si upangaji madhubuti wa bei ya chini kwanza                         |
-| `auto/subscription`     | Kiwango kilichojumuishwa kwenye mpango pekee, kimethibitishwa moja kwa moja; hifadhi tupu hurejesha HTTP 503, bila njia mbadala inayotozwa                         |
-| `auto/thrifty`          | usajili → bila ufunguo → bila malipo → nafuu → ya kiwango cha juu, ngazi moja kwa wakati; inaweza kutoza                                                           |
-| `auto/offline`          | Hupendelea upatikanaji wa kiwango na afya ya mtoa huduma (`offline-friendly` pack); si uelekezaji wa ndani ya kifaa — maombi bado huenda kwa watoa huduma wa mbali |
-| `auto/smart`            | Uzani unaotanguliza ubora wenye kiwango cha 10% cha uchunguzi                                                                                                      |
-| `auto/lkgp`             | LKGP iliyobainishwa wazi, yenye uzani sawa na `auto` chaguomsingi                                                                                                  |
-| `auto/chaos`            | Paneli sambamba yenye modeli moja kwa kila mtoa huduma, hadi tano kwa chaguo-msingi, ikirejesha jibu moja                                                          |
+### Mifano Haraka
 
-Lahaja za uzani hudumisha mshikano wa LKGP, kwa hivyo `fast` na `cheap` huonyesha mapendeleo badala
-ya kuhakikisha ucheleweshaji au bei ya chini zaidi katika kila ombi. `auto/chaos` hufanya maombi
-mengi kwa watoa huduma wa juu. `auto/thrifty` inaweza kutumia uwezo unaolipiwa; kurejea kwenye
-kiwango cha mpango kunategemea kustahiki upya na muda wa kusubiri wa muunganisho, si muda wa
-kuweka upya pekee. Angalia [Uelekezaji unaotanguliza usajili](./SUBSCRIPTION_LADDER.md).
+| Mfano ID            | Tabia                                                                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Mifano ya watoa huduma wanaostahiki, mkakati LKGP na uzani uliosawazishwa                                                                                        |
+| `auto/coding`       | Vipimo vya ubora wa kwanza kwa kazi za usimbaji                                                                                                                  |
+| `auto/fast`         | Inapendelea muda wa chini wa kusubiri na watoa huduma wenye afya                                                                                                 |
+| `auto/cheap`        | Uzito wa kuokoa gharama: huweka alama za mifano ya mtoaji mzuri wa mwisho anayejulikana; bei ina uzito zaidi, lakini sio aina kali ya bei rahisi-ya kwanza       |
+| `auto/subscription` | Nafasi iliyojumuishwa na mpango pekee, iliyothibitishwa moja kwa moja; bwawa tupu linarudisha HTTP 503, kamwe halijarudishiwa bili                               |
+| `auto/thrifty`      | usajili → keyless → bure → nafuu → premium, rung moja kwa wakati; unaweza bili                                                                                   |
+| `auto/offline`      | Upatikanaji wa mgawo wa neema na afya ya mtoa huduma ( pakiti `offline-friendly` ); maombi ya — yasiyo ya nje ya mtandao bado yanaenda kwa watoa huduma wa mbali |
+| `auto/smart`        | Vipimo vya ubora wa kwanza na kiwango cha uvumbuzi cha 10%.                                                                                                      |
+| `auto/lkgp`         | Dhahiri LKGP, yenye uzani sawa na `auto` chaguo-msingi                                                                                                           |
+| `auto/chaos`        | Paneli sambamba na muundo mmoja kwa kila mtoa huduma, hadi tano kwa chaguo-msingi, kurudisha jibu moja                                                           |
 
-### Muundo wa Kategoria × Ngazi (`auto/<category>:<tier>`)
+Vibadala vya uzani huhifadhi unata wa LKGP, kwa hivyo `fast` na `cheap` huonyesha mapendeleo badala ya kuhakikisha muda wa kusubiri au bei ya chini zaidi kwa kila ombi. Ndani ya mtoaji mzuri wa mwisho anayejulikana, ni njia tu ambazo hupima bei ndizo nyingi ndizo zinazoongoza; wengine hutumia ya kwanza kwenye bwawa. `auto/chaos` hupiga simu nyingi za juu. `auto/thrifty` inaweza kutumia uwezo wa kulipwa; kurudi kwenye mgao wa mpango kunategemea ustahiki upya na upunguzaji wa muunganisho, sio tu wakati wa kuweka upya. Angalia [Usajili-kwanza uelekezaji](./SUBSCRIPTION_LADDER.md).
 
-Viambishi tamati vya mtindo wa OpenRouter hutenganisha **aina ya uelekezaji** (kategoria) na **jinsi ya kuuboresha** (ngazi), ili uweze kuviunganisha kwa uhuru (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+Claude Code ina mpangilio wake kwenye `auto` wazi : Claude Sonnet hupata hadi majaribio mawili, ya pili kwa akaunti nyingine ikiwa kuna moja, na kisha ombi linaendelea kwa utaratibu wa kawaida, kuanzia na mtoaji mwingine ikiwa moja inafaa ombi. Mfano wa Sonnet ambao ni mdogo sana kwa ombi, au haijulikani kusoma picha zake, hauendi kwanza. Mazungumzo huweka muundo sawa Sonnet wakati yanajibu. Kuchukua a** Lahaja ya Kiotomatiki Chaguomsingi** zaidi ya "Mtoa Huduma Bora Anayejulikana Mwisho" (Mipangilio → Routing) huzima hii, lakini chaguomsingi hiyo inatumika kwa `auto` wazi kutoka kwa kila mteja. Wateja wengine na njia za `auto/…` huweka agizo lao. Daraja la Maono linaposogeza ombi la picha kwa kielelezo cha maono, hilo bado huja kwanza.
 
-- **Kategoria**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` huhifadhi modeli zenye uwezo wa kuona; `reasoning` huhifadhi modeli za kufikiri/kuweka hoja. `coding` na `chat` haziongezi kichujio cha uwezo. Kategoria zisizo za gumzo huchagua uzani unaotanguliza ubora kabla ya ubatilishaji wowote wa ngazi.
-- **Ngazi** (chagua uzani wa uwekaji alama / kichujio cha hifadhi): `fast` (ship-fast) · `cheap` (jina mbadala `floor`, ya kuokoa gharama) · `reliable` (afya ya circuit-breaker + uthabiti wa ucheleweshaji) · `free` / `pro` (chuja hifadhi kwa ngazi ya modeli kupitia `classifyTier` — ngazi ya bure dhidi ya ya kiwango cha juu). `subscription` na `thrifty` hutumia [ngazi ya usajili](./SUBSCRIPTION_LADDER.md) inayotegemea muunganisho.
+### Kategoria ya Muundo wa Kiwango cha × (`auto/<category>:<tier>`)
 
-| Mfano                  | Hutatuliwa kuwa                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | hifadhi inayostahili, uzani wa ucheleweshaji mdogo                               |
-| `auto/coding:cheap`    | hifadhi inayostahili, uzani wa kuokoa gharama (jina mbadala `auto/coding:floor`) |
-| `auto/reasoning:pro`   | modeli za kufikiri/kuweka hoja pekee, ngazi ya kiwango cha juu                   |
-| `auto/vision`          | modeli zenye uwezo wa kuona zenye uzani unaotanguliza ubora                      |
-| `auto/multimodal:free` | modeli zenye uwezo wa aina nyingi, ngazi ya bure pekee                           |
+Viambishi tamati vya mtindo wa OpenRouter hutengana** njia gani** (category) kutoka** jinsi ya kuiboresha** (tier), kwa hivyo unaweza kuzitunga kwa uhuru (#4235 Awamu B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-`auto/<category>[:<tier>]` yoyote halali hutatuliwa inapohitajika; kikundi kilichochaguliwa kinatangazwa katika
-`/v1/models` na dashibodi (`AUTO_SUFFIX_VARIANTS` katika
-`open-sse/services/autoCombo/builtinCatalog.ts`). Uchujaji wa kategoria/ngazi kwa chaguo-msingi
-**hufungwa bila njia ya kuruhusu**: ikiwa hakuna modeli zinazostahili zinazolingana, mchanganyiko pepe huwa na hifadhi tupu na
-kitatuzi cha gumzo hurejesha HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Kichujio ni
-`narrowPoolByCategoryTier` katika `open-sse/services/autoCombo/virtualFactory.ts`.
+- **Kategoria** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` weka mifano yenye uwezo wa kuona; `reasoning` huweka mifano reasoning/thinking. `coding` na `chat` haziongezi kichujio cha uwezo. Kategoria zisizo za gumzo huchagua uzani wa ubora wa kwanza kabla ya kiwango chochote kubatilisha.
+- **Ngazi** (chagua uzani wa bao / kichungi cha bwawa): `fast` (haraka kwa meli) · `cheap` (pak `floor`, kiokoa gharama) · `reliable` (mkiukaji wa afya + utulivu wa utulivu) · `free` / `pro` (chuja bwawa kwa kiwango cha mfano kupitia `classifyTier` — premium-tier vs. `subscription` na `thrifty` tumia [ngazi ya usajili](./SUBSCRIPTION_LADDER.md) inayotegemea muunganisho .
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` hurejesha njia mbadala ya awali ya kategoria/ngazi
-kwenye hifadhi kamili kichujio kisipolingana na chochote; hii inaweza kutupilia mbali ngazi au kizuizi
-cha uwezo kilichoombwa. Vichujio vya familia za modeli havitumii njia hiyo mbadala, na uelekezaji wa usajili pekee
-bado unahitaji uwezo uliothibitishwa uliojumuishwa kwenye mpango.
+| Mfano                  | Inasuluhisha kwa                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `auto/coding:fast`     | bwawa la kuogelea linalostahiki, uzani wa muda wa chini wa kusubiri                |
+| `auto/coding:cheap`    | bwawa la kuogelea linalostahiki, uzani wa kuokoa gharama (pak `auto/coding:floor`) |
+| `auto/reasoning:pro`   | reasoning/thinking mifano pekee, daraja la kwanza                                  |
+| `auto/vision`          | mifano yenye uwezo wa kuona na uzani wa ubora wa kwanza                            |
+| `auto/multimodal:free` | mifano yenye uwezo wa multimodal, daraja la bure pekee                             |
 
-> **Uelewa wa modeli za moja kwa moja:** ufaafu wa uelekezaji otomatiki hujulishwa na viwango vya moja kwa moja vya **Arena ELO** + data ya ngazi kutoka **models.dev** wakati bendera ya `ARENA_ELO_SYNC_ENABLED` imewashwa (hurejea kwenye ramani tuli ya ufaafu vinginevyo).
+`auto/<category>[:<tier>]` yoyote halali hutatua kwa mahitaji; kitengo kidogo kilichoratibiwa kinatangazwa katika `/v1/models` na dashibodi (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). uchujaji wa Category/tier ni** kushindwa-imefungwa kwa chaguo-msingi** : ikiwa hakuna mifano inayostahiki inayolingana, njia [imekataliwa na HTTP 503](#when-an-auto-route-is-refused-http-503). Kichujio ni `narrowPoolByCategoryTier` katika `open-sse/services/autoCombo/virtualFactory.ts`.
+
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` hurejesha urithi wa category/tier kwenye bwawa kamili wakati kichujio hakilingani na chochote; hii inaweza kutupa kiwango kilichoombwa au kizuizi cha uwezo. Vichujio vya modeli za familia havitumii njia mbadala, uelekezaji wa usajili pekee bado unahitaji uwezo uliothibitishwa wa pamoja na mpango, na njia iliyofungwa na mpangilio wa opereta au kwa kutengwa kwa akaunti ya ufunguo API kusalia imefungwa.
+
+### Familia za Mfano na Daraja
+
+`auto/<family>` huweka tu mifano ya familia moja, kutoka kwa mtoa huduma yeyote aliyeunganishwa. Isipokuwa ni `auto/zai`, ambayo huweka miundo ya mtoaji wa z.ai. Familia ni `MODEL_FAMILIES` katika `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` na dashibodi ziorodheshe kila familia ambayo akaunti iliyounganishwa inaweza kutumika.
+
+Baadhi ya familia ni mstari mmoja wa familia pana:
+
+| Familia pana  | Inahifadhi        | Mstari mmoja wake                                                |
+| ------------- | ----------------- | ---------------------------------------------------------------- |
+| `auto/gpt`    | kila mfano GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini` | kila mfano Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Familia Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` na `auto/claude-fable`) hazishiriki mifano.
+
+Familia inachukua viwango sawa kama kategoria. Njia basi huweka mifano inayolingana na sehemu zote mbili:
+
+| Mfano                       | Inasuluhisha kwa                                                      |
+| --------------------------- | --------------------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | GPT Sol mifano, tu kwenye akaunti ambazo mpango wake unazishughulikia |
+| `auto/claude-opus:cheap`    | Claude Opus mifano, uzani wa kuokoa gharama                           |
+| `auto/gpt:free`             | GPT mifano, daraja la bure pekee                                      |
+
+`auto/<family>:<tier>` yoyote halali husuluhisha kwa mahitaji, lakini ni familia zilizo wazi tu ndizo zimeorodheshwa. Bila daraja, familia hutumia uzani chaguo-msingi. Wakati hakuna mfano uliounganishwa unaofaa, njia [inakataliwa na HTTP 503](#when-an-auto-route-is-refused-http-503).
+
+> **Akili ya mfano wa moja kwa moja:** Usaha wa uelekezaji kiotomatiki unataarifiwa na moja kwa moja** Uwanja ELO** viwango vya +** mifano.dev** data ya kiwango wakati bendera ya `ARENA_ELO_SYNC_ENABLED` imewashwa (inarudi kwenye ramani tuli ya siha vinginevyo).
 
 **Jinsi ya kutumia:**
 
 ```bash
-# Zana yoyote ya IDE au CLI inayotumia umbizo la OpenAI
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# Katika msimbo/usanidi wako, weka modeli kuwa:
-model: "auto"                 # chaguo-msingi lililosawazishwa
-model: "auto/coding"          # pendelea ufaafu kwa kazi za uandishi wa msimbo
-model: "auto/fast"            # pendelea ucheleweshaji mdogo
-model: "auto/cheap"           # pendelea gharama ndogo kwenye katalogi
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Kinachotokea:**
+**Nini kinatokea:**
 
-1. OmniRoute hutambua kiambishi `auto/` katika `src/sse/handlers/chat.ts`
-2. Hurejesha maswali kwa miunganisho yote ya **watoa huduma walio hai** kutoka kwenye hifadhidata
-3. Hutumia vichujio vya kitambulisho, mwonekano wa modeli na kustahiki
-4. Huunda wagombea wa kimantiki wa mtoa huduma/modeli kutoka kwa modeli zinazopatikana, huku ikihifadhi orodha zinazoruhusiwa za akaunti zinazostahili kwa ajili ya usambazaji
-5. Huunda **mchanganyiko pepe** kwenye kumbukumbu (hauhifadhiwi kwenye DB)
-6. Huelekeza kwa kutumia wasifu wa uzani wa lahaja iliyochaguliwa + mkakati wa LKGP
+1. OmniRoute hutambua kiambishi awali `auto/` katika `src/sse/handlers/chat.ts`
+2. Maswali yote** miunganisho hai ya mtoaji** kutoka kwa hifadhidata
+3. Hutumia vichujio vya sifa, mwonekano wa modeli na ustahiki
+4. Huunda watahiniwa wa provider/model wenye mantiki kutoka kwa miundo inayopatikana, kuweka orodha zinazostahiki za utumaji wa akaunti
+5. Hujenga a** mseto wa mtandaoni** katika kumbukumbu (haijahifadhiwa katika DB)
+6. Njia zinazotumia mkakati wa kibadala uliochaguliwa wa uzito wa + LKGP
 
-**Sifa Muhimu:**
+Miundo ya simu za zana pekee (ScaleDown Toolcall na Toolcall Fast kwenye OpenRouter, ScaleDown Toolcall kwenye Msimbo wa Kilo) hazijumuishwi kutoka kwa watahiniwa waliogunduliwa kiotomatiki, ikijumuisha urejeshaji wa katalogi: hawawezi kutoa jibu la mwisho la maandishi. Maombi ya muundo wa moja kwa moja na shabaha za mchanganyiko zilizosanidiwa kwa uwazi bado zinapatikana.
 
-- ✅ **Daima imewashwa:** Hakuna toggle, uundaji wa combo, wala usanidi unaohitajika
-- ✅ **Inabadilika:** Huakisi watoa huduma waliounganishwa kwa sasa kiotomatiki
-- ✅ **Kudumu kwa session:** LKGP huhakikisha kuwa mtoa huduma aliyefaulu mwisho hupewa kipaumbele
-- ✅ **Inatambua akaunti nyingi:** Wagombea wa kimantiki wa mtoa huduma/modeli huhifadhi orodha za akaunti zinazoruhusiwa
-- ✅ **Hakuna haja ya kuhifadhi combo:** Usanidi pepe hubaki kwenye kumbukumbu; vipimo vya kawaida vya uelekezaji na hali ya wakati wa utekelezaji bado vinaweza kudumu
+**Sifa kuu:**
 
-### Udhibiti wa wagombea kwa kila ufunguo (#7819, Level 1+2)
+- ✅** Imewashwa kila wakati:** Hakuna kugeuza, hakuna uundaji wa mchanganyiko, hakuna usanidi unaohitajika
+- ✅** Nguvu:** Huakisi watoa huduma wa sasa waliounganishwa kiotomatiki
+- ✅** Kushikamana kwa kikao:** LKGP inahakikisha mtoaji aliyefaulu wa mwisho anapewa kipaumbele
+- ✅** Ufahamu wa akaunti nyingi:** Wagombea wenye mantiki provider/model huhifadhi orodha zinazoruhusiwa za akaunti
+- ✅** Hakuna mchanganyiko uliohifadhiwa unaohitajika:** Usanidi wa mtandaoni unabaki kwenye kumbukumbu; vipimo vya kawaida vya uelekezaji na hali ya wakati wa kukimbia bado inaweza kuendelea
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = kiambishi baada ya `auto/`, au
-`auto` halisi kwa channel ya msingi) ni endpoint ya **kusoma pekee** inayoorodhesha kundi la sasa la wagombea la channel ya
-`auto/*`, likiwa limeongezewa taarifa za ufikikaji wa moja kwa moja, kwa kutumia tena usomaji uliopo wa ustahimilivu (bila kamwe kutumia `state` ghafi ya breaker):
+### Njia `auto` inapokataliwa (HTTP 503)
 
-- circuit breaker ya mtoa huduma — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- muda wa kupoa wa muunganisho — `rateLimitedUntil` / `testStatus` kwenye rekodi ya `provider_connections` iliyotatuliwa
-- kufungiwa kwa modeli — `isModelLocked(provider, connectionId, model)`
+Baadhi ya njia `auto` ni** imefungwa** : wakati hakuna mtu anayeweza kuwahudumia, OmniRoute hujibu HTTP 503 badala ya kujaza njia kutoka kwa katalogi inayotumika. Ombi halifikii mtoa huduma, na muundo mbadala wa kimataifa haujibu pia. Njia tupu imefungwa wakati:
 
-Kila mgombea pia hubeba alama ya `excluded` ya ufunguo huu wa API. Vighairi huhifadhiwa kwa kila ufunguo wa API (`auto_candidate_overrides` table, migration `128`) — OmniRoute ni ya mpangaji mmoja na haina jedwali la `users`, hivyo `apiKeyId` ndiyo utambulisho halisi unaokaribia zaidi wa kila mwitaji — na hutekelezwa kwenye sehemu kuu ya kundi la wagombea katika
-`open-sse/services/autoCombo/virtualFactory.ts` kupitia `filterExcludedCandidates()` safi na iliyojaribiwa kwa unit (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Kichujio ni cha **kufungua ikiwa hitilafu imetokea**: apiKeyId/channel ambayo haijawekwa au kushindwa kwa utafutaji wa DB vyote huacha kundi bila kuchujwa, hivyo mwendeshaji ambaye hajasanidi vighairi huona uelekezaji ulio sawa kwa kila byte na ule wa kabla ya kipengele hiki.
+- inachuja kwa mfano wa familia (`auto/glm`), kwa uwezo (`auto/vision`) au kwa `free`/`pro` tier (`auto/coding:free`), au ni `auto/subscription`;
+- mpangilio wa opereta huamua ni nani anayeweza kutumika: `freeAccessPolicy: "strict"` hufanya hivyo kila wakati, na `hidePaidModels`, orodha ya mwonekano wa kielelezo na `excludeTosAvoid` hufanya wanaporuka kielelezo cha akaunti iliyounganishwa, hata ile ambayo imesitishwa au ambayo `auto` inaondoka;
+- kitufe API hakijumuishi akaunti kwenye chaneli hiyo (tazama sehemu inayofuata).
 
-**Imeahirishwa hadi suala la ufuatiliaji:** uzani kwa kila mgombea + mpangilio wa wazi (Level 3
-— huingizwa kwenye njia zilizopo za mkakati wa uzani/kipaumbele) na kubandika mkakati maalum wa `combo.ts` kwa kila channel ya `auto/*` (Level 4). Tazama mpango wa #7819 kwa swali ambalo bado liko wazi kuhusu ikiwa vighairi vinapaswa kubaki kwa kila ufunguo wa API au kuwa vya jumla kutokana na muundo wa mpangaji mmoja.
+Njia nyingine yoyote tupu bado inapanuka hadi miunganisho inayotumika.
 
-**Kinachoendelea nyuma ya pazia:**
+Wakati mgawo uliokosekana pekee unaacha njia iliyofungwa ikiwa tupu, ombi kwanza huuliza mgawo, na kusasisha kuingia kwa akaunti ambako muda wake umeisha ikiwa itabidi. Inasubiri hadi sekunde 2.5, kisha huangalia njia tena kabla ya kukataliwa.
+
+Njia iliyofungwa tu kwa mpangilio au kwa ufunguo, bila kichujio chake, pia hungoja modeli iliyofungwa irudi, hadi sekunde 90 kwa chaguo-msingi, lakini kwa kufuli tu [mchanganyiko hungoja](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Kufuli iliyoachwa na 429 kutoka kwa mtoaji bila vikomo vya kila mfano katika OmniRoute (OpenAI au Mistral, kwa mfano) sio mojawapo. Kwa kufuli kama hiyo, na kwa akaunti iliyosimamishwa, kukataa ni mara moja na hubeba wakati uliobaki.
+
+Ujumbe unatoa sababu bila kutaja akaunti. Sababu inaangalia tu akaunti ambazo ufunguo unaweza kutumia:
+
+| Sababu                                                              | Nini husaidia                                                                                                                    |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Kiasi kilichosalia bado hakijajulikana                              | Jaribu tena baada ya muda mfupi; ikiendelea, ingia kwenye akaunti tena                                                           |
+| Akaunti zinazolingana zimesitishwa                                  | Jaribu tena wakati kusitisha kumalizika                                                                                          |
+| Akaunti zinazolingana hazina mgao uliosalia                         | Jaribu tena baada ya kuweka upya                                                                                                 |
+| Akaunti zilizounganishwa ni za watoa huduma walio alama ToS "epuka" | Washa "Jumuisha watoa huduma walio na alama ya ToS: epuka otomatiki" kwenye ukurasa wa Combos, au omba muundo huo moja kwa moja. |
+| Mipangilio ya sasa ya uelekezaji, au ufunguo, usimwache mtu yeyote  | Zibadilishe, au unganisha akaunti nyingine                                                                                       |
+| Hakuna mtoa huduma aliyeunganishwa anayelingana                     | Unganisha moja, au tumia njia tofauti                                                                                            |
+
+Kusubiri kukijulikana, jibu hubeba `Retry-After`. `x-should-retry: false` inamwambia mteja asirudie ombi, kwa sababu kusubiri haijulikani au ni zaidi ya sekunde 60. Ombi la kutiririsha lililosubiriwa tayari muunganisho wake umefunguliwa: hupokea sababu sawa na tukio la hitilafu, bila vichwa hivi.
+
+Kielelezo cha lakabu la njia `auto` hupata kukataliwa sawa, kusubiri sawa kwa kiasi na akaunti sawa zisizojumuishwa. Inaweza kukataliwa mara moja ambapo njia yenyewe ingengojea mfano uliofungwa.
+
+Hatua ya mseto uliohifadhiwa haikatazwi: njia yake inapokuwa tupu, hatua inayofuata hujibu, na ikiwa hakuna hatua inayoweza, mtindo mbadala wa kimataifa bado unaweza. Hatua `auto` iliyo wazi inangojea mgawo kwanza; hatua `auto/…` haifanyi. Ufunguo huhesabu ufunguo ambao haujajumuishwa kwenye njia ya kukaa nje yake pia kama hatua, na kama mtindo mbadala wa kimataifa.
+
+### Udhibiti wa mgombeaji kwa kila ufunguo (#7819, Kiwango cha 1 + 2)
+
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = kiambishi tamati baada ya `auto/`, au `auto` halisi ya kituo cha msingi) ni** kusoma tu** endpoint inayoorodhesha kundi la wagombeaji wa sasa wa kituo cha `auto/*` lililopambwa kwa ufikiaji wa moja kwa moja, kwa kutumia tena usomaji wa uthabiti uliopo (kamwe mvunjaji ghafi `state`):
+
+- mtoaji mzunguko mhalifu — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- upunguzaji wa uunganisho — `rateLimitedUntil` / `testStatus` kwenye safu mlalo `provider_connections` iliyotatuliwa (hali ya `unavailable` inaweza kuchukua muda wa kusitisha kwa takriban dakika moja, huku njia tayari zinatumia akaunti)
+- mfano wa kufuli — `isModelLocked(provider, connectionId, model)`
+
+Kila mgombea pia hubeba bendera ya API key ya `excluded` hii. Vighairi huhifadhiwa kwa kila ufunguo wa API ( jedwali `auto_candidate_overrides`, uhamiaji `128`) — OmniRoute ni mpangaji mmoja asiye na jedwali la `users`, kwa hivyo `apiKeyId` ndio utambulisho halisi wa karibu zaidi wa mpigaji simu — na kutekelezwa katika sehemu ya dimbwi la mgombea katika `open-sse/services/autoCombo/virtualFactory.ts` kupitia `filterExcludedCandidates()` safi, iliyojaribiwa kwa kitengo (`open-sse/services/autoCombo/candidateOverrides.ts`). Kichujio ni** kushindwa-wazi** : apiKeyId/channel ambayo haijawekwa au hitilafu ya kutafuta DB zote mbili huacha kidimbwi bila kuchujwa, kwa hivyo opereta bila viboreshaji vilivyosanidiwa anaona uelekezaji wa byte sawa na kabla ya kipengele hiki. Ufunguo ukishaondoa akaunti kwenye kituo, bwawa tupu husalia tupu: ombi [limekataliwa](#when-an-auto-route-is-refused-http-503) badala ya kufikia akaunti ambayo haijajumuishwa.
+
+**Imeahirishwa kwa suala la ufuatiliaji:** uzani wa kila mtahiniwa + kuagiza kwa uwazi (Kiwango cha 3 — huingia katika njia zilizopo za mikakati ya weighted/priority ) na kubandika mkakati mahususi `combo.ts` kwa kila kituo cha `auto/*` (Kiwango cha 4). Tazama mpango #7819 kwa swali lililo wazi kuhusu ikiwa ubatilishaji unapaswa kusalia kwa ufunguo wa API au kuwa wa kimataifa kutokana na mtindo wa mpangaji mmoja.
+
+**Nyuma ya pazia:**
 
 ```txt
-Ombi: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts hutambua kiambishi
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool kutoka kwenye miunganisho inayotumika
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (injini ileile na combo zilizohifadhiwa)
+handleComboChat (same engine as persisted combos)
    ↓
-Upangaji wa kiotomatiki huchagua mtoa huduma/modeli bora kwa kila ombi
+Auto-scoring selects best provider/model per request
 ```
 
 **Faili za utekelezaji:**
 
-| Faili                                                     | Madhumuni                                         |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Kichanganua kiambishi (`parseAutoPrefix`)         |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Huunda vitu pepe vya `AutoComboConfig`            |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Hook ya majaribio ya kuiga sajili ya watoa huduma |
-| `src/sse/handlers/chat.ts`                                | Muunganisho: kukatisha kiambishi cha auto         |
-| `src/shared/constants/providers.ts`                       | Ingizo la mfumo la `SYSTEM_PROVIDERS.auto`        |
+| Faili                                                     | Kusudi                                              |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Kichanganuzi kiambishi awali (`parseAutoPrefix`)    |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Huunda vipengee `AutoComboConfig` pepe              |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Jaribio la ndoano kwa usajili wa mtoa huduma mzaha  |
+| `src/sse/handlers/chat.ts`                                | Ujumuishaji: kiambishi otomatiki cha mzunguko mfupi |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` mfumo wa kuingia            |
 
 ## Mapendeleo ya akaunti kwa michanganyiko ya Kiotomatiki iliyohifadhiwa
 
@@ -185,11 +228,11 @@ Kisaidizi cha utambuzi kinapatikana katika `src/lib/combos/modelNameCollision.ts
 
 ## Kuita Combo Maalum Kutoka kwa Mteja
 
-Combo zilizohifadhiwa (Mipangilio → Combos) hutumiwa tu wakati mteja anatuma **jina kamili la combo** katika sehemu ya `model` — hakuna ulinganishaji wa takriban au wa sehemu ya jina la combo, na hakuna kiambishi awali cha `auto/`. Mpangilio wa utatuzi (`getComboForModel()` katika `src/sse/services/model.ts`):
+Mchanganyiko unaoendelea (Mipangilio → Mchanganyiko) hutumika tu wakati mteja anatuma mchanganyiko.** jina kamili** katika uwanja wa `model` — hakuna ulinganifu wa fuzzy au sehemu ya jina la mchanganyiko, na hakuna kiambishi awali cha `auto/` kinachohusika. Agizo la azimio (`getComboForModel()` katika `src/sse/services/model.ts`):
 
-1. ulinganishaji kamili wa jina la combo (`model: "my-combo"`),
-2. kiambishi awali cha `combo/<name>` (`model: "combo/my-combo"`),
-3. uchoraji wa glob wa model→combo (`/api/model-combo-mappings`).
+1. mechi kamili ya jina la mchanganyiko (`model: "my-combo"`),
+2. kiambishi awali `combo/<name>` (`model: "combo/my-combo"`),
+3. muundo wa → combo glob (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -198,12 +241,40 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Makosa mawili ya kawaida:
+Shida mbili za kawaida:
 
-- **`auto` haitumii combo zako.** `auto`/`auto/*` huunda kundi lake la watahiniwa lisilohitaji usanidi na huangalia combo zilizohifadhiwa tu ikiwa combo imepewa jina halisi la `auto` (jambo ambalo halipendekezwi). Ili kuelekeza kupitia combo, tuma jina lake kamili — si `auto`.
-- **`openrouter/auto` ni bidhaa halisi ya OpenRouter yenye malipo** ("Auto Best Available"), si lakabu la OmniRoute. Ndiyo ingizo moja tuli la model katika sajili ya OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) na hutozwa kando. Tumia Mipangilio → Uelekezaji → Ficha modeli zenye malipo ili kuiondoa kwenye makundi ya `auto`.
+- **`auto` haitumii michanganyiko yako.** `auto`/`auto/*` huunda dimbwi lake la mgombea wa sifuri na hushauriana tu na michanganyiko inayoendelea ikiwa mseto unaitwa `auto` kihalisi (haipendekezwi). Ili kupitia mseto, tuma jina lake kamili — si `auto`.
+- **`openrouter/auto` ni bidhaa halisi inayolipwa OpenRouter** ("Inapatikana Bora Kiotomatiki"), sio lakabu ya OmniRoute. Ni ingizo la muundo tuli wa sajili ya OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) na hutozwa kando. Tumia Mipangilio → Usambazaji → Ficha miundo inayolipishwa ili kuiondoa kwenye mabwawa `auto`.
 
-Angalia [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) na [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) kwa mkanganyiko wa awali unaoelezwa hapa.
+Tazama [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) na [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) kwa mkanganyiko wa asili hati hizi.
+
+### Urejeshaji wa upakiaji uliothibitishwa kwa michanganyiko ya gumzo ya kipaumbele
+
+Weka `config.fallbackOnlyOnConfirmedOverload` hadi `true` kwenye mchanganyiko wa kipaumbele na hatua mbili za wazi `kind: "model"`. Mipangilio imezimwa kwa chaguo-msingi na haibadilishi chochote kwenye mchanganyiko mwingine. Inatumika wakati wa kupiga gumzo la kiwango cha juu moja kwa moja, si kwa marejeleo ya mseto yaliyopanuliwa, njia zingine za mwisho, au chaguomsingi za michanganyiko ya kimataifa.
+
+Hatua ya pili inastahiki tu baada ya kukataliwa kwa `provider_overloaded` muundo kutoka JSON inayooana na OpenAI au hitilafu ya SSE kabla ya kutoa. hali ya HTTP pekee, sifa zinazokosekana, hitilafu za sera na bajeti, na hitilafu baada ya maudhui, hoja au simu ya zana hazistahiki. Uchunguzi mfupi wenye mipaka hushughulikia miundo isiyojulikana kama isiyostahiki. Mchanganyiko huu hauna mrejesho wa kimataifa au utumaji wa kubahatisha. Miguu yote miwili bado ina uidhinishaji wa kawaida, uteuzi wa muunganisho na ukaguzi wa sera ya ombi, kwa hivyo akaunti iliyopunguzwa kiwango hukabidhi kwa akaunti inayofuata ya muundo sawa. Upakiaji uliothibitishwa unamaliza mguu wake mara moja, bila kujaribu akaunti zingine. Muundo wa pili hupata ujumbe asili, bila kidokezo cha jumla cha mkono au muhtasari.
+
+### Chagua mchanganyiko kutoka kwa kidokezo
+
+Ikiwa `PROMPT_TAG_ROUTING_ENABLED` imewashwa (imezimwa kwa chaguo-msingi), `[tag]` mwanzoni mwa ujumbe wa mtumiaji hutaja mchanganyiko unaojibu. Mteja huweka modeli moja iliyochaguliwa, na mtu hubadilisha mchanganyiko wakati wa kuandika:
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Ombi hili huenda kwa `audit-pro` combo, na mtoa huduma hupokea `review the patch`.
+
+- Lebo ni jina la mchanganyiko, pamoja na au bila `combo/`. Hesabu ya herufi kubwa na ndogo tu wakati mchanganyiko mbili zina jina sawa vinginevyo.
+- Lebo mpya zaidi hushikilia hadi nyingine ichapwe. Mteja lazima atume mazungumzo yote, kama wateja wa wakala hufanya.
+- Lebo inayotaja hakuna mchanganyiko ni maandishi wazi: `[see the docs]` husalia kwenye kidokezo. Vivyo hivyo na jina la mseto usiotumika, wa mseto usio na miundo ya gumzo, au ufunguo wa API ambao huenda usitumie.
+- Ombi lazima liombe combo au njia `auto`. Muundo halisi hushinda kila wakati, pia wakati muundo wa ramani ya mseto → unapoituma kwa mseto.
+- Kitufe API kilichobandikwa, `X-Route-Model`, ndoano ya ombi la awali, kazi au uelekezaji wa utafutaji wa wavuti na kanuni ya hoja huweka chaguo lao.
+- Ujumbe ambao ni lebo pekee bado huchagua mchanganyiko, lakini huhifadhi maandishi yake, kwa sababu watoa huduma wengine hukataa ujumbe tupu.
+
+Mtu yeyote anayeweza kuandika kidokezo anaweza kuchagua mchanganyiko wowote ambao ufunguo wa API unaweza kutumia. Punguza michanganyiko ya vitufe wakati watu wengine wanaandika vidokezo.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -314,34 +385,36 @@ Kwa bajeti laini, seti sawa ya mifano inayofaa hutumiwa kwa uchaguzi wa awali na
 
 Injini ya kuchana ya OmniRoute inasaidia** Mikakati 22 ya uelekezaji** (imetangazwa katika `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Injini ya Auto Combo yenyewe imefunuliwa chini ya mkakati `auto` ; zingine zinapatikana kwa mchanganyiko unaoendelea.
 
-| Mkakati             | Maelezo                                                                                                                                                                                                                                                                                                                                                                                                 |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `priority`          | Orodha ya walengwa wa kwanza iliyoagizwa na kipaumbele cha wazi                                                                                                                                                                                                                                                                                                                                         |
-| `weighted`          | Mchoro wa nasibu sawia kwa kila ombi kwa uzito unaolengwa; malengo mengine yanakuwa mapungufu (tazama hapa chini)                                                                                                                                                                                                                                                                                       |
-| `round-robin`       | Zunguka kupitia shabaha kwa mpangilio, kwa makundi nata (mafanikio 3 kwa kila lengo kwa chaguo-msingi; tazama hapa chini)                                                                                                                                                                                                                                                                               |
-| `context-relay`     | Agizo la kipaumbele pamoja na muhtasari wa hati mazungumzo yanapohamishiwa kwenye akaunti nyingine                                                                                                                                                                                                                                                                                                      |
-| `fill-first`        | Jaza kiasi cha kila lengwa kabla ya kuhamia inayofuata                                                                                                                                                                                                                                                                                                                                                  |
-| `p2c`               | Sampuli ya malengo mawili na upendelee yenye afya zaidi, yenye kasi zaidi                                                                                                                                                                                                                                                                                                                               |
-| `random`            | Fresh Fisher-Yates shuffle kwa ombi; maombi mfululizo yanaweza kuanza kwa lengo moja                                                                                                                                                                                                                                                                                                                    |
-| `least-used`        | Chagua lengo na maombi machache zaidi yaliyorekodiwa katika mseto huu (kwa kila mfano wa akaunti + )                                                                                                                                                                                                                                                                                                    |
-| `cost-optimized`    | Jaribu bei ya chini kabisa ya tokeni ya katalogi kwanza; bei zisizojulikana huenda mwisho (sio gharama ya mwisho ya ombi)                                                                                                                                                                                                                                                                               |
-| `reset-aware` ⭐    | Alama za kipindi kilichosalia na kiasi cha kila wiki pamoja na uharaka wa kuweka upya; uhusiano wa karibu huzunguka                                                                                                                                                                                                                                                                                     |
-| `reset-window`      | Pendelea malengo ambayo dirisha la mgao wake litawekwa upya hivi karibuni                                                                                                                                                                                                                                                                                                                               |
-| `expiry-first`      | Tumia akaunti ambayo mgawo wake ungeisha bila kutumika kwanza — iliyobaki ya juu zaidi na tarehe ya mwisho ya kuweka upya itatangulia kwanza.                                                                                                                                                                                                                                                           |
-| `headroom`          | Chagua lengo ukitumia nafasi iliyobaki zaidi                                                                                                                                                                                                                                                                                                                                                            |
-| `quota-weighted`    | Sambaza maombi kwa upatikanaji wa mgawo na mzigo wa ndani ya ndege; kuhifadhi mshikamano wa kikao                                                                                                                                                                                                                                                                                                       |
-| `strict-random`     | Staha iliyochanganyika kwa kila mseto: kila lengo hutumika mara moja kabla ya kuchanganyika upya; mwisho wa mzunguko mmoja kamwe kuanza ijayo                                                                                                                                                                                                                                                           |
-| `auto`              | Tumia alama ya Mchanganyiko Kiotomatiki (sababu 16) —** ilipendekeza**                                                                                                                                                                                                                                                                                                                                  |
-| `lkgp`              | Njia Inayojulikana Mwisho-Nzuri (bandika kwa mtoa huduma aliyefaulu wa mwisho, kisha kurudi kwenye sheria)                                                                                                                                                                                                                                                                                              |
-| `context-optimized` | Jaribu dirisha kubwa zaidi la muktadha linalojulikana kwanza (vikomo vya uwezo wa kielelezo vilivyotatuliwa)                                                                                                                                                                                                                                                                                            |
-| `cache-optimized`   | Pendelea muunganisho unaostahiki unaoweza kushikilia kiambishi awali cha papo hapo kwenye akiba (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                               |
-| `fusion` 🧬         | Fanya shabiki kwa jopo la mifano sambamba, kisha unganisha jibu moja kupitia jaji (tazama hapa chini)                                                                                                                                                                                                                                                                                                   |
-| `pipeline`          | Endesha malengo kwa kufuatana, ukiunganisha matokeo ya kila hatua kwenye ingizo la hatua inayofuata; jibu la mwisho pekee ndilo linalorudishwa (#6396)                                                                                                                                                                                                                                                  |
-| `jev`               | Orodha ya mapendeleo ya nafasi ya mtumiaji; TypeSafe Jev anakubali ni maingizo yapi yanayoendeshwa kwa ombi hili. Mshindi kwanza, walengwa wengine waliokubaliwa weka agizo lako. Jijumuishe na ulipwe: inaitwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa (kuzimwa chaguomsingi); kila simu hutuma dondoo iliyo na mipaka kwa api.typesafe.ai. Hurudi kwa agizo lako wakati haipatikani (#15276) |
+| Mkakati             | Maelezo                                                                                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `priority`          | Orodha ya walengwa wa kwanza iliyoagizwa na kipaumbele cha wazi                                                                                                                                                                                                                                                                                                                                   |
+| `weighted`          | Mchoro wa nasibu sawia kwa kila ombi kwa uzito unaolengwa; malengo mengine yanakuwa mapungufu (tazama hapa chini)                                                                                                                                                                                                                                                                                 |
+| `round-robin`       | Zunguka kupitia shabaha kwa mpangilio, kwa makundi nata (mafanikio 3 kwa kila lengo kwa chaguo-msingi; tazama hapa chini)                                                                                                                                                                                                                                                                         |
+| `context-relay`     | Agizo la kipaumbele pamoja na muhtasari wa hati mazungumzo yanapohamishiwa kwenye akaunti nyingine                                                                                                                                                                                                                                                                                                |
+| `fill-first`        | Jaza kiasi cha kila lengwa kabla ya kuhamia inayofuata                                                                                                                                                                                                                                                                                                                                            |
+| `p2c`               | Sampuli ya malengo mawili na upendelee yenye afya zaidi, yenye kasi zaidi                                                                                                                                                                                                                                                                                                                         |
+| `random`            | Fresh Fisher-Yates shuffle kwa ombi; maombi mfululizo yanaweza kuanza kwa lengo moja                                                                                                                                                                                                                                                                                                              |
+| `least-used`        | Chagua lengo na maombi machache zaidi yaliyorekodiwa katika mseto huu (kwa kila mfano wa akaunti + )                                                                                                                                                                                                                                                                                              |
+| `cost-optimized`    | Jaribu bei ya chini kabisa ya tokeni ya katalogi kwanza; bei zisizojulikana huenda mwisho (sio gharama ya mwisho ya ombi)                                                                                                                                                                                                                                                                         |
+| `reset-aware` ⭐    | Alama za kipindi kilichosalia na kiasi cha kila wiki pamoja na uharaka wa kuweka upya; uhusiano wa karibu huzunguka                                                                                                                                                                                                                                                                               |
+| `reset-window`      | Pendelea malengo ambayo dirisha la mgao wake litawekwa upya hivi karibuni                                                                                                                                                                                                                                                                                                                         |
+| `expiry-first`      | Tumia akaunti ambayo mgawo wake ungeisha bila kutumika kwanza — iliyobaki ya juu zaidi na tarehe ya mwisho ya kuweka upya itatangulia kwanza.                                                                                                                                                                                                                                                     |
+| `headroom`          | Chagua lengo ukitumia nafasi iliyobaki zaidi                                                                                                                                                                                                                                                                                                                                                      |
+| `quota-weighted`    | Sambaza maombi kwa upatikanaji wa mgawo na mzigo wa ndani ya ndege; kuhifadhi mshikamano wa kikao                                                                                                                                                                                                                                                                                                 |
+| `strict-random`     | Staha iliyochanganyika kwa kila mseto: kila lengo hutumika mara moja kabla ya kuchanganyika upya; mwisho wa mzunguko mmoja kamwe kuanza ijayo                                                                                                                                                                                                                                                     |
+| `auto`              | Tumia alama ya Mchanganyiko Kiotomatiki (sababu 16) —** ilipendekeza**                                                                                                                                                                                                                                                                                                                            |
+| `lkgp`              | Njia Inayojulikana Mwisho-Nzuri (bandika kwa mtoa huduma aliyefaulu wa mwisho, kisha kurudi kwenye sheria)                                                                                                                                                                                                                                                                                        |
+| `context-optimized` | Jaribu dirisha kubwa zaidi la muktadha linalojulikana kwanza (vikomo vya uwezo wa kielelezo vilivyotatuliwa)                                                                                                                                                                                                                                                                                      |
+| `cache-optimized`   | Pendelea muunganisho unaostahiki unaoweza kushikilia kiambishi awali cha papo hapo kwenye akiba (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                         |
+| `fusion` 🧬         | Fanya shabiki kwa jopo la mifano sambamba, kisha unganisha jibu moja kupitia jaji (tazama hapa chini)                                                                                                                                                                                                                                                                                             |
+| `pipeline`          | Endesha malengo kwa kufuatana, ukiunganisha matokeo ya kila hatua kwenye ingizo la hatua inayofuata; jibu la mwisho pekee ndilo linalorudishwa (#6396)                                                                                                                                                                                                                                            |
+| `jev`               | Orodha ya mapendeleo ya nafasi ya mtumiaji; Jev inakubali ni maingizo yapi yanayoendeshwa kwa ombi hili. Mshindi kwanza, wengine weka agizo lako. Imelipwa: inaitwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa (chaguo-msingi limezimwa); kila simu hutuma dondoo yenye mipaka, au hoja ya utafutaji au ukurasa URL, kwa api.typesafe.ai. Hurudi kwa agizo lako wakati haipatikani (#15276) |
 
 ⭐ = Mpya katika v3.8.0 · 🧬 = Mpya katika v3.8.36
 
-Mkakati `jev` hupiga simu TypeSafe zinazolipishwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa. Kitufe TypeSafe kilichohifadhiwa peke yake hakiwashi. Bendera ikiwa imezimwa, mchanganyiko huweka agizo la mwendeshaji bila kupiga simu hiyo (`open-sse/services/combo/jevAsk.ts`).
+Mkakati `jev` hupiga simu TypeSafe zinazolipishwa tu wakati `COMBO_JEV_STRATEGY_ENABLED` imewashwa. Kitufe TypeSafe kilichohifadhiwa peke yake hakiwashi. Bendera ikiwa imezimwa, mchanganyiko huweka agizo la mwendeshaji bila kupiga simu hiyo (`open-sse/services/combo/jevAsk.ts`). Wakati OmniRoute haipati maandishi ya mtumiaji ya kutuma, mchanganyiko pia huweka agizo hilo bila simu. Inasoma tu `messages`, `input` na `prompt`, kwa hivyo hii inashughulikia renk, ombi la upachikaji ambalo `input` yake ni orodha, picha katika mazungumzo bila maandishi, na utafutaji au ukurasa wa kuleta katika mchanganyiko uliochagua `jev` kwa gumzo pekee.
+
+Mchanganyiko unaweza pia kuchagua `jev` kwa njia yake `search` au `web-fetch`. Njia hiyo hutuma hoja ya utafutaji au ukurasa URL kwa api.typesafe.ai, kamwe matokeo au maandishi ya ukurasa. URL huenda bila userinfo yake, kipande chake na vigezo vya hoja ambavyo haviko kwenye orodha ya ruhusa katika `open-sse/services/combo/jevWebCapabilities.ts`; njia yake inatumwa kama ilivyo. Mtoa huduma anayechaguliwa na Jev ndiye anayeendesha kwanza, na kila shabaha nyingine itasalia katika mpangilio wako kama njia mbadala.
 
 ### Agizo la kipaumbele na utangamano wa ombi
 
@@ -356,14 +429,15 @@ Chaguo hubadilisha tu mpangilio. Kamwe hainyanyui `max_tokens` ya mteja, kwa hiv
 - Ombi la umbizo la OpenAI huenda kwa lengo la umbizo la Claude lenye bajeti ya kufikirika ya nambari. Mfasiri anaongeza bajeti hiyo kwa `max_tokens`, hadi kiwango cha mlengwa (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` imewekwa juu ya thamani iliyoombwa. OmniRoute kisha inainua `max_tokens` kwa sakafu hiyo, hadi dari ya lengo.
 
-Mambo manne yanazuia mabadiliko:
+Mambo matano hupunguza mabadiliko:
 
 - Lengo lililowekwa la kusonga mbele tu kwa kumalizika kwa mgawo huhifadhi mahali pake, na hakuna lengo la baadaye linalosonga mbele yake.
 - Katika mseto wa `weighted`, mlengwa ambaye hatua yake ina uzito `0` kamwe hasogei mbele. Inabakia kuwa mrejesho.
 - Lengo lililo na dirisha la muktadha lisilojulikana kamwe halipiti lile linalojulikana kutoshea.
+- Hakuna lengo linalosogezwa kutoka kundi moja la muktadha hadi lingine. Wakati ombi linakadiriwa kuzidi kikomo cha muktadha kinachojulikana cha lengwa, shabaha zinazofaa zilizo na ubatilishaji wa muktadha uliohifadhiwa huunda kikundi ambacho hukaa mbele ya zile za katalogi pekee, hata bila nafasi ya kutoa iliyobaki. `priority` na `auto` hugawanya vikundi wakati tu makadirio yako juu ya muktadha wa mwongozo lakini sio zaidi ya mara tano (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` huweka utaratibu uliohifadhiwa.
 
-Chaguo halina athari katika michanganyiko ya `round-robin`, `jev`, `fusion` na `pipeline`. Pia haipangi upya maingizo ya mseto unaoendesha mseto wa kiota na `nestedComboMode: "execute"`; mseto uliowekwa kiota hufuata mpangilio wake. Katika mikakati kama vile `cost-optimized`, `least-used` na `random`, prompt-cache affinity huendeshwa baadaye na inaweza kupanga upya malengo tena.
+Chaguo halina athari katika michanganyiko ya `round-robin`, `jev`, `fusion` na `pipeline`. Pia haipangi upya maingizo ya mseto unaoendesha mseto wa kiota na `nestedComboMode: "execute"`; mseto uliowekwa kiota hufuata mpangilio wake. Katika mikakati kama vile `cost-optimized`, `least-used` na `random`, prompt-cache affinity huendeshwa baadaye na inaweza kupanga upya malengo tena. Katika `context-relay` hiyo hutokea tu wakati mteja anatuma `prompt_cache_key`, katika ngazi ya juu au katika `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Kando, `evalRouting` ikiwashwa, matokeo ya tathmini ya hivi majuzi yanayostahiki yanaweza kupanga upya malengo kabla ya kichujio cha uoanifu kufanya kazi.
 
@@ -396,7 +470,7 @@ Mchanganyiko `pipeline` wenye angalau miundo miwili unaweza kuchagua kuelekeza p
 }
 ```
 
-Hizi ni bajeti za herufi JSON zilizochaguliwa mfululizo zilizochaguliwa na opereta, si madirisha ya muktadha wa tokeni au vikomo vilivyothibitishwa vya juu vya mkondo. Mfano halisi IDs unabatilisha chaguo-msingi. Juu ya kizingiti, mshikamano huondoa ufafanuzi wa zana unaofanana, hupunguza ushahidi wa zana uliozidi ukubwa kwa muhtasari, na kuondoa vikundi vya zamani vya historia kamili kuelekea uwiano unaolengwa. Huhifadhi maagizo ya system/developer, ombi la hivi punde la mtumiaji, duru ya mwisho ya zana ikijumuisha sambamba calls/results, na maagizo ya Gemini ya kuongoza. Maagizo ya kiwango cha juu na mipangilio ya zana huhifadhiwa. Alama iliyoachwa inarekodi historia iliyoondolewa; huu ni utatuzi wa kubainisha, sio muhtasari wa kisemantiki. Ikiwa muktadha uliobandikwa bado unazidi bajeti, ombi hurejesha 413 kabla ya kuwasiliana na modeli. Ufungaji ukiwa umezimwa au chini ya kizingiti ombi hupita bila kubadilika.
+Hizi ni bajeti za herufi JSON zilizochaguliwa kwa mfululizo na opereta, si madirisha ya muktadha wa tokeni au vikomo vilivyothibitishwa vya juu vya mkondo. Mfano halisi IDs unabatilisha chaguo-msingi. Juu ya kizingiti, mshikamano huondoa ufafanuzi wa zana unaofanana, hupunguza ushahidi wa zana uliozidi ukubwa kwa muhtasari, na kuondoa vikundi vya zamani vya historia kamili kuelekea uwiano unaolengwa. Huhifadhi maagizo ya system/developer, ombi la hivi punde la mtumiaji, duru ya mwisho ya zana ikijumuisha sambamba calls/results, na maagizo ya Gemini ya kuongoza. Maagizo ya kiwango cha juu na mipangilio ya zana huhifadhiwa. Alama iliyoachwa inarekodi historia iliyoondolewa; huu ni utatuzi wa kubainisha, sio muhtasari wa kisemantiki. Ikiwa muktadha uliobandikwa bado unazidi bajeti, ombi hurejesha 413 kabla ya kuwasiliana na modeli. Ufungaji ukiwa umezimwa au chini ya kizingiti ombi hupita bila kubadilika.
 
 Kwenye muendelezo wa matokeo ya zana, OmniRoute pia huacha utekelezaji wakati miduara miwili iliyokamilishwa ikirudia simu zile zile za zana bila kubadilishwa, au wakati kila matokeo yaliyowekwa alama katika mizunguko miwili mfululizo yaliposhindikana. Matokeo yaliyobadilishwa huruhusu simu zinazorudiwa (kwa mfano, upigaji kura). Mlinzi huweka upya ombi jipya la mtumiaji, hupanga simu sambamba katika mzunguko mmoja, na kuauni Anthropic, Ukamilishaji wa Gumzo, Majibu na historia za Gemini. Mpangaji hupokea sababu na anamiliki jibu la mwisho hata kama ataomba duru nyingine ya zana.
 
@@ -541,9 +615,11 @@ Mjenzi wa mgombea hutumia tena safu mlalo zilizosawazishwa na katalogi maalum wa
 - **Hali ya tukio**: >50% OPEN → zima uchunguzi, ongeza uthabiti hadi kiwango cha juu
 - **Urejeshaji baada ya muda wa kusubiri**: Baada ya kutengwa, ombi la kwanza huwa "jaribio" lenye muda uliopunguzwa wa kuisha
 
-## Uchunguzi wa Bandit
+## Uchunguzi wa Jambazi
 
-5% ya maombi (inaweza kusanidiwa) huelekezwa kwa watoa huduma nasibu kwa ajili ya uchunguzi. Huzimwa katika hali ya tukio.
+5% ya maombi (yanayoweza kusanidiwa) yanaelekezwa kwa watoa huduma nasibu kwa ajili ya uchunguzi. Imezimwa katika hali ya tukio.
+
+Mazungumzo ambayo tayari yana akaunti inayoweza kutumika hayashiriki katika michoro nasibu: wala utafutaji au mzunguko kati ya alama za karibu hauisongezi, kwa sababu uhamishaji hugharimu akiba ya haraka ya mkondo. Inabakia kwenye mfano uliofunguliwa hata wakati bei nafuu inapatikana: faida ya bei ya mfano mwingine haihesabu kuelekea kuihamisha, na bei ya juu bado inahesabiwa dhidi ya mfano huo. Hubadilisha muundo wakati alama ya mgombea mwingine ni angalau 0.1 juu bila faida hiyo (kwa mfano, zote mbili zilipimwa na nyingine ni ya haraka zaidi), wakati muundo wake uko juu ya bajeti ya ombi, au wakati akaunti yake imesitishwa, nje ya mgawo au nje ya orodha ya API key. Mfano usio na latency kipimo ni alama na kudhaniwa; wakati upande wowote wa ulinganisho huo unachukuliwa, mfano mwingine huhesabiwa kuwa sio haraka kuliko ule unaotumika. Mazungumzo mapya bado yanashiriki, na vivyo hivyo kila ombi wakati `disableSessionStickiness` imewashwa. Hii inatumika kwa vipanga njia `rules` na `score`.
 
 ## API
 
@@ -575,7 +651,7 @@ curl -X POST http://localhost:20128/api/combos \
 Mchanganyiko wa `strategy: "auto"` unaoendelea unaweza kuweka `config.routerStrategy` (au legacy `config.auto.routerStrategy`) kwa mojawapo ya:
 
 - `rules` — chaguo-msingi la uzani wa bao
-- `score` — huchagua alama ya juu zaidi yenye uzani iliyosanidiwa. Uhusiano kamili huhifadhi mpangilio wa mgombea aliyesanidiwa; sampuli zilizopo `explorationRate` kutoka kwa bwawa lililoorodheshwa kamili.
+- `score` — huchagua alama ya juu zaidi yenye uzani iliyosanidiwa. Uhusiano kamili huhifadhi mpangilio wa mgombea aliyesanidiwa; sampuli zilizopo `explorationRate` kutoka kwa bwawa lililoorodheshwa kamili. Mazungumzo yanayoendelea yatasalia kwenye muundo wake isipokuwa mwingine apate angalau alama 0.1 zaidi bila kuhesabu bei ya chini.
 - `cost` / `eco` — mtoa huduma wa afya nafuu zaidi
 - `latency` / `fast` — muda wa chini zaidi wa p95 wenye adhabu ya kuaminika
 - `sla-aware` / `sla` — wanapendelea watahiniwa wanaokidhi muda wa kusubiri wa p95, kiwango cha makosa, na gharama ya hiari SLOs
@@ -589,7 +665,7 @@ Injini ya kuchana kiotomatiki inafichua 7 zinazoweza kuzibika**RouterStrategy** 
 
 #### 1. `rules` (chaguo-msingi) — mabao yenye uzani wa vipengele 16
 
-Hufunga injini ya bao iliyopo. Huchuja wagombeaji wa kivunja mzunguko wa `OPEN`, kisha kuendesha `scorePool()` na aina ya kazi ya sasa na `getTaskFitness()`, ikichagua mtoaji aliye na alama za juu zaidi.
+Hufunga injini ya bao iliyopo. Huchuja wagombeaji wa kivunja mzunguko wa `OPEN`, kisha kuendesha `scorePool()` na aina ya kazi ya sasa na `getTaskFitness()`, ikichagua mtoaji aliye na alama za juu.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -638,7 +714,7 @@ class CostStrategyImpl implements RouterStrategy {
 
 ---
 
-#### 3. `latency` / `fast` — muda wa chini zaidi wa p95 na adhabu ya kuaminika
+#### 3. `latency` / `fast` — muda wa chini zaidi wa p95 na adhabu ya kutegemewa
 
 Inapangwa kulingana na `p95LatencyMs + (errorRate * 1000)`. Adhabu ya kiwango cha makosa huhakikisha watoa huduma wasioaminika wameorodheshwa chini hata kama muda wao wa kusubiri ni mdogo.
 
@@ -714,6 +790,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Inajaribu** mtoa huduma mzuri wa mwisho anayejulikana** (ikiwa imewekwa) kwanza, kisha inarudi kwenye mkakati `rules`. Inafaa kwa kunata kwa kipindi — mtoaji huyo huyo hushughulikia maombi ya ufuatiliaji katika mazungumzo.
 
+Wakati bei ina uzani mkubwa zaidi (pakiti `cost-saver`, au uzani maalum ambao hufanya hivyo), huweka alama za miundo ya mtoaji huyo na kuchagua bora zaidi. Kasi huhesabiwa mara moja tu kila moja ya miundo hiyo ina muda wa kusubiri uliopimwa. Mazungumzo hubaki kwenye muundo wake wa sasa isipokuwa mwingine atashinda kwa uwazi. Na uzani mwingine wowote, huchagua mfano wa kwanza kwenye bwawa.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -729,6 +807,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -763,7 +852,7 @@ Kila mkakati hapo juu unaweka watahiniwa kulingana na telemetry yao wenyewe; hak
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` na `OMNIROUTE_NADIR_BASE_URL` ni vianzio vya env kwa mifuatano miwili. `baseUrl` inahitajika tu kwa Nadir anayejipangisha mwenyewe ( `/v1` inayofuata inavumiliwa). Keyless inapiga simu kwenye kiwango cha Nadir kisichojulikana, ambacho ni kikomo cha bei kwa kila IP. Kwa ufunguo ( [tengeneza moja](https://app.getnadir.com/dashboard/api-keys) ), kila uamuzi huwekwa kwenye dashibodi yako ya Nadir na huhesabiwa kama ombi la Nadir: 50 za kwanza kwa mwezi ni bure, kisha kila moja hutoza ada ya kila ombi kutoka kwa salio la kulipia kabla ( [bei ya sasa](https://getnadir.com/pricing) ). Kwa usawa tupu Nadir anajibu HTTP 402, mstari wa logi hubeba sababu yake `balance_empty`, na njia za mchanganyiko na `rules` hadi uongeze juu. Usanidi kamili na uthibitishaji: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` na `OMNIROUTE_NADIR_BASE_URL` ni vianzio vya env kwa mifuatano miwili. `baseUrl` inahitajika tu kwa Nadir anayejipangisha mwenyewe ( `/v1` inayofuata inavumiliwa). Keyless inapiga simu kwenye kiwango cha Nadir kisichojulikana, ambacho ni kikomo cha bei kwa kila IP. Kwa ufunguo ( [tengeneza moja](https://app.getnadir.com/dashboard/api-keys) ), kila uamuzi huwekwa kwenye dashibodi yako ya Nadir na huhesabiwa kama ombi la Nadir: 50 za kwanza kwa mwezi ni bure, kisha kila moja hutoza ada ya kila ombi kutoka kwa salio la kulipia kabla ( [bei ya sasa](https://getnadir.com/pricing) ). Kwa usawa tupu Nadir anajibu HTTP 402, mstari wa logi hubeba sababu yake `balance_empty`, na njia za kuchanganya na `rules` hadi uongeze juu. Usanidi kamili na uthibitishaji: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 Kinachoondoka kwenye kisanduku: maandishi ya mwisho ya ujumbe wa mtumiaji (herufi 16k za kwanza), vitambulisho vya kielelezo cha mgombea na lebo ya kituo cha `source: "omniroute"`. Hakuna haraka ya mfumo, historia, zana au vichwa.
 
@@ -815,7 +904,7 @@ Sehemu (imeidhinishwa na schema kali ya kuokoa na tena kwa wakati wa ombi):
 - `minConfidence` — 0-1; jibu la kutojiamini hurejea kwa `rules` (mwamuzi anayeripoti kutokuwa na imani ni 0).
 - `descriptions` — hadi maingizo 50 (ufunguo hadi 300, maandishi hadi herufi 1000), yaliyowekwa na kitambulisho cha mfano au `provider/model`; maingizo ambayo hayajawekwa hupata maelezo ya kiwango cha gharama.
 
-**Bendera.** `COMBO_DECISION_ROUTER_ENABLED` (chaguo-msingi `false`) humfungulia kila anayeamua. Wakati imezimwa, mseto wa `decision` hausomi kitambulisho, haupigi simu na njia na `rules`; logi inasema `fallback (disabled)`. Ufunguo uliohifadhiwa pekee hauwashi kamwe. Mchanganyiko bila kizuizi cha uamuzi hauathiriwi hata kidogo.
+**Bendera.** `COMBO_DECISION_ROUTER_ENABLED` (chaguo-msingi `false`) humfungulia kila anayeamua. Wakati imezimwa, mseto wa `decision` hausomi kitambulisho, haupigi simu na njia kwa `rules`; logi inasema `fallback (disabled)`. Ufunguo uliohifadhiwa pekee hauwashi kamwe. Mchanganyiko bila kizuizi cha uamuzi hauathiriwi hata kidogo.
 
 **Nini huacha sanduku.** Maandishi ya ujumbe wa mwisho wa mtumiaji pekee (hadi herufi 8000; chat/Claude `messages` au Majibu `input`) na menyu ya vitambulisho vya muundo na maelezo yao. Usiwahi kuombwa na mfumo, Majibu `instructions`, zana, historia, vichwa au data ya akaunti. Simu za mtandao hupitia mlinzi wa nje wa mtoaji bila majaribio tena, hakuna uelekezaji kwingine na kikomo cha majibu KB 64. Simu `combo-model` sio ya kutiririsha, haina zana, `temperature: 0`, na bajeti ya ishara 256; uamuzi ulioanzishwa ndani ya simu ya uamuzi unakataliwa.
 
@@ -903,19 +992,13 @@ Sehemu zinazofahamu SLA:
 
 Zaidi ya modeli 30 zimepewa alama katika aina 6 za kazi (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Inatumia ruwaza za wildcard (kwa mfano, `*-coder` → alama ya juu ya coding).
 
-## Muhtasari wa Auto Variants
+## Muhtasari wa Vibadala vya Kiotomatiki
 
-`AutoVariant` katika `autoPrefix.ts` hutangaza **7 values** (`coding`, `fast`, `cheap`, `offline`,
-`smart`, `lkgp`, `chaos`). Pamoja na `auto` tupu (inayoshughulikiwa na `parseAutoPrefix()` kama
-`variant: undefined`) na viwekeleo viwili tambarare vya viwango `auto/subscription` na `auto/thrifty`
-(`FLAT_TIER_OVERLAY_IDS` katika `builtinCatalog.ts`), kuna **10 flat model IDs**:
+`AutoVariant` katika `autoPrefix.ts` inatangaza** 7 maadili** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together yenye `auto` tupu (inayoshikiliwa na `parseAutoPrefix()` kama `variant: undefined`) na safu mbili za safu ya juu `auto/subscription` na `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` katika `builtinCatalog.ts`), kuna** 10 gorofa mfano IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
-`auto/chaos`, `auto/subscription`, `auto/thrifty`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Zaidi ya hizo, miunganisho ya `auto/<category>[:<tier>]`, **model-family IDs** (kwa mfano
-`auto/claude-opus`) na lakabu za `auto/best-*` / `auto/pro-*` katika `builtinCatalog.ts` pia
-hutatuliwa.
+Zaidi ya hizo, nyimbo za `auto/<category>[:<tier>]` na [`auto/<family>[:<tier>]`](#modeli-familia-na-tija) na lakabu `auto/best-*` / `auto/pro-*` katika `builtinCatalog.ts` pia hutatua.
 
 ## Jinsi viwango vinavyoendana na Auto-Combo
 

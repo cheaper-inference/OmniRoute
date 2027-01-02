@@ -14,104 +14,66 @@ paredzēti pārvaldības maršruti, nevis publiska API procesu palaišanai vai u
 iesniegšanai. Iekšējais `AcpManager` automātiski nekļūst par HTTP nodrošinātāja
 atkāpšanās mehānismu.
 
-## Reģistrētie līgumi
+## Reģistrēti līgumi
 
-`config/cli-tools-manifest.json` ir autoritatīvais avots iebūvētajām palaišanas
-binārajām programmām, argumentiem un aizmugursistēmas režīmiem. Reģistrs atvasina
-savas definīcijas no šī manifesta. Noteikšanas rezultāts tiek kešots 60 sekundes.
+`config/cli-tools-manifest.json` ir patiesības avots iebūvētajiem palaišanas binārajiem failiem, argumentiem un aizmugursistēmas režīmiem. Reģistrs iegūst definīcijas no šī manifesta. Noteikšana tiek saglabāta kešatmiņā 60 sekundes.
 
-- `acp`: Gemini līgums palaiž `gemini --experimental-acp` un sazinās, izmantojot
-  ar jaunrindām atdalītu ACP JSON-RPC, ar oficiālā TypeScript SDK starpniecību.
-- `stdio-adapter`: citi reģistrētie līgumi saglabā mantoto adapteri, kas saņem
-  ievadi pa rindām un izvada rezultātu uz stdout. Divu sekunžu izvades dīkstāves
-  periods pabeidz tā atbildi. Šis adapters **neapliecina** šo CLI vietējo ACP
-  atbalstu.
+- `acp`: Gemini līgums palaiž `gemini --acp`. Atsevišķais Antigravity CLI ieraksts (`agy`) zondē `agy --version` un palaiž `agy acp`. Abi izmanto ar jaunām rindiņām atdalītu ACP JSON-RPC, izmantojot oficiālo TypeScript SDK.
+- `stdio-adapter`: citos reģistrētajos līgumos tiek saglabāts mantotais jaunās rindas ievades, standarta izvades adapteris. Divu sekunžu izejas dīkstāves periods beidz atbildi. Šis adapteris to dara** nē** sertificēt vietējo ACP atbalstu šiem CLIs.
 
-Gemini dokumentē palaišanas karodziņu savā [CLI atsaucē](https://geminicli.com/docs/cli/cli-reference/).
-Klients izmanto [oficiālo ACP SDK](https://github.com/agentclientprotocol/typescript-sdk)
-inicializācijai, sesiju izveidei, uzvedņu pieprasījumiem, paziņojumiem un atcelšanai.
+Skatiet [Gemini CLI](https://geminicli.com/docs/cli/cli-reference/) un [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) oficiālo palaišanas dokumentāciju. Klients izmanto [oficiālo ACP SDK](https://github.com/agentclientprotocol/typescript-sdk) inicializēšanai, sesijas izveidei, tūlītējiem pieprasījumiem, paziņojumiem un atcelšanai.
 
-Pielāgoto aģentu definīcijas joprojām ir administratora pārvaldīti palaišanas
-līgumi. Binārās programmas un argumentu reģistrēšana piešķir šim procesam servera
-lietotāja lokālās izpildes privilēģijas; reģistrācija nav smilškaste. Versijas
-pārbaudes pieņem tikai reģistrēto izpildāmo failu un atpazītu versijas karodziņu.
+Pielāgota aģenta definīcijas joprojām ir administratora kontrolēti palaišanas līgumi. Bināra un argumentu piešķiršanas reģistrēšana, kas apstrādā servera lietotāja lokālās izpildes privilēģijas; reģistrācija nav smilšu kaste. Versiju pārbaudes pieņem tikai reģistrēto izpildāmo failu un atpazīto versijas karogu.
 
-## Iekšējā palaišanas API
+## Iekšējā palaišana API
 
 ```typescript
 import { acpManager } from "@/lib/acp";
 
 const session = acpManager.spawn("gemini", {
   cwd: process.cwd(),
-  // Nododiet tikai šim aģentam apzināti piešķirtos nodrošinātāja mainīgos.
+  // Pass only the provider variables deliberately assigned to this agent.
   env: {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   },
 });
 
 try {
-  const response = await acpManager.sendPrompt(session.id, "Izskaidro šo projektu", 120_000);
-  // Izmantojiet atbildi izsaucošajā lietojumprogrammā.
+  const response = await acpManager.sendPrompt(session.id, "Explain this project", 120_000);
+  // Consume response in the calling application.
 } finally {
   acpManager.kill(session.id);
 }
 ```
 
-`spawn(agentId, options)` nosaka izpildāmo failu un argumentus no reģistrētās
-definīcijas. Vienīgās izsaucējam pieejamās opcijas ir `cwd` un `env`; vecais
-`spawn(agentId, binary, args, env)` paraksts un izpildāmā faila aizstāšana tiek
-noraidīti. Šis pārvaldnieks neatbalsta HTTP palaišanas līgumus.
+`spawn(agentId, options)` atrisina izpildāmo failu un argumentus no reģistrētās definīcijas un pieņem `cwd` un `env` kā palaišanas opcijas. Uzticams lietojumprogrammas kods var nodot atsevišķu trešo argumentu ar `httpMcpServers` un rīka atjaunināšanas atzvanīšanu vietējai sesijai. Noklusējuma dotācija ir tukša. Aģentam ir jāreklamē HTTP MCP atbalsts, pirms tas saņem servera deskriptorus `session/new` formātā. Pārzinis tver dotāciju palaišanas brīdī un izmanto tās pašas vērtības sesijas izveidei. Antigravity palaišanai šādai dotācijai tiek izmantots `--process-per-session`.
 
-Bērnprocess manto tos pašus operētājsistēmas, termināļa, lokalizācijas un
-sertifikātu atļauto sarakstu iestatījumus, ko CLI palaidēji. Servera/nodrošinātāja
-noslēpumi netiek kopēti no vecākprocesa vides. Izvēlētajam CLI nepieciešamie
-akreditācijas dati ir jānodod tieši vai jānodrošina, izmantojot paša CLI lokālo
-autentifikāciju. Bērnprocesam joprojām ir lokālā lietotāja failu sistēmas
-atļaujas, un tas var lasīt savu konfigurāciju.
+Bērns manto to pašu operētājsistēmu, termināli, lokalizāciju un sertifikātu atļaušanas sarakstu kā CLI palaišanas programmas. Server/provider noslēpumi netiek kopēti no vecāku vides. Izvēlētajam CLI nepieciešamie akreditācijas dati ir skaidri jānodod vai jāiesniedz, izmantojot šī CLI vietējo autentifikāciju. Bērnam joprojām ir vietējā lietotāja failu sistēmas atļaujas, un viņš var lasīt savu konfigurāciju.
 
 ## Vietējais dzīves cikls un ierobežojumi
 
-1. Palaidiet reģistrēto bināro programmu, inicializējiet ACP un izveidojiet sesiju,
-   kuras sakne ir atlasītais darba direktorijs. Inicializācijas ierobežojums ir
-   desmit sekundes.
-2. Iesniedziet uzvedni un apkopojiet teksta paziņojumus tikai šai sesijai.
-   Pabeigšanu nosaka uzvednes RPC atbilde, nevis stdout klusuma periods.
-3. Izmantojiet vienu uzvednes termiņu, ieskaitot nepabeigtu inicializāciju;
-   noklusējums ir 120 sekundes. Vienlaicīgas uzvednes vienā procesā tiek
-   noraidītas.
-4. Vietējā noildzes gadījumā mēģiniet izpildīt `session/cancel` un pārtrauciet
-   procesu. Ierobežots 100 ms logs ļauj paziņojumam tikt nosūtītam pirms procesa
-   pārtraukšanas.
-5. Aizveriet transporta stāvokli un noņemiet sesiju, ja inicializācija neizdodas,
-   savienojums tiek aizvērts, process beidz darbu vai izsaucējs to aptur.
+1. Izveidojiet reģistrēto bināro failu, inicializējiet ACP un izveidojiet sesiju, kas sakņojas atlasītajā darba direktorijā. Inicializācijai ir desmit sekunžu ierobežojums.
+2. Iesniedziet uzvedni un apkopojiet teksta paziņojumus tikai par šo sesiju. `sendPromptResult` atgriež tverto tekstu un iemeslu, kas norādīts vietējā uzvednes RPC atbildē. `sendPrompt` atgriež tekstu jebkurai aizmugursistēmai.
+3. Izmantojiet vienu tūlītēju termiņu, ieskaitot nepabeigto inicializēšanu; pēc noklusējuma ir 120 sekundes. Vienlaicīgas uzvednes tajā pašā procesā tiek noraidītas.
+4. Vietējā taimauta laikā mēģiniet `session/cancel` un pārtrauciet procesu. Ierobežots 100 ms logs ļauj paziņojumam izplūst pirms pārtraukšanas.
+5. Aizveriet transportēšanas stāvokli un noņemiet sesiju, ja inicializācija neizdodas, savienojums tiek aizvērts, process tiek pārtraukts vai zvanītājs to nogalina.
 
-Rīku atļauju pieprasījumi tiek noraidīti. Failu sistēmas vai termināļa klienta
-iespējas netiek reklamētas. Šie ierobežojumi neievieto pašu bērnprocesa bināro
-programmu smilškastē un neaizstāj paša CLI autorizācijas iestatījumus.
+Rīka atļauju pieprasījumi ir noraidīti. Failu sistēmas vai termināļa klienta iespējas netiek reklamētas. Šie ierobežojumi neaizstāj pašu pakārtoto bināro failu smilškastē un neaizstāj paša CLI autorizācijas iestatījumus.
 
-Gan vietējais teksts, gan mantotā stdout/stderr izvade saglabā ne vairāk kā 1 MiB
-rakstzīmju, paturot jaunāko izvadi kopā ar paziņojumu par apcirpšanu. Atsevišķa
-vietējā protokola kadra izmērs pirms SDK parsēšanas ir ierobežots līdz 2 MiB
-baitiem. Buferi tiek atiestatīti katrai uzvednei.
+Gan vietējais teksts, gan mantotais stdout/stderr saglabā ne vairāk kā 1 MiB rakstzīmes, saglabājot jaunāko izvadi ar paziņojumu par saīsināšanu. Atsevišķs vietējais vadu rāmis ir ierobežots līdz 2 MiB baitiem pirms SDK parsēšanas. Buferi tiek atiestatīti pēc uzvednes.
 
-`kill(sessionId)` nosūta SIGTERM un pēc piecām sekundēm — SIGKILL, ja process nav
-beidzis darbu. Mantoto uzvedņu noildzes atbrīvo klausītājus un taimerus, bet
-atstāj sesiju pieejamu citai uzvednei; izsaucēji joprojām ir atbildīgi par
-`kill()` vai `killAll()` izsaukšanu pēc darba pabeigšanas.
+`kill(sessionId)` nosūta SIGTERM, pēc tam SIGKILL pēc piecām sekundēm, ja process nav izgājis. Mantotās uzvednes noildzes atbrīvo klausītājus un taimerus, bet atstāj sesiju pieejamu citai uzvednei; zvanītāji paliek atbildīgi par `kill()` vai `killAll()` kad tas ir pabeigts.
 
-## Notikumi un pārbaude
+## Pasākumi un apskate
 
-Pārvaldnieks izstaro `stdout`, `stderr` un `exit`; katrs no tiem ietver
-`sessionId`. `sessionError` ziņo par sanitizētu transporta kļūdu. Saderības
-notikums `error` tiek izstarots tikai tad, ja tam ir abonents, tādēļ trūkstoša
-binārā programma nevar izraisīt neapstrādātu EventEmitter kļūdu.
+Pārvaldnieks izstaro `stdout`, `stderr` un `exit`, katrs ar `sessionId`. `sessionError` ziņo par sanitizētas transportēšanas kļūdu. Saderības `error` notikums tiek izvadīts tikai tad, ja tam ir abonents, tāpēc trūkstošs binārs nevar izraisīt neapstrādātu EventEmitter kļūdu.
+
+Izvēles rīka atjauninājuma atzvanīšana novēro `tool_call` un `tool_call_update` paziņojumus par sākotnējās sesijas pašreizējo gājienu. Katrs atjauninājums veic rīka izsaukumu ID un var ietvert rezultātu vai kļūdu datus. Darbinieks veic instrumenta izsaukumu un tieši saņem tā rezultātu. Apstrādājiet visas novērotās lietderīgās kravas kā neuzticamus datus.
 
 - `getSession(sessionId)` atgriež pārvaldītu sesiju vai `undefined`.
-- `getActiveSessions()` neietver apturētas sesijas vai sesijas, kuru apturēšana
-  notiek.
-- `sendInput(sessionId, input)` ir pieejams tikai aktīvam mantotajam adapteram;
-  vietējais ACP noraida neapstrādātu ievadi, lai aizsargātu savu JSON-RPC plūsmu.
-- `killAll()` pārtrauc visas šīs instances pārvaldītās sesijas.
+- `getActiveSessions()` neietver pārtrauktās vai apturēšanas sesijas.
+- `sendInput(sessionId, input)` ir pieejams tikai mantotajam adapterim; native ACP noraida neapstrādātu ievadi, lai aizsargātu savu JSON-RPC straumi.
+- `killAll()` pārtrauc katru šīs instances pārvaldīto sesiju.
 
 ## Validācijas robežas
 

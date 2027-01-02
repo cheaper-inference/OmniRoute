@@ -91,16 +91,16 @@ da 17). Isa gare su ta public tunnel yana haifar da `403` bisa ƙira.
 
 ## Axis B — relay routing backend (gefen aikawa)
 
-Hanyar wakili na relay ne kawai `/api/v1/relay/chat/completions` ke zaɓin baya; babban saman `/api/v1/chat/completions` baya tuntubar `routingBackend.ts`.
+Hanyar relay proxy `/api/v1/relay/chat/completions` tana zaɓin baya. `/v1/chat/completions` da `/v1/messages` karanta saitin iri ɗaya ta hanyar `src/shared/services/bifrost/bifrostRouting.ts` kuma kiyaye wasu buƙatun akan bututun na asali: duba [Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Zabi** (`resolveRelayRoutingBackend`): env guda ɗaya na duniya toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Idan ba a saita ba, `auto` lokacin da aka saita Bifrost an kunna +, kuma `ts`.
 - **Hali:**
-  - `bifrost` (tilastawa): gazawar Bifrost → wuya `502`, babu koma baya.
+  - `bifrost` (tilastawa): gazawar Bifrost → wuya `502`, babu koma baya. Buƙatun da ke zama ɗan ƙasa (ana kunna sake kunnawa, ko mai gadi zai ƙi abokin ciniki) ta bututun ƙasar.
   - `auto`: gwada Bifrost, a kan failure/cooldown shiru ya faɗi zuwa ɗan ƙasa.
   - `ts` / bayan faduwa: bututun `open-sse` translator/executor na asali.
 - **Kwantar da hankali:** per-`baseUrl` gazawar sanyi a cikin `bifrostCooldown.ts`.
 
-Zabi shine** komai-ko-komai a matakin relay yau** — babu mai ba da ko wacce buƙatun musanya na injin a kan `release/v3.8.43`. Ana ƙara ƙofa ta kowace buƙata ta hanyar aikin nuna gefen mota ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) bayyanuwar + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), wanda ke ba da damar hanyar `auto` kawai masu ba da damar bayyana-cancantar ta hanyar Bifrost.
+Zabi shine** komai-ko-komai a matakin relay yau** — babu mai ba da ko wacce buƙatun musanyar injin akan `release/v3.8.43`. Ƙofar buƙatu ɗaya ana ƙara ta hanyar aikin nuna gefen mota ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) bayyanuwar + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), wanda ke ba da damar hanyar `auto` kawai masu ba da damar bayyana-cancantar ta hanyar Bifrost.
 
 ## Haɗawa da dashboard
 

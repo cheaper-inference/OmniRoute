@@ -15,6 +15,7 @@
 - [Kalení nádoby](#container-hardening)
 - [Konfigurace nástrojů hostitele CLI, když OmniRoute běží v Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Výroba Compose](#production-compose)
 - [Fáze dockerfile](#dockerfile-stages)
 - [Kritické proměnné prostředí](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Stávající držák `/app/data` zůstane zapisovatelný. Před použitím tohoto přepsání v produkci otestujte svou zátěž, protože možná bude nutné zapisovat do jiných cest.
 
-## Konfigurace nástrojů CLI na hostiteli, když OmniRoute běží v Dockeru
+## Konfigurace nástrojů hostitele CLI, když OmniRoute běží v Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` a tlačítko
-**Uložit konfiguraci** na ovládacím panelu zapisují soubory jako `~/.codex/*.config.toml`. Tyto cesty
-mají význam pouze na počítači, na kterém CLI skutečně běží. Pokud je spustíte uvnitř
-kontejneru, zápis skončí ve vlastním domovském adresáři kontejneru (`/home/node` —
-image běží s nastavením `USER node`), odkud jej žádné CLI na hostiteli nikdy nepřečte a kde bude
-zahozen v okamžiku, kdy bude kontejner znovu vytvořen.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` a přístrojové desky** Uložit konfiguraci** tlačítko všechny zapisovat soubory jako `~/.codex/*.config.toml`. Tyto cesty znamenají něco pouze na stroji, kde skutečně běží CLI. Spusťte je uvnitř kontejneru a zápis skončí ve vlastním domově kontejneru (`/home/node` — obraz běží `USER node`), kde jej žádný hostitel CLI nikdy nepřečte a kde je zahozen v okamžiku, kdy je kontejner znovu vytvořen.
 
-OmniRoute tuto situaci rozpozná a namísto ohlášení úspěchu, které nemůžete využít,
-zápis odmítne a zobrazí pokyny: CLI skončí s kódem `2` a API odpoví stavem `422`
-s `containerEphemeralTarget: true`.
+OmniRoute to detekuje a odmítne zápis pomocí instrukcí místo hlášení úspěchu, který nemůžete použít: CLI ukončí `2` a API odpoví `422` pomocí `containerEphemeralTarget: true`.
 
-### Doporučeno: spusťte CLI na hostiteli a OmniRoute v Dockeru
+### Doporučeno: spusťte CLI na hostiteli, OmniRoute v Docker
 
-Kontejner poskytuje API; CLI konfiguruje vaše nástroje na hostiteli.
+Kontejner slouží API; CLI konfiguruje vaše hostitelské nástroje.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # nasměrujte CLI na kontejner
-omniroute setup-codex                      # zapíše skutečný adresář ~/.codex na vašem hostiteli
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Toto je správná volba, pokud Codex, Claude Code, Cursor nebo podobné nástroje běží na vašem
-notebooku — což je obvyklé uspořádání.
+Toto je správná volba, když Codex, Claude Code, Cursor nebo podobné běží na vašem notebooku — což je obvyklé nastavení.
 
-### Alternativa: připojte konfigurační adresáře hostitele pomocí bind mountů (profil `host`)
+### Alternativa: připojte konfigurační adresář hostitele (profil `host` )
 
-Pokud chcete, aby samotný kontejner zapisoval konfiguraci na hostiteli, připojte do něj
-příslušné adresáře a nastavte `CLI_CONFIG_HOME` na kořen připojení. Profil `host`
-to již dělá:
+Pokud chcete, aby kontejner sám zapisoval konfiguraci hostitele, připojte adresáře a nasměrujte `CLI_CONFIG_HOME` na kořen připojení. Profil `host` již dělá toto:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Důvěryhodnost cesty zajišťuje právě bind mount: OmniRoute čte
-`/proc/self/mountinfo` a povoluje zápisy do připojených cest (a do adresářů,
-jejichž podadresáře jsou přípojnými body, což přesně odpovídá výše uvedené struktuře `/host-home`),
-zatímco zápisy do nepřipojených cest nadále odmítá.
+Připojení vazby je to, co dělá cestu důvěryhodnou: OmniRoute čte `/proc/self/mountinfo` a umožňuje zapisovat do připojených cest (a do adresářů, jejichž potomky jsou připojení, což je přesně ten tvar `/host-home` výše), zatímco stále odmítá nepřipojené cesty.
 
-### Nouzová možnost: konfigurace vlastních CLI uvnitř kontejneru (používejte střídmě)
+### Únikový poklop: nakonfigurujte vlastní CLIs kontejneru (používejte střídmě)
 
-Pokud CLI skutečně existují uvnitř kontejneru (profil `cli`), je zápis
-záměrný. Předejte parametr `--allow-container-write` libovolnému příkazu `setup-*` nebo nastavte
-pro server `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Zápis proběhne
-s upozorněním, že nepřežije odstranění kontejneru.
+Když CLIs skutečně žije uvnitř kontejneru (profil `cli` ), zápis je záměrný. Předejte `--allow-container-write` libovolnému příkazu `setup-*` nebo nastavte `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` pro server. Zápis pokračuje s varováním, že nepřežije kontejner.
 
-> **Bezpečnostní upozornění — profil `cli` + připojení `docker.sock`.**
-> Profil `cli` připojuje `/var/run/docker.sock` pomocí bind mountu, aby automatická aktualizace
-> uvnitř kontejneru mohla znovu vytvořit stack prostřednictvím démona hostitele
-> (`src/lib/system/autoUpdate.ts` kontroluje přítomnost tohoto socketu a při jeho
-> absenci cestu pro Docker přeskočí). Tento socket představuje **hranici důvěry s oprávněními root
-> na hostiteli**: cokoli, co k němu má přístup, ovládá démona Dockeru na hostiteli jako
-> root — může vytvářet, kontrolovat, zastavovat a odstraňovat libovolné kontejnery na hostiteli.
-> Důsledky:
+> **Bezpečnostní varování — `cli` profil + `docker.sock` mount.** Profil `cli` bind-mounts `/var/run/docker.sock` takže automatický aktualizátor v kontejneru může znovu vytvořit zásobník z hostitelského démona (`src/lib/system/autoUpdate.ts` testuje tento soket a přeskočí cestu Docker, když chybí). Ta zásuvka je** hranice důvěryhodnosti hostitele a kořene** : cokoli, co se k němu dostane, pohání hostitelského démona Docker jako root — který může vytvořit, zkontrolovat, zastavit a odstranit jakýkoli kontejner na hostiteli. Důsledky:
 >
-> 1. **Nikdy nevystavujte port profilu `cli` do sítě.** Publikujte
->    jej na `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — profil `cli` dostupný ze sítě LAN promění jakékoli RCE na úrovni ovládacího panelu
->    v úplné napadení hostitele.
-> 2. **Do profilu `cli` nepřipojujte žádné další adresáře hostitele.**
->    Socket Dockeru v kombinaci s jakýmkoli dalším připojením poskytne kontejneru úplný
->    přístup pro čtení a zápis k vašemu souborovému systému a konfiguraci hostitele. Pokud potřebujete, aby nástroj
->    viděl projekt, spusťte jej lokálně pomocí binárního souboru CLI — nepřipojujte jej
->    do kontejneru `cli`.
+> 1. **Nikdy nevystavujte port profilu `cli` síti.** Zveřejněte jej na `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — profil `cli` dostupný přes LAN promění jakýkoli RCE na úrovni řídicího panelu v úplný kompromis hostitele. 2.** Nesvazujte žádné další hostitelské adresáře do profilu `cli`.** Zásuvka Docker plus jakékoli další připojení poskytuje kontejneru plné read/write vašemu souborovému systému a konfiguraci hostitele. Pokud potřebujete nástroj k zobrazení projektu, spusťte jej lokálně s binárním kódem CLI — jej nepřipojujte do kontejneru `cli`.
 >
-> Pokud automatickou aktualizaci uvnitř kontejneru nepotřebujete, profil `cli` nezapínejte
-> (`COMPOSE_PROFILES=core,redis` nebo kratší varianta). Ostatní profily
-> socket Dockeru nepřipojují.
+> Pokud nepotřebujete automatickou aktualizaci v kontejneru, ponechte profil `cli` vypnutý (`COMPOSE_PROFILES=core,redis` nebo kratší). Ostatní profily nemontují zásuvku Docker.
 >
-> Související model hrozeb týkající se MITM naleznete v souboru `docs/security/MITM-TPROXY-DECRYPT.md` (v gitu; není zahrnut do zkompilované dokumentace `/docs`)
-> a řetězec původu binárních souborů
-> `codex`/`claude-code`/`droid`/`openclaw` v souboru `docs/security/SUPPLY_CHAIN.md`.
+> Viz `docs/security/MITM-TPROXY-DECRYPT.md` (git; není zkompilováno do `/docs`) pro související model ohrožení kolem MITM a `docs/security/SUPPLY_CHAIN.md` pro řetězec binární provenience `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Doprovodný kontejner Redis
 
@@ -229,6 +195,49 @@ Související proměnné prostředí:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant Sidecar
+
+Profil `memory` spouští Qdrant jako volitelné úložiště vektorů. Informace o tom, kdy jej použít, naleznete v části [Systém paměti](../frameworks/MEMORY.md).
+
+Nová instalace nevyžaduje žádný další krok: `docker compose --profile memory up -d` vytvoří prázdný svazek.
+
+### Upgrade stávajícího svazku Qdrant
+
+Qdrant nepodporuje přeskakování vedlejších verzí na jednom uzlu: každé spuštění migruje úložiště z předchozí vedlejší verze. Spuštění aktuálního obrazu na starším svazku se může zastavit při spuštění pomocí `Failed to read segment state`. Než začnete s novým souborem psaní, projděte svazek `omniroute-qdrant-data` nejnovějším patchem každého minoru.
+
+1. Zastavte postranní vozík a uložte kopii svazku do aktuálního adresáře:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Spusťte každou verzi jednou, v daném pořadí. Smyčka se zastaví u první verze, která se nespustí nebo není připravena:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Znovu nastartujte postranní vozík: `docker compose --profile memory up -d`.
+
+Přeskočte verze, na kterých váš svazek již běžel. OmniRoute v3.8.55 a dřívější dodáno Qdrant v1.12.4 a v3.8.56 dodáno v1.17.1; smyčka začíná ve verzi 1.17.1, protože otevírá úložiště napsané v1.12.4.
+
+Pokud se krok nezdaří, vyjměte kontejner `qdrant-upgrade` a obnovte `qdrant-storage.tgz` do svazku, než to zkusíte znovu. OmniRoute mezitím stále funguje: když je Qdrant nedostupné, načtení se vrátí zpět do místního úložiště.
+
 ## Výroba Compose
 
 Pro izolovaný produkční snímek běžící vedle dev použijte `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Pro izolovaný produkční snímek běžící vedle dev použijte `docker-compos
 | Výchozí port palubní desky | `PROD_DASHBOARD_PORT=20130` (mapováno na interní `${DASHBOARD_PORT:-20128}`)      |
 | Výchozí port API           | `PROD_API_PORT=20131`                                                             |
 | Obraz                      | `omniroute:prod` (postaveno z cíle `runner-cli` )                                 |
-| Redis kontejner            | `omniroute-redis-prod` (`redis:8.8.5`, vyhrazená hlasitost `redis-prod-data` )    |
+| Redis kontejner            | `omniroute-redis-prod` (`redis:8.8.6`, vyhrazená hlasitost `redis-prod-data` )    |
 | Objem dat                  | `omniroute-prod-data` (pojmenovaný, přetrvává přes přestavby)                     |
 | zdravotní prohlídky        | `node healthcheck.mjs` + `redis-cli ping`, se `depends_on` bránou na zdraví Redis |
 
@@ -260,14 +269,14 @@ Zásobník produktů běží paralelně s dev compose (různé názvy kontejner�
 
 ## Fáze dockerfile
 
-Úložiště dodává vícestupňový soubor Dockerfile (`Dockerfile`). Jsou vystaveny čtyři stupně; vyberte ten správný `target` pro váš případ použití.
+Úložiště dodává vícestupňový Dockerfile (`Dockerfile`). Jsou vystaveny čtyři stupně; vyberte ten správný `target` pro váš případ použití.
 
-| Fáze          | Základní obrázek      | Účel                                                                                                                                                                                                                                                                                                    |
-| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Nainstaluje deps (`npm ci --legacy-peer-deps`) a spustí `npm run build` (Turbopack ve výchozím nastavení — viz zdroje v době sestavení níže)                                                                                                                                                            |
-| `runner-base` | `node:26-trixie-slim` | Produkční běh se samostatným výstupem Next.js.** Žádný poskytovatel CLIs není součástí balíčku.**                                                                                                                                                                                                       |
-| `runner-cli`  | `runner-base`         | Přidá `git`, `docker.io`, `docker-compose` a globální CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Vyberte toto pro agentní pracovní postupy.**                                                                                                                           |
-| `runner-web`  | `runner-base`         | Přidává Playwright + prohlížeč Chromium (`--with-deps`) pro poskytovatele webových relací: `gemini-web`, `claude-web`, `claude-turnstile`.** Tuto možnost vyberte, když tyto poskytovatele používáte** — prostý obrázek selže v okamžiku požadavku bez něj (viz poznámka `-web` v části Kanály vydání). |
+| Fáze          | Základní obrázek      | Účel                                                                                                                                                                                                                                                                                                  |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Nainstaluje deps (`npm ci --legacy-peer-deps`) a spustí `npm run build` (Turbopack ve výchozím nastavení — viz zdroje v době sestavení níže)                                                                                                                                                          |
+| `runner-base` | `node:26-trixie-slim` | Produkční běh se samostatným výstupem Next.js.** Žádný poskytovatel CLIs není součástí balíčku.**                                                                                                                                                                                                     |
+| `runner-cli`  | `runner-base`         | Přidá `git`, `docker.io`, `docker-compose` a globální CLIs: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Vyberte toto pro agentní pracovní postupy.**                                                                                                                         |
+| `runner-web`  | `runner-base`         | Přidává Playwright + prohlížeč Chromium (`--with-deps`) pro poskytovatele webových relací: `gemini-web`, `claude-web`, `claude-turnstile`.** Tuto možnost vyberte, když tyto poskytovatele používáte** — prostý obraz selže v okamžiku požadavku bez něj (viz poznámka `-web` v části Kanály vydání). |
 
 Ručně vytvořte konkrétní cíl:
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Tvrzená (DHI) varianta
+
+`Dockerfile.hardened` je volitelný obrázek pro nasazení pouze pro proxy. Zkopíruje aplikaci OmniRoute z obrazu `runner-base` do běhového prostředí uzlu Docker Hardened Images (DHI) a běží jako UID/GID `1000:1000`. Varianta zatím nemá zveřejněnou značku. Sestavte jej lokálně po přihlášení do `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Runtime se dodává bez shellu, npm, libsecret nebo přibaleného poskytovatele CLIs. Funkce, které spouštějí tyto CLIs, instalují vestavěné služby prostřednictvím npm, čtou klíčenku Linux přes libsecret nebo spouštějí příkazy prostřednictvím `sh` nejsou k dispozici. Znovu sestavte a znovu nasaďte z hostitele a aktualizujte obraz. Řídicí panel jej nemůže aktualizovat na místě. Obrázek přeskakuje `check-permissions.sh`, takže nevaruje před nezapisovatelným objemem dat ani neaplikuje změny základní cesty za běhu.
 
 ### Sestavte-time zdroje
 
@@ -297,7 +319,7 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` je povoleno, takže `next build` spouští rodiče** a** pracovní proces a každý vyznamenává `OMNIROUTE_BUILD_MEMORY_MB` samostatně. Velikost stropu kontejneru je zhruba nad dvojnásobkem této hodnoty, nikoli jednou.
+`webpackBuildWorker` je povoleno, takže `next build` spustí rodiče** a** pracovní proces a každý vyznamenává `OMNIROUTE_BUILD_MEMORY_MB` samostatně. Velikost stropu kontejneru je zhruba nad dvojnásobkem této hodnoty, nikoli jednou.
 
 Naměřeno na tomto stromě (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
@@ -620,11 +642,11 @@ Služba před stažením odstraní soubor požadavku, aby se neúspěšné spuš
 
 Akcie Docker / Kubernetes OmniRoute jsou** proces jednoho uzlu + jeden zapisovač SQLite** . Vysoká dostupnost je** není podporováno** na té topologii.
 
-| Omezení                                          | Následek                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jediný spisovatel                                | Dělat** ne** spustit více replik proti stejnému souboru SQLite. To kazí DB.                                                                                                                                                                                                                                    |
-| Znovu vytvořit / restartovat / zabít HEALTHCHECK | **Plný výpadek** SSE za letu, relací řídicího panelu a stavu v paměti. Každý připojený klient vypadne. Nové požadavky během okna prázdného koncového bodu získají reverzní proxy**`502 Bad Gateway: Unknown error`** , nikoli OmniRoute JSON — klienti to nedokážou odlišit od selhání poskytovatele (#11015). |
-| Stejná smyčka událostí jako `/healthz`           | Zaneprázdněný katalog nebo kompresní klíště mohou zpozdit sondy; krátký časový limit a poté se restartuje** pouze** replika.                                                                                                                                                                                   |
+| Omezení                                | Následek                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jediná replika                         | Dělat** ne** škálovat nasazení zásob umístěním replik na jeden soubor SQLite. SQLite serializuje zápisy, ale OmniRoute's proces-lokální limity a mezipaměti nejsou koordinovány a obnovení databáze může zanechat zápis jiného procesu do starého souboru. Na síťových svazcích, jako je NFS nebo CIFS, může být soubor stále poškozen. |
+| Znovu vytvořit / restartovat           | **Plný výpadek** SSE za letu, relací řídicího panelu a stavu v paměti. Každý připojený klient vypadne. Nové požadavky během okna prázdného koncového bodu získají reverzní proxy**`502 Bad Gateway: Unknown error`** , nikoli OmniRoute JSON — klienti to nedokážou odlišit od selhání poskytovatele (#11015).                          |
+| Stejná smyčka událostí jako `/healthz` | Zaneprázdněný katalog nebo kompresní tikot může zpozdit sondy. V Kubernetes může krátký časový limit životnosti způsobit restart kubeletu** pouze** replika.                                                                                                                                                                            |
 
 **Matrice sondy** (viz také [doporučení Kubernetes sondy](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Akcie Docker / Kubernetes OmniRoute jsou** proces jednoho uzlu + jeden zapisova�
 | Připravenost   | HTTP `GET /healthz`                                         | Krátké časové limity, které považují smyčku událostí za zaneprázdněnou jako mrtvou |
 | Hluboko / lidé | `/api/monitoring/health`                                    | Automatizovaná živost kubelet                                                      |
 
-**Upgrady:** očekávat pokles každé relace. Vypusťte klienty, pokud můžete; na výchozí SQLite není žádná průběžná aktualizace. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` také nahradí jediný proces, když je kontejner Nezdravý — stejný rádius výbuchu.
+**Upgrady:** očekávat pokles každé relace. Vypusťte klienty, pokud můžete; na výchozí SQLite není žádná průběžná aktualizace. Zásady restartu Docker restartují kontejner, který se ukončí. `HEALTHCHECK` `unhealthy` samo o sobě nerestartuje běžící kontejner.
 
 Hotové manifesty a graf Helm živé v `deploy/kubernetes/` a `deploy/helm/omniroute/` — viz [průvodce nasazením Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

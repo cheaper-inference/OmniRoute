@@ -37,17 +37,17 @@ OmniRoute จะตรวจหาไดรเวอร์ SQLite เมื่�
 ก่อนโหลดไฟล์ `.node` ที่ติดตั้งขณะรันไทม์ OmniRoute จะอ่าน 8 ไบต์แรก
 และเปรียบเทียบกับ Magic Byte ที่ทราบของแต่ละแพลตฟอร์ม:
 
-| แพลตฟอร์ม             | ไบต์ (ฐานสิบหก) | ป้ายกำกับ   |
-| --------------------- | --------------- | ----------- |
-| Linux                 | `7F 45 4C 46`   | `elf`       |
-| macOS 64-bit BE       | `FE ED FA CF`   | `macho`     |
-| macOS 64-bit LE       | `CF FA ED FE`   | `macho-le`  |
-| macOS fat (universal) | `CA FE BA BE`   | `macho-fat` |
-| Windows               | `4D 5A` (MZ)    | `pe`        |
+| แพลตฟอร์ม              | ไบต์ (ฐานสิบหก) | ป้ายกำกับ     |
+| --------------------- | ------------- | ----------- |
+| Linux                 | `7F 45 4C 46` | `elf`       |
+| macOS 64-bit BE       | `FE ED FA CF` | `macho`     |
+| macOS 64-bit LE       | `CF FA ED FE` | `macho-le`  |
+| macOS fat (universal) | `CA FE BA BE` | `macho-fat` |
+| Windows               | `4D 5A` (MZ)  | `pe`        |
 
 หาก Magic Byte ไม่ตรงกัน → ไฟล์จะถูกละเว้น และกระบวนการสำรองจะดำเนินต่อไปยังขั้นตอนถัดไป
 
-## การตรวจสอบไดรเวอร์ที่ใช้งานอยู่
+## กำลังตรวจสอบไดรเวอร์ที่ใช้งานอยู่
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ SQL ที่แน่นอน หรือสังเกตการดำเ
 - `scripts/postinstall.mjs` — Hook หลังการติดตั้งของ npm (การวอร์มอัปที่ล้มเหลวได้โดยไม่ร้ายแรง)
 - `src/lib/db/core.ts` — ส่งออก `ensureDbInitialized()` / `getDriverInfo()`
 
-## โทโพโลยีแบบผู้เขียนรายเดียว (ไม่รองรับ HA)
+## โทโพโลยีแบบเขียนเดี่ยว (ไม่รองรับ HA )
 
-ลำดับไดรเวอร์สำรองด้านบนยังคงทำงานใน **โปรเซสเดียว** โดยค่าเริ่มต้น OmniRoute ที่ใช้ SQLite
-เป็นระบบแบบ **ผู้เขียนรายเดียว**:
+ห่วงโซ่ทางเลือกของไดรเวอร์ด้านบนยังคงทำงานอยู่** กระบวนการหนึ่ง** . ค่าเริ่มต้น SQLite OmniRoute คือ a** นักเขียนคนเดียว** : :
 
-- อย่าเชื่อมต่อ Replica ของ OmniRoute สองตัวเข้ากับไฟล์ `storage.sqlite` เดียวกัน
-- การรีสตาร์ตคอนเทนเนอร์ การดีพลอยแบบ Recreate การหยุดโปรเซสเนื่องจาก OOM หรือการรีสตาร์ตโดย HEALTHCHECK
-  จะตัดทุกเซสชัน SSE ที่กำลังทำงานอยู่ เส้นทางมาตรฐานไม่มีกระบวนการระบายเซสชัน
-- Liveness ของ Orchestrator ที่ถือว่า `/healthz` ที่ตอบสนองช้าคือระบบตาย จะหยุด
-  Replica เพียงตัวเดียว ควรใช้ TCP สำหรับ Liveness + HTTP `/healthz` สำหรับ Readiness โปรดดู
-  [คู่มือ Docker — ความพร้อมใช้งาน](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  และ [คำแนะนำ Probe สำหรับ Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)
+- อย่าแนบแบบจำลอง OmniRoute สองรายการเข้ากับไฟล์ `storage.sqlite` เดียวกัน
+- ในการติดตั้งใหม่และหลังการอัพเกรด กระบวนการแรกที่เปิดฐานข้อมูลจะสร้างหรือย้ายฐานข้อมูล กระบวนการ OmniRoute อื่นๆ บนเครื่องเดียวกันที่เปิดขึ้นมาในขณะเดียวกัน เช่น โปรแกรมแก้ไขที่รัน `omniroute --mcp` จะบันทึกว่ากำลังรอและดำเนินการต่อเมื่อกระบวนการแรกสิ้นสุดลง หากกระบวนการแรกตาย กระบวนการถัดไปจะเข้ามาแทนที่ทันที หากยังมีชีวิตอยู่แต่ไม่เสร็จสิ้นภายใน 10 นาที กระบวนการรอจะหยุดลงโดยมีข้อผิดพลาด การรอใช้ไฟล์ว่างถัดจากฐานข้อมูล `storage.sqlite.migration-lock` ปล่อยให้ไฟล์นั้นอยู่กับที่
+- การรีสตาร์ทคอนเทนเนอร์ การสร้างการปรับใช้ใหม่ การฆ่า OOM หรือการรีสตาร์ท HEALTHCHECK จะลดลงทุกเซสชัน SSE ในเที่ยวบิน ไม่มีการระบายเซสชันบนเส้นทางหุ้น
+- ความมีชีวิตชีวาของ Orchestrator ที่ถือว่า `/healthz` ที่ช้าเหมือนตายจะฆ่าแบบจำลองเดียวเท่านั้น ต้องการความพร้อมของ TCP + HTTP `/healthz` ดู [ความพร้อมใช้งาน Docker Guide —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) และ [คำแนะนำโพรบ Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations)

@@ -15,6 +15,7 @@
 - [Talpyklos grūdinimas](#container-hardening)
 - [Pagrindinio CLI įrankių konfigūravimas, kai OmniRoute veikia Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis priekaba](#redis-sidecar)
+- [Qdrant priekaba](#qdrant-sidecar)
 - [Produkcija Sukurti](#production-compose)
 - [Dockerfile etapai](#dockerfile-stages)
 - [Kritiniai aplinkos kintamieji](#critical-environment-variables)
@@ -115,39 +116,29 @@ docker compose --profile base up -d
 
 Esamas `/app/data` laikiklis lieka rašomas. Prieš naudodami šį nepaisymą gamyboje, patikrinkite darbo krūvį, nes gali reikėti rašyti kitais keliais.
 
-## Pagrindinio kompiuterio CLI įrankių konfigūravimas, kai OmniRoute veikia Docker aplinkoje
+## Pagrindinio CLI įrankių konfigūravimas, kai OmniRoute veikia Docker
 
-`omniroute setup-codex`, `setup-claude`, `config set <tool>` ir valdymo skydelio
-mygtukas **Išsaugoti konfigūraciją** įrašo tokius failus kaip `~/.codex/*.config.toml`. Šie keliai
-turi prasmę tik tame kompiuteryje, kuriame iš tikrųjų veikia CLI. Paleidus šias komandas
-konteinerio viduje, failai įrašomi į paties konteinerio namų katalogą (`/home/node` —
-atvaizdas veikia kaip `USER node`), iš kurio pagrindinio kompiuterio CLI jų niekada neperskaitys ir
-kur jie bus pašalinti vos tik konteineris bus sukurtas iš naujo.
+`omniroute setup-codex`, `setup-claude`, `config set <tool>` ir prietaisų skydelis** Išsaugoti konfigūraciją** mygtuką visi rašyti failus, pvz. `~/.codex/*.config.toml`. Tie keliai reiškia tik kažką mašinoje, kur CLI iš tikrųjų veikia. Vykdykite juos konteinerio viduje ir rašymas atsidurs paties sudėtinio rodinio namuose (`/home/node` — vaizdas rodomas `USER node`), kur joks pagrindinis CLI jo niekada neperskaitys ir kur jis bus išmestas, kai konteineris atkuriamas iš naujo.
 
-OmniRoute tai aptinka ir, užuot pranešusi apie sėkmę, kuria negalėsite pasinaudoti,
-atsisako rašyti bei pateikia instrukcijas: CLI baigia darbą su kodu `2`, o API atsako `422`
-su `containerEphemeralTarget: true`.
+OmniRoute tai aptinka ir atsisako rašymo su instrukcijomis, užuot pranešęs apie sėkmę, kurios negalite naudoti: CLI išeina iš `2`, o API atsako `422` su `containerEphemeralTarget: true`.
 
-### Rekomenduojama: paleiskite CLI pagrindiniame kompiuteryje, o OmniRoute – Docker aplinkoje
+### Rekomenduojama: paleiskite CLI pagrindiniame kompiuteryje, OmniRoute - Docker
 
-Konteineris teikia API, o CLI konfigūruoja jūsų pagrindinio kompiuterio įrankius.
+Konteineris tarnauja API; CLI sukonfigūruoja jūsų pagrindinio kompiuterio įrankius.
 
 ```bash
 docker compose --profile base up -d
 
-npm install -g omniroute
-omniroute connect http://localhost:20128   # nukreipkite CLI į konteinerį
-omniroute setup-codex                      # įrašo tikrąjį ~/.codex jūsų pagrindiniame kompiuteryje
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute connect http://localhost:20128   # point the CLI at the container
+omniroute setup-codex                      # writes the real ~/.codex on your host
 ```
 
-Tai tinkamas pasirinkimas, kai Codex, Claude Code, Cursor ar panašūs įrankiai veikia jūsų
-nešiojamajame kompiuteryje — tai įprasta sąranka.
+Tai yra teisingas pasirinkimas, kai Codex, Claude Code, Cursor ar panašiai veikia jūsų nešiojamajame kompiuteryje — kuri yra įprasta sąranka.
 
-### Alternatyva: prijunkite pagrindinio kompiuterio konfigūracijos katalogus kaip susietuosius tomus (`host` profilis)
+### Alternatyva: prijunkite pagrindinio kompiuterio konfigūracijos katalogus (`host` profilis)
 
-Jei norite, kad pats konteineris rašytų į jūsų pagrindinio kompiuterio konfigūraciją, prijunkite
-katalogus ir nustatykite `CLI_CONFIG_HOME` į prijungimo šakninį katalogą. `host` profilis
-jau tai atlieka:
+Jei norite, kad konteineris pats parašytų jūsų pagrindinio kompiuterio konfigūraciją, sujunkite katalogus ir nukreipkite `CLI_CONFIG_HOME` į prijungimo šaknį. `host` profilis jau daro tai:
 
 ```yaml
 environment:
@@ -158,44 +149,19 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Susietasis prijungimas suteikia keliui patikimumo: OmniRoute skaito
-`/proc/self/mountinfo` ir leidžia rašyti į prijungtus kelius (taip pat į katalogus,
-kurių antriniai katalogai yra prijungimo taškai — būtent tokia yra pirmiau pateikto `/host-home` struktūra), tačiau
-vis tiek atsisako rašyti į neprijungtus kelius.
+Surišimas yra tai, kas daro kelią patikimu: OmniRoute nuskaito `/proc/self/mountinfo` ir leidžia rašyti į prijungtus kelius (ir į katalogus, kurių vaikai yra prijungti, o tai tiksliai atitinka aukščiau pateiktą `/host-home` formą), tačiau vis tiek atsisako nesujungtų.
 
-### Avarinė išimtis: sukonfigūruokite paties konteinerio CLI (naudokite saikingai)
+### Pabėgimo liukas: sukonfigūruokite savo konteinerio CLIs (naudokite taupiai)
 
-Kai CLI iš tiesų yra konteinerio viduje (`cli` profilis), toks įrašymas
-yra sąmoningas. Bet kuriai `setup-*` komandai perduokite `--allow-container-write` arba serveriui nustatykite
-`OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Įrašymas bus atliktas
-kartu pateikiant įspėjimą, kad duomenys neišliks pašalinus konteinerį.
+Kai CLIs tikrai yra konteinerio viduje ( `cli` profilyje), rašymas yra tyčinis. Perduokite `--allow-container-write` bet kuriai `setup-*` komandai arba nustatykite serverio `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`. Rašymas tęsiamas su įspėjimu, kad jis neišgyvens konteinerio.
 
-> **Saugumo įspėjimas — `cli` profilis ir `docker.sock` prijungimas.**
-> `cli` profilis kaip susietąjį tomą prijungia `/var/run/docker.sock`, kad konteineryje
-> veikianti automatinio naujinimo priemonė galėtų iš naujo sukurti programų rinkinį per pagrindinio kompiuterio demoną
-> (`src/lib/system/autoUpdate.ts` tikrina, ar yra šis lizdas, ir praleidžia
-> Docker kelią, kai jo nėra). Šis lizdas yra **pagrindinio kompiuterio root lygmens pasitikėjimo
-> riba**: bet kas, kas gali jį pasiekti, valdo pagrindinio kompiuterio Docker demoną kaip
-> root — gali kurti, tikrinti, sustabdyti ir pašalinti bet kurį pagrindinio kompiuterio konteinerį.
-> Pasekmės:
+> **Apsaugos įspėjimas — `cli` profilis + `docker.sock` tvirtinimas.** `cli` profilis suriša `/var/run/docker.sock`, kad talpykloje esantis automatinis naujinimas galėtų atkurti krūvą iš pagrindinio demono (`src/lib/system/autoUpdate.ts` ieško to lizdo ir praleidžia Docker kelią, kai jo nėra). Tas lizdas yra** šeimininko ir šaknies pasitikėjimo riba** : viskas, kas gali jį pasiekti, valdo pagrindinio kompiuterio Docker demoną kaip root — kurį jis gali sukurti, patikrinti, sustabdyti ir pašalinti bet kokį pagrindinio kompiuterio konteinerį. Pasekmės:
 >
-> 1. **Niekada neatverkite `cli` profilio prievado tinklui.** Publikuokite
->    jį adresu `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — vietiniame tinkle pasiekiamas `cli` profilis bet kokį valdymo skydelio lygmens RCE paverčia
->    visišku pagrindinio kompiuterio kompromitavimu.
-> 2. **Neprijunkite jokių papildomų pagrindinio kompiuterio katalogų prie `cli` profilio.**
->    Docker lizdas kartu su bet kokiu papildomu prijungimu suteikia konteineriui visišką
->    skaitymo ir rašymo prieigą prie jūsų failų sistemos bei pagrindinio kompiuterio konfigūracijos. Jei įrankiui reikia
->    matyti projektą, paleiskite jį lokaliai naudodami CLI dvejetainį failą — neprijunkite jo
->    prie `cli` konteinerio.
+> 1. **Never expose the `cli` profile's port to the network.** Publish it on `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`) — a LAN-reachable `cli` profile turns any dashboard-level RCE into full host compromise. 2. **Do not bind any extra host directories into the `cli` profile.** The Docker socket plus any further mount gives the container full read/write to your filesystem and host config. If you need a tool to see a project, run it locally with the CLI binary — do not mount it into the `cli` container.
 >
-> Jei automatinio naujinimo konteinerio viduje nereikia, neįjunkite `cli` profilio
-> (`COMPOSE_PROFILES=core,redis` arba trumpesnio varianto). Kiti profiliai
-> neprijungia Docker lizdo.
+> Jei jums nereikia automatinio atnaujinimo talpykloje, palikite `cli` profilį išjungtą (`COMPOSE_PROFILES=core,redis` arba trumpesnį). Kiti profiliai nemontuoja Docker lizdo.
 >
-> Susijęs grėsmių modelis, apimantis MITM, pateiktas faile `docs/security/MITM-TPROXY-DECRYPT.md` (git; nekompiliuojamas į `/docs`),
-> o `codex`/`claude-code`/`droid`/`openclaw` dvejetainių failų kilmės grandinė aprašyta faile
-> `docs/security/SUPPLY_CHAIN.md`.
+> Žr. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nesudaryta į `/docs`), kad sužinotumėte apie susijusį grėsmės modelį aplink MITM, o `docs/security/SUPPLY_CHAIN.md` apie dvejetainę kilmės grandinę `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis pagalbinis konteineris
 
@@ -229,6 +195,49 @@ Susiję aplinkos kintamieji:
 docker compose up -d --scale redis=0
 ```
 
+## Qdrant priekaba
+
+`memory` profilyje veikia Qdrant kaip pasirenkama vektorių saugykla. Žr. [Atminties sistema](../frameworks/MEMORY.md), kada ją naudoti.
+
+Naujam diegimui nereikia atlikti jokių papildomų veiksmų: `docker compose --profile memory up -d` sukuria tuščią tomą.
+
+### Esamo Qdrant tomo atnaujinimas
+
+Qdrant nepalaiko šalutinių versijų praleidimo viename mazge: kiekviena pradžia perkelia saugyklą iš ankstesnės papildomos. Dabartinio vaizdo paleidimas senesniame tome gali sustoti paleidžiant naudojant `Failed to read segment state`. Prieš pradėdami naują kūrimo failą, peržiūrėkite `omniroute-qdrant-data` tomą per naujausią kiekvienos minoro pataisą.
+
+1. Sustabdykite šoninę priekabą ir išsaugokite tomo kopiją dabartiniame kataloge:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Kiekvieną versiją paleiskite vieną kartą iš eilės. Ciklas sustoja prie pirmosios versijos, kuri neprasideda arba nėra paruošta:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Vėl užveskite šoninę priekabą: `docker compose --profile memory up -d`.
+
+Praleiskite versijas, kuriose jūsų garsas jau buvo paleistas. OmniRoute v3.8.55 ir anksčiau pristatyta Qdrant v1.12.4 ir v3.8.56, išsiųsta v1.17.1; ciklas prasideda v1.17.1, nes atidaroma saugykla, parašyta v1.12.4.
+
+Jei veiksmas nepavyksta, prieš bandydami dar kartą išimkite `qdrant-upgrade` konteinerį ir atkurkite `qdrant-storage.tgz` į tomą. Tuo tarpu OmniRoute veikia toliau: gavimas grįžta į vietinę parduotuvę, kai Qdrant nepasiekiamas.
+
 ## Produkcija Sukurti
 
 Jei norite sukurti atskirą gamybos momentinę nuotrauką, veikiančią kartu su dev, naudokite `docker-compose.prod.yml`.
@@ -239,7 +248,7 @@ Jei norite sukurti atskirą gamybos momentinę nuotrauką, veikiančią kartu su
 | Numatytasis prietaisų skydelio prievadas | `PROD_DASHBOARD_PORT=20130` (priskirtas vidiniam `${DASHBOARD_PORT:-20128}`)       |
 | Numatytasis API prievadas                | `PROD_API_PORT=20131`                                                              |
 | Vaizdas                                  | `omniroute:prod` (sukurta iš `runner-cli` taikinio)                                |
-| Redis konteineris                        | `omniroute-redis-prod` (`redis:8.8.5`, skirtas `redis-prod-data` tomas)            |
+| Redis konteineris                        | `omniroute-redis-prod` (`redis:8.8.6`, skirtas `redis-prod-data` tomas)            |
 | Duomenų apimtis                          | `omniroute-prod-data` (pavadintas, išliko per visą perstatymą)                     |
 | Sveikatos patikrinimai                   | `node healthcheck.mjs` + `redis-cli ping`, su `depends_on` ribojama Redis sveikata |
 
@@ -276,6 +285,19 @@ docker build --target runner-base -t omniroute:base .
 docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
+
+### Grūdintas (DHI) variantas
+
+`Dockerfile.hardened` yra pasirenkamas vaizdas, skirtas tik tarpiniam serveriui. Jis nukopijuoja OmniRoute programą iš `runner-base` vaizdo į santrauką prisegtus Docker sugriežtintus vaizdus (DHI) Mazgo vykdymo laiką ir veikia kaip UID/GID `1000:1000`. Variantas dar nepaskelbtas žymos. Sukurkite jį vietoje prisijungę prie `dhi.io`.
+
+```bash
+docker login dhi.io
+docker build -f Dockerfile.hardened \
+  --build-arg OMNIROUTE_IMAGE=ghcr.io/cheaper-inference/omniroute:next \
+  -t omniroute:hardened .
+```
+
+Vykdymo laikas pristatomas be apvalkalo, npm, libsecret arba paketinio teikėjo CLIs. Funkcijos, kurios paleidžia tas CLIs, įdiegia įterptąsias paslaugas per npm, nuskaito Linux raktų pakabuką per libsecret arba paleidžia komandas per `sh` nepasiekiamos. Atnaujinkite ir perdiekite iš pagrindinio kompiuterio, kad atnaujintumėte vaizdą. Prietaisų skydelis negali jo atnaujinti vietoje. Vaizdas praleidžia `check-permissions.sh`, todėl neįspėja apie neįrašomą duomenų kiekį ir netaiko vykdymo laiko bazinio kelio pakeitimų.
 
 ### Sukūrimo laiko ištekliai
 
@@ -322,7 +344,7 @@ Atminties elgsena Docker:
 
 ### Kodavimo agentų vykdymo laikas RAM
 
-Numatytasis 1 GiB Docker yra dashboard/light-chat grindys, o ne gamybos dydis. Ilgi `POST /v1/responses` korpusai (šimtai pranešimų, dešimtys įrankių) suspaudimo metu išsaugo kelis atmintyje esančius grafikus. Dvi persidengiančios ~ 3 MiB / ~ 750 000 atpažinimo užklausos nutraukė V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) ir taip pat pataikė į 16 GiB cgroup OOM. Žiūrėkite [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
+Numatytasis 1 GiB Docker yra dashboard/light-chat grindys, o ne gamybos dydis. Ilgi `POST /v1/responses` korpusai (šimtai pranešimų, dešimtys įrankių) suspaudimo metu išsaugo keletą atmintyje esančių grafikų. Dvi persidengiančios ~ 3 MiB / ~ 750k žetonų užklausos nutraukė V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) ir taip pat pataikė į 16 GiB cgroup OOM. Žiūrėkite [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
 Dydis** cgroup `--memory` virš krūvos** — vietiniai buferiai, SQLite ir suspaudimo tarpiniai elementai yra už V8 ribų.
 
@@ -620,11 +642,11 @@ Prieš atsisiųsdama paslauga pašalina užklausą, kad nesėkmingas vykdymas ne
 
 Akcijų Docker / Kubernetes OmniRoute yra** vienas mazgas apdoroja + vieną SQLite rašytoją** . Didelis prieinamumas yra** nepalaikoma** toje topologijoje.
 
-| Apribojimas                                    | Pasekmė                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vienišas rašytojas                             | Daryk** ne** paleiskite kelias kopijas tame pačiame SQLite faile. Tai sugadina DB.                                                                                                                                                                                                                                                       |
-| Atkurti / paleisti iš naujo / HEALTHCHECK kill | **Visiškas išjungimas** SSE skrydžio metu, prietaisų skydelio seansų ir atminties būsenos. Kiekvienas prijungtas klientas nukrenta. Naujos užklausos tuščiame galutinio taško lange gauna atvirkštinį tarpinį serverį**`502 Bad Gateway: Unknown error`** , ne OmniRoute JSON — klientai negali to atskirti nuo teikėjo gedimo (#11015). |
-| Tas pats įvykio ciklas kaip `/healthz`         | Užimtas katalogas arba suspaudimo varnelė gali atidėti zondus; trumpas skirtasis laikas, tada paleidžiamas iš naujo** tik** replika.                                                                                                                                                                                                     |
+| Apribojimas                            | Pasekmė                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Viena kopija                           | Daryk** ne** padidinti atsargų diegimą nukreipdami kopijas į vieną SQLite failą. SQLite serializuoja rašymą, tačiau OmniRoute procesų vietos ribos ir talpyklos nėra suderintos, o atkūrus duomenų bazę gali likti kitas procesas, rašomas į seną failą. Tinklo tomuose, pvz. NFS arba CIFS, failas vis tiek gali būti sugadintas.       |
+| Sukurti iš naujo / paleisti iš naujo   | **Visiškas išjungimas** SSE skrydžio metu, prietaisų skydelio seansų ir atminties būsenos. Kiekvienas prijungtas klientas nukrenta. Naujos užklausos tuščiame galutinio taško lange gauna atvirkštinį tarpinį serverį**`502 Bad Gateway: Unknown error`** , ne OmniRoute JSON — klientai negali to atskirti nuo teikėjo gedimo (#11015). |
+| Tas pats įvykio ciklas kaip `/healthz` | Užimtas katalogas arba suspaudimo varnelė gali atidėti zondavimą. „Kubernetes“ sistemoje dėl trumpo veikimo skirtojo laiko kubeletas gali būti paleistas iš naujo** tik** replika.                                                                                                                                                       |
 
 **Zondo matrica** (taip pat žr. [Kubernetes zondo rekomendacijas](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -634,7 +656,7 @@ Akcijų Docker / Kubernetes OmniRoute yra** vienas mazgas apdoroja + vieną SQLi
 | Pasirengimas    | HTTP `GET /healthz`                                                | Trumpas skirtasis laikas, dėl kurio įvykių ciklas užimtas kaip miręs |
 | Giliai / žmonės | `/api/monitoring/health`                                           | Automatizuotas kubeleto gyvumas                                      |
 
-**Atnaujinimai:** tikisi, kad kiekviena sesija sumažės. Jei galite, nusausinkite klientus; nėra atnaujinamo numatytojo SQLite atnaujinimo. Sukurti `restart: unless-stopped` plus Docker `HEALTHCHECK` taip pat pakeis vienintelį procesą, kai konteineris yra Nesveikas — toks pat sprogimo spindulys.
+**Atnaujinimai:** tikisi, kad kiekviena sesija sumažės. Jei galite, nusausinkite klientus; nėra atnaujinamo numatytojo SQLite atnaujinimo. Docker paleidimo politika iš naujo paleidžia konteinerį, kuris išeina. `HEALTHCHECK` ataskaitas teikiantis `unhealthy` pats savaime iš naujo nepaleidžia veikiančio sudėtinio rodinio.
 
 Paruoštus aprašus ir vairo diagramą tiesiogiai `deploy/kubernetes/` ir `deploy/helm/omniroute/` — žr. [Kubernetes diegimo vadove](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

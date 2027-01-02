@@ -19,16 +19,16 @@
 
 **മൊത്തത്തിലുള്ള ഗ്രേഡ്: A− / "Advanced". പ്രോജക്റ്റുകളുടെ ഏറ്റവും മികച്ച ~5–10%-ത്തിൽ.** വ്യവസായം വ്യക്തമായി പേരിട്ടിട്ടുള്ള നിരവധി pattern-ുകൾ ഈ സിസ്റ്റം സ്വതന്ത്രമായി നടപ്പിലാക്കുന്നു — അതാണ് പൊരുത്തപ്പെടലിന്റെ ഏറ്റവും ശക്തമായ സൂചന (ഞങ്ങൾ ഒരു checklist പകർത്തിയതല്ല; ശരിയായ സമ്പ്രദായങ്ങളിലേക്ക് സ്വതന്ത്രമായി എത്തിച്ചേർന്നതാണ്).
 
-| റഫറൻസ് framework                     | ഞങ്ങളുടെ നിലവാരം                                                                                                                                                                                                                                                    | ഗ്രേഡ്                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| **OWASP DSOMM** (5 നിലകൾ, 5 മാനങ്ങൾ) | ഉറച്ച Level 3; _Test Intensity_, _Static Depth_ എന്നിവയിൽ Level 4-ലേക്ക് എത്തുന്നു. മിക്ക സ്ഥാപനങ്ങളും 1–2-ലാണ്.                                                                                                                                                    | **L3→L4**                                         |
-| **OpenSSF Scorecard** (18 പരിശോധനകൾ) | CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities, Dangerous-Workflow എന്നിവയിൽ ഞങ്ങൾ വിജയിക്കുന്നു. **പോരായ്മകൾ:** `main`-ൽ Branch-Protection OFF ആണ്; ചില actions pin ചെയ്തിട്ടില്ല. | **~7–8/10**                                       |
-| **SLSA** (4 നിലകൾ)                   | `npm publish --provenance` + `id-token: write` + GitHub-hosted build = **L2**, L3-നെ സമീപിക്കുന്നു. L3+-നായി hardened/hermetic builder ഇല്ല.                                                                                                                        | **L2→L3**                                         |
-| **SonarQube "Clean as You Code"**    | സമാനമായ തത്ത്വചിന്ത: ratchet _non-regression_ ഉറപ്പാക്കുന്നു (പുതിയ code metric മോശമാക്കുന്നില്ല). **വ്യത്യാസം:** Sonar **കുറച്ച്** conditions ആണ് ശുപാർശ ചെയ്യുന്നത്; ഞങ്ങൾക്ക് ~46 gates ഉണ്ട് (ക്ഷീണസാധ്യത).                                                     | **പൊരുത്തപ്പെടുന്നു, എന്നാൽ ഒരു മുന്നറിയിപ്പോടെ** |
-| **Quality-Ratchet pattern**          | റഫറൻസ് നടപ്പാക്കൽ: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. പൊതുവായി ലഭ്യമായ മിക്ക ഉദാഹരണങ്ങളെക്കാളും കൂടുതൽ പരിഷ്കൃതം.                                                                                                    | **മാതൃകാപരം**                                     |
-| **DORA 2024**                        | _stability_ അക്ഷത്തിൽ വളരെ ശക്തം. അപകടസാധ്യത: ഭാരമേറിയ gates _lead time_ വർധിപ്പിക്കാം — fast-gates വിഭജനം ഇത് ലഘൂകരിക്കുന്നു, എന്നാൽ coverage-ൽ പോരായ്മയുണ്ട് (ഭാഗം 2 കാണുക).                                                                                      | **ശക്തം (stability)**                             |
-| **OWASP LLM Top 10 (2025)**          | runtime guard + promptfoo (eval) + garak (red-team) ഉപയോഗിച്ച് risk #1 (prompt-injection) ഞങ്ങൾ ഉൾക്കൊള്ളുന്നു. ഇവ വ്യവസായത്തിലെ standard tools ആണ്.                                                                                                                | **ഉൾക്കൊള്ളുന്നു**                                |
-| **Mutation testing**                 | Stryker nightly, thresholds 70/50, 8 നിർണായക modules. വ്യവസായ സമവായം (നിലവിലുള്ളതിന് 60% / പുതിയതിന് 80%, nightly) — **ഞങ്ങൾ അതിനെ മറികടക്കുന്നു**. **പോരായ്മ:** score ഇതുവരെ ratchet അല്ല.                                                                         | **ഏതാണ്ട് പൂർത്തിയായി**                           |
+| റഫറൻസ് framework                      | ഞങ്ങളുടെ നിലവാരം                                                                                                                                                                                                                                           | ഗ്രേഡ്                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **OWASP DSOMM** (5 നിലകൾ, 5 മാനങ്ങൾ)  | ഉറച്ച Level 3; _Test Intensity_, _Static Depth_ എന്നിവയിൽ Level 4-ലേക്ക് എത്തുന്നു. മിക്ക സ്ഥാപനങ്ങളും 1–2-ലാണ്.                                                                                                                                                      | **L3→L4**                              |
+| **OpenSSF Scorecard** (18 പരിശോധനകൾ) | CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenance), Token-Permissions, Vulnerabilities, Dangerous-Workflow എന്നിവയിൽ ഞങ്ങൾ വിജയിക്കുന്നു. **പോരായ്മകൾ:** `main`-ൽ Branch-Protection OFF ആണ്; ചില actions pin ചെയ്തിട്ടില്ല. | **~7–8/10**                            |
+| **SLSA** (4 നിലകൾ)                   | `npm publish --provenance` + `id-token: write` + GitHub-hosted build = **L2**, L3-നെ സമീപിക്കുന്നു. L3+-നായി hardened/hermetic builder ഇല്ല.                                                                                                                  | **L2→L3**                              |
+| **SonarQube "Clean as You Code"**    | സമാനമായ തത്ത്വചിന്ത: ratchet _non-regression_ ഉറപ്പാക്കുന്നു (പുതിയ code metric മോശമാക്കുന്നില്ല). **വ്യത്യാസം:** Sonar **കുറച്ച്** conditions ആണ് ശുപാർശ ചെയ്യുന്നത്; ഞങ്ങൾക്ക് ~46 gates ഉണ്ട് (ക്ഷീണസാധ്യത).                                                                         | **പൊരുത്തപ്പെടുന്നു, എന്നാൽ ഒരു മുന്നറിയിപ്പോടെ** |
+| **Quality-Ratchet pattern**          | റഫറൻസ് നടപ്പാക്കൽ: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. പൊതുവായി ലഭ്യമായ മിക്ക ഉദാഹരണങ്ങളെക്കാളും കൂടുതൽ പരിഷ്കൃതം.                                                                                                      | **മാതൃകാപരം**                           |
+| **DORA 2024**                        | _stability_ അക്ഷത്തിൽ വളരെ ശക്തം. അപകടസാധ്യത: ഭാരമേറിയ gates _lead time_ വർധിപ്പിക്കാം — fast-gates വിഭജനം ഇത് ലഘൂകരിക്കുന്നു, എന്നാൽ coverage-ൽ പോരായ്മയുണ്ട് (ഭാഗം 2 കാണുക).                                                                                             | **ശക്തം (stability)**                   |
+| **OWASP LLM Top 10 (2025)**          | runtime guard + promptfoo (eval) + garak (red-team) ഉപയോഗിച്ച് risk #1 (prompt-injection) ഞങ്ങൾ ഉൾക്കൊള്ളുന്നു. ഇവ വ്യവസായത്തിലെ standard tools ആണ്.                                                                                                                | **ഉൾക്കൊള്ളുന്നു**                          |
+| **Mutation testing**                 | Stryker nightly, thresholds 70/50, 8 നിർണായക modules. വ്യവസായ സമവായം (നിലവിലുള്ളതിന് 60% / പുതിയതിന് 80%, nightly) — **ഞങ്ങൾ അതിനെ മറികടക്കുന്നു**. **പോരായ്മ:** score ഇതുവരെ ratchet അല്ല.                                                                            | **ഏതാണ്ട് പൂർത്തിയായി**                    |
 
 ---
 
@@ -293,13 +293,13 @@ PR→main-ൽ കൂട്ടമായിട്ടാണ് പ്രത്യ�
 
 ## ഉറവിടങ്ങൾ (വ്യവസായത്തിലെ മികച്ച രീതികൾ)
 
-- OWASP DevSecOps മെച്യൂരിറ്റി മോഡൽ (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "കോഡ് ചെയ്യുന്നതിനനുസരിച്ച് വൃത്തിയാക്കുക" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- ക്വാളിറ്റി റാച്ചറ്റുകൾ (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- റാച്ചറ്റിംഗ് ഉപയോഗിച്ചുള്ള തുടർച്ചയായ കോഡ് മെച്ചപ്പെടുത്തൽ (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 DevOps-ന്റെ അവസ്ഥ — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- മ്യൂട്ടേഷൻ ടെസ്റ്റിംഗിനുള്ള മികച്ച രീതികൾ (Stryker) — https://stryker-mutator.io
-- ആന്റി-പാറ്റേൺ എന്ന നിലയിൽ കവറേജ് (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- LLM ആപ്ലിക്കേഷനുകൾക്കായുള്ള OWASP മികച്ച 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- കോൺട്രാക്ട് ടെസ്റ്റിംഗ് (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps മെച്യൂരിറ്റി മോഡൽ (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF സ്കോർകാർഡ് / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "ക്ലീൻ ആസ് യു കോഡ്" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- ഗുണനിലവാരമുള്ള റാച്ചെറ്റുകൾ (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- റാച്ചെറ്റിംഗ് (ഗ്രീനർ) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> ഉപയോഗിച്ചുള്ള തുടർച്ചയായ കോഡ് മെച്ചപ്പെടുത്തൽ
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- മ്യൂട്ടേഷൻ ടെസ്റ്റിംഗ് മികച്ച രീതികൾ (സ്ട്രൈക്കർ) — <https://stryker-mutator.io>
+- ആൻ്റി-പാറ്റേൺ (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/> ആയി കവറേജ്
+- LLM ആപ്ലിക്കേഷനുകൾക്കുള്ള OWASP ടോപ്പ് 10 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- കരാർ പരിശോധന (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

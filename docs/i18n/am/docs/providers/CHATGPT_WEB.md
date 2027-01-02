@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (አማርኛ)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (አማርኛ)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇩 [bn](../../../bn/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (ተለዋጭ ስም `cgpt-codex`) የCodex Responses ዙሮችን በተረጋገጠ የChatGPT አሳሽ ክፍለ ጊዜ በኩል ያገናኛል። ይህ ከጡረታ ከወጣው የጋራ `chatgpt-web` አቅራቢ ነፃ ሲሆን፣ በ`open-sse/vendor/codex-chatgpt-web/` ስር ያለውን የMIT ማስታወቂያ የያዘ ትግበራ ይጠቀማል፤ ይህም በዋናው ምንጭ v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` ታድሷል።
+## ChatGPT ድር
 
-## የጋራ አቅራቢው ከአገልግሎት መውጣት
+ንቁው `chatgpt-web` አቅራቢ በ [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) ውስጥ ወደነበረበት የተመለሰ ገለልተኛ የአሳሽ ውይይት አስማሚ ነው። የእሱ ተራ የውይይት ጥያቄዎች ምስሎችን እና ፋይሎችን ሊያካትት ይችላል። የደንበኛ መሣሪያ ጥሪዎች ከ ChatGPT ቤተኛ መተግበሪያዎች የተለዩ ናቸው። የምስል ማመንጨት፣ የምስል አርትዖቶች እና ቤተኛ ጥልቅ ምርምር ውጤቶች የራሳቸው የመላኪያ መንገዶች ያስፈልጋቸዋል። የመለያ መብትን እና አውቶሜሽን ፈቃድን ከአስማሚ ድጋፍ ይለዩ። [ChatGPT ውሎች](https://openai.com/policies/terms-of-use/)
 
-የቀድሞዎቹ የጋራ አቅራቢ መለያዎች `chatgpt-web` እና `cgpt-web` ከእንግዲህ አይቀርቡም፤ ምክንያቱም የpre-key/proof-of-work ትግበራቸው መነሻ ሊረጋገጥ አልቻለም። በስላሽ የሚጀምሩ የሞዴል መለያዎችን እና የተቀመጡ ተለዋጭ ስሞችን ጨምሮ፣ ወደ ሁለቱም መለያዎች የሚደረጉ ግልጽ ጥያቄዎች ማንኛውም ወደ ላይኛው ምንጭ የሚላክ ጥያቄ ከመኖሩ በፊት በHTTP `410` እና **PROVIDER_RETIRED** ኮድ ዝግ ሆነው ይከሽፋሉ።
+ቤተኛ ወደ ውጭ ከተላከ በኋላ ፋይል ለማስተላለፍ የመረጡትን ፋይል ወደ `POST /v1/files` ይስቀሉ እና ተመሳሳዩን API ቁልፍ በመጠቀም ባይት ከ `GET /v1/files/{id}/content` ያውጡ። ሰቀላው በዚያ ቁልፍ ስር እንደ በተጠቃሚ የቀረበ ፋይል ተቀምጧል።
 
-ማይግሬሽን `168_retire_chatgpt_web.sql` ተዛማጅ የአቅራቢ ግንኙነቶችን እንደተሰረዙ ምልክት ያደርጋል እና ንቁ የክፍለ ጊዜ ፈቃዶቻቸውን ዋጋ አልባ ያደርጋል። የግንኙነት ታሪክን እና የAPI ቁልፍ ፍቃድ ዝርዝሮችን ይጠብቃል፤ በፍቃድ ዝርዝር ላይ ምትክ መዳረሻ አይጨምርም። የCodex አቅራቢው እና ግንኙነቶቹ በዚህ ከአገልግሎት ማውጣት አይነኩም።
+### የአካባቢ አሳሽ አስማሚ ገደቦች
+
+የ `chatgpt-web` እና `gemini-web` ንቁ የውይይት መስመሮች `adapter_limits` በ `GET /v1/models` እና በዳሽቦርድ ካታሎግ ውስጥ ያጋልጣሉ። እነዚህ እሴቶች የጥያቄ አያያዝን በ OmniRoute ይገልጻሉ። የማስመሰያ መስኮቹ አሁንም የሞዴል አውድ እና የተዋቀሩ ገደቦችን ይገልጻሉ። የተለየው `account_context_window` መስክ `null` ነው ምክንያቱም ካታሎግ የገባውን መለያ አውድ መስኮት ማረጋገጥ አይችልም።
+
+- ChatGPT ድር በነባሪ እስከ 24,000 UTF-16 ኮድ ክፍሎችን ያዘጋጃል። ገደቡን ለመለወጥ `CHATGPT_WEB_MAX_PROMPT_CHARS` ከ 4,000 ወደ 200,000 እሴት ያቀናብሩ; የ `max_prepared_prompt_characters` መስክ ጥቅም ላይ የዋለውን ዋጋ ሪፖርት ያደርጋል። የብቸኝነት መጠን ያለው የተጠቃሚ መልእክት ውድቅ ይደረጋል እና በትልልቅ ታሪኮች ውስጥ ያሉ የቆዩ መታጠፊያዎች ሊጣመሩ ይችላሉ። አስማሚው በቀረበው ታሪክ ውስጥ አባሪዎችን ይመረምራል። እስከ 10 አባሪዎችን፣ በምስል 20 MiB ፣ በሌላ ፋይል 50 MiB እና በአጠቃላይ 50 MiB ይቀበላል።
+- Gemini Web (`gweb`) ከመጨረሻው የተጠቃሚ መልእክት አባሪዎችን ይቀበላል። አስማሚው መልእክቱን በ10 አባሪዎች፣ 100 MiB በቪዲዮ ያልሆነ ፋይል እና 2 GiB በቪዲዮ ይይዘዋል። የ `max_total_video_seconds` መስክ የአካባቢውን `GEMINI_WEB_MAX_VIDEO_SECONDS` መቼት ሪፖርት ያደርጋል፣ እሱም ወደ 300 ሰከንድ ነባሪው። በ MP4, MOV (QuickTime) እና 3GP (3GPP) ላይ ተፈጻሚ ይሆናል, በ `video_duration_limit_mime_types` ውስጥ የተዘረዘሩትን ቅርጸቶች. አስማሚው የቆይታ ጊዜያቸውን ማንበብ ካልቻለ በእነዚህ ቅርጸቶች ያሉትን ፋይሎች ውድቅ ያደርጋል። አንድ ተከታይ ይዘቱን ካስፈለገው የቀደመ አባሪ እንደገና ይላኩ።
+
+### የጋራ አቅራቢ ጡረታ
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) የቀድሞውን የጋራ ትግበራ ጡረታ ወጥቷል ምክንያቱም የእሱ ትክክለኛነት ሊጸዳ አልቻለም። የስደት `168_retire_chatgpt_web.sql` የመቃብር ድንጋዩ የቀደሙትን ግንኙነቶች እና የገባሪ ክፍለ ጊዜ ኪራዮቻቸውን የግንኙነት ታሪክ እና የኤፒአይ-ቁልፍ ፈቃዶችን በመጠበቅ ውድቅ ያደርጋል። ግልጽ `cgpt-web` ጥያቄዎች፣ slash-ቅድመ ቅጥያ ሞዴል IDs እና ቀጣይ ተለዋጭ ስሞችን ጨምሮ፣ አሁንም በ HTTP `410` እና ኮድ አልተሳኩም**PROVIDER_RETIRED** ከማንኛውም የወራጅ ጥያቄ በፊት።
+
+## ChatGPT ድር (Codex)
+
+`chatgpt-web-codex` (ቅጽል `cgpt-codex`) ድልድዮች Codex ምላሾች በተረጋገጠ ChatGPT አሳሽ ክፍለ ጊዜ በኩል ይለወጣሉ። ከተለመደው `chatgpt-web` አስማሚ ነፃ ነው እና በ `open-sse/vendor/codex-chatgpt-web/` ስር ባለው MIT-የታወቀ ትግበራን ይጠቀማል፣በላይኛው v4.0.7 መፈጸም `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` ይታደሳል።
 
 ## ቅድመ ሁኔታዎች
 
@@ -106,9 +119,9 @@ browser infrastructure ለመልሶ ማግኛ ጥቅም ላይ ሊውል ይች�
 የHTTP/SSE የአማራጭ መመለሻን ይጠይቃል። ከዚያም ዝውውሩ በ
 `/v1/responses` በኩል ያልፋል።
 
-## ማረጋገጫ
+## ማረጋገጥ
 
-ጡረታ የወጣውን አቅራቢ ሳይጠሩ የአቅራቢውን መቆጣጠሪያዎች ያስኪዱ፦
+ጡረታ የወጣውን አቅራቢ ሳይጠሩ የአቅራቢውን መቆጣጠሪያዎች ያሂዱ፡-
 
 ```bash
 node --import tsx/esm --test \\
@@ -117,7 +130,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-የጡረታ ማውጣት ዳግም-ክስተት መከላከያዎች በሚከተሉት ውስጥ ይገኛሉ፦
+የጡረታ መመለሻ ጠባቂዎች የሚኖሩት በ፡
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

@@ -10,38 +10,38 @@ Guia visual de cada seção do painel do OmniRoute.
 
 ---
 
-## ✨ Destaques da v3.8.0
+## Destaques ✨ v3.8.0
 
-O ciclo v3.7.x → v3.8.0 adicionou roteamento automático sem configuração, novos provedores, fluxos OAuth, maior resiliência e uma experiência de CLI muito mais completa. Confira abaixo os principais recursos — detalhes completos mais adiante neste documento e nas especificações vinculadas.
+O ciclo v3.7.x → v3.8.0 adicionou roteamento automático de configuração zero, novos provedores, fluxos OAuth, resiliência mais profunda e uma experiência CLI muito mais rica. O título apresenta abaixo — detalhes completos mais adiante no documento e nas especificações vinculadas.
 
-- 🤖 **Combo automático / Roteamento automático sem configuração** — use os prefixos `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Baseado em um mecanismo de pontuação de 16 fatores e 6 **pacotes de modo** selecionados (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Provedor Command Code** (#2199) — registro de primeira classe com catálogo de modelos e acompanhamento de cota
-- 🆕 **Provedor Z.AI** — novo provedor de nível gratuito com rótulos de cota
-- 🎬 **Expansão de mídia do KIE** — catálogo ampliado, incluindo modelos de geração de vídeo
-- 🔐 **Autenticação do Devin** — o Desktop importa uma chave de API existente do Devin; a CLI usa credenciais locais de `devin auth login`
-- 🆓 **8 novos provedores gratuitos** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Roteamento por níveis W1–W4 com reconhecimento de manifesto** — os manifestos dos provedores determinam a seleção ponderada de níveis
-- 🎨 **Paridade completa do Cursor com a OpenAI** — chamadas de ferramentas, streaming e gerenciamento de sessões de ponta a ponta
-- 📊 **Uso do plano Cursor Pro** — dados de cota e ciclo exibidos no painel de limites dos provedores
-- ⚡ **Detalhamento por nível de serviço / Análises do nível rápido do Codex** — visibilidade do consumo por nível
-- 📌 **Roteamento persistente por sessão** — as sessões do Codex permanecem vinculadas à mesma conta entre as interações
-- 🔊 **Aprimoramentos de TTS do Inworld** — catálogos de vozes, streaming e melhorias de latência
-- 🔑 **Autenticação headless do Kiro** — login por meio do armazenamento SQLite local do `kiro-cli`, sem necessidade de navegador
-- 📉 **Monitoramento de cotas e limites do DeepSeek** — uso diário/mensal exibido no painel
-- 🔄 **Estratégia de roteamento com reconhecimento de redefinição** — os combos agora priorizam contas cuja janela de cota será redefinida primeiro
-- ⏱️ **`fallbackDelayMs`** e **detecção dinâmica de limite de ferramentas** — controle mais preciso do tempo de fallback + limites de quantidade de ferramentas por provedor
-- 🔧 **Degradação do modo em segundo plano (Responses API)** — alterna para o modo síncrono com um aviso estruturado quando um serviço upstream não oferece suporte a consultas em segundo plano
-- 🚦 **Classificação de erro 429 por provedor** + opção `useUpstream429BreakerHints` — comportamento mais preciso do disjuntor usando indicações upstream de limite de taxa
-- 🩺 **Painel de cooldowns de modelos** — observe bloqueios por modelo e reabilite-os manualmente pela interface
-- 🔒 **Detecção dinâmica de certificados MITM no Linux** — funciona no Debian/Ubuntu, Fedora/RHEL, Arch e outras distribuições
-- 💻 **Conjunto de aprimoramentos da CLI** — mais de 20 comandos, incluindo `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Descoberta de modelos de embedding do Qdrant** — sondagem automática de modelos do armazenamento vetorial
-- 🔑 **Chaves de API / chaves Bearer com escopo `manage`** — execute operações administrativas de forma programática por meio da API
-- 🏥 **Análises de integridade dos destinos de combos** + **construtor estruturado de combos** — integridade por destino e construtor de interface para montar etapas `(provider, model, connection)`
-- 🤝 **Provedor OAuth do GitLab Duo** — login com credenciais do GitLab
-- 🧠 **Cache de repetição de raciocínio** — persistência híbrida em memória + SQLite de rastros de raciocínio
+- 🤖** Roteamento automático de combinação automática/configuração zero** — usa prefixos `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Apoiado por um mecanismo de pontuação de 16 fatores e 6 curados** pacotes de modo** (envio rápido, econômico, qualidade em primeiro lugar, compatível com off-line, confiabilidade em primeiro lugar, modo caos)
+- 🆕** Provedor de código de comando** (#2199) registro de primeira classe — com catálogo de modelos e rastreamento de cotas
+- 🆕** Z. provedor AI** — novo provedor de nível gratuito com rótulos de cota
+- 🎬** expansão de mídia KIE** catálogo estendido — incluindo modelos de geração de vídeo
+- 🔐** autenticação Devin** — Desktop importa uma chave Devin API existente; o CLI usa credenciais `devin auth login` locais
+- 🆓** 8 novos provedores gratuitos** — LLM7, Lepton, UncloseAI, BazaarLink, Conclusões, Enally, FreeTheAi, Código de comando
+- 🎯** Roteamento de camada com reconhecimento de manifesto W1 – W4** Os manifestos do provedor — impulsionam a seleção de nível ponderado
+- 🎨**Cursor paridade OpenAI completa** chamadas de ferramenta —, streaming, gerenciamento de sessão ponta a ponta
+- 📊** Uso do plano Cursor Pro** Cota — e dados de ciclo exibidos no painel de limites do provedor
+- ⚡** Detalhamento da camada de serviço/análise de nível rápido Codex** Visibilidade de consumo por camada —
+- 📌** Roteamento fixo por sessão** sessões — Codex fixadas na mesma conta entre turnos
+- 🔊** Aprimoramentos TTS no mundo** catálogos de voz —, streaming e melhorias de latência
+- 🔑** autenticação sem cabeça Kiro** login — via loja `kiro-cli` SQLite local, sem necessidade de navegador
+- 📉** cota DeepSeek e monitoramento de limite** Uso — daily/monthly exposto por meio do painel
+- 🔄** Estratégia de roteamento com reconhecimento de redefinição** combos — agora preferem contas cuja janela de cota é redefinida mais cedo
+- ⏱️**`fallbackDelayMs`** e** detecção dinâmica de limite de ferramenta** — melhor tempo de fallback + limites de contagem de ferramentas por provedor
+- 🔧** Degradação do modo de fundo (Responses API)** — descarta `background: true` e responde de forma síncrona quando a solicitação passa pelas conclusões do bate-papo e registra um aviso
+- 🚦** Classificação 429 por provedor** + `useUpstream429BreakerHints` alterna o comportamento do disjuntor mais fino — usando dicas de limite de taxa upstream
+- 🩺** Painel de resfriamento do modelo** — observa bloqueios por modelo e reativa manualmente a partir do UI
+- 🔒** detecção dinâmica de certificado Linux MITM** — funciona em Debian/Ubuntu, Fedora/RHEL, Arch e outras distros
+- 💻** conjunto de melhorias CLI** — 20 comandos + incluindo `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** descoberta de modelo de incorporação Qdrant** sonda de modelo de armazenamento de vetores automático —
+- 🔑** Chaves API /chaves portadoras com escopo `manage`** — executa operações administrativas programaticamente via API
+- 🏥** Análise de saúde do alvo combinado** +** construtor de combo estruturado** — per-target health & UI builder para montar etapas `(provider, model, connection)`
+- 🤝** provedor GitLab Duo OAuth** login — com credenciais GitLab
+- 🧠** Cache de repetição de raciocínio** — híbrido na memória + SQLite persistência de traços de raciocínio
 
-📚 **Documentos relacionados:** [Framework de Skills](../frameworks/SKILLS.md) · [Sistema de memória](../frameworks/MEMORY.md) · [Agentes na nuvem](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de repetição de raciocínio](../routing/REASONING_REPLAY.md)
+📚** Documentos relacionados:** [Estrutura de habilidades](../frameworks/SKILLS.md) · [Sistema de memória](../frameworks/MEMORY.md) · [Agentes de nuvem](../frameworks/CLOUD_AGENT.md) · [Webhooks](../frameworks/WEBHOOKS.md) · [Cache de repetição de raciocínio](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -95,9 +95,37 @@ Quatro modos para depurar traduções da API: **Playground** (conversor de forma
 
 ---
 
-## 🎮 Playground de Modelos _(v2.0.9+)_
+## Parque Modelo 🎮 _(v2.0.9 +)_
 
-Teste qualquer modelo diretamente pelo painel. Selecione o provedor, o modelo e o endpoint, escreva prompts com o Monaco Editor, acompanhe as respostas em tempo real, interrompa durante o fluxo e visualize métricas de tempo.
+Teste qualquer modelo diretamente do painel. Selecione provedor, modelo e endpoint, escreva prompts com o Monaco Editor, transmita respostas em tempo real, aborte o mid-stream e visualize métricas de tempo.
+
+### Visualizar um arquivo local
+
+Abrir** Arquivo de visualização → do Playground** em uma versão do painel que contém o visualizador. O navegador lê apenas o arquivo selecionado. A visualização nunca o envia a um provedor nem o anexa a uma solicitação. Nenhum serviço extra ou acesso ao diretório local é necessário.
+
+- Abra uma pasta ZIP e selecione um membro para inspecioná-la. O visualizador aceita até 8 MiB por arquivo, 256 entradas, 2 MiB por membro, 16 MiB de expansão total declarada e uma taxa de compactação máxima de 100 vezes. Um arquivo aninhado pode ser aberto. Arquivos criptografados, divididos, ZIP64, corrompidos ou inseguros não são suportados.
+- Alternar entre** Mesa** e** Fonte** para arquivos CSV e TSV. Ambas as visualizações são somente leitura. Os arquivos de texto devem usar UTF-8 ou UTF-16 com uma marca de ordem de byte para UTF-16.
+- Para Markdown, use** Editar** , então** Salvar uma cópia** . A cópia mantém a codificação original, a marca de ordem de bytes e os finais de linha existentes. Novas linhas usam a primeira linha que termina no arquivo. A visualização verifica a cópia antes de você escolher um destino. O limite é de 262.144 unidades de código UTF-16, contando CRLF como dois. Se o navegador iniciar um download, verifique a cópia baixada antes de descartar o rascunho. Um salvamento cancelado ou com falha deixa o original e sua edição intactos. Apenas a preferência de visualização do Markdown persiste. Limpe a chave de armazenamento local `omniroute.playground.markdown-view` do site para redefinir essa preferência.
+- PDF e HTML mostram texto pesquisável e selecionável. O visualizador ignora o conteúdo ativo e a mídia incorporada. As visualizações PDF são limitadas a 80 páginas e 500.000 caracteres. As digitalizações somente de imagem precisam de um visualizador externo. Feche a visualização para liberar o arquivo.
+
+### Ver referências de imagens da web
+
+Em** Parque infantil → API** , selecione** Respostas** , seu modelo e a conexão autorizada. Use a pesquisa de imagens apenas quando a rota selecionada for compatível. O editor não permite a pesquisa automaticamente. Um provedor pode cobrar pelas pesquisas. Para uma solicitação compatível, preserve seu modelo e entrada existentes e use estes [campos documentados](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results).
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Links de imagens, legendas disponíveis e páginas de origem aparecem acima da resposta bruta. Abrir um link entra em contato com esse site. Uma rota somente texto pode não retornar imagens. Remova as opções de imagem e os resultados incluídos para parar de solicitá-los. Para entradas de imagem com detalhes `original` solicitados explicitamente, o painel relata um detalhe diferente quando o provedor identifica a mesma entrada e relata uma alteração. Sem essa evidência, os detalhes reais permanecem desconhecidos. Nenhum dos recursos estabelece o suporte de uma assinatura específica.
 
 ---
 

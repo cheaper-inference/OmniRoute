@@ -295,15 +295,17 @@ Når håndhevelsen starter, krever live katalogoppdateringer, kampanjer, tilbud 
 
 ### Autoriser og verifiser
 
-1. Velge** Lås opp med GitHub** på Radar- eller Free Tiers-dashbordet når opplåsingskortet vises. Kjør `omniroute radar star` i en terminal.
-2. Skriv inn den viste koden ved [github.com/login/device](https://github.com/login/device) og autoriser enheten. GitHub -enhetsflyten ber om ingen OAuth omfang.
+1. Velge** Lås opp med GitHub** på Radar- eller Free Tiers-dashbordet når opplåsingskortet vises. I en terminal, kjør `omniroute radar star`.
+2. Skriv inn den viste koden ved [github.com/login/device](https://github.com/login/device) og autoriser enheten. GitHub-enhetsflyten ber om ingen OAuth omfang.
 3. OmniRoute sender tokenet til Radar-feedserveren. Radar sjekker stjernen din og returnerer et signert pass. Dashbordet prøver å synkronisere på nytt når kontrollen lykkes og synkronisering er aktivert. Hvis Radar ikke finner stjernen, stjernemerker du depotet og velger** Sjekk igjen** eller bruk `--recheck` for å gjenbruke det lagrede tokenet.
 
-OmniRoute kaller `POST https://github.com/login/device/code` for å be om koden og `POST https://github.com/login/oauth/access_token` for å spørre etter tokenet. Radar håndterer repository-star-sjekken på feedserveren. Under synkronisering prøver OmniRoute å fornye et pass nær utløp eller etter at feeden rapporterer at det har utløpt.
+Når den siste `GET /health` rapporterte `mode` som `off`, er ingen stjerne nødvendig. `omniroute radar star` og `--recheck` sier det og avslutter med kode 0, uten en GitHub pålogging eller en forespørsel til Radar.
+
+OmniRoute kaller `POST https://github.com/login/device/code` for å be om koden og `POST https://github.com/login/oauth/access_token` for å spørre etter tokenet. Radar håndterer repository-star-sjekken på feedserveren. Under synkronisering prøver OmniRoute å fornye et pass nær utløpet eller etter at feeden rapporterer at det har utløpt.
 
 ### Oppbevaring og fjerning
 
-OmniRoute lagrer pass, GitHub token, pålogging og pass-utløp i den lokale SQLite `radar_settings` tabellen. Den krypterer passet og token i hvile når `STORAGE_ENCRYPTION_KEY` er konfigurert. Uten den nøkkelen lagrer den dem som ren tekst. Feedserveren vedvarer ikke tokenet eller passerer.
+OmniRoute lagrer pass, GitHub token, pålogging og passutløp i den lokale SQLite `radar_settings` tabellen. Den krypterer passet og token i hvile når `STORAGE_ENCRYPTION_KEY` er konfigurert. Uten den nøkkelen lagrer den dem som ren tekst. Feedserveren vedvarer ikke tokenet eller passerer.
 
 For å fjerne autorisasjonen, kjør `omniroute radar star --forget`, eller send en autentisert `DELETE /api/radar/star` til dashbordet. Begge fjerner det lagrede passet og tokenet, sammen med påloggings- og passutløpet. Hvis du slår av radarsynkronisering, slettes de også.
 
@@ -328,6 +330,8 @@ Disse rutene krever autentisering og et aktivert `RADAR_ENABLED` flagg.
 | `POST`   | `/api/radar/star/poll`    | Spør etter autorisasjon og bekreft stjernen.      |
 | `POST`   | `/api/radar/star/recheck` | Bekreft stjernen med det lagrede tokenet.         |
 | `DELETE` | `/api/radar/star`         | Fjern den lagrede autorisasjonen.                 |
+
+`start` og `recheck` svarer `409` med koden `star_not_required` når sist rapporterte `mode` er `off`.
 
 ---
 

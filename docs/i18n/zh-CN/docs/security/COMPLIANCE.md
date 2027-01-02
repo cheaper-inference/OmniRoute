@@ -10,71 +10,59 @@ OmniRoute记录管理操作、身份验证事件、提供者凭证生命周期�
 
 实现位于`src/lib/compliance/index.ts` （T-43 — “合规控制”）和`src/lib/compliance/providerAudit.ts`中。审计写入永远不会抛出异常：任何失败都会默默地吞掉调用，因此审计日志记录不会中断主请求流。
 
-## 记录的内容
+## 记录什么
 
-### 管理审计事件（`audit_log`）
+### 行政审计事件（`audit_log`）
 
-每次调用 `logAuditEvent({ action, actor, target, details, ... })` 都会生成
-一行记录。操作字符串遵循 `domain.verb`（或 `domain.verb.outcome`）
-模式。已在代码库中确认的操作类型包括：
+每次调用`logAuditEvent({ action, actor, target, details, ... })`都会生成一行。操作字符串遵循`domain.verb` （或`domain.verb.outcome`）模式。已确认的树内操作类型包括：
 
-| 操作                                 | 来源                                     |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| 行动                                 | 来源                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-每条记录都会保存 `action`、`actor`（默认为 `"system"`）、`target`、
-`details`/`metadata`（JSON）、`ip_address`、`resource_type`、`status`、
-`request_id` 和 `timestamp`。敏感键（`apiKey`、`accessToken`、
-`refreshToken`、`password`、任何匹配 `*token`/`*secret`/`*apikey`
-的键等）都会在写入记录前递归脱敏为 `"[redacted]"`。
+每个条目捕获`action`、 `actor` （默认为`"system"`）、 `target`、 `details`/`metadata` (JSON)、 `ip_address`、 `resource_type`、 `status`、 `request_id`和`timestamp`。敏感键（`apiKey`、 `accessToken`、 `refreshToken`、 `password`、任何匹配`*token`/`*secret`/`*apikey`等）在写入行之前都会递归地编辑为`"[redacted]"`。
 
-`api_key.auth.touch` 记录成功的 API 密钥元数据和发现读取操作（GET/HEAD），
-这些操作不会进入请求日志：包括使用了哪个密钥、发生时间以及规范化路径；
-记录会合并，且最多保留 1,000 行。带有 `noLog` 的密钥和环境密钥会被跳过。
-仅当 `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` 功能标志启用时，才会添加调用方的
-IP 地址和用户代理；该标志默认关闭。
+`api_key.auth.touch`行记录成功的 API 密钥元数据和发现读取 (GET/HEAD)，这些读取永远不会到达请求日志：哪个密钥、何时以及规范化路径，合并并上限为 1,000 行。带有`noLog`密钥和环境密钥将被跳过。仅当`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`功能标志打开（默认情况下关闭）时，才会添加调用者的IP地址和用户代理。
 
-### MCP 工具调用（`mcp_tool_audit`）
+### MCP工具调用 (`mcp_tool_audit`)
 
-每次 MCP 工具调用都会通过
-`open-sse/mcp-server/audit.ts` 写入一行记录。架构（来自
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`）：
+每个MCP工具调用都会通过`open-sse/mcp-server/audit.ts`写入一行。架构（来自`src/lib/db/migrations/002_mcp_a2a_tables.sql`）：
 
-| 列               | 说明                            |
+| 柱子             | 笔记                            |
 | ---------------- | ------------------------------- |
-| `id`             | 自动递增                        |
-| `tool_name`      | MCP 工具标识符                  |
-| `input_hash`     | 输入内容的 sha256（不存储载荷） |
-| `output_summary` | 简短的截断摘要                  |
-| `duration_ms`    | 墙上时钟时间                    |
-| `api_key_id`     | 调用方（可为空）                |
+| `id`             | 自动增量                        |
+| `tool_name`      | MCP工具标识符                   |
+| `input_hash`     | 输入的 sha256（未存储有效负载） |
+| `output_summary` | 简短的、被截断的摘要            |
+| `duration_ms`    | 墙上时间                        |
+| `api_key_id`     | 调用者（可为空）                |
 | `success`        | `1` / `0`                       |
-| `error_code`     | 失败时的终止错误代码            |
-| `created_at`     | ISO 时间戳                      |
+| `error_code`     | 失败时的终端错误代码            |
+| `created_at`     | ISO时间戳                       |
 
-### 请求/使用情况日志
+### 请求/使用日志
 
-这些属于运营遥测数据（并非严格意义上的管理审计），但共用同一套
-保留流程：
+这些是操作遥测（严格来说不是管理审核），但共享相同的保留管道：
 
-- `usage_history` — 每个请求的使用情况汇总
-- `call_logs` — 每个请求的完整日志（受行数上限限制，见下文）
-- `proxy_logs` — 代理流量日志（受行数上限限制）
-- `request_detail_logs` — 旧版详细请求日志（如果存在，仍会被清理）
+- `usage_history` —每个请求使用情况汇总
+- `call_logs` —每个请求的完整日志（受 row-cap 限制，见下文）
+- `proxy_logs` —代理流量日志（受 row-cap 限制）
+- `request_detail_logs` —遗留详细请求日志（如果存在，仍会被删除）
 
 ## 存储架构
 
@@ -100,14 +88,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## 保留和清理
 
-有两个单独的保留窗口：
+日志保留和行限制的环境控制是：
 
-| 环境变量                    | 默认     | 适用于                                                            |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`的行帽装饰                                             |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`的行帽装饰                                            |
+| 环境变量                    | 默认     | 适用于                                           |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`的行帽装饰                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`的行帽装饰                           |
+
+启动和计划的使用历史记录清理都使用`retention.usageHistory`，并根据需要进行扩展以覆盖活动的使用限制窗口。如果启动阶段无法读取该策略，它将跳过使用历史记录删除。
 
 `cleanupExpiredLogs()`运行保留通行证。它是在服务器从`src/instrumentation-node.ts`启动后安排的，无需等待，因此启动不会等待大量过期的`usage_history`积压被汇总和删除。该传递在每个语句UTC天的后台运行，并在几天之间产生（每天的汇总和删除仍然在SQLite上同步执行），并且计划的保留传递在其后面序列化而不是重叠。每次运行都会记录一个`compliance.cleanup`审核事件以及每个表的删除计数，并且使用历史记录会在每个删除的日子记录一个进度行。代理日志修剪是批量的（`BATCH_SIZE = 5000`）以避免长时间写入锁定。过期的`call_logs`行和超过`call_logs`上限的行一次删除 500 个。在每个批次之后，传递都会产生事件循环，因此请求会在批次之间得到处理。
 
@@ -145,28 +135,24 @@ curl -X POST http://localhost:20128/api/keys \
 
 ## REST API
 
-| 端点                        | 方法  | 描述                           | 认证       |
-| --------------------------- | ----- | ------------------------------ | ---------- |
-| `/api/compliance/audit-log` | `GET` | 带筛选条件的分页管理员审计条目 | management |
-| `/api/mcp/audit`            | `GET` | 分页的 MCP 工具审计条目        | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | 汇总的 MCP 审计统计信息        | (open-sse) |
+| 端点                        | 方法  | 描述                       | 授权        |
+| --------------------------- | ----- | -------------------------- | ----------- |
+| `/api/compliance/audit-log` | `GET` | 带过滤器的分页管理审核条目 | 管理        |
+| `/api/mcp/audit`            | `GET` | 分页MCP工具审核条目        | （开放-SS） |
+| `/api/mcp/audit/stats`      | `GET` | 汇总MCP审核统计数据        | （开放-SS） |
 
-目前未提供 CSV 导出端点——请从仪表板导出，或直接查询
-SQLite 数据库。
+今天没有提供CSV导出端点—从仪表板导出或直接查询SQLite数据库。
 
-### 查询 `/api/compliance/audit-log`
+### 查询`/api/compliance/audit-log`
 
-支持的查询参数（均为可选参数，所有文本筛选器均使用 `LIKE %value%`
-进行匹配）：
+支持的查询参数（全部可选，全部使用`LIKE %value%`匹配文本过滤器）：
 
-- `action`、`actor`、`target`、`resourceType`（或 `resource_type`）、
-  `status`、`requestId`（或 `request_id`）
-- `from` / `since`、`to` / `until`——ISO 时间戳
-- `limit`（默认值为 `50`，最小值为 `1`，最大值为 `500`）
-- `offset`（默认值为 `0`，最大值为 `10_000`）
+- `action`、 `actor`、 `target`、 `resourceType` （或`resource_type`）、 `status`、 `requestId` （或`request_id`）
+- `from` / `since`、 `to` / `until` — ISO时间戳或单独的日期 (`YYYY-MM-DD`)。单独的日期从`from` / `since`中的午夜UTC开始，并包括UTC和`to` / `until`中的这一整天
+- `limit` （默认`50`、最小`1`、最大`500`）
+- `offset` （默认`0`，最大`10_000`）
 
-响应为 JSON 数组。分页元数据通过以下响应头返回：
-`x-total-count`、`x-page-limit`、`x-page-offset`。
+响应是一个JSON数组。分页元数据在标头中返回： `x-total-count`、 `x-page-limit`、 `x-page-offset`。
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

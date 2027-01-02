@@ -8,7 +8,7 @@ OmniRoute integreerub kolme kategooria CLI tööriistadega, mis on jagatud kolme
 
 | Lehekülg        | Marsruut                | Kontseptsioon                                                                         | Count           |
 | --------------- | ----------------------- | ------------------------------------------------------------------------------------- | --------------- |
-| **CLI koodid**  | `/dashboard/cli-code`   | Kodeerimistööriistad, millele osutate OmniRoute (kliendi → CLI → OmniRoute → pakkuja) | 26              |
+| **CLI koodid**  | `/dashboard/cli-code`   | Kodeerimistööriistad, millele osutate OmniRoute (kliendi → CLI → OmniRoute → pakkuja) | 25              |
 | **CLI agendid** | `/dashboard/cli-agents` | Autonoomsed agendid, millele osutate OmniRoute (sama voog, laiem ulatus)              | 11              |
 | **ACP agendid** | `/dashboard/acp-agents` | CLIs et OmniRoute sünnib taustaprogrammina stdio/ACP (vastuvoolu) kaudu               | vaata registrit |
 
@@ -103,13 +103,13 @@ ning lipu `--model` sidumise. Kõrvalekallete kontroll
 kasutajaliidese kataloog ja kõik tarbijaliidesed püsivad sünkroonis — ühele
 liidesele ilma teisteta lisatud siht põhjustab testikomplekti nurjumise, mitte märkamatu kõrvalekalde.
 
-## 1. CLI koodi kataloog (28 tööriista)
+## 1. CLI koodi kataloog (30 tööriista)
 
 Kõik `/dashboard/cli-code` kuvatavad tööriistad. Need, millel on `baseUrlSupport: none` ühendatakse kohandatud baasi URL asemel läbi MITM või käsitsi juhiku:
 
 | id                | nimi                        | müüja                   | baseUrlSupport | configType            | acpSpawnable |
 | ----------------- | --------------------------- | ----------------------- | -------------- | --------------------- | ------------ |
-| claude            | Claude kood                 | Anthropic               | täis           | env                   | tõsi         |
+| claude            | Claude Code                 | Anthropic               | täis           | env                   | tõsi         |
 | koodeks           | OpenAI Codex CLI            | OpenAI                  | täis           | kohandatud            | tõsi         |
 | zcode             | ZCode (GLM kodeerimisplaan) | Z.ai                    | mitte ühtegi   | kohandatud            | vale         |
 | kliin             | Cline                       | OSS (endine Claude Dev) | täis           | kohandatud            | tõsi         |
@@ -122,15 +122,17 @@ Kõik `/dashboard/cli-code` kuvatavad tööriistad. Need, millel on `baseUrlSupp
 | deepseek-tui      | DeepSeek TUI                | Hunter Bown (OSS)       | täis           | kohandatud            | vale         |
 | koodvaal          | CodeWhale                   | hmbown (OSS)            | täis           | kohandatud            | vale         |
 | avatud kood       | OpenCode                    | Anomaalia (endine SST)  | täis           | juhend                | tõsi         |
-| droid             | Tehase droid                | Tehase AI               | osaline        | juhend                | vale         |
+| droid             | Factory Droid               | Tehase AI               | osaline        | juhend                | vale         |
 | kaaspiloot        | GitHub Copilot CLI          | GitHub/MS               | täis           | kohandatud            | vale         |
 | kursor-klikk      | Cursor CLI                  | Suvaline sfäär          | osaline        | juhend                | tõsi         |
 | haises            | Lõhn                        | leonardcser (OSS)       | täis           | kohandatud            | vale         |
 | pi                | Pi (pi-kodeerimisagent)     | M. Zechner (OSS)        | täis           | kohandatud            | vale         |
 | grok-ehitama      | Grok Build                  | xAI                     | täis           | kohandatud            | vale         |
-| purustada         | Purustama                   | OSS (võlu)              | täis           | kohandatud            | vale         |
+| purustada         | Crush                       | OSS (võlu)              | täis           | kohandatud            | vale         |
 | qwen              | Qwen kood                   | Alibaba                 | täis           | juhend                | tõsi         |
 | openclaude        | OpenClaude                  | Gitlawb (OSS)           | täis           | juhend                | vale         |
+| aatomikood        | AtomCode                    | AtomGit (OSS)           | täis           | juhend                | vale         |
+| mistral-vibe      | Mistral Vibe CLI            | Mistral AI              | täis           | kohandatud            | tõsi         |
 | zed               | Zed                         | Zed Industries          | täis           | juhend                | vale         |
 | kursor            | Cursor                      | Suvaline sfäär          | mitte ühtegi   | juhend                | vale         |
 | antigravitatsioon | Antigravity                 | Google                  | mitte ühtegi   | mitm                  | vale         |
@@ -138,7 +140,8 @@ Kõik `/dashboard/cli-code` kuvatavad tööriistad. Need, millel on `baseUrlSupp
 | kiro              | Kiro AI                     | Amazon                  | mitte ühtegi   | mitm                  | vale         |
 | kohandatud        | Kohandatud CLI              | —                       | täis           | eritellimusel ehitaja | vale         |
 
-`baseUrlSupport: "partial"` -ga tööriistad näitavad armatuurlaua kaardil märki "⚠ Base URL parcial".
+`baseUrlSupport: "partial"`-ga tööriistad näitavad armatuurlaua kaardil märki "⚠ Base URL parcial".
+
 ---
 
 ## 2. CLI agentide kataloog (11 tööriista)
@@ -682,12 +685,12 @@ omniroute setup --add-provider \
 
 Tunnustatud keskkonnamuutujad mitteinteraktiivse seadistuse jaoks:
 
-| Var                 | Eesmärk                                                            |
-| ------------------- | ------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Pakkuja API võti (seotud `--api-key` -ga Commander `.env()` kaudu) |
-| `DATA_DIR`          | OmniRoute andmekataloogi tühistamine                               |
+| Var                 | Eesmärk                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Pakkuja API võti (seotud `--api-key`-ga Commander `.env()` kaudu) |
+| `DATA_DIR`          | OmniRoute andmekataloogi tühistamine                              |
 
-Kõik muud mitteinteraktiivsed sisendid edastatakse lippudena, mitte keskkonnamuutujatena: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (vt ülaltoodud `omniroute setup` -suvandeid).
+Kõik muud mitteinteraktiivsed sisendid edastatakse lippudena, mitte keskkonnamuutujatena: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (vt ülaltoodud `omniroute setup`-suvandeid).
 
 ### Diagnostika
 
@@ -722,11 +725,11 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` on API-eesmärk ja töötab seetõttu aktiivse kohaliku või kaugkonteksti vastu. Mandaadi sisend peaks kasutama `--credential-stdin` või `--credential-env`; `--dry-run --json` teatab ainult redigeeritud presence/shape. `providers available` loeb OmniRoute kataloogi; `providers list/test/test-all/validate` säilitab oma kohaliku SQLite käitumise ega nõua serveri töötamist.
+`providers add/import/auth/edit/remove` on API-eesmärk ja töötab seetõttu aktiivse kohaliku või kaugkonteksti vastu. Mandaadi sisend peaks kasutama `--credential-stdin` või `--credential-env`; `--dry-run --json` teatab ainult redigeeritud presence/shape. `providers available` loeb OmniRoute kataloogi; `providers list/test/test-all/validate` loeb selle masina andmebaasi ega nõua, et server töötaks. Kaugserveri kohta vaadake [jaotist Käsud, mis jäävad teie arvutisse](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Kohandatud OpenAI-ga või Anthropic-ühilduva sõlme jaoks lisage `omniroute nodes add` tagastatud sõlmele ID mandaadid, kasutades `omniroute keys add "$NODE_ID" --stdin`. See nõuab aktiivse konteksti jaoks töötavat serverit ja halduse autentimist. CLI kasutab `POST /api/providers`, mis kinnitab sõlme ja kopeerib selle lõpp-punkti sätted ühendust. Puuduv sõlm, autoriseerimise tõrge või kättesaamatu server tagastab tõrketeate ilma kohalikku varumandaadi loomata.
 
-`nodes add --base-url` määrab sõlme lõpp-punkti; see erineb `OMNIROUTE_BASE_URL` serveri aadressist. OpenAPI failide jaoks kasutage `omniroute openapi dump --format json --out ./openapi.json`; globaalne `--output` valib CLI -kuva vormingu, mitte sihtkoha failinime.
+`nodes add --base-url` määrab sõlme lõpp-punkti; see erineb `OMNIROUTE_BASE_URL` serveri aadressist. OpenAPI failide jaoks kasutage `omniroute openapi dump --format json --out ./openapi.json`; globaalne `--output` valib CLI-kuva vormingu, mitte sihtkoha failinime.
 
 ### Taastamine ja lähtestamine
 

@@ -8,11 +8,11 @@ OmniRoute ṣepọ pẹlu awọn ẹka mẹta ti awọn irinṣẹ CLI tan kaaki
 
 | Oju-iwe            | Ona                     | Erongba                                                                           | Ka             |
 | ------------------ | ----------------------- | --------------------------------------------------------------------------------- | -------------- |
-| **CLI koodu**      | `/dashboard/cli-code`   | Awọn irinṣẹ ifaminsi ti o tọka si OmniRoute (Onibara → CLI → OmniRoute → Olupese) | 26             |
+| **CLI koodu**      | `/dashboard/cli-code`   | Awọn irinṣẹ ifaminsi ti o tọka si OmniRoute (Onibara → CLI → OmniRoute → Olupese) | 25             |
 | **CLI Awọn aṣoju** | `/dashboard/cli-agents` | Awọn aṣoju adase ti o tọka si OmniRoute (sisan kanna, iwọn to gbooro)             | 11             |
 | **ACP Awọn aṣoju** | `/dashboard/acp-agents` | CLIs ti OmniRoute spawn bi ẹhin nipasẹ stdio/ACP (sisan yiyipada)                 | wo iforukọsilẹ |
 
-Awọn ipa-ọna Legacy ṣe atunṣe nipasẹ 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
+Awọn ipa-ọna Legacy ṣe àtúnjúwe nipasẹ 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 
@@ -105,42 +105,45 @@ ojú-ọ̀nà kan láì ṣàfikún rẹ̀ sí àwọn yòókù yóò mú kí à
 
 ---
 
-## 1. Katalogi koodu CLI (awọn irinṣẹ 28)
+## 1. Katalogi koodu CLI (awọn irinṣẹ 30)
 
 Gbogbo awọn irinṣẹ ti o han ni `/dashboard/cli-code`. Awọn ti o ni `baseUrlSupport: none` jẹ ti firanṣẹ nipasẹ MITM tabi itọsọna afọwọṣe dipo ipilẹ aṣa URL:
 
-| id          | oruko                      | ataja                 | baseUrlSupport | configType | acpSpawnable |
-| ----------- | -------------------------- | --------------------- | -------------- | ---------- | ------------ |
-| claude      | Claude koodu               | Anthropic             | kun            | env        | ooto         |
-| codex       | OpenAI Codex CLI           | OpenAI                | kun            | aṣa        | ooto         |
-| zcode       | ZCode ( Eto ifaminsi GLM ) | Z.ai                  | ko si          | aṣa        | eke          |
-| ila         | Cline                      | OSS (Claude Dev tẹlẹ) | kun            | aṣa        | ooto         |
-| kilo        | Kilo koodu                 | Kilo-Org              | kun            | aṣa        | eke          |
-| ro          | Roo Code                   | Roo (OSS)             | kun            | itọnisọna  | eke          |
-| tesiwaju    | Tesiwaju                   | tesiwaju.dev          | kun            | itọnisọna  | eke          |
-| oluranlowo  | Oluranlowo                 | OSS (P. Gauthier)     | kun            | itọnisọna  | ooto         |
-| ayederu     | ForgeCode                  | Antinomy HQ           | kun            | aṣa        | ooto         |
-| jcode       | jcode                      | 1jehuang (OSS)        | kun            | aṣa        | eke          |
-| ijinle-tui  | DeepSeek TUI               | Hunter Bown (OSS)     | kun            | aṣa        | eke          |
-| codewhale   | CodeWhale                  | Hmbown (OSS)          | kun            | aṣa        | eke          |
-| ṣii koodu   | OpenCode                   | Anomaly (tẹlẹ-SST)    | kun            | itọnisọna  | ooto         |
-| Duroidi     | Duroidi ile-iṣẹ            | Ile-iṣẹ AI            | apa kan        | itọnisọna  | eke          |
-| atukọ       | GitHub Copilot CLI         | GitHub/MS             | kun            | aṣa        | eke          |
-| kọsọ-cli    | Cursor CLI                 | Ibikibi               | apa kan        | itọnisọna  | ooto         |
-| yo          | Syo                        | leonardcser (OSS)     | kun            | aṣa        | eke          |
-| pi          | Pi (pi-ifaminsi-aṣoju)     | M. Zechner (OSS)      | kun            | aṣa        | eke          |
-| grok-kọ     | Grok Kọ                    | xAI                   | kun            | aṣa        | eke          |
-| fifun pa    | Fifun pa                   | OSS (Ẹwa)             | kun            | aṣa        | eke          |
-| qwen        | Qwen koodu                 | Alibaba               | kun            | itọnisọna  | ooto         |
-| openclaude  | OpenClaude                 | Gitlawb (OSS)         | kun            | itọnisọna  | eke          |
-| zed         | Zed                        | Zed Industries        | kun            | itọnisọna  | eke          |
-| ikọrisi     | Cursor                     | Ibikibi               | ko si          | itọnisọna  | eke          |
-| antigravity | Antigravity                | Google                | ko si          | mimi       | eke          |
-| Hermes      | Hermes                     | Nous Iwadi            | ko si          | itọnisọna  | eke          |
-| kiro        | Kiro AI                    | Amazon                | ko si          | mimi       | eke          |
-| aṣa         | Aṣa CLI                    | —                     | kun            | aṣa-Akole  | eke          |
+| id              | oruko                      | ataja                 | baseUrlSupport | configType | acpSpawnable |
+| --------------- | -------------------------- | --------------------- | -------------- | ---------- | ------------ |
+| claude          | Claude Code                | Anthropic             | kun            | env        | ooto         |
+| codex           | OpenAI Codex CLI           | OpenAI                | kun            | aṣa        | ooto         |
+| zcode           | ZCode ( Eto ifaminsi GLM ) | Z.ai                  | ko si          | aṣa        | eke          |
+| ila             | Cline                      | OSS (Claude Dev tẹlẹ) | kun            | aṣa        | ooto         |
+| kilo            | Kilo koodu                 | Kilo-Org              | kun            | aṣa        | eke          |
+| ro              | Roo Code                   | Roo (OSS)             | kun            | itọnisọna  | eke          |
+| tesiwaju        | Tesiwaju                   | tesiwaju.dev          | kun            | itọnisọna  | eke          |
+| oluranlowo      | Oluranlọwọ                 | OSS (P. Gauthier)     | kun            | itọnisọna  | ooto         |
+| ayederu         | ForgeCode                  | Antinomy HQ           | kun            | aṣa        | ooto         |
+| jcode           | jcode                      | 1jehuang (OSS)        | kun            | aṣa        | eke          |
+| ijinle-tui      | DeepSeek TUI               | Hunter Bown (OSS)     | kun            | aṣa        | eke          |
+| codewhale       | CodeWhale                  | Hmbown (OSS)          | kun            | aṣa        | eke          |
+| ṣii koodu       | OpenCode                   | Anomaly (tẹlẹ-SST)    | kun            | itọnisọna  | ooto         |
+| Duroidi         | Factory Droid              | Ile-iṣẹ AI            | apa kan        | itọnisọna  | eke          |
+| atukọ           | GitHub Copilot CLI         | GitHub/MS             | kun            | aṣa        | eke          |
+| kọsọ-cli        | Cursor CLI                 | Ibikibi               | apa kan        | itọnisọna  | ooto         |
+| yo              | Syo                        | leonardcser (OSS)     | kun            | aṣa        | eke          |
+| pi              | Pi (pi-ifaminsi-aṣoju)     | M. Zechner (OSS)      | kun            | aṣa        | eke          |
+| grok-kọ         | Grok Kọ                    | xAI                   | kun            | aṣa        | eke          |
+| fifun pa        | Crush                      | OSS (Ẹwa)             | kun            | aṣa        | eke          |
+| qwen            | Qwen koodu                 | Alibaba               | kun            | itọnisọna  | ooto         |
+| openclaude      | OpenClaude                 | Gitlawb (OSS)         | kun            | itọnisọna  | eke          |
+| atomcode        | AtomCode                   | AtomGit (OSS)         | kun            | itọnisọna  | eke          |
+| mistral-gbigbọn | Mistral Vibe CLI           | Mistral AI            | kun            | aṣa        | ooto         |
+| zed             | Zed                        | Zed Industries        | kun            | itọnisọna  | eke          |
+| ikọrisi         | Cursor                     | Ibikibi               | ko si          | itọnisọna  | eke          |
+| antigravity     | Antigravity                | Google                | ko si          | mimi       | eke          |
+| Hermes          | Hermes                     | Nous Iwadi            | ko si          | itọnisọna  | eke          |
+| kiro            | Kiro AI                    | Amazon                | ko si          | mimi       | eke          |
+| aṣa             | Aṣa CLI                    | —                     | kun            | aṣa-Akole  | eke          |
 
 Awọn irinṣẹ pẹlu `baseUrlSupport: "partial"` ṣe afihan baaji “⚠ Base URL parcial” ninu kaadi dasibodu naa.
+
 ---
 
 ## 2. Katalogi Awọn aṣoju CLI (awọn irinṣẹ 11)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` jẹ API-akọkọ ati nitorinaa ṣiṣẹ lodi si agbegbe ti nṣiṣe lọwọ tabi ipo isakoṣo latọna jijin. Iṣagbewọle iwe-ẹri yẹ ki o lo `--credential-stdin` tabi `--credential-env`; awọn ijabọ `--dry-run --json` nikan tun ṣe atunṣe presence/shape. `providers available` ka iwe-akọọlẹ OmniRoute ; `providers list/test/test-all/validate` ṣe idaduro ihuwasi SQLite agbegbe wọn ati pe ko nilo ki olupin naa nṣiṣẹ.
+`providers add/import/auth/edit/remove` jẹ API-akọkọ ati nitorinaa ṣiṣẹ lodi si agbegbe ti nṣiṣe lọwọ tabi ipo isakoṣo latọna jijin. Iṣagbewọle iwe-ẹri yẹ ki o lo `--credential-stdin` tabi `--credential-env`; awọn ijabọ `--dry-run --json` nikan tun ṣe atunṣe presence/shape. `providers available` ka iwe-akọọlẹ OmniRoute ; `providers list/test/test-all/validate` ka aaye data ti ẹrọ yii ko si nilo ki olupin naa nṣiṣẹ. Fun olupin latọna jijin, wo [Awọn aṣẹ ti o duro lori ẹrọ rẹ](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Fun aṣa OpenAI-ibaramu tabi ipade ibaramu Anthropic, so awọn iwe-ẹri si node ID ti o pada nipasẹ `omniroute nodes add`, ni lilo `omniroute keys add "$NODE_ID" --stdin`. Eyi nilo olupin ti nṣiṣẹ ati ijẹrisi iṣakoso fun ipo ti nṣiṣe lọwọ. CLI naa nlo `POST /api/providers`, eyiti o ṣe ifọwọsi ipade ati daakọ awọn eto ipari rẹ sinu asopọ. Ipade ti o padanu, ikuna aṣẹ, tabi olupin ti ko si da asise kan pada laisi ṣiṣẹda ijẹrisi isubu agbegbe kan.
 
@@ -748,7 +751,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ni** agbegbe-nikan** (kika SQLite taara, ko si ipa ọna HTTP ) ati imọọmọ prints/writes** itele** `apiKey`/`accessToken`/`refreshToken`/`idToken` iye — ti o jẹ ẹya ara ẹrọ, ko kan kokoro. Ko si ohun ti a ka lati ibi ipamọ data, ati pe ko si ohun ti a sọ dicrypted, laisi `--force`. Ọpagun ikilọ stderr nigbagbogbo ma tẹ jade ṣaaju ki o to jade eyikeyi ọrọ pẹtẹlẹ. Nbeere `STORAGE_ENCRYPTION_KEY` lati ṣeto. Aaye kan ti o kuna lati yọkuro (bọtini stale, ciphertext ibaje) jẹ ijabọ bi `<field>DecryptFailed: true` dipo yiyọkuro gbogbo okeere tabi jijo aṣiṣe abẹlẹ naa.
+`auth export` ni** agbegbe-nikan** (kika SQLite taara, ko si ipa ọna HTTP ) ati imọọmọ prints/writes** itele** `apiKey`/`accessToken`/`refreshToken`/`idToken` iye — ti o jẹ ẹya ara ẹrọ, ko kan kokoro. Ko si ohun ti a ka lati ibi ipamọ data, ati pe ko si ohun ti a sọ dicrypted, laisi `--force`. Ọpagun ikilọ stderr nigbagbogbo n tẹ jade ṣaaju ki o to jade eyikeyi ọrọ pẹtẹlẹ. Nbeere `STORAGE_ENCRYPTION_KEY` lati ṣeto. Aaye kan ti o kuna lati yọkuro (bọtini stale, ciphertext ibaje) jẹ ijabọ bi `<field>DecryptFailed: true` dipo yiyọkuro gbogbo okeere tabi jijo aṣiṣe abẹlẹ naa.
 
 ### Miiran subcommands
 

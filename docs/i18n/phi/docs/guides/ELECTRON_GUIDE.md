@@ -177,19 +177,23 @@ Nagpumilit sa `<DATA_DIR>/server.env`. `DATA_DIR` ay nagpasya sa:
 
 ## Paghahanap ng file sa kapaligiran
 
-Bago i-spawning ang server, pinipili ang pangunahing proseso (`getPreferredEnvFilePath()` sa `electron/main.js`).** isa** `.env` file: ang una sa mga ito na umiiral.
+Bago i-spawning ang server, pinipili ang pangunahing proseso (`readEnvFile()` in `electron/lib/envFileRules.js`).** isa** `.env` file: ang una sa mga ito na umiiral.
 
 1. `$DATA_DIR/.env`, kapag nakatakda ang `DATA_DIR` sa kapaligiran kung saan inilunsad ang app.
 2. `<resolved DATA_DIR>/.env`, gamit ang parehong mga default tulad ng nasa itaas: `%APPDATA%\omniroute\.env` sa Windows, `$XDG_CONFIG_HOME/omniroute/.env` o `~/.omniroute/.env` sa Linux at macOS.
-3. `.env` sa prosesong gumaganang direktoryo.
+3. `.env` sa prosesong gumaganang direktoryo, ang folder kung saan binuksan ang app.
 
-Ang pangunahing proseso ay nagbabasa lamang ng file na iyon; sa ibang pagkakataon ang mga kandidato ay hindi pinagsama-sama. Ang kapaligiran ng server ay binuo nang may ganitong precedence (pinakamataas muna):
+Maaaring itakda ng unang dalawa ang bawat variable. Ang pangatlo ay sumusunod sa parehong panuntunan gaya ng command line: maaari lang itong magtakda ng `REQUIRE_API_KEY` (upang i-on ito), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` at `FORCE_COLOR`. Kapag mayroon itong iba pang mga linya, pinangalanan sila ng mensahe at ipinapakita ang file kung saan ililipat ang mga ito. Sa headless mode ang mga pangalan ay mapupunta lamang sa log. Kung ang isa sa mga linya ay `DATA_DIR`, isulat ang buong path ng folder na iyon sa bagong file.
+
+Ang pangunahing proseso ay nagbabasa lamang ng file na pinili nito; sa ibang pagkakataon ang mga kandidato ay hindi pinagsama-sama. Ang kapaligiran ng server ay itinayo sa ganitong precedence (pinakamataas muna):
 
 1. Ang kapaligiran ng proseso ng Electron (mga variable na minana mula sa anumang inilunsad ang app).
 2. Ang napiling `.env` file.
 3. `<DATA_DIR>/server.env` (ang mga lihim ng bootstrap sa itaas).
 
-Kinukuha ang environment ng proseso kapag nagsimula ang app, kaya ang variable ng system o user environment na nakatakda habang tumatakbo ang app (kabilang ang habang nakaupo ito sa tray pagkatapos isara ang window nito) ay hindi makakarating sa server hanggang sa ganap na umalis at mailunsad muli ang app. Para sa runtime knobs gaya ng `CONTEXT_LENGTH_<PROVIDER>` (tingnan [ang Environment Variables: Per-provider context length](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), mas gusto ang `.env` file, pagkatapos ay ganap na umalis (tray,** quit** ) at muling ilunsad.
+Ang isang walang laman na halaga ay hindi kailanman pinapalitan ang isa mula sa isang mas mababang antas, kaya `JWT_SECRET=` sa isang kopya ng `.env.example` ay iniiwan ang naka-save na lihim na ginagamit.
+
+Kinukuha ang environment ng proseso kapag nagsimula ang app, kaya ang isang system o user environment variable na itinakda habang tumatakbo ang app (kabilang ang habang nakaupo ito sa tray pagkatapos isara ang window nito) ay hindi makakarating sa server hanggang sa ganap na maalis at mailunsad muli ang app. Para sa runtime knobs gaya ng `CONTEXT_LENGTH_<PROVIDER>` (tingnan [ang Environment Variables: Haba ng konteksto ng bawat provider](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), mas gusto ang `.env` file, pagkatapos ay ganap na umalis (tray,** quit** ) at muling ilunsad.
 
 ## Bintana at Tray
 
@@ -197,6 +201,15 @@ Kinukuha ang environment ng proseso kapag nagsimula ang app, kaya ang variable n
 - macOS: `titleBarStyle: "hiddenInset"`, traffic-light at `{ x: 16, y: 16 }`.
 - Windows/Linux: katutubong title bar.
 - Isara ang button na pinapaliit sa tray; ang tray menu ay mayroon** Buksan OmniRoute** ,** Buksan ang Dashboard** (panlabas na browser),** Port ng Server** submenu,** Tingnan ang Mga Update** ,** quit** .
+
+### Tumatakbo nang walang bintana
+
+Simulan ang app gamit ang `--headless` upang patakbuhin ang server nito nang walang window at walang tray na icon. Hindi ito nagbubukas ng browser para sa iyo: buksan ang dashboard sa `http://127.0.0.1:20128`. Ino-off din ng `OMNIROUTE_HEADLESS=true` ang dashboard (tingnan [ang Headless Mode](./HEADLESS.md) ).
+
+- **Isulat ang eksaktong `true`.** Ang server at ang CLI ay tumatanggap din ng `1`, `yes` at `on`. Sa app, binubuksan ng mga value na iyon ang window sa `{"error":"dashboard disabled (headless)"}`, isang `404`.
+- **Itakda ito sa kapaligiran kung saan inilunsad ang app.** Ang isang `.env` file ay umaabot sa server ngunit hindi ang window, kaya ang parehong error ay lilitaw, kahit na may `true`.
+- **Upang suriin kung ito ay tumatakbo,** bukas `http://127.0.0.1:20128/api/monitoring/health`. Ang paglulunsad muli ng app ay nagpapakita ng wala.
+- **Para pigilan,** gamitin ang terminal na nagsimula ng app. Kung walang tray ay wala** quit** menu, at ang app ay nagpi-print ng `Press Ctrl+C to terminate the process.` doon kapag handa na ang server nito.
 
 ## Patakaran sa Seguridad ng Nilalaman
 

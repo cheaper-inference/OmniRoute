@@ -108,40 +108,42 @@ Anda tidak memerlukan proksi terjemahan berasingan apabila menggunakan OmniRoute
 
 ### Medan konfigurasi token
 
-| Medan                            | Penerangan                                                                                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Jumlah belanjawan token untuk model aktif. Tetapkan kepada had yang diiklankan bagi model tersebut.                                                                                                         |
-| `model_auto_compact_token_limit` | Ambang yang mencetuskan pemadatan sejarah secara automatik. **Maksimum: 90% daripada `model_context_window`** — nilai melebihi 90% diabaikan secara senyap.                                                 |
-| `tool_output_token_limit`        | Had token yang disimpan bagi setiap output panggilan alat dalam sejarah. Menghalang satu respons alat yang besar daripada memenuhi tetingkap. **Ini bukan output maksimum** — ini ialah had storan sejarah. |
-| `compact_prompt`                 | Penggantian sebaris bagi gesaan sistem yang digunakan semasa pemadatan (v0.138+).                                                                                                                           |
+| Padang                           | Penerangan                                                                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model_context_window`           | Jumlah belanjawan token untuk model aktif. Tetapkan kepada had model yang diiklankan.                                                                                                                        |
+| `model_auto_compact_token_limit` | Ambang yang mencetuskan pemadatan sejarah automatik.** Maksimum: 90% daripada `model_context_window`** nilai — melebihi 90% diabaikan secara senyap.                                                         |
+| `tool_output_token_limit`        | Hadkan token yang disimpan setiap output panggilan alat dalam sejarah. Menghalang satu tindak balas alat besar daripada memenuhi tetingkap.** Ini bukan output maksimum** — ia adalah topi simpanan sejarah. |
+| `compact_prompt`                 | Pembatalan sebaris untuk gesaan sistem yang digunakan semasa pemadatan (v0.138 +).                                                                                                                           |
 
-> **Nota tentang `model_max_output_tokens`**: Medan ini **bukan sebahagian daripada skema konfigurasi Codex CLI** (tiada dalam pangkalan kod Codex Rust). Medan ini diabaikan secara senyap jika ditetapkan. Jangan bergantung padanya — gunakan `tool_output_token_limit` untuk mengawal jumlah output alat yang disimpan dalam sejarah.
+> **Nota pada `model_max_output_tokens`** : Medan ini ialah** bukan sebahagian daripada skema konfigurasi Codex CLI** (tiada dari pangkalan kod Codex Rust). Ia diabaikan secara senyap jika ditetapkan. Jangan bergantung padanya — gunakan `tool_output_token_limit` untuk mengawal berapa banyak output alat yang disimpan dalam sejarah.
 
 ### Tetingkap konteks mengikut model
 
-| Model                                | ID OmniRoute                         | Tetingkap konteks        | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------ | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k andal (maksimum 1M) | 350,000        | 32,768              |
-| Kimi K2.7 (penaakulan)               | `kmc/kimi-k2.7`                      | 131,072                  | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                  | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (penaakulan)       | `glm/glm-5.2`                        | 131,072                  | 112,000        | 32,768              |
-| MiMo V2.5 Pro (penaakulan)           | `opencode-go/mimo-v2.5-pro`          | 131,072                  | 112,000        | 32,768              |
-| Qwen 3.7 Plus (penaakulan)           | `opencode-go/qwen3.7-plus`           | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                  | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                  | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                   | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                   | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                   | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                   | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                  | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                  | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                  | 220,000        | 16,384              |
+| Model                                | OmniRoute ID                         | Tetingkap konteks               | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ------------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k boleh dipercayai (maks 1J) | 350,000        | 32,768              |
+| Kimi K2.7 (berfikir)                 | `kmc/kimi-k2.7`                      | 131,072                         | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                         | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-maks (berfikir)        | `glm/glm-5.2`                        | 131,072                         | 112,000        | 32,768              |
+| MiMo V2.5 Pro (berfikir)             | `opencode-go/mimo-v2.5-pro`          | 131,072                         | 112,000        | 32,768              |
+| Qwen 3.7 Plus (berfikir)             | `opencode-go/qwen3.7-plus`           | 32,768                          | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                         | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                       | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                         | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                          | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                          | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                          | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                          | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                       | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                         | 112,000        | 16,384              |
+| GLM-4.7 Denyar                       | `glm/glm-4.7-flash`                  | 131,072                         | 112,000        | 16,384              |
+| Mistral Besar Terkini                | `mistral/mistral-large-latest`       | 262,144                         | 220,000        | 16,384              |
 
 > **Formula pemadatan:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Nilai melebihi 20k tidak mengubah pencetus pemadatan.
 
-> **Panduan umum:** tetapkan `model_auto_compact_token_limit` kepada 85–88% daripada `model_context_window`. Jangan sekali-kali melebihi 90% — ia akan diabaikan secara senyap.
+<!-- -->
+
+> **Peraturan biasa:** tetapkan `model_auto_compact_token_limit` kepada 85–88% daripada `model_context_window`. Jangan sekali-kali melebihi 90% — secara senyap diabaikan.
 
 ---
 
@@ -157,6 +159,22 @@ Semua model Codex dalam OmniRoute menggunakan awalan `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 Penyedia lain menggunakan awalan masing-masing (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — awalan tersebut sepadan dengan alias penyedia OmniRoute.
+
+---
+
+## Mod Kod dan berbilang ejen untuk model pembekal lain
+
+Dalam katalog model yang OmniRoute berikan kepada Codex (`/v1/models?catalog=codex`, dan fail yang ditulis daripada kad Codex ), hanya model `codex/*` yang menawarkan Mod Kod dan berbilang ejen. Model lain mendapat alat cangkerang biasa, kerana sesetengah daripada mereka tidak boleh menggunakan alat Mod Kod.
+
+Jika model mengendalikannya dengan baik, ikut serta dengan `code_mode` override. Permintaan memerlukan log masuk atau kunci pengurusan:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Gunakan `auto/cheap` sebagai sasaran untuk laluan auto itu dan `combo/<name>` untuk kombo atau untuk `auto` biasa. Untuk membuat asalnya, hantar `DELETE` dengan `target` dan `key` yang sama sebagai parameter pertanyaan. Gunakan kad Codex sekali lagi jika Codex membaca katalog daripada fail.
 
 ---
 
@@ -277,42 +295,31 @@ codex -p chat     # cx/gpt-5.5, tiada usaha ditetapkan (lalai pelayan)
 Jika anda menjalankan OmniRoute pada VPS, anda boleh menjana fail profil secara automatik daripada katalog model langsung:
 
 ```bash
-# Daripada VPS (menggunakan OmniRoute setempat pada port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Daripada mana-mana mesin — halakan ke VPS anda
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Pratonton tanpa menulis fail
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Hanya jana profil GLM dan Kimi
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Tulis ke direktori tersuai
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Perintah tersebut mendapatkan `/v1/models`, menggunakan profil yang ditala untuk model yang diketahui, menggunakan metadata katalog sebagai pilihan sandaran untuk model teks serasi yang lain, dan menulis `~/.codex/<name>.config.toml` bagi setiap model. Idempoten — selamat untuk dijalankan semula.
+Perintah mengambil `/v1/models`, menggunakan profil yang ditala untuk model yang diketahui, kembali ke metadata katalog untuk model teks lain yang serasi dan menulis `~/.codex/<name>.config.toml` untuk setiap satu. — idempoten selamat untuk dijalankan semula.
 
-Jika `config.toml` asas tidak mempunyai takrif `model_providers.omniroute`, arahan eksplisit
-`setup-codex` menyertakan takrif tersebut dalam setiap tindanan yang dijana, menggunakan
-titik akhir setempat atau jauh yang dipilih. Fail asas dibiarkan tanpa perubahan. Takrif penyedia
-sedia ada diwarisi, termasuk tetapan titik akhir dan pengesahannya. TOML asas yang tidak sah
-akan menghentikan penjanaan sebelum profil ditulis.
+Jika `config.toml` asas tidak mempunyai definisi `model_providers.omniroute`, `setup-codex` eksplisit menyertakan definisi tersebut dalam setiap tindanan yang dijana, menggunakan titik akhir setempat atau jauh yang dipilih. Ia meninggalkan fail asas tidak berubah. Definisi penyedia sedia ada diwarisi, termasuk tetapan titik akhir dan pengesahannya. TOML asas tidak sah menghentikan penjanaan sebelum menulis profil.
 
-Apabila anda memberikan `--api-key` atau `OMNIROUTE_API_KEY`, penyedia yang baru ditakrifkan merujuk kepada
-`env_key = "OMNIROUTE_API_KEY"`; kunci itu sendiri tidak pernah disimpan atau dicetak dalam
-pratonton. Tetapkan pemboleh ubah tersebut dalam persekitaran tempat anda melancarkan Codex. Tanpa
-kunci yang diberikan, takrif baharu tidak mempunyai keperluan kunci, untuk tika OmniRoute
-yang dikonfigurasikan agar menerima permintaan tanpa pengesahan.
+Apabila anda membekalkan `--api-key` atau `OMNIROUTE_API_KEY`, pembekal yang baru ditakrifkan merujuk kepada `env_key = "OMNIROUTE_API_KEY"`; kunci itu sendiri tidak pernah disimpan atau dicetak dalam pratonton. Tetapkan pembolehubah itu dalam persekitaran tempat anda melancarkan Codex. Tanpa kunci yang dibekalkan, definisi baharu tidak mempunyai keperluan utama, untuk contoh OmniRoute yang dikonfigurasikan untuk menerima permintaan yang tidak disahkan.
 
-Penyegerakan automatik katalog atas pilihan yang diterangkan di bawah mengekalkan takrif penyedia yang sudah
-ada dalam tindanan tetapi tidak memulakan tetapan penyedia baharu; konfigurasikan penyedia
-terlebih dahulu melalui persediaan eksplisit atau papan pemuka. Tetapan penyedia sedia ada tidak disertakan
-dalam pratonton percubaan kering kerana tetapan tersebut mungkin mengandungi kelayakan yang diuruskan oleh pengendali.
+Autosegerak katalog ikut serta yang diterangkan di bawah mengekalkan takrifan pembekal yang sudah ada dalam tindanan tetapi tidak bootstrap tetapan pembekal baharu; konfigurasikan pembekal dahulu dengan persediaan eksplisit atau papan pemuka. Tetapan penyedia sedia ada diabaikan daripada pratonton larian kering kerana ia mungkin mengandungi bukti kelayakan yang diurus oleh pengendali.
 
-OmniRoute juga boleh **menyegerakkan secara automatik** fail profil yang sama ini selepas penemuan/import model penyedia yang berjaya mengubah katalog langsung. Ciri ini **atas pilihan dan dimatikan secara lalai**: aktifkannya daripada **papan pemuka Kod CLI** ("Penyegerakan automatik profil CLI" → Codex), atau tetapkan `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ia turut mematuhi `CLI_ALLOW_CONFIG_WRITES`, yang diaktifkan secara lalai). Apabila didayakan, ia hanya menulis fail profil `~/.codex/*.config.toml` yang berasingan; ia tidak sekali-kali mengubah `~/.codex/config.toml` aktif/lalai, tetapan Codex-lb, pengesahan atau pemilihan penyedia.
+OmniRoute pun boleh** penyegerakan automatik** fail profil yang sama ini selepas model pembekal yang berjaya discovery/import menukar katalog langsung. ini adalah** ikut serta dan matikan secara lalai** : togol ia daripada** papan pemuka Kod CLI** ("CLI profile auto-sync" → Codex), atau tetapkan `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ia juga menghormati `CLI_ALLOW_CONFIG_WRITES`, dihidupkan secara lalai). Apabila didayakan ia hanya menulis fail profil `~/.codex/*.config.toml` yang berasingan; ia tidak pernah mengubah active/default `~/.codex/config.toml`, tetapan Codex-lb, pengesahan atau pemilihan pembekal.
 
 ---
 
@@ -490,6 +497,8 @@ Perbincangan berkaitan: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 - Atau tetapan PATCH dengan `sessionAffinityTtlMs` masuk** milisaat** ( julat Zod `0`–`86_400_000`, iaitu sehingga 24 jam)
 
 > Dinamakan semula dalam #7274 daripada `codexSessionAffinityTtlMs` Codex sahaja . Kunci warisan masih diterima sebagai alias baca sahaja; konfigurasi baharu harus menggunakan `sessionAffinityTtlMs`. Perkaitan kini terpakai kepada** mana-mana** pembekal sebaik sahaja TTL berada di atas `0`, bukan sahaja Codex — lihat [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Perkaitan Sesi.
+
+<!-- -->
 
 > **Qoder dan pembekal lain.** Tetapan adalah global dan pin disimpan bagi setiap pembekal, jadi TTL di atas `0` juga menyimpan satu akaun Qoder untuk satu sesi. OmniRoute mengambil kunci sesi daripada pengepala sesi (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), daripada badan (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), atau daripada cincangan mesej pengguna pertama. Dengan TTL at `0` (lalai), kombo boleh menghantar setiap giliran ke akaun Qoder yang berbeza dan giliran yang berpindah ke akaun lain kehilangan cache gesaan yang pertama. Pada PAT transport OmniRoute memulakan proses `qodercli` baharu untuk setiap permintaan, jadi pertalian mengekalkan akaun tetapi bukan sesi pelanggan Qoder. Lihat [Qoder dalam Panduan Penyedia](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 

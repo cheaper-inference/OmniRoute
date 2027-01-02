@@ -34,16 +34,16 @@ AI Agent / IDE
 
 ### पहिले नै उपलब्ध रहेका कुराहरू (लेखापरीक्षण गरिएका, दोहोर्याएर कार्यान्वयन नगरिएका)
 
-| अवधारणा                                  | विद्यमान कार्यान्वयन                                                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| अवधारणा                              | विद्यमान कार्यान्वयन                                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | उपलब्धता (के हामी traffic पठाउन सक्छौँ?) | Circuit breaker (CLOSED/DEGRADED/OPEN/HALF_OPEN, DB मा persist गरिएको), connection cooldown, model lockout |
-| Health reporting                         | `providerHealthMatrix.ts`, `providerHealthAutopilot.ts`                                                    |
-| Shadow traffic                           | `open-sse/services/combo/shadowRouting.ts`                                                                 |
-| Guardrails                               | `src/lib/guardrails/` (pre/post hooks)                                                                     |
-| Exact cache                              | `src/lib/semanticCache.ts` (signature मा आधारित)                                                           |
-| Evaluators / eval-सञ्चालित राउटिङ        | `src/lib/evals/`, `open-sse/services/evalRouting.ts`                                                       |
+| Health reporting                     | `providerHealthMatrix.ts`, `providerHealthAutopilot.ts`                                                    |
+| Shadow traffic                       | `open-sse/services/combo/shadowRouting.ts`                                                                 |
+| Guardrails                           | `src/lib/guardrails/` (pre/post hooks)                                                                     |
+| Exact cache                          | `src/lib/semanticCache.ts` (signature मा आधारित)                                                           |
+| Evaluators / eval-सञ्चालित राउटिङ     | `src/lib/evals/`, `open-sse/services/evalRouting.ts`                                                       |
 | Combo निर्णयको व्याख्येयता               | `open-sse/services/combo/decisionTrace.ts`                                                                 |
-| Dashboard का real-time events            | `src/lib/events/eventBus.ts` (UI notification channel, `unknown` payloads, 100-entry history)              |
+| Dashboard का real-time events        | `src/lib/events/eventBus.ts` (UI notification channel, `unknown` payloads, 100-entry history)              |
 
 routing-event तह `eventBus` को पुनःकार्यान्वयन **होइन**: त्यो bus dashboard को real-time notification channel हो (टाइप गरिएका _event names_, अपारदर्शी payloads, UI consumers)। `RoutingEvent` control plane का feedback sinks (quality tracker, OTel exporter, explain store) ले प्रयोग गर्ने टाइप गरिएको _outcome_ struct (latency/tokens/cost/outcome/finish-reason) हो।
 
@@ -113,12 +113,12 @@ interface RoutingEventSink {
 प्रतिशतकहरू `performance.now()` टाइमर रिजोल्युसनभन्दा तल भएकाले sub-µs अपरेसनहरू
 समग्र µs/op का रूपमा मापन गरिएका छन्):
 
-| परिदृश्य                               | µs/op  | ops/s  |
-| -------------------------------------- | ------ | ------ |
-| आधाररेखा (स्कोरिङ मात्र)               | ~0.045 | ~22 M  |
-| आधाररेखा + RoutingEvent (2 सिंक)       | ~0.168 | ~5.9 M |
+| परिदृश्य                          | µs/op  | ops/s  |
+| ------------------------------- | ------ | ------ |
+| आधाररेखा (स्कोरिङ मात्र)           | ~0.045 | ~22 M  |
+| आधाररेखा + RoutingEvent (2 सिंक)  | ~0.168 | ~5.9 M |
 | आधाररेखा + इभेन्ट + OTel क्यूमा राख्ने | ~0.163 | ~6.1 M |
-| समवर्ती (8 अन्तरमिश्रित बर्स्ट)        | ~0.18  | —      |
+| समवर्ती (8 अन्तरमिश्रित बर्स्ट)      | ~0.18  | —      |
 
 आधाररेखा स्कोरिङमाथिको इभेन्ट-डिस्प्याच अन्तर ~0.12 µs/अनुरोध हो; OTel सिंकले
 क्यूमा मात्र राख्छ (O(1) बफर पुश), जसले मापन गर्न सकिने केही पनि थप्दैन। यी सङ्ख्याहरू
@@ -211,23 +211,19 @@ RoutingEvent → QualityTracker → getQualityScore → auto-combo गुणस�
 TTFT/ITL/अवरोधित स्थिति `RoutingEvent` (`ttftMs`, `itlMs`) मा प्रवाहित हुन्छन् र
 OTel सङ्कद्वारा GenAI/OmniRoute स्प्यान एट्रिब्युटका रूपमा निर्यात गरिन्छन्।
 
-## 4. OpenTelemetry / GenAI अवलोकनीयता
+## 4. OpenTelemetry / GenAI अवलोकन योग्यता
 
 फाइलहरू: `open-sse/services/routing/otel.ts`
 
-- निर्भरता-रहित OTLP/HTTP JSON एक्सपोर्टर (ग्लोबल `fetch` प्रयोग गर्छ,
-  `@opentelemetry/*` SDK प्रयोग गर्दैन)।
-- स्प्यानहरूले GenAI सिमान्टिक कन्भेन्सनहरू (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`) का साथै OmniRoute राउटिङ
-  एट्रिब्युटहरू (नतिजा, स्थिति, ttft, पुनःप्रयास, फलब्याक) पालना गर्छन्।
-- `record()` ले सीमित बफरमा मात्र क्यु गर्छ (O(1)); ब्याकग्राउन्ड टाइमरले
-  `POST {endpoint}/v1/traces` मार्फत एसिन्क्रोनस रूपमा फ्लस गर्छ। ओभरलोड हुँदा
-  सबैभन्दा पुराना इभेन्टहरू हटाइन्छन् (`dropped` काउन्टर) — डेटा प्लेनमा कहिल्यै
-  ब्याकप्रेसर दिइँदैन।
-- **कन्फिगर नगरिएसम्म असक्षम हुन्छ।** `OMNIROUTE_OTEL_ENDPOINT` (वा
-  `OTEL_EXPORTER_OTLP_ENDPOINT`) सेट गरिएको हुनुपर्छ; अन्यथा सङ्क दर्ता हुँदैन
-  र कुनै पनि OTel कोड चल्दैन।
+- निर्भरता-मुक्त OTLP/HTTP JSON निर्यातक (वैश्विक `fetch` प्रयोग गर्दछ, `@opentelemetry/*` SDK छैन)।
+- स्प्यान्सले GenAI सिमान्टिक कन्भेन्सनहरू (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) प्लस OmniRoute राउटिंग विशेषताहरू (परिणाम, स्थिति, ttft, पुन: प्रयासहरू, फलब्याक) पालना गर्दछ।
+- `gen_ai.usage.cache_read.input_tokens` र `gen_ai.usage.cache_creation.input_tokens` `gen_ai.usage.input_tokens` को भाग हो। `gen_ai.usage.reasoning.output_tokens` `gen_ai.usage.output_tokens` को अंश हो। प्रदायकले रिपोर्ट गरेपछि मात्र स्प्यानमा तिनीहरू हुन्छन्।
+- `gen_ai.request.model` ग्राहकले पठाएको मोडेल नाम हो, उदाहरणका लागि कम्बो नाम। `gen_ai.response.model` त्यो मोडेल हो जसलाई OmniRoute भनिन्छ। `omniroute.combo.name` कम्बो हो जसले अनुरोधलाई रूट गर्यो। यी नामहरू कल-लग OTLP निर्यात (`src/lib/logExport/destinations/otlpHttp.ts`) मा जस्तै छन्।
+- मान्य W3C `traceparent` हेडरको साथको अनुरोध कलरको ट्रेसमा सामेल हुन्छ: स्प्यानले त्यो ट्रेस आईडी प्रयोग गर्दछ र कलरको स्प्यान यसको अभिभावकको रूपमा छ। अन्य अनुरोधहरूले नयाँ ट्रेस सुरु गर्छन्।
+- `omniroute.attempt_id` एउटा प्रयास पहिचान गर्छ। `omniroute.correlation_id` ग्राहकले प्राप्त गरेको `X-Correlation-Id` मान हो र त्यो `call_logs.correlation_id` स्टोरहरू। एउटा अनुरोधको सबै फलब्याक प्रयासहरू यसलाई साझा गर्नुहोस्।
+- `record()` बाउन्डेड बफर (O(1)) मा मात्र पङ्क्तिबद्ध गर्दछ; पृष्ठभूमि टाइमर `POST {endpoint}/v1/traces` मार्फत एसिन्क्रोनस रूपमा फ्लस हुन्छ। ओभरलोड अन्तर्गत सबैभन्दा पुरानो घटनाहरू छोडिन्छन् (`dropped` काउन्टर) — डाटा प्लेनलाई कहिल्यै ब्याकप्रेसर गर्दैन।
+- `omniroute.client` ग्राहक उपकरण हो, उदाहरणका लागि `claude-code`, `codex` वा `opencode`। `omniroute launch` सत्रबाट अनुरोधको लागि, यो सुरु गरिएको उपकरण हो, `User-Agent` हेडरले जे पनि भन्छ। अन्य अनुरोधहरूको लागि, मान त्यो हेडरबाट आउँछ, सानो अक्षरमा: `claude-code` यदि हेडर `claude-cli/` बाट सुरु हुन्छ वा जहाँ पनि `claude-code` समावेश हुन्छ (एक टिप्पणीमा पनि), `codex` वा `opencode` यदि हेडर त्यो नामबाट सुरु हुन्छ, अन्यथा पहिलो उत्पादनको नाम, बढीमा 40 क्यारेक्टरहरू। मान समूहीकरणको लागि लेबल हो, ग्राहकको प्रमाण होइन। यो मान मात्र निर्यात गरिन्छ, पूर्ण हेडर कहिल्यै हुँदैन।
+- **कन्फिगर नभएसम्म असक्षम।** `OMNIROUTE_OTEL_ENDPOINT` (वा `OTEL_EXPORTER_OTLP_ENDPOINT`) सेट हुनुपर्छ; अन्यथा सिंक दर्ता गरिएको छैन र शून्य OTel कोड चल्छ।
 
 ## 5. स्पष्टीकरण
 
@@ -292,13 +288,13 @@ OmniRoute ले Future AGI (वा कुनै पनि मूल्याङ
 
 ## 8. कन्फिगरेसन सन्दर्भ
 
-| चर                                  | पूर्वनिर्धारित | प्रभाव                                                                                                                                           |
-| ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`           | सेट नगरिएको    | सेट गर्दा, OTLP/HTTP ट्रेस निर्यातकर्ता (जस्तै `http://collector:4318`) सक्षम गर्दछ। रिडिरेक्टहरू पछ्याइएको छैन।                                 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`       | सेट नगरिएको    | OTLP अन्त्य बिन्दुको लागि फलब्याक उपनाम।                                                                                                         |
-| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | सेट नगरिएको    | ट्रेस एक्सपोर्टरका लागि हेडरहरू, प्रतिशत-इन्कोड गरिएको मानहरूसँग `name=value` जोडीहरूको रूपमा।                                                   |
-| `OTEL_EXPORTER_OTLP_HEADERS`        | सेट नगरिएको    | ट्रेस हेडरहरूको लागि फलब्याक। जब `OMNIROUTE_OTEL_ENDPOINT` सेट गरिन्छ, `OTEL_EXPORTER_OTLP_ENDPOINT` एउटै कलेक्टरको नाम राख्छ भने मात्र पठाइन्छ। |
-| `OTEL_SERVICE_NAME`                 | `omniroute`    | `service.name` संसाधन विशेषता।                                                                                                                   |
+| चर                                  | पूर्वनिर्धारित | प्रभाव                                                                                                                              |
+| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | सेट नगरिएको  | सेट गर्दा, OTLP/HTTP ट्रेस निर्यातकर्ता (जस्तै `http://collector:4318`) सक्षम गर्दछ। रिडिरेक्टहरू पछ्याइएको छैन।                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | सेट नगरिएको  | OTLP अन्त्य बिन्दुको लागि फलब्याक उपनाम।                                                                                                |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | सेट नगरिएको  | ट्रेस एक्सपोर्टरका लागि हेडरहरू, प्रतिशत-इन्कोड गरिएको मानहरूसँग `name=value` जोडीहरूको रूपमा।                                                 |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | सेट नगरिएको  | ट्रेस हेडरहरूको लागि फलब्याक। जब `OMNIROUTE_OTEL_ENDPOINT` सेट गरिन्छ, `OTEL_EXPORTER_OTLP_ENDPOINT` एउटै कलेक्टरको नाम राख्छ भने मात्र पठाइन्छ। |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` संसाधन विशेषता।                                                                                                       |
 
 ## 9. परीक्षणहरू
 
@@ -321,12 +317,12 @@ OmniRoute ले Future AGI (वा कुनै पनि मूल्याङ
 
 ## 10. पूर्व-अवस्थित समस्याहरूको स्थिति (चरण 18)
 
-| समस्या                                               | स्थिति                        | टिप्पणीहरू                                                                                                                                                                                                                                                                       |
-| ---------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniglyph` निर्यात बेमेल                            | **समाधान गरिएको (वातावरणीय)** | `node_modules`, `package-lock.json` सँग समक्रमणमा थिएन (इन्स्टल गरिएको 1.3.1 बनाम लक गरिएको 1.4.0)। `npm install omniglyph@1.4.0` चलाउँदा लक गरिएको संस्करण पुनर्स्थापित भयो; टाइप त्रुटिहरू 0 मा झरे। म्यानिफेस्टहरू अपरिवर्तित छन्।                                            |
-| पुराना `getKnownContextOverflow` परीक्षणहरू          | **ज्ञात — समाधान नगरिएको**    | `combo-context-overflow-compression-probe.test.ts` ले `open-sse/services/combo.ts` मा अब अस्तित्वमा नरहेको फङ्सन आयात गर्छ (टिप्पणीहरूले मात्र यसको सन्दर्भ दिन्छन्)। समाधान गर्न ती परीक्षणहरू पुनः कार्यान्वयन वा पुनर्लेखन गर्नुपर्छ — यो असम्बन्धित वास्तुकलात्मक फेरबदल हो। |
-| `combo-runtime-unit-concurrency.test.ts` DB पृथकीकरण | **ज्ञात — समाधान नगरिएको**    | सिधै चलाउँदा परीक्षण-हार्नेसको SQLite-पृथकीकरण दाबी विफल हुन्छ; आधार शाखामा पनि उस्तै गरी विफल हुन्छ।                                                                                                                                                                            |
-| i18n `llm.txt` विचलन                                 | **ज्ञात — समाधान नगरिएको**    | `docs/i18n/*/llm.txt` मूल फाइलभन्दा फरक छन्; यो पूर्व-अवस्थित हो र docs-sync pre-commit गेटलाई अवरुद्ध गर्छ।                                                                                                                                                                     |
+| समस्या                                               | स्थिति                         | टिप्पणीहरू                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `omniglyph` निर्यात बेमेल                              | **समाधान गरिएको (वातावरणीय)** | `node_modules`, `package-lock.json` सँग समक्रमणमा थिएन (इन्स्टल गरिएको 1.3.1 बनाम लक गरिएको 1.4.0)। `npm install omniglyph@1.4.0` चलाउँदा लक गरिएको संस्करण पुनर्स्थापित भयो; टाइप त्रुटिहरू 0 मा झरे। म्यानिफेस्टहरू अपरिवर्तित छन्।                                |
+| पुराना `getKnownContextOverflow` परीक्षणहरू            | **ज्ञात — समाधान नगरिएको**     | `combo-context-overflow-compression-probe.test.ts` ले `open-sse/services/combo.ts` मा अब अस्तित्वमा नरहेको फङ्सन आयात गर्छ (टिप्पणीहरूले मात्र यसको सन्दर्भ दिन्छन्)। समाधान गर्न ती परीक्षणहरू पुनः कार्यान्वयन वा पुनर्लेखन गर्नुपर्छ — यो असम्बन्धित वास्तुकलात्मक फेरबदल हो। |
+| `combo-runtime-unit-concurrency.test.ts` DB पृथकीकरण | **ज्ञात — समाधान नगरिएको**     | सिधै चलाउँदा परीक्षण-हार्नेसको SQLite-पृथकीकरण दाबी विफल हुन्छ; आधार शाखामा पनि उस्तै गरी विफल हुन्छ।                                                                                                                                                        |
+| i18n `llm.txt` विचलन                                | **ज्ञात — समाधान नगरिएको**     | `docs/i18n/*/llm.txt` मूल फाइलभन्दा फरक छन्; यो पूर्व-अवस्थित हो र docs-sync pre-commit गेटलाई अवरुद्ध गर्छ।                                                                                                                                               |
 
 वातावरणीय र कोडसम्बन्धी समस्याहरूलाई अलग राखिएको छ; परिवर्तन गरिएका परीक्षण फिल्टरहरू
 पछाडि कुनै पनि असम्बन्धित विफलताहरू लुकाइएका छैनन्।

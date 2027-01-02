@@ -38,7 +38,16 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **الإعداد لمرة واحدة (المالك):** npmjs.com → package `omniroute` → الإعدادات → _الناشر الموثوق_ → GitHub: المالك `diegosouzapw`, repo `OmniRoute`, سير العمل `npm-publish.yml` (البيئة: لا شيء). وإلى أن يحدث ذلك، تفشل الخطوة التلقائية مع `ENEEDAUTH`: أعد الإرسال باستخدام `publish_mode=staged` (أدناه) أو `direct`.
 
-أرسل `npm-publish.yml` على المرجع المرشح مع `dry_run=true` للتحقق من صحة tarball وتثبيت المصفوفة دون النشر. يسجل ملخص التشغيل ملف SHA-256.
+**مطلوب قبل كل علامة:** إرسال `npm-publish.yml` مع `dry_run=true` عند الالتزام النهائي. فهو ينشئ كرة القطران ويحزمها ويشغلها ويثبتها بالطريقة التي يقوم بها النشر، دون النشر؛ يسجل ملخص التشغيل ملف SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **أخضر** يعني `publish` وكل ساق `validate-npm-install` نجحت وتم تخطي وظائف النشر.
+- **أحمر** يعني عدم وجود علامة: أصلح فرع الإصدار وتدرب على الرأس الجديد.
+- قم بالتمرين مرة أخرى عندما يتغير الملف الذي تم شحنه منذ التمرين، أو عندما يكون عمره أكثر من 24 ساعة: يقوم `npm install` بحل نطاقات التبعية في يوم تشغيله.
+- تستمر العلامة في التزام `main`. قم بتشغيل `git fetch origin main`. إذا أدرجت `git diff --name-only <rehearsed commit> origin/main` ملفًا يتم شحنه، فتدرب على `main` أيضًا (`--ref main`).
 
 ### النشر المرحلي (حسب الطلب — `publish_mode=staged`)
 
@@ -57,9 +66,9 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **قواعد اللعب الخاصة بالقطعة الأثرية المكسورة (بدون تغيير):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` باعتباره المنعكس الافتراضي (الدقائق، قابلة للعكس)؛ `npm unpublish` فقط داخل نافذة 72h/no-dependents وليس كخطوة أولى أبدًا. Docker: لا تقم أبدًا بإعادة كتابة علامة الإصدار، حيث يقوم التراجع عن — بإعادة تعيين `latest` إلى آخر ملخص جيد.
 
-**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` على أن هذا هو أعلى SemVer مستقر، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
+**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z`، وعندما يوافق `should-promote-latest.sh` يكون هذا هو أعلى مستوى مستقر SemVer، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
 
-**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، بدون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة. قم بلصق محتويات `deploy/dockerhub/README.md`، وهو نفس الملف الذي يرسله سير عمل النشر إلى `diegosouzapw/omniroute`.
+**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، دون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة. قم بلصق محتويات `deploy/dockerhub/README.md`، وهو نفس الملف الذي يرسله سير عمل النشر إلى `diegosouzapw/omniroute`.
 
 ينسخ سير العمل نفسه أيضًا كل إصدار لحزمة GHCR القديمة `ghcr.io/diegosouzapw/omniroute` حتى 30/06/2027، لذلك تستمر عمليات التثبيت المثبتة به في التحديث؛ يحمل فهرسه وصفًا "تم النقل إلى `ghcr.io/cheaper-inference/omniroute`". إنه يحتاج إلى سر `GHCR_LEGACY_TOKEN` (رمز وصول شخصي كلاسيكي لـ `diegosouzapw` مع `write:packages`) ؛ بدونها، يتم تخطي هذه المهمة مع ظهور تحذير "تم تخطي مرآة GHCR القديمة".
 
@@ -107,7 +116,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 ### الإصدار وسجل التغيير
 
-- [ ] تشغيل `/version-bump-cc <patch|minor|major>` (مهارة كود Claude )
+- [ ] تشغيل `/version-bump-cc <patch|minor|major>` (مهارة Claude Code )
   - المطبات `package.json`، `electron/package.json`
   - يجدد `CHANGELOG.md` من التزامات git منذ آخر علامة
   - تحديثات شارات README.md
@@ -120,7 +129,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 - [ ] أخطاء `npm run lint` — 0 (التحذيرات موجودة مسبقًا)
 - [ ] `npm run typecheck:core` — نظيف
-- [ ] `npm run typecheck:noimplicit:core` — نظيفة (صارمة)
+- [ ] `npm run typecheck:noimplicit:core` — نظيف (صارم)
 - [ ] `npm run check:cycles:ratchet` — داخل سقف `metrics.cycles` المجمد (مخارج `check:cycles` العارية 1 في أي دورة، #15281)
 - [ ] `npm run check:any-budget:t11` — ضمن الميزانية
 - [ ] `npm run check:route-validation:t06` — نظيف
@@ -129,7 +138,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 ### اختبار
 
 - [ ] تمريرة `npm run test:unit` —
-- [ ] تمرير `npm run test:vitest` — (خادم MCP ، autoCombo، ذاكرة التخزين المؤقت)
+- [ ] تمرير `npm run test:vitest` — (خادم MCP، autoCombo، ذاكرة التخزين المؤقت)
 - [ ] بوابة `npm run test:coverage` — 60/60/60/60 راضية (statements/lines/functions/branches)
 - [ ] تمرير `npm run test:integration` — (إذا كانت التغييرات تلمس DB /معالجات)
 - [ ] `npm run test:combo:matrix` — pass (مصفوفة إستراتيجية التحرير والسرد: تثبت قرارات اختيار استراتيجيات التوجيه العامة الـ 22 بشكل حتمي؛ يتم تشغيلها عند لمس توجيه التحرير والسرد، أو حل الإستراتيجية، أو المنطق الاحتياطي)
@@ -176,7 +185,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 ### i18n
 
 - [ ] يخرج `npm run i18n:check` من 0 حالة ترجمة — (`.i18n-state.json`) متزامنة مع المستندات المصدر (لا توجد مصادر منجرفة في الوضع الصارم؛ يُعد تحذير وضع التحذير مقبولًا لعمليات لمس المستند في اللحظة الأخيرة، ولكن يجب أن يكون 0 قبل وضع العلامات)
-- [ ] `npm run i18n:check-ui-coverage` يخرج 0 — من كل منطقة UI عند أو فوق أرضية التغطية 80%
+- [ ] `npm run i18n:check-ui-coverage` يخرج 0 — من كل منطقة UI عند أو فوق أرضية التغطية بنسبة 80%
 - [ ] تقارير `npm run i18n:sync-ui:dry` 0 مفاتيح مفقودة في جميع اللغات المستهدفة البالغ عددها 66 (كل لغة باستثناء مصدر `en` )
 - [ ] إذا تغيرت المستندات الإنجليزية المصدر، فقم بتشغيل `npm run i18n:run` (يتطلب `OMNIROUTE_TRANSLATION_API_KEY` في `.env`) قبل وضع العلامات
 - [ ] يمكن تأجيل مساهمات الترجمة إلى الإصدار التالي إذا كانت ثانوية (المسار في CHANGELOG)
@@ -243,19 +252,38 @@ npm run build:release
 - [ ] `dist/server.js` موجود بعد البناء
 - [ ] دخان وقت التشغيل المحلي الاختياري: `npm run dev:candidate -- validate` بعد أن يقوم `npm run dev:candidate -- build` بتشغيل كرة القطران المعبأة على `DATA_DIR` معزولة ويتحقق `/api/health` + `/v1/models` (راجع [المسار الذهبي للمساهمة](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### وضع العلامات والإصدار
 
-- [ ] تشغيل `/generate-release-cc` (مهارة كود Claude ):
+- [ ] قبل دمج الإصدار PR: كل ساق** التحقق من صحة تثبيت Docker** نجحت على رأسها. يؤدي إغلاق PR إلى إلغاء عمليات التشغيل التي لا تزال في قائمة الانتظار أو قيد التنفيذ
+- [ ] قبل العلامة: بروفة `npm-publish.yml` (`dry_run=true`) باللون الأخضر للالتزام بالعلامة ( [تفاصيل](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] عند إصدار رأس PR، انتهت وظائف `Lint` و `Build` و `Unit Tests` كـ `success`. يمر `Gate / CI` أيضًا عند تخطيه
+- [ ] بعد الدمج، قم بتشغيل `git fetch origin main` وقارن بين الملفات: `git diff --name-only <release PR head> origin/main`. لا يوجد إخراج يعني أن `main` لديه نفس الملفات مثل PR. قبل العلامة، انتظر تشغيل كل وظيفة `main`، لأن بعضها يعمل هناك فقط، مثل `Ecosystem E2E` و `Electron Package Smoke`. الاستثناءات هي `Unit Tests`، التي مرت بالفعل على PR، والوظائف التي تحتاج إليها: `Coverage`، `SonarQube`، `Gate / CI` و `CI Dashboard`. اقرأ تلك عندما ينتهي التشغيل. وظيفة حمراء توقف العلامة حتى يقرأها شخص ما. أي إخراج يعني انتظار التشغيل بأكمله. وفي كلتا الحالتين، تظل بروفة npm وعمليات التثبيت Docker أعلاه مطلوبة
+- [ ] تشغيل `/generate-release-cc` (مهارة Claude Code ):
   - يقوم بإنشاء علامة `vX.Y.Z`
   - يدفع العلامة والفرع
   - يفتح إصدار GitHub بنص سجل التغيير
   - إرفاق مثبتات Electron (إذا تم إنشاؤها)
+
+تأتي إحصائيات الإصدار من `CHANGELOG.md` الخاص بالعلامة، لذا تحقق من إجمالياتها قبل وضع العلامات. يمكن أن يكون للهيئة التي تم تشكيلها قبل المصالحة الأخيرة تهم أخرى. تقديم كلا الملفين معا** بعد وضع العلامات** ، وتوقف في حالة فشل العرض. يمكن أن يتجاوز دفتر الأستاذ الكامل حد نص GitHub البالغ 125000 حرف، لذلك يتم إدراجه في المرفق ويحتفظ النص بالمسودة المنسقة مع الإحصائيات ذات العلامات.
+
 - [ ] أو يدويًا:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+الوسيطة الثالثة هي مسودة Markdown المنسقة: ملاحظات الترقية، والإبرازات، والاعتمادات. وبدون ذلك، لن يكون لدى النص سوى الإحصائيات ذات العلامات ومؤشر إلى المرفق.
+
+استخدم دليل الإخراج الجديد. يجب أن تشتمل المسودة على قسم `Release by the numbers` واحد مع صفي المساهمين. إذا كانت تسمية `Entries by type` المجاورة لها موجودة، فيجب أن يتبعها الجدول الخاص بها. يستبدل العارض الجداول التي تم إنشاؤها بالإصدار المميز ويحتفظ بالإبرازات المحيطة؛ فهو لا يقرأ أبدًا سجل تغييرات شجرة العمل أو يعيد حساب إجماليات المساهمين. قم بفحص النص والأصل المقدم قبل نشر أو تحديث إصدار GitHub. لا تنشر المسودة السابقة.
 
 ### نشر
 
@@ -275,7 +303,8 @@ npm run build:release
 
 ### ما بعد الإصدار
 
-- [ ] تشغيل `/capture-release-evidences-cc` (مهارة كود Claude )
+- [ ] قبل فتح PR الذي يعيد `main` إلى فرع الإصدار التالي، قم بتشغيل قاعدة الكتالوج التي سيواجهها PR. قم بتشغيله على فرع PR الخاص (يطبع `SKIP` على فرع الإصدار)، مع تعيين `BASE_SHA` على طرف فرع التحرير: `node scripts/i18n/check-key-completeness.mjs --mode=pr`، ثم مرة أخرى باستخدام `--catalog=cli`. افتح PR جاهزًا للمراجعة، وليس كمسودة
+- [ ] تشغيل `/capture-release-evidences-cc` (مهارة Claude Code )
   - يلتقط WebP screenshots/recordings من الميزات الجديدة
   - يعلق على ملاحظات الافراج / بلوق وظيفة
 - [ ] تحديث مناقشات GitHub / Discord مع إعلان الإصدار
@@ -335,40 +364,31 @@ npm run build:release
 - [ ] يُرجع `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` القيمة `403 LOCAL_ONLY`
 - [ ] لا تحتوي استجابات الأخطاء من `/api/services/*` على `err.stack` أو مسارات ملفات مطلقة
 
-## فحوصات v3.8.0+
+## v3.8.0 الشيكات +
 
-قبل إصدار أي نسخة v3.8.x، تحقّق من هذه العناصر الإضافية:
+قبل شحن أي إصدار v3.8.x، تحقق من هذه العناصر الإضافية:
 
-- [ ] يقلع `omniroute --tray` على macOS (مع تثبيت systray2 في `~/.omniroute/runtime/`)
-- [ ] يقلع `omniroute --tray` على Linux (يتطلب DISPLAY؛ وخطأ سلس إذا لم يكن مضبوطًا)
-- [ ] يقلع `omniroute --tray` على Windows (PowerShell NotifyIcon، من دون ملفات ثنائية إضافية)
-- [ ] ينشئ `omniroute config tray enable` إدخالًا للتشغيل التلقائي؛ وتؤدي عملية التعطيل إلى إزالته
-- [ ] يشغّل `npm install -g omniroute@<this-version>` عملية postinstall من دون خروج بسبب خطأ فادح
-- [ ] يحتفظ مسار التحديث بالتبعيات الاختيارية: يشغّل كل من `omniroute update --apply` والمحدّث التلقائي
-      الأمر `npm install -g … --include=optional` لكي تبقى `optionalDependencies` (better-sqlite3،
-      وkeytar، وtls-client، وحزمة SLM الخاصة بـ llmlingua: ‏`@atjsh/llmlingua-2@2.0.5`،
-      و`js-tiktoken`) بعد التحديث. تحتاج أيضًا طبقة SLM ذات `modelPath` الفائقة إلى نموذج
-      tinybert، الذي يُنزّل تلقائيًا إلى `${DATA_DIR}/models/llmlingua` عند أول استخدام. بعد ذلك، تعمل عملية postinstall
-      (`scripts/build/colocateOptionals.mjs`) على وضع الإغلاق الاختياري لـ SLM في الموقع نفسه داخل
-      `dist/node_modules` لكي يحلّ العامل مثيلًا واحدًا فقط من `@huggingface/transformers` ^4.2.0
-      — إذ لا تجمع عملية التتبّع المستقلة سوى transformers، وليس العناصر الاختيارية المستوردة ديناميكيًا،
-      ولذلك من دون هذا سيحمّل العامل llmlingua-2 مقابل transformers الموجود في الجذر
-      وستفشل طبقة SLM بصمت وتسمح بالمرور.
-- [ ] يعمل `omniroute status` من دون `.env` (مسار رمز CLI المميز، وعبر عنوان الاسترجاع فقط)
-- [ ] يُرجع `curl http://localhost:20128/api/shutdown` الحالة 401 (مسار محمي دائمًا)
-- [ ] يُرجع `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` الحالة 401 (حارس عنوان الاسترجاع)
-- [ ] تُحلّ بيئة تشغيل SQLite إلى `bundled` عند التشغيل الأول (الملف الثنائي المضمّن صالح للمنصة)
-- [ ] تعود بيئة تشغيل SQLite إلى `runtime` عند حذف `node_modules/better-sqlite3`
-- [ ] يضغط مرشّح MCP الذكي المخرجات الفعلية لـ `playwright-mcp browser_snapshot` (خفض بنسبة ≥50%)
-- [ ] يمكن جلب جميع ملفات `skills/omniroute*/SKILL.md` العشرة علنًا عبر عنوان URL خام من GitHub
-- [ ] يعرض معالج الإعداد الأولي خطوة جولة مستويات "آلية العمل" عند الإعداد الجديد
-- [ ] تعرض أداة تغطية المستويات في لوحة المعلومات الرئيسية أعداد العناصر المضبوطة/النشطة
+- [ ] أحذية `omniroute --tray` على macOS (تم تثبيت systray2 في `~/.omniroute/runtime/`)
+- [ ] تشغيل `omniroute --tray` على Linux (يتطلب DISPLAY؛ خطأ جميل إذا لم يتم تعيينه)
+- [ ] أحذية `omniroute --tray` على Windows (PowerShell NotifyIcon، لا توجد ثنائيات إضافية)
+- [ ] `omniroute config tray enable` ينشئ إدخال التشغيل التلقائي؛ تعطيل إزالته
+- [ ] يقوم `npm install -g omniroute@<this-version>` بتشغيل مرحلة ما بعد التثبيت دون الخروج المميت
+- [ ] يحتفظ مسار التحديث بـ deps الاختيارية: يقوم `omniroute update --apply` والمُحدِّث التلقائي بتشغيل `npm install -g … --include=optional` لذا فإن `optionalDependencies` (better-sqlite3 و keytar و llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0` و `@huggingface/transformers` و `js-tiktoken`) ينجو من التحديث. تحتاج طبقة Ultra `modelPath` SLM أيضًا إلى نموذج tinybert، الذي يتم تنزيله تلقائيًا إلى `${DATA_DIR}/models/llmlingua` عند الاستخدام الأول. يقوم Postinstall (`scripts/build/colocateOptionals.mjs`) بعد ذلك بتحديد موقع الإغلاق الاختياري SLM في `dist/node_modules` بحيث يقوم العامل بحل مثيل SINGLE `@huggingface/transformers` ^4.3.2 — وحزم التتبع المستقلة فقط المحولات، وليس الاختيارية المستوردة ديناميكيًا، لذلك بدون هذا سيقوم العامل بتحميل llmlingua-2 مقابل محولات الجذر وسيتم فتح طبقة SLM بصمت.
+- [ ] يعمل `omniroute status` بدون `.env` (مسار الرمز المميز CLI، الاسترجاع فقط)
+- [ ] `curl http://localhost:20128/api/shutdown` تُرجع 401 (مسار محمي دائمًا)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` ترجع 401 (حارس الاسترجاع)
+- [ ] يتحول وقت تشغيل SQLite إلى `bundled` عند التشغيل لأول مرة (ثنائي مجمع صالح للنظام الأساسي)
+- [ ] يعود وقت تشغيل SQLite إلى `runtime` عند حذف `node_modules/better-sqlite3`
+- [ ] يعمل مرشح MCP الذكي على ضغط مخرجات `playwright-mcp browser_snapshot` الحقيقية (تقليل ≥ بنسبة 50%)
+- [ ] جميع ملفات `skills/omniroute*/SKILL.md` العشرة قابلة للجلب للعامة عبر URL GitHub الخام
+- [ ] يعرض معالج الإعداد خطوة جولة المستوى "كيف تعمل" عند الإعداد الجديد
+- [ ] تعرض أداة تغطية طبقة لوحة المعلومات الرئيسية أعداد configured/active
 
 ---
 
 ## 3.9.0 قطع LTS (تم التدرب عليه في 3.8.58)
 
-بعد v3.8.59، الإصدار التالي هو 3.9.0، ويصبح طرفه فرعين طويلي العمر: `stable/v3` (خط v3 LTS ، npm `latest`) و `develop` (v4، تم رفعه إلى 4.0.0، npm `nightly`). نموذج branch/channel والمنفذ الأمامي والتسميات موجودة بصيغة [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ؛ الخطة في [ROADMAP](../../ROADMAP.md) (المرحلة 3). يتم القطع مرة واحدة؛ 3.8.58 يتدرب على ذلك من طرف إلى طرف على شوكة، ويغلق 3.8.59 بقائمة [مراجعة GO/NO-GO](./LTS_GO_NO_GO.md).
+بعد v3.8.59، الإصدار التالي هو 3.9.0، ويصبح طرفه فرعين طويلي العمر: `stable/v3` (خط v3 LTS، npm `latest`) و `develop` (v4، تم رفعه إلى 4.0.0، npm `nightly`). نموذج branch/channel والمنفذ الأمامي والتسميات موجودة بصيغة [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ؛ الخطة في [ROADMAP](../../ROADMAP.md) (المرحلة 3). يتم القطع مرة واحدة؛ 3.8.58 يتدرب على ذلك من طرف إلى طرف على شوكة، ويغلق 3.8.59 بقائمة [مراجعة GO/NO-GO](./LTS_GO_NO_GO.md).
 
 ### التشغيل الجاف (للقراءة فقط، آمن في أي وقت)
 
@@ -377,7 +397,7 @@ npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from
 npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` لا ينفذ شيئًا: فهو يقرأ git و `gh` ويطبع الشروط المسبقة — للتسلسل بالكامل (تم حل المصدر، ويحتوي مستودع المصدر على سجل كامل — ولا يمكن لاستنساخ سطحي دفع `stable/v3`، ويرفض الجانب المتلقي الحزمة عند الأصل المطعم الأول، لذلك يتم القطع من استنساخ كامل أو `git fetch --unshallow origin` أول علامة — السابقة موجودة، `package.json` هو الإصدار المستهدف، ومشكلة `release-freeze` مفتوحة، ولا توجد مشكلة `Release branch not green` مفتوحة في فرع إصدار موجود — فرع غير موجود تقارير `?` غير معروفة، قائمة انتظار — متعددة الاستخدامات لا تصل إلى الإصدار PRs (G11: `config/merge-queue/config.json` صالح، `bases` الخاص به يدير فرع الإصدار، `mode` `live`، التسمية الخاصة به موجودة)، لا تزال مجموعة قواعد `release/*` تحظر الحذف والدفع القسري، و `stable/v3` و `develop` غير موجودين بعد)، خطوتان فرعيتان، اللتان تؤديان إلى تشغيل سير العمل الخامل وتتحول شروط `if:` إلى حقيقة (والتي تبقى مُحاطًا بمتغير مستودع أو مُثبت في المستودع الأساسي)، وعلامات التوزيع المتوقعة (`latest` → 3.9.0 و `next` و `nightly` فارغة) والتراجع. الخروج `0` = `RESULT: READY`، `1` = فشل شرط مسبق للحظر (`✗`)، خطأ في استخدام `2` =. يقوم `--advisory <id,...>` بخفض مستوى الشيك إلى تحذير (`!`) دون إخفاءه.
+`scripts/release/dry-run-lts-cut.mjs` لا ينفذ شيئًا: فهو يقرأ git و `gh` ويطبع الشروط المسبقة — للتسلسل بالكامل (تم حل المصدر، ويحتوي مستودع المصدر على سجل كامل — ولا يمكن لاستنساخ سطحي دفع `stable/v3`، ويرفض الجانب المتلقي الحزمة عند الأصل المطعم الأول، لذلك يتم القطع من استنساخ كامل أو `git fetch --unshallow origin` أول علامة — السابقة موجودة، `package.json` هو الإصدار المستهدف، ومشكلة `release-freeze` مفتوحة، ولا توجد مشكلة `Release branch not green` مفتوحة في فرع إصدار موجود — فرع غير موجود، تقارير `?` غير معروفة، قائمة انتظار — متعددة الاستخدامات لا تصل إلى الإصدار PRs (G11: `config/merge-queue/config.json` صالح، `bases` الخاص به يدير فرع الإصدار، `mode` `live`، التسمية الخاصة به موجودة)، لا تزال مجموعة قواعد `release/*` تحظر الحذف والدفع القسري، و `stable/v3` و `develop` غير موجودين بعد)، خطوتان فرعيتان، التي يطلقها سير العمل الخامل وتتحول شروط `if:` إلى حقيقة (والتي تبقى مُحاطًا بمتغير مستودع أو مُثبت في المستودع الأساسي)، وعلامات التوزيع المتوقعة (`latest` → 3.9.0 و `next` و `nightly` فارغة) والتراجع. الخروج `0` = `RESULT: READY`، `1` = فشل شرط مسبق للحظر (`✗`)، خطأ في استخدام `2` =. يقوم `--advisory <id,...>` بخفض مستوى الشيك إلى تحذير (`!`) دون إخفاءه.
 
 قم بتشغيل التشغيل الجاف للقطع الحقيقي بينما لا يزال تجميد الإصدار 3.9.0 مفتوحًا — يتم إنشاء الفروع بعد العلامة وقبل أن ترفع المرحلة 12ج التجميد.
 
@@ -414,13 +434,13 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-يقوم التشغيل بإجراء `npm ci` و `npm run build:release` و `npm run check:pack-artifact` وحزم كرة القطران وتشغيل `npm run check:pack-boot` (أسرار مزيفة وبيانات سريعة الزوال) وإعادة التعبئة والفشل ما لم يكن الملخص متطابقًا، ثم تسجيل `artifact-identity.json` (head SHA وbase SHA وlockfile hash وplatform وarch وnode ABI وbundler وbuild Policy — `scripts/release/artifact-identity.mjs`) ويشهد على tarball في مهمة منفصلة. الترويج للمعاينة يعني تثبيت كرة القطران هذه: لا تقم أبدًا بإعادة البناء من المصدر.
+يقوم التشغيل بإجراء `npm ci` `npm run build:cli-api` و `npm run build:release` و `npm run check:pack-artifact` وحزم tarball وتشغيل `npm run check:pack-boot` (أسرار مزيفة وبيانات سريعة الزوال) وإعادة الحزم والفشل ما لم يكن الملخص متطابقًا، ثم تسجيل `artifact-identity.json` (head SHA وbase SHA وlockfile hash وplatform وarch وnode ABI وbubler وسياسة البناء — `scripts/release/artifact-identity.mjs`) ويشهد على tarball في ملف منفصل وظيفة. الترويج للمعاينة يعني تثبيت كرة القطران هذه: لا تقم أبدًا بإعادة البناء من المصدر.
 
 ### القطع (3.9.0، بعد GO)
 
 1. GO المسجلة في [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` يطبع `RESULT: READY`.
-3. قم بإنشاء الفروع على `origin` يدويًا باستخدام الأوامر التي يطبعها التشغيل الجاف — يرفض البرنامج النصي دفعه إلى `origin`. لإعادة استخدام التزام التطوير الذي تمت مراجعته، قم بإجراء بروفة `--execute` على الطرف 3.9.0 مقابل شوكتك أولاً؛ يطبع كلاً من SHAs، ويمكن دفع نفس الالتزامات:
+3. أنشئ الفروع على `origin` يدويًا باستخدام الأوامر التي يطبعها التشغيل الجاف — الذي يرفض البرنامج النصي دفعه إلى `origin`. لإعادة استخدام التزام التطوير الذي تمت مراجعته، قم بإجراء بروفة `--execute` على الطرف 3.9.0 مقابل شوكتك أولاً؛ يطبع كلاً من SHAs، ويمكن دفع نفس الالتزامات:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop

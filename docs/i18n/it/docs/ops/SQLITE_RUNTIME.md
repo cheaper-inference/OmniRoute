@@ -47,7 +47,7 @@ byte e li confronta con i valori magici noti delle piattaforme:
 
 Un valore magico non corrispondente → il file viene ignorato e il fallback prosegue con il passaggio successivo.
 
-## Verifica del driver attivo
+## Controllo del driver attivo
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementazione:
 - `scripts/postinstall.mjs` — hook npm di post-installazione (riscaldamento non irreversibile in caso di errore)
 - `src/lib/db/core.ts` — esportazioni di `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologia a singolo writer (HA non supportata)
+## Topologia a scrittore singolo (HA non supportata)
 
-La catena di fallback dei driver descritta sopra viene comunque eseguita in **un unico processo**. Per impostazione predefinita, SQLite
-in OmniRoute utilizza **un singolo writer**:
+La catena di fallback dei driver sopra è ancora in esecuzione** un processo** . Il valore predefinito SQLite OmniRoute è a** singolo scrittore** :
 
-- Non collegare due repliche OmniRoute allo stesso file `storage.sqlite`.
-- Il riavvio di un container, un deployment Recreate, una terminazione per OOM o un riavvio dovuto a HEALTHCHECK interrompe
-  ogni sessione SSE in corso. Nel percorso standard non è previsto alcun drenaggio delle sessioni.
-- Una verifica di liveness dell'orchestratore che considera morto un endpoint `/healthz` lento terminerà l'unica
-  replica. Preferire una verifica di liveness TCP + una verifica di readiness HTTP su `/healthz`. Consultare
-  [Guida Docker — disponibilità](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  e [raccomandazioni per le probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Non allegare due repliche OmniRoute allo stesso file `storage.sqlite`.
+- In una nuova installazione e dopo un aggiornamento, il primo processo che apre il database lo crea o ne esegue la migrazione. Qualsiasi altro processo OmniRoute sulla stessa macchina che lo apre nel frattempo, ad esempio un editor che esegue `omniroute --mcp`, registra che è in attesa e continua quando termina il primo. Se il primo processo muore, subentra immediatamente il successivo. Se è attivo ma non termina entro 10 minuti, il processo di attesa si interrompe con un errore. L'attesa utilizza un file vuoto accanto al database, `storage.sqlite.migration-lock`. Lascia quel file al suo posto.
+- Il riavvio del contenitore, la distribuzione Ricrea, l'uccisione OOM o il riavvio HEALTHCHECK eliminano ogni sessione SSE in volo. Non vi è alcun drenaggio di sessioni sul percorso azionario.
+- La vitalità dell'orchestratore che tratta uno `/healthz` lento come morto ucciderà l'unica replica. Preferisco TCP vivacità + HTTP `/healthz` prontezza. Consulta [la Guida Docker alla disponibilità —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) e [i consigli sui sondaggi Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

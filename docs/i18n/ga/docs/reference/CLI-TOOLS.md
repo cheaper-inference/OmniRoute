@@ -8,7 +8,7 @@ Comhtháthaíonn OmniRoute le trí chatagóir uirlisí CLI scaipthe ar thrí lea
 
 | Leathanach         | Bealach                 | Coincheap                                                                                           | Áireamh        |
 | ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------- | -------------- |
-| **Cóid CLI**       | `/dashboard/cli-code`   | Uirlisí códaithe a dhíríonn tú ar OmniRoute (Soláthraí Cliant → CLI → OmniRoute → )                 | 26             |
+| **Cóid CLI**       | `/dashboard/cli-code`   | Uirlisí códaithe a dhíríonn tú ar OmniRoute (Soláthraí Cliant → CLI → OmniRoute → )                 | 25             |
 | **Gníomhairí CLI** | `/dashboard/cli-agents` | Gníomhairí uathrialacha a dhíríonn tú ar OmniRoute (an sreabhadh céanna, raon feidhme níos leithne) | 11             |
 | **Gníomhairí ACP** | `/dashboard/acp-agents` | CLIs a sceitheann OmniRoute mar inneall trí stdio/ACP (sreabhadh droim ar ais)                      | féach clárlann |
 
@@ -98,13 +98,13 @@ Is é `bin/cli/cli-manifest.mjs` an léiriúchán inrite canónach do dhromchla�
 
 ---
 
-## 1. Catalóg an Chóid CLI (28 uirlis)
+## 1. Catalóg an Chóid CLI (30 uirlis)
 
 Gach uirlis atá le feiceáil i `/dashboard/cli-code`. Déantar iad siúd le `baseUrlSupport: none` a shreangú trí MITM nó treoir láimhe in ionad bonn saincheaptha URL:
 
 | id             | ainm                         | díoltóir                 | baseUrlSupport | configType           | acpSpawnable |
 | -------------- | ---------------------------- | ------------------------ | -------------- | -------------------- | ------------ |
-| claíomh        | Cód Claude                   | Anthropic                | lán            | env                  | fíor         |
+| claíomh        | Claude Code                  | Anthropic                | lán            | env                  | fíor         |
 | códx           | OpenAI Codex CLI             | OpenAI                   | lán            | saincheaptha         | fíor         |
 | cód            | ZCode ( Plean Códaithe GLM ) | Z.ai                     | aon cheann     | saincheaptha         | bréagach     |
 | cline          | Cline                        | OSS (iar-Claude Dev)     | lán            | saincheaptha         | fíor         |
@@ -117,7 +117,7 @@ Gach uirlis atá le feiceáil i `/dashboard/cli-code`. Déantar iad siúd le `ba
 | deepseek-tui   | DeepSeek TUI                 | Hunter OSS               | lán            | saincheaptha         | bréagach     |
 | códmhac        | CodeWhale                    | Hmbown (OSS)             | lán            | saincheaptha         | bréagach     |
 | cód oscailte   | OpenCode                     | Aimhrialtacht (sean-SST) | lán            | treoir               | fíor         |
-| droid          | Monarcha Droid               | Monarcha AI              | páirteach      | treoir               | bréagach     |
+| droid          | Factory Droid                | Monarcha AI              | páirteach      | treoir               | bréagach     |
 | cóiplot        | GitHub Copilot CLI           | GitHub/MS                | lán            | saincheaptha         | bréagach     |
 | cúrsóir-cli    | Cursor CLI                   | Aonsféar                 | páirteach      | treoir               | fíor         |
 | boladh         | Boladh                       | leonardcser (OSS)        | lán            | saincheaptha         | bréagach     |
@@ -126,6 +126,8 @@ Gach uirlis atá le feiceáil i `/dashboard/cli-code`. Déantar iad siúd le `ba
 | crúb           | Crush                        | OSS (Charm)              | lán            | saincheaptha         | bréagach     |
 | qwen           | Cód Qwen                     | Alibaba                  | lán            | treoir               | fíor         |
 | oscailteclaude | OpenClaude                   | Gitlawb (OSS)            | lán            | treoir               | bréagach     |
+| adamhchód      | AtomCode                     | AtomGit (OSS)            | lán            | treoir               | bréagach     |
+| mistral-vibe   | Mistral Vibe CLI             | Mistral AI               | lán            | saincheaptha         | fíor         |
 | zed            | Zed                          | Tionscail Zed            | lán            | treoir               | bréagach     |
 | cúrsóir        | Cursor                       | Aonsféar                 | aon cheann     | treoir               | bréagach     |
 | antigravity    | Antigravity                  | Google                   | aon cheann     | mitim                | bréagach     |
@@ -134,6 +136,7 @@ Gach uirlis atá le feiceáil i `/dashboard/cli-code`. Déantar iad siúd le `ba
 | saincheaptha   | CLI saincheaptha             | —                        | lán            | saincheaptha-tógálaí | bréagach     |
 
 Taispeánann uirlisí le `baseUrlSupport: "partial"` suaitheantas "⚠ Base URL parcial" sa chárta ar an deais.
+
 ---
 
 ## 2. Catalóg Gníomhairí CLI (11 uirlis)
@@ -717,7 +720,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-Tá `providers add/import/auth/edit/remove` API-an chéad agus mar sin ag obair i gcoinne an comhthéacs gníomhach áitiúil nó cianda. Ba chóir go n-úsáidfeadh ionchur dintiúir `--credential-stdin` nó `--credential-env`; tuarascálacha `--dry-run --json` amháin redacted presence/shape. léann `providers available` an catalóg OmniRoute ; `providers list/test/test-all/validate` a n-iompraíocht áitiúil SQLite a choinneáil agus ní gá go mbeadh an freastalaí ag rith.
+Tá `providers add/import/auth/edit/remove` API-an chéad agus mar sin ag obair i gcoinne an comhthéacs gníomhach áitiúil nó cianda. Ba chóir go n-úsáidfeadh ionchur dintiúir `--credential-stdin` nó `--credential-env`; tuarascálacha `--dry-run --json` amháin redacted presence/shape. léann `providers available` an catalóg OmniRoute ; `providers list/test/test-all/validate` léigh bunachar sonraí an mheaisín seo agus ní gá go mbeadh an freastalaí ag rith. Le haghaidh cianfhreastalaí, féach [Orduithe a fhanann ar do mheaisín](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Le haghaidh nód saincheaptha OpenAI-comhoiriúnach nó Antraipeach-comhoiriúnach, ceangail dintiúir leis an nód ID a sheoltar ar ais ag `omniroute nodes add`, ag baint úsáide as `omniroute keys add "$NODE_ID" --stdin`. Éilíonn sé seo freastalaí reatha agus fíordheimhniú bainistíochta don chomhthéacs gníomhach. Úsáideann an CLI `POST /api/providers`, a bhailíochtaíonn an nód agus a chóipeáil a shocruithe críochphointe isteach sa nasc. Tugann nód ar iarraidh, teip údaraithe nó freastalaí nach bhfuil ar fáil earráid ar ais gan dintiúr áitiúil cúltais a chruthú.
 
@@ -741,7 +744,7 @@ omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVI
 omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-Tá `auth export`** áitiúil-amháin** (léamh díreach SQLite, gan aon bhealach HTTP ) agus prints/writes d'aon ghnó** gnáththéacs** luachanna `apiKey`/`accessToken`/`refreshToken`/`idToken` — is é sin an ghné, ní fabht. Ní léitear aon rud ón mbunachar sonraí, agus ní dhéantar aon rud a dhíchriptiú, gan `--force`. Priontálann meirge rabhaidh stderr i gcónaí sula n-astú aon ghnáththéacs. Éilíonn `STORAGE_ENCRYPTION_KEY` a shocrú. Tuairiscítear gur `<field>DecryptFailed: true` é réimse a dteipeann air a dhíchriptiú (eochair chrua, ciphertext truaillithe) in ionad an t-easpórtáil iomlán a scor nó an bhunearráid a sceitheadh.
+Tá `auth export`** áitiúil-amháin** (léamh díreach SQLite, gan aon bhealach HTTP ) agus prints/writes d'aon ghnó** gnáththéacs** luachanna `apiKey`/`accessToken`/`refreshToken`/`idToken` — is é sin an ghné, ní fabht. Ní léitear aon rud ón mbunachar sonraí, agus ní dhéantar aon rud a dhíchriptiú, gan `--force`. Priontálann meirge rabhaidh stderr i gcónaí sula n-astaítear aon ghnáththéacs. Éilíonn `STORAGE_ENCRYPTION_KEY` a shocrú. Tuairiscítear gur `<field>DecryptFailed: true` é réimse a dteipeann air a dhíchriptiú (eochair chrua, ciphertext truaillithe) in ionad an t-easpórtáil iomlán a scor nó an bhunearráid a sceitheadh.
 
 ### Fo-orduithe eile
 

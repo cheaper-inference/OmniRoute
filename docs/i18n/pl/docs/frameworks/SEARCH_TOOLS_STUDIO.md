@@ -55,7 +55,7 @@ Nowa zakładka do wydobywania zawartości z URL poprzez `POST /v1/web/fetch` (ut
 - Prześlij → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` renderuje podgląd przeceny + surowy przełącznik.
 - Czapka: jeśli odpowiedź ciała >** 256 KB** , UI pokazuje `(truncated, view raw)` i otwiera się w trybie surowym w trybie Monako (D21).
-- Panel metadanych: dostawca (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), opóźnienie, koszt, rozmiar odpowiedzi, liczba linków.
+- Panel metadanych: dostawca (jeden z `WEB_FETCH_PROVIDERS` w `open-sse/config/webFetchProviders.ts`), opóźnienie, koszt, rozmiar odpowiedzi, liczba linków.
 - Używa haka `useScrapeFetch.ts`.
 
 ### Porównaj tab
@@ -100,7 +100,36 @@ Działa na tym samym query/URL aż do** 4 dostawców równolegle** (D22):
 
 ## Katalog dostawców
 
-<a id="deepseek-search-and-fetch"></a>
+### Wyszukiwanie i zdrapywanie w Context.dev
+
+Wybierz `contextdev-search`, aby znaleźć odniesienia i przeczytać stronę publiczną za pośrednictwem [Context.dev](https://docs.context.dev/keyless). Obie trasy wywołują bezpośrednio Context.dev. Działają tylko wtedy, gdy są jawnie wybrane i nie korzystają z połączenia AI/ML API Toolbox. Używaj tylko zapytań publicznych i URLs. Upstream otrzymuje wyszukiwane hasła i filtry lub stronę URL i opcje renderowania.
+
+Gdy OmniRoute działa lokalnie, wypróbuj te żądania. Jeśli brama wymaga uwierzytelnienia, dodaj do obu poleceń zwykły nagłówek autoryzacji klienta.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Pierwsza odpowiedź zawiera listę źródeł w `results`. Aby przeczytać jeden z nich, zamień URL w drugim przykładzie na jego `url` i sprawdź `content` i `metadata`.
+
+| Działanie                                                               | Bez klucza Context.dev                                            | Z kluczem Context.dev                    |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| [Szukaj](https://docs.context.dev/api-reference/web-scraping/search)    | Wyszukiwanie w Internecie z ograniczoną szybkością, do 10 wyników | Internet lub wiadomości, do 100 wyników  |
+| [Zeskrobać](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML lub linki wyodrębnione lokalnie z HTML             | Również zrzuty ekranu i selektor czekają |
+
+Aby użyć klucza, dodaj połączenie Context.dev w obszarze** Dostawcy wyszukiwania** w `/dashboard/providers`. [Zdobądź klucz](https://www.context.dev/dashboard/api-keys) i trzymaj go na bramie. Walidacja uruchamia wyszukiwanie z jednym wynikiem. Żądania z kluczem mogą zużywać kredyty, łącznie z walidacją. W przypadku wyszukiwania według klucza brama rejestruje kredyty raportowane przez Context.dev po cenie opartej na rzeczywistym użyciu wynoszącej 2 USD za 1000, co jest wartością szacunkową w przypadku innych planów. Odczyty stron są rejestrowane bez ceny.
+
+Bez klucza wyszukiwania i odczyty stron mają wspólny limit dzienny przeznaczony na wypróbowanie usługi. Kiedy się skończy, OmniRoute odpowiada na żądania bez użycia klucza za pomocą HTTP 429 i nie wywołuje ponownie Context.dev aż do 00:00 UTC. Żądania z kluczem nie są wstrzymywane.
+
+Wyszukiwanie akceptuje również alias `contextdev`. Używaj zapytań o długości do 500 znaków, `language`, `time_range` i `filters.include_domains` lub `filters.exclude_domains`. News akceptuje tylko jedną z maksymalnie 3 uwzględnionych domen, `country` lub `language` i odpowiada na kombinację w wysokości 400 HTTP. Filtruje wykluczone hosty lokalnie. Przesunięcia numeryczne nie są obsługiwane. Aby przeczytać całą stronę, użyj trasy fetch o głębokości 0. Ogranicza ona tekst do 100 000 znaków, a odpowiedzi nadrzędne do 4 MiB. Format `links` zwraca deduplikowany URLs w `links`. Zrzut ekranu to dane URL w `screenshot_url`.
+
+**Przed powrotem do wersji bez Context.dev** , przejrzyj zapisane kombinacje wyszukiwania i pobierania, które używają `contextdev-search` lub jego aliasu `contextdev`. Starsza wersja może po cichu pominąć ten cel i wysłać żądanie do innego dostawcy w zestawie. Jeśli nie pozostanie żaden zgodny cel, żądanie może zakończyć się niepowodzeniem w przypadku HTTP 400. Przed obniżoną wersją, przełącz rozmówców, których to dotyczy, na kombinację z zatwierdzonymi dostawcami lub wstrzymaj ich. Po wycofaniu przetestuj każdą kombinację za pomocą niewrażliwego zapytania lub publicznego URL i sprawdź, który dostawca ją obsługiwał przed wznowieniem ruchu. Sprawdź ponownie zapisane kombinacje podczas aktualizacji, ponieważ niezmieniony cel Context.dev może ponownie stać się aktywny.
 
 ### DeepSeek Wyszukaj i pobierz
 
@@ -108,17 +137,17 @@ The**DeepSeek** karta należy do** Dostawcy wyszukiwania** w `/dashboard/provide
 
 `POST /v1/search` używa wyszukiwania DeepSeek tylko wtedy, gdy żądanie nadaje mu nazwę. Żądanie bez `provider` wybiera spośród innych dostawców wyszukiwania, nawet jeśli połączenie DeepSeek jest aktywne.
 
-Użyj `provider: "deepseek-search"` z `POST /v1/search` lub `POST /v1/web/fetch` (dostępne również za pośrednictwem istniejących narzędzi internetowych MCP ). Wyszukiwanie dodatkowo akceptuje żądanie aliasu `deepseek`. Wyszukiwanie obsługuje wyniki internetowe, wyniki od 1 do 50 i zapytania o długości od 1 do 128 znaków Unicode, łącznie z filtrami. `domain_filter`, `language` i day/week/month/year `time_range` mapują do operatorów zapytań. Istniejące operatory zapytań zostaną zachowane. `provider_options` obsługuje `need_content`, `ori_question` i `localization` oparty na protokole IP; `content_options.full_page` umożliwia również `need_content`.
+Użyj `provider: "deepseek-search"` z `POST /v1/search` lub `POST /v1/web/fetch` (dostępne również za pośrednictwem istniejących narzędzi internetowych MCP ). Wyszukiwanie dodatkowo akceptuje żądanie aliasu `deepseek`. Wyszukiwanie obsługuje wyniki internetowe, wyniki od 1 do 50 i zapytania zawierające od 1 do 128 znaków Unicode, łącznie z filtrami. `domain_filter`, `language` i day/week/month/year `time_range` mapują do operatorów zapytań. Istniejące operatory zapytań zostaną zachowane. `provider_options` obsługuje `need_content`, `ori_question` i `localization` oparty na protokole IP; `content_options.full_page` umożliwia również `need_content`.
 
 Kraj, przesunięcie paginacji, zakresy godzinowe i `content_options.max_characters` są raczej odrzucane niż dyskretnie ignorowane. Fetch akceptuje HTTP(S) URLs bez osadzonych poświadczeń, zwraca tylko Markdown, ogranicza zwracaną treść do 100 000 znaków i nie obsługuje głębokości indeksowania ani oczekiwania na selektory. Oba nadrzędne punkty końcowe są naprawione, a przekierowania są wyłączone, aby chronić klucz API.
 
-Każde pomyślne, niepuste żądanie nadrzędne kosztuje** 0,00075 USD** , niezależnie od liczby wyników. Puste wyniki wyszukiwania i niepowodzenia kosztują zero; odpowiedzi wyszukiwania w pamięci podręcznej nie wykonują kolejnego wywołania nadrzędnego. Jest to samodzielny cennik API : wyszukiwania przeprowadzane przez model za pomocą narzędzi po stronie serwera DeepSeek nie są rozliczane na podstawie żądania (tylko tokeny modelu). Zobacz [oficjalny przewodnik dotyczący wyszukiwania i pobierania](https://api-docs.deepseek.com/guides/search/).
+Każde pomyślne, niepuste żądanie nadrzędne kosztuje** 0,00075 USD** , niezależnie od liczby wyników. Puste wyniki wyszukiwania i niepowodzenia kosztują zero; odpowiedzi wyszukiwania w pamięci podręcznej nie wykonują kolejnego wywołania nadrzędnego. Jest to niezależny cennik API : wyszukiwania przeprowadzane przez model za pomocą narzędzi po stronie serwera DeepSeek nie są rozliczane na podstawie żądania (tylko tokeny modelu). Zobacz [oficjalny przewodnik dotyczący wyszukiwania i pobierania](https://api-docs.deepseek.com/guides/search/).
 
 ### Odpowiedź katalogowa
 
 `ProviderCatalog.tsx` udostępnia pełną listę dostawców z `GET /api/search/providers` (rozszerzoną w F4 o dostawców pobierania):
 
-| `kind` | `"search"` (24 dostawców) lub `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, zwinne-wyszukiwanie, anysearch-wyszukiwanie, równoległe wyszukiwanie, Keeable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` w `open-sse/config/searchRegistry.ts`) lub `"fetch"` (`WEB_FETCH_PROVIDERS` w `open-sse/config/webFetchProviders.ts`) |
 
 Stan jest** uzyskane w momencie żądania** sprawdzając, czy istnieją poświadczenia i czy wszystkie klucze są obecnie w fazie odnowienia.
 
@@ -142,7 +171,7 @@ Ta funkcja wymagała tylko jednej zmiany w backendie:
 
 `src/app/api/search/providers/route.ts` została rozszerzona na:
 
-- Uwzględnij każdego dostawcę pobierania (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) w tablicy.
+- Uwzględnij w tablicy każdego dostawcę pobierania (`WEB_FETCH_PROVIDERS` w `open-sse/config/webFetchProviders.ts`).
 - Dodaj `kind: "search" | "fetch"` do każdego przedmiotu.
 - Dodaj `status: "configured" | "missing" | "rate_limited"` pochodzące ze stanu poświadczeń na żywo.
 - Zachowaj kompatybilność wsteczną — istniejących pól (`id`, `name` itp.) bez zmian.

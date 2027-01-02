@@ -102,44 +102,46 @@ Codex CLI
 
 ---
 
-## 上下文窗口与压缩
+## 上下文窗口和压缩
 
-### Token 配置字段
+### 令牌配置字段
 
-| 字段                             | 说明                                                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `model_context_window`           | 当前模型的总 Token 预算。请将其设置为模型公开声明的上限。                                                                      |
-| `model_auto_compact_token_limit` | 触发自动历史记录压缩的阈值。**最大值：`model_context_window` 的 90%** — 超过 90% 的值会被静默忽略。                            |
-| `tool_output_token_limit`        | 历史记录中每次工具调用输出所存储的 Token 上限。防止单个大型工具响应占满窗口。**这并非最大输出量** — 它只是历史记录的存储上限。 |
-| `compact_prompt`                 | 压缩期间所使用的系统提示词的内联覆盖配置（v0.138+）。                                                                          |
+| 场地                             | 描述                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | 活动模型的总代币预算。设置为模型的广告限制。                                                                  |
+| `model_auto_compact_token_limit` | 触发自动历史记录压缩的阈值。**最大值： `model_context_window`的 90%**高于 90% 的—值将被默默忽略。             |
+| `tool_output_token_limit`        | 历史记录中每个工具调用输出存储的令牌上限。防止单个大型工具响应填满窗口。**这不是最大输出**—它是历史存储上限。 |
+| `compact_prompt`                 | 压缩期间使用的系统提示的内联覆盖（v0.138 +）。                                                                |
 
-> **关于 `model_max_output_tokens` 的说明**：此字段**不属于 Codex CLI 配置模式**（Codex Rust 代码库中不存在该字段）。即使设置，也会被静默忽略。请勿依赖此字段 — 请使用 `tool_output_token_limit` 控制历史记录中存储的工具输出量。
+> **`model_max_output_tokens`注意事项**: 这个字段是**不是Codex CLI配置架构的一部分**（ Codex Rust 代码库中不存在）。如果设置了，它会被默默地忽略。不要依赖它—使用`tool_output_token_limit`来控制在历史记录中存储多少工具输出。
 
-### 各模型的上下文窗口
+### 按模型划分的上下文窗口
 
-| 模型                                  | OmniRoute ID                         | 上下文窗口           | `auto_compact` | `tool_output_limit` |
-| ------------------------------------- | ------------------------------------ | -------------------- | -------------- | ------------------- |
-| GPT-5.5                               | `cx/gpt-5.5`                         | 400k 可靠（最大 1M） | 350,000        | 32,768              |
-| Kimi K2.7（思考型）                   | `kmc/kimi-k2.7`                      | 131,072              | 112,000        | 32,768              |
-| Kimi K2.6                             | `kmc/kimi-k2.6`                      | 131,072              | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max（思考型）           | `glm/glm-5.2`                        | 131,072              | 112,000        | 32,768              |
-| MiMo V2.5 Pro（思考型）               | `opencode-go/mimo-v2.5-pro`          | 131,072              | 112,000        | 32,768              |
-| Qwen 3.7 Plus（思考型）               | `opencode-go/qwen3.7-plus`           | 32,768               | 28,000         | 16,384              |
-| DeepSeek V4 Pro（OllamaCloud）        | `ollamacloud/deepseek-v4-pro`        | 131,072              | 112,000        | 32,768              |
-| DeepSeek V4 Pro                       | `ds/deepseek-v4-pro`                 | 1,000,000            | 900,000        | 65,536              |
-| MiMo V2.5                             | `opencode-go/mimo-v2.5`              | 131,072              | 112,000        | 32,768              |
-| Gemma 4 31B（OllamaCloud）            | `ollamacloud/gemma4:31b`             | 32,768               | 28,000         | 16,384              |
-| Nemotron 3 Super（OllamaCloud）       | `ollamacloud/nemotron-3-super`       | 32,768               | 28,000         | 16,384              |
-| GPT-OSS 20B（OllamaCloud）            | `ollamacloud/gpt-oss:20b`            | 32,768               | 28,000         | 16,384              |
-| DeepSeek V4 Flash（OllamaCloud）      | `ollamacloud/deepseek-v4-flash`      | 65,536               | 56,000         | 16,384              |
-| Gemini 3 Flash Preview（OllamaCloud） | `ollamacloud/gemini-3-flash-preview` | 1,000,000            | 850,000        | 32,768              |
-| GLM-5 Turbo                           | `glm/glm-5-turbo`                    | 131,072              | 112,000        | 16,384              |
-| GLM-4.7 Flash                         | `glm/glm-4.7-flash`                  | 131,072              | 112,000        | 16,384              |
-| Mistral Large Latest                  | `mistral/mistral-large-latest`       | 262,144              | 220,000        | 16,384              |
+| 模型                                 | OmniRoute ID                         | 上下文窗口           | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | -------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k 可靠（最大 1M） | 350,000        | 32,768              |
+| Kimi K2.7（思考）                    | `kmc/kimi-k2.7`                      | 131,072              | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072              | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max（思考）            | `glm/glm-5.2`                        | 131,072              | 112,000        | 32,768              |
+| MiMo V2.5 Pro（思考）                | `opencode-go/mimo-v2.5-pro`          | 131,072              | 112,000        | 32,768              |
+| Qwen 3.7 Plus（思考）                | `opencode-go/qwen3.7-plus`           | 32,768               | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072              | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000            | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072              | 112,000        | 32,768              |
+| 杰玛 4 31B (OllamaCloud)             | `ollamacloud/gemma4:31b`             | 32,768               | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768               | 28,000         | 16,384              |
+| GPT-OSS 20B（OllamaCloud）           | `ollamacloud/gpt-oss:20b`            | 32,768               | 28,000         | 16,384              |
+| DeepSeek V4 闪存 (OllamaCloud)       | `ollamacloud/deepseek-v4-flash`      | 65,536               | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000            | 850,000        | 32,768              |
+| GLM-5涡轮                            | `glm/glm-5-turbo`                    | 131,072              | 112,000        | 16,384              |
+| GLM-4.7 闪存                         | `glm/glm-4.7-flash`                  | 131,072              | 112,000        | 16,384              |
+| Mistral大号最新                      | `mistral/mistral-large-latest`       | 262,144              | 220,000        | 16,384              |
 
-> **压缩公式：** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`。超过 20k 的值不会改变压缩触发点。
+> **压实公式：** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`.高于 20k 的值不会改变压缩触发器。
 
-> **经验法则：** 将 `model_auto_compact_token_limit` 设置为 `model_context_window` 的 85–88%。切勿超过 90% — 超过该值会被静默忽略。
+<!-- -->
+
+> **经验法则：**将`model_auto_compact_token_limit`设置为`model_context_window`的 85–88%。永远不要超过90% —默默地忽略。
 
 ---
 
@@ -155,6 +157,22 @@ OmniRoute 中的所有 Codex 模型都使用 `cx/` 前缀：
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini |
 
 其他提供者使用各自的前缀（`kmc/`、`glm/`、`ds/`、`ollamacloud/`、`opencode-go/`、`mistral/`）——该前缀与 OmniRoute 提供者别名一致。
+
+---
+
+## 其他提供者模型的代码模式和多代理
+
+在OmniRoute提供给Codex模型目录中（`/v1/models?catalog=codex`，以及从Codex卡写入的文件），只有`codex/*`模型提供代码模式和多代理。其他模型获得普通 shell 工具，因为其中一些模型无法使用代码模式工具。
+
+如果模型可以很好地处理它们，请选择使用`code_mode`覆盖。该请求需要管理登录名或密钥：
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+使用`auto/cheap`作为该自动路由的目标，使用`combo/<name>`作为组合或普通`auto`。要撤消它，请使用相同的`target`和`key`作为查询参数发送`DELETE`。如果Codex从文件中读取目录，请再次应用Codex卡。
 
 ---
 
@@ -270,36 +288,36 @@ codex -p chat     # cx/gpt-5.5，未设置 effort（服务器默认值）
 
 ---
 
-## 使用 `omniroute setup-codex` 自动生成配置文件
+## 使用`omniroute setup-codex`自动生成配置文件
 
-如果你在 VPS 上运行 OmniRoute，可以根据实时模型目录自动生成配置文件：
+如果您在VPS上运行OmniRoute，您可以从实时模型目录自动生成配置文件：
 
 ```bash
-# 从 VPS 运行（使用端口 20128 上的本地 OmniRoute）
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# 从任意机器运行——指向你的 VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# 预览而不写入文件
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# 仅生成 GLM 和 Kimi 配置文件
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# 写入自定义目录
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-该命令会获取 `/v1/models`，对已知模型使用经过调优的配置，对其他兼容的文本模型则回退使用目录元数据，并为每个模型写入 `~/.codex/<name>.config.toml`。此操作具有幂等性，可以安全地重复运行。
+该命令获取`/v1/models`，使用已知模型的调整配置文件，回退到其他兼容文本模型的目录元数据，并为每个模型写入`~/.codex/<name>.config.toml`。幂等—可以安全地重新运行。
 
-如果基础 `config.toml` 中没有 `model_providers.omniroute` 定义，显式运行 `setup-codex` 时，会使用所选的本地或远程端点，在每个生成的覆盖配置中包含该定义。基础文件不会被修改。现有的提供者定义会被继承，包括其端点和身份验证设置。如果基础 TOML 无效，系统将在写入配置文件之前停止生成。
+如果基本`config.toml`没有`model_providers.omniroute`定义，则显式`setup-codex`使用选定的本地或远程端点在每个生成的覆盖中包含该定义。它保持基本文件不变。继承现有提供程序定义，包括其端点和身份验证设置。无效的基本TOML在写入配置文件之前停止生成。
 
-当你提供 `--api-key` 或 `OMNIROUTE_API_KEY` 时，新定义的提供者会引用 `env_key = "OMNIROUTE_API_KEY"`；密钥本身绝不会被保存，也不会显示在预览中。请在启动 Codex 的环境中设置该变量。如果未提供密钥，则新定义不会要求密钥，适用于配置为接受未经身份验证请求的 OmniRoute 实例。
+当您提供`--api-key`或`OMNIROUTE_API_KEY`时，新定义的提供者引用`env_key = "OMNIROUTE_API_KEY"`；密钥本身永远不会在预览中保存或打印。在启动Codex环境中设置该变量。如果没有提供密钥，对于配置为接受未经身份验证的请求OmniRoute实例，新定义没有密钥要求。
 
-下文所述的可选目录自动同步功能会保留覆盖配置中已有的提供者定义，但不会引导创建新的提供者设置；请先通过显式设置或仪表板配置提供者。试运行预览中会省略现有的提供者设置，因为其中可能包含由运维人员管理的凭据。
+下面描述的选择加入目录自动同步会保留覆盖层中已有的提供程序定义，但不会引导新的提供程序设置；首先使用显式设置或仪表板配置提供程序。试运行预览中会忽略现有的提供程序设置，因为它们可能包含操作员管理的凭据。
 
-成功发现或导入提供者模型并更改实时目录后，OmniRoute 还可以**自动同步**这些相同的配置文件。此功能**需要主动启用，默认关闭**：可在 **CLI Code 仪表板**中切换该功能（“CLI 配置文件自动同步”→ Codex），或设置 `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true`（它也遵循 `CLI_ALLOW_CONFIG_WRITES`，该设置默认启用）。启用后，它只会写入单独的 `~/.codex/*.config.toml` 配置文件；绝不会更改当前使用的/默认的 `~/.codex/config.toml`、Codex-lb 设置、身份验证或提供者选择。
+OmniRoute还可以**自动同步**在成功的提供者模型discovery/import更改实时目录后，这些相同的配置文件。这是**默认选择加入和关闭**：从**CLI代码仪表板**（“CLI配置文件自动同步” → Codex），或设置`OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` （它也支持`CLI_ALLOW_CONFIG_WRITES`，默认情况下处于启用状态）。启用后，它仅写入单独的`~/.codex/*.config.toml`配置文件；它永远不会更改active/default `~/.codex/config.toml`、Codex-lb 设置、身份验证或提供者选择。
 
 ---
 
@@ -478,11 +496,13 @@ codex debug models --bundled       # 以 JSON 格式列出内置模型目录
 
 > 在#7274中从 Codex-only `codexSessionAffinityTtlMs`重命名。旧密钥仍被接受为只读别名；新配置应该使用`sessionAffinityTtlMs`。亲和力现在适用于**任何**一旦TTL高于`0`，则不仅Codex —会看到[`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →会话关联性。
 
-> **Qoder和其他提供者。**该设置是全局性的，并且每个提供者都保留 PIN，因此`0`之上的TTL也会为一个会话保留一个Qoder帐户。 OmniRoute从会话标头（`x-session-id`、 `x-codex-session-id`、 `x-omniroute-session`、 `x-claude-code-session-id`）、正文（`metadata.session_id`、 `conversation_id`、 `session_id`、 `prompt_cache_key`）或第一条用户消息的哈希中获取会话密钥。使用`0` （默认）的TTL ，组合可以将每个回合发送到不同的Qoder帐户，并且移动到另一个帐户的回合会丢失第一个帐户的提示缓存。在PAT传输上， OmniRoute为每个请求启动一个新的`qodercli`进程，因此亲和力保留帐户，但不保留Qoder客户端会话。请参阅[《提供者指南》中的Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) 。
+<!-- -->
+
+> **Qoder和其他提供者。**该设置是全局性的，并且每个提供者都保留 PIN，因此`0`之上的TTL也会为一个会话保留一个Qoder帐户。 OmniRoute从会话标头（`x-session-id`、 `x-codex-session-id`、 `x-omniroute-session`、 `x-claude-code-session-id`）、正文（`metadata.session_id`、 `conversation_id`、 `session_id`、 `prompt_cache_key`）或第一条用户消息的哈希中获取会话密钥。使用`0` （默认）的TTL，组合可以将每个回合发送到不同的Qoder帐户，并且移动到另一个帐户的回合会丢失第一个帐户的提示缓存。在PAT传输上， OmniRoute为每个请求启动一个新的`qodercli`进程，因此亲和力保留帐户，但不保留Qoder客户端会话。请参阅[《提供者指南》中的Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport)。
 
 **当它保持在 0 时会破坏什么**
 
-多轮Codex对话的每一轮都由主动组合策略独立路由，并且可以落在**每回合不同的账户**。这会破坏上游会话/提示缓存的连续性。当TTL大于`0` （ `src/sse/services/auth.ts`中的`extractSessionAffinityKey` ）时， OmniRoute仅参考Codex会话标头（`x-codex-session-id` / `x-session-id` / `x-omniroute-session`）和正文字段，例如`prompt_cache_key` / `session_id` 。
+多轮Codex对话的每一轮都由主动组合策略独立路由，并且可以落在**每回合不同的账户**。这会破坏上游会话/提示缓存的连续性。当TTL大于`0` （ `src/sse/services/auth.ts`中的`extractSessionAffinityKey` ）时， OmniRoute仅参考Codex会话标头（`x-codex-session-id` / `x-session-id` / `x-omniroute-session`）和正文字段，例如`prompt_cache_key` / `session_id`。
 
 **建议用于多小时的单一任务**
 
@@ -526,7 +546,7 @@ STREAM_IDLE_TIMEOUT_MS=7200000
 FETCH_BODY_TIMEOUT_MS=7200000
 ```
 
-更改这些环境变量后重新启动OmniRoute 。
+更改这些环境变量后重新启动OmniRoute。
 
 ### 具体配方—多小时Codex任务
 

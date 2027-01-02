@@ -177,17 +177,21 @@ Ustrajao na `<DATA_DIR>/server.env`. `DATA_DIR` rješava na:
 
 ## Pronalaženje datoteke okruženja
 
-Prije pokretanja servera, glavni proces (`getPreferredEnvFilePath()` u `electron/main.js`) bira** jedan** `.env` datoteka: prva od ovih koja postoji.
+Prije pokretanja servera, glavni proces (`readEnvFile()` u `electron/lib/envFileRules.js`) bira** jedan** `.env` datoteka: prva od ovih koja postoji.
 
 1. `$DATA_DIR/.env`, kada je `DATA_DIR` postavljen u okruženju s kojim je aplikacija pokrenuta.
 2. `<resolved DATA_DIR>/.env`, koristeći iste zadane postavke kao gore: `%APPDATA%\omniroute\.env` na Windows, `$XDG_CONFIG_HOME/omniroute/.env` ili `~/.omniroute/.env` na Linux i macOS.
-3. `.env` u radnom direktoriju procesa.
+3. `.env` u radnom direktoriju procesa, folderu iz kojeg je aplikacija otvorena.
 
-Glavni proces čita samo tu datoteku; kasniji kandidati se ne spajaju. Serversko okruženje se tada gradi sa ovim prioritetom (prvo najviše):
+Prva dva mogu postaviti svaku varijablu. Treći slijedi isto pravilo kao i komandna linija: može postaviti samo `REQUIRE_API_KEY` (da ga uključi), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` i `FORCE_COLOR`. Kada ima druge linije, poruka im daje imena i prikazuje datoteku u koju ih treba premjestiti. U načinu rada bez glave imena idu samo u dnevnik. Ako je jedan od redova `DATA_DIR`, napišite punu putanju te mape u novu datoteku.
+
+Glavni proces čita samo datoteku koju je odabrao; kasniji kandidati se ne spajaju. Serversko okruženje se tada gradi sa ovim prioritetom (prvo najviše):
 
 1. Electron procesno okruženje (varijable naslijeđene od onoga što je pokrenulo aplikaciju).
 2. Odabrana `.env` datoteka.
 3. `<DATA_DIR>/server.env` (gore tajne za pokretanje).
+
+Prazna vrijednost nikada ne zamjenjuje onu sa nižeg nivoa, tako da `JWT_SECRET=` u kopiji `.env.example` ostavlja sačuvanu tajnu u upotrebi.
 
 Procesno okruženje se snima kada se aplikacija pokrene, tako da varijabla sistemskog ili korisničkog okruženja postavljena dok je aplikacija pokrenuta (uključujući i dok se nalazi u traci nakon što je prozor zatvoren) ne stiže do servera dok se aplikacija potpuno ne zatvori i ponovo pokrene. Za dugmad za vrijeme izvođenja kao što je `CONTEXT_LENGTH_<PROVIDER>` (pogledajte [Varijable okruženja: dužina konteksta po dobavljaču](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), preferirajte `.env` datoteku, a zatim potpuno zatvorite (tray,** Prestani** ) i ponovo pokrenuti.
 
@@ -197,6 +201,15 @@ Procesno okruženje se snima kada se aplikacija pokrene, tako da varijabla siste
 - macOS: `titleBarStyle: "hiddenInset"`, semafor na `{ x: 16, y: 16 }`.
 - Windows/Linux: izvorna naslovna traka.
 - Dugme za zatvaranje se minimizira u ležište; Tray meni ima** Otvori OmniRoute** ,** Otvorite Dashboard** (vanjski pretraživač),** Port servera** podmeni,** Provjerite ima li ažuriranja** ,** Prestani** .
+
+### Trčanje bez prozora
+
+Pokrenite aplikaciju pomoću `--headless` da pokrenete njen server bez prozora i ikone u traci. Ne otvara pretraživač umjesto vas: otvorite kontrolnu tablu na `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` takođe isključuje kontrolnu tablu (pogledajte [Headless Mode](./HEADLESS.md) ).
+
+- **Napišite tačno `true`.** Server i CLI također prihvataju `1`, `yes` i `on`. U aplikaciji te vrijednosti otvaraju prozor na `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Postavite ga u okruženje iz kojeg se aplikacija pokreće.** `.env` datoteka stiže do servera, ali ne i do prozora, tako da se pojavljuje ista greška, čak i sa `true`.
+- **Da provjerite da li radi,** otvori `http://127.0.0.1:20128/api/monitoring/health`. Ponovo pokretanje aplikacije ne pokazuje ništa.
+- **da to zaustavim,** koristite terminal koji je pokrenuo aplikaciju. Bez tacne nema** Prestani** meni, a aplikacija tamo ispisuje `Press Ctrl+C to terminate the process.` kada je njen server spreman.
 
 ## Politika sigurnosti sadržaja
 

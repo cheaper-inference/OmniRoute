@@ -12,18 +12,18 @@ OmniRoute-ը ներառում է պրոքսիների կառավարման լի�
 
 ## Բովանդակություն
 
-- [Ինչո՞ւ օգտագործել պրոքսիներ](#why-use-proxies)
+- [Ինչու՞ օգտագործել վստահված անձինք:](#why-use-proxies)
 - [Ճարտարապետության ակնարկ](#architecture-overview)
-- [Պրոքսիների 4-մակարդակ համակարգ](#4-level-proxy-system)
-- [Պրոքսիների ռեեստր (CRUD)](#proxy-registry-crud)
-- [1proxy անվճար շուկա](#1proxy-free-proxy-marketplace)
-- [Պրոքսիների ռոտացիա](#proxy-rotation)
-- [Հայտնաբերումից պաշտպանություն և աննկատություն](#anti-detection--stealth)
-- [Ելքային պրոքսիի ռեժիմներ](#upstream-proxy-modes)
-- [Կառավարման վահանակի միջերես](#dashboard-ui)
-- [API տեղեկատու](#api-reference)
-- [Միջավայրի փոփոխականներ](#environment-variables)
-- [Խնդիրների լուծում](#troubleshooting)
+- [4-Մակարդակ վստահված անձի համակարգ](#4-level-proxy-system)
+- [Վստահված անձի ռեեստր (CRUD)](#proxy-registry-crud)
+- [1 վստահված անձի անվճար շուկա](#1proxy-free-proxy-marketplace)
+- [Վստահված անձի ռոտացիա](#rotation-strategies)
+- [Հակահայտնաբերում և գաղտնիություն](#anti-detection--stealth)
+- [Վերին հոսքի վստահված անձի ռեժիմներ](#upstream-proxy-modes)
+- [Վահանակ UI](#dashboard-ui)
+- [API Հղում](#api-reference)
+- [Շրջակա միջավայրի փոփոխականներ](#environment-variables)
+- [Անսարքությունների վերացում](#troubleshooting)
 
 ---
 

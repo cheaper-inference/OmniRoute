@@ -47,7 +47,7 @@ bytes e compara-os com os bytes mágicos conhecidos das plataformas:
 
 Bytes mágicos incompatíveis → o ficheiro é ignorado e o processo de recurso prossegue para o passo seguinte.
 
-## Verificar o controlador ativo
+## Verificação do driver ativo
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ Implementação:
 - `scripts/postinstall.mjs` — hook pós-instalação do npm (preparação não fatal)
 - `src/lib/db/core.ts` — exportações de `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topologia de escritor único (HA não suportada)
+## Topologia de gravador único (HA sem suporte)
 
-A cadeia de controladores alternativos acima continua a ser executada num **único processo**. Por predefinição, o SQLite
-do OmniRoute tem **um único escritor**:
+A cadeia de fallback do driver acima ainda funciona** um processo** . O padrão SQLite OmniRoute é um** escritor solteiro** :
 
-- Não ligue duas réplicas do OmniRoute ao mesmo ficheiro `storage.sqlite`.
-- Um reinício do contentor, uma implementação Recreate, uma interrupção por OOM ou um reinício por HEALTHCHECK termina
-  todas as sessões SSE em curso. Não existe qualquer drenagem de sessões no percurso padrão.
-- Uma verificação de atividade do orquestrador que interprete um `/healthz` lento como indisponível encerrará a única
-  réplica. Prefira verificações de atividade por TCP + verificações de prontidão HTTP em `/healthz`. Consulte o
-  [Guia do Docker — disponibilidade](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  e as [recomendações de sondas do Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Não anexe duas réplicas OmniRoute ao mesmo ficheiro `storage.sqlite`.
+- Numa nova instalação e após uma atualização, o primeiro processo que abre a base de dados cria-a ou migra-a. Qualquer outro processo OmniRoute na mesma máquina que o abra, por exemplo, um editor que execute `omniroute --mcp`, regista que está à espera e continua quando o primeiro termina. Se o primeiro processo morrer, o seguinte assumirá o controlo imediatamente. Se estiver ativo, mas não terminar em 10 minutos, o processo de espera será interrompido com um erro. A espera utiliza um ficheiro vazio junto ao banco de dados, `storage.sqlite.migration-lock`. Deixe esse ficheiro no lugar.
+- Uma reinicialização de contentor, implantação de recriação, OOM kill ou reinicialização HEALTHCHECK descarta todas as sessões SSE em curso. Não há drenagem de sessão no percurso do stock.
+- A vivacidade do orquestrador que trata um `/healthz` lento como morto matará a única réplica. Prefira TCP vivacidade + HTTP `/healthz` prontidão. Consulte [o Guia Docker de disponibilidade —](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) e [as recomendações do probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

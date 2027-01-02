@@ -10,17 +10,16 @@ OmniRoute ships a family of `setup-*` commands that configure a coding CLI (Code
 
 பட்டியல் மற்றும் ஆட்டோமேஷன் கட்டளைகள் பல்வேறு கருவிகளை உள்ளடக்கியது:
 
-| மேற்பரப்பு                     | எண்ணு           | அது என்ன அர்த்தம்                                                                                                                           |
-| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| கருவி பட்டியல்                 | 39              | கையேடு மற்றும் IDE ஒருங்கிணைப்புகள் உட்பட ஆவணப்படுத்தப்பட்ட குறியீட்டு கருவிகள் மற்றும் முகவர்கள்                                           |
-| `omniroute setup-omp`          | ஓ மை பை (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME வழியாக விசை) + விருப்பமான `modelRoles` `~/.omp/agent/config.yml` இல் ஒன்றிணை | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | இரண்டும் |
-| `omniroute run <target>`       | 8               | இலக்கின் இறுதிப்புள்ளி, நற்சான்றிதழ்கள் மற்றும் மாதிரியை வழங்கும் அடாப்டர்களை துவக்கவும்                                                    |
-| `omniroute configure <target>` | 12              | `setup-*` கட்டளைகளால் ஆதரிக்கப்படும் ஊடாடும் உள்ளமைவு செய்முறைகள்                                                                           |
-| `setup-*` கட்டளைகள்            | 16              | guided/manual எடிட்டர் அமைப்பு உட்பட பதிவுசெய்யப்பட்ட அமைவு கட்டளைகள்                                                                       |
+| மேற்பரப்பு                       | எண்ணுங்கள் | அது என்ன அர்த்தம்                                                                    |
+| ------------------------------ | ------- | -------------------------------------------------------------------------------- |
+| கருவி பட்டியல்                   | 39      | கையேடு மற்றும் IDE ஒருங்கிணைப்புகள் உட்பட ஆவணப்படுத்தப்பட்ட குறியீட்டு கருவிகள் மற்றும் முகவர்கள் |
+| `omniroute run <target>`       | 8       | இலக்கின் இறுதிப்புள்ளி, நற்சான்றிதழ்கள் மற்றும் மாதிரியை வழங்கும் அடாப்டர்களை துவக்கவும்         |
+| `omniroute configure <target>` | 12      | `setup-*` கட்டளைகளால் ஆதரிக்கப்படும் ஊடாடும் உள்ளமைவு செய்முறைகள்                         |
+| `setup-*` கட்டளைகள்              | 16      | guided/manual எடிட்டர் அமைப்பு உட்பட பதிவுசெய்யப்பட்ட அமைவு கட்டளைகள்                     |
 
 2026-11-17 அன்று [டூல் மேனிஃபெஸ்ட்](../../config/cli-tools-manifest.json) மற்றும் [கட்டளைப் பதிவேட்டை](../../bin/cli/commands/registry.mjs) எண்ணிக்கைகள் பிரதிபலிக்கின்றன. ஒரு அட்டவணை உள்ளீடு ஒரு வெளியீட்டு அடாப்டரைக் குறிக்காது. முழு சரக்குக்கான [CLI கருவி பட்டியலைப்](../reference/CLI-TOOLS.md) பார்க்கவும்.
 
-ஒரு பொதுவான துவக்கி — `omniroute run <target>` —, இது `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` அல்லது `omp` ஆகியவற்றை சரியான env உட்செலுத்தப்பட்டு, எந்த கட்டமைப்பையும் எழுதாமல் உருவாக்குகிறது. இலக்குகள் மற்றும் அவற்றின் மாற்றுப்பெயர்கள் நியமன மேனிஃபெஸ்ட் `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) இலிருந்து வந்தவை, மேலும் `omniroute completion` ஆனது மேனிஃபெஸ்ட்-பெறப்பட்ட இலக்கு வார்த்தைகளையே வழங்குகிறது. `omniroute launch <tool>` ஒரு துவக்க அமர்வு டோக்கன் மற்றும் நீங்கள் இணைக்கப்பட்ட வழங்குநர்களிடமிருந்து உருவாக்கப்பட்ட மாதிரி பட்டியல் மூலம் ஆதரிக்கப்படும் குறியீட்டு கருவியைத் தொடங்குகிறது, மேலும் எதுவும் இயங்காதபோது உள்ளூர் நுழைவாயிலைத் தானாகத் தொடங்குகிறது ( [LAUNCH.md](./LAUNCH.md) பார்க்கவும்). ஒரு கருவியின் பெயர் (Claude குறியீடு) மற்றும் `omniroute launch-codex` (Codex) — இல்லாமல் — `omniroute launch` என்ற லெகசி டூல் லாஞ்சர்கள் கிடைக்கின்றன.
+ஒரு பொதுவான துவக்கி — `omniroute run <target>` — உள்ளது, இது `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` அல்லது `omp` ஆகியவற்றை சரியான env உட்செலுத்தப்பட்டு, எந்த கட்டமைப்பையும் எழுதாமல் உருவாக்குகிறது. இலக்குகள் மற்றும் அவற்றின் மாற்றுப்பெயர்கள் நியமன மேனிஃபெஸ்ட் `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) இலிருந்து வந்தவை, மேலும் `omniroute completion` ஆனது மேனிஃபெஸ்ட்-பெறப்பட்ட இலக்கு வார்த்தைகளையே வழங்குகிறது. `omniroute launch <tool>` ஒரு துவக்க அமர்வு டோக்கன் மற்றும் நீங்கள் இணைக்கப்பட்ட வழங்குநர்களிடமிருந்து உருவாக்கப்பட்ட மாதிரி பட்டியல் மூலம் ஆதரிக்கப்படும் குறியீட்டு கருவியைத் தொடங்குகிறது, மேலும் எதுவும் இயங்காதபோது உள்ளூர் நுழைவாயிலைத் தானாகத் தொடங்குகிறது ( [LAUNCH.md](./LAUNCH.md) பார்க்கவும்). ஒரு கருவியின் பெயர் (Claude Code) மற்றும் `omniroute launch-codex` (Codex) — இல்லாமல் — `omniroute launch` என்ற லெகசி டூல் லாஞ்சர்கள் கிடைக்கின்றன.
 
 வழங்குநரின் ஆன்போர்டிங் அதே local/remote சூழலில் இருந்து கிடைக்கிறது. கீழே உள்ள API-முதல் கட்டளைகள் மேலாண்மை அங்கீகாரத்தை வழங்குநரின் நற்சான்றிதழ்களிலிருந்து தனித்தனியாக வைத்திருக்கின்றன மற்றும் கட்டமைக்கப்பட்ட வெளியீட்டில் நற்சான்றிதழை அச்சிடாது:
 
@@ -34,11 +33,11 @@ omniroute providers remove <connection-id> --yes
 
 ஸ்கிரிப்டுகளுக்கு, `--credential-stdin` அல்லது `--credential-env` ஐ விரும்பு; கட்டுப்படுத்தப்பட்ட உள்ளூர் பயன்பாட்டிற்காக `--credential` தக்கவைக்கப்படுகிறது. `providers remove` ஊடாடாத முனையத்தில் `--yes` தேவைப்படுகிறது, மேலும் ஐந்து கட்டளைகளும் செயலில் உள்ள சூழல் அல்லது உலகளாவிய `--base-url`/`--api-key` விருப்பங்களை மதிக்கின்றன.
 
-வழங்குநர் தேர்வாளர்கள் தெளிவற்ற ID முன்னொட்டுகள், பெயர்கள் அல்லது வழங்குநர் பெயர்களை நிராகரிக்கின்றனர்; பல இணைப்புகள் பொருந்தும்போது முழு இணைப்பு ID பயன்படுத்தவும். சேமித்த இணைப்பைத் திரும்பப் படிக்கும் கட்டளைகளை உருவாக்கி திருத்தவும், மேலும் அகற்றுதல் அதை இனி படிக்க முடியாது என்பதைச் சரிபார்க்கிறது. ஒரு இறக்குமதி ஏற்கனவே இருக்கும் provider/name ஜோடியைத் தவிர்க்கிறது. இறக்குமதி செய்யப்பட்ட உள்ளீடுகள் CLI க்கு வழங்கப்பட்ட மேலாண்மை இறுதிப்புள்ளி, சூழல் அல்லது மேலாண்மை சான்றுகளை மேலெழுத முடியாது.
+வழங்குநர் தேர்வாளர்கள் தெளிவற்ற ID முன்னொட்டுகள், பெயர்கள் அல்லது வழங்குநர் பெயர்களை நிராகரிக்கின்றனர்; பல இணைப்புகள் பொருந்தும்போது முழு இணைப்பு ID பயன்படுத்தவும். சேமித்த இணைப்பைத் திரும்பப் படிக்கும் கட்டளைகளை உருவாக்கி திருத்தவும், மேலும் அதை அகற்றுவது இனி படிக்க முடியாது என்பதைச் சரிபார்க்கிறது. ஒரு இறக்குமதி ஏற்கனவே இருக்கும் provider/name ஜோடியைத் தவிர்க்கிறது. இறக்குமதி செய்யப்பட்ட உள்ளீடுகள் CLI க்கு வழங்கப்பட்ட மேலாண்மை இறுதிப்புள்ளி, சூழல் அல்லது மேலாண்மை சான்றுகளை மேலெழுத முடியாது.
 
 இரண்டு பணக்கார ஒருங்கிணைப்புகளின் ஒரு முறை, கையால் எழுதப்பட்ட அடிப்படை அமைப்பிற்கு, ஒவ்வொரு கருவிக்கும் ஆழமான டைவ்ஸைப் பார்க்கவும்:
 
-- [Claude குறியீடு கட்டமைப்பு](./CLAUDE-CODE-CONFIGURATION.md)
+- [Claude Code கட்டமைப்பு](./CLAUDE-CODE-CONFIGURATION.md)
 - [Codex CLI கட்டமைப்பு](./CODEX-CLI-CONFIGURATION.md)
 - [ரிமோட் மோட்](./REMOTE-MODE.md) — உங்கள் லேப்டாப்பில் இருந்து ரிமோட் OmniRoute (VPS / Tailnet) ஐ இயக்கவும்
 - [VS குறியீடு Copilot அரட்டை](./VSCODE-COPILOT.md) — OmniCopilot நீட்டிப்பு; எடிட்டரின் உள்ளே இருந்து உங்களுக்காக இந்த `setup-*` கட்டளைகளை இயக்க முடியும்
@@ -49,28 +48,29 @@ omniroute providers remove <connection-id> --yes
 
 ஒவ்வொரு கட்டளையும் மதிக்கிறது** செயலில் சூழல்** ( `omniroute connect` உடன் அமைக்கவும், [ரிமோட் பயன்முறையைப்](./REMOTE-MODE.md) பார்க்கவும்) அல்லது வெளிப்படையான `--remote <url> --api-key <key>` கொடிகள். கீழே உள்ள "லோக்கல் vs ரிமோட்" என்பதன் பொருள்: கொடிகள் இல்லாமல் அது `http://localhost:20128` குறிவைக்கிறது ; `--remote` உடன் (அல்லது செயலில் உள்ள தொலைநிலை சூழல்) இது அந்த சேவையகத்தை பின்தளமாக உள்ளமைக்கிறது மற்றும் உள்ளமைவில் உள்ளமைவை எழுதுகிறது. பட்டியல் அடிப்படையிலான சமையல் குறிப்புகளும் அந்தச் சேவையகத்திலிருந்து மாதிரிகளைப் பெறுகின்றன.
 
-| கட்டளை                     | கருவி                          | அது என்ன எழுதுகிறது                                                                                                                                                                             | முக்கிய கொடிகள்                                                                                                                            | உள்ளூர் vs ரிமோட் |
-| -------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `omniroute setup-codex`    | OpenAI Codex CLI               | `~/.codex/<name>.config.toml` — ஒரு இணக்கமான உரை மாதிரிக்கு ஒரு சுயவிவரம் (`codex --profile <name>`)                                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | இரண்டும்          |
-| `omniroute setup-claude`   | Claude குறியீடு                | `~/.claude/profiles/<name>/settings.json` — ஒரு பொருத்தப்பட்ட மாதிரிக்கு ஒரு சுயவிவரம் (`CLAUDE_CONFIG_DIR`)                                                                                    | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | இரண்டும்          |
-| `omniroute setup-opencode` | OpenCode (openai-compatible)   | ஒவ்வொரு பட்டியல் மாதிரியுடன்`~/.config/opencode/opencode.json` — `omniroute` வழங்குநர் (`opencode -m omniroute/<model>`)                                                                        | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | இரண்டும்          |
-| `omniroute setup-cline`    | Cline                          | `~/.cline/data/{globalState,secrets}.json` (CLI பயன்முறை) + VS குறியீடு நீட்டிப்பு அமைப்புகளை அச்சிடுகிறது                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | இரண்டும்          |
-| `omniroute setup-kilo`     | கிலோ குறியீடு                  | `~/.local/share/kilo/auth.json` (CLI) + `kilocode.*` VS குறியீடு `settings.json` உடன் இணைக்கிறது                                                                                                | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | இரண்டும்          |
-| `omniroute setup-continue` | தொடரவும் / `cn` CLI            | `~/.continue/config.yaml` — `provider: openai` மாதிரிகள், `${{ secrets.OMNIROUTE_API_KEY }}` வழியாக விசை                                                                                        | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | இரண்டும்          |
-| `omniroute setup-cursor`   | Cursor                         | பயன்பாட்டில் உள்ள படிகளை — எதுவும் அச்சிடவில்லை (Cursor config என்பது ஒளிபுகா SQLite)                                                                                                           | `--remote` `--api-key` `--only` `--port`                                                                                                   | இரண்டும்          |
-| `omniroute setup-roo`      | ரூ குறியீடு                    | `~/.omniroute/roo-settings.json` (இறக்குமதி ஆவணம்) + VS குறியீடு `settings.json` இருந்தால் `roo-cline.autoImportSettingsPath` அமைக்கிறது                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | இரண்டும்          |
-| `omniroute setup-crush`    | நொறுக்கு                       | `~/.config/crush/crush.json` — `openai-compat` வழங்குநர், `$OMNIROUTE_API_KEY` வழியாக விசை                                                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | இரண்டும்          |
-| `omniroute setup-zed`      | Zed                            | `~/.config/zed/settings.json` — `openai_compatible.omniroute` வழங்குநர் (≤ 25 கருவி திறன் கொண்ட மாதிரிகள்), `$OMNIROUTE_API_KEY` வழியாக விசை                                                    | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | இரண்டும்          |
-| `omniroute setup-goose`    | வாத்து                         | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + பிரிண்ட்ஸ் என்வி செய்முறை                                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்          |
-| `omniroute setup-aider`    | உதவியாளர்                      | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + பிரிண்ட்ஸ் என்வி செய்முறை                                                                                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்          |
-| `omniroute setup-qwen`     | Qwen குறியீடு                  | `~/.qwen/settings.json` — V4 `modelProviders.openai` வரிசை + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                              | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | இரண்டும்          |
-| `omniroute setup-gemini`   | Gemini CLI (சொந்த Gemini API)  | `~/.gemini/settings.json` — அங்கீகார தேர்வு மற்றும் மாதிரி; `~/.gemini/.env` — கீ, சர்வர் ரூட் மற்றும் Gemini சூழல்                                                                             | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | இரண்டும்          |
-| `omniroute setup-5dive`    | 5 டைவ் (ஏஜென்ட் ஃப்ளீட்)       | `$HOME` — இன் கீழ் எதுவும் 5 டைவ் எழுதவில்லை** அங்கீகார சுயவிவரம்** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` வழியாக; ரூட்-மட்டும், ஃப்ளீட் ஹோஸ்டில் இயங்குகிறது          | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | இரண்டும்          |
-| `omniroute setup-whycodes` | WhyCodes                       | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); பாதை `$WHYCODES_HOME/config.toml` அல்லது `~/.whycodes/config.toml`                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்          |
-| `omniroute run <target>`   | இயக்க நேர வெளியீடு (பொதுவானது) | எதுவும் — ஸ்பான் `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` வலது env மற்றும் args உடன்; Qwen மற்றும் Gemini தற்காலிக தனிமைப்படுத்தப்பட்ட வீட்டைப் பயன்படுத்துகின்றன | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | இரண்டும்          |
-| `omniroute launch`         | Claude குறியீடு                | `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ஊசி மூலம் — எதுவும் `claude` ஐ உருவாக்கவில்லை                                                                                                       | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | இரண்டும்          |
-| `omniroute launch <tool>`  | தொடங்கக்கூடிய எந்த கருவியும்   | உங்கள் சொந்த கட்டமைப்பில் எதுவும் இல்லை: ஒரு தனிப்பட்ட டெம்ப் டிரில், ஒரு அமர்வு டோக்கனில் ஒரு துவக்க கட்டமைப்பு                                                                                | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | இரண்டும்          |
-| `omniroute launch-codex`   | OpenAI Codex CLI               | `-c` கொடிகள் வழியாக செலுத்தப்பட்ட `omniroute` வழங்குனருடன் — எதுவும் `codex` உருவாக்கவில்லை                                                                                                     | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | இரண்டும்          |
+| கட்டளை                      | கருவி                        | அது என்ன எழுதுகிறது                                                                                                                                                           | முக்கிய கொடிகள்                                                                                                                              | உள்ளூர் vs ரிமோட் |
+| -------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `omniroute setup-codex`    | OpenAI Codex CLI             | `~/.codex/<name>.config.toml` — ஒரு இணக்கமான உரை மாதிரிக்கு ஒரு சுயவிவரம் (`codex --profile <name>`)                                                                            | `--remote` `--api-key` `--only` `--dry-run` `--port` `--codex-home`                                                                        | இரண்டும்         |
+| `omniroute setup-claude`   | Claude Code                  | `~/.claude/profiles/<name>/settings.json` — ஒரு பொருத்தப்பட்ட மாதிரிக்கு ஒரு சுயவிவரம் (`CLAUDE_CONFIG_DIR`)                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--claude-home`                                                                       | இரண்டும்         |
+| `omniroute setup-opencode` | OpenCode (openai-compatible) | ஒவ்வொரு பட்டியல் மாதிரியுடன்`~/.config/opencode/opencode.json` — `omniroute` வழங்குநர் (`opencode -m omniroute/<model>`)                                                           | `--remote` `--api-key` `--only` `--model` `--dry-run` `--port`                                                                             | இரண்டும்         |
+| `omniroute setup-cline`    | Cline                        | `~/.cline/data/{globalState,secrets}.json` (CLI பயன்முறை) + VS குறியீடு நீட்டிப்பு அமைப்புகளை அச்சிடுகிறது                                                                          | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--cline-dir`                                                                | இரண்டும்         |
+| `omniroute setup-kilo`     | கிலோ குறியீடு                 | `~/.local/share/kilo/auth.json` (CLI) + `kilocode.*` VS குறியீடு `settings.json` இல் இணைத்தால்                                                                                   | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--auth-path` `--vscode-settings`                                            | இரண்டும்         |
+| `omniroute setup-continue` | தொடரவும் / `cn` CLI           | `~/.continue/config.yaml` — `provider: openai` மாதிரிகள், `${{ secrets.OMNIROUTE_API_KEY }}` வழியாக விசை                                                                      | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | இரண்டும்         |
+| `omniroute setup-cursor`   | Cursor                       | பயன்பாட்டில் உள்ள படிகளை — எதுவும் அச்சிடவில்லை (Cursor config என்பது ஒளிபுகா SQLite)                                                                                                | `--remote` `--api-key` `--only` `--port`                                                                                                   | இரண்டும்         |
+| `omniroute setup-roo`      | ரூ குறியீடு                   | `~/.omniroute/roo-settings.json` (இறக்குமதி ஆவணம்) + VS குறியீடு `settings.json` இருந்தால் `roo-cline.autoImportSettingsPath` அமைக்கிறது                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--import-path` `--vscode-settings`                                          | இரண்டும்         |
+| `omniroute setup-crush`    | Crush                        | `~/.config/crush/crush.json` — `openai-compat` வழங்குநர், `$OMNIROUTE_API_KEY` வழியாக விசை                                                                                     | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | இரண்டும்         |
+| `omniroute setup-zed`      | Zed                          | `~/.config/zed/settings.json` — `openai_compatible.omniroute` வழங்குநர் (≤ 25 கருவி திறன் கொண்ட மாதிரிகள்), `$OMNIROUTE_API_KEY` வழியாக விசை                                      | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | இரண்டும்         |
+| `omniroute setup-goose`    | வாத்து                        | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + பிரிண்ட்ஸ் என்வி செய்முறை                                                                          | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்         |
+| `omniroute setup-aider`    | உதவியாளர்                     | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + பிரிண்ட்ஸ் என்வி செய்முறை                                                                                        | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்         |
+| `omniroute setup-qwen`     | Qwen குறியீடு                 | `~/.qwen/settings.json` — V4 `modelProviders.openai` வரிசை + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | இரண்டும்         |
+| `omniroute setup-gemini`   | Gemini CLI (சொந்த Gemini API) | `~/.gemini/settings.json` — அங்கீகார தேர்வு மற்றும் மாதிரி; `~/.gemini/.env` — கீ, சர்வர் ரூட் மற்றும் Gemini சூழல்                                                                      | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | இரண்டும்         |
+| `omniroute setup-5dive`    | 5 டைவ் (ஏஜென்ட் ஃப்ளீட்)           | `$HOME` — இன் கீழ் எதுவும் 5 டைவ் எழுதவில்லை** அங்கீகார சுயவிவரம்** (`/var/lib/5dive/auth-profiles/<name>/`) `5dive agent auth set` வழியாக; ரூட்-மட்டும், ஃப்ளீட் ஹோஸ்டில் இயங்குகிறது         | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | இரண்டும்         |
+| `omniroute setup-whycodes` | WhyCodes                     | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); பாதை `$WHYCODES_HOME/config.toml` அல்லது `~/.whycodes/config.toml`                                      | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | இரண்டும்         |
+| `omniroute setup-omp`      | ஓ மை பை (`omp`)              | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME வழியாக விசை) + விருப்பமான `modelRoles` `~/.omp/agent/config.yml` இல் ஒன்றிணை                                     | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | இரண்டும்         |
+| `omniroute run <target>`   | இயக்க நேர வெளியீடு (பொதுவானது) | எதுவும் — ஸ்பான் `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` வலது env மற்றும் args உடன்; Qwen மற்றும் Gemini தற்காலிக தனிமைப்படுத்தப்பட்ட வீட்டைப் பயன்படுத்துகின்றன | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | இரண்டும்         |
+| `omniroute launch`         | Claude Code                  | `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` ஊசி மூலம் — எதுவும் `claude` ஐ உருவாக்கவில்லை                                                                                        | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | இரண்டும்         |
+| `omniroute launch <tool>`  | தொடங்கக்கூடிய எந்த கருவியும்     | உங்கள் சொந்த கட்டமைப்பில் எதுவும் இல்லை: ஒரு தனிப்பட்ட டெம்ப் டிரில், ஒரு அமர்வு டோக்கனில் ஒரு துவக்க கட்டமைப்பு                                                                                | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | இரண்டும்         |
+| `omniroute launch-codex`   | OpenAI Codex CLI             | `-c` கொடிகள் வழியாக செலுத்தப்பட்ட `omniroute` வழங்குனருடன் — எதுவும் `codex` உருவாக்கவில்லை                                                                                           | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | இரண்டும்         |
 
 கொடிகள் பற்றிய குறிப்புகள் (கட்டளை மூலத்தில் சரிபார்க்கப்பட்டது):
 
@@ -95,7 +95,7 @@ omniroute configure whycodes
 omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` தற்போது `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` மற்றும் `omp` க்கான சோதனை செய்யப்பட்ட சமையல் குறிப்புகளை வழங்குகிறது. IDE-மட்டும், MITM, மற்றும் வழிகாட்டி-மட்டும் பட்டியல் உள்ளீடுகள் வெளிப்படையான `setup-*`/ கையேடு பாய்ச்சல்களாக இருக்கும், மேலும் அவை தொடங்கக்கூடிய இலக்குகளாக வழங்கப்படவில்லை.
+`configure` தற்போது `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` மற்றும் `omp` க்கான சோதனை செய்யப்பட்ட சமையல் குறிப்புகளை வழங்குகிறது. IDE-மட்டும், MITM, மற்றும் வழிகாட்டி-மட்டும் பட்டியல் உள்ளீடுகள் வெளிப்படையான `setup-*` /manual ஓட்டங்களாகவே இருக்கும், மேலும் அவை தொடங்கக்கூடிய இலக்குகளாக வழங்கப்படவில்லை.
 
 > `setup-opencode` என்பது** இலகுரக openai-இணக்கமான** OpenCode ஒருங்கிணைப்பு. `@omniroute/opencode-plugin` நிறுவும் ஒரு பணக்கார செருகுநிரல் ஒருங்கிணைப்பு — `omniroute setup opencode` — உள்ளது. அவை வெவ்வேறு கட்டளைகள்; மேலே உள்ள அட்டவணை ஆவணங்கள் `setup-opencode`.
 >
@@ -107,12 +107,12 @@ omniroute configure omp          # per-role model picker, then delegates to setu
 
 OpenCode 2.x (2.4.5 இல் சரிபார்க்கப்பட்டது) ஒவ்வொரு மாதிரியிலும் ஒரு விருப்பமான `compatibility` தொகுதியைப் படிக்கிறது. அந்த மாதிரியின் பின்னால் உள்ள API இன் வினோதங்களைப் பற்றி இது OpenCode சொல்கிறது. `setup-opencode` எதுவும் எழுதவில்லை. தொகுதி 2.x `providers` வரைபடத்தில் மட்டுமே உள்ளது. `setup-opencode` எழுதும் `provider` உள்ளீடு அதன் மாதிரிகளில் `compatibility` புலம் இல்லை, எனவே `omniroute-compat` போன்ற புதிய ஐடியின் கீழ் இரண்டாவது வழங்குநரைச் சேர்க்கவும்.
 
-| அமைத்தல்                              | அதை அமைக்கவும்                                                                                 | OmniRoute அதை என்ன செய்கிறது                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reasoningField: "reasoning_content"` | DeepSeek, Kimi போன்ற அவர்களின் பகுத்தறிவு தேவைப்படும் சிந்தனை மாதிரிகள் திருப்பி அனுப்பப்பட்டன | OpenCode ஒவ்வொரு முந்தைய உதவி செய்தியிலும் பகுத்தறிவு புலத்தை அனுப்புகிறது. இது `requireReasoning` இயக்குகிறது, இது ஏற்கனவே DeepSeek மாதிரி ஐடிகளுக்கு OpenCode ஆன் செய்கிறது. OmniRoute தேவையான வழங்குநர்களுக்கான முந்தைய கருவி அழைப்பு திருப்பங்களில் `reasoning_content` வைத்திருக்கிறது.                                                                                                                                           |
-| `supportsPromptCacheKey: true`        | அப்ஸ்ட்ரீம் `prompt_cache_key` ஏற்கும் மாதிரிகள்                                               | OpenCode பின்னர் ஒரு நிலையான `prompt_cache_key` அனுப்புகிறது. OmniRoute ஆனது கிளையன்ட் அனுப்பிய ஒரு விசையை சொந்தமாக உருவாக்குவதற்குப் பதிலாக வைத்திருக்கிறது, ஒரு காம்போ கேச் ஹிட்களுக்கான இலக்கை ஆர்டர் செய்யும் போது அதை அஃபினிட்டி கீயாகப் பயன்படுத்துகிறது, மேலும் அதை OpenAI- வடிவ அமைப்பில் வைத்திருக்கும். இது NVIDIA NIM க்கான விசையை கைவிடுகிறது. அப்ஸ்ட்ரீம் தெரியாத உடல் புலங்களை நிராகரிக்கும்போது அதை அமைக்காமல் விடவும். |
+| அமைத்தல்                                | அதை அமைக்கவும்                                                                       | OmniRoute அதை என்ன செய்கிறது                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | DeepSeek, Kimi போன்ற அவர்களின் பகுத்தறிவு தேவைப்படும் சிந்தனை மாதிரிகள் திருப்பி அனுப்பப்பட்டன | OpenCode ஒவ்வொரு முந்தைய உதவி செய்தியிலும் பகுத்தறிவு புலத்தை அனுப்புகிறது. இது `requireReasoning` இயக்குகிறது, இது ஏற்கனவே DeepSeek மாதிரி ஐடிகளுக்கு OpenCode ஆன் செய்கிறது. OmniRoute தேவையான வழங்குநர்களுக்கான முந்தைய கருவி அழைப்பு திருப்பங்களில் `reasoning_content` வைத்திருக்கிறது.                                                                                                                    |
+| `supportsPromptCacheKey: true`        | அப்ஸ்ட்ரீம் `prompt_cache_key` ஏற்கும் மாதிரிகள்                                           | OpenCode பின்னர் ஒரு நிலையான `prompt_cache_key` அனுப்புகிறது. OmniRoute ஆனது கிளையன்ட் அனுப்பிய ஒரு விசையை சொந்தமாக உருவாக்குவதற்குப் பதிலாக வைத்திருக்கிறது, ஒரு காம்போ கேச் ஹிட்களுக்கான இலக்கை ஆர்டர் செய்யும் போது அதை அஃபினிட்டி கீயாகப் பயன்படுத்துகிறது, மேலும் அதை OpenAI- வடிவ அமைப்பில் வைத்திருக்கும். இது NVIDIA NIM க்கான விசையை கைவிடுகிறது. அப்ஸ்ட்ரீம் தெரியாத உடல் புலங்களை நிராகரிக்கும்போது அதை அமைக்காமல் விடவும். |
 
-இயல்புநிலை பயன்முறையில் OmniRoute வழங்கும் Claude மாதிரிகளுக்கு`cacheFormat` எந்த விளைவையும் ஏற்படுத்தாது. OmniRoute Claude கோரிக்கைகளில் அதன் சொந்த கேச் பிரேக் பாயிண்ட்களை வைக்கிறது மற்றும் OpenCode சேர்க்கும் `cache_control` குறிப்பான்களை குறைக்கிறது, ஏனெனில் இது கிளையன்ட் குறிப்பான்களை Claude குறியீட்டிற்கு மட்டுமே வைத்திருக்கிறது (மற்றும் DigitalOcean இலக்குகளில் வெளிப்படையான குறிப்பான்களுக்கு). `Always Preserve Client Cache` அமைப்பு OpenAI-வடிவ குறிப்பான்களை ஏற்கும் வழங்குநர்களுக்கு மாற்றுகிறது.
+இயல்புநிலை பயன்முறையில் OmniRoute வழங்கும் Claude மாதிரிகளுக்கு`cacheFormat` எந்த விளைவையும் ஏற்படுத்தாது. OmniRoute Claude கோரிக்கைகளில் அதன் சொந்த கேச் பிரேக் பாயிண்ட்களை வைக்கிறது மற்றும் OpenCode சேர்க்கும் `cache_control` குறிப்பான்களைக் குறைக்கிறது, ஏனெனில் கிளாட்-வடிவ இலக்குகளில் கிளையன்ட் குறிப்பான்களை Claude Code க்கு மட்டுமே வைத்திருக்கும் (மற்றும் DigitalOcean இலக்குகளில் வெளிப்படையான குறிப்பான்களுக்கு). பெட்ராக் மற்றும் OpenRouter `anthropic/*` மாதிரிகள் போன்ற OpenAI-வடிவ குறிப்பான்களை ஏற்றுக்கொள்ளும் இலக்குகள் ஒவ்வொரு கிளையண்டின் குறிப்பான்களையும் வைத்திருக்கின்றன.
 
 ```json
 {
@@ -138,6 +138,16 @@ OpenCode 2.x (2.4.5 இல் சரிபார்க்கப்பட்ட�
 ```
 
 `/v1/models` இலிருந்து மாதிரி ஐடிகளைப் பயன்படுத்தவும். `opencode -m omniroute-compat/<model id>` உள்ள ஒன்றைத் தேர்ந்தெடுக்கவும். ஒரு கிளையன்ட் குறையும் காரணத்தை OmniRoute எவ்வாறு மீட்டெடுக்கிறது என்பதற்கு [ரீசனிங் ரீப்ளே கேச்](../routing/REASONING_REPLAY.md) பார்க்கவும்.
+
+---
+
+## OpenCode 2.x: Gemini மாதிரிகள் மற்றும் `google` வழங்குநர்
+
+OmniRoute `/v1beta/models/<model>:generateContent` மற்றும் `:streamGenerateContent` இன் கீழ் API உருவாக்க Gemini வழங்குகிறது. இதற்கு `/v1beta/interactions` வழி இல்லை: ஒரு கோரிக்கை `404` க்கு `unknown_route` குறியீட்டுடன் பதிலளிக்கிறது.
+
+OpenCode 2.x இல், `google` வழங்குநர் இந்த இரண்டு APIs ஐப் பயன்படுத்தலாம். OpenCode அதன் மாதிரி பட்டியலில் இருந்து ஒன்றைத் தேர்ந்தெடுக்கிறது, மேலும் நீங்கள் அமைக்கும் `baseURL` அந்தத் தேர்வை மாற்றாது. இண்டராக்ஷன்ஸ் API க்கு அட்டவணை குறிக்கும் மாதிரிக்கு, `settings.baseURL` க்கு OmniRoute `google` வழங்குநர் விடுபட்ட வழியை அழைத்து `404` இல் தோல்வியடைகிறார்.
+
+அத்தகைய மாதிரியைப் பயன்படுத்த, `google` வழங்குநரின் `baseURL` அமைக்க வேண்டாம். அதற்குப் பதிலாக OpenAI-இணக்கமான வழங்குநரைச் சேர்க்கவும், மேலே உள்ள பிரிவில் `omniroute-compat` போன்ற அதே வடிவத்தில்: தொகுப்பு `@opencode/ai/providers/openai-compatible` மற்றும் `baseURL` `http://localhost:20128/v1`. `/v1/models` இலிருந்து மாதிரி ஐடியைப் பயன்படுத்தி, அதை `opencode -m omniroute-compat/<model id>` உடன் தேர்ந்தெடுக்கவும். `omniroute setup-opencode` ஏற்கனவே OpenAI-இணக்கமான வழங்குநரை எழுதுகிறது, அதனால் இந்த பிரச்சனை இல்லை.
 
 ---
 
@@ -194,34 +204,34 @@ omniroute run claude -- --print-system-prompt "review this diff"
 
 ---
 
-## தொலைநிலைப் பயன்பாடு
+## தொலை பயன்பாடு
 
-எந்த அமைப்புக் கட்டளையையும் `--remote` + `--api-key` மூலம் தொலைநிலை OmniRoute-ஐ நோக்குமாறு அமைக்கவும். பட்டியல் தொலைநிலையிலிருந்து பெறப்படும்; கட்டமைப்பு உங்கள் உள்ளூர் கணினியில் எழுதப்படும்.
+`--remote` + `--api-key` உடன் தொலைநிலை OmniRoute இல் எந்த அமைவு கட்டளையையும் சுட்டிக்காட்டவும். பட்டியல் ரிமோட்டில் இருந்து எடுக்கப்பட்டது; கட்டமைப்பு உங்கள் உள்ளூர் கணினியில் எழுதப்பட்டுள்ளது.
 
 ```bash
-# தொலைநிலை VPS-க்கு எதிராக OpenCode; glm/kimi மாதிரிகளை மட்டும் வைத்திருக்கவும்
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+# OpenCode against a remote VPS, keep only glm/kimi models
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
-opencode -m omniroute/glm/glm-5.2 "..."   # முதலில் OMNIROUTE_API_KEY-ஐ export செய்யவும்
+opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
-# தொலைநிலைப் பட்டியலிலிருந்து Codex சுயவிவரங்கள்
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Codex profiles from a remote catalog
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
-# தொலைநிலைக்கு நேரடியாக ஒரு CLI-ஐத் தொடங்கவும்
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+# Launch a CLI straight against the remote
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
-ஒவ்வொரு முறையும் `--remote`/`--api-key` வழங்குவதற்குப் பதிலாக, ஒருமுறை உள்நுழைந்து அவற்றை **செயலில் உள்ள சூழல்** தானாக வழங்க அனுமதிக்கவும்:
+ஒவ்வொரு முறையும் `--remote`/`--api-key` ஐ கடந்து செல்வதற்கு பதிலாக, ஒரு முறை உள்நுழைந்து அனுமதிக்கவும்** செயலில் சூழல்** அவற்றை தானாக வழங்கவும்:
 
 ```bash
-omniroute connect 192.168.0.15        # வரம்பிடப்பட்ட டோக்கனை உருவாக்கி, சூழலைச் சேமிக்கிறது
-omniroute setup-codex                 # ← இப்போது தொலைநிலைப் பட்டியலைப் பயன்படுத்துகிறது
-omniroute setup-opencode              # ← இதுவும் அதேபோல்
-omniroute launch                      # ← தொலைநிலைக்கு எதிராக Claude Code
+omniroute connect 192.168.0.15        # mints a scoped token, stores the context
+omniroute setup-codex                 # ← now uses the remote catalog
+omniroute setup-opencode              # ← same
+omniroute launch                      # ← Claude Code against the remote
 ```
 
-சூழல்கள், வரம்புகள் மற்றும் டோக்கன் மேலாண்மை குறித்து அறிய [தொலைநிலைப் பயன்முறை](./REMOTE-MODE.md) என்பதைப் பார்க்கவும்.
+சூழல்கள், நோக்கங்கள் மற்றும் டோக்கன் மேலாண்மைக்கு [ரிமோட் பயன்முறையைப்](./REMOTE-MODE.md) பார்க்கவும்.
 
 ---
 
@@ -286,21 +296,21 @@ qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
 
 OmniRoute `/v1` இல் OpenAI மேற்பரப்பையும், வேரில் Anthropic மேற்பரப்பையும், `/v1beta` இல் ஒரு சொந்த Gemini மேற்பரப்பையும் வெளிப்படுத்துகிறது. ஒவ்வொரு ஒருங்கிணைப்பும் அதன் கருவி எதிர்பார்க்கும் படிவத்துடன் இணைக்கப்பட்டுள்ளது (கட்டளை மூலத்தில் சரிபார்க்கப்பட்டது):
 
-| ஒருங்கிணைப்பு                                                              | அடிப்படை URL எழுதப்பட்டது | `/v1`?                                                   |
-| -------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | வேர்                      | எந்த — Cline `/v1/chat/completions` உடன் சேர்க்கவில்லை   |
-| `setup-goose` (`OPENAI_HOST`)                                              | வேர்                      | — கூஸ் பாதையை இணைக்கவில்லை                               |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | வேர்                      | எந்த — LiteLLM `/v1/chat/completions` உடன் சேர்க்கவில்லை |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` உடன்                | ஆம்                                                      |
-| க்ரஷ், கையால் செய்யப்பட்ட `anthropic` வழங்குநர் (`base_url`)               | வேர்                      | — க்ரஷ் `/v1/messages` உடன் சேர்க்கவில்லை                |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` உடன்                | ஆம்                                                      |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | வேர்                      | — Claude குறியீடு `/v1/messages` உடன் இணைக்கப்படவில்லை   |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` உடன்                | ஆம்                                                      |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` உடன்                | ஆம்                                                      |
-| `setup-omp` (`providers.omniroute.baseUrl` இல் `~/.omp/agent/models.yml`)  | `/v1` உடன்                | ஆம்                                                      |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | வேர்                      | — இல்லை SDK `/v1beta/models/…` உடன் சேர்க்கிறது          |
-| `setup-5dive` ( அங்கீகார சுயவிவரத்தில்`ANTHROPIC_BASE_URL` )               | வேர்                      | — Claude குறியீடு `/v1/messages` உடன் இணைக்கப்படவில்லை   |
-| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` உடன்                | ஆம் — WhyCodes இடுகைகள் `/chat/completions`              |
+| ஒருங்கிணைப்பு                                                                | அடிப்படை URL எழுதப்பட்டது | `/v1`?                                              |
+| -------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | வேர்                    | எந்த — Cline `/v1/chat/completions` உடன் சேர்க்கவில்லை   |
+| `setup-goose` (`OPENAI_HOST`)                                              | வேர்                    | — கூஸ் பாதையை இணைக்கவில்லை                             |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | வேர்                    | எந்த — LiteLLM `/v1/chat/completions` உடன் சேர்க்கவில்லை |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` உடன்              | ஆம்                                                  |
+| க்ரஷ், கையால் செய்யப்பட்ட `anthropic` வழங்குநர் (`base_url`)                       | வேர்                    | — க்ரஷ் `/v1/messages` உடன் சேர்க்கவில்லை                 |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` உடன்              | ஆம்                                                  |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | வேர்                    | — Claude குறியீடு `/v1/messages` உடன் இணைக்கப்படவில்லை   |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` உடன்              | ஆம்                                                  |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` உடன்              | ஆம்                                                  |
+| `setup-omp` (`providers.omniroute.baseUrl` இல் `~/.omp/agent/models.yml`)   | `/v1` உடன்              | ஆம்                                                  |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | வேர்                    | — இல்லை SDK `/v1beta/models/…` உடன் சேர்க்கிறது         |
+| `setup-5dive` ( அங்கீகார சுயவிவரத்தில்`ANTHROPIC_BASE_URL` )                   | வேர்                    | — Claude குறியீடு `/v1/messages` உடன் இணைக்கப்படவில்லை   |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` உடன்              | ஆம் — WhyCodes இடுகைகள் `/chat/completions`           |
 
 க்ரஷ் குறிப்பு: `anthropic` (அல்லது `messages`) வகை க்ரஷ் வழங்குநர் அதன் `base_url` இலிருந்து `/v1` அகற்றாது, எனவே `/v1` இல் முடிவடையும் ஒரு அடிப்படை URL க்ரஷ் போஸ்ட் `/v1/v1/messages` உருவாக்குகிறது. OmniRoute அந்த இரட்டிப்பு பாதையையும் வழங்குகிறது (இது `/v1/messages` க்கு மீண்டும் எழுதப்பட்டுள்ளது), ஆனால் ரூட் URL சுத்தமான வடிவமாகும். `setup-crush` எழுதும் `openai-compat` வழங்குநர் வேறு வகை மற்றும் `/v1` வைத்திருக்கிறார்.
 
@@ -313,11 +323,11 @@ Cline, jcode மற்றும் OpenCode ஆகியவை Anthropic Message
 - **அடிப்படை URL `/v1` இல் முடிவடைய வேண்டும்.** இந்த கிளையண்டுகள் `/messages` அடிப்படை URL உடன் இணைக்கின்றன, மேலும் OmniRoute `/v1/messages` மட்டுமே சேவை செய்கிறது. இதற்கு வெற்று `/messages` வழி இல்லை அல்லது மீண்டும் எழுத முடியாது, எனவே `/v1` இல்லாமல் `http://localhost:20128` வேலை செய்யாது.
 - **OmniRoute விசையை `x-api-key` ஆக அனுப்பவும்** `anthropic-version` தலைப்புடன். மூன்று வாடிக்கையாளர்களும் இரண்டையும் அனுப்புகிறார்கள். `Authorization: Bearer` ஏற்றுக்கொள்ளப்படுகிறது.
 
-| வாடிக்கையாளர்    | எங்கு அமைக்க வேண்டும்                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` வழங்குநரின் `baseUrl` (கீழே காண்க)                               |
+| வாடிக்கையாளர்      | எங்கு அமைக்க வேண்டும்                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` வழங்குநரின் `baseUrl` (கீழே காண்க)                                |
 | jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API-விசை முறை (ஒரு OAuth உள்நுழைவு அதை புறக்கணிக்கிறது) |
-| OpenCode 2.4.5   | `@ai-sdk/anthropic` ஐப் பயன்படுத்தும் வழங்குநரின்`options.baseURL` (கீழே காண்க)                         |
+| OpenCode 2.4.5   | `@ai-sdk/anthropic` ஐப் பயன்படுத்தும் வழங்குநரின்`options.baseURL` (கீழே காண்க)                              |
 
 **Cline.** `anthropic` வழங்குநருக்கான `--baseurl` `cline auth` நிராகரிக்கிறது, எனவே Cline தரவு கோப்பகத்தில் உள்ள `settings/providers.json` கோப்பில் அடிப்படை URL எழுதவும். வேறு ஏதேனும் வழங்குநர்களை ஏற்கனவே கோப்பில் வைத்திருங்கள்:
 
@@ -370,14 +380,14 @@ OpenCode அடிப்படை URL இலிருந்து `/` அகற�
 நீங்கள் `omniroute update` உடன் புதுப்பிக்கும்போது (உறுதிப்படுத்திய பிறகு அல்லது `--apply` உடன்), OmniRoute நிறுவலை `--include=optional` உடன் சுடுகிறது:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
-இது** இல்லை** நீங்கள் `omniroute update` — க்கு அனுப்பும் கொடியானது, புதுப்பிப்பவரால் எப்போதும் பயன்படுத்தப்படும். உங்கள் npm config இல் `omit=optional` செட் இருந்தாலும், `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM ஸ்டேக்) புதுப்பித்தலுக்கு உத்தரவாதம் அளிக்கிறது, இல்லையெனில் நேட்டிவ் SQLite இயக்கி மற்றும் OS-கீரிங் பைண்டிங்கை அமைதியாக நிறுத்திவிடும். பயன்படுத்தாமல் சரியான கட்டளையை முன்னோட்டமிட:
+இது** இல்லை** நீங்கள் `omniroute update` — க்கு அனுப்பும் கொடியானது புதுப்பிப்பவரால் எப்போதும் பயன்படுத்தப்படும். உங்கள் npm config இல் `omit=optional` செட் இருந்தாலும், `optionalDependencies` (`better-sqlite3`, `keytar`, `tls-client`, LLMLingua SLM ஸ்டேக்) புதுப்பித்தலுக்கு உத்தரவாதம் அளிக்கிறது, இல்லையெனில் நேட்டிவ் SQLite இயக்கி மற்றும் OS-கீரிங் பைண்டிங்கை அமைதியாக நிறுத்திவிடும். பயன்படுத்தாமல் சரியான கட்டளையை முன்னோட்டமிட:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 பிற `omniroute update` கொடிகள் (மூலத்தில் சரிபார்க்கப்பட்டது): `--check` (காலாவதியானதாக இருந்தால் 1 ஐ வெளியேறு), `--apply` (உரையாடாமல் நிறுவவும்), `--changelog`, `--no-backup`, `--yes`, `--rollback-on-failure` (கீழே காண்க).
@@ -386,7 +396,7 @@ omniroute update --dry-run
 
 `omniroute update --rollback-on-failure` (இயல்புநிலையாக ஆஃப்) சரியான புதிய பதிப்பை நிறுவுகிறது மற்றும் அது ஆரோக்கியமானதாக நிரூபிக்கப்படாவிட்டால், முந்தைய பதிப்பையும் அதன் தரவையும் மீண்டும் வைக்கிறது. அம்சக் கொடி `MANAGED_UPDATE_ROLLBACK_ENABLED` இயக்கத்தில் இருக்கும் போது டாஷ்போர்டு புதுப்பிப்பு பொத்தான் அதையே செய்யும் (பார்க்க [`FEATURE_FLAGS.md`](../reference/FEATURE_FLAGS.md) ). விருப்பம் அல்லது ஃபிளாக் ஆஃப், `omniroute update` மற்றும் டாஷ்போர்டு முன்பு போலவே செயல்படும்.
 
-**ஆதரவு:** Linux இல் உலகளாவிய npm நிறுவல், CLI-நிர்வகிக்கப்பட்ட சேவையாக இயங்குகிறது (`omniroute serve --daemon`, `DATA_DIR/server/` இன் கீழ் உள்ள pid கோப்பு).** ஆதரிக்கப்படவில்லை** (புதுப்பிப்பு ஏன் என்ற செய்தியுடன் இன்றைய ஓட்டத்தை வைத்திருக்கிறது): Docker, Electron, Windows, மூலத்திலிருந்து நிறுவுகிறது, முன்புற மேற்பார்வையாளர் (`omniroute serve` இல்லாமல் `--daemon`), மற்றும் systemd அல்லது pm2 மூலம் இயங்கும் சேவைகள். மற்றொரு நிர்வகிக்கப்பட்ட புதுப்பிப்பு இயங்கும் போது அல்லது வட்டு ஸ்னாப்ஷாட்டை வைத்திருக்க முடியாதபோது எதையும் மாற்றும் முன் ஆதரிக்கப்படும் ஹோஸ்ட் மறுக்கப்படும்.
+**ஆதரவு:** Linux இல் உலகளாவிய npm install, CLI-நிர்வகிக்கப்பட்ட சேவையாக இயங்குகிறது (`omniroute serve --daemon`, `DATA_DIR/server/` இன் கீழ் உள்ள pid கோப்பு).** ஆதரிக்கப்படவில்லை** (புதுப்பிப்பு ஏன் என்ற செய்தியுடன் இன்றைய ஓட்டத்தை வைத்திருக்கிறது): Docker, Electron, Windows, மூலத்திலிருந்து நிறுவுகிறது, முன்புற மேற்பார்வையாளர் ( `--daemon` இல்லாமல்`omniroute serve` ) மற்றும் systemd அல்லது pm2 மூலம் இயங்கும் சேவைகள். மற்றொரு நிர்வகிக்கப்பட்ட புதுப்பிப்பு இயங்கும் போது அல்லது வட்டு ஸ்னாப்ஷாட்டை வைத்திருக்க முடியாதபோது எதையும் மாற்றும் முன் ஆதரிக்கப்படும் ஹோஸ்ட் மறுக்கப்படும்.
 
 அது என்ன செய்கிறது, வரிசையில்:
 
@@ -399,7 +409,7 @@ omniroute update --dry-run
 
 இதன் விளைவாக `updated`, `rolled-back` (வெளியேறு 1, முந்தைய பதிப்பு மீண்டும் இயங்குகிறது), `manual-recovery` (வெளியேறு 1) அல்லது `unsupported`. `manual-recovery` க்குப் பிறகு ஸ்னாப்ஷாட் பாதுகாக்கப்பட்டு, கட்டளை படிகளை அச்சிடுகிறது; சுருக்கமாக: `omniroute stop` இயக்கவும், தற்போதைய `DATA_DIR` உள்ளடக்கங்களை ஒதுக்கி நகர்த்தவும் (அவற்றை நீக்க வேண்டாம்), `DATA_DIR/managed-update/<operation id>/data-snapshot/` நகலெடுக்கவும், தேவைப்பட்டால் முந்தைய பதிப்பை மீண்டும் நிறுவவும் (`npm install -g omniroute@<previous>`), பின்னர் `omniroute serve --daemon`. முந்தைய தொகுப்பின் நகல் தரவு ஸ்னாப்ஷாட்டுக்கு அடுத்ததாக உள்ளது (`previous-package/`). வெற்றி மற்றும் ஒரு சுத்தமான திரும்புதல் ஸ்னாப்ஷாட் பிரதிகள் அகற்றப்படும்; மாநில கோப்பு, பதிவுகள் மற்றும் வைக்கப்பட்ட தோல்வி கலைப்பொருட்கள் இருக்கும்.
 
-தெரிந்து கொள்ள வேண்டிய வரம்புகள்: பேக்கேஜ் மாற்றப்படும் போது சேவை செயலிழந்தது, மேலும் அதன் தயார்நிலை சாளரத்தின் போது வேட்பாளர் உண்மையான ட்ராஃபிக்கிற்கு பதிலளிக்கிறார். ஒரு டாஷ்போர்டு அமர்வு ஒரு சிறிய செயலிழப்பைக் காண்கிறது; பக்கம் கடைசியாக அறியப்பட்ட கட்டத்தை வைத்து, சர்வர் திரும்பியவுடன் இறுதி முடிவை ஐடி (`GET /api/system/version?operationId=<id>`, management auth) மூலம் படிக்கும்.
+தெரிந்து கொள்ள வேண்டிய வரம்புகள்: பேக்கேஜ் மாற்றப்படும் போது சேவை செயலிழந்தது, மேலும் அதன் தயார்நிலை சாளரத்தின் போது வேட்பாளர் உண்மையான போக்குவரத்திற்கு பதிலளிக்கிறார். ஒரு டாஷ்போர்டு அமர்வு ஒரு சிறிய செயலிழப்பைக் காண்கிறது; பக்கம் கடைசியாக அறியப்பட்ட கட்டத்தை வைத்து, சர்வர் திரும்பியவுடன் இறுதி முடிவை ஐடி (`GET /api/system/version?operationId=<id>`, management auth) மூலம் படிக்கும்.
 
 ---
 

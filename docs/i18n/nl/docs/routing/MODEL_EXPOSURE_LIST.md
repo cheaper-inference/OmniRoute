@@ -64,8 +64,8 @@ Net als de andere lijsten op deze pagina verandert het alleen de advertentie: el
 
 ## Aanbieder in modelnamen (`catalogProviderInName`)
 
-Een opt-in boolean, standaard `false`, voor clients die alleen `name` van een model weergeven en dus niet kunnen vertellen naar welke provider een rij wordt geleid (#20369, #4516). Als het `true` is, eindigt `name` van elke providerrij in de openbare lijst met ` · <Provider>`, bijvoorbeeld `Claude Haiku 5.5 · OpenRouter`. Voor dit label moet de `MODEL_CATALOG_INCLUDE_NAMES` vlag zijn ingeschakeld, wat de standaardinstelling is. Wanneer die vlag is uitgeschakeld, verwijdert de lijst `name` uit elke rij, zodat het achtervoegsel niet verschijnt, zelfs niet als `catalogProviderInName` waar is.
+Een opt-in boolean, standaard `false`, voor clients die alleen `name` van een model weergeven en dus niet kunnen vertellen naar welke provider een rij verwijst (#20369, #4516). Als het `true` is, eindigt `name` van elke providerrij in de openbare lijst met een spatie gevolgd door `· <Provider>`, bijvoorbeeld `Claude Haiku 5.5 · OpenRouter`. Voor dit label moet de `MODEL_CATALOG_INCLUDE_NAMES` vlag zijn ingeschakeld, wat de standaardinstelling is. Wanneer die vlag is uitgeschakeld, verwijdert de lijst `name` uit elke rij, zodat het achtervoegsel niet verschijnt, zelfs niet als `catalogProviderInName` waar is.
 
-Schakel het in** Instellingen → Routing → Modellen API -lijst** , of met `PATCH /api/settings {"catalogProviderInName": true}`.
+Schakel het in** Instellingen → Routing → Modellen API-lijst** , of met `PATCH /api/settings {"catalogProviderInName": true}`.
 
 De instelling verandert de weergavenamen met behoud van model IDs, routing en catalogusfilters. Het kan onafhankelijk van `leanCatalog` worden ingeschakeld.

@@ -50,13 +50,13 @@ Ove rute pokreću podređene procese ili izvršavaju runtime kod. Izlaganje saob
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prije uvoza kredita                                                   |
 | `/api/oauth/kiro/auto-import`                                                                            | Čita Kiro CLI datoteke vjerodajnica sa hosta                                                          |
 | `/api/oauth/cliproxy-import`                                                                             | Čita CLIProxyAPI auth datoteke sa hosta i uvozi ih kao veze                                           |
-| `/api/skills/collect/`                                                                                   | Prikupljanje vještina — detects/installs lokalni alati                                                |
+| `/api/skills/collect/`                                                                                   | Zbirka vještina — detects/installs lokalni alat                                                       |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Registracija rukovatelja vještinom + izvršenje — dohvati sandbox spremnika (GHSA-jx89)                |
 | `/api/discovery/`                                                                                        | Lokalne sonde za otkrivanje network/provider                                                          |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Pokreće veliku + VNC sesiju pretraživača za interaktivne prijave                                      |
 | `/api/acp/agents`                                                                                        | ACP — otkriva i stvara lokalne binarne CLI agente                                                     |
-| `/api/resilience/connections`                                                                            | Otpornost po računu JSON (hlađenje, prekid, zaključavanje). Kontrolna ploča HTML nije samo lokalna.   |
-| `/api/providers/cursor/agent-availability`                                                               | Kontrolna tabla install-nudge check check — stvara `cursor-agent status --format json`                |
+| `/api/resilience/connections`                                                                            | Otpornost po računu JSON (hlađenje, prekid, zaključavanje). Kontrolna tabla HTML nije samo lokalna.   |
+| `/api/providers/cursor/agent-availability`                                                               | Kontrolna tabla install-nudge check — stvara `cursor-agent status --format json`                      |
 | `/api/providers/{id}/login` (regex)                                                                      | Pokreće veliki Playwright Chromium za prijavu na web-kolačiće                                         |
 | `/api/providers/volcengine-plan/connect` (regex)                                                         | Ručni headful flow + auto-login na bazi sesije phone/SMS (pojavljuje Playwright)                      |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Ručno obnavljanje Cursor sesije — gura `cursor-agent`                                                 |
@@ -107,8 +107,8 @@ Neke rute moraju ostati dostupne sa udaljene kontrolne ploče, ali pokreću sond
 | Ruta                                                             | Provjera je preskočena za udaljene pozivaoce                                  |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) i CLI-fallback spawn             |
-| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Otkriće kataloga Rosebud CLI ; a remote caller gets 403                       |
-| `POST /api/v1/images/generations`                                | Rosebud CLI generation; udaljeni pozivalac dobija 403 prije bilo kakvog posla |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Otkriće kataloga Rosebud CLI ; udaljeni pozivalac dobija 403                  |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generacija; udaljeni pozivalac dobija 403 prije bilo kakvog posla |
 | `GET /api/headroom/status`                                       | `which headroom` i python `--version` sonde                                   |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`             |
 | `GET /api/tunnels/cloudflared` (GET-oslobođen od LOCAL_ONLY)     | `which cloudflared` PATH lookup                                               |
@@ -119,7 +119,7 @@ Nova ruta čitanja koja ispituje host prati isti obrazac, ili je direktno klasif
 
 **Nametnuto od:** `isAlwaysProtectedPath(path)` → preskoči `requireLogin=false` obilaznicu** zaobići:** Nema kada `requireLogin=false`; JWT je uvijek potrebno
 
-Ovi putevi su destruktivni ili nepovratni. Ako im omogućite instalaciju "bez lozinke" značilo bi da bi svako na istom LAN mogao obrisati bazu podataka ili ubiti serverski proces.
+Ovi putevi su destruktivni ili nepovratni. Ako im dozvolite instalaciju "bez lozinke" značilo bi da bi bilo ko na istoj LAN mogao obrisati bazu podataka ili ubiti serverski proces.
 
 | Put                                       | Razlog                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------ |
@@ -131,6 +131,7 @@ Ovi putevi su destruktivni ili nepovratni. Ako im omogućite instalaciju "bez lo
 | `/api/providers/health-autopilot/actions` | Izvršava radnje sanacije autopilota                                      |
 | `/api/settings/obsidian`                  | Mints WebDAV kredite za višekratnu upotrebu za bilo koji korijen trezora |
 | `/api/relay/tokens`                       | Koje, lista, uređuje i opoziva relejne tokene                            |
+| `/api/cli/tokens`                         | Kreira, navodi i opoziva CLI pristupne tokene                            |
 | `/api/agent-skills/generate`              | Upisuje i uklanja fascikle vještina na hostu                             |
 | `/api/skills/marketplace/install`         | Instalira globalnu vještinu za svaki ključ                               |
 | `/api/skills/skillssh/install`            | Instalira globalnu vještinu za svaki ključ                               |
@@ -143,15 +144,25 @@ Ovi putevi su destruktivni ili nepovratni. Ako im omogućite instalaciju "bez lo
 
 **Odgovor na prekršaj:** `401 Authentication required`
 
-`/api/settings/obsidian` pokriva svoje `/webdav` dijete: `POST` usmjerava WebDAV uslugu datoteka — opslužuje prilagođeni sloj čvora prije Next.js, izvan ovog cjevovoda — na korijen koji je izabrao pozivalac i odjekuje svježe iskovane osnovne vjerodajnice, `DELETE` ih rotira, a roditelj `POST` pohranjuje Obsidian REST API. GHSA-62vw je samo maskirao `GET` otkrivanje lozinke; izdavanje je još uvijek bilo na nivou otvaranja greške (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` dodatno odbija trezor koji se nalazi unutra ili sadrži direktorij podataka.
+`/api/settings/obsidian` pokriva svoje `/webdav` dijete: `POST` usmjerava WebDAV uslugu datoteka — opslužuje prilagođeni sloj čvora prije Next.js, izvan ovog cjevovoda — na korijen koji je izabrao pozivalac i odjekuje svježe iskovane osnovne vjerodajnice, `DELETE` ih rotira, a roditelj `POST` pohranjuje Obsidian REST API. GHSA-62vw je samo maskirao `GET` otkrivanje lozinke; izdavanje je i dalje bilo na nivou otvaranja greške (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` dodatno odbija trezor koji se nalazi unutra ili sadrži direktorij podataka.
 
 #### Izvoz i vraćanje akreditiva su samo operateri
 
-Gornji nivo samo odlučuje da li je potreban _neki_ akreditiv. Rute koje preuzimaju pohranjene vjerodajnice dodaju drugu provjeru u rukovaocu: `GET /api/settings/export-json` (dešifrirane veze dobavljača i sirovi API ključevi), `GET /api/db-backups/export` ( SQLite datoteka) i `GET /api/db-backups/exportAll` (cijela arhiva) pozivaju `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prihvata sesiju kontrolne table, lokalni CLI subjekt ili instancu sa onemogućenom prijavom i odgovara `403` na API ključeve bilo kojeg opsega (uključujući `manage` i `admin`) i na `oma_` pristupne tokene. Destruktivni parnjaci imaju istu granicu: `POST /api/db-backups/import` (otpremljen `.sqlite`, uključen `dryRun=true` ), `POST /api/db-backups` (vraćanje pohranjene sigurnosne kopije po id-u) i `POST /api/settings/import-json` (naslijeđeno JSON vraćanje) zamjenjuju živu bazu podataka ili cijeli settings/connections/API-key skup, tako da ih ni strojni akreditiv ne može pokrenuti. Uništavanje tačaka vraćanja ima istu granicu: `DELETE /api/db-backups` (čišćenje — drži najnoviji N / drop stariji od D dana) i `PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što se `cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije (`src/lib/db/backup.ts`), tako da bi akreditiv stroja koji bi mogao spasiti `keepLatest: 1` sve smanjio na sljedećem snimku. Popis i kreiranje rezervnih kopija (`GET`/`PUT /api/db-backups`) održavaju uobičajenu autorizaciju upravljanja. Izdavanje tokena za sinhronizaciju (`POST /api/sync/tokens`) koristi isti pomoćnik, plus token interne usluge povratne petlje od povjerenja.
+Gornji nivo samo odlučuje da li je potreban _neki_ akreditiv. Rute koje preuzimaju pohranjene vjerodajnice dodaju drugu provjeru u rukovaocu: `GET /api/settings/export-json` (dešifrirane veze dobavljača i sirovi API ključevi), `GET /api/db-backups/export` ( SQLite datoteka) i `GET /api/db-backups/exportAll` (cijela arhiva) pozivaju `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prihvata sesiju kontrolne table, lokalni CLI subjekt ili instancu sa onemogućenom prijavom i odgovara `403` na API ključeve bilo kojeg opsega (uključujući `manage` i `admin`) i na `oma_` pristupne tokene. Destruktivni parnjaci imaju istu granicu: `POST /api/db-backups/import` (otpremljen `.sqlite`, uključen `dryRun=true` ), `POST /api/db-backups` (vraćanje pohranjene sigurnosne kopije po id-u) i `POST /api/settings/import-json` (naslijeđeno JSON vraćanje) zamjenjuju živu bazu podataka ili cijeli settings/connections/API-key skup, tako da ih ni strojni akreditiv ne može pokrenuti. Uništavanje tačaka vraćanja ima istu granicu: `DELETE /api/db-backups` (čišćenje — drži najnoviji N / drop stariji od D dana) i `PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što se `cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije (`src/lib/db/backup.ts`), tako da bi akreditiv stroja koji bi mogao spasiti `keepLatest: 1` sve smanjio na sljedećem snimku. Popis i kreiranje rezervnih kopija (`GET`/`PUT /api/db-backups`) održavaju uobičajenu autorizaciju upravljanja. Izdavanje tokena za sinhronizaciju (`POST /api/sync/tokens`) koristi isti pomoćnik, plus pouzdani token interne usluge povratne petlje.
 
 ### Bootstrap za svježu instalaciju je — samo za loopback od stvarnog peer-a, a ne `Host`
 
 Bez konfigurisane lozinke za upravljanje (i bez `INITIAL_PASSWORD`), `isAuthRequired()` u `src/shared/utils/apiAuth.ts` drži anonimni bootstrap otvoren** samo za loopback peer** . Povratna petlja se odlučuje iz pouzdanih ravnopravnih signala, po redoslijedu: stvarni TCP peer označen tokenom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ono što politika vidi), vlastita `AUTHZ_HEADER_PEER_LOCALITY` presuda cjevovoda (šta rukovatelji rute vide, pouzdano samo dok je `OMNIROUTE_PEER_STAMP_TOKEN` postavljen) ili pravi ravnopravni soket za direktne pozivaoce. `Host` / `nextUrl.hostname` se nikada ne konsultuju, a upis prve lozinke (`POST /api/settings/require-login`) je pod istim ograničenjem, a ne otvoren za sve ravnopravne mreže (GHSA-7pq4-8pvv-rx7r). `managementPolicy` eksplicitno donosi vlastitu `peerContext` presudu, tako da zaglavlja ORIGINAL (pre-strip) zahtjeva nikada ne odlučuju o tome.
+
+### Zahtjevi koje server šalje samom sebi
+
+Za poziv sa servera na jednu od njegovih ruta upravljanja potrebna je interna oznaka koju aplikacija dodaje sama. Bez oznake, svaki nivo osim klijenta API računa poziv kao udaljen:
+
+- `scripts/dev/peer-stamp.mjs` prepoznaje veze koje je ovaj proces otvorio i označava zahtjev sa `OWN_PROCESS_HEADER`, zaštićenim istim tokenom po procesu kao `PEER_IP_HEADER`. `peerContext.ts` tada odgovara "ne loopback, not LAN".
+- Kod aplikacije koja poziva jednu od svojih ruta upravljanja dodaje `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), što je oznaka, i zadržava lokalnu presudu. Nikada ga nemojte dodavati zahtjevu čiju adresu pozivalac može postaviti. API explorer ga također dodaje: njegov zahtjev ide na ovaj server i nosi adresu pozivaoca. Oznaka je za povratnu petlju i IP adrese ove mašine: kada `OMNIROUTE_BASE_URL` ima ime hosta, poziv se računa kao udaljen.
+- API ruta klijenta koja može pokrenuti lokalni proces glasi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Ista ulazna tačka uklanja zaglavlja koja piše samo authz cjevovod i odgovara 400 na putanju sa `.` ili `..` segmentom, doslovno ili postotno kodiranim. Prepisi u `next.config.mjs` za `/anthropic`, `/openai`, `/metrics`, `/debug` i `/.env` koriste fiksno odredište.
 
 ### Tier 3 — MANAGEMENT (zadano)
 
@@ -206,13 +217,14 @@ ne uzrokuje neprimjetno vraćanje na „odbij“.
    (403) i regresiju po prefiksu kojom se potvrđuje da `/api/cli-tools/runtime/*` ostaje
    strogo ograničen na loopback čak i uz manage Bearer.
 
-## Datoteke
+## Fajlovi
 
-| Datoteka                                     | Namjena                              |
+| File                                         | Svrha                                |
 | -------------------------------------------- | ------------------------------------ |
 | `src/server/authz/routeGuard.ts`             | Konstante i pomoćne funkcije         |
 | `src/server/authz/policies/management.ts`    | Logika evaluacije                    |
-| `tests/unit/authz/routeGuard.test.ts`        | Jedinični testovi pomoćnika za nivoe |
+| `scripts/dev/peer-stamp.mjs`                 | Povjereni pečati na ulazu            |
+| `tests/unit/authz/routeGuard.test.ts`        | Jedinični testovi za pomoćnike nivoa |
 | `tests/unit/authz/management-policy.test.ts` | Jedinični testovi za evaluate()      |
 
 ## Dokumentovanje sigurnosnih nivoa u OpenAPI

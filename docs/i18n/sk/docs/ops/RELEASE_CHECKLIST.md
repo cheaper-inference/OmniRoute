@@ -38,7 +38,16 @@ npm run test:e2e           # voliteľné, ale odporúčané
 
 **Jednorazové nastavenie (vlastník):** npmjs.com → balík `omniroute` → Nastavenia → _Trusted Publisher_ → GitHub: vlastník `diegosouzapw`, repo `OmniRoute`, pracovný postup `npm-publish.yml` (prostredie: žiadne). Kým to neexistuje, automatický krok zlyhá so `ENEEDAUTH`: opätovné odoslanie so `publish_mode=staged` (nižšie) alebo `direct`.
 
-Odošlite `npm-publish.yml` na kandidáta ref s `dry_run=true`, aby ste overili jeho tarball a nainštalujte maticu bez zverejnenia. Súhrn behu zaznamenáva SHA-256.
+**Povinné pred každou značkou:** odoslanie `npm-publish.yml` so `dry_run=true` pri konečnom odovzdaní. Vytvára, balí, zavádza a inštaluje tarball tak, ako to robí publikovanie, bez publikovania; súhrn behu zaznamenáva SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Zelená** znamená `publish` a každý úsek `validate-npm-install` bol úspešný a úlohy publikovania boli preskočené.
+- **Červená** znamená žiadny štítok: opravte uvoľňovaciu vetvu a nacvičte novú hlavu.
+- Skúšajte znova, keď sa odoslaný súbor od skúšky zmenil alebo keď je starší ako 24 hodín: `npm install` rieši rozsahy závislostí v deň, keď beží.
+- Značka prejde na odovzdanie `main`. Spustite `git fetch origin main`. Ak `git diff --name-only <rehearsed commit> origin/main` uvádza súbor, ktorý sa dodáva, nacvičte aj `main` (`--ref main`).
 
 ### Postupné publikovanie (na požiadanie — `publish_mode=staged`)
 
@@ -59,7 +68,7 @@ Pracovný postup npm-publish už nezverejňuje priamo: spustí zbalený tarball 
 
 **Docker Hub `latest` (vyžaduje sa pri každom stabilnom zverejnení SemVer ):** pracovný postup `docker-publish` musí označiť** oboje** `X.Y.Z` a keď `should-promote-latest.sh` súhlasí, toto je najvyššia stabilná SemVer, `:latest` s** rovnaký digest** . Po vykonaní úlohy: Hub `latest` digest sa rovná novému SemVer digest a `last_updated` presunutý. Nenechávajte `:latest` na staršej zostave, kým poznámky k vydaniu hovoria o opravách, ktoré existujú iba na git. Rýchle spustenie vytvárania použite `:latest`; GitOps by mal naďalej pripínať `X.Y.Z`. Pozrite si [kanály vydania Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
 
-**Úložisko organizácie Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemôže presúvať úložisko medzi mennými priestormi, takže `diegosouzapw/omniroute` uchováva svoju históriu sťahovania a každé vydanie a úloha `mirror-org-dockerhub` `docker-publish` skopíruje každú vydanú verziu (a `:latest` keď je povýšená) zo `ghcr.io/cheaper-inference/omniroute` do organizačného úložiska. Potrebuje tajomstvá `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich úloha zostane zelená s upozornením „Docker Hub org mirror skipped“ a ostatné registre sa zverejnia normálne. Ak chcete neskôr zverejniť vydanú verziu, spustite** Akcie → Zrkadliť obrázok Docker do Docker Hub org → Spustiť pracovný postup** s `version=X.Y.Z` (a `promote_latest` pre najvyššiu stabilnú verziu): skopíruje existujúce obrázky, bez prestavby. Prehľad Docker centra tohto úložiska je nastavený ručne: API ktorý ho upravuje, odmieta prístupové tokeny organizácie. Prilepte obsah `deploy/dockerhub/README.md`, rovnakého súboru, aký odosiela pracovný postup publikovania do `diegosouzapw/omniroute`.
+**Úložisko organizácie Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemôže presúvať úložisko medzi mennými priestormi, takže `diegosouzapw/omniroute` uchováva svoju históriu sťahovania a každé vydanie a úloha `mirror-org-dockerhub` `docker-publish` skopíruje každú vydanú verziu (a `:latest` pri povýšení) zo `ghcr.io/cheaper-inference/omniroute` do organizačného úložiska. Potrebuje tajomstvá `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich úloha zostane zelená s upozornením „Docker Hub org mirror skipped“ a ostatné registre sa zverejnia normálne. Ak chcete neskôr zverejniť vydanú verziu, spustite** Akcie → Zrkadliť obrázok Docker do Docker Hub org → Spustiť pracovný postup** s `version=X.Y.Z` (a `promote_latest` pre najvyššiu stabilnú verziu): skopíruje existujúce obrázky, bez prestavby. Prehľad Docker centra tohto úložiska je nastavený ručne: API ktorý ho upravuje, odmieta prístupové tokeny organizácie. Prilepte obsah `deploy/dockerhub/README.md`, rovnakého súboru, aký odosiela pracovný postup publikovania do `diegosouzapw/omniroute`.
 
 Rovnaký pracovný postup tiež skopíruje každé vydanie do staršieho balíka GHCR `ghcr.io/diegosouzapw/omniroute` do 30. 6. 2027, takže inštalácie, ktoré sú k nemu stále pripojené, sa neustále aktualizujú; jeho index nesie popis "presunuté do `ghcr.io/cheaper-inference/omniroute`". Potrebuje tajomstvo `GHCR_LEGACY_TOKEN` (klasický osobný prístupový token `diegosouzapw` s `write:packages`); bez toho táto úloha preskočí s upozornením „Preskočené zrkadlo GHCR “.
 
@@ -107,7 +116,7 @@ automaticky bez akéhokoľvek štítku.
 
 ### Verzia a denník zmien
 
-- [ ] Spustiť `/version-bump-cc <patch|minor|major>` (zručnosť kódu Claude )
+- [ ] Spustiť `/version-bump-cc <patch|minor|major>` (zručnosť Claude Code )
   - Nárazy `package.json`, `electron/package.json`
   - Regeneruje `CHANGELOG.md` z git commitov od poslednej značky
   - Aktualizuje odznaky README.md
@@ -162,7 +171,7 @@ Prerušenie zmien: pridajte pätu `BREAKING CHANGE:` alebo `!` za rozsah (napr. 
 ### Dokumentácia
 
 - [ ] `npm run check:docs-sync` passy (automatické spustenie predbežným potvrdením)
-- [ ] `npm run check:docs-all` prechádza. Jeho poradný znak `check:deprecated-versions` označuje verzie explicitne priradené k OmniRoute (3.6.xa staršie) a ignoruje dátumy.
+- [ ] `npm run check:docs-all` prechádza. Jeho poradný znak `check:deprecated-versions` označuje verzie výslovne priradené k OmniRoute (3.6.xa staršie) a ignoruje dátumy.
 - [ ] `npm run check:env-doc-sync` výstupy 0 — kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env zmluva je nedotknutá
 - [ ] `npm run check:doc-links` končí 0 — žiadne nefunkčné interné referencie znižovania po reštrukturalizácii
 - [ ] `docs/architecture/ARCHITECTURE.md` recenzované na storage/runtime drift
@@ -241,21 +250,40 @@ Spustite NOT `npm run build` nasledované samostatným `npm run build:cli` na na
 - [ ] `npm run build:release` uspeje a `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, alebo iné lokálne zvyšky
 - [ ] `dist/server.js` existuje po zostavení
-- [ ] Voliteľné miestne zabalené-runtime dym: `npm run dev:candidate -- validate` potom, čo `npm run dev:candidate -- build` spustí zbalený tarball na izolovanom `DATA_DIR` a skontroluje `/api/health` + `/v1/models` (pozri [Príspevok Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Voliteľné miestne zabalené-runtime dym: `npm run dev:candidate -- validate` potom, čo `npm run dev:candidate -- build` spustí zbalený tarball na izolovanom `DATA_DIR` a skontroluje `/api/health` + `/v1/models` (pozri [Príspevok Zlatá cesta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+
+<a id="tagging--release"></a>
 
 ### Označenie a uvoľnenie
 
-- [ ] Spustiť `/generate-release-cc` (zručnosť kódu Claude ):
+- [ ] Pred zlúčením vydania PR: každá časť z** overenie inštalácie Docker** podarilo na hlavu. Zatvorením PR sa zrušia behy, ktoré má stále zaradené alebo prebiehajú
+- [ ] Pred značkou: skúška `npm-publish.yml` (`dry_run=true`) je zelená pre značku odovzdania ( [podrobnosti](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Na hlave vydania PR úlohy `Lint`, `Build` a `Unit Tests` skončili ako `success`. `Gate / CI` prechádza aj vtedy, keď boli preskočené
+- [ ] Po zlúčení spustite `git fetch origin main` a porovnajte súbory: `git diff --name-only <release PR head> origin/main`. Žiadny výstup znamená, že `main` má rovnaké súbory ako PR. Pred tagom počkajte na každú úlohu spustenia `main`, pretože niektoré bežia iba tam, ako napríklad `Ecosystem E2E` a `Electron Package Smoke`. Výnimkou sú `Unit Tests`, ktoré už odovzdali PR, a úlohy, ktoré ich potrebujú: `Coverage`, `SonarQube`, `Gate / CI` a `CI Dashboard`. Prečítajte si ich, keď sa beh skončí. Červená úloha zastaví značku, kým ju niekto neprečíta. Akýkoľvek výstup znamená čakanie na celý beh. Tak či onak, skúška npm a vyššie uvedené inštalácie Docker zostávajú vyžadované
+- [ ] Spustiť `/generate-release-cc` (zručnosť Claude Code ):
   - Vytvorí značku `vX.Y.Z`
   - Tlačí značku a vetvu
   - Otvorí GitHub Release s telom changelogu
   - Pripája inštalačné programy Electron (ak sú vytvorené)
+
+Štatistiky vydania pochádzajú z tagu `CHANGELOG.md`, takže pred tagovaním skontrolujte jeho súčty. Orgán navrhnutý pred posledným zmierením môže mať aj iné hodnoty. Vykreslite oba súbory spolu** po označení** a zastaviť, ak vykresľovanie zlyhá. Celá účtovná kniha môže prekročiť limit 125 000 znakov pre telo GitHub, takže ide do prílohy a telo uchováva upravený návrh s označenými štatistikami.
+
 - [ ] Alebo ručne:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Tretím argumentom je upravený návrh Markdown: poznámky k aktualizácii, zvýraznenia a poďakovanie. Bez neho má telo iba označené štatistiky a ukazovateľ na prílohu.
+
+Použite nový výstupný adresár. Návrh musí obsahovať jednu sekciu `Release by the numbers` s oboma riadkami prispievateľov. Ak je prítomný jeho susedný štítok `Entries by type`, musí za ním nasledovať jeho tabuľka. Renderer nahradí vygenerované tabuľky označenou verziou a ponechá okolité zvýraznenia; nikdy nečíta protokol zmien pracovného stromu ani neprepočítava celkové sumy prispievateľov. Pred zverejnením alebo aktualizáciou vydania GitHub skontrolujte vykreslené telo a dielo. Nezverejňujte predchádzajúci koncept.
 
 ### Nasadiť
 
@@ -275,7 +303,8 @@ Nasaďte zručnosti pomocou ľahkého toku rsync — no `npm pack`, no `npm i -g
 
 ### Po vydaní
 
-- [ ] Spustiť `/capture-release-evidences-cc` (zručnosť kódu Claude )
+- [ ] Pred otvorením PR, ktoré prináša `main` späť do ďalšej vetvy vydania, spustite katalógové pravidlo, ktorému bude PR čeliť. Spustite ho na vlastnej vetve PR(na vetve vydania vypíše `SKIP`), pričom `BASE_SHA` nastavíte na koniec vetvy vydania: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, potom znova pomocou `--catalog=cli`. Otvorte PR pripravený na kontrolu, nie ako koncept
+- [ ] Spustiť `/capture-release-evidences-cc` (zručnosť Claude Code )
   - Zachytáva WebP screenshots/recordings nových funkcií
   - Pripája sa k poznámkam k vydaniu / blogovému príspevku
 - [ ] Aktualizujte diskusie GitHub / Discord s oznámením o vydaní
@@ -335,34 +364,25 @@ Pred vydaním akejkoľvek verzie, ktorá obsahuje zmeny vstavaných služieb, ov
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` vráti `403 LOCAL_ONLY`
 - [ ] Chybové odpovede z `/api/services/*` neobsahujú `err.stack` ani absolútne cesty k súborom
 
-## Kontroly pre v3.8.0+
+## v3.8.0 kontroly +
 
-Pred vydaním akejkoľvek verzie v3.8.x overte aj tieto položky:
+Pred odoslaním akéhokoľvek vydania v3.8.x skontrolujte tieto dodatočné položky:
 
-- [ ] `omniroute --tray` sa spustí v systéme macOS (systray2 je nainštalovaný v `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` sa spustí v systéme Linux (vyžaduje DISPLAY; ak nie je nastavená, zobrazí sa zrozumiteľná chyba)
-- [ ] `omniroute --tray` sa spustí v systéme Windows (PowerShell NotifyIcon, bez ďalších binárnych súborov)
-- [ ] `omniroute config tray enable` vytvorí položku automatického spustenia; jej deaktivovanie ju odstráni
-- [ ] `npm install -g omniroute@<this-version>` spustí postinstall bez fatálneho ukončenia
-- [ ] Proces aktualizácie zachová voliteľné závislosti: `omniroute update --apply` a automatický aktualizátor
-      spúšťajú `npm install -g … --include=optional`, aby `optionalDependencies` (better-sqlite3,
-      keytar, tls-client a zásobník SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) zostali zachované aj po aktualizácii. Úroveň SLM ultra s `modelPath` tiež vyžaduje
-      model tinybert, ktorý sa pri prvom použití automaticky stiahne do `${DATA_DIR}/models/llmlingua`. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) následne umiestni uzáver voliteľných závislostí SLM do
-      `dist/node_modules`, aby worker používal JEDINÚ inštanciu `@huggingface/transformers` ^4.2.0
-      — samostatné sledovanie zahŕňa iba transformers, nie dynamicky importované
-      voliteľné závislosti, takže bez toho by worker načítal llmlingua-2 voči transformers z koreňového adresára
-      a úroveň SLM by v prípade chyby bez upozornenia prešla na záložné správanie.
-- [ ] `omniroute status` funguje bez `.env` (cesta tokenu CLI, iba loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` vráti stav 401 (trvalo chránená trasa)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vráti stav 401 (ochrana loopback)
-- [ ] Runtime SQLite sa pri prvom spustení nastaví na `bundled` (pribalený binárny súbor je platný pre danú platformu)
-- [ ] Runtime SQLite prejde na `runtime`, keď je `node_modules/better-sqlite3` odstránený
-- [ ] Inteligentný filter MCP skomprimuje skutočný výstup `playwright-mcp browser_snapshot` (zmenšenie o ≥50 %)
-- [ ] Všetkých 10 súborov `skills/omniroute*/SKILL.md` je verejne dostupných prostredníctvom priamej URL adresy GitHubu
-- [ ] Sprievodca úvodným nastavením pri novom nastavení zobrazí krok prehliadky úrovní „Ako to funguje“
-- [ ] Widget pokrytia úrovní na domovskom paneli zobrazuje počty nakonfigurovaných/aktívnych položiek
+- [ ] `omniroute --tray` bootuje na macOS (systray2 nainštalovaný do `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` spúšťa na Linux (vyžaduje DISPLAY; elegantná chyba, ak nie je nastavená)
+- [ ] `omniroute --tray` boots na Windows (PowerShell NotifyIcon, žiadne ďalšie binárne súbory)
+- [ ] `omniroute config tray enable` vytvorí položku automatického spustenia; Zakázať ho odstráni
+- [ ] `npm install -g omniroute@<this-version>` spustí postinštaláciu bez fatálneho ukončenia
+- [ ] Aktualizačná cesta uchováva voliteľné deps: `omniroute update --apply` a automatická aktualizácia spustia `npm install -g … --include=optional` takže `optionalDependencies` (better-sqlite3, keytar a zásobník llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) prežijú aktualizáciu. Úroveň ultra `modelPath` SLM tiež potrebuje model tinybert, ktorý sa pri prvom použití automaticky stiahne do `${DATA_DIR}/models/llmlingua`. Postinstall (`scripts/build/colocateOptionals.mjs`) potom spolulokalizuje voliteľné uzavretie SLM do `dist/node_modules`, takže pracovník vyrieši inštanciu SINGLE `@huggingface/transformers` ^4.3.2 — samostatné sledovanie zväzuje iba transformátory, nie dynamicky importované voliteľné položky, takže bez toho by pracovník načítal llmlingua-2 proti koreňovým transformátorom a SLM by ticho otvoril.
+- [ ] `omniroute status` funguje bez `.env` (cesta tokenu CLI, iba spätná slučka)
+- [ ] `curl http://localhost:20128/api/shutdown` vracia 401 (vždy chránená trasa)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` vracia 401 (ochrana spätnej slučky)
+- [ ] runtime SQLite sa pri prvom spustení rozdelí na `bundled` (binárny balík platný pre platformu)
+- [ ] Runtime SQLite sa po odstránení `node_modules/better-sqlite3` vráti späť na `runtime`
+- [ ] Inteligentný filter MCP komprimuje skutočný výstup `playwright-mcp browser_snapshot` (zníženie ≥ 50 %)
+- [ ] Všetkých 10 súborov `skills/omniroute*/SKILL.md` je verejne prístupných cez nespracovaný GitHub URL
+- [ ] Sprievodca registráciou zobrazuje krok prehliadky úrovne „Ako to funguje“ na novom nastavení
+- [ ] Miniaplikácia pokrytia úrovne domovského panela zobrazuje počty configured/active
 
 ---
 
@@ -414,13 +434,13 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Spustenie vykoná `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball, spustí `npm run check:pack-boot` (falošné tajomstvá, prechodný dátový adresár), znova sa zabalí a zlyhá, pokiaľ nie je súhrn identický, potom zaznamená `artifact-identity.json` (head SHA, základ SHA, hash lockfile, platforma, oblúk, uzol ABI, zväzok zq a ztarball v úlohe zostavy zásad — `scripts/release/artifact-identity.mjs` Propagácia ukážky znamená inštaláciu tohto tarballu: nikdy ho neprestavujte zo zdroja.
+Spustenie vykoná `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, zabalí tarball, spustí `npm run check:pack-boot` (falošné tajomstvá, efemérny dátový adresár), znova sa zabalí a zlyhá, pokiaľ nie je súhrn identický, potom zaznamená `artifact-identity.json` (hlava SHA, základ SHA, hash lockfile, platforma, oblúk, uzol ABI, zostava zq `scripts/release/artifact-identity.mjs`) politika — ) v samostatnej práci. Propagácia ukážky znamená inštaláciu tohto tarballu: nikdy ho neprestavujte zo zdroja.
 
 ### Strih (3.9.0, po GO)
 
 1. GO zaznamenané v [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` vytlačí `RESULT: READY`.
-3. Vytvorte vetvy na `origin` ručne pomocou príkazov dry-run vypíše — skript odmieta vložiť do `origin`. Ak chcete znovu použiť skontrolovaný vývojový commit, spustite najprv skúšku `--execute` na tipe 3.9.0 na vašej vidlici; vypíše obe SHAs a môžu sa vložiť rovnaké potvrdenia:
+3. Vytvorte vetvy na `origin` ručne pomocou príkazov dry-run vypíše — skript odmieta vložiť do `origin`. Ak chcete znovu použiť skontrolovaný vývojový commit, spustite najprv skúšku `--execute` na tipe 3.9.0 na vašej vidlici; vypíše obe SHAs a je možné vložiť rovnaké potvrdenia:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop

@@ -1,16 +1,29 @@
-# Providers — ChatGPT Web (Codex) (বাংলা)
+# Providers — ChatGPT Web and ChatGPT Web (Codex) (বাংলা)
 
 🌐 **Languages:** 🇺🇸 [English](../../../../providers/CHATGPT_WEB.md) · 🇪🇹 [am](../../../am/docs/providers/CHATGPT_WEB.md) · 🇸🇦 [ar](../../../ar/docs/providers/CHATGPT_WEB.md) · 🇦🇿 [az](../../../az/docs/providers/CHATGPT_WEB.md) · 🇧🇬 [bg](../../../bg/docs/providers/CHATGPT_WEB.md) · 🇧🇦 [bs](../../../bs/docs/providers/CHATGPT_WEB.md) · 🇨🇿 [cs](../../../cs/docs/providers/CHATGPT_WEB.md) · 🇩🇰 [da](../../../da/docs/providers/CHATGPT_WEB.md) · 🇩🇪 [de](../../../de/docs/providers/CHATGPT_WEB.md) · 🇬🇷 [el](../../../el/docs/providers/CHATGPT_WEB.md) · 🇪🇸 [es](../../../es/docs/providers/CHATGPT_WEB.md) · 🇪🇪 [et](../../../et/docs/providers/CHATGPT_WEB.md) · 🇮🇷 [fa](../../../fa/docs/providers/CHATGPT_WEB.md) · 🇫🇮 [fi](../../../fi/docs/providers/CHATGPT_WEB.md) · 🇫🇷 [fr](../../../fr/docs/providers/CHATGPT_WEB.md) · 🇮🇪 [ga](../../../ga/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [gu](../../../gu/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ha](../../../ha/docs/providers/CHATGPT_WEB.md) · 🇮🇱 [he](../../../he/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [hi](../../../hi/docs/providers/CHATGPT_WEB.md) · 🇭🇷 [hr](../../../hr/docs/providers/CHATGPT_WEB.md) · 🇭🇺 [hu](../../../hu/docs/providers/CHATGPT_WEB.md) · 🇦🇲 [hy](../../../hy/docs/providers/CHATGPT_WEB.md) · 🇮🇩 [id](../../../id/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [ig](../../../ig/docs/providers/CHATGPT_WEB.md) · 🇮🇹 [it](../../../it/docs/providers/CHATGPT_WEB.md) · 🇯🇵 [ja](../../../ja/docs/providers/CHATGPT_WEB.md) · 🇬🇪 [ka](../../../ka/docs/providers/CHATGPT_WEB.md) · 🇰🇭 [km](../../../km/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [kn](../../../kn/docs/providers/CHATGPT_WEB.md) · 🇰🇷 [ko](../../../ko/docs/providers/CHATGPT_WEB.md) · 🇱🇹 [lt](../../../lt/docs/providers/CHATGPT_WEB.md) · 🇱🇻 [lv](../../../lv/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ml](../../../ml/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [mr](../../../mr/docs/providers/CHATGPT_WEB.md) · 🇲🇾 [ms](../../../ms/docs/providers/CHATGPT_WEB.md) · 🇲🇹 [mt](../../../mt/docs/providers/CHATGPT_WEB.md) · 🇲🇲 [my](../../../my/docs/providers/CHATGPT_WEB.md) · 🇳🇵 [ne](../../../ne/docs/providers/CHATGPT_WEB.md) · 🇳🇱 [nl](../../../nl/docs/providers/CHATGPT_WEB.md) · 🇳🇴 [no](../../../no/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [or](../../../or/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [pa](../../../pa/docs/providers/CHATGPT_WEB.md) · 🇵🇭 [phi](../../../phi/docs/providers/CHATGPT_WEB.md) · 🇵🇱 [pl](../../../pl/docs/providers/CHATGPT_WEB.md) · 🇵🇹 [pt](../../../pt/docs/providers/CHATGPT_WEB.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/CHATGPT_WEB.md) · 🇷🇴 [ro](../../../ro/docs/providers/CHATGPT_WEB.md) · 🇷🇺 [ru](../../../ru/docs/providers/CHATGPT_WEB.md) · 🇱🇰 [si](../../../si/docs/providers/CHATGPT_WEB.md) · 🇸🇰 [sk](../../../sk/docs/providers/CHATGPT_WEB.md) · 🇸🇮 [sl](../../../sl/docs/providers/CHATGPT_WEB.md) · 🇷🇸 [sr](../../../sr/docs/providers/CHATGPT_WEB.md) · 🇸🇪 [sv](../../../sv/docs/providers/CHATGPT_WEB.md) · 🇰🇪 [sw](../../../sw/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [ta](../../../ta/docs/providers/CHATGPT_WEB.md) · 🇮🇳 [te](../../../te/docs/providers/CHATGPT_WEB.md) · 🇹🇭 [th](../../../th/docs/providers/CHATGPT_WEB.md) · 🇹🇷 [tr](../../../tr/docs/providers/CHATGPT_WEB.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/CHATGPT_WEB.md) · 🇵🇰 [ur](../../../ur/docs/providers/CHATGPT_WEB.md) · 🇺🇿 [uz](../../../uz/docs/providers/CHATGPT_WEB.md) · 🇻🇳 [vi](../../../vi/docs/providers/CHATGPT_WEB.md) · 🇳🇬 [yo](../../../yo/docs/providers/CHATGPT_WEB.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/CHATGPT_WEB.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/CHATGPT_WEB.md)
 
 ---
 
-`chatgpt-web-codex` (alias `cgpt-codex`) একটি প্রমাণীকৃত ChatGPT ব্রাউজার সেশনের মাধ্যমে Codex Responses টার্নগুলোর মধ্যে সেতুবন্ধন করে। এটি অবসরপ্রাপ্ত সাধারণ `chatgpt-web` প্রোভাইডার থেকে স্বতন্ত্র এবং `open-sse/vendor/codex-chatgpt-web/`-এর অধীনে থাকা MIT-নোটিশযুক্ত ইমপ্লিমেন্টেশন ব্যবহার করে, যা upstream v4.0.7 commit `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` পর্যন্ত হালনাগাদ করা হয়েছে।
+## ChatGPT ওয়েব
 
-## সাধারণ প্রোভাইডারের অবসর
+সক্রিয় `chatgpt-web` প্রদানকারী হল স্বাধীন ব্রাউজার চ্যাট অ্যাডাপ্টার যা [#12239](https://github.com/cheaper-inference/OmniRoute/pull/12239) এ পুনরুদ্ধার করা হয়েছে। এর সাধারণ চ্যাট অনুরোধের মধ্যে ছবি এবং ফাইল থাকতে পারে। ক্লায়েন্ট টুল কল ChatGPT এর নেটিভ অ্যাপ থেকে আলাদা। ইমেজ জেনারেশন, ইমেজ এডিট এবং নেটিভ ডিপ রিসার্চ আউটপুটগুলির জন্য তাদের নিজস্ব ডেলিভারি পাথ প্রয়োজন। অ্যাডাপ্টার সমর্থন থেকে অ্যাকাউন্ট এনটাইটেলমেন্ট এবং অটোমেশন অনুমতি আলাদা রাখুন। [ChatGPT পদ](https://openai.com/policies/terms-of-use/)
 
-পূর্ববর্তী সাধারণ প্রোভাইডার ID `chatgpt-web` এবং `cgpt-web` আর সরবরাহ করা হয় না, কারণ তাদের pre-key/proof-of-work ইমপ্লিমেন্টেশনের উৎসের স্বচ্ছতা নিশ্চিত করা যায়নি। slash-prefixed model ID এবং সংরক্ষিত alias-সহ যেকোনো একটি ID-এর জন্য স্পষ্ট অনুরোধ, কোনো upstream অনুরোধ পাঠানোর আগেই HTTP `410` এবং **PROVIDER_RETIRED** code সহ বন্ধ অবস্থায় ব্যর্থ হয়।
+একটি নেটিভ এক্সপোর্ট করার পরে একটি ফাইল স্থানান্তর করতে, আপনার নির্বাচিত ফাইলটি `POST /v1/files` এ আপলোড করুন এবং একই API কী ব্যবহার করে `GET /v1/files/{id}/content` থেকে এর বাইটগুলি পুনরুদ্ধার করুন৷ আপলোডটি ব্যবহারকারী দ্বারা সরবরাহকৃত ফাইল হিসাবে সেই কীটির অধীনে সংরক্ষণ করা হয়।
 
-Migration `168_retire_chatgpt_web.sql` মিলে যাওয়া প্রোভাইডার সংযোগগুলোকে tombstone করে এবং তাদের সক্রিয় session lease অবৈধ করে। এটি সংযোগের ইতিহাস এবং API-key allowlist সংরক্ষণ করে; এটি কোনো allowlist-এ বিকল্প অ্যাক্সেস যোগ করে না। Codex প্রোভাইডার এবং এর সংযোগগুলো এই অবসর প্রক্রিয়ার আওতায় পড়ে না।
+### স্থানীয় ব্রাউজার অ্যাডাপ্টারের সীমা
+
+`chatgpt-web` এবং `gemini-web` এর সক্রিয় চ্যাট রুটগুলি `GET /v1/models` এবং ড্যাশবোর্ড ক্যাটালগে `adapter_limits` প্রকাশ করে। এই মান OmniRoute দ্বারা অনুরোধ পরিচালনার বর্ণনা করে। টোকেন ক্ষেত্রগুলি এখনও মডেলের প্রসঙ্গ এবং কনফিগার করা সীমা বর্ণনা করে। পৃথক `account_context_window` ক্ষেত্রটি `null` কারণ ক্যাটালগ সাইন-ইন করা অ্যাকাউন্টের প্রসঙ্গ উইন্ডোটি নিশ্চিত করতে পারে না।
+
+- ChatGPT ওয়েব ডিফল্টরূপে 24,000 UTF-16 কোড ইউনিট প্রস্তুত করে। সীমা পরিবর্তন করতে `CHATGPT_WEB_MAX_PROMPT_CHARS` 4,000 থেকে 200,000 পর্যন্ত একটি মান নির্ধারণ করুন; `max_prepared_prompt_characters` ফিল্ড ব্যবহার করা মান রিপোর্ট করে। একটি একা বড় আকারের ব্যবহারকারীর বার্তা প্রত্যাখ্যান করা হয় এবং বৃহত্তর ইতিহাসে পুরানো বাঁকগুলি সংকুচিত হতে পারে। অ্যাডাপ্টার জমা দেওয়া ইতিহাস জুড়ে সংযুক্তি পরীক্ষা করে। এটি 10টি সংযুক্তি, প্রতি চিত্র 20 MiB, অন্য ফাইল প্রতি 50 MiB এবং মোট 50 MiB পর্যন্ত গ্রহণ করে৷
+- Gemini Web (`gweb`) শেষ ব্যবহারকারী বার্তা থেকে সংযুক্তি গ্রহণ করে। অ্যাডাপ্টারটি 10টি সংযুক্তিতে বার্তাটি ক্যাপ করে, নন-ভিডিও ফাইলে 100 MiB এবং ভিডিও প্রতি 2 GiB। `max_total_video_seconds` ফিল্ড স্থানীয় `GEMINI_WEB_MAX_VIDEO_SECONDS` সেটিং রিপোর্ট করে, যা ডিফল্ট 300 সেকেন্ড। এটি MP4, MOV (QuickTime) এবং 3GP (3GPP), `video_duration_limit_mime_types` এ তালিকাভুক্ত ফর্ম্যাটের ক্ষেত্রে প্রযোজ্য। অ্যাডাপ্টার এই ফর্ম্যাটের ফাইলগুলিকে প্রত্যাখ্যান করে যদি এটি তাদের সময়কাল পড়তে না পারে। একটি ফলো-আপ এর বিষয়বস্তু প্রয়োজন হলে একটি পূর্ববর্তী সংযুক্তি পুনরায় পাঠান.
+
+### সাধারণ প্রদানকারী অবসর
+
+[#11754](https://github.com/cheaper-inference/OmniRoute/pull/11754) প্রাক্তন সাধারণ বাস্তবায়ন অবসর নিয়েছে কারণ এর মূলভাব পরিষ্কার করা যায়নি। মাইগ্রেশন `168_retire_chatgpt_web.sql` পূর্ববর্তী সংযোগগুলিকে সমাধিস্থ করে এবং সংযোগের ইতিহাস এবং API-কী অনুমোদিত তালিকাগুলি সংরক্ষণ করার সময় তাদের সক্রিয় সেশন লিজগুলিকে বাতিল করে৷ স্ল্যাশ-প্রিফিক্সড মডেল IDs এবং স্থায়ী উপনাম সহ স্পষ্ট `cgpt-web` অনুরোধগুলি এখনও HTTP `410` এবং কোডের সাথে ব্যর্থ হয়**PROVIDER_RETIRED** কোনো আপস্ট্রিম অনুরোধের আগে।
+
+## ChatGPT ওয়েব (Codex)
+
+`chatgpt-web-codex` (ওরফে `cgpt-codex`) ব্রিজ Codex প্রতিক্রিয়া একটি প্রমাণীকৃত ChatGPT ব্রাউজার সেশনের মাধ্যমে ঘুরে। এটি সাধারণ `chatgpt-web` অ্যাডাপ্টার থেকে স্বাধীন এবং `open-sse/vendor/codex-chatgpt-web/` এর অধীনে এমআইটি-নোটিসড ইমপ্লিমেন্টেশন ব্যবহার করে, আপস্ট্রিম v4.0.7 কমিট `b59d7dc51b84fb1f465ff1d00f5207f3b2b4a494` এর মাধ্যমে রিফ্রেশ করা হয়।
 
 ## পূর্বশর্ত
 
@@ -108,7 +121,7 @@ OmniRoute ডেটা ভলিউম থেকে পৃথক এবং ব�
 
 ## যাচাইকরণ
 
-অবসরপ্রাপ্ত provider-কে আহ্বান না করে provider নিয়ন্ত্রণগুলো চালান:
+অবসরপ্রাপ্ত প্রদানকারীকে আহ্বান না করেই প্রদানকারী নিয়ন্ত্রণগুলি চালান:
 
 ```bash
 node --import tsx/esm --test \\
@@ -117,7 +130,7 @@ node --import tsx/esm --test \\
   tests/unit/chatgpt-web-environment-double-unescape.test.ts
 ```
 
-অবসর-সংক্রান্ত regression guard-গুলো এখানে রয়েছে:
+রিটায়ারমেন্ট রিগ্রেশন গার্ডরা এখানে থাকেন:
 
 - `tests/unit/chatgpt-web-retirement.test.ts`
 - `tests/unit/chatgpt-web-runtime-block.test.ts`

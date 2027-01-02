@@ -229,12 +229,12 @@ Zainstaluj 9Router z npm. Tworzy `DATA_DIR/services/9router/` z własnym `packag
 
 **Odpowiedzi:**
 
-| Status | Opis                                                                                     |
-| ------ | ---------------------------------------------------------------------------------------- |
-| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                                   |
-| `400`  | Nieprawidłowa treść żądania (błąd sprawdzania poprawności Zod )                          |
-| `409`  | Już instaluję (blokada przytrzymana)                                                     |
-| `500`  | instalacja npm nie powiodła się — zobacz `message`, aby zapoznać się z przyjaznym błędem |
+| Status | Opis                                                                         |
+| ------ | ---------------------------------------------------------------------------- |
+| `200`  | `{ ok: true, installedVersion: "x.y.z", path: "..." }`                       |
+| `400`  | Nieprawidłowa treść żądania (błąd sprawdzania poprawności Zod )              |
+| `409`  | Już instaluję (blokada przytrzymana)                                         |
+| `500`  | npm install nie powiodło się — zobacz `message`, aby zobaczyć przyjazny błąd |
 
 **Uwagi:** Używa `execFile('npm', [...])` — bez powłoki, bez interpolacji (twarda zasada #13). błędy EACCES są wyświetlane jako przyjazne komunikaty.
 
@@ -469,6 +469,16 @@ Bifrost to backend przekaźnika bramy Go AI (`@maximhq/bifrost`). Używa tego sa
 | `GET`  | `/api/services/bifrost/logs`       | ogon dziennika SSE (poprzez współdzieloną trasę dynamiczną `[name]/logs` ) |
 
 **Okablowanie trasujące:** Kiedy `BIFROST_BASE_URL` jest rozbrojone i działa nadzorowana instancja Bifrost, `getBifrostRoutingConfig()` (w `routingBackend.ts`) automatycznie używa `http://127.0.0.1:{port}` jako podstawowego przekaźnika URL. Jawne `BIFROST_BASE_URL` env zawsze ma pierwszeństwo.
+
+**Żądania pozostające w natywnym potoku:** Bifrost wybiera własne konto dostawcy. Żądania wymagające konta lub zapisów OmniRoute są obsługiwane przez samo OmniRoute. Na `/v1/chat/completions` i `/v1/messages` noszą nagłówek `X-Routing-Fallback: bifrost-ineligible`, także gdy `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- przełącznik redakcji jest włączony (żądanie PII, odpowiedź PII lub poświadczenia);
+- aktywny jest globalny hak do żądania wstępnego lub wtyczka;
+- klucz został wylogowany lub żądanie przenosi `x-omniroute-no-log`;
+- model jest kombinacją lub trasą `auto`, kluczem lub żądaniem naprawia inny model;
+- klucz API ma dozwolone lub preferowane konta, wychodzący serwer proxy, pule przydziałów, limit jednoczesnych sesji, budżet (własny, swojej grupy lub zespołu), limit tokenów lub przydział klucza na minutę lub miesiąc.
+
+Takie żądanie wymaga konta dostawcy w OmniRoute; konto, które istnieje tylko w konfiguracji Bifrost, nie obsługuje go. Modele, punkty końcowe, harmonogram i limity żądań klucza są sprawdzane przed wywołaniem przyczepki bocznej.
 
 ---
 

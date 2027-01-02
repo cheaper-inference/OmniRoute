@@ -775,19 +775,18 @@ Route → Pré-vérification CORS → Validation du corps (Zod) → Authentifica
 
 ## Outils MCP (8)
 
-Enregistrés dans `open-sse/mcp-server/` avec les outils existants. Limités au
-périmètre d’autorisation `gamification`.
+Inscrit à [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts). Le registre déclare `read:gamification` pour les outils de lecture et `write:gamification` pour le transfert et la création d'invitations. Un `?` marque une entrée qui peut être omise.
 
-| Outil                      | Description                                                   | Schéma d’entrée              |           |
-| -------------------------- | ------------------------------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Obtenir le classement pour un périmètre/une période           | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Obtenir le rang de l’appelant et ses voisins                  | `{ scope }`                  |
-| `gamification_profile`     | Obtenir le résumé de l’XP, du niveau, du titre et de la série | `{}`                         |
-| `gamification_badges`      | Lister les badges obtenus ou toutes les définitions           | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Envoyer des jetons à un autre utilisateur                     | `{ to, amount }`             |
-| `gamification_invite`      | Générer ou lister des codes d’invitation                      | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | Lister ou connecter des serveurs communautaires               | `{ action, token? }`         |
-| `gamification_anomalies`   | Afficher les rapports d’anomalies (périmètre administrateur)  | `{ limit?, since? }`         |
+| Outil                      | Description                                                                 | Schéma d'entrée                                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Obtenez les classements du classement pour une portée                       | `scope?` (énumération : `global`, `weekly`, `monthly`, `tokens_shared`; par défaut `global`), `limit?` (nombre, 1 à 100 ; par défaut 50) |
+| `gamification_rank`        | Obtenez le classement d'une clé API dans un classement                      | `apiKeyId` (chaîne), `scope?` (énumération : `global`, `weekly`, `monthly`, `tokens_shared`; `global` par défaut)                        |
+| `gamification_profile`     | Obtenez XP, niveau, titre, séquence et badges pour une clé API              | `apiKeyId` (chaîne)                                                                                                                      |
+| `gamification_badges`      | Répertorier les définitions de badges ou les badges gagnés pour une clé API | `apiKeyId?` (chaîne), `category?` (chaîne)                                                                                               |
+| `gamification_transfer`    | Transférer des jetons entre les clés API                                    | `fromApiKeyId` (chaîne), `toApiKeyId` (chaîne), `amount` (nombre positif), `reason?` (chaîne)                                            |
+| `gamification_invite`      | Créer un jeton d'invitation pour une connexion au serveur                   | `apiKeyId` (chaîne), `serverUrl?` (chaîne), `maxUses?` (nombre positif ; par défaut 1)                                                   |
+| `gamification_servers`     | Liste des serveurs de communauté connectés                                  | `{}`                                                                                                                                     |
+| `gamification_anomalies`   | Obtenir une activité XP anormale signalée (administrateur uniquement)       | `{}`                                                                                                                                     |
 
 ---
 

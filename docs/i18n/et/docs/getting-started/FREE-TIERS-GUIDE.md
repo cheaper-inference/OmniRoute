@@ -45,8 +45,8 @@ Need pakkujad pakuvad registreerumistoetusi või sooduskrediite vastavalt nende 
 
 Nendel pakkujatel on** tasuta tasemed** konkreetsete piirangutega:
 
-| Pakkuja                       | Tasuta limiit                                                                                  | Mudelid                          | Parim jaoks |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ----------- |
+| Pakkuja                       | Tasuta limiit                                                                                  | Parim jaoks                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- |
 | **GitHub mudelid**            | Auditeeritud jagatud basseini hinnangud on ~ 18 miljonit tokens/month                          | Lai mudeli hindamine             |
 | **Kallistav nägu**            | Väike korduv igakuine kogum                                                                    | Katsed ja mudelite valik         |
 | **OpenRouter tasuta mudelid** | Piiratud taotlustega jagatud bassein; valikuline ühekordne lisamine suurendab korduvat toetust | Lai varukataloog                 |

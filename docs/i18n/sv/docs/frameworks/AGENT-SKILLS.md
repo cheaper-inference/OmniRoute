@@ -85,23 +85,25 @@ Generatorn bevarar innehåll mellan `<!-- skill:custom-start -->` och `<!-- skil
 
 ---
 
-## REST API-identifiering
+## REST API Discovery
 
-| Slutpunkt                    | Metod | Beskrivning                                                         | Autentisering  |
-| :--------------------------- | :---- | :------------------------------------------------------------------ | :------------- |
-| `/api/agent-skills`          | GET   | Lista katalogen (valfritt `?category=api\|cli\|config&area=<area>`) | ingen          |
-| `/api/agent-skills/{id}`     | GET   | Hämta metadata för en enskild färdighet                             | ingen          |
-| `/api/agent-skills/{id}/raw` | GET   | Hämta SKILL.md som `text/markdown`                                  | ingen          |
-| `/api/agent-skills/coverage` | GET   | Täckningsstatistik (hur många SKILL.md-filer som finns)             | ingen          |
-| `/api/agent-skills/generate` | POST  | Starta generatorn (dryRun/prune/onlyIds)                            | administration |
+| Slutpunkt                    | Metod | Beskrivning                                                     | Auth        |
+| :--------------------------- | :---- | :-------------------------------------------------------------- | :---------- |
+| `/api/agent-skills`          | GET   | Listkatalog (valfritt `?category=api\|cli\|config&area=<area>`) | förvaltning |
+| `/api/agent-skills/{id}`     | GET   | Få metadata för enskild färdighet                               | förvaltning |
+| `/api/agent-skills/{id}/raw` | GET   | Hämta SKILL.md som `text/markdown`                              | förvaltning |
+| `/api/agent-skills/coverage` | GET   | Täckningsstatistik (hur många SKILL.md filer finns)             | förvaltning |
+| `/api/agent-skills/generate` | POST  | Triggergenerator (dryRun/prune/onlyIds)                         | förvaltning |
 
-Exempel — lista alla API-färdigheter:
+När inloggning på instrumentpanelen är avstängd är de fyra GET rutterna öppna och `generate` kräver fortfarande autentisering. När inloggning är på, lägg till `-H "Authorization: Bearer YOUR_KEY"` till `GET /api/agent-skills` exemplen i den här guiden, med en API nyckel som har `manage` omfattningen. GitHub exemplet behöver ingen nyckel. Skicka nyckeln till en annan maskin endast över HTTPS.
+
+Exempel — lista alla API färdigheter:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Exempel — hämta en enskild SKILL.md:
+Exempel — hämta en enda SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) för protokollinformation.
 
 ### API färdigheter (23)
 
-| ID                     | Område             | Ingångspunkt                            |
-| :--------------------- | :----------------- | :-------------------------------------- |
-| `omni-auth`            | auth               | Auth + sessionshantering                |
-| `omni-providers`       | leverantörer       | Hantering av leverantörsanslutningar    |
-| `omni-models`          | modeller           | Modellkatalog och kapacitet             |
-| `omni-combos-routing`  | combos-routing     | Kombinerade routingstrategier           |
-| `omni-api-keys`        | api-nycklar        | API nyckelhantering                     |
-| `omni-usage-logs`      | användningsloggar  | Användnings- och kostnadsloggar         |
-| `omni-budget`          | budget             | Budgetvakter                            |
-| `omni-settings`        | inställningar      | Globala inställningar                   |
-| `omni-proxies`         | fullmakter         | Proxypoolhantering                      |
-| `omni-cache`           | cache              | Semantisk + prompt cache                |
-| `omni-compression`     | kompression        | Kontextkompressionsmotorer              |
-| `omni-context-rtk`     | sammanhang-rtk     | RTK komprimering                        |
-| `omni-resilience`      | elasticitet        | Strömbrytare + nedkylningar             |
-| `omni-cli-tools`       | cli-verktyg        | CLI verktyg REST proxy                  |
-| `omni-tunnels`         | tunnlar            | Tunnelhantering                         |
-| `omni-sync-cloud`      | sync-moln          | Molnsynkronisering                      |
-| `omni-db-backups`      | db-säkerhetskopior | Säkerhetskopiering av databas           |
-| `omni-webhooks`        | webhooks           | Webhook-händelseledare                  |
-| `omni-mcp`             | mcp                | MCP server (110 verktyg, 3 transporter) |
-| `omni-agents-a2a`      | agents-a2a         | A2A agent protokoll                     |
-| `omni-version-manager` | versionshanterare  | Versions- och uppdateringshantering     |
-| `omni-inference`       | slutledning        | Direkt slutledning / kompletteringar    |
+| ID                     | Område             | Ingångspunkt                         |
+| :--------------------- | :----------------- | :----------------------------------- |
+| `omni-auth`            | auth               | Auth + sessionshantering             |
+| `omni-providers`       | leverantörer       | Hantering av leverantörsanslutningar |
+| `omni-models`          | modeller           | Modellkatalog och kapacitet          |
+| `omni-combos-routing`  | combos-routing     | Kombinerade routingstrategier        |
+| `omni-api-keys`        | api-nycklar        | API nyckelhantering                  |
+| `omni-usage-logs`      | användningsloggar  | Användnings- och kostnadsloggar      |
+| `omni-budget`          | budget             | Budgetvakter                         |
+| `omni-settings`        | inställningar      | Globala inställningar                |
+| `omni-proxies`         | fullmakter         | Proxypoolhantering                   |
+| `omni-cache`           | cache              | Semantisk + prompt cache             |
+| `omni-compression`     | kompression        | Kontextkompressionsmotorer           |
+| `omni-context-rtk`     | sammanhang-rtk     | RTK komprimering                     |
+| `omni-resilience`      | elasticitet        | Strömbrytare + nedkylningar          |
+| `omni-cli-tools`       | cli-verktyg        | CLI verktyg REST proxy               |
+| `omni-tunnels`         | tunnlar            | Tunnelhantering                      |
+| `omni-sync-cloud`      | sync-moln          | Molnsynkronisering                   |
+| `omni-db-backups`      | db-säkerhetskopior | Säkerhetskopiering av databas        |
+| `omni-webhooks`        | webhooks           | Webhook-händelseledare               |
+| `omni-mcp`             | mcp                | MCP server (stdio, SSE, HTTP-ström)  |
+| `omni-agents-a2a`      | agents-a2a         | A2A agent protokoll                  |
+| `omni-version-manager` | versionshanterare  | Versions- och uppdateringshantering  |
+| `omni-inference`       | slutledning        | Direkt slutledning / kompletteringar |
 
 ### CLI färdigheter (21)
 
@@ -212,10 +214,10 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) för protokollinformation.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Upptäckt via MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
@@ -240,7 +242,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 # table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direkt GitHub -råhämtning (ingen server krävs)
+### 4. Direkt GitHub-råhämtning (ingen server krävs)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"

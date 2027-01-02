@@ -33,36 +33,27 @@ Integracija je tanek, utrjen ovoj okoli uradnega API-ja REST za Notion
 
 ## Nastavitev
 
-Za žeton Notion **ni okoljske spremenljivke** — prek
-`src/lib/db/notion.ts` je shranjen v tabeli SQLite `key_value` (imenski prostor `notion`,
-ključ `integration_token`). Konfigurirate ga lahko na zavihku **Viri konteksta** na
-nadzorni plošči končne točke (sorodna komponenta `NotionSourceCard` komponente
-`ObsidianSourceCard`) ali prek API-ja REST za nastavitve.
+Obstaja** ni spremenljivke okolja** za žeton — Notion je shranjen v tabeli SQLite `key_value` (imenski prostor `notion`, ključ `integration_token`) prek `src/lib/db/notion.ts`. Konfigurirajte ga iz** Viri konteksta** zavihek nadzorne plošče končne točke (`ObsidianSourceCard`-jev brat `NotionSourceCard`) ali prek nastavitev REST API.
 
 > [!NOTE]
-> Žeton je **žeton interne integracije Notion**. Ustvarite integracijo na
-> <https://www.notion.com/my-integrations>, nato pa s to integracijo delite strani/podatkovne
-> zbirke, do katerih želite OmniRoute omogočiti dostop (Notionov model dovoljenj temelji
-> na deljenju in ne velja za celoten delovni prostor).
+> Žeton je a** notranji integracijski žeton Notion** . Ustvarite integracijo na <https://www.notion.com/my-integrations>, nato pa dajte v skupno rabo pages/databases do katerega želite, da OmniRoute dostopa s to integracijo (model dovoljenj Notion temelji na skupni rabi in ne na celotnem delovnem prostoru).
 
-### Konfiguracija prek REST
+### Konfigurirajte prek REST
 
 ```bash
-# Shranite in preverite integracijski žeton (POST ga preveri z izvedbo preizkusnega iskanja)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Preverite stanje povezave
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Prekinite povezavo (izbriše shranjeni žeton)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Vsi trije načini zahtevajo preverjanje pristnosti na nadzorni plošči (`isAuthenticated`).
-Pri `POST` OmniRoute shrani žeton in takoj izvede preizkusno iskanje z enim rezultatom;
-če Notion vrne objekt napake, se žeton izbriše, klic pa ne uspe s kodo `400`.
+Vse tri metode zahtevajo preverjanje pristnosti nadzorne plošče (`isAuthenticated`). Na `POST` OmniRoute najprej izvede testno iskanje z enim rezultatom z novim žetonom. Če ga Notion zavrne ali ni dosegljiv, klic z `400` ne uspe in že shranjeni žeton ostane na mestu. Veljavni žeton nato nadomesti shranjenega; če ga ni mogoče shraniti, klic ne uspe z `500`.
 
 ## orodja MCP (6)
 

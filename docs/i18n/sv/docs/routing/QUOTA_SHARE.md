@@ -402,9 +402,9 @@ resolveComboTargets / handleSingleModel
 
 `<time>` är en ISO 8601-instant i UTC. Avslaget bär sedan `Retry-After`: hela sekunderna till det ögonblicket, plus en. En klient som väntar så länge försöker igen högst en sekund efter ögonblicket. När ögonblicket inte är känt har avslaget varken meningen eller rubriken. En absolut takvägran bär ingetdera. Den offentliga koden förblir `quota_share_blocked`.
 
-En andelsvägran berör inte den delade anslutningen. Den ställer ingen nedkylning, inget modelllås och inget fel på leverantörsbrytaren, och de andra nycklarna till poolen fortsätter att serveras. När varje mål i en kombination vägrar nyckeln för sin del, svarar kombinationen 429 utan att vänta. Dess svar bär ledtråden som `Retry-After`. Inbäddningsvägen avslutar sin vägran med samma mening och skickar ingen `Retry-After`.
+En andelsvägran berör inte den delade anslutningen. Den ställer ingen nedkylning, inget modelllås och inget fel på leverantörsbrytaren, och de andra nycklarna till poolen fortsätter att serveras. När varje mål i en combo vägrar nyckeln för sin del, svarar combo 429 utan att vänta. Dess svar bär ledtråden som `Retry-After`. Ett avslag räknas inte i `maxGlobalAttempts` när ingen leverantör anropades innan den. Kombinationen hoppar sedan över de andra målen som är fästa på samma anslutning under resten av begäran, med två undantag: en modelllock vägrar bara en modell, och ett mål med `fallbackOnlyOnQuotaExhaustion` frågas fortfarande, eftersom dess egen vägran kan stoppa kombinationen. Inbäddningssökvägen avslutar sin vägran med samma mening och skickar ingen `Retry-After`.
 
-### POST -krok (rekordförbrukning)
+### POST-krok (rekordförbrukning)
 
 Efter ett lyckat svar:
 
@@ -437,17 +437,16 @@ Straffet tillämpas efter alla andra poängfaktorer. Det sänker sannolikheten f
 
 Komponenter (alla i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Ändamål                                                                 |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introduktionskort som förklarar kvotdelning för nya användare           |
-| `CreatePoolModal`      | Skapa en ny kvotpool (anslutning + namn + initiala tilldelningar)       |
-| `PoolCard`             | Sammanfattning per pool: namn, anslutning, tilldelningsantal            |
-| `DimensionBar`         | Staplad stapel per dimension: varje nyckels andel + global användning   |
-| `AllocationTable`      | Bord med konsumerad, fair share, deficit/surplus, lånande flagga        |
-| `BurnRateChart`        | EMA burn-rate linjediagram (lazy Recharts via `dynamic()`)              |
-| `EditAllocationsModal` | Redigera allokeringsvikter, tak och policyer för en pool                |
-| `BorrowModeField`      | Lånelägesväljare (`saturation` eller `consent`) i guiden                |
-| `LendingBadge`         | Skrivskyddat märke på en nyckel som lånar ut, endast i `consent` pooler |
+| Komponent          | Ändamål                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Introduktionskort som förklarar kvotdelning för nya användare               |
+| `PoolWizard`       | Skapa eller redigera en pool: konto, plangränser, nycklar och tilldelningar |
+| `PoolCard`         | Sammanfattning per pool: namn, anslutning, tilldelningsantal                |
+| `DimensionBar`     | Staplad stapel per dimension: varje nyckels andel + global användning       |
+| `AllocationTable`  | Bord med konsumerad, fair share, deficit/surplus, lånande flagga            |
+| `BurnRateChart`    | EMA burn-rate linjediagram (lazy Recharts via `dynamic()`)                  |
+| `BorrowModeField`  | Lånelägesväljare (`saturation` eller `consent`) i guiden                    |
+| `LendingBadge`     | Skrivskyddat märke på en nyckel som lånar ut, endast i `consent` pooler     |
 
 Utlåningsbrickan visar procentandelen och, när den har ställts in, deadline i UTC med zonen angiven. Den bedömer deadline vid tidpunkten för användningsögonblicksbilden. En utgången eller oläsbar deadline visas som `lending expired`.
 
@@ -459,11 +458,11 @@ Sidan hakar:
 
 Nyckelsteget i poolguiden har en `Show usage by member to key holders` låda. Den ställer in poolens `memberBreakdown` alternativ (se [Medlemsanvändning](#member-usage) ). Under den varnar guiden att någon som vet vilken nyckel som användes kan matcha en stapel med den nyckeln. Med rutan markerad står det så när steget listar färre än tre eller fler än 20 nycklar, eftersom staplarna då förblir dolda. Den räknar nycklarna i steget och kan inte säga vem av dem som kan göra förfrågningar.
 
-### `/dashboard/costs/quota-share/plans` — Konfiguration av leverantörsplan
+### Konfiguration av leverantörsplan
 
-- `ProviderPlanConfigClient.tsx`: rullgardinsmeny för att välja en leverantör, se löst plan (auto från katalog eller manuell åsidosättning) och redigera dimensioner.
+- Det andra steget i poolguiden redigerar planmåtten för poolens första anslutning.
 - Ändringar skriv till `PUT /api/quota/plans/[connectionId]`.
-- Borttagning återgår till katalog eller tom plan.
+- `DELETE` på samma sökväg återgår till katalogen eller till en tom plan.
 
 ---
 
@@ -738,30 +737,21 @@ DB inställningar (`quotaStore.*`) åsidosätter env vars.
 
 ## Felsökning
 
-### Redis har konfigurerats men ansluter inte
+### Redis konfigurerad men ansluter inte
 
-Kontrollera att `ioredis` är installerat (`npm ls ioredis`) och att `QUOTA_STORE_REDIS_URL`
-går att nå. Om anslutningen misslyckas återgår fabriken till SQLite (loggas på
-nivån `warn`).
+Kontrollera att `ioredis` är installerad (`npm ls ioredis`) och att `QUOTA_STORE_REDIS_URL` är tillgänglig. Vid anslutningsfel faller fabriken tillbaka till SQLite (loggad på `warn`).
 
-### `peek` returnerar inaktuella data/fail-open
+### `peek` returnerar inaktuell / fail-open
 
-Om `peek` utlöser ett undantag behandlar `enforceQuotaShare` resultatet som "tillåt" (fail-open).
-Kontrollera `pino`-loggarna efter poster för `quota:enforce` och `quota:factory` för att identifiera
-grundorsaken.
+Om `peek` kastar, behandlar `enforceQuotaShare` resultatet som "tillåt" (fail-open). Kontrollera `pino` loggarna för `quota:enforce` och `quota:factory` poster för att identifiera rotorsaken.
 
-### Avvikelse i förbrukningsräknaren
+### Förbrukningsräknare drift
 
-Om den faktiska leverantörsanvändningen skiljer sig från räknarna är det förväntat — det
-glidande fönstret med två segment har ett fel på ~1 % vid fönstergränserna och `consume`
-körs enligt fire-and-forget-principen efter svaret. Mättnadssignalen (`saturationSignals.ts`)
-läser leverantörens faktiska nyttjandegrad med en TTL på 30 sekunder och justerar `globalUsedPercent`
-i enlighet med detta.
+Om den faktiska leverantörsanvändningen skiljer sig från räknarna, förväntas — det 2-hinkars skjutbara fönstret har ~ 1% fel vid fönstergränserna, och `consume` är brand-and-forget eftersvar. Mättnadssignalen (`saturationSignals.ts`) läser den verkliga leverantörens användning med en 30s TTL och justerar `globalUsedPercent` därefter.
 
-### Poolen visar "inga data" för förbrukningstakt
+### Pool visar "ingen data" för brännhastighet
 
-`computeBurnRate` kräver minst två historiska mätvärden. Nya pooler utan tidigare
-anrop till `consume` visar `tokensPerSecond: 0` och `timeToExhaustionMs: null`.
+Brännhastigheten är tokenförbrukningen för det skjutbara fönstret dividerat med längden på det fönstret (`computeBurnRateFromWindow` i `src/lib/quota/burnRate.ts`). Den behöver en `tokens` dimension i planen och ett `consume`-anrop i det sista fönstret. Tills en pool har använts i ett helt fönster är priset lägre än det riktiga.
 
 ---
 

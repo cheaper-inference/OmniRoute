@@ -54,7 +54,7 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 - 提交→取得→渲染`ScrapeResult.tsx`。
 - `ScrapeResult`渲染 Markdown 預覽+原始切換。
 - cap：if回應體>**第256 KB** , UI顯示`(truncated, view raw)`並以 Monaco 模式 (D21) 原始開啟。
-- 元資料面板：提供者 (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search)、延遲、成本、回應大小、連結計數。
+- 元資料面板：提供者（ `open-sse/config/webFetchProviders.ts`中的`WEB_FETCH_PROVIDERS`之一）、延遲、成本、回應大小、連結計數。
 - 使用`useScrapeFetch.ts`鉤子。
 
 ### 比較選項卡
@@ -99,7 +99,36 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 ## 提供者目錄
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev 搜尋和抓取
+
+選擇`contextdev-search`查找參考文獻並透過[Context.dev](https://docs.context.dev/keyless)閱讀公開頁面。兩個路由都直接呼叫 Context.dev。它們僅在明確選擇時運行，並且不使用AI/ML API Toolbox 連接。僅使用公共查詢和URLs。上游接收搜尋詞和過濾器或頁面URL和呈現選項。
+
+在本地運行OmniRoute的情況下，嘗試這些請求。如果您的網關需要身份驗證，請將其常用的用戶端授權標頭新增至這兩個命令中。
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+第一個回應列出了`results`下的來源。要讀取其中之一，請將第二個範例中的URL替換為其`url`並檢查`content`和`metadata`。
+
+| 手術                                                               | 沒有 Context.dev 金鑰                 | 使用 Context.dev 金鑰       |
+| ------------------------------------------------------------------ | ------------------------------------- | --------------------------- |
+| [搜尋](https://docs.context.dev/api-reference/web-scraping/search) | 限速網頁搜索，最多 10 個結果          | 網頁或新聞，最多 100 個結果 |
+| [刮](https://docs.context.dev/api-reference/web-scraping/scrape)   | Markdown、 HTML或從HTML本地提取的連結 | 還有螢幕截圖和選擇器等待    |
+
+若要使用金鑰，請在下方新增 Context.dev 連接**搜尋提供者**在`/dashboard/providers`.[取得鑰匙](https://www.context.dev/dashboard/api-keys)並將其放在網關上。驗證運行單一結果搜尋。鍵控請求可以消耗積分，包括驗證。對於鍵控搜索，網關以每 1,000 美元 2 美元的即用即付價格記錄 Context.dev 報告的積分，這是對其他計劃的估計。頁面讀取記錄無需付費。
+
+如果沒有密鑰，搜尋和頁面讀取共享一個每日配額，用於嘗試該服務。當它用完時， OmniRoute使用HTTP 429 應答無密鑰請求，並且直到 00:00 UTC才再次呼叫 Context.dev 。使用金鑰的請求不會被阻止。
+
+搜尋也接受別名`contextdev`。使用最多 500 個字元的查詢`language`、 `time_range`和`filters.include_domains`或`filters.exclude_domains`。新聞僅接受最多 3 個包含的域`country`或`language`之一，並對組合回答HTTP 400。它在本地過濾排除的主機。不支援數字偏移。若要讀取整個頁面，請使用深度為 0 的擷取路由。它將文字上限為 100,000 個字符，上游回應上限為 4 MiB。 `links`格式在`links`中回傳去重複的URLs。螢幕截圖是`screenshot_url`中的資料URL。
+
+**在回滾到沒有 Context.dev 的版本之前**，查看已儲存的搜尋並取得使用`contextdev-search`或其`contextdev`別名的組合。舊版本可以默默地跳過該目標並將請求發送到組合中的另一個提供者。如果沒有剩餘相容目標，則請求可能會失敗並傳回HTTP 400。在降級之前，請將受影響的呼叫者切換到具有批准的提供者的組合或暫停它們。回滾後，使用非敏感查詢或公共URL測試每個組合，並在恢復流量之前驗證哪個提供者處理它。升級時重新檢查已儲存的組合，因為未變更的 Context.dev 目標可能會再次變為活動狀態。
 
 ### DeepSeek搜尋和獲取
 
@@ -109,7 +138,7 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 `provider: "deepseek-search"`與`POST /v1/search`或`POST /v1/web/fetch`結合使用（也可以透過現有的MCP Web 工具使用）。搜尋也接受請求別名`deepseek`。搜尋支援 Web 結果、1-50 個結果以及 1-128 個 Unicode 字元的查詢（包括過濾器）。 `domain_filter`、 `language`和day/week/month/year `time_range`對應到查詢運算子。現有的查詢運算子將被保留。 `provider_options`支援`need_content`、 `ori_question`和基於 IP 的`localization`； `content_options.full_page`也啟用`need_content`。
 
-國家、分頁偏移量、小時範圍和`content_options.max_characters`會被拒絕，而不是默默地忽略。 Fetch 接受沒有嵌入憑證的HTTP(S) URLs ，僅返回 Markdown，將返回內容限制為 100,000 個字符，並且不支援抓取深度或等待選擇器。兩個上游端點都是固定的，並且會停用重定向以保護API金鑰。
+國家、分頁偏移量、小時範圍和`content_options.max_characters`會被拒絕，而不是默默地忽略。 Fetch 接受沒有嵌入憑證的HTTP(S) URLs，僅返回 Markdown，將返回內容限制為 100,000 個字符，並且不支援抓取深度或等待選擇器。兩個上游端點都是固定的，並且會停用重定向以保護API金鑰。
 
 每個成功的非空上游請求成本**$0.00075** ，與結果計數無關。搜尋結果為空和失敗成本為零；快取的搜尋回應不會進行另一個上游呼叫。這是獨立的API定價：透過DeepSeek的伺服器端工具運行的模型搜尋不會按請求計費（僅模型令牌）。請參閱[官方搜尋和獲取指南](https://api-docs.deepseek.com/guides/search/)。
 
@@ -117,7 +146,7 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 `ProviderCatalog.tsx`公開來自`GET /api/search/providers`的完整提供者清單（在 F4 中擴展以包含取得提供者）：
 
-| `kind` | `"search"` （24 個提供者）或`"fetch"` （firecrawl、jina-reader、tavily-search、tinyfish、nimble-search、anysearch-search、parallel-search、keenable-search） |
+| `kind` | `"search"` （ `open-sse/config/searchRegistry.ts`中的`SEARCH_PROVIDERS` ）或`"fetch"` （ `open-sse/config/webFetchProviders.ts`中的`WEB_FETCH_PROVIDERS` ） |
 
 狀態是**在請求時派生**透過檢查憑證是否存在以及所有金鑰目前是否處於冷卻狀態。
 
@@ -141,9 +170,9 @@ API 金鑰預留位置一律為 `$OMNIROUTE_API_KEY`（D11，與 Playground Stud
 
 `src/app/api/search/providers/route.ts`擴展為：
 
-- 在陣列中包含每個獲取提供者（`firecrawl`、 `jina-reader`、 `tavily-search`、 `tinyfish`、 `nimble-search`、 `anysearch-search`、 `parallel-search`、 `keenable-search`）。
+- 將每個獲取提供者（`WEB_FETCH_PROVIDERS`中的`open-sse/config/webFetchProviders.ts`）包含在陣列中。
 - 將`kind: "search" | "fetch"`加入每個項目。
-- 新增從即時憑證狀態派生的`status: "configured" | "missing" | "rate_limited"` 。
+- 新增從即時憑證狀態派生的`status: "configured" | "missing" | "rate_limited"`。
 - 保持向後相容性—現有欄位（`id`、 `name`等）不變。
 
 ---

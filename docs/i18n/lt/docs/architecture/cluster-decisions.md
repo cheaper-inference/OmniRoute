@@ -25,17 +25,17 @@ Abu šie profiliai yra **mastelio didinimo parinktys diegimams, pasiekusiems SQL
 
 ### `memory` — Qdrant vektorinės atminties šoninė priekaba
 
-**Kada apversti:**
+**Kada įjungti:**
 
 - > 1M įterpimai per diegimą (sqlite-vec pradeda lėtėti).
 - Kelių kopijų diegimas, kuriam reikia bendros vektorinės būsenos visoje `omniroute-1/2/3`.
 - Jau turite išorinį Qdrant klasterį (Qdrant Cloud, on-prem).
 
-**Ką prideda:**
+**Ką tai prideda:**
 
 | Aptarnavimas | Vaizdas                 | Uostai      | Pastabos                                                |
 | ------------ | ----------------------- | ----------- | ------------------------------------------------------- |
-| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksas; nuolatinis tūris `omniroute_qdrant_data` |
+| `qdrant`     | `qdrant/qdrant:v1.20.4` | `6333` HTTP | HNSW indeksas; nuolatinis tūris `omniroute-qdrant-data` |
 
 **Aktyvinimas:** apversti `qdrantEnabled = true` nustatymuose UI** arba** nustatyti `QDRANT_HOST=qdrant` env. Žr. [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pirmumo taisykles (nustatymų lentelė → env var → pagal nutylėjimą).
 
@@ -43,13 +43,13 @@ Abu šie profiliai yra **mastelio didinimo parinktys diegimams, pasiekusiems SQL
 
 ### `bifrost` — Bifrost Tier-1 maršrutizatoriaus šoninė priekaba
 
-**Kada apversti:**
+**Kada įjungti:**
 
 - Paleidžiate ≥ 3 `omniroute` kopijas ir norite, kad tiekėjų rotacija būtų centralizuota viename „Go“ procese.
 - Norite turėti vieną audit/logging paviršių tiekėjų užklausoms visose kopijose.
 - Norite horizontalaus Tier-1 maršruto parinkimo sluoksnio mastelio keitimo nepriklausomai nuo OmniRoute kopijų.
 
-**Ką prideda:**
+**Ką tai prideda:**
 
 | Aptarnavimas | Vaizdas                           | Uostai | Pastabos                                                                                             |
 | ------------ | --------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |

@@ -10,15 +10,15 @@
 > **مستند اسکیما (حقیقت کا بنیادی ماخذ):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema draft 2020-12)۔
 > ذیل کی مثالیں صرف وضاحت کے لیے ہیں — شک کی صورت میں اپنے پیک کی `_schema.json` کے مطابق توثیق کریں۔
 
-## Caveman رول پیکس
+## کیو مین رول پیک
 
-Caveman رول پیکس یہاں موجود ہوتے ہیں:
+کیو مین رول پیک کے تحت رہتے ہیں:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-ہر پیک میں ایسی تبدیلیاں شامل ہوتی ہیں جو محفوظ حصوں کو الگ کرنے کے بعد عام نثر پر لاگو ہوتی ہیں۔
+ہر پیک میں متبادلات ہوتے ہیں جو محفوظ علاقوں کو الگ تھلگ کرنے کے بعد عام نثر پر لاگو ہوتے ہیں۔
 
 ```json
 {
@@ -43,26 +43,26 @@ open-sse/services/compression/rules/<language>/<pack>.json
 }
 ```
 
-### Caveman فیلڈز
+### کیو مین فیلڈز
 
-| فیلڈ                     | لازمی | وضاحت                                                             |
-| ------------------------ | ----- | ----------------------------------------------------------------- |
-| `language`               | ہاں   | BCP-47 جیسی زبان کی کلید، مثلاً `en`، `pt-BR`، `es`               |
-| `category`               | ہاں   | پیک کی کیٹیگری کا فائل نام/کیٹیگری، مثلاً `filler` یا `dedup`     |
-| `rules`                  | ہاں   | regex تبدیلی کے قواعد کی اَرے                                     |
-| `rules[].name`           | ہاں   | مستقل رول کا نام                                                  |
-| `rules[].pattern`        | ہاں   | JavaScript regex سورس                                             |
-| `rules[].flags`          | نہیں  | JavaScript regex فلیگز؛ ڈیفالٹ `gi`                               |
-| `rules[].replacement`    | نہیں  | تبدیلی کی اسٹرنگ یا `replacementMap` میں مماثلت نہ ملنے پر متبادل |
-| `rules[].replacementMap` | نہیں  | نارملائز کردہ مماثل متن کے مطابق مخصوص تبدیلیاں                   |
-| `rules[].context`        | نہیں  | `all`، `user`، `assistant`، یا `system`؛ ڈیفالٹ `all`             |
-| `rules[].category`       | نہیں  | `filler`، `context`، `structural`، `dedup`، `terse`، یا `ultra`   |
-| `rules[].minIntensity`   | نہیں  | `lite`، `full`، یا `ultra`؛ ڈیفالٹ `lite`                         |
-| `rules[].description`    | نہیں  | انسان کے لیے قابلِ فہم رول کا خلاصہ                               |
+| میدان                    | درکار ہے۔ | تفصیل                                                                       |
+| ------------------------ | --------- | --------------------------------------------------------------------------- |
+| `language`               | ہاں       | BCP-47-like زبان کی کلید جیسے `en`، `pt-BR`، `es`                           |
+| `category`               | ہاں       | پیک زمرہ filename/category، مثال کے طور پر `filler` یا `dedup`              |
+| `rules`                  | ہاں       | ریجیکس تبدیلی کے قواعد کی صف                                                |
+| `rules[].name`           | ہاں       | مستحکم اصول کا نام                                                          |
+| `rules[].pattern`        | ہاں       | JavaScript regex ماخذ                                                       |
+| `rules[].flags`          | نہیں      | JavaScript regex جھنڈے؛ پہلے سے طے شدہ `gi`                                 |
+| `rules[].replacement`    | نہیں      | جب `replacementMap` چھوٹ جاتا ہے تو متبادل سٹرنگ یا فال بیک                 |
+| `rules[].replacementMap` | نہیں      | مماثل مخصوص تبدیلیوں کو معمول کے مطابق مماثل متن کے ذریعے کلید کیا جاتا ہے۔ |
+| `rules[].context`        | نہیں      | `all`, `user`, `assistant`, یا `system`; پہلے سے طے شدہ `all`               |
+| `rules[].category`       | نہیں      | `filler`, `context`, `structural`, `dedup`, `terse`, یا `ultra`             |
+| `rules[].minIntensity`   | نہیں      | `lite`, `full`, یا `ultra`; پہلے سے طے شدہ `lite`                           |
+| `rules[].description`    | نہیں      | انسانی پڑھنے کے قابل اصول کا خلاصہ                                          |
 
-جب حروف کی نوعیت کے لحاظ سے حساس مماثلت اہم ہو تو `flags` استعمال کریں، مثلاً چھوٹے حروف والی نثر سے پہلے آرٹیکل ہٹانے کے لیے
-بغیر `the OpenAI API` کو حذف کیے۔ جب ایک regex میں متعدد متبادل ہوں جنہیں مختلف آؤٹ پٹس درکار ہوں تو `replacementMap` استعمال کریں؛
-اس سے JSON رول پیکس صرف ڈیٹا تک محدود رہتے ہیں جبکہ زیادہ بھرپور بلٹ اِن TypeScript تبدیلی فنکشنز کا طرزِ عمل برقرار رہتا ہے۔
+`flags` استعمال کریں جب کیس حساس مماثلت سے متعلق معاملات ہوں، مثال کے طور پر `the OpenAI API` کو اتارے بغیر چھوٹے نثر سے پہلے مضمون کو ہٹانا۔ `replacementMap` استعمال کریں جب ایک ریجیکس کے پاس متعدد متبادل ہوں جن کو مختلف آؤٹ پٹ کی ضرورت ہوتی ہے۔ یہ JSON قاعدہ پیک ڈیٹا کو صرف رکھتا ہے جبکہ امیر بلٹ ان TypeScript متبادل افعال کے رویے کو محفوظ رکھتا ہے۔
+
+انجن اس میچ کو چھوڑ دیتا ہے جو نفی کے بعد آتا ہے جیسے کہ `not`، `não` یا `nicht`۔ میچ کے بغیر، نفی اگلے لفظ پر لاگو ہوگی، اور "ضم کرنے پر خوش نہیں" "ضم نہیں" بن جائے گا۔ زمرہ `terse` یا `ultra` والے قواعد مستثنیٰ ہیں، اور اسی طرح وہ قواعد بھی جن کے `replacement` میں `$` شامل ہے۔
 
 ## RTK فلٹر پیکس
 
@@ -147,7 +147,7 @@ open-sse/services/compression/engines/rtk/filters/<filter>.json
 | `rules.filterStderr`       | نہیں     | بعد کے فلٹرنگ مراحل سے پہلے عام stderr سابقوں کو معمول پر لائیں              |
 | `preserve.errorPatterns`   | نہیں     | خرابی کی وہ سطریں جو مختصر کیے جانے کے بعد بھی برقرار رہنی چاہییں            |
 | `preserve.summaryPatterns` | نہیں     | خلاصے کی وہ سطریں جو مختصر کیے جانے کے بعد بھی برقرار رہنی چاہییں            |
-| `tests[]`                  | نہیں     | RTK تصدیقی گیٹ کے زیر استعمال اِن لائن توثیقی نمونے                          |
+| `tests[]`                  | نہیں     | RTK تصدیقی گیٹ کے زیر استعمال اِن لائن توثیقی نمونے                           |
 
 RTK اعلانیہ مراحل کو اس ترتیب سے لاگو کرتا ہے: `stripAnsi`، `filterStderr`، `replace`،
 `matchOutput`، `dropPatterns`/`includePatterns`، `truncateLineAt`، `headLines`/`tailLines`،

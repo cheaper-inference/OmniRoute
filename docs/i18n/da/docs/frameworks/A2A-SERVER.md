@@ -43,11 +43,11 @@ rapporterer `GET /api/a2a/status` `status: "disabled"` og `online: false`; JSON-
 
 ---
 
-## JSON-RPC 2.0-metoder
+## JSON-RPC 2.0 metoder
 
 ### `message/send` — Synkron udførelse
 
-Sender en meddelelse til en skill og venter på det fuldstændige svar.
+Sender en besked til en færdighed og venter på det komplette svar.
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-For `smart-routing` er `metadata.combo` en eksplicit tilsidesættelse af
-`metadata.model` for gateway-anmodningen. Den sendes som den faktiske `model`,
-ikke som et ignoreret `x-combo`-JSON-felt. Gatewayens normale API-nøgle og
-godkendelse pr. destination gælder stadig. En ugyldig eller tom combo afvises.
+For `smart-routing` er `metadata.combo` en eksplicit tilsidesættelse af `metadata.model` for gateway-anmodningen; det sendes som den rigtige `model`, ikke som et ignoreret `x-combo` JSON felt. Gatewayens normale API-nøgle og per-mål-autorisation gælder stadig. En ugyldig eller tom kombination afvises.
 
-Resultatet indeholder `requested_combo` (kalderens hensigt), `dispatched_model`
-(den faktiske gateway-anmodning), `response_model` (gateway-svaret) og
-`confirmed_combo`. Det sidste felt er `null`, medmindre gatewayen udtrykkeligt
-identificerer en combo. A2A-beslutningslogfiler tilskriver kun udførelsen til en
-bekræftet combo og bevarer en ubekræftet anmodning som `requestedCombo`.
+Resultatet afslører `requested_combo` (opkaldshensigt), `dispatched_model` (den faktiske gateway-anmodning), `response_model` (gateway-svar) og `confirmed_combo`. Det sidste felt er `null` medmindre gatewayen eksplicit identificerer en kombination. A2A beslutningslogfiler tilskriver kun eksekvering til en bekræftet kombination og beholder en ubekræftet anmodning som `requestedCombo`.
 
 **Svar:**
 
@@ -101,9 +94,43 @@ bekræftet combo og bevarer en ubekræftet anmodning som `requestedCombo`.
 }
 ```
 
-### `message/stream` — SSE-streaming
+#### Ikke-blokerende tilstand — `configuration.returnImmediately`
 
-Samme som `message/send`, men returnerer Server-Sent Events til streaming i realtid.
+`message/send` venter på færdigheden som standard. Med `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; protonavnet `return_immediately` accepteres også), kommer svaret tilbage, så snart opgaven er oprettet, mens færdigheden bliver ved med at køre. Følg opgaven med `tasks/get` indtil dens tilstand er `completed` (artefakterne er på opgaven), `failed` (en færdighed, der fejler, efterlader én `error` artefakt, der bærer meddelelsen; en opgave, der overlever sin TTL har en tom `artifacts` array, og dens sidste `events` indgang bærer meddelelsen, `Task expired` eller `TTL expired`) eller `cancelled`. Færdighedens resultat `metadata` (for `smart-routing`: routingforklaring, omkostningsramme, politikudtalelse) gemmes ikke på opgaven: `tasks/get` returnerer artefakterne, og kun blokeringssvaret eller streamen bærer disse metadata.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Svar:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Kaldet som `SendMessage`, den samme anmodning besvarer `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. En A2A 1.0-klient følger derefter opgaven med `GetTask` og stopper den med `CancelTask`.
+
+En opgave varer 5 minutter: en, der stadig kører, når dens TTL udløber, er markeret `failed`. `smart-routing`-færdigheden afgrænser også dets upstream-kald, 30 s som standard; sæt `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` til længere anmodninger.
+
+### `message/stream` — SSE streaming
+
+Samme som `message/send`, men returnerer Server-Sent Events til realtidsstreaming.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE-hændelser:**
+**SSE begivenheder:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Forespørg på opgavestatus
+### `tasks/get` — Forespørgselsopgavestatus
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,6 +165,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0-navnet er `GetTask`, med opgaven i `params.id`. Dens resultat er selve opgaven uden en `task` indpakning: tilstanden er i `status.state` (`"TASK_STATE_COMPLETED"`), teksten for en fuldført opgave er i `artifacts` og i `status.message`, og en mislykket opgave siger hvorfor i `status.message`.
 
 ### `tasks/cancel` — Annuller en opgave
 
@@ -148,17 +177,19 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
 
+A2A 1.0-navnet er `CancelTask`. Det returnerer opgaven som `GetTask` gør, med tilstanden `"TASK_STATE_CANCELED"`.
+
 ---
 
 ## Tilgængelige færdigheder
 
-OmniRoute afslører 6 A2A -færdigheder kablet i `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`. Hvert færdighedsmodul lever i `src/lib/a2a/skills/`.
+OmniRoute afslører 6 A2A-færdigheder kablet i `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`. Hvert færdighedsmodul lever i `src/lib/a2a/skills/`.
 
 | Dygtighed          | ID                   | Beskrivelse                                                                                                                                        | Tags                            | Eksempler                               |
 | :----------------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------ | :-------------------------------------- |
 | Smart Routing      | `smart-routing`      | Leder en prompt gennem den optimale provider/combo ved hjælp af OmniRoute combo engine + scoring                                                   | routing, udbydere               | "Rut denne prompt via den bedste model" |
 | Kvotestyring       | `quota-management`   | Rapporterer kvotetilstand pr. udbyder, hjælper opkaldere med at beslutte, hvornår de skal throttle/switch                                          | kvote, udbydere                 | "Tjek kvote for antropisk"              |
-| Udbyder opdagelse  | `provider-discovery` | Viser installerede udbydere med kapaciteter, free-tier flag, OAuth -status                                                                         | udbydere, opdagelse             | "Hvilke udbydere er tilgængelige?"      |
+| Udbyder opdagelse  | `provider-discovery` | Viser installerede udbydere med kapaciteter, free-tier flag, OAuth-status                                                                          | udbydere, opdagelse             | "Hvilke udbydere er tilgængelige?"      |
 | Omkostningsanalyse | `cost-analysis`      | Anslår prisen på en request/conversation givet kataloget + seneste brug                                                                            | omkostninger, brug              | "Estimer pris for denne samtale"        |
 | Sundhedsrapport    | `health-report`      | Aggregerer strømafbryder, nedkøling, lockout-tilstand pr. udbyder                                                                                  | sundhed, robusthed              | "Vis sundhedsstatus for alle udbydere"  |
 | Liste muligheder   | `list-capabilities`  | Returnerer hele 45-indgange Agent Skills-katalog (23 API + 21 CLI + 1 config) som en nedskrivningstabel med rå SKILL.md URLs til kontekstinjektion | katalog, opdagelse, færdigheder | "List alle OmniRoute funktioner"        |
@@ -167,7 +198,7 @@ OmniRoute afslører 6 A2A -færdigheder kablet i `src/lib/a2a/taskExecution.ts::
 
 ### `list-capabilities` Færdighedsdetaljer
 
-`list-capabilities` færdigheden er især nyttig for eksterne agenter, der skal opdage, hvad OmniRoute afslører, før de sender API -opkald. Det returnerer en struktureret markdown-tabelartefakt:
+`list-capabilities` færdigheden er især nyttig for eksterne agenter, der skal opdage, hvad OmniRoute afslører, før de sender API-opkald. Det returnerer en struktureret markdown-tabelartefakt:
 
 ```
 | ID | Name | Category | Area | Endpoints/Commands | Raw URL |

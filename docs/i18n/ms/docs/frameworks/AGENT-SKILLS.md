@@ -85,23 +85,25 @@ Penjana mengekalkan kandungan antara `<!-- skill:custom-start -->` dan `<!-- ski
 
 ---
 
-## Penemuan API REST
+## REST API Penemuan
 
-| Titik Akhir                  | Kaedah | Penerangan                                                            | Pengesahan |
-| :--------------------------- | :----- | :-------------------------------------------------------------------- | :--------- |
-| `/api/agent-skills`          | GET    | Senaraikan katalog (`?category=api\|cli\|config&area=<area>` pilihan) | tiada      |
-| `/api/agent-skills/{id}`     | GET    | Dapatkan metadata kemahiran tunggal                                   | tiada      |
-| `/api/agent-skills/{id}/raw` | GET    | Dapatkan SKILL.md sebagai `text/markdown`                             | tiada      |
-| `/api/agent-skills/coverage` | GET    | Statistik liputan (bilangan fail SKILL.md yang wujud)                 | tiada      |
-| `/api/agent-skills/generate` | POST   | Cetuskan penjana (dryRun/prune/onlyIds)                               | pengurusan |
+| Titik akhir                  | Kaedah | Penerangan                                                              | Pengesahan |
+| :--------------------------- | :----- | :---------------------------------------------------------------------- | :--------- |
+| `/api/agent-skills`          | GET    | Senaraikan katalog ( `?category=api\|cli\|config&area=<area>` pilihan ) | pengurusan |
+| `/api/agent-skills/{id}`     | GET    | Dapatkan metadata kemahiran tunggal                                     | pengurusan |
+| `/api/agent-skills/{id}/raw` | GET    | Ambil SKILL.md sebagai `text/markdown`                                  | pengurusan |
+| `/api/agent-skills/coverage` | GET    | Statistik liputan (berapa banyak fail SKILL.md wujud)                   | pengurusan |
+| `/api/agent-skills/generate` | POST   | Penjana pencetus (dryRun/prune/onlyIds)                                 | pengurusan |
 
-Contoh — senaraikan semua kemahiran API:
+Apabila log masuk papan pemuka dimatikan, empat laluan GET dibuka dan `generate` masih memerlukan pengesahan. Apabila log masuk dihidupkan, tambahkan `-H "Authorization: Bearer YOUR_KEY"` pada contoh `GET /api/agent-skills` dalam panduan ini, dengan kunci API yang mempunyai skop `manage`. Contoh GitHub tidak memerlukan kunci. Hantar kunci ke mesin lain hanya melalui HTTPS.
+
+Contoh — senaraikan semua kemahiran API :
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-Contoh — dapatkan satu SKILL.md:
+Contoh — ambil satu SKILL.md:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -147,30 +149,30 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk butiran protokol.
 
 ### Kemahiran API (23)
 
-| ID                     | Kawasan          | Titik Kemasukan                          |
-| :--------------------- | :--------------- | :--------------------------------------- |
-| `omni-auth`            | auth             | Auth + pengurusan sesi                   |
-| `omni-providers`       | pembekal         | Pengurusan sambungan pembekal            |
-| `omni-models`          | model            | Katalog model dan keupayaan              |
-| `omni-combos-routing`  | penghalaan kombo | Strategi penghalaan kombo                |
-| `omni-api-keys`        | kekunci api      | pengurusan kunci API                     |
-| `omni-usage-logs`      | log penggunaan   | Log penggunaan dan kos                   |
-| `omni-budget`          | bajet            | Pengawal bajet                           |
-| `omni-settings`        | tetapan          | Tetapan global                           |
-| `omni-proxies`         | proksi           | Pengurusan kolam proksi                  |
-| `omni-cache`           | cache            | Cache gesaan + semantik                  |
-| `omni-compression`     | pemampatan       | Enjin mampatan konteks                   |
-| `omni-context-rtk`     | konteks-rtk      | pemampatan RTK                           |
-| `omni-resilience`      | daya tahan       | Pemutus litar + cooldowns                |
-| `omni-cli-tools`       | cli-tools        | alat CLI proksi REST                     |
-| `omni-tunnels`         | terowong         | Pengurusan terowong                      |
-| `omni-sync-cloud`      | sync-cloud       | Penyegerakan awan                        |
-| `omni-db-backups`      | db-sandaran      | Sandaran pangkalan data                  |
-| `omni-webhooks`        | webhooks         | Penghantar acara Webhook                 |
-| `omni-mcp`             | mcp              | pelayan MCP (110 alatan, 3 pengangkutan) |
-| `omni-agents-a2a`      | agents-a2a       | protokol ejen A2A                        |
-| `omni-version-manager` | pengurus versi   | Pengurusan versi dan kemas kini          |
-| `omni-inference`       | inferens         | Inferens langsung / penyiapan            |
+| ID                     | Kawasan          | Titik Kemasukan                 |
+| :--------------------- | :--------------- | :------------------------------ |
+| `omni-auth`            | auth             | Auth + pengurusan sesi          |
+| `omni-providers`       | pembekal         | Pengurusan sambungan pembekal   |
+| `omni-models`          | model            | Katalog model dan keupayaan     |
+| `omni-combos-routing`  | penghalaan kombo | Strategi penghalaan kombo       |
+| `omni-api-keys`        | kekunci api      | pengurusan kunci API            |
+| `omni-usage-logs`      | log penggunaan   | Log penggunaan dan kos          |
+| `omni-budget`          | bajet            | Pengawal bajet                  |
+| `omni-settings`        | tetapan          | Tetapan global                  |
+| `omni-proxies`         | proksi           | Pengurusan kolam proksi         |
+| `omni-cache`           | cache            | Cache gesaan + semantik         |
+| `omni-compression`     | pemampatan       | Enjin mampatan konteks          |
+| `omni-context-rtk`     | konteks-rtk      | pemampatan RTK                  |
+| `omni-resilience`      | daya tahan       | Pemutus litar + cooldowns       |
+| `omni-cli-tools`       | cli-tools        | alat CLI proksi REST            |
+| `omni-tunnels`         | terowong         | Pengurusan terowong             |
+| `omni-sync-cloud`      | sync-cloud       | Penyegerakan awan               |
+| `omni-db-backups`      | db-sandaran      | Sandaran pangkalan data         |
+| `omni-webhooks`        | webhooks         | Penghantar acara Webhook        |
+| `omni-mcp`             | mcp              | pelayan MCP (stdio, SSE, HTTP ) |
+| `omni-agents-a2a`      | agents-a2a       | protokol ejen A2A               |
+| `omni-version-manager` | pengurus versi   | Pengurusan versi dan kemas kini |
+| `omni-inference`       | inferens         | Inferens langsung / penyiapan   |
 
 ### Kemahiran CLI (21)
 
@@ -212,10 +214,10 @@ Lihat [A2A-SERVER.md](./A2A-SERVER.md) untuk butiran protokol.
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Penemuan melalui MCP
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

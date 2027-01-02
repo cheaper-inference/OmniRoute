@@ -22,16 +22,16 @@
 
 **ציון כללי:− / "מתקדם". למעלה ~ 5-10% מהפרויקטים.** המערכת מיישמת באופן עצמאי כמה דפוסים שהתעשייה מכנה במפורש — שהוא אות היישור החזק ביותר (לא העתקנו רשימת בדיקה; התכנסנו לפרקטיקות הנכונות).
 
-| מסגרת התייחסות                      | איפה אנחנו עומדים                                                                                                                                                                                | צִיוּן              |
+| מסגרת התייחסות                      | איפה אנחנו עומדים                                                                                                                                                                                | צִיוּן                |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | **OWASP DSOMM** (5 רמות, 5 מימדים)  | רמה 3 מוצקה, מגיעה ל-4 ב_עוצמת מבחן_ ו_עומק סטטי_. רוב הארגונים יושבים על 1-2.                                                                                                                   | **L3 → L4**         |
 | **כרטיס ניקוד OpenSSF** (18 המחאות) | אנו עוברים מבחני CI, סקירת קוד, כלי עדכון-תלות, פיוזינג, SAST, שחרורים חתומים (מקור), הרשאות אסימונים, פגיעויות, זרימת עבודה מסוכנת.** פערים:** ענף-הגנה על `main` OFF; חלק מהפעולות לא מוצמדות. | **~7–8/10**         |
 | **SLSA** (4 רמות)                   | `npm publish --provenance` + `id-token: write` + build = שמתארח על ידי GitHub** L2** , מתקרב ל-L3. חסר hardened/hermetic builder עבור L3 +.                                                      | **L2 → L3**         |
-| **SonarQube "נקה כפי שאתה מקודד"**  | פילוסופיה זהה: שערי הראצ'ט _אי-רגרסיה_ (קוד חדש לא מחמיר את המדד).** הִסתַעֲפוּת:** סונאר ממליץ** מְעַטִים** תנאים; יש לנו שערים ~ 46 (סיכון עייפות).                                            | **מיושר, עם אזהרה** |
-| **דגם איכות-Ratchet**               | יישום התייחסות: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. יותר מתוחכם מרוב הדוגמאות הציבוריות.                                                           | **מוֹפְתִי**        |
+| **SonarQube "נקה כפי שאתה מקודד"**  | פילוסופיה זהה: שערי הראצ'ט _אי-רגרסיה_ (קוד חדש לא מחמיר את המדד).** הִסתַעֲפוּת:** סונאר ממליץ** מְעַטִים** תנאים; יש לנו שערים ~ 46 (סיכון עייפות).                                                   | **מיושר, עם אזהרה** |
+| **דגם איכות-Ratchet**               | יישום התייחסות: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. יותר מתוחכם מרוב הדוגמאות הציבוריות.                                                           | **מוֹפְתִי**           |
 | **DORA 2024**                       | חזק מאוד על ציר _יציבות_. סיכון: שערים כבדים עלולים לעלות _זמן הובלה_ — בהפחתת פיצול שערים מהירים, אך עם פער כיסוי (ראה חלק 2).                                                                  | **חזק (יציבות)**    |
-| **OWASP LLM Top 10 (2025)**         | אנו מכסים risk #1 (הזרקה מהירה) עם משמר זמן ריצה + promptfoo (eval) + garak (red-team). כלים סטנדרטיים בתעשייה.                                                                                  | **מְכוּסֶה**        |
-| **בדיקת מוטציות**                   | Stryker מדי לילה, סף 70/50, 8 מודולים קריטיים. קונצנזוס בתעשייה (60% קיים / 80% חדשים, מדי לילה) —** ניצחנו את זה** .** פַּעַר:** התוצאה היא עדיין לא מחגר.                                      | **כמעט שם**         |
+| **OWASP LLM Top 10 (2025)**         | אנו מכסים risk #1 (הזרקה מהירה) עם משמר זמן ריצה + promptfoo (eval) + garak (red-team). כלים סטנדרטיים בתעשייה.                                                                                  | **מְכוּסֶה**           |
+| **בדיקת מוטציות**                   | Stryker מדי לילה, סף 70/50, 8 מודולים קריטיים. קונצנזוס בתעשייה (60% קיים / 80% חדשים, מדי לילה) —** ניצחנו את זה** .** פַּעַר:** התוצאה היא עדיין לא מחגר.                                         | **כמעט שם**         |
 
 ---
 
@@ -269,13 +269,13 @@ v3.8.27 מראה שהדבר חל גם על **שכבת הבדיקות הדטרמ�
 
 ## מקורות (שיטות עבודה מומלצות בתעשייה)
 
-- מודל הבשלות של OWASP ל-DevSecOps ‏(DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "קוד נקי תוך כדי כתיבה" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- מחגרי איכות (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- שיפור קוד מתמשך באמצעות מנגנון מחגר (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- דוח מצב ה-DevOps של DORA לשנת 2024 — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- שיטות עבודה מומלצות לבדיקות מוטציה (Stryker) — https://stryker-mutator.io
-- כיסוי קוד כדפוס שלילי (חוק גודהארט) — https://www.industriallogic.com/blog/code-coverage-complications/
-- עשרת הסיכונים המובילים של OWASP ליישומי LLM ‏(2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- בדיקות חוזה (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps מודל בגרות (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "נקה כפי שאתה מקודד" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- ראצ'טים איכותיים (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- שיפור קוד מתמיד באמצעות Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 מצב DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- שיטות עבודה מומלצות לבדיקת מוטציות (Stryker) — <https://stryker-mutator.io>
+- כיסוי כאנטי דפוס (גודהארט) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 for LLM Applications (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- בדיקת חוזה (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

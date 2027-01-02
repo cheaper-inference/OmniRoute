@@ -66,7 +66,7 @@ Duk fayilolin da aka bibiya a tushen ma'ajiya (`git ls-files | grep -v /`), an h
 | `LICENSE`                | lasisin MIT                                                                       |
 | `THIRD_PARTY_NOTICES.md` | Sanarwa don haɗa lambar ɓangare na uku (misali wreq-js ɗaurin)                    |
 | `CONTRIBUTING.md`        | Jagorar mai ba da gudummawa: saitin, ayyuka na al'ada, matrix gwajin, kwararar PR |
-| `SECURITY.md`            | Manufar rahoton rashin lahani                                                     |
+| `SECURITY.md`            | Manufar ba da rahoton rauni                                                       |
 | `CODE_OF_CONDUCT.md`     | Halayen halayen al'umma                                                           |
 | `llm.txt`                | Takaitacciyar aikin rubutu-tallafi don masu rarrafe LLM da mataimaka              |
 
@@ -75,7 +75,7 @@ Duk fayilolin da aka bibiya a tushen ma'ajiya (`git ls-files | grep -v /`), an h
 | Fayil       | Manufar                                                                                            |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Tushen gaskiya guda ɗaya ga kowane mataimaki AI : tarurruka, ƙofofi masu inganci, Dokoki masu wuya |
-| `CLAUDE.md` | Claude Code – takamaiman deltas; shigo da `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Code takamaiman deltas; shigo da `AGENTS.md`                                                |
 | `GEMINI.md` | Gemini-takamaiman deltas; ya koma `AGENTS.md`                                                      |
 
 Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/services/AGENTS.md` da `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Jagororin jagororin kuma suna nan kusa da lambar da suka bayyana: `open-sse/serv
 | `eslint.complexity.config.mjs`            | Saitin tsaye tare da ainihin `complexity` + `max-lines-per-function` kawai (an yi amfani da gwaje-gwaje)  |
 | `prettier.config.mjs` / `.prettierignore` | dokokin Prettier da keɓewa                                                                                |
 | `.editorconfig`                           | Matsalolin edita (shiga cikin sarari 2)                                                                   |
-| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`)                                                              |
+| `.markdownlint.json`                      | Shawarwari markdown lint (`npm run lint:md`), fayilolin da ya tsallake cikin `.markdownlint-cli2.jsonc`   |
 | `.vale.ini`                               | Nasiha prose lint (`npm run lint:prose`), ƙamus a cikin `.vale/`                                          |
 
 ### Gwaje-gwaje, kimantawa da ɗaukar hoto
@@ -236,7 +236,7 @@ Kusan manyan manyan fayiloli 90 da kusan manyan manyan kayayyaki 90. Manyan kung
 | Database                     | `db/` — module modules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                             | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Amfani, ƙididdiga da ciyarwa | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Masu bayarwa da samfuri      | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth and credentials        | `oauth/` (masu bayarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doctar mai aiki, ba a yi aiki da jama'a ba)                                                                             |
+| OAuth and credentials        | `oauth/` (masu bayarwa/, ayyuka/, kayan aiki/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`            | `resolvePublicCred()` (doc na aiki, ba a yi aiki a bainar jama'a ba)                                                                           |
 | Tsaro da mulki               | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Siffofin wakili              | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plugins da ayyuka            | `plugins/`, `services/` (masu shigar da sabis da mai kulawa)                                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -250,15 +250,15 @@ Kusan manyan manyan fayiloli 90 da kusan manyan manyan kayayyaki 90. Manyan kung
 
 Manyan kayayyaki masu daraja da ya kamata a sani:
 
-| Fayil                                                          | Manufar                                                                          |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Response caching da idempotency                                                  |
-| `webhookDispatcher.ts`                                         | Isar da ƙugiya mai sa hannun HMA                                                 |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Manajojin rami                                                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Binciken bayanan bayanan lafiya da sabunta kewaye                                |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Sanitizers amsa yawo                                                             |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Tsari tsarin rayuwa                                                              |
-| `*.stub.ts`                                                    | Gine-ginen bayanan martaba da aka musanya su da laƙabi a cikin `next.config.mjs` |
+| Fayil                                                          | Manufar                                                                |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Response caching da idempotency                                        |
+| `webhookDispatcher.ts`                                         | Isar da ƙugiya mai sa hannun HMA                                       |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Manajojin rami                                                         |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Binciken bayanan bayanan lafiya da sabunta kewaye                      |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Sanitizers amsa yawo                                                   |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Tsari tsarin rayuwa                                                    |
+| `*.stub.ts`                                                    | Gine-ginen bayanan martaba da aka musanya su a cikin `next.config.mjs` |
 
 ### `src/lib/db/` — database
 
@@ -557,11 +557,12 @@ Cikakken matrix: `CONTRIBUTING.md` → "Gwajin Gudu" da [COVERAGE_PLAN.md](../op
 
 ## `deploy/` — Kubernetes
 
-| Hanya                                              | Manufar                                                                                                   |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Taswirar Helm (`Chart.yaml`, `values.yaml`, samfura don turawa, sabis, shiga, PVC, sirri, taswirar saiti) |
-| `deploy/kubernetes/base/`                          | Kustomize tushe (spacespace, turawa, sabis, PVC, configmap, `secret.example.yaml`)                        |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Takamaiman mai rufi (shigarwa, ajin ajiya, albarkatu, bincike)                                            |
+| Hanya                                              | Manufar                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Taswirar Helm (`Chart.yaml`, `values.yaml`, samfura don turawa, sabis, shiga, PVC, sirri, taswirar saiti)          |
+| `deploy/kubernetes/base/`                          | Kustomize tushe (Sayrin suna, turawa, sabis, PVC, tsara taswira, manufofin cibiyar sadarwa, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Takamaiman mai rufi (ajiyar ajiya, albarkatun, bincike)                                                            |
+| `deploy/kubernetes/components/`                    | Ficewa shiga Ingress don ingress-nginx ko Traefik, kowanne tare da NetworkPolicy yana ba da izinin doka            |
 
 Duba [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

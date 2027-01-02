@@ -14,22 +14,23 @@
 
 ## ፈጣን ማጣቀሻ
 
-**OmniRouteን አዲስ እየተጠቀሙ ነው?** ከዚህ ይጀምሩ — እነዚህ 90% የሚሆኑትን ችግሮች ይፈታሉ፦
+**ለ OmniRoute አዲስ?** እዚ — ጀምር እነዚህ 90% ችግሮችን ይፈታሉ
 
-| ይህን አያለሁ                | ትርጉሙ                                    | ምን ማድረግ እንዳለብዎ                                                                           |
-| ----------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------- |
-| "መገናኘት አልተቻለም"          | OmniRoute እየሰራ አይደለም                    | `omniroute` ወይም `docker restart omniroute` ያስኪዱ                                          |
-| "ልክ ያልሆነ API ቁልፍ"       | ቁልፍዎ የተሳሳተ ወይም ጊዜው ያለፈበት ነው             | ቁልፉን ከአቅራቢው ድረ ገጽ እንደገና ይቅዱ                                                              |
-| "የጥያቄ መጠን ገደብ ታልፏል"     | በጣም ብዙ ጥያቄዎችን እየላኩ ነው                   | 1 ደቂቃ ይጠብቁ፣ ወይም በራስ-ሰር ወደ አማራጭ ለመቀየር `model: "auto"`ን ይጠቀሙ                               |
-| "ኮታው አልቋል"              | ነፃ/የተከፈለበትን ኮታዎን ሙሉ በሙሉ ተጠቅመዋል          | ተጨማሪ አቅራቢዎችን ያገናኙ፣ ወይም ነፃ አቅራቢዎችን (Kiro, Pollinations) ይጠቀሙ                              |
-| "ዝግተኛ ምላሾች"             | አቅራቢው ስራ በዝቶበታል ወይም ሩቅ ነው               | `model: "auto/fast"`ን ይጠቀሙ ወይም ፈጣን አቅራቢን (Groq, Cerebras) ያገናኙ                           |
-| "የተሳሳተ አቅራቢ ጥቅም ላይ ውሏል" | `auto` የተለየ አቅራቢ መርጧል                   | ይህ የተለመደ ነው! `auto` ምርጡን ይመርጣል። `model: "openai/gpt-4o"`ን በመጠቀም የተወሰነ አቅራቢን እንዲጠቀም ያስገድዱ |
-| "502 መጥፎ ጌትዌይ"          | አቅራቢው አይሰራም                             | ጠብቀው እንደገና ይሞክሩ፣ ወይም አቅራቢዎችን ለመቀየር `model: "auto"`ን ይጠቀሙ                                 |
-| "401 ፈቃድ የለውም"          | የመግቢያ ማረጋገጫዎችዎ የተሳሳቱ ናቸው                | የAPI ቁልፍዎን ያረጋግጡ ወይም በOAuth እንደገና ማንነትዎን ያረጋግጡ                                           |
-| "omniroute አልታወቀም"      | በWindows PATH ውስጥ ዓለም አቀፍ node ሞጁሎች የሉም | የnpm ዓለም አቀፍ ቅድመ ቅጥያዎን ወደ Windows PATH ያክሉ። በ`npm config get prefix` ያግኙት።               |
-| "429 በጣም ብዙ ጥያቄዎች"      | የጥያቄ መጠን ተገድቧል                          | 1 ደቂቃ ይጠብቁ፣ ወይም ተጨማሪ አቅራቢዎችን ያገናኙ                                                        |
+| ይህንን አይቻለሁ              | ምን ማለት ነው።                          | ምን ለማድረግ                                                                            |
+| ----------------------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
+| "መገናኘት አይቻልም"           | OmniRoute እየሮጠ አይደለም።               | `omniroute` ወይም `docker restart omniroute` አሂድ                                      |
+| "ልክ ያልሆነ API ቁልፍ"       | ቁልፍህ ተሳስቷል ወይም ጊዜው አልፎበታል።          | ቁልፉን ከአቅራቢው ድር ጣቢያ እንደገና ይቅዱ                                                        |
+| "የዋጋ ገደብ አልፏል"          | በጣም ብዙ ጥያቄዎችን እየላኩ ነው።              | 1 ደቂቃ ይጠብቁ ወይም ለራስ-ሰር መልሶ መመለስ `model: "auto"` ይጠቀሙ                                 |
+| "ኮታው አልፏል"              | free/paid ኮታህን ተጠቅመሃል               | ተጨማሪ አቅራቢዎችን ያገናኙ ወይም ነጻ አቅራቢዎችን ይጠቀሙ (Kiro, Pollinations)                          |
+| "ቀስ ያሉ ምላሾች"            | አቅራቢው ስራ የበዛበት ወይም ሩቅ ነው።           | `model: "auto/fast"` ይጠቀሙ ወይም ፈጣን አቅራቢን ያገናኙ (Groq፣ Cerebras)                       |
+| "የተሳሳተ አቅራቢ ጥቅም ላይ ውሏል" | `auto` የተለየ አቅራቢ መርጧል               | ያ የተለመደ ነው! `auto` በጣም ጥሩውን ይመርጣል. አንድ የተወሰነ አቅራቢን በ `model: "openai/gpt-4o"` ያስገድዱ |
+| "502 መጥፎ መግቢያ"          | አቅራቢው ቀንሷል                          | ይጠብቁ እና እንደገና ይሞክሩ፣ ወይም አቅራቢዎችን ለመቀየር `model: "auto"` ይጠቀሙ                          |
+| "401 ያልተፈቀደ"            | ምስክርነቶችዎ የተሳሳቱ ናቸው።                 | API ቁልፍዎን ያረጋግጡ ወይም በ OAuth እንደገና ያረጋግጡ                                             |
+| "Omniroute አይታወቅም"      | Windows PATH የ npm አለምአቀፍ አቃፊ ይጎድላል | ያንን አቃፊ ወደ PATH ጨምር። [ደረጃዎቹን](#windows-omniroute-is-not-recognized) ይመልከቱ።          |
+| የዳሽቦርዱን ይለፍ ቃል ረሱ       | የይለፍ ቃሉ ተመልሶ ሊነበብ አይችልም።            | ከተርሚናል አዲስ ያዘጋጁ። [ደረጃዎቹን](#forgot-the-dashboard-password) ይመልከቱ።                    |
+| "429 በጣም ብዙ ጥያቄዎች"      | ተመን ተገድቧል                           | 1 ደቂቃ ይጠብቁ፣ ወይም ተጨማሪ አቅራቢዎችን ያገናኙ                                                   |
 
-**አሁንም መፍትሔ አላገኙም?** ከታች ያለውን [ዝርዝር መላ ፍለጋ](#detailed-troubleshooting) ይመልከቱ፣ ወይም በ[Discord](https://discord.gg/U47eFqAXCn) ላይ ይጠይቁ።
+**አሁንም ተጣብቋል?** ከዚህ በታች ያለውን [ዝርዝር መላ ፍለጋ](#detailed-troubleshooting) ይመልከቱ፣ ወይም [Discord](https://discord.gg/U47eFqAXCn) ላይ ይጠይቁ።
 
 ---
 
@@ -77,26 +78,24 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## የ npm install ማስጠንቀቂያዎች (ERESOLVE / peer / deprecated)
+## npm install ማስጠንቀቂያዎች (ERESOLVE / እኩያ / የተቋረጠ)
 
-`npm install -g omniroute` ሲያስኬዱ እንደ `npm warn ERESOLVE`፣ የ peer-dependency ማሳወቂያዎች እና `deprecated` መልዕክቶች ያሉ ብዙ ማስጠንቀቂያዎችን ሊያዩ ይችላሉ። **እነዚህ የሚጠበቁ እና ጉዳት የሌላቸው ናቸው።** በውጤቱ ውስጥ `added <N> packages` ካዩ ጭነቱ በተሳካ ሁኔታ ተጠናቋል።
+OmniRoute በ npm ሲጭኑ እንደ `npm warn ERESOLVE`፣ የአቻ ጥገኝነት ማሳወቂያዎች እና `deprecated` መልዕክቶች ያሉ የማስጠንቀቂያ ግድግዳ ሊያዩ ይችላሉ።** እነዚህ የሚጠበቁ እና ምንም ጉዳት የሌላቸው ናቸው.** በውጤቱ ውስጥ `added <N> packages` ካዩ ጭነትዎ ተሳክቷል።
 
-የ peer-dependency መፍትሔ ማስጠንቀቂያዎችን ለማስቀረት፣ በ OmniRoute የሚደገፈውን የጭነት ቅርጸት ይጠቀሙ፦
+የአቻ ጥገኝነት አፈታት ማስጠንቀቂያዎችን ለማፈን `--legacy-peer-deps` ወደ መጫኛ ትዕዛዙ ያክሉ።
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` የሚያስቀረው `ERESOLVE` እና የ peer-dependency ማሳወቂያዎችን ብቻ ነው። የማቋረጥ ማሳወቂያዎች ከተዘዋዋሪ የሶስተኛ ወገን ፓኬጆች ስለሚመጡ መታየታቸውን ይቀጥላሉ፤ እነዚህም ጭነቱ እንዳልተሳካ አያመለክቱም።
+`--legacy-peer-deps` `ERESOLVE` እና የአቻ ጥገኝነት ማስታወቂያዎችን ብቻ ያጠፋል። ከሽግግር የሶስተኛ ወገን ጥቅሎች ስለሚመጡ የመቀነስ ማሳወቂያዎች ይታያሉ; መጫኑ አለመሳካቱን አያመለክቱም።
 
-ማስጠንቀቂያዎቹ የሚመጡት OmniRoute በማይቆጣጠራቸው የሶስተኛ ወገን ፓኬጆች ውስጥ ካሉ ጊዜ ያለፈባቸው የ peer-dependency ክልሎች ነው፦
+ማስጠንቀቂያዎቹ ከቆዩ የአቻ ጥገኝነት ክልሎች በሶስተኛ ወገን ጥቅሎች OmniRoute የማይቆጣጠረው ነው፡-
 
-1. **`marked-terminal`፣ `marked >=1 <16`ን ይፈልጋል፣ `marked@18` ግን ተገኝቷል** — በተግባር በሚገባ ይሠራል፤ የ upstream peer ክልሉ ጊዜ ያለፈበት ብቻ ነው።
-2. **`deprecated prebuild-install@7.1.3`** — ተዘዋዋሪ የ native-binary ማውረጃ ረዳት ነው። የተወሰነውን `wreq-js` transport binding ለመጫን
-   ጥቅም ላይ አይውልም፣ እንዲሁም የ web-cookie provider transport ማዋቀር
-   እንዳልተሳካ አያመለክትም።
+1. **`marked-terminal` `marked >=1 <16` ይፈልጋል፣ `marked@18` ተገኘ** — በተግባር ጥሩ ይሰራል; ወደ ላይ ያለው የአቻ ክልል ብቻ የቆየ ነው።
+2. **`deprecated prebuild-install@7.1.3`** — የመሸጋገሪያ ቤተኛ-ሁለትዮሽ ማምጣት ረዳት። የተሰካውን የ `wreq-js` ማጓጓዣ ማሰሪያ ለመጫን ስራ ላይ አይውልም እና የድር-ኩኪ አቅራቢ ማጓጓዣ ቅንብር አለመሳካቱን አያመለክትም።
 
-**ምንም እርምጃ አያስፈልግም** — የ upstream ፓኬጆችን fork ሳያደርጉ ማስጠንቀቂያዎቹን ሙሉ በሙሉ ማስቀረት አይቻልም።
+**ምንም እርምጃ አያስፈልግም** — የላይኞቹ ፓኬጆችን መንጠቅ ሳያስፈልግ ማስጠንቀቂያዎቹን ሙሉ በሙሉ ዝም ማለት አይቻልም።
 
 ---
 
@@ -144,27 +143,97 @@ npm run setup:dev
 
 ---
 
+## Windows: `omniroute` አይታወቅም
+
+መጫኑ አልቋል፣ ግን Windows npm አለምአቀፍ ትዕዛዞችን በሚያስቀምጥበት አቃፊ ውስጥ አይታይም።
+
+1. ያንን አቃፊ አሳይ፡
+
+   ```bash
+   npm config get prefix
+   ```
+
+   ብዙውን ጊዜ `C:\Users\<you>\AppData\Roaming\npm` ነው.
+
+2. የጀምር ምናሌውን ይክፈቱ እና ይፈልጉ** ለመለያዎ የአካባቢ ተለዋዋጮችን ያርትዑ** . `Path` → ን ይምረጡ** አርትዕ** →** አዲስ** , ማህደሩን ይለጥፉ እና ያረጋግጡ.
+3. አዲስ ተርሚናል ይክፈቱ። ቀደም ሲል ክፍት የነበሩት ተርሚናሎች የድሮውን `PATH` ያስቀምጣሉ። የ VS ኮድ ተርሚናልን ከተጠቀሙ፣ VS Codeን ሙሉ ለሙሉ ይዝጉትና እንደገና ይክፈቱት።
+4. ያረጋግጡ፡
+
+   ```bash
+   omniroute --version
+   ```
+
+አሁንም ካልተገኘ, አሂድ `npm list -g omniroute`. ባዶ ዝርዝር ማለት መጫኑ አላለቀም ማለት ነው፣ ስለዚህ [የመጫኛ ትዕዛዙን](#npm-install-scripts-blocked-warning-global-install) እንደገና ያሂዱ።
+
+### PowerShell "በዚህ ስርዓት ላይ ስክሪፕቶችን ማስኬድ ተሰናክሏል" ይላል
+
+npm እና `omniroute` የሚጀምሩት በ PowerShell ውስጥ ባሉ የስክሪፕት ፋይሎች ነው፣ እና Windows PowerShell በነባሪ የስክሪፕት ፋይሎችን ያግዳል። በምትኩ በCommand Prompt ውስጥ ተመሳሳይ ትዕዛዞችን ያሂዱ፡ የጀምር ሜኑውን ይክፈቱ፣ `cmd` ብለው ይተይቡ እና አስገባን ይጫኑ። የደህንነት ፖሊሲውን መቀየር አያስፈልግዎትም.
+
+---
+
+## የዳሽቦርድ ይለፍ ቃል ረሱ
+
+OmniRoute በመረጃ ቋቱ ውስጥ የይለፍ ቃል አንድ ሃሽ ብቻ ያከማቻል፣ ስለዚህ የድሮውን ማንበብ አይችሉም። ቢያንስ 8 ቁምፊዎች ያሉት አዲስ ማዘጋጀት ይችላሉ። የእርስዎ አቅራቢዎች፣ API ቁልፎች እና የይለፍ ቁልፎች እንደነበሩ ይቆያሉ። ከዳግም ማስጀመሪያው በኋላ ዳሽቦርዱ በመለያ ለመግባት ጠይቆ አዲሱን የይለፍ ቃል ይቀበላል፣ መግባት ጠፍቶ ወይም የይለፍ ቁልፎች ብቻ የተፈቀደ ቢሆንም እንኳ።
+
+አሁንም የይለፍ ቃሉን ካወቁ እና መለወጥ ብቻ ከፈለጉ ይጠቀሙ** ቅንብሮች** →** ደህንነት** በዳሽቦርዱ ውስጥ.
+
+ለጭነትዎ ትዕዛዙን ያሂዱ እና አዲሱን የይለፍ ቃል ሁለት ጊዜ ያስገቡ። ከጥቂት ሰከንዶች በኋላ በሱ መግባት ይችላሉ። ትዕዛዙ ቢጠቁምም ብዙውን ጊዜ OmniRoute እንደገና ማስጀመር አያስፈልግዎትም። የመግቢያ ገጹ "በጣም ብዙ ያልተሳኩ ሙከራዎች" ካለ፣ 15 ደቂቃ ይጠብቁ ወይም OmniRoute እንደገና ያስጀምሩ፣ ከዚያ ይግቡ። አዲሱን የይለፍ ቃል ውድቅ ካደረገ ይመልከቱ [አዲሱ የይለፍ ቃል አይሰራም](#the-new-password-does-not-work) ።
+
+### npm ወይም ምንጭ
+
+OmniRoute በተጫነበት ኮምፒዩተር ላይ ይህን ያሂዱ፡-
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+ኮንቴይነሩ በሚሰራበት ጊዜ ይህንን በሚያስተናግደው ኮምፒዩተር ላይ ያሂዱ። መያዣዎ ሌላ ስም ካለው `omniroute` ይተኩ
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+ምስሉ ይህን ትዕዛዝ ከ v3.8.57 በ ላይ ያካትታል። `Cannot find module` ካየህ ምስልህ የቆየ ነው፡ ያዘምኑት እና ትዕዛዙን እንደገና ያሂዱ።
+
+### የዴስክቶፕ መተግበሪያ
+
+መተግበሪያው የ `omniroute` ትዕዛዝን አይጭንም, ስለዚህ npx ያወርደዋል. በተመሳሳዩ ኮምፒውተር ላይ [የሚደገፍ Node.js ስሪት](#nodejs-compatibility) ያስፈልገዎታል፣ እና የመጀመሪያው ማውረድ ብዙ ደቂቃዎችን ሊወስድ ይችላል። ይህንን በተርሚናል ውስጥ ያሂዱ እና npx ጥቅሉን ለመጫን ከጠየቀ `y` ብለው ይመልሱ፡-
+
+```bash
+npx omniroute reset-password
+```
+
+### "መረጃ ቋት አልተገኘም"
+
+ትዕዛዙ ከአገልጋዩ እና ከዴስክቶፕ አፕሊኬሽኑ ጋር ተመሳሳይ በሆነ የመረጃ ቋት ውስጥ ነው የሚመለከተው እና መልእክቱ የትኛው እንደሆነ ያሳያል። OmniRoute በብጁ `DATA_DIR` ከጀመሩ ትዕዛዙን ከማሄድዎ በፊት ተመሳሳይ `DATA_DIR` በተርሚናል ውስጥ ያዘጋጁ። በዴስክቶፕ መተግበሪያ ውስጥ ፣ የ** የይለፍ ቃል ረሱ?** ገጹ የሚጠቀመውን አቃፊ ያሳያል.
+
+### አዲሱ የይለፍ ቃል አይሰራም
+
+- ዳሽቦርድዎ OIDC መግባትን ብቻ የሚቀበል ከሆነ አዲስ የይለፍ ቃል አይቀይረውም። በ OIDC ይግቡ።
+- የ OmniRoute ማስነሻ ምዝግብ ማስታወሻ `Driver: sql.js` ካሳየ OmniRoute ን አቁም፣ ትዕዛዙን እንደገና ያስኪዱ፣ ከዚያ OmniRoute ያስጀምሩ። በዚህ ሾፌር የሩጫ አገልጋዩ የመረጃ ቋቱን በማህደረ ትውስታ ውስጥ ያስቀምጣል እና የድሮውን የይለፍ ቃል መልሶ መጻፍ ይችላል።
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web እና Playwright Chromium
 
-የGemini Web ጥያቄ `503` ከመለሰ እና Playwright Chromium
-አልተጫነም የሚል መልዕክት ካሳየ፣ የnpm ጥቅሉ አለ ነገር ግን የአሳሹ ባይነሪ የለም።
-Playwright ሆን ብሎ የአሳሽ ማውረዶችን ከnpm ጥቅል
-ጭነት ለይቶ ያስቀምጣል፣ ስለዚህ አሳሹ እስኪጫን ድረስ ይህ ምላሽ የሚጠበቅ ነው።
+ለ `gemini-web` እና `gweb`፣ OmniRoute የአስተሳሰብ በጀት እና የመጫኛ ደንቦችን ከተገበሩ በኋላ የ `xhigh` ወይም `max` ወደ `high` ውጤታማ የማመዛዘን ጥረትን ያዘጋጃል። እነዚያ ቅንጅቶች ጥረቱን ካነሱ ወይም ካስወገዱ፣ ምርጫው አሁንም ይቀድማል። ሌሎች የማይደገፉ ቁጥጥሮች አሁንም `400 unsupported_control_for_provider` ሊፈጥሩ ይችላሉ።
 
-ለሁሉን አቀፍ የnpm ጭነት፣ የአሳሹ መሸጎጫ የዚያው Playwright ጭነት
-እንዲሆን Chromiumን ከOmniRoute ጥቅል ማውጫ ውስጥ ይጫኑ፦
+በነባሪ ያ ጥረት የተራዘመ አስተሳሰብን ያበራል። በምትኩ ዝቅተኛ፣ መካከለኛ ወይም ከፍተኛ የአስተሳሰብ ደረጃን ለመምረጥ `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` ያዘጋጁ እና OmniRoute እንደገና ያስጀምሩ። ደረጃው በአምሳያው መታወቂያ ላይ ካለው የማመዛዘን ጥረት፣ የአስተሳሰብ በጀት ወይም `-low`፣ `-medium` ወይም `-high` ቅጥያ ሊመጣ ይችላል። መለያው ደረጃውን ካላቀረበ ወይም OmniRoute በ Gemini ገጽ ላይ ማረጋገጥ ካልቻለ ጥያቄው `400` ይመልሳል። የደረጃ ምናሌው ገና በቀጥታ ስርጭት መለያ ላይ አልተረጋገጠም፣ ስለዚህ ጥያቄዎቾ መሳካት ከጀመሩ አማራጩን እንደገና ያጥፉት።
+
+የ Gemini Web ጥያቄ `503` ከመለሰ Playwright Chromium ካልተጫነ የ npm ጥቅል አለ ነገር ግን የአሳሹ ሁለትዮሽ ይጎድላል። Playwright ሆን ብሎ የአሳሽ ማውረዶችን ከ npm ጥቅል ጭነት ይለያል፣ ስለዚህ ይህ ምላሽ አሳሹ እስኪጫን ድረስ ይጠበቃል።
+
+ለአለምአቀፍ የ npm ጭነት፣ የአሳሹ መሸጎጫ ለተመሳሳይ Playwright ጭነት እንዲሆን Chromiumን ከ OmniRoute ፓኬጅ ማውጫ ይጫኑ።
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-ከጭነቱ በኋላ OmniRouteን እንደገና ያስጀምሩ፣ ከዚያ የGemini Web ጥያቄውን እንደገና ይሞክሩ።
-OmniRouteን ከDocker ምስል የሚያስኬዱ ከሆነ፣ Chromiumን እና ጥገኞቹን አካቶ የያዘውን
-`-web` ምስል (ወይም `runner-web`
-የግንባታ ዒላማ) ይጠቀሙ፤ መሠረታዊው ምስል እነዚህን አያካትትም።
+ከተጫነ በኋላ OmniRoute እንደገና ያስጀምሩ፣ ከዚያ የ Gemini Web ጥያቄን እንደገና ይሞክሩ። OmniRoute ከ Docker ምስል ካሄዱ፣ Chromiumን እና ጥገኞቹን የሚያጠቃልለውን የ `-web` ምስል (ወይም የ `runner-web` ግንባታ ኢላማ) ይጠቀሙ። የመሠረቱ ምስል አይሠራም.
 
 ---
 
@@ -221,12 +290,15 @@ OmniRouteን ከDocker ምስል የሚያስኬዱ ከሆነ፣ Chromiumን እ
 **ምን ለማድረግ፥**
 
 1. **መጀመሪያ ማውረድዎን ያረጋግጡ** (የተበላሸ ፋይልን ያስወግዳል)። እያንዳንዱ ልቀት `latest.yml` ን ያትማል፣ `sha512` መስክ (base64) `OmniRoute.Setup.<version>.exe` ጫኚውን ይሸፍናል። በ PowerShell ውስጥ፣ ጫኚውን ከያዘው አቃፊ፡-
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    ውጤቱ `latest.yml` → `sha512` ጋር መመሳሰል አለበት። ካልሆነ ፋይሉን ይሰርዙ እና ከ [GitHub መልቀቂያ ገጽ](https://github.com/cheaper-inference/OmniRoute/releases) ብቻ ያውርዱ።
+
 2. **የማያካትት + ወደነበረበት መልስ** — ከኳራንታይን ወደ ኋላ የተጠቀለሉትን እቃዎች ወደነበሩበት ይመልሱ እና ለ `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → ዛቻ እና ማግለያዎች) አግላይ ይጨምሩ እና ከዚያ እንደገና ይጫኑ።
 3. **የውሸት አወንታዊውን ሪፖርት አድርግ** — <https://opentip.kaspersky.com/>. በተጠቃሚ የቀረቡ FP ሪፖርቶች የፍቃድ ዝርዝርን ያፋጥኑታል።
 
@@ -238,7 +310,7 @@ OmniRouteን ከDocker ምስል የሚያስኬዱ ከሆነ፣ Chromiumን እ
 
 ### የመግቢያ ገጽ ይበላሻል ወይም "ሞዱል ራስን መመዝገብ" ስህተት ያሳያል
 
-**ምክንያት፡** የ Node.js ሥሪትን ከ OmniRoute ከተፈቀደው የሩጫ ጊዜ ወለል ውጭ እያሄዱ ነው። በጣም የተለመደው ጉዳይ የቆየ መስቀለኛ 22 ወይም 24 patch ደረጃን እያሄደ ነው ይህም ከታሸገው የጥበቃ ወለል OmniRoute በታች ይወርዳል።
+**ምክንያት፡** የ Node.js ሥሪትን ከ OmniRoute ከተፈቀደው የሩጫ ጊዜ ወለል ውጭ እያሄዱ ነው። በጣም የተለመደው ጉዳይ የቆየ መስቀለኛ 22 ወይም 24 patch ደረጃን እያሄደ ሲሆን ይህም ከታሸገው የጥበቃ ወለል OmniRoute ከሚያስፈልገው በታች ነው።
 
 **ምልክቶች፡-**
 
@@ -249,12 +321,14 @@ OmniRouteን ከDocker ምስል የሚያስኬዱ ከሆነ፣ Chromiumን እ
 **አስተካክል፡**
 
 1. የሚደገፍ Node.js LTS ልቀትን ጫን (የሚመከር Node.js 24.x)
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. የእርስዎን ስሪት ያረጋግጡ `node --version` `v24.0.0` ወይም አዲስ በ24.x LTS መስመር ላይ ማሳየት አለበት።
-3. እንደገና ጫን OmniRoute: `npm install -g omniroute`
+3. እንደገና ጫን OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. እንደገና አስጀምር: `omniroute`
 
 > **የሚደገፉ አስተማማኝ ስሪቶች:** `>=22.22.2 <23` ወይም `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) እና Node.js 26 ሙሉ በሙሉ ይደገፋሉ።
@@ -394,36 +468,38 @@ OmniRoute ቶከኖችን በራስ-ሰር ያድሳል። ችግሮቹ ከቀ�
 
 ---
 
-## የDocker ችግሮች
+## Docker ጉዳዮች
 
-### የDocker IPv6 / የግንኙነት ዳግም መጀመር
+### Docker IPv6 / የግንኙነት ዳግም ማስጀመር
 
 <a name="docker-ipv6"></a>
 
-**ምልክቶች፦** `curl http://localhost:20128/v1/models` ትዕዛዙ `curl: (56) Recv failure: Connection reset by peer` ይመልሳል። Dashboardውና ማረጋገጫ የማይጠይቁ endpoints ይሰራሉ፣ ነገር ግን ማረጋገጫ የሚጠይቁ endpoints አይሰሩም — የማረጋገጫ ችግር ይመስላል፣ ግን አይደለም።
+**ምልክቶች፡-** `curl http://localhost:20128/v1/models` ይመልሳል `curl: (56) Recv failure: Connection reset by peer`. ዳሽቦርድ እና ያልተረጋገጡ የመጨረሻ ነጥቦች ይሰራሉ፣ ግን የተረጋገጡ የመጨረሻ ነጥቦች አልተሳኩም — የማረጋገጫ ችግር ይመስላል ግን ግን አይደለም።
 
-**ምክንያት፦** `docker run -p 20128:20128` በሁለቱም `0.0.0.0` (IPv4) እና `::` (IPv6) ላይ ያትማል፣ ነገር ግን containerው ውስጥ ያለው process በIPv4 ላይ ብቻ ያዳምጣል። `localhost` መጀመሪያ ወደ `::1` በሚፈታባቸው hosts ላይ፣ ግንኙነቱ ከኋላው listener በሌለበት የታተመው IPv6 port ላይ ይደርሳል → ግንኙነቱ ዳግም ይጀመራል።
+**ምክንያት፡** `docker run -p 20128:20128` በሁለቱም `0.0.0.0` (IPv4) እና `::` (IPv6) ላይ ያትማል ነገር ግን በመያዣው ውስጥ ያለው ሂደት በ IPv4 ላይ ብቻ ያዳምጣል። `localhost` መጀመሪያ ወደ `::1` በሚወስንባቸው አስተናጋጆች ላይ፣ ግንኙነቱ በ IPv6 የታተመ ወደብ ላይ ያረፈ ሲሆን ከጀርባው ምንም አድማጭ የለም → ግንኙነት ዳግም አስጀምር።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-1. **ፈጣን ምርመራ፦** `curl -4 http://localhost:20128/v1/models` ያስኪዱ። ከ`-4` ጋር የሚሰራ ነገር ግን ያለሱ የማይሰራ ከሆነ፣ የIPv6 bind አለመዛመድ አለብዎት።
-2. **ቋሚ መፍትሔ፦** በ`docker run` ትዕዛዝዎ ውስጥ `-p 127.0.0.1:20128:20128` በመጠቀም IPv4ን በግልጽ bind ያድርጉ፦
+1. **ፈጣን ምርመራ;** `curl -4 http://localhost:20128/v1/models` አሂድ . በ `-4` የሚሰራ ነገር ግን ያለሱ ካልተሳካ፣ የ IPv6 bind አለመዛመድ አለብዎት።
+2. **ቋሚ ጥገና;** በ `docker run` ትእዛዝዎ `-p 127.0.0.1:20128:20128` በመጠቀም በግልፅ ወደ IPv4 እሰር
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   ይህ IPv4 bindን ያስገድዳል፣ እንዲሁም proxyው በሁሉም የhost interfaces ላይ እንዳይጋለጥ ያደርጋል።
+
+   ይህ IPv4 እንዲተሳሰር ያስገድዳል እና እንዲሁም በሁሉም የአስተናጋጅ በይነገጽ ፕሮክሲውን ከማጋለጥ ይቆጠባል።
 
 ---
 
-### የCLI መሣሪያው እንዳልተጫነ ያሳያል
+### CLI መሳሪያ አልተጫነም።
 
-1. የruntime fieldsን ይፈትሹ፦ `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. ለportable mode፦ የimage target `runner-cli`ን ይጠቀሙ (CLIዎችን አካትቶ የያዘ)
-3. ለhost mount mode፦ `CLI_EXTRA_PATHS`ን ያዘጋጁ እና የhost bin directoryን ለንባብ ብቻ እንዲሆን mount ያድርጉ
-4. `installed=true` እና `runnable=false` ከሆነ፦ binaryው ተገኝቷል፣ ግን healthcheckን ማለፍ አልቻለም
+1. የማስኬጃ ቦታዎችን ያረጋግጡ `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. ለተንቀሳቃሽ ሁነታ፡ የምስል ኢላማ `runner-cli` (የተጠቃለለ CLIs) ተጠቀም
+3. ለአስተናጋጅ ተራራ ሁነታ `CLI_EXTRA_PATHS` ያዘጋጁ እና የአስተናጋጅ ቢን ማውጫን እንደ ተነባቢ-ብቻ ይጫኑ
+4. `installed=true` እና `runnable=false` ከሆነ: ሁለትዮሽ ተገኝቷል ነገር ግን የጤና ምርመራ አልተሳካም
 
-### ፈጣን የRuntime ማረጋገጫ
+### ፈጣን የሩጫ ጊዜ ማረጋገጫ
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -498,17 +574,17 @@ curl http://localhost:20128/api/monitoring/health
 
 ---
 
-## የድምፅ ወደ ጽሑፍ ቅጂ ችግሮች
+## የድምጽ ቅጂ ጉዳዮች
 
 ### "የማይደገፍ ሞዴል" ስህተት
 
-- የመጀመሪያው ክፍሉ የመግቢያ ማረጋገጫ ያለዎት አቅራቢ የሆነ model id ይጠቀሙ (`openai/whisper-1`፣ `openrouter/deepgram/nova-3`)። `deepgram/nova-3` ብቻውን ሲሆን ቤተኛ የDeepgram ቁልፍ ያስፈልገዋል።
-- አቅራቢው በ**ዳሽቦርድ → አቅራቢዎች** ውስጥ እንደተገናኘ ያረጋግጡ
+- የመጀመሪው ክፍል ለ(`openai/gpt-transcribe`፣ `openrouter/deepgram/nova-3`) ምስክርነት ያለዎት አቅራቢ ወይም ሌላ የተገናኘ አገልግሎት አቅራቢ የዘረዘረውን የሞዴል መታወቂያ ይጠቀሙ።
+- አቅራቢው መገናኘቱን ያረጋግጡ** ዳሽቦርድ → አቅራቢዎች**
 
-### ወደ ጽሑፍ የተቀየረው ውጤት ባዶ ነው ወይም ይወድቃል
+### የጽሑፍ ግልባጭ ባዶ ይመለሳል ወይም አይሳካም።
 
-- የሚደገፉትን የድምፅ ቅርጸቶች ይመልከቱ፦ `mp3`፣ `wav`፣ `m4a`፣ `flac`፣ `ogg`፣ `webm`
-- የፋይሉ መጠን በአቅራቢው ገደቦች ውስጥ መሆኑን ያረጋግጡ (በተለምዶ < 25MB)
+- የሚደገፉ የድምጽ ቅርጸቶችን ያረጋግጡ `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- የፋይል መጠን በአቅራቢው ገደብ ውስጥ መሆኑን ያረጋግጡ (በተለምዶ < 25MB)
 - በአቅራቢው ካርድ ውስጥ የአቅራቢውን API ቁልፍ ትክክለኛነት ያረጋግጡ
 
 ---
@@ -667,96 +743,96 @@ false` እና ሰፊ `maxInflightBytes` ማለት በራስ-ሰር የተገኘ�
 
 ---
 
-## v3.8.0 የታወቁ ችግሮች
+## v3.8.0 የታወቁ ጉዳዮች
 
-ለv3.8.0 release የተለዩ ችግሮች እና አሁን ያሉት ጊዜያዊ መፍትሔዎቻቸው። ማስተካከያ በኋለኛው patch ውስጥ ከተካተተ፣ ግቤቱ ይዘመናል ወይም ይወገዳል።
+ለv3.8.0 መለቀቅ እና አሁን ስላላቸው የመፍትሄ አቅጣጫ የተለዩ ጉዳዮች። አንድ ጥገና በኋላ ላይ ካረፈ፣ መግባቱ ይዘምናል ወይም ይወገዳል።
 
-### የDevin CLI የauth ብልሽቶች
+### Devin CLI auth አለመሳካቶች
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- በDevin የሚደገፉ toolsን ሲጠሩ "Devin CLI አልተገኘም" ወይም "auth አልተሳካም" የሚል መልዕክት ይታያል
-- የCLI runtime ምርመራ `installed=false` ይላል
+- "Devin CLI አልተገኘም" ወይም "auth አልተሳካም" በዴቪን የሚደገፉ መሳሪያዎችን ሲጠራ
+- CLI Runtime ቼክ ሪፖርቶች `installed=false`
 
-**ምክንያቶች፦**
+**ምክንያቶች፡-**
 
-- `CLI_DEVIN_BIN` ወደሌለ ዱካ ያመለክታል
-- Devin CLI በhost ላይ አልተጫነም
+- `CLI_DEVIN_BIN` ወደሌለው መንገድ ይጠቁማል
+- Devin CLI በአስተናጋጁ ላይ አልተጫነም።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-1. ለplatformዎ Devin CLIን ይጫኑ
-2. በ`.env` ውስጥ `CLI_DEVIN_BIN=/usr/local/bin/devin` (ወይም ትክክለኛውን ዱካ) ያዘጋጁ
-3. OmniRouteን እንደገና ያስጀምሩ እና ከ**Dashboard → CLI Tools** እንደገና ይፈትሹ
+1. ለእርስዎ መድረክ Devin CLI ን ይጫኑ
+2. `CLI_DEVIN_BIN=/usr/local/bin/devin` (ወይም እውነተኛውን መንገድ) በ `.env` ውስጥ አዘጋጅ
+3. OmniRoute እንደገና ያስጀምሩ እና ከ እንደገና ይሞክሩ** ዳሽቦርድ → CLI መሳሪያዎች**
 
-### የModel cooldown ተጣብቆ መቆየት (በእጅ ዳግም ማስጀመር)
+### የሞዴል ማቀዝቀዝ ተጣብቋል (በእጅ ዳግም ማስጀመር)
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- የማብቂያ ጊዜው ካለፈ በኋላም model በcooldown ዝርዝር ውስጥ ይቆያል
-- timestamp-ው ያለፈ ጊዜን ቢያሳይም ጥያቄዎች በcombo routing ውስጥ model-ውን አሁንም ይዘሉታል
+- አንድ ሞዴል የማብቂያ ጊዜ ካለፈ በኋላም በማቀዝቀዝ ውስጥ ተዘርዝሮ ይቆያል
+- የጊዜ ማህተም ያለፈ ቢሆንም ጥያቄዎች አሁንም ሞዴሉን በኮምቦ ማዞሪያ ውስጥ ይዘላሉ
 
-**በእጅ ዳግም ማስጀመር፦**
+**በእጅ ዳግም ማስጀመር;**
 
-- **Dashboard፦** **Settings → Model Cooldowns** → ችግሩ ባለበት card ላይ **Re-enable**ን ጠቅ ያድርጉ
-- **API፦** ከmanagement auth headers ጋር `DELETE /api/resilience/model-cooldowns`
+- **ዳሽቦርድ፡**** ቅንብሮች → ሞዴል Cooldowns** → ጠቅ ያድርጉ** እንደገና አንቃ** በተጎዳው ካርድ ላይ
+- **API:** `DELETE /api/resilience/model-cooldowns` ከአስተዳደር ማረጋገጫ ራስጌዎች ጋር
 
-### የCommand Code provider ግንኙነት በ403 ይከሽፋል
+### የኮማንድ ኮድ አቅራቢ ግንኙነት በ 403 ወድቋል
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- የCommand Code provider ግንኙነትን ሲፈትሹ 403 ይመለሳል
-- provider-ው አዲስ ከታከለ በኋላ card-ው "ፈቃድ የለውም" የሚል ያሳያል
+- 403 የኮማንድ ኮድ አቅራቢውን ግንኙነት ሲፈተሽ
+- የአቅራቢው ካርድ ከአዲስ ከተጨመረ በኋላ "ያልተፈቀደ" ያሳያል
 
-**ምክንያት፦** የOAuth flow አልተጠናቀቀም (callback አልደረሰም ወይም token አልተቀመጠም)።
+**ምክንያት፡** OAuth ፍሰቱ አልተጠናቀቀም (ተመልሰው ጥሪ አልደረሰም ወይም ማስመሰያው አልቀጠለም)።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-- የOAuth flowን እንደገና ለማስጀመር ከCLI `omniroute providers`ን ያሂዱ፣ ወይም
-- OAuthን ከ**Dashboard → Providers → Command Code → Reconnect** እንደገና ያሂዱ
+- የ OAuth ፍሰቱን እንደገና ለማነሳሳት `omniroute providers` ከ CLI ያሂዱ ወይም
+- እንደገና OAuth ከ** ዳሽቦርድ → አቅራቢዎች → የትእዛዝ ኮድ → ድጋሚ ያገናኙ**
 
-### ModelScope ከፍተኛ የሆኑ 429 cooldowns ይመልሳል
+### ModelScope ጨካኝ 429 ቀዝቃዛዎችን ይመልሳል
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- ከጥቂት ተከታታይ ጥያቄዎች በኋላ በModelScope ላይ በጣም አጭር ወይም ወዲያውኑ የሚጀምሩ cooldowns
-- Combo routing ከተጠበቀው ቀደም ብሎ ModelScopeን ይዘላል
+- ከትንሽ የጥያቄዎች ፍንዳታ በኋላ በ ModelScope ላይ በጣም አጭር ወይም ወዲያውኑ የሚቀዘቅዝ
+- ኮምቦ ማዘዋወር ከተጠበቀው ጊዜ ቀደም ብሎ ModelScope ይዘላል
 
-**ምክንያት፦** ModelScope ለprovider-ው የተለዩ `Retry-After` headersን ያወጣል። v3.8.0 ለእነዚያ headers የተለየ አያያዝን ይዞ ይመጣል፣ ስለዚህ የቆዩ versions እንደ አጠቃላይ የrate-limit ፍንጮች በስህተት ያነቧቸዋል።
+**ምክንያት፡** ModelScope አቅራቢ-ተኮር `Retry-After` ራስጌዎችን ያወጣል። v3.8.0 ለእነዚያ ራስጌዎች አያያዝን ያዘጋጃሉ፣ ስለዚህ የቆዩ ስሪቶች እንደ አጠቃላይ የዋጋ ገደብ ፍንጭ ያነቧቸዋል።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-- v3.8.0 ወይም ከዚያ በኋላ ባለ version ላይ መሆንዎን ያረጋግጡ
-- በ**Settings → Resilience** ስር ያለው `useUpstream429BreakerHints` toggle መንቃቱን ያረጋግጡ
+- በ v3.8.0 ወይም ከዚያ በላይ መሆንዎን ያረጋግጡ
+- የ `useUpstream429BreakerHints` መቀያየርን በስር መንቃቱን ያረጋግጡ** ቅንብሮች → የመቋቋም**
 
-### OMNIROUTE_WS_BRIDGE_SECRET በproduction ውስጥ የለም
+### OMNIROUTE_WS_BRIDGE_SECRET በምርት ውስጥ ጠፍቷል
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- በርቀት production host ላይ ሲሰራ በእያንዳንዱ Codex/Responses WebSocket bridge ጥያቄ ላይ 401 ይመለሳል
-- የWebSocket bridge handshake ከተገናኘ ወዲያውኑ ይዘጋል
+- 401 በእያንዳንዱ Codex/Responses WebSocket ድልድይ ጥያቄ በርቀት የምርት አስተናጋጅ ላይ ሲሰራ
+- WebSocket ድልድይ የእጅ መጨባበጥ ከተገናኘ በኋላ ወዲያውኑ ይዘጋል
 
-**ምክንያት፦** የ`OMNIROUTE_WS_BRIDGE_SECRET` env var ከproduction environment ጠፍቷል።
+**ምክንያት፡** `OMNIROUTE_WS_BRIDGE_SECRET` env var ከምርት አካባቢ ጠፍቷል።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-1. የዘፈቀደ secret ይፍጠሩ፦ `openssl rand -hex 32`
-2. በproduction server env ውስጥ (እና ከbridge-ው ጋር በሚገናኝ ማንኛውም client ውስጥ) `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` ያዘጋጁ
-3. OmniRouteን እንደገና ያስጀምሩ
+1. የዘፈቀደ ምስጢር ይፍጠሩ `openssl rand -hex 32`
+2. በምርት አገልጋይ env (እና ማንኛውም ከድልድዩ ጋር የሚነጋገር ደንበኛ) ውስጥ `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` አዘጋጅ
+3. OmniRoute እንደገና ያስጀምሩ
 
-### Responses API፦ background mode ወደ synchronous ዝቅ ብሏል
+### Responses API: `background: true` አልተሳካም ወይም ችላ ይባላል
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- የተመዘገበ ማስጠንቀቂያ፦ `background mode degraded to synchronous`
-- የ`background: true` ጥያቄ ከbackground job handle ይልቅ መደበኛ synchronous ምላሽ ይመልሳል
+- የማይለቀቅ `background: true` ጥያቄ በ 502 በ OpenAI ግንኙነት፣ ብጁ ምላሾች የመጨረሻ ነጥብ ወይም ቀጣይነት ያለው የ Codex መተግበሪያ-አገልጋይ መዞር አይሳካም።
+- ሌላ አቅራቢ ከበስተጀርባ ሥራ እጀታ ይልቅ መደበኛ የተመሳሰለ ምላሽ ይመልሳል። ጥያቄው በቻት ማጠናቀቂያዎች ውስጥ ሲያልፍ መዝገቡ `BACKGROUND_DEGRADE provider=... model=...` ያሳያል
 
-**ምክንያት፦** v3.8.0 ማስጠንቀቂያ እያወጣ በResponses API ላይ `background: true`ን ሆን ብሎ ወደ synchronous execution ዝቅ ያደርጋል። ሙሉ async background execution ወደፊት የሚቀርብ ባህሪ ነው።
+**ምክንያት፡** OmniRoute ገና የበስተጀርባ አፈፃፀምን አይደግፍም። የምላሾች አቅራቢው የሚመልሰውን ያላለቀ ምላሽ ውድቅ ያደርጋል፣ እና `background` ለሌሎች አቅራቢዎች ያስወግዳል።
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-- client-ውን `background` ሳይጠቀም እንዲጠራ ያስተካክሉ፣ ወይም
-- ሙሉ async background modeን ይዞ የሚመጣ በኋላ ያለ release ይጠብቁ (changelog-ውን ይከታተሉ)
+- ጥያቄውን በ `stream: true` ይላኩ ወይም ያለ `background`
+- 502 ን በራስ ሰር እንደገና አይሞክሩ፡ አቅራቢው አሁንም እየሰራ ሊሆን ይችላል፣ እና የሂሳብ አከፋፈል፣ የመጀመሪያው ተግባር
 
 ---
 

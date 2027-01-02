@@ -75,6 +75,8 @@ export function register(program, ctx) {
 }
 ```
 
+`--base-url`, `--context` და `--api-key` არის `omniroute` ის ვარიანტები. აღარ გამოაცხადოთ ისინი თქვენს ბრძანებაში: წაიკითხეთ ისინი `cmd.optsWithGlobals()` დან, როგორც ზემოთ.
+
 ## პლაგინის კონტექსტის API
 
 `ctx` ობიექტი, რომელიც გადაეცემა `register(program, ctx)`-ს:

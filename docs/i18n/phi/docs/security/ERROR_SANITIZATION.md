@@ -131,43 +131,44 @@ const safe = String(err).split("\n")[0];
 sa mga mensahe ng error. Sinasaklaw ng sanitizer ang mga absolute path bilang defense in depth, ngunit hindi dapat
 bumuo ang mga caller ng mga mensaheng naglalantad ng topology sa simula pa lamang.
 
-## Coverage sa CI
+## Saklaw sa CI
 
-Ipinapatupad ng `tests/unit/error-message-sanitization.test.ts` ang mga sumusunod:
+ipinapatupad ng `tests/unit/error-message-sanitization.test.ts` :
 
-- Ang bawat ruta sa ilalim ng `/api/model-combo-mappings/*` ay nagbabalik ng mga na-sanitize na body sa 4xx/5xx.
-- Tinatanggal ng `sanitizeErrorMessage` ang mga multi-line na stack trace.
-- Pinapalitan ng `sanitizeErrorMessage` ang mga absolute path ng POSIX at Windows ng `<path>`.
-- Ligtas na pinangangasiwaan ng `sanitizeErrorMessage` ang mga input na `null`/`undefined`/instance ng `Error`.
-- Hindi kailanman inilalantad ng `buildErrorBody` ang mga stack trace sa field nitong `message`.
+- Bawat ruta sa ilalim ng `/api/model-combo-mappings/*` ay nagbabalik ng mga sanitized na katawan sa 4xx/5xx.
+- `sanitizeErrorMessage` ay nagtatanggal ng mga bakas ng multi-line na stack.
+- Pinapalitan ng `sanitizeErrorMessage` POSIX at Windows absolute path ng `<path>`.
+- Ligtas na pinangangasiwaan `sanitizeErrorMessage` ang mga input ng instance ng `null`/`undefined`/`Error`.
+- `buildErrorBody` ay hindi kailanman naglalantad ng mga bakas ng stack sa field `message` nito.
 
-Kapag nagdaragdag ng bagong ruta o executor, kopyahin ang pattern ng assertion mula sa file na ito. Ipinapatupad ng coverage gate (`npm run test:coverage`) ang ≥60% na statements/lines/functions/branches — dapat masaklaw ang mga error path.
+Kapag nagdaragdag ng bagong ruta o tagapagpatupad, kopyahin ang pattern ng assertion mula sa file na ito. Ang coverage gate (`npm run test:coverage`) ay nagpapatupad ng ≥ 60% statements/lines/functions/branches — error path ay dapat na sakop.
 
-### Ang static gate: `npm run check:error-helper`
+### Ang static na gate: `npm run check:error-helper`
 
-Ini-scan ng `scripts/check/check-error-helper.mjs` ang `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` at bawat `src/app/api/**/route.ts` para sa raw na nahuling error (`err.message` / `err.stack`) o raw na upstream na `body.error.message` na umaabot sa isang body na nakikita ng client.
+Ini-scan `scripts/check/check-error-helper.mjs` `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` at bawat `src/app/api/**/route.ts` para sa isang raw nahuli na error (`err.message` / `err.stack`) o isang raw upstream `body.error.message` na umaabot sa isang katawan na nakaharap sa kliyente.
 
-**Ang tiwala ay call-scoped, hindi kailanman file-scoped** (G-03, #15159). Dati, nilalaktawan ng gate ang isang buong file sa sandaling makakita ito ng anumang import mula sa isang `utils/error` path — isang file-scoped na exemption na inilapat sa isang call-scoped na panganib. Dahil sa isang wastong `import { sanitizeErrorMessage }`, permanenteng napapalampas ang lahat ng iba pang sink sa file, kaya nakalusot sa production ang isang aktuwal na leak. Ngayon, pinagkakatiwalaan lamang ang isang linya kapag talagang dumaraan ito sa isang aprubadong builder o sanitizer:
+**Ang tiwala ay saklaw ng tawag, hindi kailanman nasasakupan ng file** (G-03, #15159). Ang gate ay ginamit upang laktawan ang isang buong file sa sandaling makita nito ang anumang pag-import mula sa isang `utils/error` path — isang file-scoped exemption na inilapat sa isang call-scoped hazard. Ang isang tamang `import { sanitizeErrorMessage }` ay permanenteng pinawalang-sala ang bawat isa pang lababo sa file, na kung paano ipinadala ng berde ang isang live na pagtagas. Ngayon, ang isang linya ay pinagkakatiwalaan lamang kapag ito ay aktwal na ruta sa pamamagitan ng isang sanctioned builder o sanitizer:
 
-| Anyo ng linya                                                                                                                | Pinagkakatiwalaan?   |
-| ---------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| tumatawag sa `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                   | oo                   |
-| tumatawag sa canonical builder **na ini-import ng file na ito** mula sa `open-sse/utils/error` o `src/lib/api/errorResponse` | oo                   |
-| tinatawag nang **multi-line** ang isang aprubadong builder, kaya nasa susunod na linya ang field na `message:`               | oo                   |
-| tumatawag sa file-local na `function errorResponse(...)` na nagsa-sanitize sa sarili nitong body                             | oo                   |
-| ipinapasa ang `err.message` / `err.stack` saanman sa iba                                                                     | **hindi — paglabag** |
+| Hugis ng linya                                                                                                                 | Pinagkakatiwalaan?     |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| tumatawag `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                        | oo                     |
+| tawag sa isang canonical builder** na ini-import ng file na ito** mula sa `open-sse/utils/error` o `src/lib/api/errorResponse` | oo                     |
+| tinatawag na isang sanctioned builder** maraming linya** , kaya ang `message:` field ay nasa susunod na linya                  | oo                     |
+| tumatawag sa isang file-lokal na `function errorResponse(...)` na ang sariling katawan ay naglilinis                           | oo                     |
+| ipinapasa ang `err.message` / `err.stack` kahit saan pa                                                                        | **walang — violation** |
 
-Dalawang kahihinatnang mahalagang malaman:
+Dalawang kahihinatnan na dapat malaman:
 
-- Ang pag-import ng `errorResponse` ay _hindi_ nangangahulugan ng pangkalahatang pagtitiwala. Mafa-flag pa rin sa call site ang isang file na nagde-define ng sarili nitong `errorResponse`, dahil nilulutas ng gate ang tiwala ayon sa symbol, hindi ayon sa file. Gayundin ito para sa `createErrorResponse`.
-- Ang `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` na sinusundan ng `error: body.error.message` ang **na-sanitize** na idiom na ginagamit sa lahat ng `*-fetch.ts` executor at hindi ito fina-flag.
+- Ang pag-import ng `errorResponse` ay _not_ blanket trust. Ang isang file na tumutukoy sa sarili nitong `errorResponse` ay na-flag pa rin sa site ng tawag, dahil nire-resolve ng gate ang tiwala sa bawat simbolo, hindi sa bawat file. Ang parehong humahawak para sa `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` na sinusundan ng `error: body.error.message` ay ang** nilinis** idyoma na ginagamit sa mga `*-fetch.ts` executor at hindi na-flag.
 
-Parehong kinikilala ang dalawang aprubadong builder module: `open-sse/utils/error.ts` at `src/lib/api/errorResponse.ts`. Ang pangalawa ang ginagamit ng ~54 na route handler sa labas ng `open-sse`, at sini-sanitize nito ang pareho nitong export.
+Parehong binibilang ang sanctioned builder modules: `open-sse/utils/error.ts` at `src/lib/api/errorResponse.ts`. Ang pangalawa ay kung ano ang ginagamit ng mga humahawak ng ruta ~ 54 sa labas `open-sse`, at nililinis nito ang parehong mga pag-export nito.
 
-Dalawang anyo na **hindi** mga paglabag, na kapwa minsang iniulat ng gate bilang mga leak:
+Dalawang hugis na** hindi** mga paglabag, na parehong iniulat ng gate bilang mga tagas:
 
-- isang raw na error sa loob ng isang **audit row** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, o isang logger na unang tumatanggap ng mensahe (`log.error("BATCHES", "sweep failed", { error: err.message })`). Maaaring static na `buildErrorBody` naman ang response na nakikita ng client sa mga susunod na linya.
-- isang **multi-line** na tawag sa aprubadong builder, kung saan walang binabanggit na builder ang field na `message:`:
+- isang raw error sa loob ng isang** hanay ng audit** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, o isang logger na kumukuha ng mensahe muna (`log.error("BATCHES", "sweep failed", { error: err.message })`). Ang tugon na nakaharap sa kliyente sa mga susunod na linya ay maaaring isang static `buildErrorBody`.
+- a** maraming linya** sanctioned builder call, kung saan ang `message:` field ay walang pangalan na builder:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -175,7 +176,7 @@ Dalawang anyo na **hindi** mga paglabag, na kapwa minsang iniulat ng gate bilang
   });
   ```
 
-Pini-freeze ng `KNOWN_MISSING_ERROR_HELPER` ang mga dati nang paglabag upang mga _bagong_ paglabag lamang ang i-block ng gate. Awtomatikong nag-aalis ng entry ang `assertNoStale` kapag naayos na ang paglabag nito, kaya hindi maaaring maging permanente ang freeze. Mga panangga laban sa regression: `tests/unit/check-error-helper.test.ts` at `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` ay nag-freeze ng mga dati nang umiiral na paglabag kaya't _bago_ lang ang hinaharangan ng gate. Awtomatikong ibinabagsak ng `assertNoStale` ang isang entry kapag naayos na ang paglabag nito, kaya hindi maaaring mag-ossify ang freeze. Mga bantay ng regression: `tests/unit/check-error-helper.test.ts` at `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Mga kaugnay na kontrol
 

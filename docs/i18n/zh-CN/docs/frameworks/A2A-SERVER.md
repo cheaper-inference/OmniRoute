@@ -45,9 +45,9 @@ A2A 由 **Endpoints → A2A** 开关控制，默认处于禁用状态。禁用�
 
 ## JSON-RPC 2.0 方法
 
-### `message/send` — 同步执行
+### `message/send` —同步执行
 
-向技能发送消息，并等待完整响应。
+向技能发送消息并等待完整响应。
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,17 +65,11 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-对于 `smart-routing`，`metadata.combo` 是网关请求中对
-`metadata.model` 的显式覆盖；它会作为真正的 `model` 发送，
-而不是作为被忽略的 `x-combo` JSON 字段。网关常规的 API 密钥和
-每目标授权仍然适用。无效或空的组合会被拒绝。
+对于`smart-routing`， `metadata.combo`是网关请求的`metadata.model`的显式覆盖；它作为真正的`model`发送，而不是作为忽略的`x-combo` JSON字段发送。网关的正常 API 密钥和每个目标授权仍然适用。无效或空的组合将被拒绝。
 
-结果会公开 `requested_combo`（调用方意图）、`dispatched_model`
-（实际网关请求）、`response_model`（网关响应）和
-`confirmed_combo`。除非网关明确标识某个组合，否则最后一个字段为 `null`。
-A2A 决策日志仅将执行归因于已确认的组合，并将未确认的请求保留为 `requestedCombo`。
+结果公开`requested_combo` （调用者意图）、 `dispatched_model` （实际网关请求）、 `response_model` （网关响应）和`confirmed_combo`。最后一个字段是`null`，除非网关明确标识组合。 A2A决策仅将属性执行记录到已确认的组合，将未确认的请求保留为`requestedCombo`。
 
-**响应：**
+**回复：**
 
 ```json
 {
@@ -100,9 +94,43 @@ A2A 决策日志仅将执行归因于已确认的组合，并将未确认的请�
 }
 ```
 
-### `message/stream` — SSE 流式传输
+#### 非阻塞模式— `configuration.returnImmediately`
 
-与 `message/send` 相同，但返回服务器发送事件以进行实时流式传输。
+`message/send`默认等待技能。使用`configuration.returnImmediately: true` （A2A 1.0 `SendMessageConfiguration`；原型名称`return_immediately`也被接受），任务一创建就会返回回复，同时技能继续运行。使用`tasks/get`跟踪任务，直到其状态为`completed` （工件位于任务上）、 `failed` （失败的技能留下一个`error`工件携带消息；超过其TTL寿命的任务有一个空`artifacts`数组，并且其最后`events`条目携带消息`Task expired`或`TTL expired`）或`cancelled`。技能的结果`metadata` （对于`smart-routing`：路由解释、成本包络、策略判决）不存储在任务中： `tasks/get`返回工件，并且只有阻塞答复或流携带该元数据。
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**回复：**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+称为`SendMessage`，相同的请求回答`{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`。然后， A2A 1.0 客户端使用`GetTask`执行该任务，并使用`CancelTask`停止该任务。
+
+任务的生存时间为 5 分钟：当其TTL过期时仍在运行的任务被标记为`failed`。 `smart-routing`技能也对其上游调用进行了限制，默认30秒；为更长的请求设置`OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS`。
+
+### `message/stream` — SSE流媒体
+
+与`message/send`相同，但返回服务器发送的事件以进行实时流处理。
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -119,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE 事件：**
+**SSE活动：**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -129,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — 查询任务状态
+### `tasks/get` —查询任务状态
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -138,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — 取消任务
+A2A 1.0 名称是`GetTask`，任务在`params.id`中。其结果是任务本身，没有`task`包装器：状态位于`status.state` (`"TASK_STATE_COMPLETED"`) 中，已完成任务的文本位于`artifacts`和`status.message`中，失败的任务在`status.message`中说明原因。
+
+### `tasks/cancel` —取消任务
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -146,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 名称是`CancelTask`。它以`GetTask`的方式返回任务，状态为`"TASK_STATE_CANCELED"`。
 
 ---
 
@@ -175,7 +207,7 @@ OmniRoute公开了`src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS`中连接的
 ...
 ```
 
-每行都包含`rawUrl`列，因此代理可以立即获取完整的SKILL.md。 `metadata.totalSkills`字段反映了目录大小（今天为 45）。实现： `src/lib/a2a/skills/listCapabilities.ts`。另请参见[AGENT-SKILLS.md](./AGENT-SKILLS.md) 。
+每行都包含`rawUrl`列，因此代理可以立即获取完整的SKILL.md。 `metadata.totalSkills`字段反映了目录大小（今天为 45）。实现： `src/lib/a2a/skills/listCapabilities.ts`。另请参见[AGENT-SKILLS.md](./AGENT-SKILLS.md)。
 
 ---
 

@@ -12,29 +12,29 @@
 
 ## المتطلبات الأساسية
 
-| العنصر           | الحد الأدنى          | الموصى به        |
-| ---------------- | -------------------- | ---------------- |
-| **المعالج**      | 1 vCPU               | 2 vCPU           |
-| **الذاكرة**      | 1 GB                 | 2 GB             |
-| **القرص**        | 10 GB SSD            | 25 GB SSD        |
-| **نظام التشغيل** | Ubuntu 22.04 LTS     | Ubuntu 24.04 LTS |
+| العنصر           | الحد الأدنى         | الموصى به        |
+| ---------------- | ------------------- | ---------------- |
+| **المعالج**      | 1 vCPU              | 2 vCPU           |
+| **الذاكرة**      | 1 GB                | 2 GB             |
+| **القرص**        | 10 GB SSD           | 25 GB SSD        |
+| **نظام التشغيل** | Ubuntu 22.04 LTS    | Ubuntu 24.04 LTS |
 | **النطاق**       | مسجّل على Cloudflare | —                |
-| **Docker**       | Docker Engine 24+    | Docker 27+       |
+| **Docker**       | Docker Engine 24+   | Docker 27+       |
 
 **مزوّدو الخدمة المختبَرون**: Akamai (Linode)، وDigitalOcean، وVultr، وHetzner، وAWS Lightsail.
 
 ---
 
-## 1. إعداد الآلة الافتراضية
+## 1. قم بتكوين VM
 
 ### 1.1 إنشاء المثيل
 
-لدى مزوّد VPS المفضّل لديك:
+على موفر VPS المفضل لديك:
 
-- اختر Ubuntu 24.04 LTS
-- حدّد الخطة الدنيا (1 vCPU / 1 GB RAM)
-- عيّن كلمة مرور قوية للمستخدم الجذر أو اضبط مفتاح SSH
-- دوّن **عنوان IP العام** (مثلًا، `203.0.113.10`)
+- اختر أوبونتو 24.04 LTS
+- حدد الحد الأدنى للخطة (1 vCPU / 1 GB RAM)
+- قم بتعيين كلمة مرور جذر قوية أو قم بتكوين مفتاح SSH
+- ملاحظة** IP العامة** (على سبيل المثال، `203.0.113.10`)
 
 ### 1.2 الاتصال عبر SSH
 
@@ -51,10 +51,10 @@ apt update && apt upgrade -y
 ### 1.4 تثبيت Docker
 
 ```bash
-# تثبيت التبعيات
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# إضافة مستودع Docker الرسمي
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 تثبيت nginx
+### 1.5 تثبيت نجينكس
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 إعداد جدار الحماية (UFW)
+### 1.6 تكوين جدار الحماية (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (إعادة توجيه)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **نصيحة**: لتحقيق أقصى درجات الأمان، اقصر المنفذين 80 و443 على عناوين IP الخاصة بـCloudflare فقط. راجع قسم [الأمان المتقدم](#advanced-security).
+> **نصيحة** : للحصول على الحد الأقصى من الأمان، قم بتقييد المنفذين 80 و443 إلى Cloudflare IPs فقط. يقوم قسم [الأمان المتقدم](#6-advanced-security) بتكوين عناوين الوكيل الموثوق بها في nginx، ولكنه لا يقيد الوصول إلى هذه المنافذ. قم بتطبيق قيود جدار الحماية بشكل منفصل.
 
 ---
 
@@ -340,11 +340,11 @@ docker start omniroute
 
 ## 6. الأمان المتقدم
 
-### تقييد nginx بعناوين IP الخاصة بـ Cloudflare
+### تقييد nginx على Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# نطاقات IPv4 الخاصة بـ Cloudflare — حدّثها دوريًا
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -365,31 +365,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-أضف ما يلي إلى `nginx.conf` داخل كتلة `http {}`:
+أضف ما يلي إلى `nginx.conf` داخل كتلة `http {}` :
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### تثبيت fail2ban
+### قم بتثبيت Fail2ban
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# التحقق من الحالة
+# Check status
 fail2ban-client status sshd
 ```
 
-### حظر الوصول المباشر إلى منفذ Docker
+### منع الوصول المباشر إلى ميناء Docker
 
 ```bash
-# منع الوصول الخارجي المباشر إلى المنفذ 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# حفظ القواعد بشكل دائم
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

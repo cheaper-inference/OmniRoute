@@ -56,7 +56,7 @@ Nieuw tabblad voor het extraheren van inhoud uit een URL via `POST /v1/web/fetch
 - Verzend → haal → render `ScrapeResult.tsx`.
 - `ScrapeResult` geeft markdown-voorbeeld weer + raw-schakelaar.
 - Cap: als antwoordlichaam >** 256 KB** , UI toont `(truncated, view raw)` en opent rauw in een Monaco-modal (D21).
-- Metadatapaneel: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentie, kosten, responsgrootte, aantal links.
+- Metadatapaneel: provider (een van `WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`), latentie, kosten, responsgrootte, aantal links.
 - Maakt gebruik `useScrapeFetch.ts` haak.
 
 ### Vergelijk Tab
@@ -65,7 +65,7 @@ Voert dezelfde query/URL uit tot** 4 aanbieders parallel** (D22):
 
 - Kolommen naast elkaar per provider.
 - Statistieken: latentie, kosten, aantal resultaten, reactiegrootte.
-- URL -overlapberekening voor zoeken (aantal gedeelde URLs versus aanvankelijk resultaat).
+- URL-overlapberekening voor zoeken (aantal gedeelde URLs versus aanvankelijk resultaat).
 - Bellen `POST /v1/search` (zoeken) of `POST /v1/web/fetch` (schrapen) per aanbieder.
 
 ---
@@ -101,7 +101,36 @@ Voert dezelfde query/URL uit tot** 4 aanbieders parallel** (D22):
 
 ## Leverancierscatalogus
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Zoeken en schrapen
+
+Kies `contextdev-search` om referenties te vinden en een openbare pagina te lezen via [Context.dev](https://docs.context.dev/keyless). Beide routes roepen Context.dev rechtstreeks aan. Ze worden alleen uitgevoerd als ze expliciet zijn geselecteerd en maken geen gebruik van de AI/ML API Toolbox-verbinding. Gebruik alleen publieke queries en URLs. De upstream ontvangt de zoektermen en filters of de pagina URL en weergaveopties.
+
+Probeer deze verzoeken terwijl OmniRoute lokaal draait. Als uw gateway authenticatie vereist, voegt u de gebruikelijke clientautorisatieheader toe aan beide opdrachten.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Het eerste antwoord vermeldt bronnen onder `results`. Om een ervan te lezen, vervangt u de URL in het tweede voorbeeld door zijn `url` en inspecteert u `content` en `metadata`.
+
+| Operatie                                                                   | Zonder een Context.dev-sleutel                                  | Met een Context.dev-sleutel            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
+| [Zoekopdracht](https://docs.context.dev/api-reference/web-scraping/search) | Tariefbeperkte zoekopdracht op internet, maximaal 10 resultaten | Web of nieuws, maximaal 100 resultaten |
+| [Schrapen](https://docs.context.dev/api-reference/web-scraping/scrape)     | Markdown, HTML of links lokaal geëxtraheerd uit HTML            | Ook screenshots en selector wachten    |
+
+Om een sleutel te gebruiken, voegt u een Context.dev-verbinding toe onder** Zoekaanbieders** in `/dashboard/providers`. [Haal een sleutel](https://www.context.dev/dashboard/api-keys) en bewaar deze op de toegangspoort. Bij validatie wordt een zoekopdracht met één resultaat uitgevoerd. Ingetoetste verzoeken kunnen credits verbruiken, inclusief validatie. Voor een ingetoetste zoekopdracht registreert de gateway de credits die Context.dev rapporteert tegen de pay-as-you-go-prijs van $ 2 per 1.000, een schatting voor andere abonnementen. Paginalezingen worden geregistreerd zonder prijs.
+
+Zonder sleutel delen zoekopdrachten en gelezen pagina's één dagelijks quotum, bedoeld om de service uit te proberen. Wanneer deze op is, beantwoordt OmniRoute keyless-verzoeken met HTTP 429 en roept Context.dev pas om 00:00 UTC opnieuw aan. Aanvragen met een sleutel worden niet tegengehouden.
+
+Zoeken accepteert ook de alias `contextdev`. Gebruik query's van maximaal 500 tekens, `language`, `time_range` en `filters.include_domains` of `filters.exclude_domains`. News accepteert slechts één van de maximaal drie opgenomen domeinen, `country` of `language`, en antwoordt HTTP 400 op een combinatie. Het filtert uitgesloten hosts lokaal. Numerieke verschuivingen worden niet ondersteund. Om een hele pagina te lezen, gebruikt u de ophaalroute met diepte 0. Het beperkt de tekst tot 100.000 tekens en de upstream-reacties tot 4 MiB. Het `links` formaat retourneert gededupliceerde URLs in `links`. Een screenshot is een data URL in `screenshot_url`.
+
+**Voordat u terugkeert naar een versie zonder Context.dev** , bekijk opgeslagen zoek- en ophaalcombo's die `contextdev-search` of de `contextdev` alias gebruiken. Een oudere versie kan dat doel stilletjes overslaan en het verzoek naar een andere provider in de combo sturen. Als er geen compatibel doel overblijft, kan het verzoek mislukken met HTTP 400. Voordat u downgradet, schakelt u de betrokken bellers over naar een combo met goedgekeurde providers of pauzeert u ze. Test na het terugdraaien elke combo met een niet-gevoelige query of openbare URL en controleer welke provider deze heeft afgehandeld voordat het verkeer wordt hervat. Controleer de opgeslagen combo's opnieuw tijdens de upgrade, omdat een ongewijzigd Context.dev-doel weer actief kan worden.
 
 ### DeepSeek Zoeken en ophalen
 
@@ -119,11 +148,11 @@ Elke succesvolle, niet-lege stroomopwaartse aanvraag kost** $ 0,00075** , onafha
 
 `ProviderCatalog.tsx` toont de volledige providerlijst van `GET /api/search/providers` (uitgebreid in F4 met ophaalproviders):
 
-| `kind` | `"search"` (24 providers) of `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, scherp zoeken) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` in `open-sse/config/searchRegistry.ts`) of `"fetch"` (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) |
 
-De status is** afgeleid op aanvraagtijdstip** door te controleren of er inloggegevens bestaan en of alle sleutels momenteel in cooldown zijn.
+De status is** afgeleid op verzoektijdstip** door te controleren of er inloggegevens bestaan en of alle sleutels momenteel in cooldown zijn.
 
-`codex-search` (Codex Web Search) heeft geen eigen sleutel: het gebruikt een verbonden Codex (ChatGPT)-account, dus elke zoekopdracht besteedt ChatGPT abonnementsquota en duurt ongeveer 10-40 seconden. Het wordt uitgevoerd wanneer een verzoek het een naam geeft; automatische selectie heeft de `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -functievlag nodig (standaard uitgeschakeld).
+`codex-search` (Codex Web Search) heeft geen eigen sleutel: het gebruikt een verbonden Codex (ChatGPT)-account, dus elke zoekopdracht besteedt ChatGPT abonnementsquota en duurt ongeveer 10-40 seconden. Het wordt uitgevoerd wanneer een verzoek het een naam geeft; automatische selectie heeft de `CODEX_SEARCH_AUTO_FALLBACK_ENABLED`-functievlag nodig (standaard uitgeschakeld).
 
 ---
 
@@ -143,7 +172,7 @@ Voor deze functie was slechts één wijziging in de backend nodig:
 
 `src/app/api/search/providers/route.ts` werd uitgebreid naar:
 
-- Neem elke ophaalprovider (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) op in de array.
+- Neem elke ophaalprovider (`WEB_FETCH_PROVIDERS` in `open-sse/config/webFetchProviders.ts`) op in de array.
 - Voeg `kind: "search" | "fetch"` toe aan elk item.
 - Voeg `status: "configured" | "missing" | "rate_limited"` toe die is afgeleid van de live-referentiestatus.
 - Behoud achterwaartse compatibiliteit — bestaande velden (`id`, `name`, etc.) ongewijzigd.

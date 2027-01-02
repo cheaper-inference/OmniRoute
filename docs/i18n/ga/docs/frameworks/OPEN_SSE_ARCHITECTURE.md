@@ -407,15 +407,17 @@ Aistriúcháin choitianta:
 
 ## Freastalaí MCP
 
-Cuireann `open-sse/mcp-server/` freastalaí an **Model Context Protocol** i bhfeidhm:
+Cuireann `open-sse/mcp-server/` an** Prótacal Comhthéacs Múnla** freastalaí:
 
-- **110 uirlis** (bainistiú soláthraithe, teaglamaí, cuimhne, taisce, comhbhrú, seachfhreastalaí, scileanna, cluicheú, breiseáin, Notion, Obsidian, corpas áitiúil)
-- **3 mhodh iompair**: stdio, SSE, Streamable HTTP
-- **33 scóip** le haghaidh údarú mionghráinneach
+- **Uirlisí** (bainistíocht soláthraí, combos, cuimhne, taisce, comhbhrú, seachfhreastalaí, scileanna, gamification, forlíontáin, Notion, Obsidian, corpas áitiúil)
+- **3 iompar** : stdio, SSE, HTTP sruthaithe
+- **Scóip** le haghaidh údarú fíneáil
 
-### Clárú Uirlisí
+Tá an comhaireamh uirlisí reatha ag [MCP-SERVER.md](MCP-SERVER.md).
 
-Cláraítear uirlisí mar chomhaid neamhspleácha in `open-sse/mcp-server/tools/`, agus easpórtálann gach ceann acu ainm, scéimre, láimhseálaí agus scóip:
+### Clárú Uirlis
+
+Cláraítear uirlisí mar chomhaid neamhspleácha in `open-sse/mcp-server/tools/`, gach ceann díobh ag onnmhairiú ainm, scéimre, láimhseálaí agus raon feidhme:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Modhanna Iompair
+### Iompar
 
 ```ts
-// stdio (úsáid CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (sruthú bunaithe ar HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP nua-aimseartha)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Údarú
 
-Téann gach glao uirlise trí sheiceálacha scóipe (`open-sse/mcp-server/auth/`):
+Téann gach glao uirlis trí sheiceálacha scóip (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

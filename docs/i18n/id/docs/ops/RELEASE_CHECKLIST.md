@@ -38,11 +38,20 @@ npm run test:e2e           # opsional tetapi disarankan
 
 **Penyiapan satu kali (pemilik):** npmjs.com paket → `omniroute` → Pengaturan → _Penerbit Tepercaya_ → GitHub: pemilik `diegosouzapw`, repo `OmniRoute`, alur kerja `npm-publish.yml` (lingkungan: tidak ada). Sampai hal itu terjadi, langkah otomatis gagal dengan `ENEEDAUTH`: pengiriman ulang dengan `publish_mode=staged` (di bawah) atau `direct`.
 
-Kirimkan `npm-publish.yml` pada calon referensi dengan `dry_run=true` untuk memvalidasi tarballnya dan memasang matriks tanpa memublikasikan. Ringkasan proses mencatat SHA-256.
+**Wajib sebelum setiap tag:** kirim `npm-publish.yml` dengan `dry_run=true` pada komit terakhir. Ia membangun, mengemas, mem-boot dan menginstal tarball seperti yang dilakukan penerbitan, tanpa penerbitan; ringkasan proses mencatat SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Hijau** berarti `publish` dan setiap bagian `validate-npm-install` berhasil dan pekerjaan penerbitan dilewati.
+- **Merah** berarti tanpa tag: perbaiki cabang rilis dan latih head baru.
+- Ulangi lagi ketika file yang dikirim berubah sejak latihan, atau ketika sudah lebih dari 24 jam: `npm install` menyelesaikan rentang ketergantungan pada hari dijalankan.
+- Tag tersebut menggunakan komit `main`. Jalankan `git fetch origin main`. Jika `git diff --name-only <rehearsed commit> origin/main` mencantumkan file yang dikirimkan, latih juga `main` (`--ref main`).
 
 ### Penerbitan bertahap (atas permintaan — `publish_mode=staged`)
 
-Alur kerja npm-publish tidak lagi diterbitkan secara langsung: ia mem-boot tarball yang dikemas (`check:pack-boot`) dan kemudian menjalankan `npm stage publish` — byte yang tepat diparkir di registri,** tidak dapat diinstal** sampai pemiliknya menyetujuinya. Gerbang 2FA manusia dipindahkan ke AFTER buktinya, bukan sebelumnya.
+Alur kerja npm-publish tidak lagi dipublikasikan secara langsung: ia mem-boot tarball yang dikemas (`check:pack-boot`) dan kemudian menjalankan `npm stage publish` — byte yang tepat diparkir di registri,** tidak dapat diinstal** sampai pemiliknya menyetujuinya. Gerbang 2FA manusia dipindahkan ke AFTER buktinya, bukan sebelumnya.
 
 **Alur pemilik setelah alur kerja menjadi ramah lingkungan:**
 
@@ -57,7 +66,7 @@ Alur kerja npm-publish tidak lagi diterbitkan secara langsung: ia mem-boot tarba
 
 **Buku pedoman artefak rusak (tidak berubah):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` sebagai refleks default (menit, dapat dibalik); `npm unpublish` hanya di dalam jendela 72h/no-dependents dan tidak pernah sebagai langkah pertama. Docker: jangan pernah menulis ulang tag versi — rollback mengarahkan ulang `latest` ke intisari terakhir yang baik.
 
-**Docker Hub `latest` (diperlukan pada setiap penerbitan SemVer stabil):** alur kerja `docker-publish` harus diberi tag** keduanya** `X.Y.Z` dan, jika `should-promote-latest.sh` setuju, ini adalah SemVer stabil tertinggi, `:latest` dengan** intisari yang sama** . Setelah pekerjaan: Intisari `latest` hub sama dengan intisari SemVer baru dan `last_updated` dipindahkan. Jangan tinggalkan `:latest` di versi lama sementara catatan rilis membahas tentang perbaikan yang hanya ada di git. Mulai cepat penulisan menggunakan `:latest`; GitOps harus terus menyematkan `X.Y.Z`. Lihat [saluran rilis Docker](../guides/DOCKER_GUIDE.md#release-channels) dan #10317.
+**Docker Hub `latest` (diperlukan pada setiap penerbitan SemVer stabil):** alur kerja `docker-publish` harus diberi tag** keduanya** `X.Y.Z` dan, jika `should-promote-latest.sh` setuju, ini adalah SemVer stabil tertinggi, `:latest` dengan** intisari yang sama** . Setelah pekerjaan: Intisari `latest` hub sama dengan intisari SemVer baru dan `last_updated` dipindahkan. Jangan tinggalkan `:latest` di versi lama sementara catatan rilis membahas tentang perbaikan yang hanya ada di git. Mulai cepat penulisan gunakan `:latest`; GitOps harus terus menyematkan `X.Y.Z`. Lihat [saluran rilis Docker](../guides/DOCKER_GUIDE.md#release-channels) dan #10317.
 
 **repositori organisasi Docker Hub (`cheaperinference/omniroute`):** Docker Hub tidak dapat memindahkan repositori antar namespace, jadi `diegosouzapw/omniroute` menyimpan riwayat penarikannya dan setiap rilis, dan tugas `mirror-org-dockerhub` dari `docker-publish` menyalin setiap versi yang dirilis (dan `:latest` saat dipromosikan) dari `ghcr.io/cheaper-inference/omniroute` ke repositori organisasi. Dibutuhkan rahasia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; tanpa mereka, pekerjaan tetap hijau dengan peringatan "Docker Hub org mirror dilewati" dan pendaftar lainnya menerbitkan secara normal. Untuk menerbitkan versi rilis di sana nanti, jalankan** Tindakan → Cerminkan gambar Docker ke Docker Hub org → Jalankan alur kerja** dengan `version=X.Y.Z` (dan `promote_latest` untuk versi stabil tertinggi): ia menyalin gambar yang ada, tanpa membangun kembali. Ikhtisar Docker Hub repositori tersebut diatur secara manual: API yang mengeditnya menolak Token Akses Organisasi. Tempelkan konten `deploy/dockerhub/README.md`, file yang sama dengan alur kerja publikasikan yang dikirim ke `diegosouzapw/omniroute`.
 
@@ -107,7 +116,7 @@ E2E secara otomatis, tanpa label apa pun.
 
 ### Versi & Changelog
 
-- [ ] Jalankan `/version-bump-cc <patch|minor|major>` (keterampilan Kode Claude )
+- [ ] Jalankan `/version-bump-cc <patch|minor|major>` (keterampilan Claude Code )
   - Benjolan `package.json`, `electron/package.json`
   - Meregenerasi `CHANGELOG.md` dari git yang dilakukan sejak tag terakhir
   - Memperbarui lencana README.md
@@ -243,19 +252,38 @@ Lakukan NOT run `npm run build` diikuti dengan `npm run build:cli` terpisah untu
 - [ ] `dist/server.js` ada setelah dibangun
 - [ ] Asap runtime paket lokal opsional: `npm run dev:candidate -- validate` setelah `npm run dev:candidate -- build` mem-boot tarball yang dikemas pada `DATA_DIR` yang terisolasi dan memeriksa `/api/health` + `/v1/models` (lihat [Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
+<a id="tagging--release"></a>
+
 ### Penandaan & Rilis
 
-- [ ] Jalankan `/generate-release-cc` (keterampilan Kode Claude ):
+- [ ] Sebelum menggabungkan rilis PR: setiap kaki** validasi pemasangan Docker** berhasil di kepalanya. Menutup PR akan membatalkan proses yang masih dalam antrian atau sedang berlangsung
+- [ ] Sebelum tag: latihan `npm-publish.yml` (`dry_run=true`) berwarna hijau untuk komit untuk menandai ( [detail](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback) )
+- [ ] Pada rilis PR kepala, pekerjaan `Lint`, `Build` dan `Unit Tests` selesai sebagai `success`. `Gate / CI` juga lolos ketika dilewati
+- [ ] Setelah penggabungan, jalankan `git fetch origin main` dan bandingkan file: `git diff --name-only <release PR head> origin/main`. Tidak ada keluaran berarti `main` memiliki file yang sama dengan PR. Sebelum tag, tunggu setiap pekerjaan `main` dijalankan, karena beberapa hanya dijalankan di sana, seperti `Ecosystem E2E` dan `Electron Package Smoke`. Pengecualiannya adalah `Unit Tests`, yang sudah meneruskan PR, dan pekerjaan yang memerlukannya: `Coverage`, `SonarQube`, `Gate / CI` dan `CI Dashboard`. Bacalah itu ketika proses berakhir. Pekerjaan berwarna merah menghentikan tag sampai seseorang membacanya. Keluaran apa pun berarti menunggu keseluruhan proses. Apa pun yang terjadi, latihan npm dan instalasi Docker di atas tetap diperlukan
+- [ ] Jalankan `/generate-release-cc` (keterampilan Claude Code ):
   - Membuat tag `vX.Y.Z`
   - Mendorong tag dan cabang
   - Membuka Rilis GitHub dengan badan changelog
   - Melampirkan pemasang Electron (jika dibuat)
+
+Statistik rilis berasal dari tag `CHANGELOG.md`, jadi periksa totalnya sebelum memberi tag. Suatu badan yang dibentuk sebelum rekonsiliasi terakhir dapat mempunyai pertimbangan lain. Render kedua file bersama-sama** setelah penandaan** , dan berhenti jika rendering gagal. Buku besar penuh dapat melebihi batas isi 125.000 karakter GitHub, jadi buku tersebut dimasukkan ke dalam lampiran dan isi menyimpan draf yang dikurasi dengan statistik yang diberi tag.
+
 - [ ] Atau secara manual:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+Argumen ketiga adalah draf Penurunan Harga yang dikurasi: peningkatan catatan, sorotan, dan kredit. Tanpanya, isi hanya memiliki statistik yang diberi tag dan penunjuk ke lampiran.
+
+Gunakan direktori keluaran baru. Draf harus menyertakan satu bagian `Release by the numbers` dengan kedua baris kontributor. Jika ada label `Entries by type` yang berdekatan, maka harus diikuti dengan tabelnya. Perender mengganti tabel yang dihasilkan dengan versi yang diberi tag dan mempertahankan sorotan di sekitarnya; ia tidak pernah membaca log perubahan pohon kerja atau menghitung ulang total kontributor. Periksa isi dan aset yang dirender sebelum menerbitkan atau memperbarui Rilis GitHub. Jangan publikasikan draf sebelumnya.
 
 ### Menyebarkan
 
@@ -275,7 +303,8 @@ Terapkan keterampilan menggunakan aliran rsync ringan — no `npm pack`, no `npm
 
 ### Pasca rilis
 
-- [ ] Jalankan `/capture-release-evidences-cc` (keterampilan Kode Claude )
+- [ ] Sebelum membuka PR yang membawa `main` kembali ke cabang rilis berikutnya, jalankan aturan katalog yang akan dihadapi PR. Jalankan di cabang PR sendiri (di cabang rilis ia mencetak `SKIP`), dengan `BASE_SHA` disetel ke ujung cabang rilis: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, lalu lagi dengan `--catalog=cli`. Buka PR yang siap ditinjau, bukan sebagai draf
+- [ ] Jalankan `/capture-release-evidences-cc` (keterampilan Claude Code )
   - Menangkap WebP screenshots/recordings fitur baru
   - Terlampir pada catatan rilis/postingan blog
 - [ ] Perbarui Diskusi GitHub / Discord dengan pengumuman rilis
@@ -335,34 +364,25 @@ Sebelum merilis versi apa pun yang mencakup perubahan pada embedded services, ve
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` mengembalikan `403 LOCAL_ONLY`
 - [ ] Respons kesalahan dari `/api/services/*` tidak memuat `err.stack` atau path file absolut
 
-## Pemeriksaan v3.8.0+
+## v3.8.0 pemeriksaan +
 
-Sebelum merilis versi v3.8.x apa pun, verifikasi item-item tambahan berikut:
+Sebelum mengirimkan rilis v3.8.x apa pun, verifikasi item tambahan berikut:
 
-- [ ] `omniroute --tray` berhasil boot di macOS (systray2 diinstal ke `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` berhasil boot di Linux (memerlukan DISPLAY; menampilkan kesalahan yang baik jika tidak disetel)
-- [ ] `omniroute --tray` berhasil boot di Windows (PowerShell NotifyIcon, tanpa biner tambahan)
-- [ ] `omniroute config tray enable` membuat entri autostart; penonaktifan menghapusnya
-- [ ] `npm install -g omniroute@<this-version>` menjalankan postinstall tanpa keluar secara fatal
-- [ ] Jalur pembaruan mempertahankan dependensi opsional: `omniroute update --apply` dan auto-updater
-      menjalankan `npm install -g … --include=optional` agar `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, dan stack SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) tetap tersedia setelah pembaruan. Tingkat SLM ultra `modelPath` juga memerlukan
-      model tinybert, yang diunduh otomatis ke `${DATA_DIR}/models/llmlingua` saat pertama kali digunakan. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) kemudian menempatkan closure opsional SLM bersama-sama di
-      `dist/node_modules` sehingga worker me-resolve SATU instans `@huggingface/transformers` ^4.2.0
-      — trace mandiri hanya membundel transformers, bukan dependensi opsional yang diimpor secara dinamis,
-      sehingga tanpa ini worker akan memuat llmlingua-2 menggunakan transformers milik root
-      dan tingkat SLM akan diam-diam beralih ke mode fail-open.
+- [ ] `omniroute --tray` boot di macOS (systray2 diinstal ke `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` melakukan booting di Linux (membutuhkan DISPLAY; kesalahan anggun jika tidak disetel)
+- [ ] `omniroute --tray` boot di Windows (PowerShell NotifyIcon, tanpa binari tambahan)
+- [ ] `omniroute config tray enable` membuat entri autostart; nonaktifkan menghapusnya
+- [ ] `npm install -g omniroute@<this-version>` menjalankan postinstall tanpa keluar yang fatal
+- [ ] Jalur pembaruan mempertahankan deps opsional: `omniroute update --apply` dan pembaru otomatis menjalankan `npm install -g … --include=optional` sehingga `optionalDependencies` (better-sqlite3, keytar, dan tumpukan llmlingua SLM : `@atjsh/llmlingua-2@3.0.0`, `@huggingface/transformers`, `js-tiktoken`) bertahan dalam pembaruan. Tingkat ultra `modelPath` SLM juga memerlukan model tinybert, diunduh otomatis ke `${DATA_DIR}/models/llmlingua` pada penggunaan pertama. Postinstall (`scripts/build/colocateOptionals.mjs`) kemudian menempatkan penutupan opsional SLM ke dalam `dist/node_modules` sehingga pekerja menyelesaikan instance SINGLE `@huggingface/transformers` ^4.3.2 — jejak mandiri hanya menggabungkan trafo, bukan opsional yang diimpor secara dinamis, jadi tanpa ini pekerja akan memuat llmlingua-2 ke trafo root dan tingkat SLM akan gagal terbuka secara diam-diam.
 - [ ] `omniroute status` berfungsi tanpa `.env` (jalur token CLI, hanya loopback)
 - [ ] `curl http://localhost:20128/api/shutdown` mengembalikan 401 (rute yang selalu dilindungi)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` mengembalikan 401 (perlindungan loopback)
-- [ ] Runtime SQLite me-resolve ke `bundled` saat pertama kali dijalankan (biner yang dibundel valid untuk platform)
-- [ ] Runtime SQLite beralih ke `runtime` saat `node_modules/better-sqlite3` dihapus
-- [ ] Filter Smart MCP mengompresi output nyata `playwright-mcp browser_snapshot` (pengurangan ≥50%)
-- [ ] Semua 10 file `skills/omniroute*/SKILL.md` dapat diakses publik melalui URL raw GitHub
-- [ ] Wizard onboarding menampilkan langkah tur tingkat "How It Works" pada penyiapan baru
-- [ ] Widget cakupan tingkat di dasbor beranda menampilkan jumlah yang dikonfigurasi/aktif
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` mengembalikan 401 (penjaga loopback)
+- [ ] SQLite runtime memutuskan menjadi `bundled` saat pertama kali dijalankan (bundel biner valid untuk platform)
+- [ ] SQLite runtime kembali ke `runtime` ketika `node_modules/better-sqlite3` dihapus
+- [ ] Filter MCP pintar memampatkan keluaran `playwright-mcp browser_snapshot` nyata (pengurangan ≥ 50%)
+- [ ] Semua 10 file `skills/omniroute*/SKILL.md` dapat diambil secara publik melalui GitHub URL mentah
+- [ ] Panduan orientasi menunjukkan langkah tur tingkat "Cara Kerja" pada penyiapan baru
+- [ ] Widget cakupan tingkat dasbor beranda menunjukkan jumlah configured/active
 
 ---
 
@@ -414,13 +434,13 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Proses ini melakukan `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, mengemas tarball, menjalankan `npm run check:pack-boot` (rahasia palsu, direktori data sementara), mengemas ulang dan gagal kecuali intisarinya identik, kemudian mencatat `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) dan membuktikan tarball dalam pekerjaan terpisah. Mempromosikan pratinjau berarti memasang tarball itu: jangan pernah membangun kembali dari sumber.
+Proses ini melakukan `npm ci`, `npm run build:cli-api`, `npm run build:release`, `npm run check:pack-artifact`, mengemas tarball, menjalankan `npm run check:pack-boot` (rahasia palsu, direktori data sementara), mengemas ulang dan gagal kecuali intisarinya identik, lalu mencatat `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy — `scripts/release/artifact-identity.mjs`) dan membuktikan tarball dalam pekerjaan terpisah. Mempromosikan pratinjau berarti memasang tarball itu: jangan pernah membangun kembali dari sumber.
 
 ### Pemotongan (3.9.0, setelah GO)
 
 1. GO direkam dalam [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` mencetak `RESULT: READY`.
-3. Buat cabang di `origin` dengan tangan dengan perintah print run kering — skrip menolak untuk mendorong ke `origin`. Untuk menggunakan kembali komit pengembangan yang telah ditinjau, jalankan latihan `--execute` pada tip 3.9.0 pada fork Anda terlebih dahulu; itu mencetak keduanya SHAs, dan komit yang sama dapat didorong:
+3. Buat cabang di `origin` dengan tangan dengan perintah yang dicetak secara kering — skrip menolak untuk mendorong ke `origin`. Untuk menggunakan kembali komit pengembangan yang telah ditinjau, jalankan latihan `--execute` pada tip 3.9.0 pada fork Anda terlebih dahulu; itu mencetak keduanya SHAs, dan komit yang sama dapat didorong:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop

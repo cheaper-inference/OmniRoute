@@ -166,7 +166,7 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -222,13 +222,13 @@ Dekkingsopmerkingen:
 
 ### Vereisten voor pull-aanvragen
 
-Voordat u een PR opent, gebruikt u het [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte lus uit te voeren voor wat u hebt gewijzigd. De volledige unitsuite (opgedeeld in CI, zie [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, de dekkingsvloer en ratel (zie "Coverage notes" hierboven), en de productiebuild zijn de verantwoordelijkheid van CI— ze lokaal uitvoeren voegt geen signaal toe dat de PR -controles je niet al zullen geven, en op kleinere machines kan het de host (#8084) verzadigen:
+Voordat u een PR opent, gebruikt u het [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte lus uit te voeren voor wat u hebt gewijzigd. De volledige unitsuite (opgedeeld in CI, zie [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, de dekkingsvloer en ratel (zie "Coverage notes" hierboven), en de productiebuild zijn de verantwoordelijkheid van CI— ze lokaal uitvoeren voegt geen signaal toe dat de PR-controles je niet al zullen geven, en op kleinere machines kan het de host (#8084) verzadigen:
 
-- Voer de testbestanden uit die betrekking hebben op uw wijziging: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Voer de testbestanden uit die betrekking hebben op uw wijziging: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Voer `npm run lint` uit
 - Voeg geautomatiseerde tests toe of update deze in dezelfde PR wanneer de productiecode verandert
 - Plaats in `node:test` bestanden elke `await` op het hoogste niveau (zoals `await import(...)`) vóór de eerste `test()` / `describe()`: onder `--test-force-exit` kunnen tests die daarna worden geregistreerd nooit stilletjes worden uitgevoerd (#18045; afgedwongen door `npm run check:test-tla-order`)
-- Neem bij wijziging van de productiecode de gewijzigde of toegevoegde testbestanden op in de PR -beschrijving
+- Neem bij wijziging van de productiecode de gewijzigde of toegevoegde testbestanden op in de PR-beschrijving
 - Controleer het SonarQube resultaat op de PR wanneer de projectgeheimen zijn geconfigureerd in CI
 
 Huidige teststatus:** 122 unit-testbestanden** bekleding:
@@ -236,10 +236,10 @@ Huidige teststatus:** 122 unit-testbestanden** bekleding:
 - Aanbiedervertalers en formaatconversie
 - Snelheidsbeperking, stroomonderbreker en veerkracht
 - Semantische cache, idempotentie, voortgangsregistratie
-- Databasebewerkingen en schema (21 DB modules)
-- OAuth -stromen en authenticatie
+- Databasebewerkingen en schema
+- OAuth-stromen en authenticatie
 - API eindpuntvalidatie (Zod v4)
-- MCP -servertools en scopehandhaving
+- MCP-servertools en scopehandhaving
 - Geheugen- en vaardighedensystemen
 
 ---
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,7 +389,7 @@ Schrijf unittests in `tests/unit/` die minimaal het volgende afdekken:
 ## Bevestig een gratis abonnement in 10 minuten
 
 1. Open de officiële pagina van de provider. Kopieer de zin of JSON veld waarin de wijziging wordt weergegeven.
-2. Zoek de rij in `open-sse/config/freeModelCatalog.data.ts`. Update `monthlyTokens`, `freeType` of de IDs indien nodig. Werk de `// evidence:` -opmerking bij met de URL, date en quote. Stel `FREE_CATALOG_CURATED_AT` in op de datum waarop u de bron hebt gecontroleerd.
+2. Zoek de rij in `open-sse/config/freeModelCatalog.data.ts`. Update `monthlyTokens`, `freeType` of de IDs indien nodig. Werk de `// evidence:`-opmerking bij met de URL, date en quote. Stel `FREE_CATALOG_CURATED_AT` in op de datum waarop u de bron hebt gecontroleerd.
 3. Voor een rij die nog steeds gratis toegang verleent, voert u de helper uit met de bijgewerkte provider en model IDs en de officiële bron URL.
 
    ```bash
@@ -398,12 +398,12 @@ Schrijf unittests in `tests/unit/` die minimaal het volgende afdekken:
 
    Voeg de JSON toe aan de `evidence` array in `config/quality/free-catalog-evidence.json` en vervang alle vermeldingen voor die rij. Vul elke `TODO` desgevraagd met het bronuittreksel, een samenvatting, de beperkingen en uw naam of GitHub handle. Verwijder de oude sleutel van de rij uit `debt` indien aanwezig. Verwijder verouderde records voor model IDs die zijn verwijderd, hernoemd of gemarkeerd `discontinued`.
 
-4. Werk in dezelfde PR de probe van de provider in `scripts/quality/catalog-drift/manifest.json` bij. Werk de verwachte zin of JSON -definitie, `excerpt.sha256_16` en `backs` indien van toepassing. Voeg een probe toe als de provider er geen heeft. Gebruik een publieke GET naar een pagina of API op het eigen domein van de provider. Als de bron van vandaag de catalogus tegenspreekt en de oplossing moet wachten, verander dan `backs` niet om deze te verbergen. Zeg dat in het nummer en in de PR -beschrijving. Als de probe nog steeds dezelfde verandering detecteert nadat een probleem als voltooid is gesloten, merkt de detector op dat de probe nog steeds de oude basislijn ziet.
+4. Werk in dezelfde PR de probe van de provider in `scripts/quality/catalog-drift/manifest.json` bij. Werk de verwachte zin of JSON-definitie, `excerpt.sha256_16` en `backs` indien van toepassing. Voeg een probe toe als de provider er geen heeft. Gebruik een publieke GET naar een pagina of API op het eigen domein van de provider. Als de bron van vandaag de catalogus tegenspreekt en de oplossing moet wachten, verander dan `backs` niet om deze te verbergen. Zeg dat in het nummer en in de PR-beschrijving. Als de probe nog steeds dezelfde verandering detecteert nadat een probleem als voltooid is gesloten, merkt de detector op dat de probe nog steeds de oude basislijn ziet.
 5. Voer beide controles uit.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Open de PR en voeg `Closes #<issue>` toe aan de beschrijving ervan.

@@ -100,8 +100,8 @@ OmniRoute увек излаже**`auto`** у каталогу (приказ „�
 без токена за освежавање — поново га увезите када ћаскање почне да враћа грешке
 при аутентификацији.
 
-## Повезано
+## Релатед
 
-- Zed смернице за Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- OpenCodex референца за Cursor пријаву (спољна):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker упутство: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor референца за пријаву (спољна):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

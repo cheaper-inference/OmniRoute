@@ -39,13 +39,13 @@ OmniRoute প্রদানকারীদের সাথে একীভূ�
 প্রোফাইল + OS + সমাধানকৃত প্রক্সি অনুযায়ী কী করা হয়, অন্যদিকে প্রতিটি অনুরোধ `cookieMode: "ephemeral"` ব্যবহার করে। ফলে অ্যাকাউন্ট ও
 অনুরোধগুলো ট্রান্সপোর্ট-স্তরের সংযোগ শেয়ার করে, কিন্তু কখনোই কোনো wreq সেশন বা কুকি জার শেয়ার করে না।
 
-| প্রোভাইডার | প্রোফাইল      | অনুকরণকৃত OS | স্ট্রিম EOF নীতি                         |
-| ---------- | ------------- | ------------ | ---------------------------------------- |
-| Claude     | `chrome_146`  | Linux        | `[DONE]` অন্তর্ভুক্ত করে                 |
-| Perplexity | `firefox_151` | macOS        | `event: end_of_stream` অন্তর্ভুক্ত করে   |
-| Grok       | `chrome_146`  | Linux        | `[DONE]` বাদ দেয়                        |
-| Notion     | `chrome_146`  | Windows      | `[DONE]` অন্তর্ভুক্ত করে                 |
-| LMArena    | `chrome_146`  | Windows      | কোনো সেন্টিনেল নেই; নেটিভ EOF-এ বন্ধ হয় |
+| প্রোভাইডার  | প্রোফাইল       | অনুকরণকৃত OS | স্ট্রিম EOF নীতি                        |
+| ---------- | ------------- | ---------- | ------------------------------------- |
+| Claude     | `chrome_146`  | Linux      | `[DONE]` অন্তর্ভুক্ত করে                  |
+| Perplexity | `firefox_151` | macOS      | `event: end_of_stream` অন্তর্ভুক্ত করে    |
+| Grok       | `chrome_146`  | Linux      | `[DONE]` বাদ দেয়                      |
+| Notion     | `chrome_146`  | Windows    | `[DONE]` অন্তর্ভুক্ত করে                  |
+| LMArena    | `chrome_146`  | Windows    | কোনো সেন্টিনেল নেই; নেটিভ EOF-এ বন্ধ হয় |
 
 - স্ট্রিমিং সরাসরি নেটিভ রেসপন্স `ReadableStream` ব্যবহার করে; কোনো অস্থায়ী ফাইল বা সাইডকার
   তৈরি করা হয় না।
@@ -179,10 +179,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini মডেলের জন্য অনুমোদিত API ইন্টারফেস।** Google তার APIs এর মাধ্যমে Gemini এ প্রোগ্রাম্যাটিক অ্যাক্সেস অফার করে, যা OmniRoute সাধারণ API-কী প্রদানকারী হিসাবে সমর্থন করে:
 
-| প্রদানকারী আইডি | ড্যাশবোর্ডের নাম           | শংসাপত্র                                                                         |
-| --------------- | -------------------------- | -------------------------------------------------------------------------------- |
-| `gemini`        | Gemini (Google AI স্টুডিও) | Google AI স্টুডিও থেকেGemini API কী (ফ্রি টিয়ার উপলব্ধ)                         |
-| `vertex`        | ভার্টেক্স AI               | পরিষেবা অ্যাকাউন্ট JSON, OAuth অ্যাক্সেস টোকেন বা Vertex Express API কী (Gemini) |
+| প্রদানকারী আইডি | ড্যাশবোর্ডের নাম           | শংসাপত্র                                                                      |
+| -------------- | ------------------------ | ---------------------------------------------------------------------------- |
+| `gemini`       | Gemini (Google AI স্টুডিও) | Google AI স্টুডিও থেকেGemini API কী (ফ্রি টিয়ার উপলব্ধ)                          |
+| `vertex`       | ভার্টেক্স AI               | পরিষেবা অ্যাকাউন্ট JSON, OAuth অ্যাক্সেস টোকেন বা Vertex Express API কী (Gemini) |
 
 এই প্রদানকারীরা API অ্যাক্সেসের জন্য শংসাপত্র Google সমস্যা ব্যবহার করে, Antigravity পণ্য সেশনের বিপরীতে। তারা প্রতিটি ব্যবহারকে সঙ্গতিপূর্ণ করে না বা প্রয়োগের ঝুঁকি সরিয়ে দেয় না: প্রতিটি তার নিজস্ব শর্তাবলী দ্বারা পরিচালিত হয়, যা অপারেটরকে তাদের স্থাপনার জন্য পরীক্ষা করতে হবে। উদাহরণস্বরূপ, [Gemini API অতিরিক্ত পরিষেবার শর্তাবলী](https://ai.google.dev/gemini-api/terms) শুধুমাত্র অর্থপ্রদানের পরিষেবাগুলিকে অনুমতি দেয় যখন API ক্লায়েন্টদের ইউরোপীয় অর্থনৈতিক অঞ্চল, সুইজারল্যান্ড বা যুক্তরাজ্যের ব্যবহারকারীদের জন্য উপলব্ধ করা হয় এবং অবৈতনিক পরিষেবাগুলিতে পাঠানো সামগ্রী Google এর পণ্যগুলিকে উন্নত করতে ব্যবহার করা যেতে পারে৷ Vertex AI পরিবর্তে Google ক্লাউড শর্তাবলীর অধীনে পড়ে ( [পরিষেবা নির্দিষ্ট শর্তাবলী](https://cloud.google.com/terms/service-terms) )। মূল্য এবং কোটা Antigravity সাবস্ক্রিপশনের পরিবর্তে সেই API শর্তাবলী অনুসরণ করে।
 
@@ -239,60 +239,60 @@ interface CliFingerprint {
 
 ## MITM প্রক্সি (Antigravity, Linux/macOS/Windows)
 
-যেসব CLI-র বাইনারিকে `OPENAI_BASE_URL`-এর মাধ্যমে পুনর্নির্দেশ করা যায় না, সেগুলোর জন্য OmniRoute একটি স্থানীয় TLS-টার্মিনেটিং প্রক্সি চালায়। এন্ডপয়েন্টগুলো `src/app/api/cli-tools/antigravity-mitm/`-এর অধীনে রয়েছে।
+CLIs এর জন্য যার বাইনারি `OPENAI_BASE_URL` মাধ্যমে পুনঃনির্দেশিত করা যায় না, OmniRoute একটি স্থানীয় TLS-টার্মিনেটিং প্রক্সি চালায়। এন্ডপয়েন্ট `src/app/api/cli-tools/antigravity-mitm/` এর অধীনে থাকে।
 
-| মেথড   | এন্ডপয়েন্ট                             | উদ্দেশ্য                                                 |
-| ------ | --------------------------------------- | -------------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | স্ট্যাটাস — চলমান অবস্থা, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM শুরু করুন (`apiKey` + `sudoPassword` আবশ্যক)        |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM বন্ধ করুন                                           |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | মডেল অ্যালিয়াসের তালিকা দেখুন                           |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | একটি টুলের জন্য মডেল অ্যালিয়াস সংরক্ষণ করুন             |
+| পদ্ধতি  | শেষবিন্দু                                 | উদ্দেশ্য                                          |
+| ------ | --------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | স্থিতি — চলমান, pid, dnsConfigured, certExists   |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM শুরু করুন ( `apiKey` + `sudoPassword` প্রয়োজন) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM বন্ধ করুন                                    |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | মডেল উপনামের তালিকা করুন                         |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | একটি টুলের জন্য মডেল উপনাম সংরক্ষণ করুন             |
 
-ইন্টারসেপ্ট করা লক্ষ্য হোস্ট: **`daily-cloudcode-pa.googleapis.com`** (Antigravity-এর আপস্ট্রিম)।
+লক্ষ্য বাধাপ্রাপ্ত হোস্ট:**`daily-cloudcode-pa.googleapis.com`** (Antigravity এর আপস্ট্রিম)।
 
-### শুরুর ক্রম (`src/mitm/manager.ts::startMitm`)
+### শুরু ক্রম (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned`-এর মাধ্যমে স্ব-স্বাক্ষরিত সার্টিফিকেট তৈরি করুন (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. সিস্টেম ট্রাস্ট স্টোরে সার্টিফিকেট ইনস্টল করুন — `cert/install.ts`
-3. হোস্ট এন্ট্রি `127.0.0.1 daily-cloudcode-pa.googleapis.com` যোগ করুন — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (ডিফল্ট `443`) সহ `src/mitm/server.cjs` স্পন করুন
-5. PID-টি `<DATA_DIR>/mitm/.mitm.pid`-এ সংরক্ষণ করুন
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` এর মাধ্যমে স্ব-স্বাক্ষরিত শংসাপত্র তৈরি করুন
+2. সিস্টেম ট্রাস্ট স্টোর — `cert/install.ts` এ শংসাপত্র ইনস্টল করুন
+3. হোস্ট এন্ট্রি `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` যোগ করুন
+4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (সর্বদা `443`) সহ `src/mitm/server.cjs` স্প্যান করুন
+5. PID থেকে `<DATA_DIR>/mitm/.mitm.pid` অব্যাহত রাখুন
 
-### Linux-এর ডায়নামিক ট্রাস্ট-স্টোর শনাক্তকরণ — `cert/install.ts`
+### Linux ডাইনামিক ট্রাস্ট-স্টোর সনাক্তকরণ — `cert/install.ts`
 
-`getLinuxCertConfig()` অগ্রাধিকার তালিকা পর্যায়ক্রমে পরীক্ষা করে এবং বিদ্যমান প্রথম ডিরেক্টরিটি বেছে নেয়:
+`getLinuxCertConfig()` একটি অগ্রাধিকার তালিকা পায় এবং প্রথম বিদ্যমান ডিরেক্টরি বাছাই করে:
 
-| ডিস্ট্রো পরিবার          | ডিরেক্টরি                                   | আপডেট কমান্ড             |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| ডিস্ট্রো পরিবার             | ডিরেক্টরি                                    | কমান্ড আপডেট করুন          |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| ডেবিয়ান/উবুন্টু              | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| খিলান / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| ফেডোরা / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-সার্টিফিকেটের ফাইলনাম: `omniroute-mitm.crt`। `getCertFingerprint()`-এর মাধ্যমে ফিঙ্গারপ্রিন্ট মিলানো হয় (DER-এর SHA-1)।
+শংসাপত্র ফাইলের নাম: `omniroute-mitm.crt`। `getCertFingerprint()` এর মাধ্যমে ফিঙ্গারপ্রিন্ট মিল ( DER এর SHA-1 )।
 
-এছাড়াও, `certutil` উপলভ্য থাকলে `updateNssDatabases()` প্রতি-ব্যবহারকারীর NSS DB-তে ইনস্টল করে: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, সব Firefox প্রোফাইল (snap-সহ), **`OmniRoute MITM Root CA`** ডাকনামের অধীনে।
+উপরন্তু, `certutil` উপলব্ধ হলে `updateNssDatabases()` প্রতি-ব্যবহারকারী NSS DBs এ ইনস্টল করে: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, সমস্ত ফায়ারফক্স প্রোফাইল (স্ন্যাপ সহ), ডাকনামের অধীনে**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** উন্নত অনুমতিসহ PowerShell → `certutil -addstore Root`
+- **Windows:** উন্নত PowerShell → `certutil -addstore Root`
 
-### অথেন্টিকেশন
+### প্রমাণ
 
-সব MITM এন্ডপয়েন্টে ম্যানেজমেন্ট অথেন্টিকেশন (`requireCliToolsAuth`) আবশ্যক। sudo পাসওয়ার্ডটি মডিউল স্কোপে ক্যাশ করা হয় (কখনোই `globalThis`-এ নয়) এবং `stopMitm()`-এ মুছে ফেলা হয়।
+সমস্ত MITM এন্ডপয়েন্টের জন্য ম্যানেজমেন্ট অথ (`requireCliToolsAuth`) প্রয়োজন। সুডো পাসওয়ার্ডটি মডিউল স্কোপে ক্যাশ করা হয় (কখনও `globalThis`) এবং `stopMitm()` এ সাফ করা হয়।
 
 ---
 
 ## ব্যবহারকারী-এজেন্ট — env vars ওভাররাইড করে (`.env.example` বিভাগ 12)
 
-| পরিবর্তনশীল         | ডিফল্ট                                        |
+| পরিবর্তনশীল          | ডিফল্ট                                         |
 | ------------------- | --------------------------------------------- |
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
 | `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
-| `KIRO_USER_AGENT`   | _(আনসেট; নীচের নোট দেখুন)_                    |
+| `KIRO_USER_AGENT`   | _(আনসেট; নীচের নোট দেখুন)_                     |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
 | `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
@@ -302,17 +302,17 @@ Kiro `open-sse/shared/kiroIdentity.ts` এ তার পরিচয় তৈ�
 
 ## CLI সামঞ্জস্যতা মোডের টগল (`.env.example` অনুচ্ছেদ 13)
 
-| ভেরিয়েবল                  | প্রভাব                             |
-| -------------------------- | ---------------------------------- |
+| ভেরিয়েবল                   | প্রভাব                           |
+| -------------------------- | ------------------------------- |
 | `CLI_COMPAT_CODEX=1`       | Codex ফিঙ্গারপ্রিন্ট               |
 | `CLI_COMPAT_CLAUDE=1`      | claude-cli ফিঙ্গারপ্রিন্ট          |
 | `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat ফিঙ্গারপ্রিন্ট |
 | `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity ফিঙ্গারপ্রিন্ট         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                               |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                             |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                        |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                           |
-| `CLI_COMPAT_CLINE=1`       | Cline                              |
+| `CLI_COMPAT_KIRO=1`        | Kiro                            |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                          |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                     |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                        |
+| `CLI_COMPAT_CLINE=1`       | Cline                           |
 | `CLI_COMPAT_ALL=1`         | ওপরের সবগুলো সক্রিয় করে           |
 
 প্রোভাইডারের IP **সবসময় অপরিবর্তিত রাখা হয়** — টগলটি শুধু রিকোয়েস্টের ওয়্যার ইমেজের আকৃতি বদলায়, এটি IP ইগ্রেস পরিবর্তন করে না।

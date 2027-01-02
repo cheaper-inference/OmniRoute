@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Преди да отворите PR, използвайте [Златния път на приноса,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) за да стартирате фокусирания цикъл за това, което сте променили. Пълният комплект единици (разделен в CI, вижте [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, подът на покритието и тресчотката (вижте „Бележки за покритието“ по-горе) и производствената компилация са отговорност на CI— изпълнявайки ги локално, не добавя сигнал, който PR проверките вече няма да ви дадат, а на по-малки машини може да насити хоста (#8084):
 
-- Стартирайте тестовите файлове, които покриват вашата промяна: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Стартирайте тестовите файлове, които покриват вашата промяна: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Стартирайте `npm run lint`
 - Включете или актуализирайте автоматизирани тестове в една и съща PR при всяка промяна на производствения код
 - Във файловете `node:test` поставете всеки `await` от най-високо ниво (като `await import(...)`) преди първия `test()` / `describe()`: под `--test-force-exit`, тестовете, регистрирани след него, никога не могат тихо да се изпълняват (#18045; наложено от `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Преводачи на доставчици и конвертиране на формати
 - Ограничаване на скоростта, прекъсвач и устойчивост
 - Семантичен кеш, идемпотентност, проследяване на напредъка
-- Операции с база данни и схема (21 DB модула)
+- Операции с база данни и схема
 - OAuth потоци и удостоверяване
 - валидиране API крайна точка (Zod v4)
 - MCP сървърни инструменти и прилагане на обхват
@@ -293,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,7 +311,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -389,7 +389,7 @@ docs/
 ## Коригирайте безплатен план за 10 минути
 
 1. Отворете официалната страница на доставчика. Копирайте изречението или JSON полето, което показва промяната.
-2. Намерете реда в `open-sse/config/freeModelCatalog.data.ts`. Актуализирайте `monthlyTokens`, `freeType` или IDs, ако е необходимо. Актуализирайте `// evidence:` коментара с URL, дата и цитат. Задайте `FREE_CATALOG_CURATED_AT` на датата, на която сте проверили източника.
+2. Намерете реда в `open-sse/config/freeModelCatalog.data.ts`. Актуализирайте `monthlyTokens`, `freeType` или IDs, ако е необходимо. Актуализирайте коментара `// evidence:` с URL, дата и цитат. Задайте `FREE_CATALOG_CURATED_AT` на датата, на която сте проверили източника.
 3. За ред, който все още предоставя безплатен достъп, стартирайте помощника с актуализирания доставчик и модел IDs и официалния източник URL.
 
    ```bash
@@ -403,12 +403,12 @@ docs/
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Отворете PR и добавете `Closes #<issue>` към описанието му.
 
-[Подайте сигнал за промяна на безплатен план](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Когато писането на проблеми е активирано, ежедневният детектор отваря `catalog-drift` проблеми, които всеки може да засече.
+[Подайте сигнал за промяна на безплатен план](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Когато писането на проблеми е активирано, ежедневният детектор отваря `catalog-drift` проблеми, които всеки може да вземе.
 
 ---
 

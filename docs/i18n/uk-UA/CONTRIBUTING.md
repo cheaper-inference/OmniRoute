@@ -166,7 +166,7 @@ refactor(db): consolidate rate limit tables
 npm run test:all
 
 # Single test file (Node.js native test runner — most tests use this)
-node --import tsx/esm --test tests/unit/your-file.test.ts
+node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/your-file.test.ts
 
 # Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
 npm run test:scoped            # changes in the last commit (or the working tree)
@@ -212,9 +212,9 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 - `npm run test:coverage` очищає `coverage/` перед запуском `c8`. Він вимірює охоплення вихідного коду для набору тестів основного модуля, виключає `tests/**` і включає `open-sse/**`.
 - Його прапорці `--check-coverage` забезпечують 60% statements/lines/functions/branches. Це абсолютний рівень Жорсткого правила 9 у [`AGENTS.md`](../../../AGENTS.md), а не смуга, яка приймає рішення щодо запиту на отримання.
-- Блокуюча смуга – це храповий механізм покриття: показники `coverage.*` в [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), оцінені за CI** Покриття** перевірити. Зчитуйте поточні значення з цього файлу, а не з документа: випуск посилює їх за допомогою `npm run quality:ratchet -- --update`. Пробіг, який долає межу 60%, все ще може вийти з ладу.
+- Блокуюча смуга – це храповий механізм покриття: показники `coverage.*` в [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), оцінені за CI** Покриття** перевірка. Зчитуйте поточні значення з цього файлу, а не з документа: випуск посилює їх за допомогою `npm run quality:ratchet -- --update`. Пробіг, який долає межу 60%, все ще може вийти з ладу.
 - На типовій машині розробки монолітний `npm run test:coverage` може не закінчитися. Весь пакет записує десятки гігабайт необробленого покриття V8, і `c8` згортає все це в кінці циклу. CI не запускає це таким чином. Кожен шард блоку згортає власне покриття, а завдання «Покриття» об’єднує результати шарду в один звіт ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), розділи «Покриття блоку: об’єднане на сегмент» і «Храповий механізм покриття працює в `test-coverage`»).
-- Щоб прочитати результат, який визначає запит на отримання, відкрийте його** Покриття** перевірити. Підсумок завдання містить звіт про покриття та результат храповика, а артефакт `coverage-report` містить `coverage-summary.json` і `coverage-report.md`. Завдання виконується лише тоді, коли кожен шард блоку виконано та пройдено. У чернетці запиту на отримання, у запиті на отримання CI класифікує як без змін коду, або після червоного шарда,** Покриття** відображається як пропущене, без підсумку чи артефакту. У нечернетковому запиті на отримання, який змінює код і був відкритий із гілки цього сховища,** Коментар щодо покриття PR** робота розміщує звіт як коментар. Коли покриття не запускається, цей коментар говорить, що артефакт покриття був недоступний.
+- Щоб прочитати результат, який визначає запит на отримання, відкрийте його** Покриття** перевірка. Підсумок завдання містить звіт про покриття та результат храповика, а артефакт `coverage-report` містить `coverage-summary.json` і `coverage-report.md`. Завдання виконується лише тоді, коли кожен шард одиниці виконано та пройдено. У чернетці запиту на отримання, у запиті на отримання CI класифікує як без змін коду, або після червоного шарда,** Покриття** відображається як пропущене, без підсумку чи артефакту. У нечернетковому запиті на отримання, який змінює код і був відкритий із гілки цього сховища,** Коментар щодо покриття PR** робота розміщує звіт як коментар. Коли покриття не запускається, цей коментар говорить, що артефакт покриття був недоступний.
 - Якщо PR змінює робочий код у `src/`, `open-sse/`, `electron/` або `bin/`, він має додати або оновити автоматичні тести в тому самому PR
 - `npm run coverage:report` друкує докладний звіт по файлах з останнього циклу покриття
 - `npm run test:coverage:legacy` зберігає стару метрику для історичного порівняння
@@ -224,7 +224,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Перш ніж відкривати PR, використовуйте [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), щоб запустити сфокусований цикл для того, що ви змінили. Повний набір пристроїв (розрізнений у CI, див. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, підлога покриття та храповик (див. «Примітки щодо покриття» вище), а також виробнича збірка є відповідальністю CI. Запускаючи їх локально, — не додає жодних сигналів, які перевірки PR ще не дадуть вам, а на менших машинах це може перенаситити хост (#8084):
 
-- Запустіть тестові файли, які охоплюють вашу зміну: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Запустіть тестові файли, які охоплюють вашу зміну: `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts`
 - Запустіть `npm run lint`
 - Включайте або оновлюйте автоматизовані тести в той самий PR щоразу, коли змінюється робочий код
 - У файлах `node:test` розміщуйте кожен `await` верхнього рівня (наприклад, `await import(...)`) перед першим `test()` / `describe()`: у `--test-force-exit` тести, зареєстровані після нього, ніколи не можуть запускатися тихо (#18045; примусово виконується `npm run check:test-tla-order`)
@@ -236,7 +236,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 - Перекладачі постачальників і перетворення форматів
 - Обмеження швидкості, автоматичний вимикач і стійкість
 - Семантичний кеш, ідемпотентність, відстеження прогресу
-- Операції та схема бази даних (21 модуль DB )
+- Операції та схема бази даних
 - потоки OAuth та автентифікація
 - Перевірка кінцевої точки API (Zod v4)
 - Серверні інструменти MCP та забезпечення застосування
@@ -288,7 +288,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── db/                 # SQLite domain modules + migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -306,7 +306,7 @@ src/                        # TypeScript (.ts / .tsx)
 open-sse/                   # @omniroute/open-sse workspace
 ├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── mcp-server/             # MCP server (3 transports)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -391,14 +391,14 @@ docs/
    npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
    ```
 
-   Додайте JSON до масиву `evidence` у `config/quality/free-catalog-evidence.json`, замінивши будь-який запис для цього рядка. Заповніть кожен `TODO` уривком з джерела, якщо потрібно, підсумком, обмеженнями та вашим ім’ям або описом GitHub. Видаліть старий ключ рядка з `debt`, якщо він є. Видаліть застарілі записи для моделі IDs, які були видалені, перейменовані або позначені як `discontinued`.
+   Додайте JSON до масиву `evidence` у `config/quality/free-catalog-evidence.json`, замінивши будь-який запис для цього рядка. Заповніть кожен `TODO` уривком з джерела, якщо потрібно, підсумком, обмеженнями та вашим ім’ям або дескриптором GitHub. Видаліть старий ключ рядка з `debt`, якщо він є. Видаліть застарілі записи для моделі IDs, які були видалені, перейменовані або позначені як `discontinued`.
 
 4. У тому ж PR оновіть зонд провайдера в `scripts/quality/catalog-drift/manifest.json`. Оновіть очікувану фразу або твердження JSON, `excerpt.sha256_16` і `backs` якщо це можливо. Додайте зонд, якщо його немає у постачальника. Використовуйте загальнодоступний GET для сторінки або API у власному домені постачальника. Якщо сьогоднішнє джерело суперечить каталогу і виправлення має почекати, не змінюйте `backs` щоб приховати його. Скажіть про це в випуску та в описі PR. Якщо зонд все ще виявляє ту саму зміну після того, як проблему закрито як завершену, детектор коментує, що зонд все ще бачить стару базову лінію.
 5. Виконайте обидві перевірки.
 
    ```bash
    npm run check:free-catalog-evidence
-   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/catalog-drift-live-manifest.test.ts
    ```
 
 6. Відкрийте PR та додайте `Closes #<issue>` до його опису.

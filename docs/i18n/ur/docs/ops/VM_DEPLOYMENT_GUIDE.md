@@ -25,36 +25,36 @@ Cloudflare کے ذریعے منظم کردہ ڈومین کے ساتھ VM (VPS) �
 
 ---
 
-## 1. VM کو ترتیب دیں
+## 1. VM ترتیب دیں۔
 
-### 1.1 انسٹینس بنائیں
+### 1.1 مثال بنائیں
 
-اپنے ترجیحی VPS فراہم کنندہ پر:
+آپ کے پسندیدہ VPS فراہم کنندہ پر:
 
-- Ubuntu 24.04 LTS منتخب کریں
-- کم از کم پلان (1 vCPU / 1 GB RAM) منتخب کریں
-- ایک مضبوط root پاس ورڈ مقرر کریں یا SSH کلید ترتیب دیں
-- **عوامی IP** نوٹ کریں (مثلاً، `203.0.113.10`)
+- Ubuntu 24.04 LTS انتخاب کریں۔
+- کم از کم منصوبہ منتخب کریں (1 vCPU / 1 GB RAM)
+- ایک مضبوط روٹ پاس ورڈ سیٹ کریں یا SSH کلید کو ترتیب دیں۔
+- نوٹ کریں۔** عوامی IP** (مثال کے طور پر، `203.0.113.10`)
 
-### 1.2 SSH کے ذریعے منسلک ہوں
+### 1.2 SSH کے ذریعے جڑیں۔
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 سسٹم اپ ڈیٹ کریں
+### 1.3 سسٹم کو اپ ڈیٹ کریں۔
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Docker انسٹال کریں
+### 1.4 Docker انسٹال کریں۔
 
 ```bash
-# انحصارات انسٹال کریں
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# سرکاری Docker ریپوزٹری شامل کریں
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,24 +63,24 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 nginx انسٹال کریں
+### 1.5 nginx انسٹال کریں۔
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 فائر وال (UFW) ترتیب دیں
+### 1.6 فائر وال کو ترتیب دیں (UFW)
 
 ```bash
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP (ری ڈائریکٹ)
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **مشورہ**: زیادہ سے زیادہ سیکیورٹی کے لیے، پورٹس 80 اور 443 کو صرف Cloudflare IPs تک محدود کریں۔ [اعلیٰ سیکیورٹی](#advanced-security) کا سیکشن دیکھیں۔
+> **ٹپ** : زیادہ سے زیادہ سیکورٹی کے لیے، بندرگاہوں 80 اور 443 کو صرف Cloudflare IPs تک محدود رکھیں۔ [ایڈوانسڈ سیکیورٹی](#6-advanced-security) سیکشن nginx میں قابل اعتماد پراکسی پتوں کو ترتیب دیتا ہے، لیکن ان بندرگاہوں تک رسائی کو محدود نہیں کرتا ہے۔ اس فائر وال پابندی کو الگ سے لاگو کریں۔
 
 ---
 

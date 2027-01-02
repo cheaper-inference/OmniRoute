@@ -6,11 +6,13 @@
 
 > **TL;DR** — trīs komandas, viens vietējais galapunkts, nulle ikmēneša maksas. Nav SaaS norēķinu, nav vairāku nomnieku izolācijas, nav mitinātas tūlītējas apstrādes lēciena. Jūsu uzvednes tiek nosūtītas tieši jūsu izvēlētajam pakalpojumu sniedzējam.
 
+<!-- -->
+
 > **Piezīme par versiju:** šī plūsma attiecas no** v3.8.51** ieslēgts. Divi tā izmantotie faili (`docker-compose.selfhost.yml` un `.env.selfhost.example`) nav versijā 3.8.50 vai kādā agrākā tagā. Versijā 3.8.50 izmantojiet viena konteinera [`docker run` plūsmu Docker rokasgrāmatā](../guides/DOCKER_GUIDE.md#quick-run).
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ OmniRoute piegādā izsmalcinātu `docker-compose.yml` ar profiliem (`base`, `we
 - ~ 2 GB RAM bezmaksas (skatiet [Izmēru noteikšana](#sizing-the-container) ).
 - Pakalpojumu sniedzēja API atslēga no jebkura atbalstīta pakalpojumu sniedzēja (OpenAI, Anthropic, Google vai kāda no [79 pakalpojumu sniedzējiem ar bezmaksas piekļuvi](./FREE-TIERS-GUIDE.md) ).
 
-Nav nepieciešams veidošanas rīkķēdes, nav mezgla, nav nepieciešams git klons: jūs lejupielādējat divus failus (rakstīšanas fails un env veidne, 1. darbība), un attēls tiek izvilkts.
+Nav nepieciešama izveides rīku ķēde, mezgls vai git clone : jūs lejupielādējat divus failus (rakstīšanas fails un env veidne, 1. darbība), un attēls tiek izvilkts.
 
 ---
 
 ## 1. darbība — konfigurēšana (1 min)
 
-Lejupielādējiet divus pašmitinātos failus tukšā direktorijā, kas ir piespraustas izlaišanas tagam, un izveidojiet savu `.env` no veidnes:
+Lejupielādējiet divus pašresursdatora failus tukšā direktorijā un izveidojiet savu `.env` no veidnes. `main` filiālei ir jaunākais laidiens:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Vai strādājat ar git klonu v3.8.51 vai jaunāku versiju? Abi faili atrodas repo saknē; vienkārši palaidiet `cp`.)
+(Vai strādājat ar git clone v3.8.51 vai jaunāku versiju? Abi faili atrodas repo saknē; vienkārši palaidiet `cp`.)
 
 Rakstīšanas fails tiek nolasīts**`./.env` blakus `docker-compose.selfhost.yml`** (`env_file: .env`). Tā dara** nē** lasīt `~/.omniroute/.env`: šis fails pieder npm CLI instalēšanai (`omniroute` komanda, skatiet [Vietējā binārā būvēšana](#local-binary-build-optional) ) un tas neietekmē Docker plūsmu.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-`REQUIRE_API_KEY=true` nosaka, `/v1` pieprasījumiem ir nepieciešama API atslēga (darbojas arī pieteikusies informācijas paneļa sesija), un informācijas panelim ir jāpiesakās, tiklīdz ir parole. Pirmajā apmeklējuma reizē jūs izveidojat pieteikšanās paroli informācijas paneļa ievadīšanas vednī; izlaižot šo darbību, tiek izslēgta pieteikšanās informācijas panelī pat ar `REQUIRE_API_KEY=true`. Docker portu pārsūtīšana liek jūsu pārlūkprogrammai izskatīties nelokālai konteineram, tāpēc pēc paroles iesniegšanas vednis pieprasa vienreizēju sāknēšanas pilnvaru, ko konteiners tajā brīdī izdrukā savā žurnālā:
+`REQUIRE_API_KEY=true` nosaka, `/v1` pieprasījumiem ir nepieciešama API atslēga (darbojas arī pieteikusies informācijas paneļa sesija), un informācijas panelim ir jāpiesakās, tiklīdz ir parole. Pirmajā apmeklējuma reizē jūs izveidojat pieteikšanās paroli informācijas paneļa ievadīšanas vednī; izlaižot šo darbību, tiek izslēgta pieteikšanās informācijas panelī pat ar `REQUIRE_API_KEY=true`. Docker porta pārsūtīšana liek jūsu pārlūkprogrammai izskatīties nelokālai konteineram, tāpēc pēc paroles iesniegšanas vednis pieprasa vienreizēju sāknēšanas pilnvaru, ko konteiners tajā brīdī izdrukā savā žurnālā:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Pārējiem mainīgajiem (`DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT`, `OMNIROUT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Izvelk `cheaperinference/omniroute:latest` (vairāku loku AMD64 + ARM64, ~ 530 MB saspiests) un `redis:8.8.5-alpine`, palaiž abus un gaida, līdz Redis būs veselīgs, pirms lietotne tiek palaists.
+Izvelk `cheaperinference/omniroute:latest` (vairāku loku AMD64 + ARM64, ~ 530 MB saspiests) un `redis:8.8.6-alpine`, palaiž abus un gaida, līdz Redis būs veselīgs, pirms lietotne tiek palaists.
 
 ### 3. darbība: — Verify (30 s)
 
@@ -128,7 +130,7 @@ Visi trīs saistās ar** tikai atpakaļcilpas** pēc noklusējuma. Redis ir** n�
 http://127.0.0.1:20128/v1
 ```
 
-Informāciju par pakalpojumu sniedzēja izvēli skatiet [bezmaksas līmeņu rokasgrāmatā.](./FREE-TIERS-GUIDE.md) — OmniRoute aiz viena galapunkta novieto 79 pakalpojumu sniedzējus ar brīvu piekļuvi, lai jūs varētu palaist `model: "auto"`, lai izvēlētos labāko bezmaksas iespēju katram pieprasījumam.
+Lai uzzinātu, kā izvēlēties pakalpojumu sniedzēju, skatiet [bezmaksas līmeņu rokasgrāmatu.](./FREE-TIERS-GUIDE.md) — OmniRoute aiz viena galapunkta novieto 79 pakalpojumu sniedzējus ar brīvu piekļuvi, lai jūs varētu palaist `model: "auto"`, lai izvēlētos labāko bezmaksas iespēju katram pieprasījumam.
 
 ---
 
@@ -148,14 +150,14 @@ Atmiņa ir V8 kaudzes griesti; Vietējie buferi (SQLite, ONNX, better-sqlite3) a
 
 ## Lokālā binārā versija (neobligāti)
 
-Vai dodat priekšroku bināram, nevis Docker? Npm pakotnei ir tāds pats kods:
+Vai dodat priekšroku bināram, nevis Docker? Npm pakotnei ir tas pats kods:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Tas palaiž Next.js savrupo serveri tieši jūsu resursdatorā tajos pašos portos. Tā pēc noklusējuma saglabā savus datus un `.env` `~/.omniroute` (ja `~/.omniroute` neeksistē: `%APPDATA%\omniroute` uz Windows vai `$XDG_CONFIG_HOME/omniroute`, ja šis mainīgais ir iestatīts; `$DATA_DIR` ignorē visus šos), nevis `./data` direktorijā Docker plūsma tiek uzstādīta. Izmantojiet to, ja nevarat palaist Docker (piemēram, bloķēts VM). Iepriekš norādītais konteinera ceļš ir ieteicamais noklusējuma ceļš, jo tas apvieno precīzu izpildlaiku, ar kuru tika pārbaudīts attēls.
+Tas palaiž Next.js savrupo serveri tieši jūsu resursdatorā, tajos pašos portos. Tā pēc noklusējuma saglabā savus datus un `.env` `~/.omniroute` (ja `~/.omniroute` neeksistē: `%APPDATA%\omniroute` uz Windows vai `$XDG_CONFIG_HOME/omniroute`, ja šis mainīgais ir iestatīts; `$DATA_DIR` ignorē visus šos), nevis `./data` direktorijā Docker plūsma tiek uzstādīta. Izmantojiet to, ja nevarat palaist Docker (piemēram, bloķēts VM). Iepriekš norādītais konteinera ceļš ir ieteicamais noklusējuma ceļš, jo tas apvieno precīzu izpildlaiku, ar kuru tika pārbaudīts attēls.
 
 No avota (tikai izstrādei —, nevis izvietošanas ceļam):
 
@@ -168,11 +170,11 @@ npm run build && npm start
 
 ---
 
-## Atklāšana ārpus localhost
+## Atmaskošana ārpus localhost
 
 **Nedrīkst** apgriezt `APP_BIND_HOST=0.0.0.0` kamēr `REQUIRE_API_KEY=false`. Tas publicē atvērtu `/v1` starpniekserveri katrā LAN/WAN saskarnē — ikviens tīklā var ierakstīt jūsu pakalpojumu sniedzēja kvotas. Pasūtījums ir fiksēts:
 
-1. Iestatiet `REQUIRE_API_KEY=true` `.env`.
+1. Iestatiet `REQUIRE_API_KEY=true` `.env`, pēc tam restartējiet OmniRoute: tas nolasa šo failu tikai tad, kad tas sākas. Izmantojot Docker Compose, palaidiet `docker compose -f docker-compose.selfhost.yml up -d` vēlreiz, jo `docker restart` saglabā veco vērtību.
 2. Ieslēgšanās vednī izveidojiet pieteikšanās paroli (skatiet iepriekš) un piesakieties.
 3. _Tikai pēc tam_ iestatiet `APP_BIND_HOST=0.0.0.0` (vai ievietojiet autentifikācijas reverso starpniekserveri priekšā un saglabājiet cilpu).
 
@@ -182,20 +184,44 @@ TLS /domēnam palaidiet Caddy vai Traefik priekšā un atstājiet `APP_BIND_HOST
 
 ## Dati, dublējumkopijas un atiestatīšana
 
-- **Datu rež** : `./data` (piestiprināts pie `/app/data`). Šeit atrodas visas SQLite DBs, migrācijas, audita pēdas un šifrētās nodrošinātāja atslēgas.
-- **Dublējumkopijas** : SQLite automātiskā dublēšana ir ieslēgta pēc noklusējuma (`DISABLE_SQLITE_AUTO_BACKUP` ir atiestatīts, → ir iespējots). Manuālam momentuzņēmumam:
+- **Datu rež** : `./data` (piestiprināts pie `/app/data`). Šeit atrodas visas SQLite DBs, migrācijas, audita liecības un šifrētās nodrošinātāja atslēgas.
+- **Dublējumkopijas** : SQLite automātiskā dublēšana ir ieslēgta pēc noklusējuma (`DISABLE_SQLITE_AUTO_BACKUP` ir atiestatīts, → ir iespējots). Lai dublētu manuāli, atveriet** Iestatījumi** →** Ģenerālis** →** Uzglabāšana** informācijas panelī un noklikšķiniet uz** Dublējiet tūlīt** .** Skatīt dublējumus** tajā pašā kartē atjauno vienu, un** Eksportēt datu bāzi** lejupielādē kopiju, ko paturēt citā datorā.** Importēt datu bāzi** ielādes, kas kopē atpakaļ.
+
+  Kopija vien neatgūst jūsu pakalpojumu sniedzēja akreditācijas datus. Tie ir šifrēti, un atslēga ir `./data/server.env`, ko OmniRoute izveido pirmajā palaišanas reizē. Glabājiet šo failu kopā ar kopiju privātā vietā, jo tas atbloķē akreditācijas datus. Ja iestatāt `STORAGE_ENCRYPTION_KEY` `.env`, saglabājiet šo vērtību.
+
+  Ja palaižat Compose no repozitorija klona, divi skripti tiek dublēti un atjaunoti no resursdatora. Apturiet OmniRoute pirms palaižat kādu no:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Atjaunot ar `./bin/restore-data.sh`.
-- **Atiestatiet informācijas paneļa paroli** :
+
+  Lai dublētu:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Lai atjaunotu:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Pēc tam sāciet OmniRoute vēlreiz:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Ja skriptiem bija nepieciešams `sudo`, palaidiet `sudo chown -R 1000:1000 ./data` pirms tā palaišanas (skatiet `EACCES` ierakstu sadaļā [Biežākās problēmas](#common-issues) ).
+
+- **Atiestatiet informācijas paneļa paroli** (v3.8.57 vai jaunāka versija):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Atiestatīt politikas** (routing/failover/quota uz rūpnīcas noklusējuma iestatījumiem):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Dažas sekundes vēlāk varat pierakstīties ar jauno paroli. Vecākus attēlus, npm un darbvirsmas lietotni skatiet [sadaļā Aizmirsu informācijas paneļa paroli](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ TLS /domēnam palaidiet Caddy vai Traefik priekšā un atstājiet `APP_BIND_HOST
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Pašuzņēmēja faili neatrodas jūsu pašreizējā direktorijā. Vispirms lejupielādējiet tos (skatiet [1. darbību](#step-1--configure-1-min) ); tie tiek piegādāti, sākot no v3.8.51, tāpēc ar tagu piespraustais URLs nepastāv versijai 3.8.50 vai vecākai versijai. V3.8.50 izmantojiet [`docker run` plūsmu](../guides/DOCKER_GUIDE.md#quick-run).
+Pašuzņēmēja faili neatrodas jūsu pašreizējā direktorijā. Vispirms lejupielādējiet tos (skatiet [1. darbību](#step-1--configure-1-min) ). Tie ir paredzēti v3.8.51 un jaunākām versijām. V3.8.50 izmantojiet [`docker run` plūsmu](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -237,7 +263,7 @@ Vai arī ar pilnu rakstīšanas iestatījumu izvēlieties profilu: `docker compo
 <details>
 <summary><code>FATAL ERROR: Reached heap limit</code> zem kodēšanas aģentiem</summary>
 
-Palieliniet `OMNIROUTE_MEMORY_MB` `.env` (piemēram `4096`), pēc tam `docker compose -f docker-compose.selfhost.yml up -d`. Skatiet [Konteinera izmēra noteikšana](#sizing-the-container).
+Palieliniet `OMNIROUTE_MEMORY_MB` `.env` (piemēram `4096`), pēc tam `docker compose -f docker-compose.selfhost.yml up -d`. Skatiet [Tvertnes izmēra noteikšana](#sizing-the-container).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Divi veidi, kā to labot, nemainot dokumentēto noklusējumu:
 - **`chown` saimnieks rež** konteinera lietotājam, lai saistīšanas stiprinājums būtu rakstāms. Attēls darbojas kā `node` lietotājs (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Izvēlieties Docker pārvaldītu nosauktu sējumu** saistīšanas stiprinājuma vietā: programmā `docker-compose.selfhost.yml` komentējiet `- ./data:/app/data` rindiņu un noņemiet komentārus `- omniroute-data:/app/data` alternatīvai tieši zem tās, kā arī `omniroute-data:` ierakstu zem augstākā līmeņa `volumes:`. Ņemiet vērā, ka tas maina jūsu datu atrašanās vietu:
   - sākas jauns sējums ar nosaukumu** tukšs** — esošajā instalācijā, vispirms iekopējiet tajā `./data`, pretējā gadījumā OmniRoute tiks sāknēts kā jauna instance;
-  - `bin/snapshot-data.sh` un `bin/restore-data.sh` read/write `./data` tieši resursdatorā, tāpēc viņi neredzēs nosaukta sējuma saturu, ja vien nedublēsiet to atsevišķi, piemēram:
+  - `bin/snapshot-data.sh` un `bin/restore-data.sh` strādā resursdatora direktorijā, tāpēc tie neredz nosauktu sējumu. Dublējiet to atsevišķi, piemēram:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ Divi veidi, kā to labot, nemainot dokumentēto noklusējumu:
 <summary>Tīmekļa sīkfailu nodrošinātājiem (Gemini Web, Claude turniketi) neizdodas
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-`base` attēls tiek piegādāts bez Chromium. Pašu saimniekdatora rakstīšanai tiek izmantots publicētais `base` attēls. Tīmekļa sīkfailu nodrošinātājiem pārslēdzieties uz pilnu rakstīšanas veidu ar `web` profilu (kas apvieno Playwright/Chromium):
+`base` attēls tiek piegādāts bez Chromium. Pašsaimniekdatora rakstīšanai tiek izmantots publicētais `base` attēls. Tīmekļa sīkfailu nodrošinātājiem pārslēdzieties uz pilnu rakstīšanas veidu ar `web` profilu (kas apvieno Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -302,7 +328,7 @@ Pirms eksponēšanas ārpus cilpas:
 - [ ] `APP_BIND_HOST` atstāja `127.0.0.1`, _ja vien_ nav aiz autentifikācijas izpildes starpniekservera
 - [ ] TLS beidzas ar Caddy/Traefik/Cloudflare priekšā (nekad nav vienkāršs HTTP uz WAN)
 - [ ] Redis nav publicēts saimniekdatoram (paša saimniekdatora sastādīšana jau nodrošina to)
-- [ ] `./data` skaļums regulāri dublēts (`bin/snapshot-data.sh`)
+- [ ] `./data` regulāri tiek dublēts, izmantojot šifrēšanas atslēgu (skatiet [sadaļu Dati, dublējumkopijas un atiestatīšana](#data-backups-and-resets) )
 - [ ] Pakalpojumu sniedzēja atslēgas tiek pagrieztas atbilstoši pakalpojumu sniedzēja politikai
 
 Pilnu piegādes ķēdes/attēla/atkarības audita dimensiju skatiet [SECURITY.md](../../SECURITY.md) un [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
@@ -313,6 +339,6 @@ Pilnu piegādes ķēdes/attēla/atkarības audita dimensiju skatiet [SECURITY.md
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profili, Caddy HTTPS, tuneļi, attēlu atzīmes
 - [Quick Start](./QUICK-START.md) — 3 minūšu ceļš pirmreizējiem lietotājiem
-- [Bezmaksas līmeņu rokasgrāmata](./FREE-TIERS-GUIDE.md) — 79 pakalpojumu sniedzējiem ar bezmaksas piekļuvi
+- [Bezmaksas līmeņu ceļvedis](./FREE-TIERS-GUIDE.md) — 79 pakalpojumu sniedzējiem ar bezmaksas piekļuvi
 - [Pakalpojumu sniedzēju rokasgrāmata](./PROVIDERS-GUIDE.md) — pakalpojumu sniedzēju savienošanai un konfigurēšanai
 - [Problēmu novēršana](../guides/TROUBLESHOOTING.md) — dziļākas problēmas risinājums

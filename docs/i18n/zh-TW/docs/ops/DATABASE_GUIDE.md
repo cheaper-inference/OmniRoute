@@ -4,16 +4,16 @@
 
 ---
 
-> **TL;DR**：OmniRoute 使用啟用 **WAL 日誌記錄**的 **SQLite** 作為主要儲存區，並以 **AES-256-GCM** 對靜態儲存的敏感欄位進行加密。本指南涵蓋結構描述、遷移、備份／復原及維運操作手冊。
+> **TL;DR** ： OmniRoute使用**SQLite與WAL日誌記錄**作為其主要商店，**AES-256-GCM**敏感字段的靜態加密。本指南涵蓋架構、遷移、 backup/recovery和操作 Runbook。
 
-**來源：**
+**資料來源：**
 
-- `src/lib/db/core.ts` — 單例 + SCHEMA_SQL（17 個基礎資料表）
-- `src/lib/db/migrationRunner.ts` — 版本化遷移
-- `src/lib/db/migrations/` — 167 個版本化 SQL 檔案
-- `src/lib/db/encryption.ts` — 加密輔助函式
-- `src/lib/db/backup.ts` — 備份匯出／匯入
-- `src/lib/db/healthCheck.ts` — 健康狀態診斷
+- `src/lib/db/core.ts` —單例+ SCHEMA_SQL （基表）
+- `src/lib/db/migrationRunner.ts` —版本化遷移
+- `src/lib/db/migrations/` —版本化SQL文件
+- `src/lib/db/encryption.ts` —加密助手
+- `src/lib/db/backup.ts` —備份export/import
+- `src/lib/db/healthCheck.ts` —健康診斷
 
 ---
 
@@ -79,108 +79,109 @@ DATA_DIR=/custom/path omniroute
 
 ---
 
-## 網域模組架構
+## 領域模組架構
 
-OmniRoute 的資料庫在 `src/lib/db/` 中有 **110 個頂層 TypeScript 模組**。每個網域模組：
+OmniRoute的資料庫程式碼位於`src/lib/db/`頂級TypeScript模組中。各域模組：
 
-- 擁有一個或多個特定資料表
-- 匯出具類型的 CRUD 函式
-- 絕不存取其他模組的資料表
-- 使用來自 `core.ts` 的 `getDbInstance()` 存取資料庫
+- 擁有一張或多張特定的桌子
+- 導出類型化CRUD函數
+- 永遠不要碰其他模組的表
+- 使用`core.ts`中的`getDbInstance()`存取DB
 
-### 110 個頂層資料庫模組
+### 頂級DB模組
 
-OmniRoute 在 `src/lib/db/` 中有 **110 個頂層 TypeScript 檔案**。以下列出部分核心模組；完整清單請參閱目錄內容：
+以下是核心模組的範例；完整清單請參閱`src/lib/db/`目錄：
 
-| 模組                    | 資料表                                                         | 職責                                     |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | OAuth/API 金鑰提供者註冊與憑證管理       |
-| `models.ts`             | `key_value`（模型資料）                                        | 模型定義、能力與定價                     |
-| `combos.ts`             | `combos`                                                       | 組合路由設定與排序                       |
-| `apiKeys.ts`            | `api_keys`                                                     | API 金鑰生命週期、作用域與配額追蹤       |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | 系統設定與共用 KV 儲存區                 |
-| `backup.ts`             | —                                                              | 備份匯出／匯入作業                       |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Proxy 設定與路由規則                     |
-| `prompts.ts`            | `prompt_templates`                                             | 可重複使用的提示詞範本與版本控制         |
-| `webhooks.ts`           | `webhooks`                                                     | 事件驅動的 Webhook 訂閱與日誌            |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | 逐請求稽核記錄（選用，高資料量）         |
-| `domainState.ts`        | `domain_*`（5 個資料表）                                       | 網域預算、斷路器、鎖定、備援鏈與成本歷程 |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A 的白名單 API 金鑰                |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | 歷史配額用量                             |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | 將模型對應至預設組合                     |
-| `cliToolState.ts`       | `cli_tool_state`                                               | CLI 專用持久化狀態                       |
-| `encryption.ts`         | —                                                              | 用於加密／解密欄位的輔助工具             |
-| `readCache.ts`          | —                                                              | 供大量讀取作業使用的記憶體內快取         |
-| `secrets.ts`            | `key_value`（加密項目）                                        | 加密的機密資料儲存                       |
-| `stateReset.ts`         | —                                                              | 清除／重設資料庫狀態以進行測試           |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | 代理交接的工作階段上下文                 |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | 用量追蹤                                 |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | 壓縮設定                                 |
+| 模組                    | 表格                                                           | 責任                                       |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------ |
+| `providers.ts`          | `provider_connections`                                         | OAuth/API金鑰提供者註冊和憑證              |
+| `models.ts`             | `key_value` （模型資料）                                       | 模型定義、功能、定價                       |
+| `combos.ts`             | `combos`                                                       | 組合路由配置和排序                         |
+| `apiKeys.ts`            | `api_keys`                                                     | API密鑰生命週期、範圍、配額追蹤            |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | 系統配置和共享KV存儲                       |
+| `backup.ts`             | —                                                              | 備份export/import操作                      |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | 代理配置和路由規則                         |
+| `prompts.ts`            | `prompt_templates`                                             | 可重複使用的提示範本、版本控制             |
+| `webhooks.ts`           | `webhooks`                                                     | 事件驅動的 Webhook 訂閱和日誌              |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | 每個請求的審核日誌記錄（可選，高容量）     |
+| `domainState.ts`        | `domain_*`                                                     | 域預算、斷路器、鎖定、後備鏈、成本歷史記錄 |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | MCP/A2A的白名單API金鑰                     |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | 歷史配額使用情況                           |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | 將模型映射到組合預設值                     |
+| `cliToolState.ts`       | `cli_tool_state`                                               | CLI 特定的持久狀態                         |
+| `encryption.ts`         | —                                                              | encrypting/decrypting字段的助手            |
+| `readCache.ts`          | —                                                              | 用於讀取密集型操作的記憶體快取             |
+| `secrets.ts`            | `key_value` （加密條目）                                       | 加密秘密存儲                               |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB測試狀態                      |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | 座席切換的會話上下文                       |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | 使用情況追蹤                               |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | 壓縮配置                                   |
 
 ### 模組邊界
 
-核心架構規則：**模組不得直接存取彼此的資料表**。若要使用另一個模組的資料，請從該模組匯入相關函式。
+核心架構規則：**模組不直接存取彼此的表**。若要使用另一個模組的數據，請從該模組匯入該函數。
 
 ```ts
-// ❌ 錯誤：直接對另一個模組執行 SQL
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ 正確：使用 providers 模組的函式
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-此規則透過程式碼審查來強制執行——目前沒有靜態檢查，但違規情況會被標記。
+此規則由程式碼審查—強制執行，沒有靜態檢查，但會標記違規行為。
 
 ---
 
-## 基礎結構描述（17 個資料表）
+## 基本模式
 
-`core.ts` 在 `SCHEMA_SQL` 中定義了 17 個基礎資料表。這些資料表由遷移 `001_initial_schema.sql` 建立，並構成核心結構描述。
+`core.ts`在`SCHEMA_SQL`中定義基底表，並在遷移運行之前開啟資料庫時建立它們。因此，遷移`001_initial_schema.sql`被記錄為已應用。
 
-### 核心資料表（於初始遷移中建立）
+### 核心表
 
-| 資料表                     | 用途                 | 主要欄位                                                                |
+| 桌子                       | 目的                 | 關鍵欄目                                                                |
 | -------------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | 提供者憑證（已加密） | `id`、`provider`、`auth_type`、`api_key`、`is_active`                   |
-| `provider_nodes`           | 提供者節點路由資訊   | `id`、`type`、`name`、`base_url`、`created_at`                          |
-| `key_value`                | 通用 KV 儲存區       | `namespace`、`key`、`value`                                             |
-| `combos`                   | 路由組合定義         | `id`、`name`、`data`、`sort_order`                                      |
-| `api_keys`                 | 閘道的 API 金鑰      | `id`、`name`、`key`、`machine_id`、`allowed_models`                     |
-| `db_meta`                  | 資料庫中繼資料       | `key`、`value`                                                          |
-| `usage_history`            | 請求用量記錄         | `id`、`provider`、`model`、`tokens_input`、`tokens_output`、`timestamp` |
-| `call_logs`                | 請求承載資料與回應   | `id`、`timestamp`、`status`、`model`、`provider`、`latency_ms`          |
-| `proxy_logs`               | Proxy 請求日誌       | `id`、`timestamp`、`proxy_type`、`status`、`provider`                   |
-| `domain_fallback_chains`   | 模型至提供者的鏈結   | `model`、`chain`                                                        |
-| `domain_budgets`           | 各網域的支出預算     | `api_key_id`、`daily_limit_usd`、`warning_threshold`、`reset_interval`  |
-| `domain_budget_reset_logs` | 預算重設歷程         | `id`、`api_key_id`、`reset_interval`、`previous_spend`、`reset_at`      |
-| `domain_cost_history`      | 各網域的成本追蹤     | `id`、`api_key_id`、`cost`、`timestamp`                                 |
-| `domain_lockout_state`     | 網域速率限制狀態     | `identifier`、`attempts`、`locked_until`                                |
-| `domain_circuit_breakers`  | 各網域的斷路器狀態   | `name`、`state`、`failure_count`、`last_failure_time`                   |
-| `semantic_cache`           | LLM 回應快取         | `id`、`signature`、`model`、`prompt_hash`、`response`                   |
-| `quota_snapshots`          | 歷史配額快照         | `id`、`provider`、`connection_id`、`window_key`、`remaining_percentage` |
+| `provider_connections`     | 提供者憑證（加密）   | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | 提供者節點路由資訊   | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | KV總店               | `namespace`, `key`, `value`                                             |
+| `combos`                   | 路由組合定義         | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | 網關的API鑰          | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | 資料庫元數據         | `key`, `value`                                                          |
+| `usage_history`            | 索取使用記錄         | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | 請求負載和回應       | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | 代理請求日誌         | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | 模型到提供者鏈       | `model`, `chain`                                                        |
+| `domain_budgets`           | 每個域的支出預算     | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | 預算重置歷史記錄     | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | 每個域的成本跟踪     | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | 域限速狀態           | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | 每個網域的斷路器狀態 | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | LLM回應快取          | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | 歷史配額快照         | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API密鑰模板          | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### 額外資料表（由後續遷移新增）
+### 附加表（由後續遷移添加）
 
-後續遷移會新增以下資料表：
+後續遷移添加表，例如：
 
-- `cli_tool_state`（遷移 011）— CLI 工具狀態
-- `mcp_*` 資料表 — MCP 伺服器稽核
-- `a2a_*` 資料表 — A2A 任務狀態
-- `usage_*` 資料表 — 用量追蹤
-- `plugin_*` 資料表 — 外掛系統
-- `skill_executions` — 技能執行歷程
-- `memory_*` 資料表 — 記憶系統
-- `compression_*` 資料表 — 壓縮系統
-- `webhook_*` 資料表 — Webhook 傳遞日誌
-- `acp_*` 資料表 — Agent Client Protocol
-- `oneproxy_*` 資料表 — 1proxy 市集
-- `proxy_assignments` — Proxy 範圍繫結
-- `detailed_call_artifacts` — 呼叫日誌成品中繼資料
-- `quota_alert_history` — 配額警示稽核
-- `command_code_auth_sessions` — Command Code OAuth 工作階段
+- `cli_tool_state` （遷移011） — CLI工具狀態
+- `mcp_*`表— MCP伺服器審計
+- `a2a_*`表— A2A任務狀態
+- `usage_*`表—使用情況跟踪
+- `plugin_*`表—插件系統
+- `skill_executions` —技能執行歷史
+- `memory_*`表—記憶體系統
+- `compression_*`表—壓縮系統
+- `webhook_*`表— webhook 傳遞日誌
+- `acp_*`表—代理客戶端協議
+- `oneproxy_*`表— 1proxy 市場
+- `proxy_assignments` —代理範圍綁定
+- `detailed_call_artifacts` —呼叫日誌工件元數據
+- `quota_alert_history` —配額警報審計
+- `command_code_auth_sessions` —指令代碼OAuth會話
 
-約 30 多個資料表的完整清單位於 `src/lib/db/migrations/`。
+完整的表列表位於`src/lib/db/migrations/`。
 
 ---
 
@@ -412,60 +413,62 @@ const fresh = await listProviders(); // 緩慢，存取資料庫
 ### 手動備份
 
 ```bash
-# 使用 CLI 建立本機備份
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# 或透過 API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-備份檔案包含：
+備份檔案包括：
 
-- 所有資料庫資料表（序列化為 JSON）
-- 呼叫記錄成品（使用 base64 編碼，可選）
-- 設定 + 密鑰（已加密）
-- 外掛程式組態
+- 所有DB表（序列化為JSON）
+- 呼叫日誌工件（base64-encoded，可選）
+- 設定+秘密（加密）
+- 插件配置
 
-### 還原
+### 恢復
 
 ```bash
-# 透過 CLI
+# Via CLI
 omniroute restore pre-migration
 
-# 透過 API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **警告**：還原會覆寫整個資料庫。請先停止所有用戶端。
+> **警告**：恢復覆蓋整個DB。在開始還原或SQLite備份導入之前，停止使用此資料目錄的用戶端和任何其他進程（包括備用實例）。保持這些進程停止，直到操作完成。
+
+如果線上復原 (`POST /api/db-backups`) 和SQLite匯入 (`POST /api/db-backups/import`) 在WAL （預寫日誌）模式下偵測到使用本機SQLite資料庫的另一個連接，則會傳回HTTP 409。這是盡力檢查，而不是跨文件替換的獨佔鎖。它可能會錯過已開啟檔案但尚未執行第一個SQL語句的進程，或在最終檢查後開啟檔案的進程。它不適用於非 WAL 檔案或`sql.js`驅動程式。成功恢復或導入並不能證明其他進程已停止。
 
 ### 自動備份
 
 ```bash
-# 透過 CLI 啟用每日自動備份
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-排程由伺服器端的背景工作執行，該工作預設每 30 秒觸發一次，並根據本機伺服器時間評估 cron 運算式。
+該計劃由後台作業在伺服器端執行，該作業每 30 秒（預設）運行一次，並根據本機伺服器時間評估 cron 表達式。
 
-| 變數                                        | 預設值  | 說明                                                                                          |
-| ------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | 觸發間隔，以毫秒為單位（最小值為 `5000`）。必須短於 60 秒，才能可靠地落在符合 cron 的分鐘內。 |
+| 多變的                                      | 預設    | 描述                                                                                   |
+| ------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | 以毫秒為單位的刻度間隔（最小`5000`）。必須短於 60 秒才能可靠地落在匹配的 cron 分鐘內。 |
 
-### SQLite 熱備份
+### SQLite熱備
 
-若要在不停機的情況下備份即時資料庫：
+對於即時DB的零停機備份：
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-這會使用 SQLite 的線上備份 API——可在 OmniRoute 執行期間安全運行。
+這使用SQLite的線上備份API —在OmniRoute運行時安全運行。
 
 ---
 
@@ -479,7 +482,7 @@ WAL預設啟用。對於高寫入工作負載，請考慮：
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-OmniRoute不設定`journal_size_limit`。檢查點將WAL幀移動到主檔案中，但WAL檔案保持其最大分配大小。 `OMNIROUTE_WAL_GUARD_MAX_MB`守衛僅警告並運行`wal_checkpoint(RESTART)`；它不是磁碟大小上限。
+OmniRoute不設定`journal_size_limit`。檢查點將WAL幀移動到主檔案中，但WAL檔案保持其最大分配大小。 `OMNIROUTE_WAL_GUARD_MAX_MB`防護僅發出警告並執行`wal_checkpoint(RESTART)`，當運行狀況檢查、 `VACUUM`或讀取工作程序開啟檔案時，它會跳過該操作；它不是磁碟大小上限。
 
 ### 索引
 
@@ -517,21 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 在低流量時段每月運行一次。 （WAL模式減少了這種需求，但並沒有消除它。）
 
+伺服器也可以在「儲存」頁面計劃上或透過其按鈕 (`src/lib/db/vacuumScheduler.ts`) 自行運行`VACUUM`。完整的`VACUUM`在子程序中運行，因此 requests 和`/healthz`繼續工作，但SQLite持有寫鎖直到結束：**同時寫入失敗**，包括使用歷史記錄、請求日誌和設定。正因為如此：
+
+- `VACUUM`結束時，會保存刷新的憑證、代幣限制使用情況、預算支出以及帳戶的冷卻時間或最後一個錯誤。在此之前，限制不會計算該使用情況，並且拒絕一個請求的帳戶可以在下一個請求時再次嘗試。
+- 每個鍵的USD限制讀取使用歷史記錄。它的寫入會重試大約 30 秒，然後被刪除，因此較長`VACUUM`的大多數使用永遠不會計入其中。
+- 帳戶或API金鑰的最後一次使用、會話關聯 pin 和會話中使用的組合模型不會儲存，因此循環可以再次選擇相同的帳戶。
+- 在`401`之後，請求會等待`VACUUM`最多 30 秒，然後再嘗試下一個帳戶。
+- 持有獨佔連線租約的請求失敗，因為無法檢查租約。
+- OAuth刷新在`VACUUM`期間被阻止，因為某些提供者僅接受每個刷新令牌一次，並且無法保存新令牌。存取權杖同時過期的帳戶在`VACUUM`結束前無法使用。
+- `VACUUM`在 24 小時後停止。 SQLite然後放棄部分重建。
+- 在 128 個MiB或更多的資料庫上，計劃永遠不會啟動完整的`VACUUM`。它會記錄警告並讓請求處於待處理狀態。從安靜視窗中的「儲存」頁面啟動它，或在伺服器停止的情況下離線運行它，這不會丟失任何寫入。該頁面首先要求確認。
+- 已經是`auto_vacuum = INCREMENTAL`且沒有保存其他模式的資料庫不需要完整的`VACUUM`；該計劃回收任意大小的一批有界頁面。
+- 儲存不同的`auto_vacuum`模式不會重建檔案。變更由下一個完整的`VACUUM`記錄並套用；在此之前，「儲存」頁面會顯示檔案仍使用的模式。要離線轉換大型資料庫：
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- 僅在低於 128 MiB時才套用新的頁面大小。
+
+為SQLite的臨時副本和WAL留出大約兩倍於資料庫大小的可用磁碟空間。
+
 ---
 
-## 健康狀態檢查
+## 健康檢查
 
-`src/lib/db/healthCheck.ts` 提供**資料庫層級的健康狀態診斷**：
+`src/lib/db/healthCheck.ts`提供**DB級健康診斷**:
 
-這兩種 HTTP 動詞都需要驗證（否則傳回 `401`）。`GET` 僅執行診斷；`POST` 則執行相同的檢查，並啟用 `autoRepair`。
+兩個動詞都需要身份驗證（否則為`401` ）。 `GET`僅診斷； `POST`在啟用`autoRepair`的情況下執行相同的檢查。
 
 ```bash
-GET  /api/db/health   # 診斷
-POST /api/db/health   # 診斷並修復
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-回應是由 `runDbHealthCheck()` 產生的 `DbHealthCheckResult`
-（`src/lib/db/healthCheck.ts`）：
+回應是`runDbHealthCheck()` (`src/lib/db/healthCheck.ts`) 產生的`DbHealthCheckResult` ：
 
 ```json
 {
@@ -540,7 +563,7 @@ POST /api/db/health   # 診斷並修復
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "網域預算參照了已不存在的 API 金鑰。",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -552,41 +575,43 @@ POST /api/db/health   # 診斷並修復
 }
 ```
 
-| 欄位              | 含義                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `isHealthy`       | 當 `issues` 為空時為 `true`。`driver` 絕不會影響此值。                                                               |
-| `issues[].type`   | `integrity_check_failed`、`broken_reference`、`stale_snapshot`、`invalid_state` 其中之一。                           |
-| `repairedCount`   | 此次執行期間修復的資料列數；當 `autoRepair` 為 false 時一律為 `0`。                                                  |
-| `backupCreated`   | 是否在修復前建立了備份。                                                                                             |
-| `checkedAt`       | 此次執行與其寫入的任何修復註記共用的 ISO 時間戳記。                                                                  |
-| `driver.name`     | 為受檢查資料庫提供服務的 SQLite 驅動程式。                                                                           |
-| `driver.degraded` | 當寫入內容未由資料庫檔案提供持久性儲存時為 `true`——即使用 `sql.js` WASM 後備方案（整個檔案持久化）或記憶體內資料庫。 |
+| 場地              | 意義                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `isHealthy`       | 當`issues`為空時`true`。 `driver`從不影響它。                                                   |
+| `issues[].type`   | `integrity_check_failed`、 `broken_reference`、 `stale_snapshot`、 `invalid_state`之一。        |
+| `repairedCount`   | 在此運行期間修復了行；當`autoRepair`為 false 時，始終`0`。                                      |
+| `backupCreated`   | 修復前是否進行了備份。                                                                          |
+| `checkedAt`       | ISO時間戳由運行及其寫入的任何修復註釋共享。                                                     |
+| `driver.name`     | SQLite驅動程式為檢查的資料庫提供服務。                                                          |
+| `driver.degraded` | `true`當寫入沒有得到資料庫檔案的持久支援時— `sql.js` WASM回退（整個檔案持久性）或記憶體資料庫。 |
 
-`omniroute_db_health_check` MCP 工具會傳回相同的酬載。
+`omniroute_db_health_check` MCP工具傳回相同的有效負載。
 
-執行 `PRAGMA integrity_check` 以偵測損毀：
+該檢查也會在啟動時運行，預設每 6 小時運行一次。 `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS`改變間隔； `0`關閉定期檢查。除了在 128 MiB下的資料庫上啟動時之外，它在子進程中運行並在 30 分鐘後停止。 `sql.js`回退資料庫和記憶體資料庫沒有子程序：檢查會阻塞伺服器且沒有時間限制。任何大小的`sql.js`資料庫都會在第一個請求之前進行檢查，除非`DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED`已開啟。日誌顯示啟動、資料庫大小、持續時間以及發現的任何問題。當檢查或`VACUUM`運行時，備份恢復被拒絕。
+
+運行`PRAGMA integrity_check`來檢測損壞：
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# 應輸出：ok
+# Should print: ok
 ```
 
-如果傳回 `ok` 以外的任何內容，請**立即停止使用該資料庫**，並從備份還原。
+如果它返回`ok`以外的任何內容，**立即停止使用資料庫**並從備份中恢復。
 
 ---
 
 ## 災難復原
 
-### 情境 1：WAL 檔案遺失
+### 場景1： WAL檔案遺失
 
-`-wal` 檔案遺失，但 `-shm` 與主資料庫仍完整：
+`-wal`檔案遺失，但`-shm`和主DB完好無損：
 
 ```bash
-# 下次開啟時會自動復原
+# Recovers automatically on next open
 omniroute
 ```
 
-如果 SQLite 無法自動復原：
+如果SQLite無法自動復原：
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -594,29 +619,41 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### 情境 2：主資料庫檔案損毀
+### 場景 2：主DB檔案損壞
 
-從備份還原：
+當OmniRoute無法讀取`storage.sqlite`時，它將檔案重新命名為`storage.sqlite.probe-failed-<timestamp>`，停止開啟資料庫，並在錯誤中命名該檔案。沒有任何內容被刪除，也沒有空資料庫取代它。
+
+如果您有使用`omniroute backup create`或`omniroute backup auto enable`製作的備份，請停止OmniRoute並還原它：
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-`omniroute sync pull [outPath]` 只會從執行中的伺服器下載完整的 `.tar.gz` 封存檔
-（`GET /api/db-backups/exportAll`，需要操作員憑證）；它不會還原任何內容。
-
-### 情境 3：加密金鑰遺失
-
-沒有金鑰就**無法復原**。加密欄位將無法讀取。請使用新的憑證，手動重新新增所有提供者。
-
-> **緩解措施**：務必另外備份加密金鑰，最好儲存在密碼管理器或 KMS 中。
-
-### 情境 4：磁碟空間已滿
-
-SQLite 將傳回 `SQLITE_FULL` 錯誤。釋放磁碟空間後，執行：
+否則，使用伺服器在`db_backups/`中保留的自動副本之一。該錯誤命名了最新開啟且包含資料的錯誤。 OmniRoute停止後：
 
 ```bash
-# 對 WAL 執行檢查點操作以釋放空間
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+保留`storage.sqlite.probe-failed-*`文件，直到檢查完資料為止。若要從空資料庫開始，請將該檔案移至另一個資料夾並啟動OmniRoute。
+
+`omniroute sync pull [outPath]`僅從正在運行的伺服器下載完整的`.tar.gz`存檔（`GET /api/db-backups/exportAll`，需要操作員憑證）；它不會恢復任何東西。
+
+### 場景 3：加密金鑰遺失
+
+**無法恢復**沒有鑰匙。加密的欄位不可讀。使用新憑證手動重新新增所有提供者。
+
+> **減輕**：始終單獨備份加密金鑰，最好在密碼管理器或KMS中備份。
+
+### 場景 4：磁碟已滿
+
+SQLite將回傳`SQLITE_FULL`錯誤。釋放磁碟空間，然後：
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
@@ -644,7 +681,7 @@ EOF
 # Stop OmniRoute first
 omniroute stop
 
-# Delete the DB file
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
 # Restart (will recreate empty DB)
@@ -718,9 +755,9 @@ PRAGMA mmap_size = 0;
 
 ---
 
-## 另請參閱
+## 參見
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — 使用量資料表
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — 健全狀況監控
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — 發布流程
-- 原始碼：`src/lib/db/`（80+ 個檔案，約 25K 行程式碼）
+- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) —使用表
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) —健康監測
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) —發布流程
+- 來源： `src/lib/db/`

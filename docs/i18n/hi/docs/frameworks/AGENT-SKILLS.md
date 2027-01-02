@@ -85,23 +85,25 @@ description: "प्रदाता कनेक्शनों को प्र
 
 ---
 
-## REST API खोज
+## REST API डिस्कवरी
 
-| एंडपॉइंट                     | विधि | विवरण                                                                    | प्रमाणीकरण |
-| :--------------------------- | :--- | :----------------------------------------------------------------------- | :--------- |
-| `/api/agent-skills`          | GET  | कैटलॉग सूचीबद्ध करें (वैकल्पिक `?category=api\|cli\|config&area=<area>`) | कोई नहीं   |
-| `/api/agent-skills/{id}`     | GET  | किसी एक स्किल का मेटाडेटा प्राप्त करें                                   | कोई नहीं   |
-| `/api/agent-skills/{id}/raw` | GET  | SKILL.md को `text/markdown` के रूप में प्राप्त करें                      | कोई नहीं   |
-| `/api/agent-skills/coverage` | GET  | कवरेज आँकड़े (कितनी SKILL.md फ़ाइलें मौजूद हैं)                          | कोई नहीं   |
-| `/api/agent-skills/generate` | POST | जनरेटर ट्रिगर करें (dryRun/prune/onlyIds)                                | प्रबंधन    |
+| endpoint                     | तरीका | विवरण                                                     | प्रमाणीकरण |
+| :--------------------------- | :---- | :-------------------------------------------------------- | :-------- |
+| `/api/agent-skills`          | GET   | सूची सूची (वैकल्पिक `?category=api\|cli\|config&area=<area>`) | प्रबंध      |
+| `/api/agent-skills/{id}`     | GET   | एकल कौशल मेटाडेटा प्राप्त करें                                  | प्रबंध      |
+| `/api/agent-skills/{id}/raw` | GET   | SKILL.md `text/markdown` के रूप में प्राप्त करें                  | प्रबंध      |
+| `/api/agent-skills/coverage` | GET   | कवरेज आँकड़े (कितनी SKILL.md फ़ाइलें मौजूद हैं)                     | प्रबंध      |
+| `/api/agent-skills/generate` | POST  | ट्रिगर जनरेटर (dryRun/prune/onlyIds)                        | प्रबंध      |
 
-उदाहरण — सभी API स्किल सूचीबद्ध करें:
+जब डैशबोर्ड लॉगिन बंद होता है, तो चार GET मार्ग खुले होते हैं और `generate` अभी भी प्रमाणीकरण की आवश्यकता होती है। जब लॉगिन चालू हो, तो इस गाइड में `GET /api/agent-skills` उदाहरणों में `-H "Authorization: Bearer YOUR_KEY"` जोड़ें, एक API कुंजी के साथ जिसमें `manage` स्कोप हो। GitHub उदाहरण के लिए किसी कुंजी की आवश्यकता नहीं है। किसी अन्य मशीन को केवल HTTPS पर कुंजी भेजें।
+
+उदाहरण — सूची सभी API कौशल:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
 ```
 
-उदाहरण — एक SKILL.md प्राप्त करें:
+उदाहरण — एक एकल SKILL.md प्राप्त करें:
 
 ```bash
 curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-providers/raw"
@@ -113,11 +115,11 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 `read:catalog` स्कोप के अंतर्गत तीन MCP टूल पंजीकृत हैं:
 
-| टूल                               | विवरण                                                      |
-| :-------------------------------- | :--------------------------------------------------------- |
+| टूल                                | विवरण                                             |
+| :-------------------------------- | :------------------------------------------------ |
 | `omniroute_agent_skills_list`     | स्किल सूचीबद्ध करें (वैकल्पिक `category` / `area` फ़िल्टर) |
-| `omniroute_agent_skills_get`      | `id` द्वारा एक स्किल का मेटाडेटा + SKILL.md प्राप्त करें   |
-| `omniroute_agent_skills_coverage` | कवरेज आँकड़े (API/CLI उपलब्ध/कुल)                          |
+| `omniroute_agent_skills_get`      | `id` द्वारा एक स्किल का मेटाडेटा + SKILL.md प्राप्त करें  |
+| `omniroute_agent_skills_coverage` | कवरेज आँकड़े (API/CLI उपलब्ध/कुल)                       |
 
 स्कोप वायरिंग और प्रमाणीकरण के लिए [MCP-SERVER.md](./MCP-SERVER.md) देखें।
 
@@ -147,61 +149,61 @@ A2A स्किल `list-capabilities` संपूर्ण 45-स्किल
 
 ### API कौशल (23)
 
-| ID                     | क्षेत्र         | प्रवेश बिंदु                         |
-| :--------------------- | :-------------- | :----------------------------------- |
-| `omni-auth`            | प्रमाणन         | प्रामाणिक + सत्र प्रबंधन             |
-| `omni-providers`       | प्रदाता         | प्रदाता कनेक्शन प्रबंधन              |
-| `omni-models`          | मॉडल            | मॉडल सूची और क्षमताएं                |
-| `omni-combos-routing`  | कॉम्बो-रूटिंग   | कॉम्बो रूटिंग रणनीतियाँ              |
-| `omni-api-keys`        | एपीआई कुंजी     | API कुंजी प्रबंधन                    |
-| `omni-usage-logs`      | उपयोग-लॉग       | उपयोग और लागत लॉग                    |
-| `omni-budget`          | बजट             | बजट रक्षक                            |
-| `omni-settings`        | सेटिंग्स        | वैश्विक सेटिंग्स                     |
-| `omni-proxies`         | प्रॉक्सी        | प्रॉक्सी पूल प्रबंधन                 |
-| `omni-cache`           | कैश             | सिमेंटिक + प्रॉम्प्ट कैश             |
-| `omni-compression`     | COMPRESSION     | प्रसंग संपीड़न इंजन                  |
-| `omni-context-rtk`     | प्रसंग-rtk      | RTK संपीड़न                          |
-| `omni-resilience`      | लचीलापन         | सर्किट ब्रेकर + कोल्डाउन             |
-| `omni-cli-tools`       | cli-उपकरण       | CLI उपकरण REST प्रॉक्सी              |
-| `omni-tunnels`         | सुरंगों         | सुरंग प्रबंधन                        |
-| `omni-sync-cloud`      | सिंक-क्लाउड     | क्लाउड सिंक                          |
-| `omni-db-backups`      | db-बैकअप        | डेटाबेस बैकअप                        |
-| `omni-webhooks`        | वेबहुक          | वेबहुक इवेंट डिस्पैचर                |
-| `omni-mcp`             | एमसीपी          | MCP सर्वर (110 उपकरण, 3 ट्रांसपोर्ट) |
-| `omni-agents-a2a`      | agents-a2a      | A2A एजेंट प्रोटोकॉल                  |
-| `omni-version-manager` | संस्करण-प्रबंधक | संस्करण और अद्यतन प्रबंधन            |
-| `omni-inference`       | अनुमान          | प्रत्यक्ष अनुमान/समाप्ति             |
+| ID                     | क्षेत्र        | प्रवेश बिंदु                          |
+| :--------------------- | :---------- | :-------------------------------- |
+| `omni-auth`            | प्रमाणन      | प्रामाणिक + सत्र प्रबंधन              |
+| `omni-providers`       | प्रदाता      | प्रदाता कनेक्शन प्रबंधन                |
+| `omni-models`          | मॉडल        | मॉडल सूची और क्षमताएं                |
+| `omni-combos-routing`  | कॉम्बो-रूटिंग  | कॉम्बो रूटिंग रणनीतियाँ               |
+| `omni-api-keys`        | एपीआई कुंजी   | API कुंजी प्रबंधन                     |
+| `omni-usage-logs`      | उपयोग-लॉग   | उपयोग और लागत लॉग                 |
+| `omni-budget`          | बजट         | बजट रक्षक                          |
+| `omni-settings`        | सेटिंग्स       | वैश्विक सेटिंग्स                       |
+| `omni-proxies`         | प्रॉक्सी      | प्रॉक्सी पूल प्रबंधन                   |
+| `omni-cache`           | कैश          | सिमेंटिक + प्रॉम्प्ट कैश                |
+| `omni-compression`     | COMPRESSION | प्रसंग संपीड़न इंजन                    |
+| `omni-context-rtk`     | प्रसंग-rtk    | RTK संपीड़न                         |
+| `omni-resilience`      | लचीलापन     | सर्किट ब्रेकर + कोल्डाउन              |
+| `omni-cli-tools`       | cli-उपकरण   | CLI उपकरण REST प्रॉक्सी             |
+| `omni-tunnels`         | सुरंगों        | सुरंग प्रबंधन                         |
+| `omni-sync-cloud`      | सिंक-क्लाउड   | क्लाउड सिंक                         |
+| `omni-db-backups`      | db-बैकअप     | डेटाबेस बैकअप                        |
+| `omni-webhooks`        | वेबहुक        | वेबहुक इवेंट डिस्पैचर                   |
+| `omni-mcp`             | एमसीपी      | MCP सर्वर (stdio, SSE, HTTP स्ट्रीम) |
+| `omni-agents-a2a`      | agents-a2a  | A2A एजेंट प्रोटोकॉल                  |
+| `omni-version-manager` | संस्करण-प्रबंधक | संस्करण और अद्यतन प्रबंधन              |
+| `omni-inference`       | अनुमान       | प्रत्यक्ष अनुमान/समाप्ति               |
 
 ### CLI कौशल (21)
 
-| ID                    | क्षेत्र                 | CLI कमांड रूट           |
-| :-------------------- | :---------------------- | :---------------------- |
+| ID                    | क्षेत्र                  | CLI कमांड रूट             |
+| :-------------------- | :-------------------- | :---------------------- |
 | `cli-serve`           | क्ली-सर्व               | `omniroute serve`       |
-| `cli-health`          | सीएलआई-स्वास्थ्य        | `omniroute health`      |
-| `cli-providers`       | सीएलआई-प्रदाता          | `omniroute providers`   |
-| `cli-keys`            | cli-keys                | `omniroute keys`        |
-| `cli-models`          | सीएलआई-मॉडल             | `omniroute models`      |
-| `cli-chat`            | cli-चैट                 | `omniroute chat`        |
+| `cli-health`          | सीएलआई-स्वास्थ्य         | `omniroute health`      |
+| `cli-providers`       | सीएलआई-प्रदाता         | `omniroute providers`   |
+| `cli-keys`            | cli-keys              | `omniroute keys`        |
+| `cli-models`          | सीएलआई-मॉडल           | `omniroute models`      |
+| `cli-chat`            | cli-चैट                | `omniroute chat`        |
 | `cli-routing`         | सीएलआई-रूटिंग           | `omniroute combo`       |
-| `cli-resilience`      | cli-लचीलापन             | `omniroute resilience`  |
+| `cli-resilience`      | cli-लचीलापन           | `omniroute resilience`  |
 | `cli-compression`     | सीएलआई-संपीड़न          | `omniroute compression` |
 | `cli-contexts`        | cli-संदर्भ              | `omniroute contexts`    |
-| `cli-cost-usage`      | सीएलआई-लागत-उपयोग       | `omniroute cost`        |
-| `cli-mcp`             | सीएलआई-एमसीपी           | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-cost-usage`      | सीएलआई-लागत-उपयोग     | `omniroute cost`        |
+| `cli-mcp`             | सीएलआई-एमसीपी         | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
 | `cli-tunnel`          | cli-सुरंग               | `omniroute tunnel`      |
 | `cli-backup-sync`     | सीएलआई-बैकअप-सिंक       | `omniroute backup`      |
 | `cli-policy-audit`    | सीएलआई-नीति-लेखापरीक्षा | `omniroute policy`      |
-| `cli-batches`         | cli-बैच                 | `omniroute batches`     |
-| `cli-eval`            | cli-eval                | `omniroute eval`        |
+| `cli-batches`         | cli-बैच                | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
 | `cli-plugins-skills`  | सीएलआई-प्लगइन्स-कौशल    | `omniroute plugin`      |
-| `cli-setup`           | cli-सेटअप               | `omniroute setup`       |
-| `cli-skill-collector` | cli-सेटअप               | `omniroute skills`      |
+| `cli-setup`           | cli-सेटअप              | `omniroute setup`       |
+| `cli-skill-collector` | cli-सेटअप              | `omniroute skills`      |
 
 ### कॉन्फ़िगरेशन वर्कफ़्लो (1)
 
-| ID                 | क्षेत्र                | प्रवेश बिंदु                     |
-| :----------------- | :--------------------- | :------------------------------- |
+| ID                 | क्षेत्र                | प्रवेश बिंदु                   |
+| :----------------- | :------------------ | :------------------------- |
 | `config-codex-cli` | कॉन्फिग-कोडेक्स-सीएलआई | Codex CLI कॉन्फ़िगरेशन वर्कफ़्लो |
 
 ---
@@ -212,10 +214,10 @@ A2A स्किल `list-capabilities` संपूर्ण 45-स्किल
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP के माध्यम से खोज
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}

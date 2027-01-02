@@ -12,18 +12,18 @@
 
 ---
 
-## 路徑 1 — CLI產生器（無 npm 安裝）
+## 路徑 1 — CLI產生器（無npm install）
 
-推薦給最終用戶。與OmniRoute一起發貨。就地寫入`opencode.json` 。
+推薦給最終用戶。與OmniRoute一起發貨。就地寫入`opencode.json`。
 
 ```bash
-# After installing OmniRoute (npm i -g omniroute or local clone)
+# After installing OmniRoute (npm or local clone)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-CLI在幕後呼叫`mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`)，因此現有的`opencode.json`保留其其他提供者和註釋。 OmniRoute條目在原子上是added/replaced 。
+CLI在幕後呼叫`mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`)，因此現有的`opencode.json`保留其其他提供者和註解。 OmniRoute條目在原子上是added/replaced。
 
 產生的檔案（預設模型目錄）：
 

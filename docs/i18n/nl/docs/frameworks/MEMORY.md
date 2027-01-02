@@ -467,48 +467,45 @@ huidige chatpipeline — roep deze aan vanuit een cron-taak, een beheerdersactie
 `MemoryConfig.autoSummarize`-koppelcode als doorlopende compressie nodig is. Het
 gegevensverlies is onomkeerbaar: de oorspronkelijke tekst wordt overschreven.
 
-## REST-API
+## REST API
 
-Alle endpoints vereisen beheerdersauthenticatie (`requireManagementAuth`).
+Voor alle eindpunten is beheerauthenticatie (`requireManagementAuth`) vereist.
 
-### Kernendpoints voor geheugen (bestaand + bijgewerkt)
+### Kerngeheugeneindpunten (bestaande + bijgewerkt)
 
-| Methode  | Pad                  | Beschrijving                                                                                                                                                                                        |
-| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Gepagineerde lijst met filters: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Respons bevat `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                     |
-| `POST`   | `/api/memory`        | Item aanmaken (gevalideerd met Zod: `content`, `key`, optioneel `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Roept `createMemory()` aan, die een upsert uitvoert op `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Eén item ophalen op basis van UUID                                                                                                                                                                  |
-| `PUT`    | `/api/memory/[id]`   | Itemvelden bijwerken (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Synchroniseert ook de vector als een bron voor embeddings beschikbaar is.                               |
-| `DELETE` | `/api/memory/[id]`   | Een item verwijderen; verwijdert dit ook uit `vec_memories` (D15) en waar mogelijk uit Qdrant. Retourneert 404 wanneer het item ontbreekt.                                                          |
-| `GET`    | `/api/memory/health` | Voert `verifyExtractionPipeline("health-check")` uit — volledige cyclus aanmaken→weergeven→verwijderen. Retourneert `{working, latencyMs, error?}`                                                  |
+| Methode  | Pad                  | Beschrijving                                                                                                                                                                                                                                                                                                                            |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Gepagineerde lijst met filters: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Antwoord omvat `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                                        |
+| `POST`   | `/api/memory`        | Maak een item aan (Zod-gevalideerd: `content`, `key`, optioneel `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Roept `createMemory()` aan die `(apiKeyId, key)` activeert                                                                                                                                                   |
+| `GET`    | `/api/memory/[id]`   | Haal een enkel item op door UUID                                                                                                                                                                                                                                                                                                        |
+| `PUT`    | `/api/memory/[id]`   | Invoervelden bijwerken (`type`, `key`, `content`, `metadata`, `apiKeyId`). Lichaam: `MemoryUpdatePutSchema`. Synchroniseert ook vector als insluitingsbron beschikbaar is. Retourneert 400 als `apiKeyId` geen bestaande sleutel is, en 409 als een nieuwe `apiKeyId` of `key` overeenkomt met een ander geheugen van dezelfde sleutel. |
+| `DELETE` | `/api/memory/[id]`   | Een vermelding verwijderen; verwijdert ook de beste inspanning van `vec_memories` (D15) en Qdrant. Retourneert 404 wanneer deze ontbreekt.                                                                                                                                                                                              |
+| `GET`    | `/api/memory/health` | Voert `verifyExtractionPipeline("health-check")` — round-trip uit, maak → lijst → verwijderen. Retourneert `{working, latencyMs, error?}`                                                                                                                                                                                               |
 
-### Nieuwe endpoints voor de geheugenengine (plan 21)
+### Nieuwe eindpunten van de geheugenengine (plan 21)
 
-| Methode | Pad                               | Beschrijving                                                                                                                                                                                 |
-| ------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`  | `/api/memory/retrieve-preview`    | Proefuitvoering van `retrieveMemories` — retourneert gerangschikte resultaten met score, niveau en tokens. Body: `RetrievePreviewSchema`. Injecteert of wijzigt GEEN geheugens.              |
-| `GET`   | `/api/memory/embedding-providers` | Geeft providers met embeddingmodellen weer en vermeldt voor welke een API-sleutel is geconfigureerd.                                                                                         |
-| `GET`   | `/api/memory/engine-status`       | Retourneert de volledige enginestatus: trefwoordniveau, embeddingresolutie, vectoropslagstatistieken, Qdrant-status en configuratie voor herrangschikking. Vorm: `MemoryEngineStatusSchema`. |
-| `POST`  | `/api/memory/summarize`           | Handmatig geheugencompressie starten. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Retourneert `{candidates, tokensSaved}`.                                       |
-| `POST`  | `/api/memory/reindex`             | Vectorherindexering starten voor geheugens met `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Retourneert `{started, pending}`.                                                   |
+| Methode | Pad                               | Beschrijving                                                                                                                                                                                  |
+| ------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/memory/retrieve-preview`    | Dry-run van `retrieveMemories` — retourneert gerangschikte resultaten met score, niveau en tokens. Lichaam: `RetrievePreviewSchema`. Injecteert of wijzigt NOT herinneringen?                 |
+| `GET`   | `/api/memory/embedding-providers` | Geeft een overzicht van providers met inbeddingsmodellen, waarbij wordt aangegeven welke een geconfigureerde API sleutel hebben.                                                              |
+| `GET`   | `/api/memory/engine-status`       | Retourneert de volledige enginestatus: trefwoordlaag, insluitingsresolutie, vectoropslagstatistieken, Qdrant gezondheid, configuratie opnieuw rangschikken. Vorm: `MemoryEngineStatusSchema`. |
+| `POST`  | `/api/memory/summarize`           | Activeer handmatig geheugencompactie. Lichaam: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Retourneert `{candidates, tokensSaved}`.                                     |
+| `POST`  | `/api/memory/reindex`             | Activeer vectorherindexering voor herinneringen met `needs_reindex=1`. Lichaam: `MemoryReindexSchema` (`force`). Retourneert `{started, pending}`.                                            |
 
-### Instellingenendpoints
+### Eindpunten instellen
 
-| Methode | Pad                                     | Beschrijving                                                                                                         |
-| ------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/settings/memory`                  | Huidige genormaliseerde `MemorySettingsExtended` (7 nieuwe velden + verouderde velden)                               |
-| `PUT`   | `/api/settings/memory`                  | Elk veld uit `MemorySettingsExtendedSchema` bijwerken (in totaal 12 velden)                                          |
-| `GET`   | `/api/settings/qdrant`                  | Huidige Qdrant-instellingen (`QdrantSettingsSchema`)                                                                 |
-| `PUT`   | `/api/settings/qdrant`                  | Qdrant-instellingen bijwerken. Body: `QdrantSettingsUpdateSchema`. `apiKey` = lege tekenreeks verwijdert de sleutel. |
-| `GET`   | `/api/settings/qdrant/health`           | Beschikbaarheidscontrole van het geconfigureerde Qdrant-exemplaar. Retourneert `QdrantHealthResultSchema`.           |
-| `POST`  | `/api/settings/qdrant/search`           | Semantische zoektest in Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                                        |
-| `POST`  | `/api/settings/qdrant/cleanup`          | Qdrant-punten voor verlopen/oude geheugens verwijderen.                                                              |
-| `GET`   | `/api/settings/qdrant/embedding-models` | Embeddingmodellen weergeven die beschikbaar zijn voor Qdrant.                                                        |
+| Methode | Pad                                     | Beschrijving                                                                                                  |
+| ------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/api/settings/memory`                  | Huidige genormaliseerde `MemorySettingsExtended` (7 nieuwe velden + legacy)                                   |
+| `PUT`   | `/api/settings/memory`                  | Update elk veld van `MemorySettingsExtendedSchema` (in totaal 12 velden)                                      |
+| `GET`   | `/api/settings/qdrant`                  | Huidige Qdrant-instellingen (`QdrantSettingsSchema`)                                                          |
+| `PUT`   | `/api/settings/qdrant`                  | Update Qdrant-instellingen. Lichaam: `QdrantSettingsUpdateSchema`. `apiKey` = lege string verwijdert sleutel. |
+| `GET`   | `/api/settings/qdrant/health`           | Liveness-test tegen geconfigureerde Qdrant instantie. Retourneert `QdrantHealthResultSchema`.                 |
+| `POST`  | `/api/settings/qdrant/search`           | Semantische zoektest tegen Qdrant. Lichaam: `QdrantSearchSchema` (`query`, `topK`).                           |
+| `POST`  | `/api/settings/qdrant/cleanup`          | Verwijder Qdrant punten voor verlopen/oude herinneringen.                                                     |
+| `GET`   | `/api/settings/qdrant/embedding-models` | Maak een lijst van inbeddingsmodellen die beschikbaar zijn voor Qdrant.                                       |
 
-De lijstquery van `/api/memory` ondersteunt paginering op basis van `page`
-(`parsePaginationParams`) **of** een onbewerkte `offset` — wanneer `offset`
-aanwezig is, heeft deze voorrang en wordt een afgeleide `page` berekend voor de
-responsstructuur.
+De `/api/memory`-lijstquery ondersteunt `page` -based paginering (`parsePaginationParams`)** of** ruwe `offset` — wanneer `offset` aanwezig is, heeft het voorrang en wordt een afgeleide `page` berekend voor de responsvorm.
 
 ## MCP-tools (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -529,46 +526,39 @@ metadata?}` → omhult `createMemory()`. Accepteert alleen de 4 canonieke typen:
 
 Zie [MCP-SERVER.md](./MCP-SERVER.md) voor details over transport en bereik.
 
-## Dashboard (Memory Studio)
+## Dashboard (Geheugenstudio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` is nu een **Studio met 3 tabbladen**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` is nu a** Studio met 3 tabbladen** :
 
-### Tabblad: Geheugens
+### Tabblad: Herinneringen
 
-- Conceptkaart (inklapbare uitleg over "Hoe het werkt").
-- Realtime lijst, zoeken en paginering (debounce van 300 ms).
-- Typefilter (`factual` / `episodic` / `procedural` / `semantic` / alle).
-- Modaal venster om geheugen toe te voegen (sleutel, inhoud, type).
+- Conceptkaart (opvouwbare uitleg "Hoe het werkt").
+- Realtime lijst, zoeken en paginering (300 ms gedebounced).
+- Type filter (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Modaal geheugen toevoegen (sleutel, inhoud, type).
 - Inline bewerken (potloodknop → `PUT /api/memory/[id]`).
-- Verwijderen per rij (met bevestigingsvenster).
-- JSON-export van de huidige pagina; JSON-import via bestandskiezer.
+- Knop "Sleutel toewijzen" op herinneringen die geen bestaande API sleutel bezit (`PUT /api/memory/[id]` met `apiKeyId`).
+- Verwijderen per rij (met bevestigingsdialoog).
+- JSON export van de huidige pagina; JSON importeren via bestandskiezer.
 - Statistiekkaarten: `totalEntries`, `tokensUsed`, `hitRate`.
-- Knop "Oude items comprimeren" → `POST /api/memory/summarize` (een dry-run
-  toont eerst het aantal kandidaten, waarna om bevestiging wordt gevraagd).
-- Een groene/rode gezondheidsindicator aangestuurd door `GET /api/memory/health`.
+- Knop "Compact oud" → `POST /api/memory/summarize` (proefdraaien toont eerst het aantal kandidaten en bevestigt vervolgens).
+- Een green/red gezondheidspunt aangedreven door `GET /api/memory/health`.
 
 ### Tabblad: Speeltuin
 
-- Queryinvoer + strategie-selector (Exact / Semantisch / Hybride) + tokenbudget.
-- "Simuleren" → `POST /api/memory/retrieve-preview` — toont gerangschikte
-  resultaten met `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Resolutiepaneel dat toont welke insluitingsbron/vectoropslag is gebruikt en
-  of er een fallback heeft plaatsgevonden.
+- Query-invoer +-strategieselector (Exact / Semantisch / Hybride) +-tokenbudget.
+- "Simuleer" → `POST /api/memory/retrieve-preview` — toont gerangschikte resultaten met `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Resolutiepaneel dat laat zien welke inbeddingsbron/vectoropslag is gebruikt en of er een terugval heeft plaatsgevonden.
 
-### Tabblad: Engine
+### Tabblad: Motor
 
-- Statuspaneel van de engine (keyword-FTS5-chip, insluitingschip,
-  vectoropslagchip, Qdrant-gezondheidschip, rerank-chip).
+- Motorstatuspaneel (trefwoord FTS5 chip, inbeddingschip, vectoropslagchip, Qdrant gezondheidschip, herrangschikkingschip).
 - Knop "Nu opnieuw indexeren" → `POST /api/memory/reindex`.
-- Selector voor insluitingsbron (auto / remote / static / transformers +
-  schakelaars).
-- Qdrant-configuratiekaart (inschakelschakelaar, host/poort/verzameling/sleutel,
-  verbinding testen, semantische zoektest, opschonen).
-- Rerank-configuratiekaart (inschakelschakelaar, provider-/modelselector).
+- Bronkeuzeschakelaar insluiten (automatisch / op afstand / statisch / transformatoren + schakelt).
+- Qdrant-configuratiekaart (schakelaar inschakelen, host/port/collection/key, verbinding testen, semantische zoektest, opschonen).
+- Configuratiekaart opnieuw rangschikken (schakelaar inschakelen, provider/model selector).
 
-Geheugen- en Qdrant-instellingen zijn ook beschikbaar onder
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) voor
-de oudere/globale instellingeninterface.
+Geheugen- en Qdrant-instellingen bevinden zich ook onder `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) voor het legacy/global instellingenoppervlak.
 
 ## Caching
 

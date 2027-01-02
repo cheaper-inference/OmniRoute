@@ -6,11 +6,13 @@
 
 > **TL;DR** — trí ordú, críochphointe áitiúil amháin, náid táillí míosúla. Gan aon bhilleáil SaaS, gan aonrú il-tionónta, gan aon leannán próiseála pras a óstáil. Téann do leideanna díreach chuig an soláthraí a roghnaíonn tú.
 
+<!-- -->
+
 > **Nóta leagan:** baineann an sreabhadh seo ó** v3.8.51** ar. Níl an dá chomhad a úsáideann sé (`docker-compose.selfhost.yml` agus `.env.selfhost.example`) i v3.8.50 nó in aon chlib níos luaithe. Ar v3.8.50, bain úsáid as an [sreabhadh `docker run` aon-choimeádán sa Treoir Docker](../guides/DOCKER_GUIDE.md#quick-run) ina ionad sin.
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -41,23 +43,23 @@ Is é `docker-compose.selfhost.yml` forleagan KISS :** ordú amháin, íomhá fo
 - ~ 2 GB RAM saor in aisce (féach [Méid](#sizing-the-container) ).
 - Eochair API soláthraí ó aon soláthraí a fhaigheann tacaíocht (OpenAI, Anthropic, Google, nó ceann de na [79 soláthraí a bhfuil rochtain saor in aisce acu](./FREE-TIERS-GUIDE.md) ).
 
-Níl aon uirlisí tógála, gan Nód, ní gá clón git: íoslódálann tú dhá chomhad (an comhad cumadóireachta agus an teimpléad env, Céim 1) agus tarraingítear an íomhá.
+Gan aon uirlisí tógála, gan Nód, ní gá git clone : íoslódálann tú dhá chomhad (an comhad cumadóireachta agus an teimpléad env, Céim 1) agus tarraingítear an íomhá.
 
 ---
 
 ## Céim 1 — (1 nóiméad)
 
-Íoslódáil an dá chomhad féin-óstach isteach i eolaire folamh, pinte chuig an gclib scaoileadh, agus cruthaigh do `.env` ón teimpléad:
+Íoslódáil an dá chomhad féin-óstach isteach i eolaire folamh agus cruthaigh do `.env` ón teimpléad. Tá an scaoileadh is déanaí ag brainse `main` :
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(Ag obair ó chlón git de v3.8.51 nó níos déanaí? Tá an dá chomhad ag an bhfréamh repo; níl le déanamh ach an `cp` a rith.)
+(Ag obair ó git clone de v3.8.51 nó níos déanaí? Tá an dá chomhad ag an bhfréamh repo; níl le déanamh ach an `cp` a rith.)
 
 Léann an comhad cumadóireachta**`./.env` in aice le `docker-compose.selfhost.yml`** (`env_file: .env`). Déanann sé** nach bhfuil** léigh `~/.omniroute/.env`: baineann an comhad sin leis an suiteáil npm CLI ( ordú `omniroute`, féach [Tógáil dénártha áitiúil](#local-binary-build-optional) ) agus níl aon éifeacht aige ar an sreabhadh Docker.
 
@@ -68,7 +70,7 @@ REQUIRE_API_KEY=true          # was false — lock the endpoint down
 APP_BIND_HOST=127.0.0.1       # keep loopback; see "Exposing" only if needed
 ```
 
-Éilíonn `REQUIRE_API_KEY=true` go mbíonn eochair `/v1` ag teastáil le haghaidh iarratais API (feidhmíonn seisiún deais logáilte isteach freisin), agus teastaíonn logáil isteach ón deais nuair a bhíonn pasfhocal ann. Ar an gcéad chuairt cruthaíonn tú an pasfhocal logáil isteach i draoi bordála an deais; Gan bacadh leis an gcéim sin, bainfear logáil isteach ar an painéal, fiú le `REQUIRE_API_KEY=true`. Déanann Docker port-forwarding cuma do bhrabhsálaí neamh-áitiúil don choimeádán, mar sin tar éis duit an pasfhocal a chur isteach iarrann an draoi comhartha bootstrap aonuaire, a phriontálann an coimeádán chuig a loga ag an nóiméad sin:
+Éilíonn `REQUIRE_API_KEY=true` go mbíonn eochair API ag teastáil ó iarratais `/v1` (feidhmíonn seisiún deais logáilte isteach freisin), agus teastaíonn logáil isteach ón deais nuair a bhíonn pasfhocal ann. Ar an gcéad chuairt cruthaíonn tú an pasfhocal logáil isteach i draoi bordála an deais; Gan bacadh leis an gcéim sin, bainfear logáil isteach ar an painéal, fiú le `REQUIRE_API_KEY=true`. Déanann Docker port-forwarding cuma do bhrabhsálaí neamh-áitiúil don choimeádán, mar sin tar éis duit an pasfhocal a chur isteach iarrann an draoi comhartha bootstrap aonuaire, a phriontálann an coimeádán chuig a loga ag an nóiméad sin:
 
 ```bash
 docker logs omniroute | grep BOOTSTRAP
@@ -84,7 +86,7 @@ Tá mainneachtainí ciallmhara ag na hathróga eile (`DASHBOARD_PORT`, `API_PORT
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Tarraingíonn `cheaperinference/omniroute:latest` (il-áirse AMD64 + ARM64, ~ 530 MB comhbhrúite) agus `redis:8.8.5-alpine`, tosaíonn an dá cheann, agus fanann sé go mbeidh Redis sláintiúil roimh bhuataisí an aip.
+Tarraingíonn `cheaperinference/omniroute:latest` (il-áirse AMD64 + ARM64, ~ 530 MB comhbhrúite) agus `redis:8.8.6-alpine`, tosaíonn an dá cheann, agus fanann sé go mbeidh Redis sláintiúil roimh bhuataisí an aip.
 
 ### Céim 3 — Fíoraigh (30 s)
 
@@ -151,11 +153,11 @@ Is é an chuimhne uasteorainn gcarn V8; maoláin dhúchasacha (SQLite, ONNX, bet
 An fearr leat dénártha ná Docker? Is é an cód céanna atá sa phacáiste npm:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
-Ritheann sé seo an freastalaí Next.js standalone go díreach ar do óstach, ar na calafoirt céanna. Coinníonn sé a shonraí agus a `.env` i `~/.omniroute` de réir réamhshocraithe (nuair nach bhfuil `~/.omniroute` ann: `%APPDATA%\omniroute` ar Windows, nó `$XDG_CONFIG_HOME/omniroute` nuair a shocraítear an athróg sin; sáraíonn `$DATA_DIR` iad seo go léir), ní sa eolaire `./data` a ghléasann an sreabhadh Docker. Úsáid é nuair nach féidir leat Docker a rith (m.sh. VM faoi ghlas ). Is é an cosán coimeádáin thuas an réamhshocrú molta toisc go ndéanann sé an t-am rite beacht a ndearnadh tástáil air leis an íomhá a chumhdach.
+Ritheann sé seo an freastalaí Next.js standalone go díreach ar d'óstach, ar na calafoirt chéanna. Coinníonn sé a shonraí agus a `.env` i `~/.omniroute` de réir réamhshocraithe (nuair nach bhfuil `~/.omniroute` ann: `%APPDATA%\omniroute` ar Windows, nó `$XDG_CONFIG_HOME/omniroute` nuair a shocraítear an athróg sin; sáraíonn `$DATA_DIR` iad seo go léir), ní sa eolaire `./data` a ghléasann an sreabhadh Docker. Úsáid é nuair nach féidir leat Docker a rith (m.sh. VM faoi ghlas ). Is é an cosán coimeádáin thuas an réamhshocrú molta toisc go ndéanann sé an t-am rite beacht ar tástáladh an íomhá a chúngú.
 
 Ón bhfoinse (forbairt amháin — ní cosán imlonnaithe):
 
@@ -172,30 +174,54 @@ npm run build && npm start
 
 **Ná déan** smeach `APP_BIND_HOST=0.0.0.0` agus `REQUIRE_API_KEY=false`. Foilsíonn sé sin seachfhreastalaí `/v1` oscailte ar gach comhéadan LAN/WAN — is féidir le duine ar bith ar an líonra cuótaí do sholáthraí a dhó. Tá an t-ordú socraithe:
 
-1. Socraigh `REQUIRE_API_KEY=true` i `.env`.
+1. Socraigh `REQUIRE_API_KEY=true` i `.env`, ansin atosaigh OmniRoute: ní léann sé an comhad sin ach amháin nuair a thosaíonn sé. Le Docker Compose, reáchtáil `docker compose -f docker-compose.selfhost.yml up -d` arís, toisc go gcoimeádann `docker restart` an seanluach.
 2. Cruthaigh an focal faire logáil isteach sa draoi bordála (féach thuas) agus logáil isteach.
 3. _Ach ansin_ socraigh `APP_BIND_HOST=0.0.0.0` (nó cuir seachfhreastalaí cúlfhorfheidhmithe chun tosaigh agus coinnigh lúb siar).
 
-Le haghaidh TLS / a fearainn, reáchtáil Caddy nó Traefik chun tosaigh agus fág `APP_BIND_HOST` ag `127.0.0.1`. Féach ar na rannóga [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) agus [Cloudflare Thapa Tollán](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) le haghaidh cóip-greamaigh cumraíochtaí droim ar ais-seachfhreastalaí.
+Le haghaidh TLS / a fearainn, rith Caddy nó Traefik chun tosaigh agus fág `APP_BIND_HOST` ag `127.0.0.1`. Féach ar na hailt [DOCKER_GUIDE — Caddy HTTPS](../guides/DOCKER_GUIDE.md#docker-compose-with-caddy-https-auto-tls) agus [Cloudflare Thapa Tollán](../guides/DOCKER_GUIDE.md#cloudflare-quick-tunnel) le haghaidh cóip-greamaigh cumraíochtaí droim ar ais-seachfhreastalaí.
 
 ---
 
 ## Sonraí, cúltacaí, agus athshocrú
 
 - **Sonraí dir** : `./data` (ceangailte le `/app/data`). Tá gach SQLite DBs, ascnaimh, rian iniúchta, agus eochracha soláthraí criptithe ina gcónaí anseo.
-- **Cúltacaí** : tá auto-cúltaca SQLite ar siúl de réir réamhshocraithe (`DISABLE_SQLITE_AUTO_BACKUP` díshocraithe cumasaithe → ). Le haghaidh pictiúr láimhe:
+- **Cúltacaí** : tá auto-cúltaca SQLite ar siúl de réir réamhshocraithe (tá `DISABLE_SQLITE_AUTO_BACKUP` díshocraithe cumasaithe → ). Le haghaidh cúltaca láimhe, oscail** Socruithe** →** Ginearálta** →** Stóráil** sa painéal agus cliceáil** Cúltaca Anois** .** Féach ar Chúltaca** ar an gcárta céanna restores amháin, agus** Bunachar Sonraí Easpórtála** Íoslódáil cóip le coinneáil ar mheaisín eile.** Bunachar Sonraí Iompórtála** luchtú an chóip sin ar ais.
+
+  Ní dhéanann an chóip amháin do dhintiúir soláthraí a aisghabháil. Tá siad criptithe, agus tá an eochair i `./data/server.env`, a chruthaíonn OmniRoute ar an gcéad thús. Coinnigh an comhad sin leis an gcóip, in áit phríobháideach, toisc go scaoileann sé na dintiúir. Má shocraigh tú `STORAGE_ENCRYPTION_KEY` i `.env`, coinnigh an luach sin ina ionad.
+
+  Má ritheann tú Compose ó chlón den stór, déan dhá script ar ais suas agus ar ais ón ósta. Stop OmniRoute sula ritheann tú ceann amháin:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  Athchóirigh le `./bin/restore-data.sh`.
-- **Athshocraigh pasfhocal an deais** :
+
+  Chun cúltaca:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  Chun a chur ar ais:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Ansin cuir tús le OmniRoute arís:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  Má bhí `sudo` ag teastáil uait do na scripteanna, rith `sudo chown -R 1000:1000 ./data` sula dtosaíonn tú é (féach an iontráil `EACCES` in [eagrán coitianta](#common-issues) ).
+
+- **Athshocraigh pasfhocal an deais** (v3.8.57 nó níos déanaí):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **Beartais a athshocrú** (routing/failover/quota le réamhshocruithe na monarchan):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  Cúpla soicind ina dhiaidh sin is féidir leat síniú isteach leis an bpasfhocal nua. Le haghaidh íomhánna níos sine, npm agus an aip deisce, féach [Dearmad ar Phasfhocal an Deais](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -204,7 +230,7 @@ Le haghaidh TLS / a fearainn, reáchtáil Caddy nó Traefik chun tosaigh agus f�
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-Níl na comhaid féin-óstach i do eolaire reatha. Íoslódáil iad ar dtús (féach [Céim 1](#step-1--configure-1-min) ); seoltar siad ó v3.8.51 ar aghaidh, mar sin níl an URLs clibe-pinned ann do v3.8.50 nó níos luaithe. Ar v3.8.50 úsáid an [sreabhadh `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
+Níl na comhaid féin-óstach i do eolaire reatha. Íoslódáil iad ar dtús (féach [Céim 1](#step-1--configure-1-min) ). Tá siad le haghaidh v3.8.51 agus níos déanaí. Ar v3.8.50 úsáid an [sreabhadh `docker run`](../guides/DOCKER_GUIDE.md#quick-run).
 </details>
 
 <details>
@@ -250,7 +276,7 @@ Dhá bhealach chun é a dheisiú, gan an réamhshocrú doiciméadaithe a athrú:
 - **`chown` an t-óstach dir** chuig úsáideoir an choimeádáin ionas go mbeidh an gléas ceangailteach inscríofa. Ritheann an íomhá mar an t-úsáideoir `node` (UID/GID 1000): `sudo chown -R 1000:1000 ./data`.
 - **Diúltú isteach imleabhar ainmnithe atá á bhainistiú ag Docker** in ionad an cheangail mount: i `docker-compose.selfhost.yml`, déan trácht ar an líne `- ./data:/app/data` agus déan trácht ar an rogha eile `- omniroute-data:/app/data` díreach faoina bhun, móide an iontráil `omniroute-data:` faoin `volumes:` barrleibhéil . Tabhair faoi deara go n-athraíonn sé seo an áit ina gcónaíonn do shonraí:
   - tosaíonn imleabhar nua ainmnithe** folamh** — ar shuiteáil atá ann cheana féin, cóipeáil `./data` isteach ann ar dtús, nó tosóidh OmniRoute mar shampla úr;
-  - `bin/snapshot-data.sh` agus `bin/restore-data.sh` read/write `./data` ar an ósta go díreach, mar sin ní fheicfidh siad inneachar imleabhar ainmnithe ach amháin má dhéanann tú cúltaca ar leithligh é, mar shampla:
+  - Oibríonn `bin/snapshot-data.sh` agus `bin/restore-data.sh` ar eolaire an óstaigh, mar sin ní fheiceann siad imleabhar ainmnithe. Cúltaca ar leithligh é, mar shampla:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -263,7 +289,7 @@ Dhá bhealach chun é a dheisiú, gan an réamhshocrú doiciméadaithe a athrú:
 <summary>Theipeann ar sholáthraithe fianán gréasáin (Gemini Web, Claude Turnstile).
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
-Longa an íomhá `base` gan Cróimiam. Úsáideann an cumadóireacht féin-óstach an íomhá `base` foilsithe. Do sholáthróirí fianán gréasáin, aistrigh go dtí an cumadóireacht iomlán leis an bpróifíl `web` (a chruinníonn Playwright/Chromium):
+Longa an íomhá `base` gan Cróimiam. Úsáideann an cumadóireacht féin-óstach an íomhá `base` foilsithe. Do sholáthraithe fianán gréasáin, aistrigh go dtí an cumadóireacht iomlán leis an bpróifíl `web` (a chudaíonn Playwright/Chromium):
 
 ```bash
 docker compose --profile web up -d
@@ -275,7 +301,7 @@ Féach [DOCKER_GUIDE — Próifílí ar Fáil](../guides/DOCKER_GUIDE.md#availab
 <details>
 <summary>Port 20128 in úsáid cheana féin</summary>
 
-Socraigh `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` i `.env` chuig calafoirt saor in aisce agus athreáchtáil `up -d`.
+Socraigh `DASHBOARD_PORT`, `API_PORT`, `LIVE_WS_PORT` i `.env` chun calafoirt saor in aisce agus athreáchtáil `up -d`.
 </details>
 
 ---
@@ -300,12 +326,12 @@ Sula nochtfaidh tú níos faide ná lúb siar:
 - [ ] `REQUIRE_API_KEY=true` i `.env`
 - [ ] Pasfhocal logáil isteach an deais socraithe sa draoi bordála chuig luach láidir uathúil
 - [ ] `APP_BIND_HOST` fágtha ag `127.0.0.1` _unless_ taobh thiar de seachfhreastalaí a fhorghníomhaíonn an t-údar
-- [ ] TLS críochnaithe ag Caddy/Traefik/Cloudflare chun tosaigh (ní gnáth HTTP ar WAN)
+- [ ] TLS críochnaithe ag Caddy/Traefik/Cloudflare chun tosaigh (ní gnách HTTP ar WAN)
 - [ ] Redis gan foilsiú don ósta (tá an cumadóir féin-óstach i bhfeidhm cheana féin)
-- [ ] tacaíocht rialta toirt `./data` suas (`bin/snapshot-data.sh`)
+- [ ] `./data` cúltaca rialta, lena eochair criptithe (féach [Sonraí, cúltacaí, agus athshocrú](#data-backups-and-resets) )
 - [ ] Eochracha an tsoláthraí rothlaithe de réir bheartas an tsoláthraí féin
 
-Le haghaidh gné iomlán iniúchta slabhra soláthair / íomhá / spleáchais, féach [SECURITY.md](../../SECURITY.md) agus [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
+Le haghaidh gné iomlán an tslabhra soláthair / íomhá / iniúchta spleáchais, féach [SECURITY.md](../../SECURITY.md) agus [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md).
 
 ---
 

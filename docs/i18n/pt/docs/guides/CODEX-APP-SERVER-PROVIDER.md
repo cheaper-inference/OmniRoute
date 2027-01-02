@@ -61,11 +61,27 @@ Aberto** Limites de utilização do fornecedor →** para ver as janelas de util
 
 Uma reposição confirmada não limpa o tempo de espera da quota local de OmniRoute para a ligação por predefinição: o tempo de espera chega ao fim. Ative o sinalizador de recurso `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` para o limpar e o modelo Codex quota-family da ligação será bloqueado assim que uma nova leitura do mesmo daemon e conta reportar que o uso normal é permitido novamente.
 
+### Comandos executados pelo próprio Codex
+
+Por predefinição, Codex não executa comandos no host do servidor de aplicações: OmniRoute inicia cada thread sem um ambiente de execução, pelo que Codex não pode executar os seus próprios comandos, editar ficheiros ou abrir imagens aí. As ferramentas do seu cliente funcionam normalmente. Isto precisa Codex CLI 0.125.0 ou mais recente no servidor de aplicações. Um CLI mais antigo ignora a configuração e mantém as suas próprias ferramentas disponíveis. A configuração não controla os servidores MCP que adiciona ao próprio `config.toml` do servidor de aplicações.
+
+Para permitir que Codex execute comandos aí, defina `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` ou `codexAppServerAllowCommands: "true"` no `providerSpecificData` da ligação. Cada cliente que pode utilizar este fornecedor pode executar comandos, por isso execute o servidor de aplicações como um utilizador que pode ler apenas o que esses comandos necessitam.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (ou `codexAppServerSandbox`) define os limites destes comandos. Não os liga nem desliga:
+
+| Valor                        | O que os comandos podem fazer                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `read-only`                  | Leia todos os ficheiros que o utilizador do servidor de aplicações pode ler. Não escreva nada.                 |
+| `workspace-write` _(padrão)_ | O mesmo lê e escreve no directório de trabalho (`OMNIROUTE_CODEX_APPSERVER_CWD`) e nos directório temporários. |
+| `danger-full-access`         | Sem caixa de areia.                                                                                            |
+
+Os threads são efémeros: Codex não os guarda no disco do servidor de aplicações, pelo que `codex resume` não os encontra. Os threads guardados por uma versão anterior OmniRoute permanecem nesse disco.
+
 ### Modo persistente
 
 Envie `persistent_mode: true` (ou `reasoning.effort: "persistent"`) para `POST /v1/responses` para deixar uma curva funcionar até 24 horas. O servidor de aplicações deve executar Codex CLI 0.178.0 ou mais recente, estar ligado e listar `persistent` entre os esforços suportados pelo modelo. Caso contrário, o pedido falhará com um código de erro `persistent_*` antes do início do turno.
 
-Num pedido sem streaming, adicione `background: true` para obter um ID de resposta enquanto o turno continua a ser executado. Utilize este id para ler o estado, cancelar a curva ou conduzi-la. Consulte [Respostas em segundo plano e persistentes](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Envie o pedido com `stream: true`. Um pedido sem streaming com `background: true` falha com 502 enquanto o turno continua a ser executado, e um turno em execução ainda não pode ser lido, cancelado ou direcionado por id. Consulte [Respostas em segundo plano e persistentes](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Cenários de implantação
 

@@ -6,11 +6,13 @@
 
 > **TL;DR** — তিনটি কমান্ড, একটি স্থানীয় শেষ পয়েন্ট, শূন্য মাসিক ফি। কোন SaaS বিলিং নেই, কোন মাল্টি-টেন্যান্ট আইসোলেশন নেই, কোন হোস্টেড প্রম্পট-প্রসেসিং হপ নেই। আপনার প্রম্পট সরাসরি আপনার বেছে নেওয়া প্রদানকারীর কাছে যায়।
 
+<!-- -->
+
 > **সংস্করণ নোট:** এই প্রবাহ থেকে প্রযোজ্য** v3.8.51** অন এটি যে দুটি ফাইল ব্যবহার করে (`docker-compose.selfhost.yml` এবং `.env.selfhost.example`) সেটি v3.8.50 বা আগের কোনো ট্যাগে নেই। v3.8.50-এ, পরিবর্তে [Docker গাইডে একক-ধারক `docker run` ফ্লো](../guides/DOCKER_GUIDE.md#quick-run) ব্যবহার করুন।
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -39,25 +41,25 @@ OmniRoute প্রোফাইল সহ একটি পরিশীলিত 
 
 - কম্পোজ v2 প্লাগইন সহ Docker ইঞ্জিন 24 + (বা Docker ডেস্কটপ 4.30 +)।
 - ~ 2 GB RAM বিনামূল্যে ( [সাইজিং](#sizing-the-container) দেখুন)।
-- যেকোনো সমর্থিত প্রদানকারীর (OpenAI, Anthropic, Google, অথবা [বিনামূল্যে অ্যাক্সেস সহ 79টি প্রদানকারীর](./FREE-TIERS-GUIDE.md) একটি) থেকে একটি প্রদানকারী API কী।
+- যেকোন সমর্থিত প্রদানকারীর (OpenAI, Anthropic, Google, অথবা [বিনামূল্যে অ্যাক্সেস সহ 79টি প্রদানকারীর](./FREE-TIERS-GUIDE.md) একটি) থেকে একটি প্রদানকারী API কী।
 
-কোনও বিল্ড টুলচেন নেই, কোনও নোড নেই, কোনও গিট ক্লোনের প্রয়োজন নেই: আপনি দুটি ফাইল ডাউনলোড করেন (কম্পোজ ফাইল এবং এনভি টেমপ্লেট, ধাপ 1) এবং চিত্রটি টানা হয়।
+কোন বিল্ড টুলচেন, কোন নোড, কোন git clone প্রয়োজন নেই: আপনি দুটি ফাইল ডাউনলোড করুন (কম্পোজ ফাইল এবং env টেমপ্লেট, ধাপ 1) এবং ছবিটি টানা হয়।
 
 ---
 
 ## ধাপ 1 — কনফিগার করুন (1 মিনিট)
 
-রিলিজ ট্যাগে পিন করা একটি খালি ডিরেক্টরিতে দুটি স্ব-হোস্ট ফাইল ডাউনলোড করুন এবং টেমপ্লেট থেকে আপনার `.env` তৈরি করুন:
+দুটি স্ব-হোস্ট ফাইল একটি খালি ডিরেক্টরিতে ডাউনলোড করুন এবং টেমপ্লেট থেকে আপনার `.env` তৈরি করুন। `main` শাখা সর্বশেষ রিলিজ ধারণ করে:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
 ```
 
-(v3.8.51 বা তার পরের গিট ক্লোন থেকে কাজ করছেন? উভয় ফাইলই রেপো রুটে আছে; শুধু `cp` চালান।)
+(v3.8.51 বা তার পরবর্তী git clone থেকে কাজ করছেন? উভয় ফাইলই রেপো রুটে আছে; শুধু `cp` চালান।)
 
 কম্পোজ ফাইলটি পড়ে** `docker-compose.selfhost.yml` এর পাশে`./.env`** (`env_file: .env`) এটা করে** না** `~/.omniroute/.env` পড়ুন : সেই ফাইলটি npm CLI install এর অন্তর্গত (`omniroute` কমান্ড, [স্থানীয় বাইনারি বিল্ড](#local-binary-build-optional) দেখুন) এবং Docker প্রবাহের উপর কোন প্রভাব নেই।
 
@@ -84,7 +86,7 @@ docker logs omniroute | grep BOOTSTRAP
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-`cheaperinference/omniroute:latest` (মাল্টি-আর্ক AMD64 + ARM64, ~ 530 MB সংকুচিত) এবং `redis:8.8.5-alpine`, উভয়ই শুরু করে এবং অ্যাপ বুট হওয়ার আগে Redis সুস্থ হওয়ার জন্য অপেক্ষা করে।
+`cheaperinference/omniroute:latest` (মাল্টি-আর্ক AMD64 + ARM64, ~ 530 MB সংকুচিত) এবং `redis:8.8.6-alpine`, উভয়ই শুরু করে এবং অ্যাপ বুট হওয়ার আগে Redis সুস্থ হওয়ার জন্য অপেক্ষা করে।
 
 ### ধাপ 3 — যাচাই করুন (30 s)
 
@@ -102,7 +104,7 @@ docker inspect --format '{{.State.Health.Status}}' omniroute
 http://127.0.0.1:20128
 ```
 
-~ 300 s `up -d` এর মধ্যে এন্ডপয়েন্টটি স্থানীয়ভাবে পৌঁছানো যায় এবং স্বাস্থ্য পরীক্ষা হল স্ব-হোস্ট ইস্যু থেকে গ্রহণযোগ্যতা বার `healthy` — ।
+~ 300 s `up -d` এর মধ্যে এন্ডপয়েন্টটি স্থানীয়ভাবে পৌঁছানো যায় এবং স্বাস্থ্য পরীক্ষা হল স্ব-হোস্ট ইস্যু থেকে গ্রহণযোগ্যতা বার `healthy` —।
 
 ---
 
@@ -128,7 +130,7 @@ http://127.0.0.1:20128
 http://127.0.0.1:20128/v1
 ```
 
-প্রদানকারীর পছন্দের জন্য, [ফ্রি টিয়ার্স গাইড](./FREE-TIERS-GUIDE.md) দেখুন — OmniRoute 79টি প্রদানকারীকে একটি শেষ পয়েন্টের পিছনে বিনামূল্যে অ্যাক্সেস দেয়, যাতে আপনি প্রতি অনুরোধের জন্য সেরা বিনামূল্যের বিকল্পটি বেছে নিতে `model: "auto"` চালাতে পারেন।
+প্রদানকারীর পছন্দের জন্য, [ফ্রি টিয়ার্স গাইড](./FREE-TIERS-GUIDE.md) দেখুন — OmniRoute 79 প্রদানকারীকে বিনামূল্যে অ্যাক্সেস সহ একটি শেষ পয়েন্টের পিছনে রাখে, যাতে আপনি অনুরোধ প্রতি সেরা বিনামূল্যের বিকল্পটি বেছে নিতে `model: "auto"` চালাতে পারেন।
 
 ---
 
@@ -151,7 +153,7 @@ OMNIROUTE_MEMORY_MB=4096
 Docker চেয়ে একটি বাইনারি পছন্দ করেন? npm প্যাকেজ একই কোড:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -172,7 +174,7 @@ npm run build && npm start
 
 **করবেন না** `APP_BIND_HOST=0.0.0.0` উল্টান যখন `REQUIRE_API_KEY=false`. এটি প্রতিটি LAN/WAN ইন্টারফেসে একটি খোলা `/v1` প্রক্সি প্রকাশ করে — নেটওয়ার্কের যে কেউ আপনার প্রদানকারীর কোটা বার্ন করতে পারে। অর্ডার স্থির করা হয়েছে:
 
-1. `.env` এ `REQUIRE_API_KEY=true` সেট করুন।
+1. `.env` এ `REQUIRE_API_KEY=true` সেট করুন, তারপর OmniRoute পুনরায় চালু করুন: এটি শুরু হলেই ফাইলটি পড়ে। Docker রচনার সাথে, `docker compose -f docker-compose.selfhost.yml up -d` আবার চালান, কারণ `docker restart` পুরানো মান রাখে।
 2. অনবোর্ডিং উইজার্ডে লগইন পাসওয়ার্ড তৈরি করুন (উপরে দেখুন) এবং লগ ইন করুন।
 3. _শুধুমাত্র তখন_ `APP_BIND_HOST=0.0.0.0` সেট করুন (অথবা সামনে একটি প্রমাণীকরণ-প্রয়োগকারী বিপরীত প্রক্সি রাখুন এবং লুপব্যাক রাখুন)।
 
@@ -183,19 +185,43 @@ TLS /a ডোমেনের জন্য, সামনে Caddy বা Traefik 
 ## ডেটা, ব্যাকআপ এবং রিসেট
 
 - **ডাটা ডির** : `./data` ( `/app/data` এ বাইন্ড-মাউন্ট করা)। সমস্ত SQLite DBs, মাইগ্রেশন, অডিট ট্রেইল এবং এনক্রিপ্ট করা প্রোভাইডার কী এখানে থাকে।
-- **ব্যাকআপ** : SQLite স্বয়ংক্রিয়-ব্যাকআপ ডিফল্টরূপে চালু আছে (`DISABLE_SQLITE_AUTO_BACKUP` → সক্ষম হয়নি)। একটি ম্যানুয়াল স্ন্যাপশটের জন্য:
+- **ব্যাকআপ** : SQLite স্বয়ংক্রিয়-ব্যাকআপ ডিফল্টরূপে চালু আছে (`DISABLE_SQLITE_AUTO_BACKUP` → সক্ষম হয়নি)। ম্যানুয়াল ব্যাকআপের জন্য, খুলুন** সেটিংস** →** সাধারণ** →** স্টোরেজ** ড্যাশবোর্ডে এবং ক্লিক করুন** এখনই ব্যাকআপ করুন** .** ব্যাকআপ দেখুন** একই কার্ডে একটি পুনরুদ্ধার করে, এবং** ডাটাবেস রপ্তানি করুন** অন্য মেশিনে রাখার জন্য একটি কপি ডাউনলোড করে।** ডাটাবেস আমদানি করুন** লোড যে কপি ফিরে.
+
+  শুধুমাত্র অনুলিপি আপনার প্রদানকারীর শংসাপত্র পুনরুদ্ধার করে না। এগুলি এনক্রিপ্ট করা হয়েছে, এবং কীটি `./data/server.env` তে রয়েছে, যা OmniRoute প্রথম শুরুতে তৈরি করে। অনুলিপি সহ সেই ফাইলটিকে একটি ব্যক্তিগত জায়গায় রাখুন, কারণ এটি শংসাপত্রগুলি আনলক করে। আপনি যদি `.env` এ `STORAGE_ENCRYPTION_KEY` সেট করেন, তার পরিবর্তে সেই মানটি রাখুন।
+
+  আপনি সংগ্রহস্থলের একটি ক্লোন থেকে রচনা চালালে, হোস্ট থেকে দুটি স্ক্রিপ্ট ব্যাক আপ এবং পুনরুদ্ধার করা হবে। যেকোনো একটি চালানোর আগে OmniRoute বন্ধ করুন:
+
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
-  `./bin/restore-data.sh` দিয়ে পুনরুদ্ধার করুন।
-- **ড্যাশবোর্ড পাসওয়ার্ড রিসেট করুন** :
+
+  ব্যাক আপ করতে:
+
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  পুনরুদ্ধার করতে:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  তারপর আবার OmniRoute শুরু করুন:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  আপনার যদি স্ক্রিপ্টগুলির জন্য `sudo` প্রয়োজন হয়, তাহলে আপনি এটি শুরু করার আগে `sudo chown -R 1000:1000 ./data` চালান ( [সাধারণ সমস্যাগুলিতে](#common-issues) `EACCES` এন্ট্রি দেখুন)।
+
+- **ড্যাশবোর্ড পাসওয়ার্ড রিসেট করুন** (v3.8.57 বা তার পরে):
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
-- **নীতিগুলি রিসেট করুন** (ফ্যাক্টরি ডিফল্টের জন্য routing/failover/quota ):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+
+  কয়েক সেকেন্ড পরে আপনি নতুন পাসওয়ার্ড দিয়ে সাইন ইন করতে পারেন। পুরোনো ছবি, npm এবং ডেস্কটপ অ্যাপের জন্য, [ড্যাশবোর্ড পাসওয়ার্ড ভুলে গেছেন](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password) দেখুন।
 
 ---
 
@@ -204,7 +230,7 @@ TLS /a ডোমেনের জন্য, সামনে Caddy বা Traefik 
 <details>
 <summary><code>cp: cannot stat '.env.selfhost.example': No such file or directory</code></summary>
 
-স্ব-হোস্ট ফাইলগুলি আপনার বর্তমান ডিরেক্টরিতে নেই। সেগুলি প্রথমে ডাউনলোড করুন ( [ধাপ 1](#step-1--configure-1-min) দেখুন); তারা v3.8.51 থেকে শিপ করে, তাই ট্যাগ-পিন করা URLs v3.8.50 বা তার আগের জন্য বিদ্যমান নেই। v3.8.50-এ [`docker run` ফ্লো](../guides/DOCKER_GUIDE.md#quick-run) ব্যবহার করুন।
+স্ব-হোস্ট ফাইলগুলি আপনার বর্তমান ডিরেক্টরিতে নেই। সেগুলি প্রথমে ডাউনলোড করুন ( [ধাপ 1](#step-1--configure-1-min) দেখুন)। সেগুলি v3.8.51 এবং তার পরের জন্য। v3.8.50-এ [`docker run` ফ্লো](../guides/DOCKER_GUIDE.md#quick-run) ব্যবহার করুন।
 </details>
 
 <details>
@@ -250,7 +276,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 - **`chown` হোস্ট ডির** কন্টেইনার ব্যবহারকারীর কাছে যাতে বাইন্ড মাউন্ট লেখার যোগ্য। ছবিটি `node` ব্যবহারকারী (UID/GID 1000): `sudo chown -R 1000:1000 ./data` হিসাবে চলে।
 - **ডকার-পরিচালিত নামযুক্ত ভলিউম বেছে নিন** বাইন্ড মাউন্টের পরিবর্তে: `docker-compose.selfhost.yml` তে, `- ./data:/app/data` লাইনটি মন্তব্য করুন এবং এটির ঠিক নীচে `- omniroute-data:/app/data` বিকল্পটি আনকমেন্ট করুন, এছাড়াও শীর্ষ-স্তরের `volumes:` অধীনে `omniroute-data:` এন্ট্রি। মনে রাখবেন যে আপনার ডেটা যেখানে থাকে সেখানে এটি পরিবর্তন করে:
   - একটি নতুন নামের ভলিউম শুরু হয়** খালি** একটি বিদ্যমান ইনস্টলে —, প্রথমে `./data` কপি করুন, অথবা OmniRoute একটি নতুন উদাহরণ হিসাবে বুট হবে;
-  - সরাসরি হোস্টে`bin/snapshot-data.sh` এবং `bin/restore-data.sh` read/write `./data`, তাই তারা একটি নামযুক্ত ভলিউমের বিষয়বস্তু দেখতে পাবে না যদি না আপনি এটিকে আলাদাভাবে ব্যাক আপ না করেন, উদাহরণস্বরূপ:
+  - `bin/snapshot-data.sh` এবং `bin/restore-data.sh` হোস্টের একটি ডিরেক্টরিতে কাজ করে, তাই তারা একটি নামযুক্ত ভলিউম দেখতে পায় না। এটি আলাদাভাবে ব্যাক আপ করুন, উদাহরণস্বরূপ:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -260,7 +286,7 @@ docker compose -f docker-compose.selfhost.yml up -d
 </details>
 
 <details>
-<summary>ওয়েব-কুকি প্রদানকারীরা (Gemini ওয়েব, Claude টার্নস্টাইল) এর সাথে ব্যর্থ হয়৷
+<summary>ওয়েব-কুকি প্রদানকারীরা (Gemini Web, Claude টার্নস্টাইল) এর সাথে ব্যর্থ হয়৷
 <code>Executable doesn't exist at .../ms-playwright/chromium</code></summary>
 
 `base` ইমেজ Chromium ছাড়াই পাঠানো হয়। স্ব-হোস্ট রচনাটি প্রকাশিত `base` চিত্র ব্যবহার করে। ওয়েব-কুকি প্রদানকারীদের জন্য, `web` প্রোফাইলের সাথে সম্পূর্ণ রচনায় স্যুইচ করুন (যা Playwright/Chromium কে বান্ডিল করে):
@@ -300,9 +326,9 @@ docker compose --profile web up -d
 - [ ] `REQUIRE_API_KEY=true` তে `.env`
 - [ ] ড্যাশবোর্ড লগইন পাসওয়ার্ড অনবোর্ডিং উইজার্ডে একটি শক্তিশালী, অনন্য মান সেট করা হয়েছে
 - [ ] `APP_BIND_HOST` `127.0.0.1` এ ছেড়ে গেছে _unless_ একটি প্রমাণ-প্রয়োগকারী প্রক্সির পিছনে
-- [ ] TLS terminated by Caddy/Traefik/Cloudflare in front (never plain HTTP on WAN)
+- [ ] TLS সামনে Caddy/Traefik/Cloudflare দ্বারা সমাপ্ত (কখনও WAN এ সরল HTTP নয়)
 - [ ] Redis হোস্টে প্রকাশিত হয়নি (স্ব-হোস্ট রচনাটি ইতিমধ্যে এটি প্রয়োগ করে)
-- [ ] `./data` ভলিউম নিয়মিত ব্যাক আপ (`bin/snapshot-data.sh`)
+- [ ] `./data` এর এনক্রিপশন কী সহ নিয়মিত ব্যাক আপ করা হয় ( [ডেটা, ব্যাকআপ এবং রিসেট](#data-backups-and-resets) দেখুন)
 - [ ] প্রদানকারীর কীগুলি প্রদানকারীর নিজস্ব নীতি অনুযায়ী ঘোরানো হয়
 
 সম্পূর্ণ সাপ্লাই-চেইন/ইমেজ/নির্ভরতা অডিট ডাইমেনশনের জন্য, [SECURITY.md](../../SECURITY.md) এবং [SUPPLY_CHAIN](../security/SUPPLY_CHAIN.md) দেখুন।

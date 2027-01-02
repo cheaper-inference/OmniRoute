@@ -46,7 +46,7 @@ edustajana verkko- tai lähitapahtumassa.
 
 Loukkaavasta, häiritsevästä tai muuten sopimattomasta käytöksestä voidaan ilmoittaa täytäntöönpanosta vastaaville yhteisön johtajille avaamalla yksityinen turvallisuusneuvonta osoitteessa
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-tai lähettämällä sähköpostia ylläpitäjälle osoitteeseen diegosouza.pw@outlook.com. Katso tietoturvaan liittyvät tapahtumat kohdasta [`SECURITY.md`](SECURITY.md). Kaikki valitukset käsitellään ja tutkitaan nopeasti ja oikeudenmukaisesti.
+tai lähettämällä sähköpostia ylläpidolle osoitteeseen <diegosouza.pw@outlook.com>. Katso turvallisuuden kannalta arkaluonteiset tapahtumat kohdasta [`SECURITY.md`](SECURITY.md). Kaikki valitukset käsitellään ja tutkitaan nopeasti ja oikeudenmukaisesti.
 
 Kaikki yhteisön johtajat ovat velvollisia kunnioittamaan tapahtumien raportoijan yksityisyyttä ja turvallisuutta.
 
@@ -78,17 +78,15 @@ Yhteisön johtajat noudattavat näitä yhteisövaikutuksia koskevia ohjeita mä�
 
 **Seuraus**: Pysyvä kielto osallistua minkäänlaiseen julkiseen vuorovaikutukseen yhteisössä.
 
-## Attribution
+## Nimeäminen
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Nämä käytännesäännöt on mukautettu [Contributor Covenant][homepage] versiosta 2.1, joka on saatavilla osoitteessa
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Yhteisön vaikutusten suuntaviivat ovat saaneet vaikutteita [Mozillan käytännesääntöjen täytäntöönpanoportaista](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[kotisivu]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+Löydät vastaukset yleisiin näitä käytännesääntöjä koskeviin kysymyksiin, katso FAQ osoitteessa
+<https://www.contributor-covenant.org/faq>. Käännökset ovat saatavilla osoitteessa
+<https://www.contributor-covenant.org/translations>.

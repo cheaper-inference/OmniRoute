@@ -55,14 +55,14 @@ Bagong tab para sa pagkuha ng nilalaman mula sa isang URL sa pamamagitan ng `POS
 - Isumite → fetch → render `ScrapeResult.tsx`.
 - `ScrapeResult` ay nag-render ng markdown na preview + raw toggle.
 - Cap: kung tugon katawan >** 256 KB** , ipinapakita ng UI `(truncated, view raw)` at nagbubukas ng hilaw sa isang Monaco modal (D21).
-- Panel ng metadata: provider (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, gastos, laki ng tugon, bilang ng mga link.
+- Panel ng metadata: provider (isa sa `WEB_FETCH_PROVIDERS` sa `open-sse/config/webFetchProviders.ts`), latency, gastos, laki ng tugon, bilang ng mga link.
 - Gumagamit `useScrapeFetch.ts` hook.
 
 ### Ihambing ang Tab
 
 Tumatakbo sa parehong query/URL hanggang sa** 4 na provider na magkatulad** (D22):
 
-- Magkatabing column sa bawat provider.
+- Magkatabing column bawat provider.
 - Mga sukatan: latency, gastos, bilang ng resulta, laki ng tugon.
 - URL overlap na pagkalkula para sa paghahanap (bilang ng ibinahaging URLs vs paunang resulta).
 - Tumatawag sa `POST /v1/search` (paghahanap) o `POST /v1/web/fetch` (scrape) bawat provider.
@@ -100,7 +100,36 @@ Tumatakbo sa parehong query/URL hanggang sa** 4 na provider na magkatulad** (D22
 
 ## Catalog ng Provider
 
-<a id="deepseek-search-and-fetch"></a>
+### Context.dev Search at Scrape
+
+Piliin `contextdev-search` upang maghanap ng mga sanggunian at magbasa ng pampublikong pahina sa pamamagitan ng [Context.dev](https://docs.context.dev/keyless). Ang parehong ruta ay direktang tumatawag sa Context.dev. Gumagana lamang ang mga ito kapag tahasang pinili at hindi ginagamit ang koneksyon ng AI/ML API Toolbox. Gumamit lamang ng mga pampublikong query at URLs. Natatanggap ng upstream ang mga termino para sa paghahanap at mga filter o ang URL ng pahina at mga pagpipilian sa pag-render.
+
+Sa lokal na tumatakbong OmniRoute, subukan ang mga kahilingang ito. Kung nangangailangan ng pagpapatunay ang iyong gateway, idagdag ang karaniwang header ng awtorisasyon ng kliyente nito sa parehong command.
+
+```sh
+curl -sS http://localhost:20128/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","query":"TypeScript narrowing handbook","max_results":3}'
+
+curl -sS http://localhost:20128/v1/web/fetch \
+  -H 'Content-Type: application/json' \
+  -d '{"provider":"contextdev-search","url":"https://www.iana.org/","format":"markdown","include_metadata":true}'
+```
+
+Ang unang tugon ay naglilista ng mga mapagkukunan sa ilalim ng `results`. Upang basahin ang isa sa mga ito, palitan ang URL sa pangalawang halimbawa ng `url` nito at suriin `content` at `metadata`.
+
+| Operasyon                                                              | Nang walang Context.dev key                                | Gamit ang isang Context.dev key                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| [Maghanap](https://docs.context.dev/api-reference/web-scraping/search) | Paghahanap sa web na limitado sa rate, hanggang 10 resulta | Web o balita, hanggang 100 resulta             |
+| [Siskisan](https://docs.context.dev/api-reference/web-scraping/scrape) | Markdown, HTML o mga link na nakuhang lokal mula sa HTML   | Naghihintay din ang mga screenshot at tagapili |
+
+Upang gumamit ng key, magdagdag ng koneksyon sa Context.dev sa ilalim** Search Provider** sa `/dashboard/providers`. [Kumuha ng susi](https://www.context.dev/dashboard/api-keys) at itago ito sa gateway. Ang pagpapatunay ay nagpapatakbo ng isang paghahanap ng isang resulta. Maaaring kumonsumo ng mga kredito ang mga naka-key na kahilingan, kabilang ang pagpapatunay. Para sa isang key na paghahanap, itinatala ng gateway ang mga credit na iniulat ng Context.dev sa pay-as-you-go na presyo na $2 bawat 1,000, isang pagtatantya para sa iba pang mga plano. Ang mga pagbabasa ng pahina ay naitala nang walang presyo.
+
+Kung walang susi, ang mga paghahanap at pagbabasa ng pahina ay nagbabahagi ng isang pang-araw-araw na quota, para sa pagsubok sa serbisyo. Kapag naubos na ito, sinasagot OmniRoute ang mga keyless na kahilingan gamit ang HTTP 429 at hindi na tatawagan muli ang Context.dev hanggang 00:00 UTC. Ang mga kahilingan na may susi ay hindi pinipigilan.
+
+Tinatanggap din ng Search ang alias `contextdev`. Gumamit ng mga query na hanggang 500 character, `language`, `time_range`, at `filters.include_domains` o `filters.exclude_domains`. Tumatanggap lang ang News ng isa sa hanggang 3 kasamang domain, `country` o `language`, at sumasagot ng HTTP 400 sa isang kumbinasyon. Pini-filter nito ang mga hindi kasamang host nang lokal. Hindi sinusuportahan ang mga numeric offset. Upang magbasa ng isang buong page, gamitin ang ruta ng pagkuha na may lalim na 0. Itinataas nito ang text sa 100,000 character at upstream na mga tugon sa 4 MiB. Ang `links` format ay nagbabalik ng deduplicated na URLs sa `links`. Ang screenshot ay isang data URL sa `screenshot_url`.
+
+**Bago bumalik sa isang bersyon na walang Context.dev** , suriin ang naka-save na paghahanap at pagkuha ng mga combo na gumagamit `contextdev-search` o ang `contextdev` alias nito. Ang isang mas lumang bersyon ay maaaring tahimik na laktawan ang target na iyon at ipadala ang kahilingan sa isa pang provider sa combo. Kung walang mananatili na katugmang target, maaaring mabigo ang kahilingan sa HTTP 400. Bago mag-downgrade, ilipat ang mga apektadong tumatawag sa isang combo na may mga aprubadong provider o i-pause ang mga ito. Pagkatapos ng rollback, subukan ang bawat combo gamit ang isang hindi sensitibong query o pampublikong URL at i-verify kung aling provider ang humawak nito bago ipagpatuloy ang trapiko. Suriin muli ang mga naka-save na combo sa pag-upgrade dahil maaaring maging aktibo muli ang isang hindi nabagong target na Context.dev.
 
 ### DeepSeek Maghanap at Kunin
 
@@ -118,7 +147,7 @@ Ang bawat matagumpay na hindi walang laman na upstream na kahilingan ay nagkakah
 
 Inilalantad `ProviderCatalog.tsx` ang buong listahan ng provider mula sa `GET /api/search/providers` (pinalawak sa F4 para isama ang mga provider ng pagkuha):
 
-| `kind` | `"search"` (24 provider) o `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+| `kind` | `"search"` (`SEARCH_PROVIDERS` sa `open-sse/config/searchRegistry.ts`) o `"fetch"` (`WEB_FETCH_PROVIDERS` sa `open-sse/config/webFetchProviders.ts`) |
 
 Ang katayuan ay** nakuha sa oras ng kahilingan** sa pamamagitan ng pagsuri kung may mga kredensyal at kung ang lahat ng mga susi ay kasalukuyang nasa cooldown.
 
@@ -142,7 +171,7 @@ Isang backend na pagbabago lang ang kailangan para sa feature na ito:
 
 pinalawig ang `src/app/api/search/providers/route.ts` sa:
 
-- Isama ang bawat provider ng pagkuha (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) sa array.
+- Isama ang bawat provider ng pagkuha (`WEB_FETCH_PROVIDERS` sa `open-sse/config/webFetchProviders.ts`) sa array.
 - Magdagdag `kind: "search" | "fetch"` sa bawat item.
 - Magdagdag `status: "configured" | "missing" | "rate_limited"` na nagmula sa live na estado ng kredensyal.
 - Panatilihin ang backward compatibility — umiiral na mga field (`id`, `name`, atbp.) na hindi nagbabago.

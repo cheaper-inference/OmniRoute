@@ -113,8 +113,8 @@ Se non riesci a completare l’accesso tramite browser:
 Le importazioni con il solo token di accesso continuano a funzionare, ma scadranno senza un token di aggiornamento:
 esegui nuovamente l’importazione quando la chat restituisce errori di autenticazione.
 
-## Risorse correlate
+## Imparentato
 
-- Indicazioni per Zed in Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Riferimento esterno per l’accesso a Cursor con OpenCodex:
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- Zed Docker guida: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Riferimento di accesso OpenCodex Cursor (esterno):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

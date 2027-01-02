@@ -4,255 +4,251 @@
 
 ---
 
-Web Cookie 提供者允许 OmniRoute 通过您现有的浏览器会话使用 AI 服务，而无需 API 密钥。当您已经可以通过某项服务的网站访问该服务，并希望 OmniRoute 使用相同的已认证会话时，它们非常有用。
+Web Cookie 提供者允许OmniRoute通过您现有的浏览器会话使用AI服务，而不是API密钥。当您已经可以通过网站访问某项服务并希望OmniRoute使用相同的经过身份验证的会话时，它们非常有用。
 
-与 API 密钥提供者不同，Web Cookie 提供者使用浏览器发送给网站的凭据进行身份验证。
+与 API 密钥提供者不同，Web Cookie 提供者使用您的浏览器发送到网站的凭据进行身份验证。
 
 ---
 
-# 开始之前
+## 开始之前
 
-> **重要提示：**始终从**实时网络请求**中复制凭据，**不要**从浏览器的 Cookie 存储中复制。
+> **重要的：**始终从以下位置复制凭据**实时网络请求**,**不是**来自您浏览器的 cookie 存储。
 
-许多身份验证问题都是由于从错误的位置复制 Cookie 导致的。
+许多身份验证问题是由从错误位置复制 cookie 引起的。
 
-## 不要从 Cookie 存储中复制
+### NOT从 Cookie 存储中复制
 
-大多数浏览器通过以下位置显示已存储的 Cookie：
+大多数浏览器通过以下方式公开存储的 cookie：
 
 ```
 DevTools
-→ Application（或 Storage）
+→ Application (or Storage)
 → Cookies
 ```
 
-尽管这些 Cookie 看起来正确，但它们可能：
+尽管这些 cookie 看起来正确，但它们可能是：
 
-- 已过期
-- 不完整
-- 缺少仅在已认证请求中发送的 Cookie
+- 陈旧
+- 不完整的
+- 缺少 cookie 仅在经过身份验证的请求上发送
 
-即使这些值看起来有效，使用它们也可能导致身份验证失败。
+使用这些值可能会导致身份验证失败，即使它们看起来有效。
 
-## 从实时请求中复制
+### 从实时请求复制
 
-请改为使用成功请求中的 Cookie：
+相反，使用成功请求中的 cookie：
 
 ```
 DevTools
 → Network
-→ 刷新页面
-→ 打开一个聊天或对话请求
+→ Refresh the page
+→ Open a chat or conversation request
 → Request Headers
 → Cookie
 ```
 
-`Cookie` 请求头包含浏览器成功使用的确切身份验证信息。
+`Cookie`请求标头包含您的浏览器成功使用的确切身份验证信息。
 
-对于大多数 Web Cookie 提供者，应将此值粘贴到 OmniRoute 中。
+对于大多数 Web Cookie 提供者来说，这是应该粘贴到OmniRoute中的值。
 
 ---
 
-# 常规设置
+## 常规设置
 
-大多数 Web Cookie 提供者的设置流程都相同。
+大多数 Web Cookie 提供者的设置过程都是相同的。
 
 1. 登录提供者的网站。
 2. 打开浏览器的开发者工具。
-3. 打开 **Network** 选项卡。
+3. 打开**网络**选项卡。
 4. 刷新页面。
-5. 打开一个已认证的聊天或对话请求。
+5. 打开经过身份验证的聊天或对话请求。
 6. 复制所需的身份验证凭据。
-7. 打开 OmniRoute。
-8. 转到**提供者 → 添加提供者**。
+7. 打开OmniRoute.
+8. 前往**供应商→添加供应商**。
 9. 选择您的 Web Cookie 提供者。
 10. 粘贴凭据。
-11. 单击**测试连接**。
+11. 点击**测试连接**。
 12. 保存提供者。
 
-具体所需的凭据取决于提供者。
+所需的确切凭据取决于提供者。
 
 ---
 
-# 提供者凭据格式
+## 提供者凭证格式
 
-不同网站存储身份验证信息的方式不同。有些只需要 Cookie，而另一些可能需要额外的请求头或令牌。
+不同的网站以不同的方式存储身份验证。有些仅需要 cookie，而其他则可能需要额外的标头或令牌。
 
-| 提供者                          | 凭据格式                      | 提供者指南                       |
+| 提供者                          | 凭证格式                      | 供应商指南                       |
 | ------------------------------- | ----------------------------- | -------------------------------- |
-| Claude Web                      | 完整的 Cookie 请求头          | `docs/providers/CLAUDE_WEB.md`   |
-| ChatGPT Web (Codex)             | 完整的 Cookie 请求头          | `docs/providers/CHATGPT_WEB.md`  |
-| Gemini Web                      | _（待验证）_                  |                                  |
-| Copilot Web                     | _（待验证）_                  | `docs/providers/COPILOT-M365.md` |
+| Claude Web                      | 完整的 Cookie 请求标头        | `docs/providers/CLAUDE_WEB.md`   |
+| ChatGPT网 (Codex)               | 完整的 Cookie 标头            | `docs/providers/CHATGPT_WEB.md`  |
+| Gemini Web                      | _（核实）_                    |                                  |
+| Copilot网                       | _（核实）_                    | `docs/providers/COPILOT-M365.md` |
 | Microsoft 365 Copilot (BizChat) | WS access_token + chathubPath | `docs/providers/COPILOT-M365.md` |
-| Grok Web                        | _（待验证）_                  |                                  |
+| Grok网                          | _（核实）_                    |                                  |
 | ...                             | ...                           | ...                              |
 
-> 添加新的 Web Cookie 提供者或现有提供者更改其身份验证要求时，请更新此表。
+> 添加新的 Web Cookie 提供程序或现有提供程序更改其身份验证要求时更新此表。
 
-## NoTrack (notrack-web)
+### NoTrack （nottrack-web）
 
-NoTrack ([notrack.ai](https://notrack.ai)) 是一个无需注册的免费消费者聊天平台——首次访问时会匿名创建会话，并通过三个 Cookie 持久保存：`uid`、`si_usr_id` 和 `si_ses_id`。OmniRoute 通过单一模型 ID（`notrack-c`，别名 `ntw`）代理同一个 `/api/dispatch` 端点。
+NoTrack ( [notrack.ai](https://notrack.ai) ) 是一个免费的消费者聊天平台，无需注册—会话在首次访问时匿名创建，并通过三个 cookie 保留： `uid`、 `si_usr_id`和`si_ses_id`。 OmniRoute通过单个模型 id（`notrack-c`，别名`ntw`）代理相同的`/api/dispatch`端点。
 
-### 连接步骤
+#### 连接步骤
 
-1. 在浏览器中打开 [notrack.ai](https://notrack.ai)，并让网站设置匿名会话 Cookie。
-2. 打开**开发者工具 → 网络**，刷新页面，然后点击任意 `/api` 请求。
-3. 在**请求标头**中，复制完整的 `Cookie` 标头值。
-4. 在 OmniRoute 中，前往**提供者 → 添加提供者 → NoTrack Web（免费）**。
-5. 将 Cookie 字符串粘贴到 `apiKey` 字段中，然后点击**保存**。
+1. 在浏览器中打开[notrack.ai](https://notrack.ai)并设置匿名会话 cookie。
+2. 打开**DevTools →网络**，刷新页面，然后单击任意`/api`请求。
+3. 在**请求标头**，复制完整的`Cookie`标头值。
+4. 在OmniRoute中，转到**提供者→添加提供者→ NoTrack Web（免费）** 。
+5. 将 cookie 字符串粘贴到`apiKey`字段中并**节省**。
 
-OmniRoute 会从粘贴的字符串中提取 `uid`、`si_usr_id` 和 `si_ses_id`，并仅使用这些键值对重新构建一个干净的 `Cookie` 标头；如果存在 `nt_session`（为已登录账户设置的 `ntk_…` 令牌），也会将其包含在内。如果缺少这三个值中的任意一个，则会原样转发粘贴的原始字符串，以便运营人员尝试其他格式。
+OmniRoute从粘贴的字符串中提取`uid`、 `si_usr_id`和`si_ses_id`，并仅使用—和`nt_session` （为登录帐户设置的`ntk_…`令牌）对（如果存在）重建一个干净的`Cookie`标头。如果缺少三者中的任何一个，则粘贴的字符串将原封不动地转发。然后，连接检查会警告哪些丢失，并且当NoTrack拒绝请求时也会发出错误。不发送不包含四个 cookie 的文本。
 
-### 模型 ID
+#### 型号 ID
 
-| 模型 ID     | 显示名称  | 说明                                     |
+| 型号编号    | 显示名称  | 笔记                                     |
 | ----------- | --------- | ---------------------------------------- |
-| `notrack-c` | NoTrack C | 默认值——上游调度模型 `C`。               |
-| `C`         | NoTrack C | `notrack-c` 的别名（原始上游调度代码）。 |
-| `notrack`   | NoTrack C | `notrack-c` 的别名。                     |
-| `ntw`       | NoTrack C | `notrack-c` 的短别名。                   |
+| `notrack-c` | NoTrack C | 默认—上游调度模型`C`。                   |
+| `C`         | NoTrack C | `notrack-c` （原始上游调度代码）的别名。 |
+| `notrack`   | NoTrack C | `notrack-c`的别名。                      |
+| `ntw`       | NoTrack C | `notrack-c`的短别名。                    |
 
-所有四个模型 ID 都映射到同一个上游调度模型（`C`）。
+所有四个模型 ID 都映射到相同的上游调度模型 (`C`)。
 
-### 请求选项
+#### 请求选项
 
-执行器接受请求正文中的以下可选字段：
+执行器接受请求正文中的这些可选字段：
 
-| 正文字段              | 默认值  | 用途                                              |
-| --------------------- | ------- | ------------------------------------------------- |
-| `notrack_mode`        | `usual` | 调度模式（自由格式字符串；上游接受 `usual` 等值） |
-| `notrack_max_turns`   | `6`     | 上游在回答前可以执行的内部轮次数。                |
-| `notrack_chat_id`     | `null`  | 恢复现有的上游聊天（若要开始新聊天，请省略）。    |
-| `notrack_attachments` | `[]`    | 透传上游附件描述符数组。                          |
-| `notrack_regenerate`  | `false` | 设置为 `true`，可请求重新生成上一轮的回答。       |
+| 体场                  | 默认    | 目的                                             |
+| --------------------- | ------- | ------------------------------------------------ |
+| `notrack_mode`        | `usual` | 调度模式（自由格式字符串；上游接受`usual`，...） |
+| `notrack_max_turns`   | `6`     | 上游在应答之前可能经过的内部转弯数。             |
+| `notrack_chat_id`     | `null`  | 恢复现有的上游聊天（忽略新聊天）。               |
+| `notrack_attachments` | `[]`    | 上游附件描述符的直通数组。                       |
+| `notrack_regenerate`  | `false` | 设置`true`请求上一轮重新生成的答案。             |
 
-### 功能
+#### 能力
 
-- **流式和非流式**聊天补全。
-- **工具调用**——在请求中设置 `tools: [...]`；执行器会将其序列化为工具调用信封协议，并将模型的响应解析回 OpenAI `tool_calls`。
-- **`response_format`**——支持 `json_object` 和 `json_schema`。执行器会从模型回复中提取第一个 JSON 对象，将其字符串化后再返回。
-- **推理提示**——当上游发送 `thinking` 事件时，执行器会发出一个 `reasoning` 增量。
+- **流式传输和非流式传输**聊天完成情况。
+- **工具调用**—根据请求设置`tools: [...]` ；执行器将它们序列化为工具调用信封合约，并将模型的响应解析回OpenAI `tool_calls`。
+- **`response_format`**支持— `json_object`和`json_schema`。执行器从模型的回复中提取第一个JSON对象，并在返回之前对其进行字符串化。
+- **推理提示**—当上游发送`thinking`事件时，执行器会发出`reasoning`增量。
 
-### 限制
+#### 局限性
 
-- 上游会对匿名使用实施配额限制——触发限制时，执行器会返回 429 状态码和一条友好的提示消息。
-- 所有模型 ID 都会解析到同一个上游调度模型；无法按模型进行切换。
-- 执行器不会调用上游的 `/api/chats` 端点，因此不会自动管理聊天历史记录或会话。请使用 `notrack_chat_id` 恢复现有的上游聊天。
+- 上游强制执行匿名使用配额—当被触发时，执行器会显示带有友好消息的 429。
+- 所有模型 ID 解析为相同的上游调度模型；没有针对每个型号的开关。
+- 执行器不会调用上游的`/api/chats`端点，因此聊天历史记录/会话不会自动管理。使用`notrack_chat_id`恢复现有的上游聊天。
 
 ---
 
-# Web Cookie 提供者可以做什么，以及不能做什么
+## Web Cookie 提供者可以做什么和不能做什么
 
-Web Cookie 提供者复用网站的聊天界面。它们**不具备**与官方 API 相同的功能。
+Web Cookie 提供者重用网站的聊天界面。他们确实**不是**提供与官方APIs相同的功能。
 
-## 支持的功能
+### 支持
 
-- 使用现有浏览器会话进行身份验证
-- 访问您的账户可用的模型
-- 流式传输聊天响应
-- 无需 API 密钥
+- 使用您现有的浏览器会话进行身份验证
+- 通过您的帐户访问可用模型
+- 流式传输聊天回复
+- 无需API密钥
 
-## 不支持的功能
+### 不支持
 
 - 函数调用
 - 工具调用
-- 自动编辑文件
-- 智能体式 IDE 工作流
+- 自动文件编辑
+- 代理IDE工作流程
 - 仅限 API 的功能
 
-这是预期行为，**并非**错误。
+这是预期的行为并且是**不是**一个错误。
 
-如果您需要执行工具、自动编辑文件或使用其他智能体工作流，请使用 **API 密钥提供者**，而不是 Web Cookie 提供者。
-
----
-
-# 验证注意事项
-
-**测试连接**成功或 Cookie 验证成功，仅表示所提供的凭据格式似乎符合预期。
-
-在 Issue #7857 解决之前，验证成功**并不能保证**提供者能够成功完成身份验证。
-
-如果身份验证仍然失败，请确认您是从实时网络请求中复制凭据，而不是从浏览器的 Cookie 存储中复制。
+如果您需要工具执行、自动文件编辑或其他代理工作流程，请使用**API 密钥提供者**而不是 Web Cookie 提供者。
 
 ---
 
-# 故障排除
+## 验证警告
 
-## 身份验证失败
+一个成功的**测试连接**或 cookie 验证仅验证提供的凭据是否采用预期格式。
 
-请确认凭据复制自：
+直到Issue #7857解决，验证成功**不保证**提供者将成功进行身份验证。
+
+如果身份验证仍然失败，请验证您是否从实时网络请求而不是浏览器 cookie 存储中复制了凭据。
+
+---
+
+## 故障排除
+
+### 认证失败
+
+验证凭据是否是从以下位置复制的：
 
 ```
-网络
-→ 请求标头
+Network
+→ Request Headers
 → Cookie
 ```
 
-而**不是**复制自：
+和**不是**从：
 
 ```
-应用
-→ Cookie
+Application
+→ Cookies
 ```
 
 ---
 
-## Cookie 在浏览器中有效，但在 OmniRoute 中无效
+### Cookie 在浏览器中有效，但在OmniRoute中无效
 
-某些提供者包含仅在已通过身份验证的请求中发送的 Cookie。
+一些提供者包含仅在经过身份验证的请求期间发送的 cookie。
 
-成功打开一个对话后，请从新的网络请求中重新复制凭据。
+成功打开对话后，从新的网络请求重新复制凭据。
 
 ---
 
-## 会话已过期
+### 会话已过期
 
 Web Cookie 提供者使用您现有的浏览器会话。
 
-如果浏览器会话过期或您退出了登录，则必须复制一组新的凭据。要为受支持的 Web 提供者自动续期 Cookie，请参阅配套工具 [Browser Session Sync Extension](../guides/SESSION-SYNC-EXTENSION.md)。
+如果您的浏览器会话过期或您注销，则必须复制一组新的凭据。要自动更新受支持的 Web 提供者的 cookie，请参阅[浏览器会话同步扩展](../guides/SESSION-SYNC-EXTENSION.md)配套工具。
 
 ---
 
-## 测试连接通过，但请求失败
+### 测试连接通过但请求失败
 
-在 Issue #7857 解决之前，通过验证并不能保证身份验证请求一定会成功。
+在问题#7857解决之前，通过验证并不能保证身份验证请求会成功。
 
-在进一步排查问题之前，请从新的已通过身份验证的请求中重新复制凭据。
+在进一步排除故障之前，从新的经过身份验证的请求中重新复制您的凭据。
 
 ---
 
-## ChatGPT Web 因“Unsupported ChatGPT integrity dependency”而失败
+### ChatGPT Web 因“不支持的ChatGPT完整性依赖”而失败
 
 ```
 [502] ChatGPT Web first-party bridge module failed to load:
 pageerror: Unsupported ChatGPT integrity dependency: DD
 ```
 
-凭据没有问题——该错误来自桥接模块，而不是会话。chatgpt.com 会在每次部署时分配其
-模块 ID，而桥接模块过去会固定其所实例化的 Sentinel 辅助模块的 ID，因此，当
-chatgpt.com 重新构建并重命名该辅助模块时，即使 Cookie 仍然有效，每轮请求也都会失败。重新授权
-连接无法解决此问题。
+凭证很好—错误来自桥接器，而不是会话。 chatgpt.com 在每次部署时分配其模块 ID，而桥用于固定它实例化的 Sentinel 帮助程序的 ID，因此重命名该帮助程序的 chatgpt.com 重建每次都会中断，而 cookie 保持有效。重新授权连接无法修复该问题。
 
-已修复此问题的构建版本通过页面自身的运行时解析模块，不会固定任何 ID，因此不会遇到此问题。如果您看到此
-错误，请升级 OmniRoute，然后重新运行连接检查。
+通过页面自己的运行时 pin no id 解析模块的构建，并且不会点击此。如果您看到错误，请升级OmniRoute并重新运行连接检查。
 
 ---
 
-# 提供者示例
+## 提供者示例
 
-有关特定提供者的完整操作演练，请参阅：
+有关特定于提供者的完整演练，请参阅：
 
 - **Claude Web** — `docs/providers/CLAUDE_WEB.md`
 
-Claude Web 指南演示了 Web Cookie 提供者的完整设置流程，并可作为参考实现。
+Claude Web指南演示了 Web Cookie 提供程序的完整设置过程，并作为参考实现。
 
 ---
 
-# 最佳实践
+## 最佳实践
 
-- 从新的已通过身份验证的请求中复制凭据。
-- 避免重复使用旧 Cookie。
-- 使用 Web Cookie 提供者时，请保持浏览器会话处于活动状态。
-- 将复制的 Cookie 视为敏感凭据。
-- 如果需要函数调用或智能体工作流，请使用 API 密钥提供者。
+- 从新的经过身份验证的请求复制凭据。
+- 避免重复使用旧的 cookie。
+- 使用 Web Cookie 提供程序时保持浏览器会话处于活动状态。
+- 将复制的 cookie 视为敏感凭据。
+- 当您需要函数调用或代理工作流程时，请使用 API 密钥提供程序。

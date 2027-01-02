@@ -108,40 +108,42 @@ Hindi mo kailangan ng hiwalay na translation proxy kapag gumagamit ng OmniRoute.
 
 ### Mga field ng configuration ng token
 
-| Field                            | Paglalarawan                                                                                                                                                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Kabuuang badyet ng token para sa aktibong model. Itakda sa limitasyong inanunsyo para sa model.                                                                                                                                        |
-| `model_auto_compact_token_limit` | Threshold na nagti-trigger ng awtomatikong pag-compact ng history. **Maximum: 90% ng `model_context_window`** — tahimik na binabalewala ang mga value na lampas sa 90%.                                                                |
-| `tool_output_token_limit`        | Limitasyon sa mga token na iniimbak sa history para sa bawat output ng tool call. Pinipigilan nitong punuin ng isang malaking tugon ng tool ang window. **Hindi ito ang maximum na output** — limitasyon ito sa pag-iimbak sa history. |
-| `compact_prompt`                 | Inline na override para sa system prompt na ginagamit habang nagko-compact (v0.138+).                                                                                                                                                  |
+| Patlang                          | Paglalarawan                                                                                                                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Kabuuang badyet ng token para sa aktibong modelo. Itakda sa na-advertise na limitasyon ng modelo.                                                                                                                                       |
+| `model_auto_compact_token_limit` | Threshold na nagti-trigger ng awtomatikong pag-compact ng history.** Maximum: 90% ng `model_context_window`** Ang mga halaga — na higit sa 90% ay tahimik na binabalewala.                                                              |
+| `tool_output_token_limit`        | Limitahan ang mga token na nakaimbak sa bawat output ng tawag sa tool sa kasaysayan. Pinipigilan ang isang solong malaking tugon ng tool mula sa pagpuno sa window.** Hindi ito ang max na output** — ito ay isang history storage cap. |
+| `compact_prompt`                 | Inline na override para sa system prompt na ginamit sa panahon ng compaction (v0.138 +).                                                                                                                                                |
 
-> **Tandaan tungkol sa `model_max_output_tokens`**: Ang field na ito ay **hindi bahagi ng config schema ng Codex CLI** (wala ito sa Codex Rust codebase). Tahimik itong binabalewala kung itatakda. Huwag umasa rito — gamitin ang `tool_output_token_limit` upang kontrolin kung gaano karaming output ng tool ang iniimbak sa history.
+> **Tandaan sa `model_max_output_tokens`** : Ang field na ito ay** hindi bahagi ng Codex CLI config schema** (wala sa Codex Rust codebase). Ito ay tahimik na hindi pinapansin kung nakatakda. Huwag umasa dito — gamitin `tool_output_token_limit` upang kontrolin kung gaano karaming tool ang output ay nakaimbak sa kasaysayan.
 
-### Mga context window ayon sa model
+### Mga window ng konteksto ayon sa modelo
 
-| Model                                | OmniRoute ID                         | Context window                 | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ------------------------------ | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k na maaasahan (1M maximum) | 350,000        | 32,768              |
-| Kimi K2.7 (thinking)                 | `kmc/kimi-k2.7`                      | 131,072                        | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                        | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (thinking)         | `glm/glm-5.2`                        | 131,072                        | 112,000        | 32,768              |
-| MiMo V2.5 Pro (thinking)             | `opencode-go/mimo-v2.5-pro`          | 131,072                        | 112,000        | 32,768              |
-| Qwen 3.7 Plus (thinking)             | `opencode-go/qwen3.7-plus`           | 32,768                         | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                        | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                      | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                        | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                         | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                         | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                         | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                         | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                      | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                        | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                        | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                        | 220,000        | 16,384              |
+| Modelo                               | OmniRoute ID                         | window ng konteksto     | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | ----------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k maaasahan (1M max) | 350,000        | 32,768              |
+| Kimi K2.7 (nag-iisip)                | `kmc/kimi-k2.7`                      | 131,072                 | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                 | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-max (pag-iisip)        | `glm/glm-5.2`                        | 131,072                 | 112,000        | 32,768              |
+| MiMo V2.5 Pro (nag-iisip)            | `opencode-go/mimo-v2.5-pro`          | 131,072                 | 112,000        | 32,768              |
+| Qwen 3.7 Plus (nag-iisip)            | `opencode-go/qwen3.7-plus`           | 32,768                  | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                 | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000               | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                 | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                  | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                  | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                  | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                  | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000               | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                 | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                 | 112,000        | 16,384              |
+| Mistral Malaki Pinakabago            | `mistral/mistral-large-latest`       | 262,144                 | 220,000        | 16,384              |
 
-> **Formula ng compaction:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Hindi binabago ng mga value na lampas sa 20k ang trigger ng compaction.
+> **Formula ng compaction:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Hindi binabago ng mga value na higit sa 20k ang compaction trigger.
 
-> **Praktikal na patnubay:** itakda ang `model_auto_compact_token_limit` sa 85–88% ng `model_context_window`. Huwag lumampas sa 90% — tahimik itong binabalewala.
+<!-- -->
+
+> **Panuntunan ng hinlalaki:** itakda ang `model_auto_compact_token_limit` sa 85–88% ng `model_context_window`. Huwag kailanman lumampas sa 90% — na tahimik na hindi pinansin.
 
 ---
 
@@ -157,6 +159,22 @@ Ginagamit ng lahat ng modelong Codex sa OmniRoute ang prefix na `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini  |
 
 Ginagamit ng ibang provider ang sarili nilang prefix (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — tumutugma ang prefix sa alias ng provider sa OmniRoute.
+
+---
+
+## Code Mode at multi-agent para sa mga modelo ng iba pang provider
+
+Sa katalogo ng modelo na ibinibigay ng OmniRoute sa Codex (`/v1/models?catalog=codex`, at ang file na isinulat mula sa Codex card), ang mga modelong `codex/*` lang ang nag-aalok ng Code Mode at multi-agent. Ang iba pang mga modelo ay nakakakuha ng mga plain shell tool, dahil ang ilan sa mga ito ay hindi magagamit ang mga tool sa Code Mode.
+
+Kung maayos silang pinangangasiwaan ng isang modelo, i-opt in ito nang may `code_mode` override. Ang kahilingan ay nangangailangan ng pag-log in o key ng pamamahala:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Gamitin ang `auto/cheap` bilang target para sa auto route na iyon, at `combo/<name>` para sa combo o para sa plain `auto`. Upang i-undo ito, ipadala `DELETE` na may parehong `target` at `key` bilang mga parameter ng query. Ilapat muli ang Codex card kung nabasa ng Codex ang catalog mula sa isang file.
 
 ---
 
@@ -272,47 +290,36 @@ codex -p chat     # cx/gpt-5.5, walang nakatakdang effort (default ng server)
 
 ---
 
-## Awtomatikong pagbuo ng mga profile gamit ang `omniroute setup-codex`
+## Awtomatikong bumubuo ng mga profile gamit ang `omniroute setup-codex`
 
-Kung pinapatakbo mo ang OmniRoute sa isang VPS, maaari kang awtomatikong bumuo ng mga profile file mula sa live na katalogo ng modelo:
+Kung nagpapatakbo ka OmniRoute sa isang VPS, maaari kang awtomatikong bumuo ng mga profile file mula sa live na model catalog:
 
 ```bash
-# Mula sa isang VPS (gumagamit ng lokal na OmniRoute sa port 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Mula sa anumang makina — ituro sa iyong VPS
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# I-preview nang hindi nagsusulat ng mga file
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Bumuo lamang ng mga GLM at Kimi profile
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Isulat sa isang custom na direktoryo
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Kinukuha ng command ang `/v1/models`, gumagamit ng mga naka-tune na profile para sa mga kilalang modelo, bumabalik sa metadata ng katalogo para sa iba pang katugmang text model, at nagsusulat ng `~/.codex/<name>.config.toml` para sa bawat isa. Idempotent — ligtas na patakbuhing muli.
+Kinukuha ng command `/v1/models`, gumagamit ng mga nakatutok na profile para sa mga kilalang modelo, bumabalik sa metadata ng catalog para sa iba pang mga katugmang modelo ng text, at nagsusulat ng `~/.codex/<name>.config.toml` para sa bawat isa. Idempotent — ligtas na muling patakbuhin.
 
-Kung walang depinisyon ng `model_providers.omniroute` ang batayang `config.toml`, isinasama ng tahasang
-`setup-codex` ang depinisyong iyon sa bawat nabuong overlay, gamit ang napiling
-lokal o remote na endpoint. Hindi nito binabago ang batayang file. Ang umiiral na depinisyon ng provider
-ay minamana, kabilang ang endpoint at mga setting ng pagpapatotoo nito. Pinatitigil ng di-wastong
-batayang TOML ang pagbuo bago magsulat ng mga profile.
+Kung ang batayang `config.toml` ay walang kahulugan `model_providers.omniroute`, kasama sa tahasang `setup-codex` ang kahulugang iyon sa bawat nabuong overlay, gamit ang napiling lokal o malayong endpoint. Iniiwan nito ang base file na hindi nagbabago. Ang isang umiiral na kahulugan ng provider ay minana, kasama ang mga setting ng endpoint at pagpapatotoo nito. Ang di-wastong base TOML ay humihinto sa pagbuo bago magsulat ng mga profile.
 
-Kapag ibinigay mo ang `--api-key` o `OMNIROUTE_API_KEY`, tumutukoy ang bagong itinakdang provider sa
-`env_key = "OMNIROUTE_API_KEY"`; ang mismong key ay hindi kailanman sine-save o ipinapakita sa
-preview. Itakda ang variable na iyon sa environment kung saan mo inilulunsad ang Codex. Kung walang
-ibinigay na key, walang kinakailangang key ang bagong depinisyon, para sa isang instance ng OmniRoute
-na naka-configure upang tumanggap ng mga kahilingang walang pagpapatotoo.
+Kapag nag-supply ka `--api-key` o `OMNIROUTE_API_KEY`, ang isang bagong tinukoy na provider ay tumutukoy sa `env_key = "OMNIROUTE_API_KEY"`; ang susi mismo ay hindi kailanman nai-save o naka-print sa preview. Itakda ang variable na iyon sa kapaligiran kung saan mo ilulunsad Codex. Kung walang ibinigay na key, ang bagong kahulugan ay walang pangunahing kinakailangan, para sa isang OmniRoute instance na na-configure upang tanggapin ang mga hindi napatotohanang kahilingan.
 
-Pinananatili ng opsyonal na awtomatikong pag-sync ng katalogo na inilalarawan sa ibaba ang mga depinisyon ng provider na nasa
-isang overlay na, ngunit hindi ito nagse-set up ng mga bagong setting ng provider; i-configure muna ang provider
-sa pamamagitan ng tahasang pag-setup o ng dashboard. Hindi isinasama ang mga kasalukuyang setting ng provider
-sa mga dry-run preview dahil maaaring naglalaman ang mga ito ng mga kredensyal na pinamamahalaan ng operator.
+Ang auto-sync ng opt-in catalog na inilarawan sa ibaba ay nagpapanatili ng mga kahulugan ng provider na nasa isang overlay na ngunit hindi nag-bootstrap ng mga bagong setting ng provider; i-configure muna ang provider gamit ang tahasang pag-setup o ang dashboard. Ang mga kasalukuyang setting ng provider ay tinanggal sa mga dry-run na preview dahil maaaring naglalaman ang mga ito ng mga kredensyal na pinamamahalaan ng operator.
 
-Maaari ring **awtomatikong i-sync** ng OmniRoute ang parehong mga profile file na ito pagkatapos mabago ng matagumpay na pagtuklas/pag-import ng modelo ng provider ang live na katalogo. Ito ay **opsyonal at naka-off bilang default**: i-toggle ito mula sa **CLI Code dashboard** ("CLI profile auto-sync" → Codex), o itakda ang `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (sinusunod din nito ang `CLI_ALLOW_CONFIG_WRITES`, na naka-on bilang default). Kapag naka-enable, nagsusulat lamang ito ng magkakahiwalay na `~/.codex/*.config.toml` na mga profile file; hindi nito kailanman binabago ang aktibo/default na `~/.codex/config.toml`, mga setting ng Codex-lb, pagpapatotoo, o pagpili ng provider.
+pwede rin OmniRoute** auto-sync** ang parehong mga profile file na ito pagkatapos ng isang matagumpay na modelo ng provider discovery/import na baguhin ang live na catalog. Ito ay** mag-opt-in at off bilang default** : i-toggle ito mula sa**CLI Code dashboard** ("CLI profile auto-sync" → Codex), o itakda `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (ginagalang din nito `CLI_ALLOW_CONFIG_WRITES`, naka-on bilang default). Kapag pinagana, nagsusulat lamang ito ng hiwalay na mga file ng profile `~/.codex/*.config.toml` ; hindi nito kailanman binabago ang active/default `~/.codex/config.toml`, mga setting ng Codex-lb, auth, o pagpili ng provider.
 
 ---
 
@@ -473,10 +480,10 @@ Sa loob ng isang interactive na session:
 
 Maaaring tahimik na sabotahe ng dalawang OmniRoute default ang mga multi-hour Codex CLI session. Wala rin ang Codex CLI setting — na parehong nakatira sa gilid ng OmniRoute. Ang mga user na naglilipat ng config mula sa mga upstream na proxy na nagpi-pin ng mga account at nagdi-disable ng mga idle na cutoff ay madalas na tumama sa pareho at naghihinuha ng OmniRoute na "hindi makakapagpatuloy ng mahabang session."
 
-| Sintomas                                                                                                              | Malamang na dahilan                                                                       | Knob                     |
-| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
-| Patuloy na lumilipat ng mga account ang session / nawawala ang pagpapatuloy ng prompt-cache sa pagitan ng mga pagliko | Ang affinity ng session TTL ay `0` (naka-disable)                                         | `sessionAffinityTtlMs`   |
-| Namatay ang koneksyon sa kalagitnaan ng pangangatuwiran nang walang prompt na nakaharap sa kliyente                   | Nagpaputok ang stream idle watchdog pagkatapos ng 10 minuto nang walang upstream na tipak | `STREAM_IDLE_TIMEOUT_MS` |
+| Sintomas                                                                                                                    | Malamang na dahilan                                                                       | Knob                     |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------ |
+| Ang session ay patuloy na lumilipat ng mga account / ang pagpapatuloy ng prompt-cache ay nawawala sa pagitan ng mga pagliko | Ang affinity ng session TTL ay `0` (naka-disable)                                         | `sessionAffinityTtlMs`   |
+| Namatay ang koneksyon sa kalagitnaan ng pangangatuwiran nang walang prompt na nakaharap sa kliyente                         | Nagpaputok ang stream idle watchdog pagkatapos ng 10 minuto nang walang upstream na tipak | `STREAM_IDLE_TIMEOUT_MS` |
 
 Mga kaugnay na talakayan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (matagal na bumababa ang gawain), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (bakit naka-off ang affinity). Pagsubaybay: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -490,6 +497,8 @@ Mga kaugnay na talakayan: [#7126](https://github.com/cheaper-inference/OmniRoute
 - O mga setting PATCH na may `sessionAffinityTtlMs` in** millisecond** (Zod range `0`–`86_400_000`, ibig sabihin, hanggang 24 na oras)
 
 > Pinalitan ng pangalan sa #7274 mula sa Codex-only `codexSessionAffinityTtlMs`. Ang legacy key ay tinatanggap pa rin bilang read-only alias; ang mga bagong config ay dapat gumamit `sessionAffinityTtlMs`. Nalalapat na ngayon ang affinity sa** anuman** provider kapag ang TTL ay nasa itaas ng `0`, hindi lang Codex — ang nakikita [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinity.
+
+<!-- -->
 
 > **Qoder at iba pang provider.** Ang setting ay pandaigdigan at ang pin ay pinapanatili sa bawat provider, kaya ang isang TTL sa itaas ng `0` ay nagpapanatili din ng isang Qoder account para sa isang session. Kinukuha OmniRoute ang session key mula sa isang session header (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), mula sa body (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), o kung hindi man mula sa isang hash ng unang mensahe ng user. Gamit ang TTL at `0` (ang default), ang isang combo ay maaaring magpadala ng bawat pagliko sa ibang Qoder account, at ang pagliko na lumipat sa isa pang account ay mawawala ang prompt cache ng una. Sa PAT transport magsisimula ang OmniRoute ng bagong proseso `qodercli` para sa bawat kahilingan, kaya pinapanatili ng affinity ang account ngunit hindi isang session ng Qoder client. Tingnan ang [Qoder sa Gabay ng Mga Tagapagbigay](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
@@ -558,7 +567,7 @@ FETCH_BODY_TIMEOUT_MS=0
 
 | Knob                     | Ipadala ang default | Pagbabago sa gabay na ito?                                                                                                    |
 | ------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (naka-off)      | **Hindi** — ay nananatiling opt-in (load-balancing vs continuity; tingnan ang Talakayan #5718)                                |
+| `sessionAffinityTtlMs`   | `0` (off)           | **Hindi** — ay nananatiling opt-in (load-balancing vs continuity; tingnan ang Talakayan #5718)                                |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)   | **Hindi** nananatiling 10 minuto — para sa pangkalahatang trapiko; itinataas o i-disable ito ng mga mahahabang operator Codex |
 
 Ang pag-flip ng alinman sa default sa buong mundo ay magbabago ng gawi para sa bawat kliyente ng isang instance, hindi lang Codex. Idokumento ang mga knobs; pabayaan ang mga default hanggang sa ang isang tahasang desisyon ng operator ay magsabi ng iba.

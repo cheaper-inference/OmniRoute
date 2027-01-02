@@ -75,7 +75,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 | ファイル    | 目的                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------ |
 | `AGENTS.md` | すべてのAIアシスタントにとって唯一の信頼できる情報源: 規約、品質ゲート、厳格なルール |
-| `CLAUDE.md` | クロード コード – 固有のデルタ。 `AGENTS.md`をインポートします                       |
+| `CLAUDE.md` | Claude Code– 固有のデルタ。 `AGENTS.md`をインポートします                            |
 | `GEMINI.md` | ジェミニ特有のデルタ。 `AGENTS.md`をポイントバックします                             |
 
 ネストされたガイドも、説明するコードの隣に存在します: `open-sse/services/AGENTS.md`および`src/lib/db/AGENTS.md`。
@@ -109,17 +109,17 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ### lint とフォーマット
 
-| ファイル                                  | 目的                                                                                        |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `eslint.config.mjs`                       | メインのESLintフラット構成 (`npm run lint`、 `config/quality/eslint-suppressions.json`あり) |
-| `eslint.complexity-ratchets.config.mjs`   | 1 つのESLintパスで複雑性および認知的複雑性のラチェットによって使用されるスタンドアロン構成  |
-| `eslint.complexity.config.mjs`            | コア`complexity` + `max-lines-per-function`のみを含むスタンドアロン構成 (テストで使用)      |
-| `prettier.config.mjs` / `.prettierignore` | Prettierルールと除外事項                                                                    |
-| `.editorconfig`                           | エディターのデフォルト (スペース 2 個のインデント)                                          |
-| `.markdownlint.json`                      | アドバイザリー マークダウン lint (`npm run lint:md`)                                        |
-| `.vale.ini`                               | アドバイザリー散文リント (`npm run lint:prose`)、 `.vale/`の語彙                            |
+| ファイル                                  | 目的                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | メインのESLintフラット構成 (`npm run lint`、 `config/quality/eslint-suppressions.json`あり)               |
+| `eslint.complexity-ratchets.config.mjs`   | 1 つのESLintパスで複雑性および認知的複雑性のラチェットによって使用されるスタンドアロン構成                |
+| `eslint.complexity.config.mjs`            | コア`complexity` + `max-lines-per-function`のみを含むスタンドアロン構成 (テストで使用)                    |
+| `prettier.config.mjs` / `.prettierignore` | Prettierルールと除外事項                                                                                  |
+| `.editorconfig`                           | エディターのデフォルト (スペース 2 個のインデント)                                                        |
+| `.markdownlint.json`                      | アドバイザリー マークダウン lint (`npm run lint:md`)、 `.markdownlint-cli2.jsonc`でスキップされるファイル |
+| `.vale.ini`                               | アドバイザリー散文リント (`npm run lint:prose`)、 `.vale/`の語彙                                          |
 
-### テスト、評価、適用範囲
+### テスト、評価、範囲
 
 | ファイル                      | 目的                                                                                                |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -177,7 +177,7 @@ _*/                      # private local-only folders (anchored /_* ignore); nev
 
 ## `src/` — Next.jsアプリケーション
 
-約 4,550 の追跡ファイル。パス エイリアス`@/*` → `src/*`。
+約 4,550 個の追跡ファイル。パス エイリアス`@/*` → `src/*`。
 
 ```
 src/
@@ -231,22 +231,22 @@ APIルートは`Route → CORS → Zod validation → optional auth → policy �
 
 約 90 個のサブフォルダーと約 90 個のトップレベル モジュール。主要グループ:
 
-| エリア                     | フォルダー/ファイル                                                                                                 | 詳細な説明                                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| データベース               | `db/` —ドメイン モジュール、 `migrations/`、 `adapters/`、 `repositories/`、 `migrationRunner/`                     | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md) 、 [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                              |
-| 使用量、割り当て、支出     | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md) 、 [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                      |
-| プロバイダーとモデル       | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                           |
-| OAuthと資格情報            | `oauth/` (プロバイダー/、サービス/、ユーティリティ/)、 `zed-oauth/`、 `copilot/`、 `cursor/`、 `credentialHealth/`  | `resolvePublicCred()` (オペレータドキュメント、公開されていません)                                                                                 |
-| 安全性とガバナンス         | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                             |
-| エージェントの機能         | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md) 、 [MEMORY.md](../frameworks/MEMORY.md) 、 [SKILLS.md](../frameworks/SKILLS.md) |
-| プラグインとサービス       | `plugins/`、 `services/` (組み込みサービス インストーラーおよびスーパーバイザー)                                    | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                                 |
-| ルーティングと復元力       | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                            |
-| プロキシとネットワーキング | `proxyHealth/`、 `proxySubscription/`、 `proxyRelay/`、 `proxyEvents/`、トンネル モジュール                         | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) 、 [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                             |
-| ジョブとスケジュール設定   | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                    |
-| 可観測性とエクスポート     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                             |
-| CLIとIDE統合               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                        |
-| コンテキストソース         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                                      |
-| その他の機能               | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md) 、 [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                   |
+| エリア                     | フォルダー/ファイル                                                                                                 | 詳細な説明                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| データベース               | `db/` —ドメイン モジュール、 `migrations/`、 `adapters/`、 `repositories/`、 `migrationRunner/`                     | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md)、 [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                             |
+| 使用量、割り当て、支出     | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md)、 [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                     |
+| プロバイダーとモデル       | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                         |
+| OAuthと資格情報            | `oauth/` (プロバイダー/、サービス/、ユーティリティ/)、 `zed-oauth/`、 `copilot/`、 `cursor/`、 `credentialHealth/`  | `resolvePublicCred()` (オペレータドキュメント、公開されていません)                                                                               |
+| 安全性とガバナンス         | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                           |
+| エージェントの機能         | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md)、 [MEMORY.md](../frameworks/MEMORY.md)、 [SKILLS.md](../frameworks/SKILLS.md) |
+| プラグインとサービス       | `plugins/`、 `services/` (組み込みサービス インストーラーおよびスーパーバイザー)                                    | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                               |
+| ルーティングと復元力       | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE](RESILIENCE_GUIDE.md)                                                                                                          |
+| プロキシとネットワーキング | `proxyHealth/`、 `proxySubscription/`、 `proxyRelay/`、 `proxyEvents/`、トンネル モジュール                         | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md)、 [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                            |
+| ジョブとスケジュール設定   | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                  |
+| 可観測性とエクスポート     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                           |
+| CLIとIDE統合               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                      |
+| コンテキストソース         | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                                    |
+| その他の機能               | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md)、 [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                  |
 
 知っておく価値のあるトップレベルのモジュール:
 
@@ -273,20 +273,20 @@ APIルートは`Route → CORS → Zod validation → optional auth → policy �
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| パス                                                           | 目的                                                                                                                                                   |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `domain/policyEngine.ts`                                       | ポリシーエンジン                                                                                                                                       |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | フォールバックの決定、ロックアウト ポリシー、コスト ルール                                                                                             |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | クォータキャッシュとスナップショットの永続性                                                                                                           |
-| `domain/assessment/`                                           | モデルの評価 (アセッサー、カテゴライザー、セルフヒーラー)                                                                                              |
-| `server/authz/`                                                | 認可パイプラインとルート ガード (`routeGuard.ts`) — [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md) 、 [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md)を参照 |
-| `server/origin/`, `server/cors/`                               | Public/MCP/WS原点解像度とCORS — [CORS.md](../security/CORS.md)を参照                                                                                   |
-| `server/ws/`                                                   | ライブダッシュボードWebSocketサーバー                                                                                                                  |
-| `shared/components/`                                           | `packages/ui-kit` —上のダッシュボード コンポーネントとアダプターについては、 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)を参照してください。                  |
-| `shared/constants/`                                            | プロバイダー カタログ (`providers.ts`)、ルーティング戦略、 CLIツール、アイコン マップ、アップストリーム ヘッダー拒否リストなど                         |
-| `shared/validation/`                                           | Zodスキーマと検証ヘルパー                                                                                                                              |
-| `shared/utils/`                                                | サーキット ブレーカー、API キー認証、フェッチ タイムアウト、機能フラグなど                                                                             |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | チャット アドミッション ミドルウェア、ネットワーク ヘルパー、クライアント サービス、 Reactフック                                                       |
+| パス                                                           | 目的                                                                                                                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | ポリシーエンジン                                                                                                                                      |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | フォールバックの決定、ロックアウト ポリシー、コスト ルール                                                                                            |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | クォータキャッシュとスナップショットの永続性                                                                                                          |
+| `domain/assessment/`                                           | モデルの評価 (アセッサー、カテゴライザー、セルフヒーラー)                                                                                             |
+| `server/authz/`                                                | 認可パイプラインとルート ガード (`routeGuard.ts`) — [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md)、 [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md)を参照 |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS原点解像度とCORS — [CORS.md](../security/CORS.md)を参照                                                                                  |
+| `server/ws/`                                                   | ライブダッシュボードWebSocketサーバー                                                                                                                 |
+| `shared/components/`                                           | `packages/ui-kit` —上のダッシュボード コンポーネントとアダプターについては、 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)を参照してください。                 |
+| `shared/constants/`                                            | プロバイダー カタログ (`providers.ts`)、ルーティング戦略、 CLIツール、アイコン マップ、アップストリーム ヘッダー拒否リストなど                        |
+| `shared/validation/`                                           | Zodスキーマと検証ヘルパー                                                                                                                             |
+| `shared/utils/`                                                | サーキット ブレーカー、API キー認証、フェッチ タイムアウト、機能フラグなど                                                                            |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | チャット アドミッション ミドルウェア、ネットワーク ヘルパー、クライアント サービス、 Reactフック                                                      |
 
 ---
 
@@ -560,8 +560,9 @@ PR 、 `CHANGELOG.md`編集する代わりに、 `<PR-number>-<slug>.md`とい�
 | パス                                               | 目的                                                                                                                              |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `deploy/helm/omniroute/`                           | Helm チャート (`Chart.yaml`、 `values.yaml`、デプロイメント用のテンプレート、サービス、イングレス、 PVC、シークレット、configmap) |
-| `deploy/kubernetes/base/`                          | ベースのカスタマイズ (名前空間、デプロイ、サービス、 PVC、 configmap、 `secret.example.yaml`)                                     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | クラスター固有のオーバーレイ (イングレス、ストレージ クラス、リソース、プローブ)                                                  |
+| `deploy/kubernetes/base/`                          | ベースのカスタマイズ (名前空間、デプロイ、サービス、 PVC、 configmap、ネットワーク ポリシー、 `secret.example.yaml`)              |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | クラスター固有のオーバーレイ (ストレージ クラス、リソース、プローブ)                                                              |
+| `deploy/kubernetes/components/`                    | ingress-nginx または Traefik の Ingress をオプトインし、それぞれにNetworkPolicy許可ルールを適用します                             |
 
 [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)を参照してください。
 

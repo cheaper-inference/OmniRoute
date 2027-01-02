@@ -236,7 +236,7 @@ Instale o 9Router a partir do npm. Cria `DATA_DIR/services/9router/` com os seus
 | `200`    | `{ ok: true, installedVersion: "x.y.z", path: "..." }` |
 | `400`    | Corpo do pedido inválido (falha na validação Zod )     |
 | `409`    | Já a instalar (bloqueio mantido)                       |
-| `500`    | npm install failed — ver `message` para erro amigável  |
+| `500`    | npm install falhou — ver `message` para erro amigável  |
 
 **Notas:** Utiliza `execFile('npm', [...])` — sem shell, sem interpolação (regra rígida #13). Os erros EACCES são apresentados como mensagens amigáveis.
 
@@ -299,7 +299,7 @@ Equivalente a `stop()` e `start()` no bloqueio de funcionamento.
 
 #### `POST /api/services/9router/update`
 
-Atualiza o 9Router para uma versão npm mais recente. Se o serviço estiver em execução, será interrompido primeiro, será executado npm install (instalando a versão mais recente no local) e, em seguida, o serviço será reiniciado.
+Atualiza o 9Router para uma versão npm mais recente. Se o serviço estiver em execução, será interrompido primeiro, npm install será executado (instalando a versão mais recente no local) e, em seguida, o serviço será reiniciado.
 
 **Solicitar corpo** (todos opcionais):
 
@@ -388,7 +388,7 @@ Alterne o sinalizador de início automático. Quando `enabled: true`, o serviço
 
 #### `GET /api/services/9router/logs`
 
-SSE stream de registos ao vivo do buffer de anel stdout/stderr do 9Router.
+SSE fluxo de registos ao vivo do buffer de anel stdout/stderr do 9Router.
 
 **Parâmetros de consulta:**
 
@@ -472,6 +472,16 @@ Bifrost é um back-end de retransmissão de gateway Go AI (`@maximhq/bifrost`). 
 
 **Cablagem de encaminhamento:** Quando `BIFROST_BASE_URL` não está definido e a instância supervisionada do Bifrost está em execução, `getBifrostRoutingConfig()` (em `routingBackend.ts`) utiliza automaticamente `http://127.0.0.1:{port}` como base de retransmissão URL. O env `BIFROST_BASE_URL` explícito tem sempre precedência.
 
+**Pedidos que permanecem no pipeline nativo:** A Bifrost escolhe a sua própria conta de fornecedor. Os pedidos que necessitam da conta ou dos registos do OmniRoute são atendidos pelo próprio OmniRoute. Em `/v1/chat/completions` e `/v1/messages` transportam o cabeçalho `X-Routing-Fallback: bifrost-ineligible`, também quando `OMNIROUTE_RELAY_BACKEND=bifrost`:
+
+- está ativada uma opção de escrita (solicitação PII, resposta PII ou credenciais);
+- um gancho de pré-solicitação global ou um plugin está ativo;
+- a chave foi desligada ou o pedido carrega `x-omniroute-no-log`;
+- o modelo é um combo ou uma `auto` route , ou a chave ou o pedido corrige outro modelo;
+- a chave API tem contas permitidas ou preferenciais, um proxy de saída, pools de quotas, um limite de sessões simultâneas, um orçamento (próprio, do seu grupo ou da sua equipa), um limite de token ou uma quota de chave por minuto ou mensal.
+
+Tal pedido necessita de uma conta de fornecedor em OmniRoute; uma conta que existe apenas na configuração Bifrost não atende. Os modelos, endpoints, cronograma e limites de pedido de uma chave são verificados antes do sidecar ser chamado.
+
 ---
 
 ### 4.5 Terminais Dario (12 percursos)
@@ -480,7 +490,7 @@ A mesma forma de ciclo de vida dos outros serviços (`install`, `start`, `stop`,
 
 ### 4.6 endpoints open-wa (7 rotas)
 
-open-wa (`@open-wa/wa-automate`) conduz uma instância headless do Chromium (via Puppeteer) para automatizar WhatsApp Web. Utiliza o mesmo formato de endpoint do Mux (ainda não existe uma rota `rotate-key` ). É gerido pelo ciclo de vida apenas — não é um alvo de encaminhamento, não há entrada executor/provider da Camada 4.
+open-wa (`@open-wa/wa-automate`) conduz uma instância headless do Chromium (via Puppeteer) para automatizar WhatsApp Web. Utiliza o mesmo formato de terminal do Mux (ainda não existe uma rota `rotate-key` ). É gerido pelo ciclo de vida apenas — não é um alvo de encaminhamento, não há entrada executor/provider da Camada 4.
 
 | Método | Percurso                          | Descrição                                             |
 | ------ | --------------------------------- | ----------------------------------------------------- |

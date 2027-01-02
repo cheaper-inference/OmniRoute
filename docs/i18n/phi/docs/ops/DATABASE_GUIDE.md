@@ -4,16 +4,16 @@
 
 ---
 
-> **TL;DR**: Ginagamit ng OmniRoute ang **SQLite na may WAL journaling** bilang pangunahing imbakan nito, na may **AES-256-GCM** encryption at rest para sa mga sensitibong field. Tinatalakay ng gabay na ito ang schema, mga migration, backup/recovery, at mga operational runbook.
+> **TL;DR** : ginagamit OmniRoute**SQLite na may WAL journaling** bilang pangunahing tindahan nito, kasama ang**AES-256-GCM** nakatigil ang pag-encrypt para sa mga sensitibong field. Sinasaklaw ng gabay na ito ang schema, migrations, backup/recovery, at operational runbooks.
 
-**Mga Source:**
+**Mga Pinagmulan:**
 
-- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (17 batayang table)
-- `src/lib/db/migrationRunner.ts` — mga migration na may bersyon
-- `src/lib/db/migrations/` — 167 SQL file na may bersyon
-- `src/lib/db/encryption.ts` — mga helper sa encryption
-- `src/lib/db/backup.ts` — pag-export/pag-import ng backup
-- `src/lib/db/healthCheck.ts` — mga diagnostic sa kalagayan
+- `src/lib/db/core.ts` — singleton + SCHEMA_SQL (mga base table)
+- `src/lib/db/migrationRunner.ts` — versioned migration
+- `src/lib/db/migrations/` — versioned SQL file
+- `src/lib/db/encryption.ts` — encryption helpers
+- `src/lib/db/backup.ts` — backup export/import
+- `src/lib/db/healthCheck.ts` — mga diagnostic sa kalusugan
 
 ---
 
@@ -81,106 +81,107 @@ DATA_DIR=/custom/path omniroute
 
 ## Arkitektura ng Domain Module
 
-Ang database ng OmniRoute ay may **110 top-level na TypeScript module** sa `src/lib/db/`. Ang bawat domain module ay:
+Ang database code ng OmniRoute ay nakatira sa mga top-level TypeScript module sa `src/lib/db/`. Ang bawat module ng domain:
 
-- Namamahala sa isa o higit pang partikular na table
-- Nag-e-export ng mga typed CRUD function
-- Hindi kailanman direktang ginagamit ang mga table ng ibang module
-- Gumagamit ng `getDbInstance()` mula sa `core.ts` upang ma-access ang DB
+- Nagmamay-ari ng isa o higit pang partikular na mga talahanayan
+- I-export ang mga na-type CRUD function
+- Huwag kailanman hawakan ang mga talahanayan ng isa pang module
+- Gumagamit `getDbInstance()` mula sa `core.ts` upang ma-access ang DB
 
-### Ang 110 Top-Level na DB Module
+### Top-Level DB Module
 
-Ang OmniRoute ay may **110 top-level na TypeScript file** sa `src/lib/db/`. Nasa ibaba ang isang halimbawa ng mga pangunahing module; tingnan ang directory listing para sa kumpletong listahan:
+Nasa ibaba ang isang sampling ng mga pangunahing module; tingnan ang direktoryo `src/lib/db/` para sa kumpletong listahan:
 
-| Module                  | Mga Table                                                      | Responsibilidad                                                              |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `providers.ts`          | `provider_connections`                                         | Pagpaparehistro at mga credential ng provider gamit ang OAuth/API key        |
-| `models.ts`             | `key_value` (data ng model)                                    | Mga depinisyon, kakayahan, at pagpepresyo ng model                           |
-| `combos.ts`             | `combos`                                                       | Mga config at pagkakasunod-sunod ng combo routing                            |
-| `apiKeys.ts`            | `api_keys`                                                     | Lifecycle, mga scope, at pagsubaybay sa quota ng API key                     |
-| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Configuration ng system at shared KV store                                   |
-| `backup.ts`             | —                                                              | Mga operasyon sa pag-export/pag-import ng backup                             |
-| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Mga config ng proxy at routing rule                                          |
-| `prompts.ts`            | `prompt_templates`                                             | Mga reusable na prompt template at versioning                                |
-| `webhooks.ts`           | `webhooks`                                                     | Mga event-driven na webhook subscription at log                              |
-| `detailedLogs.ts`       | `request_detail_logs`                                          | Audit logging kada request (opsyonal, mataas ang volume)                     |
-| `domainState.ts`        | `domain_*` (5 table)                                           | Mga domain budget, circuit breaker, lockout, fallback chain, at cost history |
-| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Mga naka-whitelist na API key para sa MCP/A2A                                |
-| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Makasaysayang paggamit ng quota                                              |
-| `modelComboMappings.ts` | `model_combo_mappings`                                         | Pagmamapa ng mga model sa mga default ng combo                               |
-| `cliToolState.ts`       | `cli_tool_state`                                               | Persistent state na partikular sa CLI                                        |
-| `encryption.ts`         | —                                                              | Mga helper para sa pag-encrypt/pag-decrypt ng mga field                      |
-| `readCache.ts`          | —                                                              | In-memory cache para sa mga operasyong madalas magbasa                       |
-| `secrets.ts`            | `key_value` (mga naka-encrypt na entry)                        | Naka-encrypt na imbakan ng secret                                            |
-| `stateReset.ts`         | —                                                              | Pagbura/pag-reset ng DB state para sa testing                                |
-| `contextHandoffs.ts`    | `context_handoffs`                                             | Session context para sa agent handoff                                        |
-| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Pagsubaybay sa paggamit                                                      |
-| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Configuration ng compression                                                 |
+| Module                  | Mga mesa                                                       | Pananagutan                                                                       |
+| ----------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `providers.ts`          | `provider_connections`                                         | pagpaparehistro at mga kredensyal ng OAuth/API key provider                       |
+| `models.ts`             | `key_value` (data ng modelo)                                   | Mga kahulugan ng modelo, kakayahan, pagpepresyo                                   |
+| `combos.ts`             | `combos`                                                       | Combo routing configs at pag-order                                                |
+| `apiKeys.ts`            | `api_keys`                                                     | API key lifecycle, mga saklaw, pagsubaybay sa quota                               |
+| `settings.ts`           | `key_value`, `api_keys`, `combos`                              | Configuration ng system at nakabahaging KV store                                  |
+| `backup.ts`             | —                                                              | I-backup ang mga pagpapatakbo export/import                                       |
+| `proxies.ts`            | `proxy_registry`, `proxy_assignments`, `provider_connections`  | Mga proxy config at mga panuntunan sa pagruruta                                   |
+| `prompts.ts`            | `prompt_templates`                                             | Reusable prompt templates, versioning                                             |
+| `webhooks.ts`           | `webhooks`                                                     | Mga subscription at log sa webhook na hinimok ng kaganapan                        |
+| `detailedLogs.ts`       | `request_detail_logs`                                          | Per-request audit logging (opsyonal, mataas na volume)                            |
+| `domainState.ts`        | `domain_*`                                                     | Mga badyet ng domain, circuit breaker, lockout, fallback chain, history ng gastos |
+| `registeredKeys.ts`     | `registered_keys`, `account_key_limits`, `provider_key_limits` | Mga naka-whitelist na API key para sa MCP/A2A                                     |
+| `quotaSnapshots.ts`     | `quota_snapshots`                                              | Makasaysayang paggamit ng quota                                                   |
+| `modelComboMappings.ts` | `model_combo_mappings`                                         | I-map ang mga modelo sa mga combo default                                         |
+| `cliToolState.ts`       | `cli_tool_state`                                               | Patuloy na estado na partikular sa CLI                                            |
+| `encryption.ts`         | —                                                              | Mga katulong para sa mga patlang encrypting/decrypting                            |
+| `readCache.ts`          | —                                                              | In-memory cache para sa mga read-heavy ops                                        |
+| `secrets.ts`            | `key_value` (mga naka-encrypt na entry)                        | Naka-encrypt na lihim na imbakan                                                  |
+| `stateReset.ts`         | —                                                              | Wipe/reset DB state para sa pagsubok                                              |
+| `contextHandoffs.ts`    | `context_handoffs`                                             | Konteksto ng session para sa handoff ng ahente                                    |
+| `usage*.ts`             | `usage_history`, `call_logs`, `proxy_logs`                     | Pagsubaybay sa paggamit                                                           |
+| `compression*.ts`       | `compression_settings`, `compression_combos`                   | Compression config                                                                |
 
 ### Mga Hangganan ng Module
 
-Isang pangunahing tuntunin sa arkitektura: **hindi direktang ina-access ng mga module ang mga table ng isa't isa**. Upang magamit ang data ng ibang module, i-import ang function mula sa module na iyon.
+Isang pangunahing panuntunan sa arkitektura:** hindi direktang ina-access ng mga module ang mga talahanayan ng isa't isa** . Upang gumana sa data ng isa pang module, i-import ang function mula sa module na iyon.
 
 ```ts
-// ❌ MALI: direktang SQL mula sa ibang module
+// ❌ WRONG: direct SQL from another module
 db.prepare("SELECT * FROM provider_connections").all();
 
-// ✅ TAMA: gamitin ang function ng providers module
+// ✅ RIGHT: use the providers module function
 import { listProviders } from "@/lib/db/providers";
 const providers = await listProviders();
 ```
 
-Ipinapatupad ang tuntuning ito sa pamamagitan ng code review — walang static check, ngunit minamarkahan ang mga paglabag.
+Ang panuntunang ito ay ipinapatupad sa pamamagitan ng pagsusuri ng code — walang static na pagsusuri, ngunit ang mga paglabag ay na-flag.
 
 ---
 
-## Batayang Schema (17 talahanayan)
+## Base Schema
 
-Tinutukoy ng `core.ts` ang 17 batayang talahanayan sa `SCHEMA_SQL`. Ginagawa ang mga ito ng migration na `001_initial_schema.sql` at bumubuo sa pangunahing schema.
+Tinutukoy `core.ts` ang mga base table sa `SCHEMA_SQL` at ginagawa ang mga ito kapag binuksan nito ang database, bago tumakbo ang mga paglilipat. Ang migration `001_initial_schema.sql` ay samakatuwid ay naitala bilang nailapat na.
 
-### Mga Pangunahing Talahanayan (ginawa sa paunang migration)
+### Mga Core Table
 
-| Talahanayan                | Layunin                                   | Mga pangunahing column                                                  |
-| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `provider_connections`     | Mga kredensyal ng provider (naka-encrypt) | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
-| `provider_nodes`           | Impormasyon sa pagruruta ng provider node | `id`, `type`, `name`, `base_url`, `created_at`                          |
-| `key_value`                | Pangkalahatang KV store                   | `namespace`, `key`, `value`                                             |
-| `combos`                   | Mga depinisyon ng routing combo           | `id`, `name`, `data`, `sort_order`                                      |
-| `api_keys`                 | Mga API key para sa gateway               | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
-| `db_meta`                  | Metadata ng database                      | `key`, `value`                                                          |
-| `usage_history`            | Mga talaan ng paggamit ng request         | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
-| `call_logs`                | Mga payload at tugon ng request           | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
-| `proxy_logs`               | Mga log ng proxy request                  | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
-| `domain_fallback_chains`   | Mga chain ng modelo patungo sa provider   | `model`, `chain`                                                        |
-| `domain_budgets`           | Mga badyet sa paggastos kada domain       | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
-| `domain_budget_reset_logs` | Kasaysayan ng pag-reset ng badyet         | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
-| `domain_cost_history`      | Pagsubaybay sa gastos kada domain         | `id`, `api_key_id`, `cost`, `timestamp`                                 |
-| `domain_lockout_state`     | Kalagayan ng rate limit ng domain         | `identifier`, `attempts`, `locked_until`                                |
-| `domain_circuit_breakers`  | Kalagayan ng circuit breaker kada domain  | `name`, `state`, `failure_count`, `last_failure_time`                   |
-| `semantic_cache`           | Cache ng tugon ng LLM                     | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
-| `quota_snapshots`          | Mga makasaysayang snapshot ng quota       | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| mesa                       | Layunin                                      | Mga pangunahing hanay                                                   |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider_connections`     | Mga kredensyal ng provider (naka-encrypt)    | `id`, `provider`, `auth_type`, `api_key`, `is_active`                   |
+| `provider_nodes`           | Impormasyon sa pagruruta ng node ng provider | `id`, `type`, `name`, `base_url`, `created_at`                          |
+| `key_value`                | Pangkalahatang tindahan KV                   | `namespace`, `key`, `value`                                             |
+| `combos`                   | Pagruruta ng mga kahulugan ng combo          | `id`, `name`, `data`, `sort_order`                                      |
+| `api_keys`                 | API key para sa gateway                      | `id`, `name`, `key`, `machine_id`, `allowed_models`                     |
+| `db_meta`                  | Metadata ng database                         | `key`, `value`                                                          |
+| `usage_history`            | Humiling ng mga talaan ng paggamit           | `id`, `provider`, `model`, `tokens_input`, `tokens_output`, `timestamp` |
+| `call_logs`                | Humiling ng mga payload at tugon             | `id`, `timestamp`, `status`, `model`, `provider`, `latency_ms`          |
+| `proxy_logs`               | Mga log ng kahilingan sa proxy               | `id`, `timestamp`, `proxy_type`, `status`, `provider`                   |
+| `domain_fallback_chains`   | Mga chain ng model-to-provider               | `model`, `chain`                                                        |
+| `domain_budgets`           | Mga badyet sa paggastos sa bawat domain      | `api_key_id`, `daily_limit_usd`, `warning_threshold`, `reset_interval`  |
+| `domain_budget_reset_logs` | Kasaysayan ng pag-reset ng badyet            | `id`, `api_key_id`, `reset_interval`, `previous_spend`, `reset_at`      |
+| `domain_cost_history`      | Pagsubaybay sa gastos sa bawat domain        | `id`, `api_key_id`, `cost`, `timestamp`                                 |
+| `domain_lockout_state`     | Katayuan ng limitasyon sa rate ng domain     | `identifier`, `attempts`, `locked_until`                                |
+| `domain_circuit_breakers`  | Status ng circuit breaker bawat domain       | `name`, `state`, `failure_count`, `last_failure_time`                   |
+| `semantic_cache`           | cache ng tugon ng LLM                        | `id`, `signature`, `model`, `prompt_hash`, `response`                   |
+| `quota_snapshots`          | Makasaysayang mga snapshot ng quota          | `id`, `provider`, `connection_id`, `window_key`, `remaining_percentage` |
+| `key_templates`            | API key na mga template                      | `id`, `name`, `revision`, `schema_version`, `policy`                    |
 
-### Mga Karagdagang Talahanayan (idinagdag ng mga sumunod na migration)
+### Mga Karagdagang Talahanayan (idinagdag ng mga paglilipat sa ibang pagkakataon)
 
-Nagdaragdag ang mga sumunod na migration ng mga talahanayang gaya ng:
+Ang mga kasunod na paglilipat ay nagdaragdag ng mga talahanayan tulad ng:
 
-- `cli_tool_state` (migration 011) — kalagayan ng CLI tool
-- Mga talahanayang `mcp_*` — pag-audit ng MCP server
-- Mga talahanayang `a2a_*` — kalagayan ng A2A task
-- Mga talahanayang `usage_*` — pagsubaybay sa paggamit
-- Mga talahanayang `plugin_*` — sistema ng plugin
-- `skill_executions` — kasaysayan ng pagpapatupad ng skill
-- Mga talahanayang `memory_*` — sistema ng memory
-- Mga talahanayang `compression_*` — sistema ng compression
-- Mga talahanayang `webhook_*` — log ng paghahatid ng webhook
-- Mga talahanayang `acp_*` — Agent Client Protocol
-- Mga talahanayang `oneproxy_*` — marketplace ng 1proxy
-- `proxy_assignments` — mga binding ng saklaw ng proxy
-- `detailed_call_artifacts` — metadata ng mga artifact ng call log
-- `quota_alert_history` — pag-audit ng alerto sa quota
-- `command_code_auth_sessions` — mga OAuth session ng Command Code
+- `cli_tool_state` (migration 011) — CLI tool state
+- `mcp_*` tables — MCP server audit
+- `a2a_*` tables — A2A task state
+- `usage_*` talahanayan — pagsubaybay sa paggamit
+- `plugin_*` tables — plugin system
+- `skill_executions` — kasaysayan ng pagpapatupad ng kasanayan
+- `memory_*` tables — memory system
+- `compression_*` tables — compression system
+- `webhook_*` tables — webhook delivery log
+- `acp_*` tables — Agent Client Protocol
+- `oneproxy_*` tables — 1proxy marketplace
+- `proxy_assignments` — proxy scope bindings
+- `detailed_call_artifacts` — call log artifacts metadata
+- `quota_alert_history` — quota alert audit
+- `command_code_auth_sessions` — Command Code OAuth session
 
-Ang buong listahan ng humigit-kumulang 30+ talahanayan ay nasa `src/lib/db/migrations/`.
+Ang buong listahan ng mga talahanayan ay nasa `src/lib/db/migrations/`.
 
 ---
 
@@ -407,66 +408,67 @@ Pinapawalang-bisa ang cache sa bawat pagsulat sa kaukulang table.
 
 ---
 
-## Pag-backup at Pag-recover
+## Pag-backup at Pagbawi
 
 ### Manu-manong Backup
 
 ```bash
-# Gamitin ang CLI upang gumawa ng lokal na backup
+# Use the CLI to create a local backup
 omniroute backup create --name pre-migration
 
-# O sa pamamagitan ng API
+# Or via the API
 curl -X PUT http://localhost:20128/api/db-backups \
   -H "Authorization: Bearer $MANAGEMENT_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "pre-migration"}'
 ```
 
-Kabilang sa backup file ang:
+Kasama sa backup na file ang:
 
-- Lahat ng DB table (na-serialize sa JSON)
-- Mga artifact ng call log (naka-base64 encode, opsyonal)
-- Mga setting + lihim (naka-encrypt)
+- Lahat DB table (serialized to JSON)
+- Mga artifact ng log ng tawag (base64-encoded, opsyonal)
+- Mga setting ng + secrets (naka-encrypt)
 - Configuration ng plugin
 
-### Pag-restore
+### Ibalik
 
 ```bash
-# Sa pamamagitan ng CLI
+# Via CLI
 omniroute restore pre-migration
 
-# Sa pamamagitan ng API
-curl -X POST http://localhost:20128/api/db-backups/restore \
-  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+# Via API
+curl -X POST http://localhost:20128/api/db-backups \
+  -H "Cookie: auth_token=$DASHBOARD_SESSION" \
   -H "Content-Type: application/json" \
-  -d '{"name": "pre-migration"}'
+  -d '{"backupId": "db_2026-12-31T12-00-00-000Z_manual.sqlite"}'
 ```
 
-> **Babala**: Io-overwrite ng pag-restore ang buong DB. Ihinto muna ang lahat ng client.
+> **Babala** : Pinapatungan ng Restore ang buong DB. Itigil ang mga kliyente at anumang iba pang proseso gamit ang direktoryo ng data na ito, kabilang ang mga standby na pagkakataon, bago magsimula ng pag-restore o ng SQLite backup na pag-import. Panatilihing ihinto ang mga prosesong iyon hanggang sa matapos ang operasyon.
 
-### Mga Awtomatikong Backup
+Ang online restore (`POST /api/db-backups`) at SQLite import (`POST /api/db-backups/import`) ay nagbabalik HTTP 409 kung may nakita silang ibang koneksyon gamit ang native SQLite database sa WAL (write-ahead log) mode. Ito ay isang pinakamahusay na pagsusumikap na pagsusuri, hindi isang eksklusibong lock sa kabuuan ng pagpapalit ng file. Maaari itong makaligtaan ng isang proseso na nagbukas ng file ngunit hindi nagpatakbo ng kanyang unang SQL na pahayag, o isa na nagbubukas ng file pagkatapos ng huling pagsusuri. Hindi ito magagamit para sa mga non-WAL na file o sa `sql.js` driver. Ang matagumpay na pag-restore o pag-import ay hindi patunay na ang ibang mga proseso ay nahinto.
+
+### Mga Automated Backup
 
 ```bash
-# Paganahin ang mga awtomatikong pang-araw-araw na backup sa pamamagitan ng CLI
+# Enable automated daily backups via CLI
 omniroute backup auto enable --cron "0 2 * * *" --retention 7
 ```
 
-Isinasagawa ang iskedyul sa panig ng server ng isang background job na tumatakbo kada 30 segundo
-(default) at sinusuri ang cron expression batay sa lokal na oras ng server.
+Ang iskedyul ay isinasagawa sa panig ng server sa pamamagitan ng isang background na trabaho na tumititik bawat 30 segundo (default) at sinusuri ang cron expression laban sa oras ng lokal na server.
 
-| Variable                                    | Default | Paglalarawan                                                                                                                 |
-| ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | Interval ng pagtakbo sa ms (min `5000`). Dapat mas maikli sa 60 s upang mapagkakatiwalaang tumapat sa katugmang cron minute. |
+| Variable                                    | Default | Paglalarawan                                                                                                                                   |
+| ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BACKUP_SCHEDULE_JOB_INTERVAL_MS` | `30000` | Lagyan ng tsek ang pagitan sa ms (min `5000`). Dapat ay mas maikli sa 60 s para mapagkakatiwalaang mapunta sa loob ng tumutugmang cron minute. |
 
-### Hot Backup ng SQLite
+### SQLite Hot Backup
 
-Para sa backup ng aktibong DB nang walang downtime:
+Para sa zero-downtime backup ng isang live na DB:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".backup /backups/omniroute-hot.db"
 ```
 
-Ginagamit nito ang online backup API ng SQLite — ligtas itong patakbuhin habang tumatakbo ang OmniRoute.
+Ginagamit nito ang online na backup ng SQLite API — na ligtas na tumakbo habang tumatakbo ang OmniRoute.
 
 ---
 
@@ -480,7 +482,7 @@ WAL ay pinagana bilang default. Para sa mga high-write workload, isaalang-alang 
 PRAGMA wal_autocheckpoint = 1000;  -- Checkpoint every 1000 pages
 ```
 
-hindi itinatakda OmniRoute `journal_size_limit`. Ang isang checkpoint ay naglilipat ng mga WAL frame sa pangunahing file, ngunit pinapanatili ng WAL file ang pinakamalaking inilaan na laki nito. Ang `OMNIROUTE_WAL_GUARD_MAX_MB` guard ay nagbabala lamang at nagpapatakbo `wal_checkpoint(RESTART)`; hindi ito isang takip sa laki ng disk.
+hindi itinatakda OmniRoute `journal_size_limit`. Ang isang checkpoint ay naglilipat ng mga WAL frame sa pangunahing file, ngunit pinapanatili ng WAL file ang pinakamalaking inilaan na laki nito. Ang `OMNIROUTE_WAL_GUARD_MAX_MB` guard ay nagbabala lamang at nagpapatakbo `wal_checkpoint(RESTART)`, na nilalaktawan nito habang nakabukas ang file sa isang health check, `VACUUM` o read worker; hindi ito isang takip sa laki ng disk.
 
 ### Mga index
 
@@ -518,22 +520,41 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Patakbuhin buwan-buwan sa mga window na mababa ang trapiko. ( Binabawasan WAL mode ang pangangailangan, ngunit hindi ito inaalis.)
 
+Ang server ay nagpapatakbo din `VACUUM` mismo, sa iskedyul ng pahina ng Storage o mula sa pindutan nito (`src/lib/db/vacuumScheduler.ts`). Ang isang buong `VACUUM` ay tumatakbo sa isang proseso ng bata, kaya patuloy na gumagana ang mga kahilingan at `/healthz`, ngunit hawak SQLite ang write lock hanggang sa matapos ito:** mabibigo ang pagsusulat sa habang panahon** , kabilang ang kasaysayan ng paggamit, mga log ng kahilingan at mga setting. Dahil doon:
+
+- Ang mga na-refresh na kredensyal, paggamit ng limitasyon ng token, paggastos sa badyet at ang cooldown o huling error ng isang account ay nase-save kapag natapos ang `VACUUM`. Hanggang sa panahong iyon, hindi binibilang ng limitasyon ang paggamit na iyon, at ang isang account na tumanggi sa isang kahilingan ay maaaring subukang muli sa susunod.
+- Binabasa ng mga limitasyon ng per-key USD ang kasaysayan ng paggamit. Ang mga pagsusulat nito ay muling sinubukan nang humigit-kumulang 30 segundo at pagkatapos ay ibinaba, kaya karamihan sa paggamit mula sa mas mahabang `VACUUM` ay hindi kailanman binibilang sa kanila.
+- Ang huling paggamit ng isang account o API key, ang session affinity pin at ang modelo ng combo na ginamit sa isang session ay hindi nase-save, kaya round-robin ay maaaring pumili muli ng parehong account.
+- Pagkatapos ng `401` naghihintay ang isang kahilingan nang hanggang 30 segundo para sa `VACUUM` bago nito subukan ang susunod na account.
+- Nabigo ang isang kahilingan na mayroong eksklusibong pag-arkila ng koneksyon, dahil hindi masusuri ang pag-upa.
+- Ang mga OAuth refresh ay pinipigilan sa panahon ng isang `VACUUM`, dahil ang ilang provider ay tumatanggap ng bawat refresh token nang isang beses lang at ang bago ay hindi ma-save. Ang isang account na ang token ng pag-access ay pansamantalang mag-e-expire ay hindi magagamit hanggang sa matapos ang `VACUUM`.
+- Ang isang `VACUUM` ay huminto pagkatapos ng 24 na oras. pagkatapos ay itinatapon ng SQLite ang bahagyang muling pagtatayo.
+- Sa isang database ng 128 MiB o higit pa ang iskedyul ay hindi kailanman magsisimula ng isang buong `VACUUM`. Nagla-log ito ng babala at iniiwan ang kahilingan na nakabinbin. Simulan ito mula sa pahina ng Imbakan sa isang tahimik na window, o patakbuhin ito offline nang huminto ang server, na walang mawawalang pagsusulat. Humihingi muna ng kumpirmasyon ang page.
+- Ang isang database na `auto_vacuum = INCREMENTAL` na , na walang ibang mode na naka-save, ay hindi nangangailangan ng buong `VACUUM`; ang iskedyul ay nagre-reclaim ng isang limitadong batch ng mga pahina sa anumang laki.
+- Ang pag-save ng ibang `auto_vacuum` mode ay hindi muling buuin ang file. Ang pagbabago ay naitala at inilapat ng susunod na buong `VACUUM`; hanggang pagkatapos ay ipinapakita ng pahina ng Storage ang mode na ginagamit pa rin ng file. Para mag-convert ng malaking database offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- Ang isang bagong laki ng pahina ay inilapat sa save lamang sa ibaba 128 MiB.
+
+Payagan ang libreng puwang sa disk na halos dalawang beses ang laki ng database, para sa pansamantalang kopya ni SQLite at ang WAL.
+
 ---
 
-## Pagsusuri sa Kalusugan
+## Health Check
 
-Nagbibigay ang `src/lib/db/healthCheck.ts` ng **mga diagnostic sa kalusugan sa antas ng DB**:
+nagbibigay ng `src/lib/db/healthCheck.ts`** Mga diagnostic sa kalusugan sa antas ng DB** :
 
-Nangangailangan ng authentication ang parehong verb (`401` kung wala). Diagnosis lamang ang ginagawa ng `GET`; pinapatakbo ng `POST` ang
-parehong pagsusuri nang naka-enable ang `autoRepair`.
+Ang parehong mga pandiwa ay nangangailangan ng pagpapatunay (`401` kung hindi man). `GET` diagnoses lamang; `POST` ay nagpapatakbo ng parehong tseke na pinagana ang `autoRepair`.
 
 ```bash
-GET  /api/db/health   # mag-diagnose
-POST /api/db/health   # mag-diagnose + magkumpuni
+GET  /api/db/health   # diagnose
+POST /api/db/health   # diagnose + repair
 ```
 
-Ang response ay ang `DbHealthCheckResult` na ginawa ng `runDbHealthCheck()`
-(`src/lib/db/healthCheck.ts`):
+Ang tugon ay ang `DbHealthCheckResult` na ginawa ng `runDbHealthCheck()` (`src/lib/db/healthCheck.ts`):
 
 ```json
 {
@@ -542,7 +563,7 @@ Ang response ay ang `DbHealthCheckResult` na ginawa ng `runDbHealthCheck()`
     {
       "type": "broken_reference",
       "table": "domain_budgets",
-      "description": "Tumukoy ang mga badyet ng domain sa mga API key na hindi na umiiral.",
+      "description": "Domain budgets referenced API keys that no longer exist.",
       "count": 2
     }
   ],
@@ -554,41 +575,43 @@ Ang response ay ang `DbHealthCheckResult` na ginawa ng `runDbHealthCheck()`
 }
 ```
 
-| Field             | Kahulugan                                                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isHealthy`       | `true` kapag walang laman ang `issues`. Hindi ito kailanman naiimpluwensiyahan ng `driver`.                                                                        |
-| `issues[].type`   | Isa sa `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                            |
-| `repairedCount`   | Mga row na kinumpuni sa pagpapatakbong ito; palaging `0` kapag false ang `autoRepair`.                                                                             |
-| `backupCreated`   | Kung gumawa ng backup bago magkumpuni.                                                                                                                             |
-| `checkedAt`       | ISO timestamp na magkaparehong ginagamit ng pagpapatakbo at ng anumang repair note na isinusulat nito.                                                             |
-| `driver.name`     | SQLite driver na nagsisilbi sa sinuring database.                                                                                                                  |
-| `driver.degraded` | `true` kapag ang mga pagsusulat ay walang durable na suporta ng database file — ang `sql.js` WASM fallback (whole-file persistence) o isang in-memory na database. |
+| Patlang           | Ibig sabihin                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isHealthy`       | `true` kapag `issues` ay walang laman. Hindi kailanman naiimpluwensyahan ito ng `driver`.                                                                        |
+| `issues[].type`   | Isa sa `integrity_check_failed`, `broken_reference`, `stale_snapshot`, `invalid_state`.                                                                          |
+| `repairedCount`   | Mga hilera na naayos sa panahon ng pagtakbo na ito; palaging `0` kapag `autoRepair` ay hindi totoo.                                                              |
+| `backupCreated`   | Kung ang isang backup ay kinuha bago ayusin.                                                                                                                     |
+| `checkedAt`       | ISO timestamp na ibinahagi ng run at ng anumang tala sa pagkukumpuni na isinulat nito.                                                                           |
+| `driver.name`     | SQLite driver na naghahatid ng naka-check na database.                                                                                                           |
+| `driver.degraded` | `true` kapag ang mga pagsusulat ay hindi matibay na bina-back ng database file — ang `sql.js` WASM fallback (whole-file persistence) o isang in-memory database. |
 
 Ang parehong payload ay ibinabalik ng `omniroute_db_health_check` MCP tool.
 
-Patakbuhin ang `PRAGMA integrity_check` upang matukoy ang corruption:
+Ang tseke ay tumatakbo din sa startup at, bilang default, tuwing 6 na oras. binabago `OMNIROUTE_DB_HEALTHCHECK_INTERVAL_MS` ang pagitan; Ino-off ng `0` ang panaka-nakang pagsusuri. Maliban sa pagsisimula sa isang database sa ilalim ng 128 MiB, ito ay tumatakbo sa proseso ng bata at hihinto pagkatapos ng 30 minuto. Ang `sql.js` fallback at in-memory na mga database ay walang proseso ng bata: doon hinaharangan ng check ang server at walang limitasyon sa oras. Sinusuri ang `sql.js` database ng anumang laki bago ang unang kahilingan, maliban kung naka-on `DB_HEALTHCHECK_STARTUP_DEFERRED_ENABLED`. Ipinapakita ng log ang simula, laki ng database, tagal at anumang isyu na natagpuan. Ang isang backup na pagbabalik ay tinanggihan habang ang isang tseke o isang `VACUUM` ay tumatakbo.
+
+Patakbuhin ang `PRAGMA integrity_check` upang matukoy ang katiwalian:
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA integrity_check;"
-# Dapat i-print: ok
+# Should print: ok
 ```
 
-Kung magbalik ito ng anuman maliban sa `ok`, **itigil kaagad ang paggamit sa database** at mag-restore mula sa backup.
+Kung magbabalik ito ng kahit ano maliban sa `ok`,** ihinto agad ang paggamit ng database** at ibalik mula sa backup.
 
 ---
 
-## Pagbawi Mula sa Sakuna
+## Pagbawi ng Sakuna
 
-### Sitwasyon 1: Nawalang WAL File
+### Sitwasyon 1: WAL File Lost
 
-Nawawala ang `-wal` file ngunit buo pa ang `-shm` at pangunahing DB:
+Ang `-wal` file ay nawawala ngunit `-shm` at pangunahing DB ay buo:
 
 ```bash
-# Awtomatikong bumabawi sa susunod na pagbukas
+# Recovers automatically on next open
 omniroute
 ```
 
-Kung hindi awtomatikong makabawi ang SQLite:
+Kung hindi makapag-auto-recover SQLite :
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite ".recover" > recovered.sql
@@ -596,29 +619,41 @@ sqlite3 recovered.db < recovered.sql
 mv recovered.db ~/.omniroute/storage.sqlite
 ```
 
-### Sitwasyon 2: Sirang Pangunahing DB File
+### Sitwasyon 2: Nasira ang pangunahing DB File
 
-Ibalik mula sa backup:
+Kapag hindi mabasa OmniRoute `storage.sqlite`, pinapalitan nito ang pangalan ng file sa `storage.sqlite.probe-failed-<timestamp>`, hihinto sa pagbubukas ng database, at pinangalanan ang file na iyon sa error. Walang tinatanggal, at walang walang laman na database ang pumapalit.
+
+Kung mayroon kang backup na ginawa gamit ang `omniroute backup create` o `omniroute backup auto enable`, ihinto OmniRoute at i-restore ito:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore --list
+omniroute restore <backup-id>
 ```
 
-Ang `omniroute sync pull [outPath]` ay nagda-download lamang ng buong `.tar.gz` archive mula sa isang tumatakbong server
-(`GET /api/db-backups/exportAll`, kinakailangan ang kredensyal ng operator); wala itong nire-restore.
-
-### Sitwasyon 3: Nawalang Encryption Key
-
-**Walang posibleng pagbawi** kung wala ang key. Hindi mababasa ang mga naka-encrypt na field. Muling idagdag nang manu-mano ang lahat ng provider gamit ang mga bagong kredensyal.
-
-> **Pag-iwas**: Palaging i-back up nang hiwalay ang encryption key, pinakamainam sa isang password manager o KMS.
-
-### Sitwasyon 4: Puno ang Disk
-
-Magbabalik ang SQLite ng mga error na `SQLITE_FULL`. Magbakante ng espasyo sa disk, pagkatapos ay:
+Kung hindi, gamitin ang isa sa mga awtomatikong kopya na pinapanatili ng server sa `db_backups/`. Pinangalanan ng error ang pinakabago na bubukas at may data. Sa OmniRoute tumigil:
 
 ```bash
-# I-checkpoint ang WAL upang magbakante ng espasyo
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Panatilihin ang `storage.sqlite.probe-failed-*` file hanggang sa masuri mo ang iyong data. Upang magsimula sa isang walang laman na database sa halip, ilipat ang file na iyon sa isa pang folder at simulan OmniRoute.
+
+Nagda-download lang `omniroute sync pull [outPath]` ng buong `.tar.gz` archive mula sa tumatakbong server (`GET /api/db-backups/exportAll`, kinakailangan ng kredensyal ng operator); hindi ito nagpapanumbalik ng anuman.
+
+### Scenario 3: Nawala ang Encryption Key
+
+**Walang posibleng pagbawi** walang susi. Ang mga naka-encrypt na field ay hindi nababasa. Idagdag muli ang lahat ng mga provider nang manu-mano gamit ang mga bagong kredensyal.
+
+> **Pagpapagaan** : Palaging i-back up ang encryption key nang hiwalay, mas mabuti sa isang password manager o KMS.
+
+### Scenario 4: Disk Full
+
+ibabalik SQLite ang mga error `SQLITE_FULL`. Libreng puwang sa disk, pagkatapos ay:
+
+```bash
+# Checkpoint WAL to free up space
 sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 ```
 
@@ -626,13 +661,13 @@ sqlite3 ~/.omniroute/storage.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
 
 ## Mga Karaniwang Operasyon
 
-### Suriin ang Isang Table
+### Suriin ang isang Table
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite "SELECT * FROM api_keys LIMIT 5;"
 ```
 
-### Bilangin ang mga Row sa Lahat ng Table
+### Bilangin ang Mga Hilera sa Lahat ng Table
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -640,20 +675,20 @@ SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';
 EOF
 ```
 
-### I-reset (Burahin) ang Lahat ng Data
+### I-reset (Punasan) Lahat ng Data
 
 ```bash
-# Ihinto muna ang OmniRoute
+# Stop OmniRoute first
 omniroute stop
 
-# Burahin ang DB file
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
-# I-restart (muling gagawa ng walang-lamang DB)
+# Restart (will recreate empty DB)
 omniroute
 ```
 
-Para sa **piling** pag-reset (panatilihin ang mga provider, burahin ang usage):
+Para sa isang** pumipili** i-reset (panatilihin ang mga provider, i-wipe ang paggamit):
 
 ```bash
 DELETE FROM usage_history WHERE timestamp < datetime('now', '-30 day');
@@ -661,7 +696,7 @@ DELETE FROM call_logs WHERE timestamp < datetime('now', '-30 day');
 DELETE FROM proxy_logs WHERE timestamp < datetime('now', '-30 day');
 ```
 
-### I-export ang Isang Table
+### I-export ang Single Table
 
 ```bash
 sqlite3 ~/.omniroute/storage.sqlite <<EOF
@@ -720,9 +755,9 @@ Upang maiwasan ito, palaging subukan muna ang mga migration sa isang kopya.
 
 ---
 
-## Tingnan Din
+## Tingnan din
 
-- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — mga usage table
-- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — pagsubaybay sa kalagayan
-- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — daloy ng release
-- Source: `src/lib/db/` (80+ file, ~25K LOC)
+- [USAGE_QUOTA_GUIDE.md](../guides/USAGE_QUOTA_GUIDE.md) — mga talahanayan ng paggamit
+- [MONITORING_GUIDE.md](./MONITORING_GUIDE.md) — pagsubaybay sa kalusugan
+- [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) — release flow
+- Pinagmulan: `src/lib/db/`

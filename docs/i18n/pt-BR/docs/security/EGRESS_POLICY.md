@@ -4,13 +4,15 @@
 
 ---
 
-> **Fixe o tráfego de saída em uma única família de IP — `auto`, `ipv4` ou `ipv6` — por proxy, para que uma saída exclusivamente IPv6 nunca volte silenciosamente para IPv4.**
+> **Fixe o tráfego de saída em uma única família IP — `auto`, `ipv4` ou `ipv6` — por proxy, para que uma saída IPv6-only nunca vaze silenciosamente de volta para IPv4.**
+
+<!-- -->
 
 > **Fonte da verdade:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-O OmniRoute permite que cada proxy tenha uma **diretiva de família de endereços para saída**. Por padrão, o sistema operacional escolhe IPv4 ou IPv6 (pilha dupla, "Happy Eyeballs"). Quando você define a diretiva como `ipv4` ou `ipv6`, o OmniRoute fixa todas as conexões por meio desse proxy na família escolhida e **falha de forma segura**, em vez de recorrer à outra família.
+OmniRoute permite que cada proxy carregue um** diretiva de saída de endereço-família** . Por padrão, o OS escolhe IPv4 ou IPv6 (pilha dupla, "Happy Eyeballs"). Quando você define a diretiva como `ipv4` ou `ipv6`, OmniRoute fixa todas as conexões por meio desse proxy na família escolhida e** falha fechada** em vez de voltar para a outra família.
 
-Esta página documenta o que é a diretiva, por que ela existe, onde configurá-la e como o runtime a resolve.
+Esta página documenta o que é a diretiva, por que ela existe, onde você a configura e como o tempo de execução a resolve.
 
 ---
 

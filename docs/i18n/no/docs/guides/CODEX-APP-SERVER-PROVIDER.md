@@ -57,15 +57,31 @@ Dashbordet klipper aldri en sunn eksisterende `~/.codex/auth.json` — det skriv
 
 ### Kontobruk og kreditter
 
-Åpne** Bruk → leverandørgrenser** for å se den påloggede Codex App Server-kontoens bruksvinduer, innbetalt kredittsaldo og banktilbakestillingskreditter når gitt av Codex. Dette fungerer også for Codex tilkoblinger som er eksplisitt konfigurert til å bruke App Server-transporten. Logg på dashbordet, og velg og bekreft en bankkreditt i kredittvelgeren for å tilbakestille App Server-kontoens bruksgrenser. API -klienter trenger en administrasjonslegitimasjon for å liste eller løse inn bankkreditter. Appserverversjoner eller kontoer som utelater tilbakestillingskredittdetaljer kan vise en telling uten å tilby en tilbakestilling.
+Åpne** Bruk → leverandørgrenser** for å se den påloggede Codex App Server-kontoens bruksvinduer, innbetalt kredittsaldo og banktilbakestillingskreditter når gitt av Codex. Dette fungerer også for Codex tilkoblinger som er eksplisitt konfigurert til å bruke App Server-transporten. Logg på dashbordet, og velg og bekreft en bankkreditt i kredittvelgeren for å tilbakestille App Server-kontoens bruksgrenser. API-klienter trenger en administrasjonslegitimasjon for å liste eller løse inn bankkreditter. Appserverversjoner eller kontoer som utelater tilbakestillingskredittdetaljer kan vise en telling uten å tilby en tilbakestilling.
 
-En bekreftet tilbakestilling sletter ikke OmniRoute lokale kvoteavkjøling for tilkoblingen som standard: nedkjølingen løper til slutten. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -funksjonsflagget for å fjerne det, og tilkoblingens Codex -kvotefamiliemodell låses, så snart en ny lesing fra den samme daemonen og kontoen rapporterer at vanlig bruk er tillatt igjen.
+En bekreftet tilbakestilling sletter ikke OmniRoute lokale kvoteavkjøling for tilkoblingen som standard: nedkjølingen løper til slutten. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`-funksjonsflagget for å fjerne det, og tilkoblingens Codex-kvotefamiliemodell låses, så snart en ny lesing fra den samme daemonen og kontoen rapporterer at vanlig bruk er tillatt igjen.
+
+### Kommandoer drevet av Codex selv
+
+Som standard kjører ikke Codex kommandoer på app-serververten: OmniRoute starter hver tråd uten et utførelsesmiljø, så Codex kan ikke kjøre sine egne kommandoer, redigere filer eller åpne bilder der. Verktøyene til klienten din fungerer som vanlig. Dette trenger Codex CLI 0.125.0 eller nyere på app-serveren. En eldre CLI ignorerer innstillingen og holder sine egne verktøy tilgjengelig. Innstillingen kontrollerer ikke MCP servere som du legger til app-serverens egne `config.toml`.
+
+For å la Codex kjøre kommandoer der, sett `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` eller `codexAppServerAllowCommands: "true"` i tilkoblingens `providerSpecificData`. Hver klient som kan bruke denne leverandøren kan da kjøre kommandoer, så kjør app-serveren som en bruker som kun kan lese det disse kommandoene trenger.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (eller `codexAppServerSandbox`) setter grensene for disse kommandoene. Det slår dem ikke på eller av:
+
+| Verdi                          | Hva kommandoer kan gjøre                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `read-only`                    | Les hver fil som app-serverbrukeren kan lese. Skriv ingenting.                                             |
+| `workspace-write` _(standard)_ | Det samme leser og skriver i arbeidskatalogen (`OMNIROUTE_CODEX_APPSERVER_CWD`) og midlertidige kataloger. |
+| `danger-full-access`           | Ingen sandkasse.                                                                                           |
+
+Tråder er flyktige: Codex lagrer dem ikke på app-serverens disk, så `codex resume` finner dem ikke. Tråder lagret av en tidligere OmniRoute versjon forblir på den disken.
 
 ### Vedvarende modus
 
 Send `persistent_mode: true` (eller `reasoning.effort: "persistent"`) til `POST /v1/responses` for å la en sving gå i opptil 24 timer. App-serveren må kjøre Codex CLI 0.178.0 eller nyere, være pålogget og liste `persistent` blant modellens støttede innsats. Ellers mislykkes forespørselen med en `persistent_*` feilkode før svingen starter.
 
-På en ikke-streaming-forespørsel, legg til `background: true` for å få tilbake en svar-ID mens turen fortsetter å kjøre. Bruk den ID-en til å lese statusen, avbryte svingen eller styre den. Se [Bakgrunn og vedvarende svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Send forespørselen med `stream: true`. En ikke-streaming-forespørsel med `background: true` mislykkes med 502 mens svingen fortsetter å kjøre, og en løpende sving kan ikke leses, kanselleres eller styres av id ennå. Se [Bakgrunn og vedvarende svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Implementeringsscenarier
 

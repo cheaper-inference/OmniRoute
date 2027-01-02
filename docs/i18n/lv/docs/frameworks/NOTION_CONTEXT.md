@@ -32,35 +32,27 @@ Integrācija ir vienkāršs, pastiprināti aizsargāts oficiālās Notion REST A
 
 ## Iestatīšana
 
-Notion pilnvaras marķierim **nav vides mainīgā** — tas tiek glabāts
-SQLite tabulā `key_value` (nosaukumvieta `notion`, atslēga `integration_token`), izmantojot
-`src/lib/db/notion.ts`. Konfigurējiet to galapunkta informācijas paneļa cilnē **Konteksta avoti**
-(`ObsidianSourceCard` blakus esošajā `NotionSourceCard`) vai izmantojot iestatījumu REST API.
+Ir** nav vides mainīgā** Notion marķierim — tas tiek saglabāts SQLite `key_value` tabulā (nosaukumvieta `notion`, atslēga `integration_token`), izmantojot `src/lib/db/notion.ts`. Konfigurējiet to no** Konteksta avoti** galapunkta informācijas paneļa cilnē (`ObsidianSourceCard` brālis `NotionSourceCard`) vai izmantojot iestatījumus REST API.
 
 > [!NOTE]
-> Pilnvaras marķieris ir **Notion iekšējās integrācijas pilnvaras marķieris**. Izveidojiet integrāciju vietnē
-> <https://www.notion.com/my-integrations>, pēc tam kopīgojiet ar šo integrāciju tās lapas/datubāzes, kurām
-> OmniRoute ir jāpiekļūst (Notion atļauju modeļa pamatā ir kopīgošana,
-> nevis piekļuve visai darbvietai).
+> Tokens ir a**Notion iekšējās integrācijas marķieris** . Izveidojiet integrāciju vietnē <https://www.notion.com/my-integrations>, pēc tam kopīgojiet pages/databases kuram vēlaties, lai OmniRoute piekļūtu, izmantojot šo integrāciju (Notion atļauju modelis ir balstīts uz koplietošanu, nevis visas darbvietas).
 
-### Konfigurēšana, izmantojot REST
+### Konfigurējiet, izmantojot REST
 
 ```bash
-# Saglabā un validē integrācijas pilnvaras marķieri (POST validē, izpildot testa meklēšanu)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Pārbauda savienojuma statusu
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Atvieno (notīra saglabāto pilnvaras marķieri)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Visām trim metodēm ir nepieciešama informācijas paneļa autentifikācija (`isAuthenticated`). Saņemot `POST`,
-OmniRoute saglabā pilnvaras marķieri un nekavējoties izpilda testa meklēšanu ar 1 rezultātu; ja Notion
-atgriež kļūdas objektu, pilnvaras marķieris tiek notīrīts un izsaukums neizdodas ar `400`.
+Visām trim metodēm ir nepieciešama informācijas paneļa autentifikācija (`isAuthenticated`). Vietnē `POST` OmniRoute vispirms veic 1 rezultāta pārbaudes meklēšanu, izmantojot jauno pilnvaru. Ja Notion atsakās no tā vai to nevar sasniegt, zvans neizdodas ar `400` un jau saglabātais marķieris paliek vietā. Derīgs marķieris pēc tam aizstāj saglabāto; ja to nevar saglabāt, zvans neizdodas ar `500`.
 
 ## MCP instrumenti (6)
 

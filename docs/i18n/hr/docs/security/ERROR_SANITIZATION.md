@@ -131,43 +131,44 @@ const safe = String(err).split("\n")[0];
 u poruke o pogreškama. Sanitizator pokriva apsolutne putanje kao dubinsku zaštitu, ali pozivatelji ne smiju
 prije svega konstruirati poruke koje otkrivaju topologiju.
 
-## Pokrivenost u CI-ju
+## Pokrivenost u CI
 
-`tests/unit/error-message-sanitization.test.ts` provjerava:
+`tests/unit/error-message-sanitization.test.ts` provodi:
 
-- Svaka ruta pod `/api/model-combo-mappings/*` vraća sanitizirana tijela odgovora za statuse 4xx/5xx.
-- `sanitizeErrorMessage` uklanja višeredne tragove stoga.
-- `sanitizeErrorMessage` zamjenjuje apsolutne POSIX i Windows putanje s `<path>`.
-- `sanitizeErrorMessage` sigurno obrađuje ulazne vrijednosti `null`/`undefined`/instance klase `Error`.
-- `buildErrorBody` nikada ne izlaže tragove stoga u svojem polju `message`.
+- Svaka ruta pod `/api/model-combo-mappings/*` vraća dezinficirana tijela na 4xx/5xx.
+- `sanitizeErrorMessage` uklanja višelinijske tragove stogova.
+- `sanitizeErrorMessage` zamjenjuje POSIX i Windows apsolutne staze sa `<path>`.
+- `sanitizeErrorMessage` sigurno obrađuje unose instanci `null`/`undefined`/`Error`.
+- `buildErrorBody` nikada ne izlaže tragove steka u svom `message` polju.
 
-Pri dodavanju nove rute ili izvršitelja kopirajte obrazac provjera iz ove datoteke. Prag pokrivenosti (`npm run test:coverage`) zahtijeva ≥60 % naredbi/redaka/funkcija/grana — putovi pogrešaka moraju biti pokriveni.
+Kada dodajete novu rutu ili izvršitelja, kopirajte obrazac tvrdnje iz ove datoteke. Vrata pokrivenosti (`npm run test:coverage`) nameću ≥ 60% statements/lines/functions/branches — staze pogreške moraju biti pokrivene.
 
-### Statička provjera: `npm run check:error-helper`
+### Statička vrata: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` pregledava `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` i svaki `src/app/api/**/route.ts` kako bi otkrio neobrađenu uhvaćenu pogrešku (`err.message` / `err.stack`) ili neobrađeni uzvodni `body.error.message` koji dospijeva u tijelo odgovora namijenjeno klijentu.
+`scripts/check/check-error-helper.mjs` skenira `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` i svaki `src/app/api/**/route.ts` tražeći neobrađenu uhvaćenu pogrešku (`err.message` / `err.stack`) ili neobrađeni uzvodni `body.error.message` koji doseže tijelo okrenuto klijentu.
 
-**Povjerenje vrijedi na razini poziva, nikada na razini datoteke** (G-03, #15159). Provjera je prije preskakala cijelu datoteku čim bi pronašla bilo koji uvoz iz putanje `utils/error` — iznimka na razini datoteke primjenjivala se na rizik na razini poziva. Jedan ispravan `import { sanitizeErrorMessage }` trajno je izuzimao svako drugo mjesto izlaza u datoteci, zbog čega je stvarno curenje prošlo provjere. Sada se redak smatra pouzdanim samo kada doista prolazi kroz odobreni graditelj ili sanitizer:
+**Povjerenje je ograničeno pozivom, a nikad datotekom** (G-03, #15159). Vrata su običavala preskočiti cijelu datoteku u trenutku kada su vidjeli bilo kakav uvoz sa `utils/error` staze — izuzeće s opsegom datoteke primijenjeno na opasnost s opsegom poziva. Jedan ispravan `import { sanitizeErrorMessage }` trajno je opravdao svaki drugi potonuće u datoteci, što je način na koji je curenje uživo isporučeno zeleno. Sada se liniji vjeruje samo ako zapravo usmjerava kroz odobrenog graditelja ili sredstva za čišćenje:
 
-| Oblik retka                                                                                                     | Pouzdan?          |
-| --------------------------------------------------------------------------------------------------------------- | ----------------- |
-| poziva `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …            | da                |
-| poziva kanonski graditelj **koji ova datoteka uvozi** iz `open-sse/utils/error` ili `src/lib/api/errorResponse` | da                |
-| odobreni graditelj poziva se u **više redaka**, pa se polje `message:` nalazi u kasnijem retku                  | da                |
-| poziva lokalni `function errorResponse(...)` čije vlastito tijelo sanitizira podatke                            | da                |
-| prosljeđuje `err.message` / `err.stack` bilo gdje drugdje                                                       | **ne — prekršaj** |
+| Oblik linije                                                                                                       | Pouzdano?          |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| poziva `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …               | Da                 |
+| naziva kanonskim graditeljem** koju ova datoteka uvozi** od `open-sse/utils/error` ili `src/lib/api/errorResponse` | Da                 |
+| zove se sankcionirani graditelj** višelinijski** , tako da se polje `message:` nalazi u kasnijoj liniji            | Da                 |
+| poziva `function errorResponse(...)` lokalnu datoteku čije vlastito tijelo dezinficira                             | Da                 |
+| prosljeđuje `err.message` / `err.stack` bilo gdje drugdje                                                          | **nema kršenja —** |
 
-Vrijedi znati dvije posljedice:
+Dvije posljedice koje vrijedi znati:
 
-- Uvoz `errorResponse` ne daje _opće_ povjerenje. Datoteka koja definira vlastiti `errorResponse` i dalje se označava na mjestu poziva jer provjera utvrđuje povjerenje po simbolu, a ne po datoteci. Isto vrijedi za `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` nakon čega slijedi `error: body.error.message` jest **sanitizirani** idiom koji se koristi u izvršiteljima `*-fetch.ts` i ne označava se.
+- Uvoz `errorResponse` _nije_ opće povjerenje. Datoteka koja definira vlastiti `errorResponse` i dalje biva označena na mjestu poziva jer vrata rješavaju povjerenje po simbolu, a ne po datoteci. Isto vrijedi i za `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` nakon kojeg slijedi `error: body.error.message` je** sanirano** idiom koji se koristi u svim `*-fetch.ts` izvršiteljima i nije označen.
 
-Oba odobrena modula s graditeljima uzimaju se u obzir: `open-sse/utils/error.ts` i `src/lib/api/errorResponse.ts`. Drugi koristi približno 54 obrađivača ruta izvan `open-sse`, a sanitizira oba svoja izvoza.
+Računaju se oba odobrena modula graditelja: `open-sse/utils/error.ts` i `src/lib/api/errorResponse.ts`. Drugi je ono što ~ 54 rukovatelji rutama izvan `open-sse` koriste, i čisti oba svoja izvoza.
 
-Dva oblika koja **nisu** prekršaji, iako ih je provjera nekada prijavljivala kao curenja:
+Dva oblika koja su** ne** kršenja, a oba su vrata jednom prijavila kao curenja:
 
-- neobrađena pogreška unutar **retka revizijskog zapisa** — `saveCallLog({ error: err.message })`, `logToolCall(...)` ili zapisivač koji prvo prima poruku (`log.error("BATCHES", "sweep failed", { error: err.message })`). Odgovor namijenjen klijentu u sljedećim recima može biti statički `buildErrorBody`.
-- **višeredni** poziv odobrenog graditelja u kojem polje `message:` uopće ne navodi graditelja:
+- sirova pogreška unutar an** revizijski red** — `saveCallLog({ error: err.message })`, `logToolCall(...)` ili logger koji prvi prima poruku (`log.error("BATCHES", "sweep failed", { error: err.message })`). Odgovor okrenut klijentu u sljedećim redcima može biti statički `buildErrorBody`.
+- a** višelinijski** sankcionirani poziv graditelja, gdje `message:` polje ne imenuje nikakvog graditelja:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -175,7 +176,7 @@ Dva oblika koja **nisu** prekršaji, iako ih je provjera nekada prijavljivala ka
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` zamrzava postojeće prekršaje kako bi provjera blokirala samo _nove_. `assertNoStale` automatski uklanja unos nakon što se njegov prekršaj ispravi, pa se zamrznuto stanje ne može okameniti. Zaštite od regresije: `tests/unit/check-error-helper.test.ts` i `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` zamrzava već postojeća kršenja tako da vrata blokiraju samo _nova_. `assertNoStale` automatski ispušta unos nakon što se njegovo kršenje popravi, tako da zamrzavanje ne može okoštati. Čuvari regresije: `tests/unit/check-error-helper.test.ts` i `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Povezane kontrole
 

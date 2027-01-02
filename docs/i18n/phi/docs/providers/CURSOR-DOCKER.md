@@ -115,6 +115,6 @@ muling mag-import kapag nagbalik ang chat ng mga error sa authentication.
 
 ## Kaugnay
 
-- Gabay para sa Zed Docker: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
-- Sanggunian para sa pag-login sa Cursor ng OpenCodex (panlabas):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+- patnubay ng Zed Docker : [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- OpenCodex Cursor login reference (panlabas):
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

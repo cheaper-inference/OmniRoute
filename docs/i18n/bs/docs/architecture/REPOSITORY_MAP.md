@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Lokalne, generirane ili privatne staze (sve gitignorirane, nikad urezane, nisu dalje opisane):
+Lokalni, generirani ili privatni putevi (svi gitignorisani, nikad urezani, nisu dalje opisani):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Sve praćene datoteke u korijenu spremišta (`git ls-files | grep -v /`), grupis
 | File        | Svrha                                                                                          |
 | ----------- | ---------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Jedinstveni izvor istine za svakog AI asistenta: konvencije, kvalitetne kapije, čvrsta pravila |
-| `CLAUDE.md` | Claude Code – specifične delte; uvozi `AGENTS.md`                                              |
+| `CLAUDE.md` | Claude Code– specifične delte; uvozi `AGENTS.md`                                               |
 | `GEMINI.md` | Delte specifične za Blizance; ukazuje na `AGENTS.md`                                           |
 
 Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/services/AGENTS.md` i `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Ugniježđeni vodiči također postoje pored koda koji opisuju: `open-sse/servic
 | `eslint.complexity.config.mjs`            | Samostalna konfiguracija sa samo jezgrom `complexity` + `max-lines-per-function` (koristi se od strane testova) |
 | `prettier.config.mjs` / `.prettierignore` | Prettier pravila i isključenja                                                                                  |
 | `.editorconfig`                           | Zadane postavke uređivača (uvlačenje s 2 razmaka)                                                               |
-| `.markdownlint.json`                      | Savjetodavna markdown lint (`npm run lint:md`)                                                                  |
+| `.markdownlint.json`                      | Savjetodavni markdown lint (`npm run lint:md`), datoteke koje preskače u `.markdownlint-cli2.jsonc`             |
 | `.vale.ini`                               | Savjetodavni prozni lint (`npm run lint:prose`), vokabular u `.vale/`                                           |
 
 ### Testovi, evaluacija i pokrivenost
@@ -262,14 +262,14 @@ Moduli najvišeg nivoa koje vrijedi znati:
 
 ### `src/lib/db/` — baza podataka
 
-| Put                   | Svrha                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL dnevnik)                                                                                   |
-| `db/migrations/`      | Numerisane, idempotentne `.sql` migracije (291 fajlova u vreme pisanja; `check-migration-numbering.mjs` čuvari numerisanje) |
-| `db/migrationRunner/` | Migration runner                                                                                                            |
-| `db/adapters/`        | SQLite adapteri za drajver (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                |
-| `db/repositories/`    | implementacije SQLite repozitorija (kombo, unaprijed postavljena igrališta, konfiguracija rutiranja)                        |
-| `db/<domain>.ts`      | Oko 231 modula domena (provajderi, kombinacije, apiKeys, postavke, upotreba,…) — ih uvijek uvozi direktno                   |
+| Put                   | Svrha                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL dnevnik)                                                                                |
+| `db/migrations/`      | Numerisane, idempotentne `.sql` migracije (291 fajl u vreme pisanja; `check-migration-numbering.mjs` čuvari numerisanje) |
+| `db/migrationRunner/` | Migration runner                                                                                                         |
+| `db/adapters/`        | SQLite adapteri za drajver (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                             |
+| `db/repositories/`    | implementacije SQLite repozitorija (kombo, unaprijed postavljena igrališta, konfiguracija rutiranja)                     |
+| `db/<domain>.ts`      | Oko 231 modula domena (provajderi, kombinacije, apiKeys, postavke, upotreba,…) — ih uvijek uvozi direktno                |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -557,11 +557,12 @@ Puna matrica: `CONTRIBUTING.md` → "Testovi u radu" i [COVERAGE_PLAN.md](../ops
 
 ## `deploy/` — Kubernetes
 
-| Put                                                | Svrha                                                                                                      |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, predlošci za implementaciju, servis, ulaz, PVC, tajna, configmap) |
-| `deploy/kubernetes/base/`                          | Prilagodite bazu (imenski prostor, implementacija, usluga, PVC, configmap, `secret.example.yaml`)          |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivači specifični za klaster (ulaz, klasa skladištenja, resursi, sonde)                                |
+| Put                                                | Svrha                                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Helm chart (`Chart.yaml`, `values.yaml`, predlošci za implementaciju, servis, ulaz, PVC, tajna, configmap)         |
+| `deploy/kubernetes/base/`                          | Prilagodite bazu (imenski prostor, implementacija, usluga, PVC, configmap, mrežna politika, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Prekrivači specifični za klaster (klasa pohrane, resursi, sonde)                                                   |
+| `deploy/kubernetes/components/`                    | Opt-in Ingress za ingress-nginx ili Traefik, svaki sa svojim NetworkPolicy dopuštenim pravilom                     |
 
 Vidi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

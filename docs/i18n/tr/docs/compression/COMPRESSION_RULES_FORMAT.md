@@ -9,15 +9,15 @@ Sıkıştırma kuralları, çalışma zamanında yüklenen JSON dosyalarıdır. 
 > **Standart şema (tek doğruluk kaynağı):** [`open-sse/services/compression/rules/_schema.json`](../../open-sse/services/compression/rules/_schema.json) (JSON Schema taslağı 2020-12).
 > Aşağıdaki örnekler yalnızca açıklama amaçlıdır — emin olmadığınız durumlarda paketinizi `_schema.json` ile doğrulayın.
 
-## Caveman Kural Paketleri
+## Mağara Adamı Kural Paketleri
 
-Caveman kural paketleri şu dizin altında bulunur:
+Mağara Adamı kural paketleri şu koşullar altında geçerlidir:
 
 ```txt
 open-sse/services/compression/rules/<language>/<pack>.json
 ```
 
-Her paket, korunan bölgeler ayrıştırıldıktan sonra normal düzyazıya uygulanan değiştirme kurallarını içerir.
+Her paket, korunan bölgeler izole edildikten sonra normal düzyazıya uygulanan değiştirmeleri içerir.
 
 ```json
 {
@@ -42,24 +42,26 @@ Her paket, korunan bölgeler ayrıştırıldıktan sonra normal düzyazıya uygu
 }
 ```
 
-### Caveman Alanları
+### Mağara Adamı Tarlaları
 
-| Alan                     | Zorunlu | Açıklama                                                                              |
-| ------------------------ | ------- | ------------------------------------------------------------------------------------- |
-| `language`               | evet    | `en`, `pt-BR`, `es` gibi BCP-47 benzeri dil anahtarı                                  |
-| `category`               | evet    | Paket kategorisi dosya adı/kategorisi; örneğin `filler` veya `dedup`                  |
-| `rules`                  | evet    | Regex değiştirme kuralları dizisi                                                     |
-| `rules[].name`           | evet    | Kararlı kural adı                                                                     |
-| `rules[].pattern`        | evet    | JavaScript regex kaynağı                                                              |
-| `rules[].flags`          | hayır   | JavaScript regex bayrakları; varsayılan `gi`                                          |
-| `rules[].replacement`    | hayır   | Değiştirme dizesi veya `replacementMap` eşleşmediğinde kullanılacak geri dönüş değeri |
-| `rules[].replacementMap` | hayır   | Normalleştirilmiş eşleşen metne göre anahtarlanmış, eşleşmeye özgü değiştirmeler      |
-| `rules[].context`        | hayır   | `all`, `user`, `assistant` veya `system`; varsayılan `all`                            |
-| `rules[].category`       | hayır   | `filler`, `context`, `structural`, `dedup`, `terse` veya `ultra`                      |
-| `rules[].minIntensity`   | hayır   | `lite`, `full` veya `ultra`; varsayılan `lite`                                        |
-| `rules[].description`    | hayır   | İnsanların okuyabileceği kural özeti                                                  |
+| Alan                     | Gerekli | Tanım                                                                        |
+| ------------------------ | ------- | ---------------------------------------------------------------------------- |
+| `language`               | Evet    | `en`, `pt-BR`, `es` gibi BCP-47-like dil anahtarı                            |
+| `category`               | Evet    | Paket kategorisi filename/category, örneğin `filler` veya `dedup`            |
+| `rules`                  | Evet    | Regex değiştirme kuralları dizisi                                            |
+| `rules[].name`           | Evet    | Kararlı kural adı                                                            |
+| `rules[].pattern`        | Evet    | JavaScript normal ifade kaynağı                                              |
+| `rules[].flags`          | HAYIR   | JavaScript normal ifade bayrakları; varsayılan `gi`                          |
+| `rules[].replacement`    | HAYIR   | `replacementMap` kaçırıldığında yedek dize veya geri dönüş                   |
+| `rules[].replacementMap` | HAYIR   | Normalleştirilmiş eşleşen metinle anahtarlanan, eşleşmeye özel değiştirmeler |
+| `rules[].context`        | HAYIR   | `all`, `user`, `assistant` veya `system`; varsayılan `all`                   |
+| `rules[].category`       | HAYIR   | `filler`, `context`, `structural`, `dedup`, `terse` veya `ultra`             |
+| `rules[].minIntensity`   | HAYIR   | `lite`, `full` veya `ultra`; varsayılan `lite`                               |
+| `rules[].description`    | HAYIR   | İnsanların okuyabileceği kural özeti                                         |
 
-Büyük/küçük harfe duyarlı eşleşmenin önemli olduğu durumlarda `flags` kullanın; örneğin `the OpenAI API` ifadesini kaldırmadan küçük harfle başlayan düzyazıdan tanımlığı kaldırmak için. Tek bir regex, farklı çıktılar gerektiren birden fazla alternatife sahipse `replacementMap` kullanın; bu, daha zengin yerleşik TypeScript değiştirme fonksiyonlarının davranışını korurken JSON kural paketlerinin yalnızca veri içermesini sağlar.
+Büyük/küçük harfe duyarlı eşleştirmenin önemli olduğu durumlarda `flags` kullanın; örneğin `the OpenAI API` çıkarmadan küçük harfli düzyazıdan önce makaleyi kaldırmak. Bir normal ifadenin farklı çıktılara ihtiyaç duyan birden fazla alternatifi varsa `replacementMap` kullanın; bu, daha zengin yerleşik TypeScript değiştirme işlevlerinin davranışını korurken JSON kural paketlerini yalnızca veri olarak tutar.
+
+Motor `not`, `não` veya `nicht` gibi bir olumsuzlamadan hemen sonra gelen eşleşmeyi atlar. Eşleşme olmadan, olumsuzluk sonraki kelimeye uygulanacaktır ve "birleşmekten memnun değilim", "birleşmeyecek" haline gelecektir. `terse` veya `ultra` kategorisine sahip kurallar ve `replacement` `$` içeren kurallar da muaftır.
 
 ## RTK Filtre Paketleri
 

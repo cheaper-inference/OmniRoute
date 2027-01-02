@@ -402,7 +402,7 @@ resolveComboTargets / handleSingleModel
 
 `<time>` là ISO 8601 ngay lập tức trong UTC. Việc từ chối sau đó mang theo `Retry-After`: toàn bộ số giây cho đến thời điểm đó, cộng thêm một. Một khách hàng chờ lâu như vậy sẽ thử lại nhiều nhất một giây sau thời điểm đó. Khi không biết thời điểm, lời từ chối không mang theo câu cũng như tiêu đề. Việc từ chối giới hạn tuyệt đối cũng không mang lại điều gì. Mã công khai vẫn là `quota_share_blocked`.
 
-Việc từ chối chia sẻ không ảnh hưởng đến kết nối được chia sẻ. Nó không có thời gian hồi chiêu, không có khóa mô hình và không có lỗi ngắt của nhà cung cấp, đồng thời các khóa khác của nhóm vẫn tiếp tục được phục vụ. Khi mọi mục tiêu của combo từ chối chìa khóa chia sẻ của nó, combo sẽ trả lời 429 mà không cần chờ đợi. Câu trả lời của nó mang gợi ý là `Retry-After`. Đường dẫn nhúng kết thúc việc từ chối bằng cùng một câu và không gửi `Retry-After`.
+Việc từ chối chia sẻ không ảnh hưởng đến kết nối được chia sẻ. Nó không có thời gian hồi chiêu, không có khóa mô hình và không có lỗi ngắt của nhà cung cấp, đồng thời các khóa khác của nhóm vẫn tiếp tục được phục vụ. Khi mọi mục tiêu của combo từ chối chìa khóa chia sẻ của nó, combo sẽ trả lời 429 mà không cần chờ đợi. Câu trả lời của nó mang gợi ý là `Retry-After`. Việc từ chối không được tính vào `maxGlobalAttempts` khi không có nhà cung cấp nào được gọi trước đó. Sau đó, kết hợp sẽ bỏ qua các mục tiêu khác được ghim vào cùng một kết nối cho phần còn lại của yêu cầu, với hai trường hợp ngoại lệ: giới hạn mô hình chỉ từ chối một mô hình và mục tiêu có `fallbackOnlyOnQuotaExhaustion` vẫn được yêu cầu, vì việc từ chối của chính nó có thể dừng kết hợp. Đường dẫn nhúng kết thúc việc từ chối bằng cùng một câu và không gửi `Retry-After`.
 
 ### móc POST (tiêu thụ kỷ lục)
 
@@ -437,17 +437,16 @@ Hình phạt được áp dụng sau tất cả các yếu tố ghi điểm khá
 
 Các thành phần (tất cả đều có trong `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Thành phần             | Mục đích                                                                |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Thẻ giới thiệu giải thích việc chia sẻ hạn ngạch cho người dùng mới     |
-| `CreatePoolModal`      | Tạo nhóm hạn ngạch mới (phân bổ ban đầu tên + kết nối + )               |
-| `PoolCard`             | Tóm tắt trên mỗi nhóm: tên, kết nối, số lượng phân bổ                   |
-| `DimensionBar`         | Thanh xếp chồng theo chiều: tỷ lệ sử dụng toàn cầu + của mỗi khóa       |
-| `AllocationTable`      | Bảng có tiêu thụ, chia sẻ công bằng, deficit/surplus, cờ mượn           |
-| `BurnRateChart`        | biểu đồ đường tốc độ ghi EMA (Recharts lười biếng qua `dynamic()`)      |
-| `EditAllocationsModal` | Chỉnh sửa trọng số phân bổ, giới hạn và chính sách cho một nhóm         |
-| `BorrowModeField`      | Bộ chọn chế độ mượn (`saturation` hoặc `consent`) trong trình hướng dẫn |
-| `LendingBadge`         | Huy hiệu chỉ đọc trên khóa cho vay, chỉ trong nhóm `consent`            |
+| Thành phần         | Mục đích                                                                |
+| ------------------ | ----------------------------------------------------------------------- |
+| `QuotaConceptCard` | Thẻ giới thiệu giải thích việc chia sẻ hạn ngạch cho người dùng mới     |
+| `PoolWizard`       | Tạo hoặc chỉnh sửa nhóm: tài khoản, giới hạn kế hoạch, khóa và phân bổ  |
+| `PoolCard`         | Tóm tắt trên mỗi nhóm: tên, kết nối, số lượng phân bổ                   |
+| `DimensionBar`     | Thanh xếp chồng theo chiều: tỷ lệ sử dụng toàn cầu + của mỗi khóa       |
+| `AllocationTable`  | Bảng có tiêu thụ, chia sẻ công bằng, deficit/surplus, cờ mượn           |
+| `BurnRateChart`    | biểu đồ đường tốc độ ghi EMA (Recharts lười biếng qua `dynamic()`)      |
+| `BorrowModeField`  | Bộ chọn chế độ mượn (`saturation` hoặc `consent`) trong trình hướng dẫn |
+| `LendingBadge`     | Huy hiệu chỉ đọc trên khóa cho vay, chỉ trong nhóm `consent`            |
 
 Huy hiệu cho vay hiển thị tỷ lệ phần trăm và khi được đặt, thời hạn tính bằng UTC với vùng được đặt tên. Nó đánh giá thời hạn tại thời điểm chụp nhanh mức sử dụng. Thời hạn đã hết hạn hoặc không thể đọc được hiển thị dưới dạng `lending expired`.
 
@@ -459,11 +458,11 @@ Các trang móc:
 
 Bước phím của trình hướng dẫn nhóm có hộp `Show usage by member to key holders`. Nó đặt tùy chọn `memberBreakdown` của nhóm (xem [Cách sử dụng của Thành viên](#member-usage) ). Bên dưới nó, trình hướng dẫn cảnh báo rằng ai đó biết một phím nào được sử dụng có thể khớp một ô nhịp với phím đó. Với hộp được đánh dấu, nó sẽ hiển thị như vậy khi bước liệt kê ít hơn ba hoặc nhiều hơn 20 phím, vì các thanh sẽ được ẩn. Nó đếm các khóa trong bước và không thể biết khóa nào trong số chúng có thể đưa ra yêu cầu.
 
-### `/dashboard/costs/quota-share/plans` — Cấu hình gói nhà cung cấp
+### Cấu hình gói nhà cung cấp
 
-- `ProviderPlanConfigClient.tsx`: thả xuống để chọn nhà cung cấp, xem gói đã giải quyết (tự động từ danh mục hoặc ghi đè thủ công) và chỉnh sửa thứ nguyên.
+- Bước thứ hai của trình hướng dẫn nhóm sẽ chỉnh sửa kích thước sơ đồ của kết nối đầu tiên của nhóm.
 - Các thay đổi ghi vào `PUT /api/quota/plans/[connectionId]`.
-- Việc xóa sẽ hoàn nguyên về danh mục hoặc gói trống.
+- `DELETE` trên cùng một đường dẫn sẽ quay lại danh mục hoặc gói trống.
 
 ---
 
@@ -738,30 +737,21 @@ cài đặt DB (`quotaStore.*`) ghi đè các vars env.
 
 ## Khắc phục sự cố
 
-### Redis đã được cấu hình nhưng không kết nối
+### Redis đã định cấu hình nhưng không kết nối
 
-Kiểm tra xem `ioredis` đã được cài đặt chưa (`npm ls ioredis`) và có thể truy cập
-`QUOTA_STORE_REDIS_URL` hay không. Khi kết nối thất bại, factory sẽ chuyển sang
-SQLite (được ghi nhật ký ở mức `warn`).
+Kiểm tra xem `ioredis` đã được cài đặt chưa (`npm ls ioredis`) và `QUOTA_STORE_REDIS_URL` có thể truy cập được không. Khi kết nối không thành công, nhà máy quay trở lại SQLite (đăng nhập tại `warn`).
 
-### `peek` trả về dữ liệu cũ / cho phép khi xảy ra lỗi
+### `peek` trả về cũ/không mở được
 
-Nếu `peek` phát sinh ngoại lệ, `enforceQuotaShare` sẽ xử lý kết quả là "cho phép"
-(cho phép khi xảy ra lỗi). Kiểm tra nhật ký `pino` để tìm các mục `quota:enforce`
-và `quota:factory` nhằm xác định nguyên nhân gốc rễ.
+Nếu `peek` ném, `enforceQuotaShare` coi kết quả là "cho phép" (không mở được). Kiểm tra nhật ký `pino` để tìm các mục nhập `quota:enforce` và `quota:factory` để xác định nguyên nhân gốc rễ.
 
-### Sai lệch bộ đếm mức tiêu thụ
+### Bộ đếm tiêu thụ trôi dạt
 
-Nếu mức sử dụng thực tế của nhà cung cấp khác với các bộ đếm thì đây là điều có
-thể dự kiến — cửa sổ trượt 2 bucket có sai số khoảng 1% tại các ranh giới cửa sổ,
-và `consume` được thực thi theo kiểu gửi rồi không chờ sau phản hồi. Tín hiệu bão
-hòa (`saturationSignals.ts`) đọc mức sử dụng thực tế của nhà cung cấp với TTL 30
-giây và điều chỉnh `globalUsedPercent` tương ứng.
+Nếu cách sử dụng thực tế của nhà cung cấp khác với bộ đếm thì dự kiến — cửa sổ trượt 2 nhóm có lỗi ~ 1% ở ranh giới cửa sổ và `consume` là phản hồi sau kích hoạt và quên. Tín hiệu bão hòa (`saturationSignals.ts`) đọc mức sử dụng thực của nhà cung cấp với TTL 30 giây và điều chỉnh `globalUsedPercent` tương ứng.
 
-### Nhóm hiển thị "không có dữ liệu" cho tốc độ tiêu thụ
+### Nhóm hiển thị "không có dữ liệu" về tốc độ ghi
 
-`computeBurnRate` yêu cầu ít nhất 2 mẫu lịch sử. Các nhóm mới chưa có lệnh gọi
-`consume` trước đó sẽ hiển thị `tokensPerSecond: 0` và `timeToExhaustionMs: null`.
+Tốc độ ghi là mức tiêu thụ mã thông báo của cửa sổ trượt chia cho độ dài của cửa sổ đó (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). Nó cần kích thước `tokens` trong kế hoạch và lệnh gọi `consume` trong cửa sổ cuối cùng. Cho đến khi nhóm được sử dụng cho một cửa sổ đầy đủ, tỷ lệ sẽ thấp hơn tỷ lệ thực.
 
 ---
 

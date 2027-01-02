@@ -241,51 +241,53 @@ Aktivera eller inaktivera per leverantör via miljövariabler (se nedan). När d
 
 ---
 
-## MITM-proxy (Antigravity, Linux/macOS/Windows)
+## MITM proxy (Antigravity, Linux/macOS/Windows)
 
-För CLI-verktyg vars binärfiler inte kan omdirigeras via `OPENAI_BASE_URL` kör OmniRoute en lokal TLS-terminerande proxy. Slutpunkterna finns under `src/app/api/cli-tools/antigravity-mitm/`.
+För CLIs vars binärer inte kan omdirigeras via `OPENAI_BASE_URL`, kör OmniRoute en lokal TLS-avslutande proxy. Endpoints live under `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Metod  | Slutpunkt                               | Syfte                                          |
-| ------ | --------------------------------------- | ---------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Status — körs, pid, dnsConfigured, certExists  |
-| POST   | `/api/cli-tools/antigravity-mitm`       | Starta MITM (kräver `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | Stoppa MITM                                    |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Lista modellalias                              |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Spara modellalias för ett verktyg              |
+| Metod  | Slutpunkt                               | Ändamål                                          |
+| ------ | --------------------------------------- | ------------------------------------------------ |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Status — running, pid, dnsConfigured, certExists |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Starta MITM (kräver `apiKey` + `sudoPassword`)   |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Stoppa MITM                                      |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Lista modellalias                                |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Spara modellalias för ett verktyg                |
 
-Målvärd som avlyssnas: **`daily-cloudcode-pa.googleapis.com`** (Antigravitys uppströmsserver).
+Målavlyssnad värd:**`daily-cloudcode-pa.googleapis.com`** (Antigravity är uppströms).
 
 ### Startsekvens (`src/mitm/manager.ts::startMitm`)
 
-1. Generera ett självsignerat certifikat via `selfsigned` (RSA-2048, SHA-256, 1 år) — `cert/generate.ts`
-2. Installera certifikatet i systemets betrodda certifikatarkiv — `cert/install.ts`
-3. Lägg till hosts-posten `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Starta `src/mitm/server.cjs` med `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (standardvärde `443`)
-5. Spara PID i `<DATA_DIR>/mitm/.mitm.pid`
+1. Generera självsignerat certifikat via `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Installera cert till system trust store — `cert/install.ts`
+3. Lägg till värdpost `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` med `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (alltid `443`)
+5. Fortsätt PID till `<DATA_DIR>/mitm/.mitm.pid`
 
-### Dynamisk identifiering av betrodda certifikatarkiv i Linux — `cert/install.ts`
+### Linux dynamisk trust-store-detektering — `cert/install.ts`
 
-`getLinuxCertConfig()` går igenom en prioriteringslista och väljer den första befintliga katalogen:
+`getLinuxCertConfig()` går en prioritetslista och väljer den första befintliga katalogen:
 
-| Distributionsfamilj      | Katalog                                     | Uppdateringskommando     |
+| Distro familj            | Katalog                                     | Uppdatera kommando       |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Certifikatets filnamn: `omniroute-mitm.crt`. Fingeravtrycksmatchning via `getCertFingerprint()` (SHA-1 av DER).
+Cert filnamn: `omniroute-mitm.crt`. Fingeravtrycksmatchning via `getCertFingerprint()` (SHA-1 av DER).
 
-Dessutom installerar `updateNssDatabases()` certifikatet i NSS-databaser per användare när `certutil` är tillgängligt: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alla Firefox-profiler (inklusive snap), under smeknamnet **`OmniRoute MITM Root CA`**.
+Dessutom installeras `updateNssDatabases()` i NSS DBs per användare när `certutil` är tillgängligt: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, alla Firefox-profiler (inklusive snap), under smeknamnet**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell med förhöjda behörigheter → `certutil -addstore Root`
+- **Windows:** förhöjd PowerShell → `certutil -addstore Root`
 
-### Autentisering
+### Auth
 
-Alla MITM-slutpunkter kräver hanteringsautentisering (`requireCliToolsAuth`). Sudo-lösenordet cachelagras inom modulens omfång (aldrig i `globalThis`) och rensas vid `stopMitm()`.
+Alla MITM slutpunkter kräver hanteringsbehörighet (`requireCliToolsAuth`). Sudo-lösenordet cachelagras i modulens scope (aldrig `globalThis`) och rensas på `stopMitm()`.
+
+---
 
 ## User-Agent åsidosätter — env vars (`.env.example` avsnitt 12)
 

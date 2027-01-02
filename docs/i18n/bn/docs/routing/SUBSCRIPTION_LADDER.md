@@ -12,12 +12,12 @@
 
 OmniRoute ইতিমধ্যেই খরচ-সংক্রান্ত দুটি প্রশ্নের উত্তর দেয়, কিন্তু অপারেটররা সাধারণত যেটি জিজ্ঞাসা করেন, সেগুলোর কোনোটিই সেটি নয়।
 
-| বিদ্যমান ব্যবস্থা                                        | যে প্রশ্নের উত্তর দেয়                                   |
-| -------------------------------------------------------- | -------------------------------------------------------- |
+| বিদ্যমান ব্যবস্থা                                           | যে প্রশ্নের উত্তর দেয়                                  |
+| -------------------------------------------------------- | --------------------------------------------------- |
 | `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "এই মডেলটি কি ক্যাটালগে বিনামূল্যের হিসেবে তালিকাভুক্ত?" |
-| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "এই সংযোগটি কি কখনো আমার কাছ থেকে বিল নিতে পারে?"        |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "এই সংযোগটি কি তার সীমার কাছাকাছি?"                      |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ব্যয় সীমাবদ্ধ করো, সবচেয়ে সস্তা বিকল্পে নামিয়ে দাও"  |
+| `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "এই সংযোগটি কি কখনো আমার কাছ থেকে বিল নিতে পারে?"   |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "এই সংযোগটি কি তার সীমার কাছাকাছি?"                 |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "ব্যয় সীমাবদ্ধ করো, সবচেয়ে সস্তা বিকল্পে নামিয়ে দাও"    |
 
 শুধু-বিনামূল্যের প্রতিটি ব্যবস্থা **ব্যর্থ হলে বন্ধ থাকে** — নিঃশেষিত বিনামূল্যের পুল মানে একটি খালি পুল,
 কখনোই কোনো পেইড বিকল্পে এক ধাপ ওপরে ওঠা নয় — এবং প্রতিটি পেইড-পার্শ্বের ব্যবস্থা টিয়ার-নিরপেক্ষ। কোনোটিই এর উত্তর দেয় না:
@@ -54,13 +54,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 এস্কেলেশনের ক্রমে পাঁচটি ধাপ। এগুলোর পার্থক্য শুধু মূল্যে নয় — প্রতিটির **নিজস্ব**
 নিঃশেষ হওয়ার সংকেত রয়েছে, যে কারণে এটি নিছক একটি সর্ট নয়।
 
-| #   | ধাপ            | সদস্যতা                                            | যখন নিঃশেষিত                   |
-| --- | -------------- | -------------------------------------------------- | ------------------------------ |
+| #   | ধাপ            | সদস্যতা                                            | যখন নিঃশেষিত                  |
+| --- | -------------- | ------------------------------------------------- | ----------------------------- |
 | 0   | `subscription` | বাছাইকৃত `billing: "subscription"`                 | কোটা উইন্ডো কাটঅফে বা তার নিচে |
-| 1   | `keyless`      | কৃত্রিম no-auth পাথ                                | সংযোগ কুলডাউন / ব্রেকার        |
-| 2   | `free`         | মিটারভিত্তিক সংযোগ, `classifyTier() === "free"`    | বিনামূল্যের বরাদ্দ নিঃশেষিত    |
-| 3   | `cheap`        | মিটারভিত্তিক সংযোগ, `classifyTier() === "cheap"`   | প্রতি-ধাপের বাজেট ব্যবহৃত      |
-| 4   | `premium`      | মিটারভিত্তিক সংযোগ, `classifyTier() === "premium"` | প্রতি-ধাপের বাজেট ব্যবহৃত      |
+| 1   | `keyless`      | কৃত্রিম no-auth পাথ                                 | সংযোগ কুলডাউন / ব্রেকার         |
+| 2   | `free`         | মিটারভিত্তিক সংযোগ, `classifyTier() === "free"`    | বিনামূল্যের বরাদ্দ নিঃশেষিত      |
+| 3   | `cheap`        | মিটারভিত্তিক সংযোগ, `classifyTier() === "cheap"`   | প্রতি-ধাপের বাজেট ব্যবহৃত        |
+| 4   | `premium`      | মিটারভিত্তিক সংযোগ, `classifyTier() === "premium"` | প্রতি-ধাপের বাজেট ব্যবহৃত        |
 
 ধাপ 0-2 **কোটা** অনুযায়ী নিঃশেষিত হয়, যা পর্যবেক্ষণযোগ্য এবং ইতিমধ্যেই ট্র্যাক করা হয়। ধাপ 3-4-এর কোনো
 কোটা নেই — একটি পেইড সংযোগ অনির্দিষ্টকাল পরিবেশন করে — তাই এগুলোর নিঃশেষ হওয়ার একমাত্র যুক্তিসংগত
@@ -119,24 +119,21 @@ routing rung 0-এ ফেরার আগে তিনটি স্বাধী�
 স্কিমা দ্বারা গৃহীত হয়, কিন্তু এখনো কার্যকর করা হয়নি — এটিকে সক্রিয় ব্যয়সীমা নয়, সংরক্ষিত কনফিগারেশন হিসেবে বিবেচনা করুন। ধাপের ক্রমবিন্যাস, কোটা-ভিত্তিক নিঃশেষ হওয়া এবং রিসেটের পর পুনঃপ্রবেশ—সবই
 এটি ছাড়া কাজ করে।
 
-## কম্পোজিশন
+## রচনা
 
-`subscription` এবং `thrifty` হলো `AutoTier` মান, তাই এগুলো প্রতিটি ক্যাটাগরির সঙ্গে কম্পোজ করা যায়:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, ইত্যাদি। দুটি ফ্ল্যাট আইডি
-(`auto/subscription`, `auto/thrifty`) `/v1/models` এবং ড্যাশবোর্ডে প্রদর্শিত হয়।
+`subscription` এবং `thrifty` হল `AutoTier` মান, তাই তারা প্রতিটি বিভাগ এবং প্রতিটি [মডেল পরিবারের](./AUTO-COMBO.md#model-families-and-tiers) সাথে রচনা করে: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, ইত্যাদি। দুটি ফ্ল্যাট আইডি (`auto/subscription`, `auto/thrifty`) `/v1/models` এবং ড্যাশবোর্ডে বিজ্ঞাপন দেওয়া হয়।
 
-কোনো আইডিই পেইড-টিয়ার নয়, তাই উভয়ের জন্যই `isPaidTierAutoId()` `false` রিটার্ন করে এবং
-`auto/subscription` `hidePaidModels` প্রয়োগের পরও বজায় থাকে।
+কোনো আইডিই পেড-টায়ার নয়, তাই `isPaidTierAutoId()` উভয়ের জন্য `false` ফেরত দেয় এবং `auto/subscription` `hidePaidModels` বেঁচে থাকে।
 
 ## কোডের অবস্থান
 
-| বিষয়                             | ফাইল                                                |
-| --------------------------------- | --------------------------------------------------- |
-| নির্বাচিত বিলিং তথ্য              | `open-sse/config/connectionBillingCatalog.ts`       |
-| ক্লাসিফায়ার                      | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| বিষয়                        | ফাইল                                                |
+| --------------------------- | --------------------------------------------------- |
+| নির্বাচিত বিলিং তথ্য          | `open-sse/config/connectionBillingCatalog.ts`       |
+| ক্লাসিফায়ার                  | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | ধাপসমূহ, উভয় গ্রুপিং, পুনঃপ্রবেশ | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| ক্যান্ডিডেট পুলে সংযুক্তকরণ       | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| রিসেট-সচেতন ক্যাশের অচলাবস্থা     | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| টিয়ার সারফেস                     | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| প্রদর্শিত আইডিসমূহ                | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| টেস্টসমূহ                         | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| ক্যান্ডিডেট পুলে সংযুক্তকরণ      | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| রিসেট-সচেতন ক্যাশের অচলাবস্থা | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| টিয়ার সারফেস                | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| প্রদর্শিত আইডিসমূহ             | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| টেস্টসমূহ                     | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

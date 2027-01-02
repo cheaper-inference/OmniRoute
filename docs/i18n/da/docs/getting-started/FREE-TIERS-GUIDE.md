@@ -29,13 +29,13 @@ Disse udbydere har en tilbagevendende, nøglefri eller ubegrænset fri adgangsst
 | ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                               | Revideret katalog anslår en delt månedlig pulje på 25.000 tokens                                             | OAuth/account flow; ToS har markeret `avoid` i kataloget          |
 | **Bestøvninger**  | Nuværende nøglefri modelsæt; nogle tidligere modeller er udgået eller kræves nøgle | Nøglefri; ingen offentliggjort token cap                                                                     | Ingen udbyderoplysninger for de nøgleløse modeller                |
-| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23) | Cloudflare konto og API -legitimationsoplysninger                 |
-| **Gemini**        | Gemini Flash familie                                                               | Variable project/model -hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften      | Google AI Studio API nøgle; kontrollere projektets aktive grænser |
+| **Cloudflare AI** | Arbejder AI katalog                                                                | Revideret pulje estimerer ~ 23M tokens/month fra offentliggjorte brugsenheder (katalog revideret 2026-11-23) | Cloudflare konto og API-legitimationsoplysninger                  |
+| **Gemini**        | Gemini Flash familie                                                               | Variable project/model-hastighedsgrænser; ingen fast månedlig symbolsk bevilling indgår i overskriften       | Google AI Studio API nøgle; kontrollere projektets aktive grænser |
 | **Groq**          | Llama, GPT-OSS og Qwen modeller                                                    | Revideret pulje anslår ~ 24M tokens/month (4 pr. model caps, katalog revideret 2026-11-23)                   | Groq API nøgle; satsgrænser gælder                                |
 
 ### Tilmeldingstilskud og udbyderspecifikke kreditter
 
-Disse udbydere tilbyder tilmeldingstilskud eller salgsfremmende kreditter, underlagt deres berettigelsesregler. Som bekræftet den 2026-10-08, kræver [Cerebras priser](https://www.cerebras.ai/pricing) en betalingsmetode for en engangskredit på 5 USD, der udløber efter 30 dage; det er ikke en tilbagevendende token-kvote. [Gemini -satsgrænser](https://ai.google.dev/gemini-api/docs/rate-limits) varierer efter projekt, model og niveau, så de konverteres ikke til en garanteret månedlig token-bevilling.
+Disse udbydere tilbyder tilmeldingstilskud eller salgsfremmende kreditter, underlagt deres berettigelsesregler. Som bekræftet den 2026-10-08, kræver [Cerebras priser](https://www.cerebras.ai/pricing) en betalingsmetode for en engangskredit på 5 USD, der udløber efter 30 dage; det er ikke en tilbagevendende token-kvote. [Gemini-satsgrænser](https://ai.google.dev/gemini-api/docs/rate-limits) varierer efter projekt, model og niveau, så de konverteres ikke til en garanteret månedlig token-bevilling.
 
 | Udbyder       | Gratis kreditter                                                        | Modeller                   | Sådan får du                                                      |
 | ------------- | ----------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
@@ -48,8 +48,8 @@ Disse udbydere tilbyder tilmeldingstilskud eller salgsfremmende kreditter, under
 
 Disse udbydere har** gratis etager** med specifikke grænser:
 
-| Udbyder                        | Gratis grænse                                                                            | Modeller                             | Bedst til |
-| ------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------ | --------- |
+| Udbyder                        | Gratis grænse                                                                            | Bedst til                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------ |
 | **GitHub modeller**            | Revideret delt pulje anslår ~ 18M tokens/month                                           | Bred modelvurdering                  |
 | **Krammer ansigt**             | Lille tilbagevendende månedlig pulje                                                     | Eksperimenter og modelvariation      |
 | **OpenRouter gratis modeller** | Delt anmodningsbegrænset pool; valgfri engangsopfyldning øger det tilbagevendende tillæg | Bredt reservekatalog                 |

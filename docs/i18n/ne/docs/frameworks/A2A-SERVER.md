@@ -45,9 +45,9 @@ JSON-RPC त्रुटि कोड `-32000` सहित HTTP 503 फर्�
 
 ## JSON-RPC 2.0 विधिहरू
 
-### `message/send` — समकालिक कार्यान्वयन
+### `message/send` — सिंक्रोनस कार्यान्वयन
 
-कुनै स्किलमा सन्देश पठाउँछ र पूर्ण प्रतिक्रियाको प्रतीक्षा गर्छ।
+कौशललाई सन्देश पठाउँछ र पूर्ण प्रतिक्रियाको लागि पर्खन्छ।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,9 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` का लागि, `metadata.combo` गेटवे अनुरोधमा `metadata.model` को स्पष्ट ओभरराइड हो; यसलाई बेवास्ता गरिएको `x-combo` JSON फिल्डका रूपमा नभई वास्तविक `model` का रूपमा पठाइन्छ। गेटवेको सामान्य API-key र प्रत्येक लक्ष्यानुसारको प्रमाणीकरण अझै पनि लागू हुन्छ। अमान्य वा खाली कम्बो अस्वीकार गरिन्छ।
+`smart-routing` को लागि, `metadata.combo` गेटवे अनुरोधको लागि `metadata.model` को स्पष्ट ओभरराइड हो; यो वास्तविक `model` को रूपमा पठाइएको छ, बेवास्ता गरिएको `x-combo` JSON क्षेत्रको रूपमा होइन। गेटवेको सामान्य API-कुञ्जी र प्रति-लक्ष्य प्राधिकरण अझै पनि लागू हुन्छ। एउटा अवैध वा खाली कम्बो अस्वीकार गरिएको छ।
 
-नतिजाले `requested_combo` (कलरको अभिप्राय), `dispatched_model` (वास्तविक गेटवे अनुरोध), `response_model` (गेटवे प्रतिक्रिया) र `confirmed_combo` देखाउँछ। गेटवेले कुनै कम्बोलाई स्पष्ट रूपमा पहिचान नगरेसम्म अन्तिम फिल्ड `null` हुन्छ। A2A निर्णय लगहरूले कार्यान्वयनलाई पुष्टि गरिएको कम्बोसँग मात्र सम्बद्ध गर्छन् र पुष्टि नभएको अनुरोधलाई `requestedCombo` का रूपमा कायम राख्छन्।
+परिणामले `requested_combo` (कल गर्ने उद्देश्य), `dispatched_model` (वास्तविक गेटवे अनुरोध), `response_model` (गेटवे प्रतिक्रिया) र `confirmed_combo` लाई उजागर गर्दछ। गेटवेले स्पष्ट रूपमा कम्बो पहिचान नगरेसम्म अन्तिम फिल्ड `null` हो। A2A निर्णयले पुष्टि गरिएको कम्बोमा मात्र एट्रिब्यूट कार्यान्वयन लग गर्दछ, `requestedCombo` को रूपमा अपुष्ट अनुरोध राख्दै।
 
 **प्रतिक्रिया:**
 
@@ -94,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
+#### गैर-ब्लकिङ मोड — `configuration.returnImmediately`
+
+`message/send` पूर्वनिर्धारित रूपमा कौशलको लागि पर्खन्छ। `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; प्रोटो नाम `return_immediately` पनि स्वीकार गरिएको छ) को साथ, कार्य सिर्जना हुने बित्तिकै जवाफ फर्किन्छ, जबकि कौशल चलिरहन्छ। `tasks/get` सँग कार्यलाई यसको अवस्था `completed` नभएसम्म पछ्याउनुहोस् (कलाकृतिहरू कार्यमा छन्), `failed` (असफल हुने सीपले सन्देश बोक्ने एउटा `error` कलाकृति छोड्छ; TTL भन्दा बाहिर रहने कार्यमा खाली `artifacts` एरे हुन्छ र यसको अन्तिम `events` प्रविष्टिले सन्देश बोक्छ, `Task expired` वा `TTL expired`) `cancelled` सीपको नतिजा `metadata` ( `smart-routing` को लागि: रूटिङ व्याख्या, लागत खाम, नीति निर्णय) कार्यमा भण्डार गरिएको छैन: `tasks/get` कलाकृतिहरू फर्काउँछ, र केवल अवरुद्ध जवाफ वा स्ट्रिमले त्यो मेटाडेटा बोक्छ।
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**प्रतिक्रिया:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+`SendMessage` भनिन्छ, उही अनुरोध `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` जवाफ दिन्छ। एक A2A 1.0 क्लाइन्टले त्यसपछि `GetTask` सँग कार्यलाई पछ्याउँछ र `CancelTask` सँग रोक्छ।
+
+एउटा कार्य 5 मिनेट जीवित रहन्छ: एउटा अझै चलिरहेको छ जब यसको TTL समाप्त हुन्छ `failed` चिन्ह लगाइएको छ। `smart-routing` कौशलले यसको अपस्ट्रीम कललाई पनि बाउन्ड गर्दछ, पूर्वनिर्धारित रूपमा 30s; लामो अनुरोधहरूको लागि `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` सेट गर्नुहोस्।
+
 ### `message/stream` — SSE स्ट्रिमिङ
 
-`message/send` जस्तै हो, तर वास्तविक-समय स्ट्रिमिङका लागि Server-Sent Events फर्काउँछ।
+`message/send` जस्तै तर वास्तविक-समय स्ट्रिमिङको लागि सर्भर-पठाइएको घटनाहरू फर्काउँछ।
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -113,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE इभेन्टहरू:**
+**SSE घटनाक्रम:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -123,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — टास्कको स्थिति सोध्नुहोस्
+### `tasks/get` — क्वेरी कार्य स्थिति
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -132,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — टास्क रद्द गर्नुहोस्
+A2A 1.0 नाम `GetTask` हो, `params.id` मा कार्यको साथ। यसको नतिजा `task` र्यापर बिना नै कार्य हो: राज्य `status.state` (`"TASK_STATE_COMPLETED"`) मा छ, सम्पन्न कार्यको पाठ `artifacts` र `status.message` मा छ, र असफल कार्यले किन `status.message` मा भन्छ।
+
+### `tasks/cancel` — कार्य रद्द गर्नुहोस्
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -140,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 नाम `CancelTask` हो। यसले राज्य `"TASK_STATE_CANCELED"` सँग `GetTask` ले गर्ने कार्यलाई फर्काउँछ।
 
 ---
 
@@ -156,7 +194,7 @@ OmniRoute `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS` मा तार �
 | स्वास्थ्य रिपोर्ट | `health-report`      | कुल सर्किट ब्रेकर, कूलडाउन, प्रति प्रदायक लकआउट स्थिति                                                                                                | स्वास्थ्य, लचकता  | "सबै प्रदायकहरूको स्वास्थ्य स्थिति देखाउनुहोस्" |
 | सूची क्षमताहरू   | `list-capabilities`  | कन्टेक्स्ट इन्जेक्सनको लागि कच्चा SKILL.md URLs सहितको मार्कडाउन तालिकाको रूपमा पूर्ण ४५-प्रविष्टि एजेन्ट स्किल्स क्याटलग (२३ API + 21 CLI + 1 कन्फिगरेसन) फर्काउँछ। | सूची, खोज, कौशल | "सबै OmniRoute क्षमताहरू सूचीबद्ध गर्नुहोस्"  |
 
-> एजेन्ट कार्ड लाई लाइभ 590-प्रदायक सूची संग पङ्क्तिबद्ध राख्नुपर्छ; प्रदायक गणना र free/no-auth मेटाडेटा रनटाइम रजिस्ट्रीबाट प्राप्त गरिन्छ।
+> एजेन्ट कार्ड प्रत्यक्ष 590-प्रदायक सूचीसँग पङ्क्तिबद्ध राख्नुपर्छ; प्रदायक गणना र free/no-auth मेटाडेटा रनटाइम रजिस्ट्रीबाट प्राप्त गरिन्छ।
 
 ### `list-capabilities` कौशल विवरण
 

@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 កញ្ចប់ដែលបានចែកចាយបច្ចុប្បន្ន (បានផ្ទៀងផ្ទាត់ជាមួយមាតិកាថត `rules/`)៖
 
-| ភាសា                    | ថត             | ប្រភេទច្បាប់ដែលមាន                                  |
-| ----------------------- | -------------- | --------------------------------------------------- |
-| អង់គ្លេស                | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| អេស្ប៉ាញ                | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ភាសា             | ថត             | ប្រភេទច្បាប់ដែលមាន                                     |
+| ---------------- | -------------- | --------------------------------------------------- |
+| អង់គ្លេស           | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| អេស្ប៉ាញ           | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | ព័រទុយហ្គាល់ (ប្រេស៊ីល) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ឥណ្ឌូណេស៊ី              | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| អ៊ីតាលី                 | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| អាល្លឺម៉ង់              | `rules/de/`    | `context`, `filler`, `structural`                   |
-| បារាំង                  | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| ជប៉ុន                   | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| ឥណ្ឌូណេស៊ី           | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| អ៊ីតាលី             | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| អាល្លឺម៉ង់           | `rules/de/`    | `context`, `filler`, `structural`                   |
+| បារាំង            | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| ជប៉ុន              | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **កំណត់សម្គាល់អំពីភាពស្មើគ្នា៖** កញ្ចប់ `en`, `es`, `pt-BR`, `id`, និង `it` មានប្រភេទទាំង 5 ពេញលេញ ខណៈដែល `de`, `fr`, `ja` ចែកចាយជាមួយ 3 ប្រភេទ។ ប្រភេទ `dedup` និង `ultra` ដែលបាត់ នឹងត្រឡប់ទៅប្រើច្បាប់ភាសាអង់គ្លេសដែលមានស្រាប់ដោយស្ងៀមស្ងាត់។ សូមស្វាគមន៍ការរួមចំណែកដើម្បីបន្ថែម `dedup.json` និង `ultra.json` សម្រាប់កញ្ចប់ដែលមានទំហំតូចជាង។
 >
@@ -103,14 +103,14 @@ curl -X POST http://localhost:20128/api/compression/preview \
 កម្រិតអាំងតង់ស៊ីតេ Caveman (LITE, FULL, ULTRA)។ វាណែនាំឱ្យ engine រក្សាទុក pattern ទាំងនេះដដែលៗ
 ដោយមិនគិតពីការដកពាក្យបំពេញនៅជុំវិញ៖
 
-| ប្រភេទ pattern                | ឧទាហរណ៍                                |
-| ----------------------------- | -------------------------------------- |
-| ប្លុកកូដដែលមានរបង             | ` ```python\n...\n``` `                |
-| កូដក្នុងបន្ទាត់               | `` `my_var` ``                         |
-| URLs                          | `https://example.com/path`             |
+| ប្រភេទ pattern             | ឧទាហរណ៍                                 |
+| ------------------------- | -------------------------------------- |
+| ប្លុកកូដដែលមានរបង            | ` ```python\n...\n``` `                |
+| កូដក្នុងបន្ទាត់                | `` `my_var` ``                         |
+| URLs                      | `https://example.com/path`             |
 | ផ្លូវឯកសារ (ដាច់ខាត + ទាក់ទង) | `/etc/hosts`, `./src/index.ts`         |
-| បឋមកថាកំហុស                   | `Error:`, `TypeError:`, `SyntaxError:` |
-| បន្ទាត់ stack trace           | `  at functionName (file.ts:12:3)`     |
+| បឋមកថាកំហុស                 | `Error:`, `TypeError:`, `SyntaxError:` |
+| បន្ទាត់ stack trace         | `  at functionName (file.ts:12:3)`     |
 
 pattern ទាំងនេះត្រូវបានបញ្ចូលក្នុង `DEFAULT_CAVEMAN_CONFIG.preservePatterns` (ពីមុនជា `[]`)។
 constant នេះស្ថិតនៅក្នុង `open-sse/services/compression/types.ts`។

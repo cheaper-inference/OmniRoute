@@ -14,13 +14,13 @@ W wersji Microsoft Store polityka zarządzania najpierw stosuje `LOCAL_ONLY`, a 
 
 ### Poziom 1 — LOCAL_ONLY
 
-**Egzekwowane przez:** `isLocalOnlyPath(path)` → sprawdzanie hosta pętli zwrotnej** Objazd:** Domyślnie brak. Wąskie wydzielenie ścieżek w `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, gdy żądanie zawiera ważny klucz API z zakresem `manage` (zobacz [Wydzielenie zakresu zarządzania](#manage-scope-carve-out) ).
+**Egzekwowane przez:** `isLocalOnlyPath(path)` → sprawdzanie hosta pętli zwrotnej** Objazd:** Domyślnie brak. Wąskie wycięcie dla ścieżek w `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` gdy żądanie zawiera ważny klucz API z zakresem `manage` (zobacz [Wydzielenie zakresu zarządzania](#manage-scope-carve-out) ).
 
 Trasy te tworzą procesy potomne lub wykonują kod wykonawczy. Wystawienie ich na ruch bez sprzężenia zwrotnego umożliwiłoby atakującemu, który uzyskał prawidłowe JWT (np. przez tunel Cloudflared/Ngrok ), wyzwolenie procesu tworzącego — znaną klasę CVE ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
 **Czym jest GHSA-fhh6-4qxv-rpqj (klasa ataku):** serwer management/agent udostępnia punkt końcowy, który uruchamia podproces (`npm install`, `node`, przeglądarka, serwer proxy, `git`, `tar`,…). Jeśli ten punkt końcowy jest osiągalny z poziomu — poza hostem, ponieważ operator umieścił OmniRoute za tunelem nginx/Cloudflare/Tailscale i wyciekł JWT, lub uwierzytelnianie zostało błędnie skonfigurowane — osoba atakująca zamienia „wywołanie API” na „uruchom polecenie na hoście” (zdalne wykonanie kodu). OmniRoute zamyka to, wymuszając a** bezwarunkowe sprawdzanie hosta pętli zwrotnej przed jakimkolwiek sprawdzeniem uwierzytelnienia** , na każdej trasie umożliwiającej odrodzenie: żeton, który wyciekł przez tunel, nadal nie może dotrzeć do punktu odrodzenia.
 
-**Pełny zestaw LOCAL_ONLY.** Autorytatywnym źródłem jest `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` w `src/server/authz/routeGuard.ts`; poniższa tabela odzwierciedla stan bieżący. Brama `check-route-guard-membership` wylicza każde `route.ts` pod prefiksami umożliwiającymi spawnowanie i kończy się niepowodzeniem CI jeśli którekolwiek nie jest sklasyfikowane tylko lokalnie.
+**Pełny zestaw LOCAL_ONLY.** Autorytatywnym źródłem jest `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` w `src/server/authz/routeGuard.ts`; poniższa tabela odzwierciedla stan bieżący. Brama `check-route-guard-membership` wylicza każde `route.ts` pod przedrostkami umożliwiającymi spawnowanie i kończy się niepowodzeniem CI jeśli którekolwiek nie jest sklasyfikowane tylko lokalnie.
 
 | Przedrostek / wzór                                                                                       | Dlaczego jest dostępny tylko lokalnie                                                                                 |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ Kilka ścieżek LOCAL_ONLY jest wyłączonych tylko dla `GET`/`HEAD`/`OPTIONS`, 
 Jeśli uruchomisz OmniRoute za odwrotnym proxy lub tunelem (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), kontrola pętli zwrotnej nadal chroni trasy obsługujące spawn powyżej — żądanie, którego adres klienta nie jest sprzężony zwrotnie, jest odrzucane przez `403 LOCAL_ONLY`** przed uruchomieniem autoryzacji** , więc wyciekający JWT nie może dotrzeć do spawnu. Pozostają dwa obowiązki operatora:
 
 - **Nie „naprawiaj” błędu 403, tworząc IP klienta jako pętlę zwrotną.** Ustawienie `X-Forwarded-For: 127.0.0.1` lub serwera proxy, który przepisuje adres źródłowy do pętli zwrotnej, ponownie otwiera dokładnie tę klasę RCE którą zamyka ta warstwa. Odsłoń dashboard/API poprzez proxy — nigdy nie udostępniaj tras obsługujących spawn.
-- **Utrzymuj minimalne obejście zakresu zarządzania.** Domyślnie można ominąć tylko `/api/mcp/` i `/api/resilience/connections` tylko do odczytu i tylko za pomocą klucza `manage` -scoped API lub uwierzytelnionej sesji pulpitu nawigacyjnego. `SPAWN_CAPABLE_PREFIXES` nigdy nie może zostać dodany do listy obejść. — schemat zod odrzuca je, a `isLocalOnlyBypassableByManageScope` odmawia w czasie wykonywania (dogłębna obrona), co oznacza pulpit nawigacyjny, mówiąc „nie można go obejść”. Na tej samej liście odrzuconych znajduje się również kilka tras LOCAL_ONLY, które nie odradzają się, ale nigdy nie mogą być osiągalne zdalnie: — `/api/oauth/kiro/auto-import` (odczytuje lokalne pliki uwierzytelniające Kiro na hoście), `/api/oauth/cliproxy-import` (odczytuje katalog auth CLIProxyAPI na hoście), `/api/discovery/` i `/api/issue-agent/`. Program ładujący migawki w czasie wykonywania również usuwa takie wpisy z wiersza przechowywanych ustawień, a starszy import JSON (`/api/settings/import-json`) nigdy nie zapisuje kluczy obejścia. Każdy wpis `LOCAL_ONLY_API_PREFIXES` musi znajdować się na liście odrzuconych lub zostać sprawdzony pod kątem możliwości obejścia (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Trasy obsługujące odradzanie się z dynamicznymi segmentami i ścieżkami statycznymi w `/api/providers/` (np. `/login`, `/refresh-cursor`) są objęte opartym na wyrażeniach regularnych towarzyszem `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` w `src/shared/constants/spawnCapablePrefixes.ts`, a nie płaską tablicą `SPAWN_CAPABLE_PREFIXES` — Płaska tablica musiałaby pokryć cały prefiks `/api/providers/`, aby je przechwycić, nadmiernie poszerzając zdalne pulpity nawigacyjne drzewa tras legalnie używane przez dostawcę CRUD.
+- **Utrzymuj minimalne obejście zakresu zarządzania.** Domyślnie można ominąć tylko `/api/mcp/` i `/api/resilience/connections` tylko do odczytu i tylko za pomocą klucza `manage` -scoped API lub uwierzytelnionej sesji pulpitu nawigacyjnego. `SPAWN_CAPABLE_PREFIXES` nigdy nie może zostać dodany do listy obejść. — schemat zod odrzuca je, a `isLocalOnlyBypassableByManageScope` odmawia w czasie wykonywania (dogłębna obrona), co oznacza pulpit nawigacyjny, mówiąc „nie można go obejść”. Na tej samej liście odrzuconych znajduje się również kilka tras LOCAL_ONLY, które nie odradzają się, ale nigdy nie mogą być osiągalne zdalnie: — `/api/oauth/kiro/auto-import` (odczytuje lokalne pliki referencyjne Kiro na hoście), `/api/oauth/cliproxy-import` (odczytuje katalog auth CLIProxyAPI na hoście), `/api/discovery/` i `/api/issue-agent/`. Program ładujący migawki w czasie wykonywania również usuwa takie wpisy z wiersza przechowywanych ustawień, a starszy import JSON (`/api/settings/import-json`) nigdy nie zapisuje kluczy obejścia. Każdy wpis `LOCAL_ONLY_API_PREFIXES` musi znajdować się na liście odrzuconych lub zostać sprawdzony pod kątem możliwości obejścia (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Trasy zdolne do odradzania się z segmentami dynamicznymi i ścieżkami statycznymi w `/api/providers/` (np. `/login`, `/refresh-cursor`) są objęte opartym na wyrażeniach regularnych towarzyszem `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` w `src/shared/constants/spawnCapablePrefixes.ts`, a nie płaską tablicą `SPAWN_CAPABLE_PREFIXES` — Płaska tablica musiałaby pokryć cały prefiks `/api/providers/`, aby je przechwycić, nadmiernie poszerzając zdalne pulpity nawigacyjne drzewa tras legalnie używane przez dostawcę CRUD.
 
 **Dostęp do audytu** —, aby sprawdzić, czy nic spoza hosta nie dociera do tych tras:
 
@@ -131,6 +131,7 @@ Trasy te są destrukcyjne lub nieodwracalne. Zezwolenie im na instalację „bez
 | `/api/providers/health-autopilot/actions` | Wykonuje działania naprawcze autopilota                                           |
 | `/api/settings/obsidian`                  | Kredyty WebDAV wielokrotnego użytku Mints dla dowolnego katalogu głównego skarbca |
 | `/api/relay/tokens`                       | Mennice, listy, edycje i unieważnia tokeny przekaźników                           |
+| `/api/cli/tokens`                         | Tworzy, listuje i unieważnia tokeny dostępu CLI                                   |
 | `/api/agent-skills/generate`              | Zapisuje i oczyszcza foldery umiejętności na hoście                               |
 | `/api/skills/marketplace/install`         | Instaluje globalną umiejętność dla każdego klawisza                               |
 | `/api/skills/skillssh/install`            | Instaluje globalną umiejętność dla każdego klawisza                               |
@@ -152,6 +153,16 @@ Powyższy poziom decyduje tylko o tym, czy wymagane są _jakie_ dane uwierzyteln
 ### Fresh-install bootstrap is loopback-only — by real peer, not `Host`
 
 Bez skonfigurowanego hasła zarządzania (i bez `INITIAL_PASSWORD`), `isAuthRequired()` w `src/shared/utils/apiAuth.ts` utrzymuje otwarty anonimowy pasek startowy** tylko dla partnerów z pętlą zwrotną** . O pętli zwrotnej decyduje się na podstawie sygnałów zaufanych równorzędnych elementów w następującej kolejności: oznaczony tokenem prawdziwy równorzędny TCP (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, co widzi polityka), własna werdykt `AUTHZ_HEADER_PEER_LOCALITY` potoku (co widzą procedury obsługi tras, zaufany tylko wtedy, gdy `OMNIROUTE_PEER_STAMP_TOKEN` jest ustawione) lub prawdziwy równorzędny gniazdo dla osób wywołujących bezpośrednio. `Host` / `nextUrl.hostname` nigdy nie są konsultowane, a zapis pierwszego hasła (`POST /api/settings/require-login`) podlega tym samym ograniczeniom, a nie jest otwarty dla każdego partnera sieci (GHSA-7pq4-8pvv-rx7r). `managementPolicy` jawnie przekazuje swój własny werdykt `peerContext`, więc nagłówki żądania ORIGINAL (przed usunięciem) nigdy o tym nie decydują.
+
+### Żądania, które serwer wysyła do siebie
+
+Wywołanie z serwera do jednej z jego własnych tras zarządzania wymaga wewnętrznego znaku, który aplikacja sama dodaje. Bez znaku każdy poziom z wyjątkiem klienta API liczy połączenie jako zdalne:
+
+- `scripts/dev/peer-stamp.mjs` rozpoznaje połączenia otwarte przez ten proces i stempluje żądanie za pomocą `OWN_PROCESS_HEADER`, chronionego tym samym tokenem dla procesu co `PEER_IP_HEADER`. `peerContext.ts` następnie odpowiada „nie pętla zwrotna, nie LAN”.
+- Kod aplikacji wywołującej jedną ze swoich tras zarządzania dodaje `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), czyli znak, i zachowuje lokalny werdykt. Nigdy nie dodawaj go do żądania, którego adres może ustawić osoba dzwoniąca. Eksplorator API również to dodaje: jego żądanie trafia do tego serwera i zawiera adres osoby dzwoniącej. Znak dotyczy pętli zwrotnej i adresów IP tej maszyny: gdy `OMNIROUTE_BASE_URL` ma nazwę hosta, połączenie liczy się jako zdalne.
+- Trasa klienta API, która może uruchomić proces lokalny, brzmi `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Ten sam punkt wejścia usuwa nagłówki zapisywane tylko przez potok authz i odpowiada 400 na ścieżkę zawierającą segment `.` lub `..`, literalnie lub zakodowany procentowo. Przepisy w `next.config.mjs` dla `/anthropic`, `/openai`, `/metrics`, `/debug` i `/.env` używają stałego miejsca docelowego.
 
 ### Poziom 3 — MANAGEMENT (domyślnie)
 
@@ -202,14 +213,15 @@ wygasła baza danych nie powoduje po cichu degradacji do „odmowy”.
    (403) oraz regresji dla każdego prefiksu, która zapewnia, że `/api/cli-tools/runtime/*` pozostaje
    ściśle ograniczone do loopback nawet z Bearer z zakresem manage.
 
-## Pliki
+## Akta
 
-| Plik                                         | Przeznaczenie                                   |
-| -------------------------------------------- | ----------------------------------------------- |
-| `src/server/authz/routeGuard.ts`             | Stałe i funkcje pomocnicze                      |
-| `src/server/authz/policies/management.ts`    | Logika ewaluacji                                |
-| `tests/unit/authz/routeGuard.test.ts`        | Testy jednostkowe funkcji pomocniczych poziomów |
-| `tests/unit/authz/management-policy.test.ts` | Testy jednostkowe evaluate()                    |
+| Plik                                         | Zamiar                                   |
+| -------------------------------------------- | ---------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Stałe i funkcje pomocnicze               |
+| `src/server/authz/policies/management.ts`    | Logika oceny                             |
+| `scripts/dev/peer-stamp.mjs`                 | Zaufane pieczątki na wejściu             |
+| `tests/unit/authz/routeGuard.test.ts`        | Testy jednostkowe dla pomocników poziomu |
+| `tests/unit/authz/management-policy.test.ts` | Testy jednostkowe dla oceny()            |
 
 ## Dokumentowanie poziomów zabezpieczeń w OpenAPI
 

@@ -4,9 +4,11 @@
 
 ---
 
-> **Pour les utilisateurs** : Vous cherchez un démarrage rapide ? Consultez le [Guide utilisateur d’Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) pour obtenir des explications simples et des exemples.
+> **Pour les utilisateurs** : Vous recherchez un démarrage rapide ? Consultez le [guide de l'utilisateur Auto-Combo](../getting-started/AUTO-COMBO-GUIDE.md) pour des explications et des exemples simples.
 
-> Chaînes de modèles autogérées avec notation adaptative + routage automatique sans configuration
+<!-- -->
+
+> Chaînes de modèles autogérées avec routage automatique + Zero-Config à notation adaptative
 
 ## Routage automatique sans configuration (préfixe `auto/` )
 
@@ -19,7 +21,7 @@ Aucune création de combo n'est requise. Utilisez `auto` ou une variante `auto/`
 | `auto`              | Modèles de fournisseurs éligibles, stratégie LKGP et pondérations équilibrées                                                                                                 |
 | `auto/coding`       | Des pondérations axées sur la qualité pour les tâches de codage                                                                                                               |
 | `auto/fast`         | Favorise une latence plus faible et des fournisseurs sains                                                                                                                    |
-| `auto/cheap`        | Poids économiques : favorise des prix catalogue plus bas ; conserve l'adhésivité LKGP, pas un tri strict du moins cher en premier                                             |
+| `auto/cheap`        | Pondérations économiques : note les modèles du dernier bon fournisseur connu ; le prix pèse le plus, mais il ne s'agit pas d'un tri strict en premier                         |
 | `auto/subscription` | Quota inclus dans le forfait uniquement, vérifié en direct ; un pool vide renvoie HTTP 503, jamais de repli facturé                                                           |
 | `auto/thrifty`      | abonnement → sans clé → gratuit → pas cher → premium, un échelon à la fois ; peut facturer                                                                                    |
 | `auto/offline`      | Favorise la disponibilité des quotas et la santé du fournisseur (`offline-friendly` pack) ; les demandes — d'inférence non hors ligne vont toujours aux fournisseurs distants |
@@ -27,7 +29,9 @@ Aucune création de combo n'est requise. Utilisez `auto` ou une variante `auto/`
 | `auto/lkgp`         | LKGP explicite, avec les mêmes poids que `auto` par défaut                                                                                                                    |
 | `auto/chaos`        | Panel parallèle avec un modèle par fournisseur, jusqu'à cinq par défaut, renvoyant une réponse                                                                                |
 
-Les variantes de poids conservent l'adhésivité LKGP, de sorte que `fast` et `cheap` expriment leurs préférences plutôt que de garantir la latence ou le prix le plus bas pour chaque demande. `auto/chaos` effectue plusieurs appels en amont. `auto/thrifty` peut utiliser de la capacité payante ; le retour au quota du plan dépend du renouvellement de l'éligibilité et du temps de recharge de la connexion, et pas seulement du temps de réinitialisation. Voir [Routage par abonnement d'abord](./SUBSCRIPTION_LADDER.md).
+Les variantes de poids conservent l'adhésivité LKGP, de sorte que `fast` et `cheap` expriment leurs préférences plutôt que de garantir la latence ou le prix le plus bas pour chaque demande. Au sein du dernier bon fournisseur connu, seuls les itinéraires qui pèsent le plus sur le prix marquent les modèles ; les autres utilisent le premier dans la piscine. `auto/chaos` effectue plusieurs appels en amont. `auto/thrifty` peut utiliser de la capacité payante ; le retour au quota du plan dépend du renouvellement de l'éligibilité et du temps de recharge de la connexion, et pas seulement du temps de réinitialisation. Voir [Routage par abonnement d'abord](./SUBSCRIPTION_LADDER.md).
+
+Claude Code a sa propre commande sur plain `auto`: Claude Sonnet obtient jusqu'à deux essais, le second sur un autre compte s'il y en a un, puis la requête continue dans l'ordre habituel, en commençant par un autre fournisseur s'il correspond à la demande. Un modèle Sonnet trop petit pour la requête, ou non connu pour lire ses images, ne passe pas en premier. Une conversation conserve le même modèle Sonnet pendant qu'elle répond. Choisir un** Variante automatique par défaut** autre que "Dernier bon fournisseur connu" (Paramètres → Routing) désactive cette option, mais cette valeur par défaut s'applique au `auto` simple de chaque client. Les autres clients et les itinéraires `auto/…` conservent leur commande. Lorsque Vision Bridge déplace une demande d’image vers un modèle de vision, cela vient toujours en premier.
 
 ### Catégorie Composition de niveau × (`auto/<category>:<tier>`)
 
@@ -44,9 +48,32 @@ Les suffixes de style OpenRouter sont séparés** quel genre d'itinéraire** (ca
 | `auto/vision`          | modèles capables de vision avec des poids de qualité avant tout |
 | `auto/multimodal:free` | modèles multimodaux, niveau gratuit uniquement                  |
 
-Tout `auto/<category>[:<tier>]` valide est résolu sur demande ; un sous-ensemble organisé est annoncé dans `/v1/models` et dans le tableau de bord (`AUTO_SUFFIX_VARIANTS` dans `open-sse/services/autoCombo/builtinCatalog.ts`). le filtrage Category/tier est** fermé par défaut** : si aucun modèle éligible ne correspond, le combo virtuel a un pool vide et le résolveur de chat renvoie HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Le filtre est `narrowPoolByCategoryTier` dans `open-sse/services/autoCombo/virtualFactory.ts`.
+Tout `auto/<category>[:<tier>]` valide se résout sur demande ; un sous-ensemble organisé est annoncé dans `/v1/models` et dans le tableau de bord (`AUTO_SUFFIX_VARIANTS` dans `open-sse/services/autoCombo/builtinCatalog.ts`). le filtrage Category/tier est** fermé par défaut** : si aucun modèle éligible ne correspond, le parcours est [refusé avec HTTP 503](#when-an-auto-route-is-refused-http-503). Le filtre est `narrowPoolByCategoryTier` dans `open-sse/services/autoCombo/virtualFactory.ts`.
 
-`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restaure l'ancien repli category/tier vers le pool complet lorsque le filtre ne correspond à rien ; cela peut éliminer le niveau demandé ou la contrainte de capacité. Les filtres de famille de modèles n'utilisent jamais cette solution de secours, et le routage par abonnement uniquement nécessite toujours une capacité vérifiée incluse dans le forfait.
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restaure l'ancien repli category/tier vers le pool complet lorsque le filtre ne correspond à rien ; cela peut éliminer le niveau demandé ou la contrainte de capacité. Les filtres de famille de modèles n'utilisent jamais cette solution de secours, le routage par abonnement uniquement nécessite toujours une capacité vérifiée incluse dans le plan, et un itinéraire fermé par un paramètre d'opérateur ou par une exclusion de compte de la clé API reste fermé.
+
+### Familles et niveaux modèles
+
+`auto/<family>` ne conserve que les modèles d'une même famille, de n'importe quel fournisseur connecté. L'exception est `auto/zai`, qui conserve les modèles du fournisseur z.ai. Les familles sont `MODEL_FAMILIES` dans `open-sse/services/autoCombo/modelFamily.ts`. `/v1/models` et le tableau de bord répertorient chaque famille qu'un compte connecté peut servir.
+
+Certaines familles constituent une lignée d’une famille plus large :
+
+| Famille plus large | Garde                | Une ligne de celui-ci                                            |
+| ------------------ | -------------------- | ---------------------------------------------------------------- |
+| `auto/gpt`         | chaque modèle GPT    | `auto/gpt-astra`, `auto/gpt-sol`                                 |
+| `auto/gemini`      | chaque modèle Gemini | `auto/gemini-carbon`, `auto/gemini-neon`, `auto/gemini-hydrogen` |
+
+Les familles Claude (`auto/claude-opus`, `auto/claude-sonnet`, `auto/claude-haiku` et `auto/claude-fable`) ne partagent pas de modèles.
+
+Une famille prend les mêmes niveaux qu'une catégorie. L'itinéraire conserve alors les modèles qui correspondent aux deux parties :
+
+| Exemple                     | Décide de                                                           |
+| --------------------------- | ------------------------------------------------------------------- |
+| `auto/gpt-sol:subscription` | Modèles GPT Sol, uniquement sur les comptes dont le plan les couvre |
+| `auto/claude-opus:cheap`    | modèles Claude Opus, poids économiques                              |
+| `auto/gpt:free`             | modèles GPT, niveau gratuit uniquement                              |
+
+Tout `auto/<family>:<tier>` valide est résolu à la demande, mais seules les familles nues sont répertoriées. Sans niveau, une famille utilise les pondérations par défaut. Lorsqu'aucun modèle connecté ne rentre, le parcours est [refusé avec HTTP 503](#when-an-auto-route-is-refused-http-503).
 
 > **Intelligence du modèle vivant :** la condition physique du routage automatique est informée en direct** Arena ELO** classement +** modèles.dev** données de niveau lorsque l'indicateur `ARENA_ELO_SYNC_ENABLED` est activé (sinon, on revient à la carte de condition physique statique).
 
@@ -68,10 +95,12 @@ model: "auto/cheap"           # favor lower catalog cost
 
 1. OmniRoute détecte le préfixe `auto/` dans `src/sse/handlers/chat.ts`
 2. Requêtes toutes** connexions de fournisseur actives** de la base de données
-3. Applique des filtres d'informations d'identification, de visibilité du modèle et d'éligibilité
+3. Applique des filtres d’informations d’identification, de visibilité du modèle et d’éligibilité
 4. Crée des candidats provider/model logiques à partir des modèles disponibles, en conservant les listes autorisées de comptes éligibles pour l'envoi
 5. Construit un** combinaison virtuelle** en mémoire (non stocké dans DB)
 6. Itinéraires utilisant le profil de poids de la variante sélectionnée, stratégie + LKGP
+
+Les modèles connus utilisant uniquement des appels d'outils (ScaleDown Toolcall et Toolcall Fast sur OpenRouter, ScaleDown Toolcall sur Kilo Code) sont exclus des candidats découverts automatiquement, y compris les solutions de secours du catalogue : ils ne peuvent pas produire de réponse textuelle finale. Les requêtes de modèle directes et les cibles combinées explicitement configurées restent disponibles.
 
 **Propriétés clés :**
 
@@ -81,15 +110,46 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅** Compatible avec plusieurs comptes :** Les candidats provider/model logiques conservent les listes autorisées de comptes éligibles
 - ✅** Aucun combo enregistré requis :** La configuration virtuelle reste en mémoire ; les métriques de routage normales et l'état d'exécution peuvent toujours persister
 
+### Lorsqu'un itinéraire `auto` est refusé (HTTP 503)
+
+Certains itinéraires `auto` sont** fermé** : quand personne ne peut les servir, OmniRoute répond HTTP 503 au lieu de remplir la route depuis le reste du catalogue actif. La requête n’atteint aucun fournisseur et le modèle de repli global n’y répond pas non plus. Une route vide est fermée lorsque :
+
+- il filtre par famille de modèles (`auto/glm`), par capacité (`auto/vision`) ou par niveau `free`/`pro` (`auto/coding:free`), ou c'est `auto/subscription`;
+- un paramètre d'opérateur décide qui peut servir : `freeAccessPolicy: "strict"` le fait toujours, et `hidePaidModels`, une liste de visibilité des modèles et `excludeTosAvoid` le font lorsqu'ils ignorent un modèle d'un compte connecté, même celui qui est en pause ou que `auto` laisse de côté ;
+- la clé API exclut un compte sur cette chaîne (voir la section suivante).
+
+Toute autre route vide s'étend toujours aux connexions actives.
+
+Lorsque seule une lecture de quota manquante laisse une route fermée vide, la demande demande d'abord le quota, renouvelant la connexion expirée du compte si nécessaire. Il attend jusqu'à 2,5 secondes, puis vérifie à nouveau l'itinéraire avant de le refuser.
+
+Un itinéraire fermé uniquement par un réglage ou par la clé, sans filtre propre, attend également le retour d'un modèle verrouillé, jusqu'à 90 secondes par défaut, mais uniquement pour les serrures [attendues par un combo](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). Le verrou laissé par un 429 d'un fournisseur sans limites par modèle dans OmniRoute (OpenAI ou Mistral, par exemple) n'en fait pas partie. Pour un tel blocage, et pour un compte en pause, le refus est immédiat et porte le temps restant.
+
+Le message donne la raison sans nommer les comptes. La raison ne s'intéresse qu'aux comptes que la clé peut utiliser :
+
+| Raison                                                                      | Qu'est-ce qui aide                                                                                                   |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Le quota restant n'est pas encore connu                                     | Réessayez sous peu ; si cela continue, reconnectez-vous au compte                                                    |
+| Les comptes correspondants sont suspendus                                   | Réessayez à la fin de la pause                                                                                       |
+| Les comptes correspondants n'ont plus de quota                              | Réessayez après la réinitialisation                                                                                  |
+| Les comptes connectés appartiennent à des fournisseurs marqués ToS "éviter" | Activez "Inclure les fournisseurs marqués ToS: éviter en auto" sur la page Combos, ou demandez directement le modèle |
+| Les paramètres de routage actuels, ou la clé, ne laissent personne          | Modifiez-les ou connectez un autre compte                                                                            |
+| Aucune correspondance avec le fournisseur connecté                          | Connectez-en un ou utilisez un itinéraire différent                                                                  |
+
+Lorsque l'attente est connue, la réponse porte `Retry-After`. `x-should-retry: false` dit au client de ne pas répéter la demande, car l'attente est inconnue ou dure plus de 60 secondes. Une requête de streaming en attente peut déjà avoir sa connexion ouverte : elle reçoit la même raison qu'un événement d'erreur, sans ces en-têtes.
+
+Un alias modèle d'une route `auto` obtient le même refus, la même attente de quota et les mêmes comptes exclus. Il peut être refusé immédiatement lorsque l'itinéraire lui-même attendrait un modèle verrouillé.
+
+Une étape d'un combo stocké n'est pas refusée : lorsque sa route est vide, l'étape suivante répond, et si aucune étape ne le peut, le modèle de repli global le peut toujours. Une simple étape `auto` attend d'abord le quota ; une étape `auto/…` ne le fait pas. Les comptes dont la clé est exclue d'un itinéraire restent en dehors de celui-ci également en tant qu'étape et en tant que modèle de repli global.
+
 ### Contrôle candidat par clé (#7819, niveau 1 + 2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = le suffixe après `auto/`, ou le littéral `auto` pour le canal de base) est un** en lecture seule** point de terminaison qui répertorie le pool de candidats actuel d'un canal `auto/*` décoré avec une accessibilité en direct, en réutilisant les lectures de résilience existantes (jamais de disjoncteur brut `state`) :
 
 - fournisseur disjoncteur — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- temps de recharge de connexion — `rateLimitedUntil` / `testStatus` sur la ligne `provider_connections` résolue
+- temps de recharge de connexion — `rateLimitedUntil` / `testStatus` sur la ligne `provider_connections` résolue (le statut `unavailable` peut durer environ une minute après la pause, alors que les routes utilisent déjà le compte)
 - modèle de verrouillage — `isModelLocked(provider, connectionId, model)`
 
-Chaque candidat porte également le drapeau `excluded` de cette clé API. Les exclusions sont stockées par clé API (table `auto_candidate_overrides`, migration `128`). — OmniRoute est à locataire unique sans table `users`, donc `apiKeyId` est l'identité réelle par appelant la plus proche — et appliquée au point d'étranglement du pool de candidats dans `open-sse/services/autoCombo/virtualFactory.ts` via le `filterExcludedCandidates()` pur et testé unitaire (`open-sse/services/autoCombo/candidateOverrides.ts`). Le filtre est** échec d'ouverture** : un apiKeyId/channel non défini ou un échec de recherche DB laissent tous deux le pool non filtré, donc un opérateur sans remplacement configuré voit un octet de routage identique à celui avant cette fonctionnalité.
+Chaque candidat porte également le drapeau `excluded` de cette clé API. Les exclusions sont stockées par clé API (table `auto_candidate_overrides`, migration `128`). — OmniRoute est à locataire unique sans table `users`, donc `apiKeyId` est l'identité réelle par appelant la plus proche — et appliquée au point d'étranglement du pool de candidats dans `open-sse/services/autoCombo/virtualFactory.ts` via le `filterExcludedCandidates()` pur et testé unitaire (`open-sse/services/autoCombo/candidateOverrides.ts`). Le filtre est** échec d'ouverture** : un apiKeyId/channel non défini ou un échec de recherche DB laissent tous deux le pool non filtré, donc un opérateur sans remplacement configuré voit un octet de routage identique à celui avant cette fonctionnalité. Dès qu'une clé exclut un compte sur un canal, un pool vide y reste vide : la demande est [refusée](#when-an-auto-route-is-refused-http-503) au lieu d'atteindre le compte exclu.
 
 **Reporté à un problème de suivi :** par candidat pondère l'ordre explicite + (le niveau 3 — alimente les chemins de stratégie weighted/priority existants) et l'épinglage d'une stratégie `combo.ts` spécifique par canal `auto/*` (niveau 4). Consultez le plan #7819 pour la question ouverte de savoir si les remplacements doivent rester par clé API ou devenir globaux compte tenu du modèle à locataire unique.
 
@@ -171,6 +231,34 @@ Deux pièges courants :
 - **`openrouter/auto` est un vrai produit OpenRouter payant** ("Auto Best Available"), pas un alias OmniRoute. Il s'agit de la seule entrée de modèle statique du registre OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) et est facturée séparément. Utilisez Paramètres → Routing → Masquer les modèles payants pour les exclure des pools `auto`.
 
 Voir [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) et [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) pour la confusion originale de ce document.
+
+### Solution de secours de surcharge confirmée pour les combinaisons de discussion prioritaires
+
+Définissez `config.fallbackOnlyOnConfirmedOverload` sur `true` sur un combo prioritaire avec exactement deux étapes `kind: "model"` explicites. Le paramètre est désactivé par défaut et ne change rien sur les autres combos. Cela s'applique lors de l'appel direct de cette combinaison de discussion de niveau supérieur, et non aux références de combinaison imbriquées étendues, à d'autres itinéraires de point de terminaison ou aux valeurs par défaut de combinaison globale.
+
+La deuxième étape n'est éligible qu'après un rejet `provider_overloaded` structuré de JSON compatible OpenAI ou une erreur SSE avant la sortie. Le statut HTTP seul, les informations d'identification manquantes, les erreurs de politique et de budget, ainsi que les erreurs après le contenu, le raisonnement ou un appel d'outil ne sont pas admissibles. Une sonde à courte portée traite les formats inconnus comme inéligibles. Ce combo n’a pas de repli global ni d’envoi spéculatif. Les deux étapes exécutent toujours les vérifications normales d’autorisation, de sélection de connexion et de politique de demande, de sorte qu’un compte à débit limité passe le relais au compte suivant du même modèle. Une surcharge confirmée termine sa jambe d'un coup, sans essayer les autres comptes. Le deuxième modèle récupère les messages originaux, sans note de transfert universelle ni résumé.
+
+### Choisissez un combo à partir de l'invite
+
+Avec `PROMPT_TAG_ROUTING_ENABLED` activé (il est désactivé par défaut), un `[tag]` au début d'un message utilisateur nomme le combo qui répond. Le client conserve un modèle sélectionné et la personne change de combinaison tout en tapant :
+
+```json
+{
+  "model": "coding-fast",
+  "messages": [{ "role": "user", "content": "[audit-pro] review the patch" }]
+}
+```
+
+Cette requête est envoyée au combo `audit-pro` et le fournisseur reçoit `review the patch`.
+
+- La balise est le nom du combo, avec ou sans `combo/`. Les majuscules et les minuscules ne comptent que lorsque deux combos portent le même nom.
+- La balise la plus récente est conservée jusqu'à ce qu'une autre soit saisie. Le client doit envoyer l’intégralité de la conversation, comme le font les clients agents.
+- Une balise qui ne nomme aucun combo est du texte brut : `[see the docs]` reste dans l'invite. Il en va de même pour le nom d'un combo inactif, d'un combo sans modèle de chat ou d'un combo que la touche API ne peut pas utiliser.
+- La demande doit demander un itinéraire combo ou `auto`. Un modèle concret gagne toujours, même lorsqu'un mappage combo modèle → l'envoie à un combo.
+- Une clé API épinglée, `X-Route-Model`, un hook de pré-demande, un routage de tâche ou de recherche sur le Web et une règle de raisonnement conservent leur choix.
+- Un message qui n'est qu'une balise sélectionne toujours le combo, mais conserve son texte, car certains fournisseurs refusent un message vide.
+
+Toute personne capable d'écrire l'invite peut choisir n'importe quelle combinaison que la touche API peut utiliser. Limitez les combinaisons de touches lorsque d'autres personnes écrivent les invites.
 
 <a id="how-it-works-persisted-auto-combos"></a>
 
@@ -270,34 +358,36 @@ Pour un budget souple, le même ensemble de modèles éligibles est utilisé pou
 
 Le moteur combo de OmniRoute prend en charge** 22 stratégies de routage** (déclaré dans `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Le moteur Auto Combo lui-même est exposé dans le cadre de la stratégie `auto` ; les autres sont disponibles pour des combos persistants.
 
-| Stratégie           | Description                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Liste ordonnée de première cible avec priorité explicite                                                                                                                                                                                                                                                                                                                                                                                |
-| `weighted`          | Tirage au sort proportionnel par demande selon le poids cible ; les autres cibles deviennent des replis (voir ci-dessous)                                                                                                                                                                                                                                                                                                               |
-| `round-robin`       | Parcourez les cibles dans l'ordre, par lots persistants (3 succès par cible par défaut ; voir ci-dessous)                                                                                                                                                                                                                                                                                                                               |
-| `context-relay`     | Ordre de priorité plus un résumé du transfert lorsque la conversation est transférée vers un autre compte                                                                                                                                                                                                                                                                                                                               |
-| `fill-first`        | Remplissez le quota de chaque cible avant de passer à la suivante                                                                                                                                                                                                                                                                                                                                                                       |
-| `p2c`               | Échantillonnez deux cibles et préférez la plus saine et la plus rapide                                                                                                                                                                                                                                                                                                                                                                  |
-| `random`            | Mélange frais Fisher-Yates sur demande ; les requêtes consécutives peuvent démarrer sur la même cible                                                                                                                                                                                                                                                                                                                                   |
-| `least-used`        | Choisissez la cible avec le moins de requêtes enregistrées dans ce combo (par modèle de compte + )                                                                                                                                                                                                                                                                                                                                      |
-| `cost-optimized`    | Essayez d’abord le prix du jeton d’entrée du catalogue le plus bas ; les prix inconnus sont les derniers (pas le coût final de la demande)                                                                                                                                                                                                                                                                                              |
-| `reset-aware` ⭐    | Marquez la session restante et le quota hebdomadaire ainsi que l'urgence de réinitialisation ; rotation des liens proches                                                                                                                                                                                                                                                                                                               |
-| `reset-window`      | Préférer les cibles dont la fenêtre de quota se réinitialise le plus tôt                                                                                                                                                                                                                                                                                                                                                                |
-| `expiry-first`      | Dépensez en premier le compte dont le quota expirerait autrement, inutilisé — le reste le plus élevé avec la date limite de réinitialisation la plus proche passe en premier.                                                                                                                                                                                                                                                           |
-| `headroom`          | Choisissez la cible avec la plus grande marge de quota restante                                                                                                                                                                                                                                                                                                                                                                         |
-| `quota-weighted`    | Répartir les demandes par disponibilité de quotas et charge en vol ; préserver l'affinité de la session                                                                                                                                                                                                                                                                                                                                 |
-| `strict-random`     | Deck mélangé par combo : chaque cible est utilisée une fois avant d'être remaniée ; le dernier d'un cycle ne commence jamais le suivant                                                                                                                                                                                                                                                                                                 |
-| `auto`              | Utiliser le score Auto Combo (16 facteurs) —** recommandé**                                                                                                                                                                                                                                                                                                                                                                             |
-| `lkgp`              | Dernier bon chemin connu (épingle au dernier fournisseur réussi, puis revient aux règles)                                                                                                                                                                                                                                                                                                                                               |
-| `context-optimized` | Essayez d'abord la plus grande fenêtre de contexte connue (limites de capacité du modèle résolues)                                                                                                                                                                                                                                                                                                                                      |
-| `cache-optimized`   | Préférer la connexion éligible susceptible de contenir le préfixe d'invite en cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                           |
-| `fusion` 🧬         | Répartissez-vous sur un panel de modèles en parallèle, puis synthétisez une réponse via un juge (voir ci-dessous)                                                                                                                                                                                                                                                                                                                       |
-| `pipeline`          | Exécutez les cibles de manière séquentielle, en intégrant le résultat de chaque étape dans l'entrée de l'étape suivante ; seule la réponse finale est renvoyée (#6396)                                                                                                                                                                                                                                                                  |
-| `jev`               | Liste de préférences classées par les utilisateurs ; TypeSafe Jev admet quelles entrées sont exécutées pour cette demande. Gagnant en premier, les autres cibles admises conservent votre commande. Opt-in et payant : appelé uniquement lorsque `COMBO_JEV_STRATEGY_ENABLED` est activé (désactivé par défaut) ; chaque appel envoie un extrait délimité à api.typesafe.ai. Revient à votre commande en cas d'indisponibilité (#15276) |
+| Stratégie           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Liste ordonnée de première cible avec priorité explicite                                                                                                                                                                                                                                                                                                                                                                                             |
+| `weighted`          | Tirage au sort proportionnel par demande selon le poids cible ; les autres cibles deviennent des replis (voir ci-dessous)                                                                                                                                                                                                                                                                                                                            |
+| `round-robin`       | Parcourez les cibles dans l'ordre, par lots persistants (3 succès par cible par défaut ; voir ci-dessous)                                                                                                                                                                                                                                                                                                                                            |
+| `context-relay`     | Ordre de priorité plus un résumé du transfert lorsque la conversation est transférée vers un autre compte                                                                                                                                                                                                                                                                                                                                            |
+| `fill-first`        | Remplissez le quota de chaque cible avant de passer à la suivante                                                                                                                                                                                                                                                                                                                                                                                    |
+| `p2c`               | Échantillonnez deux cibles et préférez la plus saine et la plus rapide                                                                                                                                                                                                                                                                                                                                                                               |
+| `random`            | Mélange frais Fisher-Yates sur demande ; les requêtes consécutives peuvent démarrer sur la même cible                                                                                                                                                                                                                                                                                                                                                |
+| `least-used`        | Choisissez la cible avec le moins de requêtes enregistrées dans ce combo (par modèle de compte + )                                                                                                                                                                                                                                                                                                                                                   |
+| `cost-optimized`    | Essayez d’abord le prix du jeton d’entrée du catalogue le plus bas ; les prix inconnus sont les derniers (pas le coût final de la demande)                                                                                                                                                                                                                                                                                                           |
+| `reset-aware` ⭐    | Marquez la session restante et le quota hebdomadaire ainsi que l'urgence de réinitialisation ; rotation des liens proches                                                                                                                                                                                                                                                                                                                            |
+| `reset-window`      | Préférer les cibles dont la fenêtre de quota se réinitialise le plus tôt                                                                                                                                                                                                                                                                                                                                                                             |
+| `expiry-first`      | Dépensez en premier le compte dont le quota expirerait autrement, inutilisé — le reste le plus élevé avec la date limite de réinitialisation la plus proche passe en premier.                                                                                                                                                                                                                                                                        |
+| `headroom`          | Choisissez la cible avec la plus grande marge de quota restante                                                                                                                                                                                                                                                                                                                                                                                      |
+| `quota-weighted`    | Répartir les demandes par disponibilité de quotas et charge en vol ; préserver l'affinité de la session                                                                                                                                                                                                                                                                                                                                              |
+| `strict-random`     | Deck mélangé par combo : chaque cible est utilisée une fois avant d'être remaniée ; le dernier d'un cycle ne commence jamais le suivant                                                                                                                                                                                                                                                                                                              |
+| `auto`              | Utiliser le score Auto Combo (16 facteurs) —** recommandé**                                                                                                                                                                                                                                                                                                                                                                                          |
+| `lkgp`              | Dernier bon chemin connu (épingle au dernier fournisseur réussi, puis revient aux règles)                                                                                                                                                                                                                                                                                                                                                            |
+| `context-optimized` | Essayez d'abord la plus grande fenêtre de contexte connue (limites de capacité du modèle résolues)                                                                                                                                                                                                                                                                                                                                                   |
+| `cache-optimized`   | Préférer la connexion éligible susceptible de contenir le préfixe d'invite en cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                        |
+| `fusion` 🧬         | Répartissez-vous sur un panel de modèles en parallèle, puis synthétisez une réponse via un juge (voir ci-dessous)                                                                                                                                                                                                                                                                                                                                    |
+| `pipeline`          | Exécutez les cibles de manière séquentielle, en intégrant le résultat de chaque étape dans l'entrée de l'étape suivante ; seule la réponse finale est renvoyée (#6396)                                                                                                                                                                                                                                                                               |
+| `jev`               | Liste de préférences classées par les utilisateurs ; Jev admet quelles entrées sont exécutées pour cette demande. Le gagnant en premier, les autres conservent votre commande. Payant : appelé uniquement lorsque `COMBO_JEV_STRATEGY_ENABLED` est activé (désactivé par défaut) ; chaque appel envoie un extrait délimité, ou la requête de recherche ou la page URL, à api.typesafe.ai. Revient à votre commande en cas d'indisponibilité (#15276) |
 
 ⭐ = Nouveau dans la v3.8.0 · 🧬 = Nouveau dans la v3.8.36
 
-La stratégie `jev` effectue des appels TypeSafe payants uniquement lorsque `COMBO_JEV_STRATEGY_ENABLED` est activé. Une clé TypeSafe stockée à elle seule ne l'active pas. Avec le drapeau éteint, le combo conserve la commande de l'opérateur sans passer cet appel (`open-sse/services/combo/jevAsk.ts`).
+La stratégie `jev` effectue des appels TypeSafe payants uniquement lorsque `COMBO_JEV_STRATEGY_ENABLED` est activé. Une clé TypeSafe stockée à elle seule ne l'active pas. Avec le drapeau éteint, le combo conserve la commande de l'opérateur sans passer cet appel (`open-sse/services/combo/jevAsk.ts`). Lorsque OmniRoute ne trouve aucun texte utilisateur à envoyer, le combo conserve également cet ordre sans appel. Il lit uniquement `messages`, `input` et `prompt`, cela couvre donc un reclassement, une demande d'intégration dont `input` est une liste, une image dans une conversation sans texte et une recherche ou une récupération de page dans un combo qui a choisi `jev` uniquement pour le chat.
+
+Un combo peut également choisir `jev` pour son itinéraire `search` ou `web-fetch`. Cet itinéraire envoie la requête de recherche ou la page URL à api.typesafe.ai, jamais les résultats ou le texte de la page. Le URL se passe de ses informations utilisateur, de son fragment et des paramètres de requête qui ne figurent pas sur la liste autorisée dans `open-sse/services/combo/jevWebCapabilities.ts`; son chemin est envoyé tel quel. Le fournisseur choisi par Jev s'exécute en premier et toutes les autres cibles restent dans votre commande en guise de solution de secours.
 
 ### Ordre de priorité et compatibilité des demandes
 
@@ -312,14 +402,15 @@ L'option modifie uniquement l'ordre. Il n'augmente jamais le `max_tokens` du cli
 - Une requête au format OpenAI est adressée à une cible au format Claude avec un budget de réflexion numérique. Le traducteur ajoute ce budget à `max_tokens`, jusqu'au plafond de la cible (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
 - `OMNIROUTE_REASONING_MIN_BUDGET` est défini au-dessus de la valeur demandée. OmniRoute élève ensuite `max_tokens` à cet étage, jusqu'au plafond de la cible.
 
-Quatre choses limitent le changement :
+Cinq choses limitent le changement :
 
 - Un objectif fixé pour avancer uniquement après épuisement des quotas conserve sa place, et aucun objectif ultérieur ne le devance.
 - Dans un combo `weighted`, une cible dont le pas a un poids `0` n'avance jamais. Cela reste une solution de repli.
 - Une cible avec une fenêtre de contexte inconnue ne dépasse jamais celle dont on sait qu'elle convient.
+- Aucune cible ne passe d'un groupe de contexte à un autre. Lorsqu'il est estimé que la demande dépasse la limite de contexte connue d'une cible, les cibles d'ajustement avec un remplacement de contexte stocké forment un groupe qui reste en avance sur celles du catalogue uniquement, même s'il ne reste plus d'espace de sortie. `priority` et `auto` divisent les groupes uniquement lorsque l'estimation est supérieure à un remplacement de contexte manuel, mais pas plus de cinq fois (`open-sse/services/combo/comboStructure.ts`).
 - `outputLimitAdvisory: true` conserve la commande enregistrée.
 
-L'option n'a aucun effet dans les combos `round-robin`, `jev`, `fusion` et `pipeline`. Il ne réorganise pas non plus les entrées d'un combo qui exécute un combo imbriqué avec `nestedComboMode: "execute"`; le combo imbriqué suit son propre paramètre. Dans des stratégies telles que `cost-optimized`, `least-used` et `random`, l'affinité du cache d'invite s'exécute plus tard et peut réorganiser les cibles.
+L'option n'a aucun effet dans les combos `round-robin`, `jev`, `fusion` et `pipeline`. Il ne réorganise pas non plus les entrées d'un combo qui exécute un combo imbriqué avec `nestedComboMode: "execute"`; le combo imbriqué suit son propre paramètre. Dans des stratégies telles que `cost-optimized`, `least-used` et `random`, l'affinité du cache d'invite s'exécute plus tard et peut réorganiser les cibles. Dans `context-relay` cela se produit uniquement lorsque le client envoie un `prompt_cache_key`, au niveau supérieur ou dans `metadata` (`open-sse/services/combo/targetResolution.ts`).
 
 Par ailleurs, si `evalRouting` est activé, les résultats d'évaluation récents éligibles peuvent réorganiser les cibles avant l'exécution du filtre de compatibilité.
 
@@ -518,9 +609,11 @@ Le générateur de candidats réutilise les lignes de catalogue décodées, sync
 - **Mode incident** : >50 % OPEN → désactivation de l’exploration, maximisation de la stabilité
 - **Récupération après temporisation** : après une exclusion, la première requête est un « test » avec un délai d’expiration réduit
 
-## Exploration par bandit
+## Exploration des bandits
 
-5 % des requêtes (valeur configurable) sont acheminées vers des fournisseurs aléatoires à des fins d’exploration. Cette fonctionnalité est désactivée en mode incident.
+5 % des requêtes (configurables) sont acheminées vers des fournisseurs aléatoires pour exploration. Désactivé en mode incident.
+
+Une conversation qui possède déjà un compte utilisable ne participe pas aux tirages aléatoires : ni l'exploration ni la rotation entre scores proches ne la déplacent, car un déplacement coûte le cache d'invites amont. Il reste sur le modèle sur lequel il a ouvert même lorsqu'un modèle moins cher est disponible : l'avantage de prix d'un autre modèle ne compte pas pour le déplacer, et un prix plus élevé compte toujours pour ce modèle. Il change de modèle lorsque le score d'un autre candidat est supérieur d'au moins 0,1 sans cet avantage (par exemple, les deux ont été mesurés et l'autre est beaucoup plus rapide), lorsque son modèle est au-dessus du budget de la demande, ou lorsque son compte est en pause, hors quota ou en dehors de la liste des clés API. Un modèle sans latence mesurée est noté avec une latence supposée ; lorsque l'on suppose l'un ou l'autre côté de cette comparaison, l'autre modèle ne compte pas plus rapidement que celui utilisé. De nouvelles conversations sont toujours présentes, tout comme chaque demande lorsque `disableSessionStickiness` est activé. Cela s'applique aux routeurs `rules` et `score`.
 
 ## API
 
@@ -552,7 +645,7 @@ curl -X POST http://localhost:20128/api/combos \
 Les combos `strategy: "auto"` persistants peuvent définir `config.routerStrategy` (ou l'ancien `config.auto.routerStrategy`) sur l'un des éléments suivants :
 
 - `rules` — notation pondérée par défaut
-- `score` — sélectionne le score pondéré configuré le plus élevé. Les liens exacts préservent l’ordre configuré des candidats ; les échantillons `explorationRate` existants du pool classé complet.
+- `score` — sélectionne le score pondéré configuré le plus élevé. Les liens exacts préservent l’ordre configuré des candidats ; les échantillons `explorationRate` existants du pool classé complet. Une conversation en cours reste sur son modèle sauf si une autre obtient un score supérieur d'au moins 0,1 sans compter un prix inférieur.
 - `cost` / `eco` — fournisseur sain le moins cher
 - `latency` / `fast` — latence p95 la plus basse avec pénalité de fiabilité
 - `sla-aware` / `sla` — préfère les candidats qui satisfont à la latence p95, au taux d'erreur et au coût optionnel SLOs
@@ -691,6 +784,8 @@ class SLAStrategyImpl implements RouterStrategy {
 
 Essaie le** dernier bon fournisseur connu** (si défini) d'abord, puis revient à la stratégie `rules`. Utile pour la persistance de la session — le même fournisseur gère les demandes de suivi dans une conversation.
 
+Lorsque le prix a le poids le plus élevé (le pack `cost-saver` ou des poids personnalisés qui font la même chose), il note les modèles de ce fournisseur et sélectionne le meilleur. La vitesse ne compte que lorsque chacun de ces modèles a une latence mesurée. Une conversation reste sur son modèle actuel à moins qu’une autre ne l’emporte clairement. Avec tout autre poids, il sélectionne le premier modèle de la piscine.
+
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
   readonly name = "lkgp";
@@ -706,6 +801,17 @@ class LKGPStrategyImpl implements RouterStrategy {
         (c) => c.provider === context.lastKnownGoodProvider && c.circuitBreakerState !== "OPEN"
       );
       if (candidates.length > 0) {
+        if (weighsPriceMost(context.weights)) {
+          const guessed = candidates.some((c) => c.latencyAssumed);
+          const scored = getStrategy("score").select(candidates, {
+            ...context,
+            weights: guessed
+              ? { ...context.weights, latencyInv: 0, stability: 0 }
+              : context.weights,
+            explorationRate: 0,
+          });
+          return { ...scored, strategy: this.name /* ... */ };
+        }
         return { provider: candidates[0].provider /* ... */ };
       }
     }
@@ -886,7 +992,7 @@ Plus de 30 modèles évalués sur 6 types de tâches (`coding`, `review`, `plann
 
 `auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-Au-delà de ceux-ci, les compositions `auto/<category>[:<tier>]`, la famille de modèles IDs (par exemple `auto/claude-opus`) et les alias `auto/best-*` / `auto/pro-*` dans `builtinCatalog.ts` sont également résolus.
+Au-delà de ceux-ci, les compositions `auto/<category>[:<tier>]` et [`auto/<family>[:<tier>]`](#model-families-and-tiers) et les alias `auto/best-*` / `auto/pro-*` dans `builtinCatalog.ts` sont également résolus.
 
 ## Comment les niveaux s’intègrent à Auto-Combo
 

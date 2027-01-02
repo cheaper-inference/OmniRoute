@@ -405,17 +405,19 @@ Almindelige oversættelser:
 
 ---
 
-## MCP-server
+## MCP server
 
-`open-sse/mcp-server/` implementerer **Model Context Protocol**-serveren:
+`open-sse/mcp-server/` implementerer** Modelkontekstprotokol** server:
 
-- **110 værktøjer** (udbyderadministration, kombinationer, hukommelse, cache, komprimering, proxy, færdigheder, gamification, plugins, Notion, Obsidian, lokalt korpus)
-- **3 transportmekanismer**: stdio, SSE, Streamable HTTP
-- **33 scopes** til detaljeret godkendelse
+- **Værktøjer** (udbyderstyring, kombinationer, hukommelse, cache, komprimering, proxy, færdigheder, gamification, plugins, Notion, Obsidian, lokalt korpus)
+- **3 transporter** : stdio, SSE, Streambar HTTP
+- **Omfang** for finmasket autorisation
 
-### Registrering af værktøjer
+[MCP-SERVER.md](MCP-SERVER.md) har det aktuelle antal værktøjer.
 
-Værktøjer registreres som separate filer i `open-sse/mcp-server/tools/`, hvor hver fil eksporterer et navn, et skema, en handler og et scope:
+### Værktøjsregistrering
+
+Værktøjer registreres som selvstændige filer i `open-sse/mcp-server/tools/`, der hver eksporterer et navn, et skema, en handler og et omfang:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -431,22 +433,22 @@ export default {
 };
 ```
 
-### Transportmekanismer
+### Transporter
 
 ```ts
-// stdio (CLI-brug)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (HTTP-baseret streaming)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (moderne MCP)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
-### Godkendelse
+### Bemyndigelse
 
-Hvert værktøjskald gennemgår scope-kontroller (`open-sse/mcp-server/auth/`):
+Hvert værktøjskald gennemgår omfangstjek (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

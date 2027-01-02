@@ -45,9 +45,9 @@ JSON-RPC त्रुटि कोड `-32000` के साथ HTTP 503 लौ�
 
 ## JSON-RPC 2.0 विधियाँ
 
-### `message/send` — समकालिक निष्पादन
+### `message/send` — तुल्यकालिक निष्पादन
 
-किसी स्किल को संदेश भेजता है और पूर्ण प्रतिक्रिया की प्रतीक्षा करता है।
+किसी कौशल को संदेश भेजता है और पूर्ण प्रतिक्रिया की प्रतीक्षा करता है।
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-`smart-routing` के लिए, `metadata.combo` गेटवे अनुरोध में
-`metadata.model` को स्पष्ट रूप से ओवरराइड करता है; इसे वास्तविक `model` के रूप में भेजा जाता है,
-न कि उपेक्षित `x-combo` JSON फ़ील्ड के रूप में। गेटवे की सामान्य API-कुंजी और
-प्रति-लक्ष्य प्राधिकरण नीति अभी भी लागू होती है। अमान्य या खाली कॉम्बो अस्वीकार कर दिया जाता है।
+`smart-routing` के लिए, `metadata.combo` गेटवे अनुरोध के लिए `metadata.model` का एक स्पष्ट ओवरराइड है; इसे वास्तविक `model` के रूप में भेजा जाता है, उपेक्षित `x-combo` JSON फ़ील्ड के रूप में नहीं। गेटवे की सामान्य एपीआई-कुंजी और प्रति-लक्ष्य प्राधिकरण अभी भी लागू होता है। अमान्य या खाली कॉम्बो अस्वीकार कर दिया जाता है.
 
-परिणाम `requested_combo` (कॉलर की मंशा), `dispatched_model`
-(वास्तविक गेटवे अनुरोध), `response_model` (गेटवे प्रतिक्रिया) और
-`confirmed_combo` को प्रदर्शित करता है। अंतिम फ़ील्ड तब तक `null` रहता है, जब तक गेटवे स्पष्ट रूप से
-किसी कॉम्बो की पहचान न करे। A2A निर्णय लॉग निष्पादन का श्रेय केवल
-पुष्ट कॉम्बो को देते हैं और अपुष्ट अनुरोध को `requestedCombo` के रूप में बनाए रखते हैं।
+परिणाम `requested_combo` (कॉलर का इरादा), `dispatched_model` (वास्तविक गेटवे अनुरोध), `response_model` (गेटवे प्रतिक्रिया) और `confirmed_combo` को उजागर करता है। अंतिम फ़ील्ड `null` है जब तक कि गेटवे स्पष्ट रूप से कॉम्बो की पहचान नहीं करता है। A2A निर्णय लॉग केवल एक पुष्टि किए गए कॉम्बो को निष्पादन का श्रेय देता है, एक अपुष्ट अनुरोध को `requestedCombo` के रूप में बनाए रखता है।
 
 **प्रतिक्रिया:**
 
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
+#### नॉन-ब्लॉकिंग मोड — `configuration.returnImmediately`
+
+`message/send` डिफ़ॉल्ट रूप से कौशल की प्रतीक्षा करता है। `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; प्रोटो नाम `return_immediately` भी स्वीकार किया जाता है) के साथ, कार्य बनते ही उत्तर वापस आ जाता है, जबकि कौशल चलता रहता है। कार्य को `tasks/get` के साथ तब तक फ़ॉलो करें जब तक कि उसकी स्थिति `completed` (कलाकृतियाँ कार्य पर न हों), `failed` (एक कौशल जो विफल हो जाता है, संदेश ले जाने वाली एक `error` कलाकृति को छोड़ देता है; एक कार्य जो अपने TTL अधिक समय तक जीवित रहता है, उसके पास एक खाली `artifacts` सरणी होती है और उसकी अंतिम `events` प्रविष्टि संदेश को ले जाती है, `Task expired` या `TTL expired`) या `cancelled`। कौशल का परिणाम `metadata` ( `smart-routing` के लिए: रूटिंग स्पष्टीकरण, लागत लिफाफा, नीति निर्णय) कार्य पर संग्रहीत नहीं है: `tasks/get` कलाकृतियों को लौटाता है, और केवल अवरुद्ध उत्तर या स्ट्रीम उस मेटाडेटा को ले जाता है।
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**प्रतिक्रिया:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+इसे `SendMessage` कहा जाता है, वही अनुरोध `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }` उत्तर देता है। एक A2A 1.0 क्लाइंट फिर `GetTask` के साथ कार्य का अनुसरण करता है और इसे `CancelTask` के साथ रोकता है।
+
+एक कार्य 5 मिनट तक चलता है: एक कार्य तब भी चलता रहता है जब उसका TTL समाप्त हो जाता है, उसे `failed` के रूप में चिह्नित किया जाता है। `smart-routing` कौशल अपनी अपस्ट्रीम कॉल को भी डिफ़ॉल्ट रूप से 30 सेकंड तक सीमित करता है; लंबे अनुरोधों के लिए `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` सेट करें।
+
 ### `message/stream` — SSE स्ट्रीमिंग
 
-यह `message/send` के समान है, लेकिन रीयल-टाइम स्ट्रीमिंग के लिए Server-Sent Events लौटाता है।
+`message/send` के समान लेकिन वास्तविक समय स्ट्रीमिंग के लिए सर्वर-भेजे गए इवेंट लौटाता है।
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -120,7 +147,7 @@ curl -N -X POST http://localhost:20128/a2a \
   }'
 ```
 
-**SSE इवेंट:**
+**SSE घटनाक्रम:**
 
 ```
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"working"},"chunk":{"type":"text","content":"..."}}}
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — टास्क की स्थिति पूछें
+### `tasks/get` — क्वेरी कार्य स्थिति
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — टास्क रद्द करें
+A2A 1.0 का नाम `GetTask` है, `params.id` में कार्य के साथ। इसका परिणाम स्वयं कार्य है, बिना `task` आवरण के: राज्य `status.state` (`"TASK_STATE_COMPLETED"`) में है, पूर्ण कार्य का पाठ `artifacts` और `status.message` में है, और एक असफल कार्य `status.message` में क्यों बताता है।
+
+### `tasks/cancel` — एक कार्य रद्द करें
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+A2A 1.0 का नाम `CancelTask` है। यह कार्य को उसी प्रकार लौटाता है जैसे `GetTask` करता है, स्थिति `"TASK_STATE_CANCELED"` के साथ।
 
 ---
 
@@ -176,7 +207,7 @@ OmniRoute `src/lib/a2a/taskExecution.ts::A2A_SKILL_HANDLERS` में जुड
 ...
 ```
 
-प्रत्येक पंक्ति में `rawUrl` कॉलम शामिल होता है ताकि एजेंट तुरंत पूरा SKILL.md प्राप्त कर सकें। `metadata.totalSkills` फ़ील्ड कैटलॉग आकार (आज 45) को प्रतिबिंबित करता है। कार्यान्वयन: `src/lib/a2a/skills/listCapabilities.ts`। यह भी देखें [AGENT-SKILLS.md](./AGENT-SKILLS.md).
+प्रत्येक पंक्ति में `rawUrl` कॉलम शामिल होता है ताकि एजेंट तुरंत पूरा SKILL.md प्राप्त कर सकें। `metadata.totalSkills` फ़ील्ड कैटलॉग आकार (आज 45) को प्रतिबिंबित करता है। कार्यान्वयन: `src/lib/a2a/skills/listCapabilities.ts`. यह भी देखें [AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 

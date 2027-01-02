@@ -247,51 +247,51 @@ Ortam değişkeni aracılığıyla sağlayıcı bazında açılıp kapatılabili
 
 ---
 
-## MITM Proxy (Antigravity, Linux/macOS/Windows)
+## MITM Vekil (Antigravity, Linux/macOS/Windows)
 
-İkili dosyaları `OPENAI_BASE_URL` aracılığıyla yeniden yönlendirilemeyen CLI'lar için OmniRoute, TLS sonlandırması yapan yerel bir proxy çalıştırır. Uç noktalar `src/app/api/cli-tools/antigravity-mitm/` altında bulunur.
+İkili dosyaları `OPENAI_BASE_URL` aracılığıyla yönlendirilemeyen CLIs için OmniRoute, yerel bir TLS sonlandırıcı proxy çalıştırır. Uç noktalar `src/app/api/cli-tools/antigravity-mitm/` altında yaşar.
 
-| Yöntem | Uç nokta                                | Amaç                                                   |
-| ------ | --------------------------------------- | ------------------------------------------------------ |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Durum — çalışıyor, pid, dnsConfigured, certExists      |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM'i başlatır (`apiKey` + `sudoPassword` gerektirir) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM'i durdurur                                        |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Model takma adlarını listeler                          |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Bir araç için model takma adlarını kaydeder            |
+| Yöntem | Uç nokta                                | Amaç                                                  |
+| ------ | --------------------------------------- | ----------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Durum — çalışıyor, pid, dnsConfigured, certExists     |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM başlatın ( `apiKey` + `sudoPassword` gerektirir) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM durdur                                           |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Model takma adlarını listeleme                        |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Bir araç için model takma adlarını kaydetme           |
 
-Hedef olarak yakalanan ana makine: **`daily-cloudcode-pa.googleapis.com`** (Antigravity'nin yukarı akış sunucusu).
+Hedef ele geçirilen ana bilgisayar:**`daily-cloudcode-pa.googleapis.com`** (Antigravity yukarı akışı).
 
-### Başlatma sırası (`src/mitm/manager.ts::startMitm`)
+### Başlangıç sırası (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` aracılığıyla kendinden imzalı sertifika oluşturun (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. Sertifikayı sistem güven deposuna yükleyin — `cert/install.ts`
-3. `127.0.0.1 daily-cloudcode-pa.googleapis.com` hosts girdisini ekleyin — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (varsayılan `443`) ile `src/mitm/server.cjs` sürecini başlatın
-5. PID'yi `<DATA_DIR>/mitm/.mitm.pid` konumunda kalıcı olarak saklayın
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` aracılığıyla kendinden imzalı sertifika oluşturun
+2. Sertifikayı sistem güven deposu — `cert/install.ts` yükleyin
+3. Ana makine girişi ekle `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. `src/mitm/server.cjs` `ROUTER_API_KEY` + ile doğurun ( `443` `MITM_LOCAL_PORT`
+5. `<DATA_DIR>/mitm/.mitm.pid` PID ısrar et
 
-### Linux dinamik güven deposu algılama — `cert/install.ts`
+### Linux dinamik güvenilir mağaza tespiti — `cert/install.ts`
 
-`getLinuxCertConfig()`, bir öncelik listesini dolaşır ve mevcut olan ilk dizini seçer:
+`getLinuxCertConfig()` bir öncelik listesinde gezinir ve mevcut ilk dizini seçer:
 
-| Dağıtım ailesi           | Dizin                                       | Güncelleme komutu        |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| Dağıtım ailesi            | Rehber                                      | Güncelleme komutu        |
+| ------------------------- | ------------------------------------------- | ------------------------ |
+| Debian/Ubuntu             | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| Kemer / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Fedora / RHEL / CentOS    | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE                  | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sertifika dosya adı: `omniroute-mitm.crt`. Parmak izi eşleştirmesi `getCertFingerprint()` aracılığıyla yapılır (DER'in SHA-1 özeti).
+Sertifika dosya adı: `omniroute-mitm.crt`. `getCertFingerprint()` (SHA-1 of DER) aracılığıyla parmak izi eşleşmesi.
 
-Ayrıca `updateNssDatabases()`, `certutil` kullanılabildiğinde kullanıcı başına NSS veritabanlarına yükleme yapar: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb` ve tüm Firefox profilleri (snap dâhil). Kullanılan takma ad: **`OmniRoute MITM Root CA`**.
+Ayrıca `updateNssDatabases()`, `certutil` mevcut olduğunda kullanıcı başına NSS DBs yüklenir: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, tüm Firefox profilleri (snap dahil), takma ad altında**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** yükseltilmiş PowerShell → `certutil -addstore Root`
+- **Windows:** yüksek PowerShell → `certutil -addstore Root`
 
-### Kimlik doğrulama
+### Yetki
 
-Tüm MITM uç noktaları yönetim kimlik doğrulaması (`requireCliToolsAuth`) gerektirir. Sudo parolası modül kapsamında önbelleğe alınır (asla `globalThis` içinde değil) ve `stopMitm()` çağrıldığında temizlenir.
+Tüm MITM uç noktaları yönetim kimlik doğrulaması (`requireCliToolsAuth`) gerektirir. Sudo parolası modül kapsamında önbelleğe alınır (asla `globalThis` değil) ve `stopMitm()` üzerinde temizlenir.
 
 ---
 

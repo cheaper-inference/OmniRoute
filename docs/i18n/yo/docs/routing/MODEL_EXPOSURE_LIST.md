@@ -64,7 +64,7 @@ Gẹgẹbi awọn atokọ miiran ti oju-iwe yii o ṣe iyipada ipolowo nikan: gb
 
 ## Olupese ni awọn orukọ awoṣe (`catalogProviderInName`)
 
-Boolean ijade, `false` nipasẹ aiyipada, fun awọn alabara ti o ṣafihan `name` awoṣe nikan ati nitorinaa ko le sọ iru olupese ni awọn ọna ila si (#20369, #4516). Nigbati o ba jẹ `true`, gbogbo ila olupese `name` ninu atokọ ti gbogbo eniyan pari pẹlu ` · <Provider>`, fun apẹẹrẹ `Claude Haiku 5.5 · OpenRouter`. Aami yii nilo asia `MODEL_CATALOG_INCLUDE_NAMES` lati ṣiṣẹ, eyiti o jẹ aiyipada rẹ. Nigbati asia naa ba jẹ alaabo, atokọ yoo yọ `name` kuro ni gbogbo awọn ila, nitorinaa suffix ko han paapaa nigba ti `catalogProviderInName` jẹ otitọ.
+Boolean ijade, `false` nipasẹ aiyipada, fun awọn alabara ti o ṣafihan `name` awoṣe nikan ati nitorinaa ko le sọ iru olupese ni awọn ọna ila si (#20369, #4516). Nigbati o ba jẹ `true`, gbogbo awọn ila olupese `name` ninu atokọ gbangba dopin pẹlu aaye kan ti o tẹle `· <Provider>`, fun apẹẹrẹ `Claude Haiku 5.5 · OpenRouter`. Aami yii nilo asia `MODEL_CATALOG_INCLUDE_NAMES` lati ṣiṣẹ, eyiti o jẹ aiyipada rẹ. Nigbati asia naa ba jẹ alaabo, atokọ yoo yọ `name` kuro ni gbogbo awọn ila, nitorinaa suffix ko han paapaa nigba ti `catalogProviderInName` jẹ otitọ.
 
 Yi lọ sinu** Eto → afisona → Models API kikojọ** , tabi pẹlu `PATCH /api/settings {"catalogProviderInName": true}`.
 

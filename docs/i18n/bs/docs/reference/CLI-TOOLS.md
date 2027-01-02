@@ -8,7 +8,7 @@ OmniRoute se integrira s tri kategorije CLI alata raspoređenih na tri namjenske
 
 | Stranica       | Ruta                    | Koncept                                                                                 | Count         |
 | -------------- | ----------------------- | --------------------------------------------------------------------------------------- | ------------- |
-| **CLI kodovi** | `/dashboard/cli-code`   | Alati za kodiranje koje pokazujete na OmniRoute (klijent → CLI → OmniRoute → dobavljač) | 26            |
+| **CLI kodovi** | `/dashboard/cli-code`   | Alati za kodiranje koje pokazujete na OmniRoute (klijent → CLI → OmniRoute → dobavljač) | 25            |
 | **CLI Agents** | `/dashboard/cli-agents` | Autonomni agenti koje pokazujete na OmniRoute (isti tok, širi opseg)                    | 11            |
 | **ACP Agents** | `/dashboard/acp-agents` | CLIs koji se OmniRoute pojavljuje kao backend preko stdio/ACP (obrnuti tok)             | vidi registar |
 
@@ -105,7 +105,7 @@ jednu površinu bez ostalih uzrokuje pad testnog skupa umjesto tihog odstupanja.
 
 ---
 
-## 1. Katalog CLI Code (28 alata)
+## 1. Katalog CLI Code (30 alata)
 
 Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: none` povezani su preko MITM ili ručnog vodiča umjesto prilagođene baze URL:
 
@@ -133,6 +133,8 @@ Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: no
 | crush           | Crush                      | OSS (šarm)             | puna           | običaj         | false        |
 | qwen            | Qwen Code                  | Alibaba                | puna           | vodič          | istina       |
 | openclaude      | OpenClaude                 | Gitlawb (OSS)          | puna           | vodič          | false        |
+| atomcode        | AtomCode                   | AtomGit (OSS)          | puna           | vodič          | false        |
+| maestral-vibe   | Mistral Vibe CLI           | Mistral AI             | puna           | običaj         | istina       |
 | zed             | Zed                        | Zed Industries         | puna           | vodič          | false        |
 | kursor          | Cursor                     | Anysphere              | nijedan        | vodič          | false        |
 | antigravitacija | Antigravity                | Google                 | nijedan        | mitm           | false        |
@@ -141,6 +143,7 @@ Svi alati koji se pojavljuju u `/dashboard/cli-code`. Oni sa `baseUrlSupport: no
 | običaj          | Custom CLI                 | —                      | puna           | custom-builder | false        |
 
 Alati sa `baseUrlSupport: "partial"` pokazuju značku "⚠ Base URL parcial" na kartici kontrolne ploče.
+
 ---
 
 ## 2. CLI katalog agenata (11 alata)
@@ -724,7 +727,7 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` zadržava svoje lokalno SQLite ponašanje i ne zahtijeva da server radi.
+`providers add/import/auth/edit/remove` su prvi API i stoga rade protiv aktivnog lokalnog ili udaljenog konteksta. Unos akreditiva treba koristiti `--credential-stdin` ili `--credential-env`; `--dry-run --json` prijavljuje samo redigovano presence/shape. `providers available` čita OmniRoute katalog; `providers list/test/test-all/validate` čita bazu podataka ove mašine i ne zahteva da server radi. Za udaljeni server pogledajte [Naredbe koje ostaju na vašem računalu](../guides/REMOTE-MODE.md#commands-that-stay-on-your-machine).
 
 Za prilagođeni čvor kompatibilan sa OpenAI ili Anthropic, priložite vjerodajnice čvoru ID koji vraća `omniroute nodes add`, koristeći `omniroute keys add "$NODE_ID" --stdin`. Ovo zahtijeva pokrenuti poslužitelj i autentifikaciju upravljanja za aktivni kontekst. CLI koristi `POST /api/providers`, koji provjerava valjanost čvora i kopira njegove postavke krajnje točke u vezu. Čvor koji nedostaje, neuspjeh autorizacije ili nedostupan poslužitelj vraća grešku bez kreiranja lokalnih rezervnih vjerodajnica.
 

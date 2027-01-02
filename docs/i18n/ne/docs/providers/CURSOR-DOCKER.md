@@ -115,6 +115,6 @@ Access-token-मात्र भएका आयातहरू अझै का
 
 ## सम्बन्धित
 
-- Zed Docker मार्गदर्शन: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
+- Zed Docker निर्देशन: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor लगइन सन्दर्भ (बाह्य):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

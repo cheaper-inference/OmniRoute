@@ -131,41 +131,42 @@ skapa meddelanden som avslöjar topologin från första början.
 
 ## Täckning i CI
 
-`tests/unit/error-message-sanitization.test.ts` säkerställer:
+`tests/unit/error-message-sanitization.test.ts` upprätthåller:
 
-- Varje route under `/api/model-combo-mappings/*` returnerar sanerade svarskroppar vid 4xx/5xx.
-- `sanitizeErrorMessage` tar bort flerradiga stackspårningar.
-- `sanitizeErrorMessage` ersätter absoluta POSIX- och Windows-sökvägar med `<path>`.
-- `sanitizeErrorMessage` hanterar indata i form av `null`/`undefined`/`Error`-instanser säkert.
-- `buildErrorBody` exponerar aldrig stackspårningar i sitt `message`-fält.
+- Varje rutt under `/api/model-combo-mappings/*` returnerar sanerade kroppar på 4xx/5xx.
+- `sanitizeErrorMessage` strippar flerradiga stackspår.
+- `sanitizeErrorMessage` ersätter POSIX och Windows absoluta banor med `<path>`.
+- `sanitizeErrorMessage` hanterar `null`/`undefined`/`Error`-instansingångar säkert.
+- `buildErrorBody` exponerar aldrig stackspår i sitt `message` fält.
 
-När du lägger till en ny route eller exekverare ska du kopiera verifieringsmönstret från den här filen. Täckningskravet (`npm run test:coverage`) kräver ≥60 % täckning för satser/rader/funktioner/grenar — felvägar måste täckas.
+När du lägger till en ny rutt eller exekutor, kopiera påståendemönstret från den här filen. Täckningsgrinden (`npm run test:coverage`) tvingar ≥ 60 % statements/lines/functions/branches — felvägar måste täckas.
 
-### Den statiska kontrollen: `npm run check:error-helper`
+### Den statiska porten: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` genomsöker `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` och varje `src/app/api/**/route.ts` efter ett rått fångat fel (`err.message` / `err.stack`) eller ett rått uppströms `body.error.message` som når en klientriktad svarskropp.
+`scripts/check/check-error-helper.mjs` skannar `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` och varje `src/app/api/**/route.ts` efter ett råfångat fel (`err.message` / `err.stack`) eller en rå uppströms `body.error.message` som når en klientvänd kropp.
 
-**Förtroende gäller per anrop, aldrig per fil** (G-03, #15159). Kontrollen brukade hoppa över en hel fil så fort den såg en import från en `utils/error`-sökväg — ett filomfattande undantag tillämpades på en risk som gäller per anrop. En enda korrekt `import { sanitizeErrorMessage }` undantog permanent alla andra sänkor i filen, vilket är hur en faktisk läcka kunde driftsättas trots godkänd kontroll. Nu betraktas en rad som betrodd endast när den faktiskt går via en godkänd byggare eller sanerare:
+**Förtroende är call-scoped, aldrig fil-scoped** (G-03, #15159). Grinden använde för att hoppa över en hel fil i samma ögonblick som den såg någon import från en `utils/error` sökväg — ett filomfattande undantag tillämpat på en anropsavgränsad fara. En korrekt `import { sanitizeErrorMessage }` ursäktade permanent varannan sjunka i filen, vilket är hur en levande läcka skickades grönt. Nu är en linje bara betrodd när den faktiskt går genom en sanktionerad byggare eller desinficering:
 
-| Radens form                                                                                                                | Betrodd?               |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| anropar `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                      | ja                     |
-| anropar en kanonisk byggare **som den här filen importerar** från `open-sse/utils/error` eller `src/lib/api/errorResponse` | ja                     |
-| en godkänd byggare anropas över **flera rader**, så att `message:`-fältet finns på en senare rad                           | ja                     |
-| anropar en fillokal `function errorResponse(...)` vars egen kropp sanerar                                                  | ja                     |
-| vidarebefordrar `err.message` / `err.stack` någon annanstans                                                               | **nej — överträdelse** |
+| Linjeform                                                                                                             | Betrodd?                 |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| anropar `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …                 | ja                       |
+| kallar en kanonbyggare** som den här filen importerar** från `open-sse/utils/error` eller `src/lib/api/errorResponse` | ja                       |
+| en sanktionerad byggare kallas** flera rader** , så `message:` fältet sitter på en senare rad                         | ja                       |
+| kallar en fillokal `function errorResponse(...)` vars egen kropp sanerar                                              | ja                       |
+| vidarebefordrar `err.message` / `err.stack` någon annanstans                                                          | **ingen —-överträdelse** |
 
-Två konsekvenser som är bra att känna till:
+Två konsekvenser värda att veta:
 
-- Att importera `errorResponse` innebär _inte_ generellt förtroende. En fil som definierar sin egen `errorResponse` flaggas fortfarande vid anropsplatsen, eftersom kontrollen avgör förtroende per symbol, inte per fil. Detsamma gäller för `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` följt av `error: body.error.message` är det **sanerade** idiom som används i `*-fetch.ts`-exekverarna och flaggas inte.
+- Att importera `errorResponse` är _inte_ allmänt förtroende. En fil som definierar sin egen `errorResponse` flaggas fortfarande på samtalsplatsen, eftersom porten löser förtroende per symbol, inte per fil. Detsamma gäller för `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` följt av `error: body.error.message` är** saneras** idiom används över `*-fetch.ts` exekutorerna och är inte flaggat.
 
-Båda godkända byggarmodulerna räknas: `open-sse/utils/error.ts` och `src/lib/api/errorResponse.ts`. Den andra används av de cirka 54 route-hanterarna utanför `open-sse`, och den sanerar båda sina exporter.
+Båda sanktionerade byggmodulerna räknas: `open-sse/utils/error.ts` och `src/lib/api/errorResponse.ts`. Den andra är vad ~ 54-rutthanterarna utanför `open-sse` använder, och den sanerar båda dess exporter.
 
-Två former som **inte** är överträdelser, men som kontrollen tidigare rapporterade som läckor:
+Två former som är** inte** överträdelser, båda som porten en gång rapporterade som läckor:
 
-- ett rått fel inuti en **granskningsrad** — `saveCallLog({ error: err.message })`, `logToolCall(...)` eller en loggare som tar ett meddelande först (`log.error("BATCHES", "sweep failed", { error: err.message })`). Det klientriktade svaret på de följande raderna kan mycket väl vara en statisk `buildErrorBody`.
-- ett **flerradigt** anrop till en godkänd byggare, där `message:`-fältet inte namnger någon byggare alls:
+- ett råfel inuti en** revisionsrad** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, eller en logger som tar ett meddelande först (`log.error("BATCHES", "sweep failed", { error: err.message })`). Det klientvända svaret på nästa rad kan mycket väl vara en statisk `buildErrorBody`.
+- a** flera rader** sanktionerat byggaranrop, där `message:`-fältet inte namnger någon byggare alls:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Två former som **inte** är överträdelser, men som kontrollen tidigare rappor
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` fryser befintliga överträdelser så att kontrollen endast blockerar _nya_. `assertNoStale` tar automatiskt bort en post när dess överträdelse har åtgärdats, så att frysningen inte kan förstenas. Regressionsskydd: `tests/unit/check-error-helper.test.ts` och `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` fryser redan existerande överträdelser så att grinden bara blockerar _nya_. `assertNoStale` släpper en post automatiskt när dess överträdelse har åtgärdats, så frysningen kan inte förbenas. Regressionsskydd: `tests/unit/check-error-helper.test.ts` och `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Relaterade kontroller
 

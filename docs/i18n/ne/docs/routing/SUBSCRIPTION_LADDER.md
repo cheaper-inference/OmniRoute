@@ -12,12 +12,12 @@
 
 OmniRoute ले लागतसम्बन्धी दुई प्रश्नको उत्तर पहिल्यै दिन्छ, तर तीमध्ये कुनै पनि अधिकांश अपरेटरहरूले सोध्ने प्रश्न होइन।
 
-| विद्यमान संयन्त्र                                        | उत्तर दिने प्रश्न                             |
-| -------------------------------------------------------- | --------------------------------------------- |
-| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "के यो मोडेल क्याटलगमा निःशुल्क छ?"           |
+| विद्यमान संयन्त्र                                            | उत्तर दिने प्रश्न                         |
+| -------------------------------------------------------- | ------------------------------------- |
+| `hidePaidModels` (`autoCombo/paidModelFilter.ts`)        | "के यो मोडेल क्याटलगमा निःशुल्क छ?"        |
 | `freeAccessPolicy: "strict"` (`strictZeroCostFilter.ts`) | "के यो कनेक्सनले मलाई कहिल्यै बिल गर्न सक्छ?" |
-| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "के यो कनेक्सन आफ्नो सीमाको नजिक छ?"          |
-| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "खर्च सीमित गर, सबैभन्दा सस्तोमा झार"         |
+| `quotaPreflight` (`combo/quotaExhaustionCutoff.ts`)      | "के यो कनेक्सन आफ्नो सीमाको नजिक छ?"      |
+| `budgetCap` / `budgetFallback` (`autoCombo/engine.ts`)   | "खर्च सीमित गर, सबैभन्दा सस्तोमा झार"     |
 
 प्रत्येक निःशुल्क-मात्र संयन्त्र **बन्द भएर असफल हुन्छ** — सकिएको निःशुल्क पूल भनेको खाली पूल हो, सशुल्क
 विकल्पतर्फ उक्लने चरण कहिल्यै होइन — र प्रत्येक सशुल्क-पक्षीय संयन्त्र टियर-निरपेक्ष हुन्छ। कुनैले पनि यसको उत्तर दिँदैन:
@@ -55,13 +55,13 @@ type ConnectionOverageBehavior = "hard-stop" | "meters-to-paid" | "unknown";
 एस्केलेसन क्रममा पाँच तह। तिनीहरू मूल्यमा मात्र फरक छैनन् — प्रत्येकसँग आफ्नो **छुट्टै**
 समाप्ति सङ्केत हुन्छ, त्यसैले यो केवल क्रमबद्ध गर्ने कार्य होइन।
 
-| #   | तह             | सदस्यता                                             | समाप्त हुने अवस्था                 |
-| --- | -------------- | --------------------------------------------------- | ---------------------------------- |
-| 0   | `subscription` | क्युरेट गरिएको `billing: "subscription"`            | कोटा विन्डो कटअफमा वा त्यसभन्दा तल |
-| 1   | `keyless`      | सिन्थेटिक no-auth मार्ग                             | कनेक्सन कूलडाउन / ब्रेकर           |
-| 2   | `free`         | मिटर गरिएको कनेक्सन, `classifyTier() === "free"`    | निःशुल्क भत्ता समाप्त              |
-| 3   | `cheap`        | मिटर गरिएको कनेक्सन, `classifyTier() === "cheap"`   | प्रति-तह बजेट खपत                  |
-| 4   | `premium`      | मिटर गरिएको कनेक्सन, `classifyTier() === "premium"` | प्रति-तह बजेट खपत                  |
+| #   | तह             | सदस्यता                                            | समाप्त हुने अवस्था                  |
+| --- | -------------- | ------------------------------------------------- | ------------------------------- |
+| 0   | `subscription` | क्युरेट गरिएको `billing: "subscription"`             | कोटा विन्डो कटअफमा वा त्यसभन्दा तल |
+| 1   | `keyless`      | सिन्थेटिक no-auth मार्ग                              | कनेक्सन कूलडाउन / ब्रेकर             |
+| 2   | `free`         | मिटर गरिएको कनेक्सन, `classifyTier() === "free"`    | निःशुल्क भत्ता समाप्त               |
+| 3   | `cheap`        | मिटर गरिएको कनेक्सन, `classifyTier() === "cheap"`   | प्रति-तह बजेट खपत                 |
+| 4   | `premium`      | मिटर गरिएको कनेक्सन, `classifyTier() === "premium"` | प्रति-तह बजेट खपत                 |
 
 तह 0-2 **कोटा** का आधारमा समाप्त हुन्छन्, जुन अवलोकन गर्न सकिन्छ र पहिल्यै ट्र्याक गरिएको छ। तह 3-4 मा
 कोटा हुँदैन — सशुल्क कनेक्सनले अनिश्चितकालसम्म सेवा दिन्छ — त्यसैले तिनको एकमात्र उचित समाप्ति सङ्केत प्रति-तह
@@ -121,24 +121,21 @@ routing rung 0 मा फर्कनुअघि तीनवटा स्व�
 स्किमाले स्वीकार गर्छ तर अझै लागू गर्दैन — यसलाई सक्रिय खर्च सीमाको रूपमा होइन, आरक्षित कन्फिगरेसनको रूपमा लिनुहोस्। रङ क्रमबद्धता, कोटा-आधारित समाप्ति, र रिसेटपछिको पुनः-प्रवेश सबै
 यसविना काम गर्छन्।
 
-## संयोजन
+## रचना
 
-`subscription` र `thrifty`, `AutoTier` मानहरू हुन्, त्यसैले तिनीहरू प्रत्येक श्रेणीसँग संयोजन हुन्छन्:
-`auto/coding:thrifty`, `auto/reasoning:subscription`, आदि। दुईवटा फ्ल्याट आईडीहरू
-(`auto/subscription`, `auto/thrifty`) `/v1/models` र ड्यासबोर्डमा प्रदर्शित गरिन्छन्।
+`subscription` र `thrifty` `AutoTier` मानहरू हुन्, त्यसैले तिनीहरू प्रत्येक श्रेणी र प्रत्येक [मोडेल परिवारसँग](./AUTO-COMBO.md#model-families-and-tiers) रचना गर्छन्: `auto/coding:thrifty`, `auto/reasoning:subscription`, `auto/gpt-sol:subscription`, र यस्तै। दुई फ्ल्याट आईडी (`auto/subscription`, `auto/thrifty`) लाई `/v1/models` र ड्यासबोर्डमा विज्ञापन गरिन्छ।
 
-कुनै पनि आईडी सशुल्क-टियर होइन, त्यसैले `isPaidTierAutoId()` ले दुवैका लागि `false` फर्काउँछ र
-`auto/subscription`, `hidePaidModels` पछि पनि उपलब्ध रहन्छ।
+कुनै पनि id भुक्तान-स्तरीय हुँदैन, त्यसैले `isPaidTierAutoId()` दुवैको लागि `false` फर्काउँछ र `auto/subscription` `hidePaidModels` बाँच्छ।
 
 ## कोड कहाँ छ
 
-| सरोकार                            | फाइल                                                |
-| --------------------------------- | --------------------------------------------------- |
-| क्युरेट गरिएका बिलिङ तथ्यहरू      | `open-sse/config/connectionBillingCatalog.ts`       |
-| वर्गीकारक                         | `open-sse/services/autoCombo/connectionBilling.ts`  |
+| सरोकार                     | फाइल                                                |
+| -------------------------- | --------------------------------------------------- |
+| क्युरेट गरिएका बिलिङ तथ्यहरू    | `open-sse/config/connectionBillingCatalog.ts`       |
+| वर्गीकारक                   | `open-sse/services/autoCombo/connectionBilling.ts`  |
 | रङहरू, दुवै समूहीकरण, पुनः-प्रवेश | `open-sse/services/autoCombo/subscriptionLadder.ts` |
-| उम्मेदवार पूलमा जडान              | `open-sse/services/autoCombo/virtualFactory.ts`     |
-| रिसेट-सचेत क्यास पुरानोपन         | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
-| टियर सतह                          | `open-sse/services/autoCombo/suffixComposition.ts`  |
-| प्रदर्शित आईडीहरू                 | `open-sse/services/autoCombo/builtinCatalog.ts`     |
-| परीक्षणहरू                        | `tests/unit/autoCombo/subscription-ladder.test.ts`  |
+| उम्मेदवार पूलमा जडान          | `open-sse/services/autoCombo/virtualFactory.ts`     |
+| रिसेट-सचेत क्यास पुरानोपन      | `open-sse/services/autoCombo/freeAccessQuota.ts`    |
+| टियर सतह                   | `open-sse/services/autoCombo/suffixComposition.ts`  |
+| प्रदर्शित आईडीहरू             | `open-sse/services/autoCombo/builtinCatalog.ts`     |
+| परीक्षणहरू                   | `tests/unit/autoCombo/subscription-ladder.test.ts`  |

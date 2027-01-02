@@ -16,30 +16,20 @@ vnesti JWT ali geslo.
 
 ## Kako deluje
 
-1. `getMachineTokenSync()` prebere strojni ID naprave prek `node-machine-id`
-   (ob napaki uporabi prazen niz, s čimer onemogoči overjanje CLI).
-2. Izračuna `HMAC-SHA256(machine_id, salt)` in vrne celoten 64-mestni
-   šestnajstiški izvleček — determinističen, nepovraten žeton, vezan na to napravo.
-3. CLI pošlje žeton kot `x-omniroute-cli-token` samo, kadar je razrešeni cilj
-   izrecni povratnozančni URL (`localhost`, `127.0.0.0/8` ali povratnozančni
-   IPv6). Zahteve, ki vsebujejo žeton, uporabljajo `redirect: error`, zato ga
-   lokalna preusmeritev ne more posredovati drugemu izvoru. Oddaljeni konteksti
-   namesto tega uporabljajo žetone za dostop z omejenim obsegom. Če izpeljava ni
-   na voljo, CLI izpusti glavo, `omniroute doctor` pa sporoči napako, namesto da
-   bi prazen žeton obravnaval kot veljaven.
-4. Strežnik (`src/server/authz/policies/management.ts`) z isto soljo znova
-   izračuna pričakovani žeton in ga primerja z uporabo `timingSafeEqual`, da
-   prepreči pridobivanje na podlagi časovnih razlik.
+1. `getMachineTokenSync()` prebere ID strojne opreme prek `node-machine-id` (ob napaki se vrne na prazen niz in onemogoči preverjanje CLI ).
+2. Izračuna `HMAC-SHA256(machine_id, salt)` in vrne celoten 64-mestni šestnajstiški izvleček — kot determinističen, nepovraten žeton, vezan na to napravo.
+3. CLI pošlje žeton kot `x-omniroute-cli-token` samo strežniku tega računalnika: povratna URL (`localhost`, `127.0.0.0/8` ali povratna zanka IPv6) na vratih tega strežnika. To so vrata v `PORT` (20128, ko ni nastavljena), `DASHBOARD_PORT` in `API_PORT` ter tista, ki jih je delujoči strežnik zapisal v `<DATA_DIR>/server/.ports/`. Drug program lahko odgovori na vseh drugih vratih, zato tam uporabite ključ API ali kontekst. Žeton, ki ga nastavite v `OMNIROUTE_CLI_TOKEN` gre v katero koli povratno URL. Zahteve, ki nosijo žeton, uporabljajo `redirect: error`, zato jih lokalna preusmeritev ne more posredovati drugemu izvoru. Oddaljeni konteksti namesto tega uporabljajo žetone dostopa v obsegu. Če izpeljava ni na voljo, CLI izpusti glavo in `omniroute doctor` sporoči napako, namesto da prazen žeton obravnava kot veljavnega.
+4. Strežnik (`src/server/authz/policies/management.ts`) znova izračuna pričakovani žeton z isto soljo in ga primerja prek `timingSafeEqual`, da prepreči ekstrakcijo na podlagi časa.
 
 ## Varnostne lastnosti
 
-| Lastnost                          | Podrobnosti                                                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Samo povratna zanka**           | Sprejeto samo, kadar strežnikov zaupanja vreden zaznamek lokalnosti vrstnika (izpeljan iz dejanskega naslova vrstnika TCP) kaže povratno zanko. Glavi `Host`, ki jo nadzoruje odjemalec, se za določanje lokalnosti nikoli ne zaupa. |
-| **Primerjava v konstantnem času** | `crypto.timingSafeEqual` preprečuje časovne napade.                                                                                                                                                                                  |
-| **Nepovratno**                    | Iz izhoda HMAC ni mogoče pridobiti ID-ja naprave.                                                                                                                                                                                    |
-| **Brez obhoda zaščite `always`**  | `isAlwaysProtectedPath()` se ovrednoti pred preverjanjem žetona CLI. `/api/shutdown` in `/api/settings/database` vedno zahtevata JWT.                                                                                                |
-| **Ni mogoče izvoziti**            | Žeton se nikoli ne zapiše na disk ali v dnevnike.                                                                                                                                                                                    |
+| Lastnina                          | Podrobnost                                                                                                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Samo povratna zanka**           | Sprejeto le, če strežnikov žig zaupanja vrednega enakovrednega kraja (izpeljanega iz pravega naslova enakovrednega TCP ) pravi povratno zanko. Glava `Host`, ki jo nadzira odjemalec, ni nikoli zaupanja vredna za lokalnost. |
+| **Primerjava v konstantnem času** | `crypto.timingSafeEqual` preprečuje časovne napade.                                                                                                                                                                           |
+| **Nereverzibilno**                | izhod HMAC ne more obnoviti ID-ja stroja.                                                                                                                                                                                     |
+| **Na `always` -protected**        | Sprejeto, tako kot pri drugih upravljalnih poteh: žeton se preveri pred `isAlwaysProtectedPath()`, ki ohranja te poti zaklenjene le, ko je prijava onemogočena.                                                               |
+| **Neizvozno**                     | Žeton se nikoli ne zapiše na disk ali zabeleži.                                                                                                                                                                               |
 
 ## Privzeta sol (naključna za vsako namestitev)
 
@@ -82,14 +72,16 @@ To je priporočljivo na gostiteljih z več uporabniki, saj je `machine-id` vezan
 
 ## Datoteke
 
-| Datoteka                                  | Namen                                                    |
-| ----------------------------------------- | -------------------------------------------------------- |
-| `src/lib/machineToken.ts`                 | Izpeljava žetona (`getMachineTokenSync`)                 |
-| `bin/cli/utils/cliToken.mjs`              | Zrcalna izvedba iste izpeljave na strani CLI             |
-| `<DATA_DIR>/cli-token-salt.json`          | Shranjena naključna sol posamezne namestitve             |
-| `src/server/authz/headers.ts`             | Konstanta `CLI_TOKEN_HEADER`                             |
-| `src/server/authz/policies/management.ts` | Preverjanje na strani strežnika                          |
-| `src/server/authz/routeGuard.ts`          | Preverjanje gostitelja povratne zanke (`isLoopbackHost`) |
+| Datoteka                                  | Namen                                                      |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Izpeljava žetona (`getMachineTokenSync`)                   |
+| `bin/cli/utils/cliToken.mjs`              | CLI stransko ogledalo iste izpeljave                       |
+| `<DATA_DIR>/cli-token-salt.json`          | Trajna naključna sol na namestitev                         |
+| `<DATA_DIR>/server/.ports/`               | Pid in vrata delujočih strežnikov                          |
+| `src/lib/runtime/serverPortsFile.ts`      | Zapisuje datoteke v `server/.ports/`                       |
+| `src/server/authz/headers.ts`             | konstanta `CLI_TOKEN_HEADER`                               |
+| `src/server/authz/policies/management.ts` | Preverjanje na strani strežnika                            |
+| `src/server/authz/routeGuard.ts`          | Preverjanje gostitelja s povratno zanko (`isLoopbackHost`) |
 
 ## Glejte tudi
 

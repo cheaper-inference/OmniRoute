@@ -24,7 +24,7 @@ server (decrypt + validate config, reconcile cursor)
           → next batch; done IPC → server records success
 ```
 
-- **Jadual** — one `JobRegistry` cron job, `log_export`, lalai kepada `0 * * * *` (setiap jam, UTC). Berdaftar dalam `src/lib/initCloudSync.ts`; boleh diganti dengan `OMNIROUTE_LOG_EXPORT_CRON`. Setiap kutu mengalirkan setiap** didayakan** destinasi, secara berurutan.
+- **Jadual** — one `JobRegistry` cron job, `log_export`, lalai kepada `0 * * * *` (setiap jam, UTC). Berdaftar dalam `src/lib/initCloudSync.ts`; boleh diganti dengan `OMNIROUTE_LOG_EXPORT_CRON`. Setiap kutu mengalir setiap** didayakan** destinasi, secara berurutan.
 - **Cursor** `call_logs.rowid` tersirat — SQLite, berterusan setiap destinasi dalam `log_export_destinations.cursor_row_id`. `timestamp` sengaja bukan kursor: pemanggil boleh membekalkan nilai mereka sendiri, jadi permintaan perlahan boleh ditulis selepas permintaan yang lebih pantas bermula kemudian, dan kursor cap masa akan melangkaunya.
 - **Batching** — `batch_size` baris setiap permintaan (lalai 500), `max_rows_per_run` baris setiap larian (lalai 10000) jadi tunggakan besar mengalir melalui beberapa kutu dan bukannya menyekat satu.
 - **Penghantaran** — kursor maju hanya selepas `send()` selesai. Kumpulan yang gagal meninggalkan kursor di tempatnya, jadi baris yang sama dicuba semula pada larian seterusnya. Jaminan ialah sekurang-kurangnya sekali ditambah penduaan sisi destinasi, tidak benar sekali: BigQuery mengunci setiap baris dengan id log panggilan, yang dihormatinya atas dasar usaha terbaik dalam tetingkap penyahdukannya sendiri.
@@ -68,7 +68,11 @@ Secara lalai eksport hanya membawa medan ringkasan iaitu Log** senarai** menunju
 | `pipeline_error`                 | Butiran ralat peringkat saluran paip untuk panggilan yang gagal   |
 | `bodies_truncated`               | Benar apabila mana-mana medan di atas terkena `maxBodyBytes`      |
 
-Ini kandungan segera, jadi begitu** dimatikan secara lalai** dan sengaja menjadi pilihan setiap destinasi. Apa yang dihantar ialah apa yang ditunjukkan oleh papan pemuka, kerana eksport dan `getCallLogById` berkongsi resolusi terperinci: muatan sudah dibersihkan PII dan disingkirkan secara rahsia apabila ia ditulis, dan panggilan yang dibuat dengan kunci `noLog` API menyimpan tiada muatan langsung, jadi tiada apa-apa untuk dieksport.
+Ini kandungan segera, jadi begitu** dimatikan secara lalai** dan sengaja menjadi pilihan setiap destinasi. Apa yang dihantar ialah apa yang ditunjukkan oleh papan pemuka, kerana eksport dan `getCallLogById` berkongsi resolusi terperinci. Redaksi berlaku apabila panggilan dilog, bukan apabila ia dieksport:
+
+- **Bukti kelayakan:** medan seperti `api_key`, `authorization` dan `password` disimpan sebagai `[REDACTED]`. Kunci yang ditampal ke dalam gesaan ialah teks, bukan medan, jadi ia disimpan seperti ditaip.
+- **Data peribadi:** disimpan sebagai diterima secara lalai. Dengan `PII_RESPONSE_SANITIZATION` hidup, dalam `redact` (mod lalai) atau mod `block`, jenis yang dipilih dalam** Papan pemuka → Tetapan → Keselamatan → PII masking** bertopengkan dalam permintaan dan respons. `PII_REDACTION_ENABLED` sahaja tidak mencukupi: ia menutup permintaan yang dihantar kepada pembekal, manakala permintaan semasa pelanggan menghantarnya dan balasan disimpan sebagai diterima. Menghidupkan bendera tidak mengubah panggilan yang telah dilog.
+- **Kekunci tanpa log:** panggilan yang dibuat dengan kunci `noLog` API tidak menyimpan muatan sama sekali, jadi tiada apa-apa untuk dieksport.
 
 Muatan dibaca setiap baris daripada artifak sistem fail, jadi penghidratan hanya berjalan untuk destinasi yang memintanya. Artifak yang hilang atau rosak mengeksport ringkasannya dengan muatan nol dan bukannya gagal dalam kumpulan dan menyebabkan kursor terkandas.
 

@@ -8,22 +8,23 @@
 
 ---
 
-## Kí Ni Olùpèsè?
+## Kini Olupese?
 
-Rò pé olùpèsè dà bí **ilé-iṣẹ́ nẹ́tíwọ́ọ̀kì fóònù**. Gẹ́gẹ́ bí o ṣe nílò ilé-iṣẹ́ nẹ́tíwọ́ọ̀kì fóònù láti ṣe ìpè, bẹ́ẹ̀ náà ni o ṣe nílò olùpèsè AI láti lo àwọn àwòṣe AI. OmniRoute dà bí fóònù tí ó ń ṣiṣẹ́ pẹ̀lú **gbogbo ilé-iṣẹ́ nẹ́tíwọ́ọ̀kì** — o lè yí padà láàárín wọn láìfọwọ́ṣe.
+Ronu ti olupese kan bi a** foonu ti ngbe** . Gẹgẹ bi o ṣe nilo olupese foonu kan lati ṣe awọn ipe, o nilo olupese AI lati lo awọn awoṣe AI. OmniRoute dabi foonu ti o nṣiṣẹ pẹlu** gbogbo awọn ti ngbe** — o le yipada laarin wọn laifọwọyi.
 
-### Àwọn Irú Olùpèsè
+### Orisi ti awọn olupese
 
-| Irú            | Ohun Tí Ó Jẹ́                   | Àwọn Àpẹẹrẹ                     | Iye Owó                 |
-| -------------- | ------------------------------ | ------------------------------- | ----------------------- |
-| **Ọ̀fẹ́**        | Kò nílò ìsanwó                 | Kiro, Pollinations              | $0                      |
-| **API Key**    | O nílò API key kan             | OpenAI, Anthropic, Google       | San owó gẹ́gẹ́ bí ìlò     |
-| **OAuth**      | Wọlé pẹ̀lú àkọọ́lẹ̀ rẹ            | Claude Code, GitHub Copilot     | Ìforúkọsílẹ̀ ọlọ́wọ́-sísan |
-| **Web Cookie** | Ó ń lo ìgbà ìṣiṣẹ́ aṣàwákiri rẹ | ChatGPT Web (Codex), Gemini Web | $0 (ó ń lo àkọọ́lẹ̀ rẹ)   |
+| Iru            | Kini O Jẹ                  | Awọn apẹẹrẹ                     | Iye owo            |
+| -------------- | -------------------------- | ------------------------------- | ------------------ |
+| **Ọfẹ**        | Ko si owo sisan ti a beere | Kiro, Pollinations              | $0                 |
+| **API Key**    | O nilo bọtini API kan      | OpenAI, Anthropic, Google       | Sanwo fun lilo     |
+| **OAuth**      | Buwolu wọle pẹlu àkọọlẹ rẹ | Claude Code, GitHub Copilot     | Ṣiṣe alabapin      |
+| **Kuki wẹẹbu** | Nlo igba aṣawakiri rẹ      | ChatGPT Web (Codex), Gemini Web | $0 (nlo akọọlẹ rẹ) |
 
-### Àwọn Olùpèsè Web Cookie
+### Awọn olupese kuki wẹẹbu
 
-Wo **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** fún àwọn ìtọ́nisọ́nà ìṣètò gbogbogbò, àwọn ààlà, ìṣàwárí àti àtúnṣe ìṣòro, àti ìtọ́sọ́nà ìfàṣẹsí pàtó fún olùpèsè kọ̀ọ̀kan.
+Wo** [WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** fun awọn ilana iṣeto gbogboogbo, awọn idiwọn, laasigbotitusita, ati itọnisọna ijẹrisi pato olupese.
+
 ---
 
 ## Kimi API ibamu
@@ -43,81 +44,75 @@ Awọn olupese wọnyi lo asopọ bọtini API kan, ati awọn awoṣe iwiregbe 
 - **LunaRoute** (`lunaroute/` tabi `lr/`) ni wiwa iwiregbe, Awọn idahun, Awọn ifiranṣẹ, awọn ifibọ, atunto, igbasilẹ ohun, iran aworan ati ṣiṣatunṣe aworan pẹlu bọtini kan. Fun apẹẹrẹ, `lunaroute/glm-5.3-flash` ṣiṣẹ lori `/v1/chat/completions`. Ṣiṣatunṣe aworan gba to awọn aworan itọkasi 4. Awọn awoṣe ipinnu rẹ ti wa ni atokọ labẹ [Awọn ipinnu Titẹ](../reference/API_REFERENCE.md#typed-decisions).
 - **ScaleDown** (`scaledown/`) nfun `scaledown/summarize` ati `scaledown/extract` lori `/v1/chat/completions`.
 
-## Ìbẹ̀rẹ̀ Kíákíá: So Olùpèsè Àkọ́kọ́ Rẹ Pọ̀
+## Ibẹrẹ kiakia: So Olupese akọkọ rẹ pọ
 
-### Ètò olùpèsè ọ̀fẹ́ ní ìbẹ̀rẹ̀ àkọ́kọ́ tí ó jẹ́ àṣàyàn
+### Iyan akọkọ-ṣiṣe free-olupese setup
 
-Olùrànlọ́wọ́ ìbẹ̀rẹ̀ àkọ́kọ́ ń pèsè káàdì **Ṣètò àwọn olùpèsè ọ̀fẹ́** ní kedere. Ó ń ṣe àkójọ àwọn
-tó yẹ lọ́wọ́lọ́wọ́ láti inú àkọsílẹ̀ àwọn olùpèsè OmniRoute tí kò nílò ìfàṣẹsí, lẹ́yìn náà ó máa jẹ́ kí o ṣàyẹ̀wò kí o sì yọ ọ̀kọ̀ọ̀kan
-olùpèsè tí o kò fẹ́ kí o tó fìdí rẹ̀ múlẹ̀. OmniRoute máa ń fi ìkìlọ̀ olùpèsè náà àti ọ̀nà asopọ̀ sí ojúlé rẹ̀ hàn
-kí o lè kọ́kọ́ ṣàyẹ̀wò àwọn òfin ẹnikẹ́ta, ìpamọ́, wíwà-lárọ̀ọ́wọ́-tó, àti àwọn ààlà ìṣélo.
+Oluṣeto iṣaju akọkọ nfunni ni gbangba** Ṣeto awọn olupese ọfẹ** kaadi. O n gba atokọ ti o yẹ lọwọlọwọ lati iforukọsilẹ olupese ti ko si auth OmniRoute, lẹhinna jẹ ki o ṣayẹwo ati yọ olupese kọọkan ṣaaju ki o to jẹrisi. OmniRoute ṣe afihan akiyesi akiyesi olupese ati ọna asopọ si aaye rẹ ki o le ṣe atunyẹwo awọn ofin ẹni-kẹta, aṣiri, wiwa, ati awọn opin oṣuwọn akọkọ.
 
-Ìgbésẹ̀ yìí jẹ́ àṣàyàn: píparí olùrànlọ́wọ́ náà kì í dá àwọn àsopọ̀ olùpèsè ọ̀fẹ́ sílẹ̀ ní ìkọ̀kọ̀.
-Ó máa ń dá àwọn olùpèsè tí kò tíì sí nìkan, kì í fọwọ́ kan àwọn àsopọ̀ tí a ti ṣàtúnṣe
-tẹ́lẹ̀, ó sì máa ń ṣàlàyé àwọn olùpèsè tí a dá sílẹ̀, àwọn tí a ti ṣètò tẹ́lẹ̀, àti àwọn tí ó kùnà lọ́kọ̀ọ̀kan. O lè
-gbìyànjú àwọn tí ó kùnà nìkan láìsí ewu lẹ́yìn àbájáde tí kò pé.
+Iṣe yii jẹ iyan: ipari oluṣeto ko ṣẹda awọn asopọ olupese ọfẹ ni ipalọlọ. O ṣẹda awọn olupese nikan ti o tun sonu, fi awọn asopọ ti a ṣe adani silẹ laifọwọkan, ati awọn ijabọ ti a ṣẹda, ti tunto tẹlẹ, ati awọn olupese ti kuna ni ọkọọkan. O le tun gbiyanju lailewu nikan awọn ikuna lẹhin abajade apa kan.
 
-### Àṣàyàn A: Olùpèsè Ọ̀fẹ́ (Kò Nílò Káàdì Kírẹ́díìtì)
+### Aṣayan A: Olupese Ọfẹ (Ko si Kaadi Kirẹditi)
 
-1. Ṣí pánẹ́ẹ̀lì ìṣàkóso ní `http://localhost:20128`
-2. Lọ sí **Àwọn Olùpèsè** → **Fi Olùpèsè Kún**
-3. Yan ọ̀kan lára àwọn olùpèsè ọ̀fẹ́ wọ̀nyí:
-   - **Kiro AI** — Àwọn àwòṣe Claude ọ̀fẹ́ (kò nílò ìfàṣẹsí)
-   - **Pollinations** — GPT-5, Claude, Gemini ọ̀fẹ́ (kò nílò kọ́kọ́rọ́)
-   - **LongCat** — token 10M lọ́fẹ̀ẹ́ (ẹ̀bùn ìgbà kan, ó nílò àkọọ́lẹ̀ + KYC)
-   - **Cloudflare AI** — Àwọn àwòṣe 50+, neuron 10K/lọ́jọ́
-   - **MLX Gemma 26B** — Àwòṣe Apple Silicon agbègbè (~38.5 tok/s, ~15.9GB RAM)
-   - **MLX Qwen 3.8 27B** — Àwòṣe Apple Silicon agbègbè (~9.1 tok/s, ~13.1GB RAM)
-4. Tẹ **Sopọ̀**
-5. Ó ti parí! O ti ní ààyè sí AI ọ̀fẹ́ báyìí.
+1. Ṣii dasibodu ni `http://localhost:20128`
+2. Lọ si** Awọn olupese** →** Fi Olupese kun**
+3. Yan ọkan ninu awọn olupese ọfẹ wọnyi:
+   - **Kiro AI** — Awọn awoṣe Claude Ọfẹ (ko si iwe-aṣẹ ti o nilo)
+   - **Pollinations** — Ọfẹ GPT-5, Claude, Gemini (ko si bọtini nilo)
+   - **LongCat** Awọn ami ami — 10M ọfẹ (ẹbun akoko kan, nilo akọọlẹ + KYC)
+   - **Cloudflare AI** — 50 + si dede, 10K neurons/day
+   - **MLX Gemma 26B** — Agbegbe Apple Silicon awoṣe (~ 38.5 tok/s, ~ 15.9GB RAM)
+   - **MLX Qwen 3.8 27B** — Awoṣe Silikoni Apple Agbegbe (~ 9.1 tok/s, ~ 13.1GB RAM)
+4. Tẹ** Sopọ**
+5. Ti ṣe! Bayi o ni iwọle si AI ọfẹ.
 
-### Àṣàyàn B: Olùpèsè Kọ́kọ́rọ́ API (Ti A Ń Sanwó Fún)
+### Aṣayan B: Olupese Bọtini API (Ti san)
 
-1. Gba kọ́kọ́rọ́ API láti ojúlé olùpèsè náà:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
-2. Ṣí pánẹ́ẹ̀lì ìṣàkóso ní `http://localhost:20128`
-3. Lọ sí **Àwọn Olùpèsè** → **Fi Olùpèsè Kún**
-4. Yan olùpèsè rẹ
-5. Lẹ kọ́kọ́rọ́ API rẹ síbẹ̀
-6. Tẹ **Sopọ̀**
-7. Ó ti parí! O ti ní ààyè sí àwọn àwòṣe olùpèsè yẹn báyìí.
+1. Gba bọtini API kan lati oju opo wẹẹbu olupese:
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
+2. Ṣii dasibodu ni `http://localhost:20128`
+3. Lọ si** Awọn olupese** →** Fi Olupese kun**
+4. Yan olupese rẹ
+5. Lẹẹmọ bọtini API rẹ
+6. Tẹ** Sopọ**
+7. Ti ṣe! Bayi o ni iwọle si awọn awoṣe olupese naa.
 
-### Àṣàyàn C: Olùpèsè OAuth (Ìforúkọsílẹ̀)
+### Aṣayan C: Olupese OAuth (Ṣiṣe alabapin)
 
-1. Ṣí pánẹ́ẹ̀lì ìṣàkóso ní `http://localhost:20128`
-2. Lọ sí **Àwọn Olùpèsè** → **Fi Olùpèsè Kún**
-3. Yan olùpèsè rẹ (fún àpẹẹrẹ, Claude Code, GitHub Copilot)
-4. Tẹ **Sopọ̀ pẹ̀lú OAuth**
-5. Wọlé pẹ̀lú àkọọ́lẹ̀ rẹ
-6. Ó ti parí! O ti ní ààyè sí àwọn àwòṣe ìforúkọsílẹ̀ rẹ báyìí.
+1. Ṣii dasibodu ni `http://localhost:20128`
+2. Lọ si** Awọn olupese** →** Fi Olupese kun**
+3. Yan olupese rẹ (fun apẹẹrẹ, Claude Code, GitHub Copilot)
+4. Tẹ** Sopọ pẹlu OAuth**
+5. Buwolu wọle pẹlu àkọọlẹ rẹ
+6. Ti ṣe! Bayi o ni iwọle si awọn awoṣe ṣiṣe alabapin rẹ.
 
-### Àṣàyàn D: Àwọn Àwòṣe MLX Agbègbè (Apple Silicon)
+### Aṣayan D: Awọn awoṣe MLX Agbegbe (Apple Silicon)
 
-Fún àwọn Mac Apple Silicon tí ó ní ìrántí àpapọ̀, OmniRoute ń ṣe àtìlẹ́yìn fún sísopọ̀ mọ́ àwọn àwòṣe MLX agbègbè tí ń ṣiṣẹ́ nípasẹ̀ `mlx-lm.server` gẹ́gẹ́ bí àwọn olùpèsè agbègbè tí ó bá OpenAI mu.
+Fun Apple Silicon Macs pẹlu iranti iṣọkan, OmniRoute ṣe atilẹyin sisopọ si awọn awoṣe MLX agbegbe ti n ṣiṣẹ nipasẹ `mlx-lm.server` gẹgẹbi awọn olupese agbegbe ti o ni ibaramu OpenAI deede.
 
-#### Àwọn Ohun Tí A Nílò Ṣáájú
+#### Awọn ibeere pataki
 
-- **Apple Silicon Mac** (M1/M2/M3/M4) pẹ̀lú ìrántí àpapọ̀ 24GB+ tí a dámọ̀ràn
-- Olùṣàkóso package **uv**: `curl -LsSf https://astral.sh/uv/install.sh | sh`
-- **mlx-lm**: `uv pip install mlx-lm`
+- **Apple ohun alumọni Mac** (M1/M2/M3/M4) pẹlu 24GB + iranti isokan niyanju
+- **uv** package alakoso: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **mlx-lm** : `uv pip install mlx-lm`
 
-#### Ìbẹ̀rẹ̀ Kíákíá
+#### Ibẹrẹ kiakia
 
-1. **Fi àwọn ohun tí ó gbára lé sí ẹrọ**:
+1. **Fi awọn igbẹkẹle sori ẹrọ** :
 
    ```bash
-   # Fi uv sí ẹrọ bí kò bá tíì sí
+   # Install uv if not already installed
    curl -LsSf https://astral.sh/uv/install.sh | sh
 
-   # Fi mlx-lm sí ẹrọ
+   # Install mlx-lm
    uv pip install mlx-lm
    ```
 
-2. **Bẹ̀rẹ̀ àwọn server MLX pẹ̀lú ọwọ́** (ní àwọn terminal ọ̀tọ̀ọ̀tọ̀):
+2. **Bẹrẹ awọn olupin MLX pẹlu ọwọ** (ni awọn ebute lọtọ):
 
    ```bash
    # Terminal 1: Gemma 4 26B A4B IT-QAT (port 11435)
@@ -127,40 +122,41 @@ Fún àwọn Mac Apple Silicon tí ó ní ìrántí àpapọ̀, OmniRoute ń ṣ
    uv run mlx_lm.server --model maglun/Qwen3.8-27B-MLX-Mixed-3.80bpw --port 11436 --host 127.0.0.1
    ```
 
-3. **Sopọ̀ nínú Pánẹ́ẹ̀lì Ìṣàkóso OmniRoute**:
-   - Lọ sí **Àwọn Olùpèsè** → **Fi Olùpèsè Kún**
-   - Yan **MLX Gemma 26B** tàbí **MLX Qwen 3.8 27B**
-   - Tẹ **Sopọ̀** (kò nílò kọ́kọ́rọ́ API)
+3. **Sopọ ni OmniRoute Dasibodu** :
+   - Lọ si** Awọn olupese** →** Fi Olupese kun**
+   - Yan**MLX Gemma 26B** tabi**MLX Qwen 3.8 27B**
+   - Tẹ** Sopọ** (ko si bọtini API nilo)
 
-4. **Lò ó pẹ̀lú OpenCode**:
+4. **Lo pẹlu OpenCode** :
+
    ```bash
-   # Ṣètò OpenCode láti lo OmniRoute
+   # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
    opencode config set api.key <your-omniroute-api-key>
 
-   # Lo àwọn àwòṣe MLX
+   # Use MLX models
    opencode run --model mlx-gemma/gemma-4-26b
    opencode run --model mlx-qwen/qwen3.8-27b
    ```
 
-#### Ìṣàkóso Ìrántí
+#### Iṣakoso iranti
 
-**Pàtàkì**: Pẹ̀lú ìrántí àpapọ̀ 24GB, **àwòṣe MLX ńlá kan ṣoṣo ló lè ṣiṣẹ́ lẹ́ẹ̀kan**.
+**Pataki** : Pẹlu iranti iṣọkan 24GB, nikan** awoṣe MLX nla kan le ṣiṣẹ ni akoko kan** .
 
-- Gemma 26B: ìrántí tó pọ̀ jù ~15.9GB
-- Qwen 3.8 27B: ìrántí tó pọ̀ jù ~13.1GB
+- Gemma 26B: ~ 15.9GB iranti tente oke
+- Qwen 3.8 27B: ~ 13.1GB iranti tente oke
 
-O gbọ́dọ̀ ṣàkóso èyí pẹ̀lú ọwọ́:
+O gbọdọ ṣakoso eyi pẹlu ọwọ:
 
-- Ṣi server MLX kan ṣoṣo lẹ́ẹ̀kan, tàbí
-- Ṣi àwọn méjèèjì lórí àwọn ẹ̀rọ ọ̀tọ̀ọ̀tọ̀, tàbí
-- Dá ọ̀kan dúró kí o tó bẹ̀rẹ̀ èkejì
+- Ṣiṣe olupin MLX kan ni akoko kan, tabi
+- Ṣiṣe awọn mejeeji lori awọn ẹrọ ọtọtọ, tabi
+- Duro ọkan ṣaaju ki o to bẹrẹ ekeji
 
-OmniRoute kì í ṣàkóso àwọn ìlànà server MLX fúnra rẹ̀ — ó kan ń darí àwọn ìbéèrè sí àwọn endpoint tí ó bá OpenAI mu tí o ṣètò.
+OmniRoute ko ṣakoso awọn ilana olupin MLX laifọwọyi — o ṣe itọsọna awọn ibeere nikan si awọn aaye ipari ibaramu OpenAI ti o tunto.
 
-#### Àtìlẹ́yìn Fún Pípè Ohun Èlò
+#### Atilẹyin Ipe Irinṣẹ
 
-Àwọn àwòṣe méjèèjì ń ṣe àtìlẹ́yìn fún pípè ohun èlò tí ó bá OpenAI mu. Dán an wò pẹ̀lú:
+Awọn awoṣe mejeeji ṣe atilẹyin OpenAI-ibaramu ohun elo pipe. Ṣe idanwo pẹlu:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -173,15 +169,15 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-#### Yíyanjú Àwọn Ìṣòro
+#### Laasigbotitusita
 
-| Ìṣòro              | Ojútùú                                                                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| Server kò bẹ̀rẹ̀     | Ṣàyẹ̀wò `uv run mlx_lm.server --help` kí o sì jẹ́rìí sí àwọn ID àwòṣe                                |
-| Ìrántí kò tó       | Rí i dájú pé àwòṣe kan ṣoṣo ló ń ṣiṣẹ́; ti àwọn app mìíràn; ṣàyẹ̀wò Activity Monitor                 |
-| A kọ àsopọ̀         | Jẹ́rìí pé server ń ṣiṣẹ́ lórí port tó tọ́ (11435/11436)                                               |
-| Àwọn ìdáhùn lọ́ra   | Ìbéèrè àkọ́kọ́ máa ń gbé àwòṣe sínú ìrántí (~30-60s); àwọn ìbéèrè tó tẹ̀ lé e máa ń yára              |
-| Pípè ohun èlò kùnà | Rí i dájú pé àwòṣe ń ṣe àtìlẹ́yìn fún àwọn ohun èlò; ṣàyẹ̀wò àwọn log OmniRoute fún àwọn àṣìṣe ìtumọ̀ |
+| Oro                   | Ojutu                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| Olupin ko ni bẹrẹ     | Ṣayẹwo `uv run mlx_lm.server --help` ki o jẹrisi IDs awoṣe                                 |
+| Jade ti iranti        | Rii daju pe awoṣe kan nikan nṣiṣẹ; pa awọn ohun elo miiran; ṣayẹwo aṣayan iṣẹ-ṣiṣe Monitor |
+| ko isolupo            | Rii daju pe olupin nṣiṣẹ lori ibudo ti o pe (11435/11436)                                  |
+| Awọn idahun ti o lọra | Ibere ibere akọkọ awoṣe sinu iranti (~ 30-60s); tetele ibeere ni sare                      |
+| Ipe irinṣẹ kuna       | Rii daju pe awọn irinṣẹ atilẹyin awoṣe; ṣayẹwo awọn iwe OmniRoute fun awọn aṣiṣe itumọ     |
 
 ---
 
@@ -272,77 +268,56 @@ Lẹ́yìn náà, lo `model: "auto"`, OmniRoute yóò sì yan èyí tó dára j�
 
 ---
 
-## Ìṣètò Pàtó fún Olùpèsè
+## Eto Olupese-Pato
 
 ### OpenAI
 
-1. Gba kọ́kọ́rọ́ API: https://platform.openai.com/api-keys
-2. Nínú OmniRoute: Àwọn Olùpèsè → Ṣàfikún Olùpèsè → OpenAI
-3. Lẹ kọ́kọ́rọ́ API mọ́ ọn → Sopọ̀
+1. Gba bọtini API : <https://platform.openai.com/api-keys>
+2. Ni OmniRoute: Awọn olupese → Fi Olupese → OpenAI kun
+3. Lẹẹmọ bọtini API → Sopọ
 
 ### Anthropic
 
-1. Gba kọ́kọ́rọ́ API: https://console.anthropic.com/
-2. Nínú OmniRoute: Àwọn Olùpèsè → Ṣàfikún Olùpèsè → Anthropic
-3. Lẹ kọ́kọ́rọ́ API mọ́ ọn → Sopọ̀
+1. Gba bọtini API : <https://console.anthropic.com/>
+2. Ni OmniRoute: Awọn olupese → Fi Olupese → Anthropic kun
+3. Lẹẹmọ bọtini API → Sopọ
 
 ### Google (Gemini)
 
-1. Gba kọ́kọ́rọ́ API: https://aistudio.google.com/apikey
-2. Nínú OmniRoute: Àwọn Olùpèsè → Ṣàfikún Olùpèsè → Gemini
-3. Lẹ kọ́kọ́rọ́ API mọ́ ọn → Sopọ̀
+1. Gba bọtini API : <https://aistudio.google.com/apikey>
+2. Ni OmniRoute: Awọn olupese → Fi Olupese → Gemini kun
+3. Lẹẹmọ bọtini API → Sopọ
 
 ### DeepSeek
 
-1. Gba kọ́kọ́rọ́ API: https://platform.deepseek.com/
-2. Nínú OmniRoute: Àwọn Olùpèsè → Ṣàfikún Olùpèsè → DeepSeek
-3. Lẹ kọ́kọ́rọ́ API mọ́ ọn → Sopọ̀
+1. Gba bọtini API : <https://platform.deepseek.com/>
+2. Ni OmniRoute: Awọn olupese → Fi Olupese → DeepSeek kun
+3. Lẹẹmọ bọtini API → Sopọ
 
-### Qoder: yan ọ̀nà gbígbé ẹ̀rí ìdánimọ̀
+### Qoder: yan irinna ẹrí
 
-Qoder nílò ẹ̀rí ìdánimọ̀. Àwọn ọ̀nà gbígbé méjèèjì rẹ̀ ní agbára tó yàtọ̀; orúkọ model
-nìkan kò lè fi ohun tí àsopọ̀ kan pàtó lè ṣe hàn.
+Qoder nbeere awọn iwe-ẹri. Awọn gbigbe meji rẹ ni awọn agbara oriṣiriṣi; Orukọ awoṣe nikan ko ṣe idanimọ kini asopọ kan pato le ṣe.
 
-| Ẹ̀rí ìdánimọ̀                                 | Ọ̀nà gbígbé OmniRoute                       | Pípè irinṣẹ́ látọ̀dọ̀ olùpè                   | Ṣíṣànwọlé                                                               |
-| ------------------------------------------- | ------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------- |
-| PAT tó bẹ̀rẹ̀ pẹ̀lú `pt-`                      | Ìlànà `qodercli` abẹ́lé lórí host OmniRoute | Kò ní àtìlẹ́yìn                             | Ti kó jọ: SSE ni a máa ń fi ránṣẹ́ lẹ́yìn tí CLI bá dá gbogbo ìdáhùn padà |
-| Access token tí kì í ṣe PAT tàbí kọ́kọ́rọ́ API | Ojú-ọ̀nà HTTP DashScope tó bá OpenAI mu     | A máa gba kọjá, lábẹ́ model/kọ́kọ́rọ́ upstream | Ọ̀nà HTTP/SSE upstream                                                   |
+| Ijẹrisi                               | OmniRoute gbigbe                                 | Pipe ọpa olupe                            | Sisanwọle                                                        |
+| ------------------------------------- | ------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------- |
+| PAT bẹrẹ pẹlu `pt-`                   | Ilana `qodercli` agbegbe lori agbalejo OmniRoute | Ti ko ni atilẹyin                         | Buffered: SSE ti jade nikan lẹhin ti CLI da idahun ni kikun pada |
+| Ti kii-PAT wiwọle àmi tabi bọtini API | DashScope OpenAI-ibaramu HTTP ipari              | Ti kọja nipasẹ, koko-ọrọ si oke model/key | Ona HTTP/SSE oke                                                 |
 
-Fún PAT, fi Qoder CLI sori host tàbí container kan náà pẹ̀lú OmniRoute. Executable náà
-gbọ́dọ̀ ṣeé rí gẹ́gẹ́ bí `qodercli`, tàbí ṣètò `CLI_QODER_BIN` sí path executable rẹ̀. CLI
-tí a fi sori host Docker nìkan kò ní wà nínú container láìfọwọ́yí. Àìsí
-binaries máa ń fa àṣìṣe tó ṣe kedere, èyí tó máa darí rẹ sí fífi wọ́n sori ẹrọ tàbí ṣíṣètò path.
+Fun PAT, fi sori ẹrọ Qoder CLI sori agbalejo tabi apoti kanna bi OmniRoute. Iṣiṣẹ naa gbọdọ jẹ awari bi `qodercli`, tabi ṣeto `CLI_QODER_BIN` si ọna ṣiṣe rẹ. CLI ti a fi sori ẹrọ nikan lori agbalejo Docker ko wa laifọwọyi ninu apoti. Awọn alakomeji ti o padanu gbejade aṣiṣe ti o fojuhan ti o ntọ ọ si fifi sori ẹrọ tabi eto ọna.
 
-Ọ̀nà ìbánisọ̀rọ̀ PAT ní àkókò ìdádúró process ti ìṣẹ́jú-àáyá 45. Ó ń sọ ìjíròrò náà di
-prompt kan, ó sì ń pe CLI ní mode títẹ̀ tí kì í ṣe ti ṣíṣànwọlé. Bíbẹ̀rẹ̀ `stream: true` yí
-àpò ìdáhùn padà sí SSE; kò pèsè fífi token upstream ránṣẹ́ díẹ̀díẹ̀.
-Ìfọwọ́sí CLI/ìṣàkójọ model ń lo àkókò ìdádúró ìṣẹ́jú-àáyá 20 ọ̀tọ̀. Ìwọ̀nyí ni àwọn ìyàn àtìpilẹ̀ kóòdù
-lọ́wọ́lọ́wọ́, wọn kì í ṣe àwọn ètò dashboard tí a lè túnṣe.
+Ọna iwiregbe PAT ni akoko ipari ilana iṣẹju-aaya 45. O mu ibaraẹnisọrọ naa pọ si itara ati pe CLI ni ipo titẹjade ti kii ṣe ṣiṣanwọle. Beere `stream: true` yi apoowe esi pada SSE; ko pese afikun si oke tokini ifijiṣẹ. atokọ CLI validation/model nlo aago iṣẹju-aaya 20 lọtọ. Iwọnyi jẹ awọn aiyipada koodu lọwọlọwọ, kii ṣe awọn eto dasibodu atunto.
 
-Lo àwọn àsopọ̀ PAT fún ìbánisọ̀rọ̀ lasán. Àwọn ìbéèrè agent tó gbé `tools` tàbí `functions`
-àtijọ́ máa ń yọ àwọn account PAT kúrò nígbà yíyan ẹ̀rí ìdánimọ̀, pẹ̀lú àwọn ibi àfojúsùn combo tí a pin mọ́lẹ̀. Pool
-Qoder àdàpọ̀ ṣì lè yan account HTTP rẹ̀. Àwọn ìpè tààrà sí executor PAT náà máa ń kùnà
-ní kedere kí CLI tó bẹ̀rẹ̀, dípò kí ó pa àwọn ìtumọ̀ irinṣẹ́ rẹ́ jẹ́ ní ìdákẹ́jẹ. Ìdíwọ́
-yìí kan àwọn irinṣẹ́ tí olùpè API pèsè, kì í ṣe àwọn irinṣẹ́ abẹ́nú tí Qoder
-CLI fúnra rẹ̀ lè lò. Kọ́kọ́rọ́ HTTP kò ṣe ìdánilójú pé gbogbo model ṣe àtìlẹ́yìn fún àwọn irinṣẹ́; àwọn
-àyẹ̀wò agbára model déédéé ṣì wúlò.
+Lo awọn asopọ PAT fun iwiregbe itele. Awọn ibeere aṣoju ti o gbe `tools` tabi ogún `functions` yọkuro awọn akọọlẹ PAT lakoko yiyan ijẹrisi, pẹlu awọn ibi-afẹde konbo pinni. Adalu Qoder adagun tun le yan akọọlẹ HTTP rẹ. Awọn ipe taara si olupilẹṣẹ PAT tun kuna ni gbangba ṣaaju ṣiṣe ifilọlẹ CLI dipo sisọ awọn asọye irinṣẹ ni ipalọlọ. Ihamọ yii kan awọn irinṣẹ ti a pese nipasẹ olupe API, kii ṣe eyikeyi awọn irinṣẹ inu ti Qoder CLI le lo funrararẹ. Bọtini HTTP kan ko ṣe iṣeduro gbogbo awọn irinṣẹ atilẹyin awoṣe; awọn sọwedowo agbara awoṣe deede tun lo.
 
-OAuth aṣàwákiri wà nígbà tí olùṣàkóso bá ṣètò gbogbo àwọn ètò márùn-ún wọ̀nyí nìkan:
-`QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
-`QODER_OAUTH_CLIENT_ID`, àti `QODER_OAUTH_CLIENT_SECRET`. Wọ́n ṣófo ní àtìpilẹ̀ṣẹ̀; ìfìdásílẹ̀
-tí a kò tíì ṣètò yẹ kí ó lo gbígbé ẹ̀rí ìdánimọ̀ tí a ṣe àtìlẹ́yìn fún dípò kíkà pé
-ọ̀nà ìwọlé aṣàwákiri ti ṣetán.
+OAuth aṣawakiri wa nikan nigbati oluṣakoso tunto gbogbo eto marun: `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`, `QODER_OAUTH_CLIENT_ID`, ati `QODER_OAUTH_CLIENT_SECRET`. Wọn aiyipada si ofo; fifi sori ẹrọ ti a ko tunto yẹ ki o lo agbewọle iwe-ẹri atilẹyin ti o ni atilẹyin dipo ki o ro pe ṣiṣan iwọle ẹrọ aṣawakiri ti ṣetan.
 
-Àwọn ìtọ́kasí ìmúṣẹ: [Executor Qoder](../../open-sse/executors/qoder.ts),
-[Àkókò-ṣiṣe CLI](../../open-sse/services/qoderCli.ts), àti
-[Ìṣètò OAuth](../../src/lib/oauth/constants/oauth.ts). Ṣíṣànwọlé PAT díẹ̀díẹ̀
-àti àkókò ìdádúró tí a lè túnṣe jẹ́ àwọn ìmúdára ọ̀tọ̀; ìhùwàsí yìí kò ṣe ìlérí wọn.
+Awọn itọkasi imuṣẹ: [oluṣe Qoder](../../open-sse/executors/qoder.ts), [akoko asiko ṣiṣe CLI](../../open-sse/services/qoderCli.ts), ati [iṣeto OAuth](../../src/lib/oauth/constants/oauth.ts). Ṣiṣanwọle PAT ti o pọ si ati akoko atunto atunto jẹ awọn imudara lọtọ; iwa yii ko ṣe ileri fun wọn.
 
 ### Groq
 
-1. Gba kọ́kọ́rọ́ API: https://console.groq.com/
-2. Nínú OmniRoute: Àwọn Olùpèsè → Ṣàfikún Olùpèsè → Groq
-3. Lẹ kọ́kọ́rọ́ API mọ́ ọn → Sopọ̀
+1. Gba bọtini API : <https://console.groq.com/>
+2. Ni OmniRoute: Awọn olupese → Fi Olupese → Groq kun
+3. Lẹẹmọ bọtini API → Sopọ
 
 ---
 

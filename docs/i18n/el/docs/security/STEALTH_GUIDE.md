@@ -241,51 +241,51 @@ interface CliFingerprint {
 
 ---
 
-## Διακομιστής μεσολάβησης MITM (Antigravity, Linux/macOS/Windows)
+## MITM Proxy (Antigravity, Linux/macOS/Windows)
 
-Για CLI των οποίων τα εκτελέσιμα αρχεία δεν μπορούν να ανακατευθυνθούν μέσω του `OPENAI_BASE_URL`, το OmniRoute εκτελεί έναν τοπικό διακομιστή μεσολάβησης που τερματίζει το TLS. Τα endpoints βρίσκονται κάτω από το `src/app/api/cli-tools/antigravity-mitm/`.
+Για CLIs των οποίων τα δυαδικά αρχεία δεν μπορούν να ανακατευθυνθούν μέσω `OPENAI_BASE_URL`, OmniRoute εκτελεί έναν τοπικό διακομιστή μεσολάβησης τερματισμού TLS. Τα τελικά σημεία βρίσκονται κάτω από `src/app/api/cli-tools/antigravity-mitm/`.
 
-| Μέθοδος | Endpoint                                | Σκοπός                                                 |
-| ------- | --------------------------------------- | ------------------------------------------------------ |
-| GET     | `/api/cli-tools/antigravity-mitm`       | Κατάσταση — εκτελείται, pid, dnsConfigured, certExists |
-| POST    | `/api/cli-tools/antigravity-mitm`       | Εκκίνηση MITM (απαιτεί `apiKey` + `sudoPassword`)      |
-| DELETE  | `/api/cli-tools/antigravity-mitm`       | Διακοπή MITM                                           |
-| GET     | `/api/cli-tools/antigravity-mitm/alias` | Παράθεση ψευδωνύμων μοντέλων                           |
-| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Αποθήκευση ψευδωνύμων μοντέλων για ένα εργαλείο        |
+| Μέθοδος | Τελικό σημείο                           | Σκοπός                                              |
+| ------- | --------------------------------------- | --------------------------------------------------- |
+| GET     | `/api/cli-tools/antigravity-mitm`       | Κατάσταση — running, pid, dnsConfigured, certExists |
+| POST    | `/api/cli-tools/antigravity-mitm`       | Έναρξη MITM (απαιτείται `apiKey` + `sudoPassword`)  |
+| DELETE  | `/api/cli-tools/antigravity-mitm`       | Σταματήστε MITM                                     |
+| GET     | `/api/cli-tools/antigravity-mitm/alias` | Λίστα ψευδώνυμων μοντέλων                           |
+| PUT     | `/api/cli-tools/antigravity-mitm/alias` | Αποθηκεύστε ψευδώνυμα μοντέλου για ένα εργαλείο     |
 
-Κεντρικός υπολογιστής-στόχος υποκλοπής: **`daily-cloudcode-pa.googleapis.com`** (ο upstream διακομιστής του Antigravity).
+Στόχος υποκλοπής κεντρικού υπολογιστή:**`daily-cloudcode-pa.googleapis.com`** (Antigravity's upstream).
 
-### Ακολουθία εκκίνησης (`src/mitm/manager.ts::startMitm`)
+### Ακολουθία έναρξης (`src/mitm/manager.ts::startMitm`)
 
-1. Δημιουργία αυτοϋπογεγραμμένου πιστοποιητικού μέσω `selfsigned` (RSA-2048, SHA-256, 1 έτος) — `cert/generate.ts`
-2. Εγκατάσταση του πιστοποιητικού στον χώρο αποθήκευσης αξιόπιστων πιστοποιητικών του συστήματος — `cert/install.ts`
-3. Προσθήκη καταχώρισης hosts `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Εκκίνηση του `src/mitm/server.cjs` με `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (προεπιλογή `443`)
-5. Αποθήκευση του PID στο `<DATA_DIR>/mitm/.mitm.pid`
+1. Δημιουργήστε αυτο-υπογεγραμμένο πιστοποιητικό μέσω `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
+2. Εγκαταστήστε το πιστοποιητικό στο σύστημα αξιόπιστο κατάστημα — `cert/install.ts`
+3. Προσθήκη καταχώρισης κεντρικών υπολογιστών `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Αναπαραγωγή `src/mitm/server.cjs` με `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (πάντα `443`)
+5. Επιμονή PID σε `<DATA_DIR>/mitm/.mitm.pid`
 
-### Δυναμικός εντοπισμός χώρου αποθήκευσης αξιόπιστων πιστοποιητικών στο Linux — `cert/install.ts`
+### Linux δυναμική ανίχνευση εμπιστοσύνης-καταστήματος — `cert/install.ts`
 
-Η `getLinuxCertConfig()` διατρέχει μια λίστα προτεραιότητας και επιλέγει τον πρώτο υπάρχοντα κατάλογο:
+`getLinuxCertConfig()` περπατά σε μια λίστα προτεραιότητας και επιλέγει τον πρώτο υπάρχοντα κατάλογο:
 
-| Οικογένεια διανομών      | Κατάλογος                                   | Εντολή ενημέρωσης        |
+| Οικογένεια Distro        | Τηλεφωνικός κατάλογος                       | Εντολή ενημέρωσης        |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
 | Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Όνομα αρχείου πιστοποιητικού: `omniroute-mitm.crt`. Αντιστοίχιση αποτυπώματος μέσω `getCertFingerprint()` (SHA-1 του DER).
+Όνομα αρχείου πιστοποιητικού: `omniroute-mitm.crt`. Ταίριασμα δακτυλικών αποτυπωμάτων μέσω `getCertFingerprint()` (SHA-1 του DER).
 
-Επιπλέον, η `updateNssDatabases()` πραγματοποιεί εγκατάσταση στις βάσεις δεδομένων NSS ανά χρήστη, όταν είναι διαθέσιμο το `certutil`: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, όλα τα προφίλ Firefox (συμπεριλαμβανομένων αυτών μέσω snap), με το ψευδώνυμο **`OmniRoute MITM Root CA`**.
+Επιπλέον, `updateNssDatabases()` εγκαθίσταται σε NSS DBs ανά χρήστη όταν `certutil` είναι διαθέσιμο: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, όλα τα προφίλ Firefox (συμπεριλαμβανομένου του snap), με το ψευδώνυμο**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** PowerShell με αυξημένα δικαιώματα → `certutil -addstore Root`
+- **Windows:** ανυψωμένο PowerShell → `certutil -addstore Root`
 
-### Έλεγχος ταυτότητας
+### Auth
 
-Όλα τα endpoints MITM απαιτούν έλεγχο ταυτότητας διαχείρισης (`requireCliToolsAuth`). Ο κωδικός sudo αποθηκεύεται προσωρινά σε εμβέλεια module (ποτέ στο `globalThis`) και διαγράφεται κατά την κλήση της `stopMitm()`.
+Όλα τα τελικά σημεία MITM απαιτούν έλεγχο ταυτότητας διαχείρισης (`requireCliToolsAuth`). Ο κωδικός πρόσβασης sudo αποθηκεύεται προσωρινά στο πεδίο εφαρμογής της μονάδας (ποτέ `globalThis`) και διαγράφεται στο `stopMitm()`.
 
 ---
 

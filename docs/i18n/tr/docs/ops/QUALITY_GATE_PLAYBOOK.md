@@ -306,13 +306,13 @@ en kötü anda ortaya çıkar.
 
 ## Kaynaklar (sektördeki en iyi uygulamalar)
 
-- OWASP DevSecOps Olgunluk Modeli (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Kodlarken Temizle" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Kalite Mandalları (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Mandallama Kullanarak Sürekli Kod İyileştirme (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 DevOps Durumu — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutasyon testi için en iyi uygulamalar (Stryker) — https://stryker-mutator.io
-- Bir anti-örüntü olarak kapsam (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- LLM Uygulamaları için OWASP İlk 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Sözleşme testi (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Olgunluk Modeli (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Puan Kartı / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Kodladığınız Kadar Temizleyin" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Kaliteli Cırcırlar (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Cırcırlama (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> Kullanarak Sürekli Kod İyileştirme
+- DORA 2024 DevOps durumu — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Mutasyon testi için en iyi uygulamalar (Stryker) — <https://stryker-mutator.io>
+- Anti-desen (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/> olarak kapsama alanı
+- OWASP LLM Uygulamaları için En İyi 10 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Sözleşme testi (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

@@ -12,15 +12,15 @@ A cikin bugu na Store ɗin Microsoft, manufar gudanarwa ta fara aiki da `LOCAL_O
 
 ## Tiers
 
-### Tier 1 — LOCAL_ONLY
+### Mataki LOCAL_ONLY 1 —
 
-**Wanda ya tilasta:** `isLocalOnlyPath(path)` → loopback host check** Ketare:** Babu ko ɗaya ta tsohuwa. Ƙunƙarar sassaƙa don hanyoyi a cikin `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` lokacin da buƙatar ke ɗauke da maɓallin API mai aiki tare da iyakar `manage` (duba [Sarrafa sassaƙa sassa](#manage-scope-carve-out) ).
+**Wanda ya tilasta:** `isLocalOnlyPath(path)` → loopback host check** Ketare:** Babu ta tsohuwa. Ƙunƙarar sassaƙa don hanyoyi a cikin `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` lokacin da buƙatar ke ɗauke da maɓallin API mai aiki tare da iyakar `manage` (duba [Sarrafa sassaƙa sassa](#manage-scope-carve-out) ).
 
 Waɗannan hanyoyin suna haifar da matakan yara ko aiwatar da lambar lokacin aiki. Fitar da su zuwa zirga-zirgar da ba na dawowa ba zai bawa maharin da ya sami ingantaccen JWT (misali, ta hanyar ramin Cloudflared/Ngrok ) don haifar da aiwatar da zubar da — sanannen ajin CVE ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
 **Menene GHSA-fhh6-4qxv-rpqj (class harin):** uwar garken management/agent yana fallasa ƙarshen ƙarshen da ke ƙaddamar da ƙaramin aiki (`npm install`, `node`, mai bincike, wakili, `git`, `tar`,…). Idan ana iya samun wannan ƙarshen daga — mai masaukin baki saboda ma'aikacin ya sanya OmniRoute a bayan ramin nginx/Cloudflare/Tailscale kuma JWT ya faɗo, ko kuma auth ya ɓace — maharin ya juya "kira API" zuwa "gudanar da umarni akan mai watsa shiri" (kisa lambar nesa). OmniRoute yana rufe wannan ta hanyar tilasta a** duba mai masaukin baki ba tare da wani sharadi ba, kafin duk wani bincike na auth** , akan kowace hanya mai iya zazzagewa: Alamar da aka ɗora akan rami har yanzu ba ta iya kaiwa ga magudanar ruwa.
 
-**Cikakken saitin LOCAL_ONLY.** Madogaran tushe shine `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` a cikin `src/server/authz/routeGuard.ts`; Teburin da ke ƙasa yana nuna yanayin halin yanzu. Ƙofar `check-route-guard-membership` tana ƙididdige kowane `route.ts` a ƙarƙashin prefixes masu iya iyawa kuma ta kasa CI idan wani ba a keɓance shi na gida-kawai.
+**Cikakken saitin LOCAL_ONLY.** Madogararsa mai iko shine `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` a cikin `src/server/authz/routeGuard.ts`; Teburin da ke ƙasa yana nuna yanayin halin yanzu. Ƙofar `check-route-guard-membership` tana ƙididdige kowane `route.ts` a ƙarƙashin prefixes masu iya iyawa kuma ta kasa CI idan wani ba a keɓance shi na gida-kawai.
 
 | Prefix / tsari                                                                                           | Me ya sa na gida-kawai                                                                                   |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -74,7 +74,7 @@ Tsoffin prefixes masu wucewa sune `/api/mcp/` da `/api/resilience/connections`. 
 
 Wasu hanyoyin LOCAL_ONLY a keɓance su ga `GET`/`HEAD`/`OPTIONS` kawai, ta ainihin hanya (`LOCAL_ONLY_API_GET_EXEMPTIONS`): karantawa ba ya yin ɓarna, hanyoyin rubutu suna yi. `GET /api/skills/executions` yana ɗaya daga cikin su — yana jera layuka na kisa da aka adana (ana karanta SQLite biyu) don haka Skills > Kisa yana ɗaukar nauyi akan dashboard mai nisa, yayin da `POST /api/skills/executions`, wanda ke gudanar da fasaha kuma ya isa ga kwandon sandbox, yana tsayawa kawai. Karatun da aka keɓe ya faɗi zuwa matakin MANAGEMENT.
 
-**#7895 — `mcp:connect` madaidaicin yanki:** `/api/mcp/` sassaƙa ALSO yana karɓar maɓalli mai ɗauka mai ƙunƙunwar iyakar `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), wanda aka duba ta `hasMcpConnectOrManageScope()` a cikin `src/server/authz/policies/management.ts`. An keɓance wannan zuwa hanyoyin jigilar MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` a cikin manufofin) — kowane sauran hanyar `/api/mcp/*`, haɗa `/api/mcp/restart`, yana buƙatar `manage`/`admin`. `mcp:connect` ba ya ba da komai akan kowace hanyar gudanarwa (gami da kowane prefix na gaba LOCAL_ONLY, idan an ƙara ɗaya), kuma da gangan an cire shi daga `MANAGEMENT_API_KEY_SCOPES`. Maɓalli mai riƙe da `manage`/`admin` har yanzu yana wucewa da sassaƙa kamar yadda ya gabata; `mcp:connect` shine mafi ƙarancin gata ga masu buƙatun MCP-kawai waɗanda bai kamata su buƙaci samun damar gudanarwa mai fa'ida ba.
+**#7895 — `mcp:connect` madaidaicin yanki:** `/api/mcp/` sassaƙa ALSO yana karɓar maɓalli mai ɗauka mai ƙunƙunwar iyakar `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), wanda aka duba ta `hasMcpConnectOrManageScope()` a cikin `src/server/authz/policies/management.ts`. An keɓance wannan zuwa hanyoyin jigilar MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` a cikin manufofin) — kowane sauran hanyar `/api/mcp/*`, haɗa `/api/mcp/restart`, yana buƙatar `manage`/`admin`. `mcp:connect` ba ya ba da komai akan kowace hanyar gudanarwa (gami da kowane prefix na gaba LOCAL_ONLY, idan an ƙara ɗaya), kuma da gangan an cire shi daga `MANAGEMENT_API_KEY_SCOPES`. Maɓalli mai riƙe da `manage`/`admin` har yanzu yana wucewa da sassaƙa kamar yadda ya gabata; `mcp:connect` shine mafi ƙarancin gata ga masu kira na MCP-kawai waɗanda bai kamata su buƙaci fa'idan damar gudanarwa ba.
 
 | nema                                                         | Hanya                                  | Sakamako            |
 | ------------------------------------------------------------ | -------------------------------------- | ------------------- |
@@ -102,7 +102,7 @@ Idan kuna gudanar da OmniRoute a bayan wakili na baya ko rami (nginx, Caddy, Clo
 
 #### Hanyoyi masu nisa masu nisa tare da ƙofar binciken wurin kira
 
-Dole ne wasu hanyoyi su kasance waɗanda ake iya isarsu daga dashboard mai nisa amma gudanar da binciken gefen mai masaukin baki (`which <binary>`, `<binary> --version`, `tailscale status --json`) don masu kiran gida. Ba su LOCAL_ONLY ga `GET`; a maimakon haka mai kulawa ya karanta amintaccen hukunci na tsara tare da `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) kuma yana gudanar da binciken kawai ga masu kiran `loopback` / `lan`. Mai kiran `remote` yana samun sifar amsa iri ɗaya da aka gina daga tushe mara tushe (jihar dagewa, saituna, fs checks), mai alamar `probed: false`.
+Dole ne wasu hanyoyin su kasance waɗanda ake iya isarsu daga dashboard mai nisa amma gudanar da binciken gefen mai masaukin baki (`which <binary>`, `<binary> --version`, `tailscale status --json`) don masu kiran gida. Ba su LOCAL_ONLY ga `GET`; a maimakon haka mai kulawa ya karanta amintaccen hukunci na tsara tare da `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) kuma yana gudanar da bincike kawai ga masu kiran `loopback` / `lan`. Mai kiran `remote` yana samun sifar amsa iri ɗaya da aka gina daga tushe mara tushe (jihar dagewa, saituna, fs checks), mai alamar `probed: false`.
 
 | Hanya                                                            | An tsallake bincike don masu kira daga nesa                            |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -113,9 +113,9 @@ Dole ne wasu hanyoyi su kasance waɗanda ake iya isarsu daga dashboard mai nisa 
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`      |
 | `GET /api/tunnels/cloudflared` (GET-kebe daga LOCAL_ONLY)        | `which cloudflared` PATH                                               |
 
-Sabuwar hanyar karantawa wacce ke binciki mai masaukin baki tana bin tsari iri ɗaya, ko kuma an rarraba LOCAL_ONLY kai tsaye.
+Sabuwar hanyar karantawa wacce ke binciken mai masaukin baki tana bin tsari iri ɗaya, ko kuma an rarraba LOCAL_ONLY kai tsaye.
 
-### Mataki na 2 — ALWAYS_PROTECTED
+### Tier 2 — ALWAYS_PROTECTED
 
 **Wanda ya tilasta:** `isAlwaysProtectedPath(path)` → tsallake `requireLogin=false` bypass** Ketare:** Babu wani lokacin `requireLogin=false`; JWT ko da yaushe ake bukata
 
@@ -131,12 +131,13 @@ Wadannan hanyoyi suna da lalacewa ko kuma ba za su iya jurewa ba. Ba da izini a 
 | `/api/providers/health-autopilot/actions` | Yana aiwatar da ayyukan gyara autopilot                                   |
 | `/api/settings/obsidian`                  | Mints za a sake amfani da WebDAV creds don kowane tushen vault            |
 | `/api/relay/tokens`                       | Mints, jeri, gyarawa da soke alamun ba da sanda                           |
+| `/api/cli/tokens`                         | Yana ƙirƙira, jera da soke alamun shiga CLI                               |
 | `/api/agent-skills/generate`              | Yana rubutawa kuma yana goge manyan fayilolin fasaha akan mai watsa shiri |
 | `/api/skills/marketplace/install`         | Yana shigar da fasaha na duniya don kowane maɓalli                        |
 | `/api/skills/skillssh/install`            | Yana shigar da fasaha na duniya don kowane maɓalli                        |
 | `/api/cli-tools/apply`                    | Yana sake rubutawa ma'aikacin CLI saitin                                  |
 | `/api/cli-tools/guide-settings`           | Yana rubuta fayilolin daidaitawar CLI masu jagora                         |
-| `/api/cli-tools/hermes-agent-settings`    | Yana rubuta saitin wakilin Hamisu                                         |
+| `/api/cli-tools/hermes-agent-settings`    | Yana rubuta saitin wakilin Hermes                                         |
 | `/api/cli-tools/backups`                  | Yana dawo da share madaidaitan saitunan CLI                               |
 | `/api/log-export`                         | Jirage suna kiran rajistan ayyukan zuwa wurin da aka saita                |
 | `/api/restart`                            | Sake kunna tsarin uwar garken                                             |
@@ -147,11 +148,21 @@ Wadannan hanyoyi suna da lalacewa ko kuma ba za su iya jurewa ba. Ba da izini a 
 
 #### Fitar da takaddun shaida da maidowa aiki ne kawai
 
-Matsayin da ke sama kawai yana yanke shawarar ko ana buƙatar takaddun shaidar _some_. Hanyoyin da ke zazzage bayanan shaidar da aka adana suna ƙara rajista na biyu a cikin mai sarrafa: `GET /api/settings/export-json` (haɗin da aka ɓoye da kuma maɓallan API ), `GET /api/db-backups/export` (fayil ɗin SQLite ) da `GET /api/db-backups/exportAll` (cikakken tarihin) kira `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Yana karɓar zaman dashboard, batun CLI na gida, ko misali tare da hana shiga, kuma yana amsa `403` zuwa maɓallan API na kowane fanni (gami da `manage` da `admin`) da zuwa ga alamun samun damar `oma_`. Takwarorinsu masu ɓarna suna riƙe da iyaka ɗaya: `POST /api/db-backups/import` (wanda aka ɗora `.sqlite`, an haɗa `dryRun=true` ), `POST /api/db-backups` (maido da ajiyar ajiya ta id) da `POST /api/settings/import-json` (legacy JSON mayar) suna maye gurbin bayanan rayuwa ko duk saitin settings/connections/API-key, don haka shaidar shaidar injin ba zata iya jawo su ba. Rushe maki maidowa yana riƙe da iyaka ɗaya: `DELETE /api/db-backups` (tsaftacewa — kiyaye sabuwar N / digo sama da kwanakin D) da `PATCH /api/db-backups` (tsarin riƙewa), saboda ci gaba da riƙewa shine ainihin abin da `cleanupDbBackups()` ke amfani da shi bayan kowane madadin atomatik (`src/lib/db/backup.ts`), don haka shaidar injin da zai iya adana `keepLatest: 1` zai datse komai a hoto na gaba. Jeri da ƙirƙirar madogara (`GET`/`PUT /api/db-backups`) suna kiyaye amincin gudanarwa na yau da kullun. Bayar da alamar daidaitawa (`POST /api/sync/tokens`) tana amfani da mataimaki iri ɗaya, tare da amintaccen alamar sabis na cikin gida.
+Matsayin da ke sama kawai yana yanke shawarar ko ana buƙatar takaddun shaidar _some_. Hanyoyin da ke zazzage bayanan shaidar da aka adana suna ƙara rajista na biyu a cikin mai sarrafa: `GET /api/settings/export-json` (haɗin da aka ɓoye da kuma maɓallan API ), `GET /api/db-backups/export` (fayil ɗin SQLite ) da `GET /api/db-backups/exportAll` (cikakken tarihin) kira `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Yana karɓar zaman dashboard, batun CLI na gida, ko misali tare da hana shiga, kuma yana amsa `403` zuwa maɓallan API na kowane fanni (gami da `manage` da `admin`) da zuwa ga alamun samun damar `oma_`. Takwarorinsu masu ɓarna suna riƙe da iyaka ɗaya: `POST /api/db-backups/import` (wanda aka ɗora `.sqlite`, an haɗa `dryRun=true` ), `POST /api/db-backups` (maido da ajiyar ajiya ta id) da `POST /api/settings/import-json` (legacy JSON mayar) suna maye gurbin bayanan rayuwa ko duk saitin settings/connections/API-key, don haka shaidar shaidar injin ba zata iya jawo su ba. Rushe maki maidowa yana riƙe da iyaka ɗaya: `DELETE /api/db-backups` (tsaftacewa — kiyaye sabuwar N / digo sama da kwanakin D) da `PATCH /api/db-backups` (tsarin riƙewa), saboda ci gaba da riƙewa shine ainihin abin da `cleanupDbBackups()` ke amfani da shi bayan kowane madadin atomatik (`src/lib/db/backup.ts`), don haka shaidar injin da zai iya adana `keepLatest: 1` zai datse komai a hoto na gaba. Jeri da ƙirƙirar madogara (`GET`/`PUT /api/db-backups`) suna kiyaye amincin gudanarwa na yau da kullun. Bayar da alamar daidaitawa (`POST /api/sync/tokens`) tana amfani da mataimaki iri ɗaya, da amintaccen alamar sabis na cikin gida.
 
 ### Sabbin shigar bootstrap shine madauki-kawai — ta ainihin tsara, ba `Host` ba
 
 With no management password configured (and no `INITIAL_PASSWORD`), `isAuthRequired()` in `src/shared/utils/apiAuth.ts` keeps the anonymous bootstrap open **only for loopback peers**. Loopback is decided from the trusted peer signals, in order: the token-stamped real TCP peer (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, what the policy sees), the pipeline's own `AUTHZ_HEADER_PEER_LOCALITY` verdict (what route handlers see, trusted only while `OMNIROUTE_PEER_STAMP_TOKEN` is set), or a real socket peer for direct callers. `Host` / `nextUrl.hostname` are never consulted, and the first-password write (`POST /api/settings/require-login`) is under the same constraint rather than open to every network peer (GHSA-7pq4-8pvv-rx7r). `managementPolicy` passes its own `peerContext` verdict down explicitly, so the ORIGINAL (pre-strip) request's headers never decide it.
+
+### Bukatar uwar garken ta aika wa kanta
+
+Kira daga uwar garken zuwa ɗayan hanyoyin sarrafa kansa yana buƙatar alamar ciki, wanda app ɗin ya ƙara da kansa. Ba tare da alamar ba, kowane matakin sai dai abokin ciniki API yana ƙirga kiran a matsayin mai nisa:
+
+- `scripts/dev/peer-stamp.mjs` ya gane haɗin da wannan tsari ya buɗe kuma ya buga buƙatun tare da `OWN_PROCESS_HEADER`, ana kiyaye shi ta hanyar alamar tsari ɗaya kamar `PEER_IP_HEADER`. `peerContext.ts` sai ya amsa "ba loopback ba, ba LAN".
+- Lambar ka'idar da ke kiran ɗayan hanyoyin sarrafa kansa yana ƙara `internalCallHeaders(url)` (`open-sse/utils/selfHop.ts`), wanda shine alamar, kuma yana kiyaye hukuncin gida. Kar a taɓa ƙara shi zuwa buƙatun wanda mai kira zai iya saita adireshinsa. Mai binciken API ya kara da cewa: bukatarsa tana zuwa wannan uwar garken kuma tana dauke da adireshin mai kiran. Alamar don madauki ne da adiresoshin IP na wannan na'ura: lokacin da `OMNIROUTE_BASE_URL` yana da sunan mai masauki, kiran yana ƙidaya a matsayin nesa.
+- Hanyar API abokin ciniki wanda zai iya fara tsari na gida yana karanta `AUTHZ_HEADER_OWN_PROCESS_CALL`.
+
+Wurin shigarwa iri ɗaya yana cire kanun labarai waɗanda bututun authz kawai ke rubutawa, kuma yana amsa 400 zuwa hanya tare da sashin `.` ko `..`, na zahiri ko kashi-kashi. Sake rubutawa a cikin `next.config.mjs` don `/anthropic`, `/openai`, `/metrics`, `/debug` da `/.env` suna amfani da ƙayyadadden wuri.
 
 ### Tier 3 — MANAGEMENT (default)
 
@@ -208,12 +219,13 @@ DB da wa'adinsa ya ƙare kada ya koma "ƙi" a ɓoye.
 
 ## Fayiloli
 
-| Fayil                                        | Manufa                        |
-| -------------------------------------------- | ----------------------------- |
-| `src/server/authz/routeGuard.ts`             | Constants da helper functions |
-| `src/server/authz/policies/management.ts`    | Dabarun tantancewa            |
-| `tests/unit/authz/routeGuard.test.ts`        | Unit tests na tier helpers    |
-| `tests/unit/authz/management-policy.test.ts` | Unit tests na evaluate()      |
+| Fayil                                        | Manufar                                 |
+| -------------------------------------------- | --------------------------------------- |
+| `src/server/authz/routeGuard.ts`             | Ayyuka masu zaman kansu da masu taimako |
+| `src/server/authz/policies/management.ts`    | Dabarun kimantawa                       |
+| `scripts/dev/peer-stamp.mjs`                 | Amintattun tambari a shigarwar          |
+| `tests/unit/authz/routeGuard.test.ts`        | Gwajin raka'a don mataimakan matakin    |
+| `tests/unit/authz/management-policy.test.ts` | Gwajin raka'a don kimantawa()           |
 
 ## Takaddun matakan Tsaro a cikin OpenAPI
 

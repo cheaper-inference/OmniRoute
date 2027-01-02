@@ -4,13 +4,15 @@
 
 ---
 
-> **Kinnita väljaminev liiklus iga puhverserveri puhul ühele IP-perekonnale — `auto`, `ipv4` või `ipv6` —, et ainult IPv6-t kasutav väljundliiklus ei kanduks kunagi märkamatult tagasi IPv4-le.**
+> **Kinnitage väljaminev liiklus ühe IP perekonna — `auto`, `ipv4` või `ipv6` — juurde puhverserveri kohta, et IPv6-only väljumine ei lekiks kunagi vaikselt tagasi IPv4.**
 
-> **Tõeallikas:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
+<!-- -->
 
-OmniRoute võimaldab määrata igale puhverserverile **aadressiperekonna väljundliikluse direktiivi**. Vaikimisi valib operatsioonisüsteem IPv4 või IPv6 (kaksikpinu, „Happy Eyeballs“). Kui määrate direktiiviks `ipv4` või `ipv6`, kinnitab OmniRoute kõik selle puhverserveri kaudu loodavad ühendused valitud perekonnale ja **katkestab turvaliselt**, selle asemel et minna üle teisele perekonnale.
+> **Tõe allikas:** `open-sse/utils/proxyFamily.ts`, `open-sse/utils/proxyDispatcher.ts`, `open-sse/utils/proxyFetch.ts`, `open-sse/utils/socksConnectorWithFamily.ts`, `open-sse/utils/proxyFamilyResolve.ts`, `src/shared/validation/schemas.ts`, `src/lib/db/proxies.ts`, `src/lib/db/upstreamProxy.ts`, `src/lib/db/migrations/099_proxy_family.sql`
 
-Sellel lehel kirjeldatakse, mis see direktiiv on, miks see olemas on, kus seda seadistada ja kuidas käituskeskkond selle väärtuse lahendab.
+OmniRoute laseb igal puhverserveril kanda** aadress-perekonna väljapääsu direktiiv** . Vaikimisi valib OS IPv4 või IPv6 (kahe pinu, "Happy Eyeballs"). Kui määrate direktiivi väärtusele `ipv4` või `ipv6`, kinnitab OmniRoute kõik ühendused selle puhverserveri kaudu valitud perekonnaga ja** ebaõnnestub suletud** selle asemel, et langeda tagasi teise pere juurde.
+
+Sellel lehel dokumenteeritakse, mis on direktiiv, miks see on olemas, kus te selle konfigureerite ja kuidas käitusaeg selle lahendab.
 
 ---
 

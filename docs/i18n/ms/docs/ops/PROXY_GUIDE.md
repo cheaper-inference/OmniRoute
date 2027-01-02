@@ -10,20 +10,20 @@ OmniRoute menyertakan sistem pengurusan proksi berciri penuh yang membolehkan an
 
 ---
 
-## Kandungan
+## Jadual Kandungan
 
 - [Mengapa Menggunakan Proksi?](#why-use-proxies)
 - [Gambaran Keseluruhan Seni Bina](#architecture-overview)
 - [Sistem Proksi 4 Peringkat](#4-level-proxy-system)
-- [Daftar Proksi (CRUD)](#proxy-registry-crud)
-- [Pasaran Percuma 1proxy](#1proxy-free-proxy-marketplace)
-- [Penggiliran Proksi](#proxy-rotation)
-- [Antipengesanan & Penyamaran](#anti-detection--stealth)
+- [Pendaftaran Proksi (CRUD)](#proxy-registry-crud)
+- [Pasaran Percuma 1proksi](#1proxy-free-proxy-marketplace)
+- [Putaran Proksi](#rotation-strategies)
+- [Anti-Pengesanan & Stealth](#anti-detection--stealth)
 - [Mod Proksi Huluan](#upstream-proxy-modes)
-- [UI Papan Pemuka](#dashboard-ui)
-- [Rujukan API](#api-reference)
-- [Pemboleh Ubah Persekitaran](#environment-variables)
-- [Penyelesaian Masalah](#troubleshooting)
+- [Papan pemuka UI](#dashboard-ui)
+- [API Rujukan](#api-reference)
+- [Pembolehubah Persekitaran](#environment-variables)
+- [Menyelesaikan masalah](#troubleshooting)
 
 ---
 

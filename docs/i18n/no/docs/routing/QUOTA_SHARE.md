@@ -394,7 +394,7 @@ resolveComboTargets / handleSingleModel
   → executor.execute()
 ```
 
-**Feil-åpen** : hvis `enforceQuotaShare` kaster, tillates forespørselen med en `pino.warn` logg. Dette forhindrer en kvotemotorfeil fra å blokkere all trafikk.
+**Feil åpen** : hvis `enforceQuotaShare` kaster, tillates forespørselen med en `pino.warn` logg. Dette forhindrer en kvotemotorfeil fra å blokkere all trafikk.
 
 **Når kapasiteten kommer tilbake.** Et avslag på nøkkelens andel eller ved bassengtaket ender med en av to setninger, i begge lånemodusene:
 
@@ -403,9 +403,9 @@ resolveComboTargets / handleSingleModel
 
 `<time>` er en ISO 8601 instant i UTC. Avslaget bærer deretter `Retry-After`: hele sekundene til det øyeblikket, pluss én. En klient som venter så lenge prøver på nytt maksimalt ett sekund etter øyeblikket. Når øyeblikket ikke er kjent, har avslaget verken setningen eller overskriften. Et absolutt tak-nekt har ingen av delene. Den offentlige koden forblir `quota_share_blocked`.
 
-Et delingsavslag berører ikke den delte forbindelsen. Den setter ingen nedkjøling, ingen modelllås og ingen feil på leverandørbryteren, og de andre nøklene til bassenget blir stadig servert. Når hvert mål i en kombinasjon nekter nøkkelen for sin del, svarer kombinasjonen 429 uten å vente. Svaret har hintet som `Retry-After`. Innebyggingsbanen avslutter avslaget med samme setning og sender ingen `Retry-After`.
+Et delingsavslag berører ikke den delte forbindelsen. Den setter ingen nedkjøling, ingen modelllås og ingen feil på leverandørbryteren, og de andre nøklene til bassenget blir stadig servert. Når hvert mål i en kombinasjon nekter nøkkelen for sin del, svarer kombinasjonen 429 uten å vente. Svaret har hintet som `Retry-After`. Et avslag regnes ikke i `maxGlobalAttempts` når ingen leverandør ble tilkalt før det. Kombinasjonen hopper deretter over de andre målene som er festet til den samme tilkoblingen for resten av forespørselen, med to unntak: en modellhette nekter bare én modell, og et mål med `fallbackOnlyOnQuotaExhaustion` blir fortsatt spurt, fordi dets eget avslag kan stoppe kombinasjonen. Innebyggingsbanen avslutter avslaget med samme setning og sender ingen `Retry-After`.
 
-### POST -krok (rekordforbruk)
+### POST-krok (rekordforbruk)
 
 Etter et vellykket svar:
 
@@ -438,17 +438,16 @@ Straffen brukes etter alle andre scoringsfaktorer. Det reduserer sannsynligheten
 
 Komponenter (alt i `src/app/(dashboard)/dashboard/costs/quota-share/`):
 
-| Komponent              | Hensikt                                                                    |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `QuotaConceptCard`     | Introduksjonskort som forklarer kvotedeling til nye brukere                |
-| `CreatePoolModal`      | Opprett en ny kvotepool (connection + name + initial allocations)          |
-| `PoolCard`             | Per-pool oppsummering: navn, tilknytning, tildelingstall                   |
-| `DimensionBar`         | Stablet stolpe per dimensjon: hver nøkkels andel + global bruk             |
-| `AllocationTable`      | Bord med konsumert, rettferdig andel, deficit/surplus, låneflagg           |
-| `BurnRateChart`        | EMA burn-rate linjediagram (lat Recharts via `dynamic()`)                  |
-| `EditAllocationsModal` | Rediger tildelingsvekter, tak og retningslinjer for en pool                |
-| `BorrowModeField`      | Lånemodusvelger (`saturation` eller `consent`) i veiviseren                |
-| `LendingBadge`         | Skrivebeskyttet merke på en nøkkel som låner ut, kun i `consent` bassenger |
+| Komponent          | Hensikt                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `QuotaConceptCard` | Introduksjonskort som forklarer kvotedeling til nye brukere                |
+| `PoolWizard`       | Opprett eller rediger en pool: konto, plangrenser, nøkler og tildelinger   |
+| `PoolCard`         | Per-pool oppsummering: navn, tilkobling, allokering teller                 |
+| `DimensionBar`     | Stablet stolpe per dimensjon: hver nøkkels andel + global bruk             |
+| `AllocationTable`  | Bord med konsumert, rettferdig andel, deficit/surplus, låneflagg           |
+| `BurnRateChart`    | EMA burn-rate linjediagram (lat Recharts via `dynamic()`)                  |
+| `BorrowModeField`  | Lånemodusvelger (`saturation` eller `consent`) i veiviseren                |
+| `LendingBadge`     | Skrivebeskyttet merke på en nøkkel som låner ut, kun i `consent` bassenger |
 
 Utlånsmerket viser prosentandelen og, når den er satt, fristen i UTC med sonen oppgitt. Den bedømmer fristen på tidspunktet for bruksøyeblikksbildet. En utløpt eller uleselig frist vises som `lending expired`.
 
@@ -460,11 +459,11 @@ Siden hekter:
 
 Tastetrinnet til bassengveiviseren har en `Show usage by member to key holders` boks. Den angir bassengets `memberBreakdown` alternativ (se [Medlemsbruk](#member-usage) ). Under den advarer veiviseren om at noen som vet hvilken nøkkel som ble brukt, kan matche en stolpe til den nøkkelen. Med boksen huket av, står det slik når trinnet viser færre enn tre eller mer enn 20 nøkler, da stolpene da forblir skjult. Den teller nøklene i trinnet og kan ikke fortelle hvem av dem som kan sende forespørsler.
 
-### `/dashboard/costs/quota-share/plans` — Leverandørplankonfig
+### Leverandørplankonfig
 
-- `ProviderPlanConfigClient.tsx`: rullegardin for å velge en leverandør, se løst plan (automatisk fra katalog eller manuell overstyring), og redigere dimensjoner.
+- Det andre trinnet i bassengveiviseren redigerer plandimensjonene til bassengets første tilkobling.
 - Endringer skrives til `PUT /api/quota/plans/[connectionId]`.
-- Sletting går tilbake til katalog eller tom plan.
+- `DELETE` på samme bane går tilbake til katalogen eller til en tom plan.
 
 ---
 
@@ -739,30 +738,21 @@ DB innstillinger (`quotaStore.*`) overstyrer env vars.
 
 ## Feilsøking
 
-### Redis er konfigurert, men kobler ikke til
+### Redis konfigurert, men kobler ikke til
 
-Kontroller at `ioredis` er installert (`npm ls ioredis`), og at `QUOTA_STORE_REDIS_URL`
-er tilgjengelig. Ved tilkoblingsfeil faller fabrikken tilbake til SQLite (logges på
-`warn`-nivå).
+Sjekk at `ioredis` er installert (`npm ls ioredis`) og at `QUOTA_STORE_REDIS_URL` er tilgjengelig. Ved tilkoblingsfeil faller fabrikken tilbake til SQLite (logget på `warn`).
 
-### `peek` returnerer foreldede data / tillater ved feil
+### `peek` returnerer foreldet / fail-open
 
-Hvis `peek` kaster en feil, behandler `enforceQuotaShare` resultatet som «tillat» (tillater ved feil).
-Kontroller `pino`-loggene for oppføringer fra `quota:enforce` og `quota:factory` for å finne
-den underliggende årsaken.
+Hvis `peek` kaster, behandler `enforceQuotaShare` resultatet som "allow" (fail-open). Sjekk `pino` loggene for `quota:enforce` og `quota:factory`-oppføringer for å identifisere årsaken.
 
-### Avvik i forbrukstelleren
+### Drift mot forbruk
 
-Hvis den faktiske leverandørbruken avviker fra tellerne, er dette forventet — det
-glidende vinduet med to perioder har en feilmargin på omtrent 1 % ved vindusgrensene, og `consume`
-kjøres etter responsen uten å vente på resultatet. Metningssignalet (`saturationSignals.ts`)
-leser den faktiske leverandørutnyttelsen med en TTL på 30 sekunder og justerer `globalUsedPercent`
-tilsvarende.
+Hvis den faktiske leverandørbruken er forskjellig fra tellerne, forventes det — 2-spanns skyvevindu har ~ 1 % feil ved vindusgrenser, og `consume` er brann-og-glem etter-respons. Metningssignalet (`saturationSignals.ts`) leser den virkelige leverandørbruken med en 30s TTL og justerer `globalUsedPercent` deretter.
 
-### Puljen viser «ingen data» for forbruksrate
+### Pool viser "ingen data" for brennhastighet
 
-`computeBurnRate` krever minst 2 historiske målinger. Nye puljer uten tidligere
-`consume`-kall viser `tokensPerSecond: 0` og `timeToExhaustionMs: null`.
+Brennhastigheten er symbolforbruket til skyvevinduet delt på lengden på det vinduet (`computeBurnRateFromWindow` i `src/lib/quota/burnRate.ts`). Den trenger en `tokens` dimensjon i planen og et `consume`-kall i det siste vinduet. Inntil et basseng har vært i bruk i ett fullt vindu, er prisen lavere enn den virkelige.
 
 ---
 

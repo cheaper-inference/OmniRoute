@@ -8,12 +8,13 @@
 
 ## İçindekiler
 
-- [Kurulum Yöntemleri](#install-methods)
-- [CLI Aracı Yapılandırması](#cli-tool-configuration)
+- [Yükleme Yöntemleri](#install-methods)
+- [CLI Araç Yapılandırması](#cli-tool-configuration)
 - [Protokol Kurulumu (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [Zaman Aşımı Yapılandırması](#timeout-configuration)
-- [Bölünmüş Port Modu](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Bölünmüş Bağlantı Noktası Modu](#split-port-mode)
+- [Geçersiz Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Güncelleniyor](#updating)
 - [Kaldırma](#uninstalling)
 
 ---
@@ -25,13 +26,13 @@
 ### npm (önerilen)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Kontrol paneli `http://localhost:20128` açılır ve API tabanı URL `http://localhost:20128/v1`.
 
-> **npm kullanıcıları:** Npm, yükleme komut dosyalarının engellendiğine dair uyarıda bulunursa (örneğin, `omniroute`, `better-sqlite3`), [bkz. — npm kurulum komut dosyalarının engellendiği sorun](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) giderme.
+> **npm kullanıcıları:** Komut, paket yükleme komut dosyalarını bilerek atlar. Paketler zaten önceden oluşturulmuş yerel dosyaları taşıyor. Bunların nasıl kontrol edileceğini öğrenmek için bkz. [npm install-scriptsblocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### ppmpm
 
@@ -60,6 +61,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 
 > **Windows notu:** Varsayılan olarak OmniRoute, eski `%USERPROFILE%\.omniroute` dizini mevcut olmadığında `%APPDATA%\omniroute` kullanır. Farklı bir veri dizini konumu seçmek için `DATA_DIR` ayarlayın.
 
+<!-- -->
+
 > **Not:** `npm install` ilk çalıştırmada `.env.example` `.env` otomatik olarak oluşturur. Sonraki kurulumlar mevcut `.env` üzerine yazılmayacak, dolayısıyla özelleştirmeler korunacaktır. Yeniden tohumlamak için yeniden çalıştırmadan önce `.env` silin.
 
 ### Docker
@@ -68,7 +71,7 @@ Compose profilleri ve Caddy HTTPS dahil Docker kurulumunun tamamı için [Docker
 
 ### Masaüstü Uygulaması (Electron)
 
-OmniRoute Electron 41 + elektron oluşturucu 26.10 üzerine kurulu bir masaüstü paketleyici gönderir. Kullanılabilir komut dosyaları (çalışma alanı kökü):
+OmniRoute Electron 41 + elektron oluşturucu 26.10 üzerine kurulu bir masaüstü ambalajlayıcı gönderir. Kullanılabilir komut dosyaları (çalışma alanı kökü):
 
 ```bash
 npm run electron:dev          # Run desktop with hot-reload
@@ -140,46 +143,48 @@ omniroute providers validate
 
 ---
 
-## CLI Aracı Yapılandırması
+## CLI Araç Yapılandırması
 
 ### 1) Sağlayıcıları Bağlayın ve API Anahtarı Oluşturun
 
-1. Dashboard → `Providers` bölümünü açın ve en az bir sağlayıcı bağlayın (OAuth veya API anahtarı).
-2. Dashboard → `Endpoints` bölümünü açın ve bir API anahtarı oluşturun.
-3. (İsteğe bağlı) Dashboard → `Combos` bölümünü açın ve yedek zincirinizi ayarlayın.
+1. Kontrol Paneli → `Providers` açın ve en az bir sağlayıcıya (OAuth veya API anahtarı) bağlanın.
+2. Dashboard → `Endpoints` açın ve bir API anahtarı oluşturun.
+3. (İsteğe bağlı) Kontrol Paneli → `Combos` açın ve yedek zincirinizi ayarlayın.
 
-### 2) Kodlama Aracınızı Yönlendirin
-
-```txt
-Temel URL: http://localhost:20128/v1
-API Anahtarı:  [Endpoint sayfasından kopyalayın]
-Model:    if/qwen3.8-max-preview (veya herhangi bir sağlayıcı/model öneki)
-```
-
-Editörünüz `Authorization: Bearer ...` gönderemiyorsa bunun yerine token içeren uyumluluk temel adresini kullanın:
+### 2) Kodlama Aracınızı İşaretleyin
 
 ```txt
-Temel URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-Modeller URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-Sohbet URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama Etiketleri URL'si: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ve OpenAI uyumlu SDK'larla çalışır.
+Düzenleyiciniz `Authorization: Bearer ...` gönderemezse bunun yerine simgeleştirilmiş uyumluluk tabanını kullanın:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+İstek günlüğü ve kullanım geçmişi, bu yolları anahtarın yerine `[redacted]` ile saklar. OmniRoute önündeki bir ters proxy veya erişim günlüğü hala URL tamamını görüyor, bu nedenle düzenleyicinin gönderebildiği her durumda `Authorization` başlığını tercih edin.
+
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode ve OpenAI uyumlu SDKs ile çalışır.
 
 #### `setup-*` ile otomatik yapılandırma
 
-Temel URL'yi ve anahtarı elle yapıştırmak yerine OmniRoute'un canlı model kataloğundan yararlanarak her aracın kendi yapılandırmasını yazmasına izin verin. Her araç için tek komut:
+Taban URL ve anahtarı elle yapıştırmak yerine, OmniRoute her aracın kendi yapılandırmasını canlı model kataloğundan yazmasına izin verin. Araç başına bir komut:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml profilleri
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai uyumlu)
-omniroute setup-cline        # Cline CLI + VS Code eklentisi ayarları
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor'ın uygulama içi adımlarını yazdırır
-omniroute setup-roo          # Roo Code içe aktarma + autoImport işaretçisi
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -187,11 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Her biri, yerel bir aracı **uzak** bir OmniRoute'a göre yapılandırmak için `--remote <url> --api-key <key>` seçeneklerini ve önizleme için `--dry-run` seçeneğini kabul eder. Bir CLI'yi doğru ortam değişkenleri eklenmiş ve hiçbir yapılandırma yazılmamış şekilde başlatmak için genel başlatıcı `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) komutunu kullanın; araç başına eski başlatıcılar olan `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılmaya devam edilebilir.
+Her biri `--remote <url> --api-key <key>` yerel bir aracı yapılandırmak için kabul eder.** uzak** OmniRoute ve önizleme için `--dry-run` artı. Doğru env enjekte edilmiş ve hiçbir yapılandırma yazılmamış bir CLI başlatmak için genel başlatıcı `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) kullanın; eski araç başına başlatıcılar `omniroute launch` (Claude Code) ve `omniroute launch-codex` (Codex) kullanılabilir olmaya devam ediyor.
 
-Tam tablo için (her komutun ne yazdığı, tüm seçenekler, yerel ve uzak kullanım, temel URL `/v1` kuralları) **[CLI Entegrasyonları](./CLI-INTEGRATIONS.md)** belgesine bakın.
+Tablonun tamamı için (her komutun yazdıkları, her bayrak, yerel ve uzak, temel URL `/v1` kuralları), bkz.** [CLI Entegrasyonları](./CLI-INTEGRATIONS.md)** .
 
-Araç bazında ayrıntılı yapılandırma (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ve daha fazlası) için özel **[CLI Araçları Kılavuzu](../reference/CLI-TOOLS.md)** belgesine bakın.
+Alet bazında ayrıntılı yapılandırma (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot ve daha fazlası) için özel** [CLI Araçlar Kılavuzu](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -221,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP İstemci Yapılandırması
 
-**Claude Kodu:**
+**Claude Code:**
 
-Claude Kodu, `omniroute --mcp` (stdio)'nun başlamadığı HTTP üzerinden bağlanır. HTTP aktarımı varsayılan olarak kapalıdır: önce onu çalışan sunucuda etkinleştirin. Kontrol panelinde oturum açma etkinleştirildiğinde, kimlik bilgisi olmayan bir istek `401` alır, bu nedenle `mcp:connect` (veya `manage`) içeren bir API anahtarı iletin; `manage`/`admin` bir anahtar aynı zamanda her aracın kapsamına da ihtiyaç duyar (bkz [MCP Sunucusu → MCP araç kapsamları](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
+Claude Code, `omniroute --mcp` (stdio)'nun başlamadığı HTTP üzerinden bağlanır. HTTP aktarımı varsayılan olarak kapalıdır: önce onu çalışan sunucuda etkinleştirin. Kontrol panelinde oturum açma etkinleştirildiğinde, kimlik bilgisi olmayan bir istek `401` alır, bu nedenle `mcp:connect` (veya `manage`) içeren bir API anahtarı iletin; `manage`/`admin` bir anahtar aynı zamanda her aracın kapsamına da ihtiyaç duyar (bkz [MCP Sunucusu → MCP araç kapsamları](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -254,7 +259,7 @@ Veya `mcpTransport`, `streamable-http` olduğunda ( `/dashboard/mcp` veya `omnir
 
 Anahtar `Authorization: Bearer <api-key>` olarak hareket eder (bkz. [MCP Sunucusu → Uzak ana bilgisayarlar için uzaktan erişim](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) ; uzak anahtarın `mcp:connect` artı read/write kapsamlarına ihtiyacı vardır).
 
-**Tam MCP belgeleri:** [MCP Sunucusu README](../../open-sse/mcp-server/README.md) — 110 araçları, IDE yapılandırmaları, Python/TS/Go istemcileri. Sıkıştırma CCR/dedup araçları için operatör referansı (işaretçiler, önkoşullar, araç başına kapsamlar, erişim sayfalandırması, tanılama): [Sıkıştırma Motorları → Önkoşullar / operatör kılavuzu](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Tam MCP belgeleri:** [MCP Sunucusu README](../../open-sse/mcp-server/README.md) — araçları, IDE yapılandırmaları, Python/TS/Go istemcileri. Sıkıştırma CCR/dedup araçları için operatör referansı (işaretçiler, önkoşullar, araç başına kapsamlar, erişim sayfalandırması, tanılama): [Sıkıştırma Motorları → Önkoşullar / operatör kılavuzu](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A Kurulumu (Ajan-Ajan Protokolü)
 
@@ -282,40 +287,55 @@ curl -X POST http://localhost:20128/a2a \
 
 Çoğu dağıtım için yalnızca şu iki değişkene ihtiyacınız vardır:
 
-| Değişken                 | Varsayılan                             | Amaç                                                                                                                                                            |
-| ------------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                               | Üst kaynak yanıt başlangıcı zaman aşımı, gizli Undici zaman aşımları, TLS parmak izi istekleri ve API köprüsü istek/proxy zaman aşımları için ortak temel değer |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` değerini devralır | OmniRoute'un SSE akışını sonlandırmasından önce akış parçaları arasında izin verilen maksimum süre                                                              |
+| Değişken                 | Varsayılan                      | Amaç                                                                                                                                                                     |
+| ------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `REQUEST_TIMEOUT_MS`     | `600000`                        | Yukarı akış yanıtı başlatma zaman aşımı, gizli Undici zaman aşımları, TLS parmak izi istekleri ve API köprüsü request/proxy zaman aşımları için paylaşılan taban çizgisi |
+| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` miras alır | OmniRoute SSE akışını iptal etmeden önce akış parçaları arasındaki maksimum boşluk                                                                                       |
 
-Geriye dönük uyumluluk korunur: mevcut `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` ve katmana özgü diğer zaman aşımı değişkenleri çalışmaya devam eder ve ortak temel değeri geçersiz kılar.
+Geriye dönük uyumluluk korunur: mevcut `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` ve diğer katman başına zaman aşımı değişkenleri çalışmaya devam eder ve paylaşılan temel çizgiyi geçersiz kılar.
 
-### Sağlayıcıya Özgü Notlar
+### Sağlayıcıya Özel Notlar
 
-Claude Code uyumlu üst kaynaklar (`anthropic-compatible-cc-*`) için OmniRoute, sağlayıcı tarafındaki okuma zaman aşımlarının ortam yapılandırmanızla uyumlu kalması amacıyla giden `X-Stainless-Timeout` üst bilgisini çözümlenen getirme zaman aşımından türetir.
+Claude Code uyumlu yukarı akışlar (`anthropic-compatible-cc-*`) için OmniRoute, giden `X-Stainless-Timeout` üstbilgisini çözümlenmiş getirme zaman aşımından türetir, böylece sağlayıcı tarafı okuma zaman aşımları env yapılandırmanızla aynı hizada kalır.
 
-Üçüncü taraf Claude Code uyumlu ters proxy'ler için OmniRoute, varsayılan `anthropic-beta` kümesini ölçülü tutar ve `Client Cache Control`, `Auto` olarak bırakıldığında yalnızca istemci tarafından sağlanan `cache_control` işaretleyicilerini iletir. Bağlantı başına "Redact-thinking beta'yı etkinleştir" seçeneğini yalnızca üst kaynak özellikle redakte edilmiş Claude düşünme akışlarını gerektiriyorsa etkinleştirin.
+Üçüncü taraf Claude Code uyumlu ters proxy'ler için OmniRoute, varsayılan `anthropic-beta` ayarını muhafazakar tutar ve `Client Cache Control`, `Auto` üzerinde bırakıldığında yalnızca istemci tarafından sağlanan `cache_control` işaretleyicilerini iletir. Bağlantı başına "Redact-thinking beta'yı etkinleştir" geçişini yalnızca yukarı akış özellikle redakte edilmiş Claude düşünme akışları gerektirdiğinde etkinleştirin.
 
 ### Gelişmiş Zaman Aşımı Geçersiz Kılmaları
 
-| Değişken                                 | Varsayılan                                           | Amaç                                                                                        |
-| ---------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` değerini devralır               | Yanıt üst bilgileri gelene kadar kullanılan üst kaynak yanıt başlangıcı zaman aşımı         |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` değerini devralır                 | Üst kaynak yanıt üst bilgilerini almak için Undici süre sınırı                              |
-| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` değerini devralır                 | Üst kaynak gövde parçaları arasındaki Undici süre sınırı (`0` bu sınırı devre dışı bırakır) |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                              | Undici TCP bağlantı zaman aşımı                                                             |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                               | Undici boşta tutulan kalıcı bağlantı soketi zaman aşımı                                     |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` değerini devralır                 | `wreq-js` üzerinden yapılan TLS parmak izi istekleri için zaman aşımı                       |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` veya `600000` değerini devralır | API portundan pano portuna `/v1` proxy iletimi için zaman aşımı                             |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`           | API köprüsü sunucusundaki gelen istek zaman aşımı                                           |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                              | API köprüsü sunucusundaki gelen üst bilgi zaman aşımı                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                               | API köprüsü sunucusundaki kalıcı bağlantı zaman aşımı                                       |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                  | API köprüsü sunucusundaki soket hareketsizliği zaman aşımı (`0` bunu devre dışı bırakır)    |
+| Değişken                                 | Varsayılan                                    | Amaç                                                                                            |
+| ---------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` miras alır               | Yanıt başlıkları gelene kadar yukarı akış yanıtı-başlatma zaman aşımı kullanıldı                |
+| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` miras alır                 | Yukarı akış yanıt başlıklarını almak için undici zaman sınırı                                   |
+| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` miras alır                 | Yukarı akışlı gövde parçaları arasındaki Undici zaman sınırı (`0` bunu devre dışı bırakır)      |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                       | Undici TCP bağlantı zaman aşımı                                                                 |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                        | Undici boşta canlı tutma soketi zaman aşımı                                                     |
+| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` miras alır                 | `wreq-js` aracılığıyla yapılan TLS parmak izi istekleri için zaman aşımı                        |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` veya `600000` miras alır | API bağlantı noktasından kontrol paneli bağlantı noktasına `/v1` proxy iletimi için zaman aşımı |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`    | API köprü sunucusunda gelen istek zaman aşımı                                                   |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                       | API köprü sunucusunda gelen başlık zaman aşımı                                                  |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                        | API köprü sunucusunda canlı tutma zaman aşımı                                                   |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                           | API köprü sunucusunda soket hareketsizliği zaman aşımı (`0` bunu devre dışı bırakır)            |
 
-> **Not:** Akış istekleri için `FETCH_TIMEOUT_MS` yalnızca bağlantı kurulumunu / ilk üst kaynak yanıtını bekleme süresini kapsar. Akış etkin hâle geldiğinde OmniRoute yalnızca gerçek bir duraklama (`STREAM_IDLE_TIMEOUT_MS`) veya Undici gövde hareketsizliği (`FETCH_BODY_TIMEOUT_MS`) durumunda akışı sonlandırır.
+> **Not:** Akış istekleri için `FETCH_TIMEOUT_MS` yalnızca bağlantı kurulumunu/ilk yukarı akış yanıtını beklemeyi kapsar. Akış aktif hale geldiğinde, OmniRoute yalnızca gerçek bir duraklama (`STREAM_IDLE_TIMEOUT_MS`) veya Undici gövdesinin hareketsizliği (`FETCH_BODY_TIMEOUT_MS`) durumunda iptal edilir.
 
 ### Ters Proxy Uyumluluğu
 
-OmniRoute'u Nginx, Caddy, Cloudflare veya başka bir ters proxy arkasında çalıştırıyorsanız proxy zaman aşımlarının da OmniRoute akış/getirme zaman aşımlarınızdan daha yüksek olduğundan emin olun.
+OmniRoute Nginx, Caddy, Cloudflare veya başka bir ters proxy'nin arkasında çalıştırıyorsanız proxy zaman aşımlarının da OmniRoute stream/fetch zaman aşımlarınızdan daha yüksek olduğundan emin olun.
+
+Proxy ayrıca çok uzun süre sessiz kalan bağlantıyı da keser. Bir cevabın ne kadar süre sessiz kalacağı, türüne bağlıdır:
+
+- A** aktarım** sessiz değil. OmniRoute her 15 saniyede bir kalp atışı gönderir (`SSE_HEARTBEAT_INTERVAL_MS`, `0` bunu kapatır). Bu bir Anthropic `ping`, seçeneği olmayan bir OpenAI öbeği ( Gemini yolundaki boş bir öbek) veya bir Responses `response.in_progress` olayıdır. Diğer akış formatları için kalp atışı bir `:` yorum satırıdır ve yalnızca `OMNIROUTE_SSE_COMMENTS=on` olduğunda gönderilir.
+- A** akış dışı** cevap hazır olana kadar sessizdir. `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` ayarını yapmadığınız sürece OmniRoute bu süre içinde hiçbir şey göndermez. `/v1/messages`, `/v1/responses` ve `/v1/chat/completions` için geçerlidir.
+
+Bir Bifrost sepeti veya `OMNIROUTE_SELF_HOSTED_PROVIDERS` ayarlanan bir sağlayıcı `/v1/chat/completions` yanıt verdiğinde veya Bifrost `/v1/messages` akışını yaptığında bu sinyaller eklenmez. Burada, proxy sınırını yukarı akışın en uzun sessizliğinin üzerine ayarlayın.
+
+| Sınır                                         | Neyi keser                                                   | Ne yapalım                                                                                                                                                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (varsayılan 60 sn) | Bu kadar uzun süre OmniRoute bayt olmayan bir bağlantı       | Kalp atışı nedeniyle yayınlar açık kalır. Akışsız yanıtlar için bunu en yavaş yanıtınızın üstüne ayarlayın veya `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` ayarlayın. [VM kılavuzu](../ops/VM_DEPLOYMENT_GUIDE.md) `600s` kullanır.                                    |
+| Cloudflare (hata 524)                         | 125 saniye boyunca OmniRoute bayt olmayan bağlantı           | `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000` ayarlayın. Bu süreden sonra OmniRoute önce `200` gönderir. Daha sonra geç bir hata, bu `200` altında bir JSON hata gövdesi olarak gelir. Yalnızca Kurumsal bölgeler sınırı 6.000 saniyeye kadar artırabilir.          |
+| ana sunucunun `requestTimeout`                | İstemcinin 300 saniye sonra göndermeyi bitirmediği bir istek | Hiç bir şey. Bu, Düğüm varsayılanıdır ve OmniRoute bunu ana sunucuda ayarlamaz. Tamamlanan bir isteği kesmez ve yavaş yanıt bekler. Bölünmüş bağlantı noktası modunda API bağlantı noktası `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` kullanır (yukarıdaki tablo). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` varsayılan olarak kapalıdır. Tam metin için [ENVIRONMENT.md](../reference/ENVIRONMENT.md) bakınız.
 
 ---
 
@@ -359,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -409,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Güncelleniyor
+
+Bu adımlar global npm install (`npm install -g omniroute`) günceller. `omniroute update` komutu `npm install -g` çalıştırır.
+
+1. **Verilerinizi yedekleyin.** Güncelleme yalnızca CLI program dosyalarının bir kopyasını oluşturur. Veritabanınızı kopyalamaz.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Yeni bir sürüm olup olmadığını kontrol edin.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   Güncel olduğunuzda çıkış kodu `0`. Daha yeni bir sürüm mevcut olduğunda veya en son sürüm okunamadığında `1` olur.
+
+3. **Güncellemeyi uygulayın.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` onay istemez. Kurulum komutunu çalıştırmadan görmek için `--dry-run` ekleyin. Elle güncellemek için güncelleyicinin çalıştırdığı komutun aynısını çalıştırın:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Sunucuyu yeniden başlatın.** Çalışan bir sunucu, yeniden başlatılana kadar eski sürümü korur.
+
+   ```bash
+   omniroute restart
+   ```
+
+   Eğer sunucuyu `--port` ile başlattıysanız aynı `--port` buraya da verin. Sunucuyu systemd veya pm2 çalıştırıyorsa, bu araçla yeniden başlatın.
+
+Otomatik kurtarmayı elde etmek için güncellemenin kendisine bayrağı ekleyin: `omniroute update --apply --rollback-on-failure`. Yeni sürüm başlamazsa güncelleyici önceki sürümü ve verilerini geri yükler. Bayrak, zaten başarısız olan bir güncellemeyi onarmaz. Bir daemon hizmetiyle Linux üzerinde global bir npm install için çalışır. Bkz. [Başarısız bir güncellemeden kurtarma](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+Bir veri yedeklemesini geri yüklemek için önce sunucuyu durdurun. `omniroute restore` sunucu açıkken çalışmayı reddediyor.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

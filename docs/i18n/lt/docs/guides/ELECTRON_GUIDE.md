@@ -177,17 +177,21 @@ Išliko iki `<DATA_DIR>/server.env`. `DATA_DIR` išsprendžia:
 
 ## Aplinkos failų paieška
 
-Prieš sukuriant serverį, pasirenkamas pagrindinis procesas (`getPreferredEnvFilePath()` in `electron/main.js`).** vienas** `.env` failas: pirmasis iš jų egzistuojantis.
+Prieš sukuriant serverį, pasirenkamas pagrindinis procesas (`readEnvFile()` in `electron/lib/envFileRules.js`).** vienas** `.env` failas: pirmasis iš jų egzistuojantis.
 
 1. `$DATA_DIR/.env`, kai `DATA_DIR` nustatytas aplinkoje, kurioje programa buvo paleista.
 2. `<resolved DATA_DIR>/.env`, naudojant tuos pačius numatytuosius nustatymus, kaip ir anksčiau: `%APPDATA%\omniroute\.env` Windows, `$XDG_CONFIG_HOME/omniroute/.env` arba `~/.omniroute/.env` Linux ir macOS.
-3. `.env` proceso darbo kataloge.
+3. `.env` proceso darbo kataloge, aplanke, iš kurio buvo atidaryta programa.
 
-Pagrindinis procesas skaito tik tą failą; vėlesni kandidatai nėra sujungiami. Tada serverio aplinka kuriama su tokia pirmenybe (aukščiausia pirmiausia):
+Pirmieji du gali nustatyti kiekvieną kintamąjį. Trečioji vadovaujasi ta pačia taisykle, kaip ir komandų eilutėje: ji gali nustatyti tik `REQUIRE_API_KEY` (kad ją įjungtų), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` ir `FORCE_COLOR`. Kai jame yra kitų eilučių, pranešimas joms įvardija ir parodo failą, į kurį jas reikia perkelti. Be galvos režimu vardai patenka tik į žurnalą. Jei viena iš eilučių yra `DATA_DIR`, naujame faile parašykite visą to aplanko kelią.
+
+Pagrindinis procesas skaito tik pasirinktą failą; vėlesni kandidatai nėra sujungiami. Tada serverio aplinka kuriama su tokia pirmenybe (aukščiausia pirmiausia):
 
 1. Electron proceso aplinka (kintamieji paveldėti iš to, kas paleido programą).
 2. Pasirinktas `.env` failas.
 3. `<DATA_DIR>/server.env` (aukščiau pateiktos įkrovos paslaptys).
+
+Tuščia reikšmė niekada nepakeičia žemesnio lygio reikšmės, todėl `JWT_SECRET=` `.env.example` kopijoje palieka panaudotą išsaugotą paslaptį.
 
 Proceso aplinka užfiksuojama, kai programa paleidžiama, todėl sistemos arba vartotojo aplinkos kintamasis, nustatytas programai veikiant (įskaitant tada, kai ji yra dėkle uždarius langą), nepasiekia serverio, kol programa visiškai uždaroma ir nepaleidžiama iš naujo. Vykdymo laiko rankenėlėms, pvz., `CONTEXT_LENGTH_<PROVIDER>` (žr. [Aplinkos kintamieji: konteksto ilgis pagal teikėją](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), pirmenybę teikite `.env` failui, tada visiškai uždarykite (dėklas,** Išeik** ) ir paleiskite iš naujo.
 
@@ -196,7 +200,16 @@ Proceso aplinka užfiksuojama, kai programa paleidžiama, todėl sistemos arba v
 - `BrowserWindow`: 1400 × 900 (min 1024 × 700), `backgroundColor: "#0a0a0a"`.
 - macOS: `titleBarStyle: "hiddenInset"`, šviesoforas ties `{ x: 16, y: 16 }`.
 - Windows/Linux: vietinė pavadinimo juosta.
-- Uždaryti mygtukas sumažina iki dėklo; dėklo meniu yra** Atidarykite OmniRoute** ,** Atidarykite prietaisų skydelį** (išorinė naršyklė),** Serverio prievadas** submeniu,** Patikrinkite, ar nėra atnaujinimų** ,** Išeik** .
+- Uždaryti mygtuką sumažina iki dėklo; dėklo meniu yra** Atidarykite OmniRoute** ,** Atidarykite prietaisų skydelį** (išorinė naršyklė),** Serverio prievadas** submeniu,** Patikrinkite, ar nėra atnaujinimų** ,** Išeik** .
+
+### Bėga be lango
+
+Paleiskite programą naudodami `--headless`, kad paleistumėte jos serverį be lango ir dėklo piktogramos. Tai neatidaro naršyklės už jus: atidarykite prietaisų skydelį adresu `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` taip pat išjungia prietaisų skydelį (žr. [režimas be galvos](./HEADLESS.md) ).
+
+- **Parašykite tiksliai `true`.** Serveris ir CLI taip pat priima `1`, `yes` ir `on`. Programoje šios reikšmės atveria langą `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Nustatykite jį aplinkoje, iš kurios paleidžiama programa.** `.env` failas pasiekia serverį, bet ne langą, todėl pasirodo ta pati klaida, net naudojant `true`.
+- **Norėdami patikrinti, ar jis veikia,** atidaryti `http://127.0.0.1:20128/api/monitoring/health`. Dar kartą paleidus programą nieko nerodo.
+- **Norėdami tai sustabdyti,** naudokite terminalą, kuris paleido programą. Be padėklo nėra** Išeik** meniu, o programėlė ten išspausdina `Press Ctrl+C to terminate the process.` kai jos serveris yra paruoštas.
 
 ## Turinio saugos politika
 

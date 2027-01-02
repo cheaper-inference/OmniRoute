@@ -24,16 +24,16 @@
 कई ऐसे पैटर्न लागू करती है जिन्हें उद्योग स्पष्ट रूप से नाम देता है — जो अनुरूपता का सबसे
 मज़बूत संकेत है (हमने किसी चेकलिस्ट की नकल नहीं की; हम सही प्रथाओं पर स्वतः पहुँचे)।
 
-| संदर्भ फ्रेमवर्क                  | हमारी स्थिति                                                                                                                                                                                                                                               | ग्रेड                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| **OWASP DSOMM** (5 स्तर, 5 आयाम)  | ठोस स्तर 3, और _टेस्ट तीव्रता_ तथा _स्थैतिक गहराई_ में स्तर 4 तक पहुँच रहा है। अधिकांश संगठन स्तर 1–2 पर हैं।                                                                                                                                              | **L3→L4**                     |
-| **OpenSSF Scorecard** (18 जाँचें) | हम CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (प्रोवेनेंस), Token-Permissions, Vulnerabilities और Dangerous-Workflow में उत्तीर्ण हैं। **कमियाँ:** `main` पर Branch-Protection बंद है; कुछ actions पिन नहीं किए गए हैं। | **~7–8/10**                   |
-| **SLSA** (4 स्तर)                 | `npm publish --provenance` + `id-token: write` + GitHub-होस्टेड बिल्ड = **L2**, जो L3 के करीब है। L3+ के लिए सुदृढ़/हर्मेटिक बिल्डर अनुपस्थित है।                                                                                                          | **L2→L3**                     |
-| **SonarQube "Clean as You Code"** | समान दर्शन: रैचेट _गैर-प्रतिगमन_ को गेट करता है (नया कोड मेट्रिक को खराब नहीं करता)। **अंतर:** Sonar **कम** शर्तों की अनुशंसा करता है; हमारे पास ~46 गेट हैं (थकान का जोखिम)।                                                                              | **अनुरूप, एक सावधानी के साथ** |
-| **Quality-Ratchet पैटर्न**        | संदर्भ कार्यान्वयन: रैचेट + `dedicatedGate` + `tightenSlack` + `--require-tighten` + सुचारु-स्किप। अधिकांश सार्वजनिक उदाहरणों से अधिक परिष्कृत।                                                                                                            | **अनुकरणीय**                  |
-| **DORA 2024**                     | _स्थिरता_ अक्ष पर बहुत मज़बूत। जोखिम: भारी गेट _लीड टाइम_ बढ़ा सकते हैं — fast-gates विभाजन से इसे कम किया गया है, लेकिन कवरेज में कमी है (भाग 2 देखें)।                                                                                                   | **मज़बूत (स्थिरता)**          |
-| **OWASP LLM Top 10 (2025)**       | हम जोखिम #1 (प्रॉम्प्ट-इंजेक्शन) को रनटाइम गार्ड + promptfoo (मूल्यांकन) + garak (रेड-टीम) से कवर करते हैं। ये उद्योग-मानक टूल हैं।                                                                                                                        | **कवर किया गया**              |
-| **म्यूटेशन टेस्टिंग**             | Stryker रात्रिकालीन रूप से चलता है, थ्रेशोल्ड 70/50 हैं, और 8 महत्वपूर्ण मॉड्यूल कवर किए गए हैं। उद्योग की सहमति (मौजूदा के लिए 60% / नए के लिए 80%, रात्रिकालीन) — **हम इससे बेहतर हैं**। **कमी:** स्कोर अभी तक रैचेट नहीं है।                            | **लगभग पूरा**                 |
+| संदर्भ फ्रेमवर्क                       | हमारी स्थिति                                                                                                                                                                                                                               | ग्रेड                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **OWASP DSOMM** (5 स्तर, 5 आयाम)   | ठोस स्तर 3, और _टेस्ट तीव्रता_ तथा _स्थैतिक गहराई_ में स्तर 4 तक पहुँच रहा है। अधिकांश संगठन स्तर 1–2 पर हैं।                                                                                                                                              | **L3→L4**                  |
+| **OpenSSF Scorecard** (18 जाँचें)    | हम CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (प्रोवेनेंस), Token-Permissions, Vulnerabilities और Dangerous-Workflow में उत्तीर्ण हैं। **कमियाँ:** `main` पर Branch-Protection बंद है; कुछ actions पिन नहीं किए गए हैं। | **~7–8/10**                |
+| **SLSA** (4 स्तर)                  | `npm publish --provenance` + `id-token: write` + GitHub-होस्टेड बिल्ड = **L2**, जो L3 के करीब है। L3+ के लिए सुदृढ़/हर्मेटिक बिल्डर अनुपस्थित है।                                                                                                        | **L2→L3**                  |
+| **SonarQube "Clean as You Code"** | समान दर्शन: रैचेट _गैर-प्रतिगमन_ को गेट करता है (नया कोड मेट्रिक को खराब नहीं करता)। **अंतर:** Sonar **कम** शर्तों की अनुशंसा करता है; हमारे पास ~46 गेट हैं (थकान का जोखिम)।                                                                                 | **अनुरूप, एक सावधानी के साथ** |
+| **Quality-Ratchet पैटर्न**          | संदर्भ कार्यान्वयन: रैचेट + `dedicatedGate` + `tightenSlack` + `--require-tighten` + सुचारु-स्किप। अधिकांश सार्वजनिक उदाहरणों से अधिक परिष्कृत।                                                                                                          | **अनुकरणीय**                |
+| **DORA 2024**                     | _स्थिरता_ अक्ष पर बहुत मज़बूत। जोखिम: भारी गेट _लीड टाइम_ बढ़ा सकते हैं — fast-gates विभाजन से इसे कम किया गया है, लेकिन कवरेज में कमी है (भाग 2 देखें)।                                                                                                       | **मज़बूत (स्थिरता)**          |
+| **OWASP LLM Top 10 (2025)**       | हम जोखिम #1 (प्रॉम्प्ट-इंजेक्शन) को रनटाइम गार्ड + promptfoo (मूल्यांकन) + garak (रेड-टीम) से कवर करते हैं। ये उद्योग-मानक टूल हैं।                                                                                                                           | **कवर किया गया**           |
+| **म्यूटेशन टेस्टिंग**                   | Stryker रात्रिकालीन रूप से चलता है, थ्रेशोल्ड 70/50 हैं, और 8 महत्वपूर्ण मॉड्यूल कवर किए गए हैं। उद्योग की सहमति (मौजूदा के लिए 60% / नए के लिए 80%, रात्रिकालीन) — **हम इससे बेहतर हैं**। **कमी:** स्कोर अभी तक रैचेट नहीं है।                                         | **लगभग पूरा**               |
 
 ---
 
@@ -301,13 +301,13 @@ v3.8.27 की घटना दर्शाती है कि यह **determi
 
 ## स्रोत (उद्योग की सर्वोत्तम प्रथाएँ)
 
-- OWASP DevSecOps परिपक्वता मॉडल (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "कोड लिखते समय स्वच्छता" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- गुणवत्ता रैचेट्स (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- रैचेटिंग का उपयोग करके निरंतर कोड सुधार (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 DevOps की स्थिति — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- म्यूटेशन परीक्षण की सर्वोत्तम प्रथाएँ (Stryker) — https://stryker-mutator.io
-- प्रति-प्रतिरूप के रूप में कवरेज (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- LLM अनुप्रयोगों के लिए OWASP शीर्ष 10 (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- अनुबंध परीक्षण (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps परिपक्वता मॉडल (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF स्कोरकार्ड / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "जैसा आप कोड करते हैं वैसा साफ करें" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- गुणवत्ता रैचेट्स (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- रैचेटिंग (ग्रीनर) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/> का उपयोग करके निरंतर कोड सुधार
+- DORA 2024 DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report> स्थिति
+- उत्परिवर्तन परीक्षण सर्वोत्तम अभ्यास (स्ट्राइकर) — <https://stryker-mutator.io>
+- एंटी-पैटर्न (गुडहार्ट) — <https://www.industriallogic.com/blog/code-coverage-complications/> के रूप में कवरेज
+- OWASP LLM अनुप्रयोगों के लिए शीर्ष 10 (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- अनुबंध परीक्षण (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

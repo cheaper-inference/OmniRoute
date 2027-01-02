@@ -4,45 +4,26 @@
 
 ---
 
-> **Deais:** **Chaos Mode** (taobh-bharra) → `/dashboard/chaos`  
-> **API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (seisiún deaise) · `POST /api/skills/collect/chaos` (eochair API)  
-> **Foinse:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
+> **Painéal na nIonstraimí:**** Mód Chaos** (barra taobh) → `/dashboard/chaos`**API:** `GET` / `PUT` `/api/chaos/config` · `POST /api/chaos/run` (seisiún painéal) · `POST /api/skills/collect/chaos` ( eochair API )** Foinse:** `src/lib/chaos/chaosExecutor.ts`, `src/lib/chaos/chaosConfig.ts`
 
-Seolann Chaos Mode **tasc amháin chuig roinnt soláthraithe ag an am céanna** — cuireann gach soláthraí rannpháirteach
-ásc samhla amháin ar fáil, agus faigheann tú na freagraí go léir taobh le taobh (nó i slabhra). Is
-dromchla rite ilsamhla é, ní straitéis ródaithe: ní théann sé i bhfeidhm riamh ar do ghnáth-thrácht
-`/v1/chat/completions`.
+Seolann Mód Chaos** tasc amháin do roinnt soláthraithe ag an am céanna** — cuireann gach soláthraí rannpháirteach sampla amháin, agus gheobhaidh tú na freagraí ar fad taobh le taobh (nó slabhraithe). Is dromchla forghníomhaithe ilshamhail é, ní straitéis ródaithe: ní chuireann sé isteach ar do ghnáththrácht `/v1/chat/completions` riamh.
 
-**Idirdhealú — seoltar trí rud éagsúla a bhfuil "chaos" san ainm orthu:**
+**Disambiguation — long trí rudaí éagsúla le "chaos" san ainm:**
 
-| Rud                       | Cad atá ann                                                                                                                                                                                              | An áit a bhfuil sé doiciméadaithe            |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Chaos Mode**            | Leathanach na deaise + an API a bhfuil cur síos orthu anseo: scaip tasc amháin chuig go leor soláthraithe (go comhthreomhar nó go comhoibríoch).                                                         | An treoir seo                                |
-| `auto/chaos`              | Aitheantas samhla Auto-Combo: leathadh comhthreomhar, samhail amháin in aghaidh an tsoláthraí, glao amháin réamhtheachtach an ceann. Ní instealladh lochtanna é ([sonraí](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
-| Cumraíocht teaglama Chaos | Leathann teaglama marthanach le `config.chaos.enabled` amach ar an mbealach céanna (API amháin); ní roghnaíonn `judgeModel` ach an freagra deiridh, gan aon ghlao sintéise.                              | `open-sse/services/autoCombo/chaosEngine.ts` |
+| Rud                       | Cad é                                                                                                                                                                                                   | I gcás ina doiciméadaithe                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Mód Chaos**             | An leathanach deais + API a bhfuil cur síos déanta air anseo: fan tasc amháin amach do go leor soláthraithe (comhthreomhar nó comhoibríoch).                                                            | An treoir seo                                |
+| `auto/chaos`              | ID samhail Auto-Combo: lucht leanúna comhthreomhar, múnla amháin in aghaidh an tsoláthraí, glao amháin in aghaidh an tsrutha an ceann. Gan locht instealladh ( [sonraí](#autochaos-parallel-fan-out) ). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
+| Cumraíocht teaglama chaos | A teaglama leanúnach le lucht leanúna `config.chaos.enabled` amach ar an mbealach céanna (API-amháin); Ní roghnaíonn `judgeModel` ach an freagra deiridh, gan aon ghlao sintéise.                       | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: leathadh comhthreomhar
+## `auto/chaos`: lucht leanúna comhthreomhar amach
 
-**Ní** rialtán insteallta lochtanna ná tástála athléimneachta é `auto/chaos`. Nuair a iarrtar
-`model: "auto/chaos"` ar `/v1/chat/completions`:
+Tá `auto/chaos`** nach bhfuil** locht-instealladh nó cnapán tástála athléimneachta. `model: "auto/chaos"` á iarraidh ar `/v1/chat/completions`:
 
-1. Tógtar painéal ina bhfuil **samhail amháin in aghaidh an tsoláthraí**: an chéad iarrthóir ó gach
-   soláthraí nasctha, in ord linn na n-iarrthóirí, suas le 5 bhall
-   (`OMNIROUTE_CHAOS_MAX_PANEL`, teoranta ag 10)
-   (`open-sse/services/autoCombo/virtualFactory.ts`). Ní shocraíonn pacáiste meáchain `chaos-mode`
-   ach `weight` gach baill; ní léann an leathadh amach é.
-2. Seoltar an t-iarratas céanna chuig gach ball den phainéal **go comhthreomhar**, mar sin cosnaíonn iarratas amháin
-   glao réamhtheachtach amháin in aghaidh gach baill den phainéal
-   (`open-sse/services/autoCombo/chaosEngine.ts`, á sheoladh ó
-   `open-sse/services/combo.ts`).
-3. Sruthaítear líne stádais amháin in aghaidh gach baill den phainéal de réir mar a thagann sí: nóta tráchta SSE
-   (`: chaos <index> ok|fail <model>`) de réir réamhshocraithe, chomh maith le teagmhas `omni-chaos-part`
-   (`model`, `index`, `ok`, `error`) nuair a shocraíonn an t-iarratas
-   `stream_options.include_chaos_parts: true`. Níl aon téacs freagraí iontu seo.
-4. Seoltar **freagra amháin** ón bpainéal mar an smután deiridh i stíl OpenAI: freagra an chéad
-   bhaill den phainéal (socraíonn `auto/chaos` é mar `judgeModel`) nuair a éiríonn leis, nó
-   freagra an bhaill dheireanaigh ar éirigh leis murach sin. Ní sheoltar na freagraí eile ón bpainéal ar ais, mar sin
-   íocann tú as N glao agus faigheann tú aon chríochnú amháin.
+1. Tógann sé painéal de** múnla amháin in aghaidh an tsoláthraí** : an chéad iarrthóir ó gach soláthraí bainteach, in ord comhthiomsaithe iarrthóra, suas le 5 bhall (`OMNIROUTE_CHAOS_MAX_PANEL`, caidhpeála ar 10) (`open-sse/services/autoCombo/virtualFactory.ts`). Ní shocraíonn an pacáiste meáchain `chaos-mode` ach `weight` gach ball; ní léann an lucht leanúna é.
+2. Seoltar an t-iarratas céanna chuig gach ball den phainéal** i gcomhthreo** , mar sin cosnaíonn iarratas amháin glao réamhtheachtacha amháin in aghaidh an chomhalta painéil (`open-sse/services/autoCombo/chaosEngine.ts`, seolta ó `open-sse/services/combo.ts`).
+3. Sruthann sé líne stádais amháin in aghaidh gach ball den phainéal de réir mar a thuirlingíonn sé: nóta SSE (`: chaos <index> ok|fail <model>`) de réir réamhshocraithe, móide imeacht `omni-chaos-part` (`model`, `index`, `ok`, `error`) nuair a shocraíonn an t-iarratas `stream_options.include_chaos_parts: true`. Níl aon téacs freagra orthu seo.
+4. Seolann** aon** freagra an phainéil mar an smután deiridh de stíl OpenAI: an chéad bhall painéil ( socraíonn `auto/chaos` é mar `judgeModel`) nuair a éiríonn leis, murach é an ball deireanach ar éirigh leis. Ní sheoltar na freagraí painéil eile ar ais, mar sin íocann tú as glaonna N agus faigheann tú comhlánú amháin.
 
 ## Socrú
 

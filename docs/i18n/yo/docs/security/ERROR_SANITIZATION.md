@@ -129,43 +129,44 @@ const safe = String(err).split("\n")[0];
 sínú àwọn ìfiránṣẹ́ àṣìṣe. Olùsọ̀di-àìléwu náà bo àwọn ipa pípé gẹ́gẹ́ bí ààbò ìpele-jinlẹ̀, ṣùgbọ́n àwọn olùpè kò gbọ́dọ̀
 kọ́ àwọn ìfiránṣẹ́ tó ń ṣàfihàn topology láti ìbẹ̀rẹ̀.
 
-## Ìbórí nínú CI
+## Ibo ni CI
 
-`tests/unit/error-message-sanitization.test.ts` ń mú àwọn wọ̀nyí ṣiṣẹ́:
+`tests/unit/error-message-sanitization.test.ts` fi agbara mu:
 
-- Gbogbo route tó wà lábẹ́ `/api/model-combo-mappings/*` máa ń dá àwọn body tí a ti sọ di àìléwu padà fún 4xx/5xx.
-- `sanitizeErrorMessage` máa ń yọ àwọn stack trace onílà-púpọ̀ kúrò.
-- `sanitizeErrorMessage` máa ń fi `<path>` rọ́pò àwọn absolute path ti POSIX àti Windows.
-- `sanitizeErrorMessage` máa ń bójú tó àwọn input instance `null`/`undefined`/`Error` láìléwu.
-- `buildErrorBody` kì í ṣe àfihàn àwọn stack trace nínú field `message` rẹ̀ láé.
+- Gbogbo ipa-ọna labẹ `/api/model-combo-mappings/*` da awọn ara ti a sọ di mimọ pada lori 4xx/5xx.
+- `sanitizeErrorMessage` awọn ila olona-ila akopọ awọn itọpa.
+- `sanitizeErrorMessage` rọpo POSIX ati awọn ọna pipe Windows pẹlu `<path>`.
+- `sanitizeErrorMessage` mu awọn igbewọle apẹẹrẹ `null`/`undefined`/`Error` lailewu.
+- `buildErrorBody` ko ṣe afihan awọn itọpa akopọ ni aaye `message` rẹ.
 
-Nígbà tí o bá ń ṣàfikún route tàbí executor tuntun, ṣe àdàkọ pattern assertion láti inú fáìlì yìí. Ẹnubodè ìbórí (`npm run test:coverage`) ń fipá mú ≥60% statements/lines/functions/branches — ó gbọdọ̀ jẹ́ pé a bo àwọn error path.
+Nigbati o ba nfi ipa-ọna titun kan kun tabi alaṣẹ, daakọ ilana imuduro lati faili yii. Ẹnu-ọna agbegbe (`npm run test:coverage`) fi agbara mu awọn ọna aṣiṣe ≥ 60% statements/lines/functions/branches — gbọdọ wa ni bo.
 
-### Ẹnubodè static: `npm run check:error-helper`
+### Ẹnu-ọna aimi: `npm run check:error-helper`
 
-`scripts/check/check-error-helper.mjs` máa ń ṣàyẹ̀wò `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` àti gbogbo `src/app/api/**/route.ts` láti rí raw caught error (`err.message` / `err.stack`) tàbí raw upstream `body.error.message` tó dé inú body tí client máa rí.
+`scripts/check/check-error-helper.mjs` ṣe ayẹwo `open-sse/executors/`, `open-sse/handlers/`, `open-sse/mcp-server/` ati gbogbo `src/app/api/**/route.ts` fun aṣiṣe aise mu (`err.message` / `err.stack`) tabi `body.error.message` ti o wa ni oke aise ti o de ọdọ ara ti nkọju si alabara.
 
-**Ìgbẹ́kẹ̀lé jẹ́ ti call kọ̀ọ̀kan, kì í ṣe ti file** (G-03, #15159). Tẹ́lẹ̀, ẹnubodè náà máa ń fo gbogbo file kan kọjá ní kété tó bá rí import èyíkéyìí láti inú path `utils/error` — exemption ti file kan tí a lò sí ewu tó jẹ́ ti call kan. `import { sanitizeErrorMessage }` kan ṣoṣo tó tọ́ máa ń yọ gbogbo sink yòókù nínú file náà láéláé, èyí sì ni bí leak tó wà ní live ṣe kọjá pẹ̀lú àbájáde aláwọ̀ ewé. Ní báyìí, a máa ń gbẹ́kẹ̀ lé line kan nìkan nígbà tó bá gba sanctioned builder tàbí sanitizer tó fọwọ́sí kọjá ní ti gidi:
+**Igbekele jẹ ipe-dopin, ko ni dopin faili rara** (G-03, #15159). Ẹnu-ọna ti a lo lati fo odidi faili ni akoko ti o rii eyikeyi agbewọle lati ọna `utils/error` — idasile-dopin faili kan ti a lo si eewu-dopin ipe kan. Ọkan ti o tọ `import { sanitizeErrorMessage }` ṣe idariji fun gbogbo ifọwọ miiran ninu faili naa, eyiti o jẹ bi jijo laaye ṣe gbe alawọ ewe. Ni bayi laini kan ni igbẹkẹle nikan nigbati o ba n lọ nitootọ nipasẹ olupilẹṣẹ ti a fọwọsi tabi imototo:
 
-| Ìrísí line                                                                                                 | Ṣé a gbẹ́kẹ̀ lé e?  |
-| ---------------------------------------------------------------------------------------------------------- | ----------------- |
-| ń pe `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` / …         | bẹ́ẹ̀ ni            |
-| ń pe canonical builder **tí file yìí import** láti `open-sse/utils/error` tàbí `src/lib/api/errorResponse` | bẹ́ẹ̀ ni            |
-| a pe sanctioned builder kan ní **line púpọ̀**, nítorí náà field `message:` wà lórí line tó tẹ̀ lé e          | bẹ́ẹ̀ ni            |
-| ń pe `function errorResponse(...)` tó jẹ́ ti file náà, tí body tirẹ̀ sì ń sọ error di àìléwu                 | bẹ́ẹ̀ ni            |
-| ń fi `err.message` / `err.stack` ránṣẹ́ sí ibòmíràn                                                         | **rárá — ìrúfin** |
+| Apẹrẹ laini                                                                                                       | Gbẹkẹle?    |
+| ----------------------------------------------------------------------------------------------------------------- | ----------- |
+| Awọn ipe `sanitizeErrorMessage` / `buildErrorBody` / `createErrorResult` / `toSafeMcpErrorMessage` /…             | beeni       |
+| Awọn ipe a canonical Akole** pe faili yii gbe wọle** lati `open-sse/utils/error` tabi `src/lib/api/errorResponse` | beeni       |
+| a sanctioned Akole ti a npe ni** olona-ila** , nitorina aaye `message:` joko lori laini nigbamii                  | beeni       |
+| Awọn ipe faili-agbegbe `function errorResponse(...)` ti ara rẹ di mimọ                                            | beeni       |
+| siwaju `err.message` / `err.stack` nibikibi ohun miiran                                                           | **ko — ṣẹ** |
 
-Àwọn àbájáde méjì tó yẹ kí o mọ̀:
+Awọn abajade meji tọ lati mọ:
 
-- Ṣíṣe import `errorResponse` kì í ṣe ìgbẹ́kẹ̀lé gbogbogbò. File kan tó ṣàlàyé `errorResponse` tirẹ̀ ṣì máa ń jẹ́ àmì sí ní call site, nítorí pé ẹnubodè náà ń yanjú ìgbẹ́kẹ̀lé nípa symbol kọ̀ọ̀kan, kì í ṣe nípa file kọ̀ọ̀kan. Ohun kan náà kan `createErrorResponse`.
-- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` tí `error: body.error.message` tẹ̀ lé e ni idiom tí a ti **sọ di àìléwu** tí a ń lò káàkiri àwọn executor `*-fetch.ts`, a kò sì ní fi àmì sí i.
+- Gbigbe `errorResponse` wọle jẹ igbẹkẹle ibora _not_. Faili kan ti o ṣalaye `errorResponse` tirẹ tun ni aami ni aaye ipe, nitori ẹnu-ọna pinnu igbẹkẹle fun aami, kii ṣe fun faili kan. Kanna duro fun `createErrorResponse`.
+- `const body = buildErrorBody(status, sanitizeErrorMessage(msg))` atẹle nipa `error: body.error.message` ni** imototo** idiom ti a lo kọja awọn apaniyan `*-fetch.ts` ati pe ko ṣe afihan.
 
-Àwọn sanctioned builder module méjèèjì ni a kà sí: `open-sse/utils/error.ts` àti `src/lib/api/errorResponse.ts`. Èkejì ni ohun tí àwọn route handler tó tó ~54 níta `open-sse` ń lò, ó sì ń sọ export méjèèjì rẹ̀ di àìléwu.
+Mejeeji awọn modulu olupilẹṣẹ ti o ni idasilẹ: `open-sse/utils/error.ts` ati `src/lib/api/errorResponse.ts`. Ekeji ni ohun ti awọn olutọju ipa ọna ~ 54 ni ita `open-sse` lo, ati pe o sọ awọn mejeeji ti awọn ọja okeere rẹ di mimọ.
 
-Àwọn ìrísí méjì tí kì í ṣe **ìrúfin** nìyí, bó tilẹ̀ jẹ́ pé ẹnubodè náà ti fi wọ́n hàn gẹ́gẹ́ bí leak nígbà kan rí:
+Awọn apẹrẹ meji ti o jẹ** kii ṣe** irufin, mejeeji ti ẹnu-bode naa royin lẹẹkan bi n jo:
 
-- raw error kan nínú **audit row** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, tàbí logger kan tó kọ́kọ́ gba message (`log.error("BATCHES", "sweep failed", { error: err.message })`). Ó ṣeé ṣe kí response tí client máa rí lórí àwọn line tó tẹ̀ lé e jẹ́ `buildErrorBody` tó jẹ́ static.
-- sanctioned builder call oní**line púpọ̀**, níbi tí field `message:` kò ti dárúkọ builder kankan rárá:
+- aise aise inu ẹya** se ayewo kana** — `saveCallLog({ error: err.message })`, `logToolCall(...)`, tabi logger ti o gba ifiranṣẹ ni akọkọ (`log.error("BATCHES", "sweep failed", { error: err.message })`). Idahun ti nkọju si alabara lori awọn laini atẹle le jẹ daradara `buildErrorBody` aimi.
+- a** olona-ila** Ipe olukole ti a fi ofin de, nibiti aaye `message:` ko ṣe orukọ akọle rara:
+
   ```ts
   return createErrorResponse({
     status: 400,
@@ -173,7 +174,7 @@ Nígbà tí o bá ń ṣàfikún route tàbí executor tuntun, ṣe àdàkọ pa
   });
   ```
 
-`KNOWN_MISSING_ERROR_HELPER` máa ń di àwọn ìrúfin tó ti wà tẹ́lẹ̀ mú, kí ẹnubodè náà lè dènà àwọn tuntun nìkan. `assertNoStale` máa ń yọ entry kan kúrò láìfọwọ́sí ní kété tí a bá ti ṣàtúnṣe ìrúfin rẹ̀, nítorí náà freeze náà kò lè le di ohun tí kò ṣeé yí padà. Àwọn olùṣọ́ regression: `tests/unit/check-error-helper.test.ts` àti `tests/unit/check-error-helper-call-scope.test.ts`.
+`KNOWN_MISSING_ERROR_HELPER` di awọn irufin ti o wa tẹlẹ nitoribẹẹ ẹnu-bode naa dina awọn _new_ nikan. `assertNoStale` ju titẹ sii silẹ laifọwọyi ni kete ti irufin rẹ ba ti wa titi, nitorinaa didi ko le ṣe ossify. Awọn oluso ipadasẹhin: `tests/unit/check-error-helper.test.ts` ati `tests/unit/check-error-helper-call-scope.test.ts`.
 
 ## Àwọn ìṣàkóso tó ní í ṣe pẹ̀lú rẹ̀
 

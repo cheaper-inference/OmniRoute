@@ -30,28 +30,34 @@ Terkait: [Mode Jarak Jauh](./REMOTE-MODE.md) (bagaimana `oma_live_…` dicetak u
 
 ## Matriks cakupan
 
-Cakupan manajemen kunci API dan cakupan token akses adalah kosakata yang berbeda. Cakupan alat MCP adalah kosakata ketiga, diperiksa dengan `scopeMatches` daripada salah satu fungsi di tabel di bawah ini. Perbandingan: [Tiga namespace cakupan](../frameworks/MCP-SERVER.md#three-scope-namespaces).
+Cakupan pengelolaan kunci API dan cakupan token akses merupakan kosakata yang berbeda. cakupan alat MCP adalah kosakata ketiga, diperiksa dengan `scopeMatches` daripada salah satu fungsi pada tabel di bawah. Berdampingan: [Tiga ruang nama cakupan](../frameworks/MCP-SERVER.md#three-scope-namespaces).
 
 ### Cakupan Token Akses (`oma_live_…`)
 
-| Cakupan | Operasi umum                                                                |
-| ------- | --------------------------------------------------------------------------- |
-| `read`  | GET daftar/status yang diizinkan untuk dilihat oleh token                   |
-| `write` | Mutasi (buat/perbarui/hapus) di bawah admin                                 |
-| `admin` | CLI jarak jauh penuh / token koneksi (default bootstrap kata sandi di sini) |
+| Cakupan | Operasi khas                                                              |
+| ------- | ------------------------------------------------------------------------- |
+| `read`  | List/status GETs yang boleh dilihat oleh token                            |
+| `write` | Mutasi (create/update/delete) di bawah admin                              |
+| `admin` | CLI jarak jauh penuh/token koneksi (kata sandi bootstrap default di sini) |
 
-Token dengan `read` tidak dapat memanggil rute `write`. Bentuk pesan runtime:
-`Access token scope '<have>' is insufficient; '<need>' required.`
+Token dengan `read` tidak dapat memanggil rute `write`. Bentuk pesan runtime: `Access token scope '<have>' is insufficient; '<need>' required.`
+
+Perubahan ini memerlukan `admin` (`src/server/authz/accessScopes.ts` memiliki daftar lengkap):
+
+- koneksi penyedia (`/api/providers`) dan node penyedia khusus (`/api/provider-nodes`);
+- kunci API (`/api/keys`);
+- konfigurasi CLI ditulis pada host server (`/api/cli-tools/apply`, `guide-settings`, `hermes-agent-settings` dan `backups`);
+- alamat baru untuk proksi atau tujuan ekspor log yang menyimpan kredensialnya. Dengan `write`, kirim kembali kredensial dalam permintaan yang sama. Sebuah relay selalu menyimpan tokennya, jadi alamat baru untuk itu memerlukan `admin`.
 
 ### Cakupan manajemen kunci API
 
-| Cakupan     | Arti                                                                              |
-| ----------- | --------------------------------------------------------------------------------- |
-| (tidak ada) | Hanya inferensi. Rute manajemen mengembalikan 403.                                |
-| `manage`    | API Manajemen (gerbang yang sama dengan cabang kunci API `requireManagementAuth`) |
-| `admin`     | Juga memenuhi `hasManageScope` (diperlakukan sebagai mampu manajemen)             |
+| Cakupan     | Arti                                                                               |
+| ----------- | ---------------------------------------------------------------------------------- |
+| (tidak ada) | Hanya inferensi. Rute manajemen mengembalikan 403.                                 |
+| `manage`    | Manajemen API (gerbang yang sama dengan cabang kunci API `requireManagementAuth` ) |
+| `admin`     | Juga memenuhi `hasManageScope` (diperlakukan sebagai mampu manajemen)              |
 
-Aktifkan `manage` pada kunci di UI Kunci API / Manajer API. Jangan gunakan kembali kunci klien obrolan untuk otomatisasi kecuali Anda sengaja memberikan cakupan tersebut.
+Aktifkan `manage` pada kunci di API Keys / API Manager UI. Jangan menggunakan kembali kunci klien obrolan untuk otomatisasi kecuali Anda sengaja memberikan cakupan tersebut.
 
 ---
 

@@ -275,25 +275,27 @@ Wo [MCP-SERVER.md](./MCP-SERVER.md) fún ìṣètò ìgbékalẹ̀ àti àwọn 
 
 ---
 
-## Ṣíṣe Àfikún Ọgbọ́n Àdáni (Tí Kì Í Ṣe Èyí Tí A Kọ́ Sínú Ètò)
+## Fifi Aṣa (Non-Builtin) Olorijori
 
-1. Forúkọ olùmúlò náà sílẹ̀ nígbà ìbẹ̀rẹ̀ ìlànà:
+1. Forukọsilẹ olutọju ni ibẹrẹ ilana:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
-2. Fi ọgbọ́n náà sínú ètò nípasẹ̀ `POST /api/skills/install` (ààyè `handlerCode` gbọ́dọ̀ bá orúkọ olùmúlò tí a forúkọsílẹ̀ mu).
-3. Yí `mode` padà sí `on` tàbí `auto` nípasẹ̀ `PUT /api/skills/[id]`.
+
+2. Fi ọgbọn sii nipasẹ `POST /api/skills/install` (aaye `handlerCode` gbọdọ baamu orukọ olutọju ti o forukọsilẹ).
+3. Yipada `mode` si `on` tabi `auto` nipasẹ `PUT /api/skills/[id]`.
 
 ---
 
-## Àwọn Ìmọ̀ràn Ìṣiṣẹ́
+## Awọn imọran iṣẹ ṣiṣe
 
-- **Yíyọ̀ àkọ́kọ́:** `settings.skillsEnabled = false` ń dí gbogbo ìṣiṣẹ́, ó sì ń dá HTTP `503` padà lórí `/api/skills/executions`. Ilé ìforúkọsílẹ̀ náà ṣì ń bá a lọ láti ṣàkójọpọ̀.
-- **Tì ìjápọ̀ síta pa:** jẹ́ kí `SKILLS_SANDBOX_NETWORK_ENABLED` má ṣe ní iye (àìyípadà) fún àyíká ààbò tí a yà sọ́tọ̀ pátápátá kúrò ní nẹ́tíwọ́ọ̀kì. `networkEnabled: true` fún ìpè kọ̀ọ̀kan ṣì nílò ẹnubodè àkọ́kọ́.
-- **Fàyè gba àwọn àwòrán pàtó:** ṣètò `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` láti fa àtòjọ ìyọ̀ǹda náà gùn.
-- **Ṣàyẹ̀wò àwọn ìṣiṣẹ́:** `/dashboard/skills/executions` àti `omniroute_skills_executions` méjèèjì ń béèrè lọ́wọ́ `skill_executions`. Àwọn ìṣiṣẹ́ tí ó ṣàṣeyọrí ní `durationMs`; àwọn tí ó kùnà ní `errorMessage`.
-- **Ìfagilé kášì:** pe `skillRegistry.invalidateCache()` lẹ́yìn àwọn àtúnṣe DB tí a ṣe lọ́wọ́; bí bẹ́ẹ̀ kọ́, dúró fún 60 s.
-- **Àyè-iṣẹ́ aláìlórúkọ:** nígbà tí `apiKeyId` bá ṣófo, gbogbo ìpè yóò jẹ́ háṣì sí àyè-iṣẹ́ `"anonymous"` kan náà — kóòdù tó mọ nípa pínpín gbọ́dọ̀ máa fi kọ́kọ́rọ́ gidi ránṣẹ́ ní gbogbo ìgbà.
+- **Titunto si yipada:** `settings.skillsEnabled = false` ṣe idiwọ gbogbo ipaniyan ati dapada HTTP `503` lori `/api/skills/executions`. Iforukọsilẹ tẹsiwaju lati fifuye.
+- **Tiipa egress:** pa `SKILLS_SANDBOX_NETWORK_ENABLED` unset (aiyipada) fun ni kikun air-gapped sandboxing. Fun-ipe `networkEnabled: true` tun nilo ẹnu-ọna titunto si.
+- **Gba awọn aworan ni pato laaye:** ṣeto `SKILLS_ALLOWED_SANDBOX_IMAGES="myorg/sandbox:1.0,node:22-alpine"` lati faagun awọn allowlist.
+- **Awọn ipaniyan iṣayẹwo:** taabu Awọn ipaniyan ti `/dashboard/omni-skills` ati ọpa `omniroute_skills_executions` MCP mejeeji ibeere `skill_executions`. Awọn ṣiṣe aṣeyọri pẹlu `durationMs`; awọn ikuna pẹlu `errorMessage`.
+- **Ifipamo kaṣe:** pe `skillRegistry.invalidateCache()` lẹhin awọn atunṣe DB afọwọṣe; bibẹkọ ti duro 60 s.
+- **Aaye iṣẹ ailorukọ:** nigbati `apiKeyId` ba ṣofo, gbogbo awọn ipe hash si aaye iṣẹ `"anonymous"` kanna — koodu pinpin-mọ yẹ ki o kọja bọtini gidi nigbagbogbo.
 
 ---
 

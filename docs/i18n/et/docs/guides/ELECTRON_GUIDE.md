@@ -177,19 +177,23 @@ Püsis kuni `<DATA_DIR>/server.env`. `DATA_DIR` lahendab:
 
 ## Keskkonnafailide otsing
 
-Enne serveri loomist valib põhiprotsess (`getPreferredEnvFilePath()` in `electron/main.js`).** üks** `.env` -fail: esimene neist, mis on olemas.
+Enne serveri loomist valib põhiprotsess (`readEnvFile()` in `electron/lib/envFileRules.js`).** üks** `.env`-fail: esimene neist, mis on olemas.
 
 1. `$DATA_DIR/.env`, kui `DATA_DIR` on määratud keskkonnas, millega rakendus käivitati.
 2. `<resolved DATA_DIR>/.env`, kasutades samu vaikeväärtusi nagu ülal: `%APPDATA%\omniroute\.env` Windows, `$XDG_CONFIG_HOME/omniroute/.env` või `~/.omniroute/.env` puhul Linux ja macOS.
-3. `.env` protsessi töökataloogis.
+3. `.env` protsessi töökataloogis, kaust, millest rakendus avati.
 
-Põhiprotsess loeb ainult seda faili; hilisemaid kandidaate ei liideta. Seejärel luuakse serverikeskkond järgmise prioriteediga (kõrgeim enne):
+Esimesed kaks saavad määrata iga muutuja. Kolmas järgib sama reeglit nagu käsurida: see saab määrata ainult `REQUIRE_API_KEY` (selle sisselülitamiseks), `LANG`, `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `TZ`, `NO_COLOR` ja `FORCE_COLOR`. Kui sellel on muid ridu, annab teade neile nimed ja kuvab faili, kuhu need teisaldada. Peata režiimis lähevad nimed ainult logisse. Kui üks ridadest on `DATA_DIR`, kirjutage uude faili selle kausta täielik tee.
+
+Põhiprotsess loeb ainult valitud faili; hilisemaid kandidaate ei liideta. Seejärel luuakse serverikeskkond järgmise prioriteediga (kõrgeim enne):
 
 1. Electron protsessikeskkond (muutujad, mis on päritud sellest, mis rakenduse käivitas).
 2. Valitud `.env` fail.
 3. `<DATA_DIR>/server.env` (ülaltoodud alglaadimissaladused).
 
-Protsessikeskkond jäädvustatakse rakenduse käivitumisel, nii et süsteemi või kasutajakeskkonna muutuja, mis on seatud rakenduse töötamise ajal (sealhulgas siis, kui see on salves pärast selle akna sulgemist), ei jõua serverisse enne, kui rakendus on täielikult välja lülitatud ja uuesti käivitatud. Käitusaja nuppude (nt `CONTEXT_LENGTH_<PROVIDER>` jaoks (vt [Keskkonnamuutujad: Pakkuja konteksti pikkus](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ) eelistage `.env` faili, seejärel sulgege täielikult (salv,** Lõpeta** ) ja taaskäivitage.
+Tühi väärtus ei asenda kunagi madalama taseme väärtust, nii et `JWT_SECRET=` `.env.example` koopias jätab salvestatud saladuse kasutusse.
+
+Protsessikeskkond jäädvustatakse rakenduse käivitumisel, nii et süsteemi- või kasutajakeskkonna muutuja, mis on seatud rakenduse töötamise ajal (sealhulgas siis, kui see asub salves pärast selle akna sulgemist), ei jõua serverisse enne, kui rakendus on täielikult välja lülitatud ja uuesti käivitatud. Käitusaja nuppude (nt `CONTEXT_LENGTH_<PROVIDER>` jaoks (vt [Keskkonnamuutujad: Pakkuja konteksti pikkus](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ) eelistage `.env` faili, seejärel sulgege täielikult (salv,** Lõpeta** ) ja taaskäivitage.
 
 ## Aken ja salv
 
@@ -197,6 +201,15 @@ Protsessikeskkond jäädvustatakse rakenduse käivitumisel, nii et süsteemi võ
 - macOS: `titleBarStyle: "hiddenInset"`, valgusfoor `{ x: 16, y: 16 }` juures.
 - Windows/Linux: omapärane tiitliriba.
 - Sulgemisnupp minimeerib salve; salve menüüs on** Ava OmniRoute** ,** Avage armatuurlaud** (väline brauser),** Serveri port** alammenüü,** Kontrollige värskendusi** ,** Lõpeta** .
+
+### Jookseb ilma aknata
+
+Käivitage rakendus `--headless`, et käivitada selle server ilma akna ja salveikoonita. See ei ava teie eest brauserit: avage armatuurlaud aadressil `http://127.0.0.1:20128`. `OMNIROUTE_HEADLESS=true` lülitab ka armatuurlaua välja (vt [Peata režiim](./HEADLESS.md) ).
+
+- **Kirjutage täpselt `true`.** Server ja CLI aktsepteerivad ka `1`, `yes` ja `on`. Rakenduses avavad need väärtused akna `{"error":"dashboard disabled (headless)"}`, a `404`.
+- **Määrake see keskkonnas, kust rakendus käivitatakse.** `.env`-fail jõuab serverisse, kuid mitte aknasse, seega kuvatakse sama viga isegi `true` puhul.
+- **Et kontrollida, kas see töötab,** avage `http://127.0.0.1:20128/api/monitoring/health`. Rakenduse uuesti käivitamine ei näita midagi.
+- **Et seda peatada,** kasutage terminali, mis käivitas rakenduse. Ilma kandikuta pole** Lõpeta** menüü ja rakendus prindib `Press Ctrl+C to terminate the process.` sinna, kui selle server on valmis.
 
 ## Sisu turvapoliitika
 

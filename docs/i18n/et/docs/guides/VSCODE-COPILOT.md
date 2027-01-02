@@ -12,19 +12,19 @@
 | **Install (ava VSX)**    | [Avatud VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — nõuab ühilduvat keelemudeli pakkujat ja vestlust APIs |
 | **Allikas / probleemid** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Nõuab**                | VS kood 1.104 + (1.122 +, et seda kasutada ilma GitHub sisselogimise või Copilot plaanita)                                    |
-| **Praegune väljalase**   | OmniCopilot v1.5.5 mõlemas poes (välja antud 2026-12-13)                                                                      |
+| **Praegune väljalase**   | OmniCopilot v1.5.6 mõlemas poes (välja antud 2026-12-29)                                                                      |
 
 Salvesta hetktõmmis** 2026-12-02 (13:25 UTC)** , praegune väljalase:** 54 469 Marketplace'i installi** ja** 23 856 avatud VSX allalaadimist** . Need on erinevad poemõõdikud, mitte kombineeritud kasutajate arv. Allikad: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ja [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Avatud VSX saadavus ei loo iseenesest ühilduvust kõigi seda registrit kasutavate redaktoritega. Kontrollige toimetaja vestluse ja keelemudeli API tuge.
 
-> **BYOK vestluse jaoks VS koodiga 1.122 +Copilot tellimust pole vaja.** Microsoft toetab vestlust, tööriistu ja MCP ilma GitHub -sisselogimiseta, kui pakkuja on konfigureeritud. VS koodi 1.104–1.121 puhul laiendus töötab endiselt, kuid VS kood nõuab sisselogitud Copilot plaani. Tekstisisesed soovitused ja manustamispõhised funktsioonid jäävad pakkuja API välja ja nõuavad endiselt Copilot; Copilot Business/Enterprise administraatorid saavad poliitika alusel keelata kolmanda osapoole mudelipakkujad; kahvel näitab mudeleid ainult siis, kui see rakendab vestluse pakkuja API. Ülevalpoolne teenusepakkuja kasutamine võib siiski hõlmata tasusid. Vaadake [VS Code 1.122 väljalaskemärkmeid](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [keelemudeli juhendit](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **BYOK vestluse jaoks VS koodiga 1.122 +Copilot tellimust pole vaja.** Microsoft toetab vestlust, tööriistu ja MCP ilma GitHub-sisselogimiseta, kui pakkuja on konfigureeritud. VS koodi 1.104–1.121 puhul laiendus töötab endiselt, kuid VS kood nõuab sisselogitud Copilot plaani. Tekstisisesed soovitused ja manustamispõhised funktsioonid jäävad pakkuja API välja ja nõuavad endiselt Copilot; Copilot Business/Enterprise administraatorid saavad poliitika alusel keelata kolmanda osapoole mudelipakkujad; kahvel näitab mudeleid ainult siis, kui see rakendab vestluse pakkuja API. Ülevalpoolne teenusepakkuja kasutamine võib siiski hõlmata tasusid. Vaadake [VS Code 1.122 väljalaskemärkmeid](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ja [keelemudeli juhendit](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Seadistamine
 
-1. **Jookse OmniRoute** — `npm install -g omniroute && omniroute` ( `http://localhost:20128` armatuurlaud).
+1. **Jookse OmniRoute** : installige see `npm install -g --ignore-scripts --include=optional omniroute`, seejärel käivitage `omniroute` (armatuurlaud `http://localhost:20128`).
 2. **Installige laiendus** — otsige "OmniRoute" laienduste vaates.
 3. **Ühendage** — säilita `http://localhost:20128` vaikeväärtus või määra serveri URL ja API võtmed**OmniRoute: halda ühendust** .
 4. **Valige mudel** — Copilot Vestlus → mudelivalija →** Halda mudeleid…** →**OmniRoute** , seejärel märkige, mida soovite.
@@ -32,7 +32,7 @@ Avatud VSX saadavus ei loo iseenesest ühilduvust kõigi seda registrit kasutava
 Ühendusseadete vaatamiseks avage**OmniRoute ikooni tegevusribal** (või käivitage `OmniRoute: Manage Connection`) ja määrake:
 
 - **Server URL** — serveri juur, nt `http://omniroute.example.com:20128`. `/v1` järelliide on lisatud laiendiga; ära lisa seda.
-- **API võti** — on nõutav, kui serveri järelduste autentimispoliitika seda nõuab. Salvestatud VS -koodi kaudu SecretStorage, mitte kunagi `settings.json`; saadaval on tööruumipõhised võtmed. Kasutage nende mudelite jaoks volitatud võtit, mida soovite eksponeerida.
+- **API võti** — on nõutav, kui serveri järelduste autentimispoliitika seda nõuab. Salvestatud VS-koodi kaudu SecretStorage, mitte kunagi `settings.json`; saadaval on tööruumipõhised võtmed. Kasutage nende mudelite jaoks volitatud võtit, mida soovite eksponeerida.
 
 Laiendus pakub ka ühenduse indikaatorit, mudeli värskendust, mudeli konteksti ja hinnakujunduse metaandmeid (kaasa arvatud kombinatsioonid), voogesitatud põhjendusi koos** Mõtlemispingutus** VS koodi 1.120 + menüü, olekuriba päevalimiidi indikaator ja kasutuspaneel (OmniRoute 3.8.50 +), CLI konfiguratsioon ja valikuline armatuurlaua vahekaart. Valitud mudel ja serveripoliitika määravad kasutatavad võimalused.
 
@@ -87,7 +87,7 @@ npm start
 | Kuidas installisite        | Kas saate manustamise lubada?                                                                                                 |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Allikast                   | Määrake muutuja build käsule, nagu ülal                                                                                       |
-| `npm install -g omniroute` | Avaldatud pakett tarnib selle asemel allikast koostatud — komplekti                                                           |
+| npm globaalne installimine | Avaldatud pakett tarnib selle asemel allikast koostatud — komplekti                                                           |
 | Docker pilt                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hubi eelehitatud pilt ei ole manustatud |
 
 Ilma manustamata järguta keeldub leht raamistamast, laiendus tuvastab vastuse päistest selle ja naaseb välisesse brauserisse — miski ei katke, ja see ütleb seda ühe korra. Vt [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) ja väljasta [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).

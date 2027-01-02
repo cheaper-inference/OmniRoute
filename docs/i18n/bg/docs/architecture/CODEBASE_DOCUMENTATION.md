@@ -88,7 +88,7 @@ src/
 
 ### 3.1 `src/app/` — App Router
 
-App Router разкрива както таблото UI, така и public/management HTTP API. има** няма глобален междинен софтуер** — прихващането се извършва за всеки маршрут.
+App Router разкрива както таблото UI, така и public/management HTTP API. Има** няма глобален междинен софтуер** — прихващането се извършва за всеки маршрут.
 
 Сегменти от най-високо ниво под `src/app/`:
 
@@ -245,7 +245,7 @@ Route → CORS preflight → Zod body validation → optional auth
       → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` е съвместима повърхност в стил Gemini (тънка обвивка, която се превежда в същия тръбопровод `open-sse/handlers/` ).
+`v1beta/` е съвместима повърхност в стил Gemini (тънка обвивка, която се превежда в същия `open-sse/handlers/` тръбопровод).
 
 ### 3.2 `src/lib/` — Основни библиотеки
 
@@ -259,7 +259,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `auth/`           | `managementPassword.ts` (нулиране на парола/хеширане)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `batches/`        | OpenAI Партиди API услуга (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `catalog/`        | синхронизиране на каталог OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `cloudAgent/`     | Регистър на облачен агент: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `cloudAgent/`     | Регистър на облачни агенти: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `combos/`         | Помощници за комбинирана резолюция                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `compliance/`     | Одит + доставчика: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `config/`         | Лепило за конфигурация по време на изпълнение                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -308,7 +308,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 #### 3.2.1 `src/lib/db/`
 
-Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL журналиране).** Never write raw SQL in routes or handlers** — go through these modules.
+Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL журналиране).** Никога не пишете необработен SQL в маршрути или манипулатори** — премине през тези модули.
 
 ![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
@@ -318,13 +318,13 @@ Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL жур
 
 `migrations/` съдържа 291 версионирани `.sql` файла (идемпотентни, транзакционни) и се изпълнява от `migrationRunner.ts` при зареждане.
 
-Таблици, създадени през миграциите (общо 123):
+Някои от таблиците, които миграциите създават:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
 
 ### 3.3 `src/domain/` — Домейн слой
 
-Domain services and evaluation contracts. Някои модули се извикват от пътя на жива заявка; others remain standalone contracts. Не предполагайте, че цялата тази директория е свободна от I/O или че промяната на всеки модул засяга производствения маршрут.
+Домейн услуги и договори за оценка. Някои модули се извикват от пътя на жива заявка; други остават самостоятелни договори. Не предполагайте, че цялата тази директория е свободна от I/O или че промяната на всеки модул засяга производствения маршрут.
 
 Повърхностите на политиката на живо са `src/shared/utils/apiKeyPolicy.ts` и `src/sse/handlers/chat/resolvedModelPolicy.ts`. Боравенето с комбо на живо и целевата резолюция използват `open-sse/services/combo.ts`. Тестваните `policyEngine.ts` и `comboResolver.ts` договори, заедно с `src/lib/container.ts`, не са окабеляването на инспектирания път на заявката за чат. Дръжте ги отделно от тези активни повърхности, когато планирате промяна на маршрута.
 
@@ -373,7 +373,7 @@ server/
 - `contracts/` — публични API договори, изпратени до npm.
 - `types/` — споделени TS типове.
 - `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`, `a11yAudit.ts`, плюс таблото hooks/components под `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
-- `components/` — компонентът на таблото API (`index.tsx` варел: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Примитивите са адаптери над комплекта на доставчика (`packages/ui-kit`, импортиран от подпътеката на компонента като `@omniroute/ui-kit/button`), така че екраните запазват своите импортирания, докато маркирането е на комплекта. Обвивката е `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (комплект `SidebarProvider`/`SidebarInset`) с `Sidebar.tsx` и `Header.tsx`; иконите преминават през `Icon.tsx` и `constants/iconMap.ts`. Вижте `docs/architecture/DESIGN_SYSTEM.md`.
+- `components/` — компонентът на таблото API (`index.tsx` варел: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Примитивите са адаптери над доставяния комплект (`packages/ui-kit`, импортиран от подпът на компонент като `@omniroute/ui-kit/button`), така че екраните запазват своите импортирания, докато маркирането е на комплекта. Обвивката е `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (комплект `SidebarProvider`/`SidebarInset`) с `Sidebar.tsx` и `Header.tsx`; иконите преминават през `Icon.tsx` и `constants/iconMap.ts`. Вижте `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
@@ -402,7 +402,7 @@ open-sse/
 | Манипулатор             | Цел                                                                                                       |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | Основен канал за чат (кеш, ограничение на скоростта, комбинирано маршрутизиране, изпращане на изпълнител) |
-| `responsesHandler.ts`   | OpenAI Отговори API входна точка                                                                          |
+| `responsesHandler.ts`   | OpenAI Responses API входна точка                                                                         |
 | `embeddings.ts`         | Вграждания                                                                                                |
 | `imageGeneration.ts`    | Генериране на изображения                                                                                 |
 | `audioSpeech.ts`        | Преобразуване на текст в реч                                                                              |
@@ -437,27 +437,27 @@ open-sse/
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Отговори API ↔ Преобразувател на завършвания на чат (използван от маршрута `responses/` catch-all).
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ Преобразувател на завършвания на чат (използван от маршрута `responses/` catch-all).
 
 ### 4.5 `open-sse/services/`
 
 Акценти (пълният списък под `open-sse/services/`):
 
-| Загриженост                      | файлове                                                                                                                                                                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Комбинирано маршрутизиране       | `combo.ts` (22 стратегии), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| Auto Combo двигател              | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Устойчивост                      | `accountFallback.ts` (cooldown + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
-| Квоти                            | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Кеширане                         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Интелигентност за маршрутизиране | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Обработка на модела              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Компресия                        | `compression/` — окабеляване на двигателя с пълна компресия                                                                                                                                                                                              |
-| Токен + сесия                    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Ниво / манифест                  | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / мрежа                       | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Партиди                          | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Използване                       | `usage.ts`                                                                                                                                                                                                                                               |
+| Загриженост                      | файлове                                                                                                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Комбинирано маршрутизиране       | `combo.ts` (22 стратегии), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                              |
+| Auto Combo двигател              | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| Устойчивост                      | `accountFallback.ts` (cooldown + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
+| Квоти                            | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| Кеширане                         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| Интелигентност за маршрутизиране | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| Обработка на модела              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| Компресия                        | `compression/` — окабеляване на двигателя с пълна компресия                                                                                                                                                                                       |
+| Токен + сесия                    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| Ниво / манифест                  | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / мрежа                       | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| Партиди                          | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| Използване                       | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| Директория                                           | Тип                                                                                                                    |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Модулни тестове чрез вградения инструмент за тестове на Node (1821 файла плюс поддиректории `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | Тестове между модули и за състоянието на БД                                                                            |
-| `tests/e2e/`                                         | Тестове на потребителския интерфейс с Playwright                                                                       |
-| `tests/e2e/protocol-clients.test.ts`                 | Цялостни тестове на протоколите MCP/A2A                                                                                |
-| `tests/translator/`                                  | Тестове, специфични за преводача                                                                                       |
-| `tests/security/`                                    | Регресионни тестове за сигурността                                                                                     |
-| `tests/load/`                                        | Тестове за натоварване и устойчивост                                                                                   |
-| `tests/golden-set/`                                  | Референтни резултати за регресионни тестове на преводача                                                               |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | Помощни ресурси                                                                                                        |
+| Справочник                                           | Тип                                                                                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | Единични тестове чрез Node собствен тестов инструмент (1821 файла, плюс `api/`, `auth/`, `authz/` поддиректории) |
+| `tests/integration/`                                 | Междумодулни тестове за състояние + DB                                                                           |
+| `tests/e2e/`                                         | Playwright UI тестове                                                                                            |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A протокол e2e                                                                                             |
+| `tests/translator/`                                  | Специфични тестове за преводача                                                                                  |
+| `tests/security/`                                    | Регресии на сигурността                                                                                          |
+| `tests/load/`                                        | Тестове за натоварване / стрес                                                                                   |
+| `tests/golden-set/`                                  | Референтни резултати за регресии на транслатора                                                                  |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | поддръжка                                                                                                        |
 
-Често използвани команди:
+Общи команди:
 
-| Команда                                                  | Какво изпълнява                                                                    |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run test:unit`                                      | Всички `tests/unit/*.test.ts` чрез инструмента за тестове на Node (паралелност 10) |
-| `npm run test:vitest`                                    | Набор от тестове с Vitest (MCP, autoCombo, кеш)                                    |
-| `npm run test:e2e`                                       | Набор от UI тестове с Playwright                                                   |
-| `npm run test:protocols:e2e`                             | Цялостни тестове на протоколите MCP + A2A                                          |
-| `npm run test:coverage`                                  | Праг за покритие (≥60% редове/инструкции/функции/разклонения)                      |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Изпълнение на един файл                                                            |
+| командване                                                                                                                                    | Какво работи                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | Всички `tests/unit/*.test.ts` чрез Node test runner (конкурентност 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest пакет (MCP, autoCombo, кеш)                                     |
+| `npm run test:e2e`                                                                                                                            | Playwright UI пакет                                                    |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A протокол e2e                                                 |
+| `npm run test:coverage`                                                                                                                       | Порта за покритие (≥ 60% lines/statements/functions/branches)          |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Изпълнение на един файл                                                |
 
 ---
 

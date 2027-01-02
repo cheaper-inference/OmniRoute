@@ -4,11 +4,9 @@
 
 ---
 
-AgentBridge yra „OmniRoute“ MITM („Man-in-the-Middle“, tarpininko) tarpinis serveris, kuris perima HTTPS srautą iš IDE DI agentų ir nukreipia jį per „OmniRoute“ vieningą maršruto parinkimo variklį. Jis palaiko **10 IDE agentų** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code ir Trae (tiriama) — todėl „OmniRoute“ yra plačiausią DI programavimo pagalbinių priemonių aprėptį rinkoje siūlantis MITM tarpinis serveris.
+AgentBridge yra OmniRoute MITM (žmogus viduryje) tarpinis serveris. Jis perima HTTPS srautą iš IDE AI agentų, įrašo jį į eismo inspektorių ir per OmniRoute maršruto parinkimo variklį siunčia užklausas, turinčias modelio susiejimą. Modelių atvaizdavimas veikia su Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code ir atviruoju kodu. Kiro atveju AgentBridge perima tik `api.anthropic.com`, o ne pagrindinius kompiuterius, kuriuos Kiro skelbia. Cursor ir Zed yra tik užfiksuoti, o Trae vis dar tiriamas. 4 paragrafe pateikiama išsami informacija apie kiekvieną agentą.
 
-**Valdymo skydelio vieta:** `/dashboard/tools/agent-bridge`
-**Šoninės juostos grupė:** Įrankiai (po „Cloud Agents“)
-**Taip pat žr.:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — stebėkite visą perimtą srautą realiuoju laiku; `docs/security/MITM-TPROXY-DECRYPT.md` (git; nekompiliuojama į `/docs`) — Linux TPROXY skaidraus iššifravimo fiksavimo režimas, valdomas per `/api/tools/agent-bridge/tproxy` maršrutą.
+**Prietaisų skydelio vieta:** `/dashboard/tools/agent-bridge`** Šoninės juostos grupė:** Įrankiai (po Cloud Agents)** Taip pat žiūrėkite:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — stebėti visą perimtą srautą realiuoju laiku; `docs/security/MITM-TPROXY-DECRYPT.md` (git; nesudaryta į `/docs`) — Linux TPROXY skaidriai iššifruoja fiksavimo režimą, kurį skatina `/api/tools/agent-bridge/tproxy` maršrutas.
 
 ---
 
@@ -16,14 +14,14 @@ AgentBridge yra „OmniRoute“ MITM („Man-in-the-Middle“, tarpininko) tarpi
 
 ### Kas yra AgentBridge?
 
-Kai IDE agentas (pvz., GitHub Copilot, Cursor, Claude kodas) atlieka API skambutį, jis tiesiogiai prisijungia prie AI tiekėjo prieš srovę (OpenAI, Anthropic ir kt.). AgentBridge perima tą ryšį skaidriai TLS lygiu — nereikalaujant jokio agento konfigūracijos keitimo — ir perrašo užklausą per OmniRoute.
+Kai IDE agentas (pvz., GitHub Copilot, Cursor, Claude Code) atlieka API skambutį, jis tiesiogiai prisijungia prie AI tiekėjo prieš srovę (OpenAI, Anthropic ir kt.). AgentBridge pertraukia tą ryšį skaidriai TLS lygiu — nereikalaujant jokių agento konfigūracijos pakeitimų. Užklausa, kurios modelis turi išsaugotą atvaizdavimą, patenka į OmniRoute; bet kokia kita užklausa nepakeista pirminiam teikėjui.
 
 Tai reiškia, kad galite:
 
-- **Peradresuokite bet kurį agentą bet kuriam teikėjui** : Copilot kalbi su OpenAI? Nukreipkite jį į Anthropic Claude, Gemini arba bet kurį iš OmniRoute 590 teikėjų.
-- **Taikykite modelių atvaizdus** : `gemini-3-flash` → `claude-sonnet-4.7` skaidriai prižiūrėtojo lygyje.
+- **Nukreipkite agentą į kitą teikėją** (agentai, palaikantys kartografavimą, žr. §4): Copilot prašo OpenAI modelio? Nusiųskite jį Anthropic Claude, Gemini arba bet kuriam iš OmniRoute 590 teikėjų.
+- **Taikykite modelių atvaizdus** : `gemini-3-flash` → `claude-sonnet-4.7`, nekeičiant agento.
 - **Stebėkite visą agento srautą** : kiekvienas perimtas prašymas paskelbiamas [eismo inspektoriui](./TRAFFIC_INSPECTOR.md).
-- **Taikykite OmniRoute atsparumą** : kombinuotas maršruto parinkimas, grandinės pertraukikliai, atsarginės dalys ir išlaidų stebėjimo darbai, skirti IDE agentų srautui.
+- **Taikykite OmniRoute atsparumą** : kombinuotas maršruto parinkimas, grandinės pertraukikliai, atsarginės dalys ir susietų užklausų sąnaudų sekimo darbai.
 
 ### Padėties nustatymas prieš rinką
 
@@ -31,11 +29,11 @@ Tai reiškia, kad galite:
 | ------------------------------ | :----------------: | :------: | :-----------: | :-----------------------: |
 | Antigravity                    |         ✓          |    ✓     |       —       |             ✓             |
 | GitHub Copilot                 |         ✓          |    ✓     |       —       |             ✓             |
-| Kiro (AWS)                     |         ✓          |    ✓     |       —       |             ✓             |
+| Kiro (AWS)                     |         ✓          |    ✓     |       —       |     Ribotas (žr. §4)      |
 | OpenAI Codex                   |         —          |    ✓     |       —       |             ✓             |
-| Cursor IDE                     |         ✓          |    ✓     |       —       |             ✓             |
-| Zed Industries                 |         —          |    ✓     |       —       |             ✓             |
-| Claude kodas                   |         —          |    —     |       ✓       |             ✓             |
+| Cursor IDE                     |         ✓          |    ✓     |       —       |      Tik užfiksuoti       |
+| Zed Industries                 |         —          |    ✓     |       —       |      Tik užfiksuoti       |
+| Claude Code                    |         —          |    —     |       ✓       |             ✓             |
 | Atidaryti kodą                 |         —          |    —     |       ✓       |             ✓             |
 | Trae                           |         —          |    —     |       —       |        🔍 Tiriant         |
 | Prietaisų skydelis UI          |         ✓          |    ✗     |       ✗       |             ✓             |
@@ -52,55 +50,42 @@ Tai reiškia, kad galite:
 ### 2.1 Komponentų apžvalga
 
 ```
-IDE agentas (VS Code / Cursor / kt.)
-    │  HTTPS (prievadas 443)
+IDE Agent (VS Code / Cursor / etc.)
+    │  HTTPS (port 443)
     ▼
-/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS peradresavimas
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS redirect
     │
     ▼
-src/mitm/server.cjs  (prievadas 443, CJS antrinis procesas)
-    │  nustato paskirties vietą pagal Host antraštės SNI
-    │  generuoja kiekvienam SNI skirtą TLS sertifikatą, pasirašytą AgentBridge CA
-    ├── Atitinka apėjimo sąrašą? → TCP tiesioginis perdavimas (be iššifravimo)
-    ├── Atitinka paskirties vietą? → fetch → OmniRoute maršrutizatorius (prievadas 20128)
+src/mitm/server.cjs  (port 443, CJS child process)
+    │  resolves target by Host header SNI
+    │  generates per-SNI TLS cert signed by AgentBridge CA
+    ├── Bypass list match? → TCP passthrough (no decrypt)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
-    │               ├── maskSecrets() užklausos turiniui / antraštėms
-    │               ├── TrafficBuffer.push() — paskelbia srauto inspektoriuje
+    │               ├── maskSecrets() on request body/headers
+    │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
     │               └── fetchRouter() → /v1/chat/completions
-    └── Nėra atitikmens? → TCP tiesioginis perdavimas (be iššifravimo)
+    └── No match? → TCP passthrough (no decrypt)
 ```
 
 ### 2.2 MITM serveris (`src/mitm/server.cjs`)
 
-Pagrindinis MITM serveris veikia kaip Node.js CJS antrinis procesas (kad nereikėtų perrašyti esamos CJS kodų bazės). Jis:
+Pagrindinis MITM serveris veikia kaip Node.js CJS antrinis procesas (kad būtų išvengta esamos CJS kodų bazės perrašymo). Tai:
 
-- Klausosi 443 prievado (reikia privilegijų arba `authbind`/`setcap`)
-- Priima CONNECT tunelius iš OS (per `/etc/hosts` DNS peradresavimą)
-- Generuoja kiekvienam SNI skirtus TLS sertifikatus, pasirašytus AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
-- Pagal Host antraštę nustato paskirties agentą, naudodamas `targets/index.ts` registrą
-- Per HTTP perduoda užklausas TypeScript apdorojimo sluoksniui adresu `http://127.0.0.1:20128`
+- Klausosi per 443 prievadą (reikia privilegijų arba `authbind`/`setcap`)
+- Gauna CONNECT tunelius iš OS (per `/etc/hosts` DNS peradresavimą)
+- Generuoja pagal SNI TLS sertifikatus, pasirašytus AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
+- Išsprendžia tikslinį agentą pagal pagrindinio kompiuterio antraštę per `targets/index.ts` registrą
+- Išsiunčiama į TypeScript tvarkyklės sluoksnį per HTTP į `http://127.0.0.1:20128`
 
-`TARGET_HOSTS` įkeliamas iš `DATA_DIR/mitm/targets.json` (paleidimo metu įrašo `targets/index.ts`), todėl galima dinamiškai atnaujinti neperleidžiant CJS serverio.
+`TARGET_HOSTS` įkeliamas iš `DATA_DIR/mitm/targets.json` (parašė `targets/index.ts` įkrovos metu), leidžiantis dinamiškai atnaujinti neperkraunant CJS serverio.
 
-> **Šakninio CA modelis (#6684).** Anksčiau aprašytas kiekvienam SNI skirto sertifikato, pasirašyto CA,
-> modelis yra #6684 pridėtas išliekantis šakninio CA modelis (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`, pakartotinai naudojantis CA / galutinio sertifikato kriptografiją, kurios
-> veikimas jau patvirtintas TPROXY faile `src/mitm/tproxy/dynamicCert.ts`) — jis pakeičia
-> senesnį vieną statinį savarankiškai pasirašytą galutinį sertifikatą (`src/mitm/cert/generate.ts`, vis dar
-> apribotą tik antigravity pagrindiniais kompiuteriais), kurį nurodo diske esanti `server.crt`/`server.key`
-> pora. **Perkėlimo elgsena**: naujame diegime (be ankstesnio
-> `server.crt`) šakninio CA modelis gaunamas automatiškai; diegimas, kuriame jau
-> pasitikima senuoju statiniu galutiniu sertifikatu, jį naudoja tol, kol operatorius nustato
-> `MITM_ROOT_CA_ENABLED=true` ir iš naujo paleidžia tiltą (`src/mitm/cert/migration.ts`
-> yra grynoji sprendimo funkcija — patikimas MITM CA, galintis pasirašyti galutinį sertifikatą
-> **bet kuriam** pagrindiniam kompiuteriui, turi gerokai daugiau galių nei senasis fiksuoto SAN galutinis
-> sertifikatas, todėl perjungimas niekada neatliekamas nepastebimai diegime, kuriame juo jau pasitikima). CA sertifikatas įdiegiamas
-> į tą pačią `omniroute-mitm.crt` patikimumo saugyklos vietą, kurią naudojo senasis galutinis sertifikatas
-> (`cert/install.ts::installCaCert`) — dvigubo pasitikėjimo valyti nereikia.
+> **Root-CA modelis (#6684).** Aukščiau pateiktas SNI sertifikato, kurį pasirašė CA, aprašymas yra išlikęs šakninio CA modelis, pridėtas į #6684 (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, pakartotinai naudojant CA/leaf kriptovaliutą, jau patikrintą TPROXY in `src/mitm/tproxy/dynamicCert.ts`) — jis pakeičia senesnį `src/mitm/cert/generate.ts` statinį savarankiškai pasirašytą lapą, vis dar bardvity, kad priegloba `server.crt`/`server.key` pora diske rodo.** Migracijos elgesys** : naujas diegimas (be išankstinio `server.crt`) automatiškai gauna root CA modelį; diegimas, kuris jau pasitikėjo senu statiniu lapu, jį naudoja tol, kol operatorius nustato `MITM_ROOT_CA_ENABLED=true` ir iš naujo paleidžia tiltą (`src/mitm/cert/migration.ts` yra gryna sprendimo funkcija — patikima MITM CA kuri gali pasirašyti lapą** bet koks** pagrindinis kompiuteris yra materialiai galingesnis nei senas fiksuotas SAN lapas, todėl jungiklis niekada netyla jau patikimai įdiegiant). CA sertifikatas įdiegiamas į tą patį `omniroute-mitm.crt` Trust-store“ lizdą, kuriame buvo naudojamas senasis lapas (`cert/install.ts::installCaCert`) — nereikia atlikti dvigubo patikimumo valymo.
 
-### 2.3 Bazinė apdorojimo klasė (`src/mitm/handlers/base.ts`)
+### 2.3 Rankenėlės bazė (`src/mitm/handlers/base.ts`)
 
-Visi agentų apdorojimo moduliai išplečia `MitmHandlerBase`:
+Visi agentų tvarkytojai išplečia `MitmHandlerBase`:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -113,15 +98,15 @@ export abstract class MitmHandlerBase {
     mappedModel: string
   ): Promise<void>;
 
-  // Apsaugoti pagalbiniai metodai: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+  // Protected helpers: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
 }
 ```
 
-Kiekvienas apdorojimo modulis prieš tarpinį perdavimą iškviečia `hookBufferStart()`, o užbaigęs — `hookBufferUpdate()`. Šie metodai į `globalTrafficBuffer` įtraukia `InterceptedRequest` įrašus (žr. [Srauto inspektorius](./TRAFFIC_INSPECTOR.md) §4).
+Kiekvienas tvarkytojas iškviečia `hookBufferStart()` prieš tarpinį serverį ir `hookBufferUpdate()` baigęs. Tai stumia `InterceptedRequest` įrašus į `globalTrafficBuffer` (žr. [Eismo inspektorių](./TRAFFIC_INSPECTOR.md) §4).
 
-### 2.4 Paskirties vietų registras (`src/mitm/targets/`)
+### 2.4 Tikslų registras (`src/mitm/targets/`)
 
-Kiekvienas agentas turi deklaratyvų paskirties vietos failą:
+Kiekvienas agentas turi deklaratyvų tikslinį failą:
 
 ```ts
 // src/mitm/targets/copilot.ts
@@ -137,49 +122,46 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Registras (`targets/index.ts`) eksportuoja `ALL_TARGETS` ir paleidimo metu sukuria `DATA_DIR/mitm/targets.json`.
+Registras (`targets/index.ts`) eksportuoja `ALL_TARGETS` ir išleidžia `DATA_DIR/mitm/targets.json` įkrovos metu.
 
-### 2.5 Tiesioginis perdavimas ir apėjimo sąrašas (`src/mitm/passthrough.ts`)
+### 2.5 Praėjimo ir apėjimo sąrašas (`src/mitm/passthrough.ts`)
 
-**Apėjimo sąrašas** (tikrinamas pirmiausia ir turi pirmenybę prieš paskirties vietos atitiktį):
+**Apėjimo sąrašas** (pirmiausia pažymėta, turint pirmenybę prieš tikslinę atitiktį):
 
-- Numatytieji šablonai: bankų pagrindiniai kompiuteriai, `.gov.`, OAuth / SSO teikėjai (Okta, Auth0) ir kt.
-- Naudotojo šablonai: saugomi DB lentelėje `agent_bridge_bypass`
-- Apeiti pagrindiniai kompiuteriai gauna skaidrų TCP tunelį — TLS **niekada neiššifruojamas**
+- Numatytieji modeliai: bankininkystės prieglobos, `.gov.`, OAuth/SSO teikėjai (Okta, Auth0) ir kt.
+- Vartotojų modeliai: saugomi DB lentelėje `agent_bridge_bypass`
+- Apeiti šeimininkai gauna skaidrų TCP tunelį — TLS is** niekada nebuvo iššifruotas**
 
-**Numatytasis tiesioginis perdavimas** (nėra paskirties vietos atitikties ir nėra apėjimo sąraše):
+**Numatytasis perėjimas** (nėra tikslo atitikties ir nėra aplinkkelio):
 
-- Taip pat gauna TCP tunelį — ryšiai niekada nenutraukiami
-- Neleidžia AgentBridge trikdyti bendro sistemos HTTPS srauto
+- Taip pat gauna TCP tunelį — jungtys niekada nenutrūksta
+- Neleidžia AgentBridge sutrikdyti bendros sistemos HTTPS srauto
 
-Maršruto parinkimo pirmumas:
+Maršruto pirmenybė:
 
 ```
-apėjimo sąrašas → paskirties vietos atitiktis → tiesioginis perdavimas
+bypass list → target match → passthrough
 ```
 
-### 2.6 Išorinio serverio CA sertifikatas (`src/mitm/upstreamTrust.ts`)
+### 2.6 CA sertifikatas (`src/mitm/upstreamTrust.ts`)
 
-Įmonių tinklo aplinkoms, naudojančioms pasirinktinį CA:
+Įmonės tinklo aplinkai su pasirinktiniu CA:
 
 ```bash
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Kai nustatyta, `undici` visuotinis dispečeris sukonfigūruojamas naudojant papildomą CA sertifikatą, todėl AgentBridge gali pasiekti išorinius teikėjus per įmonės TLS užbaigimo tarpinius serverius.
+Kai nustatyta, sukonfigūruojamas `undici` pasaulinis dispečeris su papildomu CA sertifikatu, leidžiančiu AgentBridge pasiekti tiekėjus per įmonės TLS nutraukimo tarpinius serverius.
 
-### 2.7 Paslapčių maskavimas (`src/mitm/maskSecrets.ts`)
+### 2.7 Slaptas maskavimas (`src/mitm/maskSecrets.ts`)
 
-Nepriklausomas švarios patalpos skaitytuvas pritaikomas užklausų turiniui ir kredencialų antraštėms
-**prieš** jiems patenkant į srauto inspektoriaus buferį ar bet kurį žurnalą. Jis atlieka vieną tiesinį perėjimą:
+Nepriklausomas švarios patalpos skaitytuvas taikomas užklausų įstaigoms ir kredencialų antraštėms** prieš** jie patenka į eismo inspektoriaus buferį arba bet kurį žurnalą. Jis atlieka vieną linijinį praėjimą:
 
-- `sk-` / `ak-` / `pk-` prefiksais prasidedantys prieigos raktai (OpenAI / Anthropic stiliaus)
-- RFC 6750 `Authorization: Bearer <token>` kredencialai, pirmenybę teikiant visam prieigos raktui
-- Bendrieji ilgi nepermatomi prieigos raktai (≥40 simbolių), įskaitant formas su taškais ir užpildymu
+- `sk-` / `ak-` / `pk-` žetonai su priešdėliu (OpenAI/Anthropic-style)
+- RFC 6750 `Authorization: Bearer <token>` kredencialai, kurių pirmenybė teikiama visam žetonui
+- Bendrieji ilgi nepermatomi žetonai (≥ 40 simbolių), įskaitant taškuotas ir paminkštintas formas
 
-`sanitizeHeaders()` išsaugotus pavadinimus paverčia mažosiomis raidėmis, deterministiškai sujungia masyvų reikšmes, pašalina
-bendrą tarpinių mazgų / kadravimo draudžiamųjų elementų sąrašą (įskaitant tarpinio serverio autentifikavimą), visiškai paslepia `cookie` ir
-`set-cookie`, o kredencialų reikšmes perduoda skaitytuvui.
+`sanitizeHeaders()` rašo mažosiomis raidėmis išsaugotus pavadinimus, deterministiškai sujungia masyvo reikšmes, atmeta bendrinamą hop-by-hop/framing denylist (įskaitant tarpinio serverio autentifikavimą), visiškai redaguoja `cookie` ir `set-cookie` ir perduoda kredencialų reikšmes skaitytuvui.
 
 ---
 
@@ -225,12 +207,14 @@ Arba naudokite mygtuką „Trust Cert“ prietaisų skydelyje (paleidžia atitin
 
 #### Elektronų pagrindu sukurta IDEs nepaiso OS pasitikėjimo saugyklos (`NODE_EXTRA_CA_CERTS`)
 
-Kai kurie IDEs — pastebimai**Antigravity IDE** , ir kitos Electron / VS kodo sukurtos programos — sujungia savo Node.js vykdymo laiką, kuris** nesikreipia į OS pasitikėjimo parduotuvę** siunčiamiems `fetch`/HTTPS. Pakanka pasitikėti CA OS/NSS lygiu IDE gimtajam** backend** (pvz., Go kalbos serveris, kuris naudoja OS CA paketą. Pranešama, kad Antigravity 2.25.0 versijoje esantis macOS atmeta OS patikimą CA, žr. Žinomi apribojimai §5), bet**Electron priekinė dalis** vis tiek nepavyks TLS — ji pasirodo, nes programa _atsijungiama_ arba rodoma _"ryšio klaida"_, net jei MITM žurnale rodomi užpakalinės programos įkrovos iškvietimai, grąžinantys `200`. Būtina atlikti du veiksmus ir abu svarbūs:
+Kai kurie IDEs — ypač**Antigravity IDE** , ir kitos Electron / VS kodo sukurtos programos — sujungia savo Node.js vykdymo laiką, kuris** nesikreipia į OS pasitikėjimo parduotuvę** siunčiamiems `fetch` /HTTPS. Pakanka pasitikėti CA OS/NSS lygiu IDE gimtajam** backend** (pvz., Go kalbos serveris, kuris naudoja OS CA paketą. Buvo pranešta, kad Antigravity 2.25.0 versijoje esantis macOS atmeta OS patikimą CA, žr. Žinomi apribojimai §5), bet**Electron priekinė dalis** vis tiek nepavyks TLS — ji pasirodo, nes programa _atsijungiama_ arba rodoma _"ryšio klaida"_, net jei MITM žurnale rodomi užpakalinės programos įkrovos iškvietimai, grąžinantys `200`. Būtina atlikti du veiksmus ir abu svarbūs:
 
 1. Aiškiai nurodykite vykdymo laiką į CA :
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Paleiskite IDE iš to apvalkalo.** Paleidus jį iš darbalaukio piktogramos / Dock / Start meniu** ne** paveldi apvalkalo eksportą, o `~/.config/environment.d/*.conf` taikoma tik po naujo grafinio prisijungimo. Visiškai išjungti IDE pirmąjį — Electron viengubą užraktą reiškia, kad antrasis paleidimas tiesiog sutelkia dėmesį į esamą procesą ir į naują aplinką nepaisoma.
 
 Aukščiau nurodytas OS-trust + NSS veiksmas išlieka būtinas (kai kuriuose autentifikavimo srautuose naudojamas „Chromium“ tinklo dėklas nuskaito kiekvieno vartotojo NSS saugyklą ir turi savo statinius `*.googleapis.com` kaiščius, kuriuos vietoje patikimas CA nepaiso). `NODE_EXTRA_CA_CERTS` apima mazgo `fetch` kelią ant jo.
@@ -246,6 +230,8 @@ Kiekvieno agento, kurį norite perimti, API priegloba (-iai) turi nustatyti `127
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
+<a id="34-model-mapping"></a>
+
 ### 3.4 Modelio sudarymas
 
 Naudokite modelio atvaizdavimo lentelę kiekvienoje agento kortelėje, kad nustatytumėte šaltinio → tikslinius susiejimus:
@@ -257,11 +243,15 @@ Naudokite modelio atvaizdavimo lentelę kiekvienoje agento kortelėje, kad nusta
 
 Pakaitos simbolis `*` susieja bet kokį neatpažintą modelį su nurodytu tikslu. Išliko `agent_bridge_mappings` lentelėje.
 
+Įgaliotasis serveris taiko susiejimus tik `src/mitm/_internal/standaloneRouting.cjs` (`AGENT_ROUTE_CONFIG`) išvardytiems keliams, palyginti su visais keliais. Antigravity yra išimtis: bet koks kelias, kuriame yra `:generateContent` arba `:streamGenerateContent` atitikmenys. Bet kuri kita užklausa siunčiama paties agento teikėjui nepakitusi. Agentai pažymėti** Tik užfiksuoti** 4 dalyje tokio kelio nėra: jų užklausos rodomos eismo inspektoriuje, tačiau atvaizdavimas jiems neturi jokios įtakos.
+
+Antigravity atveju čia išsaugotas atvaizdavimas turi viršenybę prieš tą, kurį CLI kodo puslapis arba modelio sinchronizavimas išsaugo tam pačiam modeliui, ir čia išsaugotą `*` prieš bet kurį iš jų. CLI kodo puslapyje nustatytos samprotavimo pastangos vis tiek taikomos, kol Antigravity kortelės atvaizdai vėl neišsaugomi.
+
 > **Patarimas — atrasti tikrą agento modelį IDs.** IDE gali siųsti modelių pavadinimus, kurie skiriasi nuo jo UI etikečių ir kurie keičiasi tarp pagrindinių versijų. Pavyzdžiui**Antigravity 2** siunčia `gemini-3.1-pro-low`, `gemini-pro-agent` ir `gemini-3.1-flash-lite` per laidą — o ne `gemini-2.5-pro` rodomą senesniuose dokumentuose. Siųskite vieną pokalbį be atitinkamo susiejimo: MITM registruoja tikslų gaunamą `model:` ir perduoda užklausą. Susiekite tą pažodinę reikšmę, tada kita užklausa perimama ir nukreipiama į jūsų tikslą.
 
 ### 3.5 Pranešimas apie riziką
 
-AgentBridge perima kredencialus (OAuth prieigos raktus, API raktus), kuriuos IDE naudoja autentifikavimui su aukštesnio srauto teikėjais. Tai yra** užmaskuotas prieš kirtimą** (žr. §2.7), bet yra matomi OmniRouteMITM sluoksniui. Pirmą kartą suaktyvinus kiekvieną agentą, rodomas įspėjimo apie pavojų būdas.
+AgentBridge perima kredencialus (OAuth prieigos raktus, API raktus), kuriuos IDE naudoja autentifikavimui su aukštesnio srauto teikėjais. Tai yra** užmaskuotas prieš kirtimą** (žr. §2.7), bet yra matomi OmniRoute MITM sluoksniui. Pirmą kartą suaktyvinus kiekvieną agentą, rodomas įspėjimo apie pavojų būdas.
 
 ### 3.6 Priežiūra ir diagnostika
 
@@ -279,13 +269,13 @@ Kiekviena agento kortelė taip pat turi savo** Atkurti numatytuosius nustatymus*
 
 **Diagnostikos patikrinimai** (`summarizeDiagnostics()` in `src/mitm/inspector/diagnostics.ts`). Maršrutas paleidžia efektyvų zondą kiekvienam ir pateikia loginius duomenis į gryną suvestinę; grąžinamas vienas `healthy` verdiktas ir užuomina apie nesėkmę:
 
-| Patikrinkite vardą | Ką tai patvirtina                                          | Užuomina apie nesėkmę                                                                                                                                                                     |
-| ------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM serverio procesas aktyvus                             | " MITM serveris neveikia. Paleiskite jį iš AgentBridge skirtuko."                                                                                                                         |
-| `server-reachable` | MITM serveris priima ryšius per savo prievadą (TCP zondas) | " MITM serveris nepriima jungčių savo prievade. Patikrinkite, ar prievadas laisvas ir ar turite privilegijų jį susieti."                                                                  |
-| `cert-exists`      | MITM sertifikatas buvo sugeneruotas diske                  | "Dar nesukurtas joks MITM sertifikatas. Sugeneruokite jį iš AgentBridge skirtuko."                                                                                                        |
-| `cert-trusted`     | MITM šaknis CA yra OS pasitikėjimo parduotuvėje            | " OS parduotuvė nepasitiki MITM šakniniu CA, todėl TLS perėmimas nepavyks. Pasitikėkite sertifikatu iš AgentBridge skirtuko."                                                             |
-| `dns-configured`   | Tikslinių kompiuterių pavadinimai suklastoti `/etc/hosts`  | "Tiksliniai prieglobos pavadinimai nėra suklastoti aplanke /etc/hosts, todėl srautas niekada nepasiekia tarpinio serverio. Įgalinkite DNS agentui (-ams), kurį (-ias) norite užfiksuoti." |
+| Patikrinkite vardą | Ką tai patvirtina                                          | Užuomina apie nesėkmę                                                                                                                                                             |
+| ------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITM serverio procesas aktyvus                             | " MITM serveris neveikia. Paleiskite jį iš AgentBridge skirtuko."                                                                                                                 |
+| `server-reachable` | MITM serveris priima ryšius per savo prievadą (TCP zondas) | " MITM serveris nepriima jungčių savo prievade. Patikrinkite, ar prievadas laisvas ir ar turite privilegijų jį susieti."                                                          |
+| `cert-exists`      | MITM sertifikatas buvo sugeneruotas diske                  | "Dar nesukurtas joks MITM sertifikatas. Sugeneruokite jį iš AgentBridge skirtuko."                                                                                                |
+| `cert-trusted`     | MITM šaknis CA yra OS pasitikėjimo parduotuvėje            | " OS parduotuvė nepasitiki MITM šakniniu CA, todėl TLS perėmimas nepavyks. Pasitikėkite sertifikatu iš AgentBridge skirtuko."                                                     |
+| `dns-configured`   | Tikslinių kompiuterių pavadinimai suklastoti `/etc/hosts`  | "Tiksliniai prieglobos pavadinimai nėra suklastoti /etc/hosts, todėl srautas niekada nepasiekia tarpinio serverio. Įgalinkite DNS agentui (-ams), kurį (-ias) norite užfiksuoti." |
 
 **Našlaičių valstybės reklamjuostė:** kai puslapis aptinka būseną, kurią paliko strigtis (DNS spoof / CA / sistemos tarpinis serveris), kortelėje rodoma geltona reklamjuostė — _"Ankstesnė sesija paliko sistemos būseną (DNS spoof, CA arba sistemos tarpinis serveris). Paleiskite taisymą, kad jį išvalytumėte."_ — ir paryškina** Remontas** mygtuką. `Repair` yra ProxyBridge `--cleanup` vėliavėlės programos lygmens analogas (jis perduoda `repairMitm()` į `src/mitm/manager.ts`).
 
@@ -313,7 +303,7 @@ Eksportuojame tiksliai tris dalis (įtaisytieji numatytieji nustatymai yra sąmo
 }
 ```
 
-**Importavimo elgsena** (`POST /api/tools/agent-bridge/config`): apėjimo šablonai ir agentų atvaizdai** pakeisti didmenine prekyba** ; pridedami pasirinktiniai pagrindiniai kompiuteriai** idempotiškai** (`INSERT OR IGNORE`). Atsakyme nurodoma, kiek jų buvo pritaikyta:
+**Importavimo elgsena** (`POST /api/tools/agent-bridge/config`): apėjimo šablonai ir agentų atvaizdai** pakeisti didmenine prekyba** ; pridedami pasirinktiniai pagrindiniai kompiuteriai** idempotiškai** (`INSERT OR IGNORE`). Failas, kuris daugiau nei vieną kartą susieja tą patį modelį vienam agentui, atmetamas naudojant `400` ir nieko neišsaugoma. Atsakyme nurodoma, kiek jų buvo pritaikyta:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -323,27 +313,36 @@ Kas yra**NOT** konfigūracijoje: serverio veikimo būsena, sertifikavimo keliai,
 
 ---
 
-## §4 Kiekvieno agento informacija
+## §4 Nuoroda vienam agentui
 
-| #   | Agentas            | Būsena        | Perimami pagrindiniai kompiuteriai                                 | Autentifikavimo tipas |
-| --- | ------------------ | ------------- | ------------------------------------------------------------------ | --------------------- |
-| 1   | **Antigravity**    | ✅ Palaikomas | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth        |
-| 2   | **Kiro (AWS)**     | ✅ Palaikomas | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4             |
-| 3   | **GitHub Copilot** | ✅ Palaikomas | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth          |
-| 4   | **OpenAI Codex**   | ✅ Palaikomas | `api.openai.com` (Codex keliai), `chatgpt.com`                     | OpenAI raktas         |
-| 5   | **Cursor IDE**     | ✅ Palaikomas | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth          |
-| 6   | **Zed Industries** | ✅ Palaikomas | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth             |
-| 7   | **Claude Code**    | ✅ Palaikomas | `api.anthropic.com` (pasirenkama)                                  | Anthropic raktas      |
-| 8   | **Open Code**      | ✅ Palaikomas | `openrouter.ai`, `api.openai.com` (zen keliai)                     | API raktas            |
-| 9   | **Trae**           | 🔍 Tiriamas   | Nenustatyta — žr. §8                                               | Nenustatyta           |
+| #   | Agentas            | Būsena           | Šeimininkai perėmė                                                 | Modelio atvaizdavimas taikomas                                                 | Auth tipas       |
+| --- | ------------------ | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------- |
+| 1   | **Antigravity**    | ✅ Palaikoma     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                   | Firebase OAuth   |
+| 2   | **Kiro (AWS)**     | Ribotas (1)      | `api.anthropic.com`                                                | `/v1/messages`                                                                 | AWS SigV4        |
+| 3   | **GitHub Copilot** | ✅ Palaikoma     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                              | GitHub OAuth     |
+| 4   | **OpenAI Codex**   | ✅ palaikoma (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`          | OpenAI raktas    |
+| 5   | **Cursor IDE**     | Tik fiksuoti (3) | `api2.cursor.sh`                                                   | —                                                                              | Cursor OAuth     |
+| 6   | **Zed Industries** | Tik fiksuoti (4) | `api.zed.dev`                                                      | —                                                                              | Zed OAuth        |
+| 7   | **Claude Code**    | ✅ palaikoma (1) | `api.anthropic.com` (pasirinkti)                                   | `/v1/messages`                                                                 | Anthropic raktas |
+| 8   | **Atidaryti kodą** | ✅ Palaikoma     | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` pagal `/zen/v1` ir `/zen/go/v1` | API raktas       |
+| 9   | **Trae**           | 🔍 Tiriant       | TBD — žr. §8                                                       | —                                                                              | TBD              |
+| 10  | **GHE Copilot**    | ✅ palaikoma (5) | jūsų GHE Copilot ryšio prieglobos                                  | tie patys keliai kaip GitHub Copilot                                           | GitHub OAuth     |
 
-### Sąrankos vediklio veiksmai (kiekvienam agentui)
+Susiejimo stulpelis buvo patikrintas kiekvieną kelią siunčiant per tarpinį serverį su netikrais serveriais, o ne su pačių agentų programomis.
 
-Kiekvienoje agento kortelėje yra 3 veiksmų sąrankos vediklis:
+1. Kiro ir Claude Code dalijasi `api.anthropic.com`. Užklausa, kurios `User-Agent` prasideda `claude-cli/` arba `claude-code/` priklauso Claude Code; bet kokia kita užklausa šiam kompiuteriui priklauso Kiro. Nors Claude Code kortelė neturi susiejimo su taikiniu, Claude Code naudoja Kiro kortelės atvaizdus, todėl norint juos sustabdyti Claude Code reikia išvalyti abi korteles. Pačios Kiro[ugniasienės dokumentacijoje](https://kiro.dev/docs/privacy-and-security/firewalls/) `api.anthropic.com` nėra; jame pateikiami `runtime.<region>.kiro.dev` ir `q.<region>.amazonaws.com`, kurių AgentBridge nepertraukia.
+2. tik HTTP užklausos. Codex pirmiausia išbando WebSocket ; tarpinis serveris jo atsisako su `426`, o Codex seansui naudoja HTTP (skaitykite Codex šaltinyje 0.180.0). Zstd kūnas, kuris išsiplečia daugiau nei 16 MiB nėra susietas.
+3. Cursor IDE kalba su `api2.cursor.sh` per Connect/gRPC protobuf, kurio tarpinis serveris neskaito.
+4. Pats OmniRoute Zed teikėjas skambina `cloud.zed.dev`, kurio AgentBridge neperima.
+5. **Pradėkite DNS** neprideda šių kompiuterių prie `/etc/hosts`, nes agentas neturi fiksuoto pagrindinio kompiuterio. Pridėkite įrašus patys.
 
-1. **Patikrinkite būtinąsias sąlygas** — ar serveris veikia? Ar sertifikatas patikimas? Ar IDE įdiegta (aptinkama automatiškai)?
-2. **Įjunkite DNS** — prideda įrašus į `/etc/hosts` (reikalingas sudo). Tiksliai parodo, kurios eilutės bus pridėtos.
-3. **Susiekite modelius** — pasirenkama modelių susiejimo lentelė. Priimami pakaitos simboliai.
+### Sąrankos vedlio veiksmai (vienam agentui)
+
+Kiekvienoje agento kortelėje yra 3 žingsnių sąrankos vedlys:
+
+1. **Patikrinkite būtinas sąlygas** — serveris veikia? Ar pasitikite? IDE įdiegtas (automatiškai aptiktas)?
+2. **Įgalinti DNS** — Prideda `/etc/hosts` įrašus (reikia sudo). Tiksliai parodo, kurios eilutės bus pridėtos.
+3. **Žemėlapio modeliai** — Pasirenkama modelio atvaizdavimo lentelė. Pakaitos simboliai priimti.
 
 ### Agento aptikimas
 
@@ -351,10 +350,10 @@ Kiekvienoje agento kortelėje yra 3 veiksmų sąrankos vediklis:
 
 ```ts
 export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
-// Grąžina: { installed: boolean, version?: string, path?: string }
+// Returns: { installed: boolean, version?: string, path?: string }
 ```
 
-Aptikimui naudojami konkrečiai OS pritaikyti keliai ir dvejetainių failų patikros (pvz., `code --list-extensions | grep github.copilot`, skirta Copilot, `~/.config/antigravity/`, skirta Antigravity).
+Aptikimas naudoja OS specifinius kelius ir dvejetainius patikrinimus (pvz., `code --list-extensions | grep github.copilot` – Copilot, `~/.config/antigravity/` – Antigravity).
 
 ---
 
@@ -370,7 +369,7 @@ Aptikimui naudojami konkrečiai OS pritaikyti keliai ir dvejetainių failų pati
 
 ### Apeiti jautrių kompiuterių sąrašą
 
-Apėjimo sąrašas užtikrina, kad finansinės institucijos, OAuth/SSO teikėjai ir kiti jautrūs prieglobos yra** niekada nebuvo iššifruotas** . Jų TLS srautas praeina kaip skaidrus TCP tunelis — OmniRoute niekada nemato paprasto teksto.
+Apėjimo sąrašas užtikrina, kad finansinės institucijos, OAuth/SSO teikėjai ir kiti jautrūs prieglobos yra** niekada nebuvo iššifruotas** . Jų TLS srautas praeina kaip permatomas TCP tunelis — OmniRoute niekada nemato paprasto teksto.
 
 Numatytieji apėjimo modeliai apima:
 
@@ -395,11 +394,12 @@ Kai nustatytas `AGENTBRIDGE_UPSTREAM_CA_CERT`, failas nuskaitomas paleidžiant. 
 
 ### Žinomi apribojimai
 
-- **443 prievadui reikia privilegijų** : LinuxAgentBridge reikia `setcap 'cap_net_bind_service=+ep'` mazgo dvejetainiame faile arba paleisti per `authbind`. Sąrankos vedlys rodo konkrečias OS instrukcijas.
+- **443 prievadui reikia privilegijų** : Linux AgentBridge reikia `setcap 'cap_net_bind_service=+ep'` mazgo dvejetainiame faile arba paleisti per `authbind`. Sąrankos vedlys rodo konkrečias OS instrukcijas.
 - **reikia iš naujo paleisti IDE** : po DNS peradresavimo, IDE reikia paleisti iš naujo, kad įsigaliotų nauja pagrindinio kompiuterio skiriamoji geba.
 - **Užkoduoti OAuth žetonai** : Kai kurie agentai (Kiro, Antigravity) saugo OAuth atnaujinimo prieigos raktus vietoje. Jie yra skaidrūs AgentBridge — jis mato nešiklio prieigos raktą kiekvienoje užklausoje, kuris užmaskuojamas prieš registruojant.
 - **Electron frontends reikia `NODE_EXTRA_CA_CERTS`** : IDEs, kurio sąsaja veikia sujungtoje Node/Electron vykdymo aplinkoje, nepaiso OS/NSS patikimumo saugyklos ir turi būti paleista iš apvalkalo su `NODE_EXTRA_CA_CERTS` rinkiniu (žr. §3.2). Požymis, kai trūksta: IDE backend autentifikuoja (MITM rodo `200` s), bet UI lieka atjungtas.
 - **Antigravity 2.25.0 macOS: kalbos serveris nepriima tilto CA** : ataskaitoje apie Antigravity 2.25.0 (#18016), Go `language_server` nepavyksta su `x509: certificate signed by unknown authority`, o `security verify-cert` ir `curl` priima tilto sertifikatą tame pačiame įrenginyje. Dvejetainis turi įterptą Google šaknų sąrašą ir neturi pasirinktinių šaknų vėliavėlės. Jo eilutės įvardija `ca_cert_path` lauką, bet nieko, kas jį nustatytų, nerasta. Nežinomas joks palaikomas būdas, kaip padaryti, kad ši konstrukcija priimtų tiltą CA, todėl AgentBridge negali jo perimti. Kitos Antigravity versijos ir kitos platformos nebuvo tikrinamos.
+- **Susiejimas negali būti taikomas tiekėjui, kurį OmniRoute pasiekia paties agento priegloboje** : pavyzdžiui, Codex susietas su `codex/` modeliu (`chatgpt.com`), kai OmniRoute veikia įrenginyje, kurio DNS nukreipiamas. OmniRoute užklausa grįžta į tarpinį serverį. Sertifikate nepavyksta. Jei OmniRoute buvo pradėtas `NODE_EXTRA_CA_CERTS` nurodant tiltą CA, užklausa vykdoma arba kartojama be pabaigos, kai taip pat susiejamas modelis, kurio prašo OmniRoute. Susieti su paslaugų teikėju kitoje priegloboje.
 - **Keli tos pačios IDE diegimai yra nepriklausomi** : sistemos diegimas (pvz., `/usr/share/antigravity/antigravity`) ir vartotojo vietinis „visas“ diegimas (pvz., `~/AntigravityIDE_Full/antigravity-ide`) yra atskiri procesai, turintys savo vykdymo laiką — kiekvienas turi būti paleistas iš naujo, įterpus CA. Prieš paleisdami iš naujo, nustatykite, kuris iš jų veikia dvejetainiu keliu.
 - **Tapatybę nustato agento sistemos raginimas, o ne nukreipiamas modelis** : kai perjungiate agento modelį į kitą teikėją, atsakyme vis tiek nurodoma vietinė agento tapatybė (pvz., Antigravity atsako „Aš maitinau Gemini“), nes IDE įveda tai į sistemos raginimą. Patvirtinkite tikrąją užpakalinę programą `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), o ne klausdami modelio, kas tai yra.
 
@@ -416,7 +416,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Arba AgentBridge nustatymuose sukonfigūruokite neprivilegijuotą prievadą ir nustatykite `iptables` / `pf` peradresavimo taisykles.
+Arba perkelkite kitą paslaugą į kitą prievadą. Pats AgentBridge negali judėti: DNS peradresavimas siunčia agento pagrindinius kompiuterius į `127.0.0.1`, bet išlaiko paskirties prievadą, todėl tarpinis serveris turi klausytis 443. OmniRoute visada jį paleidžia ten, o `MITM_LOCAL_PORT` to nekeičia.
 
 ### Sertifikatas nepatikimas
 
@@ -472,42 +472,42 @@ Jei AgentBridge perima, bet visos užklausos nepavyksta:
 
 ---
 
-## §7 API žinynas
+## §7 API nuoroda
 
-Visi maršrutai yra `LOCAL_ONLY` (pasiekiami tik per grįžtamąją sąsają; tai užtikrinama prieš autentifikavimą) ir `SPAWN_CAPABLE`. Žr. `src/server/authz/routeGuard.ts`.
+Visi maršrutai yra `LOCAL_ONLY` (tik grįžtamasis ryšys, vykdomas prieš autentifikavimą) ir `SPAWN_CAPABLE`. Žiūrėkite `src/server/authz/routeGuard.ts`.
 
 Bazinis kelias: `/api/tools/agent-bridge/`
 
-| Metodas             | Kelias                                         | Aprašymas                                                                                                                                               |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Visuotinė serverio būsena + kiekvieno agento aptikimo informacija ir būsena                                                                             |
-| GET                 | `/api/tools/agent-bridge/agents`               | Registruotų agentų sąrašas (ID, pavadinimas, pagrindiniai kompiuteriai, tinkamumas, būsena)                                                             |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Vieno agento būsena (paskirties konfigūracija + aptikimo informacija + išsaugota būsena)                                                                |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atnaujinti agento `setup_completed`                                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Paleisti agento aptikimo patikrą (`installed`, `version?`, `path?`)                                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Įjungti arba išjungti agento DNS (`{enabled: boolean}`)                                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agento modelių susiejimai                                                                                                                               |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pakeisti modelių susiejimus                                                                                                                             |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atkurti numatytąją būseną: atšaukti šio agento DNS klastojimą, išvalyti jo susiejimus ir iš naujo nustatyti jo būseną (žr. §3.6)                        |
-| POST                | `/api/tools/agent-bridge/server`               | Paleisti, sustabdyti arba paleisti iš naujo serverį (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikato būsena (`exists`, `trusted`, `path`)                                                                                                        |
-| POST                | `/api/tools/agent-bridge/cert`                 | Patikėti (įdiegti) MITM šakninę CA                                                                                                                      |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Atšaukti pasitikėjimą MITM šaknine CA (pašalinti ją) — idempotentinė operacija (žr. §3.6)                                                               |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Iš naujo sugeneruoti aktyvų sertifikatą nekeičiant sertifikato modelio (senasis galutinio subjekto sertifikatas arba šakninės CA rotacija — žr. §3.1)   |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Srautiniu būdu pateikti aktyvų PEM sertifikatą atsisiųsti (`ca.crt` šakninės CA modelyje, `server.crt` senojo galutinio subjekto sertifikato dieginyje) |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Išimčių šablonų sąrašas (`default` + `user`)                                                                                                            |
-| POST                | `/api/tools/agent-bridge/bypass`               | Visiškai pakeisti naudotojo apibrėžtus išimčių šablonus                                                                                                 |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Pašalinti vieną naudotojo apibrėžtą išimties šabloną                                                                                                    |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Perėmimo konvejerio savitikra (žr. §3.6)                                                                                                                |
-| POST                | `/api/tools/agent-bridge/repair`               | Atšaukti našlaitinę MITM sistemos būseną (žr. §3.6)                                                                                                     |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksportuoti perkeliamą konfigūraciją JSON formatu (žr. §3.7)                                                                                            |
-| POST                | `/api/tools/agent-bridge/config`               | Importuoti perkeliamą konfigūraciją JSON formatu (žr. §3.7)                                                                                             |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Gauti sukonfigūruotą aukštesniojo lygmens CA kelią                                                                                                      |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Patikrinti ir išsaugoti aukštesniojo lygmens CA kelią                                                                                                   |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tik patikrinti aukštesniojo lygmens CA kelią (bandomasis vykdymas) — neišsaugoma                                                                        |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY skaidraus iššifravimo perėmimo režimas — žr. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nekompiliuojama į `/docs`)                             |
+| Metodas             | Kelias                                         | Aprašymas                                                                                                                          |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Pasaulinė serverio būsena + vienam agentui detection/status                                                                        |
+| GET                 | `/api/tools/agent-bridge/agents`               | Išvardykite registruotus agentus (ID, vardas, priegloba, gyvybingumas, būsena)                                                     |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Vieno agento būsena (tikslinė konfigūracija + aptikimo + saugoma būsena)                                                           |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Atnaujinkite agento `setup_completed`                                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Paleiskite agento aptikimo zondą (`installed`, `version?`, `path?`)                                                                |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS agentui (`{enabled: boolean}`)                                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Agento modelių žemėlapiai                                                                                                          |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pakeiskite modelio atvaizdus                                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Atkurti numatytuosius nustatymus: panaikinkite šio agento DNS klaidą, išvalykite atvaizdus, iš naujo nustatykite būseną (žr. §3.6) |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart serveris (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Sertifikato būsena (`exists`, `trusted`, `path`)                                                                                   |
+| POST                | `/api/tools/agent-bridge/cert`                 | Pasitikėkite (įdiekite) MITM root CA                                                                                               |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Nepasitikėkite (pašalinkite) MITM šaknį CA — idempotent (žr. §3.6)                                                                 |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Atkurkite aktyvųjį sertifikatą nekeisdami sertifikato modelio (senas lapas arba šaknies-CA sukimasis — žr. §3.1)                   |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Perduokite aktyvųjį PEM sertifikatą, kad galėtumėte atsisiųsti (`ca.crt` pagal šakninio CA modelį, `server.crt` įdiegus seną lapą) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Išvardykite apėjimo modelius (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Pakeiskite vartotojo apibrėžtus apėjimo modelius didmenine prekyba; serveris juos nuskaito, kai jis prasideda                      |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Pašalinkite vieną vartotojo nustatytą apėjimo šabloną                                                                              |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Užfiksavimo vamzdyno savikontrolė (žr. §3.6)                                                                                       |
+| POST                | `/api/tools/agent-bridge/repair`               | Anuliuoti našlaičių MITM sistemos būseną (žr. §3.6)                                                                                |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksportuoti nešiojamą konfigūraciją JSON (žr. §3.7)                                                                                |
+| POST                | `/api/tools/agent-bridge/config`               | Importuoti nešiojamą konfigūraciją JSON (žr. §3.7)                                                                                 |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Sukonfigūruokite CA kelią prieš srovę                                                                                              |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Patvirtinkite + persist prieš srovę CA kelią                                                                                       |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Tik patvirtinimas (sausasis paleidimas) prieš srovę CA kelias — neišlieka                                                          |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY skaidriai iššifruoti fiksavimo režimą — žr. `docs/security/MITM-TPROXY-DECRYPT.md` (git; nesukompiliuotas į `/docs`)        |
 
-Išsamios OpenAPI schemos: `docs/openapi.yaml` → žyma `AgentBridge`.
+Visos OpenAPI schemos: `docs/openapi.yaml` → žyma `AgentBridge`.
 
 ---
 

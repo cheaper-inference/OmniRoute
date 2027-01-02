@@ -18,16 +18,16 @@ open-sse/services/compression/rules/<language>/
 
 বর্তমানে সরবরাহ করা প্যাকগুলো (`rules/` ডিরেক্টরির বিষয়বস্তুর সঙ্গে যাচাইকৃত):
 
-| ভাষা               | ডিরেক্টরি      | উপস্থিত নিয়মের বিভাগ                               |
-| ------------------ | -------------- | --------------------------------------------------- |
-| ইংরেজি             | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| স্প্যানিশ          | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ভাষা            | ডিরেক্টরি       | উপস্থিত নিয়মের বিভাগ                                 |
+| --------------- | -------------- | --------------------------------------------------- |
+| ইংরেজি          | `rules/en/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| স্প্যানিশ         | `rules/es/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
 | পর্তুগিজ (ব্রাজিল) | `rules/pt-BR/` | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ইন্দোনেশীয়        | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| ইতালীয়            | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
-| জার্মান            | `rules/de/`    | `context`, `filler`, `structural`                   |
-| ফরাসি              | `rules/fr/`    | `context`, `filler`, `structural`                   |
-| জাপানি             | `rules/ja/`    | `context`, `filler`, `structural`                   |
+| ইন্দোনেশীয়       | `rules/id/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| ইতালীয়          | `rules/it/`    | `context`, `dedup`, `filler`, `structural`, `ultra` |
+| জার্মান          | `rules/de/`    | `context`, `filler`, `structural`                   |
+| ফরাসি           | `rules/fr/`    | `context`, `filler`, `structural`                   |
+| জাপানি          | `rules/ja/`    | `context`, `filler`, `structural`                   |
 
 > **সমতা-সংক্রান্ত নোট:** `en`, `es`, `pt-BR`, `id`, এবং `it` প্যাকে সম্পূর্ণ ৫টি বিভাগ রয়েছে; `de`, `fr`, `ja`-তে ৩টি বিভাগ সরবরাহ করা হয়। অনুপস্থিত `dedup` এবং `ultra` বিভাগগুলো নীরবে বিল্ট-ইন ইংরেজি নিয়ম ব্যবহার করে। ছোট প্যাকগুলোর জন্য `dedup.json` এবং `ultra.json` যোগ করতে অবদান স্বাগত।
 >
@@ -106,14 +106,14 @@ v3.8.0-এ সব 6টি ভাষা প্যাকে একটি `SHARED_B
 Caveman তীব্রতায় (LITE, FULL, ULTRA) প্রয়োগ করা হয়। এটি ইঞ্জিনকে আশপাশের অপ্রয়োজনীয় অংশ
 অপসারণ নির্বিশেষে নিম্নলিখিত প্যাটার্নগুলো হুবহু সংরক্ষণ করার নির্দেশ দেয়:
 
-| প্যাটার্নের ধরন                 | উদাহরণ                                 |
-| ------------------------------- | -------------------------------------- |
-| ফেন্সড কোড ব্লক                 | ` ```python\n...\n``` `                |
-| ইনলাইন কোড                      | `` `my_var` ``                         |
-| URL                             | `https://example.com/path`             |
+| প্যাটার্নের ধরন                  | উদাহরণ                                 |
+| ------------------------------ | -------------------------------------- |
+| ফেন্সড কোড ব্লক                  | ` ```python\n...\n``` `                |
+| ইনলাইন কোড                     | `` `my_var` ``                         |
+| URL                            | `https://example.com/path`             |
 | ফাইল পাথ (অ্যাবসলিউট + রিলেটিভ) | `/etc/hosts`, `./src/index.ts`         |
-| এরর হেডার                       | `Error:`, `TypeError:`, `SyntaxError:` |
-| স্ট্যাক ট্রেস লাইন              | `  at functionName (file.ts:12:3)`     |
+| এরর হেডার                      | `Error:`, `TypeError:`, `SyntaxError:` |
+| স্ট্যাক ট্রেস লাইন                | `  at functionName (file.ts:12:3)`     |
 
 এই প্যাটার্নগুলো `DEFAULT_CAVEMAN_CONFIG.preservePatterns`-এ (আগে `[]` ছিল) অন্তর্ভুক্ত থাকে।
 কনস্ট্যান্টটি `open-sse/services/compression/types.ts`-এ রয়েছে।

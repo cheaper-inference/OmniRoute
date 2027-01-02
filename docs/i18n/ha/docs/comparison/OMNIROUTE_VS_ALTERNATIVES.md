@@ -4,7 +4,7 @@
 
 ---
 
-Maƙasudin fasalin kwatanta da mashahuran buɗaɗɗen tushen hanyar AI.
+Maƙasudin fasalin kwatanta da mashahurin buɗaɗɗen tushen AI magudanar ruwa.
 
 > **Hanya** : An duba wuraren ajiyar jama'a 2026-Q2. Sigogi kamar yadda aka jera. Gabatar da gyara ta hanyar PR — muna son wannan ya zama daidai.
 
@@ -19,7 +19,7 @@ Maƙasudin fasalin kwatanta da mashahuran buɗaɗɗen tushen hanyar AI.
 | **Tier 1/2/3 fallback (subscribe → cheap → free)** |                 ✅ + UI                  |    manual     |        n/a        |   manual   |
 | **Matsa lamba**                                    | 12-inji tari (RTK + Caveman + LLMLingua) |     babu      |       babu        |    babu    |
 | **Multimodal tsara (speech/music/video)**          |                    ✅                    |      ❌       |      wucewa       |     ❌     |
-| **Sabar MCP da aka gina a ciki**                   |      ✅ 110 kayan aikin, 33 scopes       |      ❌       |        ❌         |     ❌     |
+| **Sabar MCP da aka gina a ciki**                   |        ✅ tare da kowane maɓalli         |      ❌       |        ❌         |     ❌     |
 | **A2A protocol**                                   |               ✅ 6 basira                |      ❌       |        ❌         |     ❌     |
 | **Ƙwaƙwalwar ajiya (FTS5 + vector)**               |                    ✅                    |      ❌       |        ❌         |     ❌     |
 | **Guardrails (PII, allura, hangen nesa)**          |                    ✅                    |       m       |        ❌         |  ✅ biya   |

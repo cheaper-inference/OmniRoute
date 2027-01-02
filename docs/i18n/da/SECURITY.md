@@ -47,123 +47,120 @@ Efter 3.8.59 er den næste version** 3.9.0** , som åbner den langsigtede støtt
 OmniRoute implementerer en sikkerhedsmodel med flere lag:
 
 ```
-Anmodning → CORS → Authz-pipeline (klassificer → politikker → håndhæv)
-          → Sikkerhedsforanstaltninger (PII-maskering, prompt-injektion, vision-bro)
-          → Hastighedsbegrænser → Kredsløbsafbryder → Nedkøling → Modellåsning → Udbyder
+Request → CORS → Authz pipeline (classify → policies → enforce)
+       → Guardrails (PII masker, prompt injection, vision bridge)
+       → Rate Limiter → Circuit Breaker → Cooldown → Model Lockout → Provider
 ```
 
 ### 🔐 Godkendelse og autorisation
 
-| Funktion                 | Implementering                                                                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard-login**      | Adgangskodebaseret godkendelse med JWT-tokens (HttpOnly-cookies)                                                                                               |
-| **API-nøglegodkendelse** | HMAC-signerede nøgler med CRC-validering                                                                                                                       |
-| **OAuth 2.0 + PKCE**     | Udbyderspecifik OAuth til browser/enhed bruger PKCE, hvor det understøttes; Devis legitimationsoplysninger, der kun kan importeres, håndteres separat.         |
-| **Tokenfornyelse**       | Automatisk fornyelse af OAuth-token før udløb                                                                                                                  |
-| **Sikre cookies**        | `AUTH_COOKIE_SECURE=true` til HTTPS-miljøer                                                                                                                    |
-| **Authz-pipeline**       | Routeklassificering (PUBLIC / CLIENT_API / MANAGEMENT) — se `docs/architecture/AUTHZ_GUIDE.md`                                                                 |
-| **Route Guard-niveauer** | Model med 3 niveauer til administrationsruter (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — se `docs/security/ROUTE_GUARD_TIERS.md`                           |
-| **MCP med manage-scope** | Fjernadgang til `/api/mcp/*` er beskyttet af API-nøgler med `manage`-scope; `/api/cli-tools/runtime/*` er fortsat begrænset til loopback. Se ROUTE_GUARD_TIERS |
-| **MCP-scopes**           | 32 detaljerede scopes (read:health, write:combos, execute:completions osv.) — se `docs/frameworks/MCP-SERVER.md`                                               |
+| Feature                   | Implementering                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard login**       | Adgangskodebaseret godkendelse med JWT tokens (HttpOnly-cookies)                                                                                  |
+| **API Key Auth**          | HMAC-signerede nøgler med CRC validering                                                                                                          |
+| **OAuth 2.0 + PKCE**      | Udbyderspecifikke browser/device OAuth bruger PKCE, hvor det understøttes; Devin-legitimationsoplysninger, der kun importeres, håndteres separat. |
+| **Token Opdater**         | Automatisk opdatering af OAuth-token før udløb                                                                                                    |
+| **Sikre cookies**         | `AUTH_COOKIE_SECURE=true` til HTTPS miljøer                                                                                                       |
+| **Authz rørledning**      | Ruteklassifikation (PUBLIC / CLIENT_API / MANAGEMENT) — se `docs/architecture/AUTHZ_GUIDE.md`                                                     |
+| **Rutevagtniveauer**      | 3-tiers model til administrationsruter (LOCAL_ONLY / ALWAYS_PROTECTED / MANAGEMENT) — se `docs/security/ROUTE_GUARD_TIERS.md`                     |
+| **Administrer-Scope MCP** | Fjernadgang til `/api/mcp/*` med API nøgler med `manage` omfang; `/api/cli-tools/runtime/*` forbliver strict-loopback. Se ROUTE_GUARD_TIERS       |
+| **MCP Omfang**            | Granulære scopes (læs:health, write:combos, execute:completions osv.) — se `docs/frameworks/MCP-SERVER.md`                                        |
 
-### 🛡️ Kryptering af data i hvile
+### 🛡️ Kryptering i hvile
 
-Alle følsomme data, der gemmes i SQLite, krypteres med **AES-256-GCM** og scrypt-nøgleafledning:
+Alle følsomme data gemt i SQLite er krypteret vha**AES-256-GCM** med krypteringsnøgleafledning:
 
-- API-nøgler, adgangstokens, fornyelsestokens og ID-tokens
+- API-nøgler, adgangstokens, refresh-tokens og ID-tokens
 - Versioneret format: `enc:v1:<iv>:<ciphertext>:<authTag>`
-- Passthrough-tilstand (klartekst), når `STORAGE_ENCRYPTION_KEY` ikke er angivet
+- Passthrough-tilstand (almindelig tekst), når `STORAGE_ENCRYPTION_KEY` ikke er indstillet
 
 ```bash
-# Generér krypteringsnøgle:
+# Generate encryption key:
 STORAGE_ENCRYPTION_KEY=$(openssl rand -hex 32)
 ```
 
-### 🛡️ Framework til sikkerhedsforanstaltninger
+### 🛡️ Guardrails Framework
 
-OmniRoute leveres med et **register over sikkerhedsforanstaltninger**, der understøtter hot reload (`src/lib/guardrails/`), med 3 indbyggede sikkerhedsforanstaltninger sorteret efter prioritet:
+OmniRoute sender en hot-reloadable** rækværksregister** (`src/lib/guardrails/`) med 3 indbyggede autoværn sorteret efter prioritet:
 
-| Sikkerhedsforanstaltning | Prioritet | Formål                                                                                                          |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------- |
-| `vision-bridge`          | 5         | Forbinder modeller uden billedfunktionalitet med billedbevidste beskrivelser; SSRF-beskyttelse af billed-URL'er |
-| `pii-masker`             | 10        | PII-redigering før og efter kald (e-mails, telefonnumre, CPF, CNPJ, kreditkort, SSN)                            |
-| `prompt-injection`       | 20        | Registrerer mønstre for tilsidesættelse, rollekapring, jailbreak og lækage                                      |
+| Autoværn           | Prioritet | Formål                                                                                            |
+| ------------------ | --------- | ------------------------------------------------------------------------------------------------- |
+| `vision-bridge`    | 5         | Forbinder ikke-visionsmodeller med billedbevidste beskrivelser; SSRF beskyttelse til billede URLs |
+| `pii-masker`       | 10        | Før + post call PII redaction (e-mails, telefon, CPF, CNPJ, kreditkort, SSN)                      |
+| `prompt-injection` | 20        | Registrerer override/role-hijack/jailbreak/leak-mønstre                                           |
 
-Brugerdefinerede sikkerhedsforanstaltninger registreres via `registerGuardrail(new MyGuardrail())`. Modellen er fail-open (undtagelser blokerer aldrig trafik). Fravalg pr. anmodning via headeren `x-omniroute-disabled-guardrails`. → Se [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
+Brugerdefinerede autoværn registreres via `registerGuardrail(new MyGuardrail())`. Modellen er fejlåben (undtagelser blokerer aldrig for trafik). Fravalg pr. anmodning via `x-omniroute-disabled-guardrails` header. → Se [`docs/security/GUARDRAILS.md`](docs/security/GUARDRAILS.md).
 
-### 🧠 Beskyttelse mod prompt-injektion
+### 🧠 Prompt Injection Guard
 
-Best-effort heuristisk middleware, der registrerer mønstre for prompt-injektion i LLM-anmodninger.
-**Ikke en komplet firewall mod prompt-injektion** — kan give falske positiver (harmløse
-persona-/RPG-prompter) og falske negativer (leetspeak, mellemrum, ikke-engelske mønstre).
+Bedste indsats heuristisk middleware, der registrerer prompte injektionsmønstre i LLM anmodninger.** Ikke en komplet prompt-injektion firewall** — kan producere falske positive (godartede persona/RPG prompter) og falske negative (leetspeak, mellemrum, ikke-engelske mønstre).
 
-| Mønstertype           | Alvorlighed | Eksempel                                          |
-| --------------------- | ----------- | ------------------------------------------------- |
-| Systemtilsidesættelse | Høj         | "ignorer alle tidligere instruktioner"            |
-| Rollekapring          | Middel      | "du er nu DAN, du kan gøre hvad som helst"        |
-| Afgrænserinjektion    | Høj         | Kodede separatorer til at bryde kontekstgrænser   |
-| DAN/Jailbreak         | Middel      | Kendte mønstre for jailbreak-prompter             |
-| Instruktionslæk       | Høj         | "vis mig din systemprompt"                        |
-| Kodningsomgåelse      | Middel      | base64/rot13/hex-afkodning + instruktionsnøgleord |
+| Mønstertype           | Sværhedsgrad | Eksempel                                        |
+| --------------------- | ------------ | ----------------------------------------------- |
+| Systemtilsidesættelse | Høj          | "ignorer alle tidligere instruktioner"          |
+| Rollekapring          | Medium       | "du er nu DAN, du kan gøre alt"                 |
+| Delimiter Injection   | Høj          | Kodede separatorer til at bryde kontekstgrænser |
+| DAN/Jailbreak         | Medium       | Kendte jailbreak-promptmønstre                  |
+| Instruktionslækage    | Høj          | "vis mig din systemprompt"                      |
+| Undgåelse af kodning  | Medium       | base64/rot13/hex afkode + instruktionsnøgleord  |
 
-Kun registreringer med **høj** alvorlighed blokeres i `block`-tilstand. Familier med
-middel alvorlighed logges, men blokeres aldrig af `sanitizeRequest`.
+Kun** Høj** sværhedsgradsdetektioner blokeres i `block` tilstand. Mellem sværhedsgrad familier logges, men blokeres aldrig af `sanitizeRequest`.
 
-Konfigurer via kontrolpanelet (Indstillinger → Sikkerhed) eller `.env`:
+Konfigurer via dashboard (Indstillinger → Security) eller `.env`:
 
 ```env
 INPUT_SANITIZER_ENABLED=true
-INPUT_SANITIZER_MODE=block    # warn | block (injektionspolitik; ældre "redact" fjerner ikke injektionstekst)
-INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (standard) | medium | low — alvorlighedsgrader på/over dette niveau blokeres i block-tilstand
+INPUT_SANITIZER_MODE=block    # warn | block (injection policy; legacy "redact" does not strip injection text)
+INPUT_SANITIZER_BLOCK_THRESHOLD=high  # high (default) | medium | low — severities at/above this are blocked in block mode
 ```
 
-### 🔒 Maskering af PII
+### 🔒 PII Redaktion
 
-Automatisk registrering og valgfri maskering af personhenførbare oplysninger:
+Automatisk registrering og valgfri redaktion af personligt identificerbare oplysninger:
 
-| PII-type         | Mønster               | Erstatning         |
+| PII type         | Mønster               | Udskiftning        |
 | ---------------- | --------------------- | ------------------ |
 | E-mail           | `user@domain.com`     | `[EMAIL_REDACTED]` |
 | CPF (Brasilien)  | `123.456.789-00`      | `[CPF_REDACTED]`   |
 | CNPJ (Brasilien) | `12.345.678/0001-00`  | `[CNPJ_REDACTED]`  |
 | Kreditkort       | `4111-1111-1111-1111` | `[CC_REDACTED]`    |
 | Telefon          | `+55 11 99999-9999`   | `[PHONE_REDACTED]` |
-| SSN (USA)        | `123-45-6789`         | `[SSN_REDACTED]`   |
+| SSN (US)         | `123-45-6789`         | `[SSN_REDACTED]`   |
 
 ```env
-PII_REDACTION_ENABLED=true   # omskriv PII i anmodninger; uafhængigt af INPUT_SANITIZER_MODE
-PII_RESPONSE_SANITIZATION=true  # valgfrit: maskér PII i udbydersvar, der returneres til klienter
+PII_REDACTION_ENABLED=true   # request PII rewrite; independent of INPUT_SANITIZER_MODE
+PII_RESPONSE_SANITIZATION=true  # optional: redact PII in provider responses returned to clients
 ```
 
-### 🌐 Netværkssikkerhed
+### 🌐 netværkssikkerhed
 
-| Funktion                  | Beskrivelse                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| **CORS**                  | Eksplicit tilladelsesliste på tværs af oprindelser (`CORS_ALLOWED_ORIGINS`; ældre `CORS_ORIGIN`) |
-| **IP-filtrering**         | Tilladelses-/blokeringslister over IP-intervaller i kontrolpanelet                               |
-| **Hastighedsbegrænsning** | Hastighedsgrænser pr. udbyder med automatisk backoff                                             |
-| **Anti-Thundering Herd**  | Mutex + låsning pr. forbindelse forhindrer kaskader af 502-fejl                                  |
-| **TLS-fingeraftryk**      | Spoofing af browserlignende TLS-fingeraftryk for at reducere botregistrering                     |
-| **CLI-fingeraftryk**      | Rækkefølge af headere/brødtekst pr. udbyder for at matche native CLI-signaturer                  |
+| Feature                  | Beskrivelse                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| **CORS**                 | Eksplicit tilladelsesliste på tværs af oprindelse (`CORS_ALLOWED_ORIGINS`; legacy `CORS_ORIGIN`) |
+| **IP filtrering**        | Allowlist/blocklist IP rækker i dashboard                                                        |
+| **Satsbegrænsende**      | Takstgrænser pr. udbyder med automatisk backoff                                                  |
+| **Anti-tordenbesætning** | Mutex + per-forbindelse låsning forhindrer kaskade 502s                                          |
+| **TLS Fingeraftryk**     | Browser-lignende TLS fingeraftrykspoofing for at reducere botgenkendelse                         |
+| **CLI Fingeraftryk**     | header/body-bestilling pr. udbyder for at matche native CLI-signaturer                           |
 
-### 🔌 Robusthed og tilgængelighed
+### 🔌 Resiliens og tilgængelighed
 
-| Funktion                 | Beskrivelse                                                       |
-| ------------------------ | ----------------------------------------------------------------- |
-| **Circuit Breaker**      | 3 tilstande (Lukket → Åben → Halvåben) pr. udbyder, gemt i SQLite |
-| **Anmodningsidempotens** | 5-sekunders deduplikeringsvindue for identiske anmodninger        |
-| **Eksponentiel backoff** | Automatisk nyt forsøg med stigende forsinkelser                   |
-| **Sundhedskontrolpanel** | Overvågning af udbydernes tilstand i realtid                      |
+| Feature                  | Beskrivelse                                                            |
+| ------------------------ | ---------------------------------------------------------------------- |
+| **Strømafbryder**        | 3-tilstande (Lukket → Open → Half-Open) pr. udbyder, SQLite-vedvarende |
+| **Anmod om idempotens**  | 5-sekunders dedup-vindue for duplikerede anmodninger                   |
+| **Eksponentiel backoff** | Prøv automatisk igen med stigende forsinkelser                         |
+| **Sundhed Dashboard**    | Sundhedsovervågning af udbydere i realtid                              |
 
 ### 📋 Overholdelse
 
-| Funktion               | Beskrivelse                                                     |
-| ---------------------- | --------------------------------------------------------------- |
-| **Logopbevaring**      | Automatisk oprydning efter `CALL_LOG_RETENTION_DAYS`            |
-| **Fravalg af logning** | Flaget `noLog` pr. API-nøgle deaktiverer logning af anmodninger |
-| **Revisionslog**       | Administrative handlinger spores i tabellen `audit_log`         |
-| **MCP-revision**       | SQLite-baseret revisionslogning for alle MCP-værktøjskald       |
-| **Zod-validering**     | Alle API-input valideres med Zod v4-skemaer ved modulindlæsning |
+| Feature                 | Beskrivelse                                                      |
+| ----------------------- | ---------------------------------------------------------------- |
+| **Logopbevaring**       | Automatisk oprydning efter `CALL_LOG_RETENTION_DAYS`             |
+| **Framelding uden log** | Per API nøgle `noLog` flag deaktiverer logning af anmodninger    |
+| **Revisionslog**        | Administrative handlinger spores i `audit_log` tabellen          |
+| **MCP revision**        | SQLite-støttet revisionslogning for alle MCP værktøjskald        |
+| **Zod validering**      | Alle API inputs valideret med Zod v4-skemaer ved modulbelastning |
 
 ---
 

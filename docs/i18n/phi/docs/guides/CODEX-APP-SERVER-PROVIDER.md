@@ -57,15 +57,31 @@ Ang dashboard ay hindi kailanman nag-clobbers ng isang malusog na umiiral `~/.co
 
 ### Paggamit ng account at mga kredito
 
-Bukas** Paggamit ng → Mga Limitasyon ng Provider** upang makita ang naka-sign-in na Codex App Server account sa mga window ng paggamit, binabayarang balanse ng credit, at mga naka-bank na reset credit kapag ibinigay ng Codex. Gumagana rin ito para sa mga koneksyong Codex na tahasang na-configure upang gamitin ang transportasyon ng App Server. Mag-sign in sa dashboard, pagkatapos ay piliin at kumpirmahin ang isang naka-banked na credit sa credit picker upang i-reset ang mga limitasyon sa paggamit ng App Server account. Ang mga kliyente API ay nangangailangan ng kredensyal sa pamamahala upang mailista o ma-redeem ang mga naka-banked na kredito. Ang mga bersyon ng App Server o mga account na nag-aalis ng mga detalye ng pag-reset-credit ay maaaring magpakita ng bilang nang hindi nag-aalok ng pag-reset.
+Bukas** Paggamit ng → Mga Limitasyon ng Provider** upang makita ang naka-sign-in na Codex App Server account sa mga window ng paggamit, binabayarang balanse ng kredito, at naka-bank na mga kredito sa pag-reset kapag ibinigay ng Codex. Gumagana rin ito para sa mga koneksyong Codex na tahasang na-configure upang gamitin ang transportasyon ng App Server. Mag-sign in sa dashboard, pagkatapos ay piliin at kumpirmahin ang isang naka-banked na credit sa credit picker upang i-reset ang mga limitasyon sa paggamit ng App Server account. Ang mga kliyente API ay nangangailangan ng kredensyal sa pamamahala upang mailista o ma-redeem ang mga naka-banked na kredito. Ang mga bersyon ng App Server o mga account na nag-aalis ng mga detalye ng pag-reset-credit ay maaaring magpakita ng bilang nang hindi nag-aalok ng pag-reset.
 
 Ang isang nakumpirmang pag-reset ay hindi na-clear ang lokal na quota cooldown ng OmniRoute para sa koneksyon bilang default: ang cooldown ay tumatakbo hanggang sa katapusan nito. I-on ang flag ng `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` feature para i-clear ito, at ang Codex quota-family model lock ng koneksyon, sa sandaling mag-ulat ang bagong pagbabasa mula sa parehong daemon at account na pinapayagang muli ang ordinaryong paggamit.
+
+### Mga utos na pinapatakbo mismo ni Codex
+
+Bilang default, Codex ay hindi nagpapatakbo ng mga command sa app-server host: sinisimulan OmniRoute ang bawat thread nang walang execution environment, kaya Codex ay hindi maaaring magpatakbo ng sarili nitong mga command, mag-edit ng mga file o magbukas ng mga larawan doon. Gumagana gaya ng dati ang mga tool ng iyong kliyente. Kailangan nito Codex CLI 0.125.0 o mas bago sa app-server. Binabalewala ng isang mas lumang CLI ang setting at pinananatiling available ang sarili nitong mga tool. Hindi kinokontrol ng setting ang mga MCP server na idinaragdag mo sa sariling `config.toml` ng app-server .
+
+Para hayaan Codex na magpatakbo ng mga command doon, itakda `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, o `codexAppServerAllowCommands: "true"` sa `providerSpecificData` ng koneksyon. Ang bawat kliyente na maaaring gumamit ng provider na ito ay maaaring magpatakbo ng mga command, kaya patakbuhin ang app-server bilang isang user na makakabasa lang ng kung ano ang kailangan ng mga command na iyon.
+
+Itinatakda ng `OMNIROUTE_CODEX_APPSERVER_SANDBOX` (o `codexAppServerSandbox`) ang mga limitasyon ng mga utos na iyon. Hindi nito ino-on o i-off ang mga ito:
+
+| Halaga                        | Anong mga utos ang maaaring gawin                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `read-only`                   | Basahin ang bawat file na mababasa ng user ng app-server. Sumulat ng wala.                                                      |
+| `workspace-write` _(default)_ | Ang parehong nagbabasa, at sumulat sa gumaganang direktoryo (`OMNIROUTE_CODEX_APPSERVER_CWD`) at pansamantalang mga direktoryo. |
+| `danger-full-access`          | Walang sandbox.                                                                                                                 |
+
+Ang mga thread ay panandalian: hindi sine-save Codex ang mga ito sa disk ng app-server, kaya hindi sila mahanap `codex resume`. Ang mga thread na na-save ng mas naunang bersyon OmniRoute ay nananatili sa disk na iyon.
 
 ### Persistent mode
 
 Ipadala `persistent_mode: true` (o `reasoning.effort: "persistent"`) sa `POST /v1/responses` upang hayaan ang isang turn na tumakbo nang hanggang 24 na oras. Ang app-server ay dapat magpatakbo Codex CLI 0.178.0 o mas bago, naka-sign in, at ilista `persistent` sa mga sinusuportahang pagsisikap ng modelo. Kung hindi, ang kahilingan ay nabigo sa isang `persistent_*` error code bago magsimula ang pagliko.
 
-Sa isang kahilingang hindi nag-stream, magdagdag ng `background: true` para makakuha ng response id habang patuloy na tumatakbo ang turn. Gamitin ang id na iyon para basahin ang status, kanselahin ang pagliko o patnubayan ito. Tingnan [ang Background at Persistent na mga tugon](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Ipadala ang kahilingan gamit ang `stream: true`. Ang isang non-streaming na kahilingan na may `background: true` ay nabigo sa 502 habang ang pagliko ay patuloy na tumatakbo, at ang isang pagtakbo na pagliko ay hindi pa maaaring basahin, kanselahin o patnubayan ng id. Tingnan [ang Background at Persistent na mga tugon](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Mga senaryo ng deployment
 

@@ -10,73 +10,59 @@ OmniRoute yana rikodin ayyukan gudanarwa, abubuwan da suka faru na tabbatarwa, c
 
 Aiwatar da aiwatarwa tana rayuwa a cikin `src/lib/compliance/index.ts` (T-43 — "Sarrafa Ƙarfafawa") da `src/lib/compliance/providerAudit.ts`. Audit ya rubuta kada a jefa: akan kowace gazawar ana hadiye kiran cikin shiru don haka binciken binciken ba zai iya karya babban buƙatun buƙatun ba.
 
-## Abin da Ake Rubutawa
+## Abin da ke Shiga
 
-### Abubuwan tantancewar gudanarwa (`audit_log`)
+### Abubuwan da suka faru na bincike na gudanarwa (`audit_log`)
 
-Kowane kiran `logAuditEvent({ action, actor, target, details, ... })` yana samar da
-jere guda. Kirtattun ayyuka suna bin tsarin
-`domain.verb` (ko `domain.verb.outcome`). Nau'ikan ayyukan da aka tabbatar
-a cikin bishiyar lambar sun haɗa da:
+Kowane kira zuwa `logAuditEvent({ action, actor, target, details, ... })` yana samar da layi daya. Matsalolin aiki suna bin tsarin `domain.verb` (ko `domain.verb.outcome`). Nau'ukan aikin bishiyar da aka tabbatar sun haɗa da:
 
-| Aiki                                 | Madogara                                 |
-| ------------------------------------ | ---------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
-| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
+| Aiki                                 | Source                                                              |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`                                   |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`                                   |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`                                  |
+| `auth.oidc.session_ended`            | `src/lib/auth/oidcSessionRevalidation.ts`, `src/lib/db/settings.ts` |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`                                    |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`                               |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`                                    |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`                                  |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`                             |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`                                       |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts`                            |
 
-Kowane shigarwa yana ɗauke da `action`, `actor` (tsoho shi ne `"system"`), `target`,
-`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
-`request_id`, da `timestamp`. Ana sake ɓoye maɓallan masu mahimmanci
-(`apiKey`, `accessToken`, `refreshToken`, `password`, duk wani abu da ya dace da
-`*token`/`*secret`/`*apikey`, da sauransu) zuwa `"[redacted]"` kafin a rubuta jeren.
+Kowace shigarwa tana ɗaukar `action`, `actor` (tsoffin zuwa `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, da `timestamp`. Maɓallai masu hankali (`apiKey`, `accessToken`, `refreshToken`, `password`, duk wani abu da ya dace da `*token`/`*secret`/`*apikey`, da sauransu) ana maimaita su akai-akai zuwa `"[redacted]"` kafin a rubuta jere.
 
-Layukan `api_key.auth.touch` suna rubuta nasarorin karanta bayanan API-key da
-bincikensa (GET/HEAD) waɗanda ba sa taɓa isa ga kundin buƙatu: wane maɓalli ne,
-yaushe, da daidaitacciyar hanyar, tare da haɗa su da iyakance su zuwa layuka
-1,000. Ana tsallake maɓallan da ke da `noLog` da maɓallin muhalli. Ana ƙara
-adireshin IP da wakilin mai kiran ne kawai idan alamar fasalin
-`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` tana kunne (a kashe take ta tsohuwa).
+Layukan `api_key.auth.touch` suna yin rikodin metadata na maɓalli na API mai nasara da ganowa (GET/HEAD) waɗanda ba su taɓa isa wurin rajistar buƙatun ba: wanne maɓalli, lokacin, da hanyar da aka saba, aka haɗa kuma an rufe shi a layuka 1,000. Maɓallai masu `noLog` da maɓallin muhalli an tsallake su. Ana ƙara adireshin IP na mai kira da wakilin mai amfani kawai lokacin da alamar fasalin `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` ke kunne (kashe ta tsohuwa).
 
-### Kiran kayan aikin MCP (`mcp_tool_audit`)
+### kiran kayan aikin MCP (`mcp_tool_audit`)
 
-Kowane kiran kayan aikin MCP yana rubuta jere ta hanyar
-`open-sse/mcp-server/audit.ts`. Tsarin (daga
-`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Kowane kiran kayan aikin MCP yana rubuta jere ta hanyar `open-sse/mcp-server/audit.ts`. Tsarin tsari (daga `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Ginshiƙi         | Bayanan kula                               |
+| Rukunin          | Bayanan kula                               |
 | ---------------- | ------------------------------------------ |
-| `id`             | ƙara ta atomatik                           |
-| `tool_name`      | mai gano kayan aikin MCP                   |
-| `input_hash`     | sha256 na shigarwa (ba a adana bayanan ba) |
-| `output_summary` | taƙaitaccen bayani, an rage tsawonsa       |
-| `duration_ms`    | lokacin da ya shige                        |
-| `api_key_id`     | mai kira (na iya zama babu)                |
+| `id`             | autoincrement                              |
+| `tool_name`      | mai gano kayan aiki MCP                    |
+| `input_hash`     | sha256 na shigarwa (ba a adana kayan aiki) |
+| `output_summary` | gajere, taƙaitaccen taƙaitaccen bayani     |
+| `duration_ms`    | lokacin bango                              |
+| `api_key_id`     | mai kira (babu)                            |
 | `success`        | `1` / `0`                                  |
-| `error_code`     | lambar kuskuren ƙarshe idan an gaza        |
-| `created_at`     | tambarin lokacin ISO                       |
+| `error_code`     | lambar kuskure ta ƙarshe akan gazawa       |
+| `created_at`     | ISO timestamp                              |
 
-### Kundin buƙatu / amfani
+### Buƙatun buƙatun / amfani
 
-Waɗannan bayanan telemetry ne na aiki (ba tantancewar gudanarwa kai tsaye ba) amma
-suna amfani da bututun adanawa iri ɗaya:
+Waɗannan na'urorin na'urorin sadarwa ne na aiki (ba cikakken bincike na gudanarwa ba) amma suna raba bututun riƙewa iri ɗaya:
 
-- `usage_history` — taƙaitaccen amfani na kowace buƙata
-- `call_logs` — cikakken kundin kowace buƙata (yana ƙarƙashin iyakar layuka, duba ƙasa)
-- `proxy_logs` — kundin zirga-zirgar wakili (yana ƙarƙashin iyakar layuka)
-- `request_detail_logs` — kundin tsohon bayani dalla-dalla na buƙata (har yanzu ana share shi idan yana nan)
+- `usage_history` — ga kowane buƙatun juzu'in amfani
+- `call_logs` — cikakken log ɗin buƙatun kowane lokaci (batun jeri, duba ƙasa)
+- `proxy_logs` — wakili na zirga-zirgar zirga-zirga (batun jeri)
+- `request_detail_logs` — legacy cikakken rajistan buƙatun (har yanzu an datse idan akwai)
 
 ## Tsarin Ma’ajiya
 
@@ -104,16 +90,18 @@ hanyar `ALTER TABLE` idan an buƙata.
 
 ## Riƙe & Tsaftacewa
 
-Ana girmama tagogi daban-daban guda biyu:
+Abubuwan sarrafa mahalli don riƙe log da iyakoki sune:
 
-| Env var                     | Tsohuwar | Ya shafi                                                          |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Gyaran hular jere don `call_logs`                                 |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Gyaran hular jere don `proxy_logs`                                |
+| Env var                     | Default  | Ya shafi                                         |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Gyaran hular jere don `call_logs`                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Gyaran hular jere don `proxy_logs`               |
 
-`cleanupExpiredLogs()` tana gudanar da izinin riƙewa. An tsara shi bayan farawa uwar garken daga `src/instrumentation-node.ts` ba tare da an jira shi ba, don haka farawa baya jira babban bayanan bayanan `usage_history` da ya ƙare da za a naɗe shi kuma a goge shi. Fas ɗin yana gudana a bangon rana UTC ɗaya a kowace sanarwa kuma yana haifarwa tsakanin kwanaki (juyawa da sharewa ta kowace rana har yanzu ana aiwatar da aiki tare akan SQLite), kuma tsarin riƙewar da aka tsara yana jeri a bayansa maimakon haɗuwa. Kowane gudu yana yin rajistar taron duba `compliance.cleanup` tare da ƙididdige ƙididdiga na share tebur, kuma izinin amfani da tarihin amfani yana rubuta layin ci gaba ɗaya a kowace rana da aka goge. An daidaita gyaran log ɗin wakili (`BATCH_SIZE = 5000`) don guje wa dogon makullai. Layukan `call_logs` da suka ƙare a kan hular `call_logs` ana share su 500 a lokaci guda. Fas ɗin yana haifar da madauki na taron bayan kowane ɗayan waɗannan batches, don haka ana ba da buƙatun tsakanin.
+Farawa da tsaftataccen tarihin amfani-tsaftacewa duka biyu suna amfani da `retention.usageHistory`, an tsawaita kamar yadda ake buƙata don rufe tagogi masu iyakacin amfani. Idan izinin farawa ba zai iya karanta waccan manufar ba, ta tsallake shafe tarihin amfani.
+
+`cleanupExpiredLogs()` tana gudanar da izinin riƙewa. An tsara shi bayan farawa uwar garken daga `src/instrumentation-node.ts` ba tare da an jira shi ba, don haka farawa baya jira babban bayanan bayanan `usage_history` da ya ƙare da za a naɗe shi kuma a goge shi. Fas ɗin yana gudana a bangon rana UTC ɗaya a kowace sanarwa kuma yana haifarwa tsakanin kwanaki (juyawa da sharewa ta kowace rana har yanzu ana aiwatar da aiki tare akan SQLite), kuma tsarin riƙewar da aka tsara yana jeri a bayansa maimakon haɗuwa. Kowane gudu yana yin rajistar taron duba `compliance.cleanup` tare da ƙididdigar share kowane tebur, kuma izinin amfani da tarihin amfani yana rubuta layin ci gaba ɗaya a kowace rana da aka goge. An daidaita gyaran log ɗin wakili (`BATCH_SIZE = 5000`) don guje wa dogon makullai. Layukan `call_logs` da suka ƙare a kan iyakar `call_logs` ana share su 500 a lokaci guda. Fas ɗin yana haifar da madauki na taron bayan kowane ɗayan waɗannan batches, don haka ana ba da buƙatun tsakanin.
 
 Tsaftace tarihin buƙatun hannu ya bambanta da riƙewa. Shafin rajistan ayyukan yana kiran `POST /api/settings/purge-request-history`, wanda ke share `call_logs`, gadon `request_detail_logs`, da kayan aikin buƙatun gida a ƙarƙashin `${DATA_DIR}/call_logs/`.
 
@@ -149,28 +137,24 @@ Wannan taken yana yi** ba** musaki cirewar žwažwalwar ajiya ko ma'ajin ma'anar
 
 ## REST API
 
-| Endpoint                    | Hanya | Bayani                                                   | Tabbatarwa |
-| --------------------------- | ----- | -------------------------------------------------------- | ---------- |
-| `/api/compliance/audit-log` | `GET` | Shigarwar binciken gudanarwa masu shafuka tare da matatu | gudanarwa  |
-| `/api/mcp/audit`            | `GET` | Shigarwar binciken kayan aikin MCP masu shafuka          | (open-sse) |
-| `/api/mcp/audit/stats`      | `GET` | Ƙididdigaggun bayanan binciken MCP                       | (open-sse) |
+| Ƙarshen Ƙarshe              | Hanya | Bayani                                                      | Gaskiya    |
+| --------------------------- | ----- | ----------------------------------------------------------- | ---------- |
+| `/api/compliance/audit-log` | `GET` | Abubuwan shigar da admin wanda aka buɗe tare da masu tacewa | gudanarwa  |
+| `/api/mcp/audit`            | `GET` | Abubuwan shigar da kayan aikin bincike MCP                  | (bude-sse) |
+| `/api/mcp/audit/stats`      | `GET` | Haɗaɗɗen ƙididdiga na duba MCP                              | (bude-sse) |
 
-A halin yanzu ba a samar da endpoint na fitarwa zuwa CSV ba — yi fitarwar daga dashboard ko yi tambaya
-kai tsaye ga ma'ajiyar bayanan SQLite.
+Babu ƙarshen fitarwar CSV da aka aika a yau — fitarwa daga dashboard ko bincika bayanan SQLite kai tsaye.
 
-### Yin tambaya ga `/api/compliance/audit-log`
+### Tambayar `/api/compliance/audit-log`
 
-Sigogin tambaya da ake tallafawa (duk na zaɓi ne, kuma dukkansu suna amfani da daidaitawar `LIKE %value%` don
-matatun rubutu):
+Matsalolin tambaya masu goyan baya (duk na zaɓi, duk suna amfani da matching `LIKE %value%` don tace rubutu):
 
-- `action`, `actor`, `target`, `resourceType` (ko `resource_type`),
-  `status`, `requestId` (ko `request_id`)
-- `from` / `since`, `to` / `until` — tambarin lokaci na ISO
-- `limit` (tsoho `50`, mafi ƙaranci `1`, mafi yawa `500`)
-- `offset` (tsoho `0`, mafi yawa `10_000`)
+- `action`, `actor`, `target`, `resourceType` (ko `resource_type`), `status`, `requestId` (ko `request_id`)
+- `from` / `since`, `to` / `until` — ISO timestamps, ko kwanan wata kaɗai (`YYYY-MM-DD`). Kwanan wata ita kaɗai tana farawa ne da tsakar dare UTC a cikin `from` / `since` kuma ta haɗa da dukan yini, a cikin UTC, a cikin `to` / `until`
+- `limit` (default `50`, min `1`, max `500`)
+- `offset` (default `0`, max `10_000`)
 
-Amsar jerin JSON ce. Ana mayar da metadata na rarraba shafuka a cikin headers:
-`x-total-count`, `x-page-limit`, `x-page-offset`.
+Amsar ita ce tsararrun JSON. Ana dawo da metadata na fage a cikin masu kai: `x-total-count`, `x-page-limit`, `x-page-offset`.
 
 ```bash
 curl "http://localhost:20128/api/compliance/audit-log?action=provider.credentials&from=2026-05-01" \

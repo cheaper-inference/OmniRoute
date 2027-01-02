@@ -442,45 +442,43 @@ Usoro a **dị mana anaghị akpọ ya na-akpaghị aka** n'ime pipeline nkata d
 
 ## REST API
 
-Endpoint niile chọrọ njirimara njikwa (`requireManagementAuth`).
+Ebe njedebe niile chọrọ nyocha njikwa (`requireManagementAuth`).
 
-### Endpoint ebe nchekwa ndị bụ isi (ndị dịbu + ndị emelitere)
+### Isi njedebe ebe nchekwa (emelitere + dị adị)
 
-| Usoro    | Ụzọ                  | Nkọwa                                                                                                                                                                                        |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Ndepụta e kewara n'ibe nwere nzacha: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Nzaghachi gụnyere `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`     |
-| `POST`   | `/api/memory`        | Mepụta ntinye (Zod kwadoro: `content`, `key`, yana `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` ndị bụ nhọrọ). Ọ na-akpọ `createMemory()` nke na-eme upsert na `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Weta otu ntinye site na UUID                                                                                                                                                                 |
-| `PUT`    | `/api/memory/[id]`   | Melite field nke ntinye (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Ọ na-emekọkwa vector ma ọ bụrụ na isi mmalite embedding dị.                                   |
-| `DELETE` | `/api/memory/[id]`   | Hichapụ ntinye; ọ na-ehichapụkwa ya na `vec_memories` (D15) na Qdrant dịka ike ya siri dị. Ọ na-eweghachi 404 mgbe ntinye ahụ adịghị.                                                        |
-| `GET`    | `/api/memory/health` | Na-agba `verifyExtractionPipeline("health-check")` — usoro create→list→delete zuru ezu. Ọ na-eweghachi `{working, latencyMs, error?}`                                                        |
+| Usoro    | Ụzọ                  | Nkọwa                                                                                                                                                                                                                                                                                                           |
+| -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Ndepụta e depụtara nwere nzacha: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Azịza ya gụnyere `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                             |
+| `POST`   | `/api/memory`        | Mepụta ntinye (Zod kwadoro: `content`, `key`, nhọrọ `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Na-akpọ `createMemory()` nke na-akwalite `(apiKeyId, key)`                                                                                                                                       |
+| `GET`    | `/api/memory/[id]`   | Weta otu ntinye site na UUID                                                                                                                                                                                                                                                                                    |
+| `PUT`    | `/api/memory/[id]`   | Melite mpaghara ntinye (`type`, `key`, `content`, `metadata`, `apiKeyId`). Isi: `MemoryUpdatePutSchema`. Na-emekọrịtakwa vector ma ọ bụrụ na itinye isi mmalite dị. Na-eweghachi 400 mgbe `apiKeyId` abụghị igodo dị, yana 409 mgbe `apiKeyId` ma ọ bụ `key` ọhụrụ dabara na ebe nchekwa ọzọ nke otu igodo ahụ. |
+| `DELETE` | `/api/memory/[id]`   | Hichapụ ntinye; na-ehichapụkwa na `vec_memories` (D15) na Qdrant mgbalị kacha mma. Na-eweghachi 404 mgbe efu.                                                                                                                                                                                                   |
+| `GET`    | `/api/memory/health` | Na-agba ọsọ `verifyExtractionPipeline("health-check")` — njem okirikiri mepụta ndepụta →→ hichapụ. Na-eweghachi `{working, latencyMs, error?}`                                                                                                                                                                  |
 
-### Endpoint injin ebe nchekwa ọhụrụ (atụmatụ 21)
+### Ebe njedebe injin ebe nchekwa ọhụrụ (atụmatụ 21)
 
-| Usoro  | Ụzọ                               | Nkọwa                                                                                                                                                                                                   |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/memory/retrieve-preview`    | Nnwale na-enweghị mgbanwe nke `retrieveMemories` — ọ na-eweghachi nsonaazụ ahaziri dịka ogo ha, tinyere score, tier, tokens. Body: `RetrievePreviewSchema`. Ọ DỊGHỊ etinye ma ọ bụ gbanwee ebe nchekwa. |
-| `GET`  | `/api/memory/embedding-providers` | Na-edepụta provider nwere model embedding, ma na-egosi ndị nwere API key ahaziri.                                                                                                                       |
-| `GET`  | `/api/memory/engine-status`       | Na-eweghachi ọnọdụ injin zuru ezu: keyword tier, mkpebi embedding, ọnụ ọgụgụ vector store, ahụike Qdrant, nhazi rerank. Ọdịdị: `MemoryEngineStatusSchema`.                                              |
-| `POST` | `/api/memory/summarize`           | Jiri aka kpalite mkpirisi ebe nchekwa. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Ọ na-eweghachi `{candidates, tokensSaved}`.                                              |
-| `POST` | `/api/memory/reindex`             | Kpalite vector reindex maka ebe nchekwa nwere `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Ọ na-eweghachi `{started, pending}`.                                                            |
+| Usoro  | Ụzọ                               | Nkọwa                                                                                                                                               |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Ọsọ `retrieveMemories` — kpọrọ nkụ weghachiri rịzọlt nwere akara, ọkwa, akara. Isi: `RetrievePreviewSchema`. Ọ na-agba NOT ma ọ bụ gbanwee ncheta.  |
+| `GET`  | `/api/memory/embedding-providers` | Na-edepụta ndị na-eweta ụdị ntinye, na-egosi nke nwere igodo API ahaziri.                                                                           |
+| `GET`  | `/api/memory/engine-status`       | Weghachite ọkwa injin zuru oke: ọkwa isiokwu, mkpebi ntinye, stats ụlọ ahịa vector, Qdrant health, rerank config. Ụdị: `MemoryEngineStatusSchema`.  |
+| `POST` | `/api/memory/summarize`           | Jiri aka kpalite mkpirisi ebe nchekwa. Isi: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). laghachi `{candidates, tokensSaved}`. |
+| `POST` | `/api/memory/reindex`             | Trigger reindex vector maka ncheta na `needs_reindex=1`. Isi: `MemoryReindexSchema` (`force`). laghachi `{started, pending}`.                       |
 
-### Endpoint ntọala
+### Ntọala njedebe
 
-| Usoro  | Ụzọ                                     | Nkọwa                                                                                        |
-| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` dị ugbu a nke ahazikọtara (field ọhụrụ 7 + nke ochie)               |
-| `PUT`  | `/api/settings/memory`                  | Melite field ọ bụla sitere na `MemorySettingsExtendedSchema` (field 12 n'ozuzu)              |
-| `GET`  | `/api/settings/qdrant`                  | Ntọala Qdrant dị ugbu a (`QdrantSettingsSchema`)                                             |
-| `PUT`  | `/api/settings/qdrant`                  | Melite ntọala Qdrant. Body: `QdrantSettingsUpdateSchema`. `apiKey` = eriri efu na-ewepụ key. |
-| `GET`  | `/api/settings/qdrant/health`           | Nnyocha ịdị ndụ megide instance Qdrant ahaziri. Ọ na-eweghachi `QdrantHealthResultSchema`.   |
-| `POST` | `/api/settings/qdrant/search`           | Nnwale ọchụchọ semantic megide Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).         |
-| `POST` | `/api/settings/qdrant/cleanup`          | Wepụ point Qdrant maka ebe nchekwa kubie ume / ochie.                                        |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Depụta model embedding dị maka Qdrant.                                                       |
+| Usoro  | Ụzọ                                     | Nkọwa                                                                                         |
+| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ahaziri ugbu a (ubi + ọhụrụ 7)                                       |
+| `PUT`  | `/api/settings/memory`                  | Melite mpaghara ọ bụla site na `MemorySettingsExtendedSchema` (oghere 12 mkpokọta)            |
+| `GET`  | `/api/settings/qdrant`                  | Ntọala Qdrant dị ugbu a (`QdrantSettingsSchema`)                                              |
+| `PUT`  | `/api/settings/qdrant`                  | Melite ntọala Qdrant. Isi: `QdrantSettingsUpdateSchema`. `apiKey` = eriri efu na-ewepụ igodo. |
+| `GET`  | `/api/settings/qdrant/health`           | Nyocha ndụ megide atụ Qdrant ahaziri. na-eweghachi `QdrantHealthResultSchema`.                |
+| `POST` | `/api/settings/qdrant/search`           | Nnwale nyocha gbasara ọmụmụ ihe megide Qdrant. Isi: `QdrantSearchSchema` (`query`, `topK`).   |
+| `POST` | `/api/settings/qdrant/cleanup`          | Wepu isi ihe Qdrant maka ncheta mebie / ochie.                                                |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Ndepụta ụdị ntinye dị maka Qdrant.                                                            |
 
-Ajụjụ ndepụta `/api/memory` na-akwado ma pagination dabere na `page`
-(`parsePaginationParams`) **ma ọ bụ** `offset` kpọmkwem — mgbe `offset` dị, ọ
-na-ebute ụzọ, a na-agbakọkwa `page` sitere na ya maka ọdịdị nzaghachi ahụ.
+Ajụjụ ndepụta `/api/memory` na-akwado ma ọ bụ `page` -based pagination (`parsePaginationParams`)** ma ọ bụ** raw `offset` — mgbe `offset` dị ọ na-ebute ụzọ na `page` ewepụtara na-agbakọ maka ọdịdị nzaghachi.
 
 ## Ngwaọrụ MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -500,45 +498,39 @@ metadata?}` → na-ekpuchi `createMemory()`. Ọ na-anabata naanị ụdị 4 nd
 
 Lee [MCP-SERVER.md](./MCP-SERVER.md) maka nkọwa gbasara mbufe na oke ọrụ.
 
-## Dashboard (Memory Studio)
+## Dashboard (Studio ebe nchekwa)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` bụzi **Studio nwere taabụ 3**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` ugha a** 3-taabụ Studio** :
 
-### Taabụ: Ebe Nchekwa
+### Tab: Ncheta
 
-- Kaadị echiche (nkọwa "Otu o si arụ ọrụ" nke enwere ike ịgbasa ma ọ bụ kpokọta).
-- Ndepụta ozugbo, ọchụchọ, na nkewa peeji (nkwụsị oge 300 ms).
-- Nzacha ụdị (`factual` / `episodic` / `procedural` / `semantic` / niile).
-- Modal ịgbakwunye ebe nchekwa (key, content, type).
-- Ndezi n'ime ahịrị (bọtịnụ pensụl → `PUT /api/memory/[id]`).
-- Hichapụ n'ahịrị ọ bụla (ya na dialog nkwenye).
-- Mbupụ JSON nke peeji dị ugbu a; mbubata JSON site na ihe-ahọrọ faịlụ.
-- Kaadị ọnụ ọgụgụ: `totalEntries`, `tokensUsed`, `hitRate`.
-- Bọtịnụ "Kpokọta ndị ochie" → `POST /api/memory/summarize` (dry-run na-ebu ụzọ gosi
-  ọnụọgụ ndị a họpụtara, emesịa kwado ya).
-- Ntụpọ ahụike akwụkwọ ndụ/ọbara ọbara nke `GET /api/memory/health` na-achịkwa.
+- Kaadị echiche (nkọwa "Otu esi arụ ọrụ" ga-adaba).
+- Ndepụta ezigbo oge, ọchụchọ na pagination (mebiri 300 ms).
+- Ụdị nzacha (`factual` / `episodic` / `procedural` / `semantic` / niile).
+- Modal mgbakwunye ebe nchekwa (igodo, ọdịnaya, ụdị).
+- Dezie n'ahịrị (bọtịnụ pensụl → `PUT /api/memory/[id]`).
+- Bọtịnụ “Kenye igodo” na ncheta nke enweghị igodo API nwere (`PUT /api/memory/[id]` with `apiKeyId`).
+- Hichapụ kwa ahịrị (ya na dialog nkwenye).
+- JSON mbupụ nke ibe dị ugbu a; mbubata JSON site na onye nchịkọta faịlụ.
+- Kaadị stat: `totalEntries`, `tokensUsed`, `hitRate`.
+- Bọtịnụ “kọmpat ochie” → `POST /api/memory/summarize` (akọrọ-agba na-egosi ọnụọgụ ndị ndoro-ndoro, wee gosi ya).
+- Ntụpọ ahụike green/red nke `GET /api/memory/health` mere.
 
-### Taabụ: Ebe Nnwale
+### Tab: ogige egwuregwu
 
-- Ebe ntinye ajụjụ + ihe-ahọrọ atụmatụ (Exact / Semantic / Hybrid) + oke token.
-- "Mee nnwale" → `POST /api/memory/retrieve-preview` — na-egosi nsonaazụ ndị a haziri n'usoro site na
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Panel mkpebi nke na-egosi isi iyi embedding / ebe nchekwa vector e jiri mee ihe na
-  ma ọdịda laghachiri na nhọrọ ndabere.
+- Ntinye ajụjụ + atụmatụ ahọpụtara (Kpọmkwem / Semantic / Ngwakọ) mmefu ego akara +.
+- "Simulate" → `POST /api/memory/retrieve-preview` — na-egosi rịzọlt a họọrọ na `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Ogwe mkpebi na-egosi nke eji etinye isi iyi / ụlọ ahịa vector yana ma ọgbaghara mere.
 
-### Taabụ: Engine
+### Tab: Engine
 
-- Panel ọnọdụ engine (chip keyword FTS5, chip embedding, chip ebe nchekwa vector,
-  chip ahụike Qdrant, chip rerank).
-- Bọtịnụ "Tinye Index Ugbu a" → `POST /api/memory/reindex`.
-- Ihe-ahọrọ isi iyi embedding (auto / remote / static / transformers + toggles).
-- Kaadị nhazi Qdrant (toggle ịgbanye, host/port/collection/key, nwalee njikọ,
-  nwalee ọchụchọ semantic, nhicha).
-- Kaadị nhazi rerank (toggle ịgbanye, ihe-ahọrọ provider/model).
+- Ogwe ọkwa engine (okwu okwu FTS5 mgbawa, mgbawa ntinye, mgbawa ụlọ ahịa vector, mgbawa ahụike Qdrant, mgbawa rerank).
+- → bọtịnụ "Reindex Ugbu a" `POST /api/memory/reindex`
+- Ntinye ihe nhọpụta isi mmalite (akpaaka / remote / static / transformers + toggles).
+- Qdrant config kaadị (na-eme ka ịgbanwee, host/port/collection/key, njikọ ule, nyocha nyocha ọmụmụ, nhichapụ).
+- Rerank config kaadị (kwado ịgbanwe, provider/model selector).
 
-Ntọala Memory na Qdrant dịkwa n'okpuru
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) maka
-ihu ntọala legacy/zuru ụwa ọnụ.
+Ntọala ebe nchekwa na Qdrant bikwa n'okpuru `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) maka elu ntọala legacy/global.
 
 ## Nchekwa Cache
 

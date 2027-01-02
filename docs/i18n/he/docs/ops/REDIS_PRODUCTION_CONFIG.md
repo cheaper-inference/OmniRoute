@@ -8,7 +8,7 @@
 
 Redis הוא an** תלות אופציונלית, רכה** ב- OmniRoute — האפליקציה מתדרדרת בחן (חסרונות בזיכרון) כאשר Redis אינו זמין. בייצור, כוונון Redis מפחית את זמן ההשהיה עבור ארבעה עומסי עבודה שונים:
 
-| עומס עבודה  | נֶהָג                         | מפעל לקוח                                     | דפוס מפתח                                 |
+| עומס עבודה  | נֶהָג                           | מפעל לקוח                                     | דפוס מפתח                                 |
 | ----------- | ----------------------------- | --------------------------------------------- | ----------------------------------------- |
 | הגבלת שיעור | `rateLimiter.ts`              | `getRedisClient()` — עצלן `ioredis` singleton | `<prefix>rl:*` Lua-אטומי מגבלת קצב חלונות |
 | מטמון אישור | `apiKeys.ts`                  | עושה שימוש חוזר בלקוח של `rateLimiter`        | `<prefix>auth:api_key:<sha256>` עם TTL    |
@@ -21,7 +21,7 @@ Redis הוא an** תלות אופציונלית, רכה** ב- OmniRoute — הא
 
 ## תצורה נוכחית (ברירות מחדל של קוד)
 
-| סְבִיבָה                        | עֵרֶך                                                          | אֵיפֹה                                                                                |
+| סְבִיבָה                           | עֵרֶך                                                            | אֵיפֹה                                                                                  |
 | ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `REDIS_URL` env var             | `redis://redis:6379` (לחן), אופציונלי                          | `rateLimiter.ts:5`, `.env.example`                                                    |
 | `REDIS_KEY_PREFIX` env var      | `omniroute:` (ברירת מחדל)                                      | `rateLimiter.ts`, `redisQuotaStore.ts`, `redisCircuitBreakerStore.ts`, `.env.example` |
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-ה-prod compose (`docker-compose.prod.yml`) משתמש ב- `redis:8.8.5-alpine`. לְהוֹסִיף:
+ה-prod compose (`docker-compose.prod.yml`) משתמש ב- `redis:8.8.6-alpine`. לְהוֹסִיף:
 
 ```yaml
 redis:
-  image: redis:8.8.5-alpine
+  image: redis:8.8.6-alpine
   command:
     [
       "redis-server",
@@ -191,13 +191,13 @@ flowchart LR
 
 ## הפניות
 
-| קוֹבֶץ                             | מַטָרָה                                             |
+| קוֹבֶץ                               | מַטָרָה                                                |
 | ---------------------------------- | --------------------------------------------------- |
 | `src/shared/utils/rateLimiter.ts`  | לקוח Redis ראשי, סקריפט מגבלת קצב Lua, חזרה בזיכרון |
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                  |
 | `src/lib/quota/redisQuotaStore.ts` | לקוח Redis נפרד לחנות מכסה אופציונלית               |
 | `src/lib/quota/storeFactory.ts`    | מעבר בין נהגי מכסת `sqlite` ל- `redis`              |
-| `docker-compose.prod.yml`          | מיכל תוצרת Redis (תמונה `redis:8.8.5-alpine`)       |
+| `docker-compose.prod.yml`          | מיכל תוצרת Redis (תמונה `redis:8.8.6-alpine`)       |
 | `.env.example`                     | תיעוד Redis env vars                                |
 | `src/app/api/local/redis/`         | מסלולי API לתזמור קונטיינר ל-dev                    |
 | `bin/cli/commands/redis.mjs`       | פקודות CLI לתזמור מיכל מפתחים                       |

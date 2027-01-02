@@ -9,43 +9,33 @@ OmniRoute'i tihendus põhineb mootorilepingutel. Režiim võib käitada otse üh
 
 ## Režiimid
 
-| Režiim       | Mootori tee                                                                              | Kavandatud sisend                                       |
-| ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `off`        | puudub                                                                                   | Täpne viiba säilitamine                                 |
-| `lite`       | Caveman lite helpers                                                                     | Madala riskiga alati sisse lülitatud puhastus           |
-| `standard`   | Caveman                                                                                  | Loomuliku keele viiba tihendamine                       |
-| `aggressive` | Caveman + history/tool summarizers                                                       | Pikad vestlusseansid                                    |
-| `ultra`      | Caveman + pruning helpers                                                                | Kontekstipiirangu taastamine                            |
-| `rtk`        | RTK                                                                                      | Terminali, shelli, ehituse, testimise ja giti väljund   |
-| `omniglyph`  | OmniGlyph                                                                                | Kontekst pildina natiivse pakkuja ühenduses             |
-| `stacked`    | Torujuhe. Päringu vaikeseade on `session-dedup -> lite`. `rtk -> caveman` on valikuline. | Segatud tööriistalogid ja proosa, maksimaalne kokkuhoid |
+| Režiim       | Mootori teekond                                                                          | Mõeldud sisend                                         |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `off`        | mitte ühtegi                                                                             | Täpne kiire säilitamine                                |
+| `lite`       | Caveman lite abilised                                                                    | Madala riskitasemega alati puhastus                    |
+| `standard`   | Koopamees                                                                                | Loomulikkeelne kiire kondensatsioon                    |
+| `aggressive` | Caveman + history/tool kokkuvõtted                                                       | Pikad vestlusseansid                                   |
+| `ultra`      | Caveman + pügamisabilised                                                                | Kontekstipiirangu taastamine                           |
+| `rtk`        | RTK                                                                                      | Terminal, kest, ehitamine, testimine ja git väljund    |
+| `omniglyph`  | OmniGlyph                                                                                | Kontekst pildina kohaliku teenusepakkuja juhtmes       |
+| `stacked`    | Konfigureeritud torujuhe. Külviga standardsäästuprofiil kasutab `session-dedup -> lite`. | Segatööriistade logid ja proosa, maksimaalne kokkuhoid |
 
-### OmniGlyph tihendusprofiilid
+### OmniGlyph surveprofiilid
 
-`omniglyph` mootor (pakett `omniglyph`, 1.4.0+) aktsepteerib nimega semantilist profiili, mis on määratud
-globaalselt `omniglyph.profile` kaudu tihendusseadetes või sammu kohta
-virnastatud torujuhtme sammu konfiguratsioonis:
+`omniglyph` mootor (pakett `omniglyph`, 1.4.0 +) aktsepteerib nimega semantilist profiili, mis on määratud globaalselt tihendusseadetes `omniglyph.profile` kaudu või etapi kaupa virnastatud konveieri sammukonfiguratsiooni kaudu:
 
-| Profiil       | Piir                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `aggressive`  | Vaikimisi. Poliitika, mida avaldatud kviitungid mõõtsid — pildisüsteem, tööriistade dokumendid ja tihe ajalugu |
-| `balanced`    | Hoiab elava oleku natiivsena, kaitseb viimased 8 käiku, tihendab vanema suletud ajaloo                         |
-| `coding-safe` | Hoiab autoriteedi, tööriistade skeemid ja elava tööriista väljundi natiivsena, kaitseb viimased 12 käiku       |
-| `passthrough` | Marsruudib ilma teisendamata; mootor jäetakse vahele                                                           |
+| Profiil       | Piir                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Vaikimisi. Avaldatud kviitungite poliitika mõõdeti — piltide süsteemi, tööriistade dokumente ja tihedat ajalugu |
+| `balanced`    | Hoiab reaalajas olekut loomulikuna, kaitseb viimased 8 pööret, variseb vanema suletud ajaloo                    |
+| `coding-safe` | Hoiab autoriteedi, tööriistaskeemide ja reaalajas tööriistaväljundi loomulikuna, kaitseb viimast 12 pööret      |
+| `passthrough` | Marsruudid ilma ümberkujundamiseta; mootor jääb vahele                                                          |
 
-Profiil on **lagi, mitte põrand**: paketi `mergeCompressionProfileOptions`
-keeldub lubamast kutsujal tühistada kahjumlikku rada, mille profiil sulges, nii et sammupõhine
-`preserveSystemPrompt: false` ei saa uuesti lubada süsteemi tihendamist `coding-safe` all.
+Profiil on a** lagi, mitte põrand** : pakendis sisalduv `mergeCompressionProfileOptions` keeldub laskmast helistajal alistada kadudega rada uuesti avada, profiil on suletud, nii et sammupõhine `preserveSystemPrompt: false` ei saa `coding-safe` all süsteemi tihendamist uuesti lubada.
 
-Selle koodibaasi põhjal mõõdetuna: `coding-safe` ja `balanced` tõstavad `minCompressChars` oma
-maksimumini ning hoiavad süsteemi, tööriistade skeemid ja tööriistade tulemused natiivsena,
-nii et seanss, mis pole veel ajalugu kogunud, peatub `below_min_chars` juures ja mootor ei teisenda midagi.
-Seepärast on vaikimisi `aggressive`, mitte kõige turvalisem profiil.
+Sellel koodibaasil mõõdetuna: `coding-safe` ja `balanced` tõstavad `minCompressChars` maksimumini ja hoiavad süsteemi, tööriistaskeemid ja tööriista tulemused loomulikuna, nii et seanss, millel pole veel ajalugu kogutud, peatub `below_min_chars` juures ja mootor ei muuda midagi. Seetõttu on vaikimisi profiil `aggressive`, mitte kõige turvalisem profiil.
 
-Pakett lahendab oma mudeli ulatuse ja profiili oma keskkonna konfiguratsioonist.
-OmniRoute ei delegeeri kunagi otsust: adapter kinnitab mudeli värava paketi
-kõige piiravamale ulatusele, nii et hostkeskkonna seaded saavad lubatud nimekirja
-ainult kitsendada, mitte kunagi laiendada seda kaugemale OmniRoute'i mõõdetud kviitungitest.
+Pakett lahendab oma mudeli ulatuse ja profiili oma keskkonna konfiguratsioonist. OmniRoute ei delegeeri kunagi otsust: adapter kinnitab mudelivärava paketi kõige piiravama ulatusega, nii et hostikeskkonna sätted saavad ainult lubade loendit kitsendada, mitte kunagi laiendada seda OmniRoute mõõdetud laekumistest kaugemale.
 
 ## Mootori register
 
@@ -77,7 +67,7 @@ Lisaks Cavemanile, RTK ja LLMLingua-2 tarnib register mitmeid spetsiaalseid kadu
 | session-dedup       | `session-dedup`  | Sisuadresseeritud pöördeülene deduplikatsioon (TokenMizerist inspireeritud): eemaldab sama seansi varasemates pööretes juba nähtud teksti.                                                                             |
 | lugemise elutsükkel | `read-lifecycle` | Lubatud, vaikimisi välja lülitatud. Ahendab tööriista lugemise tulemuse lühikeseks stub-ks, kui rangelt hilisem Read/Write puudutab sama rada. Kaotatud ja semantiline: see kirjutab juba varem saadetud sõnumi ümber. |
 
-**CCR otsimisprotokolli juhis (#8033):** Kui CCR asendab esimest korda päringus ploki ≥ 1, lisab mootor ühe idempotentse `system` -teate (mis juhib `[CCR protocol]` valvurit), õpetades helistajale markerit → tööriista lepingut: mida tähendab `[CCR retrieve hash=<24hex> chars=N]` marker, et räsi tuleb sõna-sõnalt kopeerida (kõik 24 hexb-i põhjust ei leitud" jätab vahele) ja — `[dedup:ref sha=...]` marker tähendab "ajalukku tagasivaatamist", mitte "tööriista kutsumist". Märkus süstitakse** ainult siis, kui helistaja reklaamitud `tools[]` tõestab, et see võib tegelikult jõuda `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline OpenAI-ga ühilduv helistaja ilma selle tööriistata ei saa kunagi käsku helistada millelegi, mida ta kätte ei saa. Idempotentsust jõustatakse, kui enne süstimist skannitakse sõnumite ajalugu valvuri jaoks, nii et mitme pöörde päringud (mis taasesitavad varasemaid sõnumeid) ei virna märget üks kord pöörde kohta.
+**CCR otsimisprotokolli juhis (#8033):** kui tihendamine jätab päringusse, sõnumisse või Claude `tool_result` sisse markeri, lisab konveier ühe idempotentse süsteemimärkuse (mis juhib koos `[CCR protocol]` sentinelliga). Claude Messages keha saab selle tipptaseme `system` välja lõpus; teised kehad saavad juhtiva `system` sõnumi. Vestluse esimene marker muudab seetõttu viipa algust ja maksab ühe viipa vahemälu vahelejätmise. Märkus õpetab helistajale markeri → tööriista lepingut: mida tähendab `[CCR retrieve hash=<24hex> chars=N]` marker, et räsi tuleb sõna-sõnalt kopeerida (kõik 24 kuueteistkümnendmärgist — valesti kopeeritud räsid on tõenäoline põhjus, miks plokki ei leitud), ja et `[dedup:ref sha=...]` marker tähendab "vaadake ajalukku tagasi", mitte "tööriista kutsumist". Märkus süstitakse** ainult siis, kui helistaja reklaamitud `tools[]` tõestab, et see võib tegelikult jõuda `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavaline OpenAI-ga ühilduv helistaja ilma selle tööriistata ei saa kunagi käsku helistada millelegi, mida ta kätte ei saa. Idempotentsust jõustatakse, kui enne süstimist skannitakse sõnumite ajalugu valvuri jaoks, nii et mitme pöörde päringud (mis taasesitavad varasemaid sõnumeid) ei virna märget üks kord pöörde kohta.
 
 ### Asjakohasus
 
@@ -88,13 +78,14 @@ Lisaks Cavemanile, RTK ja LLMLingua-2 tarnib register mitmeid spetsiaalseid kadu
 Koopainimese režiim keskendub normaalse proosa semantilisele kondenseerumisele:
 
 - säilitab piiratud koodiblokid, URLs, JSON, teed ja struktureeritud andmed; piiramata mitmerealine kood on kaitstud ainult siis, kui suurem osa selle ridu näeb välja nagu kood (`caveman.ts:241`)
-- eemaldab täiteaine, riskimaandamise, korduva konteksti ja paljusõnalise sidefraasi
+- eemaldab täitematerjali, viisaka raamistuse, korduva konteksti ja paljusõnalise ühendava fraasi
+- jätab alles kahtlevad sõnad ("tõenäoliselt", "ma arvan nii") ja jätab sõnad kohe pärast eitust üksi, välja arvatud artiklid ja lühendid
 - toetab keeleteadlikke failireeglite pakette `open-sse/services/compression/rules/`
 - jääb kättesaadavaks pärandrežiimide `standard`, `aggressive` ja `ultra` kaudu
 
 Armatuurlaua pind on `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman ülesvoolu teatab `~75%` vähem väljundmärke, `65%` keskmist väljundsäästu `22-87%` -vahemiku võrdlusalustes ja `~46%` sisendi tihendamise tööriista. OmniRoute kasutab virnastatud prompt/context säästude dokumenteerimisel Cavemani sisendi numbrit; Koopainimese väljundrežiim jääb eraldi reageerimiskäitumise funktsiooniks.
+Caveman ülesvoolu teatab `~75%` vähem väljundmärke, `65%` keskmist väljundsäästu `22-87%`-vahemiku võrdlusalustes ja `~46%` sisendi tihendamise tööriista. OmniRoute kasutab virnastatud prompt/context säästude dokumenteerimisel Cavemani sisendi numbrit; Koopainimese väljundrežiim jääb eraldi reageerimiskäitumise funktsiooniks.
 
 ## RTK
 
@@ -130,24 +121,27 @@ Mootori asukoht: `open-sse/services/compression/engines/llmlingua/`. Armatuurlau
 
 ### Mudelid
 
-Vaikimisi mudel on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, kiire). Suurem täpsus** BERT-baas** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saadaval mootori konfiguratsiooni `model` välja kaudu. `@huggingface/transformers` laadib valitud mudeli esimesel kõnel laisalt alla HuggingFace Hubist `${DATA_DIR}/models/llmlingua` -sse (`modelStore.ts`); `modelPath` konfiguratsiooni alistamine suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega installid).
+Vaikimisi mudel on**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, kiire). Suurem täpsus** BERT-baas** mudel (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) on saadaval mootori konfiguratsiooni `model` välja kaudu. `@huggingface/transformers` laadib valitud mudeli esimesel kõnel laisalt alla HuggingFace Hubist `${DATA_DIR}/models/llmlingua`-sse (`modelStore.ts`); `modelPath` konfiguratsiooni alistamine suunab selle hoopis kohalikule koopiale (võrguühenduseta / õhuvahega installid).
 
 ### Valikulised sõltuvused ja nõudmisel installimine
 
-Kärbitav LLMLingua käitusaegne sarnaste rakenduste virn on** valikuline** . Kaks pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
+LLMLingua käitusaegne pinu on** valikuline** . Kolm pakki deklareeritakse `optionalDependencies` - `package.json` ja neid hoitakse alles** välised** tootmisjärgu järgi (`scripts/build/prepublish.ts` ei koonda neid):
 
-| pakett               | Versioon (pin) | Märkmed                                         |
-| -------------------- | -------------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Sissepääsupakett; kuulutab teised eakaaslasteks |
-| `js-tiktoken`        | `^1.0.20`      | Tokenisaator                                    |
+| pakett                      | Versioon  | Märkmed                                         |
+| --------------------------- | --------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Sissepääsupakett; kuulutab teised eakaaslasteks |
+| `@huggingface/transformers` | `^4.3.2`  | Laadib ja käivitab ONNX mudeli                  |
+| `js-tiktoken`               | `^1.0.20` | Tokenisaator                                    |
 
-`@huggingface/transformers` on kinnitatud `^4.2.0` -sse (jagatud kohaliku manustamisteega ja jälgitud ka eraldiseisvasse kogumisse); `@atjsh/llmlingua-2@2.0.5` sarnaneb sellel `"^3.5.2 || ^4.0.0"` ga, seega toetatakse nii Transformers.js v3 kui ka v4. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksiku kaastöölise (TensorFlow.js). Ainult kaks ülaltoodud paketti on kärbitavad SLM kaaslased. Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
+`@huggingface/transformers` on jagatud kohaliku manustamisteega ja jälgitakse ka eraldiseisvas kogumis. `@atjsh/llmlingua-2@3.0.0` võrdub sellega `^4.2.0`, seega ei toeta see enam Transformers.js v3. Alates versioonist 2.0.4 ei nõua `@atjsh/llmlingua-2` enam `@tensorflow/tfjs`, mis eemaldas SLM pinust suurima üksikpanustaja (TensorFlow.js). Tavaline `npm install` (dev) installib valikulise virna automaatselt, kui valikulisi sõltuvusi ei jäeta välja.
 
-**Miks nõudmisel:** npm-i avaldatud pakett, eraldiseisev komplekt ja Docker pildisaadetis** ilma** need depid saledaks jääda. Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — LLMLingua valimine muutub no-op (tekst tagastatakse muutmata kujul, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
+**Kust nad tulevad:** avaldatud Docker pilt sisaldab neid pakette. Pakett npm ei kanna neid endas: npm installib need OmniRoute kõrvale, välja arvatud juhul, kui valikulised sõltuvused on välja jäetud. Eraldiseisev järg kopeerib need juurtest `node_modules`, kui need sinna installitakse.
+
+Kui nad puuduvad, siis töötaja sõltuvusvärav ( `@atjsh/llmlingua-2` lahenduse sond `worker.ts`) ebaõnnestub ja mootor** ebaõnnestub-avaneb vaikselt** — valimine LLMLingua muutub no-op (tekst tagastatakse muutmata, viga ei logita). Selle aktiveerimiseks kärbitud keskkonnas installige valikuline virn:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 `@tensorflow/tfjs` eemaldamine (2.0.4 +) kõrvaldab varem domineerinud ~ 800 MB kaasautori — järelejäänud jalajälg on transformers.js + onnxruntime-node käitusajad, pluss TinyBERT mudel (~ 57 MB), mis laaditi alla esmakordsel kasutamisel (mitte np kaudu).
@@ -155,28 +149,26 @@ npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 Keskkonna kohta:
 
 - **Arendaja / `npm install`** — installitakse automaatselt, välja arvatud juhul, kui olete läbinud `--omit=optional` (või `--no-optional`). Tegevust pole vaja.
-- **Globaalne npm (`npm i -g omniroute`) / eraldiseisev** — käivitage ülaltoodud installikäsk installitud paketi kataloogis või installige uuesti ilma valikulisi deps-i jätmata.
-- **Docker** — lisab tuletatud pildikihile installikäskluse; avaldatud pilt on disainilt sale.
+- **Globaalne npm install / eraldiseisev** — käivitage ülaltoodud installikäsk installitud paketi kataloogis või installige uuesti ilma valikulisi deps-i jätmata.
+- **Docker** — avaldatud pilt sisaldab pakette, seega pole midagi installida. Mudel laaditakse esmakordsel kasutamisel endiselt alla HuggingFace Hubist, välja arvatud juhul, kui `modelPath` osutab kohalikule koopiale.
 - **VPS (PM2)** — installige rakenduse `node_modules`, seejärel taaskäivitage protsess, et töötaja kontrolliks väravat uuesti.
 - **Next.js eraldiseisev (`npm run build` → `.build/next/standalone/server.js`)** . Käsk kontrollib natiivseid sõltuvusi, ehitab Next.js ja käivitab seejärel `scripts/build/colocate-standalone.mjs` pärast ehitamise õnnestumist. Kolokatsiooniskript koondab töötaja esbuildiga ja kopeerib selle valikulised sõltuvused eraldiseisvasse puusse, kuna Next.js jälg jätab need välja. Kolokatsioon on idempotentne ja mootor ei avane, kui selle sõltuvused puuduvad.
 
 **Kontrollige, kas see on aktiivne:** kui LLMLingua on valitud, siis pärisproosa tegelikult kahaneb (mootor peatab tõrkeavamise) ja esimene päring käivitab mudeli allalaadimise `${DATA_DIR}/models/llmlingua`-sse. Värav uurib tahtlikult ainult `@atjsh/llmlingua-2` — teised partnerid on ainult ESM-iga ja `require.resolve` viskab neile peale isegi siis, kui — on olemas, nii et töötaja avab ikka tõrgeteta, kui mõni partner on `import()` ajal tõesti puudu.
 
-## Virnastatud konveierid
+## Virnastatud torujuhtmed
 
-Virnastatud režiim käitab konveieri etappe järjekorras. Vaikimisi on järjestus järgmine:
+Virnastatud režiim käivitab sobilikud etapid konveieri järjekorras. Külvatud** Standardsed säästud** profiil kasutab `session-dedup -> lite`. Kadunud sammud nõuavad kas [taotluse alistamist või armatuurlaua lubamist](COMPRESSION_GUIDE.md#per-request-override). Mürakate logide jaoks, mis on segatud paljusõnalise proosaga, on virna näide:
 
 ```txt
 rtk -> caveman
 ```
 
-Kasutage seda kodeerimisagendi seansside jaoks, kus viip ühendab käsuväljundi inimese või assistendi
-proosaga. RTK vähendab esmalt mürarikkaid tööriistaloge, seejärel tihendab Caveman ülejäänud loomulikku keelt.
+Kasutage seda kodeerimisagendi seansside jaoks, kus viip ühendab käsuväljundi inimese või assistendi proosaga. RTK vähendab esmalt mürarikkaid tööriistalogisid, seejärel tihendab Caveman ülejäänud loomuliku keele.
 
-Konveieri etapid seadistatakse tihendussätetes `stackedPipeline` abil või tihenduskombinatsioonide
-kaudu.
+Torujuhtme sammud konfigureeritakse tihendusseadetes või tihenduskombode kaudu `stackedPipeline`.
 
-Kui mõlemad mootorid vähendavad sama sobivat sisu, siis sääst kumuleerub:
+Kui mõlemad mootorid vähendavad sama kõlblikku kandevõimet, on kokkuhoid:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

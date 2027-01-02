@@ -8,13 +8,14 @@
 
 ## সূচিপত্র
 
-- [ইনস্টল করার পদ্ধতি](#install-methods)
+- [ইন্সটল পদ্ধতি](#install-methods)
 - [CLI টুল কনফিগারেশন](#cli-tool-configuration)
 - [প্রোটোকল সেটআপ (MCP + A2A)](#protocol-setup-mcp--a2a)
 - [টাইমআউট কনফিগারেশন](#timeout-configuration)
 - [স্প্লিট-পোর্ট মোড](#split-port-mode)
-- [Void Linux (xbps-src)](#void-linux-xbps-src-template)
-- [আনইনস্টল করা](#uninstalling)
+- [অকার্যকর Linux (xbps-src)](#void-linux-xbps-src-template)
+- [আপডেট করা হচ্ছে](#updating)
+- [আনইনস্টল হচ্ছে](#uninstalling)
 
 ---
 
@@ -25,13 +26,13 @@
 ### npm (প্রস্তাবিত)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 ড্যাশবোর্ড `http://localhost:20128` এ খোলে এবং API বেস URL হল `http://localhost:20128/v1`।
 
-> **npm ব্যবহারকারী:** যদি npm সতর্ক করে যে ইনস্টল স্ক্রিপ্টগুলি ব্লক করা হয়েছে (যেমন, `omniroute`, `better-sqlite3`), [— npm ইনস্টল-স্ক্রিপ্ট ব্লক করা সমস্যা সমাধান করা](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install) দেখুন।
+> **npm ব্যবহারকারী:** কমান্ড উদ্দেশ্যমূলকভাবে প্যাকেজ ইনস্টল স্ক্রিপ্ট এড়িয়ে যায়। প্যাকেজগুলি ইতিমধ্যেই প্রি-বিল্ট নেটিভ ফাইল বহন করে। কিভাবে তাদের চেক করতে হয়, দেখুন [npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install)।
 
 ### পিএনপিএম
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows নোট:** ডিফল্টরূপে, OmniRoute `%APPDATA%\omniroute` ব্যবহার করে যখন লিগ্যাসি `%USERPROFILE%\.omniroute` ডিরেক্টরি উপস্থিত না থাকে। একটি ভিন্ন ডেটা-ডিরেক্টরি অবস্থান বেছে নিতে `DATA_DIR` সেট করুন।
+
+<!-- -->
 
 > **দ্রষ্টব্য:** `npm install` প্রথম রানে `.env.example` থেকে `.env` স্বয়ংক্রিয়ভাবে তৈরি করে। পরবর্তী ইনস্টলেশনগুলি বিদ্যমান `.env` ওভাররাইট করবে না, তাই কাস্টমাইজেশনগুলি সংরক্ষণ করা হয়। পুনরায় বীজের জন্য, পুনরায় চালানোর আগে `.env` মুছুন।
 
@@ -142,45 +145,46 @@ omniroute providers validate
 
 ## CLI টুল কনফিগারেশন
 
-### 1) প্রোভাইডার সংযুক্ত করুন এবং API কী তৈরি করুন
+### 1) প্রদানকারীদের সংযোগ করুন এবং API কী তৈরি করুন
 
-1. Dashboard → `Providers` খুলুন এবং অন্তত একটি প্রোভাইডার সংযুক্ত করুন (OAuth অথবা API কী)।
-2. Dashboard → `Endpoints` খুলুন এবং একটি API কী তৈরি করুন।
-3. (ঐচ্ছিক) Dashboard → `Combos` খুলুন এবং আপনার ফলব্যাক চেইন সেট করুন।
+1. ড্যাশবোর্ড → `Providers` খুলুন এবং কমপক্ষে একটি প্রদানকারীকে সংযুক্ত করুন (OAuth বা API কী)।
+2. ড্যাশবোর্ড → `Endpoints` খুলুন এবং একটি API কী তৈরি করুন।
+3. (ঐচ্ছিক) ড্যাশবোর্ড → `Combos` খুলুন এবং আপনার ফলব্যাক চেইন সেট করুন।
 
-### 2) আপনার কোডিং টুলকে সংযুক্ত করুন
-
-```txt
-বেস URL: http://localhost:20128/v1
-API কী:  [Endpoint পৃষ্ঠা থেকে কপি করুন]
-মডেল:    if/qwen3.8-max-preview (অথবা যেকোনো প্রোভাইডার/মডেল প্রিফিক্স)
-```
-
-আপনার এডিটর `Authorization: Bearer ...` পাঠাতে না পারলে, এর পরিবর্তে টোকেনযুক্ত সামঞ্জস্যপূর্ণ বেস ব্যবহার করুন:
+### 2) আপনার কোডিং টুল নির্দেশ করুন
 
 ```txt
-বেস URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-মডেলসমূহের URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-চ্যাট URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-Ollama ট্যাগ URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode এবং OpenAI-সামঞ্জস্যপূর্ণ SDK-এর সঙ্গে কাজ করে।
+যদি আপনার সম্পাদক `Authorization: Bearer ...` পাঠাতে না পারে, তাহলে পরিবর্তে টোকেনাইজড সামঞ্জস্য বেস ব্যবহার করুন:
 
-#### `setup-*` দিয়ে স্বয়ংক্রিয়ভাবে কনফিগার করুন
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
 
-বেস URL এবং কী হাতে পেস্ট করার পরিবর্তে, লাইভ মডেল ক্যাটালগ থেকে প্রতিটি টুলের
-নিজস্ব কনফিগ OmniRoute-কে লিখতে দিন। প্রতি টুলের জন্য একটি কমান্ড:
+অনুরোধ লগ এবং ব্যবহারের ইতিহাস কী এর জায়গায় `[redacted]` দিয়ে এই পাথগুলিকে সংরক্ষণ করে। OmniRoute এর সামনে একটি বিপরীত প্রক্সি বা একটি অ্যাক্সেস লগ এখনও সম্পূর্ণ URL দেখতে পায়, তাই যখনই সম্পাদক এটি পাঠাতে পারে তখন `Authorization` হেডারটিকে পছন্দ করুন৷
+
+Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, এবং OpenAI- সামঞ্জস্যপূর্ণ SDKs সাথে কাজ করে।
+
+#### `setup-*` দিয়ে স্বয়ংক্রিয় কনফিগার করুন
+
+হাত দিয়ে বেস URL এবং কী পেস্ট করার পরিবর্তে, OmniRoute লাইভ মডেল ক্যাটালগ থেকে প্রতিটি টুলের নিজস্ব কনফিগারেশন লিখতে দিন। টুল প্রতি একটি কমান্ড:
 
 ```bash
-omniroute setup-codex        # ~/.codex/<name>.config.toml প্রোফাইল
+omniroute setup-codex        # ~/.codex/<name>.config.toml profiles
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-সামঞ্জস্যপূর্ণ)
-omniroute setup-cline        # Cline CLI + VS Code এক্সটেনশন সেটিংস
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (openai-compatible)
+omniroute setup-cline        # Cline CLI + VS Code extension settings
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
-omniroute setup-cursor       # Cursor-এর অ্যাপের ভেতরের ধাপগুলো প্রিন্ট করে
-omniroute setup-roo          # Roo Code ইমপোর্ট + autoImport পয়েন্টার
+omniroute setup-cursor       # prints Cursor's in-app steps
+omniroute setup-roo          # Roo Code import + autoImport pointer
 omniroute setup-crush        # ~/.config/crush/crush.json
 omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
@@ -188,16 +192,11 @@ omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-একটি **রিমোট** OmniRoute-এর বিপরীতে কোনো লোকাল টুল কনফিগার করতে প্রতিটি কমান্ডে `--remote <url> --api-key <key>` ব্যবহার করা যায়, আর প্রিভিউয়ের জন্য রয়েছে `--dry-run`। সঠিক
-env ইনজেক্ট করে এবং কোনো কনফিগ না লিখেই একটি CLI চালু করতে জেনেরিক লঞ্চার
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini) ব্যবহার করুন;
-আগের প্রতি-টুল লঞ্চার `omniroute launch` (Claude Code) এবং
-`omniroute launch-codex` (Codex) এখনো উপলভ্য।
+প্রতিটি a-এর বিরুদ্ধে একটি স্থানীয় টুল কনফিগার করতে `--remote <url> --api-key <key>` গ্রহণ করে** দূরবর্তী** OmniRoute, প্লাস `--dry-run` প্রিভিউ করতে। সঠিক env ইনজেকশন সহ একটি CLI চালু করতে এবং কোনও কনফিগার লেখা নেই, জেনেরিক লঞ্চার `omniroute run <target>` ব্যবহার করুন (ক্লোড, কোডেক্স, এডার, হংস, ওপেনকোড, কিউয়েন, জেমিনি); লিগ্যাসি প্রতি-টুল লঞ্চার `omniroute launch` (Claude Code) এবং `omniroute launch-codex` (Codex) উপলব্ধ রয়েছে।
 
-সম্পূর্ণ টেবিলের জন্য (প্রতিটি কমান্ড কী লেখে, সব ফ্ল্যাগ, লোকাল বনাম রিমোট, বেস-URL
-`/v1` কনভেনশন), **[CLI ইন্টিগ্রেশনসমূহ](./CLI-INTEGRATIONS.md)** দেখুন।
+সম্পূর্ণ টেবিলের জন্য (প্রতিটি কমান্ড কী লিখে, প্রতিটি পতাকা, স্থানীয় বনাম দূরবর্তী, বেস-ইউআরএল `/v1` কনভেনশন), দেখুন** [CLI ইন্টিগ্রেশন](./CLI-INTEGRATIONS.md)** .
 
-প্রতিটি টুলের বিস্তারিত কনফিগারেশনের জন্য (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot এবং আরও অনেক), নিবেদিত **[CLI টুলস গাইড](../reference/CLI-TOOLS.md)** দেখুন।
+বিস্তারিত প্রতি-টুল কনফিগারেশনের জন্য (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, কিলো কোড, Copilot, এবং আরও অনেক কিছু), ডেডিকেটেড দেখুন** [CLI টুলস গাইড](../reference/CLI-TOOLS.md)** .
 
 ---
 
@@ -227,9 +226,9 @@ npm run test:protocols:e2e
 
 #### MCP ক্লায়েন্ট কনফিগারেশন
 
-**Claude কোড:**
+**Claude Code:**
 
-Claude কোড HTTP এর সাথে সংযোগ করে, যা `omniroute --mcp` (stdio) শুরু হয় না। HTTP ট্রান্সপোর্ট ডিফল্টরূপে বন্ধ আছে: প্রথমে চলমান সার্ভারে এটি সক্রিয় করুন। যখন ড্যাশবোর্ড লগইন সক্ষম করা হয়, একটি শংসাপত্র ছাড়া একটি অনুরোধ `401` পায়, তাই একটি API কী পাস করুন যা `mcp:connect` (বা `manage`); `manage`/`admin` ছাড়া একটি কী-এরও প্রতিটি টুলের সুযোগ প্রয়োজন ( [MCP সার্ভার → MCP টুল স্কোপ](../frameworks/MCP-SERVER.md#mcp-tool-scopes) দেখুন)।
+Claude Code HTTP এর সাথে সংযোগ করে, যা `omniroute --mcp` (stdio) শুরু হয় না। HTTP ট্রান্সপোর্ট ডিফল্টরূপে বন্ধ আছে: প্রথমে চলমান সার্ভারে এটি সক্রিয় করুন। যখন ড্যাশবোর্ড লগইন সক্ষম করা হয়, একটি শংসাপত্র ছাড়া একটি অনুরোধ `401` পায়, তাই একটি API কী পাস করুন যা `mcp:connect` (বা `manage`); `manage`/`admin` ছাড়া একটি কী-এরও প্রতিটি টুলের সুযোগ প্রয়োজন ( [MCP সার্ভার → MCP টুল স্কোপ](../frameworks/MCP-SERVER.md#mcp-tool-scopes) দেখুন)।
 
 ```bash
 omniroute mcp enable --transport streamable-http
@@ -260,7 +259,7 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 কী `Authorization: Bearer <api-key>` হিসাবে ভ্রমণ করে (দূরবর্তী হোস্টের জন্য [MCP সার্ভার → দূরবর্তী অ্যাক্সেস](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) দেখুন; একটি দূরবর্তী কীর জন্য `mcp:connect` এবং এর read/write স্কোপের প্রয়োজন)।
 
-**সম্পূর্ণ MCP ডকুমেন্টেশন:** [MCP সার্ভার README](../../open-sse/mcp-server/README.md) — 110 সরঞ্জাম, IDE কনফিগারেশন, Python/TS/Go ক্লায়েন্ট। কম্প্রেশন CCR/dedup টুলগুলির জন্য অপারেটর রেফারেন্স (মার্কার, পূর্বশর্ত, প্রতি-টুল স্কোপ, পুনরুদ্ধার পৃষ্ঠা, ডায়াগনস্টিক): [কম্প্রেশন ইঞ্জিন → পূর্বশর্ত / অপারেটর গাইড](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup) ।
+**সম্পূর্ণ MCP ডকুমেন্টেশন:** [MCP সার্ভার README](../../open-sse/mcp-server/README.md) — টুল, IDE কনফিগারেশন, Python/TS/Go ক্লায়েন্ট। কম্প্রেশন CCR/dedup টুলগুলির জন্য অপারেটর রেফারেন্স (মার্কার, পূর্বশর্ত, প্রতি-টুল স্কোপ, পুনরুদ্ধার পৃষ্ঠা, ডায়াগনস্টিক): [কম্প্রেশন ইঞ্জিন → পূর্বশর্ত / অপারেটর গাইড](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup)।
 
 ### A2A সেটআপ (এজেন্ট থেকে এজেন্ট প্রোটোকল)
 
@@ -284,44 +283,59 @@ curl -X POST http://localhost:20128/a2a \
 
 ## টাইমআউট কনফিগারেশন
 
-### মৌলিক টাইমআউট
+### বেসিক টাইমআউট
 
-অধিকাংশ ডিপ্লয়মেন্টের জন্য আপনার শুধু এই দুটি ভেরিয়েবল প্রয়োজন:
+বেশিরভাগ স্থাপনার জন্য, আপনার শুধুমাত্র এই দুটি ভেরিয়েবল প্রয়োজন:
 
-| ভেরিয়েবল                 | ডিফল্ট                                          | উদ্দেশ্য                                                                                                                              |
-| ------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                                       | আপস্ট্রিম প্রতিক্রিয়া শুরু হওয়ার টাইমআউট, লুকানো Undici টাইমআউট, TLS ফিঙ্গারপ্রিন্ট অনুরোধ এবং API ব্রিজ অনুরোধ/প্রক্সি টাইমআউটের অভিন্ন ভিত্তিমাত্রা |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | OmniRoute SSE স্ট্রিম বাতিল করার আগে স্ট্রিমিং চাঙ্কগুলোর মধ্যবর্তী সর্বোচ্চ বিরতি                                                            |
+| পরিবর্তনশীল               | ডিফল্ট                               | উদ্দেশ্য                                                                                                                               |
+| ------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `REQUEST_TIMEOUT_MS`     | `600000`                            | আপস্ট্রিম রেসপন্স-স্টার্ট টাইমআউট, লুকানো Undici টাইমআউট, TLS ফিঙ্গারপ্রিন্ট অনুরোধ এবং API ব্রিজ request/proxy টাইমআউটের জন্য শেয়ার করা বেসলাইন |
+| `STREAM_IDLE_TIMEOUT_MS` | উত্তরাধিকারসূত্রে `REQUEST_TIMEOUT_MS` | OmniRoute SSE স্ট্রীম বাতিল করার আগে স্ট্রিমিং অংশগুলির মধ্যে সর্বাধিক ব্যবধান                                                               |
 
-পশ্চাৎমুখী সামঞ্জস্য বজায় রাখা হয়েছে: বিদ্যমান `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` এবং অন্যান্য স্তরভিত্তিক টাইমআউট ভেরিয়েবল এখনও কাজ করে এবং অভিন্ন ভিত্তিমাত্রাকে ওভাররাইড করে।
+পশ্চাদগামী সামঞ্জস্য সংরক্ষণ করা হয়েছে: বিদ্যমান `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS`, এবং অন্যান্য প্রতি-স্তর টাইমআউট ভার্স এখনও কাজ করে এবং ভাগ করা বেসলাইনকে ওভাররাইড করে৷
 
-### প্রোভাইডার-নির্দিষ্ট নোট
+### প্রদানকারী-নির্দিষ্ট নোট
 
-Claude Code-সামঞ্জস্যপূর্ণ আপস্ট্রিমগুলোর (`anthropic-compatible-cc-*`) জন্য, OmniRoute নির্ধারিত ফেচ টাইমআউট থেকে আউটবাউন্ড `X-Stainless-Timeout` হেডার নির্ণয় করে, যাতে প্রোভাইডার-পক্ষের রিড টাইমআউট আপনার এনভায়রনমেন্ট কনফিগারেশনের সঙ্গে সামঞ্জস্যপূর্ণ থাকে।
+Claude Code-সামঞ্জস্যপূর্ণ আপস্ট্রিমের জন্য (`anthropic-compatible-cc-*`), OmniRoute সমাধান করা ফেচ টাইমআউট থেকে আউটবাউন্ড `X-Stainless-Timeout` শিরোনামটি প্রাপ্ত করে যাতে প্রদানকারী-সাইড রিড টাইমআউট আপনার env কনফিগারেশনের সাথে সারিবদ্ধ থাকে।
 
-তৃতীয়-পক্ষের Claude Code-সামঞ্জস্যপূর্ণ রিভার্স প্রক্সিগুলোর জন্য, OmniRoute ডিফল্ট `anthropic-beta` সেটকে সংযত রাখে এবং `Client Cache Control`-কে `Auto` অবস্থায় রাখা হলে শুধু ক্লায়েন্ট-প্রদত্ত `cache_control` মার্কার ফরোয়ার্ড করে। আপস্ট্রিমে বিশেষভাবে রিড্যাক্ট করা Claude থিংকিং স্ট্রিমের প্রয়োজন হলেই কেবল প্রতিটি সংযোগের জন্য "Enable redact-thinking beta" টগলটি সক্রিয় করুন।
+তৃতীয় পক্ষের Claude Code-সামঞ্জস্যপূর্ণ বিপরীত প্রক্সিগুলির জন্য, OmniRoute ডিফল্ট `anthropic-beta` সেটটিকে রক্ষণশীল রাখে এবং, যখন `Client Cache Control` `Auto` এ ছেড়ে দেওয়া হয়, শুধুমাত্র ক্লায়েন্ট-প্রদত্ত `cache_control` মার্কারগুলিকে ফরোয়ার্ড করে। প্রতি-সংযোগ সক্ষম করুন "রিডাক্ট-চিন্তা বিটা সক্ষম করুন" টগল শুধুমাত্র তখনই যখন আপস্ট্রিমের জন্য বিশেষভাবে রিডাক্টেড Claude চিন্তাধারার প্রয়োজন হয়৷
 
 ### উন্নত টাইমআউট ওভাররাইড
 
-| ভেরিয়েবল                                 | ডিফল্ট                                                      | উদ্দেশ্য                                                                         |
-| ---------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত             | প্রতিক্রিয়া হেডার আসা পর্যন্ত ব্যবহৃত আপস্ট্রিম প্রতিক্রিয়া শুরুর টাইমআউট                  |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | আপস্ট্রিম প্রতিক্রিয়া হেডার পাওয়ার জন্য Undici-এর সময়সীমা                           |
-| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | আপস্ট্রিম বডি চাঙ্কগুলোর মধ্যবর্তী সময়ের জন্য Undici-এর সময়সীমা (`0` এটি নিষ্ক্রিয় করে) |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                                    | Undici TCP সংযোগ টাইমআউট                                                       |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                                     | Undici-এর নিষ্ক্রিয় কিপ-অ্যালাইভ সকেট টাইমআউট                                     |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত               | `wreq-js`-এর মাধ্যমে করা TLS ফিঙ্গারপ্রিন্ট অনুরোধের টাইমআউট                        |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` বা `600000` থেকে উত্তরাধিকারসূত্রে প্রাপ্ত | API পোর্ট থেকে ড্যাশবোর্ড পোর্টে `/v1` প্রক্সি ফরোয়ার্ডিংয়ের টাইমআউট                  |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`                 | API ব্রিজ সার্ভারে ইনকামিং অনুরোধের টাইমআউট                                       |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                                    | API ব্রিজ সার্ভারে ইনকামিং হেডারের টাইমআউট                                       |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                                     | API ব্রিজ সার্ভারের কিপ-অ্যালাইভ টাইমআউট                                          |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                                        | API ব্রিজ সার্ভারের সকেট নিষ্ক্রিয়তার টাইমআউট (`0` এটি নিষ্ক্রিয় করে)                |
+| পরিবর্তনশীল                               | ডিফল্ট                                           | উদ্দেশ্য                                                               |
+| ---------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | উত্তরাধিকারসূত্রে `REQUEST_TIMEOUT_MS`             | আপস্ট্রিম রেসপন্স-স্টার্ট টাইমআউট রেসপন্স হেডার না আসা পর্যন্ত ব্যবহার করা হয় |
+| `FETCH_HEADERS_TIMEOUT_MS`               | উত্তরাধিকারসূত্রে `FETCH_TIMEOUT_MS`               | আপস্ট্রিম প্রতিক্রিয়া শিরোনাম প্রাপ্তির জন্য Undici সময়সীমা                 |
+| `FETCH_BODY_TIMEOUT_MS`                  | উত্তরাধিকারসূত্রে `FETCH_TIMEOUT_MS`               | আপস্ট্রিম বডি খন্ডগুলির মধ্যে Undici সময়সীমা (`0` এটি নিষ্ক্রিয় করে)        |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                         | Undici TCP সংযোগ টাইমআউট                                             |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                          | Undici নিষ্ক্রিয় রাখা-জীবিত সকেট সময়সীমা                               |
+| `TLS_CLIENT_TIMEOUT_MS`                  | উত্তরাধিকারসূত্রে `FETCH_TIMEOUT_MS`               | `wreq-js` এর মাধ্যমে করা TLS ফিঙ্গারপ্রিন্ট অনুরোধের সময়সীমা              |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | উত্তরাধিকারসূত্রে `REQUEST_TIMEOUT_MS` বা `600000` | API পোর্ট থেকে ড্যাশবোর্ড পোর্টে `/v1` প্রক্সি ফরওয়ার্ড করার সময়সীমা        |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`      | API ব্রিজ সার্ভারে ইনকামিং অনুরোধের সময়সীমা                             |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                         | API ব্রিজ সার্ভারে ইনকামিং হেডার টাইমআউট                               |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                          | API ব্রিজের সার্ভারে টাইম-আউট জীবিত রাখুন                               |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                             | API ব্রিজ সার্ভারে সকেট নিষ্ক্রিয়তার সময়সীমা (`0` এটি নিষ্ক্রিয় করে)       |
 
-> **দ্রষ্টব্য:** স্ট্রিমিং অনুরোধের ক্ষেত্রে, `FETCH_TIMEOUT_MS` শুধু সংযোগ সেটআপ / প্রথম আপস্ট্রিম প্রতিক্রিয়ার জন্য অপেক্ষার সময়টুকু অন্তর্ভুক্ত করে। স্ট্রিম সক্রিয় হয়ে গেলে, OmniRoute শুধু প্রকৃত স্থবিরতা (`STREAM_IDLE_TIMEOUT_MS`) বা Undici বডির নিষ্ক্রিয়তার (`FETCH_BODY_TIMEOUT_MS`) ক্ষেত্রেই এটি বাতিল করবে।
+> **দ্রষ্টব্য:** স্ট্রিমিং অনুরোধের জন্য, `FETCH_TIMEOUT_MS` শুধুমাত্র সংযোগ সেটআপ কভার করে / প্রথম আপস্ট্রিম প্রতিক্রিয়ার জন্য অপেক্ষা করে। একবার স্ট্রিমটি সক্রিয় হলে, OmniRoute শুধুমাত্র একটি প্রকৃত স্টল (`STREAM_IDLE_TIMEOUT_MS`) বা Undici বডি নিষ্ক্রিয়তা (`FETCH_BODY_TIMEOUT_MS`) এ বাতিল করবে।
 
-### রিভার্স প্রক্সি সামঞ্জস্য
+### বিপরীত প্রক্সি সামঞ্জস্য
 
-আপনি যদি Nginx, Caddy, Cloudflare বা অন্য কোনো রিভার্স প্রক্সির পেছনে OmniRoute চালান, তাহলে নিশ্চিত করুন যে প্রক্সির টাইমআউটগুলোও আপনার OmniRoute স্ট্রিম/ফেচ টাইমআউটের চেয়ে বেশি।
+আপনি যদি Nginx, Caddy, Cloudflare বা অন্য বিপরীত প্রক্সির পিছনে OmniRoute চালান, তাহলে নিশ্চিত করুন যে প্রক্সি টাইমআউটগুলি আপনার OmniRoute stream/fetch টাইমআউটের চেয়েও বেশি।
+
+একটি প্রক্সি এমন একটি সংযোগও কেটে দেয় যা খুব বেশিক্ষণ নীরব থাকে। একটি উত্তর কতক্ষণ নীরব থাকে তা তার ধরণের উপর নির্ভর করে:
+
+- ক** প্রবাহ** নীরব হয় না OmniRoute প্রতি 15 সেকেন্ডে একটি হার্টবিট পাঠায় (`SSE_HEARTBEAT_INTERVAL_MS`, `0` এটি বন্ধ করে)। এটি একটি Anthropic `ping`, একটি OpenAI খণ্ড যার কোনো বিকল্প নেই ( Gemini রুটে একটি খালি খণ্ড), বা একটি প্রতিক্রিয়া `response.in_progress` ইভেন্ট৷ অন্যান্য স্ট্রিম ফরম্যাটের জন্য হার্টবিট একটি `:` মন্তব্য লাইন, এবং এটি শুধুমাত্র তখনই পাঠানো হয় যখন `OMNIROUTE_SSE_COMMENTS=on`।
+- ক** অ-স্ট্রিমিং** এটি প্রস্তুত না হওয়া পর্যন্ত উত্তর নীরব। আপনি `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` সেট না করলে OmniRoute সেই সময়ে কিছুই পাঠায় না। এটা `/v1/messages`, `/v1/responses` এবং `/v1/chat/completions` ক্ষেত্রে প্রযোজ্য।
+
+এই সংকেতগুলি যোগ করা হয় না যখন একটি বিফ্রস্ট সাইডকার, বা `OMNIROUTE_SELF_HOSTED_PROVIDERS` এ সেট করা একটি প্রদানকারী, `/v1/chat/completions` উত্তর দেয়, বা যখন Bifrost `/v1/messages` স্ট্রিম করে। সেখানে, আপস্ট্রিমের দীর্ঘতম নীরবতার উপরে প্রক্সি সীমা সেট করুন।
+
+| সীমা                                    | এটা কি কাটে                                               | কি করতে হবে                                                                                                                                                                                                                       |
+| --------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (ডিফল্ট 60 s) | যে দীর্ঘ সময় জন্য OmniRoute থেকে কোন বাইট ছাড়া একটি সংযোগ   | হৃদস্পন্দনের কারণে প্রবাহগুলি খোলা থাকে। নন-স্ট্রিমিং উত্তরগুলির জন্য, এটিকে আপনার ধীরতম উত্তরের উপরে সেট করুন বা `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` সেট করুন। [VM গাইড](../ops/VM_DEPLOYMENT_GUIDE.md) `600s` ব্যবহার করে।                     |
+| Cloudflare (ত্রুটি 524)                   | 125 সেকেন্ডের জন্য OmniRoute থেকে কোন বাইট ছাড়াই একটি সংযোগ | `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000` সেট করুন। সেই সময়ের পরে OmniRoute প্রথমে `200` পাঠায়। একটি দেরী ত্রুটি তারপর সেই `200` অধীনে একটি JSON এরর বডি হিসাবে আসে। শুধুমাত্র এন্টারপ্রাইজ জোন সীমা বাড়াতে পারে, 6,000 সেকেন্ড পর্যন্ত।       |
+| প্রধান সার্ভারের `requestTimeout`         | একটি অনুরোধ যে ক্লায়েন্ট 300 সেকেন্ডের পরে পাঠানো শেষ করেনি   | কিছুই না। এটি নোড ডিফল্ট, এবং OmniRoute এটি প্রধান সার্ভারে সেট করে না। এটি একটি অনুরোধ কাটে না যা সম্পূর্ণ এবং একটি ধীর উত্তরের জন্য অপেক্ষা করে। স্প্লিট-পোর্ট মোডে API পোর্ট `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` ব্যবহার করে (উপরের টেবিল)। |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` ডিফল্টরূপে বন্ধ। সম্পূর্ণ পাঠ্যের জন্য [ENVIRONMENT.md](../reference/ENVIRONMENT.md) দেখুন।
 
 ---
 
@@ -365,49 +379,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -415,12 +429,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## আপডেট করা হচ্ছে
+
+এই পদক্ষেপগুলি একটি বিশ্বব্যাপী npm install (`npm install -g omniroute`) আপডেট করে। `omniroute update` কমান্ড `npm install -g` চালায়।
+
+1. **আপনার ডেটা ব্যাক আপ করুন।** আপডেট শুধুমাত্র CLI প্রোগ্রাম ফাইলের একটি অনুলিপি তৈরি করে। এটা আপনার ডাটাবেস কপি না.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **একটি নতুন সংস্করণ জন্য পরীক্ষা করুন.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   আপনি আপ টু ডেট যখন প্রস্থান কোড `0` হয়. এটি `1` হয় যখন একটি নতুন সংস্করণ বিদ্যমান থাকে, বা যখন সর্বশেষ সংস্করণটি পড়া যায় না।
+
+3. **আপডেটটি প্রয়োগ করুন।**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` নিশ্চিতকরণের জন্য জিজ্ঞাসা করে না। এটি চালানো ছাড়া ইনস্টল কমান্ড দেখতে পরিবর্তে `--dry-run` যোগ করুন। হাতে আপডেট করতে, আপডেটার যে কমান্ডটি চালায় একই কমান্ড চালান:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **সার্ভার রিস্টার্ট করুন।** একটি চলমান সার্ভার পুরানো সংস্করণটি পুনরায় চালু না হওয়া পর্যন্ত রাখে।
+
+   ```bash
+   omniroute restart
+   ```
+
+   আপনি যদি `--port` দিয়ে সার্ভার শুরু করেন তবে এখানে একই `--port` দিন। যদি systemd বা pm2 সার্ভার চালায়, সেই টুল দিয়ে পুনরায় চালু করুন।
+
+স্বয়ংক্রিয় পুনরুদ্ধার পেতে, আপডেটে পতাকা যোগ করুন: `omniroute update --apply --rollback-on-failure`। যদি নতুন সংস্করণ শুরু না হয়, আপডেটার পূর্ববর্তী সংস্করণ এবং এর ডেটা ফিরিয়ে দেয়। পতাকা একটি আপডেট মেরামত করে না যা ইতিমধ্যে এটি ছাড়া ব্যর্থ হয়েছে। এটি একটি ডেমন পরিষেবা সহ Linux এ গ্লোবাল npm install জন্য কাজ করে। [একটি ব্যর্থ আপডেট থেকে পুনরুদ্ধার](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure) দেখুন।
+
+একটি ডেটা ব্যাকআপ পুনরুদ্ধার করতে, প্রথমে সার্ভার বন্ধ করুন৷ সার্ভার চালু থাকা অবস্থায় `omniroute restore` চলতে অস্বীকার করে।
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

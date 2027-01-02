@@ -298,15 +298,15 @@ kachasị njọ.
 
 ---
 
-## Isi mmalite (usoro kachasị mma n’ụlọ ọrụ)
+## Isi mmalite (omume kacha mma ụlọ ọrụ)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Koodu Dị Ọcha Ka Ị Na-ede Koodu" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Mmezi Koodu Na-aga n’Ihu Site n’Iji Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 Ọnọdụ DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Usoro kachasị mma maka nnwale mutation (Stryker) — https://stryker-mutator.io
-- Coverage dị ka anti-pattern (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 maka Ngwa LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Nnwale nkwekọrịta (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Maturity Model (DSOMM) — <https://dsomm.owasp.org/about>
+- OpenSSF Scorecard / SLSA — <https://openssf.org> · <https://slsa.dev>
+- SonarQube "Clean as You Code" — <https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code>
+- Ogo Ratchets (LeadDev) — <https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems>
+- Mmelite koodu na-aga n'ihu site na iji Ratcheting (Greiner) — <https://robertgreiner.com/continuous-code-improvement-using-ratcheting/>
+- DORA 2024 State nke DevOps — <https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report>
+- Nnwale kacha mma maka mgbanwe mgbanwe (Stryker) — <https://stryker-mutator.io>
+- Mkpuchi dị ka mgbochi ụkpụrụ (Goodhart) — <https://www.industriallogic.com/blog/code-coverage-complications/>
+- OWASP Top 10 maka ngwa LLM (2025) — <https://owasp.org/www-project-top-10-for-large-language-model-applications/>
+- Nnwale nkwekọrịta (oasdiff/schemathesis) — <https://www.oasdiff.com> · <https://schemathesis.readthedocs.io>

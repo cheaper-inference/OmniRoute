@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Kohalikud, loodud või privaatsed teed (kõiki eiratud, mitte kunagi sidumata, täpsemalt kirjeldamata):
+Kohalikud, loodud või privaatsed teed (kõiki eiratud, kunagi sidumata, täpsemalt kirjeldamata):
 
 ```
 node_modules/            # npm dependencies
@@ -75,7 +75,7 @@ Kõik jälgitavad failid hoidla juurtes (`git ls-files | grep -v /`), rühmitatu
 | Fail        | Eesmärk                                                                                   |
 | ----------- | ----------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Üks tõeallikas iga AI assistendi jaoks: kokkulepped, kvaliteetsed väravad, karmid reeglid |
-| `CLAUDE.md` | Claude Code'i spetsiifilised deltad; impordib `AGENTS.md`                                 |
+| `CLAUDE.md` | Claude Code spetsiifilised deltad; import `AGENTS.md`                                     |
 | `GEMINI.md` | Kaksikutele omased deltad; osutab tagasi `AGENTS.md`                                      |
 
 Pesastatud juhised on olemas ka nendes kirjeldatud koodi kõrval: `open-sse/services/AGENTS.md` ja `src/lib/db/AGENTS.md`.
@@ -113,10 +113,10 @@ Pesastatud juhised on olemas ka nendes kirjeldatud koodi kõrval: `open-sse/serv
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `eslint.config.mjs`                       | Peamine ESLint lame konfiguratsioon (`npm run lint`, `config/quality/eslint-suppressions.json`-ga)                 |
 | `eslint.complexity-ratchets.config.mjs`   | Eraldiseisev konfiguratsioon, mida kasutavad keerukuse ja kognitiivse keerukuse põrkmehhanismid ühes ESLint käigus |
-| `eslint.complexity.config.mjs`            | Iseseisev konfiguratsioon ainult `complexity` + `max-lines-per-function` -ga (kasutatakse testides)                |
+| `eslint.complexity.config.mjs`            | Iseseisev konfiguratsioon ainult `complexity` + `max-lines-per-function`-ga (kasutatakse testides)                 |
 | `prettier.config.mjs` / `.prettierignore` | Prettier reeglid ja välistused                                                                                     |
 | `.editorconfig`                           | Redaktori vaikeseaded (kahe tühikuga taane)                                                                        |
-| `.markdownlint.json`                      | Soovitav allahindlus (`npm run lint:md`)                                                                           |
+| `.markdownlint.json`                      | Nõuandev allahindlus lint (`npm run lint:md`), failid, mille see `.markdownlint-cli2.jsonc` vahele jätab           |
 | `.vale.ini`                               | Nõuandev proosa lint (`npm run lint:prose`), sõnavara `.vale/` keeles                                              |
 
 ### Testid, hindamine ja katvus
@@ -219,7 +219,7 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | Liiklusinspektor REST API — vt [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                                |
 | `app/(dashboard)/dashboard/`                                        | Üks kaust armatuurlaua jaotise kohta (pakkujad, kombinatsioonid, logid, kasutus, kulud, vahemälu, tihendamine, mälu, mänguväljak, otsingutööriistad, sätted, tööriistad jne)                             |
 | `app/(dashboard)/home/`                                             | Avakuva ja selle vidinad                                                                                                                                                                                 |
-| `app/docs/`                                                         | Dokumendivaatur, mis renderdab `source.config.ts` loetletud Fumadocsi jaotisi                                                                                                                            |
+| `app/docs/`                                                         | Dokumendivaatur, mis renderdab `source.config.ts` loetletud Fumadocsi jaotised                                                                                                                           |
 | `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Juurpaigutus, juurkirje (ümbersuunamised), PWA manifest, globaalne CSS                                                                                                                                   |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Veapiirid ja tagasilöögid                                                                                                                                                                                |
 
@@ -236,7 +236,7 @@ Umbes 90 alamkausta pluss umbes 90 tipptaseme moodulit. Peamised rühmad:
 | Andmebaas                     | `db/` — domeenimoodulid, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                            | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Kasutus, kvoot ja kulu        | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Pakkujad ja mudelid           | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth ja volikirjad           | `oauth/` (pakkujad/, teenused/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                   | `resolvePublicCred()` (operaatori dokument, ei esitata avalikult)                                                                              |
+| OAuth ja volikirjad           | `oauth/` (providers/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (operaatori dokument, ei esitata avalikult)                                                                              |
 | Ohutus ja juhtimine           | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Agendi omadused               | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Pluginad ja teenused          | `plugins/`, `services/` (manustatud teenuse paigaldajad ja juhendaja)                                               | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -255,7 +255,7 @@ Tipptasemel moodulid, mida tasub teada:
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Vastuste vahemällu salvestamine ja idempotentsus                     |
 | `webhookDispatcher.ts`                                         | HMAC-allkirjaga veebihaagi kohaletoimetamine                         |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunneli haldajad                                                     |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Taustmandaatide tervisekontroll ja värskendusring                    |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Taustmandaatide tervisekontroll ja värskendusahel                    |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Voogesitusreaktsioonide puhastusvahendid                             |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Protsessi elutsükkel                                                 |
 | `*.stub.ts`                                                    | Ehitise profiili tünnid on `next.config.mjs` asendatud varjunimedega |
@@ -268,14 +268,14 @@ Tipptasemel moodulid, mida tasub teada:
 | `db/migrations/`      | Nummerdatud idempotentsed `.sql` migratsioonid (kirjutamise ajal 291 faili; `check-migration-numbering.mjs` valvab nummerdamist) |
 | `db/migrationRunner/` | Rändejooksja                                                                                                                     |
 | `db/adapters/`        | SQLite draiveri adapterid (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                      |
-| `db/repositories/`    | SQLite hoidla rakendused (kombinatsioonid, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                |
-| `db/<domain>.ts`      | Umbes 231 domeenimoodulit (pakkujad, kombinatsioonid, apiKeys, sätted, kasutus jne) impordib — need alati otse                   |
+| `db/repositories/`    | SQLite hoidla rakendused (kombod, mänguväljaku eelseaded, marsruutimise konfiguratsioon)                                         |
+| `db/<domain>.ts`      | Umbes 231 domeenimoodulit (pakkujad, kombod, apiKeys, seaded, kasutus jne) impordib — need alati otse                            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
 | Tee                                                            | Eesmärk                                                                                                                                                  |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | Poliitika mootor                                                                                                                                         |
+| `domain/policyEngine.ts`                                       | Poliitikamootor                                                                                                                                          |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Varuotsused, sulgemispoliitika, kulureeglid                                                                                                              |
 | `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvoodi vahemälu ja hetktõmmiste püsivus                                                                                                                  |
 | `domain/assessment/`                                           | Mudeli hindamine (hindaja, kategoriseerija, enesetervendaja)                                                                                             |
@@ -557,11 +557,12 @@ Täismaatriks: `CONTRIBUTING.md` → "Running Tests" ja [COVERAGE_PLAN.md](../op
 
 ## `deploy/` — Kubernetes
 
-| Tee                                                | Eesmärk                                                                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `deploy/helm/omniroute/`                           | Helidiagramm (`Chart.yaml`, `values.yaml`, juurutamise mallid, teenus, sisenemine, PVC, salajane, konfiguratsioonikaart) |
-| `deploy/kubernetes/base/`                          | Kustomize'i baas (nimeruum, juurutamine, teenus, PVC, konfiguratsioonikaart, `secret.example.yaml`)                      |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klastrispetsiifilised ülekatted (sisend, salvestusklass, ressursid, proovid)                                             |
+| Tee                                                | Eesmärk                                                                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Helmi diagramm (`Chart.yaml`, `values.yaml`, juurutamise mallid, teenus, sisenemine, PVC, salajane, konfiguratsioonikaart) |
+| `deploy/kubernetes/base/`                          | Kustomize'i baas (nimeruum, juurutamine, teenus, PVC, konfiguratsioonikaart, võrgupoliitika, `secret.example.yaml`)        |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Klastrispetsiifilised ülekatted (salvestusklass, ressursid, proovid)                                                       |
+| `deploy/kubernetes/components/`                    | Valige ingress-nginx või Traefik, millest igaühel on oma NetworkPolicy lubamise reegel                                     |
 
 Vaadake [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

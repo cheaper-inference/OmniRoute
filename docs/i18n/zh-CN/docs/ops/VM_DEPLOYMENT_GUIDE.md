@@ -25,18 +25,18 @@
 
 ---
 
-## 1. 配置虚拟机
+## 1.配置VM
 
 ### 1.1 创建实例
 
-在您首选的 VPS 服务商处：
+在您首选的VPS提供者上：
 
-- 选择 Ubuntu 24.04 LTS
-- 选择最低配置套餐（1 vCPU / 1 GB 内存）
-- 设置高强度的 root 密码或配置 SSH 密钥
-- 记下**公网 IP**（例如 `203.0.113.10`）
+- 选择Ubuntu 24.04 LTS
+- 选择最小计划 (1 vCPU / 1 GB RAM)
+- 设置强 root 密码或配置SSH密钥
+- 请注意**公共IP** （例如， `203.0.113.10`）
 
-### 1.2 通过 SSH 连接
+### 1.2 通过SSH连接
 
 ```bash
 ssh root@203.0.113.10
@@ -48,13 +48,13 @@ ssh root@203.0.113.10
 apt update && apt upgrade -y
 ```
 
-### 1.4 安装 Docker
+### 1.4 安装Docker
 
 ```bash
-# 安装依赖项
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# 添加 Docker 官方软件源
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,7 +63,7 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 安装 nginx
+### 1.5 安装nginx
 
 ```bash
 apt install -y nginx
@@ -75,12 +75,12 @@ apt install -y nginx
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP（重定向）
+ufw allow 80/tcp    # HTTP (redirect)
 ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **提示**：为获得最高安全性，请将端口 80 和 443 限制为仅允许 Cloudflare IP 访问。请参阅[高级安全](#advanced-security)部分。
+> **提示**：为了获得最大的安全性，请将端口 80 和 443 限制为仅允许Cloudflare IPs。[高级安全](#6-advanced-security)部分在 nginx 中配置可信代理地址，但不限制对这些端口的访问。单独应用该防火墙限制。
 
 ---
 
@@ -294,7 +294,7 @@ curl -sI https://llms.seudominio.com/health
 
 ---
 
-## 5. 运维与维护
+## 5. 操作与维护
 
 ### 升级到新版本
 
@@ -311,17 +311,17 @@ docker run -d --name omniroute --restart unless-stopped \
 ### 查看日志
 
 ```bash
-docker logs -f omniroute          # 实时输出
-docker logs omniroute --tail 50   # 最后 50 行
+docker logs -f omniroute          # Real-time stream
+docker logs omniroute --tail 50   # Last 50 lines
 ```
 
-### 手动备份数据库
+### 手动数据库备份
 
 ```bash
-# 将数据从卷复制到主机
+# Copy data from the volume to the host
 docker cp omniroute:/app/data ./backup-$(date +%F)
 
-# 或压缩整个卷
+# Or compress the entire volume
 docker run --rm -v omniroute-data:/data -v $(pwd):/backup \
   alpine tar czf /backup/omniroute-data-$(date +%F).tar.gz /data
 ```
@@ -337,13 +337,13 @@ docker start omniroute
 
 ---
 
-## 6. 高级安全配置
+## 6. 高级安全性
 
-### 将 nginx 限制为仅允许 Cloudflare IP
+### 限制nginx为Cloudflare IPs
 
 ```bash
 cat > /etc/nginx/cloudflare-ips.conf << 'CF'
-# Cloudflare IPv4 地址范围 — 请定期更新
+# Cloudflare IPv4 ranges — update periodically
 # https://www.cloudflare.com/ips-v4/
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
@@ -364,31 +364,31 @@ real_ip_header CF-Connecting-IP;
 CF
 ```
 
-将以下内容添加到 `nginx.conf` 的 `http {}` 块中：
+将以下内容添加到`http {}`块内的`nginx.conf` ：
 
 ```nginx
 include /etc/nginx/cloudflare-ips.conf;
 ```
 
-### 安装 fail2ban
+### 安装fail2ban
 
 ```bash
 apt install -y fail2ban
 systemctl enable fail2ban
 systemctl start fail2ban
 
-# 检查状态
+# Check status
 fail2ban-client status sshd
 ```
 
-### 阻止直接访问 Docker 端口
+### 阻止直接访问Docker端口
 
 ```bash
-# 阻止外部直接访问端口 20128
+# Prevent direct external access to port 20128
 iptables -I DOCKER-USER -p tcp --dport 20128 -j DROP
 iptables -I DOCKER-USER -i lo -p tcp --dport 20128 -j ACCEPT
 
-# 持久化规则
+# Persist the rules
 apt install -y iptables-persistent
 netfilter-persistent save
 ```

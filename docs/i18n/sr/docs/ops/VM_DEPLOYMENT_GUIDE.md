@@ -25,36 +25,36 @@
 
 ---
 
-## 1. Конфигурисање виртуелне машине
+## 1. Конфигуришите VM
 
-### 1.1 Креирање инстанце
+### 1.1 Креирајте инстанцу
 
-Код вашег омиљеног VPS провајдера:
+На вашем жељеном провајдеру VPS :
 
-- Изаберите Ubuntu 24.04 LTS
-- Изаберите минималан план (1 vCPU / 1 GB RAM)
-- Поставите јаку root лозинку или конфигуришите SSH кључ
-- Забележите **јавну IP адресу** (нпр. `203.0.113.10`)
+- Изаберите Убунту 24.04 LTS
+- Изаберите минимални план (1 vCPU / 1 GB RAM)
+- Поставите јаку роот лозинку или конфигуришите SSH кључ
+- Обратите пажњу на** публиц IP** (нпр. `203.0.113.10`)
 
-### 1.2 Повезивање преко SSH
+### 1.2 Повежите се преко SSH
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-### 1.3 Ажурирање система
+### 1.3 Ажурирајте систем
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### 1.4 Инсталирање Docker-а
+### 1.4 Инсталирајте Docker
 
 ```bash
-# Инсталирање зависности
+# Install dependencies
 apt install -y ca-certificates curl gnupg
 
-# Додавање званичног Docker репозиторијума
+# Add official Docker repository
 install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
@@ -63,13 +63,13 @@ apt update
 apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 ```
 
-### 1.5 Инсталирање nginx-а
+### 1.5 Инсталирајте нгинк
 
 ```bash
 apt install -y nginx
 ```
 
-### 1.6 Конфигурисање заштитног зида (UFW)
+### 1.6 Конфигуришите заштитни зид (UFW)
 
 ```bash
 ufw default deny incoming
@@ -80,7 +80,7 @@ ufw allow 443/tcp   # HTTPS
 ufw enable
 ```
 
-> **Савет**: За максималну безбедност, ограничите портове 80 и 443 само на Cloudflare IP адресе. Погледајте одељак [Advanced Security](#advanced-security).
+> **Савет** : За максималну сигурност, ограничите портове 80 и 443 само на Cloudflare IPs. Одељак [Напредна безбедност](#6-advanced-security) конфигурише поуздане прокси адресе у нгинк-у, али не ограничава приступ овим портовима. Примените то ограничење заштитног зида одвојено.
 
 ---
 

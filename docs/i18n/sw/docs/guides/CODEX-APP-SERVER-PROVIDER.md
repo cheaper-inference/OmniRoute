@@ -50,7 +50,7 @@ ya kuunganisha tokeni mwenyewe.
 ## 3. Unganisha + kuingia
 
 1. Katika dashibodi, ongeza muunganisho wa**OpenAI Codex (Seva ya Programu)** . Hakuna ufunguo API au ishara inayohitajika (ni mtoaji wa no-auth — the sidecar inamiliki auth).
-2. Ikiwa Codex CLI ya gari la kando ni** bado haujaingia** , ukaguzi wa afya ya muunganisho unaripoti _"inaendesha lakini haijaingia"_ (sio hitilafu nyekundu ya uthibitishaji). Tumia** Ingia ukitumia ChatGPT** : hii inaendesha Codex device-OAuth ya kawaida kwenye kivinjari chako na kisha kuandika `~/.codex/auth.json` kwa kiasi kilichoshirikiwa kupitia** Tekeleza uthibitisho** (kuingia kwa mtu mmoja hutumikia watoa huduma wa `codex` na `codex-app-server` ).
+2. Ikiwa Codex CLI ya sidecar ni** bado haujaingia** , ukaguzi wa afya ya muunganisho unaripoti _"inaendesha lakini haijaingia"_ (sio hitilafu nyekundu ya uthibitishaji). Tumia** Ingia ukitumia ChatGPT** : hii inaendesha Codex device-OAuth ya kawaida kwenye kivinjari chako na kisha kuandika `~/.codex/auth.json` kwa kiasi kilichoshirikiwa kupitia** Tekeleza uthibitisho** (kuingia kwa mtu mmoja hutumikia watoa huduma wa `codex` na `codex-app-server` ).
 3. Fanya jaribio la muunganisho baada ya kuingia. Inahitaji `/readyz` kurudisha HTTP 200 na usafiri wa OmniRoute's WebSocket kupatikana. Inachunguza `account/read` na kuripoti hitaji la kuingia ikiwa CLI inajulikana kuwa imetoka nje. Uchunguzi wa akaunti usiojumuisha bado unaweza kuacha jaribio la kijani.
 
 Dashibodi haifungi kamwe `~/.codex/auth.json` — iliyo na afya nzuri inaandika tu wakati faili haipo au ishara yake ni ya zamani (chelezo huchukuliwa kila wakati).
@@ -59,13 +59,29 @@ Dashibodi haifungi kamwe `~/.codex/auth.json` — iliyo na afya nzuri inaandika 
 
 Open **Usage → Provider Limits** to see the signed-in Codex App Server account's usage windows, paid credit balance, and banked reset credits when provided by Codex. This also works for Codex connections explicitly configured to use the App Server transport. Sign in to the dashboard, then select and confirm a banked credit in the credit picker to reset the App Server account's usage limits. API clients need a management credential to list or redeem banked credits. App Server versions or accounts that omit reset-credit details may show a count without offering a reset.
 
-Uwekaji upya uliothibitishwa hauondolei upunguzaji wa mgao wa karibu wa OmniRoute wa muunganisho kwa chaguo-msingi: upunguzaji unaendelea hadi mwisho wake. Washa kipengele cha `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` ili kukifuta, na kufuli ya muunganisho wa kielelezo cha familia Codex, pindi tu usomaji mpya kutoka kwa daemoni sawa na akaunti unaporipoti kwamba matumizi ya kawaida yanaruhusiwa tena.
+Uwekaji upya uliothibitishwa hauondolei upunguzaji wa mgao wa karibu wa OmniRoute wa muunganisho kwa chaguo-msingi: upunguzaji unaendelea hadi mwisho wake. Washa kipengele cha `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` ili kukifuta, na kufuli ya muunganisho wa mgawo wa familia Codex, mara tu usomaji mpya kutoka kwa daemoni sawa na akaunti unaporipoti kwamba matumizi ya kawaida yanaruhusiwa tena.
+
+### Amri zinazoendeshwa na Codex yenyewe
+
+Kwa chaguo-msingi Codex haiendeshi amri kwenye seva pangishi ya programu: OmniRoute huanzisha kila nyuzi bila mazingira ya utekelezaji, kwa hivyo Codex haiwezi kutekeleza amri zake yenyewe, kuhariri faili au kufungua picha hapo. Zana za mteja wako hufanya kazi kama kawaida. Hii inahitaji Codex CLI 0.125.0 au mpya zaidi kwenye seva ya programu. CLI ya zamani inapuuza mpangilio na kuweka zana zake mwenyewe zinapatikana. Mpangilio haudhibiti seva za MCP unazoongeza kwenye seva ya programu `config.toml`.
+
+Ili kuruhusu Codex iendeshe amri hapo, weka `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, au `codexAppServerAllowCommands: "true"` kwenye muunganisho `providerSpecificData`. Kila mteja anayeweza kutumia mtoaji huyu anaweza kuwa na amri zinazoendeshwa, kwa hivyo endesha seva ya programu kama mtumiaji anayeweza kusoma kile tu amri hizo zinahitaji.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (au `codexAppServerSandbox`) huweka mipaka ya amri hizo. Haziwasha au kuzima:
+
+| Thamani                             | Ni amri gani zinaweza kufanya                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `read-only`                         | Soma kila faili ambayo mtumiaji wa seva ya programu anaweza kusoma. Usiandike chochote.                          |
+| `workspace-write` _(chaguo-msingi)_ | Vile vile husoma, na kuandika katika saraka ya kufanya kazi (`OMNIROUTE_CODEX_APPSERVER_CWD`) na saraka za muda. |
+| `danger-full-access`                | Hakuna sanduku la mchanga.                                                                                       |
+
+Threads ni ephemeral: Codex haiwahifadhi kwenye diski ya seva ya programu, kwa hivyo `codex resume` haipati. Nyuzi zilizohifadhiwa na toleo la awali OmniRoute hukaa kwenye diski hiyo.
 
 ### Hali inayoendelea
 
 Tuma `persistent_mode: true` (au `reasoning.effort: "persistent"`) kwa `POST /v1/responses` ili kuruhusu zamu iendeshe hadi saa 24. Seva ya programu lazima iendeshe Codex CLI 0.178.0 au mpya zaidi, iingie katika akaunti, na iorodheshe `persistent` kati ya juhudi zinazotumika za muundo. Vinginevyo ombi litashindwa na nambari ya makosa `persistent_*` kabla ya zamu kuanza.
 
-Kwa ombi lisilo la kutiririsha, ongeza `background: true` ili kupata kitambulisho cha jibu huku zamu ikiendelea kufanya kazi. Tumia kitambulisho hicho kusoma hali, ghairi zamu au kuelekeza. Tazama [Usuli na Majibu Yanayodumu](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Tuma ombi kwa `stream: true`. Ombi lisilo la kutiririsha na `background: true` halifaulu kwa 502 wakati zamu ikiendelea kufanya kazi, na zamu inayoendelea haiwezi kusomeka, kughairiwa au kuongozwa na kitambulisho. Angalia [Mandharinyuma na Majibu ya kudumu](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Matukio ya kupeleka
 

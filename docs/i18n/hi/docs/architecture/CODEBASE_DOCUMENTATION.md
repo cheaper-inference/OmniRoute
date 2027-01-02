@@ -318,9 +318,9 @@ Route → CORS preflight → Zod body validation → optional auth
 
 `migrations/` में 291 संस्करण वाली `.sql` फ़ाइलें (इडेम्पोटेंट, ट्रांसेक्शनल) हैं और इसे बूट पर `migrationRunner.ts` द्वारा निष्पादित किया जाता है।
 
-माइग्रेशन के दौरान बनाई गई तालिकाएँ (कुल 123):
+माइग्रेशन द्वारा बनाई गई कुछ तालिकाएँ:
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
+`account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for memory search).
 
 ### 3.3 `src/domain/` — डोमेन परत
 
@@ -402,7 +402,7 @@ open-sse/
 | हैंडलर                    | उद्देश्य                                                   |
 | ----------------------- | ------------------------------------------------------- |
 | `chatCore.ts`           | मुख्य चैट पाइपलाइन (कैश, दर सीमा, कॉम्बो रूटिंग, निष्पादक प्रेषण) |
-| `responsesHandler.ts`   | OpenAI प्रतिक्रियाएँ API प्रवेश बिंदु                          |
+| `responsesHandler.ts`   | OpenAI Responses API प्रवेश बिंदु                           |
 | `embeddings.ts`         | एंबेडिंग                                                   |
 | `imageGeneration.ts`    | छवि निर्माण                                              |
 | `audioSpeech.ts`        | भाषण के पाठ                                              |
@@ -437,27 +437,27 @@ open-sse/
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based प्रतिक्रियाएं API ↔ चैट समापन कनवर्टर ( `responses/` रूट कैच-ऑल द्वारा प्रयुक्त)।
+- `responsesTransformer.ts` — `TransformStream` -based Responses API ↔ चैट समापन कनवर्टर ( `responses/` रूट कैच-ऑल द्वारा प्रयुक्त)।
 
 ### 4.5 `open-sse/services/`
 
 मुख्य बातें ( `open-sse/services/` के अंतर्गत पूरी सूची):
 
-| चिंता          | फ़ाइलें                                                                                                                                                                                                                                                     |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| कॉम्बो रूटिंग    | `combo.ts` (22 रणनीतियाँ), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
-| ऑटो कॉम्बो इंजन | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| लचीलापन       | `accountFallback.ts` (कूलडाउन + लॉकआउट), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                            |
-| कोटा          | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| कैशिंग          | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| रूटिंग इंटेलिजेंस   | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| मॉडल हैंडलिंग    | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| दबाव          | `compression/` — पूर्ण संपीड़न इंजन वायरिंग                                                                                                                                                                                                                    |
-| टोकन + सत्र    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| टियर/मैनिफेस्ट   | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / नेटवर्क    | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| बैच            | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| प्रयोग         | `usage.ts`                                                                                                                                                                                                                                               |
+| चिंता          | फ़ाइलें                                                                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| कॉम्बो रूटिंग    | `combo.ts` (22 रणनीतियाँ), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                               |
+| ऑटो कॉम्बो इंजन | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`      |
+| लचीलापन       | `accountFallback.ts` (कूलडाउन + लॉकआउट), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                     |
+| कोटा          | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `antigravityCredits.ts`                 |
+| कैशिंग          | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                     |
+| रूटिंग इंटेलिजेंस   | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                      |
+| मॉडल हैंडलिंग    | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                       |
+| दबाव          | `compression/` — पूर्ण संपीड़न इंजन वायरिंग                                                                                                                                                                                                             |
+| टोकन + सत्र    | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts` |
+| टियर/मैनिफेस्ट   | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                     |
+| IP / नेटवर्क    | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                             |
+| बैच            | `batchProcessor.ts`                                                                                                                                                                                                                               |
+| प्रयोग         | `usage.ts`                                                                                                                                                                                                                                        |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| डायरेक्टरी                                             | प्रकार                                                                                         |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `tests/unit/`                                        | Node नेटिव टेस्ट रनर के माध्यम से यूनिट टेस्ट (1821 फ़ाइलें, साथ ही `api/`, `auth/`, `authz/` सबडायरेक्टरी) |
-| `tests/integration/`                                 | क्रॉस-मॉड्यूल + DB-स्थिति टेस्ट                                                                     |
-| `tests/e2e/`                                         | Playwright UI टेस्ट                                                                             |
-| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A प्रोटोकॉल e2e                                                                          |
-| `tests/translator/`                                  | अनुवादक-विशिष्ट टेस्ट                                                                             |
-| `tests/security/`                                    | सुरक्षा रिग्रेशन                                                                                  |
-| `tests/load/`                                        | लोड / स्ट्रेस टेस्ट                                                                                |
-| `tests/golden-set/`                                  | अनुवादक रिग्रेशन के लिए संदर्भ आउटपुट                                                                |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | सहायक सामग्री                                                                                  |
+| निर्देशिका                                             | प्रकार                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `tests/unit/`                                        | नोड नेटिव टेस्ट रनर के माध्यम से यूनिट परीक्षण (1821 फ़ाइलें, साथ ही `api/`, `auth/`, `authz/` उपदिर्स) |
+| `tests/integration/`                                 | क्रॉस-मॉड्यूल + DB-स्टेट परीक्षण                                                                  |
+| `tests/e2e/`                                         | Playwright UI परीक्षण                                                                        |
+| `tests/e2e/protocol-clients.test.ts`                 | MCP/A2A प्रोटोकॉल e2e                                                                        |
+| `tests/translator/`                                  | अनुवादक-विशिष्ट परीक्षण                                                                        |
+| `tests/security/`                                    | सुरक्षा प्रतिगमन                                                                               |
+| `tests/load/`                                        | भार/तनाव परीक्षण                                                                             |
+| `tests/golden-set/`                                  | अनुवादक प्रतिगमन के लिए संदर्भ आउटपुट                                                             |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | सहायता                                                                                      |
 
-सामान्य कमांड:
+सामान्य आदेश:
 
-| कमांड                                                     | यह क्या चलाता है                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------- |
-| `npm run test:unit`                                      | Node टेस्ट रनर के माध्यम से सभी `tests/unit/*.test.ts` (समवर्तीता 10) |
-| `npm run test:vitest`                                    | Vitest सुइट (MCP, autoCombo, cache)                              |
-| `npm run test:e2e`                                       | Playwright UI सुइट                                               |
-| `npm run test:protocols:e2e`                             | MCP + A2A प्रोटोकॉल e2e                                          |
-| `npm run test:coverage`                                  | कवरेज गेट (पंक्तियाँ/स्टेटमेंट/फ़ंक्शन/ब्रांच ≥60%)                           |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | एकल फ़ाइल निष्पादन                                                |
+| आज्ञा                                                                                                                                          | यह क्या चलता है                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | नोड टेस्ट रनर के माध्यम से सभी `tests/unit/*.test.ts` (संगामिति 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest सुइट (MCP, autoCombo, कैश)                               |
+| `npm run test:e2e`                                                                                                                            | Playwright UI सुइट                                             |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A प्रोटोकॉल e2e                                        |
+| `npm run test:coverage`                                                                                                                       | कवरेज गेट (≥ 60% lines/statements/functions/branches)           |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | एकल फ़ाइल चलाएँ                                                 |
 
 ---
 

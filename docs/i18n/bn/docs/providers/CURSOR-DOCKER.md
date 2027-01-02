@@ -117,4 +117,4 @@ Cursor-এর জন্য **ব্যবহার → প্রোভাইড�
 
 - Zed Docker নির্দেশিকা: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor লগইন রেফারেন্স (বাহ্যিক):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

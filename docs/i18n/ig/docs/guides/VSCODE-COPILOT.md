@@ -8,11 +8,11 @@
 
 |                           |                                                                                                                               |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Wụnye (koodu VS )**     | [Ahịa → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
+| **Wụnye ( koodu VS )**    | [Ahịa → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)             |
 | **Wụnye (Mepee VSX)**     | [Mepee VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — chọrọ onye na-eweta ụdị asụsụ dakọtara yana APIs nkata |
 | **Isi mmalite / mbipụta** | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **choro**                 | Koodu VS 1.104 + (1.122 + iji ya na-enweghị nbanye GitHub ma ọ bụ atụmatụ Copilot )                                           |
-| **Ntọhapụ dị ugbu a**     | OmniCopilot v1.5.5 na ụlọ ahịa abụọ ahụ (wepụtara 2026-12-13)                                                                 |
+| **Ntọhapụ dị ugbu a**     | OmniCopilot v1.5.6 na ụlọ ahịa abụọ ahụ (wepụtara 2026-12-29)                                                                 |
 
 Chekwaa nseta ihuenyo** 2026-12-02 (13:25 UTC)** , mwepụta ugbu a:** 54,469 nrụnye ebe ahịa** na** 23,856 Mepee nbudata VSX** . Ndị a bụ metrik ụlọ ahịa dị iche iche, ọ bụghị ọnụ ọgụgụ onye ọrụ jikọtara ọnụ. Isi mmalite: [Ebe ahịa](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) na [Mepee VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Mepee VSX adịghị n'onwe ya guzobe ndakọrịta na onye ndezi ọ bụla na-
 
 ## Melite
 
-1. **Gbaa OmniRoute** — `npm install -g omniroute && omniroute` (dashboard na `http://localhost:20128`).
+1. **Gbaa OmniRoute** : tinye ya na `npm install -g --ignore-scripts --include=optional omniroute`, wee mee `omniroute` (dashboard na `http://localhost:20128`).
 2. **Wụnye ndọtị ahụ** — "OmniRoute" na nlele ndọtị.
 3. **Jikọọ** — dobe `http://localhost:20128` ndabara ma ọ bụ tọọ URL nkesa gị na igodo API site na**OmniRoute: Jikwaa njikọ** .
 4. **Họrọ ihe nlereanya** — Copilot Mkparịta ụka → ihe atụ →** Jikwaa Ụdị…** →**OmniRoute** , wee pịa ihe ị chọrọ.
@@ -74,7 +74,7 @@ Katalọgụ a na-ahụ anya na-eso njikọ ahaziri nkesa gị, ndị na-eweta e
 
 ## Dashboard n'ime taabụ koodu VS
 
-`omnicopilot.dashboardOpen: "editor"` na-atụgharị OmniRoute dashboard na taabụ nchịkọta akụkọ site na Mfe Nchọgharị kama ịbụ ihe nchọgharị mpụga. Ntinye bụ** Nwepu na ihe nkesa** site na `DASHBOARD_ALLOW_EMBED=vscode`, nke na-eji HTML na-eje ozi n'ibe `frame-ancestors 'self' vscode-webview:` kama nke ndabara `frame-ancestors 'none'` + `X-Frame-Options: DENY`. N'elu API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) na-edobe nkụnye eji isi mee ihe n'ụzọ ọ bụla.
+`omnicopilot.dashboardOpen: "editor"` na-atụgharị OmniRoute dashboard na taabụ nchịkọta akụkọ site na Mfe Browser kama ihe nchọgharị mpụga. Ntinye bụ** Nwepu na ihe nkesa** site na `DASHBOARD_ALLOW_EMBED=vscode`, nke na-eji HTML na-eje ozi na ibe `frame-ancestors 'self' vscode-webview:` kama nke ndabara `frame-ancestors 'none'` + `X-Frame-Options: DENY`. N'elu API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) na-edobe nkụnye eji isi mee ihe n'ụzọ ọ bụla.
 
 > **Ntinye na-achọ ọkọlọtọ nrụpụta oge.** Next.js na-achịkọta `headers()` n'ime ụzọ pụtara ìhè, yabụ `next.config.mjs` na-agụ mgbanwe mgbe a na-ewu ùkwù (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Mbupu ya n'ihu ihe nkesa arụrụla na-agbanwe ihe ọ bụla — ndị nkụnye eji isi mee na-esi nri.
 
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Otu i siri tinye           | Ị nwere ike ime ka ntinye?                                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Site na isi iyi            | Tọọ mgbanwe na iwu iwu ụlọ, dị ka n'elu                                                                                     |
-| `npm install -g omniroute` | Ngwungwu ebipụtara na-ebuga ngwugwu — arụgoro arụgoro site na isi mmalite kama                                              |
-| Docker foto                | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — agbakwunyere ihe oyiyi arụgoro na Docker Hub |
+| Otu i siri tinye       | Ị nwere ike ime ka ntinye?                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Site na isi iyi        | Tọọ mgbanwe na iwu iwu ụlọ, dị ka n'elu                                                                                          |
+| npm zuru ụwa ọnụ wụnye | Ngwungwu ebipụtara na-ebuga ngwugwu — arụgoro arụgoro site na isi mmalite kama                                                   |
+| Docker foto            | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — onyonyo e wuburu na Docker Hub agbakwunyereghị ya |
 
 Na-enweghị ihe embed-enyere wulite ibe ahụ jụrụ ịmebe, ndọtị ahụ na-achọpụta nke ahụ site na isi okwu nzaghachi wee daa azụ na ihe nchọgharị mpụga — ọ nweghị ihe na-agbaji, ọ na-ekwu otu oge. Hụ [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) wee wepụta [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

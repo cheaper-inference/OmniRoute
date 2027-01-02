@@ -43,19 +43,20 @@ Da tallet er et estimat:
 Omkostninger kommer fra den fusionerede pristabel i [`src/lib/db/settings/pricing.ts`](../../src/lib/db/settings/pricing.ts), i denne rækkefølge (** højest først** ):
 
 1. **Bruger tilsidesætter** — priser angivet i dashboardet eller via `PATCH /api/pricing` ( `pricing` navneområdet).
-2. **models.dev sync** — -prissætning hentet fra `https://models.dev/api.json` ( `models_dev_pricing` navneområdet).
-3. **LiteLLM synkronisering** — priser hentet fra LiteLLM's offentlige `model_prices_and_context_window.json` ( `pricing_synced` navneområdet).
-4. **Hardkodede standardindstillinger** — priser sendes i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
+2. **Udbyder katalog** — den pris, en udbyder udgiver for sin egen model i `/v1/models`, gemt med modellisten, når den importeres eller synkroniseres. Kun for udbydere, hvis registreringsindgang angiver `catalogPricing`, fordi kataloger ikke er enige om enheden. I dag er det FreeTheAi. Når konti ser forskellige priser for en model, bruges den højeste sats af hver art.
+3. **models.dev sync** —-prissætning hentet fra `https://models.dev/api.json` ( `models_dev_pricing` navneområdet).
+4. **LiteLLM synkronisering** — priser hentet fra LiteLLM's offentlige `model_prices_and_context_window.json` ( `pricing_synced` navneområdet).
+5. **Hardkodede standardindstillinger** — priser sendes i [`src/shared/constants/pricing/`](../../src/shared/constants/pricing/).
 
-For den samme provider/model overskriver værdier fra højere prioriterede lag matchende felter i lavere lag; felter fraværende fra et øvre lag kan stadig komme fra et lavere lag. Rækkefølgen er fast, selv når begge uafhængige synkroniseringsjob kører på samme tid. `GET /api/pricing?includeSources=1` returnerer `pricing` og `sourceMap`, hvis etiketter pr. model (`user`, `modelsDev`, `litellm`, `default`) identificerer det højest prioriterede lag, der indeholder den pågældende model.
+For den samme provider/model overskriver værdier fra højere prioriterede lag matchende felter i lavere lag; felter fraværende fra et øvre lag kan stadig komme fra et lavere lag. Rækkefølgen er fast, selv når begge uafhængige synkroniseringsjob kører på samme tid. `GET /api/pricing?includeSources=1` returnerer `pricing` og `sourceMap`, hvis etiketter pr. model (`user`, `catalog`, `modelsDev`, `litellm`, `default`) identificerer det højest prioriterede lag, der indeholder den pågældende model.
 
 **LiteLLM synkronisering** er opt-in, deaktiveret som standard. Dens miljøvariabler (se [`.env.example`](../../.env.example) ) er:
 
-| Env var                 | Misligholdelse | Formål                                                                               |
-| ----------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| `PRICING_SYNC_ENABLED`  | `false`        | Aktiver baggrundssynkronisering LiteLLM priser.                                      |
-| `PRICING_SYNC_INTERVAL` | `86400`        | Synkroniseringsinterval i sekunder (dagligt).                                        |
-| `PRICING_SYNC_SOURCES`  | `litellm`      | Kun valg af kilde for denne synkronisering; i øjeblikket understøttes kun `litellm`. |
+| Env var                 | Misligholdelse | Formål                                                                                |
+| ----------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`        | Aktiver baggrundssynkronisering LiteLLM priser.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`        | Synkroniseringsinterval i sekunder (dagligt).                                         |
+| `PRICING_SYNC_SOURCES`  | `litellm`      | Kun valg af kilde for denne synkronisering; `litellm` og `freetheai` er understøttet. |
 
 **models.dev sync** er adskilt fra LiteLLM synkroniseringen og er også deaktiveret som standard. Aktiver det i Indstillinger (models.dev sync), eller brug disse variabler:
 
@@ -78,11 +79,11 @@ Omkostningerne beregnes pr. anmodning ud fra token-antal og per-million-token-sa
 
 Alle priser fortolkes som USD pr. 1.000.000 tokens. Et Codex "hurtig"/"prioritet" eller "flex" serviceniveau anvender en omkostningsmultiplikator (`getCodexFastCostMultiplier`) — f.eks. flex faktureres med en 50 % token-rabat, dukkede op som** flex opsparing** i instrumentbrættet.
 
-Modelnavne normaliseres først (udbyderstipræfikser som `openai/` eller `accounts/fireworks/models/` fjernes), så historiske rækker stadig matcher en pris.
+Modelnavne normaliseres først (udbyder-stipræfikser såsom `openai/` eller `accounts/fireworks/models/` fjernes), så historiske rækker stadig matcher en pris.
 
 ### Hvordan forbrug registreres
 
-- Omkostningerne pr. anmodning beregnes ved gennemførelse af anmodningen. Forbrug af delt kvote er planlagt til næste event-loop-afkryds via [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
+- Omkostningerne pr. anmodning beregnes ved gennemførelse af anmodningen. Forbrug af delt kvote er planlagt på næste event-loop-afkryds via [`src/lib/quota/spendRecorder.ts`](../../src/lib/quota/spendRecorder.ts).
 - API-nøgleforbrug bufres og skylles i batches af [`SpendBatchWriter`](../../src/lib/spend/batchWriter.ts) (standard 60s skylleinterval, 1.000-indgange buffer). Kan indstilles via:
 
   | Env var                             | Misligholdelse | Formål                          |
@@ -94,21 +95,21 @@ Omkostninger foretrækker en nøjagtig udbyder-rapporteret afgift (`provider_cos
 
 ### OCR og indlejringer
 
-- Vellykkede `/v1/ocr` -anmodninger bruger upstream `usage_info.pages_processed`, ikke det anmodede sideområde eller antallet af returnerede sideobjekter. Estimatet er sider × `ocr_cost_per_page` (absolut USD/page,** ikke** USD/million).
+- Succesfulde `/v1/ocr`-anmodninger bruger upstream `usage_info.pages_processed`, ikke det anmodede sideområde eller antallet af returnerede sideobjekter. Estimatet er sider × `ocr_cost_per_page` (absolut USD/page,** ikke** USD/million).
 - Forespørgsler med dokument- eller afgrænsningsboksanmærkninger kræver en separat `ocr_cost_per_annotated_page` takst. Uden det forbliver omkostningerne ukendte; den almindelige OCR takst erstattes ikke stille.
-- LiteLLM sync kortlægger dets opstrøms `annotation_cost_per_page` felt til `ocr_cost_per_annotated_page`, og beholder den absolutte USD/page værdi og kun anmærkninger, inklusive eksplicit nul. Et leveret kanonisk felt har forrang; ugyldige aliasværdier ignoreres. Brugerpristilsidesættelser bevarer deres normale prioritet. Se [LiteLLMOCR -prisnøgler](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
-- OCR -brug gemmer sideantal, enhedspris, beregnede USD omkostninger, API -nøgle og valgt forbindelse. Sider er aldrig repræsenteret som tokens. Opkaldslogger indeholder faktureringsmetadata, ikke dokument URLs, PDF bytes eller udtrukket tekst.
-- Succesfulde `/v1/embeddings` -anmodninger registrerer én brugsrække pr. fysisk batch, inklusive separate batches, der afsluttes i samme millisekund. Udbyder-rapporterede gebyrer har forrang over token estimater; combo wrappers tilføjer ikke en afgift.
+- LiteLLM sync kortlægger dets opstrøms `annotation_cost_per_page` felt til `ocr_cost_per_annotated_page`, og beholder den absolutte USD/page værdi og kun anmærkninger, inklusive eksplicit nul. Et leveret kanonisk felt har forrang; ugyldige aliasværdier ignoreres. Brugerpristilsidesættelser bevarer deres normale prioritet. Se [LiteLLM OCR-prisnøgler](https://docs.litellm.ai/docs/providers/mistral_batches#batch-ocr-cost-tracking).
+- OCR-brug gemmer sideantal, enhedspris, beregnede USD omkostninger, API-nøgle og valgt forbindelse. Sider er aldrig repræsenteret som tokens. Opkaldslogger indeholder faktureringsmetadata, ikke dokument URLs, PDF bytes eller udtrukket tekst.
+- Succesfulde `/v1/embeddings`-anmodninger registrerer én brugsrække pr. fysisk batch, inklusive separate batches, der afsluttes i samme millisekund. Udbyder-rapporterede gebyrer har forrang over token-estimater; combo wrappers tilføjer ikke en afgift.
 - Brugshistorik, omkostningsanalysen, provider/account vinduer, API-nøgleforbrugsgrænser, anmodningsomkostningsregnskabet og daglige forbrugssammendrag inkluderer disse gebyrer. No-log nøgler bevarer numerisk regnskab uden at bibeholde kildetekst.
 - Manglende brug eller takster er** ukendt** , ikke gratis: Overskriften svaromkostninger er udeladt, og den eksisterende politik for uprissat brug gælder for begrænsede API nøgler. Eksplicit konfigurerede nulsatser forbliver gyldige nulomkostninger.
 
-Dette er fremadrettet regnskab. Gamle OCR/embedding -kald, der aldrig har skrevet brugshistorie, kan ikke rekonstrueres ud fra denne migration. Katalogoverslag er USD -estimat, ikke en faktura, og inkluderer ikke valutaomregning, skat eller rabatter.
+Dette er fremadrettet regnskab. Gamle OCR/embedding-kald, der aldrig skrev brugshistorie, kan ikke rekonstrueres ud fra denne migration. Katalogoverslag er USD-estimat, ikke en faktura, og inkluderer ikke valutaomregning, skat eller rabatter.
 
 ### Tale og billeder
 
 - Vellykkede `/v1/audio/transcriptions`, `/v1/audio/speech` og billedgenereringsforsøg deler numerisk regnskab. Direkte opkald og kombinationsopkald bærer den opkaldendes API tast og den valgte forbindelse; en kombinationsindpakning tilføjer aldrig en anden debitering.
-- Udbyder-rapporteret USD vinder over et katalogestimat, inklusive en eksplicit nulafgift. OpenRouter's JSON `usage.cost` er normaliseret til `cost_usd`. Ellers bruger målte tokens tokenpriser, transskriptionssekunder bruger priser pr. sekund, taleinput bruger Unicode-tegnantal, og fastprisbilleder bruger det tal, der faktisk returneres, ikke den anmodede `n`.
-- Binær OpenRouter TTS har ingen JSON -brugstekst. Når lyden er fuldført, eller den, der ringer op, annullerer, forespørger OmniRoute sin generation ID på** samme** konfigureret OpenRouter oprindelse. En EU anmodning falder aldrig tilbage til den globale oprindelse. Dette er et afgrænset, skrivebeskyttet opslag; syntese prøves ikke igen til regnskab. Faktureringsposter kan vises, efter at lyden er afsluttet: Genforsøg på opslag kører i baggrunden i op til ca. 52 sekunder, inklusive netværksfrister.
+- Udbyder-rapporteret USD vinder over et katalogestimat, inklusive en eksplicit nulafgift. OpenRouter JSON `usage.cost` er normaliseret til `cost_usd`. Ellers bruger målte tokens tokenpriser, transskriptionssekunder bruger priser pr. sekund, taleinput bruger Unicode-tegnantal, og fastprisbilleder bruger det tal, der faktisk returneres, ikke den anmodede `n`.
+- Binær OpenRouter TTS har ingen JSON-brugstekst. Når lyden er fuldført, eller den, der ringer op, annullerer, forespørger OmniRoute sin generation ID på** samme** konfigureret OpenRouter oprindelse. En EU anmodning falder aldrig tilbage til den globale oprindelse. Dette er et afgrænset, skrivebeskyttet opslag; syntese prøves ikke igen til regnskab. Faktureringsposter kan vises, efter at lyden er afsluttet: Genforsøg på opslag kører i baggrunden i op til ca. 52 sekunder, inklusive netværksfrister.
 - Under det opslag har lydsvaret `X-OmniRoute-Cost-Status: pending` og ingen svaromkostningsheader. Dens endelige opkrævning vises i brugshistorik, analyser og nøglebog efter afstemning. Hvis metadata ikke er tilgængelig, bruges et konfigureret tarif-øjebliksbillede; ellers forbliver prisen ukendt.
 - Sekunder, tegn og billedantal har separate faktureringsenhedsfelter, aldrig falske tokentællinger. Regnskab bevarer kun numerisk brug, ikke taletekst, transskriptioner eller billedbytes. Eksisterende fritagelser for uprissatte billeder er uændrede: En virkelig manglende billedtakst låser ikke en begrænset nøgle for nylig, og svaret udelader prisoverskriften i stedet for at erklære opkaldet gratis. En prisfastsættelsesbutiksfejl bevarer stadig brugsbeviser for fejllukket håndhævelse.
 
@@ -118,43 +119,29 @@ Ingen historisk speech/image ladning er opfundet eller udfyldt. Leverandørfaktu
 
 ## Dashboard: siden Omkostninger
 
-Siden **Omkostninger** findes på `/dashboard/costs`
-(`src/app/(dashboard)/dashboard/costs/`).
-Dens primære visning er fanen **Omkostningsoversigt**
-(`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`),
-som indlæser alt fra `GET /api/usage/analytics`.
+De** Omkostninger** siden bor på `/dashboard/costs` (`src/app/(dashboard)/dashboard/costs/`). Dens hovedsyn er** Omkostningsoversigt** tab (`src/app/(dashboard)/dashboard/costs/CostOverviewTab.tsx`), som indlæser alt fra `GET /api/usage/analytics`.
 
-Det viser den:
+Hvad det viser:
 
-- **Forbrugsfelter** — estimeret forbrug for _I dag (1d)_, _7d_, _30d_ og det valgte
-  tidsinterval. Intervalvælger: `7d`, `30d`, `90d`, `all`.
-- **Overordnede målinger** — anmodninger i tidsintervallet, aktive udbydere, aktive modeller og
-  gennemsnitlig omkostning pr. anmodning.
-- **Omkostningsoversigt** — en sorterbar og filtrerbar tabel grupperet efter **udbyder**, **model**,
-  **API-nøgle**, **konto** eller **serviceniveau**, med omkostning, anmodninger, tokens,
-  gennemsnitlig omkostning pr. anmodning og procentvis andel af totalen.
-- **Tokenforbrug** — samlet antal tokens/inputtokens/outputtokens samt forholdet mellem input og output.
-- **Routingeffektivitet** — antal fallbacks, fallback-rate og dækning for den anmodede model.
-- **Månedlig prognose** — estimerer forbruget ved månedens udgang ud fra det seneste daglige gennemsnit.
-- **Periodesammenligning** — procentvis ændring mellem første og anden halvdel af tidsintervallet.
-- **Diagrammer** — daglig omkostningstendens, udbyderandel (cirkeldiagram), største udbydere, mest benyttede modeller, omkostning
-  pr. API-nøgle, omkostning pr. konto, ugentligt brugsmønster og et aktivitets-heatmap.
-- **Eksport** — download det aktuelle tidsinterval som **CSV** eller **JSON** (knapperne vises,
-  når der findes omkostningsdata, som ikke er nul).
+- **Brug fliser** — estimeret forbrug for _Today (1d)_, _7d_, _30d_ og det valgte vindue. Områdevælger: `7d`, `30d`, `90d`, `all`.
+- **Overskrifts-metrics** —-anmodninger i vinduet, aktive udbydere, aktive modeller, gennemsnitlig pris pr. anmodning.
+- **Cost Explorer** — en sortable/filterable tabel grupperet efter** udbyder** ,** model** ,**API nøgle** ,** konto** , eller** serviceniveau** , med omkostninger, anmodninger, tokens, gns. cost/request og andel af total %.
+- **Tokenbrug** — total / input / output-tokens og input:output-forhold.
+- **Routing effektivitet** — fallback count, fallback rate og dækning af den anmodede model.
+- **Månedlig prognose** — forbruget af denne måned indtil videre, plus det seneste daglige gennemsnit for hver dag tilbage i måneden.
+- **Periode sammenligning** — % ændring mellem første og anden halvdel af vinduet.
+- **Diagrammer** — daglige omkostningstendenser, udbyderandel (tærte), topudbydere, topmodeller, pris pr. API nøgle, pris pr. konto, ugentlig brugsmønster og et aktivitetsvarmekort.
+- **Eksportere** — download det aktuelle vindue som**CSV** eller**JSON** (knapperne vises, når der er omkostningsdata, der ikke er nul).
 
-Når der ikke er nogen prissat trafik, vises rækker med etiketten "Ældre / Gratis" i stedet for `$0`,
-hvilket afspejler modellen for registrering af besparelser.
+Når der ikke er nogen prissat trafik, gengives rækker som en "Legacy / Free"-etiket i stedet for `$0`, hvilket afspejler sparesporingsmodellen.
 
-### Relaterede undersider under Omkostninger
+### Relaterede omkostninger undersider
 
-Området Omkostninger indeholder også følgende sider (alle under `/dashboard/costs/`):
+Omkostningsområdet er også vært for (alle under `/dashboard/costs/`):
 
-- **Priser** (`/dashboard/costs/pricing`) — se og tilsidesæt priser pr. model (viser
-  den fælles fane Priser).
-- **Budget** (`/dashboard/costs/budget`) — angiv forbrugsgrænser pr. omfang (viser den fælles
-  fane Budget).
-- **Kvotedeling** (`/dashboard/costs/quota-share`) — puljer med delte kvoter og visninger af
-  forbrugshastighed.
+- **Prissætning** (`/dashboard/costs/pricing`) — se og tilsidesætte priser pr. model (gengiver fanen delt prissætning).
+- **Budget** (`/dashboard/costs/budget`) — sæt forbrugsgrænser pr. omfang (gengiver den delte fane Budget).
+- **Kvoteandel** (`/dashboard/costs/quota-share`) — delte kvotepuljer og brændhastighedsvisninger.
 
 ---
 
@@ -164,14 +151,16 @@ Alle disse kræver administrationsgodkendelse (loopback/JWT, via `requireManagem
 
 ### Anvendelses- og omkostningsanalyse
 
-| Metode | Slutpunkt                | Formål                                                                                                                                                             |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/usage/analytics`   | Fuld cost/usage -analyse: oversigt, daglig tendens, af provider/model/API key/account/tier. Forespørgsel: `range`, `startDate`, `endDate`, `apiKeyIds`, `presets`. |
-| `GET`  | `/api/usage/utilization` | Per-udbyder kvoteudnyttelse over tid. Forespørgsel: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                   |
-| `GET`  | `/api/usage/history`     | Rå brugshistorikrækker.                                                                                                                                            |
-| `GET`  | `/api/usage/call-logs`   | Opkaldslogfiler pr. anmodning (model, tokens, omkostninger, latens, status).                                                                                       |
-| `GET`  | `/api/usage/quota`       | Udbyderkvotestatus.                                                                                                                                                |
-| `GET`  | `/api/usage/proxy-logs`  | Proxyanmodningslogfiler.                                                                                                                                           |
+| Metode | Slutpunkt                | Formål                                                                                                                                                                         |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/usage/analytics`   | Fuld cost/usage-analyse: resumé, daglig tendens, af provider/model/API key/account/tier. Forespørgsel: `range`, `startDate`, `endDate`, `apiKeyIds`, `billingType`, `presets`. |
+| `GET`  | `/api/usage/utilization` | Per-udbyder kvoteudnyttelse over tid. Forespørgsel: `range` (`1h`/`24h`/`7d`/`30d`), `provider`.                                                                               |
+| `GET`  | `/api/usage/history`     | Rå brugshistorikrækker.                                                                                                                                                        |
+| `GET`  | `/api/usage/call-logs`   | Opkaldslogfiler pr. anmodning (model, tokens, omkostninger, latens, status).                                                                                                   |
+| `GET`  | `/api/usage/quota`       | Udbyderkvotestatus.                                                                                                                                                            |
+| `GET`  | `/api/usage/proxy-logs`  | Proxyanmodningslogfiler.                                                                                                                                                       |
+
+`billingType` er `all` (standard), `api` eller `subscription`, og Analytics-siden har det samme valg. `subscription` dækker fastprisplaner, websessioner, OAuth-login og ClinePass. `api` dækker alt andet, inklusive Cline og Kilo Code, som bruger forudbetalte kreditter, selv efter du har logget ind. Arkiverede dage holder ingen forbindelse, så de klassificeres alene af udbyderen: trafik fra en API nøgle på Codex tæller som `api` indtil dens dag er arkiveret, og som `subscription` efter det.
 
 ### Budgetter
 
@@ -187,7 +176,7 @@ Alle disse kræver administrationsgodkendelse (loopback/JWT, via `requireManagem
 
 | Metode   | Slutpunkt               | Formål                                                                                                                                                  |
 | -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/pricing`          | Sammenlagt fire-lags prissætning (bruger, models.dev, LiteLLM, standard). `?includeSources=1` returnerer `pricing` + `sourceMap`.                       |
+| `GET`    | `/api/pricing`          | Sammenlagt fem-lags prissætning (bruger, udbyder katalog, models.dev, LiteLLM, standard). `?includeSources=1` returnerer `pricing` + `sourceMap`.       |
 | `PATCH`  | `/api/pricing`          | Tilsidesæt priser for `{ provider: { model: { input, output, cached, … } } }`.                                                                          |
 | `DELETE` | `/api/pricing`          | Fjern brugerpristilsidesættelser (valgfrit omfattet af `?provider=&model=`); synkroniserede satser eller indbyggede standarder forbliver som fallbacks. |
 | `GET`    | `/api/pricing/defaults` | Vis standard per-1M fallback rater.                                                                                                                     |
@@ -207,7 +196,7 @@ Alle disse kræver administrationsgodkendelse (loopback/JWT, via `requireManagem
 
 ## CLI
 
-OmniRouteCLI afslører omkostninger, brug og prissætningskommandoer (registreret i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
+OmniRoute CLI afslører omkostninger, brug og prissætningskommandoer (registreret i [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
@@ -218,30 +207,34 @@ omniroute cost                          # last 30d, grouped by provider
 omniroute cost --period 7d              # last 7 days
 omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
-omniroute cost --api-key <key> --limit 50
+omniroute cost --api-key <name-or-id> --limit 50
 ```
 
+`--since` og `--until` tager en dato eller et UTC-tidsstempel såsom `2026-06-13T12:00:00Z`. En dato alene i `--until` inkluderer hele den dag, i UTC: `--until 2026-06-13` løber til slutningen af 13. juni. `endDate` parameteren for `/api/usage/analytics` og `/api/usage/requests-by-provider-date` fungerer på samme måde.
+
 Kolonner: gruppe, anmodninger, tokens in/out, pris (USD) og % af total. En totallinje udskrives i slutningen (undertrykt med `--quiet` eller `--output json`).
+
+`--group-by combo` læser opkaldsloggen, så den dækker kun anmodninger, der gik gennem en kombination og stadig er inde i opkaldsloggen.
 
 ### `omniroute usage`
 
 ```bash
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
-omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
+omniroute usage logs [--limit 100] [--follow] [--api-key <name-or-id>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
 omniroute usage agy [--json]
-omniroute usage utilization [--api-key <k>]
+omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
-Kør `omniroute usage agy` på den maskine, hvor du logger på Antigravity CLI. Den videresender [den oprindelige kvoterapport](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) fra `agy usage`. Både `--json` og `--output json` returnerer det oprindelige JSON svar. Rapporten tilhører den konto, der er logget ind på den lokale CLI. For købte kreditsaldi skal du åbne det oprindelige [`/credits` panel](https://antigravity.google/docs/cli/commands/credits/). Kreditanvendelse er opt-in. Aktiver [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) i Antigravity CLI -indstillingerne for at en kvalificeret personlig konto kan bruge kreditter, når din plankvote løber ud.
+Kør `omniroute usage agy` på den maskine, hvor du logger på Antigravity CLI. Den videresender [den oprindelige kvoterapport](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) fra `agy usage`. Både `--json` og `--output json` returnerer det oprindelige JSON svar. Rapporten tilhører den konto, der er logget ind på den lokale CLI. For købte kreditsaldi skal du åbne det oprindelige [`/credits` panel](https://antigravity.google/docs/cli/commands/credits/). Kreditanvendelse er opt-in. Aktiver [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) i Antigravity CLI-indstillingerne for en kvalificeret personlig konto til at bruge kreditter, efter din plankvote løber ud.
 
 ### `omniroute pricing`
 
@@ -251,9 +244,11 @@ omniroute pricing get <model>
 omniroute pricing sync [--provider <p>] [--force]   # POST /api/pricing/sync
 omniroute pricing diff [--model <m>]
 omniroute pricing defaults show
-omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
+omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
+> `pricing list` matcher `--provider` efter id eller alias og `--model` med en del af model-id. `pricing diff` udskriver kun de priser, du har ændret, ved siden af upstream-prisen.
+>
 > `pricing defaults show` læser `GET /api/pricing/defaults`. Brug i stedet for at redigere individuelle modelpriser** Prissætning** dashboard-side eller `PATCH /api/pricing`.
 
 ---
@@ -272,3 +267,13 @@ omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [
 
 Se [Brugervejledningen](./USER_GUIDE.md) og
 [Funktionsgalleriet](./FEATURES.md) for at se, hvordan dette passer ind i det overordnede dashboard.
+
+## Billigere Inference PAYG balance
+
+Udbydergrænser kan vise de tilgængelige og reserverede USD-beløb på Cheaper Inference-kontoen.
+
+1. Åbn [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) og rediger den eksisterende nøgle, der bruges af OmniRoute.
+2. Aktiver** Læs kontodata** (`account:read`) og gem. Holde** Kør inferens** aktiveret, hvis denne nøgle også tjener modelanmodninger.
+3. I OmniRoute, åben** Udbyderkvote → Udbydergrænser** og genopfrisk** Billigere slutning** . Hvis udbyderen har udstedt en erstatningsnøgleværdi, skal du opdatere den gemte udbyderforbindelse før opdatering.
+
+Kortet bruger spendable `available_usd` til** Tilgængelig** og viser eventuelle ventetider under flyvningen** Reserveret** .

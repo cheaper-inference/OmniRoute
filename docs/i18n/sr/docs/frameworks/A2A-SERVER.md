@@ -43,7 +43,7 @@ A2A се контролише преко прекидача **Endpoints → A2A*
 
 ---
 
-## JSON-RPC 2.0 методе
+## Методе ЈСОН-РПЦ 2.0
 
 ### `message/send` — Синхроно извршавање
 
@@ -65,16 +65,9 @@ curl -X POST http://localhost:20128/a2a \
   }'
 ```
 
-За `smart-routing`, `metadata.combo` представља експлицитно замењивање вредности
-`metadata.model` за захтев мрежном пролазу; шаље се као стварни `model`,
-а не као игнорисано `x-combo` JSON поље. И даље се примењују уобичајени API кључ
-мрежног пролаза и ауторизација по циљу. Неважећа или празна комбинација се одбија.
+За `smart-routing`, `metadata.combo` је експлицитно замена `metadata.model` за захтев мрежног пролаза; шаље се као прави `model`, а не као занемарено `x-combo` JSON поље. Уобичајени АПИ кључ и ауторизација по циљу и даље важе за мрежни пролаз. Неважећа или празна комбинација је одбијена.
 
-Резултат садржи `requested_combo` (намера позиваоца), `dispatched_model`
-(стварни захтев мрежном пролазу), `response_model` (одговор мрежног пролаза) и
-`confirmed_combo`. Последње поље има вредност `null` осим ако мрежни пролаз
-експлицитно не идентификује комбинацију. A2A евиденције одлука приписују извршавање
-само потврђеној комбинацији, док се непотврђени захтев задржава као `requestedCombo`.
+Резултат открива `requested_combo` (намера позиваоца), `dispatched_model` (стварни захтев мрежног пролаза), `response_model` (одговор мрежног пролаза) и `confirmed_combo`. Последње поље је `null` осим ако гатеваи експлицитно не идентификује комбинацију. A2A евиденције одлука приписују извршење само потврђеној комбинацији, задржавајући непотврђени захтев као `requestedCombo`.
 
 **Одговор:**
 
@@ -101,9 +94,43 @@ curl -X POST http://localhost:20128/a2a \
 }
 ```
 
-### `message/stream` — SSE стримовање
+#### Режим без блокирања — `configuration.returnImmediately`
 
-Исто као `message/send`, али враћа догађаје које шаље сервер ради стримовања у реалном времену.
+`message/send` подразумевано чека вештину. Са `configuration.returnImmediately: true` (A2A 1.0 `SendMessageConfiguration`; прихваћено је и прото име `return_immediately` ), одговор се враћа чим се задатак креира, док се вештина наставља. Пратите задатак помоћу `tasks/get` све док његово стање не буде `completed` (артефакти су на задатку), `failed` (вештина која не успе оставља један `error` артефакт који носи поруку; задатак који наџиви свој TTL има празан низ `artifacts` и његов последњи `events` унос носи поруку, `Task expired` или `TTL expired`) или `cancelled`. Резултат вештине `metadata` (за `smart-routing`: објашњење рутирања, омотница трошкова, пресуда политике) се не чува у задатку: `tasks/get` враћа артефакте, а само блокирајући одговор или ток носи те метаподатке.
+
+```bash
+curl -X POST http://localhost:20128/a2a \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": "1",
+    "method": "message/send",
+    "params": {
+      "skill": "smart-routing",
+      "messages": [{"role": "user", "content": "Write a long report"}],
+      "configuration": {"returnImmediately": true}
+    }
+  }'
+```
+
+**Одговор:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": "1",
+  "result": { "task": { "id": "uuid", "state": "working" } }
+}
+```
+
+Назван као `SendMessage`, исти захтев одговара `{ "task": { "id": "uuid", "status": { "state": "TASK_STATE_WORKING" } } }`. A2A 1.0 клијент затим прати задатак са `GetTask` и зауставља га са `CancelTask`.
+
+Задатак живи 5 минута: један још увек ради када му истекне TTL означен је `failed`. Вештина `smart-routing` такође ограничава свој упстреам позив, подразумевано 30 с; поставите `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS` за дуже захтеве.
+
+### `message/stream` — SSE Стреаминг
+
+Исто као `message/send`, али враћа догађаје послате сервером за стримовање у реалном времену.
 
 ```bash
 curl -N -X POST http://localhost:20128/a2a \
@@ -130,7 +157,7 @@ data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","s
 data: {"jsonrpc":"2.0","method":"message/stream","params":{"task":{"id":"...","state":"completed"},"metadata":{...}}}
 ```
 
-### `tasks/get` — Провера статуса задатка
+### `tasks/get` — Статус задатка упита
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -139,7 +166,9 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"2","method":"tasks/get","params":{"taskId":"TASK_UUID"}}'
 ```
 
-### `tasks/cancel` — Отказивање задатка
+Име A2A 1.0 је `GetTask`, са задатком у `params.id`. Његов резултат је сам задатак, без `task` омота: стање је у `status.state` (`"TASK_STATE_COMPLETED"`), текст завршеног задатка је у `artifacts` и у `status.message`, а неуспели задатак каже зашто у `status.message`.
+
+### `tasks/cancel` — Откажите задатак
 
 ```bash
 curl -X POST http://localhost:20128/a2a \
@@ -147,6 +176,8 @@ curl -X POST http://localhost:20128/a2a \
   -H "Authorization: Bearer YOUR_KEY" \
   -d '{"jsonrpc":"2.0","id":"3","method":"tasks/cancel","params":{"taskId":"TASK_UUID"}}'
 ```
+
+Име A2A 1.0 је `CancelTask`. Враћа задатак на начин на који то ради `GetTask`, са стањем `"TASK_STATE_CANCELED"`.
 
 ---
 

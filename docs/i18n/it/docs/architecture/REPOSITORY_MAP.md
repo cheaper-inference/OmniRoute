@@ -75,7 +75,7 @@ Tutti i file tracciati nella root del repository (`git ls-files | grep -v /`), r
 | File        | Scopo                                                                                           |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Un'unica fonte di verità per ogni assistente AI : convenzioni, cancelli di qualità, regole dure |
-| `CLAUDE.md` | Delta specifici del Codice Claude; importa `AGENTS.md`                                          |
+| `CLAUDE.md` | Claude Code delta specifici; importa `AGENTS.md`                                                |
 | `GEMINI.md` | Delta specifici dei Gemelli; rimanda a `AGENTS.md`                                              |
 
 Esistono anche guide annidate accanto al codice che descrivono: `open-sse/services/AGENTS.md` e `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ Esistono anche guide annidate accanto al codice che descrivono: `open-sse/servic
 | `eslint.complexity.config.mjs`            | Configurazione autonoma con solo core `complexity` + `max-lines-per-function` (utilizzato dai test)             |
 | `prettier.config.mjs` / `.prettierignore` | Prettier regole ed esclusioni                                                                                   |
 | `.editorconfig`                           | Impostazioni predefinite dell'editor (rientro di 2 spazi)                                                       |
-| `.markdownlint.json`                      | Lint di ribasso consultivo (`npm run lint:md`)                                                                  |
+| `.markdownlint.json`                      | Lint di markdown consultivo (`npm run lint:md`), file che salta in `.markdownlint-cli2.jsonc`                   |
 | `.vale.ini`                               | Lint consultivo in prosa (`npm run lint:prose`), vocabolario in `.vale/`                                        |
 
 ### Test, valutazione e copertura
@@ -557,11 +557,12 @@ Matrice completa: `CONTRIBUTING.md` → "Running Tests" e [COVERAGE_PLAN.md](../
 
 ## `deploy/` — Kubernetes
 
-| Sentiero                                           | Scopo                                                                                                                |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Grafico timone (`Chart.yaml`, `values.yaml`, modelli per distribuzione, servizio, ingresso, PVC, segreto, configmap) |
-| `deploy/kubernetes/base/`                          | Base Kustomize (spazio dei nomi, distribuzione, servizio, PVC, configmap, `secret.example.yaml`)                     |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Overlay specifici del cluster (ingresso, classe di archiviazione, risorse, sonde)                                    |
+| Sentiero                                           | Scopo                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Grafico timone (`Chart.yaml`, `values.yaml`, modelli per distribuzione, servizio, ingresso, PVC, segreto, configmap)           |
+| `deploy/kubernetes/base/`                          | Base Kustomize (spazio dei nomi, distribuzione, servizio, PVC, mappa di configurazione, policy di rete, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Overlay specifici del cluster (classe di archiviazione, risorse, sonde)                                                        |
+| `deploy/kubernetes/components/`                    | Attiva Ingress per ingress-nginx o Traefik, ciascuno con la sua regola di autorizzazione NetworkPolicy                         |
 
 Vedi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 

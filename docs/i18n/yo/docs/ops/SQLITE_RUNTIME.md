@@ -47,7 +47,7 @@ Kí OmniRoute tó load file `.node` tí a fi sílẹ̀ ní runtime, ó máa ń k
 
 Magic tí kò bá mu → a máa foju kọ file náà, àṣàyàn-àfẹ́yinti yóò sì tẹ̀síwájú sí ìgbésẹ̀ tó kàn.
 
-## Ṣíṣàyẹ̀wò awakọ tó ń ṣiṣẹ́
+## Ṣiṣayẹwo awakọ ti nṣiṣe lọwọ
 
 ```typescript
 import { getDriverInfo } from "@/lib/db/core";
@@ -101,15 +101,11 @@ kì í ṣe average gbogbo ìgbésí-ayé. Fi àwọn timestamp rẹ̀ wé àw�
 - `scripts/postinstall.mjs` — npm post-install hook (warm-up tí ìkùnà rẹ̀ kì í dá iṣẹ́ dúró)
 - `src/lib/db/core.ts` — àwọn export `ensureDbInitialized()` / `getDriverInfo()`
 
-## Topology olùkọ̀wé-kan ṣoṣo (HA kò ní àtìlẹ́yìn)
+## topology onkọwe ẹyọkan (a ko ṣe atilẹyin HA )
 
-Ẹ̀wọ̀n àṣàyàn-àfẹ́yinti awakọ lókè ṣì ń ṣiṣẹ́ nínú **process kan ṣoṣo**. SQLite
-default OmniRoute jẹ́ **olùkọ̀wé kan ṣoṣo**:
+Awọn iwakọ fallback pq loke ṣi nṣiṣẹ ni** ọkan ilana** . Aiyipada SQLite OmniRoute jẹ a** nikan onkqwe** :
 
-- Má ṣe so replica OmniRoute méjì mọ́ file `storage.sqlite` kan náà.
-- Container restart, Recreate deploy, OOM kill, tàbí HEALTHCHECK restart máa ń gé
-  gbogbo session SSE tó ń lọ lọ́wọ́. Kò sí session drain lórí ọ̀nà boṣewa.
-- Orchestrator liveness tí ó ka `/healthz` tó lọ́ra sí ohun tó ti kú yóò pa
-  replica kan ṣoṣo náà. Yan TCP liveness + HTTP `/healthz` readiness dípò rẹ̀. Wo
-  [Ìtọ́sọ́nà Docker — availability](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica)
-  àti [Àwọn àbá probe Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+- Maṣe so awọn ẹda OmniRoute meji pọ mọ faili `storage.sqlite` kanna.
+- Lori fifi sori ẹrọ tuntun ati lẹhin igbesoke, ilana akọkọ ti o ṣii ibi ipamọ data ṣẹda tabi gbejade. Eyikeyi ilana OmniRoute miiran lori ẹrọ kanna ti o ṣii lakoko, fun apẹẹrẹ olootu nṣiṣẹ `omniroute --mcp`, ṣe igbasilẹ pe o nduro ati tẹsiwaju nigbati akọkọ ba pari. Ti ilana akọkọ ba ku, atẹle naa yoo gba ni ẹẹkan. Ti o ba wa laaye ṣugbọn ko pari ni iṣẹju mẹwa 10, ilana idaduro duro pẹlu aṣiṣe kan. Iduro naa nlo faili ofo lẹgbẹẹ ibi ipamọ data, `storage.sqlite.migration-lock`. Fi faili yẹn silẹ ni aaye.
+- Atunbere eiyan kan, Tun imuṣiṣẹ ṣiṣẹ, pipa OOM, tabi tun bẹrẹ HEALTHCHECK silẹ gbogbo igba SSE ninu ọkọ ofurufu. Ko si sisan igba lori ọna iṣura.
+- Igbesi aye Orchestrator ti o tọju `/healthz` lọra bi okú yoo pa ẹda kanṣoṣo. Ṣe ayanfẹ TCP igbesi aye + HTTP `/healthz` imurasilẹ. Wo [Docker Itọsọna — wiwa](../guides/DOCKER_GUIDE.md#availability-default-sqlite-is-single-replica) ati [awọn iṣeduro iwadii Kubernetes](./MONITORING_GUIDE.md#kubernetes-probe-recommendations).

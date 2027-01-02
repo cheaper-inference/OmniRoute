@@ -405,17 +405,19 @@ Traduzioni comuni:
 
 ---
 
-## Server MCP
+## MCP Server
 
-`open-sse/mcp-server/` implementa il server **Model Context Protocol**:
+`open-sse/mcp-server/` implementa il** Protocollo del contesto modello** server:
 
-- **110 strumenti** (gestione dei provider, combinazioni, memoria, cache, compressione, proxy, competenze, gamification, plugin, Notion, Obsidian, corpus locale)
-- **3 trasporti**: stdio, SSE, Streamable HTTP
-- **33 ambiti** per un'autorizzazione granulare
+- **Utensili** (gestione del provider, combo, memoria, cache, compressione, proxy, competenze, gamification, plugin, Notion, Obsidian, corpus locale)
+- **3 trasporti** : stdio, SSE, streaming HTTP
+- **Ambiti** per un'autorizzazione dettagliata
 
-### Registrazione degli strumenti
+[MCP-SERVER.md](MCP-SERVER.md) ha il conteggio attuale degli strumenti.
 
-Gli strumenti sono registrati come file autonomi in `open-sse/mcp-server/tools/`; ciascuno esporta un nome, uno schema, un gestore e un ambito:
+### Registrazione dello strumento
+
+Gli strumenti sono registrati come file autonomi in `open-sse/mcp-server/tools/`, ciascuno esportando un nome, uno schema, un gestore e un ambito:
 
 ```ts
 // open-sse/mcp-server/tools/getHealth.ts
@@ -434,19 +436,19 @@ export default {
 ### Trasporti
 
 ```ts
-// stdio (utilizzo tramite CLI)
+// stdio (CLI usage)
 startMcpStdio(server);
 
-// SSE (streaming basato su HTTP)
+// SSE (HTTP-based streaming)
 startMcpSse(server, port);
 
-// Streamable HTTP (MCP moderno)
+// Streamable HTTP (modern MCP)
 startMcpStreamable(server, port);
 ```
 
 ### Autorizzazione
 
-Ogni chiamata a uno strumento viene sottoposta a controlli degli ambiti (`open-sse/mcp-server/auth/`):
+Ogni chiamata allo strumento viene sottoposta a controlli di ambito (`open-sse/mcp-server/auth/`):
 
 ```ts
 if (!hasScope(apiKey, "providers:read")) {

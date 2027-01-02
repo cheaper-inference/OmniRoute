@@ -75,7 +75,7 @@ Todos los archivos rastreados en la raíz del repositorio (`git ls-files | grep 
 | Archivo     | Objetivo                                                                                           |
 | ----------- | -------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Fuente única de verdad para cada asistente AI : convenciones, puertas de calidad, reglas estrictas |
-| `CLAUDE.md` | Código Claude: deltas específicos; importaciones `AGENTS.md`                                       |
+| `CLAUDE.md` | Claude Code–deltas específicos; importaciones `AGENTS.md`                                          |
 | `GEMINI.md` | Deltas específicos de Géminis; apunta de nuevo a `AGENTS.md`                                       |
 
 También existen guías anidadas junto al código que describen: `open-sse/services/AGENTS.md` y `src/lib/db/AGENTS.md`.
@@ -116,7 +116,7 @@ También existen guías anidadas junto al código que describen: `open-sse/servi
 | `eslint.complexity.config.mjs`            | Configuración independiente con solo el núcleo `complexity` + `max-lines-per-function` (utilizado por las pruebas)   |
 | `prettier.config.mjs` / `.prettierignore` | reglas y exclusiones Prettier                                                                                        |
 | `.editorconfig`                           | Valores predeterminados del editor (sangría de 2 espacios)                                                           |
-| `.markdownlint.json`                      | Pelusa de rebajas de asesoramiento (`npm run lint:md`)                                                               |
+| `.markdownlint.json`                      | Pelusa de rebajas de aviso (`npm run lint:md`), archivos que omite en `.markdownlint-cli2.jsonc`                     |
 | `.vale.ini`                               | Pelusa en prosa consultiva (`npm run lint:prose`), vocabulario en `.vale/`                                           |
 
 ### Pruebas, evaluación y cobertura.
@@ -557,11 +557,12 @@ Matriz completa: `CONTRIBUTING.md` → "Ejecución de pruebas" y [COVERAGE_PLAN.
 
 ## `deploy/` — Kubernetes
 
-| Camino                                             | Objetivo                                                                                                                               |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy/helm/omniroute/`                           | Gráfico de timón (`Chart.yaml`, `values.yaml`, plantillas para implementación, servicio, ingreso, PVC, secreto, mapa de configuración) |
-| `deploy/kubernetes/base/`                          | Base de personalización (espacio de nombres, implementación, servicio, PVC, mapa de configuración, `secret.example.yaml`)              |
-| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Superposiciones específicas del clúster (ingreso, clase de almacenamiento, recursos, sondas)                                           |
+| Camino                                             | Objetivo                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `deploy/helm/omniroute/`                           | Gráfico de timón (`Chart.yaml`, `values.yaml`, plantillas para implementación, servicio, ingreso, PVC, secreto, mapa de configuración)     |
+| `deploy/kubernetes/base/`                          | Base de personalización (espacio de nombres, implementación, servicio, PVC, mapa de configuración, política de red, `secret.example.yaml`) |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Superposiciones específicas del clúster (clase de almacenamiento, recursos, sondas)                                                        |
+| `deploy/kubernetes/components/`                    | Opte por Ingress para ingress-nginx o Traefik, cada uno con su regla de permiso NetworkPolicy                                              |
 
 Ver [KUBERNETES_DEPLOYMENT_GUIDE](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)
 

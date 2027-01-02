@@ -10,38 +10,38 @@ Treoir amhairc ar gach rannán de dheais OmniRoute.
 
 ---
 
-## ✨ Buaicphointí v3.8.0
+## ✨ v3.8.0 Buaicphointí
 
-Cuireadh ródú uathoibríoch gan chumraíocht, soláthraithe nua, sreafaí OAuth, athléimneacht níos doimhne agus eispéireas CLI i bhfad níos saibhre leis sa timthriall v3.7.x → v3.8.0. Seo thíos na príomhghnéithe — tá na sonraí iomlána níos faide sa doiciméad agus sna sonraíochtaí nasctha.
+Chuir an timthriall v3.7.x → v3.8.0 ródú uathoibríoch náid-config leis, soláthraithe nua, sreafaí OAuth, athléimneacht níos doimhne, agus taithí CLI i bhfad níos saibhre. Tá na gnéithe ceannlíne thíos — sonraí iomlána sa doiciméad agus sna sonraíochtaí nasctha.
 
-- 🤖 **Uath-Chomhcheangal / Ródú uathoibríoch gan chumraíocht** — bain úsáid as na réimíreanna `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Tacaithe ag inneall scórála 16 fhachtóir agus 6 **phacáiste mód** coimeádta (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode)
-- 🆕 **Soláthraí Command Code** (#2199) — clárú den chéad scoth le catalóg samhlacha agus rianú cuóta
-- 🆕 **Soláthraí Z.AI** — soláthraí nua den tsraith saor in aisce le lipéid chuóta
-- 🎬 **Leathnú meán KIE** — catalóg leathnaithe ina bhfuil samhlacha giniúna físe
-- 🔐 **Fíordheimhniú Devin** — allmhairíonn Desktop eochair API Devin atá ann cheana; úsáideann an CLI dintiúir áitiúla `devin auth login`
-- 🆓 **8 soláthraí nua saor in aisce** — LLM7, Lepton, UncloseAI, BazaarLink, Completions, Enally, FreeTheAi, Command Code
-- 🎯 **Ródú sraitheanna W1–W4 feasach ar an léiriú** — tiomáineann léirithe soláthraithe roghnú ualaithe na sraitheanna
-- 🎨 **Comhionannas iomlán OpenAI in Cursor** — glaonna uirlisí, sruthú, bainistíocht seisiún ó cheann ceann
-- 📊 **Úsáid phlean Cursor Pro** — taispeántar sonraí cuóta agus timthrialla ar dheais teorainneacha na soláthraithe
-- ⚡ **Miondealú sraitheanna seirbhíse / anailísíocht na sraithe gasta Codex** — infheictheacht ar thomhaltas de réir sraithe
-- 📌 **Ródú greamaitheach in aghaidh an tseisiúin** — ceanglaítear seisiúin Codex leis an gcuntas céanna idir casadh agus casadh
-- 🔊 **Feabhsuithe Inworld TTS** — catalóga gutha, sruthú agus feabhsuithe folaigh
-- 🔑 **Fíordheimhniú gan cheanntásc Kiro** — logáil isteach trí stór SQLite áitiúil `kiro-cli`, gan brabhsálaí a bheith riachtanach
-- 📉 **Monatóireacht ar chuóta agus teorainneacha DeepSeek** — úsáid laethúil/mhíosúil ar fáil tríd an deais
-- 🔄 **Straitéis ródaithe atá feasach ar athshocrú** — is fearr le comhcheangail anois cuntais a n-athshocraíonn a bhfuinneog chuóta is túisce
-- ⏱️ **`fallbackDelayMs`** agus **brath dinimiciúil ar theorainneacha uirlisí** — uainiú níos beaichte don aischur + teorainneacha comhair uirlisí in aghaidh an tsoláthraí
-- 🔧 **Díghrádú mód cúlra (Responses API)** — titeann sé siar go mód sioncronach le rabhadh struchtúrtha nuair nach dtacaíonn sruth thuas le vótaíocht chúlra
-- 🚦 **Aicmiú 429 in aghaidh an tsoláthraí** + lasc `useUpstream429BreakerHints` — iompar níos beaichte an bhristeora ag úsáid leideanna teorannaithe rátaí ón sruth thuas
-- 🩺 **Deais fuaraithe samhlacha** — breathnaigh ar ghlasálacha in aghaidh na samhla agus cumasaigh arís iad de láimh ón gcomhéadan úsáideora
-- 🔒 **Brath dinimiciúil deimhnithe Linux MITM** — oibríonn sé ar fud Debian/Ubuntu, Fedora/RHEL, Arch agus dáiltí eile
-- 💻 **Sraith feabhsuithe CLI** — breis agus 20 ordú lena n-áirítear `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
-- 🔍 **Fionnachtain samhlacha leabaithe Qdrant** — taiscéalaí uathoibríoch samhlacha don stór veicteoirí
-- 🔑 **Eochracha API / eochracha Bearer a bhfuil raon `manage` acu** — oibríochtaí riaracháin a dhéanamh go ríomhchláraithe tríd an API
-- 🏥 **Anailísíocht sláinte spriocanna comhcheangail** + **tógálaí struchtúrtha comhcheangail** — sláinte in aghaidh na sprice agus tógálaí Chomhéadain chun céimeanna `(provider, model, connection)` a chur le chéile
-- 🤝 **Soláthraí OAuth GitLab Duo** — logáil isteach le dintiúir GitLab
-- 🧠 **Taisce Athsheinnte Réasúnaíochta** — marthanacht hibrideach sa chuimhne + SQLite le haghaidh rianta réasúnaíochta
+- 🤖** Uathródú Teaglama / Zero-config** réimíreanna úsáide — `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`. Tacaithe ag inneall scórála 16-fachtóir agus 6 coimeádaithe** pacáistí mód** (long-tapa, coigilteas costais, cáilíocht-an chéad, cairdiúil as líne, iontaofacht-an chéad, modh chaos)
+- 🆕** Soláthraí Cód Ordú** (#2199) — clárú den chéad scoth le catalóg samhail agus cuóta rianaithe
+- 🆕** Z. soláthraí AI** — soláthraí sraith nua saor in aisce le lipéid chuóta
+- 🎬**KIE leathnú meáin** catalóg leathnaithe — lena n-áirítear samhlacha giniúna físeáin
+- 🔐** fíordheimhniú Devin** Déanann — Desktop eochair Devin API atá ann cheana a allmhairiú; úsáideann an CLI dintiúir `devin auth login` áitiúla
+- 🆓** 8 soláthraithe nua saor in aisce** — LLM7, Lepton, UncloseAI, BazaarLink, Críochnaithe, Enally, FreeTheAi, Cód Ordú
+- 🎯** Ródú sraithe is feasach air W1–W4** manifests — soláthraí roghnú ciseal ualaithe tiomáint
+- 🎨**Cursor paireacht iomlán OpenAI** glaonna uirlis —, sruthú, bainistíocht seisiún deireadh go deireadh
+- 📊**Cursor úsáid plean pro** sonraí cuóta & timthriall — dromchla ar an painéal teorainneacha soláthraí
+- ⚡** Miondealú sraithe seirbhíse / anailísíocht shraith mhear Codex** infheictheacht tomhaltais — in aghaidh na sraithe
+- 📌** Ródú greamaitheach in aghaidh an tseisiúin** bioráin seisiúin — Codex chuig an gcuntas céanna idir casadh
+- 🔊** Feabhsuithe inworld TTS** catalóga gutha —, sruthú, agus feabhsuithe latency
+- 🔑**Kiro údar gan cheann** logáil isteach — tríd an siopa `kiro-cli` SQLite áitiúil, níl aon bhrabhsálaí ag teastáil
+- 📉** cuóta DeepSeek agus monatóireacht teorann** úsáid — daily/monthly nochta tríd an deais
+- 🔄** Straitéis ródaithe atá feasach ar athshocrú** Is fearr le — combos anois cuntais a athshocraíonn a bhfuinneog cuóta is túisce
+- ⏱️**`fallbackDelayMs`** agus** braite teorainn uirlis dinimiciúil** — uainiú aisíocaíocht níos míne + teorainneacha comhaireamh uirlisí in aghaidh an tsoláthraí
+- 🔧** Díghrádú mód an chúlra (Responses API)** titeann — `background: true` agus freagraíonn sé go sioncronach nuair a théann an t-iarratas trí Chomhlánuithe Comhrá, agus logálann sé rabhadh
+- 🚦** Aicmiú in aghaidh an tsoláthraí 429** + `useUpstream429BreakerHints` scoránaigh — míne iompar scoránaigh ag baint úsáide as leideanna ráta-teorainn réamhtheachtacha
+- 🩺** Painéal na nIonstraimí múnla** — frithdhúnadh in aghaidh an mhúnla a fheiceáil agus ath-chumasú de láimh ón UI
+- 🔒**MITM dinimiciúil Linux cert bhrath** Oibríonn — trasna Debian/Ubuntu, Fedora/RHEL, Arch, agus distros eile
+- 💻** sraith feabhsúcháin CLI** — 20 ordú + n - áirítear `omniroute providers`, `omniroute combos`, `omniroute doctor`, `omniroute setup`
+- 🔍** fionnachtain samhail leabú Qdrant** — taiscéalaí samhail veicteoir-siopa uathoibríoch
+- 🔑** Eochracha API / eochracha Iompróir le raon feidhme `manage`** — oibríochtaí riaracháin a dhéanamh go ríomhchláraithe trí API
+- 🏥** Anailísíocht spriocshláinte teaglama** +** tógálaí teaglama struchtúrtha** — per-sprioc sláinte & tógálaí UI chun céimeanna `(provider, model, connection)` a chur le chéile
+- 🤝** soláthraí GitLab Duo OAuth** logáil isteach — le dintiúir GitLab
+- 🧠** Taisce Replay Réasúnach** — hibrideach i gcuimhne + SQLite marthanacht rianta réasúnaíochta
 
-📚 **Doiciméid ghaolmhara:** [Creat Scileanna](../frameworks/SKILLS.md) · [Córas Cuimhne](../frameworks/MEMORY.md) · [Gníomhairí Néil](../frameworks/CLOUD_AGENT.md) · [Crúcaí Gréasáin](../frameworks/WEBHOOKS.md) · [Taisce Athsheinnte Réasúnaíochta](../routing/REASONING_REPLAY.md)
+📚** Doiciméid ghaolmhara:** [Creat Scileanna](../frameworks/SKILLS.md) · [Córas Cuimhne](../frameworks/MEMORY.md) · [Gníomhairí Néalríomhaireachta](../frameworks/CLOUD_AGENT.md) · [Búcaí Gréasáin](../frameworks/WEBHOOKS.md) · [Taisce Athimeartha Réasúnúcháin](../routing/REASONING_REPLAY.md)
 
 ---
 
@@ -108,9 +108,37 @@ Ceithre mhodh chun aistriúcháin API a dhífhabhtú: **Clósúchán** (tiontair
 
 ---
 
-## 🎮 Clósúchán Múnla _(v2.0.9+)_
+## 🎮 Súgartha Múnla _(v2.0.9 +)_
 
-Tástáil aon mhúnla go díreach ón deais. Roghnaigh soláthraí, múnla, agus críochphointe, scríobh leideanna le hEagarthóir Monaco, sruthaigh freagraí i bhfíor-am, cuir deireadh le sruth leathbhealaigh, agus féach ar mhéadracht ama.
+Déan aon mhúnla a thástáil go díreach ón deais. Roghnaigh soláthraí, múnla, agus críochphointe, scríobh leideanna le Monaco Editor, sruth freagraí i bhfíor-am, deireadh le lár an tsrutha, agus féach ar mhéadracht uainiúcháin.
+
+### Réamhamharc ar chomhad áitiúil
+
+Oscail** Clós Súgartha → Réamhamhairc comhad** i eisiúint deais ina bhfuil an breathnóir. Ní léann an brabhsálaí ach do chomhad roghnaithe. Má dhéantar é a réamhamharc ní sheoltar chuig soláthraí é choíche ná ní cheanglaíonn sé iarratas é. Níl aon seirbhís bhreise nó rochtain eolaire áitiúil ag teastáil.
+
+- Oscail fillteán ZIP agus roghnaigh ball chun é a iniúchadh. Glacann an breathnóir suas le 8 MiB in aghaidh na cartlainne, 256 iontráil, 2 MiB in aghaidh an bhall, 16 MiB leathnú dearbhaithe iomlán agus cóimheas comhbhrú uasta 100-huaire. Is féidir cartlann neadaithe amháin a oscailt. Ní thacaítear le cartlanna criptithe, scoilte, ZIP64, truaillithe nó neamhshábháilte.
+- Athraigh idir** Tábla** agus** Foinse** le haghaidh comhaid CSV agus TSV. Tá an dá radharc inléite amháin. Caithfidh comhaid téacs UTF-8 nó UTF-16 a úsáid le marc ordaithe beart do UTF-16.
+- Le haghaidh Markdown, bain úsáid as** Cuir in eagar** , ansin** Sábháil cóip** . Coinníonn an chóip an t-ionchódú bunaidh, marc ordaithe beart agus deirí líne reatha. Úsáideann línte nua an chéad líne a chríochnaíonn sa chomhad. Seiceálann an réamhamharc an chóip sula roghnaíonn tú ceann scríbe. Is é an teorainn ná 262,144 aonad cód UTF-16, ag comhaireamh CRLF mar dhá cheann. Má chuireann an brabhsálaí tús le híoslódáil, seiceáil an chóip íoslódáilte roimh duit an dréacht a chaitheamh amach. Fágann sábhála atá curtha ar ceal nó ar theip air, an bunleagan agus d'eagarthóireacht slán. Ní mhaireann ach an rogha féachana Markdown. Glan eochair stórála áitiúil an tsuímh `omniroute.playground.markdown-view` chun an rogha sin a athshocrú.
+- Taispeánann PDF agus HTML téacs inchuardaithe, in-roghnaithe. Scipeann an breathnóir ábhar gníomhach agus meáin leabaithe. Tá réamhamhairc PDF teoranta do 80 leathanach agus 500,000 carachtar. Teastaíonn breathnóir seachtrach le scananna íomhá amháin. Dún an réamhamharc chun an comhad a scaoileadh.
+
+### Féach ar thagairtí íomhá gréasáin
+
+I** Clós súgartha → API** , roghnaigh** Freagraí** , do mhúnla agus an nasc údaraithe. Ná húsáid cuardach íomhá ach amháin nuair a thacaíonn an bealach roghnaithe leis. Ní chumasaíonn an t-eagarthóir cuardach go huathoibríoch. Féadfaidh soláthraí táille a ghearradh as cuardaigh. Le hiarratas a dtacaítear leis, caomhnaigh do mhúnla reatha agus ionchur agus úsáid na [réimsí doiciméadaithe](https://developers.openai.com/api/docs/guides/tools-web-search#image-search-results) seo .
+
+```json
+{
+  "tools": [
+    {
+      "type": "web_search",
+      "search_content_types": ["image", "text"],
+      "image_settings": { "caption": true, "max_results": 3 }
+    }
+  ],
+  "include": ["web_search_call.results"]
+}
+```
+
+Tá naisc íomhá, fotheidil atá ar fáil agus leathanaigh foinse le feiceáil os cionn an amhfhreagairt. Nuair a osclaítear nasc téann sé i dteagmháil leis an suíomh sin. Ní fhéadfaidh bealach téacs-amháin aon íomhánna a thabhairt ar ais. Bain na roghanna íomhá agus na torthaí san áireamh chun stop a iarraidh. I gcás ionchuir íomhá le sonraí `original` iarrtha go sainráite, tuairiscíonn an painéal sonraí eile nuair a shainaithníonn an soláthraí an t-ionchur céanna agus tuairiscíonn sé athrú. Gan an fhianaise sin tá na sonraí iarbhír anaithnid. Ní bhunaíonn ceachtar den dá ghné cad a thacaíonn síntiús ar leith.
 
 ---
 

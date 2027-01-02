@@ -104,44 +104,46 @@ Huhitaji kamwe proksi tofauti ya tafsiri unapotumia OmniRoute. **Miundo yote hut
 
 ---
 
-## Dirisha la muktadha na ufupishaji
+## Dirisha la muktadha na mshikamano
 
-### Sehemu za usanidi wa tokeni
+### Sehemu za usanidi wa ishara
 
-| Sehemu                           | Maelezo                                                                                                                                                                                                          |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model_context_window`           | Bajeti ya jumla ya tokeni kwa modeli inayotumika. Weka kulingana na kikomo kilichotangazwa cha modeli.                                                                                                           |
-| `model_auto_compact_token_limit` | Kizingiti kinachoanzisha ufupishaji wa historia kiotomatiki. **Kiwango cha juu: 90% ya `model_context_window`** — thamani zinazozidi 90% hupuuzwa kimya kimya.                                                   |
-| `tool_output_token_limit`        | Kikomo cha tokeni zinazohifadhiwa katika historia kwa kila matokeo ya mwito wa zana. Huzuia jibu moja kubwa la zana kujaza dirisha. **Hiki si kiwango cha juu cha matokeo** — ni kikomo cha hifadhi ya historia. |
-| `compact_prompt`                 | Ubatilishaji wa ndani wa kidokezo cha mfumo kinachotumika wakati wa ufupishaji (v0.138+).                                                                                                                        |
+| Shamba                           | Maelezo                                                                                                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model_context_window`           | Jumla ya bajeti ya tokeni ya muundo unaotumika. Weka kwa kikomo cha modeli kilichotangazwa.                                                                                                                     |
+| `model_auto_compact_token_limit` | Kizingiti kinachoanzisha ubananaji wa historia kiotomatiki.** Kiwango cha juu: 90% ya `model_context_window`** Thamani za — zilizo juu ya 90% hazizingatiwi kimya kimya.                                        |
+| `tool_output_token_limit`        | Kofia kwenye tokeni zilizohifadhiwa kwa kila simu inayotolewa kwenye historia. Huzuia jibu la zana moja kubwa kutoka kwa kujaza dirisha.** Hii sio matokeo ya juu zaidi** — ni kifuniko cha kuhifadhi historia. |
+| `compact_prompt`                 | Kubatilisha kwa mstari kwa arifa ya mfumo inayotumika wakati wa kubana ( v0.138 +).                                                                                                                             |
 
-> **Dokezo kuhusu `model_max_output_tokens`**: Sehemu hii **si sehemu ya skima ya usanidi ya Codex CLI** (haipo katika msimbo msingi wa Codex Rust). Hupuuzwa kimya kimya ikiwekwa. Usiitegemee — tumia `tool_output_token_limit` kudhibiti kiasi cha matokeo ya zana kinachohifadhiwa katika historia.
+> **Kumbuka kwenye `model_max_output_tokens`** : Uwanja huu ni** sio sehemu ya schema ya usanidi Codex CLI** (haipo kwenye Codex Rust codebase). Inapuuzwa kimya kimya ikiwa imewekwa. Usitegemee — tumia `tool_output_token_limit` kudhibiti ni kiasi gani cha matokeo ya zana huhifadhiwa kwenye historia.
 
-### Madirisha ya muktadha kulingana na modeli
+### Muktadha madirisha kwa mfano
 
-| Modeli                               | OmniRoute ID                         | Dirisha la muktadha    | `auto_compact` | `tool_output_limit` |
-| ------------------------------------ | ------------------------------------ | ---------------------- | -------------- | ------------------- |
-| GPT-5.5                              | `cx/gpt-5.5`                         | 400k thabiti (1M upeo) | 350,000        | 32,768              |
-| Kimi K2.7 (inayofikiri)              | `kmc/kimi-k2.7`                      | 131,072                | 112,000        | 32,768              |
-| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                | 112,000        | 32,768              |
-| GLM-5.2 / 5.2-max (inayofikiri)      | `glm/glm-5.2`                        | 131,072                | 112,000        | 32,768              |
-| MiMo V2.5 Pro (inayofikiri)          | `opencode-go/mimo-v2.5-pro`          | 131,072                | 112,000        | 32,768              |
-| Qwen 3.7 Plus (inayofikiri)          | `opencode-go/qwen3.7-plus`           | 32,768                 | 28,000         | 16,384              |
-| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                | 112,000        | 32,768              |
-| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000              | 900,000        | 65,536              |
-| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                | 112,000        | 32,768              |
-| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                 | 28,000         | 16,384              |
-| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                 | 28,000         | 16,384              |
-| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                 | 28,000         | 16,384              |
-| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                 | 56,000         | 16,384              |
-| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000              | 850,000        | 32,768              |
-| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                | 112,000        | 16,384              |
-| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                | 112,000        | 16,384              |
-| Mistral Large Latest                 | `mistral/mistral-large-latest`       | 262,144                | 220,000        | 16,384              |
+| Mfano                                | OmniRoute ID                         | Dirisha la muktadha         | `auto_compact` | `tool_output_limit` |
+| ------------------------------------ | ------------------------------------ | --------------------------- | -------------- | ------------------- |
+| GPT-5.5                              | `cx/gpt-5.5`                         | 400k ya kuaminika (Upeo 1M) | 350,000        | 32,768              |
+| Kimi K2.7 (anayefikiria)             | `kmc/kimi-k2.7`                      | 131,072                     | 112,000        | 32,768              |
+| Kimi K2.6                            | `kmc/kimi-k2.6`                      | 131,072                     | 112,000        | 32,768              |
+| GLM-5.2 / 5.2-upeo (kufikiri)        | `glm/glm-5.2`                        | 131,072                     | 112,000        | 32,768              |
+| MiMo V2.5 Pro (inayofikiri)          | `opencode-go/mimo-v2.5-pro`          | 131,072                     | 112,000        | 32,768              |
+| Qwen 3.7 Plus (kufikiri)             | `opencode-go/qwen3.7-plus`           | 32,768                      | 28,000         | 16,384              |
+| DeepSeek V4 Pro (OllamaCloud)        | `ollamacloud/deepseek-v4-pro`        | 131,072                     | 112,000        | 32,768              |
+| DeepSeek V4 Pro                      | `ds/deepseek-v4-pro`                 | 1,000,000                   | 900,000        | 65,536              |
+| MiMo V2.5                            | `opencode-go/mimo-v2.5`              | 131,072                     | 112,000        | 32,768              |
+| Gemma 4 31B (OllamaCloud)            | `ollamacloud/gemma4:31b`             | 32,768                      | 28,000         | 16,384              |
+| Nemotron 3 Super (OllamaCloud)       | `ollamacloud/nemotron-3-super`       | 32,768                      | 28,000         | 16,384              |
+| GPT-OSS 20B (OllamaCloud)            | `ollamacloud/gpt-oss:20b`            | 32,768                      | 28,000         | 16,384              |
+| DeepSeek V4 Flash (OllamaCloud)      | `ollamacloud/deepseek-v4-flash`      | 65,536                      | 56,000         | 16,384              |
+| Gemini 3 Flash Preview (OllamaCloud) | `ollamacloud/gemini-3-flash-preview` | 1,000,000                   | 850,000        | 32,768              |
+| GLM-5 Turbo                          | `glm/glm-5-turbo`                    | 131,072                     | 112,000        | 16,384              |
+| GLM-4.7 Flash                        | `glm/glm-4.7-flash`                  | 131,072                     | 112,000        | 16,384              |
+| Mistral Kubwa Zaidi                  | `mistral/mistral-large-latest`       | 262,144                     | 220,000        | 16,384              |
 
-> **Fomula ya ufupishaji:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Thamani zinazozidi 20k hazibadilishi kizingiti cha ufupishaji.
+> **Fomula ya kuunganishwa:** `effective_window = model_context_window - min(tool_output_token_limit, 20000)`. Thamani zilizo zaidi ya 20k hazibadilishi kichochezi cha kubana.
 
-> **Mwongozo wa jumla:** weka `model_auto_compact_token_limit` kuwa 85–88% ya `model_context_window`. Kamwe usizidi 90% — itapuuzwa kimya kimya.
+<!-- -->
+
+> **Kanuni ya kidole gumba:** weka `model_auto_compact_token_limit` hadi 85–88% ya `model_context_window`. Usiwahi kupita zaidi ya 90% — iliyopuuzwa kimya kimya.
 
 ---
 
@@ -157,6 +159,22 @@ Modeli zote za Codex katika OmniRoute hutumia kiambishi cha `cx/`:
 | `cx/gpt-5.1-codex-mini` | GPT-5.1 Codex mini  |
 
 Watoa huduma wengine hutumia kiambishi chao wenyewe (`kmc/`, `glm/`, `ds/`, `ollamacloud/`, `opencode-go/`, `mistral/`) — kiambishi kinalingana na lakabu ya mtoa huduma katika OmniRoute.
+
+---
+
+## Hali ya Msimbo na wakala mbalimbali kwa miundo ya watoa huduma wengine
+
+Katika orodha ya kielelezo ambayo OmniRoute inatoa kwa Codex (`/v1/models?catalog=codex`, na faili iliyoandikwa kutoka kwa kadi Codex ), ni mifano `codex/*` pekee inayotoa Hali ya Msimbo na wakala wengi. Aina zingine hupata zana za ganda wazi, kwa sababu zingine haziwezi kutumia zana za Njia ya Msimbo.
+
+Ikiwa mfano unazishughulikia vizuri, zichague kwa ubatilishaji wa `code_mode`. Ombi linahitaji kuingia kwa usimamizi au ufunguo:
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/model-capability-overrides" \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGEMENT_KEY" -H "Content-Type: application/json" \
+  -d '{"target": "claude/claude-sonnet-5-6", "key": "code_mode", "value": true}'
+```
+
+Tumia `auto/cheap` kama lengo la njia hiyo otomatiki, na `combo/<name>` kwa mseto au kwa wazi `auto`. Ili kutendua, tuma `DELETE` na `target` na `key` sawa na vigezo vya hoja. Tumia kadi Codex tena ikiwa Codex inasoma katalogi kutoka kwa faili.
 
 ---
 
@@ -272,47 +290,36 @@ codex -p chat     # cx/gpt-5.5, hakuna kiwango kilichowekwa (chaguo-msingi la se
 
 ---
 
-## Kutengeneza profaili kiotomatiki kwa `omniroute setup-codex`
+## Inazalisha wasifu kiotomatiki na `omniroute setup-codex`
 
-Ukiendesha OmniRoute kwenye VPS, unaweza kutengeneza faili za profaili kiotomatiki kutoka kwenye katalogi ya sasa ya modeli:
+Ukiendesha OmniRoute kwenye VPS, unaweza kutengeneza faili za wasifu kiotomatiki kutoka kwa orodha ya mifano ya moja kwa moja:
 
 ```bash
-# Kutoka kwenye VPS (hutumia OmniRoute ya ndani kwenye porti 20128)
+# The active context, or this machine when there is none
 omniroute setup-codex
 
-# Kutoka kwenye mashine yoyote — elekeza kwenye VPS yako
+# From any machine — point at your VPS
 omniroute setup-codex --remote http://100.x.x.x:20128 --api-key sk-xxx
 
-# Hakiki bila kuandika faili
+# Preview without writing files
 omniroute setup-codex --remote http://100.x.x.x:20128 --dry-run
 
-# Tengeneza profaili za GLM na Kimi pekee
+# Only generate GLM and Kimi profiles
 omniroute setup-codex --only glm,kimi
 
-# Andika kwenye saraka maalum
+# Write to a custom directory
 omniroute setup-codex --codex-home /path/to/.codex
 ```
 
-Amri hiyo huchukua `/v1/models`, hutumia profaili zilizoboreshwa kwa modeli zinazojulikana, hutumia metadata ya katalogi kama mbadala kwa modeli nyingine za maandishi zinazooana, na huandika `~/.codex/<name>.config.toml` kwa kila moja. Ni idempotenti — ni salama kuiendesha tena.
+Amri huleta `/v1/models`, hutumia wasifu ulioratibiwa kwa miundo inayojulikana, hurudi nyuma kwenye metadata ya katalogi kwa miundo mingine ya maandishi inayooana, na huandika `~/.codex/<name>.config.toml` kwa kila moja. Idempotent — ni salama kwa kukimbia tena.
 
-Ikiwa `config.toml` ya msingi haina ufafanuzi wa `model_providers.omniroute`, matumizi ya moja kwa moja ya
-`setup-codex` hujumuisha ufafanuzi huo katika kila faili saidizi inayotengenezwa, kwa kutumia endpointi ya
-ndani au ya mbali iliyochaguliwa. Huacha faili ya msingi bila kubadilishwa. Ufafanuzi uliopo wa mtoa huduma
-hurithiwa, ikiwa ni pamoja na endpointi na mipangilio yake ya uthibitishaji. TOML batili ya msingi
-husimamisha utengenezaji kabla ya profaili kuandikwa.
+Ikiwa msingi `config.toml` hauna ufafanuzi `model_providers.omniroute`, `setup-codex` wazi inajumuisha ufafanuzi huo katika kila safu inayotolewa, kwa kutumia ncha iliyochaguliwa ya ndani au ya mbali. Inaacha faili ya msingi bila kubadilika. Ufafanuzi uliopo wa mtoa huduma umerithiwa, ikijumuisha sehemu yake ya mwisho na mipangilio ya uthibitishaji. TOML ya msingi batili inasimamisha uundaji kabla ya kuandika wasifu.
 
-Unapotoa `--api-key` au `OMNIROUTE_API_KEY`, mtoa huduma anayefafanuliwa upya hurejelea
-`env_key = "OMNIROUTE_API_KEY"`; ufunguo wenyewe kamwe hauhifadhiwi wala kuchapishwa katika
-hakikisho. Weka kigezo hicho katika mazingira ambako unaanzisha Codex. Bila ufunguo
-uliotolewa, ufafanuzi mpya hauna sharti la ufunguo, kwa ajili ya instansi ya OmniRoute
-iliyosanidiwa kukubali maombi yasiyo na uthibitishaji.
+Unaposambaza `--api-key` au `OMNIROUTE_API_KEY`, mtoa huduma mpya anarejelea `env_key = "OMNIROUTE_API_KEY"`; ufunguo wenyewe hauhifadhiwi kamwe au kuchapishwa katika onyesho la kukagua. Weka utofauti huo katika mazingira ambayo unazindua Codex. Bila ufunguo uliotolewa, ufafanuzi mpya hauna mahitaji muhimu, kwa mfano wa OmniRoute uliosanidiwa kukubali maombi ambayo hayajaidhinishwa.
 
-Usawazishaji otomatiki wa katalogi wa hiari uliofafanuliwa hapa chini huhifadhi ufafanuzi wa watoa huduma ambao tayari
-upo katika faili saidizi lakini hauanzishi mipangilio mipya ya watoa huduma; sanidi mtoa huduma
-kwanza kwa usanidi wa moja kwa moja au dashibodi. Mipangilio iliyopo ya mtoa huduma huondolewa
-kwenye hakikisho za `--dry-run` kwa sababu inaweza kuwa na vitambulisho vinavyosimamiwa na mwendeshaji.
+Katalogi ya kusawazisha kiotomatiki iliyofafanuliwa hapa chini huhifadhi ufafanuzi wa mtoa huduma tayari katika wekeleo lakini haianzishi mipangilio mipya ya mtoa huduma; sanidi mtoa huduma kwanza kwa usanidi wazi au dashibodi. Mipangilio iliyopo ya mtoa huduma imeachwa kwenye uhakiki wa programu-jalizi kwa sababu inaweza kuwa na vitambulisho vinavyodhibitiwa na opereta.
 
-OmniRoute pia inaweza **kusawazisha kiotomatiki** faili hizi hizi za profaili baada ya ugunduzi/uletaji uliofanikiwa wa modeli za mtoa huduma kubadilisha katalogi ya sasa. Kipengele hiki ni **cha hiari na kimezimwa kwa chaguo-msingi**: kiwashe kutoka kwenye **dashibodi ya CLI Code** ("CLI profile auto-sync" → Codex), au weka `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (pia huzingatia `CLI_ALLOW_CONFIG_WRITES`, ambacho kimewashwa kwa chaguo-msingi). Kikiwashwa, huandika tu faili tofauti za profaili za `~/.codex/*.config.toml`; kamwe hakibadilishi `~/.codex/config.toml` inayotumika/ya chaguo-msingi, mipangilio ya Codex-lb, uthibitishaji, au uteuzi wa mtoa huduma.
+OmniRoute pia inaweza** kusawazisha kiotomatiki** faili hizi za wasifu baada ya mfano wa mtoaji aliyefaulu discovery/import kubadilisha katalogi ya moja kwa moja. Hii ni** chagua kuingia na uzime kwa chaguo-msingi** : kuigeuza kutoka kwa**CLI Code dashibodi** ("CLI profile auto-sync" → Codex), au weka `OMNIROUTE_AUTO_SYNC_CODEX_PROFILES=true` (pia inaheshimu `CLI_ALLOW_CONFIG_WRITES`, kwa chaguo-msingi). Ikiwezeshwa huandika tu faili tofauti za wasifu `~/.codex/*.config.toml` ; haibadilishi kamwe mipangilio ya active/default `~/.codex/config.toml`, Codex-lb, auth, au uteuzi wa mtoaji.
 
 ---
 
@@ -491,6 +498,8 @@ Majadiliano yanayohusiana: [#7126](https://github.com/cheaper-inference/OmniRout
 
 > Imepewa jina jipya kwa #7274 kutoka `codexSessionAffinityTtlMs` ya Kodeksi pekee . Ufunguo wa urithi bado unakubaliwa kama lakabu ya kusoma tu; usanidi mpya unapaswa kutumia `sessionAffinityTtlMs`. Mshikamano sasa unatumika kwa** yoyote** mtoaji mara tu TTL iko juu ya `0`, sio tu Codex — ona [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → mshikamano wa Kikao.
 
+<!-- -->
+
 > **Qoder na watoa huduma wengine.** Mpangilio ni wa kimataifa na pini huwekwa kwa kila mtoa huduma, kwa hivyo TTL juu ya `0` pia huhifadhi akaunti moja Qoder kwa kipindi kimoja. OmniRoute inachukua ufunguo wa kipindi kutoka kwa kichwa cha kipindi (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), kutoka kwa mwili (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), au sivyo kutoka kwa heshi ya ujumbe wa kwanza wa mtumiaji. Na TTL katika `0` (chaguo-msingi), mchanganyiko unaweza kutuma kila zamu kwa akaunti tofauti Qoder, na zamu inayohamia akaunti nyingine hupoteza akiba ya papo hapo ya ya kwanza. Kwenye usafiri wa PAT OmniRoute huanza mchakato mpya `qodercli` kwa kila ombi, kwa hivyo ushirika huweka akaunti lakini sio kikao cha mteja Qoder. Tazama [Qoder katika Mwongozo wa Watoa Huduma](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Ni nini huvunjika wakati inakaa kwa 0**
@@ -519,7 +528,7 @@ Zamu ya Codex / zana ambayo hukaa kimya kwa zaidi ya dakika 10 nayo** hakuna seh
 
 Maelezo muhimu: OmniRoute's synthetic SSE** mapigo ya moyo hayarudi** saa ya uvivu. Sehemu halisi tu ya sehemu ya juu ya mto inasasisha `lastChunkTime`. Mtindo tulivu ambao bado "unafikiri" unaonekana sawa na mto uliokwama kutoka kwa mtazamo wa walinzi.
 
-Kutofanya kazi kwa mwili wa Undici huhusiana: `FETCH_BODY_TIMEOUT_MS` (pia hubadilika kuwa msingi sawa wa dakika 10; `0` huizima). Kwa utiririshaji, `FETCH_TIMEOUT_MS` inashughulikia tu usanidi wa muunganisho / vichwa vya kwanza — mara tu mtiririko unapotumika, maduka yanatawaliwa na `STREAM_IDLE_TIMEOUT_MS` na `FETCH_BODY_TIMEOUT_MS`.
+Kutofanya kazi kwa mwili wa Undici huhusiana: `FETCH_BODY_TIMEOUT_MS` (pia hubadilika kuwa msingi sawa wa dakika 10; `0` huizima). Kwa utiririshaji, `FETCH_TIMEOUT_MS` inashughulikia tu usanidi wa muunganisho / vichwa vya kwanza — mara tu mtiririko unatumika, maduka yanatawaliwa na `STREAM_IDLE_TIMEOUT_MS` na `FETCH_BODY_TIMEOUT_MS`.
 
 **Imependekezwa kwa kazi moja ya saa nyingi**
 

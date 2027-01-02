@@ -85,17 +85,19 @@ Generaattori säilyttää tunnisteiden `<!-- skill:custom-start -->` ja `<!-- sk
 
 ---
 
-## REST API -löytäminen
+## REST API Discovery
 
-| Päätepiste                   | Menetelmä | Kuvaus                                                                   | Todennus  |
-| :--------------------------- | :-------- | :----------------------------------------------------------------------- | :-------- |
-| `/api/agent-skills`          | GET       | Luettele katalogi (valinnainen `?category=api\|cli\|config&area=<area>`) | ei mitään |
-| `/api/agent-skills/{id}`     | GET       | Hae yksittäisen taidon metatiedot                                        | ei mitään |
-| `/api/agent-skills/{id}/raw` | GET       | Hae SKILL.md muodossa `text/markdown`                                    | ei mitään |
-| `/api/agent-skills/coverage` | GET       | Kattavuustilastot (kuinka monta SKILL.md-tiedostoa on olemassa)          | ei mitään |
-| `/api/agent-skills/generate` | POST      | Käynnistä generaattori (dryRun/prune/onlyIds)                            | hallinta  |
+| Päätepiste                   | Menetelmä | Kuvaus                                                                  | Tod      |
+| :--------------------------- | :-------- | :---------------------------------------------------------------------- | :------- |
+| `/api/agent-skills`          | GET       | Luetteloluettelo (valinnainen `?category=api\|cli\|config&area=<area>`) | hallinta |
+| `/api/agent-skills/{id}`     | GET       | Hanki yhden taidon metatiedot                                           | hallinta |
+| `/api/agent-skills/{id}/raw` | GET       | Hae SKILL.md muodossa `text/markdown`                                   | hallinta |
+| `/api/agent-skills/coverage` | GET       | Kattavuustilastot (kuinka monta SKILL.md tiedostoa on olemassa)         | hallinta |
+| `/api/agent-skills/generate` | POST      | Liipaisingeneraattori (dryRun/prune/onlyIds)                            | hallinta |
 
-Esimerkki — luettele kaikki API-taidot:
+Kun kojelautaan kirjautuminen on pois päältä, neljä GET-reittiä ovat avoinna ja `generate` vaatii edelleen todennuksen. Kun kirjautuminen on päällä, lisää `-H "Authorization: Bearer YOUR_KEY"` tämän oppaan `GET /api/agent-skills` esimerkkeihin API näppäimellä, jolla on `manage` alue. GitHub esimerkki ei tarvitse avainta. Lähetä avain toiseen koneeseen vain HTTPS kautta.
+
+Esimerkki — listaa kaikki API-taidot:
 
 ```bash
 curl "http://localhost:20128/api/agent-skills?category=api"
@@ -147,30 +149,30 @@ Katso protokollan tiedot tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
 
 ### API taidot (23)
 
-| ID                     | Alue              | Sisääntulopiste                           |
-| :--------------------- | :---------------- | :---------------------------------------- |
-| `omni-auth`            | tod               | Auth + -istunnon hallinta                 |
-| `omni-providers`       | tarjoajat         | Palveluntarjoajan yhteydenhallinta        |
-| `omni-models`          | mallit            | Malliluettelo ja ominaisuudet             |
-| `omni-combos-routing`  | combo-reititys    | Yhdistetyt reititysstrategiat             |
-| `omni-api-keys`        | api-avaimet       | API avainten hallinta                     |
-| `omni-usage-logs`      | käyttölokit       | Käyttö- ja kustannuslokit                 |
-| `omni-budget`          | budjetti          | Budjettivartijat                          |
-| `omni-settings`        | asetukset         | Globaalit asetukset                       |
-| `omni-proxies`         | välityspalvelimet | Välityspalvelimen hallinta                |
-| `omni-cache`           | välimuisti        | Semanttinen + -kehotevälimuisti           |
-| `omni-compression`     | puristus          | Kontekstikompressiomoottorit              |
-| `omni-context-rtk`     | konteksti-rtk     | RTK -pakkaus                              |
-| `omni-resilience`      | joustavuutta      | Katkaisijat + cooldowns                   |
-| `omni-cli-tools`       | cli-työkalut      | CLI työkalut REST -välityspalvelin        |
-| `omni-tunnels`         | tunnelit          | Tunnelin hallinta                         |
-| `omni-sync-cloud`      | synkronointipilvi | Pilven synkronointi                       |
-| `omni-db-backups`      | db-varmuuskopiot  | Tietokannan varmuuskopiot                 |
-| `omni-webhooks`        | webhookit         | Webhook-tapahtuman välittäjä              |
-| `omni-mcp`             | mcp               | MCP palvelin (110 työkalua, 3 kuljetusta) |
-| `omni-agents-a2a`      | agents-a2a        | A2A agenttiprotokolla                     |
-| `omni-version-manager` | versionhallinta   | Versio- ja päivityshallinta               |
-| `omni-inference`       | päättely          | Suora päätelmä / täydennykset             |
+| ID                     | Alue              | Sisääntulopiste                        |
+| :--------------------- | :---------------- | :------------------------------------- |
+| `omni-auth`            | tod               | Auth +-istunnon hallinta               |
+| `omni-providers`       | tarjoajat         | Palveluntarjoajan yhteydenhallinta     |
+| `omni-models`          | mallit            | Malliluettelo ja ominaisuudet          |
+| `omni-combos-routing`  | combo-reititys    | Yhdistetyt reititysstrategiat          |
+| `omni-api-keys`        | api-avaimet       | API avainten hallinta                  |
+| `omni-usage-logs`      | käyttölokit       | Käyttö- ja kustannuslokit              |
+| `omni-budget`          | budjetti          | Budjettivartijat                       |
+| `omni-settings`        | asetukset         | Globaalit asetukset                    |
+| `omni-proxies`         | välityspalvelimet | Välityspalvelimen hallinta             |
+| `omni-cache`           | välimuisti        | Semanttinen +-kehotevälimuisti         |
+| `omni-compression`     | puristus          | Kontekstikompressiomoottorit           |
+| `omni-context-rtk`     | konteksti-rtk     | RTK-pakkaus                            |
+| `omni-resilience`      | joustavuutta      | Katkaisijat + cooldowns                |
+| `omni-cli-tools`       | cli-työkalut      | CLI työkalut REST-välityspalvelin      |
+| `omni-tunnels`         | tunnelit          | Tunnelin hallinta                      |
+| `omni-sync-cloud`      | synkronointipilvi | Pilvisynkronointi                      |
+| `omni-db-backups`      | db-varmuuskopiot  | Tietokannan varmuuskopiot              |
+| `omni-webhooks`        | webhookit         | Webhook-tapahtuman välittäjä           |
+| `omni-mcp`             | mcp               | MCP palvelin (stdio, SSE, HTTP stream) |
+| `omni-agents-a2a`      | agents-a2a        | A2A agenttiprotokolla                  |
+| `omni-version-manager` | versionhallinta   | Versio- ja päivityshallinta            |
+| `omni-inference`       | päättely          | Suora päätelmä / täydennykset          |
 
 ### CLI taidot (21)
 
@@ -200,9 +202,9 @@ Katso protokollan tiedot tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
 
 ### Määritystyönkulku (1)
 
-| ID                 | Alue             | Sisääntulopiste                  |
-| :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI -määrityksen työnkulku |
+| ID                 | Alue             | Sisääntulopiste                 |
+| :----------------- | :--------------- | :------------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI-määrityksen työnkulku |
 
 ---
 
@@ -212,10 +214,10 @@ Katso protokollan tiedot tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
 
 ```bash
 # Get the full catalog
-curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
+curl "https://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
 # Get SKILL.md for context injection
-curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
+curl "https://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Löytö MCP kautta
@@ -231,7 +233,7 @@ const result = await client.callTool("omniroute_agent_skills_list", { category: 
 ```python
 import requests
 
-resp = requests.post("http://your-omniroute/a2a", json={
+resp = requests.post("https://your-omniroute/a2a", json={
     "jsonrpc": "2.0", "id": "1",
     "method": "message/send",
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
@@ -240,7 +242,7 @@ table = resp.json()["result"]["artifacts"][0]["content"]
 # table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Suora GitHub -raakahaku (palvelinta ei tarvita)
+### 4. Suora GitHub-raakahaku (palvelinta ei tarvita)
 
 ```bash
 BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"

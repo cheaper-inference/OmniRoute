@@ -7,44 +7,35 @@
 Ang compression ng OmniRoute ay binuo sa paligid ng mga kontrata ng engine. Maaaring direktang magpatakbo ang isang mode ng isang engine
 (`caveman` o `rtk`) o ng isang deterministikong stacked pipeline na nagpapatakbo ng maraming engine nang sunod-sunod.
 
-## Mga Mode
+## Mga mode
 
-| Mode         | Path ng engine                                                                                    | Inaasahang input                                            |
-| ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `off`        | wala                                                                                              | Eksaktong pagpapanatili ng prompt                           |
-| `lite`       | Caveman lite helpers                                                                              | Mababang-panganib na laging-aktibong paglilinis             |
-| `standard`   | Caveman                                                                                           | Kondensasyon ng prompt sa natural na wika                   |
-| `aggressive` | Caveman + history/tool summarizers                                                                | Mahahabang sesyon ng chat                                   |
-| `ultra`      | Caveman + pruning helpers                                                                         | Pagbawi sa limitasyon ng konteksto                          |
-| `rtk`        | RTK                                                                                               | Output ng terminal, shell, build, test, at git              |
-| `omniglyph`  | OmniGlyph                                                                                         | Konteksto bilang imahe sa native provider wire              |
-| `stacked`    | Pipeline. Ang default ng kahilingan ay `session-dedup -> lite`. Ang `rtk -> caveman` ay opsyonal. | Pinaghalong log ng tool at prosa, pinakamataas na matitipid |
+| Mode         | Daan ng makina                                                                                           | Nilayong input                              |
+| ------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `off`        | wala                                                                                                     | Eksaktong maagap na pangangalaga            |
+| `lite`       | Caveman lite helpers                                                                                     | Low-risk na laging naka-on na paglilinis    |
+| `standard`   | taong maninira sa lungga                                                                                 | Mabilis na condensation ng natural na wika  |
+| `aggressive` | Caveman + history/tool summarizers                                                                       | Mahabang chat session                       |
+| `ultra`      | Caveman + pruning helpers                                                                                | Context-limit recovery                      |
+| `rtk`        | RTK                                                                                                      | Terminal, shell, build, test, at git output |
+| `omniglyph`  | OmniGlyph                                                                                                | Context-as-image sa native provider wire    |
+| `stacked`    | Naka-configure na pipeline. Ang seeded Standard Savings profile ay gumagamit ng `session-dedup -> lite`. | Pinaghalong tool logs at prose, max savings |
 
-### Mga profile ng compression ng OmniGlyph
+### OmniGlyph compression profile
 
-Ang `omniglyph` engine (package `omniglyph`, 1.4.0+) ay tumatanggap ng pinangalanang semantic profile, na itinakda
-sa buong mundo sa pamamagitan ng `omniglyph.profile` sa mga setting ng compression o bawat hakbang sa pamamagitan ng
-step config ng stacked pipeline:
+Ang `omniglyph` engine (package `omniglyph`, 1.4.0 +) ay tumatanggap ng pinangalanang semantic profile, na itinakda sa buong mundo sa pamamagitan ng `omniglyph.profile` sa mga setting ng compression o bawat hakbang sa pamamagitan ng stacked pipeline's step config:
 
-| Profile       | Hangganan                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `aggressive`  | Default. Ang patakaran na sinukat ng mga nailathalang resibo — sistema ng mga imahe, dokumento ng tool at siksik na kasaysayan |
-| `balanced`    | Pinapanatili ang live state na native, pinoprotektahan ang huling 8 pagliko, pinagsasama ang mas lumang saradong kasaysayan    |
-| `coding-safe` | Pinapanatili ang awtoridad, mga schema ng tool at live na output ng tool na native, pinoprotektahan ang huling 12 pagliko      |
-| `passthrough` | Nagruruta nang walang pagbabago; nilalaktawan ang engine                                                                       |
+| Profile       | Hangganan                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `aggressive`  | Default. Ang patakaran na sinukat ng mga na-publish na resibo ay — images system, tool docs at siksik na kasaysayan        |
+| `balanced`    | Pinapanatili ang live na native ng estado, pinoprotektahan ang huling 8 pagliko, ibinabagsak ang mas lumang closed history |
+| `coding-safe` | Pinapanatiling native ang awtoridad, mga schema ng tool at live na tool, pinoprotektahan ang huling 12 pagliko             |
+| `passthrough` | Mga ruta nang hindi nagbabago; nilaktawan ang makina                                                                       |
 
-Ang profile ay isang **kisame, hindi sahig**: Ang `mergeCompressionProfileOptions` sa package
-ay tumatangging payagan ang isang tumatawag na i-override ang muling pagbukas ng isang lossy lane na isinara ng profile, kaya ang isang per-step na
-`preserveSystemPrompt: false` ay hindi maaaring muling paganahin ang system compression sa ilalim ng `coding-safe`.
+Ang profile ay a** kisame, hindi sahig** : `mergeCompressionProfileOptions` sa package ay tumangging hayaan ang isang tumatawag na mag-override na muling buksan ang isang lossy lane na isinara ang profile, kaya ang isang per-step `preserveSystemPrompt: false` ay hindi maaaring muling paganahin ang compression ng system sa ilalim ng `coding-safe`.
 
-Sinukat sa codebase na ito: Ang `coding-safe` at `balanced` ay nagpapataas ng `minCompressChars` sa pinakamataas nito
-at pinapanatili ang system, mga schema ng tool at mga resulta ng tool na native, kaya ang isang sesyon na hindi pa
-nakakakolekta ng kasaysayan ay humihinto sa `below_min_chars` at walang binabago ang engine. Ito ang dahilan
-kung bakit ang default ay `aggressive` sa halip na ang pinakaligtas na profile.
+Sinusukat sa codebase na ito: itinaas `coding-safe` at `balanced` `minCompressChars` sa maximum nito at panatilihing native ang system, mga schema ng tool, at mga resulta ng tool, kaya ang session na hindi pa nakakaipon ng history ay tumitigil sa `below_min_chars` at ang makina ay walang pagbabago. Kaya naman ang default ay `aggressive` kaysa sa pinakaligtas na profile.
 
-Ang package ay nilulutas ang sarili nitong saklaw ng modelo at profile mula sa configuration ng kapaligiran nito.
-Hindi kailanman ipinagkakatiwala ng OmniRoute ang desisyon: ipinipilit ng adapter ang model gate sa pinakamahigpit na saklaw ng package,
-kaya ang mga setting ng host environment ay maaari lamang paliitin ang allowlist, hindi kailanman palawakin ito lampas sa mga sinukat na resibo ng OmniRoute.
+Niresolba ng package ang sarili nitong saklaw ng modelo at profile mula sa configuration ng kapaligiran nito. OmniRoute hindi kailanman nagde-delegate ng desisyon: inilalagay ng adapter ang gate ng modelo sa pinakamahigpit na saklaw ng package, kaya ang mga setting ng kapaligiran ng host ay maaari lamang paliitin ang allowlist, hindi kailanman palawakin ito sa mga sinusukat na resibo ng OmniRoute.
 
 ## Rehistro ng Engine
 
@@ -76,24 +67,25 @@ Higit pa sa Caveman, RTK, at LLMLingua-2, nagpapadala ang registry ng ilang espe
 | session-dedup  | `session-dedup`  | Cross-turn deduplication na naka-address sa content (TokenMizer-inspired): tinatanggal ang text na nakita na sa mga naunang pagliko ng parehong session.                                                                                                                   |
 | read-lifecycle | `read-lifecycle` | Mag-opt-in, naka-off ang default. Kino-collapse ang isang Read tool-resulta sa isang maikling stub sa sandaling ang isang mahigpit na mamaya Read/Write pindutin ang parehong landas. Lossy at semantic: nagre-rewrite ito ng mensahe sa mas naunang turn na naipadala na. |
 
-**pagtuturo ng CCR retrieve-protocol (#8033):** sa unang pagkakataon na pinapalitan ng CCR ≥ 1 block sa isang kahilingan, ang makina ay naghahanda ng isang solong, idempotent `system` na mensahe (nangunguna sa `[CCR protocol]` sentinel) na nagtuturo sa tumatawag ng marker → tool contract: kung ano ang ibig sabihin ng `[CCR retrieve hash=<24hex> chars=N]` marker, na ang hash ay dapat kopyahin sa verbatim (lahat ng 24 hex na character — ay malamang na hindi nakopya ng "harang") Ang ibig sabihin `[dedup:ref sha=...]` marker ay "tumingin sa kasaysayan", hindi "tawagan ang tool". Ang tala ay tinuturok** kapag napatunayan lamang ng ina-advertise na `tools[]` ng tumatawag na maaabot talaga nito `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — isang simpleng OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman nakakatanggap ng tagubilin na tumawag sa isang bagay na hindi nito maabot. Ang Idempotency ay ipinapatupad sa pamamagitan ng pag-scan sa history ng mensahe para sa sentinel bago mag-inject, kaya ang mga kahilingang multi-turn (na nagre-replay ng mga naunang mensahe) ay hindi nagsasalansan ng tala nang isang beses bawat pagliko.
+**pagtuturo ng CCR retrieve-protocol (#8033):** kapag ang compression ay nag-iiwan ng marker sa isang kahilingan, sa isang mensahe o sa loob ng isang Claude `tool_result`, ang pipeline ay nagdaragdag ng isang solong, idempotent system note (nangunguna sa `[CCR protocol]` sentinel). Nakukuha ito ng Claude Messages body sa dulo ng top-level `system` na field; ang ibang mga katawan ay nakakakuha ng isang nangungunang `system` na mensahe. Ang unang marker sa isang pag-uusap samakatuwid ay nagbabago sa simula ng prompt at nagkakahalaga ng isang prompt-cache miss. Itinuturo ng tala sa tumatawag ang marker → tool contract: kung ano ang ibig sabihin ng `[CCR retrieve hash=<24hex> chars=N]` marker, na ang hash ay dapat kopyahin sa verbatim (lahat ng 24 na hex na character — maling nakopya na mga hash ay ang malamang na sanhi ng "block not found" miss), at ang `[dedup:ref sha=...]` marker ay nangangahulugang "tumingin sa kasaysayan", hindi "tawagan ang tool". Ang tala ay tinuturok** kapag napatunayan lamang ng ina-advertise na `tools[]` ng tumatawag na maaari talaga itong maabot `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — isang simpleng OpenAI-compatible na tumatawag na walang tool na iyon ay hindi kailanman nakakatanggap ng tagubilin na tumawag sa isang bagay na hindi nito maabot. Ang Idempotency ay ipinapatupad sa pamamagitan ng pag-scan sa history ng mensahe para sa sentinel bago mag-inject, kaya ang mga kahilingang multi-turn (na nagre-replay ng mga naunang mensahe) ay hindi nagsasalansan ng tala nang isang beses bawat pagliko.
 
 ### Kaugnayan
 
-Naka-off ang setting `compressToolResults` step bilang default. Ang lossy opt-in na ito ay nakakakuha ng text-only OpenAI chat at Anthropic tool na mga resulta ng hindi bababa sa 1,000 character laban sa pinakabagong user turn sa text. Pinapanatili nitong minarkahan ang mga resulta bilang mga error at output na mukhang buo ang source code. Ang mga blangkong linya, Markdown heading, inline na code, nabakuran na mga bloke ng code, at mga linyang may mga numero, path, URLs, mga prefix ng error, stack frame, o mga pares `key=value` ay pinananatili sa labas ng badyet ng character.
+Naka-off ang setting `compressToolResults` step bilang default. Ang lossy opt-in na ito ay nakakakuha ng text-only OpenAI chat at Anthropic tool na mga resulta ng hindi bababa sa 1,000 character laban sa pinakabagong turn ng user gamit ang text. Pinapanatili nitong minarkahan ang mga resulta bilang mga error at output na mukhang buo ang source code. Ang mga blangkong linya, Markdown heading, inline na code, nabakuran na mga bloke ng code, at mga linyang may mga numero, path, URLs, mga prefix ng error, stack frame, o mga pares `key=value` ay pinananatili sa labas ng badyet ng character.
 
 ## taong maninira sa lungga
 
 Ang mode ng Caveman ay nakatuon sa semantic condensation ng normal na prosa:
 
 - pinapanatili ang nabakuran na mga bloke ng code, URLs, JSON, mga landas, at nakabalangkas na data; pinoprotektahan lamang ang unfenced multi-line code kapag ang karamihan sa mga linya nito ay mukhang code (`caveman.ts:241`)
-- inaalis ang filler, hedging, paulit-ulit na konteksto, at verbose connective phrasing
+- nag-aalis ng filler, magalang na pag-frame, paulit-ulit na konteksto, at verbose connective phrasing
+- nagpapanatili ng mga salita ng pag-aalinlangan ("marahil", "sa palagay ko") at iniiwan ang mga salita pagkatapos ng isang negasyon, maliban sa mga artikulo at pagdadaglat
 - sumusuporta sa language-aware na mga file rule pack sa `open-sse/services/compression/rules/`
 - nananatiling available sa pamamagitan ng legacy `standard`, `aggressive`, at `ultra` mode
 
 Ang ibabaw ng dashboard ay `Dashboard -> Context & Cache -> Caveman`.
 
-Nag-uulat ang Caveman upstream ng `~75%` mas kaunting mga output token, `65%` average na pagtitipid sa output sa mga benchmark na may hanay ng `22-87%`, at isang `~46%` input-compression tool. Ginagamit ng OmniRoute ang numero sa gilid ng input ng Caveman kapag nagdodokumento ng mga stacked prompt/context na matitipid; Ang mode ng output ng Caveman ay nananatiling isang hiwalay na tampok na pag-uugali sa pagtugon.
+Nag-uulat ang Caveman upstream ng `~75%` mas kaunting mga output token, `65%` average na matitipid sa output sa mga benchmark na may hanay ng `22-87%`, at isang `~46%` input-compression tool. Ginagamit ng OmniRoute ang numero sa gilid ng input ng Caveman kapag nagdodokumento ng mga nakasalansan na matitipid prompt/context ; Ang mode ng output ng Caveman ay nananatiling isang hiwalay na tampok na pag-uugali sa pagtugon.
 
 ## RTK
 
@@ -133,20 +125,23 @@ Ang default na modelo ay**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank
 
 ### Mga opsyonal na dependency at on-demand na pag-install
 
-Ang prunable LLMLingua runtime peer stack ay** opsyonal** . Dalawang pakete ang idineklara bilang `optionalDependencies` sa `package.json` at pinananatili** panlabas** sa pamamagitan ng pagbuo ng produksyon ( hindi ibinu-bundle ng `scripts/build/prepublish.ts` ang mga ito):
+Ang LLMLingua runtime stack ay** opsyonal** . Tatlong pakete ay idineklara bilang `optionalDependencies` sa `package.json` at pinananatili** panlabas** sa pamamagitan ng pagbuo ng produksyon ( hindi ibinu-bundle ng `scripts/build/prepublish.ts` ang mga ito):
 
-| Package              | Bersyon (pin) | Mga Tala                                                |
-| -------------------- | ------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; ipinapahayag ang iba bilang mga kapantay |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
+| Package                     | Bersyon   | Mga Tala                                                |
+| --------------------------- | --------- | ------------------------------------------------------- |
+| `@atjsh/llmlingua-2`        | `3.0.0`   | Entry package; ipinapahayag ang iba bilang mga kapantay |
+| `@huggingface/transformers` | `^4.3.2`  | Naglo-load at nagpapatakbo ng ONNX model                |
+| `js-tiktoken`               | `^1.0.20` | Tokenizer                                               |
 
-`@huggingface/transformers` ay naka-pin sa `^4.2.0` (ibinahagi sa lokal na landas ng mga pag-embed at na-trace din sa standalone na bundle); `@atjsh/llmlingua-2@2.0.5` ay nakikipag-peer dito gamit ang `"^3.5.2 || ^4.0.0"`, kaya parehong Transformers.js v3 at v4 ay sinusuportahan. Mula noong 2.0.4, hindi na nangangailangan ang `@atjsh/llmlingua-2` `@tensorflow/tfjs`, na nag-alis ng pinakamalaking nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Tanging ang dalawang pakete sa itaas ay prunable SLM peer. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung ang mga opsyonal na dependencies ay tinanggal.
+`@huggingface/transformers` ay ibinabahagi sa lokal na landas ng mga pag-embed at natunton din sa standalone na bundle. sinasabayan ito ng `@atjsh/llmlingua-2@3.0.0` gamit ang `^4.2.0`, kaya hindi na nito sinusuportahan Transformers.js v3. Mula noong 2.0.4, hindi na nangangailangan ang `@atjsh/llmlingua-2` `@tensorflow/tfjs`, na nag-alis ng pinakamalaking nag-iisang contributor (TensorFlow.js) mula sa SLM stack. Awtomatikong ini-install ng karaniwang `npm install` (dev) ang opsyonal na stack maliban kung aalisin ang mga opsyonal na dependency.
 
-**Bakit on-demand:** ang npm-published package, ang standalone na bundle, at ang Docker image ship** walang** itong mga deps para manatiling slim. Kapag wala sila, ang gate ng dependency ng manggagawa (isang `@atjsh/llmlingua-2` solve probe sa `worker.ts`) ay nabigo at ang makina** mabibigo-nagbubukas ng tahimik** Ang pagpili ng — LLMLingua ay nagiging isang no-op (ang teksto ay ibinalik nang hindi nabago, walang error na naka-log). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
+**Saan sila nanggaling:** kasama sa nai-publish na Docker na larawan ang mga paketeng ito. Hindi dinadala ng npm package ang mga ito sa loob: ini-install ng npm ang mga ito sa tabi ng OmniRoute, maliban kung ang mga opsyonal na dependency ay tinanggal. Ang isang standalone build ay kinokopya ang mga ito mula sa root `node_modules` kapag sila ay naka-install doon.
+
+Kapag wala sila, nabigo ang gate ng dependency ng manggagawa (isang `@atjsh/llmlingua-2` solve probe sa `worker.ts`) at ang makina** mabibigo-nagbubukas ng tahimik** Ang pagpili ng — LLMLingua ay nagiging isang no-op (ang teksto ay ibinalik nang hindi nabago, walang error na naka-log). Upang i-activate ito sa isang pruned environment, i-install ang opsyonal na stack:
 
 ```bash
-# pin to the versions declared in package.json optionalDependencies
-npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
+# the versions declared in package.json optionalDependencies
+npm install @atjsh/llmlingua-2@3.0.0 "@huggingface/transformers@^4.3.2" "js-tiktoken@^1.0.20"
 ```
 
 Ang `@tensorflow/tfjs` removal (2.0.4 +) ay nag-aalis ng dating nangingibabaw ~ 800 MB contributor — ang natitirang footprint ay ang transformers.js + onnxruntime-node runtime, kasama ang TinyBERT model (~ 57 MB) na na-download sa unang paggamit (hindi sa pamamagitan ng npm).
@@ -154,26 +149,26 @@ Ang `@tensorflow/tfjs` removal (2.0.4 +) ay nag-aalis ng dating nangingibabaw ~ 
 Bawat kapaligiran:
 
 - **Dev / `npm install`** Awtomatikong naka-install — maliban kung naipasa mo `--omit=optional` (o `--no-optional`). Walang kinakailangang aksyon.
-- **Global npm (`npm i -g omniroute`) / standalone** — patakbuhin ang install command sa itaas sa loob ng naka-install na direktoryo ng package, o muling i-install nang hindi inaalis ang mga opsyonal na deps.
-- **Docker** — idagdag ang utos sa pag-install sa isang hinangong layer ng imahe; ang nai-publish na imahe ships slim sa pamamagitan ng disenyo.
+- **Global npm install / standalone** — patakbuhin ang install command sa itaas sa loob ng naka-install na direktoryo ng package, o muling i-install nang hindi inaalis ang mga opsyonal na deps.
+- **Docker** — ang nai-publish na imahe ay kasama ang mga pakete, kaya walang mai-install. Dina-download pa rin ang modelo mula sa HuggingFace Hub sa unang paggamit, maliban kung `modelPath` ay tumuturo sa isang lokal na kopya.
 - **VPS (PM2)** — i-install sa `node_modules` ng app, pagkatapos ay i-restart ang proseso upang muling suriin ng manggagawa ang gate.
 - **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Sinusuri ng command ang mga native na dependencies, bubuo ng Next.js, pagkatapos ay nagpapatakbo ng `scripts/build/colocate-standalone.mjs` pagkatapos magtagumpay ang build. Bini-bundle ng colocation script ang manggagawa ng esbuild at kinokopya ang mga opsyonal na dependencies nito sa standalone tree dahil inaalis sila ng Next.js trace. Idempotent ang colocation, at nabigo ang makina kapag wala ang mga dependency nito.
 
-**I-verify na ito ay aktibo:** kapag pinili LLMLingua, talagang lumiliit ang tunay na prose (hihinto ang pagbukas ng makina), at ang unang kahilingan ay nagti-trigger ng pag-download ng modelo sa `${DATA_DIR}/models/llmlingua`. Ang gate ay sadyang probe lamang `@atjsh/llmlingua-2` — ang iba pang mga kapantay ay ESM-only at `require.resolve` throws sa kanila kahit na naroroon — kaya ang manggagawa pa rin mabibigo-bubuksan kung ang anumang mga kapantay ay tunay na nawawala sa `import()` oras.
+**I-verify na ito ay aktibo:** kapag pinili LLMLingua, talagang lumiliit ang tunay na prose (hihinto ang makina sa pagbukas ng pagkabigo), at ang unang kahilingan ay nagti-trigger ng pag-download ng modelo sa `${DATA_DIR}/models/llmlingua`. Ang gate ay sadyang probe lamang `@atjsh/llmlingua-2` — ang iba pang mga kapantay ay ESM-only at `require.resolve` throws sa kanila kahit na naroroon — kaya ang manggagawa pa rin mabibigo-bubuksan kung ang anumang mga kapantay ay tunay na nawawala sa `import()` oras.
 
-## Mga Stacked Pipeline
+## Mga nakasalansan na Pipeline
 
-Pinapatakbo ng stacked mode ang mga hakbang ng pipeline nang sunod-sunod. Ang default ay:
+Ang stacked mode ay nagpapatakbo ng mga karapat-dapat na hakbang sa pipeline order. Ang seeded** Karaniwang Pagtitipid** gumagamit ng `session-dedup -> lite` ang profile. Ang mga nawawalang hakbang ay nangangailangan ng [pag-override ng kahilingan o ang dashboard opt-in](COMPRESSION_GUIDE.md#per-request-override). Para sa maingay na mga log na may halong verbose prose, ang isang halimbawang stack ay:
 
 ```txt
 rtk -> caveman
 ```
 
-Gamitin ito para sa mga session ng coding agent kung saan pinagsasama ng isang prompt ang output ng command at prosa mula sa tao o assistant. Binabawasan muna ng RTK ang maingay na mga log ng tool, pagkatapos ay kino-compress ng Caveman ang natitirang natural na wika.
+Gamitin ito para sa mga session ng coding-agent kung saan pinagsasama ng prompt ang output ng command sa human o assistant prose. Binabawasan muna RTK ang maingay na mga log ng tool, pagkatapos ay i-compress ng Caveman ang natitirang natural na wika.
 
-Kino-configure ang mga hakbang ng pipeline gamit ang `stackedPipeline` sa mga setting ng compression o sa pamamagitan ng mga combo ng compression.
+Ang mga hakbang sa pipeline ay na-configure gamit ang `stackedPipeline` sa mga setting ng compression o sa pamamagitan ng mga combo ng compression.
 
-Kapag parehong binawasan ng dalawang engine ang iisang kwalipikadong payload, naiipon ang matitipid:
+Kapag binawasan ng parehong engine ang parehong karapat-dapat na kargamento, savings compound:
 
 ```txt
 combined = 1 - (1 - RTK savings) * (1 - Caveman input savings)

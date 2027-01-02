@@ -12,7 +12,7 @@
 | **I-install (Buksan ang VSX)** | [Ang bukas na VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ay nangangailangan ng katugmang tagapagbigay ng modelo ng wika at chat APIs |
 | **Pinagmulan / isyu**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                                        |
 | **Nangangailangan**            | VS Code 1.104 + (1.122 + para gamitin ito nang walang GitHub sign-in o Copilot plan)                                                                      |
-| **Kasalukuyang release**       | OmniCopilot v1.5.5 sa parehong mga tindahan (inilabas noong 2026-12-13)                                                                                   |
+| **Kasalukuyang release**       | OmniCopilot v1.5.6 sa parehong mga tindahan (inilabas noong 2026-12-29)                                                                                   |
 
 Naka-on ang snapshot ng tindahan** 2026-12-02 (13:25 UTC)** , kasalukuyang release:** 54,469 Marketplace na pag-install** at** 23,856 Buksan ang VSX download** . Ito ay iba't ibang sukatan ng tindahan, hindi isang pinagsamang bilang ng user. Mga Pinagmulan: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) at [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
@@ -24,7 +24,7 @@ Ang pagkakaroon ng bukas na VSX ay hindi mismo nagtatatag ng pagiging tugma sa b
 
 ## Setup
 
-1. **tumakbo OmniRoute** — `npm install -g omniroute && omniroute` (dashboard sa `http://localhost:20128`).
+1. **tumakbo OmniRoute** : i-install ito gamit ang `npm install -g --ignore-scripts --include=optional omniroute`, pagkatapos ay patakbuhin `omniroute` (dashboard sa `http://localhost:20128`).
 2. **I-install ang extension** — paghahanap "OmniRoute" sa view ng Mga Extension.
 3. **Kumonekta** — panatilihin ang default `http://localhost:20128` o itakda ang iyong server URL at API key**OmniRoute: Pamahalaan ang Koneksyon** .
 4. **Pumili ng modelo** — Copilot Chat → tagapili ng modelo →** Pamahalaan ang Mga Modelo...** →**OmniRoute** , pagkatapos ay lagyan ng tsek ang gusto mo.
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Paano mo na-install        | Maaari mo bang paganahin ang pag-embed?                                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mula sa pinagmulan         | Itakda ang variable sa build command, tulad ng nasa itaas                                                                                       |
-| `npm install -g omniroute` | Ang na-publish na package ay nagpapadala ng prebuilt na bundle — build mula sa pinagmulan                                                       |
-| larawan Docker             | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — ang prebuilt na larawan sa Docker Hub ay hindi naka-embed-enable |
+| Paano mo na-install | Maaari mo bang paganahin ang pag-embed?                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mula sa pinagmulan  | Itakda ang variable sa build command, tulad ng nasa itaas                                                                                       |
+| npm global install  | Ang na-publish na package ay nagpapadala ng prebuilt na bundle — build mula sa pinagmulan                                                       |
+| larawan Docker      | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — ang prebuilt na larawan sa Docker Hub ay hindi naka-embed-enable |
 
 Kung walang naka-embed na build, tumangging mag-frame ang page, nade-detect iyon ng extension mula sa mga header ng tugon at bumabalik sa panlabas na browser — walang masisira, at sinabi nito nang isang beses. Tingnan ang [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) at i-isyu ang [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 

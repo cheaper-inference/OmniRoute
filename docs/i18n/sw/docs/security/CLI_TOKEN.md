@@ -16,30 +16,20 @@ nenosiri kila zinapoendeshwa.
 
 ## Jinsi inavyofanya kazi
 
-1. `getMachineTokenSync()` husoma kitambulisho cha maunzi cha mashine kupitia `node-machine-id`
-   (hutumia tungo tupu ikishindwa, hali inayozima uthibitishaji wa CLI).
-2. Hukokotoa `HMAC-SHA256(machine_id, salt)` na kurejesha muhtasari kamili wa heksadesimali
-   wenye vibambo 64 — tokeni thabiti, isiyoweza kurejeshwa nyuma, iliyofungamanishwa na mashine hii.
-3. CLI hutuma tokeni kama `x-omniroute-cli-token` ikiwa tu lengwa lililotambuliwa
-   ni URL bayana ya loopback (`localhost`, `127.0.0.0/8`, au
-   IPv6 ya loopback). Maombi yaliyo na tokeni hutumia `redirect: error`, ili uelekezaji
-   wa ndani usiweze kuipeleka kwa asili nyingine. Miktadha ya mbali hutumia tokeni za
-   ufikiaji zenye upeo badala yake. Ikiwa uzalishaji wa tokeni haupatikani, CLI huacha kichwa hicho
-   na `omniroute doctor` huripoti hitilafu badala ya kuchukulia tokeni tupu
-   kuwa halali.
-4. Seva (`src/server/authz/policies/management.ts`) hukokotoa upya
-   tokeni inayotarajiwa kwa chumvi ileile na kuilinganisha kupitia `timingSafeEqual` ili
-   kuzuia uchunguzi wa tokeni unaotegemea muda.
+1. `getMachineTokenSync()` inasoma mashine ya maunzi ID kupitia `node-machine-id` (huanguka nyuma kwa kamba tupu juu ya kutofaulu, inalemaza CLI auth).
+2. Hukusanya `HMAC-SHA256(machine_id, salt)` na kurudisha muhtasari kamili wa 64-char hex — tokeni inayobainika, isiyoweza kutenduliwa iliyounganishwa kwenye mashine hii.
+3. CLI hutuma tokeni kama `x-omniroute-cli-token` pekee kwa seva ya mashine hii: kitanzi cha nyuma URL (`localhost`, `127.0.0.0/8`, au loopback IPv6) kwenye mlango wa seva hiyo. Hizo ni bandari katika `PORT` (20128 wakati haijawekwa), `DASHBOARD_PORT` na `API_PORT`, na zile ambazo seva inayoendesha iliandika `<DATA_DIR>/server/.ports/`. Programu nyingine inaweza kujibu kwenye bandari nyingine yoyote, kwa hivyo tumia kitufe cha API au muktadha hapo. Ishara ambayo umeweka katika `OMNIROUTE_CLI_TOKEN` huenda kwa loopback yoyote URL. Maombi yaliyobeba tokeni hutumia `redirect: error`, kwa hivyo uelekezaji upya wa ndani hauwezi kuisambaza kwa asili nyingine. Miktadha ya mbali hutumia tokeni za ufikiaji wa upeo badala yake. Ikiwa derition haipatikani, CLI huacha kichwa na `omniroute doctor` inaripoti kushindwa badala ya kutibu tokeni tupu kama halali.
+4. Seva (`src/server/authz/policies/management.ts`) hukusanya tena tokeni inayotarajiwa na chumvi sawa na inalinganishwa kupitia `timingSafeEqual` ili kuzuia uchimbaji unaotegemea muda.
 
-## Sifa za usalama
+## Mali ya usalama
 
-| Sifa                                          | Maelezo                                                                                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Loopback pekee**                            | Hukubaliwa tu ikiwa muhuri unaoaminika wa seva kuhusu eneo la rika (unaotokana na anwani halisi ya rika la TCP) unaonyesha loopback. Kichwa cha `Host` kinachodhibitiwa na mteja hakiaminiki kamwe kubainisha eneo. |
-| **Ulinganishaji wa muda thabiti**             | `crypto.timingSafeEqual` huzuia mashambulizi ya muda.                                                                                                                                                               |
-| **Haiwezi kurejeshwa nyuma**                  | Tokeo la HMAC haliwezi kutumika kurejesha kitambulisho cha mashine.                                                                                                                                                 |
-| **Hakuna njia ya kukwepa ulinzi wa `always`** | `isAlwaysProtectedPath()` hutathminiwa kabla ya ukaguzi wa tokeni ya CLI. `/api/shutdown` na `/api/settings/database` huhitaji JWT kila wakati.                                                                     |
-| **Haiwezi kuhamishwa**                        | Tokeni haiandikwi kamwe kwenye diski wala kurekodiwa kwenye kumbukumbu.                                                                                                                                             |
+| Mali                                   | Maelezo                                                                                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loopback-pekee**                     | Inakubaliwa tu wakati stempu ya seva-rika inayoaminika (inayotokana na anwani halisi ya rika TCP ) inasema loopback. Kichwa cha `Host` kinachodhibitiwa na mteja hakiaminiki kamwe kwa eneo. |
+| **Linganisha mara kwa mara**           | `crypto.timingSafeEqual` huzuia mashambulizi ya wakati.                                                                                                                                      |
+| **Isiyoweza kutenduliwa**              | HMAC pato haliwezi kurejesha kitambulisho cha mashine.                                                                                                                                       |
+| **Kwenye njia za `always` -protected** | Imekubaliwa, kama ilivyo kwa njia zingine za usimamizi: tokeni huangaliwa kabla ya `isAlwaysProtectedPath()`, ambayo huweka njia hizi zikiwa zimefungwa wakati kuingia kumezimwa.            |
+| **Isiyouzwa nje**                      | Ishara haijawahi kuandikwa kwa diski au kuingia.                                                                                                                                             |
 
 ## Salt chaguomsingi (ya nasibu kwa kila usakinishaji)
 
@@ -82,14 +72,16 @@ na mtumiaji mwingine kwenye seva hiyo hiyo anaweza kukokotoa tokeni hiyo hiyo.
 
 ## Faili
 
-| Faili                                     | Madhumuni                                        |
-| ----------------------------------------- | ------------------------------------------------ |
-| `src/lib/machineToken.ts`                 | Uzalishaji wa tokeni (`getMachineTokenSync`)     |
-| `bin/cli/utils/cliToken.mjs`              | Nakala ya upande wa CLI ya uzalishaji huo huo    |
-| `<DATA_DIR>/cli-token-salt.json`          | Salt nasibu iliyohifadhiwa kwa kila usakinishaji |
-| `src/server/authz/headers.ts`             | Konstanti ya `CLI_TOKEN_HEADER`                  |
-| `src/server/authz/policies/management.ts` | Uthibitishaji wa upande wa seva                  |
-| `src/server/authz/routeGuard.ts`          | Ukaguzi wa seva ya loopback (`isLoopbackHost`)   |
+| Faili                                     | Kusudi                                                   |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `src/lib/machineToken.ts`                 | Utoaji wa ishara (`getMachineTokenSync`)                 |
+| `bin/cli/utils/cliToken.mjs`              | Kioo cha upande wa CLI cha derivation sawa               |
+| `<DATA_DIR>/cli-token-salt.json`          | Chumvi inayoendelea bila mpangilio kwa kila usakinishaji |
+| `<DATA_DIR>/server/.ports/`               | Pid na bandari za seva zinazoendesha                     |
+| `src/lib/runtime/serverPortsFile.ts`      | Huandika faili katika `server/.ports/`                   |
+| `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` mara kwa mara                         |
+| `src/server/authz/policies/management.ts` | Uthibitishaji wa upande wa seva                          |
+| `src/server/authz/routeGuard.ts`          | Cheki mwenyeji wa loopback (`isLoopbackHost`)            |
 
 ## Tazama pia
 

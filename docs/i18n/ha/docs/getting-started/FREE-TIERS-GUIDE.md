@@ -30,30 +30,30 @@ Waɗannan masu samarwa suna da mai maimaitawa, mara maɓalli, ko hanyar isa ga k
 | **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, da sauransu                                         | Katalogin da aka tantance yana ƙididdige wuraren shakatawa na 25K-alama da aka raba kowane wata                      | kwararar OAuth/account ; ToS mai alamar `avoid` a cikin kasida   |
 | **Pollinations**  | Saitin ƙirar maɓalli na yanzu; wasu tsoffin samfura an dakatar da su ko kuma ana buƙatar maɓalli | Maɓalli; babu bugun alamar da aka buga                                                                               | Babu takaddun shaida na mai ba da sabis don ƙirar marasa maɓalli |
 | **Cloudflare AI** | Ma'aikata AI catalog                                                                             | Ƙimar tafkin da aka tantance ~ 23M tokens/month daga rukunin amfani da aka buga (an duba kundin adireshi 2026-11-23) | Cloudflare asusu da takardun shaidar API                         |
-| **Gemini**        | Gemini Flash family                                                                              | Iyakar adadin project/model masu canzawa; babu ƙayyadadden tallafin alamar wata-wata da aka haɗa cikin kanun labarai | Google AI Studio API key; duba iyakar aiki na aikin              |
+| **Gemini**        | iyali Gemini Flash                                                                               | Iyakar adadin project/model masu canzawa; babu ƙayyadadden tallafin alamar wata-wata da aka haɗa cikin kanun labarai | Google AI Studio API key; duba iyakar aiki na aikin              |
 | **Groq**          | Llama, GPT-OSS, da Qwen model                                                                    | Ƙimar tafkin da aka tantance ~ 24M tokens/month (4 kowane nau'i na ƙima, kasida da aka duba 2026-11-23)              | API Groq Ana amfani da iyakokin ƙimar                            |
 
 ### Tallafin Rajista da Ƙididdigar Ƙirar Mai Ba da Takamaiman
 
 Waɗannan masu samarwa suna ba da tallafin rajista ko ƙimar talla, dangane da ƙa'idodin cancantarsu. Kamar yadda aka tabbatar akan 2026-10-08, [farashin Cerebras](https://www.cerebras.ai/pricing) yana buƙatar hanyar biyan kuɗi don kiredit $5 na lokaci ɗaya wanda zai ƙare bayan kwanaki 30; ba ƙididdiga ba ce maimaituwa. [Iyakokin Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) sun bambanta ta hanyar aiki, samfuri, da bene, don haka ba a juyar da su zuwa garantin tallafin alamar wata-wata ba.
 
-| Mai bayarwa   | Kiredit kyauta                                                              | Samfura                           | Yadda ake Samu                                                              |
-| ------------- | --------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------- |
-| **Cerebras**  | Kitin talla na lokaci ɗaya $5; ya ƙare bayan kwanaki 30                     | Katalojin ƙwanƙwasa na yanzu      | Asusu da ingantaccen hanyar biyan kuɗi                                      |
-| **DeepSeek**  | 5M alamun kyauta                                                            | DeepSeek V4                       | Yi rajista a dandamali.deepseek.com                                         |
-| **LongCat**   | 10M-alama kyauta na lokaci ɗaya                                             | LongCat 2.0                       | API key + KYC; biya-kamar yadda kuke tafiya bayan tallafin                  |
-| **Vertex AI** | Kitin rajista $300 wakilta azaman alamun ~ 300M a cikin tsarin kasafin kuɗi | Gemini da samfuran abokin tarayya | Google Cloud account; ana amfani da tsarin biyan kuɗi da ƙa'idodin cancanta |
+| Mai bayarwa   | Kiredit kyauta                                                              | Samfura                           | Yadda ake Samu                                                                 |
+| ------------- | --------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------ |
+| **Cerebras**  | Kitin talla na lokaci ɗaya $5; ya ƙare bayan kwanaki 30                     | Katalojin ƙwanƙwasa na yanzu      | Asusu da ingantaccen hanyar biyan kuɗi                                         |
+| **DeepSeek**  | 5M alamun kyauta                                                            | DeepSeek V4                       | Yi rajista a dandamali.deepseek.com                                            |
+| **LongCat**   | 10M-alama kyauta na lokaci ɗaya                                             | LongCat 2.0                       | API key + KYC; biya-kamar yadda kuke tafiya bayan tallafin                     |
+| **Vertex AI** | Kitin rajista $300 wakilta azaman alamun ~ 300M a cikin tsarin kasafin kuɗi | Gemini da samfuran abokin tarayya | Google Cloud account; ana amfani da tsarin lissafin kuɗi da ƙa'idodin cancanta |
 
 ### Sauran Ƙimar Samun Iyaka
 
 Waɗannan masu samarwa suna da** matakan kyauta** tare da takamaiman iyaka:
 
-| Mai bayarwa               | Iyaka Kyauta                                                                                     | Samfura                         | Mafi kyawun Ga |
-| ------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- | -------------- |
+| Mai bayarwa               | Iyaka Kyauta                                                                                     | Mafi kyawun Ga                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
 | **GitHub Model**          | Ƙimar tafkin da aka yi nazari a kai ~ 18M tokens/month                                           | Faɗin ƙima                      |
 | **Fuskar Runguma**        | Ƙananan tafkin ruwa mai maimaitawa kowane wata                                                   | Gwaje-gwaje da samfurin iri-iri |
 | **OpenRouter free model** | Tafki mai iyakataccen buƙatu; na zaɓi na zaɓi na lokaci ɗaya yana ƙara yawan izni mai maimaitawa | Kataloji mai faɗi               |
-| **AI Horde**              | Ƙarfin al'umma marar maɓalli; samuwa ya bambanta                                                 | Ƙididdigar rarraba dama         |
+| **AI Horde**              | Ƙarfin al'umma marar maɓalli; samuwa ya bambanta                                                 | Bayanin da aka rarraba dama     |
 
 ---
 

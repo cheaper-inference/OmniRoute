@@ -239,23 +239,19 @@ streaming, integrado en `createSSEStream` (open-sse/utils/stream.ts):
 TTFT/ITL/interrupted se incorporan al `RoutingEvent` (`ttftMs`, `itlMs`) y se
 exportan como atributos de span de GenAI/OmniRoute mediante el sink de OTel.
 
-## 4. Observabilidad con OpenTelemetry / GenAI
+## 4. observabilidad OpenTelemetry / GenAI
 
 Archivos: `open-sse/services/routing/otel.ts`
 
-- Exportador OTLP/HTTP JSON sin dependencias (utiliza el `fetch` global, sin el
-  SDK `@opentelemetry/*`).
-- Los spans siguen las convenciones semánticas de GenAI (`gen_ai.provider.name`,
-  `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`,
-  `gen_ai.completion.finish_reason`, `gen_ai.system`), además de los atributos
-  de enrutamiento de OmniRoute (resultado, estado, TTFT, reintentos, fallback).
-- `record()` solo agrega elementos a un búfer acotado (O(1)); un temporizador en
-  segundo plano realiza el flush mediante `POST {endpoint}/v1/traces` de forma
-  asíncrona. En caso de sobrecarga, se descartan los eventos más antiguos
-  (contador `dropped`), sin aplicar nunca contrapresión al plano de datos.
-- **Deshabilitado salvo que se configure.** Debe establecerse
-  `OMNIROUTE_OTEL_ENDPOINT` (o `OTEL_EXPORTER_OTLP_ENDPOINT`); de lo contrario,
-  el sink no se registra y no se ejecuta ningún código de OTel.
+- Exportador OTLP/HTTP JSON libre de dependencia (usa `fetch` global, no `@opentelemetry/*` SDK).
+- Los intervalos siguen las convenciones semánticas GenAI (`gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens/output_tokens`, `gen_ai.completion.finish_reason`, `gen_ai.system`) más los atributos de enrutamiento OmniRoute (resultado, estado, ttft, reintentos, respaldo).
+- `gen_ai.usage.cache_read.input_tokens` y `gen_ai.usage.cache_creation.input_tokens` son parte de `gen_ai.usage.input_tokens`. `gen_ai.usage.reasoning.output_tokens` es parte de `gen_ai.usage.output_tokens`. Un lapso los tiene solo cuando el proveedor los informa.
+- `gen_ai.request.model` es el nombre del modelo que envió el cliente, por ejemplo un nombre combinado. `gen_ai.response.model` es el modelo que llamó OmniRoute. `omniroute.combo.name` es el combo que enruta la solicitud. Estos nombres son los mismos que en la exportación OTLP del registro de llamadas (`src/lib/logExport/destinations/otlpHttp.ts`).
+- Una solicitud con un encabezado W3C `traceparent` válido se une al seguimiento de la persona que llama: el intervalo usa esa identificación de seguimiento y tiene el intervalo de la persona que llama como padre. Otras solicitudes inician un nuevo rastreo.
+- `omniroute.attempt_id` identifica un intento. `omniroute.correlation_id` es el valor `X-Correlation-Id` que recibió el cliente y que almacena `call_logs.correlation_id`. Todos los intentos de respaldo de una solicitud la comparten.
+- `record()` solo se pone en cola en un búfer delimitado (O(1)); un temporizador en segundo plano se descarga a través de `POST {endpoint}/v1/traces` de forma asincrónica. En condiciones de sobrecarga, los eventos más antiguos se eliminan (contador `dropped` ). — nunca aplica contrapresión al plano de datos.
+- `omniroute.client` es la herramienta cliente, por ejemplo `claude-code`, `codex` o `opencode`. Para una solicitud de una sesión `omniroute launch`, es la herramienta iniciada, independientemente de lo que diga el encabezado `User-Agent`. Para otras solicitudes, el valor proviene de ese encabezado, en minúsculas: `claude-code` si el encabezado comienza con `claude-cli/` o contiene `claude-code` en cualquier lugar (también en un comentario), `codex` o `opencode` si el encabezado comienza con ese nombre; en caso contrario, el primer nombre del producto, como máximo 40 caracteres. El valor es una etiqueta de agrupación, no una prueba del cliente. Sólo se exporta este valor, nunca el encabezado completo.
+- **Deshabilitado a menos que esté configurado.** se debe configurar `OMNIROUTE_OTEL_ENDPOINT` (o `OTEL_EXPORTER_OTLP_ENDPOINT`); de lo contrario, el receptor no se registra y se ejecuta el código cero OTel.
 
 ## 5. Explicabilidad
 

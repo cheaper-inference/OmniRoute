@@ -61,9 +61,9 @@ representant vid ett evenemang online eller på plats.
 
 ## Tillämpning
 
-Fall av kränkande, trakasserande eller på annat sätt oacceptabelt beteende kan rapporteras till de samhällsledare som ansvarar för efterlevnaden genom att öppna en privat säkerhetsrådgivning på
+Fall av kränkande, trakasserande eller på annat sätt oacceptabelt beteende kan rapporteras till de samhällsledare som ansvarar för tillsynen genom att öppna en privat säkerhetsrådgivning på
 <https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
-eller genom att maila underhållaren på diegosouza.pw@outlook.com. För säkerhetskänsliga incidenter, se [`SECURITY.md`](SECURITY.md). Alla klagomål kommer att granskas och utredas snabbt och rättvist.
+eller genom att maila underhållaren på <diegosouza.pw@outlook.com>. För säkerhetskänsliga incidenter, se [`SECURITY.md`](SECURITY.md). Alla klagomål kommer att granskas och utredas snabbt och rättvist.
 
 Alla samhällsledare är skyldiga att respektera integriteten och säkerheten för reportern av varje incident.
 
@@ -95,17 +95,15 @@ Gemenskapens ledare kommer att följa dessa riktlinjer för påverkan på gemens
 
 **Konsekvens**: En permanent avstängning från all slags offentlig interaktion inom gemenskapen.
 
-## Attribution
+## Tillskrivning
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage],
-version 2.0, available at
-https://www.contributor-covenant.org/version/2/0/code_of_conduct.html.
+Denna uppförandekod är anpassad från [Contributor Covenant][homepage], version 2.1, tillgänglig på
+<https://www.contributor-covenant.org/version/2/1/code_of_conduct.html>.
 
-Community Impact Guidelines were inspired by [Mozilla's code of conduct
-enforcement ladder](https://github.com/mozilla/diversity).
+Riktlinjerna för påverkan på samhället har inspirerats av [Mozillas uppförandekod för efterlevnad](https://github.com/mozilla/diversity).
 
-[homepage]: https://www.contributor-covenant.org
+[hemsida]: https://www.contributor-covenant.org
 
-For answers to common questions about this code of conduct, see the FAQ at
-https://www.contributor-covenant.org/faq. Translations are available at
-https://www.contributor-covenant.org/translations.
+För svar på vanliga frågor om denna uppförandekod, se FAQ på
+<https://www.contributor-covenant.org/faq>. Översättningar finns tillgängliga på
+<https://www.contributor-covenant.org/translations>.

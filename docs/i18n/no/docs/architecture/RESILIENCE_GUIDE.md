@@ -10,6 +10,8 @@ OmniRoute har tre distinkte, men relaterte motstandsmekanismer. Hver har et anne
 
 > Kilde: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard-prioritet for spenstvekslinger.** Den opt-in-resiliens veksler fra omgivelsene `QUOTA_PREFLIGHT_CUTOFF_ENABLED` — `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — leverer kun _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). En boolsk vedvarte i `resilienceSettings` (Dashboard →** Innstillinger → Resilience** / `PATCH /api/resilience`, lagret i `key_value`) vinner over env-verdien: normalisering (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) beholder den lagrede boolske verdien når en eksisterer. Å sette en slik env var til `true` på en distribusjon der dashbordet allerede har lagret `false` endrer derfor ingenting — snu bryteren inn** Innstillinger → Resilience** (eller tøm det lagrede feltet) i stedet.
 
 ## 1. Leverandørs strømbryter
@@ -84,16 +86,16 @@ Under terskelen er leverandøren** ikke** betraktet som kjøling; en suksess ryd
 
 - OAuth base: 5s
 - API-nøkkelbase: 3s
-- API-nøkkel 429: foretrekker oppstrøms `Retry-After`/reset headers/parseable reset-tekst
+- API-nøkkel 429: foretrekker oppstrøms `Retry-After` /reset headers/parseable tilbakestillingstekst
 - Backoff: `baseCooldownMs * 2 ** failureIndex`
 
 **Forsinkelse på nytt forsøk per leverandør.** Leverandørens detaljside har en** Forsinkelse på nytt** velg (Auto, 15s opptil 1t). Den sparer `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, til og med `PATCH /api/resilience`). Når en hastighetsgrensefeil ikke har noe oppstrøms gjentatte hint, erstatter den verdien den skalerte tilbakekoblingen for leverandøren og tilbakestiller `backoffLevel` til 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Forrang for en hastighetsbegrenset feil, høyest først: oppstrøms tips om nytt forsøk, deretter per tilkobling `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, deretter forsinkelsen per leverandør på nytt, deretter env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, deretter den skalerte backoff. Fjerner feltet automatisk. Det påvirker bare årsaken til satsgrensen, aldri terminaltilstander.
 
-**Internt `Retry-After` -tak per leverandør.** Et valgfritt `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (heltall, 1–2592000, `PATCH /api/resilience`, tom som standard) begrenser en intern NEW -venting som kommer fra oppstrøms `Retry-After` overskriften: connection/model nedkjølingen i `checkFallbackError()`, den interne ventetiden lest av streaming- og ikke-streaming-feilbanene (`internalRetryAfterMs`), pausen for nøkkelhelserotasjon og nedkjølingen av Codex. Det går over i den effektive profilen som `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regler:
+**Internt `Retry-After`-tak per leverandør.** Et valgfritt `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (heltall, 1–2592000, `PATCH /api/resilience`, tom som standard) begrenser en intern NEW-venting som kommer fra oppstrøms `Retry-After` overskriften: connection/model nedkjølingen i `checkFallbackError()`, den interne ventetiden lest av streaming- og ikke-streaming-feilbanene (`internalRetryAfterMs`), pausen for nøkkelhelserotasjon og nedkjølingen av Codex. Det går over i den effektive profilen som `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Regler:
 
 - Bare ventetider opprettet etter at innstillingen er lagret er begrenset; nedkjøling som allerede er lagret, utløper på det opprinnelige tidspunktet.
 - Med taket satt, leses `Retry-After` strengt: positive hele sekunder eller en fremtidig HTTP dato. `60junk`, `-1`, `0`, `1.5` og utløpsdatoer forkastes, og en gyldig `X-RateLimit-Reset` gjelder da fortsatt med sin opprinnelige varighet (den er aldri begrenset).
-- Eksplisitte regelnedkjølinger, de daglige (TPD), ukentlige og øktkvotebanene, body/`RetryInfo` -hint og den syntetiske gateway-omtalen holder sine egne tidsfrister.
+- Eksplisitte regelnedkjølinger, de daglige (TPD), ukentlige og øktkvotebanene, body/`RetryInfo`-hint og den syntetiske gateway-omtalen holder sine egne tidsfrister.
 - `Retry-After` som sendes tilbake til klienter er ikke begrenset av denne innstillingen, med eller uten verdi, i både strømmings- og ikke-streamingfeil: den forblir som oppstrøms sendte den, kun underlagt `CLIENT_RETRY_AFTER_MAX_SECONDS`.
 - En leverandør uten verdi beholder den forrige oppførselen nøyaktig. Det er ingen funksjonsflagg.
 
@@ -101,17 +103,17 @@ Under terskelen er leverandøren** ikke** betraktet som kjøling; en suksess ryd
 
 **Concurrency-limit 429s klatrer ikke opp på backoff-stigen.** En `429` hvis kropp rapporterer en samtidighetsgrense ("for mange samtidige forespørsler", "samtidsgrense", "parallell anmodningsgrense", GLM `并发数过高`) betyr at kontoen er sunn, men opptatt. `checkFallbackError()` returnerer grunn `concurrency_limited`: mislykkes over til neste tilkobling nå, avkjøl denne for en fast `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) eller oppstrøms-forsøkstipset, behold `backoffLevel` uendret, og sett `skipProviderBreaker`. Et eksplisitt kvoteorgan vinner fortsatt, så et organ som også matcher et kvotemønster forblir en kvotedom. Deteksjon: `looksLikeConcurrencyLimit()` i `src/shared/utils/classify429.ts`; dom: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (bryterens `FailureKind`) er uendret og viser fortsatt `rate_limit` for disse kroppene.
 
-**Streaming-innholdsboder avkjøler ikke kontoen.** Når innholdsstall-vakthunden (`open-sse/utils/streamHandler.ts`) gir opp på en strøm som ikke sendte noen modellutdata i tide, registrerer `markAccountUnavailable()` feilen på tilkoblingen, men setter ingen nedkjøling: stallen tilhører den forespørselen, oftest en lang resonneringsvending uten utgang ennå. Operatører kan melde seg på igjen med `resilienceSettings.streamStallCooldown.enabled` (standard `false`).
+**Stømmingsinnhold avkjøler ikke kontoen.** Når innholdsstall-vakthunden (`open-sse/utils/streamHandler.ts`) gir opp på en strøm som ikke sendte noen modellutdata i tide, registrerer `markAccountUnavailable()` feilen på tilkoblingen, men setter ingen nedkjøling: stallen tilhører den forespørselen, oftest en lang resonneringsvending uten utgang ennå. Operatører kan melde seg på igjen med `resilienceSettings.streamStallCooldown.enabled` (standard `false`).
 
-**Påmeldingsforsinkelsessignal for `p2c` kontovalg.** Hvert utsendte forsøk registrerer tid-til-første-byte og utfall per tilkobling (og per tilkobling + -modell) i et rullende vindu i minnet: de siste 20 prøvene innen 15 minutter (`open-sse/services/connectionLatencyTracker.ts`, registrert fra `safeLogEvents()` i `src/sse/handlers/chatHelpers.ts`). Når `resilienceSettings.p2cLatency.weight` er over `0` (område 0-20, standard `0` = av), summerer `compareP2CConnections()` i `src/sse/services/auth.ts` opp til `weight` poeng til hver kandidat i paret. Halvparten av dette kommer fra latens som et forhold til den raskere kandidaten (dobbelt så sakte tar hele halvparten) og halvparten fra rullende feilrate. Begrepet gjelder bare når begge kandidatene har minst 3 prøver, så nye kontoer blir ikke straffet, og taket forblir under straffene for kvoteblokkering og kvoteoppbrukt. Den regelen betyr at en treg konto fortsetter å vinne uavgjort mot en som aldri har blitt prøvd, slik at den uprøvde aldri får sine første prøver. `p2cLatency.oneSidedFloorMs` (område 0-600000, standard `0` = av) velger en ensidig sammenligning: når bare én kandidat har 3 prøver, tar den latensstraffen hvis dens gjennomsnittlige TTFB er over gulvet, målt mot gulvet (to ganger gulvet tar hele halvparten), pluss halvparten av feilraten. Den uprøvde kandidaten blir aldri straffet. Den legger ikke til noen egen krets: sviktende kontoer håndteres fortsatt av nedkjøling, lockout og bryterlag. Sett den med `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, eller `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` for å legge til det ensidige gulvet.
+**Påmeldingsforsinkelsessignal for `p2c` kontovalg.** Hvert utsendte forsøk registrerer tid-til-første-byte og utfall per tilkobling (og per tilkobling +-modell) i et rullende vindu i minnet: de siste 20 prøvene innen 15 minutter (`open-sse/services/connectionLatencyTracker.ts`, registrert fra `safeLogEvents()` i `src/sse/handlers/chatHelpers.ts`). Når `resilienceSettings.p2cLatency.weight` er over `0` (område 0-20, standard `0` = av), summerer `compareP2CConnections()` i `src/sse/services/auth.ts` opp til `weight` poeng til hver kandidat i paret. Halvparten av dette kommer fra latens som et forhold til den raskere kandidaten (dobbelt så sakte tar hele halvparten) og halvparten fra rullende feilrate. Begrepet gjelder bare når begge kandidatene har minst 3 prøver, så nye kontoer blir ikke straffet, og taket forblir under straffene for kvoteblokkering og kvoteoppbrukt. Den regelen betyr at en treg konto fortsetter å vinne uavgjort mot en som aldri har blitt prøvd, slik at den uprøvde aldri får sine første prøver. `p2cLatency.oneSidedFloorMs` (område 0-600000, standard `0` = av) velger en ensidig sammenligning: når bare én kandidat har 3 prøver, tar den latensstraffen hvis dens gjennomsnittlige TTFB er over gulvet, målt mot gulvet (to ganger gulvet tar hele halvparten), pluss halvparten av feilraten. Den uprøvde kandidaten blir aldri straffet. Den legger ikke til noen egen krets: sviktende kontoer håndteres fortsatt av nedkjøling, lockout og bryterlag. Sett den med `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, eller `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` for å legge til det ensidige gulvet.
 
-**Begrunnelsesrammer starter innholdsstallbudsjettet på nytt.** En resonneringsmodell kan tenke i minutter før sin første synlige token: Claude streamer `thinking_delta` -rammer hvis tenketekst kan være tom, og Responses API streamer det ene resonnementet etter det andre. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) gjenkjenner disse rammene, og vakthunden starter budsjettet på nytt på hver enkelt i stedet for å avbryte turn. De er fortsatt ikke modellutgang, så en sving som ender med bare resonnement rapporteres fortsatt som tom, og en sving som stopper resonnement og bare sender hjerteslag, tripper fortsatt vaktbikkje.
+**Resonnementrammer starter innholdsstallbudsjettet på nytt.** En resonneringsmodell kan tenke i minutter før dens første synlige token: Claude streamer `thinking_delta`-rammer hvis tenketekst kan være tom, og Responses API streamer det ene resonnementelementet etter det andre. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) gjenkjenner disse rammene, og vakthunden starter budsjettet på nytt på hver enkelt i stedet for å avbryte turn. De er fortsatt ikke modellutgang, så en sving som ender med bare resonnement rapporteres fortsatt som tom, og en sving som stopper resonnement og bare sender hjerteslag, tripper fortsatt vaktbikkje.
 
 Kiro binære `reasoningContentEvent` rammer med en ikke-tom signatur bevarer denne resonnementaktiviteten gjennom eksekveren som et tomt `reasoning_content` delta. Signaturen videresendes ikke. Metadata, ufullstendige rammer og tomme signaturer starter ikke innholdsbudsjettet på nytt; den uavhengige timeouten for aktiv strøm og klientkansellering gjelder fortsatt (`open-sse/executors/kiro/reasoning.ts`).
 
 **Terminaltilstander (NOT nedkjøling):**
 
-- `banned` — satt av forbudt-søkeord / kontoforbud-deteksjon (se [BAN_DETECTION](../security/BAN_DETECTION.md) ). Oppstrøms avslag per forespørsel (`request_rejected`, f.eks. Anthropic OAuth 403 "Forespørsel ikke tillatt") setter den aldri: de telles per tilkobling og modell og tar den modellen ut av rotasjon med en økende nedkjøling begrenset til `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 t), eller avkjøl tilkoblingen når ingen modell er kjent — `open-sse/services/requestRejectedStreak.ts`
+- `banned` — satt av deteksjon av forbudt-søkeord / kontoforbud (se [BAN_DETECTION](../security/BAN_DETECTION.md) ). Oppstrøms avslag per forespørsel (`request_rejected`, f.eks. Anthropic OAuth 403 "Forespørsel ikke tillatt") setter den aldri: de telles per tilkobling og modell og tar den modellen ut av rotasjon med en økende nedkjøling begrenset til `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 t), eller avkjøl tilkoblingen når ingen modell er kjent — `open-sse/services/requestRejectedStreak.ts`
 - `expired` (overganger til terminal etter avgrensede forsøk — `EXPIRED_RETRY_MAX = 3` med eksponentiell backoff — slik at forbigående OAuth feil kan helbrede seg selv før kontoen er permanent deaktivert)
 - `credits_exhausted`
 
@@ -129,22 +131,22 @@ Disse vedvarer til legitimasjonen endres eller en operatør tilbakestiller dem. 
 
 Terminaltilstander (`banned`, `expired`, `credits_exhausted`, `deactivated`) tar fortsatt tilkoblingen ut, og det samme gjør Claude "block extra usage" spend guard (`lastErrorSource: "extra_usage"`), som er operatørens policy i stedet for kjøling. Mekanismer for hele leverandøren (leverandørens strømbryter, leverandørens nedkjølingsvindu) påvirkes ikke.
 
-### Claude OAuth -bruksvegg: tilbakestilling av lavere prioritet kjørefelt + øktgrense
+### Claude OAuth-bruksvegg: tilbakestilling av lavere prioritet kjørefelt + øktgrense
 
-**Omfang:** ett Claude -abonnement (OAuth) tilkobling. Begge funksjonene er** opt-in per tilkobling** (Rediger tilkoblingen → Claude seksjonen → `lowPriorityMode` / `autoLimitReset` i `providerSpecificData`, begge standard av) og speil Claude -kodens `/low-priority` og `/limit-reset` -kommandoer (trådkontrakt hentet fra Claude kode 2.1.263).
+**Omfang:** ett Claude-abonnement (OAuth) tilkobling. Begge funksjonene er** opt-in per tilkobling** (Rediger tilkoblingen → Claude seksjonen → `lowPriorityMode` / `autoLimitReset` i `providerSpecificData`, begge standard av) og speil Claude Code `/low-priority` og `/limit-reset`-kommandoer (trådkontrakt hentet fra Claude Code 2.1.263).
 
 **Implementering:**
 
 - State machine + respons klassifisering: `open-sse/services/claudeLowPriority.ts`
 - Tilbakestill status/claim klienten: `open-sse/services/claudeLimitReset.ts`
 - Executor hook (header injection + same-account repetit): `open-sse/executors/base.ts::execute()`
-- Oppt-in-utholdenhet: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+- Oppt-in persistens: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
 **Avtrekker:** 5-timers bruksveggen — a `429` hvis overskrifter har `anthropic-ratelimit-unified-status: rejected` og, når kontoen er kvalifisert, `anthropic-ratelimit-unified-slow-offer: treatment`. Ingenting sendes før den første veggen 429; en burst 429 uten enhetlige overskrifter går gjennom den normale nedkjølingsbanen.
 
 **Lavere prioritert kjørefelt** (`lowPriorityMode`):
 
-- På veggen 429 aksepterer bobestyreren tilbudet og prøver umiddelbart på nytt** samme** konto med `anthropic-usage-limit: slow`; banen forblir aktiv til den annonserte `anthropic-ratelimit-unified-reset` (+ 60s grace) og hver forespørsel i det vinduet har overskriften. Den avlyttede 429 når aldri `handleChatCore`, så forbindelsen er det** ikke** settes i cooldown og roteres ikke bort.
+- På veggen 429 aksepterer bobestyreren tilbudet og prøver umiddelbart på nytt** samme** konto med `anthropic-usage-limit: slow`; banen forblir aktiv til den annonserte `anthropic-ratelimit-unified-reset` (+ 60s grace) og hver forespørsel i det vinduet bærer overskriften. Den avlyttede 429 når aldri `handleChatCore`, så forbindelsen er det** ikke** settes i cooldown og roteres ikke bort.
 - `anthropic-ratelimit-unified-slow-status` på senere svar: `active` / `not_needed` hold banen; `slot_busy` (429) eller en `529` vent serverens `anthropic-ratelimit-unified-slow-retry-after` (standard 20s, clamp 5–600s, ± 30% jitter) og prøv på nytt, avgrenset av `anthropic-ratelimit-unified-slow-max-wait` (standard 20 min, clamp 1 min–6 h) — forbi at banen slutter og en 10-minutters avkjølingsblokkering. Ventetiden er i tillegg begrenset av det som er igjen av forespørselens egen oppstrøms-starttidsavbrudd (`resolveFetchStartTimeout`, 10 min som standard) minus en 5 s margin: uten den grensen ville 20-minutters standard max-wait overlevd forespørselen og søvnen ville bli avbrutt midt i ventetiden, og dukket opp en `TimeoutError` i stedet for den grasiøse `max_wait` + avkjølingsenden.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, en 5h-vindusrulling, eller `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (som ender det som `extra_usage` på en hvilken som helst status, siden betalt overskudd nå dekker veggen) avslutter banen; responsen flyter deretter til den normale nedkjølingsbanen. `budget_exhausted` huskes til den annonserte budsjetttilbakestillingen (≤ 8 dager).
 - Veggsjekken kjører etter eksekverens egne 400-drevne intra-forsøk-forsøk (kontekstredigering, thinking/effort klemmer, param auto-learn), så en vegg 429 som bare overflater på ett av disse forsøkene blir fortsatt fanget opp i stedet for å nå nedkjølingsbanen.
@@ -159,7 +161,7 @@ Regresjonsvakter: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/cla
 
 ### Bruk banktilbakestillinger automatisk
 
-**Omfang:** Codex og Claude -abonnementstilkoblinger (OAuth).** Meld deg på** : `bankedResetAutoApply` innstillingen er av og i `dry-run` modus som standard (Innstillinger → AI → Auto-apply banked resets).
+**Omfang:** Codex og Claude-abonnementstilkoblinger (OAuth).** Meld deg på** : `bankedResetAutoApply` innstillingen er av og i `dry-run` modus som standard (Innstillinger → AI → Auto-apply banked resets).
 
 **Hensikt:** bruke tilbakestillinger på egen hånd når en konto treffer en bruksvegg, i stedet for å vente på at en operatør skal trykke "Løs inn" på leverandørgrenser-siden.
 
@@ -179,8 +181,8 @@ Regresjonsvakter: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/cla
 
 **Beslutningsrekkefølge** (den første sviktende regelen er den registrerte årsaken):
 
-1. Funksjon av, kreditttype av, eller konto utenfor rekkevidde (`accountScope` `all` / `selected` pluss `connections` -kartet per konto).
-2. Utenfor den valgfrie UTC -planen (`startHourUtc` > `endHourUtc` krysser midnatt).
+1. Funksjon av, kreditttype av, eller konto utenfor rekkevidde (`accountScope` `all` / `selected` pluss `connections`-kartet per konto).
+2. Utenfor den valgfrie UTC-planen (`startHourUtc` > `endHourUtc` krysser midnatt).
 3. Caps over de siste 24 timene: `maxPerAccountPerDay` (1), `maxPerDay` (3) og `minSpacingMinutes` (30) mellom hvilke som helst to innløsninger.
 4. Trigger: et `session` eller `weekly` vindu med vegger (lest fra `getQuotaWindowStatus().reachedThreshold`, ikke `isAccountQuotaExhausted()`, som bare rapporterer en konto med hvert vindu brukt), eller en kreditt som utløper innen `expiringCreditHours` (24) på en konto som har brukt minst `expiringCreditMinUsedPercent` (50).
 5. Naturlig tilbakestillingsbeskyttelse: hopp over når det veggede 5-timersvinduet tilbakestilles innenfor `sessionResetGuardMinutes` (90), eller det veggede ukevinduet innenfor `weeklyResetGuardHours` (12).
@@ -200,13 +202,13 @@ Regresjonsvakter: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-r
 
 **Omfang:** én klientøkt (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header) festet til én tilkobling, for** noen** leverandør.
 
-**Hensikt:** hold en multi-turn agent (Claude Code, aider, custom agents) på samme konto på tvers av forespørsler, reduserer konteksttap på tvers av kontoer og gjentatte kaldstart 429s på leverandører med sesjonsstatus per konto.
+**Hensikt:** holde en multi-turn agent (Claude Code, aider, tilpassede agenter) på samme konto på tvers av forespørsler, redusere konteksttap på tvers av kontoer og gjentatte kaldstart 429s på leverandører med per-konto øktstatus.
 
 **Implementering:**
 
 - TTL oppløsning: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- Nye pinner: `fill-first`, `priority` og `cost-optimized` fester en ny økt til den første kvalifiserte kontoen i prioritert rekkefølge (hopper over kontoer ved samtidighetsgrensen), så lavere prioriteter forblir kun failover. De andre kontostrategiene fester den til den minst nylig brukte kontoen (`startsNewSessionsOnLru()`).
+- Nye pinner: `fill-first`, `priority` og `cost-optimized` fester en ny økt til den første kvalifiserte kontoen i prioritert rekkefølge (hopper over kontoer ved samtidighetsgrensen), så lavere prioriteter forblir kun failover. `expiry-first` med `expiryFirstOrder: "deadline"` fester den til kontoen hvis kvote tilbakestilles først. De andre kontostrategiene, og `expiry-first` i standard `rate` rekkefølge, fester den til den minst nylig brukte kontoen (`startsNewSessionsOnLru()`).
 - Overskriftsutvinning (generisk, hvilken som helst leverandør): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Vedvarende pin-tabell: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Innstilling: `sessionAffinityTtlMs` (global TTL i ms, `0` deaktiverer) — `src/lib/db/settings.ts`. Omdøpt fra Codex-only `codexSessionAffinityTtlMs` ved migrering `124_generic_session_affinity_ttl.sql`, som overfører alle tidligere konfigurerte Codex TTL som ny standard.
@@ -219,11 +221,11 @@ De tre sesjonstilhørighetshodene videresendes aldri oppstrøms. — utførere b
 
 **Omfang:** én klientforespørsel (hvert mål for en kombinasjonsforespørsel deler den). Opt-in; fraværende eller `any-account` beholder standard failover.
 
-**Hensikt:** når en konto svarer med en tilbakekallingsklasse 401 (`token_invalidated`, `token_revoked`, et avvist oppdateringstoken, en deaktivert konto), spiller standardruteren forespørselen på nytt på neste konto. For OAuth seter som deler ett oppstrøms arbeidsområde (for eksempel flere ChatGPT Business/Team -seter), som spiller av en samtale som startet på det tilbakekalte setet på et søskensete i samme arbeidsområde. Operatører som heller vil bruke 401-en kan begrense eller slå av denne failoveren.
+**Hensikt:** når en konto svarer med en tilbakekallingsklasse 401 (`token_invalidated`, `token_revoked`, et avvist oppdateringstoken, en deaktivert konto), spiller standardruteren forespørselen på nytt på neste konto. For OAuth seter som deler ett oppstrøms arbeidsområde (for eksempel flere ChatGPT Business/Team-seter), som spiller av en samtale som startet på det tilbakekalte setet på et søskensete i samme arbeidsområde. Operatører som heller vil bruke 401-en kan begrense eller slå av denne failoveren.
 
-- Innstilling: `revokedCredentialFailover: { mode, providers }` — `mode` er `any-account` (standard), `other-workspace` (hopp over kontoer med samme `providerSpecificData.workspaceId`, verdien Codex sender som `chatgpt-account-id`) eller `none` (ingen annen konto fra leverandøren; klienten får 401). `providers` overstyrer `mode` per leverandør-ID. Skjema: `src/shared/validation/settingsSchemas.ts`; oppløsning: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Innstilling: `revokedCredentialFailover: { mode, providers }` — `mode` er `any-account` (standard), `other-workspace` (hopp over kontoer med samme `providerSpecificData.workspaceId`, verdien Codex sender som `chatgpt-account-id`) eller `none` (ingen annen konto til leverandøren; klienten får 401). `providers` overstyrer `mode` per leverandør-ID. Skjema: `src/shared/validation/settingsSchemas.ts`; oppløsning: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
 - Håndhevelse: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klassifikator og forespørselsbasert vakt), koblet til `handleSingleModelChat` i `src/sse/handlers/chat.ts`. Et kombinasjonsmål som vakten blokkerer blir besvart lokalt med `revoked_credential_failover_blocked`, en forespørselsbestemt kode, slik at kontoen den aldri ringte ikke blir avkjølt.
-- Bare failover på forespørsel endres. Den opphevede kontoen er fortsatt merket med `markAccountUnavailable` og oppdateringsbanen som før, og en senere forespørsel rutes normalt. Kontoer uten en arbeidsområde-ID behandles aldri som å dele en; bruk `none` når det er for tillatende.
+- Bare failover på forespørsel endres. Den opphevede kontoen er fortsatt merket med `markAccountUnavailable` og oppdateringsbanen som før, og en senere forespørsel rutes normalt. Kontoer uten en arbeidsområde-ID behandles aldri som å dele en; bruk `none` når det er for tillat.
 
 Regresjonsvakt: `tests/unit/revoked-credential-failover.test.ts`.
 
@@ -376,7 +378,9 @@ Abonnementskontoer (GLM, MiniMax, etc.) aksepterer ofte bare ~ 1–3 samtidige f
 
 ### Samtidighetstak per tilkobling (`max_concurrent`)
 
-Hver leverandørtilkobling kan deklarere et `max_concurrent` -tak (`provider_connections.max_concurrent`, satt i tilkoblingsmodal / API / DB). La det stå tomt uten grenser. Dette er den enkle knotten som driver serialiseringslaget under — sett det til kontoens reelle samtidighet (f.eks. GLM ~ 1, MiniMax ~ 2).
+Hver leverandørtilkobling kan deklarere et `max_concurrent`-tak (`provider_connections.max_concurrent`, satt i tilkoblingsmodal / API / DB). La det stå tomt uten grenser. Dette er den enkle knotten som driver serialiseringslaget under — sett det til kontoens reelle samtidighet (f.eks. GLM ~ 1, MiniMax ~ 2).
+
+I en kombinasjon med en ordnet strategi passeres et mål hvis tilkoblinger er på topp, mens et annet mål kan betjene forespørselen. Når et trinn navngir ingen tilkobling, velger leverandørens kontostrategi blant tilkoblingene som fortsatt har et spor. Når ingen kan, eller når kombinasjonen har et enkelt mål, venter et trinn som ikke gir navn på en tilkobling. Et trinn som navngir tilkoblingen, eller at strategien utvides til ett mål per tilkobling, venter ikke med mindre leverandøren har sin egen kontokø: når hvert trinn hoppes over på denne måten, er svaret `429 concurrency_limited`. Med `queueDepth` over `0` på kombinasjonen, venter begge typer trinn opp til `queueTimeoutMs` for et spor før kombinasjonen går videre.
 
 ### Samtidighetstak per modell (`modelConcurrency`)
 
@@ -393,9 +397,9 @@ En tilkobling kan i tillegg deklarere nøyaktige samtidighetstak per modell i `r
 
 Sett den i tilkoblingsmodalen (** Rate limit overstyrer → Per-modell samtidighetstak** , en `model=cap` per linje) eller via `PATCH /api/providers/[id]` med samme JSON form. Nøkkelsemantikk:
 
-- **Tilkoblingsomfattende kontra modellspesifikk:** `maxConcurrent` forblir det delte taket for hele tilkoblingen. Når begge gjelder, innhentes begge portene atomært i den samme sammensatte porten (`global → provider → account → model`); den effektive oppførselen er den strengere gjeldende grensen.
+- **Tilkoblingsomfattende kontra modellspesifikk:** `maxConcurrent` forblir det delte taket for hele tilkoblingen. Når begge gjelder, innhentes begge portene atomært i samme sammensatte port (`global → provider → account → model`); den effektive oppførselen er den strengere gjeldende grensen.
 - **Nøyaktig modell-nøkkelmatch:** nøkkelen er modellstrengen som sendes til eksekveren etter rutingsoppløsning — normalt den bare oppstrøms modell-ID (`glm-5`), ikke et `provider/model` alias på klientsiden (`zai/glm-5` samsvarer ikke med `glm-5`). Verdier er positive-heltalls samtidige forespørsel-tak.
-- **Lokal kø, ingen oppdagelse:** overskytende forespørsler står i kø lokalt med den eksisterende queue/timeout semantikken (skrivet `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL` -innrømmelsesfeil). OmniRoute oppdager eller utleder ikke oppstrømspolicy — den håndhever de nøyaktige taket operatøren konfigurerte. En mettet modellport deaktiverer aldri leverandøren og skaper aldri en permanent modellsperre; oppstrøms 429/cooldown/fallback atferd forblir tilbakestopperen for feilen.
+- **Lokal kø, ingen oppdagelse:** overskytende forespørsler står i kø lokalt med den eksisterende queue/timeout semantikken (skrivet `SEMAPHORE_TIMEOUT` / `SEMAPHORE_QUEUE_FULL`-innrømmelsesfeil). OmniRoute oppdager eller slutter ikke oppstrøms policy — den håndhever de nøyaktige taket operatøren konfigurerte. En mettet modellport deaktiverer aldri leverandøren og skaper aldri en permanent modellsperre; oppstrøms 429/cooldown/fallback atferd forblir tilbakestopperen for feilen.
 - **Per tilkobling, per prosess omfang:** caps er per databasetilkobling og holdes i minnet, så to tilkoblinger som gjenbruker den samme oppstrøms API nøkkelen koordinerer ikke med hverandre.
 - **Ukonfigurert betyr uendret:** utelate kartet (eller la dashbordfeltet stå tomt) legger ikke til noen modellport. Eksempel på konfigurasjon uten å hevde noen universell leverandørgrense:
 
@@ -403,6 +407,23 @@ Sett den i tilkoblingsmodalen (** Rate limit overstyrer → Per-modell samtidigh
 glm-5=1
 glm-4.7=3
 ```
+
+<a id="per-connection-daily-request-cap-rpd"></a>
+
+### Daglig forespørselsgrense per tilkobling (`rpd`)
+
+`rateLimitOverrides.rpd` begrenser hvor mange chat-forespørsler en tilkobling sender per dag. Sett den i tilkoblingsmodalen (** Takstgrensen overstyrer → RPD** ) eller gjennom API; `0` eller et tomt felt betyr ingen cap:
+
+```json
+{ "rateLimitOverrides": { "rpd": 200, "rpdResetMode": "fixed", "rpdResetTime": "08:30" } }
+```
+
+- **Tilbakestill:** `rolling` (standard) teller de siste 24 timene; `fixed` starter en ny dag på `rpdResetTime` (UTC, standard `00:00`).
+- **Vindu:** `rpdWindowHours` (1–24, standard 24) forkorter perioden cap dekker. Rulling teller så mange timer tilbake. Fast teller vinduer med den lengden fra `rpdResetTime` og starter der hver dag: `5` fra `00:00` tilbakestilles til 05, 10, 15, 20 og 00 timer.
+- **Hva teller:** hvert chatforsøk levert til leverandøren, mislykkede og dashbordmodelltester inkludert. En forespørsel som den lokale køen avslår gir sin plass tilbake.
+- **Ved hetten:** tilkoblingen får `rate_limited_until` = sin neste tilbakestilling, og forespørselen går til en annen konto eller kombinasjonsmål. Med ingen igjen, får klienten en rate-limit-feil. Det er et lokalt avslag: ingen bryterfeil, ingen modellsperre.
+- **Skifte hetten** løfter pausen den gamle skrev og beholder tellingen. En lengre nedkjøling satt av leverandøren blir aldri forkortet eller hevet.
+- **Start på nytt:** tellinger holdes i `key_value` (navneområde `rpdCounters`), skrevet innen 15 sekunder og ved avslutning.
 
 ### Serialisering av kvotedelingsforespørsel
 
@@ -412,11 +433,15 @@ Når en kvotedeling retter seg mot en tilkobling som erklærer en positiv `max_c
 
 ### Prøv på nytt med kombinasjonsavkjøling
 
-For hver kombinasjonsstrategi (når den er aktivert), venter en forespørsel som vil krystallisere en 429 for en SHORT forbigående nedkjøling og sendes ut på nytt i stedet for å returnere 429 — Dette dekker Gemini-klasse TPM/RPM vinduer (~ 60s gjenforsøk etter) på kombinasjoner av flere modeller, f.eks. Avgrenset av `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) i** Innstillinger → Resilience** . Den venter aldri på `quota_exhausted` (låst til midnatt) eller auth/not-found grunner. Med `comboTimeoutMs` satt, starter ikke en venting som ikke kan fullføres før denne fristen (#18998): kombinasjonen svarer umiddelbart med terminalsvaret i stedet for en `COMBO_TIMEOUT` 504.
+For hver kombinasjonsstrategi unntatt round-robin, fusion og pipeline (når aktivert), venter en forespørsel som vil krystallisere en 429 for en SHORT forbigående nedkjøling og sender den ut på nytt i stedet for å returnere 429 — Dette dekker Gemini-klassen TPM/RPM vinduer (~ 60s gjenta-etter-for eksempel combo-modeller, f.eks. når en prisgrense per modell. Avgrenset av `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`, `budgetMs`) i** Innstillinger → Resilience** ; `COMBO_COOLDOWN_WAIT_*` env vars setter standardinnstillingene til en verdi er lagret der. Den venter aldri på `quota_exhausted` (låst til midnatt) eller auth/not-found grunner. Med `comboTimeoutMs` satt, starter ikke en venting som ikke kan fullføres før denne fristen (#18998): kombinasjonen svarer umiddelbart med terminalsvaret i stedet for en `COMBO_TIMEOUT` 504.
 
-En kombinasjon kan velges bort med `config.comboCooldownWaitEnabled: false`. Bare bokstavelig `false` deaktiverer disse delte kombinasjonsventene (nedkjøling etter utsendelse og circuit-open/model-lock -venter før utsendelse) og deres forlengelse av vente-budsjett-timeout-gulvet. Mangler eller `true` bevarer den globale politikken; `true` kan ikke aktivere globalt deaktivert venting. En eksplisitt `targetTimeoutMs` vinner fortsatt. Denne frameldingen endrer ikke den separate native-Codex turn-pin pre-dispatch ventetiden.
+Et mål hvis lås gikk ut mens et tregere mål fortsatt nektet er allerede ledig, så kombinasjonen starter en ekstra runde med en gang i stedet for å vente på den tregere. Den ekstra runden teller ikke mot `maxAttempts`, men kallene teller mot `maxGlobalAttempts`. Hvis det mislykkes, er neste ventetid for målene som fortsatt var låst da den startet, og den ventetiden teller. Det er ingen ekstra runde når det ikke er tillatt å vente, eller når `comboTimeoutMs` går kortere tid enn forrige runde tok.
 
-Den samme porten dekker pre-dispatch-saken (#16319): når hvert mål i en kombinasjon blir hoppet over før ethvert forsøk gjøres fordi modellen sitter i en kort forbigående lockout, venter null-forsøksbanen på låsen under de samme tak og sender ut på nytt, i stedet for å svare på en `503 ALL_TARGETS_SKIPPED` uten hint. Når ingen venting er tillatt (tak, forsøk eller budsjett oppbrukt, eller funksjonen av), oppgraderes terminalresponsen til `429 rate_limit_error` som bærer `retry_after` / `reset_at` fra den tidligste forbigående låsen utløper; kvote-, autentiserings- og ikke-funnet-låser beholder 503 uten hint.
+Round-robin bruker fortsatt denne ventetiden på en native Codex-tur festet til én tilkobling.
+
+En kombinasjon kan velges bort med `config.comboCooldownWaitEnabled: false`. Bare bokstavelig `false` deaktiverer disse delte kombinasjonsventene (nedkjøling etter utsendelse og circuit-open/model-lock-venter før utsendelse) og deres forlengelse av vente-budsjett-timeout-gulvet. Mangler eller `true` bevarer den globale politikken; `true` kan ikke aktivere globalt deaktivert venting. En eksplisitt `targetTimeoutMs` vinner fortsatt. Denne frameldingen endrer ikke den separate native-Codex turn-pin pre-dispatch ventetiden.
+
+Den samme porten dekker pre-dispatch-saken (#16319): når hvert mål i en kombinasjon blir hoppet over før ethvert forsøk gjøres fordi modellen sitter i en kort forbigående lockout, venter null-forsøksbanen på låsen under de samme tak og sender ut på nytt, i stedet for å svare på en `503 ALL_TARGETS_SKIPPED` uten hint. Når ingen venting er tillatt (tak, forsøk eller budsjett oppbrukt, eller funksjonen av), oppgraderes terminalresponsen til `429 rate_limit_error` som bærer `retry_after` / `reset_at` fra den tidligste forbigående låsen utløper; kvote-, autentiserings- og ikke-funnet-låser holder hint-mindre 503.
 
 ```text
 #16319 · comboCooldownWait · pre-dispatch (attempts = 0)
@@ -777,9 +802,9 @@ Leverandører i `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode-familien) behandles s
 
 - **22 rutingstrategier** (prioritet, vektet, round-robin, kontekst-relé, fyll-først, p2c, tilfeldig, — brukt, kostnadsoptimalisert, reset-aware, reset-window, expiry-first, headroom [AUTO-COMBO.md](../routing/AUTO-COMBO.md) quota-weighted, strict-random, auto, lkgp, kontekstoptimalisert, cache-optimalisert, zbqa, zvqfusion)
 - **Tilbakestillingsbevisst ruting** (v3.8.0) — prioriterer tilkoblinger etter kvote tilbakestillingstid.
-- **Forringelse av bakgrunnsmodus** — Responses API `background: true` degradert til synkronisering med advarsel.
+- **Forringelse av bakgrunnsmodus** — en Responses API-forespørsel som går gjennom Chat-fullføringer mister `background: true` og fullføres synkront, med en advarsel i loggen. Leverandører som bruker Responses API direkte, støtter det ikke ennå: se [Feilsøking](../guides/TROUBLESHOOTING.md#responses-api-background-true-fails-or-is-ignored).
 - **Dynamisk verktøygrensedeteksjon** — støtter leverandører når grensene for antall verktøy når.
-- **Tilbakeslag i nødstilfelle** — kontrollert av `OMNIROUTE_EMERGENCY_FALLBACK`; operatører kan overstyre det fra funksjonsflagg-siden uten omstart. Kombinerte mål og automatiserte sonder (dashboard-kontotesten, combo live-testen, vurderinger) tar det aldri, så en test rapporterer den testede kontoens egen feil.
+- **Tilbakeslag i nødstilfelle** — kontrollert av `OMNIROUTE_EMERGENCY_FALLBACK`; operatører kan overstyre den fra funksjonsflagg-siden uten omstart. Kombinerte mål og automatiserte sonder (dashboard-kontotesten, combo live-testen, vurderinger) tar det aldri, så en test rapporterer den testede kontoens egen feil.
 
 ---
 

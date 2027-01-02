@@ -12,24 +12,25 @@ Uobičajeni problemi i rješenja za OmniRoute.
 
 ---
 
-## Brzi pregled
+## Brza referenca
 
-**Novi ste u OmniRouteu?** Počnite ovdje — ovo rješava 90 % problema:
+**Novi ste u OmniRoute?** Počnite ovdje — ovo rješava 90% problema:
 
-| Vidim ovo                             | Što to znači                                    | Što učiniti                                                                                         |
-| ------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| "Nije moguće povezivanje"             | OmniRoute nije pokrenut                         | Pokrenite `omniroute` ili `docker restart omniroute`                                                |
-| "Nevažeći API ključ"                  | Vaš je ključ pogrešan ili je istekao            | Ponovno kopirajte ključ s web-mjesta pružatelja                                                     |
-| "Prekoračeno ograničenje brzine"      | Šaljete previše zahtjeva                        | Pričekajte 1 minutu ili upotrijebite `model: "auto"` za automatski prelazak na zamjensku opciju     |
-| "Prekoračena kvota"                   | Iskoristili ste svoju besplatnu/plaćenu kvotu   | Povežite više pružatelja ili upotrijebite besplatne pružatelje (Kiro, Pollinations)                 |
-| "Spori odgovori"                      | Pružatelj je zauzet ili je daleko               | Upotrijebite `model: "auto/fast"` ili povežite bržeg pružatelja (Groq, Cerebras)                    |
-| "Upotrijebljen je pogrešan pružatelj" | `auto` je odabrao drugog pružatelja             | To je normalno! `auto` odabire najboljeg. Nametnite određenog pružatelja s `model: "openai/gpt-4o"` |
-| "502 Bad Gateway"                     | Pružatelj nije dostupan                         | Pričekajte i pokušajte ponovno ili upotrijebite `model: "auto"` za promjenu pružatelja              |
-| "401 Unauthorized"                    | Vaše vjerodajnice nisu ispravne                 | Provjerite svoj API ključ ili se ponovno autentificirajte putem OAutha                              |
-| "omniroute is not recognized"         | U Windows PATH-u nedostaju globalni node moduli | Dodajte svoj globalni npm prefiks u Windows PATH. Pronađite ga pomoću `npm config get prefix`.      |
-| "429 Too Many Requests"               | Primijenjeno je ograničenje brzine              | Pričekajte 1 minutu ili povežite više pružatelja                                                    |
+| Vidim ovo                             | Što znači                                    | Što učiniti                                                                                           |
+| ------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| "Ne mogu se povezati"                 | OmniRoute ne radi                            | Pokrenite `omniroute` ili `docker restart omniroute`                                                  |
+| "Nevažeći API ključ"                  | Vaš ključ je pogrešan ili je istekao         | Ponovno kopirajte ključ s web stranice pružatelja usluga                                              |
+| "Ograničenje brzine premašeno"        | Šaljete previše zahtjeva                     | Pričekajte 1 minutu ili upotrijebite `model: "auto"` za automatski povrat                             |
+| "Kvota premašena"                     | Iskoristili ste svoju free/paid kvotu        | Povežite više pružatelja ili koristite besplatne pružatelje (Kiro, oprašivanja)                       |
+| "Spore reakcije"                      | Davatelj je zauzet ili daleko                | Koristite `model: "auto/fast"` ili se povežite s bržim pružateljem usluga (Groq, Cerebras)            |
+| "Korišten je pogrešan pružatelj"      | `auto` je odabrao drugog pružatelja usluga   | To je normalno! `auto` bira najbolju. Forsirajte određenog pružatelja pomoću `model: "openai/gpt-4o"` |
+| "502 Bad Gateway"                     | Davatelj je u kvaru                          | Pričekajte i pokušajte ponovno ili upotrijebite `model: "auto"` za promjenu pružatelja usluga         |
+| "401 neovlašteno"                     | Vaše vjerodajnice su pogrešne                | Provjerite svoj API ključ ili se ponovno autentificirajte pomoću OAuth                                |
+| "omniroute nije prepoznat"            | Windows PATH nedostaje npm-ova globalna mapa | Dodajte tu mapu u PATH. Pogledajte [korake](#windows-omniroute-is-not-recognized).                    |
+| Zaboravili ste lozinku nadzorne ploče | Lozinka se ne može pročitati                 | Postavite novi s terminala. Pogledajte [korake](#forgot-the-dashboard-password).                      |
+| "429 Previše zahtjeva"                | Stopa ograničena                             | Pričekajte 1 minutu ili povežite više pružatelja usluga                                               |
 
-**I dalje ne radi?** U nastavku pogledajte [detaljno rješavanje problema](#detailed-troubleshooting) ili pitajte na [Discordu](https://discord.gg/U47eFqAXCn).
+**Još uvijek ste zapeli?** Pogledajte [detaljno rješavanje problema](#detailed-troubleshooting) u nastavku ili pitajte na [Discord](https://discord.gg/U47eFqAXCn).
 
 ---
 
@@ -77,26 +78,24 @@ Za povećanje ograničenja spremite višu vrijednost na `/dashboard/settings/adv
 
 <a id="npm-install-warnings-eresolve--peer--deprecated"></a>
 
-## Upozorenja pri npm instalaciji (ERESOLVE / peer / deprecated)
+## npm install upozorenja (ERESOLVE / peer / zastarjelo)
 
-Kada pokrenete `npm install -g omniroute`, možete vidjeti velik broj upozorenja kao što su `npm warn ERESOLVE`, obavijesti o peer ovisnostima i poruke `deprecated`. **To je očekivano i bezopasno.** Instalacija je uspjela ako u izlazu vidite `added <N> packages`.
+Kada instalirate OmniRoute s npm-om, možda ćete vidjeti zid upozorenja kao što je `npm warn ERESOLVE`, obavijesti o peer ovisnosti i `deprecated` poruke.** Oni su očekivani i bezopasni.** Vaša instalacija je uspjela ako vidite `added <N> packages` u izlazu.
 
-Kako biste potisnuli upozorenja o razrješavanju peer ovisnosti, upotrijebite podržani oblik instalacije za OmniRoute:
+Da biste potisnuli upozorenja o rješavanju ovisnosti o ravnopravnoj osobi, dodajte `--legacy-peer-deps` naredbi za instaliranje:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
-`--legacy-peer-deps` potiskuje samo `ERESOLVE` i obavijesti o peer ovisnostima. Obavijesti o zastarjelosti ostaju vidljive jer dolaze iz prijelaznih paketa trećih strana; one ne znače da instalacija nije uspjela.
+`--legacy-peer-deps` potiskuje samo `ERESOLVE` i obavijesti o ravnopravnoj ovisnosti. Obavijesti o obustavi ostaju vidljive jer dolaze iz tranzitivnih paketa trećih strana; ne pokazuju da instalacija nije uspjela.
 
-Upozorenja proizlaze iz zastarjelih raspona peer ovisnosti u paketima trećih strana koje OmniRoute ne kontrolira:
+Upozorenja dolaze iz zastarjelih raspona ovisnosti o peer-u u paketima trećih strana OmniRoute ne kontrolira:
 
-1. **`marked-terminal` zahtijeva `marked >=1 <16`, pronađen je `marked@18`** — u praksi radi bez problema; raspon peer ovisnosti u izvornom paketu jednostavno je zastario.
-2. **`deprecated prebuild-install@7.1.3`** — prijelazni pomoćni alat za dohvaćanje nativnih binarnih datoteka. Ne
-   upotrebljava se za instaliranje fiksirane transportne poveznice `wreq-js` i ne znači da postavljanje
-   transporta pružatelja web-kolačića nije uspjelo.
+1. **`marked-terminal` želi `marked >=1 <16`, pronašao `marked@18`** — dobro radi u praksi; uzvodno ravnopravni raspon je samo ustajao.
+2. **`deprecated prebuild-install@7.1.3`** — tranzitivni izvorni-binarni pomoćnik za dohvaćanje. Ne koristi se za instaliranje prikvačenog `wreq-js` prijenosnog povezivanja i ne označava da postavljanje prijenosa davatelja web-kolačića nije uspjelo.
 
-**Nije potrebna nikakva radnja** — upozorenja nije moguće potpuno utišati bez izrade vlastitih verzija izvornih paketa.
+**Nikakva radnja nije potrebna** — upozorenja se ne mogu u potpunosti utišati bez račvanja uzvodnih paketa.
 
 ---
 
@@ -144,27 +143,97 @@ Checkout blokira zakačke životnog ciklusa prema zadanim postavkama. `setup:dev
 
 ---
 
+## Windows: `omniroute` nije prepoznat
+
+Instalacija je završila, ali Windows ne gleda u mapu u koju npm stavlja globalne naredbe.
+
+1. Prikaži tu mapu:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   Obično je `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Otvorite izbornik Start i potražite** Uredite varijable okruženja za svoj račun** . Odaberite `Path` →** Uredi** →** Novi** , zalijepite mapu i potvrdite.
+3. Otvorite novi terminal. Terminali koji su već bili otvoreni zadržavaju stari `PATH`. Ako koristite terminal VS Code, potpuno zatvorite VS Code i ponovno ga otvorite.
+4. Provjerite:
+
+   ```bash
+   omniroute --version
+   ```
+
+Ako i dalje nije pronađen, pokrenite `npm list -g omniroute`. Prazan popis znači da instalacija nije dovršena, stoga ponovno pokrenite [instalacijsku naredbu](#npm-install-scripts-blocked-warning-global-install).
+
+### PowerShell kaže "pokretanje skripti je onemogućeno na ovom sustavu"
+
+npm i `omniroute` pokreću kroz datoteke skripte u PowerShell, a Windows PowerShell blokira datoteke skripte prema zadanim postavkama. Umjesto toga pokrenite iste naredbe u naredbenom retku: otvorite izbornik Start, upišite `cmd` i pritisnite Enter. Ne morate mijenjati sigurnosnu politiku.
+
+---
+
+## Zaboravili ste lozinku nadzorne ploče
+
+OmniRoute pohranjuje samo hash lozinke u svojoj bazi podataka, tako da ne možete pročitati staru. Možete postaviti novi s najmanje 8 znakova. Vaši pružatelji usluga, API ključevi i zaporke ostaju takvi kakvi jesu. Nakon resetiranja, nadzorna ploča traži prijavu i prihvaća novu zaporku, čak i ako je prijava bila isključena ili dopuštala samo pristupne ključeve.
+
+Ako još uvijek znate lozinku i samo je želite promijeniti, upotrijebite** postavke** →** Sigurnost** u nadzornoj ploči.
+
+Pokrenite naredbu za svoju instalaciju i dvaput upišite novu lozinku. Nekoliko sekundi kasnije možete se prijaviti s njim. Obično ne morate ponovno pokretati OmniRoute, iako naredba to predlaže. Ako stranica za prijavu kaže "Previše neuspjelih pokušaja", pričekajte 15 minuta ili ponovno pokrenite OmniRoute, a zatim se prijavite. Ako odbije novu lozinku, pogledajte [Nova lozinka ne radi](#the-new-password-does-not-work).
+
+### npm ili izvor
+
+Pokrenite ovo na računalu na kojem je instaliran OmniRoute :
+
+```bash
+npx omniroute reset-password
+```
+
+### Docker
+
+Dok je spremnik pokrenut, pokrenite ovo na računalu koje ga ugošćuje. Zamijenite `omniroute` ako vaš spremnik ima drugi naziv:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+```
+
+Slika uključuje ovu naredbu od v3.8.57 nadalje. Ako vidite `Cannot find module`, vaša je slika starija: ažurirajte je, a zatim ponovno pokrenite naredbu.
+
+### Aplikacija za stolna računala
+
+Aplikacija ne instalira naredbu `omniroute`, pa je npx preuzima. Potrebna vam je [podržana Node.js verzija](#nodejs-compatibility) na istom računalu, a prvo preuzimanje može potrajati nekoliko minuta. Pokrenite ovo u terminalu i odgovorite `y` ako npx zatraži instaliranje paketa:
+
+```bash
+npx omniroute reset-password
+```
+
+### "Baza podataka nije pronađena"
+
+Naredba traži u istoj podatkovnoj mapi kao poslužitelj i desktop aplikacija, a poruka pokazuje koju. Ako pokrenete OmniRoute s prilagođenim `DATA_DIR`, postavite isti `DATA_DIR` u terminal prije pokretanja naredbe. U aplikaciji za stolna računala,** Zaboravili ste lozinku?** prikazuje mapu koju koristi.
+
+### Nova lozinka ne radi
+
+- Ako vaša nadzorna ploča prihvaća samo OIDC prijavu, nova lozinka to ne mijenja. Prijavite se sa OIDC.
+- Ako dnevnik pokretanja OmniRoute prikazuje `Driver: sql.js`, zaustavite OmniRoute, ponovno pokrenite naredbu, a zatim pokrenite OmniRoute. Uz ovaj upravljački program, poslužitelj koji radi čuva bazu podataka u memoriji i može vratiti staru lozinku.
+
+---
+
 <a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web i Playwright Chromium
 
-Ako Gemini Web zahtjev vrati `503` s porukom da Playwright Chromium
-nije instaliran, npm paket je prisutan, ali nedostaje binarna datoteka preglednika.
-Playwright namjerno drži preuzimanja preglednika odvojena od instalacije
-npm paketa, stoga je ovaj odgovor očekivan dok se preglednik ne instalira.
+Za `gemini-web` i `gweb`, OmniRoute preslikava učinkoviti napor razmišljanja `xhigh` ili `max` u `high` nakon primjene proračuna za razmišljanje i pravila nosivosti. Ako te postavke smanje ili uklone napor, taj izbor i dalje ima prednost. Druge nepodržane kontrole još uvijek mogu proizvesti `400 unsupported_control_for_provider`.
 
-Za globalnu npm instalaciju instalirajte Chromium iz direktorija OmniRoute paketa
-kako bi predmemorija preglednika pripadala istoj Playwright instalaciji:
+Prema zadanim postavkama taj napor uključuje prošireno razmišljanje. Da biste umjesto toga odabrali nisku, srednju ili visoku razinu razmišljanja, postavite `OMNIROUTE_GEMINI_WEB_THINKING_LEVELS_ENABLED=1` i ponovno pokrenite OmniRoute. Razina može proizaći iz napora rasuđivanja, proračuna za razmišljanje ili sufiksa `-low`, `-medium` ili `-high` na ID-u modela. Ako račun ne nudi razinu ili je OmniRoute ne može potvrditi na stranici Gemini, zahtjev vraća `400`. Izbornik razine još nije provjeren u odnosu na račun uživo, pa ponovno isključite opciju ako vaši zahtjevi počnu neuspješno.
+
+Ako Gemini Web zahtjev vrati `503` s porukom da Playwright Chromium nije instaliran, paket npm je prisutan, ali nedostaje binarna datoteka preglednika. Playwright namjerno drži preuzimanja preglednika odvojena od instalacije paketa npm, tako da se ovaj odgovor očekuje dok se preglednik ne instalira.
+
+Za globalnu npm instalaciju, instalirajte Chromium iz direktorija OmniRoute paketa tako da predmemorija preglednika pripada istoj Playwright instalaciji:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-Nakon instalacije ponovno pokrenite OmniRoute, a zatim ponovite Gemini Web zahtjev. Ako
-pokrećete OmniRoute iz Docker slike, upotrijebite `-web` sliku (ili cilj izgradnje
-`runner-web`), koja uključuje Chromium i njegove ovisnosti; osnovna slika ih
-ne uključuje.
+Ponovno pokrenite OmniRoute nakon instalacije, a zatim ponovno pokušajte Gemini Web zahtjev. Ako pokrenete OmniRoute iz Docker slike, koristite `-web` sliku (ili `runner-web` build target), koja spaja Chromium i njegove ovisnosti; osnovna slika ne.
 
 ---
 
@@ -221,12 +290,15 @@ Datoteke koje označava dio su deklariranih ovisnosti otvorenog koda u paketu s 
 **Što učiniti:**
 
 1. **Prvo potvrdite preuzimanje** (isključuje neovlaštenu datoteku). Svako izdanje objavljuje `latest.yml`, čije `sha512` polje (base64) pokriva `OmniRoute.Setup.<version>.exe` instalacijski program. U PowerShell, iz mape koja sadrži instalacijski program:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    Izlaz mora odgovarati `latest.yml` → `sha512`. Ako se ne dogodi, izbrišite datoteku i ponovno je preuzmite samo sa [stranice GitHub izdanja](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Vrati + isključi** — vratite vraćene stavke iz karantene i dodajte izuzetak za `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → postavke → prijetnje i izuzeća), zatim ponovno instalirajte.
 3. **Prijavite lažno pozitivno** — <https://opentip.kaspersky.com/>. FP izvješća koja podnose korisnici istinski ubrzavaju stavljanje na popis dopuštenih.
 
@@ -249,12 +321,14 @@ Datoteke koje označava dio su deklariranih ovisnosti otvorenog koda u paketu s 
 **Popraviti:**
 
 1. Instalirajte podržano Node.js LTS izdanje (preporučeno: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Provjerite svoju verziju: `node --version` bi trebao prikazati `v24.0.0` ili noviji na 24.x LTS retku
-3. Ponovno instalirajte OmniRoute: `npm install -g omniroute`
+3. Ponovno instalirajte OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Ponovno pokretanje: `omniroute`
 
 > **Podržane sigurne verzije:** `>=22.22.2 <23` ili `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) i Node.js 26 su u potpunosti podržani.
@@ -394,36 +468,38 @@ pogledajte [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 ---
 
-## Problemi s Dockerom
+## Docker pitanja
 
-### Docker IPv6 / ponovno postavljanje veze
+### Docker IPv6 / Poništavanje veze
 
 <a name="docker-ipv6"></a>
 
-**Simptomi:** `curl http://localhost:20128/v1/models` vraća `curl: (56) Recv failure: Connection reset by peer`. Nadzorna ploča i krajnje točke bez autentifikacije rade, ali autentificirane krajnje točke ne rade — izgleda kao problem s autentifikacijom, ali nije.
+**Simptomi:** `curl http://localhost:20128/v1/models` vraća `curl: (56) Recv failure: Connection reset by peer`. Nadzorna ploča i neautentificirane krajnje točke rade, ali autentificirane krajnje točke ne rade — izgleda kao problem s autentifikacijom, ali nije.
 
-**Uzrok:** `docker run -p 20128:20128` objavljuje priključak i na `0.0.0.0` (IPv4) i na `::` (IPv6), ali proces unutar spremnika osluškuje samo na IPv4. Na računalima na kojima se `localhost` prvo razrješava kao `::1`, veza dolazi na objavljeni IPv6 priključak iza kojeg nema procesa koji ga osluškuje → veza se ponovno postavlja.
+**Uzrok:** `docker run -p 20128:20128` objavljuje i na `0.0.0.0` (IPv4) i `::` (IPv6), ali proces unutar spremnika sluša samo na IPv4. Na hostovima gdje se `localhost` prvo razrješava na `::1`, veza se postavlja na IPv6 objavljeni port bez slušatelja iza njega → reset veze.
 
-**Rješenje:**
+**Popraviti:**
 
-1. **Brza dijagnostika:** Pokrenite `curl -4 http://localhost:20128/v1/models`. Ako radi s `-4`, ali ne radi bez toga, imate nepodudaranje IPv6 povezivanja.
-2. **Trajno rješenje:** Izričito se povežite na IPv4 upotrebom `-p 127.0.0.1:20128:20128` u naredbi `docker run`:
+1. **Brza dijagnostika:** Pokrenite `curl -4 http://localhost:20128/v1/models`. Ako radi sa `-4`, ali ne uspije bez, imate IPv6 neusklađenost povezivanja.
+2. **Trajni popravak:** Eksplicitno se povežite na IPv4 koristeći `-p 127.0.0.1:20128:20128` u vašoj `docker run` naredbi:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   Time se nameće povezivanje putem IPv4 te se ujedno izbjegava izlaganje proxy poslužitelja na svim mrežnim sučeljima računala.
+
+   Ovo prisiljava IPv4 vezanje i također izbjegava izlaganje proxyja na svim glavnim sučeljima.
 
 ---
 
-### CLI alat prikazuje da nije instaliran
+### Alat CLI pokazuje da nije instaliran
 
-1. Provjerite polja izvršnog okruženja: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. Za prijenosni način rada: upotrijebite cilj slike `runner-cli` (uključeni CLI alati)
-3. Za način rada s montiranjem s glavnog računala: postavite `CLI_EXTRA_PATHS` i montirajte direktorij binarnih datoteka glavnog računala samo za čitanje
-4. Ako je `installed=true`, a `runnable=false`: binarna datoteka pronađena je, ali nije prošla provjeru ispravnosti
+1. Provjerite polja vremena izvođenja: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
+2. Za prijenosni način rada: koristite ciljanu sliku `runner-cli` (u paketu CLIs)
+3. Za način montiranja hosta: postavite `CLI_EXTRA_PATHS` i montirajte host bin direktorij kao samo za čitanje
+4. Ako `installed=true` i `runnable=false`: binarna datoteka pronađena, ali nije prošla zdravstvenu provjeru
 
-### Brza provjera izvršnog okruženja
+### Brza provjera vremena izvođenja
 
 ```bash
 curl -s http://localhost:20128/api/cli-tools/codex-settings | jq '{installed,runnable,commandPath,runtimeMode,reason}'
@@ -500,18 +576,18 @@ Ako pružatelj opetovano prelazi u stanje OPEN:
 
 ---
 
-## Problemi s transkripcijom zvuka
+## Problemi s prijepisom zvuka
 
-### Pogreška „Nepodržani model”
+### Pogreška "Nepodržani model".
 
-- Upotrijebite ID modela čiji je prvi segment pružatelj za kojeg imate vjerodajnice (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Samostalni `deepgram/nova-3` zahtijeva izvorni ključ za Deepgram.
-- Provjerite je li pružatelj povezan u odjeljku **Nadzorna ploča → Pružatelji**
+- Upotrijebite ID modela čiji je prvi segment pružatelj za kojeg imate vjerodajnice (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`) ili onaj koji drugi povezani pružatelj također navodi.
+- Provjerite je li davatelj povezan** Nadzorna ploča → pružatelji usluga**
 
-### Transkripcija je prazna ili ne uspijeva
+### Transkripcija se vraća prazna ili ne uspijeva
 
-- Provjerite podržane formate zvuka: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- Provjerite je li veličina datoteke unutar ograničenja pružatelja (obično < 25MB)
-- Provjerite valjanost API ključa pružatelja na njegovoj kartici
+- Provjerite podržane audio formate: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
+- Provjerite je li veličina datoteke unutar ograničenja pružatelja (obično < 25 MB)
+- Provjerite valjanost API ključa pružatelja usluga na kartici pružatelja usluga
 
 ---
 
@@ -669,96 +745,96 @@ Ovaj odjeljak možete zanemariti ako iza OmniRoutea ne pokrećete RAG ili agents
 
 ---
 
-## Poznati problemi u v3.8.0
+## v3.8.0 Poznati problemi
 
-Problemi specifični za izdanje v3.8.0 i njihova trenutačna zaobilazna rješenja. Ako ispravak bude uključen u kasniju zakrpu, unos će biti ažuriran ili uklonjen.
+Problemi specifični za izdanje v3.8.0 i njihova trenutačna rješenja. Ako se popravak nađe u kasnijoj zakrpi, unos će se ažurirati ili ukloniti.
 
-### Neuspješna autentifikacija za Devin CLI
+### Devin CLI neuspjesi autentifikacije
 
 **Simptomi:**
 
-- „Devin CLI nije pronađen” ili „autentifikacija nije uspjela” pri pozivanju alata koje podržava Devin
-- Provjera CLI-ja tijekom izvođenja prijavljuje `installed=false`
+- "Devin CLI nije pronađen" ili "auth failed" prilikom pozivanja alata podržanih Devinom
+- CLI runtime check izvješća `installed=false`
 
 **Uzroci:**
 
-- `CLI_DEVIN_BIN` pokazuje na putanju koja ne postoji
+- `CLI_DEVIN_BIN` ukazuje na put koji ne postoji
 - Devin CLI nije instaliran na glavnom računalu
 
-**Rješenje:**
+**Popraviti:**
 
 1. Instalirajte Devin CLI za svoju platformu
-2. Postavite `CLI_DEVIN_BIN=/usr/local/bin/devin` (ili stvarnu putanju) u `.env`
-3. Ponovno pokrenite OmniRoute i ponovno testirajte putem **Nadzorna ploča → CLI alati**
+2. Postavite `CLI_DEVIN_BIN=/usr/local/bin/devin` (ili pravi put) u `.env`
+3. Ponovno pokrenite OmniRoute i ponovno testirajte iz** Nadzorna ploča → CLI**
 
-### Model je zaglavljen u razdoblju mirovanja (ručno ponovno postavljanje)
-
-**Simptomi:**
-
-- Model ostaje naveden kao model u razdoblju mirovanja čak i nakon isteka vremena
-- Zahtjevi i dalje preskaču model pri kombiniranom usmjeravanju unatoč tome što je vremenska oznaka u prošlosti
-
-**Ručno ponovno postavljanje:**
-
-- **Nadzorna ploča:** **Postavke → Razdoblja mirovanja modela** → kliknite **Ponovno omogući** na zahvaćenoj kartici
-- **API:** `DELETE /api/resilience/model-cooldowns` sa zaglavljima za administratorsku autentifikaciju
-
-### Povezivanje s pružateljem Command Code ne uspijeva uz 403
+### Hlađenje modela zapelo (ručno resetiranje)
 
 **Simptomi:**
 
-- Pogreška 403 pri testiranju veze s pružateljem Command Code
-- Kartica pružatelja prikazuje „neovlašteno” nakon novog dodavanja
+- Model ostaje na popisu u hlađenju čak i nakon isteka vremena isteka
+- Zahtjevi i dalje preskaču model u kombiniranom usmjeravanju unatoč tome što je vremenska oznaka u prošlosti
 
-**Uzrok:** OAuth tijek nije dovršen (povratni poziv nije primljen ili token nije trajno spremljen).
+**Ručno resetiranje:**
 
-**Rješenje:**
+- **Nadzorna ploča:**** Postavke → Model Cooldowns** → klik** Ponovno uključi** na zahvaćenu karticu
+- **API:** `DELETE /api/resilience/model-cooldowns` sa zaglavljima autentifikacije upravljanja
 
-- Pokrenite `omniroute providers` iz CLI-ja kako biste ponovno pokrenuli OAuth tijek ili
-- Ponovno pokrenite OAuth putem **Nadzorna ploča → Pružatelji → Command Code → Ponovno poveži**
-
-### ModelScope vraća agresivna razdoblja mirovanja za 429
+### Veza pružatelja koda naredbe ne uspijeva s 403
 
 **Simptomi:**
 
-- Vrlo kratka ili trenutačna razdoblja mirovanja na ModelScopeu nakon malog naleta zahtjeva
-- Kombinirano usmjeravanje preskače ModelScope ranije nego što se očekuje
+- 403 prilikom testiranja veze pružatelja naredbenog koda
+- Kartica pružatelja usluga prikazuje "neovlašteno" nakon novog dodavanja
 
-**Uzrok:** ModelScope šalje zaglavlja `Retry-After` specifična za pružatelja. v3.8.0 sadrži namjensku obradu tih zaglavlja, pa ih starije verzije pogrešno tumače kao općenite pokazatelje ograničenja učestalosti.
+**Uzrok:** OAuth tok nije dovršen (povratni poziv nije primljen ili token nije postojao).
 
-**Rješenje:**
+**Popraviti:**
 
-- Provjerite upotrebljavate li v3.8.0 ili noviju verziju
-- Provjerite je li prekidač `useUpstream429BreakerHints` omogućen pod **Postavke → Otpornost**
+- Pokrenite `omniroute providers` iz CLI za ponovno pokretanje OAuth toka, ili
+- Ponovno pokrenite OAuth iz** Nadzorna ploča → pružatelji usluga → kod naredbe → Ponovno povezivanje**
 
-### OMNIROUTE_WS_BRIDGE_SECRET nedostaje u produkciji
+### ModelScope vraća agresivnih 429 hlađenja
 
 **Simptomi:**
 
-- Pogreška 401 pri svakom zahtjevu prema Codex/Responses WebSocket mostu kada se sustav izvodi na udaljenom produkcijskom glavnom računalu
-- Rukovanje WebSocket mosta prekida se odmah nakon povezivanja
+- Vrlo kratka ili trenutna hlađenja na ModelScope nakon malog niza zahtjeva
+- Kombinirano usmjeravanje preskače ModelScope ranije od očekivanog
 
-**Uzrok:** Varijabla okruženja `OMNIROUTE_WS_BRIDGE_SECRET` nedostaje u produkcijskom okruženju.
+**Uzrok:** ModelScope emitira `Retry-After` zaglavlja specifična za pružatelja usluga. v3.8.0 isporučuje namjensko rukovanje za ta zaglavlja, tako da su ih starije verzije pogrešno protumačile kao generičke savjete za ograničenje brzine.
 
-**Rješenje:**
+**Popraviti:**
 
-1. Generirajte nasumičnu tajnu: `openssl rand -hex 32`
-2. Postavite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` u okruženju produkcijskog poslužitelja (i na svakom klijentu koji komunicira s mostom)
+- Provjerite jeste li na v3.8.0 ili novijoj verziji
+- Provjerite je li `useUpstream429BreakerHints` prekidač omogućen pod** Postavke → otpornost**
+
+### OMNIROUTE_WS_BRIDGE_SECRET nedostaje u proizvodnji
+
+**Simptomi:**
+
+- 401 na svakom zahtjevu Codex/Responses WebSocket mosta kada se izvodi na udaljenom proizvodnom hostu
+- WebSocket bridge rukovanje se zatvara odmah nakon povezivanja
+
+**Uzrok:** `OMNIROUTE_WS_BRIDGE_SECRET` env var nedostaje u proizvodnom okruženju.
+
+**Popraviti:**
+
+1. Generirajte slučajnu tajnu: `openssl rand -hex 32`
+2. Postavite `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` u env proizvodnog poslužitelja (i bilo kojeg klijenta koji razgovara s mostom)
 3. Ponovno pokrenite OmniRoute
 
-### Responses API: pozadinski način rada degradiran je na sinkroni
+### Responses API: `background: true` ne uspijeva ili se ignorira
 
 **Simptomi:**
 
-- Zabilježeno je upozorenje: `background mode degraded to synchronous`
-- Zahtjev s `background: true` vraća uobičajeni sinkroni odgovor umjesto identifikatora pozadinskog zadatka
+- Zahtjev `background: true` bez strujanja ne uspijeva s 502 na OpenAI vezi, krajnjoj točki prilagođenih odgovora ili Trajnom okretanju poslužitelja aplikacije Codex
+- Drugi pružatelj vraća normalan sinkroni odgovor umjesto rukovanja pozadinskim poslom; kada zahtjev prođe kroz Chat Completions, dnevnik prikazuje `BACKGROUND_DEGRADE provider=... model=...`
 
-**Uzrok:** v3.8.0 namjerno degradira `background: true` na Responses API-ju na sinkrono izvršavanje uz izdavanje upozorenja. Potpuno asinkrono pozadinsko izvršavanje planirano je za buduće izdanje.
+**Uzrok:** OmniRoute još ne podržava pozadinsko izvršavanje. Odbacuje nedovršeni odgovor koji pruža pružatelj odgovora i uklanja `background` za druge pružatelje.
 
-**Rješenje:**
+**Popraviti:**
 
-- Prilagodite klijent tako da poziva bez `background` ili
-- Pričekajte kasnije izdanje koje donosi potpuni asinkroni pozadinski način rada (pratite dnevnik promjena)
+- Pošaljite zahtjev sa `stream: true` ili bez `background`
+- Nemojte automatski ponovno pokušavati 502: davatelj možda još uvijek radi, a naplata je prvi zadatak
 
 ---
 

@@ -31,7 +31,7 @@ Protože `codex-app-server` nikdy nepřehraje token, nenese upozornění na pou�
                              read by the sidecar's codex app-server)
 ```
 
-- Sajdkára poslouchá** pouze** na interní síti pro vytváření zpráv (`ws://codex-app-server:1456`) za tokenem schopností. To je** nikdy** zveřejněny na hostiteli nebo na internetu.
+- Sajdkára poslouchá** pouze** v interní síti pro vytváření zpráv (`ws://codex-app-server:1456`) za tokenem schopností. To je** nikdy** zveřejněny na hostiteli nebo na internetu.
 - Postranní vozík používá `omniroute:cli-no-docker`, postavený z cíle `runner-cli-no-docker`, který zahrnuje Codex CLI.
 
 ## 2. Spuštění
@@ -51,21 +51,37 @@ potřeba.
 
 1. Na řídicím panelu přidejte připojení pro**OpenAI Codex (aplikační server)** . Není vyžadován žádný klíč nebo token API (je to poskytovatel bez ověření — vlastní auth postranní vozík).
 2. Pokud je Codex CLI postranního vozíku** ještě není přihlášen** , kontrola stavu připojení hlásí _"běží, ale nejste přihlášeni"_ (nejedná se o červenou chybu ověření). Použití** Přihlaste se pomocí ChatGPT** : toto spustí standardní Codex device-OAuth ve vašem prohlížeči a poté zapíše `~/.codex/auth.json` do sdíleného svazku přes** Použít autorizaci** (stejné přihlášení slouží jak poskytovatelům `codex`, tak `codex-app-server` ).
-3. Po přihlášení spusťte test připojení. Vyžaduje `/readyz`, aby vrátilo HTTP 200 a OmniRoute přenos WebSocket, aby byl dostupný. Testuje `account/read` a hlásí požadavek na přihlášení, pokud je známo, že CLI je odhlášen. Neprůkazná sonda účtu může stále nechat testovací zelenou.
+3. Po přihlášení spusťte test připojení. Vyžaduje `/readyz`, aby vrátila HTTP 200 a OmniRoute přenos WebSocket, aby byl dostupný. Testuje `account/read` a hlásí požadavek na přihlášení, pokud je známo, že CLI je odhlášen. Neprůkazná sonda účtu může stále nechat testovací zelenou.
 
-Řídicí panel nikdy neruší zdravou existující `~/.codex/auth.json` — zapisuje pouze tehdy, když soubor chybí nebo je jeho token zastaralý (vždy se bere záloha).
+Řídicí panel nikdy neruší zdravou existující `~/.codex/auth.json` — zapisuje pouze v případě, že soubor chybí nebo je jeho token zastaralý (vždy se bere záloha).
 
 ### Využití účtu a kreditů
 
-OTEVŘENO** Limity použití → poskytovatele** zobrazit okna používání přihlášeného účtu Codex App Server, zůstatek zaplaceného kreditu a kredity pro resetování, pokud je poskytuje Codex. To také funguje pro připojení Codex explicitně nakonfigurovaná pro použití transportu App Server. Přihlaste se k řídicímu panelu, poté vyberte a potvrďte vložený kredit ve výběru kreditu, abyste resetovali limity využití účtu App Server. Klienti API potřebují pověření pro správu, aby mohli vypisovat nebo splácet bankovní kredity. Verze nebo účty App Server, které vynechávají podrobnosti o resetování kreditu, mohou zobrazovat počet, aniž by nabízely reset.
+OTEVŘENO** Limity použití → poskytovatele** zobrazit okna používání přihlášeného účtu Codex App Server, zůstatek zaplaceného kreditu a kredity pro resetování, pokud je poskytuje Codex. To také funguje pro připojení Codex explicitně nakonfigurovaná pro použití transportu App Server. Přihlaste se do řídicího panelu, poté vyberte a potvrďte vložený kredit ve výběru kreditu, abyste resetovali limity využití účtu App Server. Klienti API potřebují pověření pro správu, aby mohli vypsat nebo splatit bankovní kredity. Verze nebo účty App Server, které vynechávají podrobnosti o resetování kreditu, mohou zobrazovat počet, aniž by nabízely reset.
 
-Potvrzený reset ve výchozím nastavení nevymaže místní kvótu OmniRoute pro připojení: cooldown běží až do konce. Zapněte příznak funkce `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, abyste jej vymazali, a zámek modelu Codex kvóty pro připojení, jakmile nové čtení ze stejného démona a účtu oznámí, že je opět povoleno běžné použití.
+Potvrzený reset ve výchozím nastavení nevymaže místní kvótu OmniRoute pro připojení: cooldown běží až do konce. Zapněte příznak funkce `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, abyste jej vymazali, a zámek Codex kvóty-rodiny modelu připojení, jakmile nové čtení ze stejného démona a účtu oznámí, že je opět povoleno běžné použití.
+
+### Příkazy spouštěné samotným Codex
+
+Ve výchozím nastavení Codex nespouští příkazy na hostiteli aplikačního serveru: OmniRoute spouští každé vlákno bez spouštěcího prostředí, takže zde Codex nemůže spouštět své vlastní příkazy, upravovat soubory ani otevírat obrázky. Nástroje vašeho klienta fungují jako obvykle. To vyžaduje Codex CLI 0.125.0 nebo novější na aplikačním serveru. Starší CLI ignoruje nastavení a ponechává si k dispozici své vlastní nástroje. Toto nastavení neřídí servery MCP, které přidáte do vlastního `config.toml` aplikačního serveru.
+
+Chcete-li tam nechat Codex spouštět příkazy, nastavte `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true` nebo `codexAppServerAllowCommands: "true"` v `providerSpecificData` připojení. Každý klient, který může používat tohoto poskytovatele, pak může mít spuštěné příkazy, takže spouštějte app-server jako uživatel, který může číst pouze to, co tyto příkazy potřebují.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (nebo `codexAppServerSandbox`) nastavuje limity těchto příkazů. Nezapne je ani nevypne:
+
+| Hodnota                       | Co umí příkazy                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `read-only`                   | Přečtěte si každý soubor, který může uživatel app-serveru číst. Nepište nic.                        |
+| `workspace-write` _(výchozí)_ | Totéž čte a zapisuje do pracovního adresáře (`OMNIROUTE_CODEX_APPSERVER_CWD`) a dočasných adresářů. |
+| `danger-full-access`          | Žádné pískoviště.                                                                                   |
+
+Vlákna jsou pomíjivá: Codex je neukládá na disk aplikačního serveru, takže je `codex resume` nenajde. Vlákna uložená dřívější verzí OmniRoute zůstanou na tomto disku.
 
 ### Trvalý režim
 
 Odešlete `persistent_mode: true` (nebo `reasoning.effort: "persistent"`) na `POST /v1/responses`, abyste nechali otočku běžet až 24 hodin. Na aplikačním serveru musí běžet Codex CLI 0.178.0 nebo novější, musí být přihlášen a uvádět `persistent` mezi podporované aktivity modelu. Jinak požadavek selže s chybovým kódem `persistent_*` před začátkem tahu.
 
-U požadavku bez streamování přidejte `background: true`, abyste získali zpět ID odpovědi, zatímco kolo běží. Použijte toto ID ke čtení stavu, zrušení odbočení nebo řízení. Viz [Pozadí a trvalé odpovědi](../reference/API_REFERENCE.md#background-and-persistent-responses).
+Odešlete žádost pomocí `stream: true`. Nestreamovaný požadavek s `background: true` selže s 502, zatímco zatáčka stále běží a běžící zatáčka zatím nelze přečíst, zrušit nebo řídit pomocí id. Viz [Pozadí a trvalé odpovědi](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scénáře nasazení
 

@@ -4,11 +4,9 @@
 
 ---
 
-Ang AgentBridge ay ang MITM (Man-in-the-Middle) proxy ng OmniRoute na humaharang sa trapikong HTTPS mula sa mga IDE AI agent at muling niruruta ito sa pamamagitan ng pinag-isang routing engine ng OmniRoute. Sinusuportahan nito ang **10 IDE agent** — Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Cursor, Zed, Claude Code, Open Code, at Trae (iniimbestigahan) — kaya ang OmniRoute ang MITM proxy na may pinakamalawak na saklaw para sa mga AI coding assistant sa merkado.
+AgentBridge ay ang MITM (Man-in-the-Middle) proxy ni OmniRoute. Hinaharang nito ang trapiko HTTPS mula sa mga ahente IDE AI, itinatala ito sa Inspektor ng Trapiko at ipinapadala ang mga kahilingan na may modelong pagmamapa sa pamamagitan ng routing engine ng OmniRoute. Gumagana ang pagmamapa ng modelo para sa Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code at Open Code. Para sa Kiro, AgentBridge ay humarang lamang `api.anthropic.com`, hindi ang mga host na ipina-publish ng Kiro. Cursor at Zed ay nakukuha lamang, at si Trae ay nasa ilalim pa rin ng imbestigasyon. Ang §4 ay may mga detalye para sa bawat ahente.
 
-**Lokasyon ng dashboard:** `/dashboard/tools/agent-bridge`
-**Grupo sa sidebar:** Mga Tool (pagkatapos ng Mga Cloud Agent)
-**Tingnan din:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — subaybayan ang lahat ng naharang na trapiko nang real-time; `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi kino-compile sa `/docs`) — ang Linux TPROXY transparent-decrypt capture mode na pinapagana ng route na `/api/tools/agent-bridge/tproxy`.
+**Lokasyon ng dashboard:** `/dashboard/tools/agent-bridge`** Grupo sa sidebar:** Mga Tool (pagkatapos ng Cloud Agents)** Tingnan din ang:** [`TRAFFIC_INSPECTOR.md`](./TRAFFIC_INSPECTOR.md) — subaybayan ang lahat ng naharang na trapiko sa real-time; `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi pinagsama sa `/docs`) — ang Linux TPROXY transparent-decrypt capture mode na hinihimok ng `/api/tools/agent-bridge/tproxy` route.
 
 ---
 
@@ -16,14 +14,14 @@ Ang AgentBridge ay ang MITM (Man-in-the-Middle) proxy ng OmniRoute na humaharang
 
 ### Ano ang AgentBridge?
 
-Kapag ang isang IDE agent (hal., GitHub Copilot, Cursor, Claude Code) ay tumawag ng API, direktang kumokonekta ito sa upstream AI provider (OpenAI, Anthropic, atbp.). Hinaharang AgentBridge ang koneksyon na iyon nang malinaw sa antas TLS — nang hindi nangangailangan ng anumang pagbabago sa configuration ng ahente — at muling isinulat ang kahilingan sa pamamagitan ng OmniRoute.
+Kapag ang isang IDE agent (hal., GitHub Copilot, Cursor, Claude Code) ay tumawag ng API, direktang kumokonekta ito sa upstream AI provider (OpenAI, Anthropic, atbp.). Hinaharang AgentBridge ang koneksyon na iyon nang malinaw sa antas TLS — nang hindi nangangailangan ng anumang pagbabago sa configuration ng ahente. Ang isang kahilingan na ang modelo ay may naka-save na pagmamapa ay napupunta sa OmniRoute; anumang iba pang kahilingan ay magpapatuloy sa orihinal na provider na hindi nagbabago.
 
 Nangangahulugan ito na maaari mong:
 
-- **I-rerouting ang sinumang ahente sa alinmang provider** : kausap ni Copilot si OpenAI? I-redirect ito sa Anthropic Claude, Gemini, o alinman sa 590 provider ng OmniRoute.
-- **Ilapat ang mga pagmamapa ng modelo** : `gemini-3-flash` → `claude-sonnet-4.7` nang malinaw sa antas ng handler.
+- **I-rerouting ang isang ahente sa ibang provider** (para sa mga ahente na sumusuporta sa pagmamapa, tingnan ang §4): humihingi Copilot ng modelong OpenAI ? Ipadala ito sa Anthropic Claude, Gemini, o alinman sa 590 provider ng OmniRoute.
+- **Ilapat ang mga pagmamapa ng modelo** : `gemini-3-flash` → `claude-sonnet-4.7`, nang hindi binabago ang ahente.
 - **Obserbahan ang lahat ng trapiko ng ahente** : bawat naharang na kahilingan ay nai-publish sa [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
-- **Ilapat ang OmniRoute resilience** : combo routing, circuit breaker, fallbacks, at cost tracking work para din sa trapiko IDE agent.
+- **Ilapat ang OmniRoute resilience** : combo routing, circuit breaker, fallbacks, at cost tracking work para din sa mga naka-map na kahilingan.
 
 ### Pagpoposisyon kumpara sa merkado
 
@@ -31,10 +29,10 @@ Nangangahulugan ito na maaari mong:
 | -------------------- | :-----: | :------: | :-------------: | :-----------------------: |
 | Antigravity          |    ✓    |    ✓     |        —        |             ✓             |
 | GitHub Copilot       |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)           |    ✓    |    ✓     |        —        |             ✓             |
+| Kiro (AWS)           |    ✓    |    ✓     |        —        | Limitado (tingnan ang §4) |
 | OpenAI Codex         |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE           |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industriya       |    —    |    ✓     |        —        |             ✓             |
+| Cursor IDE           |    ✓    |    ✓     |        —        |       Kunin lamang        |
+| Zed Industriya       |    —    |    ✓     |        —        |       Kunin lamang        |
 | Claude Code          |    —    |    —     |        ✓        |             ✓             |
 | Buksan ang Code      |    —    |    —     |        ✓        |             ✓             |
 | Trae                 |    —    |    —     |        —        |     🔍 Nag-iimbestiga     |
@@ -52,56 +50,42 @@ Nangangahulugan ito na maaari mong:
 ### 2.1 Pangkalahatang-ideya ng mga bahagi
 
 ```
-IDE Agent (VS Code / Cursor / atbp.)
+IDE Agent (VS Code / Cursor / etc.)
     │  HTTPS (port 443)
     ▼
-/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← Pag-redirect ng DNS
+/etc/hosts — 127.0.0.1 api.githubcopilot.com   ← DNS redirect
     │
     ▼
 src/mitm/server.cjs  (port 443, CJS child process)
-    │  tinutukoy ang target gamit ang Host header SNI
-    │  bumubuo ng TLS cert para sa bawat SNI na nilagdaan ng AgentBridge CA
-    ├── Tugma sa bypass list? → TCP passthrough (walang pag-decrypt)
-    ├── Tugma sa target? → fetch → OmniRoute router (port 20128)
+    │  resolves target by Host header SNI
+    │  generates per-SNI TLS cert signed by AgentBridge CA
+    ├── Bypass list match? → TCP passthrough (no decrypt)
+    ├── Target match, no saved mapping? → original provider, unchanged
+    ├── Target match and saved mapping? → fetch → OmniRoute router (port 20128)
     │       └── handler.intercept() — TypeScript
-    │               ├── maskSecrets() sa request body/mga header
-    │               ├── TrafficBuffer.push() — inilalathala sa Traffic Inspector
+    │               ├── maskSecrets() on request body/headers
+    │               ├── TrafficBuffer.push() — publishes to Traffic Inspector
     │               └── fetchRouter() → /v1/chat/completions
-    └── Walang tugma? → TCP passthrough (walang pag-decrypt)
+    └── No match? → TCP passthrough (no decrypt)
 ```
 
 ### 2.2 MITM server (`src/mitm/server.cjs`)
 
-Tumatakbo ang pangunahing MITM server bilang Node.js CJS child process (upang maiwasang muling isulat ang kasalukuyang CJS codebase). Ito ay:
+Ang core MITM server ay tumatakbo bilang isang Node.js CJS child na proseso (upang maiwasan ang muling pagsusulat ng umiiral CJS codebase). ito:
 
 - Nakikinig sa port 443 (nangangailangan ng pribilehiyo o `authbind`/`setcap`)
 - Tumatanggap ng mga CONNECT tunnel mula sa OS (sa pamamagitan ng `/etc/hosts` DNS redirect)
-- Bumubuo ng mga TLS certificate para sa bawat SNI na nilagdaan ng AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
-- Tinutukoy ang target na agent gamit ang Host header sa pamamagitan ng registry na `targets/index.ts`
-- Ipinapasa sa TypeScript handler layer sa pamamagitan ng HTTP patungo sa `http://127.0.0.1:20128`
+- Bumubuo ng mga per-SNI TLS certificate na nilagdaan ng AgentBridge CA (`DATA_DIR/mitm/ca.crt`)
+- Niresolba ang target na ahente sa pamamagitan ng Host header sa pamamagitan ng `targets/index.ts` registry
+- Nagpapadala sa TypeScript handler layer sa pamamagitan HTTP hanggang `http://127.0.0.1:20128`
 
-Nilo-load ang `TARGET_HOSTS` mula sa `DATA_DIR/mitm/targets.json` (isinusulat ng `targets/index.ts` sa pag-boot), na nagbibigay-daan sa mga dinamikong update nang hindi nire-restart ang CJS server.
+`TARGET_HOSTS` ay na-load mula sa `DATA_DIR/mitm/targets.json` (isinulat ni `targets/index.ts` sa boot), na nagpapahintulot sa mga dynamic na update nang hindi na-restart ang CJS server.
 
-> **Modelo ng root CA (#6684).** Ang paglalarawan sa itaas tungkol sa certificate para sa bawat SNI na nilagdaan ng isang CA
-> ay ang persistent na modelo ng root CA na idinagdag sa #6684 (`src/mitm/cert/rootCa.ts` +
-> `src/mitm/_internal/rootCaShim.cjs`, na muling ginagamit ang CA/leaf crypto na napatunayan na
-> para sa TPROXY sa `src/mitm/tproxy/dynamicCert.ts`) — pinapalitan nito ang
-> mas lumang nag-iisang static at self-signed na leaf (`src/mitm/cert/generate.ts`, na
-> nakalaan pa rin para lamang sa mga antigravity host) na ipinahihiwatig ng isang pares na
-> `server.crt`/`server.key` sa disk. **Gawi sa migration**: awtomatikong makukuha ng bagong
-> installation (walang dating `server.crt`) ang modelo ng root CA; patuloy namang gagamitin
-> ng installation na nagtitiwala na sa lumang static leaf ang certificate na iyon hanggang
-> itakda ng operator ang `MITM_ROOT_CA_ENABLED=true` at i-restart ang bridge
-> (`src/mitm/cert/migration.ts` ang purong decision function — ang isang pinagkakatiwalaang
-> MITM CA na maaaring lumagda ng leaf para sa **anumang** host ay higit na makapangyarihan
-> kaysa sa lumang fixed-SAN leaf, kaya hindi kailanman tahimik ang pagpapalit para sa isang
-> installation na nagtitiwala na rito). Ini-install ang CA cert sa parehong
-> `omniroute-mitm.crt` trust-store slot na ginamit ng lumang leaf
-> (`cert/install.ts::installCaCert`) — hindi kailangan ang paglilinis ng dual trust.
+> **Root-CA model (#6684).** Ang per-SNI-cert-signed-by-a-CA na paglalarawan sa itaas ay ang paulit-ulit na root-CA na modelo na idinagdag sa #6684 (`src/mitm/cert/rootCa.ts` + `src/mitm/_internal/rootCaShim.cjs`, muling ginagamit ang CA/leaf crypto na napatunayan na para sa TPROXY sa `src/mitm/tproxy/dynamicCert.ts`) — pinapalitan nito ang mas lumang solong static na self-signed na dahon (`src/mitm/cert/generate.ts`, nasasakupan pa rin sa anti-agravity na disk na host) / `server.crt` bar `server.key` nagpapahiwatig.** Pag-uugali ng migrasyon** : ang isang bagong pag-install (walang naunang `server.crt`) ay awtomatikong nakakakuha ng root-CA na modelo; isang pag-install na pinagkakatiwalaan na ang lumang static na dahon ay patuloy na ginagamit ito hanggang sa itakda ng operator `MITM_ROOT_CA_ENABLED=true` at i-restart ang tulay (`src/mitm/cert/migration.ts` ay ang purong pagpapasya function — isang pinagkakatiwalaang MITM CA na maaaring pumirma ng isang dahon para sa** anuman** Ang host ay materyal na mas malakas kaysa sa lumang fixed-SAN leaf, kaya ang switch ay hindi kailanman tahimik para sa isang pinagkakatiwalaang pag-install). Ini-install ng CA cert sa parehong `omniroute-mitm.crt` trust-store slot ang lumang dahon na ginamit (`cert/install.ts::installCaCert`) — hindi kailangan ng dual-trust cleanup.
 
-### 2.3 Batayang handler (`src/mitm/handlers/base.ts`)
+### 2.3 Handler base (`src/mitm/handlers/base.ts`)
 
-Lahat ng agent handler ay nag-e-extend sa `MitmHandlerBase`:
+Lahat ng mga humahawak ng ahente ay nagpapalawig ng `MitmHandlerBase`:
 
 ```ts
 export abstract class MitmHandlerBase {
@@ -114,15 +98,15 @@ export abstract class MitmHandlerBase {
     mappedModel: string
   ): Promise<void>;
 
-  // Mga protected helper: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
+  // Protected helpers: fetchRouter, pipeSSE, hookBufferStart, hookBufferUpdate
 }
 ```
 
-Tinatawag ng bawat handler ang `hookBufferStart()` bago mag-proxy at ang `hookBufferUpdate()` kapag nakumpleto na. Nagpapadala ang mga ito ng mga entry na `InterceptedRequest` sa `globalTrafficBuffer` (tingnan ang [Traffic Inspector](./TRAFFIC_INSPECTOR.md) §4).
+Ang bawat handler ay tumatawag `hookBufferStart()` bago mag-proxy at `hookBufferUpdate()` kapag kumpleto na. Itinutulak ng mga ito ang `InterceptedRequest` entry sa `globalTrafficBuffer` (tingnan [ang Traffic Inspector](./TRAFFIC_INSPECTOR.md) §4).
 
-### 2.4 Registry ng mga target (`src/mitm/targets/`)
+### 2.4 Mga target na pagpapatala (`src/mitm/targets/`)
 
-May deklaratibong target file ang bawat agent:
+Ang bawat ahente ay may deklaratibong target na file:
 
 ```ts
 // src/mitm/targets/copilot.ts
@@ -138,25 +122,25 @@ export const COPILOT_TARGET: MitmTarget = {
 };
 ```
 
-Ini-export ng registry (`targets/index.ts`) ang `ALL_TARGETS` at ginagawa nito ang `DATA_DIR/mitm/targets.json` sa pag-boot.
+Ang registry (`targets/index.ts`) ay nag-e-export `ALL_TARGETS` at naglalabas ng `DATA_DIR/mitm/targets.json` sa boot.
 
-### 2.5 Passthrough at bypass list (`src/mitm/passthrough.ts`)
+### 2.5 Listahan ng passthrough at bypass (`src/mitm/passthrough.ts`)
 
-**Bypass list** (sinusuri muna, at may prayoridad kaysa sa pagtutugma ng target):
+**Listahan ng bypass** (may check muna, nang una kaysa sa target na tugma):
 
-- Mga default na pattern: mga banking host, `.gov.`, mga OAuth/SSO provider (Okta, Auth0), atbp.
-- Mga pattern ng user: nakaimbak sa DB table na `agent_bridge_bypass`
-- Nakakatanggap ang mga bina-bypass na host ng transparent na TCP tunnel — **hindi kailanman dine-decrypt** ang TLS
+- Mga default na pattern: banking host, `.gov.`, OAuth/SSO providers (Okta, Auth0), atbp.
+- Mga pattern ng user: nakaimbak sa DB table `agent_bridge_bypass`
+- Ang mga na-bypass na host ay makakatanggap ng isang transparent TCP tunnel — TLS is** hindi kailanman na-decrypt**
 
-**Default na passthrough** (walang tugma sa target at wala sa bypass):
+**Default ng passthrough** (walang target na tugma at wala sa bypass):
 
-- Nakakatanggap din ng TCP tunnel — hindi kailanman pinuputol ang mga koneksyon
-- Pinipigilan ang AgentBridge na gambalain ang pangkalahatang HTTPS traffic ng system
+- Tumatanggap din ng TCP tunnel Ang mga koneksyon — ay hindi kailanman nasira
+- Pinipigilan ang AgentBridge na makagambala sa pangkalahatang trapiko HTTPS ng system
 
-Prayoridad sa routing:
+Pangunahing ruta:
 
 ```
-bypass list → pagtutugma ng target → passthrough
+bypass list → target match → passthrough
 ```
 
 ### 2.6 Upstream CA cert (`src/mitm/upstreamTrust.ts`)
@@ -167,20 +151,17 @@ Para sa mga corporate network environment na may custom na CA:
 AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 ```
 
-Kapag itinakda, kino-configure nito ang global dispatcher ng `undici` gamit ang karagdagang CA cert, na nagbibigay-daan sa AgentBridge na maabot ang mga upstream provider sa pamamagitan ng mga corporate TLS termination proxy.
+Kapag nakatakda, kino-configure ang global dispatcher ng `undici` na may dagdag na CA cert, na nagbibigay-daan AgentBridge na maabot ang mga upstream provider sa pamamagitan ng corporate TLS termination proxies.
 
-### 2.7 Pagtatakip ng mga secret (`src/mitm/maskSecrets.ts`)
+### 2.7 Lihim na masking (`src/mitm/maskSecrets.ts`)
 
-Inilalapat ang hiwalay na clean-room scanner sa mga request body at credential header
-**bago** mapunta ang mga ito sa buffer ng Traffic Inspector o sa anumang log. Nagsasagawa ito ng iisang linear pass:
+Inilapat ang independiyenteng scanner ng malinis na silid upang humiling ng mga katawan at mga header ng kredensyal** dati** pumapasok sila sa buffer ng Traffic Inspector o anumang log. Nagsasagawa ito ng isang linear pass:
 
-- Mga token na may prefix na `sk-` / `ak-` / `pk-` (istilong OpenAI/Anthropic)
-- Mga credential na RFC 6750 `Authorization: Bearer <token>`, na inuuna ang buong token
-- Mga generic na mahaba at opaque na token (≥40 character), kabilang ang mga anyong may tuldok at padding
+- `sk-` / `ak-` / `pk-` na mga prefix na token (OpenAI/Anthropic-style)
+- RFC 6750 `Authorization: Bearer <token>` na mga kredensyal, na may buong-token na prioridad
+- Mga generic na mahahabang opaque na token (≥ 40 chars), kasama ang mga tuldok at padded na form
 
-Ginagawang lowercase ng `sanitizeHeaders()` ang mga pangalan na pinanatili, pinagsasama ang mga array value sa paraang deterministiko, inaalis ang
-pinagsasaluhang denylist para sa hop-by-hop/framing (kabilang ang proxy authentication), ganap na nire-redact ang `cookie` at
-`set-cookie`, at ipinapasa ang mga credential value sa scanner.
+Binabawasan ng `sanitizeHeaders()` ang mga pinananatiling pangalan, isinasama ang mga halaga ng array nang deterministiko, ibinabagsak ang ibinahaging hop-by-hop/framing denylist (kabilang ang pagpapatotoo ng proxy), ganap na i-redact `cookie` at `set-cookie`, at itinatalaga ang mga halaga ng kredensyal sa scanner.
 
 ---
 
@@ -193,7 +174,7 @@ Gamitin ang AgentBridge Server Card sa `/dashboard/tools/agent-bridge`:
 | Aksyon               | Paglalarawan                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Simulan ang Server   | Nagbubunga ng `src/mitm/server.cjs` sa port 443. Sa ilalim ng modelong root-CA, lumilikha ito ng `ca.crt` sa unang pagsisimula at nagtitiwala sa aktibong cert kapag may available na sudo password                                                                                                                                                                                                                              |
-| Itigil ang Server    | Magalang na isinasara ang proseso ng bata                                                                                                                                                                                                                                                                                                                                                                                        |
+| Itigil ang Server    | Magiliw na isinara ang proseso ng bata                                                                                                                                                                                                                                                                                                                                                                                           |
 | I-restart ang Server | Ihinto ang pagsisimula + (kumukuha ng mga pagbabago sa target at isang muling nabuong cert)                                                                                                                                                                                                                                                                                                                                      |
 | Trust Cert           | Ini-install ang aktibong cert sa OS trust store: `DATA_DIR/mitm/ca.crt` sa ilalim ng root-CA model, `DATA_DIR/mitm/server.crt` sa isang legacy-leaf install                                                                                                                                                                                                                                                                      |
 | I-download ang Cert  | Nagda-download ng aktibong cert para sa manu-manong pag-install (`omniroute-mitm-ca.crt` = `ca.crt`, o `omniroute-mitm.crt` = `server.crt` sa isang legacy-leaf install)                                                                                                                                                                                                                                                         |
@@ -226,12 +207,14 @@ O gamitin ang button na "Trust Cert" sa dashboard (patakbuhin ang naaangkop na c
 
 #### IDEs na nakabatay sa elektron ay huwag pansinin ang OS trust store (`NODE_EXTRA_CA_CERTS`)
 
-Kapansin-pansin ang ilang IDEs —**Antigravity IDE** , at iba pang Electron / VS Code-derived app — bundle ng sarili nilang Node.js runtime na** hindi kumukunsulta sa OS trust store** para sa papalabas `fetch`/HTTPS. Ang pagtitiwala sa CA sa antas OS/NSS ay sapat na para sa katutubo ng IDE** backend** (hal. isang server ng wikang Go na gumagamit ng OS CA bundle. Ang isa sa Antigravity 2.25.0 sa macOS ay iniulat na tumanggi sa isang OS-trusted CA, tingnan ang Mga kilalang limitasyon sa §5), ngunit ang**Electron frontend** mabibigo pa rin ito TLS — lumalabas ito habang ang app ay _naka-log out_ o nagpapakita ng _"error sa koneksyon"_ kahit na ang MITM log ay nagpapakita ng mga bootstrap na tawag ng backend na bumabalik `200`. Dalawang hakbang ang kinakailangan, at parehong mahalaga:
+Kapansin-pansin ang ilang IDEs —**Antigravity IDE** , at iba pang Electron / VS Code-derived app — bundle ng sarili nilang Node.js runtime na** hindi kumukunsulta sa OS trust store** para sa papalabas `fetch` /HTTPS. Ang pagtitiwala sa CA sa antas OS/NSS ay sapat na para sa katutubo ng IDE** backend** (hal. isang server ng wikang Go na gumagamit ng OS CA bundle. Ang isa sa Antigravity 2.25.0 sa macOS ay iniulat na tumanggi sa isang OS-trusted CA, tingnan ang Mga kilalang limitasyon sa §5), ngunit ang**Electron frontend** mabibigo pa rin ito TLS — lumalabas ito habang ang app ay _naka-log out_ o nagpapakita ng _"error sa koneksyon"_ kahit na ang MITM log ay nagpapakita ng mga bootstrap na tawag ng backend na bumabalik `200`. Dalawang hakbang ang kinakailangan, at parehong mahalaga:
 
 1. Ituro ang runtime sa CA nang tahasan:
+
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
+
 2. **Ilunsad ang IDE mula sa shell na iyon.** Ang pagsisimula nito mula sa desktop icon / Dock / Start menu ay ginagawa** hindi** magmana ng mga pag-export ng shell, at nalalapat lang ang `~/.config/environment.d/*.conf` pagkatapos ng bagong graphical na pag-login. Ganap na umalis sa IDE first — Electron's singleton lock ay nangangahulugan na ang pangalawang paglulunsad ay nakatutok lamang sa kasalukuyang proseso at ang bagong kapaligiran ay hindi pinansin.
 
 Ang OS-trust + NSS na hakbang sa itaas ay nananatiling kinakailangan (ang Chromium network stack na ginagamit ng ilang auth flow ay nagbabasa ng per-user NSS store, at may sarili nitong mga static na pin para sa `*.googleapis.com` na na-override ng lokal na pinagkakatiwalaang CA ). Sinasaklaw `NODE_EXTRA_CA_CERTS` ang Node `fetch` path sa ibabaw nito.
@@ -240,12 +223,14 @@ Ang OS-trust + NSS na hakbang sa itaas ay nananatiling kinakailangan (ang Chromi
 
 Para sa bawat ahente na gusto mong harangin, ang (mga) host API nito ay dapat magresolba sa `127.0.0.1`. Awtomatikong pinamamahalaan AgentBridge ang mga entry `/etc/hosts` kapag nag-toggle ka DNS para sa isang ahente sa Setup Wizard.
 
-Halimbawa ng mga entry `/etc/hosts` para sa GitHub Copilot:
+Mga halimbawa `/etc/hosts` entry para sa GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
+
+<a id="34-model-mapping"></a>
 
 ### 3.4 Pagmamapa ng modelo
 
@@ -258,11 +243,15 @@ Gamitin ang Model Mapping Table sa bawat agent card para tukuyin ang source → 
 
 Ang wildcard `*` ay nagmamapa ng anumang hindi nakikilalang modelo sa tinukoy na target. Nagpumilit sa `agent_bridge_mappings` table.
 
-> **Tip — tuklasin ang tunay na modelo ng ahente IDs.** Ang isang IDE ay maaaring magpadala ng mga pangalan ng modelo na naiiba sa UI label nito at nagbabago sa pagitan ng mga pangunahing bersyon. Halimbawa**Antigravity 2** nagpapadala ng `gemini-3.1-pro-low`, `gemini-pro-agent`, at `gemini-3.1-flash-lite` sa wire na — hindi ang `gemini-2.5-pro` na ipinapakita sa mga mas lumang doc. Magpadala ng isang chat na walang katugmang pagmamapa sa lugar: ini-log ng MITM ang eksaktong papasok `model:` at ipinapasa ang kahilingan. I-map ang literal na halaga, pagkatapos ay ang susunod na kahilingan ay haharang at iruruta sa iyong target.
+Inilalapat lang ng proxy ang mga pagmamapa sa mga path na nakalista sa `src/mitm/_internal/standaloneRouting.cjs` (`AGENT_ROUTE_CONFIG`), kumpara bilang mga buong path. Antigravity ay ang exception: anumang path na naglalaman ng `:generateContent` o `:streamGenerateContent` na mga tugma. Anumang ibang kahilingan ay mapupunta sa sariling provider ng ahente nang hindi nagbabago. Minarkahan ang mga ahente** Kunin lamang** sa §4 ay walang ganoong landas: ang kanilang mga kahilingan ay makikita sa Traffic Inspector, ngunit ang pagmamapa ay walang epekto sa kanila.
+
+Para sa Antigravity, ang isang pagmamapa na naka-save dito ay nauuna kaysa sa isa na iniimbak ng pahina ng CLI Code o ang pag-sync ng modelo para sa parehong modelo, at isang `*` na naka-save dito kaysa sa alinman sa kanila. Nalalapat pa rin ang pagsisikap sa pangangatwiran na itinakda sa pahina ng CLI Code, hanggang sa ma-save muli ang mga pagmamapa ng Antigravity card.
+
+> **Tip — tuklasin ang tunay na modelo ng ahente IDs.** Ang IDE ay maaaring magpadala ng mga pangalan ng modelo na naiiba sa UI label nito at nagbabago sa pagitan ng mga pangunahing bersyon. Halimbawa**Antigravity 2** nagpapadala ng `gemini-3.1-pro-low`, `gemini-pro-agent`, at `gemini-3.1-flash-lite` sa wire — hindi ang `gemini-2.5-pro` na ipinapakita sa mga mas lumang doc. Magpadala ng isang chat na walang katugmang pagmamapa sa lugar: ini-log ng MITM ang eksaktong papasok `model:` at ipinapasa ang kahilingan. I-map ang literal na halaga, pagkatapos ay ang susunod na kahilingan ay haharang at iruruta sa iyong target.
 
 ### 3.5 Paunawa sa panganib
 
-Hinaharang AgentBridge ang mga kredensyal (OAuth token, API keys) na ginagamit ng IDE para ma-authenticate sa mga upstream na provider. Ang mga ito ay** nakamaskara bago mag-log** (tingnan ang §2.7) ngunit makikita sa MITM layer ng OmniRoute. Ang unang pag-activate ng bawat ahente ay nagpapakita ng dismissible risk notice modal.
+Hinaharang AgentBridge ang mga kredensyal (OAuth token, API keys) na ginagamit ng IDE para ma-authenticate sa mga upstream provider. Ang mga ito ay** nakamaskara bago mag-log** (tingnan ang §2.7) ngunit makikita sa MITM layer ng OmniRoute. Ang unang pag-activate ng bawat ahente ay nagpapakita ng dismissible risk notice modal.
 
 ### 3.6 Pagpapanatili at Diagnostics
 
@@ -271,7 +260,7 @@ Ang dashboard ay naglalantad ng a** Pagpapanatili at Diagnostics** card (`AgentB
 | Pindutan                | Ruta                                   | Ano ang ginagawa nito                                                                                                                                                                                                       |
 | ----------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Mag-diagnose**        | `GET /api/tools/agent-bridge/diagnose` | Pinapatakbo ang capture-pipeline na self-test at nagpapakita ng per-check report (✓/✗ + na pahiwatig ng remediation).                                                                                                       |
-| **Ayusin**              | `POST /api/tools/agent-bridge/repair`  | Inaalis ang naulilang MITM system state (DNS spoof entries, root CA, system proxy) na naiwan dahil sa pag-crash o SIGKILL. Ang idempotent — ay nag-uulat ng "Walang dapat ayusin" kapag malinis ang estado.                 |
+| **Ayusin**              | `POST /api/tools/agent-bridge/repair`  | Ina-undo ang naulilang MITM system state (DNS spoof entries, root CA, system proxy) na naiwan dahil sa pag-crash o SIGKILL. Iniuulat ng idempotent — ang "Walang dapat ayusin" kapag malinis ang estado.                    |
 | **Alisin CA**           | `DELETE /api/tools/agent-bridge/cert`  | Hindi pinagkakatiwalaan at inaalis ang MITM root CA mula sa OS trust store (halata, idempotent). Ipinapakita lamang kapag ang CA ay kasalukuyang pinagkakatiwalaan; nangangailangan ng inline na "Alisin CA?" kumpirmasyon. |
 | **I-export ang config** | `GET /api/tools/agent-bridge/config`   | Nagda-download ng portable config JSON (tingnan ang §3.7).                                                                                                                                                                  |
 | **Import config**       | `POST /api/tools/agent-bridge/config`  | Nag-a-upload ng dati nang na-export na config JSON (tingnan ang §3.7).                                                                                                                                                      |
@@ -283,18 +272,18 @@ Ang bawat agent card ay mayroon ding sariling** Ibalik ang default** button (`PO
 | Suriin ang pangalan | Kung ano ang bini-verify nito                                            | Hint sa kabiguan                                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server-running`    | Aktibo ang proseso ng MITM server                                        | "Hindi tumatakbo ang MITM server. Simulan ito sa tab AgentBridge."                                                                                              |
-| `server-reachable`  | Ang MITM server ay tumatanggap ng mga koneksyon sa port nito (TCP probe) | "Ang MITM server ay hindi tumatanggap ng mga koneksyon sa port nito. Suriin kung ang port ay libre at mayroon kang mga pribilehiyo na i-bind ito."              |
+| `server-reachable`  | Ang MITM server ay tumatanggap ng mga koneksyon sa port nito (TCP probe) | "Ang MITM server ay hindi tumatanggap ng mga koneksyon sa port nito. Suriin na ang port ay libre at mayroon kang mga pribilehiyo na i-bind ito."                |
 | `cert-exists`       | Ang MITM certificate ay nabuo sa disk                                    | "Wala pang nabubuong MITM certificate. Bumuo ng isa mula sa tab AgentBridge."                                                                                   |
 | `cert-trusted`      | Ang MITM root CA ay nasa OS trust store                                  | "Ang MITM root CA ay hindi pinagkakatiwalaan ng OS store, kaya TLS interception ay mabibigo. Pagkatiwalaan ang certificate mula sa AgentBridge tab."            |
 | `dns-configured`    | Ang mga target na hostname ay na-spoof sa `/etc/hosts`                   | "Ang mga target na hostname ay hindi na-spoof sa /etc/hosts, kaya hindi naaabot ng trapiko ang proxy. Paganahin DNS para sa (mga) ahente na gusto mong makuha." |
 
-**Banner ng orphaned-state:** kapag nakita ng page ang estado na naiwan ng isang pag-crash (DNS spoof / CA / system proxy), ang card ay nagpapakita ng amber banner — _"Isang nakaraang session ang naiwan sa estado ng system (DNS spoof, CA, o system proxy). Patakbuhin ang Repair upang linisin ito."_ — at i-highlight ang** Ayusin** pindutan. `Repair` ay ang application-layer analogue ng `--cleanup` flag ng ProxyBridge(nagdelegate ito sa `repairMitm()` sa `src/mitm/manager.ts`).
+**Banner ng orphaned-state:** kapag nakita ng page ang estado na naiwan ng isang pag-crash (DNS spoof / CA / system proxy), ang card ay nagpapakita ng amber banner — _"Isang nakaraang session ang naiwan sa estado ng system (DNS spoof, CA, o system proxy). Patakbuhin ang Repair upang linisin ito."_ — at i-highlight ang** Ayusin** pindutan. `Repair` ay ang application-layer analogue ng `--cleanup` flag ng ProxyBridge(ito ay delegado sa `repairMitm()` sa `src/mitm/manager.ts`).
 
 > Ang MITM root CA ay pinananatiling naka-install sa stop/start upang maiwasan ang paulit-ulit na sudo prompt (kaparehong gawi ng mitmproxy/Charles), kaya ang pag-alis dito ay isang tahasang** Alisin CA** pagkilos sa halip na isang bagay na awtomatikong nangyayari sa paghinto.
 
 ### 3.7 Portable na config import/export
 
-AgentBridge can serialize the** operator-tunable** estado sa isang bersyon na JSON blob upang ang isang setup ay maaaring kopyahin sa mga makina. Ang serializer ay `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), napatunayan ng `AgentBridgeConfigSchema`.
+AgentBridge can serialize the** operator-tunable** estado sa isang bersyon na JSON blob upang ang isang setup ay maaaring kopyahin sa mga makina. Ang serializer ay `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), na napatunayan ng `AgentBridgeConfigSchema`.
 
 Kasama sa pag-export ang eksaktong tatlong piraso (sinadya ang mga built-in na default**NOT** na-export, kaya ang pag-import ay hindi kailanman nadodoble o nakikipaglaban sa kanila):
 
@@ -314,7 +303,7 @@ Kasama sa pag-export ang eksaktong tatlong piraso (sinadya ang mga built-in na d
 }
 ```
 
-**Pag-uugali sa pag-import** (`POST /api/tools/agent-bridge/config`): bypass pattern at per-agent mappings** palitan ang pakyawan** ; idinagdag ang mga custom na host** idempotently** (`INSERT OR IGNORE`). Iniuulat ng tugon kung ilan sa bawat isa ang inilapat:
+**Pag-uugali sa pag-import** (`POST /api/tools/agent-bridge/config`): bypass pattern at per-agent mappings** palitan ang pakyawan** ; idinagdag ang mga custom na host** idempotently** (`INSERT OR IGNORE`). Ang isang file na nagmamapa ng parehong modelo ng higit sa isang beses para sa isang ahente ay tinanggihan ng `400`, at walang nakaimbak. Iniuulat ng tugon kung ilan sa bawat isa ang inilapat:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
@@ -324,38 +313,47 @@ Ano ang**NOT** sa config: server running state, cert paths, per-agent DNS state,
 
 ---
 
-## §4 Sanggunian para sa bawat agent
+## §4 Sanggunian ng bawat ahente
 
-| #   | Agent              | Katayuan           | Mga host na naharang                                               | Uri ng auth    |
-| --- | ------------------ | ------------------ | ------------------------------------------------------------------ | -------------- |
-| 1   | **Antigravity**    | ✅ Sinusuportahan  | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | Firebase OAuth |
-| 2   | **Kiro (AWS)**     | ✅ Sinusuportahan  | `prod.kiro.aws`, `dev.kiro.aws`                                    | AWS SigV4      |
-| 3   | **GitHub Copilot** | ✅ Sinusuportahan  | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | GitHub OAuth   |
-| 4   | **OpenAI Codex**   | ✅ Sinusuportahan  | `api.openai.com` (mga path ng Codex), `chatgpt.com`                | OpenAI key     |
-| 5   | **Cursor IDE**     | ✅ Sinusuportahan  | `api2.cursor.sh`, `api.cursor.sh`                                  | Cursor OAuth   |
-| 6   | **Zed Industries** | ✅ Sinusuportahan  | `api.zed.dev`, `llm.zed.dev`                                       | Zed OAuth      |
-| 7   | **Claude Code**    | ✅ Sinusuportahan  | `api.anthropic.com` (opt-in)                                       | Anthropic key  |
-| 8   | **Open Code**      | ✅ Sinusuportahan  | `openrouter.ai`, `api.openai.com` (mga zen path)                   | API key        |
-| 9   | **Trae**           | 🔍 Iniimbestigahan | TBD — tingnan ang §8                                               | TBD            |
+| #   | Ahente              | Katayuan          | Hinarang ng mga host                                               | Nalalapat ang pagmamapa ng modelo sa                                                  | Uri ng auth    |
+| --- | ------------------- | ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------- |
+| 1   | **Antigravity**     | ✅ suportado      | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                          | Firebase OAuth |
+| 2   | **Kiro (AWS)**      | Limitado (1)      | `api.anthropic.com`                                                | `/v1/messages`                                                                        | AWS SigV4      |
+| 3   | **GitHub Copilot**  | ✅ suportado      | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                                     | GitHub OAuth   |
+| 4   | **OpenAI Codex**    | ✅ suportado (2)  | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`                 | OpenAI key     |
+| 5   | **Cursor IDE**      | Kunin lamang (3)  | `api2.cursor.sh`                                                   | —                                                                                     | Cursor OAuth   |
+| 6   | **Zed Industriya**  | Kunin lamang (4)  | `api.zed.dev`                                                      | —                                                                                     | Zed OAuth      |
+| 7   | **Claude Code**     | ✅ suportado (1)  | `api.anthropic.com` (opt-in)                                       | `/v1/messages`                                                                        | Anthropic key  |
+| 8   | **Buksan ang Code** | ✅ suportado      | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` sa ilalim ng `/zen/v1` at `/zen/go/v1` | API key        |
+| 9   | **Trae**            | 🔍 Nag-iimbestiga | TBD — tingnan ang §8                                               | —                                                                                     | TBD            |
+| 10  | **GHE Copilot**     | ✅ suportado (5)  | ang mga host ng iyong GHE Copilot na koneksyon                     | parehong mga landas bilang GitHub Copilot                                             | GitHub OAuth   |
 
-### Mga hakbang sa setup wizard (para sa bawat agent)
+Sinuri ang column ng pagmamapa sa pamamagitan ng pagpapadala sa bawat path sa pamamagitan ng proxy gamit ang mga pekeng server, hindi gamit ang sariling mga application ng mga ahente.
 
-May 3-hakbang na setup wizard ang bawat agent card:
+1. Kiro at Claude Code ay nagbabahagi ng `api.anthropic.com`. Isang kahilingan na ang `User-Agent` ay nagsisimula sa `claude-cli/` o `claude-code/` ay kabilang sa Claude Code; anumang iba pang kahilingan sa host na iyon ay pagmamay-ari ng Kiro. Habang ang Claude Code card ay walang pagmamapa na may target, ginagamit Claude Code ang mga pagmamapa ng Kiro card, kaya ang paghinto sa mga ito para sa Claude Code ay nangangailangan ng pag-clear sa parehong mga card. Ang sariling [dokumentasyon ng firewall](https://kiro.dev/docs/privacy-and-security/firewalls/) ng Kiro ay hindi nakalista ng `api.anthropic.com`; naglilista ito `runtime.<region>.kiro.dev` at `q.<region>.amazonaws.com`, na hindi naharang AgentBridge.
+2. HTTP requests lang. Sinusubukan muna ng Codex ang isang WebSocket ; tinatanggihan ito ng proxy ng `426`, at pagkatapos ay gumagamit ang Codex HTTP para sa session (basahin sa pinagmulan ng Codex 0.180.0). Ang zstd body na lumalawak nang lampas sa 16 MiB ay hindi namamapa.
+3. Ang Cursor IDE ay nakikipag-usap sa `api2.cursor.sh` sa Connect/gRPC protobuf, na hindi binabasa ng proxy.
+4. Ang sariling Zed provider ng OmniRoute ay tumatawag `cloud.zed.dev`, na hindi naharang AgentBridge.
+5. **Simulan DNS** hindi idinaragdag ang mga host na ito sa `/etc/hosts`, dahil ang ahente ay walang nakapirming host. Idagdag ang mga entry sa iyong sarili.
 
-1. **I-verify ang mga prerequisite** — Tumatakbo ba ang server? Pinagkakatiwalaan ba ang cert? Naka-install ba ang IDE (awtomatikong tinutukoy)?
-2. **I-enable ang DNS** — Nagdaragdag ng mga entry sa `/etc/hosts` (nangangailangan ng sudo). Eksaktong ipinapakita kung aling mga linya ang idaragdag.
-3. **I-map ang mga model** — Opsyonal na talahanayan ng pagmamapa ng model. Tinatanggap ang mga wildcard.
+### I-setup ang mga hakbang ng wizard (bawat ahente)
 
-### Pagtukoy sa agent
+Ang bawat agent card ay may 3-step na setup wizard:
 
-Para sa mga agent 1–8, sinusubukan ng AgentBridge na awtomatikong tukuyin ang pagkaka-install ng IDE:
+1. **I-verify ang mga kinakailangan** — Server tumatakbo? Cert pinagkakatiwalaan? naka-install ang IDE (auto-detected)?
+2. **Paganahin ang DNS** — Nagdaragdag ng mga `/etc/hosts` na entry (nangangailangan ng sudo). Ipinapakita nang eksakto kung aling mga linya ang idaragdag.
+3. **Mga modelo ng mapa** — Opsyonal na talahanayan ng pagmamapa ng modelo. Tinanggap ang mga wildcard.
+
+### Pagtuklas ng ahente
+
+Para sa mga ahente 1–8, sinusubukan AgentBridge na i-auto-detect ang pag-install IDE :
 
 ```ts
 export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
-// Nagbabalik ng: { installed: boolean, version?: string, path?: string }
+// Returns: { installed: boolean, version?: string, path?: string }
 ```
 
-Gumagamit ang pagtukoy ng mga path na partikular sa OS at mga pagsusuri sa binary (hal., `code --list-extensions | grep github.copilot` para sa Copilot, `~/.config/antigravity/` para sa Antigravity).
+Gumagamit ang detection ng mga path na partikular sa OS at binary check (hal., `code --list-extensions | grep github.copilot` para sa Copilot, `~/.config/antigravity/` para sa Antigravity).
 
 ---
 
@@ -401,6 +399,7 @@ Kapag nakatakda ang `AGENTBRIDGE_UPSTREAM_CA_CERT`, babasahin ang file sa startu
 - **Mga naka-hardcode na OAuth token** : Ang ilang ahente (Kiro, Antigravity) ay nag-iimbak ng OAuth refresh token nang lokal. Ang mga ito ay transparent sa AgentBridge — nakikita nito ang Bearer token sa bawat kahilingan, na naka-mask bago mag-log.
 - **kailangan ng Electron frontends `NODE_EXTRA_CA_CERTS`** : IDEs na ang frontend ay tumatakbo sa isang bundle Node/Electron runtime huwag pansinin ang OS/NSS trust store at dapat na ilunsad mula sa isang shell na may `NODE_EXTRA_CA_CERTS` set (tingnan ang §3.2). Sintomas kapag nawawala: ang IDE backend ay nagpapatotoo (MITM ay nagpapakita `200` s) ngunit ang UI ay nananatiling naka-log out.
 - **Antigravity 2.25.0 sa macOS: hindi tinatanggap ng server ng wika ang bridge CA** : sa isang ulat sa Antigravity 2.25.0 (#18016), ang Go `language_server` ay nabigo sa `x509: certificate signed by unknown authority` habang tinatanggap `security verify-cert` at `curl` ang bridge certificate sa parehong makina. Ang binary ay nagdadala ng naka-embed Google root list at walang flag para sa custom na mga ugat. Ang mga string nito ay nagngangalang `ca_cert_path` field, ngunit walang nakitang nagtatakda nito. Walang sinusuportahang paraan para tanggapin ang build na iyon sa tulay na CA, kaya hindi ito maharang ng AgentBridge. Ang iba pang mga bersyon Antigravity at iba pang mga platform ay hindi nasuri.
+- **Hindi maaaring i-target ng pagmamapa ang isang provider na naaabot ng OmniRoute sa sariling host ng ahente** : halimbawa Codex ay nakamapa sa isang `codex/` na modelo (`chatgpt.com`), kapag OmniRoute ay tumatakbo sa makina na ang DNS ay na-redirect. Ang sariling kahilingan ni OmniRoute pagkatapos ay bumalik sa proxy. Nabigo ito sa sertipiko. Kung sinimulan ang OmniRoute sa `NODE_EXTRA_CA_CERTS` na tumuturo sa tulay CA, magpapatuloy ang kahilingan, o mauulit nang walang katapusan kapag ang modelo na hinihingi ng OmniRoute ay nakamapa din. Mapa sa isang provider sa ibang host.
 - **Independyente ang maraming pag-install ng parehong IDE** : isang system install (eg `/usr/share/antigravity/antigravity`) at isang user-local na "Full" install (eg `~/AntigravityIDE_Full/antigravity-ide`) ay magkahiwalay na mga proseso na may sarili nilang mga runtime — bawat isa ay dapat na muling ilunsad kasama ang CA na na-inject. Tukuyin kung alin ang tumatakbo sa binary path nito bago muling ilunsad.
 - **Ang pagkakakilanlan ay itinakda ng system prompt ng ahente, hindi ang naka-ruta na modelo** : kapag ibinalik mo ang modelo ng ahente sa ibang provider, inaangkin pa rin ng tugon ang katutubong pagkakakilanlan ng ahente (hal. sinasagot Antigravity ang "Pinapatakbo ako ng Gemini") dahil ini-inject iyon ng IDE sa prompt ng system. Kumpirmahin ang totoong backend sa `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), hindi sa pamamagitan ng pagtatanong sa modelo kung sino ito.
 
@@ -417,7 +416,7 @@ lsof -i :443          # find the process
 sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Bilang kahalili, mag-configure ng hindi privileged na port sa mga setting AgentBridge at mag-set up ng mga panuntunan sa pag-redirect ng `iptables` / `pf`.
+O ilipat ang ibang serbisyo sa ibang port. AgentBridge mismo ay hindi makagalaw: ang DNS redirect ay nagpapadala ng mga host ng ahente sa `127.0.0.1` ngunit pinapanatili ang destinasyong port, kaya ang proxy ay kailangang makinig sa 443. OmniRoute ay palaging nagsisimula doon, at `MITM_LOCAL_PORT` ay hindi binabago iyon.
 
 ### Hindi pinagkakatiwalaan ang sertipiko
 
@@ -473,42 +472,42 @@ Kung humarang ang AgentBridge ngunit nabigo ang lahat ng kahilingan:
 
 ---
 
-## §7 Sanggunian ng API
+## §7 API reference
 
-Ang lahat ng ruta ay `LOCAL_ONLY` (loopback-only, ipinapatupad bago ang auth) at `SPAWN_CAPABLE`. Tingnan ang `src/server/authz/routeGuard.ts`.
+Ang lahat ng mga ruta ay `LOCAL_ONLY` (loopback-only, ipinapatupad bago ang auth) at `SPAWN_CAPABLE`. Tingnan ang `src/server/authz/routeGuard.ts`.
 
-Batayang path: `/api/tools/agent-bridge/`
+Base path: `/api/tools/agent-bridge/`
 
-| Paraan              | Path                                           | Paglalarawan                                                                                                                            |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Pangkalahatang estado ng server + detection/status ng bawat agent                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents`               | Ilista ang mga nakarehistrong agent (id, pangalan, mga host, viability, estado)                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado ng isang agent (target config + detection + nakaimbak na estado)                                                                 |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | I-update ang `setup_completed` para sa agent                                                                                            |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Patakbuhin ang detection probe para sa agent (`installed`, `version?`, `path?`)                                                         |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | I-enable/i-disable ang DNS para sa agent (`{enabled: boolean}`)                                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mga model mapping para sa agent                                                                                                         |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Palitan ang mga model mapping                                                                                                           |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Ibalik sa default: alisin ang DNS spoofing ng agent na ito, i-clear ang mga mapping nito, at i-reset ang estado nito (tingnan ang §3.6) |
-| POST                | `/api/tools/agent-bridge/server`               | Simulan/ihinto/i-restart ang server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                             |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Status ng cert (`exists`, `trusted`, `path`)                                                                                            |
-| POST                | `/api/tools/agent-bridge/cert`                 | Pagkatiwalaan (i-install) ang MITM root CA                                                                                              |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Alisin ang tiwala (tanggalin) sa MITM root CA — idempotent (tingnan ang §3.6)                                                           |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Muling buuin ang aktibong cert nang hindi binabago ang modelo ng cert (legacy leaf, o root-CA rotation — tingnan ang §3.1)              |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | I-stream ang aktibong PEM cert para ma-download (`ca.crt` sa ilalim ng root-CA model, `server.crt` sa isang legacy-leaf install)        |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Ilista ang mga bypass pattern (`default` + `user`)                                                                                      |
-| POST                | `/api/tools/agent-bridge/bypass`               | Palitan nang buo ang mga bypass pattern na tinukoy ng user                                                                              |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alisin ang isang bypass pattern na tinukoy ng user                                                                                      |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Self-test ng capture pipeline (tingnan ang §3.6)                                                                                        |
-| POST                | `/api/tools/agent-bridge/repair`               | I-undo ang naulilang MITM system state (tingnan ang §3.6)                                                                               |
-| GET                 | `/api/tools/agent-bridge/config`               | I-export ang portable config JSON (tingnan ang §3.7)                                                                                    |
-| POST                | `/api/tools/agent-bridge/config`               | I-import ang portable config JSON (tingnan ang §3.7)                                                                                    |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Kunin ang naka-configure na upstream CA path                                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | I-validate + i-persist ang upstream CA path                                                                                             |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | I-validate lamang (dry-run) ang isang upstream CA path — hindi ito pine-persist                                                         |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — tingnan ang `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi kino-compile sa `/docs`)       |
+| Pamamaraan          | Daan                                           | Paglalarawan                                                                                                                         |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET                 | `/api/tools/agent-bridge/state`                | Global server state + per-agent detection/status                                                                                     |
+| GET                 | `/api/tools/agent-bridge/agents`               | Maglista ng mga rehistradong ahente (id, pangalan, host, viability, estado)                                                          |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Estado ng isang ahente (target config + detection + stored state)                                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | I-update `setup_completed` para sa ahente                                                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Patakbuhin ang detection probe para sa ahente (`installed`, `version?`, `path?`)                                                     |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Enable/disable DNS para sa ahente (`{enabled: boolean}`)                                                                             |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Mga modelong pagmamapa para sa ahente                                                                                                |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Palitan ang mga pagmamapa ng modelo                                                                                                  |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Ibalik ang default: i-un-spoof DNS ng ahente na ito, i-clear ang mga mapping nito, i-reset ang estado nito (tingnan ang §3.6)        |
+| POST                | `/api/tools/agent-bridge/server`               | Start/stop/restart server (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                                    |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Cert status (`exists`, `trusted`, `path`)                                                                                            |
+| POST                | `/api/tools/agent-bridge/cert`                 | Pagkatiwalaan (i-install) ang MITM root CA                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Hindi pagkatiwalaan (alisin) ang MITM root CA — idempotent (tingnan ang §3.6)                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Buuin muli ang aktibong cert nang hindi binabago ang modelo ng cert (legacy leaf, o root-CA rotation — tingnan ang §3.1)             |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | I-stream ang aktibong PEM cert para sa pag-download (`ca.crt` sa ilalim ng root-CA model, `server.crt` sa isang legacy-leaf install) |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Listahan ng mga bypass pattern (`default` + `user`)                                                                                  |
+| PUT / POST          | `/api/tools/agent-bridge/bypass`               | Palitan ang mga pattern ng bypass na tinukoy ng gumagamit nang pakyawan; binabasa sila ng server kapag nagsimula ito                 |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alisin ang isang pattern ng bypass na tinukoy ng user                                                                                |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Capture-pipeline self-test (tingnan ang §3.6)                                                                                        |
+| POST                | `/api/tools/agent-bridge/repair`               | I-undo ang naulilang MITM system state (tingnan ang §3.6)                                                                            |
+| GET                 | `/api/tools/agent-bridge/config`               | I-export ang portable config JSON (tingnan ang §3.7)                                                                                 |
+| POST                | `/api/tools/agent-bridge/config`               | Mag-import ng portable config JSON (tingnan ang §3.7)                                                                                |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | I-configure ang upstream CA path                                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | I-validate + na nagpapatuloy sa upstream CA path                                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | I-validate-only (dry-run) ang isang upstream CA path — ay hindi nagpapatuloy                                                         |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY transparent-decrypt capture mode — tingnan `docs/security/MITM-TPROXY-DECRYPT.md` (git; hindi pinagsama sa `/docs`)           |
 
-Kumpletong mga OpenAPI schema: `docs/openapi.yaml` → tag na `AgentBridge`.
+Buong OpenAPI schema: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 

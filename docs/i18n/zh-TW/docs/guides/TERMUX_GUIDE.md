@@ -22,18 +22,20 @@ pkg install nodejs python build-essential git
 
 ## 安裝
 
-直接執行最新發布的套件：
+直接運行最新發布的套件：
 
 ```bash
 npx -y omniroute@latest
 ```
 
-也可以全域安裝：
+您也可以全域安裝它：
 
 ```bash
 npm install -g omniroute
 omniroute
 ```
+
+此命令省略了其他指南使用的`--ignore-scripts`標誌。某些軟體包沒有適用於 Android 的預先建置文件，它們的安裝腳本會設定替代文件。例如， `@swc/core`會退回到其WebAssembly版本。
 
 ## 執行
 

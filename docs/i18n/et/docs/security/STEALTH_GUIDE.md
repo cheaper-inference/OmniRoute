@@ -230,51 +230,51 @@ Lülitatav iga teenusepakkuja jaoks keskkonnamuutuja kaudu (vt allpool). Kui see
 
 ---
 
-## MITM-puhverserver (Antigravity, Linux/macOS/Windows)
+## MITM puhverserver (Antigravity, Linux/macOS/Windows)
 
-CLI-de jaoks, mille binaarfaile ei saa `OPENAI_BASE_URL` kaudu ümber suunata, käitab OmniRoute kohalikku TLS-i lõpetavat puhverserverit. Lõpp-punktid asuvad kataloogis `src/app/api/cli-tools/antigravity-mitm/`.
+CLIs puhul, mille binaarfaile ei saa `OPENAI_BASE_URL` kaudu ümber suunata, käitab OmniRoute kohalikku TLS-i lõpetavat puhverserverit. Lõpp-punktid asuvad `src/app/api/cli-tools/antigravity-mitm/` all.
 
-| Meetod | Lõpp-punkt                              | Otstarve                                             |
-| ------ | --------------------------------------- | ---------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | Olek — töötab, pid, dnsConfigured, certExists        |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM-i käivitamine (nõuab `apiKey` + `sudoPassword`) |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM-i peatamine                                     |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | Mudelialiaste loetlemine                             |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Tööriista mudelialiaste salvestamine                 |
+| meetod | Lõpp-punkt                              | Eesmärk                                          |
+| ------ | --------------------------------------- | ------------------------------------------------ |
+| GET    | `/api/cli-tools/antigravity-mitm`       | Olek — töötab, pid, dnsConfigured, certExists    |
+| POST   | `/api/cli-tools/antigravity-mitm`       | Käivitage MITM (nõuab `apiKey` + `sudoPassword`) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | Lõpeta MITM                                      |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | Loetlege mudeli varjunimed                       |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | Salvestage tööriista mudeli varjunimed           |
 
-Pealtkuulatav sihthost: **`daily-cloudcode-pa.googleapis.com`** (Antigravity ülesvooluteenus).
+Sihtmärgi pealtkuulatud host:**`daily-cloudcode-pa.googleapis.com`** (Antigravity on ülesvoolu).
 
 ### Käivitusjada (`src/mitm/manager.ts::startMitm`)
 
-1. Genereeritakse iseallkirjastatud sertifikaat paketi `selfsigned` abil (RSA-2048, SHA-256, 1 a) — `cert/generate.ts`
-2. Sertifikaat installitakse süsteemi usaldushoidlasse — `cert/install.ts`
-3. Hostifaili lisatakse kirje `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
-4. Käivitatakse `src/mitm/server.cjs` muutujatega `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (vaikimisi `443`)
-5. PID salvestatakse faili `<DATA_DIR>/mitm/.mitm.pid`
+1. Iseallkirjastatud sertifikaadi loomine `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` kaudu
+2. Installige sert süsteemi usalduspoodi — `cert/install.ts`
+3. Lisa hostide kirje `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts`
+4. Spawn `src/mitm/server.cjs` koos `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (alati `443`)
+5. Püsi PID kuni `<DATA_DIR>/mitm/.mitm.pid`
 
-### Linuxi dünaamiline usaldushoidla tuvastamine — `cert/install.ts`
+### Linux dünaamiline usalduspoe tuvastamine — `cert/install.ts`
 
-`getLinuxCertConfig()` läbib prioriteediloendi ja valib esimese olemasoleva kataloogi:
+`getLinuxCertConfig()` läbib prioriteetide loendi ja valib esimese olemasoleva kataloogi:
 
-| Distributsioonipere      | Kataloog                                    | Uuendamiskäsk            |
+| Distro perekond          | Kataloog                                    | Värskenda käsku          |
 | ------------------------ | ------------------------------------------- | ------------------------ |
 | Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| Kaar / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
 | Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
 | openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-Sertifikaadi failinimi: `omniroute-mitm.crt`. Sõrmejälje vastavust kontrollitakse funktsiooniga `getCertFingerprint()` (DER-i SHA-1).
+Sertifikaadi failinimi: `omniroute-mitm.crt`. Sõrmejälgede vaste `getCertFingerprint()` kaudu (SHA-1 of DER).
 
-Lisaks installib `updateNssDatabases()` sertifikaadi kasutajapõhistesse NSS-andmebaasidesse, kui `certutil` on saadaval: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, kõik Firefoxi profiilid (sh snap) hüüdnimega **`OmniRoute MITM Root CA`**.
+Lisaks installib `updateNssDatabases()` kasutajakohta NSS DBs kui `certutil` on saadaval: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, kõik Firefoxi profiilid (sh snap) hüüdnime all**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
 - **macOS:** `security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain`
-- **Windows:** kõrgendatud õigustega PowerShell → `certutil -addstore Root`
+- **Windows:** kõrgendatud PowerShell → `certutil -addstore Root`
 
-### Autentimine
+### Aut
 
-Kõik MITM-i lõpp-punktid nõuavad haldusautentimist (`requireCliToolsAuth`). Sudo parool puhverdatakse mooduli skoobis (mitte kunagi objektis `globalThis`) ja kustutatakse funktsiooni `stopMitm()` käivitamisel.
+Kõik MITM lõpp-punktid nõuavad haldamise autentimist (`requireCliToolsAuth`). Sudo parool salvestatakse vahemällu mooduli ulatusse (mitte kunagi `globalThis`) ja `stopMitm()` kustutatakse.
 
 ---
 

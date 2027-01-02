@@ -10,23 +10,49 @@
 
 ## Vaihe 1: Asenna OmniRoute
 
-Valitse haluamasi menetelmä:
+Valitse laitteellesi sopiva vaihtoehto. Katso puhelimesta [kohdasta Puhelimessa](#on-a-phone).
 
 ### Vaihtoehto A: npm (suositus)
 
+Tarkista ensin Node.js versiosi:
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute tarvitsee Node.js 22.22.2:n tai uudemman rivillä 22.x tai 24.x, 25.x tai 26.x. Jos komento puuttuu tai näyttää toisen version, [asenna Node.js](https://nodejs.org/en/download) ja avaa uusi pääte. Aja sitten:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Ensimmäinen asennus lataa useita paketteja ja voi kestää useita minuutteja. Se tehdään, kun npm tulostaa `added <N> packages`.
+
+Liput ohittavat paketin asennuskomentosarjat ja säilyttävät valmiiksi rakennetut alkuperäiset tiedostot. npm voi tulostaa `ERESOLVE` ja `deprecated`-varoituksia, jotka [ovat vaarattomia](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Jos asennus pysähtyy tai komento ei toimi:
+
+- **Windows, "skriptien suorittaminen on poistettu käytöstä tässä järjestelmässä":** PowerShell estää npm:n. [Käytä sen sijaan komentokehotetta](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "omniroutea ei tunnisteta":** seuraa [näitä ohjeita](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS tai Linux, `EACCES`:** käyttäjä ei voi kirjoittaa npm:n yleiskansioon. npm selittää [kuinka se korjataan](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Vaihtoehto B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+`-v` vaihtoehto pitää tietosi Docker-taltiossa. Ilman sitä menetät tiedot, kun luot säilön uudelleen. `127.0.0.1`:n avulla vain tämä tietokone voi avata sen suoraan. Jos haluat käyttää toista laitetta, katso [Puhelimessa](#on-a-phone).
 
 `:latest` on korkein** julkaistu** vakaa SemVer. Se tekee** ei** seurata git `main`. Pin `cheaperinference/omniroute:X.Y.Z` for GitOps. Katso [Kuvatunnisteet/julkaisukanavat](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Vaihtoehto C: Lähteestä
+### Vaihtoehto C: Työpöytäsovellus
+
+Download the installer from the [latest release](https://github.com/cheaper-inference/OmniRoute/releases/latest): `.exe` for Windows, `.dmg` for macOS, or `.AppImage` or `.deb` for Linux. The app runs its own server, so it does not need Node.js.
+
+Windows asennusohjelma ei ole koodiallekirjoitettu, joten Windows tai virustorjunta voi varoittaa siitä. Katso [Virustorjunta Vääriä positiivisia tietoja](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Vaihtoehto D: Lähteestä
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### puhelimessa
+
+OmniRoute ei ole erillistä puhelinsovellusta. Mitä voit tehdä, riippuu puhelimesta:
+
+- **Android:** käytä palvelinta itse puhelimessa Termuxilla. Noudata [Termux-opasta](../guides/TERMUX_GUIDE.md).
+- **iPhone tai iPad:** käytä palvelinta toisessa koneessa, kuten tietokoneessa tai VPS. Avaa sen HTTPS-osoite Safarissa ja valitse** Jakaa** →** Lisää aloitusnäyttöön** . [PWA-oppaassa](../guides/PWA_GUIDE.md) on vaiheet iOS ja Androidille.
+
+Jos palvelin on tietokoneellasi, [tunneli](../ops/TUNNELS_GUIDE.md) antaa sille HTTPS osoitteen, jonka puhelin voi avata. Ennen kuin avaat sellaisen, aseta kojelaudan salasana ja [vaadi API-avaimet](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Cloudflare Quick Tunnelin osoite muuttuu jokaisen uudelleenkäynnistyksen yhteydessä, joten aloitusnäytön pikakuvake siihen lakkaa toimimasta.
+
 ---
 
 ## Vaihe 2: Käynnistä OmniRoute
+
+Jos asensit npm:llä, suorita:
 
 ```bash
 omniroute
 ```
 
-OmniRoute käynnistyy osoitteessa `http://localhost:20128`. Hallintapaneeli avautuu automaattisesti.
+OmniRoute alkaa `http://localhost:20128`. Kojelauta avautuu automaattisesti.
+
+Työpöytäsovellus käynnistää palvelimen, kun avaat sen. Palvelin on jo käynnissä Docker tai lähteestä, joten avaa `http://localhost:20128` selaimessasi.
+
+Kun Docker on, ohjattu asennustoiminto pyytää kertakäyttöistä** Bootstrap-tunnus** salasanan valinnan jälkeen. Näytä säilöloki ja kopioi token viimeisen `[BOOTSTRAP]` rivin lopusta. Tunnus muuttuu, kun säilö käynnistetään uudelleen, joten vanhemmat rivit eivät enää toimi:
+
+```bash
+docker logs omniroute
+```
+
+Kohdissa macOS ja Linux `docker logs omniroute | grep BOOTSTRAP` näyttää vain nämä rivit.
 
 ---
 
@@ -140,23 +187,27 @@ Näet pyynnön tiedot napsauttamalla vasemmasta sivupalkista [Monitoring/Logs](h
 
 ### "Tarvitsenko API-avaimen?"
 
-OmniRoute-API-avain todentaa työkalusi. Ulkoisen palveluntarjoajan tunnistetiedot riippuvat palveluntarjoajasta: jotkin vaativat API-avaimen tai kirjautumisen tilille. Maksutonta käyttöä ei taata.
+OmniRoute API-avain todentaa työkalusi. Ylävirran tunnistetiedot riippuvat palveluntarjoajasta: jotkut vaativat API-avaimen tai tilin kirjautumisen. Ilmaista pääsyä ei taata.
 
 ### "Mikä on `auto`?"
 
-`auto` ohjeistaa OmniRoutea valitsemaan automaattisesti parhaan palveluntarjoajan kutakin pyyntöä varten. Se ottaa huomioon nopeuden, hinnan, laadun ja saatavuuden. Lisätietoja on [Auto-Combo-oppaassa](./AUTO-COMBO-GUIDE.md).
+`auto` käskee OmniRoute valitsemaan automaattisesti parhaan palveluntarjoajan jokaiselle pyynnölle. Se ottaa huomioon nopeuden, hinnan, laadun ja saatavuuden. Katso lisätietoja [Auto-Combo-oppaasta](./AUTO-COMBO-GUIDE.md).
 
-### "Kuinka paljon se maksaa?"
+### "Paljonko se maksaa?"
 
-OmniRoute itsessään on **maksuton ja avoimen lähdekoodin ohjelmisto**. Maksat vain käyttämistäsi palveluntarjoajista. Monilla palveluntarjoajilla on maksuttomia käyttöportaita — katso [maksuttomien käyttöportaiden opas](./FREE-TIERS-GUIDE.md).
+OmniRoute itse on** ilmainen ja avoimen lähdekoodin** . Maksat vain käyttämistäsi palveluntarjoajista. Monilla palveluntarjoajilla on ilmaisia tasoja — katso [Free Tiers Guide](./FREE-TIERS-GUIDE.md).
 
-### "Voinko käyttää sitä Claude Coden / Cursorin / Copilotin kanssa?"
+### "Voinko käyttää sitä Claude Code / Cursor / Copilot kanssa?"
 
-**Kyllä!** OmniRoute toimii kaikkien OpenAI-muotoa tukevien työkalujen kanssa. Aseta perus-URL-osoitteeksi `http://localhost:20128/v1`. Työkalukohtaiset määritysohjeet ovat [CLI-työkalujen oppaassa](../reference/CLI-TOOLS.md).
+**Kyllä!** OmniRoute toimii minkä tahansa työkalun kanssa, joka tukee OpenAI-muotoa. Aseta vain perus URL arvoon `http://localhost:20128/v1`. Katso tarkat asennusohjeet [CLI Tools Guide](../reference/CLI-TOOLS.md)-oppaasta.
 
-### "Entä jos palveluntarjoaja lakkaa toimimasta?"
+### "Unohdin kojelaudan salasanan. Mitä nyt?"
 
-OmniRoute ohittaa epäonnistuneet palveluntarjoajat automaattisesti ja kokeilee seuraavaa. Sinun ei tarvitse tehdä mitään. Lisätietoja on [Auto-Combo-oppaassa](./AUTO-COMBO-GUIDE.md).
+Aseta uusi terminaalista. Npm-, Docker ja työpöytäsovelluksen vaiheet ovat kohdassa [Unohdin kojelaudan salasanan](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Entä jos palveluntarjoaja kaatuu?"
+
+OmniRoute ohittaa automaattisesti epäonnistuneet palveluntarjoajat ja yrittää seuraavaa. Sinun ei tarvitse tehdä mitään. Katso lisätietoja [Auto-Combo-oppaasta](./AUTO-COMBO-GUIDE.md).
 
 ---
 

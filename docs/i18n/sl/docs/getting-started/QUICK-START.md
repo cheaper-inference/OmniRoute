@@ -10,23 +10,49 @@
 
 ## 1. korak: Namestite OmniRoute
 
-Izberite želeno metodo:
+Izberite možnost, ki ustreza vaši napravi. Za telefon glejte [Na telefonu](#on-a-phone).
 
 ### Možnost A: npm (priporočeno)
 
+Najprej preverite svojo različico Node.js :
+
 ```bash
-npm install -g omniroute
+node --version
 ```
+
+OmniRoute potrebuje Node.js 22.22.2 ali novejši v vrstici 22.x ali 24.x, 25.x ali 26.x. Če ukaz manjka ali prikazuje drugo različico, [namestite Node.js](https://nodejs.org/en/download) in odprite nov terminal. Nato zaženite:
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+```
+
+Prva namestitev prenese veliko paketov in lahko traja nekaj minut. Izvede se, ko npm natisne `added <N> packages`.
+
+Zastavice preskočijo namestitvene skripte paketov in ohranijo vnaprej zgrajene izvorne datoteke. npm lahko natisne opozorila `ERESOLVE` in `deprecated`, ki [sta neškodljiva](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+Če se namestitev ustavi ali se ukaz ne zažene:
+
+- **Windows, "v tem sistemu je izvajanje skriptov onemogočeno":** PowerShell blokira npm. Namesto tega [uporabite ukazni poziv](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`).
+- **Windows, "omniroute ni prepoznan":** sledite [tem korakom](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS ali Linux, `EACCES`:** vaš uporabnik ne more pisati v globalno mapo npm. npm pojasnjuje [, kako to popraviti](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Možnost B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
+
+Možnost `-v` hrani vaše podatke v nosilcu Docker. Brez tega izgubite podatke, ko znova ustvarite vsebnik. Z `127.0.0.1` ga lahko neposredno odpre samo ta računalnik. Za uporabo druge naprave glejte [Na telefonu](#on-a-phone).
 
 `:latest` je najvišji** objavljeno** stabilen SemVer. Res je** ne** sledenje git `main`. Pripni `cheaperinference/omniroute:X.Y.Z` za GitOps. Glejte [Oznake slik / Kanali izdaje](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Možnost C: Iz vira
+### Možnost C: namizna aplikacija
+
+Prenesite namestitveni program iz [najnovejše izdaje](https://github.com/cheaper-inference/OmniRoute/releases/latest) : `.exe` za Windows, `.dmg` za macOS ali `.AppImage` ali `.deb` za Linux. Aplikacija poganja svoj strežnik, zato ne potrebuje Node.js.
+
+Namestitveni program Windows ni podpisan s kodo, zato lahko Windows ali vaš protivirusni program opozori na to. Glejte [Lažne pozitivne ocene protivirusnega programa](../guides/TROUBLESHOOTING.md#antivirus-false-positives).
+
+### Možnost D: Iz vira
 
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
@@ -35,15 +61,36 @@ npm install
 npm run dev
 ```
 
+### Na telefonu
+
+OmniRoute nima ločene aplikacije za telefon. Kaj lahko storite, je odvisno od telefona:
+
+- **Android:** zaženite strežnik na samem telefonu s Termuxom. Sledite [navodilom Termux](../guides/TERMUX_GUIDE.md).
+- **iPhone ali iPad:** zaženite strežnik na drugem računalniku, kot je računalnik ali VPS. Odprite njegov naslov HTTPS v Safariju in izberite** Delite** →** Dodaj na začetni zaslon** . [Vodnik PWA](../guides/PWA_GUIDE.md) vsebuje korake za iOS in Android.
+
+Če je strežnik v vašem računalniku, mu [tunel](../ops/TUNNELS_GUIDE.md) dodeli naslov HTTPS, ki ga lahko odpre telefon. Preden ga odprete, nastavite geslo za nadzorno ploščo in [zahtevajte ključe API](./SELF_HOST_GUIDE.md#exposing-beyond-localhost). Naslov hitrega tunela Cloudflare se spremeni ob vsakem ponovnem zagonu, zato bližnjica do njega na domačem zaslonu preneha delovati.
+
 ---
 
 ## 2. korak: Zaženite OmniRoute
+
+Če ste namestili z npm, zaženite:
 
 ```bash
 omniroute
 ```
 
-OmniRoute se zažene na naslovu `http://localhost:20128`. Nadzorna plošča se odpre samodejno.
+OmniRoute se začne pri `http://localhost:20128`. Nadzorna plošča se samodejno odpre.
+
+Namizna aplikacija zažene strežnik, ko jo odprete. Z Docker ali iz vira strežnik že deluje, zato odprite `http://localhost:20128` v brskalniku.
+
+Pri Docker čarovnik za nastavitev zahteva enkratno** Bootstrap žeton** potem ko izberete geslo. Prikažite dnevnik vsebnika in kopirajte žeton s konca zadnje vrstice `[BOOTSTRAP]`. Žeton se spremeni, ko se vsebnik znova zažene, zato starejše vrstice ne delujejo več:
+
+```bash
+docker logs omniroute
+```
+
+Na macOS in Linux `docker logs omniroute | grep BOOTSTRAP` prikazuje samo te vrstice.
 
 ---
 
@@ -138,25 +185,29 @@ Podrobnosti zahteve si lahko ogledate s klikom na [Monitoring/Logs](http://local
 
 ## Pogosta vprašanja
 
-### "Ali potrebujem ključ API?"
+### "Ali potrebujem ključ API ?"
 
-Ključ API za OmniRoute overi vaša orodja. Poverilnice za zaledne ponudnike so odvisne od ponudnika: nekateri zahtevajo ključ API ali prijavo v račun. Brezplačen dostop ni zagotovljen.
+Ključ OmniRoute API preverja pristnost vaših orodij. Poverilnice navzgor so odvisne od ponudnika: nekatere zahtevajo ključ API ali prijavo v račun. Brezplačen dostop ni zagotovljen.
 
 ### "Kaj je `auto`?"
 
-`auto` naroči OmniRoute, naj za vsako zahtevo samodejno izbere najboljšega ponudnika. Pri tem upošteva hitrost, stroške, kakovost in razpoložljivost. Za podrobnosti glejte [vodnik Auto-Combo](./AUTO-COMBO-GUIDE.md).
+`auto` sporoči OmniRoute, naj samodejno izbere najboljšega ponudnika za vsako zahtevo. Upošteva hitrost, stroške, kakovost in razpoložljivost. Za podrobnosti glejte [Vodnik za samodejno kombiniranje](./AUTO-COMBO-GUIDE.md).
 
 ### "Koliko stane?"
 
-OmniRoute je **brezplačen in odprtokoden**. Plačate samo ponudnike, ki jih uporabljate. Številni ponudniki ponujajo brezplačne pakete — glejte [vodnik po brezplačnih paketih](./FREE-TIERS-GUIDE.md).
+OmniRoute sama je** brezplačno in odprtokodno** . Plačate le za ponudnike, ki jih uporabljate. Številni ponudniki imajo brezplačne stopnje — glejte [Vodnik po brezplačnih stopnjah](./FREE-TIERS-GUIDE.md).
 
-### "Ali ga lahko uporabljam s Claude Code / Cursor / Copilot?"
+### "Ali ga lahko uporabljam z Claude Code / Cursor / Copilot?"
 
-**Da!** OmniRoute deluje z vsemi orodji, ki podpirajo format OpenAI. Osnovni URL preprosto nastavite na `http://localhost:20128/v1`. Za podrobna navodila za nastavitev glejte [vodnik po orodjih CLI](../reference/CLI-TOOLS.md).
+**ja!** OmniRoute deluje s katerim koli orodjem, ki podpira format OpenAI. Samo nastavite osnovni URL na `http://localhost:20128/v1`. Za posebna navodila za nastavitev si oglejte [vodnik z orodji CLI](../reference/CLI-TOOLS.md).
 
-### "Kaj se zgodi, če ponudnik preneha delovati?"
+### "Pozabil sem geslo za nadzorno ploščo. Kaj pa zdaj?"
 
-OmniRoute samodejno preskoči ponudnike, pri katerih je prišlo do napake, in poskusi naslednjega. Storiti vam ni treba ničesar. Za podrobnosti glejte [vodnik Auto-Combo](./AUTO-COMBO-GUIDE.md).
+Na terminalu nastavite novega. Koraki za npm, Docker in namizno aplikacijo so v [Pozabljeno geslo nadzorne plošče](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
+
+### "Kaj če ponudnik ne uspe?"
+
+OmniRoute samodejno preskoči neuspele ponudnike in poskusi naslednjega. Ničesar ti ni treba narediti. Za podrobnosti glejte [Vodnik za samodejno kombiniranje](./AUTO-COMBO-GUIDE.md).
 
 ---
 

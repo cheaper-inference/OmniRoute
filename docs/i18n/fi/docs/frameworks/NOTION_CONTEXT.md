@@ -30,37 +30,29 @@ Integraatio on ohut ja vahvistettu kääre virallisen Notion REST APIn ympärill
   `NotionTimeoutError`.
 - **Viestien puhdistus**, joka poistaa pinon jäljitystä muistuttavat katkelmat ennen niiden näyttämistä.
 
-## Määritys
+## Asennus
 
-Notion-tunnukselle **ei ole ympäristömuuttujaa** — se tallennetaan
-SQLiten `key_value`-tauluun (nimiavaruus `notion`, avain `integration_token`) tiedoston
-`src/lib/db/notion.ts` kautta. Määritä se päätepisteen hallintapaneelin **Kontekstilähteet**-välilehdeltä
-(`ObsidianSourceCard`-komponentin rinnakkaiskomponentti `NotionSourceCard`) tai asetusten REST APIn kautta.
+On** ei ympäristömuuttujaa** Notion-merkkiä — varten se tallennetaan SQLite `key_value`-taulukkoon (nimiavaruus `notion`, avain `integration_token`) `src/lib/db/notion.ts` kautta. Määritä se kohdasta** Kontekstilähteet** Päätepisteen hallintapaneelin välilehti (`ObsidianSourceCard`:n sisarus `NotionSourceCard`) tai asetusten REST API kautta.
 
 > [!NOTE]
-> Tunnus on **Notionin sisäinen integraatiotunnus**. Luo integraatio osoitteessa
-> <https://www.notion.com/my-integrations> ja jaa sitten sivut/tietokannat, joihin haluat
-> OmniRouten pääsevän, kyseisen integraation kanssa (Notionin käyttöoikeusmalli perustuu jakamiseen,
-> ei koko työtilan kattaviin oikeuksiin).
+> Tunnus on a**Notion sisäinen integrointitunnus** . Luo integraatio osoitteessa <https://www.notion.com/my-integrations> ja jaa sitten pages/databases, jota haluat OmniRoute käyttävän kyseisellä integraatiolla (Notion käyttöoikeusmalli on jakopohjainen, ei työtilan laajuinen).
 
-### Määritys RESTin kautta
+### Määritä REST kautta
 
 ```bash
-# Tallenna ja validoi integraatiotunnus (POST validoi suorittamalla testihaun)
+# Save + validate the integration token (POST validates by issuing a test search)
 curl -X POST http://localhost:20128/api/settings/notion \
   -H "Content-Type: application/json" \
   -d '{"token":"ntn_xxx"}'
 
-# Tarkista yhteyden tila
+# Check connection status
 curl http://localhost:20128/api/settings/notion
 
-# Katkaise yhteys (poistaa tallennetun tunnuksen)
+# Disconnect (clears the stored token)
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-Kaikki kolme metodia edellyttävät hallintapaneelin todennusta (`isAuthenticated`). `POST`-pyynnön yhteydessä
-OmniRoute tallentaa tunnuksen ja suorittaa välittömästi yhden tuloksen testihaun. Jos Notion
-palauttaa virheobjektin, tunnus poistetaan ja kutsu epäonnistuu tilakoodilla `400`.
+Kaikki kolme menetelmää vaativat kojelautatodennuksen (`isAuthenticated`). `POST`:ssä OmniRoute suorittaa ensin yhden tuloksen testihaun uudella tunnuksella. Jos Notion kieltäytyy siitä tai sitä ei voida tavoittaa, puhelu epäonnistuu `400` llä ja jo tallennettu merkki pysyy paikallaan. Kelvollinen tunnus korvaa sitten tallennetun; jos sitä ei voida tallentaa, puhelu epäonnistuu `500`-toiminnolla.
 
 ## MCP työkalut (6)
 

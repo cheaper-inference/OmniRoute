@@ -30,15 +30,14 @@ Stebėjimas     ← PERTVARKYTA (B grupė, 16 planas)
 
 Kelio priešdėlis: `/dashboard/costs/`
 
-| Prekė                | URL                                  | Aprašymas                                                            |
-| -------------------- | ------------------------------------ | -------------------------------------------------------------------- |
-| Apžvalga             | `/dashboard/costs`                   | Suvestinių mokesčių informacijos suvestinė (perkelta iš „Analytics“) |
-| Kainodara            | `/dashboard/costs/pricing`           | Kainų lentelė pagal modelį                                           |
-| Biudžetas            | `/dashboard/costs/budget`            | Biudžeto slenksčiai + įspėjimai                                      |
-| Kvotos pasidalijimas | `/dashboard/costs/quota-share`       | Kvota Share pools + naudojimas                                       |
-| Plano konfigūracija  | `/dashboard/costs/quota-share/plans` | Tiekėjo plano nepaisoma                                              |
+| Prekė                | URL                            | Aprašymas                                                            |
+| -------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| Apžvalga             | `/dashboard/costs`             | Suvestinių mokesčių informacijos suvestinė (perkelta iš „Analytics“) |
+| Kainodara            | `/dashboard/costs/pricing`     | Kainų lentelė pagal modelį                                           |
+| Biudžetas            | `/dashboard/costs/budget`      | Biudžeto slenksčiai + įspėjimai                                      |
+| Kvotos pasidalijimas | `/dashboard/costs/quota-share` | Kvota Share baseinai, planų limitai ir naudojimas                    |
 
-**Loginis pagrindas** : Kainos, biudžetas ir kvotų pasidalijimas anksčiau buvo mažesnės nei `Monitoring > Costs Parameters`. Perkėlus juos į tam skirtą aukščiausio lygio skyrių, juos galima aptikti neperžiūrint stebėjimo įrankių.
+**Loginis pagrindas** : Kainos, biudžetas ir kvotų pasidalijimas anksčiau buvo mažesnės nei `Monitoring > Costs Parameters`. Perkėlus juos į tam skirtą aukščiausio lygio skyrių, juos galima aptikti nenaudojant stebėjimo įrankių.
 
 ---
 

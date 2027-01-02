@@ -4,7 +4,7 @@
 
 ---
 
-**OmniCopilot** מוסיף את דגמי הצ'אט והשילובים של OmniRoute שלך לבורר המודלים המקורי Copilot Chat. השתמש בתהליכי העבודה הקיימים של הצ'אט והסוכן של העורך, עם קריאת כלים וחזון כאשר הם נתמכים על ידי המודל הנבחר.
+**OmniCopilot** מוסיף את דגמי הצ'אט והשילובים של OmniRoute שלך לבורר המודלים המקורי Copilot Chat. השתמש בצ'אט ובזרימות העבודה הקיימות של העורך, עם קריאת כלי וחזון כאשר הם נתמכים על ידי המודל הנבחר.
 
 |                    |                                                                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -12,11 +12,11 @@
 | **התקן (פתח VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — דורש ספק מודל שפה תואם וצ'אט APIs                  |
 | **מקור / בעיות**   | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                       |
 | **דורש**           | קוד VS 1.104 + (1.122 + כדי להשתמש בו ללא כניסה של GitHub או תוכנית Copilot )                                            |
-| **שחרור נוכחי**    | OmniCopilot v1.5.5 בשתי החנויות (פורסם ב-2026-12-13)                                                                     |
+| **שחרור נוכחי**    | OmniCopilot v1.5.6 בשתי החנויות (פורסם ב-29-12-2026)                                                                     |
 
 אחסן את תמונת המצב** 2026-12-02 (13:25 UTC)** , מהדורה נוכחית:** 54,469 התקנות ב-Marketplace** ו** 23,856 הורדות VSX פתוחות** . אלו מדדי חנות שונים, לא ספירת משתמשים משולבת. מקורות: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ו- [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
-זמינות VSX פתוחה אינה כשלעצמה מייצרת תאימות לכל עורך המשתמש ברישום זה. בדוק את הצ'אט של העורך ואת תמיכת API במודל השפה.
+זמינות VSX פתוחה אינה כשלעצמה קובעת תאימות לכל עורך המשתמש ברישום זה. בדוק את הצ'אט של העורך ואת תמיכת API במודל השפה.
 
 > **אין צורך במנוי Copilot לצ'אט BYOK בקוד VS 1.122 +.** Microsoft תומך בצ'אט, בכלים וב- MCP ללא כניסה עם GitHub כאשר ספק מוגדר. בקוד VS 1.104–1.121 התוסף עדיין עובד, אבל VS Code דורש תוכנית Copilot מחוברת. הצעות מוטבעות ותכונות מבוססות הטמעות נשארות מחוץ לספק API ועדיין דורשות Copilot; מנהלי Copilot Business/Enterprise יכולים להשבית ספקי מודלים של צד שלישי לפי מדיניות; מזלג מציג את הדגמים רק אם הוא מיישם את ספק הצ'אט API. שימוש בספקים במעלה הזרם עדיין עלול לגרור חיובים. עיין [בהערות הגרסה של VS Code 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) ובמדריך [מודל השפה](https://code.visualstudio.com/docs/agent-customization/language-models).
 
@@ -24,7 +24,7 @@
 
 ## הגדרה
 
-1. **רץ OmniRoute** — `npm install -g omniroute && omniroute` (לוח מחוונים ב- `http://localhost:20128`).
+1. **רץ OmniRoute** : התקן אותו עם `npm install -g --ignore-scripts --include=optional omniroute`, ואז הפעל את `omniroute` (לוח המחוונים ב- `http://localhost:20128`).
 2. **התקן את התוסף** — חפש "OmniRoute" בתצוגת הרחבות.
 3. **לְחַבֵּר** — שמור על ברירת המחדל `http://localhost:20128` או הגדר את השרת שלך URL ומפתח API**OmniRoute: נהל חיבור** .
 4. **בחר דגם** — Copilot Chat → דגם בוחר →** נהל דגמים...** →**OmniRoute** , ואז סמן את מה שאתה רוצה.
@@ -76,7 +76,7 @@ HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
 
 `omnicopilot.dashboardOpen: "editor"` מעבד את לוח המחוונים OmniRoute בלשונית עורך דרך הדפדפן הפשוט במקום דפדפן חיצוני. הטבעה היא** הצטרפות בשרת** דרך `DASHBOARD_ALLOW_EMBED=vscode`, המשרת את דפי HTML עם `frame-ancestors 'self' vscode-webview:` במקום ברירת המחדל `frame-ancestors 'none'` + `X-Frame-Options: DENY`. משטח API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) שומר על הכותרות המחמירות בכל מקרה.
 
-> **הטבעה דורשת דגל זמן בנייה.** Next.js מרכיב `headers()` למניפסט של המסלול, אז `next.config.mjs` קורא את המשתנה בזמן שהצרור נבנה (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). ייצוא שלו מול שרת שכבר נבנה לא משנה כלום — אפויות.
+> **הטבעה דורשת דגל זמן בנייה.** Next.js מרכיב את `headers()` למניפסט המסלול, אז `next.config.mjs` קורא את המשתנה בזמן שהחבילה נבנית (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). ייצוא שלו מול שרת שכבר נבנה לא משנה כלום — אפויות.
 
 ```bash
 # the variable has to be present on the BUILD command
@@ -84,11 +84,11 @@ DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| איך התקנת                  | האם אתה יכול לאפשר הטמעה?                                                                                                   |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| ממקור                      | הגדר את המשתנה בפקודה build, כמו לעיל                                                                                       |
-| `npm install -g omniroute` | החבילה שפורסמה שולחת במקום זאת חבילת — בנויה מראש מהמקור                                                                    |
-| תמונת Docker               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — התמונה הבנויה מראש ב- Docker Hub אינה מופעלת |
+| איך התקנת         | האם אתה יכול לאפשר הטמעה?                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ממקור             | הגדר את המשתנה בפקודה build, כמו לעיל                                                                                       |
+| npm התקנה גלובלית | החבילה שפורסמה שולחת במקום זאת חבילת — בנויה מראש מהמקור                                                                    |
+| תמונת Docker      | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — התמונה הבנויה מראש ב- Docker Hub אינה מופעלת |
 
 ללא מבנה התומך ב-Embed העמוד מסרב לבצע מסגרת, התוסף מזהה שמכותרות התגובה ונופל חזרה לדפדפן החיצוני — שום דבר לא נשבר, והוא אומר זאת פעם אחת. ראה [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) והנפקת [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
@@ -104,7 +104,7 @@ npm start
 
 ## פתרון בעיות
 
-| סִימפּטוֹם                                   | סיבה/תיקון                                                                                                                                                                                                                   |
+| סִימפּטוֹם                                      | סיבה/תיקון                                                                                                                                                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | אין דגמי OmniRoute בבורר                     | לא ניתן להגיע לשרת. נקודת שורת המצב הופכת לאפורה; לרוץ `OmniRoute: Check Connection`. דיסקברי שותק בעיצובו ואינו תורם דגמים במקום הנחיה.                                                                                     |
 | כל דגם מופיע פעמיים                          | אתה נמצא בעדכון OmniCopilot ישן מ-1.0.1 —. התוסף מבקש כעת `?prefix=alias`.                                                                                                                                                   |

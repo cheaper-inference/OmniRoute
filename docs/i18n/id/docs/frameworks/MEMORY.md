@@ -438,45 +438,43 @@ Rutinitas ini **tersedia tetapi tidak dipanggil secara otomatis** dalam pipeline
 
 ## REST API
 
-Semua endpoint memerlukan autentikasi manajemen (`requireManagementAuth`).
+Semua titik akhir memerlukan autentikasi manajemen (`requireManagementAuth`).
 
-### Endpoint memori inti (yang sudah ada + diperbarui)
+### Titik akhir memori inti ( + yang ada diperbarui)
 
-| Metode   | Path                 | Deskripsi                                                                                                                                                                                    |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/memory`        | Daftar berpaginasi dengan filter: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Respons mencakup `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`         |
-| `POST`   | `/api/memory`        | Membuat entri (divalidasi Zod: `content`, `key`, `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt` opsional). Memanggil `createMemory()` yang melakukan upsert pada `(apiKeyId, key)` |
-| `GET`    | `/api/memory/[id]`   | Mengambil satu entri berdasarkan UUID                                                                                                                                                        |
-| `PUT`    | `/api/memory/[id]`   | Memperbarui kolom entri (`type`, `key`, `content`, `metadata`). Body: `MemoryUpdatePutSchema`. Juga menyinkronkan vektor jika sumber embedding tersedia.                                     |
-| `DELETE` | `/api/memory/[id]`   | Menghapus entri; juga menghapusnya dari `vec_memories` (D15) dan Qdrant dengan upaya terbaik. Mengembalikan 404 jika tidak ditemukan.                                                        |
-| `GET`    | `/api/memory/health` | Menjalankan `verifyExtractionPipeline("health-check")` — proses pulang-pergi buat→daftar→hapus. Mengembalikan `{working, latencyMs, error?}`                                                 |
+| Metode   | Jalur                | Keterangan                                                                                                                                                                                                                                                                                                             |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/memory`        | Daftar paginasi dengan filter: `apiKeyId`, `type`, `sessionId`, `q`, `limit`, `page`, `offset`. Responsnya meliputi `stats.total`, `stats.tokensUsed`, `stats.hitRate`, `cacheStats`                                                                                                                                   |
+| `POST`   | `/api/memory`        | Buat entri (divalidasi Zod: `content`, `key`, opsional `type`, `sessionId`, `apiKeyId`, `metadata`, `expiresAt`). Memanggil `createMemory()` yang muncul di `(apiKeyId, key)`                                                                                                                                          |
+| `GET`    | `/api/memory/[id]`   | Ambil satu entri dengan UUID                                                                                                                                                                                                                                                                                           |
+| `PUT`    | `/api/memory/[id]`   | Perbarui kolom entri (`type`, `key`, `content`, `metadata`, `apiKeyId`). Tubuh: `MemoryUpdatePutSchema`. Juga menyinkronkan vektor jika sumber penyematan tersedia. Mengembalikan 400 ketika `apiKeyId` bukan kunci yang ada, dan 409 ketika `apiKeyId` atau `key` baru cocok dengan memori lain dari kunci yang sama. |
+| `DELETE` | `/api/memory/[id]`   | Hapus entri; juga menghapus dari `vec_memories` (D15) dan Qdrant upaya terbaik. Mengembalikan 404 saat hilang.                                                                                                                                                                                                         |
+| `GET`    | `/api/memory/health` | Menjalankan `verifyExtractionPipeline("health-check")` — pulang pergi buat daftar →→ hapus. Mengembalikan `{working, latencyMs, error?}`                                                                                                                                                                               |
 
-### Endpoint mesin memori baru (rencana 21)
+### Titik akhir mesin memori baru (rencana 21)
 
-| Metode | Path                              | Deskripsi                                                                                                                                                                                        |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/memory/retrieve-preview`    | Simulasi `retrieveMemories` — mengembalikan hasil berperingkat beserta skor, tingkat, dan token. Body: `RetrievePreviewSchema`. TIDAK menyisipkan atau mengubah memori.                          |
-| `GET`  | `/api/memory/embedding-providers` | Mencantumkan penyedia beserta model embedding, dengan menunjukkan penyedia yang memiliki kunci API terkonfigurasi.                                                                               |
-| `GET`  | `/api/memory/engine-status`       | Mengembalikan status mesin lengkap: tingkat kata kunci, resolusi embedding, statistik penyimpanan vektor, kesehatan Qdrant, konfigurasi pemeringkatan ulang. Bentuk: `MemoryEngineStatusSchema`. |
-| `POST` | `/api/memory/summarize`           | Memicu pemadatan memori secara manual. Body: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Mengembalikan `{candidates, tokensSaved}`.                                        |
-| `POST` | `/api/memory/reindex`             | Memicu pengindeksan ulang vektor untuk memori dengan `needs_reindex=1`. Body: `MemoryReindexSchema` (`force`). Mengembalikan `{started, pending}`.                                               |
+| Metode | Jalur                             | Keterangan                                                                                                                                                                                    |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/memory/retrieve-preview`    | Uji coba `retrieveMemories` — mengembalikan hasil peringkat dengan skor, tingkatan, token. Tubuh: `RetrievePreviewSchema`. Apakah NOT menyuntikkan atau mengubah memori.                      |
+| `GET`  | `/api/memory/embedding-providers` | Mencantumkan penyedia dengan model penyematan, yang menunjukkan mana yang memiliki kunci API yang dikonfigurasi.                                                                              |
+| `GET`  | `/api/memory/engine-status`       | Mengembalikan status mesin lengkap: tingkat kata kunci, resolusi penyematan, statistik penyimpanan vektor, kesehatan Qdrant, konfigurasi peringkat ulang. Bentuk: `MemoryEngineStatusSchema`. |
+| `POST` | `/api/memory/summarize`           | Memicu pemadatan memori secara manual. Isi: `MemorySummarizeSchema` (`olderThanDays`, `apiKeyId?`, `dryRun`). Mengembalikan `{candidates, tokensSaved}`.                                      |
+| `POST` | `/api/memory/reindex`             | Picu pengindeksan ulang vektor untuk kenangan dengan `needs_reindex=1`. Isi: `MemoryReindexSchema` (`force`). Mengembalikan `{started, pending}`.                                             |
 
-### Endpoint pengaturan
+### Pengaturan titik akhir
 
-| Metode | Path                                    | Deskripsi                                                                                                    |
+| Metode | Jalur                                   | Keterangan                                                                                                   |
 | ------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` ternormalisasi saat ini (7 kolom baru + lama)                                       |
-| `PUT`  | `/api/settings/memory`                  | Memperbarui kolom apa pun dari `MemorySettingsExtendedSchema` (total 12 kolom)                               |
+| `GET`  | `/api/settings/memory`                  | `MemorySettingsExtended` yang dinormalisasi saat ini (7 bidang baru + lama)                                  |
+| `PUT`  | `/api/settings/memory`                  | Perbarui bidang apa pun dari `MemorySettingsExtendedSchema` (total 12 bidang)                                |
 | `GET`  | `/api/settings/qdrant`                  | Pengaturan Qdrant saat ini (`QdrantSettingsSchema`)                                                          |
-| `PUT`  | `/api/settings/qdrant`                  | Memperbarui pengaturan Qdrant. Body: `QdrantSettingsUpdateSchema`. `apiKey` = string kosong menghapus kunci. |
-| `GET`  | `/api/settings/qdrant/health`           | Probe keaktifan terhadap instans Qdrant yang dikonfigurasi. Mengembalikan `QdrantHealthResultSchema`.        |
-| `POST` | `/api/settings/qdrant/search`           | Pengujian pencarian semantik terhadap Qdrant. Body: `QdrantSearchSchema` (`query`, `topK`).                  |
-| `POST` | `/api/settings/qdrant/cleanup`          | Menghapus titik Qdrant untuk memori yang kedaluwarsa / lama.                                                 |
-| `GET`  | `/api/settings/qdrant/embedding-models` | Mencantumkan model embedding yang tersedia untuk Qdrant.                                                     |
+| `PUT`  | `/api/settings/qdrant`                  | Perbarui pengaturan Qdrant. Tubuh: `QdrantSettingsUpdateSchema`. `apiKey` = string kosong menghapus kunci.   |
+| `GET`  | `/api/settings/qdrant/health`           | Pemeriksaan keaktifan terhadap instance Qdrant yang dikonfigurasi. Mengembalikan `QdrantHealthResultSchema`. |
+| `POST` | `/api/settings/qdrant/search`           | Tes pencarian semantik terhadap Qdrant. Isi: `QdrantSearchSchema` (`query`, `topK`).                         |
+| `POST` | `/api/settings/qdrant/cleanup`          | Hapus poin Qdrant untuk kenangan kadaluarsa / lama.                                                          |
+| `GET`  | `/api/settings/qdrant/embedding-models` | Daftar model penyematan yang tersedia untuk Qdrant.                                                          |
 
-Kueri daftar `/api/memory` mendukung paginasi berbasis `page`
-(`parsePaginationParams`) **atau** `offset` mentah — ketika `offset` tersedia,
-parameter tersebut diprioritaskan dan `page` turunan dihitung untuk bentuk respons.
+Kueri daftar `/api/memory` mendukung penomoran halaman `page` -based (`parsePaginationParams`)** atau** `offset` — mentah ketika `offset` ada maka akan diutamakan dan `page` turunan dihitung untuk bentuk respons.
 
 ## Alat MCP (`open-sse/mcp-server/tools/memoryTools.ts`)
 
@@ -498,43 +496,37 @@ Lihat [MCP-SERVER.md](./MCP-SERVER.md) untuk detail transpor dan cakupan.
 
 ## Dasbor (Studio Memori)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` kini menjadi **Studio dengan 3 tab**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` sekarang menjadi a** Studio 3 tab** :
 
-### Tab: Memori
+### Tab: Kenangan
 
-- Kartu konsep (penjelasan "Cara kerjanya" yang dapat diciutkan).
-- Daftar, pencarian, dan paginasi waktu nyata (debounce 300 ms).
-- Filter tipe (`factual` / `episodic` / `procedural` / `semantic` / semua).
-- Modal tambah memori (kunci, konten, tipe).
+- Kartu konsep (penjelasan "Cara kerja" yang dapat dilipat).
+- Daftar, pencarian, dan penomoran halaman secara real-time (tidak dipantulkan dalam 300 mdtk).
+- Ketik filter (`factual` / `episodic` / `procedural` / `semantic` / semua).
+- Modal tambahan memori (kunci, konten, tipe).
 - Pengeditan sebaris (tombol pensil → `PUT /api/memory/[id]`).
+- Tombol "Tetapkan kunci" pada memori yang tidak dimiliki oleh kunci API (`PUT /api/memory/[id]` dengan `apiKeyId`).
 - Hapus per baris (dengan dialog konfirmasi).
-- Ekspor JSON untuk halaman saat ini; impor JSON melalui pemilih berkas.
-- Kartu statistik: `totalEntries`, `tokensUsed`, `hitRate`.
-- Tombol "Ringkas yang lama" → `POST /api/memory/summarize` (uji coba terlebih dahulu menampilkan
-  jumlah kandidat, lalu meminta konfirmasi).
-- Indikator kesehatan hijau/merah yang dikendalikan oleh `GET /api/memory/health`.
+- JSON ekspor halaman saat ini; JSON impor melalui pemilih file.
+- Kartu status: `totalEntries`, `tokensUsed`, `hitRate`.
+- Tombol "Kompak lama" → `POST /api/memory/summarize` (uji coba terlebih dahulu menunjukkan jumlah kandidat, lalu konfirmasi).
+- Titik kesehatan green/red didorong oleh `GET /api/memory/health`.
 
-### Tab: Arena Uji
+### Tab: Taman bermain
 
-- Input kueri + pemilih strategi (Eksak / Semantik / Hibrida) + anggaran token.
-- "Simulasikan" → `POST /api/memory/retrieve-preview` — menampilkan hasil berperingkat dengan
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Panel resolusi yang menampilkan sumber embedding / penyimpanan vektor yang digunakan dan
-  apakah terjadi fallback.
+- Input kueri pemilih strategi + (Tepat / Semantik / Hibrid) anggaran token +.
+- "Simulasikan" → `POST /api/memory/retrieve-preview` — menunjukkan hasil peringkat dengan `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Panel resolusi menunjukkan penyimpanan sumber/vektor penyematan mana yang digunakan dan apakah terjadi fallback.
 
 ### Tab: Mesin
 
-- Panel status mesin (chip FTS5 kata kunci, chip embedding, chip penyimpanan vektor,
-  chip kesehatan Qdrant, chip pemeringkatan ulang).
-- Tombol "Indeks Ulang Sekarang" → `POST /api/memory/reindex`.
-- Pemilih sumber embedding (otomatis / jarak jauh / statis / transformers + tombol pengalih).
-- Kartu konfigurasi Qdrant (tombol pengalih aktifkan, host/port/koleksi/kunci, uji koneksi,
-  uji pencarian semantik, pembersihan).
-- Kartu konfigurasi pemeringkatan ulang (tombol pengalih aktifkan, pemilih penyedia/model).
+- Panel status mesin (kata kunci chip FTS5, chip penyematan, chip penyimpanan vektor, chip kesehatan Qdrant, chip rerank).
+- Tombol "Indeks ulang Sekarang" → `POST /api/memory/reindex`.
+- Menyematkan pemilih sumber (tombol + otomatis / jarak jauh / statis / transformator).
+- kartu konfigurasi Qdrant (aktifkan sakelar, host/port/collection/key, uji koneksi, uji pencarian semantik, pembersihan).
+- Ubah peringkat kartu konfigurasi (aktifkan sakelar, pemilih provider/model ).
 
-Pengaturan Memori dan Qdrant juga tersedia di
-`/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) untuk
-antarmuka pengaturan lama/global.
+Pengaturan memori dan Qdrant juga berada di bawah `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) untuk permukaan pengaturan legacy/global.
 
 ## Caching
 

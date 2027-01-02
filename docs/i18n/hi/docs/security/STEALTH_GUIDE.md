@@ -30,13 +30,13 @@ OmniRoute उन प्रदाताओं के साथ एकीकृत
 
 `open-sse/services/tlsClientBase.ts` नीचे दिए गए पाँच विशेषीकृत वेब-कुकी ट्रांसपोर्ट के लिए साझा अडैप्टर है। प्रत्येक हल्का प्रोवाइडर रैपर एक ब्राउज़र/OS प्रोफ़ाइल चुनता है। अडैप्टर `open-sse/utils/tlsClient.ts` में मौजूद एकल wreq रनटाइम लोडर और ट्रांसपोर्ट पूल का उपयोग करता है, जिसे प्रोफ़ाइल + OS + रिज़ॉल्व किए गए प्रॉक्सी के आधार पर कुंजीबद्ध किया जाता है, जबकि प्रत्येक अनुरोध `cookieMode: "ephemeral"` का उपयोग करता है। इसलिए अकाउंट और अनुरोध ट्रांसपोर्ट-स्तरीय कनेक्शन साझा करते हैं, लेकिन कभी भी कोई wreq सत्र या कुकी जार साझा नहीं करते।
 
-| प्रोवाइडर  | प्रोफ़ाइल     | अनुकरण किया गया OS | स्ट्रीम EOF नीति                        |
-| ---------- | ------------- | ------------------ | --------------------------------------- |
-| Claude     | `chrome_146`  | Linux              | `[DONE]` शामिल करें                     |
-| Perplexity | `firefox_151` | macOS              | `event: end_of_stream` शामिल करें       |
-| Grok       | `chrome_146`  | Linux              | `[DONE]` को बाहर रखें                   |
-| Notion     | `chrome_146`  | Windows            | `[DONE]` शामिल करें                     |
-| LMArena    | `chrome_146`  | Windows            | कोई सेंटिनल नहीं; नेटिव EOF पर बंद करें |
+| प्रोवाइडर   | प्रोफ़ाइल       | अनुकरण किया गया OS | स्ट्रीम EOF नीति                   |
+| ---------- | ------------- | ----------------- | -------------------------------- |
+| Claude     | `chrome_146`  | Linux             | `[DONE]` शामिल करें                |
+| Perplexity | `firefox_151` | macOS             | `event: end_of_stream` शामिल करें  |
+| Grok       | `chrome_146`  | Linux             | `[DONE]` को बाहर रखें              |
+| Notion     | `chrome_146`  | Windows           | `[DONE]` शामिल करें                |
+| LMArena    | `chrome_146`  | Windows           | कोई सेंटिनल नहीं; नेटिव EOF पर बंद करें |
 
 - स्ट्रीमिंग नेटिव रिस्पॉन्स `ReadableStream` का सीधे उपभोग करती है; कोई अस्थायी फ़ाइल या साइडकार नहीं बनाया जाता।
 - स्ट्रीम उजागर करने से पहले शुरुआती अधिकतम 256 बाइट का निरीक्षण किया जाता है। SSE प्रोवाइडर गैर-SSE त्रुटियों को बफ़र करते हैं; Grok/LMArena Cloudflare चुनौतियों को `403` और HTML इंटरस्टिशियल को `502` में मैप करते हैं।
@@ -159,10 +159,10 @@ Please submit an appeal to continue using this product.
 
 **Gemini मॉडल के लिए अधिकृत API इंटरफ़ेस।** Google अपने APIs के माध्यम से Gemini तक प्रोग्रामेटिक पहुंच प्रदान करता है, जिसे OmniRoute सामान्य एपीआई-कुंजी प्रदाताओं के रूप में समर्थन करता है:
 
-| प्रदाता आईडी | डैशबोर्ड का नाम             | क्रेडेंशियल                                                                |
-| ------------ | --------------------------- | -------------------------------------------------------------------------- |
-| `gemini`     | Gemini (Google AI स्टूडियो) | Google AI स्टूडियो सेGemini API कुंजी (निःशुल्क टियर उपलब्ध)               |
-| `vertex`     | वर्टेक्स AI                 | सेवा खाता JSON, OAuth एक्सेस टोकन या वर्टेक्स एक्सप्रेस API कुंजी (Gemini) |
+| प्रदाता आईडी | डैशबोर्ड का नाम             | क्रेडेंशियल                                                         |
+| ----------- | ------------------------- | --------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI स्टूडियो) | Google AI स्टूडियो सेGemini API कुंजी (निःशुल्क टियर उपलब्ध)            |
+| `vertex`    | वर्टेक्स AI                  | सेवा खाता JSON, OAuth एक्सेस टोकन या वर्टेक्स एक्सप्रेस API कुंजी (Gemini) |
 
 ये प्रदाता Antigravity उत्पाद सत्र के विपरीत, API पहुंच के लिए क्रेडेंशियल Google मुद्दों का उपयोग करते हैं। वे प्रत्येक उपयोग को अनुपालन योग्य नहीं बनाते हैं या प्रवर्तन के जोखिम को दूर नहीं करते हैं: प्रत्येक अपनी शर्तों द्वारा शासित होता है, जिसे ऑपरेटर को उनकी तैनाती के लिए जांचना होता है। उदाहरण के लिए, [Gemini API सेवा की अतिरिक्त शर्तें](https://ai.google.dev/gemini-api/terms) केवल भुगतान सेवाओं की अनुमति देती हैं जब API क्लाइंट यूरोपीय आर्थिक क्षेत्र, स्विट्जरलैंड या यूनाइटेड किंगडम में उपयोगकर्ताओं के लिए उपलब्ध कराए जाते हैं, और अवैतनिक सेवाओं को भेजी गई सामग्री का उपयोग Google के उत्पादों को बेहतर बनाने के लिए किया जा सकता है। वर्टेक्स AI इसके बजाय Google क्लाउड शर्तों ( [सेवा विशिष्ट शर्तें](https://cloud.google.com/terms/service-terms) ) के अंतर्गत आता है। मूल्य निर्धारण और कोटा Antigravity सदस्यता के बजाय उन API शर्तों का पालन करते हैं।
 
@@ -219,40 +219,40 @@ env के माध्यम से प्रत्येक प्रदात
 
 ## MITM प्रॉक्सी (Antigravity, Linux/macOS/Windows)
 
-जिन CLI की बाइनरी को `OPENAI_BASE_URL` के माध्यम से रीडायरेक्ट नहीं किया जा सकता, उनके लिए OmniRoute एक स्थानीय TLS-टर्मिनेटिंग प्रॉक्सी चलाता है। एंडपॉइंट `src/app/api/cli-tools/antigravity-mitm/` के अंतर्गत स्थित हैं।
+CLIs के लिए जिनकी बायनेरिज़ को `OPENAI_BASE_URL` के माध्यम से पुनर्निर्देशित नहीं किया जा सकता है, OmniRoute एक स्थानीय TLS-टर्मिनेटिंग प्रॉक्सी चलाता है। समापनबिंदु `src/app/api/cli-tools/antigravity-mitm/` के अंतर्गत रहते हैं।
 
-| विधि   | एंडपॉइंट                                | उद्देश्य                                           |
-| ------ | --------------------------------------- | -------------------------------------------------- |
-| GET    | `/api/cli-tools/antigravity-mitm`       | स्थिति — चल रहा है, pid, dnsConfigured, certExists |
-| POST   | `/api/cli-tools/antigravity-mitm`       | MITM शुरू करें (`apiKey` + `sudoPassword` आवश्यक)  |
-| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM रोकें                                         |
-| GET    | `/api/cli-tools/antigravity-mitm/alias` | मॉडल उपनामों की सूची बनाएँ                         |
-| PUT    | `/api/cli-tools/antigravity-mitm/alias` | किसी टूल के लिए मॉडल उपनाम सहेजें                  |
+| तरीका  | endpoint                                | उद्देश्य                                                   |
+| ------ | --------------------------------------- | ------------------------------------------------------- |
+| GET    | `/api/cli-tools/antigravity-mitm`       | स्थिति — चल रहा है, पीआईडी, dnsConfigured, certExists     |
+| POST   | `/api/cli-tools/antigravity-mitm`       | MITM प्रारंभ करें ( `apiKey` + `sudoPassword` की आवश्यकता है) |
+| DELETE | `/api/cli-tools/antigravity-mitm`       | MITM बंद करो                                             |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | मॉडल उपनामों की सूची बनाएं                                 |
+| PUT    | `/api/cli-tools/antigravity-mitm/alias` | किसी टूल के लिए मॉडल उपनाम सहेजें                            |
 
-इंटरसेप्ट किया जाने वाला लक्षित होस्ट: **`daily-cloudcode-pa.googleapis.com`** (Antigravity का अपस्ट्रीम)।
+लक्ष्य इंटरसेप्टेड होस्ट:**`daily-cloudcode-pa.googleapis.com`** (Antigravity अपस्ट्रीम है)।
 
 ### प्रारंभ क्रम (`src/mitm/manager.ts::startMitm`)
 
-1. `selfsigned` के माध्यम से स्व-हस्ताक्षरित प्रमाणपत्र जनरेट करें (RSA-2048, SHA-256, 1y) — `cert/generate.ts`
-2. प्रमाणपत्र को सिस्टम ट्रस्ट स्टोर में इंस्टॉल करें — `cert/install.ts`
-3. hosts प्रविष्टि `127.0.0.1 daily-cloudcode-pa.googleapis.com` जोड़ें — `dns/dnsConfig.ts`
-4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (डिफ़ॉल्ट `443`) के साथ `src/mitm/server.cjs` स्पॉन करें
-5. PID को `<DATA_DIR>/mitm/.mitm.pid` में बनाए रखें
+1. `selfsigned` (RSA-2048, SHA-256, 1y) — `cert/generate.ts` के माध्यम से स्व-हस्ताक्षरित प्रमाणपत्र उत्पन्न करें
+2. सिस्टम ट्रस्ट स्टोर — `cert/install.ts` पर प्रमाणपत्र स्थापित करें
+3. होस्ट प्रविष्टि `127.0.0.1 daily-cloudcode-pa.googleapis.com` — `dns/dnsConfig.ts` जोड़ें
+4. `ROUTER_API_KEY` + `MITM_LOCAL_PORT` (हमेशा `443`) के साथ `src/mitm/server.cjs` स्पॉन करें
+5. PID `<DATA_DIR>/mitm/.mitm.pid` तक जारी रखें
 
-### Linux डायनेमिक ट्रस्ट-स्टोर पहचान — `cert/install.ts`
+### Linux डायनेमिक ट्रस्ट-स्टोर डिटेक्शन — `cert/install.ts`
 
-`getLinuxCertConfig()` प्राथमिकता सूची में क्रमशः खोजता है और पहली मौजूदा डायरेक्टरी चुनता है:
+`getLinuxCertConfig()` एक प्राथमिकता सूची पर चलता है और पहली मौजूदा निर्देशिका चुनता है:
 
-| डिस्ट्रो परिवार          | डायरेक्टरी                                  | अपडेट कमांड              |
-| ------------------------ | ------------------------------------------- | ------------------------ |
-| Debian / Ubuntu          | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
-| Arch / CachyOS / Manjaro | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
-| Fedora / RHEL / CentOS   | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
-| openSUSE                 | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
+| डिस्ट्रो परिवार         | निर्देशिका                                    | अद्यतन आदेश                |
+| --------------------- | ------------------------------------------- | ------------------------ |
+| डेबियन/उबंटू             | `/usr/local/share/ca-certificates`          | `update-ca-certificates` |
+| आर्क / CachyOS / मंज़रो  | `/etc/ca-certificates/trust-source/anchors` | `update-ca-trust`        |
+| फेडोरा / RHEL / CentOS | `/etc/pki/ca-trust/source/anchors`          | `update-ca-trust`        |
+| openSUSE              | `/etc/pki/trust/anchors`                    | `update-ca-certificates` |
 
-प्रमाणपत्र फ़ाइल नाम: `omniroute-mitm.crt`। `getCertFingerprint()` के माध्यम से फ़िंगरप्रिंट मिलान (DER का SHA-1)।
+प्रमाणपत्र फ़ाइल नाम: `omniroute-mitm.crt`. `getCertFingerprint()` ( DER काSHA-1 ) के माध्यम से फ़िंगरप्रिंट मिलान।
 
-इसके अतिरिक्त, `certutil` उपलब्ध होने पर `updateNssDatabases()` प्रति-उपयोगकर्ता NSS DB में इंस्टॉल करता है: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, सभी Firefox प्रोफ़ाइल (snap सहित), उपनाम **`OmniRoute MITM Root CA`** के अंतर्गत।
+इसके अतिरिक्त, `certutil` उपलब्ध होने पर `updateNssDatabases()` प्रति-उपयोगकर्ता NSS DBs में स्थापित होता है: `~/.pki/nssdb`, `~/snap/chromium/.../nssdb`, सभी फ़ायरफ़ॉक्स प्रोफाइल (स्नैप सहित), उपनाम के तहत**`OmniRoute MITM Root CA`** .
 
 ### macOS / Windows
 
@@ -261,7 +261,7 @@ env के माध्यम से प्रत्येक प्रदात
 
 ### प्रमाणीकरण
 
-सभी MITM एंडपॉइंट के लिए प्रबंधन प्रमाणीकरण (`requireCliToolsAuth`) आवश्यक है। sudo पासवर्ड मॉड्यूल स्कोप में कैश किया जाता है (`globalThis` में कभी नहीं) और `stopMitm()` पर साफ़ कर दिया जाता है।
+सभी MITM समापन बिंदुओं को प्रबंधन प्रमाणीकरण (`requireCliToolsAuth`) की आवश्यकता होती है। सुडो पासवर्ड को मॉड्यूल स्कोप में कैश किया जाता है (कभी भी `globalThis` नहीं) और `stopMitm()` पर साफ़ किया जाता है।
 
 ---
 
@@ -272,7 +272,7 @@ env के माध्यम से प्रत्येक प्रदात
 | `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
 | `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
 | `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
-| `KIRO_USER_AGENT`   | _(अनसेट; नीचे नोट देखें)_                     |
+| `KIRO_USER_AGENT`   | _(अनसेट; नीचे नोट देखें)_                          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
 | `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
@@ -282,17 +282,17 @@ Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machine
 
 ## CLI संगतता मोड टॉगल (`.env.example` अनुभाग 13)
 
-| वेरिएबल                    | प्रभाव                           |
-| -------------------------- | -------------------------------- |
+| वेरिएबल                     | प्रभाव                        |
+| -------------------------- | ---------------------------- |
 | `CLI_COMPAT_CODEX=1`       | Codex फ़िंगरप्रिंट               |
 | `CLI_COMPAT_CLAUDE=1`      | claude-cli फ़िंगरप्रिंट          |
 | `CLI_COMPAT_GITHUB=1`      | GitHub Copilot Chat फ़िंगरप्रिंट |
 | `CLI_COMPAT_ANTIGRAVITY=1` | Antigravity फ़िंगरप्रिंट         |
-| `CLI_COMPAT_KIRO=1`        | Kiro                             |
-| `CLI_COMPAT_CURSOR=1`      | Cursor                           |
-| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                      |
-| `CLI_COMPAT_KILOCODE=1`    | KiloCode                         |
-| `CLI_COMPAT_CLINE=1`       | Cline                            |
+| `CLI_COMPAT_KIRO=1`        | Kiro                         |
+| `CLI_COMPAT_CURSOR=1`      | Cursor                       |
+| `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                  |
+| `CLI_COMPAT_KILOCODE=1`    | KiloCode                     |
+| `CLI_COMPAT_CLINE=1`       | Cline                        |
 | `CLI_COMPAT_ALL=1`         | उपरोक्त सभी को सक्षम करें        |
 
 प्रदाता IP **हमेशा संरक्षित रहता है** — टॉगल केवल अनुरोध के वायर इमेज को पुनः आकार देता है, यह IP निकास को नहीं बदलता।

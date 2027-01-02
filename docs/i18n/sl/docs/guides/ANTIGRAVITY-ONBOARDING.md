@@ -160,44 +160,46 @@ podman logs omniroute 2>&1 | grep "projectId discovered"
 
 ---
 
-## 4. URI za preusmeritev OAuth
+## 4. OAuth Preusmeri URI
 
-### Težava
+### Problem
 
-Google OAuth zahteva veljaven URI za preusmeritev. OmniRoute privzeto uporablja `http://127.0.0.1:20128/callback` (povratna zanka). To deluje pri lokalnih namestitvah, vendar **ne deluje pri oddaljenih namestitvah** (npr. strežnik, do katerega dostopate prek naslova IP v omrežju LAN).
+Google OAuth zahteva veljavno preusmeritev URI. OmniRoute privzeto uporablja `http://127.0.0.1:20128/callback` (povratna zanka). To deluje za lokalne zgradbe, vendar** ne uspe za oddaljene uvedbe** (npr. strežnik, do katerega dostopate prek LAN IP).
 
-Google zavrne URI-je za preusmeritev, ki:
+Google zavrne preusmeritev URIs ki:
 
-- uporabljajo naslove IP (uporabljena mora biti domena, ki se konča z `.com`, `.org` itd.),
-- se ne ujemajo z registriranimi URI-ji za preusmeritev v konfiguraciji odjemalca OAuth.
+- Uporabite naslove IP (mora biti domena, ki se konča z `.com`, `.org` itd.)
+- Ne ujemajte se z registrirano preusmeritvijo URIs v konfiguraciji odjemalca OAuth
 
 ### Rešitev
 
-**Možnost A: Uporabite vgrajeni potek OAuth (privzeto)**
+**Možnost A: Uporabite vgrajeni tok OAuth (privzeto)**
 
-- Deluje, ko do OmniRoute dostopate prek `localhost` ali `127.0.0.1`
+- Deluje, ko do OmniRoute dostopate iz `localhost` ali `127.0.0.1`
 - Konfiguracija ni potrebna
 
-**Možnost B: Lastne poverilnice OAuth**
+**Možnost B: poverilnice OAuth po meri**
 
-- V svojem okolju nastavite `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web`
-- Navedite svoje poverilnice Google OAuth:
+- Nastavite `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` v svojem okolju
+- Navedite lastne poverilnice Google OAuth :
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
-- V konzoli Google Cloud Console registrirajte `https://your-domain.com/callback` kot pooblaščeni URI za preusmeritev
 
-**Možnost C: Za začetno prijavo uporabite agy CLI**
+- Registrirajte `https://your-domain.com/callback` kot pooblaščeno preusmeritev URI v Google Cloud Console
 
-- Zaženite `agy login` v računalniku, ki bo dostopal do OmniRoute
-- Potek OAuth se dokonča lokalno, žetoni pa se shranijo
-- Povezavo uvozite v OmniRoute prek nadzorne plošče
+**Možnost C: Uporabite agy CLI za začetno prijavo**
+
+- Zaženite `agy login` na računalniku, ki bo dostopal do OmniRoute
+- Tok OAuth se zaključi lokalno, žetoni so shranjeni
+- Uvozite povezavo v OmniRoute prek nadzorne plošče
 
 ### Omejitve
 
-- Lastne poverilnice OAuth zahtevajo domensko ime (Google ne sprejema naslovov IP kot URI-jev za preusmeritev)
-- Če nimate domene, namesto tega uporabite možnost A ali C
+- Poverilnice OAuth po meri zahtevajo ime domene (Google ne sprejema naslovov IP kot preusmeritev URIs)
+- Če nimate domene, uporabite možnost A ali C
 
 ---
 
