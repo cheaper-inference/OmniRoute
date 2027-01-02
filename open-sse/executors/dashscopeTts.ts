@@ -31,8 +31,12 @@ interface DashscopeTtsCredentials {
   providerSpecificData?: unknown;
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function resolveSpeechSynthesizerUrl(
@@ -100,7 +104,7 @@ export async function handleDashscopeTtsSpeech(
       maxBytes: DASHSCOPE_TTS_MAX_AUDIO_BYTES,
     });
     return audioResponse(buffer);
-  } catch (err) {
+  } catch (err: unknown) {
     return errorResponse(
       502,
       `DashScope TTS audio download failed: ${err instanceof Error ? err.message : String(err)}`
