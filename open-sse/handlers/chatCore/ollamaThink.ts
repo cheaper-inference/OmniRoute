@@ -7,6 +7,7 @@ import {
   withInferredReasoningEffort,
 } from "../../services/adaptiveEffort.ts";
 import { rejectsThinkingDisabled } from "../../services/claudeAdaptiveThinking.ts";
+import { foldReasoningForOpenAIChat } from "../../services/gpt5SamplingGuard.ts";
 import { getResolvedModelCapabilities } from "../../services/modelCapabilities.ts";
 import { describeModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import { isOllamaChatEndpoint } from "../../services/provider.ts";
@@ -98,8 +99,11 @@ export function applyOllamaThink(body: Body, endpointPath: string, target: Targe
   if (target.targetFormat === FORMATS.CLAUDE || target.targetFormat === FORMATS.GEMINI) {
     return { ...request, reasoning_effort: "none" };
   }
-  // LiteLLM does not either, but it passes `think` on to Ollama, so `think` stays. OpenAI refuses
-  // unknown fields, and foldReasoningForOpenAIChat puts its effort at the top level.
-  const keepsThink = body.reasoning && target.provider !== "openai";
+  // LiteLLM does not either, but it passes `think` on to Ollama, so `think` stays. It is removed
+  // where foldReasoningForOpenAIChat moves the effort to the top level: these APIs refuse unknown
+  // fields.
+  const foldsReasoning =
+    foldReasoningForOpenAIChat(body, target.provider, target.targetFormat) !== body;
+  const keepsThink = body.reasoning && !foldsReasoning;
   return withInferredReasoningEffort(keepsThink ? body : request, "none");
 }

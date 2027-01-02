@@ -456,3 +456,13 @@ test("think false works with a provider that refuses unknown fields", async () =
   assert.equal(status, 200);
   assert.deepEqual(sent.map(controls), [{ reasoning_effort: "none" }]);
 });
+
+test("think stays beside reasoning.exclude only where the effort stays there too", async () => {
+  for (const model of ["openai/gpt-5.4", "mistral/mistral-small-latest"]) {
+    setModelCapabilityOverride(model, "reasoning_efforts", ["none", "high"]);
+    const { sent } = await send(model, { think: false, reasoning: { exclude: true } });
+    assert.equal(sent.length, 1, model);
+    // These APIs refuse unknown fields, so `think` must not stay beside an effort at the top level.
+    assert.equal("think" in sent[0].body, "reasoning" in sent[0].body, model);
+  }
+});
