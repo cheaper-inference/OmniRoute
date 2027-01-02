@@ -28,6 +28,7 @@ const COMPOSED: Record<string, string[]> = {
   // Wrappers: their callers name the action, see WRAPPERS.
   "src/lib/budget/routeHelpers.ts": [],
   "src/lib/db/keyTemplates.ts": [],
+  "src/server/auth/currentPasswordGate.ts": [],
   "src/server/auth/mfaRouteSupport.ts": [],
   "src/server/auth/passkeyAttempt.ts": [],
 };
@@ -37,6 +38,7 @@ const WRAPPERS: Record<string, (action: string) => string[]> = {
   audit: (action) => [action],
   logMfaEvent: (action) => [action],
   beginMfaAttempt: (action) => [`${action}.locked`],
+  requireCurrentPassword: (action) => [`${action}.failed`, `${action}.locked`],
   // The sign-in options route only opens the attempt, so nothing fails under that name.
   openPasskeyAttempt: (action) =>
     action === "auth.passkey.login.options" ? [`${action}.locked`] : [action, `${action}.locked`],
@@ -59,7 +61,7 @@ function collectActions() {
   for (const path of files) {
     const text = readFileSync(path, "utf8");
     if (
-      !/logAuditEvent|MfaAttempt|recordMfaFailure|openPasskeyAttempt|budget\/routeHelpers/.test(
+      !/logAuditEvent|MfaAttempt|recordMfaFailure|openPasskeyAttempt|requireCurrentPassword|budget\/routeHelpers/.test(
         text
       )
     )
