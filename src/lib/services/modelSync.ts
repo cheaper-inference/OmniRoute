@@ -10,7 +10,7 @@
  */
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { getServiceModels, saveServiceModels, type ServiceModel } from "@/lib/db/serviceModels";
+import { getServiceModels, saveServiceModels } from "@/lib/db/serviceModels";
 import { updateVersionManagerTool } from "@/lib/db/versionManager";
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
@@ -38,14 +38,13 @@ export async function syncServiceModels(
       return -1;
     }
 
-    const json = await res.json();
-    const data: unknown = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
-    const models = (data as unknown[])
+    const json: unknown = await res.json();
+    const list = typeof json === "object" && json !== null && "data" in json ? json.data : json;
+    const data: unknown[] = Array.isArray(list) ? list : [];
+    const models = data
       .filter(
-        (m): m is ServiceModel =>
-          typeof m === "object" &&
-          m !== null &&
-          typeof (m as Record<string, unknown>).id === "string"
+        (m): m is { id: string } =>
+          typeof m === "object" && m !== null && "id" in m && typeof m.id === "string"
       )
       .map((m) => ({
         ...m,
@@ -59,7 +58,7 @@ export async function syncServiceModels(
 
     console.log(`[ModelSync:${tool}] synced ${models.length} model(s)`);
     return models.length;
-  } catch (err) {
+  } catch (err: unknown) {
     const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
     console.warn(`[ModelSync:${tool}] fetch failed: ${msg}`);
     return -1;
