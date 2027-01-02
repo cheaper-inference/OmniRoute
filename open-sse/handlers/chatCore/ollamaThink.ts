@@ -11,6 +11,7 @@ import { getResolvedModelCapabilities } from "../../services/modelCapabilities.t
 import { describeModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
 import { isOllamaChatEndpoint } from "../../services/provider.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import { hasCompetingReasoningControl } from "../../utils/reasoningControlFields.ts";
 
 type Body = Record<string, unknown>;
@@ -93,5 +94,12 @@ export function applyOllamaThink(body: Body, endpointPath: string, target: Targe
     return body;
   }
   const { think: _think, ...request } = body;
-  return withInferredReasoningEffort(request, "none");
+  // The Claude and Gemini translators do not read an effort inside `reasoning`.
+  if (target.targetFormat === FORMATS.CLAUDE || target.targetFormat === FORMATS.GEMINI) {
+    return { ...request, reasoning_effort: "none" };
+  }
+  // LiteLLM does not either, but it passes `think` on to Ollama, so `think` stays. OpenAI refuses
+  // unknown fields, and foldReasoningForOpenAIChat puts its effort at the top level.
+  const keepsThink = body.reasoning && target.provider !== "openai";
+  return withInferredReasoningEffort(keepsThink ? body : request, "none");
 }

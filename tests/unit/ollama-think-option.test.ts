@@ -94,11 +94,15 @@ test("Ollama think false becomes the reasoning effort none", () => {
     reasoning_effort: "none",
   });
   assert.deepEqual(fields, { messages, think: false });
-  // This only hides the reasoning, so the effort goes beside it.
+  // This only hides the reasoning, so the effort goes beside it. LiteLLM reads only `think` there.
   assert.deepEqual(
     translate("deepseek/deepseek-v4-pro", { think: false, reasoning: { exclude: true } }),
-    { reasoning: { exclude: true, effort: "none" } }
+    { think: false, reasoning: { exclude: true, effort: "none" } }
   );
+  // OpenAI would refuse it.
+  assert.deepEqual(translate("openai/gpt-5.4", { think: false, reasoning: { exclude: true } }), {
+    reasoning: { exclude: true, effort: "none" },
+  });
 });
 
 test("a request with any other Ollama think value stays as it is", () => {
@@ -241,6 +245,22 @@ for (const { model, think, url, expected } of [
       sent.map((call) => ({ url: call.url, ...controls(call) })),
       [{ url, ...expected }]
     );
+  });
+}
+
+for (const { model, expected } of [
+  { model: "anthropic/claude-sonnet-4-6", expected: { thinking: { type: "disabled" } } },
+  {
+    model: "gemini/gemini-2.0-flash",
+    expected: {
+      generationConfig: { thinkingConfig: { thinkingBudget: 0, includeThoughts: false } },
+    },
+  },
+]) {
+  test(`think false beside reasoning.exclude turns thinking off for ${model}`, async () => {
+    const { status, sent } = await send(model, { think: false, reasoning: { exclude: true } });
+    assert.equal(status, 200);
+    assert.deepEqual(sent.map(controls), [expected]);
   });
 }
 
