@@ -6,33 +6,33 @@ type BetaDraft = {
   provider: {
     list?: () => unknown[];
     get?: (id: string) => unknown;
-    update: (id: string, fn: (p: Record<string, any>) => void) => void;
+    update: (id: string, fn: (p: Record<string, unknown>) => void) => void;
     remove?: () => void;
   };
   model: {
     get?: (...a: string[]) => unknown;
-    update: (pid: string, mid: string, fn: (m: Record<string, any>) => void) => void;
+    update: (pid: string, mid: string, fn: (m: Record<string, unknown>) => void) => void;
     remove?: () => void;
     default?: { get: () => undefined; set: () => void };
   };
 };
 
 function fakeDraft(): {
-  providers: Map<string, Record<string, any>>;
-  models: Map<string, Record<string, any>>;
+  providers: Map<string, Record<string, unknown>>;
+  models: Map<string, Record<string, unknown>>;
   provider: BetaDraft["provider"];
   model: BetaDraft["model"];
 } {
-  const providers = new Map<string, Record<string, any>>();
-  const models = new Map<string, Record<string, any>>();
+  const providers = new Map<string, Record<string, unknown>>();
+  const models = new Map<string, Record<string, unknown>>();
   return {
     providers,
     models,
     provider: {
       list: () => [],
-      get: (id: string) => providers.get(id) as never,
-      update: (id: string, fn: (p: Record<string, any>) => void) => {
-        const p = (providers.get(id) ?? { id }) as Record<string, any>;
+      get: (id: string) => providers.get(id),
+      update: (id: string, fn: (p: Record<string, unknown>) => void) => {
+        const p = providers.get(id) ?? { id };
         fn(p);
         providers.set(id, p);
       },
@@ -40,9 +40,9 @@ function fakeDraft(): {
     },
     model: {
       get: () => undefined,
-      update: (pid: string, mid: string, fn: (m: Record<string, any>) => void) => {
+      update: (pid: string, mid: string, fn: (m: Record<string, unknown>) => void) => {
         const k = pid + "/" + mid;
-        const m = (models.get(k) ?? { id: mid, providerID: pid }) as Record<string, any>;
+        const m = models.get(k) ?? { id: mid, providerID: pid };
         fn(m);
         models.set(k, m);
       },
