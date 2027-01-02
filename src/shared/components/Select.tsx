@@ -6,6 +6,7 @@ import { Field } from "@omniroute/ui-kit/field";
 import { NativeSelect as KitNativeSelect } from "@omniroute/ui-kit/native-select";
 import { Select as KitSelect, SelectItem as KitSelectItem } from "@omniroute/ui-kit/select";
 import { cn } from "@/shared/utils/cn";
+import { fieldFeedback } from "./fieldFeedback";
 
 interface SelectOption {
   value: string;
@@ -72,8 +73,7 @@ export default function Select({
   const t = useTranslations("common");
   const generatedId = useId();
   const selectId = externalId || generatedId;
-  const errorId = error ? `${selectId}-error` : undefined;
-  const hintId = hint && !error ? `${selectId}-hint` : undefined;
+  const { errorId, hintId, fieldProps } = fieldFeedback(selectId, { label, required, hint, error });
   // A caller's aria-describedby is kept and the hint/error ids are appended (legacy let the
   // caller's value through; the adapter must not overwrite it).
   const describedBy = [callerDescribedBy, errorId, hintId].filter(Boolean).join(" ") || undefined;
@@ -197,32 +197,10 @@ export default function Select({
     );
   }
 
-  // Same a11y workaround as the Input adapter: the kit Field's asterisk is plain text inside
-  // the <label> and would end up in the control's accessible name ("Mode*").
-  const fieldLabel =
-    label != null && label !== "" ? (
-      <>
-        {label}
-        {required && (
-          <span className="ci-field__required" aria-hidden="true">
-            *
-          </span>
-        )}
-      </>
-    ) : undefined;
-
   return (
     <Field
       htmlFor={selectId}
-      label={fieldLabel}
-      hint={hint && !error ? <span id={hintId}>{hint}</span> : undefined}
-      error={
-        error ? (
-          <span id={errorId} role="alert">
-            {error}
-          </span>
-        ) : undefined
-      }
+      {...fieldProps}
       className={cn(
         compact ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-1" : "gap-1.5",
         className

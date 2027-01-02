@@ -40,8 +40,8 @@ describe("Input adapter → kit Field + Input", () => {
   });
 
   it("keeps the Caps Lock warning for password fields", () => {
-    const { getByLabelText, getByText } = render(
-      <Input id="pw" type="password" label="Password" />
+    const { getByLabelText, getByText, rerender, getByRole, queryByText } = render(
+      <Input id="pw" type="password" label="Password" hint="Use a passphrase" />
     );
     const input = getByLabelText("Password");
     fireEvent.focus(input);
@@ -49,7 +49,13 @@ describe("Input adapter → kit Field + Input", () => {
     // flag is the only thing jsdom's getModifierState("CapsLock") reads.
     fireEvent.keyDown(input, { key: "a", modifierCapsLock: true });
     expect(getByText("Caps Lock is on").id).toBe("pw-capslock");
-    expect(input.getAttribute("aria-describedby")).toContain("pw-capslock");
+    expect(input.getAttribute("aria-describedby")).toBe("pw-capslock pw-hint");
+    rerender(
+      <Input id="pw" type="password" label="Password" hint="Use a passphrase" error="Too short" />
+    );
+    expect(input.getAttribute("aria-describedby")).toBe("pw-error pw-capslock");
+    expect(getByRole("alert").id).toBe("pw-error");
+    expect(queryByText("Use a passphrase")).toBeNull();
   });
 
   it("required adds the kit asterisk and the native attribute", () => {

@@ -355,6 +355,29 @@ describe("Select adapter", () => {
     expect(container.querySelector("[data-slot=select]")?.getAttribute("data-size")).toBe("sm");
   });
 
+  it.each([true, false])("keeps compact feedback linked when native=%s", (native) => {
+    const props = {
+      native,
+      compact: true,
+      required: true,
+      options: OPTIONS,
+      label: "Mode",
+      hint: "Pick one",
+      "aria-describedby": "help",
+    };
+    const { getByRole, getByText, rerender, queryByText } = render(<Select {...props} />);
+    const control = getByRole("combobox", { name: "Mode" });
+    const field = control.closest('[data-slot="field"]');
+    expect(field?.classList.contains("gap-x-3")).toBe(true);
+    expect(field?.querySelector(".ci-field__required")?.getAttribute("aria-hidden")).toBe("true");
+    expect(getByText("Pick one").id).toBe(`${control.id}-hint`);
+    expect(control.getAttribute("aria-describedby")).toBe(`help ${control.id}-hint`);
+    rerender(<Select {...props} error="Unavailable" />);
+    expect(queryByText("Pick one")).toBeNull();
+    expect(getByRole("alert").id).toBe(`${control.id}-error`);
+    expect(control.getAttribute("aria-describedby")).toBe(`help ${control.id}-error`);
+  });
+
   it("required marks the label without leaking the asterisk into the accessible name", () => {
     const { getByRole } = render(
       <Select label="Mode" options={OPTIONS} value="a" onChange={() => {}} required />

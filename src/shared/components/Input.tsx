@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
 import { Input as KitInput, type InputSize } from "@omniroute/ui-kit/input";
 import { cn } from "@/shared/utils/cn";
+import { fieldFeedback } from "./fieldFeedback";
 import Icon from "./Icon";
 
 interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -74,8 +75,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const t = useTranslations("common");
   const generatedId = useId();
   const inputId = externalId || generatedId;
-  const errorId = error ? `${inputId}-error` : undefined;
-  const hintId = hint && !error ? `${inputId}-hint` : undefined;
+  const { errorId, hintId, fieldProps } = fieldFeedback(inputId, { label, required, hint, error });
   const capsLockId = `${inputId}-capslock`;
   const isPassword = type === "password";
   const [capsLockOn, setCapsLockOn] = useState(false);
@@ -143,35 +143,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     />
   );
 
-  // The kit Field's asterisk is plain text inside the <label>, so it would become part of the
-  // input's accessible name ("Email*"). Render the same `.ci-field__required` marker ourselves,
-  // aria-hidden like the legacy one; the native `required` attribute carries the semantics.
-  const fieldLabel =
-    label != null && label !== "" ? (
-      <>
-        {label}
-        {required && (
-          <span className="ci-field__required" aria-hidden="true">
-            *
-          </span>
-        )}
-      </>
-    ) : undefined;
-
   return (
-    <Field
-      htmlFor={inputId}
-      label={fieldLabel}
-      hint={hint && !error ? <span id={hintId}>{hint}</span> : undefined}
-      error={
-        error ? (
-          <span id={errorId} role="alert">
-            {error}
-          </span>
-        ) : undefined
-      }
-      className={cn("gap-1.5", className)}
-    >
+    <Field htmlFor={inputId} {...fieldProps} className={cn("gap-1.5", className)}>
       {control}
       {showCapsLock && (
         <span id={capsLockId} role="status" className="text-xs text-warning">
