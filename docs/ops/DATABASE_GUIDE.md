@@ -656,11 +656,29 @@ mv recovered.db ~/.omniroute/storage.sqlite
 
 ### Scenario 2: Main DB File Corrupted
 
-Restore from backup:
+When OmniRoute cannot read `storage.sqlite`, it renames the file to
+`storage.sqlite.probe-failed-<timestamp>`, stops opening the database, and names that file in the
+error. Nothing is deleted, and no empty database takes its place.
+
+If you have a backup made with `omniroute backup create` or `omniroute backup auto enable`, stop
+OmniRoute and restore it:
 
 ```bash
+omniroute restore --list
 omniroute restore <backup-id>
 ```
+
+Otherwise, use one of the automatic copies that the server keeps in `db_backups/`. The error names
+the newest one that opens and has data. With OmniRoute stopped:
+
+```bash
+cd ~/.omniroute
+rm -f storage.sqlite storage.sqlite-wal storage.sqlite-shm
+cp db_backups/<copy-named-in-the-error> storage.sqlite
+```
+
+Keep the `storage.sqlite.probe-failed-*` file until you have checked your data. To start with an
+empty database instead, move that file to another folder and start OmniRoute.
 
 `omniroute sync pull [outPath]` only downloads a full `.tar.gz` archive from a running server
 (`GET /api/db-backups/exportAll`, operator credential required); it does not restore anything.
@@ -704,7 +722,7 @@ EOF
 # Stop OmniRoute first
 omniroute stop
 
-# Delete the DB file
+# Delete the DB file, and any unreadable one kept as storage.sqlite.probe-failed-*
 rm ~/.omniroute/storage.sqlite*
 
 # Restart (will recreate empty DB)
