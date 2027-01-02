@@ -36,9 +36,11 @@ export interface DatabaseStats {
  */
 function isDbstatAvailable(db: SqliteAdapter): boolean {
   try {
-    db.prepare(`SELECT SUM(pgsize) as size FROM dbstat WHERE name = ?`).get("sqlite_master");
+    db.prepare<{ size: number | null }>(
+      `SELECT SUM(pgsize) as size FROM dbstat WHERE name = ?`
+    ).get("sqlite_master");
     return true;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Error && /no such (module|table): dbstat/i.test(error.message)) {
       return false;
     }
@@ -53,10 +55,10 @@ export function getDatabaseStats(db: SqliteAdapter = getDbInstance()): DatabaseS
   const totalSize = pageSize * pageCount;
 
   const tables = db
-    .prepare(
+    .prepare<{ name: string }>(
       `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name`
     )
-    .all() as Array<{ name: string }>;
+    .all();
 
   const dbstatAvailable = isDbstatAvailable(db);
 
@@ -64,11 +66,11 @@ export function getDatabaseStats(db: SqliteAdapter = getDbInstance()): DatabaseS
     let rowCount = 0;
     try {
       const quotedName = `"${table.name.replaceAll('"', '""')}"`;
-      const row = db.prepare(`SELECT COUNT(*) as count FROM ${quotedName}`).get() as
-        | { count: number }
-        | undefined;
+      const row = db
+        .prepare<{ count: number }>(`SELECT COUNT(*) as count FROM ${quotedName}`)
+        .get();
       rowCount = row?.count ?? 0;
-    } catch (error) {
+    } catch (error: unknown) {
       if (!(error instanceof Error) || !error.message.startsWith("no such module:")) {
         throw error;
       }
@@ -78,8 +80,8 @@ export function getDatabaseStats(db: SqliteAdapter = getDbInstance()): DatabaseS
     let size = 0;
     if (dbstatAvailable) {
       const tableSize = db
-        .prepare(`SELECT SUM(pgsize) as size FROM dbstat WHERE name = ?`)
-        .get(table.name) as { size: number | null } | undefined;
+        .prepare<{ size: number | null }>(`SELECT SUM(pgsize) as size FROM dbstat WHERE name = ?`)
+        .get(table.name);
       size = tableSize?.size || 0;
     }
 
@@ -91,10 +93,10 @@ export function getDatabaseStats(db: SqliteAdapter = getDbInstance()): DatabaseS
   });
 
   const indexes = db
-    .prepare(
+    .prepare<DatabaseStats["indexes"][number]>(
       `SELECT name, tbl_name as tableName FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%' ORDER BY name`
     )
-    .all() as Array<{ name: string; tableName: string }>;
+    .all();
 
   return {
     totalSize,

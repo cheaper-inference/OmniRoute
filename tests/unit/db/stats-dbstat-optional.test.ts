@@ -187,3 +187,21 @@ test("getDatabaseStats still propagates unrelated dbstat failures", () => {
     /database disk image is malformed/
   );
 });
+
+test("getDatabaseStats rethrows non-Error failures from the probe and row counts unchanged", () => {
+  for (const [query, failure] of [
+    ["FROM dbstat", "no such table: dbstat"],
+    ["COUNT(*)", { message: "no such module: vec0" }],
+  ] as const) {
+    const db = createFakeDb();
+    const prepare = db.prepare;
+    db.prepare = <Row>(sql: string) => {
+      if (sql.includes(query)) throw failure;
+      return prepare<Row>(sql);
+    };
+    assert.throws(
+      () => getDatabaseStats(db),
+      (error: unknown) => error === failure
+    );
+  }
+});
