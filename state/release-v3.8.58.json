@@ -137,8 +137,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 59,
-    "ciRuns": 60,
+    "batchSeq": 60,
+    "ciRuns": 61,
     "landedPrs": 113,
     "landedBatches": 54,
     "redBatches": 3,
@@ -146,16 +146,6 @@
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T17:21:35.945Z",
-      "type": "landed",
-      "batchId": "b8",
-      "prs": [
-        25205
-      ],
-      "sha": "3f22505497cf4b4cf6a3c555d2345ad3b298e5c4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53172386184"
-    },
     {
       "at": "2027-01-01T17:22:32.448Z",
       "type": "batch-started",
@@ -2755,9 +2745,99 @@
       ],
       "sha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53320151125"
+    },
+    {
+      "at": "2027-01-02T16:01:36.735Z",
+      "type": "batch-started",
+      "batchId": "b60",
+      "prs": [
+        25716,
+        25714
+      ],
+      "sha": "1492ade6b7de4e4cabc02f851a72cbd283dd0270",
+      "detail": "2 PR(s) on b9a57d7c0942; window 7; stacked on b59, compared with e85e23a5a5c3",
+      "labeledAt": {
+        "25714": "2027-01-02T16:00:35Z",
+        "25716": "2027-01-02T16:00:16Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53321325287"
     }
   ],
-  "updatedAt": "2027-01-02T15:51:06.482Z",
+  "updatedAt": "2027-01-02T16:01:38.413Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T15:51:02.716Z"
+  "lastFullReadAt": "2027-01-02T16:00:52.473Z",
+  "stack": [
+    {
+      "batchId": "b60",
+      "candidateRef": "omni-queue/release-v3.8.58/b60-1492ade6b7de",
+      "candidateSha": "1492ade6b7de4e4cabc02f851a72cbd283dd0270",
+      "baseSha": "b9a57d7c094245591bae35aa1eab66143569b389",
+      "compareSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "treeSha": "5092d18d26a8906441f580b8a0369f30e238dabd",
+      "prs": [
+        {
+          "n": 25716,
+          "head": "0c54d731555f65ca9f5328cd2aade620a2fb7a1b",
+          "title": "docs(release): say what to wait for on main before the tag",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T16:00:16Z"
+        },
+        {
+          "n": 25714,
+          "head": "be5eae060294228325354268c697b1572112b879",
+          "title": "fix(dashboard): name every event on the audit page",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T16:00:35Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25712,
+          "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
+          "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T15:07:01Z"
+        },
+        {
+          "n": 25672,
+          "head": "8260f1e4e32e80f57315e680e1ebfeb1151aaac2",
+          "title": "fix(sse): unify mistral-vibe chat normalization and 400/422 recovery",
+          "author": "b3nw",
+          "labeledAt": "2027-01-02T15:12:08Z"
+        },
+        {
+          "n": 25699,
+          "head": "c54969c9302cf39809255338a4efeb29aa6416b0",
+          "title": "fix(sse): count Claude compaction iterations in usage",
+          "author": "AFudle",
+          "labeledAt": "2027-01-02T15:12:28Z"
+        },
+        {
+          "n": 20596,
+          "head": "8b69d861f040f3615af346509f6b8fbe76eb842f",
+          "title": "feat(home): usage summary and provider quota on the Home page, with visibility switches",
+          "author": "Sticky0",
+          "labeledAt": "2027-01-02T15:13:59Z"
+        },
+        {
+          "n": 25707,
+          "head": "72742f3cd7c9f8a279b097598691e7fbb041c4b9",
+          "title": "fix(dashboard): show the remaining quota on the provider page",
+          "author": "backryun",
+          "labeledAt": "2027-01-02T15:20:44Z"
+        },
+        {
+          "n": 25478,
+          "head": "f428eb7e32bfdaa78f679fd09c2ce4bf68f7495b",
+          "title": "fix(dashboard): render partial Cache Rate and Cache Reuse Ratio when known rows exist (#25456)",
+          "author": "Prajeeth-12",
+          "labeledAt": "2027-01-02T15:23:24Z"
+        }
+      ],
+      "startedAt": "2027-01-02T16:01:30.845Z",
+      "status": "testing"
+    }
+  ]
 }
