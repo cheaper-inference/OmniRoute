@@ -596,13 +596,19 @@ export function adaptBodyForCompression(
           return true;
         }
         if (typeof item.call_id !== "string" || item.call_id.length === 0) return true;
-        const outputType = `${t}_output`;
-        const hadMappedOutput = mappings.some((mapping) => {
-          const original = mapping.item;
-          return original.type === outputType && original.call_id === item.call_id;
+        const outputTypes =
+          t === "local_shell_call"
+            ? ["local_shell_call_output", "function_call_output"]
+            : [`${t}_output`];
+        const hadMappedOutput = mappings.some(({ item: original }) => {
+          return (
+            typeof original.type === "string" &&
+            outputTypes.includes(original.type) &&
+            original.call_id === item.call_id
+          );
         });
         if (!hadMappedOutput) return true;
-        return survivingOutputKeys.has(`${outputType}:${item.call_id}`);
+        return outputTypes.some((type) => survivingOutputKeys.has(`${type}:${item.call_id}`));
       });
 
       const rest = { ...compressedBody };

@@ -77,10 +77,37 @@ describe("Responses compaction restore preserves surviving tool calls", () => {
     );
   });
 
+  it("tracks local_shell_call paired with function_call_output (keep when surviving, drop when removed)", () => {
+    const body = {
+      input: [
+        { type: "local_shell_call", call_id: "shell_fn_keep", action: { command: ["ls"] } },
+        { type: "function_call_output", call_id: "shell_fn_keep", output: "keep-me" },
+        { type: "local_shell_call", call_id: "shell_fn_drop", action: { command: ["pwd"] } },
+        { type: "function_call_output", call_id: "shell_fn_drop", output: "drop-me" },
+        { type: "message", role: "user", content: [{ type: "input_text", text: "Continue" }] },
+      ],
+    };
+
+    const adapter = adaptBodyForCompression(body);
+    const keptMessages = (adapter.body.messages as Array<Record<string, unknown>>).filter(
+      (message) => message.content !== "drop-me"
+    );
+    const restored = adapter.restore(
+      { ...adapter.body, messages: keptMessages },
+      { dropMissingMappedItems: true }
+    );
+    const input = restored.input as Array<Record<string, unknown>>;
+
+    assert.deepEqual(
+      input.map((item) => `${item.type}:${item.call_id ?? item.role}`),
+      ["local_shell_call:shell_fn_keep", "function_call_output:shell_fn_keep", "message:user"]
+    );
+  });
+
   it("matches output type to call type when checking whether an output was mapped", () => {
     const body = {
       input: [
-        { type: "local_shell_call", call_id: "shared_id", action: { command: ["ls"] } },
+        { type: "custom_tool_call", call_id: "shared_id", name: "apply_patch", input: "***" },
         { type: "function_call_output", call_id: "shared_id", output: "drop-me" },
         { type: "message", role: "user", content: [{ type: "input_text", text: "Continue" }] },
       ],
@@ -97,7 +124,7 @@ describe("Responses compaction restore preserves surviving tool calls", () => {
     const input = restored.input as Array<Record<string, unknown>>;
 
     assert.equal(
-      input.some((item) => item.type === "local_shell_call" && item.call_id === "shared_id"),
+      input.some((item) => item.type === "custom_tool_call" && item.call_id === "shared_id"),
       true
     );
   });
