@@ -18,10 +18,11 @@
         "labeledAt": "2027-01-02T06:08:53Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2027-01-02T06:09:40.587Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -2497,9 +2498,23 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53258229863"
+    },
+    {
+      "at": "2027-01-02T06:39:38.201Z",
+      "type": "checks-green",
+      "batchId": "b46",
+      "prs": [
+        25249
+      ],
+      "sha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53261332458"
     }
   ],
-  "updatedAt": "2027-01-02T06:35:54.768Z",
+  "updatedAt": "2027-01-02T06:39:58.758Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T06:35:50.481Z"
+  "lastFullReadAt": "2027-01-02T06:35:50.481Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2027-01-02T06:39:58.758Z"
+  }
 }
