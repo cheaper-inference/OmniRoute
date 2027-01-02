@@ -11,6 +11,21 @@ export function stripExtendedContextSuffix(modelId: string): string {
   return modelId.endsWith("[1m]") ? modelId.slice(0, -4) : modelId;
 }
 
+/**
+ * The other names of a model without their provider, for the rules that name none. Such a rule is
+ * read against what the client typed, so they count only when that is the model's own name, not an
+ * alias for it. A name that keeps a slash is left out: it would read as another provider's model.
+ */
+export function bareReplacementForms(
+  asked: string,
+  resolvedModelId: string,
+  otherNames: string[]
+): string[] {
+  const bare = (id: string) => stripExtendedContextSuffix(id.slice(id.indexOf("/") + 1));
+  if (stripExtendedContextSuffix(asked.trim()) !== bare(resolvedModelId)) return [];
+  return otherNames.map(bare).filter((id) => !id.includes("/"));
+}
+
 export function isPotentialUnprefixedClaudeCodeModel(modelId: string): boolean {
   const clean = stripExtendedContextSuffix(modelId.trim());
   return /^claude-/i.test(clean) || CLAUDE_CODE_SHORT_ALIASES.has(clean.toLowerCase());

@@ -41,7 +41,8 @@ import {
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import { evaluateModelAccess, type ModelAccessLookups } from "@/domain/modelAccessPolicy";
-import { customProviderModelForms, getPublicNodePrefix } from "./apiKeys/customProviderModelForms";
+import { getPublicNodePrefix } from "./apiKeys/customProviderModelForms";
+import { denyRuleForms } from "./apiKeys/denyRuleForms";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
   isLaunchSessionToken,
@@ -472,7 +473,7 @@ export async function isModelBlockedByPatterns(
   modelId: string
 ): Promise<boolean> {
   if (!blockedModels?.length) return false;
-  const forms = [modelId, ...customProviderModelForms(modelId)];
+  const forms = [modelId, ...denyRuleForms(modelId)];
   const candidates = (await Promise.all(forms.map(getModelPermissionCandidates))).flat();
   return blockedModels.some((pattern) => modelPatternMatches(pattern, candidates));
 }
@@ -2037,7 +2038,7 @@ const MODEL_ACCESS_LOOKUPS = {
   isPublishedModelHidden,
   checkGroupAccess: checkKeyModelAccess,
   getProviderNodePrefix: getPublicNodePrefix,
-  getCustomProviderForms: customProviderModelForms,
+  getDenyRuleForms: denyRuleForms,
   isDeniedUnderCanonicalProvider,
 };
 

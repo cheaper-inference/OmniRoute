@@ -10,6 +10,8 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { supportsNativeVision } from "@/lib/providerModels/nativeVision";
 import { isConnectionDefaultPlaceholder } from "@omniroute/open-sse/services/model.ts";
+import { replacementTarget } from "@omniroute/open-sse/services/modelDeprecation.ts";
+import { bareReplacementForms, stripExtendedContextSuffix } from "@/domain/modelPermissions";
 import { isModelAllowedForKey, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
 import { resolveEnforcedPolicyKey } from "@/shared/utils/apiKeyPolicy";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
@@ -145,6 +147,13 @@ async function keyGroupRefusal(
   return apiKey ? "denied" : "unavailable";
 }
 
+/** The names without a provider that a combo target answers to once its model is replaced. */
+function bareReplacement({ comboTarget }: ResolvedModelCheck, resolvedModel: string): string[] {
+  const replacement = replacementTarget(stripExtendedContextSuffix(resolvedModel));
+  if (!comboTarget || !replacement) return [];
+  return bareReplacementForms(comboTarget.modelStr, resolvedModel, [replacement]);
+}
+
 /**
  * A combo-granted target skips the key's allow-list, never its groups; the gate passes the
  * blockedModels that apply.
@@ -157,7 +166,8 @@ async function grantedTargetPermission(
     const refusal = await keyGroupRefusal(opts, resolvedModel);
     if (refusal) return refusal;
     if (!opts.blockedModels?.length) return "allowed";
-    for (const form of await blockedModelForms(resolvedModel)) {
+    const forms = await blockedModelForms(resolvedModel);
+    for (const form of [...forms, ...bareReplacement(opts, resolvedModel)]) {
       if (await isModelBlockedByPatterns(opts.blockedModels, form)) return "denied";
     }
     return "allowed";
