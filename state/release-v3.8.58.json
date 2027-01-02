@@ -3,13 +3,27 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b47",
+    "batchId": "b48",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b47-f5eb2dedc8c6",
-    "candidateSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
-    "baseSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
-    "treeSha": "79ac486aba51647b6f952116f2f2625375475f95",
+    "candidateRef": "omni-queue/release-v3.8.58/b48-0b81313dc0bf",
+    "candidateSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+    "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
+    "treeSha": "cb0ed70ab0e0a4744bbfad7aa6d3e705225d70b1",
     "prs": [
+      {
+        "n": 25326,
+        "head": "a4aa2a093a04ac5181729fab186153901e617932",
+        "title": "docs(docker): correct the shared SQLite and health check guidance",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2027-01-02T07:51:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T07:56:21.337Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "8559c4f8babeeeb64e27499cb81335a77298f49b",
+    "chainPrs": [
       {
         "n": 25683,
         "head": "6dcc2845d71074c4244322fe19df0e63ec26a116",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T07:31:06Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T07:32:02.587Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
+      "ref": "omni-queue/release-v3.8.58/b47-f5eb2dedc8c6",
+      "status": "green",
+      "startedAt": "2027-01-02T07:32:02.587Z",
+      "signatures": []
+    },
     {
       "baseSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
       "ref": "omni-queue/release-v3.8.58/b46-8559c4f8babe",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2027-01-02T02:58:08.407Z",
       "signatures": []
-    },
-    {
-      "baseSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
-      "ref": "omni-queue/release-v3.8.58/b37-30fa816f2f19",
-      "status": "green",
-      "startedAt": "2027-01-02T02:25:46.191Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +111,8 @@
   "counters": {
     "batchSeq": 48,
     "ciRuns": 48,
-    "landedPrs": 93,
-    "landedBatches": 42,
+    "landedPrs": 94,
+    "landedBatches": 43,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2571,43 +2580,30 @@
       ],
       "sha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53269545325"
-    }
-  ],
-  "updatedAt": "2027-01-02T08:02:14.157Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T07:55:29.855Z",
-  "stack": [
+    },
     {
-      "batchId": "b48",
-      "candidateRef": "omni-queue/release-v3.8.58/b48-0b81313dc0bf",
-      "candidateSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
-      "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
-      "compareSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
-      "treeSha": "cb0ed70ab0e0a4744bbfad7aa6d3e705225d70b1",
+      "at": "2027-01-02T08:02:16.005Z",
+      "type": "land-blessed",
+      "batchId": "b47",
       "prs": [
-        {
-          "n": 25326,
-          "head": "a4aa2a093a04ac5181729fab186153901e617932",
-          "title": "docs(docker): correct the shared SQLite and health check guidance",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2027-01-02T07:51:29Z"
-        }
+        25683
       ],
-      "chainPrs": [
-        {
-          "n": 25683,
-          "head": "6dcc2845d71074c4244322fe19df0e63ec26a116",
-          "title": "test: keep temporary files out of tests/",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T07:31:06Z"
-        }
+      "sha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53269545325"
+    },
+    {
+      "at": "2027-01-02T08:02:18.074Z",
+      "type": "landed",
+      "batchId": "b47",
+      "prs": [
+        25683
       ],
-      "startedAt": "2027-01-02T07:56:21.337Z",
-      "status": "testing"
+      "sha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53269545325"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T08:02:14.157Z"
-  }
+  "updatedAt": "2027-01-02T08:02:25.620Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T08:02:21.540Z"
 }
