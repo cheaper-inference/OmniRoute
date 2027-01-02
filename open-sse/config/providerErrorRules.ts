@@ -96,20 +96,42 @@ export type OperatorProviderErrorDefault = {
   reason?: ConfiguredErrorReason;
 };
 
-let operatorProviderErrorRules: Record<string, OperatorProviderErrorRule[]> = {};
-let operatorProviderErrorDefaults: Record<string, OperatorProviderErrorDefault> = {};
+// Backed by globalThis so startup hydration (`instrumentation.ts` →
+// `applyRuntimeSettings` → `setOperatorProviderErrorRules` /
+// `setOperatorProviderErrorDefaults`) and live settings updates share state
+// across the separate Next.js standalone webpack chunks / module graphs that
+// serve `/v1/*` requests (same #2470 / #5312 / #5777 / #13995 pattern).
+const OPERATOR_RULES_GLOBAL_KEY = "__omniroute_operatorProviderErrorRules__";
+const OPERATOR_DEFAULTS_GLOBAL_KEY = "__omniroute_operatorProviderErrorDefaults__";
+
+type OperatorErrorRuleGlobalStore = {
+  [OPERATOR_RULES_GLOBAL_KEY]?: Record<string, OperatorProviderErrorRule[]>;
+  [OPERATOR_DEFAULTS_GLOBAL_KEY]?: Record<string, OperatorProviderErrorDefault>;
+};
+
+const operatorErrorRuleStore = globalThis as unknown as OperatorErrorRuleGlobalStore;
+
+function getOperatorProviderErrorRules(): Record<string, OperatorProviderErrorRule[]> {
+  return operatorErrorRuleStore[OPERATOR_RULES_GLOBAL_KEY] ?? {};
+}
+
+function getOperatorProviderErrorDefaults(): Record<string, OperatorProviderErrorDefault> {
+  return operatorErrorRuleStore[OPERATOR_DEFAULTS_GLOBAL_KEY] ?? {};
+}
 
 /** Inject the operator catch-all defaults (same lifecycle as `setOperatorProviderErrorRules`). */
 export function setOperatorProviderErrorDefaults(
   defaults: Record<string, OperatorProviderErrorDefault> | undefined | null
 ): void {
-  operatorProviderErrorDefaults = {};
-  if (!defaults) return;
-  for (const [provider, value] of Object.entries(defaults)) {
-    if (value && typeof value.cooldownMs === "number" && value.cooldownMs > 0) {
-      operatorProviderErrorDefaults[provider.toLowerCase()] = value;
+  const next: Record<string, OperatorProviderErrorDefault> = {};
+  if (defaults) {
+    for (const [provider, value] of Object.entries(defaults)) {
+      if (value && typeof value.cooldownMs === "number" && value.cooldownMs > 0) {
+        next[provider.toLowerCase()] = value;
+      }
     }
   }
+  operatorErrorRuleStore[OPERATOR_DEFAULTS_GLOBAL_KEY] = next;
 }
 
 /** True when an operator rule's populated fields all match (AND over status + substring). */
@@ -155,13 +177,15 @@ function matchOperatorDefault(
 export function setOperatorProviderErrorRules(
   rules: Record<string, OperatorProviderErrorRule[]> | undefined | null
 ): void {
-  operatorProviderErrorRules = {};
-  if (!rules) return;
-  for (const [provider, list] of Object.entries(rules)) {
-    if (Array.isArray(list) && list.length > 0) {
-      operatorProviderErrorRules[provider.toLowerCase()] = list;
+  const next: Record<string, OperatorProviderErrorRule[]> = {};
+  if (rules) {
+    for (const [provider, list] of Object.entries(rules)) {
+      if (Array.isArray(list) && list.length > 0) {
+        next[provider.toLowerCase()] = list;
+      }
     }
   }
+  operatorErrorRuleStore[OPERATOR_RULES_GLOBAL_KEY] = next;
 }
 
 // "OpenCode Go usage limit reached (monthly, resets in 9d 7h). ..." (also "5-hour,
@@ -927,8 +951,8 @@ function usesFullTextRuleBody(key: string): boolean {
 export function hasOperatorRuleForProvider(provider: string | null | undefined): boolean {
   if (!provider) return false;
   const key = provider.toLowerCase();
-  const rules = operatorProviderErrorRules[key];
-  return (!!rules && rules.length > 0) || !!operatorProviderErrorDefaults[key];
+  const rules = getOperatorProviderErrorRules()[key];
+  return (!!rules && rules.length > 0) || !!getOperatorProviderErrorDefaults()[key];
 }
 
 /**
@@ -964,7 +988,7 @@ export function getOperatorErrorRuleMatch(
   operatorRules?: Record<string, OperatorProviderErrorRule[]>
 ): ProviderErrorRuleMatch | null {
   if (!provider) return null;
-  const opRules = (operatorRules ?? operatorProviderErrorRules)?.[provider.toLowerCase()];
+  const opRules = (operatorRules ?? getOperatorProviderErrorRules())?.[provider.toLowerCase()];
   if (!opRules || opRules.length === 0) return null;
   const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
   const lowered = text.toLowerCase();
@@ -999,7 +1023,7 @@ export function getProviderErrorRuleMatch(
   const operatorMatch = getOperatorErrorRuleMatch(provider, status, body, operatorRules);
   if (operatorMatch) return operatorMatch;
 
-  const defaults = operatorDefaults ?? operatorProviderErrorDefaults;
+  const defaults = operatorDefaults ?? getOperatorProviderErrorDefaults();
   const rules = providerRuleRegistry.get(key);
   if (!rules) return matchOperatorDefault(key, status, defaults);
   // Normalize headers: accept either a `Headers` object (from `fetch()`) or
