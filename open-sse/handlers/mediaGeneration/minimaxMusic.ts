@@ -20,8 +20,8 @@
  * OpenAI-shaped payload the other music branches return).
  */
 
-import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { logMusicCall } from "./musicCallLog.ts";
 
 type MinimaxMusicBody = Record<string, unknown>;
 
@@ -82,23 +82,6 @@ function numberValue(value: unknown): number | undefined {
 
 function booleanValue(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
-}
-
-/** Fire-and-forget usage log for a MiniMax music-generation call. */
-function logMinimaxMusicCall(params: {
-  status: number;
-  model: string;
-  provider: string;
-  duration: number;
-  error?: string;
-  requestBody?: unknown;
-  responseBody?: unknown;
-}): void {
-  saveCallLog({
-    method: "POST",
-    path: "/v1/music/generations",
-    ...params,
-  }).catch(() => {});
 }
 
 /**
@@ -272,7 +255,7 @@ export async function handleMinimaxMusicGeneration({
       const errorMessage =
         readEnvelopeError(payload) || `MiniMax music generation failed (${response.status})`;
       log?.error?.("MUSIC", `${provider} minimax-music error ${response.status}: ${errorMessage}`);
-      logMinimaxMusicCall({
+      logMusicCall({
         status: response.status,
         model: modelLabel,
         provider,
@@ -286,7 +269,7 @@ export async function handleMinimaxMusicGeneration({
     const envelopeError = readEnvelopeError(payload);
     if (envelopeError) {
       log?.error?.("MUSIC", `${provider} minimax-music rejected the request: ${envelopeError}`);
-      logMinimaxMusicCall({
+      logMusicCall({
         status: 502,
         model: modelLabel,
         provider,
@@ -303,7 +286,7 @@ export async function handleMinimaxMusicGeneration({
     // unfinished generation cannot be polled — surface it instead of hanging.
     if (numberValue(data.status) === STATUS_IN_PROGRESS) {
       const pending = "MiniMax music generation is still in progress; retry the request";
-      logMinimaxMusicCall({
+      logMusicCall({
         status: 502,
         model: modelLabel,
         provider,
@@ -316,7 +299,7 @@ export async function handleMinimaxMusicGeneration({
     const audio = stringValue(data.audio);
     if (!audio) {
       const errorMessage = "MiniMax music generation returned no audio";
-      logMinimaxMusicCall({
+      logMusicCall({
         status: 502,
         model: modelLabel,
         provider,
@@ -331,12 +314,10 @@ export async function handleMinimaxMusicGeneration({
         ? { b64_json: hexAudioToBase64(audio), format: audioFormat }
         : { url: audio, format: audioFormat };
 
-    logMinimaxMusicCall({
-      status: 200,
+    logMusicCall({
       model: modelLabel,
       provider,
       duration: Date.now() - startTime,
-      responseBody: { audio_count: 1 },
     });
 
     return {
@@ -346,7 +327,7 @@ export async function handleMinimaxMusicGeneration({
   } catch (err: unknown) {
     const errorMessage = sanitizeErrorMessage(err) || "Music provider error";
     log?.error?.("MUSIC", `${provider} minimax-music error: ${errorMessage}`);
-    logMinimaxMusicCall({
+    logMusicCall({
       status: 502,
       model: modelLabel,
       provider,

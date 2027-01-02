@@ -21,9 +21,9 @@
  * returns text only.
  */
 
-import { saveCallLog } from "@/lib/usageDb";
 import { extractInlineAudio } from "../../executors/vertexMedia.ts";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
+import { logMusicCall } from "./musicCallLog.ts";
 
 interface GeminiMusicProviderConfig {
   baseUrl: string;
@@ -72,21 +72,6 @@ function resolveFormat(mimeType: string): string {
   return MIME_TO_FORMAT[base] ?? "mp3";
 }
 
-function logGeminiMusicCall(params: {
-  status: number;
-  model: string;
-  provider: string;
-  duration: number;
-  error?: string;
-  responseBody?: unknown;
-}): void {
-  saveCallLog({
-    method: "POST",
-    path: "/v1/music/generations",
-    ...params,
-  }).catch(() => {});
-}
-
 type GeminiMusicCall = { modelLabel: string; provider: string; startTime: number };
 
 /** Logs a failed call and returns the failure result the music route expects. */
@@ -96,7 +81,7 @@ function failGeminiMusicCall(
   error: string,
   logError: string = error
 ) {
-  logGeminiMusicCall({
+  logMusicCall({
     status,
     model: call.modelLabel,
     provider: call.provider,
@@ -156,12 +141,10 @@ async function readGeminiMusicResponse(
     return failGeminiMusicCall(call, 502, "Gemini Lyria returned no audio content");
   }
 
-  logGeminiMusicCall({
-    status: 200,
+  logMusicCall({
     model: call.modelLabel,
     provider: call.provider,
     duration: Date.now() - call.startTime,
-    responseBody: { audio_count: 1 },
   });
 
   return {
