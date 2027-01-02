@@ -299,9 +299,14 @@ function main() {
 
   // 2) órfãos vs baseline
   const files = collectTestFiles();
+  // Each Vitest config serves multiple globs. Parse it once per discovery run.
+  const excludes = new Map();
   const modeled = COLLECTORS.map((collector) => {
     const config = collector.sources.find((source) => /^vitest.*\.config\.ts$/.test(source));
-    return { ...collector, exclude: config ? parseVitestExcludes(contents[config]) : [] };
+    if (config && !excludes.has(config)) {
+      excludes.set(config, parseVitestExcludes(contents[config]));
+    }
+    return { ...collector, exclude: excludes.get(config) ?? [] };
   });
   const inventory = JSON.parse(
     fs.readFileSync(path.join(ROOT, "config/quality/vitest-exclusions.json"), "utf8")
