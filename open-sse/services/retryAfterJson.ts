@@ -96,22 +96,25 @@ function compoundDurationMs(str: string): number | null {
  * `RetryInfo.retryDelay` / `ErrorInfo.metadata.quotaResetDelay` grammar (#7940).
  * `src/shared/utils/classify429.ts::parseDelaySeconds` mirrors this grammar.
  */
+const SIMPLE_DELAY_RE = /^(\d+(?:\.\d+)?)(?:\s*(ms|s|m|h))?$/i;
+
+const SIMPLE_DELAY_MS: Record<string, number> = {
+  ms: 1,
+  s: 1000,
+  m: 60 * 1000,
+  h: 3600 * 1000,
+};
+
 export function parseDelayString(value: unknown): number | null {
   if (!value || (typeof value !== "string" && typeof value !== "number")) return null;
   const str = String(value).trim();
-  const msMatch = /^(\d+(?:\.\d+)?)\s*ms$/i.exec(str);
-  if (msMatch) return Math.round(Number.parseFloat(msMatch[1]));
-  const secMatch = /^(\d+(?:\.\d+)?)\s*s$/i.exec(str);
-  if (secMatch) return Math.round(Number.parseFloat(secMatch[1]) * 1000);
-  const minMatch = /^(\d+(?:\.\d+)?)\s*m$/i.exec(str);
-  if (minMatch) return Math.round(Number.parseFloat(minMatch[1]) * 60 * 1000);
-  const hrMatch = /^(\d+(?:\.\d+)?)\s*h$/i.exec(str);
-  if (hrMatch) return Math.round(Number.parseFloat(hrMatch[1]) * 3600 * 1000);
-  const compoundMs = compoundDurationMs(str);
-  if (compoundMs !== null) return compoundMs;
-  // Bare number → seconds
-  const num = Number.parseFloat(str);
-  return Number.isFinite(num) ? Math.round(num * 1000) : null;
+  const simpleMatch = SIMPLE_DELAY_RE.exec(str);
+  if (simpleMatch) {
+    const unit = (simpleMatch[2] ?? "s").toLowerCase();
+    const num = Number.parseFloat(simpleMatch[1]);
+    return Number.isFinite(num) ? Math.round(num * SIMPLE_DELAY_MS[unit]) : null;
+  }
+  return compoundDurationMs(str);
 }
 
 // Gemini/Google RPC 429 bodies embed the short throttle hint as

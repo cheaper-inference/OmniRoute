@@ -348,26 +348,34 @@ const COMPOUND_DURATION_RE =
  * reverse import would close a dependency cycle. Keep the two grammars in
  * step when either changes.
  */
+const SIMPLE_DELAY_RE = /^(\d+(?:\.\d+)?)(?:\s*(ms|s|m|h))?$/i;
+
+const SIMPLE_DELAY_SECONDS: Record<string, number> = {
+  ms: 1 / 1000,
+  s: 1,
+  m: 60,
+  h: 3600,
+};
+
+function parseCompoundDelaySeconds(str: string): number | null {
+  const compound = COMPOUND_DURATION_RE.exec(str);
+  if (!compound) return null;
+  const hours = Number(compound[1] ?? compound[4] ?? 0);
+  const minutes = Number(compound[2] ?? compound[6] ?? 0);
+  const seconds = Number.parseFloat(compound[3] ?? compound[5] ?? compound[7] ?? "0");
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
 function parseDelaySeconds(value: unknown): number | null {
   if (!value) return null;
   const str = String(value).trim();
-  const ms = /^(\d+(?:\.\d+)?)\s*ms$/i.exec(str);
-  if (ms) return Number.parseFloat(ms[1]) / 1000;
-  const sec = /^(\d+(?:\.\d+)?)\s*s$/i.exec(str);
-  if (sec) return Number.parseFloat(sec[1]);
-  const min = /^(\d+(?:\.\d+)?)\s*m$/i.exec(str);
-  if (min) return Number.parseFloat(min[1]) * 60;
-  const hr = /^(\d+(?:\.\d+)?)\s*h$/i.exec(str);
-  if (hr) return Number.parseFloat(hr[1]) * 3600;
-  const compound = COMPOUND_DURATION_RE.exec(str);
-  if (compound) {
-    const hours = Number(compound[1] ?? compound[4] ?? 0);
-    const minutes = Number(compound[2] ?? compound[6] ?? 0);
-    const seconds = Number.parseFloat(compound[3] ?? compound[5] ?? compound[7] ?? "0");
-    return hours * 3600 + minutes * 60 + seconds;
+  const simple = SIMPLE_DELAY_RE.exec(str);
+  if (simple) {
+    const unit = (simple[2] ?? "s").toLowerCase();
+    const num = Number.parseFloat(simple[1]);
+    return Number.isFinite(num) ? num * SIMPLE_DELAY_SECONDS[unit] : null;
   }
-  const bare = Number.parseFloat(str);
-  return Number.isFinite(bare) ? bare : null;
+  return parseCompoundDelaySeconds(str);
 }
 
 function retryDelayFromText(body: string): number | null {
