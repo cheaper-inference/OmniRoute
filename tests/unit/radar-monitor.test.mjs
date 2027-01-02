@@ -4,6 +4,8 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { load } from "js-yaml";
@@ -15,6 +17,8 @@ import { verifyFeedBytes } from "../../src/lib/radar/verify.ts";
 
 const readSource = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const importMonitor = () => import("../../scripts/ops/radar-monitor.mjs");
+// Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+const makeTempDir = () => mkdtempSync(join(tmpdir(), "omniroute-radar-monitor-"));
 const signatureHeader = "x-omniroute-feed-signature";
 const versionHeader = "x-omniroute-feed-version";
 const version = "2026.11.25.1";
@@ -442,7 +446,7 @@ test("--url uses /health to recognize gated catalogs and still verifies referral
     feed: { generatedAt: freshTimestamp },
     signedBody: "{}",
   });
-  const directory = mkdtempSync("tests/unit/.radar-monitor-");
+  const directory = makeTempDir();
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const keysPath = `${directory}/pinnedKeys.ts`;
   writeFileSync(
@@ -614,7 +618,7 @@ test("resolves the highest stable release SHA and fails on an unavailable ref", 
   const checkout = jobs.probe.steps.find((step) => step.with?.path === "radar-release");
   assert.equal(checkout?.with.ref, "${{ steps.release.outputs.sha }}");
 
-  const directory = mkdtempSync("tests/unit/.radar-monitor-");
+  const directory = makeTempDir();
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const outputPath = `${directory}/output`;
   const highest = "a".repeat(40);

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-const testDir = mkdtempSync(join(import.meta.dirname, ".kea-9627-"));
+// Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+const testDir = mkdtempSync(join(tmpdir(), "omniroute-kea-9627-"));
 process.env.HOME = testDir;
 process.env.DATA_DIR = join(testDir, "data");
 process.env.REQUIRE_API_KEY = "false";

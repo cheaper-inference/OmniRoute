@@ -31,9 +31,8 @@ const POLICY_IMPORT_TARGET = "src/lib/db/apiKeys";
   function patched(this: unknown, request: string, ...rest: unknown[]) {
     if (request.includes(POLICY_IMPORT_TARGET)) {
       // Resolve to a stub file we create below
-      const stubPath = new URL("./__stub_apiKeys.mjs", import.meta.url).pathname;
       // @ts-expect-error - rest spread to original
-      return originalResolve.call(this, stubPath, ...rest);
+      return originalResolve.call(this, STUB_PATH, ...rest);
     }
     // @ts-expect-error - rest spread to original
     return originalResolve.call(this, request, ...rest);
@@ -43,14 +42,13 @@ const POLICY_IMPORT_TARGET = "src/lib/db/apiKeys";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-clientapi-policy-fallback-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STUB_PATH = path.join(__dirname, "__stub_apiKeys.mjs");
+// Outside tests/: other tests walk that tree and fail with ENOENT when a file in it goes away.
+const STUB_PATH = path.join(TEST_DATA_DIR, "__stub_apiKeys.mjs");
 fs.writeFileSync(
   STUB_PATH,
   `export const validateApiKey = (key) => globalThis.__mockValidateApiKey(key);\n`

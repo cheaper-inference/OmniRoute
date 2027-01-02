@@ -16,6 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 
@@ -176,6 +177,9 @@ const findDefaultScrollbarLabels = (files: string[]) =>
       drawsPersistentScrollbar(node, sf) && !hasTextProp(node, sf, ["scrollbarLabel"])
   );
 
+// Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+const makeTempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-table-name-"));
+
 test("every kit Table has an accessible name", () => {
   const files = SCAN_DIRS.flatMap((dir) => listTsx(path.join(ROOT, dir)));
   assert.ok(files.length > 100, "scan should cover the dashboard sources");
@@ -187,7 +191,7 @@ test("every kit Table has an accessible name", () => {
 });
 
 test("the guard tells a named table from an unnamed one", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-table-name-"));
+  const tmp = makeTempDir();
   try {
     const write = (name: string, lines: string[]) => {
       const file = path.join(tmp, name);
@@ -245,7 +249,7 @@ test("every kit Table that draws the persistent scrollbar labels it", () => {
 });
 
 test("the scrollbar guard only asks for a label where the kit draws the scrollbar", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-table-name-"));
+  const tmp = makeTempDir();
   try {
     const write = (name: string, lines: string[]) => {
       const file = path.join(tmp, name);

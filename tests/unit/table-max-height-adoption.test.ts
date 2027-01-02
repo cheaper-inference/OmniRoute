@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 
@@ -105,7 +106,8 @@ test("kit tables scroll vertically through maxHeight, with a named scroll region
 });
 
 test("the guard detects class caps, capped wrappers and unnamed capped tables", () => {
-  const tmp = fs.mkdtempSync(path.join(ROOT, "tests/unit/.tmp-table-max-height-"));
+  // Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-table-max-height-"));
   try {
     const imp = `import { Table } from "@omniroute/ui-kit/table";\n`;
     const bad = path.join(tmp, "Bad.tsx");
