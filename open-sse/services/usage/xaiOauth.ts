@@ -9,7 +9,8 @@
  * `creditUsagePercent` is percent **used** (0–100), matching grok.com Usage.
  */
 
-import { type UsageQuota, createQuotaFromUsage } from "./quota.ts";
+import { createQuotaFromUsage } from "./quota.ts";
+import { getXaiMonthlyQuota } from "./xaiMonthly.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -67,24 +68,11 @@ export async function getXaiOauthUsage(
   }
 
   try {
-    const { getMonthlyProviderTokensForConnection } = await import("@/lib/usage/usageStats");
-    const used =
-      getMonthlyProviderTokensForConnection("xai-oauth", connectionId) ||
-      getMonthlyProviderTokensForConnection("xao", connectionId) ||
-      0;
+    const monthly = await getXaiMonthlyQuota("xai-oauth", connectionId);
     return {
       plan: "xAI OAuth (Grok) · OmniRoute-tracked",
       message: "Live weekly quota unavailable; showing OmniRoute-routed token totals only.",
-      quotas: {
-        monthly: {
-          used,
-          total: 0,
-          remaining: 100,
-          remainingPercentage: 100,
-          resetAt: null,
-          unlimited: true,
-        } as UsageQuota,
-      },
+      quotas: { monthly },
     };
   } catch (error) {
     return { message: `xAI OAuth usage error: ${(error as Error).message}` };

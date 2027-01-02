@@ -69,4 +69,18 @@ describe("xai leaf self-tracked usage", () => {
     assert.equal(m.unlimited, true, "xAI has no fixed monthly cap");
     assert.equal(m.remaining, 100, "unlimited rows report remaining: 100");
   });
+
+  it("keeps API key totals separate and prefers canonical OAuth usage over its alias", async () => {
+    const { getXaiOauthUsage } = await import("../../open-sse/services/usage/xaiOauth.ts");
+    const now = new Date().toISOString();
+    insertUsage("mixed", "xai", 10, 1, now);
+    insertUsage("mixed", "xai-oauth", 20, 2, now);
+    insertUsage("mixed", "xao", 30, 3, now);
+
+    const api = await X.getXaiUsage("mixed");
+    const oauth = await getXaiOauthUsage("mixed");
+    assert.ok(api.quotas?.monthly);
+    assert.equal(api.quotas.monthly.used, 11);
+    assert.deepEqual(oauth.quotas?.monthly, { ...api.quotas.monthly, used: 22 });
+  });
 });
