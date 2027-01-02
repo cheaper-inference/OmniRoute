@@ -211,6 +211,7 @@ import {
   ProviderIndexedMap,
 } from "./accountFallback/lockProviderIndex.ts";
 import {
+  cooldownIsDeclaredUpstreamReset,
   declaredUpstreamResetAt,
   mergeUpstreamResetAt,
   upstreamResetAtField,
@@ -1151,7 +1152,12 @@ export function recordModelLockoutFailure(
       resetAfterMs,
       upstreamResetAt: declaredUpstreamResetAt(cooldownMs, options, now),
     },
-    { authoritativeReset: options.authoritativeBodyReset === true, status }
+    {
+      authoritativeReset:
+        options.authoritativeBodyReset === true ||
+        cooldownIsDeclaredUpstreamReset(cooldownMs, options),
+      status,
+    }
   );
 
   return {

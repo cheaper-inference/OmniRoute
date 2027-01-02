@@ -316,3 +316,43 @@ test("recordModelLockoutFailure: without authoritativeBodyReset a shorter hint k
   assert.ok(info!.remainingMs > 55 * 60 * 1000, "long lock must be preserved");
   accountFallback.clearModelLock(provider, connection, model);
 });
+
+test("recordModelLockoutFailure: Retry-After upstream reset shortens a longer lock", () => {
+  evictModelLockoutOverflow();
+  const provider = "retry-after-shorten";
+  const connection = "conn-retry-after";
+  const model = "family-model";
+  const options = { scope: "quota_family" as const };
+
+  accountFallback.recordModelLockoutFailure(
+    provider,
+    connection,
+    model,
+    "rate_limit",
+    429,
+    1000,
+    null,
+    {
+      ...options,
+      exactCooldownMs: 24 * 60 * 60 * 1000,
+    }
+  );
+  accountFallback.recordModelLockoutFailure(
+    provider,
+    connection,
+    model,
+    "rate_limit",
+    429,
+    1000,
+    null,
+    {
+      ...options,
+      exactCooldownMs: 5 * 60 * 1000,
+      exactCooldownIsUpstreamReset: true,
+    }
+  );
+  const after = getModelLockoutInfo(provider, connection, model);
+  assert.ok(after, "lock must survive shortening");
+  assert.ok(after!.remainingMs < 6 * 60 * 1000, `expected ~5m, got ${after!.remainingMs}`);
+  accountFallback.clearModelLock(provider, connection, model);
+});
