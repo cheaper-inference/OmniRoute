@@ -43,3 +43,17 @@ test("the engine-side reader agrees with gracefulShutdown.isDraining()", () => {
   assert.equal(isInstanceDraining(), isDraining());
   assert.equal(isInstanceDraining(), true);
 });
+
+test("only a live boolean true on the same state object changes a failure status", () => {
+  const state: { shuttingDown?: unknown } = {};
+  Object.defineProperty(globalThis, "__omnirouteShutdown", {
+    value: state,
+    configurable: true,
+    writable: true,
+  });
+  assert.equal(drainAwareFailureStatus(503), 503);
+  for (const flag of ["true", 1, true, false]) {
+    state.shuttingDown = flag;
+    assert.equal(drainAwareFailureStatus(503), flag === true ? 499 : 503);
+  }
+});

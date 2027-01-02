@@ -17,12 +17,14 @@
  * starts keeps its own status.
  */
 
-type ShutdownStateView = { shuttingDown?: unknown };
+type ShutdownHost = typeof globalThis & { __omnirouteShutdown?: unknown };
 
 /** True while the instance is draining for a graceful shutdown. */
 export function isInstanceDraining(): boolean {
-  const state = (globalThis as { __omnirouteShutdown?: ShutdownStateView }).__omnirouteShutdown;
-  return state?.shuttingDown === true;
+  const host: ShutdownHost = globalThis;
+  const state: unknown = host.__omnirouteShutdown;
+  if (!state || (typeof state !== "object" && typeof state !== "function")) return false;
+  return "shuttingDown" in state && state.shuttingDown === true;
 }
 
 /**
