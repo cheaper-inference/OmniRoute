@@ -40,6 +40,24 @@ type Reply = {
 let sent: string[] = [];
 let failing = "";
 
+/** xAI answers in the Responses format and sends the cost of the request with the usage. */
+function xaiResponse(model: string): Response {
+  const content = [{ type: "output_text", text: "ok", annotations: [] }];
+  return Response.json({
+    id: "resp_xai",
+    object: "response",
+    status: "completed",
+    model,
+    output: [{ id: "msg_xai", type: "message", role: "assistant", status: "completed", content }],
+    usage: {
+      input_tokens: 1000,
+      output_tokens: 100,
+      total_tokens: 1100,
+      cost_in_usd_ticks: 20_000_000,
+    },
+  });
+}
+
 async function start(providers: string[]) {
   await harness.resetStorage();
   delete process.env.USAGE_LIMIT_IGNORE_UNPRICED;
@@ -58,9 +76,9 @@ async function start(providers: string[]) {
     if (failing && model === failing) {
       return Response.json({ error: { message: "Internal error" } }, { status: 500 });
     }
+    if (host.endsWith("x.ai")) return xaiResponse(model);
     const usage = { prompt_tokens: 1000, completion_tokens: 100, total_tokens: 1100 };
-    const reported = host.endsWith("x.ai") ? { cost_in_usd_ticks: 20_000_000 } : {};
-    return buildOpenAIResponse("ok", model, { ...usage, ...reported });
+    return buildOpenAIResponse("ok", model, usage);
   }) as typeof fetch;
 }
 
