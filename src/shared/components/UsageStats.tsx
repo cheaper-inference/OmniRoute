@@ -172,6 +172,39 @@ export default function UsageStats() {
 
   if (!stats) return <div className="text-text-muted">{t("failedToLoad")}</div>;
 
+  function renderTableHeader(table: "model" | "account") {
+    const tokens = viewMode === "tokens";
+
+    function column(field: string, label: string, align: "left" | "right" = "right") {
+      return (
+        <SortableTableHead
+          align={align}
+          className="px-6 py-3"
+          defaultDirection="asc"
+          direction={sortBy === field ? (sortOrder as DataTableSortDirection) : undefined}
+          onDirectionChange={(direction) => toggleSort(field, direction)}
+        >
+          {label}
+        </SortableTableHead>
+      );
+    }
+
+    return (
+      <TableHeader>
+        <TableRow>
+          {column("rawModel", t("model"), "left")}
+          {column("provider", t("provider"), "left")}
+          {table === "account" && column("accountName", t("account"), "left")}
+          {column("requests", t("requests"))}
+          {column("lastUsed", t("lastUsed"))}
+          {column("promptTokens", tokens ? t("inputTokens") : t("inputCost"))}
+          {column("completionTokens", tokens ? t("outputTokens") : t("outputCost"))}
+          {tokens ? column("totalTokens", t("totalTokens")) : column("cost", t("totalCost"))}
+        </TableRow>
+      </TableHeader>
+    );
+  }
+
   // Format number with commas — delegated to shared module
   const fmt = (n: number) => fmtFull(n);
 
@@ -270,129 +303,7 @@ export default function UsageStats() {
           containerClassName="rounded-none border-0"
           className="text-sm text-left"
         >
-          <TableHeader>
-            <TableRow>
-              <SortableTableHead
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "rawModel" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("rawModel", direction)}
-              >
-                {t("model")}
-              </SortableTableHead>
-              <SortableTableHead
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "provider" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("provider", direction)}
-              >
-                {t("provider")}
-              </SortableTableHead>
-              <SortableTableHead
-                align="right"
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "requests" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("requests", direction)}
-              >
-                {t("requests")}
-              </SortableTableHead>
-              <SortableTableHead
-                align="right"
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "lastUsed" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("lastUsed", direction)}
-              >
-                {t("lastUsed")}
-              </SortableTableHead>
-              {viewMode === "tokens" ? (
-                <>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "promptTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("promptTokens", direction)}
-                  >
-                    {t("inputTokens")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "completionTokens"
-                        ? (sortOrder as DataTableSortDirection)
-                        : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("completionTokens", direction)}
-                  >
-                    {t("outputTokens")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "totalTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("totalTokens", direction)}
-                  >
-                    {t("totalTokens")}
-                  </SortableTableHead>
-                </>
-              ) : (
-                <>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "promptTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("promptTokens", direction)}
-                  >
-                    {t("inputCost")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "completionTokens"
-                        ? (sortOrder as DataTableSortDirection)
-                        : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("completionTokens", direction)}
-                  >
-                    {t("outputCost")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "cost" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("cost", direction)}
-                  >
-                    {t("totalCost")}
-                  </SortableTableHead>
-                </>
-              )}
-            </TableRow>
-          </TableHeader>
+          {renderTableHeader("model")}
           <TableBody>
             {sortedModels.map((data) => (
               <TableRow key={data.key}>
@@ -463,139 +374,7 @@ export default function UsageStats() {
           containerClassName="rounded-none border-0"
           className="text-sm text-left"
         >
-          <TableHeader>
-            <TableRow>
-              <SortableTableHead
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "rawModel" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("rawModel", direction)}
-              >
-                {t("model")}
-              </SortableTableHead>
-              <SortableTableHead
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "provider" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("provider", direction)}
-              >
-                {t("provider")}
-              </SortableTableHead>
-              <SortableTableHead
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "accountName" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("accountName", direction)}
-              >
-                {t("account")}
-              </SortableTableHead>
-              <SortableTableHead
-                align="right"
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "requests" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("requests", direction)}
-              >
-                {t("requests")}
-              </SortableTableHead>
-              <SortableTableHead
-                align="right"
-                className="px-6 py-3"
-                defaultDirection="asc"
-                direction={
-                  sortBy === "lastUsed" ? (sortOrder as DataTableSortDirection) : undefined
-                }
-                onDirectionChange={(direction) => toggleSort("lastUsed", direction)}
-              >
-                {t("lastUsed")}
-              </SortableTableHead>
-              {viewMode === "tokens" ? (
-                <>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "promptTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("promptTokens", direction)}
-                  >
-                    {t("inputTokens")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "completionTokens"
-                        ? (sortOrder as DataTableSortDirection)
-                        : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("completionTokens", direction)}
-                  >
-                    {t("outputTokens")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "totalTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("totalTokens", direction)}
-                  >
-                    {t("totalTokens")}
-                  </SortableTableHead>
-                </>
-              ) : (
-                <>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "promptTokens" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("promptTokens", direction)}
-                  >
-                    {t("inputCost")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "completionTokens"
-                        ? (sortOrder as DataTableSortDirection)
-                        : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("completionTokens", direction)}
-                  >
-                    {t("outputCost")}
-                  </SortableTableHead>
-                  <SortableTableHead
-                    align="right"
-                    className="px-6 py-3"
-                    defaultDirection="asc"
-                    direction={
-                      sortBy === "cost" ? (sortOrder as DataTableSortDirection) : undefined
-                    }
-                    onDirectionChange={(direction) => toggleSort("cost", direction)}
-                  >
-                    {t("totalCost")}
-                  </SortableTableHead>
-                </>
-              )}
-            </TableRow>
-          </TableHeader>
+          {renderTableHeader("account")}
           <TableBody>
             {sortedAccounts.map((data) => (
               <TableRow key={data.key}>
