@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 
 import { BedrockExecutor, openAIToBedrockConverse } from "../../open-sse/executors/bedrock.ts";
 import { runWithCapture } from "../../open-sse/utils/providerRequestLogging.ts";
+import {
+  ensureStreamReadiness,
+  hasStreamReadinessSignal,
+} from "../../open-sse/utils/streamReadiness.ts";
 
 function credentials(region = "eu-west-2") {
   return {
@@ -778,4 +782,167 @@ test("Bedrock ConverseStream gives each response its own id, shared by all its c
   const [secondId] = secondIds;
   assert.match(firstId, /^chatcmpl-bedrock-[0-9a-f-]{36}$/);
   assert.notEqual(firstId, secondId);
+});
+
+const silentLog = { info() {}, warn() {}, debug() {}, error() {} };
+
+test("Bedrock ConverseStream defers assistant role chunk on first-event throttlingException and omits stop frame", async () => {
+  const { text, events } = await executeFakeBedrockStream([
+    {
+      throttlingException: {
+        name: "ThrottlingException",
+        message: "Too many tokens per day",
+      },
+    },
+    { messageStop: { stopReason: "end_turn" } },
+  ]);
+
+  assert.equal(
+    events.some((event) => event.choices?.[0]?.delta?.role === "assistant"),
+    false
+  );
+  assert.equal(
+    events.some((event) => event.choices?.[0]?.finish_reason != null),
+    false
+  );
+  assert.equal(hasStreamReadinessSignal(text), false);
+  const errors = events.filter((event) => event.error);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].error.status, 429);
+  assert.equal(errors[0].error.code, "ThrottlingException");
+  assert.match(text, /data: \[DONE\]/);
+
+  // Readiness gate must reject so combo/account failover can trigger
+  const executor = new BedrockExecutor(() => ({
+    send: async () => ({
+      stream: (async function* bedrockStream() {
+        yield {
+          throttlingException: {
+            name: "ThrottlingException",
+            message: "Too many tokens per day",
+          },
+        };
+      })(),
+    }),
+  }));
+  const result = await executor.execute({
+    model: "anthropic.claude-sonnet-4-6",
+    body: { messages: [{ role: "user", content: "Hi" }], stream: true },
+    stream: true,
+    credentials: credentials(),
+  });
+  const readiness = await ensureStreamReadiness(result.response, {
+    timeoutMs: 2_000,
+    provider: "bedrock",
+    model: "anthropic.claude-sonnet-4-6",
+    log: silentLog,
+  });
+  assert.equal(readiness.ok, false);
+});
+
+test("Bedrock ConverseStream rejecting before first event does not emit assistant role chunk and fails ensureStreamReadiness", async () => {
+  const executor = new BedrockExecutor(() => ({
+    send: async () => ({
+      stream: {
+        [Symbol.asyncIterator]() {
+          return {
+            async next() {
+              throw Object.assign(new Error("Rate limit exceeded"), {
+                name: "ThrottlingException",
+                $metadata: { httpStatusCode: 429 },
+              });
+            },
+          };
+        },
+      },
+    }),
+  }));
+
+  const firstResult = await executor.execute({
+    model: "anthropic.claude-sonnet-4-6",
+    body: { messages: [{ role: "user", content: "Hi" }], stream: true },
+    stream: true,
+    credentials: credentials(),
+  });
+  const text = await firstResult.response.text();
+  const events = parseBedrockOpenAIStream(text);
+  assert.equal(
+    events.some((event) => event.choices?.[0]?.delta?.role === "assistant"),
+    false
+  );
+  assert.equal(
+    events.some((event) => event.choices?.[0]?.finish_reason != null),
+    false
+  );
+  assert.equal(hasStreamReadinessSignal(text), false);
+  assert.equal(events.filter((event) => event.error).length, 1);
+
+  const secondResult = await executor.execute({
+    model: "anthropic.claude-sonnet-4-6",
+    body: { messages: [{ role: "user", content: "Hi" }], stream: true },
+    stream: true,
+    credentials: credentials(),
+  });
+  const readiness = await ensureStreamReadiness(secondResult.response, {
+    timeoutMs: 2_000,
+    provider: "bedrock",
+    model: "anthropic.claude-sonnet-4-6",
+    log: silentLog,
+  });
+  assert.equal(readiness.ok, false);
+});
+
+test("Bedrock ConverseStream mid-stream throttlingException emits error + [DONE] without finish_reason stop", async () => {
+  const { text, events } = await executeFakeBedrockStream([
+    { contentBlockDelta: { contentBlockIndex: 0, delta: { text: "partial" } } },
+    {
+      throttlingException: {
+        name: "ThrottlingException",
+        message: "Rate exceeded mid-stream",
+      },
+    },
+    { messageStop: { stopReason: "end_turn" } },
+  ]);
+
+  assert.equal(events[0].choices?.[0]?.delta?.role, "assistant");
+  assert.equal(events[1].choices?.[0]?.delta?.content, "partial");
+  const errors = events.filter((event) => event.error);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].error.status, 429);
+  assert.equal(errors[0].error.code, "ThrottlingException");
+  assert.equal(
+    events.some((event) => event.choices?.[0]?.finish_reason != null),
+    false
+  );
+  assert.match(text.trim(), /data: \[DONE\]$/);
+});
+
+test("Bedrock ConverseStream normal streams emit assistant role before content and tool deltas", async () => {
+  const textStream = await executeFakeBedrockStream([
+    { messageStart: { role: "assistant" } },
+    { contentBlockDelta: { contentBlockIndex: 0, delta: { text: "Hi" } } },
+    { messageStop: { stopReason: "end_turn" } },
+  ]);
+  assert.equal(textStream.events[0].choices?.[0]?.delta?.role, "assistant");
+  assert.equal(textStream.events[1].choices?.[0]?.delta?.content, "Hi");
+  assert.equal(textStream.events[2].choices?.[0]?.finish_reason, "stop");
+
+  const toolStream = await executeFakeBedrockStream([
+    {
+      contentBlockStart: {
+        contentBlockIndex: 0,
+        start: { toolUse: { toolUseId: "toolu_1", name: "Bash" } },
+      },
+    },
+    { messageStop: { stopReason: "tool_use" } },
+  ]);
+  assert.equal(toolStream.events[0].choices?.[0]?.delta?.role, "assistant");
+  assert.equal(toolStream.events[1].choices?.[0]?.delta?.tool_calls?.[0]?.id, "toolu_1");
+  assert.equal(toolStream.events[2].choices?.[0]?.finish_reason, "tool_calls");
+
+  const emptyStopStream = await executeFakeBedrockStream([
+    { messageStop: { stopReason: "end_turn" } },
+  ]);
+  assert.equal(emptyStopStream.events[0].choices?.[0]?.delta?.role, "assistant");
+  assert.equal(emptyStopStream.events[1].choices?.[0]?.finish_reason, "stop");
 });

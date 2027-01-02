@@ -937,12 +937,21 @@ function createOpenAIStreamFromBedrock(stream, model) {
   const toolState = createBedrockToolStreamState();
   let finishReason = "stop";
   let finalUsage = null;
+  let roleEmitted = false;
 
   return new ReadableStream({
     async start(controller) {
       const enqueue = (chunk) => controller.enqueue(sse(chunk));
-      try {
+      const ensureRole = () => {
+        if (roleEmitted) return;
+        roleEmitted = true;
         enqueue(openAIChunk(meta, { role: "assistant" }));
+      };
+      const enqueueAssistant = (chunk) => {
+        ensureRole();
+        enqueue(chunk);
+      };
+      try {
         for await (const event of stream || []) {
           const exception = streamExceptionPayload(event);
           if (exception) {
@@ -955,7 +964,9 @@ function createOpenAIStreamFromBedrock(stream, model) {
                 status,
               },
             });
-            break;
+            controller.enqueue(done());
+            controller.close();
+            return;
           }
 
           const blockStart = event.contentBlockStart;
@@ -966,9 +977,14 @@ function createOpenAIStreamFromBedrock(stream, model) {
             // Zero-parameter tools send "" or no input delta. Emit the header
             // on contentBlockStart, as the release tip does, so a blank call
             // is kept instead of dropped or failed as an empty-arguments 502.
-            emitBedrockToolHeader(meta, tool, enqueue);
+            emitBedrockToolHeader(meta, tool, enqueueAssistant);
             if (blockStart.start.toolUse.input != null) {
-              enqueueBedrockToolArgument(meta, tool, blockStart.start.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(
+                meta,
+                tool,
+                blockStart.start.toolUse.input,
+                enqueueAssistant
+              );
             }
             continue;
           }
@@ -976,22 +992,25 @@ function createOpenAIStreamFromBedrock(stream, model) {
           if (event.contentBlockDelta?.delta) {
             const delta = event.contentBlockDelta.delta;
             if (typeof delta.text === "string" && delta.text.length > 0) {
-              enqueue(openAIChunk(meta, { content: delta.text }));
+              enqueueAssistant(openAIChunk(meta, { content: delta.text }));
             }
             if (typeof delta.reasoningContent?.text === "string" && delta.reasoningContent.text) {
-              enqueue(openAIChunk(meta, { reasoning_content: delta.reasoningContent.text }));
+              enqueueAssistant(
+                openAIChunk(meta, { reasoning_content: delta.reasoningContent.text })
+              );
             }
             if (delta.toolUse && "input" in delta.toolUse) {
               const tool = bedrockToolForBlock(
                 toolState,
                 event.contentBlockDelta.contentBlockIndex
               );
-              enqueueBedrockToolArgument(meta, tool, delta.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(meta, tool, delta.toolUse.input, enqueueAssistant);
             }
             continue;
           }
 
           if (event.messageStop?.stopReason) {
+            ensureRole();
             finishReason = convertStopReason(event.messageStop.stopReason);
             continue;
           }
@@ -1001,7 +1020,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
           }
         }
 
-        enqueue(openAIChunk(meta, {}, finishReason, finalUsage || undefined));
+        enqueueAssistant(openAIChunk(meta, {}, finishReason, finalUsage || undefined));
         controller.enqueue(done());
         controller.close();
       } catch (error) {
