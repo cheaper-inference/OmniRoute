@@ -3,9 +3,9 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b54",
+    "batchId": "b54-r1",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b54-79dc6dad34a3",
+    "candidateRef": "omni-queue/release-v3.8.58/b54-r1-79dc6dad34a3",
     "candidateSha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
     "baseSha": "fad9261e20d1a79e4db01241c2182219adca4061",
     "treeSha": "302e69b1a5c2d337ad66dffb22d131983feff807",
@@ -19,9 +19,10 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2027-01-02T13:26:06.370Z",
-    "attempts": 0,
-    "bisect": null
+    "startedAt": "2027-01-02T14:08:01.434Z",
+    "attempts": 1,
+    "bisect": null,
+    "timedOutRuns": 1
   },
   "baseChecks": [
     {
@@ -99,61 +100,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 54,
-    "ciRuns": 54,
+    "batchSeq": 55,
+    "ciRuns": 56,
     "landedPrs": 101,
     "landedBatches": 49,
-    "redBatches": 2,
+    "redBatches": 3,
     "bisections": 0,
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T15:36:00.220Z",
-      "type": "batch-started",
-      "batchId": "b3",
-      "prs": [
-        25459
-      ],
-      "sha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
-      "detail": "1 PR(s) on cca4562deb8b; window 6",
-      "labeledAt": {
-        "25459": "2027-01-01T15:34:56Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53159594511"
-    },
-    {
-      "at": "2027-01-01T15:42:02.864Z",
-      "type": "batch-started",
-      "batchId": "b4",
-      "prs": [
-        25193,
-        25443,
-        25411
-      ],
-      "sha": "50c55538c6f3ef3d3a708d24f80e2c514f069333",
-      "detail": "3 PR(s) on b1f651593bbf; window 6; stacked on b3, compared with cca4562deb8b",
-      "labeledAt": {
-        "25193": "2027-01-01T15:39:57Z",
-        "25411": "2027-01-01T15:40:24Z",
-        "25443": "2027-01-01T15:40:11Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53160242522"
-    },
-    {
-      "at": "2027-01-01T16:04:16.018Z",
-      "type": "checks-green",
-      "batchId": "b3",
-      "prs": [
-        25459
-      ],
-      "sha": "b1f651593bbf6ad220b3b1322c253fce15cee824",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53163032756"
-    },
     {
       "at": "2027-01-01T16:04:50.161Z",
       "type": "land-blessed",
@@ -2764,9 +2719,88 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53303568297"
+    },
+    {
+      "at": "2027-01-02T14:08:01.138Z",
+      "type": "checks-red",
+      "batchId": "b54",
+      "prs": [
+        25687
+      ],
+      "sha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53308239065"
+    },
+    {
+      "at": "2027-01-02T14:08:25.958Z",
+      "type": "infra-retry",
+      "batchId": "b54-r1",
+      "prs": [
+        25687
+      ],
+      "sha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
+      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53308239065"
+    },
+    {
+      "at": "2027-01-02T14:08:59.328Z",
+      "type": "batch-started",
+      "batchId": "b55",
+      "prs": [
+        25584
+      ],
+      "sha": "ba47e258426a776a8829f3e80d52fde06d5542e0",
+      "detail": "1 PR(s) on 79dc6dad34a3; window 7; stacked on b54-r1, compared with fad9261e20d1",
+      "labeledAt": {
+        "25584": "2027-01-02T14:03:49Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53308239065"
     }
   ],
-  "updatedAt": "2027-01-02T14:01:28.835Z",
+  "updatedAt": "2027-01-02T14:09:00.802Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T14:01:24.318Z"
+  "lastFullReadAt": "2027-01-02T14:08:26.864Z",
+  "stack": [
+    {
+      "batchId": "b55",
+      "candidateRef": "omni-queue/release-v3.8.58/b55-ba47e258426a",
+      "candidateSha": "ba47e258426a776a8829f3e80d52fde06d5542e0",
+      "baseSha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
+      "compareSha": "fad9261e20d1a79e4db01241c2182219adca4061",
+      "treeSha": "758c8f1baaeab54cc4eea484b84e1f59dcadfb6c",
+      "prs": [
+        {
+          "n": 25584,
+          "head": "0112d550b392236f54eeba974e5b0458ed5e2941",
+          "title": "fix(translator): use a DSML or Dots tool call only when the request permits that tool",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T14:03:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25687,
+          "head": "1ba3ee5b7f31c1519a882c318406edffe0b4a982",
+          "title": "docs(electron): explain how to run the desktop app without a window",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T13:25:14Z"
+        }
+      ],
+      "startedAt": "2027-01-02T14:08:56.358Z",
+      "status": "testing"
+    }
+  ]
 }
