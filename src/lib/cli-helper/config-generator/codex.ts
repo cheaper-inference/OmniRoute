@@ -3,6 +3,7 @@ import os from "node:os";
 import fs from "node:fs";
 import { parse, stringify } from "smol-toml";
 
+import { configBaseUrl } from "./configBaseUrl.ts";
 import { readPrivateConfigFile } from "../privateConfigFile";
 
 /**
@@ -47,11 +48,7 @@ export async function generateCodexConfig(options: {
   /** Override for tests; production callers use ~/.codex/config.toml. */
   configPath?: string;
 }): Promise<string> {
-  let base = options.baseUrl;
-  let end = base.length;
-  while (end > 0 && base[end - 1] === "/") end--;
-  base = end < base.length ? base.slice(0, end) : base;
-  if (base.endsWith("/v1")) base = base.slice(0, -3);
+  const base = configBaseUrl(options.baseUrl);
 
   const configPath = options.configPath ?? path.join(getCodexHome(), "config.toml");
 
