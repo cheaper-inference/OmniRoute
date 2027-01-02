@@ -3,58 +3,37 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b31",
+    "batchId": "b32",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b31-175363a3a413",
-    "candidateSha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
-    "baseSha": "3ea8f50d23f0cea81cc55f6d61c006e7093f7a02",
-    "treeSha": "0c07c46497459322121990ea250b1682b573be17",
+    "candidateRef": "omni-queue/release-v3.8.58/b32-8ffbdd393bee",
+    "candidateSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
+    "baseSha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
+    "treeSha": "19aebc74a42930e46fb316c32a535ade47000f7e",
     "prs": [
       {
-        "n": 25477,
-        "head": "7e31b6175483fc31d1b90b647cfcda15dc508c96",
-        "title": "docs(cli-integrations): explain the OpenCode google provider and the missing interactions route",
+        "n": 25480,
+        "head": "310763a2f64c6f8f43eff6d7e801b4b9a24d011f",
+        "title": "fix(translator): forward OpenAI refusal text to Gemini and Antigravity clients",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:15:31Z"
+        "labeledAt": "2027-01-01T23:46:31Z"
       },
       {
-        "n": 25527,
-        "head": "c698d256932a024eab9918b2c22931116f216f8e",
-        "title": "fix(usage): do not read a provider balance for a connection with its own address",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:15:50Z"
+        "n": 23294,
+        "head": "55490fd386cd26acdc2507645ff08444acc8d22b",
+        "title": "fix(sse): route xAI chat through the Responses API and refresh the Grok catalog",
+        "author": "backryun",
+        "labeledAt": "2027-01-01T23:48:12Z"
       },
       {
-        "n": 25476,
-        "head": "4c39d33ff3bb4d8e48be6417a018351300200947",
-        "title": "fix(providers): drop Claude Opus 5 and GPT-5.6 Terra from the Copilot model list",
+        "n": 25482,
+        "head": "6d9e4726bb93e9102770be3c2dfeaf1466f1f447",
+        "title": "fix(translator): send a file given by URL to Gemini",
         "author": "serenity-X",
-        "labeledAt": "2027-01-01T23:23:45Z"
-      },
-      {
-        "n": 25531,
-        "head": "0187f400bf2083aad5878f06ab0a8026d4d4cc0f",
-        "title": "perf(bench): add opt-in ordinary long-context fixture",
-        "author": "HouMinXi",
-        "labeledAt": "2027-01-01T23:31:35Z"
-      },
-      {
-        "n": 25533,
-        "head": "ea4ea0cf5ea09376d54462cafc260b51ae0c4904",
-        "title": "fix(combo): keep skipping closed Veo tiers in chat combos",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:33:26Z"
-      },
-      {
-        "n": 25534,
-        "head": "85d260013c079074072b7b6855adb35911a62684",
-        "title": "docs: give the default chat admission wait as 30 s",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-01T23:37:08Z"
+        "labeledAt": "2027-01-01T23:49:30Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2027-01-01T23:41:55.051Z",
+    "stage": "testing",
+    "startedAt": "2027-01-01T23:53:04.471Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
@@ -142,11 +121,59 @@
         "title": "fix(db): wait for the process that is already migrating the database",
         "author": "diegosouzapw",
         "labeledAt": "2027-01-01T23:14:26Z"
+      },
+      {
+        "n": 25477,
+        "head": "7e31b6175483fc31d1b90b647cfcda15dc508c96",
+        "title": "docs(cli-integrations): explain the OpenCode google provider and the missing interactions route",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T23:15:31Z"
+      },
+      {
+        "n": 25527,
+        "head": "c698d256932a024eab9918b2c22931116f216f8e",
+        "title": "fix(usage): do not read a provider balance for a connection with its own address",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T23:15:50Z"
+      },
+      {
+        "n": 25476,
+        "head": "4c39d33ff3bb4d8e48be6417a018351300200947",
+        "title": "fix(providers): drop Claude Opus 5 and GPT-5.6 Terra from the Copilot model list",
+        "author": "serenity-X",
+        "labeledAt": "2027-01-01T23:23:45Z"
+      },
+      {
+        "n": 25531,
+        "head": "0187f400bf2083aad5878f06ab0a8026d4d4cc0f",
+        "title": "perf(bench): add opt-in ordinary long-context fixture",
+        "author": "HouMinXi",
+        "labeledAt": "2027-01-01T23:31:35Z"
+      },
+      {
+        "n": 25533,
+        "head": "ea4ea0cf5ea09376d54462cafc260b51ae0c4904",
+        "title": "fix(combo): keep skipping closed Veo tiers in chat combos",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T23:33:26Z"
+      },
+      {
+        "n": 25534,
+        "head": "85d260013c079074072b7b6855adb35911a62684",
+        "title": "docs: give the default chat admission wait as 30 s",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-01T23:37:08Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
+      "ref": "omni-queue/release-v3.8.58/b31-175363a3a413",
+      "status": "green",
+      "startedAt": "2027-01-01T23:41:55.051Z",
+      "signatures": []
+    },
     {
       "baseSha": "3ea8f50d23f0cea81cc55f6d61c006e7093f7a02",
       "ref": "omni-queue/release-v3.8.58/b30-3ea8f50d23f0",
@@ -209,23 +236,16 @@
       "status": "green",
       "startedAt": "2027-01-01T20:47:46.145Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1043e9158e24226d3d11396fb17ceee1d9dfa888",
-      "ref": "omni-queue/release-v3.8.58/b21-1043e9158e24",
-      "status": "green",
-      "startedAt": "2027-01-01T20:34:29.022Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 32,
-    "ciRuns": 32,
-    "landedPrs": 66,
-    "landedBatches": 26,
+    "batchSeq": 33,
+    "ciRuns": 33,
+    "landedPrs": 72,
+    "landedBatches": 27,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1864,40 +1884,82 @@
       ],
       "sha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53221874255"
+    },
+    {
+      "at": "2027-01-02T00:19:05.611Z",
+      "type": "land-blessed",
+      "batchId": "b31",
+      "prs": [
+        25477,
+        25527,
+        25476,
+        25531,
+        25533,
+        25534
+      ],
+      "sha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53221874255"
+    },
+    {
+      "at": "2027-01-02T00:19:08.658Z",
+      "type": "landed",
+      "batchId": "b31",
+      "prs": [
+        25477,
+        25527,
+        25476,
+        25531,
+        25533,
+        25534
+      ],
+      "sha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53221874255"
+    },
+    {
+      "at": "2027-01-02T00:20:30.127Z",
+      "type": "batch-started",
+      "batchId": "b33",
+      "prs": [
+        25490,
+        25536
+      ],
+      "sha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "detail": "2 PR(s) on 8ffbdd393bee; window 7; stacked on b32, compared with d8f2dcea76c7",
+      "labeledAt": {
+        "25490": "2027-01-02T00:16:49Z",
+        "25536": "2027-01-02T00:17:02Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53221874255"
     }
   ],
-  "updatedAt": "2027-01-02T00:19:01.494Z",
+  "updatedAt": "2027-01-02T00:20:31.435Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-01T23:52:08.810Z",
+  "lastFullReadAt": "2027-01-02T00:19:33.483Z",
   "stack": [
     {
-      "batchId": "b32",
-      "candidateRef": "omni-queue/release-v3.8.58/b32-8ffbdd393bee",
-      "candidateSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
-      "baseSha": "175363a3a413c36b5232b9f5a043391c8b1e2a47",
+      "batchId": "b33",
+      "candidateRef": "omni-queue/release-v3.8.58/b33-43f6e3ea8196",
+      "candidateSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+      "baseSha": "8ffbdd393beef5bae2f66898f137282751d48d63",
       "compareSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-      "treeSha": "19aebc74a42930e46fb316c32a535ade47000f7e",
+      "treeSha": "827351a39eaabe9287227deb2850ec84fc31d25a",
       "prs": [
         {
-          "n": 25480,
-          "head": "310763a2f64c6f8f43eff6d7e801b4b9a24d011f",
-          "title": "fix(translator): forward OpenAI refusal text to Gemini and Antigravity clients",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T23:46:31Z"
+          "n": 25490,
+          "head": "b257d2608c5395aa8b4601680f7990489387b9b2",
+          "title": "ci(build): rehearse the npm package that npm-publish ships",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T00:16:49Z"
         },
         {
-          "n": 23294,
-          "head": "55490fd386cd26acdc2507645ff08444acc8d22b",
-          "title": "fix(sse): route xAI chat through the Responses API and refresh the Grok catalog",
-          "author": "backryun",
-          "labeledAt": "2027-01-01T23:48:12Z"
-        },
-        {
-          "n": 25482,
-          "head": "6d9e4726bb93e9102770be3c2dfeaf1466f1f447",
-          "title": "fix(translator): send a file given by URL to Gemini",
-          "author": "serenity-X",
-          "labeledAt": "2027-01-01T23:49:30Z"
+          "n": 25536,
+          "head": "d887f8c8493ff66d12cc670cfa89fce80c4308be",
+          "title": "fix(antigravity): return the reply from /v1/antigravity without streaming",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T00:17:02Z"
         }
       ],
       "chainPrs": [
@@ -2026,14 +2088,31 @@
           "title": "docs: give the default chat admission wait as 30 s",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-01T23:37:08Z"
+        },
+        {
+          "n": 25480,
+          "head": "310763a2f64c6f8f43eff6d7e801b4b9a24d011f",
+          "title": "fix(translator): forward OpenAI refusal text to Gemini and Antigravity clients",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T23:46:31Z"
+        },
+        {
+          "n": 23294,
+          "head": "55490fd386cd26acdc2507645ff08444acc8d22b",
+          "title": "fix(sse): route xAI chat through the Responses API and refresh the Grok catalog",
+          "author": "backryun",
+          "labeledAt": "2027-01-01T23:48:12Z"
+        },
+        {
+          "n": 25482,
+          "head": "6d9e4726bb93e9102770be3c2dfeaf1466f1f447",
+          "title": "fix(translator): send a file given by URL to Gemini",
+          "author": "serenity-X",
+          "labeledAt": "2027-01-01T23:49:30Z"
         }
       ],
-      "startedAt": "2027-01-01T23:53:04.471Z",
+      "startedAt": "2027-01-02T00:20:25.923Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T00:19:01.494Z"
-  }
+  ]
 }
