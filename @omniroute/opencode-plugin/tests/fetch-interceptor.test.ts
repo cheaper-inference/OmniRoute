@@ -20,10 +20,10 @@ type FetchCall = { input: Parameters<typeof fetch>[0]; init?: RequestInit };
 function installFetchRecorder(response: Response = new Response("ok")) {
   const calls: FetchCall[] = [];
   const original = globalThis.fetch;
-  globalThis.fetch = (async (input: any, init?: any) => {
+  globalThis.fetch = (async (input, init) => {
     calls.push({ input, init });
     return response;
-  }) as typeof fetch;
+  }) satisfies typeof fetch;
   const restore = () => {
     globalThis.fetch = original;
   };

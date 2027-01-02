@@ -34,10 +34,10 @@ function recorder(response: Response = new Response("ok")): {
   calls: FetchCall[];
 } {
   const calls: FetchCall[] = [];
-  const fn = (async (input: any, init?: any) => {
+  const fn = (async (input, init) => {
     calls.push({ input, init });
     return response;
-  }) as typeof fetch;
+  }) satisfies typeof fetch;
   return { fn, calls };
 }
 
@@ -376,10 +376,10 @@ test("createGeminiSanitizingFetch: composes correctly with createOmniRouteFetchI
   // fetch when the URL targets its baseURL.
   const originalFetch = globalThis.fetch;
   const observed: FetchCall[] = [];
-  globalThis.fetch = (async (input: any, init?: any) => {
+  globalThis.fetch = (async (input, init) => {
     observed.push({ input, init });
     return new Response("ok");
-  }) as typeof fetch;
+  }) satisfies typeof fetch;
 
   try {
     const composed = createGeminiSanitizingFetch(
