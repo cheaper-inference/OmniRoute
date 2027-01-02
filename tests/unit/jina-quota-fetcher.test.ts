@@ -177,6 +177,31 @@ test("fetchJinaQuota caches null on 500 responses to prevent storming", async ()
   invalidateJinaQuotaCache(connectionId);
 });
 
+test("fetchJinaQuota shares pending reads only within one connection", async (t) => {
+  const first = "jina-pending-a";
+  const second = "jina-pending-b";
+  t.after(() => {
+    invalidateJinaQuotaCache(first);
+    invalidateJinaQuotaCache(second);
+  });
+  let calls = 0;
+  globalThis.fetch = async () => jinaBalanceResponse(++calls * 100);
+  const credentials = { [KEY_FIELD]: "tok" };
+  const [a, repeated, b] = await Promise.all([
+    fetchJinaQuota(first, credentials),
+    fetchJinaQuota(first, credentials),
+    fetchJinaQuota(second, credentials),
+  ]);
+  assert.equal(calls, 2);
+  assert.ok(a && b);
+  assert.strictEqual(a, repeated);
+  assert.notEqual(a.remainingCredits, b.remainingCredits);
+
+  invalidateJinaQuotaCache(first);
+  await fetchJinaQuota(first, credentials);
+  assert.equal(calls, 3);
+});
+
 test("fetchJinaQuota caches positive results for 60s", async () => {
   const connectionId = `jina-cached-${Date.now()}`;
   let fetchCount = 0;
