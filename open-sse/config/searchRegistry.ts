@@ -30,6 +30,7 @@ import {
   EPOCHAL_SEARCH_URL,
 } from "./epochal.ts";
 import { UPAPI_AUTH_HEADER, UPAPI_SEARCH_PROVIDER_ID, UPAPI_SEARCH_URL } from "./upapi.ts";
+import { AUTOMATIO_SEARCH_PROVIDER_ID, AUTOMATIO_SEARCH_URL } from "./automatio.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -694,6 +695,29 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fixedBaseUrl: true,
   },
 
+  // Automatio (https://automatio.ai): POST /web_search with a bearer key. One credit per search.
+  // Plans start at $18 for 27,000 credits a month (https://automatio.ai/pricing), so $0.00067 a
+  // query. New accounts get 1,000 credits once, so there is no monthly free quota to count.
+  // explicitOnly: that price would put it ahead of other paid providers for a search that names
+  // no provider, so it runs only when the request names it.
+  [AUTOMATIO_SEARCH_PROVIDER_ID]: {
+    id: AUTOMATIO_SEARCH_PROVIDER_ID,
+    name: "Automatio",
+    baseUrl: AUTOMATIO_SEARCH_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    costPerQuery: 0.00067,
+    explicitOnly: true,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
   [AIMLAPI_SEARCH_PROVIDER_ID]: {
     id: AIMLAPI_SEARCH_PROVIDER_ID,
     name: "AI/ML API Toolbox",
@@ -1008,6 +1032,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   olostep: OLOSTEP_SEARCH_PROVIDER_ID,
   epochal: EPOCHAL_SEARCH_PROVIDER_ID,
   upapi: UPAPI_SEARCH_PROVIDER_ID,
+  automatio: AUTOMATIO_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

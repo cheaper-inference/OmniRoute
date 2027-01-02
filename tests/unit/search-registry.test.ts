@@ -61,7 +61,8 @@ test("SEARCH_PROVIDERS has all registered providers", () => {
   assert.ok(SEARCH_PROVIDERS["epochal-search"], "epochal-search should exist");
   assert.ok(SEARCH_PROVIDERS["tinyfish"], "tinyfish should exist");
   assert.ok(SEARCH_PROVIDERS["upapi-search"], "upapi-search should exist");
-  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 40);
+  assert.ok(SEARCH_PROVIDERS["automatio-search"], "automatio-search should exist");
+  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 41);
 });
 
 test("duckduckgo-free config is a no-key, fallback-only provider", () => {
@@ -195,11 +196,12 @@ test("zai-search config is correct", () => {
 
 test("getAllSearchProviders returns flat list", () => {
   const all = getAllSearchProviders();
-  assert.equal(all.length, 40);
+  assert.equal(all.length, 41);
   assert.ok(all.some((p) => p.id === "desearch-search"));
   assert.ok(all.some((p) => p.id === "olostep-search"));
   assert.ok(all.some((p) => p.id === "epochal-search"));
   assert.ok(all.some((p) => p.id === "upapi-search"));
+  assert.ok(all.some((p) => p.id === "automatio-search"));
   assert.ok(all.some((p) => p.id === "deepseek-search"));
   assert.ok(all.some((p) => p.id === "parallel-search"));
   assert.ok(all.some((p) => p.id === "keenable-search"));
@@ -475,6 +477,7 @@ test("v1SearchSchema accepts new search providers", async () => {
     "olostep-search",
     "epochal-search",
     "upapi-search",
+    "automatio-search",
   ] as const;
 
   for (const provider of providers) {

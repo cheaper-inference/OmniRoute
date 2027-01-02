@@ -55,7 +55,7 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 40);
+  assert.equal(body.data.length, 41);
   assert.deepEqual(ids, [
     "deepseek-search",
     "serper-search",
@@ -86,6 +86,7 @@ test("v1 search GET lists all search providers", async () => {
     "desearch-search",
     "olostep-search",
     "upapi-search",
+    "automatio-search",
     "aimlapi-search",
     "codex-search",
     "serpsearch-search",
