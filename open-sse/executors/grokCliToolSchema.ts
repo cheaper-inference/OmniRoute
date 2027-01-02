@@ -209,6 +209,17 @@ function withSharedShape(branch: JsonRecord, shared: SharedShape): JsonRecord {
   return next;
 }
 
+/** Keep a bare union when branches remain, otherwise fall back to an object root. */
+function finalizeRootShape(next: JsonRecord): JsonRecord {
+  if (ROOT_UNION_KEYWORDS.some((keyword) => keyword in next)) {
+    for (const keyword of ROOT_OBJECT_KEYWORDS) delete next[keyword];
+  } else {
+    next.type = "object";
+    if (!isRecord(next.properties)) next.properties = {};
+  }
+  return next;
+}
+
 function normalizeRootUnions(schema: JsonRecord): JsonRecord {
   const keywords = ROOT_UNION_KEYWORDS.filter((keyword) => Array.isArray(schema[keyword]));
   if (keywords.length === 0 || hasRootRelativeRef(schema)) return schema;
@@ -232,15 +243,7 @@ function normalizeRootUnions(schema: JsonRecord): JsonRecord {
     if (kept.length > 0) next[keyword] = kept;
     else delete next[keyword];
   }
-  if (!changed) return schema;
-
-  if (ROOT_UNION_KEYWORDS.some((keyword) => keyword in next)) {
-    for (const keyword of ROOT_OBJECT_KEYWORDS) delete next[keyword];
-  } else {
-    next.type = "object";
-    if (!isRecord(next.properties)) next.properties = {};
-  }
-  return next;
+  return changed ? finalizeRootShape(next) : schema;
 }
 
 /**
