@@ -1,0 +1,1 @@
+- **fix(usage):** price flat-rate usage from tokens in the detailed cost path when the provider reports $0, matching the compute path (#22760).
