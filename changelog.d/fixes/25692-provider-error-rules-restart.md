@@ -1,0 +1,1 @@
+- **fix(resilience):** error rules and default cooldowns saved for a provider now keep working after OmniRoute restarts. Until now, requests could go back to the default cooldown after a restart. ([#25692](https://github.com/cheaper-inference/OmniRoute/pull/25692)) — thanks @AlejandroAkbal
