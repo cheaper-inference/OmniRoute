@@ -3,13 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b34",
+    "batchId": "b35",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b34-954d30cb7a96",
-    "candidateSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
-    "baseSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
-    "treeSha": "122570270c032f049d4e1015a6370ecb5717105d",
+    "candidateRef": "omni-queue/release-v3.8.58/b35-913ce25487ae",
+    "candidateSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+    "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+    "treeSha": "c8431fb8a97f2cc9a4687824e999aef989bbbe90",
     "prs": [
+      {
+        "n": 25539,
+        "head": "c8db4f9d722bf1ff02a5c141bba4435d32afd306",
+        "title": "test(codex): answer the client version lookup in memory",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T01:05:19Z"
+      },
+      {
+        "n": 25554,
+        "head": "26a62be18555e94ee8a2a98552f1756dce4bf233",
+        "title": "test(db): isolate the migration lock tests and stop their processes",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T01:05:42Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T01:16:56.037Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+    "chainPrs": [
       {
         "n": 25549,
         "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
@@ -17,14 +38,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T01:05:03Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T01:08:06.927Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "ref": "omni-queue/release-v3.8.58/b34-954d30cb7a96",
+      "status": "green",
+      "startedAt": "2027-01-02T01:08:06.927Z",
+      "signatures": []
+    },
     {
       "baseSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
       "ref": "omni-queue/release-v3.8.58/b33-43f6e3ea8196",
@@ -87,23 +110,16 @@
       "status": "green",
       "startedAt": "2027-01-01T21:45:48.532Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fe9eed2a442e7a8834b91e932e7a8001fba082d9",
-      "ref": "omni-queue/release-v3.8.58/b24-fe9eed2a442e",
-      "status": "green",
-      "startedAt": "2027-01-01T21:35:43.050Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 35,
-    "ciRuns": 35,
-    "landedPrs": 77,
-    "landedBatches": 29,
+    "batchSeq": 36,
+    "ciRuns": 36,
+    "landedPrs": 78,
+    "landedBatches": 30,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1906,20 +1922,73 @@
       ],
       "sha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53231691998"
+    },
+    {
+      "at": "2027-01-02T01:52:31.207Z",
+      "type": "land-blessed",
+      "batchId": "b34",
+      "prs": [
+        25549
+      ],
+      "sha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53231691998"
+    },
+    {
+      "at": "2027-01-02T01:52:34.542Z",
+      "type": "landed",
+      "batchId": "b34",
+      "prs": [
+        25549
+      ],
+      "sha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53231691998"
+    },
+    {
+      "at": "2027-01-02T01:53:39.006Z",
+      "type": "batch-started",
+      "batchId": "b36",
+      "prs": [
+        25566
+      ],
+      "sha": "0bc57631182c79c393758d311cbc91508bf6a66d",
+      "detail": "1 PR(s) on 913ce25487ae; window 7; stacked on b35, compared with 43f6e3ea8196",
+      "labeledAt": {
+        "25566": "2027-01-02T01:31:15Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53231691998"
     }
   ],
-  "updatedAt": "2027-01-02T01:52:29.087Z",
+  "updatedAt": "2027-01-02T01:53:40.762Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T01:16:21.649Z",
+  "lastFullReadAt": "2027-01-02T01:52:38.000Z",
   "stack": [
     {
-      "batchId": "b35",
-      "candidateRef": "omni-queue/release-v3.8.58/b35-913ce25487ae",
-      "candidateSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
-      "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
+      "batchId": "b36",
+      "candidateRef": "omni-queue/release-v3.8.58/b36-0bc57631182c",
+      "candidateSha": "0bc57631182c79c393758d311cbc91508bf6a66d",
+      "baseSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
       "compareSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
-      "treeSha": "c8431fb8a97f2cc9a4687824e999aef989bbbe90",
+      "treeSha": "1248d5eab6cf1789c6fa9102adba40639896f9ef",
       "prs": [
+        {
+          "n": 25566,
+          "head": "efadbf91f299db8e6d41e0bd4d4840a3a917f7e6",
+          "title": "fix(catalog): drop four more models GitHub Copilot retired",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:31:15Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25549,
+          "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
+          "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:05:03Z"
+        },
         {
           "n": 25539,
           "head": "c8db4f9d722bf1ff02a5c141bba4435d32afd306",
@@ -1935,21 +2004,8 @@
           "labeledAt": "2027-01-02T01:05:42Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 25549,
-          "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
-          "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T01:05:03Z"
-        }
-      ],
-      "startedAt": "2027-01-02T01:16:56.037Z",
+      "startedAt": "2027-01-02T01:53:34.005Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T01:52:29.086Z"
-  }
+  ]
 }
