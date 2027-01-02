@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b54",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b54-79dc6dad34a3",
+    "candidateSha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
+    "baseSha": "fad9261e20d1a79e4db01241c2182219adca4061",
+    "treeSha": "302e69b1a5c2d337ad66dffb22d131983feff807",
+    "prs": [
+      {
+        "n": 25687,
+        "head": "1ba3ee5b7f31c1519a882c318406edffe0b4a982",
+        "title": "docs(electron): explain how to run the desktop app without a window",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T13:25:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T13:26:06.370Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "fad9261e20d1a79e4db01241c2182219adca4061",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 53,
-    "ciRuns": 53,
+    "batchSeq": 54,
+    "ciRuns": 54,
     "landedPrs": 101,
     "landedBatches": 49,
     "redBatches": 2,
@@ -88,17 +108,6 @@
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T08:56:37.439Z",
-      "type": "landed",
-      "batchId": "b2",
-      "prs": [
-        25214,
-        25237
-      ],
-      "sha": "cca4562deb8b2c8482bb867c4951cab4d94ea25e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53115957646"
-    },
     {
       "at": "2027-01-01T15:36:00.220Z",
       "type": "batch-started",
@@ -2739,8 +2748,24 @@
       ],
       "sha": "fad9261e20d1a79e4db01241c2182219adca4061",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53293896319"
+    },
+    {
+      "at": "2027-01-02T13:26:11.177Z",
+      "type": "batch-started",
+      "batchId": "b54",
+      "prs": [
+        25687
+      ],
+      "sha": "79dc6dad34a3fa8061a53d7579633f5e66f3411b",
+      "detail": "1 PR(s) on fad9261e20d1; window 7",
+      "labeledAt": {
+        "25687": "2027-01-02T13:25:14Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53303568297"
     }
   ],
-  "updatedAt": "2027-01-02T11:57:16.237Z",
+  "updatedAt": "2027-01-02T13:26:12.785Z",
   "batchWindow": 7
 }
