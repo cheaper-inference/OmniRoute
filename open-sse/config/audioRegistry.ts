@@ -65,6 +65,7 @@ export interface AudioProvider {
 export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
   hips: {
     id: "hips",
+    requireProviderPrefix: true,
     baseUrl: "https://ai.hips.com/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
@@ -559,6 +560,7 @@ export const AUDIO_TRANSLATION_PROVIDERS: Record<string, AudioProvider> = {
 export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
   hips: {
     id: "hips",
+    requireProviderPrefix: true,
     baseUrl: "https://ai.hips.com/v1/audio/speech",
     authType: "apikey",
     authHeader: "bearer",

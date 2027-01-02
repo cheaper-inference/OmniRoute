@@ -201,37 +201,6 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
-  hips: {
-    id: "hips",
-    baseUrl: "https://ai.hips.com/v1/images/generations",
-    authType: "apikey",
-    authHeader: "bearer",
-    format: "openai",
-    models: [
-      { id: "bria-3.2", name: "Bria 3.2", inputModalities: ["text"] },
-      { id: "fibo-2.0", name: "FIBO 2.0", inputModalities: ["text"] },
-      { id: "flux-1.1-pro", name: "FLUX 1.1 Pro", inputModalities: ["text"] },
-      { id: "flux-2-max", name: "FLUX 2 Max", inputModalities: ["text"] },
-      { id: "flux-2-pro", name: "FLUX 2 Pro", inputModalities: ["text"] },
-      { id: "flux.2-klein-4b", name: "FLUX.2 klein 4B", inputModalities: ["text"] },
-      { id: "flux.2-klein-9b", name: "FLUX.2 klein 9B", inputModalities: ["text"] },
-      { id: "ming-image-0.2-design", name: "Ming Image 0.2 Design", inputModalities: ["text"] },
-      { id: "nano-banana-2", name: "Nano Banana 2", inputModalities: ["text"] },
-      { id: "nano-banana-2-lite", name: "Nano Banana 2 Lite", inputModalities: ["text"] },
-      { id: "nano-banana-pro", name: "Nano Banana Pro", inputModalities: ["text"] },
-      { id: "p-image", name: "P-Image", inputModalities: ["text"] },
-      { id: "p-image-2", name: "P-Image-2", inputModalities: ["text"] },
-      { id: "qwen-image-3.0-pro", name: "Qwen Image 3.0 Pro", inputModalities: ["text"] },
-      { id: "seedream-4", name: "Seedream 4", inputModalities: ["text"] },
-      { id: "seedream-4.5", name: "Seedream 4.5", inputModalities: ["text"] },
-      { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", inputModalities: ["text"] },
-      { id: "seedream-5.5", name: "Seedream 5.5", inputModalities: ["text"] },
-      { id: "wan2.7-image-edit", name: "Wan 2.7 Image Edit", inputModalities: ["text"] },
-      { id: "z-image-turbo-6.2b", name: "Z Image Turbo", inputModalities: ["text"] },
-    ],
-    supportedSizes: ["1024x1024", "1536x1024", "1024x1536"],
-  },
-
   rosebud: {
     id: "rosebud",
     alias: "rosebud",
@@ -1186,6 +1155,38 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
       { id: "flux.1-schnell", name: "FLUX.1 Schnell" },
     ],
     supportedSizes: ["1024x1024"],
+  },
+
+  // Last on purpose: an unprefixed id that another provider lists keeps resolving there.
+  hips: {
+    id: "hips",
+    baseUrl: "https://ai.hips.com/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "bria-3.2", name: "Bria 3.2", inputModalities: ["text"] },
+      { id: "fibo-2.0", name: "FIBO 2.0", inputModalities: ["text"] },
+      { id: "flux-1.1-pro", name: "FLUX 1.1 Pro", inputModalities: ["text"] },
+      { id: "flux-2-max", name: "FLUX 2 Max", inputModalities: ["text"] },
+      { id: "flux-2-pro", name: "FLUX 2 Pro", inputModalities: ["text"] },
+      { id: "flux.2-klein-4b", name: "FLUX.2 klein 4B", inputModalities: ["text"] },
+      { id: "flux.2-klein-9b", name: "FLUX.2 klein 9B", inputModalities: ["text"] },
+      { id: "ming-image-0.2-design", name: "Ming Image 0.2 Design", inputModalities: ["text"] },
+      { id: "nano-banana-2", name: "Nano Banana 2", inputModalities: ["text"] },
+      { id: "nano-banana-2-lite", name: "Nano Banana 2 Lite", inputModalities: ["text"] },
+      { id: "nano-banana-pro", name: "Nano Banana Pro", inputModalities: ["text"] },
+      { id: "p-image", name: "P-Image", inputModalities: ["text"] },
+      { id: "p-image-2", name: "P-Image-2", inputModalities: ["text"] },
+      { id: "qwen-image-3.0-pro", name: "Qwen Image 3.0 Pro", inputModalities: ["text"] },
+      { id: "seedream-4", name: "Seedream 4", inputModalities: ["text"] },
+      { id: "seedream-4.5", name: "Seedream 4.5", inputModalities: ["text"] },
+      { id: "seedream-5.0-pro", name: "Seedream 5.0 Pro", inputModalities: ["text"] },
+      { id: "seedream-5.5", name: "Seedream 5.5", inputModalities: ["text"] },
+      { id: "wan2.7-image-edit", name: "Wan 2.7 Image Edit", inputModalities: ["text"] },
+      { id: "z-image-turbo-6.2b", name: "Z Image Turbo", inputModalities: ["text"] },
+    ],
+    supportedSizes: ["1024x1024", "1536x1024", "1024x1536"],
   },
 };
 
