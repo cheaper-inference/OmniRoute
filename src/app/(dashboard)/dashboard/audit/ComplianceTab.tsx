@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+import { auditEventTypeKey } from "@/lib/audit/eventTypeKey";
 import { Badge, Button, EmptyState, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { usePagerLabels } from "@/shared/components/Pager";
@@ -371,9 +372,9 @@ export default function ComplianceTab() {
                         {formatLocalDate(entry.timestamp)}
                       </TableCell>
                       <TableCell>
-                        <Badge size="sm" className="font-mono">
-                          {t.has(`eventTypes.${entry.action}`)
-                            ? t(`eventTypes.${entry.action}`)
+                        <Badge size="sm" className="font-mono" title={entry.action}>
+                          {t.has(`eventTypes.${auditEventTypeKey(entry.action)}`)
+                            ? t(`eventTypes.${auditEventTypeKey(entry.action)}`)
                             : entry.action}
                         </Badge>
                       </TableCell>
