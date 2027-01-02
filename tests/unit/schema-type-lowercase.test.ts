@@ -153,3 +153,35 @@ test("translateRequest lowercases flat Responses tool schema types on the Respon
     queryType === "string" || JSON.stringify(queryType) === JSON.stringify(["string", "null"])
   );
 });
+
+test("normalizeToolSchemaTypes lowercases propertyNames, additionalItems and contentSchema types", () => {
+  const body = deepFreeze({
+    tools: [
+      {
+        type: "function",
+        function: {
+          name: "lookup",
+          parameters: {
+            type: "OBJECT",
+            propertyNames: { type: "STRING" },
+            additionalItems: { type: "INTEGER" },
+            contentSchema: {
+              type: "OBJECT",
+              properties: { count: { type: "NUMBER" } },
+            },
+          },
+        },
+      },
+    ],
+  });
+
+  const params = toolParameters(normalizeToolSchemaTypes(body));
+
+  assert.equal((params.propertyNames as JsonObject).type, "string");
+  assert.equal((params.additionalItems as JsonObject).type, "integer");
+  assert.equal((params.contentSchema as JsonObject).type, "object");
+  assert.equal(
+    (((params.contentSchema as JsonObject).properties as JsonObject).count as JsonObject).type,
+    "number"
+  );
+});
