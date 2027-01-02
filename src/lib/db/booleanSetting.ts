@@ -1,3 +1,18 @@
+function parseBooleanSetting(value: unknown, mode: "strict" | "import"): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return !Number.isNaN(value) && value !== 0;
+  if (typeof value !== "string") return null;
+
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "1" || normalized === "true") return true;
+  if (normalized === "0" || normalized === "false") return false;
+  if (mode === "import") {
+    if (normalized === "yes" || normalized === "on") return true;
+    if (normalized === "no" || normalized === "off") return false;
+  }
+  return null;
+}
+
 /**
  * Lenient boolean parsing shared by the settings readers.
  *
@@ -7,14 +22,7 @@
  * Returns null when the value is not a recognizable boolean.
  */
 export function toBooleanSetting(value: unknown): boolean | null {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return !Number.isNaN(value) && value !== 0;
-  if (typeof value !== "string") return null;
-
-  const normalized = value.trim().toLowerCase();
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return null;
+  return parseBooleanSetting(value, "import");
 }
 
 /**
@@ -28,12 +36,5 @@ export function toBooleanSetting(value: unknown): boolean | null {
  * writes the setting again.
  */
 export function toStrictBooleanSetting(value: unknown): boolean | null {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return !Number.isNaN(value) && value !== 0;
-  if (typeof value !== "string") return null;
-
-  const normalized = value.trim().toLowerCase();
-  if (["1", "true"].includes(normalized)) return true;
-  if (["0", "false"].includes(normalized)) return false;
-  return null;
+  return parseBooleanSetting(value, "strict");
 }
