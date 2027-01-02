@@ -1,0 +1,1 @@
+- **fix(sse):** Claude usage counts the tokens of a server-side compaction, which Anthropic reports only in `usage.iterations`, for native streams and non-streaming replies ([#25699](https://github.com/cheaper-inference/OmniRoute/pull/25699)) — thanks @AFudle

@@ -8,6 +8,7 @@ import {
   pickReportedCostUsd,
 } from "../utils/usageTracking.ts";
 import { cacheCreationFields, readCacheWriteUsage } from "../utils/cacheWriteUsage.ts";
+import { foldClaudeCompactionUsage } from "../utils/claudeCompactionUsage.ts";
 
 /**
  * True for an Anthropic Messages response body (`type: "message"`), whatever provider
@@ -113,18 +114,20 @@ export function extractUsageFromResponse(responseBody, provider) {
       responseBody.usage.output_tokens !== undefined) &&
     (isClaudeProvider || isAnthropicMessageUsage(responseBody, responseBody.usage))
   ) {
-    const inputTokens = responseBody.usage.input_tokens || 0;
-    const cacheRead = responseBody.usage.cache_read_input_tokens || 0;
-    const cacheCreation = readCacheWriteUsage(responseBody.usage).total ?? 0;
+    // A compaction's tokens are only in usage.iterations; add them before totalling.
+    const claudeUsage = foldClaudeCompactionUsage(responseBody.usage);
+    const inputTokens = claudeUsage.input_tokens || 0;
+    const cacheRead = claudeUsage.cache_read_input_tokens || 0;
+    const cacheCreation = readCacheWriteUsage(claudeUsage).total ?? 0;
 
     // Total prompt tokens = input + cache_read + cache_creation (per Claude API docs)
     const promptTokens = inputTokens + cacheRead + cacheCreation;
     // Anthropic reports thinking under output_tokens_details.thinking_tokens; some
     // Claude-format providers use the OpenAI-style reasoning_tokens names instead.
     const reasoningTokens =
-      responseBody.usage.output_tokens_details?.thinking_tokens ??
-      responseBody.usage.output_tokens_details?.reasoning_tokens ??
-      responseBody.usage.reasoning_tokens;
+      claudeUsage.output_tokens_details?.thinking_tokens ??
+      claudeUsage.output_tokens_details?.reasoning_tokens ??
+      claudeUsage.reasoning_tokens;
     // Native Claude ids always carry both cache counters. Other Claude-format
     // providers may have no prompt cache at all (devin-cli-agentic reports only
     // input/output), so emit a counter only when it was reported: the dashboard then
@@ -133,14 +136,14 @@ export function extractUsageFromResponse(responseBody, provider) {
       isClaudeProvider || (value !== undefined && value !== null);
 
     // Use the original counters so protocol defaults do not look provider-reported.
-    return carryEstimatedUsageMarker(responseBody.usage, {
-      ...cacheCreationFields(responseBody.usage),
+    return carryEstimatedUsageMarker(claudeUsage, {
+      ...cacheCreationFields(claudeUsage),
       prompt_tokens: promptTokens,
-      completion_tokens: responseBody.usage.output_tokens || 0,
-      ...(reportedCache(responseBody.usage.cache_read_input_tokens)
+      completion_tokens: claudeUsage.output_tokens || 0,
+      ...(reportedCache(claudeUsage.cache_read_input_tokens)
         ? { cache_read_input_tokens: cacheRead }
         : {}),
-      ...(reportedCache(responseBody.usage.cache_creation_input_tokens)
+      ...(reportedCache(claudeUsage.cache_creation_input_tokens)
         ? { cache_creation_input_tokens: cacheCreation }
         : {}),
       ...(typeof reasoningTokens === "number" ? { reasoning_tokens: reasoningTokens } : {}),
