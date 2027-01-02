@@ -372,15 +372,23 @@ export const ACCOUNT_DEACTIVATED_SIGNALS = [
 
 // Custom banned signals — loaded from DB settings at runtime.
 // Combined with ACCOUNT_DEACTIVATED_SIGNALS in isAccountDeactivated().
-let _customBannedSignals: string[] = [];
+// On globalThis: the standalone build bundles this module more than once, and the copy that
+// startup fills is not the one requests read.
+const CUSTOM_BANNED_SIGNALS_KEY = "__omniroute_customBannedSignals__";
+const customBannedSignalsStore = globalThis as unknown as Record<string, string[] | undefined>;
+
+function getCustomBannedSignals(): string[] {
+  return customBannedSignalsStore[CUSTOM_BANNED_SIGNALS_KEY] ?? [];
+}
 
 export function setCustomBannedSignals(signals: string[]): void {
-  _customBannedSignals = signals;
+  customBannedSignalsStore[CUSTOM_BANNED_SIGNALS_KEY] = signals;
 }
 
 export function getMergedBannedSignals(): string[] {
-  if (_customBannedSignals.length === 0) return ACCOUNT_DEACTIVATED_SIGNALS;
-  return [...ACCOUNT_DEACTIVATED_SIGNALS, ..._customBannedSignals];
+  const custom = getCustomBannedSignals();
+  if (custom.length === 0) return ACCOUNT_DEACTIVATED_SIGNALS;
+  return [...ACCOUNT_DEACTIVATED_SIGNALS, ...custom];
 }
 
 // T11: Signals that indicate OAuth token is invalid/expired (not permanent deactivation)
@@ -620,7 +628,7 @@ function isGoogleCloudCodeTosViolation(lowerText: string): boolean {
 export function isAccountDeactivated(errorText: string): boolean {
   const lower = String(errorText || "").toLowerCase();
   // The operator's own keywords match anywhere in the body (docs/security/BAN_DETECTION.md).
-  if (_customBannedSignals.some((sig) => lower.includes(sig))) return true;
+  if (getCustomBannedSignals().some((sig) => lower.includes(sig))) return true;
   return (
     !isHtmlPage(lower) &&
     (isGoogleCloudCodeTosViolation(lower) ||

@@ -723,7 +723,7 @@ export async function applyRuntimeSettings(
   }
 
   if (
-    force ||
+    writeShared ||
     hasChanged(currentSnapshot.customBannedSignals, previousSnapshot.customBannedSignals)
   ) {
     setCustomBannedSignals(currentSnapshot.customBannedSignals);

@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import * as startupCopy from "../../src/lib/config/runtimeSettings.ts";
 import { isCliCompatEnabled } from "../../open-sse/config/cliFingerprints.ts";
 import { getProviderErrorRuleMatch } from "../../open-sse/config/providerErrorRules.ts";
+import { isAccountDeactivated } from "../../open-sse/services/accountFallback.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 // The query string gives this import its own module instance.
@@ -40,6 +41,15 @@ test("turning the last CLI fingerprint off", async () => {
 
   await restartThenSave({ cliCompatProviders: ["codex"] }, { cliCompatProviders: [] });
   assert.equal(isCliCompatEnabled("codex"), false);
+});
+
+test("removing the last banned keyword", async () => {
+  const keyword = "this workspace was closed by the provider";
+  await restartThenSave({ customBannedSignals: [keyword] }, { customBannedSignals: [keyword] });
+  assert.equal(isAccountDeactivated(keyword), true);
+
+  await restartThenSave({ customBannedSignals: [keyword] }, { customBannedSignals: [] });
+  assert.equal(isAccountDeactivated(keyword), false);
 });
 
 test("removing the last provider error rule", async () => {

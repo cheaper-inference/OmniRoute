@@ -7,7 +7,7 @@ title: Account-Ban / Banned-Keyword Detection
 OmniRoute scans upstream error responses for signals that indicate a provider
 **account is permanently dead** (suspended / deactivated / ToS-banned) and, when
 matched, moves that connection into a **terminal `banned` state** so it is no
-longer selected for requests. This is what the **Security → Banned Keywords**
+longer selected for requests. This is what the **Settings → Resilience → Banned Keywords**
 settings card configures ("Additional keywords that trigger permanent account
 ban detection. Built-in keywords always apply.").
 
@@ -144,7 +144,7 @@ account that was left on.
 
 ## Custom banned keywords
 
-Add or remove keywords in **Security → Banned Keywords** (persisted as the global
+Add or remove keywords in **Settings → Resilience → Banned Keywords** (persisted as the global
 `customBannedSignals` setting via `PATCH /api/settings`). They are **added to**
 the built-in list — never a replacement — and hot-reload on save (and at startup)
 via `setCustomBannedSignals()`. Each keyword is capped at 200 characters; there is
