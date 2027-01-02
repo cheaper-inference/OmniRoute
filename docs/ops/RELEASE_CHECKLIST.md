@@ -61,6 +61,8 @@ gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run
 - **Red** means no tag: fix the release branch and rehearse the new head.
 - Rehearse again when a shipped file changed since the rehearsal, or when it is more than 24 hours old:
   `npm install` resolves dependency ranges on the day it runs.
+- The tag goes on a commit of `main`. If `git diff --name-only <rehearsed commit> origin/main` lists a file that
+  ships, rehearse `main` too (`--ref main`).
 
 ### Staged publishing (on request — `publish_mode=staged`)
 
@@ -322,6 +324,7 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
 - [ ] Before merging the release PR: every leg of **Docker install validation** succeeded on its head. Closing a PR cancels the runs it still has queued or in progress
 - [ ] Before the tag: the `npm-publish.yml` rehearsal (`dry_run=true`) is green for the commit to tag ([details](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback))
 - [ ] On the release PR's head, the `Lint`, `Build` and `Unit Tests` jobs finished as `success`. `Gate / CI` also passes when they were skipped
+- [ ] After the merge, compare the files: `git diff --name-only <release PR head> origin/main`. No output means that `main` has exactly what the PR tested: before the tag, wait only for `Lint`, `Build` and `Package Artifact` in the `main` run, and read the rest when it ends. Any output means waiting for the whole run. Either way, the npm rehearsal and the Docker installs above stay required
 - [ ] Run `/generate-release-cc` (Claude Code skill):
   - Creates tag `vX.Y.Z`
   - Pushes tag and branch
@@ -374,7 +377,7 @@ Deploy skills use the light rsync flow — no `npm pack`, no `npm i -g`:
 
 ### Post-release
 
-- [ ] Before opening the PR that brings `main` back into the next release branch, run the catalog rule that PR will face, with `BASE_SHA` set to that branch's tip: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, then again with `--catalog=cli`. Open the PR ready for review, not as a draft
+- [ ] Before opening the PR that brings `main` back into the next release branch, run the catalog rule that PR will face. Run it on the PR's own branch (on the release branch it prints `SKIP`), with `BASE_SHA` set to the tip of the release branch: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, then again with `--catalog=cli`. Open the PR ready for review, not as a draft
 - [ ] Run `/capture-release-evidences-cc` (Claude Code skill)
   - Captures WebP screenshots/recordings of new features
   - Attaches to release notes / blog post
