@@ -627,3 +627,19 @@ test("classify429FromError prefers explicit status and preserves null response d
 test("parseRetryAfter keeps zero relative durations after trimming", () => {
   assert.equal(parseRetryAfter(" 0M "), 0);
 });
+
+test("classify429: unanchored or unsupported RetryInfo delays do not downgrade quota_exhausted", () => {
+  for (const retryDelay of ["2d", "3 days", "2026-09-11T06:27:29Z", "60junk", "-10"]) {
+    const body = {
+      error: {
+        message: "You exceeded your current quota, please check your plan and billing details.",
+        details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay }],
+      },
+    };
+    assert.equal(
+      classify429({ status: 429, body }),
+      "quota_exhausted",
+      `retryDelay=${retryDelay} must not parse as short seconds`
+    );
+  }
+});

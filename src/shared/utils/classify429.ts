@@ -366,6 +366,7 @@ function parseDelaySeconds(value: unknown): number | null {
     const seconds = Number.parseFloat(compound[3] ?? compound[5] ?? compound[7] ?? "0");
     return hours * 3600 + minutes * 60 + seconds;
   }
+  if (!/^\d+(?:\.\d+)?$/.test(str)) return null;
   const bare = Number.parseFloat(str);
   return Number.isFinite(bare) ? bare : null;
 }

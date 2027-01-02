@@ -77,9 +77,15 @@ test("parseDelayString keeps the single-unit and bare-number grammar unchanged",
   assert.equal(parseDelayString("1h"), 3_600_000);
   assert.equal(parseDelayString("547098.015s"), 547_098_015);
   assert.equal(parseDelayString("12"), 12_000);
+  assert.equal(parseDelayString("12.5"), 12_500);
   assert.equal(parseDelayString(""), null);
   assert.equal(parseDelayString(null), null);
   assert.equal(parseDelayString("not-a-duration"), null);
+  assert.equal(parseDelayString("2d"), null);
+  assert.equal(parseDelayString("3 days"), null);
+  assert.equal(parseDelayString("2026-09-11T06:27:29Z"), null);
+  assert.equal(parseDelayString("60junk"), null);
+  assert.equal(parseDelayString("-10"), null);
 });
 
 test("ErrorInfo.metadata.quotaResetDelay (compound duration) becomes a body retry hint", () => {

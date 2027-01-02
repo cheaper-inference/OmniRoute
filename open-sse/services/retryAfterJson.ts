@@ -110,6 +110,7 @@ export function parseDelayString(value: unknown): number | null {
   const compoundMs = compoundDurationMs(str);
   if (compoundMs !== null) return compoundMs;
   // Bare number → seconds
+  if (!/^\d+(?:\.\d+)?$/.test(str)) return null;
   const num = Number.parseFloat(str);
   return Number.isFinite(num) ? Math.round(num * 1000) : null;
 }
