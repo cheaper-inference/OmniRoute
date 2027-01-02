@@ -302,8 +302,8 @@ export function compareLruConnections(
  * Account strategies that spread unpinned requests. A new session pin keeps the LRU start
  * under them: LRU is round-robin's rotation step and least-used's own pick, and spreads
  * session starts the way p2c, random and strict-random spread requests (#1887). expiry-first
- * keeps it too: OAuth session spreading does not treat it as a priority strategy, so a pin on
- * its pick could be served from another account (in deadline order, which is never spread,
+ * keeps it too: OAuth session spreading does not treat it as a priority strategy, so a new pin
+ * could move off its pick to another account (in deadline order, which is never spread,
  * getProviderCredentials pins that pick). Every other strategy pins the account it
  * would route the request to (fill-first: the first eligible account in priority order), so
  * lower priorities stay failover-only (#19262).
