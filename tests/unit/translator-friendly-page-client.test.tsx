@@ -214,8 +214,18 @@ vi.mock("@/app/(dashboard)/dashboard/translator/components/advanced/RawJsonPanel
 }));
 
 vi.mock("@/app/(dashboard)/dashboard/translator/components/advanced/PipelineView", () => ({
-  default: ({ forceOpen }: { forceOpen?: boolean; pipelineSteps?: unknown[] }) => (
-    <div data-testid="pipeline-view" data-force-open={String(forceOpen ?? false)} />
+  default: ({
+    forceOpen,
+    pipelineSteps,
+  }: {
+    forceOpen?: boolean;
+    pipelineSteps?: { status: string }[];
+  }) => (
+    <div
+      data-testid="pipeline-view"
+      data-statuses={pipelineSteps?.map((step) => step.status).join(",")}
+      data-force-open={String(forceOpen ?? false)}
+    />
   ),
 }));
 
@@ -287,6 +297,31 @@ describe("TranslatorPageClient", () => {
     cleanupCallbacks.length = 0;
     sessionMock.result = null;
   });
+
+  it.each([
+    ["translating", null, null, "done,done,active,active"],
+    ["sending", "{}", "partial", "done,done,done,done,active"],
+    ["ok", "{}", "complete", "done,done,done,done,done"],
+    ["error", null, null, "error,done,pending,pending"],
+  ])(
+    "shows pipeline progress while %s",
+    async (status, translatedJson, responsePreview, expected) => {
+      sessionMock.result = {
+        ...sessionMock.idle,
+        status,
+        detected: "claude",
+        pipelinePath: "hub-and-spoke",
+        intermediateJson: translatedJson,
+        translatedJson,
+        responsePreview,
+      };
+      const container = makeContainer();
+      await mount(<TranslatorPageClient />, container);
+      expect(
+        container.querySelector('[data-testid="pipeline-view"]')?.getAttribute("data-statuses")
+      ).toBe(expected);
+    }
+  );
 
   it("KEA-10222: see translated JSON hands the kept translation to the Raw JSON panel", async () => {
     // A send that failed keeps the translated request; the panel must open on it, not empty.
