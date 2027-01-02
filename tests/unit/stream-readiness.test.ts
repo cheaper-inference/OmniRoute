@@ -859,3 +859,43 @@ test("hasUsefulStreamContent detects thinking[] and reasoning_details (#2520)", 
     true
   );
 });
+
+test("hasStreamReadinessSignal and ensureStreamReadiness reject wrapped response.error envelopes", async () => {
+  const wrappedObject = `data: ${JSON.stringify({
+    response: { error: { code: 503, message: "high demand", status: "UNAVAILABLE" } },
+  })}\n\n`;
+  const wrappedString = `data: ${JSON.stringify({
+    response: { error: "upstream overloaded" },
+  })}\n\n`;
+
+  assert.equal(hasStreamReadinessSignal(wrappedObject), false);
+  assert.equal(hasStreamReadinessSignal(wrappedString), false);
+
+  // Content-bearing response alongside error remains a readiness signal
+  assert.equal(
+    hasStreamReadinessSignal(
+      `data: ${JSON.stringify({
+        response: {
+          candidates: [{ content: { parts: [{ text: "ok" }] } }],
+          error: { message: "non-fatal" },
+        },
+      })}\n\n`
+    ),
+    true
+  );
+
+  const response = new Response(streamFromChunks([wrappedObject]), {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
+  });
+  const result = await ensureStreamReadiness(response, {
+    timeoutMs: 100,
+    provider: "antigravity",
+    model: "gemini-2.5-pro",
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) assert.fail("wrapped response.error must fail readiness");
+  assert.equal(result.code, "STREAM_EARLY_EOF");
+  assert.equal(result.upstreamDiagnostic, "high demand");
+  assert.equal(result.upstreamErrorCode, 503);
+});

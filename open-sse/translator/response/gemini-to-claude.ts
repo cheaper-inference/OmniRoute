@@ -43,8 +43,9 @@ function flushMarkdownBuffer(state, results) {
   state._markdownLineIndent = 0;
   if (!buffered) return;
   state._markdownBuffer = "";
-  if (state.openTextBlockIdx === null) {
-    const idx = state.contentBlockIndex++;
+  if (state.openTextBlockIdx == null) {
+    const idx = state.contentBlockIndex ?? 0;
+    state.contentBlockIndex = idx + 1;
     state.openTextBlockIdx = idx;
     results.push({
       type: "content_block_start",
@@ -68,8 +69,9 @@ function flushXmlInvokeBuffer(state, results) {
   const held = state._xmlInvokeBuffer;
   if (!held) return;
   state._xmlInvokeBuffer = "";
-  if (state.openTextBlockIdx === null) {
-    const idx = state.contentBlockIndex++;
+  if (state.openTextBlockIdx == null) {
+    const idx = state.contentBlockIndex ?? 0;
+    state.contentBlockIndex = idx + 1;
     state.openTextBlockIdx = idx;
     results.push({
       type: "content_block_start",
@@ -149,11 +151,94 @@ function emitGroundingWebSearch(candidate, state, results) {
  * from rendering each delta on a separate line.
  */
 export function geminiToClaudeResponse(chunk, state) {
-  if (!chunk) return null;
+  if (!chunk) {
+    if (!state) return null;
+    const results = [];
+    if (!state.claudeFinishEmitted) {
+      flushMarkdownBuffer(state, results);
+      flushXmlInvokeBuffer(state, results);
+      if (state.openTextBlockIdx != null) {
+        results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
+        state.openTextBlockIdx = null;
+      }
+      if (state.messageId && !state.upstreamError) {
+        if (state.doneMarkerSeen) {
+          state.claudeFinishEmitted = true;
+          results.push({
+            type: "message_delta",
+            delta: {
+              stop_reason: state.hasToolUse ? "tool_use" : "end_turn",
+              stop_sequence: null,
+            },
+            usage: toClaudeClientUsage(state.usage),
+          });
+          results.push({ type: "message_stop" });
+        } else {
+          const message = "Upstream stream ended without a terminal marker";
+          state.claudeFinishEmitted = true;
+          state.upstreamError = {
+            status: 502,
+            type: "server_error",
+            code: "stream_early_eof",
+            message,
+          };
+          results.push({
+            type: "error",
+            error: { type: "api_error", message },
+          });
+        }
+      }
+    }
+    return results.length > 0 ? results : null;
+  }
 
   // Handle Antigravity wrapper
   const response = chunk.response || chunk;
-  if (!response || !response.candidates?.[0]) return null;
+  if (!response || !response.candidates?.[0]) {
+    const errorObj = response?.error || chunk?.error;
+    const hasObjectError =
+      errorObj &&
+      typeof errorObj === "object" &&
+      !Array.isArray(errorObj) &&
+      Object.keys(errorObj).length > 0;
+    const hasStringError = typeof errorObj === "string" && errorObj.trim().length > 0;
+    if (state && (hasObjectError || hasStringError)) {
+      const errRecord = hasObjectError ? errorObj : null;
+      const rawCode = errRecord?.code;
+      const rawStatus = errRecord?.status;
+      const rawStatusCode = errRecord?.status_code;
+      const status =
+        typeof rawStatusCode === "number" && rawStatusCode >= 400 && rawStatusCode <= 599
+          ? rawStatusCode
+          : typeof rawCode === "number" && rawCode >= 400 && rawCode <= 599
+            ? rawCode
+            : typeof rawStatus === "number" && rawStatus >= 400 && rawStatus <= 599
+              ? rawStatus
+              : rawStatus === "RESOURCE_EXHAUSTED"
+                ? 429
+                : 502;
+      const message =
+        typeof errRecord?.message === "string" && errRecord.message
+          ? errRecord.message
+          : hasStringError
+            ? errorObj
+            : "Gemini upstream failure";
+      state.upstreamError = {
+        status,
+        type: status === 429 ? "rate_limit_error" : "server_error",
+        code:
+          typeof rawStatus === "string" && rawStatus
+            ? rawStatus
+            : typeof errRecord?.code === "string" && errRecord.code
+              ? errRecord.code
+              : status === 429
+                ? "rate_limit_exceeded"
+                : "bad_gateway",
+        message,
+      };
+    }
+    return null;
+  }
   // message_stop closed the stream; a later chunk (for example a trailing usage chunk that
   // repeats finishReason) must not add events after it.
   if (state.claudeFinishEmitted) return null;

@@ -17,6 +17,9 @@ const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { createStreamController, pipeWithDisconnect } =
   await import("../../open-sse/utils/streamHandler.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+const { ensureStreamReadiness, hasStreamReadinessSignal } =
+  await import("../../open-sse/utils/streamReadiness.ts");
+const { projectStreamFailureEvent } = await import("../../open-sse/utils/streamErrorFormat.ts");
 
 test.after(() => {
   core.resetDbInstance();
@@ -224,4 +227,87 @@ test("an OpenAI client still gets the OpenAI error", async () => {
   );
   assert.match(claudeUpstream.text, /"error":\{"message":"boom"/);
   assert.match(claudeUpstream.text, /data: \[DONE\]\n\n$/);
+});
+
+test("wrapped Antigravity response.error fails readiness and preserves diagnostic for failover", async () => {
+  const wrapped503 = data({
+    response: { error: { code: 503, message: "high demand", status: "UNAVAILABLE" } },
+  });
+  assert.equal(hasStreamReadinessSignal(wrapped503), false);
+  assert.equal(
+    hasStreamReadinessSignal(data({ response: { error: "upstream overloaded" } })),
+    false
+  );
+
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(wrapped503));
+        controller.close();
+      },
+    }),
+    { status: 200, headers: { "content-type": "text/event-stream" } }
+  );
+  const readiness = await ensureStreamReadiness(response, {
+    timeoutMs: 500,
+    provider: "antigravity",
+    model: "claude-sonnet-4-6",
+  });
+  assert.equal(readiness.ok, false);
+  if (readiness.ok) return;
+  assert.equal(readiness.code, "STREAM_EARLY_EOF");
+  assert.equal(readiness.upstreamDiagnostic, "high demand");
+  assert.equal(readiness.upstreamErrorCode, 503);
+});
+
+test("wrapped Antigravity response.error projects and aborts mid-stream in passthrough and translated streams", async () => {
+  const error = { code: 503, message: "high demand", status: "UNAVAILABLE" };
+  const wrapped = data({
+    response: { error: { ...error, details: [{ reason: "INTERNAL_DIAGNOSTIC" }] } },
+  });
+
+  // 1) Passthrough Antigravity stream
+  const passthroughResult = await sameFormat(FORMATS.ANTIGRAVITY, [GOOGLE_TEXT, wrapped]);
+  assertGoogleError(passthroughResult, error);
+  assert.doesNotMatch(passthroughResult.text, /INTERNAL_DIAGNOSTIC/);
+
+  // 2) Translated Antigravity -> Claude stream
+  const claudeResult = await translated(
+    FORMATS.ANTIGRAVITY,
+    [
+      GOOGLE_TEXT,
+      data({
+        response: { error: { code: 429, message: "slow down", status: "RESOURCE_EXHAUSTED" } },
+      }),
+    ],
+    FORMATS.CLAUDE
+  );
+  assert.match(claudeResult.text, /partial/);
+  assert.match(claudeResult.text, /event: error/);
+  assert.match(claudeResult.text, /slow down/);
+  assert.equal(claudeResult.failures.length, 1);
+  assert.equal(claudeResult.failures[0].status, 429);
+
+  // 3) Guard: empty error or response with candidates is not treated as an error-only envelope
+  assert.equal(projectStreamFailureEvent({ response: { error: {} } }), null);
+  assert.equal(
+    projectStreamFailureEvent({
+      response: {
+        candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }],
+        error: { message: "non-fatal" },
+      },
+    }),
+    null
+  );
+  assert.equal(
+    hasStreamReadinessSignal(
+      data({
+        response: {
+          candidates: [{ content: { role: "model", parts: [{ text: "ok" }] } }],
+          error: { message: "non-fatal" },
+        },
+      })
+    ),
+    true
+  );
 });
