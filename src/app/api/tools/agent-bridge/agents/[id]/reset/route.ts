@@ -21,7 +21,7 @@
 import { AgentBridgeResetBodySchema } from "@/shared/schemas/agentBridge";
 import { checkDNSEntryForAgent, flushWindowsDnsCache, removeDNSEntry } from "@/mitm/dns/dnsConfig";
 import { getAllAgentBridgeStates, upsertAgentBridgeState } from "@/lib/db/agentBridgeState";
-import { setMappings, syncAgentBridgeMappingsToMitmAlias } from "@/lib/db/agentBridgeMappings";
+import { setMappings } from "@/lib/db/agentBridgeMappings";
 import { getCachedPassword, setCachedPassword } from "@/mitm/manager";
 import {
   isMitmSudoPasswordRequired,
@@ -71,7 +71,6 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
     flushWindowsDnsCache();
 
     setMappings(id, []);
-    syncAgentBridgeMappingsToMitmAlias(id);
 
     upsertAgentBridgeState({ agent_id: id, dns_enabled: false, setup_completed: false });
 

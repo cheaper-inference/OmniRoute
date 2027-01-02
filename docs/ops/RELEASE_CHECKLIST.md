@@ -50,7 +50,17 @@ Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-pub
 (environment: none). Until that exists, the automatic step fails with `ENEEDAUTH`:
 re-dispatch with `publish_mode=staged` (below) or `direct`.
 
-Dispatch `npm-publish.yml` on the candidate ref with `dry_run=true` to validate its tarball and install matrix without publishing. The run summary records the SHA-256.
+**Required before every tag:** dispatch `npm-publish.yml` with `dry_run=true` on the final commit. It builds, packs,
+boots and installs the tarball the way the publish does, without publishing; the run summary records the SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Green** means `publish` and every `validate-npm-install` leg succeeded and the publishing jobs were skipped.
+- **Red** means no tag: fix the release branch and rehearse the new head.
+- Rehearse again when a shipped file changed since the rehearsal, or when it is more than 24 hours old:
+  `npm install` resolves dependency ranges on the day it runs.
 
 ### Staged publishing (on request — `publish_mode=staged`)
 
@@ -309,17 +319,42 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
 
 ### Tagging & Release
 
+- [ ] Before merging the release PR: every leg of **Docker install validation** succeeded on its head. Closing a PR cancels the runs it still has queued or in progress
+- [ ] Before the tag: the `npm-publish.yml` rehearsal (`dry_run=true`) is green for the commit to tag ([details](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback))
+- [ ] On the release PR's head, the `Lint`, `Build` and `Unit Tests` jobs finished as `success`. `Gate / CI` also passes when they were skipped
 - [ ] Run `/generate-release-cc` (Claude Code skill):
   - Creates tag `vX.Y.Z`
   - Pushes tag and branch
   - Opens GitHub Release with changelog body
   - Attaches Electron installers (if built)
+
+The release statistics come from the tag's `CHANGELOG.md`, so check its totals before tagging. A
+body drafted before the last reconciliation can have other counts. Render both files together
+**after tagging**, and stop if rendering fails. The full ledger can exceed GitHub's 125,000-character body limit,
+so it goes in the attachment and the body keeps the curated draft with the tagged statistics.
+
 - [ ] Or manually:
+
   ```bash
-  git tag -a vX.Y.Z -m "Release vX.Y.Z"
-  git push origin vX.Y.Z
-  gh release create vX.Y.Z --notes-from-tag
+  tag=vX.Y.Z
+  git tag -a "$tag" -m "Release $tag"
+  git push origin "$tag"
+  release_files="$(mktemp -d)"
+  draft_body=path/to/release-draft.md
+  node scripts/release/render-release-notes.mjs "$tag" "$release_files" "$draft_body" &&
+    gh release create "$tag" "$release_files/CHANGELOG-$tag.md" \
+      --verify-tag --notes-file "$release_files/release-body.md"
   ```
+
+The third argument is the curated Markdown draft: upgrade notes, highlights and credits. Without
+it, the body has only the tagged statistics and a pointer to the attachment.
+
+Use a fresh output directory. The draft must include one `Release by the numbers` section with
+both contributor rows. If its adjacent `Entries by type` label is present, it must be followed
+by its table. The renderer replaces the generated tables with the tagged version and keeps the
+surrounding highlights; it never reads the working-tree changelog or
+recomputes contributor totals. Inspect the rendered body and asset before publishing or updating
+a GitHub Release. Do not publish the earlier draft.
 
 ### Deploy
 
@@ -339,6 +374,7 @@ Deploy skills use the light rsync flow — no `npm pack`, no `npm i -g`:
 
 ### Post-release
 
+- [ ] Before opening the PR that brings `main` back into the next release branch, run the catalog rule that PR will face, with `BASE_SHA` set to that branch's tip: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, then again with `--catalog=cli`. Open the PR ready for review, not as a draft
 - [ ] Run `/capture-release-evidences-cc` (Claude Code skill)
   - Captures WebP screenshots/recordings of new features
   - Attaches to release notes / blog post
@@ -411,11 +447,11 @@ Before shipping any v3.8.x release, verify these additional items:
 - [ ] `npm install -g omniroute@<this-version>` runs postinstall without fatal exit
 - [ ] Update path keeps optional deps: `omniroute update --apply` and the auto-updater
       run `npm install -g … --include=optional` so `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, and the llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) survive an update. The ultra `modelPath` SLM tier also needs the
-      tinybert model, auto-downloaded to `${DATA_DIR}/models/llmlingua` on first use. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) then co-locates the SLM optional closure into
-      `dist/node_modules` so the worker resolves a SINGLE `@huggingface/transformers` ^4.2.0
+      keytar, and the llmlingua SLM stack: `@atjsh/llmlingua-2@3.0.0`,
+      `@huggingface/transformers`, `js-tiktoken`) survive an update. The ultra `modelPath` SLM
+      tier also needs the tinybert model, auto-downloaded to `${DATA_DIR}/models/llmlingua` on
+      first use. Postinstall (`scripts/build/colocateOptionals.mjs`) then co-locates the SLM
+      optional closure into `dist/node_modules` so the worker resolves a SINGLE `@huggingface/transformers` ^4.3.2
       instance — the standalone trace bundles only transformers, not the dynamically-imported
       optionals, so without this the worker would load llmlingua-2 against the root's transformers
       and the SLM tier would silently fail-open.
@@ -504,9 +540,9 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the
-tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and
-fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
+The run does `npm ci`, `npm run build:cli-api`, `npm run build:release`,
+`npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets,
+ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
 SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
 `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting
 a preview means installing that tarball: never rebuild from source.

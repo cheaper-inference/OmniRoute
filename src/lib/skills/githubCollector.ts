@@ -142,6 +142,43 @@ const INSTALL_PATHS: Record<InstallTarget, string> = {
 
 // ── Scoring ──────────────────────────────────────────────────────────────────
 
+function scoreRepoText(name: string, desc: string) {
+  const isAwesome =
+    name.includes("awesome") || desc.includes("curated list") || desc.includes("awesome list");
+  const hasSkillFile = SKILL_FILE_SIGNALS.some((signal) => name.includes(signal));
+  let points = isAwesome ? 0.3 : 0;
+  if (hasSkillFile) points += 0.22;
+
+  // Loose keyword matches
+  for (const sig of [".md", "skill", "agent", "rules", "instructions"]) {
+    if (name.includes(sig)) points += 0.02;
+    if (desc.includes(sig)) points += 0.01;
+  }
+
+  // High-value keywords
+  for (const kw of HIGH_VALUE_KEYWORDS) {
+    if (name.includes(kw)) points += 0.04;
+    if (desc.includes(kw)) points += 0.02;
+  }
+
+  return { points, isAwesome, hasSkillFile };
+}
+
+function popularityBonus(stars: number, forks: number): number {
+  let bonus = 0;
+  if (stars > 20000) bonus = Math.min(0.7, stars / 30000);
+  else if (stars > 5000) bonus = stars / 15000;
+  else if (stars > 1000) bonus = stars / 10000;
+  else if (stars > 300) bonus = stars / 8000;
+  else if (stars > 100) bonus = stars / 12000;
+  else if (stars > 50) bonus = stars / 15000;
+
+  if (forks > 500) bonus += 0.05;
+  else if (forks > 100) bonus += 0.03;
+
+  return bonus;
+}
+
 /**
  * Score a GitHub repo for agent-skill relevance (0.0 – 1.0).
  * Uses metadata only — no extra GitHub API calls.
@@ -157,63 +194,21 @@ export function scoreRepo(params: {
   const { fullName, description, stars: rawStars, forks, hasLicense, topics } = params;
   const name = fullName.toLowerCase();
   const desc = description.toLowerCase();
-  let stars = rawStars;
 
-  let points = 0.0;
-  let bonus = 0.0;
-  let isAwesome = false;
-  let hasSkillFile = false;
-
-  // Gold repos get max score
   if (KNOWN_GOLD_REPOS.has(fullName)) return 0.98;
-
-  // Awesome-list detection (curated, not skill repos)
-  if (name.includes("awesome") || desc.includes("curated list") || desc.includes("awesome list")) {
-    isAwesome = true;
-    points += 0.3;
-  }
-
-  // Skill-file name signals
-  for (const sig of SKILL_FILE_SIGNALS) {
-    if (name.includes(sig)) {
-      points += 0.22;
-      hasSkillFile = true;
-      break;
-    }
-  }
-
-  // Loose keyword matches
-  for (const sig of [".md", "skill", "agent", "rules", "instructions"]) {
-    if (name.includes(sig)) points += 0.02;
-    if (desc.includes(sig)) points += 0.01;
-  }
-
-  // High-value keywords
-  for (const kw of HIGH_VALUE_KEYWORDS) {
-    if (name.includes(kw)) points += 0.04;
-    if (desc.includes(kw)) points += 0.02;
-  }
-
+  const { points: textPoints, isAwesome, hasSkillFile } = scoreRepoText(name, desc);
+  let points = textPoints;
   // Topic matches
   const topicMatch = topics.filter((t) => AGENT_TOPICS.has(t)).length;
   points += topicMatch * 0.06;
 
-  // Stars bonus (logarithmic, capped for awesome lists)
-  if (isAwesome) stars = Math.min(stars, 1000);
-  if (stars > 20000) bonus = Math.min(0.7, stars / 30000);
-  else if (stars > 5000) bonus = stars / 15000;
-  else if (stars > 1000) bonus = stars / 10000;
-  else if (stars > 300) bonus = stars / 8000;
-  else if (stars > 100) bonus = stars / 12000;
-  else if (stars > 50) bonus = stars / 15000;
-
-  if (forks > 500) bonus += 0.05;
-  else if (forks > 100) bonus += 0.03;
+  const stars = isAwesome ? Math.min(rawStars, 1000) : rawStars;
+  const bonus = popularityBonus(stars, forks);
 
   if (hasLicense) points += 0.03;
   if (stars < 300 && !isAwesome) points += 0.06;
 
-  const base = isAwesome ? (hasSkillFile ? 0.38 : 0.16) : hasSkillFile ? 0.38 : 0.28;
+  const base = hasSkillFile ? 0.38 : isAwesome ? 0.16 : 0.28;
   let score = Math.min(1.0, (points + bonus) * 0.48 + base);
   if (isAwesome && !hasSkillFile) score = Math.min(score, 0.82);
 

@@ -124,7 +124,7 @@ export function synthesizeOpenAiSseFromJson(jsonText: string): string {
   let out = "";
   let emittedAny = false;
 
-  choices.forEach((choice, fallbackIndex) => {
+  choices.forEach((choice: unknown, fallbackIndex) => {
     if (!isRecord(choice)) return;
     const index = typeof choice.index === "number" ? choice.index : fallbackIndex;
     const message = isRecord(choice.message) ? choice.message : {};
@@ -146,6 +146,10 @@ export function synthesizeOpenAiSseFromJson(jsonText: string): string {
     }
     if (typeof message.content === "string" && message.content.length > 0) {
       emitDelta({ content: message.content });
+    }
+    // A streamed refusal arrives as `delta.refusal`; without this the replay ended in an empty stop.
+    if (typeof message.refusal === "string" && message.refusal.length > 0) {
+      emitDelta({ refusal: message.refusal });
     }
     if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
       emitDelta({ tool_calls: withToolCallIndexes(message.tool_calls) });

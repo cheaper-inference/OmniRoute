@@ -1,4 +1,3 @@
-import { request as undiciRequest } from "undici";
 import {
   createProxyDispatcher,
   isRelayType,
@@ -6,7 +5,7 @@ import {
   proxyConfigToUrl,
   proxyUrlForLogs,
 } from "@omniroute/open-sse/utils/proxyDispatcher.ts";
-import { probeEchoTargets } from "@/lib/proxyEchoTarget";
+import { probeTestLocation } from "@/lib/proxyTestLocation";
 import { testProxySchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
@@ -15,6 +14,9 @@ import { extractRelayAuth, getProxyById } from "@/lib/db/proxies";
 import { looksEncrypted } from "@/lib/db/encryption";
 import { checkCloudflareRelay } from "@/lib/proxyRelay/cloudflareCheck";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { CLOUD_METADATA_BLOCKED_MESSAGE } from "@/shared/network/outboundUrlGuard";
+import { arePrivateProviderUrlsAllowed } from "@/shared/network/outboundUrlGuardPolicy";
+import { isBlockedProxyHost } from "@/shared/network/proxyHostGuard";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { buildRelayTestResult, RELAY_TEST_TIMEOUT_MS } from "./relayTestResult";
 import { recordRelayProbe } from "@/lib/db/relayProbeStats";
@@ -44,6 +46,16 @@ function isUndecryptableRelayNotes(notes: string | null | undefined): boolean {
   }
 }
 
+/**
+ * A relay is a public edge deployment, so a relay host on a private address (by name or by what
+ * the name resolves to) is refused unless the operator opted in to private addresses.
+ */
+async function isBlockedRelayUrl(relayUrl: string): Promise<boolean> {
+  if (!URL.canParse(relayUrl)) return true;
+  const guard = arePrivateProviderUrlsAllowed() ? "block-metadata" : "public-only";
+  return isBlockedProxyHost(new URL(relayUrl).hostname, guard);
+}
+
 function getErrorMessage(error: unknown, fallbackMessage: string): string {
   return sanitizeErrorMessage(error) || fallbackMessage;
 }
@@ -62,7 +74,7 @@ function supportedTypesMessage() {
 /**
  * POST /api/settings/proxy/test — test proxy connectivity
  * Body: { proxy: { type, host, port, username?, password? } }
- * Returns: { success, publicIp?, latencyMs?, error? }
+ * Returns: { success, publicIp?, country?, observedAt?, latencyMs?, error? }
  */
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -115,30 +127,19 @@ export async function POST(request: Request) {
             : "No usable local relay auth credential. Recover the selected relay.",
         });
       }
-      const start = Date.now();
-      const controller2 = new AbortController();
-      const timeout2 = setTimeout(() => controller2.abort(), RELAY_TEST_TIMEOUT_MS);
-      try {
-        // Send request to the relay URL with relay headers; relay forwards to ipify
-        const res = await undiciRequest(`${relayUrl}/`, {
-          method: "GET",
-          signal: controller2.signal,
-          headersTimeout: RELAY_TEST_TIMEOUT_MS,
-          bodyTimeout: RELAY_TEST_TIMEOUT_MS,
-          headers: {
-            "x-relay-target": "https://api64.ipify.org",
-            "x-relay-path": "/?format=json",
-            "x-relay-auth": relayAuth,
-          },
+      if (await isBlockedRelayUrl(relayUrl)) {
+        return createErrorResponse({
+          status: 400,
+          message: "Blocked private or local relay host",
+          type: "invalid_request",
         });
-        const text = await res.body.text();
-        let parsedIp: { ip?: string } = {};
-        try {
-          parsedIp = JSON.parse(text) as { ip?: string };
-        } catch {}
+      }
+      const start = Date.now();
+      try {
+        const res = await probeTestLocation({ relayUrl, relayAuth }, RELAY_TEST_TIMEOUT_MS);
         const relayResult = buildRelayTestResult({
           statusCode: res.statusCode,
-          publicIp: parsedIp.ip || null,
+          publicIp: res.location.publicIp,
           latencyMs: Date.now() - start,
           relayUrl,
           relayAuthPresent: relayAuth.length > 0,
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
         if (!relayResult.success) {
           console.warn(`[ProxyTest] relay ${relayHost}: ${relayResult.error}`);
         }
-        return Response.json(relayResult);
+        return Response.json({ ...relayResult, ...res.location });
       } catch (relayErr) {
         const message =
           relayErr instanceof Error && relayErr.name === "AbortError"
@@ -174,8 +175,6 @@ export async function POST(request: Request) {
           latencyMs: Date.now() - start,
           proxyUrl: relayUrl,
         });
-      } finally {
-        clearTimeout(timeout2);
       }
     }
 
@@ -208,6 +207,7 @@ export async function POST(request: Request) {
           type: proxyType,
           host: proxy.host,
           port: proxy.port,
+          family: saved?.family,
           username: proxy.username || "",
           password: proxy.password || "",
         },
@@ -229,46 +229,26 @@ export async function POST(request: Request) {
       });
     }
 
+    // A proxy on the local network is the point of this branch; a cloud-metadata host never is.
+    // Judge the host of the finished URL: that is the one the dispatcher connects to.
+    if (await isBlockedProxyHost(new URL(proxyUrl).hostname, "block-metadata")) {
+      return createErrorResponse({
+        status: 400,
+        message: CLOUD_METADATA_BLOCKED_MESSAGE,
+        type: "invalid_request",
+      });
+    }
+
     const publicProxyUrl = proxyUrlForLogs(proxyUrl);
 
     const startTime = Date.now();
     const dispatcher = createProxyDispatcher(proxyUrl);
 
     try {
-      // #9694: an IPv4-only SOCKS5/SSH tunnel has no route to the IPv6-first
-      // echo target and used to hang here until the deadline, reporting a
-      // healthy proxy as dead. Each target gets its own slice of the budget.
-      const { result: responseText } = await probeEchoTargets(async (url, timeoutMs) => {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const result = await undiciRequest(url, {
-            method: "GET",
-            dispatcher,
-            signal: controller.signal,
-            headersTimeout: timeoutMs,
-            bodyTimeout: timeoutMs,
-          });
-          return await result.body.text();
-        } finally {
-          clearTimeout(timeout);
-        }
-      }, 10000);
-      let parsed: { ip?: string };
-      try {
-        const parsedJson = JSON.parse(responseText);
-        if (parsedJson && typeof parsedJson === "object") {
-          parsed = parsedJson as { ip?: string };
-        } else {
-          parsed = { ip: String(parsedJson) };
-        }
-      } catch {
-        parsed = { ip: responseText.trim() };
-      }
-
+      const { location } = await probeTestLocation({ dispatcher }, 10_000);
       return Response.json({
         success: true,
-        publicIp: parsed.ip || null,
+        ...location,
         latencyMs: Date.now() - startTime,
         proxyUrl: publicProxyUrl,
       });

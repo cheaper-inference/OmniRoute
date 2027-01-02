@@ -33,3 +33,20 @@ test("compression combo schemas reject malformed outputStyles entries", () => {
     false
   );
 });
+
+test("only creation accepts an id and requires a name", () => {
+  assert.deepEqual(compressionComboCreateSchema.parse({ id: "  custom ", name: " Styled " }), {
+    id: "custom",
+    name: "Styled",
+  });
+  assert.equal(compressionComboCreateSchema.safeParse({ isDefault: true }).success, false);
+  assert.equal(
+    compressionComboUpdateSchema.safeParse({ id: "custom", name: "Styled" }).success,
+    false
+  );
+  assert.deepEqual(compressionComboUpdateSchema.parse({ isDefault: true }), { isDefault: true });
+  for (const schema of [compressionComboCreateSchema, compressionComboUpdateSchema]) {
+    assert.equal(schema.safeParse({ name: "   " }).success, false);
+    assert.equal(schema.safeParse({ name: "Styled", extra: true }).success, false);
+  }
+});

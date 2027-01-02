@@ -125,7 +125,12 @@ const sites: Site[] = [
     pending: kiePending,
   },
   { name: "kie music", run: music("kie/suno-v4.0"), created: kieCreated, pending: kiePending },
-  { name: "kie video", run: video("kie/veo/veo-3-1"), created: kieCreated, pending: kiePending },
+  {
+    name: "kie video",
+    run: video("kie/veo/veo-3-1-lite"),
+    created: kieCreated,
+    pending: kiePending,
+  },
   {
     name: "minimax video",
     run: video("minimax/MiniMax-Hailuo-02"),
@@ -207,31 +212,6 @@ for (const site of sites.filter((entry) => entry.name.startsWith("kie "))) {
   });
 }
 
-test("renderhour speech: polling does not go faster than the interval floor", async () => {
-  const { handleAudioSpeech } = await import("../../open-sse/handlers/audioSpeech.ts");
-  let polls = 0;
-  globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
-    if (init.method === "POST") {
-      return Response.json({ id: "job-1", status: "queued", outputs: [] }, { status: 201 });
-    }
-    polls += 1;
-    return Response.json({ id: "job-1", status: "running", outputs: [] });
-  }) as typeof fetch;
-  const pending = handleAudioSpeech({
-    body: {
-      model: "renderhour/eleven-v4",
-      input: "hello",
-      poll_interval_ms: 1,
-      timeout_ms: 1500,
-    },
-    credentials: { accessToken: "rhat_x" },
-  });
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  const atCheck = polls;
-  await pending;
-  assert.ok(atCheck <= 2, `${atCheck} polls in 400 ms for poll_interval_ms: 1`);
-});
-
 test("stability creative upscale: polling stops when the client aborts and the timeout is capped", async () => {
   const { handleImageUpscale } = await import("../../open-sse/handlers/imageUpscale.ts");
   const png =
@@ -260,16 +240,16 @@ test("stability creative upscale: polling stops when the client aborts and the t
   assert.equal(polls, atAbort, "no polls after the abort");
 });
 
-test("renderhour image: an abort ends the wait at once, not after the poll interval", async () => {
+test("black-forest-labs image: an abort ends the wait at once, not after the poll interval", async () => {
   globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
     if (init.signal?.aborted) throw new Error("aborted");
     if (init.method === "POST") {
-      return Response.json({ id: "job-1", status: "queued", outputs: [] }, { status: 201 });
+      return Response.json({ id: "t1", polling_url: "https://api.bfl.ai/poll/t1" });
     }
-    return Response.json({ id: "job-1", status: "running", outputs: [] });
+    return Response.json({ status: "Pending" });
   }) as typeof fetch;
   const controller = new AbortController();
-  const pending = image("renderhour/nano-banana-pro")(
+  const pending = image("black-forest-labs/flux-kontext-pro")(
     { poll_interval_ms: 30_000, timeout_ms: 3_600_000 },
     controller.signal
   );

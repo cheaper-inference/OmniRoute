@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
-import { getModelsByProviderId } from "../../src/shared/constants/models.ts";
+import { getModelsByProviderId, isValidModel } from "../../src/shared/constants/models.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "deepinfra",
   "vercel-ai-gateway",
   "qianfan",
-  "lambda-ai",
   "runcrate",
   "sambanova",
   "nscale",
@@ -23,9 +22,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "morph",
   "featherless-ai",
   "friendliai",
-  "llamagate",
   "heroku",
-  "galadriel",
   "databricks",
   "snowflake",
   "wandb",
@@ -60,6 +57,7 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "ashna",
   "gapgpt",
   "hooshyar",
+  "nodehelix",
 ];
 
 test("chat-openai-compat providers are registered across provider metadata, registry and local catalog", () => {
@@ -86,13 +84,15 @@ test("orcarouter models keep the orcarouter/ namespace prefix and enable passthr
 
   // The 150+ catalog beyond the curated flagship list is reachable via passthrough.
   assert.equal(APIKEY_PROVIDERS.orcarouter.passthroughModels, true);
+  assert.equal(isValidModel("orcarouter", "vendor/unlisted-model"), true);
+  assert.equal(isValidModel("unknown-provider", "vendor/unlisted-model"), false);
 });
 
 test("upstage chat catalog does not include non-chat specialty models", () => {
   const modelIds = REGISTRY.upstage.models.map((model) => model.id);
 
-  assert.ok(modelIds.includes("solar-pro3"));
-  assert.ok(modelIds.includes("solar-mini"));
+  assert.ok(modelIds.includes("solar-pro-4"));
+  assert.ok(modelIds.includes("solar-mini-4-5"));
   assert.equal(modelIds.includes("document-parse"), false);
   assert.equal(modelIds.includes("embedding-query"), false);
   assert.equal(modelIds.includes("embedding-passage"), false);

@@ -1,0 +1,1 @@
+- **fix(usage):** Keep archived requests, tokens and costs in the `/api/usage/history` totals after raw usage retention is increased ([#25111](https://github.com/cheaper-inference/OmniRoute/pull/25111)) — thanks @krishna-bairagi

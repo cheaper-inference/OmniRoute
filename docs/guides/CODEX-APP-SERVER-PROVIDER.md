@@ -86,6 +86,31 @@ default: the cooldown runs to its end. Turn on the `CODEX_APP_SERVER_RESET_RELEA
 feature flag to clear it, and the connection's Codex quota-family model lock, as soon as a fresh
 reading from the same daemon and account reports that ordinary usage is allowed again.
 
+### Commands run by Codex itself
+
+By default Codex does not run commands on the app-server host: OmniRoute starts every thread without
+an execution environment, so Codex cannot run its own commands, edit files or open images there. The
+tools of your client work as usual. This needs Codex CLI 0.125.0 or newer on the app-server. An
+older CLI ignores the setting and keeps its own tools available. The setting does not control MCP
+servers that you add to the app-server's own `config.toml`.
+
+To let Codex run commands there, set `OMNIROUTE_CODEX_APPSERVER_ALLOW_COMMANDS=true`, or
+`codexAppServerAllowCommands: "true"` in the connection's `providerSpecificData`. Every client that
+can use this provider can then have commands run, so run the app-server as a user that can read only
+what those commands need.
+
+`OMNIROUTE_CODEX_APPSERVER_SANDBOX` (or `codexAppServerSandbox`) sets the limits of those commands.
+It does not turn them on or off:
+
+| Value                         | What commands can do                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `read-only`                   | Read every file that the app-server user can read. Write nothing.                                               |
+| `workspace-write` _(default)_ | The same reads, and write in the working directory (`OMNIROUTE_CODEX_APPSERVER_CWD`) and temporary directories. |
+| `danger-full-access`          | No sandbox.                                                                                                     |
+
+Threads are ephemeral: Codex does not save them on the app-server's disk, so `codex resume` does not
+find them. Threads saved by an earlier OmniRoute version stay on that disk.
+
 ### Persistent mode
 
 Send `persistent_mode: true` (or `reasoning.effort: "persistent"`) to `POST /v1/responses` to let a
@@ -93,8 +118,8 @@ turn run for up to 24 hours. The app-server must run Codex CLI 0.178.0 or newer,
 list `persistent` among the model's supported efforts. Otherwise the request fails with a
 `persistent_*` error code before the turn starts.
 
-On a non-streaming request, add `background: true` to get a response id back while the turn keeps
-running. Use that id to read the status, cancel the turn or steer it. See
+Send the request with `stream: true`. A non-streaming request with `background: true` fails with 502
+while the turn keeps running, and a running turn cannot be read, cancelled or steered by id yet. See
 [Background and Persistent responses](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Deployment scenarios

@@ -37,9 +37,7 @@ const EXPECTED: Record<string, Array<[string, string[]]>> = {
   ],
   github: [
     ["claude-fable-5.1", FIVE],
-    ["claude-opus-5", FIVE],
     ["claude-sonnet-5", FIVE],
-    ["claude-opus-4.8-fast", FIVE],
     ["claude-opus-4.8", FIVE],
   ],
   "ghe-copilot": [
@@ -113,7 +111,7 @@ test("supportsXHighEffort() end-to-end: xhigh-capable models resolve true", () =
     ["claude", "claude-opus-4-7"],
     ["anthropic", "claude-opus-4.8"],
     ["anthropic", "claude-opus-5"],
-    ["github", "claude-opus-4.8-fast"],
+    ["github", "claude-opus-4.8"],
     ["ghe-copilot", "claude-fable-5"],
   ];
   for (const [providerId, modelId] of cases) {

@@ -114,14 +114,6 @@ omniroute memory delete <id>
 omniroute memory health
 ```
 
-### `PLUGIN_NAME`
-
-**Example:**
-
-```bash
-omniroute PLUGIN_NAME
-```
-
 ### `plugin`
 
 **Example:**
@@ -229,7 +221,7 @@ omniroute skills marketplace info <packageId>
 
 **Flags:**
 
-- `--version <v>`
+- `--package-version <v>`
 - `--enable`
 - `--yes`
 
@@ -270,7 +262,6 @@ omniroute skills
 - `--type <type>`
 - `--enabled`
 - `--disabled`
-- `--api-key <key>`
 
 **Example:**
 

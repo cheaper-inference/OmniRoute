@@ -19,15 +19,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "fr_hedging",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:je pense que|je crois que|il semble que|peut etre|peut-être|probablement|possiblement)(?![\\p{L}\\p{N}_])\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "flags": "giu"
-    },
-    {
       "name": "fr_filler_adverbs",
       "pattern": "(?<![\\p{L}\\p{N}_])(?:fondamentalement|essentiellement|en fait|litteralement|littéralement|simplement)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
@@ -55,7 +46,7 @@
     },
     {
       "name": "fr_qualifiers",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:un peu|en quelque sorte|plus ou moins|d'une certaine maniere|d'une certaine manière)(?![\\p{L}\\p{N}_])\\s*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:un peu)(?![\\p{L}\\p{N}_])\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

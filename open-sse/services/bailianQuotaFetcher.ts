@@ -26,8 +26,10 @@ import {
   type QuotaInfo,
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
+import { createQuotaCache } from "./quotaFetcherCache.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 // Bailian quota hosts (international / china fallback)
 const BAILIAN_QUOTA_HOSTS = {
@@ -37,9 +39,6 @@ const BAILIAN_QUOTA_HOSTS = {
 
 const BAILIAN_QUOTA_PATH =
   "/data/api.json?action=zeldaEasy.broadscope-bailian.codingPlan.queryCodingPlanInstanceInfoV2&product=broadscope-bailian&api=queryCodingPlanInstanceInfoV2";
-
-// Cache TTL — short enough to be reactive, long enough to avoid rate limits
-const CACHE_TTL_MS = 60_000; // 60 seconds
 
 // Window keys as surfaced to the dashboard and quota-window registry
 export const BAILIAN_WINDOW_5H = "window_5h";
@@ -55,27 +54,7 @@ export interface BailianTripleWindowQuota extends QuotaInfo {
   windowMonthly: { percentUsed: number; resetAt: string | null };
 }
 
-interface CacheEntry {
-  quota: BailianTripleWindowQuota;
-  fetchedAt: number;
-}
-
-// In-memory cache: connectionId → { quota, fetchedAt }
-const quotaCache = new Map<string, CacheEntry>();
-
-// Auto-cleanup stale entries every 5 minutes
-const _cacheCleanup = setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of quotaCache) {
-    if (now - entry.fetchedAt > CACHE_TTL_MS * 5) {
-      quotaCache.delete(key);
-    }
-  }
-}, 5 * 60_000);
-
-if (typeof _cacheCleanup === "object" && "unref" in _cacheCleanup) {
-  (_cacheCleanup as { unref?: () => void }).unref?.();
-}
+const quotaCache = createQuotaCache<BailianTripleWindowQuota>();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -234,11 +213,11 @@ export async function fetchBailianQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("bailian-coding-plan", connection)) return null;
+
   // Check cache first
   const cached = quotaCache.get(connectionId);
-  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return cached.quota;
-  }
+  if (cached) return cached;
 
   // Extract credentials from connection snapshot
   const providerSpecificData =
@@ -297,7 +276,7 @@ export async function fetchBailianQuota(
         const quota = parseBailianQuotaResponse(retryData);
 
         if (quota) {
-          quotaCache.set(connectionId, { quota, fetchedAt: Date.now() });
+          quotaCache.set(connectionId, quota);
           return quota;
         }
 
@@ -312,7 +291,7 @@ export async function fetchBailianQuota(
 
     if (!quota) return null;
 
-    quotaCache.set(connectionId, { quota, fetchedAt: Date.now() });
+    quotaCache.set(connectionId, quota);
     return quota;
   } catch {
     // Network error, timeout, etc. — fail open

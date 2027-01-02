@@ -1269,9 +1269,8 @@ test("Schematized API: dual ask_text tracks do not double-count", async () => {
 
 // Unit: extractAnswerFromFinalText pure helper
 test("extractAnswerFromFinalText: double-encoded FINAL step blob", async () => {
-  const { extractAnswerFromFinalText } = await import(
-    "../../open-sse/executors/perplexity-web/protocol.ts"
-  );
+  const { extractAnswerFromFinalText } =
+    await import("../../open-sse/executors/perplexity-web/protocol.ts");
   const text = JSON.stringify([
     { step_type: "INITIAL_QUERY", content: { query: "hello" } },
     {
@@ -1380,4 +1379,35 @@ test("Error: TlsClientUnavailableError returns 502 with install hint", async () 
   } finally {
     restore();
   }
+});
+
+test("extractAnswerFromFinalText preserves nested answer priority and whitespace", async () => {
+  const { extractAnswerFromFinalText } =
+    await import("../../open-sse/executors/perplexity-web/protocol.ts");
+  const read = (answer: unknown) =>
+    extractAnswerFromFinalText(
+      JSON.stringify([
+        { stepType: "SEARCH", answer: "skip" },
+        { stepType: "FINAL", content: { answer: JSON.stringify(answer) } },
+        { answer: "later" },
+      ])
+    );
+  assert.equal(read({ answer: "  answer  ", chunks: ["ignored"] }), "  answer  ");
+  assert.equal(
+    read({ answer: " ", chunks: ["a", 1], structured_answer: [{ text: "ignored" }] }),
+    "a1"
+  );
+  assert.equal(read({ chunks: [""] }), "");
+  assert.equal(read({ structured_answer: [{ text: "a " }, null, { text: "b" }] }), "a b");
+});
+
+test("extractAnswerFromFinalText distinguishes invalid outer and inner JSON", async () => {
+  const { extractAnswerFromFinalText } =
+    await import("../../open-sse/executors/perplexity-web/protocol.ts");
+  assert.equal(extractAnswerFromFinalText("{broken"), null);
+  assert.equal(extractAnswerFromFinalText(JSON.stringify({ content: "  {broken  " })), "{broken");
+  assert.equal(
+    extractAnswerFromFinalText(JSON.stringify([{ content: " " }, { answer: " next " }])),
+    "next"
+  );
 });

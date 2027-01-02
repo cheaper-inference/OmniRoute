@@ -75,7 +75,7 @@ Une ligne compte pour les chiffres libres lorsque tout cela est vrai :
 
 Ce que signifie chaque décompte public :
 
-- **Fournisseurs avec accès gratuit** (78 aujourd'hui : 75 avec une clé API, 1 sans clé, 2 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
+- **Fournisseurs avec accès gratuit** (79 aujourd'hui : 76 avec une clé API, 1 sans clé, 2 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
 - **Lignes du catalogue en accès libre** (214 aujourd'hui) : une ligne par fournisseur et par modèle.
 - **Pools avec un quota publié** (12 aujourd'hui) : les quotas partagés derrière le chiffre réel, chacun comptait une fois.
 - **Modèles gratuits distincts** (185 aujourd'hui) : les lignes regroupées par modèle ID.

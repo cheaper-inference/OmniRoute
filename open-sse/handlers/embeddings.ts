@@ -57,6 +57,7 @@ import { resolveBedrockRegion } from "../config/bedrock.ts";
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
+import { preparePineconeEmbeddings } from "./pineconeEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -77,6 +78,7 @@ interface EmbeddingCredentials {
 interface EmbeddingLog {
   info: (...args: unknown[]) => void;
   error: (...args: unknown[]) => void;
+  debug?: (...args: unknown[]) => void;
 }
 
 interface HandleEmbeddingParams {
@@ -99,6 +101,8 @@ interface HandleEmbeddingParams {
   comboName?: string | null;
   /** Internal observer: preserve absent usage before the public zero-count fallback. */
   onUsage?: (usage: Record<string, unknown> | null) => void;
+  /** Optional caller abort signal (e.g., background Qdrant sync cancellation). */
+  signal?: AbortSignal;
 }
 
 interface EmbeddingFailure {
@@ -154,6 +158,7 @@ interface PreparedEmbeddingRequest {
   upstreamUrl: string;
   headers: Record<string, string>;
   normalizeProviderResponse: ProviderResponseNormalizer;
+  redirect?: "error";
   /** Set only for `nativeInvokeProtocol: "bedrock-invoke"`; built in the prepare stage so client errors are 400s. */
   bedrock?: BedrockEmbeddingPlan;
 }
@@ -523,6 +528,10 @@ async function applyStructuredTransport(
     await prepareBedrockTransport(runtime, prepared);
     return;
   }
+  if (runtime.providerConfig.nativeInvokeProtocol === "pinecone-embed") {
+    Object.assign(prepared, preparePineconeEmbeddings(prepared.upstreamBody, token ?? ""));
+    return;
+  }
   const jinaNative = isJinaNativeEmbeddingInput(runtime.body.input);
   const geminiNative = isGeminiNativeEmbeddingInput(runtime.body.input);
   const canonical = hasStructuredEmbeddingInput(runtime.body.input);
@@ -656,6 +665,9 @@ async function postToProvider(
     builtIn?.baseUrl === runtime.providerConfig.baseUrl
       ? runtime.credentials
       : { providerSpecificData: { baseUrl: prepared.upstreamUrl } };
+  const fetchSignal = runtime.signal
+    ? AbortSignal.any([runtime.signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(FETCH_TIMEOUT_MS);
   return dispatchGuarded(
     provider,
     prepared.upstreamUrl,
@@ -663,7 +675,8 @@ async function postToProvider(
       method: "POST",
       headers: prepared.headers,
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      redirect: prepared.redirect,
+      signal: fetchSignal,
     },
     credentials
   );
@@ -903,9 +916,11 @@ async function handleUpstreamFailure(
   response: Response
 ): Promise<EmbeddingFailure> {
   const isDigitalOcean = runtime.provider === "digitalocean";
-  const errorText = isDigitalOcean
-    ? (await parseUpstreamError(response, runtime.provider)).message
-    : await response.text();
+  const isPinecone = runtime.provider === "pinecone";
+  const errorText =
+    isDigitalOcean || isPinecone
+      ? (await parseUpstreamError(response, runtime.provider)).message
+      : await response.text();
   runtime.log?.error(
     "EMBED",
     `${runtime.provider} error ${response.status}: ${errorText.slice(0, 200)}`
@@ -956,7 +971,7 @@ async function handleUpstreamFailure(
     }
   }
   // DigitalOcean and Cloudflare Workers AI echo request details in their error bodies.
-  const sanitize = isDigitalOcean || runtime.provider === "cloudflare-ai";
+  const sanitize = isDigitalOcean || isPinecone || runtime.provider === "cloudflare-ai";
   return failure(
     response.status,
     sanitize ? sanitizeErrorMessage(errorText) : errorText,
@@ -1054,15 +1069,21 @@ function handleEmbeddingException(
   error: unknown
 ): EmbeddingFailure {
   const message = error instanceof Error ? error.message : String(error);
+  const callerAborted = runtime.signal?.aborted === true;
   const isTimeout =
+    !callerAborted &&
     !(error instanceof EmbeddingPayloadError) &&
     error instanceof Error &&
     (error.name === "TimeoutError" ||
       error.name === "AbortError" ||
       message.toLowerCase().includes("timeout"));
-  const status = isTimeout ? 504 : 502;
-  runtime.log?.error("EMBED", `${runtime.provider} fetch error: ${message}`);
-  runtime.reqLogger.logError(error, prepared.upstreamBody);
+  const status = callerAborted ? 499 : isTimeout ? 504 : 502;
+  if (callerAborted) {
+    runtime.log?.debug?.("EMBED", `${runtime.provider} fetch aborted by caller: ${message}`);
+  } else {
+    runtime.log?.error("EMBED", `${runtime.provider} fetch error: ${message}`);
+    runtime.reqLogger.logError(error, prepared.upstreamBody);
+  }
   saveCallLog({
     method: "POST",
     path: "/v1/embeddings",
@@ -1098,7 +1119,7 @@ async function executeEmbedding(
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok
       ? await handleUpstreamSuccess(runtime, prepared, response, requestCount)
-      : handleUpstreamFailure(runtime, response);
+      : await handleUpstreamFailure(runtime, response);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {
       return failure(400, `Embedding provider error: ${sanitizeErrorMessage(error.message)}`);

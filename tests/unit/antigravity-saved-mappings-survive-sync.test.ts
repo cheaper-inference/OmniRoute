@@ -22,8 +22,7 @@ process.env.DATA_DIR = DATA_DIR;
 
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
-const { setMappings, syncAgentBridgeMappingsToMitmAlias } =
-  await import("../../src/lib/db/agentBridgeMappings.ts");
+const { setMappings } = await import("../../src/lib/db/agentBridgeMappings.ts");
 const { setMitmAliasAll } = await import("../../src/lib/db/models/mitmAlias.ts");
 const { buildModelSyncInternalHeaders } =
   await import("../../src/shared/services/modelSyncScheduler.ts");
@@ -106,7 +105,6 @@ async function saveOnCliCodePage(edited: Record<string, object>, loaded?: Record
 
 function saveOnAgentBridgePage(source: string, target: string) {
   setMappings("antigravity", [{ source, target }]);
-  syncAgentBridgeMappingsToMitmAlias("antigravity");
 }
 
 /** What the proxy uses for a request the Antigravity IDE makes for `model`. */

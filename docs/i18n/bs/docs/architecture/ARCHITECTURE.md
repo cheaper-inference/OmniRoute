@@ -13,7 +13,7 @@ Pruža jednu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saob
 
 Ključne mogućnosti:
 
-- API površina kompatibilna s OpenAI-jem za CLI/alate (541 pružalaca usluga, 159 modula izvršitelja)
+- API površina kompatibilna s OpenAI-jem za CLI/alate (590 pružalaca usluga, 159 modula izvršitelja)
 - Prevođenje zahtjeva/odgovora između formata pružalaca usluga
 - Rezervni mehanizam kombinacije modela (sekvenca s više modela)
 - Strukturirani koraci kombinacije (`provider + model + connection`) s izvršnim redoslijedom prema `compositeTiers`
@@ -33,7 +33,7 @@ Ključne mogućnosti:
 - Sanitizacija odgovora radi stroge kompatibilnosti s OpenAI SDK-om
 - Normalizacija uloga (developer→system, system→user) radi kompatibilnosti između pružalaca usluga
 - Konverzija strukturiranog izlaza (json_schema → Gemini responseSchema)
-- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
+- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (231 DB modula)
 - Praćenje upotrebe/troškova i evidentiranje zahtjeva
 - Opcionalna sinhronizacija s oblakom za sinhronizaciju između više uređaja/stanja
 - Dozvoljena/blokirana lista IP adresa za kontrolu pristupa API-ju

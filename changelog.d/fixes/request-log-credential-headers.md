@@ -1,0 +1,1 @@
+- **fix(logs):** the detailed request log shows `[REDACTED]` as the value of a header whose name says that it carries a credential, such as `authorization`, `x-api-key` or a custom `x-auth-key`; to see which key and account a request used, look at the API key and the account of the log entry ([#25522](https://github.com/cheaper-inference/OmniRoute/pull/25522))

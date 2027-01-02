@@ -542,3 +542,57 @@ describe("Combo account labels with hidden emails", () => {
     expect(results.getAllByText("dynamic account")).toHaveLength(2);
   });
 });
+
+describe("Combo step account count", { timeout: 60_000 }, () => {
+  const model = "openai/model-4.1-mini";
+  const restricted = {
+    id: "restricted-combo",
+    name: "restricted-combo",
+    strategy: "priority",
+    isActive: true,
+    models: [
+      {
+        kind: "model",
+        model,
+        providerId: "openai",
+        allowedConnectionIds: ["account-two", "account-three"],
+      },
+      { kind: "model", model, providerId: "openai" },
+      {
+        kind: "provider-wildcard",
+        providerId: "openai",
+        modelPattern: "*",
+        allowedConnectionIds: ["account-two"],
+      },
+    ],
+  };
+
+  it("shows on the combo card how many accounts each restricted step accepts", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url === "/api/combos" ? { combos: [restricted] } : {})
+    );
+    renderCombosPage();
+    expect(await screen.findByText(`${model} · dynamic (2 accts)`)).toBeTruthy();
+    expect(screen.getByText(`${model} · dynamic account`)).toBeTruthy();
+    expect(screen.getByText("openai/* · dynamic (1 acct)")).toBeTruthy();
+  });
+
+  it("leaves removed accounts out of the count in the editor", async () => {
+    const { openEditor } = await openCreate();
+    const dialog = await openEditor({
+      ...restricted,
+      models: [
+        { ...restricted.models[0], allowedConnectionIds: ["account-two", "removed-account"] },
+        { ...restricted.models[0], allowedConnectionIds: ["removed-account"] },
+      ],
+    });
+    const label = "OpenAI/Mini Display";
+    expect(
+      (await within(dialog).findAllByText(`${label} · dynamic (1 acct)`)).length
+    ).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(`${label} · no available account`).length).toBeGreaterThan(
+      0
+    );
+    expect(within(dialog).queryByText(/dynamic account/)).toBeNull();
+  });
+});

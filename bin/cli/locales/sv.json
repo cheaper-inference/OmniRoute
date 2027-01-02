@@ -5,6 +5,8 @@
     "authRequired": "Autentisering krävs. Ange OMNIROUTE_API_KEY eller kör: omniroute setup",
     "rateLimited": "Begäransgräns nådd. Försök igen om {seconds}s.",
     "timeout": "Begäran tog slut efter {ms}ms.",
+    "timeoutWrite": "Begäran tog timeout efter {ms} ms. Åtgärden kan redan ha gjorts. Kontrollera innan du kör kommandot igen.",
+    "timeoutInvalid": "Ignorerar {name} {value}: det måste vara ett helt antal millisekunder.",
     "success": "Klar.",
     "yes": "ja",
     "no": "nej",
@@ -13,12 +15,31 @@
     "cancelled": "Avbruten.",
     "jsonOpt": "Utdata som JSON",
     "yesOpt": "Hoppa över bekräftelse",
-    "positiveIntegerRequired": "Gränsen måste vara ett positivt heltal.",
+    "positiveIntegerRequired": "Det måste vara ett positivt heltal.",
     "starHint": "★ OmniRoute är gratis. Om det hjälpte, hjälper en stjärna andra att hitta den: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` fungerar bara på den här maskinen, men målet är {server}. Ingenting ändrades.",
+    "useThere": "  För den servern, kör: `omniroute {alternative}`",
+    "runOnThatMachine": "  För den servern, kör den på den maskinen.",
+    "runHere": "  För denna maskin, använd: --base-url {url}",
+    "actsHere": "`omniroute {command}` verkar på den här maskinen, inte på {server}.",
+    "needsValue": "--base-url och --context behöver ett värde. Ingenting ändrades."
   },
   "setup": {
     "title": "OmniRoute-konfiguration",
+    "database": "Databas: {path}",
+    "askPassword": "Ange ett administratörslösenord nu?",
     "passwordPrompt": "Administratörslösenord",
+    "confirmPassword": "Bekräfta lösenord",
+    "passwordMismatch": "Lösenord stämmer inte överens.",
+    "passwordTooShort": "Lösenordet måste vara minst 8 tecken.",
+    "passwordSkipped": "Lösenordsinställningen hoppades över. Inloggning på instrumentpanelen förblir inaktiverad.",
+    "askProvider": "Lägg till din första leverantör nu?",
+    "chooseProvider": "Välj en leverantör:",
+    "provider": "Leverantör",
+    "providerApiKey": "API åtkomstnyckel för {name}",
+    "providerApiKeyRequired": "Provider API-nyckel krävs. Använd --api-key eller ställ in OMNIROUTE_API_KEY.",
     "providerPrompt": "Standardleverantör (lämna tomt för att hoppa över)",
     "done": "Konfigurationen är klar",
     "passwordSet": "Administratörslösenordet har konfigurerats",
@@ -27,8 +48,10 @@
     "testPassed": "Leverantörstestet lyckades",
     "testFailed": "Leverantörstestet misslyckades: {error}",
     "loginEnabled": "Inloggning: aktiverad (lösenordet har uppdaterats)",
+    "loginUnchanged": "Inloggning: aktiverad",
     "loginDisabled": "Inloggning: inaktiverad",
     "providerInfo": "Leverantör: {info}",
+    "providerSkipped": "Leverantör: hoppat över",
     "opencode": "Installera och konfigurera det medföljande @omniroute/opencode-plugin för OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Hantera kostnadsbudgetar",
+      "unknownKey": "Ingen API-nyckel har namnet eller ID \"{scope}\". Varje budget tillhör en API-nyckel.",
+      "ambiguousKey": "Flera API-nycklar heter \"{scope}\". Använd en av dessa IDs: {ids}",
       "set": {
-        "scope": "Budgetomfattning (standard: global)",
-        "period": "Budgetperiod: daily|weekly|monthly (standard: monthly)"
+        "key": "Namn eller ID på den API-nyckel som ska begränsas",
+        "period": "Budgetperiod: daily|weekly|monthly (standard: monthly)",
+        "invalidAmount": "Ogiltigt belopp: {amount}. Använd ett tal över 0, eller kör `omniroute usage budget reset <key>` för att ta bort gränserna.",
+        "limitEnded": "Varning: gränsen på ${limit} ({period}) för \"{name}\" gäller inte längre. Den kom från den dagliga gränsen. Ställ in den igen genom att köra: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Ta bort varje budgetgräns för \"{name}\"? Dess varningströskel och återställningstid går också förlorade."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtrera loggar efter API-nyckel"
     },
     "utilization": {
-      "description": "Visa användningsmått för API-nycklar",
-      "api_key": "Filtrera efter API-nyckel"
+      "description": "Visa användningsmått för API-nycklar"
     },
     "history": {
       "description": "Visa begärandehistorik",
@@ -225,7 +254,7 @@
     "description": "Visa kostnadsrapport med uppdelning efter leverantör, modell, kombination eller API-nyckel",
     "period": "Tidsintervall: 1d|7d|30d|90d|ytd|all (standard: 30d)",
     "since": "Startdatum (ISO-format, t.ex. 2026-01-01) — åsidosätter --period",
-    "until": "Slutdatum (ISO-format)",
+    "until": "Slutdatum (ISO format); enbart ett datum, t.ex. 2026-01-31, inkluderar hela dagen i UTC",
     "group_by": "Gruppera resultat efter: provider|model|api-key|combo|day (standard: provider)",
     "api_key_filter": "Filtrera efter en specifik API-nyckel",
     "limit": "Maximalt antal rader som ska visas (standard: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Skriv över aktuella data med säkerhetskopian från {ts}?",
     "createDescription": "Skapa en säkerhetskopia av OmniRoute-data",
     "nameOpt": "Anpassat namn på säkerhetskopian",
-    "cloudOpt": "Ladda upp säkerhetskopian till molnlagring",
     "encryptOpt": "Kryptera säkerhetskopian med AES-256-GCM",
     "keyFileOpt": "Sökväg till filen som innehåller lösenfrasen för kryptering",
     "excludeOpt": "Exkludera filer som matchar mönstret (kan upprepas)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Lösenfras för kryptering:",
     "noPassphrase": "En lösenfras krävs för en krypterad säkerhetskopia.",
     "restoreDecryptFailed": "Backup {name} kunde inte dekrypteras (fel lösenfras eller skadad fil); ingenting ändrades.",
-    "cloudFailed": "Varning: uppladdningen till molnet misslyckades. Den lokala säkerhetskopian sparades.",
-    "cloudUploaded": "Säkerhetskopian har laddats upp till molnet: {url}",
+    "cloudRefused": "--cloud fungerar inte och får nu avslag. Ingenting gjordes. Utan den sparas säkerhetskopian på den här maskinen.",
     "auto": {
       "title": "Schema för säkerhetskopiering",
       "enableDescription": "Aktivera schemalagda automatiska säkerhetskopieringar",
@@ -354,9 +381,18 @@
     "saved": "Resultaten har sparats i {path}",
     "compareTitle": "Modelljämförelse",
     "compareMinTwo": "Minst två modeller krävs för --compare (kommaseparerade)",
-    "noProviders": "Inga leverantörer har konfigurerats. Lägg till en med: omniroute keys add"
+    "noProviders": "Inga leverantörer har konfigurerats. Lägg till en med: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Sök efter eller tillämpa OmniRoute uppdateringar",
+    "title": "OmniRoute-uppdatering",
+    "current": "Aktuell version: {version}",
+    "latest": "Senaste versionen: {version}",
+    "currentUnknown": "Det gick inte att fastställa aktuell version",
+    "latestUnknown": "Kunde inte kontrollera senaste versionen. Är npm tillgängligt?",
+    "applyHint": "Kör `omniroute update --apply` för att installera automatiskt.",
+    "confirm": "Fortsätt med uppdateringen till {latest}?",
+    "backupFailed": "Det gick inte att skapa säkerhetskopian. Uppdateringen avbröts.",
     "checking": "Söker efter uppdateringar...",
     "upToDate": "Redan uppdaterad till den senaste versionen ({version}).",
     "available": "Uppdatering tillgänglig: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Hantera OmniRoute-auktoriseringspolicyer",
+    "description": "Se identifierarna låsta efter misslyckade försök",
     "list": {
-      "description": "Lista policyer",
-      "kind": "Filtrera efter typ (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtrera efter omfång (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Hämta policyinformation efter ID"
-    },
-    "create": {
-      "description": "Skapa en policy från en JSON-fil",
-      "file": "Sökväg till policy-JSON-fil"
-    },
-    "update": {
-      "description": "Uppdatera en policy från en JSON-fil",
-      "file": "Sökväg till policy-JSON-fil"
-    },
-    "delete": {
-      "description": "Ta bort en policy efter ID",
-      "yes": "Hoppa över bekräftelseprompten"
-    },
-    "evaluate": {
-      "description": "Torrkör policyutvärdering (avslutningskod 0=tillåten, 4=nekad)",
-      "api_key": "API-nyckel att utvärdera",
-      "action": "Åtgärd att kontrollera (t.ex. chat, embed, admin)",
-      "resource": "Resurssökväg eller identifierare",
-      "context": "Ytterligare kontext som JSON-objekt"
+      "description": "Lista de låsta identifierarna"
     },
     "export": {
-      "description": "Exportera alla policyer till en JSON-fil"
-    },
-    "import": {
-      "description": "Importera policyer från en JSON-fil",
-      "overwrite": "Skriv över befintliga policyer med samma ID"
+      "description": "Exportera de låsta identifierarna till en JSON fil"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Antal loggrader att visa",
     "typeRequired": "Tunneltyp krävs.",
     "noLogs": "Inga loggar tillgängliga.",
-    "notAvailable": "Tunnelinformation är inte tillgänglig.",
-    "noTunnels": "Inga aktiva tunnlar.",
+    "approveFirst": "Tailscale behöver ditt godkännande först. Öppna {url} och försök igen.",
+    "notOpened": "Tunneln öppnade inte.",
+    "stillOpen": "Tunneln är fortfarande öppen.",
+    "tailscaleStopWarning": "Detta stänger OmniRoute Funnel. Om OmniRoute startade Tailscale på den här maskinen stoppas även Tailscale, och du kan förlora fjärråtkomst via den. En Tailscale som redan kördes fortsätter att köras.",
+    "openElsewhere": "Ett annat program håller port 443 på denna maskin öppen för internet.",
+    "closedPort": "Funnel är nu avstängd för hela port 443, inklusive andra programs poster.",
+    "daemonNeedsPassword": "Tailscale som OmniRoute startade körs fortfarande. För att stoppa det, starta och stoppa Funnel i instrumentpanelen med sudo-lösenordet ifyllt.",
+    "daemonUnverified": "Tailscale kan fortfarande vara igång. OmniRoute stoppar den först när den kan bekräfta att den startade den.",
+    "daemonKeptInUse": "Tailscale är fortfarande igång eftersom något annat serveras genom den.",
     "infoTitle": "Tunnelinformation: {type}",
     "rotated": "Tunnel-URL roterad: {url}",
     "confirmRotate": "Rotera tunnel {type}? (en ny URL kommer att genereras)"
@@ -553,7 +568,7 @@
     "description": "Få åtkomst till loggar för regelefterlevnad och MCP-granskning",
     "source": "Loggkälla: all|compliance|mcp (standard: all)",
     "since": "Returnera poster sedan denna tidsstämpel (ISO 8601)",
-    "until": "Returnera poster fram till denna tidsstämpel (ISO 8601)",
+    "until": "Endast efterlevnadslogg: returnera poster tills denna tidsstämpel (ISO 8601); enbart ett datum inkluderar hela dagen i UTC",
     "tail": {
       "description": "Visa senaste granskningsloggposter",
       "follow": "Följ kontinuerligt nya poster (kontroll var 2s)",
@@ -583,8 +598,7 @@
       "description": "Lista installerade färdigheter",
       "type": "Filtrera efter typ (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Visa endast aktiverade färdigheter",
-      "disabled": "Visa endast inaktiverade färdigheter",
-      "api_key": "Filtrera efter API-nyckel"
+      "disabled": "Visa endast inaktiverade färdigheter"
     },
     "get": {
       "description": "Hämta information om en färdighet efter ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Starta en evalueringskörning för en svit",
-      "model": "Modell-ID att utvärdera (standard: auto)",
+      "model": "Modell ID att utvärdera (standard: svitens modeller)",
       "combo": "Framtvinga en specifik kombination via namn",
-      "concurrency": "Antal samtidiga testfall (standard: 4)",
-      "tag": "Tagga körningen för senare filtrering",
-      "watch": "Övervaka körningsförloppet tills det är slutfört"
+      "concurrency": "Ignorerade. Godkänd så att gamla skript fortsätter att fungera",
+      "tag": "Ignorerade. Godkänd så att gamla skript fortsätter att fungera",
+      "watch": "Ignorerade. Godkänd så att gamla skript fortsätter att fungera",
+      "waiting": "Kör sviten. Detta kan ta flera minuter. Ctrl + C stoppar väntan, men servern avslutar körningen."
     },
     "list": {
       "description": "Lista evalueringskörningar",
@@ -846,7 +861,7 @@
     "output": "Utdataformat (table, json, jsonl, csv)",
     "quiet": "Undertryck icke-väsentlig utdata",
     "no_color": "Inaktivera färgad utdata",
-    "timeout": "HTTP-begärans timeout i millisekunder",
+    "timeout": "Timeout för HTTP-begäranden i millisekunder. Om inte detta eller OMNIROUTE_HTTP_TIMEOUT_MS är inställt väntar chat och repl 21 minuter, chat --stream väntar 30 sekunder på svarshuvudena och eval run har ingen gräns",
     "api_key": "API-nyckel för OmniRoute-servern",
     "base_url": "OmniRoute-serverns bas-URL",
     "context": "Serverkontext/profil för det här kommandot",
@@ -928,6 +943,75 @@
       "limit": "Maximalt antal resultat"
     }
   },
+  "review": {
+    "description": "Granska en vald patch lokalt eller öppna en pull-begäran via ditt GitHub CLI konto",
+    "local": "Öppna en Git-patch på den här datorn utan att kontakta GitHub",
+    "list": "Visa senaste, fästa, författade eller begärda recensioner",
+    "filter": "Välj `recent`, `pinned`, `authored` eller `requested`",
+    "show": "Öppna en pull-begäran och spara den verifierade skillnaden i privat lokal lagring",
+    "pin": "Fäst denna pull-begäran för den aktiva GitHub användaren",
+    "remove": "Lossa denna pull-begäran på den här datorn",
+    "expand": "Visa patchar av testfiler och testdata",
+    "draft": "Spara ett privat utkast mot den visade head commit",
+    "drafts": "Återställ sparade utkast för denna head-commit eller en vald äldre revision",
+    "discard": "Ta bort ett lokalt utkast med dess ID",
+    "revision": "Hela 40-teckens head commit från `omniroute review show`",
+    "input": "UTF-8 fil som innehåller kommentaren eller ersättningstexten",
+    "path": "Aktuell filsökväg i pull-begäran",
+    "line": "Sista raden i den valda hunken",
+    "start": "Första raden för en flerradskommentar",
+    "side": "RIGHT för den aktuella filen eller LEFT för den föregående filen",
+    "asSuggestion": "Behandla indatafilen som en ersättning. En tom fil föreslår radering.",
+    "copy": "Skriv ut ersättningen för ett aktuellt förslag ID från `omniroute review show`",
+    "submit": "Förhandsgranska en recension från ett sparat utkast och skicka in det först efter bekräftelse",
+    "event": "Välj `comment`, `approve` eller `request-changes`",
+    "labels": "Sök i befintliga lagringsetiketter",
+    "search": "Filtrera etikettnamn efter text",
+    "label": "Förhandsgranska lägga till eller ta bort en befintlig etikett",
+    "confirm": "Upprepa kommandot med den exakta koden från förhandsgranskningen",
+    "pending": "Inspektera en väntande GitHub-åtgärd innan du försöker igen",
+    "resolve": "Spela in ett kontrollerat resultat som `applied` eller `not-applied`. Detta ändrar bara det lokala tillståndet.",
+    "localHeading": "Lokal patch · fjärråtgärder inaktiverade",
+    "collapsed": "Testpatchen är dold. Använd --expand-tests för att visa den.",
+    "noPatch": "Binär fil eller otillgänglig textkorrigering",
+    "stale": "Inaktuell skillnad · fjärråtgärder inaktiverade",
+    "current": "Senaste commit",
+    "base": "Base commit",
+    "checks": "Automatiserade kontroller",
+    "activeLabels": "Etiketter",
+    "depends": "Beror på",
+    "partial": "Panelen visar en begränsad uppsättning kontroller, etiketter eller diskussioner. Öppna GitHub för hela listan.",
+    "readOnly": "Skrivskyddad",
+    "outstanding": "Olösta diskussioner",
+    "outdated": "Föråldrat eller overifierat ankare",
+    "suggestion": "Förslag",
+    "original": "Aktuella rader",
+    "replacement": "Ersättning",
+    "deleteLines": "Ta bort dessa rader",
+    "command": "Kontrollerar granskningsbegäran.",
+    "loading": "Verifierar det aktiva GitHub kontot och arkivet.",
+    "localOnly": "Läser den valda patchen lokalt.",
+    "confirmNotice": "Kontrollera kontot, revision och innehåll. Upprepa detta kommando med --confirm och den visade koden för att skicka det.",
+    "submitted": "GitHub erkände förändringen.",
+    "failedRefresh": "Det gick inte att uppdatera skillnaden. Visar den senaste verifierade commit.",
+    "error": {
+      "file": "Kontrollera den valda UTF-8 patchen eller utkastfilen och dess storlek.",
+      "target": "Använd owner/repository och ett positivt pull request-nummer.",
+      "github": "GitHub gav inte ett användbart resultat. Kontrollera ditt befintliga gh-konto och åtkomst till arkivet.",
+      "owner": "Den aktiva GitHub användaren eller arkivet har ändrats. Öppna recensionen igen.",
+      "anchor": "Välj ett aktuellt förslag ID eller sammanhängande linjer i en hunk. Förslag behöver aktuella linjer till höger.",
+      "changed": "Commiten, förslaget eller de valda raderna har ändrats. Öppna den senaste granskningen innan du fortsätter.",
+      "staleView": "Den sparade recensionen är inaktuell. Vänta på en lyckad uppdatering innan du skriver.",
+      "limit": "Den här recensionen överskrider de lokala panelgränserna. Öppna den i GitHub.",
+      "permission": "Det här kontot kan inte utföra den åtgärden här. Kontrollera kontot och pull-begäran.",
+      "event": "Välj en åtgärd som stöds. Godkännanden och ändringsförfrågningar behöver ett allmänt utkast.",
+      "label": "Välj en befintlig etikett vars nuvarande tillstånd tillåter denna ändring.",
+      "confirmation": "Bekräftelsen stämmer inte överens med den aktuella recensionen. Begär en ny förhandsvisning.",
+      "busy": "En annan granskningsåtgärd håller kvar kvittolåset. Vänta tills det är klart. Om det avbröts, följ återställningsstegen i CLI granskningsguiden.",
+      "unconfirmed": "Resultatet är osäkert. Använd `omniroute review pending`, kontrollera GitHub och registrera resultatet med `omniroute review resolve` innan du försöker igen.",
+      "failed": "Det gick inte att slutföra granskningsåtgärden. Kontrollera ingångarna, lokala behörigheter och GitHub CLI åtkomst."
+    }
+  },
   "pricing": {
     "description": "Hantera prisdata för modeller",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Lås upp med GitHub. Ange {userCode} vid {verificationUri}.",
       "unlocked": "Upplåst som @{login}. Tack för stjärnan.",
       "unlockedStatus": "Radarn är upplåst.",
-      "locked": "Radarn är låst. Kör omniroute radarstjärna för att låsa upp den.",
+      "locked": "Radar är låst. Lås upp den genom att köra: omniroute radar star",
       "announced": "Radar kommer att kräva en GitHub stjärna från {enforceAfter}.",
       "notRequired": "Radar kräver för närvarande ingen GitHub stjärna.",
       "forgotten": "Radarstjärna auktorisering rensad.",
@@ -974,7 +1058,7 @@
       "expired": "GitHub -auktorisering har löpt ut. Kör kommandot igen.",
       "denied": "GitHub -tillstånd nekades.",
       "tryLater": "Radarstjärneverifiering är för tillfället inte tillgänglig. Försök igen senare.",
-      "tokenInvalid": "Auktorisera GitHub igen med omniroute radarstjärna.",
+      "tokenInvalid": "Auktorisera GitHub igen med: omniroute radar star",
       "notConfigured": "GitHub inloggningen är inte konfigurerad på den lokala servern.",
       "loginRequired": "Kör omniroute radar star för att auktorisera GitHub.",
       "conflictingOptions": "Välj bara en av --status, --forget eller --recheck.",
@@ -1024,19 +1108,16 @@
       "enabled": "Visa endast aktiverade noder"
     },
     "add": {
-      "provider": "Leverantörsnamn",
+      "provider": "Prefix för nodens modeller, som i <prefix>/<model>",
       "baseUrl": "Bas-URL för noden",
-      "name": "Nodnamn",
-      "weight": "Vikt för lastbalansering",
-      "region": "Regionstagg",
+      "name": "Nodnamn (standard: --provider-värdet)",
+      "type": "Vilken API noden talar",
+      "apiType": "OpenAI API som noden betjänar (chat, responses, embeddings, ...)",
       "authHeader": "Anpassat autentiseringshuvud (key=value)"
     },
     "update": {
       "baseUrl": "Ny bas-URL",
-      "name": "Nytt namn",
-      "weight": "Ny vikt",
-      "region": "Ny region",
-      "enabled": "Aktivera eller inaktivera (true|false)"
+      "name": "Nytt namn"
     },
     "remove": {
       "yes": "Hoppa över bekräftelse"
@@ -1156,11 +1237,8 @@
     "noCombos": "Inga kombinationer har konfigurerats.",
     "confirmDelete": "Ta bort kombinationen {name}?",
     "suggest": {
-      "description": "Föreslå den bästa kombinationen för en uppgift med hjälp av AI-poängsättning",
-      "task": "Uppgiftsbeskrivning",
-      "maxCost": "Maximal kostnad per begäran i USD",
-      "maxLatencyMs": "Maximal latens i millisekunder",
-      "weights": "JSON-vikter för poängsättning, t.ex. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Föreslå den bästa kombinationen för en typ av uppgift",
+      "task": "Typ av uppgift: coding, review, planning, analysis, debugging, documentation",
       "top": "Antal toppkandidater att visa (standard: 5)",
       "explain": "Skriv motivering till stderr",
       "switch": "Aktivera den högst rankade kombinationen"
@@ -1292,9 +1370,7 @@
     "filter": "Filtrera efter nivå (error,warn,info) — kommaseparerat",
     "lines": "Antal rader att hämta",
     "timeout": "Tidsgräns för anslutning i ms",
-    "baseUrl": "Bas-URL för OmniRoute API",
     "requestId": "Filtrera efter begärande-ID",
-    "apiKey": "Filtrera efter API-nyckel",
     "combo": "Filtrera efter kombinationsnamn",
     "status": "Filtrera efter HTTP-statuskod",
     "durationMin": "Minsta varaktighet för begäran i ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Förgrena en chatt eller förbered ett separat Git-arbetsträd på den här datorn",
+    "worktree": "Förgrena till ett nytt arbetsträd. Som standard förhandsgranskas ett rent arbetsträd för aktuell HEAD.",
+    "directory": "Skapa arbetsträdet vid den här nya sökvägen utanför valfritt arkiv",
+    "compare": "Jämför bascommiten med den lokala spårningsreferensen för HEAD i fjärrförrådet",
+    "include": "Kopiera denna ändrade fil i förhållande till förvarsroten. Upprepa för fler filer.",
+    "confirm": "Bekräfta den exakta förhandsgranskningen genom att upprepa kommandot med dess kod",
+    "status": "Verifiera arbetsträdet, grenen, filerna och senast sparade ögonblicksbilden",
+    "restore": "Avsluta ett tidigare bekräftat arbetsträd utan att ersätta lokala redigeringar",
+    "chat": "Förgrena en lokal Claude Code-session eller starta en ny chatt med ett godkänt utdrag.",
+    "resume": "Förgrena den här lokala Claude Code-sessionen från den valda profilen och arbetsytan",
+    "resumeAt": "Förgrena till och med detta avslutade assistentmeddelande från Claude. Standard är den senaste turen.",
+    "launch": "Starta en ny Claude Code-session i ett verifierat arbetsträd",
+    "profile": "Claude Code profil under ~/.claude/profiles",
+    "model": "OmniRoute-modell-ID",
+    "handoff": "JSON-fil som endast innehåller de godkända synliga samtalsturerna fram till det valda meddelandet",
+    "review": "Granska förhandsgranskningen. För att fortsätta, upprepa detta kommando med --confirm och den visade koden.",
+    "clean": "Det nya arbetsträdet kommer inte att inkludera några väntande ändringar.",
+    "transferNotice": "Endast de listade ändringarna kommer att kopieras. Borttagningar gäller endast det nya arbetsträdet.",
+    "starting": "Kontrollera förhandsgranskningen innan du startar en ny Claude Code-session.",
+    "inspect": "Kontrollera `omniroute fork status` innan du försöker igen. Ett ofullständigt arbetsträd kan behöva `omniroute fork restore`.",
+    "progress": {
+      "setup": "Kontrollera källan och reservera det nya arbetsträdet.",
+      "reserve": "Kontrollerar målkatalogen.",
+      "register": "Registrering av det godkända arbetsträdet med Git.",
+      "registered": "Verifierar ägandet av Git-arbetsträdet.",
+      "publish": "Sparar den valda filen efter att ha verifierat dess innehåll.",
+      "checkout": "Återställer saknade spårade filer.",
+      "transfer": "Kontrollera och kopiera de valda ändringarna.",
+      "verify": "Verifierar grenen, HEAD, index och filer.",
+      "restore": "Kontrollerar det sparade arbetsträdet och dess ägare."
+    },
+    "error": {
+      "name": "Använd ett enkelt namn med bokstäver, siffror, punkter, understreck eller bindestreck.",
+      "path": "Använd en lokal sökväg i det aktuella operativsystemet.",
+      "git": "Git kunde inte verifiera detta arkiv eller arbetsträd. Kontrollera Git, arkivåtkomst och alla aktiva operationer.",
+      "repository": "Installera Git och kör detta kommando i ett fungerande arkiv.",
+      "base": "Förvaret behöver en giltig HEAD commit.",
+      "submodules": "Den valda commit innehåller undermoduler. Välj en commit utan undermoduler eller hantera detta arbetsträd i Git.",
+      "restoreSource": "Kör `omniroute fork status` för att se den sparade commit- och källgrenen. Återställ den grenen och revisionen innan du försöker igen `omniroute fork restore`.",
+      "remote": "Det valda fjärrlagret har ingen användbar lokal standardspårningsref. Kolla dess HEAD.",
+      "destination": "Välj ett nytt grennamn och en ny sökväg utanför alla arkiv.",
+      "storage": "Ställ in DATA_DIR till en privat katalog utanför källan och destinationen.",
+      "receipt": "Ingen återupptagbar post matchar detta arbetsträd och källa. Kontrollera `omniroute fork status` och `git worktree list`.",
+      "exists": "Det finns redan en post med det namnet. Kontrollera `omniroute fork status` eller välj ett annat namn.",
+      "stale": "Förhandsvisningen ändrades. Kör kommandot igen utan --confirm och granska det nya resultatet.",
+      "file": "Välj ändrade vanliga filer. Privata, genererade, ignorerade, länkade eller överdimensionerade vägar är uteslutna.",
+      "changed": "Arbetsträdet skiljer sig från dess sparade ögonblicksbild. Inspektera det i Git innan du fortsätter.",
+      "incomplete": "Arbetsträdet är ofullständigt. Kontrollera `omniroute fork status`. Om skapandet avbröts, använd `omniroute fork restore`.",
+      "locked": "Git är upptagen. Vänta tills operationen som håller ned indexlåset avslutas.",
+      "busy": "En annan fork-åtgärd körs. Vänta tills den är klar och kontrollera sedan `omniroute fork status`.",
+      "restart": "En omstart av skrivbordet pågår. Försök igen när OmniRoute har öppnat igen.",
+      "review": "Kontrollera vem som äger forken, filbehörigheterna och `git worktree list`. Behåll eventuella ändringar. Försök igen först när du har bekräftat att den föregående åtgärden har stoppats.",
+      "handoff": "Kontrollera det synliga utdraget, dess slutliga meddelande ID och dess storlek.",
+      "offerHandoff": "Det gick inte att verifiera Claude-sessionen, den valda turen eller klientens stöd. För en ny session, utelämna --resume och --resume-session-at och använd --handoff med ett godkänt utdrag.",
+      "model": "Välj ett giltigt OmniRoute-modell-ID.",
+      "gateway": "Kontrollera det valda sammanhanget. Använd en HTTPS gateway eller en lokal loopback-server.",
+      "native": "Installera den nativa körbara filen för Claude Code på Windows.",
+      "child": "Claude Code avslutade med ett fel. Kontrollera den inbyggda installationen och den valda profilen.",
+      "failed": "Det gick inte att avsluta operationen. Kontrollera filbehörigheter, inmatningsformat och aktiva lås."
+    },
+    "debug": "Kontrollerar den lokala fork-begäran.",
+    "debugHook": "Kontrollera starthändelse och utdragsidentitet.",
+    "hookLoaded": "OmniRoute laddade det godkända utdraget i denna nya session.",
+    "hookRejected": "OmniRoute kunde inte verifiera denna handoff. Förhandsgranska den igen."
+  },
   "repl": {
     "description": "Interaktiv REPL med flera turer och LLM",
     "model": "Modell som ska användas (standard: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token som Claude-klienten ska skicka (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan inte nås på {port}. Starta det med 'omniroute serve'.",
     "notFound": "CLI-verktyget 'claude' hittades inte i PATH.",
-    "toolsHelp": "Starta ett kodningsverktyg (startar automatiskt gatewayen, modelllista från dina anslutna leverantörer): omniroute launch <tool> [alternativ] [-- toolArgs...] omniroute launch --list list startbara verktyg omniroute launch <tool> --help alternativ för en verktygslansering (--model, --all-models, ...) Utan ett verktygsnamn med startalternativen ovan (Claudedeprec).",
-    "gatewayDescription": "Inspektera eller kontrollera gatewayen som omniroute-lanseringen startade"
+    "toolsHelp": "Starta ett kodningsverktyg (startar automatiskt gatewayen, modelllista från dina anslutna leverantörer):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Lista de verktyg som kan startas\n  omniroute launch <tool> --help    Alternativ för att starta ett verktyg (--model, --all-models, ...)\n\nUtan ett verktygsnamn startar `launch` Claude Code med alternativen ovan (utfasad).",
+    "gatewayDescription": "Inspektera eller styr gatewayen som omniroute launch startade"
   },
   "run": {
     "description": "Starta ett CLI-mål som stöds via OmniRoute"

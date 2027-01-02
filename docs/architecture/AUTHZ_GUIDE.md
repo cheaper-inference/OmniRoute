@@ -115,7 +115,8 @@ supplemented:
   (`ADMIN_MUTATION_EXACT_PATHS` in `src/server/authz/accessScopes.ts`, exact-path
   match); `GET` stays `read`, and the other `/api/settings/*` sub-routes (proxies,
   combo defaults, model aliases, compression, purges…) keep the method-inferred
-  `write` scope.
+  `write` scope, except for a proxy that gets a new address and keeps its saved
+  credential (`src/lib/api/savedCredentialAddress.ts`), which needs `admin`.
 - `POST /api/settings/import-json` skips that re-auth, so it drops every key in
   `IMPORT_STRIPPED_SETTINGS_KEYS` (same file) before writing: the password and
   `currentPassword`, every `SECURITY_IMPACTING_SETTINGS_KEYS` entry, and the
@@ -147,7 +148,8 @@ share one call, and a rotated refresh token is saved before the session continue
 | Timeout, network error, 5xx, or another error such as `invalid_client` (a wrong client secret) | Retried each minute; the session ends after 10 more minutes                                                                                  |
 
 An ended session is refused everywhere the cookie is accepted, and is audited as
-`auth.oidc.session_ended` with a `reason` and `sessionFingerprint`.
+`auth.oidc.session_ended` with a `reason` and `sessionFingerprint`. When a settings change ends several
+sessions at once, one row carries their `count` instead of a fingerprint.
 
 **Revocation delay.** A user removed at the provider can keep using the dashboard until the next
 check, so for up to the interval. If the provider cannot be reached, or the tab is only polling,
@@ -240,10 +242,13 @@ lives in `src/lib/api/operatorCredential.ts` (`resolveOperatorCredential()` /
 `requireOperatorCredential()`). Changing the login settings is operator-only too:
 `POST /api/settings/require-login` (set the management password / toggle `requireLogin`) accepts
 only those credentials once a password exists — the first-run bootstrap window (no password yet)
-is unchanged — and a dashboard session must send `currentPassword` to replace the password
-(`403` when it is missing or wrong, audited as `settings.update_failed`). The local CLI and an
-instance with login disabled keep the recovery path and may set a password without it, since both
-are bound to the host that owns the data directory.
+is unchanged — and a dashboard session must send `currentPassword` to replace the password or to
+turn login off (`403` when it is missing or wrong, audited as `settings.update_failed`). The local
+CLI and an instance with login disabled keep the recovery path and may set a password without it,
+since both are bound to the host that owns the data directory.
+
+A new password ends the dashboard sessions and the sync tokens issued before it. Restoring an older
+backup brings back the password, the sessions and the sync tokens as they were when it was made.
 
 ## Pipeline
 

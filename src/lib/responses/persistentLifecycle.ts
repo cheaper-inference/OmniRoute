@@ -14,6 +14,10 @@ import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 import { getResponsesSubpath } from "@omniroute/open-sse/executors/codex/responsesSubpath.ts";
 import { parsePersistentModeIntent } from "@omniroute/open-sse/executors/codex/persistentMode.ts";
 import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "@omniroute/open-sse/utils/assignedConnectionProxy.ts";
+import {
   asRegistryActionFailure,
   persistentTurnRegistry,
 } from "@omniroute/open-sse/executors/codex/appServerPersistent.ts";
@@ -26,9 +30,11 @@ import {
   updatePersistentResponseStatus,
   type PersistentResponseRecord,
 } from "@/lib/db/persistentResponses";
+import { getSsoIdentity } from "@/lib/db/ssoIdentities";
 import { runWithPersistentDispatchCapture } from "@/lib/responses/persistentDispatchContext";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
 
 const SAFE_RESPONSE_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,127}$/;
@@ -37,6 +43,22 @@ const DEFAULT_LIFECYCLE_FETCH_TIMEOUT_MS = 15_000;
 export const steerBodySchema = z.object({
   input: z.union([z.string().trim().min(1), z.array(z.unknown()).min(1)]),
 });
+
+const SSO_OWNER_PREFIX = "sso:";
+const DASHBOARD_OWNER = "dashboard:session";
+const ANONYMOUS_OWNER = "anonymous:local";
+
+/**
+ * The stored API key of an owner, whose proxy the request uses. A session, a keyless caller and the
+ * key of the environment have none.
+ */
+function ownerApiKeyId(ownerKeyId: string): string | undefined {
+  if (ownerKeyId === DASHBOARD_OWNER || ownerKeyId === ANONYMOUS_OWNER) return undefined;
+  if (ownerKeyId.startsWith(SSO_OWNER_PREFIX)) {
+    return getSsoIdentity(ownerKeyId.slice(SSO_OWNER_PREFIX.length))?.apiKeyId;
+  }
+  return isSyntheticApiKeyId(ownerKeyId) ? undefined : ownerKeyId;
+}
 
 export interface ResolvedResponseOwner {
   ownerKeyId: string;
@@ -49,7 +71,7 @@ export async function resolveVerifiedResponseOwner(
 ): Promise<ResolvedResponseOwner> {
   if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) === "sso_user") {
     const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-    if (oid) return { ownerKeyId: `sso:${oid}`, noLog: false };
+    if (oid) return { ownerKeyId: `${SSO_OWNER_PREFIX}${oid}`, noLog: false };
   }
 
   const resolvedKey = await resolveClientApiKey(request);
@@ -62,10 +84,10 @@ export async function resolveVerifiedResponseOwner(
   }
 
   if (await isDashboardSessionAuthenticated(request)) {
-    return { ownerKeyId: "dashboard:session", noLog: false };
+    return { ownerKeyId: DASHBOARD_OWNER, noLog: false };
   }
 
-  return { ownerKeyId: "anonymous:local", noLog: false };
+  return { ownerKeyId: ANONYMOUS_OWNER, noLog: false };
 }
 
 function asBodyRecord(body: unknown): Record<string, unknown> | null {
@@ -334,15 +356,41 @@ function readUpstreamErrorMessage(data: unknown, status: number): string {
   return `Upstream lifecycle request returned HTTP ${status}`;
 }
 
-async function callBoundUpstreamResponsesApi(params: {
+interface BoundUpstreamCall {
   record: PersistentResponseRecord;
   suffix: "" | "/cancel";
   method: "GET" | "POST";
   options?: { fetchFn?: FetchLike; timeoutMs?: number };
-}): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
+}
+
+type BoundUpstreamResult =
+  { ok: true; data: Record<string, unknown> } | { ok: false; response: Response };
+
+/** Call the connection that created the response, through the proxy assigned to it. */
+async function callBoundUpstreamResponsesApi(
+  params: BoundUpstreamCall
+): Promise<BoundUpstreamResult> {
   const bound = await resolveBoundConnectionCredentials(params.record.connectionId);
   if (bound.ok === false) return bound;
+  return runWithAssignedConnectionProxy<BoundUpstreamResult, BoundUpstreamResult>(
+    params.record.connectionId,
+    () => sendBoundUpstreamRequest(params, bound),
+    () => ({
+      ok: false,
+      response: jsonError(
+        ASSIGNED_PROXY_UNAVAILABLE.status,
+        ASSIGNED_PROXY_UNAVAILABLE.error,
+        "proxy_unavailable"
+      ),
+    }),
+    ownerApiKeyId(params.record.ownerKeyId)
+  );
+}
 
+async function sendBoundUpstreamRequest(
+  params: BoundUpstreamCall,
+  bound: Extract<Awaited<ReturnType<typeof resolveBoundConnectionCredentials>>, { ok: true }>
+): Promise<BoundUpstreamResult> {
   const url = buildPublicUpstreamResponsesUrl(
     bound.connection.providerSpecificData?.baseUrl,
     params.record.provider,

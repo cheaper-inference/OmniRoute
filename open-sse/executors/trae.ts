@@ -64,6 +64,16 @@ function flattenQuery(messages: ChatMessage[]): string {
   return JSON.stringify([{ type: "text", data: { content: text } }]);
 }
 
+function eventStreamReader(res: Response) {
+  if (res.ok && res.body) return res.body.getReader();
+  // Only HTTP errors count as upstream failures for proxy health.
+  if (!res.ok) {
+    const sink = currentAppliedProxySink();
+    if (sink) sink.upstreamStatus = res.status;
+  }
+  throw new Error(`[${res.status}] events stream failed`);
+}
+
 export class TraeExecutor extends BaseExecutor {
   constructor() {
     super("trae", PROVIDERS["trae"]);
@@ -204,19 +214,25 @@ export class TraeExecutor extends BaseExecutor {
     }
     try {
       const res = await fetch(url, { method: "GET", headers, signal: ctrl.signal });
-      if (!res.ok || !res.body) {
-        // A 2xx with no body is a local stream failure. Only a real HTTP
-        // error counts as an upstream status for proxy health.
-        if (!res.ok) {
-          const sink = currentAppliedProxySink();
-          if (sink) sink.upstreamStatus = res.status;
-        }
-        throw new Error(`[${res.status}] events stream failed`);
-      }
-      const reader = res.body.getReader();
+      const reader = eventStreamReader(res);
       const decoder = new TextDecoder();
       let buf = "";
       let ev: string | null = null;
+      const processLine = (line: string): boolean => {
+        if (line.startsWith("event:")) ev = line.slice(6).trim();
+        else if (line === "") ev = null;
+        if (!line.startsWith("data:")) return false;
+
+        const payload = line.slice(5).trim();
+        let data: JsonRecord;
+        try {
+          data = JSON.parse(payload);
+        } catch {
+          data = { _raw: payload };
+        }
+        return onEvent(ev, data);
+      };
+
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -226,20 +242,10 @@ export class TraeExecutor extends BaseExecutor {
         while ((nl = buf.indexOf("\n")) >= 0) {
           const line = buf.slice(0, nl).replace(/\r$/, "");
           buf = buf.slice(nl + 1);
-          if (line.startsWith("event:")) ev = line.slice(6).trim();
-          else if (line.startsWith("data:")) {
-            const payload = line.slice(5).trim();
-            let data: JsonRecord;
-            try {
-              data = JSON.parse(payload);
-            } catch {
-              data = { _raw: payload };
-            }
-            if (onEvent(ev, data)) {
-              await reader.cancel().catch(() => {});
-              return;
-            }
-          } else if (line === "") ev = null;
+          if (processLine(line)) {
+            await reader.cancel().catch(() => {});
+            return;
+          }
         }
       }
     } finally {

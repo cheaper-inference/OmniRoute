@@ -1,7 +1,9 @@
+import { normalizeResponsesCompletedUsage } from "../utils/responsesStreamHelpers.ts";
 import {
   copyOpenAICompatibleReasoningFields,
   getReadableReasoningValue,
 } from "../utils/reasoningFields.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import {
   hasDotsToolCalls,
   parseDotsToolCalls,
@@ -26,6 +28,7 @@ import {
 } from "./responseSanitizer/usageFields.ts";
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
 import { normalizeArrayContentChunk } from "../utils/arrayContentDelta.ts";
+import { resolveChoiceIndexes } from "../utils/choiceIndexes.ts";
 import { assignAliasCacheWrite } from "../utils/pickCacheCreationTokens.ts";
 import { stripInternalToolEnvelopeText } from "./responseSanitizer/toolEnvelope.ts";
 import { copyUrlCitationAnnotations } from "./responseSanitizer/urlCitations.ts";
@@ -57,7 +60,10 @@ const RESPONSES_EXTRA_TOP_LEVEL_FIELDS = [
 ] as const;
 
 type JsonRecord = Record<string, unknown>;
-type ParseOptions = { parseTextualReasoningTags?: boolean };
+type ParseOptions = {
+  parseTextualReasoningTags?: boolean;
+  textualToolGate?: TextualToolGate | null;
+};
 
 export const OMIT_STREAMING_CHUNK_MARKER = "__omniroute_omit_streaming_chunk";
 
@@ -187,6 +193,15 @@ export interface SanitizeOpenAIResponseOptions {
    * upstream contract uses textual tags as the native reasoning channel.
    */
   parseTextualReasoningTags?: boolean;
+  /** Which textual tool calls this request permits. Absent: the request is not known. */
+  textualToolGate?: TextualToolGate | null;
+}
+
+/** Search-grounded providers list the sources next to `choices`; without them `[1]` points nowhere. */
+function copySourceLists(source: JsonRecord, target: JsonRecord): void {
+  for (const key of ["citations", "search_results", "related_questions"]) {
+    if (Array.isArray(source[key])) target[key] = source[key];
+  }
 }
 
 export function sanitizeOpenAIResponse(
@@ -218,7 +233,10 @@ export function sanitizeOpenAIResponse(
   // Sanitize choices
   if (Array.isArray(bodyRecord.choices)) {
     sanitized.choices = bodyRecord.choices.map((choice, idx) => {
-      const sanitizedChoice = sanitizeChoice(choice, idx, { parseTextualReasoningTags });
+      const sanitizedChoice = sanitizeChoice(choice, idx, {
+        parseTextualReasoningTags,
+        textualToolGate: options.textualToolGate,
+      });
       const message = toRecord(sanitizedChoice.message);
       if (
         message &&
@@ -247,6 +265,7 @@ export function sanitizeOpenAIResponse(
   if (bodyRecord.system_fingerprint) {
     sanitized.system_fingerprint = bodyRecord.system_fingerprint;
   }
+  copySourceLists(bodyRecord, sanitized);
 
   return sanitized;
 }
@@ -356,12 +375,16 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
     const strippedContent = stripInternalReasoningPlaceholder(
       stripInternalToolEnvelopeText(msgRecord.content)
     );
+    // Reasoning tags are read from the trimmed text; a reply without them keeps its whitespace.
+    const trimmed = strippedContent.trim();
     const nativeReasoning = getReadableReasoningValue(msgRecord);
     const { content, thinking } =
       options.parseTextualReasoningTags === true && !nativeReasoning
-        ? extractThinkingFromContent(strippedContent)
-        : { content: strippedContent, thinking: null };
-    const sanitized: JsonRecord = { content: collapseExcessiveNewlines(content) };
+        ? extractThinkingFromContent(trimmed)
+        : { content: trimmed, thinking: null };
+    const sanitized: JsonRecord = {
+      content: collapseExcessiveNewlines(content === trimmed ? strippedContent : content),
+    };
     if (thinking) sanitized.reasoning_content = thinking;
     return sanitized;
   }
@@ -369,8 +392,15 @@ function sanitizeMessageContent(msgRecord: JsonRecord, options: ParseOptions = {
   return msgRecord.content !== undefined ? { content: msgRecord.content } : {};
 }
 
-function applyTextualToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
+function applyTextualToolCallSanitization(
+  sanitized: JsonRecord,
+  msgRecord: JsonRecord,
+  gate?: TextualToolGate | null
+): void {
+  if (gate?.off) return;
   const textualToolCall = parseTextualToolCallContent(sanitized.content);
+  // A call the request does not permit stays text.
+  if (textualToolCall && gate && !gate.may(textualToolCall.name)) return;
   if (textualToolCall && !msgRecord.tool_calls) {
     sanitized.content = null;
     sanitized.tool_calls = [
@@ -394,11 +424,12 @@ function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRec
   // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
   // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
   const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  const visible = dotsResult.content.trim() ? dotsResult.content : null;
   if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
     sanitized.tool_calls = dotsResult.toolCalls;
   } else if (dotsResult.content !== sanitized.content) {
-    sanitized.content = dotsResult.content || null;
+    sanitized.content = visible;
   }
 }
 
@@ -425,7 +456,7 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
   copyOpenAICompatibleReasoningFields(msgRecord, sanitized);
   scrubDotsFromReasoning(sanitized);
   copyUrlCitationAnnotations(msgRecord, sanitized);
-  applyTextualToolCallSanitization(sanitized, msgRecord);
+  applyTextualToolCallSanitization(sanitized, msgRecord, options.textualToolGate);
 
   if (msgRecord.tool_calls) {
     sanitized.tool_calls = Array.isArray(msgRecord.tool_calls)
@@ -575,7 +606,12 @@ function sanitizeResponsesUsage(usage: unknown): unknown {
   sanitized.output_tokens = outputTokens;
   sanitized.total_tokens = totalTokens;
 
-  return normalizeResponsesContextUsage(sanitized);
+  const event = {
+    type: "response.completed",
+    response: { usage: normalizeResponsesContextUsage(sanitized) },
+  };
+  normalizeResponsesCompletedUsage(event);
+  return event.response.usage;
 }
 
 /**
@@ -1137,12 +1173,11 @@ export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string |
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {
-    sanitized.choices = parsedRecord.choices.map((choice) => {
-      const c: JsonRecord = { index: 0 };
+    const indexes = resolveChoiceIndexes(parsedRecord.choices);
+    sanitized.choices = parsedRecord.choices.map((choice, position) => {
       const choiceRecord = toRecord(choice);
+      const c: JsonRecord = { index: indexes?.[position] ?? toNumber(choiceRecord?.index) ?? 0 };
       if (!choiceRecord) return c;
-
-      c.index = toNumber(choiceRecord.index) ?? 0;
 
       if (choiceRecord.delta !== undefined) {
         const deltaRecord = toRecord(choiceRecord.delta);
@@ -1211,6 +1246,7 @@ export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string |
   if (parsedRecord.system_fingerprint) {
     sanitized.system_fingerprint = parsedRecord.system_fingerprint;
   }
+  copySourceLists(parsedRecord, sanitized);
 
   return sanitized;
 }

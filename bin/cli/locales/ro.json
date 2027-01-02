@@ -5,6 +5,8 @@
     "authRequired": "Autentificare necesară. Setați OMNIROUTE_API_KEY sau rulați: omniroute setup",
     "rateLimited": "Limita de cereri depășită. Încercați din nou după {seconds}s.",
     "timeout": "Cererea a expirat după {ms}ms.",
+    "timeoutWrite": "Solicitarea a expirat după {ms} ms. Este posibil ca acțiunea să fi fost deja făcută. Verificați înainte de a rula comanda din nou.",
+    "timeoutInvalid": "Ignorând {name} {value}: trebuie să fie un număr întreg de milisecunde.",
     "success": "Gata.",
     "yes": "da",
     "no": "nu",
@@ -13,12 +15,31 @@
     "cancelled": "Anulat.",
     "jsonOpt": "Ieșire ca JSON",
     "yesOpt": "Omite confirmarea",
-    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv.",
+    "positiveIntegerRequired": "Trebuie să fie un număr întreg pozitiv.",
     "starHint": "★ OmniRoute este gratuit. Dacă a ajutat, o stea îi ajută pe alții să o găsească: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` funcționează numai pe această mașină, dar ținta este {server}. Nu s-a schimbat nimic.",
+    "useThere": "  Pentru acel server, rulați: `omniroute {alternative}`",
+    "runOnThatMachine": "  Pentru acel server, rulați-l pe acea mașină.",
+    "runHere": "  Pentru această mașină, utilizați: --base-url {url}",
+    "actsHere": "`omniroute {command}` acționează pe această mașină, nu pe {server}.",
+    "needsValue": "--base-url și --context au nevoie de o valoare. Nu s-a schimbat nimic."
   },
   "setup": {
     "title": "Configurare OmniRoute",
+    "database": "Baza de date: {path}",
+    "askPassword": "Setați acum o parolă de administrator?",
     "passwordPrompt": "Parolă de administrator",
+    "confirmPassword": "Confirmați parola",
+    "passwordMismatch": "Parolele nu se potrivesc.",
+    "passwordTooShort": "Parola trebuie să aibă cel puțin 8 caractere.",
+    "passwordSkipped": "Configurarea parolei a fost omisă. Conectarea la tabloul de bord rămâne dezactivată.",
+    "askProvider": "Adăugați primul dvs. furnizor acum?",
+    "chooseProvider": "Alegeți un furnizor:",
+    "provider": "Furnizor",
+    "providerApiKey": "cheie de acces API pentru {name}",
+    "providerApiKeyRequired": "Este necesară cheia API de la furnizor. Folosiți --api-key sau setați OMNIROUTE_API_KEY.",
     "providerPrompt": "Furnizor implicit (lăsați necompletat pentru a omite)",
     "done": "Configurare finalizată",
     "passwordSet": "Parola de administrator a fost configurată",
@@ -27,8 +48,10 @@
     "testPassed": "Testul furnizorului a reușit",
     "testFailed": "Testul furnizorului a eșuat: {error}",
     "loginEnabled": "Autentificare: activată (parolă actualizată)",
+    "loginUnchanged": "Conectare: activată",
     "loginDisabled": "Autentificare: dezactivată",
     "providerInfo": "Furnizor: {info}",
+    "providerSkipped": "Furnizor: omis",
     "opencode": "Instalați și configurați pachetul @omniroute/opencode-plugin inclus pentru OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Gestionează bugetele de costuri",
+      "unknownKey": "Nicio cheie API nu are numele sau ID „{scope}”. Fiecare buget aparține unei chei API.",
+      "ambiguousKey": "Mai multe chei API sunt denumite „{scope}”. Utilizați unul dintre aceste IDs: {ids}",
       "set": {
-        "scope": "Domeniul bugetului (implicit: global)",
-        "period": "Perioada bugetului: daily|weekly|monthly (implicit: monthly)"
+        "key": "Numele sau ID cheii API de limitat",
+        "period": "Perioada bugetului: daily|weekly|monthly (implicit: monthly)",
+        "invalidAmount": "Sumă nevalidă: {amount}. Utilizați un număr peste 0 sau rulați `omniroute usage budget reset <key>` pentru a elimina limitele.",
+        "limitEnded": "Avertisment: limita {period} de ${limit} pe „{name}” nu se mai aplică. A venit din limita zilnică. Pentru a-l seta din nou, rulați: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Eliminați fiecare limită de buget pentru „{name}”? Se pierd și pragul de avertizare și timpul de resetare."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtrează jurnalele după cheia API"
     },
     "utilization": {
-      "description": "Afișează indicatorii de utilizare a cheii API",
-      "api_key": "Filtrează după cheia API"
+      "description": "Afișează indicatorii de utilizare a cheii API"
     },
     "history": {
       "description": "Afișează istoricul solicitărilor",
@@ -225,7 +254,7 @@
     "description": "Afișează raportul de costuri cu defalcare după furnizor, model, combinație sau cheie API",
     "period": "Interval de timp: 1d|7d|30d|90d|ytd|all (implicit: 30d)",
     "since": "Data de început (format ISO, de ex. 2026-01-01) — suprascrie --period",
-    "until": "Data de sfârșit (format ISO)",
+    "until": "Data de încheiere (format ISO); o dată fără oră, de exemplu 2026-01-31, include acea zi întreagă în UTC",
     "group_by": "Grupează rezultatele după: provider|model|api-key|combo|day (implicit: provider)",
     "api_key_filter": "Filtrează după o anumită cheie API",
     "limit": "Numărul maxim de rânduri afișate (implicit: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Suprascrieți datele curente cu copia de rezervă din {ts}?",
     "createDescription": "Creează o copie de rezervă a datelor OmniRoute",
     "nameOpt": "Nume personalizat pentru copia de rezervă",
-    "cloudOpt": "Încarcă copia de rezervă în spațiul de stocare în cloud",
     "encryptOpt": "Criptează copia de rezervă cu AES-256-GCM",
     "keyFileOpt": "Calea către fișierul care conține fraza de acces pentru criptare",
     "excludeOpt": "Exclude fișierul care corespunde modelului (opțiune repetabilă)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Fraza de acces pentru criptare:",
     "noPassphrase": "Fraza de acces este obligatorie pentru copia de rezervă criptată.",
     "restoreDecryptFailed": "Backup- {name} nu a putut fi decriptat (frază de acces greșită sau fișier deteriorat); nimic nu s-a schimbat.",
-    "cloudFailed": "Avertisment: încărcarea în cloud a eșuat. Copia de rezervă locală a fost salvată.",
-    "cloudUploaded": "Copia de rezervă a fost încărcată în cloud: {url}",
+    "cloudRefused": "--cloud nu funcționează și acum este refuzat. Nu s-a făcut nimic. Fără el, backup-ul este păstrat pe această mașină.",
     "auto": {
       "title": "Programarea copiilor de rezervă",
       "enableDescription": "Activează copiile de rezervă automate programate",
@@ -354,9 +381,18 @@
     "saved": "Rezultatele au fost salvate în {path}",
     "compareTitle": "Compararea modelelor",
     "compareMinTwo": "Sunt necesare cel puțin două modele pentru --compare (separate prin virgulă)",
-    "noProviders": "Nu este configurat niciun furnizor. Adaugă unul cu: omniroute keys add"
+    "noProviders": "Nu au fost configurați furnizori. Adăugați unul cu: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Verificați sau aplicați actualizările OmniRoute",
+    "title": "Actualizare OmniRoute",
+    "current": "Versiunea curentă: {version}",
+    "latest": "Ultima versiune: {version}",
+    "currentUnknown": "Nu s-a putut determina versiunea actuală",
+    "latestUnknown": "Nu s-a putut verifica ultima versiune. Este disponibil npm?",
+    "applyHint": "Rulați `omniroute update --apply` pentru a instala automat.",
+    "confirm": "Continuați cu actualizarea la {latest}?",
+    "backupFailed": "Nu s-a putut crea copia de rezervă. Actualizarea a fost anulată.",
     "checking": "Se verifică dacă există actualizări...",
     "upToDate": "Versiunea este deja actualizată ({version}).",
     "available": "Actualizare disponibilă: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Gestionează politicile de autorizare OmniRoute",
+    "description": "Vedeți identificatorii blocați după încercări eșuate",
     "list": {
-      "description": "Listează politicile",
-      "kind": "Filtrează după tip (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtrează după domeniu (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Obține detaliile politicii după ID"
-    },
-    "create": {
-      "description": "Creează o politică dintr-un fișier JSON",
-      "file": "Calea către fișierul JSON al politicii"
-    },
-    "update": {
-      "description": "Actualizează o politică dintr-un fișier JSON",
-      "file": "Calea către fișierul JSON al politicii"
-    },
-    "delete": {
-      "description": "Șterge o politică după ID",
-      "yes": "Omite solicitarea de confirmare"
-    },
-    "evaluate": {
-      "description": "Evaluare simulată a politicii (cod de ieșire 0=permis, 4=respins)",
-      "api_key": "Cheia API de evaluat",
-      "action": "Acțiunea de verificat (de ex., chat, embed, admin)",
-      "resource": "Calea sau identificatorul resursei",
-      "context": "Context suplimentar ca obiect JSON"
+      "description": "Listați identificatorii blocați"
     },
     "export": {
-      "description": "Exportă toate politicile într-un fișier JSON"
-    },
-    "import": {
-      "description": "Importă politicile dintr-un fișier JSON",
-      "overwrite": "Suprascrie politicile existente cu același ID"
+      "description": "Exportați identificatorii blocați într-un fișier JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Numărul de linii de jurnal de afișat",
     "typeRequired": "Tipul tunelului este obligatoriu.",
     "noLogs": "Nu sunt disponibile jurnale.",
-    "notAvailable": "Informațiile despre tunel nu sunt disponibile.",
-    "noTunnels": "Nu există tuneluri active.",
+    "approveFirst": "Tailscale are nevoie de aprobarea ta mai întâi. Deschideți {url} și încercați din nou.",
+    "notOpened": "Tunelul nu s-a deschis.",
+    "stillOpen": "Tunelul este încă deschis.",
+    "tailscaleStopWarning": "Aceasta închide OmniRoute Funnel. Dacă OmniRoute a pornit Tailscale pe această mașină, se oprește și Tailscale și este posibil să pierdeți accesul la distanță prin intermediul acestuia. Un Tailscale care rula deja continuă să ruleze.",
+    "openElsewhere": "Un alt program menține portul 443 al acestei mașini deschis la internet.",
+    "closedPort": "Funnel este acum dezactivat pentru întregul port 443, inclusiv pentru intrările altor programe.",
+    "daemonNeedsPassword": "Tailscale pornit de OmniRoute încă rulează. Pentru a-l opri, porniți și opriți Funnel în tabloul de bord cu parola sudo completată.",
+    "daemonUnverified": "Tailscale poate încă rula. OmniRoute îl oprește numai atunci când poate confirma că a pornit.",
+    "daemonKeptInUse": "Tailscale încă rulează pentru că prin ea se servește altceva.",
     "infoTitle": "Informații despre tunel: {type}",
     "rotated": "URL-ul tunelului a fost schimbat: {url}",
     "confirmRotate": "Schimbi URL-ul tunelului {type}? (va fi generat un URL nou)"
@@ -553,7 +568,7 @@
     "description": "Accesați jurnalele de conformitate și de audit MCP",
     "source": "Sursa jurnalului: all|compliance|mcp (implicit: all)",
     "since": "Returnează intrările începând de la acest marcaj temporal (ISO 8601)",
-    "until": "Returnează intrările până la acest marcaj temporal (ISO 8601)",
+    "until": "Doar jurnalul de conformitate: returnează intrări până la acest marcaj temporal (ISO 8601); o singură dată include acea zi întreagă în UTC",
     "tail": {
       "description": "Afișează intrările recente din jurnalul de audit",
       "follow": "Urmărește continuu intrările noi (interogare la 2s)",
@@ -583,8 +598,7 @@
       "description": "Listează abilitățile instalate",
       "type": "Filtrează după tip (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Afișează numai abilitățile activate",
-      "disabled": "Afișează numai abilitățile dezactivate",
-      "api_key": "Filtrează după cheia API"
+      "disabled": "Afișează numai abilitățile dezactivate"
     },
     "get": {
       "description": "Obține detalii despre o abilitate după ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Pornește o rulare de evaluare pentru o suită",
-      "model": "ID-ul modelului de evaluat (implicit: auto)",
+      "model": "Modelul ID de evaluat (implicit: modelele suitei)",
       "combo": "Forțează o anumită combinație după nume",
-      "concurrency": "Numărul de eșantioane procesate simultan (implicit: 4)",
-      "tag": "Etichetează această rulare pentru filtrare ulterioară",
-      "watch": "Urmărește progresul rulării până la finalizare"
+      "concurrency": "Ignorat. Acceptat pentru ca scripturile vechi să continue să funcționeze",
+      "tag": "Ignorat. Acceptat pentru ca scripturile vechi să continue să funcționeze",
+      "watch": "Ignorat. Acceptat pentru ca scripturile vechi să continue să funcționeze",
+      "waiting": "Conducerea suită. Acest lucru poate dura câteva minute. Ctrl + C oprește așteptarea, dar serverul termină rularea."
     },
     "list": {
       "description": "Listează rulările de evaluare",
@@ -846,7 +861,7 @@
     "output": "Format de ieșire (table, json, jsonl, csv)",
     "quiet": "Suprimă ieșirile neesențiale",
     "no_color": "Dezactivează ieșirea colorată",
-    "timeout": "Timeout cereri HTTP în milisecunde",
+    "timeout": "Timeout pentru cererea HTTP, în milisecunde. Dacă nu este setat acesta sau OMNIROUTE_HTTP_TIMEOUT_MS, chat și repl așteaptă 21 de minute, chat --stream așteaptă 30 de secunde anteturile de răspuns, iar eval run nu are limită",
     "api_key": "Cheie API pentru serverul OmniRoute",
     "base_url": "URL de bază al serverului OmniRoute",
     "context": "Contextul/profilul serverului pentru această comandă",
@@ -928,6 +943,75 @@
       "limit": "Număr maxim de rezultate"
     }
   },
+  "review": {
+    "description": "Examinați un patch selectat la nivel local sau deschideți o cerere de extragere prin contul dvs. GitHub CLI",
+    "local": "Deschideți o corecție Git pe acest computer fără a contacta GitHub",
+    "list": "Afișați recenzii recente, fixate, scrise sau solicitate",
+    "filter": "Alegeți `recent`, `pinned`, `authored` sau `requested`",
+    "show": "Deschideți o solicitare de extragere și salvați diferența verificată în spațiul de stocare local privat",
+    "pin": "Fixați această solicitare de extragere pentru utilizatorul GitHub activ",
+    "remove": "Anulați fixarea acestei solicitări de extragere pe acest computer",
+    "expand": "Afișați patch-urile fișierelor de testare și datele de testare",
+    "draft": "Salvați o versiune nefinalizată privată împotriva comenzii principale afișate",
+    "drafts": "Restaurați schițele salvate la acest cap sau o versiune mai veche selectată",
+    "discard": "Ștergeți un proiect local prin ID",
+    "revision": "Cap complet de 40 de caractere de `omniroute review show`",
+    "input": "UTF-8 care conține comentariul sau textul de înlocuire",
+    "path": "Calea curentă a fișierului în cererea de extragere",
+    "line": "Linia finală în bucata selectată",
+    "start": "Prima linie pentru un comentariu pe mai multe rânduri",
+    "side": "RIGHT pentru fișierul curent sau LEFT pentru fișierul anterior",
+    "asSuggestion": "Tratați fișierul de intrare ca pe un înlocuitor. Un fișier gol propune ștergerea.",
+    "copy": "Imprimați înlocuirea unei sugestii curente ID de la `omniroute review show`",
+    "submit": "Previzualizați o recenzie dintr-o schiță salvată și trimiteți-o numai după confirmare",
+    "event": "Alegeți `comment`, `approve` sau `request-changes`",
+    "labels": "Căutați etichetele de depozit existente",
+    "search": "Filtrați numele etichetelor după text",
+    "label": "Previzualizează adăugarea sau eliminarea unei etichete existente",
+    "confirm": "Repetați comanda cu codul exact din previzualizare",
+    "pending": "Inspectați o operațiune GitHub restante înainte de a încerca din nou",
+    "resolve": "Înregistrați un rezultat verificat ca `applied` sau `not-applied`. Acest lucru schimbă doar starea locală.",
+    "localHeading": "Patch local · acțiuni de la distanță dezactivate",
+    "collapsed": "Patch de testare ascuns. Folosiți --expand-tests pentru a o afișa.",
+    "noPatch": "Fișier binar sau patch text indisponibil",
+    "stale": "Diferență învechită · acțiunile de la distanță dezactivate",
+    "current": "Ultimul commit",
+    "base": "Commit de bază",
+    "checks": "Verificări automate",
+    "activeLabels": "Etichete",
+    "depends": "Depinde de",
+    "partial": "Panoul arată un set limitat de verificări, etichete sau discuții. Deschideți GitHub pentru lista completă.",
+    "readOnly": "Numai citire",
+    "outstanding": "Discuții nerezolvate",
+    "outdated": "Ancoră învechită sau neverificată",
+    "suggestion": "Sugestie",
+    "original": "Liniile curente",
+    "replacement": "Înlocuire",
+    "deleteLines": "Eliminați aceste linii",
+    "command": "Verificarea cererii de revizuire.",
+    "loading": "Verificarea contului activ GitHub și a depozitului.",
+    "localOnly": "Citirea patch-ului selectat local.",
+    "confirmNotice": "Verificați contul, revizuirea și conținutul. Repetați această comandă cu --confirm și codul afișat pentru a o trimite.",
+    "submitted": "GitHub a recunoscut schimbarea.",
+    "failedRefresh": "Nu s-a putut reîmprospăta diferența. Se afișează ultimul comitere verificat.",
+    "error": {
+      "file": "Verificați patch-ul UTF-8 sau fișierul nefinalizat și dimensiunea acestuia.",
+      "target": "Folosiți owner/repository și un număr pozitiv de cerere de tragere.",
+      "github": "GitHub nu a returnat un rezultat utilizabil. Verificați contul gh existent și accesul la depozit.",
+      "owner": "Utilizatorul sau depozitul activ GitHub -au schimbat. Deschide din nou recenzia.",
+      "anchor": "Alegeți o sugestie curentă ID sau linii adiacente într-o singură bucată. Sugestiile au nevoie de linii curente din dreapta.",
+      "changed": "Rândurile de comitere, sugestie sau selectate s-au schimbat. Deschide cea mai recentă recenzie înainte de a continua.",
+      "staleView": "Recenzia salvată este învechită. Așteptați o reîmprospătare cu succes înainte de a scrie.",
+      "limit": "Această examinare depășește limitele panelului local. Deschideți-l în GitHub.",
+      "permission": "Acest cont nu poate efectua această acțiune aici. Verificați starea contului și extrageți cererea.",
+      "event": "Alegeți o acțiune acceptată. Aprobarile și cererile de modificare necesită un proiect general.",
+      "label": "Alegeți o etichetă existentă a cărei stare actuală permite această modificare.",
+      "confirmation": "Confirmarea nu se potrivește cu recenzia curentă. Solicitați o nouă previzualizare.",
+      "busy": "O altă acțiune de examinare deține blocarea chitanței. Așteptați să se termine. Dacă a fost întrerupt, urmați pașii de recuperare din ghidul de revizuire CLI.",
+      "unconfirmed": "Rezultatul este incert. Utilizați `omniroute review pending`, verificați GitHub și înregistrați rezultatul cu `omniroute review resolve` înainte de a reîncerca.",
+      "failed": "Nu s-a putut finaliza acțiunea de examinare. Verificați intrările, permisiunile locale și accesul GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Gestionează datele de preț pentru modele",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Deblocați cu GitHub. Introduceți {userCode} la {verificationUri}.",
       "unlocked": "Deblocat ca @{login}. Mulțumesc pentru stea.",
       "unlockedStatus": "Radarul este deblocat.",
-      "locked": "Radarul este blocat. Rulați steaua radar omnirută pentru a o debloca.",
+      "locked": "Radar este blocat. Pentru a-l debloca, rulați: omniroute radar star",
       "announced": "Radarul va necesita o stea GitHub de la {enforceAfter}.",
       "notRequired": "Radarul nu necesită în prezent o stea GitHub.",
       "forgotten": "Autorizarea stelei radar a fost aprobată.",
@@ -974,9 +1058,9 @@
       "expired": "autorizația GitHub a expirat. Rulați comanda din nou.",
       "denied": "autorizația GitHub a fost refuzată.",
       "tryLater": "Verificarea stelei radar este temporar indisponibilă. Încercați din nou mai târziu.",
-      "tokenInvalid": "Autorizați din nou GitHub cu steaua radar omniroute.",
+      "tokenInvalid": "Autorizați din nou GitHub cu: omniroute radar star",
       "notConfigured": "autentificarea GitHub nu este configurată pe serverul local.",
-      "loginRequired": "Rulați stea radar omniroute pentru a autoriza GitHub.",
+      "loginRequired": "Pentru a autoriza GitHub, rulați: omniroute radar star",
       "conflictingOptions": "Alegeți doar unul dintre --status, --forget sau --recheck.",
       "error": "Nu s-a putut finaliza deblocarea stelelor radar."
     }
@@ -1024,19 +1108,16 @@
       "enabled": "Afișează numai nodurile activate"
     },
     "add": {
-      "provider": "Numele furnizorului",
+      "provider": "Prefixul modelelor nodului, ca în <prefix>/<model>",
       "baseUrl": "URL-ul de bază al nodului",
-      "name": "Numele nodului",
-      "weight": "Ponderea pentru echilibrarea încărcării",
-      "region": "Eticheta regiunii",
+      "name": "Numele nodului (implicit: valoarea --provider)",
+      "type": "Care API vorbeste nodul",
+      "apiType": "OpenAI API pe care îl servește nodul (chat, responses, embeddings, ...)",
       "authHeader": "Antet de autentificare personalizat (key=value)"
     },
     "update": {
       "baseUrl": "Noul URL de bază",
-      "name": "Noul nume",
-      "weight": "Pondere nouă",
-      "region": "Regiune nouă",
-      "enabled": "Activați sau dezactivați (true|false)"
+      "name": "Noul nume"
     },
     "remove": {
       "yes": "Omiteți confirmarea"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nu există combinații configurate.",
     "confirmDelete": "Ștergi combinația {name}?",
     "suggest": {
-      "description": "Sugerează cea mai bună combinație pentru o sarcină folosind evaluarea AI",
-      "task": "Descrierea sarcinii",
-      "maxCost": "Cost maxim per cerere în USD",
-      "maxLatencyMs": "Latență maximă în milisecunde",
-      "weights": "Ponderi de evaluare JSON, de ex. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Sugerați cea mai bună combinație pentru un tip de sarcină",
+      "task": "Tip de sarcină: coding, review, planning, analysis, debugging, documentation",
       "top": "Numărul de candidați de top de afișat (implicit: 5)",
       "explain": "Afișează justificarea în stderr",
       "switch": "Activează combinația clasată pe primul loc"
@@ -1292,9 +1370,7 @@
     "filter": "Filtrează după nivel (error,warn,info) — valori separate prin virgulă",
     "lines": "Numărul de linii de preluat",
     "timeout": "Timpul de expirare al conexiunii în ms",
-    "baseUrl": "URL-ul de bază al API-ului OmniRoute",
     "requestId": "Filtrează după ID-ul solicitării",
-    "apiKey": "Filtrează după cheia API",
     "combo": "Filtrează după numele combinației",
     "status": "Filtrează după codul de stare HTTP",
     "durationMin": "Durata minimă a solicitării în ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Trimiteți o conversație sau pregătiți un arbore de lucru Git separat pe acest computer",
+    "worktree": "Bifurcați într-un nou arbore de lucru. În mod implicit, previzualizați un arbore de lucru curat al HEAD curent.",
+    "directory": "Creați arborele de lucru pe această nouă cale în afara oricărui depozit",
+    "compare": "Comparați commit-ul de bază cu referința de urmărire locală pentru HEAD din depozitul de la distanță",
+    "include": "Copiați acest fișier modificat în raport cu rădăcina depozitului. Repetați pentru mai multe fișiere.",
+    "confirm": "Confirmați previzualizarea exactă repetând comanda cu codul acesteia",
+    "status": "Verificați arborele de lucru, ramura, fișierele și ultimul instantaneu salvat",
+    "restore": "Finalizați un arbore de lucru confirmat anterior fără a înlocui editările locale",
+    "chat": "Furnizați o sesiune locală Claude Code sau începeți un nou chat cu un fragment aprobat.",
+    "resume": "Bifurcați această sesiune locală Claude Code din profilul și spațiul de lucru selectat",
+    "resumeAt": "Trimiteți acest mesaj completat al asistentului Claude. Implicit la ultima tură.",
+    "launch": "Începeți o nouă sesiune Claude Code într-un arbore de lucru verificat",
+    "profile": "Profil Claude Code sub ~/.claude/profiles",
+    "model": "ID-ul modelului OmniRoute",
+    "handoff": "Fișierul JSON care conține doar conversația vizibilă aprobată apare la mesajul ales",
+    "review": "Examinați previzualizarea. Pentru a continua, repetați această comandă cu --confirm și codul afișat.",
+    "clean": "Noul arbore de lucru nu va include nicio modificare în așteptare.",
+    "transferNotice": "Doar modificările enumerate vor fi copiate. Ștergerile se aplică numai noului arbore de lucru.",
+    "starting": "Verificarea previzualizării înainte de a începe o nouă sesiune Claude Code.",
+    "inspect": "Verificați `omniroute fork status` înainte de a reîncerca. Un arbore de lucru incomplet poate avea nevoie `omniroute fork restore`.",
+    "progress": {
+      "setup": "Verificarea sursei și rezervarea noului arbore de lucru.",
+      "reserve": "Verificarea directorului de destinație.",
+      "register": "Înregistrarea arborelui de lucru aprobat cu Git.",
+      "registered": "Verificarea dreptului de proprietate asupra arborelui de lucru Git.",
+      "publish": "Salvarea fișierului selectat după verificarea conținutului acestuia.",
+      "checkout": "Restaurarea fișierelor urmărite lipsă.",
+      "transfer": "Verificarea și copierea modificărilor selectate.",
+      "verify": "Verificarea ramurii, HEAD, indexului și fișierelor.",
+      "restore": "Verificarea arborelui de lucru salvat și a proprietarului acestuia."
+    },
+    "error": {
+      "name": "Folosiți un nume simplu cu litere, cifre, puncte, litere de subliniere sau cratime.",
+      "path": "Utilizați o cale locală în sistemul de operare curent.",
+      "git": "Git nu a putut verifica acest depozit sau arbore de lucru. Verificați Git, accesul la depozit și orice operațiuni active.",
+      "repository": "Instalați Git și rulați această comandă într-un depozit de lucru.",
+      "base": "Depozitul are nevoie de un commit HEAD valid.",
+      "submodules": "Commit-ul selectat conține submodule. Alegeți un commit fără submodule sau gestionați acest arbore de lucru în Git.",
+      "restoreSource": "Rulați `omniroute fork status` pentru a vedea comiterea salvată și ramura sursă. Restaurați acea ramură și revizuire înainte de a reîncerca `omniroute fork restore`.",
+      "remote": "Depozitul de la distanță selectat nu are nicio referință de urmărire implicită locală utilizabilă. Verificați-i HEAD.",
+      "destination": "Alegeți un nou nume de ramură și o nouă cale în afara tuturor depozitelor.",
+      "storage": "Setați DATA_DIR la un director privat în afara sursei și destinației.",
+      "receipt": "Nicio înregistrare reluabilă nu se potrivește cu acest arbore de lucru și sursă. Verificați `omniroute fork status` și `git worktree list`.",
+      "exists": "Există deja o înregistrare pentru acest nume. Verificați `omniroute fork status` sau alegeți alt nume.",
+      "stale": "Previzualizarea s-a schimbat. Rulați comanda din nou fără --confirm și examinați noul rezultat.",
+      "file": "Alegeți fișierele obișnuite modificate. Căile private, generate, ignorate, legate sau supradimensionate sunt excluse.",
+      "changed": "Arborele de lucru diferă de instantaneul său salvat. Inspectați-l în Git înainte de a continua.",
+      "incomplete": "Arborele de lucru este incomplet. Verificați `omniroute fork status`. Dacă crearea sa a fost întreruptă, utilizați `omniroute fork restore`.",
+      "locked": "Git este ocupat. Așteptați ca operațiunea de menținere a blocării indexului să se termine.",
+      "busy": "Se execută o altă operațiune de furcă. Așteptați să se termine, apoi verificați `omniroute fork status`.",
+      "restart": "Este în curs de repornire desktop. Reîncercați după ce OmniRoute se redeschide.",
+      "review": "Verificați proprietarul furcii, permisiunile fișierelor și `git worktree list`. Păstrați orice modificări. Reîncercați numai după ce ați confirmat că operațiunea anterioară s-a oprit.",
+      "handoff": "Verificați fragmentul vizibil, mesajul final ID și dimensiunea acestuia.",
+      "offerHandoff": "Nu s-a putut verifica sesiunea Claude, turnul selectat sau asistența pentru clienți. Pentru o nouă sesiune, omiteți --resume și --resume-session-at și utilizați --handoff cu un extras aprobat.",
+      "model": "Alegeți un model OmniRoute ID valid.",
+      "gateway": "Verificați contextul selectat. Utilizați un gateway HTTPS sau un server de loopback local.",
+      "native": "Instalați executabilul nativ Claude Code pe Windows.",
+      "child": "Claude Code a ieșit cu o eroare. Verificați instalarea nativă și profilul selectat.",
+      "failed": "Nu s-a putut termina operația. Verificați permisiunile fișierelor, formatul de intrare și blocările active."
+    },
+    "debug": "Verificarea cererii locale de furcă.",
+    "debugHook": "Verificarea evenimentului de pornire și a identității extrasului.",
+    "hookLoaded": "OmniRoute a încărcat fragmentul aprobat în această nouă sesiune.",
+    "hookRejected": "OmniRoute nu a putut verifica acest transfer. Previzualizează-l din nou."
+  },
   "repl": {
     "description": "REPL interactiv cu LLM, în mai multe etape",
     "model": "Modelul de utilizat (implicit: automat)",
@@ -1355,8 +1497,8 @@
     "token": "Tokenul pe care clientul Claude trebuie să îl trimită (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nu este accesibil la {port}. Pornește-l cu 'omniroute serve'.",
     "notFound": "CLI-ul 'claude' nu a fost găsit în PATH.",
-    "toolsHelp": "Lansați un instrument de codare (pornește automat gateway-ul, lista de modele de la furnizorii dvs. conectați): omniroute lansare <tool> [opțiuni] [-- toolArgs...] omniroute lansare --list list instrumente lansabile omniroute lansare <tool> --help opțiuni pentru lansarea unui instrument (--model, --all-models, ...) Fără opțiunile de lansare de mai sus a instrumentului Claudede pre Start (numele instrumentului de lansare).",
-    "gatewayDescription": "Inspectați sau controlați gateway-ul pe care a început lansarea omniroute"
+    "toolsHelp": "Lansați un instrument de programare (pornește automat gateway-ul; lista de modele provine de la furnizorii dvs. conectați):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Enumerați instrumentele care pot fi lansate\n  omniroute launch <tool> --help    Opțiuni pentru lansarea unui instrument (--model, --all-models, ...)\n\nFără un nume de instrument, `launch` pornește Claude Code cu opțiunile de mai sus (învechit).",
+    "gatewayDescription": "Inspectați sau controlați gateway-ul pornit de omniroute launch"
   },
   "run": {
     "description": "Lansează o țintă CLI acceptată prin OmniRoute"

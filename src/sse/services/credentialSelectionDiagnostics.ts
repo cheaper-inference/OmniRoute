@@ -114,6 +114,19 @@ export function formatConnectionPrefixesForLog(ids: Iterable<string>, max = 6): 
   return prefixes.length > 0 ? prefixes.join(",") : "none";
 }
 
+/** Class names and counts only: say why accounts were filtered out without ids or key state. */
+export function summarizeRejections(connectionFilterStatus: ReadonlyMap<string, string>) {
+  const rejectReasons: Record<string, number> = {};
+  for (const status of connectionFilterStatus.values()) {
+    if (status !== "available") rejectReasons[status] = (rejectReasons[status] ?? 0) + 1;
+  }
+  const rejectSummary = Object.entries(rejectReasons)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([reason, count]) => `${reason}=${count}`)
+    .join(", ");
+  return { rejectReasons, rejectSummary };
+}
+
 export function logCredentialPoolState(
   provider: string,
   state: {

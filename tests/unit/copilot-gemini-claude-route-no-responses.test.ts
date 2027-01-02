@@ -42,17 +42,15 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
       "claude-haiku-4.5",
       "claude-sonnet-5",
       "claude-fable-5.1",
-      "claude-opus-5",
       "claude-opus-4.8",
-      "claude-opus-4.8-fast",
     ]) {
       assert.equal(exec.buildUrl(id, false), MESSAGES_URL, `${id} must route to /v1/messages`);
     }
   });
 
-  it("routes registered Gemini Copilot models to chat/completions", () => {
+  it("routes Gemini Copilot models to chat/completions", () => {
     const exec = new GithubExecutor();
-    for (const id of ["gemini-3.8-flash"]) {
+    for (const id of ["gemini-4-hydrogen"]) {
       assert.equal(exec.buildUrl(id, false), CHAT_URL, `${id} must route to chat/completions`);
     }
   });
@@ -60,10 +58,12 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
   it("still avoids /responses if a Claude/Gemini model is wrongly tagged openai-responses", () => {
     const exec = new GithubExecutor();
     const claude = getGithubModel("claude-sonnet-5");
-    const gemini = getGithubModel("gemini-3.8-flash");
+    // The Copilot catalog has no Gemini entry today, so this one exists only for the test.
+    const gemini: RegistryModel = { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" };
+    const catalog = PROVIDER_MODELS["gh"];
+    catalog.push(gemini);
 
     const originalClaude = claude.targetFormat;
-    const originalGemini = gemini.targetFormat;
     try {
       // Simulate a future misconfiguration. The guard must still hold: Claude
       // ALWAYS resolves to the native /v1/messages shim (name match beats the
@@ -72,10 +72,10 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
       gemini.targetFormat = "openai-responses";
 
       assert.equal(exec.buildUrl("claude-sonnet-5", false), MESSAGES_URL);
-      assert.equal(exec.buildUrl("gemini-3.8-flash", false), CHAT_URL);
+      assert.equal(exec.buildUrl("gemini-4-hydrogen", false), CHAT_URL);
     } finally {
       claude.targetFormat = originalClaude;
-      gemini.targetFormat = originalGemini;
+      catalog.splice(catalog.indexOf(gemini), 1);
     }
   });
 
@@ -85,10 +85,8 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
       "gpt-6-astra",
       "gpt-6-luna",
       "gpt-5.6-sol",
-      "gpt-5.6-terra",
       "gpt-5.6-luna",
       "mai-code-2-flash",
-      "grok-4.6",
     ]) {
       assert.equal(exec.buildUrl(id, false), RESPONSES_URL, `${id} must route to /responses`);
     }

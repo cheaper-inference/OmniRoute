@@ -79,7 +79,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "blackbox",
   "cliproxyapi",
   "dahl",
-  "empower",
   "gigachat",
   "inner-ai",
   "ironclaw",
@@ -87,7 +86,6 @@ const LOCAL_PNG_IDS_WITHOUT_PROVENANCE = [
   "lemonade",
   "linkup-search",
   "llamafile",
-  "llamagate",
   "maritalk",
   "nanobot",
   "nanogpt",
@@ -338,10 +336,12 @@ function assertCleanAudit(findings) {
   );
 }
 
-test("provider bundle retires exactly the 77 unresolved assets and keeps the generic icon", () => {
-  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78.
-  assert.equal(retiredAssetNames.length, 77);
-  assert.equal(new Set(retiredAssetNames).size, 77);
+test("provider bundle retires exactly the 75 unresolved assets and keeps the generic icon", () => {
+  // Logfare (provider removed 2026-12-17 after its shutdown) was one of the 78, and LlamaGate
+  // (removed because its API domain is not registered anymore) was one of the 77.
+  // Empower (removed because its API address does not answer anymore) was one of the 76.
+  assert.equal(retiredAssetNames.length, 75);
+  assert.equal(new Set(retiredAssetNames).size, 75);
 
   for (const assetName of retiredAssetNames) {
     assert.equal(
@@ -378,7 +378,14 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // inf-code: logomark built from the official Token Infinity InfCode vector
   // logo, with a provenance record (unresolved status, non-blocking) ships
   // in the bundle (#18820) — 151 → 152.
-  assert.equal(distributedAssets.length, 152, "all 152 non-target assets must remain");
+  // bharatcode: contributor-supplied official site icon with a provenance record
+  // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
+  // CrofAI, Galadriel, Lambda AI and the Gitlawb GMI Cloud route are retired and their
+  // icons leave the bundle — 153 → 149.
+  // NodeHelix: official team-supplied logomark with a provenance record (unresolved status,
+  // non-blocking) ships in the bundle: 149 → 150.
+  // MonsterAPI is retired and its icon leaves the bundle — 150 → 149.
+  assert.equal(distributedAssets.length, 149, "all 149 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

@@ -5,6 +5,8 @@
     "authRequired": "Autenticação necessária. Configure OMNIROUTE_API_KEY ou execute: omniroute setup",
     "rateLimited": "Limite de requisições atingido. Tente novamente em {seconds}s.",
     "timeout": "Requisição expirou após {ms}ms.",
+    "timeoutWrite": "A solicitação expirou após {ms} ms. A ação pode já ter sido realizada. Verifique antes de executar o comando novamente.",
+    "timeoutInvalid": "Ignorando {name} {value}: deve ser um número inteiro de milissegundos.",
     "success": "Concluído.",
     "yes": "sim",
     "no": "não",
@@ -13,12 +15,31 @@
     "cancelled": "Cancelado.",
     "jsonOpt": "Saída em JSON",
     "yesOpt": "Pular confirmação",
-    "positiveIntegerRequired": "O limite deve ser um número inteiro positivo.",
+    "positiveIntegerRequired": "Deve ser um número inteiro positivo.",
     "starHint": "★ OmniRoute é gratuito. Se ajudou, uma estrela ajuda outros a encontrá-lo: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` funciona apenas nesta máquina, mas o alvo é {server}. Nada foi alterado.",
+    "useThere": "  Para esse servidor, execute: `omniroute {alternative}`",
+    "runOnThatMachine": "  Para esse servidor, execute-o nessa máquina.",
+    "runHere": "  Para esta máquina, use: --base-url {url}",
+    "actsHere": "`omniroute {command}` atua nesta máquina, não em {server}.",
+    "needsValue": "--base-url e --context precisam de um valor. Nada foi alterado."
   },
   "setup": {
     "title": "Configuração do OmniRoute",
+    "database": "Banco de dados: {path}",
+    "askPassword": "Definir uma senha de administrador agora?",
     "passwordPrompt": "Senha de administrador",
+    "confirmPassword": "Confirme sua senha",
+    "passwordMismatch": "As senhas não coincidem.",
+    "passwordTooShort": "A senha deve ter pelo menos 8 caracteres.",
+    "passwordSkipped": "Configuração de senha ignorada. O login do painel permanece desativado.",
+    "askProvider": "Adicionar seu primeiro provedor agora?",
+    "chooseProvider": "Escolha um provedor:",
+    "provider": "Provedor",
+    "providerApiKey": "chave de acesso API para {name}",
+    "providerApiKeyRequired": "A chave API do provedor é obrigatória. Use --api-key ou defina OMNIROUTE_API_KEY.",
     "providerPrompt": "Provedor padrão (deixe em branco para pular)",
     "done": "Configuração concluída",
     "passwordSet": "Senha de administrador configurada",
@@ -27,8 +48,10 @@
     "testPassed": "Teste do provedor aprovado",
     "testFailed": "Teste do provedor falhou: {error}",
     "loginEnabled": "Login: habilitado (senha atualizada)",
+    "loginUnchanged": "Login: ativado",
     "loginDisabled": "Login: desabilitado",
     "providerInfo": "Provedor: {info}",
+    "providerSkipped": "Provedor: ignorado",
     "opencode": "Instala e configura o plugin @omniroute/opencode-plugin incluído para o OpenCode"
   },
   "doctor": {
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Gerenciar budgets de custo",
+      "unknownKey": "Nenhuma chave API tem o nome ou ID \"{scope}\". Cada orçamento pertence a uma chave API.",
+      "ambiguousKey": "Várias chaves API são denominadas \"{scope}\". Use um destes IDs: {ids}",
       "set": {
-        "scope": "Escopo do budget (padrão: global)",
-        "period": "Período do budget: daily|weekly|monthly (padrão: monthly)"
+        "key": "Nome ou ID da chave API a ser limitada",
+        "period": "Período do budget: daily|weekly|monthly (padrão: monthly)",
+        "invalidAmount": "Valor inválido: {amount}. Use um número acima de 0 ou execute `omniroute usage budget reset <key>` para remover os limites.",
+        "limitEnded": "Atenção: o limite {period} de ${limit} em \"{name}\" não se aplica mais. Veio do limite diário. Para configurá-lo novamente, execute: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Remover todos os limites de orçamento de \"{name}\"? O limite de aviso e a hora de reinício também são perdidos."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtrar logs por chave de API"
     },
     "utilization": {
-      "description": "Exibir métricas de utilização por chave de API",
-      "api_key": "Filtrar por chave de API"
+      "description": "Exibir métricas de utilização por chave de API"
     },
     "history": {
       "description": "Exibir histórico de requisições",
@@ -225,7 +254,7 @@
     "description": "Exibir relatório de custos com breakdown por provedor, modelo, combo ou chave de API",
     "period": "Período: 1d|7d|30d|90d|ytd|all (padrão: 30d)",
     "since": "Data de início (formato ISO, ex: 2026-01-01) — substitui --period",
-    "until": "Data de fim (formato ISO)",
+    "until": "Data de término (formato ISO); uma data sozinha, por exemplo 2026-01-31, inclui aquele dia inteiro em UTC",
     "group_by": "Agrupar por: provider|model|api-key|combo|day (padrão: provider)",
     "api_key_filter": "Filtrar por uma chave de API específica",
     "limit": "Número máximo de linhas (padrão: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Substituir dados atuais pelo backup de {ts}?",
     "createDescription": "Criar backup dos dados do OmniRoute",
     "nameOpt": "Nome personalizado para o backup",
-    "cloudOpt": "Fazer upload do backup para armazenamento na nuvem",
     "encryptOpt": "Criptografar backup com AES-256-GCM",
     "keyFileOpt": "Caminho para arquivo com a senha de criptografia",
     "excludeOpt": "Excluir arquivo que corresponde ao padrão (repetível)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Senha de criptografia: ",
     "noPassphrase": "Senha é obrigatória para backup criptografado.",
     "restoreDecryptFailed": "O backup {name} não pôde ser descriptografado (senha incorreta ou arquivo danificado); nada foi alterado.",
-    "cloudFailed": "Aviso: upload para nuvem falhou. Backup local foi salvo.",
-    "cloudUploaded": "Backup enviado para nuvem: {url}",
+    "cloudRefused": "--cloud não funciona e agora foi recusado. Nada foi feito. Sem ele, o backup é mantido nesta máquina.",
     "auto": {
       "title": "Agendamento de Backup",
       "enableDescription": "Ativar backups automáticos agendados",
@@ -354,9 +381,18 @@
     "saved": "Resultados salvos em {path}",
     "compareTitle": "Comparação de Modelos",
     "compareMinTwo": "São necessários pelo menos dois modelos para --compare (separados por vírgula)",
-    "noProviders": "Nenhum provedor configurado. Adicione um com: omniroute keys add"
+    "noProviders": "Nenhum provedor configurado. Adicione um com: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Verifique ou aplique atualizações OmniRoute",
+    "title": "Atualização OmniRoute",
+    "current": "Versão atual: {version}",
+    "latest": "Versão mais recente: {version}",
+    "currentUnknown": "Não foi possível determinar a versão atual",
+    "latestUnknown": "Não foi possível verificar a versão mais recente. O npm está disponível?",
+    "applyHint": "Execute `omniroute update --apply` para instalar automaticamente.",
+    "confirm": "Prosseguir com a atualização para {latest}?",
+    "backupFailed": "Não foi possível criar o backup. A atualização foi cancelada.",
     "checking": "Verificando atualizações...",
     "upToDate": "Já está atualizado ({version}).",
     "available": "Atualização disponível: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Gerenciar políticas de autorização do OmniRoute",
+    "description": "Veja os identificadores bloqueados após tentativas fracassadas",
     "list": {
-      "description": "Listar políticas",
-      "kind": "Filtrar por tipo (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtrar por escopo (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Obter detalhes de política por ID"
-    },
-    "create": {
-      "description": "Criar política a partir de arquivo JSON",
-      "file": "Caminho para arquivo JSON de política"
-    },
-    "update": {
-      "description": "Atualizar política a partir de arquivo JSON",
-      "file": "Caminho para arquivo JSON de política"
-    },
-    "delete": {
-      "description": "Deletar política por ID",
-      "yes": "Pular confirmação"
-    },
-    "evaluate": {
-      "description": "Dry-run de avaliação de política (saída 0=permitido, 4=negado)",
-      "api_key": "Chave de API a avaliar",
-      "action": "Ação a verificar (ex: chat, embed, admin)",
-      "resource": "Caminho ou identificador do recurso",
-      "context": "Contexto adicional como objeto JSON"
+      "description": "Liste os identificadores bloqueados"
     },
     "export": {
-      "description": "Exportar todas as políticas para arquivo JSON"
-    },
-    "import": {
-      "description": "Importar políticas de arquivo JSON",
-      "overwrite": "Sobrescrever políticas existentes com mesmo ID"
+      "description": "Exporte os identificadores bloqueados para um arquivo JSON"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Número de linhas de log a exibir",
     "typeRequired": "Tipo de túnel é obrigatório.",
     "noLogs": "Nenhum log disponível.",
-    "notAvailable": "Informações do túnel não disponíveis.",
-    "noTunnels": "Nenhum túnel ativo.",
+    "approveFirst": "Tailscale precisa de sua aprovação primeiro. Abra {url} e tente novamente.",
+    "notOpened": "O túnel não abriu.",
+    "stillOpen": "O túnel ainda está aberto.",
+    "tailscaleStopWarning": "Isso fecha o Funnel do OmniRoute. Se foi o OmniRoute que iniciou o Tailscale nesta máquina, o Tailscale também para, e você pode perder o acesso remoto que passa por ele. Um Tailscale que já estava em execução continua funcionando.",
+    "openElsewhere": "Outro programa mantém a porta 443 desta máquina aberta para a internet.",
+    "closedPort": "O Funnel agora está desligado para toda a porta 443, incluindo as entradas de outros programas.",
+    "daemonNeedsPassword": "O Tailscale que o OmniRoute iniciou ainda está em execução. Para pará-lo, inicie e pare o Funnel no painel com a senha do sudo preenchida.",
+    "daemonUnverified": "O Tailscale ainda pode estar em execução. O OmniRoute só o para quando consegue confirmar que foi ele mesmo que o iniciou.",
+    "daemonKeptInUse": "Tailscale ainda está em execução porque algo mais é servido por meio dele.",
     "infoTitle": "Info do túnel: {type}",
     "rotated": "URL do túnel rotacionada: {url}",
     "confirmRotate": "Rotacionar túnel {type}? (uma nova URL será gerada)"
@@ -553,7 +568,7 @@
     "description": "Acessar logs de auditoria de compliance e MCP",
     "source": "Fonte do log: all|compliance|mcp (padrão: all)",
     "since": "Retornar entradas desde este timestamp (ISO 8601)",
-    "until": "Retornar entradas até este timestamp (ISO 8601)",
+    "until": "Somente o registro de conformidade: retorna as entradas até este carimbo de data/hora (ISO 8601); uma data sozinha inclui aquele dia inteiro em UTC",
     "tail": {
       "description": "Exibir entradas recentes do log de auditoria",
       "follow": "Fazer tail contínuo de novas entradas (poll 2s)",
@@ -583,8 +598,7 @@
       "description": "Listar skills instaladas",
       "type": "Filtrar por tipo (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Mostrar apenas skills habilitadas",
-      "disabled": "Mostrar apenas skills desabilitadas",
-      "api_key": "Filtrar por chave de API"
+      "disabled": "Mostrar apenas skills desabilitadas"
     },
     "get": {
       "description": "Obter detalhes de uma skill por ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Iniciar execução de avaliação para uma suite",
-      "model": "ID do modelo a avaliar (padrão: auto)",
+      "model": "ID do modelo a avaliar (padrão: os modelos da suíte)",
       "combo": "Forçar combo específico por nome",
-      "concurrency": "Número de amostras concorrentes (padrão: 4)",
-      "tag": "Tag para esta execução",
-      "watch": "Monitorar progresso até conclusão"
+      "concurrency": "Ignorado. Aceito para que scripts antigos continuem funcionando",
+      "tag": "Ignorado. Aceito para que scripts antigos continuem funcionando",
+      "watch": "Ignorado. Aceito para que scripts antigos continuem funcionando",
+      "waiting": "Executando a suíte. Isso pode levar vários minutos. Ctrl + C interrompe a espera, mas o servidor conclui a execução."
     },
     "list": {
       "description": "Listar execuções de avaliação",
@@ -846,7 +861,7 @@
     "output": "Formato de saída (table, json, jsonl, csv)",
     "quiet": "Suprimir saída não essencial",
     "no_color": "Desativar saída colorida",
-    "timeout": "Timeout de requisições HTTP em milissegundos",
+    "timeout": "Tempo limite das solicitações HTTP, em milissegundos. Se nem esta opção nem OMNIROUTE_HTTP_TIMEOUT_MS estiver definida, chat e repl esperam 21 minutos, chat --stream espera 30 segundos pelos cabeçalhos da resposta e eval run não tem limite",
     "api_key": "Chave de API para o servidor OmniRoute",
     "base_url": "URL base do servidor OmniRoute",
     "context": "Contexto/perfil do servidor a usar neste comando",
@@ -928,6 +943,75 @@
       "limit": "Máximo de resultados"
     }
   },
+  "review": {
+    "description": "Revise um patch selecionado localmente ou abra um pull request por meio de sua conta GitHub CLI",
+    "local": "Abra um patch Git neste computador sem entrar em contato com GitHub",
+    "list": "Mostrar revisões recentes, fixadas, de sua autoria ou solicitadas",
+    "filter": "Escolha `recent`, `pinned`, `authored` ou `requested`",
+    "show": "Abra um pull request e salve a comparação verificada em armazenamento local privado",
+    "pin": "Fixe este pull request para o usuário GitHub ativo",
+    "remove": "Desafixe este pull request neste computador",
+    "expand": "Mostrar os patches dos arquivos de teste e dados de teste",
+    "draft": "Salve um rascunho privado no commit head exibido",
+    "drafts": "Restaurar rascunhos salvos neste head ou em uma revisão mais antiga selecionada",
+    "discard": "Exclua um rascunho local pelo seu ID",
+    "revision": "Commit head completo, com 40 caracteres, de `omniroute review show`",
+    "input": "arquivo UTF-8 contendo o comentário ou texto de substituição",
+    "path": "Caminho do arquivo atual no pull request",
+    "line": "Última linha do trecho (hunk) selecionado",
+    "start": "Primeira linha para um comentário multilinha",
+    "side": "RIGHT para o arquivo atual ou LEFT para o arquivo anterior",
+    "asSuggestion": "Trate o arquivo de entrada como um substituto. Um arquivo vazio propõe exclusão.",
+    "copy": "Imprima a substituição de uma sugestão atual, pelo ID mostrado em `omniroute review show`",
+    "submit": "Visualize uma revisão de um rascunho salvo e envie-a somente após confirmação",
+    "event": "Escolha `comment`, `approve` ou `request-changes`",
+    "labels": "Pesquise rótulos de repositório existentes",
+    "search": "Filtrar nomes de rótulos por texto",
+    "label": "Visualizar a adição ou remoção de um rótulo existente",
+    "confirm": "Repita o comando com o código exato da visualização",
+    "pending": "Inspecione uma operação GitHub pendente antes de tentar novamente",
+    "resolve": "Registre um resultado verificado como `applied` ou `not-applied`. Isso só muda o estado local.",
+    "localHeading": "Patch local · ações remotas desativadas",
+    "collapsed": "Patch de teste oculto. Use --expand-tests para mostrá-lo.",
+    "noPatch": "Arquivo binário ou patch de texto indisponível",
+    "stale": "Diff desatualizado · ações remotas desativadas",
+    "current": "Último commit",
+    "base": "Commit base",
+    "checks": "Verificações automatizadas",
+    "activeLabels": "Etiquetas",
+    "depends": "Depende de",
+    "partial": "O painel mostra um conjunto limitado de verificações, rótulos ou discussões. Abra GitHub para ver a lista completa.",
+    "readOnly": "Somente leitura",
+    "outstanding": "Discussões não resolvidas",
+    "outdated": "Âncora desatualizada ou não verificada",
+    "suggestion": "Sugestão",
+    "original": "Linhas atuais",
+    "replacement": "Substituição",
+    "deleteLines": "Remova essas linhas",
+    "command": "Verificando o pedido de revisão.",
+    "loading": "Verificando a conta e o repositório GitHub ativos.",
+    "localOnly": "Lendo o patch selecionado localmente.",
+    "confirmNotice": "Verifique a conta, revisão e conteúdo. Repita este comando com --confirm e o código exibido para enviá-lo.",
+    "submitted": "GitHub reconheceu a mudança.",
+    "failedRefresh": "Não foi possível atualizar a comparação. Mostrando o último commit verificado.",
+    "error": {
+      "file": "Verifique o patch UTF-8 ou arquivo de rascunho selecionado e seu tamanho.",
+      "target": "Use owner/repository e um número de pull request positivo.",
+      "github": "GitHub não retornou um resultado utilizável. Verifique sua conta gh existente e o acesso ao repositório.",
+      "owner": "O usuário ou repositório GitHub ativo foi alterado. Abra a revisão novamente.",
+      "anchor": "Escolha o ID de uma sugestão atual ou linhas contíguas de um mesmo trecho (hunk). As sugestões precisam de linhas atuais no lado direito.",
+      "changed": "O commit, sugestão ou linhas selecionadas foram alterados. Abra a revisão mais recente antes de continuar.",
+      "staleView": "A revisão salva está desatualizada. Espere uma atualização bem-sucedida antes de gravar.",
+      "limit": "Esta revisão excede os limites do painel local. Abra-a no GitHub.",
+      "permission": "Esta conta não pode realizar essa ação aqui. Verifique a conta e o estado do pull request.",
+      "event": "Escolha uma ação suportada. Aprovações e solicitações de mudança precisam de um rascunho geral.",
+      "label": "Escolha um rótulo existente cujo estado atual permita essa alteração.",
+      "confirmation": "A confirmação não corresponde à revisão atual. Solicite uma nova visualização.",
+      "busy": "Outra ação de revisão está com a trava do recibo. Espere ela terminar. Se foi interrompida, siga as etapas de recuperação no guia de revisão da CLI.",
+      "unconfirmed": "O resultado é incerto. Use `omniroute review pending`, verifique GitHub e registre o resultado com `omniroute review resolve` antes de tentar novamente.",
+      "failed": "Não foi possível concluir a ação de revisão. Verifique as entradas, permissões locais e acesso GitHub CLI."
+    }
+  },
   "pricing": {
     "description": "Gerenciar dados de precificação dos modelos",
     "sync": {
@@ -974,7 +1058,7 @@
       "expired": "A autorização GitHub expirou. Execute o comando novamente.",
       "denied": "A autorização GitHub foi negada.",
       "tryLater": "A verificação de estrelas do radar está temporariamente indisponível. Tente novamente mais tarde.",
-      "tokenInvalid": "Autorize GitHub novamente com estrela de radar omniroute.",
+      "tokenInvalid": "Autorize o GitHub novamente com: omniroute radar star",
       "notConfigured": "O login GitHub não está configurado no servidor local.",
       "loginRequired": "Execute omniroute radar star para autorizar GitHub.",
       "conflictingOptions": "Escolha apenas um entre --status, --forget ou --recheck.",
@@ -1024,19 +1108,16 @@
       "enabled": "Exibir apenas nodes ativos"
     },
     "add": {
-      "provider": "Nome do provider",
+      "provider": "Prefixo dos modelos do nó, como em <prefix>/<model>",
       "baseUrl": "URL base do node",
-      "name": "Nome do node",
-      "weight": "Peso para balanceamento de carga",
-      "region": "Tag de região",
+      "name": "Nome do nó (padrão: o valor de --provider)",
+      "type": "Qual API o nó fala",
+      "apiType": "API da OpenAI que o nó atende (chat, responses, embeddings, ...)",
       "authHeader": "Header de autenticação customizado (key=value)"
     },
     "update": {
       "baseUrl": "Nova URL base",
-      "name": "Novo nome",
-      "weight": "Novo peso",
-      "region": "Nova região",
-      "enabled": "Habilitar ou desabilitar (true|false)"
+      "name": "Novo nome"
     },
     "remove": {
       "yes": "Pular confirmação"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nenhum combo configurado.",
     "confirmDelete": "Remover combo {name}?",
     "suggest": {
-      "description": "Sugerir o melhor combo para uma tarefa usando scoring de IA",
-      "task": "Descrição da tarefa",
-      "maxCost": "Custo máximo por requisição em USD",
-      "maxLatencyMs": "Latência máxima em milissegundos",
-      "weights": "Pesos JSON ex: {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Sugira a melhor combinação para um tipo de tarefa",
+      "task": "Tipo de tarefa: coding, review, planning, analysis, debugging, documentation",
       "top": "Número de candidatos a exibir (padrão: 5)",
       "explain": "Imprimir justificativa no stderr",
       "switch": "Ativar o combo mais bem classificado"
@@ -1292,9 +1370,7 @@
     "filter": "Filtrar por nível (error,warn,info) — separados por vírgula",
     "lines": "Número de linhas a buscar",
     "timeout": "Timeout de conexão em ms",
-    "baseUrl": "URL base da API do OmniRoute",
     "requestId": "Filtrar por ID do request",
-    "apiKey": "Filtrar por chave de API",
     "combo": "Filtrar por nome do combo",
     "status": "Filtrar por código HTTP",
     "durationMin": "Duração mínima do request em ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Bifurque um bate-papo ou prepare uma árvore de trabalho Git separada neste computador",
+    "worktree": "Bifurque-se em uma nova árvore de trabalho. Por padrão, visualize uma árvore de trabalho limpa do HEAD atual.",
+    "directory": "Crie a árvore de trabalho neste novo caminho fora de qualquer repositório",
+    "compare": "Compare o commit base com a referência de rastreamento local para HEAD do repositório remoto",
+    "include": "Copie este arquivo alterado em relação à raiz do repositório. Repita para mais arquivos.",
+    "confirm": "Confirme a visualização exata repetindo o comando com seu código",
+    "status": "Verifique a árvore de trabalho, ramificação, arquivos e o último instantâneo salvo",
+    "restore": "Conclua uma árvore de trabalho previamente confirmada sem substituir as edições locais",
+    "chat": "Bifurque uma sessão local do Claude Code ou inicie um novo bate-papo com um trecho aprovado.",
+    "resume": "Bifurque esta sessão local do Claude Code no perfil e espaço de trabalho selecionados",
+    "resumeAt": "Bifurque a sessão até esta mensagem concluída do assistente Claude, inclusive. O padrão é o turno mais recente.",
+    "launch": "Inicie uma nova sessão do Claude Code em uma árvore de trabalho verificada",
+    "profile": "Perfil do Claude Code em ~/.claude/profiles",
+    "model": "ID do modelo no OmniRoute",
+    "handoff": "Arquivo JSON com apenas os turnos visíveis e aprovados da conversa até a mensagem escolhida",
+    "review": "Revise a visualização. Para prosseguir, repita este comando com --confirm e o código exibido.",
+    "clean": "A nova árvore de trabalho não incluirá alterações pendentes.",
+    "transferNotice": "Somente as alterações listadas serão copiadas. As exclusões aplicam-se somente à nova árvore de trabalho.",
+    "starting": "Verificando a visualização antes de iniciar uma nova sessão do Claude Code.",
+    "inspect": "Verifique `omniroute fork status` antes de tentar novamente. Uma árvore de trabalho incompleta pode precisar de `omniroute fork restore`.",
+    "progress": {
+      "setup": "Verificando a origem e reservando a nova árvore de trabalho.",
+      "reserve": "Verificando o diretório de destino.",
+      "register": "Registrando a árvore de trabalho aprovada com Git.",
+      "registered": "Verificando a propriedade da árvore de trabalho Git.",
+      "publish": "Salvando o arquivo selecionado após verificar seu conteúdo.",
+      "checkout": "Restaurando arquivos rastreados ausentes.",
+      "transfer": "Verificando e copiando as alterações selecionadas.",
+      "verify": "Verificando a ramificação, HEAD, índice e arquivos.",
+      "restore": "Verificando a árvore de trabalho salva e seu proprietário."
+    },
+    "error": {
+      "name": "Use um nome simples com letras, números, pontos, sublinhados ou hífens.",
+      "path": "Use um caminho local no sistema operacional atual.",
+      "git": "O Git não pôde verificar este repositório ou árvore de trabalho. Verifique o Git, o acesso ao repositório e quaisquer operações ativas.",
+      "repository": "Instale o Git e execute este comando dentro de um repositório funcional.",
+      "base": "O repositório precisa de um commit HEAD válido.",
+      "submodules": "O commit selecionado contém submódulos. Escolha um commit sem submódulos ou gerencie esta árvore de trabalho no Git.",
+      "restoreSource": "Execute `omniroute fork status` para ver o commit salvo e o branch de origem. Restaure essa ramificação e revisão antes de tentar novamente `omniroute fork restore`.",
+      "remote": "O repositório remoto selecionado não possui nenhuma referência de rastreamento padrão local utilizável. Verifique seu HEAD.",
+      "destination": "Escolha um novo nome de branch e um novo caminho fora de todos os repositórios.",
+      "storage": "Configure DATA_DIR para um diretório privado fora da origem e do destino.",
+      "receipt": "Nenhum registro recuperável corresponde a esta árvore de trabalho e origem. Verifique `omniroute fork status` e `git worktree list`.",
+      "exists": "Já existe um registro para esse nome. Verifique `omniroute fork status` ou escolha outro nome.",
+      "stale": "A visualização mudou. Execute o comando novamente sem --confirm e revise o novo resultado.",
+      "file": "Escolha arquivos regulares alterados. Caminhos privados, gerados, ignorados, vinculados ou superdimensionados são excluídos.",
+      "changed": "A árvore de trabalho difere do instantâneo salvo. Inspecione-o no Git antes de continuar.",
+      "incomplete": "A árvore de trabalho está incompleta. Verifique `omniroute fork status`. Caso sua criação tenha sido interrompida, utilize `omniroute fork restore`.",
+      "locked": "Git está ocupado. Aguarde a conclusão da operação que mantém o bloqueio do índice.",
+      "busy": "Outra operação de bifurcação está em execução. Espere terminar e verifique `omniroute fork status`.",
+      "restart": "O aplicativo de desktop está reiniciando. Tente de novo depois que o OmniRoute reabrir.",
+      "review": "Verifique o proprietário do fork, as permissões do arquivo e `git worktree list`. Mantenha todas as edições. Tente novamente somente depois de confirmar que a operação anterior foi interrompida.",
+      "handoff": "Verifique o trecho visível, o ID da última mensagem e o tamanho.",
+      "offerHandoff": "Não foi possível verificar a sessão do Claude, o turno selecionado ou o suporte do cliente a este recurso. Para uma nova sessão, omita --resume e --resume-session-at e use --handoff com um trecho aprovado.",
+      "model": "Escolha um ID de modelo válido do OmniRoute.",
+      "gateway": "Verifique o contexto selecionado. Use um gateway HTTPS ou um servidor de loopback local.",
+      "native": "Instale o executável nativo do Claude Code em Windows.",
+      "child": "Claude Code saiu com um erro. Verifique a instalação nativa e o perfil selecionado.",
+      "failed": "Não foi possível concluir a operação. Verifique as permissões dos arquivos, formato de entrada e bloqueios ativos."
+    },
+    "debug": "Verificando a solicitação de fork local.",
+    "debugHook": "Verificando o evento de inicialização e a identidade do trecho.",
+    "hookLoaded": "OmniRoute carregou o trecho aprovado nesta nova sessão.",
+    "hookRejected": "OmniRoute não conseguiu verificar esta transferência. Visualize novamente."
+  },
   "repl": {
     "description": "REPL interativo multi-turn com LLM",
     "model": "Modelo a usar (padrão: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Token que o cliente Claude deve enviar (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute não está acessível em {port}. Inicie com 'omniroute serve'.",
     "notFound": "O CLI 'claude' não foi encontrado no PATH.",
-    "toolsHelp": "Inicie uma ferramenta de codificação (inicia automaticamente o gateway, lista de modelos de seus provedores conectados): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list ferramentas iniciáveis omniroute launch <tool> --help opções para um lançamento de ferramenta (--model, --all-models, ...) Sem um nome de ferramenta, o lançamento inicia o Claude Code com as opções acima (obsoleto).",
-    "gatewayDescription": "Inspecione ou controle o gateway que iniciou a inicialização do omniroute"
+    "toolsHelp": "Inicie uma ferramenta de codificação (inicia automaticamente o gateway, lista de modelos de seus provedores conectados):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Liste as ferramentas que podem ser lançadas\n  omniroute launch <tool> --help    Opções para iniciar uma ferramenta (--model, --all-models, ...)\n\nSem um nome de ferramenta, `launch` inicia Claude Code com as opções acima (obsoleto).",
+    "gatewayDescription": "Inspecione ou controle o gateway que omniroute launch iniciou"
   },
   "run": {
     "description": "Inicia um alvo de CLI compatível pelo OmniRoute"

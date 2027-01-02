@@ -8,6 +8,14 @@
 
 import { findTagBlocks } from "../../utils/tagBlocks.ts";
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isEventRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 export function walkStrings(
   node: unknown,
   out: Array<{ path: string; text: string }> = [],
@@ -20,12 +28,12 @@ export function walkStrings(
     }
     return out;
   }
-  if (Array.isArray(node)) {
+  if (isUnknownArray(node)) {
     node.forEach((v, i) => walkStrings(v, out, `${path}[${i}]`));
     return out;
   }
-  if (typeof node === "object") {
-    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+  if (isEventRecord(node)) {
+    for (const [k, v] of Object.entries(node)) {
       walkStrings(v, out, path ? `${path}.${k}` : k);
     }
   }
@@ -34,7 +42,8 @@ export function walkStrings(
 
 export function extractFinalResponseMessage(eventData: unknown): string | null {
   const hits = walkStrings(eventData).filter((t) => /final_response\.message$/i.test(t.path));
-  if (hits.length) return hits[hits.length - 1]!.text;
+  const last = hits.at(-1);
+  if (last) return last.text;
   // response_text XML fallback
   const raw = walkStrings(eventData).find((t) => /response_text$/i.test(t.path));
   if (raw) {
@@ -52,5 +61,5 @@ export function isFinalAgentEvent(eventData: unknown): boolean {
 
 export function eventKind(eventData: unknown): string {
   if (!eventData || typeof eventData !== "object") return "unknown";
-  return Object.keys(eventData as object)[0] || "unknown";
+  return Object.keys(eventData)[0] || "unknown";
 }

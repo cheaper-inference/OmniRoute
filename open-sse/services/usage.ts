@@ -56,6 +56,7 @@ import { getOpenrouterUsage } from "./usage/openrouter.ts";
 import { getOpenAiCompatibleUsage } from "./usage/openaiCompatible.ts";
 import { getSensenovaUsage } from "./sensenovaQuotaFetcher.ts";
 import { isSensenovaQuotaConnection } from "./usage/sensenovaTokenPlan.ts";
+import { getUmansUsage, isUmansQuotaConnection } from "./usage/umans.ts";
 import { getLlmgatewayUsage } from "./usage/llmgateway.ts";
 import { getLyceumUsage } from "./usage/lyceum.ts";
 import { getOllamaCloudUsage } from "./opencodeOllamaUsage.ts";
@@ -64,17 +65,18 @@ import { getCodeBuddyIntlUsage } from "./usage/codebuddy-intl.ts";
 import { getPromptQlUsage } from "./usage/promptql.ts";
 import { getHyperAgentUsage } from "./usage/hyperagent.ts";
 import { getGitHubUsage, formatGitHubQuotaSnapshot, inferGitHubPlanName } from "./usage/github.ts";
-import { getCrofUsage } from "./usage/crof.ts";
 import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
+import { getEvrenUsage } from "./usage/evren.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
 import { getQwenworkUsage } from "./usage/qwenwork.ts";
 import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
 // Re-exported para o teste qoder-usage-quota (importa parseQoderUserStatusUsage de services/usage).
 export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
+import { getCheaperInferenceUsage } from "./usage/cheaperInference.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
 import { getStepfunUsage } from "./usage/stepfun.ts";
 import { getInfCodeUsage } from "./usage/infcode.ts";
@@ -97,13 +99,13 @@ import { getTavilyUsage } from "./usage/tavily.ts";
 import { getJinaUsage } from "./usage/jina.ts";
 import { getVolcenginePlanUsage } from "./usage/volcenginePlan.ts";
 import { getCommandCodeUsage } from "./usage/command-code.ts";
+import { getOpenkodoUsage } from "./usage/openkodo.ts";
 import { getQwenTokenPlanUsage } from "./usage/qwen-token-plan.ts";
 import { getConolUsage } from "./conolUsage.ts";
 import { getSyntheticUsage } from "./usage/synthetic.ts";
 import { getSyntxUsage } from "./usage/syntx.ts";
 import { getAgentrouterUsage } from "./usage/agentrouter.ts";
 import { getKilocodeUsage } from "./usage/kilocode.ts";
-import { getMegabrainUsage } from "./usage/megabrain.ts";
 import { getChatPlaygroundUsage } from "./usage/chatplayground.ts";
 import { getTokenRouterUsage } from "./usage/tokenrouter.ts";
 import { getCloudflareAiUsage } from "./usage/cloudflareAi.ts";
@@ -113,6 +115,7 @@ import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
 import { getOpenadapterUsage } from "./usage/openadapter.ts";
+import { CUSTOM_ADDRESS_USAGE_MESSAGE, hidesUsage, providerKeyOf } from "./usage/customAddress.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -137,6 +140,14 @@ type UsageProviderConnection = JsonRecord & {
  */
 export { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
+
+/** A provider somebody added by its address; the id is generated per connection. */
+function isCompatibleProvider(provider: string | undefined): boolean {
+  return (
+    typeof provider === "string" &&
+    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
+  );
+}
 
 /**
  * Get usage data for a provider connection
@@ -165,10 +176,7 @@ export async function getUsageForProvider(
   // A SenseNova custom node keeps a console session instead of a declared
   // endpoint, so it is read by its own fetcher before the generic path below.
   if (
-    typeof provider === "string" &&
-    (provider === "sensenova" ||
-      provider.startsWith("openai-compatible-") ||
-      provider.startsWith("anthropic-compatible-")) &&
+    (provider === "sensenova" || isCompatibleProvider(provider)) &&
     isSensenovaQuotaConnection({ provider, providerSpecificData })
   ) {
     return await getSensenovaUsage({
@@ -183,12 +191,17 @@ export async function getUsageForProvider(
   // itself declares where its quota lives (#13616); without that declaration
   // this returns a message and the sync treats it as "nothing to show", exactly
   // as it did before.
-  if (
-    typeof provider === "string" &&
-    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
-  ) {
+  if (isCompatibleProvider(provider)) {
+    if (
+      !providerSpecificData?.quotaEndpoint &&
+      isUmansQuotaConnection({ provider, providerSpecificData })
+    ) {
+      return await getUmansUsage(apiKey);
+    }
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
+
+  if (hidesUsage(provider, connection)) return { message: CUSTOM_ADDRESS_USAGE_MESSAGE };
 
   switch (provider) {
     case "rosebud":
@@ -243,12 +256,10 @@ export async function getUsageForProvider(
     case "opencode-go":
       return await getOpencodeUsage(id || "", apiKey || "");
     case "ollama-cloud":
-      return await getOllamaCloudUsage(providerSpecificData, apiKey);
+      return await getOllamaCloudUsage(providerSpecificData, providerKeyOf(provider, connection));
     case "minimax":
     case "minimax-cn":
       return await getMiniMaxUsage(apiKey || "", provider);
-    case "crof":
-      return await getCrofUsage(apiKey || "");
     case "mistral":
       return await getMistralUsage(apiKey || accessToken || "");
     // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
@@ -269,10 +280,14 @@ export async function getUsageForProvider(
       return await getQwenTokenPlanUsage(id || "", apiKey || "", providerSpecificData);
     case "nanogpt":
       return await getNanoGptUsage(apiKey || "");
+    case "evren":
+      return await getEvrenUsage(apiKey || "");
     case "nan":
       return await getNanUsage(apiKey || "");
     case "apmix":
       return await getApmixUsage(apiKey || "");
+    case "cheaperinference":
+      return await getCheaperInferenceUsage(apiKey || "");
     case "deepseek":
       return await getDeepseekUsage(id || "", apiKey || "");
     case "stepfun":
@@ -339,6 +354,8 @@ export async function getUsageForProvider(
       return await getVolcenginePlanUsage(apiKey || "", provider, providerSpecificData);
     case "command-code":
       return await getCommandCodeUsage(apiKey || accessToken || "", id || "");
+    case "openkodo":
+      return await getOpenkodoUsage(apiKey || "");
     case "conol-web":
     case "cnl":
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
@@ -355,10 +372,6 @@ export async function getUsageForProvider(
       return await getTokenRouterUsage(apiKey || "", providerSpecificData);
     case "kilocode":
       return await getKilocodeUsage(id, connection);
-    case "megabrain":
-    case "mb":
-      // Dual-auth: the device-code token in `accessToken`, or an mb-v1 key in `apiKey`.
-      return await getMegabrainUsage(accessToken || apiKey, id || undefined);
     case "devin-cli":
       // Devin CLI tokens live in `accessToken` (oauth import) or `apiKey`.
       return await getDevinCliUsage(apiKey || accessToken, id || "");
@@ -383,7 +396,7 @@ export async function getUsageForProvider(
       // USD credit from the operator-pasted Orb billing portal link; display-only.
       return await getZedHostedUsage(id || "", providerSpecificData);
     case "muse-code":
-      // Muse Code has no usage/balance API. Return persisted subscription metadata.
+      // Live dev.meta.ai console quota when configured; persisted subscription metadata otherwise.
       return await getMuseUsage(accessToken, providerSpecificData, id || "");
     default:
       return { message: `Usage API not implemented for ${provider}` };
@@ -419,6 +432,7 @@ export const __testing = {
   getTavilyUsage,
   getJinaUsage,
   getCommandCodeUsage,
+  getOpenkodoUsage,
   getVertexUsage,
   getMiniMaxAuthErrorMessage,
   getMiniMaxErrorSummary,

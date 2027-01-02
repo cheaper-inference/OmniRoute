@@ -20,11 +20,13 @@ import {
   type OperatorCredentialKind,
 } from "@/lib/api/operatorCredential";
 import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/settingsAudit";
+import { readCallerSession, renewCallerSession } from "@/server/auth/callerSession";
 import { BOOTSTRAP_TOKEN_HEADER } from "@/server/authz/headers";
 import {
   getDashboardJwtSecret,
   verifyDashboardSessionToken,
   DASHBOARD_SESSION_COOKIE,
+  SESSIONS_VALID_AFTER_SETTING,
 } from "@/shared/utils/dashboardSessionToken";
 import { getNodeRuntimeSupport } from "@/shared/utils/nodeRuntimeSupport.ts";
 import { updateRequireLoginSchema } from "@/shared/validation/schemas";
@@ -187,19 +189,36 @@ async function authorizeLoginSettingsWrite(
 }
 
 /**
- * A dashboard session must prove it knows the current password before replacing it, so a
- * copied cookie cannot lock the operator out. Recovery path, deliberately without
+ * The login settings of this request that need the current password. Turning login off counts:
+ * with login off, a new password is accepted without the current one.
+ */
+function loginSettingsNeedingPassword(
+  settings: Record<string, unknown>,
+  body: { requireLogin?: boolean; password?: string }
+): string[] {
+  const keys: string[] = [];
+  if (body.password) keys.push("password");
+  if (body.requireLogin === false && settings.requireLogin !== false) keys.push("requireLogin");
+  return keys;
+}
+
+/**
+ * A dashboard session must prove it knows the current password before replacing it or turning
+ * login off, so a copied cookie cannot lock the operator out. Recovery path, deliberately without
  * `currentPassword`: (1) the bootstrap window — no password exists yet (`operator` is null);
  * (2) the machine-bound local CLI and an instance with login disabled — both are bound to the
  * host that already owns the data directory, which is how a forgotten password is reset.
  */
-async function rejectPasswordChangeWithoutReauth(
+async function rejectLoginChangeWithoutReauth(
   request: Request,
   operator: OperatorCredentialKind | null,
   settings: Record<string, unknown>,
-  currentPassword: string | undefined
+  body: { requireLogin?: boolean; password?: string; currentPassword?: string }
 ): Promise<Response | null> {
   if (operator !== "dashboard_session") return null;
+  const keys = loginSettingsNeedingPassword(settings, body);
+  if (keys.length === 0) return null;
+  const { currentPassword } = body;
 
   // Lazy-hash a plaintext / INITIAL_PASSWORD bootstrap value before verifying against it.
   const passwordState = await ensurePersistentManagementPasswordHash({
@@ -214,12 +233,12 @@ async function rejectPasswordChangeWithoutReauth(
       : "PASSWORD_MISMATCH";
   if (!reason) return null;
 
-  emitSettingsFailureAudit(request, "dashboard", reason, ["password"]);
+  emitSettingsFailureAudit(request, "dashboard", reason, keys);
   return createErrorResponse({
     status: 403,
     message:
       reason === "PASSWORD_REQUIRED"
-        ? "currentPassword is required to change the management password"
+        ? "currentPassword is required to change the management password or turn login off"
         : "Invalid current password",
     type: "invalid_request",
   });
@@ -228,7 +247,8 @@ async function rejectPasswordChangeWithoutReauth(
 /**
  * POST /api/settings/require-login — Set password and/or toggle requireLogin.
  * Unauthenticated writes are only allowed during the initial bootstrap window; afterwards the
- * write is operator-only and a dashboard session needs `currentPassword` to replace the password.
+ * write is operator-only and a dashboard session needs `currentPassword` to replace the password
+ * or turn login off.
  */
 export async function POST(request: Request) {
   const settings = await getSettings();
@@ -256,17 +276,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const body = validation.data;
-    const { requireLogin, password, currentPassword } = body;
+    const { requireLogin, password } = body;
 
-    if (password) {
-      const denied = await rejectPasswordChangeWithoutReauth(
-        request,
-        writer.operator,
-        settings,
-        currentPassword
-      );
-      if (denied) return denied;
-    }
+    const denied = await rejectLoginChangeWithoutReauth(request, writer.operator, settings, body);
+    if (denied) return denied;
 
     const updates: Record<string, any> = {};
 
@@ -277,14 +290,19 @@ export async function POST(request: Request) {
     if (password) {
       const hashedPassword = await hashManagementPassword(password);
       updates.password = hashedPassword;
+      // Same rule as PATCH /api/settings: a new password ends the sessions issued before it.
+      updates[SESSIONS_VALID_AFTER_SETTING] = Math.floor(Date.now() / 1000);
     }
+    const callerSession = password ? await readCallerSession(request) : null;
 
-    await updateSettings(updates);
+    const saved = await updateSettings(updates);
     // #14296: one-shot — a Docker/NAT-forwarded operator that authenticated
     // this write via the bootstrap token cannot replay it for a second write.
     // A no-op when the header is absent or stale (never matches).
     consumeBootstrapToken(request.headers.get(BOOTSTRAP_TOKEN_HEADER));
-    return NextResponse.json({ success: true });
+    const response = NextResponse.json({ success: true });
+    if (callerSession) await renewCallerSession(request, response, callerSession, saved);
+    return response;
   } catch (error) {
     console.error("[API] Error updating require-login settings:", error);
     return NextResponse.json(

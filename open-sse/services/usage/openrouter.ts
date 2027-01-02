@@ -14,59 +14,46 @@ import {
 } from "../openrouterFreeWindow.ts";
 import { type UsageQuota } from "./quota.ts";
 
+function positiveCreditAmount(value: number | null | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function creditPercentage(fraction: number): number {
+  return Math.max(0, Math.min(100, Math.round(fraction * 100)));
+}
+
 function buildCreditsQuota(quota: OpenrouterQuota): UsageQuota | null {
-  // OpenRouter #12256 + #12468: per-key USD cap and account-level credit pool
-  // both flow through this builder. Per-key limit wins; PAYG accounts without
-  // a key cap report `limit: null` plus a credit pool derived from
-  // `totalCredits - totalUsage`. We use `totalCredits` as the bar denominator
-  // when no key limit exists and the pool is positive; a non-positive pool
-  // must never fabricate a 100% bar.
-  if (quota.limit === null && quota.creditBalance === null) return null;
-  const hasKeyLimit = quota.limit !== null;
-  const hasPositivePool =
-    quota.creditBalance !== null &&
-    quota.creditBalance !== undefined &&
-    Number.isFinite(quota.creditBalance) &&
-    quota.creditBalance > 0;
-  const totalCredits =
-    quota.totalCredits !== null &&
-    quota.totalCredits !== undefined &&
-    Number.isFinite(quota.totalCredits) &&
-    quota.totalCredits > 0
-      ? quota.totalCredits
-      : 0;
-  const total = hasKeyLimit
-    ? (quota.limit ?? 0)
-    : totalCredits > 0
-      ? totalCredits
-      : hasPositivePool
-        ? quota.creditBalance!
-        : 0;
-  const used = hasKeyLimit
-    ? quota.limit! - (quota.limitRemaining ?? quota.limit!)
-    : total > 0 && hasPositivePool
-      ? Math.max(0, total - (quota.creditBalance ?? 0))
-      : 0;
-  const remaining = hasKeyLimit
-    ? (quota.limitRemaining ?? 0)
-    : hasPositivePool
-      ? (quota.creditBalance ?? 0)
-      : 0;
-  const remainingPercentage = hasKeyLimit
-    ? Math.max(0, Math.min(100, Math.round((1 - quota.percentUsed) * 100)))
-    : total > 0 && totalCredits > 0 && hasPositivePool
-      ? Math.max(0, Math.min(100, Math.round(((quota.creditBalance ?? 0) / totalCredits) * 100)))
-      : undefined;
+  const resetAt = quota.resetAt ?? null;
+  // A per-key USD cap takes precedence over account credits (#12256, #12468).
+  if (quota.limit !== null) {
+    return {
+      used: quota.limit - (quota.limitRemaining ?? quota.limit),
+      total: quota.limit,
+      remaining: quota.limitRemaining ?? 0,
+      remainingPercentage: creditPercentage(1 - quota.percentUsed),
+      resetAt,
+      unlimited: false,
+      currency: "USD",
+    };
+  }
+  if (quota.creditBalance === null) return null;
+
+  // A balance alone can supply the displayed total, but never a percentage denominator.
+  const remaining = positiveCreditAmount(quota.creditBalance);
+  const totalCredits = positiveCreditAmount(quota.totalCredits);
+  const total = totalCredits || remaining;
   return {
-    used,
+    used: remaining > 0 ? Math.max(0, total - remaining) : 0,
     total,
     remaining,
-    remainingPercentage,
-    resetAt: quota.resetAt ?? null,
-    unlimited: !hasKeyLimit && !hasPositivePool,
+    remainingPercentage:
+      totalCredits > 0 && remaining > 0 ? creditPercentage(remaining / totalCredits) : undefined,
+    resetAt,
+    unlimited: remaining === 0,
     currency: "USD",
   };
 }
+
 function buildFreeWindowQuota(connectionId: string, connection?: Record<string, unknown>) {
   const accountKey = resolveAccountKey(connectionId, connection);
   const status = getFreeWindowStatus(accountKey);

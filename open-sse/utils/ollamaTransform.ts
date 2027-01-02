@@ -1,6 +1,8 @@
 import { z } from "zod";
 
+import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import { getReadableReasoningValue } from "./reasoningFields.ts";
+import { refusalText } from "./refusalText.ts";
 
 type PendingToolCall = {
   id?: string;
@@ -93,6 +95,12 @@ function buildOllamaCompletionMessage(
   return message;
 }
 
+// Ollama reports an error as text, {"error":"<message>"}, and its clients read no other shape.
+function readErrorText(error: unknown): string | null {
+  const text = typeof error === "object" ? (error as { message?: unknown } | null)?.message : error;
+  return typeof text === "string" && text ? sanitizeErrorMessage(text) : null;
+}
+
 async function transformOllamaCompletion(response: Response, model: string): Promise<Response> {
   let body: unknown;
   try {
@@ -126,6 +134,25 @@ async function transformOllamaCompletion(response: Response, model: string): Pro
   );
 }
 
+/** Give an error that came before the answer started the Ollama shape. */
+export async function toOllamaErrorResponse(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = readErrorText(body?.error);
+  if (error === null) return response;
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  // The other fields, such as code and reset_at, move next to the text.
+  const details = typeof body.error === "object" ? body.error : {};
+  return Response.json(
+    { ...body, ...details, message: body.message, error },
+    { status: response.status, statusText: response.statusText, headers }
+  );
+}
+
 export async function transformToOllama(response: Response, model: string): Promise<Response> {
   if (!response.ok || !response.body) return response;
   const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
@@ -143,9 +170,16 @@ export async function transformToOllama(response: Response, model: string): Prom
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
 
-  const emit = (controller, message: OllamaMessage, done: boolean) => {
-    controller.enqueue(encoder.encode(JSON.stringify({ model, message, done }) + "\n"));
+  const emit = (controller, message: OllamaMessage, done: boolean, end = {}) => {
+    controller.enqueue(encoder.encode(JSON.stringify({ model, message, done, ...end }) + "\n"));
   };
+  const emitText = (controller, text: string) => {
+    if (text) emit(controller, { role: "assistant", content: text }, false);
+  };
+
+  // Ollama clients read a truncated answer and the token counts from the last message.
+  let doneReason: string | undefined;
+  let usage: { prompt_tokens?: number; completion_tokens?: number } | undefined;
 
   // Ollama ends a stream with exactly one done:true message, and that message carries the
   // tool calls when there are any. Emitting more than one (finish_reason, [DONE], flush)
@@ -153,7 +187,11 @@ export async function transformToOllama(response: Response, model: string): Prom
   const emitDone = (controller, message: OllamaMessage) => {
     if (doneSent) return;
     doneSent = true;
-    emit(controller, message, true);
+    emit(controller, message, true, {
+      done_reason: doneReason,
+      prompt_eval_count: usage?.prompt_tokens,
+      eval_count: usage?.completion_tokens,
+    });
   };
 
   // A Chat finish_reason ends the choice, but text can still follow it before [DONE] (a PII
@@ -185,6 +223,17 @@ export async function transformToOllama(response: Response, model: string): Prom
       return; // Ignore non-JSON SSE payloads (keep-alives, comments).
     }
 
+    const error = readErrorText(parsed.error);
+    if (error !== null) {
+      // As in Ollama, the error is the last line: a done:true would say the answer is complete.
+      doneSent = true;
+      controller.enqueue(encoder.encode(JSON.stringify({ error }) + "\n"));
+      return;
+    }
+
+    // Usage can arrive in its own chunk after the finish_reason.
+    if (parsed.usage) usage = parsed.usage;
+
     const delta = parsed.choices?.[0]?.delta || {};
     const content = delta.content || "";
     const thinking = getReadableReasoningValue(delta);
@@ -200,11 +249,11 @@ export async function transformToOllama(response: Response, model: string): Prom
       emit(controller, { role: "assistant", content: "", thinking }, false);
     }
 
-    if (content) {
-      emit(controller, { role: "assistant", content }, false);
-    }
+    emitText(controller, content);
+    emitText(controller, refusalText(delta));
 
     const finishReason = parsed.choices?.[0]?.finish_reason;
+    if (finishReason) doneReason ??= finishReason;
     if (finishReason === "tool_calls" || finishReason === "stop") {
       const toolCallsArr = [...completedToolCalls, ...Object.values(pendingToolCalls)];
       if (toolCallsArr.length > 0) {

@@ -219,6 +219,7 @@ async function runCombo(
     maxSetRetries?: number;
     targetB?: UpstreamReply;
     strategy?: string;
+    models?: unknown[];
   } = {}
 ) {
   const upstream = await startUpstream({
@@ -239,7 +240,7 @@ async function runCombo(
         retryDelayMs: 0,
         fallbackDelayMs: 0,
       },
-      models: [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
+      models: comboConfig.models ?? [`custom-a/${MODEL}`, `custom-b/${MODEL}`],
     });
     const result = await chat("custom-node-combo", stream);
     return { ...result, posts: [...upstream.posts] };
@@ -384,6 +385,39 @@ test("custom node connect error before sending falls back to a sibling connectio
   assert.deepEqual(result.posts, [SIBLING_KEY], "only the sibling can have received a POST");
   assert.equal(result.status, 200, result.text);
 });
+
+// Simulate the OS error of a powered-off LAN host at the fetch boundary; the fallback
+// remains a real loopback server and the real combo handler must dispatch to it.
+for (const stream of [false, true]) {
+  test(`combo: an unreachable custom host falls over to a healthy target (stream=${stream})`, async () => {
+    const originalFetch = globalThis.fetch;
+    let offlineAttempts = 0;
+    globalThis.fetch = async (input, init) => {
+      const headers = new Headers(
+        init?.headers ?? (input instanceof Request ? input.headers : undefined)
+      );
+      if (headers.get("authorization") === "Bearer sk-target-a") {
+        offlineAttempts++;
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connect EHOSTUNREACH 192.0.2.1:8080"), {
+            code: "EHOSTUNREACH",
+            syscall: "connect",
+          }),
+        });
+      }
+      return originalFetch(input, init);
+    };
+    try {
+      const result = await runCombo(ok, stream);
+      assert.ok(offlineAttempts > 0, "offline target was never attempted");
+      assert.deepEqual(result.posts, ["sk-target-b"], "only the healthy target receives a request");
+      assert.equal(result.status, 200, result.text);
+      assert.match(result.text, /fixture response/);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}
 
 test("custom node socket reset fails over to a sibling connection", async () => {
   const result = await runWithSibling(resetAfterRequestBody);
@@ -599,6 +633,35 @@ test("combo: a failover-only empty 500 does not wait for a sibling cooldown and 
   assert.ok(result.status >= 400, "the failed combo must not become success");
 });
 
+/** Answers each call with the next reply; the last one repeats. */
+function inTurn(...replies: UpstreamReply[]): UpstreamReply {
+  let calls = 0;
+  return (request, response) => replies[Math.min(calls++, replies.length - 1)](request, response);
+}
+
+test("combo: a failover-only failure in the extra round leaves the slower target its turn", async () => {
+  const rateLimited = json(
+    429,
+    { error: { message: "fixture rate limit" } },
+    { "retry-after": "1" }
+  );
+  const result = await runCombo(inTurn(rateLimited, emptyBody500), true, {
+    // A lock lasts at least 3 s. B refuses after A's ran out, so the combo tries A again first.
+    targetB: inTurn(
+      (request, response) => setTimeout(() => rateLimited(request, response), 3500),
+      ok
+    ),
+    // The shape the dashboard saves. The combo looks a lock up by the node's id, not its prefix.
+    models: ["a", "b"].map((name) => ({
+      model: `custom-${name}/${MODEL}`,
+      providerId: `openai-compatible-chat-target-${name}`,
+    })),
+  });
+  assert.equal(result.status, 200, `${result.text} ${result.posts}`);
+  // A is not dialed again after its empty 500: that request may already have been processed.
+  assert.deepEqual(result.posts, ["sk-target-a", "sk-target-b", "sk-target-a", "sk-target-b"]);
+});
+
 test("combo: a later key's ordinary failure does not re-dial an earlier failover-only key", async () => {
   const upstream = await startUpstream({
     "sk-key-one": emptyBody500,
@@ -760,6 +823,16 @@ test("combo: an empty streamed 524 stays final", async () => {
 test("combo: a streamed 504 with an error page stays final", async () => {
   const result = await runCombo(gatewayTimeout(504, GATEWAY_ERROR_PAGE), true);
   assert.deepEqual(result.posts, ["sk-target-a"], `must not be resent: ${result.posts}`);
+  assert.equal(result.status, 504, result.text);
+});
+
+test("combo: a custom target 504 whose message matches a wreq pre-send stage is not resent", async () => {
+  const result = await runCombo(json(504, { error: { message: "client error (Connect)" } }));
+  assert.deepEqual(
+    result.posts,
+    ["sk-target-a"],
+    `an upstream timeout message must not be treated as pre-send: ${result.posts}`
+  );
   assert.equal(result.status, 504, result.text);
 });
 

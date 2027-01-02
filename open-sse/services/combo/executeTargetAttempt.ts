@@ -54,6 +54,7 @@ import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
 import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
+import { resolveTrackStreamReadinessForProvider } from "../comboConfig.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -72,6 +73,7 @@ import {
   isHedgeCancelledSentinel,
   isAccountSemaphoreCapacityFailure,
   isLocalQueueCapacityErrorBody,
+  isSelfInflictedComboFailure,
   isLocalProcessPressureResponse,
   toRecordedTarget,
   resolveDelayMs,
@@ -81,13 +83,14 @@ import {
   isReadinessDeadlineFailure,
 } from "./comboPredicates.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
-import {
-  applyComboTargetExhaustion,
-  markChatGPTSubscriptionSharingQuotaExhaustion,
-} from "./targetExhaustion.ts";
+import { applyComboTargetExhaustion, markQualityPathQuotaExhaustion } from "./targetExhaustion.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
+import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
+import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
+import { recordCrashFailure } from "../crashStormBreaker.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
 import {
   validateResponseQuality,
@@ -101,6 +104,7 @@ import {
   recordTruncatedStreamAttempt,
 } from "./truncatedStreamFailover.ts";
 import { isAgenticStallComboAttempt, recordAgenticStallAttempt } from "./agenticStallFailover.ts";
+import { selectedConnectionIdOf } from "./rrDashboardEvents.ts";
 import {
   isQuotaExhaustionFailure,
   recordQuotaExhaustionClassification,
@@ -125,7 +129,10 @@ import type { ExecuteTargetResult, ExecuteTargetAttemptOptions } from "./attempt
 import { readAttemptFailure, resolveAttemptRetryAfter } from "./attemptFailure.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
-import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
+import {
+  isCrashStormBreakerEnabled,
+  type ProtectedPriorityStopCause,
+} from "./protectedPriorityStopStatus.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
@@ -139,7 +146,9 @@ import {
 } from "./emptyContentRetry.ts";
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
+import { recordToolRejection, recordToolServed } from "./toolRejectionTracker.ts";
 import { isVertexSharedCapacityResponse } from "../vertexSharedCapacity.ts";
+import { currentAttemptConfirmedOverload } from "../../utils/confirmedOverloadFallback.ts";
 
 /**
  * Executes an admitted target with configured retries and response validation. Returns a
@@ -185,6 +194,9 @@ export async function executeTargetAttempt(
   let emptyTurnConnectionId: string | null = null;
   const preContentTransportRecovery =
     deps.clientRequestedStream && deps.resilienceSettings.streamRecovery.enabled === true;
+  // Crash-storm breaker (opt-in): one sample per target, so same-target retries never
+  // count twice. Set on the target's first qualifying failure, whichever retry it was.
+  let crashSampleRecorded = false;
   // Retry loop for transient errors
   for (let retry = 0; retry <= deps.maxRetries; retry++) {
     // Fix #1681: Bail out immediately if the client has disconnected
@@ -398,6 +410,10 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+    if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
+      state.globalAttempts--;
+    }
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);
@@ -501,17 +517,23 @@ export async function executeTargetAttempt(
         // #23854: a ChatGPT Subscription Sharing quota error frame in a 200
         // stream is a connection-scoped account refusal, not a model-quality
         // failure: skip remaining same-connection legs and do not model-lock it.
-        const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
-          { provider, connectionId: effectiveConnectionId || target.connectionId },
-          {
-            status: quality.upstreamFailure?.status ?? qualityFailure.status,
-            errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
-            structuredError: quality.upstreamFailure,
-            sets: state,
-            log: deps.log,
-            tag: "COMBO",
-          }
-        );
+        // #25215: a masked billing notice skips them too, for this request only. Build the
+        // terminal envelope once, so quota accounting sees the failure the client would get.
+        const qualityTerminal = qualityValidationFailure(quality);
+        const { chatGptQuotaFailure, quotaExhausted: qualityQuotaExhausted } =
+          await markQualityPathQuotaExhaustion(
+            { provider, connectionId: effectiveConnectionId || target.connectionId },
+            {
+              quality,
+              terminal: qualityTerminal.response,
+              rawModel,
+              profile,
+              modelStr,
+              sets: state,
+              log: deps.log,
+              tag: "COMBO",
+            }
+          );
         state.lastError = `Upstream response failed quality validation: ${quality.reason}`;
         state.lastStatus = qualityFailure.status;
         // #10314: record quality failures as a FIRST-CLASS per-target outcome
@@ -524,7 +546,7 @@ export async function executeTargetAttempt(
           kind: qualityFailure.kind,
         });
         state.fallbackCount++;
-        state.requestScopedFailureSeen ||= qualityFailure.requestScoped;
+        state.requestScopedFailureSeen ||= quality.upstreamFailure?.requestScoped === true;
         if (qualityFailure.requestScoped)
           state.requestScopedRejectedModelKeys?.add(requestScopedReplayKey(modelStr));
         if (
@@ -560,10 +582,10 @@ export async function executeTargetAttempt(
           latencyMs: Date.now() - deps.startTime,
           ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
         });
-        state.observeFailure(false, target.executionKey);
+        state.observeFailure(qualityQuotaExhausted, target.executionKey);
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
-        if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
+        if (isProviderSafetyStreamFailure(quality)) return qualityTerminal;
         if (
           handlePreContentStreamRetryUnlessQuota(
             quality,
@@ -583,7 +605,7 @@ export async function executeTargetAttempt(
           isContentPolicyRefusal(quality.upstreamFailure) &&
           isContentPolicyRefusalComboStopEnabled()
         )
-          return qualityValidationFailure(quality);
+          return qualityTerminal;
         familyTried.add(modelStr);
         // No quality-family hop for the bounded cached-quota recovery attempt.
         const familyNext =
@@ -604,7 +626,11 @@ export async function executeTargetAttempt(
           retry--;
           continue;
         }
-        return protectedPriorityTarget ? qualityValidationFailure(quality) : null;
+        // A step that yields only on quota moves on when quota is all it met.
+        const metOnlyQuota = state.targetFailureTrust.get(
+          target.executionKey
+        )?.allObservedFailuresQuota;
+        return protectedPriorityTarget && !metOnlyQuota ? qualityTerminal : null;
       }
 
       // #13954 (opt-in): a quality-valid 200 that narrates instead of calling the next tool.
@@ -865,17 +891,64 @@ export async function executeTargetAttempt(
         });
       }
 
+      recordToolServed(target, deps.body as Record<string, unknown>);
       return { ok: true, response: result };
     }
 
     const failure = await readAttemptFailure(result, { log: deps.log, modelStr });
+    if (result.status === 400) recordToolRejection(target, deps.body as Record<string, unknown>);
     const { errorText, errorBody, structuredError } = failure;
+
+    // #18374 follow-up: publish one settlement event per non-OK attempt, whether the loop
+    // retries it in place, fails over, or returns it terminally (a retried target emits a fresh
+    // combo.target.attempt). Without it the live dashboard leaves the target spinning and, for a
+    // pooled target, never learns which account failed. A hedge loser superseded by a sibling
+    // (599 `hedge_cancelled`) and a client disconnect (499) are not the account's failure.
+    const failedConnectionId = selectedConnectionIdOf(result) || target.connectionId;
+    const cancelled =
+      result.status === 499 || isHedgeCancelledSentinel(result.status, structuredError);
+    emit(cancelled ? "combo.target.cancelled" : "combo.target.failed", {
+      comboName: deps.combo.name,
+      targetIndex: i,
+      provider,
+      model: modelStr,
+      error: errorText || String(result.status),
+      latencyMs: Date.now() - deps.startTime,
+      ...(failedConnectionId ? { connectionId: failedConnectionId } : {}),
+    });
+
+    // Let the opt-in caller decide whether to try its second target, without
+    // applying shared connection cooldowns or rewriting the 503 verdict.
+    if (result.status === 503 && currentAttemptConfirmedOverload()) {
+      recordComboRequest(deps.combo.name, modelStr, {
+        success: false,
+        latencyMs: Date.now() - deps.startTime,
+        fallbackCount: state.fallbackCount,
+        strategy: deps.strategy,
+        target: toRecordedTarget(target),
+      });
+      state.recordedAttempts++;
+      return { ok: false, response: result };
+    }
+
     // Return the original verdict before retry hints, health or affinity mutations.
     // The attempt loop treats this as fatal and cancels already-running hedges.
     if (isLocalProcessPressureResponse(result, errorBody)) {
       return { ok: false, response: result };
     }
     const retryAfter = resolveAttemptRetryAfter(failure);
+
+    // Crash-storm breaker feed (opt-in): recurring same-signature self-inflicted
+    // failures on one provider trip the pre-dispatch crash_storm gate. Provenance is
+    // the Response brand, never the text (see isSelfInflictedComboFailure).
+    if (
+      !crashSampleRecorded &&
+      isCrashStormBreakerEnabled() &&
+      isSelfInflictedComboFailure(result)
+    ) {
+      crashSampleRecorded = true;
+      recordCrashFailure(provider, errorText, result.status);
+    }
 
     // Track earliest retryAfter
     if (
@@ -1097,6 +1170,7 @@ export async function executeTargetAttempt(
         exhaustedProviders: state.exhaustedProviders,
         exhaustedConnections: state.exhaustedConnections,
         transientRateLimitedProviders: state.transientRateLimitedProviders,
+        opencodeGoPlanLimitedConnections: state.opencodeGoPlanLimitedConnections,
       },
       log: deps.log,
       tag: "COMBO",
@@ -1120,7 +1194,11 @@ export async function executeTargetAttempt(
     // Record the durable exhaustion so the next set retry skips the same
     // provider or connection instead of replaying a dead call.
     if (durableExhaustion) {
-      if (durableExhaustion.scope === "connection") {
+      if (durableExhaustion.scope === "opencode_go_plan_limit") {
+        (state.durableOpencodeGoPlanLimitedConnections ??= new Set()).add(
+          `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
+        );
+      } else if (durableExhaustion.scope === "connection") {
         (state.durableExhaustedConnections ??= new Set()).add(
           `${durableExhaustion.provider}:${durableExhaustion.connectionId}`
         );
@@ -1184,7 +1262,7 @@ export async function executeTargetAttempt(
         model: modelStr,
         status: result.status,
         error: errorText || String(result.status),
-        kind: classifyComboOutcome(result.status, errorText),
+        kind: classifyComboOutcome(result.status, errorText, result),
         code: structuredError?.code,
       });
       state.lastStatus = result.status;
@@ -1278,6 +1356,12 @@ export async function executeTargetAttempt(
       shouldRecordProviderBreakerFailure({
         isStreamReadinessFailure,
         isStreamEarlyEof,
+        trackStreamReadinessInCircuitBreaker: resolveTrackStreamReadinessForProvider(
+          deps.combo,
+          deps.settings,
+          provider,
+          deps.config?.trackStreamReadinessInCircuitBreaker
+        ),
         status: result.status,
         sameProviderNext,
         skipProviderBreaker: fallbackResult.skipProviderBreaker,
@@ -1333,7 +1417,10 @@ export async function executeTargetAttempt(
 
     // Check if this is a transient error worth retrying on same model.
     // A token-limit 429 is terminal for the client — never retry it.
-    if (isNoSameConnectionReplayResponse(result)) state.failoverOnlyFailureSeen = true;
+    if (isNoSameConnectionReplayResponse(result)) {
+      state.failoverOnlyFailureSeen = true;
+      (state.failoverOnlyTargets ??= new Set()).add(target.executionKey);
+    }
     const isTransient =
       !isStreamReadinessFailure &&
       !isTokenLimitBreach &&
@@ -1410,7 +1497,8 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          const lockout = recordModelLockoutFailure(
+          const lockout = recordTargetModelLockout(
+            result,
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1495,7 +1583,7 @@ export async function executeTargetAttempt(
       model: modelStr,
       status: result.status,
       error: errorText || String(result.status),
-      kind: classifyComboOutcome(result.status, errorText),
+      kind: classifyComboOutcome(result.status, errorText, result),
       code: structuredError?.code,
     });
     state.lastStatus = result.status;
@@ -1528,11 +1616,14 @@ export async function executeTargetAttempt(
       rawModel &&
       shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
       !isConnectionScopedClaudeQuota &&
+      // #23854: the spent account is paused. A model lock would outlive "Clear cooldown".
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, errorBody) &&
       !vertexSharedCapacity
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);
       if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-        recordModelLockoutFailure(
+        recordTargetModelLockout(
+          result,
           provider,
           targetWithConnection.connectionId || "",
           rawModel,

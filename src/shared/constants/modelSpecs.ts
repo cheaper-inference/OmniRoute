@@ -15,6 +15,9 @@ export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh
 export interface ModelSpec {
   maxInputTokens?: number;
   maxOutputTokens?: number;
+  // Output limit of one non-streaming call, for a model whose upstream allows less there than
+  // when streaming. Unset means `maxOutputTokens` applies to both.
+  maxOutputTokensNonStreaming?: number;
   contextWindow?: number;
   defaultThinkingBudget?: number;
   thinkingBudgetCap?: number;
@@ -264,6 +267,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["openai/gpt-5.4"],
   },
 
+  // https://developers.openai.com/api/docs/models/gpt-5.4-mini and .../gpt-5.4-nano
+  "gpt-5.4-mini": {
+    maxOutputTokens: 128000,
+    contextWindow: 400000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    aliases: ["openai/gpt-5.4-mini"],
+  },
+  "gpt-5.4-nano": {
+    maxOutputTokens: 128000,
+    contextWindow: 400000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    aliases: ["openai/gpt-5.4-nano"],
+  },
+
   // ── GPT-4o family ──────────────────────────────────────────────
   "gpt-4o-mini": {
     maxOutputTokens: 16384,
@@ -433,8 +454,11 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   },
 
   // ── Gemini 4 Carbon ─────────────────────────────────────────────
+  // 65,536 output tokens when streaming, 32,768 on a non-streaming REST call:
+  // https://ai.google.dev/gemini-api/docs/long-decode?generate-content=true#default-output-limits
   "gemini-4-carbon": {
     maxOutputTokens: 65536,
+    maxOutputTokensNonStreaming: 32768,
     contextWindow: 1048576,
     defaultThinkingBudget: 8192,
     thinkingBudgetCap: 24576,
@@ -527,7 +551,8 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
 
   // ── Claude Opus 4.5 ─────────────────────────────────────────────
   "claude-opus-4-5": {
-    maxOutputTokens: 32768,
+    // https://platform.claude.com/docs/en/models/opus-4-5/overview
+    maxOutputTokens: 64000,
     contextWindow: 200000,
     defaultThinkingBudget: 10000,
     thinkingBudgetCap: 32000,
@@ -823,6 +848,26 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: ["k3.1-pro", "kimi-k3.1-pro-highspeed", "k3.1-pro-highspeed"],
   },
 
+  // https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md
+  "kimi-k3.2-flash": {
+    maxOutputTokens: 1048576,
+    contextWindow: 1048576,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  // Fireworks spells Kimi K3.1 Pro as `kimi-k3p1-pro` and adds suffixes such as `-us`, so it is a
+  // key, not an alias. https://fireworks.ai/models/fireworks/kimi-k3p1-pro
+  "kimi-k3p1-pro": {
+    maxOutputTokens: 1048576,
+    contextWindow: 1048576,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+
   // ── Kimi K2.6 (Moonshot API — 262K native) ──────────────────────
   "kimi-k2.6": {
     maxOutputTokens: 262144,
@@ -920,15 +965,26 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsVision: true,
   },
 
-  // ── Xiaomi MiMo V2.5 (1M context, consensus across 7+ sync sources) ──
+  // ── Xiaomi MiMo V2.5 / V2.6 (1M context, consensus across 7+ sync sources) ──
   // Vision: in the v2.5 generation only `mimo-v2.5` and `mimo-v2-omni` accept
   // images per Xiaomi's docs (mimo.mi.com .../image-understanding). The v2.5
   // `*-pro` chat models are TEXT-ONLY; models.dev mislabels them
   // (hermes-agent#18884) — a hard override in src/lib/modelCapabilities.ts
   // also beats that wrong synced attachment. The v2.6 generation flips the
-  // `*-pro` rule (#14587): `mimo-v2.6-pro` accepts image input, covered by the
-  // `mimo-v2.6-pro` / `mimo-v2.6-flash` fragments in the shared vision
-  // heuristic rather than a spec.
+  // `*-pro` rule (#14587): both `mimo-v2.6-pro` and `mimo-v2.6-flash` accept
+  // image input.
+  "mimo-v2.6-pro": {
+    maxOutputTokens: 131072,
+    contextWindow: 1048576,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  "mimo-v2.6-flash": {
+    maxOutputTokens: 131072,
+    contextWindow: 1048576,
+    supportsTools: true,
+    supportsVision: true,
+  },
   "mimo-v2.5-pro": {
     maxOutputTokens: 131072,
     contextWindow: 1048576,
@@ -962,6 +1018,15 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   // ── Z.AI GLM-5.3 (1M context mirrored from 5.2 — same base model; 128K max
   // output; effort via reasoning_effort param, tiers are OmniRoute aliases) ──
   "glm-5.3-flash": {
+    maxOutputTokens: 131072,
+    contextWindow: 1000000,
+    thinkingBudgetCap: 38912,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  // Not a suffix of `glm-5.3-flash`, so it needs its own entry to keep the flash limits.
+  "glm-5.3-flashx": {
     maxOutputTokens: 131072,
     contextWindow: 1000000,
     thinkingBudgetCap: 38912,
@@ -1050,7 +1115,25 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   },
 
   // ── Z.AI GLM-5.x (200K context, 128K max output) ─────────────────
+  // https://docs.z.ai/guides/llm/glm-5.4.md. No source gives a thinking budget cap.
+  "glm-5.4": {
+    maxOutputTokens: 131072,
+    contextWindow: 1000000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
+  // https://docs.z.ai/guides/vlm/glm-5v-turbo.md
+  "glm-5v-turbo": {
+    maxOutputTokens: 128000,
+    contextWindow: 200000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
   "glm-5.1": {
+    // Fireworks spells GLM 5.1 as `glm-5p1`.
+    aliases: ["glm-5p1"],
     maxOutputTokens: 128000,
     contextWindow: 200000,
     thinkingBudgetCap: 38912,
@@ -1244,10 +1327,18 @@ export function getCanonicalModelSpecId(
   const aliasHit = index.aliasCi.get(lower);
   if (aliasHit) return aliasHit;
 
+  // `claude-sonnet-5.5` is the same model as `claude-sonnet-5-5`.
+  const dashed = lower.replace(/(claude-[a-z]+-\d)\.(\d)/, "$1-$2");
+  const dashedHit = index.exactCi.get(dashed);
+  if (dashedHit) return dashedHit;
+
   // Prefix matching (case-insensitive) — same insertion-order iteration as before,
-  // first match wins.
+  // first match wins. The prefix must end at a name boundary (`glm-5.4` is not `glm-5`), and a
+  // mini or nano variant is a smaller model, not a suffix of the base one.
   for (const [lowerKey, canonical] of index.prefixCandidates) {
-    if (lower.startsWith(lowerKey)) return canonical;
+    if (!dashed.startsWith(lowerKey)) continue;
+    const rest = dashed.slice(lowerKey.length);
+    if (/^($|[@:([]|\.0(?!\d)|-(?!(?:mini|nano)\b))/.test(rest)) return canonical;
   }
 
   return null;

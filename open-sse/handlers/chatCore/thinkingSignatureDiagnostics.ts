@@ -206,16 +206,15 @@ function countTurnThinking(content: unknown): TurnThinkingFacts {
     if (!candidate || typeof candidate !== "object") continue;
     if (candidate.type === "redacted_thinking") {
       facts.redacted += 1;
-    } else if (candidate.type === "thinking") {
-      if (typeof candidate.signature === "string" && candidate.signature.length > 0) {
-        facts.signed += 1;
-        if (typeof candidate.thinking === "string" && candidate.thinking.length === 0) {
-          facts.emptyTextSigned += 1;
-        }
-      } else {
-        facts.unsigned += 1;
-      }
+      continue;
     }
+    if (candidate.type !== "thinking") continue;
+    if (typeof candidate.signature !== "string" || candidate.signature.length === 0) {
+      facts.unsigned += 1;
+      continue;
+    }
+    facts.signed += 1;
+    if (candidate.thinking === "") facts.emptyTextSigned += 1;
   }
   return facts;
 }

@@ -159,3 +159,14 @@ test("searchKeywordsFor: folds accents and returns one spelling when there is no
   assert.equal(searchKeywordsFor(""), "");
   assert.equal(searchKeywordsFor(null), "");
 });
+
+test("matchesAnyToken folds composed and decomposed accents in tab-separated queries", () => {
+  for (const query of ["other\tcafé", "other\tcafe\u0301"]) {
+    assert.equal(matchesAnyToken("Cafe", query), true);
+    assert.equal(matchesAnyToken("Tea", query), false);
+  }
+});
+
+test("searchKeywordsFor includes the Turkish spelling of every uppercase I", () => {
+  assert.equal(searchKeywordsFor("GEMINI"), "gemini gemını");
+});

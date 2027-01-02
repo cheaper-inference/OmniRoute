@@ -36,6 +36,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -50,8 +51,11 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
+import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
+import { isMinimaxH3 } from "@omniroute/open-sse/handlers/imageGeneration/providers/minimaxH3Request.ts";
+import { serveMinimaxH3 } from "@/lib/images/minimaxH3Route";
 import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
@@ -64,6 +68,11 @@ import {
 } from "@/lib/providerModels/syncedEndpointRouting";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import {
+  attachCodexImageQuotaHeaders,
+  canExposeCodexImageQuota,
+  type CodexImageQuotaSnapshot,
+} from "@omniroute/open-sse/services/codexImageQuotaTelemetry.ts";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
@@ -72,7 +81,7 @@ import {
   runImageRequestWithAccounting,
 } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
-import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
+import { saveCredentialsForRequest } from "@/sse/services/tokenRefresh";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
@@ -182,7 +191,7 @@ async function postHandler(request, _context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.
@@ -202,7 +211,7 @@ async function postHandler(request, _context) {
 
   // #9239: Detect combo name and divert to full image combo execution.
   // Checks before resolveImageRouteModel so we skip single-target flattening.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const combo = await getComboByName(body.model as string);
     if (combo) {
       const { executeImageCombo } = await import("@omniroute/open-sse/services/imageCombo");
@@ -233,14 +242,10 @@ async function postHandler(request, _context) {
   try {
     body.model = await resolveImageRouteModel(body.model);
   } catch (error) {
+    const retired = retiredProviderResponse(error);
+    if (retired) return retired;
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return errorResponse(HTTP_STATUS.GONE, error.message);
-    }
-    if (isCommonChatGptWebRetirementError(error)) {
-      return errorResponse(error.status, error.message, {
-        type: "provider_error",
-        code: CHATGPT_WEB_RETIRED_ERROR_CODE,
-      });
     }
     throw error;
   }
@@ -251,6 +256,17 @@ async function postHandler(request, _context) {
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
+  if (isMinimaxH3(provider, requestedModel)) {
+    return serveMinimaxH3({
+      request,
+      provider,
+      model: requestedModel,
+      operation: "generations",
+      body,
+      startTime,
+      scope: { policy, allowedConnections },
+    });
+  }
   let isCustomModel = false;
   let syncedEndpointRoute: LocalSyncedEndpointRoute | null = null;
 
@@ -511,15 +527,6 @@ async function postHandler(request, _context) {
         !matchesRosebudPin(rosebudPinned, attemptCredentials?.connectionId)
       )
         return { success: false, status: 409, error: "Original Rosebud account is unavailable" };
-      let proxyInfo = null;
-      if (attemptCredentials?.connectionId) {
-        try {
-          proxyInfo = await resolveProxyForConnection(attemptCredentials.connectionId);
-        } catch {
-          log.debug("PROXY", `Failed to resolve proxy for image provider: ${provider}`);
-        }
-      }
-
       const generateImage = () =>
         runImageRequestWithAccounting(
           {
@@ -530,9 +537,10 @@ async function postHandler(request, _context) {
             credentials: attemptCredentials,
             startTime,
           },
-          () =>
+          (requestApiKeyId) =>
             handleImageGeneration({
               prepareFalInput: getFalCompatibilityPreparer(),
+              requestApiKeyId,
               body,
               credentials: attemptCredentials,
               log,
@@ -543,7 +551,7 @@ async function postHandler(request, _context) {
               // Providers that refresh OAuth credentials mid-request persist them like chat does.
               onCredentialsRefreshed: attemptCredentials?.connectionId
                 ? async (next: Record<string, unknown>) => {
-                    await updateProviderCredentials(attemptCredentials.connectionId, {
+                    await saveCredentialsForRequest(attemptCredentials.connectionId, {
                       accessToken: next.accessToken,
                       refreshToken: next.refreshToken,
                       expiresIn: next.expiresIn,
@@ -564,16 +572,19 @@ async function postHandler(request, _context) {
         );
 
       return attemptCredentials?.connectionId
-        ? runWithProxyContext(proxyInfo?.proxy || null, generateImage).catch((err: any) => ({
-            success: false,
-            status: err.statusCode || 500,
-            // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
-            // captured. The response below already goes through `errorResponse`,
-            // which sanitizes internally, but the gate judges per LINE and cannot
-            // see through the downstream builder — so without this the site stayed
-            // frozen in KNOWN_MISSING_ERROR_HELPER.
-            error: sanitizeErrorMessage(err.message),
-          }))
+        ? // Same proxy rule as chat: a lookup that fails ends the call, it never goes out direct.
+          safeResolveProxy(attemptCredentials.connectionId)
+            .then((info) => runWithProxyContext(info?.proxy || null, generateImage))
+            .catch((err: any) => ({
+              success: false,
+              status: err.statusCode || 500,
+              // Hard Rule #12 (#15159 wave 1.2): sanitize where the raw value is
+              // captured. The response below already goes through `errorResponse`,
+              // which sanitizes internally, but the gate judges per LINE and cannot
+              // see through the downstream builder — so without this the site stayed
+              // frozen in KNOWN_MISSING_ERROR_HELPER.
+              error: sanitizeErrorMessage(err.message),
+            }))
         : generateImage();
     },
   });
@@ -592,6 +603,11 @@ async function postHandler(request, _context) {
       latencyMs: Date.now() - startTime,
       requestId: bill?.requestId || generateRequestId(),
     });
+    attachCodexImageQuotaHeaders(
+      headers,
+      (result as { telemetry?: { codexQuota?: CodexImageQuotaSnapshot } }).telemetry?.codexQuota,
+      canExposeCodexImageQuota(provider, request.headers, policy.apiKeyInfo?.scopes)
+    );
     if (costUsd === null) headers.delete("X-OmniRoute-Response-Cost");
     headers.set("X-OmniRoute-Cost-Status", costUsd === null ? "unknown" : "known");
     return new Response(JSON.stringify((result as { data: unknown }).data), {
@@ -622,7 +638,7 @@ async function postHandler(request, _context) {
   return response;
 }
 
-const guardedPost = withInjectionGuard(postHandler);
+const guardedPost = withEndUserAttribution(withInjectionGuard(postHandler));
 
 export function POST(request: Request, context?: unknown) {
   // #16260 — the Playground SSE keepalive wrapper is honoured only with

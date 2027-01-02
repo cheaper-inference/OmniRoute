@@ -7,9 +7,8 @@
  * - Opportunistic background refresh (does not block the caller)
  */
 
-import fs from "fs";
-import path from "path";
 import { invalidateModelCatalogCache } from "@/lib/db/readCache";
+import { createOpenRouterCache } from "./openrouterCache";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/models";
 const OPENROUTER_DECISIONS_API_URL = `${OPENROUTER_API_URL}?output_modalities=decisions`;
@@ -20,14 +19,7 @@ function getTTL(): number {
   return env ? parseInt(env, 10) : DEFAULT_TTL_MS;
 }
 
-function getCacheFilePath(): string {
-  const dataDir = process.env.DATA_DIR || path.join(process.cwd(), "data");
-  const cacheDir = path.join(dataDir, "cache");
-  if (!fs.existsSync(cacheDir)) {
-    fs.mkdirSync(cacheDir, { recursive: true });
-  }
-  return path.join(cacheDir, "openrouter-catalog.json");
-}
+const diskCache = createOpenRouterCache<CatalogEntry>("OpenRouterCatalog");
 
 interface CatalogEntry {
   id: string;
@@ -53,37 +45,6 @@ interface CatalogEntry {
   };
   supported_parameters?: string[];
   created?: number;
-}
-
-interface CacheFile {
-  fetchedAt: string;
-  data: CatalogEntry[];
-}
-
-/** Read cached catalog from disk. Returns null if not found or unparseable. */
-function readCache(): CacheFile | null {
-  const filePath = getCacheFilePath();
-  try {
-    if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, "utf8");
-    return JSON.parse(raw) as CacheFile;
-  } catch {
-    return null;
-  }
-}
-
-/** Write catalog to disk cache. */
-function writeCache(data: CatalogEntry[]): void {
-  const filePath = getCacheFilePath();
-  const cache: CacheFile = {
-    fetchedAt: new Date().toISOString(),
-    data,
-  };
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(cache, null, 2), "utf8");
-  } catch (err) {
-    console.warn("[OpenRouterCatalog] Failed to write cache:", err);
-  }
 }
 
 /**
@@ -132,50 +93,13 @@ async function fetchList(url: string): Promise<CatalogEntry[]> {
  * - stale: true if data is from a stale cache (fetch failed)
  * - cachedAt: ISO string of when the data was cached (null if fresh fetch)
  */
-export async function getOpenRouterCatalog(): Promise<{
+export function getOpenRouterCatalog(): Promise<{
   data: CatalogEntry[];
   stale: boolean;
   cachedAt: string | null;
   fromCache: boolean;
 }> {
-  const ttl = getTTL();
-  const cache = readCache();
-  const now = Date.now();
-
-  // Return cached data if still within TTL
-  if (cache && cache.fetchedAt) {
-    const age = now - new Date(cache.fetchedAt).getTime();
-    if (age < ttl) {
-      return {
-        data: cache.data,
-        stale: false,
-        cachedAt: cache.fetchedAt,
-        fromCache: true,
-      };
-    }
-  }
-
-  // Cache expired or missing — attempt fresh fetch
-  try {
-    const data = await fetchFromAPI();
-    writeCache(data);
-    return { data, stale: false, cachedAt: null, fromCache: false };
-  } catch (err) {
-    console.warn("[OpenRouterCatalog] Fetch failed, using stale cache:", err);
-
-    // Stale-if-error: return old cache if available
-    if (cache) {
-      return {
-        data: cache.data,
-        stale: true,
-        cachedAt: cache.fetchedAt,
-        fromCache: true,
-      };
-    }
-
-    // No cache at all — return empty with error signal
-    return { data: [], stale: true, cachedAt: null, fromCache: false };
-  }
+  return diskCache.get(getTTL, fetchFromAPI);
 }
 
 /**
@@ -189,7 +113,7 @@ export async function refreshOpenRouterCatalog(): Promise<{
 }> {
   try {
     const data = await fetchFromAPI();
-    writeCache(data);
+    diskCache.write(data);
     invalidateModelCatalogCache();
     return { data, ok: true };
   } catch (err) {

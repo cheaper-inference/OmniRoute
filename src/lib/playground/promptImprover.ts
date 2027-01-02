@@ -73,6 +73,15 @@ export function buildImproveChatBody(req: ImprovePromptRequest): {
   };
 }
 
+function unmarkedContent(raw: string, hadSystem: boolean, hadPrompt: boolean) {
+  const text = raw.trim();
+  if (!text) return {};
+  // Unmarked output belongs to the prompt when both fields were requested.
+  if (hadPrompt) return { improvedPrompt: text };
+  if (hadSystem) return { improvedSystem: text };
+  return {};
+}
+
 /**
  * Parses the meta-LLM response into improvedSystem/improvedPrompt.
  * Returns both when both were sent; otherwise returns only the one present.
@@ -94,53 +103,24 @@ export function parseImprovedContent(
   const systemMarker = "<<SYSTEM>>";
   const promptMarker = "<<PROMPT>>";
 
-  const hasSystemMarker = raw.includes(systemMarker);
-  const hasPromptMarker = raw.includes(promptMarker);
+  const systemIndex = raw.indexOf(systemMarker);
+  const promptIndex = raw.indexOf(promptMarker);
 
-  if (hasSystemMarker || hasPromptMarker) {
-    // Parse by markers
-    if (hasSystemMarker && hasPromptMarker) {
-      const sysStart = raw.indexOf(systemMarker) + systemMarker.length;
-      const promptStart = raw.indexOf(promptMarker);
+  if (systemIndex < 0 && promptIndex < 0) {
+    return unmarkedContent(raw, hadSystem, hadPrompt);
+  }
 
-      let sysContent: string;
-      if (sysStart < promptStart) {
-        sysContent = raw.substring(sysStart, promptStart).trim();
-      } else {
-        sysContent = raw.substring(sysStart).trim();
-      }
+  if (hadSystem && systemIndex >= 0) {
+    const start = systemIndex + systemMarker.length;
+    // Preserve the existing treatment of a prompt marker immediately after the system marker.
+    const text = raw.substring(start, promptIndex > start ? promptIndex : undefined).trim();
+    if (text) result.improvedSystem = text;
+  }
 
-      const promptContentStart = promptStart + promptMarker.length;
-      let promptContent: string;
-      if (hasSystemMarker && raw.indexOf(systemMarker) > promptStart) {
-        promptContent = raw.substring(promptContentStart, raw.indexOf(systemMarker)).trim();
-      } else {
-        promptContent = raw.substring(promptContentStart).trim();
-      }
-
-      if (hadSystem && sysContent) result.improvedSystem = sysContent;
-      if (hadPrompt && promptContent) result.improvedPrompt = promptContent;
-    } else if (hasSystemMarker) {
-      const sysStart = raw.indexOf(systemMarker) + systemMarker.length;
-      const sysContent = raw.substring(sysStart).trim();
-      if (hadSystem && sysContent) result.improvedSystem = sysContent;
-    } else {
-      // Only <<PROMPT>> marker
-      const promptStart = raw.indexOf(promptMarker) + promptMarker.length;
-      const promptContent = raw.substring(promptStart).trim();
-      if (hadPrompt && promptContent) result.improvedPrompt = promptContent;
-    }
-  } else {
-    // No markers — assign to whichever field was provided
-    const trimmed = raw.trim();
-    if (hadSystem && !hadPrompt) {
-      if (trimmed) result.improvedSystem = trimmed;
-    } else if (!hadSystem && hadPrompt) {
-      if (trimmed) result.improvedPrompt = trimmed;
-    } else if (hadSystem && hadPrompt) {
-      // Fallback: assign to prompt
-      if (trimmed) result.improvedPrompt = trimmed;
-    }
+  if (hadPrompt && promptIndex >= 0) {
+    const start = promptIndex + promptMarker.length;
+    const text = raw.substring(start, systemIndex > promptIndex ? systemIndex : undefined).trim();
+    if (text) result.improvedPrompt = text;
   }
 
   return result;

@@ -16,6 +16,7 @@ lastUpdated: 2026-08-18
 - [Timeout Configuration](#timeout-configuration)
 - [Split-Port Mode](#split-port-mode)
 - [Void Linux (xbps-src)](#void-linux-xbps-src-template)
+- [Updating](#updating)
 - [Uninstalling](#uninstalling)
 
 ---
@@ -25,13 +26,13 @@ lastUpdated: 2026-08-18
 ### npm (recommended)
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
 Dashboard opens at `http://localhost:20128` and API base URL is `http://localhost:20128/v1`.
 
-> **npm users:** If npm warns that install scripts were blocked (e.g., `omniroute`, `better-sqlite3`), see [Troubleshooting — npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
+> **npm users:** The command skips package install scripts on purpose. The packages already carry the prebuilt native files. For how to check them, see [npm install-scripts blocked](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -59,6 +60,8 @@ PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm 
 ```
 
 > **Windows note:** By default, OmniRoute uses `%APPDATA%\omniroute` when the legacy `%USERPROFILE%\.omniroute` directory is not present. Set `DATA_DIR` to choose a different data-directory location.
+
+<!-- -->
 
 > **Note:** `npm install` auto-generates `.env` from `.env.example` on first run. Subsequent installs will not overwrite an existing `.env`, so customizations are preserved. To re-seed, delete `.env` before re-running.
 
@@ -269,7 +272,7 @@ Or, when `mcpTransport` is `streamable-http` (set it on `/dashboard/mcp` or with
 
 The key travels as `Authorization: Bearer <api-key>` (see [MCP Server → Remote access](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) for remote hosts; a remote key needs `mcp:connect` plus its read/write scopes).
 
-**Full MCP documentation:** [MCP Server README](../../open-sse/mcp-server/README.md) — 110 tools, IDE configs, Python/TS/Go clients. Operator reference for the compression CCR/dedup tools (markers, prerequisites, per-tool scopes, retrieval pagination, diagnostics): [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+**Full MCP documentation:** [MCP Server README](../../open-sse/mcp-server/README.md) — tools, IDE configs, Python/TS/Go clients. Operator reference for the compression CCR/dedup tools (markers, prerequisites, per-tool scopes, retrieval pagination, diagnostics): [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 ### A2A Setup (Agent-to-Agent Protocol)
 
@@ -332,6 +335,21 @@ For third-party Claude Code-compatible reverse proxies, OmniRoute keeps the defa
 
 If you run OmniRoute behind Nginx, Caddy, Cloudflare, or another reverse proxy, make sure the proxy timeouts are also higher than your OmniRoute stream/fetch timeouts.
 
+A proxy also cuts a connection that stays silent for too long. How long an answer stays silent depends on its kind:
+
+- A **stream** is not silent. OmniRoute sends a heartbeat every 15 s (`SSE_HEARTBEAT_INTERVAL_MS`, `0` turns it off). It is an Anthropic `ping`, an OpenAI chunk with no choices (an empty chunk on the Gemini route), or a Responses `response.in_progress` event. For other stream formats the heartbeat is a `:` comment line, and it is sent only when `OMNIROUTE_SSE_COMMENTS=on`.
+- A **non-streaming** answer is silent until it is ready. OmniRoute sends nothing in that time unless you set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. It applies to `/v1/messages`, `/v1/responses` and `/v1/chat/completions`.
+
+These signals are not added when a Bifrost sidecar, or a provider set in `OMNIROUTE_SELF_HOSTED_PROVIDERS`, answers `/v1/chat/completions`, or when Bifrost streams `/v1/messages`. There, set the proxy limit above the longest silence of the upstream.
+
+| Limit                                     | What it cuts                                                   | What to do                                                                                                                                                                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx `proxy_read_timeout` (default 60 s) | A connection with no byte from OmniRoute for that long         | Streams stay open because of the heartbeat. For non-streaming answers, set it above your slowest answer, or set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`. The [VM guide](../ops/VM_DEPLOYMENT_GUIDE.md) uses `600s`.                                        |
+| Cloudflare (error 524)                    | A connection with no byte from OmniRoute for 125 seconds       | Set `OMNIROUTE_NONSTREAM_KEEPALIVE_MS=60000`. After that time OmniRoute sends `200` first. A late error then arrives as a JSON error body under that `200`. Only Enterprise zones can raise the limit, up to 6,000 seconds.                           |
+| `requestTimeout` of the main server       | A request that the client has not finished sending after 300 s | Nothing. It is the Node default, and OmniRoute does not set it on the main server. It does not cut a request that is complete and waits for a slow answer. In split-port mode the API port uses `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS` (table above). |
+
+`OMNIROUTE_NONSTREAM_KEEPALIVE_MS` is off by default. See [ENVIRONMENT.md](../reference/ENVIRONMENT.md) for the full text.
+
 ---
 
 ## Split-Port Mode
@@ -374,49 +392,49 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	local _gyp_arch
-	case "$XBPS_TARGET_MACHINE" in
-		aarch64*) _gyp_arch=arm64 ;;
-		armv7*|armv6*) _gyp_arch=arm ;;
-		i686*) _gyp_arch=ia32 ;;
-		*) _gyp_arch=x64 ;;
-	esac
+  local _gyp_arch
+  case "$XBPS_TARGET_MACHINE" in
+    aarch64*) _gyp_arch=arm64 ;;
+    armv7*|armv6*) _gyp_arch=arm ;;
+    i686*) _gyp_arch=ia32 ;;
+    *) _gyp_arch=x64 ;;
+  esac
 
-	NODE_ENV=development npm ci --ignore-scripts
-	npm run build
-	cp -r .next/static .next/standalone/.next/static
-	[ -d public ] && cp -r public .next/standalone/public || true
+  NODE_ENV=development npm ci --ignore-scripts
+  npm run build
+  cp -r .next/static .next/standalone/.next/static
+  [ -d public ] && cp -r public .next/standalone/public || true
 
-	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
-	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
+  local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
+  (cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
-	mkdir -p "$_bs3_release"
-	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
+  local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
+  mkdir -p "$_bs3_release"
+  cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	rm -rf .next/standalone/node_modules/@img
+  rm -rf .next/standalone/node_modules/@img
 
-	for _mod in pino-abstract-transport split2 process-warning; do
-		cp -r "node_modules/$_mod" .next/standalone/node_modules/
-	done
+  for _mod in pino-abstract-transport split2 process-warning; do
+    cp -r "node_modules/$_mod" .next/standalone/node_modules/
+  done
 }
 
 do_check() {
-	npm run test:unit
+  npm run test:unit
 }
 
 do_install() {
-	vmkdir usr/lib/omniroute/.next
-	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
+  vmkdir usr/lib/omniroute/.next
+  vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	for _d in \
-		.next/standalone/.next/server/app/dashboard \
-		.next/standalone/.next/server/app/dashboard/settings \
-		.next/standalone/.next/server/app/dashboard/providers; do
-		touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
-	done
+  for _d in \
+    .next/standalone/.next/server/app/dashboard \
+    .next/standalone/.next/server/app/dashboard/settings \
+    .next/standalone/.next/server/app/dashboard/providers; do
+    touch "${DESTDIR}/usr/lib/omniroute/${_d}/.keep"
+  done
 
-	cat > "${WRKDIR}/omniroute" <<'EOF'
+  cat > "${WRKDIR}/omniroute" <<'EOF'
 #!/bin/sh
 export PORT="${PORT:-20128}"
 export DATA_DIR="${DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/omniroute}"
@@ -424,12 +442,62 @@ export APP_LOG_TO_FILE="${APP_LOG_TO_FILE:-false}"
 mkdir -p "${DATA_DIR}"
 exec node /usr/lib/omniroute/.next/standalone/server.js "$@"
 EOF
-	vbin "${WRKDIR}/omniroute"
+  vbin "${WRKDIR}/omniroute"
 }
 
 post_install() {
-	vlicense LICENSE
+  vlicense LICENSE
 }
+```
+
+---
+
+## Updating
+
+These steps update a global npm install (`npm install -g omniroute`). The `omniroute update` command runs `npm install -g`.
+
+1. **Back up your data.** The update makes a copy of the CLI program files only. It does not copy your database.
+
+   ```bash
+   omniroute backup
+   omniroute restore --list   # shows the backup ids
+   ```
+
+2. **Check for a new version.**
+
+   ```bash
+   omniroute update --check
+   ```
+
+   The exit code is `0` when you are up to date. It is `1` when a newer version exists, or when the latest version cannot be read.
+
+3. **Apply the update.**
+
+   ```bash
+   omniroute update --apply
+   ```
+
+   `--apply` does not ask for confirmation. Add `--dry-run` instead to see the install command without running it. To update by hand, run the same command that the updater runs:
+
+   ```bash
+   npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
+   ```
+
+4. **Restart the server.** A running server keeps the old version until it restarts.
+
+   ```bash
+   omniroute restart
+   ```
+
+   If you started the server with `--port`, give the same `--port` here. If systemd or pm2 runs the server, restart it with that tool.
+
+To get automatic recovery, add the flag to the update itself: `omniroute update --apply --rollback-on-failure`. If the new version does not start, the updater puts the previous version and its data back. The flag does not repair an update that already failed without it. It works for a global npm install on Linux with a daemon service. See [Recovering from a failed update](./CLI-INTEGRATIONS.md#recovering-from-a-failed-update---rollback-on-failure).
+
+To restore a data backup, stop the server first. `omniroute restore` refuses to run while the server is up.
+
+```bash
+omniroute stop
+omniroute restore <backup-id>
 ```
 
 ---

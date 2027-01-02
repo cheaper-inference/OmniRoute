@@ -1,29 +1,11 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { createCompressionCombo, listCompressionCombos } from "@/lib/db/compressionCombos";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import {
-  cavemanIntensitySchema,
-  outputStyleSelectionSchema,
-  stackedPipelineStepSchema,
-} from "@/shared/validation/compressionConfigSchemas";
 
-export const pipelineStepSchema = stackedPipelineStepSchema;
+import { compressionComboCreateSchema, pipelineStepSchema } from "./comboSchemas";
 
-export const compressionComboCreateSchema = z
-  .object({
-    id: z.string().trim().min(1).optional(),
-    name: z.string().trim().min(1).max(120),
-    description: z.string().max(1000).optional(),
-    pipeline: z.array(pipelineStepSchema).min(1).optional(),
-    languagePacks: z.array(z.string().trim().min(1)).optional(),
-    outputMode: z.boolean().optional(),
-    outputStyles: z.array(outputStyleSelectionSchema).optional(),
-    outputModeIntensity: cavemanIntensitySchema.optional(),
-    isDefault: z.boolean().optional(),
-  })
-  .strict();
+export { compressionComboCreateSchema, pipelineStepSchema };
 
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

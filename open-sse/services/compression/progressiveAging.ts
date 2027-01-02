@@ -2,7 +2,12 @@ import type { AgingThresholds, Summarizer } from "./types.ts";
 import { DEFAULT_AGGRESSIVE_CONFIG } from "./types.ts";
 import { applyLiteCompression } from "./lite.ts";
 import { cavemanCompress } from "./caveman.ts";
-import { extractTextContent, replaceTextContent, type ChatMessageLike } from "./messageContent.ts";
+import {
+  extractTextContent,
+  pairSafeCutIndex,
+  replaceTextContent,
+  type ChatMessageLike,
+} from "./messageContent.ts";
 
 const COMPRESSED_MARKER_RE = /^\[COMPRESSED:/;
 const JSON_PREFIX_RE = /^\s*[{[]/;
@@ -63,6 +68,43 @@ function setContent(msg: ChatMessage, newContent: string): ChatMessage {
   return replaceTextContent(msg, newContent) as ChatMessage;
 }
 
+/** The first line of `text`, at most 120 UTF-16 units, never ending inside a surrogate pair. */
+function firstLine(text: string): string {
+  const line = text.split("\n", 1)[0];
+  return line.slice(0, pairSafeCutIndex(line, 120));
+}
+
+function agedText(
+  msg: ChatMessage,
+  text: string,
+  distance: number,
+  thresholds: AgingThresholds,
+  summarizer: Summarizer
+): string | null {
+  if (distance <= thresholds.verbatim) return null;
+  const light = distance <= thresholds.light;
+  if (light || distance <= thresholds.moderate) {
+    const compressed = (
+      light
+        ? applyLiteCompression({ messages: [msg] })
+        : cavemanCompress({
+            messages: [msg] as unknown as Parameters<typeof cavemanCompress>[0]["messages"],
+          })
+    ) as CompressedResult;
+    const content = compressed?.body?.messages?.[0]?.content;
+    if (!content) return null;
+    const replacement = typeof content === "string" ? content : extractTextContent(content);
+    return tagAged(light ? "light" : "moderate", text, replacement);
+  }
+  if (msg.role === "assistant") {
+    return tagAged("fullSummary", text, summarizer.summarize([msg]));
+  }
+  if (msg.role === "user") {
+    return tagAged("fullSummary", text, firstLine(text));
+  }
+  return null;
+}
+
 export function applyAging(
   messages: unknown[],
   thresholds?: AgingThresholds,
@@ -102,51 +144,13 @@ export function applyAging(
       continue;
     }
 
-    const distanceFromEnd = totalMessages - 1 - i;
-
-    if (distanceFromEnd <= t.verbatim) {
+    const tagged = agedText(msg, text, totalMessages - 1 - i, t, sum);
+    if (tagged === null) {
       result.push(msg);
-    } else if (distanceFromEnd <= t.light) {
-      const compressed = applyLiteCompression({ messages: [msg] }) as CompressedResult;
-      if (compressed?.body?.messages?.[0]?.content) {
-        const newContent =
-          typeof compressed.body.messages[0].content === "string"
-            ? compressed.body.messages[0].content
-            : extractTextContent(compressed.body.messages[0].content);
-        const tagged = tagAged("light", text, newContent);
-        saved += estimateTokens(text) - estimateTokens(tagged);
-        result.push(setContent(msg, tagged));
-      } else {
-        result.push(msg);
-      }
-    } else if (distanceFromEnd <= t.moderate) {
-      const compressed = cavemanCompress({ messages: [msg] as unknown as Parameters<typeof cavemanCompress>[0]["messages"] }) as CompressedResult;
-      if (compressed?.body?.messages?.[0]?.content) {
-        const newContent =
-          typeof compressed.body.messages[0].content === "string"
-            ? compressed.body.messages[0].content
-            : extractTextContent(compressed.body.messages[0].content);
-        const tagged = tagAged("moderate", text, newContent);
-        saved += estimateTokens(text) - estimateTokens(tagged);
-        result.push(setContent(msg, tagged));
-      } else {
-        result.push(msg);
-      }
-    } else {
-      if (msg.role === "assistant") {
-        const summary = sum.summarize([msg]);
-        const tagged = tagAged("fullSummary", text, summary);
-        saved += estimateTokens(text) - estimateTokens(tagged);
-        result.push(setContent(msg, tagged));
-      } else if (msg.role === "user") {
-        const firstLine = text.split("\n")[0]?.slice(0, 120) ?? "";
-        const tagged = tagAged("fullSummary", text, firstLine);
-        saved += estimateTokens(text) - estimateTokens(tagged);
-        result.push(setContent(msg, tagged));
-      } else {
-        result.push(msg);
-      }
+      continue;
     }
+    saved += estimateTokens(text) - estimateTokens(tagged);
+    result.push(setContent(msg, tagged));
   }
 
   return { messages: result, saved: Math.max(0, saved) };

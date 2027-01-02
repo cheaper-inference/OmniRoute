@@ -33,6 +33,7 @@ const SAFE_PIPELINE = [
   { engine: "session-dedup" },
   { engine: "lite", config: { compressToolResults: false, preserveToolWhitespace: true } },
 ];
+const requireHeaderConfig = { ...DEFAULT_COMPRESSION_CONFIG, allowLossyByDefault: false };
 
 function runtimePlan(config: CompressionConfig) {
   return selectCompressionPlan(
@@ -46,9 +47,27 @@ function runtimePlan(config: CompressionConfig) {
   );
 }
 
-test("issue #12063: preview matches the real runtime plan when a profile is active", () => {
+test("legacy stacked preview applies the lossy opt-in to the seeded default combo", () => {
   const config: CompressionConfig = {
     ...DEFAULT_COMPRESSION_CONFIG,
+    enabled: true,
+    defaultMode: "stacked",
+    engines: { rtk: { enabled: true }, caveman: { enabled: true } },
+  };
+  const pipeline = [{ engine: "session-dedup" }, { engine: "lite" }] as const;
+  assert.deepEqual(
+    deriveEffectivePreviewPlan({ ...config, allowLossyByDefault: true }, {}, [...pipeline]).stackedPipeline,
+    [...pipeline]
+  );
+  assert.deepEqual(
+    deriveEffectivePreviewPlan({ ...config, allowLossyByDefault: false }, {}, [...pipeline]).stackedPipeline,
+    SAFE_PIPELINE
+  );
+});
+
+test("issue #12063: preview matches the real runtime plan when a profile is active", () => {
+  const config: CompressionConfig = {
+    ...requireHeaderConfig,
     enabled: true,
     activeComboId: "standard-savings",
     // No individual engine toggled on the Settings page grid.
@@ -89,7 +108,7 @@ test("master switch off => off, regardless of an active profile", () => {
 
 test("activeComboId set but unresolved in combos => falls back to the engines map", () => {
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     enginesExplicit: true,
     activeComboId: "does-not-exist",
@@ -105,7 +124,7 @@ test("activeComboId set but unresolved in combos => falls back to the engines ma
 
 test("no active profile => the engines-derived plan after the lossy policy, same as runtime", () => {
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     enginesExplicit: true,
     activeComboId: null,
@@ -121,7 +140,7 @@ test("no active profile => the engines-derived plan after the lossy policy, same
 test("a safe-only active profile keeps its steps, with lite not truncating tool results", () => {
   const combos = { safe: [{ engine: "session-dedup" }, { engine: "lite" }] };
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     activeComboId: "safe",
   };
@@ -136,7 +155,7 @@ test("legacy install (engines not panel-saved) => preview follows defaultMode li
   // (deriveDefaultPlanFromConfig) dispatches on the legacy defaultMode instead. The preview
   // must use the same derivation, not deriveDefaultPlan(engines) (#14700).
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     enginesExplicit: false,
     activeComboId: null,
@@ -156,7 +175,7 @@ test("legacy install (engines not panel-saved) => preview follows defaultMode li
 test("legacy lossy default preview retains the configured safe subset like runtime", () => {
   const headroom = { engine: "headroom" as const, config: { minRows: 20 } };
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     enginesExplicit: false,
     activeComboId: null,
@@ -175,7 +194,7 @@ test("legacy lossy default preview retains the configured safe subset like runti
 test("lossy auto-trigger preview retains the configured safe subset", () => {
   const headroom = { engine: "headroom" as const, config: { minRows: 20 } };
   const config: CompressionConfig = {
-    ...DEFAULT_COMPRESSION_CONFIG,
+    ...requireHeaderConfig,
     enabled: true,
     activeComboId: null,
     autoTriggerTokens: 1,

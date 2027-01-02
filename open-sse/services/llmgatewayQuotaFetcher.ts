@@ -49,7 +49,9 @@ import {
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
+import { fetchQuotaJson } from "./quotaJsonRequest.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const LLMGATEWAY_CONFIG = {
   baseUrl: "https://api.llmgateway.io/v1",
@@ -226,29 +228,6 @@ export function buildLlmgatewayQuota(key: LlmgatewayKeyFields): LlmgatewayQuota 
 
 // ─── Core Fetcher ────────────────────────────────────────────────────────────
 
-async function fetchJson(
-  connectionId: string,
-  url: string,
-  apiKey: string
-): Promise<{ status: number; data: unknown } | null> {
-  try {
-    const response = await fetchWithConnectionProxy(connectionId, url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response) return null;
-    if (!response.ok) return { status: response.status, data: null };
-    const data = await response.json();
-    return { status: response.status, data };
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Fetch current DevPass quota for an LLM Gateway connection.
  *
@@ -261,6 +240,8 @@ export async function fetchLlmgatewayQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("llmgateway", connection)) return null;
+
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.quota;
@@ -275,10 +256,12 @@ export async function fetchLlmgatewayQuota(
   try {
     await throttleQuotaFetch();
 
-    const keyResult = await fetchJson(
-      connectionId,
-      `${LLMGATEWAY_CONFIG.baseUrl}${LLMGATEWAY_CONFIG.keyPath}`,
-      apiKey
+    const keyResult = await fetchQuotaJson(apiKey, (init) =>
+      fetchWithConnectionProxy(
+        connectionId,
+        `${LLMGATEWAY_CONFIG.baseUrl}${LLMGATEWAY_CONFIG.keyPath}`,
+        init
+      )
     );
 
     // Auth-rejected (invalid key = 401, publishable/session key = 403) or a

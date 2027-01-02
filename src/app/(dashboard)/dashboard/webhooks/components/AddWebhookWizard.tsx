@@ -41,11 +41,17 @@ interface WizardSession {
   operation: WizardOperation;
 }
 
+/** Without a limit, a deletion that never answers would keep every button of the wizard disabled. */
+const DELETE_DRAFT_TIMEOUT_MS = 10_000;
+
+/** True once the draft is gone: a 404 on a retry means the attempt that got no answer went through. */
 async function deleteDraft(id: string): Promise<boolean> {
-  const res = await fetch(`/api/webhooks/${id}`, { method: "DELETE", keepalive: true }).catch(
-    () => null
-  );
-  return res?.ok ?? false;
+  const res = await fetch(`/api/webhooks/${id}`, {
+    method: "DELETE",
+    keepalive: true,
+    signal: AbortSignal.timeout(DELETE_DRAFT_TIMEOUT_MS),
+  }).catch<null>(() => null);
+  return res !== null && (res.ok || res.status === 404);
 }
 
 /**
@@ -271,7 +277,7 @@ export function AddWebhookWizard({
         setCreatedId(id);
       }
       if (sessionRef.current === session) setStep(3);
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       }
@@ -299,13 +305,13 @@ export function AddWebhookWizard({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(webhookErrorText(data.error, t("saveFailed")));
+        assertWebhookConfigSaved(res, data, t);
       }
       session.draftId = null;
       if (sessionRef.current !== session) return;
       onCreated();
       onClose();
-    } catch (err) {
+    } catch (err: unknown) {
       if (sessionRef.current === session) {
         setError(err instanceof Error ? err.message : t("saveFailed"));
       } else if (session.draftId) {

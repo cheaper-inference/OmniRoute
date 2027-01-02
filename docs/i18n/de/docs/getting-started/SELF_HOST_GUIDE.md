@@ -39,7 +39,7 @@ OmniRoute liefert einen hochentwickelten `docker-compose.yml` mit Profilen (`bas
 
 - Docker Engine 24 + (oder Docker Desktop 4.30 +) mit dem Compose v2-Plugin.
 - ~ 2 GB RAM frei (siehe [Dimensionierung](#sizing-the-container) ).
-- Ein Anbieter- API -Schlüssel von einem beliebigen unterstützten Anbieter (OpenAI, Anthropic, Google oder einem der [78 Anbieter mit freiem Zugriff](./FREE-TIERS-GUIDE.md) ).
+- Ein Anbieter- API -Schlüssel von einem beliebigen unterstützten Anbieter (OpenAI, Anthropic, Google oder einem der [79 Anbieter mit freiem Zugriff](./FREE-TIERS-GUIDE.md) ).
 
 Keine Build-Toolchain, kein Knoten, kein Git-Klon erforderlich: Sie laden zwei Dateien herunter (die Compose-Datei und die Env-Vorlage, Schritt 1) und das Image wird abgerufen.
 
@@ -128,7 +128,7 @@ Alle drei binden an** Nur Loopback** standardmäßig. Redis ist** nicht** — di
 http://127.0.0.1:20128/v1
 ```
 
-Informationen zur Anbieterauswahl finden Sie im [Free Tiers Guide.](./FREE-TIERS-GUIDE.md) — OmniRoute stellt 78 Anbieter mit kostenlosem Zugriff hinter einem Endpunkt bereit, sodass Sie `model: "auto"` ausführen können, um pro Anfrage die beste kostenlose Option auszuwählen.
+Informationen zur Anbieterauswahl finden Sie im [Free Tiers Guide.](./FREE-TIERS-GUIDE.md) — OmniRoute stellt 79 Anbieter mit kostenlosem Zugriff hinter einem Endpunkt bereit, sodass Sie `model: "auto"` ausführen können, um pro Anfrage die beste kostenlose Option auszuwählen.
 
 ---
 
@@ -313,6 +313,6 @@ Informationen zur vollständigen Lieferketten-/Image-/Abhängigkeitsprüfungsdim
 
 - [Docker -Guide](../guides/DOCKER_GUIDE.md) — -Profile, Caddy HTTPS, Tunnel, Bild-Tags
 - [Schnellstart](./QUICK-START.md) — 3-Minuten-Pfad für Erstbenutzer
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 Anbieter mit kostenlosem Zugang
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 Anbieter mit kostenlosem Zugang
 - [Anbieterhandbuch](./PROVIDERS-GUIDE.md) — zum Anschließen und Konfigurieren von Anbietern
 - [Fehlerbehebung](../guides/TROUBLESHOOTING.md) — tiefergehende Problemlösung

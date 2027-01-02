@@ -65,3 +65,16 @@ test("sse event name: a name already in the payload is not overwritten", () => {
   names.tag("data: {}", payload);
   assert.equal(payload._eventType, "result");
 });
+
+test("array and scalar data consume the event name without being tagged", () => {
+  for (const payload of [["hi"], "hi"]) {
+    const names = createSseEventNameTracker();
+    names.consume("event: token");
+    assert.doesNotThrow(() => names.tag(`data: ${JSON.stringify(payload)}`, payload));
+    if (Array.isArray(payload)) assert.deepEqual(payload, ["hi"]);
+
+    const next = {};
+    names.tag("data: {}", next);
+    assert.deepEqual(next, {});
+  }
+});

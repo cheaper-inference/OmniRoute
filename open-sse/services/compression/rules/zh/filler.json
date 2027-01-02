@@ -35,14 +35,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "zh_filler_hedge_think",
-      "pattern": "(?:我觉得|我认为|我想说)",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "full"
-    },
-    {
       "name": "zh_filler_hedge_actually",
       "pattern": "(?:其实|说实话|基本上)[，,]?",
       "replacement": "",

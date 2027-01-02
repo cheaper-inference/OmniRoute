@@ -75,7 +75,7 @@ Součet jedné kvóty na řádek nafoukne jakýkoli katalog, včetně našeho. R
 
 Co znamená každý veřejný počet:
 
-- **Poskytovatelé s volným přístupem** (dnes 78: 75 s klíčem API, 1 bez klíče, 2 prostřednictvím účtu nástroje): poskytovatelé s alespoň jedním řádkem katalogu, který poskytuje bezplatný přístup podle toho, jak se k němu dostanete.
+- **Poskytovatelé s volným přístupem** (dnes 79: 76 s klíčem API, 1 bez klíče, 2 prostřednictvím účtu nástroje): poskytovatelé s alespoň jedním řádkem katalogu, který poskytuje bezplatný přístup podle toho, jak se k němu dostanete.
 - **Katalogové řady s volným přístupem** (dnes 214): jeden řádek na poskytovatele a model.
 - **Fondy s publikovanou kvótou** (dnes 12): sdílené kvóty za skutečným číslem, každá se započítává jednou.
 - **Rozličné bezplatné modely** (dnes 185): řádky seskupené podle modelu ID.

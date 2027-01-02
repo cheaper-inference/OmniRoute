@@ -1,7 +1,7 @@
 // Gemini helper functions for translator
 
 import { safeParseJSON } from "./jsonUtil.ts";
-import { inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
+import { inferFileMimeTypeFromUrl, inferMediaMimeTypeFromUrl } from "./mediaMime.ts";
 import { videoPartToGemini } from "./mediaContentParts.ts";
 import { coerceSchemaValueShapes } from "./schemaValueShapes.ts";
 import { assertSchemaNestingDepth, createSchemaBudget, createSchemaMeter } from "./schemaBudget.ts";
@@ -329,7 +329,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
               if (parsedMime) mimeType = parsedMime;
             }
           }
-          const rawData = rawDataStr.replace(/^data:[a-zA-Z0-9/+-]+;base64,/, "");
+          // The type may carry dots (docx, xlsx) and parameters, so match up to the comma.
+          const rawData = rawDataStr.replace(/^data:[^,]*;base64,/, "");
           parts.push({
             inlineData: {
               mimeType: String(mimeType),
@@ -340,7 +341,9 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
         }
 
         // 4. Standard OpenAI Data URIs
-        const imageUrl = toRecord(rec.image_url);
+        // `image_url` is also sent as a plain string, not only as `{ url }`.
+        const imageUrl =
+          typeof rec.image_url === "string" ? { url: rec.image_url } : toRecord(rec.image_url);
         const imageObj = toRecord(rec.image);
         const fileUrl = toRecord(rec.file_url);
         const fileObj = toRecord(rec.file);
@@ -356,6 +359,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           imageObj?.url ||
           fileUrl?.url ||
           fileObj?.url ||
+          // Chat Completions file part: { type: "file", file: { file_url } }.
+          fileObj?.file_url ||
           docObj?.url;
         // Gemini 3 supports per-media-part resolution up to ULTRA_HIGH. OpenAI
         // Chat Completions has no standard equivalent, so OmniRoute accepts the
@@ -389,8 +394,15 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
           // `fileData.mimeType` is an IANA media type, so infer a concrete one from
           // the URL path (no HEAD request: this helper is synchronous). A literal
           // `image/*` is rejected upstream with "Unsupported mime type" (#22148).
+          // `file.file_url` is a document: with no known extension it is a PDF, not an image.
+          const fallback = fileData === fileObj.file_url ? "application/pdf" : undefined;
+          const isImage = Boolean(rec.image_url || rec.image);
+          const inferType = isImage ? inferMediaMimeTypeFromUrl : inferFileMimeTypeFromUrl;
           parts.push({
-            fileData: { fileUri: fileData, mimeType: inferMediaMimeTypeFromUrl(fileData) },
+            fileData: {
+              fileUri: fileData,
+              mimeType: inferType(fileData, fallback),
+            },
             ...(mediaResolution ? { mediaResolution } : {}),
           });
         }
@@ -398,7 +410,8 @@ export function convertOpenAIContentToParts(content: unknown): JsonRecord[] {
     }
   }
 
-  return parts;
+  // Gemini rejects inlineData with no data (a data URI with nothing after the comma).
+  return parts.filter((part) => toRecord(part.inlineData).data !== "");
 }
 
 // Extract text content from OpenAI content
@@ -893,39 +906,48 @@ function selectBest(items: unknown[]): number {
   return bestIdx;
 }
 
+function flattenUnionKey(
+  record: JsonRecord,
+  key: "anyOf" | "oneOf",
+  visited: WeakSet<object>
+): boolean {
+  const branches = record[key];
+  if (!Array.isArray(branches) || branches.length === 0) return false;
+  for (const branch of branches) {
+    flattenAnyOfOneOf(branch, visited);
+  }
+  const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
+  if (nonNullSchemas.length === 0) return false;
+  const bestIdx = selectBest(nonNullSchemas);
+  const selected = nonNullSchemas[bestIdx];
+  delete record[key];
+  mergeBranchIntoRecord(record, selected);
+  return true;
+}
+
 // Flatten anyOf/oneOf
-function flattenAnyOfOneOf(obj: unknown): void {
+function flattenAnyOfOneOf(obj: unknown, visited: WeakSet<object> = new WeakSet()): void {
   if (!obj || typeof obj !== "object") return;
+  if (visited.has(obj)) return;
+  visited.add(obj);
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      flattenAnyOfOneOf(item);
+      flattenAnyOfOneOf(item, visited);
     }
     return;
   }
 
   const record = obj as JsonRecord;
-  if (record.anyOf && Array.isArray(record.anyOf) && record.anyOf.length > 0) {
-    const nonNullSchemas = record.anyOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.anyOf;
-      mergeBranchIntoRecord(record, selected);
-    }
+  // Flatten nested unions bottom-up so selectBest sees concrete types and
+  // merging a branch never leaves an unflattened inner anyOf/oneOf behind.
+  for (let pass = 0; pass < 16; pass++) {
+    const flattenedAnyOf = flattenUnionKey(record, "anyOf", visited);
+    const flattenedOneOf = flattenUnionKey(record, "oneOf", visited);
+    if (!flattenedAnyOf && !flattenedOneOf) break;
   }
 
-  if (record.oneOf && Array.isArray(record.oneOf) && record.oneOf.length > 0) {
-    const nonNullSchemas = record.oneOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.oneOf;
-      mergeBranchIntoRecord(record, selected);
-    }
-  }
-
-  forEachSubschema(record, flattenAnyOfOneOf);
+  forEachSubschema(record, (sub) => flattenAnyOfOneOf(sub, visited));
 }
 
 // A branch may carry its own `properties`/`required` ("at least one of" constraint
@@ -943,6 +965,12 @@ function mergeBranchIntoRecord(record: JsonRecord, selected: unknown): void {
       record.required = Array.from(
         new Set([...parentRequired, ...(Array.isArray(branch.required) ? branch.required : [])])
       );
+    } else if (
+      key === "description" &&
+      typeof record.description === "string" &&
+      record.description.length > 0
+    ) {
+      continue;
     } else {
       record[key] = branch[key];
     }
@@ -1221,7 +1249,34 @@ export function cleanJSONSchemaForAntigravity(
 
   cleanupRequired(cleaned);
 
-  // Phase 6: Add placeholder for empty object schemas. It stays on the request:
+  // Phase 6: Recursive type:"object" / type:"array" injection for untyped nodes (#9268).
+  // Run before placeholder injection so an untyped `{ properties: {} }` receives
+  // `type: "object"` first and then gets a required placeholder property instead of
+  // shipping an invalid empty OBJECT schema to Gemini.
+  function injectObjectType(obj: unknown): void {
+    if (!obj || typeof obj !== "object") return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        injectObjectType(item);
+      }
+      return;
+    }
+
+    const record = obj as JsonRecord;
+    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
+      record.type = "object";
+    } else if (!record.type && record.items !== undefined) {
+      // Gemini rejects `items` on an untyped node (9router #5000).
+      record.type = "array";
+    }
+
+    forEachSubschema(record, injectObjectType);
+  }
+
+  injectObjectType(cleaned);
+
+  // Phase 7: Add placeholder for empty object schemas. It stays on the request:
   // Gemini rejects an OBJECT with empty `properties` ("should be non-empty for OBJECT
   // type") and Claude on Antigravity (VALIDATED mode) needs one required property.
   // The model fills it, so geminiPlaceholderArgs.ts drops it from the tool-call args.
@@ -1247,34 +1302,6 @@ export function cleanJSONSchemaForAntigravity(
   }
 
   addPlaceholders(cleaned);
-
-  // Phase 7: Recursive type:"object" injection for nested schemas (#9268).
-  // Gemini/Vertex requires every node with properties/required to have an explicit
-  // `type: "object"`. Some clients (e.g. Composio-exported tools) emit nested
-  // schemas with `properties` but no `type`, causing a Gemini 400. Follow the
-  // `removeUnsupportedKeywords()`/`addPlaceholders()` visitor pattern.
-  function injectObjectType(obj: unknown): void {
-    if (!obj || typeof obj !== "object") return;
-
-    if (Array.isArray(obj)) {
-      for (const item of obj) {
-        injectObjectType(item);
-      }
-      return;
-    }
-
-    const record = obj as JsonRecord;
-    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
-      record.type = "object";
-    } else if (!record.type && record.items !== undefined) {
-      // Gemini rejects `items` on an untyped node (9router #5000).
-      record.type = "array";
-    }
-
-    forEachSubschema(record, injectObjectType);
-  }
-
-  injectObjectType(cleaned);
 
   // Phase 8: Ensure array types have an items schema (#10578).
   // Gemini strictly requires array parameters to define their `items` schema.

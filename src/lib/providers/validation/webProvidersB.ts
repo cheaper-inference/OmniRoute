@@ -25,6 +25,16 @@ import {
   syntxAuthHeaders,
 } from "@omniroute/open-sse/services/syntxAuth.ts";
 import { SYNTX_MODELS_URL } from "@omniroute/open-sse/services/syntxModels.ts";
+import {
+  flattenTwinmindModelsCatalog,
+  TWINMIND_MODELS_URLS,
+} from "@omniroute/open-sse/services/twinmindModels.ts";
+import {
+  isTwinmindAccessTokenFresh,
+  parseTwinmindCredentialInput,
+  resolveTwinmindAccessToken,
+  resolveTwinmindRefreshToken,
+} from "@omniroute/open-sse/services/twinmindAuth.ts";
 import { buildJulesApiUrl } from "@/lib/cloudAgent/julesApi.ts";
 import {
   META_AI_ASBD_ID,
@@ -101,6 +111,9 @@ const MUSE_SPARK_POOL_DISABLED_ERROR =
   "Muse Spark Web refreshes its access token through the browser pool, which is turned off. " +
   "Unset OMNIROUTE_BROWSER_POOL (or set it to on) and restart OmniRoute.";
 
+const MUSE_SPARK_SESSION_ERROR =
+  "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai and include the ecto1: WS auth token from the clippy WebSocket request";
+
 // A working session is not enough: with no headless browser the executor cannot refresh the
 // token and every request reuses the stale static one, so report the host problem here too
 // (#22524). The credential health sweep runs this same validator through testSingleConnection().
@@ -144,14 +157,14 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
     if (response.status === 401 || response.status === 403) {
       return {
         valid: false,
-        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+        error: MUSE_SPARK_SESSION_ERROR,
       };
     }
 
     if (/authentication required to send messages|login is required|sign in/i.test(responseText)) {
       return {
         valid: false,
-        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+        error: MUSE_SPARK_SESSION_ERROR,
       };
     }
 
@@ -172,7 +185,7 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
     if (response.ok && collectMetaAiGraphqlErrors(responseText).length > 0) {
       return {
         valid: false,
-        error: "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai",
+        error: MUSE_SPARK_SESSION_ERROR,
       };
     }
 
@@ -183,6 +196,126 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
     }
 
     return { valid: false, error: `Validation failed: ${response.status}` };
+  } catch (error: any) {
+    return toValidationErrorResult(error);
+  }
+}
+
+/**
+ * Twinmind auth is a Firebase ID-token JWT (optionally refreshed through a Firebase
+ * refreshToken from the pasted stsTokenManager JSON). Probe the models endpoint with
+ * `Authorization: Bearer` instead of the generic web-cookie `/models` ping, which sent
+ * the token as a Cookie header and reported every credential as SESSION_EXPIRED.
+ */
+async function interpretTwinmindProbeResponse(response: Response): Promise<{
+  result?: { valid: boolean; error: string | null };
+  error?: string;
+}> {
+  if (response.status === 401 || response.status === 403) {
+    return {
+      result: {
+        valid: false,
+        error:
+          "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      },
+    };
+  }
+  if (response.ok) {
+    const payload = await response.json().catch(() => null);
+    if (flattenTwinmindModelsCatalog(payload).length > 1) {
+      return { result: { valid: true, error: null } };
+    }
+    return {
+      error:
+        "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.",
+    };
+  }
+  if (response.status >= 500) {
+    return { error: `Twinmind unavailable (${response.status})` };
+  }
+  return { error: `Twinmind validation failed (${response.status})` };
+}
+
+async function probeTwinmindModels(
+  token: string
+): Promise<{ valid: boolean; error: string | null }> {
+  let lastError = "Twinmind validation failed";
+  let lastFailure: unknown = null;
+  for (const url of TWINMIND_MODELS_URLS) {
+    let response: Response;
+    try {
+      response = await validationRead(url, {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      });
+      lastFailure = null;
+    } catch (error) {
+      if (isSecurityBlockError(error)) throw error;
+      lastFailure = error;
+      continue;
+    }
+    const interpreted = await interpretTwinmindProbeResponse(response);
+    if (interpreted.result) return interpreted.result;
+    if (interpreted.error) lastError = interpreted.error;
+  }
+  if (lastFailure) throw lastFailure;
+  return { valid: false, error: lastError };
+}
+
+export async function validateTwinmindProvider({
+  apiKey,
+  providerSpecificData = {},
+  accessToken,
+  refreshToken,
+  credentials = {},
+}: any) {
+  const columns = credentials && typeof credentials === "object" ? credentials : {};
+  const parsed = parseTwinmindCredentialInput(apiKey);
+  if (parsed.malformedJson) {
+    return {
+      valid: false,
+      error:
+        'Twinmind stsTokenManager JSON is invalid. Paste the full stsTokenManager object with "accessToken" and "refreshToken" from app.twinmind.com IndexedDB.',
+    };
+  }
+
+  const resolvedAccess = resolveTwinmindAccessToken({
+    apiKey,
+    accessToken: accessToken ?? columns.accessToken,
+    providerSpecificData,
+  });
+  const resolvedRefresh = resolveTwinmindRefreshToken({
+    apiKey,
+    refreshToken: refreshToken ?? columns.refreshToken,
+    providerSpecificData,
+  });
+  if (!resolvedAccess && !resolvedRefresh) {
+    return {
+      valid: false,
+      error:
+        "Paste the Firebase stsTokenManager JSON from app.twinmind.com IndexedDB (accessToken + refreshToken) or a current Bearer JWT. A Cookie header is not accepted.",
+    };
+  }
+  if (!resolvedAccess || !isTwinmindAccessTokenFresh(resolvedAccess)) {
+    if (!resolvedRefresh) {
+      return {
+        valid: false,
+        error:
+          "Twinmind accessToken is expired and no refreshToken was provided — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      };
+    }
+    // A live refresh would rotate the Firebase refresh token, but validation has no
+    // persistence hook and the credential health sweep calls this routinely. Accept the
+    // shape and let the executor refresh and persist on the next request instead.
+    return {
+      valid: true,
+      error: null,
+      warning:
+        "Twinmind accessToken is expired or missing; OmniRoute refreshes it with the stored refreshToken when the connection is used. Paste a fresh stsTokenManager JSON if the session was signed out.",
+    };
+  }
+  try {
+    return await probeTwinmindModels(resolvedAccess);
   } catch (error: any) {
     return toValidationErrorResult(error);
   }

@@ -187,19 +187,19 @@ const CLINE_OAUTH_TEST_CONFIG = {
   refreshable: true,
 };
 
-// Shared api.x.ai chat probe for apikey `xai` and OAuth `xai-oauth` / alias `xao`.
-const XAI_CHAT_OAUTH_TEST_CONFIG = {
-  url: "https://api.x.ai/v1/chat/completions",
+// Shared api.x.ai Responses probe for apikey `xai` and OAuth `xai-oauth` / alias `xao`.
+const XAI_RESPONSES_TEST_CONFIG = {
+  url: "https://api.x.ai/v1/responses",
   method: "POST",
   authHeader: "Authorization",
   authPrefix: "Bearer ",
   extraHeaders: { "Content-Type": "application/json" },
   body: JSON.stringify({
     model: "grok-4.3",
-    messages: [{ role: "user", content: "ping" }],
-    max_tokens: 1,
+    input: "ping",
+    max_output_tokens: 1,
     stream: false,
-    reasoning: { effort: "high" },
+    store: false,
   }),
   refreshable: true,
 };
@@ -335,9 +335,9 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     inconclusiveStatuses: [400],
     refreshable: true,
   },
-  xai: XAI_CHAT_OAUTH_TEST_CONFIG,
-  "xai-oauth": XAI_CHAT_OAUTH_TEST_CONFIG,
-  xao: XAI_CHAT_OAUTH_TEST_CONFIG,
+  xai: XAI_RESPONSES_TEST_CONFIG,
+  "xai-oauth": XAI_RESPONSES_TEST_CONFIG,
+  xao: XAI_RESPONSES_TEST_CONFIG,
   github: {
     url: "https://api.github.com/user",
     method: "GET",
@@ -500,22 +500,6 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     refreshable: true,
-  },
-  // RenderHour: the account's balance is a free authenticated read (credits and dollars).
-  renderhour: {
-    url: "https://renderhour.com/v1/balance",
-    method: "GET",
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    refreshable: true,
-  },
-  // MegaBrain: the plan's usage limits are a free authenticated read that accepts both the
-  // device-code token and an mb-v1 API key (its public /models route needs no auth).
-  megabrain: {
-    url: "https://api.getmegabrain.com/api/profile/limits",
-    method: "GET",
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
   },
   // Mistral Vibe CLI: a Vibe plan key answers api.mistral.ai/v1/models with the
   // plan's model catalog without consuming inference quota.

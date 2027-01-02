@@ -31,6 +31,7 @@
 import { randomUUID } from "crypto";
 import { resolveRelayTarget } from "@/app/api/settings/proxy/deno-deploy/route";
 import { isPrivateRelayHostname } from "@/lib/proxyRelay/privateHostname";
+import { isRelayAuth } from "@/lib/proxyRelay/relayAuth";
 
 /**
  * Build the multipart/form-data request body for Cloudflare's Worker
@@ -84,13 +85,15 @@ const resolveRelayTarget = ${resolveRelayTarget.toString()};
 
 const isPrivateHostname = ${isPrivateRelayHostname.toString()};
 
+const isRelayAuth = ${isRelayAuth.toString()};
+
 async function handleRelay(request) {
   const auth = request.headers.get("x-relay-auth");
   const challenge = request.headers.get("x-omniroute-relay-check");
   const checking = request.method === "GET" && !request.headers.has("x-relay-target") &&
     challenge && /^[a-f0-9-]{36}$/.test(challenge);
   const proof = checking ? { "x-omniroute-relay-check": challenge, "cache-control": "no-store" } : {};
-  if (!auth || typeof OMNIROUTE_RELAY_AUTH !== "string" || auth !== OMNIROUTE_RELAY_AUTH) {
+  if (!auth || typeof OMNIROUTE_RELAY_AUTH !== "string" || !isRelayAuth(auth, OMNIROUTE_RELAY_AUTH)) {
     return new Response("Unauthorized", { status: 401, headers: proof });
   }
   if (checking) return new Response(null, { status: 204, headers: proof });

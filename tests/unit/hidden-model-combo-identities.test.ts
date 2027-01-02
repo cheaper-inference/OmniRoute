@@ -8,6 +8,7 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-hidden-combo-id
 process.env.DATA_DIR = dataDir;
 const core = await import("../../src/lib/db/core.ts");
 const models = await import("../../src/lib/db/models.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const nodes = await import("../../src/lib/db/providers/nodes.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const noop = (..._args: unknown[]) => {};
@@ -116,6 +117,15 @@ test("a compatible node cannot transfer its hidden state to a reserved built-in 
     prefix: "openai",
     apiType: "chat",
     baseUrl: "https://fixture.invalid/v1",
+  });
+  // The prefix is the built-in provider's once that one is connected (#17278).
+  await createProviderConnection({
+    provider: "openai",
+    name: "Built-in",
+    authType: "apikey",
+    apiKey: "synthetic-test-key",
+    isActive: true,
+    testStatus: "active",
   });
   models.mergeModelCompatOverride(nodeId, "gpt-4o-mini", { isHidden: true });
   const { response, calls } = await dispatch(["openai/gpt-4o-mini"]);

@@ -20,8 +20,10 @@ import {
   getModelSpec,
   modelRejectsForcedToolChoice,
 } from "../../../src/shared/constants/modelSpecs.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   gemini38ThinkingConfig,
+  isGemini4PlusModel,
   isGeminiThinkingLevelModel,
   resolveNativeGeminiThinking,
 } from "../../services/thinkingBudget.ts";
@@ -37,6 +39,7 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { filterAllowedTools, resolveAllowedToolsChoice } from "../helpers/geminiAllowedTools.ts";
+import { capNonStreamingOutput } from "../helpers/geminiNonStreamingOutput.ts";
 import { buildClaudeJsonInstruction } from "../helpers/claudeOutputFormat.ts";
 import { assertSchemaNestingDepth, createSchemaBudget } from "../helpers/schemaBudget.ts";
 import {
@@ -207,13 +210,17 @@ type GeminiToolNameOptions = {
   supportsSignatureBypass?: boolean;
 };
 
+const GEMINI_SIGNATURE_SENTINEL_FLAG = "GEMINI_SIGNATURE_SENTINEL_ENABLED";
+// Models that return and check thought signatures: Gemini 2.5 and every major version >= 3.
+const GEMINI_SIGNING_MODEL = /(?:^|\/)gemini-(?:2\.5|[3-9]|[1-9]\d+)(?:$|[-.])/i;
+
 const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
 
 function floorGeminiFlashThinkingLevel(model: string, level: string): string {
-  // These Flash families accept low, medium and high as thinking levels.
+  // These Flash families and Gemini 4+ accept low, medium and high as thinking levels.
   return typeof level === "string" &&
     level.toLowerCase() === "minimal" &&
-    TIERED_GEMINI_FLASH_MODEL.test(model)
+    (TIERED_GEMINI_FLASH_MODEL.test(model) || isGemini4PlusModel(model))
     ? "low"
     : level;
 }
@@ -969,11 +976,27 @@ export function openaiToGeminiRequest(
     credentials && typeof credentials["_signatureNamespace"] === "string"
       ? credentials["_signatureNamespace"]
       : null;
-  return openaiToGeminiBase(model, body, stream, {
+  const stripFunctionCallId = isVertexGeminiProvider(credentials?._provider);
+  const request = openaiToGeminiBase(model, body, stream, {
     signatureNamespace,
     signaturelessToolCallMode: options.signaturelessToolCallMode,
-    stripFunctionCallId: isVertexGeminiProvider(credentials?._provider),
+    stripFunctionCallId,
+    // Opt-in: Gemini CLI, opencode and the Vercel AI SDK replay a call that has no signature
+    // with Google's documented sentinel. Vertex keeps the context-text history.
+    ...(!stripFunctionCallId &&
+    GEMINI_SIGNING_MODEL.test(model) &&
+    process.env.ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS !== "0" &&
+    isRegisteredFeatureFlagEnabled(GEMINI_SIGNATURE_SENTINEL_FLAG)
+      ? { supportsSignatureBypass: true }
+      : {}),
   });
+  capNonStreamingOutput(request.generationConfig, {
+    model,
+    stream,
+    limit: getModelSpec(model)?.maxOutputTokensNonStreaming,
+    requested: body.max_tokens ?? body.max_completion_tokens,
+  });
+  return request;
 }
 
 type OpenAIResponseFormat = {

@@ -14,6 +14,8 @@
 import fs from "node:fs";
 import { parse, stringify } from "smol-toml";
 
+import { recordOrEmpty } from "../../../shared/utils/recordOrEmpty.ts";
+
 import { getWhyCodesConfigPath } from "./whycodesHome.ts";
 
 export const WHYCODES_PROVIDER_ID = "omniroute";
@@ -26,18 +28,12 @@ export function ensureWhyCodesV1BaseUrl(url: string): string {
   return base.endsWith("/v1") ? base : `${base}/v1`;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
 export function mergeWhyCodesConfig(
   existing: Record<string, unknown>,
   options: { baseUrl: string; apiKey: string; model?: string }
 ): Record<string, unknown> {
-  const providers = asRecord(existing.providers);
-  const previous = asRecord(providers[WHYCODES_PROVIDER_ID]);
+  const providers = recordOrEmpty(existing.providers);
+  const previous = recordOrEmpty(providers[WHYCODES_PROVIDER_ID]);
   const merged: Record<string, unknown> = {
     ...existing,
     providers: {
@@ -51,7 +47,7 @@ export function mergeWhyCodesConfig(
     },
   };
   if (options.model) {
-    const previousDefault = asRecord(existing.default_model);
+    const previousDefault = recordOrEmpty(existing.default_model);
     merged.default_model = {
       ...previousDefault,
       provider_id: WHYCODES_PROVIDER_ID,

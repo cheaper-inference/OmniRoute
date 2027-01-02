@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol -palvelin 129 työkalulla, jotka kattavat reitityksen, välimuistin, pakkauksen, muistin, taitojen, välityspalvelimen, poolin, Radarin ja kontekstilähteen toiminnot.
+> Model Context Protocol -palvelin 133 työkalulla, jotka kattavat reitityksen, välimuistin, pakkauksen, muistin, taitojen, välityspalvelimen, poolin, Radarin ja kontekstilähteen toiminnot.
 >
 > Totuuden lähde: `open-sse/mcp-server/server.ts` laskee eri työkalujen nimet `countUniqueMcpTools()` llä. Se yhdistää `schemas/tools.ts` :n kanoniset määritelmät muisti-, taidot, agenttitaidot, GitHub -taidot, pooli, pelillistäminen, laajennus, Notion, Obsidian, paikallinen korpus, pakkaus ja Rosebud-moduulit. Useampaan kuin yhteen moduuliin määritetty työkalu lasketaan kerran. Suorita nykyiselle numerolle `npm run facts -- --key=code.mcpTools` lähdekassasta.
 
@@ -433,7 +433,7 @@ MCP-työkalujen, kehotteiden ja resurssirekisterit voivat pakata kuvauksia rekis
 
 Kuvausten pakkaus pienentää kunkin työkalun metatietoja; **työkalujen kardinaliteetin vähentäminen** menee askeleen pidemmälle vähentämällä _kuinka monta_ työkalua ylipäätään ilmoitetaan. Harvempien työkalujen mainostaminen `tools/list`-manifestissa vähentää pyyntökohtaista token-kustannusta, jonka asiakkaan malli maksaa työkalukatalogista ("kerroksen 5" pakkaus). Toteutus on puhdas, tilaton suodatin tiedostossa `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), joka on kytketty rekisteröintilooppiin funktiossa `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Valinnainen, oletuksena pois päältä.** Suodatin käynnistyy vain, jos vähintään toinen kahdesta ympäristömuuttujasta on asetettu; jos kumpikaan ei ole asetettu, kaikki 129 työkalua ilmoitetaan muuttumattomina.
+**Valinnainen, oletuksena pois päältä.** Suodatin käynnistyy vain, jos vähintään toinen kahdesta ympäristömuuttujasta on asetettu; jos kumpikaan ei ole asetettu, kaikki 133 työkalua ilmoitetaan muuttumattomina.
 
 | Muuttuja         | Tila                                                                                            |
 | :--------------- | :---------------------------------------------------------------------------------------------- |

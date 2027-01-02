@@ -8,6 +8,10 @@ import { PwaRegister } from "../../src/shared/components/PwaRegister";
 
 const cleanupCallbacks: Array<() => void> = [];
 
+function stubCaches(caches: Pick<CacheStorage, "keys" | "delete">) {
+  vi.stubGlobal("caches", caches);
+}
+
 function makeContainer(): HTMLElement {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -27,8 +31,7 @@ function mount() {
 }
 
 describe("PwaRegister", () => {
-  const originalServiceWorker = (navigator as any).serviceWorker;
-  const originalCaches = (globalThis as any).caches;
+  const originalServiceWorker = navigator.serviceWorker;
 
   afterEach(() => {
     cleanupCallbacks.splice(0).forEach((fn) => fn());
@@ -38,7 +41,6 @@ describe("PwaRegister", () => {
       value: originalServiceWorker,
       configurable: true,
     });
-    (globalThis as any).caches = originalCaches;
   });
 
   beforeEach(() => {
@@ -62,7 +64,7 @@ describe("PwaRegister", () => {
 
     const cachesDelete = vi.fn().mockResolvedValue(true);
     const cachesKeys = vi.fn().mockResolvedValue(["omniroute-pwa-v1", "omniroute-pwa-v2"]);
-    (globalThis as any).caches = { keys: cachesKeys, delete: cachesDelete };
+    stubCaches({ keys: cachesKeys, delete: cachesDelete });
 
     mount();
     // Flush the promise chains kicked off inside the effect.
@@ -100,7 +102,7 @@ describe("PwaRegister", () => {
 
     const cachesDelete = vi.fn().mockResolvedValue(true);
     const cachesKeys = vi.fn().mockResolvedValue(["omniroute-pwa-v3"]);
-    (globalThis as any).caches = { keys: cachesKeys, delete: cachesDelete };
+    stubCaches({ keys: cachesKeys, delete: cachesDelete });
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -137,10 +139,10 @@ describe("PwaRegister", () => {
       },
       configurable: true,
     });
-    (globalThis as any).caches = {
+    stubCaches({
       keys: vi.fn().mockResolvedValue(["omniroute-pwa-v3"]),
       delete: vi.fn().mockResolvedValue(true),
-    };
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -177,10 +179,10 @@ describe("PwaRegister", () => {
       },
       configurable: true,
     });
-    (globalThis as any).caches = {
+    stubCaches({
       keys: vi.fn().mockResolvedValue(["omniroute-pwa-v3"]),
       delete: vi.fn().mockResolvedValue(true),
-    };
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -248,7 +250,7 @@ describe("PwaRegister", () => {
     });
 
     const cachesKeys = vi.fn().mockResolvedValue([]);
-    (globalThis as any).caches = { keys: cachesKeys, delete: vi.fn() };
+    stubCaches({ keys: cachesKeys, delete: vi.fn() });
 
     mount();
     await act(async () => {

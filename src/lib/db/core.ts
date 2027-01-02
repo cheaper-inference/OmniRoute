@@ -15,6 +15,7 @@ import {
 } from "./adapters/driverFactory";
 import path from "path";
 import { retryProbeIfTransient } from "./probeUtils";
+import { isUnfinishedInstall, renameDatabase, unreadableDatabaseHelp } from "./unreadableDatabase";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
 import { isNextBuildPhase } from "../buildPhase";
@@ -22,19 +23,24 @@ import {
   getApiKeyImportColumns,
   isReservedSystemApiKeyImport,
 } from "./jsonMigration/apiKeysImport";
-import { runMigrations } from "./migrationRunner";
-import { runDbHealthCheck, getPagerCorruption } from "./healthCheck";
+import { hasPendingMigrations, runMigrations } from "./migrationRunner";
+import { acquireMigrationLock } from "./migrationRunner/migrationLock";
+import { runDbHealthCheck, getPagerCorruption, type DbHealthCheckResult } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
+import { cancelVacuum } from "./vacuumRunner";
 import { trackDbFileUser, waitForDbFileUsers } from "./dbFileUsers";
 import { resetAllDbModuleState } from "./stateReset";
 import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
-  applyDatabaseOptimizationSettingsForDb,
+  applySavedDatabaseOptimizationSettings,
   applyStoredDatabaseOptimizationSettings,
+  formatDbSize,
   getAutoVacuumModeForDb,
+  isLargeDb,
   setAutoVacuumForDb,
   setCacheSizeForDb,
   setPageSizeForDb,
@@ -596,7 +602,7 @@ function listProbeFailureBackups(sqliteFile: string): string[] {
 
   return fs
     .readdirSync(directory)
-    .filter((name) => name.startsWith(prefix))
+    .filter((name) => name.startsWith(prefix) && !/-(wal|shm)$/.test(name))
     .map((name) => ({
       path: path.join(directory, name),
       timestamp: Number(name.slice(prefix.length)),
@@ -968,8 +974,8 @@ function startDbHealthCheckScheduler(db: SqliteDatabase) {
 
   dbHealthCheckTimer = setInterval(() => {
     if (!db.open) return;
-    void runManagedDbHealthCheck({ autoRepair: true }).catch(() => {
-      console.warn("[DB] Periodic health-check failed");
+    void runManagedDbHealthCheck({ autoRepair: true }).catch((error: unknown) => {
+      console.warn(`[DB] Periodic health-check failed: ${error}`);
     });
   }, intervalMs);
   dbHealthCheckTimer.unref?.();
@@ -1010,33 +1016,68 @@ export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promi
   return getDbInstance();
 }
 
+/** Log when a health check starts; the returned function logs how it ended. */
+function logDbHealthCheck(db: SqliteDatabase, skipIntegrityCheck: boolean) {
+  const startedAt = Date.now();
+  const scope = `${skipIntegrityCheck ? "without" : "with"} quick_check, ${formatDbSize(db)}`;
+  console.log(`[DB] Health check started (${scope})`);
+  return (result: DbHealthCheckResult | Error) => {
+    if (result instanceof Error) {
+      const elapsed = Date.now() - startedAt;
+      console.warn(`[DB] Health check failed after ${elapsed}ms (${scope}): ${result.message}`);
+      return;
+    }
+    const summary = `[DB] Health check finished in ${Date.now() - startedAt}ms (${scope})`;
+    if (result.isHealthy) {
+      console.log(`${summary}: ok`);
+      return;
+    }
+    const issues = result.issues.map((issue) => `${issue.table} ${issue.type} x${issue.count}`);
+    console.warn(`${summary}: ${issues.join(", ")}; repaired ${result.repairedCount}`);
+  };
+}
+
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
+  // A long scan holds a snapshot that keeps the rebuilt pages from being checkpointed.
+  // No await without one: a restore starting now must already see this check as a file user.
+  const vacuum = skipIntegrity ? null : getActiveVacuum();
+  if (vacuum) await vacuum.catch(() => {});
   const db = getDbInstance();
   const skipIntegrityCheck = skipIntegrity || process.env.OMNIROUTE_SKIP_DB_HEALTHCHECK === "1";
   const backupDir = DB_BACKUPS_DIR || path.join(DATA_DIR, "db_backups");
-  const result =
-    db.driver === "sql.js" || db.name === ":memory:" || !db.name
-      ? runDbHealthCheck(db, {
-          autoRepair,
-          skipIntegrityCheck,
-          expectedSchemaVersion: "1",
-          createBackupBeforeRepair: () =>
-            writeManagedDbBackup(db, "health-check-repair", backupDir),
-        })
-      : await trackDbFileUser(
-          runDbHealthInChild(
-            {
-              filePath: db.name,
-              autoRepair,
-              skipIntegrityCheck,
-              backupDir,
-              pagerCorruption: getPagerCorruption(),
-            },
-            { signal: healthShutdown.signal }
-          )
-        );
+  // The dashboard poll waives the scan and runs too often to log.
+  const logFinished = skipIntegrity ? null : logDbHealthCheck(db, skipIntegrityCheck);
+  let result: DbHealthCheckResult;
+  try {
+    result =
+      db.driver === "sql.js" || db.name === ":memory:" || !db.name
+        ? runDbHealthCheck(db, {
+            autoRepair,
+            skipIntegrityCheck,
+            expectedSchemaVersion: "1",
+            createBackupBeforeRepair: () =>
+              writeManagedDbBackup(db, "health-check-repair", backupDir),
+          })
+        : await trackDbFileUser(
+            runDbHealthInChild(
+              {
+                filePath: db.name,
+                autoRepair,
+                skipIntegrityCheck,
+                backupDir,
+                pagerCorruption: getPagerCorruption(),
+              },
+              { signal: healthShutdown.signal }
+            )
+          );
+  } catch (error) {
+    // sql.js throws plain strings.
+    logFinished?.(error instanceof Error ? error : new Error(String(error)));
+    throw error;
+  }
   if (result.repairedCount > 0) invalidateDbCache();
+  logFinished?.(result);
   return result;
 });
 type ManagedHealthCheckOptions = { autoRepair?: boolean; skipIntegrityCheck?: boolean };
@@ -1118,15 +1159,12 @@ export function getDbInstance(): SqliteDatabase {
     ) {
       throw new Error(
         `[DB] Aborting startup: probe-failed/restore loop detected after 3 attempts. ` +
-          `The preserved database at ${path.dirname(sqliteFile)} is unloadable under this runtime. ` +
-          `Remove the probe-failed backups (storage.sqlite.probe-failed-*) from ${path.dirname(
-            sqliteFile
-          )} and restart, or restore the database from a known-good backup.`
+          unreadableDatabaseHelp(sqliteFile, probeFailureBackups[0])
       );
     }
     const latestBackup = probeFailureBackups[0];
     try {
-      fs.renameSync(latestBackup, sqliteFile);
+      renameDatabase(latestBackup, sqliteFile);
       console.log(
         `[DB] Auto-restored preserved database from previous probe failure: ${path.basename(latestBackup)}`
       );
@@ -1157,6 +1195,7 @@ export function getDbInstance(): SqliteDatabase {
   // while tracking its pre-existing file independently for mandatory snapshot safety.
   const databaseExistedBeforeInitialization = fs.existsSync(sqliteFile);
   let isNewDb = !databaseExistedBeforeInitialization;
+  let unfinishedInstall = false;
 
   // Detect and handle old schema format — preserve data when possible (#146)
   // Uses a single probe connection that becomes the real connection when possible.
@@ -1183,6 +1222,7 @@ export function getDbInstance(): SqliteDatabase {
       if (probeHasProviderConnections && !probeHasCombos) {
         isNewDb = true;
       }
+      unfinishedInstall = isUnfinishedInstall(probe);
       const hasOldSchema = probe
         .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'")
         .get();
@@ -1300,12 +1340,13 @@ export function getDbInstance(): SqliteDatabase {
         // The old code would silently destroy all user data on any probe failure.
         const failedPath = sqliteFile + `.probe-failed-${Date.now()}`;
         try {
-          fs.renameSync(sqliteFile, failedPath);
+          renameDatabase(sqliteFile, failedPath);
           console.warn(`[DB] Renamed corrupt DB to ${path.basename(failedPath)}`);
           failedProbePath = failedPath;
           failedProbeMessage = message;
-        } catch {
-          /* ok */
+        } catch (renameError: unknown) {
+          const reason = renameError instanceof Error ? renameError.message : String(renameError);
+          console.warn(`[DB] Could not rename corrupt DB, left in place: ${reason}`);
         }
       }
     } finally {
@@ -1326,14 +1367,27 @@ export function getDbInstance(): SqliteDatabase {
         : `skipped_tables=${summarizeSkippedTables(preservedCriticalState.skippedTables)}`;
       throw new Error(
         `[DB] Manual recovery required after probe failure. ` +
-          `Preserved database: ${failedProbePath}. ` +
           `Automatic recovery was aborted because ${details}. ` +
-          `Original probe error: ${failedProbeMessage || "unknown"}.`
+          `Original probe error: ${failedProbeMessage || "unknown"}. ` +
+          unreadableDatabaseHelp(sqliteFile, failedProbePath)
       );
     }
   }
 
+  if (unfinishedInstall) {
+    // Earlier versions could leave an empty database where an unreadable one was. Opening it would
+    // hide the kept database, so say where that one is instead.
+    if (probeFailureBackups.length > 0) {
+      throw new Error(
+        `[DB] Manual recovery required before startup. ${path.basename(sqliteFile)} is empty. ` +
+          unreadableDatabaseHelp(sqliteFile, probeFailureBackups[0])
+      );
+    }
+    isNewDb = true;
+  }
+
   const db = openSqliteDatabase(sqliteFile);
+  let releaseMigrationLock = () => {};
   try {
     // Emit the same "[DB] Driver: ..." line openDatabaseAsync() prints so the
     // packaged-app smoke guard (#7592) can assert the native driver was
@@ -1351,6 +1405,9 @@ export function getDbInstance(): SqliteDatabase {
     // file EXCLUSIVE (checkpoint + WAL delete); node:sqlite opens with busy timeout 0, so with
     // the pragmas in the other order that window surfaced as `database is locked` at startup.
     db.pragma("busy_timeout = 2000");
+    // Another process (the server, `omniroute --mcp`, the CLI) may be creating or migrating this
+    // database. Wait before the journal mode below: on a new file that switch does not wait.
+    if (hasPendingMigrations(db)) releaseMigrationLock = acquireMigrationLock(sqliteFile);
     // auto_vacuum only takes effect before the first page is written; `journal_mode = WAL` writes
     // the header, so set it first and only on an empty file. Migration 046 seeds INCREMENTAL, so a
     // new database starts in the mode it is configured for and never needs a conversion VACUUM.
@@ -1460,18 +1517,22 @@ export function getDbInstance(): SqliteDatabase {
       /* ignore */
     }
     throw error;
+  } finally {
+    releaseMigrationLock();
   }
 
   if (shouldRunStartupDbHealthCheck()) {
-    if (isDbHealthcheckStartupDeferredEnabled()) {
-      // Opt-in (#13717): defer the check past startup via the bounded/paged,
-      // child-process-isolated managed health check. Off by default — see the
-      // synchronous branch below, which preserves the pre-#13717 behavior of
-      // blocking startup until the check completes.
+    const isLargeFile = db.driver !== "sql.js" && isLargeDb(db);
+    if (isDbHealthcheckStartupDeferredEnabled() || isLargeFile) {
+      // Defer the check past startup via the child-process-isolated managed health
+      // check: always for a large database, whose scan can block the event loop for
+      // minutes, and by opt-in (#13717) for a small one. Not for sql.js: it has no child
+      // process, so the scan would only freeze the server later. The synchronous branch
+      // below blocks startup until the check completes.
       setImmediate(() => {
         if (!db.open || getDb() !== db) return;
-        void runManagedDbHealthCheck({ autoRepair: true }).catch(() => {
-          console.warn("[DB] Startup health-check failed");
+        void runManagedDbHealthCheck({ autoRepair: true }).catch((error: unknown) => {
+          console.warn(`[DB] Startup health-check failed: ${error}`);
         });
       });
     } else {
@@ -1479,13 +1540,16 @@ export function getDbInstance(): SqliteDatabase {
       if (skipIntegrityCheck) {
         console.log("[DB] Health check skipped (OMNIROUTE_SKIP_DB_HEALTHCHECK=1)");
       }
+      const logFinished = logDbHealthCheck(db, skipIntegrityCheck);
       try {
-        runDbHealthCheck(db, {
-          autoRepair: true,
-          expectedSchemaVersion: "1",
-          skipIntegrityCheck,
-          createBackupBeforeRepair: () => createManagedDbBackup(db, "health-check-repair"),
-        });
+        logFinished(
+          runDbHealthCheck(db, {
+            autoRepair: true,
+            expectedSchemaVersion: "1",
+            skipIntegrityCheck,
+            createBackupBeforeRepair: () => createManagedDbBackup(db, "health-check-repair"),
+          })
+        );
       } catch (error: unknown) {
         // #13717 gates repair on a successful backup (ensureBackupBeforeRepair
         // now throws "backup creation failed" instead of proceeding without
@@ -1497,6 +1561,7 @@ export function getDbInstance(): SqliteDatabase {
         // DB singleton initialization. Match the deferred branch's failure
         // handling: log and keep serving with the pre-existing data intact.
         const message = error instanceof Error ? error.message : String(error);
+        logFinished(new Error(message));
         console.warn(`[DB] Startup health-check failed: ${message}`);
       }
     }
@@ -1539,12 +1604,16 @@ export function pingDb(): boolean {
 
 export async function shutdownDbInstance(): Promise<boolean> {
   clearDbHealthCheckScheduler();
+  // First: a health check can be waiting for the VACUUM, and the VACUUM for a health check.
+  const vacuumStopped = cancelVacuum();
   await managedHealth.stop(() => healthShutdown.abort());
+  await vacuumStopped;
   return closeDbInstance();
 }
 
 export function closeDbInstance(options?: { checkpointMode?: WalCheckpointMode | null }): boolean {
   if (managedHealth.busy) throw new Error("Database health check already in progress");
+  if (getActiveVacuum()) throw new Error("Database VACUUM in progress");
   managedHealth.invalidate();
   clearDbHealthCheckScheduler();
   const streakBefore = getWalMaintenanceState().busyStreak;
@@ -1630,8 +1699,9 @@ export async function ensureDbInitialized(): Promise<void> {
     return;
   }
 
-  // Try synchronous drivers first
-  const sync = tryOpenSync(SQLITE_FILE);
+  // Try synchronous drivers first. Opening a missing file creates it, and getDbInstance() would
+  // take that empty file for an existing database.
+  const sync = tryOpenSync(fs.existsSync(SQLITE_FILE) ? SQLITE_FILE : ":memory:");
   if (sync) {
     // Synchronous drivers available — close the probe; getDbInstance() will open with full setup
     sync.close();
@@ -1859,7 +1929,7 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
 // ──────────────── Auto-Vacuum Management ────────────────
 
 export function applyDatabaseOptimizationSettings(settings: DatabaseOptimizationSettings): void {
-  applyDatabaseOptimizationSettingsForDb(getDbInstance(), settings, { applyPersistent: true });
+  applySavedDatabaseOptimizationSettings(getDbInstance(), settings);
 }
 
 export function setAutoVacuum(mode: "NONE" | "FULL" | "INCREMENTAL"): void {

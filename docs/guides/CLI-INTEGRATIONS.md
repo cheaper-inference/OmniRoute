@@ -20,13 +20,12 @@ it. Commands that persist a tool-local environment file are noted below.
 
 The catalog and the automation commands cover different sets of tools:
 
-| Surface                        | Count            | What it means                                                                                                                        |
-| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Tool catalog                   | 39               | Documented coding tools and agents, including manual and IDE integrations                                                            |
-| `omniroute setup-omp`          | Oh My Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, key via env-var NAME) + optional `modelRoles` merge into `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Both |
-| `omniroute run <target>`       | 8                | Launch adapters that supply the target's endpoint, credentials and model                                                             |
-| `omniroute configure <target>` | 12               | Interactive configuration recipes backed by `setup-*` commands                                                                       |
-| `setup-*` commands             | 16               | Registered setup commands, including guided/manual editor setup                                                                      |
+| Surface                        | Count | What it means                                                             |
+| ------------------------------ | ----- | ------------------------------------------------------------------------- |
+| Tool catalog                   | 39    | Documented coding tools and agents, including manual and IDE integrations |
+| `omniroute run <target>`       | 8     | Launch adapters that supply the target's endpoint, credentials and model  |
+| `omniroute configure <target>` | 12    | Interactive configuration recipes backed by `setup-*` commands            |
+| `setup-*` commands             | 16    | Registered setup commands, including guided/manual editor setup           |
 
 Counts reflect the [tool manifest](../../config/cli-tools-manifest.json) and
 [command registry](../../bin/cli/commands/registry.mjs) on 2026-11-17. A catalog
@@ -106,6 +105,7 @@ from that server.
 | `omniroute setup-gemini`   | Gemini CLI (native Gemini API) | `~/.gemini/settings.json` — auth selection and model; `~/.gemini/.env` — key, server root and Gemini environment                                                  | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Both            |
 | `omniroute setup-5dive`    | 5dive (agent fleet)            | Nothing under `$HOME` — writes a 5dive **auth profile** (`/var/lib/5dive/auth-profiles/<name>/`) via `5dive agent auth set`; root-only, runs on the fleet host    | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Both            |
 | `omniroute setup-whycodes` | WhyCodes                       | WhyCodes `config.toml` (`[providers.omniroute]` + `[default_model]`); path is `$WHYCODES_HOME/config.toml` or `~/.whycodes/config.toml`                           | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Both            |
+| `omniroute setup-omp`      | Oh My Pi (`omp`)               | `~/.omp/agent/models.yml` (`providers.omniroute`, key via env-var NAME) + optional `modelRoles` merge into `~/.omp/agent/config.yml`                              | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup`          | Both            |
 | `omniroute run <target>`   | Runtime launch (generic)       | Nothing — spawn `claude`/`codex`/`aider`/`goose`/`opencode`/`qwen`/`gemini`/`whycodes` with the right env and args; Qwen and Gemini use a temporary isolated home | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | Both            |
 | `omniroute launch`         | Claude Code                    | Nothing — spawns `claude` with `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` injected                                                                               | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | Both            |
 | `omniroute launch <tool>`  | Any launchable tool            | Nothing in your own config: per-launch config in a private temp dir, a session token                                                                              | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | Both            |
@@ -201,9 +201,9 @@ exists only in the 2.x `providers` map. The `provider` entry that `setup-opencod
 
 `cacheFormat` has no effect for Claude models served by OmniRoute in the default mode. OmniRoute
 places its own cache breakpoints on Claude requests and drops the `cache_control` markers that
-OpenCode adds, because it keeps client markers only for Claude Code (and for explicit markers on
-DigitalOcean targets). The `Always Preserve Client Cache` setting changes that for providers that
-accept OpenAI-format markers.
+OpenCode adds, because on Claude-format targets it keeps client markers only for Claude Code (and
+for explicit markers on DigitalOcean targets). Targets that accept OpenAI-format markers, such as
+Bedrock and OpenRouter `anthropic/*` models, keep the markers of every client.
 
 ```json
 {
@@ -231,6 +231,16 @@ accept OpenAI-format markers.
 Use the model ids from `/v1/models`. Select one with `opencode -m omniroute-compat/<model id>`.
 See [Reasoning Replay Cache](../routing/REASONING_REPLAY.md) for how OmniRoute restores reasoning
 that a client drops.
+
+---
+
+## OpenCode 2.x: Gemini models and the `google` provider
+
+OmniRoute serves the Gemini generate API under `/v1beta/models/<model>:generateContent` and `:streamGenerateContent`. It has no `/v1beta/interactions` route: a request there answers `404` with the code `unknown_route`.
+
+In OpenCode 2.x, the `google` provider can use either of these two APIs. OpenCode picks one from its model catalog, and a `baseURL` that you set does not change that choice. For a model that the catalog marks for the Interactions API, a `google` provider with `settings.baseURL` set to OmniRoute calls the missing route and fails with `404`.
+
+To use such a model, do not set the `baseURL` of the `google` provider. Add an OpenAI-compatible provider instead, in the same shape as `omniroute-compat` in the section above: package `@opencode/ai/providers/openai-compatible` and `baseURL` `http://localhost:20128/v1`. Use a model id from `/v1/models` and select it with `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` already writes an OpenAI-compatible provider, so it does not have this problem.
 
 ---
 
@@ -295,16 +305,16 @@ catalog is fetched from the remote; the config is written on your local machine.
 
 ```bash
 # OpenCode against a remote VPS, keep only glm/kimi models
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
 opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
 # Codex profiles from a remote catalog
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Launch a CLI straight against the remote
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
 Instead of passing `--remote`/`--api-key` every time, log in once and let the
@@ -516,7 +526,7 @@ When you update with `omniroute update` (after confirming, or with `--apply`),
 OmniRoute runs the install with `--include=optional` baked in:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 This is **not** a flag you pass to `omniroute update` — it is always applied by the
@@ -527,7 +537,7 @@ driver and OS-keyring binding. To preview the exact command without applying:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Other `omniroute update` flags (verified in source): `--check` (exit 1 if

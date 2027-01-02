@@ -7,13 +7,13 @@ import { buildOciChatUrl } from "../../config/oci.ts";
 import { buildSapChatUrl } from "../../config/sap.ts";
 import { normalizeBaseUrl } from "../../utils/urlSanitize.ts";
 
-export function normalizeBailianMessagesUrl(baseUrl) {
+export function normalizeBailianMessagesUrl(baseUrl: string | null | undefined) {
   const normalized = normalizeBaseUrl(baseUrl).replace(/\?beta=true$/, "");
   const messagesUrl = normalized.endsWith("/messages") ? normalized : `${normalized}/messages`;
   return messagesUrl;
 }
 
-export function normalizeDataRobotChatUrl(baseUrl) {
+export function normalizeDataRobotChatUrl(baseUrl: string | null | undefined) {
   return buildDataRobotChatUrl(baseUrl);
 }
 
@@ -34,16 +34,16 @@ export function normalizeOciChatUrl(baseUrl: string, apiType: "chat" | "response
   return buildOciChatUrl(baseUrl, apiType);
 }
 
-export function normalizeSapChatUrl(baseUrl) {
+export function normalizeSapChatUrl(baseUrl: string | null | undefined) {
   return buildSapChatUrl(baseUrl);
 }
 
-export function normalizeXiaomiMimoChatUrl(baseUrl) {
+export function normalizeXiaomiMimoChatUrl(baseUrl: string | null | undefined) {
   const normalized = normalizeBaseUrl(baseUrl).replace(/\/chat\/completions$/, "");
   return `${normalized}/chat/completions`;
 }
 
-export function normalizeOpenAIChatUrl(baseUrl) {
+export function normalizeOpenAIChatUrl(baseUrl: string | null | undefined) {
   const normalized = normalizeBaseUrl(baseUrl);
   if (
     normalized.endsWith("/chat/completions") ||
@@ -52,7 +52,8 @@ export function normalizeOpenAIChatUrl(baseUrl) {
   ) {
     return normalized;
   }
-  if (normalized.endsWith("/v1")) {
+  // A base URL that ends in an API version (/v1, /v3, ...) already names the version.
+  if (/\/v\d+$/.test(normalized)) {
     return `${normalized}/chat/completions`;
   }
   // Assume OpenAI-compatible /v1/chat/completions path structure

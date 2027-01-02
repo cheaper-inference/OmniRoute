@@ -19,6 +19,7 @@ import { resolveUsageProvenance } from "./callContentProvenance";
  * @module lib/usage/usageWriteRetry
  */
 
+import { moneyForWrite } from "./moneyRound";
 import { getDbInstance } from "../db/core";
 import { resolveBillingTeamIdForApiKeyAt } from "../db/teams";
 import { resolveProviderId } from "@/shared/constants/providers";
@@ -97,8 +98,8 @@ type SessionTurn = Parameters<typeof saveSessionTurn>[2];
  * Single write attempt. Throws on failure so the caller decides between a
  * deferred retry (lock) and an immediate log (anything else).
  *
- * `deduplicate: false` is the image-attempt opt-out: two real upstream calls
- * can share every natural-key field, including the millisecond timestamp.
+ * `deduplicate: false` is for callers that write each request or attempt once, as chat and
+ * media do: two real calls can share every natural-key field, including the millisecond.
  */
 export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {}): void {
   const db = getDbInstance();
@@ -167,12 +168,10 @@ function prepareEntry(
   };
 }
 
-// Dedup guard: skip INSERT when an identical row already exists in the same
-// second. This prevents double-counting when onRequestSuccess fires more
-// than once (e.g. combo routing calling the callback from both the
-// streaming and non-streaming paths for the same underlying request).
+// Dedup guard: skip INSERT when an identical row already exists. It only recognizes a
+// repeated write that carries the same timestamp, such as the request start time.
 // Keyed on the natural identity of a request: timestamp + provider + model
-// + connectionId + apiKeyId + token counts. If only the endpoint is missing
+// + connectionId + apiKeyId + end-user ID + token counts. If only the endpoint is missing
 // on the existing row, fill it in rather than inserting a duplicate.
 function insertUnlessDuplicate(
   db: ReturnType<typeof getDbInstance>,
@@ -209,8 +208,9 @@ function insertEntry(db: ReturnType<typeof getDbInstance>, prepared: PreparedEnt
       tokens_input, tokens_output, tokens_cache_read, tokens_cache_creation, tokens_reasoning,
       service_tier, status, success, latency_ms, ttft_ms, error_code, combo_strategy, endpoint,
       cpa_auth_index, agent_session_id, timestamp, provider_credits, provider_cost_usd,
-      calculated_cost_usd, billing_unit, billing_quantity, billing_unit_price_usd, usage_evidence, usage_provenance)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      calculated_cost_usd, billing_unit, billing_quantity, billing_unit_price_usd, usage_evidence,
+      usage_provenance, end_user_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `
   ).run(
     entry.provider ? resolveProviderId(entry.provider) : null,
@@ -239,18 +239,24 @@ function insertEntry(db: ReturnType<typeof getDbInstance>, prepared: PreparedEnt
     agentSessionId,
     timestamp,
     providerCredits,
-    providerCostUsd,
-    nonNegativeOrNull(entry.calculatedCostUsd),
+    moneyOrNull(providerCostUsd),
+    moneyOrNull(nonNegativeOrNull(entry.calculatedCostUsd)),
     entry.billingUnit || null,
     nonNegativeOrNull(entry.billingQuantity),
-    nonNegativeOrNull(entry.billingUnitPriceUsd),
+    moneyOrNull(nonNegativeOrNull(entry.billingUnitPriceUsd)),
     serializeUsageEvidence(entry.tokens),
     resolveUsageProvenance({
       tokens: entry.tokens,
       usageEstimated: false,
       isSuccess: entry.success !== false,
-    })
+    }),
+    entry.endUserId ?? null
   );
+}
+
+/** USD amounts follow the opt-in 8-decimal rule (OMNIROUTE_MONEY_ROUND_8DP); null stays null. */
+function moneyOrNull(value: number | null): number | null {
+  return value === null ? null : moneyForWrite(value);
 }
 
 function nonNegativeOrNull(value: unknown): number | null {

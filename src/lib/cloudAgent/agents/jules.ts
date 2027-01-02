@@ -316,12 +316,7 @@ export class JulesAgent extends CloudAgentBase {
       throw new Error(`Jules send message failed: ${response.status} ${error}`);
     }
 
-    return {
-      id: this.generateActivityId(),
-      type: "message",
-      content: message,
-      timestamp: new Date().toISOString(),
-    };
+    return this.createMessageActivity(message);
   }
 
   async listSources(

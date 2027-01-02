@@ -20,6 +20,7 @@ import {
   matchesAnyCallLogCategory,
 } from "@/lib/usage/callLogs/classification";
 import { parseExcludedCategoriesParam } from "@/shared/utils/callLogCategories";
+import { clampPageValue } from "@/lib/api/queryIntegerParam";
 
 type CallLogListRowsInput = {
   logs: any[];
@@ -115,6 +116,9 @@ export function rowMatchesFilter(row: any, filter: Record<string, any>): boolean
     filter.correlationId &&
     !matchesSearch(row?.correlationId || "", String(filter.correlationId))
   ) {
+    return false;
+  }
+  if (filter.correlationIdExact && row?.correlationId !== String(filter.correlationIdExact)) {
     return false;
   }
   if (filter.search) {
@@ -286,7 +290,7 @@ export function buildCallLogListRows({
   });
 }
 
-const pageValue = z.string().transform((value) => Number.parseInt(value, 10));
+const pageValue = z.string().transform((value) => clampPageValue(Number.parseInt(value, 10)));
 const callLogQuerySchema = z.object({
   status: z.string().optional(),
   model: z.string().optional(),
@@ -297,6 +301,7 @@ const callLogQuerySchema = z.object({
   combo: z.string().optional(),
   search: z.string().optional(),
   correlationId: z.string().optional(),
+  correlationIdExact: z.string().optional(),
   limit: pageValue.optional(),
   offset: pageValue.optional(),
   excludeTests: z

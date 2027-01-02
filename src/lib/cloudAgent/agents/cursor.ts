@@ -167,12 +167,7 @@ export class CursorCloudAgent extends CloudAgentBase {
       throw new Error(`Cursor follow-up failed: ${response.status} ${error}`);
     }
 
-    return {
-      id: this.generateActivityId(),
-      type: "message",
-      content: message,
-      timestamp: new Date().toISOString(),
-    };
+    return this.createMessageActivity(message);
   }
 
   async listSources(
@@ -198,8 +193,9 @@ export class CursorCloudAgent extends CloudAgentBase {
         const name = (repo.name as string) || url.split("/").slice(-2).join("/");
         return { name, url };
       })
-      .filter((entry: { name: string; url: string } | null): entry is { name: string; url: string } =>
-        entry !== null
+      .filter(
+        (entry: { name: string; url: string } | null): entry is { name: string; url: string } =>
+          entry !== null
       );
   }
 }

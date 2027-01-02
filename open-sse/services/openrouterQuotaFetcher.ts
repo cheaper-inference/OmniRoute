@@ -40,6 +40,7 @@ import {
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
+import { fetchQuotaJson } from "./quotaJsonRequest.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 import {
   getFreeWindowStatus,
@@ -48,6 +49,7 @@ import {
   syncPurchasedTierFromQuota,
   type FreeWindowStatus,
 } from "./openrouterFreeWindow.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const OPENROUTER_CONFIG = {
   baseUrl: "https://openrouter.ai/api/v1",
@@ -287,29 +289,6 @@ function checkFreeWindowExhausted(
 
 // ─── Core Fetcher ────────────────────────────────────────────────────────────
 
-async function fetchJson(
-  connectionId: string,
-  url: string,
-  apiKey: string
-): Promise<{ status: number; data: unknown } | null> {
-  try {
-    const response = await fetchWithConnectionProxy(connectionId, url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response) return null;
-    if (!response.ok) return { status: response.status, data: null };
-    const data = await response.json();
-    return { status: response.status, data };
-  } catch {
-    return null;
-  }
-}
-
 type EndpointResult = { status: number; data: unknown } | null;
 
 function isAuthRejected(result: EndpointResult): boolean {
@@ -376,6 +355,8 @@ export async function fetchOpenrouterQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("openrouter", connection)) return null;
+
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     syncTierFromQuota(connectionId, connection, cached.quota);
@@ -391,15 +372,19 @@ export async function fetchOpenrouterQuota(
   try {
     await throttleQuotaFetch();
 
-    const keyResult = await fetchJson(
-      connectionId,
-      `${OPENROUTER_CONFIG.baseUrl}${OPENROUTER_CONFIG.keyPath}`,
-      apiKey
+    const keyResult = await fetchQuotaJson(apiKey, (init) =>
+      fetchWithConnectionProxy(
+        connectionId,
+        `${OPENROUTER_CONFIG.baseUrl}${OPENROUTER_CONFIG.keyPath}`,
+        init
+      )
     );
-    const creditsResult = await fetchJson(
-      connectionId,
-      `${OPENROUTER_CONFIG.baseUrl}${OPENROUTER_CONFIG.creditsPath}`,
-      apiKey
+    const creditsResult = await fetchQuotaJson(apiKey, (init) =>
+      fetchWithConnectionProxy(
+        connectionId,
+        `${OPENROUTER_CONFIG.baseUrl}${OPENROUTER_CONFIG.creditsPath}`,
+        init
+      )
     );
 
     // Both endpoints auth-rejected: the token itself is invalid — fail open.
@@ -435,6 +420,9 @@ export async function fetchOpenrouterQuotaWithFreeWindowPreflight(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  // The gateway at the connection's own address sets its own limits.
+  if (usesCustomAddress("openrouter", connection)) return null;
+
   const initiallyExhausted = checkFreeWindowExhausted(
     connectionId,
     connection,

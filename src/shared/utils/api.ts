@@ -99,7 +99,9 @@ async function handleResponse(response: Response) {
   const data = await parseResponseBody(response);
 
   if (!response.ok) {
-    const error: any = new Error(getErrorMessage(data, response.status, "An error occurred"));
+    const error: Error & { status?: number; data?: unknown } = new Error(
+      getErrorMessage(data, response.status, "An error occurred")
+    );
     error.status = response.status;
     error.data = data;
     throw error;

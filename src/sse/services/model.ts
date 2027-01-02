@@ -1,7 +1,10 @@
 // Re-export from open-sse with localDb integration
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { getStoredAutoComboByName, resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
-import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
+import {
+  canStoredComboServe,
+  getStoredAutoComboByName,
+  resolveStoredAutoCombo,
+} from "@/lib/combos/storedAutoCombo";
 import { getModelAliases, getCustomModels } from "@/lib/db/models";
 import { getComboById, getComboByNameInsensitive } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -23,6 +26,7 @@ import {
 } from "@/lib/providerModels/syncedEffort";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
+import { hasOperatorThinkingMark } from "@/lib/db/models/customVisionOverride";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
 import { inferGithubUnsyncedTargetFormat } from "./githubResponsesFallback";
@@ -33,6 +37,7 @@ import {
   stripContextWindowSuffix,
   resolveProviderAlias,
   isKnownCatalogModelId,
+  type AllowedConnections,
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -151,6 +156,9 @@ type RuntimeModelMeta = {
 const SYNCED_EFFORT_SKIP_PROVIDER_PREFIXES = ["kimi"];
 
 function isSyncedEffortSkippedProvider(providerId: string): boolean {
+  // `kimi` is the canonical id of the former `moonshot` API provider: it has no `-{effort}`
+  // aliases of its own, unlike the Kimi Code variants (`kimi-coding*`) the prefix targets.
+  if (providerId === "kimi") return false;
   return SYNCED_EFFORT_SKIP_PROVIDER_PREFIXES.some((prefix) => providerId.startsWith(prefix));
 }
 
@@ -441,6 +449,8 @@ function buildRuntimeModelMeta(
   const metadata = resolveRuntimeFormats(customMatch, syncedMatch, compatOverrideMatch);
   copyRegistryThinkingMetadata(metadata, registryMatch);
   copySyncedThinkingMetadata(metadata, syncedMatch);
+  // The operator's own mark on the custom row wins; a value from discovery is not one.
+  if (hasOperatorThinkingMark(customMatch)) metadata.supportsThinking = true;
   return metadata;
 }
 
@@ -653,8 +663,11 @@ async function lookupModelMeta(
 
 /**
  * Get full model info (parse or resolve)
+ *
+ * `allowedConnections` is what a key limited to some connections may use. It narrows only
+ * the choice of a provider for a bare model id; see `AllowedConnections`.
  */
-export async function getModelInfo(modelStr) {
+export async function getModelInfo(modelStr, allowedConnections: AllowedConnections = null) {
   // Reject the raw common-provider identity before compatible-node lookup or
   // stripModelPrefix can erase/remap it. Ordinary bare model aliases remain
   // operator-owned; the two retired bare ids are intentionally blocked.
@@ -768,7 +781,11 @@ export async function getModelInfo(modelStr) {
     try {
       const settings = await getCachedSettings();
       if (settings.stripModelPrefix === true) {
-        const strippedResult = await getModelInfoCore(parsed.model, getCombinedModelAliases);
+        const strippedResult = await getModelInfoCore(
+          parsed.model,
+          getCombinedModelAliases,
+          allowedConnections
+        );
         return assertResolvedModelAvailable({ ...strippedResult, extendedContext });
       }
     } catch {
@@ -777,15 +794,20 @@ export async function getModelInfo(modelStr) {
   }
 
   if (!parsed.isAlias) {
-    return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, null));
+    return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, null, allowedConnections));
   }
 
-  return await attachRuntimeModelMeta(await getModelInfoCore(modelStr, getCombinedModelAliases));
+  return await attachRuntimeModelMeta(
+    await getModelInfoCore(modelStr, getCombinedModelAliases, allowedConnections)
+  );
 }
 
-export async function getModelInfoOrRetirementResponse(modelId: string) {
+export async function getModelInfoOrRetirementResponse(
+  modelId: string,
+  allowedConnections: AllowedConnections = null
+) {
   try {
-    return await getModelInfo(modelId);
+    return await getModelInfo(modelId, allowedConnections);
   } catch (error) {
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return { error: errorResponse(HTTP_STATUS.GONE, error.message) };
@@ -814,8 +836,10 @@ function hasComboModels(models: unknown): boolean {
  * @returns {Promise<Object|null>} Full combo object or null if not a combo
  */
 export async function getCombo(modelStr) {
-  if (typeof modelStr !== "string" || isBuiltInAutoRoute(modelStr)) return null;
-  if (isReservedComboName(modelStr)) return getStoredAutoComboByName(modelStr);
+  if (typeof modelStr !== "string") return null;
+  if (isReservedComboName(modelStr)) {
+    return canStoredComboServe(modelStr) ? getStoredAutoComboByName(modelStr) : null;
+  }
   // Try exact match first (supports combos actually named "combo/ANY")
   let combo = await getCachedComboByName(modelStr);
   if (hasComboModels(combo?.models)) {

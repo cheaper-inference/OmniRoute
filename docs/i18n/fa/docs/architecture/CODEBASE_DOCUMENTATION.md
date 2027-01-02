@@ -348,7 +348,7 @@ v1/
 `syncTokens.ts`، `tierConfig.ts`، `upstreamProxy.ts`، `versionManager.ts`،
 `webhooks.ts`.
 
-پوشهٔ `migrations/` شامل 168 فایل نسخهبندیشدهٔ `.sql` است (idempotent و تراکنشی) و
+پوشهٔ `migrations/` شامل 291 فایل نسخهبندیشدهٔ `.sql` است (idempotent و تراکنشی) و
 هنگام راهاندازی توسط `migrationRunner.ts` اجرا میشود.
 
 جدولهای ایجادشده در تمام migrationها (در مجموع 123 جدول):
@@ -508,7 +508,7 @@ open-sse/
 (ابزار کمکی هویت مشترک) و `index.ts` (رجیستری).
 
 > توجه: ارائهدهندگانی که در اینجا فهرست نشدهاند، توسط `default.ts` و با استفاده از اجراکننده عمومی
-> مجری سازگار با OpenAI. کاتالوگ کامل ارائه دهندگان (541 ارائه دهنده) در آنجا زندگی می کند
+> مجری سازگار با OpenAI. کاتالوگ کامل ارائه دهندگان (590 ارائه دهنده) در آنجا زندگی می کند
 > `src/shared/constants/providers.ts` قرار دارد.
 
 ### 4.3 `open-sse/translator/`

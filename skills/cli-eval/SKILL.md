@@ -159,7 +159,7 @@ Requires the `omniroute` CLI. See [CLI entry-point skill](https://raw.githubuser
 
 ## What are evals?
 
-Evals are automated test suites that score LLM outputs against expected answers or rubrics. OmniRoute stores suites and run results in its local database.
+Evals are automated test suites that score LLM outputs against expected answers or patterns. OmniRoute stores suites and run results in its local database.
 
 ## Eval suites
 
@@ -194,74 +194,101 @@ omniroute eval suites create --file ./suite.json  # JSON suite definition
 ## Run an eval
 
 ```bash
-omniroute eval run <suiteId> \
-  --model claude-sonnet-4-6                      # Run suite against a specific model
+omniroute eval run <suiteId>                     # Run each case on the model set in the suite
 
 omniroute eval run <suiteId> \
-  --model gpt-4o \
-  --watch                                        # Live TUI progress (EvalWatch)
+  --model claude-sonnet-4-6                      # Run every case on one model
+
+omniroute eval run <suiteId> \
+  --combo <name>                                 # Run every case through one combo
 ```
 
-The run is asynchronous. Use `--watch` for a live terminal dashboard or poll manually:
+Use `--model` or `--combo`. The command refuses both together. With neither, or with `--model auto`, each case runs on the model set in the suite, or on a built-in default if the case has none.
+
+The command waits for the whole suite, then prints the run with its score. `OMNIROUTE_HTTP_TIMEOUT_MS` sets how long it waits, in milliseconds:
 
 ```bash
-RUN_ID=$(omniroute eval run <suiteId> --model claude-sonnet-4-6 --output json | jq -r '.id')
-omniroute eval get $RUN_ID
+OMNIROUTE_HTTP_TIMEOUT_MS=240000 omniroute eval run <suiteId>
+```
+
+Exit code 124 means the command stopped waiting, but the server may still finish the run. Check `omniroute eval list` before you run the suite again, because every run spends quota.
+
+To look at a run again, keep its ID and find it in `eval list`:
+
+```bash
+RUN_ID=$(omniroute eval run <suiteId> --model claude-sonnet-4-6 --output json | jq -r '.runs[0].id')
+omniroute eval list --output json | jq --arg id "$RUN_ID" '.recentRuns[] | select(.id == $id)'
 ```
 
 ## Manage runs
 
-```bash
-omniroute eval list                              # List all eval runs
-omniroute eval list --output json
-
-omniroute eval get <runId>                       # Run details (status, model, score)
-omniroute eval results <runId>                   # Per-sample results
-omniroute eval scorecard <runId>                 # Full scorecard with pass/fail per sample
-omniroute eval cancel <runId>                    # Cancel a running eval
-```
-
-## Scorecard output
+A run is saved when it finishes. `eval list` returns the 20 most recent runs, newest first:
 
 ```bash
-omniroute eval scorecard <runId> --output json
+omniroute eval list                              # Table with target, score and latency
+omniroute eval list --output json | jq '.recentRuns[] | select(.suiteId == "<suiteId>")'
 ```
 
-Response fields per sample:
+The server ignores `--suite`, `--status`, `--since` and `--limit`, so filter the JSON as in the second line.
+
+## Run output
+
+`eval run --output json` returns the run in `.runs[0]`. These are its main fields:
 
 ```json
 {
-  "id": "sample-1",
-  "score": 0.95,
-  "passed": true,
-  "input": "What is 2+2?",
-  "output": "4",
-  "expected": "4"
+  "id": "<runId>",
+  "suiteId": "<suiteId>",
+  "target": { "type": "model", "id": "claude-sonnet-4-6", "label": "Model: claude-sonnet-4-6" },
+  "avgLatencyMs": 820,
+  "summary": { "total": 1, "passed": 1, "failed": 0, "passRate": 100 },
+  "results": [
+    {
+      "caseId": "<caseId>",
+      "caseName": "addition",
+      "passed": true,
+      "durationMs": 820,
+      "details": { "actualSnippet": "4", "searchTerm": "4" }
+    }
+  ],
+  "outputs": { "<caseId>": "4" }
 }
+```
+
+`passRate` is the percentage of cases that passed, from 0 to 100. If the call to the model fails, the case counts as failed and has the reason in `error`. To list only the failed cases of a run:
+
+```bash
+omniroute eval list --output json |
+  jq --arg id "$RUN_ID" '.recentRuns[] | select(.id == $id) | .results[] | select(.passed | not)'
 ```
 
 ## Comparing models
 
-Run the same suite against multiple models and compare:
+Run the same suite against several models and compare:
 
 ```bash
 for MODEL in claude-sonnet-4-6 gpt-4o gemini-2.0-flash; do
-  omniroute eval run $SUITE_ID --model $MODEL --output json | jq '{model: .model, score: .score}'
+  omniroute eval run "$SUITE_ID" --model "$MODEL" --output json |
+    jq '.runs[0] | {model: .target.id, passRate: .summary.passRate, avgLatencyMs}'
 done
 ```
 
 ## CI integration
 
 ```bash
-# Run and fail CI if score drops below threshold
-SCORE=$(omniroute eval run $SUITE_ID --model claude-sonnet-4-6 --output json | jq -r '.score')
-python3 -c "import sys; score=float('$SCORE'); sys.exit(0 if score >= 0.90 else 1)"
+# Fail the job if fewer than 90% of the cases pass
+omniroute eval run "$SUITE_ID" --model claude-sonnet-4-6 --output json > eval-run.json || exit 1
+jq -e '.runs[0].summary.passRate | type == "number" and . >= 90' eval-run.json || exit 1
 ```
+
+The job also fails if the command fails or the score is missing. Check the score, not the exit code of `eval run`: a run with failed cases still exits with 0.
 
 ## Errors
 
-- `suites create` fails with HTTP 400 → the suite file is invalid: check that each case has `name`, `input.messages` and `expected.strategy` (`exact`, `contains` or `regex`) with a non-empty `expected.value`
-- `eval run` returns `model not found` → verify the model ID with `omniroute models --search <name>`
-- `eval get` shows `status: failed` → check `omniroute logs --filter error` for error details
-- `scorecard` returns empty results → the run may still be `running`; poll `omniroute eval get <runId>` until `status` is `completed`
+- `suites create` prints `Error: 400` → the suite file is invalid: check that each case has `name`, `input.messages` and `expected.strategy` (`exact`, `contains` or `regex`) with a non-empty `expected.value`
+- `suites get` prints `Not found` → it only finds suites you created, not the built-in ones
+- `eval run` prints `Error: 500` → the suite ID may not exist: check it with `omniroute eval suites list`
+- `eval run` prints `--model and --combo cannot be used together` → pass only one of them
+- `eval run` exits with code 124 → it stopped waiting for the suite: see "Run an eval"
+- Every case fails → read `error` in the results. If the model ID is wrong, look for the right one with `omniroute models --search <name>`
 <!-- skill:custom-end -->

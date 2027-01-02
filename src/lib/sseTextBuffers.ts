@@ -13,7 +13,7 @@ export interface TextBufferStore {
   takeAll: () => Array<[string, TextBuffers]>;
 }
 
-type Choice = { index?: number; delta: Record<string, unknown> };
+export type Choice = { index?: number; delta: Record<string, unknown> };
 
 /** Keep the end of a summary in the same detail, never in the answer or delta.reasoning. */
 function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["delta"]): void {
@@ -35,7 +35,13 @@ function drainDetailTails(store: TextBufferStore, index: number, delta: Choice["
 function drainChoice(store: TextBufferStore, choice: Choice): void {
   const choiceIndex = choice.index ?? 0;
   const buffers = store.get(`${choiceIndex}_0`);
-  for (const field of ["content", "reasoning", "reasoning_content", "partialJson"] as const) {
+  for (const field of [
+    "content",
+    "refusal",
+    "reasoning",
+    "reasoning_content",
+    "partialJson",
+  ] as const) {
     if (!buffers[field]) continue;
     choice.delta[field === "partialJson" ? "partial_json" : field] = buffers[field];
     buffers[field] = "";
@@ -48,6 +54,13 @@ function drainChoice(store: TextBufferStore, choice: Choice): void {
   }
   if (calls.length) choice.delta.tool_calls = calls;
   drainDetailTails(store, choiceIndex, choice.delta);
+}
+
+/** What a store holds for one choice, taken out as a choice of its own; null when nothing is. */
+export function takeChoiceTails(store: TextBufferStore, index: number): Choice | null {
+  const choice: Choice = { index, delta: {} };
+  drainChoice(store, choice);
+  return Object.keys(choice.delta).length ? choice : null;
 }
 
 /** Emit only held-back tails, never a previously emitted delta or finish/usage frame. */

@@ -199,6 +199,10 @@ export function getSessionInfo(sessionId: string | null): SessionEntry | null {
   if (!entry) return null;
   if (Date.now() - entry.lastActive > SESSION_TTL_MS) {
     sessions.delete(sessionId);
+    // The periodic sweep can no longer see this entry, so remove its key memberships too.
+    for (const apiKeyId of activeSessionsByKey.keys()) {
+      unregisterKeySession(apiKeyId, sessionId);
+    }
     return null;
   }
   return { ...entry };

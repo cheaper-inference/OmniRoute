@@ -122,7 +122,9 @@ export function computeSearchCostUsd(
   resultCount: number
 ): number {
   if (config.chargeForEmptyResults === false && resultCount === 0) return 0;
-  if (!config.costByMode && !config.resultBlockSize) return config.costPerQuery;
+  if (!config.costByMode && !config.resultBlockSize && !config.extraResultCost) {
+    return config.costPerQuery;
+  }
   const parsed = parseRequestBody(requestBody);
   const total =
     modePrice(config, parsed) * resultBlocks(config, resultCount) +

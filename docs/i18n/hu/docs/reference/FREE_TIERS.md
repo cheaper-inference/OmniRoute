@@ -75,7 +75,7 @@ Egy sor beleszámít a szabad figurákba, ha mindez teljesül:
 
 Mit jelentenek az egyes nyilvános számok:
 
-- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (78 ma: 75 API kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
+- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (79 ma: 76 API kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
 - **Katalógussorok ingyenes hozzáféréssel** (ma 214): szolgáltatónként és modellenként egy sor.
 - **Közzétett kvótával rendelkező medencék** (ma 12): a valós szám mögött megosztott kvóták, mindegyik egyszer számít.
 - **Különleges ingyenes modellek** (ma 185): a ID modell szerint csoportosított sorok.

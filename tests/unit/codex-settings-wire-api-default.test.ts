@@ -97,6 +97,20 @@ test("POST resolves the Codex wire API before URL normalization and TOML generat
   }
 });
 
+test("POST stores the chosen key when the saved entry names OMNIROUTE_API_KEY", async () => {
+  await fs.mkdir(path.dirname(CONFIG_PATH), { recursive: true });
+  await fs.writeFile(
+    CONFIG_PATH,
+    '[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nenv_key = "OMNIROUTE_API_KEY"\n'
+  );
+
+  const response = await post({ baseUrl: "http://localhost:20128/api/v1/responses" });
+  assert.equal(response.status, 200);
+  const config = await fs.readFile(CONFIG_PATH, "utf8");
+  assert.doesNotMatch(config, /^env_key/m);
+  assert.match(config, /^experimental_bearer_token = /m);
+});
+
 test("Apply repairs an existing config that holds wire_api = chat", async () => {
   await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   await fs.mkdir(path.dirname(CONFIG_PATH), { recursive: true });

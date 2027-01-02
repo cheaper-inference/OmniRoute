@@ -19,18 +19,18 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  blockInput,
+  popoverTrigger,
+  providerFromUrl,
+  readModelFilters,
+  type ParamFilterState,
+} from "../../../../../../../../tests/unit/ui/paramFilterPopover";
 import ModelCompatPopover from "../ModelCompatPopover";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
-
-interface ParamFilterState {
-  block: string[];
-  allow: string[];
-  models: Record<string, { block: string[]; allow: string[] }>;
-  autoLearn: boolean;
-}
 
 let container: HTMLDivElement;
 let root: Root;
@@ -45,12 +45,6 @@ async function flushEffects(rounds = 40) {
   await act(async () => {
     for (let i = 0; i < rounds; i += 1) await Promise.resolve();
   });
-}
-
-function blockInput() {
-  return document.querySelector(
-    'input[placeholder="compatBlockedParamsPlaceholder"]'
-  ) as HTMLInputElement | null;
 }
 
 function renderPopover(modelId: string) {
@@ -72,7 +66,7 @@ function renderPopover(modelId: string) {
 // React 19 delegates onBlur through focusout — a bare "blur" event does not reach the handler.
 async function blurBlockInput() {
   await act(async () => {
-    blockInput()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    blockInput().dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
   });
   await flushEffects();
 }
@@ -110,38 +104,38 @@ describe("ModelCompatPopover param-filter target re-point (#8910)", () => {
       "fetch",
       vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === "PUT") {
-          if (putFails) return { ok: false, status: 500, json: async () => ({}) } as Response;
-          const body = JSON.parse(String(init.body));
-          server.models = body.models ?? {};
-          return { ok: true, json: async () => ({ success: true }) } as Response;
+          if (putFails) return Response.json({}, { status: 500 });
+          const models = readModelFilters(init.body);
+          server.models = models;
+          return Response.json({ success: true });
         }
-        return { ok: true, json: async () => structuredClone(server) } as Response;
+        return Response.json(server);
       })
     );
 
     renderPopover("model-a");
-    const trigger = container.querySelector("button") as HTMLButtonElement;
+    const trigger = popoverTrigger(container);
     await act(async () => trigger.click());
     await flushEffects();
 
     // model-a has no server entry, so the field loads empty; the user types a draft whose save fails.
-    await act(async () => setInputValue(blockInput()!, "aaa"));
+    await act(async () => setInputValue(blockInput(), "aaa"));
     await blurBlockInput();
-    expect(blockInput()!.value).toBe("aaa");
+    expect(blockInput().value).toBe("aaa");
 
     // The live popover is re-pointed at model-b, which does have a server value...
     renderPopover("model-b");
     await flushEffects();
-    expect(blockInput()!.value).toBe("secret-b");
+    expect(blockInput().value).toBe("secret-b");
 
     // ...and back to model-a, whose draft is still unsaved: the field must show model-a's draft.
     renderPopover("model-a");
     await flushEffects();
-    expect(blockInput()!.value).toBe("aaa");
+    expect(blockInput().value).toBe("aaa");
 
     // The user appends to what they can see and closes; the write must stay inside model-a.
     putFails = false;
-    await act(async () => setInputValue(blockInput()!, `${blockInput()!.value}, extra`));
+    await act(async () => setInputValue(blockInput(), `${blockInput().value}, extra`));
     await act(async () => {
       // The kit Popover (Radix) listens for outside presses from the next task on and dismisses
       // on the click that ends a primary-button press.
@@ -164,21 +158,21 @@ describe("ModelCompatPopover param-filter target re-point (#8910)", () => {
       "fetch",
       vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === "PUT") {
-          if (putFails) return { ok: false, status: 500, json: async () => ({}) } as Response;
-          const body = JSON.parse(String(init.body));
-          server.models = body.models ?? {};
-          return { ok: true, json: async () => ({ success: true }) } as Response;
+          if (putFails) return Response.json({}, { status: 500 });
+          const models = readModelFilters(init.body);
+          server.models = models;
+          return Response.json({ success: true });
         }
-        return { ok: true, json: async () => structuredClone(server) } as Response;
+        return Response.json(server);
       })
     );
 
     renderPopover("model-a");
-    const trigger = container.querySelector("button") as HTMLButtonElement;
+    const trigger = popoverTrigger(container);
     await act(async () => trigger.click());
     await flushEffects();
 
-    await act(async () => setInputValue(blockInput()!, "aaa"));
+    await act(async () => setInputValue(blockInput(), "aaa"));
     await blurBlockInput();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("failed");
 
@@ -186,7 +180,7 @@ describe("ModelCompatPopover param-filter target re-point (#8910)", () => {
     renderPopover("model-b");
     await flushEffects();
     putFails = false;
-    await act(async () => setInputValue(blockInput()!, "bbb"));
+    await act(async () => setInputValue(blockInput(), "bbb"));
     await blurBlockInput();
 
     // model-a's draft must not have been destroyed by the model-b edit: both are persisted...
@@ -207,16 +201,16 @@ describe("ModelCompatPopover param-filter target re-point (#8910)", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        const providerId = url.match(/providers\/([^/]+)\//)![1];
+        const providerId = providerFromUrl(url);
         if (init?.method === "PUT") {
           if (failing.has(providerId)) {
-            return { ok: false, status: 503, json: async () => ({}) } as Response;
+            return Response.json({}, { status: 503 });
           }
-          const body = JSON.parse(String(init.body));
-          byProvider[providerId].models = body.models ?? {};
-          return { ok: true, json: async () => ({ success: true }) } as Response;
+          const models = readModelFilters(init.body);
+          byProvider[providerId].models = models;
+          return Response.json({ success: true });
         }
-        return { ok: true, json: async () => structuredClone(byProvider[providerId]) } as Response;
+        return Response.json(byProvider[providerId]);
       })
     );
 
@@ -237,17 +231,17 @@ describe("ModelCompatPopover param-filter target re-point (#8910)", () => {
     };
 
     renderFor("alpha");
-    const trigger = container.querySelector("button") as HTMLButtonElement;
+    const trigger = popoverTrigger(container);
     await act(async () => trigger.click());
     await flushEffects();
-    await act(async () => setInputValue(blockInput()!, "alpha-draft"));
+    await act(async () => setInputValue(blockInput(), "alpha-draft"));
     await blurBlockInput();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("failed");
 
     // beta saves fine, but alpha is still broken: the indicator must stay up.
     renderFor("beta");
     await flushEffects();
-    await act(async () => setInputValue(blockInput()!, "beta-draft"));
+    await act(async () => setInputValue(blockInput(), "beta-draft"));
     await blurBlockInput();
 
     expect(byProvider.beta.models).toEqual({ "gpt-test": { block: ["beta-draft"], allow: [] } });

@@ -40,58 +40,41 @@ interface AppInfo {
   port: number;
 }
 
-/**
- * Get Electron app information
- */
-export function useElectronAppInfo() {
-  const hasApi = getIsElectronSnapshot();
-  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
-  const [loading, setLoading] = useState(hasApi);
+const readAppInfo = () => window.electronAPI.getAppInfo();
+const readDataDir = () => window.electronAPI.getDataDir();
+const normalizeError = (err: unknown) => (err instanceof Error ? err : new Error(String(err)));
+
+function useElectronValue<T>(read: () => Promise<T>, mapError?: (err: unknown) => Error) {
+  const [value, setValue] = useState<T | null>(null);
+  const [loading, setLoading] = useState(getIsElectronSnapshot());
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.electronAPI) return;
 
-    window.electronAPI
-      .getAppInfo()
-      .then((info) => {
-        setAppInfo(info);
+    read()
+      .then((result) => {
+        setValue(result);
         setLoading(false);
       })
       .catch((err) => {
-        setError(err);
+        setError(mapError ? mapError(err) : err);
         setLoading(false);
       });
-  }, []);
+  }, [read, mapError]);
 
+  return { value, loading, error };
+}
+
+/** Get Electron app information. */
+export function useElectronAppInfo() {
+  const { value: appInfo, loading, error } = useElectronValue<AppInfo>(readAppInfo);
   return { appInfo, loading, error };
 }
 
-/**
- * Get the data directory path
- * Fix #12: Now exposes error state (was swallowed silently)
- */
+/** Get the data directory path and expose lookup failures as errors. */
 export function useDataDir() {
-  const hasApi = getIsElectronSnapshot();
-  const [dataDir, setDataDir] = useState<string | null>(null);
-  const [loading, setLoading] = useState(hasApi);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.electronAPI) return;
-
-    window.electronAPI
-      .getDataDir()
-      .then((dir) => {
-        setDataDir(dir);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err : new Error(String(err)));
-        setLoading(false);
-      });
-  }, []);
-
+  const { value: dataDir, loading, error } = useElectronValue<string>(readDataDir, normalizeError);
   return { dataDir, loading, error };
 }
 

@@ -28,47 +28,14 @@
  * providers tolerate multi-second first bytes.
  */
 
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
-import { APIKEY_PROVIDERS } from "@/shared/constants/providers";
-import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
-import { WEB_SESSION_CREDENTIAL_REQUIREMENTS } from "@/shared/providers/webSessionCredentials";
+import { collectSlowKeepaliveProviders } from "@/shared/providers/slowKeepaliveProviders";
 
 /** Half the tightest observed client first-byte watchdog (~2 s). */
 const DEFAULT_THRESHOLD_MS = 1_000;
 /** Deliberately long: see the module doc — not part of the watchdog budget. */
 const SLOW_THRESHOLD_MS = 15_000;
 
-const SLOW_PROVIDER_IDS: Set<string> = new Set();
-
-function addSlowProvider(id: string, alias?: string) {
-  SLOW_PROVIDER_IDS.add(id);
-  if (typeof alias === "string" && alias) SLOW_PROVIDER_IDS.add(alias);
-}
-
-for (const [id, def] of Object.entries(NOAUTH_PROVIDERS)) {
-  if ((def as Record<string, unknown>).noAuth === true) {
-    addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
-  }
-}
-
-for (const [id, def] of Object.entries(APIKEY_PROVIDERS)) {
-  if ((def as Record<string, unknown>).anonymousFallback === true) {
-    addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
-  }
-}
-
-// Keep the gateway's streaming threshold after generation switched to API-key auth.
-addSlowProvider(APIKEY_PROVIDERS.pollinations.id, APIKEY_PROVIDERS.pollinations.alias);
-
-for (const [id, def] of Object.entries(WEB_COOKIE_PROVIDERS)) {
-  addSlowProvider(id, (def as Record<string, unknown>).alias as string | undefined);
-}
-
-for (const id of Object.keys(WEB_SESSION_CREDENTIAL_REQUIREMENTS)) {
-  SLOW_PROVIDER_IDS.add(id);
-}
-
-export const SLOW_KEEPALIVE_PROVIDERS: ReadonlySet<string> = SLOW_PROVIDER_IDS;
+export const SLOW_KEEPALIVE_PROVIDERS: ReadonlySet<string> = collectSlowKeepaliveProviders();
 
 export function resolveKeepaliveThreshold(model: string | undefined | null): number {
   if (!model || typeof model !== "string") return DEFAULT_THRESHOLD_MS;
@@ -77,7 +44,7 @@ export function resolveKeepaliveThreshold(model: string | undefined | null): num
   if (slashIndex <= 0) return DEFAULT_THRESHOLD_MS;
 
   const prefix = model.slice(0, slashIndex);
-  if (SLOW_PROVIDER_IDS.has(prefix)) return SLOW_THRESHOLD_MS;
+  if (SLOW_KEEPALIVE_PROVIDERS.has(prefix)) return SLOW_THRESHOLD_MS;
 
   return DEFAULT_THRESHOLD_MS;
 }

@@ -106,6 +106,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/resilience/connections", // Per-account resilience state. Spawns nothing, so it is in the default manage-scope bypass list below: a remote caller needs an authenticated dashboard session or a manage-scope key, and an anonymous one still gets 403 (KEA-9357). NOTE: prefix matching also gates future /api/resilience/connections-* paths.
   // Dashboard HTML stays out of this list: a reverse proxy is not loopback, so
   // gating the page logged the session out. The JSON API above stays local-only.
+  "/api/providers/agy-acp/images", // Runs the signed-in local CLI to generate images.
   "/api/providers/agy-auth/apply-local", // spawns `secret-tool` through detectLocalAgyTokenRaw() and reads host-local token files (Hard Rules #15 + #17). Exact entry on purpose: the sibling import, import-bulk and zip-extract routes only parse what the request carries, and tunnel-served dashboards use them.
   "/api/providers/cursor/agent-availability", // credential-free dashboard-nudge check: spawns `cursor-agent status --format json` via checkCursorAgentAvailability()/getCachedCursorAgentAvailability() (src/lib/cursor/renewal.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17). Narrow-scoped like /login and /refresh-cursor, not the whole /api/providers/ tree. Placed under /api/providers/ rather than /api/oauth/ because /api/oauth/ is PUBLIC-classified and never reaches this LOCAL_ONLY gate.
   "/api/providers/mistral-vibe/runtime-status", // probes local `vibe` / `vibe-acp` runtime via getCliRuntimeStatus("mistral-vibe") and checks $VIBE_HOME/.env presence (Hard Rules #15 + #17).
@@ -196,6 +197,10 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/skills/marketplace/install",
   "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Holding or releasing a whole origin disables every account behind that server, and
+  // under requireLogin=false the shared helper alone would leave it anonymous. Same tier
+  // as the single-connection autopilot action above.
+  "/api/providers/quarantine",
   // Enabling daily check-in authorizes background writes to connected provider accounts.
   "/api/settings/checkin",
   "/api/settings/database",
@@ -229,6 +234,7 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // a plain path because it carries no dynamic segment. Also LOCAL_ONLY above, for
   // the spawn; this entry keeps auth mandatory for loopback callers under
   // requireLogin=false.
+  "/api/providers/agy-acp/images", // Billable host actions always require management auth.
   "/api/providers/agy-auth/apply-local",
   // Obsidian integration. POST /webdav points the WebDAV file service — served by
   // the custom Node layer BEFORE Next.js, outside this pipeline — at a
@@ -263,6 +269,9 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // or the local CLI when login is on; in open mode it fell back to "anyone".
   // The bundle itself stays a public route: it authenticates with the token.
   "/api/sync/tokens",
+  // CLI access token management: create, list and revoke ask for a credential in every login
+  // mode, like the relay and sync tokens above. The prefix covers the /{id} child.
+  "/api/cli/tokens",
   // Host CLI config writers. /apply overwrites the operator's CLI config (for Claude the
   // whole ~/.claude/settings.json) with a caller-supplied base URL and token, repointing
   // the operator's CLI at that endpoint; guide-settings and hermes-agent-settings write
@@ -303,6 +312,8 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
  * both GHSA-mghq-58h3-qcqj and GHSA-v7g9-7f55-5g46 missed.
  */
 export const ALWAYS_PROTECTED_API_PATTERNS: ReadonlyArray<RegExp> = [
+  // Key names and security decisions are management information, including in open mode.
+  /^\/api\/monitoring\/api-key-bans\/?$/,
   // `export` hands the caller the raw token; `apply-local` writes it into the
   // host's CLI config (~/.codex/auth.json and the Claude equivalent). The second
   // does not disclose the credential, but "anonymous" is still the wrong

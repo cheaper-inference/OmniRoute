@@ -120,6 +120,42 @@ export function projectComboStep(step: Record<string, unknown>): PublicComboStep
   return null;
 }
 
+function collectDirectModels(combo: Record<string, unknown>) {
+  const rawModels = Array.isArray(combo.models) ? combo.models : [];
+  let hasComboRef = false;
+  const modelIds: string[] = [];
+
+  for (const m of rawModels) {
+    if (!m || typeof m !== "object") continue;
+    const step = m as Record<string, unknown>;
+    if (step.kind === "combo-ref") {
+      hasComboRef = true;
+    } else if (step.kind === "model" && typeof step.model === "string") {
+      modelIds.push(step.model);
+    }
+  }
+
+  return { modelIds, hasComboRef };
+}
+
+function appendNestedModelIds(
+  modelIds: string[],
+  combo: Record<string, unknown>,
+  allCombos: ComboCollectionLike
+): void {
+  // #14232: with the collection in hand, combo-ref steps expand through the
+  // same resolver the runtime dispatch uses, so the projection evaluates the
+  // exact target pool a request would hit. Unresolvable refs (dangling names,
+  // cycles at the depth cap) contribute no targets and force the conservative
+  // false below, matching the doc contract.
+  const resolved = resolveNestedComboTargets(combo as unknown as ComboLike, allCombos);
+  for (const target of resolved as ResolvedComboTarget[]) {
+    if (target.kind === "model" && typeof target.modelStr === "string") {
+      modelIds.push(target.modelStr);
+    }
+  }
+}
+
 /**
  * #3979: derive the capabilities a combo can be imported with.
  * - `multimodal` / `reasoning`: true only when there is at least one concrete
@@ -138,39 +174,14 @@ export function computeComboCapabilities(
   resolve: ComboCapabilityResolver = defaultCapabilityResolver,
   allCombos?: ComboCollectionLike
 ): PublicComboCapabilities {
-  const rawModels = Array.isArray(combo.models) ? combo.models : [];
-  let hasComboRef = false;
-  const directModelIds: string[] = [];
+  const { modelIds, hasComboRef } = collectDirectModels(combo);
+  if (hasComboRef && allCombos) appendNestedModelIds(modelIds, combo, allCombos);
 
-  for (const m of rawModels) {
-    if (!m || typeof m !== "object") continue;
-    const step = m as Record<string, unknown>;
-    if (step.kind === "combo-ref") {
-      hasComboRef = true;
-    } else if (step.kind === "model" && typeof step.model === "string") {
-      directModelIds.push(step.model);
-    }
-  }
+  const canEvaluate = modelIds.length > 0 && (!hasComboRef || Boolean(allCombos));
+  let multimodal = canEvaluate;
+  let reasoning = canEvaluate;
 
-  // #14232: with the collection in hand, combo-ref steps expand through the
-  // same resolver the runtime dispatch uses, so the projection evaluates the
-  // exact target pool a request would hit. Unresolvable refs (dangling names,
-  // cycles at the depth cap) contribute no targets and force the conservative
-  // false below, matching the doc contract.
-  const modelIds: string[] = [...directModelIds];
-  if (hasComboRef && allCombos) {
-    const resolved = resolveNestedComboTargets(combo as unknown as ComboLike, allCombos);
-    for (const target of resolved as ResolvedComboTarget[]) {
-      if (target.kind === "model" && typeof target.modelStr === "string") {
-        modelIds.push(target.modelStr);
-      }
-    }
-  }
-
-  let multimodal = modelIds.length > 0 && (!hasComboRef || Boolean(allCombos));
-  let reasoning = modelIds.length > 0 && (!hasComboRef || Boolean(allCombos));
-
-  if (multimodal || reasoning) {
+  if (canEvaluate) {
     for (const id of modelIds) {
       const caps = resolve(id);
       if (caps.supportsVision !== true) multimodal = false;

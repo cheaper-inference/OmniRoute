@@ -343,7 +343,7 @@ Alan modülleri (her biri bir veya daha fazla tablonun sahibidir): `apiKeys.ts`,
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/`, 168 sürümlü `.sql` dosyası (idempotent, işlemsel) içerir ve
+`migrations/`, 291 sürümlü `.sql` dosyası (idempotent, işlemsel) içerir ve
 başlangıçta `migrationRunner.ts` tarafından çalıştırılır.
 
 Migration'lar genelinde oluşturulan tablolar (toplam 123):
@@ -496,7 +496,7 @@ open-sse/
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (paylaşılan kimlik yardımcısı) ve `index.ts` (kayıt defteri).
 
 > Not: Burada listelenmeyen sağlayıcılar `default.ts` tarafından jenerik kullanılarak sunulur
-> OpenAI uyumlu yürütücü. Sağlayıcı kataloğunun tamamı (541 sağlayıcı) şu adreste bulunmaktadır:
+> OpenAI uyumlu yürütücü. Sağlayıcı kataloğunun tamamı (590 sağlayıcı) şu adreste bulunmaktadır:
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

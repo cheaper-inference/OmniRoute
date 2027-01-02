@@ -310,16 +310,16 @@ test("public free-token figures after the re-audit", () => {
   // W03c removes api-airforce's 24M request-based estimate after the Free-key test.
   // W04 adds 7.5M Plugsky, 1.2M Kiosapi and 1.2M Septor (2026-11-27).
   // W06 adds 3M from Meldport and an estimated 1.92M from Lucidity.
-  // W09 adds 1.5M from Synap, 2M from Bee and an estimated 80K from MIAPI.
+  // W09 adds 0.9M from Synap, 2M from Bee and an estimated 80K from MIAPI.
   // W10 adds an estimated 1.2M from Inferbase's daily request quota.
   // W11 adds the shared 3M monthly ELLM chat pool.
   // Radar v2 plan 09 W01 adds DreamPrompting (15M) and Rewind (150K).
   // W18 adds Hanzo's estimated 1.2M to both headlines: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
-  assert.equal(pub.steadyRecurringTokens, 135_386_000);
+  assert.equal(pub.steadyRecurringTokens, 134_786_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
   // W08 adds 100M for Dahl and up to 30M for Regolo.
   // W16 adds GonkaRouter's 1M-token signup pool.
-  assert.equal(pub.firstMonthRealisticTokens, 266_386_000);
+  assert.equal(pub.firstMonthRealisticTokens, 265_786_000);
   // W12 adds the monthly equivalents of the GigaChat Pro and Max annual allowances.
   assert.equal(pub.gatedRecurringTokens, 12_016_666);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
@@ -327,9 +327,51 @@ test("public free-token figures after the re-audit", () => {
   // on 2026-12-17 when the service shut down and the provider was removed.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
   assert.equal(pub.socialGatedRecurringTokens, 230_500_000);
-  // E1a adds the 24M DGrid deposit allowance to the previous 24M.
-  // W04 adds the 4.8M Septor deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
-  assert.equal(pub.boostMonthlyTokens, 52_800_000);
+  assert.equal(pub.boostMonthlyTokens, sumOf(depositGains()));
+});
+
+// Monthly total each pool reaches once unlocked, at the limits its source documents (requests a
+// day × 800 tokens × 30 days; xKiro publishes tokens). Sources are cited next to each boost.
+const UNLOCKED_TOTAL: Record<string, number> = {
+  "openrouter-free": 1_000 * 800 * 30,
+  dgrid: 1_000 * 800 * 30,
+  "septor-free": 200 * 800 * 30,
+  "xkiro-free": 1_000_000 * 30,
+};
+
+/** What each deposit unlock adds, by provider: the unlocked total minus the free pool. */
+function depositGains(): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(FREE_TIER_BOOSTS)
+      .filter(([, boost]) => (boost.gate ?? "deposit") === "deposit")
+      .map(([pool, boost]) => [boost.provider, UNLOCKED_TOTAL[pool] - freePoolTokens(pool)])
+  );
+}
+
+const freePoolTokens = (pool: string) =>
+  Math.max(...FREE_MODEL_BUDGETS.filter((m) => m.poolKey === pool).map((m) => m.monthlyTokens));
+const sumOf = (gains: Record<string, number>) => Object.values(gains).reduce((a, b) => a + b, 0);
+
+test("every boost is what the unlock adds on top of the free pool", () => {
+  // A new boost needs its unlocked total above, so it cannot be stored as a total by mistake.
+  assert.deepEqual(Object.keys(FREE_TIER_BOOSTS).sort(), Object.keys(UNLOCKED_TOTAL).sort());
+  for (const [pool, total] of Object.entries(UNLOCKED_TOTAL)) {
+    assert.ok(freePoolTokens(pool) > 0, pool);
+    assert.equal(FREE_TIER_BOOSTS[pool].boostMonthlyTokens, total - freePoolTokens(pool), pool);
+  }
+});
+
+test("the OpenRouter boost is its own gain, never the sum of the three deposit boosts", () => {
+  const gains = depositGains();
+  assert.deepEqual(Object.keys(gains).sort(), ["dgrid", "openrouter", "septor"]);
+  const pub = computePublicFreeHeadline();
+  assert.equal(pub.openrouterBoostTokens, gains.openrouter);
+  assert.ok(pub.openrouterBoostTokens < pub.boostMonthlyTokens);
+  // No live OpenRouter pool in the served catalog, nothing to unlock.
+  const without = FREE_MODEL_BUDGETS.filter((m) => m.provider !== "openrouter");
+  const rest = computePublicFreeHeadline({ entries: without });
+  assert.equal(rest.openrouterBoostTokens, 0);
+  assert.equal(rest.boostMonthlyTokens, gains.dgrid + gains.septor);
 });
 
 test("row-sum reading and retired ledger after the re-audit", () => {
@@ -342,20 +384,20 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // Navy's public 150K/day plan revives its 4.5M historical quota with the same amount.
   // W04 adds two 7.5M token rows from Plugsky.
   // W06 adds six 3M token rows from Meldport. Lucidity's numeric pool is metered by requests.
-  // W09 adds 3.5M in token rows. MIAPI meters queries, like the request-metered Lucidity pool.
+  // W09 adds 2.9M in token rows. MIAPI meters queries, like the request-metered Lucidity pool.
   // W10's Inferbase quota is also metered by requests, so it only raises the real figure.
   // W11 adds one JamAI Base row metered in tokens.
   // Radar v2 plan 09 W01 adds 15.15M across two monthly token estimates.
   // W12 adds 5,416,666 from GigaChat. (Metered-by-requests providers such as the
   // since-removed Logfare never entered this token sum.)
   // W23 adds three 1M Gonka Broker rows; the row-sum reading counts each row.
-  assert.equal(m.liveTokens, 680_166_666);
+  assert.equal(m.liveTokens, 679_566_666);
   assert.equal(m.retiredTokens, 11_099_000_000);
-  assert.equal(m.totalTokens, 11_779_166_666);
+  assert.equal(m.totalTokens, 11_778_566_666);
   // Hanzo meters requests, which contribute only to the real figure here: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
-  assert.equal(m.realSteadyTokens, 135_386_000);
+  assert.equal(m.realSteadyTokens, 134_786_000);
   assert.equal(formatTokenHeadline(m.totalTokens), "~11.8B");
-  assert.equal(m.retiredShare, 11_099_000_000 / 11_779_166_666);
+  assert.equal(m.retiredShare, 11_099_000_000 / 11_778_566_666);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.2);
   // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
   // 210 → 215: W05b records five free rows that had no published monthly quota.
@@ -407,6 +449,9 @@ test("catalog counts after the re-audit", () => {
   // existing api-key nvidia offer.
   // Logfare leaves the count on 2026-12-17 (service shut down, provider removed):
   // total 79 → 78, api-key 76 → 75.
+  // Moondream adds one API-key offer, a monthly dollar credit: total 78 → 79, api-key 75 → 76.
+  // MonsterAPI leaves the count (service shut down, provider removed): total 79 → 78,
+  // api-key 76 → 75.
   assert.equal(c.providersWithFreeOffer.total, 78);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
     "api-key": 75,
@@ -438,6 +483,8 @@ test("catalog counts after the re-audit", () => {
   // #22966 adds 18 uncapped access rows (12 kilocode, 6 nvidia), seven distinct model IDs.
   // Logfare removes four access rows on 2026-12-17 (provider shut down): 370 → 366.
   // #19940 adds three documented Gemini Flash access rows.
+  // Moondream adds one access row and one model ID: 369 → 370 and 311 → 312.
+  // MonsterAPI's retirement removes one access row and one unique model.
   assert.equal(c.accessRows, 369);
   // Logfare's four rows carried three distinct model IDs not offered elsewhere.
   assert.equal(c.freeModels, 311);
@@ -678,8 +725,15 @@ test("every free row with a quota carries dated evidence that matches its econom
     E5: "2026-12-07",
     N4: "2026-12-13",
   };
+  // Quotas read again after their wave, because the provider changed them.
+  const recheckedOn: Record<string, string> = {
+    synap: "2026-12-31", // https://synap402.com/api/account/free-tier (#25178).
+  };
   for (const e of quota) {
-    const sourceDate = dateByWave[PROVIDER_EXPECTATIONS[e.provider]?.lastWave] ?? "2026-11-23";
+    const sourceDate =
+      recheckedOn[e.provider] ??
+      dateByWave[PROVIDER_EXPECTATIONS[e.provider]?.lastWave] ??
+      "2026-11-23";
     assert.equal(e.checkedAt, sourceDate, key(e));
     const row = FREE_MODEL_BUDGETS.find((m) => key(m) === key(e));
     assert.equal(e.catalogHash, row && catalogFingerprint(row));
@@ -721,8 +775,7 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
   );
   assert.match(FREE_TIER_BOOSTS["xkiro-free"].note, /Telegram/);
   const pub = computePublicFreeHeadline();
-  // Includes Septor's 4.8M deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
-  assert.equal(pub.boostMonthlyTokens, 52_800_000);
+  assert.equal(pub.boostMonthlyTokens, sumOf(depositGains()));
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
   // W23 adds Gonka Broker's phone-gated 1M monthly grant.
   // Logfare's 60M social-gated estimate left on 2026-12-17 with the provider removal.
@@ -738,7 +791,9 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // model selector on December 5.
   // W23 verifies its offers on December 13.
   // #22966 verifies the kilocode and NVIDIA NIM free rows on December 15/16.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-16");
+  // The Moondream monthly credit is verified on December 25.
+  // #25178 reads the Synap402 quota again on December 31.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2027-01-01");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

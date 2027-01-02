@@ -1,1 +1,0 @@
-- **fix(dashboard):** The dialog that adds or edits a log export destination follows the chosen language, like the page that opens it. ([#24063](https://github.com/cheaper-inference/OmniRoute/pull/24063))

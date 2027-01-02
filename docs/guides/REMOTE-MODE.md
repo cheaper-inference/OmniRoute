@@ -16,7 +16,9 @@ There is no second tool to install: remote mode is the regular `omniroute` CLI
 plus scoped **access tokens**.
 
 ```bash
-npm install -g omniroute                 # the normal CLI
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
 omniroute connect 192.168.0.15           # log in (password → scoped token)
 omniroute models list                    # ← now lists the REMOTE server's models
 omniroute configure codex                # ← writes a local Codex profile from the remote catalog
@@ -103,7 +105,8 @@ Three levels, hierarchical (`admin ⊃ write ⊃ read`):
 
 The server infers the scope each route requires from the HTTP method
 (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces
-(`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …).
+(`/api/cli/tokens`, `/api/providers` and `/api/provider-nodes` mutations, `/api/oauth`,
+`/api/services`, …). See [Management Authentication](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_).
 A token with insufficient scope gets `403` with a clear message.
 
 > Routes that spawn processes (`/api/services/*`, `/api/mcp/*`, …) stay
@@ -115,14 +118,15 @@ A token with insufficient scope gets `403` with a clear message.
 
 These commands work on the database, the files or the processes of the machine they run on:
 
-| Command                                                                                                                                                  | For the remote server, use                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `keys add`, `setup`                                                                                                                                      | `providers add <provider>` (`keys add` does reach it for a compatible node) |
-| `keys list`, `providers list`                                                                                                                            | `providers status`                                                          |
-| `keys remove`                                                                                                                                            | `providers remove <connection>`                                             |
-| `providers rotate`                                                                                                                                       | `providers edit <connection> --credential-stdin`                            |
-| `providers test`, `providers test-all`                                                                                                                   | `test <connection>`, `test --all-providers`                                 |
-| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
+| Command                                                                                                                                                            | For the remote server, use                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `keys add`, `setup`                                                                                                                                                | `providers add <provider>` (`keys add` does reach it for a compatible node) |
+| `keys list`, `providers list`                                                                                                                                      | `providers status`                                                          |
+| `keys remove`                                                                                                                                                      | `providers remove <connection>`                                             |
+| `providers rotate`                                                                                                                                                 | `providers edit <connection> --credential-stdin`                            |
+| `providers test`, `providers test-all`                                                                                                                             | `test <connection>`, `test --all-providers`                                 |
+| `status`                                                                                                                                                           | `health`                                                                    |
+| `serve`, `stop`, `restart`, `update`, `uninstall`, `backup`, `restore`, `doctor`, `providers validate`, `auth export`, `reset-password`, `reset-encrypted-columns` | the same command, on that machine                                           |
 
 When you name a remote server with `--context` or `--base-url`, they stop, change nothing and
 print the command to use instead. When it only comes from the active context or from the
@@ -287,7 +291,7 @@ active.
 > (`at-...`) goes in the **Access token** tab. The account is checked before the token
 > is saved. The token has a finite lifetime and should be rotated, even when the issuer
 > offers no expiration. Deleting the local connection does not revoke the upstream token.
-> Revoke it at https://chatgpt.com/admin/access-tokens. This is compatibility with an
+> Revoke it at <https://chatgpt.com/admin/access-tokens>. This is compatibility with an
 > official credential for a trusted private deployment, not an endorsement. The dedicated
 > access-token page currently describes Business and Enterprise workspaces; the generic
 > Codex authentication docs still describe Enterprise.
@@ -371,7 +375,10 @@ or leaks into — your personal tool configuration.
 ### Per-CLI setup commands
 
 Each supported CLI has a remote-aware setup command (all honour the active
-context, or `--remote <url> --api-key <key>`):
+context, or `--remote <url> --api-key <key>`). A tool needs an API key, because an
+access token is not for models. The commands that save a key in the settings of the
+tool take the first of these that exists: `--api-key`, the API key saved in the
+context, `OMNIROUTE_API_KEY`.
 
 | CLI         | Command                    | What it writes                                                                                                                                                       |
 | ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -391,7 +398,7 @@ context, or `--remote <url> --api-key <key>`):
 
 ```bash
 # OpenCode (openai-compatible provider, all catalog models, remote VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
 omniroute setup-opencode --only glm,kimi        # keep only matching models
 opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```
@@ -435,6 +442,26 @@ omniroute tokens list              #   (runs against the VPS)
 omniroute contexts use default     # → back to localhost
 omniroute tokens list              #   (runs against the local server)
 ```
+
+**Choose the server of one command** without switching. `--context` names a saved server,
+`--base-url` takes any address, and `--api-key` is the key to send. They work before and
+after the command:
+
+```bash
+omniroute providers status --context staging
+omniroute --base-url https://staging.example.com:20128 --api-key oma_live_xxxx health
+```
+
+- The order is: `--base-url`, `--context`, `OMNIROUTE_BASE_URL`, `OMNIROUTE_CONTEXT`, the
+  active context. `launch`, `launch-codex`, `fcc-claude` and the `setup-*` commands do not read
+  `OMNIROUTE_BASE_URL`. In a command that also has `--port`, `--base-url` and `--context` win over it.
+- The credential of a context goes only to the server of that context.
+- An empty value and a context that is not saved are errors, and no request is sent.
+- A command that sends a change to another server, or asks you to confirm one, first prints the
+  address on stderr: `Server: https://staging.example.com:20128`. `--quiet` hides it.
+- A few commands use one of these names for something else. After `nodes add`, `--base-url` is
+  the address of the node; after `cost`, `--api-key` shows only the key with that name or id.
+  Before the command, both still choose the server and the key.
 
 **Add a context manually** (instead of `connect`), inspect, or rename:
 

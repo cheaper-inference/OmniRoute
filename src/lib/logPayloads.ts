@@ -6,9 +6,11 @@ import { projectResponsesFailureOutput } from "@omniroute/open-sse/utils/respons
 import {
   PII_STORED,
   isPiiSanitizationEnabled,
+  rewritesPiiResponses,
   sanitizePII,
   sanitizePIIAsync,
 } from "./piiSanitizer";
+import { withoutLogprobs } from "./responseLogprobs";
 
 const SENSITIVE_KEYS = new Set([
   "api_key",
@@ -442,7 +444,7 @@ function inlineImageMarker(mime: string, base64: string): string {
   return `[inline image: ${mime}, ${bytes} bytes, ${base64.length} base64 chars]`;
 }
 
-function inlineImageDataUrlMarker(value: string): string | null {
+export function inlineImageDataUrlMarker(value: string): string | null {
   if (!value.startsWith("data:image/")) return null;
   const comma = value.indexOf(",");
   const header = comma > 0 && comma <= 200 ? value.slice(5, comma) : "";
@@ -517,7 +519,24 @@ export function redactPayload(payload: unknown): unknown {
   return redacted;
 }
 
-function sanitizePayloadPIIWalk(payload: unknown): unknown {
+// The input of a tool call. The names in there belong to the tool, not to the reply.
+const TOOL_INPUT_KEYS = new Set(["args", "arguments", "input"]);
+
+function isReply(node: JsonRecord): boolean {
+  return (
+    Array.isArray(node.choices) ||
+    Array.isArray(node.output) ||
+    (typeof node.type === "string" && node.type.startsWith("response."))
+  );
+}
+
+/** The kept copy of a reply leaves out the logprobs that the client does not get either. */
+function keptNode(node: object, inToolInput: boolean): object {
+  if (inToolInput || !isReply(node as JsonRecord) || !rewritesPiiResponses()) return node;
+  return withoutLogprobs(node);
+}
+
+function sanitizePayloadPIIWalk(payload: unknown, inToolInput = false): unknown {
   if (typeof payload === "string") {
     return sanitizePII(payload, PII_STORED).text;
   }
@@ -528,12 +547,12 @@ function sanitizePayloadPIIWalk(payload: unknown): unknown {
     return describeOpaqueBinary(payload);
   }
   if (Array.isArray(payload)) {
-    return payload.map(sanitizePayloadPIIWalk);
+    return payload.map((item) => sanitizePayloadPIIWalk(item, inToolInput));
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(payload)) {
-    sanitized[key] = sanitizePayloadPIIWalk(value);
+  for (const [key, value] of Object.entries(keptNode(payload, inToolInput))) {
+    sanitized[key] = sanitizePayloadPIIWalk(value, inToolInput || TOOL_INPUT_KEYS.has(key));
   }
   return sanitized;
 }
@@ -546,7 +565,8 @@ function yieldToEventLoop(): Promise<void> {
 
 async function sanitizePayloadPIIWalkNodeAsync(
   node: unknown,
-  state: { charBudget: number }
+  state: { charBudget: number },
+  inToolInput = false
 ): Promise<unknown> {
   if (typeof node === "string") {
     state.charBudget += node.length;
@@ -568,14 +588,15 @@ async function sanitizePayloadPIIWalkNodeAsync(
       if ((i & 15) === 15) {
         await yieldToEventLoop();
       }
-      out[i] = await sanitizePayloadPIIWalkNodeAsync(node[i], state);
+      out[i] = await sanitizePayloadPIIWalkNodeAsync(node[i], state, inToolInput);
     }
     return out;
   }
 
   const sanitized: JsonRecord = {};
-  for (const [key, value] of Object.entries(node)) {
-    sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state);
+  for (const [key, value] of Object.entries(keptNode(node, inToolInput))) {
+    const toolInput = inToolInput || TOOL_INPUT_KEYS.has(key);
+    sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state, toolInput);
   }
   return sanitized;
 }

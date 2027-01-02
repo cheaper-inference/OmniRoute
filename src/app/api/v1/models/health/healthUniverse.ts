@@ -291,20 +291,13 @@ function pushCanonicalRow(
   pushRow(`${canonical}/${rawModel}`, rawModel);
 }
 
-function collectSyncedRows(ctx: HealthContext, pushRow: (id: string, root: string) => void): void {
-  for (const [providerId, syncedModels] of Object.entries(ctx.synced)) {
-    if (!Array.isArray(syncedModels) || syncedModels.length === 0) continue;
-    if (isBlocked(ctx, providerId, canonicalOf(ctx, providerId))) continue;
-    const alias = ctx.providerIdToAlias[providerId] || providerId;
-    const canonical = canonicalOf(ctx, alias, providerId);
-    if (!isActive(ctx, alias, canonical, providerId)) continue;
-    collectProviderRows(ctx, canonical, alias, syncedModels, pushRow);
-  }
-}
-
-function collectCustomRows(ctx: HealthContext, pushRow: (id: string, root: string) => void): void {
-  for (const [providerId, rawList] of Object.entries(ctx.customMap)) {
-    if (!Array.isArray(rawList)) continue;
+function collectRegistryRows(
+  ctx: HealthContext,
+  source: "synced" | "customMap",
+  pushRow: (id: string, root: string) => void
+): void {
+  for (const [providerId, rawList] of Object.entries(ctx[source])) {
+    if (!Array.isArray(rawList) || (source === "synced" && rawList.length === 0)) continue;
     if (isBlocked(ctx, providerId, canonicalOf(ctx, providerId))) continue;
     const alias = ctx.providerIdToAlias[providerId] || providerId;
     const canonical = canonicalOf(ctx, alias, providerId);
@@ -345,8 +338,8 @@ function collectModalityRows(
 export function collectHealthRows(ctx: HealthContext): HealthRow[] {
   const { rows, pushRow } = newCollector();
   collectStaticRows(ctx, pushRow);
-  collectSyncedRows(ctx, pushRow);
-  collectCustomRows(ctx, pushRow);
+  collectRegistryRows(ctx, "synced", pushRow);
+  collectRegistryRows(ctx, "customMap", pushRow);
   collectAliasRows(ctx, pushRow);
   collectModalityRows(ctx, pushRow);
   return rows;

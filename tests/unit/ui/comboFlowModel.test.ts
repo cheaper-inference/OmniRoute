@@ -218,6 +218,36 @@ describe("reduceComboEvent — ordering", () => {
     assert.equal(run.targets.length, 1);
     assert.equal(run.targets[0].state, "attempting");
   });
+
+  it("drops a stale connectionId when a new attempt for the same target omits it", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, mkFailed(0, "upstream rate limit exceeded"));
+
+    assert.equal(run.targets[0].connectionId, "conn-a", "outcomes retain the failed account");
+
+    run = reduceComboEvent(run, mkAttempt(0));
+
+    assert.equal(
+      run.targets[0].connectionId,
+      null,
+      "a fresh attempt must not relabel the new account with the previous connection"
+    );
+  });
+
+  it("settles a cancelled target as skipped and keeps its account", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, { ...mkFailed(0, "hedge_cancelled"), type: "cancelled" as never });
+
+    assert.equal(run.targets[0].state, "skipped");
+    assert.equal(run.targets[0].connectionId, "conn-a");
+  });
+
+  it("keeps the latest connectionId on outcome events that omit it", () => {
+    let run = reduceComboEvent(null, { ...mkAttempt(0), connectionId: "conn-a" });
+    run = reduceComboEvent(run, mkFailed(0, "upstream rate limit exceeded"));
+
+    assert.equal(run.targets[0].connectionId, "conn-a");
+  });
 });
 
 describe("reduceComboEvent — comboName key", () => {
@@ -392,5 +422,57 @@ describe("connectionId carry-over", () => {
     const run = reduceComboEvent(null, event("attempt", "conn-1"));
     const target = comboRunToFlow(run).nodes.find((n) => n.data.connectionId !== undefined);
     assert.equal(target?.data.connectionId, "conn-1");
+  });
+});
+
+describe("combo outcomes received before the first attempt", () => {
+  it("keeps a failed target visible when the next attempt supplies the strategy", () => {
+    const failure = { ...mkFailed(2, "429 rate limited"), connectionId: "account-a" };
+    const partial = reduceComboEvent(null, failure);
+    assert.equal(partial.outcome, "running");
+    assert.equal(partial.finishedAt, undefined);
+    assert.equal(partial.strategy, "");
+    assert.deepEqual(partial.targets, [
+      {
+        targetIndex: 2,
+        provider: failure.provider,
+        model: failure.model,
+        state: "failed",
+        latencyMs: failure.latencyMs,
+        error: failure.error,
+        failKind: "rate-limit",
+        connectionId: "account-a",
+      },
+    ]);
+    const next = reduceComboEvent(partial, { ...mkAttempt(3), timestamp: failure.timestamp + 1 });
+    assert.equal(next.strategy, "priority");
+    assert.equal(next.startedAt, failure.timestamp);
+    assert.deepEqual(
+      next.targets.map((target) => target.state),
+      ["failed", "attempting"]
+    );
+    assert.equal(partial.targets.length, 1);
+  });
+
+  it("a late attempt cannot reopen a run first seen at success", () => {
+    const success = mkSucceeded(1);
+    const closed = reduceComboEvent(null, success);
+    assert.equal(closed.outcome, "succeeded");
+    assert.equal(closed.startedAt, success.timestamp);
+    assert.equal(closed.finishedAt, success.timestamp);
+    assert.deepEqual(closed.targets, [
+      {
+        targetIndex: 1,
+        provider: success.provider,
+        model: success.model,
+        state: "succeeded",
+        latencyMs: success.latencyMs,
+        connectionId: null,
+      },
+    ]);
+    const late = reduceComboEvent(closed, mkAttempt(0));
+    assert.equal(late.outcome, "succeeded");
+    assert.equal(late.finishedAt, success.timestamp);
+    assert.deepEqual(late.targets[1], closed.targets[0]);
   });
 });

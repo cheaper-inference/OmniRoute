@@ -41,6 +41,23 @@ export interface DegradedResult<T> {
 
 const registry = new Map<string, DegradationStatus>();
 
+function recordFullResult<T>(
+  feature: string,
+  result: T,
+  since: string,
+  capability?: string
+): DegradedResult<T> {
+  const status: DegradationStatus = {
+    level: "full",
+    feature,
+    capability: capability ?? "Full capability",
+    reason: "",
+    since,
+  };
+  updateRegistry(feature, status);
+  return { result, status };
+}
+
 /**
  * Execute an operation with graceful degradation.
  *
@@ -86,15 +103,7 @@ export async function withDegradation<T>(
   // Try primary
   try {
     const result = await primary();
-    const status: DegradationStatus = {
-      level: "full",
-      feature,
-      capability: options?.fullCapability ?? "Full capability",
-      reason: "",
-      since: now,
-    };
-    updateRegistry(feature, status);
-    return { result, status };
+    return recordFullResult(feature, result, now, options?.fullCapability);
   } catch (primaryError) {
     // Primary failed, try fallback
     try {
@@ -149,15 +158,7 @@ export function withDegradationSync<T>(
 
   try {
     const result = primary();
-    const status: DegradationStatus = {
-      level: "full",
-      feature,
-      capability: options?.fullCapability ?? "Full capability",
-      reason: "",
-      since: now,
-    };
-    updateRegistry(feature, status);
-    return { result, status };
+    return recordFullResult(feature, result, now, options?.fullCapability);
   } catch (primaryError) {
     try {
       const result = fallback();

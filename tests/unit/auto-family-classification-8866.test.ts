@@ -33,6 +33,19 @@ test("#8866: a family suffix does not hijack the category/tier spec", async () =
   assert.equal(state.spec?.family, undefined, "auto/coding is a category, not a family");
 });
 
+test("auto/<family>:<tier> carries both parts to the request", async () => {
+  const state = await resolveAutoRoutingState("auto/GPT-Sol:Subscription");
+  assert.equal(state.recognizedBuiltInAuto, true);
+  assert.deepEqual(state.spec, { family: "gpt-sol", tier: "subscription" });
+  assert.equal(state.response, null);
+
+  for (const model of ["auto/gpt-sol:bogus", "auto/not-a-family:free"]) {
+    const unknown = await resolveAutoRoutingState(model);
+    assert.equal(unknown.recognizedBuiltInAuto, false, model);
+    assert.equal(unknown.spec, undefined, model);
+  }
+});
+
 test("#8866: an unknown suffix stays unrecognized", async () => {
   const state = await resolveAutoRoutingState("auto/not-a-real-family-xyz");
   assert.equal(

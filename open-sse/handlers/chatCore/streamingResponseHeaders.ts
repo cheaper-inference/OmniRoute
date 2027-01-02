@@ -8,24 +8,20 @@
  * optional compression header. Pure builder (returns a fresh map). Behaviour is byte-identical to
  * the previous inline block.
  */
-import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
-import { buildStreamingResponseHeaders as defaultBuildStreaming } from "./responseHeaders.ts";
+import {
+  buildStreamingResponseHeaders as defaultBuildStreaming,
+  finalizeStreamingResponseHeaders,
+  type StreamingResponseDetails,
+} from "./responseHeaders.ts";
 import {
   shouldStripAnthropicAccountHeaders,
   type AnthropicAccountHeaderPolicyKeyInfo,
 } from "./upstreamAccountHeaders.ts";
 
 export function assembleStreamingResponseHeaders(
-  args: {
-    providerHeaders: Headers;
-    provider: string | null | undefined;
+  args: StreamingResponseDetails & {
     model: string | null | undefined;
     contextWindow?: number;
-    pendingRequestId: string;
-    compressionResponseMeta?: string | null | undefined;
-    effectiveEffortMeta?: string | null | undefined;
-    /** Request fields the upstream never received (formatDroppedRequestFields). */
-    droppedFields?: string | null;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
     // #14116: combo/pool account-identity triple, forwarded straight into
@@ -41,39 +37,23 @@ export function assembleStreamingResponseHeaders(
   },
   buildStreamingResponseHeaders: typeof defaultBuildStreaming = defaultBuildStreaming
 ): Record<string, string> {
-  const responseHeaders: Record<string, string> = {
-    ...buildStreamingResponseHeaders(args.providerHeaders, {
-      provider: args.provider,
-      model: args.model,
-      contextWindow: args.contextWindow,
-      cacheHit: false,
-      latencyMs: 0,
-      usage: null,
-      costUsd: 0,
-      strategy: args.comboStrategy ?? "single",
-      ...(args.fallbackAttempts !== undefined ? { fallbackAttempts: args.fallbackAttempts } : {}),
-      isCombo: args.isCombo,
-      requestedConnectionId: args.requestedConnectionId,
-      selectedConnectionId: args.selectedConnectionId,
-      stripAnthropicAccountHeaders: shouldStripAnthropicAccountHeaders(
-        args.apiKeyInfo,
-        args.provider
-      ),
-    }),
-    "x-omniroute-request-id": args.pendingRequestId,
-  };
-  const { promptCompacted } = OMNIROUTE_RESPONSE_HEADERS;
-  if (args.provider === "chatgpt-web" && args.providerHeaders.get(promptCompacted) === "true") {
-    responseHeaders[promptCompacted] = "true";
-  }
-  if (args.compressionResponseMeta) {
-    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
-  }
-  if (args.effectiveEffortMeta) {
-    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
-  }
-  if (args.droppedFields) {
-    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
-  }
-  return responseHeaders;
+  const built = buildStreamingResponseHeaders(args.providerHeaders, {
+    provider: args.provider,
+    model: args.model,
+    contextWindow: args.contextWindow,
+    cacheHit: false,
+    latencyMs: 0,
+    usage: null,
+    costUsd: 0,
+    strategy: args.comboStrategy ?? "single",
+    ...(args.fallbackAttempts !== undefined ? { fallbackAttempts: args.fallbackAttempts } : {}),
+    isCombo: args.isCombo,
+    requestedConnectionId: args.requestedConnectionId,
+    selectedConnectionId: args.selectedConnectionId,
+    stripAnthropicAccountHeaders: shouldStripAnthropicAccountHeaders(
+      args.apiKeyInfo,
+      args.provider
+    ),
+  });
+  return finalizeStreamingResponseHeaders(built, args);
 }

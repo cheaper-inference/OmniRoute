@@ -1,0 +1,1 @@
+- **fix(sse):** When the quota policy blocks every account that is still usable, the `AUTH` log line now also says why the other accounts were skipped before the quota check, for example `pre-filtered: modelExcluded=1, rateLimited=2`. Before, it listed only the accounts over quota ([#25680](https://github.com/cheaper-inference/OmniRoute/pull/25680)) — thanks @b3nw

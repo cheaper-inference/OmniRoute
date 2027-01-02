@@ -1,0 +1,1 @@
+- A file sent by URL (`file.file_url` on Chat, `input_file.file_url` on Responses) now reaches Gemini as a `fileData` part. Before, the file was dropped without a message. A text document, such as a `.txt`, `.csv` or `.json` file, keeps its own type. ([#25482](https://github.com/cheaper-inference/OmniRoute/pull/25482)) — thanks @serenity-X

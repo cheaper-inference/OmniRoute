@@ -3,9 +3,11 @@ import {
   findToolCallSchema,
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
+import type { TextualToolGate } from "../translator/helpers/textualToolGate.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { refusalParts } from "../translator/response/openai-to-gemini-sse.ts";
 import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
-import { cacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { applyCacheWriteAlias, cacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { readCacheReadCounter } from "../utils/usageEvidence.ts";
 import { readChatCacheReadCounter } from "../translator/helpers/chatCacheRead.ts";
 import {
@@ -23,6 +25,7 @@ import {
 import { computeFinishReason } from "../translator/response/openai-responses/synthesizeCompletedToolCalls.ts";
 import { containsTextualToolCallMarker } from "../utils/textualToolCall.ts";
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { getAnyReasoningValue } from "../utils/reasoningFields.ts";
 import {
   caseInsensitiveToolNameLookup,
@@ -30,9 +33,13 @@ import {
 } from "../translator/helpers/toolCallHelper.ts";
 import { restoreDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { extractReplayableResponsesReasoningText } from "../services/reasoningInputPolicy.ts";
+import { geminiUrlCitations } from "../translator/helpers/geminiUrlCitations.ts";
 import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
-import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
+import {
+  asFunctionCallItem,
+  stripEmptyOptionalToolArgs,
+} from "../translator/response/openai-responses/pureHelpers.ts";
 import { toNumber as toFiniteNumber } from "../utils/numeric.ts";
 import {
   geminiCandidatesTokenCount,
@@ -183,6 +190,7 @@ function findBestMessageText(output: unknown[]): {
 /** Connection+family scoped namespace so stored Gemini signatures match the request-side lookup (#17912). */
 export interface TranslateNonStreamingOptions {
   signatureNamespace?: string | null;
+  textualToolGate?: TextualToolGate | null;
 }
 
 /**
@@ -254,7 +262,10 @@ export function translateNonStreamingResponse(
 
     for (const item of output) {
       if (!item || typeof item !== "object") continue;
-      const itemObj = toRecord(item);
+      // A cut or token-limited reply can hold a custom call with half of its input. Once wrapped in
+      // JSON it would look complete, so only a finished item becomes a call.
+      const finished = !item.status || item.status === "completed";
+      const itemObj = toRecord(finished ? asFunctionCallItem(item) : item);
 
       if (itemObj.type === "message" && Array.isArray(itemObj.content)) {
         for (const part of itemObj.content) {
@@ -441,6 +452,7 @@ export function translateNonStreamingResponse(
             : (pickCacheCreationInPrompt(usage) ??
               (isTopLevelCacheWriteOnly(usage) ? undefined : true));
           if (writeInPrompt !== undefined) promptDetails.cache_creation_in_prompt = writeInPrompt;
+          applyCacheWriteAlias(promptDetails);
         }
       }
     }
@@ -494,7 +506,8 @@ export function translateNonStreamingResponse(
 
                   if (typeof partObj.text === "string") {
                     const textualToolCall = parseTextualToolCall(partObj.text);
-                    if (textualToolCall) {
+                    const gate = options?.textualToolGate;
+                    if (textualToolCall && (!gate || gate.may(textualToolCall.name))) {
                       const toolCallId = `call_${toString(textualToolCall.name, "unknown")}_${Date.now()}_${toolCalls.length}`;
                       toolCalls.push({
                         id: toolCallId,
@@ -504,7 +517,11 @@ export function translateNonStreamingResponse(
                           arguments: JSON.stringify(textualToolCall.args || {}),
                         },
                       });
-                    } else if (!containsTextualToolCallMarker(partObj.text)) {
+                    } else if (
+                      gate?.off ||
+                      textualToolCall ||
+                      !containsTextualToolCallMarker(partObj.text)
+                    ) {
                       textContent += partObj.text;
                       contentParts.push({ type: "text", text: partObj.text });
                     }
@@ -581,6 +598,11 @@ export function translateNonStreamingResponse(
               if (!message.content && !message.tool_calls) {
                 message.content = "";
               }
+              const annotations = geminiUrlCitations(
+                candidate.groundingMetadata ?? candidate.grounding_metadata,
+                textContent
+              );
+              if (annotations.length > 0) message.annotations = annotations;
 
               let finishReason = normalizeOpenAICompatibleFinishReasonString(
                 toString(candidate.finishReason, "stop")
@@ -713,7 +735,16 @@ export function translateNonStreamingResponse(
         message.tool_calls = toolCalls;
       }
       if (message.content === undefined) {
-        message.content = "";
+        // Opt-in CLAUDE_REFUSAL_EXPLANATION_ENABLED (default off): a refusal with no text
+        // carries its safeguard explanation as the assistant content.
+        const refusalExplanation = toRecord(root.stop_details).explanation;
+        message.content =
+          root.stop_reason === "refusal" &&
+          typeof refusalExplanation === "string" &&
+          refusalExplanation &&
+          isRegisteredFeatureFlagEnabled("CLAUDE_REFUSAL_EXPLANATION_ENABLED")
+            ? refusalExplanation
+            : "";
       }
 
       // Same mapping as the streaming claude-to-openai path (convertStopReason):
@@ -773,7 +804,7 @@ export function translateNonStreamingResponse(
             details.cache_creation_tokens = cacheCreationTokens;
             details.cache_creation_in_prompt = false;
           }
-          usageOut.prompt_tokens_details = details;
+          usageOut.prompt_tokens_details = applyCacheWriteAlias(details);
         }
         result.usage = { ...usageOut, ...cacheCreationFields(usage) };
       }
@@ -859,6 +890,11 @@ function parseToolUseInput(
   const parsed = parseToolCallArguments(rawArguments);
   if (!schema || !hasToolCallShim(name, schema)) return parsed;
   return JSON.parse(applyToolCallShimToBuffer(name, JSON.stringify(parsed), schema));
+}
+
+/** A block the client can read or run. Thinking alone is neither. */
+function isTextOrToolUse(block: JsonRecord): boolean {
+  return block.type === "tool_use" || (block.type === "text" && toString(block.text).trim() !== "");
 }
 
 /**
@@ -948,6 +984,11 @@ function convertOpenAINonStreamingToClaude(
     });
   }
 
+  // A reply cut by the token limit or the content filter can end inside a tool call. That call is
+  // dropped only when the stop reason tells the client about the cut; otherwise it is an error.
+  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
+  const cutByLimit = mappedStopReason === "max_tokens" || mappedStopReason === "refusal";
+  let cutCall: MalformedToolCallArgumentsError | null = null;
   if (Array.isArray(messageObj.tool_calls)) {
     for (const tool of messageObj.tool_calls) {
       const toolObj = toRecord(tool);
@@ -956,16 +997,20 @@ function convertOpenAINonStreamingToClaude(
       const rawId = toString(toolObj.id) || undefined;
       const name = restoreDeclaredToolName(toString(fn.name), toolNameMap ?? null, clientTools);
       const schema = findToolCallSchema(name, toolSchemas);
-      content.push({
-        type: "tool_use",
-        id: sanitizeToolId(rawId),
-        name,
-        input: parseToolUseInput(name, fn.arguments, schema),
-      });
+      let input: Record<string, unknown>;
+      try {
+        input = parseToolUseInput(name, fn.arguments, schema);
+      } catch (error) {
+        if (!cutByLimit || !(error instanceof MalformedToolCallArgumentsError)) throw error;
+        cutCall = error;
+        continue;
+      }
+      content.push({ type: "tool_use", id: sanitizeToolId(rawId), name, input });
     }
   }
+  // Nothing to read and nothing to run: still an error, so a combo can try its next model.
+  if (cutCall && !content.some(isTextOrToolUse)) throw cutCall;
 
-  const mappedStopReason = openAIFinishReasonToClaudeStopReason(choiceObj.finish_reason);
   // #18270: some OpenAI-compatible upstreams report finish_reason "stop" together
   // with tool_calls. Claude requires stop_reason "tool_use" whenever tool_use
   // blocks are present, otherwise the agent loop stops after a single turn.
@@ -1041,15 +1086,15 @@ const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
 /**
  * Parse an OpenAI tool-call `arguments` payload into a Gemini `functionCall.args`
  * object. Never throws: a provider emitting malformed/truncated JSON must not take
- * down the whole non-streaming response path, so an unparseable payload degrades to
- * `{}` (matching the streaming Gemini translator's behaviour).
+ * down the whole non-streaming response path, so an unparseable payload gives null
+ * and the caller drops the call (matching the streaming Gemini translator's behaviour).
  */
-function parseFunctionCallArgs(args: unknown): Record<string, unknown> {
+function parseFunctionCallArgs(args: unknown): Record<string, unknown> | null {
   if (typeof args !== "string") return toRecord(args);
   try {
-    return toRecord(JSON.parse(args || "{}"));
+    return toRecord(JSON.parse(args.trim() || "{}"));
   } catch {
-    return {};
+    return null;
   }
 }
 
@@ -1078,21 +1123,21 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
   if (typeof messageObj.content === "string" && messageObj.content.length > 0) {
     parts.push({ text: messageObj.content });
   }
+  parts.push(...refusalParts(messageObj));
   const toolCalls = Array.isArray(messageObj.tool_calls) ? messageObj.tool_calls : [];
+  let malformedCall = false;
   for (const toolCall of toolCalls) {
     const toolObj = toRecord(toolCall);
     const fn = toRecord(toolObj.function);
-    parts.push({
-      functionCall: {
-        name: toString(fn.name),
-        args: parseFunctionCallArgs(fn.arguments),
-      },
-    });
+    const args = parseFunctionCallArgs(fn.arguments);
+    if (args) parts.push({ functionCall: { name: toString(fn.name), args } });
+    else malformedCall = true;
   }
   if (parts.length === 0) parts.push({ text: "" });
 
-  const finishReason =
-    OPENAI_TO_GEMINI_FINISH_REASON[toString(choice.finish_reason, "stop")] ?? "STOP";
+  const finishReason = malformedCall
+    ? "MALFORMED_FUNCTION_CALL"
+    : (OPENAI_TO_GEMINI_FINISH_REASON[toString(choice.finish_reason, "stop")] ?? "STOP");
 
   const usageSrc = toRecord(openaiResponse.usage);
   // Some OpenAI-compatible upstreams report the Responses names (input/output_tokens).

@@ -1,4 +1,5 @@
 import { register } from "../registry.ts";
+import { textualToolGateForState } from "../helpers/textualToolGate.ts";
 import { FORMATS } from "../formats.ts";
 import {
   buildGeminiThoughtSignatureKey,
@@ -6,6 +7,7 @@ import {
 } from "../../services/geminiThoughtSignatureStore.ts";
 import { caseInsensitiveToolNameLookup } from "../helpers/toolCallHelper.ts";
 import { stripGeminiPlaceholderArgs } from "../helpers/geminiPlaceholderArgs.ts";
+import { appendSentAnswer, geminiUrlCitations } from "../helpers/geminiUrlCitations.ts";
 import {
   parseTextualToolCallCandidate,
   containsTextualToolCallMarker,
@@ -23,6 +25,8 @@ type GeminiToOpenAIState = {
   functionIndex: number;
   finishReason?: string;
   groundingProcessed?: boolean;
+  /** Start of the answer already sent, kept until the sources arrive. */
+  sentAnswer?: string;
   hasEmittedContent?: boolean;
   messageId: string;
   model: string;
@@ -642,6 +646,11 @@ export function geminiToOpenAIResponse(chunk, state) {
         let accumulated = (state.textualToolCallBuffer || "") + afterReasoning;
 
         let candidate = parseTextualToolCallCandidate(accumulated);
+        // A call the request does not permit is ordinary text.
+        const gate = textualToolGateForState(state);
+        if (gate?.off || (candidate?.kind === "complete" && gate && !gate.may(candidate.name))) {
+          candidate = null;
+        }
 
         if (candidate) {
           accumulated = stripObfuscationZeroWidth(accumulated);
@@ -796,7 +805,13 @@ export function geminiToOpenAIResponse(chunk, state) {
         choices: [
           {
             index: 0,
-            delta: { citations },
+            delta: {
+              citations,
+              annotations: geminiUrlCitations(
+                grounding,
+                appendSentAnswer(state.sentAnswer, results)
+              ),
+            },
             finish_reason: null,
           },
         ],
@@ -964,6 +979,7 @@ export function geminiToOpenAIResponse(chunk, state) {
     state.finishReason = finishReason;
   }
 
+  if (!state.groundingProcessed) state.sentAnswer = appendSentAnswer(state.sentAnswer, results);
   return results.length > 0 ? results : null;
 }
 

@@ -216,6 +216,11 @@ export interface RegistryEntry {
   /** Requires an explicit provider or combo target instead of automatic routing. */
   manualRoutingOnly?: boolean;
   /**
+   * The provider charges per request, so a request that may already have reached it is not sent
+   * again on the same connection. Another connection or combo target can still serve it.
+   */
+  billsPerRequest?: boolean;
+  /**
    * Provider whose quota window thresholds this one inherits while
    * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
    */
@@ -237,6 +242,13 @@ export interface RegistryEntry {
    * that the provider can route.
    */
   liveCatalogAuthoritative?: boolean;
+  /**
+   * Unit of the `pricing` object in the provider's `/v1/models` entries. Set it only when the
+   * provider documents that unit: catalogs use the same keys for USD per token and per million.
+   * Synced models then carry their price, below the operator's own prices and above every other
+   * source. "usd-per-token" is OpenRouter's shape (`prompt`, `completion`, `input_cache_read`).
+   */
+  catalogPricing?: "usd-per-token";
   /** Default context window for all models in this provider (can be overridden per-model) */
   defaultContextLength?: number;
   /**
@@ -471,8 +483,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.5-397B-A17B",
     "Qwen/Qwen3.5-122B-A10B",
-    "XiaomiMiMo/MiMo-V2.5-Pro",
-    "XiaomiMiMo/MiMo-V2.5",
+    "XiaomiMiMo/MiMo-V2.6-Pro",
+    "XiaomiMiMo/MiMo-V2.6-Flash",
   ]),
   "vercel-ai-gateway": buildModels([
     "openai/gpt-4.1",
@@ -480,11 +492,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "google/gemini-2.5-pro",
     "moonshotai/kimi-k2",
     "vercel/v0-1.5-md",
-  ]),
-  "lambda-ai": buildModels([
-    "deepseek-r1-671b",
-    "llama3.3-70b-instruct-fp8",
-    "qwen25-coder-32b-instruct",
   ]),
   runcrate: buildModels([
     "deepseek-ai/DeepSeek-V4.1-Flash",
@@ -570,7 +577,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   ],
   "featherless-ai": buildModels(["featherless-ai/Qwerky-72B", "featherless-ai/Qwerky-QwQ-32B"]),
   friendliai: buildModels(["meta-llama-3.1-70b-instruct", "meta-llama-3.1-8b-instruct"]),
-  llamagate: buildModels(["qwen2.5-coder-7b", "deepseek-coder-6.7b", "qwen3-vl-8b"]),
   heroku: buildModels([
     "claude-opus-4-7",
     "claude-4-6-sonnet",
@@ -585,7 +591,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "nova-pro",
     "nova-2-lite",
   ]),
-  galadriel: buildModels(["galadriel-latest"]),
   databricks: buildModels([
     "databricks-gpt-5",
     "databricks-meta-llama-3-3-70b-instruct",
@@ -620,233 +625,58 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
   // Sweep 2026-06-19: codestral-2405 retired 2025-06-16 (Mistral official docs) — dropped
   // from the menu; old refs auto-forward via the codestral-2405 deprecation alias.
   codestral: buildModels(["codestral-2508", "codestral-latest"]),
-  upstage: buildModels(["solar-pro3", "solar-mini"]),
+  upstage: [
+    {
+      id: "solar-pro-4",
+      name: "solar-pro-4",
+      aliases: ["solar-pro3"],
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+    {
+      id: "solar-pro-4-contributor",
+      name: "solar-pro-4-contributor",
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+    {
+      id: "solar-mini-4-5",
+      name: "solar-mini-4-5",
+      aliases: ["solar-mini"],
+      contextLength: 512000,
+      maxOutputTokens: 128000,
+    },
+  ],
   maritalk: buildModels(["sabia-4", "sabia-4-thinking", "sabiazinho-4"]),
   "xiaomi-mimo": [
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
-  ],
-  "xiaomi-mimo-token-plan": [
-    { id: "mimo-v2.6-pro", name: "MiMo-V2.6-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
+    {
+      id: "mimo-v2.6-pro",
+      name: "MiMo-V2.6-Pro",
+      aliases: ["mimo-v2.5-pro"],
+      contextLength: 1048576,
+      maxOutputTokens: 131072,
+    },
     {
       id: "mimo-v2.6-flash",
       name: "MiMo-V2.6-Flash",
+      aliases: ["mimo-v2.5"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
   ],
-  "gitlawb-gmi": [
+  "xiaomi-mimo-token-plan": [
     {
-      id: "XiaomiMiMo/MiMo-V2.5-Pro",
-      name: "MiMo-V2.5-Pro (GMI)",
-      contextLength: 1050000,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "XiaomiMiMo/MiMo-V2.5",
-      name: "MiMo-V2.5 (GMI)",
-      contextLength: 1050000,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.5", name: "GPT-5.5", contextLength: 1050000, maxOutputTokens: 131072 },
-    {
-      id: "openai/gpt-5.4-pro",
-      name: "GPT-5.4 Pro",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.4", name: "GPT-5.4", contextLength: 409600, maxOutputTokens: 131072 },
-    {
-      id: "openai/gpt-5.4-mini",
-      name: "GPT-5.4 Mini",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.4-nano",
-      name: "GPT-5.4 Nano",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.3-codex",
-      name: "GPT-5.3 Codex",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "openai/gpt-5.2-codex",
-      name: "GPT-5.2 Codex",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-    },
-    { id: "openai/gpt-5.2", name: "GPT-5.2", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-5.1", name: "GPT-5.1", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-5", name: "GPT-5", contextLength: 409600, maxOutputTokens: 131072 },
-    { id: "openai/gpt-4o", name: "GPT-4o", contextLength: 131072, maxOutputTokens: 16384 },
-    {
-      id: "openai/gpt-4o-mini",
-      name: "GPT-4o Mini",
-      contextLength: 131072,
-      maxOutputTokens: 16384,
-    },
-    {
-      id: "anthropic/claude-opus-4.7",
-      name: "Claude Opus 4.7",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.6",
-      name: "Claude Opus 4.6",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.5",
-      name: "Claude Opus 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-opus-4.1",
-      name: "Claude Opus 4.1",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4.6",
-      name: "Claude Sonnet 4.6",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4.5",
-      name: "Claude Sonnet 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-sonnet-4",
-      name: "Claude Sonnet 4",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "anthropic/claude-haiku-4.5",
-      name: "Claude Haiku 4.5",
-      contextLength: 409600,
-      maxOutputTokens: 131072,
-      targetFormat: "claude",
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V4-Pro",
-      name: "DeepSeek V4 Pro",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V4-Flash",
-      name: "DeepSeek V4 Flash",
-      contextLength: 1048575,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-R1-0528",
-      name: "DeepSeek R1",
-      contextLength: 163840,
-      maxOutputTokens: 131072,
-      supportsReasoning: true,
-    },
-    {
-      id: "deepseek-ai/DeepSeek-V3.2",
-      name: "DeepSeek V3.2",
-      contextLength: 163840,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "google/gemini-3.1-pro-preview",
-      name: "Gemini 3.1 Pro",
+      id: "mimo-v2.6-pro",
+      name: "MiMo-V2.6-Pro",
+      aliases: ["mimo-v2.5-pro"],
       contextLength: 1048576,
       maxOutputTokens: 131072,
     },
     {
-      id: "google/gemini-3.1-flash-lite-preview",
-      name: "Gemini 3.1 Flash Lite",
+      id: "mimo-v2.6-flash",
+      name: "MiMo-V2.6-Flash",
+      aliases: ["mimo-v2.5"],
       contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "google/gemini-3-flash-preview",
-      name: "Gemini 3 Flash",
-      contextLength: 1048576,
-      maxOutputTokens: 131072,
-    },
-    { id: "zai-org/GLM-5.1-FP8", name: "GLM-5.1", contextLength: 202752, maxOutputTokens: 131072 },
-    { id: "zai-org/GLM-5-FP8", name: "GLM-5", contextLength: 202752, maxOutputTokens: 131072 },
-    {
-      id: "moonshotai/Kimi-K2.6",
-      name: "Kimi K2.6",
-      contextLength: 65536,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "moonshotai/Kimi-K2.5",
-      name: "Kimi K2.5",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "MiniMaxAI/MiniMax-M2.7",
-      name: "MiniMax M2.7",
-      contextLength: 196608,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "MiniMaxAI/MiniMax-M2.5",
-      name: "MiniMax M2.5",
-      contextLength: 196608,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.6-Max-Preview",
-      name: "Qwen3.6 Max",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.6-Plus",
-      name: "Qwen3.6 Plus",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3.5-397B-A17B",
-      name: "Qwen3.5 397B",
-      contextLength: 262144,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "Qwen/Qwen3-Coder-480B-A35B-Instruct-FP8",
-      name: "Qwen3 Coder 480B",
-      contextLength: 262128,
-      maxOutputTokens: 131072,
-    },
-    {
-      id: "nvidia/NVIDIA-Nemotron-3-Nano-Omni",
-      name: "Nemotron 3 Nano",
-      contextLength: 262144,
       maxOutputTokens: 131072,
     },
   ],
@@ -898,8 +728,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
       "glm-5-turbo",
       "kimi-k2.7-code",
       "kimi-k3",
-      "mimo-v2.5-pro",
-      "mimo-v2.5",
       "hy4-preview",
       "composer-2.5-fast",
     ]),
@@ -907,6 +735,8 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     // every seeded minimax-m3 outside promptql to carry supportsVision: true.
     { id: "minimax-m3", name: "MiniMax M3", contextLength: 1048576, supportsVision: true },
     ...buildModels(["muse-spark-1.3"]),
+    { id: "mimo-v2.6-pro", name: "mimo-v2.6-pro", aliases: ["mimo-v2.5-pro"] },
+    { id: "mimo-v2.6-flash", name: "mimo-v2.6-flash", aliases: ["mimo-v2.5"] },
   ],
   predibase: buildModels(["llama-3.3-70b"]),
   bytez: buildModels([

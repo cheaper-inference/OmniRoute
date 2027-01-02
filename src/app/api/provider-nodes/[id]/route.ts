@@ -284,7 +284,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     await deleteProviderNode(id);
     // #1409: drop orphaned model-alias rows (key=<alias>, value="<providerId>/<model>")
     // so re-importing the same provider isn't blocked by stale "already exists" aliases.
-    await deleteModelAliasesForProvider(id);
+    // #24129: the node's prefix is a second valid alias form (`<prefix>/<model>`) —
+    // sweep it too or its aliases survive as unreachable ghost aliases.
+    await deleteModelAliasesForProvider(
+      id,
+      [node.prefix].filter((p): p is string => !!p)
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

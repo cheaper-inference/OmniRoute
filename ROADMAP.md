@@ -1,16 +1,16 @@
 ---
 title: "OmniRoute Roadmap"
-version: 3.8.56
-lastUpdated: 2026-12-24
+version: 3.8.57
+lastUpdated: 2027-01-01
 ---
 
 # OmniRoute Roadmap
 
 > Version-gated, not date-gated: each milestone ships when its quality gates pass.
-> Current development line: **v3.8.57** (`release/v3.8.57`), the third version of the
+> Current development line: **v3.8.58** (`release/v3.8.58`), the fourth version of the
 > validation window.
-> Latest published release: **[v3.8.56](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56)** (2026-12-24).
-> Status checked: 2026-12-24. Versions **3.8.57–3.8.59** are planned validation milestones,
+> Latest published release: **[v3.8.57](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.57)** (2027-01-01).
+> Status checked: 2027-01-01. Versions **3.8.58–3.8.59** are planned validation milestones,
 > not published releases.
 
 OmniRoute is heading from a monolithic router to a **modular AI platform**: a lightweight
@@ -56,8 +56,8 @@ needs current evidence and its release gates.
 | ------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 3.8.55  | Characterization tests for extraction candidates · coupling re-measurement                                            | **Published 2026-12-06.** Characterization suites cover nine extraction candidates: memory, guardrails, skills, A2A and OAuth (#16179), plus cloud agents, evals, webhooks and gamification (#16192). CI re-measured the coupling on the release commit: 768 `open-sse` → `src` imports, under the ceiling of 774 (#16205, #16874). Traffic inspection and observability, which also leave the core in Phase 4, have no dedicated characterization suite. |
 | 3.8.56  | Extended canary · performance baselines (heap, TTFB, build)                                                           | **Published 2026-12-24.** The milestone is still open: the dedicated-host canary and acceptance baseline remain pending. The script and a preliminary report exist (#16211), and the script can also time the first event of a real stream (#23338).                                                                                                                                                                                                      |
-| 3.8.57  | Security and compliance sweep · publish-provenance (OIDC) rehearsal                                                   | **Current development line.** Prior sweep #16209 and nightly restoration #16847 are preparation; candidate-specific checks and the registry rehearsal remain required.                                                                                                                                                                                                                                                                                    |
-| 3.8.58  | Full rehearsal of the 3.9.0 cut: branches, channels, forward-port, preview artifacts and build-once promotion (#8084) | **Planned.** Tooling #16210 and a private-remote rehearsal on 2026-10-16 provide historical evidence, not an activated LTS channel. The real cut requires a full clone and an open freeze (#16875).                                                                                                                                                                                                                                                       |
+| 3.8.57  | Security and compliance sweep · publish-provenance (OIDC) rehearsal                                                   | **Published 2027-01-01.** The milestone is still open: prior sweep #16209 and nightly restoration #16847 are preparation; candidate-specific checks and the registry rehearsal remain required.                                                                                                                                                                                                                                                           |
+| 3.8.58  | Full rehearsal of the 3.9.0 cut: branches, channels, forward-port, preview artifacts and build-once promotion (#8084) | **Current development line.** Tooling #16210 and a private-remote rehearsal on 2026-10-16 provide historical evidence, not an activated LTS channel. The real cut requires a full clone and an open freeze (#16875).                                                                                                                                                                                                                                      |
 | 3.8.59  | Final freeze · full-suite audit · GO/NO-GO                                                                            | **Planned.** Requires the closing battery and explicit owner GO/NO-GO; see the [LTS checklist](docs/ops/LTS_GO_NO_GO.md).                                                                                                                                                                                                                                                                                                                                 |
 
 ## Phase 3 — v3.9.0 LTS

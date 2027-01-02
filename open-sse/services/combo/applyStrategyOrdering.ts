@@ -16,6 +16,7 @@ import {
   orderTargetsByResetAwareQuota,
   orderTargetsByResetWindow,
   orderTargetsByExpiryFirst,
+  type HeldTargetLookup,
 } from "./quotaStrategies.ts";
 import {
   orderTargetsByPowerOfTwoChoices,
@@ -50,6 +51,8 @@ export interface ApplyStrategyOrderingDeps {
   apiKeyAllowedConnections: string[] | null;
   sessionKey?: string | null;
   exclusions?: PreDispatchExclusion[];
+  /** Absent when session stickiness is off: no conversation is held on a model. */
+  findHeldTarget?: HeldTargetLookup;
 }
 
 type StrategyOrderer = (
@@ -299,7 +302,7 @@ const STRATEGY_ORDERERS: Record<
   "cost-optimized": orderByCost,
   "reset-aware": async (
     orderedTargets,
-    { combo, config, log, apiKeyAllowedConnections, exclusions }
+    { combo, config, log, apiKeyAllowedConnections, exclusions, findHeldTarget }
   ) => {
     const nextTargets = await orderTargetsByResetAwareQuota(
       orderedTargets,
@@ -307,7 +310,8 @@ const STRATEGY_ORDERERS: Record<
       config,
       log,
       apiKeyAllowedConnections,
-      exclusions
+      exclusions,
+      findHeldTarget
     );
     log.info("COMBO", `Reset-aware ordering: ${describeFirstTarget(nextTargets)} first`);
     return orderedOnly(nextTargets);

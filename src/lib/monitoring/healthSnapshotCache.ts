@@ -32,7 +32,10 @@ export function createHealthSnapshotCache<T>(
     if (entry.pending) return entry.pending;
     entries.set(key, entry);
     // Production keys are the four normalized time ranges; bound even accidental new keys.
-    if (entries.size > 4) entries.delete(entries.keys().next().value!);
+    if (entries.size > 4) {
+      const oldest = entries.keys().next();
+      if (oldest.done === false) entries.delete(oldest.value);
+    }
     const pending = new Promise<void>((resolve) => defer(resolve))
       .then(() => {
         if (entries.get(key) !== entry) throw new Error("Health snapshot invalidated");

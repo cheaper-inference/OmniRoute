@@ -104,13 +104,13 @@ test("GithubExecutor.buildUrl routes unlisted Codex models to /responses (9route
   );
 });
 
-test("GithubExecutor.buildUrl routes gpt-5.6-sol/terra/luna to /responses (regression)", () => {
+test("GithubExecutor.buildUrl routes gpt-5.6-sol/luna to /responses (regression)", () => {
   // These models were registered in the `gh` registry without targetFormat, so
   // getModelTargetFormat returned null and requests fell through to
   // /chat/completions -> upstream 400 "model is not accessible via the
   // /chat/completions endpoint". They only support /responses upstream.
   const executor = new GithubExecutor();
-  for (const model of ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]) {
+  for (const model of ["gpt-5.6-sol", "gpt-5.6-luna"]) {
     assert.equal(
       executor.buildUrl(model, true),
       "https://api.githubcopilot.com/responses",
@@ -820,5 +820,50 @@ test("GithubExecutor.execute suppresses 403 fallback when client header or env p
     } else {
       process.env.COPILOT_INTEGRATION_ID = originalEnv;
     }
+  }
+});
+
+test("GithubExecutor.refreshCredentials keeps the connection settings it was given", async () => {
+  const executor = new GithubExecutor();
+  const originalFetch = globalThis.fetch;
+  let copilotCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/oauth/access_token")) {
+      return Response.json({ access_token: "new-gh-token", expires_in: 3600 });
+    }
+    // The first call fails, so the second run goes through the GitHub token refresh.
+    copilotCalls += 1;
+    if (copilotCalls === 2) return new Response("unauthorized", { status: 401 });
+    return Response.json({ token: "new-copilot-token", expires_at: 1_888_888_888 });
+  };
+
+  const credentials = {
+    accessToken: "gh-access-token",
+    refreshToken: "refresh-token",
+    providerSpecificData: {
+      tags: ["team-a"],
+      excludedModels: ["gpt-4o"],
+      githubLogin: "other-client",
+      copilotToken: "old-copilot-token",
+      // Added for one request by the chat handler; it is not a stored setting.
+      targetFormat: "openai-responses",
+    },
+  };
+  const expected = {
+    tags: ["team-a"],
+    excludedModels: ["gpt-4o"],
+    githubLogin: "other-client",
+    copilotToken: "new-copilot-token",
+    copilotTokenExpiresAt: 1_888_888_888,
+  };
+
+  try {
+    const direct = await executor.refreshCredentials(credentials, null);
+    assert.deepEqual(direct?.providerSpecificData, expected);
+    const viaGitHubToken = await executor.refreshCredentials(credentials, null);
+    assert.equal(viaGitHubToken?.accessToken, "new-gh-token");
+    assert.deepEqual(viaGitHubToken?.providerSpecificData, expected);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

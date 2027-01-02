@@ -38,7 +38,9 @@ import {
 } from "./quotaPreflight.ts";
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
+import { fetchQuotaJson } from "./quotaJsonRequest.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const LYCEUM_CONFIG = {
   creditsUrl: "https://api.lyceum.technology/api/v2/external/billing/credits",
@@ -154,29 +156,6 @@ export function buildLyceumQuota(fields: LyceumCreditsFields): LyceumQuota {
 
 // ─── Core Fetcher ────────────────────────────────────────────────────────────
 
-async function fetchJson(
-  connectionId: string,
-  url: string,
-  apiKey: string
-): Promise<{ status: number; data: unknown } | null> {
-  try {
-    const response = await fetchWithConnectionProxy(connectionId, url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response) return null;
-    if (!response.ok) return { status: response.status, data: null };
-    const data = await response.json();
-    return { status: response.status, data };
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Fetch current credit balance for a Lyceum connection.
  *
@@ -188,6 +167,8 @@ export async function fetchLyceumQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<QuotaInfo | null> {
+  if (usesCustomAddress("lyceum", connection)) return null;
+
   const cached = quotaCache.get(connectionId);
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.quota;
@@ -202,7 +183,9 @@ export async function fetchLyceumQuota(
   try {
     await throttleQuotaFetch();
 
-    const result = await fetchJson(connectionId, LYCEUM_CONFIG.creditsUrl, apiKey);
+    const result = await fetchQuotaJson(apiKey, (init) =>
+      fetchWithConnectionProxy(connectionId, LYCEUM_CONFIG.creditsUrl, init)
+    );
     if (!result || result.status !== 200) {
       quotaCache.delete(connectionId);
       return null;

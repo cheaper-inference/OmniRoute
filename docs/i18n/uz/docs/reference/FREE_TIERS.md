@@ -75,7 +75,7 @@ Bularning barchasi bajarilganda, qator bepul raqamlar uchun hisoblanadi:
 
 Har bir ommaviy hisob nimani anglatadi:
 
-- **Bepul kirish huquqiga ega provayderlar** (Bugun 78 tasi: API kaliti bilan 75 ta, kalitsiz 1 tasi, asbob hisobi orqali 2 tasi): bepul kirish imkonini beruvchi kamida bitta katalog qatoriga ega provayderlar, unga qanday erishishingiz mumkin.
+- **Bepul kirish huquqiga ega provayderlar** (Bugun 79 tasi: API kaliti bilan 76 ta, kalitsiz 1 tasi, asbob hisobi orqali 2 tasi): bepul kirish imkonini beruvchi kamida bitta katalog qatoriga ega provayderlar, unga qanday erishishingiz mumkin.
 - **Erkin kirish bilan katalog qatorlari** (Bugun 214): har bir provayder va model uchun bitta qator.
 - **Chop etilgan kvotaga ega hovuzlar** (Bugun 12): haqiqiy raqam ortidagi umumiy kvotalar, har biri bir marta hisoblangan.
 - **Alohida bepul modellar** (185 bugun): ID modeli bo'yicha guruhlangan qatorlar.

@@ -14,7 +14,7 @@ import {
 } from "@omniroute/ui-kit/table";
 import { Card, EmptyState, SegmentedControl } from "@/shared/components";
 
-type LeaderboardScope = "global" | "weekly" | "monthly" | "tokens_shared";
+type LeaderboardScope = keyof typeof SCOPE_LABEL_KEYS;
 
 interface LeaderboardEntry {
   apiKeyId: string;
@@ -46,12 +46,16 @@ function withKnownNames(
   );
 }
 
-const SCOPE_LABEL_KEYS: Record<LeaderboardScope, string> = {
+const SCOPE_LABEL_KEYS = {
   global: "leaderboardScopes.allTime",
   weekly: "leaderboardScopes.weekly",
   monthly: "leaderboardScopes.monthly",
   tokens_shared: "leaderboardScopes.tokensShared",
 };
+
+function isLeaderboardScope(value: string): value is LeaderboardScope {
+  return Object.hasOwn(SCOPE_LABEL_KEYS, value);
+}
 
 // Podium accent strip: gold / silver / bronze through theme tokens (light + dark).
 const MEDAL_COLORS = ["bg-warning", "bg-border-strong", "bg-warning/50"];
@@ -74,10 +78,10 @@ export default function LeaderboardPage() {
       try {
         const res = await fetch(`/api/gamification/leaderboard?scope=${s}&limit=50`);
         if (!res.ok) throw new Error(tg("leaderboardLoadFailed", { status: res.status }));
-        const data = await res.json();
+        const data: { entries?: LeaderboardEntry[]; myRank?: number | null } = await res.json();
         setEntries(data.entries || []);
         setMyRank(data.myRank ?? null);
-      } catch (err) {
+      } catch (err: unknown) {
         setError(err instanceof Error ? err.message : tg("leaderboardLoadFailed"));
       } finally {
         setLoading(false);
@@ -95,9 +99,11 @@ export default function LeaderboardPage() {
     const es = new EventSource(`/api/gamification/stream?scope=${scope}`);
     eventSourceRef.current = es;
 
-    es.onmessage = (event) => {
+    es.onmessage = (event: MessageEvent<string>) => {
       try {
-        const data = JSON.parse(event.data);
+        const data: { type?: unknown; scope?: unknown; entries?: LeaderboardEntry[] } = JSON.parse(
+          event.data
+        );
         if (data.type === "leaderboard" && data.scope === scope) {
           setEntries((previous) => withKnownNames(previous, data.entries || []));
         }
@@ -140,14 +146,14 @@ export default function LeaderboardPage() {
         aria-label={tg("scope")}
         value={scope}
         onChange={(next) => {
-          if (next === scope) return;
+          if (next === scope || !isLeaderboardScope(next)) return;
           setLoading(true);
           setError("");
-          setScope(next as LeaderboardScope);
+          setScope(next);
         }}
-        options={(Object.keys(SCOPE_LABEL_KEYS) as LeaderboardScope[]).map((s) => ({
-          value: s,
-          label: tg(SCOPE_LABEL_KEYS[s]),
+        options={Object.entries(SCOPE_LABEL_KEYS).map(([value, labelKey]) => ({
+          value,
+          label: tg(labelKey),
         }))}
       />
 

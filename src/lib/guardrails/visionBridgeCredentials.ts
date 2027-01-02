@@ -12,6 +12,7 @@ import {
   isProviderBlockedByIdOrAlias,
   isSyntheticNoAuthPathKey,
 } from "@/shared/utils/noAuthProviders";
+import { getUnavailableLocalCliProviderKeys } from "@/shared/services/localCliAvailability";
 import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "@omniroute/open-sse/services/autoCombo/resilienceCandidateFilter.ts";
 import * as log from "../../sse/utils/logger";
 
@@ -207,6 +208,24 @@ export async function isBlockedNoAuthProvider(providerIdOrAlias: string): Promis
 }
 
 /**
+ * True when `providerIdOrAlias` is a binary-gated local-CLI provider (e.g.
+ * `zcode`/`zc`, `auggie`/`aug`) whose local runtime is not resolvable on this
+ * host (#18753, #25171). Mirrors the host-availability gate used by `/v1/models`
+ * and Auto-Combo so Vision Bridge never routes an image to a missing binary
+ * (`spawn zcode ENOENT`).
+ */
+export function isUnavailableLocalCliProvider(providerIdOrAlias: string): boolean {
+  const raw = providerIdOrAlias.trim();
+  if (!raw) return false;
+  const canonical = resolveProviderId(raw);
+  // The gateway transport calls ZCode over HTTP and needs no local program.
+  const gateway = process.env.ZCODE_TRANSPORT?.trim().toLowerCase() === "gateway";
+  if (gateway && canonical === "zcode") return false;
+  const unavailable = getUnavailableLocalCliProviderKeys();
+  return unavailable.has(raw) || unavailable.has(canonical);
+}
+
+/**
  * Resolve whether `provider/model` has at least one usable active connection.
  * Returns `null` when the credential store is unavailable (unit tests / early boot).
  *
@@ -254,6 +273,9 @@ export async function hasUsableCredentialsForModel(
   // providers are filtered inside isBlockedNoAuthProvider, and the fail-open
   // case (settings unreadable) falls through to the checks below unchanged.
   if (await isBlockedNoAuthProvider(provider)) return false;
+  // A binary-gated local-CLI provider (e.g. zcode/auggie) without its local
+  // binary/runtime cannot execute on this host (`spawn zcode ENOENT`).
+  if (isUnavailableLocalCliProvider(rawProvider)) return false;
   try {
     const { getProviderConnections } = await loadProvidersModule();
     const prefixToNode = await getPrefixToNode();
@@ -282,6 +304,12 @@ export async function hasUsableCredentialsForModel(
   } catch {
     return null;
   }
+}
+
+/** False for a provider that needs no account and has no stored connection: nobody set it up. */
+export async function hasStoredConnection(providerAlias: string): Promise<boolean> {
+  const connections = await getUsableConnectionsForModel(`${providerAlias}/`);
+  return !connections?.some(({ id }) => id === SYNTHETIC_NOAUTH_CONNECTION_ID);
 }
 
 /** A minimal reference to a usable provider connection, for per-connection lockout checks. */
@@ -321,6 +349,7 @@ export async function getUsableConnectionsForModel(
   // definitive empty set — the synthetic "noauth" connection must not
   // surface for it.
   if (await isBlockedNoAuthProvider(provider)) return [];
+  if (isUnavailableLocalCliProvider(rawProvider)) return [];
   try {
     const { getProviderConnections } = await loadProvidersModule();
     const connections = await getProviderConnections({ provider, isActive: true });

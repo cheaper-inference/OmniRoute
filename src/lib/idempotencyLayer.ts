@@ -14,11 +14,12 @@ import { getCachedSettings } from "@/lib/db/readCache";
 
 const DEFAULT_WINDOW_MS = 5000;
 
-/** @type {Map<string, { response: object, status: number, expiresAt: number }>} */
-const idempotencyStore = new Map();
+type IdempotencyKey = string | null | undefined;
+type CachedResponse = { response: unknown; status: number };
+const idempotencyStore = new Map<string, CachedResponse & { expiresAt: number }>();
 
 // Periodic cleanup every 30s
-let cleanupInterval;
+let cleanupInterval: ReturnType<typeof setInterval> | undefined;
 
 function ensureCleanup() {
   if (cleanupInterval) return;
@@ -47,10 +48,8 @@ export function getIdempotencyKey(headers) {
 
 /**
  * Check if a response exists for the given idempotency key.
- * @param {string} key
- * @returns {{ response: object, status: number }|null}
  */
-export function checkIdempotency(key) {
+export function checkIdempotency(key: IdempotencyKey): CachedResponse | null {
   if (!key) return null;
   const entry = idempotencyStore.get(key);
   if (!entry) return null;
@@ -63,12 +62,13 @@ export function checkIdempotency(key) {
 
 /**
  * Save a response for idempotency dedup.
- * @param {string} key
- * @param {object} response - Response body to cache
- * @param {number} status - HTTP status code
- * @param {number} [windowMs=5000] - Dedup window in ms
  */
-export function saveIdempotency(key, response, status, windowMs = DEFAULT_WINDOW_MS) {
+export function saveIdempotency(
+  key: IdempotencyKey,
+  response: unknown,
+  status: number,
+  windowMs = DEFAULT_WINDOW_MS
+) {
   if (!key) return;
   ensureCleanup();
   idempotencyStore.set(key, {
@@ -86,7 +86,7 @@ export function saveIdempotency(key, response, status, windowMs = DEFAULT_WINDOW
 export async function getIdempotencyWindowMs() {
   try {
     const settings = await getCachedSettings();
-    const configured = settings.idempotencyWindowMs;
+    const configured: unknown = settings.idempotencyWindowMs;
     if (typeof configured === "number" && Number.isFinite(configured) && configured > 0) {
       return configured;
     }
@@ -100,7 +100,11 @@ export async function getIdempotencyWindowMs() {
  * Save a response for idempotency dedup using the configured window
  * (Settings → Cache → idempotencyWindowMs). The settings read only happens when there is a key.
  */
-export async function saveIdempotencyWithConfiguredWindow(key, response, status) {
+export async function saveIdempotencyWithConfiguredWindow(
+  key: IdempotencyKey,
+  response: unknown,
+  status: number
+) {
   if (!key) return;
   saveIdempotency(key, response, status, await getIdempotencyWindowMs());
 }

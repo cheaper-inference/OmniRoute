@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveDataDir } from "../data-dir.mjs";
+import { isPidRunning } from "./serverPorts.mjs";
+
+export { isPidRunning };
 
 // #9455: "supervisor" must be tracked so killAllSubprocesses() can stop the
 // supervisor process, not just the child server it spawned (and respawns).
@@ -230,16 +233,6 @@ export function killAllSubprocesses() {
       } catch {}
     }
     cleanupPidFile(service);
-  }
-}
-
-export function isPidRunning(pid) {
-  if (!pid) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
   }
 }
 

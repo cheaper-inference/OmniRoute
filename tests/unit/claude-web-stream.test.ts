@@ -220,6 +220,24 @@ describe("Claude Web strict stream protocol", () => {
     assert.equal(cancelled, true);
   });
 
+  it("checks complete SSE comment lines at the character limit before ignoring them", async () => {
+    const limit = 1024 * 1024;
+    for (const length of [limit, limit + 1]) {
+      const comment = ":" + "x".repeat(length - 1);
+      const response = await createClaudeWebResponse(
+        byteStream(comment + "\n" + frames(validEvents())),
+        {
+          model: "claude-sonnet-5",
+          stream: false,
+          responseMetadata: {},
+          onComplete() {},
+          onFailure() {},
+        }
+      );
+      assert.equal(response.status, length === limit ? 200 : 502);
+    }
+  });
+
   it("cancels an oversized unterminated SSE frame before reading the whole source", async () => {
     const chunk = new TextEncoder().encode("x".repeat(64 * 1024));
     const availableChunks = 40;

@@ -80,6 +80,85 @@ interface NimbleFetchOptions {
   credentials: WebFetchCredentials;
 }
 
+function extractTaskFailure(payload: Record<string, unknown>): WebFetchResult | null {
+  // A 200 can still carry a failed extraction — Extract reports the target's own
+  // outcome in the envelope. Without this the caller would get an empty document
+  // marked successful, and the pool in /v1/web/fetch would never fall through to
+  // the next provider.
+  const taskStatus = typeof payload.status === "string" ? payload.status : "";
+  const taskStatusCode = typeof payload.status_code === "number" ? payload.status_code : null;
+  if (
+    (taskStatus && taskStatus !== "success") ||
+    (taskStatusCode !== null && taskStatusCode >= 400)
+  ) {
+    const detail = taskStatus || `status ${taskStatusCode}`;
+    const msg = sanitizeErrorMessage(`Nimble extraction did not succeed: ${detail}`);
+    const body = buildErrorBody(502, msg);
+    return { success: false, status: 502, error: body.error.message };
+  }
+  return null;
+}
+
+function formatExtractResult(
+  payload: Record<string, unknown>,
+  requested: string,
+  { url, format, includeMetadata }: Omit<NimbleFetchOptions, "credentials">
+): WebFetchResult {
+  const data = (payload.data as Record<string, unknown> | null) ?? {};
+
+  const rawLinks = data.links;
+  const links: string[] = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
+
+  const screenshot = readString(data, "screenshot");
+  const screenshotUrl =
+    format === "screenshot" && screenshot
+      ? screenshot.startsWith("data:")
+        ? screenshot
+        : `data:image/png;base64,${screenshot}`
+      : null;
+
+  // The requested format must actually be present. An absent key means Extract
+  // succeeded but produced nothing for what the caller asked for; returning an
+  // empty document as a success would stop /v1/web/fetch from trying the next
+  // provider. An empty *value* is legitimate (a genuinely blank page) and passes.
+  if (!(requested in data)) {
+    const msg = sanitizeErrorMessage(`Nimble returned no ${requested} content for the request`);
+    const body = buildErrorBody(502, msg);
+    return { success: false, status: 502, error: body.error.message };
+  }
+
+  let content: string;
+  switch (format) {
+    case "html":
+      content = readString(data, "html");
+      break;
+    case "links":
+      content = JSON.stringify(links);
+      break;
+    case "screenshot":
+      content = "";
+      break;
+    case "markdown":
+    default:
+      content = readString(data, "markdown");
+      break;
+  }
+
+  const metadata = includeMetadata ? parseHtmlMetadata(readString(data, "html")) : null;
+
+  return {
+    success: true,
+    data: {
+      provider: "nimble-search",
+      url,
+      content,
+      links,
+      metadata,
+      screenshot_url: screenshotUrl,
+    },
+  };
+}
+
 /**
  * Execute a Nimble Extract request.
  */
@@ -136,75 +215,9 @@ export async function nimbleFetch(opts: NimbleFetchOptions): Promise<WebFetchRes
 
     const payload = (await response.json()) as Record<string, unknown>;
 
-    // A 200 can still carry a failed extraction — Extract reports the target's own
-    // outcome in the envelope. Without this the caller would get an empty document
-    // marked successful, and the pool in /v1/web/fetch would never fall through to
-    // the next provider.
-    const taskStatus = typeof payload.status === "string" ? payload.status : "";
-    const taskStatusCode = typeof payload.status_code === "number" ? payload.status_code : null;
-    if (
-      (taskStatus && taskStatus !== "success") ||
-      (taskStatusCode !== null && taskStatusCode >= 400)
-    ) {
-      const detail = taskStatus || `status ${taskStatusCode}`;
-      const msg = sanitizeErrorMessage(`Nimble extraction did not succeed: ${detail}`);
-      const body = buildErrorBody(502, msg);
-      return { success: false, status: 502, error: body.error.message };
-    }
-
-    const data = (payload.data as Record<string, unknown> | null) ?? {};
-
-    const rawLinks = data.links;
-    const links: string[] = Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [];
-
-    const screenshot = readString(data, "screenshot");
-    const screenshotUrl =
-      format === "screenshot" && screenshot
-        ? screenshot.startsWith("data:")
-          ? screenshot
-          : `data:image/png;base64,${screenshot}`
-        : null;
-
-    // The requested format must actually be present. An absent key means Extract
-    // succeeded but produced nothing for what the caller asked for; returning an
-    // empty document as a success would stop /v1/web/fetch from trying the next
-    // provider. An empty *value* is legitimate (a genuinely blank page) and passes.
-    if (!(requested in data)) {
-      const msg = sanitizeErrorMessage(`Nimble returned no ${requested} content for the request`);
-      const body = buildErrorBody(502, msg);
-      return { success: false, status: 502, error: body.error.message };
-    }
-
-    let content: string;
-    switch (format) {
-      case "html":
-        content = readString(data, "html");
-        break;
-      case "links":
-        content = JSON.stringify(links);
-        break;
-      case "screenshot":
-        content = "";
-        break;
-      case "markdown":
-      default:
-        content = readString(data, "markdown");
-        break;
-    }
-
-    const metadata = includeMetadata ? parseHtmlMetadata(readString(data, "html")) : null;
-
-    return {
-      success: true,
-      data: {
-        provider: "nimble-search",
-        url,
-        content,
-        links,
-        metadata,
-        screenshot_url: screenshotUrl,
-      },
-    };
+    const failure = extractTaskFailure(payload);
+    if (failure) return failure;
+    return formatExtractResult(payload, requested, { url, format, includeMetadata });
   } catch (err: unknown) {
     // The abort reason above is named "TimeoutError"; an external abort surfaces as
     // "AbortError". Both must reach the 504 branch.

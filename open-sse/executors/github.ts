@@ -14,6 +14,7 @@ import {
   getGitHubCopilotRefreshHeaders,
 } from "../config/providerHeaderProfiles.ts";
 import { sanitizeResponsesInputItems } from "../services/responsesInputSanitizer.ts";
+import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 import {
   isGithubTemperatureUnsupportedModel,
   stripUnsupportedParams,
@@ -57,10 +58,49 @@ export interface RefreshedCopilotCredentials {
 
 type GithubExecutorConfig = ProviderConfig & Record<string, unknown>;
 
+/** The settings stored now: an edit saved while the token was renewed must stay. */
+async function storedSettings(
+  credentials: ProviderCredentials
+): Promise<Record<string, unknown> | null | undefined> {
+  const id = credentials.connectionId;
+  const store = id ? getRegisteredConnectionStore() : null;
+  const stored = (await store?.getProviderConnectionById(String(id)).catch(() => null)) as
+    { providerSpecificData?: Record<string, unknown> } | null | undefined;
+  return stored ? stored.providerSpecificData : credentials.providerSpecificData;
+}
+
+/** The refresh result replaces the stored object, so it carries the other settings too. */
+function withCopilotToken(
+  settings: Record<string, unknown> | null | undefined,
+  copilot: { token: string; expiresAt: number }
+): Record<string, unknown> {
+  const next: Record<string, unknown> = {
+    ...settings,
+    copilotToken: copilot.token,
+    copilotTokenExpiresAt: copilot.expiresAt,
+  };
+  // Added for one request (chatCore/executionCredentials.ts). Stored, it would pin every route.
+  delete next.targetFormat;
+  return next;
+}
+
 /** Outcome of a Copilot `/auto` model selection (see ./github/autoModel.ts). */
 export type CopilotAutoResolution =
   | { ok: true; decision: CopilotAutoDecision; cached: boolean }
   | { ok: false; status: number; message: string };
+
+/** True for a media part that carries bytes. A link or already extracted text is not one. */
+function hasInlineMediaBytes(part: Record<string, unknown>): boolean {
+  const nested = (key: string, field: string) =>
+    (part[key] as Record<string, unknown> | undefined)?.[field];
+  const ref =
+    nested("file", "file_data") ??
+    part.file_data ??
+    nested("input_audio", "data") ??
+    nested("video_url", "url") ??
+    nested("audio_url", "url");
+  return typeof ref === "string" && ref !== "" && !/^https?:\/\//i.test(ref);
+}
 
 export class GithubExecutor extends BaseExecutor {
   constructor(provider = "github", config?: GithubExecutorConfig) {
@@ -306,6 +346,10 @@ export class GithubExecutor extends BaseExecutor {
         if (!part || typeof part !== "object") return part;
         if (part.type === "text") return part;
         if (part.type === "image_url") return part;
+        // Dumping a file, audio or video part would send its whole base64 as prompt text.
+        if (hasInlineMediaBytes(part)) {
+          return { type: "text", text: `[${part.type} attachment omitted: not supported here]` };
+        }
         // Serialize any unsupported part (tool_use, tool_result, thinking, etc.) as text.
         // Try common text-carrying fields first; fall back to a JSON dump so nothing is
         // silently dropped from the model's context.
@@ -633,10 +677,10 @@ export class GithubExecutor extends BaseExecutor {
             ...githubTokens,
             copilotToken: copilotResult.token,
             copilotTokenExpiresAt: copilotResult.expiresAt,
-            providerSpecificData: {
-              copilotToken: copilotResult.token,
-              copilotTokenExpiresAt: copilotResult.expiresAt,
-            },
+            providerSpecificData: withCopilotToken(
+              await storedSettings(credentials),
+              copilotResult
+            ),
           };
         }
         return githubTokens;
@@ -649,10 +693,7 @@ export class GithubExecutor extends BaseExecutor {
         refreshToken: credentials.refreshToken,
         copilotToken: copilotResult.token,
         copilotTokenExpiresAt: copilotResult.expiresAt,
-        providerSpecificData: {
-          copilotToken: copilotResult.token,
-          copilotTokenExpiresAt: copilotResult.expiresAt,
-        },
+        providerSpecificData: withCopilotToken(await storedSettings(credentials), copilotResult),
       };
     }
 

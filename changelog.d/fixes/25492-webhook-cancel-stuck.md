@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Add webhook dialog no longer gets stuck when the server does not answer while it deletes the unfinished webhook. After 10 seconds it shows the error and you can try again ([#25492](https://github.com/cheaper-inference/OmniRoute/pull/25492))

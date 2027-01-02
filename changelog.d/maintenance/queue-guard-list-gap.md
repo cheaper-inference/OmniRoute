@@ -1,0 +1,1 @@
+- **fix(scripts):** the Actions queue guard no longer stops a batch because GitHub counts a few more runs than it lists. A run missing from a list now counts as one queued run, and the limit decides.

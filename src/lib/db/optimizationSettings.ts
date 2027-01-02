@@ -1,4 +1,8 @@
-import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
+import {
+  DEFAULT_DATABASE_SETTINGS,
+  LARGE_DB_BYTES,
+  type DatabaseSettings,
+} from "@/types/databaseSettings";
 
 import type { SqliteAdapter } from "./adapters/types";
 
@@ -33,6 +37,21 @@ const AUTO_VACUUM_MODE_TO_PRAGMA: Record<AutoVacuumMode, number> = {
   FULL: 1,
   INCREMENTAL: 2,
 };
+
+function getDbSizeBytes(db: SqliteDatabase): number {
+  return (
+    Number(db.pragma("page_count", { simple: true })) *
+    Number(db.pragma("page_size", { simple: true }))
+  );
+}
+
+export function isLargeDb(db: SqliteDatabase): boolean {
+  return getDbSizeBytes(db) >= LARGE_DB_BYTES;
+}
+
+export function formatDbSize(db: SqliteDatabase): string {
+  return `${(getDbSizeBytes(db) / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const PRAGMA_TO_AUTO_VACUUM_MODE: Record<number, AutoVacuumMode> = {
   0: "NONE",
@@ -213,14 +232,20 @@ function applyPersistentOptimizationPragmas(
   console.log(
     `[DB] Applying persistent optimization settings ` +
       `(auto_vacuum ${currentAutoVacuum}->${targetAutoVacuum}, ` +
-      `page_size ${currentPageSize}->${targetPageSize})`
+      `page_size ${currentPageSize}->${targetPageSize}, ${formatDbSize(db)})`
   );
+  const startedAt = Date.now();
 
   try {
     if (shouldRestoreWal) db.pragma("journal_mode = DELETE");
     db.pragma(`auto_vacuum = ${targetAutoVacuum}`);
     db.pragma(`page_size = ${targetPageSize}`);
     db.exec("VACUUM");
+    console.log(`[DB] Persistent optimization settings applied in ${Date.now() - startedAt}ms`);
+  } catch (error) {
+    const elapsed = Date.now() - startedAt;
+    console.warn(`[DB] Persistent optimization settings failed after ${elapsed}ms: ${error}`);
+    throw error;
   } finally {
     if (shouldRestoreWal) {
       try {
@@ -292,8 +317,7 @@ function persistAutoVacuumDriftRecord(db: SqliteDatabase, drift: AutoVacuumDrift
 export function applyStoredDatabaseOptimizationSettings(db: SqliteDatabase): void {
   const settings = readDatabaseOptimizationSettings(db);
   // Startup can happen concurrently in test workers and clustered hosts. Only
-  // restore connection-local settings here; page_size/auto_vacuum require VACUUM
-  // and are applied synchronously when the Storage settings are saved.
+  // restore connection-local settings here; page_size/auto_vacuum require VACUUM.
   applyDatabaseOptimizationSettingsForDb(db, settings, {
     applyPersistent: false,
   });
@@ -302,6 +326,41 @@ export function applyStoredDatabaseOptimizationSettings(db: SqliteDatabase): voi
   // #12821 blocking-VACUUM-at-boot hazard) a drift between the configured
   // autoVacuumMode and the live pragma. Reconciliation happens out-of-request
   // on the next scheduled vacuumScheduler run (see vacuumScheduler.ts::runNow).
+  recordAutoVacuumDrift(db, settings);
+}
+
+/**
+ * Apply settings the operator just saved. A changed auto_vacuum mode is only recorded for the
+ * vacuum scheduler: every Storage save sends this section, so converting here froze the server
+ * on an unrelated save. page_size cannot change in WAL mode, so the scheduler's child process
+ * cannot apply it; it is still rebuilt here, but only while the file is small.
+ */
+export function applySavedDatabaseOptimizationSettings(
+  db: SqliteDatabase,
+  settings: DatabaseOptimizationSettings
+): void {
+  const targetPageSize = normalizePageSizeBytes(
+    settings.pageSize,
+    DEFAULT_DATABASE_SETTINGS.optimization.pageSize
+  );
+  const pageSizeChanged = db.pragma("page_size", { simple: true }) !== targetPageSize;
+  const rebuild = pageSizeChanged && !isLargeDb(db);
+  if (pageSizeChanged && !rebuild) {
+    console.warn(
+      `[DB] page_size ${targetPageSize} saved but not applied: rebuilding a ${formatDbSize(db)} ` +
+        `database would block the server. Apply it offline with the server stopped.`
+    );
+  }
+  applyDatabaseOptimizationSettingsForDb(db, settings, { applyPersistent: rebuild });
+  recordAutoVacuumDrift(db, settings);
+}
+
+/** Compare the file with the settings stored now, e.g. after a VACUUM they may have outrun. */
+export function refreshAutoVacuumDrift(db: SqliteDatabase): void {
+  recordAutoVacuumDrift(db, readDatabaseOptimizationSettings(db));
+}
+
+function recordAutoVacuumDrift(db: SqliteDatabase, settings: DatabaseOptimizationSettings): void {
   const drift = checkAutoVacuumDrift(db, settings);
   if (drift) {
     console.warn(

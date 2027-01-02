@@ -13,7 +13,7 @@ Fornisce un singolo endpoint compatibile con OpenAI (`/v1/*`) e instrada il traf
 
 Funzionalità principali:
 
-- Superficie API compatibile con OpenAI per CLI/strumenti (541 provider, 159 moduli executor)
+- Superficie API compatibile con OpenAI per CLI/strumenti (590 provider, 159 moduli executor)
 - Traduzione di richieste/risposte tra i formati dei provider
 - Fallback per combinazioni di modelli (sequenza multi-modello)
 - Passaggi di combinazione strutturati (`provider + model + connection`) con ordinamento a runtime tramite `compositeTiers`
@@ -33,7 +33,7 @@ Funzionalità principali:
 - Sanificazione delle risposte per la compatibilità rigorosa con OpenAI SDK
 - Normalizzazione dei ruoli (developer→system, system→user) per la compatibilità tra provider
 - Conversione dell'output strutturato (json_schema → Gemini responseSchema)
-- Persistenza locale di provider, chiavi, alias, combinazioni, impostazioni e prezzi (122 moduli DB)
+- Persistenza locale di provider, chiavi, alias, combinazioni, impostazioni e prezzi (231 moduli DB)
 - Monitoraggio dell'utilizzo/dei costi e registrazione delle richieste
 - Sincronizzazione cloud opzionale per la sincronizzazione tra dispositivi e dello stato
 - Allowlist/blocklist IP per il controllo degli accessi API

@@ -172,3 +172,25 @@ test("jinaReaderFetch sets X-Return-Format header to html for html format", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+test("jinaReaderFetch keeps text fallback and coerces metadata and links only when requested", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      data: {
+        content: null,
+        text: "fallback",
+        links: ["https://example.test", 42],
+        title: 0,
+        description: null,
+      },
+    })
+  );
+  const options = { url: "https://example.test", credentials: { apiKey: "jina-test-key" } };
+  const links = await jinaReaderFetch({ ...options, format: "links", includeMetadata: true });
+  assert.equal(links.data?.content, "fallback");
+  assert.deepEqual(links.data?.links, ["https://example.test", "42"]);
+  assert.deepEqual(links.data?.metadata, { title: "0", description: null });
+  const plain = await jinaReaderFetch({ ...options, format: "markdown", includeMetadata: false });
+  assert.deepEqual(plain.data?.links, []);
+  assert.equal(plain.data?.metadata, null);
+});

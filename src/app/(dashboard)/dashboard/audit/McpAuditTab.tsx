@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DataTableFooter, DataTableShell } from "@omniroute/ui-kit/data-table-shell";
+import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import {
   Table,
@@ -14,7 +14,7 @@ import {
 } from "@omniroute/ui-kit/table";
 import { Badge, Button, Card, EmptyState, Input, Select } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
-import Pager from "@/shared/components/Pager";
+import AuditPagination from "./AuditPagination";
 import AuditTableSkeletonRows from "./AuditTableSkeletonRows";
 
 type McpAuditEntry = {
@@ -213,16 +213,12 @@ export default function McpAuditTab() {
           </>
         }
         pagination={
-          <DataTableFooter
-            pagination={
-              <Pager
-                variant="summary"
-                page={Math.floor(offset / MCP_PAGE_SIZE) + 1}
-                pageCount={Math.max(1, Math.ceil(data.total / MCP_PAGE_SIZE))}
-                onPageChange={(page) => setOffset((page - 1) * MCP_PAGE_SIZE)}
-                disabled={loading}
-              />
-            }
+          <AuditPagination
+            offset={offset}
+            pageSize={MCP_PAGE_SIZE}
+            total={data.total}
+            setOffset={setOffset}
+            loading={loading}
           />
         }
       >

@@ -266,6 +266,23 @@ test("the headline stats use the hero roles and the compact usage strip leaves t
   assertFootnoteLayout(doc, [buildFreeTierBudgetCopy().note.join(" ")]);
 });
 
+test("the top-up line prints OpenRouter's own gain, never the sum of every deposit boost", () => {
+  const topUp = (publicFreeTierBudget: typeof budget) => {
+    const { result, svg } = generateWithCode({ ...code, publicFreeTierBudget });
+    assert.equal(result.status, 0, result.stderr);
+    return textStartingWith(documentFrom(svg), "$10 OpenRouter top-up").textContent;
+  };
+  assert.equal(
+    topUp({ ...budget, boost: 48_000_000, openrouterBoost: 22_800_000 }),
+    "$10 OpenRouter top-up → +23M/mo"
+  );
+  // A snapshot written before the field existed draws what it always drew, until the next refresh.
+  assert.equal(
+    topUp({ ...budget, boost: 48_000_000, openrouterBoost: undefined }),
+    "$10 OpenRouter top-up → +48M/mo"
+  );
+});
+
 describe("the signup section follows the facts snapshot", () => {
   const credits = [{ provider: "test-credit", v: 1_000 }];
   const higherFirst = code.headlineSteady + credits[0].v;

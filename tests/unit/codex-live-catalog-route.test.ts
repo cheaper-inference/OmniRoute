@@ -13,8 +13,12 @@ const { getCachedDiscoveredModels } =
 const { GET } = await import("../../src/app/api/providers/[id]/models/route.ts");
 const { clearCodexGithubCatalogCacheForTests } =
   await import("../../src/app/api/providers/[id]/models/discovery/codex.ts");
+const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
 const originalFetch = globalThis.fetch;
+// When the version lookup fails, the route keeps the stored catalog on purpose.
+const restoreVersionLookup = answerCodexVersionLookup();
 test.after(() => {
+  restoreVersionLookup();
   globalThis.fetch = originalFetch;
   core.resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true });

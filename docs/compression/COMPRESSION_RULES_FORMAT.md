@@ -67,6 +67,10 @@ without stripping `the OpenAI API`. Use `replacementMap` when one regex has mult
 that need different outputs; this keeps JSON rule packs data-only while preserving the behavior of
 the richer built-in TypeScript replacement functions.
 
+The engine skips a match that comes right after a negation such as `not`, `não` or `nicht`. Without the
+match, the negation would apply to the next word, and "not happy to merge" would become "not merge".
+Rules with the category `terse` or `ultra` are exempt, and so are rules whose `replacement` contains `$`.
+
 ## RTK Filter Packs
 
 RTK filters live under:

@@ -25,7 +25,11 @@ afterEach(() => {
 
 type GeminiCacheServer = { mode?: "off" | "implicit"; failNextSettingsPatch?: boolean };
 
-async function renderTab(strategy: string, geminiCacheServer: GeminiCacheServer = {}) {
+async function renderTab(
+  strategy: string,
+  geminiCacheServer: GeminiCacheServer = {},
+  providerOverrides?: Record<string, unknown>
+) {
   const patches: Patch[] = [];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
@@ -45,7 +49,7 @@ async function renderTab(strategy: string, geminiCacheServer: GeminiCacheServer 
         }
       }
       const data = url.endsWith("/combo-defaults")
-        ? { comboDefaults: { strategy } }
+        ? { comboDefaults: { strategy }, providerOverrides }
         : url === "/api/providers"
           ? []
           : {
@@ -180,4 +184,25 @@ it("omits the Gemini cache setting when the toggle returns to its loaded value",
   expect(patches.find(({ url }) => url === "/api/settings")?.body).not.toHaveProperty(
     "geminiPromptCacheMode"
   );
+});
+
+it("reorders provider overrides without losing falsy values or saving legacy settings", async () => {
+  const patches = await renderTab(
+    "priority",
+    {},
+    {
+      first: { maxRetries: 0, timeoutMs: 2000, extra: null },
+      second: { maxRetries: 2, enabled: false, healthCheckEnabled: true },
+    }
+  );
+  const down = container?.querySelector<HTMLButtonElement>('button[aria-label="moveDown"]');
+  if (!down) throw new Error("Missing move down control");
+  await act(async () => down.click());
+  await clickButton("saveComboDefaults");
+  const saved = patches.find(({ url }) => url.endsWith("/combo-defaults"))?.body.providerOverrides;
+  if (!saved || typeof saved !== "object") throw new Error("Missing provider overrides");
+  expect(Object.entries(saved)).toEqual([
+    ["second", { maxRetries: 2, enabled: false }],
+    ["first", { maxRetries: 0 }],
+  ]);
 });

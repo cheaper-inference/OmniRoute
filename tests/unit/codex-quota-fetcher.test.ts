@@ -20,6 +20,13 @@ import {
 } from "../../open-sse/services/quotaMonitor.ts";
 import { clearSessions, touchSession } from "../../open-sse/services/sessionManager.ts";
 
+type QuotaCall = { url: RequestInfo | URL; headers: HeadersInit | undefined };
+
+function quotaHeaders({ headers }: QuotaCall) {
+  assert.ok(headers && !Array.isArray(headers) && !(headers instanceof Headers));
+  return headers;
+}
+
 const originalFetch = globalThis.fetch;
 
 function usageResponse(body: unknown) {
@@ -93,10 +100,10 @@ test("fetchCodexQuota exposes available paid credits without changing exhausted 
 
 test("fetchCodexQuota can read credentials directly from the provided connection snapshot", async () => {
   const connectionId = `codex-inline-${Date.now()}`;
-  const calls = [];
+  const calls: QuotaCall[] = [];
 
-  globalThis.fetch = async (url, init) => {
-    calls.push({ url, init });
+  globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url, headers: init?.headers });
     return new Response(
       JSON.stringify({
         rate_limit: {
@@ -127,8 +134,10 @@ test("fetchCodexQuota can read credentials directly from the provided connection
   });
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].init.headers.Authorization, "Bearer inline-token");
-  assert.equal(calls[0].init.headers["chatgpt-account-id"], "workspace-inline");
+  const headers = quotaHeaders(calls[0]);
+  assert.equal(headers.Authorization, "Bearer inline-token");
+  assert.equal(headers["chatgpt-account-id"], "workspace-inline");
+  assert.ok(quota);
   assert.equal(quota.percentUsed, 0.7);
   assert.ok(typeof quota.resetAt === "string");
 
@@ -137,15 +146,15 @@ test("fetchCodexQuota can read credentials directly from the provided connection
 
 test("fetchCodexQuota parses dual-window usage, forwards workspace headers, and caches results", async () => {
   const connectionId = `codex-cache-${Date.now()}`;
-  const calls = [];
+  const calls: QuotaCall[] = [];
 
   registerCodexConnection(connectionId, {
     accessToken: "access-token",
     workspaceId: "workspace-123",
   });
 
-  globalThis.fetch = async (url, init) => {
-    calls.push({ url, init });
+  globalThis.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url, headers: init?.headers });
     return new Response(
       JSON.stringify({
         rate_limit: {
@@ -173,8 +182,11 @@ test("fetchCodexQuota parses dual-window usage, forwards workspace headers, and 
 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "https://chatgpt.com/backend-api/wham/usage");
-  assert.equal(calls[0].init.headers.Authorization, "Bearer access-token");
-  assert.equal(calls[0].init.headers["chatgpt-account-id"], "workspace-123");
+  const headers = quotaHeaders(calls[0]);
+  assert.equal(headers.Authorization, "Bearer access-token");
+  assert.equal(headers["chatgpt-account-id"], "workspace-123");
+  assert.ok(first?.window5h);
+  assert.ok(first.window7d);
   assert.equal(first.percentUsed, 0.8);
   assert.equal(first.window5h.percentUsed, 0.8);
   assert.equal(first.window7d.percentUsed, 0.4);
@@ -238,10 +250,12 @@ test("fetchCodexQuota evaluates normal and Spark windows independently by reques
   const spark = await fetchCodexQuota(connectionId, { requestedModel: "gpt-5.3-codex-spark" });
 
   assert.equal(calls, 2, "normal and Spark scopes use separate cache entries");
+  assert.ok(normal);
   assert.equal(normal.percentUsed, 0.3);
   assert.equal(normal.windows?.session.percentUsed, 0.2);
   assert.equal(normal.windows?.weekly.percentUsed, 0.3);
   assert.equal(normal.windows?.gpt_5_3_codex_spark_session, undefined);
+  assert.ok(spark);
   assert.equal(spark.percentUsed, 1);
   assert.equal(spark.windows?.gpt_5_3_codex_spark_session.percentUsed, 1);
   assert.equal(spark.windows?.gpt_5_3_codex_spark_weekly.percentUsed, 0.4);

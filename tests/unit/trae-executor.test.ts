@@ -453,3 +453,34 @@ test("parseTraeCallbackQuery falls back to flat refreshToken/refreshExpireAt whe
   assert.equal(result.record.refreshToken, "FLAT_REFRESH");
   assert.equal(result.record.providerSpecificData.refreshExpireAt, Date.UTC(2027, 0, 1));
 });
+
+test("SSE split CRLF lines retain the current event until the blank separator", async (t) => {
+  const body = new ReadableStream({
+    start(controller) {
+      const enc = new TextEncoder();
+      for (const chunk of [
+        "event: plan_item\r",
+        '\ndata: {"id":"a","thought":"hel',
+        'lo"}\r\n\r\ndata: {"id":"b","thought":"skip"}\r\n',
+        'event: done\r\ndata: {}\r\n\r\nevent: plan_item\ndata: {"id":"c","thought":"late"}\n',
+      ])
+        controller.enqueue(enc.encode(chunk));
+      controller.close();
+    },
+  });
+  t.mock.method(globalThis, "fetch", async (url: string) =>
+    url.includes("/events")
+      ? new Response(body, { headers: { "Content-Type": "text/event-stream" } })
+      : jsonResponse({ code: 0, data: { chat_session_id: "sess1", status: 2, message_id: "msg1" } })
+  );
+  const { response } = await new TraeExecutor().execute({
+    model: "auto",
+    body: { messages: [{ role: "user", content: "hello" }] },
+    stream: false,
+    credentials: CREDS,
+    signal: null,
+    upstreamExtraHeaders: undefined,
+  });
+  const result = (await response.json()) as { choices: Array<{ message: { content: string } }> };
+  assert.equal(result.choices[0].message.content, "hello");
+});

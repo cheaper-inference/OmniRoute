@@ -1,0 +1,1 @@
+- **fix(db):** Online restore and SQLite backup import now return a conflict instead of replacing a WAL database when a best-effort check detects another process using it. Stop other processes that use the data directory before either operation, even if no conflict is reported. ([#25324](https://github.com/cheaper-inference/OmniRoute/pull/25324))

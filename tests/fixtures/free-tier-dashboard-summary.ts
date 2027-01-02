@@ -9,6 +9,7 @@ export const freeTierSummary: FreeTierSummary = {
   modelCount: 0,
   poolCount: 0,
   boostMonthlyTokens: 0,
+  openrouterBoostTokens: 0,
   uncappedProviders: [],
   gatedRecurringTokens: 0,
   gatedProviders: [],

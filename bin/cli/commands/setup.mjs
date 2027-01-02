@@ -2,7 +2,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { createPrompt, printHeading, printInfo, printSuccess } from "../io.mjs";
 import { openOmniRouteDb } from "../sqlite.mjs";
-import { getSettings, hashManagementPassword, updateSettings } from "../settings-store.mjs";
+import {
+  getSettings,
+  isStoredPassword,
+  newPasswordSettings,
+  updateSettings,
+} from "../settings-store.mjs";
 import { testProviderApiKey } from "../provider-test.mjs";
 import { updateProviderTestResult, upsertApiKeyProviderConnection } from "../provider-store.mjs";
 import {
@@ -60,11 +65,10 @@ async function setupPassword(db, opts, prompt, nonInteractive) {
     throw new Error(t("setup.passwordTooShort"));
   }
 
-  const hashedPassword = await hashManagementPassword(password);
-  updateSettings(db, {
-    password: hashedPassword,
-    requireLogin: true,
-  });
+  // A container may run this on every start: the same password again is not a change.
+  const unchanged = await isStoredPassword(password, settings.password);
+  const passwordSettings = unchanged ? {} : await newPasswordSettings(password);
+  updateSettings(db, { ...passwordSettings, requireLogin: true });
   printSuccess(t("setup.passwordSet"));
   return true;
 }
@@ -143,11 +147,8 @@ async function setupProvider(db, opts, prompt, nonInteractive) {
  *
  * The program declares a global `--api-key` (the OmniRoute *server* key, see
  * bin/cli/program.mjs) and `setup` declares its own `--api-key` (the *provider*
- * key). Commander binds the value to the program-level option, so the
- * subcommand's `opts.apiKey` is always `undefined` and `--add-provider` failed
- * with "Provider API key is required" even when `--api-key` was passed. Falling
- * back to the global value also makes `OMNIROUTE_API_KEY` work, which the error
- * message already told users to use.
+ * key). The global value is what was typed before `setup`, or `OMNIROUTE_API_KEY`,
+ * which the error message tells users to use.
  *
  * @param {Record<string, unknown>} opts Subcommand options.
  * @param {Record<string, unknown>} globalOpts Result of `cmd.optsWithGlobals()`.

@@ -30,6 +30,48 @@ type StructuredUpstreamError = { code?: unknown; type?: unknown; message?: unkno
 
 const KILO_PROVIDERS = new Set(["kilo-gateway", "kilocode"]);
 
+const CLOUD_CODE_PROVIDERS = new Set(["antigravity", "agy"]);
+const CLOUD_CODE_MODEL_DENIAL_REASON =
+  /"reason"\s*:\s*"MODEL_NOT_AVAILABLE_FOR_(?:ACCOUNT|LICENSE)"/;
+
+/** Cloud Code says this account may not use this model. A retry or a new token cannot change it. */
+export function isCloudCodeModelNotAvailable(
+  provider: string | null | undefined,
+  status: number,
+  ...bodies: unknown[]
+): boolean {
+  if (status !== 403 || !CLOUD_CODE_PROVIDERS.has(provider || "")) return false;
+  return bodies.some((body) =>
+    CLOUD_CODE_MODEL_DENIAL_REASON.test(
+      typeof body === "string" ? body : (JSON.stringify(body) ?? "")
+    )
+  );
+}
+
+const ANTHROPIC_PROVIDERS = new Set(["claude", "anthropic"]);
+const ANTHROPIC_MODEL_REFUSAL_MESSAGE =
+  /^(?:model: \S|Access to this model requires an access grant)/i;
+
+/**
+ * Anthropic refuses one model with a 403 `permission_error`: the message starts with
+ * `model: <id>`, or it asks for an access grant. The credential still serves the other models.
+ */
+function isAnthropicModelRefusal(
+  provider: string | null | undefined,
+  status: number,
+  bodies: unknown[]
+): boolean {
+  if (status !== 403 || !provider || !ANTHROPIC_PROVIDERS.has(resolveProviderId(provider)))
+    return false;
+  return bodies.some((body) => {
+    const error = asRecord(asRecord(body)?.error);
+    return (
+      error?.type === "permission_error" &&
+      ANTHROPIC_MODEL_REFUSAL_MESSAGE.test(String(error.message ?? "").trim())
+    );
+  });
+}
+
 export function isModelScopedAccessDenial(
   provider: string | null | undefined,
   status: number,
@@ -38,11 +80,13 @@ export function isModelScopedAccessDenial(
   upstreamErrorBody?: unknown
 ): boolean {
   if (getM365FailureScope(provider, status, errorText, structuredError) === "model") return true;
+  if (isCloudCodeModelNotAvailable(provider, status, errorText, upstreamErrorBody)) return true;
   if (isKiloPaidModelAuthRequired(provider, status, errorText, structuredError, upstreamErrorBody))
     return true;
   const kimiScope = kimiRefusalScope(provider, status, errorText);
   if (kimiScope === "model" || kimiScope === "context") return true;
   if (isHetznerModelDenial(provider, status, errorText)) return true;
+  if (isAnthropicModelRefusal(provider, status, [errorText, upstreamErrorBody])) return true;
   return isInvalidModelAccessDenial(status, errorText, structuredError);
 }
 

@@ -107,6 +107,12 @@ The driver fallback chain above still runs in **one process**. Default SQLite
 OmniRoute is a **single writer**:
 
 - Do not attach two OmniRoute replicas to the same `storage.sqlite` file.
+- On a new install and after an upgrade, the first process that opens the database creates or
+  migrates it. Any other OmniRoute process on the same machine that opens it meanwhile, for
+  example an editor running `omniroute --mcp`, logs that it is waiting and continues when the
+  first one ends. If the first process dies, the next one takes over at once. If it is alive but
+  does not finish in 10 minutes, the waiting process stops with an error. The wait uses an empty
+  file next to the database, `storage.sqlite.migration-lock`. Leave that file in place.
 - A container restart, Recreate deploy, OOM kill, or HEALTHCHECK restart drops
   every in-flight SSE session. There is no session drain on the stock path.
 - Orchestrator liveness that treats a slow `/healthz` as dead will kill the only

@@ -788,6 +788,22 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N4",
   },
+  moondream: {
+    ...e2({
+      live: [
+        {
+          modelId: "moondream3.1-9B-A2B",
+          monthlyTokens: 0,
+          freeType: "recurring-credit",
+          poolKey: "moondream",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /\$5 of credit every month/i,
+    }),
+    lastWave: "M3",
+  },
   "experiential-labs": {
     ...e2({
       live: [],
@@ -797,12 +813,12 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "N4",
   },
   synap: daily(
-    1_500_000,
+    900_000,
     "tokens",
     "synap-free",
     ["qwen3-coder-30b"],
     "caution",
-    /50,000 tokens and 10 requests per day from day 8/i,
+    /30,000 tokens and 25 requests per day from day 2/i,
     { lastWave: "N2" }
   ),
   "bee-heossi": {
@@ -1490,7 +1506,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     "caution",
     /50 requests.*250,000 tokens.*independent upstreams/i,
-    { boost: 4_800_000, lastWave: "N1" }
+    { boost: 3_600_000, lastWave: "N1" }
   ),
   // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-inference-quota (2026-12-07)
   byteplus: {
@@ -1586,7 +1602,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       ],
       "caution",
       /50 requests per day.*1,000/i,
-      { boost: 24_000_000, lastWave: "E1c" }
+      { boost: 22_800_000, lastWave: "E1c" }
     ),
     discontinued: ["auto", "liquid/lfm-2.5-2.6b:free", "stealth/ox-alpha"],
   },
@@ -1789,7 +1805,7 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ["dgridai/free"],
     "caution",
     /100 requests a day.*\$5.*1,000/i,
-    { boost: 24_000_000 }
+    { boost: 21_600_000 }
   ),
   // https://docs.naga.ac/build/rate-limits.md, https://api.naga.ac/v1/models and https://naga.ac/security (2026-11-27)
   "naga-ac": daily(

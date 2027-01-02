@@ -69,7 +69,7 @@ describe("ModelCapabilityOverridesTab (issue #9557)", () => {
       },
     };
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockImplementation((input: any, init: RequestInit | undefined) => {
+    fetchMock.mockImplementation((input, init) => {
       const url = String(input);
       if (url.includes("/api/pricing/models")) return Promise.resolve(jsonResponse(catalog));
       if (url.includes("/api/model-capability-overrides")) {
@@ -153,7 +153,7 @@ describe("ModelCapabilityOverridesTab (issue #9557)", () => {
       },
     ];
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockImplementation((input: any) => {
+    fetchMock.mockImplementation((input) => {
       const url = String(input);
       if (url.includes("/api/pricing/models")) {
         return Promise.resolve(jsonResponse(catalog));
@@ -227,7 +227,7 @@ describe("ModelCapabilityOverridesTab (issue #9557)", () => {
         value: 99999,
       },
     ];
-    fetchMock.mockImplementation((input: any, init: RequestInit | undefined) => {
+    fetchMock.mockImplementation((input, init) => {
       const url = String(input);
       const method = init?.method ?? "GET";
       if (url.includes("/api/pricing/models")) return Promise.resolve(jsonResponse(catalog));

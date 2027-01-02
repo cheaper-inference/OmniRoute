@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-16";
+export const FREE_CATALOG_CURATED_AT = "2027-01-01";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -196,12 +196,12 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "cloudflare-ai", modelId: "@cf/mistralai/mistral-small-3.1-24b-instruct", displayName: "Mistral Small 3.1 24B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution", hardStopGuaranteed: true },
   // evidence: public-page https://docs.cohere.com/docs/rate-limits (2026-11-23) — "Trial keys … are limited to
   // 1,000 API calls a month." 1,000 × 800 = 800K, one pool, in requests.
-  { provider: "cohere", modelId: "command-a-reasoning-08-2025", displayName: "Command A Reasoning (Aug 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
-  { provider: "cohere", modelId: "command-a-vision-07-2025", displayName: "Command A Vision (Jul 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
-  { provider: "cohere", modelId: "command-a-03-2025", displayName: "Command A (Mar 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
-  { provider: "cohere", modelId: "command-r7b-12-2024", displayName: "Command R7B (Dec 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
-  { provider: "cohere", modelId: "command-r-plus-08-2024", displayName: "Command R Plus (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
-  { provider: "cohere", modelId: "command-r-08-2024", displayName: "Command R (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
+  { provider: "cohere", modelId: "command-a-reasoning-08-2025", displayName: "Command A Reasoning (Aug 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
+  { provider: "cohere", modelId: "command-a-vision-07-2025", displayName: "Command A Vision (Jul 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
+  { provider: "cohere", modelId: "command-a-03-2025", displayName: "Command A (Mar 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
+  { provider: "cohere", modelId: "command-r7b-12-2024", displayName: "Command R7B (Dec 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
+  { provider: "cohere", modelId: "command-r-plus-08-2024", displayName: "Command R Plus (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
+  { provider: "cohere", modelId: "command-r-08-2024", displayName: "Command R (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution", trainsOnPrompts: true },
   // evidence: api-public https://api.coze.com/v1/chat/completions (2026-12-02)
   // "The requested API endpoint POST /v1/chat/completions does not exist." Coze documents an agent API.
   // evidence: public-page https://deepinfra.com/pricing (2026-11-27)
@@ -268,10 +268,10 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // free-tier table was removed on 2025-12-23; the page now only says limits "can be viewed in Google AI
   // Studio" and are "applied per project". No published token/RPD figure ⇒ recurring-uncapped (listed,
   // never summed). Re-verify if Google republishes a table.
-  { provider: "gemini", modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
-  { provider: "gemini", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
-  { provider: "gemini", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
-  { provider: "gemini", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
+  { provider: "gemini", modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
   // Google Gemini Developer API pricing lists Standard Free Tier
   // input/output as free of charge for the current Flash generations below.
   // Keep them in the shipped decision catalog so importFreeModelsOnly does not
@@ -422,7 +422,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // "非商业化，非盈利" — hence tos: caution.
   { provider: "modelscope", modelId: "Qwen/Qwen3.5-397B-A17B", displayName: "Qwen3.5 397B A17B (ModelScope)", monthlyTokens: 6000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "modelscope-free", tos: "caution", eligibilityGate: "regional-identity" },
   { provider: "modelscope", modelId: "deepseek-ai/DeepSeek-V4-Pro", displayName: "DeepSeek V4 Pro (ModelScope)", monthlyTokens: 6000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "modelscope-free", tos: "caution", eligibilityGate: "regional-identity" },
-  { provider: "monsterapi", modelId: "llama-3-8b-fuse", displayName: "Llama 3 8B Fuse", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "monsterapi", tos: "ambiguous" },
   // evidence: public-page https://morphllm.com/pricing (2026-11-23) — "200 req free every month" ⇒ 200 × 800 =
   // 160K, one pool, in requests. The "First top-up +$ 5 free" bonus is a deposit bonus, not a quota.
   { provider: "morph", modelId: "morph-v3-large", displayName: "morph-v3-large", monthlyTokens: 160000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "morph", tos: "ok" },
@@ -1077,9 +1076,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // The card-free trial lasts 30 days at 1M weighted tokens a day. GPT OSS 120B uses a 1× multiplier.
   { provider: "regolo", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 30_000_000, freeType: "one-time-initial", poolKey: "regolo-trial", tos: "ok", gates: ["new-accounts-only"] },
 
-  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-06)
-  // The recurring allowance starts on day 8: 50,000 tokens per day × 30 days.
-  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 1_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
+  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-31)
+  // The recurring allowance starts on day 2: 30,000 tokens per day × 30 days.
+  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 900_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
 
   // evidence: public-page https://bee.heossi.com/pricing and api-public https://api.bee.heossi.com/bee/v1/models (2026-12-06)
   // The API Free plan refills every five hours and is capped at 2M tokens per month.
@@ -1179,4 +1178,8 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "gonka-broker", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax-M2.7", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
   { provider: "gonka-broker", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek-V4-Flash-0731", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
   { provider: "gonka-broker", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM-5.3-Flash", monthlyTokens: 1_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "gonka-broker-free", tos: "ok", gates: ["phone"] },
+
+  // evidence: public-page https://moondream.ai/pricing (2026-12-25)
+  // Each workspace gets $5 of credit every month. It is a dollar balance, so it counts no tokens here.
+  { provider: "moondream", modelId: "moondream3.1-9B-A2B", displayName: "Moondream 3.1 9B A2B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-credit", poolKey: "moondream", tos: "caution" },
 ];

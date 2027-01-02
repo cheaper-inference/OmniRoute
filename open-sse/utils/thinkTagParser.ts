@@ -30,6 +30,22 @@ const THINK_OPEN_PARTIALS: readonly string[] = Array.from(
   (_, i) => THINK_OPEN.slice(0, i + 1)
 );
 
+interface ThinkBuffer {
+  buffer: string;
+  insideThink: boolean;
+}
+
+interface ThinkState extends ThinkBuffer {
+  enabled: boolean;
+  active: boolean;
+  model?: string;
+}
+
+interface ThinkDelta {
+  reasoningDelta: string | null;
+  contentDelta: string | null;
+}
+
 /**
  * Create the mutable streaming-parse context for one SSE stream.
  * `enabled` decides whether the caller should attempt think-tag parsing at
@@ -42,7 +58,11 @@ const THINK_OPEN_PARTIALS: readonly string[] = Array.from(
  * @param {unknown} provider
  * @param {string} [model]
  */
-export function initThinkState(isPassthroughMode: boolean, provider?: unknown, model?: string) {
+export function initThinkState(
+  isPassthroughMode: boolean,
+  provider?: unknown,
+  model?: string
+): ThinkState {
   return {
     enabled: isPassthroughMode && shouldParseTextualReasoningTags(provider, model),
     insideThink: false,
@@ -69,7 +89,7 @@ export function containsOrMayEndWithThinkOpenTag(value: string): boolean {
  * @param {string} text - Raw output text
  * @returns {boolean}
  */
-export function hasThinkTags(text) {
+export function hasThinkTags(text: string | null | undefined): boolean {
   if (!text) return false;
   return text.includes(THINK_OPEN);
 }
@@ -81,7 +101,10 @@ export function hasThinkTags(text) {
  * @param {string} text - Raw output text
  * @returns {{ reasoning: string|null, content: string }}
  */
-export function extractThinkTags(text) {
+export function extractThinkTags(text: string | null | undefined): {
+  reasoning: string | null;
+  content: string;
+} {
   if (!text || !text.includes(THINK_OPEN)) {
     return { reasoning: null, content: text || "" };
   }
@@ -132,7 +155,7 @@ function consumeSafeTagPrefix(ctx: { buffer: string }, tag: string): string {
  * @param {object} ctx - Mutable context object { insideThink, buffer }
  * @returns {{ reasoningDelta: string|null, contentDelta: string|null }}
  */
-export function processStreamingThinkDelta(delta, ctx) {
+export function processStreamingThinkDelta(delta: string, ctx: ThinkBuffer): ThinkDelta {
   if (!ctx.buffer) ctx.buffer = "";
 
   ctx.buffer += delta;
@@ -185,7 +208,7 @@ export function processStreamingThinkDelta(delta, ctx) {
  * @returns {boolean} true if the delta was parsed for think tags
  */
 export function applyThinkTag(
-  ctx,
+  ctx: ThinkState,
   delta: { content: unknown; reasoning_content?: string }
 ): boolean {
   if (!ctx.enabled || typeof delta?.content !== "string") return false;
@@ -205,7 +228,7 @@ export function applyThinkTag(
  * @param {object} ctx - Mutable context object { insideThink, buffer }
  * @returns {{ reasoningDelta: string|null, contentDelta: string|null }}
  */
-export function flushThinkBuffer(ctx) {
+export function flushThinkBuffer(ctx: ThinkBuffer): ThinkDelta {
   if (!ctx.buffer) return { reasoningDelta: null, contentDelta: null };
 
   const remaining = ctx.buffer;
@@ -241,7 +264,7 @@ export function flushThinkBuffer(ctx) {
  * }|null}
  */
 export function flushThink(
-  ctx,
+  ctx: ThinkState,
   responsesId: string | undefined,
   accReasoning: string,
   accContent: string

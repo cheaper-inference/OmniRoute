@@ -1,0 +1,1 @@
+- **docs:** the CLI integrations guide now says that OpenCode's `google` provider with `baseURL` set to OmniRoute can call `/v1beta/interactions`, which OmniRoute does not serve (404), and shows the OpenAI-compatible provider to use instead

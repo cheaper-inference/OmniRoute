@@ -6,7 +6,12 @@ import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
 } from "@/shared/constants/openRouterPreset";
+import {
+  CODEX_TRANSPORT_VALUES,
+  QODER_CLI_TRANSPORT_VALUES,
+} from "@/shared/constants/connectionTransport";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
+import { hasUnsafeModelIdSyntax } from "@omniroute/open-sse/utils/modelIdSafety.ts";
 import {
   isFixedVibeAcpLocation,
   isMistralVibeTransportMode,
@@ -31,6 +36,11 @@ const REQUEST_DEFAULT_SERVICE_TIER_VALUES = new Set([
 ]);
 const CODEX_FINGERPRINT_MODE_VALUES = new Set(["off", "device", "session", "full"]);
 const CODEX_PROMPT_CACHE_KEY_SCOPE_VALUES = new Set(["client", "thread"]);
+// Per-connection transport selectors exposed in the connection edit modal.
+// Values live in src/shared/constants/connectionTransport.ts so the UI selectors,
+// the Zod refinement and the executors cannot drift apart.
+const CODEX_TRANSPORT_SET = new Set<string>(CODEX_TRANSPORT_VALUES);
+const QODER_CLI_TRANSPORT_SET = new Set<string>(QODER_CLI_TRANSPORT_VALUES);
 const CACHE_PASSTHROUGH_VALUES = new Set(["strip", "openai-format", "claude-format"]);
 const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
@@ -77,6 +87,31 @@ function validateBooleanField(value: unknown, key: string, ctx: z.RefinementCtx)
 
 // #6880 — per-connection prompt-cache capability override, extracted so
 // validateProviderSpecificData() stays under the complexity gate.
+// Per-connection model mapping: exact ids or trailing-star patterns -> a safe upstream model id.
+// Split out so validateProviderSpecificData() stays under the complexity gate.
+function validateModelMappingBlock(value: unknown, ctx: z.RefinementCtx): void {
+  const fail = (message: string, extra: Array<string | number> = []) =>
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `providerSpecificData.modelMapping ${message}`,
+      path: ["modelMapping", ...extra],
+    });
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    fail("must be an object of model id -> upstream model id");
+    return;
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > 100) fail("supports at most 100 entries");
+  for (const [key, target] of entries) {
+    if (key.length === 0 || key.length > 200) fail("keys must be 1-200 characters", [key]);
+    if (typeof target !== "string" || target.trim() === "" || target.length > 200) {
+      fail("targets must be non-empty strings up to 200 characters", [key]);
+    } else if (hasUnsafeModelIdSyntax(target.trim())) {
+      fail("targets must not contain path or query syntax", [key]);
+    }
+  }
+}
+
 function validatePeakHourProtectionBlock(value: unknown, ctx: z.RefinementCtx): void {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     ctx.addIssue({
@@ -262,6 +297,10 @@ function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
   });
 }
 
+/**
+ * Zod refinement for `providerSpecificData`: reports an issue on `ctx` for each field with an
+ * invalid shape (GHE URL, `nativeJsonSchema` that is not a boolean, ...).
+ */
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
@@ -344,6 +383,21 @@ export function validateProviderSpecificData(
     });
   }
 
+  for (const key of ["guardrailIdentifier", "guardrailVersion", "guardrailTrace"]) {
+    const value = data[key];
+    if (
+      value !== undefined &&
+      value !== null &&
+      (typeof value !== "string" || value.length > 256)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string up to 256 chars`,
+        path: [key],
+      });
+    }
+  }
+
   const githubCreditLimit = data.githubCreditLimit;
   if (githubCreditLimit !== undefined && !isValidGitHubCreditLimit(githubCreditLimit)) {
     ctx.addIssue({
@@ -415,6 +469,40 @@ export function validateProviderSpecificData(
     }
   }
 
+  const codexTransport = data.codexTransport;
+  if (codexTransport !== undefined && codexTransport !== null) {
+    const normalized =
+      typeof codexTransport === "string" ? codexTransport.trim().toLowerCase() : "";
+    if (!CODEX_TRANSPORT_SET.has(normalized)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "providerSpecificData.codexTransport must be one of http, websocket, app-server",
+        path: ["codexTransport"],
+      });
+    }
+  }
+
+  const qoderCliTransport = data.qoderCliTransport;
+  if (qoderCliTransport !== undefined && qoderCliTransport !== null) {
+    const normalized =
+      typeof qoderCliTransport === "string" ? qoderCliTransport.trim().toLowerCase() : "";
+    if (!QODER_CLI_TRANSPORT_SET.has(normalized)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "providerSpecificData.qoderCliTransport must be one of print, acp",
+        path: ["qoderCliTransport"],
+      });
+    }
+  }
+
+  if (data.nativeJsonSchema !== undefined && typeof data.nativeJsonSchema !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.nativeJsonSchema must be a boolean",
+      path: ["nativeJsonSchema"],
+    });
+  }
+
   const preserveEncryptedReasoning = data.preserveEncryptedReasoning;
   if (preserveEncryptedReasoning !== undefined && typeof preserveEncryptedReasoning !== "boolean") {
     ctx.addIssue({
@@ -445,6 +533,14 @@ export function validateProviderSpecificData(
     });
   }
 
+  if (data.noLog !== undefined && typeof data.noLog !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.noLog must be a boolean",
+      path: ["noLog"],
+    });
+  }
+
   const blockExtraUsage = data.blockExtraUsage;
   if (data.allowPaidCredits !== undefined && typeof data.allowPaidCredits !== "boolean") {
     ctx.addIssue({
@@ -464,6 +560,11 @@ export function validateProviderSpecificData(
   const peakHourProtection = data.peakHourProtection;
   if (peakHourProtection !== undefined && peakHourProtection !== null) {
     validatePeakHourProtectionBlock(peakHourProtection, ctx);
+  }
+
+  const modelMapping = data.modelMapping;
+  if (modelMapping !== undefined && modelMapping !== null) {
+    validateModelMappingBlock(modelMapping, ctx);
   }
 
   const autoFetchModels = data.autoFetchModels;
@@ -662,6 +763,7 @@ export function validateProviderSpecificData(
     "qwenCloudSecToken",
     "volcConsoleCookie",
     "xiaomiMimoConsoleCookie",
+    "museConsoleSession",
   ] as const) {
     const value = data[key];
     if (value !== undefined && value !== null && typeof value !== "string") {
@@ -678,6 +780,22 @@ export function validateProviderSpecificData(
         path: [key],
       });
     }
+  }
+
+  const museTeamId = data.museTeamId;
+  if (museTeamId !== undefined && museTeamId !== null && typeof museTeamId !== "string") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.museTeamId must be a string",
+      path: ["museTeamId"],
+    });
+  }
+  if (typeof museTeamId === "string" && museTeamId.length > 1000) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.museTeamId must be at most 1000 characters",
+      path: ["museTeamId"],
+    });
   }
 
   for (const key of [
@@ -924,4 +1042,33 @@ export function validateProviderSpecificData(
       });
     }
   }
+
+  validateStreamReadinessTimeout(data.streamReadinessTimeoutMs, ctx);
+}
+
+function isBoundedTimeoutMs(value: unknown): boolean {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_PROVIDER_SPECIFIC_TIMEOUT_MS
+  );
+}
+
+// First-event window for this connection: one integer for every model, or a map
+// keyed by `provider/model`, `model` or `*` (open-sse resolveConnectionStreamReadinessTimeoutMs).
+function validateStreamReadinessTimeout(value: unknown, ctx: z.RefinementCtx): void {
+  if (value === undefined || value === null) return;
+  const isMap = typeof value === "object" && !Array.isArray(value);
+  const valid = isMap
+    ? Object.entries(value as Record<string, unknown>).every(
+        ([key, ms]) => key.trim().length > 0 && isBoundedTimeoutMs(ms)
+      )
+    : isBoundedTimeoutMs(value);
+  if (valid) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.streamReadinessTimeoutMs must be an integer between 1 and ${MAX_PROVIDER_SPECIFIC_TIMEOUT_MS}, or an object mapping model ids (or "*") to such integers`,
+    path: ["streamReadinessTimeoutMs"],
+  });
 }

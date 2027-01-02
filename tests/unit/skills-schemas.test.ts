@@ -44,3 +44,17 @@ test("SkillConfigSchema applies defaults for execution settings", () => {
     assert.equal(result.data.maxRetries, 3);
   }
 });
+
+test("SkillConfigSchema preserves disabled execution and explicit zero retries", () => {
+  const config = {
+    enabled: false,
+    mode: SkillMode.MANUAL,
+    allowedSkills: [],
+    timeout: 1,
+    maxRetries: 0,
+  };
+
+  assert.deepEqual(SkillConfigSchema.parse(config), config);
+  assert.equal(SkillConfigSchema.safeParse({ ...config, timeout: 0 }).success, false);
+  assert.equal(SkillConfigSchema.safeParse({ ...config, maxRetries: -1 }).success, false);
+});

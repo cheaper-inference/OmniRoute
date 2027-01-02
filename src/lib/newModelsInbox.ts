@@ -29,20 +29,32 @@ export interface NewModelsInbox {
   groups: NewModelsInboxGroup[];
 }
 
+function isSyncListing(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isModelObject(value: unknown): value is {
+  id?: unknown;
+  pricing?: unknown;
+  isFree?: unknown;
+  tags?: unknown;
+} {
+  return value !== null && typeof value === "object";
+}
+
 function toObservedModel(providerId: string, raw: unknown): ObservedModel | null {
   if (typeof raw === "string") {
     return raw.trim() ? { modelId: raw, isFree: isFreeModel(providerId, { id: raw }) } : null;
   }
-  if (!raw || typeof raw !== "object") return null;
-  const record = raw as Record<string, unknown>;
-  if (typeof record.id !== "string" || !record.id.trim()) return null;
+  if (!isModelObject(raw)) return null;
+  if (typeof raw.id !== "string" || !raw.id.trim()) return null;
   return {
-    modelId: record.id,
+    modelId: raw.id,
     isFree: isFreeModel(providerId, {
-      id: record.id,
-      pricing: record.pricing,
-      isFree: record.isFree === true,
-      tags: record.tags,
+      id: raw.id,
+      pricing: raw.pricing,
+      isFree: raw.isFree === true,
+      tags: raw.tags,
     }),
   };
 }
@@ -53,14 +65,14 @@ function toObservedModel(providerId: string, raw: unknown): ObservedModel | null
  */
 export function recordSyncedModelsForInbox(providerId: string, models: unknown): void {
   try {
-    if (!providerId || !Array.isArray(models)) return;
+    if (!providerId || !isSyncListing(models)) return;
     const observed: ObservedModel[] = [];
     for (const raw of models) {
       const model = toObservedModel(providerId, raw);
       if (model) observed.push(model);
     }
     reconcileSeenModels(providerId, observed);
-  } catch (error) {
+  } catch (error: unknown) {
     console.warn(
       `[NewModelsInbox] Failed to record synced models for ${providerId}:`,
       error instanceof Error ? error.name : "unknown error"

@@ -84,12 +84,41 @@ const AI_FOOTER_RE =
   /(generated (?:with|by)\s+\[?(?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf|an? ai)|made with (?:claude|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider|windsurf)|🤖 generated with|^\s*claude-session:|^\s*codex-session:|^\s*(?:ai|llm)-generated\s*:)/i;
 
 /**
+ * Prose removed from a line before the footer test: "table made with cursor pagination", and the
+ * phrase quoted to talk about it (`a "Made with Cursor" footer still fails`). Whatever else is on
+ * the line stays scanned. Case-sensitive on purpose: "Made with Claude Opus 5" is a footer.
+ */
+const MADE_WITH_PROSE_RE =
+  /\bmade with cursor (?:pagination|position|movement|events?|styles?)\b|["“][Mm]ade with [^"”]{1,40}["”] [a-z]/g;
+
+/** `git commit -v` appends a diff below this scissors line; it is not commit metadata. */
+const GIT_VERBOSE_SCISSORS_RE = /^#?\s*-{24} >8 -{24}$/;
+
+function stripGitVerboseScissors(text) {
+  const lines = text.split(/\r?\n/);
+  const scissors = lines.findIndex((line) => GIT_VERBOSE_SCISSORS_RE.test(line.trim()));
+  if (scissors === -1) return text;
+  // Strip only what git itself will truncate: in verbose mode git writes the scissors
+  // followed by hint comment lines and the uncommented staged diff. A literal scissors
+  // line typed into `-m` or the editor is RETAINED in the commit (cleanup=whitespace),
+  // so everything below it stays commit metadata and must be scanned.
+  const firstPayload = lines
+    .slice(scissors + 1)
+    .find((line) => line.trim() && !line.trim().startsWith("#"));
+  if (firstPayload && firstPayload.trimStart().startsWith("diff --git ")) {
+    return lines.slice(0, scissors).join("\n");
+  }
+  return text;
+}
+
+/**
  * Return the offending lines of one message (empty array = clean).
  * Exported for the unit test; pure function of the text.
  */
-export function findAiAttribution(text) {
+export function findAiAttribution(text, { stripGitVerboseScissors: stripScissors = false } = {}) {
   const hits = [];
-  for (const raw of text.split(/\r?\n/)) {
+  const scanText = stripScissors ? stripGitVerboseScissors(text) : text;
+  for (const raw of scanText.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const trailer = line.match(
@@ -105,7 +134,7 @@ export function findAiAttribution(text) {
         continue;
       }
     }
-    if (AI_FOOTER_RE.test(line)) hits.push(line);
+    if (AI_FOOTER_RE.test(line.replace(MADE_WITH_PROSE_RE, ""))) hits.push(line);
   }
   return hits;
 }
@@ -212,7 +241,12 @@ export function main(argv = process.argv.slice(2)) {
       );
   }
   if (a.messageFile)
-    report("commit message", findAiAttribution(fs.readFileSync(a.messageFile, "utf8")));
+    report(
+      "commit message",
+      findAiAttribution(fs.readFileSync(a.messageFile, "utf8"), {
+        stripGitVerboseScissors: true,
+      })
+    );
   if (a.prTitle) report("PR title", findAiAttribution(a.prTitle));
   if (a.prBodyFile && fs.existsSync(a.prBodyFile))
     report("PR body", findAiAttribution(fs.readFileSync(a.prBodyFile, "utf8")));

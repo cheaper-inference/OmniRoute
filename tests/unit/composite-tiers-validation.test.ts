@@ -129,3 +129,33 @@ test("validateCompositeTiersConfig rejects fallback cycles", () => {
     },
   ]);
 });
+
+test("tier errors keep raw field names before checking normalized fallback references", () => {
+  const result = validateCompositeTiersConfig(
+    createComboInput({
+      config: {
+        compositeTiers: {
+          defaultTier: " primary ",
+          tiers: {
+            " primary ": { stepId: " step-primary ", fallbackTier: " missing " },
+            broken: null,
+            backup: { stepId: "step-primary" },
+          },
+        },
+      },
+    })
+  );
+
+  assert.equal(result.success, false);
+  assert.deepEqual(result.error.details, [
+    { field: "config.compositeTiers.tiers.broken", message: "tier config must be an object" },
+    {
+      field: "config.compositeTiers.tiers.backup.stepId",
+      message: 'stepId "step-primary" is already assigned to tier "primary"',
+    },
+    {
+      field: "config.compositeTiers.tiers.primary.fallbackTier",
+      message: 'fallbackTier "missing" does not exist in tiers',
+    },
+  ]);
+});

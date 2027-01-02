@@ -1,0 +1,1 @@
+- **Claude:** a 403 `permission_error` that refuses one model (`model: ...`, or an access grant) no longer bans the connection; only that model rests on it.

@@ -15,6 +15,8 @@
  * test-and-set behavior (probe result writes `active`/`inactive`).
  */
 
+type ProxyHealthEnv = NodeJS.ProcessEnv | { PROXY_HEALTH_AUTO_DEACTIVATE?: string };
+
 /**
  * Resolve the status an automated health probe should WRITE for a proxy, or
  * `null` to leave the status untouched (the default). Pure + unit-testable.
@@ -24,7 +26,7 @@
  */
 export function resolveHealthCheckStatusWrite(
   alive: boolean,
-  env: { PROXY_HEALTH_AUTO_DEACTIVATE?: string } = process.env
+  env: ProxyHealthEnv = process.env
 ): "active" | "inactive" | null {
   if ((env.PROXY_HEALTH_AUTO_DEACTIVATE ?? "").trim().toLowerCase() !== "true") {
     // Default: never let an automated probe change a proxy's status.
@@ -34,8 +36,6 @@ export function resolveHealthCheckStatusWrite(
 }
 
 /** True when automated probes are allowed to write proxy status (opt-in). */
-export function isProxyHealthAutoDeactivateEnabled(
-  env: { PROXY_HEALTH_AUTO_DEACTIVATE?: string } = process.env
-): boolean {
+export function isProxyHealthAutoDeactivateEnabled(env: ProxyHealthEnv = process.env): boolean {
   return (env.PROXY_HEALTH_AUTO_DEACTIVATE ?? "").trim().toLowerCase() === "true";
 }

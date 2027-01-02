@@ -19,10 +19,7 @@ import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
 import type { VideoMediaSink } from "@omniroute/open-sse/handlers/videoGeneration/job.ts";
 import { resolveVideoCredentialProvider } from "@omniroute/open-sse/handlers/videoGeneration/googleFlow.ts";
-import {
-  getProviderCredentialsWithQuotaPreflight,
-  clearRecoveredProviderState,
-} from "@/sse/services/auth";
+import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import {
   isKeyScopeBlockedCredentials,
@@ -33,6 +30,7 @@ import { handleVideoGeneration } from "@omniroute/open-sse/handlers/videoGenerat
 import {
   isMediaGenerationFailure,
   promptRequiredResponse,
+  resolveMediaBillingDuration,
   successfulMediaGenerationResponse,
 } from "@/app/api/v1/_shared/mediaGenerationRoute";
 import type { MediaGenerationResultLike } from "@/app/api/v1/_shared/mediaGenerationRoute";
@@ -48,6 +46,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import * as logger from "@/sse/utils/logger";
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
+import { clearErrorAfterMediaSuccess } from "./mediaRecovery.ts";
 
 /**
  * Execute a full combo strategy for a video generation request.
@@ -84,20 +83,6 @@ async function loadScopedVideoComboTargets(comboName: string, keyScope?: ComboKe
   const scoped = await scopeComboTargetsForKey(resolvedTargets, keyScope, comboName);
   if (scoped.rejection) return scoped.rejection;
   return { projected, targets: scoped.targets, allowedConnections: scoped.allowedConnections };
-}
-
-/**
- * Clear the connection's old error after a success. The video is already paid
- * for, so a failed write is only logged: throwing would discard the result and
- * submit the request to the next target.
- */
-async function clearOldConnectionError(credentials: unknown, log: typeof logger): Promise<void> {
-  try {
-    await clearRecoveredProviderState(credentials);
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    log.warn("VIDEO", `Could not clear the connection's old error: ${reason}`);
-  }
 }
 
 export async function executeVideoCombo(
@@ -151,6 +136,7 @@ export async function executeVideoCombo(
   let lastError: { status: number; error: string } | null = null;
   let terminalError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
+  let stopFallback = false;
 
   const runTarget = async (modelStr: string, resolved: VideoModelTarget): Promise<void> => {
     try {
@@ -285,7 +271,7 @@ export async function executeVideoCombo(
       });
 
       if (!isMediaGenerationFailure(result)) {
-        await clearOldConnectionError(credentials, log);
+        await clearErrorAfterMediaSuccess(credentials, "VIDEO", log);
         // Attach the selected provider/model to a shared closure so the
         // success path after the loop can construct the response.
         selectedProvider = targetProvider;
@@ -302,6 +288,11 @@ export async function executeVideoCombo(
           : "Video generation failed";
       const failure = { status, error: `[${targetProvider}] ${error}` };
       lastError = failure;
+      if ("stopFallback" in result && result.stopFallback === true) {
+        terminalError = failure;
+        stopFallback = true;
+        return;
+      }
 
       // Terminal failures (400 bad model, 401 missing key, 403 banned) are the
       // most actionable signal when every target fails — keep one aside so it
@@ -339,17 +330,17 @@ export async function executeVideoCombo(
   });
   for (const { modelStr, resolved } of orderedTargets) {
     await runTarget(modelStr, resolved);
-    if (selectedResult) break;
+    if (selectedResult || stopFallback) break;
   }
 
   if (selectedResult) {
     return successfulMediaGenerationResponse({
-      result: { data: selectedResult.data },
+      result: { data: selectedResult.data, costUsd: selectedResult.costUsd },
       billingMode: "video",
       provider: selectedProvider,
       model: selectedModel,
       startTime,
-      duration: body.duration,
+      duration: resolveMediaBillingDuration(selectedResult, body.duration),
       strategy,
       fallbackAttempts: selectedFallbackCount,
       apiKeyId: auth.policy?.apiKeyInfo?.id,

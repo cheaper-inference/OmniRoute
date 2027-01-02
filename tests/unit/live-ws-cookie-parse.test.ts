@@ -35,8 +35,11 @@ test("getCookieValueFromHeader returns null when the cookie is absent", () => {
 });
 
 test("getCookieValueFromHeader URL-decodes the value", () => {
-  assert.equal(
-    getCookieValueFromHeader({ cookie: "x=1; auth_token=a%20b" }, "auth_token"),
-    "a b"
-  );
+  assert.equal(getCookieValueFromHeader({ cookie: "x=1; auth_token=a%20b" }, "auth_token"), "a b");
+});
+
+test("getCookieValueFromHeader reads a value that cannot be decoded as no cookie", () => {
+  for (const value of ["%", "%zz", "abc%E0%A4%A"]) {
+    assert.equal(getCookieValueFromHeader({ cookie: `auth_token=${value}` }, "auth_token"), null);
+  }
 });

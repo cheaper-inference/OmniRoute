@@ -558,3 +558,27 @@ test("handleUcVideoGeneration rejects an empty prompt with 400 (both surfaces)",
   assert.equal(result.success, false);
   assert.equal(result.status, 400);
 });
+
+test("extractUcDirectVideo prefers the first nonempty data URL and keeps job fields", () => {
+  assert.deepEqual(
+    extractUcDirectVideo({
+      data: [null, { url: 1 }, { url: "" }, { url: "first" }, { url: "second" }],
+      url: "top",
+      video_url: "alternate",
+      video: { url: "nested" },
+      output: "last",
+      status: "done",
+      id: "job",
+    }),
+    { url: "first", status: "done", requestId: "job" }
+  );
+});
+
+test("extractUcDirectVideo skips invalid URLs without adding an undefined field", () => {
+  assert.deepEqual(
+    extractUcDirectVideo({ url: "", video_url: 5, video: { url: "nested" }, output: "last" }),
+    { url: "nested" }
+  );
+  assert.deepEqual(extractUcDirectVideo({ video: { url: "" }, output: "last" }), { url: "last" });
+  assert.deepEqual(extractUcDirectVideo({ output: "", status: "pending" }), { status: "pending" });
+});

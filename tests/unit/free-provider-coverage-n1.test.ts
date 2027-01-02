@@ -57,7 +57,7 @@ test("N1 rows and contributions match the expectations", () => {
   const boost = FREE_TIER_BOOSTS["septor-free"];
   assert.equal(boost?.provider, "septor");
   assert.equal(boost?.gate, "deposit");
-  assert.equal(boost?.boostMonthlyTokens, 4_800_000);
+  assert.equal(boost?.boostMonthlyTokens, 3_600_000);
 });
 
 test("only official, eligible keyless providers from the wave can reach one-click setup", () => {

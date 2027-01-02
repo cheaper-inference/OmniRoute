@@ -16,10 +16,12 @@ import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { normalizeOpenAICompatibleFinishReason } from "../../utils/finishReason.ts";
+import { geminiReplyHasOutput, geminiReplyOf } from "../../utils/geminiJsonOutput.ts";
 import { evaluateResponseValidation, type ResponseValidationConfig } from "./responseValidation.ts";
 import { getReasoningTokens } from "../../../src/lib/usage/tokenAccounting.ts";
 import { REASONING_BUFFER_MIN_TRIGGER } from "../reasoningTokenBuffer.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../../translator/helpers/responsesTerminalStatus.ts";
+import { emptyTurnFailure } from "./emptyTurnFailover.ts";
 import type { ComboRetryAfter } from "./types.ts";
 import {
   asObject,
@@ -56,6 +58,67 @@ import {
  */
 function isTinyBudgetTruncation(completionTokens: number): boolean {
   return completionTokens > 0 && completionTokens < REASONING_BUFFER_MIN_TRIGGER;
+}
+
+function hasMeaningfulErrorField(json: Record<string, unknown>): boolean {
+  const rawError = json.error;
+  return (
+    (typeof rawError === "string" && rawError.length > 0) ||
+    (!!rawError && typeof rawError === "object" && Object.keys(rawError).length > 0)
+  );
+}
+
+function hasVisibleContentPart(part: unknown): boolean {
+  if (!isRecord(part)) return false;
+  if (typeof part.text === "string" && part.text.trim().length > 0) return true;
+  return part.type === "image_url" || part.type === "input_audio" || part.type === "file";
+}
+
+function hasVisibleContent(content: unknown): boolean {
+  if (Array.isArray(content)) return content.some(hasVisibleContentPart);
+  if (content === null || content === undefined || content === "") return false;
+  return typeof content !== "string" || content.trim().length > 0;
+}
+
+function isReasoningOnlyMessage(message: Record<string, unknown>): boolean {
+  if (hasVisibleContent(message.content)) return false;
+  const reasoningContent = message.reasoning_content ?? message.reasoning;
+  if (typeof reasoningContent !== "string" || reasoningContent.trim().length === 0) return false;
+  const toolCalls = message.tool_calls;
+  return !((Array.isArray(toolCalls) && toolCalls.length > 0) || isRecord(message.function_call));
+}
+
+function extractReasoningOnlyChoice(json: Record<string, unknown>): Record<string, unknown> | null {
+  if (hasMeaningfulErrorField(json)) return null;
+  const choices = json.choices;
+  if (!Array.isArray(choices) || !isRecord(choices[0])) return null;
+  const message = choices[0].message || choices[0].delta;
+  return isRecord(message) && isReasoningOnlyMessage(message) ? choices[0] : null;
+}
+
+/**
+ * Issue #3587 / #12659: Detect reasoning-budget exhaustion on an OpenAI-shape
+ * JSON completion. Returns `"tiny_probe"` for tiny capability probes, a reason
+ * string for real truncation, or `null` otherwise.
+ */
+function detectReasoningTruncation(json: Record<string, unknown>): "tiny_probe" | string | null {
+  const firstChoice = extractReasoningOnlyChoice(json);
+  if (!firstChoice) return null;
+  const finishReason =
+    typeof firstChoice.finish_reason === "string" ? firstChoice.finish_reason : "";
+  const usage = isRecord(json.usage) ? json.usage : undefined;
+  const completionTokens = usage ? Number(usage.completion_tokens) || 0 : 0;
+  if (finishReason === "length" || finishReason === "max_tokens") {
+    return isTinyBudgetTruncation(completionTokens)
+      ? "tiny_probe"
+      : `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`;
+  }
+  if (!usage || finishReason === "stop" || completionTokens <= 0) return null;
+  const reasoningTokens = getReasoningTokens(usage);
+  if (reasoningTokens < completionTokens * 0.9) return null;
+  return isTinyBudgetTruncation(completionTokens)
+    ? "tiny_probe"
+    : `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`;
 }
 
 /**
@@ -116,28 +179,44 @@ const EXHAUSTION_MARKER_PATTERN =
 // Issue #19278: some providers (observed: Pollinations) go further — the billing
 // error IS the assistant content of an otherwise clean 200 completion ("The
 // account behind this API key doesn't have enough credits"). The envelope check
-// above cannot see it. This pattern is deliberately NARROWER than the envelope
-// one: billing-action phrases only ("enough credits", "top up", "purchase
-// credits"), never generic terms like "quota" or "insufficient credits" that
-// also appear in legitimate explanatory prose (the #6427 control case must keep
-// passing). It is additionally gated on absent/zero completion_tokens, so real
-// generated prose — which always carries usage — cannot trip it.
-const CONTENT_EXHAUSTION_PATTERN =
-  /\b(enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance\s+(is\s+)?(too\s+low|exhausted|empty)|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
-
-// The streaming rejection needs text that says the account lacks credits. Action
-// phrases alone ("please top up", "purchase credits", "recharge your account") also
-// appear in short help answers, so only CONTENT_EXHAUSTION_PATTERN (the non-streaming
-// check) keeps them.
-const MASKED_STREAM_LACKS_CREDITS_PATTERN =
+// above cannot see it. This pattern requires an explicit account-exhaustion
+// statement, never action-only billing guidance: "please top up" and "purchase
+// credits" also appear in legitimate help text. It is additionally gated on
+// absent/zero completion_tokens and on the short notice window below, so real
+// generated prose cannot trip it.
+const MASKED_BILLING_LACKS_CREDITS_PATTERN =
   /(?:\bnot|n['’]t)\s+(?:have\s+)?enough\s+credits?\b|\bcredit\s+balance\s+(?:is\s+)?(?:too\s+low|exhausted|empty)\b|\bout\s+of\s+funds\b/i;
 
-// Issue #20528 (streaming twin of #19278): a masked billing notice is a short
-// canned message (the observed Pollinations text is ~230 chars). Genuine prose
-// grows past this bound and releases the deferred content verdict — the same
-// anti-false-positive contract as FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461),
-// with headroom for longer provider wordings.
-const MASKED_STREAM_NOTICE_MAX = 512;
+// Issues #19278/#20528: a masked billing notice is a short canned message (the
+// observed Pollinations text is ~230 chars). Genuine prose grows past this
+// bound and releases the deferred content verdict — the same anti-false-positive
+// contract as FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461), with headroom for
+// longer provider wordings.
+const MASKED_BILLING_NOTICE_MAX = 512;
+const MASKED_BILLING_CONTENT_REASON = "upstream exhaustion marker in assistant content";
+
+// Conditional or hypothetical framing ("if you don't have enough credits…") is the
+// assistant giving advice, not the upstream declaring the account empty: an upstream
+// that has already decided the account is exhausted does not hedge. Usage-less
+// conditional advice is still rejected per-request (non-streaming), but it must never
+// carry the quota metadata that skips the account for the rest of the request.
+const CONDITIONAL_INTRODUCER_RE =
+  /\b(?:if|when|whenever|unless|in\s+case|assuming|suppose|should)\b/i;
+
+/**
+ * True only when the lacks-credits match stands as a direct declarative statement —
+ * not inside a conditional clause introduced since the last sentence boundary.
+ */
+function isDirectExhaustionStatement(text: string): boolean {
+  const match = MASKED_BILLING_LACKS_CREDITS_PATTERN.exec(text);
+  if (!match) return false;
+  const clause =
+    text
+      .slice(0, match.index)
+      .split(/[.!?;]+/)
+      .pop() ?? "";
+  return !CONDITIONAL_INTRODUCER_RE.test(clause);
+}
 
 // The deferral itself must stay narrow: ordinary short answers are committed
 // immediately even when an upstream error follows them in the same parse pass.
@@ -179,28 +258,26 @@ function isUsageOnlyChunk(parsed: Record<string, unknown>): boolean {
 }
 
 function appendMaskedBillingText(state: MaskedBillingPeekState, text: string): void {
-  if (state.text.length >= MASKED_STREAM_NOTICE_MAX) return;
-  state.text += text.slice(0, MASKED_STREAM_NOTICE_MAX - state.text.length);
+  if (state.text.length >= MASKED_BILLING_NOTICE_MAX) return;
+  state.text += text.slice(0, MASKED_BILLING_NOTICE_MAX - state.text.length);
 }
 
 function canHoldMaskedBillingText(state: MaskedBillingPeekState): boolean {
   return (
     state.text.length > 0 &&
-    state.text.length < MASKED_STREAM_NOTICE_MAX &&
+    state.text.length < MASKED_BILLING_NOTICE_MAX &&
     MASKED_STREAM_NOTICE_HINT_PATTERN.test(state.text) &&
     !state.hasPositiveCompletionUsage
   );
 }
 
-function buildMaskedBillingFailure(text: string): StreamingUpstreamFailure {
-  const snippet = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+function buildMaskedBillingFailure(): StreamingUpstreamFailure {
   return {
     status: 402,
     type: "insufficient_quota",
     code: "credits_exhausted",
-    message: sanitizeErrorMessage(
-      `upstream exhaustion marker in streamed assistant content: ${snippet}`
-    ).slice(0, 300),
+    // Fixed diagnostic only: the assistant text can identify the tenant/account.
+    message: MASKED_BILLING_CONTENT_REASON,
     requestScoped: false,
     retryable: false,
   };
@@ -211,10 +288,10 @@ function maskedBillingFailureForPass(
   hasTerminalEvidence: boolean
 ): StreamingUpstreamFailure | null {
   if (!state.holdInCurrentPass || !hasTerminalEvidence) return null;
-  if (state.hasPositiveCompletionUsage || !MASKED_STREAM_LACKS_CREDITS_PATTERN.test(state.text)) {
+  if (state.hasPositiveCompletionUsage || !isDirectExhaustionStatement(state.text)) {
     return null;
   }
-  return buildMaskedBillingFailure(state.text);
+  return buildMaskedBillingFailure();
 }
 
 interface SsePeekFrameContext {
@@ -327,10 +404,21 @@ function extractEnvelopeErrorText(json: Record<string, unknown>): string | null 
 interface SseLifecycleFlags {
   hasMessageStart: boolean;
   hasContentBlock: boolean;
+  hasNonThinkingContentBlock: boolean;
   hasRealContent: boolean;
   hasLifecycleEnd: boolean;
   hasMessageStop: boolean;
   stopReason: string | null;
+}
+
+function isThinkingBlockStart(parsed: Record<string, unknown>): boolean {
+  const blockType = asObject(parsed, "content_block")?.type;
+  return blockType === "thinking" || blockType === "redacted_thinking";
+}
+
+function isThinkingBlockDelta(parsed: Record<string, unknown>): boolean {
+  const deltaType = asObject(parsed, "delta")?.type;
+  return deltaType === "thinking_delta" || deltaType === "signature_delta";
 }
 
 /**
@@ -431,11 +519,13 @@ function applySseLifecycleEvent(
       return false;
     case "content_block_start":
       flags.hasContentBlock = true;
+      if (!isThinkingBlockStart(parsed)) flags.hasNonThinkingContentBlock = true;
       if (!contentBlockStartIsRealSignal(parsed)) return false;
       flags.hasRealContent = true;
       return true;
     case "content_block_delta":
       flags.hasContentBlock = true;
+      if (!isThinkingBlockDelta(parsed)) flags.hasNonThinkingContentBlock = true;
       if (!contentBlockDeltaIsRealSignal(parsed)) return false;
       flags.hasRealContent = true;
       return true;
@@ -507,39 +597,6 @@ function claudeJsonHasContent(
   });
 }
 
-function geminiPartHasContent(part: unknown): boolean {
-  if (!isRecord(part)) return false;
-  return (
-    hasText(part.text) ||
-    isRecord(part.functionCall) ||
-    isRecord(part.executableCode) ||
-    isRecord(part.codeExecutionResult) ||
-    hasText(asObject(part, "inlineData")?.data) ||
-    hasText(asObject(part, "inline_data")?.data) ||
-    hasText(asObject(part, "fileData")?.fileUri)
-  );
-}
-
-function geminiJsonHasContent(json: Record<string, unknown>): boolean {
-  const blockReason = asObject(json, "promptFeedback")?.blockReason;
-  if (normalizeOpenAICompatibleFinishReason(blockReason) === "content_filter") return true;
-  if (!Array.isArray(json.candidates)) return false;
-  return json.candidates.some((candidate: unknown) => {
-    if (!isRecord(candidate)) return false;
-    const finish = normalizeOpenAICompatibleFinishReason(candidate.finishReason);
-    const parts = asObject(candidate, "content")?.parts;
-    return (
-      finish === "content_filter" ||
-      finish === "length" ||
-      (Array.isArray(parts) && parts.some(geminiPartHasContent))
-    );
-  });
-}
-
-function isGeminiJson(json: Record<string, unknown>): boolean {
-  return Array.isArray(json.candidates) || isRecord(json.promptFeedback);
-}
-
 function isEmptyAlternativeJson(
   json: Record<string, unknown>,
   permitsEmptyTurn: () => boolean
@@ -547,10 +604,8 @@ function isEmptyAlternativeJson(
   if (Array.isArray(json.content)) {
     return !claudeJsonHasContent(json.content, json.stop_reason, permitsEmptyTurn);
   }
-  if (isGeminiJson(json)) return !geminiJsonHasContent(json);
-  if (isRecord(json.response) && isGeminiJson(json.response)) {
-    return !geminiJsonHasContent(json.response);
-  }
+  const geminiReply = geminiReplyOf(json);
+  if (geminiReply) return !geminiReplyHasOutput(geminiReply);
   if ("text" in json) return !hasText(json.text);
   // Keep other structured payloads (for example embeddings) opaque to the chat quality gate.
   return Object.keys(json).length === 0;
@@ -561,6 +616,13 @@ export interface ResponseQualityResult {
   reason?: string;
   clonedResponse?: Response;
   upstreamFailure?: StreamingUpstreamFailure;
+  /**
+   * True when the rejection is caused by the caller's request shape/budget
+   * (e.g. tight `max_tokens` exhausted by reasoning) rather than upstream
+   * model or connection health. Combos still fail over for this request, but
+   * must not record a model lockout or replay the same provider/model.
+   */
+  requestScoped?: boolean;
 }
 
 function classifyStreamingUpstreamFailure(parsed: unknown): StreamingUpstreamFailure | null {
@@ -706,6 +768,7 @@ export async function validateResponseQuality(
     const sse: SseLifecycleFlags = {
       hasMessageStart: false,
       hasContentBlock: false,
+      hasNonThinkingContentBlock: false,
       hasRealContent: false,
       hasLifecycleEnd: false,
       hasMessageStop: false,
@@ -981,7 +1044,7 @@ export async function validateResponseQuality(
             // A refusal is final on any provider: the client must see it.
             if (
               sse.hasMessageStop &&
-              !sse.hasContentBlock &&
+              !sse.hasNonThinkingContentBlock &&
               (sse.stopReason === "refusal" ||
                 (permitsEmptyTurn() &&
                   (sse.stopReason === "end_turn" || sse.stopReason === "stop_sequence")))
@@ -1243,7 +1306,12 @@ export async function validateResponseQuality(
   if (responseValidation) {
     const verdict = evaluateResponseValidation(json, responseValidation);
     if (!verdict.valid) {
-      return { valid: false, reason: verdict.reason };
+      const truncation = isRecord(json) ? detectReasoningTruncation(json) : null;
+      return {
+        valid: false,
+        reason: verdict.reason,
+        ...(truncation && truncation !== "tiny_probe" ? { requestScoped: true } : {}),
+      };
     }
   }
 
@@ -1259,10 +1327,7 @@ export async function validateResponseQuality(
   // echo a stub completion alongside the error). Checked unconditionally, before
   // any shape-specific branch, so it can't be shadowed by an otherwise-valid body.
   const rawError = json?.error;
-  const errorIsMeaningful =
-    (typeof rawError === "string" && rawError.length > 0) ||
-    (!!rawError && typeof rawError === "object" && Object.keys(rawError).length > 0);
-  if (errorIsMeaningful) {
+  if (hasMeaningfulErrorField(json)) {
     const envelopeText = extractEnvelopeErrorText(json);
     const errMsg =
       rawError &&
@@ -1281,23 +1346,40 @@ export async function validateResponseQuality(
   }
   {
     // Issue #19278: masked 200 whose billing failure lives inside the assistant
-    // content itself. The narrow CONTENT_EXHAUSTION_PATTERN plus the zero/absent
-    // completion_tokens gate keeps the #6427 anti-false-positive contract —
-    // prose that merely discusses quota/credits always carries real usage.
+    // content itself. The explicit-exhaustion pattern, the zero/absent
+    // completion_tokens gate and the short-notice window keep the #6427
+    // anti-false-positive contract — prose that merely discusses quota/credits
+    // either carries real usage or outgrows the canned-notice window.
     const usage = isRecord(json.usage) ? json.usage : null;
     const completionTokens =
       typeof usage?.completion_tokens === "number" ? (usage.completion_tokens as number) : 0;
     const contentText = extractFirstChoiceText(json);
-    if (completionTokens <= 0 && contentText && CONTENT_EXHAUSTION_PATTERN.test(contentText)) {
-      const snippet = contentText.length > 80 ? `${contentText.slice(0, 80)}…` : contentText;
+    if (
+      completionTokens <= 0 &&
+      contentText &&
+      contentText.length < MASKED_BILLING_NOTICE_MAX &&
+      MASKED_BILLING_LACKS_CREDITS_PATTERN.test(contentText)
+    ) {
+      if (!isDirectExhaustionStatement(contentText)) {
+        // Conditional billing advice: reject this request, but without the structured
+        // quota metadata — the account itself was never declared exhausted.
+        return {
+          valid: false,
+          reason: MASKED_BILLING_CONTENT_REASON,
+        };
+      }
       return {
         valid: false,
-        reason: `upstream exhaustion marker in assistant content: ${snippet}`,
+        reason: MASKED_BILLING_CONTENT_REASON,
+        upstreamFailure: buildMaskedBillingFailure(),
       };
     }
   }
   const modelUnavailable = checkNonStreamingModelUnavailable(json);
   if (modelUnavailable) return modelUnavailable;
+
+  const emptyFailure = emptyTurnFailure(json, permitsEmptyTurn());
+  if (emptyFailure) return { valid: false, reason: emptyFailure };
 
   const choices = json?.choices;
   if (isResponsesJson(json)) {
@@ -1357,26 +1439,7 @@ export async function validateResponseQuality(
   // (multimodal), or null. An empty array [] or an array of empty parts
   // must NOT count as valid content — only arrays with at least one
   // non-empty text/image part do.
-  let hasContent: boolean;
-  if (Array.isArray(content)) {
-    hasContent = content.some(
-      (part) =>
-        !!part &&
-        typeof part === "object" &&
-        ((typeof (part as Record<string, unknown>).text === "string" &&
-          ((part as Record<string, string>).text as string).trim().length > 0) ||
-          (part as Record<string, unknown>).type === "image_url" ||
-          (part as Record<string, unknown>).type === "input_audio" ||
-          (part as Record<string, unknown>).type === "file")
-    );
-  } else {
-    hasContent =
-      (content !== null &&
-        content !== undefined &&
-        content !== "" &&
-        (typeof content !== "string" || content.trim().length > 0)) ||
-      hasReasoningContent;
-  }
+  const hasContent = hasVisibleContent(content) || hasReasoningContent;
   const hasToolCalls =
     (Array.isArray(toolCalls) && toolCalls.length > 0) || isRecord(message.function_call);
 
@@ -1415,49 +1478,9 @@ export async function validateResponseQuality(
   // empty but reasoning_content exists, and usage shows reasoning consumed nearly
   // all completion tokens, treat as invalid so the combo loop retries with more
   // tokens or falls back to a non-reasoning model.
-  const contentIsEmpty = content === null || content === undefined || content === "";
-  if (contentIsEmpty && hasReasoningContent && !hasToolCalls) {
-    // The 90%-of-completion-tokens ratio below is a proxy for "the request was
-    // truncated mid-reasoning" for providers that don't report finish_reason
-    // reliably. When finish_reason IS reported as "length" (or the Anthropic-shape
-    // "max_tokens"), that's a direct, unambiguous signal of truncation — trust it
-    // over the ratio instead of requiring reasoning to also clear 90%. A response
-    // truncated at, say, 60% reasoning still has zero usable content for the
-    // caller. This does not affect the deliberate-tiny-probe case (e.g.
-    // `max_tokens: 1` connectivity pings, see errorClassifier.ts's
-    // LEGIT_EMPTY_OPENAI_FINISH): those produce no reasoning_content at all, so
-    // hasReasoningContent is already false and this branch never runs for them.
-    const finishReason =
-      typeof firstChoice.finish_reason === "string" ? firstChoice.finish_reason : "";
-    const usage = json?.usage as Record<string, unknown> | undefined;
-    const completionTokens = usage ? Number(usage.completion_tokens) || 0 : 0;
-    if (finishReason === "length" || finishReason === "max_tokens") {
-      // #12659: a tiny deliberate capability probe (e.g. `max_tokens: 1`
-      // connectivity/`/model` pings) hits this exact shape on a reasoning
-      // model -- exempt it into the #10281 truncated-200 treatment (pass the
-      // original 200 through unmodified) instead of a genuine quality
-      // failure, so the caller never records a model-lockout for a probe.
-      if (isTinyBudgetTruncation(completionTokens)) return { valid: true };
-      return {
-        valid: false,
-        reason: `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`,
-      };
-    }
-    if (usage && finishReason !== "stop") {
-      const reasoningTokens = getReasoningTokens(usage);
-      // finish_reason "stop" means the model ended on its own (OpenAI, Anthropic,
-      // Z.ai all document this). A high reasoning ratio on a clean stop is normal
-      // for models that cannot disable thinking (Claude Opus 4.7+, GLM-5.3). The
-      // 90% check stays as the fallback when the provider reports no finish_reason.
-      if (completionTokens > 0 && reasoningTokens >= completionTokens * 0.9) {
-        if (isTinyBudgetTruncation(completionTokens)) return { valid: true };
-        return {
-          valid: false,
-          reason: `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`,
-        };
-      }
-    }
-  }
+  const truncation = detectReasoningTruncation(json);
+  if (truncation === "tiny_probe") return { valid: true };
+  if (truncation) return { valid: false, reason: truncation, requestScoped: true };
 
   return {
     valid: true,

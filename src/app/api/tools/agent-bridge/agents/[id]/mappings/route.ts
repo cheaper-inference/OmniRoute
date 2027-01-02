@@ -5,11 +5,7 @@
  */
 import { ALL_TARGETS } from "@/mitm/targets/index";
 import { AgentBridgeMappingPutSchema } from "@/shared/schemas/agentBridge";
-import {
-  getMappingsForAgent,
-  setMappings,
-  syncAgentBridgeMappingsToMitmAlias,
-} from "@/lib/db/agentBridgeMappings";
+import { getMappingsForAgent, setMappings } from "@/lib/db/agentBridgeMappings";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 
@@ -49,9 +45,6 @@ export async function PUT(request: Request, { params }: Params): Promise<Respons
       return createErrorResponse({ status: 404, message: `Agent not found: ${id}` });
     }
     setMappings(id, parsed.data.mappings);
-    // Fix #8656: Sync to mitmAlias in key_value table so the MITM proxy
-    // (server.cjs) reads user-configured mappings during interception.
-    syncAgentBridgeMappingsToMitmAlias(id);
     const mappings = getMappingsForAgent(id);
     return Response.json({ ok: true, mappings });
   } catch (err) {

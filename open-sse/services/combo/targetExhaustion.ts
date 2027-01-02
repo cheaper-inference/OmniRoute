@@ -28,6 +28,7 @@ import {
   isAlibabaModelStudioProvider,
 } from "../alibabaFreeTier.ts";
 import { RateLimitReason } from "../../config/constants.ts";
+import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import { isProviderCircuitOpenResult, isRequestScopedUpstreamFailure } from "./comboPredicates.ts";
 import {
   containsModelUnavailableMessage,
@@ -52,6 +53,13 @@ import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSub
 import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
+import type { ProviderProfile } from "../accountFallback.ts";
+import type { ResponseQualityResult } from "./validateQuality.ts";
+import { readAttemptFailure } from "./attemptFailure.ts";
+import {
+  isQuotaExhaustionFailure,
+  recordQuotaExhaustionClassification,
+} from "./quotaExhaustion.ts";
 
 // Connection-level failure statuses: the provider connection itself is likely bad (upstream
 // unreachable, proxy/gateway error), so remaining same-connection targets are skipped.
@@ -124,6 +132,7 @@ export type ComboExhaustionSets = {
   exhaustedProviders: Set<string>;
   exhaustedConnections: Set<string>;
   transientRateLimitedProviders: Set<string>;
+  opencodeGoPlanLimitedConnections?: Set<string>;
 };
 
 export type ApplyComboTargetExhaustionOptions = {
@@ -164,7 +173,8 @@ export type ComboTargetExhaustionResult = {
    */
   durableExhaustion?:
     | { scope: "provider"; provider: string }
-    | { scope: "connection"; provider: string; connectionId: string };
+    | { scope: "connection"; provider: string; connectionId: string }
+    | { scope: "opencode_go_plan_limit"; provider: string; connectionId: string };
   isModelScopedClaudeQuota: boolean;
   isConnectionScopedClaudeQuota: boolean;
   modelScopedClaudeCooldownMs: number | null;
@@ -317,6 +327,30 @@ export function applyComboTargetExhaustion(
   // can now resolve to "no credentials available" instead of retrying a
   // rate-limited sibling account, which is the intended, safer outcome.
   if (isAgentrouterConnectionQuotaScope(provider, opts.fallbackResult)) {
+    const isOpencodeGoPlanLimit =
+      provider?.toLowerCase() === "opencode-go" &&
+      getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)?.scope ===
+        "connection";
+    if (
+      isOpencodeGoPlanLimit &&
+      effectiveTarget.connectionId &&
+      sets.opencodeGoPlanLimitedConnections
+    ) {
+      sets.opencodeGoPlanLimitedConnections.add(`${provider}:${effectiveTarget.connectionId}`);
+      log.info(
+        tag,
+        `Provider ${provider} connection ${effectiveTarget.connectionId} hit OpenCode Go plan limit — skipping remaining paid targets while keeping free models eligible`
+      );
+      return {
+        ...derived,
+        providerExhausted: true,
+        durableExhaustion: {
+          scope: "opencode_go_plan_limit",
+          provider,
+          connectionId: effectiveTarget.connectionId,
+        },
+      };
+    }
     markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }
@@ -690,6 +724,43 @@ export function markChatGPTSubscriptionSharingQuotaExhaustion(
   if (!isQuota) return false;
   markConnectionScopedQuotaExhaustion(target, opts);
   return true;
+}
+
+/**
+ * Classify the quota refusal carried by an HTTP-200 response that failed quality validation,
+ * for the priority and the round-robin loop alike: the ChatGPT Subscription Sharing frame
+ * (#23854) and a `credits_exhausted` billing notice masked as assistant content (#25215).
+ *
+ * A masked notice skips the account for the current request only: the next one may use it again.
+ */
+export async function markQualityPathQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
+    quality: ResponseQualityResult;
+    /** The envelope the client would receive for this failure; it keeps the classification. */
+    terminal: Response;
+    rawModel: string | null;
+    profile?: ProviderProfile | null;
+    modelStr: string;
+  }
+): Promise<{ chatGptQuotaFailure: boolean; quotaExhausted: boolean }> {
+  const { quality, terminal } = opts;
+  const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(target, {
+    ...opts,
+    status: quality.upstreamFailure?.status ?? 502,
+    errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+    structuredError: quality.upstreamFailure,
+  });
+  const failure = await readAttemptFailure(terminal, opts);
+  const quotaExhausted =
+    chatGptQuotaFailure ||
+    isQuotaExhaustionFailure(failure, target.provider, opts.rawModel, opts.profile);
+  recordQuotaExhaustionClassification(terminal, quotaExhausted);
+  const outOfCredits = terminal.status === 402 || terminal.status === 403;
+  if (quotaExhausted && !chatGptQuotaFailure && outOfCredits && target.connectionId) {
+    markConnectionScopedQuotaExhaustion(target, opts);
+  }
+  return { chatGptQuotaFailure, quotaExhausted };
 }
 
 /**

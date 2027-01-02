@@ -1,4 +1,9 @@
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { endpointKindFromPath } from "@omniroute/open-sse/services/modelAvailabilityEvidence.ts";
+import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "../services/auth";
 import type { CredentialSelectionOptions } from "../services/credentialSelectionOptions";
 import {
@@ -60,12 +65,47 @@ export function selectChatCredentials({
   });
 }
 
-export function canReusePreselectedChatCredentials(
-  credentials: Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] | null | undefined,
+/**
+ * A combo selects an account while it checks a step, and the step resolves its model again
+ * when it is sent. Keep that account only when it belongs to the provider the step is sent to.
+ */
+export async function keepPreselectedOfProvider<T extends { provider?: string | null }>(
+  credentials: T | null | undefined,
+  provider: string
+): Promise<T | null | undefined> {
+  if (!credentials?.provider) return credentials;
+  const pool = await getProviderSearchPool(provider);
+  return pool.includes(credentials.provider) ? credentials : null;
+}
+
+export async function canReusePreselectedChatCredentials(
+  credentials:
+    | (Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] & {
+        connectionId?: string | null;
+        provider?: string | null;
+        useNotRecorded?: boolean;
+      })
+    | null
+    | undefined,
   model: string,
   options: CredentialSelectionOptions
 ) {
-  if (!credentials) return false;
+  // An account chosen by a check has not been counted yet, so the dispatch chooses and counts.
+  if (!credentials || credentials.useNotRecorded) return false;
+  const activeTurn = getActiveAccountQueueTurn();
+  if (
+    activeTurn?.isHeld() &&
+    !accountQueueTurnMatchesConnection(
+      activeTurn,
+      credentials.provider || "",
+      credentials.connectionId,
+      credentials.provider
+    ) &&
+    // The account strategy chose this account before the slot was reserved.
+    !(await activeTurn.moveTo(credentials.connectionId))
+  ) {
+    return false;
+  }
   if (!credentials.modelAvailabilityConnection) return true;
   return isPreselectedModelAvailabilityCurrent(credentials, model, options);
 }

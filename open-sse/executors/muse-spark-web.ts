@@ -1,16 +1,28 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import WebSocket from "ws";
+import { webSocketProxyOptions } from "../utils/webSocketProxy.ts";
 
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
 import { getRotatingApiKey } from "../services/apiKeyRotator.ts";
-import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import {
+  prepareToolMessages,
+  buildToolAwareResult,
+  type OpenAIToolCall,
+} from "../translator/webTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   normalizeSessionCookieHeader,
   normalizeSessionCookieHeaders,
 } from "@/lib/providers/webCookieAuth";
-import { type ParsedMetaAiResponse, isRecord } from "./muse-spark-web/response-parser.ts";
+import {
+  type ParsedMetaAiResponse,
+  applyWsPatchOperations,
+  extractWsSectionsText,
+  isRecord,
+  reconcileStreamDeltas,
+  stripMetaInlineEntities,
+} from "./muse-spark-web/response-parser.ts";
 import {
   _fetchFreshAccessTokenDispatch,
   type AccessTokenResult,
@@ -51,6 +63,8 @@ const META_WS_DGW_VERSION = "5";
 const META_WS_DGW_UUID = "0";
 const META_WS_TIER = "prod";
 const META_WS_INTRO_FRAME_TYPE = 0x0f;
+const WS_IDLE_TIMEOUT_MS = 30_000;
+const WS_FINAL_SNAPSHOT_SETTLE_MS = 1_000;
 const META_AI_ROOT_BRANCH_PATH = "0";
 const META_AI_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -400,91 +414,43 @@ function buildStreamingResponse(
   reasoningDeltas: string[],
   model: string,
   id: string,
-  created: number
+  created: number,
+  toolCalls?: OpenAIToolCall[] | null
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
 
   return new ReadableStream(
     {
       start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [
-                {
-                  index: 0,
-                  delta: { role: "assistant" },
-                  finish_reason: null,
-                  logprobs: null,
-                },
-              ],
-            })
-          )
-        );
+        const enqueue = (
+          delta: Record<string, unknown>,
+          finishReason: "stop" | "tool_calls" | null = null
+        ) => {
+          controller.enqueue(
+            encoder.encode(
+              sseChunk({
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                system_fingerprint: null,
+                choices: [{ index: 0, delta, finish_reason: finishReason, logprobs: null }],
+              })
+            )
+          );
+        };
 
+        enqueue({ role: "assistant" });
         for (const delta of reasoningDeltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { reasoning_content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ reasoning_content: delta });
         }
-
         for (const delta of deltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ content: delta });
         }
-
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
-            })
-          )
-        );
+        if (toolCalls) {
+          enqueue({ tool_calls: toolCalls.map((call, index) => ({ index, ...call })) });
+        }
+        enqueue({}, toolCalls ? "tool_calls" : "stop");
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       },
@@ -720,14 +686,14 @@ async function graphqlPost(
 
 // ─── WS response parser ────────────────────────────────────────────────────────
 
-type WsResponseSection = { view_model?: { primitive?: { text?: string } } };
+type WsResponseSection = Record<string, unknown>;
 
 type WsResponseEvent = {
   type?: "full" | "patch";
   response?: { response_id?: string; sections?: WsResponseSection[] };
   response_id?: string;
   sections?: WsResponseSection[];
-  operations?: Array<{ op?: string; path?: string; value?: string }>;
+  operations?: Array<{ op?: string; path?: string; value?: unknown }>;
 };
 
 function parseWsResponseEvents(payload: string): WsResponseEvent[] {
@@ -814,16 +780,25 @@ async function wsChat(
   const wsUrl = buildWsUrl(authorization, requestId);
 
   return new Promise((resolve) => {
-    const ws = new WebSocketCtor(wsUrl, {
-      headers: {
-        Cookie: cookieHeader,
-        "User-Agent": META_AI_USER_AGENT,
-        Origin: "https://meta.ai",
-      },
-    });
+    let ws: WebSocket;
+    try {
+      ws = new WebSocketCtor(wsUrl, {
+        headers: {
+          Cookie: cookieHeader,
+          "User-Agent": META_AI_USER_AGENT,
+          Origin: "https://meta.ai",
+        },
+        ...webSocketProxyOptions(wsUrl),
+      });
+    } catch (err) {
+      const reason = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
+      resolve({ content: "", deltas: [], error: `WebSocket connect failed: ${reason}` });
+      return;
+    }
     let settled = false;
     let accumulatedText = "";
     let receivedFinalSnapshot = false;
+    const rawSections: string[] = [];
     const contentDeltas: string[] = [];
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let abortHandler: (() => void) | null = null;
@@ -843,35 +818,62 @@ async function wsChat(
 
     const fail = (error: string) => finish({ content: "", deltas: [], error });
 
-    const applyFullSections = (sections: WsResponseSection[] | undefined): boolean => {
-      let sawText = false;
-      for (const section of sections || []) {
-        const text = section?.view_model?.primitive?.text || "";
-        if (!text) continue;
-        sawText = true;
-        if (text !== accumulatedText) {
-          const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
-          if (delta) contentDeltas.push(delta);
-          accumulatedText = text;
-        }
-      }
-      return sawText;
+    const syncAccumulatedText = (): boolean => {
+      const canonical = rawSections
+        .map(stripMetaInlineEntities)
+        .filter((part) => part.length > 0)
+        .join("\n\n");
+      const changed = canonical !== accumulatedText;
+      accumulatedText = reconcileStreamDeltas(contentDeltas, accumulatedText, canonical);
+      return changed;
     };
 
-    // Idle timeout: every frame from Meta re-arms it, so a long thinking turn that keeps streaming is not cut at 30 s.
+    const applyFullSections = (
+      sections: WsResponseSection[] | undefined
+    ): { hasContent: boolean; changed: boolean } => {
+      const extracted = extractWsSectionsText(sections);
+      if (!extracted.some((part) => stripMetaInlineEntities(part).trim().length > 0)) {
+        return { hasContent: false, changed: false };
+      }
+      rawSections.length = 0;
+      rawSections.push(...extracted);
+      return { hasContent: true, changed: syncAccumulatedText() };
+    };
+
+    const handleWsEvent = (evt: WsResponseEvent): boolean => {
+      if (evt.type === "full") {
+        return applyFullSections(evt.response?.sections).changed;
+      }
+      if (evt.type === "patch") {
+        return applyWsPatchOperations(rawSections, evt.operations) && syncAccumulatedText();
+      }
+      const snap = applyFullSections(evt.sections || evt.response?.sections);
+      if (!snap.hasContent) return false;
+      // The final response snapshot arrives without a `type` field, after the
+      // last typed `full`/`patch` event. Switch to the short settle window so
+      // open sockets complete promptly while still absorbing late frames.
+      const transitioned = !receivedFinalSnapshot;
+      receivedFinalSnapshot = true;
+      return transitioned || snap.changed;
+    };
+
+    // Idle timeout: every frame re-arms the 30 s idle timer while streaming so long thinking turns
+    // are not cut off; once the untyped final snapshot has arrived, switch to a short settle window
+    // so open sockets finish promptly instead of stalling 30 s (#24593).
     const armTimeout = () => {
       if (settled) return;
       if (timeout) clearTimeout(timeout);
+      const delayMs =
+        receivedFinalSnapshot && accumulatedText.trim().length > 0
+          ? WS_FINAL_SNAPSHOT_SETTLE_MS
+          : WS_IDLE_TIMEOUT_MS;
       timeout = setTimeout(() => {
-        // Meta can leave the socket open after sending the final answer snapshot
-        // (#22989). Only the untyped final snapshot marks the turn as complete:
-        // a typed `full` event can still be followed by more answer text.
-        if (receivedFinalSnapshot && accumulatedText) {
+        if (receivedFinalSnapshot && accumulatedText.trim().length > 0) {
           finish({ content: accumulatedText, deltas: contentDeltas });
           return;
         }
         fail(`Meta AI WS timed out (readyState=${ws.readyState})`);
-      }, 30000);
+      }, delayMs);
     };
     armTimeout();
     abortHandler = () => fail("Request aborted");
@@ -884,31 +886,16 @@ async function wsChat(
 
     ws.onmessage = (event) => {
       if (settled) return;
-      armTimeout();
+      const wasFinal = receivedFinalSnapshot && accumulatedText.trim().length > 0;
       const raw = wsFrameToString(event.data);
-      if (!raw) return;
-      const events = parseWsResponseEvents(raw);
-      for (const evt of events) {
-        if (evt.type === "full") {
-          applyFullSections(evt.response?.sections);
-        } else if (evt.type === "patch") {
-          const operations = evt.operations || [];
-          for (const op of operations) {
-            if (
-              op.op === "delta" &&
-              op.path === "/sections/0/view_model/primitive/text" &&
-              typeof op.value === "string"
-            ) {
-              contentDeltas.push(op.value);
-              accumulatedText += op.value;
-            }
-          }
-        } else if (applyFullSections(evt.sections || evt.response?.sections)) {
-          // The final response snapshot arrives without a `type` field, after the
-          // last typed `full`/`patch` event. Mark it so the idle timeout can close
-          // the turn successfully instead of discarding the parsed answer.
-          receivedFinalSnapshot = true;
-        }
+      let sawFreshContent = false;
+      for (const evt of raw ? parseWsResponseEvents(raw) : []) {
+        if (handleWsEvent(evt)) sawFreshContent = true;
+      }
+      // Before the final snapshot, every frame (including heartbeats/status) keeps the 30 s idle
+      // timer alive. After the final snapshot, only newly changed content resets the settle timer.
+      if (!wasFinal || sawFreshContent) {
+        armTimeout();
       }
     };
 
@@ -989,6 +976,41 @@ function rememberAssistantTurn(
   });
 }
 
+function buildStreamingHttpResponse(
+  parsed: ParsedMetaAiResponse,
+  model: string,
+  id: string,
+  created: number,
+  hasTools?: boolean,
+  requestedTools?: unknown
+): Response {
+  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
+  // The WebSocket turn is already buffered. Parse the complete tool protocol
+  // before replaying SSE so an envelope split across deltas cannot leak as text.
+  const rawContent = parsed.content || deltas.join("");
+  const toolResult = hasTools ? buildToolAwareResult(rawContent, requestedTools, "muse") : null;
+  const streamDeltas =
+    toolResult && toolResult.content !== rawContent ? [toolResult.content] : deltas;
+  return new Response(
+    buildStreamingResponse(
+      streamDeltas,
+      parsed.reasoningDeltas,
+      model,
+      id,
+      created,
+      toolResult?.toolCalls
+    ),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+      },
+    }
+  );
+}
+
 async function buildSuccessResult(
   parsed: ParsedMetaAiResponse,
   stream: boolean,
@@ -1000,17 +1022,8 @@ async function buildSuccessResult(
 ): Promise<MuseSparkExecuteResult> {
   const id = `chatcmpl-meta-${crypto.randomUUID().slice(0, 12)}`;
   const created = Math.floor(Date.now() / 1000);
-  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
-  const reasoningDeltas = parsed.reasoningDeltas;
   let response = stream
-    ? new Response(buildStreamingResponse(deltas, reasoningDeltas, model, id, created), {
-        status: 200,
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "X-Accel-Buffering": "no",
-        },
-      })
+    ? buildStreamingHttpResponse(parsed, model, id, created, hasTools, requestedTools)
     : buildNonStreamingResponse(parsed.content, parsed.reasoningContent, model, id, created);
 
   if (hasTools && !stream) {
