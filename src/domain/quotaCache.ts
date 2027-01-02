@@ -137,6 +137,8 @@ export interface QuotaWindowObservation {
 const EXHAUSTED_TTL_MS = 5 * 60 * 1000; // 5 minutes for 429-sourced entries (no resetAt)
 const EXHAUSTED_REFRESH_MS = 5 * 60 * 1000; // 5 minutes: recheck exhausted accounts (aligned with TTL)
 const REFRESH_INTERVAL_MS = 60 * 1000; // Background tick every 1 minute
+// Two ticks of lead: with one, the read starts on the tick where the entry expires and ends too late.
+const ACTIVE_REFRESH_MS = ACTIVE_TTL_MS - 2 * REFRESH_INTERVAL_MS;
 export const DEFAULT_QUOTA_THRESHOLD_PERCENT = 99;
 
 // ─── State ──────────────────────────────────────────────────────────────────
@@ -1480,7 +1482,7 @@ function needsRefresh(entry: QuotaCacheEntry, now: number): boolean {
     }
     return age >= EXHAUSTED_REFRESH_MS;
   }
-  return age >= ACTIVE_TTL_MS;
+  return age >= ACTIVE_REFRESH_MS;
 }
 
 async function backgroundRefreshTick() {
