@@ -35,6 +35,8 @@ const { importManagedModels } = await import("../../src/lib/providerModels/manag
 const { getProviderPrefixIndex } = await import("../../src/lib/providerNodePrefixes.ts");
 const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
 const v1betaRoute = await import("../../src/app/api/v1beta/models/route.ts");
+const vscodeRoute = await import("../../src/app/api/v1/vscode/[token]/models/route.ts");
+const vscodeRawRoute = await import("../../src/app/api/v1/vscode/raw/[token]/models/route.ts");
 const overridesRoute = await import("../../src/app/api/model-capability-overrides/route.ts");
 const pricingModelsRoute = await import("../../src/app/api/pricing/models/route.ts");
 const combosRoute = await import("../../src/app/api/combos/route.ts");
@@ -46,6 +48,11 @@ const { getFallbackModels } = await import("../../src/lib/guardrails/visionBridg
 const { listTranscriptionModels, selectAudioBridgeModel } =
   await import("../../src/lib/guardrails/audioBridgeHelpers.ts");
 const { readCatalogChatModels } = await import("../../src/lib/cliTools/codexModelCatalog.ts");
+const { getCodexCatalogPath, listOmniRouteChatModels, writeCodexModelCatalog } =
+  await import("../../src/lib/cliTools/codexModelCatalogWriter.ts");
+const { codexDesktopCatalogResponse, getCodexDesktopTemplatePath } =
+  await import("../../src/lib/cliTools/codexDesktopCatalog.ts");
+const { getCliConfigPaths } = await import("../../src/shared/services/cliRuntime.ts");
 const { resolveCcDiscoveryAliasStrip } = await import("../../src/lib/ccDiscoveryAliasResolve.ts");
 
 /** `telnyx` is a built-in provider with its own static models; `wb` is a built-in's alias. */
@@ -70,6 +77,19 @@ const AUDIO = { prefix: "nan", id: "openai-compatible-chat-c86f2d31-9a57-4be0-b4
 const KEYLESS = {
   prefix: "veoaifree-web",
   id: "openai-compatible-chat-5b0e8c47-61da-4c3b-9f12-a7d3e6b9c054",
+};
+/** Built-ins that a key in the environment can turn on without an account. The last has an alias. */
+const LIVE = {
+  prefix: "openrouter",
+  id: "openai-compatible-chat-e41b6d07-3c85-4b9a-8d2f-6a0c7e5b9f13",
+};
+const ENV_KEY = {
+  prefix: "cerebras",
+  id: "openai-compatible-chat-1f7c9a52-b06e-4d38-a1c4-9e3b5d7f2a60",
+};
+const ENV_KEY_ALIAS = {
+  prefix: "atlascloud",
+  id: "openai-compatible-chat-8c2d4e71-5f93-4a0b-b6d8-3e7a1c9f0b24",
 };
 type Node = typeof KEPT;
 const SHARED = [KEPT, COZE];
@@ -379,6 +399,121 @@ for (const node of SHARED) {
   });
 }
 
+/** Codex's own catalog: a plain model, one with the tools only Codex serves, and Astra. */
+const codexEntry = (slug: string, extra: object = {}) => ({
+  slug,
+  priority: 1,
+  visibility: "list",
+  supported_in_api: true,
+  supported_reasoning_levels: [],
+  experimental_supported_tools: [],
+  ...extra,
+});
+const CODEX_ONLY = {
+  tool_mode: "code_mode_only",
+  multi_agent_version: "v2",
+  use_responses_lite: true,
+  experimental_supported_tools: ["clock"],
+};
+const CODEX_BUNDLED = {
+  models: [
+    codexEntry("gpt-5.5"),
+    codexEntry("gpt-5.6-sol", CODEX_ONLY),
+    codexEntry("gpt-6.3-astra", CODEX_ONLY),
+  ],
+};
+type CodexEntry = Record<string, unknown> & { slug: string };
+
+/** Both Codex lists: the file the dashboard writes for the CLI and the answer to Codex Desktop. */
+async function codexLists(selectedModels: string[]): Promise<[string, CodexEntry[]][]> {
+  const home = mock.method(os, "homedir", () => TEST_DATA_DIR);
+  try {
+    const codexDir = path.dirname(getCliConfigPaths("codex").config);
+    assert.ok(codexDir.startsWith(TEST_DATA_DIR), "the test never writes outside its own folder");
+    fs.mkdirSync(codexDir, { recursive: true });
+    fs.writeFileSync(getCodexDesktopTemplatePath(codexDir), JSON.stringify(CODEX_BUNDLED));
+    const request = new Request("http://localhost/v1/models");
+    await writeCodexModelCatalog({
+      codexDir,
+      selectedModels,
+      listModels: () => listOmniRouteChatModels(request),
+      loadBundled: async () => CODEX_BUNDLED as never,
+    });
+    const desktop = await codexDesktopCatalogResponse(await getUnifiedModelsResponse(request));
+    assert.equal(desktop.status, 200);
+    return [
+      ["cli", JSON.parse(fs.readFileSync(getCodexCatalogPath(codexDir), "utf8")).models],
+      ["desktop", ((await desktop.json()) as { models: CodexEntry[] }).models],
+    ];
+  } finally {
+    home.mock.restore();
+  }
+}
+
+const CODEX_NAMED = ["own-synced", "gpt-5.6-sol", "gpt-6.3-astra"].map((id) => ({ id, name: id }));
+
+for (const prefix of ["cx", "codex"]) {
+  test(`Codex gives a "${prefix}" custom provider the profile of any other`, async () => {
+    const own = { ...KEPT, prefix };
+    for (const node of [own, PLAIN]) {
+      await seedNode(node, CODEX_NAMED);
+      assert.ok(setModelCapabilityOverride(`${node.id}/own-synced`, "code_mode", true));
+    }
+    const entriesOf = (entries: CodexEntry[], node: Node) =>
+      entries
+        .filter((entry) => entry.slug.startsWith(`${node.prefix}/`))
+        .map(({ priority: _priority, ...entry }) => entry)
+        .map((entry) => JSON.parse(JSON.stringify(entry).replaceAll(`${node.prefix}/`, "PREFIX/")))
+        .sort((left, right) => left.slug.localeCompare(right.slug));
+    for (const [list, entries] of await codexLists([`${prefix}/gpt-5.6-sol`])) {
+      assert.deepEqual(entriesOf(entries, own), entriesOf(entries, PLAIN), list);
+      assert.deepEqual(
+        entriesOf(entries, own).map((entry) => [
+          entry.slug,
+          entry.tool_mode,
+          entry.use_responses_lite,
+        ]),
+        [
+          ["PREFIX/gpt-5.6-sol", null, false],
+          ["PREFIX/own-manual", null, false],
+          ["PREFIX/own-synced", "code_mode_only", false],
+        ],
+        list
+      );
+    }
+  });
+}
+
+test('Codex keeps its own profile for "cx" while it has an active connection', async () => {
+  await seedNode({ ...KEPT, prefix: "cx" }, CODEX_NAMED);
+  await connectBuiltin("codex");
+  for (const [list, entries] of await codexLists(["cx/gpt-5.6-sol"])) {
+    const entry = entries.find(({ slug }) => slug === "cx/gpt-5.6-sol");
+    assert.ok(entry, list);
+    for (const [field, value] of Object.entries(CODEX_ONLY)) {
+      assert.deepEqual(entry[field], value, `${list}: ${field}`);
+    }
+  }
+});
+
+test("a built-in's media model does not take the prices saved for the custom provider", async () => {
+  const mediaRows = async () =>
+    Object.fromEntries(
+      (await v1Rows())
+        .filter((row) => row.type === "video" && row.id.startsWith("veoaifree-web/"))
+        .map(({ created: _created, ...row }) => [row.id, row])
+    );
+  const before = await mediaRows();
+  await seedNode(KEYLESS, [{ id: "own-video", name: "Own Video", supportedEndpoints: ["videos"] }]);
+  const saved = { input: 8, output: 9 };
+  await updatePricing({ [KEYLESS.id]: { "own-video": saved, seedance: saved } });
+  const { "veoaifree-web/own-video": own, ...builtin } = await mediaRows();
+  assert.deepEqual(builtin, before);
+  assert.ok(before["veoaifree-web/seedance"]);
+  const { input, output } = own.pricing as typeof saved;
+  assert.deepEqual({ input, output }, saved);
+});
+
 test("the services view checks a built-in's media model against its own accounts", async () => {
   const connectionId = await seedNode(KEYLESS, [
     { id: "own-video", name: "Own Video", supportedEndpoints: ["videos"] },
@@ -402,6 +537,86 @@ test("the services view checks a built-in's media model against its own accounts
     "veoaifree-web/seedance",
     "veoaifree-web/veo",
   ]);
+});
+
+const PAINT = { id: "acme/paint", architecture: { output_modalities: ["image"] } };
+const mediaSources = [
+  { node: LIVE, model: "acme/paint", id: "openrouter/acme/paint", key: "OPENROUTER_API_KEY" },
+  { node: ENV_KEY, model: "by-hand", id: "cerebras/by-hand", key: "CEREBRAS_API_KEY" },
+  { node: ENV_KEY_ALIAS, model: "by-hand", id: "atlascloud/by-hand", key: "ATLASCLOUD_API_KEY" },
+  { node: KEYLESS, model: "by-hand", id: "veo-free/by-hand" },
+];
+
+/** Runs `check` while the built-in lists `model`, from its live catalog or added on its own page. */
+async function withBuiltinMedia(
+  { node, model, key }: (typeof mediaSources)[number],
+  check: () => Promise<void>
+) {
+  const live = mock.method(globalThis, "fetch", async () => Response.json({ data: [PAINT] }));
+  if (key) Object.assign(process.env, { OMNIROUTE_PROVIDER_ENV_KEYS: "true", [key]: "synthetic" });
+  try {
+    if (node !== LIVE) {
+      await models.addCustomModel(node.prefix, model, model, "manual", "images-generations", [
+        "images",
+      ]);
+    }
+    await updatePricing({ [node.prefix]: { [model]: { input: 1, output: 2 } } });
+    await check();
+  } finally {
+    live.mock.restore();
+    delete process.env.OMNIROUTE_PROVIDER_ENV_KEYS;
+    if (key) delete process.env[key];
+  }
+}
+
+const servicesResponse = () =>
+  getUnifiedModelsResponse(
+    new Request("http://localhost/v1/models"),
+    {},
+    { ignoreExposeCombosOnly: true, providerServices: true }
+  );
+
+for (const source of mediaSources) {
+  test(`a custom provider does not take over ${source.id} of the built-in`, async () => {
+    await withBuiltinMedia(source, async () => {
+      const seen = async () => {
+        const services = (await (await servicesResponse()).json()) as { data: Row[] };
+        return {
+          pricing: (await v1Rows()).find((row) => row.id === source.id)?.pricing,
+          inServices: services.data.some((row) => row.id === source.id),
+        };
+      };
+      const before = await seen();
+      assert.equal((before.pricing as { input: number }).input, 1);
+      assert.ok(before.inServices);
+      const connectionId = await seedNode(source.node);
+      await updateProviderConnection(connectionId, {
+        providerSpecificData: { excludedModels: [source.model] },
+      });
+      assert.deepEqual(await seen(), before);
+    });
+  });
+}
+
+test("no answer shows the mark of a built-in's row", async () => {
+  await withBuiltinMedia(mediaSources[1], async () => {
+    await seedNode(ENV_KEY);
+    const request = (path: string) => new Request(`http://localhost${path}`);
+    const token = { params: Promise.resolve({ token: "synthetic" }) };
+    const answers = {
+      models: await getUnifiedModelsResponse(request("/v1/models")),
+      services: await servicesResponse(),
+      gemini: await v1betaRoute.GET(request("/v1beta/models")),
+      vscode: await vscodeRoute.GET(request("/api/v1/vscode/synthetic/models"), token),
+      vscodeRaw: await vscodeRawRoute.GET(request("/api/v1/vscode/raw/synthetic/models"), token),
+      codex: Response.json(await codexLists(["cerebras/own-synced"])),
+    };
+    for (const [name, response] of Object.entries(answers)) {
+      const text = await response.text();
+      assert.ok(text.includes("own-synced"), `${name} lists the models`);
+      assert.doesNotMatch(text, /builtin_?row/i, name);
+    }
+  });
 });
 
 test("a long Codex list keeps the custom provider ahead of the built-in rows", () => {

@@ -164,6 +164,7 @@ import {
   getComboTargetModelId as getComboTargetModelIdFromMaps,
 } from "./catalogProviderMaps";
 import {
+  builtinRow,
   createNodePrefixLookups,
   customOverlayEndpointFields,
   indexNodeApiTypes,
@@ -1785,8 +1786,7 @@ async function prepareCatalogBuild(
           root: openRouterModel.id,
           parent: null,
           name: getOpenRouterDisplayName(openRouterModel),
-          type: modelType,
-          ...(isFree ? { free: true } : {}),
+          ...builtinRow({ type: modelType, ...(isFree ? { free: true } : {}) }),
           ...(typeof openRouterModel.context_length === "number"
             ? { context_length: openRouterModel.context_length }
             : {}),
@@ -2304,7 +2304,7 @@ async function prepareCatalogBuild(
             permission: [],
             root: bareModelId,
             parent: null,
-            custom: true,
+            ...(prefix ? { custom: true } : builtinRow({ custom: true })),
             ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(classification.subtype ? { subtype: classification.subtype } : {}),
@@ -2336,7 +2336,7 @@ async function prepareCatalogBuild(
             permission: [],
             root: bareModelId,
             parent: includeAlias ? aliasId : null,
-            custom: true,
+            ...builtinRow({ custom: true }),
             ...(typeof model.name === "string" ? { name: model.name } : {}),
             ...(modelType ? { type: modelType } : {}),
             ...(typeof model.inputTokenLimit === "number"

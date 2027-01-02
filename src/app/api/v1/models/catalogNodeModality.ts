@@ -2,7 +2,11 @@ import {
   classifyModelSupportedEndpoints,
   defaultEndpointsForProviderNodeApiType,
 } from "@/shared/constants/modelSupportedEndpoints";
-import { mapNodeIdsByPrefix, type CompatibleNodeLike } from "@/lib/providerNodePrefixes";
+import {
+  isProviderNodePrefixReserved,
+  mapNodeIdsByPrefix,
+  type CompatibleNodeLike,
+} from "@/lib/providerNodePrefixes";
 import { customEndpointsYieldToDiscovered } from "@/lib/providers/modelMetadataPrecedence";
 import type { KeptPrefixOwners } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/model";
@@ -22,6 +26,29 @@ export function indexNodeApiTypes(
     if (typeof node.apiType === "string" && node.apiType) out[node.id] = node.apiType;
   }
   return out;
+}
+
+const BUILTIN_ROW = Symbol("builtinRow");
+
+/** Marks a row as the built-in's. Copies of the row keep the mark, and the JSON answer drops it. */
+export function builtinRow<T extends object>(fields: T): T {
+  return { ...fields, [BUILTIN_ROW]: true };
+}
+
+/**
+ * A built-in's media model. A custom provider that keeps the built-in's name does not own it.
+ * Registry rows name no parent; a built-in's other rows do, as the custom provider's do, so the
+ * place that lists them marks them.
+ */
+export function isBuiltinMediaRow(row: Record<string, unknown>): boolean {
+  const { type, owned_by } = row;
+  return (
+    Boolean(type) &&
+    type !== "chat" &&
+    type !== "llm" &&
+    (BUILTIN_ROW in row || !("parent" in row)) &&
+    isProviderNodePrefixReserved(owned_by)
+  );
 }
 
 /** The node behind each prefix, and the provider that owns a row, when a node kept its prefix. */

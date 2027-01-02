@@ -20,7 +20,8 @@ export async function codexDesktopCatalogResponse(response: Response, prioritize
     const template = JSON.parse(await fs.readFile(getCodexDesktopTemplatePath(codexDir), "utf8"));
     const kept = await getKeptProviderNodePrefixes().catch(() => undefined);
     const models = readCatalogChatModels(await response.json(), prioritizeCustom, kept);
-    const catalog = buildCodexModelCatalog(template, models, undefined, await loadCodeModeModels());
+    const codeMode = await loadCodeModeModels();
+    const catalog = buildCodexModelCatalog(template, models, undefined, codeMode, kept);
     return Response.json(catalog, { headers });
   } catch {
     return Response.json(buildErrorBody(503, "Codex Desktop model catalog unavailable"), {

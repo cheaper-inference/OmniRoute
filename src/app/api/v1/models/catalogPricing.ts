@@ -30,6 +30,7 @@ import { getPricingLookupModels } from "@/lib/usage/costCalculator";
 import { isCreditMeteredProvider } from "@/lib/usage/creditMeteredProviders";
 import { isCatalogFreeModel } from "@/shared/utils/freeModels";
 import { toNumberOrNull } from "@/shared/utils/numeric";
+import { isBuiltinMediaRow } from "./catalogNodeModality";
 
 type PricingRow = Record<string, unknown>;
 type PricingTable = Record<string, Record<string, PricingRow>>;
@@ -183,7 +184,8 @@ function getEntryPricingTarget(
   const model =
     nonEmptyString(entry.root) || (id?.includes("/") ? id.slice(id.indexOf("/") + 1) : id);
   if (!model) return null;
-  return { provider: ctx.providerNodeIdsByPrefix?.[publicProvider] || publicProvider, model };
+  const nodeId = isBuiltinMediaRow(entry) ? null : ctx.providerNodeIdsByPrefix?.[publicProvider];
+  return { provider: nodeId || publicProvider, model };
 }
 
 function priceTarget(

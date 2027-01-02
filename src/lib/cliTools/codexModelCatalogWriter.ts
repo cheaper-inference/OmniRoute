@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
+import { getKeptProviderNodePrefixes } from "@/lib/providerNodePrefixes";
 import { loadCodeModeModels } from "./codexCodeModeModels";
 import {
   buildCodexModelCatalog,
@@ -155,7 +156,8 @@ export async function writeCodexModelCatalog({
     bundled,
     models,
     contextWindowOverride,
-    await loadCodeModeModels()
+    await loadCodeModeModels(),
+    await getKeptProviderNodePrefixes().catch(() => undefined)
   );
   const count = catalog.models.filter((m) => m.visibility === "list").length;
   if (count === 0) {

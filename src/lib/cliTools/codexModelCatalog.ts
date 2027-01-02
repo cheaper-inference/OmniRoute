@@ -84,10 +84,12 @@ const pickDefaultTemplate = (entries: CodexCatalogEntry[]): CodexCatalogEntry | 
 };
 
 // Only `codex/…` (or one of its registry aliases, e.g. `cx/…`) reaches the real Codex
-// upstream; unprefixed ids (combos) and every other provider are non-Codex.
-const isCodexProviderModel = (id: string) => {
+// upstream, unless a custom provider keeps that name (#17278); unprefixed ids (combos) and
+// every other provider are non-Codex.
+const isCodexProviderModel = (id: string, keptPrefixes?: ReadonlySet<string>) => {
   const slash = id.indexOf("/");
-  return slash > 0 && resolveProviderId(id.slice(0, slash)) === "codex";
+  if (slash <= 0 || keptPrefixes?.has(id.slice(0, slash))) return false;
+  return resolveProviderId(id.slice(0, slash)) === "codex";
 };
 
 // Input modalities Codex's own picker uses; anything else in a routed model's list is ignored.
@@ -131,15 +133,15 @@ const normalizeModel = (model: CatalogModelInput) => {
 
 function catalogTemplate(
   id: string,
+  native: boolean,
   bySlug: ReadonlyMap<string, CodexCatalogEntry>,
   fallback: CodexCatalogEntry
 ) {
   const slug = id.slice(id.lastIndexOf("/") + 1);
   const isAstra = isAstraSlug(slug);
   const match = bySlug.get(slug) ?? (isAstra ? bySlug.get(GPT_6_3_ASTRA) : undefined);
-  if (isAstra && (!isCodexProviderModel(id) || !match || match.supported_in_api === false))
-    return null;
-  return { entry: structuredClone(match ?? fallback), matched: !!match, isAstra };
+  if (isAstra && (!native || !match || match.supported_in_api === false)) return null;
+  return { entry: structuredClone(match ?? fallback), matched: !!match, isAstra, native };
 }
 
 function applyCatalogProfile(
@@ -148,11 +150,17 @@ function applyCatalogProfile(
   raw: CatalogModelInput,
   override?: CodexContextWindowOverride
 ) {
-  const { entry, matched, isAstra } = choice;
+  const { entry, matched, isAstra, native } = choice;
   const source = typeof raw === "object" ? raw : null;
   if (!matched) applyRoutedModalities(entry, model.modalities);
   if (!isAstra)
-    return applyModelCapabilities(entry, matched, model.contextLength, source, override);
+    return applyModelCapabilities(
+      entry,
+      { matched, native },
+      model.contextLength,
+      source,
+      override
+    );
   applyAstraEfforts(entry, source);
   applyAstraSpeed(entry, source);
   applyAstraContext(entry, source, model, override);
@@ -289,13 +297,15 @@ function applyAstraContext(
  * kept but hidden so Codex's internal slugs still resolve.
  *
  * Other providers' models get plain shell tools, unless `isCodeModeModel` says that the operator
- * opted the model in to Code Mode and multi-agent (#24227).
+ * opted the model in to Code Mode and multi-agent (#24227). So do the models of a custom provider
+ * that keeps a name of Codex, which `keptPrefixes` carries.
  */
 export function buildCodexModelCatalog(
   bundledCatalog: unknown,
   models: CatalogModelInput[],
   contextWindowOverride?: CodexContextWindowOverride,
-  isCodeModeModel: (id: string, isCombo: boolean) => boolean = () => false
+  isCodeModeModel: (id: string, isCombo: boolean) => boolean = () => false,
+  keptPrefixes?: ReadonlySet<string>
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
@@ -313,7 +323,8 @@ export function buildCodexModelCatalog(
     if (!model?.id || seen.has(model.id)) continue;
     seen.add(model.id);
 
-    const choice = catalogTemplate(model.id, bySlug, defaultTemplate);
+    const native = isCodexProviderModel(model.id, keptPrefixes);
+    const choice = catalogTemplate(model.id, native, bySlug, defaultTemplate);
     if (!choice) continue;
     const { entry, matched } = choice;
     entry.slug = model.id;
@@ -329,7 +340,7 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyCatalogProfile(choice, model, raw, contextWindowOverride);
-    if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id, isComboRow(raw))) {
+    if (!native && isCodeModeModel(model.id, isComboRow(raw))) {
       Object.assign(entry, codeMode);
     }
 
@@ -355,13 +366,13 @@ export function buildCodexModelCatalog(
 
 function applyModelCapabilities(
   entry: CodexCatalogEntry,
-  matched: boolean,
+  { matched, native }: { matched: boolean; native: boolean },
   modelContextLength: number | null,
   source: CatalogListEntry | null,
   override?: CodexContextWindowOverride
 ) {
   // Use the plain shell toolset for non-Codex providers, including matched model names.
-  if (!isCodexProviderModel(entry.slug)) {
+  if (!native) {
     Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
     applyModelEfforts(entry, source);
   }
@@ -444,7 +455,7 @@ export function readCatalogChatModels(
   return ordered.map((m) => {
     if (
       typeof m.id === "string" &&
-      isCodexProviderModel(m.id) &&
+      isCodexProviderModel(m.id, keptPrefixes) &&
       isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
     ) {
       return m;

@@ -8,9 +8,9 @@ import {
 import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isConnectionMediaKind, isMediaServiceEnabled } from "@/shared/constants/serviceKinds";
-import { isProviderNodePrefixReserved } from "@/lib/providerNodePrefixes";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
 import type { loadCatalogConnections } from "./catalogConnections";
+import { isBuiltinMediaRow } from "./catalogNodeModality";
 
 type ServiceScope = {
   connectionsByProvider: Map<
@@ -27,7 +27,6 @@ function serviceKind(type: unknown, subtype: unknown) {
   return undefined;
 }
 
-/** `builtinRow`: the row comes from a media registry, so a node that keeps the name does not own it. */
 function connectionOwner(
   owner: string,
   kind: unknown,
@@ -95,9 +94,7 @@ export function filterProviderServices(
     )
       return [row];
     const kind = serviceKind(type, subtype);
-    // Rows of a provider's own models name a parent; the registry rows do not.
-    const builtinRow = !("parent" in row) && isProviderNodePrefixReserved(owned_by);
-    const owner = connectionOwner(owned_by, kind, providerNodeIdByPrefix, builtinRow);
+    const owner = connectionOwner(owned_by, kind, providerNodeIdByPrefix, isBuiltinMediaRow(row));
     const accounts = connectionsByProvider.get(owner);
     // The base catalog also contains credential-free providers.
     if (!accounts?.length) return allowedIds?.length ? [] : [row];
