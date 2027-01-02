@@ -1,0 +1,1 @@
+- **fix(routing):** the CLI fingerprint choices saved under Settings → Global Routing keep applying after OmniRoute restarts. Until now, requests could ignore them after a restart.

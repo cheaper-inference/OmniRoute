@@ -609,6 +609,11 @@ export async function applyRuntimeSettings(
   const hasChanged = <T>(currentValue: T, previousValue: T) =>
     stableSerialize(currentValue) !== stableSerialize(previousValue);
 
+  // For values kept on globalThis, which every bundled copy of this module shares. The snapshot is
+  // per copy, so on its first apply a copy cannot tell that startup already filled them from
+  // another one: write them even when they equal the defaults, or clearing one would be skipped.
+  const writeShared = force || !hasBootstrappedSnapshot;
+
   applyAntigravityCreditsSection(
     settings,
     currentSnapshot.antigravityCreditsMode,
@@ -636,7 +641,7 @@ export async function applyRuntimeSettings(
   }
 
   if (
-    force ||
+    writeShared ||
     hasChanged(currentSnapshot.cliCompatProviders, previousSnapshot.cliCompatProviders)
   ) {
     await applyCliCompatProvidersSection(currentSnapshot.cliCompatProviders);
@@ -726,7 +731,7 @@ export async function applyRuntimeSettings(
   }
 
   if (
-    force ||
+    writeShared ||
     hasChanged(currentSnapshot.providerErrorRules, previousSnapshot.providerErrorRules)
   ) {
     setOperatorProviderErrorRules(currentSnapshot.providerErrorRules ?? undefined);
@@ -738,7 +743,7 @@ export async function applyRuntimeSettings(
   }
 
   if (
-    force ||
+    writeShared ||
     hasChanged(currentSnapshot.providerErrorDefaults, previousSnapshot.providerErrorDefaults)
   ) {
     setOperatorProviderErrorDefaults(currentSnapshot.providerErrorDefaults ?? undefined);
