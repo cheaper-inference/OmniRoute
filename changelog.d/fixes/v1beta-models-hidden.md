@@ -1,1 +1,0 @@
-- **fix(api):** `/v1beta/models` no longer lists the models that you hid in the dashboard, as `/v1/models` already did.
