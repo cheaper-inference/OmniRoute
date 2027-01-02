@@ -3,13 +3,34 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b35",
+    "batchId": "b36",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b35-913ce25487ae",
-    "candidateSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
-    "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
-    "treeSha": "c8431fb8a97f2cc9a4687824e999aef989bbbe90",
+    "candidateRef": "omni-queue/release-v3.8.58/b36-0bc57631182c",
+    "candidateSha": "0bc57631182c79c393758d311cbc91508bf6a66d",
+    "baseSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+    "treeSha": "1248d5eab6cf1789c6fa9102adba40639896f9ef",
     "prs": [
+      {
+        "n": 25566,
+        "head": "efadbf91f299db8e6d41e0bd4d4840a3a917f7e6",
+        "title": "fix(catalog): drop four more models GitHub Copilot retired",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T01:31:15Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T01:53:34.005Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
+    "chainPrs": [
+      {
+        "n": 25549,
+        "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
+        "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
+        "author": "diegosouzapw",
+        "labeledAt": "2027-01-02T01:05:03Z"
+      },
       {
         "n": 25539,
         "head": "c8db4f9d722bf1ff02a5c141bba4435d32afd306",
@@ -24,36 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T01:05:42Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T01:16:56.037Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
-    "chainPrs": [
-      {
-        "n": 25549,
-        "head": "299b5d2034b499c4cc1da25a7096bf7dea549312",
-        "title": "fix(providers): fail the connection test when the sign-in renewal is refused",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T01:05:03Z"
-      }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.58/b35-913ce25487ae",
-      "requestedAt": "2027-01-02T02:00:02.981Z",
-      "afterMs": 1798855006000,
-      "runIds": [
-        53228334708
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (2/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "ref": "omni-queue/release-v3.8.58/b35-913ce25487ae",
+      "status": "green",
+      "startedAt": "2027-01-02T01:16:56.037Z",
+      "signatures": []
+    },
     {
       "baseSha": "954d30cb7a96e0ca3ce7f1cdd15cbf75f4d04631",
       "ref": "omni-queue/release-v3.8.58/b34-954d30cb7a96",
@@ -116,23 +117,16 @@
       "status": "green",
       "startedAt": "2027-01-01T22:15:24.763Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d8f2dcea76c73061cf0f0851e36731bfa84e4135",
-      "ref": "omni-queue/release-v3.8.58/b25-d8f2dcea76c7",
-      "status": "green",
-      "startedAt": "2027-01-01T21:45:48.532Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 36,
-    "ciRuns": 36,
-    "landedPrs": 78,
-    "landedBatches": 30,
+    "batchSeq": 37,
+    "ciRuns": 37,
+    "landedPrs": 80,
+    "landedBatches": 31,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2024,26 +2018,65 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53235418489"
+    },
+    {
+      "at": "2027-01-02T02:24:42.004Z",
+      "type": "land-blessed",
+      "batchId": "b35",
+      "prs": [
+        25539,
+        25554
+      ],
+      "sha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53235418489"
+    },
+    {
+      "at": "2027-01-02T02:24:45.492Z",
+      "type": "landed",
+      "batchId": "b35",
+      "prs": [
+        25539,
+        25554
+      ],
+      "sha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53235418489"
+    },
+    {
+      "at": "2027-01-02T02:25:50.232Z",
+      "type": "batch-started",
+      "batchId": "b37",
+      "prs": [
+        25542
+      ],
+      "sha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
+      "detail": "1 PR(s) on 0bc57631182c; window 7; stacked on b36, compared with 43f6e3ea8196",
+      "labeledAt": {
+        "25542": "2027-01-02T02:16:21Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53235418489"
     }
   ],
-  "updatedAt": "2027-01-02T02:24:40.019Z",
+  "updatedAt": "2027-01-02T02:25:51.519Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T01:52:38.000Z",
+  "lastFullReadAt": "2027-01-02T02:24:50.622Z",
   "stack": [
     {
-      "batchId": "b36",
-      "candidateRef": "omni-queue/release-v3.8.58/b36-0bc57631182c",
-      "candidateSha": "0bc57631182c79c393758d311cbc91508bf6a66d",
-      "baseSha": "913ce25487ae65ec40e06d7e4bc3748e1b4181c0",
+      "batchId": "b37",
+      "candidateRef": "omni-queue/release-v3.8.58/b37-30fa816f2f19",
+      "candidateSha": "30fa816f2f19bedc68037b2984cfcb5c71557fab",
+      "baseSha": "0bc57631182c79c393758d311cbc91508bf6a66d",
       "compareSha": "43f6e3ea81967cda10e65ed7cd1deef9f1d64a3a",
-      "treeSha": "1248d5eab6cf1789c6fa9102adba40639896f9ef",
+      "treeSha": "e2dac627d92e0dd7b5799b993a8550b16c6e526a",
       "prs": [
         {
-          "n": 25566,
-          "head": "efadbf91f299db8e6d41e0bd4d4840a3a917f7e6",
-          "title": "fix(catalog): drop four more models GitHub Copilot retired",
+          "n": 25542,
+          "head": "85e94d747a209ec2695e330dffaeb94e80bab919",
+          "title": "fix(db): stop copying the database on every refused upgrade",
           "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T01:31:15Z"
+          "labeledAt": "2027-01-02T02:16:21Z"
         }
       ],
       "chainPrs": [
@@ -2067,14 +2100,17 @@
           "title": "test(db): isolate the migration lock tests and stop their processes",
           "author": "diegosouzapw",
           "labeledAt": "2027-01-02T01:05:42Z"
+        },
+        {
+          "n": 25566,
+          "head": "efadbf91f299db8e6d41e0bd4d4840a3a917f7e6",
+          "title": "fix(catalog): drop four more models GitHub Copilot retired",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T01:31:15Z"
         }
       ],
-      "startedAt": "2027-01-02T01:53:34.005Z",
+      "startedAt": "2027-01-02T02:25:46.191Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T02:24:40.019Z"
-  }
+  ]
 }
