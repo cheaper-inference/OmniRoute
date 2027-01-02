@@ -1,0 +1,1 @@
+- **feat(providers):** GMI Cloud image-to-video — `gmi-serving` adds `kling-3.0-turbo-i2v` and `happyhorse-1.1-i2v` to `/v1/videos/generations`, sends the input image (`image_url` or `image`) as `first_frame`, and accepts a request without a prompt (#25735 — thanks @sn3hhaa)
