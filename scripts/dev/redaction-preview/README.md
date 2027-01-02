@@ -54,8 +54,8 @@ repo's `tsx`:
 ```
 node --import tsx/esm scripts/dev/redaction-preview/redaction-eval.mjs \
   <int8 dir> \
-  ../redaction-eval-set.json \
-  ../redaction-eval-truth-v2.json
+  ../redaction-eval-v3-literals.json \
+  ../redaction-eval-v3-truth.json
 ```
 
 The frozen forty-eight lines score exact spans. One recorded run:

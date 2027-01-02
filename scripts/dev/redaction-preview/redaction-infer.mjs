@@ -18,10 +18,7 @@ const labels = JSON.parse(readFileSync(join(modelDir, "labels.json"), "utf8")).i
 const maxLen = 128;
 const ids = rows.map((row) => row.id);
 const offsets = rows.map((row) => [row.start, row.end]);
-while (ids.length < maxLen) {
-  ids.push(0);
-  offsets.push([0, 0]);
-}
+while (ids.length < maxLen) ids.push(0);
 const mask = rows.map(() => 1);
 while (mask.length < maxLen) mask.push(0);
 const tensor = (data) => new ort.Tensor("int64", BigInt64Array.from(data.map(BigInt)), [1, maxLen]);

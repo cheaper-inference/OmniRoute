@@ -173,19 +173,23 @@ export function previewRedaction(
   } catch {
     return { text, counts: [], available: false };
   }
+  const valid = hits
+    .filter(
+      (hit) =>
+        Number.isInteger(hit.start) &&
+        Number.isInteger(hit.end) &&
+        hit.end > hit.start &&
+        hit.start >= 0 &&
+        hit.end <= text.length
+    )
+    .sort((a, b) => a.start - b.start || a.end - b.end);
   const counts = new Map<string, number>();
   const pieces: string[] = [];
   let cursor = 0;
-  for (const hit of hits) {
-    if (
-      !Number.isInteger(hit.start) ||
-      !Number.isInteger(hit.end) ||
-      hit.start < cursor ||
-      hit.end <= hit.start ||
-      hit.end > text.length
-    )
-      continue;
-    pieces.push(text.slice(cursor, hit.start), `[${hit.type}]`);
+  for (const hit of valid) {
+    if (hit.end <= cursor) continue;
+    const from = Math.max(hit.start, cursor);
+    pieces.push(text.slice(cursor, from), `[${hit.type}]`);
     counts.set(hit.type, (counts.get(hit.type) ?? 0) + 1);
     cursor = hit.end;
   }

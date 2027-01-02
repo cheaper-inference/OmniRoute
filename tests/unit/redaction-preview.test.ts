@@ -69,6 +69,15 @@ function scores(width: number, marks: Array<[number, number]>): number[] {
   return logits;
 }
 
+test("a final entity survives when the row count is below the model width", () => {
+  const width = 21;
+  const logits = new Array(width).fill(-20);
+  logits[1] = 10;
+  const spans = decodeOffsetConsistent(logits, [[0, 4]]);
+  assert.equal(spans.length, 1);
+  assert.equal(spans[0].end, 4);
+});
+
 test("an overlapping token extends the span to the union end", () => {
   const logits = scores(42, [
     [13, 10],
@@ -115,6 +124,32 @@ test("a tied final label keeps the later one and averages the probability", () =
   assert.equal(spans[0].type, "email");
   assert.equal(spans[0].end, 4);
   assert.ok(Math.abs(spans[0].score - 0.75) < 1e-6);
+});
+
+test("hits are masked in position order, not input order", () => {
+  const out = previewRedaction(
+    "Ada Bob",
+    () => [
+      { type: "name", start: 4, end: 7 },
+      { type: "name", start: 0, end: 3 },
+    ],
+    true
+  );
+  assert.equal(out.text, "[name] [name]");
+  assert.deepEqual(out.counts, [{ type: "name", count: 2 }]);
+});
+
+test("an overlapping hit still masks the part it covers", () => {
+  const out = previewRedaction(
+    "Ada Bob",
+    () => [
+      { type: "name", start: 0, end: 3 },
+      { type: "name", start: 2, end: 7 },
+    ],
+    true
+  );
+  assert.equal(out.text.includes("Ada"), false);
+  assert.equal(out.text.includes("Bob"), false);
 });
 
 test("an emoji counts as two UTF-16 units", () => {
