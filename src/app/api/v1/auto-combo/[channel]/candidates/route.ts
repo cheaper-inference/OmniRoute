@@ -58,7 +58,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ chan
   try {
     const result = await getAutoComboCandidates(parsedChannel.data, scope.apiKeyId);
     return NextResponse.json(result, { headers: CORS_HEADERS });
-  } catch (err) {
+  } catch (err: unknown) {
     if (isUnknownAutoChannelError(err)) {
       return NextResponse.json(buildErrorBody(404, "Unknown auto channel"), {
         status: 404,
