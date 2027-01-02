@@ -1,0 +1,1 @@
+- **fix(antigravity):** `/v1/antigravity` without streaming now returns the model's reply. Every such request ended in a 502 that said the provider had sent an empty response, in a combo too. Streaming was not affected ([#25536](https://github.com/cheaper-inference/OmniRoute/pull/25536))

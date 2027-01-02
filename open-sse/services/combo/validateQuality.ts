@@ -16,6 +16,7 @@ import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { normalizeOpenAICompatibleFinishReason } from "../../utils/finishReason.ts";
+import { geminiReplyHasOutput, geminiReplyOf } from "../../utils/geminiJsonOutput.ts";
 import { evaluateResponseValidation, type ResponseValidationConfig } from "./responseValidation.ts";
 import { getReasoningTokens } from "../../../src/lib/usage/tokenAccounting.ts";
 import { REASONING_BUFFER_MIN_TRIGGER } from "../reasoningTokenBuffer.ts";
@@ -596,39 +597,6 @@ function claudeJsonHasContent(
   });
 }
 
-function geminiPartHasContent(part: unknown): boolean {
-  if (!isRecord(part)) return false;
-  return (
-    hasText(part.text) ||
-    isRecord(part.functionCall) ||
-    isRecord(part.executableCode) ||
-    isRecord(part.codeExecutionResult) ||
-    hasText(asObject(part, "inlineData")?.data) ||
-    hasText(asObject(part, "inline_data")?.data) ||
-    hasText(asObject(part, "fileData")?.fileUri)
-  );
-}
-
-function geminiJsonHasContent(json: Record<string, unknown>): boolean {
-  const blockReason = asObject(json, "promptFeedback")?.blockReason;
-  if (normalizeOpenAICompatibleFinishReason(blockReason) === "content_filter") return true;
-  if (!Array.isArray(json.candidates)) return false;
-  return json.candidates.some((candidate: unknown) => {
-    if (!isRecord(candidate)) return false;
-    const finish = normalizeOpenAICompatibleFinishReason(candidate.finishReason);
-    const parts = asObject(candidate, "content")?.parts;
-    return (
-      finish === "content_filter" ||
-      finish === "length" ||
-      (Array.isArray(parts) && parts.some(geminiPartHasContent))
-    );
-  });
-}
-
-function isGeminiJson(json: Record<string, unknown>): boolean {
-  return Array.isArray(json.candidates) || isRecord(json.promptFeedback);
-}
-
 function isEmptyAlternativeJson(
   json: Record<string, unknown>,
   permitsEmptyTurn: () => boolean
@@ -636,10 +604,8 @@ function isEmptyAlternativeJson(
   if (Array.isArray(json.content)) {
     return !claudeJsonHasContent(json.content, json.stop_reason, permitsEmptyTurn);
   }
-  if (isGeminiJson(json)) return !geminiJsonHasContent(json);
-  if (isRecord(json.response) && isGeminiJson(json.response)) {
-    return !geminiJsonHasContent(json.response);
-  }
+  const geminiReply = geminiReplyOf(json);
+  if (geminiReply) return !geminiReplyHasOutput(geminiReply);
   if ("text" in json) return !hasText(json.text);
   // Keep other structured payloads (for example embeddings) opaque to the chat quality gate.
   return Object.keys(json).length === 0;
