@@ -97,6 +97,8 @@ interface HandleEmbeddingParams {
    * classification needs the node id; falls back to `provider` when absent.
    */
   connectionProvider?: string | null;
+  /** A failure says nothing about the account, whose state is shared with chat. */
+  keepAccountState?: boolean;
   requestedModel?: string | null;
   comboName?: string | null;
   /** Internal observer: preserve absent usage before the public zero-count fallback. */
@@ -955,7 +957,7 @@ async function handleUpstreamFailure(
   // OpenAI-compatible chat provider with no /embeddings). The account is fine, and the
   // model lockout key has no endpoint in it, so recording this would also take the same
   // model — or, for a whole-connection cooldown, every model — out of chat routing.
-  if (runtime.connectionId && response.status !== 404) {
+  if (runtime.connectionId && response.status !== 404 && !runtime.keepAccountState) {
     try {
       await markAccountUnavailable(
         runtime.connectionId,

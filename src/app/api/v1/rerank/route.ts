@@ -29,6 +29,12 @@ import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
+import { ownServerEndpoint } from "@/lib/providers/validation/savedAddress";
+import {
+  accountsWithoutOwnServer,
+  isNotServed,
+  notServedMessage,
+} from "@/lib/providers/ownServerFallback";
 import { saveCallLog } from "@/lib/usageDb";
 import {
   recordCortecsRerankUsd,
@@ -136,7 +142,28 @@ type RerankRequestMeta = {
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
+  /** Account named by the combo target. */
+  connectionId?: string | null;
 };
+
+/** The connection's own server has no rerank: use another account of the provider, or say so. */
+async function rerankNotServed(
+  response: Response,
+  provider: string,
+  body: ValidatedRerankBody,
+  meta: RerankRequestMeta
+): Promise<Response> {
+  const accounts = await accountsWithoutOwnServer(
+    provider,
+    meta.allowedConnections,
+    meta.connectionId
+  );
+  if (accounts.length > 0) {
+    return handleValidatedRerankRequestBody(body, { ...meta, allowedConnections: accounts });
+  }
+  const payload = await response.json();
+  return errorResponse(response.status, notServedMessage(payload.error.message, response.status));
+}
 
 /**
  * Dispatch a validated rerank request, including named-combo expansion.
@@ -173,11 +200,12 @@ export async function handleValidatedRerankRequestBody(
           endpointCapability: "rerank",
           body: body as any,
           combo: combo as any,
-          handleSingleModel: async (reqBody: any, targetModelStr: string) =>
+          handleSingleModel: async (reqBody: any, targetModelStr: string, target?: any) =>
             handleValidatedRerankRequestBody(
               { ...reqBody, model: targetModelStr } as ValidatedRerankBody,
               {
                 ...meta,
+                connectionId: target?.connectionId,
                 requestedModel,
                 comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
               }
@@ -250,6 +278,7 @@ export async function handleValidatedRerankRequestBody(
     let runtimeProvider = derivedProvider as
       | (NonNullable<ReturnType<typeof deriveRerankProviderForChatProvider>> & {
           format?: string;
+          ownServer?: boolean;
         })
       | null;
     if (
@@ -277,6 +306,25 @@ export async function handleValidatedRerankRequestBody(
         authHeader: "bearer",
         models: [],
         format: "alibaba-qwen3",
+      };
+    }
+
+    // The chat of a connection with its own base URL goes to that server, and so does this request.
+    // Such a server speaks the common rerank format, not the one of a single provider.
+    const ownUrl = ownServerEndpoint(
+      effectiveProviderId,
+      (credentials as { providerSpecificData?: Record<string, unknown> | null })
+        .providerSpecificData,
+      "rerank"
+    );
+    if (ownUrl) {
+      runtimeProvider = {
+        id: effectiveProviderId,
+        baseUrl: ownUrl,
+        authType: "apikey",
+        authHeader: "bearer",
+        models: [],
+        ownServer: true,
       };
     }
 
@@ -333,6 +381,8 @@ export async function handleValidatedRerankRequestBody(
     });
     if (response?.ok) {
       await clearRecoveredProviderState(credentials);
+    } else if (ownUrl && isNotServed(response.status)) {
+      return rerankNotServed(response, effectiveProviderId, body, meta);
     }
     return response;
   }

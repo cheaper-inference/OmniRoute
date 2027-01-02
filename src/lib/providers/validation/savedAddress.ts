@@ -1,6 +1,7 @@
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isProviderSite } from "@omniroute/open-sse/config/providerSites.ts";
 import { normalizeOpenAIChatUrl } from "@omniroute/open-sse/executors/default/urlNormalizers.ts";
+import { normalizeBaseUrl } from "@omniroute/open-sse/utils/urlSanitize.ts";
 import { isAlibabaRegionalProvider } from "@/shared/constants/alibabaProviderRegions";
 
 /** Executors that send the chat to `providerSpecificData.baseUrl`. The others have a fixed address. */
@@ -44,6 +45,23 @@ function savedChatUrl(provider: string, data: ProviderSpecificData): string | nu
 /** Whether the chat of this connection goes to a server that is not the provider's. */
 export function usesOwnServer(provider: string, data: ProviderSpecificData): boolean {
   return !isAlibabaRegionalProvider(provider) && savedChatUrl(provider, data) !== null;
+}
+
+const SAVED_ENDPOINT = /\/(?:chat(?:\/completions)?|responses|messages|embeddings|rerank)$/;
+
+/**
+ * Where the connection's own server serves `endpoint`, next to its chat endpoint. Null when the
+ * requests of the connection go to the provider.
+ */
+export function ownServerEndpoint(
+  provider: string,
+  data: ProviderSpecificData,
+  endpoint: "embeddings" | "rerank"
+): string | null {
+  if (!usesOwnServer(provider, data)) return null;
+  const saved = normalizeBaseUrl(data?.baseUrl as string);
+  const base = SAVED_ENDPOINT.test(saved) ? saved : normalizeOpenAIChatUrl(saved);
+  return `${base.replace(SAVED_ENDPOINT, "")}/${endpoint}`;
 }
 
 /** Whether the provider's dedicated validator can check the key of this connection. */

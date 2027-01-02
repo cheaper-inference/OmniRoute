@@ -13,6 +13,7 @@ import { calculateModalCost } from "@/lib/usage/costCalculator";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import { resolveProxyForConnection } from "@/lib/db/settings";
+import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 import { runWithProxyContext } from "../utils/proxyFetch.ts";
 import {
   CORTECS_RERANK_USD_HEADERS,
@@ -373,8 +374,16 @@ export async function handleRerank({
   const proxyInfo = await resolveRerankProxy(connectionId);
 
   const cortecsFetch = cortecsRerankFetchOptions(cortecsUsd);
+  const send = (init: RequestInit) => {
+    if (!providerConfig.ownServer) return fetch(rerankUrl, init);
+    // The address comes from the connection, so it gets the guards that chat has.
+    assertDispatchUrlAllowed(effectiveProviderId, rerankUrl);
+    return dispatchGuarded(effectiveProviderId, rerankUrl, init, {
+      providerSpecificData: { baseUrl: rerankUrl },
+    });
+  };
   const doFetch = () =>
-    fetch(rerankUrl, {
+    send({
       redirect: providerConfig.redirect,
       ...cortecsFetch,
       method: "POST",
