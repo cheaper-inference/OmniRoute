@@ -181,6 +181,7 @@ import {
   isCcDiscoveryModelCatalogClient,
 } from "./catalogRequest";
 import { incrementCcDiscoveryHitCount } from "@/lib/db/ccDiscoveryMetrics";
+import { createAppendOnlyCatalogModelIndex } from "./catalogModelIndex";
 import { isCatalogModelServed, isUnifiedChatSourceModelSelectable } from "./catalogModelPolicy";
 import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
@@ -1476,6 +1477,7 @@ async function prepareCatalogBuild(
   // Operator labels may decorate Gemini discovery rows, never create them.
   const advertisedGeminiRows = new Map<string, { name?: string }>();
   try {
+    const modelIndex = createAppendOnlyCatalogModelIndex(models);
     const ownerModels = new Map<string, Set<string>>();
     for (const owner of Object.values(providerNodeIdByPrefix)) {
       const rows = syncedModelsByProvider[owner];
@@ -1648,7 +1650,7 @@ async function prepareCatalogBuild(
           syncedOwnedBy === "gemini" &&
           sm.catalogOrigin !== "registry" &&
           aliasId === `gemini/${sm.id}`;
-        const existingAliasModel = models.find((model) => model.id === aliasId);
+        const existingAliasModel = modelIndex.get(aliasId);
         if (existingAliasModel) {
           const mergedCapabilities = mergeSyncedCapabilities(
             existingAliasModel.capabilities,
@@ -1684,11 +1686,11 @@ async function prepareCatalogBuild(
             ...syncedFields,
             ...syncedNameField,
           };
-          models.push(aliasRow);
+          modelIndex.append(aliasRow);
           if (isGeminiDiscoveryRow) advertisedGeminiRows.set(sm.id, aliasRow);
         }
         if ((includeAlias || Boolean(prefix)) && modelType === "audio") {
-          models.push({
+          modelIndex.append({
             id: aliasId,
             object: "model",
             created: timestamp,
@@ -1711,8 +1713,8 @@ async function prepareCatalogBuild(
 
         if (includeCanonical && canonicalProviderId !== alias && !prefix) {
           const providerPrefixedId = `${canonicalProviderId}/${bareModelId}`;
-          if (!models.some((model) => model.id === providerPrefixedId)) {
-            models.push({
+          if (!modelIndex.has(providerPrefixedId)) {
+            modelIndex.append({
               id: providerPrefixedId,
               object: "model",
               created: timestamp,
