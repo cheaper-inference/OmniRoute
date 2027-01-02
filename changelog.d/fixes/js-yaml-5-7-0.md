@@ -1,0 +1,1 @@
+- **fix(deps):** update `js-yaml` to 5.7.0, and to 4.4.1 in the desktop app and in the development tools (GHSA-g2q5-q47w-mgwf, GHSA-crgq-37j7-w85h, GHSA-82pm-4f9v-ffh7)
