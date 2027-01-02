@@ -9,6 +9,7 @@ import {
   codePointToUtf16,
   decodeOffsetConsistent,
   previewRedaction,
+  scoreReport,
   tallyLine,
   utf16ToCodePoint,
   RedactionPreview,
@@ -183,6 +184,55 @@ test("the default scoring files exist and the README names them", () => {
     0
   );
   assert.equal(spans, 39);
+});
+
+test("a run with a line that did not run is marked incomplete", () => {
+  const done = scoreReport({
+    lines: 2,
+    spans: 2,
+    scored: 2,
+    notRun: 0,
+    matched: 2,
+    predicted: 2,
+    expected: 2,
+  });
+  assert.equal(
+    done.some((line) => line.startsWith("conditional precision")),
+    true
+  );
+  assert.equal(done.includes("overall incomplete"), false);
+  const partial = scoreReport({
+    lines: 2,
+    spans: 2,
+    scored: 1,
+    notRun: 1,
+    matched: 1,
+    predicted: 1,
+    expected: 1,
+  });
+  assert.equal(partial.includes("overall incomplete"), true);
+  assert.equal(partial[0], "lines 2 spans 2 scored 1 not-run 1");
+  const empty = scoreReport({
+    lines: 2,
+    spans: 0,
+    scored: 2,
+    notRun: 0,
+    matched: 0,
+    predicted: 0,
+    expected: 0,
+  });
+  assert.equal(empty.includes("conditional precision 0.000 recall 0.000"), true);
+  const none = scoreReport({
+    lines: 2,
+    spans: 2,
+    scored: 0,
+    notRun: 2,
+    matched: 0,
+    predicted: 0,
+    expected: 0,
+  });
+  assert.equal(none.includes("precision unavailable recall unavailable"), true);
+  assert.equal(none.includes("overall incomplete"), true);
 });
 
 test("a line that matches counts once and a miss counts as predicted only", () => {

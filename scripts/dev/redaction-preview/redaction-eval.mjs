@@ -6,7 +6,11 @@
  * Prints no source text.
  */
 import { readFileSync } from "node:fs";
-import { tallyLine, utf16ToCodePoint } from "../../../src/lib/guardrails/redactionPreview.ts";
+import {
+  scoreReport,
+  tallyLine,
+  utf16ToCodePoint,
+} from "../../../src/lib/guardrails/redactionPreview.ts";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +25,10 @@ const truthById = Object.fromEntries(truth.lines.map((line) => [line.id, line.sp
 let matched = 0;
 let predicted = 0;
 let expected = 0;
+let scored = 0;
 let notRun = 0;
+const totalLines = set.lines.length;
+const totalSpans = set.lines.reduce((sum, line) => sum + (truthById[line.id] ?? []).length, 0);
 const started = Date.now();
 for (const line of set.lines) {
   line.spans = truthById[line.id];
@@ -62,6 +69,7 @@ for (const line of set.lines) {
   matched += tally.matched;
   predicted += tally.predicted;
   expected += tally.expected;
+  scored += 1;
   const summary = got
     .map((span) => `${span.type}:${span.start}-${span.end}@${span.score.toFixed(3)}`)
     .join(",");
@@ -70,13 +78,15 @@ for (const line of set.lines) {
   );
 }
 const elapsed = Date.now() - started;
-process.stdout.write(
-  `matched ${matched} predicted ${predicted} expected ${expected} not-run ${notRun} ms ${elapsed}\n`
-);
-if (expected === 0) {
-  process.stdout.write("precision unavailable recall unavailable\n");
-} else {
-  const precision = predicted ? matched / predicted : 0;
-  const recall = matched / expected;
-  process.stdout.write(`precision ${precision.toFixed(3)} recall ${recall.toFixed(3)}\n`);
+for (const line of scoreReport({
+  lines: totalLines,
+  spans: totalSpans,
+  scored,
+  notRun,
+  matched,
+  predicted,
+  expected,
+})) {
+  process.stdout.write(`${line}\n`);
 }
+process.stdout.write(`ms ${elapsed}\n`);

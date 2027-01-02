@@ -132,6 +132,33 @@ export function decodeOffsetConsistent(
   return spans;
 }
 
+export type ScoreReport = {
+  lines: number;
+  spans: number;
+  scored: number;
+  notRun: number;
+  matched: number;
+  predicted: number;
+  expected: number;
+};
+
+/** The scored rows are a conditional result. Any line that did not run makes the overall incomplete. */
+export function scoreReport(report: ScoreReport): string[] {
+  const lines = [
+    `lines ${report.lines} spans ${report.spans} scored ${report.scored} not-run ${report.notRun}`,
+    `matched ${report.matched} predicted ${report.predicted} expected ${report.expected}`,
+  ];
+  if (report.notRun > 0) lines.push("overall incomplete");
+  if (report.scored === 0) {
+    lines.push("precision unavailable recall unavailable");
+  } else {
+    const precision = report.predicted ? report.matched / report.predicted : 0;
+    const recall = report.expected ? report.matched / report.expected : 0;
+    lines.push(`conditional precision ${precision.toFixed(3)} recall ${recall.toFixed(3)}`);
+  }
+  return lines;
+}
+
 export type ScoreTally = {
   matched: number;
   predicted: number;
