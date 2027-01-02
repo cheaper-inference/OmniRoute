@@ -190,3 +190,27 @@ test("firecrawlFetch honors FIRECRAWL_TIMEOUT_MS override", async () => {
     }
   );
 });
+
+test("firecrawlFetch keeps raw link JSON distinct from normalized links and screenshot output", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      data: {
+        links: [1, "https://example.test"],
+        markdown: null,
+        content: "fallback",
+        screenshot: "preview",
+        metadata: { title: 0 },
+      },
+    })
+  );
+  const options = { url: "https://example.test", depth: 0, credentials: { apiKey: "test-key" } };
+  const links = await firecrawlFetch({ ...options, format: "links", includeMetadata: true });
+  assert.equal(links.data?.content, '[1,"https://example.test"]');
+  assert.deepEqual(links.data?.links, ["1", "https://example.test"]);
+  assert.deepEqual(links.data?.metadata, { title: "0", description: null });
+  assert.equal(links.data?.screenshot_url, null);
+  const shot = await firecrawlFetch({ ...options, format: "screenshot", includeMetadata: false });
+  assert.equal(shot.data?.content, "fallback");
+  assert.equal(shot.data?.screenshot_url, "preview");
+  assert.equal(shot.data?.metadata, null);
+});
