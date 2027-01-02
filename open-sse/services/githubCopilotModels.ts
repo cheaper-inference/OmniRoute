@@ -33,8 +33,8 @@ export const GITHUB_COPILOT_MODELS_URL = "https://api.githubcopilot.com/models";
 // (offline / unauthed / upstream error): the account's real entitlements can't
 // be read, so we fall back to this curated set of known-good chat ids. It is
 // NOT used to gate the LIVE response — see parseGitHubCopilotModels, which keeps
-// every entitled chat model the catalog returns (so newly-entitled models like
-// grok-4.6 / mai-code-2-flash / gemini-3.8-flash appear without a code edit).
+// every entitled chat model the catalog returns (so newly-entitled models
+// appear without a code edit).
 // Upstream retirements and explicit local removals are excluded from both results.
 // Avoid importing the provider registry here; its initialization graph can
 // recurse through catalog metadata and affect unrelated providers.
@@ -46,13 +46,9 @@ export const GITHUB_COPILOT_STATIC_FALLBACK_MODELS: readonly string[] = Object.f
   "claude-fable-5.1",
   "claude-sonnet-5",
   "claude-sonnet-5.5",
-  "claude-opus-4.8-fast",
   "claude-opus-4.8",
   "claude-haiku-4.5",
-  "gemini-3.8-flash",
   "mai-code-2-flash",
-  "kimi-k3",
-  "grok-4.6",
   "auto",
 ]);
 

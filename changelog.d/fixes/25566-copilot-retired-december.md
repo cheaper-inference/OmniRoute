@@ -1,0 +1,1 @@
+- **fix(catalog):** GitHub Copilot no longer lists four models that GitHub retired: Claude Opus 4.8 fast mode (November 30, 2026), Gemini 3.8 Flash and Grok 4.6 (December 14), and Kimi K3 (December 18). Other providers keep them. A combo that still names one goes on to its next model ([#25566](https://github.com/cheaper-inference/OmniRoute/pull/25566))
