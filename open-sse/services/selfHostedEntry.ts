@@ -165,7 +165,7 @@ async function loadSelfHostedRuntime(
     cachedRuntimeSignature = signature;
     failedConfigLoad = null;
     return cachedRuntime;
-  } catch (error) {
+  } catch (error: unknown) {
     failedConfigLoad = error instanceof Error ? error.message : String(error);
     return null;
   }
@@ -387,7 +387,7 @@ export async function completeViaSelfHostedRouter(
     let upstream: Response;
     try {
       upstream = await runtime.router.complete(forwardedBody, candidate.provider.id);
-    } catch (error) {
+    } catch (error: unknown) {
       // Network-level failure (connection refused / DNS / TLS) never yields an HTTP
       // status to normalize. Record the failure, keep a stable 502, and fall through
       // to the next candidate in the chain.
