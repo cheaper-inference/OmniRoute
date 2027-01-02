@@ -3,13 +3,41 @@
   "base": "release/v3.8.58",
   "paused": null,
   "inFlight": {
-    "batchId": "b57",
+    "batchId": "b58",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b57-5a968e1e87bd",
-    "candidateSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
-    "baseSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
-    "treeSha": "15909448e4fc15edbec55484914d372e2474d1ac",
+    "candidateRef": "omni-queue/release-v3.8.58/b58-dd1e94d9364f",
+    "candidateSha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
+    "baseSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+    "treeSha": "5ba01646054d485735b90d4a245341ecdff1e6d4",
     "prs": [
+      {
+        "n": 25672,
+        "head": "8260f1e4e32e80f57315e680e1ebfeb1151aaac2",
+        "title": "fix(sse): unify mistral-vibe chat normalization and 400/422 recovery",
+        "author": "b3nw",
+        "labeledAt": "2027-01-02T15:12:08Z"
+      },
+      {
+        "n": 25699,
+        "head": "c54969c9302cf39809255338a4efeb29aa6416b0",
+        "title": "fix(sse): count Claude compaction iterations in usage",
+        "author": "AFudle",
+        "labeledAt": "2027-01-02T15:12:28Z"
+      },
+      {
+        "n": 20596,
+        "head": "8b69d861f040f3615af346509f6b8fbe76eb842f",
+        "title": "feat(home): usage summary and provider quota on the Home page, with visibility switches",
+        "author": "Sticky0",
+        "labeledAt": "2027-01-02T15:13:59Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T15:20:30.693Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+    "chainPrs": [
       {
         "n": 25712,
         "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
@@ -17,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T15:07:01Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T15:10:11.600Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "ref": "omni-queue/release-v3.8.58/b57-5a968e1e87bd",
+      "status": "green",
+      "startedAt": "2027-01-02T15:10:11.600Z",
+      "signatures": []
+    },
     {
       "baseSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
       "ref": "omni-queue/release-v3.8.58/b56-e85e23a5a5c3",
@@ -87,71 +117,21 @@
       "status": "green",
       "startedAt": "2027-01-02T07:56:21.337Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
-      "ref": "omni-queue/release-v3.8.58/b47-f5eb2dedc8c6",
-      "status": "green",
-      "startedAt": "2027-01-02T07:32:02.587Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 58,
-    "ciRuns": 59,
-    "landedPrs": 109,
-    "landedBatches": 52,
+    "batchSeq": 59,
+    "ciRuns": 60,
+    "landedPrs": 110,
+    "landedBatches": 53,
     "redBatches": 3,
     "bisections": 0,
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T17:13:48.404Z",
-      "type": "checks-green",
-      "batchId": "b7",
-      "prs": [
-        25450,
-        25453,
-        25454,
-        25455,
-        25227
-      ],
-      "sha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53171484974"
-    },
-    {
-      "at": "2027-01-01T17:14:26.147Z",
-      "type": "land-blessed",
-      "batchId": "b7",
-      "prs": [
-        25450,
-        25453,
-        25454,
-        25455,
-        25227
-      ],
-      "sha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53171484974"
-    },
-    {
-      "at": "2027-01-01T17:14:29.266Z",
-      "type": "landed",
-      "batchId": "b7",
-      "prs": [
-        25450,
-        25453,
-        25454,
-        25455,
-        25227
-      ],
-      "sha": "9ff8f2007db5cafe9bd987ef5e59cbae493d42f5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53171484974"
-    },
     {
       "at": "2027-01-01T17:15:45.113Z",
       "type": "batch-started",
@@ -2732,20 +2712,82 @@
       ],
       "sha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53318808558"
+    },
+    {
+      "at": "2027-01-02T15:39:26.571Z",
+      "type": "land-blessed",
+      "batchId": "b57",
+      "prs": [
+        25712
+      ],
+      "sha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53318808558"
+    },
+    {
+      "at": "2027-01-02T15:39:28.551Z",
+      "type": "landed",
+      "batchId": "b57",
+      "prs": [
+        25712
+      ],
+      "sha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53318808558"
+    },
+    {
+      "at": "2027-01-02T15:40:27.045Z",
+      "type": "batch-started",
+      "batchId": "b59",
+      "prs": [
+        25707,
+        25478
+      ],
+      "sha": "b9a57d7c094245591bae35aa1eab66143569b389",
+      "detail": "2 PR(s) on dd1e94d9364f; window 7; stacked on b58, compared with e85e23a5a5c3",
+      "labeledAt": {
+        "25478": "2027-01-02T15:23:24Z",
+        "25707": "2027-01-02T15:20:44Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53318808558"
     }
   ],
-  "updatedAt": "2027-01-02T15:39:24.677Z",
+  "updatedAt": "2027-01-02T15:40:28.414Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T15:19:29.981Z",
+  "lastFullReadAt": "2027-01-02T15:39:32.026Z",
   "stack": [
     {
-      "batchId": "b58",
-      "candidateRef": "omni-queue/release-v3.8.58/b58-dd1e94d9364f",
-      "candidateSha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
-      "baseSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "batchId": "b59",
+      "candidateRef": "omni-queue/release-v3.8.58/b59-b9a57d7c0942",
+      "candidateSha": "b9a57d7c094245591bae35aa1eab66143569b389",
+      "baseSha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
       "compareSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
-      "treeSha": "5ba01646054d485735b90d4a245341ecdff1e6d4",
+      "treeSha": "e79f85399e9aeca70ca4bd1dc22cf6d3f708f98b",
       "prs": [
+        {
+          "n": 25707,
+          "head": "72742f3cd7c9f8a279b097598691e7fbb041c4b9",
+          "title": "fix(dashboard): show the remaining quota on the provider page",
+          "author": "backryun",
+          "labeledAt": "2027-01-02T15:20:44Z"
+        },
+        {
+          "n": 25478,
+          "head": "f428eb7e32bfdaa78f679fd09c2ce4bf68f7495b",
+          "title": "fix(dashboard): render partial Cache Rate and Cache Reuse Ratio when known rows exist (#25456)",
+          "author": "Prajeeth-12",
+          "labeledAt": "2027-01-02T15:23:24Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25712,
+          "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
+          "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T15:07:01Z"
+        },
         {
           "n": 25672,
           "head": "8260f1e4e32e80f57315e680e1ebfeb1151aaac2",
@@ -2768,21 +2810,8 @@
           "labeledAt": "2027-01-02T15:13:59Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 25712,
-          "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
-          "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
-          "author": "diegosouzapw",
-          "labeledAt": "2027-01-02T15:07:01Z"
-        }
-      ],
-      "startedAt": "2027-01-02T15:20:30.693Z",
+      "startedAt": "2027-01-02T15:40:22.735Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T15:39:24.677Z"
-  }
+  ]
 }
