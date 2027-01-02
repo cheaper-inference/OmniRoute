@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { z } from "zod";
 import { buildSkillMarkdown } from "../../src/lib/agentSkills/generator.ts";
 import { parseOpenapi } from "../../src/lib/agentSkills/openapiParser.ts";
 import { buildApiOperationExample } from "../../src/lib/agentSkills/apiOperationExample.ts";
@@ -22,12 +23,19 @@ test("generated CLI skill uses header previews and original-input dry-run applic
   assert.ok(preview.includes("x-omniroute-config-api-key: <configuration-api-key>"));
   assert.ok(!preview.includes("?apiKey="));
   assert.ok(preview.includes("must not be"));
+  const configPayload = z.object({
+    toolId: z.string(),
+    apiKey: z.string(),
+    content: z.never().optional(),
+    dryRun: z.boolean().optional(),
+  });
   for (const endpoint of ["config", "apply"]) {
     const example = section("POST", `/api/cli-tools/${endpoint}`);
-    const payload = JSON.parse(example.match(/-d '(.*)'/)?.[1] || "{}");
+    const bodyText = example.match(/-d '(.*)'/)?.[1];
+    assert.ok(bodyText, `Missing JSON body in the ${endpoint} example`);
+    const payload = configPayload.parse(JSON.parse(bodyText));
     assert.equal(payload.toolId, "claude");
     assert.equal(payload.apiKey, "<configuration-api-key>");
-    assert.equal(payload.content, undefined);
     assert.equal(payload.dryRun, endpoint === "apply" ? true : undefined);
   }
 });
