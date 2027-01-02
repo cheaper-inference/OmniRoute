@@ -1,1 +1,0 @@
-- **fix(i18n):** The translation scripts keep product names such as Gemini, Claude and Antigravity, request fields, HTTP headers and commands exactly as written, and Odia interface texts end with their own full stop instead of `\|`.
