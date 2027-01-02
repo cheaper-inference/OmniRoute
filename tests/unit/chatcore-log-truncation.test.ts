@@ -284,3 +284,14 @@ test("truncateForLog honors a configured CHAT_LOG_MAX_BODY_KB instead of a hardc
     else process.env.CHAT_LOG_MAX_BODY_KB = saved;
   }
 });
+
+test("an odd log limit keeps the extra character at the tail", (t) => {
+  const saved = process.env.CHAT_LOG_TEXT_LIMIT;
+  t.after(() => {
+    if (saved === undefined) delete process.env.CHAT_LOG_TEXT_LIMIT;
+    else process.env.CHAT_LOG_TEXT_LIMIT = saved;
+  });
+  process.env.CHAT_LOG_TEXT_LIMIT = "5";
+
+  assert.equal(truncateChatLogText("abcdefgh"), "ab\n[...truncated 3 chars...]\nfgh");
+});
