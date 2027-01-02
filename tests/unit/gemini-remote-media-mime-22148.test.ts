@@ -111,3 +111,16 @@ test("Claude URL image source sends a concrete MIME type", () => {
     mimeType: "image/webp",
   });
 });
+
+const { videoPartToGemini } =
+  await import("../../open-sse/translator/helpers/mediaContentParts.ts");
+
+test("remote video_url MIME comes from the URL path, not the query", () => {
+  const mime = (url: string) =>
+    (videoPartToGemini({ type: "video_url", video_url: { url } })?.fileData as Part).mimeType;
+  assert.equal(mime("https://cdn.example.com/clip.mov?token=abc"), "video/quicktime");
+  assert.equal(mime("https://cdn.example.com/clip.mp4?download=clip.webm"), "video/mp4");
+  assert.equal(mime("https://cdn.example.com/clip.webm"), "video/webm");
+  assert.equal(mime("https://cdn.example.com/clip.m4v"), "video/x-m4v");
+  assert.equal(mime("https://cdn.example.com/poster.png"), "video/mp4");
+});

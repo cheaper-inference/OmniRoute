@@ -1,0 +1,1 @@
+- **fix(translator):** remote `video_url` parts sent to Gemini now infer the MIME type from the URL path, so `.mov` sends `video/quicktime` and a query string naming another extension no longer overrides the real one.
