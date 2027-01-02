@@ -19,12 +19,17 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import type {
+  OperatorProviderErrorDefault,
+  OperatorProviderErrorRule,
+} from "../../open-sse/config/providerErrorRules.ts";
 
 const RULES_GLOBAL_KEY = "__omniroute_operatorProviderErrorRules__";
 const DEFAULTS_GLOBAL_KEY = "__omniroute_operatorProviderErrorDefaults__";
 
 const g = globalThis as unknown as Record<string, unknown>;
 
+const core = await import("../../src/lib/db/core.ts");
 const errorRules = await import("../../open-sse/config/providerErrorRules.ts");
 const { checkFallbackError } = await import("../../open-sse/services/accountFallback.ts");
 const runtimeSettings = await import("../../src/lib/config/runtimeSettings.ts");
@@ -43,6 +48,7 @@ test.after(() => {
   errorRules.setOperatorProviderErrorRules(undefined);
   errorRules.setOperatorProviderErrorDefaults(undefined);
   runtimeSettings.resetRuntimeSettingsStateForTests();
+  core.resetDbInstance();
 });
 
 test("setOperatorProviderErrorRules writes through globalThis (not a per-module let)", () => {
@@ -58,8 +64,7 @@ test("setOperatorProviderErrorRules writes through globalThis (not a per-module 
     ],
   });
 
-  const stored = g[RULES_GLOBAL_KEY] as
-    Record<string, errorRules.OperatorProviderErrorRule[]> | undefined;
+  const stored = g[RULES_GLOBAL_KEY] as Record<string, OperatorProviderErrorRule[]> | undefined;
   assert.ok(stored, "operatorProviderErrorRules must live on globalThis");
   assert.equal(stored["custom-provider"]?.length, 1);
   assert.equal(stored["custom-provider"]?.[0]?.cooldownMs, 60_000);
@@ -120,8 +125,7 @@ test("setOperatorProviderErrorDefaults writes through globalThis and is observab
     "Custom-Provider": { cooldownMs: 45_000, scope: "model", reason: "rate_limit_exceeded" },
   });
 
-  const stored = g[DEFAULTS_GLOBAL_KEY] as
-    Record<string, errorRules.OperatorProviderErrorDefault> | undefined;
+  const stored = g[DEFAULTS_GLOBAL_KEY] as Record<string, OperatorProviderErrorDefault> | undefined;
   assert.ok(stored, "operatorProviderErrorDefaults must live on globalThis");
   assert.equal(stored["custom-provider"]?.cooldownMs, 45_000);
 
@@ -159,10 +163,9 @@ test("applyRuntimeSettings hydrates and clears globalThis providerErrorRules and
     { force: true }
   );
 
-  const rules = g[RULES_GLOBAL_KEY] as
-    Record<string, errorRules.OperatorProviderErrorRule[]> | undefined;
+  const rules = g[RULES_GLOBAL_KEY] as Record<string, OperatorProviderErrorRule[]> | undefined;
   const defaults = g[DEFAULTS_GLOBAL_KEY] as
-    Record<string, errorRules.OperatorProviderErrorDefault> | undefined;
+    Record<string, OperatorProviderErrorDefault> | undefined;
   assert.equal(rules?.["custom-provider"]?.[0]?.cooldownMs, 60_000);
   assert.equal(defaults?.["fallback-provider"]?.cooldownMs, 30_000);
 
