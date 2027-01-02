@@ -69,6 +69,9 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "codebuddy-cn",
   "codebuddy-intl",
   "cbai",
+  // WorkBuddy (www.workbuddy.ai) credit balance (POST /v2/billing/meter/get-user-resource)
+  "workbuddy",
+  "wb",
   // PromptQL playground credits (getCreditSummary → USD micros)
   "promptql",
   "pql",

@@ -6,7 +6,7 @@ import {
 } from "@/shared/constants/dailyCheckIn";
 import { getDbInstance } from "./core";
 
-/** CodeBuddy CN and Qoder use the UTC+8 calendar day for rewards. */
+/** CodeBuddy CN, Qoder and WorkBuddy use the UTC+8 calendar day for rewards. */
 export function dailyCheckInDay() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -93,10 +93,12 @@ export function readDailyCheckInStatus(): DailyCheckInStatus {
     outcome: DailyCheckInOutcome | "pending";
     count: number;
   }[];
-  const status: DailyCheckInStatus = {
-    "codebuddy-cn": { enabled: enabled.has("codebuddy-cn"), outcomes: {} },
-    qoder: { enabled: enabled.has("qoder"), outcomes: {} },
-  };
+  const status = Object.fromEntries(
+    DAILY_CHECK_IN_PROVIDERS.map((provider) => [
+      provider,
+      { enabled: enabled.has(provider), outcomes: {} },
+    ])
+  ) as DailyCheckInStatus;
   for (const row of rows) {
     if (Object.hasOwn(status, row.provider)) {
       status[row.provider as DailyCheckInProvider].outcomes[row.outcome] = row.count;

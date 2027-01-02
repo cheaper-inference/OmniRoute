@@ -75,6 +75,9 @@ export const USAGE_FETCHER_PROVIDERS = [
   "codebuddy-cn",
   "codebuddy-intl",
   "cbai",
+  // WorkBuddy (www.workbuddy.ai) credit balance (POST /v2/billing/meter/get-user-resource)
+  "workbuddy",
+  "wb",
   "openrouter",
   // Muse Code reads live quota from the dev.meta.ai console when a cookie is
   // configured; falls back to persisted subscription metadata otherwise.

@@ -168,37 +168,49 @@ export async function fetchCodeBuddyQuotaFromEndpoint(
       return { message: `${label} connected. No credit package found.` };
     }
 
-    const byExpiry = (a: TencentAccount, b: TencentAccount) => cycleEndMs(a) - cycleEndMs(b);
-    const refills = accountsRaw.filter(isRefill).sort(byExpiry);
-    const bonuses = accountsRaw.filter((a) => !isRefill(a)).sort(byExpiry);
-
-    const quotas: NonNullable<CodeBuddyUsageResult["quotas"]> = {};
-    const seenRefill: Record<string, number> = {};
-    refills.forEach((acc) => {
-      const base = refillCadence(acc);
-      seenRefill[base] = (seenRefill[base] || 0) + 1;
-      const name = seenRefill[base] > 1 ? `${base} ${seenRefill[base]}` : base;
-      quotas[name] = {
-        used: num(acc.CycleCapacityUsedPrecise, acc.CycleCapacityUsed),
-        total: num(acc.CycleCapacitySizePrecise, acc.CycleCapacitySize),
-        resetAt: parseResetTime(acc.CycleEndTime),
-        unlimited: false,
-      };
-    });
-    bonuses.forEach((acc, i) => {
-      quotas[`Bonus Pack ${i + 1}`] = {
-        used: num(acc.CapacityUsedPrecise, acc.CapacityUsed),
-        total: num(acc.CapacitySizePrecise, acc.CapacitySize),
-        resetAt: parseResetTime(acc.CycleEndTime),
-        unlimited: false,
-      };
-    });
-
-    const basePkg = refills[0] || accountsRaw[0] || {};
-    const plan = basePkg.PackageName || basePkg.SubProductName || label;
-
+    const { plan, quotas } = buildTencentAccountQuotas(accountsRaw, label);
     return { plan, quotas };
   } catch (_error: unknown) {
     return { message: `${label} error: failed to fetch quota.` };
   }
+}
+
+/**
+ * Maps the Tencent billing `Accounts` list shared by CodeBuddy and WorkBuddy
+ * onto quota records: refill packages keyed by cadence, bonus packs by order of
+ * expiry (soonest first).
+ */
+export function buildTencentAccountQuotas(
+  accountsRaw: TencentAccount[],
+  label: string
+): { plan: string; quotas: NonNullable<CodeBuddyUsageResult["quotas"]> } {
+  const byExpiry = (a: TencentAccount, b: TencentAccount) => cycleEndMs(a) - cycleEndMs(b);
+  const refills = accountsRaw.filter(isRefill).sort(byExpiry);
+  const bonuses = accountsRaw.filter((a) => !isRefill(a)).sort(byExpiry);
+
+  const quotas: NonNullable<CodeBuddyUsageResult["quotas"]> = {};
+  const seenRefill: Record<string, number> = {};
+  refills.forEach((acc) => {
+    const base = refillCadence(acc);
+    seenRefill[base] = (seenRefill[base] || 0) + 1;
+    const name = seenRefill[base] > 1 ? `${base} ${seenRefill[base]}` : base;
+    quotas[name] = {
+      used: num(acc.CycleCapacityUsedPrecise, acc.CycleCapacityUsed),
+      total: num(acc.CycleCapacitySizePrecise, acc.CycleCapacitySize),
+      resetAt: parseResetTime(acc.CycleEndTime),
+      unlimited: false,
+    };
+  });
+  bonuses.forEach((acc, i) => {
+    quotas[`Bonus Pack ${i + 1}`] = {
+      used: num(acc.CapacityUsedPrecise, acc.CapacityUsed),
+      total: num(acc.CapacitySizePrecise, acc.CapacitySize),
+      resetAt: parseResetTime(acc.CycleEndTime),
+      unlimited: false,
+    };
+  });
+
+  const basePkg = refills[0] || accountsRaw[0] || {};
+  const plan = basePkg.PackageName || basePkg.SubProductName || label;
+  return { plan, quotas };
 }
