@@ -35,3 +35,39 @@ test("generateLegacyProviders omits the cap when the registry entry does not set
     "providers without an override keep the global 110s default"
   );
 });
+
+test("legacy projection prefers endpoint lists and extra headers and preserves zero timeouts", async () => {
+  const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
+  const id = "test-legacy-projection";
+  assert.equal(Object.hasOwn(REGISTRY, id), false);
+  const baseUrls = ["https://first.example", "https://second.example"];
+  const headers = { Accept: "text/plain", "X-Test": "base" };
+  REGISTRY[id] = {
+    id,
+    format: "openai",
+    executor: "default",
+    authType: "none",
+    authHeader: "",
+    models: [],
+    baseUrls,
+    baseUrl: "https://unused.example",
+    headers,
+    extraHeaders: { "X-Test": "override" },
+    timeoutMs: 0,
+    fetchStartTimeoutCapMs: 0,
+  };
+  try {
+    const legacy = generateLegacyProviders()[id];
+    assert.deepEqual(legacy, {
+      format: "openai",
+      baseUrls,
+      timeoutMs: 0,
+      fetchStartTimeoutCapMs: 0,
+      headers: { Accept: "text/plain", "X-Test": "override" },
+    });
+    assert.equal(legacy.baseUrls, baseUrls);
+    assert.equal(headers["X-Test"], "base");
+  } finally {
+    delete REGISTRY[id];
+  }
+});
