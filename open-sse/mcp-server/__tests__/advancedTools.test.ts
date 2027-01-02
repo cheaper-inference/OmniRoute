@@ -4,14 +4,28 @@
  * Tests all 8 advanced tool handlers.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { z } from "zod";
 
-const mockFetch = vi.fn();
+const comboList = z.array(
+  z.object({
+    id: z.string(),
+    models: z.array(z.object({ provider: z.string(), model: z.string() })),
+  })
+);
+
+const mockFetch = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", mockFetch);
 
 const { handleTestCombo } = await import("../tools/advancedTools.ts");
 
 describe("MCP Advanced Tools", () => {
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    const { resetDbInstance } = await import("../../../src/lib/db/core.ts");
+    resetDbInstance();
+  });
+
   beforeEach(() => {
     mockFetch.mockReset();
     // Re-assert the stub: importing advancedTools.ts triggers OmniRoute's own
@@ -23,9 +37,8 @@ describe("MCP Advanced Tools", () => {
   describe("simulate_route", () => {
     it("should return simulation with fallback tree", async () => {
       // Mock combos response
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
+      mockFetch.mockResolvedValueOnce(
+        Response.json([
           {
             id: "combo-1",
             name: "Fast",
@@ -35,11 +48,11 @@ describe("MCP Advanced Tools", () => {
               { provider: "google", model: "gemini-pro", costPer1MTokens: 1 },
             ],
           },
-        ],
-      });
+        ])
+      );
 
       const response = await mockFetch("http://localhost:20128/api/combos");
-      const combos = await response.json();
+      const combos = comboList.parse(await response.json());
       expect(combos).toHaveLength(1);
       expect(combos[0].models).toHaveLength(2);
     });
@@ -69,9 +82,8 @@ describe("MCP Advanced Tools", () => {
 
   describe("test_combo", () => {
     it("should test combo with all models", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
+      mockFetch.mockResolvedValueOnce(
+        Response.json([
           {
             id: "test-combo",
             models: [
@@ -79,59 +91,60 @@ describe("MCP Advanced Tools", () => {
               { provider: "google", model: "gemini-pro" },
             ],
           },
-        ],
-      });
+        ])
+      );
 
       const response = await mockFetch("http://localhost:20128/api/combos");
-      const combos = await response.json();
-      const combo = combos.find((c: { id?: string }) => c.id === "test-combo");
+      const combos = comboList.parse(await response.json());
+      const combo = combos.find((c) => c.id === "test-combo");
       expect(combo).toBeDefined();
-      expect(combo.models).toHaveLength(2);
+      expect(combo?.models).toHaveLength(2);
     });
 
     it("does not send a non-standard 'x-provider' body field upstream (regression, strict providers like Groq reject it with HTTP 400)", async () => {
       mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => [
+        .mockResolvedValueOnce(
+          Response.json([
             {
               id: "groq-combo",
               models: [{ provider: "groq", model: "groq/llama-3.1-8b-instant" }],
             },
-          ],
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ model: "llama-3.1-8b-instant", cost: 0, usage: {} }),
-        });
+          ])
+        )
+        .mockResolvedValueOnce(
+          Response.json({ model: "llama-3.1-8b-instant", cost: 0, usage: {} })
+        );
 
       await handleTestCombo({ comboId: "groq-combo", testPrompt: "hi" });
 
       const chatCompletionsCall = mockFetch.mock.calls.find(([url]) =>
         String(url).includes("/v1/chat/completions")
       );
-      expect(chatCompletionsCall).toBeDefined();
-      const sentBody = JSON.parse(chatCompletionsCall![1].body);
+      const body = chatCompletionsCall?.[1]?.body;
+      if (typeof body !== "string") throw new Error("Expected a JSON chat completion request");
+      const sentBody: unknown = JSON.parse(body);
+      expect(sentBody).toMatchObject({ messages: [{ role: "user", content: "hi" }] });
       expect(sentBody).not.toHaveProperty("x-provider");
     });
   });
 
   describe("get_provider_metrics", () => {
     it("should return detailed metrics for a provider", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
+      mockFetch.mockResolvedValueOnce(
+        Response.json({
           provider: "anthropic",
           requests: 100,
           avgLatencyMs: 1200,
           errorRate: 0.02,
-        }),
-      });
+        })
+      );
 
       const response = await mockFetch("http://localhost:20128/api/usage/analytics");
-      const data = await response.json();
-      expect(data).toHaveProperty("provider");
-      expect(data).toHaveProperty("requests");
+      const data = z
+        .object({ provider: z.string(), requests: z.number(), avgLatencyMs: z.number() })
+        .parse(await response.json());
+      expect(data.provider).toBe("anthropic");
+      expect(data.requests).toBe(100);
       expect(data.avgLatencyMs).toBeGreaterThan(0);
     });
   });
@@ -154,19 +167,20 @@ describe("MCP Advanced Tools", () => {
 
   describe("get_session_snapshot", () => {
     it("should return session data", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
+      mockFetch.mockResolvedValueOnce(
+        Response.json({
           sessionStart: "2026-03-03T17:00:00Z",
           requestCount: 42,
           totalCost: 0.15,
-        }),
-      });
+        })
+      );
 
       const response = await mockFetch("http://localhost:20128/api/usage/analytics?period=session");
-      const data = await response.json();
-      expect(data).toHaveProperty("sessionStart");
-      expect(data).toHaveProperty("requestCount");
+      const data = z
+        .object({ sessionStart: z.string(), requestCount: z.number(), totalCost: z.number() })
+        .parse(await response.json());
+      expect(data.sessionStart).toBe("2026-03-03T17:00:00Z");
+      expect(data.requestCount).toBe(42);
       expect(data.totalCost).toBeGreaterThanOrEqual(0);
     });
   });
