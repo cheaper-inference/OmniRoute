@@ -89,6 +89,8 @@ export interface DsmlToolCall {
 
 export interface ParseDsmlResult {
   content: string;
+  /** `content` in order, with each block that `may` refused apart from the text around it. */
+  parts: { text: string; isRefused: boolean }[];
   toolCalls: DsmlToolCall[];
   /** Partial opening marker held back for the next chunk (streaming-safe). */
   holdback: string;
@@ -105,12 +107,17 @@ export function parseDsmlToolCalls(
   may: (name: string) => boolean = () => true
 ): ParseDsmlResult {
   if (!text || typeof text !== "string") {
-    return { content: text || "", toolCalls: [], holdback: "" };
+    return { content: text || "", parts: [], toolCalls: [], holdback: "" };
   }
 
   let remaining = text;
   const toolCalls: DsmlToolCall[] = [];
+  const parts: ParseDsmlResult["parts"] = [];
   let cleaned = "";
+  const finish = (holdback: string): ParseDsmlResult => {
+    parts.push({ text: cleaned, isRefused: false });
+    return { content: parts.map((part) => part.text).join(""), parts, toolCalls, holdback };
+  };
 
   while (remaining.length > 0) {
     const openMatch = remaining.match(DSML_OPEN_RE);
@@ -125,7 +132,7 @@ export function parseDsmlToolCalls(
         holdback = partial[1];
       }
       cleaned += tail;
-      return { content: cleaned, toolCalls, holdback };
+      return finish(holdback);
     }
 
     // Emit any text before the opener (stray closers already removed).
@@ -139,7 +146,7 @@ export function parseDsmlToolCalls(
     if (!closeMatch) {
       // Opener without a closer — incomplete block. Treat the opener itself
       // as held-back (drop it from content) rather than leaking the marker.
-      return { content: cleaned, toolCalls, holdback: openMatch[0] + afterOpen };
+      return finish(openMatch[0] + afterOpen);
     }
 
     const inner = afterOpen.slice(0, closeMatch.index);
@@ -151,13 +158,15 @@ export function parseDsmlToolCalls(
         function: { name: toolName, arguments: JSON.stringify(args) },
       });
     } else {
-      cleaned += openMatch[0] + inner + closeMatch[0];
+      const block = openMatch[0] + inner + closeMatch[0];
+      parts.push({ text: cleaned, isRefused: false }, { text: block, isRefused: true });
+      cleaned = "";
     }
 
     remaining = afterOpen.slice(closeMatch.index + closeMatch[0].length);
   }
 
-  return { content: cleaned, toolCalls, holdback: "" };
+  return finish("");
 }
 
 /**

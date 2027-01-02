@@ -137,9 +137,20 @@ export function textualToolGateForState(state): TextualToolGate | null {
   );
 }
 
-/** The gate's name check for the DSML and Dots readers. Undefined = no gate. */
+/**
+ * The gate's name check for the readers of a stream. Undefined = no gate. A refusal is noted in the
+ * state: a turn that ends for a tool may have nothing else.
+ */
 export function permittedToolNames(state): TextualToolGate["may"] | undefined {
-  return textualToolGateForState(state)?.may;
+  const may = textualToolGateForState(state)?.may;
+  return (
+    may &&
+    ((name) => {
+      const isPermitted = may(name);
+      if (!isPermitted) state._hasRefusedTextCall = true;
+      return isPermitted;
+    })
+  );
 }
 
 /** `extractXmlInvokeBlocks` behind the gate. A call that is not permitted stays text. */
@@ -148,6 +159,10 @@ export function extractPermittedToolCalls(
   state
 ): ReturnType<typeof extractXmlInvokeBlocks> {
   const gate = textualToolGateForState(state);
-  if (gate?.off) return { cleaned: text, toolCalls: [] };
-  return extractXmlInvokeBlocks(text, state, undefined, gate?.may);
+  if (gate?.off) {
+    // The text is not read, but any call in it is refused.
+    if (text.trim()) state._hasRefusedTextCall = true;
+    return { cleaned: text, toolCalls: [] };
+  }
+  return extractXmlInvokeBlocks(text, state, undefined, permittedToolNames(state));
 }

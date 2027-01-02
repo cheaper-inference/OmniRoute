@@ -49,6 +49,8 @@ export interface DotsToolCall {
 
 export interface ParseDotsResult {
   content: string;
+  /** `content` in order, with each block that `may` refused apart from the text around it. */
+  parts: { text: string; isRefused: boolean }[];
   toolCalls: DotsToolCall[];
   holdback: string;
 }
@@ -216,6 +218,8 @@ function generateCallId(): string {
 interface ToolIndex {
   declared: unknown[];
   may: (name: string) => boolean;
+  /** `may` refused the last name read. */
+  isRefused: boolean;
   schemas: Map<string, unknown>;
   defs: Map<string, Record<string, unknown>>;
 }
@@ -240,6 +244,7 @@ function buildToolIndex(tools: unknown[], may: DotsParseOptions["may"]): ToolInd
   const index: ToolIndex = {
     declared: tools,
     may: may ?? (() => true),
+    isRefused: false,
     schemas: new Map(),
     defs: new Map(),
   };
@@ -258,7 +263,8 @@ function buildToolIndex(tools: unknown[], may: DotsParseOptions["may"]): ToolInd
 /** The declared spelling of `name` (as-is when `tools` is empty); null when none matches or `may` refuses it. */
 function resolveToolName(index: ToolIndex, name: string): string | null {
   const resolved = index.declared.length === 0 ? name : findDeclaredToolName(index.declared, name);
-  return resolved !== null && index.may(resolved) ? resolved : null;
+  index.isRefused = !index.may(resolved ?? name);
+  return index.isRefused ? null : resolved;
 }
 
 function makeToolCall(name: string, args: string): DotsToolCall {
@@ -327,31 +333,30 @@ function parseBlockInner(inner: string, index: ToolIndex): DotsToolCall | undefi
  * End of the parsed text: a held-back tail stays out of `content` while streaming,
  * but a final (non-streaming) parse can never complete it, so it is plain content.
  */
-function finishParse(
-  cleaned: string,
-  tail: string,
-  toolCalls: DotsToolCall[],
-  options: DotsParseOptions
-): ParseDotsResult {
+function splitHeldTail(tail: string, options: DotsParseOptions): [text: string, held: string] {
   const start = options.final ? -1 : partialOpenerStart(tail);
-  if (start === -1) return { content: cleaned + tail, toolCalls, holdback: "" };
-  return { content: cleaned + tail.slice(0, start), toolCalls, holdback: tail.slice(start) };
+  return start === -1 ? [tail, ""] : [tail.slice(0, start), tail.slice(start)];
 }
 
 export function parseDotsToolCalls(text: string, options: DotsParseOptions = {}): ParseDotsResult {
   if (!text || typeof text !== "string") {
-    return { content: text || "", toolCalls: [], holdback: "" };
+    return { content: text || "", parts: [], toolCalls: [], holdback: "" };
   }
 
   const index = buildToolIndex(Array.isArray(options.tools) ? options.tools : [], options.may);
   const toolCalls: DotsToolCall[] = [];
+  const parts: ParseDotsResult["parts"] = [];
   let remaining = text;
   let cleaned = "";
+  const finish = (tail: string, holdback: string): ParseDotsResult => {
+    parts.push({ text: cleaned + tail, isRefused: false });
+    return { content: parts.map((part) => part.text).join(""), parts, toolCalls, holdback };
+  };
 
   while (remaining.length > 0) {
     const openMatch = remaining.match(DOTS_OPEN_RE);
     if (!openMatch || openMatch.index === undefined) {
-      return finishParse(cleaned, remaining, toolCalls, options);
+      return finish(...splitHeldTail(remaining, options));
     }
     cleaned += remaining.slice(0, openMatch.index);
 
@@ -360,17 +365,24 @@ export function parseDotsToolCalls(text: string, options: DotsParseOptions = {})
     if (!closeMatch) {
       // Incomplete block - hold back while streaming; a final parse keeps it as content
       const block = openMatch[0] + afterOpen;
-      if (options.final) return { content: cleaned + block, toolCalls, holdback: "" };
-      return { content: cleaned, toolCalls, holdback: block };
+      return options.final ? finish(block, "") : finish("", block);
     }
 
     const inner = afterOpen.slice(0, closeMatch.index);
     remaining = afterOpen.slice(closeMatch.index + closeMatch[0].length);
 
+    index.isRefused = false;
     const call = parseBlockInner(inner, index);
-    if (call) toolCalls.push(call);
-    else cleaned += openMatch[0] + inner + closeMatch[0]; // unparseable / undeclared: keep as content
+    const block = openMatch[0] + inner + closeMatch[0];
+    if (call) {
+      toolCalls.push(call);
+    } else if (index.isRefused) {
+      parts.push({ text: cleaned, isRefused: false }, { text: block, isRefused: true });
+      cleaned = "";
+    } else {
+      cleaned += block; // unparseable / undeclared: keep as content
+    }
   }
 
-  return { content: cleaned, toolCalls, holdback: "" };
+  return finish("", "");
 }
