@@ -1371,3 +1371,42 @@ test("a hard timeout evicts and closes only the affected pooled transport", asyn
   assert.equal(created[0]?.closed, true);
   assert.equal(created[1]?.closed, false);
 });
+
+test("stream EOF filtering flushes mismatched and unfinished control lines verbatim", async () => {
+  const module = createTlsClientModule({
+    providerName: "Test",
+    tlsProfile: "chrome_146",
+    domain: "https://example.test",
+    streamEofPolicy: "exclude",
+    responseValidation: "cf",
+    exportCloudflareCheck: false,
+    exposeStreamingForTesting: true,
+  });
+  const client = {
+    async request() {
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const part of ['{"ok":true}\nDaTa: [DO', "X] [DONE]\rdata: [D", "\ndata: [DO"])
+              controller.enqueue(encoder.encode(part));
+            controller.close();
+          },
+        })
+      );
+    },
+  };
+  const result = await module.__tlsFetchStreamingForTesting!(
+    client,
+    "https://example.test/stream",
+    { method: "POST" },
+    "[DONE]",
+    null,
+    1000,
+    1000
+  );
+  assert.ok(result.body);
+  assert.equal(
+    await new Response(result.body).text(),
+    '{"ok":true}\nDaTa: [DOX] [DONE]\rdata: [D\ndata: [DO'
+  );
+});
