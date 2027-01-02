@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 47,
-    "ciRuns": 47,
+    "batchSeq": 48,
+    "ciRuns": 48,
     "landedPrs": 93,
     "landedBatches": 42,
     "redBatches": 2,
@@ -2544,9 +2544,55 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53266536160"
+    },
+    {
+      "at": "2027-01-02T07:56:24.925Z",
+      "type": "batch-started",
+      "batchId": "b48",
+      "prs": [
+        25326
+      ],
+      "sha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+      "detail": "1 PR(s) on f5eb2dedc8c6; window 7; stacked on b47, compared with 8559c4f8babe",
+      "labeledAt": {
+        "25326": "2027-01-02T07:51:29Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53268913741"
     }
   ],
-  "updatedAt": "2027-01-02T07:47:22.014Z",
+  "updatedAt": "2027-01-02T07:56:26.424Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T07:47:18.196Z"
+  "lastFullReadAt": "2027-01-02T07:55:29.855Z",
+  "stack": [
+    {
+      "batchId": "b48",
+      "candidateRef": "omni-queue/release-v3.8.58/b48-0b81313dc0bf",
+      "candidateSha": "0b81313dc0bff7370cd1e18e4106042b6dbe5a31",
+      "baseSha": "f5eb2dedc8c6c9a2e2e72e18c50e6edd79569a74",
+      "compareSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
+      "treeSha": "cb0ed70ab0e0a4744bbfad7aa6d3e705225d70b1",
+      "prs": [
+        {
+          "n": 25326,
+          "head": "a4aa2a093a04ac5181729fab186153901e617932",
+          "title": "docs(docker): correct the shared SQLite and health check guidance",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2027-01-02T07:51:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25683,
+          "head": "6dcc2845d71074c4244322fe19df0e63ec26a116",
+          "title": "test: keep temporary files out of tests/",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T07:31:06Z"
+        }
+      ],
+      "startedAt": "2027-01-02T07:56:21.337Z",
+      "status": "testing"
+    }
+  ]
 }
