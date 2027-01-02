@@ -188,3 +188,71 @@ test("#7764 residual: Claude per-model weekly windows keep upstream order and cr
     "extra_usage",
   ]);
 });
+
+test("kilocode coding plans keep 5h, 1w, 1mo contiguous before balance (short_term and dynamic IDs)", () => {
+  const shortTermRaw = {
+    quotas: {
+      balance: { remaining: 305.5, remainingPercentage: 100, currency: "USD", unlimited: true },
+      codingPlan_byteplus_sub_1_short_term: {
+        total: 100,
+        remainingPercentage: 89,
+        displayName: "Enterprise Coding Plan Lite (5h)",
+      },
+      codingPlan_byteplus_sub_1_weekly: {
+        total: 100,
+        remainingPercentage: 69,
+        displayName: "Enterprise Coding Plan Lite (1w)",
+      },
+      codingPlan_byteplus_sub_1_monthly: {
+        total: 100,
+        remainingPercentage: 69,
+        displayName: "Enterprise Coding Plan Lite (1mo)",
+      },
+    },
+  };
+  const expectedShortTerm = [
+    "codingPlan_byteplus_sub_1_short_term",
+    "codingPlan_byteplus_sub_1_weekly",
+    "codingPlan_byteplus_sub_1_monthly",
+    "balance",
+  ];
+  const parsedShortTerm = parseQuotaData("kilocode", shortTermRaw);
+  assert.deepEqual(parsedShortTerm.map(quotaName), expectedShortTerm);
+  assert.deepEqual(
+    topQuotas(parsedShortTerm, 3, "kilocode").map(quotaName),
+    expectedShortTerm.slice(0, 3)
+  );
+
+  // Dynamic window IDs fall back to displayName period suffix; credit labels with "Monthly" still sink last.
+  const dynamicRaw = {
+    quotas: {
+      balance: {
+        remaining: 50,
+        remainingPercentage: 100,
+        currency: "USD",
+        displayName: "Monthly Balance (USD)",
+        unlimited: true,
+      },
+      codingPlan_acme_sub_1_cap: { total: 100, remainingPercentage: 80, displayName: "Acme (1mo)" },
+      codingPlan_acme_sub_1_burst: {
+        total: 100,
+        remainingPercentage: 90,
+        displayName: "Acme (5h)",
+      },
+      codingPlan_acme_sub_1_rolling: {
+        total: 100,
+        remainingPercentage: 60,
+        displayName: "Acme (1w)",
+      },
+    },
+  };
+  assert.deepEqual(
+    resolveQuotaDisplayOrder("kilocode", parseQuotaData("kilocode", dynamicRaw)).map(quotaName),
+    [
+      "codingPlan_acme_sub_1_burst",
+      "codingPlan_acme_sub_1_rolling",
+      "codingPlan_acme_sub_1_cap",
+      "balance",
+    ]
+  );
+});

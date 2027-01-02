@@ -42,10 +42,24 @@ export function quotaWindowRank(name: unknown): number | null {
   if (!key) return null;
   // Order matters: "mcp_monthly" must not be caught by the weekly probe, and
   // "5 Hours Quota" must not be caught by anything before the session probe.
-  if (/month/.test(key)) return 2;
-  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day/.test(key)) return 1;
-  if (/session|hour|\b5\s*h\b|_5h\b/.test(key)) return 0;
+  if (/month|\(\d+\s*mo\)/.test(key)) return 2;
+  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day|\(\d+\s*w\)/.test(key)) return 1;
+  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term|\(\d+\s*h\)/.test(key)) return 0;
   return null;
+}
+
+interface QuotaWindowLike {
+  name?: unknown;
+  displayName?: unknown;
+  isCredits?: unknown;
+  isResetCredits?: unknown;
+}
+
+function quotaEntryWindowRank(quota: unknown): number | null {
+  if (!quota || typeof quota !== "object") return null;
+  const entry = quota as QuotaWindowLike;
+  if (entry.isCredits || entry.isResetCredits) return null;
+  return quotaWindowRank(entry.name) ?? quotaWindowRank(entry.displayName);
 }
 
 /**
@@ -68,8 +82,7 @@ export function hasCanonicalWindowOrder(quotas: unknown): boolean {
   if (!Array.isArray(quotas)) return false;
   const ranks = new Set<number>();
   for (const quota of quotas) {
-    if (!quota || (quota as any).isCredits) continue;
-    const rank = quotaWindowRank((quota as any).name);
+    const rank = quotaEntryWindowRank(quota);
     if (rank !== null) ranks.add(rank);
   }
   return ranks.size >= 2;
@@ -84,8 +97,8 @@ export function sortQuotasByWindow<T>(quotas: T[]): T[] {
   return [...quotas]
     .map((quota, index) => ({ quota, index }))
     .sort((a, b) => {
-      const ra = quotaWindowRank((a.quota as any)?.name) ?? 99;
-      const rb = quotaWindowRank((b.quota as any)?.name) ?? 99;
+      const ra = quotaEntryWindowRank(a.quota) ?? 99;
+      const rb = quotaEntryWindowRank(b.quota) ?? 99;
       return ra - rb || a.index - b.index;
     })
     .map((entry) => entry.quota);
@@ -557,7 +570,7 @@ function parseKilocode(data: any) {
     });
   }
 
-  return rows;
+  return hasCanonicalWindowOrder(rows) ? sortQuotasByWindow(rows) : rows;
 }
 
 /** Finds the collapsed Kilo Pass display row within parsed quota rows, if present. */

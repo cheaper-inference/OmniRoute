@@ -50,3 +50,42 @@ test("getVisibleQuotas returns all rows unchanged when under the default thresho
   const visible = getVisibleQuotas(quotas, false);
   assert.equal(visible.length, 2);
 });
+
+test("getVisibleQuotas keeps credit rows visible alongside 3 regular rows only for kilocode", () => {
+  const withThreeBars = [
+    quota("short_term", 89),
+    quota("weekly", 69),
+    quota("monthly", 69),
+    { name: "balance", remainingPercentage: 100, isCredits: true },
+  ];
+  assert.deepEqual(
+    getVisibleQuotas(withThreeBars, false, "kilocode").map((q) => q.name),
+    ["short_term", "weekly", "monthly", "balance"]
+  );
+  assert.deepEqual(
+    getVisibleQuotas(withThreeBars, false, "claude").map((q) => q.name),
+    ["short_term", "weekly", "monthly"]
+  );
+
+  const withFourBars = [
+    quota("p1_5h", 80),
+    quota("p2_5h", 70),
+    quota("p1_1w", 60),
+    quota("p2_1w", 50),
+    { name: "balance", remainingPercentage: 100, isCredits: true },
+  ];
+  assert.deepEqual(
+    getVisibleQuotas(withFourBars, false, "kilocode").map((q) => q.name),
+    ["p1_5h", "p2_5h", "p1_1w", "balance"]
+  );
+
+  const creditsOnly = [1, 2, 3, 4].map((n) => ({
+    name: `c${n}`,
+    remainingPercentage: 100,
+    isCredits: true,
+  }));
+  assert.deepEqual(
+    getVisibleQuotas(creditsOnly, false, "kilocode").map((q) => q.name),
+    ["c1", "c2", "c3"]
+  );
+});

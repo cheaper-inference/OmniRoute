@@ -95,6 +95,70 @@ describe("Kilo Pass meter production render path", () => {
     expect(band(doc, "Available bonus")).toMatchObject({ max: "24.5", now: "24.5" });
     expect(html).not.toContain("0% left");
   });
+
+  it("shows all three coding plan windows (5h, 1w, 1mo) before balance without collapsing", () => {
+    const quotas = parseQuotaData("kilocode", {
+      quotas: {
+        balance: {
+          remaining: 305.5,
+          remainingPercentage: 100,
+          currency: "USD",
+          displayName: "Balance (USD)",
+          unlimited: true,
+        },
+        codingPlan_byteplus_sub_1_short_term: {
+          used: 11.313,
+          total: 100,
+          remaining: 88.687,
+          remainingPercentage: 88.687,
+          resetAt: null,
+          displayName: "Enterprise Coding Plan Lite (5h)",
+        },
+        codingPlan_byteplus_sub_1_weekly: {
+          used: 30.902,
+          total: 100,
+          remaining: 69.098,
+          remainingPercentage: 69.098,
+          resetAt: null,
+          displayName: "Enterprise Coding Plan Lite (1w)",
+        },
+        codingPlan_byteplus_sub_1_monthly: {
+          used: 31.253,
+          total: 100,
+          remaining: 68.747,
+          remainingPercentage: 68.747,
+          resetAt: null,
+          displayName: "Enterprise Coding Plan Lite (1mo)",
+        },
+      },
+    });
+
+    const html = renderToStaticMarkup(
+      <QuotaCardExpanded
+        quotas={quotas}
+        providerId="kilocode"
+        loading={false}
+        error={null}
+        hasStaleData={false}
+        onRefresh={() => {}}
+        onOpenCutoff={() => {}}
+        onOpenCost={() => {}}
+        canEditCutoff={false}
+        hasCutoffOverrides={false}
+      />
+    );
+
+    const idx5h = html.indexOf("Enterprise Coding Plan Lite (5h)");
+    const idx1w = html.indexOf("Enterprise Coding Plan Lite (1w)");
+    const idx1mo = html.indexOf("Enterprise Coding Plan Lite (1mo)");
+    const idxBalance = html.indexOf("$305.50");
+
+    expect(idx5h).toBeGreaterThan(-1);
+    expect(idx1w).toBeGreaterThan(idx5h);
+    expect(idx1mo).toBeGreaterThan(idx1w);
+    expect(idxBalance).toBeGreaterThan(idx1mo);
+    expect(html).not.toContain("showMoreQuotas");
+  });
 });
 
 function parse(html: string): Document {
