@@ -46,6 +46,10 @@ export type PackedTarballContents = {
 
 type PendingOverrides = { path?: string; size?: number };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function readString(block: Buffer, offset: number, length: number): string {
   const field = block.subarray(offset, offset + length);
   const end = field.indexOf(0);
@@ -99,14 +103,14 @@ export function parsePaxRecords(data: Buffer): Record<string, string> {
  */
 export async function readPackedTarball(
   tarballPath: string,
-  { capture = [] as string[] } = {}
+  { capture = [] }: { capture?: readonly string[] } = {}
 ): Promise<PackedTarballContents> {
   const absolute = path.resolve(tarballPath);
   let size: number;
   try {
     size = statSync(absolute).size;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code ?? (error as Error).message;
+  } catch (error: unknown) {
+    const code = isRecord(error) ? (error.code ?? error.message) : undefined;
     throw new Error(`cannot read tarball ${absolute} (${code})`);
   }
   const wanted = new Set(capture);
@@ -222,17 +226,18 @@ export async function readPackedTarball(
   // 1 MiB reads and inflate chunks instead of the 64 KiB / 16 KiB defaults: on the real
   // 3.8.54 tarball (121.7 MB packed, 578.7 MB unpacked) on a loaded runner-class host this
   // took the gunzip from 139 s to 22 s, all of it per-chunk overhead.
-  const stream = createReadStream(absolute, { highWaterMark: STREAM_CHUNK }).pipe(
-    createGunzip({ chunkSize: STREAM_CHUNK })
-  );
+  const stream: AsyncIterable<unknown, unknown, unknown> = createReadStream(absolute, {
+    highWaterMark: STREAM_CHUNK,
+  }).pipe(createGunzip({ chunkSize: STREAM_CHUNK }));
   try {
     for await (const chunk of stream) {
       if (ended) continue; // drain the rest (end-of-archive padding)
-      consume(chunk as Buffer);
+      if (!Buffer.isBuffer(chunk)) throw new TypeError("expected binary gzip output");
+      consume(chunk);
     }
-  } catch (error) {
+  } catch (error: unknown) {
     throw new Error(
-      `cannot read ${path.basename(absolute)} as a gzipped tar: ${(error as Error).message}`
+      `cannot read ${path.basename(absolute)} as a gzipped tar: ${isRecord(error) ? error.message : undefined}`
     );
   }
   if (!ended && (dataRemaining > 0 || dataPadding > 0 || buffered.length > 0)) {
@@ -260,7 +265,8 @@ export function describeManifestMismatch(
   if (manifestJson === undefined) return ["no package/package.json (not an npm tarball?)"];
   let manifest: { name?: unknown; version?: unknown };
   try {
-    manifest = JSON.parse(manifestJson) ?? {};
+    const parsed: unknown = JSON.parse(manifestJson);
+    manifest = isRecord(parsed) ? parsed : {};
   } catch {
     return ["package/package.json is not valid JSON"];
   }
