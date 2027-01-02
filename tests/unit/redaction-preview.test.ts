@@ -221,6 +221,20 @@ test("a local model that finds a span reports evaluated and hides the input", (t
   assert.equal(out.includes(line), false);
 });
 
+test("a local model that finds nothing reports evaluated with zero spans", (t) => {
+  const modelDir = process.env.REDACTION_MODEL_DIR;
+  if (!modelDir) {
+    t.skip("REDACTION_MODEL_DIR is not set");
+    return;
+  }
+  const line = "The weather is fine today.";
+  const out = runCli(["--model", modelDir, "--show-text"], line);
+  assert.match(out, /^status: evaluated\n/);
+  assert.match(out, /^spans: 0$/m);
+  assert.equal(out.includes("text:"), false);
+  assert.equal(out.includes(line), false);
+});
+
 test("no model counts the copied rules and does not print the input", () => {
   const line = ["ada", "example.com"].join("@");
   const out = runCli([], "write to " + line + " today");
