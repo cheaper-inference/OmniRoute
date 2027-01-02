@@ -397,7 +397,6 @@ test("static catalog entries resolve local, search, audio, web-cookie and upstre
   const chutesProvider = providerPageUtils.resolveDashboardProviderInfo("chutes");
   const datarobotProvider = providerPageUtils.resolveDashboardProviderInfo("datarobot");
   const arceeProvider = providerPageUtils.resolveDashboardProviderInfo("arcee-ai");
-  const empowerProvider = providerPageUtils.resolveDashboardProviderInfo("empower");
   const nousProvider = providerPageUtils.resolveDashboardProviderInfo("nous-research");
   const poeProvider = providerPageUtils.resolveDashboardProviderInfo("poe");
   const azureOpenAiProvider = providerPageUtils.resolveDashboardProviderInfo("azure-openai");
@@ -447,8 +446,6 @@ test("static catalog entries resolve local, search, audio, web-cookie and upstre
   assert.equal(datarobotProvider?.name, providers.APIKEY_PROVIDERS.datarobot.name);
   assert.equal(arceeProvider?.category, "apikey");
   assert.equal(arceeProvider?.name, providers.APIKEY_PROVIDERS["arcee-ai"].name);
-  assert.equal(empowerProvider?.category, "apikey");
-  assert.equal(empowerProvider?.name, providers.APIKEY_PROVIDERS.empower.name);
   assert.equal(nousProvider?.category, "apikey");
   assert.equal(nousProvider?.name, providers.APIKEY_PROVIDERS["nous-research"].name);
   assert.equal(poeProvider?.category, "apikey");
@@ -506,7 +503,7 @@ test("managed provider connection ids include supported static categories and ex
   assert.equal(providerCatalog.isManagedProviderConnectionId("chutes"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("datarobot"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("arcee-ai"), true);
-  assert.equal(providerCatalog.isManagedProviderConnectionId("empower"), true);
+  assert.equal(providerCatalog.isManagedProviderConnectionId("empower"), false);
   assert.equal(providerCatalog.isManagedProviderConnectionId("nous-research"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("poe"), true);
   assert.equal(providerCatalog.isManagedProviderConnectionId("azure-openai"), true);
@@ -565,7 +562,7 @@ test("grok-web taxonomy stays web-cookie only and does not leak into api-key ent
   assert.equal("chutes" in providers.APIKEY_PROVIDERS, true);
   assert.equal("datarobot" in providers.APIKEY_PROVIDERS, true);
   assert.equal("arcee-ai" in providers.APIKEY_PROVIDERS, true);
-  assert.equal("empower" in providers.APIKEY_PROVIDERS, true);
+  assert.equal("empower" in providers.APIKEY_PROVIDERS, false);
   assert.equal("nous-research" in providers.APIKEY_PROVIDERS, true);
   assert.equal("poe" in providers.APIKEY_PROVIDERS, true);
   assert.equal("azure-ai" in providers.APIKEY_PROVIDERS, true);
@@ -644,7 +641,7 @@ test("grok-web taxonomy stays web-cookie only and does not leak into api-key ent
   );
   assert.equal(
     apiKeyEntries.some((entry) => entry.providerId === "empower"),
-    true
+    false
   );
   assert.equal(
     apiKeyEntries.some((entry) => entry.providerId === "nous-research"),

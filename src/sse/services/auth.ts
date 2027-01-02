@@ -359,6 +359,7 @@ import {
   formatConnectionPrefixesForLog,
   buildConnectionRestrictionFailure,
   createNoAuthRefusalLogger,
+  summarizeRejections,
   type ConnectionRestrictionSource,
 } from "./credentialSelectionDiagnostics.ts";
 
@@ -1880,15 +1881,7 @@ export async function getProviderCredentials(
     });
 
     if (availableConnections.length === 0) {
-      // Class names and counts only: an operator sees why the pool is empty without ids or key state.
-      const rejectReasons: Record<string, number> = {};
-      for (const status of connectionFilterStatus.values()) {
-        rejectReasons[status] = (rejectReasons[status] ?? 0) + 1;
-      }
-      const rejectSummary = Object.entries(rejectReasons)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([reason, count]) => `${reason}=${count}`)
-        .join(", ");
+      const { rejectReasons, rejectSummary } = summarizeRejections(connectionFilterStatus);
       // Before the cooldown hint: waiting does not help a client version that every account refuses.
       if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
         const clientVersionRefusal = await astraClientVersionRefusal(
@@ -2141,11 +2134,16 @@ export async function getProviderCredentials(
     }
 
     if (blockedByPolicy.length > 0) {
+      // With no account left, also say why the others never reached the quota check.
+      const preFiltered =
+        policyEligibleConnections.length === 0
+          ? summarizeRejections(connectionFilterStatus).rejectSummary
+          : "";
       log.info(
         "AUTH",
         `${provider} | quota policy filtered ${blockedByPolicy.length} account(s): ${blockedByPolicy
           .map((entry) => `${entry.id.slice(0, 8)}(${entry.reasons.join(", ")})`)
-          .join("; ")}`
+          .join("; ")}${preFiltered && ` | pre-filtered: ${preFiltered}`}`
       );
     }
 

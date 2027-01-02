@@ -1330,20 +1330,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     authHint: "Bearer API key for the FenayAI OpenAI-compatible gateway.",
     passthroughModels: true,
   },
-  empower: {
-    id: "empower",
-    serviceKinds: ["llm"],
-    alias: "empower",
-    name: "Empower",
-    icon: "hub",
-    color: "#14B8A6",
-    textIcon: "EM",
-    website: "https://docs.empower.dev",
-    authHint: "Bearer API key for the Empower OpenAI-compatible endpoint.",
-    apiHint:
-      "Empower exposes OpenAI-compatible chat on https://app.empower.dev/api/v1 with tool-calling support on empower-functions.",
-    passthroughModels: true,
-  },
   poe: {
     id: "poe",
     serviceKinds: ["llm"],

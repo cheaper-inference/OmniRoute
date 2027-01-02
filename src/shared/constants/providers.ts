@@ -221,7 +221,6 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "agentrouter",
   "thebai",
   "fenayai",
-  "empower",
   "poe",
   "chutes",
   "freetheai",
