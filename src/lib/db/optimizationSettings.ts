@@ -86,7 +86,7 @@ function normalizePageSizeBytes(value: unknown, fallback: number): number {
   return pageSize;
 }
 
-function normalizeVacuumHour(value: unknown, fallback: number): number {
+export function normalizeVacuumHour(value: unknown, fallback: number): number {
   const numeric = Number(value);
   if (!Number.isFinite(numeric)) return fallback;
   return Math.min(23, Math.max(0, Math.floor(numeric)));

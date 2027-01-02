@@ -107,6 +107,21 @@ test("resolveNextRunAt respects Storage frequency and vacuumHour", () => {
   );
 });
 
+test("daily vacuum floors fractional hours, clamps outliers and defaults invalid hours", () => {
+  const now = new Date(2026, 0, 1, 0, 30).getTime();
+  for (const [vacuumHour, day, hour] of [
+    [-1, 2, 0],
+    [5.9, 1, 5],
+    [24, 1, 23],
+    [Number.NaN, 1, 2],
+  ]) {
+    assert.equal(
+      scheduler.resolveNextRunAt({ scheduledVacuum: "daily", vacuumHour }, null, now),
+      new Date(2026, 0, day, hour).getTime()
+    );
+  }
+});
+
 test("init() honors Storage scheduledVacuum=never", () => {
   setOptimizationSettings({ scheduledVacuum: "never", vacuumHour: 4 });
   const state = scheduler.init();
