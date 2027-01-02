@@ -2,88 +2,15 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": {
-    "batchId": "b61",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.58/b61-297f0a2a5c19",
-    "candidateSha": "297f0a2a5c19940a23fde481a8df3ec40c466897",
-    "baseSha": "1492ade6b7de4e4cabc02f851a72cbd283dd0270",
-    "treeSha": "d5c3f47b7a82a3c89fd91d66cdfb81600306be06",
-    "prs": [
-      {
-        "n": 25720,
-        "head": "b9ccffbc3a9bcbd1ccd7700cb6d48747d2fdce04",
-        "title": "fix(resilience): keep two saved settings working after a restart",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T16:00:55Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2027-01-02T16:10:37.113Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
-    "chainPrs": [
-      {
-        "n": 25712,
-        "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
-        "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T15:07:01Z"
-      },
-      {
-        "n": 25672,
-        "head": "8260f1e4e32e80f57315e680e1ebfeb1151aaac2",
-        "title": "fix(sse): unify mistral-vibe chat normalization and 400/422 recovery",
-        "author": "b3nw",
-        "labeledAt": "2027-01-02T15:12:08Z"
-      },
-      {
-        "n": 25699,
-        "head": "c54969c9302cf39809255338a4efeb29aa6416b0",
-        "title": "fix(sse): count Claude compaction iterations in usage",
-        "author": "AFudle",
-        "labeledAt": "2027-01-02T15:12:28Z"
-      },
-      {
-        "n": 20596,
-        "head": "8b69d861f040f3615af346509f6b8fbe76eb842f",
-        "title": "feat(home): usage summary and provider quota on the Home page, with visibility switches",
-        "author": "Sticky0",
-        "labeledAt": "2027-01-02T15:13:59Z"
-      },
-      {
-        "n": 25707,
-        "head": "72742f3cd7c9f8a279b097598691e7fbb041c4b9",
-        "title": "fix(dashboard): show the remaining quota on the provider page",
-        "author": "backryun",
-        "labeledAt": "2027-01-02T15:20:44Z"
-      },
-      {
-        "n": 25478,
-        "head": "f428eb7e32bfdaa78f679fd09c2ce4bf68f7495b",
-        "title": "fix(dashboard): render partial Cache Rate and Cache Reuse Ratio when known rows exist (#25456)",
-        "author": "Prajeeth-12",
-        "labeledAt": "2027-01-02T15:23:24Z"
-      },
-      {
-        "n": 25716,
-        "head": "0c54d731555f65ca9f5328cd2aade620a2fb7a1b",
-        "title": "docs(release): say what to wait for on main before the tag",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T16:00:16Z"
-      },
-      {
-        "n": 25714,
-        "head": "be5eae060294228325354268c697b1572112b879",
-        "title": "fix(dashboard): name every event on the audit page",
-        "author": "diegosouzapw",
-        "labeledAt": "2027-01-02T16:00:35Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "297f0a2a5c19940a23fde481a8df3ec40c466897",
+      "ref": "omni-queue/release-v3.8.58/b61-297f0a2a5c19",
+      "status": "green",
+      "startedAt": "2027-01-02T16:10:37.113Z",
+      "signatures": []
+    },
     {
       "baseSha": "1492ade6b7de4e4cabc02f851a72cbd283dd0270",
       "ref": "omni-queue/release-v3.8.58/b60-1492ade6b7de",
@@ -146,13 +73,6 @@
       "status": "green",
       "startedAt": "2027-01-02T10:54:42.062Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
-      "ref": "omni-queue/release-v3.8.58/b51-b17bfbfcca1d",
-      "status": "green",
-      "startedAt": "2027-01-02T10:31:58.978Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -161,40 +81,13 @@
   "counters": {
     "batchSeq": 61,
     "ciRuns": 62,
-    "landedPrs": 117,
-    "landedBatches": 56,
+    "landedPrs": 118,
+    "landedBatches": 57,
     "redBatches": 3,
     "bisections": 0,
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T17:55:06.340Z",
-      "type": "batch-started",
-      "batchId": "b12",
-      "prs": [
-        25497
-      ],
-      "sha": "792d17c29aa135b9625a28aac05390737e2df03e",
-      "detail": "1 PR(s) on 70347ddb1f99; window 7; stacked on b11, compared with cca4562deb8b",
-      "labeledAt": {
-        "25497": "2027-01-01T17:51:34Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53176287129"
-    },
-    {
-      "at": "2027-01-01T18:15:42.838Z",
-      "type": "checks-green",
-      "batchId": "b11",
-      "prs": [
-        25492,
-        25496
-      ],
-      "sha": "70347ddb1f99a740ba5fec96d71e1e3448f09a74",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53178990457"
-    },
     {
       "at": "2027-01-01T18:16:18.153Z",
       "type": "land-blessed",
@@ -2763,13 +2656,29 @@
       ],
       "sha": "297f0a2a5c19940a23fde481a8df3ec40c466897",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53326214702"
+    },
+    {
+      "at": "2027-01-02T16:41:01.189Z",
+      "type": "land-blessed",
+      "batchId": "b61",
+      "prs": [
+        25720
+      ],
+      "sha": "297f0a2a5c19940a23fde481a8df3ec40c466897",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53326214702"
+    },
+    {
+      "at": "2027-01-02T16:41:04.254Z",
+      "type": "landed",
+      "batchId": "b61",
+      "prs": [
+        25720
+      ],
+      "sha": "297f0a2a5c19940a23fde481a8df3ec40c466897",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53326214702"
     }
   ],
-  "updatedAt": "2027-01-02T16:40:59.329Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T16:31:25.614Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2027-01-02T16:40:59.329Z"
-  }
+  "updatedAt": "2027-01-02T16:41:08.964Z",
+  "batchWindow": 7
 }
