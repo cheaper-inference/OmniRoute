@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.58",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b46",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.58/b46-8559c4f8babe",
+    "candidateSha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
+    "baseSha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
+    "treeSha": "e4e774522348da196dcedb98b0d2358ef747e3e4",
+    "prs": [
+      {
+        "n": 25249,
+        "head": "3194db9c6930f932ceb5dd905562f3feaa4ef32e",
+        "title": "chore(lint): remove stale compression DB suppression",
+        "author": "fabioKoruja00",
+        "labeledAt": "2027-01-02T06:08:53Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2027-01-02T06:09:40.587Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 45,
-    "ciRuns": 45,
+    "batchSeq": 46,
+    "ciRuns": 46,
     "landedPrs": 92,
     "landedBatches": 41,
     "redBatches": 2,
@@ -2461,8 +2481,24 @@
       ],
       "sha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53254870680"
+    },
+    {
+      "at": "2027-01-02T06:09:44.489Z",
+      "type": "batch-started",
+      "batchId": "b46",
+      "prs": [
+        25249
+      ],
+      "sha": "8559c4f8babeeeb64e27499cb81335a77298f49b",
+      "detail": "1 PR(s) on 1ac4a657a9aa; window 7",
+      "labeledAt": {
+        "25249": "2027-01-02T06:08:53Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53258229863"
     }
   ],
-  "updatedAt": "2027-01-02T05:35:31.029Z",
+  "updatedAt": "2027-01-02T06:09:46.065Z",
   "batchWindow": 7
 }
