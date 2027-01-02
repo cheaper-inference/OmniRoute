@@ -121,7 +121,7 @@ import { createServer } from "node:http";
 import { CANDIDATE_PREFIX, STATE_BRANCH } from "../../../../scripts/merge-queue/contracts.mjs";
 
 /** Ruleset id of the queue-refs rules every queue ref carries by default (fake.branchRules). */
-export const QUEUE_REFS_RULESET_ID = 4242;
+const QUEUE_REFS_RULESET_ID = 4242;
 const QUEUE_REFS_RULE_TYPES = Object.freeze(["creation", "update", "deletion", "non_fast_forward"]);
 
 const json = (status, body, headers = {}) => ({ status, body, headers });
