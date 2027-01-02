@@ -375,6 +375,52 @@ function classifyEofControlCandidate(bytes: number[], eofSymbol: string): EofCon
   return eofSymbol.startsWith(dataValue) ? "possible" : "not-control";
 }
 
+function createEofChunkFilter(eofSymbol: string, includeEof: boolean) {
+  let candidate: number[] = [];
+  let atLineStart = true;
+
+  function reset() {
+    candidate = [];
+  }
+
+  function flush(output: number[]) {
+    for (const byte of candidate) output.push(byte);
+    reset();
+  }
+
+  function filter(chunk: Uint8Array) {
+    const output: number[] = [];
+    for (const byte of chunk) {
+      const lineBreak = byte === 0x0a || byte === 0x0d;
+      if (lineBreak) {
+        flush(output);
+        output.push(byte);
+        atLineStart = true;
+        continue;
+      }
+      if (!atLineStart) {
+        output.push(byte);
+        continue;
+      }
+
+      candidate.push(byte);
+      const classification = classifyEofControlCandidate(candidate, eofSymbol);
+      if (classification === "matched") {
+        if (includeEof) flush(output);
+        else reset();
+        return { output, eofReached: true };
+      }
+      if (classification === "not-control") {
+        flush(output);
+        atLineStart = false;
+      }
+    }
+    return { output, eofReached: false };
+  }
+
+  return { filter, reset, pending: () => candidate };
+}
+
 function createEofFilteredStream(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   initialChunks: Uint8Array[],
@@ -388,8 +434,7 @@ function createEofFilteredStream(
 ): ReadableStream<Uint8Array> {
   const queued = [...initialChunks];
   const eofBytes = new TextEncoder().encode(eofSymbol);
-  let controlCandidate: number[] = [];
-  let atLineStart = true;
+  const marker = createEofChunkFilter(eofSymbol, includeEof);
   let closed = false;
   let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
   let removeAbortListener = (): void => {};
@@ -420,7 +465,7 @@ function createEofFilteredStream(
   ): void => {
     if (closed) return;
     closed = true;
-    controlCandidate = [];
+    marker.reset();
     cleanupLifecycle();
     if (notifyReadError) onReadError(error);
     void cancelNativeReader(error);
@@ -430,6 +475,34 @@ function createEofFilteredStream(
       // The consumer may have closed the stream concurrently.
     }
   };
+
+  function finishInput(controller: ReadableStreamDefaultController<Uint8Array>) {
+    const pending = marker.pending();
+    if (pending.length > 0) controller.enqueue(Uint8Array.from(pending));
+    marker.reset();
+    closed = true;
+    cleanupLifecycle();
+    controller.close();
+  }
+
+  function emitNext(
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    next: ReadableStreamReadResult<Uint8Array>
+  ) {
+    if (closed) return "stop";
+    if (next.done) {
+      finishInput(controller);
+      return "stop";
+    }
+    if (eofBytes.byteLength === 0) {
+      controller.enqueue(next.value);
+      return "stop";
+    }
+    const { output, eofReached } = marker.filter(next.value);
+    if (output.length > 0) controller.enqueue(Uint8Array.from(output));
+    if (eofReached) return "eof";
+    return output.length > 0 ? "stop" : "more";
+  }
 
   return new ReadableStream<Uint8Array>({
     start(controller) {
@@ -455,90 +528,34 @@ function createEofFilteredStream(
     },
     async pull(controller) {
       while (!closed) {
-        let chunk = queued.shift();
-        if (!chunk) {
-          let next: ReadableStreamReadResult<Uint8Array>;
-          try {
-            next = await readNext();
-          } catch (error) {
-            if (closed) return;
-            closed = true;
-            cleanupLifecycle();
-            onReadError(error);
-            await cancelNativeReader(error);
-            controller.error(error);
-            return;
-          }
+        const chunk = queued.shift();
+        let next: ReadableStreamReadResult<Uint8Array>;
+        try {
+          next = chunk ? { value: chunk, done: false } : await readNext();
+        } catch (error) {
           if (closed) return;
-          if (next.done) {
-            if (controlCandidate.length > 0) {
-              controller.enqueue(Uint8Array.from(controlCandidate));
-            }
-            controlCandidate = [];
-            closed = true;
-            cleanupLifecycle();
-            controller.close();
-            return;
-          }
-          chunk = next.value;
-        }
-
-        if (eofBytes.byteLength === 0) {
-          controller.enqueue(chunk);
+          closed = true;
+          cleanupLifecycle();
+          onReadError(error);
+          await cancelNativeReader(error);
+          controller.error(error);
           return;
         }
-
-        const output: number[] = [];
-        let eofReached = false;
-        for (const byte of chunk) {
-          if (!atLineStart) {
-            output.push(byte);
-            if (byte === 0x0a || byte === 0x0d) atLineStart = true;
-            continue;
-          }
-
-          if (byte === 0x0a || byte === 0x0d) {
-            for (const candidateByte of controlCandidate) output.push(candidateByte);
-            controlCandidate = [];
-            output.push(byte);
-            continue;
-          }
-
-          controlCandidate.push(byte);
-          const classification = classifyEofControlCandidate(controlCandidate, eofSymbol);
-          if (classification === "matched") {
-            if (includeEof) {
-              for (const candidateByte of controlCandidate) output.push(candidateByte);
-            }
-            controlCandidate = [];
-            eofReached = true;
-            break;
-          }
-          if (classification === "not-control") {
-            for (const candidateByte of controlCandidate) output.push(candidateByte);
-            controlCandidate = [];
-            atLineStart = false;
-          }
-        }
-
-        if (eofReached) {
-          if (output.length > 0) controller.enqueue(Uint8Array.from(output));
+        const action = emitNext(controller, next);
+        if (action === "more") continue;
+        if (action === "eof") {
           closed = true;
           cleanupLifecycle();
           await cancelNativeReader("TLS stream EOF reached");
           controller.close();
-          return;
         }
 
-        if (output.length > 0) {
-          controller.enqueue(Uint8Array.from(output));
-          return;
-        }
+        return;
       }
     },
     async cancel(reason) {
       closed = true;
-      controlCandidate = [];
+      marker.reset();
       cleanupLifecycle();
       await cancelNativeReader(reason);
     },
