@@ -27,7 +27,7 @@ import {
 import { validateBrowserMutationOrigin } from "../origin/publicOrigin";
 import { classifyRoute } from "./classify";
 import { validateDashboardCsrfToken } from "./csrf";
-import { isLoopbackRequest, isPrivateLanRequest } from "./peerContext";
+import { isLoopbackRequest, isPrivateLanRequest, isUnvouchedOwnCall } from "./peerContext";
 import {
   classifyStampedPeerLocality,
   resolveStampedPeer,
@@ -54,6 +54,8 @@ import {
   PEER_IP_HEADER,
   VIA_PROXY_HEADER,
   CLIENT_IP_HEADER,
+  OWN_PROCESS_HEADER,
+  AUTHZ_HEADER_OWN_PROCESS_CALL,
   AUTHZ_HEADER_TRUSTED_CLIENT_IP,
 } from "./headers";
 import { isLocalOnlyPath } from "./routeGuard";
@@ -368,6 +370,7 @@ export async function runAuthzPipeline(
   requestHeaders.delete(PEER_IP_HEADER);
   requestHeaders.delete(VIA_PROXY_HEADER);
   requestHeaders.delete(CLIENT_IP_HEADER);
+  requestHeaders.delete(OWN_PROCESS_HEADER);
 
   requestHeaders.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
   // Client API handlers can use the supplied X-Request-Id as an idempotency key.
@@ -390,7 +393,11 @@ export async function runAuthzPipeline(
     request.headers.get(VIA_PROXY_HEADER),
     process.env.OMNIROUTE_PEER_STAMP_TOKEN
   );
-  requestHeaders.set(AUTHZ_HEADER_PEER_LOCALITY, peerLocality);
+  // A call of this process to itself without the internal mark is not local (peerContext.ts).
+  // The IP filter below keeps judging the socket peer.
+  const unvouchedOwnCall = isUnvouchedOwnCall({ request, classification });
+  requestHeaders.set(AUTHZ_HEADER_PEER_LOCALITY, unvouchedOwnCall ? "remote" : peerLocality);
+  if (isUnvouchedOwnCall({ request })) requestHeaders.set(AUTHZ_HEADER_OWN_PROCESS_CALL, "1");
   // Stamp the resolved, non-spoofable peer IP for route handlers that need
   // the real client IP (e.g. login rate-limit key). Only set when the stamp
   // token is configured and the HMAC signature validates; absent otherwise.

@@ -52,8 +52,10 @@ export interface FreeBudgetData {
   modelCount: number;
   poolCount: number;
   perModel: FreeBudgetPerModel[];
-  /** Extra recurring tokens/mo unlocked by a one-time small deposit (OpenRouter $10 → 1000 RPD). */
+  /** Extra recurring tokens/mo from every one-time deposit boost, all providers added together. */
   boostMonthlyTokens?: number;
+  /** What the OpenRouter top-up alone adds ($10 → 1000 RPD): the figure the callout prints. */
+  openrouterBoostTokens?: number;
   /** Providers that are permanently free but publish no token cap (rate/concurrency-limited). */
   uncappedProviders?: string[];
   /** Pool-deduped tokens/mo behind non-social access requirements. */
@@ -424,7 +426,7 @@ export function FreeBudgetView({
     firstMonthRealisticTokens,
     usedThisMonth,
     perModel,
-    boostMonthlyTokens = 0,
+    openrouterBoostTokens = 0,
     uncappedProviders = [],
     gatedRecurringTokens = 0,
     gatedProviders = [],
@@ -556,10 +558,10 @@ export function FreeBudgetView({
       )}
 
       {/* Boost + uncapped callouts */}
-      {boostMonthlyTokens > 0 && (
+      {openrouterBoostTokens > 0 && (
         <div className="mx-3 mt-2 flex items-center gap-2 rounded-md border border-success/30 bg-success/10 px-3 py-1.5">
           <Icon name="bolt" size={14} className="text-success" />
-          <span className="text-2xs text-success">{labels.boost(fmt(boostMonthlyTokens))}</span>
+          <span className="text-2xs text-success">{labels.boost(fmt(openrouterBoostTokens))}</span>
         </div>
       )}
       {uncappedProviders.length > 0 && (

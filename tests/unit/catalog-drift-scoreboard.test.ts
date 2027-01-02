@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -71,7 +72,8 @@ const inputs = {
 };
 
 function scratch(t: TestContext) {
-  const dir = mkdtempSync(join(fixtures, ".run-"));
+  // Outside tests/: other tests walk that tree and fail with ENOENT when a folder in it goes away.
+  const dir = mkdtempSync(join(tmpdir(), "omniroute-scoreboard-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

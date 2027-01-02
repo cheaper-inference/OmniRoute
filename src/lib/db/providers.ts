@@ -807,7 +807,7 @@ export async function createProviderConnection(data: JsonRecord) {
           matchedExistingCodexByWorkspace: true,
         });
       }
-      _updateConnectionRow(db, existingId, encryptConnectionFields(persistence));
+      _updateConnectionRow(db, existingId, encryptConnectionFields(persistence, rawExisting));
     })();
     backupDbFile("pre-write");
     invalidateDbCache("connections");
@@ -1457,7 +1457,7 @@ export async function updateProviderConnection(
       existing: existingRecord,
       merged,
     });
-    _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+    _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }, existingCamel));
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);

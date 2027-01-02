@@ -442,25 +442,21 @@ export function rehomeLegacyVersionSlotMigrations(
 
 export function hasLedgerRepairCandidates(db: SqliteAdapter, files: MigrationFile[]): boolean {
   const diskNamesByVersion = new Map(files.map((file) => [file.version, file.name]));
+  // Every open asks this, so the ledger is read once instead of once per known rename.
+  const ledger = db.prepare<LedgerRow>("SELECT version, name FROM _omniroute_migrations").all();
+  const recordedNames = new Map(ledger.map((row) => [row.version, row.name]));
   for (const legacy of LEGACY_VERSION_SLOT_MIGRATIONS) {
     const diskName = diskNamesByVersion.get(legacy.version);
     if (!diskName || diskName === legacy.name) continue;
-    const row = db
-      .prepare("SELECT 1 FROM _omniroute_migrations WHERE version = ? AND name = ?")
-      .get(legacy.version, legacy.name);
-    if (row) return true;
+    if (recordedNames.get(legacy.version) === legacy.name) return true;
   }
 
   for (const compatibility of RENAMED_MIGRATION_COMPATIBILITY) {
+    if (recordedNames.get(compatibility.fromVersion) !== compatibility.fromName) continue;
     const hasTargetFile = files.some(
       (file) => file.version === compatibility.toVersion && file.name === compatibility.toName
     );
-    const hasSourceFile = isCompatibilitySourceEligible(files, compatibility);
-    if (!hasTargetFile || !hasSourceFile) continue;
-    const row = db
-      .prepare("SELECT 1 FROM _omniroute_migrations WHERE version = ? AND name = ?")
-      .get(compatibility.fromVersion, compatibility.fromName);
-    if (row) return true;
+    if (hasTargetFile && isCompatibilitySourceEligible(files, compatibility)) return true;
   }
 
   return false;

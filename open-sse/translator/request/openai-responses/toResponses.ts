@@ -707,6 +707,11 @@ export function openaiToOpenAIResponsesRequest(
   }
   if (root.service_tier !== undefined) result.service_tier = root.service_tier;
   if (root.temperature !== undefined) result.temperature = root.temperature;
+  // xAI accepts `user` and `seed` on Responses, ignores `stop` and answers `metadata` with a 400.
+  // Other Responses upstreams may reject them, so keep the two fields scoped to xAI.
+  const isXai = credentialRecord._provider === "xai" || credentialRecord._provider === "xai-oauth";
+  if (isXai && root.user !== undefined) result.user = root.user;
+  if (isXai && root.seed !== undefined) result.seed = root.seed;
   // Translate max_tokens / max_completion_tokens → max_output_tokens for Responses API.
   // The Responses API does not accept max_tokens or max_completion_tokens; it requires
   // max_output_tokens. max_completion_tokens takes priority as the newer Chat Completions field.

@@ -68,12 +68,19 @@ async function sendTwoTurns(t: test.TestContext, model: string) {
   await harness.seedConnection("xai", { apiKey: "fixture-xai-key" });
   const fetch = t.mock.method(globalThis, "fetch", async () =>
     Response.json({
-      id: "chatcmpl-xai",
-      object: "chat.completion",
-      created: 1,
+      id: "resp_xai",
+      object: "response",
+      created_at: 1,
+      status: "completed",
       model,
-      choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
-      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      output: [
+        {
+          type: "message",
+          role: "assistant",
+          content: [{ type: "output_text", text: "ok" }],
+        },
+      ],
+      usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
     })
   );
   const turns = [{ role: "user", content: "hi" }];
@@ -85,17 +92,21 @@ async function sendTwoTurns(t: test.TestContext, model: string) {
     );
     assert.equal(response.status, 200, await response.text());
   }
-  return fetch.mock.calls.map((call) =>
-    JSON.parse(String((call.arguments[1] as RequestInit).body))
-  );
+  return fetch.mock.calls.map((call) => {
+    assert.equal(String(call.arguments[0]), "https://api.x.ai/v1/responses");
+    const body = JSON.parse(String((call.arguments[1] as RequestInit).body));
+    assert.ok(Array.isArray(body.input));
+    assert.equal(body.messages, undefined);
+    return body;
+  });
 }
 
 test("xAI chat route: both upstream bodies carry store:false and the same other top-level fields", async (t) => {
   const [first, second] = await sendTwoTurns(t, "grok-4.3");
   assert.equal(first.store, false);
   assert.equal(second.store, false);
-  const { messages: _a, ...restFirst } = first;
-  const { messages: _b, ...restSecond } = second;
+  const { input: _a, ...restFirst } = first;
+  const { input: _b, ...restSecond } = second;
   assert.deepEqual(restSecond, restFirst);
 });
 

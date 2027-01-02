@@ -43,6 +43,7 @@ const { getSettings, updateSettings } = await import("../../src/lib/db/settings.
 const importRoute = await import("../../src/app/api/db-backups/import/route.ts");
 const dbBackupsRoute = await import("../../src/app/api/db-backups/route.ts");
 const importJsonRoute = await import("../../src/app/api/settings/import-json/route.ts");
+const loginGuard = await import("../../src/server/auth/loginGuard.ts");
 
 const IMPORT_URL = "http://localhost:20128/api/db-backups/import";
 const RESTORE_URL = "http://localhost:20128/api/db-backups";
@@ -325,15 +326,79 @@ test("POST /api/settings/import-json: with login disabled the instance is open",
   }
 });
 
+// ─── Upload: a dashboard session confirms the current password before the swap ───
+
+async function sessionImport(currentPassword?: string): Promise<Response> {
+  const headers = await createManagementSessionHeaders({
+    "content-type": "application/octet-stream",
+    ...(currentPassword === undefined
+      ? {}
+      : { "x-omniroute-current-password": encodeURIComponent(currentPassword) }),
+  });
+  return importRoute.POST(
+    new Request(IMPORT_URL, { method: "POST", headers, body: new Uint8Array(CANDIDATE_BYTES) })
+  );
+}
+
+test("POST /api/db-backups/import: a dashboard session without the current password is refused", async () => {
+  const response = await sessionImport();
+  const body = await response.json();
+  assert.equal(response.status, 403, JSON.stringify(body));
+  assert.equal(body.code, "PASSWORD_REQUIRED");
+  assertLiveDbUntouched();
+});
+
+test("POST /api/db-backups/import: a dashboard session with a wrong current password is refused", async () => {
+  for (const wrong of ["not-the-password", "%"]) {
+    const response = await sessionImport(wrong);
+    assert.equal(response.status, 401, await response.text());
+    assertLiveDbUntouched();
+  }
+});
+
+test("POST /api/db-backups/import: wrong passwords lock the peer out like the login does", async () => {
+  loginGuard.resetLoginGuardForTests();
+  try {
+    let status = 0;
+    for (let i = 0; i < loginGuard.LOGIN_GUARD_TUNABLES.FAILURE_THRESHOLD; i++) {
+      status = (await sessionImport("not-the-password")).status;
+    }
+    assert.equal(status, 429);
+    const locked = await sessionImport(process.env.INITIAL_PASSWORD);
+    assert.equal(locked.status, 429, "the right password waits for the lockout too");
+    assertLiveDbUntouched();
+  } finally {
+    loginGuard.resetLoginGuardForTests();
+  }
+});
+
 // ─── Restore by id: operator credentials really restore (runs last — it swaps the DB) ───
 
-test("POST /api/db-backups (restore by id): a dashboard session can still restore", async () => {
-  const response = await dbBackupsRoute.POST(
-    (await makeManagementSessionRequest(RESTORE_URL, {
-      method: "POST",
-      body: { backupId: BACKUP_ID },
-    })) as never
-  );
+async function sessionRestore(currentPassword?: string): Promise<Response> {
+  const request = await makeManagementSessionRequest(RESTORE_URL, {
+    method: "POST",
+    body: { backupId: BACKUP_ID },
+    headers:
+      currentPassword === undefined
+        ? {}
+        : { "x-omniroute-current-password": encodeURIComponent(currentPassword) },
+  });
+  return dbBackupsRoute.POST(request as never);
+}
+
+test("POST /api/db-backups (restore by id): a dashboard session confirms the current password", async () => {
+  const missing = await sessionRestore();
+  assert.equal(missing.status, 403);
+  assert.equal((await missing.json()).code, "PASSWORD_REQUIRED");
+  assertLiveDbUntouched();
+
+  const wrong = await sessionRestore("not-the-password");
+  assert.equal(wrong.status, 401, await wrong.text());
+  assertLiveDbUntouched();
+});
+
+test("POST /api/db-backups (restore by id): a dashboard session with the password can restore", async () => {
+  const response = await sessionRestore(process.env.INITIAL_PASSWORD);
   const body = await response.json();
   assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.restored, true);
@@ -358,4 +423,17 @@ test("POST /api/db-backups (restore by id): with login disabled the instance is 
   } finally {
     await updateSettings({ requireLogin: true });
   }
+});
+
+test("POST /api/db-backups/import: the session with the right password, the CLI and an open instance import", async () => {
+  const withPassword = await sessionImport(process.env.INITIAL_PASSWORD);
+  assert.equal(withPassword.status, 200, await withPassword.clone().text());
+  assert.equal((await withPassword.json()).imported, true);
+
+  const localCli = await importRoute.POST(importRequest(LOCAL_CLI_STAMP, false));
+  assert.equal(localCli.status, 200, await localCli.text());
+
+  await updateSettings({ requireLogin: false });
+  const open = await importRoute.POST(importRequest({}, false));
+  assert.equal(open.status, 200, await open.text());
 });

@@ -73,6 +73,7 @@ if [ "$QUICK" -eq 0 ]; then
   run "vitest (MCP, autoCombo, cache)" 1200 npm run test:vitest
   if [ "$BUILD" -eq 1 ]; then
     run "build:cli (standalone + CLI bundle)" 4000 npm run build:cli
+    run "dist/BUILD_SHA stamp" 60 node scripts/build/write-build-sha.mjs
     run "pack-boot (the tarball users install boots)" 900 npm run check:pack-boot
   fi
   if [ "$DOCKER" -eq 1 ]; then

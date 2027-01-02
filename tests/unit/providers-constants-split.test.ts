@@ -124,7 +124,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LlamaGate is retired: its API domain is not registered anymore (422 → 421).
 // MonsterAPI is retired: the service shut down on 2026-06-30 (421 → 420).
 // Chenzk API is retired: its domain expired after the announced shutdown (420 → 419).
-const APIKEY_PROVIDER_COUNT = 419;
+// ainetcafe is retired: its API address does not answer anymore (419 → 418).
+// Empower is retired: its API address does not answer anymore (418 → 417).
+const APIKEY_PROVIDER_COUNT = 417;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -153,7 +155,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
   const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
-  assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
+  assert.ok(keys.includes("evren"), "evren must be in APIKEY_PROVIDERS");
   assert.ok(keys.includes("cheapaimodel"), "cheapaimodel must be in APIKEY_PROVIDERS");
   // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
@@ -211,7 +213,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     APIKEY_PROVIDER_COUNT,
     `families must partition all ${APIKEY_PROVIDER_COUNT} providers`
   );
-  assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
+  assert.ok(seen.has("evren"), "evren must live in a family file");
   assert.ok(seen.has("cheapaimodel"), "cheapaimodel must live in a family file");
 });
 

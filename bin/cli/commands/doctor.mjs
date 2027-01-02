@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createDecipheriv, scryptSync } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { isLoopbackUrl } from "../api.mjs";
+import { isLocalServer } from "../api.mjs";
 import { resolveDataDir, resolveStoragePath } from "../data-dir.mjs";
 import { getCliToken, CLI_TOKEN_HEADER } from "../utils/cliToken.mjs";
 import { printHeading } from "../io.mjs";
@@ -589,11 +589,11 @@ export async function checkMachineTokenAuth(options = {}) {
       !["http:", "https:"].includes(parsed.protocol) ||
       parsed.username ||
       parsed.password ||
-      !isLoopbackUrl(parsed.toString())
+      !isLocalServer({ baseUrl: parsed.toString() })
     ) {
       return warn(
         "CLI machine token",
-        "Machine-token probes are limited to HTTP(S) loopback endpoints",
+        "Machine-token probes are limited to the server of this machine. If it is on another port, set PORT",
         { derived: false, accepted: false, tokenExposed: false }
       );
     }

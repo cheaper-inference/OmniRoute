@@ -23,6 +23,14 @@ interface VideoModel {
   jobPreset?: string;
 }
 
+/** A model the provider closed. Not advertised, but a saved combo or a request may still name it. */
+interface RetiredVideoModel {
+  id: string;
+  closedOn: string;
+  /** Catalog id to use instead. */
+  replacement: string;
+}
+
 interface VideoProvider {
   id: string;
   alias?: string;
@@ -34,6 +42,7 @@ interface VideoProvider {
   authHeader: string;
   format: string;
   models: VideoModel[];
+  retiredModels?: RetiredVideoModel[];
   // #10285 — set when a provider is registered (so parseVideoModel/getVideoProvider
   // still resolve it for a clear diagnostic) but must NOT be advertised as a working
   // model in /v1/models or getAllVideoModels(). Keep unsupportedReason short and
@@ -195,6 +204,10 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "sora-2-image-to-video", name: "Sora 2 I2V", isMarket: true },
       { id: "sora-2-pro-text-to-video", name: "Sora 2 Pro T2V", isMarket: true },
       { id: "sora-2-pro-image-to-video", name: "Sora 2 Pro I2V", isMarket: true },
+    ],
+    retiredModels: [
+      { id: "veo/veo-3-1", closedOn: "2026-12-09", replacement: "veo/veo-3-1-lite" },
+      { id: "veo/veo-3-1-fast", closedOn: "2026-12-09", replacement: "veo/veo-3-1-lite" },
     ],
   },
 
@@ -688,6 +701,16 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
  */
 export function getVideoProvider(providerId: string): VideoProvider | null {
   return VIDEO_PROVIDERS[providerId] || null;
+}
+
+/**
+ * Get a model the provider closed, so its old name is still known to be a video model
+ */
+export function getRetiredVideoModel(
+  providerId: string,
+  modelId: string
+): RetiredVideoModel | null {
+  return getVideoProvider(providerId)?.retiredModels?.find(({ id }) => id === modelId) ?? null;
 }
 
 /**

@@ -15,6 +15,7 @@
  * are refused even under a private-looking name such as metadata.google.internal.
  */
 
+import { internalCallHeaders } from "@omniroute/open-sse/utils/selfHop.ts";
 import { classifyIpScope } from "@/lib/ipUtils";
 import { SHORT_METADATA_HOSTNAMES } from "@/shared/network/localNodeHosts";
 import { isCloudMetadataHost } from "@/shared/network/outboundUrlGuard";
@@ -77,6 +78,7 @@ export function buildSelfLoopHeaders(
   const key = caller?.apiKey || process.env.OMNIROUTE_API_KEY || "";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    ...internalCallHeaders(baseUrl),
   };
   if (!key) return headers;
   if (!mayForwardSelfLoopCredential(baseUrl)) {

@@ -45,6 +45,9 @@ test("summary surfaces the uncapped providers and the deposit-unlock boost", asy
   assert.ok(Array.isArray(body.uncappedProviders) && body.uncappedProviders.length >= 3);
   assert.equal(typeof body.boostMonthlyTokens, "number");
   assert.ok(body.boostMonthlyTokens >= 24_000_000);
+  // the OpenRouter top-up the dashboard names is one part of that sum
+  assert.ok(body.openrouterBoostTokens > 0);
+  assert.ok(body.openrouterBoostTokens < body.boostMonthlyTokens);
   // the boost is reported, not folded into steady
   assert.ok(body.boostMonthlyTokens < body.steadyRecurringTokens);
 });

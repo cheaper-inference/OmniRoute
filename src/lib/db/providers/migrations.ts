@@ -52,7 +52,7 @@ export function ensureProviderSpecificDataSecretsEncrypted(db: DbLike): number {
       )
       .all() as Array<{ id: string; provider_specific_data: string | null }>;
     const update = db.prepare(
-      "UPDATE provider_connections SET provider_specific_data = ? WHERE id = ?"
+      "UPDATE provider_connections SET provider_specific_data = ? WHERE id = ? AND provider_specific_data = ?"
     );
     db.transaction(() => {
       for (const row of rows) {
@@ -61,8 +61,9 @@ export function ensureProviderSpecificDataSecretsEncrypted(db: DbLike): number {
           looksEncrypted(value) ? value : encrypt(value)
         );
         if (next === psd) continue;
-        update.run(JSON.stringify(next), row.id);
-        rewritten++;
+        // Another process may have saved the row since the read above: its version stays.
+        rewritten +=
+          update.run(JSON.stringify(next), row.id, row.provider_specific_data).changes ?? 0;
       }
     })();
   } catch (err: unknown) {

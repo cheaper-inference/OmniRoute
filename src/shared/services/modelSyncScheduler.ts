@@ -9,6 +9,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { internalCallHeaders } from "@omniroute/open-sse/utils/selfHop.ts";
 import { Agent, buildConnector, fetch as undiciFetch, type Dispatcher } from "undici";
 import { getSettings, updateSettings } from "@/lib/db/settings";
 import { getCodexSchedule, registerModelSyncBridge } from "./modelSyncBridge";
@@ -144,7 +145,10 @@ export const fetchModelSyncInternal: typeof fetch = async (input, init = {}) => 
     throw new TypeError("model sync internal fetch must stay under the configured base path");
   }
 
-  const requestInit = { ...init, redirect: "error" as const };
+  const { headers: given } = init as RequestInit;
+  const sent = given instanceof Headers ? Object.fromEntries(given) : given;
+  const headers = { ...(sent as Record<string, string>), ...internalCallHeaders(inputUrl) };
+  const requestInit = { ...init, headers, redirect: "error" as const };
   if (inputUrl.protocol === "https:") {
     return fetchWithDispatcher(inputUrl, {
       ...requestInit,

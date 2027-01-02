@@ -301,6 +301,60 @@ test(
   }
 );
 
+test(
+  "COPY to a destination that leaves the vault through a link is refused",
+  { skip: NO_LINKS },
+  async () => {
+    const dataDir = createDataDir("links-copy", ORDINARY_VAULT);
+    const res = await request(dataDir, "COPY", "/notes/move-me.md", {
+      Destination: PREFIX + "/out-dir/copied.md",
+    });
+    assert.equal(res.status, 403);
+    assert.equal(fs.existsSync(path.join(OUTSIDE, "copied.md")), false);
+  }
+);
+
+test(
+  "COPY of a folder into itself is refused when a link leads to it",
+  { skip: NO_LINKS },
+  async () => {
+    const folder = path.join(ORDINARY_VAULT, "itself");
+    fs.mkdirSync(folder);
+    const linkedVault = path.join(SCRATCH, "vault-link");
+    fs.symlinkSync(ORDINARY_VAULT, linkedVault, "dir");
+    fs.symlinkSync(folder, path.join(ORDINARY_VAULT, "to-itself"), "dir");
+
+    for (const [name, vault, destination] of [
+      ["copy-linked-vault", linkedVault, "/itself/new/inside"],
+      ["copy-inner-link", ORDINARY_VAULT, "/to-itself/new/inside"],
+    ]) {
+      const dataDir = createDataDir(name, vault);
+      const res = await request(dataDir, "COPY", "/itself", { Destination: PREFIX + destination });
+      assert.equal(res.status, 403, name);
+      assert.deepEqual(fs.readdirSync(folder), [], name);
+    }
+
+    fs.rmSync(path.join(ORDINARY_VAULT, "to-itself"));
+    fs.rmSync(folder, { recursive: true });
+  }
+);
+
+test("a folder copy does not bring in what its links point to", { skip: NO_LINKS }, async () => {
+  const dataDir = createDataDir("links-copy-folder", ORDINARY_VAULT);
+  const folder = path.join(ORDINARY_VAULT, "with-link");
+  fs.mkdirSync(folder);
+  fs.symlinkSync(path.join(OUTSIDE, "secret.txt"), path.join(folder, "link.md"), "file");
+
+  const copy = await request(dataDir, "COPY", "/with-link", { Destination: PREFIX + "/copied" });
+  assert.equal(copy.status, 201);
+  const copied = path.join(ORDINARY_VAULT, "copied", "link.md");
+  assert.equal(fs.lstatSync(copied).isSymbolicLink(), true);
+  assert.equal((await request(dataDir, "GET", "/copied/link.md")).status, 403);
+
+  fs.rmSync(folder, { recursive: true });
+  fs.rmSync(path.join(ORDINARY_VAULT, "copied"), { recursive: true });
+});
+
 test("PROPFIND does not list links that leave the vault", { skip: NO_LINKS }, async () => {
   const dataDir = createDataDir("links-list", ORDINARY_VAULT);
   const res = await request(dataDir, "PROPFIND", "/", { Depth: "1" });

@@ -33,15 +33,17 @@ type Upstream = "fireworks" | "cerebras" | "openai" | "codex" | "deepseek" | "na
 const calls: Upstream[] = [];
 const tried = () => [...new Set(calls)];
 
+const UPSTREAM_HOSTS: Record<string, Upstream> = {
+  "api.fireworks.ai": "fireworks",
+  "api.cerebras.ai": "cerebras",
+  "chatgpt.com": "codex",
+  "api.openai.com": "openai",
+  "api.deepseek.com": "deepseek",
+  "nano-gpt.com": "nanogpt",
+};
+
 function upstreamOf(url: unknown): Upstream | null {
-  const target = String(url);
-  if (target.includes("fireworks")) return "fireworks";
-  if (target.includes("cerebras")) return "cerebras";
-  if (target.includes("chatgpt.com")) return "codex";
-  if (target.includes("api.openai.com")) return "openai";
-  if (target.includes("deepseek")) return "deepseek";
-  if (target.includes("nano-gpt")) return "nanogpt";
-  return null;
+  return UPSTREAM_HOSTS[new URL(String(url)).hostname] ?? null;
 }
 
 const served = (upstream: Upstream) =>

@@ -20,7 +20,9 @@ const { GET } = await import("../../src/app/api/providers/[id]/models/route.ts")
 const { clearCodexGithubCatalogCacheForTests } =
   await import("../../src/app/api/providers/[id]/models/discovery/codex.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
 const originalFetch = globalThis.fetch;
+const restoreVersionLookup = answerCodexVersionLookup();
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -94,6 +96,7 @@ test.afterEach(async () => {
   fs.mkdirSync(dataDir, { recursive: true });
 });
 test.after(() => {
+  restoreVersionLookup();
   globalThis.fetch = originalFetch;
   core.resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });

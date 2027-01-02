@@ -3,6 +3,7 @@ import {
   PROVIDER_SPECIFIC_SECRET_FIELDS,
   providerSpecificSecretKeysIn,
 } from "@/lib/db/providers/providerSpecificDataSecrets";
+import { redactAccountProxies } from "@/shared/utils/proxySecrets";
 
 type JsonRecord = Record<string, unknown>;
 const WARNING_PATTERNS = [
@@ -97,6 +98,10 @@ export function summarizeProviderConnectionForAudit(connection: unknown) {
     }
     for (const field of providerSpecificSecretKeysIn(providerSpecificData)) {
       delete sanitizedProviderSpecificData[field];
+    }
+    const { accountProxies } = sanitizedProviderSpecificData;
+    if (Array.isArray(accountProxies)) {
+      sanitizedProviderSpecificData.accountProxies = redactAccountProxies(accountProxies);
     }
     if (sanitizedProviderSpecificData.browserCdpEndpoint) {
       sanitizedProviderSpecificData.browserCdpEndpoint = "configured";

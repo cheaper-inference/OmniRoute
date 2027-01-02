@@ -15,6 +15,7 @@ import {
 } from "./adapters/driverFactory";
 import path from "path";
 import { retryProbeIfTransient } from "./probeUtils";
+import { isUnfinishedInstall, renameDatabase, unreadableDatabaseHelp } from "./unreadableDatabase";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
 import { isNextBuildPhase } from "../buildPhase";
@@ -22,7 +23,8 @@ import {
   getApiKeyImportColumns,
   isReservedSystemApiKeyImport,
 } from "./jsonMigration/apiKeysImport";
-import { runMigrations } from "./migrationRunner";
+import { hasPendingMigrations, runMigrations } from "./migrationRunner";
+import { acquireMigrationLock } from "./migrationRunner/migrationLock";
 import { runDbHealthCheck, getPagerCorruption, type DbHealthCheckResult } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
@@ -600,7 +602,7 @@ function listProbeFailureBackups(sqliteFile: string): string[] {
 
   return fs
     .readdirSync(directory)
-    .filter((name) => name.startsWith(prefix))
+    .filter((name) => name.startsWith(prefix) && !/-(wal|shm)$/.test(name))
     .map((name) => ({
       path: path.join(directory, name),
       timestamp: Number(name.slice(prefix.length)),
@@ -1157,15 +1159,12 @@ export function getDbInstance(): SqliteDatabase {
     ) {
       throw new Error(
         `[DB] Aborting startup: probe-failed/restore loop detected after 3 attempts. ` +
-          `The preserved database at ${path.dirname(sqliteFile)} is unloadable under this runtime. ` +
-          `Remove the probe-failed backups (storage.sqlite.probe-failed-*) from ${path.dirname(
-            sqliteFile
-          )} and restart, or restore the database from a known-good backup.`
+          unreadableDatabaseHelp(sqliteFile, probeFailureBackups[0])
       );
     }
     const latestBackup = probeFailureBackups[0];
     try {
-      fs.renameSync(latestBackup, sqliteFile);
+      renameDatabase(latestBackup, sqliteFile);
       console.log(
         `[DB] Auto-restored preserved database from previous probe failure: ${path.basename(latestBackup)}`
       );
@@ -1196,6 +1195,7 @@ export function getDbInstance(): SqliteDatabase {
   // while tracking its pre-existing file independently for mandatory snapshot safety.
   const databaseExistedBeforeInitialization = fs.existsSync(sqliteFile);
   let isNewDb = !databaseExistedBeforeInitialization;
+  let unfinishedInstall = false;
 
   // Detect and handle old schema format — preserve data when possible (#146)
   // Uses a single probe connection that becomes the real connection when possible.
@@ -1222,6 +1222,7 @@ export function getDbInstance(): SqliteDatabase {
       if (probeHasProviderConnections && !probeHasCombos) {
         isNewDb = true;
       }
+      unfinishedInstall = isUnfinishedInstall(probe);
       const hasOldSchema = probe
         .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'")
         .get();
@@ -1339,12 +1340,13 @@ export function getDbInstance(): SqliteDatabase {
         // The old code would silently destroy all user data on any probe failure.
         const failedPath = sqliteFile + `.probe-failed-${Date.now()}`;
         try {
-          fs.renameSync(sqliteFile, failedPath);
+          renameDatabase(sqliteFile, failedPath);
           console.warn(`[DB] Renamed corrupt DB to ${path.basename(failedPath)}`);
           failedProbePath = failedPath;
           failedProbeMessage = message;
-        } catch {
-          /* ok */
+        } catch (renameError: unknown) {
+          const reason = renameError instanceof Error ? renameError.message : String(renameError);
+          console.warn(`[DB] Could not rename corrupt DB, left in place: ${reason}`);
         }
       }
     } finally {
@@ -1365,14 +1367,27 @@ export function getDbInstance(): SqliteDatabase {
         : `skipped_tables=${summarizeSkippedTables(preservedCriticalState.skippedTables)}`;
       throw new Error(
         `[DB] Manual recovery required after probe failure. ` +
-          `Preserved database: ${failedProbePath}. ` +
           `Automatic recovery was aborted because ${details}. ` +
-          `Original probe error: ${failedProbeMessage || "unknown"}.`
+          `Original probe error: ${failedProbeMessage || "unknown"}. ` +
+          unreadableDatabaseHelp(sqliteFile, failedProbePath)
       );
     }
   }
 
+  if (unfinishedInstall) {
+    // Earlier versions could leave an empty database where an unreadable one was. Opening it would
+    // hide the kept database, so say where that one is instead.
+    if (probeFailureBackups.length > 0) {
+      throw new Error(
+        `[DB] Manual recovery required before startup. ${path.basename(sqliteFile)} is empty. ` +
+          unreadableDatabaseHelp(sqliteFile, probeFailureBackups[0])
+      );
+    }
+    isNewDb = true;
+  }
+
   const db = openSqliteDatabase(sqliteFile);
+  let releaseMigrationLock = () => {};
   try {
     // Emit the same "[DB] Driver: ..." line openDatabaseAsync() prints so the
     // packaged-app smoke guard (#7592) can assert the native driver was
@@ -1390,6 +1405,9 @@ export function getDbInstance(): SqliteDatabase {
     // file EXCLUSIVE (checkpoint + WAL delete); node:sqlite opens with busy timeout 0, so with
     // the pragmas in the other order that window surfaced as `database is locked` at startup.
     db.pragma("busy_timeout = 2000");
+    // Another process (the server, `omniroute --mcp`, the CLI) may be creating or migrating this
+    // database. Wait before the journal mode below: on a new file that switch does not wait.
+    if (hasPendingMigrations(db)) releaseMigrationLock = acquireMigrationLock(sqliteFile);
     // auto_vacuum only takes effect before the first page is written; `journal_mode = WAL` writes
     // the header, so set it first and only on an empty file. Migration 046 seeds INCREMENTAL, so a
     // new database starts in the mode it is configured for and never needs a conversion VACUUM.
@@ -1499,6 +1517,8 @@ export function getDbInstance(): SqliteDatabase {
       /* ignore */
     }
     throw error;
+  } finally {
+    releaseMigrationLock();
   }
 
   if (shouldRunStartupDbHealthCheck()) {
@@ -1679,8 +1699,9 @@ export async function ensureDbInitialized(): Promise<void> {
     return;
   }
 
-  // Try synchronous drivers first
-  const sync = tryOpenSync(SQLITE_FILE);
+  // Try synchronous drivers first. Opening a missing file creates it, and getDbInstance() would
+  // take that empty file for an existing database.
+  const sync = tryOpenSync(fs.existsSync(SQLITE_FILE) ? SQLITE_FILE : ":memory:");
   if (sync) {
     // Synchronous drivers available — close the probe; getDbInstance() will open with full setup
     sync.close();

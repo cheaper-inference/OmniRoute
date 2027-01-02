@@ -37,6 +37,9 @@ const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const importRoute = await import("../../src/app/api/db-backups/import/route.ts");
 
+const { CURRENT_PASSWORD_HEADER } =
+  await import("../../src/shared/constants/currentPasswordHeader.ts");
+
 const IMPORT_URL = "http://localhost:20128/api/db-backups/import";
 const LIVE_SENTINEL = "live-sentinel-key";
 const CANDIDATE_MARKER = "candidate-only-key";
@@ -79,9 +82,10 @@ function liveDbHash(): string {
 
 // Raw binary upload (the CLI's transport). Built by hand: the session helper JSON-serializes
 // any non-string body, which would mangle the SQLite bytes.
-async function sessionUpload(url: string, body: Buffer) {
+async function sessionUpload(url: string, body: Buffer, extraHeaders?: Record<string, string>) {
   const headers = await createManagementSessionHeaders({
     "content-type": "application/octet-stream",
+    ...extraHeaders,
   });
   return new Request(url, { method: "POST", headers, body: new Uint8Array(body) });
 }
@@ -174,7 +178,11 @@ test("the pipeline-stamped local CLI subject is accepted (dry run)", async () =>
 
 // Runs last: it really replaces the database.
 test("a real import (no dryRun) still replaces the live database", async () => {
-  const response = await importRoute.POST(await sessionUpload(IMPORT_URL, CANDIDATE_BYTES));
+  const response = await importRoute.POST(
+    await sessionUpload(IMPORT_URL, CANDIDATE_BYTES, {
+      [CURRENT_PASSWORD_HEADER]: "db-import-dry-run-password",
+    })
+  );
   const body = await response.json();
 
   assert.equal(response.status, 200, JSON.stringify(body));

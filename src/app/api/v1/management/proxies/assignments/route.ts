@@ -1,7 +1,7 @@
 import { handleProxyAssignmentPut } from "@/lib/api/proxyAssignmentWrite";
 import { getProxyAssignments } from "@/lib/db/proxies";
 import { parseIntegerQueryParam } from "@/lib/api/queryIntegerParam";
-import { resolveProxyForConnection } from "@/lib/db/settings";
+import { readResolvedProxy } from "@/lib/api/resolvedProxyResponse";
 import { createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
@@ -27,10 +27,7 @@ export async function GET(request: Request) {
     const scopeId = searchParams.get("scope_id");
     const resolveConnectionId = searchParams.get("resolve_connection_id");
 
-    if (resolveConnectionId) {
-      const resolved = await resolveProxyForConnection(resolveConnectionId);
-      return Response.json(resolved);
-    }
+    if (resolveConnectionId) return await readResolvedProxy(resolveConnectionId);
 
     const all = await getProxyAssignments({
       proxyId: proxyId || undefined,

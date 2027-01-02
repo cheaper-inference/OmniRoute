@@ -83,7 +83,7 @@ import {
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
 import { saveCredentialsForRequest } from "@/sse/services/tokenRefresh";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
-import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { AUTHZ_HEADER_OWN_PROCESS_CALL, AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 import {
   assertCommonChatGptWebModelAvailable,
   CHATGPT_WEB_RETIRED_ERROR_CODE,
@@ -155,6 +155,12 @@ function publicBaseUrlHeaders(headers: Headers): Record<string, string> {
     if (value !== null) out[key] = value;
   }
   return out;
+}
+
+/** The caller to judge before starting a process on this machine: never the server calling itself. */
+function localProcessPeer(request: Request): string | null {
+  if (request.headers.has(AUTHZ_HEADER_OWN_PROCESS_CALL)) return "remote";
+  return request.headers.get(AUTHZ_HEADER_PEER_LOCALITY);
 }
 
 async function postHandler(request, _context) {
@@ -350,10 +356,7 @@ async function postHandler(request, _context) {
     !(await isDashboardSessionAuthenticated(request))
   )
     return errorResponse(401, "Rosebud image generation requires authentication");
-  if (
-    provider === "rosebud" &&
-    !["loopback", "lan"].includes(request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) || "")
-  )
+  if (provider === "rosebud" && !["loopback", "lan"].includes(localProcessPeer(request) || ""))
     return errorResponse(403, "Rosebud CLI requires a trusted local or LAN caller");
   if (provider === "rosebud" && request.headers.has("idempotency-key"))
     body.idempotency_key = request.headers.get("idempotency-key");
@@ -566,7 +569,7 @@ async function postHandler(request, _context) {
               // header). Only the spawn-capable cursor-agent-image and Rosebud
               // providers consume this (Hard Rules #15 + #17) — every other image
               // provider ignores it.
-              peerLocality: request.headers.get(AUTHZ_HEADER_PEER_LOCALITY),
+              peerLocality: localProcessPeer(request),
               rosebudImageHandler: handleRosebudImageGeneration,
             })
         );

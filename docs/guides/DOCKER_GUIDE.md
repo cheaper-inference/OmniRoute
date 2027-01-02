@@ -760,11 +760,11 @@ The service removes the request before pulling so a failed run does not loop. Wi
 
 Stock Docker / Kubernetes OmniRoute is **one Node process + one SQLite writer**. High availability is **not supported** on that topology.
 
-| Constraint                            | Consequence                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Single writer                         | Do **not** run multiple replicas against the same SQLite file. That corrupts the DB.                                                                                                                                                                                                                    |
-| Recreate / restart / HEALTHCHECK kill | **Full outage** of in-flight SSE, dashboard sessions, and in-memory state. Every connected client drops. New requests during the empty-endpoint window get a reverse-proxy **`502 Bad Gateway: Unknown error`**, not OmniRoute JSON — clients cannot distinguish this from a provider failure (#11015). |
-| Same event loop as `/healthz`         | A busy catalog or compression tick can delay probes; a short timeout then restarts the **only** replica.                                                                                                                                                                                                |
+| Constraint                    | Consequence                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Single replica                | Do **not** scale stock deployments by pointing replicas at one SQLite file. SQLite serializes writes, but OmniRoute's process-local limits and caches are not coordinated, and restoring a database can leave another process writing to the old file. On network volumes such as NFS or CIFS, the file can still be corrupted. |
+| Recreate / restart            | **Full outage** of in-flight SSE, dashboard sessions, and in-memory state. Every connected client drops. New requests during the empty-endpoint window get a reverse-proxy **`502 Bad Gateway: Unknown error`**, not OmniRoute JSON — clients cannot distinguish this from a provider failure (#11015).                         |
+| Same event loop as `/healthz` | A busy catalog or compression tick can delay probes. In Kubernetes, a short liveness timeout can cause the kubelet to restart the **only** replica.                                                                                                                                                                             |
 
 **Probe matrix** (see also [Kubernetes probe recommendations](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)):
 
@@ -774,7 +774,7 @@ Stock Docker / Kubernetes OmniRoute is **one Node process + one SQLite writer**.
 | Readiness     | HTTP `GET /healthz`                                      | Tight timeouts that treat event-loop busy as dead |
 | Deep / humans | `/api/monitoring/health`                                 | Automated kubelet liveness                        |
 
-**Upgrades:** expect every session to drop. Drain clients if you can; there is no rolling update on default SQLite. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` will also replace the only process when the container is Unhealthy — same blast radius.
+**Upgrades:** expect every session to drop. Drain clients if you can; there is no rolling update on default SQLite. Docker restart policies restart a container that exits. A `HEALTHCHECK` reporting `unhealthy` does not by itself restart a running container.
 
 Ready-made manifests and a Helm chart live in `deploy/kubernetes/` and
 `deploy/helm/omniroute/` — see the

@@ -1,0 +1,1 @@
+- A data URI with nothing after the comma (`data:image/png;base64,`) is no longer sent to Gemini as an empty `inlineData` part. The part is skipped and the rest of the message is sent. Before, Gemini rejected the whole request.

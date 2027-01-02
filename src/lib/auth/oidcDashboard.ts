@@ -120,6 +120,8 @@ export function postOidcTokenRequest(
       client_id: config.clientId,
       client_secret: config.clientSecret,
     }).toString(),
+    // The body carries the client secret and the code or refresh token: they go to this endpoint only.
+    redirect: "error",
     signal: AbortSignal.timeout(10000),
   });
 }

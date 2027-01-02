@@ -1,0 +1,1 @@
+- **fix(mcp):** the description of `omniroute_ccr_retrieve` now says that the answer is a JSON object and that the original text is in `content`, so a model does not take it for an invalid file ([#25698](https://github.com/cheaper-inference/OmniRoute/pull/25698))

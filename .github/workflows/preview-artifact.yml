@@ -131,8 +131,12 @@ jobs:
           # A promotable artifact is never built from a cached node_modules.
           cache: "false"
 
+      # The commands come first, as in npm-publish.yml: check:pack-boot generates them for
+      # its own pack, so the upload has to hold them too.
       - name: Build release bundle
-        run: npm run build:release
+        run: |
+          npm run build:cli-api
+          npm run build:release
 
       # check:pack-artifact's provenance guard (#10427) needs a ref the stamped head
       # is an ancestor of. refs/pull/<N>/head exists in this repository for every PR.

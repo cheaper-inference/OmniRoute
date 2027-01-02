@@ -1,0 +1,1 @@
+- **fix(proxy):** the proxy test in Settings, the proxy logs, the assignment routes and the provider routes show a proxy the way the proxy list does: its address, without the saved sign-in. When the address of an account's custom proxy changes, the accounts card asks for the username and password again.

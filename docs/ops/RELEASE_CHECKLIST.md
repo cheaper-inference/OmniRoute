@@ -50,7 +50,17 @@ Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-pub
 (environment: none). Until that exists, the automatic step fails with `ENEEDAUTH`:
 re-dispatch with `publish_mode=staged` (below) or `direct`.
 
-Dispatch `npm-publish.yml` on the candidate ref with `dry_run=true` to validate its tarball and install matrix without publishing. The run summary records the SHA-256.
+**Required before every tag:** dispatch `npm-publish.yml` with `dry_run=true` on the final commit. It builds, packs,
+boots and installs the tarball the way the publish does, without publishing; the run summary records the SHA-256.
+
+```bash
+gh workflow run npm-publish.yml --ref release/vX.Y.Z -f dry_run=true   # dry_run defaults to false, which publishes
+```
+
+- **Green** means `publish` and every `validate-npm-install` leg succeeded and the publishing jobs were skipped.
+- **Red** means no tag: fix the release branch and rehearse the new head.
+- Rehearse again when a shipped file changed since the rehearsal, or when it is more than 24 hours old:
+  `npm install` resolves dependency ranges on the day it runs.
 
 ### Staged publishing (on request — `publish_mode=staged`)
 
@@ -309,6 +319,9 @@ Do NOT run `npm run build` followed by a separate `npm run build:cli` for deploy
 
 ### Tagging & Release
 
+- [ ] Before merging the release PR: every leg of **Docker install validation** succeeded on its head. Closing a PR cancels the runs it still has queued or in progress
+- [ ] Before the tag: the `npm-publish.yml` rehearsal (`dry_run=true`) is green for the commit to tag ([details](#npm-trusted-publishing-default-since-v3851--staged-on-request-direct-as-fallback))
+- [ ] On the release PR's head, the `Lint`, `Build` and `Unit Tests` jobs finished as `success`. `Gate / CI` also passes when they were skipped
 - [ ] Run `/generate-release-cc` (Claude Code skill):
   - Creates tag `vX.Y.Z`
   - Pushes tag and branch
@@ -361,6 +374,7 @@ Deploy skills use the light rsync flow — no `npm pack`, no `npm i -g`:
 
 ### Post-release
 
+- [ ] Before opening the PR that brings `main` back into the next release branch, run the catalog rule that PR will face, with `BASE_SHA` set to that branch's tip: `node scripts/i18n/check-key-completeness.mjs --mode=pr`, then again with `--catalog=cli`. Open the PR ready for review, not as a draft
 - [ ] Run `/capture-release-evidences-cc` (Claude Code skill)
   - Captures WebP screenshots/recordings of new features
   - Attaches to release notes / blog post
@@ -526,9 +540,9 @@ gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-The run does `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, packs the
-tarball, runs `npm run check:pack-boot` (fake secrets, ephemeral data dir), re-packs and
-fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
+The run does `npm ci`, `npm run build:cli-api`, `npm run build:release`,
+`npm run check:pack-artifact`, packs the tarball, runs `npm run check:pack-boot` (fake secrets,
+ephemeral data dir), re-packs and fails unless the digest is identical, then records `artifact-identity.json` (head SHA, base
 SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
 `scripts/release/artifact-identity.mjs`) and attests the tarball in a separate job. Promoting
 a preview means installing that tarball: never rebuild from source.

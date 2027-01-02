@@ -1,0 +1,1 @@
+- **fix(release):** a contributor whose login is also the scope of an npm package, such as `@alice/plugin`, now gets the changelog credit when the entry names that package. ([#25690](https://github.com/cheaper-inference/OmniRoute/pull/25690))

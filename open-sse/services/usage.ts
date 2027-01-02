@@ -115,6 +115,7 @@ import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
 import { getOpenadapterUsage } from "./usage/openadapter.ts";
+import { CUSTOM_ADDRESS_USAGE_MESSAGE, hidesUsage, providerKeyOf } from "./usage/customAddress.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -139,6 +140,14 @@ type UsageProviderConnection = JsonRecord & {
  */
 export { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
+
+/** A provider somebody added by its address; the id is generated per connection. */
+function isCompatibleProvider(provider: string | undefined): boolean {
+  return (
+    typeof provider === "string" &&
+    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
+  );
+}
 
 /**
  * Get usage data for a provider connection
@@ -167,10 +176,7 @@ export async function getUsageForProvider(
   // A SenseNova custom node keeps a console session instead of a declared
   // endpoint, so it is read by its own fetcher before the generic path below.
   if (
-    typeof provider === "string" &&
-    (provider === "sensenova" ||
-      provider.startsWith("openai-compatible-") ||
-      provider.startsWith("anthropic-compatible-")) &&
+    (provider === "sensenova" || isCompatibleProvider(provider)) &&
     isSensenovaQuotaConnection({ provider, providerSpecificData })
   ) {
     return await getSensenovaUsage({
@@ -185,10 +191,7 @@ export async function getUsageForProvider(
   // itself declares where its quota lives (#13616); without that declaration
   // this returns a message and the sync treats it as "nothing to show", exactly
   // as it did before.
-  if (
-    typeof provider === "string" &&
-    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
-  ) {
+  if (isCompatibleProvider(provider)) {
     if (
       !providerSpecificData?.quotaEndpoint &&
       isUmansQuotaConnection({ provider, providerSpecificData })
@@ -197,6 +200,8 @@ export async function getUsageForProvider(
     }
     return await getOpenAiCompatibleUsage(apiKey, providerSpecificData);
   }
+
+  if (hidesUsage(provider, connection)) return { message: CUSTOM_ADDRESS_USAGE_MESSAGE };
 
   switch (provider) {
     case "rosebud":
@@ -251,7 +256,7 @@ export async function getUsageForProvider(
     case "opencode-go":
       return await getOpencodeUsage(id || "", apiKey || "");
     case "ollama-cloud":
-      return await getOllamaCloudUsage(providerSpecificData, apiKey);
+      return await getOllamaCloudUsage(providerSpecificData, providerKeyOf(provider, connection));
     case "minimax":
     case "minimax-cn":
       return await getMiniMaxUsage(apiKey || "", provider);

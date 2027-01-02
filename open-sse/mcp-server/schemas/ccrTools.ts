@@ -92,7 +92,14 @@ export const ccrRetrieveTool: McpToolDefinition<typeof ccrRetrieveInput, typeof 
   {
     name: "omniroute_ccr_retrieve",
     description:
-      "Retrieve caller-owned CCR content by hash. Full MCP responses are capped at 256 KiB; use head, tail, lines, grep, or stats for larger blocks.",
+      "Retrieve the verbatim caller-owned content block stored by the CCR compression engine. " +
+      "When a large block is compressed, a marker `[CCR retrieve hash=<24hex> chars=N]` " +
+      "is inserted. Pass the hash from the marker to this tool to get the original text back. " +
+      "Optional `mode` (head/tail/lines/grep/stats) retrieves a slice or summary instead of the whole block; omit for the full block. " +
+      "The answer is a JSON object, not the bare text: the original text is the string in `content`, where `\\n` is a line break, and `metadata` only describes the block. " +
+      "A full block above 256 KiB comes without `content` and with `tooLargeForFull`: call again with one of the `suggestedModes`. " +
+      "If `found` is false or the query is invalid, `error` says why. " +
+      "Scope: read:compression. Always available (sticky-on).",
     inputSchema: ccrRetrieveInput,
     outputSchema: ccrRetrieveOutput,
     scopes: ["read:compression"],

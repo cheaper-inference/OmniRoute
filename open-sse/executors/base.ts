@@ -296,6 +296,8 @@ export type ExecuteInput = {
   accountFailoverAvailable?: boolean;
   /** Custom OpenAI-compatible node: transport recovery resends only a pre-send failure. */
   nonReplayableRequest?: boolean;
+  /** The effort came from the model id alone: the caller resends without it when it is refused. */
+  modelIdEffort?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */
   validationDispatch?: StrictValidationDispatch;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
@@ -985,7 +987,9 @@ export class BaseExecutor {
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
     // later retry URLs (bounded per URL); also recorded via recordLearnedThinkingCap.
     let thinkingBudgetClampedMax: number | null = null;
-    let reasoningEffortClamped = false; // reasoning_effort 4xx clamp-and-retry below.
+    // reasoning_effort 4xx clamp-and-retry below. A level from the model id skips it: learning from
+    // that refusal would make the id unknown, and the next request would send it as is.
+    let reasoningEffortClamped = input.modelIdEffort === true;
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;

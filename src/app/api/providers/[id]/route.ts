@@ -26,6 +26,7 @@ import {
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
 import { reconcileMaskedExtraApiKeys } from "@/shared/utils/apiKeyMask";
+import { keepStoredAccountProxySecrets } from "@/shared/utils/proxySecrets";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 import { canUpdateProviderApiKey } from "@/shared/providers/webSessionCredentials";
 import {
@@ -400,6 +401,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         incomingPsd.extraApiKeys = reconcileMaskedExtraApiKeys(
           incomingPsd.extraApiKeys,
           (existingPsd as Record<string, unknown>).extraApiKeys
+        );
+      }
+      if ("accountProxies" in incomingPsd) {
+        incomingPsd.accountProxies = keepStoredAccountProxySecrets(
+          incomingPsd.accountProxies,
+          (existingPsd as Record<string, unknown>).accountProxies
         );
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };

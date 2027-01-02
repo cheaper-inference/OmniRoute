@@ -1,0 +1,1 @@
+- **fix(obsidian):** copying a file or a folder through the WebDAV server keeps the original. Before, the original was moved to the new place.

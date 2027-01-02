@@ -1,0 +1,1 @@
+- **ci(build):** the checks that run before a release now build the npm package the same way the publication does and load its native libraries, and a scheduled check warns when a new dependency release would make an npm install bring two versions of one native library ([#25490](https://github.com/cheaper-inference/OmniRoute/pull/25490))

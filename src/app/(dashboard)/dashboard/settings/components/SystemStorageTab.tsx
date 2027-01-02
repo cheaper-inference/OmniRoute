@@ -9,6 +9,7 @@ import {
   Checkbox,
   ConfirmModal,
   FileTrigger,
+  Input,
   NumberInput,
   Select,
 } from "@/shared/components";
@@ -22,6 +23,7 @@ import {
   AuthRequiredBanner,
 } from "./systemStorageAuth";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import { CURRENT_PASSWORD_HEADER } from "@/shared/constants/currentPasswordHeader";
 import { LARGE_DB_BYTES } from "@/types/databaseSettings";
 
 // Whitelist mirrored from src/lib/db/cleanup.ts::RESET_USAGE_HISTORY_PERIODS.
@@ -48,6 +50,20 @@ async function fetchStorageHealthData() {
   }
 }
 
+/** The server asks a dashboard session for the current password when a login is set. */
+async function needsCurrentPassword(): Promise<boolean> {
+  const login = await fetch("/api/settings/require-login")
+    .then((res) => res.json())
+    .catch(() => null);
+  // No answer: ask. The server ignores a password that it does not need.
+  if (typeof login?.requireLogin !== "boolean") return true;
+  return Boolean(login.hasPassword && login.requireLogin);
+}
+
+function currentPasswordHeader(password: string | null): Record<string, string> {
+  return password ? { [CURRENT_PASSWORD_HEADER]: encodeURIComponent(password) } : {};
+}
+
 export default function SystemStorageTab() {
   const [backups, setBackups] = useState([]);
   const [backupsLoading, setBackupsLoading] = useState(false);
@@ -62,6 +78,9 @@ export default function SystemStorageTab() {
   const [importStatus, setImportStatus] = useState({ type: "", message: "" });
   const [confirmImport, setConfirmImport] = useState(false);
   const [pendingImportFile, setPendingImportFile] = useState<File | null>(null);
+  // null: the current password is not needed.
+  const [importPassword, setImportPassword] = useState<string | null>(null);
+  const [restorePassword, setRestorePassword] = useState<string | null>(null);
   const [clearCacheLoading, setClearCacheLoading] = useState(false);
   const [clearCacheStatus, setClearCacheStatus] = useState({ type: "", message: "" });
   const [purgeLogsLoading, setPurgeLogsLoading] = useState(false);
@@ -483,7 +502,7 @@ export default function SystemStorageTab() {
     try {
       const res = await fetch("/api/db-backups", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...currentPasswordHeader(restorePassword) },
         body: JSON.stringify({ backupId }),
       });
       const data = await res.json();
@@ -510,7 +529,18 @@ export default function SystemStorageTab() {
     } finally {
       setRestoringId(null);
       setConfirmRestoreId(null);
+      setRestorePassword(null);
     }
+  };
+
+  const handleRestoreCancel = () => {
+    setConfirmRestoreId(null);
+    setRestorePassword(null);
+  };
+
+  const handleRestoreClick = async (backupId) => {
+    setRestorePassword((await needsCurrentPassword()) ? "" : null);
+    setConfirmRestoreId(backupId);
   };
 
   useEffect(() => {
@@ -633,7 +663,8 @@ export default function SystemStorageTab() {
     }
   };
 
-  const handleFileSelected = ([file]: File[]) => {
+  const handleFileSelected = async ([file]: File[]) => {
+    setImportPassword((await needsCurrentPassword()) ? "" : null);
     setPendingImportFile(file);
     setConfirmImport(true);
   };
@@ -649,7 +680,10 @@ export default function SystemStorageTab() {
         `/api/db-backups/import?filename=${encodeURIComponent(pendingImportFile.name)}`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/octet-stream" },
+          headers: {
+            "Content-Type": "application/octet-stream",
+            ...currentPasswordHeader(importPassword),
+          },
           body: arrayBuffer,
         }
       );
@@ -677,12 +711,14 @@ export default function SystemStorageTab() {
     } finally {
       setImportLoading(false);
       setPendingImportFile(null);
+      setImportPassword(null);
     }
   };
 
   const handleImportCancel = () => {
     setConfirmImport(false);
     setPendingImportFile(null);
+    setImportPassword(null);
   };
 
   const formatBytes = (bytes) => {
@@ -863,15 +899,27 @@ export default function SystemStorageTab() {
                   {confirmRestoreId === backup.id ? (
                     <>
                       <span className="text-xs text-warning font-medium">{t("confirm")}</span>
+                      {restorePassword !== null && (
+                        <Input
+                          className="max-w-xs"
+                          type="password"
+                          autoComplete="current-password"
+                          aria-label={t("currentPassword")}
+                          placeholder={t("currentPassword")}
+                          value={restorePassword}
+                          onChange={(e) => setRestorePassword(e.target.value)}
+                        />
+                      )}
                       <Button
                         variant="warning"
                         size="sm"
+                        disabled={restorePassword === ""}
                         onClick={() => handleRestore(backup.id)}
                         loading={restoringId === backup.id}
                       >
                         {t("yes")}
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => setConfirmRestoreId(null)}>
+                      <Button variant="outline" size="sm" onClick={handleRestoreCancel}>
                         {t("no")}
                       </Button>
                     </>
@@ -880,7 +928,7 @@ export default function SystemStorageTab() {
                       icon="restore"
                       variant="outline"
                       size="sm"
-                      onClick={() => setConfirmRestoreId(backup.id)}
+                      onClick={() => handleRestoreClick(backup.id)}
                     >
                       {t("restore")}
                     </Button>
@@ -1324,8 +1372,24 @@ export default function SystemStorageTab() {
                 <p className="text-xs text-text-muted mb-2">
                   {t("confirmDbImportDesc", { file: pendingImportFile.name })}
                 </p>
+                {importPassword !== null && (
+                  <Input
+                    className="mb-2 max-w-xs"
+                    type="password"
+                    autoComplete="current-password"
+                    aria-label={t("currentPassword")}
+                    placeholder={t("currentPassword")}
+                    value={importPassword}
+                    onChange={(e) => setImportPassword(e.target.value)}
+                  />
+                )}
                 <div className="flex items-center gap-2">
-                  <Button variant="warning" size="sm" onClick={handleImportConfirm}>
+                  <Button
+                    variant="warning"
+                    size="sm"
+                    disabled={importPassword === ""}
+                    onClick={handleImportConfirm}
+                  >
                     {t("yesImport")}
                   </Button>
                   <Button variant="outline" size="sm" onClick={handleImportCancel}>

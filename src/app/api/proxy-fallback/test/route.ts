@@ -11,6 +11,7 @@ import { z } from "zod";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { redactProxyUrl } from "@/shared/utils/proxySecrets";
 import { isPrivateHost } from "@/shared/network/outboundUrlGuard";
 import { arePrivateProviderUrlsAllowed } from "@/shared/network/outboundUrlGuardPolicy";
 import { isBlockedProxyHost } from "@/shared/network/proxyHostGuard";
@@ -95,7 +96,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const results = await testProxiesAgainstTarget(targetUrl, proxyUrls);
+    // The test signs in with the full address; the answer shows it like the proxy list does.
+    const tested = await testProxiesAgainstTarget(targetUrl, proxyUrls);
+    const results = tested.map((r) => ({ ...r, proxyUrl: redactProxyUrl(r.proxyUrl) }));
 
     const summary = {
       total: results.length,

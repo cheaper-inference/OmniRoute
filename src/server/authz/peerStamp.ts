@@ -73,6 +73,18 @@ export function resolveStampedViaProxy(
 }
 
 /**
+ * True when the custom Node server marked the request as sent by this same process without the
+ * internal mark (`OWN_PROCESS_HEADER`, same `<token>|1` format as the via-proxy marker). Such a
+ * call is not local for the management tier.
+ */
+export function resolveStampedOwnCall(
+  headerValue: string | null,
+  token: string | undefined
+): boolean {
+  return resolveStampedViaProxy(headerValue, token);
+}
+
+/**
  * The trusted locality verdict consumed by the LOCAL_ONLY route guard. Wraps
  * `resolveStampedPeer()` + `resolveStampedViaProxy()` + `classifyHostLocality()`
  * so the pipeline has a single boundary helper:

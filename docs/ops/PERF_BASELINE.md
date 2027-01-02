@@ -128,7 +128,8 @@ npm run bench:chat-local -- --layers handler,http-route --runs 5 --warmup 1 --ou
 
 Options: `--layers` (`handler`, `http-route`, or `handler,http-route`; default both),
 `--runs` (1..100 per scenario, default 5), `--warmup` (0..20 untimed warmup rounds,
-default 1), `--out` (optional JSON file path, written with mode 0600). The script
+default 1), `--out` (optional JSON file path, written with mode 0600), and
+`--include-long-context` (boolean flag, no operand, default false). The script
 writes only the JSON report to stdout and sends runtime diagnostics, including log lines
 written after the last sample, to stderr (using `process.exitCode` and awaiting the
 stream write callback so piped stdout is fully drained before exit); run
@@ -149,11 +150,11 @@ How this differs from the other entries:
   per-site numbers are not measurements of today's chat entry points.
 - `perf:lts-baseline` (`scripts/perf/lts-baseline.mjs`) is the release cut harness: it runs
   the existing benches plus streaming TTFB against a booted server (or `--url`).
-- `bench:chat-local` is the small, normal-scale non-streaming entry benchmark: single
-  model (4 and 20 tools) and a two-model `priority` combo, each with logging `off` and
-  `on`. Fixtures come from `scripts/perf/agentPayloadCorpus.ts` (`buildAgentPayload` with
-  small arguments and `stream: false`); fixture SHA-256 and byte sizes are recorded in
-  `fixtureMeta`.
+- `bench:chat-local` is the normal-scale non-streaming entry benchmark: by default
+  a small single model (4 and 20 tools) and a two-model `priority` combo, each with
+  logging `off` and `on`. Fixtures come from `scripts/perf/agentPayloadCorpus.ts`
+  (`buildAgentPayload` with `stream: false`); fixture SHA-256 and byte sizes are
+  recorded in `fixtureMeta`.
 
 Entry layers and scope boundary:
 
@@ -163,6 +164,41 @@ Entry layers and scope boundary:
 - **`http-route` is NOT the full production service stack.** It does not boot
   `next build` / `next start` serving, `src/proxy.ts` middleware, TLS, or a reverse proxy.
   For full server-stack numbers use `perf:lts-baseline` on an idle dedicated host.
+
+- `http-route` bridge detail: the local bridge collects socket chunks with
+  `Buffer.from` and `Buffer.concat` before building the Web `Request`, and
+  request payloads are pre-serialized once outside the timed loop. Client `fetch`
+  over loopback, bridge buffering, and response `arrayBuffer()` are inside the
+  timed window; `next start` server layers are not.
+
+Optional long-context fixture (`--include-long-context`):
+
+- Off by default: without the flag the three default fixtures, 12 scenarios (6 for
+  a single `--layers` value), log-switch checks, and outbound pairs are unchanged;
+  only `options.includeLongContext: false` is added to the JSON `options` block.
+- With `--include-long-context` a fourth ordinary fixture `single-long-context`
+  (`buildAgentPayload(200, 30, 300)`, `model: "openai/gpt-4.1"`, `stream: false`,
+  about 0.50 MiB / ~525 KB) is appended after the three default fixtures.
+- Model choice: `openai/gpt-4.1` (context window 1,047,576 tokens) is used instead
+  of `gpt-4o-mini` so the ~0.5 MiB body stays an ordinary non-compression request
+  on a large-context-window model. The benchmark checks for exactly one upstream
+  call and the expected local stand-in reply for each sample.
+- Same measurement and log semantics: fixed finite `--runs` and `--warmup` sample
+  counts, concurrency 1, round-robin interleaving, unchanged log `off`/`on` pipeline
+  checks, unchanged outbound SHA-256 equivalence, `finish_reason === "stop"` with
+  exact content `"ok"`, and exactly 1 upstream call per sample. No streaming, no
+  profiler code, no new framework.
+- Offline and safety boundary: requests go only to the existing loopback HTTP
+  upstream stand-in guarded by the loopback-only `fetch` wrapper and the
+  loopback proxy-echo override. The integration tests also check observed Node TCP
+  destinations for default and opt-in runs; these checks do not constitute an
+  OS-wide network isolation guarantee. No real gateways or providers are used. The
+  change touches only benchmark script, unit tests, and this document: no
+  production code, security logic, redaction, or snapshot ownership changes.
+- Benefit disclaimer: adding this fixture does NOT represent or prove any
+  performance benefit, regression, or speedup, and benchmark timing numbers are
+  never pass/fail criteria; exit code reflects only the correctness and
+  hermetic self-checks.
 
 What is hermetic, cleanup coverage, and local measurement settings:
 
@@ -205,11 +241,16 @@ Timing schedule and request counts:
 - Concurrency is strictly 1. Timed rounds are round-robin interleaved across all
   scenarios (and warmup rounds are interleaved too). The npm script passes `--expose-gc`,
   and the script never calls `global.gc`.
-- Scenario count is `6 * selectedLayers` (12 with default layers). For default `--runs 5`
-  and `--warmup 1`: timed samples total `12 * 5 = 60`, untimed warmup requests total
-  `12 * 1 = 12`, and pre-check requests total `1` positive control plus `12` log-switch
-  requests (`off` and `on` for each of the 6 `(layer, fixture)` pairs) = `13`, for 85
-  requests in total. With `--layers handler` only there are 6 scenarios.
+- Scenario count is `6 * selectedLayers` by default (12 with default layers; 6 with
+  `--layers handler` only). For default `--runs 5` and `--warmup 1`: timed samples
+  total `12 * 5 = 60`, untimed warmup requests total `12 * 1 = 12`, and pre-check
+  requests total `1` positive control plus `12` log-switch requests (`off` and `on`
+  for each of the 6 `(layer, fixture)` pairs) = `13`, for 85 requests in total.
+- With `--include-long-context`, scenario count is `8 * selectedLayers` (16 with
+  default layers; 8 with a single layer). For default `--runs 5` and `--warmup 1`
+  on both layers: timed samples total `16 * 5 = 80`, untimed warmup requests total
+  `16 * 1 = 16`, and pre-check requests total `1` positive control plus `16`
+  log-switch requests = `17`, for `1 + 16 + 16 + 80 = 113` requests in total.
 
 Semantic self-checks (any failure makes `ok` false and exits `1`):
 
@@ -308,10 +349,10 @@ Measurement limitations (also in `limitations`):
 Tests for this benchmark (two separate commands with different test counts):
 
 ```bash
-# Benchmark test file alone: 24 tests (24 pass expected).
+# Benchmark test file alone: 26 tests (26 pass expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap tests/unit/local-chat-entry-bench.test.ts
 
-# Benchmark file plus 7 related suites (113 tests; 0 fail expected).
+# Benchmark file plus 7 related suites (115 tests; 0 fail expected).
 node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-concurrency=1 --test-reporter=tap \
 tests/unit/local-chat-entry-bench.test.ts  tests/unit/lts-baseline.test.ts  tests/unit/lts-baseline-stream-ttft.test.ts  tests/unit/heap-benchmark-corpus.test.ts  tests/unit/chat-build-client-raw-request.test.ts  tests/unit/request-logger-bounded-clone.test.ts  tests/unit/stream-request-body-size-mark-7045.test.ts  tests/unit/schema-coercion.test.ts
 ```

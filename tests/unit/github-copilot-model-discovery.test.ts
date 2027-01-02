@@ -80,8 +80,8 @@ const MOCK_COPILOT_MODELS_RESPONSE = {
     {
       // Newly-entitled model NOT in any hardcoded list — must still be kept now
       // that discovery is capability-driven (this is the whole point of the fix).
-      id: "grok-4.6",
-      name: "Grok 4.6",
+      id: "grok-4.7",
+      name: "Grok 4.7",
       model_picker_enabled: true,
       capabilities: { type: "chat" },
       supported_endpoints: ["/responses"],
@@ -104,9 +104,9 @@ const MOCK_COPILOT_MODELS_RESPONSE = {
 test("#3120 parseGitHubCopilotModels keeps every entitled CHAT model (capability-driven)", () => {
   const models = parseGitHubCopilotModels(MOCK_COPILOT_MODELS_RESPONSE);
   const ids = models.map((m) => m.id);
-  // grok-4.6 is kept even though it is in no hardcoded allowlist — it's an
+  // grok-4.7 is kept even though it is in no hardcoded allowlist — it's an
   // entitled chat model in the live response.
-  assert.deepEqual(ids, ["gpt-6-astra", "claude-sonnet-5", "grok-4.6"]);
+  assert.deepEqual(ids, ["gpt-6-astra", "claude-sonnet-5", "grok-4.7"]);
   const gpt = models.find((m) => m.id === "gpt-6-astra");
   assert.ok(gpt, "gpt-6-astra entry present");
   assert.equal(gpt.name, "GPT-6 Astra");
@@ -216,7 +216,7 @@ test("#3120 fetchGitHubCopilotModels does a live fetch and returns parsed models
   assert.equal(result.source, "api");
   assert.equal(result.failure, undefined);
   const ids = result.models.map((m) => m.id);
-  assert.deepEqual(ids, ["gpt-6-astra", "claude-sonnet-5", "grok-4.6"]);
+  assert.deepEqual(ids, ["gpt-6-astra", "claude-sonnet-5", "grok-4.7"]);
   assert.ok(!ids.includes("gemini-3.1-pro-preview"));
 });
 
@@ -256,13 +256,9 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
   // (which can only draw from this static list) still surfaces them.
   for (const id of [
     "claude-fable-5.1",
-    "claude-opus-5",
-    "claude-opus-4.8-fast",
     "claude-opus-4.8",
-    "gemini-3.8-flash",
     "gpt-6-astra",
     "gpt-6-luna",
-    "grok-4.6",
     "mai-code-2-flash",
   ]) {
     assert.ok(set.has(id), `static fallback must include ${id}`);
@@ -273,7 +269,7 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
 });
 
 test("newly approved Copilot models survive live and fallback discovery", async () => {
-  const expected = ["claude-opus-5", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"];
+  const expected = ["claude-sonnet-5", "gpt-5.6-sol", "gpt-5.6-luna"];
   const live = parseGitHubCopilotModels({ data: expected.map((id) => ({ id, name: id })) });
   assert.deepEqual(
     live.map((model) => model.id),

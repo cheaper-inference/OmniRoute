@@ -809,17 +809,17 @@ const nextConfig = {
       // Issue #6405 follow-up: unknown root-level paths must return JSON 404,
       // not the dashboard HTML shell. Rewrite the missing prefixes under /api/*
       // so they hit the /api/[...omnirouteApiCatchAll] route (#6424) — which
-      // returns application/json with error.type === "not_found". Real /api/*
-      // routes take precedence over the catch-all, so any future
-      // /api/anthropic/*, /api/openai/*, /api/metrics, /api/debug endpoints
-      // still match first.
+      // returns application/json with error.type === "not_found". The destination is a fixed path.
+      // No route answers it, except /api/metrics, which checks the caller itself. A new route at
+      // /api/anthropic, /api/openai, /api/debug or /api/.env needs an entry in the matcher of
+      // src/proxy.ts.
       {
         source: "/anthropic/:path*",
-        destination: "/api/anthropic/:path*",
+        destination: "/api/anthropic",
       },
       {
         source: "/openai/:path*",
-        destination: "/api/openai/:path*",
+        destination: "/api/openai",
       },
       {
         source: "/metrics",

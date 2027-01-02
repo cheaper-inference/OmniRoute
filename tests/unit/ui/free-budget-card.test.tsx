@@ -179,7 +179,8 @@ const layoutData: FreeBudgetData = {
   remaining: 1_528_000_000,
   modelCount: 4,
   poolCount: 3,
-  boostMonthlyTokens: 24_000_000,
+  boostMonthlyTokens: 48_000_000,
+  openrouterBoostTokens: 22_800_000,
   uncappedProviders: ["glm-cn", "kilo-gateway", "siliconflow"],
   catalogUpdatedAt: null,
   // Server-derived: which of these providers route with nothing configured.
@@ -264,11 +265,27 @@ describe("FreeBudgetView — layout, boost, uncapped chips", () => {
     expect(html).toMatch(/Together credit/);
     expect(html).toMatch(/25M credit/); // one-time credit rendered as credit, not steady
     // deposit-unlock boost surfaced separately
-    expect(html).toMatch(/Unlock ~24M more/);
+    expect(html).toMatch(/Unlock ~23M more/);
     // uncapped providers shown as chips, not summed
     expect(html).toMatch(/no published cap/i);
     expect(html).toMatch(/siliconflow/);
     expect(html).toMatch(/kilo-gateway/);
+  });
+
+  it("names only the OpenRouter gain, never the sum of every deposit boost", () => {
+    const html = renderToStaticMarkup(<FreeBudgetView data={layoutData} />);
+    expect(html).toMatch(/OpenRouter top-up/);
+    expect(html).not.toContain("48M");
+  });
+
+  it.each([undefined, 0])("hides the top-up line when the OpenRouter gain is %s", (gain) => {
+    const html = renderToStaticMarkup(
+      <FreeBudgetView
+        data={{ ...layoutData, boostMonthlyTokens: 25_200_000, openrouterBoostTokens: gain }}
+      />
+    );
+    expect(html).not.toMatch(/OpenRouter top-up/);
+    expect(html).not.toMatch(/NaN|undefined/);
   });
 
   it("does not render the freshness indicator when catalogUpdatedAt is null", () => {

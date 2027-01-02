@@ -12,6 +12,7 @@ import {
   providerSpecificSecretKeysIn,
 } from "@/lib/db/providers/providerSpecificDataSecrets";
 import { maskStoredApiKey } from "@/shared/utils/apiKeyMask";
+import { redactAccountProxies } from "@/shared/utils/proxySecrets";
 
 export const CODEX_REASONING_EFFORT_VALUES = [
   "none",
@@ -444,7 +445,9 @@ const MASKED_LIST_FIELD_SET: ReadonlySet<string> = new Set(
  * Stripped keys are safe to drop because the edit modal spreads the response back into
  * its PUT and the server-side merge preserves keys the client did not send. The masked
  * list fields are the exception: the dashboard shows and edits the rotation pool, so each
- * entry comes back masked like `apiKey`.
+ * entry comes back masked like `apiKey`. So are the proxies of the accounts, each shown the way
+ * the proxy list shows one; the update route maps their placeholders back
+ * (keepStoredAccountProxySecrets).
  */
 export function sanitizeProviderSpecificDataForResponse(
   value: unknown,
@@ -471,6 +474,10 @@ export function sanitizeProviderSpecificDataForResponse(
       .filter((entry): entry is string => typeof entry === "string")
       .map((entry) => (options.revealKeys ? entry : maskStoredApiKey(entry)));
   }
+  const { accountProxies } = sanitized;
+  if (Array.isArray(accountProxies))
+    sanitized.accountProxies = redactAccountProxies(accountProxies);
+  else delete sanitized.accountProxies;
   if (sanitized.browserCdpEndpoint) sanitized.browserCdpEndpoint = "configured";
   return sanitized;
 }

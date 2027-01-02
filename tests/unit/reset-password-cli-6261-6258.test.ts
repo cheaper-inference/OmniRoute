@@ -176,3 +176,92 @@ test("omniroute-reset-password --password-stdin reads the whole stdin as the pas
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+function readSetting(dbPath: string, key: string): unknown {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    const row = db
+      .prepare("SELECT value FROM key_value WHERE namespace = 'settings' AND key = ?")
+      .get(key) as { value?: string } | undefined;
+    return row?.value ? JSON.parse(row.value) : null;
+  } finally {
+    db.close();
+  }
+}
+
+function readSessionsValidAfter(dbPath: string): unknown {
+  return readSetting(dbPath, "sessionsValidAfter");
+}
+
+for (const { label, args, input } of [
+  { label: "reset-password", args: [RESET_BIN, "--password-stdin"], input: "ChangeMe\n" },
+  {
+    label: "setup --password",
+    args: [OMNIROUTE_BIN, "setup", "--non-interactive", "--password", "a-new-password"],
+    input: "",
+  },
+]) {
+  test(`${label} ends the dashboard sessions issued before it`, () => {
+    const dataDir = mkDataDir();
+    const home = mkHome();
+    try {
+      const dbPath = seedDb(dataDir);
+      const before = Math.floor(Date.now() / 1000);
+      const res = spawnSync("node", args, {
+        env: baseEnv(dataDir, home),
+        input,
+        timeout: 60_000,
+        encoding: "utf-8",
+      });
+      assert.equal(res.status, 0, `${res.stdout ?? ""}\n${res.stderr ?? ""}`);
+      const cutoff = readSessionsValidAfter(dbPath);
+      assert.equal(typeof cutoff, "number");
+      assert.ok((cutoff as number) >= before);
+    } finally {
+      fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+}
+
+// The install guide runs `setup --password` when the container starts, so it repeats.
+test("setup --password with the password already in force ends no session", async () => {
+  const dataDir = mkDataDir();
+  const home = mkHome();
+  const setup = (password: string) => {
+    const args = [OMNIROUTE_BIN, "setup", "--non-interactive", "--password", password];
+    const env = baseEnv(dataDir, home);
+    const res = spawnSync("node", args, { env, timeout: 60_000, encoding: "utf-8" });
+    assert.equal(res.status, 0, `${res.stdout ?? ""}\n${res.stderr ?? ""}`);
+  };
+  try {
+    const dbPath = seedDb(dataDir);
+    const db = new Database(dbPath);
+    const save = db.prepare("INSERT INTO key_value VALUES ('settings', ?, ?)");
+    save.run("password", JSON.stringify(await bcrypt.hash("a-new-password", 4)));
+    save.run("sessionsValidAfter", "1700000000");
+    save.run("requireLogin", "false");
+    db.close();
+
+    setup("a-new-password");
+    assert.equal(readSessionsValidAfter(dbPath), 1_700_000_000);
+    assert.equal(await bcrypt.compare("a-new-password", readStoredPassword(dbPath) ?? ""), true);
+    assert.equal(readSetting(dbPath, "requireLogin"), true, "it still turns login on");
+
+    setup("another-password");
+    assert.ok((readSessionsValidAfter(dbPath) as number) > 1_700_000_000);
+    assert.equal(await bcrypt.compare("another-password", readStoredPassword(dbPath) ?? ""), true);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a stored value that is not a hash never matches the new password", async () => {
+  const { isStoredPassword } = await import("../../bin/cli/settings-store.mjs");
+  const plain = "x".repeat(60); // as long as a bcrypt hash
+  for (const stored of [plain, "short", "", null, undefined]) {
+    assert.equal(await isStoredPassword(plain, stored), false, String(stored));
+  }
+  assert.equal(await isStoredPassword("right", await bcrypt.hash("right", 4)), true);
+});

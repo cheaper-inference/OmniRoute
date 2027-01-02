@@ -1709,11 +1709,11 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 
 ### Authentication
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                            |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Login                                                                                                                                                                                                                                                                  |
-| `/api/auth/logout`            | POST     | Logout                                                                                                                                                                                                                                                                 |
-| `/api/settings/require-login` | GET/POST | Login status (GET, public). POST sets the password / toggles login: operator-only once a password exists (dashboard session, local CLI, or login disabled — API keys and `oma_` tokens get `403`); a dashboard session sends `currentPassword` to replace the password |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Login                                                                                                                                                                                                                                                                                       |
+| `/api/auth/logout`            | POST     | Logout                                                                                                                                                                                                                                                                                      |
+| `/api/settings/require-login` | GET/POST | Login status (GET, public). POST sets the password / toggles login: operator-only once a password exists (dashboard session, local CLI, or login disabled — API keys and `oma_` tokens get `403`); a dashboard session sends `currentPassword` to replace the password or to turn login off |
 
 ### Provider Management
 
@@ -1996,10 +1996,14 @@ every stored credential, so they require the dashboard session or the local CLI 
 disabled). API keys of any scope and `oma_` access tokens get `403`. The restores hold the same
 boundary: `POST /api/db-backups/import` (`dryRun=true` included), `POST /api/db-backups` (restore
 by id) and `POST /api/settings/import-json` replace the live database or settings, so a machine
-credential gets `403` there too; `omniroute sync import` sends the local CLI credential. So do
-`DELETE /api/db-backups` (prune stored backups) and `PATCH /api/db-backups` (retention settings:
-the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
-a manual backup (`PUT`) keep ordinary management auth.
+credential gets `403` there too; `omniroute sync import` sends the local CLI credential. With a
+dashboard session and a password set, `POST /api/db-backups/import` and `POST /api/db-backups` also
+need the current password, percent-encoded, in `x-omniroute-current-password` (not for
+`dryRun=true`): without it the answer is `403` with `code: "PASSWORD_REQUIRED"`, and a wrong one
+is `401`. `DELETE /api/db-backups` (prune stored backups) and `PATCH /api/db-backups` (retention
+settings: the persisted values drive the automatic pruning after every backup) refuse a machine
+credential with `403` too, and do not ask for the current password. Listing (`GET`) and creating a
+manual backup (`PUT`) keep ordinary management auth.
 
 The server prepares one database export at a time. While a copy is being prepared for
 `/api/db-backups/export` or `/api/db-backups/exportAll`, a request to either one gets `429` with

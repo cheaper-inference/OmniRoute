@@ -106,7 +106,7 @@ export function buildBudgetCardModel({ perModel = FREE_MODEL_BUDGETS } = {}) {
     chips: showFirstMonth ? strip.map((r) => `${r.provider} ${fmt(r.v)}`) : [],
     note: [
       "Pool-deduped, honest counting — no inflated rate-limit ceilings. Some terms suggest personal-use only; we flag them so you decide.",
-      `+ ${uncapped.length} permanently-free, no-cap providers (e.g. ${uncapped.slice(0, 3).join(", ")}) · OpenRouter $10 → +${fmt(t.boostMonthlyTokens)}/mo.`,
+      `+ ${uncapped.length} permanently-free, no-cap providers (e.g. ${uncapped.slice(0, 3).join(", ")}) · OpenRouter $10 → +${fmt(t.openrouterBoostTokens)}/mo.`,
     ],
     gatedNote:
       gated > 0

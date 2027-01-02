@@ -133,9 +133,12 @@ export interface FreeModelTotals {
   /**
    * Extra recurring tokens/month unlocked by a one-time small deposit
    * (e.g. OpenRouter: 50→1000 req/day after a $10 lifetime top-up).
-   * Reported separately so it never inflates the steady headline.
+   * Reported separately so it never inflates the steady headline. Sum over every provider with
+   * a deposit boost: a text that names one provider reads that provider's own figure.
    */
   boostMonthlyTokens: number;
+  /** OpenRouter's part of `boostMonthlyTokens`; 0 when its free pool is not in the catalog. */
+  openrouterBoostTokens: number;
   /**
    * Providers that are permanently free but publish NO token cap
    * (rate/concurrency-limited). Real access, but un-quantifiable — listed,
@@ -266,6 +269,8 @@ const UNCAPPED = freeTypesInBucket("uncapped");
  * Deposit-unlock boosts: a one-time small top-up that permanently raises a
  * provider's recurring free quota. Kept OUT of the steady headline and surfaced
  * as a separate "unlock more" figure. Keyed by the provider's recurring poolKey.
+ * `boostMonthlyTokens` is what the unlock ADDS: the unlocked total minus the free pool, which the
+ * steady headline already counts.
  */
 export const FREE_TIER_BOOSTS: Record<
   string,
@@ -278,17 +283,19 @@ export const FREE_TIER_BOOSTS: Record<
   }
 > = {
   // evidence: https://openrouter.ai/docs/api_reference/limits.md (2026-11-27) — "| At least 10 | 20 | 1000 |".
+  // 1,000 requests/day × 800 × 30 = 24M, minus the 1.2M of the free 50 requests/day.
   "openrouter-free": {
     provider: "openrouter",
-    boostMonthlyTokens: 24_000_000,
+    boostMonthlyTokens: 22_800_000,
     gate: "deposit",
     note: "After $10 in lifetime credit purchases, the documented higher tier raises the free pool from 50 to 1,000 requests per day (~24M tokens/month).",
   },
   // evidence: public-page https://docs.dgrid.ai/ai-gateway/free-models-router.md (2026-11-27)
-  // Qualifying top-ups of at least $5 raise the total to 1,000 requests/day × 800 × 30.
+  // Qualifying top-ups of at least $5 raise the total to 1,000 requests/day × 800 × 30 = 24M,
+  // minus the 2.4M of the free 100 requests/day.
   dgrid: {
     provider: "dgrid",
-    boostMonthlyTokens: 24_000_000,
+    boostMonthlyTokens: 21_600_000,
     gate: "deposit",
     note: "At least $5 in qualifying top-ups raises the allowance from 100 to 1,000 requests per day.",
   },
@@ -302,9 +309,10 @@ export const FREE_TIER_BOOSTS: Record<
   },
   // evidence: public-page https://septorlabs.com/pricing.md (2026-11-27)
   // "First **$10 purchased** (PAYG) raises free-model requests to **200/day**, even at $0 balance."
+  // 200 requests/day × 800 × 30 = 4.8M, minus the 1.2M of the free 50 requests/day.
   "septor-free": {
     provider: "septor",
-    boostMonthlyTokens: 4_800_000,
+    boostMonthlyTokens: 3_600_000,
     gate: "deposit",
     note: "A first $10 credit purchase raises the free-model allowance to 200 requests a day, even after the purchased balance runs out.",
   },
@@ -402,9 +410,13 @@ export function computeFreeModelTotals(
   // Deposit-unlock boost: sum the deposit boosts whose pool still has a live recurring model
   // in the (optionally ToS-filtered) set. A boost behind a social gate is never a deposit boost.
   const liveBoosts = Object.entries(FREE_TIER_BOOSTS).filter(([pool]) => livePools.has(pool));
-  const boostMonthlyTokens = liveBoosts
-    .filter(([, b]) => (b.gate ?? "deposit") === "deposit")
-    .reduce((s, [, b]) => s + b.boostMonthlyTokens, 0);
+  const depositBoosts = liveBoosts
+    .map(([, b]) => b)
+    .filter((b) => (b.gate ?? "deposit") === "deposit");
+  const boostMonthlyTokens = depositBoosts.reduce((s, b) => s + b.boostMonthlyTokens, 0);
+  const openrouterBoostTokens = depositBoosts
+    .filter((b) => b.provider === "openrouter")
+    .reduce((s, b) => s + b.boostMonthlyTokens, 0);
 
   const socialGatedRecurringTokens =
     dedupedSum(
@@ -427,6 +439,7 @@ export function computeFreeModelTotals(
     steadyWithRecurringCreditsTokens,
     firstMonthRealisticTokens,
     boostMonthlyTokens,
+    openrouterBoostTokens,
     uncappedProviders,
     gatedRecurringTokens,
     gatedProviders,

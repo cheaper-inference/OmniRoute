@@ -65,6 +65,7 @@ interface OpenAIToolCallDelta {
 
 interface OpenAIChoiceDelta {
   content?: string | null;
+  refusal?: string | null;
   reasoning_content?: string | null;
   role?: string;
   tool_calls?: OpenAIToolCallDelta[];
@@ -189,6 +190,12 @@ interface GeminiStreamChunk {
   candidates: GeminiCandidate[];
   usageMetadata?: GeminiUsageMetadata;
   modelVersion?: string;
+}
+
+/** The refusal of an OpenAI message as Gemini text parts: none, or one. */
+export function refusalParts(value: unknown): Array<{ text: string }> {
+  const text = refusalText(value);
+  return text ? [{ text }] : [];
 }
 
 /**
@@ -438,6 +445,7 @@ interface OpenAIToolCall {
 
 interface OpenAIMessage {
   content?: string | null;
+  refusal?: string | null;
   reasoning_content?: string | null;
   role?: string;
   tool_calls?: OpenAIToolCall[];
@@ -479,9 +487,11 @@ function openAIMessageToGeminiParts(message: OpenAIMessage): {
   // Text content — only emit a text part when there is actual text, so a
   // pure tool-call response isn't padded with an empty-string part.
   const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-  if (message.content || toolCalls.length === 0) {
+  const refusal = refusalText(message);
+  if (message.content || (toolCalls.length === 0 && !refusal)) {
     parts.push({ text: String(message.content ?? "") });
   }
+  if (refusal) parts.push({ text: refusal });
   // Tool calls → functionCall parts (arguments JSON string → object).
   let malformedCall = false;
   for (const tc of toolCalls) {

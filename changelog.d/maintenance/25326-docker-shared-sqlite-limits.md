@@ -1,0 +1,1 @@
+- **docs(docker):** Explain why replicas must not share one SQLite file, keep the corruption warning for network volumes, and clarify that an `unhealthy` status alone does not restart a container. ([#25326](https://github.com/cheaper-inference/OmniRoute/pull/25326))

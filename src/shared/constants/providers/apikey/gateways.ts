@@ -1,4 +1,3 @@
-import { ainetcafeGateway } from "./ainetcafe";
 import { evrenGateway } from "./evren";
 import { cheapaimodelGateway } from "./cheapaimodel";
 import { hengpanGateway } from "./hengpan";
@@ -7,7 +6,6 @@ import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
 /** APIKEY provider catalog — gateways family. Pure data; merged by apikey/index.ts via spread. */
 export const APIKEY_PROVIDERS_GATEWAYS = {
-  ...ainetcafeGateway,
   ...evrenGateway,
   ...cheapaimodelGateway,
   ...hengpanGateway,
@@ -1330,20 +1328,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "FN",
     website: "https://fenayai.com",
     authHint: "Bearer API key for the FenayAI OpenAI-compatible gateway.",
-    passthroughModels: true,
-  },
-  empower: {
-    id: "empower",
-    serviceKinds: ["llm"],
-    alias: "empower",
-    name: "Empower",
-    icon: "hub",
-    color: "#14B8A6",
-    textIcon: "EM",
-    website: "https://docs.empower.dev",
-    authHint: "Bearer API key for the Empower OpenAI-compatible endpoint.",
-    apiHint:
-      "Empower exposes OpenAI-compatible chat on https://app.empower.dev/api/v1 with tool-calling support on empower-functions.",
     passthroughModels: true,
   },
   poe: {

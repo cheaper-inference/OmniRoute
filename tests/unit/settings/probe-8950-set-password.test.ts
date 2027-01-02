@@ -84,3 +84,33 @@ test("REPRO #8950: setting first password after requireLogin enabled should succ
   );
   assert.equal(configured, true, "management password should be configured after first write");
 });
+
+test("the first password does not carry other protected settings with it", async () => {
+  await mockSettings({ setupComplete: true, requireLogin: true });
+  const patch = async (body: Record<string, unknown>) =>
+    settingsRoute.PATCH(
+      await makeManagementSessionRequest("http://localhost/api/settings", { method: "PATCH", body })
+    );
+
+  for (const extra of [
+    { requireLogin: false },
+    { corsOrigins: "https://example.test" },
+    { bruteForceProtection: false },
+  ]) {
+    const refused = await patch({ newPassword: "my-first-password", ...extra });
+    assert.equal(refused.status, 400, JSON.stringify(extra));
+    assert.equal(
+      ((await refused.json()) as { error: { code: string } }).error.code,
+      "PASSWORD_REQUIRED"
+    );
+    const stored = (await settingsDb.getSettings()) as Record<string, unknown>;
+    assert.equal(managementPassword.hasManagementPasswordConfigured(stored), false);
+  }
+
+  const accepted = await patch({
+    newPassword: "my-first-password",
+    requireLogin: true,
+    showQuickStartOnHome: false,
+  });
+  assert.equal(accepted.status, 200, await accepted.clone().text());
+});
