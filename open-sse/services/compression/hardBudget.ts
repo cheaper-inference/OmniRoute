@@ -10,11 +10,7 @@
 
 import type { CompressionResult } from "./types.ts";
 import { scoreToken } from "./ultraHeuristic.ts";
-import {
-  countTextTokens,
-  tokenizerContextFromBody,
-  type TokenizerContext,
-} from "../../../src/shared/utils/tiktokenCounter.ts";
+import { createCompressionTokenCounter } from "./tokenCounter.ts";
 import { createCompressionStats } from "./stats.ts";
 
 interface HardBudgetOptions {
@@ -73,11 +69,11 @@ interface TaggedUnit {
   preserve: boolean;
 }
 
-function tagUnits(units: string[], tokenizerContext: TokenizerContext): TaggedUnit[] {
+function tagUnits(units: string[], countText: (text: string) => number): TaggedUnit[] {
   return units.map((u, i) => ({
     i,
     u,
-    tokens: countTextTokens(u, tokenizerContext),
+    tokens: countText(u),
     score: scoreUnit(u),
     preserve: mustPreserve(u),
   }));
@@ -109,15 +105,15 @@ function rebuildText(tagged: TaggedUnit[], dropped: Set<number>): string {
 function compressText(
   text: string,
   targetTokens: number,
-  tokenizerContext: TokenizerContext
+  countText: (text: string) => number
 ): string {
-  const currentTokens = countTextTokens(text, tokenizerContext);
+  const currentTokens = countText(text);
   if (currentTokens <= targetTokens) return text;
 
   const units = splitUnits(text);
   if (units.length <= 1) return text;
 
-  const tagged = tagUnits(units, tokenizerContext);
+  const tagged = tagUnits(units, countText);
   const dropped = dropToTarget(tagged, targetTokens);
   if (dropped.size === 0) return text;
 
@@ -143,13 +139,13 @@ export function applyHardBudget(
   const messages = extractMessages(body);
   if (messages.length === 0) return { body, compressed: false, stats: null };
 
-  const tokenizerContext = tokenizerContextFromBody(body);
+  const { countText } = createCompressionTokenCounter(body);
 
   // Measure total tokens across all messages
   const totalText = messages
     .map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content)))
     .join(" ");
-  const totalTokens = countTextTokens(totalText, tokenizerContext);
+  const totalTokens = countText(totalText);
 
   // targetTokens wins when both are set
   const effectiveTarget =
@@ -165,10 +161,10 @@ export function applyHardBudget(
   let changed = false;
   const newMessages = messages.map((m) => {
     if (typeof m.content !== "string") return m;
-    const msgTokens = countTextTokens(m.content, tokenizerContext);
+    const msgTokens = countText(m.content);
     const perMsgTarget =
       totalTokens > 0 ? Math.floor(effectiveTarget * (msgTokens / totalTokens)) : effectiveTarget;
-    const out = compressText(m.content, perMsgTarget, tokenizerContext);
+    const out = compressText(m.content, perMsgTarget, countText);
     if (out === m.content) return m;
     changed = true;
     return { ...m, content: out };
@@ -177,11 +173,10 @@ export function applyHardBudget(
   // Measure the result to detect when preserve-guarded content makes the target
   // unreachable, so callers are not silently left over budget.
   const usedMessages = changed ? newMessages : messages;
-  const resultTokens = countTextTokens(
+  const resultTokens = countText(
     usedMessages
       .map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content)))
-      .join(" "),
-    tokenizerContext
+      .join(" ")
   );
   const overBudget = resultTokens > effectiveTarget;
 

@@ -7,12 +7,7 @@ import {
   DEFAULT_RTK_CONFIG,
   DEFAULT_COMPRESSION_LANGUAGE_CONFIG,
 } from "./types.ts";
-import {
-  countTextTokens,
-  isCodexTokenizerContext,
-  tokenizerContextFromBody,
-  MAX_EXACT_TOKEN_COUNT_CHARS,
-} from "../../../src/shared/utils/tiktokenCounter.ts";
+import { createCompressionTokenCounter } from "./tokenCounter.ts";
 import {
   anthropicImageTokens,
   ANTHROPIC_IMAGE_BLOCK_OVERHEAD_TOKENS,
@@ -20,7 +15,6 @@ import {
 } from "omniglyph";
 import { isInlineBase64ImageBlock } from "../contextManager.ts";
 import {
-  jsonLength,
   jsonLengthStrippingBase64DataUris,
   rawLengthStrippingBase64DataUris,
 } from "../../utils/jsonSize.ts";
@@ -260,25 +254,12 @@ export function estimateCompressionTokens(text: string | object | null | undefin
     return charTokensOf(text);
   }
   try {
-    const tokenizerContext = tokenizerContextFromBody(text);
-    const useExactTokenizer = isCodexTokenizerContext(tokenizerContext);
+    const counter = createCompressionTokenCounter(text);
     const { clone, imageTokens } = blankImageBlocksAndSumImageTokens(
       text as Record<string, unknown>
     );
-    if (imageTokens === 0) {
-      // countTextTokens falls back to a char heuristic above MAX_EXACT_TOKEN_COUNT_CHARS,
-      // so materializing JSON.stringify(text) for a large body would only allocate a
-      // multi-MB transient that's immediately discarded (#7847 OOM class). Measure the
-      // serialized length via jsonLength instead and skip the allocation when oversized.
-      if (useExactTokenizer && jsonLength(text) <= MAX_EXACT_TOKEN_COUNT_CHARS) {
-        return countTextTokens(JSON.stringify(text), tokenizerContext);
-      }
-      return charTokensOf(text);
-    }
-    if (useExactTokenizer && jsonLength(clone) <= MAX_EXACT_TOKEN_COUNT_CHARS) {
-      return countTextTokens(JSON.stringify(clone), tokenizerContext) + imageTokens;
-    }
-    return charTokensOf(clone) + imageTokens;
+    const content = imageTokens === 0 ? text : clone;
+    return (counter.countSerialized(content) ?? charTokensOf(content)) + imageTokens;
   } catch {
     // Non-serializable/unexpected shape → fall back to the legacy char-count,
     // never throw out of an estimator.
