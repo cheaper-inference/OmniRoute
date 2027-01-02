@@ -21,7 +21,7 @@ import {
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { buildQoderCliNotFoundHint } from "@omniroute/open-sse/services/qoderCliResolve.ts";
 // Use the shared open-sse token refresh with built-in dedup/race-condition cache
-import { getAccessToken, isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
+import { getAccessToken } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { isMuseDcaToken } from "@omniroute/open-sse/config/museCode.ts";
 import { redactVerificationUrls } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import {
@@ -256,7 +256,8 @@ async function refreshOAuthToken(connection: any) {
       }
       await updateProviderConnection(connection.id, update);
     });
-    return isPassiveCodex(provider) && !result?.accessToken ? null : result; // { accessToken, expiresIn, refreshToken } or null
+    // A refused refresh token comes back as an error object, not as null.
+    return result?.accessToken ? result : null; // { accessToken, expiresIn, refreshToken } or null
   } catch (err) {
     console.error(
       `Error refreshing ${provider} token:`,
