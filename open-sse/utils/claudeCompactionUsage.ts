@@ -86,7 +86,11 @@ export function foldClaudeCompactionUsage<T extends Record<string, unknown>>(
 
   const folded: Record<string, unknown> = { ...usage };
   let changed = false;
+  // An input the sanitizer rebuilt from the request body (`estimated`) already stands for the
+  // whole prompt, compacted history included: only the compaction's output is still missing.
+  const inputRepaired = usage.estimated === true;
   for (const key of COMPACTION_COUNTERS) {
+    if (inputRepaired && key !== "output_tokens") continue;
     const add = totals[key];
     const present = usage[key] !== undefined && usage[key] !== null;
     if (!add || (!present && !createMissing)) continue;

@@ -187,3 +187,24 @@ test("folded cache writes keep the reported tiers consistent with the aggregate"
   assert.deepEqual(partial.cache_creation, { ephemeral_1h_input_tokens: 100 });
   assert.equal(readCacheWriteUsage(partial).status, "partial");
 });
+
+test("a compaction input the sanitizer rejects is not added to the estimate", () => {
+  // A tiny body bounds plausible input at 2 * bytes + 8192 tokens; 180,000 is over it, so the
+  // sanitizer replaces input_tokens with the request estimate and keeps iterations.
+  const body = { messages: [{ role: "user", content: "hi" }] };
+  const payload = {
+    type: "message",
+    usage: {
+      input_tokens: 0,
+      output_tokens: 0,
+      iterations: [{ type: "compaction", input_tokens: 180000, output_tokens: 362 }],
+    },
+  };
+  assert.equal(sanitizeUsagePayloadForRequest(payload, body, "claude"), true);
+  const estimate = payload.usage.input_tokens;
+  assert.ok(estimate > 0 && estimate < 1000);
+  const usage = extractUsageFromResponse(payload, "claude");
+  assert.equal(usage.prompt_tokens, estimate);
+  assert.equal(usage.completion_tokens, 362);
+  assert.equal(usage.estimated, true);
+});
