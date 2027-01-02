@@ -261,3 +261,27 @@ test("DELETE: unparsable models.yml aborts the reset untouched", async () => {
   await assertRefused(res, "models.yml");
   assert.equal(fs.readFileSync(modelsPath(), "utf8"), bytes);
 });
+
+test("GET detects the home binary when neither PATH nor agent.db provides OMP", async () => {
+  const originalPath = process.env.PATH;
+  const binDir = path.join(TEST_HOME, ".omp", "bin");
+  fs.rmSync(path.join(ompDir(), "agent.db"));
+  fs.mkdirSync(binDir, { recursive: true });
+  try {
+    process.env.PATH = TEST_HOME;
+    const missing = await route.GET(await request("GET"));
+    assert.equal(missing.status, 200);
+    assert.deepEqual(await missing.json(), {
+      installed: false,
+      config: null,
+      message: "Oh My Pi is not installed",
+    });
+    fs.writeFileSync(path.join(binDir, os.platform() === "win32" ? "omp.exe" : "omp"), "");
+    const found = await route.GET(await request("GET"));
+    assert.equal(found.status, 200);
+    assert.equal((await found.json()).installed, true);
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+  }
+});
