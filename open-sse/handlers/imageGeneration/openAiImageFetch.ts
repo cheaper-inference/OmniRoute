@@ -45,6 +45,10 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function isImageList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function hasUsableImage(items: unknown[]): boolean {
   return items.some(
     (item) =>
@@ -76,13 +80,14 @@ async function readImageResponse(
     return { success: false, status: response.status, error: errorText };
   }
 
-  const data = await response.json();
+  const payload: unknown = await response.json();
+  const data = isJsonObject(payload) ? payload : {};
   // Normalize response to OpenAI format
-  const items = Array.isArray(data?.data) ? data.data : [];
+  const items = data.data;
   // Some providers return HTTP 2xx with an empty or malformed image payload. Treating that as
   // success makes image-combo strategies stop on the first leg and hand an image-less 200 to
   // the client, so an empty 2xx surfaces as a retryable 502 and combos fall back.
-  if (!hasUsableImage(items)) {
+  if (!isImageList(items) || !hasUsableImage(items)) {
     log?.warn?.(
       "IMAGE",
       `${provider} returned 200 without a usable image payload; treating as retryable 502`
