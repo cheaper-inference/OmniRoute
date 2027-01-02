@@ -137,8 +137,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 44,
-    "ciRuns": 44,
+    "batchSeq": 45,
+    "ciRuns": 45,
     "landedPrs": 89,
     "landedBatches": 39,
     "redBatches": 2,
@@ -2438,9 +2438,90 @@
       ],
       "sha": "7dcea8e60569260e766ba9f4a1c7247e7a49e325",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53251038510"
+    },
+    {
+      "at": "2027-01-02T05:04:32.540Z",
+      "type": "batch-started",
+      "batchId": "b45",
+      "prs": [
+        25693
+      ],
+      "sha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
+      "detail": "1 PR(s) on 754e495ea223; window 7; stacked on b44, compared with 938cbb5e448b",
+      "labeledAt": {
+        "25693": "2027-01-02T04:57:41Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53251716799"
     }
   ],
-  "updatedAt": "2027-01-02T04:57:40.250Z",
+  "updatedAt": "2027-01-02T05:04:34.139Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T04:57:35.357Z"
+  "lastFullReadAt": "2027-01-02T05:03:49.955Z",
+  "stack": [
+    {
+      "batchId": "b45",
+      "candidateRef": "omni-queue/release-v3.8.58/b45-1ac4a657a9aa",
+      "candidateSha": "1ac4a657a9aad7192f3d871b2a8b442754a6bb8f",
+      "baseSha": "754e495ea2233b628bc50502dda3f004052740e8",
+      "compareSha": "938cbb5e448bf9f8946a75b148298bba61627379",
+      "treeSha": "9d73500aa6e120bf4f6c5476f09f7c2e503c9171",
+      "prs": [
+        {
+          "n": 25693,
+          "head": "c0b198f0138eda41f020541bca89db5623ffce7f",
+          "title": "fix(providers): retire Empower",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T04:57:41Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25235,
+          "head": "f00a591e9544feb22d592dff9ac1ae12387c827b",
+          "title": "fix(auth): apply the same password rules to every way of setting it",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:50:45Z"
+        },
+        {
+          "n": 25550,
+          "head": "8576a0605dc9c4d7293310839be6952b11515c9b",
+          "title": "fix(db): keep an unreadable database and say how to restore it",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T03:56:39Z"
+        },
+        {
+          "n": 25685,
+          "head": "9b108ff88992e5fed9bab837cd230506b2bf8da0",
+          "title": "docs(release): require a publish rehearsal before every tag",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T04:11:33Z"
+        },
+        {
+          "n": 25688,
+          "head": "4f7d6f648faad4c7e65a01e63eb9f33417ff8116",
+          "title": "fix(dashboard): show what a $10 OpenRouter top-up adds",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T04:25:08Z"
+        },
+        {
+          "n": 25690,
+          "head": "a70f1c8d0f0e43fb0ed1f575b728e86891dcba7f",
+          "title": "fix(release): credit authors named like a package scope, and list missing credits",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T04:29:21Z"
+        },
+        {
+          "n": 25680,
+          "head": "338b59463711f2eac700fd7689424847df3fed48",
+          "title": "fix(sse): log pre-filtered accounts when quota policy exhausts remaining pool",
+          "author": "b3nw",
+          "labeledAt": "2027-01-02T04:52:16Z"
+        }
+      ],
+      "startedAt": "2027-01-02T05:04:27.103Z",
+      "status": "testing"
+    }
+  ]
 }
