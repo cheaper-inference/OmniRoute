@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 50,
-    "ciRuns": 50,
+    "batchSeq": 51,
+    "ciRuns": 51,
     "landedPrs": 96,
     "landedBatches": 45,
     "redBatches": 2,
@@ -2685,8 +2685,64 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53284200895"
+    },
+    {
+      "at": "2027-01-02T10:32:04.060Z",
+      "type": "batch-started",
+      "batchId": "b51",
+      "prs": [
+        25547,
+        25648
+      ],
+      "sha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+      "detail": "2 PR(s) on 12deb3c8784e; window 7; stacked on b50, compared with 33d543515f77",
+      "labeledAt": {
+        "25547": "2027-01-02T10:30:51Z",
+        "25648": "2027-01-02T10:31:04Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53284956048"
     }
   ],
-  "updatedAt": "2027-01-02T10:24:31.072Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-02T10:32:05.756Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T10:31:21.263Z",
+  "stack": [
+    {
+      "batchId": "b51",
+      "candidateRef": "omni-queue/release-v3.8.58/b51-b17bfbfcca1d",
+      "candidateSha": "b17bfbfcca1d6d204256d23aaade5fd344845923",
+      "baseSha": "12deb3c8784e6c6e72dada872cb7123fbbcb62b8",
+      "compareSha": "33d543515f776ee29960bf1b932ced3fad5abe05",
+      "treeSha": "9f5091d04b8b7d895c2f2e07cd25f529dd3326e8",
+      "prs": [
+        {
+          "n": 25547,
+          "head": "be4ce7c23273cc8730e9d705a313c14fc17fb8de",
+          "title": "fix(authz): make the origin of a request explicit at the server entry",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T10:30:51Z"
+        },
+        {
+          "n": 25648,
+          "head": "997cebb34df60bb213848c9f154ec938f9b14484",
+          "title": "fix(obsidian): copying through the WebDAV server keeps the original",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T10:31:04Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25684,
+          "head": "b268e5c92402739eba242e068f08015c38035015",
+          "title": "fix(i18n): keep product names and identifiers out of the translator",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T10:23:33Z"
+        }
+      ],
+      "startedAt": "2027-01-02T10:31:58.978Z",
+      "status": "testing"
+    }
+  ]
 }
