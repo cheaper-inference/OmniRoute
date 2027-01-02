@@ -82,6 +82,24 @@ test("groupByDay with only one entry today → 1 group", () => {
   assert.equal(groups[0].entries.length, 1);
 });
 
+test("groupByDay matches ISO entries to the local year boundary of the reference clock", () => {
+  const midnight = new Date(2026, 0, 1).getTime();
+  const groups = groupByDay(
+    [
+      makeEntry(1, new Date(midnight - 1).toISOString()),
+      makeEntry(2, new Date(midnight).toISOString()),
+    ],
+    midnight
+  );
+  assert.deepEqual(
+    groups.map(({ dayKey, label }) => [dayKey, label]),
+    [
+      ["2026-01-01", "today"],
+      ["2025-12-31", "yesterday"],
+    ]
+  );
+});
+
 test("groupByDay dayKey format is YYYY-MM-DD", () => {
   const entries = [makeEntry(1, TODAY_ISO)];
   const groups = groupByDay(entries, REF);
