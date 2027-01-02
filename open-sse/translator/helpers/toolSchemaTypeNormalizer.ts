@@ -19,6 +19,9 @@ const SINGLE_KEYS = [
   "else",
   "unevaluatedItems",
   "unevaluatedProperties",
+  "propertyNames",
+  "additionalItems",
+  "contentSchema",
 ] as const;
 
 function isRecord(value: unknown): value is SchemaRecord {
