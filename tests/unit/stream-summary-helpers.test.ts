@@ -139,3 +139,19 @@ test("mergeNativeToolCalls appends Claude and Responses calls once per call id",
     ]
   );
 });
+
+test("mergeNativeToolCalls sorts a copy and includes pending calls without a call_id", () => {
+  const chatCall = (index: number): StreamToolCall => ({
+    id: `chat_${index}`,
+    index,
+    type: "function",
+    function: { name: "lookup", arguments: "{}" },
+  });
+  const chat = [chatCall(1), chatCall(0)];
+  const pending = { type: "function_call", id: "fc_pending", name: "lookup", arguments: "{}" };
+
+  const merged = mergeNativeToolCalls(chat, [], [], [pending]);
+
+  assert.deepEqual(chat, [chatCall(1), chatCall(0)]);
+  assert.deepEqual(merged, [chatCall(0), chatCall(1), { ...chatCall(2), id: "fc_pending" }]);
+});
