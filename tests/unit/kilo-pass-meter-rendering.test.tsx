@@ -157,7 +157,7 @@ describe("Kilo Pass meter production render path", () => {
     expect(idx1w).toBeGreaterThan(idx5h);
     expect(idx1mo).toBeGreaterThan(idx1w);
     expect(idxBalance).toBeGreaterThan(idx1mo);
-    expect(html).not.toContain("showMoreQuotas");
+    expect(parse(html).querySelector("button[aria-expanded]")).toBeNull();
   });
 });
 

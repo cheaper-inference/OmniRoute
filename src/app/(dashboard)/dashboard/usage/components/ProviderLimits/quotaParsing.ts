@@ -40,11 +40,19 @@ export function quotaWindowRank(name: unknown): number | null {
     .trim()
     .toLowerCase();
   if (!key) return null;
+  // Check an explicit trailing period suffix first so plan names containing
+  // words like "Monthly Plan (5h)" do not override the actual window period.
+  const suffix = key.match(/\(\d+\s*(h|w|mo)\)\s*$/);
+  if (suffix) {
+    if (suffix[1] === "mo") return 2;
+    if (suffix[1] === "w") return 1;
+    return 0;
+  }
   // Order matters: "mcp_monthly" must not be caught by the weekly probe, and
   // "5 Hours Quota" must not be caught by anything before the session probe.
-  if (/month|\(\d+\s*mo\)/.test(key)) return 2;
-  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day|\(\d+\s*w\)/.test(key)) return 1;
-  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term|\(\d+\s*h\)/.test(key)) return 0;
+  if (/month/.test(key)) return 2;
+  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day/.test(key)) return 1;
+  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term/.test(key)) return 0;
   return null;
 }
 

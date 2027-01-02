@@ -223,7 +223,8 @@ test("kilocode coding plans keep 5h, 1w, 1mo contiguous before balance (short_te
     expectedShortTerm.slice(0, 3)
   );
 
-  // Dynamic window IDs fall back to displayName period suffix; credit labels with "Monthly" still sink last.
+  // Dynamic window IDs fall back to displayName period suffix (even when the plan name contains
+  // "Monthly"); credit rows with "Monthly" in displayName still sink last.
   const dynamicRaw = {
     quotas: {
       balance: {
@@ -233,16 +234,20 @@ test("kilocode coding plans keep 5h, 1w, 1mo contiguous before balance (short_te
         displayName: "Monthly Balance (USD)",
         unlimited: true,
       },
-      codingPlan_acme_sub_1_cap: { total: 100, remainingPercentage: 80, displayName: "Acme (1mo)" },
+      codingPlan_acme_sub_1_cap: {
+        total: 100,
+        remainingPercentage: 80,
+        displayName: "Monthly Plan (1mo)",
+      },
       codingPlan_acme_sub_1_burst: {
         total: 100,
         remainingPercentage: 90,
-        displayName: "Acme (5h)",
+        displayName: "Monthly Plan (5h)",
       },
       codingPlan_acme_sub_1_rolling: {
         total: 100,
         remainingPercentage: 60,
-        displayName: "Acme (1w)",
+        displayName: "Monthly Plan (1w)",
       },
     },
   };

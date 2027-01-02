@@ -82,9 +82,16 @@ function modelChipLabel(name: string): string {
 function shortWindowLabel(name: string, monthlyLabel: string, sparkLabel: string): string {
   const key = name.trim().toLowerCase();
   const spark = /spark/.test(key) ? `${sparkLabel} ` : "";
-  if (/month|\(\d+\s*mo\)/.test(key)) return monthlyLabel;
-  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day|\(\d+\s*w\)/.test(key)) return `${spark}7d`;
-  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term|\(\d+\s*h\)/.test(key)) return `${spark}5h`;
+  const suffix = key.match(/\((\d+)\s*(h|w|mo)\)\s*$/);
+  if (suffix) {
+    const [, count, unit] = suffix;
+    if (unit === "mo") return count === "1" ? monthlyLabel : `${spark}${count}mo`;
+    if (unit === "w") return count === "1" ? `${spark}7d` : `${spark}${count}w`;
+    return `${spark}${count}h`;
+  }
+  if (/month/.test(key)) return monthlyLabel;
+  if (/week|7\s*d\b|_7d\b|seven[_\s-]?day/.test(key)) return `${spark}7d`;
+  if (/session|hour|\b5\s*h\b|_5h\b|short[_\s-]?term/.test(key)) return `${spark}5h`;
   return name;
 }
 

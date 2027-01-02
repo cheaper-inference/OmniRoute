@@ -364,21 +364,21 @@ describe("ConnectionQuotaPanel", () => {
                 total: 100,
                 remainingPercentage: 89,
                 resetAt: futureReset(2),
-                displayName: "Enterprise Coding Plan Lite (5h)",
+                displayName: "Monthly Plan (24h)",
               },
               codingPlan_byteplus_sub_1_weekly: {
                 used: 31,
                 total: 100,
                 remainingPercentage: 69,
                 resetAt: futureReset(24),
-                displayName: "Enterprise Coding Plan Lite (1w)",
+                displayName: "Monthly Plan (2w)",
               },
               codingPlan_byteplus_sub_1_monthly: {
                 used: 31,
                 total: 100,
                 remainingPercentage: 69,
                 resetAt: futureReset(240),
-                displayName: "Enterprise Coding Plan Lite (1mo)",
+                displayName: "Monthly Plan (1mo)",
               },
             },
             plan: "Kilo Code",
@@ -389,13 +389,13 @@ describe("ConnectionQuotaPanel", () => {
       />
     );
     const text = el.textContent ?? "";
-    const i5h = text.indexOf("5h 89% left");
-    const i7d = text.indexOf("7d 69% left");
+    const i24h = text.indexOf("24h 89% left");
+    const i2w = text.indexOf("2w 69% left");
     const iMo = text.indexOf("Monthly 69% left");
     const iBal = text.indexOf("$305.50");
-    expect(i5h).toBeGreaterThan(-1);
-    expect(i7d).toBeGreaterThan(i5h);
-    expect(iMo).toBeGreaterThan(i7d);
+    expect(i24h).toBeGreaterThan(-1);
+    expect(i2w).toBeGreaterThan(i24h);
+    expect(iMo).toBeGreaterThan(i2w);
     expect(iBal).toBeGreaterThan(iMo);
   });
 
