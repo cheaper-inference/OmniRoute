@@ -121,8 +121,12 @@ const INLINE_PATTERNS = [
   // Request fields and error codes written without backticks (`tool_choice`, `metadata.call_source`)
   /(?<![\w-])(?:[A-Za-z][A-Za-z0-9]{0,40}\.){0,6}[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?:\.\w+)*(?![\w-])/y,
   /(?<![\w-])X(?:-[A-Z][A-Za-z0-9]*){2,}(?![\w-])/y, // HTTP headers (not `X-axis`)
-  // Commands in plain prose. Only real subcommands: "the npm package" is a phrase to translate.
-  /(?<![\w-])(?:npm (?:install|ci|run)|git (?:clone|fetch|pull)|omniroute (?:account|auth|combo|config|launch|oauth|providers?|radar|serve|setup(?:-[a-z0-9]+)*))(?![\w-])/y,
+  // Product names of several words: with only the first one masked, "Claude Code" left "Code" as a
+  // word to translate. A hyphen may follow ("Claude Code-compatible").
+  /(?<![\w-])(?:Claude (?:Agent SDK|Code|Desktop|Fable|Messages)|Anthropic Messages|(?:Blackbox|Claude|Gemini|Perplexity) Web|Gemini(?: \d+(?:\.\d+)*)?(?: (?:Argon|Embedding|Flash|Lite|Live|Preview|Pro))+|Antigravity Manager|Blackbox Enterprise|Cloud Code|Tailscale Funnel|Hermes Agent|Factory Droid|Jina Reader)(?![\w/])/y,
+  // Commands in plain prose, whole: with "omniroute radar" alone, "star" became a word to translate.
+  // Only real subcommands: "the npm package" and "the omniroute provider" are phrases to translate.
+  /(?<![\w-])(?:npm (?:ci|install(?: [a-z][a-z0-9]*(?:-[a-z0-9]+)+)?|run [a-z][\w:-]*)|git (?:clone|fetch(?: origin)?|pull)|omniroute (?:launch|serve|setup(?:-[a-z0-9]+)*|(?:auth|combo|config|oauth|providers|radar)(?: (?:add|create|export|lang|list|reconnect|set|star))*))(?![\w/-])/y,
   /&[a-z]+;|&#\d+;/y, // literal entities in the source
   // GitHub issue / PR references: the translator wrote `#15281` as `# 15281` (fa, fr, it, or,
   // pt-BR, ru on #18795). Not an entity (`&#38;`) nor glued to a word (`C#7`); a URL fragment

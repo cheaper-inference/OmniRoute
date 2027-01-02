@@ -34,8 +34,17 @@ const IDENTIFIERS = [
   "X-OpenRouter-Cache-TTL",
   "X-RateLimit-Reset",
   "npm install",
+  "npm install sqlite-vec",
+  "npm run dev",
+  "git fetch origin",
   "omniroute launch",
   "omniroute setup-crush",
+  "omniroute radar star",
+  "omniroute config lang list",
+  "omniroute config set",
+  "omniroute providers add",
+  "omniroute combo create",
+  "omniroute auth export",
 ];
 
 // The keyless endpoint, answering each HTML segment with `answer`.
@@ -88,19 +97,61 @@ test("no English text of the dashboard or the CLI shows a product name to the tr
   assert.ok(used.has("Gemini") && used.has("Claude"), "the catalogs still carry these names");
 });
 
+test("a product name of several words reaches the user whole", () => {
+  for (const name of [
+    "Claude Code",
+    "Claude Desktop",
+    "Claude Agent SDK",
+    "Claude Fable",
+    "Claude Web",
+    "Gemini Web",
+    "Gemini 2.5 Flash",
+    "Gemini 4 Argon",
+    "Gemini Flash",
+    "Anthropic Messages",
+    "Tailscale Funnel",
+    "Hermes Agent",
+    "Factory Droid",
+    "Jina Reader",
+    "Antigravity Manager",
+    "Blackbox Enterprise",
+  ]) {
+    // next to a hyphen too: "Claude Code-compatible" has a word to translate, and it is not "Code"
+    for (const source of [`${name} is ready.`, `${name}-compatible tools`]) {
+      const { html, restore } = google.maskInline(source);
+      const sent = html.replace(/<span[^>]*>[^<]*<\/span>/g, "").trim();
+      assert.match(sent, /^(is ready\.|-compatible tools)$/, source);
+      assert.equal(restore(html), source);
+    }
+  }
+});
+
 test("request fields, headers and commands stay verbatim without backticks", () => {
   for (const id of IDENTIFIERS) {
     const source = `Set ${id} before you start.`;
-    const { html, restore } = google.maskInline(source);
-    assert.doesNotMatch(html.replace(/<[^>]*>/g, " "), word(id), id);
+    const { html, tokens, restore } = google.maskInline(source);
+    // one token: a command cut in two leaves its last word to the translator
+    assert.deepEqual(
+      tokens.map(({ raw }) => raw),
+      [id]
+    );
     assert.equal(restore(html), source, id);
   }
+});
+
+test("a name or a command does not cut the slash group that follows it", () => {
+  const raws = (source: string) => google.maskInline(source).tokens.map(({ raw }) => raw);
+  assert.deepEqual(raws("Use your Claude Pro/Max plan."), ["Claude", "Pro/Max"]);
+  assert.deepEqual(raws("Use Gemini Flash/Pro today."), ["Gemini", "Flash/Pro"]);
+  assert.deepEqual(raws("The npm install/update/uninstall steps."), ["install/update/uninstall"]);
 });
 
 test("words that only look like a command or a header are still translated", () => {
   for (const prose of [
     "The npm package is new.",
     "The omniroute entry is gone.",
+    "Adds the omniroute provider to your settings.",
+    "You need an omniroute account.",
     "The X-axis label",
   ]) {
     assert.deepEqual(google.maskInline(prose).tokens, [], prose);
