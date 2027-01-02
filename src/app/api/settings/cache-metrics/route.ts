@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
-import { getCacheMetrics, resetCacheMetrics } from "@/lib/db/settings";
+import { resetCacheMetrics } from "@/lib/db/settings";
+import {
+  getCacheMetrics,
+  SHARED_READ_OPTIONS,
+  sharedCacheMetrics,
+} from "@/lib/db/settings/cacheMetricsOffThread";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
   try {
-    const metrics = await getCacheMetrics();
+    const metrics = await sharedCacheMetrics.read(() => getCacheMetrics(), SHARED_READ_OPTIONS);
     return NextResponse.json(metrics);
   } catch (error) {
     console.error("Error getting cache metrics:", error);

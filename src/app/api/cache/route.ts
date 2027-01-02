@@ -11,7 +11,12 @@ import { getIdempotencyStats } from "@/lib/idempotencyLayer";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { createSharedRead } from "@/lib/db/readQueryOffThread";
 import type { CacheTrendPoint } from "@/lib/db/settings/cacheMetrics";
-import { getCacheMetrics, getCacheTrend } from "@/lib/db/settings/cacheMetricsOffThread";
+import {
+  getCacheMetrics,
+  getCacheTrend,
+  SHARED_READ_OPTIONS,
+  sharedCacheMetrics,
+} from "@/lib/db/settings/cacheMetricsOffThread";
 import { getCachedSettings } from "@/lib/db/readCache";
 import {
   getCacheMetricsMinComputeMs,
@@ -28,7 +33,6 @@ import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 /** Key prefix of the opt-in history entries in the shared analytics response cache. */
 const CACHE_METRICS_KEY_PREFIX = "cache-metrics?";
 
-const sharedCacheMetrics = createSharedRead<Awaited<ReturnType<typeof getCacheMetrics>>>();
 const sharedCacheTrends = new Map<number, ReturnType<typeof createSharedRead<CacheTrendPoint[]>>>();
 
 function getSharedCacheTrend(hours: number) {
@@ -44,7 +48,13 @@ function getSharedCacheTrend(hours: number) {
   return reader;
 }
 
-const SHARED_READ_OPTIONS = { staleAfterMs: 2_000, maxAgeMs: 60_000 };
+/** Different windows take turns: each run opens a worker of its own. */
+let lastTrend: Promise<unknown> = Promise.resolve();
+function inTurn<T>(run: () => Promise<T>): Promise<T> {
+  const turn = lastTrend.then(run);
+  lastTrend = turn.catch(() => {});
+  return turn;
+}
 
 function errorMessage(error: unknown): string {
   return sanitizeErrorMessage(error);
@@ -82,7 +92,7 @@ export async function GET(req: NextRequest) {
       history
         ? history.body.trend
         : getSharedCacheTrend(trendHours).read(
-            () => getCacheTrend(trendHours),
+            () => inTurn(() => getCacheTrend(trendHours)),
             SHARED_READ_OPTIONS
           ),
       getCachedSettings().catch((): Record<string, unknown> => ({})),
@@ -178,9 +188,10 @@ async function readCachedHistory(
   const historyResponse = await serveAnalyticsCached(
     `${CACHE_METRICS_KEY_PREFIX}trendHours=${trendHours}`,
     async () => {
+      // No stale result here: this cache would give it a second lifetime.
       const [promptCache, trend] = await Promise.all([
-        sharedCacheMetrics.read(() => getCacheMetrics(), SHARED_READ_OPTIONS),
-        getSharedCacheTrend(trendHours).read(() => getCacheTrend(trendHours), SHARED_READ_OPTIONS),
+        sharedCacheMetrics.read(() => getCacheMetrics()),
+        getSharedCacheTrend(trendHours).read(() => inTurn(() => getCacheTrend(trendHours))),
       ]);
       return NextResponse.json({ promptCache, trend });
     },

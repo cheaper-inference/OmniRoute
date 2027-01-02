@@ -4,6 +4,8 @@
  * Runs the five `usage_history` aggregate queries through `readQueryOffThread.ts`
  * so the event loop stays responsive to proxy traffic even when `usage_history`
  * is cold in the OS page cache.
+ *
+ * Errors propagate: `createSharedRead` would keep an empty fallback as the last good result.
  */
 import {
   type CacheByProviderRow,
@@ -15,13 +17,8 @@ import {
   mapCacheTotalsRow,
   mapCacheTrendRows,
 } from "../cacheMetricsMapping";
-import { runReadQueries, runReadQuery } from "../readQueryOffThread";
-import {
-  type CacheTrendPoint,
-  emptyCacheMetrics,
-  shapeCacheMetrics,
-  shapeCacheTrend,
-} from "./cacheMetrics";
+import { createSharedRead, runReadQueries, runReadQuery } from "../readQueryOffThread";
+import { type CacheTrendPoint, shapeCacheMetrics, shapeCacheTrend } from "./cacheMetrics";
 
 export async function getCacheMetrics() {
   try {
@@ -48,7 +45,7 @@ export async function getCacheMetrics() {
     });
   } catch (error) {
     console.error("Failed to fetch cache metrics from usage_history:", error);
-    return emptyCacheMetrics();
+    throw error;
   }
 }
 
@@ -60,6 +57,11 @@ export async function getCacheTrend(hours = 24): Promise<CacheTrendPoint[]> {
     return shapeCacheTrend(mapCacheTrendRows(rows));
   } catch (error) {
     console.error("Failed to fetch cache trend:", error);
-    return [];
+    throw error;
   }
 }
+
+/** Every route that shows the metrics reads through this one, so they share a run. */
+export const sharedCacheMetrics = createSharedRead<Awaited<ReturnType<typeof getCacheMetrics>>>();
+
+export const SHARED_READ_OPTIONS = { staleAfterMs: 2_000, maxAgeMs: 60_000 };

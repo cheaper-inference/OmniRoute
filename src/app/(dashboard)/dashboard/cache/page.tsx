@@ -23,7 +23,7 @@ import SegmentedControl, {
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
-import { startVisiblePolling } from "@/shared/utils/visiblePolling";
+import { isPollingTimeout, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { cacheMetric, cacheRatio, cachePercent, cacheActivityComplete } from "./cacheUsageDisplay";
@@ -415,7 +415,7 @@ export default function CachePage() {
       if (signal?.aborted) return;
       console.error("[CachePage] Failed to fetch cache stats:", error);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal?.aborted || isPollingTimeout(signal)) setLoading(false);
     }
   }, []);
 

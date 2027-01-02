@@ -24,12 +24,11 @@ export type ReadQueryRequest =
     };
 
 export type ReadQueryReply =
-  | { ok: true; rows: unknown[] }
-  | { ok: true; results: unknown[][] }
-  | { ok: false; error: string };
+  { ok: true; rows: unknown[] } | { ok: true; results: unknown[][] } | { ok: false; error: string };
 
 type ReadOnlyDatabase = {
   prepare(sql: string): { all(...params: unknown[]): unknown[] };
+  exec(sql: string): unknown;
   close(): void;
 };
 
@@ -42,6 +41,8 @@ function runOnce(request: ReadQueryRequest): ReadQueryReply {
     ) => ReadOnlyDatabase;
     db = new Database(request.filePath, { readonly: true, fileMustExist: true, timeout: 5_000 });
     if ("queries" in request) {
+      // One moment for the whole batch. Closing the connection ends the transaction.
+      db.exec("BEGIN");
       return {
         ok: true,
         results: request.queries.map((q) => executeReadQuery(db!, q.name, q.params)),
