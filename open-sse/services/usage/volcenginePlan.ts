@@ -257,6 +257,36 @@ async function probeAgentPlan(baseUrl: string, apiKey: string, planName: string)
   };
 }
 
+function summarizeConsoleUsage(
+  { ok, status, json, error }: Awaited<ReturnType<typeof callConsoleApi>>,
+  planName: string,
+  isCoding: boolean
+) {
+  if (ok) {
+    const result = toRecord(json.Result);
+    const quotas = isCoding ? mapCodingPlanUsage(result) : mapAgentPlanUsage(result);
+    if (Object.keys(quotas).length > 0) {
+      const planType = typeof result.PlanType === "string" ? ` (${result.PlanType})` : "";
+      return { plan: `${planName}${planType}`, quotas };
+    }
+    return {
+      plan: planName,
+      message: `${planName} connected. No active quota windows reported.`,
+    };
+  }
+  // Cookie present but console call failed (expired session / no subscription).
+  if (status === 401 || status === 403 || /login|unauthor|登录|鉴权/i.test(error || "")) {
+    return {
+      plan: planName,
+      message: `Console session expired. Refresh volcConsoleCookie to view live quota.`,
+    };
+  }
+  return {
+    plan: planName,
+    message: `${planName}: console usage unavailable${error ? ` (${error})` : ""}.`,
+  };
+}
+
 // ── Entry point ──────────────────────────────────────────────────────────────
 
 export async function getVolcenginePlanUsage(
@@ -276,30 +306,8 @@ export async function getVolcenginePlanUsage(
       ? "https://console.volcengine.com/ark/region:cn-beijing/subscription/coding-plan"
       : "https://console.volcengine.com/ark/region:cn-beijing/subscription/agent-plan";
     try {
-      const { ok, status, json, error } = await callConsoleApi(action, cookie, csrf, referer);
-      if (ok) {
-        const result = toRecord(json.Result);
-        const quotas = isCoding ? mapCodingPlanUsage(result) : mapAgentPlanUsage(result);
-        if (Object.keys(quotas).length > 0) {
-          const planType = typeof result.PlanType === "string" ? ` (${result.PlanType})` : "";
-          return { plan: `${planName}${planType}`, quotas };
-        }
-        return {
-          plan: planName,
-          message: `${planName} connected. No active quota windows reported.`,
-        };
-      }
-      // Cookie present but console call failed (expired session / no subscription).
-      if (status === 401 || status === 403 || /login|unauthor|登录|鉴权/i.test(error || "")) {
-        return {
-          plan: planName,
-          message: `Console session expired. Refresh volcConsoleCookie to view live quota.`,
-        };
-      }
-      return {
-        plan: planName,
-        message: `${planName}: console usage unavailable${error ? ` (${error})` : ""}.`,
-      };
+      const response = await callConsoleApi(action, cookie, csrf, referer);
+      return summarizeConsoleUsage(response, planName, isCoding);
     } catch (err) {
       return {
         plan: planName,
