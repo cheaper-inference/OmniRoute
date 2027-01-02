@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { foldClaudeCompactionUsage } from "../../open-sse/utils/claudeCompactionUsage.ts";
+import { createNativeClaudeUsageTracker } from "../../open-sse/utils/nativeClaudeUsage.ts";
+import { extractUsageFromResponse } from "../../open-sse/handlers/usageExtractor.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(() => resetDbInstance());
+
+// On-demand compaction (`compaction: {type: "summarize"}`): every top-level counter is 0 and the
+// tokens Anthropic bills are only in the compaction iteration.
+const onDemand = () => ({
+  input_tokens: 0,
+  output_tokens: 0,
+  cache_creation_input_tokens: 0,
+  cache_read_input_tokens: 0,
+  iterations: [
+    {
+      type: "compaction",
+      input_tokens: 394,
+      output_tokens: 362,
+      cache_read_input_tokens: 8437,
+      cache_creation_input_tokens: 0,
+    },
+  ],
+});
+
+// Threshold compaction: the top level equals the message iteration, which must not count twice.
+const threshold = () => ({
+  input_tokens: 23000,
+  output_tokens: 1000,
+  cache_read_input_tokens: 500,
+  cache_creation_input_tokens: 0,
+  iterations: [
+    { type: "compaction", input_tokens: 180000, output_tokens: 3500 },
+    { type: "message", input_tokens: 23000, output_tokens: 1000, cache_read_input_tokens: 500 },
+  ],
+});
+
+test("foldClaudeCompactionUsage adds only compaction iterations and never mutates its input", () => {
+  const usage = threshold();
+  const folded = foldClaudeCompactionUsage(usage);
+  assert.equal(folded.input_tokens, 203000);
+  assert.equal(folded.output_tokens, 4500);
+  assert.equal(folded.cache_read_input_tokens, 500);
+  assert.equal(usage.input_tokens, 23000);
+  assert.equal(usage.output_tokens, 1000);
+
+  const plain = { input_tokens: 12, output_tokens: 7 };
+  assert.equal(foldClaudeCompactionUsage(plain), plain);
+  const noCompaction = {
+    input_tokens: 12,
+    output_tokens: 7,
+    iterations: [{ type: "message", input_tokens: 12, output_tokens: 7 }],
+  };
+  assert.equal(foldClaudeCompactionUsage(noCompaction), noCompaction);
+});
+
+test("non-streaming Claude usage includes compaction iterations", () => {
+  const summarize = extractUsageFromResponse({ type: "message", usage: onDemand() }, "claude");
+  assert.equal(summarize.prompt_tokens, 394 + 8437);
+  assert.equal(summarize.completion_tokens, 362);
+  assert.equal(summarize.cache_read_input_tokens, 8437);
+
+  const compacted = extractUsageFromResponse({ type: "message", usage: threshold() }, "anthropic");
+  assert.equal(compacted.prompt_tokens, 203000 + 500);
+  assert.equal(compacted.completion_tokens, 4500);
+});
+
+test("native Claude stream receipts include compaction iterations", () => {
+  const summarize = createNativeClaudeUsageTracker(null);
+  summarize.observe({
+    type: "message_start",
+    message: { usage: { input_tokens: 0, output_tokens: 0 } },
+  });
+  summarize.observe({
+    type: "message_delta",
+    delta: { stop_reason: "compaction" },
+    usage: onDemand(),
+  });
+  const summarizeUsage = summarize.getUsage();
+  assert.equal(summarizeUsage?.prompt_tokens, 394 + 8437);
+  assert.equal(summarizeUsage?.completion_tokens, 362);
+  assert.equal(summarizeUsage?.cache_read_input_tokens, 8437);
+
+  const compacted = createNativeClaudeUsageTracker(null);
+  compacted.observe({
+    type: "message_start",
+    message: { usage: { input_tokens: 23000, output_tokens: 1 } },
+  });
+  // Delta counters are cumulative: the same delta twice must not add the compaction twice.
+  compacted.observe({ type: "message_delta", usage: threshold() });
+  compacted.observe({ type: "message_delta", usage: threshold() });
+  const compactedUsage = compacted.getUsage();
+  assert.equal(compactedUsage?.prompt_tokens, 203000 + 500);
+  assert.equal(compactedUsage?.completion_tokens, 4500);
+});
+
+test("a delta without input_tokens keeps the message_start input", () => {
+  const tracker = createNativeClaudeUsageTracker(null);
+  tracker.observe({ type: "message_start", message: { usage: { input_tokens: 40 } } });
+  tracker.observe({
+    type: "message_delta",
+    usage: {
+      output_tokens: 0,
+      iterations: [{ type: "compaction", input_tokens: 394, output_tokens: 362 }],
+    },
+  });
+  const usage = tracker.getUsage();
+  assert.equal(usage?.prompt_tokens, 40);
+  assert.equal(usage?.completion_tokens, 362);
+});
