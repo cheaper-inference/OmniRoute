@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test from "node:test";
+import { text } from "node:stream/consumers";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const fixture = fileURLToPath(
@@ -25,12 +26,11 @@ const receipt = {
 };
 
 for (const scenario of ["success", "redirect", "dry-run"] as const) {
-  test(`real CLI HTTP client: ${scenario}`, { timeout: 60000 }, async (t) => {
+  test(`real CLI HTTP client: ${scenario}`, { timeout: 60000 }, async (t: TestContext) => {
     const directory = await mkdtemp(path.join(tmpdir(), "relay-model-client-"));
     const requests: Array<{ url?: string; auth?: string; body: unknown }> = [];
-    const server = createServer(async (request, response) => {
-      let raw = "";
-      for await (const chunk of request) raw += chunk;
+    const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
+      const raw = await text(request);
       requests.push({
         url: request.url,
         auth: request.headers.authorization,
@@ -48,7 +48,7 @@ for (const scenario of ["success", "redirect", "dry-run"] as const) {
     t.after(async () => {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve()))
+        server.close((error?: Error) => (error ? reject(error) : resolve()))
       );
       await rm(directory, { recursive: true, force: true });
     });
@@ -88,10 +88,10 @@ for (const scenario of ["success", "redirect", "dry-run"] as const) {
     );
     let output = "";
     let errors = "";
-    child.stdout.on("data", (chunk) => {
+    child.stdout.on("data", (chunk: Buffer) => {
       output += chunk;
     });
-    child.stderr.on("data", (chunk) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       errors += chunk;
     });
     const deadline = setTimeout(() => child.kill("SIGKILL"), 45000);
@@ -113,14 +113,17 @@ for (const scenario of ["success", "redirect", "dry-run"] as const) {
       return;
     }
     assert.equal(exit, 0, errors);
-    const parsed = JSON.parse(output);
+    const parsed: unknown = JSON.parse(output);
     if (scenario === "dry-run") {
+      assert.ok(parsed && typeof parsed === "object" && "dryRun" in parsed);
       assert.equal(parsed.dryRun, true);
     } else {
       assert.deepEqual(parsed, receipt);
       assert.equal(requests[0].url, "/api/provider-models/validate-and-add");
       assert.equal(requests[0].auth, "Bearer synthetic-test-management");
-      assert.equal((requests[0].body as { connectionId: string }).connectionId, "fake-connection");
+      const { body } = requests[0];
+      assert.ok(body && typeof body === "object" && "connectionId" in body);
+      assert.equal(body.connectionId, "fake-connection");
     }
   });
 }
