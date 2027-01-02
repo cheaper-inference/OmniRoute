@@ -100,17 +100,21 @@ export function buildGttsRpcBody(text: string, lang: string): string {
   return `f.req=${encodeURIComponent(JSON.stringify(envelope))}&`;
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 /**
  * Extract the base64 audio payload from one `["wrb.fr","jQ1olc",…]` entry,
  * or `null` if this entry isn't a matching audio fragment.
  */
 function extractAudioFromWrbFrEntry(entry: unknown): string | null {
-  if (!Array.isArray(entry) || entry[0] !== "wrb.fr" || entry[1] !== GTTS_RPC_ID) return null;
+  if (!isUnknownArray(entry) || entry[0] !== "wrb.fr" || entry[1] !== GTTS_RPC_ID) return null;
   if (typeof entry[2] !== "string") return null;
 
   try {
-    const inner = JSON.parse(entry[2]);
-    if (Array.isArray(inner) && typeof inner[0] === "string" && inner[0].length > 0) {
+    const inner: unknown = JSON.parse(entry[2]);
+    if (isUnknownArray(inner) && typeof inner[0] === "string" && inner[0].length > 0) {
       return inner[0];
     }
   } catch {
@@ -127,7 +131,7 @@ function findAudioInBatchExecuteLine(line: string): string | null {
   } catch {
     return null;
   }
-  if (!Array.isArray(outer)) return null;
+  if (!isUnknownArray(outer)) return null;
 
   for (const entry of outer) {
     const audio = extractAudioFromWrbFrEntry(entry);
