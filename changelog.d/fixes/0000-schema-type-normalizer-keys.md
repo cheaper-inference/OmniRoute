@@ -1,0 +1,1 @@
+- **fix(sse):** Tool schema `type` values nested under `propertyNames`, `additionalItems` and `contentSchema` are now lowercased like the other single-schema slots, so uppercase types in those positions no longer slip through to strict OpenAI-compatible validators.
