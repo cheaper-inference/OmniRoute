@@ -1,3 +1,4 @@
+import { internalCallHeaders } from "@omniroute/open-sse/utils/selfHop.ts";
 import { getProviderConnections } from "@/lib/db/providers";
 import { ALL_TARGETS } from "@/mitm/targets/index";
 import { CAPTURE_ONLY_AGENTS } from "@/mitm/_internal/standaloneRouting.cjs";
@@ -46,7 +47,7 @@ export default async function AgentBridgePage() {
       `http://127.0.0.1:${process.env.DASHBOARD_PORT ?? process.env.PORT ?? 20128}`;
     const res = await fetch(`${base}/api/tools/agent-bridge/state`, {
       cache: "no-store",
-      headers: { "x-internal-fetch": "1" },
+      headers: { "x-internal-fetch": "1", ...internalCallHeaders(base) },
     });
     if (res.ok) {
       // #3318: normalize — the /state route returns `{ server, agents }`, not the
