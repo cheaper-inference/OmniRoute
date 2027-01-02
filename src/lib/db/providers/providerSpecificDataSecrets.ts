@@ -162,6 +162,9 @@ export function providerSpecificSecretKeysIn(data: Record<string, unknown>): str
 /** The proxies typed by hand for one account each: the password is the only secret inside. */
 const ACCOUNT_PROXIES_FIELD = "accountProxies";
 
+/** A typed password that starts like a stored envelope and is not one. It stays as typed. */
+const ONLY_STARTS_LIKE_ENVELOPE_RE = /^enc:v1:(?![0-9a-f]+:[0-9a-f]+:[0-9a-f]+$)/;
+
 type SecretTransform = (
   secret: string,
   field: ProviderSpecificSecretField | typeof ACCOUNT_PROXIES_FIELD
@@ -207,12 +210,54 @@ function mapAccountProxyPasswords(entries: unknown, transform: SecretTransform):
   const next = entries.map((entry) => {
     const password: unknown = entry?.proxy?.password;
     if (typeof password !== "string" || !password) return entry;
+    if (ONLY_STARTS_LIKE_ENVELOPE_RE.test(password)) return entry;
     const mapped = transform(password, ACCOUNT_PROXIES_FIELD);
     if (mapped === password) return entry;
     changed = true;
     return { ...entry, proxy: { ...entry.proxy, password: mapped ?? "" } };
   });
   return changed ? next : entries;
+}
+
+type AccountProxyEntry = {
+  fingerprint?: unknown;
+  proxy?: { type?: unknown; host?: unknown; port?: unknown; password?: unknown };
+} | null;
+
+function accountProxiesOf(data: unknown): AccountProxyEntry[] {
+  const entries = (data as Record<string, unknown> | null | undefined)?.[ACCOUNT_PROXIES_FIELD];
+  return Array.isArray(entries) ? entries : [];
+}
+
+function isSameAccountProxy(one: AccountProxyEntry, other: AccountProxyEntry): boolean {
+  return (
+    one?.fingerprint === other?.fingerprint &&
+    one?.proxy?.type === other?.proxy?.type &&
+    one?.proxy?.host === other?.proxy?.host &&
+    one?.proxy?.port === other?.proxy?.port
+  );
+}
+
+/**
+ * A password that cannot be read comes back empty. When a save repeats that empty value for the
+ * same account and proxy address, the stored password stays: the right key reads it again later.
+ */
+export function keepUnreadableAccountProxyPasswords(
+  data: unknown,
+  stored: unknown,
+  isUnreadable: (secret: string) => boolean
+): unknown {
+  const saved = accountProxiesOf(stored);
+  let changed = false;
+  const next = accountProxiesOf(data).map((entry, index) => {
+    if (entry?.proxy?.password !== "") return entry;
+    const before = [...saved, saved[index]].findLast((item) => isSameAccountProxy(item, entry));
+    const password = before?.proxy?.password;
+    if (typeof password !== "string" || !isUnreadable(password)) return entry;
+    changed = true;
+    return { ...entry, proxy: { ...entry.proxy, password } };
+  });
+  return changed ? { ...(data as object), [ACCOUNT_PROXIES_FIELD]: next } : data;
 }
 
 /** Return a fresh object only if a recognized secret field actually changes. */
