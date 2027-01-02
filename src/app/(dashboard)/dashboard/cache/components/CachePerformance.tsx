@@ -8,6 +8,7 @@ import Card from "@/shared/components/Card";
 import { Skeleton as KitSkeleton } from "@/shared/components/Loading";
 
 interface CachePerformanceProps {
+  stats?: null;
   hits?: number;
   misses?: number;
   hitRate?: string;

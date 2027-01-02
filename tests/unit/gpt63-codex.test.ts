@@ -776,17 +776,16 @@ test("a failed version lookup preserves non-Astra storage while removing withdra
   const { GET } = await import("../../src/app/api/providers/[id]/models/route.ts");
   const { resetCodexClientVersionCacheForTests } =
     await import("../../open-sse/config/codexClient.ts");
-  const { setSafeOutboundPinnedFetchTestOverride } =
-    await import("../../src/shared/network/safeOutboundFetch.ts");
+  const { answerCodexVersionLookup } = await import("../helpers/codexVersionLookup.ts");
   const sol = { ...legacy, minimal_client_version: "0.177.0" };
   const old = { slug: "gpt-5.5" };
   await sync(first.id, row, sol, old);
   delete process.env.CODEX_CLIENT_VERSION;
   resetCodexClientVersionCacheForTests();
   discovery.clearCodexGithubCatalogCacheForTests();
-  setSafeOutboundPinnedFetchTestOverride(() => async () => new Response(null, { status: 503 }));
+  const restoreVersionLookup = answerCodexVersionLookup(() => new Response(null, { status: 503 }));
   t.after(() => {
-    setSafeOutboundPinnedFetchTestOverride(undefined);
+    restoreVersionLookup();
     process.env.CODEX_CLIENT_VERSION = "0.177.3";
     resetCodexClientVersionCacheForTests();
     discovery.clearCodexGithubCatalogCacheForTests();

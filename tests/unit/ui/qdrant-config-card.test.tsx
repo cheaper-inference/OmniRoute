@@ -84,6 +84,37 @@ describe("QdrantConfigCard", () => {
     vi.clearAllMocks();
   });
 
+  it("keeps the enabled badge neutral until a failed health check resolves", async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
+      if (url === "/api/settings/qdrant/health") return pending;
+      if (url === "/api/settings/qdrant")
+        return Response.json({ ...MOCK_QDRANT_SETTINGS, enabled: true });
+      return Response.json({ models: [] });
+    });
+    const { default: QdrantConfigCard } =
+      await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
+    const container = makeContainer();
+    const root = createTestRoot(container);
+    await act(async () => {
+      root.render(<QdrantConfigCard />);
+    });
+    const badge = Array.from(container.querySelectorAll("span")).find(
+      (el) => el.textContent === "qdrant.testing"
+    );
+    expect(badge?.classList.contains("text-text-muted")).toBe(true);
+    expect(badge?.firstElementChild?.classList.contains("bg-border")).toBe(true);
+    await act(async () => {
+      finish(Response.json({ ok: false, latencyMs: 1 }));
+    });
+    expect(badge?.textContent).toBe("qdrant.statusError");
+    expect(badge?.classList.contains("text-error")).toBe(true);
+    expect(badge?.firstElementChild?.classList.contains("bg-error")).toBe(true);
+  });
+
   it("renders after loading qdrant settings", async () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");

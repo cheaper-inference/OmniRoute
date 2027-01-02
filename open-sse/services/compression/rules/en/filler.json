@@ -4,7 +4,7 @@
   "rules": [
     {
       "name": "pleasantries",
-      "pattern": "(?<!make\\s)(?<!be\\s)\\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|no problem|you'?re welcome|absolutely|certainly|of course|sure)\\b[,.!?\\s]*",
+      "pattern": "(?<!make\\s)(?<!be\\s)\\b(?:i'?d be happy to|i would be happy to|i'?d be glad to|i would be glad to|glad to help|happy to|thank you|thanks|you'?re welcome|absolutely|certainly|of course|(?<=^|[.!?,;:\\n]\\s*)(?:no problem|sure)(?=[,.!]))\\b[,.!?\\s]*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -13,14 +13,6 @@
     {
       "name": "polite_framing",
       "pattern": "\\b(?:please|kindly|could you please|would you please|can you please|I would like you to|I want you to|I need you to)\\b\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
-      "name": "hedging",
-      "pattern": "\\b(?:it seems like|it appears that|I think that|I believe that|probably|possibly|maybe it)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -95,7 +87,7 @@
     },
     {
       "name": "qualifier_removal",
-      "pattern": "\\b(?:a bit|a little|somewhat|kind of|sort of)\\b\\s*",
+      "pattern": "\\b(?:a bit|a little|somewhat)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",
@@ -104,14 +96,6 @@
     {
       "name": "softeners",
       "pattern": "\\b(?:if possible|when you get a chance|at your convenience|just wondering)\\b[,.!?\\s]*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
-      "name": "uncertainty_fillers",
-      "pattern": "\\b(?:I guess|I suppose|more or less|in a way)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

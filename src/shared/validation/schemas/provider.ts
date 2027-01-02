@@ -260,30 +260,42 @@ export const bulkCreateProviderSchema = z
 // this schema backs a file (CSV/JSON) import of a heterogeneous LIST of providers —
 // each entry carries its OWN `provider` id, validated individually here so the route
 // can return per-row partial-failure results (same contract as /api/providers/bulk).
-export const bulkImportProviderSchema = z.object({
-  entries: z
-    .array(
-      z.object({
-        // Provider-existence is validated server-side per-row in the import route's
-        // importOneEntry (isManagedProviderConnectionId lives in the server-only
-        // provider catalog, which must NOT be value-imported into a client-reachable
-        // validation schema — it drags the server runtime into the browser/CLI bundle).
-        provider: z.string().min(1, "provider is required").max(100),
-        name: z.string().min(1, "name is required").max(200),
-        apiKey: z.string().min(1, "apiKey is required").max(MAX_PROVIDER_CREDENTIAL_LENGTH),
-        baseUrl: z.string().trim().max(2000).optional(),
-        priority: z.number().int().min(1).max(100).optional(),
-      })
-    )
-    .min(1, "entries must contain at least 1 item")
-    .max(200, "entries must contain at most 200 items"),
-  validateKeys: z.boolean().optional(),
-});
+export const bulkImportProviderSchema = z
+  .object({
+    entries: z
+      .array(
+        z.object({
+          // Provider-existence is validated server-side per-row in the import route's
+          // importOneEntry (isManagedProviderConnectionId lives in the server-only
+          // provider catalog, which must NOT be value-imported into a client-reachable
+          // validation schema — it drags the server runtime into the browser/CLI bundle).
+          provider: z.string().min(1, "provider is required").max(100),
+          name: z.string().min(1, "name is required").max(200),
+          apiKey: z.string().min(1, "apiKey is required").max(MAX_PROVIDER_CREDENTIAL_LENGTH),
+          baseUrl: z.string().trim().max(2000).optional(),
+          priority: z.number().int().min(1).max(100).optional(),
+        })
+      )
+      .min(1, "entries must contain at least 1 item")
+      .max(200, "entries must contain at most 200 items"),
+    validateKeys: z.boolean().optional(),
+    createIfProviderAbsent: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.createIfProviderAbsent && data.validateKeys !== false) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["validateKeys"],
+        message: "createIfProviderAbsent requires validateKeys: false",
+      });
+    }
+  });
 
 // ──── Bulk Web-Session Import Schema ────
 
 export const bulkWebSessionImportSchema = z.object({
   provider: z.string().min(1).max(100),
+  createIfProviderAbsent: z.boolean().optional(),
   entries: z
     .array(
       z.object({
@@ -347,6 +359,9 @@ export const providerModelMutationSchema = z.object({
   // the same flag flows through `getCustomVisionCapabilityFields()` in the /v1/models
   // catalog. `null` clears a manual override back to the id-based heuristic.
   supportsVision: z.boolean().nullable().optional(),
+  // Manual thinking-capable flag for custom models (self-hosted reasoning backends whose id does
+  // not say they reason). Opt-in: omitted = unchanged. `null` clears it (PUT).
+  supportsThinking: z.boolean().nullable().optional(),
   // #18739: per-node thinking-replay contract persisted on the modelCompatOverrides
   // entry (see open-sse/translator/helpers/thinkingReplayMode.ts). `null` unsets it
   // back to the default provider-derived handling.
@@ -358,7 +373,11 @@ export const providerModelMutationSchema = z.object({
   isFree: z.boolean().nullable().optional(),
   normalizeToolCallId: z.boolean().optional(),
   preserveOpenAIDeveloperRole: z.boolean().nullable().optional(),
+  preserveVideoUrl: z.boolean().nullable().optional(),
   upstreamHeaders: upstreamHeadersRecordSchema.nullable().optional(),
+  // Per-model call-log payload suppression. true = withhold; false = allow
+  // logging unless another tier disables it. null unsets back to default.
+  noLog: z.boolean().nullable().optional(),
   /** Zod 4: `z.record(z.enum([...]), …)` requires every enum key; use `partialRecord` for sparse patches. */
   compatByProtocol: z
     .partialRecord(z.enum(["openai", "openai-responses", "claude"]), modelCompatPerProtocolSchema)
@@ -772,6 +791,12 @@ export const updateProviderConnectionSchema = z
       .object({
         rpm: rateLimitOverrideNumber(1_000_000).optional(),
         rpd: rateLimitOverrideNumber(10_000_000).optional(),
+        rpdResetMode: z.enum(["rolling", "fixed"]).optional(),
+        rpdResetTime: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "rpdResetTime must be HH:MM in 24h UTC format")
+          .optional(),
+        rpdWindowHours: z.coerce.number().int().min(1).max(24).optional(),
         tpm: rateLimitOverrideNumber(100_000_000).optional(),
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),
@@ -937,6 +962,9 @@ export const validateProviderApiKeySchema = z
     connectorName: z.string().trim().max(200).optional(),
     // Command Code per-connection Zero Data Retention: probe with `x-cmd-zdr: 1`.
     zdrEnabled: z.boolean().optional(),
+    // Per-connection call-log payload suppression. true = withhold; false =
+    // allow logging unless another tier disables it. See resolveNoLogEnabled.
+    noLog: z.boolean().optional(),
     accountId: z.string().trim().max(200).optional(),
   })
   .superRefine((data, ctx) => {

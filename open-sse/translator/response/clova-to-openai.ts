@@ -119,24 +119,15 @@ function baseChunk(state: ClovaStreamState): Record<string, unknown> {
   };
 }
 
-/**
- * Build one OpenAI delta chunk.
- *
- * `field` selects the delta key: `"content"` for the visible answer and
- * `"reasoning_content"` for CLOVA's `thinkingContent` (HCX-007).
- */
-function deltaChunk(
-  state: ClovaStreamState,
-  content: string,
-  field = "content"
-): Record<string, unknown> {
+/** Text, reasoning and tool starts carry the assistant role only on the first delta. */
+function deltaChunk(state: ClovaStreamState, delta: JsonRecord): JsonRecord {
   const chunk = baseChunk(state);
   chunk.choices = [
     {
       index: 0,
       delta: {
         ...((state.chunkIndex ?? 0) === 0 ? { role: "assistant" } : {}),
-        [field]: content,
+        ...delta,
       },
       finish_reason: null,
     },
@@ -151,26 +142,16 @@ function toolCallStartChunk(
   id: string,
   name: string
 ): Record<string, unknown> {
-  const chunk = baseChunk(state);
-  chunk.choices = [
-    {
-      index: 0,
-      delta: {
-        ...((state.chunkIndex ?? 0) === 0 ? { role: "assistant" } : {}),
-        tool_calls: [
-          {
-            index: 0,
-            id: id || `call_${state.responseId}`,
-            type: "function",
-            function: { name, arguments: "" },
-          },
-        ],
+  return deltaChunk(state, {
+    tool_calls: [
+      {
+        index: 0,
+        id: id || `call_${state.responseId}`,
+        type: "function",
+        function: { name, arguments: "" },
       },
-      finish_reason: null,
-    },
-  ];
-  state.chunkIndex = (state.chunkIndex ?? 0) + 1;
-  return chunk;
+    ],
+  });
 }
 
 /** Subsequent tool-call chunk: appends one `partialJson` fragment. */
@@ -299,9 +280,9 @@ function convertTokenEvent(
   const toolDeltas = toolCallDeltas(state, message);
   if (toolDeltas) return toolDeltas;
   const thinking = message.thinkingContent ?? data.thinkingContent;
-  if (thinking) return deltaChunk(state, String(thinking), "reasoning_content");
+  if (thinking) return deltaChunk(state, { reasoning_content: String(thinking) });
   const content = message.content ?? data.content;
-  return content ? deltaChunk(state, String(content)) : null;
+  return content ? deltaChunk(state, { content: String(content) }) : null;
 }
 
 // The snapshot is the whole answer. Emit it only when no token event came first, so a
@@ -328,7 +309,7 @@ function convertResultEvent(
 
   const snapshot = message?.content ?? result.content;
   if (shouldEmitResultSnapshot(state, snapshot)) {
-    return [deltaChunk(state, snapshot), terminalChunk(state, finishReason)];
+    return [deltaChunk(state, { content: snapshot }), terminalChunk(state, finishReason)];
   }
   return terminalChunk(state, finishReason);
 }

@@ -23,6 +23,14 @@ interface VideoModel {
   jobPreset?: string;
 }
 
+/** A model the provider closed. Not advertised, but a saved combo or a request may still name it. */
+interface RetiredVideoModel {
+  id: string;
+  closedOn: string;
+  /** Catalog id to use instead. */
+  replacement: string;
+}
+
 interface VideoProvider {
   id: string;
   alias?: string;
@@ -34,6 +42,7 @@ interface VideoProvider {
   authHeader: string;
   format: string;
   models: VideoModel[];
+  retiredModels?: RetiredVideoModel[];
   // #10285 — set when a provider is registered (so parseVideoModel/getVideoProvider
   // still resolve it for a clear diagnostic) but must NOT be advertised as a working
   // model in /v1/models or getAllVideoModels(). Keep unsupportedReason short and
@@ -180,8 +189,7 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     authHeader: "bearer",
     format: "kie-video",
     models: [
-      { id: "veo/veo-3-1", name: "Veo 3.1", isMarket: true },
-      { id: "veo/veo-3-1-fast", name: "Veo 3.1 Fast", isMarket: true },
+      { id: "veo/veo-3-1-lite", name: "Veo 3.1 Lite", isMarket: true },
       { id: "kling-3.0/video", name: "Kling 3.0", isMarket: true },
       { id: "bytedance/seedance-2", name: "Seedance v2.0", isMarket: true },
       { id: "wan/2-7-text-to-video", name: "Wan 2.7 T2V", isMarket: true },
@@ -196,6 +204,10 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "sora-2-image-to-video", name: "Sora 2 I2V", isMarket: true },
       { id: "sora-2-pro-text-to-video", name: "Sora 2 Pro T2V", isMarket: true },
       { id: "sora-2-pro-image-to-video", name: "Sora 2 Pro I2V", isMarket: true },
+    ],
+    retiredModels: [
+      { id: "veo/veo-3-1", closedOn: "2026-12-09", replacement: "veo/veo-3-1-lite" },
+      { id: "veo/veo-3-1-fast", closedOn: "2026-12-09", replacement: "veo/veo-3-1-lite" },
     ],
   },
 
@@ -439,6 +451,19 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-video",
+    models: [
+      { id: "auto-video", name: "Auto Video (Pixel Router)" },
+      { id: "alibaba/wan-3-0-video", name: "WAN 3.0 (Pixel Router)" },
+      { id: "bytedance/seedance-2-5", name: "Seedance 2.5 (Pixel Router)" },
+    ],
+  },
+
   // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
   // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
   // (prompt, duration, aspect_ratio, resolution, ...).
@@ -454,6 +479,16 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "bytedance/seedance-2.5/text-to-video", name: "Seedance 2.5 (WaveSpeedAI)" },
       { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
     ],
+  },
+  // ImagineArt async generation API, handled by the "imagineart-video-job" preset:
+  // POST /v1/video/generate { model, input }, polled from /v1/generations/<id>/status.
+  imagineart: {
+    id: "imagineart",
+    baseUrl: "https://api.imagine.art/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "imagineart-video-job",
+    models: [{ id: "happy-wan", name: "Happy Wan (ImagineArt)" }],
   },
   // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
   // handled by the "flexai-video-job" preset.
@@ -612,6 +647,14 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  gemini: {
+    id: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    authType: "apikey",
+    authHeader: "x-goog-api-key",
+    format: "gemini-omni",
+    models: [{ id: "gemini-omni-1.2-flash", name: "Gemini Omni 1.2 Flash" }],
+  },
   // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
   vidu: {
     id: "vidu",
@@ -658,6 +701,16 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
  */
 export function getVideoProvider(providerId: string): VideoProvider | null {
   return VIDEO_PROVIDERS[providerId] || null;
+}
+
+/**
+ * Get a model the provider closed, so its old name is still known to be a video model
+ */
+export function getRetiredVideoModel(
+  providerId: string,
+  modelId: string
+): RetiredVideoModel | null {
+  return getVideoProvider(providerId)?.retiredModels?.find(({ id }) => id === modelId) ?? null;
 }
 
 /**

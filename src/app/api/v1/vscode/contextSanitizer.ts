@@ -73,6 +73,10 @@ export type VscodeContextSanitizerResult<T> = {
   audit: VscodeContextSanitizerAudit;
 };
 
+function isContextArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is JsonObject {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -111,7 +115,7 @@ function collectExplicitPaths(
   parentKey = "",
   paths = new Set<string>()
 ): Set<string> {
-  if (Array.isArray(value)) {
+  if (isContextArray(value)) {
     for (const item of value) {
       collectExplicitPaths(item, parentKey, paths);
     }
@@ -157,14 +161,19 @@ function sanitizeString(
   parentKey = ""
 ) {
   let changed = false;
-  let sanitized = value.replace(IMPLICIT_TEXT_BLOCK_PATTERN, (block, leadingNewline = "") => {
-    const referencesExplicitPath = [...explicitPaths].some((path) => path && block.includes(path));
-    if (referencesExplicitPath) return block;
+  let sanitized = value.replace(
+    IMPLICIT_TEXT_BLOCK_PATTERN,
+    (block, leadingNewline: string = "") => {
+      const referencesExplicitPath = [...explicitPaths].some(
+        (path) => path && block.includes(path)
+      );
+      if (referencesExplicitPath) return block;
 
-    changed = true;
-    audit.removedImplicitKeys.push("text:implicit-editor-context");
-    return leadingNewline || "";
-  });
+      changed = true;
+      audit.removedImplicitKeys.push("text:implicit-editor-context");
+      return leadingNewline || "";
+    }
+  );
 
   if (!FILE_PATH_KEYS.includes(parentKey)) {
     for (const pattern of SENSITIVE_TEXT_PATTERNS) {
@@ -189,7 +198,7 @@ function sanitizeValue(
     return sanitizeString(value, explicitPaths, audit, parentKey);
   }
 
-  if (Array.isArray(value)) {
+  if (isContextArray(value)) {
     let changed = false;
     const sanitizedItems = value.map((item) => {
       const result = sanitizeValue(item, explicitPaths, audit, parentKey);
@@ -258,7 +267,7 @@ export async function sanitizeVscodeRequest(request: Request): Promise<Request> 
     return request;
   }
 
-  const body = await request
+  const body: unknown = await request
     .clone()
     .json()
     .catch(() => null);

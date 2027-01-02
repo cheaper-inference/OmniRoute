@@ -77,6 +77,8 @@ import {
   isQuotaRefusalMarked,
 } from "../../../src/domain/quotaCache.ts";
 
+export { isQuotaExhaustedForRequest };
+
 export type SyncedAvailableModelEntry = string | { id?: unknown; name?: unknown; model?: unknown };
 
 export type SyncedAvailableModelsReader = (
@@ -585,6 +587,36 @@ function rotateLeadingTies<T extends { target: ResolvedComboTarget }>(
   ];
 }
 
+/** Finds the target already serving this conversation among the expanded accounts. */
+export type HeldTargetLookup = (
+  targets: ResolvedComboTarget[]
+) => Promise<ResolvedComboTarget | null>;
+
+/**
+ * Rotating tied models would change a conversation's model on every request and lose its prompt
+ * cache. While the model that served it is still tied with the leader, one of its accounts leads;
+ * once it ranks below the tie band, the rank decides again.
+ */
+async function leadWithHeldModel(
+  orderedTargets: ResolvedComboTarget[],
+  tiedCount: number,
+  findHeldTarget?: HeldTargetLookup
+): Promise<ResolvedComboTarget[]> {
+  if (tiedCount < 2 || !findHeldTarget) return orderedTargets;
+  const held = await findHeldTarget(orderedTargets);
+  if (!held) return orderedTargets;
+  // rotateLeadingTies puts the tied targets first, so only that part can take the lead.
+  const index = orderedTargets
+    .slice(0, tiedCount)
+    .findIndex((target) => target.modelStr === held.modelStr);
+  if (index <= 0) return orderedTargets;
+  return [
+    orderedTargets[index],
+    ...orderedTargets.slice(0, index),
+    ...orderedTargets.slice(index + 1),
+  ];
+}
+
 async function mapWithConcurrency<T, R>(
   items: T[],
   concurrency: number,
@@ -763,7 +795,8 @@ export async function orderTargetsByResetAwareQuota(
   configSource: Record<string, unknown> | null | undefined,
   log: { warn?: (...args: unknown[]) => void },
   apiKeyAllowedConnectionIds?: string[] | null,
-  exclusions?: PreDispatchExclusion[]
+  exclusions?: PreDispatchExclusion[],
+  findHeldTarget?: HeldTargetLookup
 ) {
   if (targets.length === 0) return targets;
 
@@ -796,9 +829,12 @@ export async function orderTargetsByResetAwareQuota(
 
   const bestScore = scoredTargets[0]?.score ?? 0;
   const tiedTargets = scoredTargets.filter((entry) => bestScore - entry.score <= config.tieBand);
-  return rotateLeadingTies(scoredTargets, tiedTargets, `reset-aware:${comboName}`).map(
-    (entry) => entry.target
-  );
+  const orderedTargets = rotateLeadingTies(
+    scoredTargets,
+    tiedTargets,
+    `reset-aware:${comboName}`
+  ).map((entry) => entry.target);
+  return leadWithHeldModel(orderedTargets, tiedTargets.length, findHeldTarget);
 }
 
 export async function orderTargetsByResetWindow(

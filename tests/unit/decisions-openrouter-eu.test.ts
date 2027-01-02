@@ -172,7 +172,12 @@ test("model, endpoint and connection restrictions apply before EU dispatch", asy
   for (const key of [wrongModel, wrongConnection, wrongEndpoint]) {
     const response = await POST(request(payload(), key));
     assert.equal(response.status, 403, await response.clone().text());
-    if (key === wrongConnection) assert.ok((await response.text()).includes("[" + NODE + "]"));
+    if (key === wrongConnection) {
+      // #25145: the connection refusal carries its code, and does not name the provider.
+      const refusal = await response.text();
+      assert.ok(refusal.includes("blocked_by_key_policy"), refusal);
+      assert.ok(!refusal.includes(NODE), refusal);
+    }
   }
   assert.equal((await POST(request(payload(), wrongBase))).status, 400);
   assert.equal(calls.length, 0);

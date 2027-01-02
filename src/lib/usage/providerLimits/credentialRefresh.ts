@@ -1,3 +1,4 @@
+import { getActiveVacuum } from "@omniroute/open-sse/utils/activeVacuum.ts";
 import { updateProviderConnection } from "@/lib/db/providers";
 import {
   captureCodexConnectionFence,
@@ -36,6 +37,7 @@ export interface ProviderConnectionLike {
   expiresAt?: string | null;
   tokenExpiresAt?: string | null;
   providerSpecificData?: JsonRecord;
+  quotaWindowThresholds?: Record<string, number> | null;
   testStatus?: string;
   isActive?: boolean;
   lastError?: string | null;
@@ -159,8 +161,10 @@ export async function refreshAndUpdateCredentialsWithResolver(
     };
   }
 
-  const refreshResult = (await serializeRefresh(connection.provider, () =>
-    executor.refreshCredentials(credentials, console)
+  // A VACUUM blocks saving the new token, so none is requested until it ends. Checked after the
+  // wait for the lane: the VACUUM can start during it.
+  const refreshResult = (await serializeRefresh(connection.provider, async () =>
+    getActiveVacuum() ? null : executor.refreshCredentials(credentials, console)
   )) as CredentialRefreshResult | null;
 
   // A dead refresh token surfaces as an unrecoverable sentinel, not a falsy

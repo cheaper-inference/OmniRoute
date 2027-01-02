@@ -6,9 +6,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { classifyConnection } = await import(
-  "../../src/app/(dashboard)/dashboard/TierCoverageWidget.tsx"
-);
+const { classifyConnection } =
+  await import("../../src/app/(dashboard)/dashboard/TierCoverageWidget.tsx");
 
 test("classifyConnection uses the override before falling back to registry membership", () => {
   // A custom provider id has no NOAUTH/OAUTH registry entry, so without an
@@ -31,13 +30,15 @@ test("classifyConnection uses the override before falling back to registry membe
 });
 
 test("classifyConnection override lookup is case-insensitive on the provider id", () => {
-  assert.equal(
-    classifyConnection("My-Custom-Endpoint", { "my-custom-endpoint": "free" }),
-    "tier3"
-  );
+  assert.equal(classifyConnection("My-Custom-Endpoint", { "my-custom-endpoint": "free" }), "tier3");
 });
 
 test("classifyConnection falls back to registry membership when no override matches", () => {
   // openai is a well-known OAuth-registry-less API-key provider -> tier2 by default.
   assert.equal(classifyConnection("openai", {}), "tier2");
+});
+
+test("an explicit tier takes precedence over a registered OAuth provider default", () => {
+  assert.equal(classifyConnection("chatgpt", {}), "tier1");
+  assert.equal(classifyConnection("chatgpt", { chatgpt: "free" }), "tier3");
 });

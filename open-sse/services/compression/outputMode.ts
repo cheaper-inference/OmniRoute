@@ -8,7 +8,7 @@ interface ChatMessage {
   [key: string]: unknown;
 }
 
-interface ChatRequestBody {
+export interface ChatRequestBody {
   messages?: ChatMessage[];
   instructions?: string;
   input?: unknown;

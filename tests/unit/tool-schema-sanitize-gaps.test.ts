@@ -116,12 +116,12 @@ for (const [label, run] of [
   });
 }
 
-test("xAI chat completions keep pattern, format and slash enums (only the Responses validator is known to reject them)", () => {
+test("xAI grok-4.3 Chat requests go to Responses too, so pattern, format and slash enums are dropped", () => {
   const out = xaiChat([chatTool("t", KEYWORD_SCHEMA)]);
   const props = paramsOf((out.tools as unknown[])[0]).properties as Record<string, Rec>;
-  assert.equal(props.email.pattern, "^.+@.+$");
-  assert.equal(props.email.format, "email");
-  assert.deepEqual(props.model.enum, ["org/model-a", "org/model-b"]);
+  assert.equal(props.email.pattern, undefined);
+  assert.equal(props.email.format, undefined);
+  assert.equal(props.model.enum, undefined);
 });
 
 test("a property that is literally named pattern or format is not removed", () => {

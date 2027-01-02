@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isAutoComboId, materializeAutoCombo } from "@/lib/combos/autoVirtual";
+import { withoutSavedComboIds } from "@/lib/combos/storedAutoCombo";
+import { getCombos } from "@/lib/db/combos";
 import {
   VALID_VARIANTS,
   type AutoVariant,
@@ -9,7 +11,10 @@ import {
   AUTO_SUFFIX_VARIANTS,
   AUTO_TEMPLATE_VARIANTS,
 } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
-import { MODEL_FAMILIES } from "@omniroute/open-sse/services/autoCombo/modelFamily";
+import {
+  AUTO_FAMILY_IDS,
+  MODEL_FAMILIES,
+} from "@omniroute/open-sse/services/autoCombo/modelFamily";
 import { parseAutoSuffix } from "@omniroute/open-sse/services/autoCombo/suffixComposition";
 
 import type { createVirtualAutoComboFromPrepared } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
@@ -166,8 +171,11 @@ export async function GET(request: Request) {
 
     // Phase D: enumerate family variants (auto/glm, auto/llama,
     // auto/gemini, etc.) that the backend already supports via modelFamily.ts
-    // but were not exposed by this endpoint.
-    for (const suffix of MODEL_FAMILIES) {
+    // but were not exposed by this endpoint. A family that a saved combo answers for has
+    // no card here: the saved combo has its own.
+    const familyIds = new Set(withoutSavedComboIds(AUTO_FAMILY_IDS, await getCombos()));
+    const listedFamilies = MODEL_FAMILIES.filter((family) => familyIds.has(`auto/${family}`));
+    for (const suffix of listedFamilies) {
       const modelStr = `auto/${suffix}`;
       if (seenIds.has(modelStr)) continue;
       await pushVariant(modelStr, async () => {

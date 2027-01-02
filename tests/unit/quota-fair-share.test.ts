@@ -42,11 +42,18 @@ function dim(opts: {
   };
 }
 
-function alloc(weight: number, policy: "hard" | "soft" | "burst", capValue?: number, capUnit?: string) {
+function alloc(
+  weight: number,
+  policy: "hard" | "soft" | "burst",
+  capValue?: number,
+  capUnit?: string
+) {
   return {
     weight,
     policy,
-    ...(capValue !== undefined ? { capValue, capUnit: (capUnit ?? "tokens") as "tokens" | "requests" | "percent" | "usd" } : {}),
+    ...(capValue !== undefined
+      ? { capValue, capUnit: (capUnit ?? "tokens") as "tokens" | "requests" | "percent" | "usd" }
+      : {}),
   };
 }
 
@@ -246,4 +253,37 @@ test("fairShare: GUARD-A generous mode, unknown policy → hard semantics (no so
   });
   assert.equal(result.kind, "allow");
   assert.equal(result.penalized, undefined, "unknown policy must not get soft penalize semantics");
+});
+
+test("fairShare: a later absolute cap overrides an earlier soft penalty and global saturation", () => {
+  const result = decideFairShare({
+    dimensions: [
+      dim({ limit: 100, consumedTotal: 60, globalUsedPercent: 0.6 }),
+      dim({ unit: "requests", limit: 25, consumedTotal: 25, globalUsedPercent: 1 }),
+    ],
+    allocation: alloc(50, "soft", 20, "requests"),
+    consumedByThisKey: { "pool1:tokens:hourly": 50, "pool1:requests:hourly": 10 },
+    capConsumedByThisKey: { "pool1:requests:hourly": 20 },
+    saturationThreshold: THRESHOLD,
+  });
+  assert.deepEqual(result, { kind: "block", reason: "cap-absolute" });
+});
+
+test("fairShare: the hard ceiling changes at the saturation threshold", () => {
+  for (const [used, ceiling, reason] of [
+    [0.49, 100, "global-saturated"],
+    [0.5, 50, "fair-share"],
+  ] as const) {
+    const result = decideFairShare({
+      dimensions: [dim({ limit: 100, consumedTotal: 80, globalUsedPercent: used })],
+      allocation: alloc(50, "hard"),
+      consumedByThisKey: { "pool1:tokens:hourly": ceiling },
+      saturationThreshold: THRESHOLD,
+    });
+    assert.deepEqual(result, {
+      kind: "block",
+      reason,
+      blocked: { unit: "tokens", window: "hourly", consumed: ceiling, ceiling },
+    });
+  }
 });

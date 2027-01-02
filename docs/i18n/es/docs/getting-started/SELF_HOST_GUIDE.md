@@ -39,7 +39,7 @@ OmniRoute envía un `docker-compose.yml` sofisticado con perfiles (`base`, `web`
 
 - Docker Engine 24 + (o Docker Desktop 4.30 +) con el complemento Compose v2.
 - ~ 2 GB RAM gratis (ver [Tallas](#sizing-the-container) ).
-- Una clave API de proveedor de cualquier proveedor admitido (OpenAI, Anthropic, Google o uno de los [78 proveedores con acceso gratuito](./FREE-TIERS-GUIDE.md) ).
+- Una clave API de proveedor de cualquier proveedor admitido (OpenAI, Anthropic, Google o uno de los [79 proveedores con acceso gratuito](./FREE-TIERS-GUIDE.md) ).
 
 No se requiere cadena de herramientas de compilación, nodo, ni clonación de git: descarga dos archivos (el archivo de redacción y la plantilla de entorno, Paso 1) y se extrae la imagen.
 
@@ -128,7 +128,7 @@ Los tres se unen a** solo bucle invertido** por defecto. Redis es** no** publica
 http://127.0.0.1:20128/v1
 ```
 
-Para elegir proveedores, consulte la [Guía de niveles gratuitos.](./FREE-TIERS-GUIDE.md) — OmniRoute coloca 78 proveedores con acceso gratuito detrás de un punto final, por lo que puede ejecutar `model: "auto"` para elegir la mejor opción gratuita por solicitud.
+Para elegir proveedores, consulte la [Guía de niveles gratuitos.](./FREE-TIERS-GUIDE.md) — OmniRoute coloca 79 proveedores con acceso gratuito detrás de un punto final, por lo que puede ejecutar `model: "auto"` para elegir la mejor opción gratuita por solicitud.
 
 ---
 
@@ -313,6 +313,6 @@ Para conocer la dimensión completa de la auditoría de cadena de suministro/ima
 
 - [Guía Docker](../guides/DOCKER_GUIDE.md) perfiles —, Caddy HTTPS, túneles, etiquetas de imagen
 - [Inicio rápido](./QUICK-START.md) — Ruta de 3 minutos para usuarios nuevos
-- [Guía de niveles gratuitos](./FREE-TIERS-GUIDE.md) — 78 proveedores con acceso gratuito
+- [Guía de niveles gratuitos](./FREE-TIERS-GUIDE.md) — 79 proveedores con acceso gratuito
 - [Guía de Proveedores](./PROVIDERS-GUIDE.md) — conectando y configurando proveedores
 - [Solución de problemas](../guides/TROUBLESHOOTING.md) — resolución de problemas más profunda

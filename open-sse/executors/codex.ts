@@ -2,6 +2,7 @@ import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
 import {
   parsePersistentModeIntent,
@@ -42,6 +43,7 @@ import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexUserAgent,
   normalizeCodexSessionId,
+  prepareCodexInferenceVersion,
   resolveCodexAdvertisedVersion,
 } from "../config/codexClient.ts";
 import type { KeyHealth } from "../services/apiKeyRotator.ts";
@@ -89,6 +91,7 @@ export {
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { resolveWebSocketProxyUrl } from "../utils/webSocketProxy.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -102,6 +105,7 @@ import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
 import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
+import { applyCodexBetaFeaturesHeader } from "./codex/betaFeatures.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
 import {
@@ -500,7 +504,12 @@ function toCodexResponseFailedEvent(parsed: Record<string, unknown>): Record<str
   const statusCode =
     explicitStatus ??
     safety?.status ??
-    (looksLikeQuotaOrRateLimit(code, type, message) ? 429 : null);
+    // A full context window is the request's fault: Codex compacts on this code, not on a 502.
+    (code === "context_length_exceeded"
+      ? 400
+      : looksLikeQuotaOrRateLimit(code, type, message)
+        ? 429
+        : null);
   const error: Record<string, unknown> = {
     ...projectCodexPublicError({ status: statusCode, code, type, message }),
   };
@@ -1007,6 +1016,12 @@ export class CodexExecutor extends BaseExecutor {
       nextInput.credentials?.providerSpecificData
     );
 
+    await prepareCodexInferenceVersion(
+      safeOutboundFetch,
+      nextInput.clientHeaders,
+      nextInput.signal
+    );
+
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
         await super.execute(nextInput),
@@ -1226,10 +1241,13 @@ export class CodexExecutor extends BaseExecutor {
         nextInput.signal?.addEventListener("abort", abortHandler, { once: true });
 
         try {
-          ws = await websocketFn(toWebSocketUrl(url), {
+          const wsUrl = toWebSocketUrl(url);
+          const proxy = resolveWebSocketProxyUrl(wsUrl);
+          ws = await websocketFn(wsUrl, {
             browser: newestChromeProfile(),
             os: "windows",
             headers,
+            ...(proxy ? { proxy } : {}),
           });
           if (closed) return;
           if (nextInput.signal?.aborted) {
@@ -1386,6 +1404,8 @@ export class CodexExecutor extends BaseExecutor {
     // Ref: openai/codex login/src/auth/default_client.rs DEFAULT_ORIGINATOR = "codex_cli_rs"
     headers["originator"] = CODEX_CLI_RS_ORIGINATOR;
 
+    applyCodexBetaFeaturesHeader(headers, clientHeaders, body);
+
     // session_id header — the CLIENT's own session (the official Codex client sends its
     // conversation_id). Never the account-wide workspaceId: that presented every
     // conversation on an account to the backend as one session. Converged identity below
@@ -1422,7 +1442,11 @@ export class CodexExecutor extends BaseExecutor {
     client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
   ): Record<string, string> {
     if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
-      return this.buildHeaders(credentials, true);
+      // Do not pass caller headers into the identity-bearing buildHeaders path (that
+      // would change its session identity), but preserve the beta feature advertisement.
+      const headers = this.buildHeaders(credentials, true);
+      applyCodexBetaFeaturesHeader(headers, client.clientHeaders, client.body);
+      return headers;
     }
     const headers = this.buildHeaders(
       credentials,

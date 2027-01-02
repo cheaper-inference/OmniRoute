@@ -5,6 +5,8 @@
     "authRequired": "Nepieciešama autentifikācija. Iestatiet OMNIROUTE_API_KEY vai palaidiet: omniroute setup",
     "rateLimited": "Pieprasījumu limits pārsniegs. Mēģiniet vēlreiz pēc {seconds}s.",
     "timeout": "Pieprasījums beidzās pēc {ms}ms.",
+    "timeoutWrite": "Pieprasījuma noildze beidzās pēc {ms} ms. Iespējams, darbība jau ir veikta. Pirms atkārtotas komandas palaišanas pārbaudiet.",
+    "timeoutInvalid": "{name} {value} ignorēšana: tam ir jābūt veselam milisekunžu skaitam.",
     "success": "Gatavs.",
     "yes": "jā",
     "no": "nē",
@@ -13,12 +15,31 @@
     "cancelled": "Atcelts.",
     "jsonOpt": "Izvade JSON formātā",
     "yesOpt": "Izlaist apstiprinājuma pieprasījumu",
-    "positiveIntegerRequired": "Ierobežojumam ir jābūt pozitīvam veselam skaitlim.",
+    "positiveIntegerRequired": "Tam ir jābūt pozitīvam veselam skaitlim.",
     "starHint": "★ OmniRoute ir bezmaksas. Ja tas palīdzēja, zvaigzne palīdz citiem to atrast: {url}"
+  },
+  "localOnly": {
+    "refused": "`omniroute {command}` darbojas tikai šajā mašīnā, bet mērķis ir {server}. Nekas netika mainīts.",
+    "useThere": "  Šim serverim palaidiet: `omniroute {alternative}`",
+    "runOnThatMachine": "  Šim serverim palaidiet to šajā datorā.",
+    "runHere": "  Šai mašīnai izmantojiet: --base-url {url}",
+    "actsHere": "`omniroute {command}` iedarbojas uz šo mašīnu, nevis uz {server}.",
+    "needsValue": "--base-url un --context ir nepieciešama vērtība. Nekas netika mainīts."
   },
   "setup": {
     "title": "OmniRoute iestatīšana",
+    "database": "Datu bāze: {path}",
+    "askPassword": "Vai tagad iestatīt administratora paroli?",
     "passwordPrompt": "Administrēšanas parole",
+    "confirmPassword": "Apstipriniet paroli",
+    "passwordMismatch": "Paroles nesakrīt.",
+    "passwordTooShort": "Parolei ir jābūt vismaz 8 rakstzīmēm.",
+    "passwordSkipped": "Paroles iestatīšana ir izlaista. Pieteikšanās informācijas panelī joprojām ir atspējota.",
+    "askProvider": "Vai pievienot savu pirmo pakalpojumu sniedzēju tūlīt?",
+    "chooseProvider": "Izvēlieties pakalpojumu sniedzēju:",
+    "provider": "Pakalpojumu sniedzējs",
+    "providerApiKey": "API piekļuves atslēga {name}",
+    "providerApiKeyRequired": "Nepieciešama nodrošinātāja API atslēga. Izmantojiet --api-key vai iestatiet OMNIROUTE_API_KEY.",
     "providerPrompt": "Noklusējuma pakalpojumu sniedzējs (atstājiet tukšu, lai izlaistu)",
     "done": "Iestatīšana pabeigta",
     "passwordSet": "Administrēšanas parole konfigurēta",
@@ -27,14 +48,16 @@
     "testPassed": "Pakalpojumu sniedzēja tests veiksmīgs",
     "testFailed": "Pakalpojumu sniedzēja tests neveiksmīgs: {error}",
     "loginEnabled": "Pieteikšanās: iespējota ( parole atjaunināta)",
+    "loginUnchanged": "Pieteikšanās: iespējots",
     "loginDisabled": "Pieteikšanās: atspējota",
     "providerInfo": "Pakalpojumu sniedzējs: {info}",
+    "providerSkipped": "Pakalpojumu sniedzējs: izlaists",
     "opencode": "Instalēt un konfigurēt iekļauto @omniroute/opencode-plugin OpenCode lietošanai"
   },
   "doctor": {
     "title": "OmniRoute Diagnostika",
     "dbOk": "Datubāze: kārtībā ({path})",
-    "dbMissing": "Datubāze nav inicializēta — palaidiet `omnīroute setup`",
+    "dbMissing": "Datu bāze: nav inicializēta — palaidiet `omniroute setup`",
     "portOk": "Ports {port}: pieejams",
     "portConflict": "Ports {port}: aizņemts ar citu procesu",
     "encryptionOk": "Šifrēšanas atslēga: konfigurēta",
@@ -176,9 +199,16 @@
     },
     "budget": {
       "description": "Pārvaldīt izmaksu budžetus",
+      "unknownKey": "Nevienai API atslēgai nav nosaukuma vai ID \"{scope}\". Katrs budžets pieder vienai API atslēgai.",
+      "ambiguousKey": "Vairāki API taustiņi ir nosaukti par \"{scope}\". Izmantojiet vienu no šiem IDs: {ids}",
       "set": {
-        "scope": "Budžeta mērogs (noklusējums: globāls)",
-        "period": "Budžeta periods: dienas|nedēļas|mēneša (noklusējums: mēneša)"
+        "key": "Ierobežojamās API atslēgas nosaukums vai ID",
+        "period": "Budžeta periods: dienas|nedēļas|mēneša (noklusējums: mēneša)",
+        "invalidAmount": "Nederīga summa: {amount}. Izmantojiet skaitli, kas pārsniedz 0, vai palaidiet `omniroute usage budget reset <key>`, lai noņemtu ierobežojumus.",
+        "limitEnded": "Brīdinājums: {period} ierobežojums ${limit} uz \"{name}\" vairs neattiecas. Tas nāca no dienas limita. Lai to iestatītu vēlreiz, palaidiet: `omniroute usage budget set {limit} --scope {id} --period {period}`"
+      },
+      "reset": {
+        "confirm": "Vai noņemt katru budžeta ierobežojumu “{name}”? Tiek zaudēts arī tā brīdinājuma slieksnis un atiestatīšanas laiks."
       }
     },
     "quota": {
@@ -209,8 +239,7 @@
       "api_key": "Filtrēt žurnālus pēc API atslēgas"
     },
     "utilization": {
-      "description": "Rādīt API atslēgas izmantojuma metrikas",
-      "api_key": "Filtrēt pēc API atslēgas"
+      "description": "Rādīt API atslēgas izmantojuma metrikas"
     },
     "history": {
       "description": "Rādīt pieprasījumu vēsturi",
@@ -225,7 +254,7 @@
     "description": "Rādīt izmaksu atskaiti ar sadalījumu pēc pakalpojuma sniedzēja, modeļa, kombinācijas vai API atslēgas",
     "period": "Laika diapazons: 1d|7d|30d|90d|ytd|all (noklusējums: 30d)",
     "since": "Sākuma datums (ISO formātā, piemēram, 2026-01-01) — pārraksta --period",
-    "until": "Beigu datums (ISO formāts)",
+    "until": "beigu datums (ISO formāts); datums vien, piemēram, 2026-01-31, ietver visu dienu UTC",
     "group_by": "Grupēt rezultātus pēc: provider|model|api-key|combo|day (noklusējums: provider)",
     "api_key_filter": "Filtrēt pēc konkrēta API atslēgas",
     "limit": "Maksimālais rindiņu skaits, ko rādīt (noklusējums: 100)"
@@ -295,7 +324,6 @@
     "confirmRestore": "Pārrakstīt pašreizējos datus ar dublējumu no {ts}?",
     "createDescription": "Izveidot OmniRoute datu dublējumu",
     "nameOpt": "Pielāgots dublējuma nosaukums",
-    "cloudOpt": "Augšupielādēt dublējumu mākoņkrātuvē",
     "encryptOpt": "Šifrēt dublējumu ar AES-256-GCM",
     "keyFileOpt": "Ceļš uz failu, kas satur šifrēšanas paroli",
     "excludeOpt": "Izslēgt failu, kas atbilst modelim (atkārtojams)",
@@ -303,8 +331,7 @@
     "passphrasePrompt": "Šifrēšanas parole:",
     "noPassphrase": "Parole ir nepieciešama šifrētam dublējumam.",
     "restoreDecryptFailed": "{name} dublējumu nevarēja atšifrēt (nepareiza ieejas frāze vai bojāts fails); nekas netika mainīts.",
-    "cloudFailed": "Brīdinājums: mākoņa augšupielāde neizdevās. Lokālais dublējums tika saglabāts.",
-    "cloudUploaded": "Mākoņa dublējums augšupielādēts: {url}",
+    "cloudRefused": "--cloud nedarbojas un tagad tiek atteikts. Nekas netika darīts. Bez tā dublējums tiek glabāts šajā mašīnā.",
     "auto": {
       "title": "Dublēšanas grafiks",
       "enableDescription": "Iespējot plānototās automātiskās dublēšanas",
@@ -354,9 +381,18 @@
     "saved": "Rezultāti saglabāti {path}",
     "compareTitle": "Modeļu salīdzinājums",
     "compareMinTwo": "Vismaz divi modeļi nepieciešami --compare (ar komatu atdalīti)",
-    "noProviders": "Nav konfigurētu pakalpojumu sniedzēju. Pievienojiet vienu ar: omniroute keys add"
+    "noProviders": "Nav konfigurēts neviens pakalpojumu sniedzējs. Pievienojiet vienu ar: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Pārbaudiet vai lietojiet OmniRoute atjauninājumus",
+    "title": "OmniRoute atjauninājums",
+    "current": "Pašreizējā versija: {version}",
+    "latest": "Jaunākā versija: {version}",
+    "currentUnknown": "Nevarēja noteikt pašreizējo versiju",
+    "latestUnknown": "Nevarēja pārbaudīt jaunāko versiju. Vai npm ir pieejams?",
+    "applyHint": "Palaidiet `omniroute update --apply`, lai instalētu automātiski.",
+    "confirm": "Vai turpināt atjaunināšanu uz {latest}?",
+    "backupFailed": "Nevarēja izveidot dublējumu. Atjauninājums tika atcelts.",
     "checking": "Pārbaudu atjauninājumus...",
     "upToDate": "Jau ir aktuāls ({version}).",
     "available": "Pieejams atjauninājums: {current} → {latest}",
@@ -436,40 +472,12 @@
     }
   },
   "policy": {
-    "description": "Pārvaldīt OmniRoute autorizācijas politikas",
+    "description": "Skatiet identifikatorus, kas bloķēti pēc neveiksmīgiem mēģinājumiem",
     "list": {
-      "description": "Uzskaitīt politikas",
-      "kind": "Filtrēt pēc veida (allow|deny|rate-limit|cost-cap)",
-      "scope": "Filtrēt pēc jomas (global|api-key|provider)"
-    },
-    "get": {
-      "description": "Iegūt politikas detaļas pēc ID"
-    },
-    "create": {
-      "description": "Izveidot politiku no JSON faila",
-      "file": "Ceļš uz politikas JSON failu"
-    },
-    "update": {
-      "description": "Atjaunināt politiku no JSON faila",
-      "file": "Ceļš uz politikas JSON failu"
-    },
-    "delete": {
-      "description": "Dzēst politiku pēc ID",
-      "yes": "Izlaidiet apstiprinājuma vaicājumu"
-    },
-    "evaluate": {
-      "description": "Sausā politikas vērtēšana (izeja 0=atļauta, 4=noliegta)",
-      "api_key": "API atslēga vērtēšanai",
-      "action": "Darbība, ko pārbaudīt (piem., chat, embed, admin)",
-      "resource": "Resursa ceļš vai identifikators",
-      "context": "Papildu konteksts kā JSON objekts"
+      "description": "Uzskaitiet bloķētos identifikatorus"
     },
     "export": {
-      "description": "Eksportēt visas politikas uz JSON failu"
-    },
-    "import": {
-      "description": "Importēt politikas no JSON faila",
-      "overwrite": "Pārrakstīt esošās politikas ar vienādu ID"
+      "description": "Eksportējiet bloķētos identifikatorus uz JSON failu"
     }
   },
   "compression": {
@@ -520,8 +528,15 @@
     "tailOpt": "Rādāmo žurnāla rindu skaits",
     "typeRequired": "Tuneļa tips ir obligāts.",
     "noLogs": "Nav pieejamu žurnālu.",
-    "notAvailable": "Tuneļa informācija nav pieejama.",
-    "noTunnels": "Nav aktīvu tuneļu.",
+    "approveFirst": "Tailscale vispirms ir nepieciešams jūsu apstiprinājums. Atveriet {url} un mēģiniet vēlreiz.",
+    "notOpened": "Tunelis neatvērās.",
+    "stillOpen": "Tunelis joprojām ir atvērts.",
+    "tailscaleStopWarning": "Tas aizver OmniRoute Funnel. Ja OmniRoute sāka Tailscale šajā ierīcē, Tailscale arī apstājas, un jūs varat zaudēt attālo piekļuvi, izmantojot to. Tailscale, kas jau darbojās, turpina darboties.",
+    "openElsewhere": "Cita programma nodrošina šīs iekārtas 443. portu atvērtu internetam.",
+    "closedPort": "Funnel tagad ir izslēgts visam portam 443, ieskaitot citu programmu ierakstus.",
+    "daemonNeedsPassword": "Tailscale, ko OmniRoute sāka, joprojām darbojas. Lai to apturētu, sāciet un apturiet Funnel informācijas panelī, ievadot sudo paroli.",
+    "daemonUnverified": "Tailscale joprojām var darboties. OmniRoute to aptur tikai tad, kad var apstiprināt, ka tas to sācis.",
+    "daemonKeptInUse": "Tailscale joprojām darbojas, jo caur to tiek pasniegts kaut kas cits.",
     "infoTitle": "Tuneļa informācija: {type}",
     "rotated": "Tuneļa URL mainīts: {url}",
     "confirmRotate": "Mainīt tuneļu {type}? (tiks ģenerēts jauns URL)"
@@ -553,7 +568,7 @@
     "description": "Piekļūt atbilstības un MCP audita žurnāliem",
     "source": "Žurnāla avots: all|compliance|mcp (noklusējums: all)",
     "since": "Atgriezt ierakstus kopš šī laika zīmoga (ISO 8601)",
-    "until": "Atgriezt ierakstus līdz šim laika zīmogam (ISO 8601)",
+    "until": "Tikai atbilstības žurnāls: atgriezt ierakstus līdz šim laika zīmogam (ISO 8601); randiņš vien ietver visu dienu UTC",
     "tail": {
       "description": "Rādīt nesenos audita žurnāla ierakstus",
       "follow": "Nepārtraukti sekot jauniem ierakstiem (2 s aptauja)",
@@ -583,8 +598,7 @@
       "description": "Uzskaitīt instalētās prasmes",
       "type": "Filtrēt pēc veida (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Rādīt tikai iespējotās prasmes",
-      "disabled": "Rādīt tikai atspējotās prasmes",
-      "api_key": "Filtrēt pēc API atslēgas"
+      "disabled": "Rādīt tikai atspējotās prasmes"
     },
     "get": {
       "description": "Iegūt informāciju par prasmi pēc ID"
@@ -780,11 +794,12 @@
     },
     "run": {
       "description": "Sākt vērtēšanas palaišanu komplektam",
-      "model": "Vērtējamais modeļa ID (noklusējums: auto)",
+      "model": "Novērtējamais modelis ID (noklusējums: komplekta modeļi)",
       "combo": "Piespiest konkrētu kombināciju pēc nosaukuma",
-      "concurrency": "Vienlaicīgo paraugu skaits (noklusējums: 4)",
-      "tag": "Tagot šo palaišanu vēlākai filtrēšanai",
-      "watch": "Vērot palaišanas progresu līdz pabeigšanai"
+      "concurrency": "Ignorēts. Pieņemts, lai vecie skripti turpinātu darboties",
+      "tag": "Ignorēts. Pieņemts, lai vecie skripti turpinātu darboties",
+      "watch": "Ignorēts. Pieņemts, lai vecie skripti turpinātu darboties",
+      "waiting": "Komplekta vadīšana. Tas var ilgt vairākas minūtes. Ctrl + C aptur gaidīšanu, bet serveris pabeidz darbību."
     },
     "list": {
       "description": "Uzskaitīt vērtēšanas palaišanas",
@@ -846,7 +861,7 @@
     "output": "Izvades formāts (table, json, jsonl, csv)",
     "quiet": "Nomāc nebūtisko izvadi",
     "no_color": "Atspējot krāsaino izvadi",
-    "timeout": "HTTP pieprasījuma taimauts milisekundēs",
+    "timeout": "HTTP pieprasījuma taimauts milisekundēs. Ja nav iestatīts ne šis, ne OMNIROUTE_HTTP_TIMEOUT_MS, chat un repl gaida 21 minūti, chat --stream atbildes galvenes gaida 30 sekundes, un eval run nav ierobežojuma",
     "api_key": "API atslēga OmniRoute serverim",
     "base_url": "OmniRoute servera bāzes URL",
     "context": "Servera konteksts/profils šai komandai",
@@ -928,6 +943,75 @@
       "limit": "Maksimālie rezultāti"
     }
   },
+  "review": {
+    "description": "Pārskatiet atlasīto ielāpu lokāli vai atveriet izvilkšanas pieprasījumu, izmantojot savu GitHub CLI kontu",
+    "local": "Atveriet Git ielāpu šajā datorā, nesazinoties ar GitHub",
+    "list": "Rādīt jaunākās, piespraustās, autorizētās vai pieprasītās atsauksmes",
+    "filter": "Izvēlieties `recent`, `pinned`, `authored` vai `requested`",
+    "show": "Atveriet izvilkšanas pieprasījumu un saglabājiet verificēto atšķirību privātajā lokālajā krātuvē",
+    "pin": "Piespraudiet šo izvilkšanas pieprasījumu aktīvajam GitHub lietotājam",
+    "remove": "Atspraust šo izvilkšanas pieprasījumu šajā datorā",
+    "expand": "Parādiet testa failu un testa datu ielāpus",
+    "draft": "Saglabājiet privātu melnrakstu pret parādīto galveno apņemšanos",
+    "drafts": "Atjaunojiet saglabātos melnrakstus šajā virsrakstā vai atlasītajā vecākajā versijā",
+    "discard": "Dzēst vienu vietējo melnrakstu pēc tā ID",
+    "revision": "Pilna 40 rakstzīmju galvenā apņemšanās no `omniroute review show`",
+    "input": "UTF-8 fails, kas satur komentāru vai aizstājējtekstu",
+    "path": "Pašreizējais faila ceļš izvilkšanas pieprasījumā",
+    "line": "Pēdējā rindiņa atlasītajā daļā",
+    "start": "Pirmā rindiņa vairāku rindiņu komentāram",
+    "side": "RIGHT pašreizējam failam vai LEFT iepriekšējam failam",
+    "asSuggestion": "Apstrādājiet ievades failu kā aizstājēju. Tukšs fails piedāvā dzēšanu.",
+    "copy": "Izdrukājiet pašreizējā ieteikuma ID aizstājēju no `omniroute review show`",
+    "submit": "Priekšskatiet atsauksmi no saglabātā melnraksta un iesniedziet to tikai pēc apstiprināšanas",
+    "event": "Izvēlieties `comment`, `approve` vai `request-changes`",
+    "labels": "Meklēt esošās repozitorija iezīmes",
+    "search": "Filtrējiet iezīmju nosaukumus pēc teksta",
+    "label": "Esošas etiķetes pievienošanas vai noņemšanas priekšskatījums",
+    "confirm": "Atkārtojiet komandu ar precīzu kodu no priekšskatījuma",
+    "pending": "Pirms atkārtotas mēģinājuma pārbaudiet izcilu GitHub darbību",
+    "resolve": "Ierakstiet pārbaudīto rezultātu kā `applied` vai `not-applied`. Tas maina tikai vietējo stāvokli.",
+    "localHeading": "Vietējais ielāps · attālās darbības ir atspējotas",
+    "collapsed": "Pārbaudes ielāps ir paslēpts. Izmantojiet --expand-tests, lai to parādītu.",
+    "noPatch": "Binārais fails vai nepieejams teksta ielāps",
+    "stale": "Stale diff · attālās darbības ir atspējotas",
+    "current": "Jaunākais commit",
+    "base": "Pamata commit",
+    "checks": "Automatizētās pārbaudes",
+    "activeLabels": "Etiķetes",
+    "depends": "Atkarīgs no",
+    "partial": "Panelis parāda ierobežotu pārbaužu, etiķešu vai diskusiju kopu. Pilnam sarakstam atveriet GitHub.",
+    "readOnly": "Tikai lasāms",
+    "outstanding": "Neatrisinātas diskusijas",
+    "outdated": "Novecojis vai nepārbaudīts enkurs",
+    "suggestion": "Ieteikums",
+    "original": "Pašreizējās rindas",
+    "replacement": "Aizstāšana",
+    "deleteLines": "Noņemt šīs rindas",
+    "command": "Pārbauda pārskatīšanas pieprasījumu.",
+    "loading": "Aktīvā GitHub konta un repozitorija pārbaude.",
+    "localOnly": "Izvēlētā ielāpa lasīšana lokāli.",
+    "confirmNotice": "Pārbaudiet kontu, versiju un saturu. Lai to nosūtītu, atkārtojiet šo komandu ar --confirm un parādīto kodu.",
+    "submitted": "GitHub atzina izmaiņas.",
+    "failedRefresh": "Nevarēja atsvaidzināt atšķirību. Tiek rādīta pēdējā apstiprinātā apņemšanās.",
+    "error": {
+      "file": "Pārbaudiet atlasīto UTF-8 ielāpu vai melnraksta failu un tā lielumu.",
+      "target": "Izmantojiet owner/repository un pozitīvu izvilkšanas pieprasījuma numuru.",
+      "github": "GitHub neatdeva izmantojamu rezultātu. Pārbaudiet esošo gh kontu un piekļuvi krātuvei.",
+      "owner": "Aktīvais GitHub lietotājs vai repozitorijs ir mainīts. Atveriet atsauksmi vēlreiz.",
+      "anchor": "Izvēlieties pašreizējo ieteikumu ID vai blakus esošās līnijas vienā daļā. Ieteikumiem ir vajadzīgas pašreizējās rindas labajā pusē.",
+      "changed": "Apņemšanās, ieteikums vai atlasītās rindas ir mainītas. Pirms turpināt, atveriet jaunāko pārskatu.",
+      "staleView": "Saglabātā atsauksme ir novecojusi. Pirms rakstīšanas pagaidiet veiksmīgu atsvaidzināšanu.",
+      "limit": "Šis pārskats pārsniedz vietējo paneļu ierobežojumus. Atveriet to GitHub.",
+      "permission": "Šis konts nevar veikt šo darbību šeit. Pārbaudiet kontu un izvelciet pieprasījuma stāvokli.",
+      "event": "Izvēlieties atbalstīto darbību. Apstiprinājumiem un izmaiņu pieprasījumiem ir nepieciešams vispārīgs projekts.",
+      "label": "Izvēlieties esošu iezīmi, kuras pašreizējais stāvoklis pieļauj šīs izmaiņas.",
+      "confirmation": "Apstiprinājums neatbilst pašreizējam apskatam. Pieprasiet jaunu priekšskatījumu.",
+      "busy": "Cita pārskatīšanas darbība aiztur kvīts bloķēšanu. Pagaidiet, līdz tas beidzas. Ja tas tika pārtraukts, izpildiet CLI pārskatīšanas rokasgrāmatā norādītās atkopšanas darbības.",
+      "unconfirmed": "Rezultāts ir neskaidrs. Izmantojiet `omniroute review pending`, pārbaudiet GitHub un ierakstiet rezultātu, izmantojot `omniroute review resolve` pirms mēģināt vēlreiz.",
+      "failed": "Nevarēja pabeigt pārskatīšanas darbību. Pārbaudiet ievades, vietējās atļaujas un GitHub CLI piekļuvi."
+    }
+  },
   "pricing": {
     "description": "Pārvaldīt cenu datus modeļiem",
     "sync": {
@@ -965,7 +1049,7 @@
       "prompt": "Atbloķējiet ar GitHub. Ievadiet {userCode} pie {verificationUri}.",
       "unlocked": "Atbloķēts kā @{login}. Paldies par zvaigzni.",
       "unlockedStatus": "Radars ir atslēgts.",
-      "locked": "Radars ir bloķēts. Palaidiet omniroute radara zvaigzni, lai to atbloķētu.",
+      "locked": "Radars ir bloķēts. Lai to atbloķētu, palaidiet: omniroute radar star",
       "announced": "Radaram būs nepieciešama GitHub zvaigzne no {enforceAfter}.",
       "notRequired": "Pašlaik radaram nav nepieciešama GitHub zvaigzne.",
       "forgotten": "Radara zvaigznes autorizācija ir notīrīta.",
@@ -974,7 +1058,7 @@
       "expired": "GitHub pilnvaras termiņš ir beidzies. Palaidiet komandu vēlreiz.",
       "denied": "GitHub atļauja tika liegta.",
       "tryLater": "Radara zvaigznes verifikācija īslaicīgi nav pieejama. Vēlāk mēģiniet vēlreiz.",
-      "tokenInvalid": "Atkārtoti autorizējiet GitHub ar omniroute radara zvaigzni.",
+      "tokenInvalid": "Lai atkārtoti autorizētu GitHub, palaidiet: omniroute radar star",
       "notConfigured": "GitHub pieteikšanās nav konfigurēta vietējā serverī.",
       "loginRequired": "Palaidiet omniroute radar star, lai autorizētu GitHub.",
       "conflictingOptions": "Izvēlieties tikai vienu no --status, --forget vai --recheck.",
@@ -1024,19 +1108,16 @@
       "enabled": "Rādīt tikai aktivētos mezglus"
     },
     "add": {
-      "provider": "Pakalpojuma sniedzēja nosaukums",
+      "provider": "Mezgla modeļu prefikss, tāpat kā <prefix>/<model>",
       "baseUrl": "Mezgla bāzes URL",
-      "name": "Mezgla nosaukums",
-      "weight": "Slodzes līdzsvarošanas svars",
-      "region": "Reģiona birka",
+      "name": "Mezgla nosaukums (noklusējums: --provider vērtība)",
+      "type": "Kuru API mezgls runā",
+      "apiType": "OpenAI API, ko apkalpo mezgls (chat, responses, embeddings, ...)",
       "authHeader": "Pielāgots autentifikācijas galvene (key=value)"
     },
     "update": {
       "baseUrl": "Jauna bāzes URL",
-      "name": "Jauns nosaukums",
-      "weight": "Jauns svars",
-      "region": "Jauns reģions",
-      "enabled": "Iespējot vai atspējot (true|false)"
+      "name": "Jauns nosaukums"
     },
     "remove": {
       "yes": "Izlaist apstiprinājumu"
@@ -1156,11 +1237,8 @@
     "noCombos": "Nav konfigurētu kombināciju.",
     "confirmDelete": "Izdzēst kombināciju {name}?",
     "suggest": {
-      "description": "Ieteikt labāko kombināciju uzdevumam, izmantojot AI vērtēšanu",
-      "task": "Uzdevuma apraksts",
-      "maxCost": "Maksimālā izmaksas par pieprasījumu ASV dolāros",
-      "maxLatencyMs": "Maksimālā latentuma laiks milisekundēs",
-      "weights": "JSON vērtēšanas svari, piem., {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Iesakiet vislabāko kombināciju kāda veida uzdevumam",
+      "task": "Uzdevuma veids: coding, review, planning, analysis, debugging, documentation",
       "top": "Rādāmo augstāko kandidātu skaits (noklusējums: 5)",
       "explain": "Izdrukāt pamatojumu uz stderr",
       "switch": "Aktivizēt visaugstāk novērtēto kombināciju"
@@ -1292,9 +1370,7 @@
     "filter": "Filtrēt pēc līmeņa (error,warn,info) — atdalīts ar komatu",
     "lines": "Ielādējamo rindu skaits",
     "timeout": "Savienojuma taimauts milisekundēs",
-    "baseUrl": "OmniRoute API bāzes URL",
     "requestId": "Filtrēt pēc pieprasījuma ID",
-    "apiKey": "Filtrēt pēc API atslēgas",
     "combo": "Filtrēt pēc kombo nosaukuma",
     "status": "Filtrēt pēc HTTP statusa koda",
     "durationMin": "Minimālais pieprasījuma ilgums ms",
@@ -1333,6 +1409,72 @@
       }
     }
   },
+  "fork": {
+    "description": "Izveidojiet tērzēšanu vai sagatavojiet atsevišķu Git darbkoku šajā datorā",
+    "worktree": "Dakša jaunā darba kokā. Pēc noklusējuma priekšskatiet tīru pašreizējā HEAD darbkoku.",
+    "directory": "Izveidojiet darbkoku šajā jaunajā ceļā ārpus jebkuras krātuves",
+    "compare": "Salīdziniet pamata apņemšanos ar attālās krātuves lokālo izsekošanas atsauci HEAD",
+    "include": "Kopējiet šo mainīto failu attiecībā pret repozitorija sakni. Atkārtojiet, lai iegūtu vairāk failu.",
+    "confirm": "Apstipriniet precīzu priekšskatījumu, atkārtojot komandu ar tās kodu",
+    "status": "Pārbaudiet darbkoku, filiāli, failus un pēdējo saglabāto momentuzņēmumu",
+    "restore": "Pabeidziet iepriekš apstiprinātu darbkoku, neaizstājot vietējos labojumus",
+    "chat": "Izveidojiet vietējās Claude Code sesijas atzaru vai sāciet jaunu tērzēšanu ar apstiprinātu fragmentu.",
+    "resume": "Izveidojiet šīs vietējās Claude Code sesijas atzaru no atlasītā profila un darbvietas",
+    "resumeAt": "Izveidojiet atzaru līdz šim pabeigtajam Claude asistenta ziņojumam. Pēc noklusējuma tiek izmantots pēdējais gājiens.",
+    "launch": "Sāciet jaunu Claude Code sesiju pārbaudītā darbkokā",
+    "profile": "Claude Code profils zem ~/.claude/profiles",
+    "model": "OmniRoute modeļa ID",
+    "handoff": "JSON fails, kurā ir tikai apstiprinātā redzamā saruna, tiek parādīts izvēlētajā ziņojumā",
+    "review": "Pārskatiet priekšskatījumu. Lai turpinātu, atkārtojiet šo komandu ar --confirm un parādīto kodu.",
+    "clean": "Jaunajā darbkokā nebūs nevienas neapstiprinātas izmaiņas.",
+    "transferNotice": "Tiks kopētas tikai uzskaitītās izmaiņas. Svītrojumi attiecas tikai uz jauno darbkoku.",
+    "starting": "Priekšskatījuma pārbaude pirms jaunas Claude Code sesijas sākšanas.",
+    "inspect": "Pirms atkārtotas mēģinājuma pārbaudiet `omniroute fork status`. Nepabeigtam darba kokam var būt nepieciešams `omniroute fork restore`.",
+    "progress": {
+      "setup": "Avota pārbaude un jaunā darbkoka rezervēšana.",
+      "reserve": "Pārbauda galamērķa direktoriju.",
+      "register": "Apstiprinātā darbkoka reģistrēšana Git.",
+      "registered": "Git darbkoka īpašumtiesību pārbaude.",
+      "publish": "Atlasītā faila saglabāšana pēc tā satura pārbaudes.",
+      "checkout": "Trūkstošo izsekoto failu atjaunošana.",
+      "transfer": "Atlasīto izmaiņu pārbaude un kopēšana.",
+      "verify": "Filiāles, HEAD, indeksa un failu pārbaude.",
+      "restore": "Saglabātā darbkoka un tā īpašnieka pārbaude."
+    },
+    "error": {
+      "name": "Izmantojiet vienkāršu nosaukumu ar burtiem, cipariem, punktiem, pasvītrām vai defisēm.",
+      "path": "Pašreizējā operētājsistēmā izmantojiet vietējo ceļu.",
+      "git": "Git nevarēja verificēt šo krātuvi vai darbkoku. Pārbaudiet Git, piekļuvi krātuvei un visas aktīvās darbības.",
+      "repository": "Instalējiet Git un palaidiet šo komandu strādājošā repozitorijā.",
+      "base": "Repozitorijai ir nepieciešama derīga HEAD saistība.",
+      "submodules": "Atlasītajā saistībā ir apakšmoduļi. Izvēlieties apstiprinājumu bez apakšmoduļiem vai pārvaldiet šo darbkoku programmā Git.",
+      "restoreSource": "Palaidiet `omniroute fork status`, lai redzētu saglabāto saistību un avota zaru. Pirms atkārtotas `omniroute fork restore` mēģinājuma atjaunojiet šo filiāli un versiju.",
+      "remote": "Atlasītajā attālajā repozitorijā nav izmantojamas vietējās noklusējuma izsekošanas atsauces. Pārbaudiet tā HEAD.",
+      "destination": "Izvēlieties jaunu filiāles nosaukumu un jaunu ceļu ārpus visām krātuvēm.",
+      "storage": "Iestatiet DATA_DIR uz privātu direktoriju ārpus avota un galamērķa.",
+      "receipt": "Neviens turpināms ieraksts neatbilst šim darbkokam un avotam. Pārbaudiet `omniroute fork status` un `git worktree list`.",
+      "exists": "Šim nosaukumam jau pastāv ieraksts. Atzīmējiet `omniroute fork status` vai izvēlieties citu nosaukumu.",
+      "stale": "Priekšskatījums ir mainīts. Palaidiet komandu vēlreiz bez --confirm un pārskatiet jauno rezultātu.",
+      "file": "Izvēlieties mainītos parastos failus. Privāti, ģenerēti, ignorēti, saistīti vai lieli ceļi ir izslēgti.",
+      "changed": "Darbkoks atšķiras no tā saglabātā momentuzņēmuma. Pirms turpināt, pārbaudiet to pakalpojumā Git.",
+      "incomplete": "Darba koks ir nepilnīgs. Pārbaudiet `omniroute fork status`. Ja tā izveide tika pārtraukta, izmantojiet `omniroute fork restore`.",
+      "locked": "Gits ir aizņemts. Pagaidiet, līdz tiek pabeigta darbība, kas tur indeksa bloķētāju.",
+      "busy": "Notiek vēl viena dakšas darbība. Pagaidiet, līdz tas beidzas, un pēc tam pārbaudiet `omniroute fork status`.",
+      "restart": "Notiek darbvirsmas restartēšana. Pēc OmniRoute atkārtotas atvēršanas mēģiniet vēlreiz.",
+      "review": "Pārbaudiet dakšas īpašnieku, faila atļaujas un `git worktree list`. Saglabājiet visus labojumus. Mēģiniet vēlreiz tikai pēc tam, kad esat apstiprinājis, ka iepriekšējā darbība ir pārtraukta.",
+      "handoff": "Pārbaudiet redzamo fragmentu, tā pēdējo ziņojumu ID un tā lielumu.",
+      "offerHandoff": "Nevarēja pārbaudīt Claude sesiju, atlasīto gājienu vai klientu atbalstu. Jaunai sesijai izlaidiet --resume un --resume-session-at un izmantojiet --handoff ar apstiprinātu izrakstu.",
+      "model": "Izvēlieties derīgu OmniRoute modeli ID.",
+      "gateway": "Pārbaudiet atlasīto kontekstu. Izmantojiet HTTPS vārteju vai vietējās cilpas serveri.",
+      "native": "Instalējiet vietējo Claude Code izpildāmo failu vietnē Windows.",
+      "child": "Claude Code izgāja ar kļūdu. Pārbaudiet vietējo instalāciju un atlasīto profilu.",
+      "failed": "Nevarēja pabeigt darbību. Pārbaudiet faila atļaujas, ievades formātu un aktīvās slēdzenes."
+    },
+    "debug": "Vietējās dakšas pieprasījuma pārbaude.",
+    "debugHook": "Startēšanas notikuma un izraksta identitātes pārbaude.",
+    "hookLoaded": "OmniRoute ielādēja apstiprināto fragmentu šajā jaunajā sesijā.",
+    "hookRejected": "OmniRoute nevarēja pārbaudīt šo nodošanu. Priekšskatiet to vēlreiz."
+  },
   "repl": {
     "description": "Interaktīva daudzposmu REPL ar LLM",
     "model": "Lietojamais modelis (noklusējums: auto)",
@@ -1355,8 +1497,8 @@
     "token": "Tokens, ko Claude klients jānosūta (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nav sasniedzams pie {port}. Palaidiet to ar 'omniroute serve'.",
     "notFound": "'claude' CLI netika atrasts PATH.",
-    "toolsHelp": "Palaidiet kodēšanas rīku (automātiski palaiž vārteju, modeļu sarakstu no jūsu pievienotajiem pakalpojumu sniedzējiem): omniroute palaišana <tool> [opcijas] [-- toolArgs...] omniroute palaišana --list saraksts palaišanas rīki omniroute palaišana <tool> --help opcijas rīka palaišanai (--model, --all-models palaišanas opcijas ar iepriekš minēto rīku, startēt ar Claud rīka nosaukumu, ...) (novecojis).",
-    "gatewayDescription": "Pārbaudiet vai kontrolējiet vārteju, kurā sākās universālā maršruta palaišana"
+    "toolsHelp": "Palaidiet kodēšanas rīku (automātiski palaiž vārteju, modeļu saraksts no jūsu savienotajiem pakalpojumu sniedzējiem):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           Uzskaitiet rīkus, kurus var palaist\n  omniroute launch <tool> --help    Rīka palaišanas iespējas (--model, --all-models, ...)\n\nBez rīka nosaukuma `launch` sāk Claude Code ar iepriekš minētajām opcijām (novecojis).",
+    "gatewayDescription": "Pārbaudiet vai kontrolējiet vārteju, kuru sāka omniroute launch"
   },
   "run": {
     "description": "Palaidiet atbalstītu CLI mērķi caur OmniRoute"

@@ -16,14 +16,19 @@ export type CredentialRefresher = <T extends RefreshableCredentials>(
   options?: { force?: boolean }
 ) => Promise<T>;
 
+type CredentialRefresherHost = typeof globalThis & {
+  [CREDENTIAL_REFRESHER_KEY]?: CredentialRefresher;
+};
+
+const store: CredentialRefresherHost = globalThis;
+
 export function registerCredentialRefresher(refresher: CredentialRefresher | null): void {
-  const store = globalThis as Record<symbol, unknown>;
   if (refresher) store[CREDENTIAL_REFRESHER_KEY] = refresher;
   else delete store[CREDENTIAL_REFRESHER_KEY];
 }
 
 /** The registered refresher, or null when src/sse/services/tokenRefresh.ts has not loaded. */
 export function getRegisteredCredentialRefresher(): CredentialRefresher | null {
-  const refresher = (globalThis as Record<symbol, unknown>)[CREDENTIAL_REFRESHER_KEY];
-  return typeof refresher === "function" ? (refresher as CredentialRefresher) : null;
+  const refresher = store[CREDENTIAL_REFRESHER_KEY];
+  return typeof refresher === "function" ? refresher : null;
 }

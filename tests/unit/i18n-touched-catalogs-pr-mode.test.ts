@@ -213,6 +213,164 @@ test("the CLI catalogs get the same changed-catalog judgment", () => {
   }
 });
 
+const KO_UI = { save: "저장", rows: "{count}개 행", title: "제목", brand: "OmniRoute" };
+const KO_CLI = { ok: "확인", done: "완료" };
+
+/**
+ * A published version on `origin/main` that put two bad translations back to English (one per
+ * catalog family), and a release line that moved on without it.
+ */
+function makePublishedMain(dir: string, mainUi: object = { ...KO_UI, title: "Title" }) {
+  git(dir, "checkout", "-q", "-b", "main", "release/v9.9.9");
+  writeJson(dir, "src/i18n/messages/ko.json", { common: mainUi });
+  writeJson(dir, "bin/cli/locales/ko.json", { common: { ...KO_CLI, done: "Done" } });
+  git(dir, "commit", "-q", "-am", "publish");
+  git(dir, "update-ref", "refs/remotes/origin/main", "main");
+  git(dir, "checkout", "-q", "release/v9.9.9");
+  writeJson(dir, "notes.json", { next: true });
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "next cycle");
+}
+
+function syncBack(dir: string, edit?: () => void) {
+  git(dir, "checkout", "-q", "-b", "chore/derived-sync", "release/v9.9.9");
+  git(dir, "merge", "-q", "--no-edit", "main");
+  if (!edit) return;
+  edit();
+  git(dir, "commit", "-q", "-am", "edit on top of the sync");
+}
+
+test("a sync-back may bring in the English texts main published", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir);
+    syncBack(dir);
+    const ui = run(dir, "chore/derived-sync");
+    assert.equal(ui.code, 0, ui.out);
+    assert.match(
+      ui.out,
+      /\[i18n-keys:ui\] accepted 1 English text\(s\) in 1 catalog\(s\): .*origin\/main \([0-9a-f]{8}\)/
+    );
+    assert.match(ui.out, /\[i18n-keys:ui\] OK — the 1 changed locale catalog/);
+    const cli = run(dir, "chore/derived-sync", ["--catalog=cli"]);
+    assert.equal(cli.code, 0, cli.out);
+    assert.match(cli.out, /\[i18n-keys:cli\] accepted 1 English text\(s\) in 1 catalog\(s\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a sync-back still fails on a translation main did not change", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir);
+    syncBack(dir, () => {
+      writeJson(dir, "src/i18n/messages/ko.json", {
+        common: { ...KO_UI, title: "Title", save: "Save" },
+      });
+    });
+    const res = run(dir, "chore/derived-sync");
+    assert.equal(res.code, 1, res.out);
+    assert.match(res.out, /ko: 1 translation\(s\) replaced by the English text \(common\.save\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a sync-back never excuses a lost key, a marker or a broken placeholder", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir, {
+      title: "__MISSING__:Title",
+      rows: "{linhas}개 행",
+      brand: "OmniRoute",
+    });
+    syncBack(dir);
+    const res = run(dir, "chore/derived-sync");
+    assert.equal(res.code, 1, res.out);
+    assert.match(res.out, /ko: 1 lost key\(s\) the merge base had \(common\.save\)/);
+    assert.match(res.out, /1 translation\(s\) replaced by __MISSING__ \(common\.title\)/);
+    assert.match(res.out, /1 value\(s\) whose placeholders\/tags no longer match English/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("outside a sync-back the English text main published is still a regression", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir);
+    const english = () =>
+      writeJson(dir, "src/i18n/messages/ko.json", { common: { ...KO_UI, title: "Title" } });
+    const expectFailure = (name: string) => {
+      const res = run(dir, name);
+      assert.equal(res.code, 1, res.out);
+      assert.match(
+        res.out,
+        /ko: 1 translation\(s\) replaced by the English text \(common\.title\)/
+      );
+      assert.doesNotMatch(res.out, /accepted/);
+    };
+
+    // The same text, copied by hand into a PR that does not contain main.
+    branch(dir, "chore/i18n-copy", english);
+    expectFailure("chore/i18n-copy");
+
+    // The sync-back landed and the release line translated the text again.
+    syncBack(dir);
+    git(dir, "checkout", "-q", "release/v9.9.9");
+    git(dir, "merge", "-q", "--no-edit", "--no-ff", "chore/derived-sync");
+    writeJson(dir, "src/i18n/messages/ko.json", { common: { ...KO_UI, title: "표제" } });
+    git(dir, "commit", "-q", "-am", "translate again");
+    branch(dir, "chore/i18n-after-sync", english);
+    expectFailure("chore/i18n-after-sync");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a text the line translated again after a sync-back is not undone by the next one", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir);
+    syncBack(dir);
+    git(dir, "checkout", "-q", "release/v9.9.9");
+    git(dir, "merge", "-q", "--no-edit", "--no-ff", "chore/derived-sync");
+    writeJson(dir, "src/i18n/messages/ko.json", { common: { ...KO_UI, title: "표제" } });
+    git(dir, "commit", "-q", "-am", "translate again");
+    // main moves on, so the line no longer contains it.
+    git(dir, "checkout", "-q", "main");
+    writeJson(dir, "hotfix.json", { fixed: true });
+    git(dir, "add", "-A");
+    git(dir, "commit", "-q", "-m", "hotfix");
+    git(dir, "update-ref", "refs/remotes/origin/main", "main");
+    // Any branch that merges main can now put the old English text back.
+    git(dir, "checkout", "-q", "-b", "feat/anything", "release/v9.9.9");
+    git(dir, "merge", "-q", "--no-edit", "main");
+    writeJson(dir, "src/i18n/messages/ko.json", { common: { ...KO_UI, title: "Title" } });
+    git(dir, "commit", "-q", "-am", "english again");
+    const res = run(dir, "feat/anything");
+    assert.equal(res.code, 1, res.out);
+    assert.match(res.out, /ko: 1 translation\(s\) replaced by the English text \(common\.title\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("without origin/main in the clone a sync-back is judged like any other PR", () => {
+  const dir = makeRepo();
+  try {
+    makePublishedMain(dir);
+    syncBack(dir);
+    git(dir, "update-ref", "-d", "refs/remotes/origin/main");
+    const res = run(dir, "chore/derived-sync");
+    assert.equal(res.code, 1, res.out);
+    assert.match(res.out, /ko: 1 translation\(s\) replaced by the English text \(common\.title\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("findCatalogRegressions: only what got worse in the locale counts", () => {
   const baseEn = { a: "Alpha", b: "{n} items", c: "Gamma", d: "Delta", e: "OmniRoute" };
   const baseLocale = { a: "Alfa", b: "{n} itens", c: "__MISSING__:Gamma", e: "OmniRoute" };
@@ -264,6 +422,70 @@ test("findCatalogRegressions: only what got worse in the locale counts", () => {
   assert.deepEqual(broken.lost, ["c"]);
   assert.deepEqual(broken.identical, ["a"]);
   assert.deepEqual(broken.placeholder, ["b"]);
+});
+
+test("a blank translation counts as absent: filling it is clean, emptying a translation is a loss", () => {
+  const en = { a: "Alpha", b: "{n} items", c: "Gamma", e: "OmniRoute" };
+  const judge = (baseLocale: object, headLocale: object) =>
+    findCatalogRegressions({
+      baseEn: en,
+      headEn: en,
+      baseLocale,
+      headLocale,
+      untranslatable: new Set(["e"]),
+    });
+  const translated = { a: "Alfa", b: "{n} itens", c: "Gama", e: "OmniRoute" };
+
+  // The translator may answer with the English word itself; no translation was lost.
+  for (const blank of ["", "  "]) {
+    const filled = judge(
+      { ...translated, a: blank, c: blank },
+      { ...translated, a: "Alpha", c: "Gama" }
+    );
+    assert.ok(isClean(filled), JSON.stringify(filled));
+  }
+
+  // Whatever the screen showed before (translation, English copy or marker), blank shows nothing.
+  for (const blank of ["", "  "]) {
+    const emptied = judge(
+      { ...translated, b: "__MISSING__:{n} items", c: "Gamma" },
+      { ...translated, a: blank, b: blank, c: blank, e: blank }
+    );
+    assert.deepEqual(emptied.lost, ["a", "b", "c", "e"]);
+  }
+
+  // A key that was already blank is not this PR's doing.
+  assert.ok(isClean(judge({ ...translated, a: "" }, { ...translated, a: "" })));
+
+  // Filling a blank gets the same placeholder check as translating an absent key.
+  assert.deepEqual(judge({ ...translated, b: "" }, { ...translated, b: "{m} itens" }).placeholder, [
+    "b",
+  ]);
+});
+
+test("the gate lets the refresh fill a blank with the English word and stops a PR that blanks one", () => {
+  const dir = makeRepo();
+  const ko = { save: "저장", rows: "{count}개 행", title: "제목", brand: "OmniRoute" };
+  try {
+    writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, title: "" } });
+    git(dir, "commit", "-q", "-am", "blank title on the base");
+
+    branch(dir, "chore/derived-refresh", () => {
+      writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, title: "Title" } });
+    });
+    const refresh = run(dir, "chore/derived-refresh");
+    assert.equal(refresh.code, 0, refresh.out);
+    assert.match(refresh.out, /OK — the 1 changed locale catalog\(s\) kept every key/);
+
+    branch(dir, "chore/i18n-blanks", () => {
+      writeJson(dir, "src/i18n/messages/ko.json", { common: { ...ko, save: "", title: "" } });
+    });
+    const blanked = run(dir, "chore/i18n-blanks");
+    assert.equal(blanked.code, 1, blanked.out);
+    assert.match(blanked.out, /ko: 1 lost key\(s\) the merge base had \(common\.save\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("sameIcuNames follows the ICU grammar of the placeholder-parity test", () => {

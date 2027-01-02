@@ -6,20 +6,16 @@
  * otherwise leaves providerSpecificData stale indefinitely. The quota API
  * already returns plan_type; reuse that observation for routing and dashboard.
  */
+import { recordOrEmpty } from "../../shared/utils/recordOrEmpty.ts";
+
 interface CodexPlanConnection {
   id: string;
   provider?: string;
   providerSpecificData?: unknown;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
 export function codexPlanFromUsage(usage: unknown): string | null {
-  const data = asRecord(usage);
+  const data = recordOrEmpty(usage);
   // An error or cached/stale fallback must not change the account's plan.
   if (data._stale === true || (typeof data.message === "string" && data.message.trim())) {
     return null;
@@ -39,7 +35,7 @@ export async function syncCodexPlanFromUsage<T extends CodexPlanConnection>(
   const plan = codexPlanFromUsage(usage);
   if (!plan) return connection;
 
-  const psd = asRecord(connection.providerSpecificData);
+  const psd = recordOrEmpty(connection.providerSpecificData);
   const fields: Record<string, unknown> = {};
   const storedPlan = (value: unknown) =>
     typeof value === "string" ? value.trim().toLowerCase() : "";

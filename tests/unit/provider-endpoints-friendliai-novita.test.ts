@@ -53,7 +53,8 @@ test("#5455 Novita catalog lists only live `status: 1` model ids from /openai/v1
     "minimax/minimax-m3",
     "qwen/qwen3.7-max",
     "qwen/qwen3-coder-480b-a35b-instruct",
-    "xiaomimimo/mimo-v2.5-pro",
+    "xiaomimimo/mimo-v2.6-pro",
+    "xiaomimimo/mimo-v2.6-flash",
     "openai/gpt-oss-120b",
     "google/gemma-4-31b-it",
   ];

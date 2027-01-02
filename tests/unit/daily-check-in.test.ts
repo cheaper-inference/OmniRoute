@@ -189,3 +189,25 @@ test("the authenticated route validates and persists opt-in without contacting a
   assert.equal((await response.json())["codebuddy-cn"].enabled, true);
   assert.equal(fetchMock.mock.callCount(), 0);
 });
+
+test("daily check-in skips a banned account that stays switched on (#21725)", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled } = await import("../../src/lib/db/dailyCheckIn.ts");
+  const { updateProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const banned = await codeBuddy("banned");
+  await codeBuddy("allowed");
+  await updateProviderConnection(String(banned.id), { testStatus: "banned" });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset + 10 * 86_400_000 });
+  const tokens: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_input, init) => {
+    tokens.push(String(new Headers(init?.headers).get("authorization")));
+    return Response.json({ code: 0, data: { credit: 100 } });
+  });
+
+  setDailyCheckInEnabled("codebuddy-cn", true);
+  await runDailyCheckIn();
+  setDailyCheckInEnabled("codebuddy-cn", false);
+
+  assert.ok(tokens.includes("Bearer test-allowed"));
+  assert.ok(!tokens.includes("Bearer test-banned"));
+});

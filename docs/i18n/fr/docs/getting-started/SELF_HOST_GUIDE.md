@@ -39,7 +39,7 @@ OmniRoute livre un `docker-compose.yml` sophistiqué avec des profils (`base`, `
 
 - Docker Engine 24 + (ou Docker Desktop 4.30 +) avec le plugin Compose v2.
 - ~ 2 GB RAM gratuit (voir [Dimensionnement](#sizing-the-container) ).
-- Une clé API de fournisseur de n'importe quel fournisseur pris en charge (OpenAI, Anthropic, Google ou l'un des [78 fournisseurs avec accès gratuit](./FREE-TIERS-GUIDE.md) ).
+- Une clé API de fournisseur de n'importe quel fournisseur pris en charge (OpenAI, Anthropic, Google ou l'un des [79 fournisseurs avec accès gratuit](./FREE-TIERS-GUIDE.md) ).
 
 Aucune chaîne d'outils de construction, aucun nœud, aucun clone git requis : vous téléchargez deux fichiers (le fichier de composition et le modèle d'environnement, étape 1) et l'image est extraite.
 
@@ -128,7 +128,7 @@ Tous les trois se lient à** bouclage uniquement** par défaut. Redis est** pas*
 http://127.0.0.1:20128/v1
 ```
 
-Pour le choix du fournisseur, consultez le [Guide des niveaux gratuits.](./FREE-TIERS-GUIDE.md) — OmniRoute place 78 fournisseurs avec accès gratuit derrière un point de terminaison, vous pouvez donc exécuter `model: "auto"` pour choisir la meilleure option gratuite par demande.
+Pour le choix du fournisseur, consultez le [Guide des niveaux gratuits.](./FREE-TIERS-GUIDE.md) — OmniRoute place 79 fournisseurs avec accès gratuit derrière un point de terminaison, vous pouvez donc exécuter `model: "auto"` pour choisir la meilleure option gratuite par demande.
 
 ---
 
@@ -313,6 +313,6 @@ Pour la dimension complète de l'audit de la chaîne d'approvisionnement/de l'im
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) profils —, Caddy HTTPS, tunnels, balises d'image
 - Chemin [de démarrage rapide](./QUICK-START.md) — 3 minutes pour les nouveaux utilisateurs
-- [Guide des niveaux gratuits](./FREE-TIERS-GUIDE.md) — 78 fournisseurs avec accès gratuit
+- [Guide des niveaux gratuits](./FREE-TIERS-GUIDE.md) — 79 fournisseurs avec accès gratuit
 - [Guide des fournisseurs](./PROVIDERS-GUIDE.md) — connectant et configurant les fournisseurs
 - [Dépannage d'](../guides/TROUBLESHOOTING.md) une résolution plus approfondie du problème —

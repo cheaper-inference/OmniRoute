@@ -1,0 +1,1 @@
+- **fix(providers):** Remove the MonsterAPI provider. Its API address no longer responds. Connections you saved are disabled and kept in the database. A request that names `monsterapi` or `monster` answers 410, and a combo moves on to its next model. ([#25510](https://github.com/cheaper-inference/OmniRoute/pull/25510)) — thanks @backryun

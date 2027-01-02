@@ -18,7 +18,7 @@ test("#15313: direct and proxy dispatchers disable HTTP/2 on explicit opt-out", 
     assert.equal(proxy.requestTls?.allowH2, false);
     assert.equal(proxy.proxyTls?.allowH2, false);
     assert.equal(proxy.connections, 32);
-    assert.equal(proxy.pipelining, 4);
+    assert.equal(proxy.pipelining, 1);
     assert.equal(proxy.keepAliveTimeout, 30_000);
     assert.equal(proxy.keepAliveMaxTimeout, 60_000);
   }

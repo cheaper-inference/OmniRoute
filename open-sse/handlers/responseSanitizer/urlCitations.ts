@@ -20,6 +20,21 @@ function httpUrl(value: unknown): string | null {
   }
 }
 
+/** OpenAI declares both positions of a source as required. */
+function positions(citation: JsonRecord | null): unknown[] | null {
+  const pair = [citation?.start_index, citation?.end_index];
+  return pair.every((index) => Number.isSafeInteger(index) && (index as number) >= 0) ? pair : null;
+}
+
+/** True when a source has no positions: its raw chunk must not reach the client as it came. */
+export function lacksCitationPositions(annotations: unknown): boolean {
+  if (!Array.isArray(annotations)) return false;
+  return annotations.some(
+    (entry) =>
+      record(entry)?.type === "url_citation" && !positions(record(record(entry)?.url_citation))
+  );
+}
+
 function urlCitation(annotation: unknown): JsonRecord | null {
   const entry = record(annotation);
   const citation = entry?.type === "url_citation" ? record(entry.url_citation) : null;
@@ -27,10 +42,9 @@ function urlCitation(annotation: unknown): JsonRecord | null {
   if (!citation || !url) return null;
   const kept: JsonRecord = { url };
   if (typeof citation.title === "string") kept.title = citation.title;
-  for (const key of ["start_index", "end_index"] as const) {
-    const index = citation[key];
-    if (Number.isSafeInteger(index) && (index as number) >= 0) kept[key] = index;
-  }
+  // The Vercel AI SDK fails the whole chunk without the positions. A source whose place in the text
+  // is unknown goes out with 0 and 0.
+  [kept.start_index, kept.end_index] = positions(citation) ?? [0, 0];
   return { type: "url_citation", url_citation: kept };
 }
 

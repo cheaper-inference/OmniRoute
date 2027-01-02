@@ -673,8 +673,7 @@ const oauthRoute =
   (request) =>
     oauthAction.POST(request, { params: Promise.resolve({ provider, action }) });
 
-it("the Grok import says which part of a pasted list is wrong", async () => {
-  serve("POST", "/api/oauth/grok-cli/import-token", oauthRoute("grok-cli", "import-token"));
+it("the Grok import says what is wrong with a pasted list that holds no account", async () => {
   mount(<ImportGrokCliAuthModal onClose={vi.fn()} onSuccess={vi.fn()} />);
 
   pickTab("Paste JSON");
@@ -682,13 +681,26 @@ it("the Grok import says which part of a pasted list is wrong", async () => {
     await screen.findByLabelText("Paste JSON", { selector: "textarea" }),
     JSON.stringify([{ key: "eyJ" }])
   );
-  press("Save Connection");
 
-  await expectReason(/token: /);
+  await expectReason(/not a valid Grok Build auth\.json file/);
 });
 
 // The guard lets these paths through, and each route asks for the login itself.
 it.each([
+  [
+    "importing a Grok account",
+    "/api/oauth/grok-cli/import-token",
+    oauthRoute("grok-cli", "import-token"),
+    async () => {
+      mount(<ImportGrokCliAuthModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+      pickTab("Paste JSON");
+      fill(
+        await screen.findByLabelText("Paste JSON", { selector: "textarea" }),
+        JSON.stringify({ "https://auth.x.ai::default": { key: "eyJ" } })
+      );
+      press("Save Connection");
+    },
+  ],
   [
     "importing a Mistral Vibe key",
     "/api/oauth/mistral-vibe/import-token",

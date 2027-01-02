@@ -1,11 +1,9 @@
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
-import { isCredentialRedactionEnabled } from "@/lib/guardrails/credentialMasker";
-import { isRequestPiiMaskingEnabled } from "@/lib/guardrails/piiMasker";
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy, requestedModelResolvesToCombo } from "@/shared/utils/apiKeyPolicy";
 import { resolveApiKeyForcedModel } from "@/sse/handlers/apiKeyForcedModel";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { needsNativePipeline } from "./nativeOnlyRules";
+import { isRedactionOn } from "./redactionSwitches";
 
 export interface BifrostFastPathGate {
   /** A Response the route must return as-is (key disabled, rate-limited, model not allowed, ...). */
@@ -53,11 +51,7 @@ export async function gateBifrostFastPath(
   if (request.headers.get("x-route-model")?.trim()) {
     return { rejection: null, allow: false };
   }
-  if (
-    isRequestPiiMaskingEnabled() ||
-    isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION") ||
-    (await isCredentialRedactionEnabled())
-  ) {
+  if (await isRedactionOn()) {
     return { rejection: null, allow: false };
   }
   if (await resolveApiKeyForcedModel(request)) {

@@ -47,7 +47,6 @@ function t(key: string): string {
     "howItWorks.step3": "step3",
     "howItWorks.step4": "step4",
     "howItWorks.hmacRecipeTitle": "Verify Signature",
-    "howItWorks.hmacRecipe": "const sig = req.headers['x-webhook-signature'];",
     name: "Name",
     namePlaceholder: "Production monitoring",
     events: "Events",

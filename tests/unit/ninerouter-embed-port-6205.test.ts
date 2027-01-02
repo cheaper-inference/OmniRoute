@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { toUpstreamPath } from "../../src/lib/services/embedPath.ts";
-import { decidePreSpawn } from "../../src/lib/services/portProbe.ts";
+import { decidePreSpawn, type PreSpawnDecision } from "../../src/lib/services/portProbe.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../..");
@@ -84,10 +84,11 @@ describe("#6205 B — pre-spawn port probe avoids raw EADDRINUSE", () => {
   });
 
   it("returns a clear error object (not a throw) when the port is held but unhealthy", () => {
-    let decision;
+    let decision: PreSpawnDecision | undefined;
     assert.doesNotThrow(() => {
       decision = decidePreSpawn({ healthy: false, portInUse: true }, 20130);
     }, "decision must be returned, never thrown");
+    assert.ok(decision);
     assert.equal(decision.action, "error");
     assert.match(decision.message, /already in use/i);
     assert.match(decision.message, /20130/, "error should name the port");

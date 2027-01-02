@@ -14,6 +14,7 @@ import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   keylessProviderRejection,
@@ -219,7 +220,9 @@ async function translateWithModel(
  * /v1/audio/transcriptions, output is always English regardless of the
  * source audio language.
  */
-export async function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+async function postHandler(request: Request) {
   let formData;
   try {
     formData = await request.formData();

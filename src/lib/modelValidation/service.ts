@@ -112,7 +112,7 @@ export async function validateAndAddModel(input: ValidationInput, clientSignal: 
     };
     const model = commitValidatedModel(snapshot, input, validation);
     return { schemaVersion: 1, model, persistenceVerified: true, validation };
-  } catch (error) {
+  } catch (error: unknown) {
     if (
       signal.aborted ||
       (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name))

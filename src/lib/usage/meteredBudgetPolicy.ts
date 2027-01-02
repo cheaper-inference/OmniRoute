@@ -39,7 +39,7 @@
 
 import { checkBudget } from "@/domain/costRules";
 import { checkBudgetRules } from "@/lib/budget/enforce";
-import { describeBudgetVerdict } from "./budgetRuleLimits";
+import { budgetRulesUnavailableResponse, describeBudgetVerdict } from "./budgetRuleLimits";
 import { isFlatRateProvider } from "./flatRateProviders";
 import type { CostCalculationResult } from "./costCalculator";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
@@ -94,6 +94,8 @@ export interface MeteredBudgetDecision {
   reason?: string;
   /** Reset of the last window that refuses the request. */
   blockedUntil?: number | null;
+  /** The rule store could not be checked under the fail-closed policy. */
+  budgetUnavailable?: true;
 }
 
 const ALLOWED: MeteredBudgetDecision = { allowed: true };
@@ -126,23 +128,31 @@ export function checkMeteredBudgetForProvider(
     };
   }
   const rules = checkBudgetRules(apiKeyId);
-  return rules.allowed ? ALLOWED : { allowed: false, reason: describeBudgetVerdict(rules) };
+  return rules.allowed
+    ? ALLOWED
+    : {
+        allowed: false,
+        reason: describeBudgetVerdict(rules),
+        ...(rules.reason === "budget_unavailable" ? { budgetUnavailable: true } : {}),
+      };
 }
 
 /**
  * The per-dispatch monetary-eligibility gate: called once a candidate provider
  * is known, before a credential is acquired (a refusal must never take one), and
  * before the fallback loop (a local refusal must never be read as an upstream
- * rate limit and cool a healthy connection). Returns the 429 to send, or null to
- * proceed. Kept out of the handler to stay under its frozen file-size ratchet.
+ * rate limit and cool a healthy connection). Returns a 429 or local 503 to send,
+ * or null to proceed. Kept out of the handler to stay under its frozen file-size ratchet.
  */
 export function rejectIfMeteredBudgetExceeded(
   apiKeyId: string | null | undefined,
   providerId: string | null | undefined,
-  modelStr: string
+  modelStr: string,
+  request?: Request | null
 ): Response | null {
   const decision = checkMeteredBudgetForProvider(apiKeyId, providerId);
   if (decision.allowed) return null;
+  if (decision.budgetUnavailable) return budgetRulesUnavailableResponse(request);
   log.info(
     "BUDGET",
     `Rejecting ${modelStr} — ${providerId} draws on the metered budget and it is exhausted`

@@ -344,7 +344,7 @@ monitoring work and will false-positive under load, restarting your only pod.
 
 ### Why liveness is TCP by default
 
-`better-sqlite3` is synchronous. A large checkpoint or a `VACUUM` blocks the
+`better-sqlite3` is synchronous. A large WAL checkpoint blocks the
 event loop for as long as it runs — minutes on a multi-hundred-MB database on
 network storage — and every HTTP handler stops answering while the process is
 perfectly healthy. `/livez` is no exception: it shares the loop.
@@ -394,11 +394,11 @@ Helm:
 
 ```bash
 # Kustomize: pin a real tag rather than relying on :latest. This changes only the image
-kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.56
+kubectl -n omniroute set image deploy/omniroute omniroute=cheaperinference/omniroute:3.8.57
 
 # Helm (--reuse-values keeps your prior values and does NOT merge new chart defaults)
 helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
-  --set image.tag=3.8.56 \
+  --set image.tag=3.8.57 \
   --set config.requireApiKey=true \
   --set containerSecurityContext.readOnlyRootFilesystem=true
 ```

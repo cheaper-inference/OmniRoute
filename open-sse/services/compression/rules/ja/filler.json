@@ -19,14 +19,6 @@
       "minIntensity": "lite"
     },
     {
-      "name": "ja_hedging",
-      "pattern": "(?:と思います|かもしれません|たぶん|おそらく)",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite"
-    },
-    {
       "name": "ja_filler_adverbs",
       "pattern": "(?:基本的に|本質的に|実際には|単純に)",
       "replacement": "",
@@ -52,7 +44,7 @@
     },
     {
       "name": "ja_qualifiers",
-      "pattern": "(?:少し|ちょっと|なんとなく|ある程度)",
+      "pattern": "(?:少し|ちょっと)",
       "replacement": "",
       "context": "all",
       "category": "filler",

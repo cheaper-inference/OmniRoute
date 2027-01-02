@@ -58,7 +58,7 @@ When you outgrow it, graduate to the full
 - Docker Engine 24+ (or Docker Desktop 4.30+) with the Compose v2 plugin.
 - ~2 GB RAM free (see [Sizing](#sizing-the-container)).
 - A provider API key from any supported provider (OpenAI, Anthropic, Google,
-  or one of the [78 providers with free access](./FREE-TIERS-GUIDE.md)).
+  or one of the [79 providers with free access](./FREE-TIERS-GUIDE.md)).
 
 No build toolchain, no Node, no git clone required: you download two files
 (the compose file and the env template, Step 1) and the image is pulled.
@@ -170,7 +170,7 @@ http://127.0.0.1:20128/v1
 ```
 
 For provider choice, see the
-[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 78 providers with free access
+[Free Tiers Guide](./FREE-TIERS-GUIDE.md) — OmniRoute puts 79 providers with free access
 behind one endpoint, so you can run `model: "auto"` to pick the best free
 option per request.
 
@@ -202,7 +202,7 @@ sit outside it, so size the container a few hundred MB above the heap.
 Prefer a binary over Docker? The npm package is the same code:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -232,7 +232,10 @@ npm run build && npm start
 publishes an open `/v1` proxy on every LAN/WAN interface — anyone on the
 network can burn your provider quotas. The order is fixed:
 
-1. Set `REQUIRE_API_KEY=true` in `.env`.
+1. Set `REQUIRE_API_KEY=true` in `.env`, then restart OmniRoute: it reads that
+   file only when it starts. With Docker Compose, run
+   `docker compose -f docker-compose.selfhost.yml up -d` again, because
+   `docker restart` keeps the old value.
 2. Create the login password in the onboarding wizard (see above) and log in.
 3. _Only then_ set `APP_BIND_HOST=0.0.0.0` (or put an auth-enforcing reverse
    proxy in front and keep loopback).
@@ -251,25 +254,55 @@ sections for copy-paste reverse-proxy configs.
 - **Data dir**: `./data` (bind-mounted to `/app/data`). All SQLite DBs,
   migrations, audit trail, and encrypted provider keys live here.
 - **Backups**: SQLite auto-backup is on by default
-  (`DISABLE_SQLITE_AUTO_BACKUP` is unset → enabled). For a manual snapshot:
+  (`DISABLE_SQLITE_AUTO_BACKUP` is unset → enabled). For a manual
+  backup, open **Settings** → **General** → **Storage** in the dashboard and
+  click **Backup Now**. **View Backups** on the same card restores one, and
+  **Export Database** downloads a copy to keep on another machine.
+  **Import Database** loads that copy back.
+
+  The copy alone does not recover your provider credentials. They are
+  encrypted, and the key is in `./data/server.env`, which OmniRoute creates on
+  the first start. Keep that file with the copy, in a private place, because it
+  unlocks the credentials. If you set `STORAGE_ENCRYPTION_KEY` in `.env`, keep
+  that value instead.
+
+  If you run Compose from a clone of the repository, two scripts back up and
+  restore from the host. Stop OmniRoute before you run either one:
 
   ```bash
-  ./bin/snapshot-data.sh
+  docker compose -f docker-compose.selfhost.yml stop omniroute
   ```
 
-  Restore with `./bin/restore-data.sh`.
+  To back up:
 
-- **Reset the dashboard password**:
+  ```bash
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  To restore:
+
+  ```bash
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
+  ```
+
+  Then start OmniRoute again:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  If you needed `sudo` for the scripts, run `sudo chown -R 1000:1000 ./data`
+  before you start it (see the `EACCES` entry in [Common issues](#common-issues)).
+
+- **Reset the dashboard password** (v3.8.57 or later):
 
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
 
-- **Reset policies** (routing/failover/quota to factory defaults):
-
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
-  ```
+  A few seconds later you can sign in with the new password. For older images,
+  npm and the desktop app, see
+  [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 
 ---
 
@@ -344,9 +377,9 @@ Two ways to fix it, without changing the documented default:
   this changes where your data lives:
   - a new named volume starts **empty** — on an existing install, copy
     `./data` into it first, or OmniRoute will boot as a fresh instance;
-  - `bin/snapshot-data.sh` and `bin/restore-data.sh` read/write `./data` on
-    the host directly, so they will not see a named volume's contents unless
-    you back it up separately, for example:
+  - `bin/snapshot-data.sh` and `bin/restore-data.sh` work on a directory of
+    the host, so they do not see a named volume. Back it up separately, for
+    example:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \
@@ -402,7 +435,7 @@ Before you expose beyond loopback:
 - [ ] `APP_BIND_HOST` left at `127.0.0.1` _unless_ behind an auth-enforcing proxy
 - [ ] TLS terminated by Caddy/Traefik/Cloudflare in front (never plain HTTP on WAN)
 - [ ] Redis not published to the host (the self-host compose already enforces this)
-- [ ] `./data` volume backed up regularly (`bin/snapshot-data.sh`)
+- [ ] `./data` backed up regularly, with its encryption key (see [Data, backups, and resets](#data-backups-and-resets))
 - [ ] Provider keys rotated per the provider's own policy
 
 For the full supply-chain / image / dependency audit dimension, see
@@ -415,6 +448,6 @@ For the full supply-chain / image / dependency audit dimension, see
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profiles, Caddy HTTPS, tunnels, image tags
 - [Quick Start](./QUICK-START.md) — 3-minute path for first-time users
-- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 78 providers with free access
+- [Free Tiers Guide](./FREE-TIERS-GUIDE.md) — 79 providers with free access
 - [Providers Guide](./PROVIDERS-GUIDE.md) — connecting and configuring providers
 - [Troubleshooting](../guides/TROUBLESHOOTING.md) — deeper issue resolution

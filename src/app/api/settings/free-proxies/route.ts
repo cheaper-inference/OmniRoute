@@ -10,7 +10,6 @@ import {
   getFreeProxyStats,
   getFreeProxySyncErrors,
 } from "@/lib/db/freeProxies";
-import type { FreeProxySourceId } from "@/lib/freeProxyProviders/types";
 
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -40,7 +39,7 @@ export async function GET(request: Request) {
     }
 
     const items = await listFreeProxies({
-      sources: validation.data.sources as FreeProxySourceId[] | undefined,
+      sources: validation.data.sources,
       protocol: validation.data.protocol,
       country: validation.data.country,
       minQuality: validation.data.minQuality,
@@ -52,7 +51,7 @@ export async function GET(request: Request) {
     });
 
     const total = await countFreeProxies({
-      sources: validation.data.sources as FreeProxySourceId[] | undefined,
+      sources: validation.data.sources,
       protocol: validation.data.protocol,
       country: validation.data.country,
       minQuality: validation.data.minQuality,
@@ -74,7 +73,7 @@ export async function GET(request: Request) {
         syncErrors,
       },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to list free proxies");
   }
 }
@@ -114,7 +113,7 @@ export async function DELETE(request: Request) {
       return createErrorResponse({ status: 404, message: "Proxy not found", type: "not_found" });
     }
     return Response.json({ success: true });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to delete free proxy");
   }
 }

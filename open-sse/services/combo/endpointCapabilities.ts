@@ -11,7 +11,10 @@ import {
   isDecisionsOnlyProvider,
 } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getModelsByProviderId } from "@omniroute/open-sse/config/providerModels.ts";
-import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
+import {
+  getRetiredVideoModel,
+  getVideoProvider,
+} from "@omniroute/open-sse/config/videoRegistry.ts";
 import { getMusicProvider } from "@omniroute/open-sse/config/musicRegistry.ts";
 import { getOcrProvider } from "@omniroute/open-sse/config/ocrRegistry.ts";
 import {
@@ -108,7 +111,13 @@ function isMediaOnlyTarget(provider: string, modelStr: string, modelId: string):
   const inMediaCatalog = Object.values(MEDIA_ENDPOINT_CATALOGS).some(
     (lookup) => catalogHasModel(lookup(provider), modelId, modelStr) === true
   );
-  return inMediaCatalog || Boolean(getImageModelEntry(modelStr) && isImageOnlyModel(modelStr));
+  // A saved combo may still name a video model its provider closed. It never became a chat model.
+  const isRetiredVideo = [modelId, modelStr].some((id) => getRetiredVideoModel(provider, id));
+  return (
+    inMediaCatalog ||
+    isRetiredVideo ||
+    Boolean(getImageModelEntry(modelStr) && isImageOnlyModel(modelStr))
+  );
 }
 
 export type EndpointCapabilityOptions = {

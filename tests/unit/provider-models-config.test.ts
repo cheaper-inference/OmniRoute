@@ -92,19 +92,13 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
     "gpt-6-astra",
     "gpt-6-luna",
     "gpt-5.6-sol",
-    "gpt-5.6-terra",
     "gpt-5.6-luna",
     "claude-fable-5.1",
-    "claude-opus-5",
     "claude-sonnet-5",
     "claude-sonnet-5.5",
-    "claude-opus-4.8-fast",
     "claude-opus-4.8",
     "claude-haiku-4.5",
-    "gemini-3.8-flash",
     "mai-code-2-flash",
-    "kimi-k3",
-    "grok-4.6",
     // Copilot's server-side "auto" model selection (#16679).
     "auto",
   ]);
@@ -112,9 +106,7 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
     "gpt-6-astra",
     "gpt-6-luna",
     "gpt-5.6-sol",
-    "gpt-5.6-terra",
     "gpt-5.6-luna",
-    "grok-4.6",
     "mai-code-2-flash",
   ]) {
     assert.equal(getModelTargetFormat("gh", id), "openai-responses");
@@ -122,8 +114,6 @@ test("GitHub Copilot registry reflects the current supported model lineup", () =
   for (const id of ids.filter((id) => id.startsWith("claude-"))) {
     assert.equal(getModelTargetFormat("gh", id), "claude");
   }
-  assert.equal(getModelTargetFormat("gh", "gemini-3.8-flash"), "openai");
-  assert.equal(getModelTargetFormat("gh", "kimi-k3"), "openai");
 });
 
 test("verified Anthropic launch catalogs keep the strongest Fable first", () => {

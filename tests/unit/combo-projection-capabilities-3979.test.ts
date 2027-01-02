@@ -8,9 +8,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { projectCombo, computeComboCapabilities } = await import(
-  "../../src/app/api/v1/combos/projectCombo.ts"
-);
+const { projectCombo, computeComboCapabilities } =
+  await import("../../src/app/api/v1/combos/projectCombo.ts");
 
 // Deterministic, DB-free capability stub.
 const caps: Record<string, { supportsVision: boolean | null; reasoning: boolean }> = {
@@ -101,4 +100,39 @@ test("#3979 unknown-capability model (null) is not advertised as multimodal", ()
   );
   assert.equal(result.multimodal, false);
   assert.equal(result.reasoning, false);
+});
+
+test("capability lookup keeps duplicate models and visits every valid step in order", () => {
+  const visited: string[] = [];
+  const result = computeComboCapabilities(
+    {
+      models: [
+        null,
+        { kind: "model", model: "meta/llama-text" },
+        { kind: "model", model: 42 },
+        { kind: "model", model: "openai/gpt-5" },
+        { kind: "model", model: "openai/gpt-5" },
+      ],
+      context_cache_protection: true,
+    },
+    (model) => {
+      visited.push(model);
+      return resolve(model);
+    }
+  );
+  assert.deepEqual(visited, ["meta/llama-text", "openai/gpt-5", "openai/gpt-5"]);
+  assert.deepEqual(result, { multimodal: false, reasoning: false, caching: true });
+});
+
+test("a reference without a collection skips even direct capability lookups", () => {
+  const result = computeComboCapabilities(
+    {
+      models: [
+        { kind: "model", model: "openai/gpt-5" },
+        { kind: "combo-ref", combo: "other" },
+      ],
+    },
+    () => assert.fail("unresolved combo should skip capability lookup")
+  );
+  assert.deepEqual(result, { multimodal: false, reasoning: false, caching: false });
 });

@@ -12,12 +12,14 @@ import {
   hasUsableCredentialsForModel,
   getUsableConnectionsForModel,
   isBlockedNoAuthProvider,
+  isUnavailableLocalCliProvider,
 } from "./visionBridgeCredentials";
 import {
   isVisionBridgeForcedModel,
   VISION_BRIDGE_DEFAULTS,
 } from "@/shared/constants/visionBridgeDefaults";
 import { resolveProviderId } from "@/shared/constants/providers";
+import { getBinaryGatedLocalCliProviderIds } from "@/shared/services/localCliAvailability";
 import { describersAfter, pickPreferredDescribers } from "./visionBridgeDescribers";
 import {
   isModelLocked,
@@ -39,6 +41,8 @@ export interface VisionModelCandidate {
   failing: boolean;
   /** False for a provider that needs no account and that the operator never connected. */
   connected: boolean;
+  /** Connected, or its local program is installed here. The others come last. */
+  ready: boolean;
 }
 
 export interface LatencyRecord {
@@ -124,7 +128,8 @@ function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDep
     a.hasUsableCredentials === b.hasUsableCredentials &&
     a.getActiveSyncedCatalog === b.getActiveSyncedCatalog &&
     a.isModelLocked === b.isModelLocked &&
-    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider
+    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider &&
+    a.isUnavailableLocalCliProvider === b.isUnavailableLocalCliProvider
   );
 }
 
@@ -235,6 +240,12 @@ export interface VisionBridgeRouterDeps {
    * `hasUsableCredentials`: `node:test` has no supported ESM module-mocking.
    */
   isBlockedNoAuthProvider?: (provider: string) => Promise<boolean>;
+  /**
+   * Host-availability check for binary-gated local-CLI providers (`zcode`,
+   * `auggie`), defaulting to `isUnavailableLocalCliProvider`. Injectable for
+   * deterministic unit tests.
+   */
+  isUnavailableLocalCliProvider?: (provider: string) => boolean;
 }
 
 export interface VisionModelCatalog {
@@ -365,10 +376,18 @@ async function cachedModelRemainsAvailable(
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
   if (await isBlockedNoAuth(providerAlias)) return false;
 
+  const isUnavailableLocalCli = deps.isUnavailableLocalCliProvider ?? isUnavailableLocalCliProvider;
+  if (isUnavailableLocalCli(providerAlias)) return false;
+
   if (!(await isModelUsableGivenLockouts(providerAlias, modelId, deps))) return false;
 
   const catalog = await readActiveCatalog(providerAlias, deps);
   return createCatalogModelPredicate(providerAlias, catalog)(registryModel);
+}
+
+/** Callers skip a provider whose program is missing first, so a true here means it is installed. */
+function runsLocalProgram(providerAlias: string): boolean {
+  return getBinaryGatedLocalCliProviderIds().includes(resolveProviderId(providerAlias));
 }
 
 /**
@@ -387,6 +406,7 @@ async function getVisionCapableModels(
 ): Promise<VisionModelCandidate[]> {
   const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
+  const isUnavailableLocalCli = deps.isUnavailableLocalCliProvider ?? isUnavailableLocalCliProvider;
   let describerConnected = false;
   const candidatesByProvider = await Promise.all(
     Object.entries(PROVIDER_MODELS).map(async ([providerAlias, models]) => {
@@ -395,6 +415,9 @@ async function getVisionCapableModels(
       // path, so it can never serve the describe call. Skip it before the
       // per-model fan-out — no credential lookups, no candidates.
       if (await isBlockedNoAuth(providerAlias)) return [];
+      // Skip binary-gated local-CLI providers (e.g. zcode/auggie) when their
+      // binary/runtime is not installed on this host (#18753, #25171).
+      if (isUnavailableLocalCli(providerAlias)) return [];
       const visionModels = models.filter((model) => {
         if (!model?.id) return false;
         const fullModelId = `${providerAlias}/${model.id}`;
@@ -439,7 +462,8 @@ async function getVisionCapableModels(
       ).filter((model): model is (typeof availableModels)[number] => model !== null);
       if (usableModels.length === 0) return [];
 
-      const connected = purpose !== "describe" || (await hasStoredConnection(providerAlias));
+      const connected = await hasStoredConnection(providerAlias);
+      const ready = connected || runsLocalProgram(providerAlias);
 
       return usableModels.map((model): VisionModelCandidate => {
         const fullModelId = `${providerAlias}/${model.id}`;
@@ -466,6 +490,7 @@ async function getVisionCapableModels(
           position: describers.indexOf(model),
           failing: preferred && keepsFailing(fullModelId, cacheScope),
           connected,
+          ready,
         };
       });
     })
@@ -486,7 +511,9 @@ async function getVisionCapableModels(
  */
 function scoreOf(c: VisionModelCandidate): number {
   if (c.preferred) return (c.failing ? 70 : c.priority) * 1000 + c.position;
-  return c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs);
+  // Above any score a ready provider can get: nobody set this one up, so it may not work at all.
+  const last = c.ready ? 0 : 1_000_000;
+  return last + c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs);
 }
 
 /**
@@ -661,6 +688,7 @@ export async function getBestVisionModel(
     getActiveSyncedCatalog: deps.getActiveSyncedCatalog,
     isModelLocked: deps.isModelLocked,
     isBlockedNoAuthProvider: deps.isBlockedNoAuthProvider,
+    isUnavailableLocalCliProvider: deps.isUnavailableLocalCliProvider,
   };
   const positive = selectionCache;
   const negative = noCandidateCache;

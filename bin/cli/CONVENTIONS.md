@@ -106,14 +106,20 @@ export const RETRY_DEFAULTS = {
 
 ### Global flags wired
 
-- `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body streaming)
+- `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body
+  streaming). `0` means no limit in `chat`, `stream`, `repl`, `eval run`, `mcp call` and the generated
+  `omniroute api` commands. After the headers, 300 seconds without a byte still end the request.
+- A command that waits for a whole model answer takes its time from `answerTimeout()`
+  (`bin/cli/answerTimeout.mjs`): `--timeout`, then `OMNIROUTE_HTTP_TIMEOUT_MS`, then its own default.
+  `chat` and `repl` wait 21 minutes and `eval run` has no limit.
 
 ### Method semantics
 
 - `GET` retries all `RETRY_DEFAULTS.retryableStatuses` and timeouts.
-- Writes (`POST`/`PUT`/`PATCH`/`DELETE`) retry **only** on `425` and `503`, which normally mean
-  the server did not take the request. After a timeout, `408`, `502` or `504` the action may
-  already have been done, so the CLI sends it once. The timeout message says so.
+- Writes (`POST`/`PUT`/`PATCH`/`DELETE`) retry **only** on a `425` or `503` that comes within 30
+  seconds of that try, which normally means the server did not take the request. After a later one,
+  a timeout, `408`, `502` or `504` the action may already have been done, so the CLI does not send
+  it again. The timeout message says so.
 - A write that can be sent twice, such as a login poll, opts back in with `replaySafe: true`.
 - `retry: false` turns every retry off for one call.
 
@@ -129,10 +135,10 @@ export const RETRY_DEFAULTS = {
 | 408             | 124  | **yes** (reads only)           |
 | 409             | 1    | no (mutations)                 |
 | 422             | 2    | no                             |
-| 425             | 1    | **yes**                        |
+| 425             | 1    | **yes** (writes: within 30 s)  |
 | 429             | 5    | **yes** (reads, `Retry-After`) |
 | 500             | 1    | configurable (default no)      |
-| 502 / 503 / 504 | 1    | **yes** (writes: 503 only)     |
+| 502 / 503 / 504 | 1    | **yes** (writes: 503, in 30 s) |
 | Network errors  | 1    | no                             |
 | Timeout         | 124  | **yes** (reads only)           |
 

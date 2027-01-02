@@ -147,6 +147,30 @@ it("shows a failed deletion, keeps the dialog open and allows retry", async () =
   expect(deletes()).toHaveLength(2);
 });
 
+it("gives up on a deletion that never answers, and a retry closes even if it did go through", async () => {
+  const deadline = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+  fetchMock.mockImplementation((url, init) => {
+    if (init?.method !== "DELETE") return defaultFetch(url, init);
+    if (deletes().length > 1) {
+      return Promise.resolve(Response.json({ error: "Webhook not found" }, { status: 404 }));
+    }
+    return new Promise<Response>((_, reject) => {
+      init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  });
+  const { onClose } = await openDraft();
+  fireEvent.click(button("Cancel"));
+  expect(deletes()).toHaveLength(1);
+  await act(async () => deadline.abort());
+  timeout.mockRestore();
+  await screen.findByText("Failed to delete webhook.", {}, waitOptions);
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(button("Cancel"));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), waitOptions);
+  expect(deletes()).toHaveLength(2);
+});
+
 it("deletes an unfinished draft with keepalive when the wizard unmounts", async () => {
   const { unmount } = await openDraft();
   unmount();

@@ -97,7 +97,7 @@ The generator preserves content between `<!-- skill:custom-start -->` and `<!-- 
 | `/api/agent-skills/coverage` | GET    | Coverage stats (how many SKILL.md files exist)                   | management |
 | `/api/agent-skills/generate` | POST   | Trigger generator (dryRun/prune/onlyIds)                         | management |
 
-When dashboard login is off, the four GET routes are open and `generate` still requires authentication. When login is on, add `-H "Authorization: Bearer YOUR_KEY"` to the `GET /api/agent-skills` examples in this guide, with an API key that has the `manage` scope. The GitHub example needs no key.
+When dashboard login is off, the four GET routes are open and `generate` still requires authentication. When login is on, add `-H "Authorization: Bearer YOUR_KEY"` to the `GET /api/agent-skills` examples in this guide, with an API key that has the `manage` scope. The GitHub example needs no key. Send the key to another machine only over HTTPS.
 
 Example — list all API skills:
 

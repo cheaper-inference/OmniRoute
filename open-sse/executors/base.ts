@@ -49,6 +49,7 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import { observeConfirmedOverload } from "../utils/confirmedOverloadFallback.ts";
 import { redactUrlQuerySecrets } from "../utils/errorSanitization.ts";
 import {
   createClientAbortError,
@@ -60,6 +61,7 @@ import { applyCodexCacheSessionHeader } from "./codex/promptCacheKey.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
+  retryAfterHeaderMs,
   shouldSkipIntraRetryFor429,
   upstreamDeclinesRetry,
 } from "./rateLimitIntraRetry.ts";
@@ -100,6 +102,7 @@ import {
   modelSupportsContext1mBeta,
 } from "../services/claudeCodeCompatible.ts";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
+import { getActiveVacuum } from "../utils/activeVacuum.ts";
 import { parseTokenExpiryMs } from "@/lib/tokenHealthCheckExpiry";
 import {
   cloakThirdPartyToolNames,
@@ -182,6 +185,7 @@ import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
 import {
   applyBetaRejectionRecovery,
   stripLearnedRejectedBetas,
+  stripLearnedRejectedSafeguards,
 } from "./base/betaRejectionRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
@@ -292,6 +296,8 @@ export type ExecuteInput = {
   accountFailoverAvailable?: boolean;
   /** Custom OpenAI-compatible node: transport recovery resends only a pre-send failure. */
   nonReplayableRequest?: boolean;
+  /** The effort came from the model id alone: the caller resends without it when it is refused. */
+  modelIdEffort?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */
   validationDispatch?: StrictValidationDispatch;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
@@ -406,7 +412,7 @@ export class BaseExecutor {
     init: RequestInit,
     credentials: ProviderCredentials
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return observeConfirmedOverload(() => dispatchGuarded(this.provider, url, init, credentials));
   }
 
   getProvider() {
@@ -865,8 +871,8 @@ export class BaseExecutor {
 
     // Probe-origin dispatches must not consume a refresh-token rotation —
     // routing state untouched; the reactive 401/403 path is probe-guarded
-    // in chatCore (#9817).
-    if (!isProbeContext() && this.needsRefresh(credentials)) {
+    // in chatCore (#9817). A VACUUM blocks saving the new token, so the current one is used then.
+    if (!isProbeContext() && !getActiveVacuum() && this.needsRefresh(credentials)) {
       // Outside the refresh catch below, which would swallow the rejection.
       input.validationDispatch?.reject();
       try {
@@ -981,7 +987,9 @@ export class BaseExecutor {
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
     // later retry URLs (bounded per URL); also recorded via recordLearnedThinkingCap.
     let thinkingBudgetClampedMax: number | null = null;
-    let reasoningEffortClamped = false; // reasoning_effort 4xx clamp-and-retry below.
+    // reasoning_effort 4xx clamp-and-retry below. A level from the model id skips it: learning from
+    // that refusal would make the id unknown, and the next request would send it as is.
+    let reasoningEffortClamped = input.modelIdEffort === true;
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
@@ -1497,7 +1505,7 @@ export class BaseExecutor {
               // on top of the shape-derived set so deferred-tool requests are not
               // rejected; selectBetaFlags still gates thinking/effort per #3415.
               "anthropic-beta": mergeClientAnthropicBeta(
-                selectBetaFlags(tb, null, clientAnthropicBeta),
+                selectBetaFlags(tb, null, clientAnthropicBeta, extendedContext),
                 clientAnthropicBeta,
                 undefined,
                 // Gate the client-negotiated context-1m beta on the RESOLVED target:
@@ -1692,6 +1700,8 @@ export class BaseExecutor {
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
           (this.provider === "claude" && (isClaudeCodeClient || hasClaudeOAuthToken));
+        const connectionId = requestCredentials?.connectionId;
+        stripLearnedRejectedSafeguards(transformedBody, headers, this.provider, connectionId);
         let bodyString: string;
         if (shouldFingerprint) {
           // Serialize once: applyFingerprint produces the body string itself — an
@@ -1773,7 +1783,9 @@ export class BaseExecutor {
           method: "POST",
           headers: finalHeaders,
           body: bodyString,
-          ...(nonReplayableRequest ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+          ...(nonReplayableRequest || getRegistryEntry(this.provider)?.billsPerRequest
+            ? { [PROXY_FETCH_NO_REPLAY]: true }
+            : {}),
         };
 
         // OpenRouter `:free`-variant local window (#6842): record every dispatch
@@ -1809,6 +1821,18 @@ export class BaseExecutor {
         }));
         fetchOptions.headers = finalHeaders; // later recoveries reuse fetchOptions
 
+        const serializeRetryBody = async (b: unknown) => {
+          // A retry goes out with the same body-field order as the first send: the order is part of
+          // the CLI fingerprint (see above), and the live body keeps the client's order.
+          let retryBody = shouldFingerprint
+            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
+            : JSON.stringify(b);
+          if (usesClaudeCodeProtocol || this.provider === "claude") {
+            retryBody = await signRequestBody(retryBody);
+          }
+          return retryBody;
+        };
+
         // 400 "Unexpected value(s) `X` for the `anthropic-beta` header": resend once without that beta.
         response = await applyBetaRejectionRecovery({
           response,
@@ -1817,6 +1841,8 @@ export class BaseExecutor {
           connectionId: requestCredentials?.connectionId,
           headers: finalHeaders,
           clientBeta: clientHeaders?.["anthropic-beta"] ?? clientHeaders?.["Anthropic-Beta"],
+          body: transformedBody,
+          serializeBody: serializeRetryBody,
           fetchOptions,
           fetchFn: fetchWithStartTimeout,
           log,
@@ -1883,18 +1909,6 @@ export class BaseExecutor {
             }
           }
         }
-
-        const serializeRetryBody = async (b: unknown) => {
-          // A retry goes out with the same body-field order as the first send: the order is part of
-          // the CLI fingerprint (see above), and the live body keeps the client's order.
-          let retryBody = shouldFingerprint
-            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
-            : JSON.stringify(b);
-          if (usesClaudeCodeProtocol || this.provider === "claude") {
-            retryBody = await signRequestBody(retryBody);
-          }
-          return retryBody;
-        };
 
         // Reasoning-effort enum 4xx clamp-and-retry (any provider/model without a
         // declared reasoning_effort capability — custom OpenAI-compatible
@@ -2077,6 +2091,8 @@ export class BaseExecutor {
           }
         }
 
+        const answeredAt = Date.now();
+        const headerHintMs = retryAfterHeaderMs(response.headers);
         // Intra-URL retry: if 429 and we haven't exhausted per-URL retries, wait and retry the same URL.
         // Skipped when the 429 carries a retry hint longer than the retry window (Gemini free-tier
         // RetryInfo "37s", Retry-After: 60): the same-account retries cannot succeed and only burn
@@ -2087,7 +2103,7 @@ export class BaseExecutor {
           response.status === HTTP_STATUS.RATE_LIMITED &&
           (retryAttemptsByUrl[urlIndex] ?? 0) < BaseExecutor.RETRY_CONFIG.maxAttempts &&
           !upstreamDeclinesRetry(response) &&
-          !(await shouldSkipIntraRetryFor429(response))
+          !(await shouldSkipIntraRetryFor429(response, this.provider))
         ) {
           retryAttemptsByUrl[urlIndex] = (retryAttemptsByUrl[urlIndex] ?? 0) + 1;
           const attempt = retryAttemptsByUrl[urlIndex];
@@ -2095,11 +2111,14 @@ export class BaseExecutor {
           // sits inside the intra-retry window — the skip guard above already
           // dropped anything larger, so the wait is bounded by
           // INTRA_RETRY_MAX_HINT_MS. Without a hint, jitter the fixed delay.
-          const hintMs = await readRateLimitRetryHintMs(response);
-          const waitMs =
+          const hintMs = headerHintMs ?? (await readRateLimitRetryHintMs(response));
+          const fullWaitMs =
             hintMs !== null && hintMs <= INTRA_RETRY_MAX_HINT_MS
               ? hintMs
               : BaseExecutor.jitterRetryDelayMs(BaseExecutor.RETRY_CONFIG.delayMs);
+          // The guard above may have spent part of the header's wait reading the body.
+          const spentMs = headerHintMs === null ? 0 : Date.now() - answeredAt;
+          const waitMs = Math.max(0, fullWaitMs - spentMs);
           log?.debug?.(
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${logUrl} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`

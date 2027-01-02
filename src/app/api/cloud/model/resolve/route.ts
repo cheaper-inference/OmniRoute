@@ -5,12 +5,17 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 // Resolve model alias to provider/model
 export async function POST(request: Request) {
-  let rawBody;
+  let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
     return NextResponse.json(
-      { error: { message: "Invalid request", details: [{ field: "body", message: "Invalid JSON body" }] } },
+      {
+        error: {
+          message: "Invalid request",
+          details: [{ field: "body", message: "Invalid JSON body" }],
+        },
+      },
       { status: 400 }
     );
   }
@@ -53,7 +58,7 @@ export async function POST(request: Request) {
 
     // Not found
     return NextResponse.json({ error: "Alias not found" }, { status: 404 });
-  } catch (error) {
+  } catch (error: unknown) {
     console.log("Model resolve error:", error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }

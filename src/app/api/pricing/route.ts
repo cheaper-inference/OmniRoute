@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error fetching pricing:", error);
     return NextResponse.json({ error: "Failed to fetch pricing" }, { status: 500 });
   }
@@ -61,11 +61,11 @@ export async function GET(request: Request) {
  * Update pricing configuration
  * Body: { provider: { model: { input: number, output: number, cached: number, ... } } }
  */
-export async function PATCH(request) {
+export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  let rawBody;
+  let rawBody: unknown;
   try {
     rawBody = await request.json();
   } catch {
@@ -97,7 +97,7 @@ export async function PATCH(request) {
 
     const updatedPricing = await updatePricing(body);
     return NextResponse.json(updatedPricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error updating pricing:", error);
     return NextResponse.json({ error: "Failed to update pricing" }, { status: 500 });
   }
@@ -106,9 +106,9 @@ export async function PATCH(request) {
 /**
  * DELETE /api/pricing
  * Reset pricing to defaults
- * Query params: ?provider=xxx&model=yyy (optional)
+ * Query params: ?provider=xxx&model=yyy (optional). `model` needs `provider` (400 otherwise).
  */
-export async function DELETE(request) {
+export async function DELETE(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -116,6 +116,14 @@ export async function DELETE(request) {
     const { searchParams } = new URL(request.url);
     const provider = searchParams.get("provider");
     const model = searchParams.get("model");
+
+    if (model && !provider) {
+      // A model alone names no scope: falling through would reset every provider's overrides.
+      return NextResponse.json(
+        { error: "provider is required when model is set" },
+        { status: 400 }
+      );
+    }
 
     if (provider && model) {
       // Reset specific model
@@ -130,7 +138,7 @@ export async function DELETE(request) {
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error resetting pricing:", error);
     return NextResponse.json({ error: "Failed to reset pricing" }, { status: 500 });
   }

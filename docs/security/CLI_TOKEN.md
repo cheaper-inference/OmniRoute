@@ -20,13 +20,17 @@ password on every invocation.
    (falls back to an empty string on failure, disabling CLI auth).
 2. It computes `HMAC-SHA256(machine_id, salt)` and returns the full 64-char
    hex digest — a deterministic, non-reversible token tied to this machine.
-3. The CLI sends the token as `x-omniroute-cli-token` only when the resolved
-   destination is an explicit loopback URL (`localhost`, `127.0.0.0/8`, or
-   loopback IPv6). Requests carrying the token use `redirect: error`, so a local
-   redirect cannot forward it to another origin. Remote contexts use scoped
-   access tokens instead. If derivation is unavailable, the CLI omits the header
-   and `omniroute doctor` reports the failure instead of treating an empty token
-   as valid.
+3. The CLI sends the token as `x-omniroute-cli-token` only to the server of this
+   machine: a loopback URL (`localhost`, `127.0.0.0/8`, or loopback IPv6) on a
+   port of that server. Those are the ports in `PORT` (20128 when it is not set),
+   `DASHBOARD_PORT` and `API_PORT`, and the ones that the running server wrote in
+   `<DATA_DIR>/server/.ports/`. Another program can answer on any other port, so
+   use an API key or a context there. A token that you set in
+   `OMNIROUTE_CLI_TOKEN` goes to any loopback URL. Requests carrying the token use
+   `redirect: error`, so a local redirect cannot forward it to another origin.
+   Remote contexts use scoped access tokens instead. If derivation is unavailable,
+   the CLI omits the header and `omniroute doctor` reports the failure instead of
+   treating an empty token as valid.
 4. The server (`src/server/authz/policies/management.ts`) recomputes the
    expected token with the same salt and compares via `timingSafeEqual` to
    prevent timing-based extraction.
@@ -103,6 +107,8 @@ user on the same host could compute the same token.
 | `src/lib/machineToken.ts`                 | Token derivation (`getMachineTokenSync`) |
 | `bin/cli/utils/cliToken.mjs`              | CLI-side mirror of the same derivation   |
 | `<DATA_DIR>/cli-token-salt.json`          | Persisted random per-install salt        |
+| `<DATA_DIR>/server/.ports/`               | Pid and ports of the running servers     |
+| `src/lib/runtime/serverPortsFile.ts`      | Writes the files in `server/.ports/`     |
 | `src/server/authz/headers.ts`             | `CLI_TOKEN_HEADER` constant              |
 | `src/server/authz/policies/management.ts` | Server-side verification                 |
 | `src/server/authz/routeGuard.ts`          | Loopback host check (`isLoopbackHost`)   |

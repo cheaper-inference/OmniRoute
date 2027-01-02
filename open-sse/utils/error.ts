@@ -497,11 +497,16 @@ const ERROR_BODY_MAX_BYTES = 64 * 1024;
 const ERROR_BODY_READ_TIMEOUT_MS = 5_000;
 
 /**
- * Read an upstream error body as text with a byte cap (64 KiB by default) and a 5 s timeout.
+ * Read an upstream error body as text with a byte cap (64 KiB by default) and a timeout (5 s by
+ * default).
  * On timeout the reader is cancelled and the text read so far is returned. Past the byte cap
  * the body is cancelled and {@link NonStreamingResponseTooLargeError} is thrown.
  */
-export async function readErrorBodyText(response: Response, capBytes?: number): Promise<string> {
+export async function readErrorBodyText(
+  response: Response,
+  capBytes?: number,
+  timeoutMs = ERROR_BODY_READ_TIMEOUT_MS
+): Promise<string> {
   const maxBytes = capBytes ?? Math.min(ERROR_BODY_MAX_BYTES, getMaxNonStreamingResponseBytes());
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10);
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -516,7 +521,7 @@ export async function readErrorBodyText(response: Response, capBytes?: number): 
   let bytesSeen = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<"timeout">((resolve) => {
-    timer = setTimeout(() => resolve("timeout"), ERROR_BODY_READ_TIMEOUT_MS);
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
   });
   try {
     while (true) {

@@ -97,7 +97,7 @@ export async function serveAnalyticsCached(
 
   let pending = inFlight.get(key);
   if (!pending) {
-    const computation = (async () => {
+    async function computeAndCache(): Promise<CachedBody> {
       // Yield first so `computation` is registered before compute() can settle.
       await null;
       try {
@@ -115,8 +115,8 @@ export async function serveAnalyticsCached(
           // its stale payload now would hide the deletion for a full TTL.
           if (inFlight.get(key) === computation) {
             if (entries.size >= MAX_ENTRIES) {
-              const oldest = entries.keys().next().value;
-              if (oldest !== undefined) entries.delete(oldest);
+              const oldest = entries.keys().next();
+              if (oldest.done === false) entries.delete(oldest.value);
             }
             entries.set(key, { ...result, expiresAt: Date.now() + ttlMs });
           }
@@ -125,7 +125,8 @@ export async function serveAnalyticsCached(
       } finally {
         if (inFlight.get(key) === computation) inFlight.delete(key);
       }
-    })();
+    }
+    const computation = computeAndCache();
     pending = computation;
     inFlight.set(key, computation);
   }

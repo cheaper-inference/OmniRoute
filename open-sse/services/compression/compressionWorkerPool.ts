@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
+import { firstAncestorWith, runtimeAnchors } from "./workerPaths.ts";
 import { notifyCompressionFailOpen } from "./failOpenNotifier.ts";
 import { shouldRetryCompressionInProcess } from "./workerFailureRecovery.ts";
 import {
@@ -29,40 +30,7 @@ function positiveInteger(value: string | undefined, fallback: number): number {
 const WORKER_JS_REL = join("open-sse", "services", "compression", "compressionWorker.js");
 const WORKER_TS_REL = join("open-sse", "services", "compression", "compressionWorker.ts");
 
-const MAX_WALK_UP = 8;
-
-/**
- * Walk up from each anchor directory (≤ MAX_WALK_UP levels) and return the first
- * ancestor that actually contains `relPath`, or null. Pure + exported for tests.
- *
- * This deliberately avoids `import.meta.url`/`__dirname` (both dead in the standalone
- * bundle) — see the LLMLingua worker comments in llmlingua/worker.ts.
- */
-export function firstAncestorWith(anchors: string[], relPath: string): string | null {
-  for (const anchor of anchors) {
-    if (!anchor) continue;
-    let dir = resolve(anchor);
-    for (let i = 0; i <= MAX_WALK_UP; i++) {
-      if (existsSync(join(dir, relPath))) return dir;
-      const parent = dirname(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-  }
-  return null;
-}
-
-/**
- * Runtime install-root anchors that SURVIVE the standalone bundle:
- *  - `process.cwd()` — `dist/server.js` runs `process.chdir(__dirname)` → the dist root.
- *  - `dirname(process.argv[1])` — the entry script (server.js / bin), walked up.
- */
-function runtimeAnchors(): string[] {
-  const anchors = [process.cwd()];
-  const argv1 = process.argv[1];
-  if (typeof argv1 === "string" && argv1) anchors.push(dirname(argv1));
-  return anchors;
-}
+export { firstAncestorWith };
 
 /**
  * Resolve the worker entry file across dev and prod WITHOUT `import.meta.url`.
@@ -412,14 +380,30 @@ export class CompressionWorkerPool {
 
 let pool: CompressionWorkerPool | null = null;
 let workerFactoryOverride: (() => Worker) | undefined;
-export function runCompressionInWorker(
+export async function runCompressionInWorker(
   body: Record<string, unknown>,
   mode: CompressionMode,
   options?: CompressionWorkerOptions,
   onEngineStep?: (step: StackedCompressionStep) => void
 ): Promise<CompressionResult> {
   pool ??= new CompressionWorkerPool({ workerFactory: workerFactoryOverride });
-  return pool.run(body, mode, options, onEngineStep);
+  // Adapter symbols do not survive the transfer, so they travel next to the body as plain data.
+  const messageMeta = Array.isArray(body.messages)
+    ? extractCompressionMessageSymbols(body.messages)
+    : null;
+  const workerOptions = messageMeta ? { ...options, messageMeta } : options;
+  return withMessageSymbols(await pool.run(body, mode, workerOptions, onEngineStep));
+}
+
+/** Put the adapter symbols back on the messages a worker returned. */
+function withMessageSymbols<T extends { body?: Record<string, unknown> | null }>(
+  result: T & { messageMeta?: Array<CompressionMessageSymbolMeta | null> | null }
+): T {
+  const { messageMeta, ...clean } = result;
+  if (messageMeta && Array.isArray(clean.body?.messages)) {
+    applyCompressionMessageSymbols(clean.body.messages, messageMeta);
+  }
+  return clean as unknown as T;
 }
 
 export function runWorkerTask<T = unknown>(
@@ -585,11 +569,7 @@ function finalizeWorkerCompressResult(
   if (!res || typeof res !== "object" || !("compressed" in res) || res.stats === null) {
     return null;
   }
-  if (res.messageMeta && res.body && Array.isArray(res.body.messages)) {
-    applyCompressionMessageSymbols(res.body.messages, res.messageMeta);
-  }
-  const { messageMeta: _meta, ...cleanResult } = res;
-  return cleanResult;
+  return withMessageSymbols(res);
 }
 
 export async function compressContextOffload(

@@ -100,21 +100,25 @@ export function maybeCompressMcpDescription(
   return description;
 }
 
+function isMetadataContainer(value: unknown): value is unknown[] | Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 export function compressDescriptionsInPlace(
   value: unknown,
   fieldNames: string[] = ["description"],
   options: DescriptionCompressionOptions = {}
 ): void {
-  if (!value || typeof value !== "object") return;
+  if (!isMetadataContainer(value)) return;
   const fields = new Set(fieldNames);
   if (Array.isArray(value)) {
     for (const item of value) compressDescriptionsInPlace(item, fieldNames, options);
     return;
   }
 
-  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+  for (const [key, nested] of Object.entries(value)) {
     if (fields.has(key) && typeof nested === "string") {
-      (value as Record<string, unknown>)[key] = maybeCompressMcpDescription(nested, options);
+      value[key] = maybeCompressMcpDescription(nested, options);
     } else if (nested && typeof nested === "object") {
       compressDescriptionsInPlace(nested, fieldNames, options);
     }
@@ -130,13 +134,13 @@ function compressMcpListContainersInPlace(
   value: unknown,
   options: DescriptionCompressionOptions = {}
 ): void {
-  if (!value || typeof value !== "object") return;
+  if (!isMetadataContainer(value)) return;
   if (Array.isArray(value)) {
     for (const item of value) compressMcpListContainersInPlace(item, options);
     return;
   }
 
-  for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+  for (const [key, nested] of Object.entries(value)) {
     if (MCP_LIST_CONTAINER_KEYS.has(key) && Array.isArray(nested)) {
       compressDescriptionsInPlace(nested, MCP_METADATA_DESCRIPTION_FIELDS, options);
     } else if (nested && typeof nested === "object") {

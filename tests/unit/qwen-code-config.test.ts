@@ -331,3 +331,25 @@ test("reset removes matching deprecated auth when the selected model is unrelate
   });
   assert.equal(JSON.stringify(reset).includes("sk-old-secret"), false);
 });
+
+test("reset preserves unrelated models across legacy lists and wrapped provider groups", () => {
+  const managed = {
+    id: "shared",
+    envKey: "OMNIROUTE_API_KEY",
+    baseUrl: "https://managed.example/v1",
+  };
+  const personal = { id: "shared", baseUrl: "https://personal.example/v1" };
+  const model = { name: personal.id, baseUrl: personal.baseUrl };
+  const list = [managed, personal];
+  assert.deepEqual(removeQwenCodeSettings({ modelProviders: list, model }), {
+    modelProviders: [personal],
+    model,
+  });
+  const grouped = { openai: { models: list }, legacy: [managed], untouched: { enabled: true } };
+  assert.deepEqual(removeQwenCodeSettings({ modelProviders: grouped, model }), {
+    modelProviders: { openai: [personal], untouched: { enabled: true } },
+    model,
+  });
+  assert.deepEqual(list, [managed, personal]);
+  assert.deepEqual(grouped.legacy, [managed]);
+});

@@ -183,7 +183,7 @@ test("doctor probes the real machine-token endpoint without exposing the token",
     try {
       const { checkMachineTokenAuth } = await import("../../bin/cli/commands/doctor.mjs");
       const check = await checkMachineTokenAuth({
-        livenessUrl: "http://127.0.0.1:21999/api/health/degradation",
+        livenessUrl: "http://127.0.0.1:20128/api/health/degradation",
       });
 
       assert.equal(check.status, "ok");
@@ -211,10 +211,10 @@ test("doctor only sends the machine token to supported loopback URL shapes", asy
   try {
     const { checkMachineTokenAuth } = await import("../../bin/cli/commands/doctor.mjs");
     const loopbackUrls = [
-      "http://localhost:21999/health",
-      "http://127.0.0.42:21999/health",
-      "http://[::1]:21999/health",
-      "http://[::ffff:127.0.0.1]:21999/health",
+      "http://localhost:20128/health",
+      "http://127.0.0.42:20128/health",
+      "http://[::1]:20128/health",
+      "http://[::ffff:127.0.0.1]:20128/health",
     ];
 
     for (const livenessUrl of loopbackUrls) {
@@ -243,10 +243,10 @@ test("doctor refuses remote, deceptive, credential-bearing, and unsupported prob
       "http://localhost.example.test/health",
       "http://127.0.0.1.example.test/health",
       "http://localhost@remote.example.test/health",
-      "http://token-user:credential-sentinel@127.0.0.1:21999/health",
-      "ftp://localhost:21999/health",
-      "http://0.0.0.0:21999/health",
-      "http://[::2]:21999/health",
+      "http://token-user:credential-sentinel@127.0.0.1:20128/health",
+      "ftp://localhost:20128/health",
+      "http://0.0.0.0:20128/health",
+      "http://[::2]:20128/health",
     ];
 
     for (const livenessUrl of rejectedUrls) {
@@ -278,7 +278,7 @@ test("doctor never follows a machine-token redirect to another origin", async ()
   try {
     const { checkMachineTokenAuth } = await import("../../bin/cli/commands/doctor.mjs");
     const check = await checkMachineTokenAuth({
-      livenessUrl: "http://127.0.0.1:21999/redirect-to-other-origin",
+      livenessUrl: "http://127.0.0.1:20128/redirect-to-other-origin",
     });
 
     assert.equal(check.status, "warn");
@@ -295,7 +295,7 @@ test("doctor gives connect guidance when the server rejects a machine token", as
   try {
     const { checkMachineTokenAuth } = await import("../../bin/cli/commands/doctor.mjs");
     const check = await checkMachineTokenAuth({
-      livenessUrl: "http://127.0.0.1:21999/api/health/degradation",
+      livenessUrl: "http://127.0.0.1:20128/api/health/degradation",
     });
     assert.equal(check.status, "warn");
     assert.match(check.message || "", /omniroute connect/i);

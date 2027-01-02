@@ -16,7 +16,9 @@ There is no second tool to install: remote mode is the regular `omniroute` CLI
 plus scoped **access tokens**.
 
 ```bash
-npm install -g omniroute                 # the normal CLI
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
 omniroute connect 192.168.0.15           # log in (password → scoped token)
 omniroute models list                    # ← now lists the REMOTE server's models
 omniroute configure codex                # ← writes a local Codex profile from the remote catalog
@@ -103,7 +105,8 @@ Three levels, hierarchical (`admin ⊃ write ⊃ read`):
 
 The server infers the scope each route requires from the HTTP method
 (`GET`→read, mutations→write) plus an admin allowlist for sensitive surfaces
-(`/api/cli/tokens`, `/api/providers` mutations, `/api/oauth`, `/api/services`, …).
+(`/api/cli/tokens`, `/api/providers` and `/api/provider-nodes` mutations, `/api/oauth`,
+`/api/services`, …). See [Management Authentication](./MANAGEMENT-AUTH.md#access-token-scopes-oma_live_).
 A token with insufficient scope gets `403` with a clear message.
 
 > Routes that spawn processes (`/api/services/*`, `/api/mcp/*`, …) stay
@@ -372,7 +375,10 @@ or leaks into — your personal tool configuration.
 ### Per-CLI setup commands
 
 Each supported CLI has a remote-aware setup command (all honour the active
-context, or `--remote <url> --api-key <key>`):
+context, or `--remote <url> --api-key <key>`). A tool needs an API key, because an
+access token is not for models. The commands that save a key in the settings of the
+tool take the first of these that exists: `--api-key`, the API key saved in the
+context, `OMNIROUTE_API_KEY`.
 
 | CLI         | Command                    | What it writes                                                                                                                                                       |
 | ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -392,7 +398,7 @@ context, or `--remote <url> --api-key <key>`):
 
 ```bash
 # OpenCode (openai-compatible provider, all catalog models, remote VPS)
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx
 omniroute setup-opencode --only glm,kimi        # keep only matching models
 opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY first
 ```

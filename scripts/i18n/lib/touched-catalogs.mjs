@@ -9,7 +9,8 @@
 // catalog the PR changed is judged against itself at the merge base — never against the state of
 // the base as a whole, which the PR did not make:
 //
-//   lost         a key the locale had at the merge base and en.json still has is gone
+//   lost         a key the locale had at the merge base and en.json still has is gone, or its
+//                value became blank
 //   extra        the PR added a key en.json does not have
 //   marker       a real translation became a `__MISSING__:` placeholder
 //   identical    a real translation became the English text (outside untranslatable-keys.json)
@@ -18,8 +19,13 @@
 //
 // A catalog the merge base does not have (a new locale) must carry exactly the key set of
 // en.json — the absolute check, for that locale only.
+//
+// Sync-back: the PR that brings main into the next release line carries texts the published
+// version put back to English. When HEAD contains origin/main, an `identical` text whose value is
+// the one origin/main has is accepted and reported, unless this line changed the translation after
+// the last commit it shares with main. Every other kind still fails.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -27,10 +33,13 @@ import { listChangedFiles, resolvePrDiffBase } from "../../check/lib/gateMode.mj
 import { sameIcuNames } from "./icu-names.mjs";
 
 export const PLACEHOLDER_PREFIX = "__MISSING__:";
+const PUBLISHED_REF = "origin/main";
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
+
+const isBlank = (value) => typeof value === "string" && value.trim() === "";
 
 /** `{ "a.b": leaf }` as a Map; objects recurse, every other value is a leaf. */
 export function flattenCatalog(node, prefix = "", out = new Map()) {
@@ -43,9 +52,12 @@ export function flattenCatalog(node, prefix = "", out = new Map()) {
   return out;
 }
 
-/** absent | marker | identical | translated — "identical" means equal to the English value. */
+/**
+ * absent | marker | identical | translated — "identical" means equal to the English value. A blank
+ * string is "absent" too: the screen shows nothing.
+ */
 function classify(value, english, key, untranslatable) {
-  if (value === undefined) return "absent";
+  if (value === undefined || isBlank(value)) return "absent";
   if (typeof value === "string" && value.startsWith(PLACEHOLDER_PREFIX)) return "marker";
   const literalBaseUrl =
     typeof value === "string" &&
@@ -99,11 +111,11 @@ export function findCatalogRegressions({
         out.lost.push(key);
         continue;
       }
-      const wasTranslated =
-        classify(before, baseEnFlat.get(key), key, untranslatable) === "translated";
+      const was = classify(before, baseEnFlat.get(key), key, untranslatable);
       const now = classify(after, english, key, untranslatable);
-      if (wasTranslated && now === "marker") out.marker.push(key);
-      else if (wasTranslated && now === "identical") out.identical.push(key);
+      if (was !== "absent" && now === "absent") out.lost.push(key);
+      else if (was === "translated" && now === "marker") out.marker.push(key);
+      else if (was === "translated" && now === "identical") out.identical.push(key);
       else if (
         now === "translated" &&
         after !== before &&
@@ -112,7 +124,8 @@ export function findCatalogRegressions({
         baseEnFlat.get(key) === english &&
         !sameIcuNames(english, after) &&
         (typeof before !== "string" ||
-          before.startsWith(PLACEHOLDER_PREFIX) ||
+          was === "absent" ||
+          was === "marker" ||
           sameIcuNames(english, before))
       ) {
         out.placeholder.push(key);
@@ -129,6 +142,39 @@ export function findCatalogRegressions({
 /** True when the regression report of one locale names nothing. */
 export function isClean(report) {
   return ["lost", "extra", "marker", "identical", "placeholder"].every((k) => !report[k].length);
+}
+
+/**
+ * Takes out of `report.identical` the keys whose English text main published: the head has the
+ * text of `published`, and the base still has the translation of `shared`, the last commit both
+ * lines have. Both are null when HEAD does not contain main, and then nothing is accepted.
+ * @returns {{ report: object, accepted: string[] }}
+ */
+export function acceptPublishedEnglish(report, { headLocale, baseLocale, published, shared }) {
+  if (!published || !shared || !report.identical.length) return { report, accepted: [] };
+  const [head, base, main, before] = [headLocale, baseLocale, published, shared].map((catalog) =>
+    flattenCatalog(catalog)
+  );
+  const isPublished = (key) => main.get(key) === head.get(key) && before.get(key) === base.get(key);
+  return {
+    report: { ...report, identical: report.identical.filter((key) => !isPublished(key)) },
+    accepted: report.identical.filter(isPublished),
+  };
+}
+
+/** The published ref and the last commit it shares with the base, when HEAD contains it. */
+function resolveSyncedRef(root, baseSha) {
+  const contained = spawnSync("git", ["merge-base", "--is-ancestor", PUBLISHED_REF, "HEAD"], {
+    cwd: root,
+    stdio: "ignore",
+  });
+  if (contained.status !== 0) return null;
+  const read = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  return {
+    ref: PUBLISHED_REF,
+    sha: read("rev-parse", PUBLISHED_REF),
+    sharedSha: read("merge-base", PUBLISHED_REF, baseSha),
+  };
 }
 
 function readAtRef(root, sha, relPath) {
@@ -155,13 +201,16 @@ function readAtRef(root, sha, relPath) {
  * @param {string} args.catalogRel  e.g. "src/i18n/messages" or "bin/cli/locales"
  * @param {Record<string, string | undefined>} [args.env]
  * @returns {{ base: { sha: string, ref: string } | null, baseEn: object | null,
- *   touched: Array<{ locale: string, rel: string, baseLocale: object | null }> }}
+ *   synced: { sha: string, ref: string, sharedSha: string } | null, touched: Array<{
+ *   locale: string, rel: string, baseLocale: object | null, publishedLocale: object | null,
+ *   sharedLocale: object | null }> }}
  *   `base` is null when the merge base cannot be resolved (no base ref in a shallow clone);
- *   deleted catalogs are not listed.
+ *   `synced` is set only when HEAD contains main; deleted catalogs are not listed.
  */
 export function findTouchedCatalogs({ root, catalogRel, env = process.env }) {
   const base = resolvePrDiffBase({ env, cwd: root });
-  if (!base) return { base: null, baseEn: null, touched: [] };
+  if (!base) return { base: null, baseEn: null, synced: null, touched: [] };
+  const synced = resolveSyncedRef(root, base.sha);
   const prefix = `${catalogRel}/`;
   const touched = [];
   for (const rel of listChangedFiles(base.sha, { cwd: root, includeWorktree: true })) {
@@ -173,9 +222,11 @@ export function findTouchedCatalogs({ root, catalogRel, env = process.env }) {
       locale: name.slice(0, -".json".length),
       rel,
       baseLocale: readAtRef(root, base.sha, rel),
+      publishedLocale: synced ? readAtRef(root, synced.sha, rel) : null,
+      sharedLocale: synced ? readAtRef(root, synced.sharedSha, rel) : null,
     });
   }
-  return { base, baseEn: readAtRef(root, base.sha, `${catalogRel}/en.json`), touched };
+  return { base, baseEn: readAtRef(root, base.sha, `${catalogRel}/en.json`), synced, touched };
 }
 
 const LABELS = {

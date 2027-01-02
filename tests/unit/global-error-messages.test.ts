@@ -12,17 +12,34 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { generateGlobalErrorMessages } from "../../scripts/i18n/generate-global-error-messages.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, "..", "..");
 
+const localeConfig = z.object({ locales: z.array(z.object({ code: z.string() })) });
+const catalog = z.object({
+  publicSystem: z.object({ globalError: z.record(z.string(), z.unknown()).nullish() }).nullish(),
+});
+
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function readMessages(code: string) {
+  const data = catalog.parse(readJson(join(REPO_ROOT, "src/i18n/messages", code + ".json")));
+  return data.publicSystem?.globalError;
+}
+
+function englishMessages() {
+  const messages = readMessages("en");
+  assert.ok(messages, "en.json must keep publicSystem.globalError");
+  return z.record(z.string(), z.string()).parse(messages);
+}
+
 test("global-error fallback strings stay in sync with en.json", () => {
-  const en = JSON.parse(
-    readFileSync(join(REPO_ROOT, "src", "i18n", "messages", "en.json"), "utf8")
-  );
-  const expected = en?.publicSystem?.globalError;
-  assert.equal(typeof expected, "object", "en.json must keep publicSystem.globalError");
+  const expected = englishMessages();
 
   const source = readFileSync(join(REPO_ROOT, "src", "app", "global-error.tsx"), "utf8");
   const match = source.match(/const FALLBACK_EN_GLOBAL_ERROR = \{([\s\S]*?)\} as const;/);
@@ -34,7 +51,7 @@ test("global-error fallback strings stay in sync with en.json", () => {
   let pair: RegExpExecArray | null;
   while ((pair = pairRe.exec(match[1])) !== null) {
     const key = pair[1] ?? pair[2];
-    actual[key] = JSON.parse(`"${pair[3]}"`);
+    actual[key] = z.string().parse(JSON.parse(`"${pair[3]}"`));
   }
 
   assert.deepEqual(
@@ -58,19 +75,15 @@ test("global-error.tsx does not statically import a full locale catalog", () => 
 });
 
 test("compact catalogs preserve every translated error string without unrelated namespaces", () => {
-  const config = JSON.parse(readFileSync(join(REPO_ROOT, "config/i18n.json"), "utf8"));
-  const english = JSON.parse(readFileSync(join(REPO_ROOT, "src/i18n/messages/en.json"), "utf8"));
-  const keys = Object.keys(english.publicSystem.globalError);
+  const config = localeConfig.parse(readJson(join(REPO_ROOT, "config/i18n.json")));
+  const keys = Object.keys(englishMessages());
   let totalBytes = 0;
   for (const { code } of config.locales) {
-    const source = JSON.parse(
-      readFileSync(join(REPO_ROOT, `src/i18n/messages/${code}.json`), "utf8")
-    );
+    const translated = readMessages(code) ?? {};
     const serialized = readFileSync(
       join(REPO_ROOT, `src/i18n/global-error-messages/${code}.json`),
       "utf8"
     );
-    const translated = source.publicSystem?.globalError ?? {};
     const expected = Object.fromEntries(
       keys.filter((key) => typeof translated[key] === "string").map((key) => [key, translated[key]])
     );
@@ -97,8 +110,7 @@ test("generator refreshes translations and leaves missing strings to the boundar
       dashboard: { title: "Unused" },
     });
     assert.equal(generateGlobalErrorMessages(root), 2);
-    const read = () =>
-      JSON.parse(readFileSync(join(root, "src/i18n/global-error-messages/pt.json"), "utf8"));
+    const read = () => readJson(join(root, "src/i18n/global-error-messages/pt.json"));
     assert.deepEqual(read(), { publicSystem: { globalError: { title: "Erro" } } });
     write("pt", {
       publicSystem: { globalError: { title: "Novo erro", tryAgain: "__MISSING__:tryAgain" } },

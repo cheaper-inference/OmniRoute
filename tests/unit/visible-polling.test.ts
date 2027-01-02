@@ -239,3 +239,22 @@ test("normalized catalogs are computed once per loaded catalog", () => {
   assert.deepEqual(first, normalizeComplianceEventTypes(catalog));
   assert.notEqual(getNormalizedLocaleMessages({ ...catalog }), first);
 });
+
+test("a completed poll cannot time out while the tab is hidden", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const doc = fakeDocument("visible");
+  (globalThis as { document?: unknown }).document = doc;
+  const { signals, settlers, stop } = startStalledPoller(1000);
+  try {
+    await flush();
+    settlers[0]();
+    await flush();
+    doc.visibilityState = "hidden";
+    doc.fire();
+    t.mock.timers.tick(3000);
+    assert.equal(signals.length, 1);
+    assert.equal(signals[0].aborted, false);
+  } finally {
+    stop();
+  }
+});

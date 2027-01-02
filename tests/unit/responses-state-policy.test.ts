@@ -118,3 +118,51 @@ test("auto leaves unrelated non-Responses requests untouched", () => {
   assert.equal(result.body, body);
   assert.equal(result.stripped, false);
 });
+
+test("explicit modes, provider-owned state and unrelated formats skip storage access", () => {
+  let reads = 0;
+  const credentials = {
+    get providerSpecificData() {
+      reads++;
+      return { openaiStoreEnabled: true };
+    },
+  };
+  const options = { provider: "chatgpt-web-codex", sourceFormat: "openai-responses", credentials };
+  assert.equal(shouldStripPreviousResponseId({ ...options, mode: "strip" }), true);
+  assert.equal(shouldStripPreviousResponseId({ ...options, mode: "invalid" }), false);
+  assert.equal(
+    shouldStripPreviousResponseId({ ...options, provider: "openai", mode: "preserve" }),
+    false
+  );
+  assert.equal(shouldStripPreviousResponseId({ mode: "auto", credentials }), false);
+  assert.equal(reads, 0);
+
+  const body = { previous_response_id: "resp_prev", input: ["next"] };
+  const result = applyResponsesPreviousResponseIdPolicy(body, {
+    mode: "invalid",
+    targetFormat: "openai-responses",
+    credentials,
+  });
+  assert.equal(result.mode, "auto");
+  assert.equal(result.body, body);
+  assert.equal(reads, 1);
+});
+
+test("auto checks strict storage opt-in before preserving missing-input continuity", () => {
+  let reads = 0;
+  const options = {
+    mode: "auto",
+    sourceFormat: "openai-responses",
+    credentials: {
+      get providerSpecificData() {
+        reads++;
+        return { openaiStoreEnabled: "true" };
+      },
+    },
+  };
+  const body = { previous_response_id: "resp_prev" };
+  assert.equal(applyResponsesPreviousResponseIdPolicy(body, options).body, body);
+  assert.equal(reads, 1);
+  assert.equal(shouldStripPreviousResponseId(options), true);
+  assert.equal(reads, 2);
+});

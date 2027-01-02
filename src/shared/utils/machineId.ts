@@ -129,7 +129,7 @@ function getMachineIdRaw(): string {
 
 async function getRandomMachineFallbackId() {
   try {
-    const cryptoFallback = await import("crypto");
+    const cryptoFallback: typeof import("node:crypto") = await import("crypto");
     return cryptoFallback.randomUUID();
   } catch {
     if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.randomUUID) {
@@ -161,19 +161,19 @@ async function getRandomMachineFallbackId() {
  * @param {string} salt - Optional salt to use (defaults to environment variable)
  * @returns {Promise<string>} Machine ID (16-character base32)
  */
-export async function getConsistentMachineId(salt = null) {
+export async function getConsistentMachineId(salt: string | null = null): Promise<string> {
   const saltValue = salt || process.env.MACHINE_ID_SALT || "endpoint-proxy-salt";
   try {
     const rawMachineId = getMachineIdRaw();
     // Create consistent ID using salt
-    const crypto = await import("crypto");
+    const crypto: typeof import("node:crypto") = await import("crypto");
     const hashedMachineId = crypto
       .createHash("sha256")
       .update(rawMachineId + saltValue)
       .digest("hex");
     // Return only first 16 characters for brevity
     return hashedMachineId.substring(0, 16);
-  } catch (error) {
+  } catch (error: unknown) {
     console.log("Error getting machine ID:", error);
     // Fallback to random ID if node-machine-id fails
     return getRandomMachineFallbackId();
@@ -187,7 +187,7 @@ export async function getConsistentMachineId(salt = null) {
 export async function getRawMachineId() {
   try {
     return getMachineIdRaw();
-  } catch (error) {
+  } catch (error: unknown) {
     console.log("Error getting raw machine ID:", error);
     // Fallback to random ID if node-machine-id fails
     return getRandomMachineFallbackId();

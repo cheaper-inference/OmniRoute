@@ -16,10 +16,12 @@ import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { normalizeOpenAICompatibleFinishReason } from "../../utils/finishReason.ts";
+import { geminiReplyHasOutput, geminiReplyOf } from "../../utils/geminiJsonOutput.ts";
 import { evaluateResponseValidation, type ResponseValidationConfig } from "./responseValidation.ts";
 import { getReasoningTokens } from "../../../src/lib/usage/tokenAccounting.ts";
 import { REASONING_BUFFER_MIN_TRIGGER } from "../reasoningTokenBuffer.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../../translator/helpers/responsesTerminalStatus.ts";
+import { emptyTurnFailure } from "./emptyTurnFailover.ts";
 import type { ComboRetryAfter } from "./types.ts";
 import {
   asObject,
@@ -177,28 +179,44 @@ const EXHAUSTION_MARKER_PATTERN =
 // Issue #19278: some providers (observed: Pollinations) go further — the billing
 // error IS the assistant content of an otherwise clean 200 completion ("The
 // account behind this API key doesn't have enough credits"). The envelope check
-// above cannot see it. This pattern is deliberately NARROWER than the envelope
-// one: billing-action phrases only ("enough credits", "top up", "purchase
-// credits"), never generic terms like "quota" or "insufficient credits" that
-// also appear in legitimate explanatory prose (the #6427 control case must keep
-// passing). It is additionally gated on absent/zero completion_tokens, so real
-// generated prose — which always carries usage — cannot trip it.
-const CONTENT_EXHAUSTION_PATTERN =
-  /\b(enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance\s+(is\s+)?(too\s+low|exhausted|empty)|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
-
-// The streaming rejection needs text that says the account lacks credits. Action
-// phrases alone ("please top up", "purchase credits", "recharge your account") also
-// appear in short help answers, so only CONTENT_EXHAUSTION_PATTERN (the non-streaming
-// check) keeps them.
-const MASKED_STREAM_LACKS_CREDITS_PATTERN =
+// above cannot see it. This pattern requires an explicit account-exhaustion
+// statement, never action-only billing guidance: "please top up" and "purchase
+// credits" also appear in legitimate help text. It is additionally gated on
+// absent/zero completion_tokens and on the short notice window below, so real
+// generated prose cannot trip it.
+const MASKED_BILLING_LACKS_CREDITS_PATTERN =
   /(?:\bnot|n['’]t)\s+(?:have\s+)?enough\s+credits?\b|\bcredit\s+balance\s+(?:is\s+)?(?:too\s+low|exhausted|empty)\b|\bout\s+of\s+funds\b/i;
 
-// Issue #20528 (streaming twin of #19278): a masked billing notice is a short
-// canned message (the observed Pollinations text is ~230 chars). Genuine prose
-// grows past this bound and releases the deferred content verdict — the same
-// anti-false-positive contract as FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461),
-// with headroom for longer provider wordings.
-const MASKED_STREAM_NOTICE_MAX = 512;
+// Issues #19278/#20528: a masked billing notice is a short canned message (the
+// observed Pollinations text is ~230 chars). Genuine prose grows past this
+// bound and releases the deferred content verdict — the same anti-false-positive
+// contract as FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461), with headroom for
+// longer provider wordings.
+const MASKED_BILLING_NOTICE_MAX = 512;
+const MASKED_BILLING_CONTENT_REASON = "upstream exhaustion marker in assistant content";
+
+// Conditional or hypothetical framing ("if you don't have enough credits…") is the
+// assistant giving advice, not the upstream declaring the account empty: an upstream
+// that has already decided the account is exhausted does not hedge. Usage-less
+// conditional advice is still rejected per-request (non-streaming), but it must never
+// carry the quota metadata that skips the account for the rest of the request.
+const CONDITIONAL_INTRODUCER_RE =
+  /\b(?:if|when|whenever|unless|in\s+case|assuming|suppose|should)\b/i;
+
+/**
+ * True only when the lacks-credits match stands as a direct declarative statement —
+ * not inside a conditional clause introduced since the last sentence boundary.
+ */
+function isDirectExhaustionStatement(text: string): boolean {
+  const match = MASKED_BILLING_LACKS_CREDITS_PATTERN.exec(text);
+  if (!match) return false;
+  const clause =
+    text
+      .slice(0, match.index)
+      .split(/[.!?;]+/)
+      .pop() ?? "";
+  return !CONDITIONAL_INTRODUCER_RE.test(clause);
+}
 
 // The deferral itself must stay narrow: ordinary short answers are committed
 // immediately even when an upstream error follows them in the same parse pass.
@@ -240,28 +258,26 @@ function isUsageOnlyChunk(parsed: Record<string, unknown>): boolean {
 }
 
 function appendMaskedBillingText(state: MaskedBillingPeekState, text: string): void {
-  if (state.text.length >= MASKED_STREAM_NOTICE_MAX) return;
-  state.text += text.slice(0, MASKED_STREAM_NOTICE_MAX - state.text.length);
+  if (state.text.length >= MASKED_BILLING_NOTICE_MAX) return;
+  state.text += text.slice(0, MASKED_BILLING_NOTICE_MAX - state.text.length);
 }
 
 function canHoldMaskedBillingText(state: MaskedBillingPeekState): boolean {
   return (
     state.text.length > 0 &&
-    state.text.length < MASKED_STREAM_NOTICE_MAX &&
+    state.text.length < MASKED_BILLING_NOTICE_MAX &&
     MASKED_STREAM_NOTICE_HINT_PATTERN.test(state.text) &&
     !state.hasPositiveCompletionUsage
   );
 }
 
-function buildMaskedBillingFailure(text: string): StreamingUpstreamFailure {
-  const snippet = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+function buildMaskedBillingFailure(): StreamingUpstreamFailure {
   return {
     status: 402,
     type: "insufficient_quota",
     code: "credits_exhausted",
-    message: sanitizeErrorMessage(
-      `upstream exhaustion marker in streamed assistant content: ${snippet}`
-    ).slice(0, 300),
+    // Fixed diagnostic only: the assistant text can identify the tenant/account.
+    message: MASKED_BILLING_CONTENT_REASON,
     requestScoped: false,
     retryable: false,
   };
@@ -272,10 +288,10 @@ function maskedBillingFailureForPass(
   hasTerminalEvidence: boolean
 ): StreamingUpstreamFailure | null {
   if (!state.holdInCurrentPass || !hasTerminalEvidence) return null;
-  if (state.hasPositiveCompletionUsage || !MASKED_STREAM_LACKS_CREDITS_PATTERN.test(state.text)) {
+  if (state.hasPositiveCompletionUsage || !isDirectExhaustionStatement(state.text)) {
     return null;
   }
-  return buildMaskedBillingFailure(state.text);
+  return buildMaskedBillingFailure();
 }
 
 interface SsePeekFrameContext {
@@ -581,39 +597,6 @@ function claudeJsonHasContent(
   });
 }
 
-function geminiPartHasContent(part: unknown): boolean {
-  if (!isRecord(part)) return false;
-  return (
-    hasText(part.text) ||
-    isRecord(part.functionCall) ||
-    isRecord(part.executableCode) ||
-    isRecord(part.codeExecutionResult) ||
-    hasText(asObject(part, "inlineData")?.data) ||
-    hasText(asObject(part, "inline_data")?.data) ||
-    hasText(asObject(part, "fileData")?.fileUri)
-  );
-}
-
-function geminiJsonHasContent(json: Record<string, unknown>): boolean {
-  const blockReason = asObject(json, "promptFeedback")?.blockReason;
-  if (normalizeOpenAICompatibleFinishReason(blockReason) === "content_filter") return true;
-  if (!Array.isArray(json.candidates)) return false;
-  return json.candidates.some((candidate: unknown) => {
-    if (!isRecord(candidate)) return false;
-    const finish = normalizeOpenAICompatibleFinishReason(candidate.finishReason);
-    const parts = asObject(candidate, "content")?.parts;
-    return (
-      finish === "content_filter" ||
-      finish === "length" ||
-      (Array.isArray(parts) && parts.some(geminiPartHasContent))
-    );
-  });
-}
-
-function isGeminiJson(json: Record<string, unknown>): boolean {
-  return Array.isArray(json.candidates) || isRecord(json.promptFeedback);
-}
-
 function isEmptyAlternativeJson(
   json: Record<string, unknown>,
   permitsEmptyTurn: () => boolean
@@ -621,10 +604,8 @@ function isEmptyAlternativeJson(
   if (Array.isArray(json.content)) {
     return !claudeJsonHasContent(json.content, json.stop_reason, permitsEmptyTurn);
   }
-  if (isGeminiJson(json)) return !geminiJsonHasContent(json);
-  if (isRecord(json.response) && isGeminiJson(json.response)) {
-    return !geminiJsonHasContent(json.response);
-  }
+  const geminiReply = geminiReplyOf(json);
+  if (geminiReply) return !geminiReplyHasOutput(geminiReply);
   if ("text" in json) return !hasText(json.text);
   // Keep other structured payloads (for example embeddings) opaque to the chat quality gate.
   return Object.keys(json).length === 0;
@@ -1365,23 +1346,40 @@ export async function validateResponseQuality(
   }
   {
     // Issue #19278: masked 200 whose billing failure lives inside the assistant
-    // content itself. The narrow CONTENT_EXHAUSTION_PATTERN plus the zero/absent
-    // completion_tokens gate keeps the #6427 anti-false-positive contract —
-    // prose that merely discusses quota/credits always carries real usage.
+    // content itself. The explicit-exhaustion pattern, the zero/absent
+    // completion_tokens gate and the short-notice window keep the #6427
+    // anti-false-positive contract — prose that merely discusses quota/credits
+    // either carries real usage or outgrows the canned-notice window.
     const usage = isRecord(json.usage) ? json.usage : null;
     const completionTokens =
       typeof usage?.completion_tokens === "number" ? (usage.completion_tokens as number) : 0;
     const contentText = extractFirstChoiceText(json);
-    if (completionTokens <= 0 && contentText && CONTENT_EXHAUSTION_PATTERN.test(contentText)) {
-      const snippet = contentText.length > 80 ? `${contentText.slice(0, 80)}…` : contentText;
+    if (
+      completionTokens <= 0 &&
+      contentText &&
+      contentText.length < MASKED_BILLING_NOTICE_MAX &&
+      MASKED_BILLING_LACKS_CREDITS_PATTERN.test(contentText)
+    ) {
+      if (!isDirectExhaustionStatement(contentText)) {
+        // Conditional billing advice: reject this request, but without the structured
+        // quota metadata — the account itself was never declared exhausted.
+        return {
+          valid: false,
+          reason: MASKED_BILLING_CONTENT_REASON,
+        };
+      }
       return {
         valid: false,
-        reason: `upstream exhaustion marker in assistant content: ${snippet}`,
+        reason: MASKED_BILLING_CONTENT_REASON,
+        upstreamFailure: buildMaskedBillingFailure(),
       };
     }
   }
   const modelUnavailable = checkNonStreamingModelUnavailable(json);
   if (modelUnavailable) return modelUnavailable;
+
+  const emptyFailure = emptyTurnFailure(json, permitsEmptyTurn());
+  if (emptyFailure) return { valid: false, reason: emptyFailure };
 
   const choices = json?.choices;
   if (isResponsesJson(json)) {

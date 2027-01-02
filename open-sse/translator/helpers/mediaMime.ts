@@ -40,6 +40,20 @@ const MEDIA_MIME_BY_EXTENSION = new Map([
   ["flac", "audio/flac"],
 ]);
 
+/** Text documents Gemini reads by URL. Only a file part uses them: an image part stays an image. */
+const TEXT_MIME_BY_EXTENSION = new Map([
+  ["txt", "text/plain"],
+  ["md", "text/plain"],
+  ["csv", "text/csv"],
+  ["html", "text/html"],
+  ["htm", "text/html"],
+  ["css", "text/css"],
+  ["xml", "text/xml"],
+  ["rtf", "text/rtf"],
+  ["js", "text/javascript"],
+  ["json", "application/json"],
+]);
+
 /** Last path segment's extension of an absolute URL, without query/fragment. */
 function pathExtensionOf(url: string): string {
   let pathname: string;
@@ -74,4 +88,11 @@ export function inferMediaMimeTypeFromUrl(
   if (typeof url !== "string" || url.length === 0) return fallback;
   const extension = pathExtensionOf(url);
   return MEDIA_MIME_BY_EXTENSION.get(extension) ?? fallback;
+}
+
+/** The same for a file part, which can also be a text document. */
+export function inferFileMimeTypeFromUrl(url: string, fallback?: string): string {
+  return (
+    TEXT_MIME_BY_EXTENSION.get(pathExtensionOf(url)) ?? inferMediaMimeTypeFromUrl(url, fallback)
+  );
 }

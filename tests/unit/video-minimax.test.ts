@@ -308,15 +308,23 @@ test("dispatcher: Fail status ends polling with an error", async () => {
   assert.equal(calls.length, 2);
 });
 
-test("dispatcher: bounded wait — a task that never finishes times out with 504", async () => {
+test("dispatcher: bounded wait — a task that never finishes times out with 504", async (t) => {
+  // Only the status checks move the clock, so a slow machine cannot use up the time limit.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   let polls = 0;
   const { result } = await runMinimax(
-    { model: "minimax/MiniMax-Hailuo-02", prompt: "a lake", timeout_ms: 30, poll_interval_ms: 1 },
+    {
+      model: "minimax/MiniMax-Hailuo-02",
+      prompt: "a lake",
+      timeout_ms: 30_000,
+      poll_interval_ms: 1_000,
+    },
     {
       create: () => jsonResponse({ task_id: "task-slow", base_resp: { status_code: 0 } }),
-      query: async () => {
+      query: () => {
         polls += 1;
-        await new Promise((resolve) => setImmediate(resolve));
+        if (polls > 3) throw new Error("The task was checked after the time limit");
+        t.mock.timers.tick(10_000);
         return jsonResponse({
           task_id: "task-slow",
           status: "Queueing",
@@ -328,7 +336,7 @@ test("dispatcher: bounded wait — a task that never finishes times out with 504
   assert.equal(result.success, false);
   assert.equal(result.status, 504);
   assert.match(result.error, /task-slow/);
-  assert.ok(polls >= 1);
+  assert.equal(polls, 3);
 });
 
 test("dispatcher: transient 429 on a poll backs off and keeps polling", async () => {

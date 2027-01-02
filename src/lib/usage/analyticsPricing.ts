@@ -3,7 +3,8 @@ import { mergeKimiPricingTables } from "../kimiPricing";
 import { isFlatRateProvider } from "./flatRateProviders";
 import { toNumber } from "@/shared/utils/numeric";
 
-type PricingByProvider = Record<string, Record<string, Record<string, unknown>>>;
+type ModelPrices = Record<string, Record<string, unknown>>;
+type PricingByProvider = Record<string, ModelPrices>;
 type ComputeCostFromPricing = (
   pricing: Record<string, unknown> | null | undefined,
   tokens: Record<string, number | undefined> | null | undefined,
@@ -34,7 +35,10 @@ export function getServiceTierLabelId(serviceTier: string): string {
   return normalizeServiceTier(serviceTier);
 }
 
-function findKeyInsensitive(obj: Record<string, any> | undefined | null, key: string): any {
+function findKeyInsensitive<T>(
+  obj: Record<string, T> | undefined | null,
+  key: string
+): T | undefined {
   if (!obj || !key) return undefined;
   return obj[key.toLowerCase()];
 }
@@ -81,7 +85,7 @@ function resolveProviderPricing(
   pricingByProvider: PricingByProvider,
   providerAliasMap: Record<string, string>,
   providerRaw: string
-): Record<string, unknown> | null {
+): ModelPrices | null {
   const lower = canonicalKimiProvider(providerRaw.toLowerCase());
   const direct =
     lower === "kimi"
@@ -106,7 +110,7 @@ function findReverseProviderPricing(
   pricingByProvider: PricingByProvider,
   providerAliasMap: Record<string, string>,
   provider: string
-): Record<string, unknown> | null {
+): ModelPrices | null {
   for (const [id, alias] of Object.entries(providerAliasMap)) {
     if (alias.toLowerCase() !== provider) continue;
     const pricing = findKeyInsensitive(pricingByProvider, id);
@@ -116,7 +120,7 @@ function findReverseProviderPricing(
 }
 
 function findModelPricing(
-  providerPricing: Record<string, unknown> | null | undefined,
+  providerPricing: ModelPrices | null | undefined,
   candidates: string[]
 ): Record<string, unknown> | null {
   if (!providerPricing || typeof providerPricing !== "object") return null;
@@ -153,8 +157,7 @@ function resolveModelPricingUncached(
   if (providerPricing && typeof providerPricing === "object") {
     const lowerModel = model.toLowerCase();
     for (const [key, value] of Object.entries(providerPricing)) {
-      if (key.includes(lowerModel) || lowerModel.includes(key))
-        return value as Record<string, unknown>;
+      if (key.includes(lowerModel) || lowerModel.includes(key)) return value;
     }
   }
   return null;

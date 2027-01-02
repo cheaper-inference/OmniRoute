@@ -769,6 +769,7 @@ export async function registerNodejs(): Promise<void> {
   }
 
   initGracefulShutdown();
+  (await import("@/lib/runtime/serverPortsFile")).recordServerStart();
   initApiBridgeServer();
   startSpendBatchWriter();
   registerDefaultGuardrails();

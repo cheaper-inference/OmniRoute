@@ -53,10 +53,10 @@ export const REDACT_PATTERNS = Object.freeze([
   ["ANTHROPIC_KEY", /\bsk-ant-[A-Za-z0-9_\-]{20,}\b/g, "[REDACTED_API_KEY]"],
   // 2. Google API keys: AIza... (39 chars total)
   ["GOOGLE_KEY", /\bAIza[A-Za-z0-9_\-]{35}\b/g, "[REDACTED_API_KEY]"],
-  // 3. GitHub tokens (classic + fine-grained + PAT prefixes)
+  // 3. GitHub tokens (classic + fine-grained; the body of a fine-grained one has an underscore)
   [
     "GITHUB_TOKEN",
-    /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9]{30,}\b/g,
+    /\b(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/g,
     "[REDACTED_API_KEY]",
   ],
   // 4. OpenAI keys: sk-..., sk-proj-..., proj-... (after the more specific rules above)
@@ -75,10 +75,11 @@ export const REDACT_PATTERNS = Object.freeze([
   ],
   // 7. Email — RFC 5322-ish; rejects obvious junk but stays compact.
   ["EMAIL", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}\b/g, "[REDACTED_EMAIL]"],
-  // 8. Generic api_key / apiKey / password= value pairs (12+ char secret)
+  // 8. Generic api_key / apiKey / password= value pairs (12+ char secret). The name can have a
+  //    prefix, which stays in the output (DB_PASSWORD=...), and can be a quoted JSON key.
   [
     "GENERIC_KEY",
-    /\b(?:api[_-]?key|apikey|password|passwd|pwd|secret|token|auth)\s*[:=]\s*['"]?([A-Za-z0-9._\-+/=]{12,})['"]?/gi,
+    /(?<![A-Za-z0-9])(?:api[_-]?key|(?:secret|access|private|encryption)[_-]?(?:access[_-]?)?key|password|passwd|pwd|(?:access|refresh|session|client|auth|id)[_-]?(?:token|secret)|secret|token|auth)['"]?\s*[:=]\s*['"]?([A-Za-z0-9._\-+/=]{12,})['"]?/gi,
     "[REDACTED_API_KEY]",
   ],
   // 9. IPv4 (incl. port) — strict octet bounds

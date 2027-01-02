@@ -56,7 +56,15 @@ If a request used a model with no configured price, its cost is unknown. By defa
 | `shadow`            | Would-be blocks are only logged and the request goes through. |
 | `off`               | The check is skipped.                                         |
 
-Spend is recorded in every mode, so switching from `shadow` to `enforce` starts from accurate counters. The check fails open: an internal error never blocks a request.
+Spend is recorded in every mode, so switching from `shadow` to `enforce` starts from accurate counters when the store is healthy.
+
+### Store failures
+
+`BUDGET_RULES_ERROR_POLICY` controls what happens if the budget plan or spend counters cannot be read in `enforce` mode. The default, `fail_open`, preserves compatibility: log the failure and allow the request. Set `fail_closed` to refuse spending requests with HTTP 503 (`budget_unavailable` in the OpenAI-compatible error envelope). An invalid non-empty policy value also fails closed; unset or empty means `fail_open`.
+
+Deferred chat routing applies this check to metered candidates only, as with existing dollar-budget limits; flat-rate candidates that do not draw on the budget remain available. A local store failure is not an upstream provider failure, and GET/HEAD/OPTIONS requests are not blocked by this check. `shadow` still logs and allows, and `off` still skips the check.
+
+The setting governs read failures. Spend recording remains best-effort, so a write failure can still cause incomplete accounting; changing this setting does not turn Budget Rules into a transactional spend ledger.
 
 ## Scope and accuracy
 

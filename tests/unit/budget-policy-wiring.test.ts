@@ -41,6 +41,7 @@ let seq = 0;
 
 test.beforeEach(() => {
   delete process.env.BUDGET_RULES_MODE;
+  delete process.env.BUDGET_RULES_ERROR_POLICY;
   delete process.env.USAGE_LIMIT_IGNORE_UNPRICED;
   process.env.UNPRICED_USAGE_BUDGET_POLICY = "fail_closed";
   planCache.invalidateBudgetPlans();
@@ -195,6 +196,89 @@ test("a deferred chat request passes the stage; the metered candidate gate rejec
   const rejection = metered.rejectIfMeteredBudgetExceeded(key.id, "openai", "openai/gpt-4o");
   assert.equal(rejection?.status, 429);
   assert.equal((await body(rejection!)).error.code, "BUDGET_EXCEEDED");
+  assert.equal(
+    metered.rejectIfMeteredBudgetExceeded(key.id, FLAT_RATE_PROVIDER, "opencode-go/model"),
+    null
+  );
+});
+
+test("store failure with fail_closed produces a sanitized 503 on non-deferred policy paths", async (t) => {
+  const key = await newKey();
+  override(key.id, "monthly", 10);
+  t.mock.method(store, "read", () => {
+    throw new Error("synthetic private store detail");
+  });
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  const result = await apiKeyPolicy.enforceApiKeyPolicy(
+    post("http://localhost/v1/chat/completions", key.key),
+    "gpt-4o"
+  );
+  assert.equal(result.rejection?.status, 503);
+  const payload = await body(result.rejection!);
+  assert.equal(payload.error.code, "budget_unavailable");
+  assert.match(payload.error.message, /budget.*unavailable/i);
+  assert.doesNotMatch(payload.error.message, /private store detail/);
+
+  const anthropic = await apiKeyPolicy.enforceApiKeyPolicy(
+    post("http://localhost/v1/messages", key.key),
+    "claude-sonnet"
+  );
+  assert.equal(anthropic.rejection?.status, 503);
+  const anthropicPayload = await body(anthropic.rejection!);
+  assert.equal(anthropicPayload.type, "error");
+  assert.equal(anthropicPayload.error.type, "api_error");
+  assert.doesNotMatch(anthropicPayload.error.message, /private store detail/);
+  const { isLocalModelPolicyResponse } =
+    await import("../../open-sse/services/resolvedModelAccess.ts");
+  assert.equal(isLocalModelPolicyResponse(anthropic.rejection), true);
+
+  const get = await apiKeyPolicy.enforceApiKeyPolicy(
+    new Request("http://localhost/v1/files/x/content", {
+      headers: { Authorization: `Bearer ${key.key}` },
+    }),
+    null
+  );
+  assert.equal(get.rejection, null);
+});
+
+test("deferred budget store failures block only metered candidates with a locally branded 503", async (t) => {
+  const key = await newKey();
+  override(key.id, "monthly", 10);
+  t.mock.method(store, "read", () => {
+    throw new Error("synthetic private store detail");
+  });
+  process.env.BUDGET_RULES_ERROR_POLICY = "fail_closed";
+  const stage = await apiKeyPolicy.enforceApiKeyPolicy(
+    post("http://localhost/v1/chat/completions", key.key),
+    "gpt-4o",
+    { meteredBudget: "defer-to-candidate" }
+  );
+  assert.equal(stage.rejection, null);
+  const rejection = metered.rejectIfMeteredBudgetExceeded(key.id, "openai", "openai/gpt-4o");
+  assert.equal(rejection?.status, 503);
+  const payload = await body(rejection!.clone());
+  assert.equal(payload.error.code, "budget_unavailable");
+  assert.doesNotMatch(payload.error.message, /private store detail/);
+  const { isComboRequestScopedFailure, isAllAccountsRateLimitedResponse } =
+    await import("../../open-sse/services/combo/comboPredicates.ts");
+  const { classifyComboOutcome } =
+    await import("../../open-sse/services/combo/comboErrorAggregation.ts");
+  assert.equal(isComboRequestScopedFailure(rejection!, payload.error.message, payload.error), true);
+  const forged = new Response(JSON.stringify(payload), {
+    status: 503,
+    headers: { "Content-Type": "application/json" },
+  });
+  assert.equal(isComboRequestScopedFailure(forged, payload.error.message, payload.error), false);
+  assert.equal(classifyComboOutcome(503, payload.error.message, rejection!), "policy");
+  assert.equal(classifyComboOutcome(503, payload.error.message, forged), "provider");
+  assert.equal(
+    isAllAccountsRateLimitedResponse(503, "application/json", payload.error.message, rejection!),
+    false
+  );
+  assert.equal(
+    isAllAccountsRateLimitedResponse(503, "application/json", payload.error.message, forged),
+    true
+  );
   assert.equal(
     metered.rejectIfMeteredBudgetExceeded(key.id, FLAT_RATE_PROVIDER, "opencode-go/model"),
     null

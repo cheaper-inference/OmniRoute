@@ -66,6 +66,7 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
+  withComboTerminalLocalPolicy,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -143,10 +144,7 @@ import {
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
-import {
-  applyComboTargetExhaustion,
-  markChatGPTSubscriptionSharingQuotaExhaustion,
-} from "./targetExhaustion.ts";
+import { applyComboTargetExhaustion, markQualityPathQuotaExhaustion } from "./targetExhaustion.ts";
 import { isRetryAfterEligibleStatus } from "./unavailableRetryGate.ts";
 import { isRecord } from "./comboData.ts";
 import { createRRDashboardEvents, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
@@ -700,6 +698,7 @@ export async function handleRoundRobinCombo({
   // provider are skipped to avoid the cascade through N same-provider targets.
   const exhaustedProviders = new Set<string>();
   const exhaustedConnections = new Set<string>();
+  const opencodeGoPlanLimitedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
   const quotaShareRefusals = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
@@ -809,7 +808,8 @@ export async function handleRoundRobinCombo({
       const exhaustedSkip = getExhaustedTargetSkipReason(
         target,
         exhaustedProviders,
-        exhaustedConnections
+        exhaustedConnections,
+        opencodeGoPlanLimitedConnections
       );
       if (exhaustedSkip) {
         trace.skip(target, modelStr, "request_exhaustion");
@@ -1083,22 +1083,17 @@ export async function handleRoundRobinCombo({
               // Fix #1707: Set terminal state so the fallback doesn't emit
               // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
               const qualityFailure = classifyQualityFailure(quality);
-              // #23854: a ChatGPT Subscription Sharing quota error frame in a
-              // 200 stream exhausts the connection for the remaining legs.
-              const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
+              // #23854/#25215: a ChatGPT Subscription Sharing quota frame or a masked billing
+              // notice in a 200 response exhausts the connection for the remaining legs.
+              const { quotaExhausted } = await markQualityPathQuotaExhaustion(
+                { provider, connectionId: selectedConnectionIdOf(result) || target.connectionId },
                 {
-                  provider,
-                  connectionId: selectedConnectionIdOf(result) || target.connectionId,
-                },
-                {
-                  status: quality.upstreamFailure?.status ?? qualityFailure.status,
-                  errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
-                  structuredError: quality.upstreamFailure,
-                  sets: {
-                    exhaustedProviders,
-                    exhaustedConnections,
-                    transientRateLimitedProviders,
-                  },
+                  quality,
+                  terminal: qualityValidationFailure(quality).response,
+                  rawModel: parseModel(modelStr).model || modelStr,
+                  profile,
+                  modelStr,
+                  sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
                   log,
                   tag: "COMBO-RR",
                 }
@@ -1119,7 +1114,7 @@ export async function handleRoundRobinCombo({
                   retry,
                   { maxRetries, signal, log },
                   modelStr,
-                  chatGptQuotaFailure
+                  quotaExhausted
                 )
               )
                 continue;
@@ -1137,7 +1132,11 @@ export async function handleRoundRobinCombo({
               })
             ) {
               log.warn("COMBO-RR", `${modelStr} ${AGENTIC_STALL_COMBO_REASON}`);
-              rrEvents.failed(AGENTIC_STALL_COMBO_REASON, Date.now() - startTime);
+              rrEvents.failed(
+                AGENTIC_STALL_COMBO_REASON,
+                Date.now() - startTime,
+                selectedConnectionIdOf(result)
+              );
               recordComboRequest(combo.name, modelStr, {
                 success: false,
                 latencyMs: Date.now() - startTime,
@@ -1411,7 +1410,8 @@ export async function handleRoundRobinCombo({
           const isAllAccountsRateLimited = isAllAccountsRateLimitedResponse(
             result.status,
             result.headers?.get("content-type") ?? null,
-            errorText
+            errorText,
+            result
           );
 
           const targetFailure = applyComboTargetExhaustion(target, {
@@ -1422,7 +1422,12 @@ export async function handleRoundRobinCombo({
             isTokenLimitBreach,
             allAccountsRateLimited: isAllAccountsRateLimited,
             requestScopedFailure: scopedFailure,
-            sets: { exhaustedProviders, exhaustedConnections, transientRateLimitedProviders },
+            sets: {
+              exhaustedProviders,
+              exhaustedConnections,
+              transientRateLimitedProviders,
+              opencodeGoPlanLimitedConnections,
+            },
             log,
             tag: "COMBO-RR",
             exhaustedLogLevel: "debug",
@@ -1550,7 +1555,7 @@ export async function handleRoundRobinCombo({
             model: modelStr,
             status: result.status,
             error: errorText || String(result.status),
-            kind: classifyComboOutcome(result.status, errorText),
+            kind: classifyComboOutcome(result.status, errorText, result),
             code: structuredError?.code,
           });
           fallbackCount++;
@@ -1694,12 +1699,16 @@ export async function handleRoundRobinCombo({
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
     log.warn("COMBO-RR", `All models failed | ${msg} (${retryHuman})`);
     finalizeTrace();
-    return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
+    return withComboTerminalLocalPolicy(
+      unavailableResponse(status, msg, earliestRetryAfter, retryHuman),
+      rrOutcomes
+    );
   }
 
   log.warn("COMBO-RR", `All models failed | ${msg}`);
   finalizeTrace();
-  return errorResponse(status, msg, {
-    code: resolveComboTerminalCode(rrOutcomes, status),
-  });
+  return withComboTerminalLocalPolicy(
+    errorResponse(status, msg, { code: resolveComboTerminalCode(rrOutcomes, status) }),
+    rrOutcomes
+  );
 }

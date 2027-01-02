@@ -8,10 +8,12 @@ import type { PendingUsageTokens } from "./storedUsageEvidence";
  * @module lib/usage/usageHistory
  */
 
+import { isCallLogContentOff, type CallLogContentScope } from "../db/callLogContentSwitch";
 import { getDbInstance } from "../db/core";
 import type { UsageEntry } from "./usageEntry";
 export type { UsageEntry } from "./usageEntry";
 import { normalizePayloadForLog, protectPayloadForLog } from "../logPayloads";
+import { getVerifiedEndUserId } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import {
   redactUrlQuerySecrets,
   sanitizeErrorMessage,
@@ -48,6 +50,7 @@ import {
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
 import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
+import { enqueueUsageWrite, isUsageBatchWriteEnabled } from "./usageBatchWriter";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -999,16 +1002,26 @@ function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext[
   }
 }
 
+/** A request whose Logging switches are off keeps its usage row, without the verified subject. */
+function getLoggableEndUserId(apiKeyId: string | null, scope: CallLogContentScope) {
+  const endUserId = getVerifiedEndUserId(apiKeyId);
+  return endUserId && !isCallLogContentOff(scope) ? endUserId : null;
+}
+
 function resolveUsageAttribution(entry: UsageEntry) {
   const apiKeyContext = getCallLogApiKeyContext();
   const mediaWrites = apiKeyContext?.mediaWrites;
+  const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
+  const connectionId =
+    entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined);
   observeMediaUsage(entry, mediaWrites);
   return {
     ...entry,
     timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyId,
     apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
-    connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
+    endUserId: getLoggableEndUserId(apiKeyId, { ...entry, connectionId }),
+    connectionId,
   };
 }
 
@@ -1042,7 +1055,8 @@ export async function saveRequestUsage(entry: UsageEntry, options: SaveRequestUs
       const sessionTurn = agentSession ? await loggableSessionTurn(frozenEntry) : null;
       writeOptions = { ...options, agentSession, sessionTurn };
     }
-    attemptWrite(frozenEntry, writeOptions);
+    if (isUsageBatchWriteEnabled()) enqueueUsageWrite(frozenEntry, writeOptions);
+    else attemptWrite(frozenEntry, writeOptions);
   } catch (error) {
     if (!isWriteLockError(error)) {
       console.error("Failed to save usage stats:", error);
@@ -1157,6 +1171,13 @@ export async function getModelLatencyStats(
   if (options.model) {
     conditions.push("model = @model");
     queryParams.model = options.model;
+  }
+  // Opt-in: a provider bad minute (429, 408, 5xx) is not evidence about the model, so it
+  // stays out of the reliability stats. Rows with no status keep counting.
+  if (/^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_STATS_SKIP_PROVIDER_MOMENT?.trim() ?? "")) {
+    conditions.push(
+      "(COALESCE(success, 1) != 0 OR status IS NULL OR (CAST(status AS INTEGER) NOT IN (408, 429) AND CAST(status AS INTEGER) < 500))"
+    );
   }
 
   const rows = db

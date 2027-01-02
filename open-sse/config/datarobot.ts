@@ -42,6 +42,19 @@ export function buildDataRobotChatUrl(value: string | null | undefined): string 
   return `${normalized}${DATAROBOT_API_V2_SEGMENT}${DATAROBOT_LLMGW_CHAT_PATH}`;
 }
 
+/**
+ * The catalog lives under the same `/api/v2` root as chat. Accepts the bare host, the API root,
+ * the gateway URL and the chat URL. A path that is none of those keeps its previous address.
+ */
+function resolveCatalogBasePath(basePath: string): string {
+  if (!basePath) return DATAROBOT_API_V2_SEGMENT;
+  const apiRoot = basePath.replace(/\/genai\/llmgw(?:\/chat(?:\/completions)?)?$/i, "");
+  if (/\/api\/v2$/i.test(apiRoot)) return apiRoot;
+  return basePath.includes(DATAROBOT_API_V2_SEGMENT)
+    ? basePath.replace(/\/api\/v2.*$/i, "")
+    : basePath;
+}
+
 export function buildDataRobotCatalogUrl(value: string | null | undefined): string | null {
   const normalized = normalizeDataRobotBaseUrl(value);
 
@@ -50,15 +63,7 @@ export function buildDataRobotCatalogUrl(value: string | null | undefined): stri
   }
 
   const parsed = new URL(normalized);
-  let basePath = stripTrailingSlashes(parsed.pathname);
-
-  if (/\/api\/v2\/genai\/llmgw\/chat\/completions$/i.test(basePath)) {
-    basePath = basePath.replace(/\/chat\/completions$/i, "");
-  } else if (/\/api\/v2\/genai\/llmgw$/i.test(basePath)) {
-    // Keep path as-is.
-  } else if (basePath.includes(DATAROBOT_API_V2_SEGMENT)) {
-    basePath = basePath.replace(/\/api\/v2.*$/i, "");
-  }
+  const basePath = resolveCatalogBasePath(stripTrailingSlashes(parsed.pathname));
 
   const catalogPath = `${basePath}${DATAROBOT_LLMGW_CATALOG_PATH}`.replace(/\/{2,}/g, "/");
   parsed.pathname = catalogPath;

@@ -30,35 +30,30 @@ describe("Claude tool name casing preservation (#11487)", () => {
   });
 
   it("restores mapped lowercase tools when toolNameMap was recorded from request", () => {
-    const reqBody = {
-      tools: [
-        { name: "bash" },
-        { name: "read" },
-      ],
+    const reqBody: Record<string, unknown> = {
+      tools: [{ name: "bash" }, { name: "read" }],
     };
     remapToolNamesInRequest(reqBody);
-    const map = (reqBody as Record<string, unknown>)._toolNameMap as Map<string, string>;
+    const map = reqBody._toolNameMap;
+    assert.deepEqual(
+      map,
+      new Map([
+        ["Bash", "bash"],
+        ["Read", "read"],
+      ])
+    );
 
     assert.equal(restoreClaudeToolName("Bash", map), "bash");
     assert.equal(restoreClaudeToolName("Read", map), "read");
   });
 
   it("remaps TitleCase to lowercase in response JSON when forceLowercase is true", () => {
-    const responseChunk = JSON.stringify({
-      choices: [
-        {
-          delta: {
-            tool_calls: [
-              { function: { name: "Bash" } },
-              { function: { name: "Write" } },
-            ],
-          },
-        },
-      ],
+    const chunk = (names: string[]) => ({
+      choices: [{ delta: { tool_calls: names.map((name) => ({ function: { name } })) } }],
     });
+    const responseChunk = JSON.stringify(chunk(["Bash", "Write"]));
     const processed = remapToolNamesInResponse(responseChunk, true);
-    const parsed = JSON.parse(processed);
-    assert.equal(parsed.choices[0].delta.tool_calls[0].function.name, "bash");
-    assert.equal(parsed.choices[0].delta.tool_calls[1].function.name, "write");
+    const parsed: unknown = JSON.parse(processed);
+    assert.deepEqual(parsed, chunk(["bash", "write"]));
   });
 });

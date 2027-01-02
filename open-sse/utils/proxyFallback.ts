@@ -10,6 +10,7 @@
 
 import { fetch as undiciFetch } from "undici";
 import { createProxyDispatcher, normalizeProxyUrl } from "./proxyDispatcher.ts";
+import { withProxyScheme } from "./proxyEnvScheme.ts";
 import { resolveProxyForScopeFromRegistry, listProxies } from "@/lib/db/proxies";
 import { listOneproxyProxies } from "@/lib/db/oneproxy";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
@@ -143,7 +144,7 @@ function resolveEnvProxyUrl(targetUrl: string): string | null {
 
   if (!proxyUrl) return null;
   try {
-    return normalizeProxyUrl(proxyUrl, "environment proxy");
+    return normalizeProxyUrl(withProxyScheme(proxyUrl), "environment proxy");
   } catch {
     return null;
   }

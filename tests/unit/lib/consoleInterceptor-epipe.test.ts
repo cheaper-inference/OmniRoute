@@ -211,16 +211,17 @@ test("the stdio guard is installed even when file logging is disabled (#8181)", 
 test("reset() removes the stream listeners and restores the original console methods", () => {
   __consoleInterceptorInternals.reset();
   const baselineErrListeners = process.stderr.listenerCount("error");
-  const pristineConsoleError = console.error;
+  const methods = ["log", "info", "warn", "error", "debug"] as const;
+  const originals = methods.map((method) => console[method]);
 
-  initConsoleInterceptor();
-  assert.notEqual(
-    console.error,
-    pristineConsoleError,
-    "sanity: init must actually patch console.error"
-  );
-
-  __consoleInterceptorInternals.reset();
+  try {
+    initConsoleInterceptor();
+    methods.forEach((method, index) => {
+      assert.notEqual(console[method], originals[index], "patch console." + method);
+    });
+  } finally {
+    __consoleInterceptorInternals.reset();
+  }
 
   assert.equal(
     process.stderr.listenerCount("error"),
@@ -228,12 +229,9 @@ test("reset() removes the stream listeners and restores the original console met
     "reset() must remove the listeners it added — otherwise repeated init across test files " +
       "under --test-isolation=none accumulates listeners"
   );
-  assert.equal(
-    console.error,
-    pristineConsoleError,
-    "reset() must restore the original console.error — 136 test sites mock console, and a " +
-      "leaked patched method would be captured by their save/restore"
-  );
+  methods.forEach((method, index) => {
+    assert.equal(console[method], originals[index], "restore console." + method);
+  });
 });
 
 test("re-init after reset() does not double-register stream listeners", () => {

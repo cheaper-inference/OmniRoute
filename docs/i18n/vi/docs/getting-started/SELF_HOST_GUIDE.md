@@ -39,7 +39,7 @@ OmniRoute gửi một `docker-compose.yml` phức tạp với các cấu hình (
 
 - Docker Engine 24 + (hoặc Docker Desktop 4.30 +) với plugin Compose v2.
 - ~ 2 GB RAM miễn phí (xem [Định cỡ](#sizing-the-container) ).
-- Khóa API của nhà cung cấp từ bất kỳ nhà cung cấp được hỗ trợ nào (OpenAI, Anthropic, Google hoặc một trong [78 nhà cung cấp có quyền truy cập miễn phí](./FREE-TIERS-GUIDE.md) ).
+- Khóa API của nhà cung cấp từ bất kỳ nhà cung cấp được hỗ trợ nào (OpenAI, Anthropic, Google hoặc một trong [79 nhà cung cấp có quyền truy cập miễn phí](./FREE-TIERS-GUIDE.md) ).
 
 Không cần chuỗi công cụ xây dựng, không cần Nút, không cần bản sao git: bạn tải xuống hai tệp (tệp soạn thảo và mẫu env, Bước 1) và hình ảnh sẽ được kéo.
 
@@ -128,7 +128,7 @@ Cả ba đều gắn kết với** chỉ lặp lại** theo mặc định. Redis
 http://127.0.0.1:20128/v1
 ```
 
-Để lựa chọn nhà cung cấp, hãy xem [Hướng dẫn về bậc miễn phí](./FREE-TIERS-GUIDE.md) — OmniRoute đặt 78 nhà cung cấp có quyền truy cập miễn phí sau một điểm cuối, để bạn có thể chạy `model: "auto"` để chọn tùy chọn miễn phí tốt nhất cho mỗi yêu cầu.
+Để lựa chọn nhà cung cấp, hãy xem [Hướng dẫn về bậc miễn phí](./FREE-TIERS-GUIDE.md) — OmniRoute đặt 79 nhà cung cấp có quyền truy cập miễn phí sau một điểm cuối, để bạn có thể chạy `model: "auto"` để chọn tùy chọn miễn phí tốt nhất cho mỗi yêu cầu.
 
 ---
 
@@ -313,6 +313,6 @@ Trước khi bạn tiếp xúc ngoài loopback:
 
 - [Docker Hướng dẫn](../guides/DOCKER_GUIDE.md) hồ sơ —, Caddy HTTPS, đường hầm, thẻ hình ảnh
 - Hướng dẫn [bắt đầu nhanh](./QUICK-START.md) — 3 phút cho người dùng lần đầu
-- [Hướng dẫn về bậc miễn phí](./FREE-TIERS-GUIDE.md) cho các nhà cung cấp — 78 với quyền truy cập miễn phí
+- [Hướng dẫn về bậc miễn phí](./FREE-TIERS-GUIDE.md) cho các nhà cung cấp — 79 với quyền truy cập miễn phí
 - [Hướng dẫn nhà cung cấp](./PROVIDERS-GUIDE.md) — kết nối và định cấu hình nhà cung cấp
 - [Khắc phục sự cố](../guides/TROUBLESHOOTING.md) — giải quyết vấn đề sâu hơn

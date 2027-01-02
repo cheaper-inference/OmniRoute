@@ -7,7 +7,7 @@
  *
  * Classification (every api_keys column and every key-linked table is accounted for):
  *   identity  — id, name, key, key_hash, key_prefix, machine_id, created_at, source
- *   history   — last_used_at
+ *   history   — last_used_at, ban_reason, banned_at
  *   lifecycle — revoked_at, expires_at (plus is_active / is_banned policy flags)
  *   policy    — API_KEY_POLICY_FIELDS in fieldParsing.ts
  *   related configuration — key_group_members, domain_budgets, api_key_quota_limits,
@@ -66,7 +66,7 @@ export const API_KEY_IDENTITY_COLUMNS = [
   "created_at",
   "source",
 ] as const;
-export const API_KEY_HISTORY_COLUMNS = ["last_used_at"] as const;
+export const API_KEY_HISTORY_COLUMNS = ["last_used_at", "ban_reason", "banned_at"] as const;
 export const API_KEY_LIFECYCLE_COLUMNS = ["revoked_at", "expires_at"] as const;
 
 export const API_KEY_POLICY_COLUMNS = API_KEY_POLICY_FIELDS.map((spec) => spec.column);

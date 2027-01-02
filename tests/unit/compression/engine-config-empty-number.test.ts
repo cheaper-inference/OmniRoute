@@ -39,6 +39,16 @@ describe("engine config emptied numbers", () => {
     assert.deepEqual(body, { minSavingsThreshold: 0 });
   });
 
+  it("floors a Lite cap while retaining the stored switch and excluding unrelated fields", () => {
+    const body = buildEngineDetailUpdate(
+      "lite",
+      { maxToolLength: 10 },
+      { maxToolLength: 15.9 },
+      { compressToolResults: false, extra: 42 }
+    );
+    assert.deepEqual(body, { compressToolResults: false, maxToolLength: 15 });
+  });
+
   it("maps the emptied Lite cap to null so the stored cap is dropped", () => {
     const saved: Settings = { compressToolResults: true, maxToolLength: 8000 };
     const body = buildEngineDetailUpdate(

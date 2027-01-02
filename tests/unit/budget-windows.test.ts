@@ -30,3 +30,13 @@ test("December monthly reset rolls into January", () => {
   assert.equal(windowStartMs("monthly", dec), Date.UTC(2026, 11, 1));
   assert.equal(windowResetMs("monthly", dec), Date.UTC(2027, 0, 1));
 });
+
+test("the reset becomes the next start at midnight on Monday, January 1", () => {
+  const boundary = Date.UTC(2024, 0, 1);
+  for (const period of ["daily", "weekly", "monthly"] as const) {
+    assert.equal(windowResetMs(period, boundary - 1), boundary);
+    assert.equal(windowStartMs(period, boundary), boundary);
+    const next = windowResetMs(period, boundary);
+    assert.ok(next !== null && next > boundary);
+  }
+});

@@ -132,12 +132,7 @@ export class CodexCloudAgent extends CloudAgentBase {
       throw new Error(`Codex Cloud send message failed: ${response.status} ${error}`);
     }
 
-    return {
-      id: this.generateActivityId(),
-      type: "message",
-      content: message,
-      timestamp: new Date().toISOString(),
-    };
+    return this.createMessageActivity(message);
   }
 
   async listSources(

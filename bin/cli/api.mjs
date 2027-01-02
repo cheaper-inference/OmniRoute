@@ -12,8 +12,11 @@ import {
 } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
+import { runningServerPorts } from "./utils/serverPorts.mjs";
 import { noticeOnce, typedConnection } from "./connection.mjs";
 import { t } from "./i18n.mjs";
+import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
+import { httpTimeoutFromEnv } from "./utils/timeoutMs.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
@@ -42,7 +45,11 @@ export const RETRY_DEFAULTS = Object.freeze({
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
 // The server, or a proxy in front of it, may have finished the write before answering these.
 const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
+// A later 425 or 503 may follow the work: a combo answers 503 after it has tried its models.
+const WRITE_REPLAY_WINDOW_MS = 30_000;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+// Node's fetch gives up after this long without response headers, whatever timeout is set here.
+const NODE_HEADERS_TIMEOUT_MS = 300_000;
 
 /**
  * The context somebody asked for: the caller, or whoever typed --context. Commander copies
@@ -157,17 +164,18 @@ export async function isServerRunning(opts = {}) {
 
 /**
  * True when the command targets the server of this machine. Only then may it continue on this
- * machine's database. A loopback address on any other port can be a tunnel to another server, so
- * it is not local.
+ * machine's database, or sign in with the machine token. A loopback address on any other port can
+ * be a tunnel to another server, so it is not local.
  */
 export function isLocalServer(opts = {}) {
   const baseUrl = getBaseUrl(opts);
   if (!isLoopbackUrl(baseUrl)) return false;
   const { port, protocol } = new URL(baseUrl);
-  return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
+  const target = port || (protocol === "https:" ? "443" : "80");
+  return localServerPorts().includes(target) || runningServerPorts().includes(target);
 }
 
-/** The machine-derived token is valid only for the local loopback server. */
+/** An address of this machine. isLocalServer tells if the server of this machine is there. */
 export function isLoopbackUrl(value) {
   try {
     const hostname = new URL(value).hostname.replace(/^\[|\]$/g, "").toLowerCase();
@@ -251,16 +259,17 @@ export async function buildHeaders(opts) {
   if (auth && !headers.has("authorization")) {
     setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
-  // Inject the machine-derived credential only for an explicit local loopback
-  // destination. Remote contexts and absolute remote URLs use scoped access
-  // tokens and must never receive this machine-bound local credential.
+  // Inject the machine-derived credential only for the server of this machine. Remote contexts
+  // and absolute remote URLs use scoped access tokens and must never receive this machine-bound
+  // local credential. A token that somebody sets goes to any address of this machine.
   if (!isLoopbackUrl(destinationUrl)) {
     headers.delete(CLI_TOKEN_HEADER);
-  } else {
-    const cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
-    if (cliToken && !headers.has(CLI_TOKEN_HEADER)) {
-      setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
+  } else if (!headers.has(CLI_TOKEN_HEADER)) {
+    let cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN;
+    if (cliToken == null && isLocalServer({ baseUrl: destinationUrl })) {
+      cliToken = await getCliToken();
     }
+    if (cliToken) setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
   }
   if (opts.idempotencyKey && !headers.has("idempotency-key")) {
     headers.set("idempotency-key", opts.idempotencyKey);
@@ -302,15 +311,16 @@ export function computeBackoff(attempt, retryAfterHeader, defaults = RETRY_DEFAU
   return Math.max(0, exp + jitter);
 }
 
-export function shouldRetryStatus(status, method, opts = {}) {
+/** `waitedMs` is the time from sending this try to its answer. */
+export function shouldRetryStatus(status, method, opts = {}, waitedMs = 0) {
   if (opts.retry === false) return false;
   const list = opts.retryableStatuses || RETRY_DEFAULTS.retryableStatuses;
   if (!list.includes(status)) return false;
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
-  if (isUnsafeToReplay(method, opts) && AMBIGUOUS_ON_MUTATION.has(status)) return false;
-  return true;
+  if (!isUnsafeToReplay(method, opts)) return true;
+  return !AMBIGUOUS_ON_MUTATION.has(status) && waitedMs < WRITE_REPLAY_WINDOW_MS;
 }
 
 /** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
@@ -380,6 +390,9 @@ function timeoutReason() {
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
+  if (!timeoutMs || timeoutMs >= NODE_HEADERS_TIMEOUT_MS) {
+    init = { ...init, dispatcher: longWaitDispatcher() };
+  }
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(timeoutReason()), timeoutMs);
@@ -400,17 +413,18 @@ export async function apiFetch(path, opts = {}) {
   // redirect must never turn the loopback machine credential into an outbound
   // secret, so fail redirects whenever this header is present.
   const redirect = headers.has(CLI_TOKEN_HEADER) ? "error" : opts.redirect;
-  const timeout =
-    opts.timeout ?? (Number.parseInt(process.env.OMNIROUTE_HTTP_TIMEOUT_MS || "", 10) || 30000);
+  const timeout = opts.timeout ?? httpTimeoutFromEnv() ?? 30000;
   const maxAttempts = opts.retry === false ? 1 : (opts.retryMax ?? RETRY_DEFAULTS.maxAttempts);
   const verbose = opts.verbose ?? process.env.OMNIROUTE_VERBOSE === "1";
 
   let lastErr;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      const sentAt = performance.now();
       const res = await fetchOnce(url, { method, headers, body, redirect }, timeout, opts.signal);
       if (res.ok) return enrichResponse(res, opts);
-      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts)) {
+      const waitedMs = performance.now() - sentAt;
+      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts, waitedMs)) {
         const delay = computeBackoff(attempt, res.headers.get("retry-after"));
         if (verbose) {
           process.stderr.write(

@@ -24,31 +24,12 @@
     },
     {
       "name": "pt_amenities",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:claro|com certeza|fico feliz em ajudar|seria um prazer|sem problemas|fique à vontade|fique a vontade|não se preocupe|nao se preocupe)(?![\\p{L}\\p{N}_])[!,.\\s]*",
+      "pattern": "(?<![\\p{L}\\p{N}_])(?:claro|com certeza|fico feliz em ajudar|seria um prazer|fique à vontade|fique a vontade)(?![\\p{L}\\p{N}_])[!,.\\s]*",
       "replacement": "",
       "context": "assistant",
       "category": "filler",
       "minIntensity": "lite",
       "description": "Assistant amenities that add no technical value",
-      "flags": "giu"
-    },
-    {
-      "name": "pt_hedging",
-      "pattern": "\\b(?:eu acho que|eu acredito que|parece que|talvez|provavelmente|possivelmente|aparentemente)\\b\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "description": "Uncertainty hedging — if uncertain, state the fact directly"
-    },
-    {
-      "name": "pt_hesitations",
-      "pattern": "(?<![\\p{L}\\p{N}_])(?:talvez valha a pena|seria interessante considerar|pode ser que|não sei se|a depender do caso)(?![\\p{L}\\p{N}_])\\s*",
-      "replacement": "",
-      "context": "all",
-      "category": "filler",
-      "minIntensity": "lite",
-      "description": "Extended hesitation phrases common in PT-BR technical writing",
       "flags": "giu"
     },
     {
@@ -91,7 +72,7 @@
     },
     {
       "name": "pt_qualifiers",
-      "pattern": "\\b(?:um pouco|meio que|tipo assim|de certa forma|mais ou menos|de alguma forma|de alguma maneira)\\b\\s*",
+      "pattern": "\\b(?:um pouco|tipo assim)\\b\\s*",
       "replacement": "",
       "context": "all",
       "category": "filler",

@@ -39,7 +39,7 @@ OmniRoute piegādā izsmalcinātu `docker-compose.yml` ar profiliem (`base`, `we
 
 - Docker Engine 24 + (vai Docker Desktop 4.30 +) ar spraudni Compose v2.
 - ~ 2 GB RAM bezmaksas (skatiet [Izmēru noteikšana](#sizing-the-container) ).
-- Pakalpojumu sniedzēja API atslēga no jebkura atbalstīta pakalpojumu sniedzēja (OpenAI, Anthropic, Google vai kāda no [78 pakalpojumu sniedzējiem ar bezmaksas piekļuvi](./FREE-TIERS-GUIDE.md) ).
+- Pakalpojumu sniedzēja API atslēga no jebkura atbalstīta pakalpojumu sniedzēja (OpenAI, Anthropic, Google vai kāda no [79 pakalpojumu sniedzējiem ar bezmaksas piekļuvi](./FREE-TIERS-GUIDE.md) ).
 
 Nav nepieciešams veidošanas rīkķēdes, nav mezgla, nav nepieciešams git klons: jūs lejupielādējat divus failus (rakstīšanas fails un env veidne, 1. darbība), un attēls tiek izvilkts.
 
@@ -128,7 +128,7 @@ Visi trīs saistās ar** tikai atpakaļcilpas** pēc noklusējuma. Redis ir** n�
 http://127.0.0.1:20128/v1
 ```
 
-Informāciju par pakalpojumu sniedzēja izvēli skatiet [bezmaksas līmeņu rokasgrāmatā.](./FREE-TIERS-GUIDE.md) — OmniRoute aiz viena galapunkta novieto 78 pakalpojumu sniedzējus ar brīvu piekļuvi, lai jūs varētu palaist `model: "auto"`, lai izvēlētos labāko bezmaksas iespēju katram pieprasījumam.
+Informāciju par pakalpojumu sniedzēja izvēli skatiet [bezmaksas līmeņu rokasgrāmatā.](./FREE-TIERS-GUIDE.md) — OmniRoute aiz viena galapunkta novieto 79 pakalpojumu sniedzējus ar brīvu piekļuvi, lai jūs varētu palaist `model: "auto"`, lai izvēlētos labāko bezmaksas iespēju katram pieprasījumam.
 
 ---
 
@@ -313,6 +313,6 @@ Pilnu piegādes ķēdes/attēla/atkarības audita dimensiju skatiet [SECURITY.md
 
 - [Docker Guide](../guides/DOCKER_GUIDE.md) — profili, Caddy HTTPS, tuneļi, attēlu atzīmes
 - [Quick Start](./QUICK-START.md) — 3 minūšu ceļš pirmreizējiem lietotājiem
-- [Bezmaksas līmeņu rokasgrāmata](./FREE-TIERS-GUIDE.md) — 78 pakalpojumu sniedzējiem ar bezmaksas piekļuvi
+- [Bezmaksas līmeņu rokasgrāmata](./FREE-TIERS-GUIDE.md) — 79 pakalpojumu sniedzējiem ar bezmaksas piekļuvi
 - [Pakalpojumu sniedzēju rokasgrāmata](./PROVIDERS-GUIDE.md) — pakalpojumu sniedzēju savienošanai un konfigurēšanai
 - [Problēmu novēršana](../guides/TROUBLESHOOTING.md) — dziļākas problēmas risinājums

@@ -4,7 +4,7 @@
 
 ---
 
-> Model Context Protocol-server met 129 tools voor routering, cache, compressie, geheugen, skills, proxy, pool, Radar en contextbronbewerkingen.
+> Model Context Protocol-server met 133 tools voor routering, cache, compressie, geheugen, skills, proxy, pool, Radar en contextbronbewerkingen.
 >
 > Bron van waarheid: `open-sse/mcp-server/server.ts` telt verschillende gereedschapsnamen met `countUniqueMcpTools()`. Het voegt zich bij de canonieke definities in `schemas/tools.ts` met de modules geheugen, vaardigheden, agentvaardigheden, GitHub vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus, compressie en Rosebud. Een tool gedefinieerd in meer dan één module telt één keer mee. Voor het huidige nummer voert u `npm run facts -- --key=code.mcpTools` uit vanuit een bronafhandeling.
 
@@ -434,7 +434,7 @@ Registers voor MCP-tools, prompts en resources kunnen beschrijvingen tijdens reg
 
 Beschrijvingcompressie verkleint de metadata van elke tool; **reductie van toolcardinaliteit** gaat nog een stap verder door te verminderen _hoeveel_ tools überhaupt worden aangekondigd. Door minder tools in het `tools/list`-manifest te publiceren, dalen de tokenkosten per aanvraag die het model van de client voor de toolcatalogus betaalt ("laag 5"-compressie). De implementatie is een zuiver, statusloos filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), dat is geïntegreerd in de registratielus in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd wanneer ten minste één van twee omgevingsvariabelen is ingesteld; als geen van beide is ingesteld, worden alle 129 tools ongewijzigd aangekondigd.
+**Opt-in, standaard uitgeschakeld.** Het filter wordt alleen uitgevoerd wanneer ten minste één van twee omgevingsvariabelen is ingesteld; als geen van beide is ingesteld, worden alle 133 tools ongewijzigd aangekondigd.
 
 | Variabele        | Modus                                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------- |

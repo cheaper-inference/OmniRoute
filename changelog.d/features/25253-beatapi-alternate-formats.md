@@ -1,0 +1,1 @@
+- **feat(providers):** add BeatAPI (`beatapi`) `alternateFormats` for OpenAI Responses (`/v1/responses`) and native Anthropic Messages (`/v1/messages` with `preserveThinkingSignatures: true`), and probe authenticated `GET /v1/tasks?limit=1` for API key validation ([#25253](https://github.com/cheaper-inference/OmniRoute/pull/25253)) — thanks @erickkkyt

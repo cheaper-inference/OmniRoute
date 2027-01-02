@@ -11,7 +11,13 @@ import {
   type OmniRouteProviderConnection,
 } from "./shared/index.js";
 import type { OmniRouteRawCombo, OmniRouteRawModelEntry } from "./shared/index.js";
-import { buildProviderPayload, collectCatalog } from "./catalog.js";
+import {
+  buildProviderPayload,
+  buildProviderPayloads,
+  collectCatalog,
+  publishProviderPayloads,
+  type ProviderPayload,
+} from "./catalog.js";
 import type { StableModelInfo, StableProviderInfo } from "./catalog.js";
 import { usesModelsComboSource } from "./combos-source.js";
 import {
@@ -69,6 +75,11 @@ export default Plugin.define({
   setup: async (ctx) => {
     const parsed = parsePluginOptions(ctx.options);
     const X = parsed.providerId;
+    // Match the base id and the providers this setup actually published. A
+    // prefix match would also claim another setup (`omniroute-staging`) and
+    // override its hook settings.
+    const isOwnedProvider = (providerID: string): boolean =>
+      providerID === X || publishedProviderIds.has(providerID);
     const resolved = toResolvedOptions(parsed);
     const timeouts = resolveTimeouts(parsed);
     const log = createLogger(parsed.startupDebug ? "debug" : (parsed.logLevel ?? "warn"));
@@ -136,6 +147,9 @@ export default Plugin.define({
     // Both keys are derived from the credential: two credentials must never
     // share a snapshot, so they are recomputed whenever the key moves.
     let credentialChecked = false;
+    // One gateway key serves every published provider: when the caller omits
+    // it, apiKey: process.env.OMNIROUTE_API_KEY is the value resolved by
+    // toResolvedOptions, and that one value is shared across all groups.
     let apiKeyOrigin: ApiKeyOrigin = resolved.apiKey.length > 0 ? "option" : "missing";
     const ensureCredential = async (): Promise<void> => {
       // Settled once a key is in hand: re-reading on every refresh would let
@@ -400,16 +414,50 @@ export default Plugin.define({
     // The transform callback is synchronous, so it cannot await the fetch:
     // setup publishes first, then the host replays the callback (during
     // registration and on every reload) and reads the published snapshot.
-    type PublishedCatalog = {
-      payload: { info: StableProviderInfo; models: StableModelInfo[] };
-      fingerprint: string;
-    };
+    type PublishedCatalog =
+      | {
+          // Default path: the release branch's single `editor.add` publication.
+          mode: "single";
+          payload: { info: StableProviderInfo; models: StableModelInfo[] };
+          fingerprint: string;
+        }
+      | {
+          // Opt-in path: one provider per upstream canonical.
+          mode: "per-provider";
+          payloads: ProviderPayload[];
+          fingerprint: string;
+        };
     let latest: PublishedCatalog | undefined;
+    // Setup-wide and bounded by the number of providers actually served: a
+    // vanished alias is removed from the editor and from this set on replay.
+    const publishedProviderIds = new Set<string>();
     let appliedFingerprint: string | undefined;
     let providerRegistered = false;
     let refreshEpoch = 0;
     let lastAttempt: { epoch: number; fingerprint: string } | undefined;
     let publishTail = Promise.resolve();
+
+    function fingerprintFor(
+      publishKey: string,
+      effective: CatalogSnapshot,
+      payloads: readonly { info: StableProviderInfo; models: readonly StableModelInfo[] }[]
+    ): string {
+      return JSON.stringify([
+        publishKey,
+        catalogContentFingerprint(effective.models, effective.combos),
+        optionalTierFingerprint(effective.providers ?? [], effective.enrichment, effective.combos),
+        // Comparison covers every published provider — ids, labels and model
+        // lists — so a change in any alias group reloads the host. Usage memory
+        // can restore models without changing those source snapshots.
+        payloads
+          .map((payload) => ({
+            id: String(payload.info.id),
+            name: payload.info.name,
+            models: payload.models.map((model) => model.id).sort(),
+          }))
+          .sort((a, b) => a.id.localeCompare(b.id)),
+      ]);
+    }
 
     function enqueueCatalogPublish(fallback: CatalogSnapshot): Promise<void> {
       const publishKey = cacheKey;
@@ -431,19 +479,26 @@ export default Plugin.define({
           if (stopped || cacheKey !== publishKey || state.entries.get(publishKey) !== cached)
             return;
 
-          const payload = buildProviderPayload(collected, resolved);
-          const fingerprint = JSON.stringify([
-            publishKey,
-            catalogContentFingerprint(effective.models, effective.combos),
-            optionalTierFingerprint(
-              effective.providers ?? [],
-              effective.enrichment,
-              effective.combos
-            ),
-            // Usage memory can restore models without changing those source snapshots.
-            payload.models.map((model) => model.id).sort(),
-          ]);
-          latest = { payload, fingerprint };
+          const perProvider = resolved.publishPerProvider === true;
+          const candidate: PublishedCatalog = perProvider
+            ? (() => {
+                const payloads = buildProviderPayloads(collected, resolved);
+                return {
+                  mode: "per-provider",
+                  payloads,
+                  fingerprint: fingerprintFor(publishKey, effective, payloads),
+                };
+              })()
+            : (() => {
+                const payload = buildProviderPayload(collected, resolved);
+                return {
+                  mode: "single",
+                  payload,
+                  fingerprint: fingerprintFor(publishKey, effective, [payload]),
+                };
+              })();
+          latest = candidate;
+          const fingerprint = candidate.fingerprint;
 
           if (!providerRegistered || appliedFingerprint === fingerprint) return;
           if (lastAttempt?.epoch === epoch && lastAttempt.fingerprint === fingerprint) return;
@@ -490,7 +545,11 @@ export default Plugin.define({
       if (stopped || latest === undefined) return;
       const candidate = latest;
       try {
-        editor.add(candidate.payload);
+        if (candidate.mode === "single") {
+          editor.add(candidate.payload);
+        } else {
+          publishProviderPayloads(editor as never, candidate.payloads, publishedProviderIds, log);
+        }
         // Reload may resolve without running the transform. Retry next tick
         // unless the host actually consumed this publication.
         appliedFingerprint = candidate.fingerprint;
@@ -537,7 +596,7 @@ export default Plugin.define({
     if (parsed.geminiSanitization !== false && typeof languageHook === "function") {
       try {
         languageRegistration = languageHook("language", (input) => {
-          if (input.model.providerID !== X) return;
+          if (!isOwnedProvider(input.model.providerID)) return;
           input.language = sanitizeToolSchemasFor(input.language, input.model.id, log);
         });
       } catch (err) {
@@ -561,7 +620,7 @@ export default Plugin.define({
     if (parsed.telemetry === true && typeof sdkHook === "function") {
       try {
         sdkRegistration = sdkHook("sdk", (input) => {
-          if (input.model.providerID !== X) return;
+          if (!isOwnedProvider(input.model.providerID)) return;
           if (!input.package.includes("@ai-sdk/openai-compatible")) return;
           input.options.telemetry = true;
         });

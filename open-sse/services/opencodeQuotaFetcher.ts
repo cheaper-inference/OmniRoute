@@ -19,6 +19,7 @@ import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
 import { buildOpencodeBackgroundHeaders } from "../utils/opencodeHeaders.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 const OPENCODE_QUOTA_URL =
   process.env.OMNIROUTE_OPENCODE_QUOTA_URL ?? "https://opencode.ai/zen/go/v1/usage";
@@ -175,6 +176,8 @@ export async function fetchOpencodeQuota(
   connectionId: string,
   connection?: Record<string, unknown>
 ): Promise<OpencodeTripleWindowQuota | null> {
+  if (usesCustomAddress("opencode-go", connection)) return null;
+
   const apiKey = normalizeApiKey(connection);
   if (!apiKey) return null;
 

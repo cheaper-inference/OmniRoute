@@ -6,6 +6,8 @@ import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card, Input, Select } from "@/shared/components";
 
+type ImportFailure = { message?: string } | null | undefined;
+
 type ZedImportCardProps = {
   fetchConnections: () => Promise<void>;
   notify: {
@@ -50,8 +52,8 @@ export default function ZedImportCard({ fetchConnections, notify }: ZedImportCar
         );
         await fetchConnections();
       }
-    } catch (e: any) {
-      notify.error(e?.message || t("zedImportFailed"));
+    } catch (e: unknown) {
+      notify.error((e as ImportFailure)?.message || t("zedImportFailed"));
     } finally {
       setImportingZed(false);
     }
@@ -74,8 +76,8 @@ export default function ZedImportCard({ fetchConnections, notify }: ZedImportCar
         setZedManualToken("");
         await fetchConnections();
       }
-    } catch (e: any) {
-      notify.error(e?.message || t("zedManualImportFailed"));
+    } catch (e: unknown) {
+      notify.error((e as ImportFailure)?.message || t("zedManualImportFailed"));
     } finally {
       setImportingZedManual(false);
     }

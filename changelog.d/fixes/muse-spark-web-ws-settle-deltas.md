@@ -1,1 +1,0 @@
-- **fix(providers):** settle `muse-spark-web` WebSocket turns after a short grace window once the final snapshot arrives, deduplicate interleaved `patch`/`full` stream deltas, strip leaked `{{IE_n}}` inline-entity markers, and extract readable fallback text for non-`primitive.text` widget sections (#24593).

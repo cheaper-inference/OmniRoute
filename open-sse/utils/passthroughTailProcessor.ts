@@ -4,7 +4,6 @@ import {
   backfillResponsesCompletedOutput,
   markPendingResponsesFunctionCallsCompleted,
   normalizeResponsesSseIds,
-  normalizeResponsesCompletedUsage,
   pushUniqueResponsesOutputItems,
   stringifyIdValue,
   stripResponsesLifecycleEcho,
@@ -35,8 +34,10 @@ export type PassthroughTailProcessorContext = {
   emitConvertedOutput: (output: string) => void;
   emitClientPayloadOutput?: (payload: JsonRecord, output: string) => void;
   pushProviderPayload: (payload: unknown) => void;
+  noteProviderDone: () => void;
   pushClientPayload: (payload: unknown) => void;
   sanitizeUsagePayload: (payload: unknown) => boolean;
+  normalizeResponsesUsage: (payload: JsonRecord) => boolean;
   setPassthroughResponsesId: (value: string) => void;
   setUsage: (value: unknown) => void;
   mergeCacheCreationUsage: (value: unknown) => void;
@@ -233,20 +234,18 @@ function handleResponsesTailPayload(
 
   const textualToolCallBackfilled =
     parsed.type === "response.completed" && context.hasPassthroughToolCalls();
-  const outputPayload = textualToolCallBackfilled
-    ? context.toResponsesCompletedWithToolCalls(parsed)
-    : parsed;
   if (textualToolCallBackfilled) {
+    const outputPayload = context.toResponsesCompletedWithToolCalls(parsed);
     responsesIdentityRestored =
       context.restoreResponsesToolNames(outputPayload) || responsesIdentityRestored;
     // processBufferedPassthroughLine collects `parsed` after this helper returns.
     // Keep that snapshot identical to the merged/restored bytes emitted below.
     Object.assign(parsed, outputPayload);
   }
-  const usageNormalized = normalizeResponsesCompletedUsage(outputPayload);
-  const stripped = stripResponsesLifecycleEcho(outputPayload);
+  const usageNormalized = context.normalizeResponsesUsage(parsed);
+  const stripped = stripResponsesLifecycleEcho(parsed);
   const backfilled = backfillResponsesCompletedOutput(
-    outputPayload,
+    parsed,
     context.passthroughResponsesOutputItems
   );
 
@@ -259,7 +258,7 @@ function handleResponsesTailPayload(
     usageNormalized ||
     responsesIdentityRestored
   ) {
-    output = `data: ${JSON.stringify(outputPayload)}\n\n`;
+    output = `data: ${JSON.stringify(parsed)}\n\n`;
   }
 
   return output;
@@ -353,6 +352,7 @@ export function processBufferedPassthroughLine(
     eventType: context.passthroughEventPrefix.eventType(),
   });
   if (parsedPassthroughData?.done === true) {
+    context.noteProviderDone();
     return false;
   }
   if (parsedPassthroughData) {

@@ -18,6 +18,7 @@ import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { webSocketProxyOptions } from "../utils/webSocketProxy.ts";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ interface CopilotWsEvent {
 
 type NodeWebSocketConstructor = new (
   url: string | URL,
-  options?: { headers?: Record<string, string> }
+  options?: { headers?: Record<string, string> } & ReturnType<typeof webSocketProxyOptions>
 ) => WebSocket;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -340,17 +341,19 @@ export class CopilotWebExecutor extends BaseExecutor {
           try {
             // Authentication is present in wsUrl for both transports. The Node
             // fallback also preserves the Authorization header where supported.
+            // The built-in WebSocket cannot use a proxy, so a proxied turn takes the Node client.
+            const proxyOptions = webSocketProxyOptions(wsUrl);
             const BrowserWebSocket = globalThis.WebSocket;
-            if (BrowserWebSocket) {
+            if (BrowserWebSocket && !proxyOptions.createConnection) {
               ws = new BrowserWebSocket(wsUrl);
             } else {
               // @ts-ignore — ws module has no type declarations in this project
               const NodeWebSocket = (await import("ws"))
                 .default as unknown as NodeWebSocketConstructor;
-              ws = new NodeWebSocket(
-                wsUrl,
-                accessToken ? { headers: buildCopilotWebSocketHeaders(accessToken) } : undefined
-              );
+              ws = new NodeWebSocket(wsUrl, {
+                ...(accessToken ? { headers: buildCopilotWebSocketHeaders(accessToken) } : {}),
+                ...proxyOptions,
+              });
             }
 
             const timeout = setTimeout(() => abort("Copilot WebSocket timeout"), FETCH_TIMEOUT_MS);
@@ -583,6 +586,7 @@ export class CopilotWebExecutor extends BaseExecutor {
         const decoder = new TextDecoder();
         let fullText = "";
         let reasoningText = "";
+        let streamError = "";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -594,6 +598,7 @@ export class CopilotWebExecutor extends BaseExecutor {
             if (data === "[DONE]") continue;
             try {
               const parsed = JSON.parse(data);
+              if (parsed.error?.message) streamError = String(parsed.error.message);
               const delta = parsed.choices?.[0]?.delta;
               if (delta?.content) fullText += delta.content;
               if (delta?.reasoning_content) reasoningText += delta.reasoning_content;
@@ -601,6 +606,11 @@ export class CopilotWebExecutor extends BaseExecutor {
               /* skip */
             }
           }
+        }
+
+        // A turn that failed before any text is an error, not an empty answer.
+        if (streamError && !fullText && !signal?.aborted) {
+          throw new Error(sanitizeErrorMessage(streamError));
         }
 
         const result = {

@@ -50,14 +50,15 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "blackbox_subscription_required",
   // The key-scope-emptied pool refusal (handleNoCredentials /
   // keyScopeBlockedResponse) — carries the caller-guidance message plus this
-  // structured code so combo executors can classify it request-scoped
-  // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES).
+  // structured code. Combo executors do not trust the code: they read the
+  // local marker on the Response (resolvedModelAccess.ts).
   "blocked_by_key_policy",
   "body_exceeds_budget",
   "browser_stream_inconsistent",
   "budget_allowance_exceeded",
   "budget_exceeded",
   "budget_pool_exceeded",
+  "budget_unavailable",
   "budget_unpriced_usage",
   "capability_mismatch",
   "cf_mitigated_challenge",
@@ -102,6 +103,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "context_length_exceeded",
   "context_window",
   "context_window_exceeded",
+  "credential_refresh_not_started",
   "credits_exhausted",
   "devin_agentic_error",
   "devin_bridge_not_configured",
@@ -117,6 +119,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "empty_content",
   "empty_messages",
   "empty_response",
+  "encryption_disabled",
   "error",
   "etimedout",
   "executor_contract_violation",
@@ -200,6 +203,11 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "m365_image_rejected",
   "m365_image_upload_failed",
   "m365_image_upload_unauthorized",
+  "image_duplicate",
+  "image_submission_unavailable",
+  "minimax_2056",
+  "minimax_2067",
+  "minimax_2068",
   "priority_access_exhausted",
   "reasoning_turns_exhausted",
   "message_limit",
@@ -278,6 +286,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "rate_limit_queue_timeout",
   "rate_limit_queue_wedged",
   "rate_limit_reached",
+  "rate_limit_rpd_exceeded",
   "rate_limited",
   "reached_limit",
   "read_failed",
@@ -315,6 +324,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "structured_output",
   "structured_output_validation_failed",
   "subscription_required",
+  "subscription_sharing_usage_limit_exceeded",
   "system_key_policy_invalid",
   "thread_unsupported_request",
   "timeout",

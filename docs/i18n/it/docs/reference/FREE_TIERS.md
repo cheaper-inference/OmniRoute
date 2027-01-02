@@ -75,7 +75,7 @@ Una riga conta ai fini delle cifre libere quando tutto ciò vale:
 
 Cosa significa ogni conteggio pubblico:
 
-- **Fornitori con accesso gratuito** (78 oggi: 75 con chiave API, 1 senza chiave, 2 tramite account tool): fornitori con almeno una riga di catalogo che dia accesso gratuito, a seconda delle modalità con cui si raggiunge.
+- **Fornitori con accesso gratuito** (79 oggi: 76 con chiave API, 1 senza chiave, 2 tramite account tool): fornitori con almeno una riga di catalogo che dia accesso gratuito, a seconda delle modalità con cui si raggiunge.
 - **Righe di catalogo ad accesso libero** (214 oggi): una riga per fornitore e modello.
 - **Pool con una quota pubblicata** (12 oggi): le quote condivise dietro la cifra reale, ciascuna contata una volta.
 - **Modelli gratuiti distinti** (185 oggi): le righe raggruppate per modello ID.

@@ -65,3 +65,23 @@ test("missing base URLs retain provider defaults", async () => {
     assert.equal(normalizeSapChatUrl(missing), normalizeSapChatUrl(SAP_DEFAULT_BASE_URL));
   }
 });
+
+test("a saved base URL that ends in an API version gets only /chat/completions", async () => {
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  const executor = new DefaultExecutor("volcengine");
+  const url = (baseUrl: string) =>
+    executor.buildUrl("doubao-seed-2-0-lite-260215", true, 0, {
+      providerSpecificData: { baseUrl },
+    });
+  for (const version of ["v1", "v2", "v3", "v4"]) {
+    assert.equal(
+      url(`https://ark.example.com/api/${version}/`),
+      `https://ark.example.com/api/${version}/chat/completions`
+    );
+  }
+  // A custom path without a version still gets /v1.
+  assert.equal(
+    url("https://proxy.example.com/v3/openai"),
+    "https://proxy.example.com/v3/openai/v1/chat/completions"
+  );
+});

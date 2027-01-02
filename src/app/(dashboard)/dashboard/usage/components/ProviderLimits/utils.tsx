@@ -334,6 +334,9 @@ export function normalizePlanTier(plan, provider?: string | null) {
   // Provider names that are not real plan tiers — treat as unknown
   if (PROVIDER_PLAN_FALLBACKS.has(raw.toLowerCase())) return unknownPlanTier(raw);
 
+  // Preserve prepaid "Org Wallet" badge verbatim instead of matching the generic "ORG" -> Enterprise rule.
+  if (upper === "ORG WALLET") return { ...unknownPlanTier(raw), label: "Org Wallet" };
+
   // Match Anthropic bootstrap strings (claude_max, default_claude_max_20x, etc.)
   // before the generic PRO/TEAM checks so underscored values don't fall through.
   const matched =
@@ -886,21 +889,20 @@ export function getHiddenQuotaRows(
 
 /**
  * Returns true when `connection` should be visible under the selected
- * `providerFilter`. The sentinel `"all"` matches every connection; any other
- * value must equal the connection's `provider` key exactly. Connections with a
- * missing/non-string provider are filtered out when a specific provider is
- * selected (defensive — the live route only emits string provider keys).
+ * `providerFilter`. Empty selections and the legacy sentinel `"all"` match every
+ * connection; otherwise one selected key must belong to the connection's quota group.
+ * Connections with a missing/non-string provider are filtered out when a specific provider
+ * is selected (defensive — the live route only emits string provider keys).
  */
 export function matchesProviderFilter(
   connection: { provider?: unknown } | null | undefined,
-  providerFilter: string
+  providerFilter: string | readonly string[]
 ): boolean {
-  if (!providerFilter || providerFilter === "all") return true;
+  if (!providerFilter.length || providerFilter === "all") return true;
   if (!connection || typeof connection.provider !== "string") return false;
-  return (
-    connection.provider === providerFilter ||
-    canonicalQuotaProviderGroup(connection.provider) === canonicalQuotaProviderGroup(providerFilter)
-  );
+  const selected = typeof providerFilter === "string" ? [providerFilter] : providerFilter;
+  const group = canonicalQuotaProviderGroup(connection.provider);
+  return selected.some((id) => canonicalQuotaProviderGroup(id) === group);
 }
 
 /**

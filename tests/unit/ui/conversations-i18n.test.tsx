@@ -87,7 +87,7 @@ it("shows the turn count, loading and load-more texts of the message catalog", a
   renderPage([row], new Promise((resolve) => (resolveTree = resolve)));
 
   const [model] = await screen.findAllByText("test-model", { selector: "td" });
-  expect.soft(document.body.textContent).toContain("«2 turns»");
+  expect.soft(document.body.textContent).toContain("«2 conversation turns»");
   fireEvent.click(model.closest("tr")!);
   const dialog = await screen.findByRole("dialog");
   expect.soft(dialog.textContent).toContain(`«${en.common.loading}»`);

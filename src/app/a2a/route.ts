@@ -2,7 +2,9 @@
  * A2A JSON-RPC 2.0 Router — `/a2a` endpoint
  *
  * Methods:
- *   - message/send     — Synchronous task execution
+ *   - message/send     — Synchronous task execution; with
+ *                        `configuration.returnImmediately`, replies at once and the
+ *                        task is followed with tasks/get
  *   - message/stream   — SSE streaming execution
  *   - tasks/get        — Query task by ID
  *   - tasks/cancel     — Cancel task by ID
@@ -12,7 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
-import { getTaskManager } from "@/lib/a2a/taskManager";
+import { getTaskManager, type A2ATask } from "@/lib/a2a/taskManager";
 import { logRoutingDecision } from "@/lib/a2a/routingLogger";
 import { resolveA2AComboAttribution } from "@/lib/a2a/resolveComboAttribution";
 import { createA2AStream, SSE_HEADERS } from "@/lib/a2a/streaming";
@@ -48,11 +50,15 @@ const SKILL_HANDLERS: ReadonlyMap<string, A2ASkillHandler> = new Map(
 const V1_METHOD_ALIASES: Record<string, string> = {
   SendMessage: "message/send",
   SendStreamingMessage: "message/stream",
+  GetTask: "tasks/get",
+  CancelTask: "tasks/cancel",
 };
 
 /** Map a v0.3 task state to the v1.0 TASK_STATE_* enum string. */
 function toV1State(state: string): string {
   const s = state.toUpperCase();
+  // The 1.0 enum spells it with one L.
+  if (s === "CANCELLED") return "TASK_STATE_CANCELED";
   return s.startsWith("TASK_STATE_") ? s : `TASK_STATE_${s}`;
 }
 
@@ -92,7 +98,46 @@ function buildV1Task(
   return v1Task;
 }
 
+/**
+ * The v1.0 Task that GetTask and CancelTask return. A finished task has the shape SendMessage
+ * gives it; a failed one says why in `status.message`; any other carries only its state.
+ */
+function storedTaskToV1(task: A2ATask): Record<string, unknown> {
+  if (task.state === "completed") return buildV1Task(task, task);
+  const reason = task.state === "failed" ? task.events.at(-1)?.message : undefined;
+  return {
+    id: task.id,
+    status: {
+      state: toV1State(task.state),
+      ...(reason
+        ? { message: { role: "ROLE_AGENT", parts: [{ text: reason, mediaType: "text/plain" }] } }
+        : {}),
+    },
+  };
+}
+
+/**
+ * A2A 1.0 `SendMessageConfiguration.returnImmediately`: the caller wants the reply as soon as
+ * the task exists, in an in-progress state, and follows the task with `tasks/get`. Blocking is
+ * the default, so only an explicit `true` leaves it. `return_immediately` is the same field
+ * under its proto name.
+ */
+function wantsImmediateReturn(params: unknown): boolean {
+  const configuration = (params as { configuration?: unknown } | null | undefined)?.configuration;
+  if (!configuration || typeof configuration !== "object") return false;
+  const { returnImmediately, return_immediately } = configuration as Record<string, unknown>;
+  return returnImmediately === true || return_immediately === true;
+}
+
 type A2AMessage = { role: string; content: string };
+
+// A2A 1.0 clients send the role as its enum name, and A2A 0.3 clients send `agent` for the model's
+// turn; skills and providers read Chat roles.
+function toChatRole(role: unknown): string {
+  if (role === "ROLE_USER") return "user";
+  if (role === "ROLE_AGENT" || role === "agent") return "assistant";
+  return typeof role === "string" && role.trim() ? role : "user";
+}
 
 function toMessageArray(raw: unknown): A2AMessage[] | null {
   if (Array.isArray(raw)) {
@@ -100,7 +145,7 @@ function toMessageArray(raw: unknown): A2AMessage[] | null {
       .map((entry) => {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
         const msg = entry as Record<string, unknown>;
-        const role = typeof msg.role === "string" && msg.role.trim() ? msg.role : "user";
+        const role = toChatRole(msg.role);
         const content = typeof msg.content === "string" ? msg.content : null;
         if (!content) return null;
         return { role, content };
@@ -111,7 +156,7 @@ function toMessageArray(raw: unknown): A2AMessage[] | null {
 
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const message = raw as Record<string, unknown>;
-  const role = typeof message.role === "string" && message.role.trim() ? message.role : "user";
+  const role = toChatRole(message.role);
 
   // Canonical A2A shape: { message: { role, content } }
   if (typeof message.content === "string" && message.content.trim()) {
@@ -232,6 +277,34 @@ export async function POST(req: NextRequest) {
       }
 
       const task = tm.createTask({ skill, messages, metadata: params?.metadata }, callerOwner);
+
+      if (wantsImmediateReturn(params)) {
+        tm.updateTask(task.id, "working");
+        // Not awaited: the skill runs on after the reply. Its outcome lands on the task
+        // (completed with the artifacts, or failed with the sanitized error) for tasks/get.
+        void executeA2ATaskWithState(tm, task, async (t) => {
+          // A cancel can land before the skill starts. The task's abort signal is gone by
+          // then, so a skill started now would run an upstream call that nothing stops.
+          if (t.state !== "working") throw new Error(`Task ${t.id} is ${t.state}`);
+          return handler(t, caller);
+        }).catch((err) => {
+          // The outcome is already on the task; a cancelled task ending is not an error.
+          if (task.state !== "cancelled") console.error("A2A ERROR TRACE:", err);
+        });
+
+        if (isV1Method) {
+          const contextId = params?.message?.contextId;
+          return jsonRpcResult(id, {
+            task: {
+              id: task.id,
+              status: { state: toV1State("working") },
+              ...(typeof contextId === "string" && contextId ? { contextId } : {}),
+            },
+          });
+        }
+        return jsonRpcResult(id, { task: { id: task.id, state: "working" } });
+      }
+
       try {
         tm.updateTask(task.id, "working");
         const result = await handler(task, caller);
@@ -331,7 +404,7 @@ export async function POST(req: NextRequest) {
       const task = tm.getTask(taskId, callerOwner);
       if (!task) return jsonRpcError(id, -32601, `Task not found: ${taskId}`);
 
-      return jsonRpcResult(id, { task });
+      return jsonRpcResult(id, isV1Method ? storedTaskToV1(task) : { task });
     }
 
     // ── tasks/cancel ──────────────────────────────────────
@@ -341,7 +414,10 @@ export async function POST(req: NextRequest) {
 
       try {
         const task = tm.cancelTask(taskId, callerOwner);
-        return jsonRpcResult(id, { task: { id: task.id, state: task.state } });
+        return jsonRpcResult(
+          id,
+          isV1Method ? storedTaskToV1(task) : { task: { id: task.id, state: task.state } }
+        );
       } catch (err) {
         return jsonRpcError(
           id,

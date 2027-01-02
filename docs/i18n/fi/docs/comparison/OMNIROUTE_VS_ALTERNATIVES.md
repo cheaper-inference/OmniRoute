@@ -11,7 +11,7 @@ Objektiivinen ominaisuuksien vertailu suosittuihin avoimen lähdekoodin AI reiti
 | Ominaisuus                                             |                  OmniRoute 3.8                  |      LiteLLM 1.x      | OpenRouter (SaaS) |   Portavain   |
 | ------------------------------------------------------ | :---------------------------------------------: | :-------------------: | :---------------: | :-----------: |
 | **Palveluntarjoajat**                                  |                     **329**                     |         ~100          |        ~50        |      ~30      |
-| **Palveluntarjoajat, joilla on ilmainen pääsy**        |           **78 ilmaisella pääsyllä**            |          n/a          |     läpikulku     |      n/a      |
+| **Palveluntarjoajat, joilla on ilmainen pääsy**        |           **79 ilmaisella pääsyllä**            |          n/a          |     läpikulku     |      n/a      |
 | **Itsenäinen isäntä**                                  |                       ✅                        |          ✅           |        ❌         |   ⚠ maksoi    |
 | **OAuth -luettelomerkinnät**                           |                     **23**                      |      osittainen       |        ❌         |      ❌       |
 | **Automaattiset varayhdistelmät**                      |                **22 strategiaa**                | prioriteettipohjainen |   tasopohjainen   |  painotettu   |
@@ -38,7 +38,7 @@ Objektiivinen ominaisuuksien vertailu suosittuihin avoimen lähdekoodin AI reiti
 
 ## Milloin valita OmniRoute
 
-- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (541 palveluntarjoajaa, 78 ilmaisella pääsyllä)
+- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (590 palveluntarjoajaa, 79 ilmaisella pääsyllä)
 - Tarvitset a** sisäänrakennettu MCP -palvelin** (LLM työkalut, muisti, työkaluina paljastetut taidot)
 - Tarvitset**A2A protokolla** agenttien välisiä työnkulkuja varten
 - Haluat** sormenjälkien salailu** (JA3/JA4) välttääksesi ylävirran CAPTCHAs havaitsemisen

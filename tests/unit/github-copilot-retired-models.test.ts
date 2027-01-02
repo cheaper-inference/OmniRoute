@@ -26,11 +26,11 @@ test("GitHub Copilot sync rejects retired Gemini models", async () => {
     { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" },
     { id: "gemini-3-flash", name: "Gemini 3 Flash" },
     { id: "gemini-3-flash-preview", name: "Gemini 3 Flash Preview" },
-    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
   ]);
 
   const ids = (await modelsDb.getSyncedAvailableModels("github")).map((model) => model.id);
-  assert.deepEqual(ids, ["gemini-3.8-flash"]);
+  assert.deepEqual(ids, ["gemini-4-hydrogen"]);
 });
 
 test("GitHub Copilot readers hide retired models from legacy synced caches", async () => {
@@ -42,7 +42,7 @@ test("GitHub Copilot readers hide retired models from legacy synced caches", asy
     JSON.stringify([
       { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" },
       { id: "gemini-3-flash-preview", name: "Gemini 3 Flash" },
-      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
     ])
   );
 
@@ -54,9 +54,9 @@ test("GitHub Copilot readers hide retired models from legacy synced caches", asy
     (model) => model.id
   );
 
-  assert.deepEqual(connectionIds, ["gemini-3.8-flash"]);
-  assert.deepEqual(providerIds, ["gemini-3.8-flash"]);
-  assert.deepEqual(allProviderIds, ["gemini-3.8-flash"]);
+  assert.deepEqual(connectionIds, ["gemini-4-hydrogen"]);
+  assert.deepEqual(providerIds, ["gemini-4-hydrogen"]);
+  assert.deepEqual(allProviderIds, ["gemini-4-hydrogen"]);
 });
 
 test("provider inference does not route retired Gemini models to GitHub Copilot", async () => {
@@ -75,12 +75,12 @@ test("provider inference does not route retired Gemini models to GitHub Copilot"
     `github:${connection.id}`,
     JSON.stringify([
       { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" },
-      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
     ])
   );
 
   assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel("gemini-2.5-pro"), []);
-  assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel("gemini-3.8-flash"), [
+  assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel("gemini-4-hydrogen"), [
     "github",
   ]);
 });

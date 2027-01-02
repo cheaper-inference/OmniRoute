@@ -234,6 +234,16 @@ that a client drops.
 
 ---
 
+## OpenCode 2.x: Gemini models and the `google` provider
+
+OmniRoute serves the Gemini generate API under `/v1beta/models/<model>:generateContent` and `:streamGenerateContent`. It has no `/v1beta/interactions` route: a request there answers `404` with the code `unknown_route`.
+
+In OpenCode 2.x, the `google` provider can use either of these two APIs. OpenCode picks one from its model catalog, and a `baseURL` that you set does not change that choice. For a model that the catalog marks for the Interactions API, a `google` provider with `settings.baseURL` set to OmniRoute calls the missing route and fails with `404`.
+
+To use such a model, do not set the `baseURL` of the `google` provider. Add an OpenAI-compatible provider instead, in the same shape as `omniroute-compat` in the section above: package `@opencode/ai/providers/openai-compatible` and `baseURL` `http://localhost:20128/v1`. Use a model id from `/v1/models` and select it with `opencode -m omniroute-compat/<model id>`. `omniroute setup-opencode` already writes an OpenAI-compatible provider, so it does not have this problem.
+
+---
+
 ## Local usage
 
 With OmniRoute running on `localhost:20128`, just run the setup command for your
@@ -295,16 +305,16 @@ catalog is fetched from the remote; the config is written on your local machine.
 
 ```bash
 # OpenCode against a remote VPS, keep only glm/kimi models
-omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx \
+omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key sk-xxx \
   --only glm,kimi
 opencode -m omniroute/glm/glm-5.2 "..."   # export OMNIROUTE_API_KEY first
 
 # Codex profiles from a remote catalog
-omniroute setup-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute setup-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 
 # Launch a CLI straight against the remote
-omniroute launch       --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute launch-codex --remote http://192.168.0.15:20128 --api-key oma_live_xxx
+omniroute launch       --remote http://192.168.0.15:20128 --api-key sk-xxx
+omniroute launch-codex --remote http://192.168.0.15:20128 --api-key sk-xxx
 ```
 
 Instead of passing `--remote`/`--api-key` every time, log in once and let the
@@ -516,7 +526,7 @@ When you update with `omniroute update` (after confirming, or with `--apply`),
 OmniRoute runs the install with `--include=optional` baked in:
 
 ```bash
-npm install -g omniroute@latest --include=optional
+npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 This is **not** a flag you pass to `omniroute update` — it is always applied by the
@@ -527,7 +537,7 @@ driver and OS-keyring binding. To preview the exact command without applying:
 
 ```bash
 omniroute update --dry-run
-# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional
+# [DRY RUN] Would run: npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts
 ```
 
 Other `omniroute update` flags (verified in source): `--check` (exit 1 if

@@ -1,7 +1,8 @@
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 
 type EnvSource = Record<string, string | undefined>;
-type HeaderLike = Headers | Record<string, string | string[] | undefined> | null | undefined;
+type HeaderLike =
+  Pick<Headers, "get"> | Record<string, string | string[] | undefined> | null | undefined;
 
 export type AgentGoalPolicy = {
   detected: boolean;
@@ -15,11 +16,13 @@ const GOAL_COMMAND_RE = /(^|[\s"'`])\/goal(?=$|[\s"'`:;,.!?])/i;
 const MAX_VISITED_NODES = 5_000;
 const MAX_STRING_CHARS = 256_000;
 
+function hasHeaderGetter(headers: NonNullable<HeaderLike>): headers is Pick<Headers, "get"> {
+  return typeof headers.get === "function";
+}
+
 function readHeader(headers: HeaderLike, name: string): string | null {
   if (!headers) return null;
-  if (typeof (headers as Headers).get === "function") {
-    return (headers as Headers).get(name);
-  }
+  if (hasHeaderGetter(headers)) return headers.get(name);
   const lower = name.toLowerCase();
   for (const [key, value] of Object.entries(headers)) {
     if (key.toLowerCase() !== lower) continue;
@@ -53,7 +56,8 @@ export function isAgentGoalRequestBody(body: unknown): boolean {
     seen.add(value);
 
     if (Array.isArray(value)) {
-      for (const item of value) {
+      const items: readonly unknown[] = value;
+      for (const item of items) {
         if (visit(item, depth + 1)) return true;
       }
       return false;

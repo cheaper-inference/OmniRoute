@@ -1,10 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import WebSocket from "ws";
+import { webSocketProxyOptions } from "../utils/webSocketProxy.ts";
 
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
 import { getRotatingApiKey } from "../services/apiKeyRotator.ts";
-import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import {
+  prepareToolMessages,
+  buildToolAwareResult,
+  type OpenAIToolCall,
+} from "../translator/webTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   normalizeSessionCookieHeader,
@@ -409,91 +414,43 @@ function buildStreamingResponse(
   reasoningDeltas: string[],
   model: string,
   id: string,
-  created: number
+  created: number,
+  toolCalls?: OpenAIToolCall[] | null
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
 
   return new ReadableStream(
     {
       start(controller) {
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [
-                {
-                  index: 0,
-                  delta: { role: "assistant" },
-                  finish_reason: null,
-                  logprobs: null,
-                },
-              ],
-            })
-          )
-        );
+        const enqueue = (
+          delta: Record<string, unknown>,
+          finishReason: "stop" | "tool_calls" | null = null
+        ) => {
+          controller.enqueue(
+            encoder.encode(
+              sseChunk({
+                id,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                system_fingerprint: null,
+                choices: [{ index: 0, delta, finish_reason: finishReason, logprobs: null }],
+              })
+            )
+          );
+        };
 
+        enqueue({ role: "assistant" });
         for (const delta of reasoningDeltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { reasoning_content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ reasoning_content: delta });
         }
-
         for (const delta of deltas) {
-          if (!delta) continue;
-          controller.enqueue(
-            encoder.encode(
-              sseChunk({
-                id,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                system_fingerprint: null,
-                choices: [
-                  {
-                    index: 0,
-                    delta: { content: delta },
-                    finish_reason: null,
-                    logprobs: null,
-                  },
-                ],
-              })
-            )
-          );
+          if (delta) enqueue({ content: delta });
         }
-
-        controller.enqueue(
-          encoder.encode(
-            sseChunk({
-              id,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              system_fingerprint: null,
-              choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
-            })
-          )
-        );
+        if (toolCalls) {
+          enqueue({ tool_calls: toolCalls.map((call, index) => ({ index, ...call })) });
+        }
+        enqueue({}, toolCalls ? "tool_calls" : "stop");
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       },
@@ -823,13 +780,21 @@ async function wsChat(
   const wsUrl = buildWsUrl(authorization, requestId);
 
   return new Promise((resolve) => {
-    const ws = new WebSocketCtor(wsUrl, {
-      headers: {
-        Cookie: cookieHeader,
-        "User-Agent": META_AI_USER_AGENT,
-        Origin: "https://meta.ai",
-      },
-    });
+    let ws: WebSocket;
+    try {
+      ws = new WebSocketCtor(wsUrl, {
+        headers: {
+          Cookie: cookieHeader,
+          "User-Agent": META_AI_USER_AGENT,
+          Origin: "https://meta.ai",
+        },
+        ...webSocketProxyOptions(wsUrl),
+      });
+    } catch (err) {
+      const reason = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
+      resolve({ content: "", deltas: [], error: `WebSocket connect failed: ${reason}` });
+      return;
+    }
     let settled = false;
     let accumulatedText = "";
     let receivedFinalSnapshot = false;
@@ -1011,6 +976,41 @@ function rememberAssistantTurn(
   });
 }
 
+function buildStreamingHttpResponse(
+  parsed: ParsedMetaAiResponse,
+  model: string,
+  id: string,
+  created: number,
+  hasTools?: boolean,
+  requestedTools?: unknown
+): Response {
+  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
+  // The WebSocket turn is already buffered. Parse the complete tool protocol
+  // before replaying SSE so an envelope split across deltas cannot leak as text.
+  const rawContent = parsed.content || deltas.join("");
+  const toolResult = hasTools ? buildToolAwareResult(rawContent, requestedTools, "muse") : null;
+  const streamDeltas =
+    toolResult && toolResult.content !== rawContent ? [toolResult.content] : deltas;
+  return new Response(
+    buildStreamingResponse(
+      streamDeltas,
+      parsed.reasoningDeltas,
+      model,
+      id,
+      created,
+      toolResult?.toolCalls
+    ),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+      },
+    }
+  );
+}
+
 async function buildSuccessResult(
   parsed: ParsedMetaAiResponse,
   stream: boolean,
@@ -1022,17 +1022,8 @@ async function buildSuccessResult(
 ): Promise<MuseSparkExecuteResult> {
   const id = `chatcmpl-meta-${crypto.randomUUID().slice(0, 12)}`;
   const created = Math.floor(Date.now() / 1000);
-  const deltas = parsed.deltas.length > 0 ? parsed.deltas : [parsed.content];
-  const reasoningDeltas = parsed.reasoningDeltas;
   let response = stream
-    ? new Response(buildStreamingResponse(deltas, reasoningDeltas, model, id, created), {
-        status: 200,
-        headers: {
-          "Content-Type": "text/event-stream",
-          "Cache-Control": "no-cache",
-          "X-Accel-Buffering": "no",
-        },
-      })
+    ? buildStreamingHttpResponse(parsed, model, id, created, hasTools, requestedTools)
     : buildNonStreamingResponse(parsed.content, parsed.reasoningContent, model, id, created);
 
   if (hasTools && !stream) {

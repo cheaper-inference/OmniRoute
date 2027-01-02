@@ -678,6 +678,40 @@ export function applyWorkflowBlock(
   });
 }
 
+function decodeFinalAnswer(inner: string): string {
+  if (!inner.startsWith("{") && !inner.startsWith("[")) return inner;
+  try {
+    const obj = JSON.parse(inner) as Record<string, unknown>;
+    if (typeof obj.answer === "string" && obj.answer.trim()) return obj.answer;
+    if (Array.isArray(obj.chunks) && obj.chunks.length > 0) {
+      return obj.chunks.map((chunk) => String(chunk)).join("");
+    }
+    if (Array.isArray(obj.structured_answer)) {
+      const joined = obj.structured_answer
+        .map((block) => (typeof block?.text === "string" ? block.text : ""))
+        .join("");
+      if (joined.trim()) return joined;
+    }
+  } catch {
+    // An answer beginning with a brace or bracket can still be plain markdown.
+  }
+  return inner;
+}
+
+function readFinalStep(step: unknown): string | null {
+  if (!step || typeof step !== "object") return null;
+  const s = step as Record<string, unknown>;
+  const stepType = String(s.step_type || s.stepType || "");
+  if (stepType && stepType !== "FINAL") return null;
+
+  const content = s.content;
+  let answer: unknown;
+  if (typeof content === "string") answer = content;
+  else if (content && typeof content === "object" && "answer" in content) answer = content.answer;
+  answer ??= s.answer;
+  return typeof answer === "string" ? answer.trim() : null;
+}
+
 /**
  * Extract the assistant answer from the COMPLETED frame's `text` step-blob.
  *
@@ -702,44 +736,8 @@ export function extractAnswerFromFinalText(text: string | undefined | null): str
     const parsed = JSON.parse(trimmed) as unknown;
     const steps = Array.isArray(parsed) ? parsed : [parsed];
     for (const step of steps) {
-      if (!step || typeof step !== "object") continue;
-      const s = step as Record<string, unknown>;
-      const stepType = String(s.step_type || s.stepType || "");
-      if (stepType && stepType !== "FINAL") continue;
-
-      const content = s.content as Record<string, unknown> | string | undefined;
-      let rawAnswer: unknown =
-        typeof content === "string"
-          ? content
-          : content && typeof content === "object"
-            ? (content as Record<string, unknown>).answer
-            : undefined;
-      if (rawAnswer == null && typeof s.answer === "string") rawAnswer = s.answer;
-      if (rawAnswer == null) continue;
-
-      if (typeof rawAnswer === "string") {
-        const inner = rawAnswer.trim();
-        if (!inner) continue;
-        // Double-encoded JSON blob: {"answer":"…","chunks":[…],"structured_answer":[…]}
-        if (inner.startsWith("{") || inner.startsWith("[")) {
-          try {
-            const obj = JSON.parse(inner) as Record<string, unknown>;
-            if (typeof obj.answer === "string" && obj.answer.trim()) return obj.answer;
-            if (Array.isArray(obj.chunks) && obj.chunks.length > 0) {
-              return obj.chunks.map((c) => String(c)).join("");
-            }
-            if (Array.isArray(obj.structured_answer)) {
-              const joined = (obj.structured_answer as Array<Record<string, unknown>>)
-                .map((b) => (typeof b?.text === "string" ? b.text : ""))
-                .join("");
-              if (joined.trim()) return joined;
-            }
-          } catch {
-            // Fall through — treat as plain markdown.
-          }
-        }
-        return inner;
-      }
+      const inner = readFinalStep(step);
+      if (inner) return decodeFinalAnswer(inner);
     }
   } catch {
     return null;

@@ -154,37 +154,34 @@ export function normalizeMemorySettings(rawSettings: Record<string, unknown> = {
   };
 }
 
+const MEMORY_STORAGE_KEYS = {
+  enabled: "memoryEnabled",
+  maxTokens: "memoryMaxTokens",
+  retentionDays: "memoryRetentionDays",
+  strategy: "memoryStrategy",
+  skillsEnabled: "skillsEnabled",
+  embeddingSource: "memoryEmbeddingSource",
+  embeddingProviderModel: "memoryEmbeddingProviderModel",
+  customBaseUrl: "memoryEmbeddingCustomBaseUrl",
+  customModelId: "memoryEmbeddingCustomModelId",
+  transformersEnabled: "memoryTransformersEnabled",
+  staticEnabled: "memoryStaticEnabled",
+  rerankEnabled: "memoryRerankEnabled",
+  rerankProviderModel: "memoryRerankProviderModel",
+  vectorStore: "memoryVectorStore",
+  primaryBackend: "memoryPrimaryBackend",
+  fallbackBackends: "memoryFallbackBackends",
+  backendConfigs: "memoryBackendConfigs",
+} satisfies Record<keyof MemorySettings, string>;
+
 export function toMemorySettingsUpdates(
   settings: Partial<MemorySettings>
 ): Record<string, unknown> {
   const updates: Record<string, unknown> = {};
 
-  if (settings.enabled !== undefined) updates.memoryEnabled = settings.enabled;
-  if (settings.maxTokens !== undefined) updates.memoryMaxTokens = settings.maxTokens;
-  if (settings.retentionDays !== undefined) updates.memoryRetentionDays = settings.retentionDays;
-  if (settings.strategy !== undefined) updates.memoryStrategy = settings.strategy;
-  if (settings.skillsEnabled !== undefined) updates.skillsEnabled = settings.skillsEnabled;
-  // Plan 21 — D9 new fields
-  if (settings.embeddingSource !== undefined)
-    updates.memoryEmbeddingSource = settings.embeddingSource;
-  if (settings.embeddingProviderModel !== undefined)
-    updates.memoryEmbeddingProviderModel = settings.embeddingProviderModel;
-  if (settings.customBaseUrl !== undefined)
-    updates.memoryEmbeddingCustomBaseUrl = settings.customBaseUrl;
-  if (settings.customModelId !== undefined)
-    updates.memoryEmbeddingCustomModelId = settings.customModelId;
-  if (settings.transformersEnabled !== undefined)
-    updates.memoryTransformersEnabled = settings.transformersEnabled;
-  if (settings.staticEnabled !== undefined) updates.memoryStaticEnabled = settings.staticEnabled;
-  if (settings.rerankEnabled !== undefined) updates.memoryRerankEnabled = settings.rerankEnabled;
-  if (settings.rerankProviderModel !== undefined)
-    updates.memoryRerankProviderModel = settings.rerankProviderModel;
-  if (settings.vectorStore !== undefined) updates.memoryVectorStore = settings.vectorStore;
-  // Phase 1-2: MemoryBackend fields
-  if (settings.primaryBackend !== undefined) updates.memoryPrimaryBackend = settings.primaryBackend;
-  if (settings.fallbackBackends !== undefined)
-    updates.memoryFallbackBackends = settings.fallbackBackends;
-  if (settings.backendConfigs !== undefined) updates.memoryBackendConfigs = settings.backendConfigs;
+  for (const field of Object.keys(MEMORY_STORAGE_KEYS) as (keyof MemorySettings)[]) {
+    if (settings[field] !== undefined) updates[MEMORY_STORAGE_KEYS[field]] = settings[field];
+  }
 
   return updates;
 }

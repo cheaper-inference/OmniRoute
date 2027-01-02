@@ -213,7 +213,7 @@ describe("rewriteHtml — preserves non-affected markup", () => {
 describe("rewriteHtml — edge cases", () => {
   it("handles empty HTML string gracefully", () => {
     const out = rewriteHtml("", PREFIX);
-    assertContains(out, `<base href="${PREFIX}/">`);
+    assert.equal(out, `<html><head><base href="${PREFIX}/"></head><body></body></html>`);
   });
 
   it("handles HTML fragment (no <html> tag) — parse5 auto-completes tree", () => {

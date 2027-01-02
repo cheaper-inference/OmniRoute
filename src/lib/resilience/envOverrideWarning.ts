@@ -12,6 +12,8 @@ const SEEDED_TOGGLES: ReadonlyArray<{ env: string; path: readonly string[]; stri
     env: "STREAM_THROUGHPUT_WATCHDOG_ENABLED",
     path: ["streamRecovery", "throughputWatchdog", "enabled"],
   },
+  { env: "WAIT_FOR_COOLDOWN_ENABLED", path: ["waitForCooldown", "enabled"] },
+  { env: "COMBO_COOLDOWN_WAIT_ENABLED", path: ["comboCooldownWait", "enabled"] },
 ];
 
 export interface ResilienceEnvOverride {

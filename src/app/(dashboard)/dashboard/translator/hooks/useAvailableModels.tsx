@@ -8,12 +8,23 @@ import type { ModelReasoningCapabilities } from "@/app/(dashboard)/dashboard/pla
  * Prefix-based format→model matching, used to pick a smart default
  * model from the available models list when the user changes format.
  */
-const FORMAT_MODEL_PREFIXES = {
+const FORMAT_MODEL_PREFIXES: Partial<Record<string, string[]>> = {
   openai: ["gpt-", "o1-", "o3-", "o4-"],
   "openai-responses": ["gpt-", "o1-", "o3-", "o4-"],
   claude: ["claude-"],
   gemini: ["gemini-"],
 };
+
+function hasModelCapabilities(entry: unknown): entry is { id: string; capabilities: unknown } {
+  return (
+    !!entry &&
+    typeof entry === "object" &&
+    "id" in entry &&
+    typeof entry.id === "string" &&
+    "capabilities" in entry &&
+    !!entry.capabilities
+  );
+}
 
 /**
  * Hook to fetch available models and provide smart default selection.
@@ -53,12 +64,15 @@ export function useAvailableModels(provider?: string) {
     const fetchModels = async () => {
       try {
         const res = await fetch("/api/v1/models");
-        const data = await res.json();
-        const entries = data.data || [];
-        const models = entries.map((m) => m.id).sort((a, b) => compareTr(a, b));
+        const data: unknown = await res.json();
+        if (!data || typeof data !== "object" || !("data" in data) || !Array.isArray(data.data)) {
+          throw new Error("Missing model catalog");
+        }
+        const entries = data.data;
+        const models = entries.map((entry) => entry.id).sort(compareTr);
         const caps: Record<string, ModelReasoningCapabilities> = {};
         for (const entry of entries) {
-          if (entry && typeof entry.id === "string" && entry.capabilities) {
+          if (hasModelCapabilities(entry)) {
             caps[entry.id] = entry.capabilities as ModelReasoningCapabilities;
           }
         }
@@ -84,7 +98,7 @@ export function useAvailableModels(provider?: string) {
    * Returns the first model matching the format prefixes, or the first available model.
    */
   const pickModelForFormat = useCallback(
-    (format) => {
+    (format: string) => {
       if (availableModels.length === 0) return "";
       const prefixes = FORMAT_MODEL_PREFIXES[format] || [];
       for (const prefix of prefixes) {

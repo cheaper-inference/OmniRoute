@@ -75,7 +75,7 @@ Rida läheb vabade arvude hulka, kui see kõik kehtib:
 
 Mida iga avalik arv tähendab:
 
-- **Tasuta juurdepääsuga pakkujad** (78 täna: 75 API võtmega, 1 ilma võtmeta, 2 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
+- **Tasuta juurdepääsuga pakkujad** (79 täna: 76 API võtmega, 1 ilma võtmeta, 2 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
 - **Vaba juurdepääsuga kataloogi read** (täna 214): üks rida pakkuja ja mudeli kohta.
 - **Avaldatud kvoodiga basseinid** (täna 12): tegeliku arvu taga olevad jagatud kvoodid, millest igaüks loetakse üks kord.
 - **Erilised tasuta mudelid** (täna 185): mudeli ID järgi rühmitatud read.

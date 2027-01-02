@@ -83,13 +83,17 @@ function clearPid(pid: number): void {
   }
 }
 
+function hasProcessErrorCode(error: unknown, code: "EPERM" | "ESRCH"): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
+}
+
 export function isPidAlive(pid: number | null | undefined): boolean {
   if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);
     return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
+  } catch (error: unknown) {
+    return hasProcessErrorCode(error, "EPERM");
   }
 }
 
@@ -167,7 +171,7 @@ export function startHeadroomProxy(
     if (existing) return existing;
     try {
       return await spawnProxy(binary, port);
-    } catch (error) {
+    } catch (error: unknown) {
       // The spawned child may exit because another proxy won the port meanwhile.
       if (error instanceof HeadroomError && error.code === "EARLY_EXIT") {
         if (await probeProxyRunning(healthUrl)) return EXTERNAL_PROXY;
@@ -256,8 +260,8 @@ async function signalProxy(proxy: ManagedProxy, signal: NodeJS.Signals): Promise
   }
   try {
     process.kill(proxy.pid, signal);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ESRCH") {
+  } catch (error: unknown) {
+    if (!hasProcessErrorCode(error, "ESRCH")) {
       throw new HeadroomError("Failed to signal the Headroom proxy", "STOP_FAILED");
     }
   }

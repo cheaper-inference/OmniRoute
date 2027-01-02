@@ -4,6 +4,7 @@ import path from "node:path";
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ButtonVariant } from "@/shared/components/Button";
 
 const { default: Button } = await import("@/shared/components/Button");
 const { default: GuardedAction } = await import("@/shared/components/GuardedAction");
@@ -12,7 +13,7 @@ afterEach(() => cleanup());
 
 describe("Button adapter → kit Button", () => {
   it("maps legacy variants onto kit classes and keeps type=button", () => {
-    const cases: Array<[string, string]> = [
+    const cases: Array<[ButtonVariant, string]> = [
       ["primary", "ci-button--default"],
       ["accent", "ci-button--default"],
       ["secondary", "ci-button--secondary"],
@@ -24,7 +25,7 @@ describe("Button adapter → kit Button", () => {
       ["destructive-ghost", "ci-button--destructive-ghost"],
     ];
     for (const [variant, cls] of cases) {
-      const { getByRole, unmount } = render(<Button variant={variant as any}>Go</Button>);
+      const { getByRole, unmount } = render(<Button variant={variant}>Go</Button>);
       const btn = getByRole("button", { name: "Go" });
       expect(btn.className, variant).toContain("ci-button");
       expect(btn.className, variant).toContain(cls);

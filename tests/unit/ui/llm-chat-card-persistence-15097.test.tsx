@@ -12,7 +12,12 @@ vi.mock("@/app/(dashboard)/dashboard/providers/hooks/useApiKey", () => ({
 }));
 vi.mock("@/app/(dashboard)/dashboard/providers/hooks/useProviderModels", () => ({
   useProviderModels: () => ({
-    models: [{ id: "m1" }],
+    models: [
+      { id: "image-01", type: "image" },
+      { id: "m1" },
+      { id: "shared", type: "image", supported_endpoints: ["chat", "images"] },
+      { id: "vector-only", supported_endpoints: ["embeddings"] },
+    ],
     loading: false,
     error: null,
     retry: () => {},
@@ -65,6 +70,15 @@ function mount(props: { selectedKey?: string } = {}) {
 }
 
 describe("LlmChatCard conversation persistence (#15097)", () => {
+  it("keeps dedicated image models out of the chat picker and its default", () => {
+    mount();
+    const picker = container.querySelector("select");
+    expect(picker?.value).toBe("m1");
+    expect(picker?.textContent).not.toContain("image-01");
+    expect(picker?.textContent).toContain("shared");
+    expect(picker?.textContent).not.toContain("vector-only");
+  });
+
   it("restores the saved conversation after unmount → remount", () => {
     window.localStorage.setItem(KEY_A, JSON.stringify(SEEDED));
     mount();

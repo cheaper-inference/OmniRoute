@@ -371,6 +371,41 @@ export function buildStreamingResponseHeaders(
   return responseHeaders;
 }
 
+export interface StreamingResponseDetails {
+  providerHeaders: Headers;
+  provider: string | null | undefined;
+  pendingRequestId: string;
+  compressionResponseMeta?: string | null | undefined;
+  effectiveEffortMeta?: string | null | undefined;
+  /** Request fields the upstream never received (formatDroppedRequestFields). */
+  droppedFields?: string | null;
+}
+
+/** Overlay request-specific fields after forwarding. Never mutate the builder's map. */
+export function finalizeStreamingResponseHeaders(
+  built: Record<string, string>,
+  args: StreamingResponseDetails
+): Record<string, string> {
+  const responseHeaders: Record<string, string> = {
+    ...built,
+    "x-omniroute-request-id": args.pendingRequestId,
+  };
+  const { promptCompacted } = OMNIROUTE_RESPONSE_HEADERS;
+  if (args.provider === "chatgpt-web" && args.providerHeaders.get(promptCompacted) === "true") {
+    responseHeaders[promptCompacted] = "true";
+  }
+  if (args.compressionResponseMeta) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
+  }
+  if (args.effectiveEffortMeta) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
+  }
+  if (args.droppedFields) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.droppedFields] = args.droppedFields;
+  }
+  return responseHeaders;
+}
+
 export function materializeDeduplicatedExecutionResult<T extends Record<string, unknown>>(
   result: T
 ): T {

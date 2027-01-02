@@ -51,6 +51,27 @@ export const VIA_PROXY_HEADER = "x-omniroute-via-proxy";
 export const CLIENT_IP_HEADER = "x-omniroute-client-ip";
 
 /**
+ * Request headers that only this server may set: the ones the authz pipeline writes for the route
+ * handlers, and the ones Next.js uses for its own calls. stampPeerIp drops them from every request.
+ *
+ * Keep in step with AUTHZ_TRUSTED_HEADERS in src/server/authz/headers.ts and with the names in
+ * next/dist/lib/constants (tests/unit/authz/server-request-headers.test.ts compares them).
+ */
+export const SERVER_OWNED_HEADERS = [
+  "x-omniroute-route-class",
+  "x-omniroute-auth-kind",
+  "x-omniroute-auth-id",
+  "x-omniroute-auth-label",
+  "x-omniroute-auth-scopes",
+  "x-omniroute-peer-locality",
+  "x-omniroute-dashboard-local-access",
+  "x-omniroute-trusted-peer-ip",
+  "x-omniroute-trusted-client-ip",
+  "x-prerender-revalidate",
+  "x-prerender-revalidate-if-generated",
+];
+
+/**
  * Cloudflare IPv4 ranges used to authenticate the `cf-connecting-ip` header.
  *
  * `cf-connecting-ip` is Cloudflare-specific: a direct client can trivially forge
@@ -313,8 +334,9 @@ export function resolveClientIp(headers, peerIp) {
   return normalizeIp(String(headers["x-real-ip"] || "").split(",")[0]) || peer;
 }
 
-/** Strip any client-supplied PEER_IP_HEADER, VIA_PROXY_HEADER and CLIENT_IP_HEADER and stamp
- *  the real TCP peer IP, a token-protected via-proxy marker and the client address to judge.
+/** Strip any client-supplied PEER_IP_HEADER, VIA_PROXY_HEADER, CLIENT_IP_HEADER and
+ *  SERVER_OWNED_HEADERS and stamp the real TCP peer IP, a token-protected via-proxy marker and
+ *  the client address to judge.
  *  Never throws — a stamping failure must not block a request (it degrades to "locality
  *  unknown" → fail closed in the middleware). */
 export function stampPeerIp(req) {
@@ -324,6 +346,7 @@ export function stampPeerIp(req) {
     delete req.headers[PEER_IP_HEADER];
     delete req.headers[VIA_PROXY_HEADER];
     delete req.headers[CLIENT_IP_HEADER];
+    for (const name of SERVER_OWNED_HEADERS) delete req.headers[name];
     const ip = req.socket && req.socket.remoteAddress;
     if (ip) {
       const token = ensurePeerStampToken();

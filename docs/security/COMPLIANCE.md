@@ -112,14 +112,18 @@ Indexes are created on `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Retention & Cleanup
 
-Two separate retention windows are honoured:
+The environment controls for log retention and row limits are:
 
-| Env var                     | Default  | Applies to                                                        |
-| --------------------------- | -------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim for `call_logs`                                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim for `proxy_logs`                                     |
+| Env var                     | Default  | Applies to                                       |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                    |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim for `call_logs`                     |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim for `proxy_logs`                    |
+
+Startup and scheduled usage-history cleanup both use `retention.usageHistory`,
+extended as needed to cover active usage-limit windows. If the startup pass
+cannot read that policy, it skips usage-history deletion.
 
 `cleanupExpiredLogs()` runs the retention pass. It is scheduled after server
 startup from `src/instrumentation-node.ts` without being awaited, so startup
@@ -205,7 +209,9 @@ text filters):
 
 - `action`, `actor`, `target`, `resourceType` (or `resource_type`),
   `status`, `requestId` (or `request_id`)
-- `from` / `since`, `to` / `until` — ISO timestamps
+- `from` / `since`, `to` / `until` — ISO timestamps, or a date alone (`YYYY-MM-DD`). A date
+  alone starts at midnight UTC in `from` / `since` and includes that whole day, in UTC, in
+  `to` / `until`
 - `limit` (default `50`, min `1`, max `500`)
 - `offset` (default `0`, max `10_000`)
 

@@ -5,10 +5,12 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
   useImperativeHandle,
   type RefObject,
 } from "react";
 import { useTranslations } from "next-intl";
+import { isChatSelectableModel } from "@omniroute/open-sse/services/modelEndpointPolicy.ts";
 import Button from "@/shared/components/Button";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
@@ -179,7 +181,17 @@ export function LlmChatCard({
 }: Props) {
   const t = useTranslations("miniPlayground");
   const { keys } = useApiKey();
-  const { models, loading, error, retry } = useProviderModels(providerId);
+  const { models: catalog, loading, error, retry } = useProviderModels(providerId);
+  // A provider catalog also contains dedicated media endpoints. Never send
+  // one of those entries to chat merely because it came first in the list.
+  const models = useMemo(
+    () =>
+      catalog.filter(({ id, type, supported_endpoints: supportedEndpoints }) => {
+        if (type && type !== "chat" && type !== "llm" && !supportedEndpoints?.length) return false;
+        return isChatSelectableModel(providerId, { id, supportedEndpoints });
+      }),
+    [catalog, providerId]
+  );
 
   const [internalSelectedKey, setInternalSelectedKey] = useState<string>("");
   const [internalModel, setInternalModel] = useState<string>(initialModel ?? "");
@@ -220,6 +232,7 @@ export function LlmChatCard({
   const nativeCodexThreadRef = useRef<string>(crypto.randomUUID());
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
 
   const firstModel = models[0]?.id ?? "";
   const effectiveModel = model || firstModel || initialModel || "";
@@ -400,6 +413,7 @@ export function LlmChatCard({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
+      if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       void handleSend();
     }
@@ -599,6 +613,12 @@ export function LlmChatCard({
           ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
           onKeyDown={handleKeyDown}
           rows={1}
           aria-label={t("messageInputAria")}

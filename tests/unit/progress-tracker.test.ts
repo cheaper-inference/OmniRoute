@@ -47,6 +47,22 @@ test("wantsProgress reads the opt-in header from Headers and plain objects", () 
   assert.equal(wantsProgress(null), false);
 });
 
+test("wantsProgress prefers the header getter and requires a literal true string", () => {
+  const headers = {
+    "x-omniroute-progress": "false",
+    get(this: object, name: string) {
+      assert.equal(this, headers);
+      assert.equal(name, "x-omniroute-progress");
+      return "true";
+    },
+  };
+  assert.equal(wantsProgress(headers), true);
+  assert.equal(wantsProgress({ get: "other", "x-omniroute-progress": "true" }), true);
+  assert.equal(wantsProgress({ "x-omniroute-progress": true }), false);
+  assert.equal(wantsProgress({ "x-omniroute-progress": "TRUE" }), false);
+  assert.equal(wantsProgress({}), false);
+});
+
 test("createProgressTransform emits periodic progress events with token counts", async () => {
   await withFakeIntervals(async (intervals) => {
     const transform = createProgressTransform({ intervalMs: 250 });

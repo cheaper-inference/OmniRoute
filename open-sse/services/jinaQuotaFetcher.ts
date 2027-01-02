@@ -6,6 +6,7 @@ import {
 import { registerMonitorFetcher } from "./quotaMonitor.ts";
 import { throttleQuotaFetch } from "./quotaFetchThrottle.ts";
 import { fetchWithConnectionProxy } from "./connectionProxyFetch.ts";
+import { usesCustomAddress } from "./usage/customAddress.ts";
 
 /**
  * Jina's wallet-balance endpoint only accepts the key as the `api_key` QUERY
@@ -122,6 +123,8 @@ export async function fetchJinaQuota(
   connectionId: string,
   credentials: unknown
 ): Promise<JinaQuotaInfo | null> {
+  if (usesCustomAddress("jina", credentials)) return null;
+
   const token = extractJinaToken(credentials);
   if (!token) return null;
 

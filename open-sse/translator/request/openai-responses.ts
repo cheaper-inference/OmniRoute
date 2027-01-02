@@ -53,16 +53,16 @@ import {
 // importers (tests). Host imports it back for registration below.
 export { openaiToOpenAIResponsesRequest } from "./openai-responses/toResponses.ts";
 
-// Codex sends the initial task to a new thread as an output without a matching call.
-// A regular create_thread result (e.g. a thread ID) must still use normal tool pairing.
+// Codex delivers some prompts (new thread, handoff, automation) as an output without a matching call.
+// A regular result of the same tool (e.g. a thread ID) must still use normal tool pairing.
 function isThreadHandoff(item: JsonRecord, name: string, output: string): boolean {
   if (toString(item.call_id).trim() || !output?.trim()) return false;
   if (name === "send_message_to_thread") return true;
+  const fromCodexApp = item.namespace === "codex_app" || item.namespace === "codex_tui";
   return (
-    name === "create_thread" &&
-    (item.namespace === "codex_app" || item.namespace === "codex_tui") &&
-    output.trimStart().startsWith("<codex_delegation>") &&
-    output.trimEnd().endsWith("</codex_delegation>")
+    ((fromCodexApp && ["create_thread", "handoff_thread", "automation_update"].includes(name)) ||
+      (item.namespace === "cloud_threads" && name === "send_message")) &&
+    /^<(codex_delegation|heartbeat)>[\s\S]*<\/\1>$/.test(output.trim())
   );
 }
 
@@ -306,7 +306,10 @@ export function openaiResponsesToOpenAIRequest(
   credentials: unknown
 ): unknown {
   void stream;
-  const collapseToPlainString = requiresPlainStringContent(extractProviderHint(model));
+  // The dispatcher passes a bare model id; the routed provider travels in `_provider`.
+  const collapseToPlainString = requiresPlainStringContent(
+    toString(toRecord(credentials)._provider) || extractProviderHint(model)
+  );
 
   const root = toRecord(body);
   if (root.input === undefined) return body;
@@ -1359,26 +1362,19 @@ export function openaiResponsesToOpenAIRequest(
   // accepts both shapes) but several strict/naive OpenAI-compatible backends only
   // implement the plain-string form and reject the array form with a 500 — hit
   // live via AI Horde's Aphrodite facade rejecting every /v1/responses request,
-  // including the simplest single-string input. A single-text-part array and a
-  // plain string are semantically identical, so collapsing is safe there; real
-  // multi-part messages (text+image, text+file) are left untouched. Scoped to
+  // including the simplest single-string input. A text-only part array and a
+  // plain string are semantically identical, so text parts are joined there; a
+  // message with an image or a file is left untouched. Scoped to
   // providers that declare `requiresPlainStringContent` — most OpenAI-compatible
   // backends (and several existing tests) expect the standard array shape to
   // survive translation unchanged.
   if (collapseToPlainString) {
     for (const message of messages) {
       const content = (message as JsonRecord).content;
-      if (Array.isArray(content) && content.length === 1) {
-        const part = content[0];
-        if (
-          part &&
-          typeof part === "object" &&
-          !Array.isArray(part) &&
-          (part as JsonRecord).type === "text" &&
-          typeof (part as JsonRecord).text === "string"
-        ) {
-          (message as JsonRecord).content = (part as JsonRecord).text;
-        }
+      if (!Array.isArray(content) || content.length === 0) continue;
+      const parts = content.map(toRecord);
+      if (parts.every((part) => part.type === "text" && typeof part.text === "string")) {
+        (message as JsonRecord).content = parts.map((part) => part.text).join("\n");
       }
     }
   }
