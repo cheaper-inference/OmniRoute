@@ -274,3 +274,43 @@ test("IplocateProvider.sync parses the plain-text ip:port lists (.txt, not .json
     process.env.FREE_PROXY_IPLOCATE_ENABLED = original ?? "";
   }
 });
+
+test("every provider scopes list filters to its own rows before limiting results", async () => {
+  await reset();
+  const { upsertFreeProxy } = await import("../../src/lib/db/freeProxies.ts");
+  const providers = getAllProviders();
+  for (const { id: source } of providers) {
+    for (const [port, type, countryCode, qualityScore] of [
+      [8001, "http", "DE", 99],
+      [8002, "https", "US", 95],
+      [8003, "https", "DE", 80],
+      [8004, "https", "DE", 70],
+      [8005, "https", "DE", 69],
+    ] as const) {
+      await upsertFreeProxy({
+        source,
+        host: "192.0.2.1",
+        port,
+        type,
+        countryCode,
+        qualityScore,
+        latencyMs: null,
+        anonymity: null,
+        lastValidated: null,
+      });
+    }
+  }
+
+  const filters = { protocol: "https", country: "de", minQuality: 70 };
+  for (const provider of providers) {
+    const rows = await provider.list(filters);
+    assert.deepEqual(
+      rows.map(({ source, port }) => [source, port]),
+      [
+        [provider.id, 8003],
+        [provider.id, 8004],
+      ]
+    );
+    assert.deepEqual(await provider.list({ ...filters, limit: 1 }), rows.slice(0, 1));
+  }
+});

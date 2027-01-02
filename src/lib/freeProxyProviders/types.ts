@@ -19,15 +19,17 @@ export interface FreeProxySyncResult {
   errors: string[];
 }
 
+export type FreeProxyListFilters = {
+  protocol?: string;
+  country?: string;
+  minQuality?: number;
+  limit?: number;
+};
+
 export interface FreeProxyProvider {
   readonly id: FreeProxySourceId;
   readonly name: string;
   isEnabled(): boolean;
   sync(): Promise<FreeProxySyncResult>;
-  list(filters: {
-    protocol?: string;
-    country?: string;
-    minQuality?: number;
-    limit?: number;
-  }): Promise<FreeProxyItem[]>;
+  list(filters: FreeProxyListFilters): Promise<FreeProxyItem[]>;
 }

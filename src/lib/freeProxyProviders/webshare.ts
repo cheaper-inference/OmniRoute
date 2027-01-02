@@ -1,4 +1,9 @@
-import type { FreeProxyItem, FreeProxySyncResult, FreeProxyProvider } from "./types";
+import type {
+  FreeProxyItem,
+  FreeProxyListFilters,
+  FreeProxySyncResult,
+  FreeProxyProvider,
+} from "./types";
 import { isPrivateHost } from "@/shared/network/outboundUrlGuard";
 
 const DEFAULT_API_URL = "https://proxy.webshare.io/api/v2/proxy/list/";
@@ -72,7 +77,10 @@ export class WebshareProvider implements FreeProxyProvider {
         const url = new URL(apiUrl);
         url.searchParams.set("mode", "direct");
         url.searchParams.set("page", String(page));
-        url.searchParams.set("page_size", String(Math.min(DEFAULT_PAGE_SIZE, maxProxies - fetched)));
+        url.searchParams.set(
+          "page_size",
+          String(Math.min(DEFAULT_PAGE_SIZE, maxProxies - fetched))
+        );
 
         const res = await fetch(url, {
           signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
@@ -136,12 +144,7 @@ export class WebshareProvider implements FreeProxyProvider {
     return { fetched, added, updated, errors };
   }
 
-  async list(filters: {
-    protocol?: string;
-    country?: string;
-    minQuality?: number;
-    limit?: number;
-  }): Promise<FreeProxyItem[]> {
+  async list(filters: FreeProxyListFilters): Promise<FreeProxyItem[]> {
     const { listFreeProxiesBySource } = await import("../db/freeProxies");
     return listFreeProxiesBySource("webshare", filters);
   }

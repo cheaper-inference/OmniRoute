@@ -1,4 +1,9 @@
-import type { FreeProxyItem, FreeProxySyncResult, FreeProxyProvider } from "./types";
+import type {
+  FreeProxyItem,
+  FreeProxyListFilters,
+  FreeProxySyncResult,
+  FreeProxyProvider,
+} from "./types";
 import { isPrivateHost } from "@/shared/network/outboundUrlGuard";
 
 const DEFAULT_API_URL = "https://1proxy-api.aitradepulse.com/api/v1/proxies/advanced";
@@ -115,12 +120,7 @@ export class OneproxyProvider implements FreeProxyProvider {
     return { fetched, added, updated, errors };
   }
 
-  async list(filters: {
-    protocol?: string;
-    country?: string;
-    minQuality?: number;
-    limit?: number;
-  }): Promise<FreeProxyItem[]> {
+  async list(filters: FreeProxyListFilters): Promise<FreeProxyItem[]> {
     const { listFreeProxiesBySource } = await import("../db/freeProxies");
     return listFreeProxiesBySource("1proxy", filters);
   }
