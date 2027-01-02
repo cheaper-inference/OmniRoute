@@ -172,3 +172,52 @@ test("the session cap moves a new session before it is pinned", async () => {
   assert.equal(pinOf("session-capped"), idle);
   assert.ok(await swapLine(busy), "the move is logged");
 });
+
+test("the session cap still moves a pinned conversation while its account is full", async () => {
+  const { busy, idle } = await seedPair(TTL);
+  process.env.OAUTH_MAX_SESSIONS_PER_ACCOUNT = "1";
+  affinityDb.upsertSessionAccountAffinity("session-back", PROVIDER, busy, Date.now(), TTL);
+
+  assert.equal(
+    await select("session-back"),
+    idle,
+    "the full account does not get one more session"
+  );
+  assert.equal(pinOf("session-back"), busy, "the pin is kept");
+  assert.ok(await swapLine(busy), "the move is logged");
+
+  occupancy._clearOAuthSessionOccupancyForTest();
+  assert.equal(await select("session-back"), busy, "it returns when its account has room");
+});
+
+test("the session cap never moves a lease, a key preference or the account of a combo", async () => {
+  const { busy, idle } = await seedPair(TTL);
+  process.env.OAUTH_MAX_SESSIONS_PER_ACCOUNT = "1";
+
+  assert.equal(await select("session-preferred", { preferredConnectionIds: [busy] }), busy);
+  assert.equal(await select("session-combo", { stickyPreferredConnectionId: busy }), busy);
+
+  const key = await apiKeysDb.createApiKey("capped-key", "test", ["lease:exclusive"], {
+    allowedConnections: [busy, idle],
+  });
+  const leaseOwnerId = `vlo_${"C".repeat(43)}`;
+  const acquired = leases.acquireExclusiveConnectionLease({
+    leaseOwnerId,
+    apiKeyId: key.id,
+    provider: PROVIDER,
+    connectionId: busy,
+  });
+  assert.equal(acquired.kind, "ACQUIRED");
+  if (acquired.kind !== "ACQUIRED") return;
+  const context = { leaseOwnerId, generation: acquired.lease.generation };
+  // A pin on the other account does not pull the request off the lease either.
+  affinityDb.upsertSessionAccountAffinity("session-leased-full", PROVIDER, idle, Date.now(), TTL);
+
+  assert.equal(
+    await select("session-leased-full", {
+      lease: { apiKeyId: key.id, context, mode: "request" },
+    }),
+    busy
+  );
+  assert.equal(leases.getActiveExclusiveConnectionLease(leaseOwnerId)?.connectionId, busy);
+});

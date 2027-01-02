@@ -2487,9 +2487,11 @@ export async function getProviderCredentials(
     // deadline order: there the account to spend is chosen on purpose, and spreading moved
     // every parallel conversation onto the account with the later deadline.
     // Only for an account the strategy chose: a live pin, lease or key preference is never spread.
+    // `capOnly` is for a live pin: only the opt-in session cap may move it.
     const spreadOAuthSession = (
       selected: ProviderConnectionView,
-      pool: ProviderConnectionView[]
+      pool: ProviderConnectionView[],
+      capOnly = false
     ) => {
       if (
         options.reserveOAuthSession !== true ||
@@ -2505,7 +2507,7 @@ export async function getProviderCredentials(
       const maxAllowedPriority = isPriorityStrategy ? selectedPriority : selectedPriority + 1;
       // A tier spillover left the saturated tier on purpose: a peer must not pull it back.
       const minAllowedPriority = spilledToPriority ?? Number.NEGATIVE_INFINITY;
-      const moreAvailablePeer = [...pool]
+      const moreAvailablePeer = (capOnly ? [] : [...pool])
         .filter(
           (candidate) =>
             candidate.authType === "oauth" &&
@@ -2546,6 +2548,7 @@ export async function getProviderCredentials(
         spreadOAuthSession(picked, skipFullAccounts(provider, pool, providerDefaultConcurrency));
       return newSessionPin;
     };
+    const heldAccount = connection;
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =
@@ -2765,8 +2768,11 @@ export async function getProviderCredentials(
       }
     }
 
-    // A new session pin went through this before it was written, so pin and account agree.
-    if (routedGlobally) connection = spreadOAuthSession(connection, orderedConnections);
+    // A new session pin went through this before it was written, so pin and account agree. A live
+    // pin whose account is at the session cap is served elsewhere and kept for when it has room.
+    const livePin = !routedGlobally && !heldAccount && connection !== newSessionPin;
+    if (routedGlobally || livePin)
+      connection = spreadOAuthSession(connection, orderedConnections, livePin);
 
     // Only the strategy's choice moves the slot. A lease, key preference or live session pin
     // keeps its account whatever the load, and waits for it.
