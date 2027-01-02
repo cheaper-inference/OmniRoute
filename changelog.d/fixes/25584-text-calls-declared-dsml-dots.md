@@ -1,0 +1,1 @@
+- **fix(translator):** a tool call that a model writes as text in the DSML or Dots Studio format is now used only when the request declares that tool and its `tool_choice` permits it. Otherwise it stays as text, where the model wrote it ([#25584](https://github.com/cheaper-inference/OmniRoute/pull/25584))
