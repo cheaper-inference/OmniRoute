@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 57,
-    "ciRuns": 58,
+    "batchSeq": 58,
+    "ciRuns": 59,
     "landedPrs": 109,
     "landedBatches": 52,
     "redBatches": 3,
@@ -108,22 +108,6 @@
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T16:45:44.861Z",
-      "type": "landed",
-      "batchId": "b6",
-      "prs": [
-        25447,
-        25449,
-        25451,
-        25358,
-        25324,
-        25325,
-        25457
-      ],
-      "sha": "3f789b2aff54dbc14dc55340f82aa5f57bf2521b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167858128"
-    },
     {
       "at": "2027-01-01T16:52:39.767Z",
       "type": "batch-started",
@@ -2733,8 +2717,73 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
+    },
+    {
+      "at": "2027-01-02T15:20:37.287Z",
+      "type": "batch-started",
+      "batchId": "b58",
+      "prs": [
+        25672,
+        25699,
+        20596
+      ],
+      "sha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
+      "detail": "3 PR(s) on 5a968e1e87bd; window 7; stacked on b57, compared with e85e23a5a5c3",
+      "labeledAt": {
+        "20596": "2027-01-02T15:13:59Z",
+        "25672": "2027-01-02T15:12:08Z",
+        "25699": "2027-01-02T15:12:28Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53316504832"
     }
   ],
-  "updatedAt": "2027-01-02T15:10:16.254Z",
-  "batchWindow": 7
+  "updatedAt": "2027-01-02T15:20:38.937Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2027-01-02T15:19:29.981Z",
+  "stack": [
+    {
+      "batchId": "b58",
+      "candidateRef": "omni-queue/release-v3.8.58/b58-dd1e94d9364f",
+      "candidateSha": "dd1e94d9364fe6a785343cbd7b05d7af42bc0ff8",
+      "baseSha": "5a968e1e87bd33c39be9a9889e80306a90aad491",
+      "compareSha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "treeSha": "5ba01646054d485735b90d4a245341ecdff1e6d4",
+      "prs": [
+        {
+          "n": 25672,
+          "head": "8260f1e4e32e80f57315e680e1ebfeb1151aaac2",
+          "title": "fix(sse): unify mistral-vibe chat normalization and 400/422 recovery",
+          "author": "b3nw",
+          "labeledAt": "2027-01-02T15:12:08Z"
+        },
+        {
+          "n": 25699,
+          "head": "c54969c9302cf39809255338a4efeb29aa6416b0",
+          "title": "fix(sse): count Claude compaction iterations in usage",
+          "author": "AFudle",
+          "labeledAt": "2027-01-02T15:12:28Z"
+        },
+        {
+          "n": 20596,
+          "head": "8b69d861f040f3615af346509f6b8fbe76eb842f",
+          "title": "feat(home): usage summary and provider quota on the Home page, with visibility switches",
+          "author": "Sticky0",
+          "labeledAt": "2027-01-02T15:13:59Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 25712,
+          "head": "290ac9874fc0ebb462868573b3b259863ce319d3",
+          "title": "fix(deps): update js-yaml to 5.7.0 and 4.4.1",
+          "author": "diegosouzapw",
+          "labeledAt": "2027-01-02T15:07:01Z"
+        }
+      ],
+      "startedAt": "2027-01-02T15:20:30.693Z",
+      "status": "testing"
+    }
+  ]
 }
