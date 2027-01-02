@@ -146,10 +146,10 @@ export function ApiExplorerClient() {
       if (contentType.includes("text/event-stream")) {
         setResponse(t("apiExplorerSseStarted"));
       } else {
-        const data = await res.json();
+        const data: unknown = await res.json();
         setResponse(JSON.stringify(data, null, 2));
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setResponse(
         t("apiExplorerError", {
           message: err instanceof Error ? err.message : te("requestFailed"),
