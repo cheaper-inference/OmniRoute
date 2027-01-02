@@ -53,7 +53,7 @@
         "labeledAt": "2027-01-02T14:29:12Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2027-01-02T14:39:19.569Z",
     "attempts": 0,
     "bisect": null,
@@ -73,7 +73,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2027-01-02T14:03:49Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -160,33 +161,6 @@
     "culprits": 0
   },
   "history": [
-    {
-      "at": "2027-01-01T16:43:41.098Z",
-      "type": "checks-red",
-      "batchId": "b5",
-      "prs": [
-        25447,
-        25449,
-        25451,
-        25358,
-        25324,
-        25325
-      ],
-      "sha": "c5b8c8fd99f6ed6d9d0137566ab4715450d9a444",
-      "detail": "Gate / CI, Unit Tests (10/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53167826353"
-    },
     {
       "at": "2027-01-01T16:44:46.247Z",
       "type": "batch-started",
@@ -2807,9 +2781,28 @@
       ],
       "sha": "ba47e258426a776a8829f3e80d52fde06d5542e0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53311831671"
+    },
+    {
+      "at": "2027-01-02T15:08:53.388Z",
+      "type": "checks-green",
+      "batchId": "b56",
+      "prs": [
+        25692,
+        25681,
+        25710,
+        25679,
+        25711,
+        25650
+      ],
+      "sha": "e85e23a5a5c371f7b2ae9ef27907b3fe4c9aa74f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/53315244432"
     }
   ],
-  "updatedAt": "2027-01-02T15:05:06.764Z",
+  "updatedAt": "2027-01-02T15:09:26.170Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2027-01-02T15:04:58.332Z"
+  "lastFullReadAt": "2027-01-02T15:04:58.332Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2027-01-02T15:09:26.170Z"
+  }
 }
