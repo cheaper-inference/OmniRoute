@@ -1,0 +1,1 @@
+- **fix(compression):** Caveman prompt compression no longer capitalizes keywords or collapses 4-space indentation in unfenced Python code. ([#25513](https://github.com/cheaper-inference/OmniRoute/pull/25513))

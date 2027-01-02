@@ -430,16 +430,19 @@ export function cavemanCompress(
       const { text: rulesApplied, appliedRules } = applyRulesToText(extractedText, rules);
       allAppliedRules.push(...appliedRules);
 
-      const normalized = isCodeDominantText(rulesApplied)
+      const codeDominant = isCodeDominantText(textPart) || isCodeDominantText(rulesApplied);
+      const normalized = codeDominant
         ? rulesApplied
         : recapitalizeSentences(cleanupArtifacts(rulesApplied));
       // #21117: tidy the prose BEFORE the preserved blocks are restored. Running
       // cleanupArtifacts() on the restored text rewrote code inside fenced/inline
       // blocks (collapsed spaces in string literals, `__DIR__ . x` -> `__DIR__. x`),
       // so the strict validator rejected the whole message. Placeholders shield blocks.
+      // #25503: code-dominant text skips cleanupArtifacts() too, otherwise unfenced
+      // code with preserved inline spans still had its indentation collapsed.
       const cleaned =
         blocks.length > 0
-          ? restorePreservedBlocks(cleanupArtifacts(normalized), blocks)
+          ? restorePreservedBlocks(codeDominant ? normalized : cleanupArtifacts(normalized), blocks)
           : normalized;
       if (shouldPreserve || blocks.length > 0) {
         const validation = validateCompression(textPart, cleaned);
