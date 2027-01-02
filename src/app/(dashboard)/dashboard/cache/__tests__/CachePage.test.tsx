@@ -217,4 +217,68 @@ describe("CachePage", () => {
     expect(screen.getByText("Entries")).toBeInTheDocument();
     expect(screen.getByText("Active Dedup Keys")).toBeInTheDocument();
   });
+
+  it("pauses polling while the tab is hidden and catches up when visible again", async () => {
+    vi.useFakeTimers();
+    const originalVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+    let visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => visibility,
+    });
+
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({
+        semanticCache: {
+          memoryEntries: 0,
+          dbEntries: 0,
+          hits: 0,
+          misses: 0,
+          hitRate: "0.0",
+          tokensSaved: 0,
+        },
+        promptCache: {
+          totalRequests: 0,
+          requestsWithCacheControl: 0,
+          totalInputTokens: 0,
+          totalCachedTokens: null,
+          totalCacheCreationTokens: null,
+          tokensSaved: null,
+          estimatedCostSaved: null,
+          byProvider: {},
+          byStrategy: {},
+          lastUpdated: "2026-04-11T05:00:00.000Z",
+        },
+        trend: [],
+        idempotency: { activeKeys: 0, windowMs: 5000 },
+        config: { semanticCacheEnabled: false },
+      }),
+    }));
+
+    const cachePollCount = () =>
+      fetchMock.mock.calls.filter(([input]) => input === "/api/cache").length;
+
+    try {
+      render(<CachePage />);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(cachePollCount()).toBe(1);
+
+      visibility = "hidden";
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(cachePollCount()).toBe(1);
+
+      visibility = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(cachePollCount()).toBe(2);
+    } finally {
+      if (originalVisibility) {
+        Object.defineProperty(document, "visibilityState", originalVisibility);
+      } else {
+        delete (document as { visibilityState?: DocumentVisibilityState }).visibilityState;
+      }
+      vi.useRealTimers();
+    }
+  });
 });

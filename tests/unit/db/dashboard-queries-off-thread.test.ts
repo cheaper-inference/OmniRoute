@@ -15,6 +15,7 @@ const { READ_QUERIES, executeReadQuery } = await import("../../../src/lib/db/rea
 const offThread = await import("../../../src/lib/db/readQueryOffThread.ts");
 const metricsRoute = await import("../../../src/app/api/provider-metrics/route.ts");
 const unpricedRoute = await import("../../../src/app/api/pricing/unpriced-usage/route.ts");
+const cacheRoute = await import("../../../src/app/api/cache/route.ts");
 
 type QueryName = keyof typeof READ_QUERIES;
 
@@ -57,18 +58,25 @@ const getUnpriced = () =>
       headers: { authorization: `Bearer ${secret}` },
     })
   );
+const getCache = (trendHours = 24) =>
+  cacheRoute.GET(
+    new Request(`http://localhost/api/cache?trendHours=${trendHours}`, {
+      headers: { authorization: `Bearer ${secret}` },
+    }) as never
+  );
 
 async function heavyOnMainConnection(work: () => Promise<unknown>): Promise<string[]> {
   const seen: string[] = [];
-  const original = db.prepare;
-  db.prepare = function (this: typeof db, sql: string) {
+  const activeDb = core.getDbInstance();
+  const original = activeDb.prepare;
+  activeDb.prepare = function (this: typeof activeDb, sql: string) {
     if (/FROM (call_logs|usage_history)\b/.test(sql)) seen.push(sql);
     return original.call(this, sql);
-  } as typeof db.prepare;
+  } as typeof activeDb.prepare;
   try {
     await work();
   } finally {
-    db.prepare = original;
+    activeDb.prepare = original;
   }
   return seen;
 }
@@ -126,6 +134,11 @@ test("the worker returns the same rows as the main connection for every listed q
     providerMetrics: undefined,
     usageModelGroups: { sinceIso },
     limitedApiKeysUsingModels: { sinceIso, labels: JSON.stringify(["openai/off-thread-unpriced"]) },
+    cacheTotals: undefined,
+    cacheAllRequests: undefined,
+    cacheByProvider: undefined,
+    cacheByStrategy: undefined,
+    cacheTrend: { windowOffset: "-24 hours" },
   };
   for (const name of Object.keys(READ_QUERIES) as QueryName[]) {
     const expected = executeReadQuery(db, name, params[name]);
@@ -331,4 +344,105 @@ test("a reopened database never gets a result read from the previous one", async
     shared.read(() => new Promise<string>(() => {}), options),
     /still running/
   );
+});
+
+test("GET /api/cache runs usage_history queries off the event loop and matches in-process results", async () => {
+  const activeDb = core.getDbInstance();
+  activeDb.exec(`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+      INSERT INTO usage_history (provider, model, api_key_id, tokens_input, tokens_cache_read, tokens_cache_creation, success, timestamp)
+      SELECT 'OpenAI', 'off-thread-cache', 'k1', 100, 50, 10, 1, '${NOW}' FROM n;
+  `);
+
+  process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD = "false";
+  let expected: Record<string, unknown> = {};
+  const inProcess = await heavyOnMainConnection(async () => {
+    const res = await getCache();
+    assert.equal(res.status, 200);
+    expected = (await res.json()) as Record<string, unknown>;
+  });
+  assert.equal(inProcess.length, 5, "switched off, all five cache queries run on main connection");
+
+  delete process.env.OMNIROUTE_DASHBOARD_QUERIES_OFF_THREAD;
+  let ticks = 0;
+  const timer = setInterval(() => ticks++, 1);
+  let actual: Record<string, unknown> = {};
+  const offLoop = await heavyOnMainConnection(async () => {
+    const res = await getCache();
+    assert.equal(res.status, 200);
+    actual = (await res.json()) as Record<string, unknown>;
+  });
+  clearInterval(timer);
+
+  assert.deepEqual(offLoop, [], "no usage_history query runs on the main connection");
+  assert.ok(ticks >= 1, `timers keep firing while cache queries run (${ticks})`);
+  delete (expected.promptCache as { lastUpdated?: string }).lastUpdated;
+  delete (actual.promptCache as { lastUpdated?: string }).lastUpdated;
+  assert.deepEqual(actual, expected);
+});
+
+test("GET /api/cache shares concurrent runs and serves stale snapshot during slow refresh", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const runs = controlledRunner();
+
+  const firstPair = [getCache(12), getCache(12)];
+  const deadline = Date.now() + 10_000;
+  while (runs.length < 2 && Date.now() < deadline) await tick();
+  await tick();
+  // One cacheTotals worker + one cacheTrend worker should be active across both concurrent calls.
+  assert.deepEqual(runs.map((r) => r.name).sort(), ["cacheTotals", "cacheTrend"]);
+
+  const resolveCacheRun = (run: { name: string; resolve: (rows: unknown[]) => void }, count: number) => {
+    if (run.name === "cacheTotals") {
+      run.resolve([
+        {
+          totalRequests: count,
+          totalInputTokens: count * 10,
+          totalCachedTokens: 0,
+          totalCacheCreationTokens: 0,
+          estimated: 0,
+          totalCachedTokensComplete: 1,
+          totalCacheCreationTokensComplete: 1,
+          cachedRequests: 0,
+        },
+      ]);
+    } else if (run.name === "cacheAllRequests") {
+      run.resolve([{ totalRequests: count }]);
+    } else {
+      run.resolve([]);
+    }
+  };
+
+  for (let i = 0; i < runs.length; i++) {
+    resolveCacheRun(runs[i], 400);
+  }
+  while (runs.length < 5) {
+    await tick();
+    for (const run of runs) {
+      if (run.name === "cacheAllRequests" || run.name === "cacheByProvider" || run.name === "cacheByStrategy") {
+        resolveCacheRun(run, 400);
+      }
+    }
+  }
+  const responses = await Promise.all(firstPair);
+  for (const res of responses) {
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { promptCache: { totalRequests: number } };
+    assert.equal(body.promptCache.totalRequests, 400);
+  }
+
+  // Slow refresh (>2s) serves the previous snapshot without blocking.
+  const slowReq = getCache(12);
+  await tick();
+  t.mock.timers.tick(2_000);
+  const slowRes = await slowReq;
+  assert.equal(slowRes.status, 200);
+  const slowBody = (await slowRes.json()) as { promptCache: { totalRequests: number } };
+  assert.equal(slowBody.promptCache.totalRequests, 400);
+
+  // Finish the background refresh so no pending runs remain.
+  for (let step = 0; step < 10; step++) {
+    for (const run of runs) resolveCacheRun(run, 401);
+    await tick();
+  }
 });

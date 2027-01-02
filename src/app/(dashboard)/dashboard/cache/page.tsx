@@ -23,6 +23,7 @@ import SegmentedControl, {
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
+import { isPollingTimeout, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import {
@@ -427,26 +428,26 @@ export default function CachePage() {
   const [clearing, setClearing] = useState(false);
   const [activeView, setActiveView] = useState<CacheView>("prompt");
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/cache");
+      const res = await fetch("/api/cache", signal ? { signal } : undefined);
+      if (signal?.aborted) return;
       if (res.ok) {
         const data: CacheStats = await res.json();
-        setStats(data);
+        if (!signal?.aborted) setStats(data);
       }
     } catch (error) {
+      if (signal?.aborted) return;
       console.error("[CachePage] Failed to fetch cache stats:", error);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted || isPollingTimeout(signal)) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void (async () => {
-      await fetchStats();
-    })();
-    const id = setInterval(() => void fetchStats(), REFRESH_INTERVAL_MS);
-    return () => clearInterval(id);
+    return startVisiblePolling((signal) => fetchStats(signal), REFRESH_INTERVAL_MS, {
+      timeoutMs: 120_000,
+    });
   }, [fetchStats]);
 
   const handleClearAll = async () => {
