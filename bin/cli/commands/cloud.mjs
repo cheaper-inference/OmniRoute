@@ -5,6 +5,8 @@ import { t } from "../i18n.mjs";
 import { parsePositiveInt, parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const AGENTS = ["codex", "devin", "jules"];
+/** They have no OAuth sign-in: the server reads their API key from a provider connection. */
+const API_KEY_AGENTS = ["devin", "jules"];
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -219,12 +221,21 @@ export function registerCloud(program) {
       .description(t("cloud.agent.description").replace("{agent}", agent));
     registerTaskCommands(agentCmd, agent);
 
+    const usesApiKey = API_KEY_AGENTS.includes(agent);
     agentCmd
       .command("auth")
-      .description(t("cloud.agent.auth.description"))
+      .description(
+        usesApiKey
+          ? t("cloud.agent.auth.api_key_description", { agent })
+          : t("cloud.agent.auth.description", { agent })
+      )
       .option("--no-browser", "Skip browser open")
       .option("--timeout <ms>", "Auth timeout ms", parseTimeoutMs, 300000)
       .action(async (opts, cmd) => {
+        if (usesApiKey) {
+          process.stderr.write(`${t("cloud.agent.auth.api_key", { agent })}\n`);
+          process.exit(2);
+        }
         const { runOAuthStart } = await import("./oauth.mjs");
         await runOAuthStart({ provider: agent, ...opts }, cmd);
       });
