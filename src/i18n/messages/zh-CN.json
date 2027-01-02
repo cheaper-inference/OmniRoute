@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck 多智能体编排器",
       "5dive": "5dive — 自托管的编码智能体集群；一个认证配置即可将全部指向 OmniRoute",
       "whycodes": "WhyCodes 自主 CLI 智能体,使用兼容 OpenAI 的 Base URL",
-      "mistral-vibe": "Mistral Vibe CLI和 vibe-acp 编码代理—通过~/ 定制提供程序。vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI 和 vibe-acp 编码智能体 — 通过 ~/.vibe/config.toml 使用自定义提供者",
       "zed": "Zed 代码编辑器 — 通过 OpenAI 兼容提供者使用内置智能体"
     },
     "guides": {

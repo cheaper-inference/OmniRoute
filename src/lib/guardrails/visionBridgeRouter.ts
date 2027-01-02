@@ -12,7 +12,10 @@ import {
   getUsableConnectionsForModel,
   isBlockedNoAuthProvider,
 } from "./visionBridgeCredentials";
-import { isVisionBridgeForcedModel } from "@/shared/constants/visionBridgeDefaults";
+import {
+  isVisionBridgeForcedModel,
+  VISION_BRIDGE_DEFAULTS,
+} from "@/shared/constants/visionBridgeDefaults";
 import { resolveProviderId } from "@/shared/constants/providers";
 import {
   isModelLocked,
@@ -318,7 +321,7 @@ async function cachedModelRemainsAvailable(
  * active connection on this instance.
  *
  * Without this credential check, a model with no working connection (e.g. the
- * hardcoded default `openai/gpt-4o-mini` on an instance with no `openai`
+ * default `VISION_BRIDGE_DEFAULTS.model` on an instance with no `openai`
  * provider connected) could win selection, fail the describe call, and leave
  * the guardrail's describe-failure fallback to forward the raw image to a
  * non-vision backend, which rejects it with an opaque upstream error.
@@ -591,7 +594,7 @@ export async function getBestVisionModel(
   const virtualCombo = resolveVirtualCombo(fullConfig.fixedModel);
 
   // If fixed model is configured, validate it has usable credentials first.
-  // (#8430) An unreachable fixedModel (e.g. the default "openai/gpt-4o-mini"
+  // (#8430) An unreachable fixedModel (e.g. the default `VISION_BRIDGE_DEFAULTS.model`
   // on an instance with no OpenAI connection/key) must not short-circuit the
   // credential check — fall through to auto-selection instead.
   // (#12237) A virtual combo is exempt here and goes through the pool
@@ -701,13 +704,15 @@ export async function getFallbackModels(
       c.successRate >= 0.5
   );
 
-  // Sort by score
+  // The default goes first: it answers without reasoning, while the flagships reason first and
+  // can spend the describe call's short token limit before writing. The rest sort by score.
   const scored = filtered.map((c) => ({
     ...c,
+    rank: c.fullName === VISION_BRIDGE_DEFAULTS.model ? 0 : 1,
     score: c.priority * 1000 + (c.averageLatencyMs === Infinity ? 10000 : c.averageLatencyMs),
   }));
 
-  scored.sort((a, b) => a.score - b.score);
+  scored.sort((a, b) => a.rank - b.rank || a.score - b.score);
 
   return scored.slice(0, fullConfig.maxFallbackAttempts - 1).map((c) => c.fullName);
 }

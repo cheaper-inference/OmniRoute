@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck බහු-නියෝජිත සම්බන්ධීකාරකය",
       "5dive": "5dive — ස්වයං-සත්කාරක කේතකරණ නියෝජිත සමූහයක්; එක් සත්යාපන පැතිකඩක් ඒ සියල්ල OmniRoute වෙත යොමු කරයි",
       "whycodes": "OpenAI-අනුකූල base URL සහිත WhyCodes ස්වාධීන CLI නියෝජිතයා",
-      "mistral-vibe": "Mistral Vibe CLI සහ vibe-acp කේතීකරණ නියෝජිත — අභිරුචි සපයන්නා ~/ හරහා.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI සහ vibe-acp කේතීකරණ නියෝජිත — ~/.vibe/config.toml හරහා අභිරුචි සපයන්නා",
       "zed": "Zed කේත සංස්කාරකය — OpenAI-අනුකූල සැපයුම්කරුවෙකු හරහා ගොඩනඟන ලද නියෝජිතයා"
     },
     "guides": {

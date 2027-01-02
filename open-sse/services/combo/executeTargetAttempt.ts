@@ -53,7 +53,7 @@ import { fetchCodexQuota } from "../codexQuotaFetcher.ts";
 import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
-import { recordSuccessfulComboStickyBinding } from "./sessionStickiness.ts";
+import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -470,7 +470,12 @@ export async function executeTargetAttempt(
         // #6692: a quality-rejected 200 never marks the connection row
         // unhealthy, so the sticky pin's lazy headroom recheck would never
         // catch it either — release it here, on the failing response.
-        deps.releaseStickyPinOnFailure(deps.sticky.messageHash, effectiveConnectionId);
+        deps.releaseStickyPinOnFailure(
+          deps.sticky.messageHash,
+          effectiveConnectionId,
+          modelStr,
+          stepKeyOf(target.executionKey, target.connectionId)
+        );
         // #919: a quality-rejected 200 leaves the same stale LKGP pin as a
         // classic failure — clear it so the next request re-resolves.
         deps.clearStaleLKGP(
@@ -840,7 +845,11 @@ export async function executeTargetAttempt(
         deps,
         target.connectionId,
         effectiveConnectionId,
-        modelStr
+        // The target's declared model, not the family sibling that answered a retry: the next
+        // turn looks this pin up by the same declared model, so recording the rewrite would
+        // never match and the binding would be dropped.
+        target.modelStr || modelStr,
+        stepKeyOf(target.executionKey, target.connectionId)
       );
       // LKGP (#919):
       if (provider) {
@@ -1119,7 +1128,12 @@ export async function executeTargetAttempt(
         (state.durableExhaustedProviders ??= new Set()).add(durableExhaustion.provider);
       }
     }
-    deps.releaseStickyPinOnFailure(deps.sticky.messageHash, targetWithConnection.connectionId);
+    deps.releaseStickyPinOnFailure(
+      deps.sticky.messageHash,
+      targetWithConnection.connectionId,
+      targetWithConnection.modelStr,
+      stepKeyOf(targetWithConnection.executionKey, targetWithConnection.connectionId)
+    );
     if (
       providerExhausted ||
       state.exhaustedConnections.has(`${provider}:${targetWithConnection.connectionId}`) ||

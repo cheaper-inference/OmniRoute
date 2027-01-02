@@ -17,6 +17,7 @@ import { join } from "node:path";
 import os from "node:os";
 import { parse, stringify } from "smol-toml";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { t } from "../i18n.mjs";
 
@@ -443,8 +444,8 @@ export function registerSetupCodex(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const exitCode = await runSetupCodexCommand(opts);
+    .action(async (opts, cmd) => {
+      const exitCode = await runSetupCodexCommand(withApiKeyFlag(opts, cmd));
       if (exitCode !== 0) process.exit(exitCode);
     });
 }

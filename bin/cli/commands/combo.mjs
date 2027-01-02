@@ -165,7 +165,7 @@ export function registerCombo(program) {
 
 export async function runComboListCommand(opts = {}) {
   try {
-    return await withRuntime(async ({ kind, api, db }) => {
+    return await withRuntime(async ({ kind, api, db, server }) => {
       let combos = [];
       let activeCombo = null;
       let listError = null;
@@ -208,7 +208,7 @@ export async function runComboListCommand(opts = {}) {
       if (listError) {
         console.error(
           t("common.error", {
-            message: `could not list combos from the server (HTTP ${listError})`,
+            message: `could not list combos from ${server} (HTTP ${listError})`,
           })
         );
         return 1;
@@ -243,7 +243,7 @@ export async function runComboSwitchCommand(name, opts = {}) {
   }
 
   try {
-    return await withRuntime(async ({ kind, api, db }) => {
+    return await withRuntime(async ({ kind, api, db, server }) => {
       if (kind === "http") {
         const listRes = await api("/api/combos", {
           retry: false,
@@ -251,7 +251,7 @@ export async function runComboSwitchCommand(name, opts = {}) {
           acceptNotOk: true,
         });
         if (!listRes.ok) {
-          console.error(`Failed to fetch combo list (HTTP ${listRes.status}).`);
+          console.error(`Failed to fetch combo list from ${server} (HTTP ${listRes.status}).`);
           return 1;
         }
         const data = await listRes.json();
@@ -268,7 +268,7 @@ export async function runComboSwitchCommand(name, opts = {}) {
           acceptNotOk: true,
         });
         if (!patchRes.ok) {
-          console.error(`Failed to switch combo (HTTP ${patchRes.status}).`);
+          console.error(`Failed to switch combo on ${server} (HTTP ${patchRes.status}).`);
           return 1;
         }
       } else {
@@ -309,7 +309,7 @@ export async function runComboCreateCommand(name, strategy = "priority", opts = 
   }
 
   try {
-    return await withRuntime(async ({ kind, api, db }) => {
+    return await withRuntime(async ({ kind, api, db, server }) => {
       if (kind === "http") {
         const res = await api("/api/combos", {
           method: "POST",
@@ -320,7 +320,7 @@ export async function runComboCreateCommand(name, strategy = "priority", opts = 
         if (!res.ok) {
           const body = await res.text().catch(() => "");
           const msg = body ? ` — ${body}` : "";
-          console.error(`Failed to create combo (HTTP ${res.status})${msg}`);
+          console.error(`Failed to create combo on ${server} (HTTP ${res.status})${msg}`);
           return 1;
         }
       } else {
@@ -361,7 +361,7 @@ export async function runComboDeleteCommand(name, opts = {}) {
   }
 
   try {
-    return await withRuntime(async ({ kind, api, db }) => {
+    return await withRuntime(async ({ kind, api, db, server }) => {
       if (kind === "http") {
         const listRes = await api("/api/combos", {
           retry: false,
@@ -369,7 +369,7 @@ export async function runComboDeleteCommand(name, opts = {}) {
           acceptNotOk: true,
         });
         if (!listRes.ok) {
-          console.error(`Failed to fetch combo list (HTTP ${listRes.status}).`);
+          console.error(`Failed to fetch combo list from ${server} (HTTP ${listRes.status}).`);
           return 1;
         }
         const data = await listRes.json();
@@ -385,7 +385,7 @@ export async function runComboDeleteCommand(name, opts = {}) {
           acceptNotOk: true,
         });
         if (!delRes.ok) {
-          console.error(`Failed to delete combo (HTTP ${delRes.status}).`);
+          console.error(`Failed to delete combo on ${server} (HTTP ${delRes.status}).`);
           return 1;
         }
       } else {

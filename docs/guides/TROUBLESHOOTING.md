@@ -565,7 +565,7 @@ If a provider repeatedly enters OPEN state:
 
 ### "Unsupported model" error
 
-- Use a model id whose first segment is a provider you have credentials for (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Bare `deepgram/nova-3` requires a native Deepgram key.
+- Use a model id whose first segment is a provider you have credentials for (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), or one that another connected provider also lists.
 - Verify the provider is connected in **Dashboard → Providers**
 
 ### Transcription returns empty or fails

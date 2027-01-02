@@ -65,7 +65,7 @@ export function generateExampleFromSchema(
       if (schema.format === "date-time") return "2024-01-01T00:00:00Z";
       if (schema.format === "email") return "user@example.com";
       if (schema.format === "uri") return "https://example.com";
-      if (/model/i.test(propertyName)) return "openai/gpt-4o";
+      if (/model/i.test(propertyName)) return "openai/gpt-6-luna";
       if (/prompt/i.test(propertyName)) return "Write a function to sort an array";
       if (/system/i.test(propertyName)) return "You are a concise, helpful assistant.";
       if (/query/i.test(propertyName)) return "What is the capital of France?";

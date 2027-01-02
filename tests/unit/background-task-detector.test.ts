@@ -105,6 +105,7 @@ test("getDegradedModel: returns cheaper model from map", () => {
   assert.equal(getDegradedModel("claude-opus-4-6"), "gemini-3-flash");
   assert.equal(getDegradedModel("gemini-2.5-pro"), "gemini-3-flash");
   assert.equal(getDegradedModel("gpt-4o"), "gpt-4o-mini");
+  assert.equal(getDegradedModel("gpt-5.1"), "gpt-5.4-mini");
 });
 
 test("getDegradedModel: returns original if no mapping exists", () => {

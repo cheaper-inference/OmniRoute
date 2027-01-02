@@ -667,14 +667,14 @@ Two binaries are exposed in `package.json` → `bin`:
 
 Common commands:
 
-| Command                                                  | What it runs                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------- |
-| `npm run test:unit`                                      | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
-| `npm run test:vitest`                                    | Vitest suite (MCP, autoCombo, cache)                             |
-| `npm run test:e2e`                                       | Playwright UI suite                                              |
-| `npm run test:protocols:e2e`                             | MCP + A2A protocol e2e                                           |
-| `npm run test:coverage`                                  | Coverage gate (≥60% lines/statements/functions/branches)         |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Single file run                                                  |
+| Command                                                                                                                                       | What it runs                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                              |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Coverage gate (≥60% lines/statements/functions/branches)         |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Single file run                                                  |
 
 ---
 

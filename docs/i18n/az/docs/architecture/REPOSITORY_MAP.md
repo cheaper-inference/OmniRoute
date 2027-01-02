@@ -269,7 +269,7 @@ Bilməyə dəyər yüksək səviyyəli modullar:
 | `db/migrationRunner/` | Miqrasiya qaçışı                                                                                                                    |
 | `db/adapters/`        | SQLite driver adapterləri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | SQLite repository tətbiqləri (kombolar, oyun meydançası əvvəlcədən təyinləri, marşrutlaşdırma konfiqurasiyası)                      |
-| `db/<domain>.ts`      | Təxminən 175 domen modulu (provayderlər, kombinatlar, apiKeys, parametrlər, istifadə, …) — həmişə bunları birbaşa idxal edir.       |
+| `db/<domain>.ts`      | Təxminən 213 domen modulu (provayderlər, kombinatlar, apiKeys, parametrlər, istifadə, …) — həmişə bunları birbaşa idxal edir.       |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

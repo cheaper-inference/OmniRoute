@@ -269,7 +269,7 @@ Moduły z najwyższej półki, które warto poznać:
 | `db/migrationRunner/` | Biegacz migracji                                                                                                                          |
 | `db/adapters/`        | adaptery sterowników SQLite (better-sqlite3, węzeł:sqlite, bun:sqlite, sql.js)                                                            |
 | `db/repositories/`    | Implementacje repozytorium SQLite (kombinacje, ustawienia wstępne placu zabaw, konfiguracja routingu)                                     |
-| `db/<domain>.ts`      | Około 175 modułów domeny (dostawcy, kombinacje, apiKeys, ustawienia, użycie,…) — zawsze importuje je bezpośrednio                         |
+| `db/<domain>.ts`      | Około 213 modułów domeny (dostawcy, kombinacje, apiKeys, ustawienia, użycie,…) — zawsze importuje je bezpośrednio                         |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

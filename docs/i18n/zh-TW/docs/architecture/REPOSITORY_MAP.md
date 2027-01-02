@@ -269,7 +269,7 @@ API路線遵循`Route → CORS → Zod validation → optional auth → policy �
 | `db/migrationRunner/` | 遷移運行者                                                                                |
 | `db/adapters/`        | SQLite驅動器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                          |
 | `db/repositories/`    | SQLite儲存庫實作（組合、遊樂場預設、路由配置）                                            |
-| `db/<domain>.ts`      | 大約 175 個域模組（提供者、組合、 apiKeys、設定、用法等） —總是直接匯入這些模組           |
+| `db/<domain>.ts`      | 大約 213 個域模組（提供者、組合、 apiKeys、設定、用法等） —總是直接匯入這些模組           |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

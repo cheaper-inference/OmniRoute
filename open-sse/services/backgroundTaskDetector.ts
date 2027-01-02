@@ -62,7 +62,7 @@ const DEFAULT_DEGRADATION_MAP: Record<string, string> = {
   "gemini-2.5-pro": "gemini-3-flash",
   "gpt-4o": "gpt-4o-mini",
   "gpt-5": "gpt-5-mini",
-  "gpt-5.1": "gpt-5-mini",
+  "gpt-5.1": "gpt-5.4-mini",
 };
 
 // ── State ───────────────────────────────────────────────────────────────────

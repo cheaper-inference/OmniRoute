@@ -55,6 +55,7 @@ import {
   type FreeModelBudget,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_TOS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
+import { toNumber } from "../../utils/numeric.ts";
 import { recordAutoExclusion } from "./autoEvaluationTrace";
 import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "./resilienceCandidateFilter";
 
@@ -141,6 +142,19 @@ export interface StrictZeroCostOptions {
    * ignored — fixed alongside the connection-safety review).
    */
   catalog?: readonly FreeModelBudget[];
+}
+
+/** The limits a pool build applies to a quota reading under the operator's settings. */
+export function strictZeroCostThresholds(
+  settings: Record<string, unknown>
+): Pick<StrictZeroCostOptions, "minRemainingAllowance" | "maxStateAgeMs"> {
+  return {
+    // 1 percentage point of headroom, not 0: `freeAccessQuota.ts` reports
+    // remaining allowance as a percentage, and a raw ">0" comparison would
+    // let a reading of e.g. 0.3% (rounding noise, not real headroom) pass.
+    minRemainingAllowance: 1,
+    maxStateAgeMs: toNumber(settings.autoRefreshProviderQuotaInterval, 180) * 1000,
+  };
 }
 
 export function findBudgetEntry(

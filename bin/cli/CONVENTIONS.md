@@ -72,7 +72,8 @@ All API calls go through `apiFetch(path, opts)` (`bin/cli/api.mjs`), which:
   (active profile).
 - Injects `Authorization: Bearer ${OMNIROUTE_API_KEY}` when available.
 - Injects `x-omniroute-cli-token` when applicable (see task 8.12).
-- Applies a per-attempt timeout (`--timeout 30000`, default 30s).
+- Applies a per-attempt timeout (`--timeout 30000`, default 30s) covering connection and
+  response headers; response body streaming/reading continues past that deadline.
 - Maps status → exit code (401→4, 429→5, 5xx→1, etc.).
 - Never exposes `err.stack` (CLAUDE.md hard rule #12).
 - Applies exponential backoff with jitter on retryable statuses.
@@ -101,7 +102,7 @@ export const RETRY_DEFAULTS = {
 
 - `--retry` (default on) / `--no-retry`
 - `--retry-max <n>` (default 3) — total attempts
-- `--timeout <ms>` (default 30000) — per attempt
+- `--timeout <ms>` (default 30000) — per-attempt connection/response-header timeout (not response body streaming)
 - `--retry-on <csv>` — extra retryable statuses (e.g. `--retry-on 500`)
 
 ### Method semantics
@@ -176,9 +177,10 @@ await withRuntime(async ({ kind, api, db }) => {
 });
 ```
 
-- `kind: "http"` when server is up (preferred). `api` is `apiFetch` bound to
-  the current profile/base-URL.
-- `kind: "db"` when server is offline. `db` exposes typed module exports:
+- `kind: "http"` when server is up (preferred), and always when the target is not
+  this machine's server. `api` is `apiFetch` bound to the current profile/base-URL.
+- `kind: "db"` when this machine's server is the target and is offline. `db` exposes
+  typed module exports:
   - `db.combos` → `src/lib/db/combos.ts` (getCombos, getComboByName, createCombo,
     deleteComboByName, setActiveCombo, …)
   - `db.recovery` → `src/lib/db/recovery.ts` (countEncryptedCredentials,

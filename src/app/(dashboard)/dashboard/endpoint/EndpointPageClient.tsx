@@ -693,7 +693,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         await loadCloudSettings();
       } else {
         // Sync failed — provide a helpful error message
-        let errorMessage = data.error || t("failedEnable");
+        let errorMessage = extractApiErrorMessage(data, t("failedEnable"));
         if (status === 502 || status === 408) {
           errorMessage = t("cloudWorkerUnreachable");
         }
@@ -729,7 +729,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         dispatchCloudChange();
         await loadCloudSettings();
       } else {
-        setCloudStatus({ type: "error", message: data.error || t("failedDisable") });
+        setCloudStatus({
+          type: "error",
+          message: extractApiErrorMessage(data, t("failedDisable")),
+        });
       }
     } catch (error) {
       console.log("Error disabling cloud:", error);

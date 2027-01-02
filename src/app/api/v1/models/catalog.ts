@@ -719,6 +719,8 @@ async function prepareCatalogBuild(
   const providerSupportsModel = (providerKey: string, modelId: string) => {
     const providerId = aliasToProviderId[providerKey] || providerKey;
     const alias = providerIdToAlias[providerId] || providerKey;
+    // The chat, media and decision lists all ask here: a model leaves them on its shutdown date.
+    if (!isCatalogModelServed(providerId, modelId, getConnectionsForProvider)) return false;
     // noAuth providers have no connection rows — treat every model as eligible. (#2798)
     const isNoAuth = isNoAuthProviderKey(providerId, providerKey, alias);
     if (
@@ -1345,7 +1347,6 @@ async function prepareCatalogBuild(
           (!isRegisteredEffortVariant(providerModels, model.id) && !hasDeclaredEffortTiers))
       )
         continue;
-      if (!isCatalogModelServed(canonicalProviderId, model.id, getConnectionsForProvider)) continue;
       if (!providerSupportsModel(canonicalProviderId, model.id)) continue;
       const aliasId = `${alias}/${model.id}`;
       if (isModelHiddenBulk(alias, model.id, canonicalProviderId)) continue;
@@ -2366,6 +2367,8 @@ async function prepareCatalogBuild(
         canonicalProviderId,
       });
 
+      if (!isCatalogModelServed(canonicalProviderId, bareModelId, getConnectionsForProvider))
+        continue;
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
         (bareModelId !== modelId &&

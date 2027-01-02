@@ -1,4 +1,4 @@
-import { handleRerank } from "@omniroute/open-sse/handlers/rerank.ts";
+import { handleRerank, extractRerankUsage } from "@omniroute/open-sse/handlers/rerank.ts";
 import { recordModalCallCost } from "@/domain/costRules";
 import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
@@ -40,6 +40,12 @@ import {
   readCortecsRerankUsd,
 } from "@omniroute/open-sse/utils/cortecsRerankUsd.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
 import { deriveRerankProviderForChatProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
@@ -399,6 +405,7 @@ export async function handleValidatedRerankRequestBody(
           saveCallLog({
             method: "POST",
             path: "/v1/rerank",
+            requestType: "rerank",
             status: res.status,
             model: body.model,
             provider: prefix,
@@ -426,6 +433,9 @@ export async function handleValidatedRerankRequestBody(
         // Voyage-style `{data: [...]}` into the Cohere envelope clients (and the
         // memory engine, which reads `relevance_score`) expect.
         const upstreamData = await res.json();
+        // Same treatment as the embeddings handler: map the upstream usage into
+        // the call log's tokens so rerank traffic can be priced.
+        const upstreamUsage = extractRerankUsage(upstreamData);
         const data = normalizeLocalRerankResponse(upstreamData, body.documents, {
           top_n: body.top_n as number | undefined,
           return_documents: body.return_documents as boolean | undefined,
@@ -451,13 +461,18 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 200,
           model: body.model,
           provider: prefix,
           connectionId:
             (credentials as { connectionId?: string } | null)?.connectionId || undefined,
           duration: latencyMs,
-          tokens: { prompt_tokens: 0, completion_tokens: 0, ...reported?.tokens },
+          tokens: {
+            prompt_tokens: upstreamUsage?.prompt_tokens || upstreamUsage?.total_tokens || 0,
+            completion_tokens: 0,
+            ...reported?.tokens,
+          },
           requestBody: {
             model: body.model,
             query: body.query,
@@ -490,6 +505,7 @@ export async function handleValidatedRerankRequestBody(
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
+          requestType: "rerank",
           status: 500,
           model: body.model,
           provider: prefix,
@@ -513,4 +529,14 @@ export async function handleValidatedRerankRequestBody(
   );
 }
 
-export const POST = withInjectionGuard(postHandler);
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+export function POST(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}

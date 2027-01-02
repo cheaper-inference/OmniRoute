@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe("HomeUsageWidgets", () => {
-  it("requests 1d by default and renders totals and combos with a capitalized name", async () => {
+  it("requests 1d by default and renders totals and combos with the exact combo name", async () => {
     act(() => root.render(<HomeUsageWidgets />));
     await flush();
 
@@ -101,7 +101,7 @@ describe("HomeUsageWidgets", () => {
     expect(text).toContain("outputTokens");
     expect(text).toContain("estCost");
     expect(text).toContain("$1.23");
-    expect(text).toContain("Coder");
+    expect(container.querySelector('li span[title="coder"]')?.textContent).toBe("coder");
   });
 
   it("renders the activity heatmap", async () => {

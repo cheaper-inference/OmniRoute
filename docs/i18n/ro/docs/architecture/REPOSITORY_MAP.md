@@ -269,7 +269,7 @@ Module de nivel superior care merită cunoscute:
 | `db/migrationRunner/` | alergător de migrație                                                                                                             |
 | `db/adapters/`        | adaptoare driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | Implementări ale depozitului SQLite (combo, presetări pentru teren de joacă, configurație de rutare)                              |
-| `db/<domain>.ts`      | Aproximativ 175 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
+| `db/<domain>.ts`      | Aproximativ 213 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

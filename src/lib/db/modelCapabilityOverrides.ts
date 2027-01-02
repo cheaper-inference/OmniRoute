@@ -4,7 +4,7 @@ import {
   type ReasoningEffortOverrideValue,
 } from "@/shared/reasoning/reasoningEffortsOverride";
 import { getDbInstance } from "./core";
-import { invalidateDbCache } from "./readCache";
+import { invalidateDbCache } from "./cacheInvalidation";
 
 export type NumericModelCapabilityOverrideKey =
   "max_input_tokens" | "max_output_tokens" | "max_token";

@@ -3772,7 +3772,7 @@
       "agent-deck": "ប្រព័ន្ធសម្របសម្រួលភ្នាក់ងារច្រើន Agent Deck",
       "5dive": "5dive — ក្រុមភ្នាក់ងារសរសេរកូដដែលបង្ហោះដោយខ្លួនឯង; កម្រងព័ត៌មានផ្ទៀងផ្ទាត់មួយតភ្ជាប់ពួកវាទាំងអស់ទៅ OmniRoute",
       "whycodes": "ភ្នាក់ងារ CLI ស្វយ័ត WhyCodes ជាមួយ base URL ដែលត្រូវគ្នានឹង OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — ផ្ទាល់ខ្លួនតាមរយៈ ~/ ។vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ភ្នាក់ងារសរសេរកូដ — អ្នកផ្តល់សេវាផ្ទាល់ខ្លួនតាមរយៈ ~/.vibe/config.toml",
       "zed": "កម្មវិធីកែកូដ Zed — ភ្នាក់ងារភ្ជាប់មកជាមួយ តាមរយៈអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI"
     },
     "guides": {

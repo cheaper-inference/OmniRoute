@@ -23,6 +23,7 @@ import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import CompressionHub from "./CompressionHub";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 type PipelineStep = { engine: string; intensity?: string };
 type OutputStyleSelection = { id: string; level: "lite" | "full" | "ultra" };
@@ -187,7 +188,7 @@ function NamedCombosManager() {
       );
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setError(body?.error || t("saveComboFailed", { status: res.status }));
+        setError(extractApiErrorMessage(body, t("saveComboFailed", { status: res.status })));
         return;
       }
       const combo = await res.json();

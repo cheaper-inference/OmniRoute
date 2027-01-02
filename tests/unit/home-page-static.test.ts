@@ -80,8 +80,17 @@ describe("home page usage widgets", () => {
     assert.match(source, /showHeatmap=\{settings\.showActivityHeatmapOnHome !== false\}/);
     assert.match(
       source,
-      /settings\.showProviderQuotaOnHome !== false \? \(\s*<LazyProviderQuotaWidget/
+      /settings\.pinProviderQuotaToHome !== false \? \(\s*<LazyProviderQuotaWidget/
     );
+  });
+
+  it("reads and writes the quota switch under the setting that already existed", () => {
+    const tab = readFileSync(
+      join(repoRoot, "src/app/(dashboard)/dashboard/settings/components/AppearanceTab.tsx"),
+      "utf8"
+    );
+    assert.match(tab, /settings\.pinProviderQuotaToHome !== false/);
+    assert.match(tab, /updateSetting\("pinProviderQuotaToHome", checked\)/);
   });
 
   it("loads the usage and quota blocks lazily, on the client", () => {

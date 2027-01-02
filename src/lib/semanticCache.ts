@@ -237,6 +237,9 @@ const GENERATION_PARAM_KEYS = [
   "web_search_options",
   "search_parameters",
   "service_tier",
+  // Content filter levels: the client field, and the one /v1beta carries them in.
+  "safetySettings",
+  "_omnirouteSafetySettings",
 ] as const;
 
 type GenerationParamKey = (typeof GENERATION_PARAM_KEYS)[number];

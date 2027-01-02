@@ -6,12 +6,16 @@ import { mergeKimiPricingTables, normalizeKimiPricingLayer } from "../../kimiPri
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
-import { getCachedPricing, invalidateDbCache } from "../readCache";
+import { invalidateDbCache, pricingCache, registerDbReadCacheLoaders } from "../cacheInvalidation";
 import { getProviderNodeIdByPrefixSync, getProviderNodePrefixSync } from "../providers/nodePrefix";
 import { PROVIDER_ID_TO_ALIAS } from "@omniroute/open-sse/config/providerModels.ts";
 import { invalidateUserPricingMemo } from "@/lib/catalogUserPricing";
 import { remapHistoricalLitellmRows } from "@/lib/litellmProviderMap";
 import { type JsonRecord, toRecord } from "./shared";
+import {
+  notifyTierCacheClear,
+  registerTierDbPricingFn,
+} from "@omniroute/open-sse/services/tierPricingBridge.ts";
 
 type PricingModels = Record<string, JsonRecord>;
 type PricingByProvider = Record<string, PricingModels>;
@@ -22,8 +26,7 @@ async function touchPricing(): Promise<void> {
   invalidateDbCache("pricing");
   invalidateUserPricingMemo();
   try {
-    const { clearTierCache } = await import("@omniroute/open-sse/services/tierResolver");
-    clearTierCache();
+    notifyTierCacheClear();
   } catch {
     // fail-open: a missed tier invalidation must never break a price write
   }
@@ -121,6 +124,11 @@ async function getPricingLayers() {
   };
 }
 
+registerTierDbPricingFn((provider, model) => getPricingForModel(provider, model));
+registerDbReadCacheLoaders({
+  getPricing: () => getPricing(),
+});
+
 export async function getPricing() {
   const layers = await getPricingLayers();
   // Merge: defaults → LiteLLM → models.dev → user (each layer overrides the previous)
@@ -212,7 +220,10 @@ export function findModelPricing(
 }
 
 export async function getPricingForModel(provider: string, model: string) {
-  const pricing = (await getCachedPricing()) as PricingByProvider;
+  // Hot path (sortModelsByCost calls once per target): reuse the shared 30s
+  // pricing table cache invalidated by touchPricing, instead of re-reading all
+  // pricing namespaces and re-merging per lookup.
+  const pricing = (await pricingCache.load("pricing", () => getPricing())) as PricingByProvider;
   let providerPricing = findProviderPricing(pricing, provider);
   // #22027: a custom provider node is addressed by its internal id in usage and
   // execution, but operators often key pricing by the routing prefix they see in

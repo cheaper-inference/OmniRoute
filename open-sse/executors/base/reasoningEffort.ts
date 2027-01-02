@@ -421,6 +421,22 @@ function normalizeHetznerQwen38Effort(body: Record<string, unknown>): Record<str
 }
 
 /**
+ * Hetzner turns Qwen4 35B reasoning off with `reasoning_effort: "none"`; its documentation has no
+ * `enable_thinking`. An explicit effort wins over the switch.
+ */
+function mapHetznerQwen4ThinkingOff(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string | undefined
+): Record<string, unknown> {
+  if (provider !== "hetzner" || body.enable_thinking !== false) return body;
+  if (!/^(?:hetzner\/)?qwen\/qwen4-35b-a3b$/i.test(model || "")) return body;
+  const { enable_thinking: _off, thinking_budget: _budget, ...rest } = body;
+  if (readEffortCarriers(body).effort !== undefined) return rest;
+  return { ...rest, reasoning_effort: "none" };
+}
+
+/**
  * True for Mistral models that take no `reasoning_effort`: the Devstral family, and models
  * Mistral's own catalog lists without `supportsReasoning`. Reads that catalog directly because
  * `getProviderModel()` falls through to other providers' entries and fuzzy matches, which would
@@ -563,6 +579,7 @@ export function sanitizeReasoningEffortForProvider(
     return mapBasetenReasoningParams(working, provider, model, log);
   }
   if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
+  working = mapHetznerQwen4ThinkingOff(working, provider, model);
 
   const modelStr = model || "";
   const forceM31Adaptive = forcesMinimaxM31AdaptiveThinking(modelStr);

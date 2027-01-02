@@ -765,9 +765,10 @@ Runs on **both** stages.
 The guardrail never blocks a request; it only annotates (`meta.detections`,
 `meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
 `400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
-response cannot be checked. In that mode a response from the semantic cache goes
-through the post-call hooks before it is replayed. If one of them blocks or changes it,
-the request goes to the provider.
+response cannot be checked. A streaming response ends with an error at a match in its
+text: what comes before the match may already have been sent, the match is not. In that mode
+a response from the semantic cache goes through the post-call hooks before it is replayed. If
+one of them blocks or changes it, the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
@@ -828,7 +829,12 @@ does not switch masking on: that is still `PII_REDACTION_ENABLED` (request) and
   backtracking), and must not match an empty string or a redaction placeholder.
   A pattern that fails is refused when saved and when tested, and a stored row
   that fails is skipped at runtime instead of being compiled. Custom patterns only
-  run while masking is on.
+  run while masking is on. A streamed reply holds back its last 200 characters, or the
+  length of the longest enabled pattern (up to 1,024), so that a value can match before
+  its text goes out. A pattern that needs more text than that to match is not masked in a
+  stream, unless `PII_WINDOW_SIZE` is larger. Patterns with anchors or lookarounds count
+  as having no known length. The pattern test in the panel warns when a stream would not
+  mask the sample.
 - **Detection counters** — per-type counts (never matched values), held in
   memory and reset on restart (`src/lib/pii/piiDetectionStats.ts`). They only
   increase while masking is on.
@@ -869,9 +875,8 @@ from loopback.
 Because the digit-only formats collide with order numbers, build numbers and
 timestamps, the weakest ones (`za_vat`, `za_tax_ref`) need the keyword cue, and
 a bare ten-digit `0..` number is not treated as a South African phone number.
-Spaced IBANs (`GB29 NWBK ...`) are not matched. On the streaming path the cue is
-looked up inside the current chunk only. The ids sit ahead of the generic phone
-patterns, so a validated identifier keeps its own placeholder
+Spaced IBANs (`GB29 NWBK ...`) are not matched. The ids sit ahead of the generic
+phone patterns, so a validated identifier keeps its own placeholder
 (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). The `gdpr` and `popia` templates
 select the EU and South African ids respectively. Masking itself stays opt-in
 (Hard Rule #20): nothing here changes a feature-flag default.

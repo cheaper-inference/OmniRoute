@@ -7,7 +7,7 @@
  *
  * @module lib/db/cleanup/usagePurge
  */
-import { invalidateConnectionSpeedCache } from "../readCache";
+import { invalidateConnectionSpeedCache } from "../cacheInvalidation";
 import { rmdirSync } from "node:fs";
 import { getDbInstance } from "../core";
 import {

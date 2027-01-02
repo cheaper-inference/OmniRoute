@@ -269,7 +269,7 @@ export default function AddApiKeyModal({
           : isWebSessionCredential
             ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, false)
             : isLocalSelfHostedProvider
-              ? t("localProviderApiKeyOptionalHint", {
+              ? t("localServerApiKeyOptionalHint", {
                   provider: localProviderMetadata?.name || providerName || provider || "",
                 })
               : apiKeyOptional

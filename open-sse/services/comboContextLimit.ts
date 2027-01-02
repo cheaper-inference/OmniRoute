@@ -1,7 +1,7 @@
 // Combo context-limit resolution. Extracted from contextManager.ts (which is
 // under a frozen file-size ratchet) so the precedence rules below have a single
 // home; contextManager re-exports it for existing importers.
-import { resolveTokenLimit } from "./contextManager.ts";
+import { resolveTokenLimit } from "./tokenLimit.ts";
 
 export type ComboContextLimitSource =
   "combo-explicit" | "combo-explicit-capped" | "target" | "combo-min" | "fallback";

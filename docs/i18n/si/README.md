@@ -72,7 +72,7 @@ OmniRoute මඟින් AI සැපයුම්කරුවන් දුස�
 <div align="center">
   <b>🌐 භාෂා 67කින්</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ඉංග්රීසි (en)" title="ඉංග්රීසි (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ඉංග්රීසි (en)" title="ඉංග්රීසි (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="පෘතුගීසි — බ්රසීලය (pt-BR)" title="පෘතුගීසි — බ්රසීලය (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="පෘතුගීසි (pt)" title="පෘතුගීසි (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ස්පාඤ්ඤ (es)" title="ස්පාඤ්ඤ (es)"></a>
@@ -1480,7 +1480,7 @@ dashboard නොමැති, headless runtime එකක් සඳහා ඉහ�
   <tr><td nowrap><b>ධාවන පරිසරය</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 සිට; සහ 24.x සිට 26.x දක්වා). Bun 1.4.5 භාවිත වන්නේ build scripts කිහිපයක් ධාවනය කිරීමට සහ හැකි උපරිම ගැළපුම් මාර්ගයක් සඳහා පමණි; එය සහාය දක්වන ධාවන පරිසරයක් නොවේ</td></tr>
   <tr><td nowrap><b>භාෂාව</b></td><td>යෙදුම සහ streaming engine සඳහා TypeScript 6 (<code>src/</code> සහ <code>open-sse/</code>); <code>omniroute</code> CLI එක <code>bin/</code> තුළ ES-module JavaScript වේ</td></tr>
   <tr><td nowrap><b>රාමුව</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) සමඟ</td></tr>
-  <tr><td nowrap><b>දත්ත සමුදාය</b></td><td>better-sqlite3 හරහා WAL journaling සහිත SQLite, driver fallback chain එකක් සමඟ — <code>src/lib/db/</code> හි modules 178ක්, migrations 281ක්</td></tr>
+  <tr><td nowrap><b>දත්ත සමුදාය</b></td><td>better-sqlite3 හරහා WAL journaling සහිත SQLite, driver fallback chain එකක් සමඟ — <code>src/lib/db/</code> හි modules 213ක්, migrations 281ක්</td></tr>
   <tr><td nowrap><b>මතකය</b></td><td>SQLite FTS5 full-text search + typed decay සහිත int8-quantized vector embeddings; විකල්ප Qdrant</td></tr>
   <tr><td nowrap><b>ස්කීමා</b></td><td>Zod 4 — API contracts සහ MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>ප්රොටොකෝල</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 129ක්) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility සමඟ</td></tr>

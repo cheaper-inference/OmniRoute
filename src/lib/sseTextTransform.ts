@@ -418,6 +418,13 @@ export function isChatCompletionsFinish(json: unknown): boolean {
   );
 }
 
+/** The choices that a Chat Completions finish chunk ends; null for any other frame. */
+function finishedChoices(json: unknown): Set<number> | null {
+  if (!isChatCompletionsFinish(json)) return null;
+  const { choices } = json as { choices: Array<{ index?: number; finish_reason?: unknown }> };
+  return new Set(choices.filter((choice) => choice?.finish_reason).map(({ index }) => index ?? 0));
+}
+
 /**
  * Stop-signal check for `createSseTextTransform`, honouring `deferChatFinishDrain`.
  *
@@ -632,7 +639,12 @@ export function createSseTextTransform(
     isSnapshot?: boolean,
     fieldName?: string
   ) => string,
-  onFlush?: (lastJson: any, isJsonStream?: boolean, lastContentJson?: any) => any,
+  onFlush?: (
+    lastJson: any,
+    isJsonStream?: boolean,
+    lastContentJson?: any,
+    finished?: Set<number> | null
+  ) => any,
   onCancel?: () => void,
   opts?: {
     processToolArgs?: boolean;
@@ -650,6 +662,11 @@ export function createSseTextTransform(
      * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
      */
     deferChatFinishDrain?: boolean;
+    /**
+     * Let a Chat Completions `finish_reason` stop its own choice only: no `isStopSignal` for
+     * the text of the others, and `onFlush` gets the finished choices, to drain only those.
+     */
+    finishPerChoice?: boolean;
     /**
      * Keep Chat Completions tool calls contiguous (#19247): drain a completed call when the
      * choice moves to the next index and drop empty argument deltas. Needs processToolArgs.
@@ -811,6 +828,7 @@ export function createSseTextTransform(
           let answerText = false;
 
           const isStopSignal = isStreamStopSignal(json, deferChatFinish);
+          const finished = opts?.finishPerChoice ? finishedChoices(json) : null;
           const isSnapshot = checkIfSnapshot(json);
           frame = {
             json,
@@ -885,7 +903,7 @@ export function createSseTextTransform(
             const deps: SanitizeDeps = {
               root: json,
               processor,
-              isStopSignal,
+              isStopSignal: finished ? finished.has(choiceIdx) : isStopSignal,
               isSnapshot,
               processToolArgs: opts?.processToolArgs === true,
               redact: redactMetadataString,
@@ -1017,14 +1035,15 @@ export function createSseTextTransform(
             // envelope template, as before.
             const flushBase = claudeEvent ? json : lastJson || json;
             emitFlushed(
-              onFlush(flushBase, isJsonStream, lastContentJson || lastJson || json),
+              onFlush(flushBase, isJsonStream, lastContentJson || lastJson || json, finished),
               controller,
               claudeEvent ? claudeFlushEventLine() : lastEventLine,
               claudeEvent
             );
             // A per-block drain must not latch: a block that never sent its own
             // content_block_stop still gets drained by message_delta / message_stop.
-            flushed = json.type !== "content_block_stop";
+            // Neither must a per-choice one: the other choices still hold their text.
+            flushed = json.type !== "content_block_stop" && !finished;
           }
 
           if (!isStopSignal && !isSnapshot) {

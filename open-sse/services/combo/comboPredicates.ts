@@ -452,6 +452,15 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // earlier in the same request. The blocked account was never dialed, so it is not a
   // connection, model or provider health signal; in a combo it only skips this target.
   revoked_credential_failover_blocked: true,
+  // The caller key's connection scope emptied the provider's pool
+  // (getProviderCredentials sentinel → handleNoCredentials /
+  // keyScopeBlockedResponse 403). Decided locally before any upstream call, so
+  // it is not upstream evidence at all: a bare 403 is in
+  // modelLockoutSettings.errorCodes and used to ratchet the process-global
+  // (provider, connection, model) lockout plus the provider cooldown — one
+  // restricted key then parked the lane for every unrestricted key during a
+  // quota-wall window. Request-scoped: the combo only skips this one target.
+  blocked_by_key_policy: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };

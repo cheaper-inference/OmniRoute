@@ -18,9 +18,8 @@ import {
   extractImageInputs,
   normalizeProviderImagePayload,
   resolveImageSource,
-  saveImageErrorResult,
-  saveImageSuccessResult,
-} from "../../imageGeneration.ts";
+} from "../imagePayload.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../../../utils/pollBounds.ts";
 
 const MAX_IMAGES_PER_JOB = 4;

@@ -269,7 +269,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | `db/migrationRunner/` | Migrācijas skrējējs                                                                                                                |
 | `db/adapters/`        | SQLite draiveru adapteri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
 | `db/repositories/`    | SQLite repozitorija implementācijas (kombinācijas, rotaļu laukuma sākotnējie iestatījumi, maršrutēšanas konfigurācija)             |
-| `db/<domain>.ts`      | Aptuveni 175 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
+| `db/<domain>.ts`      | Aptuveni 213 domēna moduļi (pakalpojumu sniedzēji, kombinācijas, apiKeys, iestatījumi, lietojums utt.) — vienmēr importē tos tieši |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

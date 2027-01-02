@@ -42,7 +42,7 @@ export default function AppearanceTab() {
   const showProviderTopologyOnHome = settings.showProviderTopologyOnHome !== false;
   const showUsageStatsOnHome = settings.showUsageStatsOnHome !== false;
   const showActivityHeatmapOnHome = settings.showActivityHeatmapOnHome !== false;
-  const showProviderQuotaOnHome = settings.showProviderQuotaOnHome !== false;
+  const pinProviderQuotaToHome = settings.pinProviderQuotaToHome !== false;
   const autoRefreshProviderQuota = settings.autoRefreshProviderQuota === true;
   const autoRefreshProviderQuotaInterval = Number.isFinite(
     settings.autoRefreshProviderQuotaInterval
@@ -337,10 +337,10 @@ export default function AppearanceTab() {
                   </p>
                 </div>
                 <Toggle
-                  checked={showProviderQuotaOnHome}
+                  checked={pinProviderQuotaToHome}
                   ariaLabel={getSettingsLabel("homeProviderQuotaWidget", "Provider quota")}
                   onChange={async (checked) => {
-                    await updateSetting("showProviderQuotaOnHome", checked);
+                    await updateSetting("pinProviderQuotaToHome", checked);
                   }}
                   disabled={loading}
                 />

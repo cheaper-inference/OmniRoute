@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck ملٹی ایجنٹ آرکیسٹریٹر",
       "5dive": "5dive — خود میزبان کوڈنگ ایجنٹس کا بیڑا؛ ایک auth پروفائل ان سب کو OmniRoute کی طرف بھیجتی ہے",
       "whycodes": "OpenAI سے مطابقت رکھنے والے base URL کے ساتھ WhyCodes خود مختار CLI ایجنٹ",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp کوڈنگ ایجنٹ — کسٹم فراہم کنندہ بذریعہ ~/۔vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp کوڈنگ ایجنٹ — ~/.vibe/config.toml کے ذریعے کسٹم فراہم کنندہ",
       "zed": "Zed کوڈ ایڈیٹر — OpenAI سے مطابقت رکھنے والے فراہم کنندہ کے ذریعے بلٹ اِن ایجنٹ"
     },
     "guides": {

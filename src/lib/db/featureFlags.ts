@@ -10,6 +10,7 @@ import { FEATURE_FLAG_DEFINITIONS } from "@/shared/constants/featureFlagDefiniti
 import { getDbInstance } from "./core";
 import { finishModelCatalogWriteWithoutBackup } from "./models/modelCatalogWriteSignals";
 import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { registerFeatureFlagOverrideFn } from "@/shared/utils/featureFlagOverrideBridge";
 
 const NAMESPACE = "feature_flags";
 
@@ -149,3 +150,5 @@ export function clearAllFeatureFlagOverrides(): void {
     finishModelCatalogWriteWithoutBackup();
   }
 }
+
+registerFeatureFlagOverrideFn((key) => getFeatureFlagOverride(key));

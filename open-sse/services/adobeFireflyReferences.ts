@@ -1,5 +1,5 @@
-import { AdobeFireflyError } from "./adobeFireflyClient.ts";
-import type { AdobeFireflyVideoModelSpec } from "./adobeFireflyClient.ts";
+import { AdobeFireflyError } from "./adobeFireflyCredentials.ts";
+import type { AdobeFireflyVideoModelSpec } from "./adobeFireflyCatalog.ts";
 
 export interface AdobeSourceImageReference {
   source: string;

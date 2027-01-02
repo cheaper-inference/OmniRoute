@@ -35,12 +35,6 @@ function applyLegacyTypeMap(type) {
   return type;
 }
 
-function truncate(v, len = 60) {
-  if (v == null) return "-";
-  const s = String(v);
-  return s.length > len ? s.slice(0, len - 1) + "…" : s;
-}
-
 function fmtTs(v) {
   if (!v) return "-";
   try {
@@ -51,10 +45,9 @@ function fmtTs(v) {
 }
 
 const memorySchema = [
-  { key: "id", header: "ID", width: 14 },
+  { key: "id", header: "ID" },
   { key: "type", header: "Type", width: 12 },
-  { key: "content", header: "Content", width: 60, formatter: truncate },
-  { key: "score", header: "Score", formatter: (v) => (v != null ? v.toFixed(3) : "-") },
+  { key: "content", header: "Content", width: 60 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
 ];
 
@@ -93,7 +86,7 @@ export async function runMemorySearch(query, opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, memorySchema);
+  emit(data.items ?? data, globalOpts, memorySchema, data.data);
 }
 
 export async function runMemoryAdd(opts, cmd) {
@@ -154,7 +147,7 @@ export async function runMemoryList(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, memorySchema);
+  emit(data.items ?? data, globalOpts, memorySchema, data.data);
 }
 
 export async function runMemoryGet(id, opts, cmd) {
@@ -165,7 +158,7 @@ export async function runMemoryGet(id, opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data, globalOpts, memorySchema);
+  emit(data, globalOpts, memorySchema, data.memory);
 }
 
 export async function runMemoryDelete(id, opts, cmd) {
