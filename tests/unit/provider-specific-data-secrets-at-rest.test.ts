@@ -450,10 +450,13 @@ test("a proxy password that only starts like a stored envelope keeps working", a
     const read = async () =>
       psdOf(await providers.getProviderConnectionById(created.id)).accountProxies;
     assert.deepEqual(await read(), [typed]);
-    await providers.updateProviderConnection(created.id, {
-      providerSpecificData: { accountProxies: await read() },
-    });
+    const save = async (accountProxies: unknown) =>
+      providers.updateProviderConnection(created.id, { providerSpecificData: { accountProxies } });
+    await save(await read());
     assert.deepEqual(await read(), [typed]);
+    const cleared = { ...typed, proxy: { ...typed.proxy, password: "" } };
+    await save([cleared]);
+    assert.deepEqual(await read(), [cleared]);
   }
 });
 

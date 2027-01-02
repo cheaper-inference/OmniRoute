@@ -229,13 +229,23 @@ function accountProxiesOf(data: unknown): AccountProxyEntry[] {
   return Array.isArray(entries) ? entries : [];
 }
 
-function isSameAccountProxy(one: AccountProxyEntry, other: AccountProxyEntry): boolean {
-  return (
-    one?.fingerprint === other?.fingerprint &&
-    one?.proxy?.type === other?.proxy?.type &&
-    one?.proxy?.host === other?.proxy?.host &&
-    one?.proxy?.port === other?.proxy?.port
-  );
+/** The account and the proxy address of an entry. */
+function accountProxyKey(entry: AccountProxyEntry): string {
+  const proxy = entry?.proxy;
+  return JSON.stringify([entry?.fingerprint, proxy?.type, proxy?.host, proxy?.port]);
+}
+
+/**
+ * The stored password of the account and address in `entries[index]`. An account listed twice with
+ * one address: the entries keep their order, counted from the last.
+ */
+function storedPasswordOf(entries: AccountProxyEntry[], index: number, stored: unknown): unknown {
+  const key = accountProxyKey(entries[index]);
+  const isSame = (item: AccountProxyEntry) => accountProxyKey(item) === key;
+  const later = entries.slice(index + 1).filter(isSame).length;
+  return accountProxiesOf(stored)
+    .filter(isSame)
+    .at(-1 - later)?.proxy?.password;
 }
 
 /**
@@ -250,13 +260,9 @@ export function keepUnreadableAccountProxyPasswords(
   let changed = false;
   const next = accountProxiesOf(data).map((entry, index, entries) => {
     if (entry?.proxy?.password !== "") return entry;
-    // An account listed twice with one address: the entries keep their order, counted from the last.
-    const isSame = (item: AccountProxyEntry) => isSameAccountProxy(item, entry);
-    const later = entries.slice(index + 1).filter(isSame).length;
-    const password = accountProxiesOf(stored)
-      .filter(isSame)
-      .at(-1 - later)?.proxy?.password;
-    if (typeof password !== "string" || !isUnreadable(password)) return entry;
+    const password = storedPasswordOf(entries, index, stored);
+    if (typeof password !== "string" || ONLY_STARTS_LIKE_ENVELOPE_RE.test(password)) return entry;
+    if (!isUnreadable(password)) return entry;
     changed = true;
     return { ...entry, proxy: { ...entry.proxy, password } };
   });
